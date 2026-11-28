@@ -996,6 +996,10 @@ def close_bracket(r: Runner, drift: str | None, error: str | None, lost: str | N
        核对不了（设备无响应）⇒ 同样留在 OFF。"""
     s = r.s
     if not r.snapshot:
+        if lost is not None:
+            msg = REBOOT_LOST_MSG.format(why=lost)
+            s.ser.note(msg)
+            return False, msg
         return True, "未进入归一括号（运行前提不满足或设备未就绪）：没有改动任何状态，autosave 未动"
     snap = r.snapshot
     s.ser.note(f"收尾：drift={drift!r} error={error!r}")
@@ -1136,6 +1140,9 @@ def run_matrix(port: str, out_root: Path, pages: set, retries: int, inject_drift
         return 1
     if s.failures:
         print(f"[FAIL] screenshot_matrix: {s.failures} 项断言/锚点未通过（见上与 {out_dir}）")
+        return 1
+    if not complete:
+        print(f"[FAIL] screenshot_matrix: 矩阵未完整执行；{closing}")
         return 1
     print(f"[PASS] screenshot_matrix: {len(entries)} 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原{where}")
     return 0
@@ -1442,6 +1449,50 @@ def _check_abort_messages() -> None:
     print("自测：复位丢失 / 漂移两种终止的文案与收口动作                            ok")
 
 
+def _check_startup_reboot_lost() -> None:
+    """启动复位丢编辑发生在 bracket 之前，也必须让 run_matrix 失败且绝不跑条目。"""
+    made = []
+
+    class _Ser:
+        def __init__(self):
+            self.notes = []
+
+        def note(self, text):
+            self.notes.append(text)
+
+        def close(self):
+            pass
+
+    class _Session:
+        def __init__(self, *args, **kwargs):
+            self.ser = _Ser()
+            self.failures = 0
+            self.last = ""
+            self.reboots = 0
+            made.append(self)
+
+        def wait_ready(self):
+            pass
+
+        def reboot(self):
+            self.reboots += 1
+
+    saved = inject.Session, inject.live_hash, inject.require_deps
+    hashes = iter((0x1234, 0x5678))
+    try:
+        inject.Session = _Session
+        inject.live_hash = lambda _s: next(hashes)
+        inject.require_deps = lambda: None
+        with tempfile.TemporaryDirectory() as td:
+            rc = run_matrix("offline-startup", Path(td), {"play"}, 0)
+        assert rc != 0, "启动 RebootLost 被无快照的 close_bracket 误判为 PASS"
+        assert len(made) == 1 and made[0].reboots == 1
+        assert not list(Path(td).glob("matrix-*/matrix.csv")), "启动失败不应生成矩阵结果"
+    finally:
+        inject.Session, inject.live_hash, inject.require_deps = saved
+    print("自测：启动复位丢失在 bracket 前发生时 run_matrix 非零退出              ok")
+
+
 def run_selftest() -> None:
     _check_matrix()
     _check_theme()
@@ -1449,10 +1500,11 @@ def run_selftest() -> None:
     _check_state_contrast()
     _check_sheets()
     _check_csv()
+    _check_startup_reboot_lost()
     _check_abort_messages()
     print(f"自测断言全部通过（MATRIX {len(MATRIX)} 条目 / {len(PAGES)} 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、"
           f"每组 ≤{SHEET_COLS * 5} 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
-          f"复位丢失 / 漂移两种终止的文案与收口动作；"
+          f"bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；"
           f"占位 PNG → {len(GROUP_PAGES) + 1} 张联系表；CSV 往返）")
 
 
