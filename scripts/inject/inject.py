@@ -1116,9 +1116,7 @@ def run_transport_tools(s: Session) -> None:
 
     # ⑩h 依赖 CLEAR/UNDO/REDO 之前的步内容：中途 LOAD 入口快照，但不关闭/擦除外层括号；
     # 全场景末尾再由 proj_snapshot_close 做最终 LOAD 与槽收口。
-    hash0 = s.snapshots["transport.pattern"][0]
-    store_cmd(s, "STORE PROJ LOAD 3", rf"^PROJ 3 LOADED hash={hash0:08X}\r?$",
-              "⑩g 中途 LOAD 3（恢复步内容，保留外层快照）")
+    hash0 = proj_snapshot_load(s, "transport.pattern", 3, "⑩g 中途（保留外层快照）")
     hash1 = live_hash(s)
     (s.ok if hash1 == hash0 else s.fail)(f"⑩g 中途 LIVEHASH {hash1:08X} == 入口 {hash0:08X}")
     if hash1 != hash0:
@@ -1344,12 +1342,12 @@ def run_step_edit(s: Session) -> None:
     可重复运行：目标格已亮先经同一 TAP 路径点灭；结束复位默认窗口与停止态。"""
     s.cmd("STATE SNAP")
     entry_sel = s.snap_int(r"selected_track=(\d+)")
+    # 快照必须包住真实入口选轨与整个 step_edit，先于任何选轨/走带归一。
+    proj_snapshot_open(s, "step_edit.erase", 3, "②g")
     select_track(s, 0)
     eng0 = sound_eng(s, 0)
     vec0 = sound_read_vector(s)
     ensure_stopped(s)
-    # 快照必须包住整个 step_edit：②a–②f 也在②g 之前改步，不能只保存②g 的中途入口。
-    proj_snapshot_open(s, "step_edit.erase", 3, "②g")
     normalize_pattern(s)  # LEN=16：bank1 的 DIM 判据（绝对步 ≥ LEN 才暗显）
     ensure_window(s, 0, 16)  # 归一到默认窗口：注入几何由此派生（列 c = 绝对步 c）
     # ②e 的 CONT 前提是轨 0 为 POLY：`normalize_pattern` 末尾选中轨 2，且设备可能从
@@ -4629,20 +4627,27 @@ def proj_snapshot_open(s: Session, name: str, slot: int, tag: str) -> tuple:
     return hash0, empty
 
 
+def proj_snapshot_load(s: Session, name: str, slot: int, tag: str) -> int:
+    """LOAD 前核对诊断槽仍是指名快照；身份不符时拒绝载入并保留现场。"""
+    hash0 = s.snapshots[name][0]
+    cur = proj_slot_state(s, slot)
+    if cur != hash0:
+        got = "empty" if cur < 0 else f"hash={cur:08X}"
+        raise InjectError(
+            f"{tag}：诊断槽 {slot} 不是工作工程快照（槽 {got}，快照 hash={hash0:08X}）——"
+            f"不 LOAD 来历不明的内容，终止场景")
+    store_cmd(s, f"STORE PROJ LOAD {slot}", rf"^PROJ {slot} LOADED hash={hash0:08X}\r?$",
+              f"{tag} LOAD {slot}（工作工程快照）")
+    return hash0
+
+
 def proj_snapshot_close(s: Session, name: str, slot: int, tag: str, erase=None) -> None:
     """工作工程快照的**闭括号**（与 proj_snapshot_open 成对）：槽必须仍是快照（否则
     InjectError 终止）→ LOAD → LIVEHASH 逐位等于快照（断言）→ 仅相等才允许擦槽；不等保槽并报错。
     erase：None = 入口为空才擦（非空入口的槽留着快照，step_edit ②g / transport ⑩g）；
     True = 无条件擦（调用方之后还要用这个槽或断言它为空，params ⑪）。"""
     hash0, was_empty = s.snapshots[name]
-    cur = proj_slot_state(s, slot)
-    if cur != hash0:
-        got = "empty" if cur < 0 else f"hash={cur:08X}"
-        raise InjectError(
-            f"{tag} 收口：诊断槽 {slot} 不是工作工程快照（槽 {got}，快照 hash={hash0:08X}）——"
-            f"不 LOAD 来历不明的内容，终止场景")
-    store_cmd(s, f"STORE PROJ LOAD {slot}", rf"^PROJ {slot} LOADED hash={hash0:08X}\r?$",
-              f"{tag} 收口 LOAD {slot}（工作工程快照）")
+    proj_snapshot_load(s, name, slot, f"{tag} 收口")
     hash1 = live_hash(s)
     (s.ok if hash1 == hash0 else s.fail)(
         f"{tag} 收口后 LIVEHASH {hash1:08X} == 入口 {hash0:08X}（工作工程逐位还原）")

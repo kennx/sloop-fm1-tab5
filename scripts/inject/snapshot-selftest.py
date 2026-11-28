@@ -121,10 +121,44 @@ def check_nav_control_tap() -> None:
         inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close = saved
 
 
+def check_step_edit_entry_order() -> None:
+    source = Path(inject.__file__).read_text(encoding="utf-8")
+    body = source[source.index("def run_step_edit("):source.index("def erase_clear(")]
+    assert body.index('proj_snapshot_open(s, "step_edit.erase"') < body.index("select_track(s, 0)"), \
+        "step_edit must snapshot the real entry selection before normalizing to track 0"
+    print("[PASS] step_edit opens whole-project snapshot before selecting track 0")
+
+
+def check_guarded_snapshot_load() -> None:
+    helper = getattr(inject, "proj_snapshot_load", None)
+    assert helper is not None, "intermediate LOAD must share the snapshot identity guard"
+    s = FakeSession()
+    calls = []
+    saved = inject.proj_slot_state, inject.store_cmd
+    try:
+        inject.proj_slot_state = lambda _s, _slot: 0x9999
+        inject.store_cmd = lambda *args: calls.append(args[1])
+        try:
+            helper(s, "case", 3, "MID")
+        except inject.InjectError as e:
+            assert "不 LOAD 来历不明" in str(e)
+        else:
+            raise AssertionError("unknown slot content was not rejected")
+        assert calls == []
+        inject.proj_slot_state = lambda _s, _slot: 0x1234
+        assert helper(s, "case", 3, "MID") == 0x1234
+        assert calls == ["STORE PROJ LOAD 3"]
+    finally:
+        inject.proj_slot_state, inject.store_cmd = saved
+    print("[PASS] guarded intermediate LOAD rejects unknown content before store_cmd")
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
     check_nav_control_tap()
+    check_step_edit_entry_order()
+    check_guarded_snapshot_load()
     print("snapshot selftest OK")
 
 
