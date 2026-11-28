@@ -74,9 +74,57 @@ def check_exception_bracket() -> None:
         inject._sequence_cleanup_on_error = saved_cleanup
 
 
+def check_nav_control_tap() -> None:
+    helper = getattr(inject, "nav_control_tap", None)
+    assert helper is not None, "nav must select a verified empty cell or bracket a non-empty cell"
+
+    class NavSession(FakeSession):
+        def __init__(self, states):
+            super().__init__()
+            self.states = states
+            self.cmds = []
+            self.snapshots = {}
+
+        def cmd(self, line):
+            self.cmds.append(line)
+
+        def expect(self, *args):
+            pass
+
+    def canonical(step):
+        return {"k": 0, "i": step, "n": 0, "note0": 0, "note1": 0, "note2": 0, "note3": 0,
+                "vel": 0, "time": 2, "flags": 0, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
+
+    saved = inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close
+    try:
+        session = NavSession({2: {"n": 2, "time": 1}, 4: canonical(4)})
+        inject.eng_step = lambda s, _track, step: dict(s.states.get(step, {"n": 1, "time": 0}))
+        inject.proj_snapshot_open = lambda *args: (_ for _ in ()).throw(AssertionError("empty cell used snapshot"))
+        inject.proj_snapshot_close = lambda *args: None
+        helper(session)
+        assert [c for c in session.cmds if c.startswith("TAP ")] == [
+            f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
+            f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
+        ]
+        print("[PASS] nav TAP skips tied cell and chooses verified empty step 4")
+
+        tied = {"k": 0, "i": 2, "n": 2, "note0": 38, "note1": 40, "note2": 0, "note3": 0,
+                "vel": 64, "time": 1, "flags": 2, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
+        session = NavSession({step: dict(tied, i=step) for step in range(64)})
+        calls = []
+        inject.proj_snapshot_open = lambda s, *args: (s.snapshots.__setitem__("nav.step", (1, True)), calls.append("open"))
+        inject.proj_snapshot_close = lambda s, *args: (s.snapshots.pop("nav.step"), calls.append("close"))
+        helper(session)
+        assert calls == ["open", "close"] and len([c for c in session.cmds if c.startswith("TAP ")]) == 2
+        print("[PASS] nav TAP uses whole-project restore when no empty cell exists")
+    finally:
+        inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close = saved
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
+    check_nav_control_tap()
     print("snapshot selftest OK")
 
 

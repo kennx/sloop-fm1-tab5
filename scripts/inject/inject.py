@@ -2436,6 +2436,27 @@ def nav_wait_page(s: Session, name: str, pid: int, label: str, timeout: float = 
         time.sleep(0.05)
 
 
+def nav_control_tap(s: Session) -> None:
+    """在真正为空的合成轨格上做两次 TAP；无空格时用整份工程快照包住非空格往返。"""
+    zero_fields = ("note0", "note1", "note2", "note3", "vel", "flags", "lvl", "rat", "micro", "fill")
+    for step in range(64):
+        before = eng_step(s, 0, step)
+        if before["n"] == 0 and before["time"] == 2 and all(before[k] == 0 for k in zero_fields):
+            break
+    else:
+        step = 2
+        before = eng_step(s, 0, step)
+        proj_snapshot_open(s, "nav.step", 3, "基线合成轨格")
+    ctrl_xy = step_cell_xy(step, 0)
+    s.cmd("TAP %d %d" % ctrl_xy)
+    s.expect(rf"-> STEP track=0 step={step} CMD_TOGGLE_STEP", "基线：合成轨格 TAP（对照组）")
+    s.cmd("TAP %d %d" % ctrl_xy)
+    s.expect(rf"-> STEP track=0 step={step} CMD_TOGGLE_STEP", "基线：合成轨格再 TAP（落回原值）")
+    if "nav.step" in s.snapshots:
+        proj_snapshot_close(s, "nav.step", 3, "基线合成轨格")
+    (s.ok if eng_step(s, 0, step) == before else s.fail)(f"基线：轨 0 步 {step} 两次 TAP 后逐字段回入口")
+
+
 def run_nav(s: Session) -> None:
     """nav 场景：导航行为（阶段 4 路由重构最易静默破坏）+ 组作用域生命周期。
 
@@ -2479,12 +2500,8 @@ def run_nav(s: Session) -> None:
     # 基线归一（所有截屏的确定性来源）：合成轨格 TAP 两次（落回原值，脚本可重复），
     # 顺带把状态行（聚焦步派生文本）从上一轮残留换成 T1 的文本——这样每次运行的
     # 状态行都从同一文本出发，PNG 跨运行逐字节一致；也让「焦点落到鼓轨后状态行变橙」
-    # 在重复运行下仍可判定。第 2 列与用例②的目标焦点列一致，焦点只需换轨。
-    ctrl_xy = step_cell_xy(2, 0)
-    s.cmd("TAP %d %d" % ctrl_xy)
-    s.expect(r"-> STEP track=0 step=2 CMD_TOGGLE_STEP", "基线：合成轨格 TAP（对照组）")
-    s.cmd("TAP %d %d" % ctrl_xy)
-    s.expect(r"-> STEP track=0 step=2 CMD_TOGGLE_STEP", "基线：合成轨格再 TAP（落回原值）")
+    # 在重复运行下仍可判定。控制格由 nav_control_tap 选定；用例②仍显式聚焦轨 0 / 列 2。
+    nav_control_tap(s)
 
     # ---------- ① 页签区 TAP：miss 且状态/引擎不变 ----------
     # 两个点都必须在 TAP 路线上 miss：组签缝（页签条内、所有组签/子签矩形外）与
