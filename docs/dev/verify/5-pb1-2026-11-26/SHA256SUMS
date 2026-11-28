@@ -1,5 +1,5 @@
 df284d6b04a5317d057036213125db26d687e834e57a41c80d64e68fbb71242c  __pycache__/task-8-baseline.cpython-314.pyc
-8ec34cef5aaf70aa1f5543fb38d7f03d2177a64ed6f44345f3ca7c48d219d3be  readme.md
+974cc4352fed63dc4808a180f67528a5343185c478b9b0f76bb73d731a7a49c1  readme.md
 c112fd27db8eecc6a688e15a6fc08574c0a0c648539838705b61b58383cf6443  task-2-fix-base.log
 1f925185cdfe97e68ca5e41fef22c8e89fc19e344141bff47e64359968d7a007  task-2-fix-boot.log
 7991d92995b169e36d1b011f297c606463f22f6ff61a0e2a9705a42e1afd6bf7  task-2-fix-build-1.log
@@ -450,6 +450,10 @@ cadf5d084f55ee79f32003354087e4e17c1d3e5c2138298c68e4fcfdd4ab2242  task-9-dsyn-de
 450bea249fe9d5113dd8a3aadaceee016679ce95dbecafa13c0d36eca9a44eac  task-9-editor-proto-test.log
 4507e4444f5ae2204859f95fa1fc82978e2afba80103e8cacfc959a2ddc8dde9  task-9-final-reset-boot.log
 ae36a5513c08f53a353d6f4932170325e8a26249946ad602a3e7037e0d962c59  task-9-final-reset.log
+827b35d553bd6ea7eceddacb75f97db3c443a02de26989fb8b7a7640a913c263  task-9-fix2-matrix-selftest.log
+e59e73951b98c238b47ceeedc1be80504d208df879fb27bd7f6408911f1d3ef7  task-9-fix2-pycompile.log
+442233d8d2fb521e97d61b992f6a86987562e7e28e8acf4ea90721e2e4b5b220  task-9-fix2-snapshot-selftest.log
+e5875b57b2aba0cabcc73a0b8625cd243f7cf315a707da34595eb84684d8af3b  task-9-fix2-soak-selftest.log
 8ae152d01b6b91dacbaa63e6863d81ffb0adbef7c485dc83dd5c787d977fee63  task-9-flash.log
 b8b937e77e59e35f9e04a412a2a96388caaad6916fa037906856dfac76fe27de  task-9-fm1-smoke-selftest.log
 f835cdc0069a4cf889686e9212691667421a49f3fead67c16711ca52ab96dec4  task-9-fm6p-engine-fail.png

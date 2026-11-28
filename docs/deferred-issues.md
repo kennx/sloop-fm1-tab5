@@ -532,12 +532,12 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 也已有异常尽力还原。但另外三处使用 `proj_snapshot_open`/`close` 的场景没有 `try/finally` 或等价的异常清理：`transport.pattern`（`inject.py` 约 1046–1105）、`step_edit.erase`（约 1569–1703）、`params.tools`（约 3788–3941）。 |
+| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 已有异常尽力还原，`sound` 已有 `try/finally`。Task 9 复审确认的六个入口恢复场景 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 均无场景级 `try/finally` 或等价异常清理；既有 `tracks` 恢复也一样。本轮 nav 新增的无空格回退 `nav.step` 同样在 open/close 之间没有异常括号。普通入口恢复与快照路径都包括在内，不再只列三个快照名。 |
 | **影响面** | 超时、串口错误或其它 `InjectError` 提前退出时，工作工程可能停在测试中途态，歌曲/REC/autosave 也可能未恢复。诊断槽里的入口快照仍在时，可手动 `STORE PROJ LOAD <slot>` 恢复；正常 PASS 路径不受影响。 |
-| **为何可延迟** | Task 8 fix round 1 的评审只要求修 `sequence`，并明确「do NOT refactor them all」。这些路径已有正常路径的 LIVEHASH 断言与跨 `ScenarioRestart` 的快照基线，统一异常清理需要各自的故障注入验证，不能机械复制。 |
-| **解决方向** | 给三处分别加 best-effort 异常收口：先确认诊断槽仍是入口快照再 LOAD，hash 不符不擦；随后还原歌曲/REC/autosave，并 loud-fail 未验证步骤。复用 `sequence` 的模式但不为共享 helper 改变现有场景语义；补超时/LOAD 失败/快照被覆盖三类测试。 |
-| **触发条件** | 下一次修改这三段或其公共 snapshot helper 时处理；若真机在这些路径发生异常中止，优先处理并记录恢复证据。 |
-| **参考** | `scripts/inject/inject.py` 的 `run_transport`、`run_step_edit`、`param_tools`、`proj_snapshot_close`；`run_sequence` / `_sequence_cleanup_on_error`（已实现的异常路径示例） |
+| **为何可延迟** | Task 8 fix round 1 的评审只要求修 `sequence`；Task 9 本轮也明确把这些入口恢复的场景级异常括号列为 out of scope。正常路径的 LIVEHASH 断言与跨 `ScenarioRestart` 的快照基线仍保留；统一异常清理需要各自的故障注入验证，不能机械复制。 |
+| **解决方向** | 给上述场景分别加 best-effort 异常收口：有快照时先确认诊断槽仍是入口快照再 LOAD，hash 不符不擦；手工入口向量则逐项恢复并核对。随后还原歌曲/REC/autosave，并 loud-fail 未验证步骤。复用 `sequence` / `sound` 的模式但不为共享 helper 改变现有场景语义；补超时/LOAD 失败/快照被覆盖三类测试。 |
+| **触发条件** | 下一次修改这些入口恢复段或其公共 snapshot helper 时处理；若真机在这些路径发生异常中止，优先处理并记录恢复证据。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_store`、`run_synth`、`run_sys`、`run_params`、`run_step_edit`、`run_transport`、`run_tracks`、`nav_control_tap`、`proj_snapshot_load/close`；`run_sequence` / `_sequence_cleanup_on_error` 与 `run_sound`（已实现的异常路径示例） |
 | **登记** | 2026-11-28（Task 8 fix round 1，Critical #1 的明确范围外项） |
 
 ## DI-67: SOUND 静态值文本缓冲依赖同步软件绘制
@@ -551,3 +551,15 @@
 | **触发条件** | 修改 `LV_USE_OS`、启用 GPU/DMA2D 等异步绘制单元、把绘制 dispatch 移到其它任务，或观察到值文本串槽时。 |
 | **参考** | `firmware/components/sloop_ui/src/page_sound.c`（`s_value_text`、`s_readout_text`、`draw_text` 与槽绘制） |
 | **登记** | 2026-11-28（5B-1 Task 9，Task 3 评审遗留） |
+
+## DI-68: store 入口恢复缺少步/锁/鼓 lane 的通用写回通道
+
+| 项 | 内容 |
+|---|---|
+| **背景** | Task 9 复审发现 `run_store` 的入口括号只含三条合成轨参数、全局与选中轨，而 ⑭ 旧格式 fixture LOAD 会整份替换步、锁、micro/fill 与鼓 lane。既有 `task-9-store-steps-*.json` 已能用 `ENG STEP`（192 个合成步）、`SEQ DSTEP`（64 个鼓步）与 `SEQ LOCK LIST` 完整读取这些内容，但读取不等于可恢复：console 没有任意 synth step 的完整写命令，`SEQ EDIT`/键盘路径不能通用地重建多音、TIE、flags/vel 等全字段；`SEQ DSTEP` 也只有读入口，底层 `sloop_seq_write_dstep` 没有 console 暴露。整份项目快照也不能直接套用：store ① 会按既有设计擦除全部四个工程槽，快照无法可靠存活。 |
+| **影响面** | store 在含非规范/非空步内容的任意入口工程上仍可能 LIVEHASH 漂移；现有正常 PASS 与参数向量相等不能证明整份工程逐位不变。其它场景与固件功能不受影响。 |
+| **为何可延迟** | 本轮限定代码与离线自测、禁止新增固件命令；评审同时规定完整恢复若需超过约 80 行或新固件命令就停止，不得用部分修复冒充。现有设备证据已披露 nav/store 漂移，未伪称全绿。 |
+| **解决方向** | 先选择并评审完整数据通道：一是新增受诊断冻结/走带守卫约束的原始 synth step + dstep 写命令（含逐字段读回与 host/设备测试）；二是设计不依赖四个会被场景擦除的工程槽的完整入口备份。实现后在 store 入口捕获所有可改写轨的 steps/locks/micro-fill/dsteps，收尾恢复并以最终 LIVEHASH entry==exit 为门禁；保留现有全部断言与四槽擦除测试。 |
+| **触发条件** | Task 9 设备收口要继续宣称「任意入口工程 bitwise unchanged」之前必须解决；或下一次修改 store 的 ⑭ fixture LOAD / 入口恢复时处理。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_store` / `run_store_fields`、`eng_step` / `seq_dstep` / `seq_locks`；`firmware/main/console.c` 的 `ENG STEP` / `SEQ DSTEP` / `SEQ EDIT`；`firmware/components/sloop_core/include/sloop_seq.h` 的 `sloop_seq_write_dstep`；`docs/dev/verify/5-pb1-2026-11-26/task-9-store-steps-{before,after}.json` |
+| **登记** | 2026-11-29（Task 9 复审，按完整恢复规模上限停止，未做部分修复） |

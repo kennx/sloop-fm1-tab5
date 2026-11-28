@@ -746,3 +746,20 @@ FM-1 全程未接；boot 后 `FM1 STATUS link=none`。构建、烧录、启动�
 - `nav`：本轮 `F31869BB → 1CF836D9`，rc=0 / 527/0；`store` 随后 `1CF836D9 → F31869BB`，rc=0 / 931/0。它们体现的是**当前工作工程内容**的残余状态依赖，不只是存储槽清单。没有凭本轮 hash 推断具体字段；各场景的 stdout 与原始回显均保留。
 - store 的当前态双跑（`F31869BB` 稳定）与本轮从 `1CF836D9` 的漂移必须同时阅读，不能只引用前者。295 字段工具不含全部步/锁内容，后续修复须用全内容快照/对照；store ① 擦四个工程槽本身仍是诊断面的既有破坏范围，不计入 LIVEHASH 字段归因。
 - 没有为上述残余再扩大本轮修复范围，也没有通过重跑隐藏它们。soak、FM-1 已接条件的冒烟/自检，以及最终收口报告留后续 leg。
+
+
+## 22. Task 9 复审修复轮 2（2026-11-29；仅离线，设备证明留后续 leg）
+
+代码提交：`8cb7f18`（matrix）、`23e6fda`（nav）、`a6369ba`（step_edit + transport）。本腿设备正跑 soak，未打开串口、未跑任何设备场景；固件未改，未构建或重烧。
+
+| 发现 | 修复与离线证据 | 状态 |
+|---|---|---|
+| matrix 启动 RebootLost 假 PASS | `close_bracket` 的无快照路径对 `lost` 返回 False，`run_matrix` 另拒绝 `not complete`；新增 fake Session 启动用例走真实 `run_matrix` 控制流。修复前实测 0 条目仍 PASS，修复后返回 1、无 matrix.csv、保留 reboot-lost 文案 | ✅ 离线；设备待复跑 |
+| nav 固定轨 0 步 2 的内容破坏 | `nav_control_tap` 读取全部候选格，选择 `n=0/time=REST/其余字段全零` 的规范空格；64 格都不合格时用既有整份工程快照包住两次 TAP。动态回显断言与两次 TAP 保留，收尾逐字段比较 | ✅ 离线覆盖 tied 跳过与快照回退；设备待复跑 |
+| store 未恢复步/锁/lane | **未做部分修复**。现有 `ENG STEP` / `SEQ DSTEP` 只读，console 没有任意 synth step 或完整 dstep 的写入口；整份项目快照又会被 store ① 的四槽擦除覆盖。完整恢复需要新固件命令或更大重放机制，触及评审给定的停止条件 | ⛔ 阻塞，登记 DI-68；保持现有断言与四槽擦除设计 |
+| step_edit 快照漏真实入口选轨 | `proj_snapshot_open` 前移到第一次 `select_track(s, 0)` 与走带归一之前，既有 close 的 LIVEHASH 对照现在针对真实入口 | ✅ 离线顺序回归；设备待复跑 |
+| transport 中途 LOAD 未核槽身份 | 新增 `proj_snapshot_load`，由中途 LOAD 与 `proj_snapshot_close` 共用；槽 hash 不符时不发 LOAD，合法槽仍按原格式载入 | ✅ fake Session 覆盖拒绝/接受；设备待复跑 |
+
+离线门禁：`python3 -m py_compile scripts/inject/inject.py scripts/screenshot_matrix.py`、`python3 scripts/screenshot_matrix.py --selftest`、`python3 scripts/soak-selftest.py`、`python3 scripts/inject/snapshot-selftest.py` 均 rc=0；日志为 `task-9-fix2-{pycompile,matrix-selftest,soak-selftest,snapshot-selftest}.log`。snapshot selftest 现含既有多项快照路径及本轮 nav/step_edit/transport 用例。
+
+DI-66 的审计结果：Task 9 的 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 六个入口恢复路径均无场景级 `try/finally`；既有 `tracks` 与本轮 nav 无空格回退也一样。`sound` 已有 `try/finally`，`sequence` 已有异常清理。本项按评审要求只登记，不在本轮修改。
