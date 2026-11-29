@@ -296,10 +296,12 @@ typedef enum {
                              * err=SLOOP_PICK_ERR_*（0 已下发且状态层回 OK / 1 只移动 chip 高亮 /
                              * 2 预览别的引擎时点了预置行，未下发 / 3 确认的就是当前项，未下发、
                              * 已关闭 / 4 上下文已变，未下发、已关闭 / 5 FROZEN / 6 INVALID）。 */
-    SLOOP_TAP_MIXER_LEVEL,   /* MIXER 推子（5B-2）：a=轨 v=**写后回读**的电平（CMD_SET_PARAM
-                             * 写 P_LEVEL）。命中同时选中该轨；电平按**可见轨道**的 y 范围
-                             * （页内 166..466）线性 0..127，轨道上下的 54px 边距钳位到
-                             * 127/0（规格 §3）。 */
+    SLOOP_TAP_MIXER_LEVEL,   /* MIXER 推子（5B-2）：a=轨 v=**写后回读**的电平。轨 0–2 写
+                             * CMD_SET_PARAM{P_LEVEL}；轨 3（鼓）写 CMD_SET_GLOBAL{L_G_DRLVL}
+                             * ——鼓总线增益在上游读 song.g[G_DRLVL]，鼓轨的 P_LEVEL 是死参数。
+                             * 命中同时选中该轨；电平按**滑块中心行程**（轨道 166..466 两端各
+                             * 内缩 MIXER_KNOB_H/2=12px）线性 0..127，轨道上下的 54px 边距钳位
+                             * 到 127/0（规格 §3）。 */
     SLOOP_TAP_MIXER_MUTE,    /* MIXER MUTE 按钮：a=轨 v=翻转后回读的 mute 位 0/1（CMD_MUTE） */
     SLOOP_TAP_MIXER_SOLO,    /* MIXER SOLO 按钮：a=轨 v=翻转后回读的 solo 位 0/1（CMD_SOLO） */
     SLOOP_TAP_MIXER_EDIT,    /* MIXER EDIT 按钮：a=轨；已选中该轨并发起切到 SOUND 页

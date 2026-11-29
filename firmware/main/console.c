@@ -25,7 +25,7 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <play|mixer|step|transport|global|fx|analog|fm6|sound|sample|dsyn|fm6p|projects|presets|song>）；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <play|mixer|step|transport|global|fx|analog|fm6|sound|sample|dsyn|fm6p|projects|presets|song|system|tools>，退役/未匹配页名回 `UI ERR page`）；CLICK <x> <y> 走 LVGL 真实点击路径；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 STEP 页选中的鼓 lane（UI 局部态，

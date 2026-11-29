@@ -1591,6 +1591,9 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
     lv_indev_read(indev); /* 按下 */
     lv_indev_read(indev); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
     s_click_phase = 0;
+    /* LVGL 不清理 indev_act：删除后它仍指向这个 indev。本仓库的 lv_indev_active()
+     * 调用都在事件回调内（此时 act 已切回当前 indev），故悬空指针不可达；若将来在回调外
+     * 读取，应改为常驻暂停的测试 indev 而不是每次 create/delete。 */
     lv_indev_delete(indev);
     bsp_display_unlock();
     return ESP_OK;

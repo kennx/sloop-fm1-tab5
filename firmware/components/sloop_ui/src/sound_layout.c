@@ -37,6 +37,7 @@
       TS(L_P_LD_PIT), TS(L_P_LD_FLT), TS(L_P_LD_SHP), TS(L_P_LD_AMP)) \
     X(4, "Engine edit", TS(L_P_E0), TS(L_P_E0 + 1), TS(L_P_E0 + 2), TS(L_P_E0 + 3), \
       TS(L_P_E0 + 4), TS(L_P_E0 + 5), TS(L_P_E0 + 6), TS(L_P_E0 + 7), TA(L_P_FTYPE)) \
+    /* 鼓轨上本卡首槽 TD(L_P_LEVEL) 是死参数（鼓音量是全局 G_DRLVL）——DI-73；修复前不得称其可用 */ \
     X(5, "Voice", TD(L_P_LEVEL), TS(L_P_VOICE), TS(L_P_GLIDE), TS(L_P_GLMODE), TS(L_P_PRIO), \
       TS(L_P_ALLOC), TS(L_P_DETUNE), TD(L_P_PAN), TS(L_P_MUTE)) \
     X(6, "FX", TS(L_P_DIST), TS(L_P_CHOR), TS(L_P_DLY), TS(L_P_REV), \
