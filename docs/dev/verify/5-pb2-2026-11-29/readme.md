@@ -5,6 +5,9 @@
 > 设备 Tab5 `/dev/ttyACM0`（Task 0–4 与 Task 6），ESP-IDF 5.5.5，target `esp32p4`；门禁口径 AGENTS §5.5。
 > 本目录现有 Task 0–4 的原始日志/读数/截屏与 **Task 6 的设备全矩阵证据**（文件名前缀 `task-N-`；Task 6 见 §6）。
 > **Task 7（收口报告）与 30 分钟 soak（收口安排）尚未执行**，本包仍不是阶段收口证据。
+> **人眼目检门禁仍未关闭**：Task 0–6 与终审修复波的全部截屏只做了脚本像素抽检，没有人眼看图
+> （Mixer 对照 `third_party/sloop-fm1-go/screenshots/9.png` 的布局/可读性/观感）；该门禁保持
+> **OPEN**，不得以机器侧绿色代替。
 
 ## Task 5：文档同步（仅 docs + deferred issues，无固件/脚本改动）
 
@@ -139,3 +142,49 @@
 | 矩阵锚点 | 134 | **135** | 文档现行行改 135 + §6.5 记原因（历史行保留） |
 | `mixer` ⑧ | 0 FAIL | 首轮 1 FAIL（−156B）、同顺序复跑 0 FAIL（+28B） | `-fail` 留档 + DI-72 + §6.4；阈值 128B 未放宽 |
 | 30 分钟 soak | Task 6 项 | 未跑（本任务明文排除） | 交收口执行 |
+
+## 7. 终审修复波（2026-11-29，Task 7 前的 whole-branch review）
+
+> 触发：`feat/phase5b2` 的最终整支复审（HEAD `efcc5ad`）。修复固件 = `6eac0fb`
+> （`fix(components/sloop_ui): 鼓轨推子改用全局鼓音量并接通物理触摸`）、脚本 = `6f29b62`
+> （`fix(scripts): Mixer 场景按全局鼓音量取真值并断言触摸回调链`）；本文件所在 docs 提交在其后。
+> 受测固件由 `6f29b62` 的工作树构建（`App version: 6f29b62-dirty`——dirty 仅指未提交的 docs；
+> `git diff 6eac0fb -- firmware/` 为空）。设备 `/dev/ttyACM0`，FM-1 接在 USB-A（未操作）。
+
+### 7.1 修复内容
+
+| 编号 | 问题 | 修复 |
+|---|---|---|
+| **C1** | Mixer 的鼓轨推子写 `P_LEVEL`，引擎不读（上游 `drums.c` 的鼓总线增益读全局 `song.g[G_DRLVL]`；`fx.c` 只对 k<NPART 应用 `P_LEVEL`）；`trk[].level` 投影同错 | 固件：鼓轨电平改 `CMD_SET_GLOBAL{L_G_DRLVL}`、显示/回读 `st->g[L_G_DRLVL]`、`UI MIXER LEVEL 3` 与键盘 ↑↓ 同源；轨 0–2 不变。脚本：`mixer_truth`/`mixer_write_level` 轨 3 走 `PARAM GLOBAL 25`，② 每个高度独立回读全局并断言推子不改 `ENG SNAP trk 3 level` |
+| **C2** | Mixer 页只挂 `DRAW_MAIN`，物理触摸无回调（TAP 绕过 LVGL，看不见） | 固件：标题/推子/三按钮 `lv_obj_set_clickable` + `CLICKED` 回调，取 indev 逻辑点减 `UI_TAB_BAR_H` 调 `page_mixer_tap`（绘制/TAP/触摸同一动作路径）；新增 `UI CLICK <x> <y>`（临时 pointer indev → LVGL 命中测试 → CLICKED，注入点按 90° 显示旋转反变换回原生坐标）。脚本：⑥c 用 `UI CLICK` 点标题/鼓轨推子/MUTE×2/按钮缝/EDIT |
+| **I1** | `UI tracks` ⇒ `UI ERR page` 只在文档里 | ① 加断言（拒绝后回 MIXER） |
+| **I2** | 「复位锚定顺序 ⇒ 通过」的表述被 DI-72 反例推翻 | `deferred-issues.md` DI-71/DI-72 增「口径修正」；`verification-gates.md` 的池判据行改为「顺序只降低假红概率、收口不得以单次绿色宣布为绿」 |
+| 次要 | 推子映射按整条轨道、滑块中心两端各差 12px（≈5 级）；`inject.py:591` 注释 640 vs 328；`:2345` 文案；`scripts.md` 的「5 轮 SOUND↔MIXER」；spec `:70` 锚点 134、`:62` 场景 11→12、`:16` 构建器位置；roadmap 5B-2 状态；readme 人眼门禁；`console-and-injection.md` 的 `UI MIXER LEVEL [<track>]`；矩阵/⑨ 锚点的带中电平前提；`console.c` 头注释页表 | 见各文件 diff：`level_from_y` 改滑块中心行程；⑨ 与矩阵 `mixer default/muted` 先把轨 0 电平归一 64（收口/条目后还原）；文档数字与措辞同步（矩阵锚点 135） |
+| DI-73 | SOUND 的 Voice 卡首槽 `TD(L_P_LEVEL)` 在鼓轨上同样是死参数 | **未修**（修法跨 `sound_slot_t` 成员表、host 测试、`inject.py` 镜像与 `sound.sh` 槽数判据），登记 `docs/deferred-issues.md` DI-73，明确「不得声称已可用」 |
+
+### 7.2 门禁 → 命令 → 证据 → 结果
+
+| 门禁 | 命令 | 证据 | 结果 |
+|---|---|---|---|
+| 构建 ×2 | `scripts/build.sh --clean` + `scripts/build.sh` | `task-7-fix-build-clean.log`、`task-7-fix-build-second.log` | ✅ rc 0/0；编译警告 **0/0**；首遍仅 §5.5 豁免的 kconfig 提示对 |
+| host 六套 | `{host,state,knob,sound,seq,synth}-test.sh` | `task-7-fix-host.log` | ✅ 全 rc 0（`ALL HOST TESTS PASSED (subset)`、state 46/46、knob 16/16、sound 4/4、seq PASS、synth PASS） |
+| 离线自测 | `screenshot_matrix.py --selftest`、`inject/snapshot-selftest.py` | `task-7-fix-matrix-selftest.log`、`task-7-fix-snapshot-selftest.log` | ✅ rc 0/0（矩阵 `MATRIX 26 条目 / 13 页`） |
+| 烧录 / 启动 | `scripts/flash.sh /dev/ttyACM0`；硬复位抓 8.7KB | `task-7-fix-flash.log`、`task-7-fix-boot.log` | ✅ **3× `Hash of data verified`**；`App version: 6f29b62-dirty`、`UI 就绪: 13 页注册/1 已建`、内部堆 83,619B；fatal/abort/backtrace/Guru/panic 计数 **0** |
+| `mixer.sh` | `bash scripts/inject/mixer.sh /dev/ttyACM0` | `task-7-fix-mixer.txt`、`task-7-fix-mixer-transcript.log`、`task-7-fix-mixer-{default,muted,editing}.png` | ✅ **308 PASS / 0 FAIL**、`LIVEHASH 3617F675→3617F675` |
+| `sound.sh`（DI-71 顺序：硬复位后先跑） | `bash scripts/inject/sound.sh /dev/ttyACM0` | `task-7-fix-sound.txt`、`task-7-fix-sound-transcript.log` | ✅ **430 PASS / 0 FAIL**；⑪ `41900 → 41852（Δ=−48B）`、单次最大下降 52B |
+| `nav.sh` | `bash scripts/inject/nav.sh /dev/ttyACM0` | `task-7-fix-nav.txt`、`task-7-fix-nav-transcript.log` | ✅ **539 PASS / 0 FAIL** |
+| `sys.sh` | `bash scripts/inject/sys.sh /dev/ttyACM0` | `task-7-fix-sys.txt`、`task-7-fix-sys-transcript.log` | ✅ **359 PASS / 0 FAIL**（含 ⑤ `device-selftest` 182/182 与 ⑧ SELFTEST chip 全路径） |
+| 矩阵 MIXER | `python3 scripts/screenshot_matrix.py /dev/ttyACM0 --pages mixer` | `task-7-fix-matrix-mixer.txt`、`task-7-fix-matrix-mixer/` | ✅ **3/3 条目、17 锚点、0 重试**、`LIVEHASH 3617F675` 不变 |
+
+### 7.3 设备上能证明什么、不能证明什么
+
+- **鼓轨电平是全局**：②/⑥c 的每个鼓轨推子动作后都独立读 `PARAM GLOBAL 25`（与 `UI MIXER LEVEL 3`
+  相等），同时断言 `ENG SNAP trk k=3 level` 停在入口值 104——写的是 `song.g[G_DRLVL]`，不是
+  `p[P_LEVEL]`。轨 0–2 仍以 `ENG SNAP trk level` 为真值（② 的逐轨交叉断言）。
+- **点击路径存在**：`UI CLICK` 不是 TAP 的别名——它建临时 pointer indev 把按下+松手喂给 LVGL，
+  由 LVGL 的命中测试决定目标、再派发 `CLICKED` 到控件回调。⑥c 点标题选中轨 2、点鼓轨推子
+  `G_DRLVL→127`、点 MUTE 翻转并回翻、点按钮缝无动作、点 EDIT 异步切 SOUND，全部由 `STATE`/
+  `ENG`/`PARAM GLOBAL` 断言；控件没接回调时这些断言会红（RED 曾在首版发生过：注入点未做
+  90° 旋转反变换，LVGL 收到的是页外坐标，全部断言红——修复后才全绿）。
+- **仍不能证明**：真实手指按压的手感/多点/长按/惯性；人眼读图（布局/可读性/观感对
+  `third_party/sloop-fm1-go/screenshots/9.png`）——**人眼目检门禁保持 OPEN**。

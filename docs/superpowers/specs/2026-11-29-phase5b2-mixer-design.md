@@ -13,7 +13,7 @@
 ## 2. 现状（代码事实）
 
 - `page_tracks.c`：4 张自绘卡（`s_cards[k]`）+ 信息/MIX 文本/电平条（`s_info_labels/mix_labels/level_bars`），`page_tracks_tap()` 命中卡 ⇒ `SLOOP_TAP_TRACK_CARD`（a=轨号），`card_clicked_cb` 走 `tracks_select()` = `CMD_SELECT_TRACK`；`page_tracks_update()` 每拍比较 `card_view_t` 缓存后重画。
-- 页注册：**`ui.c` 的 `k_builtin_pages[]`**（`page_layout.c` 只承载 SOUND/SAMPLE 参数表）、`ui_nav.h` 的组表 `X(TRACKS, APP_PAGE_TRACKS)`；`page_layout.c` 的构建器表按页 id 派发；`NAV_ORDER` 13 页。
+- 页注册：**`ui.c` 的 `k_builtin_pages[]`**（`page_layout.c` 只承载 SOUND/SAMPLE 参数表）、`ui_nav.h` 的组表 `X(TRACKS, APP_PAGE_TRACKS)`；构建器表就是 `k_builtin_pages[]`（`ui.c`，按页 id 的 build/update 函数指针）；`NAV_ORDER` 13 页。
 - 池：TRACKS est 7,168，实测 delta 5,676–6,040B、build 8–10ms（Task 9 日志）。
 - 上游 Mixer：标题 "Mixer"；每条：序号 + 轨名、`level`、竖向滑块、`Mute`/`MUTED`、`Edit`/`EDITING`；**没有 Solo**（我们的 Tab5 版保留 Solo，属对上游的有意扩展，理由：面板有 SOLO 语义且旧 TRACKS 页已展示）。
 
@@ -59,7 +59,7 @@
 - 删除 `page_tracks.c`（构建器表移除），`page_tracks_*` 引用清空；`sloop_ui.h` 中只被 TRACKS 用的入口一并移除（如无其它使用者）。
 - `inject.py`：`select_track()` 的页名 `tracks` → `mixer`；`run_nav` 13 页/组签；新增 `run_mixer` + `scripts/inject/mixer.sh`（11 个断言段 ⓪–⑩，见 §7）；`soak.py` 的 `PAGES`/`POOL_RT_REP`；`screenshot_matrix.py` 的 `mixer` 3 个条目（default / muted / editing）。
 - `knob_test.c`：页表用例改为 13 页（5B-2 后 13 页：退役 TRACKS 换 Mixer 不改变页数）+ MIXER 组与组签；`PARAM_PAGES` 不变（SOUND/SAMPLE）。
-- 文档：`firmware-map.md`、`scripts.md`、`verification-gates.md`、`console-and-injection.md`、`AGENTS.md` §3/§5.1（场景 11→12）、`docs/design/012`、ADR-008（Mixer 段）、路线图。
+- 文档：`firmware-map.md`、`scripts.md`、`verification-gates.md`、`console-and-injection.md`、`AGENTS.md` §3/§5.1（场景仍为 11：`mixer` 取代 `tracks`）、`docs/design/012`、ADR-008（Mixer 段）、路线图。
 
 ## 7. `mixer.sh` 断言（真值一律 `ENG SNAP`/`STATE SNAP`）
 
@@ -67,7 +67,7 @@
 
 ## 8. 门禁与证据
 
-构建两遍 0 警告；八项 host 测试；`knob-test`/`sound-test`/`matrix --selftest`/`soak-selftest`/`snapshot-selftest` rc 0；烧录 + 启动干净；`mixer.sh` 0 FAIL 且 entry==exit；十一条既有场景复跑（`tracks` 退役、`mixer` 新增，总数仍 11；TRACKS 退役后的页名改动）；全矩阵 **26** 条目（24 − tracks + mixer×3；锚点 134）；`selftest-heap` 182/182；30 分钟 soak（硬复位 + 30s，先跑 `sound`，DI-71）。证据入 `docs/dev/verify/5-pb2-2026-11-29/`，收口报告 `docs/dev/closeout-phase5b2.md`。**人眼目检仍是外部门禁**（`screenshots/9.png` 对照）。
+构建两遍 0 警告；八项 host 测试；`knob-test`/`sound-test`/`matrix --selftest`/`soak-selftest`/`snapshot-selftest` rc 0；烧录 + 启动干净；`mixer.sh` 0 FAIL 且 entry==exit；十一条既有场景复跑（`tracks` 退役、`mixer` 新增，总数仍 11；TRACKS 退役后的页名改动）；全矩阵 **26** 条目（24 − tracks + mixer×3；锚点 135）；`selftest-heap` 182/182；30 分钟 soak（硬复位 + 30s，先跑 `sound`，DI-71）。证据入 `docs/dev/verify/5-pb2-2026-11-29/`，收口报告 `docs/dev/closeout-phase5b2.md`。**人眼目检仍是外部门禁**（`screenshots/9.png` 对照）。
 
 ## 9. 裁决（auto 模式）与「若错代价」
 

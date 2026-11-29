@@ -175,6 +175,8 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 |---|---|
 | `UI <play\|mixer\|sound\|tools\|sample\|dsyn\|fm6p\|step\|transport\|song\|projects\|presets\|system>` | 同步切页（回显页 = 落地页）；无参打印当前页。页签两行 + 组作用域语义见参考 |
 | `UI KNOB <slot> <press\|drag> <dx> <dy>` | 参数页旋钮的触摸路径注入（press / drag；环带外 `ignored (ring band)`、锁定页 `ignored (locked)`） |
+| `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |
+| `UI MIXER LEVEL <track>` | MIXER 逐轨电平读口（轨 0–2 = `P_LEVEL`、**鼓轨 = 全局 `G_DRLVL`**） |
 | `TAP <x> <y>` | 触摸注入：屏幕绝对坐标，`y < 72` 一律 miss；命中后执行与控件回调**同一动作函数**（各页回显格式见参考） |
 | `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3>]` | DSYN 页选择器（KIT / LANE / PAGE） |
 | `UI <参数页名> CHIP [<n>]` | 参数页 chip 框架的选择器 + 逐槽诊断 |
