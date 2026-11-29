@@ -110,7 +110,7 @@ esp_err_t ui_page_register(const ui_page_t *page);  /* start 之前注册；id �
 | DSYN | **6,436 B**（P4-D Task 9 设备实测；初版 26 对象 7,724B 超 est 556B → 压缩到 22 对象） | **7,168 B**（spec §4.4 固定上限） | **+11.4%** | 22 对象：8 旋钮（常驻、当前字段页空槽隐藏）+ 4 kit chip + LANE 三区对象（标签/数值/± 合一）+ 4 字段页 chip + AUDITION/STORE + 底部 ± 两 chip + 状态行（§8.7） |
 | **合计** | **48,048 B**（Task 11 时点；Task 13 后 FM6 +2,268B） | **55,296 B**（Task 11；现 57,856B） | — | 九页全建后 `UI MEM` 同次输出（Task 11）：pool_used 55,064 / pool_free **2,816** / pool_total 57,880。**reserve（total − sum_est）不是可用余量**（见 §5 invariant 1）；P4-A 终审轮 STEP est 再下调到 23,040 后，九页全建 `pool_free` 实测 2.2–2.7KB 量级（终审轮 2,628–2,644B）。各行 delta 是同一次 `UI MEM` 的快照（每页最后一次成功构建的池增量），不是跨次拼表 |
 
-> **MIXER（5B-2，取代 TRACKS；页 id 沿用 1）**：est **10,240**、实测 delta **6,364–6,840B**（28 次构建；Task 4 fix 会话 **6,784–6,840B**）、build **9–13 ms**（`GROUP MIXER` 行 14 ms；
+> **MIXER（5B-2，取代 TRACKS；页 id 沿用 1）**：est **10,240**、实测 delta **6,364–7,368B**（28 次构建；Task 4 fix 会话 **6,784–6,840B**）、build **9–13 ms**（`GROUP MIXER` 行 14 ms；
 > 24 对象 = 4 条 ×（标题 + 电平读数 + 自绘推子 + MUTE/SOLO/EDIT 三按钮各单对象）；`page_mixer.c`）。
 > est 按 5B-2 规格 §5 锁定为上界（预留对象追加），**不因实测下调**；原 TRACKS 行（6,040 / 7,168）随之作废。
 > 由此 13 页总 `sum_est` = 118,784 − 7,168 + 10,240 = **121,856**。

@@ -77,7 +77,7 @@
 | 保留 Solo（上游没有） | 旧 TRACKS 已展示 Mute/Solo，SLOOP 面板有 SOLO | 与 Sloop Go 多一个按钮 |
 | 标题 TAP 沿用 `SLOOP_TAP_TRACK_CARD` 与 `-> TRACKS select` 文案 | 脚本 `select_track()` 只改页名，回显不变 | 若改回显，需同步改 inject.py 与文档 |
 | `UPPER` 文案 `MUTED`/`SOLO`/`EDITING` | 与上游 Mute/MUTED、Edit/EDITING 一致 | 改文案即可 |
-| 推子按下即设电平（无按下/拖动分离） | 触摸直接性；上游滑块同语义 | 若真机误触，改「按下记录、松开生效」 |
+| 推子松手落地（触摸 `LV_EVENT_CLICKED`；`TAP`/`UI CLICK` 注入仍是按下派发，无拖动跟踪） | 复用 LVGL 的点击判据，接线最小 | 若真机需要实时跟手，改 `LV_EVENT_PRESSED`/`PRESSING` |
 | 三个按钮单对象（label + 背景 style） | 对象数/est 可控 | 超 est 时并成自绘条 |
 | 删除 `tracks` 别名而不是保留 | 设计 §5.6 明确 | 若脚本漏改会在 nav 场景 RED 暴露 |
 
