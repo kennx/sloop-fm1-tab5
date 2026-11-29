@@ -13,7 +13,7 @@
 ## 2. 现状（代码事实）
 
 - `page_tracks.c`：4 张自绘卡（`s_cards[k]`）+ 信息/MIX 文本/电平条（`s_info_labels/mix_labels/level_bars`），`page_tracks_tap()` 命中卡 ⇒ `SLOOP_TAP_TRACK_CARD`（a=轨号），`card_clicked_cb` 走 `tracks_select()` = `CMD_SELECT_TRACK`；`page_tracks_update()` 每拍比较 `card_view_t` 缓存后重画。
-- 页注册：`ui_nav.h` 的组表 `X(TRACKS, APP_PAGE_TRACKS)`；`page_layout.c` 的构建器表按页 id 派发；`NAV_ORDER` 13 页。
+- 页注册：**`ui.c` 的 `k_builtin_pages[]`**（`page_layout.c` 只承载 SOUND/SAMPLE 参数表）、`ui_nav.h` 的组表 `X(TRACKS, APP_PAGE_TRACKS)`；`page_layout.c` 的构建器表按页 id 派发；`NAV_ORDER` 13 页。
 - 池：TRACKS est 7,168，实测 delta 5,676–6,040B、build 8–10ms（Task 9 日志）。
 - 上游 Mixer：标题 "Mixer"；每条：序号 + 轨名、`level`、竖向滑块、`Mute`/`MUTED`、`Edit`/`EDITING`；**没有 Solo**（我们的 Tab5 版保留 Solo，属对上游的有意扩展，理由：面板有 SOLO 语义且旧 TRACKS 页已展示）。
 
@@ -23,7 +23,7 @@
 - 每条自上而下：
   - 标题行（y=40..76）：`1 DRUM` / `2 ANALOG` 等（20pt；选中轨用轨色 `ui_track_color(k)`）。
   - 电平读数（y=80..104，16pt，等宽观感与其它页一致）：`0..127`。
-  - 推子（y=112..520）：轨道 `24 × 300`（居中），滑块 `88 × 24`；轨道底 `UI_PANEL_HI`，已选高度部分 `UI_ACCENT`，滑块 `UI_TEXT`；点击/拖到某高度即把电平设为该高度对应值（线性映射 0..127，取整）。
+  - 推子（y=112..520）：轨道 `24 × 300`（居中，实占 y≈166..466），滑块 `88 × 24`；轨道底 `UI_PANEL_HI`，已选高度部分 `UI_ACCENT`，滑块 `UI_TEXT`；点击/拖到推子区即把电平设为命中高度对应值——**映射按可见轨道的 y 范围（166..466）线性 0..127，命中在轨道上下的 54px 边距内按端点钳位**（不按整条 112..520 带映射：那样轨道顶端只到 ≈110，滑块会离手指最长 54px）。
   - 三个按钮（y=536..580，高 44，宽 88，间距 16）：`MUTE`（开 ⇒ 底色 `UI_ERROR`，文案 `MUTED`）、`SOLO`（开 ⇒ `UI_ACCENT`，文案 `SOLO`）、`EDIT`（选中轨 ⇒ 文案 `EDITING` 且不可点；否则点击 = `CMD_SELECT_TRACK{k}` + 切到 Sound 页）。
 - 颜色全部走 `theme.h` 的 `UI_*` 访问器（随主题/调色板派生），不得硬编码 RGB。
 
@@ -63,7 +63,7 @@
 
 ## 7. `mixer.sh` 断言（真值一律 `ENG SNAP`/`STATE SNAP`）
 
-⓪ 归一：停走带、轨 0、电平/静音/独奏/选轨按入口还原（沿用 5B-1 的入口快照模式，含异常清理）。⑧ 的往返判据先热身 2 组（Task 0 实测冷态首组 −496B 是框架文本缓存，预热后 3 组 5 轮为 −4/+88/−20B）。① 结构：`UI MEM` 的 `page=1 title=MIXER est=10240`、`delta ≤ est`、`build_ms ≤ 100`。② 电平：`UI MIXER LEVEL <k>` 与 `ENG SNAP trk` 一致；对 k=0..3 各 TAP 推子 3 个高度（0/64/127）并回读。③ 点击高度映射：推子区顶部 = 127、底部 = 0、中点 ∈ {63,64}；区外 TAP 不改值。④ MUTE/SOLO 翻转与回读、选中轨样式。⑤ 标题选轨留在本页（`UI page=mixer`）。⑥ EDIT/ENTER 切到 Sound 且选中轨正确。⑦ 键盘 ←/→ 环绕、↑/↓ ±1。⑧ 池：`SEQ → MIXER` 过渡 ≥ 4,096、往返 ≤128B。⑨ 截屏 3 张。⑩ 有序对与 runner 级 `LIVEHASH` 入口==出口。
+⓪ 归一：停走带、轨 0、电平/静音/独奏/选轨按入口还原（沿用 5B-1 的入口快照模式，含异常清理）。⑧ 的往返判据先热身 2 组（Task 0 实测冷态首组 −496B 是框架文本缓存，预热后 3 组 5 轮为 −4/+88/−20B）。① 结构：`UI MEM` 的 `page=1 title=MIXER est=10240`、`delta ≤ est`、`build_ms ≤ 100`。② 电平：`UI MIXER LEVEL <k>` 与 `ENG SNAP trk` 一致；对 k=0..3 各 TAP 推子 3 个高度（0/64/127）并回读。③ 点击高度映射：**可见轨道顶 = 127、轨道底 = 0、轨道中点 ∈ {63,64}**；轨道上下的边距内钳位到端点；推子区外 TAP 不改值。④ MUTE/SOLO 翻转与回读、选中轨样式。⑤ 标题选轨留在本页（`UI page=mixer`）。⑥ EDIT/ENTER 切到 Sound 且选中轨正确。⑦ 键盘 ←/→ 环绕、↑/↓ ±1。⑧ 池：`SEQ → MIXER` 过渡 ≥ 4,096、往返 ≤128B。⑨ 截屏 3 张。⑩ 有序对与 runner 级 `LIVEHASH` 入口==出口。
 
 ## 8. 门禁与证据
 
