@@ -172,12 +172,58 @@ def check_guarded_snapshot_load() -> None:
     print("[PASS] guarded intermediate LOAD rejects unknown content before store_cmd")
 
 
+def check_runner_livehash_gate() -> None:
+    helper = getattr(inject, "scenario_hash_check", None)
+    assert helper is not None, "common runner needs a LIVEHASH close check"
+
+    class Ser:
+        def note(self, _text):
+            pass
+
+    class HashSession(FakeSession):
+        def __init__(self, scenario):
+            super().__init__()
+            self.scenario = scenario
+            self.warnings = 0
+            self.ser = Ser()
+
+        def warn(self, text):
+            self.warnings += 1
+            self.events.append(("warn", text))
+
+    saved = inject.live_hash
+    try:
+        s = HashSession("nav")
+        inject.live_hash = lambda _s: 0x1234
+        helper(s, 0x1234)
+        assert [kind for kind, _ in s.events] == ["ok"]
+
+        s = HashSession("nav")
+        inject.live_hash = lambda _s: 0x9999
+        helper(s, 0x1234)
+        assert [kind for kind, _ in s.events] == ["fail"]
+
+        s = HashSession("store")
+        helper(s, 0x1234)
+        assert s.warnings == 1 and [kind for kind, _ in s.events] == ["warn"]
+        assert "DI-68" in s.events[0][1]
+    finally:
+        inject.live_hash = saved
+
+    source = Path(inject.__file__).read_text(encoding="utf-8")
+    body = source[source.index("def main() -> None:"):]
+    assert body.count("entry_hash = live_hash(s)") == 1
+    assert body.index("entry_hash = live_hash(s)") < body.index("while True:")
+    print("[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline")
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
     check_nav_control_tap()
     check_step_edit_entry_order()
     check_guarded_snapshot_load()
+    check_runner_livehash_gate()
     print("snapshot selftest OK")
 
 

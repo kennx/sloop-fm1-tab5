@@ -170,6 +170,7 @@ class Session:
         self.resets = 0
         self.last = ""
         self.failures = 0
+        self.warnings = 0
         # 场景快照的基线 {名字: 任意值}：**跨 ScenarioRestart 存活**（终审 C-I1）。工作工程
         # 快照用 (hash0, 槽入口是否为空)，见 proj_snapshot_open；其它跨重跑只能取一次的值
         # （如 params ⑪ 入口的歌曲顺序）走 session_once。
@@ -192,6 +193,11 @@ class Session:
     def fail(self, text: str) -> None:
         self.failures += 1
         print(f"  [FAIL] {text}")
+
+    def warn(self, text: str) -> None:
+        self.warnings += 1
+        self.ser.note(f"WARN {text}")
+        print(f"  [WARN] {text}")
 
     # ---- 命令与断言 ----
     def wait_ready(self, timeout: float = 15.0) -> None:
@@ -11037,6 +11043,24 @@ def sound_segments(s: Session, kit0: int) -> None:
         f"⑧ row 0 列表焦点 ENTER ⇒ ENG SNAP 轨 0 = {sound_eng(s, 0)}，选择器关闭")
     s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
     sound_pick_tap(s, 0, r"-> SOUND pick engine=0 CMD_SET_ENGINE", "⑧ TAP 引擎行 0 回 ANALOG")
+
+    # 评审 I1：触摸注入是屏幕坐标，X 不扣 72。chip 行第二次点击才换引擎；修复前第二次 release
+    # 在 (324,220) 回 outside、引擎仍 ANALOG（task-9-fix4-picker-x-red2-*）。
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    s.expect(r"-> SOUND pick open row=0", "⑧ 触摸 X 回归：打开引擎选择器")
+    chip_xy = sound_chip_xy(names, 1)
+    for touch_no in (1, 2):
+        s.cmd("UI SOUND PICK press %d %d" % chip_xy)
+        s.expect(rf"UI SOUND PICK press x={chip_xy[0]} y={chip_xy[1]} hit",
+                 f"⑧ 触摸 X 回归 {touch_no}：press chip DIGITAL → hit")
+        s.cmd("UI SOUND PICK release %d %d" % chip_xy)
+        s.expect(rf"UI SOUND PICK release x={chip_xy[0]} y={chip_xy[1]} hit",
+                 f"⑧ 触摸 X 回归 {touch_no}：release chip DIGITAL → hit")
+        want = (0, 0) if touch_no == 1 else (1, 0)
+        (s.ok if sound_eng(s, 0) == want else s.fail)(
+            f"⑧ 触摸 X 回归 {touch_no}：ENG SNAP 轨 0 = {sound_eng(s, 0)}（期望 {want}）")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    sound_pick_tap(s, 0, r"-> SOUND pick engine=0 CMD_SET_ENGINE", "⑧ 触摸 X 回归后回 ANALOG")
     # 预置选择器（row 1 = 高亮引擎的预置；current 只在 chip 高亮 == 当前引擎时可能为 1）
     s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
     s.expect(r"-> SOUND pick open row=1", "⑧ TAP 页眉 PRESET 行名字区 → 选择器 row 1")
@@ -11282,6 +11306,21 @@ SCENARIOS = {
 }
 
 
+def scenario_hash_check(s: Session, entry_hash: int) -> None:
+    """公共场景闭括号：入口基线跨重跑不变；store 的 DI-68 漂移单列警告，不混入断言计数。"""
+    try:
+        exit_hash = live_hash(s)
+    except (InjectError, OSError) as e:
+        s.fail(f"LIVEHASH 收口读取失败（入口 {entry_hash:08X}）：{e}")
+        return
+    if exit_hash == entry_hash:
+        s.ok(f"LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}")
+    elif s.scenario == "store":
+        s.warn(f"store: LIVEHASH 残余漂移（DI-68）：入口 {entry_hash:08X} != 出口 {exit_hash:08X}")
+    else:
+        s.fail(f"LIVEHASH 入口 {entry_hash:08X} != 出口 {exit_hash:08X}（工作工程未逐位还原）")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
@@ -11314,8 +11353,10 @@ def main() -> None:
 
     print(f"== inject {args.scenario} @ {args.port}")
     print(f"   串口原始日志: {log_path}")
+    entry_hash = None
     try:
         s.wait_ready()
+        entry_hash = live_hash(s)            # 原始入口基线只拍一次，ScenarioRestart 不覆盖
         run = 0
         while True:
             # R23：像素探针假定 MONO。每一轮（含截屏复位后的重跑）入口归一，finally 还原。
@@ -11339,12 +11380,17 @@ def main() -> None:
         try:
             palette_restore(s, s.snapshots.get("palette_entry"))
         finally:
-            s.ser.close()
+            try:
+                if entry_hash is not None:
+                    scenario_hash_check(s, entry_hash)
+            finally:
+                s.ser.close()
 
     if s.failures:
         sys.exit(f"[FAIL] {args.scenario}: {s.failures} 项断言/抽检未通过（见上）")
     print(f"[PASS] {args.scenario}: 全部断言与像素抽检通过"
-          + (f"（截屏复位重试 {s.resets} 次）" if s.resets else ""))
+          + (f"（截屏复位重试 {s.resets} 次）" if s.resets else "")
+          + (f"；{s.warnings} 项警告" if s.warnings else ""))
 
 
 if __name__ == "__main__":
