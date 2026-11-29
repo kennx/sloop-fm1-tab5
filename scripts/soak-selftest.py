@@ -11,7 +11,8 @@ dirty 解析的 host 单测（无设备、无串口）。
      第一个 `SEQ SECTION` 轮询 → `STORE PROJ SAVE 0`；
   3. `wait_dirty_clear` 的解析/超时/`expect_dirty` 语义（回显畸形即 fail，不死循环）；
   4. `ENG POWER` 采样列（P4-F Task 9）：ok / ina=err / 行缺失三种回显的解析、摘要的
-     记录行（min/max 与有效次数），且 `verdict()` 不因功耗/温度列产生判定问题（仅记录）。
+     记录行（min/max 与有效次数），且 `verdict()` 不因功耗/温度列产生判定问题（仅记录）；
+  5. `duty_window` 的相邻计数差分：启动累计尖峰可过，稳态窗口越上限仍失败。
 
 用法: python3 scripts/soak-selftest.py    （退出码 0 = 全过）
 """
@@ -231,16 +232,17 @@ def test_power_columns() -> None:
     check("temp_c 27.1..27.1 ℃（1/3 次有效），首 27.1 → 末 27.1" in text, f"温度记录：首末 → {lines[1]}")
     check(all(s.failures == 0 for s in sessions), "soak.sample 的既有断言（playing=1）不受 ENG POWER 影响")
     # 假 Session 不回 ENG MEM / KEY STATS / UI MEM：核心列补成合格值，只留功耗/温度列不合格
-    for r in rows:
+    for i, r in enumerate(rows):
         r.update(internal_free=70000, internal_min=69000, streaming="1", xrun=0,
-                 audio_stack_free=3128)
+                 audio_stack_free=3128, render_blocks=(i + 1) * 100)
     with tempfile.TemporaryDirectory() as d:
         log = Path(d) / "soak.log"
         log.write_text("sloop> ENG POWER vbus_mv=na ina=err\nsloop>")
-        check(soak.verdict(rows, log, 100.0, 100.0) == [],
-              "verdict 不因功耗/温度列（ina=err、na）产生判定问题（无新门禁）")
+        problems = soak.verdict(rows, log, 100.0, 100.0)
+        check(problems == [], f"verdict 不因功耗/温度列产生判定问题（实际 {problems}）")
         rows[1]["streaming"] = "0"
-        check(len(soak.verdict(rows, log, 100.0, 100.0)) == 1, "对照：同一组行把 streaming 置 0 仍判 1 项（门禁未被削弱）")
+        problems = soak.verdict(rows, log, 100.0, 100.0)
+        check(len(problems) == 1, f"对照：streaming=0 仍判 1 项（实际 {problems}）")
     s = FakeSession()
     s.power = "ENG POWER vbus_mv=na shunt_uv=na cur_ma=na temp_c=na ina=err"
     lines = soak.power_record([dict(t=0, **soak.parse_power(s.cmd("ENG POWER")))])
@@ -294,6 +296,29 @@ def test_tables() -> None:
           "POOL_RT_ROUNDS 内每轮都是同样 8 张代表页")
 
 
+def test_windowed_duty() -> None:
+    import tempfile
+
+    def rows_for(samples):
+        rows = []
+        for i, (duty, blocks) in enumerate(samples):
+            rows.append({"t": i * 60, "internal_free": 70000, "internal_min": 69000,
+                         "streaming": "1", "xrun": 0, "audio_stack_free": 3128,
+                         "duty_mean": duty, "render_blocks": blocks})
+        return rows
+
+    with tempfile.TemporaryDirectory() as td:
+        log = Path(td) / "soak.log"
+        log.write_text("clean\n")
+        startup = rows_for(((20.40, 10), (17.26, 1100), (13.84, 2100)))
+        problems = soak.verdict(startup, log, 120.0, 120.0)
+        check(not problems, f"启动尖峰只影响累计均值；健康相邻窗口应通过（实际 {problems}）")
+        steady = rows_for(((0.0, 100), (10.0, 200), (40.0 / 3.0, 300)))
+        problems = soak.verdict(steady, log, 120.0, 120.0)
+        check(any("duty_window" in p and "20.00%" in p for p in problems),
+              f"累计低于上限但两个稳态窗口均 20% 必须失败（实际 {problems}）")
+
+
 def main() -> int:
     print("== soak-selftest（无设备）")
     test_tables()
@@ -302,6 +327,7 @@ def main() -> int:
     test_save_window_order(True)
     test_wait_dirty_clear()
     test_power_columns()
+    test_windowed_duty()
     print(f"\n结果: {'PASS' if not FAILS else 'FAIL (%d)' % len(FAILS)}")
     return 0 if not FAILS else 1
 

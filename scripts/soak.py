@@ -19,7 +19,8 @@
        > HEAP_JITTER（2KB）」视为泄漏趋势（覆盖逐次下降与带平段的下滑）；
        全程非增（含平段、无任何回升）且净下降 ≥ HEAP_JITTER 亦判失败；internal_min ≥ 60KB；
     2. 每次采样 streaming=1 且 xrun=0（流式音频无欠载）；
-    3. 渲染占空比 duty_mean ≤ 2× 阶段 2 静默渲染基线 9.44%（= 18.88%），duty_max 记录；
+    3. 相邻采样窗口 duty_window ≤ 2× 阶段 2 静默渲染基线 9.44%（= 18.88%）；
+       duty_mean 是本次启流累计均值，保留记录但不把首样本启动瞬态当作稳态超载；duty_max 记录；
     4. 音频任务栈余量 ≥ 2KB；
     5. KEY STATS count 增量 == 期望事件数（每轮 2 个：down/up）。注意：KEY 注入走
        与物理键盘相同的入口，计数增量证明「console 注入的命令被执行了」，**不**证明
@@ -450,6 +451,15 @@ def power_record(rows: list) -> list:
             f"温度记录（仅记录，不设门禁）：{span('temp_c', '℃')}{trend}"]
 
 
+def duty_window(previous: dict, current: dict) -> float:
+    """相邻采样的渲染占空比；duty_mean×blocks 是本次启流累计的「百分比·块数」。"""
+    delta = current["render_blocks"] - previous["render_blocks"]
+    if delta <= 0:
+        return math.nan
+    return (current["duty_mean"] * current["render_blocks"]
+            - previous["duty_mean"] * previous["render_blocks"]) / delta
+
+
 def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
             window: dict = None, pool: dict = None) -> list:
     """按判定口径给出问题列表（空 = 通过）。"""
@@ -487,16 +497,22 @@ def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
             if r["xrun"] > window["xrun_after"]:
                 problems.append(f"t={r['t']}s save 窗口外新增 xrun：{r['xrun']} > "
                                 f"窗口后基线 {window['xrun_after']}")
-    for r in rows:
+    for i, r in enumerate(rows):
         if r["streaming"] != "1":
             problems.append(f"t={r['t']}s 未流式输出")
         if 0 <= r["audio_stack_free"] < STACK_FLOOR:
             problems.append(f"t={r['t']}s 音频任务栈余量 {r['audio_stack_free']}B < {STACK_FLOOR}B")
         if math.isnan(r["duty_mean"]):
             problems.append(f"t={r['t']}s ENG PERF 缺占空比字段（duty_mean）")
-        elif r["duty_mean"] > DUTY_MAX_PCT:
-            problems.append(f"t={r['t']}s 占空比 duty_mean={r['duty_mean']:.2f}% > "
-                            f"2×基线 {DUTY_MAX_PCT:.2f}%")
+        if i == 0:
+            continue                         # 首样本只有本次启流累计值，没有可判定的相邻窗口
+        window_duty = duty_window(rows[i - 1], r)
+        r["duty_window"] = window_duty
+        if math.isnan(window_duty):
+            problems.append(f"t={r['t']}s render_blocks 未增加或计数回退，无法计算 duty_window")
+        elif window_duty > DUTY_MAX_PCT:
+            problems.append(f"t={r['t']}s 占空比 duty_window={window_duty:.2f}% > "
+                            f"2×基线 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
     if pool is not None:
         if pool["delta"] < -POOL_RT_NOISE:
             problems.append(f"跨组往返池首末差 {pool['delta']}B（< -{POOL_RT_NOISE}B）")
@@ -575,11 +591,13 @@ def main() -> None:
                     s.fail(f"KEY 事件计数增量 {got} ≠ 期望 {expected_events}（丢/多事件）")
             last_key_count = row["key_count"]
             expected_events = 0
+            row["duty_window"] = duty_window(rows[-1], row) if rows else math.nan
             rows.append(row)
+            window_text = "na" if math.isnan(row["duty_window"]) else f"{row['duty_window']:.2f}%"
             print(f"   t={row['t']:>4}s internal_free={row['internal_free']:>6}B "
                   f"min={row['internal_min']:>6}B xrun={row['xrun']} "
                   f"audio_stack_free={row['audio_stack_free']} render_blocks={row['render_blocks']} "
-                  f"duty_mean={row['duty_mean']:.2f}% duty_max={row['duty_max']:.2f}% "
+                  f"duty_mean={row['duty_mean']:.2f}% duty_window={window_text} duty_max={row['duty_max']:.2f}% "
                   f"ui_pool_free={row['ui_pool_free']} "
                   f"key_mean={row['key_mean_us']}us key_max={row['key_max_us']}us "
                   f"page={row['page']} bpm={row['bpm']} "
@@ -646,14 +664,14 @@ def main() -> None:
     lines = [f"# soak {stamp} port={args.port} requested={args.duration:.0f}s measured={measured}s "
              f"interval={args.interval:.0f}s cycle={args.cycle:.0f}s",
              "# t_s internal_free internal_min psram_free streaming xrun audio_stack_free "
-             "render_blocks render_mean_us render_max_us duty_mean duty_max "
+             "render_blocks render_mean_us render_max_us duty_mean duty_window duty_max "
              "key_count key_mean_us key_max_us input_stack_free ui_pool_free page bpm "
              + " ".join(POWER_COLS)]
     for r in rows:
         lines.append("  ".join([str(r[k]) for k in
                                 ("t", "internal_free", "internal_min", "psram_free", "streaming",
                                  "xrun", "audio_stack_free", "render_blocks", "render_mean_us",
-                                 "render_max_us", "duty_mean", "duty_max", "key_count",
+                                 "render_max_us", "duty_mean", "duty_window", "duty_max", "key_count",
                                  "key_mean_us", "key_max_us", "input_stack_free", "ui_pool_free",
                                  "page", "bpm")]
                                + [fmt_power(r.get(k)) for k in POWER_COLS]))
@@ -662,7 +680,9 @@ def main() -> None:
                  f"HEAP_NET_FLOOR={HEAP_NET_FLOOR}B（首末差），"
                  f"HEAP_JITTER={HEAP_JITTER}B（连续 3 采样非增累计下滑容差）")
     lines.append(f"占空比判定：基线 {DUTY_BASELINE_PCT:.2f}%（阶段 2 静默渲染），"
-                 f"上限 2× = {DUTY_MAX_PCT:.2f}%（流式 render_mean_us / 块预算 5804µs）")
+                 f"上限 2× = {DUTY_MAX_PCT:.2f}% 应用于相邻采样 duty_window="
+                 "(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；"
+                 "duty_mean 保留本次启流累计值，首样本无窗口不判")
     if pool is not None:
         lines.append(f"池检查：PLAY 稳态 ×{pool['rounds']} 轮（组:代表页 " + POOL_RT_DESC + "，按轮交替"
                      + f" →play）；pool_free {pool['start']} -> {pool['end']}"
@@ -692,8 +712,9 @@ def main() -> None:
         sys.exit(f"[FAIL] soak: {s.failures} 项断言失败，{len(problems)} 项判定问题")
     xrun_text = (f"xrun 窗口增量 {window['delta']}" if window is not None else "xrun=0")
     print(f"[PASS] soak: {len(rows)} 次采样（{measured}s），内部堆 {rows[0]['internal_free']} -> "
-          f"{rows[-1]['internal_free']}B，{xrun_text}，duty_mean 最大 "
-          f"{max(r['duty_mean'] for r in rows):.2f}%（上限 {DUTY_MAX_PCT:.2f}%），无 panic/WDT")
+          f"{rows[-1]['internal_free']}B，{xrun_text}，duty_window 最大 "
+          f"{max(r['duty_window'] for r in rows[1:]):.2f}%（上限 {DUTY_MAX_PCT:.2f}%），"
+          f"末次累计 duty_mean={rows[-1]['duty_mean']:.2f}%，无 panic/WDT")
 
 if __name__ == "__main__":
     main()
