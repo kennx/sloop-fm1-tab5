@@ -25,7 +25,7 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <play|mixer|step|transport|global|fx|analog|fm6|sample|dsyn|fm6p|projects|presets|song>）；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <play|mixer|step|transport|global|fx|analog|fm6|sound|sample|dsyn|fm6p|projects|presets|song>）；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 STEP 页选中的鼓 lane（UI 局部态，
@@ -37,7 +37,9 @@
  *    ADR-008）：对已建当前页删除控件并立即重建到失败态（注入当场消费，回显
  *    state=failed），对已建非当前页只删除控件回到未建态（回显 state=unbuilt，
  *    注入待命），对未建页挂起到下一次构建；off 只撤销尚未消费的注入，
- *    不重建已失败页。
+ *    不重建已失败页。CLICK <x> <y> 是**物理触摸路径**注入（5B-2 终审 C2：临时
+ *    pointer indev 喂按下+松手，走 LVGL 命中测试 → CLICKED → 控件回调）；MIXER
+ *    LEVEL <k> 读逐轨电平（鼓轨读全局 G_DRLVL）。
  *  - KEY：键盘注入（KEY <code> <down|up>），与物理键盘同入口
  *    sloop_ui_input_key()；KEY STATS [RESET] 打印注入路径延迟（入口→派发返回，
  *    均值/最大，µs）、输入任务栈余量与诊断期丢弃计数；KEY PANIC 全停（释放已按下
@@ -1727,6 +1729,32 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    if (argc == 4 && strcasecmp(argv[1], "click") == 0) {
+        /* UI CLICK <x> <y>：**物理触摸路径**注入（终审 C2）。屏幕绝对坐标（含页签条），
+         * 用临时的 pointer indev 把同一坐标的按下+松手喂给 LVGL：命中测试 → CLICKED →
+         * 控件回调（页面回调再调自己的 TAP 动作函数）。`TAP` 直接调页面的 hit-test，
+         * 绕过 LVGL 回调——控件没接回调时 TAP 照样绿；本命令走的就是真触摸那条链。
+         * 回显只有坐标；命中了什么用 `STATE SNAP`/`ENG SNAP`/`UI` 断言。 */
+        uint32_t x = 0, y = 0;
+        /* 屏幕横屏逻辑帧 1280×720（display.c 旋转后；页面坐标原点含 72px 页签条） */
+        if (!eng_uint(argv[2], 1279, &x) || !eng_uint(argv[3], 719, &y)) {
+            printf("用法: UI CLICK <x=0..1279> <y=0..719>（屏幕绝对坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_test_click((int16_t)x, (int16_t)y);
+        if (ret == ESP_OK) {
+            printf("UI CLICK x=%u y=%u\n", (unsigned)x, (unsigned)y);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_INVALID_STATE) {
+            printf("UI ERR not_started\n");
+        } else {
+            printf("UI ERR click (%s)\n", esp_err_to_name(ret));
+        }
+        return 1;
+    }
     if ((argc == 2 || argc == 4) && strcasecmp(argv[1], "window") == 0) {
         if (argc == 2) {
             step_window_t w;
@@ -1794,9 +1822,11 @@ static int ui_command(int argc, char **argv)
     }
     if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "mixer") == 0) {
         /* UI MIXER LEVEL <k>：读任意轨的电平（5B-2）。console 的 `PARAM <id>` 只作用于
-         * **选中轨**（没有轨号参数），逐轨读电平只能走这里——直接读 st->core.trk[k].level
-         * （引擎写入后回读的投影，与 `ENG SNAP`/`STATE SNAP trk` 同源）。裸 `UI mixer`
-         * 仍是**切页**（页名表优先，见本函数末尾的 argc==2 循环）。 */
+         * **选中轨**（没有轨号参数），逐轨读电平只能走这里。轨 0–2 读 `trk[k].level`
+         * （引擎写入后回读的投影，与 `ENG SNAP`/`STATE SNAP trk` 同源）；**鼓轨读全局
+         * `G_DRLVL`**（`PARAM GLOBAL 25` 同一真值）——鼓总线增益在上游是全局参数，
+         * 鼓轨的 `P_LEVEL` 是死参数（drums.c）。裸 `UI mixer` 仍是**切页**（页名表
+         * 优先，见本函数末尾的 argc==2 循环）。 */
         if (argc == 3 || strcasecmp(argv[2], "level") != 0) {
             printf("用法: UI MIXER LEVEL <track=0..%u>（裸 `UI mixer` 是切页）\n",
                    (unsigned)(APP_STATE_TRACKS - 1u));
@@ -1808,10 +1838,8 @@ static int ui_command(int argc, char **argv)
             printf("UI ERR mixer\n");
             return 1;
         }
-        app_state_t st;
-        state_get_copy(&st);
         printf("UI MIXER LEVEL track=%u value=%u\n", (unsigned)k,
-               (unsigned)st.core.trk[k].level);
+               (unsigned)sloop_ui_mixer_level((uint8_t)k));
         return 0;
     }
     if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "dsyn") == 0) {
@@ -2117,7 +2145,7 @@ static int ui_command(int argc, char **argv)
            "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI TAB <group> | UI SUB <index=0..4> | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
            "LANE: STEP 页选中的鼓 lane（0..15，UI 局部态）；无参打印当前值\n"

@@ -1531,6 +1531,71 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
     return ESP_OK;
 }
 
+/* 合成的物理触摸（console `UI CLICK <x> <y>`，终审 C2）：临时建一个 pointer indev，
+ * 把同一坐标的「按下 → 松手」两次读数喂给 LVGL——命中测试、CLICKED 派发、控件回调
+ * 全是真触摸那条链（`TAP`/`UI KNOB` 都绕过 LVGL 回调）。indev 用完即删，不留常驻设备；
+ * 只在诊断里用，生产路径不受影响。 */
+static lv_point_t s_click_pt;
+static uint8_t s_click_phase; /* 1 = 下一次读数报按下，2 = 报松手，0 = 空闲 */
+
+static void click_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    (void)indev;
+    data->point = s_click_pt;
+    if (s_click_phase == 1) {
+        data->state = LV_INDEV_STATE_PRESSED;
+        s_click_phase = 2;
+    } else {
+        data->state = LV_INDEV_STATE_RELEASED;
+        s_click_phase = 0;
+    }
+}
+
+/* indev 读回调给的是**面板原生坐标**（LVGL 在 indev_pointer_proc 里按显示旋转把它换成逻辑
+ * 坐标：`lv_display_rotate_point`）。本机面板旋转 90°（display.c），故把调用方的逻辑坐标
+ * 反变换回原生：90° ⇒ nx = ly、ny = H − lx − 1（H = 逻辑宽）；270°/180° 同式反解。 */
+static lv_point_t click_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
+{
+    const int32_t hor = lv_display_get_horizontal_resolution(disp);
+    const int32_t ver = lv_display_get_vertical_resolution(disp);
+    lv_point_t p = {.x = lx, .y = ly};
+    switch (lv_display_get_rotation(disp)) {
+    case LV_DISPLAY_ROTATION_90: p.x = ly; p.y = hor - lx - 1; break;
+    case LV_DISPLAY_ROTATION_270: p.x = ver - ly - 1; p.y = lx; break;
+    case LV_DISPLAY_ROTATION_180: p.x = hor - lx - 1; p.y = ver - ly - 1; break;
+    default: break;
+    }
+    return p;
+}
+
+esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    lv_display_t *disp = lv_display_get_default();
+    if (disp == NULL) {
+        bsp_display_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    lv_indev_t *indev = lv_indev_create();
+    if (indev == NULL) {
+        bsp_display_unlock();
+        return ESP_ERR_NO_MEM;
+    }
+    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_display(indev, disp);
+    lv_indev_set_read_cb(indev, click_read_cb);
+    s_click_pt = click_native_point(disp, x, y);
+    s_click_phase = 1;
+    lv_indev_read(indev); /* 按下 */
+    lv_indev_read(indev); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
+    s_click_phase = 0;
+    lv_indev_delete(indev);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
 esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, int16_t *value)
 {
     if (!s_started) return ESP_ERR_INVALID_STATE;

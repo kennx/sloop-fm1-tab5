@@ -8,7 +8,7 @@
  * - 通道条 k：x = 24 + k*312（宽 296，间距 16），y = 40..640；
  * - 标题行 y=40..76（20pt）：`1 DRUM` / `2 ANALOG` 等（合成轨取引擎名，鼓轨 = DRUM），
  *   选中轨用轨色 ui_track_color(k)，其余 UI_TEXT；
- * - 电平读数 y=80..104（16pt，居中）：0..127；
+ * - 电平读数 y=80..104（16pt，居中）：0..127（**鼓轨 = 全局 `L_G_DRLVL`**，见下）；
  * - 推子带 y=112..520：轨道 24×300（水平居中、竖直居中于本带）⇒ **可见轨道** y=166..466，
  *   滑块 88×24；轨道底 UI_PANEL_HI、已选高度 UI_ACCENT、滑块 UI_TEXT；
  * - 三按钮 y=536..580（高 44、宽 88、间距 16）：MUTE / SOLO / EDIT——**各为单个 label
@@ -17,10 +17,17 @@
  *   MUTE 开 ⇒ 文案 MUTED + UI_ERROR 底 + UI_BG 文字（与强调色同一对比约定）；SOLO 开 ⇒
  *   UI_ACCENT 底 + UI_BG 文字；EDIT 选中轨 ⇒ 文案 EDITING。
  *
- * 推子映射（Task 1 评审裁决）：命中高度按**可见轨道**的 y 范围（页内 166..466）线性
- * 0..127——轨道顶 = 127、轨道底 = 0、中点 ∈ {63,64}；轨道上下的 54px 边距（推子带
- * 112..520 的其余部分）按端点钳位 127/0。不按整条 112..520 的带映射：那样轨道顶端
- * 只到 ≈110，滑块会离手指最长 54px。
+ * 推子映射（Task 1 评审裁决；终审修复：滑块中心对齐手指）：命中高度按**可见轨道**的
+ * y 范围（页内 166..466）线性 0..127，但值域对齐**滑块中心的行程**（轨道两端各内缩
+ * `MIXER_KNOB_H/2` = 12px）——轨道顶 = 127、轨道底 = 0、中点 ∈ {63,64}；滑块中心落点
+ * 与命中点同高（旧映射让端点处滑块中心离手指 12px、最多差 ≈5 级）。轨道上下的 54px
+ * 边距（推子带 112..520 的其余部分）按端点钳位 127/0。
+ *
+ * 鼓轨电平（终审 C1）：轨 3 的 `P_LEVEL` 是**死参数**——上游 `drums.c` 的鼓总线增益读
+ * 全局 `song.g[G_DRLVL]`（`fx.c` 只对 k < NPART 应用 `P_LEVEL`；编辑器协议也把鼓轨的
+ * `P_LEVEL` 标为未用，详见 web/EDITOR_PROTOCOL.md）。故本页对鼓轨的推子/键盘/读数一律
+ * 走 `L_G_DRLVL`（值域 0..127，与 `P_LEVEL` 同尺度；SOUND 的 Drums 卡 `GS(L_G_DRLVL)`
+ * 是同一个参数），轨 0–2 仍走 `P_LEVEL`。
  *
  * 交互（规格 §4）：标题行 TAP = 只选轨（SLOOP_TAP_TRACK_CARD，回显沿用
  * `-> TRACKS select track=`，脚本依赖）；推子 TAP = 选中该轨 + 按命中高度设电平
@@ -30,6 +37,10 @@
  * Sloop Go 的 MixerScreen 同义）；要进当前轨的 SOUND 页用键盘 ENTER（显式意图，
  * 与 EDIT 按钮共用同一「选中 + 进 SOUND」动作函数 sloop_ui_mixer_edit）。
  * 电平读数行、按钮行与推子带之间、按钮之间的空隙都不在任何命中区 ⇒ miss。
+ * 物理触摸：标题、推子与三按钮各是**可点击的 LVGL 对象**（label 加 CLICKABLE 位），
+ * `LV_EVENT_CLICKED` 里取 indev 点（屏幕绝对坐标，减页签条高度）调用 `page_mixer_tap()`——
+ * 物理触摸、console `TAP` 与绘制共用同一条动作路径与同一张命中矩形（`UI CLICK` 用临时
+ * pointer indev 把合成点喂给 LVGL 的命中测试，见 ui.c `sloop_ui_test_click`）。
  * 键盘（InputManager 路由，sloop_ui.h 的 sloop_ui_mixer_*）：←/→ 选轨（环绕、留页）、
  * ↑/↓ 选中轨电平 ±1、ENTER = EDIT（当前轨也进 SOUND）；输入路径不碰 LVGL，控件由
  * 30ms UI 定时器刷新。
@@ -106,6 +117,22 @@ static lv_style_t s_st_btn_err;
 static lv_style_t s_st_btn_acc;
 
 static const char *const k_btn_text[3] = {"MUTE", "SOLO", "EDIT"};
+
+/* 鼓轨（轨 3）的电平是全局 G_DRLVL，不是轨道参数 P_LEVEL（见文件头） */
+static bool is_drum(uint8_t k)
+{
+    return k == (uint8_t)(APP_STATE_TRACKS - 1u);
+}
+
+/* 电平真值：轨 0–2 取快照投影的 P_LEVEL，鼓轨取全局投影 g[L_G_DRLVL] */
+static uint8_t level_of(const app_state_t *st, uint8_t k)
+{
+    if (is_drum(k)) {
+        const int16_t v = st->g[L_G_DRLVL];
+        return (uint8_t)(v < 0 ? 0 : (v > MIXER_LEVEL_MAX ? MIXER_LEVEL_MAX : v));
+    }
+    return st->core.trk[k].level;
+}
 
 static void styles_init(void)
 {
@@ -214,6 +241,27 @@ static lv_obj_t *make_plain(lv_obj_t *parent)
     return obj;
 }
 
+/* 物理触摸：LVGL 命中测试 → CLICKED → 与 console TAP/绘制同一条 page_mixer_tap()。
+ * indev 给的是屏幕绝对坐标（含 72px 页签条），页面区坐标 = 减 UI_TAB_BAR_H——与
+ * console TAP 的换算逐字相同（TAP 也在 page_tap() 里减同一个常量）。命中矩形与页面
+ * 归属都由 page_mixer_tap 按坐标重算，控件回调不另存一份坐标。 */
+static void strip_clicked_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_indev_t *indev = lv_indev_active();
+    if (indev == NULL) return;
+    lv_point_t p;
+    lv_indev_get_point(indev, &p);
+    (void)page_mixer_tap((int16_t)p.x, (int16_t)(p.y - UI_TAB_BAR_H), NULL);
+}
+
+/* 可点击的触摸面：label 默认不可点，需显式 CLICKABLE 位；回调只记一次（与绘制回调分开） */
+static void make_clickable(lv_obj_t *obj)
+{
+    lv_obj_set_clickable(obj, true);
+    lv_obj_add_event_cb(obj, strip_clicked_cb, LV_EVENT_CLICKED, NULL);
+}
+
 static void strip_title_text(uint8_t k, const strip_view_t *cv, char *buf, size_t n)
 {
     if (k == APP_STATE_TRACKS - 1u) {
@@ -286,6 +334,7 @@ lv_obj_t *page_mixer_build(lv_obj_t *parent)
         lv_obj_set_pos(s_titles[k], x0, MIXER_TITLE_Y);
         lv_obj_set_size(s_titles[k], MIXER_STRIP_W, MIXER_TITLE_H);
         lv_label_set_text(s_titles[k], "");
+        make_clickable(s_titles[k]);
 
         s_levels[k] = lv_label_create(parent);
         UI_BUILD_CHECK(s_levels[k]);
@@ -299,6 +348,7 @@ lv_obj_t *page_mixer_build(lv_obj_t *parent)
         lv_obj_set_pos(s_faders[k], x0, MIXER_FADER_Y);
         lv_obj_set_size(s_faders[k], MIXER_STRIP_W, MIXER_FADER_H);
         lv_obj_add_event_cb(s_faders[k], fader_draw, LV_EVENT_DRAW_MAIN, (void *)(uintptr_t)k);
+        make_clickable(s_faders[k]);
 
         lv_obj_t **buttons[3] = {&s_mute[k], &s_solo[k], &s_edit[k]};
         for (uint8_t b = 0; b < 3; b++) {
@@ -309,6 +359,7 @@ lv_obj_t *page_mixer_build(lv_obj_t *parent)
             lv_obj_set_pos(btn, x0 + b * MIXER_BTN_PITCH, MIXER_BTN_Y);
             lv_obj_set_size(btn, MIXER_BTN_W, MIXER_BTN_H);
             lv_label_set_text(btn, k_btn_text[b]);
+            make_clickable(btn);
         }
     }
     return parent;
@@ -321,7 +372,7 @@ void page_mixer_update(const app_state_t *st)
         const strip_view_t cv = {
             .sel = (uint8_t)(k == sel),
             .engine = st->core.trk[k].engine,
-            .level = st->core.trk[k].level,
+            .level = level_of(st, k),
             .mute = st->core.trk[k].mute,
             .solo = st->core.trk[k].solo,
         };
@@ -344,15 +395,17 @@ void page_mixer_forget(void)
     s_valid = false;
 }
 
-/* 可见轨道顶 = 127、轨道底 = 0（中点 ∈ {63,64}）；轨道上下的边距钳位到端点。
- * 分母取 MIXER_TRACK_H（rel=0 ⇒ 127，rel=299 ⇒ 0），四舍五入用 +H/2。 */
+/* 可见轨道顶 = 127、轨道底 = 0，但值域对齐**滑块中心的行程**：轨道两端各内缩
+ * MIXER_KNOB_H/2（12px），命中点与滑块中心同高（旧映射端点差 12px ≈ 5 级）；轨道上下的
+ * 边距钳位到端点。分母取行程 MIXER_TRACK_H − MIXER_KNOB_H，四舍五入用 +H/2。 */
 static uint8_t level_from_y(int32_t y)
 {
-    const int32_t rel = y - MIXER_TRACK_Y;
+    const int32_t inset = MIXER_KNOB_H / 2;
+    const int32_t rel = y - MIXER_TRACK_Y - inset;
     if (rel < 0) return MIXER_LEVEL_MAX;
-    if (rel >= MIXER_TRACK_H) return 0;
-    return (uint8_t)(((MIXER_TRACK_H - rel) * MIXER_LEVEL_MAX + MIXER_TRACK_H / 2) /
-                     MIXER_TRACK_H);
+    const int32_t travel = MIXER_TRACK_H - MIXER_KNOB_H;
+    if (rel >= travel) return 0;
+    return (uint8_t)(((travel - rel) * MIXER_LEVEL_MAX + travel / 2) / travel);
 }
 
 /* 动作函数：控件回调与 TAP 注入的唯一共同路径（调用方已持 LVGL 锁） */
@@ -364,8 +417,22 @@ static void mixer_select(uint8_t k)
 
 static void mixer_set_level(uint8_t k, uint8_t level)
 {
+    if (is_drum(k)) {
+        /* 鼓总线增益在上游是全局参数（drums.c 读 song.g[G_DRLVL]）；写 P_LEVEL 只会改
+         * 一个没人读的投影值（终端 C1） */
+        const edit_cmd_t cmd = {.type = CMD_SET_GLOBAL, .a = L_G_DRLVL, .v = level};
+        state_apply(&cmd);
+        return;
+    }
     const edit_cmd_t cmd = {.type = CMD_SET_PARAM, .a = k, .b = L_P_LEVEL, .v = level};
     state_apply(&cmd);
+}
+
+/* 写后回读：轨 0–2 = 选中轨 P_LEVEL 投影（cmd_set_param 同拍刷新），鼓轨 = 全局投影
+ * g[L_G_DRLVL]（CMD_SET_GLOBAL 同拍回读） */
+static int16_t level_now(uint8_t k)
+{
+    return is_drum(k) ? state_read_g(L_G_DRLVL) : state_read_p(L_P_LEVEL);
 }
 
 static void mixer_toggle(uint8_t k, bool solo)
@@ -417,9 +484,9 @@ bool page_mixer_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
         if (out != NULL) {
             out->kind = SLOOP_TAP_MIXER_LEVEL;
             out->a = k;
-            /* 写后回读取 p[]（cmd_set_param 同拍刷新选中轨的参数投影）；trk[].level
-             * 由下一拍 state_sync 落地（≤30ms），不能用作即时回显 */
-            out->v = state_read_p(L_P_LEVEL);
+            /* 写后回读：轨 0–2 读 p[]（选中轨投影），鼓轨读全局 g[L_G_DRLVL]；
+             * trk[].level 由下一拍 state_sync 落地（≤30ms），不能用作即时回显 */
+            out->v = level_now(k);
         }
         return true;
     }
@@ -484,7 +551,7 @@ void sloop_ui_mixer_level_adjust(int8_t delta)
 {
     const uint8_t k = state_selected_track();
     if (k >= APP_STATE_TRACKS) return;
-    const int16_t cur = state_read_p(L_P_LEVEL); /* 选中轨的 P_LEVEL 投影 */
+    const int16_t cur = level_now(k); /* 轨 0–2 的 P_LEVEL / 鼓轨的 G_DRLVL */
     int32_t v = (int32_t)cur + delta;
     if (v < 0) v = 0;
     if (v > MIXER_LEVEL_MAX) v = MIXER_LEVEL_MAX;
@@ -497,4 +564,16 @@ void sloop_ui_mixer_edit(void)
     const uint8_t k = state_selected_track();
     if (k < APP_STATE_TRACKS) mixer_select(k); /* 与 EDIT 按钮同一「选中 + 进 SOUND」语义 */
     sloop_ui_request_page(APP_PAGE_ANALOG);    /* 异步：30ms UI 定时器落地 */
+}
+
+uint16_t sloop_ui_mixer_level(uint8_t track)
+{
+    if (track >= APP_STATE_TRACKS) return 0;
+    if (is_drum(track)) {
+        const int16_t v = state_read_g(L_G_DRLVL);
+        return (uint16_t)(v < 0 ? 0 : (v > MIXER_LEVEL_MAX ? MIXER_LEVEL_MAX : v));
+    }
+    app_state_t st;
+    state_get_copy(&st); /* console 任务：一次 1.7KB 副本，与旧实现同口径 */
+    return st.core.trk[track].level;
 }

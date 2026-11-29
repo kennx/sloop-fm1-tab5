@@ -633,7 +633,8 @@ const char *sloop_ui_song_status_text(void);
 
 /* MIXER 页上下文（InputManager 路由，5B-2）：当前页是 MIXER（页 id 沿用 APP_PAGE_TRACKS）时
  *  - ←/→ 选轨（4 轨环绕，停留本页）；
- *  - ↑/↓ 调**选中轨**的电平 ±1（CMD_SET_PARAM 写 P_LEVEL，钳位 0..127）；
+ *  - ↑/↓ 调**选中轨**的电平 ±1（轨 0–2 写 `P_LEVEL`（CMD_SET_PARAM），鼓轨写全局
+ *    `G_DRLVL`（CMD_SET_GLOBAL）——鼓总线增益在上游读全局；钳位 0..127）；
  *  - ENTER = EDIT：选中轨 + 切到 SOUND 页（选中语义与 EDIT 按钮同一条动作函数）。
  * 这些函数都不取 LVGL 锁（可在输入任务调用）：电平/选中由状态层命令落地，控件由
  * 30ms UI 定时器的 update() 刷新；切页是异步请求（邮箱只保留最后一个目标页）。
@@ -642,6 +643,10 @@ bool sloop_ui_mixer_page_active(void);
 void sloop_ui_mixer_track_move(int8_t delta);   /* ←/→：±1 轨（环绕） */
 void sloop_ui_mixer_level_adjust(int8_t delta); /* ↑/↓：选中轨电平 ±1（钳位 0..127） */
 void sloop_ui_mixer_edit(void);                 /* ENTER：选中轨 + 请求切 SOUND 页 */
+/* 逐轨电平读口（console `UI MIXER LEVEL <k>`）：轨 0–2 = 该轨 `P_LEVEL` 投影；鼓轨
+ * （轨 3）= 全局鼓音量 `G_DRLVL`——上游 drum 总线增益读 song.g[G_DRLVL]，鼓轨的
+ * `P_LEVEL` 是死参数（drums.c / EDITOR_PROTOCOL.md）。不取 LVGL 锁。 */
+uint16_t sloop_ui_mixer_level(uint8_t track);
 
 /* SYSTEM 页（P4-E Task 6）：↑/↓ 移焦点、←/→ 调值、ENTER=+1/切换；输入路径不碰 LVGL。 */
 bool sloop_ui_system_page_active(void);
@@ -664,6 +669,14 @@ esp_err_t sloop_ui_system_selftest_arm(void);
  * 未派发）。诊断期静默（quiesce）时返回 ESP_ERR_INVALID_STATE（console 打印
  * `UI ERR quiesced` 由调用方区分）。 */
 esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, int16_t *value);
+
+/* 调试注入（console `UI CLICK <x> <y>`，5B-2 终审 C2）：把屏幕绝对坐标的一次点击
+ * （按下+松手）喂给一个**临时** pointer indev，走 LVGL 的命中测试 → CLICKED → 控件
+ * 回调——即物理触摸那条链。`TAP` 直接调页面的 hit-test/动作函数，绕过 LVGL 回调，
+ * 证明不了「控件真的接了回调」；本入口补这一环（仍不是手指按压：多点/惯性/长按不在
+ * 覆盖内）。内部取 LVGL 锁，indev 用完即删。返回 ESP_OK / ESP_ERR_INVALID_STATE
+ * （UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁超时）/ ESP_ERR_NO_MEM。 */
+esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
 
 /* 输入任务栈余量（高水位，字节；未启动返回 0）：input 任务在自己的轮询循环里采样的
  * 历史最小值（R13）。它只在**物理按键**派发过深路径后才会下降——console 的 `KEY` 注入跑在
