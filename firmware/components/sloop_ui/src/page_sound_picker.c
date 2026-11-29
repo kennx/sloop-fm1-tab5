@@ -667,7 +667,7 @@ int8_t page_sound_picker_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 
 int8_t page_sound_picker_touch(bool press, int16_t x, int16_t y, sloop_tap_result_t *out)
 {
-    int16_t px = (int16_t)(x - UI_TAB_BAR_H), py = (int16_t)(y - UI_TAB_BAR_H);
+    int16_t px = x, py = (int16_t)(y - UI_TAB_BAR_H);
     if (press) {
         press_at(px, py);
         return SLOOP_PICK_TAP_HIT;
