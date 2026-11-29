@@ -2,11 +2,10 @@
  * sloop-fm1-tab5 — sloop_ui 公共接口（LVGL 页面框架：分组页签 + 页面注册表）
  *
  * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 9 个组签
- * PLAY|TRACKS|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
+ * PLAY|MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
- * SONG→PROJECTS→PRESETS→SYSTEM→PLAY；P4-F Task 5 起 17 页，Task 6 加 TOOLS 后 GLOBAL→FX→
- * TOOLS→SAMPLE…共 18 页）。
+ * （PLAY→MIXER→SOUND→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
+ * SONG→PROJECTS→PRESETS→SYSTEM→PLAY；5B-2 起 13 页，MIXER 沿用 APP_PAGE_TRACKS 的 id）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
  * 切换峰值 = 源组已建 Σ + 目标页 est，见 ADR-005 §3/§5）；PLAY 在
  * sloop_ui_start() 内立即构建，保证开机首帧非空白。SYSTEM 为最后的 SYS 单页组。
@@ -28,8 +27,8 @@
 #include "sloop_state.h"
 #include "sloop_store.h"
 
-/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：PLAY / TRACKS / EDIT / MIX / SYNTH /
- * SEQ / SONG / FILE / SYS（ADR-005；P4-F Task 4 起 9 组——MIX 承接 GLOBAL/FX，EDIT 留给每轨族） */
+/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：PLAY / MIXER / EDIT / MIX / SYNTH /
+ * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2） */
 #define SLOOP_UI_GROUPS 9
 
 /* 页面注册表条目（ADR-008）。注册顺序 = 子签顺序（组内），组顺序见
@@ -59,7 +58,7 @@ esp_err_t ui_page_register(const ui_page_t *page);
 uint8_t sloop_ui_page_count(void);
 
 /* `TAB` 的下一张页（ADR-005 §4）：按组顺序扁平轮转
- * PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→TOOLS→SAMPLE→DSYN→FM6P→STEP→
+ * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
  * TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY，**跳过未注册页**（APP_PAGE_FM6 是空位）。page 未注册/非法时返回
  * 第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖注册表（start 前可调用）。 */
 uint8_t sloop_ui_page_order_next(uint8_t page);
@@ -67,11 +66,11 @@ uint8_t sloop_ui_page_order_next(uint8_t page);
 /* 组签/子签的程序化入口（console `UI TAB <group>` / `UI SUB <index>`，R32）：与物理
  * 页签点击走**同一**动作函数（`group_select_locked`/`sub_select_locked`），因此覆盖
  * 「点组进上次子页 / 点子签切页」的导航路径（TAP 对 y<72 一律 miss，无法覆盖它）。
- * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（PLAY/TRACKS/EDIT/MIX/SYNTH/SEQ/
+ * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/
  *   SONG/FILE/SYS），名字为静态生命周期；越界 name 返回 NULL。
  * - group_select(group)：进入该组上次的子页（未记录/已未注册则首个已注册成员）；
  *   空组（没有已注册页的组）返回 ESP_ERR_INVALID_ARG。
- * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（PLAY/TRACKS/
+ * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（PLAY/MIXER/
  *   SONG/SYS）子行为空 ⇒ 任何 index 都返回 ESP_ERR_INVALID_ARG（与视觉/命中一致），
  *   index ≥ 5（下行固定 5 个子签槽位，组内最多 5 页）同样。
  * 两者：ESP_ERR_INVALID_STATE（UI 未启动）、ESP_ERR_TIMEOUT（LVGL 锁超时，未派发）、

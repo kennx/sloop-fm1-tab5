@@ -394,6 +394,7 @@ enum {
 #define UI_STEP_EST 23040        /* ui.c k_builtin_pages 的 STEP est */
 #define UI_TRANSPORT_EST 9216    /* SEQ Σ est = STEP + TRANSPORT = 32,256 */
 #define UI_TOOLS_EST 3584        /* ui.c k_builtin_pages 的 TOOLS est（MIX 组唯一页） */
+#define UI_MIXER_EST 10240       /* ui.c k_builtin_pages 的 MIXER est（5B-2 规格 §5，不得上抬） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，最坏对 SEQ→PRESETS 超出池 32B（读数区间上沿 14,250 时 284B）——
@@ -447,6 +448,10 @@ static void case_layout_pages(void)
     CHECK((long long)UI_BASE_BYTES + mix_est + UI_STEP_EST + 4096 <= UI_POOL_AVAIL);  /* MIX→STEP */
     /* SEQ→MIX：跨组峰值 = 源组已建 Σ（SEQ 两页）+ 目标页 est */
     CHECK((long long)UI_BASE_BYTES + UI_STEP_EST + UI_TRANSPORT_EST + mix_est + 4096 <= UI_POOL_AVAIL);
+    /* SEQ→MIXER（5B-2）：同一条有序对，目标换成 Mixer 页的 est（10,240，不得上抬） */
+    check_ll("MIXER est（计划上限）", UI_MIXER_EST, 10240u);
+    CHECK((long long)UI_BASE_BYTES + UI_STEP_EST + UI_TRANSPORT_EST + UI_MIXER_EST + 4096 <=
+          UI_POOL_AVAIL);
     /* SEQ→PRESETS：最坏有序对（DI-56） */
     {
         const long long worst = (long long)UI_BASE_BYTES + UI_STEP_EST + UI_TRANSPORT_EST +
@@ -678,7 +683,8 @@ static void case_layout_rules(void)
 }
 
 /* 九组导航：组表顺序/成员/上限、TAB 扁平轮转 13 页（P4-F Task 5：SOUND 取代 ANALOG+FM6；
- * Task 6：TOOLS 进 MIX；5B-1：五张族页退役 ⇒ EDIT/MIX 单页，不再有子签）、组签 104px 几何。 */
+ * Task 6：TOOLS 进 MIX；5B-1：五张族页退役 ⇒ EDIT/MIX 单页，不再有子签；5B-2：MIXER 取代
+ * TRACKS 的组签与页名，页 id 不变）、组签 104px 几何。 */
 #define X_TEST_GROUP(NAME, ...) \
     {.n = (uint8_t)(sizeof((uint8_t[]){__VA_ARGS__}) / sizeof(uint8_t)), \
      .pages = {__VA_ARGS__}, .name = #NAME},
@@ -692,7 +698,7 @@ static void case_nav_groups(void)
 {
     check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 9);
     check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 9);
-    static const char *const names[9] = {"PLAY", "TRACKS", "EDIT", "MIX",
+    static const char *const names[9] = {"PLAY", "MIXER", "EDIT", "MIX",
                                          "SYNTH", "SEQ",   "SONG", "FILE", "SYS"};
     static const uint8_t counts[9] = {1, 1, 1, 1, 3, 2, 1, 2, 1};
     static const uint8_t flat[] = {
@@ -726,6 +732,9 @@ static void case_nav_groups(void)
                  p == APP_PAGE_FM6 || retired ? 0 : 1);
     }
     check_ll("EDIT 唯一子页 = SOUND", k_exp_groups[2].pages[0], APP_PAGE_ANALOG);
+    check_ll("MIXER 组唯一子页 = Mixer（沿用 APP_PAGE_TRACKS）", k_exp_groups[1].pages[0],
+             APP_PAGE_TRACKS);
+    check_ll("MIXER/Mixer 页 id = 1（不重编号）", APP_PAGE_TRACKS, 1);
     check_ll("MIX 唯一子页 = TOOLS", k_exp_groups[3].pages[0], APP_PAGE_TOOLS);
     check_ll("TOOLS 页 id", APP_PAGE_TOOLS, 18);
     check_ll("组表里没有 FM6 页 id", seen[APP_PAGE_FM6], 0);
@@ -738,8 +747,8 @@ static void case_nav_groups(void)
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
     check_ll("子签行不越 reserve", UI_TAB_X0 + UI_GROUP_MAX * (UI_SUB_W + UI_TAB_GAP) - UI_TAB_GAP <=
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
-    /* 最长组签 TRACKS：16pt Montserrat 大写 ≈ 11px/字符（保守上界）须放进签宽 */
-    check_ll("TRACKS 标签宽 ≤ 组签宽", 11 * 6 <= UI_GROUP_W, 1);
+    /* 最长组签 MIXER（5 字符）：16pt Montserrat 大写 ≈ 11px/字符（保守上界）须放进签宽 */
+    check_ll("MIXER 标签宽 ≤ 组签宽", 11 * 5 <= UI_GROUP_W, 1);
 }
 
 /* EDIT 层步工具键（P4-F Task 6，ADR-006）：k = 参数锁、l = 解锁、9 / ; = fill 条件循环。

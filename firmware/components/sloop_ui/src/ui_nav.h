@@ -14,13 +14,14 @@
 #define UI_H 720
 
 /* 组表：X(名, 成员页 id…)，成员 ≤ UI_GROUP_MAX（宏体内不放注释：每行都要续行）。
+ * MIXER = 页 id 沿用 APP_PAGE_TRACKS(1) 的 Mixer 页（5B-2 取代 TRACKS，组签 `MIXER`）。
  * EDIT = 每轨 SOUND 页（页 id 沿用 APP_PAGE_ANALOG；P4-F Task 5 取代 ANALOG + FM6 两页，
  * APP_PAGE_FM6 是空位 id、不进组表）。5B-1：SOUND 仪表盘承载原 MOD/SCALE/VOICE 与
  * GLOBAL/FX 五张族页的全部参数 ⇒ 这五页退役，EDIT 与 MIX 各收成单页（MIX 只余 TOOLS；
  * P4-F Task 6 它是 MIX 的第 3 张子签）。子签行对单页组不画（ui.c）。 */
 #define UI_GROUP_LIST(X)                                                                         \
     X(PLAY, APP_PAGE_PLAY)                                                                       \
-    X(TRACKS, APP_PAGE_TRACKS)                                                                   \
+    X(MIXER, APP_PAGE_TRACKS)                                                                    \
     X(EDIT, APP_PAGE_ANALOG)                                                                     \
     X(MIX, APP_PAGE_TOOLS)                                                                       \
     X(SYNTH, APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P)                                     \
