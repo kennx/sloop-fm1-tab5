@@ -58,9 +58,6 @@ lv_obj_t *page_play_build(lv_obj_t *parent);
 void page_play_update(const app_state_t *st);
 void page_play_flash(uint8_t note); /* 调用方已持 bsp_display_lock；PLAY 未建时不调用 */
 
-lv_obj_t *page_tracks_build(lv_obj_t *parent);
-void page_tracks_update(const app_state_t *st);
-
 lv_obj_t *page_step_build(lv_obj_t *parent);
 void page_step_update(const app_state_t *st);
 
@@ -444,7 +441,6 @@ static inline uint32_t ui_fm6p_status_color(uint8_t act, uint8_t synth_status,
  * 命中：调用与控件事件回调**相同**的动作函数并填 out，返回 true；未命中返回 false。
  * 调用方（ui.c）已持 bsp_display_lock，动作里的控件写/立即刷新都在该锁内。
  * 矩形几何与建控件用同一组布局宏，不得另抄一份数字。 */
-bool page_tracks_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 bool page_step_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 bool page_transport_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 

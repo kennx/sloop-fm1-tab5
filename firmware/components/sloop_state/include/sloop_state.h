@@ -113,7 +113,7 @@ typedef enum {
  *  CMD_NOTE_ON/OFF   a=track(0..3) v=note(0..127)；NOTE_ON 同时更新 last_note
  *  CMD_PLAY/STOP     （STOP = play(false)）
  *  CMD_SELECT_TRACK  a=track(0..3)：选中轨（与 CMD_SET_TRACK 等价）；副作用：同时把
- *                    focus_track 设为该轨（TRACKS 卡片点击依赖它落地「设焦点轨 + 选轨」）
+ *                    focus_track 设为该轨（MIXER 卡片点击依赖它落地「设焦点轨 + 选轨」）
  *  CMD_SET_TRACK     a=track(0..3)：选中轨（控制方裁定：SET_TRACK 的语义即选轨）
  *  CMD_TOGGLE_STEP   a=track(0..2) b=step(0..63)：空 → 开：清空残留字段
  *                    （note[]/lvl/rat/flags）后写 last_note（无则 60）、

@@ -1,0 +1,26 @@
+# 5B-2 Task 3 readings（/tmp/task3_drive.py 生成）
+TRACKS 页实现退役（page_tracks.c 删除，CMake 源表与 theme.h 声明同步移除）
+boot: 13 页注册，无 fatal/abort/backtrace
+entry/exit LIVEHASH=A7221AD9/A7221AD9 entry sel=1
+entry trk=[{'level': 104, 'mute': 0, 'solo': 0}, {'level': 104, 'mute': 0, 'solo': 0}, {'level': 104, 'mute': 0, 'solo': 0}, {'level': 104, 'mute': 0, 'solo': 0}]
+UI tracks ⇒ UI ERR page（切换前后各一次）；UI mixer ⇒ page=mixer (1)
+UI MEM page id=1 title=MIXER state=built est=10240 delta=6840
+checks: 18/18 PASS
+PASS boot 无 fatal/abort/backtrace
+PASS 启动注册页数 13
+PASS entry LIVEHASH 读出
+PASS entry page=play
+PASS UI tracks ⇒ UI ERR page
+PASS UI tracks 不改当前页
+PASS UI mixer ⇒ UI page=mixer (1)
+PASS UI MEM page id=1 title=MIXER est=10240
+PASS MIXER delta ≤ est
+PASS UI MEM 注册 13 页
+PASS UI tracks 仍 ⇒ UI ERR page（MIXER 已建后）
+PASS UI mixer 后仍可回 play
+PASS k=0 level/mute/solo == 入口
+PASS k=1 level/mute/solo == 入口
+PASS k=2 level/mute/solo == 入口
+PASS k=3 level/mute/solo == 入口
+PASS 选中轨 == 入口
+PASS LIVEHASH 入口 == 出口

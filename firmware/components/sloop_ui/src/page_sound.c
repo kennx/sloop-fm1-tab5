@@ -669,7 +669,7 @@ static void card_event_cb(lv_event_t *e)
 }
 
 /* ------------------------------------------------- 选轨条 / 提示·读数行 --- */
-/* 选轨（控件回调与 TAP 的唯一共同路径，同 page_tracks.c 的 tracks_select） */
+/* 选轨（控件回调与 TAP 的唯一共同路径，同 page_mixer.c 的 mixer_select） */
 static void sound_select_track(uint8_t k)
 {
     const edit_cmd_t cmd = {.type = CMD_SELECT_TRACK, .a = k};

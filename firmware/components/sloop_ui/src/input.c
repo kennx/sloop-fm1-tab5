@@ -391,7 +391,7 @@ static void dispatch(const key_binding_t *b, bool down)
         }
         break;
     case ACT_SELECT: {
-        /* SEL 层 1–4 = 选轨（与 TRACKS 卡片点击同一命令，同时设焦点轨） */
+        /* SEL 层 1–4 = 选轨（与 MIXER 卡片点击同一命令，同时设焦点轨） */
         const edit_cmd_t cmd = { .type = CMD_SELECT_TRACK, .a = (uint32_t)b->param };
         state_apply(&cmd);
         break;

@@ -828,7 +828,7 @@ static void case_select_track_refresh(void)
     check_ll("选轨即换投影 p[1]", s.p[1], 44);
     check_ll("选中轨字段", s.core.selected_track, 2);
 
-    /* CMD_SELECT_TRACK 走同一路径（TRACKS 卡点选） */
+    /* CMD_SELECT_TRACK 走同一路径（MIXER 卡点选） */
     apply(CMD_SELECT_TRACK, 1, 0, 0);
     state_get_copy(&s);
     check_ll("SELECT_TRACK 即换投影 p[0]", s.p[0], 22);

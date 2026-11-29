@@ -1,0 +1,33 @@
+# 5B-2 Task 3 门禁读数（退役 page_tracks.c）
+
+日期 2026-11-29；分支 feat/phase5b2（HEAD f480c55 + 本任务）；设备 /dev/ttyACM0；FM-1 未触碰。
+改动：删 `src/page_tracks.c`（`page_tracks_{build,update,tap}` 与其全部静态）；`CMakeLists.txt` 源表移除该文件；
+`theme.h` 删 3 条 `page_tracks_*` 声明；`page_sound.c` / `page_step.c` / `page_projects.c` / `input.c` /
+`page_sound.h` / `sloop_state.h` / `sloop_state/test/state_test.c` 的注释改指 MIXER。
+保留：`ui_track_color()`、`UI_BUILD_CHECK`、`SLOOP_TAP_TRACK_CARD`（MIXER/SOUND/console 仍在用）；
+console `-> TRACKS select track=` 回显（规格 §4 冻结，脚本 `select_track()` 依赖）。
+
+## grep
+- `grep -rn 'page_tracks' firmware/` ⇒ **0 行**（含 build/；clean 构建后无残留产物）。
+- `grep -rn 'page_tracks' firmware/ --exclude-dir=build` ⇒ 0。
+- 仅存的 `TRACKS` 字样是页 id 名 `APP_PAGE_TRACKS`（id 沿用，不重编号）与规格冻结的回显/历史注释。
+
+## 构建
+- `scripts/build.sh --clean`（等价于脚本规定的第一遍，clean 以保证旧 page_tracks.o 与日志被移除）：
+  rc=0，ninja 2117 步，`grep -c 'warning:'` ⇒ **0**（task-3-build1.log）。
+- `scripts/build.sh`（第二遍）：rc=0，`[4/4]` 无编译步骤，0 warning（task-3-build2.log；上一遍
+  13:49 产出的 .obj 均晚于 13:46 的注释改动，即最终内容已在 pass1 以 0 警告编过）。
+- `scripts/knob-test.sh`：16 passed, 0 failed（KNOB TEST PASSED）。
+- `scripts/sound-test.sh`：4 passed, 0 failed（SOUND LAYOUT TEST PASSED）。
+- `scripts/host-test.sh`：rc=0，`ALL HOST TESTS PASSED (subset)`（task-3-host.log）。
+
+## 烧录与启动
+- `scripts/flash.sh`：3 段 `Hash of data verified`（bootloader + partition + app）→ Done（task-3-flash.log）。
+- 启动（task-3-boot.log）：`UI 就绪: 13 页注册/1 已建`；无 fatal/abort/backtrace/panic。
+
+## 设备（task-3-device.log / task-3-readings.txt，18/18 PASS）
+- `UI tracks` ⇒ `UI ERR page`（MIXER 建前、建后各一次），且不改变当前页。
+- `UI mixer` ⇒ `UI page=mixer (1)`；`UI play` 正常回 PLAY。
+- `UI MEM page id=1 title=MIXER state=built est=10240 delta=6840 build_ms=11`（delta ≤ est；注册页 registered=13）。
+- 入口/出口：page=play、sel=1、四轨 level=104/mute=0/solo=0、LIVEHASH=A7221AD9；
+  全程 `STORE AUTO OFF` → 测量 → 回 play → `STORE AUTO ON`，出口 `LIVEHASH A7221AD9`（不变）。
