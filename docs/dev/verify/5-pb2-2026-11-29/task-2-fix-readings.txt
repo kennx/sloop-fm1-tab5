@@ -1,0 +1,30 @@
+# 5B-2 Task 2 fix readings（/tmp/task2fix.py 生成）
+entry/exit LIVEHASH=A7221AD9/A7221AD9 entry sel=1
+entry trk=[{'level': 104, 'mute': 0, 'solo': 0}, {'level': 104, 'mute': 0, 'solo': 0}, {'level': 104, 'mute': 0, 'solo': 0}, {'level': 104, 'mute': 0, 'solo': 0}]
+EDIT on selected track (1) at x=588 y=630 ⇒ TAP miss, page stays mixer
+EDIT on non-selected track (2) ⇒ MIXER edit + page=sound; ENTER on current track ⇒ page=sound
+checks: 24/24 PASS
+PASS boot 无 fatal/abort/backtrace
+PASS entry LIVEHASH 读出
+PASS entry page=play
+PASS UI mixer
+PASS 已选中轨 1 的 EDIT ⇒ TAP miss
+PASS EDIT miss 后仍在 mixer
+PASS EDIT miss 不改选中轨
+PASS EDIT miss 不改任何轨的电平/mute/solo
+PASS 未选中轨 2 的 EDIT ⇒ MIXER edit track=2
+PASS EDIT 后 page=sound (6)
+PASS EDIT 选中轨 = 2
+PASS ENTER 后 page=sound (6)
+PASS ENTER 选中轨 = 2
+PASS 还原选中轨
+PASS 还原后 k=0 level/mute/solo == 入口
+PASS 还原后 k=1 level/mute/solo == 入口
+PASS 还原后 k=2 level/mute/solo == 入口
+PASS 还原后 k=3 level/mute/solo == 入口
+PASS UI MIXER LEVEL 0 == 入口
+PASS UI MIXER LEVEL 1 == 入口
+PASS UI MIXER LEVEL 2 == 入口
+PASS UI MIXER LEVEL 3 == 入口
+PASS 还原回 PLAY 页
+PASS LIVEHASH 入口 == 出口

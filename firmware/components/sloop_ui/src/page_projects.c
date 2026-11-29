@@ -7,7 +7,7 @@
  * - 4 张卡 x = 24 + k*312，y = 100，296×400：字母 A..D（40pt）(20,16)、
  *   状态/哈希两行 (20,84) 20pt、三个按钮 SAVE/LOAD/ERASE（100×40，x=98，
  *   y=170/234/298，间距 24）。选中 = 6px outline（UI_ACCENT）+ UI_PANEL_SEL 底；
- *   outline 画在盒外，选中/取消不会挪动卡内子对象（与 TRACKS 同一取舍）。
+ *   outline 画在盒外，选中/取消不会挪动卡内子对象（与 MIXER 同一取舍）。
  *
  * 动作：点卡设选中槽（局部 s_slot，初值 = 无选中；键盘 ←/→ 由 InputManager 经
  * sloop_ui_file_slot_move 改同一变量，从「无选中」按 → 落到 A、按 ← 落到 D），按钮发

@@ -21,7 +21,9 @@ Task 4–7 交付并打勾的缺口（不逐一计数——若干行在复查时
 LFO×3/SEL×2/ARP×2/VOICE×2/PATTERN/FILTER、SLICER/INSERT×2、其余 9 引擎的 EDIT、鼓轨 kit；
 §2.2 的 REV/CHO+MASTER、DRUMS、TEXTURE、TOOLS、工厂预置选择 + 换引擎；§2.3 的 REC 配置、
 参数锁/fill；§2.5 的 ABOUT 版本行。既有 ✅ 行里由 Task 7 补上**设备**证据的：GLO mute/solo、
-SEL 选轨、EDIT 层擦除（`tracks.sh` 84 / `step_edit.sh` 314）。
+SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh` / `step_edit.sh` 314）。
+**5B-2 收口（2026-11-29，固件 `7f8e854`）**：TRACKS 页退役，由 MIXER 页（页 id 1、页名 `mixer`）承接；
+本节 GLO mute/solo 与 SEL 选轨两行的现行设备证据即 `mixer.sh`（308 PASS / 0 FAIL，收口报告 `docs/dev/closeout-phase5b2.md`）。
 
 ## 2. 清单
 
@@ -100,12 +102,12 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 / `step_edit.sh` 314）。
 | 参数锁（步 held + PRESETS 旋钮锁最近编辑的参数）/ fill 条件（步 held + OCT+） | SEQ 层 | 键盘 EDIT 层 **Aa+k 锁 / Aa+l 解锁 / Aa+9（或 `;`）fill 条件**，只在 STEP 页，作用于焦点轨 × 聚焦步（`CMD_LOCK_FOCUS` / `CMD_FILL_STEP`）；锁的对象 = 焦点轨上**最后一次能生效的参数写**（`last_param`，参数页旋钮/±/console `PARAM` 都算；FM6P 页的 155B patch 字段不是参数、不计入——上游同样只有 HOME 宏旋钮记 `lock_par`，ADR-010 §11）；范围 = 聚焦步在本轨 LEN 之内（R12，空步与 TIE 步也可） | ✅ | `params.sh` ⑪ STEP 键盘锁段（Aa+k/l/9 的 `SEQ LOCK LIST`/`ENG STEP` 真值、`NOT LOCKABLE`、LEN 之外的 `NO STEP`、冻结下 `FROZEN` 且锁保持；Task 7 终版固件 713/0）；`state-test.sh`（46 例）；`seq-test.sh`（`test_lock_del_canonical`）；`sequence.sh`（console） | P4-F Task 6 + 评审修复轮（ADR-006「STEP 页步工具」、ADR-010 §11；零新增 LVGL 对象） |
 | 鼓轨 MUTE mode（EDIT + 黑键：静音 Sequencer 里的某个鼓声） | EDIT 层 | — | ○ | — | DI-46 |
 | ARP 层 **roll**（按住 ARP + 键 = note repeat，RATE 1/8…1/64） | ARP 层 | — | ○ | — | DI-47 |
-| GLO 层 mute/solo 键；fill 保持 / fill next bar | GLO 层 | 键盘 GLO 层 1–8 键（`input.c:159-162`）；TRACKS 卡只显示状态；TRANSPORT FILL | ✅ | `state-test.sh`（mute/solo 命令路径，host）、`transport.sh`（fill）、`tracks.sh` 的 GLO 层 `KEY` 注入（P4-F Task 7：Alt+1..4 逐轨 mute 翻转、Alt+5..8 solo 翻转，`ENG SNAP trk` 真值 + TRACKS 卡 MUTE/SOLO 像素区；Alt+Ctrl 同按同键取 GLO；不按层键时数字键不是混音键；收口还原） | — |
+| GLO 层 mute/solo 键；fill 保持 / fill next bar | GLO 层 | 键盘 GLO 层 1–8 键（`input.c:159-162`）；MIXER 页 MUTE/SOLO 按钮只显示状态；TRANSPORT FILL | ✅ | `state-test.sh`（mute/solo 命令路径，host）、`transport.sh`（fill）、`mixer.sh`（5B-2 收口 `7f8e854`：308/0）的 GLO 层 `KEY` 注入（P4-F Task 7 原 `tracks.sh`，5B-2 迁入：Alt+1..4 逐轨 mute 翻转、Alt+5..8 solo 翻转，`ENG SNAP trk` 真值 + MIXER `MUTE`/`SOLO` 按钮像素区；Alt+Ctrl 同按同键取 GLO；不按层键时数字键不是混音键；收口还原） | — |
 | GLO 层 track levels ×4 | GLO 层 KNOB | Sound 页 · Voice 卡（LEVEL 槽，逐轨） | ✅ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | — |
 | GLO 层 **tap tempo** | GLO 层白键 16 | 仅 BPM± | ○ | — | DI-48 |
 | SEL 层 参数（KEY/CHORD/SCALE/KEYS/TRANSPOSE） | SEL 层 | 参数 = Sound 页 · Scale 卡（ROOT/SCALE/QUANT/CHORD、TRANS/STRUM/VLEAD）；键盘「按音阶走」（KEYS SNAP/WHITE）无 | ◐ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | 参数已由 P4-F Task 4 交付；键盘行为见 DI-49 |
 | SAVE 层：section 播放 / chain / loop / song / SONG REC | SAVE 层 | SONG 页 | ✅ | `song.sh`、`sequence.sh` | — |
-| 选轨（ALGORITHM） | 面板 | TRACKS 卡 / 键盘 SEL 层 1–4 | ✅ | `tracks.sh`（卡片 TAP）；SEL 层 `KEY` 注入（P4-F Task 7：Ctrl+1..4 ⇒ `STATE SNAP selected_track`/`focus_track`、重复按幂等、不改混音、松开 Ctrl 后数字键不选轨、卡 3 选中像素） | — |
+| 选轨（ALGORITHM） | 面板 | MIXER 标题行 / 推子（TAP 同时选中该轨）/ 键盘 SEL 层 1–4 | ✅ | `mixer.sh`（5B-2 收口 `7f8e854`：308/0；标题 TAP 与推子 TAP 的 `STATE SNAP selected_track`）；SEL 层 `KEY` 注入（P4-F Task 7 原 `tracks.sh`，5B-2 迁入 `mixer.sh`：Ctrl+1..4 ⇒ `selected_track`/`focus_track`、重复按幂等、不改混音、松开 Ctrl 后数字键不选轨、选中通道条像素） | — |
 | 八度（OCT−/+，合成轨） | 面板 | **无**：Tab5 键盘音高固定，无八度移位 | ○ | — | DI-53 |
 | 鼓轨 16 lane 网格、ghost/hard（力度） | DRUMS 屏 | STEP 鼓格 / 键盘 lane | ✅ | `step_edit.sh`、`sequence.sh` | — |
 | SONG 模式 / loop 恢复 | SONG 屏 | SONG 页 | ✅ | `song.sh`、`sequence.sh` | warm reset 见 DI-33 |
@@ -234,6 +236,6 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 / `step_edit.sh` 314）。
    只有 TIE 的步同样可锁（上游 `ui_layers.c` 的 held-step 循环 `idx < trk_len`）；LEN 之外回
    `NO STEP`。Task 6 首版自定的「必须有音」已撤销。
 12. **「✅」的证据时点**：§2 各行的设备证据以 Task 7 同会话（终版固件 `e481469`：
-   `params` 713 / `nav` 583 / `tracks` 84 / `step_edit` 314 / `sys` 354，均 0 FAIL）为准；
+   `params` 713 / `nav` 583 / `tracks` 84 / `step_edit` 314 / `sys` 354，均 0 FAIL；`tracks` 场景与 TRACKS 页自 5B-2 起退役、由 `mixer.sh` / Mixer 页取代）为准；
    Task 2–6 的首轮读数见 `docs/dev/verify/4-pf-2026-11-24/task-N-*`。阶段收口的完整设备矩阵
    （十场景 + 182 例 + selftest-heap + 截屏矩阵 + 长时 soak）由 Task 10b 在同一固件上重跑。

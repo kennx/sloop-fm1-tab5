@@ -2,11 +2,10 @@
  * sloop-fm1-tab5 — sloop_ui 公共接口（LVGL 页面框架：分组页签 + 页面注册表）
  *
  * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 9 个组签
- * PLAY|TRACKS|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
+ * PLAY|MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
- * SONG→PROJECTS→PRESETS→SYSTEM→PLAY；P4-F Task 5 起 17 页，Task 6 加 TOOLS 后 GLOBAL→FX→
- * TOOLS→SAMPLE…共 18 页）。
+ * （PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
+ * SONG→PROJECTS→PRESETS→SYSTEM→PLAY；5B-2 起 13 页，MIXER 沿用 APP_PAGE_TRACKS 的 id）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
  * 切换峰值 = 源组已建 Σ + 目标页 est，见 ADR-005 §3/§5）；PLAY 在
  * sloop_ui_start() 内立即构建，保证开机首帧非空白。SYSTEM 为最后的 SYS 单页组。
@@ -28,8 +27,8 @@
 #include "sloop_state.h"
 #include "sloop_store.h"
 
-/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：PLAY / TRACKS / EDIT / MIX / SYNTH /
- * SEQ / SONG / FILE / SYS（ADR-005；P4-F Task 4 起 9 组——MIX 承接 GLOBAL/FX，EDIT 留给每轨族） */
+/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：PLAY / MIXER / EDIT / MIX / SYNTH /
+ * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2） */
 #define SLOOP_UI_GROUPS 9
 
 /* 页面注册表条目（ADR-008）。注册顺序 = 子签顺序（组内），组顺序见
@@ -47,7 +46,7 @@ typedef struct {
     uint32_t est_bytes;
 } ui_page_t;
 
-/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 18 页 / 9 组）。
+/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 13 页 / 9 组）。
  * 注册表只增不删：先注册的外部页在内置页注册之后仍保留（内置注册幂等）。
  * 注册表只保存指针：ui_page_t 与 title 必须是静态生命周期（不得指向栈/临时内存）。
  * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数/页 id 非法或重复）；ESP_ERR_NO_MEM
@@ -59,7 +58,7 @@ esp_err_t ui_page_register(const ui_page_t *page);
 uint8_t sloop_ui_page_count(void);
 
 /* `TAB` 的下一张页（ADR-005 §4）：按组顺序扁平轮转
- * PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→TOOLS→SAMPLE→DSYN→FM6P→STEP→
+ * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
  * TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY，**跳过未注册页**（APP_PAGE_FM6 是空位）。page 未注册/非法时返回
  * 第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖注册表（start 前可调用）。 */
 uint8_t sloop_ui_page_order_next(uint8_t page);
@@ -67,11 +66,11 @@ uint8_t sloop_ui_page_order_next(uint8_t page);
 /* 组签/子签的程序化入口（console `UI TAB <group>` / `UI SUB <index>`，R32）：与物理
  * 页签点击走**同一**动作函数（`group_select_locked`/`sub_select_locked`），因此覆盖
  * 「点组进上次子页 / 点子签切页」的导航路径（TAP 对 y<72 一律 miss，无法覆盖它）。
- * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（PLAY/TRACKS/EDIT/MIX/SYNTH/SEQ/
+ * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/
  *   SONG/FILE/SYS），名字为静态生命周期；越界 name 返回 NULL。
  * - group_select(group)：进入该组上次的子页（未记录/已未注册则首个已注册成员）；
  *   空组（没有已注册页的组）返回 ESP_ERR_INVALID_ARG。
- * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（PLAY/TRACKS/
+ * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（PLAY/MIXER/
  *   SONG/SYS）子行为空 ⇒ 任何 index 都返回 ESP_ERR_INVALID_ARG（与视觉/命中一致），
  *   index ≥ 5（下行固定 5 个子签槽位，组内最多 5 页）同样。
  * 两者：ESP_ERR_INVALID_STATE（UI 未启动）、ESP_ERR_TIMEOUT（LVGL 锁超时，未派发）、
@@ -149,9 +148,10 @@ void sloop_ui_theme_apply(const sloop_settings_t *s);
 void sloop_ui_rebuild_all(void);
 void sloop_ui_zoom_knob(const struct knob *k);
 
-/* 切页：0=PLAY 1=TRACKS 2=STEP 3=TRANSPORT 4=GLOBAL 5=FX 6=SOUND 7=(空位，未注册) 8=SAMPLE
- * 9=PROJECTS 10=PRESETS 11=SONG 12=DSYN 13=FM6P 14=SYSTEM 15=MOD 16=SCALE 17=VOICE
- * 18=TOOLS（同 app_page_t）；首次进入时构建该页。
+/* 切页：0=PLAY 1=MIXER 2=STEP 3=TRANSPORT 4=GLOBAL(退役) 5=FX(退役) 6=SOUND
+ * 7=(空位，未注册) 8=SAMPLE 9=PROJECTS 10=PRESETS 11=SONG 12=DSYN 13=FM6P 14=SYSTEM
+ * 15=MOD(退役) 16=SCALE(退役) 17=VOICE(退役) 18=TOOLS（同 app_page_t；退役页 id 不
+ * 重编号、也不再注册）；首次进入时构建该页。
  * 组作用域（ADR-005 §3）：目标页与当前页不同组时，顺序固定为「建目标页 →
  * 切到目标页 → 销毁源组全部已建页（含原当前页）」——因此离开组后源组 built=0；
  * 同组内切页只改显隐（已建页不重建）。快照里的组/子签选中态随页更新。
@@ -296,7 +296,22 @@ typedef enum {
                              * err=SLOOP_PICK_ERR_*（0 已下发且状态层回 OK / 1 只移动 chip 高亮 /
                              * 2 预览别的引擎时点了预置行，未下发 / 3 确认的就是当前项，未下发、
                              * 已关闭 / 4 上下文已变，未下发、已关闭 / 5 FROZEN / 6 INVALID）。 */
+    SLOOP_TAP_MIXER_LEVEL,   /* MIXER 推子（5B-2）：a=轨 v=**写后回读**的电平。轨 0–2 写
+                             * CMD_SET_PARAM{P_LEVEL}；轨 3（鼓）写 CMD_SET_GLOBAL{L_G_DRLVL}
+                             * ——鼓总线增益在上游读 song.g[G_DRLVL]，鼓轨的 P_LEVEL 是死参数。
+                             * 命中同时选中该轨；电平按**滑块中心行程**（轨道 166..466 两端各
+                             * 内缩 MIXER_KNOB_H/2=12px）线性 0..127，轨道上下的 54px 边距钳位
+                             * 到 127/0（规格 §3）。 */
+    SLOOP_TAP_MIXER_MUTE,    /* MIXER MUTE 按钮：a=轨 v=翻转后回读的 mute 位 0/1（CMD_MUTE） */
+    SLOOP_TAP_MIXER_SOLO,    /* MIXER SOLO 按钮：a=轨 v=翻转后回读的 solo 位 0/1（CMD_SOLO） */
+    SLOOP_TAP_MIXER_EDIT,    /* MIXER EDIT 按钮：a=轨；已选中该轨并发起切到 SOUND 页
+                              * （异步请求：30ms UI 定时器落地，与 ENTER 同一动作函数） */
 } sloop_tap_kind_t;
+
+/* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
+ * 数值是脚本与日志的接口。 */
+_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43,
+               "SLOOP_TAP_MIXER_* 必须从 40 起追加");
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
 typedef enum {
@@ -618,6 +633,23 @@ void sloop_ui_song_section_move(int8_t delta);  /* ↑/↓：±1 section（A–D
 void sloop_ui_song_load(void);                  /* ENTER：LOAD 选中 section */
 const char *sloop_ui_song_status_text(void);
 
+/* MIXER 页上下文（InputManager 路由，5B-2）：当前页是 MIXER（页 id 沿用 APP_PAGE_TRACKS）时
+ *  - ←/→ 选轨（4 轨环绕，停留本页）；
+ *  - ↑/↓ 调**选中轨**的电平 ±1（轨 0–2 写 `P_LEVEL`（CMD_SET_PARAM），鼓轨写全局
+ *    `G_DRLVL`（CMD_SET_GLOBAL）——鼓总线增益在上游读全局；钳位 0..127）；
+ *  - ENTER = EDIT：选中轨 + 切到 SOUND 页（选中语义与 EDIT 按钮同一条动作函数）。
+ * 这些函数都不取 LVGL 锁（可在输入任务调用）：电平/选中由状态层命令落地，控件由
+ * 30ms UI 定时器的 update() 刷新；切页是异步请求（邮箱只保留最后一个目标页）。
+ * 非 MIXER 页/UI 未启动时为空操作。 */
+bool sloop_ui_mixer_page_active(void);
+void sloop_ui_mixer_track_move(int8_t delta);   /* ←/→：±1 轨（环绕） */
+void sloop_ui_mixer_level_adjust(int8_t delta); /* ↑/↓：选中轨电平 ±1（钳位 0..127） */
+void sloop_ui_mixer_edit(void);                 /* ENTER：选中轨 + 请求切 SOUND 页 */
+/* 逐轨电平读口（console `UI MIXER LEVEL <k>`）：轨 0–2 = 该轨 `P_LEVEL` 投影；鼓轨
+ * （轨 3）= 全局鼓音量 `G_DRLVL`——上游 drum 总线增益读 song.g[G_DRLVL]，鼓轨的
+ * `P_LEVEL` 是死参数（drums.c / EDITOR_PROTOCOL.md）。不取 LVGL 锁。 */
+uint16_t sloop_ui_mixer_level(uint8_t track);
+
 /* SYSTEM 页（P4-E Task 6）：↑/↓ 移焦点、←/→ 调值、ENTER=+1/切换；输入路径不碰 LVGL。 */
 bool sloop_ui_system_page_active(void);
 esp_err_t sloop_ui_system_key(uint32_t code);
@@ -639,6 +671,14 @@ esp_err_t sloop_ui_system_selftest_arm(void);
  * 未派发）。诊断期静默（quiesce）时返回 ESP_ERR_INVALID_STATE（console 打印
  * `UI ERR quiesced` 由调用方区分）。 */
 esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, int16_t *value);
+
+/* 调试注入（console `UI CLICK <x> <y>`，5B-2 终审 C2）：把屏幕绝对坐标的一次点击
+ * （按下+松手）喂给一个**临时** pointer indev，走 LVGL 的命中测试 → CLICKED → 控件
+ * 回调——即物理触摸那条链。`TAP` 直接调页面的 hit-test/动作函数，绕过 LVGL 回调，
+ * 证明不了「控件真的接了回调」；本入口补这一环（仍不是手指按压：多点/惯性/长按不在
+ * 覆盖内）。内部取 LVGL 锁，indev 用完即删。返回 ESP_OK / ESP_ERR_INVALID_STATE
+ * （UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁超时）/ ESP_ERR_NO_MEM。 */
+esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
 
 /* 输入任务栈余量（高水位，字节；未启动返回 0）：input 任务在自己的轮询循环里采样的
  * 历史最小值（R13）。它只在**物理按键**派发过深路径后才会下降——console 的 `KEY` 注入跑在

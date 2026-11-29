@@ -3,14 +3,14 @@
  *            + 30ms 状态同步/页面刷新
  *
  * 布局：页签条 y∈[0,72) 内两行（ADR-005「导航决策」）——上行组签
- * PLAY|TRACKS|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（y∈[4,36)，无已注册页的组不显示；组表
+ * PLAY|MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（y∈[4,36)，无已注册页的组不显示；组表
  * = ui_nav.h 的 UI_GROUP_LIST，P4-F Task 4 起 9 组 104px），下行当前组的子签
  * （y∈[38,68)，固定 5 槽复用）；页面区仍是 y∈[72,720)。每页控件在**首次
  * 进入时构建**（PLAY 在 start 内构建，保证开机首帧非空白），同组内之后只改
  * LV_OBJ_FLAG_HIDDEN；**离开组时销毁源组全部已建页**（含原当前页），于是跨组
  * 切换的峰值 = 源组已建 Σ + 目标页 est（瞬态，由 ADR-005 §5 的不变量覆盖），
- * 稳态只保留一个组的页面。PLAY（page_play.c）/ TRACKS（page_tracks.c）/
- * STEP（page_step.c）/ TRANSPORT（page_transport.c）/ 参数页 SOUND（EDIT 组；
+ * 稳态只保留一个组的页面。PLAY（page_play.c）/ MIXER（page_mixer.c，页 id 沿用
+ * APP_PAGE_TRACKS）/ STEP（page_step.c）/ TRANSPORT（page_transport.c）/ 参数页 SOUND（EDIT 组；
  * page_params.c + knob.c + 5B-1 的卡片仪表盘 page_sound.c，布局表 page_layout.c——原
  * MOD/SCALE/VOICE/GLOBAL/FX 五张族页的参数都在仪表盘卡片里）/
  * SONG（page_song.c，P4-C Task 11）/ DSYN（page_dsyn.c，P4-D Task 9）/ FM6P
@@ -67,6 +67,7 @@
 #include "page_dsyn.h"
 #include "page_fm6p.h"
 #include "page_layout.h"
+#include "page_mixer.h"
 #include "page_params.h"
 #include "page_sound.h"
 #include "page_sound_picker.h"
@@ -96,7 +97,10 @@ static const char *TAG = "sloop_ui";
  * ——与 FILE 两页同类例外，理由是把 est 抬到实测 +10% 会顶破 63,120B；ADR-008 §3 注）。 */
 static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_PLAY, "PLAY", page_play_build, page_play_update, 3072},
-    {APP_PAGE_TRACKS, "TRACKS", page_tracks_build, page_tracks_update, 7168},
+    /* MIXER（5B-2）：页 id 沿用 APP_PAGE_TRACKS(1)、页名 mixer（`tracks` 别名已删）。
+     * est = 计划上限 **10,240B**（规格 §5）：24 个对象 = 4×（标题 + 电平读数 + 自绘推子 +
+     * 三按钮单对象 label）；实测 delta 必须 ≤ est，超限先并按钮、不抬 est。 */
+    {APP_PAGE_TRACKS, "MIXER", page_mixer_build, page_mixer_update, 10240},
     {APP_PAGE_STEP, "STEP", page_step_build, page_step_update, 23040},
     {APP_PAGE_TRANSPORT, "TRANSPORT", page_transport_build, page_transport_update, 9216},
     /* FILE 组（P4-B Task 12）：est = 实测首次构建 delta + 5.5%/4.4%、512 对齐
@@ -294,7 +298,7 @@ static void refresh_tabs(void)
         vis++;
     }
 
-    /* 子行只显示当前组的**多页**成员：单页组（PLAY/TRACKS）下行留空（ADR-005 §2），
+    /* 子行只显示当前组的**多页**成员：单页组（PLAY/MIXER）下行留空（ADR-005 §2），
      * 选中态由上行组签承担。 */
     uint8_t n = cur >= 0 ? sub_tab_count((uint8_t)cur) : 0;
     for (uint8_t i = 0; i < UI_GROUP_MAX; i++) {
@@ -370,6 +374,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_DSYN) page_dsyn_forget();
         if (page == APP_PAGE_FM6P) page_fm6p_forget();
         if (page == APP_PAGE_SYSTEM) page_system_forget();
+        if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -421,6 +426,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_DSYN) page_dsyn_forget();
         if (pid == APP_PAGE_FM6P) page_fm6p_forget();
         if (pid == APP_PAGE_SYSTEM) page_system_forget();
+        if (pid == APP_PAGE_TRACKS) page_mixer_forget();
     }
 }
 
@@ -963,7 +969,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     int16_t py = (int16_t)(y - UI_TAB_BAR_H);
     switch (page) {
     case APP_PAGE_STEP: return page_step_tap(x, py, out);
-    case APP_PAGE_TRACKS: return page_tracks_tap(x, py, out);
+    case APP_PAGE_TRACKS: return page_mixer_tap(x, py, out);
     case APP_PAGE_TRANSPORT: return page_transport_tap(x, py, out);
     case APP_PAGE_PROJECTS: return page_projects_tap(x, py, out);
     case APP_PAGE_PRESETS: return page_presets_tap(x, py, out);
@@ -1525,6 +1531,74 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
     return ESP_OK;
 }
 
+/* 合成的物理触摸（console `UI CLICK <x> <y>`，终审 C2）：临时建一个 pointer indev，
+ * 把同一坐标的「按下 → 松手」两次读数喂给 LVGL——命中测试、CLICKED 派发、控件回调
+ * 全是真触摸那条链（`TAP`/`UI KNOB` 都绕过 LVGL 回调）。indev 用完即删，不留常驻设备；
+ * 只在诊断里用，生产路径不受影响。 */
+static lv_point_t s_click_pt;
+static uint8_t s_click_phase; /* 1 = 下一次读数报按下，2 = 报松手，0 = 空闲 */
+
+static void click_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    (void)indev;
+    data->point = s_click_pt;
+    if (s_click_phase == 1) {
+        data->state = LV_INDEV_STATE_PRESSED;
+        s_click_phase = 2;
+    } else {
+        data->state = LV_INDEV_STATE_RELEASED;
+        s_click_phase = 0;
+    }
+}
+
+/* indev 读回调给的是**面板原生坐标**（LVGL 在 indev_pointer_proc 里按显示旋转把它换成逻辑
+ * 坐标：`lv_display_rotate_point`）。本机面板旋转 90°（display.c），故把调用方的逻辑坐标
+ * 反变换回原生：90° ⇒ nx = ly、ny = H − lx − 1（H = 逻辑宽）；270°/180° 同式反解。 */
+static lv_point_t click_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
+{
+    const int32_t hor = lv_display_get_horizontal_resolution(disp);
+    const int32_t ver = lv_display_get_vertical_resolution(disp);
+    lv_point_t p = {.x = lx, .y = ly};
+    switch (lv_display_get_rotation(disp)) {
+    case LV_DISPLAY_ROTATION_90: p.x = ly; p.y = hor - lx - 1; break;
+    case LV_DISPLAY_ROTATION_270: p.x = ver - ly - 1; p.y = lx; break;
+    case LV_DISPLAY_ROTATION_180: p.x = hor - lx - 1; p.y = ver - ly - 1; break;
+    default: break;
+    }
+    return p;
+}
+
+esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    lv_display_t *disp = lv_display_get_default();
+    if (disp == NULL) {
+        bsp_display_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    lv_indev_t *indev = lv_indev_create();
+    if (indev == NULL) {
+        bsp_display_unlock();
+        return ESP_ERR_NO_MEM;
+    }
+    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_display(indev, disp);
+    lv_indev_set_read_cb(indev, click_read_cb);
+    s_click_pt = click_native_point(disp, x, y);
+    s_click_phase = 1;
+    lv_indev_read(indev); /* 按下 */
+    lv_indev_read(indev); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
+    s_click_phase = 0;
+    /* LVGL 不清理 indev_act：删除后它仍指向这个 indev。本仓库的 lv_indev_active()
+     * 调用都在事件回调内（此时 act 已切回当前 indev），故悬空指针不可达；若将来在回调外
+     * 读取，应改为常驻暂停的测试 indev 而不是每次 create/delete。 */
+    lv_indev_delete(indev);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
 esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, int16_t *value)
 {
     if (!s_started) return ESP_ERR_INVALID_STATE;
@@ -1560,6 +1634,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_DSYN) page_dsyn_forget();
         if (page == APP_PAGE_FM6P) page_fm6p_forget();
         if (page == APP_PAGE_SYSTEM) page_system_forget();
+        if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

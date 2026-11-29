@@ -25,7 +25,7 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <play|tracks|step|transport|global|fx|analog|fm6|sample|dsyn|fm6p|projects|presets|song>）；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <play|mixer|step|transport|global|fx|analog|fm6|sound|sample|dsyn|fm6p|projects|presets|song|system|tools>，退役/未匹配页名回 `UI ERR page`）；CLICK <x> <y> 走 LVGL 真实点击路径；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 STEP 页选中的鼓 lane（UI 局部态，
@@ -37,7 +37,9 @@
  *    ADR-008）：对已建当前页删除控件并立即重建到失败态（注入当场消费，回显
  *    state=failed），对已建非当前页只删除控件回到未建态（回显 state=unbuilt，
  *    注入待命），对未建页挂起到下一次构建；off 只撤销尚未消费的注入，
- *    不重建已失败页。
+ *    不重建已失败页。CLICK <x> <y> 是**物理触摸路径**注入（5B-2 终审 C2：临时
+ *    pointer indev 喂按下+松手，走 LVGL 命中测试 → CLICKED → 控件回调）；MIXER
+ *    LEVEL <k> 读逐轨电平（鼓轨读全局 G_DRLVL）。
  *  - KEY：键盘注入（KEY <code> <down|up>），与物理键盘同入口
  *    sloop_ui_input_key()；KEY STATS [RESET] 打印注入路径延迟（入口→派发返回，
  *    均值/最大，µs）、输入任务栈余量与诊断期丢弃计数；KEY PANIC 全停（释放已按下
@@ -1238,7 +1240,7 @@ static int param_command(int argc, char **argv)
     return 1;
 }
 
-/* UI 切页（注入用）：UI <play|tracks|step|transport|global|fx|sound|sample|dsyn|fm6p|projects|presets|song|system|mod|scale|voice>；无参打印当前页。
+/* UI 切页（注入用）：UI <play|mixer|step|transport|global|fx|sound|sample|dsyn|fm6p|projects|presets|song|system|mod|scale|voice>；无参打印当前页。
  * `analog` / `fm6` 是 SOUND 的别名（P4-F Task 5：独立 FM6 页删除、ANALOG 页改为通用引擎页）。
  * 切页本身在 sloop_ui 内部加 LVGL 锁；这里只做参数解析与回显。
  * UI QUIESCE <on|off>：手动复验诊断期静默（`ENG SELFTEST` 内部同一入口）——
@@ -1246,6 +1248,7 @@ static int param_command(int argc, char **argv)
  * UI MEM：页面注册表/懒建池水位（ADR-008；每页 est 预算 vs 实测 delta）。
  * UI SOUND CARD|SCROLL|STATS|KNOB|FOCUS|CARDTOGGLE|PICK：SOUND 仪表盘的槽定位/滚动/统计/槽级旋钮注入/
  * 焦点读写/卡片折叠/引擎·预置·kit 选择器（5B-1 Task 3/4/6，见 ui_sound_command；裸 `UI sound` 仍是切页）。
+ * UI MIXER LEVEL <k>：读**任意**轨的电平（5B-2；`PARAM` 只作用于选中轨，读不了别的轨）。
  * UI FORCEFAIL <page> [on|off]：强制该页构建失败（验证失败可见性）。已建当前页
  * 立即重建到失败态（注入当场消费）；已建非当前页回到未建态（注入待命）；未建页挂起
  * 到下一次构建；off 只撤销未消费的注入。
@@ -1253,7 +1256,7 @@ static int param_command(int argc, char **argv)
  * （向下对齐 16、钳位 0..48，bank = start/16），len 1..16；无参打印当前窗口。
  * 状态层经 CMD_SET_WINDOW 落地并立即重取窗口列投影，STEP 页下一拍刷新。 */
 static const char *const k_page_names[APP_STATE_PAGES] = {
-    "play", "tracks", "step", "transport", "global", "fx", "sound", "unused", "sample",
+    "play", "mixer", "step", "transport", "global", "fx", "sound", "unused", "sample",
     "projects", "presets", "song",
     /* SYNTH 组（P4-D Task 8：SAMPLE 随组表移入；DSYN 是 Task 9 的实体页，
      * FM6P 由 Task 10 换成实体页） */
@@ -1726,6 +1729,32 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    if (argc == 4 && strcasecmp(argv[1], "click") == 0) {
+        /* UI CLICK <x> <y>：**物理触摸路径**注入（终审 C2）。屏幕绝对坐标（含页签条），
+         * 用临时的 pointer indev 把同一坐标的按下+松手喂给 LVGL：命中测试 → CLICKED →
+         * 控件回调（页面回调再调自己的 TAP 动作函数）。`TAP` 直接调页面的 hit-test，
+         * 绕过 LVGL 回调——控件没接回调时 TAP 照样绿；本命令走的就是真触摸那条链。
+         * 回显只有坐标；命中了什么用 `STATE SNAP`/`ENG SNAP`/`UI` 断言。 */
+        uint32_t x = 0, y = 0;
+        /* 屏幕横屏逻辑帧 1280×720（display.c 旋转后；页面坐标原点含 72px 页签条） */
+        if (!eng_uint(argv[2], 1279, &x) || !eng_uint(argv[3], 719, &y)) {
+            printf("用法: UI CLICK <x=0..1279> <y=0..719>（屏幕绝对坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_test_click((int16_t)x, (int16_t)y);
+        if (ret == ESP_OK) {
+            printf("UI CLICK x=%u y=%u\n", (unsigned)x, (unsigned)y);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_INVALID_STATE) {
+            printf("UI ERR not_started\n");
+        } else {
+            printf("UI ERR click (%s)\n", esp_err_to_name(ret));
+        }
+        return 1;
+    }
     if ((argc == 2 || argc == 4) && strcasecmp(argv[1], "window") == 0) {
         if (argc == 2) {
             step_window_t w;
@@ -1789,6 +1818,28 @@ static int ui_command(int argc, char **argv)
         }
         printf("UI TOOL field=%u name=%s\n", (unsigned)field,
                k_tool_names[field < SLOOP_UI_TRANSPORT_FIELDS ? field : 0]);
+        return 0;
+    }
+    if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "mixer") == 0) {
+        /* UI MIXER LEVEL <k>：读任意轨的电平（5B-2）。console 的 `PARAM <id>` 只作用于
+         * **选中轨**（没有轨号参数），逐轨读电平只能走这里。轨 0–2 读 `trk[k].level`
+         * （引擎写入后回读的投影，与 `ENG SNAP`/`STATE SNAP trk` 同源）；**鼓轨读全局
+         * `G_DRLVL`**（`PARAM GLOBAL 25` 同一真值）——鼓总线增益在上游是全局参数，
+         * 鼓轨的 `P_LEVEL` 是死参数（drums.c）。裸 `UI mixer` 仍是**切页**（页名表
+         * 优先，见本函数末尾的 argc==2 循环）。 */
+        if (argc == 3 || strcasecmp(argv[2], "level") != 0) {
+            printf("用法: UI MIXER LEVEL <track=0..%u>（裸 `UI mixer` 是切页）\n",
+                   (unsigned)(APP_STATE_TRACKS - 1u));
+            return 1;
+        }
+        uint32_t k = 0;
+        if (!eng_uint(argv[3], APP_STATE_TRACKS - 1u, &k)) {
+            /* 越界/非数字是取值错误（与 UI LANE/TOOL 同一口径）：不改任何状态 */
+            printf("UI ERR mixer\n");
+            return 1;
+        }
+        printf("UI MIXER LEVEL track=%u value=%u\n", (unsigned)k,
+               (unsigned)sloop_ui_mixer_level((uint8_t)k));
         return 0;
     }
     if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "dsyn") == 0) {
@@ -1925,7 +1976,7 @@ static int ui_command(int argc, char **argv)
     if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "forcefail") == 0) {
         uint8_t page = 0;
         if (!ui_parse_page(argv[2], &page)) {
-            printf("UI ERR page (want=play|tracks|step|transport|sound|analog|fm6|sample|dsyn|"
+            printf("UI ERR page (want=play|mixer|step|transport|sound|analog|fm6|sample|dsyn|"
                    "fm6p|projects|presets|song|system|tools|0..%u)\n",
                    (unsigned)(APP_STATE_PAGES - 1));
             return 1;
@@ -2015,6 +2066,9 @@ static int ui_command(int argc, char **argv)
             printf("UI page=%s (%u)\n", k_page_names[page], (unsigned)page);
             return 0;
         }
+        /* 未匹配任何页名/别名：显式令牌（退役页名 `UI tracks` 也走这里），不落到用法串 */
+        printf("UI ERR page\n");
+        return 1;
     }
     /* UI TAB <group> / UI SUB <index>：与物理组签/子签点击同一动作函数（R32）。
      * TAP 对 y<72 一律 miss，这是唯一能机器覆盖手指导航路径的入口。 */
@@ -2086,11 +2140,12 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    printf("用法: UI <play|tracks|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+           "UI MIXER LEVEL <track=0..3> | "
            "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI TAB <group> | UI SUB <index=0..4> | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
            "LANE: STEP 页选中的鼓 lane（0..15，UI 局部态）；无参打印当前值\n"
@@ -2675,6 +2730,23 @@ static int tap_command(int argc, char **argv)
         }
         break;
     }
+    case SLOOP_TAP_MIXER_LEVEL:
+        /* MIXER 推子（5B-2）：value = 写后回读的电平（命中同时已选中该轨） */
+        printf("TAP %ld,%ld page=%u -> MIXER level track=%u value=%d\n", x, y, page,
+               (unsigned)r.a, (int)r.v);
+        break;
+    case SLOOP_TAP_MIXER_MUTE:
+        printf("TAP %ld,%ld page=%u -> MIXER mute track=%u value=%d\n", x, y, page,
+               (unsigned)r.a, (int)r.v);
+        break;
+    case SLOOP_TAP_MIXER_SOLO:
+        printf("TAP %ld,%ld page=%u -> MIXER solo track=%u value=%d\n", x, y, page,
+               (unsigned)r.a, (int)r.v);
+        break;
+    case SLOOP_TAP_MIXER_EDIT:
+        /* 已选中该轨并发起切页（异步：紧随的 `UI` 读到 page=sound (6)） */
+        printf("TAP %ld,%ld page=%u -> MIXER edit track=%u\n", x, y, page, (unsigned)r.a);
+        break;
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
         break;
@@ -4573,7 +4645,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<play|tracks|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools>|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools>|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);

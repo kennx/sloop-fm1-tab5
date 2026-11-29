@@ -1,0 +1,101 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261129-194355
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] STORE AUTO OFF
+  [PASS] STORE SETTINGS SET palette 4
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 64
+  [PASS] mixer-default: 落地页 page=1（期望 1）
+  [fw] SCR
+  [fw] I (8058) sloop_console: SCR: 传输前 PSRAM 剩余 28194340 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261129-194355/mixer-default.png  (1280x720 rgb565)
+  [PASS] mixer-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] mixer-default.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-default.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] mixer-default.png: count(24, 112, 320, 148) track0 present 命中 287（≥100） 最近 (56, 120, 216) 期望 (56, 120, 216)
+  [PASS] mixer-default.png: count(114, 152, 230, 176) text present 命中 45（≥20） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] mixer-default.png: (172,531) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-default.png: (172,248) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 104
+  [PASS] mixer-default.png: 条目后 LIVEHASH D7141C2A == 归一起点 D7141C2A
+  [PASS] UI mixer
+  [PASS] UI mixer
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 64
+  [PASS] TAP 380 630
+  [PASS] TAP 796 630
+  [PASS] mixer-muted: 落地页 page=1（期望 1）
+  [fw] SCR
+  [fw] I (26218) sloop_console: SCR: 传输前 PSRAM 剩余 28194340 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261129-194355/mixer-muted.png  (1280x720 rgb565)
+  [PASS] mixer-muted.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] mixer-muted.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-muted.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] mixer-muted.png: count(24, 112, 320, 148) track0 present 命中 287（≥100） 最近 (56, 120, 216) 期望 (56, 120, 216)
+  [PASS] mixer-muted.png: count(336, 608, 424, 652) error present 命中 3538（≥500） 最近 (224, 84, 40) 期望 (224, 84, 40)
+  [PASS] mixer-muted.png: count(344, 614, 416, 646) bg present 命中 84（≥40） 最近 (16, 20, 24) 期望 (16, 20, 24)
+  [PASS] mixer-muted.png: count(752, 608, 840, 652) accent present 命中 3602（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] TAP 796 630
+  [PASS] TAP 380 630
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 104
+  [PASS] mixer-muted.png: 条目后 LIVEHASH D7141C2A == 归一起点 D7141C2A
+  [PASS] UI mixer
+  [PASS] TAP 1108 130
+  [PASS] UI
+  [PASS] mixer-editing: 落地页 page=1（期望 1）
+  [fw] SCR
+  [fw] I (44298) sloop_console: SCR: 传输前 PSRAM 剩余 28194340 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261129-194355/mixer-editing.png  (1280x720 rgb565)
+  [PASS] mixer-editing.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] mixer-editing.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-editing.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] mixer-editing.png: count(960, 112, 1256, 148) track3 present 命中 265（≥100） 最近 (224, 104, 24) 期望 (224, 104, 24)
+  [PASS] mixer-editing.png: count(24, 112, 320, 148) track0 absent 命中 0（=0） 最近 (128, 136, 136) 期望 (56, 120, 216)
+  [PASS] mixer-editing.png: count(1168, 608, 1256, 652) text present 命中 116（≥20） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] mixer-editing.png: 条目后 LIVEHASH D7141C2A == 归一起点 D7141C2A
+  [PASS] STORE SETTINGS SET palette 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI play
+  [PASS] 四轨引擎·预置回到起点：{0: (0, 0), 1: (1, 0), 2: (4, 5), 3: (0, 0)}（期望 {0: (0, 0), 1: (1, 0), 2: (4, 5), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(3, (0, 16), 0, 3, 0)（期望 (3, (0, 16), 0, 3, 0)）
+  [PASS] LIVEHASH 3617F675 == 起点 3617F675
+  [PASS] STORE AUTO on
+[INFO] PNG 3/3 张；锚点 17 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 3617F675）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 3 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原（/home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261129-194355）

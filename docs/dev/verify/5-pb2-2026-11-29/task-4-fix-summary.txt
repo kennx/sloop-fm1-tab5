@@ -1,0 +1,71 @@
+# 5B-2 Task 4 fix — Important/Minor 逐项证据（2026-11-29）
+
+设备 /dev/ttyACM0，固件 = HEAD 24fb7b9 的构建（7f70156 之后仅脚本改动；`sloop_ui.h` 只改注释，
+本目录的 build 证据证明可构建）。原始串口逐字节日志在 `firmware/build/verify/`；本目录只放结论与抽检产物。
+
+## Important 1 — SEL 层不碰混音（修复前被收口静默抹平）
+
+- `run_mixer` ④b 在 Alt+Ctrl 段后、SEL 段前拍 `mix_sel = trk_mix(s)`，Ctrl+1..4 之后、**收口修复之前**
+  断言 `nav_same("④b SEL 层（Ctrl+1..4）不改混音", mix_sel, trk_mix(s))`。
+- 证据（`task-4-fix-mixer.txt`）：
+  `[PASS] ④b SEL 层（Ctrl+1..4）不改混音 前后一致`
+- 备注：不能直接与 Alt+Ctrl 之前的 `mix_l` 比——Alt+Ctrl 段本身合法翻转了轨 0 的 mute/solo；`mix_sel`
+  是该段之后、SEL 段之前的真值，断言点仍在收口修复之前（回归不会被修复掩盖）。
+
+## Important 2 — TAP 扇出（一次写四轨）判别
+
+- 新增 `mixer_others_same(s, k, ref, label)`：TAP 前 `mixer_truth()` 的真值 vs TAP 后其余三轨的
+  level/mute/solo/armed 逐字段比对；② 每个推子 TAP（12 次）与 ④ 每次 MUTE/SOLO 翻转/回翻（16 次）
+  都调用（共 **28** 条断言）。
+- 证据（`task-4-fix-mixer.txt`）：`grep -c '其余三轨 level/mute/solo/armed 不变'` = **28**，全部 PASS。
+- 判别力：每个 TAP 前其余三轨的 level/mute/solo 与本步目标值不同（例如 k=1 推子顶时 k=0 已被前一步
+  置 64、k=2/3 仍 104），扇出写会把它们一起改成目标值 ⇒ 必红。
+
+## Important 3 — 30ms 固定 sleep → 有界轮询
+
+- 新增 `MIXER_SETTLE_S=0.5`、`mixer_await_level()`（轮询 `UI MIXER LEVEL`）、
+  `mixer_await_flag()`（轮询 `ENG SNAP trk` 的 mute/solo），settle 时间以 `# [inject] settle …` 写入
+  transcript；超时返回最后读数、由调用方原断言判 FAIL（失败方向只可能是 FAIL）。
+- `mixer_fader_tap` / `mixer_flip` / `mixer_write_level` 全部改走轮询；⑦ 的 ↑/↓ 与 0/127 钳位、
+  ⑨ 的归一/静音/独奏也走轮询；场景内不再有“写完固定睡 30ms 再读 trk[]”的路径。
+- 证据：`task-4-fix-mixer.log` 中 `settle ` 注记 **45** 条（典型 100ms，即一次命令往返）；
+  ⑦ 四条断言全 PASS（`⑦ ↑/↓/127 上钳位/0 下钳位`）。
+
+## Minors
+
+1. `scripts/inject/mixer.sh` 产物注释改为实际命名
+   `inject-mixer-<时间戳>-{default,muted,editing}.png`，并注明 muted 帧含轨 2 的 SOLO 强调色。
+2. 推子 TAP 选轨（规格 §4）：② 每次推子 TAP 后 `STATE SNAP` 断言 `selected_track == k`
+   （12 条，`task-4-fix-mixer.txt` 的 `② 轨 k 推子{顶,底,中点} 选中该轨` 全 PASS）。
+3. SOLO 按钮像素断言：⑨ muted 帧同时开轨 2 SOLO，断言 SOLO 按钮 UI_ACCENT 像素
+   **3602 ≥ 500**（`⑨ 静音帧：轨 2 SOLO 按钮 UI_ACCENT 像素 3602`）；matrix `muted` 条目同步增加
+   `ClassCount(box(2,1), "accent", PRESENT, 500)`（`task-4-fix-matrix-mixer.txt`：命中 3602）。
+4. `firmware/components/sloop_ui/include/sloop_ui.h:49` 注释 18 页 → **13 页 / 9 组**（仅注释；
+   `task-4-fix-build.txt` 证明可构建）。
+5. ScenarioRestart 守卫：`run_mixer` 入口记 `resets0 = s.resets`；收口时若 `s.resets != resets0`
+   （截屏传输失败已硬复位），跳过旧快照的还原与 LIVEHASH 自证并写 transcript 注记，由主循环重跑重拍快照。
+   正常路径（本次全部运行）走原有还原/自证。
+
+## 门禁结果
+
+| 门禁 | 结果 | 证据 |
+|---|---|---|
+| 离线：py_compile / matrix --selftest / soak-selftest / snapshot-selftest | 全 rc=0 | `task-4-fix-offline.txt` |
+| `mixer.sh` | **267 PASS / 0 FAIL**，entry==exit **F31869BB**，EXIT=0 | `task-4-fix-mixer.txt`、`task-4-fix-mixer.log`、三张 PNG |
+| `nav.sh`（重锚） | **534 / 0**，entry==exit F31869BB，EXIT=0 | `task-4-fix-nav.txt` |
+| `sys.sh`（CYAN 兄弟页 = mixer） | **355 / 0**，entry==exit F31869BB，EXIT=0 | `task-4-fix-sys.txt` |
+| `sound.sh` | 见下（fresh boot **425 / 0**，EXIT=0） | `task-4-fix-sound.txt` |
+| matrix `--pages mixer` | **3/3 条目、17 锚点、0 FAIL**，LIVEHASH D7141C2A 逐条目不变、收口 F31869BB，EXIT=0 | `task-4-fix-matrix-mixer.txt` + 目录 |
+| `scripts/build.sh` | 见 `task-4-fix-build.txt` | 构建日志 |
+
+### sound 的池往返阈值（非本修复引入，需登记）
+
+- 本轮在 **nav/sys 之后**连续跑 sound 两次，均在既有断言
+  `⑪ 10 次 SOUND↔STEP 往返后 pool_free 变化 …（允许 |Δ| ≤ 128B）` 上失败：两次都是 **−140B**
+  （单次最大下降 68/96B，仍 ≤128B）；保存为 `task-4-fix-sound-run1-flake.txt` /
+  `task-4-fix-sound-run2-flake.txt`。
+- 硬复位后按原始 sweep 的顺序**先跑 sound**：**425 PASS / 0 FAIL，Δ=−20B，EXIT=0**
+  （`task-4-fix-sound.txt`）。
+- 结论：这是池读数对“此前访问过哪些页面/堆碎片历史”的敏感性（阈值 128B 未变），不是本轮 diff
+  的回归（本轮 inject.py 只改 mixer 场景的 helper 与 ④b；sound 代码路径未变）。Task 6 的整轮
+  sweep 若再遇 −140B，应按“fresh boot 首跑”口径复测并记录，不得放宽 128B。

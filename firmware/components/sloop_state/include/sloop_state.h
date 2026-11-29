@@ -29,7 +29,8 @@
  * cmd_select_track 在引擎选轨落地后立即回读，不等下一拍 sync；参数页按此显示）。
  */
 
-/* 页数：4 基础页（PLAY/TRACKS/STEP/TRANSPORT）+ 5 参数页（GLOBAL/FX/ANALOG/FM6/
+/* 页数：4 基础页（PLAY/MIXER/STEP/TRANSPORT；MIXER 自 5B-2 起沿用 TRACKS 的 id 1、页名
+ * `mixer`）+ 5 参数页（GLOBAL/FX/ANALOG/FM6/
  * SAMPLE，由 sloop_ui 的策展布局表加入，见 ADR-008）+ 2 FILE 页（PROJECTS/PRESETS，
  * P4-B Task 10 扩 id、Task 12 注册页面并接 TAP/键盘）+ SONG 编排页（P4-C Task 11，
  * 独立顶层组）+ 2 SYNTH 页（DSYN/FM6P，P4-D Task 8 扩 id；SAMPLE 参数页随组表移入
@@ -112,7 +113,7 @@ typedef enum {
  *  CMD_NOTE_ON/OFF   a=track(0..3) v=note(0..127)；NOTE_ON 同时更新 last_note
  *  CMD_PLAY/STOP     （STOP = play(false)）
  *  CMD_SELECT_TRACK  a=track(0..3)：选中轨（与 CMD_SET_TRACK 等价）；副作用：同时把
- *                    focus_track 设为该轨（TRACKS 卡片点击依赖它落地「设焦点轨 + 选轨」）
+ *                    focus_track 设为该轨（MIXER 卡片点击依赖它落地「设焦点轨 + 选轨」）
  *  CMD_SET_TRACK     a=track(0..3)：选中轨（控制方裁定：SET_TRACK 的语义即选轨）
  *  CMD_TOGGLE_STEP   a=track(0..2) b=step(0..63)：空 → 开：清空残留字段
  *                    （note[]/lvl/rat/flags）后写 last_note（无则 60）、

@@ -1,0 +1,34 @@
+Task 1（Mixer 静态页 + 页名/组表切换）设备与环境读数 — 2026-11-29
+固件：feat/phase5b2（5B-1 收口 4991421 + 本任务）；设备 /dev/ttyACM0；FM-1 在 ttyACM1，未触碰。
+证物：task-1-boot.log（启动）、task-1-device.log（串口原始回显+日志）、task-1-mixer.png（截屏）。
+
+## 构建
+- scripts/build.sh 第一遍 rc 0；第二遍 rc 0、0 警告（强制重编 page_mixer.c/ui.c/console.c：0 警告）。
+- scripts/knob-test.sh rc 0（16/16）；scripts/sound-test.sh rc 0（4/4）；scripts/host-test.sh rc 0。
+- 烧录 esptool 三段 `Hash of data verified.`；`UI 就绪: 13 页注册/1 已建`。
+
+## UI MEM（page id=1，离开组后首建）
+- title=MIXER state=built est=10240 delta=6812 build_ms=9；两轮重建 6660 / 6672，build_ms 11。
+- UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=6812 build_ms=14。
+- 对象数：4×(标题 + 电平读数 + 自绘推子 + MUTE/SOLO/EDIT 三按钮) = 24（按钮各为单 label 对象，未拆 32）。
+
+## SEQ → MIXER 过渡（UI step → UI transport → UI mixer）
+- 构建日志池剩余（MIXER 建成、SEQ 页销毁前）：13432 / 13384 / 13332 B ⇒ ≥ 4096。
+- 对照：STEP delta 约 21,640–22,220；TRANSPORT 8,508–8,888；MIXER 过渡切页 build_ms 17。
+
+## 页名
+- `UI tracks` ⇒ `UI ERR page`；`UI mixer` ⇒ `UI page=mixer (1)`；无参 `UI` 同样。
+- 组签：`UI MEM GROUP MIXER`；扁平仍 13 页（knob_test 组表用例）。
+
+## 截屏（task-1-mixer.png = firmware/build/verify/5b2-task1-mixer.png）
+- 1280×720 RGB565；底色 (16,20,24)=UI_BG；四条带 x=24+k*312。
+- 轨道 (32,40,48)=UI_PANEL_HI、已选高度 (224,176,40)=UI_ACCENT、滑块 (240,244,248)=UI_TEXT。
+- 电平 104 ⇒ 滑块 abs y=288..311（24px；映射 127→轨道顶、0→轨道底），填充 312..537；四条带一致。
+- 选中轨 k=1 标题绿色（56,160,72≈track[1]）；EDIT k=1 文案更长（EDITING ink 139 vs 79）。
+- 按钮三列 x 偏移 0/104/208；无花屏/错位/残留。
+- 限制：本会话无图像查看工具，未做人眼目检；以上为逐像素抽检。人眼目检仍按计划 Task 7 对照 screenshots/9.png。
+
+## 入口/收口状态（Task 0 同口径）
+- 入口：page=play selected_track=1 LIVEHASH=A7221AD9 AUTO=on。
+- 收口：page=play selected_track=1 LIVEHASH=A7221AD9、STORE AUTO on、autosave_hash=A7221AD9
+  （全程 STORE AUTO OFF → 测量 → 回 play → AUTO ON；未改电平/静音/独奏/选轨）。

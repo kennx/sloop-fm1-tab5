@@ -1,0 +1,110 @@
+# 5B-2 Task 0 基线：TRACKS 页读数、命令路径与 est 初判（2026-11-29）
+
+> 分支 `feat/phase5b2`（从 `dev` d123144 拉出，规格 + 计划 = c1ca80d）。设备 Tab5 `/dev/ttyACM0`；
+> 固件 **4991421**（任务给定；本次未硬复位，故没有启动横幅 `App version` 可引）。FM-1 在位（`/dev/ttyACM1`），本任务不触碰。
+> 方法：`scripts/inject/inject.py` 的 `Session` 当库用（临时驱动脚本在 `/tmp`，不入库），串口原始回显逐字节落盘。
+> `STORE AUTO OFF` → 测量 → 收口还原 → `STORE AUTO ON`；**不改 `firmware/` 与 `scripts/`**，不跑矩阵/soak/注入场景。
+>
+> 文件：
+> - `task-0-baseline.log` — 主测量（页读数、过渡、往返、命令路径、收口）原始回显
+> - `task-0-roundtrip.log` — 往返专项：5 轮预热 → 10 轮测量
+> - `task-0-calib.log` — 往返校准：2 组预热 → 3 组测量（每组 5 轮），外加 `play↔tracks` 对照
+
+## 1. 入口快照与收口
+
+- 入口：`page=play(0)`、`selected_track=1`、`playing=0`、四轨 `level=[104,104,104,104]`、`mute/solo` 全 0、`LIVEHASH=A7221AD9`（`task-0-baseline.log:42-44`）。
+- 收口：四轨电平逐轨 `TAP` 选轨 + `PARAM 0` 写回 104，`mute/solo` 无残留，选中轨回 1，页回 `play`，`STORE AUTO on`；
+  `LIVEHASH A7221AD9` == 出口（`:961-962`）⇒ **入口 == 出口，状态已逐位还原**。
+
+## 2. TRACKS 基线（`UI MEM` page id=1）
+
+| 项 | 读数 | 出处 |
+|---|---|---|
+| est | **7,168**（`ui.c:99` 的页定义；`UI MEM` 回显一致） | `task-0-baseline.log:63` |
+| delta（首建，离开组后再进） | **6,040B** | `:63`（`页面构建 page=TRACKS(1) 池增量=6040B`，`:48`） |
+| delta（连续 5 次重建） | 5,744 / 5,744 / 5,772 / 5,820 / 5,728 | `:96/:129/:162/:195/:228` |
+| delta（随后 5 轮往返 + 收口重建） | 5,640 / 5,596 / 5,536 / 5,556 / 5,540 / 5,532 | `:383/:439/:495/:551/:607/:665` |
+| 区间 | **5,532 – 6,040B**（跨度 508B，随池文本/字形缓存变热走低） | — |
+| build_ms（页行） | **8–9ms** | 同上各行 |
+| GROUP TRACKS | `build_ms` 12（首跨组）→ 11（组内重建）；`sum_est=7168`、`sum_delta` 同页 delta | `:54` 起 |
+
+与规格 §2 记录的「5,676–6,040B、8–10ms」一致：**取 6,040B 作上界**（它是构建当时的读数，热态最小值不能用来自证预算）。
+
+## 3. `SEQ → TRACKS` 过渡（`UI step` → `UI transport` → `UI tracks`）
+
+读构建日志的「池剩余」（目标页建完、源组仍驻留 ⇒ 过渡峰值点）：
+
+| # | 池增量 | 预算 | 池剩余 | 耗时 | SEQ |
+|---|---|---|---|---|---|
+| 1 | 5,740B | 7,168B | **14,088B** | 9ms | built=2、sum_est=32,256 |
+| 2 | 5,728B | 7,168B | **14,104B** | 9ms | 同上 |
+| 3 | 5,700B | 7,168B | **14,084B** | 9ms | 同上 |
+
+保守参照（同一路径、池历史更碎的既有 nav 门禁产物）：本机
+`firmware/build/verify/inject-nav-20261129-100547.log:2726` 记 `池剩余=12824B`
+→ **最紧实测 12,824B**。
+
+`est` 是**构建前准入门槛**（`ui.c:347`：`free_size < est` 即拒建，`UI ERR page_build …` reason=budget），
+所以 Mixer 若取 est=10,240，最紧过渡的准入余量 = 12,824 − 10,240 = **2,584B**（≥0，可建）。
+
+## 4. `UI step ↔ UI tracks` 往返 `pool_free`
+
+- **冷态**（仅一次预热切换后 5 轮）：`28,084 → 27,588` = **−496B**（`task-0-baseline.log`）——
+  规格「5 轮首末差 ≤128B」按字面在冷态**不成立**。
+- **连续 10 轮**（`task-0-roundtrip.log:134-648`）：`27,632 → 27,480` = **−152B**；
+  逐轮（step 端）27,732 / 27,660 / 27,576 / 27,532 / 27,488 / 27,424 / 27,336 / 27,396 / 27,404 / 27,480。
+- **分组校准**（`task-0-calib.log:4-693`，先 2 组共 10 轮预热，再测 3 组各 5 轮）：
+  **−4B / +88B / −20B**；同法 `play↔tracks` 对照（nav ⑧ 的既有配对）：**−44B / −28B**。
+
+结论：稳态噪声带 ≈ ±90B，判据（≤128B）在**预热后**成立；冷态首组是框架的一次性文本/字形缓存
+（与 5B-1 证据包 readme 的裁决同形）。
+建议 Task 4 的 `mixer.sh` ⑧ 沿用 nav ⑧ 的形状（先跑到稳态，再取 10 轮或 2 组 5 轮比对），
+不要在冷态首组上直接判「≤128B」——这是判据口径，不是规格文本要改。
+
+## 5. 命令路径核对（设备实测 + 代码定位）
+
+| 写入 | 控制台入口（精确拼写） | 回显 / 证据 | 代码 |
+|---|---|---|---|
+| `CMD_SET_PARAM{a=k, b=P_LEVEL}` | **`PARAM <id> [<value>]`**（作用域 = **选中轨**，没有轨号参数） | `PARAM track=0 id=0 value=104 min=0 max=127` → 写 `PARAM 0 100` ⇒ `PARAM track=0 id=0 value=100 applied=100 min=0 max=127`（`:679`/`:681`）；`ENG SNAP trk k=0 … level=100`、`STATE SNAP param trk=0 level=100`；`TAP` 选到轨 1 后 `PARAM 0` 读的是**轨 1**（`:717`）⇒ 作用域证实 | `console.c:1107-1110`（选中轨取自引擎快照） |
+| `P_LEVEL` 数值 | **0** | `third_party/sloop-fm1/firmware/src/core.h:49`（枚举首位）；本地镜像 `param_ids.h:14 L_P_LEVEL=0` | — |
+| `CMD_MUTE{a=k}` | **无独立控制台命令**；可达路径 = `KEY` GLO 层 `Alt+1..4`（`KEY 0x41 down` + `KEY 0x0N down/up`）或页面回调 | `Alt+1` 令轨 0 `mute 0→1`，再翻回 0（`ENG SNAP`） | `input_map.h:133-134`；`input.c:388-391` |
+| `CMD_SOLO{a=k}` | 同上，`Alt+5..8` | `Alt+5` 令轨 0 `solo 0→1`，再翻回 | `input_map.h:135-136` |
+| `CMD_SELECT_TRACK{a=k}` | 页面 `TAP`，或 `KEY` SEL 层 `Ctrl+1..4`（`KEY 0x40 down` + `KEY 0x0N down/up`） | `TAP 172,347 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK`（`:669`）；`Ctrl+2` ⇒ `selected_track=1` | `console.c:2317-2320`；`input_map.h:137-138` + `input.c:383-386` |
+| `ENG TRACK <k> <engine> <preset>` | **不是选轨**：换引擎 + 载入预置；且 k 上限 2（够不到轨 3） | `ENG TRACK k=… engine=… preset=… OK` | `console.c:816-823` |
+
+- `inject.py` 的 `select_track()`（`scripts/inject/inject.py:3504-3511`）：`UI tracks` + `UI page=tracks (1)` →
+  `TAP {24+k*312+148} 347` + `-> TRACKS select track={k} CMD_SELECT_TRACK` → `STATE SNAP selected_track={k}`。
+  Task 4 只改页名与页号断言，**回显文案与命中点不变**。
+- `SLOOP_TAP_*` 枚举（`sloop_ui.h`，`typedef enum` 自 `SLOOP_TAP_MISS = 0` 起逐项 +1）：
+  **`SLOOP_TAP_TRACK_CARD = 3`**；现最后一项 **`SLOOP_TAP_SOUND_PICK = 39`**（共 40 个枚举值）。
+  Mixer 的四种新种类追加为 **40..43**（LEVEL / MUTE / SOLO / EDIT），既有值不动。
+
+## 6. est 初判：24 个 LVGL 对象在 10,240 下是否可行
+
+- **TRACKS 的对象账**（`page_tracks.c:161-241`）：4 卡（`lv_obj_create`）+ 4 标题 label + 4 信息 label +
+  4 `lv_bar` + 4 `MIX` label = **20 个 LVGL 对象**，另 5 个静态 `lv_style_t`。
+  本仓 LVGL 的 `lv_bar` **不建子对象**（指示器是 part：`lv_bar.c:133` 只 `lv_obj_class_create_obj` 一次，
+  `draw_indic` 画 part）——即旧 TRACKS 不是 24 个对象。
+- 实测首建 delta 6,040B（上界）⇒ **≈ 302B/对象**（含文本/样式，较宽的估计）。
+- Mixer 计划 **24 对象**（4 条带 × 6：标题、电平文本、轨道、滑块、三按钮合 1 个 label）→ 线性外推 ≈ **7,250B**，
+  est 10,240 ⇒ 余量 ≈ **3,000B（41%）**。
+- 若把三个按钮拆成 3 个对象（4 × 8 = 32）→ ≈ 9,664B，余量只剩 ≈ **576B（5.6%）**。
+- **裁决：24 对象在 est 10,240 下可行，不需要预防性退路。** 规格 §5 的「三按钮单对象（label + 背景 style）」
+  正是把余量从 5.6% 抬到 41% 的那一步，按原设计做即可；第一退路（三按钮并成一条自绘对象）留作
+  Task 1 实测后的**反应**手段，不提前实施。
+- 附带约束：est 参与构建前准入，抬 est = 抬准入要求；最紧过渡 12,824B 仍 ≥ 10,240（余 2,584B）。
+
+## 7. 交给后续任务的口径与风险
+
+1. **往返判据**（§4）：冷态首组 −496B 不达标是框架缓存，按 5B-1 的裁决口径处理；稳态 −4/+88/−20B。
+   `mixer.sh` ⑧ 建议先跑 2 组热身再取读数。
+2. **页数**：规格 §5 写「扁平序 14 页」，但同处列出的页名只有 13 个，当前注册数也是 13
+   （`UI MEM registered=13`、`inject.py` 的 `NAV_ORDER` 13 项、§6 的 knob_test 也写 13）。
+   按 **13 页**执行（MIXER 顶替 TRACKS，不新增页）；Task 1/4 不要为此造出第 14 页。
+3. **组结构**：TRACKS 是**单页组**（`ui_nav.h:23` `X(TRACKS, APP_PAGE_TRACKS)`），改名 `MIXER` 后组数与
+   成员数都不变，只有组签文案与页名变。
+4. **delta 读数对池历史敏感**（5,532–6,040B）：Task 1 的「delta ≤ est」要取**离开组后首建**的读数，
+   不要用热态最小值自证。
+5. **build_ms**：TRACKS 8–9ms（跨组 11–12ms）；Mixer 多 4 个对象，预计同级，Task 1 的 ≤100ms 预算宽松。
+6. 本任务**未**改 `firmware/`、`scripts/`，未跑矩阵/soak/注入场景，未复位设备（所以没有启动横幅可证固件号）；
+   设备的走带、工程、混音与选轨在收口时已逐位还原（§1）。

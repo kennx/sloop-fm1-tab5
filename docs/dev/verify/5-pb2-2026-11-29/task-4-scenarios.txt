@@ -1,0 +1,31 @@
+# 5B-2 Task 4 设备注入场景复跑（2026-11-29 15:00:47；设备 /dev/ttyACM0，固件 = HEAD 7f70156 的构建）
+# 命令：bash scripts/inject/<scenario>.sh /dev/ttyACM0（逐条串行；原始终端日志 = firmware/build/verify/inject-<scenario>-<stamp>.log）
+# 判据：退出码 0；[PASS]/[FAIL] 计数；末行 LIVEHASH 入口==出口（store 的 DI-68 例外见下）
+
+=== start sound 14:04:14
+sound rc=0 pass=425 fail=0   [PASS] LIVEHASH 入口 A7221AD9 == 出口 A7221AD9
+=== start mixer 14:13:02
+mixer rc=0 pass=223 fail=0   [PASS] LIVEHASH 入口 A7221AD9 == 出口 A7221AD9
+=== start nav 14:14:26
+nav rc=0 pass=534 fail=0   [PASS] LIVEHASH 入口 A7221AD9 == 出口 A7221AD9
+=== start params 14:20:45
+params rc=0 pass=397 fail=0   [PASS] LIVEHASH 入口 A7221AD9 == 出口 A7221AD9
+=== start store 14:26:04
+store rc=0 pass=932 fail=0 
+=== start song 14:33:47
+song rc=0 pass=354 fail=0   [PASS] LIVEHASH 入口 F31869BB == 出口 F31869BB
+=== start sys 14:36:57
+sys rc=0 pass=355 fail=0   [PASS] LIVEHASH 入口 F31869BB == 出口 F31869BB
+=== start sequence 14:47:41
+sequence rc=0 pass=568 fail=0   [PASS] LIVEHASH 入口 F31869BB == 出口 F31869BB
+=== start synth 14:50:29
+synth rc=0 pass=815 fail=0   [PASS] LIVEHASH 入口 F31869BB == 出口 F31869BB
+=== start step_edit 14:53:55
+step_edit rc=0 pass=331 fail=0   [PASS] LIVEHASH 入口 F31869BB == 出口 F31869BB
+=== start transport 14:57:29
+transport rc=0 pass=318 fail=0   [PASS] LIVEHASH 入口 F31869BB == 出口 F31869BB
+DONE
+
+## store 的 DI-68（已知例外，与 5B-1 收口读数一致）
+  [WARN] store: LIVEHASH 残余漂移（DI-68）：入口 A7221AD9 != 出口 F31869BB
+# 5B-1 收口 5-pb1-2026-11-26/readme.md 记录同一读数（932/0，A7221AD9 → F31869BB）：残余步内容漂移，DI-68 登记在案，不阻塞本任务。

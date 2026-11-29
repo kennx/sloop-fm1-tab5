@@ -114,7 +114,7 @@ sloop-fm1-tab5/
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
 | `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
-| `scripts/inject/{transport,step_edit,tracks,nav,params,store,song,sequence,synth,sys,sound}.sh [PORT]` | 十一条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
+| `scripts/inject/{transport,step_edit,mixer,nav,params,store,song,sequence,synth,sys,sound}.sh [PORT]` | 十一条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
 | `scripts/inject/song.sh [PORT]` | SONG 编排页注入矩阵（破坏性、自归一） |
 | `scripts/inject/sequence.sh [PORT]` | sequence 端到端矩阵：深度步/锁/录音/sections/chain/SONG/SONG REC（破坏性、自归一） |
 | `scripts/inject/synth.sh [PORT]` | SYNTH 组矩阵：采样上传 / DSYN / FM6P（破坏性、自归一） |
@@ -153,14 +153,14 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
 
-固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（已注册的 13 页，如 `play|tracks|sound|tools|sample|step|song|system`；退役页名 `global|fx|mod|scale|voice` 回 `UI ERR not_registered <id>`；同步切页，成功后会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（已注册的 13 页，如 `play|mixer|sound|tools|sample|step|song|system`；退役页名 `global|fx|mod|scale|voice` 回 `UI ERR not_registered <id>`；同步切页，成功后会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
 
 ### 5.4 UI 视觉验证标准（涉及 UI 的改动必做）
 
 1. 烧录后执行 `scripts/screenshot.py`（或 `verify.sh`），截图先落**抓取暂存区** `firmware/build/verify/screenshot-<时间戳>.png`（该目录不入库，`build.sh --clean` 会整目录删除）。**门禁判定所用证据须晋升入库**：复制到 `docs/dev/verify/<阶段>-<日期>/`，并在 `docs/dev/verification-log.md` 登记（阶段/门禁/日期/提交号/证据 SHA256/结论；策略详见 `docs/design/002-port-roadmap.md` §8）。
 2. **必须用视觉能力读取 PNG 检查**（不是看日志推断）：
    - 无花屏、撕裂、错位、缺色、残留脏区；
-   - 布局与该屏设计一致（如 TRACKS 屏四轨着色 蓝/绿/黄/橙，文本可读）；
+   - 布局与该屏设计一致（如 MIXER 屏四轨着色 蓝/绿/黄/橙，文本可读）；
    - 与改动预期状态一致（选中态、层级页面、弹窗等）。
 3. 结论写入任务报告与 verification-log；**失败截图同样晋升入库**（文件名加 `-fail`）供对比修复。
 4. 多页面/多状态验证：用 `UI <page>` 切页 + `TAP`/`KEY` 注入（§5.4.1），不必扩展 `SCR` 参数。
@@ -173,8 +173,10 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 | 命令 | 语义（摘要） |
 |---|---|
-| `UI <play\|tracks\|sound\|tools\|sample\|dsyn\|fm6p\|step\|transport\|song\|projects\|presets\|system>` | 同步切页（回显页 = 落地页）；无参打印当前页。页签两行 + 组作用域语义见参考 |
+| `UI <play\|mixer\|sound\|tools\|sample\|dsyn\|fm6p\|step\|transport\|song\|projects\|presets\|system>` | 同步切页（回显页 = 落地页）；无参打印当前页。页签两行 + 组作用域语义见参考 |
 | `UI KNOB <slot> <press\|drag> <dx> <dy>` | 参数页旋钮的触摸路径注入（press / drag；环带外 `ignored (ring band)`、锁定页 `ignored (locked)`） |
+| `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |
+| `UI MIXER LEVEL <track>` | MIXER 逐轨电平读口（轨 0–2 = `P_LEVEL`、**鼓轨 = 全局 `G_DRLVL`**） |
 | `TAP <x> <y>` | 触摸注入：屏幕绝对坐标，`y < 72` 一律 miss；命中后执行与控件回调**同一动作函数**（各页回显格式见参考） |
 | `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3>]` | DSYN 页选择器（KIT / LANE / PAGE） |
 | `UI <参数页名> CHIP [<n>]` | 参数页 chip 框架的选择器 + 逐槽诊断 |

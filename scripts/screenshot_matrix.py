@@ -260,6 +260,38 @@ SOUND_PICK_ENGINE_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
 SOUND_PICK_PRESET_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
                           inject.SOUND_PICK_LIST_X + 500, SOUND_PICK_Y0 + 320, "accent", 20, 24)
 SOUND_STATES = ("default", "scrolled", "picker-engine", "picker-preset", "drum", "collapsed")
+MIXER_STATES = ("default", "muted", "editing")
+MIXER_STRIP_X0 = inject.MIXER_STRIP_X0
+MIXER_STRIP_W = inject.MIXER_STRIP_W
+MIXER_STRIP_PITCH = inject.MIXER_STRIP_PITCH
+
+
+def _mixer_box(k: int, y0: int, y1: int) -> tuple:
+    x = MIXER_STRIP_X0 + k * MIXER_STRIP_PITCH
+    return (x, y0, x + MIXER_STRIP_W, y1)
+
+
+def _mixer_btn_box(k: int, b: int) -> tuple:
+    """按钮矩形（MUTE/SOLO/EDIT 各 88×44，含圆角外的底色判定用整框）。"""
+    x, y = inject.mixer_btn_xy(k, b)
+    return (x - 44, y - 22, x + 44, y + 22)
+
+
+def _mixer_btn_text_box(k: int, b: int) -> tuple:
+    """按钮内框（避开圆角外的页面底色）：文案的像素判定用。"""
+    x0, y0, x1, y1 = _mixer_btn_box(k, b)
+    return (x0 + 8, y0 + 6, x1 - 8, y1 - 6)
+
+
+def _mixer_title(k: int, cls: str, sense: str = PRESENT, n: int = 100) -> ClassCount:
+    """标题行文字类像素（选中轨 = 轨色 / 未选中 = UI_TEXT）。"""
+    return ClassCount(_mixer_box(k, 112, 148), cls, sense, n)
+
+
+def _mixer_level_text() -> ClassCount:
+    """电平读数行（16pt 居中数字）= UI_TEXT。"""
+    x0 = MIXER_STRIP_X0
+    return ClassCount((x0 + 90, 152, x0 + MIXER_STRIP_W - 90, 176), "text", PRESENT, 20)
 
 
 def sound_ring_anchor(card: int, slot: int, cls: str, collapsed: int = 0, scroll: int = 0) -> tuple:
@@ -368,9 +400,24 @@ MATRIX = [
     E("play", "default", [_page_cmd("play")], [
         (940 + 20, TABCAT + 48 + 20, "panel"),                                  # NOTE 闪现框底
         (48, TABCAT + 24, 48 + 180, TABCAT + 54, "track0", 10, 24)]),           # `TRACK n` 标签
-    E("tracks", "default", [_page_cmd("tracks")], [
-        (24 - 4, 347, "track0"),                                                # 卡 0 选中描边
-        (24 + 148, 552, "panel_sel", 8), (24 + inject.TRACKS_CARD_PITCH + 148, 552, "panel", 8)]),
+    # MIXER（5B-2）：默认 / 静音 / 编辑中三态。default = 归一选轨 0（标题轨色 + EDITING）；
+    # muted = 轨 1 MUTE（UI_ERROR 底 + MUTED 深色文案）且轨 2 SOLO（UI_ACCENT 底）；
+    # editing = 选轨 3（标题橙 + EDITING 移到第 3 条）。条带几何与 inject.mixer_* 同源
+    # （page_mixer.c 宏）。
+    E("mixer", "default", [_page_cmd("mixer"), "@mixer_default"], [
+        _mixer_title(0, "track0"), _mixer_level_text(),
+        (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_BOTTOM - 6), "accent", 16),
+        (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_TOP + 10), "panel_hi", 10)]),
+    E("mixer", "muted", [_page_cmd("mixer"), "@mixer_muted"], [
+        _mixer_title(0, "track0"),
+        ClassCount(_mixer_btn_box(1, 0), "error", PRESENT, 500),
+        # MUTED 文案（深色 UI_BG）：取按钮内框避开圆角外的页面底色
+        ClassCount(_mixer_btn_text_box(1, 0), "bg", PRESENT, 40),
+        # 同一帧的 SOLO 强调色底（轨 2）
+        ClassCount(_mixer_btn_box(2, 1), "accent", PRESENT, 500)]),
+    E("mixer", "editing", [_page_cmd("mixer"), "@mixer_editing"], [
+        _mixer_title(3, "track3"), _mixer_title(0, "track0", ABSENT, 20),
+        ClassCount(_mixer_btn_box(3, 2), "text", PRESENT, 20)]),
     # SOUND 卡片仪表盘：六态均由独立宏置态；锚点与 sound 场景共用布局/环带几何。
     E("sound", "default", ["@track0", _page_cmd("sound"), "@sound_default"], [
         SOUND_ROW_BG, (*inject.sound_card_probe(0, 0, 0), "panel", 10), sound_ring_anchor(0, 0, "panel_hi")]),
@@ -725,7 +772,7 @@ def macro_auto_off(r: Runner) -> None:
 
 def sound_reset(r: Runner) -> None:
     """SOUND 六态的共同起点：选择器关、13 卡全展开、滚动 0、焦点在全局 BPM。"""
-    r.run("UI sound", r"UI page=sound \(6\)")       # ensure_engine/select_track 会经 TRACKS 选轨
+    r.run("UI sound", r"UI page=sound \(6\)")       # ensure_engine/select_track 会经 MIXER 选轨
     if inject.sound_pick_status(r.s)["open"]:
         r.run("KEY 0x00 down")
         r.run("KEY 0x00 up")
@@ -810,8 +857,86 @@ def macro_selftest(r: Runner) -> None:
     r.run("ENG AUDIO", r"ENG AUDIO streaming=1")
 
 
+MIXER_PROBE_LEVEL = 64    # 帧锚点前提：轨道上段是 PANEL_HI、底段是 ACCENT（电平须在带中）
+
+
+def _mixer_level(r: Runner, track: int) -> int:
+    r.s.cmd(f"UI MIXER LEVEL {track}")
+    m = re.search(rf"UI MIXER LEVEL track={track} value=(\d+)", r.s.last)
+    if m is None:
+        raise inject.InjectError(f"UI MIXER LEVEL {track} 回显异常：{r.s.last.strip()!r}")
+    return int(m.group(1))
+
+
+def _mixer_probe_level(r: Runner, track: int) -> None:
+    """把轨 track 的电平固定成 MIXER_PROBE_LEVEL（`PARAM 0` 只写选中轨），条目后还原。
+
+    旧帧假设入口电平在带中：电平贴近端点时「上段 PANEL_HI」「底段 ACCENT」两个锚点会
+    落在滑块/空白上（muted 条目也共用同一前提）。"""
+    old = _mixer_level(r, track)
+    if old == MIXER_PROBE_LEVEL:
+        return
+    select_track(r, track)
+    r.trace.append(f"PARAM 0 {MIXER_PROBE_LEVEL}（电平探针归一，条目后还原 {old}）")
+    r.run(f"PARAM 0 {MIXER_PROBE_LEVEL}",
+          rf"PARAM track={track} id=0 value={MIXER_PROBE_LEVEL} applied={MIXER_PROBE_LEVEL} ")
+
+    def restore(rr: Runner) -> None:
+        select_track(rr, track)
+        rr.run(f"PARAM 0 {old}", rf"PARAM track={track} id=0 value={old} applied={old} ")
+
+    r.undo.append(restore)
+
+
+def macro_mixer_default(r: Runner) -> None:
+    """归一选轨 0（条带标题色 / EDITING 的判定前提）+ 电平探针归一。"""
+    select_track(r, 0)
+    r.run("UI mixer", r"UI page=mixer \(1\)")
+    _mixer_probe_level(r, 0)
+    time.sleep(0.15)
+
+
+def _mixer_flag_state(r: Runner, track: int, what: str) -> int:
+    r.s.cmd("ENG SNAP")
+    m = re.search(rf"ENG SNAP trk k={track} .* {what}=(\d)", r.s.last)
+    if m is None:
+        raise inject.InjectError(f"ENG SNAP 缺轨 {track} 的 {what}：{r.s.last.strip()[:160]!r}")
+    return int(m.group(1))
+
+
+def _mixer_flag_restore(r: Runner, track: int, what: str, b: int) -> None:
+    if _mixer_flag_state(r, track, what) != 0:
+        r.run("TAP %d %d" % inject.mixer_btn_xy(track, b),
+              rf"-> MIXER {what} track={track} value=0")
+
+
+def macro_mixer_muted(r: Runner) -> None:
+    """轨 1 静音（MUTE = UI_ERROR 底 + MUTED 文案）+ 轨 2 独奏（SOLO = UI_ACCENT 底）：
+    同一帧覆盖两种按钮样式；已开的那项不动，条目后把本次翻开的 TAP 回去。电平探针与
+    default 同一前提（带中电平），这里同样归一。"""
+    s = r.s
+    r.run("UI mixer", r"UI page=mixer \(1\)")
+    _mixer_probe_level(r, 0)
+    if _mixer_flag_state(r, 1, "mute") == 0:
+        r.run("TAP %d %d" % inject.mixer_btn_xy(1, 0), r"-> MIXER mute track=1 value=1")
+        r.undo.append(lambda rr: _mixer_flag_restore(rr, 1, "mute", 0))
+    if _mixer_flag_state(r, 2, "solo") == 0:
+        r.run("TAP %d %d" % inject.mixer_btn_xy(2, 1), r"-> MIXER solo track=2 value=1")
+        r.undo.append(lambda rr: _mixer_flag_restore(rr, 2, "solo", 1))
+    time.sleep(0.15)
+
+
+def macro_mixer_editing(r: Runner) -> None:
+    """标题行 TAP 选轨 3：标题换轨色（橙）、EDITING 移到第 3 条（选轨由条目收口归零）。"""
+    r.run("TAP %d %d" % inject.mixer_title_xy(3), r"-> TRACKS select track=3 CMD_SELECT_TRACK")
+    r.run("UI", r"UI page=mixer \(1\)")
+    time.sleep(0.15)
+
+
 MACROS = {
     "track0": macro_track0, "fm6": macro_fm6, "sample": macro_sample,
+    "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
+    "mixer_editing": macro_mixer_editing,
     "play": macro_play, "playing": macro_playing, "stop": macro_stop,
     "armed": macro_armed, "armed_timeout": macro_armed_timeout, "selftest": macro_selftest,
     "auto_off": macro_auto_off, "sound_default": macro_sound_default,
@@ -1219,11 +1344,13 @@ def _check_matrix() -> None:
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
+    assert len(MATRIX) == 26, (f"5B-2 定稿 26 条目（旧 24 − TRACKS default + mixer 3）：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
             assert name is None or name in MACROS, f"{(e['page'], e['state'])} 引用了未定义的宏 @{name}"
     required = ({(p, "default") for p in PAGES} | {("sound", state) for state in SOUND_STATES}
+                | {("mixer", state) for state in MIXER_STATES}
                 | {("step", "playing"), ("transport", "playing"), ("tools", "armed")})
     have = {(e["page"], e["state"]) for e in MATRIX}
     assert required <= have, f"MATRIX 缺少派单要求的状态：{sorted(required - have)}"

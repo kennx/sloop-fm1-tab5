@@ -215,7 +215,7 @@ static void styles_init(void)
 {
     /* 只初始化一次（R34/ADR-008 §3）：组作用域生命周期会反复销毁/重建本页，
      * `lv_style_init` 是 memzero——重跑会丢掉静态样式已分配的 props 数组，每次跨组
-     * 往返都漏进 LVGL 池（与 page_tracks.c 同一纪律）。 */
+     * 往返都漏进 LVGL 池（与 page_mixer.c 同一纪律）。 */
     static bool done;
     if (done) {
         lv_style_set_bg_color(&s_st_cell_off, lv_color_hex(UI_PANEL_HI));

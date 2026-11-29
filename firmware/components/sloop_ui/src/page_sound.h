@@ -53,7 +53,7 @@ void page_sound_update(const app_state_t *st, bool bank_visible);
 void page_sound_forget(void);
 /* TAP 注入（页面区相对坐标）：选择器打开时落在其面板内 ⇒ page_sound_picker_tap（面板外照常往下）；
  * 命中选轨条第 k 格 ⇒ 发 CMD_SELECT_TRACK 并回
- * SLOOP_TAP_TRACK_CARD{a=k}（回显同 TRACKS 页）；命中的卡片标题行 ⇒ 翻该卡折叠位并回
+ * SLOOP_TAP_TRACK_CARD{a=k}（回显同 MIXER 页）；命中的卡片标题行 ⇒ 翻该卡折叠位并回
  * SLOOP_TAP_SOUND_CARD{a=卡片 v=翻转后的折叠位}；命中**存在**槽的矩形 ⇒ 设焦点并回
  * SLOOP_TAP_SOUND_FOCUS{a=卡片 b=槽 v=扁平下标}；视口外/空白处/不存在的槽未命中返回 false。 */
 bool page_sound_tap(int16_t x, int16_t y, sloop_tap_result_t *out);

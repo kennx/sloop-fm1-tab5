@@ -532,12 +532,12 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 已有异常尽力还原，`sound` 已有 `try/finally`。Task 9 复审确认的六个入口恢复场景 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 均无场景级 `try/finally` 或等价异常清理；既有 `tracks` 恢复也一样。本轮 nav 新增的无空格回退 `nav.step` 同样在 open/close 之间没有异常括号。普通入口恢复与快照路径都包括在内，不再只列三个快照名。 |
+| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 已有异常尽力还原，`sound` 已有 `try/finally`。Task 9 复审确认的六个入口恢复场景 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 均无场景级 `try/finally` 或等价异常清理；当时既有的 `tracks` 恢复也一样（5B-2 起 `tracks` 退役，其继任 `run_mixer` 已带 `try/finally` 与 `ScenarioRestart` 守卫，不再是缺口）。本轮 nav 新增的无空格回退 `nav.step` 同样在 open/close 之间没有异常括号。普通入口恢复与快照路径都包括在内，不再只列三个快照名。 |
 | **影响面** | 超时、串口错误或其它 `InjectError` 提前退出时，工作工程可能停在测试中途态，歌曲/REC/autosave 也可能未恢复。诊断槽里的入口快照仍在时，可手动 `STORE PROJ LOAD <slot>` 恢复；正常 PASS 路径不受影响。 |
 | **为何可延迟** | Task 8 fix round 1 的评审只要求修 `sequence`；Task 9 本轮也明确把这些入口恢复的场景级异常括号列为 out of scope。正常路径的 LIVEHASH 断言与跨 `ScenarioRestart` 的快照基线仍保留；统一异常清理需要各自的故障注入验证，不能机械复制。 |
 | **解决方向** | 给上述场景分别加 best-effort 异常收口：有快照时先确认诊断槽仍是入口快照再 LOAD，hash 不符不擦；手工入口向量则逐项恢复并核对。随后还原歌曲/REC/autosave，并 loud-fail 未验证步骤。复用 `sequence` / `sound` 的模式但不为共享 helper 改变现有场景语义；补超时/LOAD 失败/快照被覆盖三类测试。 |
 | **触发条件** | 下一次修改这些入口恢复段或其公共 snapshot helper 时处理；若真机在这些路径发生异常中止，优先处理并记录恢复证据。 |
-| **参考** | `scripts/inject/inject.py` 的 `run_store`、`run_synth`、`run_sys`、`run_params`、`run_step_edit`、`run_transport`、`run_tracks`、`nav_control_tap`、`proj_snapshot_load/close`；`run_sequence` / `_sequence_cleanup_on_error` 与 `run_sound`（已实现的异常路径示例） |
+| **参考** | `scripts/inject/inject.py` 的 `run_store`、`run_synth`、`run_sys`、`run_params`、`run_step_edit`、`run_transport`、`run_tracks`（5B-2 已退役，继任 `run_mixer` 带异常括号）、`nav_control_tap`、`proj_snapshot_load/close`；`run_sequence` / `_sequence_cleanup_on_error` 与 `run_sound`（已实现的异常路径示例） |
 | **登记** | 2026-11-28（Task 8 fix round 1，Critical #1 的明确范围外项） |
 
 ## DI-67: SOUND 静态值文本缓冲依赖同步软件绘制
@@ -587,3 +587,41 @@
 | **触发条件** | 下次改动 SOUND 的上下文解析/槽写路径，或出现「换轨瞬间的写入落错槽」报告时。 |
 | **参考** | `firmware/components/sloop_ui/src/page_sound.c`（`sound_read_context`/`resolve_slots`/`sound_slot_cmd`、`s_ctx`、`s_ctx_valid`）；5B-1 终审修复波复审（agent-322）NEW-1 |
 | **登记** | 2026-11-29（5B-1 终审修复波复审） |
+
+## DI-71: `sound` ⑪ 的 SOUND↔STEP 池往返判据对池历史敏感（同一固件上 −20B 与 −140B 并存）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-2 Task 4 fix 复跑时，同一 boot 在 `nav` / `sys` 之后**连跑两次** `sound`，两次都在既有断言「⑪ 10 次 SOUND↔STEP 往返后 `pool_free` 首末差 \|Δ\| ≤ 128B」上读到 **−140B** 判 FAIL（`task-4-fix-sound-run{1,2}-flake.txt`）；两次的**单次**最大下降分别是 68B / 96B，都在 128B 之内。硬复位后按原始顺序**先跑 `sound`**：425 PASS / 0 FAIL、Δ = **−20B**（`task-4-fix-sound.txt`）。是本轮之后固件/脚本与 5B-1 收口同口径（`sound` 代码路径未变），属池读数的历史敏感性：往返前后的 `pool_free` 取决于此前访问过哪些页面/堆碎片形态。 |
+| **影响面** | 只影响 `sound` 场景 ⑪ 的**门禁结论可复现性**：按「nav/sys → sound」顺手串跑会假红。固件功能、内存安全与其它场景的池判据（`mixer`/`nav`/`params` 的过渡余量与往返）不受影响；阈值 128B 本身不应放宽（单次下降都在预算内，问题在首末差把多轮小回升/下降累积）。 |
+| **为何可延迟** | 判据只在整轮 sweep 的收口口径上使用；单次 `sound` 首跑已通过并留证，不阻塞 5B-2 的机器侧任务。真正的修法（更好的 settle/预热口径或按轮斜率判定）需要多轮设备复现，放在收口之后更合适。 |
+| **口径修正（终审 I2）** | 「硬复位 + 30s，先跑 `sound`」的**复位锚定顺序只降低假红概率，不构成通过保证**——DI-72 就是反例：同一顺序下 `mixer` 仍读到 −156B。因此：① 收口**不得**以单次 sweep 的绿色宣布池往返门禁为绿，须记录逐轮读数与「单次最大下降」，并在报告里同时给出本轮 Δ 与本条判据的已知敏感性；② 若单次出现越限，按「记录不隐藏 + 同顺序复跑一次」处置，两次读数都进证据包（复跑通过不等于门禁稳定）。 |
+| **解决方向** | **改测量而不是阈值**：把「首末差」改为**按轮回归斜率 + 噪声包络**（逐轮序列的斜率置信区间 + 单次下降包络，判「单调下滑」而不是「首末差」），或改用每页 `UI MEM GROUP <name> sum_delta` 的组水位差（与池历史无关的 page-attributed 量）。改动前后各跑一轮「nav/sys → sound」复现与「复位 + 30s，sound 首跑」对照，证明假红消失且真回归仍能抓住。**不得**为提高通过率把 128B 放宽，也不得把「复跑一次通过」当作修好。 |
+| **触发条件** | Task 6 / 5B 收口整轮 sweep 记录逐轮读数并在证据包写明本轮按 DI-71/DI-72 的敏感性；下次修改 `sound` ⑪ / `mixer` ⑧ 的采样/判据，或 LVGL 分配路径/池实现变更时一并改判据。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound` 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
+| **登记** | 2026-11-29（5B-2 Task 4 fix，`sound` 在 nav/sys 之后复跑失败的归因与口径） |
+
+## DI-72: `mixer` ⑧ 的 STEP↔MIXER ×10 池往返判据同样对池历史敏感（同 DI-71 一类）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-2 Task 6 的复位锚定整轮 sweep（硬复位 + 30 s → `sound` 首跑 → `mixer` 第 2 条）中，`mixer` 的 `⑧ 10 次 STEP↔MIXER 往返后 pool_free 变化` 读到 **42628 → 42472（Δ=−156B）**，超过既有 128B 判据 ⇒ 1 FAIL、`EXIT=1`（`task-6-mixer-{stdout,transcript}-fail.log`）；逐轮 `42628→42624→42648→42596→42604→42508→42504→42508→42472→42504→42472`，**单次最大下降 96B**，同一段的「单次最大下降 ≤128B」断言为 PASS。硬复位后按**同一顺序**复测：**267 PASS / 0 FAIL**、`⑧ 42708 → 42736（Δ=+28B，最大单次下降 56B）`（`task-6-mixer-{stdout,transcript}.log`）。同轮 `sound` 复跑仍 425/0、⑪ 逐位相同的 `42076 → 42056（−20B）`。Task 4 的两次 `mixer` 读数分别是 `+72B`、`−56B`（均 PASS），本轮 −156B 是首次越限。 |
+| **影响面** | 只影响 `mixer` ⑧ 的**门禁可复现性**（与 DI-71 的 `sound` ⑪ 同类：池首末差把零星回落累加，单次下降都在 128B 内）。固件功能、内存安全与其它场景的池判据（`sound` ⑪、`nav`/`params` 的过渡余量、SOUND↔STEP 往返）不受影响；**128B 阈值不应放宽**。 |
+| **为何可延迟** | 首轮红已按「记录不隐藏」留档并复测通过，5B-2 的机器侧证据完整；真正的修法（按轮斜率/噪声包络或组水位判定）需要多轮设备复现，属收口后的测量口径工作。 |
+| **口径修正（终审 I2）** | 本条是「复位锚定顺序 ⇒ 通过」的**反例**：`mixer` 恰在「硬复位 + 30s → sound → mixer」这个被 DI-71 锚定的顺序上首次越限（−156B），复跑同顺序才是 +28B。故复位锚定顺序**只降低假红概率、不是通过保证**；收口报告不得据此宣布池往返门禁为绿，须给出逐轮读数、单次最大下降与本轮的复跑对照。 |
+| **解决方向** | 与 DI-71 合并处理：把「首末差」改为「逐轮斜率 + 噪声包络」，或改量 `UI MEM GROUP MIXER sum_delta`（page-attributed，不受池历史影响）；改动后各跑一轮「复位+sound+mixer」与「长 sweep 后 mixer」对照，证明假红消失且真回归仍能抓住。**不得**为通过率放宽 128B，也不得把「复跑一次通过」当作修好。 |
+| **触发条件** | 5B 收口整轮 sweep 若再出现 `mixer` ⑧ 越限：按本条记录为已知历史敏感、不得放宽阈值、不得静默重跑隐藏；下次修改 `mixer` ⑧ 的采样/判据或 LVGL 池实现时处理。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_mixer` ⑧ 与池往返 helper（与 `sound` ⑪ 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-6-mixer-stdout-fail.log`、`task-6-mixer-stdout.log`、`task-6-sweep-summary.txt`、readme §6.4 |
+| **登记** | 2026-11-29（5B-2 Task 6 设备全矩阵，`mixer` ⑧ 首次越限的留档与复测口径） |
+
+## DI-73: SOUND 的 Voice 卡首槽（`P_LEVEL`）在鼓轨上可编辑但写的是死参数
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-2 终审 C1 修了 Mixer 页的鼓轨推子（改用全局 `G_DRLVL`：上游 `drums.c` 的鼓总线增益读 `song.g[G_DRLVL]`，`fx.c` 只对 k < NPART 应用 `P_LEVEL`，编辑器协议也把鼓轨的 `P_LEVEL` 标为未用）。同一类死参数还在 SOUND 仪表盘上：`sound_layout.c` 的 Voice 卡首槽是 `TD(L_P_LEVEL)`——合成轨上是有效电平，鼓轨上 `drum_ok=1` 却被解析成「可编辑的轨道参数」，读写的 `trk[3].p[P_LEVEL]` 没有消费方（鼓轨的正确电平是 `G_DRLVL`，Drums 卡第 2 槽 `GS(L_G_DRLVL)` 已经能改它）。 |
+| **影响面** | SOUND 页鼓轨上 Voice/LEVEL 槽可拖动、可键盘调值，但引擎不读；读数与真实鼓音量不一致（真实值在 Drums 卡）。Mixer 页已不受影响；参数持久化/自检 golden 都不读该槽。 |
+| **为何可延迟** | 正确修法不是改一个 id：`sound_slot_t` 目前只有 `{scope,id,gate,drum_ok}`，没有「TRACK 参数在鼓轨上回落到某个 GLOBAL」的槽类型。要改就同时动 `sound_layout.{h,c}` 的成员表、host `sound_layout_test.c` 的期望表、`inject.py` 的 `SOUND_MEMBERS` 镜像（109 成员逐槽 scope/id 断言）与 `sound.sh` 的 109/101 槽数与 `UI SOUND STATS slots=` 判据——是一条跨 host/设备门禁的表结构改动，不宜塞进 5B-2 的终审修复波（那会让本波无法用既有 `sound.sh` 做回归）。 |
+| **解决方向** | 二选一：① 在 `sound_slot_t` 增加「鼓轨回落到 GLOBAL id」字段（如 `drum_gid`），解析/写值/TAP/`UI SOUND CARD` 回显按选中轨取 scope+id，host 测试与 `inject.py` 镜像同步扩表；② 保持表不变，把 Voice 的 LEVEL 槽在鼓轨上下文里解析成 `G_DRLVL`（只动 `page_sound.c` 的解析与写值映射），并给 `sound.sh` 加鼓轨 Voice/LEVEL 的 `ENG DESC`/`PARAM GLOBAL 25` 断言。两种都要重跑 `sound-test.sh` + `sound.sh` + 矩阵 SOUND 条目。 |
+| **触发条件** | 下次改动 SOUND 成员表/槽解析，或做「鼓轨可编辑槽与引擎真值一致性」的专项清理时；在此之前不得声称 SOUND 鼓轨 Voice/LEVEL 已可用。 |
+| **参考** | `firmware/components/sloop_ui/src/sound_layout.c`（`X(5, "Voice", TD(L_P_LEVEL), …)`）、`firmware/components/sloop_ui/test/sound_layout_test.c`、`scripts/inject/inject.py` 的 `SOUND_CARD_SLOTS` 镜像、`third_party/sloop-fm1/firmware/src/drums.c`、`fx.c`；5B-2 终审 C1 的同类修复 `page_mixer.c`（`is_drum`/`mixer_set_level`） |
+| **登记** | 2026-11-29（5B-2 终审修复波，C1 的同类死旋钮；按裁量登记为延迟项而非本波修复） |

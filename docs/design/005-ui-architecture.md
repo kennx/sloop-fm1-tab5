@@ -53,7 +53,7 @@ console `TAP <x> <y>` 走 `sloop_ui_input_tap()`：取当前页，按页内 hit-
 | 页 | 命中矩形来源 | 共同动作函数 | 等价 EditCmd |
 |---|---|---|---|
 | STEP | 建格同一组宏 `GRID_X0/Y0、CELL_W/H、CELL_STEP_X、ROW_PITCH` 现场推导（行/列各一次区间判定）；鼓行再加 4×4 lane 网格命中（`DRUM_GRID_X0/Y0`、`DRUM_LANE_PITCH`） | 合成轨：`step_activate(r,c)`（`cell_clicked_cb` 的唯一调用体）；鼓轨：`drum_toggle()`（控件回调经 `step_activate` 鼓分支进入，`TAP` 命中 lane 后直接调用同一函数） | 合成轨：`state_set_focus()` + `CMD_TOGGLE_STEP`；鼓轨：`state_set_focus(DRM)` + `CMD_DRUM_STEP_WRITE`（P4-C Task 9 起；不再是「只写状态行」） |
-| TRACKS | `CARD_X0/Y/W/H/PITCH` | `tracks_select(k)`（`card_clicked_cb` 的唯一调用体） | `CMD_SELECT_TRACK` |
+| MIXER | `page_mixer.c` 的布局宏：标题 `MIXER_TITLE_Y/H`、推子带 `MIXER_FADER_Y/H`（可见轨道 `MIXER_TRACK_*`）、按钮 `MIXER_BTN_Y/W/H/PITCH`；命中按「标题行 / 推子区 / 按钮行」三段 + 通道带 x（`MIXER_STRIP_X0/PITCH/W`） | `mixer_select(k)`（标题）/ `mixer_set_level(k, level_from_y(y))`（推子）/ `mixer_toggle(k, solo)`（MUTE/SOLO）/ `sloop_ui_mixer_edit()`（EDIT 未选中轨）；按钮间缝与已选中轨的 EDIT 回 miss | `CMD_SELECT_TRACK` / `CMD_SET_PARAM{P_LEVEL}` / `CMD_MUTE` / `CMD_SOLO` + 切 `sound`（5B-2 起取代 TRACKS 页，页 id 1） |
 | TRANSPORT | 走带 4 项：静态表 `{x,y,w,h,kind,v}`（`TRANSPORT_*` 宏）；工具 18 项：`k_chips[]` 同一张表既建控件又做命中（几何/动作/初始文本的唯一来源） | `transport_play()` / `transport_stop()` / `transport_bpm_step(delta)` / `tr_action(act)`（P4-C Task 10；工具 chip 的所有动作） | `CMD_PLAY` / `CMD_STOP` / `CMD_SET_BPM`；工具：`CMD_REC_TOGGLE` / `CMD_FILL_CONTROL` / `CMD_STEP_EDIT` / `CMD_SET_MICRO` / `CMD_DRUM_STEP_WRITE`（鼓 lane LVL/RAT）/ `CMD_PATTERN` |
 | PLAY | 无编辑控件（纯呈现 + 音符指示） | — | 恒 `TAP miss` |
 

@@ -10,6 +10,8 @@
 > `include/sloop_ui.h`、`src/theme.h`、`firmware/main/console.c`；证据：
 > `docs/dev/verify/4-p0-2026-11-21/task-{4,9,10}-*` 与 `docs/dev/verification-log.md`
 > （阶段 4 / P4-0 Task 4、9、10）。
+> **沿革（TRACKS 页已退役）**：TRACKS 页在 5B-2 由 Mixer 页取代（页 id 1 不变、页名 `mixer`、`tracks` 别名删除），
+> 下文提到 TRACKS 的段落均为当时点记录；Mixer 的现状见文末「Mixer 页」。
 
 ## 背景
 
@@ -107,6 +109,11 @@ esp_err_t ui_page_register(const ui_page_t *page);  /* start 之前注册；id �
 | SAMPLE | 2,432 B（P4-D Task 8 前）→ **4,360–4,508 B**（Task 11，含槽管理行） | 3,072 B → **6,144 B**（Task 8，spec §4.4 固定上限） | **+36.3%–40.9%**（**高于 +23% 规则上沿**：est 是 spec 锁定值，见下条 SYNTH 表注） | 6 旋钮（空槽 edit[5]/edit[7] 不建）+ 槽管理行（`U1..U4` / `ERASE` / 状态行 = 6 个单对象 label，P4-D Task 8） |
 | DSYN | **6,436 B**（P4-D Task 9 设备实测；初版 26 对象 7,724B 超 est 556B → 压缩到 22 对象） | **7,168 B**（spec §4.4 固定上限） | **+11.4%** | 22 对象：8 旋钮（常驻、当前字段页空槽隐藏）+ 4 kit chip + LANE 三区对象（标签/数值/± 合一）+ 4 字段页 chip + AUDITION/STORE + 底部 ± 两 chip + 状态行（§8.7） |
 | **合计** | **48,048 B**（Task 11 时点；Task 13 后 FM6 +2,268B） | **55,296 B**（Task 11；现 57,856B） | — | 九页全建后 `UI MEM` 同次输出（Task 11）：pool_used 55,064 / pool_free **2,816** / pool_total 57,880。**reserve（total − sum_est）不是可用余量**（见 §5 invariant 1）；P4-A 终审轮 STEP est 再下调到 23,040 后，九页全建 `pool_free` 实测 2.2–2.7KB 量级（终审轮 2,628–2,644B）。各行 delta 是同一次 `UI MEM` 的快照（每页最后一次成功构建的池增量），不是跨次拼表 |
+
+> **MIXER（5B-2，取代 TRACKS；页 id 沿用 1）**：est **10,240**、实测 delta **6,364–7,368B**（28 次构建；Task 4 fix 会话 **6,784–6,840B**）、build **9–13 ms**（`GROUP MIXER` 行 14 ms；
+> 24 对象 = 4 条 ×（标题 + 电平读数 + 自绘推子 + MUTE/SOLO/EDIT 三按钮各单对象）；`page_mixer.c`）。
+> est 按 5B-2 规格 §5 锁定为上界（预留对象追加），**不因实测下调**；原 TRACKS 行（6,040 / 7,168）随之作废。
+> 由此 13 页总 `sum_est` = 118,784 − 7,168 + 10,240 = **121,856**。
 
 > **STEP 的 est 在 9 页口径两次下调：24,576 → 24,064（Task 11）→ 23,040（P4-A 终审
 > 修复轮）**。**其它八页建完、STEP 尚未建时** free 实测 **24,044B**（终审轮 params
@@ -968,15 +975,15 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
 
 - 四页从 `page_*_create()` 迁到 `page_*_build()`：布局常量、控件属性、绘制顺序全部未动，
   仅在构建路径加分配检查与缓存复位。
-- 逐字节回归（`docs/dev/verify/4-p0-2026-11-21/`）：
+- 逐字节回归（`docs/dev/verify/4-p0-2026-11-21/`；**历史记录**——TRACKS 页已在 5B-2 退役，下文的 tracks 证据只作当时点存档）：
   - PLAY / TRACKS / STEP / TRANSPORT 四页与阶段 3 证据逐字节相同（见 task-4-readme 表格）；
   - 另在改动前后固件（`5bbb325` vs 本任务）上做同状态 A/B：PLAY（稳定态）、TRACKS、STEP、
     TRANSPORT 四页 PNG 逐字节相同（STEP 同状态 A/B 证明「懒建不影响像素」；
     `3-mvp-2026-11-20/task-5-step-empty.png` 的差异只在底部提示行，因为该归档早于
     `a2043cf` 的提示文案更新，不是本任务引入）。
-  - 三条注入脚本 `scripts/inject/{transport,step_edit,tracks}.sh` 退出码 0，
+  - 三条注入脚本 `scripts/inject/{transport,step_edit,tracks}.sh` 退出码 0（历史脚本；`tracks.sh` 已退役），
     截图与阶段 3 基线（`task-8-transport.png` 9608ad10、`task-8-fix2-inject-step-two-on.png`
-    c717fa8c、`task-8-tracks-sel3.png` b0a188cf）逐字节相同。
+    c717fa8c、`task-8-tracks-sel3.png` b0a188cf）逐字节相同（历史截图，TRACKS 页 5B-2 已退役）。
 
 ## 后果
 
@@ -1083,3 +1090,33 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
 - `UI step`↔`UI sound` 往返（判据 = 预热一轮后 5 轮 `pool_free` 首末差 ≤128B；主控裁决）：冷启动首轮 `pool_free` −296B / −384B（两次开机，
   框架的一次性缓存），之后每 5 轮 −144 → −52 → −36 → −20 → +4 → −8 → +36B
   （对照：未改动的 SAMPLE 页冷启动首 5 轮 −200B，之后 −36…+32B）——冷启动形态是框架的，不是本页的；delta 6,048–6,816B。
+
+## Mixer 页（5B-2 ✅ 机器侧，2026-11-29，固件 `7f8e854`）
+
+登记依据：5B-2 规格 `docs/superpowers/specs/2026-11-29-phase5b2-mixer-design.md`（Sloop Go `MixerScreen.kt` /
+`screenshots/9.png` 对照）；收口报告 `docs/dev/closeout-phase5b2.md`。TRACKS 页（`page_tracks.c`）退役，页 id **沿用
+`APP_PAGE_TRACKS`(1)**，页名 **`mixer`**。终审修复波把鼓轨推子改为**全局 `G_DRLVL`**（鼓总线增益在上游读 `song.g[]`，
+鼓轨 `P_LEVEL` 是死参数）并接通物理触摸（标题/推子/三按钮 `CLICKED` → `page_mixer_tap`，`UI CLICK` 注入验证）：
+写路径 = 轨 0–2 `CMD_SET_PARAM{P_LEVEL}`、轨 3 `CMD_SET_GLOBAL{L_G_DRLVL}`。
+
+- **页表**：13 页 / 9 组不变；组表 `X(MIXER, APP_PAGE_TRACKS)` 取代 `X(TRACKS, …)`，组签文案 `MIXER`；扁平序
+  `PLAY → MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG → PROJECTS → PRESETS → SYSTEM`。
+  **`tracks` 别名已删除（退役）**：`UI tracks` 回 `UI ERR page`（任意未匹配的单 token 页名同一令牌）；`UI mixer` 回
+  `UI page=mixer (1)`。
+- **布局**（`page_mixer.c`；页面区 y ≥ 72）：四条带 `x = 24 + k*312`、宽 296；每条 = 标题行（y=40..76，20pt，
+  选中轨用轨色）+ 电平读数（y=80..104）+ 推子（带 y=112..520；轨道 24×300 居中，实占 y≈166..466；滑块 88×24，
+  已选高度 `UI_ACCENT`、轨道 `UI_PANEL_HI`、滑块 `UI_TEXT`）+ 三按钮（y=536..580，88×44，间距 16：
+  `MUTE`→`MUTED`（`UI_ERROR`）/`SOLO`（`UI_ACCENT`，上游没有、Tab5 有意扩展）/`EDIT`→`EDITING`）。
+  对象数 **24**（按钮各单 label 对象，不拆 32）；颜色只走 `theme.h` 的 `UI_*`。
+- **交互**：标题 TAP = 只选轨、留本页（沿用 `SLOOP_TAP_TRACK_CARD`，回显 `-> TRACKS select track=` **冻结**）；
+  推子 TAP = 选中该轨并按**可见轨道** y（166..466）线性映射 0..127、轨道上下的 54px 边距钳到端点（不按整条
+  112..520 带映射）、按下即设值，映射按**滑块中心行程**（可见轨道两端各内缩 `MIXER_KNOB_H/2`）；MUTE/SOLO TAP 翻转；EDIT（未选中轨）= 选中 + 30ms 拍切 `sound`
+  （`-> MIXER edit track=<k>`），EDIT **已选中轨**（`EDITING`）与按钮间缝回 `TAP miss`；键盘 ←/→ 环绕选轨、
+  ↑/↓ 选中轨电平 ±1、ENTER = EDIT。新 TAP 种类 `SLOOP_TAP_MIXER_LEVEL/MUTE/SOLO/EDIT` 从 **40** 起追加（3=标题、
+  39=SOUND_PICK，只追加不重排）。写路径全走既有 `CMD_SELECT_TRACK`/`CMD_SET_PARAM{P_LEVEL}`（轨 0–2）/`CMD_SET_GLOBAL{L_G_DRLVL}`（轨 3）/`CMD_MUTE`/`CMD_SOLO`。
+- **console**：`UI MIXER LEVEL <k>` 轨 0–2 直读 `st->core.trk[k].level`、轨 3 读全局 `G_DRLVL`（`PARAM <id>` 只作用于
+  选中轨，读不了任意轨）；MUTE/SOLO 没有 console 命令（TAP 或键盘 Alt+1..4 / Alt+5..8）。
+- **实测**（5B-2 Task 4–8，`docs/dev/verify/5-pb2-2026-11-29/`）：`UI MEM page id=1 title=MIXER est=10240
+  delta=6,364–7,368 build_ms=9–13`（已建多页的上下文构建峰值 7,532B）、`GROUP MIXER sum_est=10240 build_ms=14`；
+  `SEQ→MIXER` 构建日志 `池剩余 12,328–13,432B`（≥4,096）；`mixer.sh` **308 PASS / 0 FAIL**、`LIVEHASH 3617F675→3617F675`；
+  矩阵 26 条目 / 135 锚点（MIXER 三态）。§5.5 机器门禁在 `7f8e854` 上全部通过；**人眼目检与真机手指触摸仍为外部门禁**。
