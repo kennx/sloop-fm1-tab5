@@ -12,7 +12,7 @@
 #   不动步 / lane / bank / 用户预置，不写 flash。
 # 断言与截屏都在 scripts/inject/inject.py 的 mixer 场景里；本脚本只是入口。
 # 产物：$SLOOP_TAB5_PROJECT/build/verify/inject-mixer-<时间戳>.log + PNG
-#   （mixer-{default,muted,editing}.png 三张）。
+#   （inject-mixer-<时间戳>-{default,muted,editing}.png 三张；muted 帧同时含轨 2 的 SOLO 强调色）。
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../env.sh

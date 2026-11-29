@@ -2155,31 +2155,82 @@ def mixer_select(s: Session, k: int) -> None:
     s.cmd("STATE SNAP")
     s.expect_int(r"selected_track=(\d+)", k, f"STATE SNAP selected_track={k}")
     s.expect_int(r"focus_track=(\d+)", k, f"STATE SNAP focus_track={k}")
-    time.sleep(UI_TICK_S)  # 页面缓存/标题色下一拍落地；随后读 trk[] 的调用方用同一拍口径
+    time.sleep(UI_TICK_S)  # 页面缓存（标题色/EDITING）下一拍落地；trk[] 真值读由
+                           # mixer_await_level/mixer_await_flag 有界轮询，不靠固定 sleep
 
 
-def mixer_write_level(s: Session, k: int, value: int) -> None:
-    """经状态层写电平（`PARAM` 只作用于选中轨 ⇒ 先标题选轨）。"""
+MIXER_SETTLE_S = 0.5   # state_sync 落地预算（30ms 拍；实测慢拍可达 ~270ms）
+
+
+def mixer_await_level(s: Session, k: int, want, timeout: float = MIXER_SETTLE_S) -> int:
+    """有界轮询 `UI MIXER LEVEL k` 到 want（int 或 (lo, hi)），返回落地值。
+
+    固定 30ms sleep 对 30ms 的 state_sync 拍没有余量（慢拍实测 ~270ms）；这里按命令
+    往返轮询到超时，settle 时间写进 transcript 注记。超时返回最后读数，由调用方断言
+    （失败方向是 FAIL，不会假通过）。"""
+    t0 = time.monotonic()
+    got = mixer_read_level(s, k)
+    while time.monotonic() - t0 < timeout:
+        hit = got == want if isinstance(want, int) else want[0] <= got <= want[1]
+        if hit:
+            break
+        time.sleep(0.005)
+        got = mixer_read_level(s, k)
+    s.ser.note(f"settle level track={k} want={want} got={got} "
+               f"{(time.monotonic() - t0) * 1000:.0f}ms")
+    return got
+
+
+def mixer_await_flag(s: Session, k: int, what: str, want: int,
+                     timeout: float = MIXER_SETTLE_S) -> int:
+    """有界轮询 `ENG SNAP trk k` 的 mute/solo 到 want；返回落地值（调用方断言）。"""
+    t0 = time.monotonic()
+    got = mixer_truth(s)[k][what]
+    while got != want and time.monotonic() - t0 < timeout:
+        time.sleep(0.005)
+        got = mixer_truth(s)[k][what]
+    s.ser.note(f"settle {what} track={k} want={want} got={got} "
+               f"{(time.monotonic() - t0) * 1000:.0f}ms")
+    return got
+
+
+def mixer_others_same(s: Session, k: int, ref: dict, label: str) -> None:
+    """扇出回归：TAP 推子/按钮只作用于轨 k，其余三轨的 level/mute/solo/armed 必须不变。
+
+    单轨写入靠回显 + 逐轨回读就能抓；但「一次写四轨」的回归会让每个 TAP 把所有轨写成
+    同一个值，交叉核对反而自洽——这里拿 TAP 前的 `mixer_truth()` 逐个比其余三轨。"""
+    got = mixer_truth(s)
+    bad = [f"{j}:{w} {got[j][w]}≠{ref[j][w]}" for j in range(4) if j != k
+           for w in ("level", "mute", "solo", "armed") if got[j][w] != ref[j][w]]
+    (s.ok if not bad else s.fail)(f"{label}：其余三轨 level/mute/solo/armed 不变"
+                                  + ("" if not bad else f"（扇出 {bad}）"))
+
+
+def mixer_write_level(s: Session, k: int, value: int) -> int:
+    """经状态层写电平（`PARAM` 只作用于选中轨 ⇒ 先标题选轨）并轮询落地。"""
     mixer_select(s, k)
     s.cmd(f"PARAM 0 {value}")
     s.expect(rf"PARAM track={k} id=0 value={value} applied={value} ", f"写轨 {k} 电平 {value}")
+    return mixer_await_level(s, k, value)
 
 
-def mixer_flip(s: Session, k: int, what: str, b: int, want: int) -> None:
-    """TAP MUTE/SOLO 到 want（1 = 开）。console 无 MUTE/SOLO 命令，写路径只能是 TAP。"""
+def mixer_flip(s: Session, k: int, what: str, b: int, want: int) -> int:
+    """TAP MUTE/SOLO 到 want（1 = 开）并轮询 `ENG SNAP trk` 落地；返回落地值。
+
+    console 无 MUTE/SOLO 命令，写路径只能是 TAP。"""
     x, y = mixer_btn_xy(k, b)
     s.cmd(f"TAP {x} {y}")
     s.expect(rf"-> MIXER {what} track={k} value={want}\b", f"TAP {what.upper()} track={k} → {want}")
-    time.sleep(UI_TICK_S)
+    return mixer_await_flag(s, k, what, want)
 
 
-def mixer_fader_tap(s: Session, k: int, y: int, echo_value: str, label: str) -> int:
-    """TAP 推子：断言回显电平（echo_value 为正则片段），等一拍后返回 `UI MIXER LEVEL`。"""
+def mixer_fader_tap(s: Session, k: int, y: int, want, label: str) -> int:
+    """TAP 推子：断言回显（want 的正则化形式）并轮询 `UI MIXER LEVEL` 落地后返回。"""
+    echo = "(?:63|64)" if isinstance(want, tuple) else str(want)
     x, y = mixer_fader_xy(k, y)
     s.cmd(f"TAP {x} {y}")
-    s.expect(rf"-> MIXER level track={k} value={echo_value}\b", label)
-    time.sleep(UI_TICK_S)
-    return mixer_read_level(s, k)
+    s.expect(rf"-> MIXER level track={k} value={echo}\b", label)
+    return mixer_await_level(s, k, want)
 
 
 def run_mixer(s: Session) -> None:
@@ -2202,9 +2253,16 @@ def run_mixer(s: Session) -> None:
     auto0 = s.snap_int(r"autosave=(\d)")
     ensure_stopped(s)
     entry_hash = live_hash(s)
+    resets0 = s.resets   # 截屏复位会在这里之外递增；收口据它跳过旧快照断言
     store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF（本场景免自动存档）")
 
     def restore() -> None:
+        if s.resets != resets0:
+            # ScenarioRestart：截屏传输失败已把设备硬复位，工程从 flash 恢复——入口快照
+            # 是复位前的，拿它去写/断言复位后的设备只会假 FAIL。主循环会重跑并重拍快照。
+            s.ser.note("mixer 收口：本轮发生截屏复位（设备已从 flash 恢复）——跳过还原与 "
+                       "LIVEHASH 自证；主循环重跑会重新拍入口快照")
+            return
         try:
             s.cmd("UI mixer")
             s.expect(r"UI page=mixer \(1\)", "收口：UI mixer")
@@ -2258,15 +2316,20 @@ def run_mixer(s: Session) -> None:
         (s.ok if 0 < g["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"① MIXER build_ms={g['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
-        # ---------- ② 电平：推子顶/中/底 × 四轨；`UI MIXER LEVEL` == `ENG SNAP trk` ----------
+        # ---------- ② 电平：推子顶/中/底 × 四轨；回显 + 回读 + 扇出 + 选中轨 ----------
         for k in range(4):
-            got = mixer_fader_tap(s, k, MIXER_TRACK_TOP, "127", f"② 轨 {k} 推子顶")
-            (s.ok if got == 127 else s.fail)(f"② 轨 {k} 推子顶 ⇒ LEVEL={got}（期望 127）")
-            got = mixer_fader_tap(s, k, MIXER_TRACK_BOTTOM, "0", f"② 轨 {k} 推子底")
-            (s.ok if got == 0 else s.fail)(f"② 轨 {k} 推子底 ⇒ LEVEL={got}（期望 0）")
-            got = mixer_fader_tap(s, k, MIXER_TRACK_MID, "(?:63|64)", f"② 轨 {k} 推子中点")
-            (s.ok if got in (63, 64) else s.fail)(
-                f"② 轨 {k} 推子中点 ⇒ LEVEL={got}（期望 63/64）")
+            ref = mixer_truth(s)            # 本轨三次 TAP 前：其余三轨的真值（扇出判据）
+            for label, y, want in (("顶", MIXER_TRACK_TOP, 127),
+                                   ("底", MIXER_TRACK_BOTTOM, 0),
+                                   ("中点", MIXER_TRACK_MID, (63, 64))):
+                got = mixer_fader_tap(s, k, y, want, f"② 轨 {k} 推子{label}")
+                ok = got == want if isinstance(want, int) else want[0] <= got <= want[1]
+                (s.ok if ok else s.fail)(
+                    f"② 轨 {k} 推子{label} ⇒ LEVEL={got}（期望 {want}）")
+                # 规格 §4：TAP 推子同时选中该轨（非选中条上按也必须切过来）
+                s.cmd("STATE SNAP")
+                s.expect_int(r"selected_track=(\d+)", k, f"② 轨 {k} 推子{label} 选中该轨")
+                mixer_others_same(s, k, ref, f"② 轨 {k} 推子{label}")
         truth = mixer_truth(s)
         for k in range(4):
             lv = mixer_read_level(s, k)
@@ -2274,9 +2337,9 @@ def run_mixer(s: Session) -> None:
                 f"② 轨 {k} UI MIXER LEVEL={lv} == ENG SNAP trk level={truth[k]['level']}")
 
         # ---------- ③ 映射：边距钳位 / 推子区外不改值 ----------
-        got = mixer_fader_tap(s, 1, MIXER_FADER_Y + 8, "127", "③ 可见轨道上方边距 → 127")
+        got = mixer_fader_tap(s, 1, MIXER_FADER_Y + 8, 127, "③ 可见轨道上方边距 → 127")
         (s.ok if got == 127 else s.fail)(f"③ 上方边距钳位 LEVEL={got}（期望 127）")
-        got = mixer_fader_tap(s, 1, MIXER_FADER_Y + MIXER_FADER_H - 8, "0", "③ 可见轨道下方边距 → 0")
+        got = mixer_fader_tap(s, 1, MIXER_FADER_Y + MIXER_FADER_H - 8, 0, "③ 可见轨道下方边距 → 0")
         (s.ok if got == 0 else s.fail)(f"③ 下方边距钳位 LEVEL={got}（期望 0）")
         before = mixer_read_level(s, 1)
         outside = (("页面区外（通道条间缝）", (MIXER_STRIP_GAP_X, MIXER_TRACK_MID)),
@@ -2294,17 +2357,17 @@ def run_mixer(s: Session) -> None:
         s.cmd("STATE SNAP")
         sel_before = s.snap_int(r"selected_track=(\d+)")
         for k in range(4):
-            cur = mixer_truth(s)[k]
+            ref = mixer_truth(s)            # 本轨四次翻转前：其余三轨的真值（扇出判据）
             for what, b in (("mute", 0), ("solo", 1)):
-                v = cur[what]
-                mixer_flip(s, k, what, b, 1 - v)
-                got = mixer_truth(s)[k][what]
+                v = ref[k][what]
+                got = mixer_flip(s, k, what, b, 1 - v)
                 (s.ok if got == 1 - v else s.fail)(
                     f"④ 轨 {k} TAP {what.upper()}：ENG SNAP {what}={got}（期望 {1 - v}）")
-                mixer_flip(s, k, what, b, v)
-                got = mixer_truth(s)[k][what]
+                mixer_others_same(s, k, ref, f"④ 轨 {k} TAP {what.upper()}")
+                got = mixer_flip(s, k, what, b, v)
                 (s.ok if got == v else s.fail)(
                     f"④ 轨 {k} 回翻 {what.upper()}：ENG SNAP {what}={got}（期望 {v}）")
+                mixer_others_same(s, k, ref, f"④ 轨 {k} 回翻 {what.upper()}")
         s.cmd("STATE SNAP")
         sel_after = s.snap_int(r"selected_track=(\d+)")
         (s.ok if sel_after == sel_before else s.fail)(
@@ -2343,6 +2406,7 @@ def run_mixer(s: Session) -> None:
             "④b Alt+Ctrl 同按：1 / 5 走 GLO（轨 0 mute 与 solo 翻转），不选轨")
         s.cmd("STATE SNAP")
         s.expect_int(r"selected_track=(\d+)", sel_l, "④b Alt+Ctrl 同按：选轨不变")
+        mix_sel = trk_mix(s)     # Alt+Ctrl 已合法翻转轨 0 的 mute/solo ⇒ SEL 段起点真值
         for key, track in ((0x03, 2), (KEY_1, 0), (0x04, 3), (0x02, 1)):
             key_with_layer(s, (KEY_SEL,), (key,), 0x04, f"④b Ctrl+{key - KEY_1 + 1}")
             s.cmd("STATE SNAP")
@@ -2350,6 +2414,8 @@ def run_mixer(s: Session) -> None:
                          f"④b Ctrl+{key - KEY_1 + 1} ⇒ selected_track")
             s.expect_int(r"focus_track=(\d+)", track,
                          f"④b Ctrl+{key - KEY_1 + 1} ⇒ focus_track")
+        # SEL 只选轨：四轨混音必须逐字段不变（放在收口修复之前——否则回归会被修复抹平）
+        nav_same(s, "④b SEL 层（Ctrl+1..4）不改混音", mix_sel, trk_mix(s))
         # 收口：mute/solo 回基线（同一 GLO 键路径）、选轨回 ④ 的值、last_note 回入口值
         cur = trk_mix(s)
         fix = []
@@ -2416,23 +2482,19 @@ def run_mixer(s: Session) -> None:
         mixer_select(s, 0)
         mixer_write_level(s, 0, 50)
         sound_keys(s, (SOUND_KEY_UP,), "⑦ ↑")
-        time.sleep(UI_TICK_S)
-        (s.ok if mixer_read_level(s, 0) == 51 else s.fail)(
-            f"⑦ ↑ ⇒ LEVEL={mixer_read_level(s, 0)}（期望 51）")
+        got = mixer_await_level(s, 0, 51)
+        (s.ok if got == 51 else s.fail)(f"⑦ ↑ ⇒ LEVEL={got}（期望 51）")
         sound_keys(s, (SOUND_KEY_DOWN,), "⑦ ↓")
-        time.sleep(UI_TICK_S)
-        (s.ok if mixer_read_level(s, 0) == 50 else s.fail)(
-            f"⑦ ↓ ⇒ LEVEL={mixer_read_level(s, 0)}（期望 50）")
-        mixer_fader_tap(s, 0, MIXER_TRACK_TOP, "127", "⑦ 推子顶（127）")
+        got = mixer_await_level(s, 0, 50)
+        (s.ok if got == 50 else s.fail)(f"⑦ ↓ ⇒ LEVEL={got}（期望 50）")
+        mixer_fader_tap(s, 0, MIXER_TRACK_TOP, 127, "⑦ 推子顶（127）")
         sound_keys(s, (SOUND_KEY_UP,), "⑦ ↑（已在 127）")
-        time.sleep(UI_TICK_S)
-        (s.ok if mixer_read_level(s, 0) == 127 else s.fail)(
-            f"⑦ 127 上钳位 ⇒ LEVEL={mixer_read_level(s, 0)}（期望 127）")
-        mixer_fader_tap(s, 0, MIXER_TRACK_BOTTOM, "0", "⑦ 推子底（0）")
+        got = mixer_await_level(s, 0, 127)
+        (s.ok if got == 127 else s.fail)(f"⑦ 127 上钳位 ⇒ LEVEL={got}（期望 127）")
+        mixer_fader_tap(s, 0, MIXER_TRACK_BOTTOM, 0, "⑦ 推子底（0）")
         sound_keys(s, (SOUND_KEY_DOWN,), "⑦ ↓（已在 0）")
-        time.sleep(UI_TICK_S)
-        (s.ok if mixer_read_level(s, 0) == 0 else s.fail)(
-            f"⑦ 0 下钳位 ⇒ LEVEL={mixer_read_level(s, 0)}（期望 0）")
+        got = mixer_await_level(s, 0, 0)
+        (s.ok if got == 0 else s.fail)(f"⑦ 0 下钳位 ⇒ LEVEL={got}（期望 0）")
 
         # ---------- ⑧ 池：SEQ → MIXER 过渡峰值；STEP ↔ MIXER 往返（热身 2 组） ----------
         s.cmd("UI step")
@@ -2507,16 +2569,26 @@ def run_mixer(s: Session) -> None:
         (s.ok if muted_default == 0 else s.fail)(
             f"⑨ 默认帧：轨 1 MUTE 按钮无 UI_ERROR 像素（实测 {muted_default}）")
 
-        # muted：轨 1 静音 ⇒ MUTE 按钮 UI_ERROR 底 + MUTED 文案（深色 UI_BG）
-        flipped = mixer_truth(s)[1]["mute"] == 0
-        if flipped:
+        # muted：轨 1 静音（MUTE = UI_ERROR 底 + MUTED 深色文案）+ 轨 2 独奏（SOLO = UI_ACCENT
+        # 底）——同一帧覆盖两种按钮样式；两项都回入口值。
+        mute_flipped = mixer_truth(s)[1]["mute"] == 0
+        if mute_flipped:
             mixer_flip(s, 1, "mute", 0, 1)
+        solo_flipped = mixer_truth(s)[2]["solo"] == 0
+        if solo_flipped:
+            mixer_flip(s, 2, "solo", 1, 1)
         time.sleep(0.1)
         img = s.capture("muted")
         n = count_region(img, muted_box, C_ERROR, 16)
         (s.ok if n >= 500 else s.fail)(f"⑨ 静音帧：轨 1 MUTE 按钮 UI_ERROR 像素 {n}（≥500）")
         s.probe_region(img, "⑨ 静音帧：MUTED 文案（深色 UI_BG）", muted_box, C_BG, 16, 60)
-        if flipped:
+        sx, sy = mixer_btn_xy(2, 1)      # 轨 2 的 SOLO 按钮（不是 MUTE）
+        solo_box = (sx - MIXER_BTN_W // 2, sy - 22, sx + MIXER_BTN_W // 2, sy + 22)
+        ns = count_region(img, solo_box, C_YELLOW, 16)
+        (s.ok if ns >= 500 else s.fail)(f"⑨ 静音帧：轨 2 SOLO 按钮 UI_ACCENT 像素 {ns}（≥500）")
+        if solo_flipped:
+            mixer_flip(s, 2, "solo", 1, 0)
+        if mute_flipped:
             mixer_flip(s, 1, "mute", 0, 0)
 
         # editing：选中轨 3 ⇒ 标题换轨色（橙）、EDIT 按钮文案 EDITING

@@ -401,8 +401,9 @@ MATRIX = [
         (940 + 20, TABCAT + 48 + 20, "panel"),                                  # NOTE 闪现框底
         (48, TABCAT + 24, 48 + 180, TABCAT + 54, "track0", 10, 24)]),           # `TRACK n` 标签
     # MIXER（5B-2）：默认 / 静音 / 编辑中三态。default = 归一选轨 0（标题轨色 + EDITING）；
-    # muted = 轨 1 MUTE 按钮 UI_ERROR 底 + MUTED 深色文案；editing = 选轨 3（标题橙 +
-    # EDITING 移到第 3 条）。条带几何与 inject.mixer_* 同源（page_mixer.c 宏）。
+    # muted = 轨 1 MUTE（UI_ERROR 底 + MUTED 深色文案）且轨 2 SOLO（UI_ACCENT 底）；
+    # editing = 选轨 3（标题橙 + EDITING 移到第 3 条）。条带几何与 inject.mixer_* 同源
+    # （page_mixer.c 宏）。
     E("mixer", "default", [_page_cmd("mixer"), "@mixer_default"], [
         _mixer_title(0, "track0"), _mixer_level_text(),
         (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_BOTTOM - 6), "accent", 16),
@@ -411,7 +412,9 @@ MATRIX = [
         _mixer_title(0, "track0"),
         ClassCount(_mixer_btn_box(1, 0), "error", PRESENT, 500),
         # MUTED 文案（深色 UI_BG）：取按钮内框避开圆角外的页面底色
-        ClassCount(_mixer_btn_text_box(1, 0), "bg", PRESENT, 40)]),
+        ClassCount(_mixer_btn_text_box(1, 0), "bg", PRESENT, 40),
+        # 同一帧的 SOLO 强调色底（轨 2）
+        ClassCount(_mixer_btn_box(2, 1), "accent", PRESENT, 500)]),
     E("mixer", "editing", [_page_cmd("mixer"), "@mixer_editing"], [
         _mixer_title(3, "track3"), _mixer_title(0, "track0", ABSENT, 20),
         ClassCount(_mixer_btn_box(3, 2), "text", PRESENT, 20)]),
@@ -861,27 +864,31 @@ def macro_mixer_default(r: Runner) -> None:
     time.sleep(0.15)
 
 
-def _mixer_mute_restore(r: Runner, track: int) -> None:
+def _mixer_flag_state(r: Runner, track: int, what: str) -> int:
     r.s.cmd("ENG SNAP")
-    m = re.search(rf"ENG SNAP trk k={track} .* mute=(\d)", r.s.last)
+    m = re.search(rf"ENG SNAP trk k={track} .* {what}=(\d)", r.s.last)
     if m is None:
-        raise inject.InjectError(f"ENG SNAP 缺轨 {track} 的 mute：{r.s.last.strip()[:160]!r}")
-    if int(m.group(1)) != 0:
-        r.run("TAP %d %d" % inject.mixer_btn_xy(track, 0),
-              rf"-> MIXER mute track={track} value=0")
+        raise inject.InjectError(f"ENG SNAP 缺轨 {track} 的 {what}：{r.s.last.strip()[:160]!r}")
+    return int(m.group(1))
+
+
+def _mixer_flag_restore(r: Runner, track: int, what: str, b: int) -> None:
+    if _mixer_flag_state(r, track, what) != 0:
+        r.run("TAP %d %d" % inject.mixer_btn_xy(track, b),
+              rf"-> MIXER {what} track={track} value=0")
 
 
 def macro_mixer_muted(r: Runner) -> None:
-    """轨 1 静音（MUTE 按钮 UI_ERROR 底 + MUTED 文案）；已静音则不动，条目后 TAP 回翻。"""
+    """轨 1 静音（MUTE = UI_ERROR 底 + MUTED 文案）+ 轨 2 独奏（SOLO = UI_ACCENT 底）：
+    同一帧覆盖两种按钮样式；已开的那项不动，条目后把本次翻开的 TAP 回去。"""
     s = r.s
     r.run("UI mixer", r"UI page=mixer \(1\)")
-    s.cmd("ENG SNAP")
-    m = re.search(r"ENG SNAP trk k=1 .* mute=(\d)", s.last)
-    if m is None:
-        raise inject.InjectError(f"ENG SNAP 缺轨 1 的 mute：{s.last.strip()[:160]!r}")
-    if int(m.group(1)) == 0:
+    if _mixer_flag_state(r, 1, "mute") == 0:
         r.run("TAP %d %d" % inject.mixer_btn_xy(1, 0), r"-> MIXER mute track=1 value=1")
-        r.undo.append(lambda rr: _mixer_mute_restore(rr, 1))
+        r.undo.append(lambda rr: _mixer_flag_restore(rr, 1, "mute", 0))
+    if _mixer_flag_state(r, 2, "solo") == 0:
+        r.run("TAP %d %d" % inject.mixer_btn_xy(2, 1), r"-> MIXER solo track=2 value=1")
+        r.undo.append(lambda rr: _mixer_flag_restore(rr, 2, "solo", 1))
     time.sleep(0.15)
 
 
