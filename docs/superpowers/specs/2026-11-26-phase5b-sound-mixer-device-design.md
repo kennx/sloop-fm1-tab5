@@ -105,6 +105,16 @@ B 的代价：用户在 5F 之前看到的仍是旧页签条。若用户更想�
 
 ### 5.2 Sound 页
 
+> **交付状态（2026-11-29，5B-1 ✅ 机器侧；固件 `4991421`）**：本节与 §5.3（选择器）、§5.7 的 sound 部分已落地，
+> 收口报告 `docs/dev/closeout-phase5b1.md`，证据 `docs/dev/verify/5-pb1-2026-11-26/`。13 张卡片 / ANALOG 109 槽
+> （12 引擎实测元组 `109,107,107,108,106,108×7`）、页眉选轨/引擎/预置、键盘焦点、折叠、滚动、`TAP`/`UI SOUND *` 注入、
+> FM6 银行行、ZOOM 读数行、页级 ± 全部实现并有设备断言。**与本节文字的偏差**：
+> ① est 由开工估算的 12,288 按 ADR-008 §5 校准为 **8,704**（实测 delta 6,576–7,308B、build 9–12ms）；
+> ② 「退役 6 张参数页」在 5B-1 只退役了五张（MOD/SCALE/VOICE/GLOBAL/FX），TRACKS 页随 Mixer 在 5B-2 退役；
+> ③ 选择器的 12 个引擎 chip 单行放不下，实际做成**可横向滚动**的 chip 行（手指横向滚动没有真机验证）；
+> ④ 焦点槽的值弧按本节 D8 用 `UI_ACCENT` 是终审修复（`4991421`）才对齐的（此前误用 `UI_TEXT_DIM`），目前没有专测像素锚点（DI-69）；
+> ⑤ 卡片与槽的像素细节（圆角、行距、折叠标记）以 `page_sound.c` 为准，本节只钉几何与语义。
+
 **布局**（页面区 1280×648，页内坐标，绝对 y = 页内 y + 72）
 
 - 页眉（y 4..72，沿用现有 SOUND 页眉几何 `row0 (16,4) 288×32`、`row1 (320,4) 384×32`）：
@@ -233,6 +243,10 @@ est 3,072。
   第二退路是把细调按钮并入提示行对象（自绘两个按钮区）。不得抬 est、不得扩池。**
   其余最坏对不变（SEQ → PRESETS 60,776；SEQ → Mixer 60,216；SEQ → Sound 62,640，余 480B——Task 0 必须实测这一对的过渡 `pool_free`）。
 
+> **交付状态（5B-1，2026-11-29）**：Sound est 校准为 **8,704**（§5.2 交付注 ①）；页表 13 页 / 9 组
+> （`registered=13`、`sum_est=118,784`、EDIT = 8,704、MIX = 3,584），五个退役页名各回 `UI ERR not_registered`；
+> `page_tracks.c`、`APP_PAGE_DEVICE` 与 MIXER/SYS 组表的改动属 5B-2/5B-3，尚未发生。
+
 ### 5.7 证据同步
 
 - 新增场景：`scripts/inject/sound.sh`、`mixer.sh`、`device.sh`（逻辑各在 `inject.py` 的 `run_sound/run_mixer/run_device`）。
@@ -280,7 +294,7 @@ est 3,072。
 | 切片 | 内容 | 体量 |
 |---|---|---|
 | **5B-0 原型验证** | 真机原型：一张滚动容器 + 13 张自绘卡片 + 109 个槽；测池 delta、构建耗时、滚动重画、手动滚动与旋钮拖动是否互不干扰、`TAP`/`UI SOUND KNOB` 注入是否可达、SEQ → 原型页的过渡 `pool_free`。不保留原型代码 | S |
-| **5B-1 Sound 页** | core 只读 API；`sound_layout.h`；`page_sound.c`；选择器；键盘/TAP/console；退役 6 张参数页；`sound.sh`；host 测试 `sound-test.sh` | L |
+| **5B-1 Sound 页** | core 只读 API；`sound_layout.h`；`page_sound.c`；选择器；键盘/TAP/console；退役五张参数页（TRACKS 留 5B-2）；`sound.sh`；host 测试 `sound-test.sh` | L **✅ 2026-11-29（固件 `4991421`，收口报告 `docs/dev/closeout-phase5b1.md`；人眼目检与 FM-1 冒烟腿仍为外部门禁）** |
 | **5B-2 Mixer 页** | `page_mixer.c`；退役 TRACKS；`mixer.sh` | M |
 | **5B-3 Device 页** | 链路投影与提供者；`page_device.c`；`device.sh` | S |
 | **5B-4 收口** | nav/soak/screenshot_matrix/knob-test 同步；全矩阵（两种 FM-1 条件）；人眼目检；证据与收口报告 | M |

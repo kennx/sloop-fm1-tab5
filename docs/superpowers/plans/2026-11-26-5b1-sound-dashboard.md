@@ -43,15 +43,15 @@
 **Interfaces:**
 - Produces: 文档口径 = 5B「页面先行」（Sound + Mixer + Device），新壳/主题/字体为 **5F**（排在 5E 之后，入口条件 = 旧页清零）；本计划开工的依据。
 
-- [ ] **Step 1: 修订路线图与阶段 5 总设计**
+- [x] **Step 1: 修订路线图与阶段 5 总设计**
 
 路线图 §7 表：5B 行的目标改为「Sound 单轨仪表盘 + Mixer + Device 页；外壳/主题/字体移出」、状态 `🔶 进行中（5B-1，2026-11-26，feat/phase5b）`；在 5E 之后新增 5F 行「新壳 + 主题 + 字体（页面全部重建后一次性换壳；脚本只围绕最终导航模型改写一次）」。阶段 5 总设计 §6 同步：5B 标题与内容按新规格改写，新增 5F 小节（内容取 5B 规格 §5.1），§5.2 的「U2 新壳 + 逐页重建」一段加一句「壳在 5F 落地（原 5B 的壳部分后移，依据 5B 规格 §4.1）」。5B 规格状态行改为「**已接受**（2026-11-26，用户确认）」。两处 §9 变更记录各加一行。
 
-- [ ] **Step 2: ADR-008 新节占位**
+- [x] **Step 2: ADR-008 新节占位**
 
 `docs/design/008-param-pages.md` 文末新增「## Sound 仪表盘（5B-1，进行中）」：三句话写设计（卡片成员纯数据表 `sound_layout.h`、每卡一个自绘对象、作为 `PARAM_FEAT_DASHBOARD` 挂在参数页框架上）+「预算：est 12,288（上限 12,768）」+ 一行「⏳ 实测登记：池 delta / build_ms / SEQ→SOUND 过渡 pool_free（Task 2）」。
 
-- [ ] **Step 3: 核对并提交**
+- [x] **Step 3: 核对并提交**
 
 Run: `grep -n '5F' docs/design/002-port-roadmap.md docs/superpowers/specs/2026-11-26-phase5-sloop-go-alignment-design.md | wc -l`
 Expected: ≥ 4。
@@ -111,7 +111,7 @@ uint16_t sound_layout_present_count(const uint32_t present[4]);
 bool    sound_ring_hit(int32_t dx, int32_t dy);                         /* 30 ≤ r ≤ 52 */
 ```
 
-- [ ] **Step 1: 写失败测试 `test/sound_layout_test.c`**
+- [x] **Step 1: 写失败测试 `test/sound_layout_test.c`**
 
 断言宏与 `knob_test.c` 同风格（`ASSERT`、每例 `PASS <name>`、末行 `SOUND LAYOUT TEST PASSED`）。用例：
 
@@ -199,21 +199,21 @@ static void test_rect_and_move(void) {
 }
 ```
 
-- [ ] **Step 2: 写 `scripts/sound-test.sh` 并确认失败**
+- [x] **Step 2: 写 `scripts/sound-test.sh` 并确认失败**
 
 照 `scripts/knob-test.sh` 的结构（`CC` 覆盖、`-std=c11 -O2 -Wall -Wextra -I src -I include -I ../sloop_core/include -I test/stub`，产物 `firmware/build/sound-test/sound_layout_test`，成功打印 `SOUND LAYOUT TEST PASSED`）。编译 `test/sound_layout_test.c` + `src/sound_layout.c`（本任务不需要 `page_layout.c`/`knob_math.c`）。
 Run: `scripts/sound-test.sh` ⇒ 退出码非 0（头文件不存在）。
 
-- [ ] **Step 3: 实现 `sound_layout.{h,c}`**
+- [x] **Step 3: 实现 `sound_layout.{h,c}`**
 
 成员照 5B 规格 §5.2 表（id 取上游 `third_party/sloop-fm1/firmware/src/core.h` 的 `P_*`/`G_*` 枚举序号，**用枚举名不用魔数**；`P_FTYPE`、`G_ROLL`、`G_FXFADE` 等若 `sloop_core.h` 未暴露则在上游头里取——`sound_layout.c` 与 `page_layout.c` 同样包含上游头的方式）。`gate` 仅 `P_FTYPE` 为 1。`drum_ok` 按 012 §3「鼓」列逐槽。`sound_layout_place`：列宽 616、间距 16，卡片依次放入「当前累计高度较小」的列（相等放左列），卡片间距 8，内容总高 = 两列较大者。全部无 LVGL 依赖。
 
-- [ ] **Step 4: 测试通过并构建**
+- [x] **Step 4: 测试通过并构建**
 
 Run: `scripts/sound-test.sh && scripts/knob-test.sh && scripts/build.sh`
 Expected: `SOUND LAYOUT TEST PASSED`；`KNOB TEST PASSED`；构建退出码 0、0 新增警告。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add firmware/components/sloop_ui/src/sound_layout.* firmware/components/sloop_ui/test/sound_layout_test.c firmware/components/sloop_ui/CMakeLists.txt scripts/sound-test.sh
@@ -246,11 +246,11 @@ bool page_sound_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 ```
   `page_params.c` 的分支：`page_layout_is_dashboard(pg)` 为真时——build 不建 8 个旋钮、不建 chip 行，改调 `page_sound_build(parent)`，页眉行/银行行/`−/+` 按钮照建（按钮 y 在仪表盘页为 40）；update 先跑页眉/银行行/按钮的既有逻辑，再调 `page_sound_update(st)`，跳过槽循环与 `sloop_ui_zoom_knob`；tap 先走既有命中（按钮/页眉行/银行行），未命中再调 `page_sound_tap`；forget 追加 `page_sound_forget()`；`page_params_test_knob`（`UI KNOB`）在仪表盘页返回 `ESP_ERR_NOT_SUPPORTED`。
 
-- [ ] **Step 1: 特征位与框架分支**
+- [x] **Step 1: 特征位与框架分支**
 
 按 Interfaces 落 `PARAM_FEAT_DASHBOARD`、`page_layout_is_dashboard()`、SOUND 条目（`est_bytes = 12288`）与 `page_params.c` 四处分支。此时 `page_sound_*` 只有空实现（build 返回一个 `make_plain(parent)`）。
 
-- [ ] **Step 2: 实现骨架 `page_sound.c`**
+- [x] **Step 2: 实现骨架 `page_sound.c`**
 
 - 静态状态（**全部 `EXT_RAM_BSS_ATTR`**）：`sound_card_pos_t s_pos[13]`、`uint16_t s_collapsed`、`int16_t s_scroll`、卡片对象指针 `lv_obj_t *s_cards[13]`、`lv_obj_t *s_scroll_obj`、`int32_t s_gesture_card`（当前手势的卡片，−1 = 滚动/无）、`int8_t s_gesture_slot`、`int32_t s_gesture_last_y`、`bool s_gesture_moved`。
 - `page_sound_build`：滚动容器 `make_plain(parent)`，pos `(16, 80)`，size `(1248, 564)`，`lv_obj_set_scrollable(obj, false)`，`lv_obj_set_clip_corner`/默认裁剪（子对象超出视口不画）；13 张卡片 `make_plain(container)`，pos/size 取 `sound_layout_place(0, s_pos)`（容器内 = 内容坐标），`lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_CHAIN | LV_OBJ_FLAG_GESTURE_BUBBLE)`、`lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE)`，事件回调 `card_event_cb`（`LV_EVENT_ALL`）。
@@ -259,12 +259,12 @@ bool page_sound_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 - 坐标换算（全文件唯一一处）：内容点 = `(x − 16, y − 80 + s_scroll)`（页面区相对坐标进来）；绘制/TAP/槽矩形都用它。
 - TAP（本任务只判命中）：`page_sound_tap` 把 `(x,y)` 换到内容坐标，逐卡 `rect_hit`；命中的卡片标题行 ⇒ 填 `SLOOP_TAP_SOUND_CARD{a=card}` 返回 true；命中某槽 ⇒ `SLOOP_TAP_SOUND_FOCUS{a=card, b=slot, v=扁平下标}` 返回 true；否则 false。
 
-- [ ] **Step 3: 构建与烧录**
+- [x] **Step 3: 构建与烧录**
 
 Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 Expected: 第二次构建 0 警告；`Hash of data verified` ×3。
 
-- [ ] **Step 4: 真机测量（不需要操作员）**
+- [x] **Step 4: 真机测量（不需要操作员）**
 
 用 pyserial（写法照 `scripts/selftest-heap.py`）：
 - `UI sound` ⇒ `UI page=sound (6)`；`UI MEM` ⇒ `SOUND … est=12288 delta=<实测> build_ms=<实测>`；记录 `pool_used/pool_free`。
@@ -275,11 +275,11 @@ Expected: 第二次构建 0 警告；`Hash of data verified` ×3。
 把上述读数写进报告；证据复制到 `docs/dev/verify/5-pb1-2026-11-26/task-2-proto-*`。
 Run: `python3 scripts/selftest-heap.py /dev/ttyACM0` ⇒ 退出码 0。
 
-- [ ] **Step 5: 预算裁决与文档**
+- [x] **Step 5: 预算裁决与文档**
 
 若实测 `delta > 12288`：执行第一退路（银行行 7 个对象并为 1 个自绘对象）后重测；仍超则第二退路（细调按钮并入提示行）；每一步的读数都写进报告。把最终读数（delta、build_ms、SEQ→SOUND 过渡 pool_free）回填 ADR-008 的「实测登记」行。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add firmware/ && git commit   # feat(components/sloop_ui): Sound 页改为卡片仪表盘骨架并挂到参数页框架
@@ -312,15 +312,15 @@ esp_err_t sloop_ui_sound_test_knob(uint16_t flat, int32_t dx, int32_t dy, bool p
 ```
   返回码：非仪表盘页或页未建 `ESP_ERR_INVALID_STATE`；槽不存在/越界 `ESP_ERR_NOT_FOUND`；环带外 `ESP_ERR_NOT_FOUND`；锁定槽 `ESP_ERR_NOT_ALLOWED`。
 
-- [ ] **Step 1: 存在位图、描述符与值**
+- [x] **Step 1: 存在位图、描述符与值**
 
 `page_sound.c` 增加（PSRAM）：`uint32_t s_present[4]`、`struct { sloop_desc_t desc; int16_t value; bool shown, locked; } s_slot[SOUND_SLOT_TABLE_MAX]`、脏检查键 `s_ctx_key`（选中轨、引擎、`P_ITYPE`、`P_ESYNC`、`st->core.trk[sel].engine`）。`page_sound_update`：上下文键变化 ⇒ 重解析：对每个表成员，`gate` 不满足（非 ANALOG）或描述符取不到或 `label` 为空或（`min == max && enum_count == 0`）⇒ 不存在；TRACK 作用域用 `sloop_core_desc_track_live(sel, id)`，GLOBAL 用 `sloop_core_desc(SLOOP_DESC_GLOBAL, 0, id)`；`locked = drum && scope != GLOBAL && drum_ok == 0`；每次拍：存在的槽取值（`st->p[id]` / `st->g[id]`），值/锁定变化才 `lv_obj_invalidate_area(卡片, 槽矩形)：卡片是容器的子对象，矩形用卡片内坐标 = 槽内容矩形 − 卡片内容原点；滚动由容器 pos 体现，不进矩形`。绘制：存在且未锁 ⇒ 弧 + 名称 + `knob_format_value` 的值；锁定 ⇒ 无弧、`--`。
 
-- [ ] **Step 2: 拖动改值**
+- [x] **Step 2: 拖动改值**
 
 把手势里的槽分支接上：`PRESSED` 命中环带且槽存在未锁 ⇒ 记锚点角度 `lv_atan2(dy, dx)` 与锚点值；`PRESSING` ⇒ `knob_angle_delta` → `knob_drag_value(&desc, anchor, delta)`，值变化即写：TRACK/ENGINE 作用域 `{CMD_SET_PARAM, a=state_selected_track(), b=id, v}`，GLOBAL `{CMD_SET_GLOBAL, a=id, v}`；环带外的移动事件忽略但**不结束拖动**。写入函数 `sound_slot_write(uint16_t flat, int16_t v, int16_t *applied)` 与 TAP/键盘/注入共用（写后经 `slot_value_now` 同款窄读回填）。
 
-- [ ] **Step 3: console 与注入入口**
+- [x] **Step 3: console 与注入入口**
 
 按 Interfaces 落公共入口；`console.c` 新增子命令（`UI` 后第二个词是 `SOUND` 时进入，写法照 `UI <参数页名> CHIP`）：
 - `UI SOUND CARD <n> SLOT <m>` ⇒ `UI SOUND SLOT card=%u slot=%u flat=%u present=%u scope=%u id=%u label="%s" locked=%u value=%d x=%d y=%d w=%d h=%d`（不存在的槽：`present=0`，其后字段为 `-`/0）；`UI ERR sound (invalid|not_built|not_dashboard|absent)`。
@@ -329,7 +329,7 @@ esp_err_t sloop_ui_sound_test_knob(uint16_t flat, int32_t dx, int32_t dy, bool p
 - `UI SOUND KNOB <flat> <press|drag> <dx> <dy>` ⇒ `UI SOUND KNOB flat=%u %s dx=%ld dy=%ld value=%d`；`… ignored (ring band)`；`… ignored (locked)`。实现：换算到槽圆心 + dx/dy 的点，调用与 `card_event_cb` **同一**的 `sound_handle_pressed/pressing(flat, point)`（`knob_test_press` 的做法）。
 TAP 回显：`SLOOP_TAP_SOUND_FOCUS` ⇒ `-> SOUND focus card=%u slot=%u flat=%u CMD_SET_PARAM`（锁定槽加 ` locked=1`）；`SLOOP_TAP_SOUND_CARD` ⇒ `-> SOUND card=%u collapsed=%u`。TAP 命中槽只设焦点（本任务先把焦点记为 `s_focus_flat`，键盘在 Task 4 接）。
 
-- [ ] **Step 4: 构建、烧录；设备核对（不需要操作员）**
+- [x] **Step 4: 构建、烧录；设备核对（不需要操作员）**
 
 Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 - 选轨 0、引擎 ANALOG：`UI SOUND CARD 4 SLOT 8` ⇒ `present=1 … label="TYPE"`；`UI SOUND CARD 1 SLOT 3` ⇒ `label="ROLL"`；`UI sound` 后 `UI MEM` 的 `delta ≤ 12288`。
@@ -340,7 +340,7 @@ Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 - 滚动后 `TAP` 命中：`UI SOUND SCROLL 400` ⇒ `y=400`；`TAP` 落在此时屏幕上的某槽 ⇒ `-> SOUND focus …`；拖动手势（`UI SOUND KNOB … press/drag`）后卡片折叠状态不变（`s_collapsed` 仍 0）。
 - `ENG MEM`：`internal_min ≥ 61,440`；`python3 scripts/selftest-heap.py /dev/ttyACM0` ⇒ 退出码 0；截屏一张存证。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add firmware/ && git commit   # feat(components/sloop_ui): Sound 仪表盘按描述符取值并支持拖动改值与注入
@@ -370,22 +370,22 @@ bool page_sound_card_collapsed(uint8_t card);
 ```
   公共入口：`esp_err_t sloop_ui_sound_focus_get(uint16_t *flat, uint8_t *card, uint8_t *slot)`（无锁）、`esp_err_t sloop_ui_sound_focus_set(uint16_t flat)`（持锁：写焦点并立即滚到可见）、`esp_err_t sloop_ui_sound_card_toggle(uint8_t card)`（持锁）。
 
-- [ ] **Step 1: 焦点与键盘**
+- [x] **Step 1: 焦点与键盘**
 
 PSRAM 静态 `uint16_t s_focus_flat`（`portMUX` 保护，写法照 `page_params.c` 的 `focus_get/set`）。`page_sound_focus_move` ⇒ `sound_layout_flat_move(s_present, s_collapsed, s_focus_flat, delta, &next)`。`page_sound_adjust` ⇒ 焦点槽存在且未锁 ⇒ `sound_slot_write(值 ± 1)`。`page_params.c`：`sloop_ui_param_focus_move/adjust` 在当前页是仪表盘时转调上面两个函数；`param_step`（`−/+` 按钮与 `TAP` 的 `param_tap_button`）同样转调 `page_sound_adjust`；`apply_focus` 不再调用 `sloop_ui_zoom_knob`。`page_sound_update` 每拍：焦点变化 ⇒ 只失效旧/新两个槽的矩形；并保证焦点槽可见（矩形超出视口 ⇒ `lv_obj_scroll_by_bounded` 到 `y − 80` 或 `y + h − 644`）。
 
-- [ ] **Step 2: 选轨条、提示/读数行、折叠**
+- [x] **Step 2: 选轨条、提示/读数行、折叠**
 
 - 选轨条：一个自绘对象 `(960,4) 304×32`，4 格各 76px，格内 `1..4`（16pt，当前轨轨色、其余 `UI_TEXT_DIM`，当前格底 `UI_PANEL_SEL`）；点击 ⇒ `{CMD_SELECT_TRACK, a=k}`；TAP 命中 ⇒ 复用 `SLOOP_TAP_TRACK_CARD{a=k}`（回显不变）。合成轨/鼓轨都显示。
 - 提示/读数行：一个自绘对象 `(16,40) 1072×32`：ZOOM 关 ⇒ 14pt `UI_TEXT_DIM` 提示文本；ZOOM 开（`st->settings.zoom`）⇒ 28pt `UI_TEXT` 显示 `标签 值`（焦点槽）。
 - `−/+` 按钮：仪表盘页建在 `(1096,40)`/`(1184,40)`（`BTN_Y` 在该页为 40），样式与回调沿用。
 - 折叠：标题行点击（且手势未移动）⇒ `page_sound_card_toggle`；下一拍 `sound_layout_place(80, s_collapsed, s_pos)` 重排卡片 pos/size，`s_scroll` 重新钳位（`lv_obj_scroll_by_bounded` 到范围内），焦点槽滚到可见。
 
-- [ ] **Step 3: console**
+- [x] **Step 3: console**
 
 `UI SOUND FOCUS [<n>]` ⇒ `UI SOUND FOCUS flat=%u card=%u slot=%u label="%s"`（不存在的 n ⇒ `UI ERR sound (absent)`）。`UI SOUND CARDTOGGLE <n>` ⇒ `UI SOUND CARDTOGGLE card=%u collapsed=%u`。
 
-- [ ] **Step 4: 构建、烧录；设备核对（不需要操作员）**
+- [x] **Step 4: 构建、烧录；设备核对（不需要操作员）**
 
 Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 - `UI sound`；`UI SOUND FOCUS` ⇒ 首个存在槽（`flat=0 card=0 slot=0 label="BPM"`）；`KEY 0x4C down`/`KEY 0x4C up`（→）⇒ `flat=1`；`KEY 0x4A`（←）⇒ 回 0；再按一次 ← ⇒ 环绕到 `flat=108`（SAMPLE 引擎时为最后一个存在槽）。
@@ -397,7 +397,7 @@ Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 - ZOOM：`UI system` 里把 ZOOM 打开（`TAP`/`KEY` 走 SYSTEM 页行）后回 `UI sound` ⇒ 读数行显示焦点槽（截屏存证）；关闭。
 - `ENG MEM internal_min ≥ 61,440`；`selftest-heap.py` 退出码 0。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add firmware/ && git commit   # feat(components/sloop_ui): Sound 仪表盘接入键盘焦点、细调按钮、选轨条与折叠
@@ -426,7 +426,7 @@ bool sloop_core_kit_name(uint32_t kit, char *buf, uint32_t n);
 ```
   全部只读、不取引擎锁（静态表）；实现只读 `ENGINES[]`/`presets[]`/`DRUM_KIT_DESC.names`，不建镜像表；名字拷贝复用 `sound_copy_name`。
 
-- [ ] **Step 1: 写失败测试（`scripts/synth-host-test.c`）**
+- [x] **Step 1: 写失败测试（`scripts/synth-host-test.c`）**
 
 ```c
 static void test_sound_names(void) {
@@ -450,12 +450,12 @@ static void test_sound_names(void) {
 ```
   调用点加进该文件的用例表；Run: `scripts/synth-test.sh` ⇒ 退出码非 0（函数未定义）。
 
-- [ ] **Step 2: 实现并测试通过**
+- [x] **Step 2: 实现并测试通过**
 
 Run: `scripts/synth-test.sh && scripts/host-test.sh && scripts/build.sh`
 Expected: `SYNTH HOST TEST PASSED`；`ALL HOST TESTS PASSED`；构建退出码 0、0 新增警告。
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add firmware/components/sloop_core scripts/synth-host-test.c && git commit   # feat(components/sloop_core): 提供引擎、预置与鼓 kit 名的只读查询
@@ -487,19 +487,19 @@ esp_err_t sloop_ui_sound_pick_rect(uint8_t n, int16_t *x, int16_t *y, int16_t *w
 esp_err_t sloop_ui_sound_pick_info(uint8_t n, char *buf, uint32_t buf_n, bool *current);   /* 持锁；第 n 行文字与是否当前项 */
 ```
 
-- [ ] **Step 1: 面板与绘制**
+- [x] **Step 1: 面板与绘制**
 
 打开时在页面区之上建一个覆盖对象（`s_root` 的子对象，pos `(160, 72+120)`，size `(960, 440)`，`UI_PANEL`，圆角 12；按需创建、关闭即 `lv_obj_delete`，`page_sound_forget` 也删）：顶部一行引擎 chips（单对象自绘行，高 40：12 个 chip 按名字宽 11×字符 + 24，当前引擎 `UI_ACCENT` 底；鼓轨时这一行是 kit chips，横向放不下时只显示前 N 个并在 TAP/键盘上按序环绕）；下方列表为一个自绘对象，行高 32，一屏 11 行，可滚动（高亮行自动滚入）；FM6 引擎（`npresets == 0`）列表区显示一行提示 `FM6: USE BANK ROW`。池开销临时 ≤ 4KB（`UI MEM` 打开前后 `pool_free` 差记录在报告里）。
 
-- [ ] **Step 2: 交互**
+- [x] **Step 2: 交互**
 
 触摸/TAP：chip 行第 i 个 ⇒ 高亮引擎 i（鼓轨：选 kit 并关闭）；列表第 n 行 ⇒ 选该预置并关闭。键盘：选择器打开时 `page_sound_focus_move` → `page_sound_picker_move(±1, 0)`、`page_sound_adjust` → 高亮 ±1、ENTER → `page_sound_picker_confirm`、ESC（`ACT_PAGE_PLAY`）→ `page_sound_picker_close`（`input.c`：该 case 先判 `page_sound_picker_active()`）。上下文变化（选中轨/引擎/`npresets` 变）⇒ `page_sound_update` 关闭选择器。
 
-- [ ] **Step 3: console 与 TAP 回显**
+- [x] **Step 3: console 与 TAP 回显**
 
 `UI SOUND PICK [<n>]`：无 n ⇒ `UI SOUND PICK open=%u row=%u engine=%u highlight=%u rows=%u`；有 n ⇒ `UI SOUND PICK n=%u text="%s" current=%u x=%d y=%d w=%d h=%d`。TAP：页眉行名字区 ⇒ `-> SOUND pick open row=%u`；chip ⇒ `-> SOUND pick engine=%u CMD_SET_ENGINE`（鼓轨 `kit=%u CMD_SET_PARAM`）；列表行 ⇒ `-> SOUND pick preset=%u CMD_SET_PRESET`。
 
-- [ ] **Step 4: 构建、烧录；设备核对（不需要操作员）**
+- [x] **Step 4: 构建、烧录；设备核对（不需要操作员）**
 
 Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 - 轨 0：`TAP 160 92`（ENGINE 行名字区中心，y = 72+4+16）⇒ `-> SOUND pick open row=0`；`UI SOUND PICK` ⇒ `open=1 row=0 engine=0 rows=12`；`UI SOUND PICK 0` ⇒ `text="ANALOG" current=1`；`UI SOUND PICK 8` ⇒ `"FM6"`；`TAP` 其矩形中心 ⇒ `-> SOUND pick engine=8 CMD_SET_ENGINE`，`STATE SNAP`/`ENG SNAP` 显示轨 0 引擎 8，`UI SOUND FOCUS` 返回存在的槽。
@@ -510,7 +510,7 @@ Run: `scripts/build.sh && scripts/build.sh && scripts/flash.sh`
 - 鼓轨：Ctrl+4 选鼓轨，`TAP 160 92` ⇒ row0 为 kit chips；`UI SOUND PICK 0` ⇒ 第一个 kit 名；选第 2 个 ⇒ `kit=1 CMD_SET_PARAM`，`ENG SNAP trk k=3` 的 P_E0=1。
 - 池：打开前后 `UI MEM pool_free` 差 ≤ 4,096；关闭后差回到 0 ±128。`ENG MEM internal_min ≥ 61,440`；`selftest-heap.py` 退出码 0；三张截屏（引擎面板/预置面板/鼓 kit 面板）存证。
 
-- [ ] **Step 5: 文档与提交**
+- [x] **Step 5: 文档与提交**
 
 `docs/deferred-issues.md` 删除 DI-54（按名浏览全部工厂预置已落地）。`console-and-injection.md` 补页眉名字区的 TAP 语义与 `UI SOUND PICK`。
 ```bash
@@ -532,26 +532,26 @@ git push
 **Interfaces:**
 - Produces: 页表 13 页：`PLAY → TRACKS → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG → PROJECTS → PRESETS → SYSTEM`；组：`PLAY{PLAY} TRACKS{TRACKS} EDIT{SOUND} MIX{TOOLS} SYNTH{SAMPLE,DSYN,FM6P} SEQ{STEP,TRANSPORT} SONG{SONG} FILE{PROJECTS,PRESETS} SYS{SYSTEM}`。`APP_PAGE_GLOBAL/FX/MOD/SCALE/VOICE` 保留为不注册的枚举值（`UI <name>` ⇒ `UI ERR not_registered <id>`）。
 
-- [ ] **Step 1: 布局表与组表**
+- [x] **Step 1: 布局表与组表**
 
 按 Interfaces 改 `PARAM_PAGES`/`PARAM_PAGE_COUNT`/`UI_GROUP_LIST`；`page_params.c` 里只对被删页成立的分支（`PARAM_CHIP_WHEN_ANALOG`、chip 行、`UI <page> CHIP` 的多页假设）保留但确认对 SAMPLE 页无副作用；`knob_test.c` 的页表用例改为 2 页并通过。
 
-- [ ] **Step 2: 脚本页表同步**
+- [x] **Step 2: 脚本页表同步**
 
 Run（逐个确认不再引用退役页）: `grep -n -E '"(mod|scale|voice|global|fx)"' scripts/inject/inject.py scripts/soak.py scripts/screenshot_matrix.py | wc -l`
 Expected: 逐条确认只剩注释与无关的同名标识（页名引用为 0）。`run_params` 删除退役页段（保留 SAMPLE/DSYN/FM6P/TOOLS/REC/锁 段），在场景头注明「族页段由 sound 场景接管（Task 8）」。`run_nav`：EDIT/MIX 为单页组 ⇒ `UI TAB EDIT` 落 `sound`、`UI TAB MIX` 落 `tools`，子签行为空；有序对 ⑩ 的 Σest 账面改用新值（EDIT 12,288、MIX 3,584）。
 
-- [ ] **Step 3: 构建与 host 测试**
+- [x] **Step 3: 构建与 host 测试**
 
 Run: `scripts/build.sh && scripts/build.sh && scripts/knob-test.sh && scripts/sound-test.sh && python3 scripts/soak-selftest.py && python3 scripts/screenshot.py --selftest && python3 scripts/screenshot_matrix.py --selftest`
 Expected: 第二次构建 0 警告；全部退出码 0。
 
-- [ ] **Step 4: 烧录；设备核对**
+- [x] **Step 4: 烧录；设备核对**
 
 Run: `scripts/flash.sh && scripts/inject/nav.sh && scripts/inject/params.sh && scripts/inject/store.sh && scripts/inject/song.sh && scripts/inject/sys.sh`
 Expected: 全部 `全部断言与像素抽检通过`；`UI MEM registered=13`；`UI mod` ⇒ `UI ERR not_registered 15`；`UI TAB SEQ` → `UI sound` 的过渡 `pool_free ≥ 4,096`。
 
-- [ ] **Step 5: 文档与提交**
+- [x] **Step 5: 文档与提交**
 
 ```bash
 git add firmware/ && git commit   # refactor(components/sloop_ui): 退役五张参数页并收拢导航组表
@@ -573,7 +573,7 @@ git push
 - Consumes: Task 3/4/6 的全部 console 入口与 TAP 回显。
 - Produces: `bash scripts/inject/sound.sh [PORT]`，产物 `inject-sound-<时间戳>.log` + PNG；末行 `[PASS] sound: 全部断言与像素抽检通过`。
 
-- [ ] **Step 1: 写 `run_sound`**
+- [x] **Step 1: 写 `run_sound`**
 
 结构照 `run_params`（归一 → 段落 → 收口还原）。段落与断言（真值一律取 `ENG SNAP`/`STATE SNAP`）：
 ① 归一：停走带、轨 0、引擎 ANALOG、预置 0（`CMD_SET_ENGINE/PRESET` 经 TAP 页眉或既有 console 入口）、`UI sound`、`UI SOUND SCROLL 0`、折叠清零。
@@ -587,11 +587,11 @@ git push
 ⑨ 锁定：Ctrl+4 到鼓轨 ⇒ Engine edit 卡全锁、PATTERN 可编辑；换轨还原。
 ⑩ 有序对：`UI step` → `UI transport` → `UI sound` 过渡 `pool_free ≥ 4,096`；往返 10 次池泄漏 ≤ 128B。
 ⑪ 截屏 6 张（见 Interfaces）。
-- [ ] **Step 2: 设备运行**
+- [x] **Step 2: 设备运行**
 
 Run: `scripts/build.sh && scripts/flash.sh && scripts/inject/sound.sh`
 Expected: `[PASS] sound`，0 FAIL。失败 ⇒ 修实现或断言出处，不放宽断言。
-- [ ] **Step 3: 文档与提交**
+- [x] **Step 3: 文档与提交**
 
 ```bash
 git add scripts/ && git commit   # test(scripts): 新增 Sound 仪表盘注入场景
@@ -609,6 +609,8 @@ git push
 
 - [ ] **Step 1: 最终固件全矩阵（FM-1 未接；同一提交）**
 
+> 进度（2026-11-29）：第 1–7 项已完成（固件 `4991421`；证据见 `docs/dev/verify/5-pb1-2026-11-26/readme.md` §24）。**第 8 项未完成**：FM-1 已接的 182/182 与 `selftest-heap` 已通过，但 `fm1-smoke.py` 跑到步骤 5 停在「请在 FM-1 上拧一个声音参数旋钮」60s 超时（`FM1 SMOKE FAIL 4/7`，readme §25）——需一名操作员在场完成步骤 5–7。
+
 Run（留转录）:
 1. `scripts/build.sh --clean && scripts/build.sh && scripts/build.sh` ⇒ 退出码 0，第二次 0 警告。
 2. `scripts/host-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`seq-test.sh`、`synth-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh` ⇒ 全部退出码 0。
@@ -620,10 +622,12 @@ Run（留转录）:
 8. **[操作员]** 插回 FM-1 → `python3 scripts/fm1-smoke.py /dev/ttyACM0` ⇒ PASS；FM-1 已接下 `device-selftest.py` 182/182、`selftest-heap.py` 退出码 0。
 Expected: 全绿。
 
-- [ ] **Step 2: 证据入库与文档**
+- [x] **Step 2: 证据入库与文档**
 
 证据复制到 `docs/dev/verify/5-pb1-2026-11-26/`（构建、host、启动日志、182、堆、十一条场景 stdout、截屏矩阵联系表与代表图、soak 摘要、冒烟转录），`readme.md`（门禁→命令→结论 + SHA256），`verification-log.md` 逐项登记；写 `docs/dev/closeout-phase5b1.md`（做成了什么/偏差/读数/裁决/人测项/下一步 5B-2 入口）；路线图 5B 行标 5B-1 ✅。
 - [ ] **Step 3: 提交与人眼目检**
+
+> 进度（2026-11-29）：`docs(dev)` 证据与收口报告、`docs(design)` 路线图/ADR-008、`docs` 规格与计划已提交并推送。**人眼目检未做**（外部门禁，见收口报告 §6.1），本框不勾。
 
 ```bash
 git add docs/ && git commit   # docs(dev): 5B-1 收口报告与验证证据
