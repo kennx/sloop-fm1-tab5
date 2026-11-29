@@ -599,3 +599,15 @@
 | **触发条件** | Task 6 / 5B 收口整轮 sweep 必须按「**硬复位 + 30s，先跑 `sound`**」的顺序取数并在证据包记录（若仍出现 −140B，按 DI-71 记录为已知历史敏感、不得放宽阈值、不得静默重跑隐藏）；下次修改 `sound` ⑪ 的采样/判据，或 LVGL 分配路径/池实现变更时处理。 |
 | **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound` 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
 | **登记** | 2026-11-29（5B-2 Task 4 fix，`sound` 在 nav/sys 之后复跑失败的归因与口径） |
+
+## DI-72: `mixer` ⑧ 的 STEP↔MIXER ×10 池往返判据同样对池历史敏感（同 DI-71 一类）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-2 Task 6 的复位锚定整轮 sweep（硬复位 + 30 s → `sound` 首跑 → `mixer` 第 2 条）中，`mixer` 的 `⑧ 10 次 STEP↔MIXER 往返后 pool_free 变化` 读到 **42628 → 42472（Δ=−156B）**，超过既有 128B 判据 ⇒ 1 FAIL、`EXIT=1`（`task-6-mixer-{stdout,transcript}-fail.log`）；逐轮 `42628→42624→42648→42596→42604→42508→42504→42508→42472→42504→42472`，**单次最大下降 96B**，同一段的「单次最大下降 ≤128B」断言为 PASS。硬复位后按**同一顺序**复测：**267 PASS / 0 FAIL**、`⑧ 42708 → 42736（Δ=+28B，最大单次下降 56B）`（`task-6-mixer-{stdout,transcript}.log`）。同轮 `sound` 复跑仍 425/0、⑪ 逐位相同的 `42076 → 42056（−20B）`。Task 4 的两次 `mixer` 读数分别是 `+72B`、`−56B`（均 PASS），本轮 −156B 是首次越限。 |
+| **影响面** | 只影响 `mixer` ⑧ 的**门禁可复现性**（与 DI-71 的 `sound` ⑪ 同类：池首末差把零星回落累加，单次下降都在 128B 内）。固件功能、内存安全与其它场景的池判据（`sound` ⑪、`nav`/`params` 的过渡余量、SOUND↔STEP 往返）不受影响；**128B 阈值不应放宽**。 |
+| **为何可延迟** | 首轮红已按「记录不隐藏」留档并复测通过，5B-2 的机器侧证据完整；真正的修法（更好的 settle/预热或按轮斜率判定）需要多轮设备复现，属收口后的测量口径工作。 |
+| **解决方向** | 与 DI-71 合并处理：往返前先回 PLAY 稳态、加长预热/`settle`，或把「首末差」改为「逐轮斜率 + 噪声包络」；改动后各跑一轮「复位+sound+mixer」与「长 sweep 后 mixer」对照，证明假红消失且真回归仍能抓住。**不得**为通过率放宽 128B。 |
+| **触发条件** | 5B 收口整轮 sweep 若再出现 `mixer` ⑧ 越限：按本条记录为已知历史敏感、不得放宽阈值、不得静默重跑隐藏；下次修改 `mixer` ⑧ 的采样/判据或 LVGL 池实现时处理。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_mixer` ⑧ 与池往返 helper（与 `sound` ⑪ 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-6-mixer-stdout-fail.log`、`task-6-mixer-stdout.log`、`task-6-sweep-summary.txt`、readme §6.4 |
+| **登记** | 2026-11-29（5B-2 Task 6 设备全矩阵，`mixer` ⑧ 首次越限的留档与复测口径） |

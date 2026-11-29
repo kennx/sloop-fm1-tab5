@@ -1116,4 +1116,4 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
 - **实测**（5B-2 Task 1–4，`docs/dev/verify/5-pb2-2026-11-29/`）：`UI MEM page id=1 title=MIXER est=10240
   delta=6364–6840 build_ms=9–13`、`GROUP MIXER sum_est=10240 build_ms=14`；`SEQ→MIXER` 构建日志 `池剩余
   13,104–13,432B`（≥4,096）；`mixer.sh` 267 PASS / 0 FAIL、`LIVEHASH F31869BB→F31869BB`；矩阵 26 条目 /
-  134 锚点（MIXER 三态）。**Task 6（设备全矩阵）与 Task 7（收口报告）未完成前不标 ✅**。
+  135 锚点（MIXER 三态；Task 6 实测，`68bb976` 的 `mixer muted` accent 锚点使 134→135）。**Task 6（设备全矩阵）与 Task 7（收口报告）未完成前不标 ✅**。

@@ -1,0 +1,55 @@
+# Task 6 host gate — 8 suites + 4 offline selftests (HEAD 2fff055, 2026-11-29)
+
+===== host-test
+RC_host-test=0
+===== state-test
+RC_state-test=0
+===== knob-test
+RC_knob-test=0
+===== sound-test
+RC_sound-test=0
+===== seq-test
+RC_seq-test=0
+===== synth-test
+RC_synth-test=0
+===== editor-proto-test
+RC_editor-proto-test=0
+===== usb-fm1-test
+RC_usb-fm1-test=0
+===== offline
+RC_soak-selftest=0
+RC_screenshot-selftest=0
+RC_matrix-selftest=0
+RC_snapshot-selftest=0
+
+## 关键汇总行
+--- host-test.sh
+ALL HOST TESTS PASSED (subset)
+--- state-test.sh
+46 passed, 0 failed
+STATE TEST PASSED
+--- knob-test.sh
+16 passed, 0 failed
+KNOB TEST PASSED
+--- sound-test.sh
+4 passed, 0 failed
+SOUND LAYOUT TEST PASSED
+--- seq-test.sh
+SEQ HOST TEST PASSED (0 failures)
+--- synth-test.sh
+SYNTH HOST TEST PASSED
+--- editor-proto-test.sh
+EDITOR PROTO TEST PASSED (6/6)
+EDITOR PROTO TEST PASSED
+--- usb-fm1-test.sh
+USB FM1 TEST PASSED (5/5)
+USB FM1 TEST PASSED
+--- soak-selftest.py
+结果: PASS
+--- screenshot.py --selftest
+自测断言全部通过（rgb565/rgb888 解码、噪音跳过、端到端收发、坏尾标记报错、SCR ERR 快速失败、响应头数值非法干净报错、像素抽检、首轮坏次轮好重试恢复、重试耗尽失败证据（含零字节 -fail.txt）、--retry 0 单次尝试、--retry 负数拒绝）
+--- screenshot_matrix.py --selftest
+自测断言全部通过（MATRIX 26 条目 / 13 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、每组 ≤20 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；占位 PNG → 10 张联系表；CSV 往返）
+screenshot_matrix selftest OK
+--- inject/snapshot-selftest.py
+snapshot selftest OK
