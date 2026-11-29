@@ -879,3 +879,50 @@ DI-68 保持登记。这个结果比「警告」弱，不能据此宣称「任�
 | 入口/出口 | `LIVEHASH F31869BB` 前后一致；启动 `App version: 4991421`、FM-1 `link=none` | `task-9-soak3-{boot,entry}.txt`（boot sha 1cce8b85e35f5eb5…） |
 
 `soak2` 是一次在终审修复前启动、被主控在中途停掉的预跑（固件将变，不是有效证据），其文件已删除；最终结论只以上表这一轮为准。
+
+## 25. Task 9 FM-1 已接腿（2026-11-29；固件 `4991421`，FM-1 在 USB-A 口）
+
+> 5B-1 的最后一条腿：FM-1（`VID 0x1209:PID 0x0001`，`FELUCCA SLOOP 2.8.5`，proto 12）插在 Tab5 USB-A 口时的设备门禁。
+> 固件未变（仍 `4991421`；`git diff 4991421 -- firmware scripts third_party tools` 为空），FM-1 自 §24 的「未接」改为已接。
+> **结论：182 与堆门禁通过；联动协议冒烟未完成——步骤 1–4 PASS，步骤 5 起需要一名操作员（§25.3）。**
+> 本腿没有改动 `usb_fm1` / `editor_proto` / `fm1_session` 的任何代码，冒烟是阶段 5「联动协议」门禁的回归复核。
+
+### 25.1 门禁表
+
+| # | 门禁项 | 命令 | 证据文件 | 结论 / 读数 |
+|---|---|---|---|---|
+| 1 | 联动协议冒烟 | `python3 scripts/fm1-smoke.py /dev/ttyACM0` | `task-9-fm1-smoke-stdout.log`、`task-9-fm1-smoke-transcript.log` | ⚠️ **rc=1，`FM1 SMOKE FAIL 4/7`**：步骤 1–4 通过；步骤 5 打印「请在 FM-1 上拧一个声音参数旋钮（不要切换引擎或预设）」后 60s 轮询无操作 ⇒ `changed=0`。脚本自身日志 `firmware/build/verify/fm1-smoke-20261129-122917.log` 已复制为 transcript |
+| 2 | 推送不可自驱的对照探针 | 自写 pyserial 探针（`FM1 EVENTS CLEAR` → `FM1 GET 0 1` → `FM1 SET 0 1 1` → `FM1 EVENTS` → `SET 0` → `GET 0 1`） | `task-9-fm1-set-echo-probe.log` | ✅ FM-1 对编辑器 SET **有回显抑制**：`SET` 后 `FM1 EVENTS total=0 changed=0 … last=none`；ATK 最终读回 0（已还原）。⇒ 步骤 5 的 CHANGED 只能由物理拧旋钮产生 |
+| 3 | 设备自检（FM-1 已接） | `python3 scripts/device-selftest.py /dev/ttyACM0` | `task-9-fm1-selftest.log`、`task-9-fm1-rc.txt` | ✅ **rc=0**：`cases=182 identical=182 mismatch=0 health_fail=0 checks=7 check_fail=0 result=PASS`；脚本自动 `ENG AUDIO OFF → ON` 并恢复 |
+| 4 | 自检堆（FM-1 已接） | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `task-9-fm1-selftest-heap.log`（stdout）、`task-9-fm1-selftest-heap-transcript.log`（串口回显）、`task-9-fm1-rc.txt` | ✅ **rc=0**（325s，12:34:18→12:39:23）：run1 `delta=260`、run2 `delta=44`（门限 ≤1,024），两次 `cases=182/182 … result=PASS`；`internal_min=75,136B`（≥61,440），收尾 `internal_free=75,987B` |
+| 5 | 收尾状态 | 硬复位（esptool `--after hard_reset flash_id`，只读）→ `STORE AUTO ON` → 逐条读 | `task-9-fm1-final.txt` | ✅ `FM1 STATUS link=ready … watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0`；`LIVEHASH A7221AD9` = `autosave_hash A7221AD9`、`autosave=1`、`autosave_writes=0`；`UI page=play`、`selected_track=1`、`bpm=137`、`ENG AUDIO streaming=1 xrun=0`、`internal_min=75,256B` |
+
+### 25.2 冒烟逐步骤
+
+| 步骤 | 判据 | 实测 |
+|---|---|---|
+| 1 接入 | `FM1 STATUS link=ready …` | ✅ `link=ready vid=0x1209 pid=0x0001 product=Felucca … watch=3 info=yes proto=12 … need_upgrade=0` |
+| 2 就绪与版本协商 | `watch=3 info=yes need_upgrade=0` + `FM1 INFO` 前缀 / proto=12 / nengines=12 / ntrk=4 | ✅ `version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG\|…\|NOISE` |
+| 3 PING ×10 | 全部成功 | ✅ `ms=1` ×8、`ms=2` ×2，中位数 1ms（1–2ms） |
+| 4 GET/SET 往返 | `GET 0 1` 原始 0 → `SET 1` → 读回 1 → `SET 0` → 读回 0 | ✅ 五条回显逐字相符，ATK 已还原 |
+| 5 WATCH 推送 | 拧旋钮后本段 `changed ≥ 1` 且 `last=cmd=23` | ❌ **等待操作员**：提示「请在 FM-1 上拧一个声音参数旋钮（不要切换引擎或预设）」，60s 内 20 余次 `FM1 EVENTS` 全为 `total=0 changed=0 … last=none` ⇒ `[FAIL] 步骤 5 … WATCH 推送未到达` |
+| 6 保活 | 静置 10s 后 changed 续增 | 未执行（步骤 5 失败即止） |
+| 7 拔线/重插 | `link=none watch=0 info=no` → `FM1 INFO ERR no_link` → 5×PING 有回复 → 重新 ready | 未执行 |
+
+脚本头部自证 `App version:      4991421`（硬复位后取自启动日志），因此本腿与 §24 是同一固件。
+
+### 25.3 需要操作员完成的剩余步骤
+
+1. 在 FM-1 上**拧一次声音参数旋钮**（不要切引擎/预设）——`FM1 EVENTS` 应出现 `changed ≥ 1`、`last=cmd=23 scope=<0|1> id=<n> value=<v>`；
+2. **静置 10s** 后再拧一次——`changed` 续增（会话层每秒 PING 保活，WATCH 不应掉）；
+3. 按提示**拔掉 FM-1**——`FM1 STATUS` 应为 `link=none watch=0 info=no proto=- version=- need_upgrade=0`、`FM1 INFO` 回 `FM1 INFO ERR no_link`、拔线后连发 5 次 PING 每次 1s 内有回复（不得卡死）；
+4. 按提示**重新插上**——回到 `watch=3 info=yes`、`FM1 INFO` 仍是 `FELUCCA SLOOP 2.8.5` / `proto=12`、`FM1 PING` 恢复。
+
+跑通后末行应为 `FM1 SMOKE PASS 7/7`、rc=0；证据按 AGENTS §5.4 晋升入库并在 `verification-log.md` 补一行。
+
+### 25.4 状态观察（如实记录）
+
+本次开机的 `LIVEHASH` 是 `A7221AD9`，与 §24 收口时的 `F31869BB` 不同：说明 §24 之后、本腿之前 flash 里的 autosave 对象
+被写过一次。来源不在本腿——本腿未发任何 `STORE` 写/擦（`autosave_writes=0`），4 次 `FM1 SET/GET` 都是 FM-1 侧参数并已还原；
+硬复位后不动任何工程即 `LIVEHASH` = `autosave_hash` = `A7221AD9`。本腿开工时没有先读 `STORE STATS`（第一条命令是只读探针），
+「as found 的 AUTO 开关」无法自证；收尾按 §24 的先例恢复 `autosave=1` 且 RAM == autosave（不产生写入）。
