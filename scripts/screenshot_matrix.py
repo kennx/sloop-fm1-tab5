@@ -983,6 +983,9 @@ UNVERIFIED_MSG = ("ABORT: cannot verify the working project ({why}) — autosave
                   "reboot the device to recover from flash")
 REBOOT_LOST_MSG = ("ABORT: reboot discarded unsaved edits ({why}) — 不是还原漏项：上一轮在复位前的"
                    "改动未落盘，已随复位消失；autosave left OFF; reboot the device to recover from flash")
+PREBOOT_REBOOT_LOST_MSG = ("ABORT: reboot discarded unsaved edits ({why}) — 不是还原漏项：上一轮在复位前的"
+                           "改动未落盘，已随复位消失；autosave unchanged (bracket not entered); "
+                           "reboot the device to recover from flash")
 
 
 def close_bracket(r: Runner, drift: str | None, error: str | None, lost: str | None = None) -> tuple:
@@ -997,7 +1000,7 @@ def close_bracket(r: Runner, drift: str | None, error: str | None, lost: str | N
     s = r.s
     if not r.snapshot:
         if lost is not None:
-            msg = REBOOT_LOST_MSG.format(why=lost)
+            msg = PREBOOT_REBOOT_LOST_MSG.format(why=lost)
             s.ser.note(msg)
             return False, msg
         return True, "未进入归一括号（运行前提不满足或设备未就绪）：没有改动任何状态，autosave 未动"
@@ -1487,6 +1490,8 @@ def _check_startup_reboot_lost() -> None:
             rc = run_matrix("offline-startup", Path(td), {"play"}, 0)
         assert rc != 0, "启动 RebootLost 被无快照的 close_bracket 误判为 PASS"
         assert len(made) == 1 and made[0].reboots == 1
+        message = made[0].ser.notes[-1]
+        assert "autosave left OFF" not in message and "autosave unchanged" in message, message
         assert not list(Path(td).glob("matrix-*/matrix.csv")), "启动失败不应生成矩阵结果"
     finally:
         inject.Session, inject.live_hash, inject.require_deps = saved
