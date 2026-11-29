@@ -532,12 +532,12 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 已有异常尽力还原，`sound` 已有 `try/finally`。Task 9 复审确认的六个入口恢复场景 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 均无场景级 `try/finally` 或等价异常清理；既有 `tracks` 恢复也一样。本轮 nav 新增的无空格回退 `nav.step` 同样在 open/close 之间没有异常括号。普通入口恢复与快照路径都包括在内，不再只列三个快照名。 |
+| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 已有异常尽力还原，`sound` 已有 `try/finally`。Task 9 复审确认的六个入口恢复场景 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 均无场景级 `try/finally` 或等价异常清理；当时既有的 `tracks` 恢复也一样（5B-2 起 `tracks` 退役，其继任 `run_mixer` 已带 `try/finally` 与 `ScenarioRestart` 守卫，不再是缺口）。本轮 nav 新增的无空格回退 `nav.step` 同样在 open/close 之间没有异常括号。普通入口恢复与快照路径都包括在内，不再只列三个快照名。 |
 | **影响面** | 超时、串口错误或其它 `InjectError` 提前退出时，工作工程可能停在测试中途态，歌曲/REC/autosave 也可能未恢复。诊断槽里的入口快照仍在时，可手动 `STORE PROJ LOAD <slot>` 恢复；正常 PASS 路径不受影响。 |
 | **为何可延迟** | Task 8 fix round 1 的评审只要求修 `sequence`；Task 9 本轮也明确把这些入口恢复的场景级异常括号列为 out of scope。正常路径的 LIVEHASH 断言与跨 `ScenarioRestart` 的快照基线仍保留；统一异常清理需要各自的故障注入验证，不能机械复制。 |
 | **解决方向** | 给上述场景分别加 best-effort 异常收口：有快照时先确认诊断槽仍是入口快照再 LOAD，hash 不符不擦；手工入口向量则逐项恢复并核对。随后还原歌曲/REC/autosave，并 loud-fail 未验证步骤。复用 `sequence` / `sound` 的模式但不为共享 helper 改变现有场景语义；补超时/LOAD 失败/快照被覆盖三类测试。 |
 | **触发条件** | 下一次修改这些入口恢复段或其公共 snapshot helper 时处理；若真机在这些路径发生异常中止，优先处理并记录恢复证据。 |
-| **参考** | `scripts/inject/inject.py` 的 `run_store`、`run_synth`、`run_sys`、`run_params`、`run_step_edit`、`run_transport`、`run_tracks`、`nav_control_tap`、`proj_snapshot_load/close`；`run_sequence` / `_sequence_cleanup_on_error` 与 `run_sound`（已实现的异常路径示例） |
+| **参考** | `scripts/inject/inject.py` 的 `run_store`、`run_synth`、`run_sys`、`run_params`、`run_step_edit`、`run_transport`、`run_tracks`（5B-2 已退役，继任 `run_mixer` 带异常括号）、`nav_control_tap`、`proj_snapshot_load/close`；`run_sequence` / `_sequence_cleanup_on_error` 与 `run_sound`（已实现的异常路径示例） |
 | **登记** | 2026-11-28（Task 8 fix round 1，Critical #1 的明确范围外项） |
 
 ## DI-67: SOUND 静态值文本缓冲依赖同步软件绘制
@@ -587,3 +587,15 @@
 | **触发条件** | 下次改动 SOUND 的上下文解析/槽写路径，或出现「换轨瞬间的写入落错槽」报告时。 |
 | **参考** | `firmware/components/sloop_ui/src/page_sound.c`（`sound_read_context`/`resolve_slots`/`sound_slot_cmd`、`s_ctx`、`s_ctx_valid`）；5B-1 终审修复波复审（agent-322）NEW-1 |
 | **登记** | 2026-11-29（5B-1 终审修复波复审） |
+
+## DI-71: `sound` ⑪ 的 SOUND↔STEP 池往返判据对池历史敏感（同一固件上 −20B 与 −140B 并存）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-2 Task 4 fix 复跑时，同一 boot 在 `nav` / `sys` 之后**连跑两次** `sound`，两次都在既有断言「⑪ 10 次 SOUND↔STEP 往返后 `pool_free` 首末差 \|Δ\| ≤ 128B」上读到 **−140B** 判 FAIL（`task-4-fix-sound-run{1,2}-flake.txt`）；两次的**单次**最大下降分别是 68B / 96B，都在 128B 之内。硬复位后按原始顺序**先跑 `sound`**：425 PASS / 0 FAIL、Δ = **−20B**（`task-4-fix-sound.txt`）。是本轮之后固件/脚本与 5B-1 收口同口径（`sound` 代码路径未变），属池读数的历史敏感性：往返前后的 `pool_free` 取决于此前访问过哪些页面/堆碎片形态。 |
+| **影响面** | 只影响 `sound` 场景 ⑪ 的**门禁结论可复现性**：按「nav/sys → sound」顺手串跑会假红，按复位锚定顺序则通过。固件功能、内存安全与其它场景的池判据（`mixer`/`nav`/`params` 的过渡余量与往返）不受影响；阈值 128B 本身不应放宽（单次下降都在预算内，问题在首末差把多轮小回升/下降累积）。 |
+| **为何可延迟** | 判据只在整轮 sweep 的收口口径上使用；单次 `sound` 首跑已通过并留证，不阻塞 5B-2 的机器侧任务。真正的修法（更好的 settle/预热口径或按轮斜率判定）需要多轮设备复现，放在收口之后更合适。 |
+| **解决方向** | **改测量而不是阈值**：每轮先回到 PLAY 稳态再采样、加长预热与 settle（轮间的 30ms 拍与框架一次性缓存未完全稳定），或把「首末差」改为「按轮回归斜率 + 噪声包络」；改动前后各跑一轮「nav/sys → sound」复现与「复位 + 30s，sound 首跑」对照，证明假红消失且真回归仍能抓住。**不得**为提高通过率把 128B 放宽。 |
+| **触发条件** | Task 6 / 5B 收口整轮 sweep 必须按「**硬复位 + 30s，先跑 `sound`**」的顺序取数并在证据包记录（若仍出现 −140B，按 DI-71 记录为已知历史敏感、不得放宽阈值、不得静默重跑隐藏）；下次修改 `sound` ⑪ 的采样/判据，或 LVGL 分配路径/池实现变更时处理。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound` 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
+| **登记** | 2026-11-29（5B-2 Task 4 fix，`sound` 在 nav/sys 之后复跑失败的归因与口径） |

@@ -57,7 +57,7 @@
 ## 6. 退役与脚本
 
 - 删除 `page_tracks.c`（构建器表移除），`page_tracks_*` 引用清空；`sloop_ui.h` 中只被 TRACKS 用的入口一并移除（如无其它使用者）。
-- `inject.py`：`select_track()` 的页名 `tracks` → `mixer`；`run_nav` 14 页/组签；新增 `run_mixer` + `scripts/inject/mixer.sh`（12 个断言段，见 §7）；`soak.py` 的 `PAGES`/`POOL_RT_REP`；`screenshot_matrix.py` 的 `mixer` 3 个条目（default / muted / editing）。
+- `inject.py`：`select_track()` 的页名 `tracks` → `mixer`；`run_nav` 13 页/组签；新增 `run_mixer` + `scripts/inject/mixer.sh`（11 个断言段 ⓪–⑩，见 §7）；`soak.py` 的 `PAGES`/`POOL_RT_REP`；`screenshot_matrix.py` 的 `mixer` 3 个条目（default / muted / editing）。
 - `knob_test.c`：页表用例改为 13 页（5B-2 后 13 页：退役 TRACKS 换 Mixer 不改变页数）+ MIXER 组与组签；`PARAM_PAGES` 不变（SOUND/SAMPLE）。
 - 文档：`firmware-map.md`、`scripts.md`、`verification-gates.md`、`console-and-injection.md`、`AGENTS.md` §3/§5.1（场景 11→12）、`docs/design/012`、ADR-008（Mixer 段）、路线图。
 
@@ -67,7 +67,7 @@
 
 ## 8. 门禁与证据
 
-构建两遍 0 警告；八项 host 测试；`knob-test`/`sound-test`/`matrix --selftest`/`soak-selftest`/`snapshot-selftest` rc 0；烧录 + 启动干净；`mixer.sh` 0 FAIL 且 entry==exit；十一条既有场景复跑（TRACKS 退役后的页名改动）；全矩阵 27 条目（24+3）；`selftest-heap` 182/182；30 分钟 soak。证据入 `docs/dev/verify/5-pb2-2026-11-29/`，收口报告 `docs/dev/closeout-phase5b2.md`。**人眼目检仍是外部门禁**（`screenshots/9.png` 对照）。
+构建两遍 0 警告；八项 host 测试；`knob-test`/`sound-test`/`matrix --selftest`/`soak-selftest`/`snapshot-selftest` rc 0；烧录 + 启动干净；`mixer.sh` 0 FAIL 且 entry==exit；十一条既有场景复跑（`tracks` 退役、`mixer` 新增，总数仍 11；TRACKS 退役后的页名改动）；全矩阵 **26** 条目（24 − tracks + mixer×3；锚点 134）；`selftest-heap` 182/182；30 分钟 soak（硬复位 + 30s，先跑 `sound`，DI-71）。证据入 `docs/dev/verify/5-pb2-2026-11-29/`，收口报告 `docs/dev/closeout-phase5b2.md`。**人眼目检仍是外部门禁**（`screenshots/9.png` 对照）。
 
 ## 9. 裁决（auto 模式）与「若错代价」
 
