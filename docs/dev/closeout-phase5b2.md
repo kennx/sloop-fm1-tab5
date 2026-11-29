@@ -168,6 +168,8 @@ Device est **3,072**；`device.sh` 按 FM-1 未接/已接两种状态断言真�
   `FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca … proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0`
   （FM-1 全程接在 USB-A、未操作）、`ENG SNAP playing=0 bpm=137 sel=3`、四轨 `level=104 mute=0 armed=0 solo=0`、
   `STATE SNAP page=0 set_palette=3 set_dirty=0`、`UI MEM registered=13 built=1 sum_est=121856`。
+- 证据包 `readme.md` 的文首仍写「Task 7（收口报告）与 30 分钟 soak 尚未执行」，那是 Task 8 时点的快照；为不破坏
+  `SHA256SUMS` 未改动该文件，现状以本报告与 `readme.md` §8.1 为准。
 - 一条如实记录：本阶段工作工程的 `LIVEHASH` 基线由 Task 6 的 `F31869BB` 变为 **`3617F675`**（自终审修复波的
   `6f29b62-dirty` 起一致）。证据包没有记录该变化的发生时刻与原因，本报告不作归因；可判定的是**不是场景漂移**——
   Task 8 十一条场景的 runner 级入口==出口均为 `3617F675`，矩阵逐条目 `D7141C2A` 也不变。
