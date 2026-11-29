@@ -1342,12 +1342,12 @@ def run_step_edit(s: Session) -> None:
     可重复运行：目标格已亮先经同一 TAP 路径点灭；结束复位默认窗口与停止态。"""
     s.cmd("STATE SNAP")
     entry_sel = s.snap_int(r"selected_track=(\d+)")
-    # 快照必须包住真实入口选轨与整个 step_edit，先于任何选轨/走带归一。
+    # playing 不进项目 hash，但 SAVE 拒绝走带：先停，再拍真实入口选轨，最后才选轨归一。
+    ensure_stopped(s)
     proj_snapshot_open(s, "step_edit.erase", 3, "②g")
     select_track(s, 0)
     eng0 = sound_eng(s, 0)
     vec0 = sound_read_vector(s)
-    ensure_stopped(s)
     normalize_pattern(s)  # LEN=16：bank1 的 DIM 判据（绝对步 ≥ LEN 才暗显）
     ensure_window(s, 0, 16)  # 归一到默认窗口：注入几何由此派生（列 c = 绝对步 c）
     # ②e 的 CONT 前提是轨 0 为 POLY：`normalize_pattern` 末尾选中轨 2，且设备可能从
@@ -2435,9 +2435,13 @@ def nav_wait_page(s: Session, name: str, pid: int, label: str, timeout: float = 
 
 
 def nav_control_tap(s: Session) -> None:
-    """在真正为空的合成轨格上做两次 TAP；无空格时用整份工程快照包住非空格往返。"""
+    """在可见且无锁的规范空格做两次 TAP；无合格格时用整份工程快照包住往返。"""
+    hash0 = live_hash(s)
+    locked = {step for step, _param, _value in seq_locks(s, 0)[1]}
     zero_fields = ("note0", "note1", "note2", "note3", "vel", "flags", "lvl", "rat", "micro", "fill")
-    for step in range(64):
+    for step in range(16):                       # run_nav 固定窗口 0,16；step_cell_xy 要窗口列
+        if step in locked:
+            continue
         before = eng_step(s, 0, step)
         if before["n"] == 0 and before["time"] == 2 and all(before[k] == 0 for k in zero_fields):
             break
@@ -2453,6 +2457,10 @@ def nav_control_tap(s: Session) -> None:
     if "nav.step" in s.snapshots:
         proj_snapshot_close(s, "nav.step", 3, "基线合成轨格")
     (s.ok if eng_step(s, 0, step) == before else s.fail)(f"基线：轨 0 步 {step} 两次 TAP 后逐字段回入口")
+    hash1 = live_hash(s)
+    (s.ok if hash1 == hash0 else s.fail)(f"基线合成轨格 LIVEHASH {hash1:08X} == 入口 {hash0:08X}")
+    if hash1 != hash0:
+        raise InjectError(f"基线合成轨格 LIVEHASH {hash1:08X} != 入口 {hash0:08X}；工作工程已改变")
 
 
 def run_nav(s: Session) -> None:

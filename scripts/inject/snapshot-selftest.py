@@ -84,6 +84,7 @@ def check_nav_control_tap() -> None:
             self.states = states
             self.cmds = []
             self.snapshots = {}
+            self.locks = []
 
         def cmd(self, line):
             self.cmds.append(line)
@@ -95,8 +96,12 @@ def check_nav_control_tap() -> None:
         return {"k": 0, "i": step, "n": 0, "note0": 0, "note1": 0, "note2": 0, "note3": 0,
                 "vel": 0, "time": 2, "flags": 0, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
 
-    saved = inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close
+    saved = (inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close,
+             inject.seq_locks, inject.live_hash)
+    hash_calls = []
     try:
+        inject.seq_locks = lambda s, _track: (len(s.locks), s.locks)
+        inject.live_hash = lambda _s: hash_calls.append(0x1234) or 0x1234
         session = NavSession({2: {"n": 2, "time": 1}, 4: canonical(4)})
         inject.eng_step = lambda s, _track, step: dict(s.states.get(step, {"n": 1, "time": 0}))
         inject.proj_snapshot_open = lambda *args: (_ for _ in ()).throw(AssertionError("empty cell used snapshot"))
@@ -106,27 +111,41 @@ def check_nav_control_tap() -> None:
             f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
             f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
         ]
-        print("[PASS] nav TAP skips tied cell and chooses verified empty step 4")
+        assert hash_calls == [0x1234, 0x1234]
+        print("[PASS] nav TAP skips tied cell, chooses step 4, checks LIVEHASH")
+
+        session = NavSession({4: canonical(4), 5: canonical(5)})
+        session.locks = [(4, 1, 100)]
+        helper(session)
+        taps = [c for c in session.cmds if c.startswith("TAP ")]
+        assert taps == [f"TAP {inject.step_cell_xy(5, 0)[0]} {inject.step_cell_xy(5, 0)[1]}"] * 2
+        print("[PASS] nav TAP excludes locked empty step 4 and uses visible step 5")
 
         tied = {"k": 0, "i": 2, "n": 2, "note0": 38, "note1": 40, "note2": 0, "note3": 0,
                 "vel": 64, "time": 1, "flags": 2, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
         session = NavSession({step: dict(tied, i=step) for step in range(64)})
+        session.states[20] = canonical(20)       # 可见窗口 0..15 之外：不能成为 TAP 目标
         calls = []
         inject.proj_snapshot_open = lambda s, *args: (s.snapshots.__setitem__("nav.step", (1, True)), calls.append("open"))
         inject.proj_snapshot_close = lambda s, *args: (s.snapshots.pop("nav.step"), calls.append("close"))
         helper(session)
         assert calls == ["open", "close"] and len([c for c in session.cmds if c.startswith("TAP ")]) == 2
-        print("[PASS] nav TAP uses whole-project restore when no empty cell exists")
+        assert hash_calls == [0x1234] * 6
+        print("[PASS] nav TAP ignores out-of-window empty step 20 and restores fallback")
     finally:
-        inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close = saved
+        (inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close,
+         inject.seq_locks, inject.live_hash) = saved
 
 
 def check_step_edit_entry_order() -> None:
     source = Path(inject.__file__).read_text(encoding="utf-8")
     body = source[source.index("def run_step_edit("):source.index("def erase_clear(")]
-    assert body.index('proj_snapshot_open(s, "step_edit.erase"') < body.index("select_track(s, 0)"), \
-        "step_edit must snapshot the real entry selection before normalizing to track 0"
-    print("[PASS] step_edit opens whole-project snapshot before selecting track 0")
+    i_stop = body.index("ensure_stopped(s)")
+    i_open = body.index('proj_snapshot_open(s, "step_edit.erase"')
+    i_select = body.index("select_track(s, 0)")
+    assert i_stop < i_open < i_select, \
+        "step_edit must stop a playing entry, snapshot the real project, then select track 0"
+    print("[PASS] step_edit orders stop -> whole-project snapshot -> select track 0")
 
 
 def check_guarded_snapshot_load() -> None:
