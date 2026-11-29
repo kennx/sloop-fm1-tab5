@@ -284,7 +284,30 @@ typedef enum {
                              * （未执行，1.5s 内再点同一 chip 才执行）/ 0 已执行（一条
                              * CMD_TOOLS）。结果文本由 `ui_tools_status_text` 与屏幕同源给出
                              * （`AGAIN TO CONFIRM` / `PATTERN CLEARED` / `STOP THE SONG FIRST`…）。 */
+    SLOOP_TAP_SOUND_FOCUS,   /* SOUND 仪表盘的槽（5B-1）：a=卡片 b=卡内槽 v=成员表扁平下标
+                             * （sound_layout_slot_index）。命中**存在**槽的矩形：只设焦点、不改值
+                             * （作用域与锁定态由 console 经 sloop_ui_sound_slot_info 取）。 */
+    SLOOP_TAP_SOUND_CARD,    /* SOUND 仪表盘的卡片标题行（5B-1）：a=卡片 v=**翻转后**的该卡折叠位
+                             * （命中即翻折叠位，重排在下一拍）。 */
+    SLOOP_TAP_SOUND_PICK_OPEN, /* SOUND 页眉行的名字区（5B-1 Task 6，中段；左右 42px 仍是 ∓1）：a=行
+                             * （0 = ENGINE，鼓轨 = KIT / 1 = PRESET）。命中即打开选择器。 */
+    SLOOP_TAP_SOUND_PICK,    /* SOUND 选择器（5B-1 Task 6）：a=0 引擎（d=1 时是鼓 kit）/ 1 预置，
+                             * b=下标，v=命令值（**已下发**时；否则 0），d=1 鼓轨，
+                             * err=SLOOP_PICK_ERR_*（0 已下发且状态层回 OK / 1 只移动 chip 高亮 /
+                             * 2 预览别的引擎时点了预置行，未下发 / 3 确认的就是当前项，未下发、
+                             * 已关闭 / 4 上下文已变，未下发、已关闭 / 5 FROZEN / 6 INVALID）。 */
 } sloop_tap_kind_t;
+
+/* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
+typedef enum {
+    SLOOP_PICK_ERR_NONE = 0,
+    SLOOP_PICK_ERR_HIGHLIGHT, /* 只移动 chip 高亮（预览），未下发 */
+    SLOOP_PICK_ERR_PREVIEW,   /* chip 高亮 ≠ 当前引擎时点预置行：列表只读，未下发（回显 preview engine=<高亮>） */
+    SLOOP_PICK_ERR_CURRENT,   /* 确认的就是当前引擎/预置/kit：未下发，选择器关闭 */
+    SLOOP_PICK_ERR_CONTEXT,   /* 打开后选中轨/引擎已变：未下发，选择器关闭 */
+    SLOOP_PICK_ERR_FROZEN,
+    SLOOP_PICK_ERR_INVALID,
+} sloop_pick_err_t;
 
 /* SONG 页动作（P4-C Task 11）：控件回调与 console `TAP` 共用同一编号与同一个动作
  * 函数；一条动作 = 一条状态层命令（SECTION_* / CHAIN_* / SONG_MODE / SONG_REC /
@@ -392,6 +415,62 @@ bool sloop_ui_param_slot_locked(uint8_t page, uint8_t chip, uint8_t slot);
  * 旋钮正在显示的名称（"-" = 无控件），locked = 显示 -- 且拒绝编辑。槽不存在回 false。 */
 bool sloop_ui_param_slot_info(uint8_t page, uint8_t chip, uint8_t slot, uint8_t *id,
                               const char **label, bool *locked);
+
+/* Sound 仪表盘（SOUND 页；5B-1 Task 3，逻辑在 page_sound.c）：脚本靠它定位槽、滚动视口并
+ * 注入槽级拖动。槽一律用成员表的扁平下标（卡片 × 卡内槽 ⇄ 扁平下标：
+ * sloop_ui_sound_slot_index）。错误码：UI 未启动或当前页不是仪表盘 = ESP_ERR_INVALID_STATE；
+ * 页对象未建（含诊断期静默）= ESP_ERR_INVALID_STATE；下标越界 = ESP_ERR_INVALID_ARG；
+ * 槽不存在（当前上下文没有这个槽）= ESP_ERR_NOT_FOUND；持锁入口另有 ESP_ERR_TIMEOUT。
+ * 不取锁的入口只读 PSRAM 里的槽状态与单字节当前页，最坏读到相邻拍的解析结果。 */
+bool sloop_ui_sound_dashboard_active(void);                 /* 无锁 */
+uint16_t sloop_ui_sound_slot_index(uint8_t card, uint8_t slot); /* 卡片/卡内槽 → 扁平下标；越界 0xFFFF。无锁、只查表 */
+uint16_t sloop_ui_sound_slot_total(void);                   /* 当前上下文存在的槽数。无锁 */
+uint16_t sloop_ui_sound_collapsed(void);                    /* 折叠位掩码（一位一张卡）。无锁 */
+esp_err_t sloop_ui_sound_slot_info(uint16_t flat, uint8_t *card, uint8_t *slot, uint8_t *scope,
+                                   uint8_t *id, const char **label, bool *locked, int16_t *value); /* 无锁 */
+esp_err_t sloop_ui_sound_slot_rect(uint16_t flat, int16_t *x, int16_t *y, int16_t *w, int16_t *h); /* 持锁；屏幕绝对坐标 */
+esp_err_t sloop_ui_sound_scroll_get(int16_t *y, int16_t *max_y); /* 持锁 */
+esp_err_t sloop_ui_sound_scroll_set(int16_t y);                /* 持锁；钳位 [0, max] */
+/* 槽级旋钮注入（console `UI SOUND KNOB <flat> <press|drag> <dx> <dy>`，dx/dy 相对槽圆心）：
+ * 与 `UI KNOB` 同语义（press 记锚点不改值；drag = 相对锚点的角度差 → 值差），走与物理触摸
+ * 相同的处理路径。ESP_OK = 接受；ESP_ERR_NOT_FOUND = 环带外/无锚点或槽不存在；
+ * ESP_ERR_NOT_ALLOWED = 锁定槽。*value 回填槽当前值（可 NULL）。持锁 */
+esp_err_t sloop_ui_sound_test_knob(uint16_t flat, int32_t dx, int32_t dy, bool press, int16_t *value);
+
+/* Sound 仪表盘的焦点与折叠（5B-1 Task 4，逻辑在 page_sound.c）。焦点槽悬空或被折叠时，按扁平序
+ * 移到下一个可聚焦的槽；无处可移而焦点槽仍存在（全部折叠）则保持焦点并拒绝编辑，焦点槽已不存在
+ * 才回退到首个存在槽。没有存在槽 ⇒ NONE。←/→ 跳过折叠卡片；滚动与重排在随后的 30ms 拍里。 */
+esp_err_t sloop_ui_sound_focus_get(uint16_t *flat, uint8_t *card, uint8_t *slot); /* 无锁；flat/card/slot 可 NULL */
+/* 写焦点并立即滚到可见（持锁）。flat 越界 ESP_ERR_INVALID_ARG；当前上下文不存在的槽
+ * ESP_ERR_NOT_FOUND；页对象未建 ESP_ERR_INVALID_STATE；锁超时 ESP_ERR_TIMEOUT。 */
+esp_err_t sloop_ui_sound_focus_set(uint16_t flat);
+/* 翻第 card 张卡的折叠位（持锁；卡片重排在下一拍）。card ≥ 13 回 ESP_ERR_INVALID_ARG。 */
+esp_err_t sloop_ui_sound_card_toggle(uint8_t card);
+
+/* Sound 选择器（5B-1 Task 6，逻辑在 page_sound_picker.c）：点页眉行名字区（TAP 回
+ * SLOOP_TAP_SOUND_PICK_OPEN）打开的引擎/预置/鼓 kit 面板；chip 只高亮，列表行选择各发一条
+ * CMD_SET_ENGINE / CMD_SET_PRESET / CMD_SET_PARAM（kit）并关闭。下面三个**不取 LVGL 锁**，给键盘
+ * 路由（输入任务）用：active = 面板打开；confirm = ENTER（焦点在列表 ⇒ 选中该行——row 1 预览态不动作；
+ * 焦点在 chip 行 ⇒ 换引擎）；cancel = ESC（只关面板，不切页）。选择器打开时 ←/→/↑/↓ 仍走
+ * sloop_ui_param_focus_move / sloop_ui_param_adjust，由页面层转给选择器。 */
+bool sloop_ui_sound_picker_active(void);
+void sloop_ui_sound_picker_confirm(void);
+void sloop_ui_sound_picker_cancel(void);
+/* console `UI SOUND PICK [<n>]`（持锁）：第 n 行的文字与是否当前项 / 屏幕矩形（含 72px 页签条），
+ * 以及状态行（打开的行、当前引擎、chip 高亮、列表行数）。未打开（或不在仪表盘页）
+ * ESP_ERR_INVALID_STATE；n ≥ 行数 ESP_ERR_NOT_FOUND；锁超时 ESP_ERR_TIMEOUT。 */
+esp_err_t sloop_ui_sound_pick_rect(uint8_t n, int16_t *x, int16_t *y, int16_t *w, int16_t *h);
+esp_err_t sloop_ui_sound_pick_info(uint8_t n, char *buf, uint32_t buf_n, bool *current);
+esp_err_t sloop_ui_sound_pick_status(uint8_t *row, uint8_t *engine, uint8_t *highlight, uint8_t *rows);
+/* 调试注入（持锁；console `UI SOUND PICK press|release <x> <y>`，屏幕坐标）：一次按下 / 松手，走与
+ * 触摸回调相同的入口，返回下面的落点码；未打开 / 不在仪表盘页 = SLOOP_PICK_TAP_OUTSIDE。 */
+int8_t sloop_ui_sound_picker_touch(bool press, int16_t x, int16_t y, sloop_tap_result_t *out);
+/* 松手点（TAP / 触摸回调 / 注入共用）的落点码：sloop_ui_sound_picker_touch 的返回值 */
+#define SLOOP_PICK_TOUCH_MOVED (-2) /* 松手点离按下点超过 4px：不算点击，未执行任何动作 */
+#define SLOOP_PICK_TOUCH_NO_PRESS (-3) /* 没有在前的按下点：裸 release 不算点击 */
+#define SLOOP_PICK_TAP_OUTSIDE 0    /* 面板外：不归选择器 */
+#define SLOOP_PICK_TAP_HIT     1    /* 命中 chip / 列表行：已执行动作 */
+#define SLOOP_PICK_TAP_BLANK  (-1)  /* 面板内空白：未执行（TAP 注入按 miss 回显） */
 
 /* STEP 页聚焦步与鼓 lane（P4-C Task 9；InputManager 与 console `UI LANE` 共用）：
  *  - 焦点环 = T1,T2,T3,DRM L1..L16（↑/↓ 在三条合成轨间环绕；从 T3 向下进入 lane 1、

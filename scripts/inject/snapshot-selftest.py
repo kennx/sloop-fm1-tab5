@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""工程快照安全路径的离线回归；不需要设备。"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inject  # noqa: E402
+
+
+class FakeSession:
+    def __init__(self):
+        self.snapshots = {"case": (0x1234, True)}
+        self.events = []
+
+    def ok(self, text):
+        self.events.append(("ok", text))
+
+    def fail(self, text):
+        self.events.append(("fail", text))
+
+
+def check_close_mismatch() -> None:
+    s = FakeSession()
+    calls = []
+    names = ("proj_slot_state", "store_cmd", "live_hash", "proj_erase")
+    saved = {name: getattr(inject, name) for name in names}
+    try:
+        inject.proj_slot_state = lambda _s, _slot: 0x1234
+        inject.store_cmd = lambda *args, **kwargs: calls.append(args[1])
+        inject.live_hash = lambda _s: 0x9999
+        inject.proj_erase = lambda *args, **kwargs: calls.append("erase")
+        try:
+            inject.proj_snapshot_close(s, "case", 3, "TEST")
+        except inject.InjectError as e:
+            message = str(e)
+        else:
+            raise AssertionError("hash mismatch did not raise InjectError")
+        assert "不会擦除" in message and "STORE PROJ LOAD 3" in message
+        assert calls == ["STORE PROJ LOAD 3"]
+        assert s.snapshots["case"] == (0x1234, True)
+    finally:
+        for name, value in saved.items():
+            setattr(inject, name, value)
+    print("[PASS] LOAD hash mismatch raises, preserves D, names recovery command")
+
+
+def check_exception_bracket() -> None:
+    saved_body = inject._run_sequence_body
+    saved_cleanup = inject._sequence_cleanup_on_error
+    try:
+        cleanups = []
+        inject._sequence_cleanup_on_error = lambda _s: cleanups.append("cleanup")
+        inject._run_sequence_body = lambda _s: (_ for _ in ()).throw(inject.ScenarioRestart("retry"))
+        try:
+            inject.run_sequence(object())
+        except inject.ScenarioRestart:
+            pass
+        else:
+            raise AssertionError("ScenarioRestart swallowed")
+        assert cleanups == []
+        print("[PASS] ScenarioRestart skips exception cleanup")
+
+        inject._run_sequence_body = lambda _s: (_ for _ in ()).throw(inject.InjectError("original timeout"))
+        try:
+            inject.run_sequence(object())
+        except inject.InjectError as e:
+            assert str(e) == "original timeout"
+        else:
+            raise AssertionError("original exception swallowed")
+        assert cleanups == ["cleanup"]
+        print("[PASS] exception cleanup runs and original InjectError re-raises")
+    finally:
+        inject._run_sequence_body = saved_body
+        inject._sequence_cleanup_on_error = saved_cleanup
+
+
+def check_nav_control_tap() -> None:
+    helper = getattr(inject, "nav_control_tap", None)
+    assert helper is not None, "nav must select a verified empty cell or bracket a non-empty cell"
+
+    class NavSession(FakeSession):
+        def __init__(self, states):
+            super().__init__()
+            self.states = states
+            self.cmds = []
+            self.snapshots = {}
+            self.locks = []
+
+        def cmd(self, line):
+            self.cmds.append(line)
+
+        def expect(self, *args):
+            pass
+
+    def canonical(step):
+        return {"k": 0, "i": step, "n": 0, "note0": 0, "note1": 0, "note2": 0, "note3": 0,
+                "vel": 0, "time": 2, "flags": 0, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
+
+    saved = (inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close,
+             inject.seq_locks, inject.live_hash)
+    hash_calls = []
+    try:
+        inject.seq_locks = lambda s, _track: (len(s.locks), s.locks)
+        inject.live_hash = lambda _s: hash_calls.append(0x1234) or 0x1234
+        session = NavSession({2: {"n": 2, "time": 1}, 4: canonical(4)})
+        inject.eng_step = lambda s, _track, step: dict(s.states.get(step, {"n": 1, "time": 0}))
+        inject.proj_snapshot_open = lambda *args: (_ for _ in ()).throw(AssertionError("empty cell used snapshot"))
+        inject.proj_snapshot_close = lambda *args: None
+        helper(session)
+        assert [c for c in session.cmds if c.startswith("TAP ")] == [
+            f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
+            f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
+        ]
+        assert hash_calls == [0x1234, 0x1234]
+        print("[PASS] nav TAP skips tied cell, chooses step 4, checks LIVEHASH")
+
+        session = NavSession({4: canonical(4), 5: canonical(5)})
+        session.locks = [(4, 1, 100)]
+        helper(session)
+        taps = [c for c in session.cmds if c.startswith("TAP ")]
+        assert taps == [f"TAP {inject.step_cell_xy(5, 0)[0]} {inject.step_cell_xy(5, 0)[1]}"] * 2
+        print("[PASS] nav TAP excludes locked empty step 4 and uses visible step 5")
+
+        tied = {"k": 0, "i": 2, "n": 2, "note0": 38, "note1": 40, "note2": 0, "note3": 0,
+                "vel": 64, "time": 1, "flags": 2, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
+        session = NavSession({step: dict(tied, i=step) for step in range(64)})
+        session.states[20] = canonical(20)       # 可见窗口 0..15 之外：不能成为 TAP 目标
+        calls = []
+        inject.proj_snapshot_open = lambda s, *args: (s.snapshots.__setitem__("nav.step", (1, True)), calls.append("open"))
+        inject.proj_snapshot_close = lambda s, *args: (s.snapshots.pop("nav.step"), calls.append("close"))
+        helper(session)
+        assert calls == ["open", "close"] and len([c for c in session.cmds if c.startswith("TAP ")]) == 2
+        assert hash_calls == [0x1234] * 6
+        print("[PASS] nav TAP ignores out-of-window empty step 20 and restores fallback")
+    finally:
+        (inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close,
+         inject.seq_locks, inject.live_hash) = saved
+
+
+def check_step_edit_entry_order() -> None:
+    source = Path(inject.__file__).read_text(encoding="utf-8")
+    body = source[source.index("def run_step_edit("):source.index("def erase_clear(")]
+    i_stop = body.index("ensure_stopped(s)")
+    i_open = body.index('proj_snapshot_open(s, "step_edit.erase"')
+    i_select = body.index("select_track(s, 0)")
+    assert i_stop < i_open < i_select, \
+        "step_edit must stop a playing entry, snapshot the real project, then select track 0"
+    print("[PASS] step_edit orders stop -> whole-project snapshot -> select track 0")
+
+
+def check_guarded_snapshot_load() -> None:
+    helper = getattr(inject, "proj_snapshot_load", None)
+    assert helper is not None, "intermediate LOAD must share the snapshot identity guard"
+    s = FakeSession()
+    calls = []
+    saved = inject.proj_slot_state, inject.store_cmd
+    try:
+        inject.proj_slot_state = lambda _s, _slot: 0x9999
+        inject.store_cmd = lambda *args: calls.append(args[1])
+        try:
+            helper(s, "case", 3, "MID")
+        except inject.InjectError as e:
+            assert "不 LOAD 来历不明" in str(e)
+        else:
+            raise AssertionError("unknown slot content was not rejected")
+        assert calls == []
+        inject.proj_slot_state = lambda _s, _slot: 0x1234
+        assert helper(s, "case", 3, "MID") == 0x1234
+        assert calls == ["STORE PROJ LOAD 3"]
+    finally:
+        inject.proj_slot_state, inject.store_cmd = saved
+    print("[PASS] guarded intermediate LOAD rejects unknown content before store_cmd")
+
+
+def check_runner_livehash_gate() -> None:
+    helper = getattr(inject, "scenario_hash_check", None)
+    assert helper is not None, "common runner needs a LIVEHASH close check"
+
+    class Ser:
+        def note(self, _text):
+            pass
+
+    class HashSession(FakeSession):
+        def __init__(self, scenario):
+            super().__init__()
+            self.scenario = scenario
+            self.warnings = 0
+            self.ser = Ser()
+
+        def warn(self, text):
+            self.warnings += 1
+            self.events.append(("warn", text))
+
+    saved = inject.live_hash
+    try:
+        s = HashSession("nav")
+        inject.live_hash = lambda _s: 0x1234
+        helper(s, 0x1234)
+        assert [kind for kind, _ in s.events] == ["ok"]
+
+        s = HashSession("nav")
+        inject.live_hash = lambda _s: 0x9999
+        helper(s, 0x1234)
+        assert [kind for kind, _ in s.events] == ["fail"]
+
+        s = HashSession("store")
+        helper(s, 0x1234)
+        assert s.warnings == 1 and [kind for kind, _ in s.events] == ["warn"]
+        assert "DI-68" in s.events[0][1]
+    finally:
+        inject.live_hash = saved
+
+    source = Path(inject.__file__).read_text(encoding="utf-8")
+    body = source[source.index("def main() -> None:"):]
+    assert body.count("entry_hash = live_hash(s)") == 1
+    assert body.index("entry_hash = live_hash(s)") < body.index("while True:")
+    print("[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline")
+
+
+def main() -> None:
+    check_close_mismatch()
+    check_exception_bracket()
+    check_nav_control_tap()
+    check_step_edit_entry_order()
+    check_guarded_snapshot_load()
+    check_runner_livehash_gate()
+    print("snapshot selftest OK")
+
+
+if __name__ == "__main__":
+    main()

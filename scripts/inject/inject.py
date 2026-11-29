@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """inject.py — Tab5 固件串口注入序列（AGENTS.md §5.4 注入约定）
 
-十条场景脚本（transport.sh / step_edit.sh / tracks.sh / nav.sh / params.sh / store.sh /
-song.sh / sequence.sh / synth.sh / sys.sh）是本文的薄封装。每个场景：
+十一条场景脚本（transport.sh / step_edit.sh / tracks.sh / nav.sh / params.sh / store.sh /
+song.sh / sequence.sh / synth.sh / sys.sh / sound.sh）是本文的薄封装。每个场景：
   1. `UI <page>` 同步切页（步窗场景用 `UI WINDOW <start> <len>` 落窗口）；
   2. 若干 `TAP <x> <y>`（或 `KEY`）注入，逐条断言固件回显；STEP 的注入坐标由
      页面布局宏派生（step_cell_xy），列语义对齐当前窗口——列 c = 引擎绝对步
@@ -170,6 +170,7 @@ class Session:
         self.resets = 0
         self.last = ""
         self.failures = 0
+        self.warnings = 0
         # 场景快照的基线 {名字: 任意值}：**跨 ScenarioRestart 存活**（终审 C-I1）。工作工程
         # 快照用 (hash0, 槽入口是否为空)，见 proj_snapshot_open；其它跨重跑只能取一次的值
         # （如 params ⑪ 入口的歌曲顺序）走 session_once。
@@ -192,6 +193,11 @@ class Session:
     def fail(self, text: str) -> None:
         self.failures += 1
         print(f"  [FAIL] {text}")
+
+    def warn(self, text: str) -> None:
+        self.warnings += 1
+        self.ser.note(f"WARN {text}")
+        print(f"  [WARN] {text}")
 
     # ---- 命令与断言 ----
     def wait_ready(self, timeout: float = 15.0) -> None:
@@ -412,15 +418,14 @@ def sub_tab_probe(i: int) -> tuple:
     return (UI_TAB_X0 + i * (UI_SUB_W + UI_TAB_GAP) + 20, UI_SUB_Y + 4)
 
 
-# 单页组（PLAY/TRACKS/SONG/SYS）的选中态在上行组签；多页组（EDIT/MIX/SYNTH/SEQ/FILE）的
-# 选中态在下行子签。注意 C_TAB_GLOBAL 与 C_TAB_STEP/C_TAB_SAMPLE/ANALOG（C_TAB_FX 与
-# C_TAB_TRANSPORT、C_TAB_DSYN、FM6）坐标相同：都是「当前组第一/二张子签」，语义由当前组
-# 决定——探针只在对应组为当前组时使用。P4-F Task 4（R1）：GLOBAL/FX 移入 MIX 组，EDIT =
-# ANALOG/FM6/MOD/SCALE/VOICE（子签 0..4）。
+# 单页组（PLAY/TRACKS/EDIT/MIX/SONG/SYS）的选中态在上行组签、子行留空（5B-1 起五张族页
+# 退役，EDIT/MIX 也只剩一页）；多页组（SYNTH/SEQ/FILE）的选中态在下行子签。注意 C_TAB_STEP 与
+# C_TAB_SAMPLE 坐标相同：都是「当前组第一张子签」，语义由当前组决定——探针只在对应组为当前
+# 组时使用。
 C_TAB_PLAY = group_tab_probe(0)
 C_TAB_TRACKS = group_tab_probe(1)
 C_TAB_EDIT = group_tab_probe(2)
-C_TAB_MIX = group_tab_probe(3)     # P4-F Task 4：GLOBAL/FX；Task 6 加 TOOLS
+C_TAB_MIX = group_tab_probe(3)     # 5B-1 起 MIX 只有 TOOLS
 C_TAB_SYNTH = group_tab_probe(4)   # P4-D Task 8：SAMPLE/DSYN/FM6P 组
 C_TAB_SEQ = group_tab_probe(5)
 C_TAB_SONG = group_tab_probe(6)
@@ -428,11 +433,7 @@ C_TAB_FILE = group_tab_probe(7)
 C_TAB_SYS = group_tab_probe(8)
 C_TAB_STEP = sub_tab_probe(0)
 C_TAB_TRANSPORT = sub_tab_probe(1)
-C_TAB_GLOBAL = sub_tab_probe(0)
-C_TAB_FX = sub_tab_probe(1)
-C_TAB_TOOLS = sub_tab_probe(2)    # MIX 第 3 张子签（P4-F Task 6）
-C_TAB_ANALOG = sub_tab_probe(0)   # EDIT 首个子签（P4-F Task 5 起 = SOUND；页 id 沿用 6）
-C_TAB_FM6 = sub_tab_probe(1)      # EDIT 第 2 张子签（P4-F Task 5 起 = MOD）
+C_TAB_SUB_EMPTY = sub_tab_probe(0)  # 单页组的子签槽 0：页签条底色（子行为空）
 C_TAB_SAMPLE = sub_tab_probe(0)
 C_TAB_DSYN = sub_tab_probe(1)
 C_TAB_FM6P = sub_tab_probe(2)
@@ -614,7 +615,13 @@ def run_transport(s: Session) -> None:
     """① TRANSPORT：播放 + BPM 步进 → 截屏；再切 STEP 截播放头；最后复位为停止。
 
     前置：`normalize_pattern()`（LEN=16/DIV=2）——播放头「各轨同列」的判据依赖它，
-    设备上的 autosave 可能带着别的工程的 LEN/DIV（场景假设，原 DI-23 已按此思路收口）。"""
+    设备上的 autosave 可能带着别的工程的 LEN/DIV。诊断槽 3 的快照包住整个场景，
+    末尾 LOAD + LIVEHASH 核对后恢复入口选轨。"""
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    ensure_stopped(s)
+    # 快照覆盖整个 transport：入口归一与⑩g 之前的工具用例也会改工程，不能只保存⑩g 的中途态。
+    proj_snapshot_open(s, "transport.pattern", 3, "⑩g")
     normalize_pattern(s)
     s.cmd("UI transport")
     s.expect(r"UI page=transport \(3\)", "UI transport")
@@ -696,7 +703,15 @@ def run_transport(s: Session) -> None:
         return pre, playhead_columns(img, wlen), img
 
     pre_a, cls_a, _ = shot_with_pos("step-playhead-a")
-    time.sleep(0.3)
+    # 不按固定 sleep 赌相位：先等引擎离开首样本 pos，再抓第二帧；最终 advanced 断言不变。
+    deadline = time.monotonic() + 2.0
+    while True:
+        s.cmd("ENG SNAP")
+        if s.snap_int(r"pos=(\d+)") != pre_a:
+            break
+        if time.monotonic() >= deadline:
+            raise InjectError(f"播放头第二样本等待超时：pos 一直={pre_a}")
+        time.sleep(0.05)
     pre_b, cls_b, img_b = shot_with_pos("step-playhead-b")
 
     s.probe_region(img_b, "播放头描边",
@@ -725,12 +740,14 @@ def run_transport(s: Session) -> None:
         f"播放推进：引擎 pos {pre_a} -> {pre_b}，帧列 {cls_a} -> {cls_b}"
         if advanced else f"两帧均未推进（pos={pre_a} 列={cls_a}）")
 
-    # 复位：停止并回 PLAY 页（脚本可重复运行）
+    # 复位：停止，LOAD 全场景入口快照并逐位核对，再恢复入口选轨与 PLAY 页。
     s.cmd("UI transport")
     s.cmd("TAP %d %d" % TRANSPORT_STOP)
     s.expect(r"-> TRANSPORT CMD_STOP", "TAP STOP（复位）")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "STATE SNAP playing（复位）")
+    proj_snapshot_close(s, "transport.pattern", 3, "⑩g")
+    select_track(s, entry_sel)
     s.cmd("UI play")
 
 
@@ -1045,10 +1062,8 @@ def run_transport_tools(s: Session) -> None:
              "⑩ 鼓轨 SLIDE → ignored (not_synth)")
     (s.ok if seq_dstep(s, 5) == d4 else s.fail)("⑩ 不适用动作不改鼓步（逐字节不变）")
 
-    # ---------- ⑩g pattern 工具（先快照工程：CLEAR 会清 lock/micro/fill，UNDO 不含它们） ----------
-    # **破坏性**：占用诊断槽 3（入口非空则被工作工程快照覆盖）；基线跨截屏复位重跑保持
-    # （proj_snapshot_open，终审 C-I1）。
-    proj_snapshot_open(s, "transport.pattern", 3, "⑩g")
+    # ---------- ⑩g pattern 工具（外层已快照：CLEAR 会清 lock/micro/fill，UNDO 不含它们） ----------
+    # 诊断槽 3 的入口快照由 run_transport 持有，覆盖入口归一与⑩g 之前的全部工程改动。
     select_track(s, 0)
     tr_focus_step(s, 0, 2)
 
@@ -1105,9 +1120,25 @@ def run_transport_tools(s: Session) -> None:
              "⑩ 鼓轨 TRANSPOSE → ERR invalid")
     (s.ok if seq_dstep(s, 5) == d_before else s.fail)("⑩ 被拒的 TRANSPOSE 不改鼓步")
 
-    # 工程还原（诊断槽 3 的 LOAD 连 lock/micro/fill 一起回原状态）+ 槽收口（入口为空才擦：
-    # 入口非空的槽留着快照——它原来的内容已被覆盖，擦掉只是再丢一份）
-    proj_snapshot_close(s, "transport.pattern", 3, "⑩g")
+    # ⑩h 依赖 CLEAR/UNDO/REDO 之前的步内容：中途 LOAD 入口快照，但不关闭/擦除外层括号；
+    # 全场景末尾再由 proj_snapshot_close 做最终 LOAD 与槽收口。
+    hash0 = proj_snapshot_load(s, "transport.pattern", 3, "⑩g 中途（保留外层快照）")
+    hash1 = live_hash(s)
+    (s.ok if hash1 == hash0 else s.fail)(f"⑩g 中途 LIVEHASH {hash1:08X} == 入口 {hash0:08X}")
+    if hash1 != hash0:
+        raise InjectError(f"⑩g 中途 LIVEHASH {hash1:08X} != 入口 {hash0:08X}；快照保留在槽 3")
+    # 原⑩g 快照是在 normalize_pattern 之后拍的；中途 LOAD 后恢复同样的测试几何，
+    # 否则入口的非默认 LEN/DIV 会泄漏到⑩h 与播放头用例。最终外层 close 仍恢复真实入口。
+    normalize_pattern(s, "⑩g 中途后恢复测试 LEN/DIV")
+    # 原⑩g 快照还包含工具区入口造的「轨 0 步 2 = C4」；外层入口 LOAD 不带这个测试态，
+    # 用同一 KEY/TAP 路径补回，供⑩h 的 LVL/RAT/SLIDE 用例。最终 close 仍恢复真实入口。
+    ensure_window(s, 0, 16)
+    select_track(s, 0)
+    s.cmd("UI step")
+    s.cmd("KEY 0x21 down")
+    s.cmd("KEY 0x21 up")
+    ensure_step_on(s, 0, 2)
+    s.cmd("UI transport")
 
     # ---------- ⑩h 键盘：←/→ 移工具焦点、↑/↓ 调焦点字段、ENTER 切换 ----------
     select_track(s, 0)
@@ -1315,7 +1346,14 @@ def run_transport_tools(s: Session) -> None:
 def run_step_edit(s: Session) -> None:
     """② STEP：窗口列编辑闭环 + 分窗（bank1 绝对步号/隐藏列/播放头映射）+ 截屏。
     可重复运行：目标格已亮先经同一 TAP 路径点灭；结束复位默认窗口与停止态。"""
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    # playing 不进项目 hash，但 SAVE 拒绝走带：先停，再拍真实入口选轨，最后才选轨归一。
     ensure_stopped(s)
+    proj_snapshot_open(s, "step_edit.erase", 3, "②g")
+    select_track(s, 0)
+    eng0 = sound_eng(s, 0)
+    vec0 = sound_read_vector(s)
     normalize_pattern(s)  # LEN=16：bank1 的 DIM 判据（绝对步 ≥ LEN 才暗显）
     ensure_window(s, 0, 16)  # 归一到默认窗口：注入几何由此派生（列 c = 绝对步 c）
     # ②e 的 CONT 前提是轨 0 为 POLY：`normalize_pattern` 末尾选中轨 2，且设备可能从
@@ -1486,6 +1524,15 @@ def run_step_edit(s: Session) -> None:
     # ②g EDIT 层 a–g（Aa + 音名键）擦除聚焦步里的同名音（P4-F Task 7）
     run_step_edit_erase(s)
 
+    # ②g 的快照覆盖步内容；这里恢复它之外被入口归一修改的轨 0 参数与选中轨。
+    select_track(s, 0)
+    if sound_eng(s, 0) != eng0:
+        s.cmd(f"ENG TRACK 0 {eng0[0]} {eng0[1]}")
+        s.expect(rf"ENG TRACK k=0 engine={eng0[0]} preset={eng0[1]} OK", "收口：轨 0 引擎·预置回入口")
+    sound_write_vector(s, vec0, "收口：轨 0 参数向量回入口")
+    (s.ok if sound_read_vector(s) == vec0 else s.fail)("收口：轨 0 参数读回与入口一致")
+    proj_snapshot_close(s, "step_edit.erase", 3, "②g")
+    select_track(s, entry_sel)
     s.cmd("UI play")
 
 
@@ -1561,17 +1608,15 @@ def run_step_edit_erase(s: Session) -> None:
     `CMD_ERASE_NOTE`，`input.c` 的 act_erase）。断言引擎真值 `ENG STEP`：命中的音消失、
     同步其余音（和弦）与其余步不变；无匹配音级 ⇒ 步不变；不按 Aa 时 c 是演奏键（聚焦在持
     C4 的步 8 上按住 c：音符发声、步表不变）；鼓轨无此语义（聚焦鼓轨时 no-op）；诊断冻结时
-    同一个会擦的键（Aa+f 对准 F4 步）不写引擎。收口：`STORE PROJ LOAD 3` 把工作工程还原成
-    入口快照（LIVEHASH 逐位证明；入口为空的诊断槽 D 擦回空）、last_note 回 60（C4，其余场景
-    TAP 建音的缺省音高）、焦点回 T1 入口列。"""
+    同一个会擦的键（Aa+f 对准 F4 步）不写引擎。工作工程由 run_step_edit 入口的
+    快照包住②a–②g 并在全场景收口还原（LIVEHASH 逐位证明）；本段另把 last_note 回 60
+    （C4，其余场景 TAP 建音的缺省音高）、焦点回 T1 入口列。"""
     s.ser.note("②g EDIT 层擦除：Aa + 音名键 ⇒ 聚焦步的同名音消失（ENG STEP 真值）")
     ensure_stopped(s)
     s.cmd("STATE SNAP")
     focus0 = s.snap_int(r"focus_step=(\d+)")
-    # 工作工程快照（诊断槽 D = 3，与 transport/sequence 的约定一致）：本段在轨 0 造/擦音符，
-    # 收口 LOAD 还原。入口槽 D 若非空，其内容被本快照覆盖（注记）；入口为空则收口擦回空。
+    # 工作工程快照由 run_step_edit 的入口持有（诊断槽 D = 3），覆盖②a–②g 全部步编辑；
     # 基线跨截屏复位重跑保持（proj_snapshot_open，终审 C-I1）。
-    proj_snapshot_open(s, "step_edit.erase", 3, "②g")
     audible0 = erase_audible_norm(s)
     ensure_window(s, 0, 16)
     s.cmd("UI step")
@@ -1596,7 +1641,7 @@ def run_step_edit_erase(s: Session) -> None:
     nav_set_focus(s, 0, 8)
     s.cmd("KEY 0x44 down")
     s.expect(r"KEY 0x44 down c elapsed_us=", "②g 无 Aa：c 是演奏键")
-    voices = eng_voices_max(s, 0, 0.15)
+    voices = eng_voices_max(s, 0, 1.0)
     s.cmd("KEY 0x44 up")
     s.expect(r"KEY 0x44 up c elapsed_us=", "②g 松开 c")
     nav_same(s, "②g 无 Aa 时 c 不擦除聚焦步 8", before, erase_steps(s))
@@ -1703,9 +1748,7 @@ def run_step_edit_erase(s: Session) -> None:
         "②g 冻结期间 Aa+f 未写引擎：步 14 逐字段不变" if frozen1 == frozen0 else
         f"②g 冻结期间步 14 被改写：{frozen0} → {frozen1}")
 
-    # 收口：LOAD 入口快照还原工作工程（本段造/擦的音随之消失），LIVEHASH 逐位证明；
-    # last_note 回 60、焦点回 T1 入口列。槽 D 入口为空则擦回空。
-    proj_snapshot_close(s, "step_edit.erase", 3, "②g")
+    # 工作工程由 run_step_edit 的外层快照统一还原；这里只恢复本段发声前提与 UI 局部态。
     erase_audible_restore(s, audible0)
     s.cmd("KEY 0x%02X down" % KEY_NOTE_C4)
     s.expect(rf"KEY 0x{KEY_NOTE_C4:02X} down", "②g 收口 last_note = 60")
@@ -1986,14 +2029,16 @@ def run_step_drum_lanes(s: Session) -> None:
     s.expect_int(r"focus_track=(\d+)", 0, "②f 焦点归一 T1（ENTER no-op 前提）")
     s.cmd("STATE SNAP")
     seq0 = s.snap_int(r"seq_status=(\d+)")
-    eng0 = nav_eng_snapshot(s)
+    # ENTER 在合成轨由 page_step.c:1118 直接返回；voices 是前序音频工作的异步读数，不能当 ENTER 的副作用。
+    eng0 = [re.sub(r" voices=\d+", "", line) for line in nav_eng_snapshot(s)]
     mask0 = seq_dstep_mask(s, 5)
     s.cmd("KEY 0x3D down")
     s.cmd("KEY 0x3D up")
     s.cmd("STATE SNAP")
     s.expect_int(r"seq_status=(\d+)", seq0, "②f ENTER 在合成轨不改 seq_status")
     (s.ok if seq_dstep_mask(s, 5) == mask0 else s.fail)("②f ENTER 在合成轨不写鼓步")
-    (s.ok if nav_eng_snapshot(s) == eng0 else s.fail)("②f ENTER 在合成轨不改引擎快照")
+    eng1 = [re.sub(r" voices=\d+", "", line) for line in nav_eng_snapshot(s)]
+    (s.ok if eng1 == eng0 else s.fail)("②f ENTER 在合成轨不改引擎快照（排除异步 voices）")
 
     # 收口：清鼓步、lane 归零、停止 + 默认窗口
     s.cmd("SEQ EDIT CLEAR 3 5")
@@ -2005,6 +2050,8 @@ def run_step_drum_lanes(s: Session) -> None:
 
 def run_tracks(s: Session) -> None:
     """③ TRACKS：点卡 2 → 断言选轨 → 截屏（选中态 = 6px 描边 + 亮底）。"""
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
     s.cmd("UI tracks")
     s.expect(r"UI page=tracks \(1\)", "UI tracks")
 
@@ -2026,6 +2073,7 @@ def run_tracks(s: Session) -> None:
 
 
     run_tracks_keys(s)
+    select_track(s, entry_sel)
 
 
 # 卡内 "MUTE x   SOLO y" 文本（page_tracks.c：卡内 (24,250)，宽 248）：屏幕绝对坐标的像素区。
@@ -2219,18 +2267,17 @@ NAV_SETTLE_S = 1.0  # ≈33 个 30ms 拍；实测拍迟滞可达 ~270ms，观察
 NAV_ATTEMPTS = 5
 # 跨组切换 / 组内首次构建兄弟页的延迟预算（ADR-005 §3；UI MEM 的 GROUP build_ms）
 NAV_BUILD_BUDGET_MS = 100
-# TAB 扁平整轮顺序（P4-F Task 6 起 18 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
-# APP_PAGE_FM6=7 是空位 id；Task 6 加 TOOLS ⇒ 18 页：TOOLS 是 MIX 的第 3 张子签）——group
-# 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
-NAV_ORDER = ((0, "play"), (1, "tracks"), (6, "sound"), (15, "mod"), (16, "scale"),
-             (17, "voice"), (4, "global"), (5, "fx"), (18, "tools"), (8, "sample"), (12, "dsyn"),
+# TAB 扁平整轮顺序（5B-1 起 13 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
+# APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册）——
+# group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
+NAV_ORDER = ((0, "play"), (1, "tracks"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
              (13, "fm6p"), (2, "step"), (3, "transport"), (11, "song"), (9, "projects"),
              (10, "presets"), (14, "system"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与九组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"PLAY": ("play",), "TRACKS": ("tracks",),
-                   "EDIT": ("sound", "mod", "scale", "voice"),
-                   "MIX": ("global", "fx", "tools"), "SYNTH": ("sample", "dsyn", "fm6p"),
+                   "EDIT": ("sound",),
+                   "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
                    "SEQ": ("step", "transport"), "SONG": ("song",),
                    "FILE": ("projects", "presets"), "SYS": ("system",)}
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
@@ -2240,7 +2287,7 @@ NAV_POOL_FLOOR = 4096
 NAV_LEAK_TRIPS = 10
 NAV_LEAK_NOISE = 128
 # 非页面基础占用（`pool_used − Σdelta(已建页)`，只建 PLAY 的稳态）：P4-C Task 11 时点
-# 11,624B，P4-F 重测 13,950–14,250B（九组组签、18 页注册表、ZOOM label），文档取 14,000
+# 11,624B，P4-F 重测 13,950–14,250B（九组组签、当时的 18 页注册表、ZOOM label），文档取 14,000
 # 记账（ADR-005 §5.5「base 重测」）。按它记，最坏对 SEQ→PRESETS 纸面超 32B——真门禁是
 # 实测（构建日志池剩余 ≥4,096），见 DI-56。只用于 transcript 注记。
 UI_BASE_BYTES = 14000
@@ -2393,6 +2440,35 @@ def nav_wait_page(s: Session, name: str, pid: int, label: str, timeout: float = 
         time.sleep(0.05)
 
 
+def nav_control_tap(s: Session) -> None:
+    """在可见且无锁的规范空格做两次 TAP；无合格格时用整份工程快照包住往返。"""
+    hash0 = live_hash(s)
+    locked = {step for step, _param, _value in seq_locks(s, 0)[1]}
+    zero_fields = ("note0", "note1", "note2", "note3", "vel", "flags", "lvl", "rat", "micro", "fill")
+    for step in range(16):                       # run_nav 固定窗口 0,16；step_cell_xy 要窗口列
+        if step in locked:
+            continue
+        before = eng_step(s, 0, step)
+        if before["n"] == 0 and before["time"] == 2 and all(before[k] == 0 for k in zero_fields):
+            break
+    else:
+        step = 2
+        before = eng_step(s, 0, step)
+        proj_snapshot_open(s, "nav.step", 3, "基线合成轨格")
+    ctrl_xy = step_cell_xy(step, 0)
+    s.cmd("TAP %d %d" % ctrl_xy)
+    s.expect(rf"-> STEP track=0 step={step} CMD_TOGGLE_STEP", "基线：合成轨格 TAP（对照组）")
+    s.cmd("TAP %d %d" % ctrl_xy)
+    s.expect(rf"-> STEP track=0 step={step} CMD_TOGGLE_STEP", "基线：合成轨格再 TAP（落回原值）")
+    if "nav.step" in s.snapshots:
+        proj_snapshot_close(s, "nav.step", 3, "基线合成轨格")
+    (s.ok if eng_step(s, 0, step) == before else s.fail)(f"基线：轨 0 步 {step} 两次 TAP 后逐字段回入口")
+    hash1 = live_hash(s)
+    (s.ok if hash1 == hash0 else s.fail)(f"基线合成轨格 LIVEHASH {hash1:08X} == 入口 {hash0:08X}")
+    if hash1 != hash0:
+        raise InjectError(f"基线合成轨格 LIVEHASH {hash1:08X} != 入口 {hash0:08X}；工作工程已改变")
+
+
 def run_nav(s: Session) -> None:
     """nav 场景：导航行为（阶段 4 路由重构最易静默破坏）+ 组作用域生命周期。
 
@@ -2406,23 +2482,23 @@ def run_nav(s: Session) -> None:
     ④ 同一 30ms 拍内 3 组 KEY tab 按下/释放：1s 后只前进一页（ADR-006「一拍
        一页」），再 1s 无第二次前进；`TAB` 顺序 = 组顺序扁平轮转
        PLAY→TRACKS→SOUND→…（全序列见 ⑦）；
-    ⑤ 组作用域生命周期：MIX→SEQ 后 MIX 组 built=0（含原当前页；P4-F Task 6 起
-       GLOBAL/FX/TOOLS 属 MIX），同组切换只改显隐（STEP 不重建），build_ms 0 < x ≤100ms
-       （ADR-005 §3/§5）；
+    ⑤ 组作用域生命周期：MIX→SEQ 后 MIX 组 built=0（含原当前页 TOOLS），同组切换只改
+       显隐（STEP 不重建），build_ms 0 < x ≤100ms（ADR-005 §3/§5）；
     ⑥ 手指导航（`UI TAB`/`UI SUB` 与物理组签/子签同一动作函数，R32）：点组进上次
        子页且记忆跨往返、跨组点组销毁源组并建目标首个子页、子签同组切换不重建；
        同一 30ms 拍内 `KEY tab` 排队时 `UI TAB` 胜出且待切页被丢弃（R30）；
-       FILE 组两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` /
-       `UI SUB 0..2`、离开组 built=0）各走一遍；
-    ⑦ `TAB` 全 18 页轮转（P4-F Task 6：PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→
-       FX→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY），
-       异步切页用 STATE SNAP 轮询等落地、回卷到 PLAY；
+       5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
+       两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
+       离开组 built=0）各走一遍；
+    ⑦ `TAB` 全 13 页轮转（5B-1：PLAY→TRACKS→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
+       TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY），异步切页用 STATE SNAP 轮询等
+       落地、回卷到 PLAY；
     ⑧ 跨组往返不泄漏（R34）：PLAY↔TRACKS ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
        且无逐次递增（每页 `styles_init` 只跑一次）；
     ⑨ 九组签逐组像素（P4-F Task 7 定稿）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
        内缘）、其余未选中、子签数 = 成员数、只有本组已建；
     ⑩ 有序对全矩阵（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志 `池剩余 ≥ 4,096`
-       （9×8 组对、逐目标页；含 P4-F 新增的 EDIT→STEP / MIX→STEP / SEQ→MIX / MIX→FILE），
+       （9×8 组对、逐目标页；含 EDIT→STEP / MIX→STEP / SEQ→MIX / MIX→FILE），
        收尾断言 `lvgl_stack_free ≥ 2,048`。
     """
     if [n for members in NAV_GROUP_PAGES.values() for n in members] != [n for _, n in NAV_ORDER]:
@@ -2436,12 +2512,8 @@ def run_nav(s: Session) -> None:
     # 基线归一（所有截屏的确定性来源）：合成轨格 TAP 两次（落回原值，脚本可重复），
     # 顺带把状态行（聚焦步派生文本）从上一轮残留换成 T1 的文本——这样每次运行的
     # 状态行都从同一文本出发，PNG 跨运行逐字节一致；也让「焦点落到鼓轨后状态行变橙」
-    # 在重复运行下仍可判定。第 2 列与用例②的目标焦点列一致，焦点只需换轨。
-    ctrl_xy = step_cell_xy(2, 0)
-    s.cmd("TAP %d %d" % ctrl_xy)
-    s.expect(r"-> STEP track=0 step=2 CMD_TOGGLE_STEP", "基线：合成轨格 TAP（对照组）")
-    s.cmd("TAP %d %d" % ctrl_xy)
-    s.expect(r"-> STEP track=0 step=2 CMD_TOGGLE_STEP", "基线：合成轨格再 TAP（落回原值）")
+    # 在重复运行下仍可判定。控制格由 nav_control_tap 选定；用例②仍显式聚焦轨 0 / 列 2。
+    nav_control_tap(s)
 
     # ---------- ① 页签区 TAP：miss 且状态/引擎不变 ----------
     # 两个点都必须在 TAP 路线上 miss：组签缝（页签条内、所有组签/子签矩形外）与
@@ -2602,23 +2674,22 @@ def run_nav(s: Session) -> None:
              f"（时序下界余量 {margin:.1f}ms，仅作参考）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=sound \(6\)", "④ 3 次 tab 只前进一页（TRACKS→SOUND，EDIT 组首个子页）")
+        s.expect(r"UI page=sound \(6\)", "④ 3 次 tab 只前进一页（TRACKS→SOUND，EDIT 组唯一页）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
         s.expect(r"UI page=sound \(6\)", "④ 再 6 拍无第二次前进")
         img = s.capture("nav-05-tab3-final")
-        s.probe(img, "④ 子签选中（SOUND）", *C_TAB_ANALOG, C_YELLOW)
-        s.probe(img, "④ 组签选中（EDIT）", *C_TAB_EDIT, C_YELLOW)
+        s.probe(img, "④ 组签选中（EDIT，单页组）", *C_TAB_EDIT, C_YELLOW)
+        s.probe(img, "④ 子签槽 0 为空（EDIT 单页组的子行留空）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
         s.probe(img, "④ 组签未选中（PLAY）", *C_TAB_PLAY, C_PANEL_HI, 10)
     else:
         s.fail(f"④ {NAV_ATTEMPTS} 次对齐都未能把 3 次 tab 压进同一拍（测试前提不成立）")
 
     # ---------- ⑤ 组作用域生命周期：离开组即销毁（ADR-005 §3/§5，DI-19） ----------
-    # 先落到 MIX 组的 GLOBAL（P4-F Task 4：GLOBAL/FX 属 MIX）。MIX→SEQ 后 MIX built 必须
-    # 回 0（含原当前页），SEQ 首次进入只建 STEP；再从 STEP 切 TRANSPORT（同组）只改显隐、
-    # STEP 不重建。
-    s.cmd("UI global")
-    s.expect(r"UI page=global \(4\)", "⑤ 起点 MIX 组 GLOBAL")
+    # 先落到 MIX 组的 TOOLS（5B-1 起 MIX 的唯一页）。MIX→SEQ 后 MIX built 必须回 0（含原
+    # 当前页），SEQ 首次进入只建 STEP；再从 STEP 切 TRANSPORT（同组）只改显隐、STEP 不重建。
+    s.cmd("UI tools")
+    s.expect(r"UI page=tools \(18\)", "⑤ 起点 MIX 组 TOOLS")
     mem_a = param_mem(s)
     ga = mem_a["groups"]
     (s.ok if ga["MIX"]["built"] == 1 and ga["SEQ"]["built"] == 0 else s.fail)(
@@ -2631,8 +2702,8 @@ def run_nav(s: Session) -> None:
     (s.ok if gb["MIX"]["built"] == 0 and gb["MIX"]["sum_delta"] == 0 else s.fail)(
         f"⑤ 离开 MIX 后 built={gb['MIX']['built']} sum_delta={gb['MIX']['sum_delta']}"
         f"（期望 0 / 0，源组页面含原当前页全部销毁）")
-    (s.ok if mem_b["pages"].get(4, ("?",))[0] == "unbuilt" else s.fail)(
-        f"⑤ 原当前页 GLOBAL state={mem_b['pages'].get(4, ('?',))[0]}（期望 unbuilt）")
+    (s.ok if mem_b["pages"].get(18, ("?",))[0] == "unbuilt" else s.fail)(
+        f"⑤ 原当前页 TOOLS state={mem_b['pages'].get(18, ('?',))[0]}（期望 unbuilt）")
     (s.ok if gb["SEQ"]["built"] == 1 else s.fail)(
         f"⑤ SEQ built={gb['SEQ']['built']}（期望 1 = 只建 STEP）")
     (s.ok if 0 < gb["SEQ"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
@@ -2663,98 +2734,72 @@ def run_nav(s: Session) -> None:
     # 并建目标首个子页；③同拍 `KEY tab` 排队时 `UI TAB` 胜出且待切页被丢弃（R30）。
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "⑥ 起点 PLAY")
-    # ⑥a 记忆：先显式把 EDIT 的「上次子页」设成 MOD（P4-F Task 5 起 EDIT = SOUND/MOD/SCALE/
-    # VOICE，独立 FM6 页已删除、id 7 是空位），再离开/点组回来
+    # ⑥a EDIT 单页组（5B-1：族页退役后只剩 SOUND）：点组落 SOUND、只建这一页、Σ est =
+    # SOUND 的 est；单页组的子行为空 ⇒ `UI SUB` 任意下标都是组内越界（不是用法错误），
+    # 注入不改页。停在 SOUND 作为 ⑥b 的源组。
     s.cmd("UI tab edit")
-    s.expect(r"UI TAB EDIT page=\w+ \(\d+\)", "⑥ UI TAB edit（进入 EDIT 的当前/首个子页）")
-    s.cmd("UI mod")
-    s.expect(r"UI page=mod \(15\)", "⑥ 设 EDIT 上次子页 = MOD")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ UI TAB play（跨组回 PLAY）")
+    s.expect(r"UI TAB EDIT page=sound \(6\)", "⑥ UI TAB edit（→ SOUND，EDIT 唯一页）")
     mem_e = param_mem(s)
-    (s.ok if mem_e["groups"]["EDIT"]["built"] == 0 else s.fail)(
-        f"⑥ 点组离开后 EDIT built={mem_e['groups']['EDIT']['built']}（期望 0）")
-    s.cmd("UI tab edit")
-    s.expect(r"UI TAB EDIT page=mod \(15\)", "⑥ 点组回到上次子页（MOD，记忆跨往返）")
-    mem_f = param_mem(s)
-    (s.ok if mem_f["groups"]["EDIT"]["built"] == 1 and mem_f["pages"].get(15, ("?",))[0] == "built"
-     else s.fail)(
-        f"⑥ 记忆入口只建 MOD：EDIT built={mem_f['groups']['EDIT']['built']} "
-        f"MOD={mem_f['pages'].get(15, ('?',))[0]}（期望 1 / built）")
-    # ⑥b 跨组点组：销毁源组 + 建目标组首个子页（TRACKS 单页组，首个子页恒为 TRACKS）
-    s.cmd("UI tab tracks")
-    s.expect(r"UI TAB TRACKS page=tracks \(1\)", "⑥ 跨组 UI TAB tracks（目标首个子页）")
-    mem_g = param_mem(s)
-    (s.ok if mem_g["groups"]["EDIT"]["built"] == 0 and mem_g["groups"]["TRACKS"]["built"] == 1
-     else s.fail)(
-        f"⑥ 跨组点击后 EDIT built={mem_g['groups']['EDIT']['built']} / "
-        f"TRACKS built={mem_g['groups']['TRACKS']['built']}（期望 0 / 1）")
-    (s.ok if 0 < mem_g["groups"]["TRACKS"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑥ 跨组点击 TRACKS build_ms={mem_g['groups']['TRACKS']['build_ms']}ms"
+    (s.ok if mem_e["groups"]["EDIT"]["built"] == 1
+     and mem_e["groups"]["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST
+     and mem_e["pages"].get(6, ("?",))[0] == "built" else s.fail)(
+        f"⑥ 点组只建 SOUND：EDIT built={mem_e['groups']['EDIT']['built']} "
+        f"sum_est={mem_e['groups']['EDIT']['sum_est']} "
+        f"SOUND={mem_e['pages'].get(6, ('?',))[0]}（期望 1 / {PARAM_EDIT_SUM_EST:,} / built）")
+    (s.ok if 0 < mem_e["groups"]["EDIT"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⑥ 点组点击 SOUND build_ms={mem_e['groups']['EDIT']['build_ms']}ms"
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    # ⑥c 子签点击：同组切换不重建兄弟页；越界/单页组返回显式令牌
-    s.cmd("UI tab edit")
-    s.expect(r"UI TAB EDIT page=mod \(15\)", "⑥ 回 EDIT（记忆仍是 MOD）")
     s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=sound \(6\)", "⑥ UI SUB 0 切 SOUND")
-    mem_h = param_mem(s)
-    (s.ok if mem_h["groups"]["EDIT"]["built"] == 2 and mem_h["pages"].get(15, ("?",))[0] == "built"
-     else s.fail)(
-        f"⑥ 子签切换不重建兄弟页：EDIT built={mem_h['groups']['EDIT']['built']} "
-        f"MOD={mem_h['pages'].get(15, ('?',))[0]}（期望 2 / built）")
-    s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=mod \(15\)", "⑥ UI SUB 1 切 MOD")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI SUB 2 page=scale \(16\)", "⑥ UI SUB 2 切 SCALE")
-    # EDIT 组四张子签（P4-F Task 5：SOUND/MOD/SCALE/VOICE；独立 FM6 页删除后不再占满 5 槽）
-    s.cmd("UI SUB 3")
-    s.expect(r"UI SUB 3 page=voice \(17\)", "⑥ UI SUB 3 切 VOICE（EDIT 第 4 张子签）")
+    s.expect(r"UI ERR sub 0", "⑥ EDIT 单页组子行为空：UI SUB 0 → UI ERR sub")
     s.cmd("UI SUB 4")
-    s.expect(r"UI ERR sub 4", "⑥ EDIT 组只有 4 张子签：UI SUB 4 越界（空位 id 7 不占子签）")
+    s.expect(r"UI ERR sub 4", "⑥ EDIT 单页组：UI SUB 4 越界")
     s.cmd("UI SUB 5")
     s.expect(r"用法: UI SUB <index=0\.\.4>",
              "⑥ UI SUB 5 超出下行槽位（0..4）→ 用法错误（不是组内越界的 UI ERR sub）")
     s.cmd("UI")
-    s.expect(r"UI page=voice \(17\)", "⑥ 越界注入不改页（仍 VOICE）")
+    s.expect(r"UI page=sound \(6\)", "⑥ 越界注入不改页（仍 SOUND）")
+    # ⑥b 跨组点组：销毁源组 + 建目标组首个子页（TRACKS 单页组，首个子页恒为 TRACKS）
+    s.cmd("UI tab tracks")
+    s.expect(r"UI TAB TRACKS page=tracks \(1\)", "⑥ 跨组 UI TAB tracks（目标首个子页）")
+    mem_g = param_mem(s)
+    (s.ok if mem_g["groups"]["EDIT"]["built"] == 0
+     and mem_g["pages"].get(6, ("?",))[0] == "unbuilt"
+     and mem_g["groups"]["TRACKS"]["built"] == 1 else s.fail)(
+        f"⑥ 跨组点击后 EDIT built={mem_g['groups']['EDIT']['built']} "
+        f"SOUND={mem_g['pages'].get(6, ('?',))[0]} / "
+        f"TRACKS built={mem_g['groups']['TRACKS']['built']}（期望 0 / unbuilt / 1）")
+    (s.ok if 0 < mem_g["groups"]["TRACKS"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⑥ 跨组点击 TRACKS build_ms={mem_g['groups']['TRACKS']['build_ms']}ms"
+        f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    # ⑥c EDIT/MIX 单页组（5B-1）：回到 EDIT 仍落 SOUND；MIX 点组落 TOOLS、Σ est = TOOLS 的
+    # est、`UI SUB` 越界、子行为空（像素：子签槽是页签条底色）；离开组两页各自销毁。
+    s.cmd("UI tab edit")
+    s.expect(r"UI TAB EDIT page=sound \(6\)", "⑥ 回 EDIT（仍落 SOUND）")
     s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（EDIT 四页销毁）")
-    mem_edit = param_mem(s)
-    (s.ok if mem_edit["groups"]["EDIT"]["built"] == 0 and
-     all(mem_edit["pages"].get(p, ("?",))[0] == "unbuilt" for p in (6, 15, 16, 17)) else s.fail)(
-        f"⑥ 离开 EDIT 后 built={mem_edit['groups']['EDIT']['built']} "
-        + " ".join(f"{p}={mem_edit['pages'].get(p, ('?',))[0]}" for p in (6, 15, 16, 17))
-        + "（期望 0 / unbuilt ×4）")
-    # MIX 组（P4-F Task 4 新增：GLOBAL/FX；Task 6 加 TOOLS）：点组进上次子页、三张子签、
-    # `UI SUB 3` 越界、离开组三页销毁。
-    s.cmd("UI global")
-    s.expect(r"UI page=global \(4\)", "⑥ 归一 MIX 上次子页 = GLOBAL")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 离开 MIX（归一）")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY")
     s.cmd("UI TAB MIX")
-    s.expect(r"UI TAB MIX page=global \(4\)", "⑥ UI TAB MIX（→ 上次子页 GLOBAL）")
+    s.expect(r"UI TAB MIX page=tools \(18\)", "⑥ UI TAB MIX（→ TOOLS，MIX 唯一页）")
     mem_mix = param_mem(s)
     (s.ok if mem_mix["groups"]["MIX"]["built"] == 1
      and mem_mix["groups"]["MIX"]["sum_est"] == PARAM_MIX_SUM_EST else s.fail)(
         f"⑥ MIX built={mem_mix['groups']['MIX']['built']} "
         f"sum_est={mem_mix['groups']['MIX']['sum_est']}（期望 1 / {PARAM_MIX_SUM_EST:,}）")
+    s.cmd("UI SUB 0")
+    s.expect(r"UI ERR sub 0", "⑥ MIX 单页组子行为空：UI SUB 0 → UI ERR sub")
     s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=fx \(5\)", "⑥ UI SUB 1 切 FX（同组不重建 GLOBAL）")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI SUB 2 page=tools \(18\)", "⑥ UI SUB 2 切 TOOLS（MIX 第 3 张子签）")
-    s.cmd("UI SUB 3")
-    s.expect(r"UI ERR sub 3", "⑥ MIX 组只有 3 张子签：UI SUB 3 越界")
+    s.expect(r"UI ERR sub 1", "⑥ MIX 单页组：UI SUB 1 越界")
+    s.cmd("UI")
+    s.expect(r"UI page=tools \(18\)", "⑥ 越界注入不改页（仍 TOOLS）")
     img_mix = s.capture("nav-06b-mix")
     s.probe(img_mix, "⑥ MIX 组签选中", *C_TAB_MIX, C_YELLOW)
-    s.probe(img_mix, "⑥ MIX 子签选中（TOOLS）", *C_TAB_TOOLS, C_YELLOW)
-    s.probe(img_mix, "⑥ GLOBAL 子签未选中", *C_TAB_GLOBAL, C_PANEL_HI, 10)
+    s.probe(img_mix, "⑥ MIX 子签槽 0 为空（单页组）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
     s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（MIX 三页销毁）")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（MIX 的 TOOLS 销毁）")
     mem_mix = param_mem(s)
     (s.ok if mem_mix["groups"]["MIX"]["built"] == 0
-     and all(mem_mix["pages"].get(p, ("?",))[0] == "unbuilt" for p in (4, 5, 18)) else s.fail)(
+     and mem_mix["pages"].get(18, ("?",))[0] == "unbuilt" else s.fail)(
         f"⑥ 离开 MIX 后 built={mem_mix['groups']['MIX']['built']} "
-        + " ".join(f"{p}={mem_mix['pages'].get(p, ('?',))[0]}" for p in (4, 5, 18))
-        + "（期望 0 / unbuilt ×3）")
+        f"18={mem_mix['pages'].get(18, ('?',))[0]}（期望 0 / unbuilt）")
     s.cmd("UI SUB 0")
     s.expect(r"UI ERR sub 0", "⑥ 单页组子行为空：UI SUB 0 → UI ERR sub")
     s.cmd("UI")
@@ -2897,8 +2942,8 @@ def run_nav(s: Session) -> None:
     s.cmd("UI TAB nope")
     s.expect(r"UI ERR group nope", "⑥ 未知组名 → UI ERR group")
     # ⑥d R30：同一 30ms 拍内 KEY tab 排队 + UI TAB 点击 ⇒ 点击胜出、待切页丢弃。
-    # 锚点 TRACKS 的单按 tab 目标 = ANALOG（与 UI TAB play 的目标不同），故若未取消，
-    # 下一拍会跳到 ANALOG（1s 后读页可判别）。批内 UI 自证「点击执行时请求仍在邮箱」。
+    # 锚点 TRACKS 的单按 tab 目标 = SOUND（与 UI TAB play 的目标不同），故若未取消，
+    # 下一拍会跳到 SOUND（1s 后读页可判别）。批内 UI 自证「点击执行时请求仍在邮箱」。
     premise = False
     for attempt in range(1, NAV_ATTEMPTS + 1):
         s.cmd_fast("UI tracks")
@@ -2923,16 +2968,16 @@ def run_nav(s: Session) -> None:
         s.expect(r"UI page=play \(0\)", "⑥d 同拍点击胜出：1s 后仍 PLAY（待切页已丢弃，R30）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=play \(0\)", "⑥d 再 6 拍仍 PLAY（无 ANALOG 回跳）")
+        s.expect(r"UI page=play \(0\)", "⑥d 再 6 拍仍 PLAY（无 SOUND 回跳）")
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 18 页轮转（P4-F Task 5：EDIT 四页；Task 6：MIX 三页） ----------
-    # 一拍一页从 PLAY 走完 18 页并回卷到 PLAY：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 13 页轮转（5B-1：EDIT/MIX 各一页） ----------
+    # 一拍一页从 PLAY 走完 13 页并回卷到 PLAY：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→TOOLS→SAMPLE→"
-               "DSYN→FM6P→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY")
+    s.ser.note("⑦ TAB 扁平整轮：PLAY→TRACKS→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→"
+               "SONG→PROJECTS→PRESETS→SYSTEM→PLAY")
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "⑦ 起点 PLAY")
     for pid, name in NAV_ORDER[1:] + NAV_ORDER[:1]:
@@ -3052,7 +3097,7 @@ def run_nav(s: Session) -> None:
     good = sum(1 for v in pair_min.values() if v >= NAV_POOL_FLOOR)
     worst_pair = min(pair_min, key=pair_min.get) if pair_min else None
     s.ser.note(f"⑩ 组对 {good}/{len(pair_min)} 个全部目标页 ≥{NAV_POOL_FLOOR:,}；最紧 "
-               f"{worst_pair[0]}→{worst_pair[1]}={pair_min[worst_pair]}B；P4-F 新增组合 "
+               f"{worst_pair[0]}→{worst_pair[1]}={pair_min[worst_pair]}B；涉及 EDIT/MIX 的组合 "
                + " ".join(f"{a}→{b}={pair_min[(a, b)]}B" for a, b in (
                    ("EDIT", "SEQ"), ("MIX", "SEQ"), ("SEQ", "MIX"), ("MIX", "FILE"))))
     # LVGL 任务栈余量（R10）：高水位覆盖到此为止的 30ms 拍、切页构建与渲染
@@ -3078,20 +3123,17 @@ PARAM_OBJ_DX, PARAM_OBJ_DY, PARAM_OBJ_SIZE = 70, 26, 160
 PARAM_BTN_MINUS = (1136, 94)
 PARAM_BTN_PLUS = (1224, 94)
 
-# 组 Σ est（ADR-008 §3 / ADR-005 §5.1）：EDIT = SOUND 6,144（P4-F Task 5：8 旋钮 + 页眉两行
-# + 常驻隐藏的 bank 行；取代 ANALOG 3,584 + FM6 6,144）+ MOD/SCALE/VOICE 3×3,584（P4-F Task 4
-# 的 chip 页）= **16,896**；MIX = GLOBAL 3,584 + FX 3,584（Task 5 起也是 chip 页）+ TOOLS
-# 3,584（Task 6：8 个单对象 label，实测 2,568–2,732）= **10,752**；
-# SYNTH = SAMPLE 6,144 + DSYN 7,168 + FM6P 7,168 = **20,480**。
+# 组 Σ est（ADR-008 §3 / ADR-005 §5.1；组表见 NAV_GROUP_PAGES）：EDIT = SOUND 8,704（5B-1
+# 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584（P4-F Task 6：8 个单对象
+# label，实测 2,568–2,732）；SYNTH = SAMPLE 6,144 + DSYN 7,168 + FM6P 7,168 = **20,480**。
 # 页面 est 改了这里必须同步（params 场景的组预算断言）。
-PARAM_EDIT_SUM_EST = 6144 + 3 * 3584
-PARAM_MIX_SUM_EST = 3 * 3584
+PARAM_EDIT_SUM_EST = 8704
+PARAM_MIX_SUM_EST = 3584
 TOOLS_EST = 3584
 PARAM_SYNTH_SUM_EST = 6144 + 7168 + 7168
-# EDIT 组子签（P4-F Task 5 起）：SOUND 0 / MOD 1 / SCALE 2 / VOICE 3；MIX：GLOBAL 0 / FX 1 /
-# TOOLS 2（Task 6）
-PARAM_EDIT_PAGES = ("sound", "mod", "scale", "voice")
-PARAM_MIX_PAGES = ("global", "fx", "tools")
+# 5B-1 起两组都是单页：EDIT 只有 SOUND，MIX 只有 TOOLS（原 GLOBAL/FX/MOD/SCALE/VOICE 退役）
+PARAM_EDIT_PAGES = ("sound",)
+PARAM_MIX_PAGES = ("tools",)
 
 
 def param_knob_xy(slot: int) -> tuple:
@@ -3102,10 +3144,11 @@ def param_knob_xy(slot: int) -> tuple:
     return (x, y)
 
 
-# bank 存取行（P4-B Task 13 原属 FM6 页；P4-F Task 5 起在 SOUND 页底部、仅 FM6 引擎时显示）：
-# 几何与 page_params.c 的 BANK_* 宏同名同值。
-# 页面区相对 y = 552（旋钮盒底边 536 + 16px 间隙），行高 44；屏幕绝对 y = 72 + 552。
-BANK_ROW_Y = 72 + 552
+# bank 存取行（P4-B Task 13 原属 FM6 页；P4-F Task 5 起在 SOUND 页、仅 FM6 引擎时显示）：
+# x/宽与 page_params.c 的 BANK_* 宏同名同值。5B-1 仪表盘页把它从页面区底部挪到页眉下方
+# （页面区相对 y = 76 = page_layout.h 的 SOUND_BANK_ROW_Y），行高 44；屏幕绝对 y = 72 + 76；
+# 行隐藏时这一带被卡片视口盖住（行缺席的判据见 bank_row_absent_probes）。
+BANK_ROW_Y = 72 + 76
 BANK_ROW_H = 44
 BANK_LABEL_X, BANK_LABEL_W = 16, 88
 BANK_DEC_X = 112
@@ -3118,12 +3161,13 @@ BANK_ACT_W = 100
 
 # SOUND 页眉（P4-F Task 5；page_layout.h 的 SOUND_ROW_* 同名同值）：row 0 = ENGINE（鼓轨 =
 # KIT）x=16 w=288、row 1 = PRESET x=320 w=384；页面区相对 y=4 h=32 ⇒ 屏幕 y=76..108；左右各
-# 42px 是 ∓1 区、中段是标签（TAP miss）。行对象不建时（鼓轨的 PRESET 行）其矩形 TAP miss。
+# 42px 是 ∓1 区、中段是名字区（点开引擎/预置/kit 选择器，归 sound 场景）。行对象不建时（鼓轨的
+# PRESET 行）其矩形 TAP miss。
 SOUND_ROW_Y = 72 + 4
 SOUND_ROW_H = 32
 SOUND_ROW_ZONE = 42
 SOUND_ROWS = ((16, 288), (320, 384))
-SOUND_EST = 6144
+SOUND_EST = 8704            # 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行（= PARAM_EDIT_SUM_EST）
 
 
 def sound_row_xy(row: int, delta: int) -> tuple:
@@ -3131,12 +3175,6 @@ def sound_row_xy(row: int, delta: int) -> tuple:
     x, w = SOUND_ROWS[row]
     return (x + SOUND_ROW_ZONE // 2 if delta < 0 else x + w - SOUND_ROW_ZONE // 2,
             SOUND_ROW_Y + SOUND_ROW_H // 2)
-
-
-def sound_row_mid(row: int) -> tuple:
-    """SOUND 页眉行的标签中段（TAP miss）。"""
-    x, w = SOUND_ROWS[row]
-    return (x + w // 2, SOUND_ROW_Y + SOUND_ROW_H // 2)
 
 
 # SAMPLE 槽管理行（P4-D Task 8）：与 BANK 行同一底部带（页面区相对 y=552、44 高 ⇒
@@ -3294,6 +3332,16 @@ def bank_btn_probe(act: int) -> tuple:
     """bank 动作按钮的像素探针点（按钮内左侧 12px，避开居中文本的字形）。"""
     x = BANK_SAVE_X if act == 0 else BANK_ERASE_X
     return (x + 12, BANK_ROW_Y + BANK_ROW_H // 2)
+
+
+def bank_row_absent_probes(s: Session, img, what: str) -> None:
+    """仪表盘页「bank 行缺席」的像素判据（A10）。行隐藏时它原来那一带（页面区 y=76..120）被
+    卡片视口盖住——该带的 TAP 落在卡片标题行上（翻折叠位），**不是** miss，所以行缺席不再用
+    TAP/底色证明，而是断言 SAVE（绿）/ ERASE（橙）的按钮色在整带内为 0。"""
+    band = (BANK_SAVE_X, BANK_ROW_Y, BANK_ERASE_X + BANK_ACT_W, BANK_ROW_Y + BANK_ROW_H)
+    for name, rgb in (("SAVE", C_GREEN), ("ERASE", C_ORANGE)):
+        n = count_region(img, band, rgb, 16)
+        (s.ok if n == 0 else s.fail)(f"{what}：bank 带没有 {name} 按钮色（行缺席）：{n} px")
 
 
 def param_value(s: Session, key: str = "value") -> int:
@@ -3469,404 +3517,7 @@ def param_tap_step(s: Session, xy: tuple, slot: int, param_id: int, delta: int, 
     s.expect(rf"-> PARAM slot={slot} id={param_id} delta=[+-]1 value={want}", label)
 
 
-# GLOBAL 页「旋钮 0 弧线底（环顶）」探针按**工厂 BPM 的弧长**设计（环顶 12 点方向必须是面板
-# 底色）。BPM 高到一定程度后弧线会盖住那一点：同一个探针在 bpm=90/137 绿、140 红（实测）。
-# `STORE` 场景的最后一次自动存档是 bpm=140（⑪f），复位后 autosave_resume 会把它带进新会话
-# ——故本场景先把 BPM 归一到 TP 默认值（与 ENG_LEVEL_DEF 同一口径），否则同一条命令会随
-# 上一场景的状态时红时绿。
-PARAM_BPM_DEF = 90
-
-
-# chip 页（P4-F Task 4）：布局 = page_layout.c 的 MOD/SCALE/VOICE；chip 宽 = 11×字符数+16、
-# 间距 8、x0=16、y=4（页面区相对），与 page_params.c 的 CHIP_* / page_layout_chip_width 同源。
-# 顺序 = 首建顺序：MIX 两页先访问、EDIT 三页后访问（组作用域下后进的组销毁先前的；
-# 首建后的 UI MEM 断言针对最后访问的 EDIT 三页）
 LVGL_STACK_FLOOR = 2048         # LVGL 任务栈最小余量门禁（字节；栈 10,240，ADR-008 §8.10）
-
-CHIP_PAGES = {
-    # P4-F Task 5：GLOBAL / FX 改为 chip 页（012 §3：REV/CHO+MASTER、DRUMS、TEXTURE；SLICER、INSERT×2）
-    "global": [("GLO", 8), ("REV", 8), ("DRUMS", 4), ("TEXTURE", 7)],
-    "fx": [("FX", 8), ("SLICER", 4), ("INSERT", 4), ("INSERT 2", 1)],
-    "mod": [("ENV", 4), ("ENV DEST", 4), ("LFO", 4), ("LFO 2", 3), ("LFO DEST", 4)],
-    "scale": [("SEL", 4), ("SEL 2", 3), ("ARP", 4), ("ARP 2", 4)],
-    "voice": [("VOICE", 4), ("VOICE 2", 4), ("PATTERN", 4), ("FILTER", 4)],
-}
-CHIP_PAGE_ID = {"mod": 15, "scale": 16, "voice": 17, "global": 4, "fx": 5}
-CHIP_EST = 3584
-
-
-def chip_width(name: str) -> int:
-    return 11 * len(name) + 16
-
-
-def chip_center(page: str, c: int) -> tuple:
-    x = 16 + sum(chip_width(n) + 8 for n, _ in CHIP_PAGES[page][:c])
-    return (x + chip_width(CHIP_PAGES[page][c][0]) // 2, 72 + 4 + 16)
-
-
-def chip_slots(s: Session, page: str) -> dict:
-    """`UI <page> CHIP` 的逐槽行 → {slot: (id, label, locked)}；首行 chip= 也一并断言。"""
-    slots = {int(m.group(1)): (int(m.group(2)), m.group(3), int(m.group(4))) for m in
-             re.finditer(rf"UI {page} slot=(\d+) id=(\d+) label=\"([^\"]*)\" locked=(\d)",
-                         s.last)}
-    return slots
-
-
-def chip_param_cmd(page: str, pid: int, track: int) -> str:
-    """chip 槽的参数读命令：GLOBAL chip 是全局参数（`PARAM GLOBAL`），其余是选中轨参数。"""
-    return f"PARAM GLOBAL {pid}" if page == "global" else f"PARAM {pid}"
-
-
-def chip_label(s: Session, page: str, pid: int, track: int):
-    """chip 槽 label 的描述符来源（期望值不取自被测的旋钮显示）：GLOBAL = GP[]
-    （`ENG DESC global 0 <id>`），其余 = 选中轨的 `ENG DESC live <track> <id>`。"""
-    if page == "global":
-        s.cmd(f"ENG DESC global 0 {pid}")
-    else:
-        s.cmd(f"ENG DESC live {track} {pid}")
-    m = re.search(r'label="([^"]*)"', s.last)
-    return m.group(1) if m else None
-
-
-def param_chip_pages(s: Session) -> None:
-    """⑩ chip 页（P4-F Task 4 的 MOD/SCALE/VOICE + Task 5 的 GLOBAL/FX）：est/构建、每 chip
-    逐槽 label == 描述符、首槽 ± 回读、chip 行 TAP 与 console 同源、键盘、20 次切 chip 零
-    分配、鼓轨逐槽规则（FX chip 内混锁、GLOBAL 全开）、INSERT 标签随 ITYPE、FILTER 条件
-    chip。起点：轨 0（本场景已归一）；结束状态：轨 0、五页 chip 0、值回到基线。"""
-    s.cmd("UI tracks")
-    s.cmd("TAP 172 347")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"selected_track=(\d+)", 0, "⑩ 起点：选中轨 0")
-    for p in CHIP_PAGES:
-        s.cmd(f"UI {p}")
-        s.expect(rf"UI page={p} \({CHIP_PAGE_ID[p]}\)", f"⑩ UI {p}")
-        m = re.search(rf"页面构建 page={p.upper()}\({CHIP_PAGE_ID[p]}\) 池增量=(\d+)B 预算=(\d+)B "
-                      r"池剩余=\d+B 耗时=(\d+)ms", s.last)
-        if m is None:
-            s.ser.note(f"⑩ {p.upper()} 已建（本轮无构建日志）：delta 由 UI MEM 断言")
-        else:
-            delta, est, ms = (int(g) for g in m.groups())
-            (s.ok if delta <= est <= CHIP_EST and ms <= NAV_BUILD_BUDGET_MS else s.fail)(
-                f"⑩ {p.upper()} 首建 delta={delta}B 预算={est}B 耗时={ms}ms（delta ≤ est ≤ {CHIP_EST}）")
-        s.cmd(f"UI {p.upper()} CHIP 0")
-    mem = param_mem(s)
-    for p in CHIP_PAGES:
-        if p in ("global", "fx"):
-            continue    # MIX 组：组作用域下此刻已随 EDIT 的构建销毁，另在下面断言
-        st, est, delta = mem["pages"][CHIP_PAGE_ID[p]]
-        (s.ok if st == "built" and est == CHIP_EST and 0 < delta <= CHIP_EST else s.fail)(
-            f"⑩ UI MEM {p.upper()} state={st} est={est} delta={delta}")
-    (s.ok if mem["groups"]["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST else s.fail)(
-        f"⑩ UI MEM GROUP EDIT sum_est={mem['groups']['EDIT']['sum_est']}（期望 {PARAM_EDIT_SUM_EST:,}）")
-
-    # 每 chip：槽数、逐槽 label == 描述符、合成轨无锁定、首槽 TAP +/− 回读
-    for p, chips in CHIP_PAGES.items():
-        s.cmd(f"UI {p}")
-        for c, (cname, nslots) in enumerate(chips):
-            s.cmd(f"UI {p.upper()} CHIP {c}")
-            s.expect(rf"UI {p} chip={c}\r?\n", f"⑩ {p.upper()}·{cname} 选中（chip={c}）")
-            slots = chip_slots(s, p)
-            (s.ok if len(slots) == nslots else s.fail)(
-                f"⑩ {p.upper()}·{cname} 槽数 {len(slots)}（期望 {nslots}）")
-            bad = []
-            for k, (pid, label, locked) in sorted(slots.items()):
-                want = chip_label(s, p, pid, 0)
-                if locked != 0 or want is None or want != label:
-                    bad.append(f"slot{k}:id={pid} {label}/locked={locked} desc={want}")
-            (s.ok if not bad else s.fail)(
-                f"⑩ {p.upper()}·{cname} {len(slots)} 槽 label == 描述符且无锁定"
-                + ("" if not bad else f" 不符 {bad}"))
-            k0 = min(slots)
-            pid0 = slots[k0][0]
-            read = chip_param_cmd(p, pid0, 0)
-            s.cmd(read)
-            v0 = param_value(s)
-            mx = param_value(s, "max")
-            s.cmd("TAP %d %d" % param_knob_xy(k0))
-            s.expect(rf"-> PARAM slot={k0} focus", f"⑩ {p.upper()}·{cname} TAP 旋钮（焦点 slot={k0}）")
-            step = 1 if v0 < mx else -1
-            btn = PARAM_BTN_PLUS if step > 0 else PARAM_BTN_MINUS
-            s.cmd("TAP %d %d" % btn)
-            s.expect(rf"-> PARAM slot={k0} id={pid0} delta=[+-]1 value={v0 + step}",
-                     f"⑩ {p.upper()}·{cname} TAP {'+' if step > 0 else '−'}（写后回读 {v0 + step}）")
-            param_expect_value(s, read, v0 + step, f"⑩ {p.upper()}·{cname} 引擎回读")
-            s.cmd("TAP %d %d" % (PARAM_BTN_MINUS if step > 0 else PARAM_BTN_PLUS))
-            param_expect_value(s, read, v0, f"⑩ {p.upper()}·{cname} 回基线")
-            if p == "voice" and c == 3:
-                img = s.capture("task4-voice-filter")
-    s.cmd("UI mod")
-    img = s.capture("task4-mod-chip0")
-
-    # chip 行 TAP 与 console 同源（MOD 五个 chip 逐个点）+ 越界令牌
-    s.cmd("UI MOD CHIP 0")
-    for c, (cname, _) in enumerate(CHIP_PAGES["mod"]):
-        s.cmd("TAP %d %d" % chip_center("mod", c))
-        s.expect(rf"-> PARAMS mod chip={c} select", f"⑩ TAP chip「{cname}」")
-        s.cmd("UI MOD CHIP")
-        s.expect(rf"UI mod chip={c}\r?\n", f"⑩ console 读回 chip={c}（与 chip 行同源）")
-    s.cmd("UI MOD CHIP 5")
-    s.expect(r"UI ERR chip", "⑩ CHIP 5 越界 → UI ERR chip")
-    # GLOBAL / FX 的 chip 行 TAP 同样与 console 同源（MIX 组两页）
-    for p in ("global", "fx"):
-        s.cmd(f"UI {p}")
-        for c, (cname, _) in enumerate(CHIP_PAGES[p]):
-            s.cmd(f"TAP %d %d" % chip_center(p, c))
-            s.expect(rf"-> PARAMS {p} chip={c} select", f"⑩ TAP chip「{p.upper()}·{cname}」")
-        s.cmd(f"UI {p.upper()} CHIP 4")
-        s.expect(r"UI ERR chip", f"⑩ {p.upper()} 只有 4 个 chip：CHIP 4 → UI ERR chip")
-        s.cmd(f"UI {p.upper()} CHIP 0")
-        img = s.capture(f"task5-{p}-chip0")
-        # 像素点取 chip 左缘内 6px、文字区之上（chip 行 y=76..108，文字从 +6 起）
-        x0 = 16 + sum(chip_width(n) + 8 for n, _ in CHIP_PAGES[p][:0])
-        x1 = 16 + sum(chip_width(n) + 8 for n, _ in CHIP_PAGES[p][:1])
-        s.probe(img, f"⑩ {p.upper()} chip 行选中底色（第 1 个 chip）", x0 + 6, 79, C_YELLOW, 24)
-        s.probe(img, f"⑩ {p.upper()} chip 行未选中底色（第 2 个 chip）", x1 + 6, 79, C_PANEL_HI, 10)
-
-    # 键盘：LFO 2（3 槽）焦点 slot 2 → 右 = 环绕到 slot 0（跳过隐藏槽）；↑ 调值；ENTER +1
-    s.cmd("UI mod")
-    s.cmd("UI MOD CHIP 3")
-    s.cmd("TAP %d %d" % param_knob_xy(2))
-    s.expect(r"-> PARAM slot=2 focus", "⑩ 键盘：焦点 slot 2（LFO 2 只有 3 槽）")
-    s.cmd("UI MOD CHIP")
-    slots = chip_slots(s, "mod")
-    pid0 = slots[0][0]
-    s.cmd(f"PARAM {pid0}")
-    v0 = param_value(s)
-    s.cmd("KEY 0x4C down"); s.cmd("KEY 0x4C up")
-    s.cmd("KEY 0x3B down"); s.cmd("KEY 0x3B up")
-    param_expect_value(s, f"PARAM {pid0}", v0 + 1, "⑩ → 后 ↑ 调的是 slot 0（环绕且跳过隐藏槽）")
-    s.cmd("KEY 0x4B down"); s.cmd("KEY 0x4B up")
-    param_expect_value(s, f"PARAM {pid0}", v0, "⑩ ↓ 回基线")
-    s.cmd("KEY 0x3D down"); s.cmd("KEY 0x3D up")
-    param_expect_value(s, f"PARAM {pid0}", v0 + 1, "⑩ ENTER = 焦点槽 +1")
-    s.cmd("KEY 0x4B down"); s.cmd("KEY 0x4B up")
-    param_expect_value(s, f"PARAM {pid0}", v0, "⑩ 回基线")
-
-    # 20 次切 chip：零分配（pool_free 首末差 ≤128B）
-    for p, chips in CHIP_PAGES.items():
-        s.cmd(f"UI {p}")
-        s.cmd("UI MEM")
-        f0 = param_mem(s)["head"]["free"]
-        for i in range(20):
-            s.cmd(f"UI {p.upper()} CHIP {i % len(chips)}")
-        s.cmd("UI MEM")
-        f1 = param_mem(s)["head"]["free"]
-        (s.ok if abs(f1 - f0) <= 128 else s.fail)(
-            f"⑩ {p.upper()} 20 次切 chip pool_free {f0} → {f1}（Δ={f1 - f0:+d}B，|Δ| ≤128）")
-        s.cmd(f"UI {p.upper()} CHIP 0")
-
-    # INSERT 标签随 ITYPE（Task 3 的 live 描述符经 FX·INSERT chip 出现在 UI 上）：
-    # TYPE=5（CRUSH）⇒ BITS/RATE/LPF；写回原值后标签复原
-    s.cmd("UI fx")
-    s.cmd("UI FX CHIP 2")
-    base_labels = [chip_slots(s, "fx")[k][1] for k in range(4)]
-    s.cmd("PARAM 53")
-    itype0 = param_value(s)
-    s.cmd("PARAM 53 5")
-    s.cmd("UI FX CHIP 2")
-    slots = chip_slots(s, "fx")
-    got = [slots[k][1] for k in range(4)]
-    (s.ok if got[1:] == ["BITS", "RATE", "LPF"] and got != base_labels else s.fail)(
-        f"⑩ INSERT TYPE=5（CRUSH）⇒ 旋钮标签 {got}（期望 TYPE/BITS/RATE/LPF；基线 {base_labels}）")
-    s.cmd(f"PARAM 53 {itype0}")
-    s.cmd("UI FX CHIP 2")
-    slots = chip_slots(s, "fx")
-    (s.ok if [slots[k][1] for k in range(4)] == base_labels else s.fail)(
-        f"⑩ INSERT TYPE 回 {itype0} ⇒ 标签复原 {[slots[k][1] for k in range(4)]}")
-    s.cmd("UI FX CHIP 0")
-
-    # 鼓轨逐槽规则（012 §3）：VOICE 2 仅 PAN 可编辑、PATTERN 全可编辑、其余锁定；FX 页
-    # **逐槽**混锁（FX chip 内 TFLT/LEVEL/PAN 可编辑，SLICER/INSERT/INSERT 2 全可编辑）；
-    # GLOBAL 全部可编辑（含 DRUMS 的 DRCH）；FILTER 隐藏（那一格 TAP miss）
-    s.cmd("UI tracks")
-    s.cmd("TAP %d 347" % (24 + 3 * TRACKS_CARD_PITCH + 148))
-    s.cmd("STATE SNAP")
-    s.expect_int(r"selected_track=(\d+)", 3, "⑩ 选中鼓轨（轨 3）")
-    for p, want in (("voice", {0: [1, 1, 1, 1], 1: [1, 1, 0, 1], 2: [0, 0, 0, 0]}),
-                    ("mod", {0: [1] * 4, 1: [1] * 4, 2: [1] * 4, 3: [1] * 3, 4: [1] * 4}),
-                    ("scale", {0: [1] * 4, 1: [1] * 3, 2: [1] * 4, 3: [1] * 4}),
-                    ("fx", {0: [1, 1, 1, 1, 0, 0, 0, 1], 1: [0] * 4, 2: [0] * 4, 3: [0]}),
-                    ("global", {0: [0] * 8, 1: [0] * 8, 2: [0] * 4, 3: [0] * 7})):
-        s.cmd(f"UI {p}")
-        for c, locks in want.items():
-            s.cmd(f"UI {p.upper()} CHIP {c}")
-            slots = chip_slots(s, p)
-            got = [slots[k][2] for k in sorted(slots)]
-            (s.ok if got == locks else s.fail)(
-                f"⑩ 鼓轨 {p.upper()}·{CHIP_PAGES[p][c][0]} locked={got}（期望 {locks}）")
-    s.cmd("UI VOICE CHIP 3")
-    s.expect(r"UI ERR chip \(hidden\)", "⑩ 鼓轨 VOICE·FILTER 隐藏：CHIP 3 → UI ERR chip (hidden)")
-    s.cmd("TAP %d %d" % chip_center("voice", 3))
-    s.expect(r"TAP miss", "⑩ 鼓轨 FILTER 那一格 TAP miss")
-    s.cmd("UI voice")   # 上面的逐槽循环最后停在 GLOBAL：旋钮 TAP 必须落在 VOICE 页
-    s.expect(r"UI page=voice \(17\)", "⑩ 回 VOICE 页")
-    s.cmd("UI VOICE CHIP 1")
-    s.cmd("PARAM 39")
-    pan0 = param_value(s)
-    s.cmd("TAP %d %d" % param_knob_xy(2))
-    s.cmd("TAP %d %d" % PARAM_BTN_PLUS)
-    s.expect(rf"-> PARAM slot=2 id=39 delta=\+1 value={pan0 + 1}", "⑩ 鼓轨 PAN TAP +（可编辑）")
-    s.cmd("TAP %d %d" % PARAM_BTN_MINUS)
-    param_expect_value(s, "PARAM 39", pan0, "⑩ 鼓轨 PAN 回基线")
-    s.cmd("PARAM 43")
-    alloc0 = param_value(s)
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.cmd("TAP %d %d" % PARAM_BTN_PLUS)
-    s.expect(r"-> PARAM slot=0 locked", "⑩ 鼓轨 ALLOC（锁定槽）TAP + → locked")
-    param_expect_value(s, "PARAM 43", alloc0, "⑩ 锁定槽值不变")
-    img = s.capture("task4-voice-drum")
-    s.cmd("UI fx")
-    s.cmd("UI FX CHIP 0")
-    s.cmd("PARAM 33")
-    dist0 = param_value(s)
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.cmd("TAP %d %d" % PARAM_BTN_PLUS)
-    s.expect(r"-> PARAM slot=0 locked", "⑩ 鼓轨 FX·DIST（锁定槽）TAP + → locked")
-    param_expect_value(s, "PARAM 33", dist0, "⑩ 锁定槽 DIST 值不变")
-    s.cmd("UI FX CHIP 1")
-    s.cmd("PARAM 45")
-    slcr0 = param_value(s)
-    slcr_max = param_value(s, "max")
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    step = 1 if slcr0 < slcr_max else -1
-    s.cmd("TAP %d %d" % (PARAM_BTN_PLUS if step > 0 else PARAM_BTN_MINUS))
-    s.expect(rf"-> PARAM slot=0 id=45 delta=[+-]1 value={slcr0 + step}", "⑩ 鼓轨 SLICER·SLCR TAP（可编辑）")
-    s.cmd("TAP %d %d" % (PARAM_BTN_MINUS if step > 0 else PARAM_BTN_PLUS))
-    param_expect_value(s, "PARAM 45", slcr0, "⑩ SLCR 回基线")
-    img = s.capture("task5-fx-drum")
-    s.cmd("UI FX CHIP 3")
-    slots = chip_slots(s, "fx")
-    (s.ok if sorted(slots) == [0] and slots[0][0] == 57 and slots[0][2] == 0 else s.fail)(
-        f"⑩ 鼓轨 INSERT 2 = 单槽 IMIX(57) 可编辑：{slots}")
-    s.cmd("UI global")
-    s.cmd("UI GLOBAL CHIP 2")
-    slots = chip_slots(s, "global")
-    (s.ok if sorted(slots) == [0, 1, 2, 3] and [slots[k][0] for k in range(4)] == [24, 25, 26, 32]
-     and not any(v[2] for v in slots.values()) else s.fail)(
-        f"⑩ 鼓轨 GLOBAL·DRUMS id={[slots[k][0] for k in sorted(slots)]}（DRCH/DRLVL/DRREV/DRDLY）全可编辑")
-    s.cmd("PARAM GLOBAL 24")
-    ch0 = param_value(s)
-    ch_max = param_value(s, "max")
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    step = 1 if ch0 < ch_max else -1
-    s.cmd("TAP %d %d" % (PARAM_BTN_PLUS if step > 0 else PARAM_BTN_MINUS))
-    s.expect(rf"-> PARAM slot=0 id=24 delta=[+-]1 value={ch0 + step}", "⑩ 鼓轨 DRCH TAP（可编辑）")
-    param_expect_value(s, "PARAM GLOBAL 24", ch0 + step, "⑩ DRCH 引擎回读")
-    s.cmd("TAP %d %d" % (PARAM_BTN_MINUS if step > 0 else PARAM_BTN_PLUS))
-    param_expect_value(s, "PARAM GLOBAL 24", ch0, "⑩ DRCH 回基线")
-    img = s.capture("task5-global-drum")
-
-    # FILTER 条件 chip：DIGITAL 轨隐藏、生效 chip 回落到首个可见、回 ANALOG 再出现
-    s.cmd("UI tracks")
-    s.cmd("TAP 172 347")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"selected_track=(\d+)", 0, "⑩ 回轨 0")
-    s.cmd("UI voice")
-    s.cmd("UI VOICE CHIP 3")
-    s.expect(r"UI voice chip=3", "⑩ ANALOG 轨：FILTER 可选")
-    slots = chip_slots(s, "voice")
-    (s.ok if sorted(slots) == [0, 1, 2, 3] and [slots[k][0] for k in range(4)] == [58, 67, 68, 70]
-     else s.fail)(f"⑩ FILTER 槽 id {[slots[k][0] for k in sorted(slots)]}（期望 FTYPE + E4/E5/E7）")
-    s.cmd("ENG TRACK 0 1 0")
-    s.cmd("UI VOICE CHIP 3")
-    s.expect(r"UI ERR chip \(hidden\)", "⑩ DIGITAL 轨：FILTER 隐藏")
-    s.cmd("UI VOICE CHIP")
-    s.expect(r"UI voice chip=0", "⑩ FILTER 选中时换到 DIGITAL ⇒ 生效 chip 回落到首个可见")
-    s.cmd("TAP %d %d" % chip_center("voice", 3))
-    s.expect(r"TAP miss", "⑩ DIGITAL 轨 FILTER 那一格 TAP miss")
-    img = s.capture("task4-voice-digital")
-    s.cmd("ENG TRACK 0 0 0")
-    s.cmd("UI VOICE CHIP 3")
-    s.expect(r"UI voice chip=3", "⑩ 回 ANALOG：FILTER 再出现")
-    s.cmd("UI VOICE CHIP 0")
-    # ANALOG 引擎预置 0 的 E4/E5/E7 已由 `ENG TRACK 0 0 0` 复位（ANALOG 页的环顶前提同口径）
-    s.cmd("UI play")
-
-
-def param_sound_slot_labels(s: Session) -> None:
-    """SOUND 页在**引擎槽值**变化后重解析旋钮标签（终审 B-I1）。上游 `track_desc()` 把
-    id ≥ P_E0 交给引擎钩子，钩子读该轨自己的 p[]——PHYS 的 MODEL（P_E0）、NOISE 的 MODE
-    （P_E0）、LOFI 的 CHIP/MODE（P_E0/P_E1）换档，以及页眉 PRESET ± 换预置（改 p[]、不改
-    引擎），都会让其余槽的标签/格式跟着换（如 PHYS MODAL→SYMP：STRC/POS/BOW % → CHRD 枚举/
-    SYMP/BUZZ）。此前页面上下文键只含轨/引擎/锁定/ESYNC/ITYPE ⇒ 旋钮留着旧标签，直到换轨/
-    换引擎/离开 EDIT 组。判据：`UI SOUND CHIP` 的逐槽 label == `ENG DESC live <track> <id>`
-    （期望不取自被测的旋钮），同组内不切页。结束：轨 1 回 ANALOG 预置 0、选中轨 0。
-    **设备用例**：本函数在终审修复波写下，设备在 soak ⇒ 只做了语法检查，首次运行在 10c。"""
-    s.ser.note("⑫ SOUND 槽标签随引擎槽值变化（LOFI / PHYS / NOISE 的模式槽 + PRESET ±）")
-
-    def labels_ok(track: int, what: str) -> bool:
-        time.sleep(0.1)   # 重解析在下一个 30ms UI 拍落地：先等一拍再读旋钮正在显示的 label
-        s.cmd("UI SOUND CHIP")
-        slots = chip_slots(s, "sound")
-        bad = []
-        for k, (pid, label, locked) in sorted(slots.items()):
-            want = chip_label(s, "sound", pid, track)
-            if locked != 0 or want != label:
-                bad.append(f"slot{k}:id={pid} {label!r}/locked={locked} desc={want!r}")
-        (s.ok if sorted(slots) == list(range(8)) and not bad else s.fail)(
-            f"⑫ {what}：8 槽 label == ENG DESC live" + ("" if not bad else f" 不符 {bad}"))
-        return not bad
-
-    select_track(s, 1)
-    s.cmd("UI sound")
-    s.expect(r"UI page=sound \(6\)", "⑫ UI sound（轨 1）")
-    varied = None   # (engine, pid, value, labels_at_0) —— 一个会让标签变化的槽值，供预置用例用
-    for eng, name, pids in ((3, "LOFI", (63, 64)), (10, "PHYS", (63,)), (11, "NOISE", (63,))):
-        s.cmd(f"ENG TRACK 1 {eng} 0")
-        s.expect(rf"ENG TRACK k=1 engine={eng} preset=0 OK", f"⑫ 轨 1 = {name} 预置 0")
-        for pid in pids:
-            s.cmd(f"ENG DESC live 1 {pid}")
-            m = re.search(rf"id={pid} label=\"[^\"]*\" fmt=\d+ min=(-?\d+) max=(-?\d+)", s.last)
-            if m is None:
-                s.fail(f"⑫ {name} id={pid} 的描述符读不到（ENG DESC live）")
-                continue
-            vmax = int(m.group(2))
-            if vmax - int(m.group(1)) > 16:
-                s.fail(f"⑫ {name} id={pid} 范围 {m.group(1)}..{vmax} 过宽，本用例只扫 ≤16 档")
-                continue
-            base = None
-            for v in range(int(m.group(1)), vmax + 1):
-                s.cmd(f"PARAM {pid} {v}")
-                s.expect(rf"PARAM track=1 id={pid} value={v} applied={v}", f"⑫ {name} id={pid}={v}")
-                if not labels_ok(1, f"{name} id={pid}={v}"):
-                    continue
-                s.cmd("UI SOUND CHIP")
-                shown = chip_slots(s, "sound")
-                labs = tuple(shown[k][1] for k in sorted(shown))
-                if base is None:
-                    base = labs
-                elif labs != base and varied is None:
-                    varied = (eng, pid, v)
-            # 模式槽回 0，下一段从缺省起步
-            s.cmd(f"PARAM {pid} 0")
-    if varied is None:
-        s.ser.note("⑫ 三种引擎的模式槽都没让标签变化？（非判别——核对固件的引擎钩子）")
-
-    # 页眉 PRESET ±：换预置改 p[] 不改引擎——先回到那个会变标签的档，再经 TAP 换预置
-    if varied is not None:
-        eng, pid, v = varied
-        s.cmd(f"ENG TRACK 1 {eng} 0")
-        s.expect(rf"ENG TRACK k=1 engine={eng} preset=0 OK", "⑫ 回到有模式槽的引擎")
-        s.cmd(f"PARAM {pid} {v}")
-        s.expect(rf"PARAM track=1 id={pid} value={v} applied={v}", "⑫ 模式槽回到变标签的档")
-        if labels_ok(1, "预置换之前（模式槽已改）"):
-            discriminated = False
-            for step in range(3):
-                s.cmd("TAP %d %d" % sound_row_xy(1, +1))
-                s.expect(r'-> SOUND PRESET value=\d+ name="[^"]+" status="OK"', f"⑫ TAP PRESET +（{step + 1}）")
-                s.cmd(f"PARAM {pid}")
-                m = re.search(rf"PARAM track=1 id={pid} value=(-?\d+) min=", s.last)
-                if m is not None and int(m.group(1)) != v:
-                    discriminated = True
-                    break
-            (s.ok if discriminated else s.ser.note)(
-                "⑫ 换预置改了模式槽（下面的标签断言有判别力）" if discriminated else
-                "⑫ note：三张预置的模式槽都与手设值相同，本条的标签断言无判别力（仍须相等）")
-            labels_ok(1, "TAP PRESET + 之后（同组、同引擎、只改 p[]）")
-
-    s.cmd("ENG TRACK 1 0 0")
-    s.expect(r"ENG TRACK k=1 engine=0 preset=0 OK", "⑫ 收口：轨 1 回 ANALOG 预置 0")
-    select_track(s, 0)
 
 
 # ---------------------------------------------------------------- TOOLS（P4-F Task 6）---
@@ -4011,30 +3662,44 @@ def param_rec_config(s: Session) -> None:
 
 
 def param_step_keys(s: Session) -> None:
-    """STEP 页 EDIT 层步工具：MOD 页经 TAP 改参数 ⇒ last_param；Aa+k 锁到聚焦步、Aa+l 解锁、
+    """STEP 页 EDIT 层步工具：SOUND 仪表盘的焦点槽经键盘改参数 ⇒ last_param；Aa+k 锁到聚焦步、Aa+l 解锁、
     Aa+9 循环 fill 条件；不可锁参数 ⇒ NOT LOCKABLE；只有 TIE 的步同样可锁（R12）；本轨 LEN
     之外的步 ⇒ NO STEP（R12）；诊断冻结下加锁/解锁都回 FROZEN（锁保持）。本段新建的音符在
     收尾撤掉（只撤销自己建的）。"""
     s.ser.note("⑪ STEP 键盘参数锁 / fill 条件（Aa+k / Aa+l / Aa+9）")
     select_track(s, 0)
     ensure_window(s, 0, 16)
-    # MOD 页 chip 0 槽 0：TAP 旋钮设焦点、TAP 底部 ± 改值（CMD_SET_PARAM ⇒ 状态层记 last_param）
-    s.cmd("UI mod")
-    s.expect(r"UI page=mod \(15\)", "⑪ UI mod")
-    s.cmd("UI MOD CHIP 0")
-    m = re.search(r"UI mod slot=0 id=(\d+) label=\"([^\"]+)\"", s.last)
+    # SOUND 仪表盘 Envelope 卡槽 0（轨 0 的 ATK，与旧 MOD·ENV chip 的槽 0 同一个参数）：
+    # `UI SOUND FOCUS` 设焦点、键盘 ↑/↓ 细调 1（经状态层的 CMD_SET_PARAM ⇒ 记 last_param）。
+    # 折叠位是跨页面重建保留的 UI 局部态（折叠卡里的槽不可聚焦）：先全部展开。值改用引擎回读
+    # 断言（仪表盘 ↑/↓ 的回显归 sound 场景）。
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", "⑪ UI sound")
+    s.cmd("UI SOUND STATS")
+    m = re.search(r"collapsed=0x([0-9A-Fa-f]+)", s.last)
     if m is None:
-        raise InjectError(f"UI MOD CHIP 逐槽行缺失：{s.last!r}")
-    pid, label = int(m.group(1)), m.group(2)
+        raise InjectError(f"UI SOUND STATS 回显缺少 collapsed=：{s.last!r}")
+    for card in range(13):
+        if (int(m.group(1), 16) >> card) & 1:
+            s.cmd(f"UI SOUND CARDTOGGLE {card}")
+            s.expect(rf"UI SOUND CARDTOGGLE card={card} collapsed=0", f"⑪ 展开 card {card}（归一）")
+    s.cmd("UI SOUND CARD 2 SLOT 0")
+    m = re.search(r"UI SOUND SLOT card=2 slot=0 flat=(\d+) present=1 scope=0 id=(\d+) "
+                  r"label=\"([^\"]+)\"", s.last)
+    if m is None:
+        raise InjectError(f"UI SOUND CARD 2 SLOT 0（Envelope·ATK）的槽行缺失/不是轨道参数：{s.last!r}")
+    flat, pid, label = int(m.group(1)), int(m.group(2)), m.group(3)
+    s.cmd(f"UI SOUND FOCUS {flat}")
+    s.expect(rf"UI SOUND FOCUS flat={flat} card=2 slot=0 ", "⑪ SOUND Envelope 卡槽 0：设焦点")
     s.cmd(f"PARAM {pid}")
     v0, vmax = param_value(s), param_value(s, "max")
+    up, down = (0x3B, 0x4B) if v0 < vmax else (0x4B, 0x3B)   # ↑ / ↓
     step = 1 if v0 < vmax else -1
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "⑪ MOD 槽 0 旋钮：设焦点")
-    s.cmd("TAP %d %d" % (PARAM_BTN_PLUS if step > 0 else PARAM_BTN_MINUS))
-    s.expect(rf"-> PARAM slot=0 id={pid} delta=[+-]1 value={v0 + step}",
-             f"⑪ MOD 槽 0（{label}）TAP ± 经状态层写参数")
-    s.cmd(f"TAP %d %d" % (PARAM_BTN_MINUS if step > 0 else PARAM_BTN_PLUS))
+    s.cmd("KEY 0x%02X down" % up)
+    s.cmd("KEY 0x%02X up" % up)
+    param_expect_value(s, f"PARAM {pid}", v0 + step, f"⑪ SOUND 槽（{label}）键盘细调经状态层写参数")
+    s.cmd("KEY 0x%02X down" % down)
+    s.cmd("KEY 0x%02X up" % down)
     param_expect_value(s, f"PARAM {pid}", v0, f"⑪ {label} 回基线")
 
     s.cmd("UI step")
@@ -4196,8 +3861,9 @@ def param_tools(s: Session) -> None:
     song0, song_mode0 = session_once(s, "params.tools.song", song_state, "⑪ 歌曲顺序快照")
     s.ser.note(f"⑪ 入口歌曲：count={song0['count']} loop={song0['loop']} mode={song_mode0} "
                f"entries={sorted(song0['entry'].items())[:song0['count']]}")
-    h0, _ = proj_snapshot_open(s, "params.tools", 3, "⑪")
+    # 本段与 section D 都以轨 0 为工作态；必须在项目快照之前选轨，否则 D 的选轨会不同于快照。
     select_track(s, 0)
+    h0, _ = proj_snapshot_open(s, "params.tools", 3, "⑪")
     ensure_window(s, 0, 16)
     s.cmd("UI step")
     nav_set_focus(s, 0, 5)
@@ -4355,223 +4021,65 @@ def param_tools(s: Session) -> None:
 
 
 def run_params(s: Session) -> None:
-    """④ 参数页：GLOBAL/FX/SOUND 构建 + TAP ± / 键盘编辑生效 + 池水位 + 截屏。
+    """④ 参数页：SOUND 页眉/bank 行 + SAMPLE/DSYN/FM6P 编辑 + 池水位 + 截屏。
 
-    P4-D Task 8 起 SAMPLE 移入 **SYNTH 组**（SAMPLE/DSYN/FM6P）；P4-F Task 4 起 GLOBAL/FX 属
-    **MIX 组**（Σ est 7,168）；P4-F Task 5 起 ANALOG+FM6 两页由 **SOUND**（通用引擎页，页 id
-    沿用 6）取代 ⇒ EDIT = SOUND + chip 页 MOD/SCALE/VOICE（Σ est 16,896），页数 17；GLOBAL/FX
-    本任务也改为 chip 页。本场景按该组表断言：SOUND 的 12 引擎轮换（8 槽 label == `ENG DESC
-    live`）、页眉 ENGINE/PRESET ±（鼓轨 KIT 行、旋钮区锁定）、FM6 引擎才出现的 bank 行；
-    ⑩ 覆盖五张 chip 页（每 chip 槽 label == 描述符、首槽 ± 回读、chip 行 TAP、键盘、20 次
-    切 chip 零分配、鼓轨逐槽规则、INSERT 标签随 ITYPE、FILTER 条件 chip）。"""
-    # 归一到轨 0（三页都按选中轨显示；TRACKS 卡 0 = x=24+148, y=72+40+235）
-    s.cmd("UI tracks")
-    s.expect(r"UI page=tracks \(1\)", "UI tracks（归一选轨）")
-    s.cmd("TAP 172 347")
-    s.expect(r"-> TRACKS select track=0 CMD_SELECT_TRACK", "TAP 卡 0")
+    5B-1 起 SOUND 是卡片仪表盘、原 GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（EDIT = SOUND、
+    MIX = TOOLS，页表 13 页）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
+    退役页的 not_registered、页眉 ENGINE/PRESET ±（鼓轨 KIT 行）、FM6 引擎才出现的 bank 行；
+    SAMPLE/DSYN/FM6P（SYNTH 组）；TOOLS / TRANSPORT 的 REC 配置行 / STEP 键盘参数锁。"""
+    # 族页（GLOBAL/FX/MOD/SCALE/VOICE）与 SOUND 8 槽旋钮段的断言由 sound 场景接管（Task 8）。
+    # 归一前逐轨选中并拍三条合成轨的完整声音、全局与入口选中轨；PARAM 只读当前选中轨。
     s.cmd("STATE SNAP")
-    s.expect_int(r"selected_track=(\d+)", 0, "STATE SNAP selected_track=0")
-    # 引擎归一到 ANALOG 预置 0：上一轮会话（store 场景的工程载入 / autosave resume）
-    # 可能把选中轨留在别的引擎上——那样 ANALOG 页是**锁定态**（键盘 ↑/↓ 与 ± 被拒、
-    # 值为 "--"），本场景的 ANALOG 编辑断言会与布局无关地失败。引擎已经是 0 时该
-    # 命令可能无操作，故另把 FX 页旋钮 0（P_DIST）归零：环顶探针要求值为 0
-    # （弧线的 TEXT_DIM 指示弧不盖 12 点方向）。
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    eng0, vec0 = [], []
+    for track in range(3):
+        select_track(s, track)
+        eng0.append(sound_eng(s, track))
+        vec0.append(sound_read_vector(s))
+    glob0 = sound_read_globals(s)
+    # 前段的参数锁用例也改步：先保存真实入口，在进入 param_tools 前恢复并关闭外层括号。
+    # 逐轨读取会留下轨 2 选中，必须先回 entry_sel，否则快照里的选轨就是错的。
+    select_track(s, entry_sel)
+    ensure_stopped(s)
+    proj_snapshot_open(s, "params.entry", 3, "入口")
+    # 引擎归一到 ANALOG 预置 0：页眉 ± 的环绕断言（ENGINE − → NOISE、PRESET 的 808 DIRTY /
+    # 808 BOOM）按 ANALOG 的预置表写；上一轮会话（store 场景的工程载入 / autosave resume）
+    # 可能把轨 0 留在别的引擎上。引擎已经是 0 时该命令可能无操作。
+    select_track(s, 0)
     s.cmd("ENG TRACK 0 0 0")
     s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "归一轨 0 引擎 = ANALOG 预置 0")
-    s.cmd("PARAM 33 0")
-    s.expect(r"PARAM track=0 id=33 value=0 applied=0", "归一 FX DIST=0（环顶探针前提）")
-    # ANALOG 页旋钮 0/4 = WAVE/CUT：环顶探针与 CUT 的 ±1 都要求基线为 0（恢复的工程
-    # 可能让 CUT=127 钳位、指示弧盖住 12 点；CUT=127 时 ↑ 无法 +1）。
-    for pid in (63, 67):
-        s.cmd(f"PARAM {pid} 0")
-        s.expect(rf"PARAM track=0 id={pid} value=0 applied=0",
-                 f"归一 ANALOG id={pid}=0（环顶探针/±1 前提）")
-    # BPM 回到 TP 默认（截图探针的弧长前提，见 PARAM_BPM_DEF 的注释）
-    s.cmd(f"PARAM GLOBAL 0 {PARAM_BPM_DEF}")
-    param_expect_value(s, "PARAM GLOBAL 0", PARAM_BPM_DEF,
-                       f"归一 GLOBAL BPM={PARAM_BPM_DEF}（环顶探针的弧长前提）")
 
     mem0 = param_mem(s)
-    (s.ok if mem0["head"]["registered"] == 18 else s.fail)(
-        f"UI MEM registered=18（4 基础 + 4 EDIT + 3 MIX + 3 SYNTH + 2 FILE + SONG + SYSTEM；"
-        f"独立 FM6 页已删除、id 7 是空位；P4-F Task 6 加 TOOLS）实得 {mem0['head']['registered']}")
+    (s.ok if mem0["head"]["registered"] == 13 else s.fail)(
+        f"UI MEM registered=13（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + 2 FILE + SONG + SYSTEM；"
+        f"5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE，id 保留为不注册的枚举值；id 7 仍是空位）"
+        f"实得 {mem0['head']['registered']}")
 
-    # ---------- GLOBAL 页：BPM/SWING 经 TAP ± 与键盘 ↑/↓ ----------
-    s.cmd("UI global")
-    s.expect(r"UI page=global \(4\)", "UI global")
-    s.cmd("UI GLOBAL CHIP 0")
-    s.expect(r"UI global chip=0", "GLOBAL 的 GLO chip（= 原 8 槽；chip 选择是页内局部态）")
-    s.cmd("PARAM GLOBAL 0")
-    bpm0 = param_value(s)
-    s.cmd("PARAM GLOBAL 1")
-    swing0 = param_value(s)
-    s.ser.note(f"GLOBAL 基线 bpm={bpm0} swing={swing0}")
-
-    # 点旋钮 0 设焦点（与物理按下同一路径），再用 ± 细调
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "TAP 旋钮 0 设焦点")
-    if bpm0 < 240:
-        param_tap_step(s, PARAM_BTN_PLUS, 0, 0, +1, bpm0 + 1, "TAP +（GLOBAL BPM）")
-        param_expect_value(s, "PARAM GLOBAL 0", bpm0 + 1, "PARAM GLOBAL 0（+1）")
-        s.cmd("STATE SNAP")
-        s.expect_int(r"\bbpm=(\d+)", bpm0 + 1, "STATE SNAP bpm（+1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 0, 0, -1, bpm0, "TAP −（GLOBAL BPM）")
-        param_expect_value(s, "PARAM GLOBAL 0", bpm0, "PARAM GLOBAL 0（回到基线）")
-    else:  # 240 钳位态：先减再加
-        param_tap_step(s, PARAM_BTN_MINUS, 0, 0, -1, bpm0 - 1, "TAP −（BPM 240 钳位态）")
-        param_tap_step(s, PARAM_BTN_PLUS, 0, 0, +1, bpm0, "TAP +（回到 240）")
-
-    # 键盘：→ 焦点到槽 1（SWING），↑ 两次 +2、↓ 两次回基线
-    s.cmd("KEY 0x4C down")
-    s.cmd("KEY 0x4C up")
-    for _ in range(2):
-        s.cmd("KEY 0x3B down")
-        s.cmd("KEY 0x3B up")
-    param_expect_value(s, "PARAM GLOBAL 1", min(swing0 + 2, 100), "键盘 ↑×2（SWING）")
-    for _ in range(2):
-        s.cmd("KEY 0x4B down")
-        s.cmd("KEY 0x4B up")
-    param_expect_value(s, "PARAM GLOBAL 1", swing0, "键盘 ↓×2（SWING 回基线）")
-
-    # ---------- 物理触摸路径（合成事件）：按下不改值，相对拖拽改值 ----------
-    # BPM range 200：+90° = +67（270° 扫角 = 整个值域）。方向按基线取不撞钳位的一侧。
-    drag = 1 if bpm0 + 67 <= 240 else -1
-    drag_dx = 73 * drag
-    want_after = bpm0 + 67 * drag
-    knob_cmd(s, 0, "press", 0, -73, bpm0)  # 按下只设焦点 + 锚点，不改值
-    param_expect_value(s, "PARAM GLOBAL 0", bpm0, "按下不改值（PARAM GLOBAL 0）")
-    knob_cmd(s, 0, "drag", drag_dx, 0, want_after)  # +90°/-90° → +67/-67
-    param_expect_value(s, "PARAM GLOBAL 0", want_after, "相对拖拽改值（引擎真值）")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"\bbpm=(\d+)", want_after, "STATE SNAP bpm（拖拽后）")
-    knob_cmd(s, 0, "drag", 0, -73, bpm0)  # 拖回锚点角度 → 回基线
-    param_expect_value(s, "PARAM GLOBAL 0", bpm0, "拖回锚点（值回基线）")
-    # 环带外：中心按下不建锚点、内圈拖动被忽略（不跳值）
-    knob_cmd(s, 0, "press", 0, 0)
-    knob_cmd(s, 0, "drag", 73, 0)
-    param_expect_value(s, "PARAM GLOBAL 0", bpm0, "中心按下后拖拽被忽略（值不变）")
-    knob_cmd(s, 0, "press", 0, -73, bpm0)
-    knob_cmd(s, 0, "drag", 0, -40)  # 半径 40 < 55：环带外
-    param_expect_value(s, "PARAM GLOBAL 0", bpm0, "环带外拖动被忽略（值不变）")
-    # 焦点回到 SWING（截图探针按非焦点文本色断言）
-    s.cmd("TAP %d %d" % param_knob_xy(1))
-    s.expect(r"-> PARAM slot=1 focus", "TAP 旋钮 1 复位焦点")
-
-    img = s.capture("params-global")
-    s.probe(img, "页签选中（GLOBAL）", *C_TAB_GLOBAL, C_YELLOW)
-    s.probe(img, "PLAY 页签未选中", *C_TAB_PLAY, C_PANEL_HI, 10)
-    s.probe(img, "旋钮 0 弧线底（环顶）", 166, 158, C_PANEL_HI, 10)
-    s.probe(img, "− 按钮底", 1100, 78, C_PANEL_HI, 10)
-    s.probe(img, "+ 按钮底", 1258, 78, C_PANEL_HI, 10)
-    # 焦点在槽 1（上面的键盘用例），旋钮 0 的数值文本是 UI_TEXT_DIM
-    s.probe_region(img, "旋钮 0 数值文本（BPM 值）",
-                   (166 - 70 + 14, 230 - 80 + 64, 166 - 70 + 146, 230 - 80 + 96), C_TEXT_DIM, 16, 40)
-
-    mem1 = param_mem(s)
-    for pid, title in ((4, "GLOBAL"), (5, "FX"), (6, "SOUND")):
-        st, est, delta = mem1["pages"].get(pid, ("?", 0, 0))
-        if pid == 4:
-            (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-                f"UI MEM {title} state={st} delta={delta} est={est}（0<delta≤est）")
-
-    # ---------- FX 页：LEVEL（F_DB）经 TAP ±，ATK（F_TIME）经键盘 ----------
-    s.cmd("UI fx")
-    s.expect(r"UI page=fx \(5\)", "UI fx")
-    s.cmd("UI FX CHIP 0")
-    s.expect(r"UI fx chip=0", "FX 的 FX chip（= 原 8 槽；chip 选择是页内局部态）")
-    mem_fx = param_mem(s)
-    st, est, delta = mem_fx["pages"].get(5, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"UI MEM FX state={st} delta={delta} est={est}（0<delta≤est）")
-    s.cmd("PARAM 0")
-    level0 = param_value(s)
-    s.cmd("PARAM 1")
-    atk0 = param_value(s)
-    s.ser.note(f"FX 基线 level={level0} atk={atk0}")
-
-    # 槽 5 = LEVEL（行 1 列 1）：点旋钮设焦点后 ± 细调（0..127 钳位）
-    s.cmd("TAP %d %d" % param_knob_xy(5))
-    s.expect(r"-> PARAM slot=5 focus", "TAP 旋钮 5（LEVEL）设焦点")
-    if level0 < 127:
-        param_tap_step(s, PARAM_BTN_PLUS, 5, 0, +1, level0 + 1, "TAP +（FX LEVEL）")
-        s.cmd("STATE SNAP")
-        s.expect_int(r"param trk=0 .*?\blevel=(\d+)", level0 + 1, "STATE SNAP param level（+1）")
-        param_expect_value(s, "PARAM 0", level0 + 1, "PARAM 0（LEVEL +1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 5, 0, -1, level0, "TAP −（FX LEVEL）")
-        param_expect_value(s, "PARAM 0", level0, "PARAM 0（LEVEL 回基线）")
-    else:
-        s.ser.note("FX 基线 LEVEL=127（钳位态），跳过 +/− 断言")
-        s.ok("FX LEVEL 已在上限（127），钳位态不注入")
-
-    # 槽 7 = ATK（行 1 列 3）：键盘 ↑ 一次
-    s.cmd("TAP %d %d" % param_knob_xy(7))
-    s.expect(r"-> PARAM slot=7 focus", "TAP 旋钮 7（ATK）设焦点")
-    s.cmd("KEY 0x3B down")
-    s.cmd("KEY 0x3B up")
-    param_expect_value(s, "PARAM 1", min(atk0 + 1, 127), "键盘 ↑（FX ATK）")
-    s.cmd("KEY 0x4B down")
-    s.cmd("KEY 0x4B up")
-    param_expect_value(s, "PARAM 1", atk0, "键盘 ↓（FX ATK 回基线）")
-
-    img = s.capture("params-fx")
-    s.probe(img, "页签选中（FX）", *C_TAB_FX, C_YELLOW)
-    s.probe(img, "旋钮 0 弧线底（环顶）", 166, 158, C_PANEL_HI, 10)
-    s.probe_region(img, "旋钮 6 数值文本（PAN）",
-                   (param_knob_xy(6)[0] - 66, param_knob_xy(6)[1] - 16,
-                    param_knob_xy(6)[0] + 66, param_knob_xy(6)[1] + 16), C_TEXT_DIM, 16, 30)
-
-    # ---------- SOUND 页（P4-F Task 5：通用引擎页；轨 0 = ANALOG）：WAVE TAP ±、CUT 键盘；
-    # 切页保值；页眉 ENGINE/PRESET 三区对象；非 FM6 轨没有 bank 行 ----------
+    # ---------- SOUND 页（5B-1 卡片仪表盘；轨 0 = ANALOG）：console 别名、退役页 not_registered、
+    # 页眉 ENGINE/PRESET 三区对象、非 FM6 轨没有 bank 行 ----------
     s.cmd("UI sound")
     s.expect(r"UI page=sound \(6\)", "UI sound")
     mem_sound = param_mem(s)
     st, est, delta = mem_sound["pages"].get(6, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est <= SOUND_EST else s.fail)(
         f"UI MEM SOUND state={st} delta={delta} est={est}（0<delta≤est≤{SOUND_EST}）")
-    s.cmd("PARAM 63")
-    wave0 = param_value(s)
-    s.cmd("PARAM 67")
-    cut0 = param_value(s)
-    s.ser.note(f"SOUND/ANALOG 基线 wave={wave0} cut={cut0}")
-
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "TAP 旋钮 0（WAVE）设焦点")
-    if wave0 < 4:
-        param_tap_step(s, PARAM_BTN_PLUS, 0, 63, +1, wave0 + 1, "TAP +（SOUND WAVE）")
-        param_expect_value(s, "PARAM 63", wave0 + 1, "PARAM 63（WAVE +1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 0, 63, -1, wave0, "TAP −（SOUND WAVE）")
-        param_expect_value(s, "PARAM 63", wave0, "PARAM 63（WAVE 回基线）")
-    else:
-        s.ser.note("SOUND 基线 WAVE=4（钳位态）")
-
-    # 键盘：→×4 到槽 4（CUT），↑ 一次、↓ 一次
-    for _ in range(4):
-        s.cmd("KEY 0x4C down")
-        s.cmd("KEY 0x4C up")
-    s.cmd("KEY 0x3B down")
-    s.cmd("KEY 0x3B up")
-    param_expect_value(s, "PARAM 67", cut0 + 1, "键盘 ↑（SOUND CUT）")
-    s.cmd("KEY 0x4B down")
-    s.cmd("KEY 0x4B up")
-    param_expect_value(s, "PARAM 67", cut0, "键盘 ↓（SOUND CUT 回基线）")
-
-    # 切页保值：设 CUT=cut0+1 → 切 PLAY → 经 `UI analog` 别名切回 → 引擎真值仍在
-    if cut0 < 127:
-        s.cmd("KEY 0x3B down")
-        s.cmd("KEY 0x3B up")
-        param_expect_value(s, "PARAM 67", cut0 + 1, "SOUND CUT 设为 cut0+1")
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", "切 PLAY")
-        s.cmd("UI analog")
-        s.expect(r"UI page=sound \(6\)", "切回 SOUND（`UI analog` 是 SOUND 的 console 别名）")
-        param_expect_value(s, "PARAM 67", cut0 + 1, "切页往返后 CUT 保持（引擎真值重读）")
-        s.cmd("KEY 0x4B down")
-        s.cmd("KEY 0x4B up")
-        param_expect_value(s, "PARAM 67", cut0, "SOUND CUT 回基线")
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", "切 PLAY（别名对照）")
-        s.cmd("UI fm6")
-        s.expect(r"UI page=sound \(6\)", "切回 SOUND（`UI fm6` 是 SOUND 的 console 别名）")
+    (s.ok if mem_sound["groups"]["EDIT"]["built"] == 1
+     and mem_sound["groups"]["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST else s.fail)(
+        f"UI MEM EDIT built={mem_sound['groups']['EDIT']['built']} "
+        f"sum_est={mem_sound['groups']['EDIT']['sum_est']}（期望 1 / {PARAM_EDIT_SUM_EST:,}：5B-1 起 "
+        f"EDIT 只有 SOUND）")
+    # 切页保值：经 `UI analog` / `UI fm6` 两个别名切回都是 SOUND
+    s.cmd("UI play")
+    s.expect(r"UI page=play \(0\)", "切 PLAY")
+    s.cmd("UI analog")
+    s.expect(r"UI page=sound \(6\)", "切回 SOUND（`UI analog` 是 SOUND 的 console 别名）")
+    s.cmd("UI play")
+    s.expect(r"UI page=play \(0\)", "切 PLAY（别名对照）")
+    s.cmd("UI fm6")
+    s.expect(r"UI page=sound \(6\)", "切回 SOUND（`UI fm6` 是 SOUND 的 console 别名）")
+    for name, pid in (("global", 4), ("fx", 5), ("mod", 15), ("scale", 16), ("voice", 17)):
+        s.cmd(f"UI {name}")
+        s.expect(rf"UI ERR not_registered {pid}", f"UI {name}（5B-1 退役页）→ not_registered")
     s.cmd("UI unused")
     s.expect(r"UI ERR not_registered 7", "UI unused（空位 id 7）→ not_registered")
     s.cmd("UI")
@@ -4583,17 +4091,9 @@ def run_params(s: Session) -> None:
              "SOUND ENGINE −（ANALOG 环绕到 NOISE）")
     s.cmd("ENG SNAP")
     s.expect(r"ENG SNAP trk k=0 engine=11 preset=0 level=", "ENG SNAP 轨 0 = NOISE 预置 0")
-    s.cmd("UI SOUND CHIP")
-    slots = chip_slots(s, "sound")
-    (s.ok if sorted(slots) == list(range(8)) and slots[0][1] == chip_label(s, "sound", 63, 0)
-     and not any(v[2] for v in slots.values()) else s.fail)(
-        f"换引擎后 8 槽标签同拍换成 NOISE 引擎的（slot 0 = {slots.get(0, ('?', '?', 0))[1]}，"
-        f"8 槽 {[slots[k][1] for k in sorted(slots)]}）")
     s.cmd("TAP %d %d" % sound_row_xy(0, +1))
     s.expect(r'-> SOUND ENGINE value=0 name="ANALOG" status="OK"',
              "SOUND ENGINE +（NOISE 环绕回 ANALOG）")
-    s.cmd("TAP %d %d" % sound_row_mid(0))
-    s.expect(r"TAP miss", "SOUND ENGINE 行中段（标签）TAP miss")
     s.cmd("TAP %d %d" % sound_row_xy(1, +1))
     s.expect(r'-> SOUND PRESET value=1 name="808 DIRTY" status="OK"', "SOUND PRESET + → 预置 1")
     s.cmd("ENG SNAP")
@@ -4604,24 +4104,10 @@ def run_params(s: Session) -> None:
              "SOUND PRESET −（预置 0 环绕到 21）")
     s.cmd("TAP %d %d" % sound_row_xy(1, +1))
     s.expect(r'-> SOUND PRESET value=0 name="808 BOOM" status="OK"', "SOUND PRESET + 回预置 0")
-    s.cmd("TAP %d %d" % sound_row_mid(1))
-    s.expect(r"TAP miss", "SOUND PRESET 行中段 TAP miss")
 
-    # 环顶探针前提：PRESET ± 把预置 0 重新套用了一遍（WAVE/CUT 回到预置值，不一定还是
-    # 场景归一的 0）；把两个槽写回基线，指示弧才不盖 12 点方向（焦点仍在槽 4）
-    s.cmd(f"PARAM 63 {wave0}")
-    s.cmd(f"PARAM 67 {cut0}")
-    param_expect_value(s, "PARAM 63", wave0, "PRESET 往返后 WAVE 回基线（环顶探针前提）")
-    param_expect_value(s, "PARAM 67", cut0, "PRESET 往返后 CUT 回基线（环顶探针前提）")
-    s.cmd("TAP %d %d" % param_knob_xy(4))
-    s.expect(r"-> PARAM slot=4 focus", "焦点回槽 4（CUT；截图口径）")
     img = s.capture("params-sound")
-    s.probe(img, "页签选中（SOUND）", *C_TAB_ANALOG, C_YELLOW)
-    s.probe(img, "旋钮 0 弧线底（环顶）", 166, 158, C_PANEL_HI, 10)
-    s.probe(img, "旋钮 4 弧线底（行 1 环顶）", 166, 454, C_PANEL_HI, 10)
-    # 焦点在槽 4（CUT），旋钮 0 的 WAVE 枚举名 + 值为 UI_TEXT_DIM
-    s.probe_region(img, "旋钮 0 数值文本（WAVE 枚举名）",
-                   (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
+    s.probe(img, "组签选中（EDIT）", *C_TAB_EDIT, C_YELLOW)
+    s.probe(img, "子签槽 0 为空（EDIT 单页组）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
     # 页眉两行（ENGINE / PRESET 三区对象）：行底色、名字列强调色、上下文行灰字
     s.probe(img, "ENGINE 行底色", 16 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
     s.probe(img, "PRESET 行底色", 320 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
@@ -4632,27 +4118,13 @@ def run_params(s: Session) -> None:
                    (320 + 130, SOUND_ROW_Y + 4, 320 + 384 - 54, SOUND_ROW_Y + 32), C_YELLOW, 24, 12)
     s.probe_region(img, "上下文行（SOUND · TRACK 1，灰字）",
                    (720, SOUND_ROW_Y + 4, 1080, SOUND_ROW_Y + 32), C_TEXT_DIM, 32, 12)
-    # A10：非 FM6 轨没有 bank 行——底部带的 SAVE/ERASE/槽 ± 坐标一律 TAP miss
-    for what, xy in (("SAVE", bank_act_xy(0)), ("ERASE", bank_act_xy(2)),
-                     ("槽 −", bank_slot_btn_xy(-1)), ("槽 +", bank_slot_btn_xy(+1))):
-        s.cmd("TAP %d %d" % xy)
-        s.expect(r"TAP miss", f"SOUND（ANALOG 轨）bank 带「{what}」TAP miss（行缺席）")
-    s.probe(img, "bank 带 SAVE 按钮处是页面背景（行缺席）", *bank_btn_probe(0), C_BG, 10)
+    # A10：非 FM6 轨没有 bank 行（仪表盘页上行缺席 = 卡片视口盖住那一带，见 bank_row_absent_probes）
+    bank_row_absent_probes(s, img, "SOUND（ANALOG 轨）")
 
-    # ---------- 鼓轨：页眉换成单行 KIT（写 P_E0）、旋钮区锁定（UI KNOB 独立令牌） ----------
+    # ---------- 鼓轨：页眉换成单行 KIT（写 P_E0）、没有 PRESET 行、bank 行隐藏 ----------
     select_track(s, 3)
     s.cmd("UI sound")
     s.expect(r"UI page=sound \(6\)", "UI sound（轨 3 = 鼓轨）")
-    s.cmd("UI SOUND CHIP")
-    slots = chip_slots(s, "sound")
-    (s.ok if sorted(slots) == list(range(8)) and slots[0][0] == 63 and slots[0][1] == "KIT"
-     and all(v[2] == 1 for v in slots.values())
-     and all(slots[k][1] == "-" for k in range(1, 8)) else s.fail)(
-        f"鼓轨 SOUND 逐槽 {slots}（期望 slot 0 = KIT 描述符、其余无控件，全部锁定）")
-    knob_locked(s, 0, "press", 0, -73)
-    knob_locked(s, 0, "drag", 73, 0)
-    s.cmd("TAP %d %d" % PARAM_BTN_PLUS)
-    s.expect(r"-> PARAM slot=0 locked", "鼓轨 SOUND TAP + 回 locked")
     s.cmd("PARAM 63")
     kit0 = param_value(s)
     kit_max = param_value(s, "max")
@@ -4667,43 +4139,26 @@ def run_params(s: Session) -> None:
     for d in (-1, +1):
         s.cmd("TAP %d %d" % sound_row_xy(1, d))
         s.expect(r"TAP miss", f"鼓轨没有 PRESET 行：其 {'+' if d > 0 else '−'} 区 TAP miss")
-    s.cmd("TAP %d %d" % bank_act_xy(0))
-    s.expect(r"TAP miss", "鼓轨：bank 行隐藏（没有引擎）⇒ TAP SAVE miss")
     img = s.capture("params-sound-drum")
+    bank_row_absent_probes(s, img, "鼓轨 SOUND")
     s.probe_region(img, "鼓轨页眉红字（SOUND · TRACK 4 (DRUM) — NO SOUND）",
                    (320, SOUND_ROW_Y + 4, 1080, SOUND_ROW_Y + 32), C_ERROR, 16, 200)
     s.probe(img, "KIT 行底色（row 0 仍在）", 16 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
     s.probe(img, "PRESET 行矩形左上角是页面背景（行缺席）", 320 + 3, SOUND_ROW_Y + 4, C_BG, 10)
 
-    # ---------- SOUND 随选中轨引擎换标签：12 引擎轮换（轨 1），8 槽 label == ENG DESC live ----------
-    select_track(s, 1)
-    s.cmd("UI sound")
-    s.expect(r"UI page=sound \(6\)", "UI sound（轨 1）")
-    for e in range(12):
-        s.cmd(f"ENG TRACK 1 {e} 0")
-        time.sleep(0.1)   # 换引擎后的标签重解析在下一个 30ms UI 拍落地：先等一拍再读旋钮
-        s.cmd("UI SOUND CHIP")
-        slots = chip_slots(s, "sound")
-        bad = []
-        for k, (pid, label, locked) in sorted(slots.items()):
-            want_label = chip_label(s, "sound", pid, 1)
-            if locked != 0 or want_label != label:
-                bad.append(f"slot{k}:id={pid} {label}/locked={locked} desc={want_label}")
-        (s.ok if sorted(slots) == list(range(8)) and not bad else s.fail)(
-            f"SOUND 引擎 {e:2d}：8 槽 label == ENG DESC live 且无锁定"
-            + ("" if not bad else f" 不符 {bad}"))
-
     # ---------- 页眉 ENGINE / PRESET ±（轨 1）：环绕、ENG SNAP 真值、FM6 才出现的 bank 行 ----------
+    select_track(s, 1)
     s.cmd("ENG TRACK 1 9 0")
     s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "归一轨 1 = FM6 预置 0")
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", "UI sound（轨 1）")
     s.cmd("TAP %d %d" % sound_row_xy(0, -1))
     s.expect(r'-> SOUND ENGINE value=8 name="GRAIN" status="OK"',
              "SOUND ENGINE −（FM6 → GRAIN；预置回 0）")
     s.cmd("ENG SNAP")
     s.expect(r"ENG SNAP trk k=1 engine=8 preset=0 level=", "ENG SNAP 轨 1 = GRAIN 预置 0")
-    for what, xy in (("SAVE", bank_act_xy(0)), ("槽 +", bank_slot_btn_xy(+1))):
-        s.cmd("TAP %d %d" % xy)
-        s.expect(r"TAP miss", f"GRAIN 轨 bank 带「{what}」TAP miss（行缺席）")
+    img = s.capture("params-sound-grain")
+    bank_row_absent_probes(s, img, "GRAIN 轨 SOUND")
     s.cmd("TAP %d %d" % sound_row_xy(0, +1))
     s.expect(r'-> SOUND ENGINE value=9 name="FM6" status="OK"', "SOUND ENGINE +（GRAIN → FM6）")
     s.cmd("TAP %d %d" % bank_slot_btn_xy(-1))
@@ -4720,6 +4175,10 @@ def run_params(s: Session) -> None:
              "SOUND PRESET −（FM6 预置 0 环绕到 7）")
     s.cmd("TAP %d %d" % sound_row_xy(1, +1))
     s.expect(r'-> SOUND PRESET value=0 name="[A-Z0-9 ]+" status="OK"', "SOUND PRESET + 回预置 0")
+    # bank 行在仪表盘页挪到页眉下方（BANK_ROW_Y）：SAVE 绿 / ERASE 橙
+    img = s.capture("params-sound-bank")
+    s.probe(img, "BANK 行 SAVE 按钮底（绿）", *bank_btn_probe(0), C_GREEN)
+    s.probe(img, "BANK 行 ERASE 按钮底（橙）", *bank_btn_probe(2), C_ORANGE)
     # bank 行 SAVE / ERASE 往返（槽 0；SAVE 的字节与 console 的 LIVE 一致）
     s.cmd("STORE BANK ERASE 0")
     s.expect(r"(^BANK 0 ERASED\r?$)|(^STORE ERR empty\r?$)", "归一 bank 槽 0（空）")
@@ -4734,79 +4193,6 @@ def run_params(s: Session) -> None:
     s.cmd("TAP %d %d" % bank_act_xy(2))
     s.expect(r'-> BANK slot=0 action=erase status="ERASE OK"', "FM6 轨 TAP BANK ERASE → ERASE OK")
     store_cmd(s, "STORE BANK GET 0", r"^STORE ERR empty\r?$", "TAP ERASE 后 GET 0 → empty")
-    s.cmd("ENG TRACK 1 9 0")
-    s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "FM6 工厂预置 0（ALG 用例的基线）")
-
-    # ---------- SOUND 页随 FM6 引擎（ENGINES[9]->edit[0..7]）：ALG 33 名、宏编辑生效 ----------
-    s.cmd("UI sound")
-    s.expect(r"UI page=sound \(6\)", "UI sound（轨 1 = FM6 引擎）")
-    s.cmd("ENG DESC engine 9 0")
-    s.expect(r'label="ALG" fmt=\d+ min=0 max=32 def=0 unit="[^"]*" enums=33 first="PAT" last="32"',
-             "ENG DESC FM6 ALG：33 名（PAT..32）")
-    s.cmd("UI SOUND CHIP")
-    s.expect(r'UI sound slot=0 id=63 label="ALG" locked=0',
-             "SOUND 在 FM6 引擎上的 slot 0 = ALG（live 描述符 = 引擎 edit[0]）")
-    s.cmd("PARAM 63 0")  # ALG=0：环顶探针不被指示弧盖住（恢复的工程可能 ALG>0）
-    s.expect(r"PARAM track=1 id=63 value=0 applied=0", "归一 FM6 ALG=0（环顶探针前提）")
-    s.cmd("PARAM 63")
-    alg0 = param_value(s)
-    s.cmd("PARAM 64")
-    fb0 = param_value(s)
-    s.ser.note(f"FM6 基线 alg={alg0} fb={fb0}")
-
-    # 焦点槽 0（ALG）：名称用 UI_ACCENT、数值用 UI_TEXT——先 TAP 定型再截屏
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "TAP 旋钮 0（ALG）设焦点")
-    img = s.capture("params-sound-fm6")
-    s.probe(img, "页签选中（SOUND，FM6 引擎）", *C_TAB_ANALOG, C_YELLOW)
-    s.probe(img, "PLAY 页签未选中", *C_TAB_PLAY, C_PANEL_HI, 10)
-    s.probe(img, "旋钮 0 弧线底（环顶）", 166, 158, C_PANEL_HI, 10)
-    s.probe_region(img, "旋钮 0 数值文本（ALG 枚举名）", (100, 214, 232, 246), C_TEXT, 16, 30)
-    s.probe_region(img, "ENGINE 行名字列（FM6，UI_ACCENT）",
-                   (16 + 130, SOUND_ROW_Y + 4, 16 + 288 - 54, SOUND_ROW_Y + 32), C_YELLOW, 24, 12)
-    # bank 行随 FM6 引擎出现：SAVE 绿 / ERASE 橙
-    s.probe(img, "BANK 行 SAVE 按钮底（绿）", *bank_btn_probe(0), C_GREEN)
-    s.probe(img, "BANK 行 ERASE 按钮底（橙）", *bank_btn_probe(2), C_ORANGE)
-
-    # TAP ± 细调（ALG F_INT 0..32）
-    if alg0 < 32:
-        param_tap_step(s, PARAM_BTN_PLUS, 0, 63, +1, alg0 + 1, "TAP +（FM6 ALG）")
-        param_expect_value(s, "PARAM 63", alg0 + 1, "PARAM 63（ALG +1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 0, 63, -1, alg0, "TAP −（FM6 ALG 回基线）")
-        param_expect_value(s, "PARAM 63", alg0, "PARAM 63（ALG 回基线）")
-    else:
-        s.ser.note("FM6 基线 ALG=32（钳位态），跳过 +/− 断言")
-
-    # 触摸路径：按下不改值；+90°（270°=整值域）→ +11（range 33）
-    drag = 1 if alg0 <= 21 else -1
-    knob_cmd(s, 0, "press", 0, -73, alg0)
-    param_expect_value(s, "PARAM 63", alg0, "按下不改值（FM6 ALG）")
-    knob_cmd(s, 0, "drag", 73 * drag, 0, alg0 + 11 * drag)
-    param_expect_value(s, "PARAM 63", alg0 + 11 * drag, "相对拖拽改 ALG（引擎真值）")
-    knob_cmd(s, 0, "drag", 0, -73, alg0)
-    param_expect_value(s, "PARAM 63", alg0, "拖回锚点（ALG 回基线）")
-
-    # 键盘：→ 到槽 1（FB，-7..7），↑/↓ ±1
-    s.cmd("KEY 0x4C down")
-    s.cmd("KEY 0x4C up")
-    s.cmd("KEY 0x3B down")
-    s.cmd("KEY 0x3B up")
-    param_expect_value(s, "PARAM 64", min(fb0 + 1, 7), "键盘 ↑（FM6 FB）")
-    s.cmd("KEY 0x4B down")
-    s.cmd("KEY 0x4B up")
-    param_expect_value(s, "PARAM 64", fb0, "键盘 ↓（FM6 FB 回基线）")
-
-    # 改值态截屏：ALG=12（枚举名 "12"）；焦点回槽 0（键盘用例把它移到了槽 1）
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "TAP 旋钮 0 复位焦点（改值态截屏）")
-    s.cmd("PARAM 63 12")
-    s.expect(r"PARAM track=1 id=63 value=12 applied=12", "PARAM 63 12（FM6 ALG 改值态）")
-    img = s.capture("params-fm6-alg")
-    s.probe(img, "页签选中（SOUND，FM6 改值态）", *C_TAB_ANALOG, C_YELLOW)
-    s.probe(img, "旋钮 0 弧线底（改值态）", 166, 158, C_PANEL_HI, 10)
-    s.probe_region(img, "旋钮 0 数值文本（ALG=12）", (100, 214, 232, 246), C_TEXT, 16, 30)
-    s.cmd(f"PARAM 63 {alg0}")
-    s.expect(rf"PARAM track=1 id=63 value={alg0} applied={alg0}", "FM6 ALG 回基线")
 
     # ---------- SAMPLE 页（SYNTH 组首个子页；ENGINES[4]->edit[0..7]，空槽 5/7 不建旋钮） ----------
     s.cmd("ENG TRACK 1 4 0")
@@ -5018,9 +4404,9 @@ def run_params(s: Session) -> None:
         f"UI MEM SYNTH build_ms={gs['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
     # ---------- 池水位：组作用域（ADR-005 §3/§5；DI-19 收口口径） ----------
-    # 中途 select_track(1) 走过 UI tracks（跨组）⇒ EDIT 的 GLOBAL/FX/ANALOG 已被销毁，
-    # 之后 UI fm6 重建 FM6；再进 SYNTH（SAMPLE/DSYN/FM6P）时 EDIT 组（含 FM6）全部
-    # 销毁。离开 SYNTH 后 built 必须回 0（含原当前页）；每页 delta ≤ est 已各自断言。
+    # 中途 select_track(1) 走过 UI tracks（跨组）⇒ EDIT 的 SOUND 已被销毁；进 SYNTH
+    # （SAMPLE/DSYN/FM6P）时 EDIT 组全部销毁。离开 SYNTH 后 built 必须回 0（含原当前页）；
+    # 每页 delta ≤ est 已各自断言。
     select_track(s, 0)
     mem_left = param_mem(s)
     (s.ok if mem_left["groups"]["SYNTH"]["built"] == 0
@@ -5040,47 +4426,39 @@ def run_params(s: Session) -> None:
         f"{mem_play['head']['built']}（期望 1 / 1）")
     s.cmd("UI transport")
     s.cmd("UI step")
-    s.cmd("UI fx")
-    s.cmd("UI global")
+    s.cmd("UI tools")
     mem_mix = param_mem(s)
     gm = mem_mix["groups"]
-    (s.ok if mem_mix["head"]["built"] == 2 and gm["MIX"]["built"] == 2
+    (s.ok if mem_mix["head"]["built"] == 1 and gm["MIX"]["built"] == 1
      and gm["MIX"]["sum_est"] == PARAM_MIX_SUM_EST else s.fail)(
         f"UI MEM built={mem_mix['head']['built']} / MIX built={gm['MIX']['built']} "
-        f"sum_est={gm['MIX']['sum_est']}（期望 2 / 2 / {PARAM_MIX_SUM_EST:,}：GLOBAL+FX+TOOLS 属 MIX，"
-        f"TOOLS 此刻未建；PLAY 已随跨组销毁）")
+        f"sum_est={gm['MIX']['sum_est']}（期望 1 / 1 / {PARAM_MIX_SUM_EST:,}：5B-1 起 MIX 只有 "
+        f"TOOLS；PLAY/SEQ 已随跨组销毁）")
     s.cmd("UI sound")
-    s.cmd("UI mod")
-    s.cmd("UI scale")
-    s.cmd("UI voice")
     mem3 = param_mem(s)
     g3 = mem3["groups"]
-    (s.ok if mem3["head"]["built"] == 4 and g3["EDIT"]["built"] == 4 else s.fail)(
+    (s.ok if mem3["head"]["built"] == 1 and g3["EDIT"]["built"] == 1 else s.fail)(
         f"UI MEM built={mem3['head']['built']} / EDIT built={g3['EDIT']['built']}"
-        f"（期望 4 / 4：只有当前组 EDIT 的四页常驻）")
+        f"（期望 1 / 1：5B-1 起只有当前组 EDIT 的 SOUND 常驻）")
     (s.ok if all(g3[g]["built"] == 0 for g in ("PLAY", "TRACKS", "MIX", "SYNTH", "SEQ", "SONG",
                                                "FILE")) else s.fail)(
         "UI MEM 非当前组 built=0（"
         + " ".join(f"{g}={g3[g]['built']}" for g in ("PLAY", "TRACKS", "MIX", "SYNTH", "SEQ", "SONG",
                                                     "FILE")) + "）")
     # 组作用域后的池余量必须显著高于九页平铺的 2.2–2.7KB（DI-19 的池悬崖），
-    # 取 ≥20KB 作为回归下界：EDIT 组 Σdelta 实测 ≈17KB，base 重测后见证据文件。
+    # 取 ≥20KB 作为回归下界：base 重测后见证据文件。
     (s.ok if mem3["head"]["free"] >= 20480 else s.fail)(
         f"UI MEM pool_free={mem3['head']['free']}（组作用域后 ≥20KB，DI-19 收口）")
-    # EDIT Σ est = SOUND 6,144（8 旋钮 + 页眉两行 + 常驻隐藏的 bank 行）+ MOD/SCALE/VOICE
-    # 3×3,584（P4-F Task 4 的 chip 页）= 16,896（P4-F Task 5：SOUND 取代 ANALOG+FM6）。
+    # EDIT Σ est = SOUND 8,704（卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）
     (s.ok if g3["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST else s.fail)(
-        f"UI MEM EDIT sum_est={g3['EDIT']['sum_est']}"
-        f"（期望 {PARAM_EDIT_SUM_EST:,} = 6144 + 3×3584）")
+        f"UI MEM EDIT sum_est={g3['EDIT']['sum_est']}（期望 {PARAM_EDIT_SUM_EST:,}）")
     (s.ok if 0 < g3["EDIT"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"UI MEM EDIT build_ms={g3['EDIT']['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
-    # 有序对峰值（ADR-005 §5；P4-F Task 5 的新组合）：源组全建 → 跨组首建目标页，构建日志的
-    # 池剩余 ≥ 4,096（EDIT→STEP 是最小的一对：SOUND 6,144 + 三张 chip 页 + STEP 23,040）。
-    for label, src, dst in (("EDIT 全建 → STEP", ("sound", "mod", "scale", "voice"), "step"),
-                            ("MIX 全建 → STEP", ("global", "fx", "tools"), "step"),
-                            ("SEQ 全建 → MIX（GLOBAL）", ("step", "transport"), "global"),
-                            ("SEQ 全建 → MIX（FX）", ("step", "transport"), "fx"),
+    # 有序对峰值（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志的池剩余 ≥ 4,096
+    # （EDIT/MIX 自 5B-1 起是单页组；全矩阵见 nav ⑩）。
+    for label, src, dst in (("EDIT 全建 → STEP", ("sound",), "step"),
+                            ("MIX 全建 → STEP", ("tools",), "step"),
                             ("SEQ 全建 → MIX（TOOLS）", ("step", "transport"), "tools")):
         for p in src:
             s.cmd(f"UI {p}")
@@ -5092,31 +4470,26 @@ def run_params(s: Session) -> None:
     # LVGL 任务栈余量（Task 5 评审 R10）：高水位是累计最小值，覆盖到此为止的 30ms 拍、
     # TAB/切页构建与渲染（控件回调跑在同一任务，但 TAP 注入在 console 任务，量不到）。
     lv = param_mem(s)["head"]["lvgl_stack_free"]
-    s.ser.note(f"UI MEM lvgl_stack_free={lv}B（SOUND/GLOBAL/FX 段之后；门禁 ≥{LVGL_STACK_FLOOR}）")
+    s.ser.note(f"UI MEM lvgl_stack_free={lv}B（SOUND/SYNTH 段之后；门禁 ≥{LVGL_STACK_FLOOR}）")
     (s.ok if lv >= LVGL_STACK_FLOOR else s.fail)(
         f"LVGL 任务栈最小余量 lvgl_stack_free={lv}B（≥{LVGL_STACK_FLOOR}）")
-
-    param_chip_pages(s)
-    # 终审 B-I1：SOUND 的槽标签随引擎槽值（模式槽 / 换预置）重解析
-    param_sound_slot_labels(s)
 
     # P4-F Task 6：TOOLS 页 / TRANSPORT 的 REC 配置行 / STEP 页键盘参数锁与 fill 条件
     param_rec_config(s)
     param_step_keys(s)
+    proj_snapshot_close(s, "params.entry", 3, "入口")
     param_tools(s)
-    # 段落之后的 TOOLS 池水位（上面的有序对已各建过一次；这里在 MIX 组内复核 Σ est）
-    s.cmd("UI global")
-    s.cmd("UI fx")
+    # 段落之后的 TOOLS 池水位（上面的有序对已建过一次；这里在 MIX 组内复核 Σ est）
     s.cmd("UI tools")
     mem_t = param_mem(s)
     gt = mem_t["groups"]["MIX"]
     tt = mem_t["pages"][18]
-    (s.ok if gt["built"] == 3 and gt["sum_est"] == PARAM_MIX_SUM_EST and tt[0] == "built"
+    (s.ok if gt["built"] == 1 and gt["sum_est"] == PARAM_MIX_SUM_EST and tt[0] == "built"
      and tt[1] == TOOLS_EST and 0 < tt[2] <= TOOLS_EST
      and 0 < gt["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑪ UI MEM TOOLS state={tt[0]} est={tt[1]} delta={tt[2]} / MIX built={gt['built']} "
         f"sum_est={gt['sum_est']} build_ms={gt['build_ms']}（期望 built / {TOOLS_EST} / "
-        f"0<delta≤est / 3 / {PARAM_MIX_SUM_EST:,} / ≤{NAV_BUILD_BUDGET_MS}）")
+        f"0<delta≤est / 1 / {PARAM_MIX_SUM_EST:,} / ≤{NAV_BUILD_BUDGET_MS}）")
 
     # FILE 页不是参数页：`UI KNOB` 必须回文档化的 UI ERR not_params（Task 14 终审：
     # 旧判定只排除 page < GLOBAL，PROJECTS(9)/PRESETS(10) 会掉进旋钮路径）。
@@ -5131,7 +4504,20 @@ def run_params(s: Session) -> None:
     (s.ok if lv_end >= LVGL_STACK_FLOOR else s.fail)(
         f"LVGL 任务栈最小余量（全场景）lvgl_stack_free={lv_end}B（≥{LVGL_STACK_FLOOR}）")
 
-    # 复位：PLAY 页、轨 0（脚本可重复运行）
+    # 复位：三条合成轨的完整声音、全局与入口选中轨，再回 PLAY 页（入口 hash 不因场景改变）
+    for track in range(3):
+        select_track(s, track)
+        if sound_eng(s, track) != eng0[track]:
+            s.cmd(f"ENG TRACK {track} {eng0[track][0]} {eng0[track][1]}")
+            s.expect(rf"ENG TRACK k={track} engine={eng0[track][0]} preset={eng0[track][1]} OK",
+                     f"收口：轨 {track} 引擎·预置回入口")
+        sound_write_vector(s, vec0[track], f"收口：轨 {track} 参数向量回入口")
+        (s.ok if sound_read_vector(s) == vec0[track] else s.fail)(f"收口：轨 {track} 参数读回与入口一致")
+    for gid, value in sound_read_globals(s).items():
+        if gid in glob0 and value != glob0[gid]:
+            s.cmd(f"PARAM GLOBAL {gid} {glob0[gid]}")
+    (s.ok if sound_read_globals(s) == glob0 else s.fail)("收口：全局参数读回与入口一致")
+    select_track(s, entry_sel)
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "复位 UI play")
 
@@ -5255,23 +4641,34 @@ def proj_snapshot_open(s: Session, name: str, slot: int, tag: str) -> tuple:
     return hash0, empty
 
 
-def proj_snapshot_close(s: Session, name: str, slot: int, tag: str, erase=None) -> None:
-    """工作工程快照的**闭括号**（与 proj_snapshot_open 成对）：槽必须仍是快照（否则
-    InjectError 终止）→ LOAD → LIVEHASH 逐位等于快照（断言）→ 擦槽。
-    erase：None = 入口为空才擦（非空入口的槽留着快照，step_edit ②g / transport ⑩g）；
-    True = 无条件擦（调用方之后还要用这个槽或断言它为空，params ⑪）。"""
-    hash0, was_empty = s.snapshots[name]
+def proj_snapshot_load(s: Session, name: str, slot: int, tag: str) -> int:
+    """LOAD 前核对诊断槽仍是指名快照；身份不符时拒绝载入并保留现场。"""
+    hash0 = s.snapshots[name][0]
     cur = proj_slot_state(s, slot)
     if cur != hash0:
         got = "empty" if cur < 0 else f"hash={cur:08X}"
         raise InjectError(
-            f"{tag} 收口：诊断槽 {slot} 不是工作工程快照（槽 {got}，快照 hash={hash0:08X}）——"
+            f"{tag}：诊断槽 {slot} 不是工作工程快照（槽 {got}，快照 hash={hash0:08X}）——"
             f"不 LOAD 来历不明的内容，终止场景")
     store_cmd(s, f"STORE PROJ LOAD {slot}", rf"^PROJ {slot} LOADED hash={hash0:08X}\r?$",
-              f"{tag} 收口 LOAD {slot}（工作工程快照）")
+              f"{tag} LOAD {slot}（工作工程快照）")
+    return hash0
+
+
+def proj_snapshot_close(s: Session, name: str, slot: int, tag: str, erase=None) -> None:
+    """工作工程快照的**闭括号**（与 proj_snapshot_open 成对）：槽必须仍是快照（否则
+    InjectError 终止）→ LOAD → LIVEHASH 逐位等于快照（断言）→ 仅相等才允许擦槽；不等保槽并报错。
+    erase：None = 入口为空才擦（非空入口的槽留着快照，step_edit ②g / transport ⑩g）；
+    True = 无条件擦（调用方之后还要用这个槽或断言它为空，params ⑪）。"""
+    hash0, was_empty = s.snapshots[name]
+    proj_snapshot_load(s, name, slot, f"{tag} 收口")
     hash1 = live_hash(s)
     (s.ok if hash1 == hash0 else s.fail)(
         f"{tag} 收口后 LIVEHASH {hash1:08X} == 入口 {hash0:08X}（工作工程逐位还原）")
+    if hash1 != hash0:
+        raise InjectError(
+            f"{tag} 收口后 LIVEHASH {hash1:08X} != 入口 {hash0:08X}：工作工程已被改变；"
+            f"已知良好快照仍保存在诊断槽 {slot}，不会擦除。可发 STORE PROJ LOAD {slot} 恢复")
     if erase or (erase is None and was_empty):
         proj_erase(s, slot, f"{tag} 收口擦诊断槽 {slot}")
     del s.snapshots[name]
@@ -5848,9 +5245,8 @@ def run_store(s: Session) -> None:
     ⑪ 自动存档与上电恢复（run_store_autosave）：空闲写 / 20s gap / 同态不写 /
        播放与发声抑制 / `STORE AUTO OFF` 抑制（每一条都只有被测的那道门能拦住写入，
        见该函数的 docstring）/ 硬复位后 LIVEHASH+bpm+步表恢复且开机不重写。
-       它留一个 autosave 对象，故**第二次运行起** ⓪ 的「硬复位到工厂态」实际是「硬复位到
-       上一轮 ⑪ 结束时的状态」——本场景的断言全是同轮相对比较（h0/h1/h2 只在同轮内比），
-       不受影响；证据里的 h0 从第 2 轮起稳定。
+       它会写 autosave 对象；全场景收尾把三条合成轨、全局与入口选轨恢复到本轮回入口，
+       因此下一轮不再继承本场景的归一化工程。断言里的 h0/h1/h2 仍只在同轮内比较。
     ⑫ FM6 银行 27 槽（run_store_bank，最后跑）：live patch → PUT/GET 往返 → LIST →
        自检后**紧跟**写（`.bss` 的 used 位回滚，ADR-009 §8）→ 硬复位后仍 USED →
        PTCH=11 读回槽 3 的字节 → ERASE/空槽/越界/播放与鼓轨拒绝。本段全程
@@ -5874,23 +5270,31 @@ def run_store(s: Session) -> None:
        读不写 flash）+ `UI MEM` 的 FILE 组水位；跨组 `UI step` 量过渡峰值（≥4KB）；离开组
        两页回 `unbuilt`；收口全空 + 轨 0 回 ANALOG。
     ⓰ SOUND 页的 bank 存取行（run_store_ui_bank，最后跑；Task 13 / P4-F Task 5 A10）：**行
-       缺席**（轨 0 = ANALOG / 轨 3 = 鼓轨：bank 带的 SAVE/ERASE/槽 ± 一律 `TAP miss`、BANK
-       LIST 不变；原「锁定页 NOT FM6」页面拒绝态随独立 FM6 页删除）→ `UI sound`（轨 1 =
+       缺席**（轨 0 = ANALOG / 轨 3 = 鼓轨：bank 带没有 SAVE/ERASE 按钮色——5B-1 仪表盘页上
+       该带被卡片视口盖住，不发 TAP；原「锁定页 NOT FM6」页面拒绝态随独立 FM6 页删除）→ `UI sound`（轨 1 =
        FM6 ⇒ 行出现）+ BANK 行截屏（SAVE 绿/ERASE 橙/槽号 B1）→ 槽环绕
        （`−` B1→B27、`+` 回 B1、再 `+`×3 到 B4；`PARAM 70` 的 PTCH 不变）→ `TAP BANK
        SAVE` ⇒ `status="SAVE OK"` 且 `STORE BANK GET 3` == `STORE BANK LIVE` → `TAP BANK
        ERASE` ⇒ `status="ERASE OK"`、`GET 3` → empty → **先 ERASE 再 PLAY** 的 SAVE ⇒
        `STOP BEFORE SAVE` 且槽保持空；收口擦槽 + 轨 0/1 回 ANALOG + `STORE AUTO ON`。
 
-    ⓪ 归一（两次运行起点必须相同，否则 LIVEHASH 不可比）：esptool 硬复位——引擎参数/选轨/
-       引擎号不带上一次运行 ⑨ 载入的预置参数（实测：不归一时 run 2 的 h0 变成上一轮载入后
-       的状态，h0/h2 与 run 1 不同）。Task 6 起复位还会恢复上一轮的 autosave（⑪ 段留下的
-       工作工程），故「起点」= 上一轮 ⑪ 结束时的状态；它由本脚本自己写出，从第 2 轮起逐位
-       相同（实测 run 2/3 的 h0/h1/h2 全同）。再 `ENG AUDIO ON` + 停止：走带请求
+    ⓪ 归一：esptool 硬复位——引擎参数/选轨/引擎号不带上一次运行 ⑨ 载入的预置参数。
+       Task 6 起复位会恢复 autosave 里的工作工程；入口向量已在复位前拍下，全场景收尾恢复，
+       故归一化只影响本轮断言，不改变下一轮或用户工程。再 `ENG AUDIO ON` + 停止：走带请求
        （transport_req）只由渲染循环消费，停流时残留的请求会让写 API 回 playing。
        选中轨（`song.sel`，工程的一部分、随 autosave 恢复）显式归一到 0：⑩ 的 `PARAM`
        作用于选中轨，不归一就会写到上一轮剩下的轨上（设备实测：autosave 里 sel=1）。
     """
+    # 硬复位与后续归一之前拍下入口；PARAM 只读当前选中轨，故必须逐轨显式选中。
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    eng0, vec0 = [], []
+    for track in range(3):
+        select_track(s, track)
+        eng0.append(sound_eng(s, track))
+        vec0.append(sound_read_vector(s))
+    glob0 = sound_read_globals(s)
+
     # 归一：硬复位到工厂态（不写 flash，只 esptool 硬复位）
     s.ser.note("⓪ 归一：esptool 硬复位到工厂态（不带上一轮载入的预置参数）")
     s.reboot()
@@ -6025,6 +5429,23 @@ def run_store(s: Session) -> None:
     run_store_fields(s)
     run_store_file(s)
     run_store_ui_bank(s)
+
+    # 入口还原：引擎/预置先于参数，入口选轨最后；不让 store 的归一化改变用户工程。
+    for track in range(3):
+        select_track(s, track)
+        if sound_eng(s, track) != eng0[track]:
+            s.cmd(f"ENG TRACK {track} {eng0[track][0]} {eng0[track][1]}")
+            s.expect(rf"ENG TRACK k={track} engine={eng0[track][0]} preset={eng0[track][1]} OK",
+                     f"收口：轨 {track} 引擎·预置回入口")
+        sound_write_vector(s, vec0[track], f"收口：轨 {track} 参数向量回入口")
+        (s.ok if sound_read_vector(s) == vec0[track] else s.fail)(f"收口：轨 {track} 参数读回与入口一致")
+    for gid, value in sound_read_globals(s).items():
+        if gid in glob0 and value != glob0[gid]:
+            s.cmd(f"PARAM GLOBAL {gid} {glob0[gid]}")
+    (s.ok if sound_read_globals(s) == glob0 else s.fail)("收口：全局参数读回与入口一致")
+    select_track(s, entry_sel)
+    s.cmd("UI play")
+    s.expect(r"UI page=play \(0\)", "收口 UI play")
 
 
 def run_store_presets(s: Session) -> None:
@@ -6451,13 +5872,19 @@ def bank_hex(s: Session, cmd: str, pattern: str, label: str) -> str:
     回显里**没有** hex 行（命令缺失/回 STORE ERR）时抛 InjectError——拿不到值就没法继续
     断言（RED 阶段固件还没有该命令，就在这里失败）；长度不是 128 字节只记 FAIL 并返回，
     让后续的字节比较也把差异暴露出来（不掩盖「读到了但读错了」）。"""
-    s.cmd(cmd)
-    m = re.search(pattern, s.last, re.MULTILINE)
+    for attempt in range(3):
+        s.cmd(cmd)
+        m = re.search(pattern, s.last, re.MULTILINE)
+        if m is not None and len(m.group(1)) == BANK_PACKED_HEX:
+            val = m.group(1).upper()
+            s.ok(f"{label}: {len(val)} hex 字符（{BANK_PACKED_HEX // 2} 字节 packed 记录）")
+            return val
+        if attempt < 2:
+            time.sleep(0.1)          # 启动时 USB host 日志可与行长 hex 交错；GET/LIVE 都是只读，可安全重试
     if m is None:
         raise InjectError(f"{label}: 回显缺少 hex 记录（{s.last.strip()!r}）")
     val = m.group(1).upper()
-    (s.ok if len(val) == BANK_PACKED_HEX else s.fail)(
-        f"{label}: {len(val)} hex 字符（{BANK_PACKED_HEX // 2} 字节 packed 记录）")
+    s.fail(f"{label}: {len(val)} hex 字符（{BANK_PACKED_HEX // 2} 字节 packed 记录）")
     return val
 
 
@@ -7342,9 +6769,10 @@ def run_store_ui_bank(s: Session) -> None:
     TAP 与 console 命令走**同一动作函数**的证明。
 
     判据链（不是「页面画出来了」）：
-      - **行缺席（A10）**：选中轨 0（ANALOG）时 SOUND 页没有 bank 行——`TAP BANK
-        SAVE`/`ERASE`/槽 ± 的坐标一律 `TAP miss`、不发命令、`STORE BANK LIST` 逐槽不变；
-        鼓轨同理（行只在「合成轨 + 引擎 FM6」时出现，比原 R36 的页面拒绝更强）；
+      - **行缺席（A10）**：选中轨 0（ANALOG）时 SOUND 页没有 bank 行——bank 带内 SAVE（绿）/
+        ERASE（橙）按钮色为 0（`bank_row_absent_probes`；5B-1 仪表盘页上该带被卡片视口盖住，
+        TAP 会落在卡片上，所以不发 TAP）；鼓轨同理（行只在「合成轨 + 引擎 FM6」时出现，
+        比原 R36 的页面拒绝更强）；
       - `UI sound`（选中轨 1 = FM6 ⇒ 行出现）+ `UI MEM`：SOUND `delta ≤ est`、EDIT 组
         built=1；截屏抽检 BANK 行的标签/槽号/SAVE(绿)/ERASE(橙) 像素；
       - 目标槽：`−` 从 B1 → B27（环绕）、`+` 回 B1，再 `+`×3 → B4；槽 ± 序列**前后**
@@ -7365,7 +6793,7 @@ def run_store_ui_bank(s: Session) -> None:
     """
     restored = False
     try:
-        s.ser.note("⓰ SOUND 页 bank 存取行：行缺席（TAP miss） → UI sound → 槽环绕/±/SAVE/ERASE → 播放拒绝 + 截屏")
+        s.ser.note("⓰ SOUND 页 bank 存取行：行缺席（按钮色缺席） → UI sound → 槽环绕/±/SAVE/ERASE → 播放拒绝 + 截屏")
         store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓰ STORE AUTO OFF（本段不写 autosave）")
         ensure_stopped(s)
 
@@ -7380,32 +6808,25 @@ def run_store_ui_bank(s: Session) -> None:
             f"⓰ 归一后 BANK LIST 全 EMPTY（实得 {sorted(k for k, v in used.items() if v)} "
             f"count={count}）")
 
-        # ---------- A10：行缺席（选中轨不是 FM6 引擎的合成轨，含鼓轨）⇒ bank 带整行 TAP miss ----------
-        # 选中轨 0 = ANALOG（上电/⑮ 收口状态）：SOUND 页没有 bank 行——SAVE/ERASE/槽 ± 的
-        # 坐标一律 miss、不发命令（原 R36 的「锁定页 NOT FM6」页面拒绝态随独立 FM6 页删除）
+        # ---------- A10：行缺席（选中轨不是 FM6 引擎的合成轨，含鼓轨）⇒ bank 带没有按钮 ----------
+        # 选中轨 0 = ANALOG（上电/⑮ 收口状态）：SOUND 页没有 bank 行（原 R36 的「锁定页 NOT FM6」
+        # 页面拒绝态随独立 FM6 页删除）。5B-1 仪表盘页上这一带被卡片视口盖住，TAP 会落在卡片上，
+        # 故不发 TAP；行缺席由像素判定（bank_row_absent_probes），下面只对 FM6 轨发 SAVE/ERASE。
         select_track(s, 0)
         s.cmd("UI sound")
         s.expect(r"UI page=sound \(6\)", "⓰ UI sound（轨 0 是 ANALOG ⇒ 没有 bank 行）")
         before = bank_list(s)[0]
-        for what, xy in (("SAVE", bank_act_xy(0)), ("ERASE", bank_act_xy(2)),
-                         ("槽 −", bank_slot_btn_xy(-1)), ("槽 +", bank_slot_btn_xy(+1))):
-            s.cmd("TAP %d %d" % xy)
-            s.expect(r"TAP miss", f"⓰ ANALOG 轨 bank 带「{what}」TAP miss（行缺席）")
-        (s.ok if bank_list(s)[0] == before else s.fail)(
-            "⓰ 行缺席后 BANK LIST 逐槽不变（没有写入/擦除）")
         img = s.capture("task5-sound-bank-absent")
-        s.probe(img, "⓰ bank 行 SAVE 按钮处是页面背景（行缺席）", *bank_btn_probe(0), C_BG, 10)
-        s.probe(img, "⓰ bank 行 ERASE 按钮处是页面背景（行缺席）", *bank_btn_probe(2), C_BG, 10)
-        s.probe(img, "⓰ bank 行状态行处是页面背景（行缺席）", 900, BANK_ROW_Y + 22, C_BG, 10)
+        bank_row_absent_probes(s, img, "⓰ ANALOG 轨")
+        (s.ok if bank_list(s)[0] == before else s.fail)(
+            "⓰ 行缺席段前后 BANK LIST 逐槽不变")
 
         # 鼓轨（选中轨 3）同样没有 bank 行（行只在「合成轨 + 引擎 FM6」时出现）
         select_track(s, 3)
         s.cmd("UI sound")
         s.expect(r"UI page=sound \(6\)", "⓰ UI sound（轨 3 是鼓轨 ⇒ 没有 bank 行）")
-        s.cmd("TAP %d %d" % bank_act_xy(0))
-        s.expect(r"TAP miss", "⓰ 鼓轨 bank 带 TAP SAVE ⇒ miss（行缺席）")
-        (s.ok if bank_list(s)[0] == before else s.fail)(
-            "⓰ 鼓轨行缺席后 BANK LIST 逐槽不变")
+        img = s.capture("task5-sound-bank-absent-drum")
+        bank_row_absent_probes(s, img, "⓰ 鼓轨")
 
         # ---------- 解锁：轨 1 = FM6 工厂预置 0（PTCH=0 ⇒ patch F1） ----------
         select_track(s, 1)
@@ -7429,8 +6850,10 @@ def run_store_ui_bank(s: Session) -> None:
             f"⓰ SOUND state={st} delta={delta} est={est}（bank 行建入，0<delta≤est）")
         (s.ok if mem["groups"]["EDIT"]["built"] == 1 else s.fail)(
             f"⓰ EDIT built={mem['groups']['EDIT']['built']}（期望 1：只有 SOUND）")
-        (s.ok if s.cmd("UI SOUND CHIP").find("UI sound chip=0") >= 0 else s.fail)(
-            "⓰ UI SOUND CHIP 只读逐槽行（SOUND 无 chip 行）")
+        # 仪表盘没有 chip 行也没有 8 槽旋钮：裸读恒回 chip=255、不打逐槽行（卡片槽的机读口是 UI SOUND CARD/SLOT）
+        s.cmd("UI SOUND CHIP")
+        (s.ok if re.search(r"UI sound chip=255\r?\n(?!UI sound slot=)", s.last) else s.fail)(
+            "⓰ UI SOUND CHIP 只读回 chip=255、无逐槽行（SOUND 仪表盘无 chip 行）")
 
         img = s.capture("task5-sound-bank")
         s.probe(img, "⓰ BANK 行 SAVE 按钮底（绿）", *bank_btn_probe(0), C_GREEN)
@@ -8159,12 +7582,10 @@ def run_song(s: Session) -> None:
     # ---------- ⑩b 九组页签与子签截图（EDIT / SEQ 两组） ----------
     # 9 个组签（104px）+ 当前组子签（176px、5 槽复用）——页签单对象化后的视觉归档。
     s.cmd("UI TAB edit")
-    s.expect(r"UI TAB EDIT page=\w+ \(\d+\)", "⑩b UI TAB edit")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=sound \(6\)", "⑩b EDIT 子签归一到 SOUND（P4-F Task 5：首个子页）")
+    s.expect(r"UI TAB EDIT page=sound \(6\)", "⑩b UI TAB edit（→ SOUND，EDIT 唯一页）")
     img = s.capture("task-11-tabs-edit")
     s.probe(img, "⑩b 组签选中（EDIT）", *C_TAB_EDIT, C_YELLOW)
-    s.probe(img, "⑩b 子签选中（EDIT 首个子页）", *C_TAB_ANALOG, C_YELLOW)
+    s.probe(img, "⑩b EDIT 单页组子行留空（子签槽 0 = 页签条底色）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
     s.probe(img, "⑩b 组签未选中（SEQ）", *C_TAB_SEQ, C_PANEL_HI, 10)
     s.cmd("UI TAB seq")
     s.expect(r"UI TAB SEQ page=\w+ \(\d+\)", "⑩b UI TAB seq")
@@ -8415,13 +7836,13 @@ def seq_notes_in(s: Session, track: int, steps=range(16)) -> list:
     return hits
 
 
-def run_sequence(s: Session) -> None:
+def _run_sequence_body(s: Session) -> None:
     """sequence 场景（P4-C Task 12）：音序器的端到端设备矩阵。
 
     覆盖（每段自带归一）：
-      ⓪ 归一：AUTO OFF / 停走带 / 选中轨 0 / 步窗 0..16 / 擦诊断槽 D 与 section A–C /
-         默认歌曲与 loop 模式 / BPM 120 / 轨 0 的 POLY·非静音·ARP OFF·HOLD OFF /
-         四条轨的图案清空；
+      ⓪ 归一：记录 autosave / 歌曲 / REC / 整份工作工程快照（D 保留）→ AUTO OFF / 停走带 /
+         选中轨 0 / 步窗 0..16 / 擦 section A–C / 工作歌曲 A4 B4 C4 + loop / BPM 120 /
+         轨 0 的 POLY·非静音·ARP OFF·HOLD OFF / 四条轨的图案清空；
       ① 深度步与工具：SPAN 的 TIE 链、micro/fill、LVL/RAT/SLIDE、24+25 锁与非法锁、
          ROTATE/UNDO/REDO 的「只动 step[]」语义、TRANSPOSE（鼓轨拒绝）、LENGTH×2÷2、
          CLEAR 清 lock/micro/fill 且不改 LEN、DI-31 的孤立 TIE 归一；
@@ -8441,12 +7862,14 @@ def run_sequence(s: Session) -> None:
          live 段切换、STOP 后停在 B（无 song_restore），与 ⑤ 的 SONG 模式区分；
       ⑦ STORE TEST 与单例 SELFTEST 之后歌曲保持（自检的 `.bss` 回滚 + song_reload）；
       ⑧ esptool 硬复位后 PER3 歌曲与 section A/B 从 flash 恢复；
-      ⑨ 收口：擦 section A–C/D、默认歌曲、loop 模式、BPM 120、选轨 0、PLAY 页、AUTO ON。
+      ⑨ 收口：擦 section A–C → LOAD 入口快照并断言 LIVEHASH → 歌曲/REC 回入口 → PLAY 页、
+         autosave 回入口开关；异常另走尽力还原，ScenarioRestart 保持快照供重跑。
 
-    本场景**破坏性**：占用工程槽 A–C（section）与 D（诊断）、歌曲顺序与四条轨的图案。
-    它自带归一，可重复运行。
+    本场景**破坏性**：占用工程槽 A–C、歌曲顺序与四条轨的图案；入口工作工程先存到诊断槽 D，
+    内部只用 A–C，收口 LOAD 并断言 LIVEHASH 逐位还原，再还原歌曲/REC 配置。可重复运行。
     """
     s.ser.note("sequence 场景开始：⓪ 归一（AUTO/走带/遗留录音/选轨/步窗/诊断槽/工程槽/图案/歌曲）")
+    session_once(s, "sequence.autosave", lambda: autosave_fields(s)["on"], "⓪ autosave 开关快照")
     store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF")
     # 上一轮异常中断可能留下 free take / SONG REC / 非默认 REC 配置：先收口再停走带
     # （REC 关闭 free take 会启动走带，故 ensure_stopped 放在它后面）。
@@ -8461,18 +7884,30 @@ def run_sequence(s: Session) -> None:
     if srec["srec"] != "off":
         s.cmd("SEQ SREC TOGGLE")
         s.expect(r"SEQ SREC srec=off", "⓪ 收口遗留 SONG REC")
+    ensure_stopped(s)
+
+    def song_state():
+        cfg = song_cfg(s)
+        s.cmd("SEQ SONG")
+        m = re.search(r"^SEQ SONG mode=(song|loop) ", s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"SEQ SONG 回显缺少 mode：{s.last.strip()!r}")
+        return cfg, m.group(1)
+
+    song0, song_mode0 = session_once(s, "sequence.song", song_state, "⓪ 歌曲顺序快照")
+    rec0 = session_once(s, "sequence.rec", lambda: seq_rec_fields(s), "⓪ REC 配置快照")
+    proj_snapshot_open(s, "sequence.full", SEQ_DIAG_SLOT, "⓪")
     s.cmd("SEQ REC CONFIG 0 0 0")
     s.expect(r"SEQ REC state=\w+ track=\d+ quant=on tempo=free count=note",
              "⓪ REC 配置归一（quant on / FREE / NOTE）")
-    ensure_stopped(s)
     ensure_window(s, 0, 16)
     select_track(s, SEQ_TRACK)
-    for slot in (SEQ_SEC_A, SEQ_SEC_B, SEQ_SEC_C, SEQ_DIAG_SLOT):
-        proj_erase(s, slot, f"⓪ 清工程/诊断槽 {'ABCD'[slot]}")
+    for slot in (SEQ_SEC_A, SEQ_SEC_B, SEQ_SEC_C):
+        proj_erase(s, slot, f"⓪ 清工程槽 {'ABCD'[slot]}")
     s.cmd("SEQ SONG MODE loop")
     s.expect(r"SEQ SONG mode=loop", "⓪ loop 模式")
-    store_cmd(s, "STORE SONG SET 4 0 0:4 1:4 2:4 3:4",
-              r"^STORE SONG SET count=4 loop=0", "⓪ 默认歌曲 A4 B4 C4 D4")
+    store_cmd(s, "STORE SONG SET 3 0 0:4 1:4 2:4",
+              r"^STORE SONG SET count=3 loop=0", "⓪ 工作歌曲 A4 B4 C4（D 保留入口快照）")
     s.cmd("PARAM GLOBAL 0 120")
     s.expect(r"PARAM GLOBAL id=0 value=120 applied=120 ", "⓪ BPM 120")
     seq_normalize_tracks(s, "⓪")
@@ -8488,8 +7923,8 @@ def run_sequence(s: Session) -> None:
         pattern_clear(s, k, f"⓪ 清轨 {k} 图案（DI-31 归一入口）")
     select_track(s, SEQ_TRACK)
     sec = song_section(s)
-    (s.ok if sec["ready"] == 0 else s.fail)(
-        f"⓪ 归一后 ready=0x{sec['ready']:02X}（期望 0）")
+    (s.ok if sec["ready"] == 1 << SEQ_DIAG_SLOT else s.fail)(
+        f"⓪ 归一后 ready=0x{sec['ready']:02X}（期望只有 D 的入口快照）")
 
     # ---------- ① 深度步 / 锁 / 工具 ----------
     s.ser.note("① 深度步（SPAN/TIE/micro/fill）+ 24+25 锁与非法锁 + pattern 工具")
@@ -9178,14 +8613,12 @@ def run_sequence(s: Session) -> None:
             f"⑧ 复位后工程槽 {'AB'[slot]} 的 RAM hash={got:08X} == ③ 捕获的 {ref:08X}")
 
     # ---------- ⑨ 收口 ----------
-    s.ser.note("⑨ 收口：擦 section A–C/D、默认歌曲、loop 模式、BPM 120、选轨 0、PLAY、AUTO ON")
+    s.ser.note("⑨ 收口：擦 section A–C、LOAD 入口快照、歌曲/REC 配置还原、PLAY、AUTO ON")
     seq_stop(s, "⑨ 收口停走带")
-    for slot in (SEQ_SEC_A, SEQ_SEC_B, SEQ_SEC_C, SEQ_DIAG_SLOT):
+    for slot in (SEQ_SEC_A, SEQ_SEC_B, SEQ_SEC_C):
         proj_erase(s, slot, f"⑨ 擦工程槽 {'ABCD'[slot]}")
-    store_cmd(s, "STORE SONG SET 4 0 0:4 1:4 2:4 3:4",
-              r"^STORE SONG SET count=4 loop=0", "⑨ 恢复默认歌曲 A4 B4 C4 D4")
-    store_cmd(s, "STORE SONG SAVE", r"^STORE SONG SAVED len=\d+ side=1\r?$",
-              "⑨ 默认歌曲落盘")
+    store_cmd(s, "STORE SONG SET 3 0 0:4 1:4 2:4",
+              r"^STORE SONG SET count=3 loop=0", "⑨ 工作歌曲 A4 B4 C4（D 保留入口快照）")
     s.cmd("SEQ SONG MODE loop")
     s.expect(r"SEQ SONG mode=loop", "⑨ loop 模式")
     select_track(s, SEQ_TRACK)
@@ -9200,9 +8633,105 @@ def run_sequence(s: Session) -> None:
     s.expect(r"PARAM GLOBAL id=0 value=120 applied=120 ", "⑨ BPM 120")
     for k in range(4):
         pattern_clear(s, k, f"⑨ 清轨 {k} 图案")
+    proj_snapshot_close(s, "sequence.full", SEQ_DIAG_SLOT, "⑨")
+    ent = [song0["entry"].get(i, (0, 4)) for i in range(song0["count"])]
+    s.cmd("STORE SONG SET %d %d %s" % (song0["count"], song0["loop"],
+                                       " ".join(f"{sc}:{bars}" for sc, bars in ent)))
+    s.expect(rf"STORE SONG SET count={song0['count']} loop={song0['loop']} dirty=1",
+             "⑨ 歌曲顺序回入口快照")
+    s.cmd(f"SEQ SONG MODE {song_mode0}")
+    s.expect(rf"SEQ SONG mode={song_mode0}", "⑨ SONG/LOOP 模式回入口快照")
+    song1 = song_cfg(s)
+    (s.ok if (song1["count"], song1["loop"]) == (song0["count"], song0["loop"]) and
+     all(song1["entry"].get(i) == song0["entry"].get(i) for i in range(song0["count"])) else s.fail)(
+        f"⑨ 歌曲顺序逐项还原：count={song1['count']} loop={song1['loop']}")
+    quant = 0 if rec0["quant"] == "on" else 1
+    tempo = 0 if rec0["tempo"] == "free" else 1
+    count = 0 if rec0["count"] == "note" else 1
+    s.cmd(f"SEQ REC CONFIG {quant} {tempo} {count}")
+    s.expect(rf"quant={rec0['quant']} tempo={rec0['tempo']} count={rec0['count']}", "⑨ REC 配置回入口快照")
+    del s.snapshots["sequence.song"]
+    del s.snapshots["sequence.rec"]
+    del s.snapshots["sequence.autosave"]
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "⑨ 回 PLAY")
     store_cmd(s, "STORE AUTO ON", r"^STORE AUTO on\r?$", "⑨ STORE AUTO ON（恢复默认）")
+
+
+def _sequence_cleanup_on_error(s: Session) -> None:
+    """异常路径的尽力还原；ScenarioRestart 由外层排除。每步独立报告，原异常继续上抛。"""
+    s.ser.note("sequence 异常收口：尽力还原工程 / 歌曲 / REC / autosave（失败项另记 FAIL）")
+    try:
+        ensure_stopped(s)
+    except Exception as e:
+        s.fail(f"sequence 异常收口：停走带未确认：{e}")
+    base = s.snapshots.get("sequence.full")
+    if base is not None:
+        hash0, was_empty = base
+        try:
+            cur = proj_slot_state(s, SEQ_DIAG_SLOT)
+            if cur != hash0:
+                got = "empty" if cur < 0 else f"hash={cur:08X}"
+                raise InjectError(f"诊断槽 {SEQ_DIAG_SLOT} 已非入口快照（{got}）")
+            store_cmd(s, f"STORE PROJ LOAD {SEQ_DIAG_SLOT}",
+                      rf"^PROJ {SEQ_DIAG_SLOT} LOADED hash={hash0:08X}\r?$", "sequence 异常收口 LOAD")
+            hash1 = live_hash(s)
+            if hash1 != hash0:
+                raise InjectError(f"LOAD 后 LIVEHASH {hash1:08X} != 入口 {hash0:08X}；快照保留")
+            s.ok(f"sequence 异常收口：LIVEHASH {hash1:08X} == 入口 {hash0:08X}")
+            if was_empty:
+                proj_erase(s, SEQ_DIAG_SLOT, "sequence 异常收口擦诊断槽")
+            del s.snapshots["sequence.full"]
+        except Exception as e:
+            s.fail(f"sequence 异常收口：工程还原未验证：{e}；可发 STORE PROJ LOAD {SEQ_DIAG_SLOT} 恢复")
+    song0 = s.snapshots.get("sequence.song")
+    if song0 is not None:
+        try:
+            cfg0, mode0 = song0
+            ent = [cfg0["entry"].get(i, (0, 4)) for i in range(cfg0["count"])]
+            s.cmd("STORE SONG SET %d %d %s" % (cfg0["count"], cfg0["loop"],
+                                               " ".join(f"{sc}:{bars}" for sc, bars in ent)))
+            s.expect(rf"STORE SONG SET count={cfg0['count']} loop={cfg0['loop']} dirty=1",
+                     "sequence 异常收口歌曲顺序")
+            s.cmd(f"SEQ SONG MODE {mode0}")
+            s.expect(rf"SEQ SONG mode={mode0}", "sequence 异常收口 SONG/LOOP 模式")
+            cfg1 = song_cfg(s)
+            if ((cfg1["count"], cfg1["loop"]) != (cfg0["count"], cfg0["loop"]) or
+                    any(cfg1["entry"].get(i) != cfg0["entry"].get(i) for i in range(cfg0["count"]))):
+                raise InjectError("歌曲顺序读回不一致")
+            del s.snapshots["sequence.song"]
+        except Exception as e:
+            s.fail(f"sequence 异常收口：歌曲还原未验证：{e}")
+    rec0 = s.snapshots.get("sequence.rec")
+    if rec0 is not None:
+        try:
+            quant = 0 if rec0["quant"] == "on" else 1
+            tempo = 0 if rec0["tempo"] == "free" else 1
+            count = 0 if rec0["count"] == "note" else 1
+            s.cmd(f"SEQ REC CONFIG {quant} {tempo} {count}")
+            s.expect(rf"quant={rec0['quant']} tempo={rec0['tempo']} count={rec0['count']}",
+                     "sequence 异常收口 REC 配置")
+            del s.snapshots["sequence.rec"]
+        except Exception as e:
+            s.fail(f"sequence 异常收口：REC 配置还原未验证：{e}")
+    auto0 = s.snapshots.get("sequence.autosave")
+    if auto0 is not None:
+        try:
+            store_cmd(s, f"STORE AUTO {'on' if auto0 else 'off'}",
+                      rf"^STORE AUTO {'on' if auto0 else 'off'}\r?$", "sequence 异常收口 autosave")
+            del s.snapshots["sequence.autosave"]
+        except Exception as e:
+            s.fail(f"sequence 异常收口：autosave 开关还原未验证：{e}")
+
+
+def run_sequence(s: Session) -> None:
+    try:
+        _run_sequence_body(s)
+    except ScenarioRestart:
+        raise
+    except BaseException:
+        _sequence_cleanup_on_error(s)
+        raise
 
 
 # ---- synth 场景（P4-D Task 11）：SYNTH 组三页 + 采样槽 + DSYN/FM6P 持久化 ----
@@ -9371,7 +8900,8 @@ def run_synth(s: Session) -> None:
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 槽行/DSYN 字段页/FM6P 锁定 `--`）、
        `UI MEM` SYNTH Σ 20,480 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → STEP 首建 `pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
-    ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON
+    ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
+       随后恢复入口轨 0/1 的引擎/预置与参数向量，最后恢复入口选轨。
 
     **破坏性**（占用 USR1、SYN kit 0、银行槽 1、可能改写 autosave 工程），自带归一、可重复。
     注：DSYN 的 AUDITION 只断言命令/状态行——鼓引擎的 voices 不在 `ENG SNAP` 里
@@ -9379,6 +8909,13 @@ def run_synth(s: Session) -> None:
     """
     # ---------- ⓪ 归一 ----------
     s.ser.note("⓪ 归一：AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空")
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    eng0, vec0 = [], []
+    for track in range(2):
+        select_track(s, track)
+        eng0.append(sound_eng(s, track))
+        vec0.append(sound_read_vector(s))
     s.cmd("STORE AUTO OFF")
     s.expect(r"^STORE AUTO off", "⓪ STORE AUTO OFF")
     ensure_window(s, 0, 16)
@@ -9790,6 +9327,17 @@ def run_synth(s: Session) -> None:
     for k in (0, 1):
         s.expect(rf"^ENG SNAP trk k={k} engine=0 ", f"⑥ ENG SNAP 轨 {k} engine=0（无 FM6 泄漏）")
 
+    # 上述 ANALOG 归一断言之后恢复真实入口：引擎/预置先于参数，入口选轨最后。
+    for track in range(2):
+        select_track(s, track)
+        if sound_eng(s, track) != eng0[track]:
+            s.cmd(f"ENG TRACK {track} {eng0[track][0]} {eng0[track][1]}")
+            s.expect(rf"ENG TRACK k={track} engine={eng0[track][0]} preset={eng0[track][1]} OK",
+                     f"收口：轨 {track} 引擎·预置回入口")
+        sound_write_vector(s, vec0[track], f"收口：轨 {track} 参数向量回入口")
+        (s.ok if sound_read_vector(s) == vec0[track] else s.fail)(f"收口：轨 {track} 参数读回与入口一致")
+    select_track(s, entry_sel)
+
 
 # ---- sys 场景（P4-E 设置页）：存储/状态/SYSTEM 页/持久化/golden/池全矩阵 -----------
 SETTINGS_INFO_RE = (
@@ -10092,6 +9640,8 @@ def run_sys(s: Session) -> None:
     中途状态写进工作工程（不跨复位，复位后重新下发）。
     """
     s.ser.note("sys 场景开始：① 归一（AUTO OFF / 停走带 / ENG AUDIO ON）")
+    s.cmd("STATE SNAP")
+    bpm0 = s.snap_int(r"bpm=(\d+)")
     store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "① STORE AUTO OFF")
     s.cmd("ENG AUDIO ON")
     s.expect(r"ENG AUDIO streaming=1", "① ENG AUDIO streaming=1")
@@ -10605,7 +10155,1140 @@ def run_sys(s: Session) -> None:
     settings_set(s, "theme_on", 0, label="⑨ 收口 THEME_ON=0")
     settings_set(s, "palette", 4, label="⑨ 收口 palette=MONO")
     settings_save(s, "⑨ 收口 SAVE（保留有效 side，回内置 MONO）")
+    store_cmd(s, f"PARAM GLOBAL 0 {bpm0}", rf"^PARAM GLOBAL id=0 value={bpm0} applied={bpm0} ",
+              "⑨ 收口 BPM 回入口")
     store_cmd(s, "STORE AUTO ON", r"^STORE AUTO on\r?$", "⑨ 收口 AUTO ON")
+
+
+# ---------------------------------------------------------------- SOUND（5B-1 卡片仪表盘）---
+# Sound 仪表盘（page_sound.c / sound_layout.h / page_sound_picker.c）的几何与成员表镜像：TAP 坐标、
+# 像素探针与「期望存在性 / 锁定态」都由这里派生（与 step_cell_xy / param_knob_xy 同纪律：页面宏改了
+# 先改这里，不写死数字）。槽级旋钮注入 `UI SOUND KNOB <flat> <press|drag> <dx> <dy>`：dx/dy 相对槽圆心，
+# 环带 30..52px（SOUND_RING_MIN_R/MAX_R，比页级 `UI KNOB` 的 55..95 小一圈）；锚点角度 =
+# lv_atan2(dy, dx)（LVGL 的整数反正切：轴点与 45° 对角点都是整度数），drag = 锚点值 + 角度差×值域/270。
+SOUND_TAB = 72                                   # UI_TAB_BAR_H：页面区 → 屏幕坐标
+SOUND_COL_W, SOUND_COL_GAP, SOUND_CARD_PAD, SOUND_TITLE_H = 616, 16, 12, 36
+SOUND_CELL_W, SOUND_CELL_H = 140, 132
+SOUND_RING_TOP, SOUND_KNOB_D = 12, 96            # 环外缘到槽矩形顶 / 旋钮直径
+SOUND_RING_R = SOUND_KNOB_D // 2 - 4             # 环中心线半径 44
+SOUND_RING_MIN_R, SOUND_RING_MAX_R = 30, 52      # 环带（SOUND_RING_MIN_R/MAX_R）
+SOUND_CARD_GAP = 8
+SOUND_VIEW_X, SOUND_VIEW_W, SOUND_VIEW_BOTTOM = 16, 1248, 644
+SOUND_VIEW_Y, SOUND_VIEW_Y_BANK = 80, 128        # 视口顶（银行行隐藏 / 显示）
+SOUND_SEL_X, SOUND_SEL_Y, SOUND_SEL_CELL_W = 960, 4, 76      # 选轨条（页面区 (960,4) 304×32，格宽 76）
+SOUND_BTN_MINUS, SOUND_BTN_PLUS = (1096 + 40, SOUND_TAB + 40 + 20), (1184 + 40, SOUND_TAB + 40 + 20)
+SOUND_PICK_X, SOUND_PICK_Y, SOUND_PICK_W, SOUND_PICK_H = 160, 120, 960, 440      # 选择器面板（页面区）
+SOUND_PICK_LIST_X, SOUND_PICK_LIST_W, SOUND_PICK_ROW_H = 176, 928, 32
+SOUND_PICK_LIST_Y_SYNTH, SOUND_PICK_LIST_Y_DRUM = 56, 24     # 列表顶（页面区相对；合成轨 = chip 行 8+40+8）
+SOUND_PICK_CHIP_Y = SOUND_TAB + 120 + 8 + 20                 # chip 行中心（屏幕 y = 220）
+SOUND_PICK_CHIP_X0, SOUND_PICK_CHIP_GAP = 176, 8
+SOUND_PICK_CHIP_PAD, SOUND_PICK_CHIP_CHAR_W = 24, 11         # chip 宽 = 11px/字符 + 24
+SOUND_NAME_ROW0, SOUND_NAME_ROW1 = (160, 92), (512, 92)      # 页眉 ENGINE/KIT 行、PRESET 行的名字区
+# 13 卡成员数（sound_layout.c 的 SOUND_CARD_LIST）与鼓轨可编辑的轨道参数（TD 宏：(卡, 卡内槽)）
+SOUND_CARD_TITLE = ("Global", "Master", "Envelope", "LFO", "Engine edit", "Voice", "FX", "Scale", "Arp",
+                    "Pattern", "Drums", "MIDI", "Texture")
+SOUND_CARD_SLOTS = (4, 5, 9, 11, 9, 9, 22, 7, 8, 4, 4, 10, 7)
+SOUND_CARD_BASE = tuple(sum(SOUND_CARD_SLOTS[:c]) for c in range(len(SOUND_CARD_SLOTS)))
+SOUND_FLAT_MAX = sum(SOUND_CARD_SLOTS)           # 成员表总数 = 109（扁平下标 0..108）
+# 成员表（sound_layout.c 的 SOUND_CARD_LIST × param_ids.h 的 id）：扁平下标 → (作用域, 参数 id)。
+# GS = 全局、TS/TD/TA = 轨道；描述符查询与 scope/id 回显核对都用它（ absent 槽的回显是 scope=- id=-）。
+SOUND_SCOPE_TRACK, SOUND_SCOPE_GLOBAL = 0, 1
+_G, _T = SOUND_SCOPE_GLOBAL, SOUND_SCOPE_TRACK
+
+
+def _members():
+    table, flat = [], 0
+    for scope_ids in (
+            ((_G, 0), (_G, 1), (_G, 2), (_G, 3)),                                   # Global
+            ((_G, 27), (_G, 28), (_G, 29), (_G, 30), (_T, 50)),                      # Master
+            tuple((_T, pid) for pid in (1, 2, 3, 4, 5, 6, 7, 8, 59)),               # Envelope
+            tuple((_T, pid) for pid in (9, 10, 11, 12, 60, 61, 62, 13, 14, 15, 16)),  # LFO
+            tuple((_T, 63 + k) for k in range(8)) + ((_T, 58),),                    # Engine edit（+ P_FTYPE）
+            tuple((_T, pid) for pid in (0, 37, 38, 41, 42, 43, 44, 39, 40)),         # Voice
+            tuple((_T, pid) for pid in (33, 34, 35, 36, 45, 46, 47, 48)) + ((_G, 49),)
+            + tuple((_G, pid) for pid in (4, 5, 6, 7, 8, 9, 10, 11))
+            + tuple((_T, pid) for pid in (53, 54, 55, 56, 57)),                      # FX
+            tuple((_T, pid) for pid in (25, 26, 27, 49, 28, 51, 52)),               # Scale
+            tuple((_T, pid) for pid in (17, 18, 19, 20, 21, 22, 23, 24)),            # Arp
+            tuple((_T, pid) for pid in (29, 30, 31, 32)),                            # Pattern
+            tuple((_G, pid) for pid in (24, 25, 26, 32)),                            # Drums
+            tuple((_G, pid) for pid in (33, 34, 35, 24, 36, 44, 45, 46, 47, 48)),    # MIDI
+            tuple((_G, pid) for pid in (37, 38, 39, 40, 41, 42, 43))):               # Texture
+        table += list(scope_ids)
+    assert list(SOUND_CARD_SLOTS) == [4, 5, 9, 11, 9, 9, 22, 7, 8, 4, 4, 10, 7]
+    return {i: m for i, m in enumerate(table)}
+
+
+SOUND_MEMBERS = _members()
+assert len(SOUND_MEMBERS) == SOUND_FLAT_MAX == 109
+del _G, _T, _members
+SOUND_DRUM_EDITABLE = frozenset({(1, 4), (5, 0), (5, 7), (6, 4), (6, 5), (6, 6), (6, 7), (6, 17), (6, 18),
+                                 (6, 19), (6, 20), (6, 21), (9, 0), (9, 1), (9, 2), (9, 3)})
+assert len(SOUND_DRUM_EDITABLE) == 16
+SOUND_FTYPE = (4, 8)                             # P_FTYPE：仅 ANALOG 合成轨出现（TA 宏）
+SOUND_FLAT_FTYPE = SOUND_CARD_BASE[4] + 8        # = 37
+SOUND_CARD_ENGINE, SOUND_CARD_PATTERN, SOUND_CARD_FX, SOUND_CARD_ENV = 4, 9, 6, 2
+SOUND_SLOT_ATK = SOUND_CARD_BASE[SOUND_CARD_ENV]         # Envelope 卡首槽 = P_ATK（STATE SNAP 的 atk 字段）
+SOUND_SLOT_SLEN = SOUND_CARD_BASE[SOUND_CARD_PATTERN]    # Pattern 卡首槽 = P_SLEN
+SOUND_SLOT_ITYPE = SOUND_CARD_BASE[SOUND_CARD_FX] + 17   # FX 卡第 17 槽 = P_ITYPE（其后 4 槽随它改名）
+SOUND_EST = 8704                                 # SOUND 页预算（= PARAM_EDIT_SUM_EST，不得抬）
+SOUND_KEY_LEFT, SOUND_KEY_RIGHT, SOUND_KEY_UP, SOUND_KEY_DOWN = 0x4A, 0x4C, 0x3B, 0x4B
+SOUND_KEY_ENTER, SOUND_KEY_ESC = 0x3D, 0x00
+SOUND_PARAM_LOCKED = r"locked \(page or slot N/A\)"
+# `STATE SNAP` 能直接对照的槽（参数投影行 / 全局行）；其余槽的真值走 `PARAM <id>` / `PARAM GLOBAL <id>`
+SOUND_STATE_TRACK = {0: "level", 1: "atk", 2: "dec", 3: "sus", 4: "rel", 29: "slen", 40: "mute"}
+SOUND_STATE_GLOBAL = {0: "bpm", 1: "swing"}
+# 拖动选项（按下点, 拖动点, 角度差）：按下点 = 锚点方向（270° / 0°）；对角点 (±28,∓28) 的半径 39.6
+# 仍在环带内。+90° 优先；值域太小（R<3 时 +90° 不足 1）或已在端点时依次换 −90° / 180° / −135° / ±45°
+SOUND_DRAGS = (((0, -40), (40, 0), 90), ((0, -40), (-40, 0), -90), ((0, -40), (0, 40), 180),
+               ((40, 0), (-28, -28), -135), ((0, -40), (28, -28), 45), ((0, -40), (-28, -28), -45))
+RE_SOUND_SLOT = re.compile(r"UI SOUND SLOT card=(\d+) slot=(\d+) flat=(\d+) present=(\d) scope=(-|\d+) "
+                           r"id=(-|\d+) label=\"([^\"]*)\" locked=(\d) value=(-?\d+) "
+                           r"x=(-?\d+) y=(-?\d+) w=(-?\d+) h=(-?\d+)")
+RE_ENG_DESC = re.compile(r"ENG DESC scope=(\w+) (?:track|engine)=(\d+) id=(\d+) label=\"([^\"]*)\" fmt=(\d+) "
+                         r"min=(-?\d+) max=(-?\d+) def=(-?\d+) unit=\"[^\"]*\" enums=(\d+)")
+RE_SOUND_FOCUS = re.compile(r'UI SOUND FOCUS flat=(\d+) card=(\d+) slot=(\d+) label="([^"]*)"')
+RE_SOUND_STATS = re.compile(r"UI SOUND STATS cards=(\d+) slots=(\d+) scroll_max=(-?\d+) collapsed=0x([0-9A-F]{4})")
+RE_SOUND_SCROLL = re.compile(r"UI SOUND SCROLL y=(-?\d+) max=(-?\d+)")
+RE_SOUND_KNOB = re.compile(r"UI SOUND KNOB flat=(\d+) (press|drag) dx=(-?\d+) dy=(-?\d+) "
+                           r"(?:value=(-?\d+)|ignored \((ring band|locked)\))")
+RE_SOUND_PICK = re.compile(r"UI SOUND PICK open=1 row=(\d) engine=(\d+) highlight=(\d+) rows=(\d+)")
+RE_SOUND_PICK_ROW = re.compile(r'UI SOUND PICK n=(\d+) text="([^"]*)" current=(\d) x=(-?\d+) y=(-?\d+) '
+                               r"w=(-?\d+) h=(-?\d+)")
+RE_SOUND_BUILD = re.compile(r"页面构建 page=SOUND\(6\) 池增量=(-?\d+)B 预算=(\d+)B 池剩余=(-?\d+)B 耗时=(\d+)ms")
+
+
+def sound_place(collapsed: int):
+    """sound_layout_place 的镜像：每卡 (列, 内容 y, 高) 与内容总高（内容坐标）。"""
+    pos, bottom = [], [0, 0]
+    for c, n in enumerate(SOUND_CARD_SLOTS):
+        h = (SOUND_TITLE_H if collapsed >> c & 1
+             else SOUND_TITLE_H + ((n + 3) // 4) * SOUND_CELL_H + SOUND_CARD_PAD)
+        col = 1 if bottom[1] < bottom[0] else 0
+        pos.append((col, bottom[col], h))
+        bottom[col] += h + SOUND_CARD_GAP
+    return pos, max(bottom) - SOUND_CARD_GAP
+
+
+def sound_scroll_max(collapsed: int, bank: bool = False) -> int:
+    _, height = sound_place(collapsed)
+    return max(0, height - (SOUND_VIEW_BOTTOM - (SOUND_VIEW_Y_BANK if bank else SOUND_VIEW_Y)))
+
+
+def sound_slot_rect(collapsed: int, scroll: int, card: int, slot: int) -> tuple:
+    """槽矩形（屏幕绝对坐标，银行行隐藏）：与 `UI SOUND CARD n SLOT m` 的 x/y/w/h 同源比对。"""
+    col, y, _ = sound_place(collapsed)[0][card]
+    return (SOUND_VIEW_X + col * (SOUND_COL_W + SOUND_COL_GAP) + SOUND_CARD_PAD + slot % 4 * SOUND_CELL_W,
+            SOUND_TAB + SOUND_VIEW_Y + y + SOUND_TITLE_H + (slot // 4) * SOUND_CELL_H - scroll,
+            SOUND_CELL_W, SOUND_CELL_H)
+
+
+def sound_card_rect(collapsed: int, scroll: int, card: int) -> tuple:
+    """卡片矩形（屏幕绝对坐标，银行行隐藏）。"""
+    col, y, h = sound_place(collapsed)[0][card]
+    return (SOUND_VIEW_X + col * (SOUND_COL_W + SOUND_COL_GAP), SOUND_TAB + SOUND_VIEW_Y + y - scroll,
+            SOUND_COL_W, h)
+
+
+def sound_card_probe(collapsed: int, scroll: int, card: int) -> tuple:
+    """卡片左内边距里的一点（x = 卡左 + 5，槽从 +12 起；折叠卡 = 标题行内）：卡片底 UI_PANEL。"""
+    x, y, _, h = sound_card_rect(collapsed, scroll, card)
+    return (x + 5, y + min(h - 12, 100))
+
+
+def sound_gap_probe(collapsed: int, scroll: int, card: int) -> tuple:
+    """卡片上方 8px 间隙的中点（卡片之间 / 折叠卡与下一张卡之间）：页面背景 UI_BG。"""
+    x, y, _, _ = sound_card_rect(collapsed, scroll, card)
+    return (x + 100, y - SOUND_CARD_GAP // 2)
+
+
+def sound_slot_xy(rect: tuple) -> tuple:
+    """槽圆心（屏幕绝对坐标）：x = 矩形中心，y = 矩形顶 + 12 + 48。"""
+    return (rect[0] + rect[2] // 2, rect[1] + SOUND_RING_TOP + SOUND_KNOB_D // 2)
+
+
+def sound_sel_xy(k: int) -> tuple:
+    """选轨条第 k 格中心（避开居中的轨号字形：取格左缘 + 10）。"""
+    return (SOUND_SEL_X + k * SOUND_SEL_CELL_W + 2 + 10, SOUND_TAB + SOUND_SEL_Y + 16)
+
+
+def sound_sel_tap_xy(k: int) -> tuple:
+    return (SOUND_SEL_X + k * SOUND_SEL_CELL_W + SOUND_SEL_CELL_W // 2, SOUND_TAB + SOUND_SEL_Y + 16)
+
+
+def sound_chip_probe(names: tuple, e: int) -> tuple:
+    """chip 内左上的一点（chip 左缘 + 24、顶 + 4：避开 10px 圆角与居中的字形）：chip 底色。"""
+    return (sound_chip_xy(names, e)[0] - (SOUND_PICK_CHIP_CHAR_W * len(names[e]) + SOUND_PICK_CHIP_PAD) // 2
+            + 24, SOUND_PICK_CHIP_Y - 16)
+
+
+def sound_chip_xy(names: tuple, e: int) -> tuple:
+    """选择器 chip 行第 e 个 chip 的中心（屏幕坐标；只用于前几个 chip——整行放得下、不滚动）。"""
+    x = SOUND_PICK_CHIP_X0
+    for name in names[:e]:
+        x += SOUND_PICK_CHIP_CHAR_W * len(name) + SOUND_PICK_CHIP_PAD + SOUND_PICK_CHIP_GAP
+    return (x + (SOUND_PICK_CHIP_CHAR_W * len(names[e]) + SOUND_PICK_CHIP_PAD) // 2, SOUND_PICK_CHIP_Y)
+
+
+def knob_drag_expect(lo: int, hi: int, anchor: int, delta_deg: int) -> int:
+    """knob_math.c 的 knob_drag_value：anchor + 角度差×值域/270（半值远离零取整、钳位到 [lo, hi]）。"""
+    num = delta_deg * (hi - lo)
+    dv = (num + 135) // 270 if num >= 0 else -((-num + 135) // 270)
+    return max(lo, min(hi, anchor + dv))
+
+
+def sound_slot(s: Session, card: int, slot: int) -> dict:
+    s.cmd(f"UI SOUND CARD {card} SLOT {slot}")
+    m = RE_SOUND_SLOT.search(s.last)
+    if m is None:
+        raise InjectError(f"UI SOUND CARD {card} SLOT {slot} 回显异常：{s.last.strip()[-160:]!r}")
+    g = m.groups()
+    return {"card": int(g[0]), "slot": int(g[1]), "flat": int(g[2]), "present": g[3] == "1",
+            "scope": -1 if g[4] == "-" else int(g[4]), "id": -1 if g[5] == "-" else int(g[5]),
+            "label": g[6], "locked": g[7] == "1", "value": int(g[8]),
+            "rect": tuple(int(v) for v in g[9:13])}
+
+
+def sound_flat(s: Session, flat: int) -> dict:
+    """按扁平下标取槽（卡片 / 卡内槽由成员表换算）。"""
+    card = max(c for c in range(len(SOUND_CARD_SLOTS)) if SOUND_CARD_BASE[c] <= flat)
+    return sound_slot(s, card, flat - SOUND_CARD_BASE[card])
+
+
+def sound_desc(s: Session, scope: int, pid: int, track: int = 0):
+    """槽的描述符（与页面同一来源）：轨道参数走 `ENG DESC live <track> <id>`（随 ITYPE/ESYNC/引擎变），
+    全局走 `ENG DESC global 0 <id>`；该上下文没有这个参数回 None。"""
+    s.cmd(f"ENG DESC live {track} {pid}" if scope == SOUND_SCOPE_TRACK else f"ENG DESC global 0 {pid}")
+    m = RE_ENG_DESC.search(s.last)
+    if m is not None:
+        return {"label": m.group(4), "min": int(m.group(6)), "max": int(m.group(7)), "enums": int(m.group(9))}
+    if re.search(r"^ENG DESC ERR ", s.last, re.MULTILINE):
+        return None
+    raise InjectError(f"ENG DESC（scope={scope} id={pid}）回显异常：{s.last.strip()[-160:]!r}")
+
+
+def sound_expect_present(card: int, slot: int, d, analog_synth: bool) -> bool:
+    """页面解析存在性的规则（page_sound.c resolve_slots）：描述符取到、名称非空、值域不退化
+    （min≠max 或有枚举），且引擎门槛满足（只有 P_FTYPE 要 ANALOG 合成轨）。"""
+    return (d is not None and d["label"] != "" and (d["min"] != d["max"] or d["enums"] > 0)
+            and (analog_synth or (card, slot) != SOUND_FTYPE))
+
+
+def sound_truth(s: Session, scope: int, pid: int) -> tuple:
+    """槽的引擎真值 (value, min, max)：`PARAM <id>`（选中轨）/ `PARAM GLOBAL <id>`（只读形式）。"""
+    s.cmd(f"PARAM {pid}" if scope == SOUND_SCOPE_TRACK else f"PARAM GLOBAL {pid}")
+    m = re.search(r"value=(-?\d+) min=(-?\d+) max=(-?\d+)", s.last)
+    if m is None:
+        raise InjectError(f"PARAM（scope={scope} id={pid}）回显异常：{s.last.strip()[-160:]!r}")
+    return int(m.group(1)), int(m.group(2)), int(m.group(3))
+
+
+def sound_truth_expect(s: Session, sl: dict, want: int, label: str) -> None:
+    """真值核对：PARAM（引擎读回）；`STATE SNAP` 有对应字段的槽再核一次（投影真值）。"""
+    got, _, _ = sound_truth(s, sl["scope"], sl["id"])
+    (s.ok if got == want else s.fail)(f"{label}: PARAM 真值 {got}（期望 {want}）")
+    line, field = (("param", SOUND_STATE_TRACK.get(sl["id"])) if sl["scope"] == SOUND_SCOPE_TRACK
+                   else ("global", SOUND_STATE_GLOBAL.get(sl["id"])))
+    if field is not None:
+        s.cmd("STATE SNAP")
+        m = re.search(rf"STATE SNAP {line} [^\r\n]*\b{field}=(-?\d+)", s.last)
+        got_state = int(m.group(1)) if m else None
+        (s.ok if got_state == want else s.fail)(f"{label}: STATE SNAP {field}={got_state}（期望 {want}）")
+
+
+def sound_focus(s: Session, flat: int = None) -> dict:
+    s.cmd("UI SOUND FOCUS" if flat is None else f"UI SOUND FOCUS {flat}")
+    m = RE_SOUND_FOCUS.search(s.last)
+    if m is None:
+        raise InjectError(f"UI SOUND FOCUS 回显异常：{s.last.strip()[-160:]!r}")
+    return {"flat": int(m.group(1)), "card": int(m.group(2)), "slot": int(m.group(3)), "label": m.group(4)}
+
+
+def sound_stats(s: Session) -> dict:
+    s.cmd("UI SOUND STATS")
+    m = RE_SOUND_STATS.search(s.last)
+    if m is None:
+        raise InjectError(f"UI SOUND STATS 回显异常：{s.last.strip()[-160:]!r}")
+    return {"cards": int(m.group(1)), "slots": int(m.group(2)), "scroll_max": int(m.group(3)),
+            "collapsed": int(m.group(4), 16)}
+
+
+def sound_scroll(s: Session, y: int = None) -> tuple:
+    s.cmd("UI SOUND SCROLL" if y is None else f"UI SOUND SCROLL {y}")
+    m = RE_SOUND_SCROLL.search(s.last)
+    if m is None:
+        raise InjectError(f"UI SOUND SCROLL 回显异常：{s.last.strip()[-160:]!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def sound_knob(s: Session, flat: int, op: str, dx: int, dy: int):
+    """`UI SOUND KNOB`：返回 ("value", v) / ("ring band", None) / ("locked", None)。"""
+    s.cmd(f"UI SOUND KNOB {flat} {op} {dx} {dy}")
+    m = RE_SOUND_KNOB.search(s.last)
+    if m is None or int(m.group(1)) != flat or m.group(2) != op:
+        raise InjectError(f"UI SOUND KNOB {flat} {op} 回显异常：{s.last.strip()[-160:]!r}")
+    return ("value", int(m.group(5))) if m.group(5) is not None else (m.group(6), None)
+
+
+def sound_knob_ignored(s: Session, flat: int, op: str, dx: int, dy: int, why: str, label: str) -> None:
+    kind, _ = sound_knob(s, flat, op, dx, dy)
+    (s.ok if kind == why else s.fail)(
+        f"{label}: UI SOUND KNOB {op} ({dx},{dy}) → {kind}（期望 {why}）")
+
+
+def sound_keys(s: Session, codes, label: str) -> None:
+    """一次按键序列（每个码 down + up 配对，一次批写）；断言 KEY 回显按序 2n 行。"""
+    want = [(f"{c:02X}", ev) for c in codes for ev in ("down", "up")]
+    s.cmd_batch([f"KEY 0x{c} {ev}" for c, ev in want])
+    got = re.findall(r"KEY 0x([0-9A-F]{2}) (down|up) \S+ elapsed_us=\d+", s.last)
+    (s.ok if got == want else s.fail)(f"{label}: KEY 回显 {len(got)}/{len(want)} 行、顺序"
+                                      f"{'一致' if got == want else '不一致'}")
+
+
+def sound_select(s: Session, track: int) -> None:
+    """Ctrl+数字键选轨（SEL 层，与 TRACKS 卡 / 选轨条同一命令）并断言选中轨。"""
+    key_with_layer(s, (KEY_SEL,), (track + 1,), 0x04, f"Ctrl+{track + 1} 选轨 {track}")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"selected_track=(\d+)", track, f"STATE SNAP selected_track={track}")
+
+
+def sound_eng(s: Session, track: int) -> tuple:
+    """`ENG SNAP` 里轨 track 的 (engine, preset)。"""
+    s.cmd("ENG SNAP")
+    m = re.search(rf"ENG SNAP trk k={track} engine=(\d+) preset=(\d+) ", s.last)
+    if m is None:
+        raise InjectError(f"ENG SNAP 缺少轨 {track} 行：{s.last.strip()[-160:]!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def sound_read_vector(s: Session) -> dict:
+    """选中轨的 71 个轨道参数真值（`PARAM <id>` 只读）；该轨上无描述符的 id 不进字典。"""
+    out = {}
+    for pid in range(ENG_PARAM_COUNT):
+        s.cmd(f"PARAM {pid}")
+        m = re.search(rf"PARAM track=\d+ id={pid} value=(-?\d+)", s.last)
+        if m:
+            out[pid] = int(m.group(1))
+        elif not re.search(r"reason=invalid_id", s.last):
+            raise InjectError(f"PARAM {pid} 回显异常：{s.last.strip()[-160:]!r}")
+    return out
+
+
+def sound_write_vector(s: Session, vec: dict, label: str) -> None:
+    ids = sorted(vec)
+    bad = []
+    for i in range(0, len(ids), 14):            # PARAM BATCH ≤14 对（esp_console 的参数上限）
+        chunk = ids[i:i + 14]
+        s.cmd("PARAM BATCH " + " ".join(f"{pid} {vec[pid]}" for pid in chunk))
+        got = {int(a): int(b) for a, b in re.findall(r" id=(\d+) value=-?\d+ applied=(-?\d+)", s.last)}
+        bad += [pid for pid in chunk if got.get(pid) != vec[pid]]
+    (s.ok if not bad else s.fail)(f"{label}: 参数向量回写 {len(ids) - len(bad)}/{len(ids)}"
+                                  + ("" if not bad else f"；不符 {bad}"))
+
+
+def sound_read_globals(s: Session) -> dict:
+    out = {}
+    for gid in range(50):                       # 上游 PROJ_NG = 50
+        s.cmd(f"PARAM GLOBAL {gid}")
+        m = re.search(rf"PARAM GLOBAL id={gid} value=(-?\d+)", s.last)
+        if m:
+            out[gid] = int(m.group(1))
+    return out
+
+
+def sound_kit(s: Session) -> int:
+    """鼓轨的 kit（选中轨须是 3）。"""
+    s.cmd("PARAM 63")
+    m = re.search(r"PARAM track=3 id=63 value=(-?\d+)", s.last)
+    if m is None:
+        raise InjectError(f"鼓轨 PARAM 63（KIT）回显异常：{s.last.strip()[-160:]!r}")
+    return int(m.group(1))
+
+
+def sound_expand_all(s: Session, label: str) -> None:
+    for card in range(len(SOUND_CARD_SLOTS)):
+        if sound_stats(s)["collapsed"] >> card & 1:
+            s.cmd(f"UI SOUND CARDTOGGLE {card}")
+    st = sound_stats(s)
+    (s.ok if st["collapsed"] == 0 else s.fail)(f"{label}: 全部卡片展开 collapsed=0x{st['collapsed']:04X}")
+
+
+def sound_drag_to(s: Session, sl: dict, target: int, label: str) -> None:
+    """按下并拖到使槽值 == target 的方向（按下点 = 新锚点 = 当前值）；没有这样的方向时改用
+    `PARAM <id> <target>`（console 写，同一状态层命令）并在回显里核对 applied。"""
+    cur, lo, hi = sound_truth(s, sl["scope"], sl["id"])
+    if cur == target:
+        return
+    for press, drag, deg in SOUND_DRAGS:
+        if knob_drag_expect(lo, hi, cur, deg) == target:
+            kind, got = sound_knob(s, sl["flat"], "press", *press)
+            (s.ok if kind == "value" and got == cur else s.fail)(
+                f"{label}: KNOB press {press} → {kind} {got}（期望 value {cur}）")
+            kind, got = sound_knob(s, sl["flat"], "drag", *drag)
+            (s.ok if kind == "value" and got == target else s.fail)(
+                f"{label}: KNOB drag {drag}（{deg:+d}°）→ {kind} {got}（期望 value {target}）")
+            return
+    s.cmd(f"PARAM {sl['id']} {target}" if sl["scope"] == SOUND_SCOPE_TRACK
+          else f"PARAM GLOBAL {sl['id']} {target}")
+    s.expect(rf"applied={target} ", f"{label}: PARAM 写回 {target}（没有一步到位的拖动方向）")
+
+
+def sound_drag_change(s: Session, sl: dict, label: str) -> int:
+    """在槽上按下并拖到一个**会改值**的方向：断言 press 不改值、drag 回显 = knob_drag_value 的期望
+    与 PARAM 真值；返回拖后的值（调用方负责还原）。"""
+    v0, lo, hi = sound_truth(s, sl["scope"], sl["id"])
+    for press, drag, deg in SOUND_DRAGS:
+        want = knob_drag_expect(lo, hi, v0, deg)
+        if want != v0:
+            break
+    else:
+        raise InjectError(f"{label}: 值 {v0} 在 [{lo}..{hi}] 上任何拖动方向都不改值（值域退化）")
+    kind, got = sound_knob(s, sl["flat"], "press", *press)
+    (s.ok if kind == "value" and got == v0 else s.fail)(
+        f"{label}: KNOB press {press} → {kind} {got}（期望 value {v0}：按下只记锚点、不改值）")
+    kind, got = sound_knob(s, sl["flat"], "drag", *drag)
+    (s.ok if kind == "value" and got == want else s.fail)(
+        f"{label}: KNOB drag {drag}（{deg:+d}°）→ {kind} {got}"
+        f"（期望 value {want} = {v0} {deg:+d}°×[{lo}..{hi}]/270）")
+    sound_truth_expect(s, sl, want, label + " 拖后")
+    return want
+
+
+def sound_structure(s: Session, label: str, engine: int, drum: bool, per_card: bool,
+                     track: int = 0) -> int:
+    """结构核对：逐成员读 `UI SOUND CARD n SLOT m`，present / label 与描述符对照（规则见
+    sound_expect_present；鼓轨另核锁定态 = 轨道参数且不在鼓轨可编辑表里），并与 STATS 的 slots 对账；
+    返回存在槽数。per_card：逐卡一条断言（ANALOG 基线）；否则整上下文一条。"""
+    analog = not drum and engine == 0
+    bad, per_card_bad, n_present = [], [[] for _ in SOUND_CARD_SLOTS], 0
+    for card, n in enumerate(SOUND_CARD_SLOTS):
+        for slot in range(n):
+            sl = sound_slot(s, card, slot)
+            scope, pid = SOUND_MEMBERS[sl["flat"]]     # absent 槽的回显是 scope=- id=-：作用域/id 取成员表
+            d = sound_desc(s, scope, pid, track)
+            want = sound_expect_present(card, slot, d, analog)
+            if sl["present"] != want:
+                per_card_bad[card].append(f"卡{card}槽{slot} present={int(sl['present'])}≠{int(want)}")
+            elif want:
+                n_present += 1
+                if (sl["scope"], sl["id"]) != (scope, pid):
+                    per_card_bad[card].append(f"flat={sl['flat']} scope/id={(sl['scope'], sl['id'])}"
+                                              f"≠{(scope, pid)}")
+                if sl["label"] != d["label"]:
+                    per_card_bad[card].append(f"flat={sl['flat']} label={sl['label']!r}≠{d['label']!r}")
+                want_lock = drum and scope == SOUND_SCOPE_TRACK and (card, slot) not in SOUND_DRUM_EDITABLE
+                if sl["locked"] != want_lock:
+                    per_card_bad[card].append(f"flat={sl['flat']} locked={int(sl['locked'])}≠{int(want_lock)}")
+            if sl["flat"] != SOUND_CARD_BASE[card] + slot:
+                per_card_bad[card].append(f"flat={sl['flat']}≠{SOUND_CARD_BASE[card] + slot}")
+        bad += per_card_bad[card]
+        if per_card:
+            (s.ok if not per_card_bad[card] else s.fail)(
+                f"{label}：{SOUND_CARD_TITLE[card]} 卡 {n} 槽 flat/present/label"
+                f"{'/locked' if drum else ''} 与成员表·ENG DESC 一致" + ("" if not per_card_bad[card]
+                                                                      else f"：{per_card_bad[card]}"))
+    what = "/label/locked" if drum else "/label"
+    if not per_card:
+        (s.ok if not bad else s.fail)(f"{label}：{n_present} 个存在槽 present{what} 与 ENG DESC 一致"
+                                      + ("" if not bad else f"：{bad}"))
+    st = sound_stats(s)
+    (s.ok if st["cards"] == 13 and st["slots"] == n_present else s.fail)(
+        f"{label}: UI SOUND STATS cards={st['cards']} slots={st['slots']}（期望 13 / {n_present} = 逐槽核对的存在数）")
+    return n_present
+
+
+def sound_slot_matches_desc(s: Session, sl: dict) -> tuple:
+    """槽的 present / label 与描述符对照（ANALOG 合成轨）；返回 (一致?, 槽)。"""
+    scope, pid = SOUND_MEMBERS[sl["flat"]]
+    d = sound_desc(s, scope, pid)
+    return (sl["present"] and sl["label"] == d["label"]
+            if sound_expect_present(sl["card"], sl["slot"], d, True) else not sl["present"]), sl
+
+
+def sound_pick_status(s: Session) -> dict:
+    s.cmd("UI SOUND PICK")
+    m = RE_SOUND_PICK.search(s.last)
+    if m is None:
+        if re.search(r"^UI SOUND PICK open=0\r?$", s.last, re.MULTILINE):
+            return {"open": False}
+        raise InjectError(f"UI SOUND PICK 回显异常：{s.last.strip()[-160:]!r}")
+    return {"open": True, "row": int(m.group(1)), "engine": int(m.group(2)), "highlight": int(m.group(3)),
+            "rows": int(m.group(4))}
+
+
+def sound_pick_expect(s: Session, row: int, engine: int, highlight: int, rows: int, label: str) -> None:
+    got = sound_pick_status(s)
+    (s.ok if got == {"open": True, "row": row, "engine": engine, "highlight": highlight, "rows": rows}
+     else s.fail)(f"{label}: UI SOUND PICK {got}（期望 open row={row} engine={engine} highlight={highlight} "
+                  f"rows={rows}）")
+
+
+def sound_pick_row(s: Session, n: int) -> dict:
+    """列表第 n 行（文字 / 当前项 / 屏幕矩形）。不在一屏里的行查询时先滚进视口——要点它就先查再点。"""
+    s.cmd(f"UI SOUND PICK {n}")
+    m = RE_SOUND_PICK_ROW.search(s.last)
+    if m is None:
+        raise InjectError(f"UI SOUND PICK {n} 回显异常：{s.last.strip()[-160:]!r}")
+    x, y, w, h = (int(v) for v in m.groups()[3:7])
+    return {"n": int(m.group(1)), "text": m.group(2), "current": m.group(3) == "1",
+            "xy": (x + w // 2, y + h // 2), "rect": (x, y, w, h)}
+
+
+def sound_pick_tap(s: Session, n: int, pattern: str, label: str) -> dict:
+    """TAP 列表第 n 行的中心（先 `UI SOUND PICK n` 取矩形）。"""
+    row = sound_pick_row(s, n)
+    s.cmd("TAP %d %d" % row["xy"])
+    s.expect(pattern, label)
+    return row
+
+
+def sound_ring_probe(s: Session, img, rect: tuple, what: str, colour: tuple) -> None:
+    """环起点 135° 的左下点（中心线半径 44）：page_sound.c 先画整圈 UI_PANEL_HI，再从 135° 起叠
+    数值弧；rounded 起点帽不盖这个像素，而 150° 已落在数值弧上。名称画在槽顶，也不经过这里。"""
+    cx, cy = sound_slot_xy(rect)
+    s.probe(img, what, cx - 31, cy + 31, colour)
+
+
+def run_sound(s: Session) -> None:
+    """Sound 仪表盘（5B-1）注入：归一 → 池 → 结构 → 写入（KNOB / 键盘 / ±）→ 滚动与折叠 → 选轨条与
+    选择器 → 鼓轨锁定 → ITYPE 标签与切页保值 → 12 引擎 → 有序对与往返 → 6 张截屏；收口还原。
+
+    真值一律取 `PARAM <id>` / `PARAM GLOBAL <id>`（引擎读回；能对上 `STATE SNAP` 字段的另核一次）；
+    存在性 / 标签的期望取自 `ENG DESC`（与页面同一描述符来源）。入口快照（轨 0/1 引擎·预置·参数、
+    鼓轨 kit、50 个全局、选中轨、页）在归一**之前**拍，`try/finally` 还原——断言不过、InjectError、
+    截屏复位重跑都走到；autosave 为 ON 时落盘的就是还原后的状态（折叠位回入口、滚动清零、焦点是 UI 局部态）。
+    括号覆盖第一次选轨/设置写入，入口快照不完整时原异常继续上抛。轨 0 声音须来自工厂预置：换引擎后
+    `ENG TRACK` 回不去用户预置。"""
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    eng0 = sound_eng(s, 0)
+    eng1 = sound_eng(s, 1)
+    s.cmd("UI sound")
+    collapsed0 = sound_stats(s)["collapsed"]
+    vec0, vec1, glob0, kit0, zoom0 = {}, {}, {}, None, None
+
+    def restore() -> None:
+        try:
+            sound_select(s, 0)
+            if sound_eng(s, 0) != eng0:
+                s.cmd(f"ENG TRACK 0 {eng0[0]} {eng0[1]}")
+                s.expect(rf"ENG TRACK k=0 engine={eng0[0]} preset={eng0[1]} OK", "收口：轨 0 引擎·预置")
+            if vec0:
+                sound_write_vector(s, vec0, "收口：轨 0 参数向量")
+                after = sound_read_vector(s)
+                (s.ok if after == vec0 else s.fail)(
+                    f"收口核对：轨 0 参数 {sum(after.get(k) == v for k, v in vec0.items())}/{len(vec0)} 回到入口值")
+            else:
+                s.ser.note("收口：入口轨 0 参数向量未拍到，跳过该项（原异常继续上抛）")
+            if vec1:
+                sound_select(s, 1)
+                if sound_eng(s, 1) != eng1:
+                    s.cmd(f"ENG TRACK 1 {eng1[0]} {eng1[1]}")
+                    s.expect(rf"ENG TRACK k=1 engine={eng1[0]} preset={eng1[1]} OK",
+                             "收口：轨 1 引擎·预置")
+                sound_write_vector(s, vec1, "收口：轨 1 参数向量")
+                (s.ok if sound_read_vector(s) == vec1 else s.fail)("收口：轨 1 参数读回与入口一致")
+            if glob0:
+                glob1 = sound_read_globals(s)
+                for gid, v in glob0.items():
+                    if glob1.get(gid) != v:
+                        s.cmd(f"PARAM GLOBAL {gid} {v}")
+                glob1 = sound_read_globals(s)
+                (s.ok if glob1 == glob0 else s.fail)(
+                    f"收口核对：全局参数 {sum(glob1.get(k) == v for k, v in glob0.items())}/{len(glob0)} 回到入口值")
+            else:
+                s.ser.note("收口：入口全局向量未拍到，跳过该项（原异常继续上抛）")
+            if kit0 is not None:
+                sound_select(s, 3)
+                if sound_kit(s) != kit0:
+                    s.cmd(f"PARAM 63 {kit0}")
+                    s.expect(rf"PARAM track=3 id=63 value={kit0} applied={kit0} ", "收口：鼓轨 kit")
+            s.cmd("UI sound")
+            current = sound_stats(s)["collapsed"]
+            for card in range(len(SOUND_CARD_SLOTS)):
+                if (current ^ collapsed0) >> card & 1:
+                    s.cmd(f"UI SOUND CARDTOGGLE {card}")
+            st = sound_stats(s)
+            (s.ok if st["collapsed"] == collapsed0 else s.fail)(
+                f"收口：折叠位恢复 collapsed=0x{st['collapsed']:04X}（入口 0x{collapsed0:04X}）")
+            s.cmd("UI SOUND SCROLL 0")
+            if zoom0 is not None and zoom0 != 0:
+                s.cmd(f"STORE SETTINGS SET zoom {zoom0}")
+                s.expect(rf"STORE SETTINGS SET zoom={zoom0} dirty=", "收口：ZOOM 回入口值")
+            sound_select(s, entry_sel)
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "收口：回入口页")
+        except InjectError as e:
+            s.ser.note(f"sound 收口还原未完成：{e}")
+            s.fail(f"收口还原未完成：{e}")
+
+    try:
+        sound_select(s, 0)
+        vec0 = sound_read_vector(s)
+        glob0 = sound_read_globals(s)
+        sound_select(s, 1)
+        vec1 = sound_read_vector(s)
+        if eng1[0] != 0:  # ⑧ 选轨条用例要求轨 1 = ANALOG（109 槽）；finally 恢复真实入口
+            s.cmd("ENG TRACK 1 0 0")
+            s.expect(r"ENG TRACK k=1 engine=0 preset=0 OK", "归一轨 1 = ANALOG（⑧ 的选轨条前提）")
+        sound_select(s, 3)
+        kit0 = sound_kit(s)
+        s.cmd("STATE SNAP")
+        zoom0 = s.snap_int(r"set_zoom=(\d+)")
+        if zoom0 != 0:                          # ZOOM 开时提示行换成读数行（UI_TEXT）：像素探针按 ZOOM 关
+            s.cmd("STORE SETTINGS SET zoom 0")
+            s.expect(r"STORE SETTINGS SET zoom=0 dirty=", "归一 ZOOM 关（提示行像素前提）")
+        s.ser.note(f"入口快照：轨 0 engine={eng0[0]} preset={eng0[1]}，kit={kit0}，选中轨 {entry_sel}，"
+                   f"页 {entry_page[0]}，轨 0 参数 {len(vec0)} 项，全局 {len(glob0)} 项，zoom={zoom0}，"
+                   f"collapsed=0x{collapsed0:04X}")
+        sound_segments(s, kit0)
+    finally:
+        restore()
+
+
+def sound_segments(s: Session, kit0: int) -> None:
+    """run_sound 的段落 ①–⑫（快照与还原在 run_sound）。"""
+    n_cards = len(SOUND_CARD_SLOTS)
+
+    # ---------- ① 归一：停走带、轨 0、ANALOG 预置 0、SOUND 页、滚动 0、全部展开 ----------
+    ensure_stopped(s)
+    sound_select(s, 0)
+    s.cmd("ENG TRACK 0 0 0")
+    s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "① 归一轨 0 = ANALOG 预置 0")
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", "① UI sound")
+    sound_expand_all(s, "①")
+    y, _ = sound_scroll(s, 0)
+    (s.ok if y == 0 else s.fail)(f"① UI SOUND SCROLL 0 → y={y}")
+    s.cmd("UI sound CHIP")
+    s.expect(r"^UI sound chip=255\r?$", "① `UI sound CHIP` → chip=255（仪表盘没有 chip 行）")
+    (s.ok if "UI sound slot=" not in s.last else s.fail)("① `UI sound CHIP` 没有逐槽行")
+
+    # ---------- ② 池：est 8,704（不得抬）/ 0 < delta ≤ est / build_ms ≤ 100 ----------
+    mem = param_mem(s)
+    state_, est, delta = mem["pages"].get(6, ("?", 0, 0))
+    (s.ok if state_ == "built" and est == SOUND_EST else s.fail)(
+        f"② UI MEM SOUND state={state_} est={est}（期望 built / {SOUND_EST:,}）")
+    (s.ok if 0 < delta <= SOUND_EST else s.fail)(f"② UI MEM SOUND delta={delta}（0 < delta ≤ {SOUND_EST:,}）")
+    g = mem["groups"]["EDIT"]
+    s.ser.note(f"② UI MEM SOUND est={est} delta={delta}；EDIT build_ms={g['build_ms']}")
+    (s.ok if g["built"] == 1 and g["sum_est"] == SOUND_EST and 0 < g["build_ms"] <= NAV_BUILD_BUDGET_MS
+     else s.fail)(f"② UI MEM EDIT built={g['built']} sum_est={g['sum_est']} build_ms={g['build_ms']}ms"
+                  f"（期望 1 / {SOUND_EST:,} / 0 < x ≤ {NAV_BUILD_BUDGET_MS}）")
+
+    # ---------- ③ 结构（ANALOG）：13 卡 109 槽，逐槽 label == ENG DESC；P_FTYPE 只在 ANALOG ----------
+    st = sound_stats(s)
+    (s.ok if st["cards"] == 13 and st["scroll_max"] == sound_scroll_max(0) else s.fail)(
+        f"③ UI SOUND STATS cards={st['cards']} scroll_max={st['scroll_max']}（期望 13 / {sound_scroll_max(0)}）")
+    n = sound_structure(s, "③ ANALOG", 0, False, per_card=True)
+    (s.ok if n == 109 else s.fail)(f"③ ANALOG 存在槽 {n}/109")
+    ft = sound_slot(s, *SOUND_FTYPE)
+    (s.ok if ft["present"] and ft["flat"] == SOUND_FLAT_FTYPE else s.fail)(
+        f"③ P_FTYPE（Engine edit 卡槽 8）present={int(ft['present'])} flat={ft['flat']} label={ft['label']!r}"
+        f"（期望 present=1 / flat={SOUND_FLAT_FTYPE}）")
+
+    # ---------- ④ 写：每张卡的首个可编辑槽——press 不改值、drag 改值（= knob_drag_value）、拖回还原 ----------
+    for card in range(n_cards):
+        sl = next(x for x in (sound_slot(s, card, k) for k in range(SOUND_CARD_SLOTS[card]))
+                  if x["present"] and not x["locked"])
+        v0, _, _ = sound_truth(s, sl["scope"], sl["id"])
+        label = f"④ {SOUND_CARD_TITLE[card]} 卡 {sl['label']}"
+        sound_drag_change(s, sl, label)
+        sound_drag_to(s, sl, v0, label + " 拖回")
+
+    # ---------- ⑤ 拖动门禁：环带外 / 无锚点忽略且值不变（锁定槽见 ⑨）----------
+    atk = sound_flat(s, SOUND_SLOT_ATK)
+    v0, _, _ = sound_truth(s, atk["scope"], atk["id"])
+    sound_knob_ignored(s, atk["flat"], "press", 0, SOUND_RING_MIN_R - 10, "ring band", "⑤ 环带内缘之内")
+    sound_knob_ignored(s, atk["flat"], "drag", 40, 0, "ring band", "⑤ 环带外按下之后的 drag")
+    sound_knob_ignored(s, atk["flat"], "press", 0, SOUND_RING_MAX_R + 8, "ring band", "⑤ 环带外缘之外")
+    sound_truth_expect(s, atk, v0, "⑤ 环带外两次注入之后")
+    sound_select(s, 1)                           # 换轨 ⇒ 页面作废拖动锚点
+    sound_select(s, 0)
+    sound_knob_ignored(s, atk["flat"], "drag", 40, 0, "ring band", "⑤ 无锚点（换轨后）的 drag")
+    sound_truth_expect(s, atk, v0, "⑤ 无锚点 drag 之后")
+
+    # ---------- ⑥ 键盘：焦点 ±1 与环绕、↑↓ / ENTER / ± 调值、折叠跳过、全折叠拒绝 ----------
+    sound_focus(s, SOUND_SLOT_ATK)
+    sound_keys(s, (SOUND_KEY_LEFT,), "⑥ ←")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == SOUND_SLOT_ATK - 1 else s.fail)(
+        f"⑥ ←：焦点 flat={f['flat']} {f['label']!r}（期望 {SOUND_SLOT_ATK - 1}）")
+    sound_keys(s, (SOUND_KEY_RIGHT, SOUND_KEY_RIGHT), "⑥ → →")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == SOUND_SLOT_ATK + 1 else s.fail)(
+        f"⑥ → →：焦点 flat={f['flat']} {f['label']!r}（期望 {SOUND_SLOT_ATK + 1}）")
+    sound_focus(s, 0)
+    sound_keys(s, (SOUND_KEY_LEFT,), "⑥ 焦点在首槽按 ←")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == SOUND_FLAT_MAX - 1 else s.fail)(
+        f"⑥ ← 环绕：flat={f['flat']}（期望 {SOUND_FLAT_MAX - 1} = 末槽）")
+    sound_keys(s, (SOUND_KEY_RIGHT,), "⑥ 焦点在末槽按 →")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == 0 else s.fail)(f"⑥ → 环绕：flat={f['flat']}（期望 0）")
+    sound_focus(s, SOUND_SLOT_ATK)
+    orig, lo, hi = sound_truth(s, atk["scope"], atk["id"])
+    if not lo < orig < hi:                      # 入口值在端点：先挪到中值，±1 才都有判别力
+        sound_drag_to(s, atk, (lo + hi) // 2, "⑥ ATK 入口值在端点：先挪到中值")
+    v0, lo, hi = sound_truth(s, atk["scope"], atk["id"])
+    (s.ok if lo < v0 < hi else s.fail)(f"⑥ ATK 基线 {v0} 在 ({lo}..{hi}) 内（±1 都有判别力）")
+    sound_keys(s, (SOUND_KEY_UP,), "⑥ ↑")
+    sound_truth_expect(s, atk, v0 + 1, "⑥ ↑ = +1")
+    sound_keys(s, (SOUND_KEY_DOWN,), "⑥ ↓")
+    sound_truth_expect(s, atk, v0, "⑥ ↓ = −1（回基线）")
+    sound_keys(s, (SOUND_KEY_ENTER,), "⑥ ENTER")
+    sound_truth_expect(s, atk, v0 + 1, "⑥ ENTER = +1")
+    s.cmd("TAP %d %d" % SOUND_BTN_MINUS)
+    s.expect(rf"-> PARAM slot={SOUND_SLOT_ATK} id={atk['id']} delta=-1 value={v0}", "⑥ TAP −（焦点槽）")
+    sound_truth_expect(s, atk, v0, "⑥ TAP − 之后")
+    s.cmd("TAP %d %d" % SOUND_BTN_PLUS)
+    s.expect(rf"-> PARAM slot={SOUND_SLOT_ATK} id={atk['id']} delta=\+1 value={v0 + 1}", "⑥ TAP +（焦点槽）")
+    sound_truth_expect(s, atk, v0 + 1, "⑥ TAP + 之后")
+    s.cmd("TAP %d %d" % SOUND_BTN_MINUS)
+    s.expect(rf"-> PARAM slot={SOUND_SLOT_ATK} id={atk['id']} delta=-1 value={v0}", "⑥ TAP −（回基线）")
+    sound_truth_expect(s, atk, v0, "⑥ TAP − 回基线")
+    if v0 != orig:
+        sound_drag_to(s, atk, orig, "⑥ ATK 回入口值")
+    # 折叠跳过：焦点在 Envelope 卡（卡 2）槽 0，折叠该卡 ⇒ 焦点重指到扁平序里下一个可聚焦槽；←/→ 跳过整卡
+    sound_focus(s, SOUND_SLOT_ATK)
+    s.cmd(f"UI SOUND CARDTOGGLE {SOUND_CARD_ENV}")
+    s.expect(rf"UI SOUND CARDTOGGLE card={SOUND_CARD_ENV} collapsed=1", "⑥ 折叠 Envelope 卡")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == SOUND_CARD_BASE[SOUND_CARD_ENV + 1] else s.fail)(
+        f"⑥ 焦点槽被折叠：重指到 flat={f['flat']} {f['label']!r}（期望 {SOUND_CARD_BASE[SOUND_CARD_ENV + 1]}）")
+    sound_keys(s, (SOUND_KEY_LEFT,), "⑥ ←（跳过折叠卡）")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == SOUND_CARD_BASE[SOUND_CARD_ENV] - 1 else s.fail)(
+        f"⑥ ← 跳过折叠的 Envelope 卡：flat={f['flat']}（期望 {SOUND_CARD_BASE[SOUND_CARD_ENV] - 1}）")
+    sound_keys(s, (SOUND_KEY_RIGHT,), "⑥ →（跳过折叠卡）")
+    f = sound_focus(s)
+    (s.ok if f["flat"] == SOUND_CARD_BASE[SOUND_CARD_ENV + 1] else s.fail)(
+        f"⑥ → 跳过折叠的 Envelope 卡：flat={f['flat']}（期望 {SOUND_CARD_BASE[SOUND_CARD_ENV + 1]}）")
+    s.cmd(f"UI SOUND CARDTOGGLE {SOUND_CARD_ENV}")
+    s.expect(rf"UI SOUND CARDTOGGLE card={SOUND_CARD_ENV} collapsed=0", "⑥ 展开 Envelope 卡")
+    # R12：全部折叠 ⇒ 焦点保持原槽（它仍存在）、↑/↓ 与 ± 拒绝（值不变）
+    for card in range(n_cards):
+        if card == n_cards - 1:
+            focus_before_last = sound_focus(s)["flat"]
+        s.cmd(f"UI SOUND CARDTOGGLE {card}")
+    st = sound_stats(s)
+    (s.ok if st["collapsed"] == (1 << n_cards) - 1 else s.fail)(
+        f"⑥ 全部折叠：collapsed=0x{st['collapsed']:04X}（期望 0x{(1 << n_cards) - 1:04X}）")
+    # R12：逐卡折叠时焦点按「扁平序里下一个可聚焦槽」顺次重指（随折叠顺序走），**全部折叠后**每拍的重指
+    # 找不到可聚焦槽 ⇒ 焦点保持（page_sound.c:277-297）；这里断言与最后一张展开卡折叠前的 flat 完全相等
+    f = sound_focus(s)
+    slk = sound_flat(s, f["flat"])
+    time.sleep(0.1)
+    f2 = sound_focus(s)
+    (s.ok if slk["present"] and f["flat"] == focus_before_last and f2["flat"] == focus_before_last else s.fail)(
+        f"⑥ 全折叠下焦点保持：flat={f['flat']} {f['label']!r}（最后展开卡折叠前={focus_before_last}；"
+        f"跨拍读回 {f2['flat']}；存在的槽）")
+    vk, _, _ = sound_truth(s, slk["scope"], slk["id"])
+    sound_keys(s, (SOUND_KEY_UP, SOUND_KEY_DOWN, SOUND_KEY_ENTER), "⑥ 全折叠下 ↑ ↓ ENTER")
+    s.cmd("TAP %d %d" % SOUND_BTN_PLUS)
+    s.expect(rf"-> PARAM slot={f['flat']} {SOUND_PARAM_LOCKED}", "⑥ 全折叠下 TAP + → locked")
+    sound_truth_expect(s, slk, vk, "⑥ 全折叠下 ↑↓/ENTER/+ 之后（值不变）")
+    sound_expand_all(s, "⑥")
+
+    # ---------- ⑦ 滚动与折叠：钳位、重排、焦点槽自动滚入视口；截屏 default / scrolled / collapsed ----------
+    sound_focus(s, 0)
+    y, mx = sound_scroll(s, 0)
+    (s.ok if (y, mx) == (0, sound_scroll_max(0)) else s.fail)(
+        f"⑦ SCROLL 0 → y={y} max={mx}（期望 0 / {sound_scroll_max(0)} = 内容高 − 视口高）")
+    img = s.capture("default")
+    s.probe(img, "⑦ 默认帧：Global 卡底（UI_PANEL）", *sound_card_probe(0, 0, 0), C_PANEL, 10)
+    s.probe(img, "⑦ 默认帧：Master 卡底（UI_PANEL）", *sound_card_probe(0, 0, 1), C_PANEL, 10)
+    s.probe(img, "⑦ 默认帧：卡间 8px 缝是页面背景", *sound_gap_probe(0, 0, SOUND_CARD_ENV), C_BG, 10)
+    s.probe(img, "⑦ 默认帧：列间 16px 缝是页面背景", SOUND_VIEW_X + SOUND_COL_W + SOUND_COL_GAP // 2, 400,
+            C_BG, 10)
+    s.probe(img, "⑦ 默认帧：选轨条第 1 格（当前轨）UI_PANEL_SEL", *sound_sel_xy(0), C_PANEL_SEL, 10)
+    s.probe(img, "⑦ 默认帧：选轨条第 2 格 UI_PANEL", *sound_sel_xy(1), C_PANEL, 10)
+    s.probe_region(img, "⑦ 默认帧：提示行灰字", (16, SOUND_TAB + 46, 1088, SOUND_TAB + 72), C_TEXT_DIM, 24, 40)
+    rect = sound_slot(s, 0, 0)["rect"]
+    (s.ok if rect == sound_slot_rect(0, 0, 0, 0) else s.fail)(
+        f"⑦ 槽 0 矩形 {rect}（期望 {sound_slot_rect(0, 0, 0, 0)}：页面区 + 视口顶 + 标题行）")
+    s.probe(img, "⑦ 默认帧：焦点槽（BPM）描边 UI_ACCENT", rect[0] + 2, rect[1] + 66, C_YELLOW, 10)
+    sound_ring_probe(s, img, rect, "⑦ 默认帧：BPM 环顶 UI_PANEL_HI", C_PANEL_HI)
+    cx, cy = sound_slot_xy(rect)
+    s.probe_region(img, "⑦ 默认帧：BPM 值文本（UI_TEXT）", (cx - 40, cy - 9, cx + 40, cy + 9), C_TEXT, 24, 20)
+    s.probe_region(img, "⑦ 默认帧：BPM 名称灰字", (cx - 40, rect[1], cx + 40, rect[1] + 16), C_TEXT_DIM, 24, 12)
+    y, mx = sound_scroll(s, 99999)
+    (s.ok if (y, mx) == (sound_scroll_max(0), sound_scroll_max(0)) else s.fail)(
+        f"⑦ SCROLL 99999 钳到底：y={y}（期望 max={sound_scroll_max(0)}）")
+    img = s.capture("scrolled")
+    s.probe(img, "⑦ 滚到底：Texture 卡底（UI_PANEL）", *sound_card_probe(0, y, 12), C_PANEL, 10)
+    s.probe(img, "⑦ 滚到底：MIDI 卡底（UI_PANEL）", *sound_card_probe(0, y, 11), C_PANEL, 10)
+    s.probe(img, "⑦ 滚到底：Drums/Texture 卡间缝是页面背景", *sound_gap_probe(0, y, 12), C_BG, 10)
+    s.probe_region(img, "⑦ 滚到底：提示行灰字（不随卡片滚动）", (16, SOUND_TAB + 46, 1088, SOUND_TAB + 72),
+                   C_TEXT_DIM, 24, 40)
+    sl = sound_slot(s, SOUND_CARD_ENGINE, 0)
+    (s.ok if sl["rect"] == sound_slot_rect(0, y, SOUND_CARD_ENGINE, 0) else s.fail)(
+        f"⑦ 滚到底后 Engine edit 卡槽 0 矩形 {sl['rect']}（期望 {sound_slot_rect(0, y, SOUND_CARD_ENGINE, 0)}）")
+    y, _ = sound_scroll(s, -5)
+    (s.ok if y == 0 else s.fail)(f"⑦ SCROLL -5 钳到顶：y={y}")
+    y, _ = sound_scroll(s, 500)
+    (s.ok if y == 500 else s.fail)(f"⑦ SCROLL 500 → y={y}")
+    sl = sound_slot(s, SOUND_CARD_ENGINE, 0)
+    (s.ok if sl["rect"] == sound_slot_rect(0, 500, SOUND_CARD_ENGINE, 0) else s.fail)(
+        f"⑦ 滚动 500 后 Engine edit 卡槽 0 矩形 {sl['rect']}（期望 {sound_slot_rect(0, 500, SOUND_CARD_ENGINE, 0)}）")
+    sound_focus(s, SOUND_SLOT_ATK)
+    y, _ = sound_scroll(s)
+    top = sound_slot(s, SOUND_CARD_ENV, 0)["rect"][1]
+    content_y = sound_slot_rect(0, 0, SOUND_CARD_ENV, 0)[1] - SOUND_TAB - SOUND_VIEW_Y     # 224：卡 y + 标题行
+    want_y = max(0, content_y - 8)               # 焦点槽滚进视口：越过上缘（留 8px 边距）才滚、滚到刚好可见
+    (s.ok if y == want_y and top == sound_slot_rect(0, want_y, SOUND_CARD_ENV, 0)[1]
+     and top >= SOUND_TAB + SOUND_VIEW_Y else s.fail)(
+        f"⑦ 焦点落到 ATK：自动滚入视口 y={y}，槽矩形顶 {top}（期望 y={want_y} = 内容 y {content_y} − 8、"
+        f"顶 {sound_slot_rect(0, want_y, SOUND_CARD_ENV, 0)[1]} ≥ 视口顶 {SOUND_TAB + SOUND_VIEW_Y}）")
+    # 折叠重排：Envelope / FX 折成 36px 标题行 ⇒ 右列 / 左列后续卡上移；scroll_max 按镜像对账
+    mask = (1 << SOUND_CARD_ENV) | (1 << (SOUND_CARD_ENV + 1))
+    for card in (SOUND_CARD_ENV, SOUND_CARD_ENV + 1):     # Envelope / LFO：折叠后仍在首屏（视口 152..716）
+        s.cmd(f"UI SOUND CARDTOGGLE {card}")
+    st = sound_stats(s)
+    (s.ok if st["collapsed"] == mask and st["scroll_max"] == sound_scroll_max(mask) else s.fail)(
+        f"⑦ 折叠 Envelope + LFO：scroll_max={st['scroll_max']} collapsed=0x{st['collapsed']:04X}"
+        f"（期望 {sound_scroll_max(mask)} / 0x{mask:04X}）")
+    y, _ = sound_scroll(s, 0)
+    img = s.capture("collapsed")
+    for card in (SOUND_CARD_ENV, SOUND_CARD_ENV + 1):
+        dead = sound_slot(s, card, 0)
+        (s.ok if dead["present"] and dead["rect"] == (0, 0, 0, 0) else s.fail)(
+            f"⑦ 折叠卡 {SOUND_CARD_TITLE[card]} 的槽仍有描述符但无矩形：present={int(dead['present'])} "
+            f"rect={dead['rect']}（期望 present=1 / (0, 0, 0, 0)）")
+        s.probe(img, f"⑦ 折叠帧：{SOUND_CARD_TITLE[card]} 卡折成标题行（UI_PANEL）",
+                *sound_card_probe(mask, 0, card), C_PANEL, 10)
+    # 折叠卡原来的槽区：后面的卡顶上来（Engine edit 卡的 WAVE 槽环顶），折叠的 LFO 与它之间是 8px 缝
+    nxt = sound_slot(s, SOUND_CARD_ENGINE, 0)["rect"]
+    (s.ok if nxt == sound_slot_rect(mask, 0, SOUND_CARD_ENGINE, 0) else s.fail)(
+        f"⑦ 折叠后重排：Engine edit 卡槽 0 矩形 {nxt}（期望 {sound_slot_rect(mask, 0, SOUND_CARD_ENGINE, 0)}："
+        f"原 {sound_slot_rect(0, 0, SOUND_CARD_ENGINE, 0)}）")
+    s.probe(img, "⑦ 折叠帧：LFO 卡与其下 Engine edit 卡之间是页面背景", *sound_gap_probe(mask, 0, SOUND_CARD_ENGINE),
+            C_BG, 10)
+    sound_ring_probe(s, img, nxt, "⑦ 折叠帧：上移后的 Engine edit 首槽环顶 UI_PANEL_HI", C_PANEL_HI)
+    sound_expand_all(s, "⑦")
+    y, mx = sound_scroll(s, 0)
+    (s.ok if mx == sound_scroll_max(0) else s.fail)(f"⑦ 重新展开：scroll_max={mx}（期望 {sound_scroll_max(0)}）")
+
+    # ---------- ⑧ 选轨条 + 页眉选择器（R16）；截屏 picker-engine / picker-preset ----------
+    s.cmd("TAP %d %d" % sound_sel_tap_xy(1))
+    s.expect(r"-> TRACKS select track=1 CMD_SELECT_TRACK", "⑧ TAP 选轨条第 2 格")
+    s.cmd("UI")
+    s.expect(r"UI page=sound \(6\)", "⑧ 选轨后仍在 SOUND 页")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"selected_track=(\d+)", 1, "⑧ STATE SNAP selected_track=1")
+    st = sound_stats(s)
+    (s.ok if st["slots"] == 109 else s.fail)(f"⑧ 轨 1 的仪表盘 slots={st['slots']}（轨 1 = ANALOG ⇒ 109）")
+    s.cmd("TAP %d %d" % sound_sel_tap_xy(0))
+    s.expect(r"-> TRACKS select track=0 CMD_SELECT_TRACK", "⑧ TAP 选轨条第 1 格回轨 0")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"selected_track=(\d+)", 0, "⑧ STATE SNAP selected_track=0")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    s.expect(r"-> SOUND pick open row=0", "⑧ TAP 页眉 ENGINE 行名字区 → 选择器 row 0")
+    sound_pick_expect(s, 0, 0, 0, 12, "⑧ 打开引擎选择器")
+    names = tuple(sound_pick_row(s, e)["text"] for e in range(12))
+    (s.ok if names[0] == "ANALOG" and names[9] == "FM6" and len(set(names)) == 12 else s.fail)(
+        f"⑧ 引擎列表 12 行：{' / '.join(names)}（期望 ANALOG 起、FM6 = 第 10 行、互不重名）")
+    s.cmd("UI SOUND PICK 12")
+    s.expect(r"^UI ERR sound \(absent\)\r?$", "⑧ `UI SOUND PICK 12`（越界）→ absent")
+    s.cmd("UI SOUND PICK x")
+    s.expect(r"^UI ERR sound \(invalid\)\r?$", "⑧ `UI SOUND PICK x` → invalid")
+    row = sound_pick_row(s, 0)
+    (s.ok if row["current"] else s.fail)("⑧ 引擎行 0（ANALOG）current=1")
+    sound_pick_tap(s, 0, r"-> SOUND pick engine=0 unchanged", "⑧ TAP 当前引擎行 → unchanged（不下发）")
+    (s.ok if sound_pick_status(s) == {"open": False} else s.fail)("⑧ 确认当前项后选择器关闭")
+    (s.ok if sound_eng(s, 0) == (0, 0) else s.fail)(f"⑧ unchanged 之后 ENG SNAP 轨 0 = {sound_eng(s, 0)}")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    s.expect(r"-> SOUND pick open row=0", "⑧ 再开引擎选择器")
+    s.cmd("TAP %d %d" % sound_chip_xy(names, 1))
+    s.expect(r"-> SOUND pick engine=1 highlight", "⑧ TAP chip DIGITAL → 只高亮")
+    sound_pick_expect(s, 0, 0, 1, 12, "⑧ chip 高亮 ≠ 当前引擎")
+    (s.ok if sound_eng(s, 0) == (0, 0) else s.fail)("⑧ chip 高亮不下发（ENG SNAP 轨 0 仍 ANALOG）")
+    s.cmd("TAP %d %d" % sound_chip_xy(names, 1))
+    s.expect(r"-> SOUND pick engine=1 CMD_SET_ENGINE", "⑧ 再 TAP 已高亮的 chip → CMD_SET_ENGINE")
+    (s.ok if sound_eng(s, 0) == (1, 0) and sound_pick_status(s) == {"open": False} else s.fail)(
+        f"⑧ 换引擎后 ENG SNAP 轨 0 = {sound_eng(s, 0)}，选择器关闭")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    sound_pick_expect(s, 0, 1, 1, 12, "⑧ 当前 = DIGITAL 时再开")
+    row = sound_pick_row(s, 1)
+    (s.ok if row["current"] and row["text"] == "DIGITAL" else s.fail)(f"⑧ 引擎行 1：{row}")
+    img = s.capture("picker-engine")
+    s.probe(img, "⑧ 选择器帧：面板左缘 2px 描边 UI_PANEL_HI", SOUND_PICK_X, 420, C_PANEL_HI, 10)
+    s.probe(img, "⑧ 选择器帧：面板顶缘 2px 描边 UI_PANEL_HI", 600, SOUND_TAB + SOUND_PICK_Y, C_PANEL_HI, 10)
+    s.probe(img, "⑧ 选择器帧：面板底 UI_PANEL（列表右端的空白）", 1000, 420, C_PANEL, 10)
+    s.probe(img, "⑧ 选择器帧：面板外的页眉行底 UI_PANEL_HI", 16 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
+    chip = sound_chip_xy(names, 1)
+    s.probe_region(img, "⑧ 选择器帧：高亮 chip（DIGITAL）UI_ACCENT", (chip[0] - 20, chip[1] - 16, chip[0] + 20, chip[1] + 16),
+                   C_YELLOW, 24, 200)
+    s.probe(img, "⑧ 选择器帧：未高亮 chip（ANALOG）UI_PANEL_HI", *sound_chip_probe(names, 0), C_PANEL_HI, 10)
+    y0 = SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_SYNTH
+    s.probe(img, "⑧ 选择器帧：高亮行（DIGITAL）条 UI_PANEL_HI", 1000, y0 + SOUND_PICK_ROW_H + SOUND_PICK_ROW_H // 2,
+            C_PANEL_HI, 10)
+    s.probe(img, "⑧ 选择器帧：非高亮行（ANALOG）是面板底", 1000, y0 + SOUND_PICK_ROW_H // 2, C_PANEL, 10)
+    s.probe_region(img, "⑧ 选择器帧：当前项强调色文字", (SOUND_PICK_LIST_X + 12, y0 + SOUND_PICK_ROW_H + 4,
+                                                  SOUND_PICK_LIST_X + 200, y0 + 2 * SOUND_PICK_ROW_H - 2),
+                   C_YELLOW, 24, 20)
+    s.probe_region(img, "⑧ 选择器帧：底行提示灰字", (SOUND_PICK_LIST_X, SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_H - 28,
+                                                SOUND_PICK_LIST_X + SOUND_PICK_LIST_W, SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_H - 4),
+                   C_TEXT_DIM, 24, 40)
+    sound_pick_tap(s, 0, r"-> SOUND pick engine=0 CMD_SET_ENGINE", "⑧ TAP 引擎行 0（ANALOG）")
+    (s.ok if sound_eng(s, 0) == (0, 0) else s.fail)(f"⑧ TAP 引擎行后 ENG SNAP 轨 0 = {sound_eng(s, 0)}")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    sound_keys(s, (SOUND_KEY_UP,), "⑧ 选择器里 ↑（列表高亮环绕）")
+    sound_pick_expect(s, 0, 0, 11, 12, "⑧ ↑ 之后高亮 NOISE")
+    sound_keys(s, (SOUND_KEY_ENTER,), "⑧ 选择器里 ENTER")
+    (s.ok if sound_eng(s, 0) == (11, 0) and sound_pick_status(s) == {"open": False} else s.fail)(
+        f"⑧ row 0 列表焦点 ENTER ⇒ ENG SNAP 轨 0 = {sound_eng(s, 0)}，选择器关闭")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    sound_pick_tap(s, 0, r"-> SOUND pick engine=0 CMD_SET_ENGINE", "⑧ TAP 引擎行 0 回 ANALOG")
+
+    # 评审 I1：触摸注入是屏幕坐标，X 不扣 72。chip 行第二次点击才换引擎；修复前第二次 release
+    # 在 (324,220) 回 outside、引擎仍 ANALOG（task-9-fix4-picker-x-red2-*）。
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    s.expect(r"-> SOUND pick open row=0", "⑧ 触摸 X 回归：打开引擎选择器")
+    chip_xy = sound_chip_xy(names, 1)
+    for touch_no in (1, 2):
+        s.cmd("UI SOUND PICK press %d %d" % chip_xy)
+        s.expect(rf"UI SOUND PICK press x={chip_xy[0]} y={chip_xy[1]} hit",
+                 f"⑧ 触摸 X 回归 {touch_no}：press chip DIGITAL → hit")
+        s.cmd("UI SOUND PICK release %d %d" % chip_xy)
+        s.expect(rf"UI SOUND PICK release x={chip_xy[0]} y={chip_xy[1]} hit",
+                 f"⑧ 触摸 X 回归 {touch_no}：release chip DIGITAL → hit")
+        want = (0, 0) if touch_no == 1 else (1, 0)
+        (s.ok if sound_eng(s, 0) == want else s.fail)(
+            f"⑧ 触摸 X 回归 {touch_no}：ENG SNAP 轨 0 = {sound_eng(s, 0)}（期望 {want}）")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    sound_pick_tap(s, 0, r"-> SOUND pick engine=0 CMD_SET_ENGINE", "⑧ 触摸 X 回归后回 ANALOG")
+    # 预置选择器（row 1 = 高亮引擎的预置；current 只在 chip 高亮 == 当前引擎时可能为 1）
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
+    s.expect(r"-> SOUND pick open row=1", "⑧ TAP 页眉 PRESET 行名字区 → 选择器 row 1")
+    sound_pick_expect(s, 1, 0, 0, 22, "⑧ 打开预置选择器（ANALOG 22 个预置）")
+    row = sound_pick_row(s, 0)
+    (s.ok if row["current"] and row["text"].endswith("808 BOOM") else s.fail)(f"⑧ 预置行 0：{row}")
+    img = s.capture("picker-preset")
+    s.probe(img, "⑧ 预置选择器帧：面板左缘描边 UI_PANEL_HI", SOUND_PICK_X, 420, C_PANEL_HI, 10)
+    s.probe_region(img, "⑧ 预置选择器帧：高亮 chip（ANALOG）UI_ACCENT", (sound_chip_xy(names, 0)[0] - 20,
+                                                                   chip[1] - 16, sound_chip_xy(names, 0)[0] + 20,
+                                                                   chip[1] + 16), C_YELLOW, 24, 200)
+    s.probe(img, "⑧ 预置选择器帧：高亮行（预置 1）条 UI_PANEL_HI", 1000, y0 + SOUND_PICK_ROW_H // 2, C_PANEL_HI, 10)
+    s.probe(img, "⑧ 预置选择器帧：非高亮行（预置 2）是面板底", 1000, y0 + SOUND_PICK_ROW_H + SOUND_PICK_ROW_H // 2,
+            C_PANEL, 10)
+    s.probe_region(img, "⑧ 预置选择器帧：当前项强调色文字", (SOUND_PICK_LIST_X + 12, y0 + 4, SOUND_PICK_LIST_X + 200,
+                                                  y0 + SOUND_PICK_ROW_H - 2), C_YELLOW, 24, 20)
+    sound_pick_tap(s, 3, r"-> SOUND pick preset=3 CMD_SET_PRESET", "⑧ TAP 预置行 3")
+    (s.ok if sound_eng(s, 0) == (0, 3) else s.fail)(f"⑧ TAP 预置行后 ENG SNAP 轨 0 = {sound_eng(s, 0)}")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
+    (s.ok if sound_pick_row(s, 3)["current"] else s.fail)("⑧ 再开：预置行 3 current=1")
+    sound_pick_tap(s, 3, r"-> SOUND pick preset=3 unchanged", "⑧ TAP 当前预置行 → unchanged")
+    (s.ok if sound_eng(s, 0) == (0, 3) else s.fail)("⑧ unchanged 之后预置仍 3")
+    # R16：chip 高亮 ≠ 当前引擎 ⇒ 列表只是预览：点行不执行、列表焦点的 ENTER 不动作；chip 焦点 ENTER 换引擎
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
+    sound_keys(s, (SOUND_KEY_RIGHT,), "⑧ 预置选择器里 →（chip 高亮到 DIGITAL）")
+    st = sound_pick_status(s)
+    (s.ok if (st["row"], st["engine"], st["highlight"]) == (1, 0, 1) and st["rows"] > 0 else s.fail)(
+        f"⑧ → 之后 {st}（row 1 / 当前引擎 0 / 高亮 1）")
+    row = sound_pick_row(s, 0)
+    (s.ok if not row["current"] else s.fail)(f"⑧ 预览态：预置行 0 {row['text']!r} current=0")
+    sound_pick_tap(s, 0, r"-> SOUND pick preview engine=1", "⑧ 预览态 TAP 预置行 → preview（不下发）")
+    sound_pick_expect(s, 1, 0, 1, st["rows"], "⑧ 预览态点行后面板保持打开")
+    (s.ok if sound_eng(s, 0) == (0, 3) else s.fail)("⑧ 预览态点行：ENG SNAP 轨 0 仍 ANALOG 预置 3")
+    sound_keys(s, (SOUND_KEY_DOWN, SOUND_KEY_ENTER), "⑧ 预览态 ↓ + ENTER（焦点在列表）")
+    sound_pick_expect(s, 1, 0, 1, st["rows"], "⑧ 列表焦点的 ENTER 不动作（面板仍开）")
+    (s.ok if sound_eng(s, 0) == (0, 3) else s.fail)("⑧ 列表焦点的 ENTER：轨 0 仍 ANALOG 预置 3")
+    sound_keys(s, (SOUND_KEY_RIGHT,), "⑧ 预览态 →（焦点回 chip 行；高亮 1 → 2）")
+    st2 = sound_pick_status(s)
+    (s.ok if (st2["open"], st2["row"], st2["engine"], st2["highlight"]) == (True, 1, 0, 2) and st2["rows"] > 0
+     else s.fail)(f"⑧ → 之后 {st2}（期望 row 1 / 当前引擎 0 / 高亮 2；rows = 高亮引擎的预置数）")
+    sound_keys(s, (SOUND_KEY_ENTER,), "⑧ 预览态 chip 焦点 ENTER")
+    (s.ok if sound_eng(s, 0) == (2, 0) and sound_pick_status(s) == {"open": False} else s.fail)(
+        f"⑧ chip 焦点 ENTER ⇒ ENG SNAP 轨 0 = {sound_eng(s, 0)}（期望 (2, 0)：CMD_SET_ENGINE），选择器关闭")
+    s.cmd("ENG TRACK 0 0 0")
+    s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "⑧ 轨 0 回 ANALOG 预置 0")
+    time.sleep(0.1)  # ENG TRACK 直写 core；等 state_sync 刷新 sound 投影，否则选择器下一拍按上下文变化关闭
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    s.expect(r"-> SOUND pick open row=0", "⑧ 再开选择器（ESC 用例）")
+    sound_keys(s, (SOUND_KEY_ESC,), "⑧ ESC")
+    (s.ok if sound_pick_status(s) == {"open": False} else s.fail)("⑧ ESC 关闭选择器")
+    s.cmd("UI")
+    s.expect(r"UI page=sound \(6\)", "⑧ ESC 不切页（仍 SOUND）")
+
+    # ---------- ⑨ 锁定：鼓轨上未标 drum_ok 的轨道参数全锁（PATTERN 卡可编辑）；截屏 drum ----------
+    sound_select(s, 3)
+    s.cmd("UI")
+    s.expect(r"UI page=sound \(6\)", "⑨ Ctrl+4 后仍在 SOUND 页")
+    st = sound_stats(s)
+    (s.ok if st["slots"] == 101 else s.fail)(f"⑨ 鼓轨 UI SOUND STATS slots={st['slots']}（期望 101 = 109 − E1..E7 − FTYPE）")
+    n = sound_structure(s, "⑨ 鼓轨", 0, True, per_card=False, track=3)
+    (s.ok if n == 101 else s.fail)(f"⑨ 鼓轨存在槽 {n}/101")
+    eng_card = [sound_slot(s, SOUND_CARD_ENGINE, k) for k in range(SOUND_CARD_SLOTS[SOUND_CARD_ENGINE])]
+    (s.ok if sum(x["locked"] for x in eng_card) == 1 and sum(x["present"] for x in eng_card) == 1
+     and eng_card[0]["present"] and eng_card[0]["label"] == "KIT" else s.fail)(
+        f"⑨ Engine edit 卡：{' '.join(f'{x['label'] if x['present'] else '-'}/{'L' if x['locked'] else 'e'}' for x in eng_card)}"
+        f"（期望只有 KIT present 且 locked；E1..E7 与 P_FTYPE absent）")
+    pat = [sound_slot(s, SOUND_CARD_PATTERN, k) for k in range(4)]
+    (s.ok if all(x["present"] and not x["locked"] for x in pat) else s.fail)(
+        f"⑨ Pattern 卡：{' '.join(f'{x['label']}/{'L' if x['locked'] else 'e'}' for x in pat)}（期望 4 个 present 且可编辑）")
+    atk = sound_slot(s, SOUND_CARD_ENV, 0)
+    (s.ok if atk["locked"] else s.fail)(f"⑨ 鼓轨 ATK 槽 locked={int(atk['locked'])}")
+    va, _, _ = sound_truth(s, SOUND_SCOPE_TRACK, atk["id"])
+    sound_knob_ignored(s, atk["flat"], "press", 0, -40, "locked", "⑤/⑨ 锁定槽 press")
+    sound_knob_ignored(s, atk["flat"], "drag", 40, 0, "locked", "⑤/⑨ 锁定槽 drag")
+    sound_focus(s, atk["flat"])
+    sound_keys(s, (SOUND_KEY_UP, SOUND_KEY_ENTER), "⑨ 锁定槽 ↑ ENTER")
+    s.cmd("TAP %d %d" % SOUND_BTN_PLUS)
+    s.expect(rf"-> PARAM slot={atk['flat']} {SOUND_PARAM_LOCKED}", "⑨ 锁定槽 TAP + → locked")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"atk=(-?\d+)", va, "⑨ STATE SNAP atk（锁定槽注入后不变）")
+    sound_truth_expect(s, atk, va, "⑤/⑨ 锁定槽注入之后")
+    sl = sound_slot(s, SOUND_CARD_PATTERN, 0)
+    vs, lo, hi = sound_truth(s, SOUND_SCOPE_TRACK, sl["id"])
+    label = "⑨ Pattern 卡 LEN（鼓轨可编辑）"
+    want = sound_drag_change(s, sl, label)
+    sound_drag_to(s, sl, vs, label + " 拖回")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
+    s.expect(r"TAP miss 512,92 page=6", "⑨ 鼓轨没有 PRESET 行：其名字区 TAP miss")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    s.expect(r"-> SOUND pick open row=0", "⑨ TAP 页眉 KIT 行名字区 → 选择器 row 0")
+    sound_pick_expect(s, 0, 0, 0, 46, "⑨ 打开 kit 选择器（46 个 kit）")
+    row = sound_pick_row(s, 1)
+    (s.ok if not row["current"] and row["rect"][1] == SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_DRUM + SOUND_PICK_ROW_H
+     else s.fail)(f"⑨ kit 行 1：{row}（鼓轨列表从面板顶起、非当前项）")
+    want_kit = 1 if kit0 != 1 else 2
+    sound_pick_tap(s, want_kit, rf"-> SOUND pick kit={want_kit} CMD_SET_PARAM", "⑨ TAP kit 行")
+    (s.ok if sound_kit(s) == want_kit else s.fail)(f"⑨ TAP kit 行后 PARAM 63 = {sound_kit(s)}（期望 {want_kit}）")
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+    (s.ok if sound_pick_row(s, want_kit)["current"] else s.fail)(f"⑨ 再开：kit 行 {want_kit} current=1")
+    sound_pick_tap(s, want_kit, rf"-> SOUND pick kit={want_kit} unchanged", "⑨ TAP 当前 kit 行 → unchanged")
+    (s.ok if sound_kit(s) == want_kit else s.fail)("⑨ unchanged 之后 kit 不变")
+    s.cmd(f"PARAM 63 {kit0}")
+    s.expect(rf"PARAM track=3 id=63 value={kit0} applied={kit0} ", "⑨ kit 回入口值")
+    sound_focus(s, SOUND_CARD_BASE[1] + 4)      # FILT：Master 卡的轨道参数、鼓轨可编辑
+    s.cmd("UI SOUND SCROLL 0")
+    atk = sound_flat(s, SOUND_SLOT_ATK)
+    img = s.capture("drum")
+    s.probe(img, "⑨ 鼓轨帧：KIT 行底色 UI_PANEL_HI", 16 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
+    s.probe(img, "⑨ 鼓轨帧：PRESET 行缺席（页面背景）", 320 + 3, SOUND_ROW_Y + 4, C_BG, 10)
+    s.probe_region(img, "⑨ 鼓轨帧：页眉红字（NO SOUND）", (320, SOUND_ROW_Y + 4, 1080, SOUND_ROW_Y + 32),
+                   C_ERROR, 16, 200)
+    s.probe(img, "⑨ 鼓轨帧：选轨条第 4 格（当前轨）UI_PANEL_SEL", *sound_sel_xy(3), C_PANEL_SEL, 10)
+    sound_ring_probe(s, img, atk["rect"], "⑨ 鼓轨帧：锁定槽（ATK）环位是卡片底 UI_PANEL", C_PANEL)
+    cx, cy = sound_slot_xy(atk["rect"])
+    s.probe_region(img, "⑨ 鼓轨帧：锁定槽的值 `--`（UI_TEXT）", (cx - 20, cy - 9, cx + 20, cy + 9), C_TEXT, 24, 8)
+    filt = sound_slot(s, 1, 4)["rect"]
+    sound_ring_probe(s, img, filt, "⑨ 鼓轨帧：可编辑槽（FILT）环顶 UI_PANEL_HI", C_PANEL_HI)
+    s.probe(img, "⑨ 鼓轨帧：焦点槽（FILT）描边 UI_ACCENT", filt[0] + 2, filt[1] + 66, C_YELLOW, 10)
+    s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
+    s.expect(r"TAP miss 512,92 page=6", "⑨ 鼓轨 PRESET 行矩形 TAP miss")
+    sound_select(s, 0)
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", "⑨ 回轨 0（SOUND 页）")
+    st = sound_stats(s)
+    (s.ok if st["slots"] == 109 else s.fail)(f"⑨ 回合成轨：slots={st['slots']}（期望 109）")
+
+    # ---------- ⑩ INSERT 槽标签随 ITYPE 重解析；编辑跨页保值 ----------
+    ity = sound_flat(s, SOUND_SLOT_ITYPE)
+    ins = [sound_flat(s, SOUND_SLOT_ITYPE + k) for k in (1, 2, 3, 4)]
+    labels0 = [x["label"] for x in ins]
+    v_it, lo_it, hi_it = sound_truth(s, SOUND_SCOPE_TRACK, ity["id"])
+    want_it = v_it + 1 if v_it < hi_it else v_it - 1
+    sound_drag_to(s, ity, want_it, "⑩ ITYPE 槽改值")
+    (s.ok if sound_truth(s, SOUND_SCOPE_TRACK, ity["id"])[0] == want_it else s.fail)(
+        f"⑩ ITYPE {v_it} → {want_it}（PARAM {ity['id']}）")
+    after = [sound_slot_matches_desc(s, sound_flat(s, x["flat"])) for x in ins]
+    (s.ok if all(ok for ok, _ in after) else s.fail)(
+        "⑩ ITYPE 改后 INS A / INS B / INS C / MIX 四槽 present/label 重解析 == ENG DESC live："
+        + " | ".join(f"{a['label']!r}→{b['label']!r}" for a, (_, b) in zip(ins, after))
+        + ("" if all(ok for ok, _ in after) else f"；不符 {[m for _, (ok, m) in zip(after, after) if not ok]}"))
+    (s.ok if sum(a["label"] != b["label"] for a, (_, b) in zip(ins, after)) >= 1 else s.fail)(
+        "⑩ ITYPE 改后至少一个 INSERT 槽的标签变了（随 ITYPE 重解析）")
+    sound_drag_to(s, ity, v_it, "⑩ ITYPE 槽拖回")
+    back = [sound_slot_matches_desc(s, sound_flat(s, x["flat"])) for x in ins]
+    (s.ok if all(ok for ok, _ in back) and all(b["label"] == lab for (_, b), lab in zip(back, labels0)) else s.fail)(
+        "⑩ ITYPE 还原后四槽标签回到入口值：" + " | ".join(f"{lab!r}" for lab in labels0))
+    atk = sound_flat(s, SOUND_SLOT_ATK)
+    va, _, _ = sound_truth(s, SOUND_SCOPE_TRACK, atk["id"])
+    want = sound_drag_change(s, atk, "⑩ ATK 经 KNOB 改值")
+    s.cmd("UI step")
+    s.expect(r"UI page=step \(2\)", "⑩ UI step")
+    s.cmd("UI transport")
+    s.expect(r"UI page=transport \(3\)", "⑩ UI transport")
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", "⑩ UI sound")
+    y = sound_flat(s, SOUND_SLOT_ATK)
+    (s.ok if y["value"] == want else s.fail)(f"⑩ 切页回来槽显示 ATK value={y['value']}（期望 {want}）")
+    sound_truth_expect(s, atk, want, "⑩ 切页回来")
+    sound_drag_to(s, atk, va, "⑩ ATK 还原")
+
+    # ---------- ③b 12 引擎轮换：每个引擎的每个存在槽 label == ENG DESC live；P_FTYPE 只在 ANALOG ----------
+    counts = {}
+    for e in range(12):
+        s.cmd(f"ENG TRACK 0 {e} 0")
+        s.expect(rf"ENG TRACK k=0 engine={e} preset=0 OK", f"③ 换引擎 {e}（{names[e]}）")
+        time.sleep(0.1)
+        n = sound_structure(s, f"③ 引擎 {e}（{names[e]}）", e, False, per_card=False)
+        ft = sound_slot(s, *SOUND_FTYPE)
+        (s.ok if ft["present"] == (e == 0) else s.fail)(
+            f"③ 引擎 {e}（{names[e]}）：P_FTYPE present={int(ft['present'])}（期望 {int(e == 0)}：仅 ANALOG）"
+            f"；slots={n}")
+        counts[e] = n
+    s.ser.note(f"③ 12 引擎存在槽数：{counts}")
+    expected_counts = (109, 107, 107, 108, 106, 108, 108, 108, 108, 108, 108, 108)
+    (s.ok if tuple(counts[e] for e in range(12)) == expected_counts else s.fail)(
+        f"③ 12 引擎存在槽数完整元组={tuple(counts[e] for e in range(12))}（期望 {expected_counts}）")
+    s.cmd("ENG TRACK 0 0 0")
+    s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "③ 回 ANALOG")
+    st = sound_stats(s)
+    (s.ok if st["slots"] == 109 and st["scroll_max"] == sound_scroll_max(0) else s.fail)(
+        f"③ 回 ANALOG：slots={st['slots']} scroll_max={st['scroll_max']}")
+
+    # ---------- ⑪ 有序对 SEQ→SOUND 过渡峰值；SOUND↔STEP ×10 往返不泄漏 ----------
+    s.cmd("UI step")
+    s.expect(r"UI page=step \(2\)", "⑪ UI step")
+    s.cmd("UI transport")
+    s.expect(r"UI page=transport \(3\)", "⑪ UI transport")
+    s.cmd("UI sound")
+    m = RE_SOUND_BUILD.search(s.last)
+    if m is None:
+        raise InjectError(f"SEQ → SOUND 的构建日志缺失：{s.last.strip()[-200:]!r}")
+    inc, budget, free, ms = (int(v) for v in m.groups())
+    (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
+        f"⑪ 有序对 SEQ（STEP + TRANSPORT 全建）→ SOUND：构建日志 池剩余={free}B（≥{NAV_POOL_FLOOR}）")
+    (s.ok if 0 < inc <= budget == SOUND_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⑪ SOUND 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms（期望 0 < 增量 ≤ 8,704、≤100ms）")
+    # 12 引擎扫描给 LVGL 文本缓存留下多批新标签；一轮预热不足（首轮实测其后 5 轮才稳），先往返 5 轮。
+    for _ in range(5):
+        s.cmd("UI step")
+        s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", "⑪ 预热：UI sound")
+    free0 = nav_pool_free(s)
+    for _ in range(5):                           # 起点须与下一次预热读数同处噪声带，排除单次 TLSF 碎片离群值
+        s.cmd("UI step")
+        s.cmd("UI sound")
+        free1 = nav_pool_free(s)
+        if abs(free1 - free0) <= NAV_LEAK_NOISE:
+            free0 = free1
+            break
+        free0 = free1
+    else:
+        raise InjectError("SOUND↔STEP 预热 10 轮后池读数仍未稳定（相邻两轮 >128B）")
+    per_trip = []
+    for trip in range(1, NAV_LEAK_TRIPS + 1):
+        s.cmd("UI step")
+        s.cmd("UI sound")
+        per_trip.append(nav_pool_free(s))
+    s.ser.note(f"⑪ pool_free：起点 {free0} → 逐次 {per_trip}（{NAV_LEAK_TRIPS} 次 SOUND↔STEP 往返）")
+    (s.ok if abs(free0 - per_trip[-1]) <= NAV_LEAK_NOISE else s.fail)(
+        f"⑪ {NAV_LEAK_TRIPS} 次 SOUND↔STEP 往返后 pool_free 变化 {free0} → {per_trip[-1]}"
+        f"（Δ={per_trip[-1] - free0:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B）")
+    steps = [free0] + per_trip
+    worst = max(steps[i] - steps[i + 1] for i in range(len(steps) - 1))
+    (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(f"⑪ 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
+    st = sound_stats(s)
+    (s.ok if st["slots"] == 109 and st["collapsed"] == 0 else s.fail)(
+        f"⑪ 往返后重建的仪表盘：slots={st['slots']} collapsed=0x{st['collapsed']:04X}（焦点/折叠位跨重建保留）")
+
 
 
 SCENARIOS = {
@@ -10619,13 +11302,29 @@ SCENARIOS = {
     "sequence": run_sequence,
     "synth": run_synth,
     "sys": run_sys,
+    "sound": run_sound,
 }
+
+
+def scenario_hash_check(s: Session, entry_hash: int) -> None:
+    """公共场景闭括号：入口基线跨重跑不变；store 的 DI-68 漂移单列警告，不混入断言计数。"""
+    try:
+        exit_hash = live_hash(s)
+    except (InjectError, OSError) as e:
+        s.fail(f"LIVEHASH 收口读取失败（入口 {entry_hash:08X}）：{e}")
+        return
+    if exit_hash == entry_hash:
+        s.ok(f"LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}")
+    elif s.scenario == "store":
+        s.warn(f"store: LIVEHASH 残余漂移（DI-68）：入口 {entry_hash:08X} != 出口 {exit_hash:08X}")
+    else:
+        s.fail(f"LIVEHASH 入口 {entry_hash:08X} != 出口 {exit_hash:08X}（工作工程未逐位还原）")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十条 .sh 各对应一个）")
+                    help="注入场景（十一条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")
@@ -10654,8 +11353,10 @@ def main() -> None:
 
     print(f"== inject {args.scenario} @ {args.port}")
     print(f"   串口原始日志: {log_path}")
+    entry_hash = None
     try:
         s.wait_ready()
+        entry_hash = live_hash(s)            # 原始入口基线只拍一次，ScenarioRestart 不覆盖
         run = 0
         while True:
             # R23：像素探针假定 MONO。每一轮（含截屏复位后的重跑）入口归一，finally 还原。
@@ -10679,12 +11380,17 @@ def main() -> None:
         try:
             palette_restore(s, s.snapshots.get("palette_entry"))
         finally:
-            s.ser.close()
+            try:
+                if entry_hash is not None:
+                    scenario_hash_check(s, entry_hash)
+            finally:
+                s.ser.close()
 
     if s.failures:
         sys.exit(f"[FAIL] {args.scenario}: {s.failures} 项断言/抽检未通过（见上）")
     print(f"[PASS] {args.scenario}: 全部断言与像素抽检通过"
-          + (f"（截屏复位重试 {s.resets} 次）" if s.resets else ""))
+          + (f"（截屏复位重试 {s.resets} 次）" if s.resets else "")
+          + (f"；{s.warnings} 项警告" if s.warnings else ""))
 
 
 if __name__ == "__main__":

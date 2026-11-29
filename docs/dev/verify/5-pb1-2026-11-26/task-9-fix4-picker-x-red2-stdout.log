@@ -1,0 +1,4 @@
+# [baseline] touch 1: 'UI SOUND PICK release 324 220\r\nUI SOUND PICK release x=324 y=220 hit\r\nsloop>'
+# [baseline] touch 2: 'UI SOUND PICK release 324 220\r\nUI SOUND PICK release x=324 y=220 outside\r\nCommand returned non-zero error code: 0x1 (ERROR)\r\nsloop>'
+# [baseline] PICKER X RED2 xy=(324, 220) expected_engine=1 actual_engine=0 entry=653A497C final=653A497C
+expected DIGITAL engine=1, actual engine=0; two touch hit echoes retained

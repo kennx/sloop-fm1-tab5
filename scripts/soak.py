@@ -19,7 +19,8 @@
        > HEAP_JITTER（2KB）」视为泄漏趋势（覆盖逐次下降与带平段的下滑）；
        全程非增（含平段、无任何回升）且净下降 ≥ HEAP_JITTER 亦判失败；internal_min ≥ 60KB；
     2. 每次采样 streaming=1 且 xrun=0（流式音频无欠载）；
-    3. 渲染占空比 duty_mean ≤ 2× 阶段 2 静默渲染基线 9.44%（= 18.88%），duty_max 记录；
+    3. 相邻采样窗口 duty_window ≤ 2× 阶段 2 静默渲染基线 9.44%（= 18.88%）；
+       duty_mean 是本次启流累计均值，保留记录但不把首样本启动瞬态当作稳态超载；duty_max 记录；
     4. 音频任务栈余量 ≥ 2KB；
     5. KEY STATS count 增量 == 期望事件数（每轮 2 个：down/up）。注意：KEY 注入走
        与物理键盘相同的入口，计数增量证明「console 注入的命令被执行了」，**不**证明
@@ -65,23 +66,22 @@ sys.path.insert(0, str(SCRIPTS_DIR / "inject"))
 import inject  # noqa: E402
 
 PAGES = {"play": 0, "tracks": 1, "step": 2, "transport": 3,
-         "global": 4, "fx": 5, "sound": 6, "sample": 8,               # id 7 = 空位（FM6 页已删）
+         "sound": 6, "sample": 8,                                    # id 7 = 空位（FM6 页已删）
          "projects": 9, "presets": 10, "song": 11,
          "dsyn": 12, "fm6p": 13, "system": 14,
-         "mod": 15, "scale": 16, "voice": 17,
-         "tools": 18}                # 18 页：Task 5 的 SOUND 取代 ANALOG+FM6；Task 6 加 TOOLS（MIX）
+         "tools": 18}                # 13 页：5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE（id 4/5/15/16/17 不注册）
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
 # 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
 # soak-selftest.py 对源码校验。
-GROUP_PAGES = {"play": (0,), "tracks": (1,), "edit": (6, 15, 16, 17), "mix": (4, 5, 18),
+GROUP_PAGES = {"play": (0,), "tracks": (1,), "edit": (6,), "mix": (18,),
                "synth": (8, 12, 13), "seq": (2, 3), "song": (11,), "file": (9, 10), "sys": (14,)}
-NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，18 页
+NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，13 页
 TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
 TAB_SUB_W, TAB_SUB_SLOTS = inject.UI_SUB_W, inject.UI_GROUP_SLOTS                            # 176 / 5
 if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid, _ in NAV_ORDER]
         or list(GROUP_PAGES) != [g.lower() for g in inject.UI_GROUP_NAMES]):
-    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（P4-F 定稿应为 18 页 / 9 组）")
+    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5B-1 定稿应为 13 页 / 9 组）")
 HEAP_FLOOR = 60 * 1024          # AGENTS §5.5 内存门禁：internal_free / internal_min 下限
 HEAP_NET_FLOOR = -8 * 1024      # 采样首末差下限（30min 内累计下降超过 8KB 视为泄漏）
 HEAP_JITTER = 2 * 1024          # 连续 3 个采样窗口的非增累计下滑容差
@@ -93,11 +93,10 @@ SAVE_WINDOW_XRUN_MAX = 16       # --save-window 内允许的 xrun 增量（flash
 POOL_RT_NOISE = 128             # 跨组往返 pool_free 容差（R34 实测 84B；nav ⑧ 同口径）
 POOL_RT_ROUNDS = 10             # 测量轮数（每轮访问 pool_rt_pages(轮) 的 8 张代表页各一次）
 # 八个非 PLAY 组各取代表页（组名 → 页名，或页名元组 = 按轮交替；P4-F Task 7 定稿：九组
-# 全覆盖——TRACKS 入表；MIX 给两张：Task 6 新增的 TOOLS 与更老、更复杂的 GLOBAL（chip 页），
-# 两者都要有 destroy/rebuild 泄漏检查；EDIT 是 SOUND：页名 `sound`，`analog`/`fm6` 是它的
-# console 别名）。代表页必须属于它代表的组，且每张在 POOL_RT_ROUNDS 里被测同样多轮（import
-# 时校验）。轮数与阈值不变。
-POOL_RT_REP = {"tracks": "tracks", "edit": "sound", "mix": ("tools", "global"), "synth": "dsyn",
+# 全覆盖——TRACKS 入表；EDIT 是 SOUND：页名 `sound`，`analog`/`fm6` 是它的 console 别名；MIX 自
+# 5B-1 起只有 TOOLS，不再按轮交替）。代表页必须属于它代表的组，且每张在 POOL_RT_ROUNDS 里
+# 被测同样多轮（import 时校验）。轮数与阈值不变。
+POOL_RT_REP = {"tracks": "tracks", "edit": "sound", "mix": "tools", "synth": "dsyn",
                "seq": "transport", "song": "song", "file": "projects", "sys": "system"}
 
 
@@ -107,7 +106,7 @@ def pool_rt_pages(round_index: int = 0) -> tuple:
                  for g, pages in POOL_RT_REP.items() if g != "play")
 
 
-POOL_RT_GROUPS = pool_rt_pages(0)   # 偶数轮的代表页（nav/AGENTS 提到的基名；奇数轮 MIX = global）
+POOL_RT_GROUPS = pool_rt_pages(0)   # 每轮的代表页（nav/AGENTS 提到的基名；各组都是单代表页）
 POOL_RT_DESC = "→".join(
     f"{g.upper()}:{'/'.join(p) if isinstance(p, tuple) else p}" for g, p in POOL_RT_REP.items())
 if (set(POOL_RT_REP) != set(GROUP_PAGES) - {"play"}
@@ -205,7 +204,7 @@ GROUPS = ("play", "tracks", "edit", "mix", "synth", "seq", "song", "file", "sys"
 
 
 def visit_all_pages(s) -> None:
-    """采样前把 18 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过九个组签
+    """采样前把 13 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过九个组签
     （与物理组签同一动作函数），最终停在 TRANSPORT——组作用域（ADR-005 §5）下采样时
     只驻留 SEQ 组的页面；`UI MEM` 的分组行给出该组的 built/sum_delta。"""
     for group in GROUPS:
@@ -216,7 +215,7 @@ def visit_all_pages(s) -> None:
             s.fail(f"UI TAB {group} 未落在组成员页：{s.last.strip()!r}")
         else:
             s.ok(f"UI TAB {group} → {m.group(2)} ({m.group(3)}) 是 {m.group(1)} 的成员页")
-    for _, page in NAV_ORDER:   # TAB 扁平顺序访问 18 页（每页首次构建都过一次分配面）
+    for _, page in NAV_ORDER:   # TAB 扁平顺序访问 13 页（每页首次构建都过一次分配面）
         switch(s, page)
     switch(s, "transport")
 
@@ -452,6 +451,15 @@ def power_record(rows: list) -> list:
             f"温度记录（仅记录，不设门禁）：{span('temp_c', '℃')}{trend}"]
 
 
+def duty_window(previous: dict, current: dict) -> float:
+    """相邻采样的渲染占空比；duty_mean×blocks 是本次启流累计的「百分比·块数」。"""
+    delta = current["render_blocks"] - previous["render_blocks"]
+    if delta <= 0:
+        return math.nan
+    return (current["duty_mean"] * current["render_blocks"]
+            - previous["duty_mean"] * previous["render_blocks"]) / delta
+
+
 def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
             window: dict = None, pool: dict = None) -> list:
     """按判定口径给出问题列表（空 = 通过）。"""
@@ -489,16 +497,22 @@ def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
             if r["xrun"] > window["xrun_after"]:
                 problems.append(f"t={r['t']}s save 窗口外新增 xrun：{r['xrun']} > "
                                 f"窗口后基线 {window['xrun_after']}")
-    for r in rows:
+    for i, r in enumerate(rows):
         if r["streaming"] != "1":
             problems.append(f"t={r['t']}s 未流式输出")
         if 0 <= r["audio_stack_free"] < STACK_FLOOR:
             problems.append(f"t={r['t']}s 音频任务栈余量 {r['audio_stack_free']}B < {STACK_FLOOR}B")
         if math.isnan(r["duty_mean"]):
             problems.append(f"t={r['t']}s ENG PERF 缺占空比字段（duty_mean）")
-        elif r["duty_mean"] > DUTY_MAX_PCT:
-            problems.append(f"t={r['t']}s 占空比 duty_mean={r['duty_mean']:.2f}% > "
-                            f"2×基线 {DUTY_MAX_PCT:.2f}%")
+        if i == 0:
+            continue                         # 首样本只有本次启流累计值，没有可判定的相邻窗口
+        window_duty = duty_window(rows[i - 1], r)
+        r["duty_window"] = window_duty
+        if math.isnan(window_duty):
+            problems.append(f"t={r['t']}s render_blocks 未增加或计数回退，无法计算 duty_window")
+        elif window_duty > DUTY_MAX_PCT:
+            problems.append(f"t={r['t']}s 占空比 duty_window={window_duty:.2f}% > "
+                            f"2×基线 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
     if pool is not None:
         if pool["delta"] < -POOL_RT_NOISE:
             problems.append(f"跨组往返池首末差 {pool['delta']}B（< -{POOL_RT_NOISE}B）")
@@ -555,7 +569,7 @@ def main() -> None:
         # 步窗是持久的 UI 局部态：soak 的 STEP 注入几何按默认窗口派生，先归一到 0/16
         s.cmd("UI WINDOW 0 16")
         s.expect(r"UI WINDOW bank=0 start=0 len=16", "soak 前置：步窗归一 0/16")
-        visit_all_pages(s)  # 18 页各访问一次后采样（组作用域：只驻留 SEQ 组）
+        visit_all_pages(s)  # 13 页各访问一次后采样（组作用域：只驻留 SEQ 组）
         ensure_playing(s)
         pool = pool_round_trip(s)  # 跨组往返的池水位（组作用域不变量）
 
@@ -577,11 +591,13 @@ def main() -> None:
                     s.fail(f"KEY 事件计数增量 {got} ≠ 期望 {expected_events}（丢/多事件）")
             last_key_count = row["key_count"]
             expected_events = 0
+            row["duty_window"] = duty_window(rows[-1], row) if rows else math.nan
             rows.append(row)
+            window_text = "na" if math.isnan(row["duty_window"]) else f"{row['duty_window']:.2f}%"
             print(f"   t={row['t']:>4}s internal_free={row['internal_free']:>6}B "
                   f"min={row['internal_min']:>6}B xrun={row['xrun']} "
                   f"audio_stack_free={row['audio_stack_free']} render_blocks={row['render_blocks']} "
-                  f"duty_mean={row['duty_mean']:.2f}% duty_max={row['duty_max']:.2f}% "
+                  f"duty_mean={row['duty_mean']:.2f}% duty_window={window_text} duty_max={row['duty_max']:.2f}% "
                   f"ui_pool_free={row['ui_pool_free']} "
                   f"key_mean={row['key_mean_us']}us key_max={row['key_max_us']}us "
                   f"page={row['page']} bpm={row['bpm']} "
@@ -648,14 +664,14 @@ def main() -> None:
     lines = [f"# soak {stamp} port={args.port} requested={args.duration:.0f}s measured={measured}s "
              f"interval={args.interval:.0f}s cycle={args.cycle:.0f}s",
              "# t_s internal_free internal_min psram_free streaming xrun audio_stack_free "
-             "render_blocks render_mean_us render_max_us duty_mean duty_max "
+             "render_blocks render_mean_us render_max_us duty_mean duty_window duty_max "
              "key_count key_mean_us key_max_us input_stack_free ui_pool_free page bpm "
              + " ".join(POWER_COLS)]
     for r in rows:
         lines.append("  ".join([str(r[k]) for k in
                                 ("t", "internal_free", "internal_min", "psram_free", "streaming",
                                  "xrun", "audio_stack_free", "render_blocks", "render_mean_us",
-                                 "render_max_us", "duty_mean", "duty_max", "key_count",
+                                 "render_max_us", "duty_mean", "duty_window", "duty_max", "key_count",
                                  "key_mean_us", "key_max_us", "input_stack_free", "ui_pool_free",
                                  "page", "bpm")]
                                + [fmt_power(r.get(k)) for k in POWER_COLS]))
@@ -664,7 +680,9 @@ def main() -> None:
                  f"HEAP_NET_FLOOR={HEAP_NET_FLOOR}B（首末差），"
                  f"HEAP_JITTER={HEAP_JITTER}B（连续 3 采样非增累计下滑容差）")
     lines.append(f"占空比判定：基线 {DUTY_BASELINE_PCT:.2f}%（阶段 2 静默渲染），"
-                 f"上限 2× = {DUTY_MAX_PCT:.2f}%（流式 render_mean_us / 块预算 5804µs）")
+                 f"上限 2× = {DUTY_MAX_PCT:.2f}% 应用于相邻采样 duty_window="
+                 "(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；"
+                 "duty_mean 保留本次启流累计值，首样本无窗口不判")
     if pool is not None:
         lines.append(f"池检查：PLAY 稳态 ×{pool['rounds']} 轮（组:代表页 " + POOL_RT_DESC + "，按轮交替"
                      + f" →play）；pool_free {pool['start']} -> {pool['end']}"
@@ -694,8 +712,9 @@ def main() -> None:
         sys.exit(f"[FAIL] soak: {s.failures} 项断言失败，{len(problems)} 项判定问题")
     xrun_text = (f"xrun 窗口增量 {window['delta']}" if window is not None else "xrun=0")
     print(f"[PASS] soak: {len(rows)} 次采样（{measured}s），内部堆 {rows[0]['internal_free']} -> "
-          f"{rows[-1]['internal_free']}B，{xrun_text}，duty_mean 最大 "
-          f"{max(r['duty_mean'] for r in rows):.2f}%（上限 {DUTY_MAX_PCT:.2f}%），无 panic/WDT")
+          f"{rows[-1]['internal_free']}B，{xrun_text}，duty_window 最大 "
+          f"{max(r['duty_window'] for r in rows[1:]):.2f}%（上限 {DUTY_MAX_PCT:.2f}%），"
+          f"末次累计 duty_mean={rows[-1]['duty_mean']:.2f}%，无 panic/WDT")
 
 if __name__ == "__main__":
     main()

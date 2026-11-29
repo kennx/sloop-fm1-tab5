@@ -1,0 +1,62 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH A7221AD9
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=102
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=155
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=68
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=103
+sloop>  STATE SNAP
+STATE SNAP page=3 focus_track=0 focus_step=5 layer_held=0x00 selected_track=0 last_note=48 bpm=137 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=137 swing=0
+sloop>  ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  UI sound
+I (978238) sloop_ui: 页面构建 page=SOUND(6) 池增量=7148B 预算=8704B 池剩余=32804B 耗时=11ms
+I (978248) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=15ms
+UI page=sound (6)
+sloop>  TAP 160 92
+TAP 160,92 page=6 -> SOUND pick open row=0
+sloop>  UI SOUND PICK press 324 220
+UI SOUND PICK press x=324 y=220 hit
+sloop>  UI SOUND PICK release 324 220
+UI SOUND PICK release x=324 y=220 hit
+sloop>  ENG SNAP
+ENG SNAP playing=1 bpm=137 sel=0 pos=9,9,9,9
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  UI play
+I (979308) sloop_ui: 页面构建 page=PLAY(0) 池增量=2412B 预算=3072B 池剩余=38668B 耗时=6ms
+I (979308) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=9ms
+UI page=play (0)
+sloop>  STORE LIVEHASH
+LIVEHASH 653A497C
+sloop>  # [baseline] PICKER X RED probe xy=(324, 220) release='UI SOUND PICK release 324 220\r\nUI SOUND PICK release x=324 y=220 hit\r\nsloop>' entry=A7221AD9 final=653A497C

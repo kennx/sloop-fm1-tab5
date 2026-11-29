@@ -1244,6 +1244,8 @@ static int param_command(int argc, char **argv)
  * UI QUIESCE <on|off>：手动复验诊断期静默（`ENG SELFTEST` 内部同一入口）——
  * 用于验证 KEY/TAP 在静默期被拒、恢复后 UI 定时器重新刷新。
  * UI MEM：页面注册表/懒建池水位（ADR-008；每页 est 预算 vs 实测 delta）。
+ * UI SOUND CARD|SCROLL|STATS|KNOB|FOCUS|CARDTOGGLE|PICK：SOUND 仪表盘的槽定位/滚动/统计/槽级旋钮注入/
+ * 焦点读写/卡片折叠/引擎·预置·kit 选择器（5B-1 Task 3/4/6，见 ui_sound_command；裸 `UI sound` 仍是切页）。
  * UI FORCEFAIL <page> [on|off]：强制该页构建失败（验证失败可见性）。已建当前页
  * 立即重建到失败态（注入当场消费）；已建非当前页回到未建态（注入待命）；未建页挂起
  * 到下一次构建；off 只撤销未消费的注入。
@@ -1256,7 +1258,8 @@ static const char *const k_page_names[APP_STATE_PAGES] = {
     /* SYNTH 组（P4-D Task 8：SAMPLE 随组表移入；DSYN 是 Task 9 的实体页，
      * FM6P 由 Task 10 换成实体页） */
     "dsyn", "fm6p", "system",
-    /* EDIT 组的 chip 页（P4-F Task 4）：MOD / SCALE / VOICE，id 追加在最后 */
+    /* 5B-1 退役的族页 MOD / SCALE / VOICE（原 EDIT 组 chip 页，P4-F Task 4）：不注册，
+     * `UI <页名>` 回 not_registered；页名保留让 id 与日志照旧 */
     "mod", "scale", "voice",
     /* TOOLS（P4-F Task 6）：MIX 组第 3 张子签 */
     "tools",
@@ -1393,6 +1396,250 @@ static int ui_lockhold_command(const char *arg)
     return 0;
 }
 
+/* UI SOUND CARD <n> SLOT <m> | SCROLL [<y>] | STATS | KNOB <flat> <press|drag> <dx> <dy>
+ * | FOCUS [<flat>] | CARDTOGGLE <n> | PICK [<n>]（5B-1 Task 3/4/6）：SOUND 仪表盘的槽定位、滚动、统计、
+ * 槽级旋钮注入、
+ * 焦点读写与卡片折叠。槽用成员表的扁平下标；TAP/注入要的矩形是屏幕绝对坐标（含 72px 页签条）。
+ * 当前页不是仪表盘 `UI ERR sound (not_dashboard)`、页对象未建 `(not_built)`、参数/下标不合法
+ * `(invalid)`、槽在当前上下文不存在（KNOB / FOCUS <n>）或选择器没有这一行（PICK <n>）`(absent)`、
+ * 选择器未打开（PICK <n>）`(not_built)`。裸 `UI sound` 仍是**切页**、
+ * `UI sound CHIP` 仍走 chip 段（本函数只在第三个词是这些子命令时被调）。 */
+static int ui_sound_err(esp_err_t ret)
+{
+    if (ret == ESP_ERR_TIMEOUT) {
+        printf("UI ERR lock_timeout\n");
+    } else {
+        printf("UI ERR sound (%s)\n", ret == ESP_ERR_INVALID_STATE ? "not_built" : "invalid");
+    }
+    return 1;
+}
+
+/* 焦点不存在（当前上下文没有这个槽 / 没有任何存在槽）：与「参数写错」分开的令牌 */
+static int ui_sound_absent(void)
+{
+    printf("UI ERR sound (absent)\n");
+    return 1;
+}
+
+/* `UI SOUND FOCUS` 的读回显：焦点槽（页面层保证是存在的槽）+ 卡片/卡内槽 + 名称 */
+static int ui_sound_focus_print(void)
+{
+    uint16_t flat = 0;
+    uint8_t card = 0, slot = 0;
+    esp_err_t ret = sloop_ui_sound_focus_get(&flat, &card, &slot);
+    if (ret == ESP_ERR_NOT_FOUND) return ui_sound_absent();
+    const char *label = "-";
+    (void)sloop_ui_sound_slot_info(flat, NULL, NULL, NULL, NULL, &label, NULL, NULL);
+    printf("UI SOUND FOCUS flat=%u card=%u slot=%u label=\"%s\"\n", (unsigned)flat, (unsigned)card,
+           (unsigned)slot, label != NULL ? label : "-");
+    return 0;
+}
+
+static int ui_sound_command(int argc, char **argv)
+{
+    if (sloop_ui_quiesced()) {
+        printf("UI ERR quiesced\n");
+        return 1;
+    }
+    if (!sloop_ui_sound_dashboard_active()) {
+        printf("UI ERR sound (not_dashboard)\n");
+        return 1;
+    }
+
+    if (argc == 3 && strcasecmp(argv[2], "stats") == 0) {
+        int16_t max = 0;
+        esp_err_t ret = sloop_ui_sound_scroll_get(NULL, &max);
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        /* 卡片数 = 槽 0 落在成员表里的最大卡片下标 + 1（越界的卡片回 0xFFFF） */
+        uint32_t cards = 0;
+        while (cards <= UINT8_MAX && sloop_ui_sound_slot_index((uint8_t)cards, 0) != 0xFFFFu) cards++;
+        printf("UI SOUND STATS cards=%u slots=%u scroll_max=%d collapsed=0x%04X\n", (unsigned)cards,
+               (unsigned)sloop_ui_sound_slot_total(), (int)max, (unsigned)sloop_ui_sound_collapsed());
+        return 0;
+    }
+    if ((argc == 3 || argc == 4) && strcasecmp(argv[2], "scroll") == 0) {
+        if (argc == 4) {
+            int32_t y = 0;
+            if (!seq_int(argv[3], -100000, 100000, &y)) {
+                printf("用法: UI SOUND SCROLL [<y>]（内容坐标的滚动量，钳位到 [0, max]）\n");
+                return 1;
+            }
+            /* 先夹到 int16 再交给页面层钳位到 [0, max]：越界的大数 = 滚到底/顶 */
+            if (y > INT16_MAX) y = INT16_MAX;
+            if (y < INT16_MIN) y = INT16_MIN;
+            esp_err_t ret = sloop_ui_sound_scroll_set((int16_t)y);
+            if (ret != ESP_OK) return ui_sound_err(ret);
+        }
+        int16_t y = 0, max = 0;
+        esp_err_t ret = sloop_ui_sound_scroll_get(&y, &max);
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        printf("UI SOUND SCROLL y=%d max=%d\n", (int)y, (int)max);
+        return 0;
+    }
+    if (argc == 6 && strcasecmp(argv[2], "card") == 0 && strcasecmp(argv[4], "slot") == 0) {
+        uint32_t card = 0, slot = 0;
+        if (!eng_uint(argv[3], UINT8_MAX, &card) || !eng_uint(argv[5], UINT8_MAX, &slot)) {
+            printf("UI ERR sound (invalid)\n");
+            return 1;
+        }
+        uint16_t flat = sloop_ui_sound_slot_index((uint8_t)card, (uint8_t)slot);
+        if (flat == 0xFFFFu) {
+            printf("UI ERR sound (invalid)\n");
+            return 1;
+        }
+        uint8_t scope = 0, id = 0;
+        const char *label = "-";
+        bool locked = false;
+        int16_t value = 0;
+        esp_err_t ret = sloop_ui_sound_slot_info(flat, NULL, NULL, &scope, &id, &label, &locked, &value);
+        if (ret == ESP_ERR_NOT_FOUND) {
+            /* 成员表里有、当前上下文不存在的槽：回显占位，不算错误 */
+            printf("UI SOUND SLOT card=%u slot=%u flat=%u present=0 scope=- id=- label=\"-\" "
+                   "locked=0 value=0 x=0 y=0 w=0 h=0\n",
+                   (unsigned)card, (unsigned)slot, (unsigned)flat);
+            return 0;
+        }
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        int16_t x = 0, y = 0, w = 0, h = 0;
+        ret = sloop_ui_sound_slot_rect(flat, &x, &y, &w, &h);
+        if (ret != ESP_OK && ret != ESP_ERR_NOT_FOUND) return ui_sound_err(ret);
+        printf("UI SOUND SLOT card=%u slot=%u flat=%u present=1 scope=%u id=%u label=\"%s\" locked=%u "
+               "value=%d x=%d y=%d w=%d h=%d\n",
+               (unsigned)card, (unsigned)slot, (unsigned)flat, (unsigned)scope, (unsigned)id,
+               label != NULL ? label : "-", (unsigned)locked, (int)value, (int)x, (int)y, (int)w, (int)h);
+        return 0;
+    }
+    if (argc == 7 && strcasecmp(argv[2], "knob") == 0) {
+        /* dx/dy 相对槽圆心，可负；press = 记锚点（不改值），drag = 相对锚点的角度差 → 值差 */
+        char *end = NULL;
+        long flat = strtol(argv[3], &end, 0);
+        bool bad = end == argv[3] || *end != '\0' || flat < 0 || flat > 0xFFFF;
+        bool press = strcasecmp(argv[4], "press") == 0;
+        long dx = 0, dy = 0;
+        if (!bad && (press || strcasecmp(argv[4], "drag") == 0)) {
+            end = NULL;
+            dx = strtol(argv[5], &end, 0);
+            bad = end == argv[5] || *end != '\0' || dx < -1000 || dx > 1000;
+            end = NULL;
+            dy = strtol(argv[6], &end, 0);
+            bad = bad || end == argv[6] || *end != '\0' || dy < -1000 || dy > 1000;
+        } else {
+            bad = true;
+        }
+        if (bad) {
+            printf("用法: UI SOUND KNOB <flat=成员表扁平下标> <press|drag> <dx> <dy>（dx/dy 相对槽圆心）\n");
+            return 1;
+        }
+        /* 先分流「槽不存在」：它与环带外同为 ESP_ERR_NOT_FOUND，但令牌不同 */
+        esp_err_t ret = sloop_ui_sound_slot_info((uint16_t)flat, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+        if (ret == ESP_ERR_NOT_FOUND) {
+            printf("UI ERR sound (absent)\n");
+            return 1;
+        }
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        int16_t value = 0;
+        ret = sloop_ui_sound_test_knob((uint16_t)flat, (int32_t)dx, (int32_t)dy, press, &value);
+        const char *op = press ? "press" : "drag";
+        if (ret == ESP_OK) {
+            printf("UI SOUND KNOB flat=%u %s dx=%ld dy=%ld value=%d\n", (unsigned)flat, op, dx, dy,
+                   (int)value);
+            return 0;
+        }
+        if (ret == ESP_ERR_NOT_FOUND) {
+            printf("UI SOUND KNOB flat=%u %s dx=%ld dy=%ld ignored (ring band)\n", (unsigned)flat, op,
+                   dx, dy);
+            return 1;
+        }
+        if (ret == ESP_ERR_NOT_ALLOWED) {
+            printf("UI SOUND KNOB flat=%u %s dx=%ld dy=%ld ignored (locked)\n", (unsigned)flat, op, dx,
+                   dy);
+            return 1;
+        }
+        return ui_sound_err(ret);
+    }
+    if ((argc == 3 || argc == 4) && strcasecmp(argv[2], "focus") == 0) {
+        if (argc == 4) {
+            uint32_t flat = 0;
+            if (!eng_uint(argv[3], 0xFFFF, &flat)) {
+                printf("UI ERR sound (invalid)\n");
+                return 1;
+            }
+            esp_err_t ret = sloop_ui_sound_focus_set((uint16_t)flat);
+            if (ret == ESP_ERR_NOT_FOUND) return ui_sound_absent();
+            if (ret != ESP_OK) return ui_sound_err(ret);
+        }
+        return ui_sound_focus_print();
+    }
+    /* 只认四种形式：PICK / PICK <n> / PICK press <x> <y> / PICK release <x> <y>，其余一律用法错误 */
+    if (argc >= 3 && strcasecmp(argv[2], "pick") == 0) {
+        /* 选择器（page_sound_picker.c）：无 n = 状态行；有 n = 列表第 n 行的文字/当前项/屏幕矩形 */
+        /* `UI SOUND PICK press|release <x> <y>`：触摸注入（屏幕坐标），走与点击回调相同的按下/松手入口 */
+        if (argc == 6 && (strcasecmp(argv[3], "press") == 0 || strcasecmp(argv[3], "release") == 0)) {
+            int32_t x = 0, y = 0;
+            if (!seq_int(argv[4], INT16_MIN, INT16_MAX, &x) || !seq_int(argv[5], INT16_MIN, INT16_MAX, &y)) {
+                printf("UI ERR sound (invalid)\n");
+                return 1;
+            }
+            bool press = strcasecmp(argv[3], "press") == 0;
+            int8_t hit = sloop_ui_sound_picker_touch(press, (int16_t)x, (int16_t)y, NULL);
+            printf("UI SOUND PICK %s x=%ld y=%ld %s\n", press ? "press" : "release", (long)x, (long)y,
+                   hit == SLOOP_PICK_TOUCH_MOVED ? "moved" : hit == SLOOP_PICK_TOUCH_NO_PRESS ? "ignored (no press)"
+                   : hit == SLOOP_PICK_TAP_HIT ? "hit" : hit == SLOOP_PICK_TAP_OUTSIDE ? "outside" : "blank");
+            return hit == SLOOP_PICK_TAP_HIT ? 0 : 1;
+        }
+        if (argc != 3 && argc != 4) goto pick_usage;
+        uint32_t n = 0;
+        if (argc == 4 && !eng_uint(argv[3], UINT8_MAX, &n)) {
+            printf("UI ERR sound (invalid)\n");
+            return 1;
+        }
+        if (!sloop_ui_sound_picker_active()) {
+            if (argc == 3) {
+                printf("UI SOUND PICK open=0\n");
+                return 0;
+            }
+            return ui_sound_err(ESP_ERR_INVALID_STATE);
+        }
+        uint8_t row = 0, engine = 0, highlight = 0, rows = 0;
+        esp_err_t ret = sloop_ui_sound_pick_status(&row, &engine, &highlight, &rows);
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        if (argc == 3) {
+            printf("UI SOUND PICK open=1 row=%u engine=%u highlight=%u rows=%u\n", (unsigned)row,
+                   (unsigned)engine, (unsigned)highlight, (unsigned)rows);
+            return 0;
+        }
+        char text[32];
+        bool current = false;
+        ret = sloop_ui_sound_pick_info((uint8_t)n, text, sizeof(text), &current);
+        if (ret == ESP_ERR_NOT_FOUND) return ui_sound_absent();
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        int16_t x = 0, y = 0, w = 0, h = 0;
+        ret = sloop_ui_sound_pick_rect((uint8_t)n, &x, &y, &w, &h);
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        printf("UI SOUND PICK n=%u text=\"%s\" current=%u x=%d y=%d w=%d h=%d\n", (unsigned)n, text,
+               (unsigned)current, (int)x, (int)y, (int)w, (int)h);
+        return 0;
+    }
+    if (argc == 4 && strcasecmp(argv[2], "cardtoggle") == 0) {
+        uint32_t card = 0;
+        /* 卡片数的判据同 STATS：槽 0 落在成员表里的卡片才存在 */
+        if (!eng_uint(argv[3], UINT8_MAX, &card) ||
+            sloop_ui_sound_slot_index((uint8_t)card, 0) == 0xFFFFu) {
+            printf("UI ERR sound (invalid)\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_sound_card_toggle((uint8_t)card);
+        if (ret != ESP_OK) return ui_sound_err(ret);
+        printf("UI SOUND CARDTOGGLE card=%u collapsed=%u\n", (unsigned)card,
+               (unsigned)((sloop_ui_sound_collapsed() >> card) & 1u));
+        return 0;
+    }
+pick_usage:
+    printf("用法: UI SOUND CARD <n> SLOT <m> | SCROLL [<y>] | STATS | KNOB <flat> <press|drag> <dx> <dy>"
+           " | FOCUS [<flat>] | CARDTOGGLE <n> | PICK [<n> | press <x> <y> | release <x> <y>]\n");
+    return 1;
+}
+
 static int ui_command(int argc, char **argv)
 {
     if (argc == 1) {
@@ -1405,6 +1652,14 @@ static int ui_command(int argc, char **argv)
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "mem") == 0) return ui_mem_dump();
+    /* UI SOUND CARD|SCROLL|STATS|KNOB|FOCUS|CARDTOGGLE|PICK …：仪表盘子命令（裸 `UI sound` / `UI sound CHIP` 不走这里） */
+    if (argc >= 3 && strcasecmp(argv[1], "sound") == 0 &&
+        (strcasecmp(argv[2], "card") == 0 || strcasecmp(argv[2], "scroll") == 0 ||
+         strcasecmp(argv[2], "stats") == 0 || strcasecmp(argv[2], "knob") == 0 ||
+         strcasecmp(argv[2], "focus") == 0 || strcasecmp(argv[2], "cardtoggle") == 0 ||
+         strcasecmp(argv[2], "pick") == 0)) {
+        return ui_sound_command(argc, argv);
+    }
     if (argc == 6 && strcasecmp(argv[1], "knob") == 0) {
         /* UI KNOB <slot> PRESS|DRAG <dx> <dy>：向当前参数页的旋钮派发合成指针事件
          * （走物理触摸同一路径，ADR-008 §8.2/§8.5）。dx/dy 相对旋钮中心，可负。 */
@@ -1437,7 +1692,7 @@ static int ui_command(int argc, char **argv)
             return 1;
         }
         if (!sloop_ui_param_page((uint8_t)page)) {
-            /* 参数页 = 布局表里的 7 页（GLOBAL/FX/SOUND/SAMPLE + MOD/SCALE/VOICE，page_layout.c）；
+            /* 参数页 = 布局表里的 2 页（SOUND/SAMPLE，page_layout.c）；
              * FILE 组两页（PROJECTS/PRESETS）不是参数页，旋钮注入不适用。 */
             printf("UI ERR not_params\n");
             return 1;
@@ -1617,13 +1872,13 @@ static int ui_command(int argc, char **argv)
                (unsigned)sloop_ui_fm6p_page_get());
         return 0;
     }
-    /* UI <参数页名> CHIP [<n>]：参数页 chip 框架的选择器 + 逐槽诊断（P4-F Task 4；
-     * MOD/SCALE/VOICE 是 chip 页，Task 5 的 FX/GLOBAL 同一入口）。与页面 chip 行共用页内
-     * UI 局部态；写入口在 LVGL 锁内立即重配刷新（零分配）。条件 chip 在当前上下文隐藏
-     * （如非 ANALOG 轨上的 FILTER）回 `UI ERR chip (hidden)` 且不改选择。旧式整页
-     * （SOUND/SAMPLE）没有 chip 行：只读（`CHIP <n>` 回 `UI ERR chip`），
-     * 逐槽行照打（鼓轨逐槽规则的机读口）。裸 `UI mod` 仍是**切页**（页名表优先，见本
-     * 函数末尾的 argc==2 循环）。 */
+    /* UI <参数页名> CHIP [<n>]：参数页 chip 框架的选择器 + 逐槽诊断（P4-F Task 4；5B-1
+     * 退役族页后没有 chip 页，入口只剩只读诊断）。与页面 chip 行共用页内 UI 局部态；写
+     * 入口在 LVGL 锁内立即重配刷新（零分配）。条件 chip 在当前上下文隐藏（如非 ANALOG 轨上
+     * 的 FILTER）回 `UI ERR chip (hidden)` 且不改选择。旧式整页（SAMPLE）没有 chip 行：
+     * 只读（`CHIP <n>` 回 `UI ERR chip`），逐槽行照打（鼓轨逐槽规则的机读口）；SOUND 仪表盘
+     * 恒回 `chip=255` 且无逐槽行（卡片槽的机读口是 `UI SOUND CARD/SLOT`）。裸 `UI <页名>`
+     * 仍是**切页**（页名表优先，见本函数末尾的 argc==2 循环；退役页名回 not_registered）。 */
     {
         uint8_t chip_page = 0;
         if ((argc == 3 || argc == 4) && strcasecmp(argv[2], "chip") == 0 &&
@@ -1670,8 +1925,8 @@ static int ui_command(int argc, char **argv)
     if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "forcefail") == 0) {
         uint8_t page = 0;
         if (!ui_parse_page(argv[2], &page)) {
-            printf("UI ERR page (want=play|tracks|step|transport|global|fx|sound|analog|fm6|"
-                   "sample|projects|presets|song|dsyn|fm6p|system|mod|scale|voice|tools|0..%u)\n",
+            printf("UI ERR page (want=play|tracks|step|transport|sound|analog|fm6|sample|dsyn|"
+                   "fm6p|projects|presets|song|system|tools|0..%u)\n",
                    (unsigned)(APP_STATE_PAGES - 1));
             return 1;
         }
@@ -1831,9 +2086,9 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    printf("用法: UI <play|tracks|step|transport|global|fx|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|mod|scale|voice|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <play|tracks|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
            "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
-           "UI FM6P [OP <0..5> | PAGE <0..5>] | UI GLOBAL|FX|MOD|SCALE|VOICE CHIP [<n>] | "
+           "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
            "UI KNOB <slot> <press|drag> <dx> <dy> | UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
@@ -2369,6 +2624,54 @@ static int tap_command(int argc, char **argv)
         } else {
             printf("TAP %ld,%ld page=%u -> SYS %s value=%d status=\"%s\"\n", x, y, page, row,
                    (int)r.v, text != NULL ? text : "");
+        }
+        break;
+    }
+    case SLOOP_TAP_SOUND_FOCUS: {
+        /* 命中的是**存在**的槽（不存在的槽 miss）：只设焦点、不发命令。命令名/锁定态取槽
+         * 当前的作用域与鼓轨逐槽规则（与屏幕同源），表示这个槽拖动时会走哪条状态层命令 */
+        uint8_t scope = 0;
+        bool locked = false;
+        (void)sloop_ui_sound_slot_info((uint16_t)r.v, NULL, NULL, &scope, NULL, NULL, &locked, NULL);
+        printf("TAP %ld,%ld page=%u -> SOUND focus card=%u slot=%u flat=%d CMD_%s%s\n", x, y, page,
+               (unsigned)r.a, (unsigned)r.b, (int)r.v,
+               scope == SLOOP_DESC_GLOBAL ? "SET_GLOBAL" : "SET_PARAM", locked ? " locked=1" : "");
+        break;
+    }
+    case SLOOP_TAP_SOUND_CARD:
+        printf("TAP %ld,%ld page=%u -> SOUND card=%u collapsed=%u\n", x, y, page, (unsigned)r.a,
+               (unsigned)r.v);
+        break;
+    case SLOOP_TAP_SOUND_PICK_OPEN:
+        /* SOUND 页眉行的名字区（5B-1 Task 6）：a = 行（0 = ENGINE / 鼓轨 KIT，1 = PRESET） */
+        printf("TAP %ld,%ld page=%u -> SOUND pick open row=%u\n", x, y, page, (unsigned)r.a);
+        break;
+    case SLOOP_TAP_SOUND_PICK: {
+        /* SOUND 选择器（5B-1 Task 6）：a = 0 引擎（d=1 ⇒ 鼓 kit）/ 1 预置，b = 下标。下发时带命令名
+         * （一条 CMD_SET_ENGINE / CMD_SET_PARAM 写鼓轨 P_E0 / CMD_SET_PRESET）；没下发的情形由 err
+         * 分开：只移动 chip 高亮 / 预览别的引擎时点预置行 / 确认的就是当前项 / 上下文已变 / 冻结·越界。 */
+        const char *what = r.d != 0 ? "kit" : r.a == 0u ? "engine" : "preset";
+        const char *cmd = r.d != 0 ? "CMD_SET_PARAM" : r.a == 0u ? "CMD_SET_ENGINE" : "CMD_SET_PRESET";
+        const char *note = NULL;
+        if (r.err == SLOOP_PICK_ERR_PREVIEW) {
+            /* R16：chip 高亮 ≠ 当前引擎时列表只读——回显高亮的引擎，不带命令 */
+            uint8_t hl = 0;
+            (void)sloop_ui_sound_pick_status(NULL, NULL, &hl, NULL);
+            printf("TAP %ld,%ld page=%u -> SOUND pick preview engine=%u\n", x, y, page, (unsigned)hl);
+            break;
+        }
+        switch (r.err) {
+        case SLOOP_PICK_ERR_HIGHLIGHT: note = "highlight"; break;
+        case SLOOP_PICK_ERR_CURRENT: note = "unchanged"; break;
+        case SLOOP_PICK_ERR_CONTEXT: note = "ignored (context)"; break;
+        default: break;
+        }
+        if (r.err == SLOOP_PICK_ERR_FROZEN || r.err == SLOOP_PICK_ERR_INVALID) {
+            printf("TAP %ld,%ld page=%u -> SOUND pick %s=%u ERR %s\n", x, y, page, what, (unsigned)r.b,
+                   r.err == SLOOP_PICK_ERR_FROZEN ? "frozen" : "invalid");
+        } else {
+            printf("TAP %ld,%ld page=%u -> SOUND pick %s=%u %s\n", x, y, page, what, (unsigned)r.b,
+                   note != NULL ? note : cmd);
         }
         break;
     }
@@ -4270,7 +4573,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<play|tracks|step|transport|global|fx|analog|fm6|sample|dsyn|fm6p|projects|presets|song|tools>|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<play|tracks|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools>|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);

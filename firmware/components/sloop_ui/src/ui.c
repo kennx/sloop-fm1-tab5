@@ -10,9 +10,9 @@
  * LV_OBJ_FLAG_HIDDEN；**离开组时销毁源组全部已建页**（含原当前页），于是跨组
  * 切换的峰值 = 源组已建 Σ + 目标页 est（瞬态，由 ADR-005 §5 的不变量覆盖），
  * 稳态只保留一个组的页面。PLAY（page_play.c）/ TRACKS（page_tracks.c）/
- * STEP（page_step.c）/ TRANSPORT（page_transport.c）/ 参数页
- * SOUND|MOD|SCALE|VOICE（EDIT 组）与 MIX 组的 GLOBAL|FX（page_params.c + knob.c，
- * 布局表 page_layout.c；MOD/SCALE/VOICE 是 chip 页，P4-F Task 4）/
+ * STEP（page_step.c）/ TRANSPORT（page_transport.c）/ 参数页 SOUND（EDIT 组；
+ * page_params.c + knob.c + 5B-1 的卡片仪表盘 page_sound.c，布局表 page_layout.c——原
+ * MOD/SCALE/VOICE/GLOBAL/FX 五张族页的参数都在仪表盘卡片里）/
  * SONG（page_song.c，P4-C Task 11）/ DSYN（page_dsyn.c，P4-D Task 9）/ FM6P
  * （page_fm6p.c，P4-D Task 10）/ FILE 组 PROJECTS|PRESETS（page_projects.c /
  * page_presets.c，P4-B Task 12）/ SYSTEM（page_system.c，P4-E Task 6）都在组表
@@ -68,8 +68,11 @@
 #include "page_fm6p.h"
 #include "page_layout.h"
 #include "page_params.h"
+#include "page_sound.h"
+#include "page_sound_picker.h"
 #include "page_system.h"
 #include "page_tools.h"
+#include "sound_layout.h"
 #include "sloop_core.h"
 #include "sloop_hal.h"
 #include "sloop_state.h"
@@ -113,7 +116,7 @@ static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_DSYN, "DSYN", page_dsyn_build, page_dsyn_update, 7168},
     {APP_PAGE_FM6P, "FM6P", page_fm6p_build, page_fm6p_update, 7168},
     {APP_PAGE_SYSTEM, "SYSTEM", page_system_build, page_system_update, 10240},
-    /* TOOLS（P4-F Task 6，MIX 组第 3 张子签）：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象
+    /* TOOLS（P4-F Task 6 进 MIX；5B-1 起是该组唯一页）：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象
      * label，实测 delta 2,568–2,732B（≈320B/对象）。est = 实测 +10% 上取整到 512 的常规档
      * 3,584（ADR-008 预算表；控制器的 7,168 是上限）。 */
     {APP_PAGE_TOOLS, "TOOLS", page_tools_build, page_tools_update, 3584},
@@ -438,6 +441,8 @@ static esp_err_t show_page(uint8_t page)
      * 目标页、紧接着的手指点击必须赢（R30）。定时器路径上邮箱在调用前已被取走，
      * 这里是 no-op；同步 console 切页另有入口处的同一次清空（幂等）。 */
     sloop_ui_cancel_pending_page();
+    /* Sound 选择器是页内临时面板：离开 SOUND（含切走再切回）就关掉，不跨页存活 */
+    if (s_page != page) page_sound_picker_close();
     int src = group_of(s_page);
     int dst = group_of(page);
     bool cross = (src >= 0 && dst != src) || (src < 0 && dst >= 0);
@@ -599,8 +604,8 @@ static bool create_tab_bar(void)
         s_group_labels[g] = btn; /* 单对象：文本色与底色落在同一 label 上 */
     }
 
-    /* 下行子签：固定 UI_GROUP_MAX 槽，标签/位置按当前组刷新（最大的组 EDIT 4 页，
-     * MIX/SYNTH 3 页） */
+    /* 下行子签：固定 UI_GROUP_MAX 槽，标签/位置按当前组刷新（最大的组 SYNTH 3 页；
+     * EDIT/MIX 自 5B-1 起单页、子行留空） */
     for (uint8_t i = 0; i < UI_GROUP_MAX; i++) {
         lv_obj_t *btn = make_tab_button(bar, UI_SUB_W, UI_SUB_H, sub_clicked_cb,
                                         (void *)(uintptr_t)i);
@@ -669,7 +674,7 @@ static void register_builtin_pages(void)
                      esp_err_to_name(ret));
         }
     }
-    /* 参数页（GLOBAL/FX/SOUND/SAMPLE + chip 页 MOD/SCALE/VOICE）：布局表与注册表
+    /* 参数页（SOUND/SAMPLE；5B-1 起族页退役）：布局表与注册表
      * 条目同源（page_layout.c 的 X 宏表，注册胶水在 page_params.c）。注册顺序只决定
      * `UI MEM` 的行序；页签/`TAB` 顺序由组表 k_groups[] 决定 */
     esp_err_t ret = page_layout_register();
@@ -1168,6 +1173,175 @@ bool sloop_ui_param_slot_info(uint8_t page, uint8_t chip, uint8_t slot, uint8_t 
 {
     int idx = page_layout_index(page);
     return idx >= 0 && page_params_slot_info((uint8_t)idx, chip, slot, id, label, locked);
+}
+
+/* Sound 仪表盘（5B-1 Task 3）：页 id → page_sound.c 的薄外壳。当前页是否仪表盘只读单字节
+ * s_page（与 sloop_ui_file_page_active 同一纪律）；持锁入口在 LVGL 锁内调页面层。 */
+bool sloop_ui_sound_dashboard_active(void)
+{
+    return s_started && page_layout_index(s_page) >= 0 &&
+           page_layout_is_dashboard(page_layout_get((uint8_t)page_layout_index(s_page)));
+}
+
+uint16_t sloop_ui_sound_slot_index(uint8_t card, uint8_t slot)
+{
+    return sound_layout_slot_index(card, slot);
+}
+
+uint16_t sloop_ui_sound_slot_total(void)
+{
+    return sloop_ui_sound_dashboard_active() ? page_sound_slot_total() : 0u;
+}
+
+uint16_t sloop_ui_sound_collapsed(void)
+{
+    return sloop_ui_sound_dashboard_active() ? page_sound_collapsed() : 0u;
+}
+
+esp_err_t sloop_ui_sound_slot_info(uint16_t flat, uint8_t *card, uint8_t *slot, uint8_t *scope,
+                                   uint8_t *id, const char **label, bool *locked, int16_t *value)
+{
+    if (!sloop_ui_sound_dashboard_active()) return ESP_ERR_INVALID_STATE;
+    return page_sound_slot_info(flat, card, slot, scope, id, label, locked, value);
+}
+
+/* 持锁入口的公共前提：未启动 / 非仪表盘页 / 诊断期静默都是 INVALID_STATE */
+static bool sound_dash_ready(void)
+{
+    return s_started && !s_quiesced && sloop_ui_sound_dashboard_active();
+}
+
+esp_err_t sloop_ui_sound_slot_rect(uint16_t flat, int16_t *x, int16_t *y, int16_t *w, int16_t *h)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_slot_rect(flat, x, y, w, h);
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_sound_scroll_get(int16_t *y, int16_t *max_y)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_scroll_get(y, max_y);
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_sound_scroll_set(int16_t y)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_scroll_set(y);
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_sound_test_knob(uint16_t flat, int32_t dx, int32_t dy, bool press, int16_t *value)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_test_knob(flat, dx, dy, press, value);
+    bsp_display_unlock();
+    return ret;
+}
+
+/* 焦点读（console `UI SOUND FOCUS`，无锁）：悬空的焦点按页面层同一条规则重指后返回。
+ * 页对象未建（含非仪表盘页）= INVALID_STATE；没有任何存在槽 = NOT_FOUND。 */
+esp_err_t sloop_ui_sound_focus_get(uint16_t *flat, uint8_t *card, uint8_t *slot)
+{
+    if (!sloop_ui_sound_dashboard_active()) return ESP_ERR_INVALID_STATE;
+    uint16_t f = page_sound_focus_get();
+    uint8_t c = 0, s = 0;
+    if (f == SOUND_SLOT_NONE || !sound_layout_slot_locate(f, &c, &s)) return ESP_ERR_NOT_FOUND;
+    if (flat != NULL) *flat = f;
+    if (card != NULL) *card = c;
+    if (slot != NULL) *slot = s;
+    return ESP_OK;
+}
+
+/* 写焦点并立即滚到可见（持锁）。存在性在这里判：不存在的槽不动焦点、回 NOT_FOUND。 */
+esp_err_t sloop_ui_sound_focus_set(uint16_t flat)
+{
+    if (!sloop_ui_sound_dashboard_active()) return ESP_ERR_INVALID_STATE;
+    if (flat >= SOUND_SLOT_TABLE_MAX) return ESP_ERR_INVALID_ARG;
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_slot_info(flat, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+    if (ret == ESP_OK) {
+        page_sound_focus_set(flat);
+        page_sound_focus_reveal();
+    }
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_sound_card_toggle(uint8_t card)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (card >= SOUND_CARDS_MAX) return ESP_ERR_INVALID_ARG;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    page_sound_card_toggle(card);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+/* Sound 选择器（5B-1 Task 6，逻辑在 page_sound_picker.c）。三个键盘入口不取 LVGL 锁：选择器的
+ * 逻辑态是它自己的 portMUX 保护的 PSRAM 静态，confirm 只发一条状态层命令，面板由下一拍
+ * page_sound_update（→ page_sound_picker_tick）删除。 */
+bool sloop_ui_sound_picker_active(void)
+{
+    return s_started && page_sound_picker_active();
+}
+
+void sloop_ui_sound_picker_confirm(void)
+{
+    (void)page_sound_picker_confirm();
+}
+
+void sloop_ui_sound_picker_cancel(void)
+{
+    page_sound_picker_cancel();
+}
+
+/* console `UI SOUND PICK` 的持锁外壳（同上方 Task 3 的几个）：未打开 INVALID_STATE、n 越界
+ * NOT_FOUND 由页面层给出。 */
+esp_err_t sloop_ui_sound_pick_rect(uint8_t n, int16_t *x, int16_t *y, int16_t *w, int16_t *h)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_picker_rect(n, x, y, w, h);
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_sound_pick_info(uint8_t n, char *buf, uint32_t buf_n, bool *current)
+{
+    if (buf != NULL && buf_n != 0u) buf[0] = '\0';
+    if (current != NULL) *current = false;
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_sound_picker_info(n, buf, buf_n, current);
+    bsp_display_unlock();
+    return ret;
+}
+
+int8_t sloop_ui_sound_picker_touch(bool press, int16_t x, int16_t y, sloop_tap_result_t *out)
+{
+    if (!sound_dash_ready() || !page_sound_picker_active()) return SLOOP_PICK_TAP_OUTSIDE;
+    if (!bsp_display_lock(1000)) return SLOOP_PICK_TAP_OUTSIDE;
+    int8_t hit = page_sound_picker_touch(press, x, y, out);
+    bsp_display_unlock();
+    return hit;
+}
+
+esp_err_t sloop_ui_sound_pick_status(uint8_t *row, uint8_t *engine, uint8_t *highlight, uint8_t *rows)
+{
+    if (!sound_dash_ready()) return ESP_ERR_INVALID_STATE;
+    if (!page_sound_picker_active()) return ESP_ERR_INVALID_STATE;
+    page_sound_picker_status(row, engine, highlight, rows);
+    return ESP_OK;
 }
 
 /* FILE 页路由（InputManager 调用，不取 LVGL 锁）：只读单字节 s_page（与

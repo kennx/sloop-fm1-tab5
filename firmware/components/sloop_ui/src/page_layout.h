@@ -5,7 +5,9 @@
  * 参照（ENV/LFO/FX/GLOBAL/MASTER…），本表按 8 槽重新策展（映射而非逐像素复刻）。
  * 槽位 {scope, engine, id, drum_ok} 直接喂给 sloop_core_desc / sloop_core_desc_track_live
  * （描述符单一来源）与状态层参数命令；页 id/title/est 是页面注册表条目（ui_page_t）的
- * 元数据。槽表的权威来源 = docs/design/012-feature-parity-checklist.md §3。
+ * 元数据。槽表的权威来源 = docs/design/012-feature-parity-checklist.md §3（5B-1 起全局/
+ * 效果/每轨族参数的槽位表在 sound_layout.h，由 SOUND 仪表盘的卡片承载；本表只剩 SOUND
+ * 与 SAMPLE 两页）。
  *
  * 本头文件与 page_layout.c **不含 LVGL**：纯数据 + 纯规则，host 单测（scripts/knob-test.sh）
  * 与固件同源编译。注册表胶水（build/update 包装、ui_page_t 条目）在 page_params.c。
@@ -21,11 +23,12 @@
 #include "sloop_state.h"
 
 #define PARAM_PAGE_SLOTS 8
-/* 每页 chip 数上限 = MOD 页（ENV / ENV DEST / LFO / LFO 2 / LFO DEST） */
+/* 每页 chip 数上限。表内两页都是无名整页（只用 chips[0]）；5B-1 退役 MOD/SCALE/VOICE/
+ * GLOBAL/FX 后没有 chip 页，多 chip 槽位与下面两条规则（条件 chip、鼓轨逐槽 drum_ok）
+ * 留作框架——chip 行的建控件/TAP/console `UI <page> CHIP` 路径仍在 page_params.c。 */
 #define PARAM_PAGE_CHIPS 5
 
-/* 条件 chip（P4-F Task 4）：chip 只在谓词成立时出现（隐藏时不占 chip 行、不参与
- * 生效 chip 的下标解析）。 */
+/* 条件 chip：chip 只在谓词成立时出现（隐藏时不占 chip 行、不参与生效 chip 的下标解析）。 */
 typedef enum {
     PARAM_CHIP_ALWAYS = 0,
     PARAM_CHIP_WHEN_ANALOG, /* 仅选中轨是 ANALOG 引擎（0）的合成轨（上游 page_shown） */
@@ -62,14 +65,18 @@ typedef struct {
  * page_params.c 不再按页 id 例外）。 */
 #define PARAM_FEAT_SOUND    0x01u /* SOUND 页：页眉 ENGINE/PRESET 行（鼓轨 = 单行 KIT），
                                    * 主体 = 选中轨引擎的 8 槽（TRACK scope 的 P_E0..P_E7） */
-#define PARAM_FEAT_BANK_FM6 0x02u /* 底部 bank 存取行（B1..B27 / SAVE / ERASE）：**仅**选中轨
-                                   * 为 FM6 引擎的合成轨时显示（A10）；其余引擎整行隐藏、
-                                   * TAP 落在该带 ⇒ miss */
+#define PARAM_FEAT_BANK_FM6 0x02u /* bank 存取行（B1..B27 / SAVE / ERASE）：**仅**选中轨为
+                                   * FM6 引擎的合成轨时显示（A10）；其余引擎整行隐藏——仪表盘页
+                                   * 上那一带被卡片视口盖住，TAP 落在那里交给 page_sound_tap
+                                   * （卡片标题行等），不再有 miss */
 #define PARAM_FEAT_SAMPLE   0x04u /* 底部采样槽管理行（SAMPLE 页，P4-D Task 8） */
+#define PARAM_FEAT_DASHBOARD 0x08u /* 卡片仪表盘页（SOUND，5B-1）：主体 = page_sound.c 的滚动卡片
+                                   * 区——**没有** 8 槽旋钮与 chip 行；页眉行、银行行、± 按钮仍由
+                                   * page_params.c 建（按钮下移到 SOUND_BTN_Y 让出页眉行） */
 
-/* 参数页数（布局表条目数；页 id 不要求连续——MOD/SCALE/VOICE 追加在 app_page_t 末尾；
- * APP_PAGE_FM6 是不注册的空位 id） */
-#define PARAM_PAGE_COUNT 7
+/* 参数页数（布局表条目数；页 id 不要求连续）。APP_PAGE_FM6 与 5B-1 退役的 GLOBAL/FX/
+ * MOD/SCALE/VOICE 是不注册的 id：page_layout_index 对它们返回 -1。 */
+#define PARAM_PAGE_COUNT 2
 
 /* 把布局表里的所有页注册进页面注册表（sloop_ui_start 内置注册之后调用；幂等由
  * ui.c 的内置注册标志保证）。返回第一个非 ESP_OK 的错误，全成功返回 ESP_OK。
@@ -195,6 +202,31 @@ static inline bool page_layout_bank_row_visible(const param_page_t *pg, bool dru
 {
     return pg != NULL && (pg->features & PARAM_FEAT_BANK_FM6) != 0u && !drum &&
            engine == PARAM_ENGINE_FM6;
+}
+
+static inline bool page_layout_is_dashboard(const param_page_t *pg)
+{
+    return pg != NULL && (pg->features & PARAM_FEAT_DASHBOARD) != 0u;
+}
+/* SOUND 仪表盘（5B-1）的固定行与卡片视口（页面区相对坐标）：页眉行 y=4..36，下方一行提示/
+ * ± 按钮 y=40..80（按钮 x 同各参数页的 BTN_DEC_X/BTN_INC_X）；银行行在仪表盘页挪到页眉
+ * 下方 SOUND_BANK_ROW_Y（= page_params.c 的 BANK_ROW_Y_DASH，仅 FM6 合成轨显示），卡片区视口
+ * 顶随它下移。建控件、卡片自绘与 TAP 命中同源。 */
+#define SOUND_BTN_Y        40
+#define SOUND_BANK_ROW_Y   76
+#define SOUND_BANK_ROW_H   44
+#define SOUND_VIEW_X       16
+#define SOUND_VIEW_W       1248
+#define SOUND_VIEW_BOTTOM  644   /* 页面区高 648 − 底留白 4 */
+#define SOUND_VIEW_Y       80    /* 银行行隐藏时的视口顶 */
+#define SOUND_VIEW_Y_BANK  (SOUND_BANK_ROW_Y + SOUND_BANK_ROW_H + 8) /* 128 */
+static inline int16_t page_layout_sound_view_top(bool bank_visible)
+{
+    return bank_visible ? SOUND_VIEW_Y_BANK : SOUND_VIEW_Y;
+}
+static inline int16_t page_layout_sound_view_h(bool bank_visible)
+{
+    return (int16_t)(SOUND_VIEW_BOTTOM - page_layout_sound_view_top(bank_visible));
 }
 
 /* 鼓轨逐槽规则（012 §3）：全局参数与标了 drum_ok 的槽在鼓轨上仍可编辑，其余槽锁定。 */

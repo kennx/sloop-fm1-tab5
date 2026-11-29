@@ -11,7 +11,8 @@ dirty 解析的 host 单测（无设备、无串口）。
      第一个 `SEQ SECTION` 轮询 → `STORE PROJ SAVE 0`；
   3. `wait_dirty_clear` 的解析/超时/`expect_dirty` 语义（回显畸形即 fail，不死循环）；
   4. `ENG POWER` 采样列（P4-F Task 9）：ok / ina=err / 行缺失三种回显的解析、摘要的
-     记录行（min/max 与有效次数），且 `verdict()` 不因功耗/温度列产生判定问题（仅记录）。
+     记录行（min/max 与有效次数），且 `verdict()` 不因功耗/温度列产生判定问题（仅记录）；
+  5. `duty_window` 的相邻计数差分：启动累计尖峰可过，稳态窗口越上限仍失败。
 
 用法: python3 scripts/soak-selftest.py    （退出码 0 = 全过）
 """
@@ -231,16 +232,17 @@ def test_power_columns() -> None:
     check("temp_c 27.1..27.1 ℃（1/3 次有效），首 27.1 → 末 27.1" in text, f"温度记录：首末 → {lines[1]}")
     check(all(s.failures == 0 for s in sessions), "soak.sample 的既有断言（playing=1）不受 ENG POWER 影响")
     # 假 Session 不回 ENG MEM / KEY STATS / UI MEM：核心列补成合格值，只留功耗/温度列不合格
-    for r in rows:
+    for i, r in enumerate(rows):
         r.update(internal_free=70000, internal_min=69000, streaming="1", xrun=0,
-                 audio_stack_free=3128)
+                 audio_stack_free=3128, render_blocks=(i + 1) * 100)
     with tempfile.TemporaryDirectory() as d:
         log = Path(d) / "soak.log"
         log.write_text("sloop> ENG POWER vbus_mv=na ina=err\nsloop>")
-        check(soak.verdict(rows, log, 100.0, 100.0) == [],
-              "verdict 不因功耗/温度列（ina=err、na）产生判定问题（无新门禁）")
+        problems = soak.verdict(rows, log, 100.0, 100.0)
+        check(problems == [], f"verdict 不因功耗/温度列产生判定问题（实际 {problems}）")
         rows[1]["streaming"] = "0"
-        check(len(soak.verdict(rows, log, 100.0, 100.0)) == 1, "对照：同一组行把 streaming 置 0 仍判 1 项（门禁未被削弱）")
+        problems = soak.verdict(rows, log, 100.0, 100.0)
+        check(len(problems) == 1, f"对照：streaming=0 仍判 1 项（实际 {problems}）")
     s = FakeSession()
     s.power = "ENG POWER vbus_mv=na shunt_uv=na cur_ma=na temp_c=na ina=err"
     lines = soak.power_record([dict(t=0, **soak.parse_power(s.cmd("ENG POWER")))])
@@ -252,9 +254,10 @@ FIRMWARE_SRC = Path(soak.inject.__file__).resolve().parents[2] / "firmware" / "c
 
 
 def test_tables() -> None:
-    """页表定稿（P4-F Task 7）：soak 的 PAGES / NAV_ORDER / GROUP_PAGES / 页签几何常量与
-    代表页必须和固件源码说同一张导航——组表与几何取自 ui_nav.h（UI_GROUP_LIST、UI_GROUP_W…），
-    页 id 取自 sloop_state.h 的 app_page_t（APP_PAGE_FM6=7 是空位，不在 PAGES 里）。"""
+    """页表定稿（P4-F Task 7；5B-1 起五张族页退役）：soak 的 PAGES / NAV_ORDER / GROUP_PAGES /
+    页签几何常量与代表页必须和固件源码说同一张导航——组表与几何取自 ui_nav.h（UI_GROUP_LIST、
+    UI_GROUP_W…），页 id 取自 sloop_state.h 的 app_page_t（APP_PAGE_FM6=7 是空位；GLOBAL/FX/
+    MOD/SCALE/VOICE 是不注册的退役 id——都不在 PAGES 里）。"""
     nav_h = (FIRMWARE_SRC / "sloop_ui" / "src" / "ui_nav.h").read_text(encoding="utf-8")
     state_h = (FIRMWARE_SRC / "sloop_state" / "include" / "sloop_state.h").read_text(encoding="utf-8")
     body = state_h[state_h.index("typedef enum {", state_h.index("#define APP_LAYER_GLO")):]
@@ -269,8 +272,9 @@ def test_tables() -> None:
     check(len(fw_groups) == 9 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
           "九组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
     check(soak_groups == fw, "组成员与页 id 逐一一致（ui_nav.h UI_GROUP_LIST = GROUP_PAGES）")
-    check(len(soak.PAGES) == 18 and set(soak.PAGES.values()) == set(flat_fw) == set(range(19)) - {7},
-          "18 页：PAGES 的 id 集合 = 组表平铺 = 0..18 去掉空位 7")
+    retired = {4, 5, 7, 15, 16, 17}
+    check(len(soak.PAGES) == 13 and set(soak.PAGES.values()) == set(flat_fw) == set(range(19)) - retired,
+          "13 页：PAGES 的 id 集合 = 组表平铺 = 0..18 去掉空位 7 与退役页 4/5/15/16/17")
     check([pid for pid, _ in soak.NAV_ORDER] == flat_fw,
           "NAV_ORDER 的页 id 序列 = 组表平铺（TAB 扁平轮转顺序）")
     check({name: pid for pid, name in soak.NAV_ORDER} == soak.PAGES,
@@ -286,13 +290,33 @@ def test_tables() -> None:
           and len(soak.pool_rt_pages(1)) == 8
           and all(soak.PAGES[page] in soak.GROUP_PAGES[g] for g, pages in reps.items() for page in pages),
           "POOL_RT_REP = 八个非 PLAY 组，每轮 8 张代表页，各页属于所代表的组")
-    check(soak.POOL_RT_GROUPS == soak.pool_rt_pages(0) and "tools" in soak.pool_rt_pages(0)
-          and "global" in soak.pool_rt_pages(1) and "tools" not in soak.pool_rt_pages(1)
-          and soak.pool_rt_pages(2) == soak.pool_rt_pages(0),
-          "MIX 代表页按轮交替：偶数轮 tools / 奇数轮 global（GLOBAL 仍有 destroy/rebuild 检查）")
-    check(all(soak.pool_rt_pages(r) == soak.pool_rt_pages(r % 2) for r in range(soak.POOL_RT_ROUNDS))
-          and soak.POOL_RT_ROUNDS % 2 == 0,
-          "POOL_RT_ROUNDS 内两张 MIX 代表页各被测同样多轮")
+    check(soak.POOL_RT_GROUPS == soak.pool_rt_pages(0) and "tools" in soak.pool_rt_pages(0),
+          "MIX 代表页 = tools（5B-1 起 MIX 只有 TOOLS，不再按轮交替）")
+    check(all(soak.pool_rt_pages(r) == soak.POOL_RT_GROUPS for r in range(soak.POOL_RT_ROUNDS)),
+          "POOL_RT_ROUNDS 内每轮都是同样 8 张代表页")
+
+
+def test_windowed_duty() -> None:
+    import tempfile
+
+    def rows_for(samples):
+        rows = []
+        for i, (duty, blocks) in enumerate(samples):
+            rows.append({"t": i * 60, "internal_free": 70000, "internal_min": 69000,
+                         "streaming": "1", "xrun": 0, "audio_stack_free": 3128,
+                         "duty_mean": duty, "render_blocks": blocks})
+        return rows
+
+    with tempfile.TemporaryDirectory() as td:
+        log = Path(td) / "soak.log"
+        log.write_text("clean\n")
+        startup = rows_for(((20.40, 10), (17.26, 1100), (13.84, 2100)))
+        problems = soak.verdict(startup, log, 120.0, 120.0)
+        check(not problems, f"启动尖峰只影响累计均值；健康相邻窗口应通过（实际 {problems}）")
+        steady = rows_for(((0.0, 100), (10.0, 200), (40.0 / 3.0, 300)))
+        problems = soak.verdict(steady, log, 120.0, 120.0)
+        check(any("duty_window" in p and "20.00%" in p for p in problems),
+              f"累计低于上限但两个稳态窗口均 20% 必须失败（实际 {problems}）")
 
 
 def main() -> int:
@@ -303,6 +327,7 @@ def main() -> int:
     test_save_window_order(True)
     test_wait_dirty_clear()
     test_power_columns()
+    test_windowed_duty()
     print(f"\n结果: {'PASS' if not FAILS else 'FAIL (%d)' % len(FAILS)}")
     return 0 if not FAILS else 1
 

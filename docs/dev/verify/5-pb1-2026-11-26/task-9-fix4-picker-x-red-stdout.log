@@ -1,0 +1,8 @@
+# [baseline] PICKER X RED probe xy=(324, 220) release='UI SOUND PICK release 324 220\r\nUI SOUND PICK release x=324 y=220 hit\r\nsloop>' entry=A7221AD9 final=653A497C
+touch press: UI SOUND PICK press 324 220 
+UI SOUND PICK press x=324 y=220 hit 
+sloop>
+touch release: UI SOUND PICK release 324 220 
+UI SOUND PICK release x=324 y=220 hit 
+sloop>
+engine row: ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0

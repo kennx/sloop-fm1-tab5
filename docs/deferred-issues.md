@@ -396,18 +396,6 @@
 | **参考** | `docs/design/012-feature-parity-checklist.md` §5、ADR-006 |
 | **登记** | 2026-11-24（P4-F Task 1 评审复查） |
 
-## DI-54: 工厂预置无按名浏览列表
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 上游 PRESETS 页按名浏览全部工厂预置（KNOB 1 选、KNOB 2 换引擎）。P4-F Task 5 只在 SOUND 页眉提供 `ENGINE −/+` 与 `PRESET −/+` 步进选择（审计发现此前连步进都没有、只有 console `ENG TRACK`）。 |
-| **影响面** | 几百个工厂预置里找一个要靠步进；数据与换音功能本身已可达。 |
-| **为何可延迟** | 列表浏览需要名字列表投影 API 与一页可滚动 UI（池预算另评），不是「能不能换音」的问题。 |
-| **解决方向** | `sloop_core_preset_name(engine, k)` 投影上游名字表；PRESETS 页增「工厂」视图（按引擎分组的可滚动列表，est 另评）。 |
-| **触发条件** | 用户反馈步进选择太慢；或 PRESETS 页下次改版。 |
-| **参考** | `docs/design/012-feature-parity-checklist.md` §5、P4-F spec §4 SOUND 行 |
-| **登记** | 2026-11-24（P4-F Task 1 评审复查） |
-
 ## DI-55: 诊断期静默（`UI QUIESCE on/off`）每次转换泄漏约 40B 内部堆
 
 | 项 | 内容 |
@@ -437,10 +425,10 @@
 | 项 | 内容 |
 |---|---|
 | **背景** | 终审 A1 修复（`b7c915a`）后，`sloop_core_sound_read` 投影 `t->user`，SOUND 页 PRESET 行与 `TAP` 回显在载入用户预置后显示 `USER nn`（nn = 槽号+1，同 PRESETS 页 `U01..U32`），不再是工厂预置名。上游页眉显示的是该槽的**名字**（`ui_draw.c:850` `up_name(user_of(t))`，默认名 `<ENGINE> <槽号>`，可自定义）。槽名在 flash 银行索引里，唯一入口 `sloop_store_preset_name` = 存储锁 + `up_boot()` 重扫；而投影在 30ms sync（LVGL 任务）里无锁读 `trk[]`，每次都去抢存储锁会在 flash 擦写期间卡住 UI 任务，故未取。 |
-| **影响面** | 仅标签信息量：用户看到的是槽号而非自己起的名字；槽号可在 PRESETS 页对上名字。载入用户预置、PRESET ± 清 `user` 与上游一致；PRESET ± 只在当前引擎的工厂预置里步进是 Tab5 的按引擎设计（上游转的是跨引擎的单一列表，ADR-008 §8.10 / 终审 R19），跨引擎浏览列表见 DI-54。 |
+| **影响面** | 仅标签信息量：用户看到的是槽号而非自己起的名字；槽号可在 PRESETS 页对上名字。载入用户预置、PRESET ± 清 `user` 与上游一致；PRESET ± 只在当前引擎的工厂预置里步进是 Tab5 的按引擎设计（上游转的是跨引擎的单一列表，ADR-008 §8.10 / 终审 R19），跨引擎浏览列表由 5B-1 Task 6 的 SOUND 选择器（`page_sound_picker.c`）提供。 |
 | **为何可延迟** | 不是错误标签（修复前才是——显示成工厂预置名）；阶段收口不新增依赖。 |
 | **解决方向** | 在 `sloop_core_sound_read` 之外做「user 变化时取一次」：页面侧（`page_params.c` 的 update）在 `sound.user` 变化时调 `sloop_store_preset_name(user-1, buf)` 填一个页内缓冲，取不到（存储未就绪/槽空）回退 `USER nn`；注意这会让 LVGL 任务在 flash 擦写期间等存储锁（≤ 一次写窗口，量级同 SAMPLE 页的同步擦除），需在 `params.sh` 里加一条断言 `xrun` 增量 0 并评估 `lvgl_stack_free`。`preset_name[16]` 放得下 `USER nn` 与 12 字符槽名之一，但放不下 `U01 <名字>`（需 17 字节）。 |
-| **触发条件** | 用户反馈想在 SOUND 页看到自定义预置名；或 PRESETS 页/页眉统一做「按名浏览」（DI-54）时一并处理。 |
+| **触发条件** | 用户反馈想在 SOUND 页看到自定义预置名；或 PRESETS 页/页眉统一做「按名浏览」（原 DI-54，5B-1 Task 6 已由 SOUND 选择器关闭）时一并处理。 |
 | **参考** | `firmware/components/sloop_core/src/desc_tab5.h`（`sloop_core_sound_read`）；`firmware/components/sloop_core/src/store_tab5.c`（`sloop_store_preset_name`）；`third_party/sloop-fm1/firmware/src/ui_draw.c:845-856`；ADR-008 §8.10（SOUND 页眉）。 |
 | **登记** | 2026-11-25（P4-F 终审修复波） |
 
@@ -508,13 +496,13 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5A 收口（2026-11-26，固件 `715fdae`）硬复位后的 30min soak：`duty_mean` 最大 **18.31%**，上限 18.88%（2× 阶段 2 静默渲染基线 9.44%），余量只有 0.57 个百分点；历史各阶段 soak 在 9–13%。同一次收口做了受控 A/B（同一已保存工程槽 0、各 600s、稳态 `render_mean_us` @601s）：5A 之前的 dev `f4b2026` = **1037µs（17.87%）**，5A `715fdae` = **1071 / 1071µs（18.45%）**。两个结论：① 历史 9–13% 与今天 ~18% 的差距来自 **soak 起点工程内容**（dev 固件同样 17.9%）——`soak.py` 不归一起点工程，占空比读数随设备上当时的工作工程而变，跨阶段 / 跨固件不能直接比较；② 5A 使渲染均值 **+34µs（+3.4%，约 +0.6 个百分点占空比）**，可复现（A = C = 1071），来源未定位（候选：USB host 常驻中断、输入任务 PSRAM 栈）。 |
+| **背景** | 5A 收口（2026-11-26，固件 `715fdae`）硬复位后的 30min soak：`duty_mean` 最大 **18.31%**，上限 18.88%（2× 阶段 2 静默渲染基线 9.44%），余量只有 0.57 个百分点；历史各阶段 soak 在 9–13%。同一次收口做了受控 A/B（同一已保存工程槽 0、各 600s、稳态 `render_mean_us` @601s）：5A 之前的 dev `f4b2026` = **1037µs（17.87%）**，5A `715fdae` = **1071 / 1071µs（18.45%）**。两个结论：① 历史 9–13% 与今天 ~18% 的差距来自 **soak 起点工程内容**（dev 固件同样 17.9%）——`soak.py` 不归一起点工程，占空比读数随设备上当时的工作工程而变，跨阶段 / 跨固件不能直接比较；② 5A 使渲染均值 **+34µs（+3.4%，约 +0.6 个百分点占空比）**，可复现（A = C = 1071），来源未定位（候选：USB host 常驻中断、输入任务 PSRAM 栈）。**2026-11-29 触发新读数问题**：Task 9 的 30min soak 在 t=1s 以累计 `duty_mean=20.40%` 超出 18.88%，随后降至 13.84%，`failures=0 problems=1`；固件 `audio_stream.c` 的 `render_us_sum/render_blocks` 与 console 的 `duty_mean` 均为本次启流累计值，首样本启动瞬态被后续窗口单调摊薄。 |
 | **影响面** | `soak.py` 的占空比门禁：读数取决于起点工程，换一份更重的工程就可能越线；5B 起新页面的渲染预算余量（0.57 个百分点）。音频输出与 xrun 不受影响（30min soak `xrun=0`）。 |
-| **为何可延迟** | 门禁通过（30min soak 最大 18.31% < 18.88%；A/B 四次稳态 17.87–18.47% 都低于上限）；+0.6 个百分点的渲染开销已裁定为可接受（`docs/dev/closeout-phase5a.md` R36）；无 panic/WDT。 |
-| **解决方向** | ① soak 起跑前把工作工程归一为固定参照工程（让占空比读数可比，也让上限有确定含义）；② 在 5B/5C 定位 5A 的 +3.4% 渲染开销（候选逐一对照：USB host 常驻中断、输入任务 PSRAM 栈），定位后再决定是压掉它还是把基线 / 上限口径作为门禁变更登记。 |
-| **触发条件** | 占空比门禁再贴近 / 触发（soak 再次出现 `duty_mean` 判定问题），或 5C 断连恢复开工时。 |
+| **为何可延迟** | 5A 的 +0.6 个百分点渲染开销已裁定为可接受（`docs/dev/closeout-phase5a.md` R36），且无 panic/WDT。2026-11-29 的启动瞬态读数不再靠原累计门禁误判：`soak.py` 改为相邻采样差分 `duty_window=(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])`，18.88% 上限不变；首样本无窗口不判，累计 duty_mean 仍记录，计数不增/回退显式失败。31 个既有样本重放的窗口范围 **13.31–13.87%**，稳态 20% 的负例仍失败。这解决的是测量口径，不代表起点工程未归一或 5A +3.4% 根因已闭合。 |
+| **解决方向** | 已完成：以相邻计数窗口判定占空比并补启动/稳态自测。仍开放：① soak 起跑前把工作工程归一为固定参照工程（让占空比读数可比，也让上限有确定含义）；② 在 5B/5C 定位 5A 的 +3.4% 渲染开销（候选逐一对照：USB host 常驻中断、输入任务 PSRAM 栈），定位后再决定是压掉它还是把基线 / 上限口径作为门禁变更登记。 |
+| **触发条件** | 2026-11-29 的累计均值启动瞬态已触发并完成窗口化修复。后续任一 `duty_window` 超限、计数回退/不增，起点工程归一化开工，或 5C 断连恢复开工时继续处理开放部分。 |
 | **参考** | `docs/dev/closeout-phase5a.md` §4 / §5（R35、R36）；`docs/dev/verify/5-pa-2026-11-26/`（`soak-summary-20261126-150834.txt`、`ab-{A-5a,B-dev,C-5a}-summary.txt`、`ab-status.txt`）；`scripts/soak.py`（占空比判定）；`docs/dev/reference/verification-gates.md`「阶段收口 soak」行 |
-| **登记** | 2026-11-26（5A 收口，裁决 R36） |
+| **登记** | 2026-11-26（5A 收口，裁决 R36）；2026-11-29 更新窗口化测量与触发证据，保留起点工程和 5A +3.4% 开放项 |
 
 ## DI-64: `ENG SELFTEST` 期间的 task-watchdog 报告（既有现象）
 
@@ -539,3 +527,63 @@
 | **触发条件** | 下一次改冒烟脚本时；或 5C 断连恢复场景把它扩展成多段自动门禁时。 |
 | **参考** | `scripts/fm1-smoke.py`（`verdict_line()`、`_verdict()`、`run_selftest()`）、`docs/dev/reference/verification-gates.md`「联动协议」行、`docs/dev/closeout-phase5a.md` §5（R32）、§6 |
 | **登记** | 2026-11-26（5A 终审修复波记账，补证收口时登记） |
+
+## DI-66: 其余工程快照场景缺少异常收口（评审明确要求不在本轮统一重构）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `proj_snapshot_close` 已改为 hash 不符不擦诊断槽；`sequence` 已有异常尽力还原，`sound` 已有 `try/finally`。Task 9 复审确认的六个入口恢复场景 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 均无场景级 `try/finally` 或等价异常清理；既有 `tracks` 恢复也一样。本轮 nav 新增的无空格回退 `nav.step` 同样在 open/close 之间没有异常括号。普通入口恢复与快照路径都包括在内，不再只列三个快照名。 |
+| **影响面** | 超时、串口错误或其它 `InjectError` 提前退出时，工作工程可能停在测试中途态，歌曲/REC/autosave 也可能未恢复。诊断槽里的入口快照仍在时，可手动 `STORE PROJ LOAD <slot>` 恢复；正常 PASS 路径不受影响。 |
+| **为何可延迟** | Task 8 fix round 1 的评审只要求修 `sequence`；Task 9 本轮也明确把这些入口恢复的场景级异常括号列为 out of scope。正常路径的 LIVEHASH 断言与跨 `ScenarioRestart` 的快照基线仍保留；统一异常清理需要各自的故障注入验证，不能机械复制。 |
+| **解决方向** | 给上述场景分别加 best-effort 异常收口：有快照时先确认诊断槽仍是入口快照再 LOAD，hash 不符不擦；手工入口向量则逐项恢复并核对。随后还原歌曲/REC/autosave，并 loud-fail 未验证步骤。复用 `sequence` / `sound` 的模式但不为共享 helper 改变现有场景语义；补超时/LOAD 失败/快照被覆盖三类测试。 |
+| **触发条件** | 下一次修改这些入口恢复段或其公共 snapshot helper 时处理；若真机在这些路径发生异常中止，优先处理并记录恢复证据。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_store`、`run_synth`、`run_sys`、`run_params`、`run_step_edit`、`run_transport`、`run_tracks`、`nav_control_tap`、`proj_snapshot_load/close`；`run_sequence` / `_sequence_cleanup_on_error` 与 `run_sound`（已实现的异常路径示例） |
+| **登记** | 2026-11-28（Task 8 fix round 1，Critical #1 的明确范围外项） |
+
+## DI-67: SOUND 静态值文本缓冲依赖同步软件绘制
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `page_sound.c` 用静态 `s_value_text` 给全部槽格式化值文本，并以 `text_local=0` 交给 LVGL，避免逐槽逐帧分配；另有页内静态 `s_readout_text`。正确性依赖当前渲染配置：软件绘制单元、`LV_USE_OS=0`，LVGL 每帧同步 dispatch，下一槽改写共享缓冲前本次文本已消费。 |
+| **影响面** | 若改为线程化/异步绘制或启用其它异步绘制单元，共享缓冲可能在绘制消费前被后续槽覆盖，导致值文本串槽或读取竞争；当前配置下不受影响。 |
+| **为何可延迟** | 当前固件固定为软件绘制且 `LV_USE_OS=0`，同步 dispatch 前提成立，已有逐槽值显示设备证据；这是未来渲染配置变更的前置约束，不是现行缺陷。 |
+| **解决方向** | 渲染改为异步/多线程时，给每槽独立文本缓冲，或改用 `text_local=1` 让 LVGL 持有副本，并复核生命周期、锁与内存开销；同步更新 `page_sound.c` 中描述此前提的注释。 |
+| **触发条件** | 修改 `LV_USE_OS`、启用 GPU/DMA2D 等异步绘制单元、把绘制 dispatch 移到其它任务，或观察到值文本串槽时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_sound.c`（`s_value_text`、`s_readout_text`、`draw_text` 与槽绘制） |
+| **登记** | 2026-11-28（5B-1 Task 9，Task 3 评审遗留） |
+
+## DI-68: store 入口恢复缺少步/锁/鼓 lane 的通用写回通道
+
+| 项 | 内容 |
+|---|---|
+| **背景** | Task 9 复审发现 `run_store` 的入口括号只含三条合成轨参数、全局与选中轨，而 ⑭ 旧格式 fixture LOAD 会整份替换步、锁、micro/fill 与鼓 lane。既有 `task-9-store-steps-*.json` 已能用 `ENG STEP`（192 个合成步）、`SEQ DSTEP`（64 个鼓步）与 `SEQ LOCK LIST` 完整读取这些内容，但读取不等于可恢复：console 没有任意 synth step 的完整写命令，`SEQ EDIT`/键盘路径不能通用地重建多音、TIE、flags/vel 等全字段；`SEQ DSTEP` 也只有读入口，底层 `sloop_seq_write_dstep` 没有 console 暴露。整份项目快照也不能直接套用：store ① 会按既有设计擦除全部四个工程槽，快照无法可靠存活。 |
+| **影响面** | store 在含非规范/非空步内容的任意入口工程上仍可能 LIVEHASH 漂移；现有正常 PASS 与参数向量相等不能证明整份工程逐位不变。其它场景与固件功能不受影响。 |
+| **为何可延迟** | 本轮限定代码与离线自测、禁止新增固件命令；评审同时规定完整恢复若需超过约 80 行或新固件命令就停止，不得用部分修复冒充。现有设备证据已披露 nav/store 漂移，未伪称全绿。 |
+| **解决方向** | 先选择并评审完整数据通道：一是新增受诊断冻结/走带守卫约束的原始 synth step + dstep 写命令（含逐字段读回与 host/设备测试）；二是设计不依赖四个会被场景擦除的工程槽的完整入口备份。实现后在 store 入口捕获所有可改写轨的 steps/locks/micro-fill/dsteps，收尾恢复并以最终 LIVEHASH entry==exit 为门禁；保留现有全部断言与四槽擦除测试。 |
+| **触发条件** | Task 9 设备收口要继续宣称「任意入口工程 bitwise unchanged」之前必须解决；或下一次修改 store 的 ⑭ fixture LOAD / 入口恢复时处理。 |
+| **参考** | `scripts/inject/inject.py` 的 `run_store` / `run_store_fields`、`eng_step` / `seq_dstep` / `seq_locks`；`firmware/main/console.c` 的 `ENG STEP` / `SEQ DSTEP` / `SEQ EDIT`；`firmware/components/sloop_core/include/sloop_seq.h` 的 `sloop_seq_write_dstep`；`docs/dev/verify/5-pb1-2026-11-26/task-9-store-steps-{before,after}.json` |
+| **登记** | 2026-11-29（Task 9 复审，按完整恢复规模上限停止，未做部分修复） |
+
+## DI-69: 焦点槽值弧改用 `UI_ACCENT` 后尚无专测像素锚点
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-1 终审修复（`4991421`）把焦点槽的值弧从 `UI_TEXT_DIM` 改为 `UI_ACCENT`（spec 2026-11-26 §5.2 D8），焦点框保留。原 Task 3 的像素脚本 `docs/dev/verify/5-pb1-2026-11-26/task-3-pngcheck.py` 断言「BPM 值弧 = 次级文本色」，该断言对默认焦点槽（flat 0）已过时（已在 `verification-gates.md` 标为历史证据）；`sound` 场景与矩阵的现有锚点都没有单独断言焦点弧色，`sound_ring_probe` 135° 采样容差 16 对面板色/环色不可区分。 |
+| **影响面** | 仅像素门禁的区分力：焦点弧色回归（改回 `TEXT_DIM` 或画错槽）不会被机器断言抓住，只能靠人眼读图与截图对比；功能与内存不受影响。 |
+| **为何可延迟** | 终审修复波的设备证据含六张 SOUND 截图与矩阵联系表（人工目检仍对外），修复本身已由代码评审确认；补锚点需要按新色值重算采样点与容差，属于独立的小改。 |
+| **解决方向** | 在 `sound` 场景 ⑦（或矩阵 SOUND 条目）加一条焦点槽值弧采样：焦点槽 135° 起点与 180° 点 == `UI_ACCENT`，非焦点槽同点 == `UI_TEXT_DIM`；容差按实测噪声收窄，并在 `verification-gates.md` 的 SOUND 行登记。 |
+| **触发条件** | 下一次改动 `page_sound.c` 的槽/弧绘制，或 5F 换壳重排主题色时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_sound.c`（值弧绘制、`draw_slot`）、`scripts/inject/inject.py`（`sound_ring_probe`）、`docs/dev/verify/5-pb1-2026-11-26/task-3-pngcheck.py`（历史断言） |
+| **登记** | 2026-11-29（5B-1 终审修复波复审遗留） |
+
+## DI-70: SOUND 槽上下文发布的跨任务可见性只靠程序顺序
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `page_sound.c` 修好了「上下文在 `resolve_slots()` 完成前发布」的顺序问题（先 `s_ctx_valid=false`，解析完再赋值并置位），但 `s_ctx`/`s_ctx_valid` 是普通变量：两处独立存储在双核上可被编译器/CPU 重排，`sound_slot_cmd()` 在输入任务里可能看到新轨/新引擎而槽表仍是上一拍的 shown/locked。最坏后果是一次提前接受的写入用上一拍的锁定图（`cmd.a` 已是捕获的当前轨，且成员 id 静态），影响有界。 |
+| **影响面** | 仅在「换轨/换引擎与另一任务的槽写几乎同时」的窄窗口；正常操作与全部注入场景未复现。 |
+| **为何可延迟** | 后果有界（一次写入可能落到已应锁定的槽），复审判定为加固建议而非阻断项；修复要走临界区/原子发布，需要重新构建与复跑设备矩阵，放在收口之后更合适。 |
+| **解决方向** | 用 `portENTER_CRITICAL`（如现有 `s_focus_mux`）同时保护 `s_ctx` 与 `s_ctx_valid` 的写与读，或把标志改为带 release/acquire 语义的原子量；若加故障注入，可考虑在解析中途延时并触发 `UI SOUND KNOB`。 |
+| **触发条件** | 下次改动 SOUND 的上下文解析/槽写路径，或出现「换轨瞬间的写入落错槽」报告时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_sound.c`（`sound_read_context`/`resolve_slots`/`sound_slot_cmd`、`s_ctx`、`s_ctx_valid`）；5B-1 终审修复波复审（agent-322）NEW-1 |
+| **登记** | 2026-11-29（5B-1 终审修复波复审） |

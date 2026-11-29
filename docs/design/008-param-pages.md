@@ -713,6 +713,8 @@ UI MEM page id=2 title=STEP state=built est=23040 delta=21316 build_ms=26
 
 ### 8.9 参数页 chip 框架（P4-F Task 4：MOD / SCALE / VOICE）
 
+> 5B-1 Task 7 起本节的 chip 页全部退役（框架保留、无实例）：现行口径见 §8.12 的历史索引注与文末「Sound 仪表盘」的「族页退役」条。
+
 - **布局表升为 chip 结构**（`page_layout.{h,c}`，**不含 LVGL**、host 单测
   `scripts/knob-test.sh` 同源编译）：`param_page_t{page_id,title,est_bytes,chip_count,
   chips[5]}`，`param_chip_t{name,when,slot_count,slots[8]}`，`param_slot_t{scope,engine,id,
@@ -767,6 +769,8 @@ UI MEM page id=2 title=STEP state=built est=23040 delta=21316 build_ms=26
 
 ### 8.10 SOUND 通用引擎页 + GLOBAL/FX chip 页（P4-F Task 5）
 
+> 5B-1 Task 7 起 GLOBAL/FX chip 页退役、SOUND 的主体是卡片仪表盘（本节的页眉与 bank 行仍成立）：见 §8.12 的历史索引注与文末「族页退役」条。
+
 > 上位：spec `2026-11-24-p4f-phase4-closeout-design.md` §3/§4 与 A9/A10；槽表权威 =
 > `docs/design/012-feature-parity-checklist.md` §3。
 
@@ -805,7 +809,7 @@ UI MEM page id=2 title=STEP state=built est=23040 delta=21316 build_ms=26
   `+` 去该引擎的工厂预置 1、按 `−` 环绕到该引擎的最后一个工厂预置，引擎不变。上游
   PRESETS 页的 KNOB 2 转的是**一条单一列表**（收藏 → 全部工厂音色，跨引擎 → 用户预置，
   整表环绕；`ui.c:781-793`、`ui.c:916-927`、`ui_input.c:1272-1277`），转动会跨引擎换
-  音色。跨引擎的浏览列表在 Tab5 尚未提供（DI-54）。
+  音色。跨引擎的浏览列表自 5B-1 Task 6 起由 SOUND 页眉名字区的选择器（`page_sound_picker.c`）提供（原 DI-54，已关闭）。
 - **动作 = 两条状态层命令**（`CMD_SET_ENGINE{a=track,v=engine}` → `sloop_core_set_engine`、
   `CMD_SET_PRESET{a=track,v=preset}` → `sloop_core_apply_preset`；越界/鼓轨/冻结在状态层
   拒且不调引擎，成功即整份刷新投影）。± 都是**环绕**（引擎 0..11、预置 0..npresets−1，
@@ -861,6 +865,8 @@ UI MEM page id=2 title=STEP state=built est=23040 delta=21316 build_ms=26
 
 ### 8.11 TOOLS 页与 TRANSPORT 的 REC 配置行（P4-F Task 6）
 
+> 5B-1 Task 7 起 TOOLS 是 MIX 组的唯一页（下文「MIX 组三张子签」为 P4-F 时点）：见 §8.12 的历史索引注。
+
 - **TOOLS 页**（`page_tools.c`，MIX 组第 3 张子签，页 id `APP_PAGE_TOOLS` = 18）：状态行 +
   三张单对象 chip（CLEAR SEQ / INIT SOUND / NEW）+ 三行说明 + 提示，共 8 个 label；
   实测 delta **2,568–2,732B**（≈320B/对象），est **3,584**（控制器的 7,168 是上限）。
@@ -884,6 +890,10 @@ UI MEM page id=2 title=STEP state=built est=23040 delta=21316 build_ms=26
   预备/超时/改预备的像素与回显、REC 配置行的三格像素与三项往返、格间缝 miss）。
 
 ### 8.12 P4-F 终态索引与任务栈门禁（Task 4–7 收口）
+
+> **5B-1 Task 7 起**：chip 页整类与 SOUND 的 8 槽旋钮已退役，布局表只剩 SOUND（卡片仪表盘）+
+> SAMPLE 两页（`PARAM_PAGE_COUNT = 2`）；现行口径见文末「Sound 仪表盘」的「族页退役」条，本节保留为
+> P4-F 终态的历史索引（其中 chip 行、旋钮编辑与对应 `params.sh` 段的描述已不再成立）。
 
 **参数页按结构分三类**（下表 7 页；SAMPLE/DSYN/FM6P 三页另见下文；布局表 `page_layout.{h,c}` 是唯一权威）：
 
@@ -986,3 +996,90 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
   （单对象自绘旋钮），**不要**退回 `lv_arc`+`lv_label`（会撑爆池）。新增参数页的
   步骤：布局表加一行 X 宏（id/title/est + 8 槽）→ `PARAM_PAGE_COUNT` 与
   `app_page_t`/`APP_STATE_PAGES` 同步 → console 页名表 → 实测 est。
+
+## Sound 仪表盘（5B-1 ✅ 机器侧，2026-11-29）
+
+登记于 2026-11-26（设计依据：5B 规格 `docs/superpowers/specs/2026-11-26-phase5b-sound-mixer-device-design.md`
+§4.2、§5.2、§5.6）。纯数据层（`sound_layout.{h,c}`，Task 1）与页面骨架（`page_sound.{h,c}`，Task 2）
+已落地，槽的存在位图/值/锁定/拖动改值与 console 注入入口（`UI SOUND …`，Task 3）与键盘焦点 / 页级 ± / 选轨条 / 折叠 / 读数行（Task 4）与引擎 / 预置 / 鼓 kit 选择器（Task 6）也已接入。
+
+> **收口（2026-11-29，固件 `4991421`）**：五张族页已退役（Task 7）、`sound.sh` 场景与六态矩阵已接入（Task 8）；最终门禁与读数见
+> `docs/dev/closeout-phase5b1.md`。终审一轮补的读数：场景 ② `delta=7308B`、⑪ `池增量=7160B build_ms=12ms`、SEQ→SOUND `池剩余=12812B`、
+> 10 次 SOUND↔STEP 往返 Δ−20B、`internal_min=75,660B`；焦点槽值弧 = `UI_ACCENT`（`4991421` 才对齐，无专测锚点，DI-69）。
+
+- **卡片成员 = 纯数据表 `sound_layout.h`**（X 宏；每个成员 = 作用域 + 参数 id，顺序与分组照 Sloop Go `layout(pe0)`），
+  描述符只提供值的形态（§9）。
+- **每张卡片一个自绘 LVGL 对象**：标题与旋钮都画在卡片的 `DRAW_MAIN` 里，不逐旋钮建对象；槽的状态放 PSRAM 静态数组。
+- **整页挂在参数页框架上**：布局表 SOUND 条目的新特征位 `PARAM_FEAT_DASHBOARD`（`page_layout.h`），页眉两行、
+  FM6 银行行、页级 `−/+` 细调按钮复用现有代码；读写仍走 §7 的 `CMD_SET_PARAM` / `CMD_SET_GLOBAL`。
+  该页没有 8 槽旋钮与 chip 行，`page_params.c` 里碰它们的路径都按 `page_layout_is_dashboard()` 分流。
+- **固定行的位置（5B 规格 §5.2；实施裁决 R8）**：`−/+` 下移到页面区 y=40（`SOUND_BTN_Y`）；FM6 银行行从页面区底部
+  挪到页眉下方 y=76（`BANK_ROW_Y_DASH`），卡片视口顶随它的可见性在 80 ⇄ 128 之间切（`page_sound_update` 挪容器并
+  钳位滚动量，零分配）。SAMPLE 页的槽管理行不动。
+- **手势**：容器与卡片都不让 LVGL 自己滚（清 SCROLLABLE / SCROLL_CHAIN / GESTURE_BUBBLE），滚动由卡片的事件回调
+  驱动 `lv_obj_scroll_by_bounded`——按下点落在**存在**槽的环带里这一次手势就归槽（环带内拖动按相对锚点的
+  角度差改值，`knob.c` 同一套换算），否则归滚动（容器自己可点击：列间空隙、卡片之间、短列下方的空白同样滚）；
+  LVGL 不因为「我们自己滚了」而取消点击，长按也在手指移动后照发（LVGL 只在自己的 `scroll_obj` 存在时才拦），
+  所以点击类动作以「手势未移动」为入口条件、并在最先到达的点击事件里消费一次。LVGL 的命中测试
+  （`lv_indev_search_obj`）只在点落在父对象坐标内时才下探子对象，滚出视口的卡片部分收不到按下。
+- **焦点与键盘（Task 4）**：焦点是 portMUX 保护的页面状态，不取 LVGL 锁的入口只读写它（`↑/↓/ENTER` 与页级 `−/+`
+  另发一条状态层命令），滚动到可见、重排、重绘都在下一拍。焦点槽恒为存在的槽（消失时按扁平序就近重指），←/→ 跳过
+  不存在的槽与折叠卡片并环绕；焦点变化只失效旧/新两个槽矩形，并把焦点槽滚进视口（上下留 8px）。点卡片标题行翻折叠位，
+  下一拍重排 13 张卡片并重钳滚动。**R12（评审裁决）**：焦点所在的卡被折叠 = 焦点悬空，按同一规则重指到下一个可聚焦
+  的槽；全部折叠则保持原焦点、编辑惰性。焦点与折叠位是页内 UI 局部态，跨组页面重建保留。写值只有一条路
+  （`sound_slot_cmd`），它拒「槽状态说的不是此刻的选中轨/引擎」（换轨后下一拍之前的 30ms 窗口），拖动、键盘、± 同纪律。右上角 4 格选轨条发 `CMD_SELECT_TRACK`；页眉下方一行 ZOOM 关 = 提示文案、ZOOM 开 =
+  焦点槽的 28pt 读数（屏幕级的 ZOOM 大读数标签在本页不显示，它会盖住可操作的页眉）。提示文案只能是 ASCII：固件只带
+  Montserrat，没有 CJK 字形（规格 §5.2 的中文提示需等 5F 的字体）。
+- **选择器（Task 6，`page_sound_picker.{h,c}`）**：点页眉行的**名字区**（三区对象的中段；左右 42px 仍是 ∓1，不加 `▾`）打开，
+  与 Sloop Go 点名字开列表一致。面板是页面根的临时子对象（页面区 (160,120) 960×440，开时建、关时删，实测池差 608–644B，
+  不进页预算），合成轨 = 引擎 chip 行 + 列表（row 0 列 12 个引擎、row 1 列**高亮引擎**的预置），鼓轨 = 46 个 kit 的列表
+  （chip 放不下）。**chip 只高亮/预览，不下发**；再点一次已高亮的 chip 或在 chip 行上按 ENTER 才发 `CMD_SET_ENGINE`（本项目
+  换引擎与换预置是两条命令，不像 Sloop Go 的 chip 即换）；列表行选择各发一条 `CMD_SET_ENGINE` / `CMD_SET_PRESET`（仅当前
+  引擎）/ `CMD_SET_PARAM`（kit 写鼓轨 `P_E0`）并关闭；chip 高亮 ≠ 当前引擎时列表**只读**（预览：点行不执行、
+  不标当前项；ENTER 按焦点所在行——chip 行焦点 = 确认高亮的引擎，row 1 列表焦点 = **不动作**，见下「键盘」），确认的就是当前项（引擎 = 默认值 + 预置 0；预置还要求声音来自工厂预置——
+  载入用户预置后下标 0 不是「已选着工厂预置 0」）都**不下发**（回显 `preview engine=<高亮>` / `unchanged`）。键盘：←/→ 移 chip 高亮并把焦点放在 chip 行、↑/↓ 移列表高亮并把焦点放在列表；ENTER 按焦点所在行确认——
+  row 0 点行 / ENTER = 用高亮的引擎（鼓轨 = kit）；row 1 列表焦点 = 装载高亮的预置（预览态不动作），chip 焦点 =
+  确认高亮的引擎（ENTER 与 ↑ 在输入层是同一个 +1 分支，
+  所以在 `dispatch` 的最前面分流）；ESC 只关面板不切页；页级 `−/+` 在面板打开时 =
+  列表高亮 ∓1（触摸与 TAP 同一条路）。选中轨或该轨声音变化、切走 SOUND 都关闭。选择器的逻辑态是它自己的 portMUX 保护的
+  PSRAM 静态（键盘路由在输入任务里调，不取 LVGL 锁），删对象/重绘留给下一拍 `page_sound_update`；滚动量只在那一拍跟着高亮
+  走（console 的矩形查询把不在视口的行滚进来是唯一例外——命中与矩形必须读同一个滚动量）。12 个 chip 合计约 1,041px 超过
+  内宽 928，chip 行横向滚动、高亮 chip 留在行内。按名浏览工厂预置自此可用（原 DI-54）。
+
+- **族页退役（Task 7，2026-11-27）**：仪表盘覆盖了原五张族页的全部参数，MOD/SCALE/VOICE/GLOBAL/FX 自布局表与
+  组表退役——`PARAM_PAGES` 只剩 SOUND（下标 0）与 SAMPLE（下标 1），`PARAM_PAGE_COUNT` 7→2；页 id 保留为不注册的
+  枚举值（`UI <页名>` ⇒ `UI ERR not_registered <id>`），EDIT = SOUND、MIX = TOOLS（13 页，ADR-005 §5.6）。chip 框架
+  （`PARAM_CHIP_WHEN_ANALOG`、chip 行、`UI <page> CHIP` 的多页假设）与鼓轨逐槽规则留在 `page_params.c` /
+  `page_layout.h`，当前没有实例；012 §3 的族页槽位表由 `sound_layout.h` 承载，`knob-test.sh` 里对应它们的槽表断言
+  删除（`sound-test.sh` 逐槽钉住卡片成员；knob-test 16 例）。`params.sh` 的族页段与 SOUND 8 槽段删除（卡片上的设备
+  断言由 `sound` 场景接管，Task 8）；保留的 SOUND 段（页眉 ±、鼓轨 KIT 行、FM6 bank 行）里「bank 行缺席」的判据由
+  「bank 带 TAP miss / 底色」改为「bank 带内没有 SAVE/ERASE 按钮色」（`bank_row_absent_probes`，`store.sh` ⓰ 同）——
+  行隐藏时那一带被卡片视口盖住，TAP 会落在卡片标题行上（翻折叠位），不再有「miss」这个现象。
+
+预算：est 8,704（实测 delta 6,044–6,816B + Task 4 预留两对象，+10%；原估算 12,288 为上限；Task 4 后实测 7,116–7,312B）
+
+> est 于 2026-11-26 按实测校准（主控裁决）：开工估算 12,288 使 EDIT→STEP 的有序对账面 64,176 > 63,120
+> （MOD/SCALE/VOICE 到 Task 7 才退役），`knob-test.sh` 的账面断言为红。裁决 = 不放宽断言、不提前退役页面，
+> 改按 §5 的规则重校准：6,816 + Task 4 的两个对象（约 640B）= 7,456，+10% → 512 对齐 = **8,704**。
+> EDIT Σ est 23,040 → 19,456，EDIT→STEP 账面 60,592 ≤ 63,120（knob-test 17/17，固件 `562c63f`）。
+> 新增对象仍须按 est 校准：实测超出时先改对象设计，不抬 est。
+>
+> 族页退役后（Task 7，固件 `c8305e4`）：EDIT Σ est **8,704**、MIX 3,584，EDIT→STEP 账面 49,840；
+> `nav` ⑩ 实测 SEQ→EDIT `池剩余=11428B`、EDIT→STEP `19192B`（≥4,096）；`UI MEM registered=13`。
+
+实测登记（2026-11-26，Task 2 骨架 = 滚动容器 + 13 张自绘卡片 + 页眉两行 + `−/+` + 常驻隐藏的银行行；
+证据 `docs/dev/verify/5-pb1-2026-11-26/`，读数脚本 `task-2-proto-measure.py` 随包）：
+
+- 池 delta **6,044–6,816B**（66 次构建，est 8,704 的 69–78%；`页面构建` 日志的 `池增量` 与 `UI MEM delta` 同值；同一个构建在不同池历史下
+  相差一两百字节，与其它页相同）——**两级退路都不需要**；
+- build_ms **9–13ms**（≤100ms）；切页耗时 PLAY→SOUND 13–14ms、SEQ→SOUND 15–18ms、EDIT 四页全建→STEP 34–37ms；
+- **SEQ→SOUND 过渡**：构建日志 `池剩余=13,452–13,456B`（≥4,096），切完 `UI MEM pool_free=43,084–43,096B`；
+- EDIT 四页全建 → 首建 STEP：构建日志 `池剩余=12,092–12,212B`（实测 `GROUP EDIT sum_delta=15,872`）。账面（est 校准后）
+  14,000 + 19,456 + 23,040 + 4,096 = **60,592 ≤ 63,120**；校准前按 12,288 记是 64,176；
+- 校准后的设备读数（固件 `562c63f`）：`UI MEM page id=6 title=SOUND state=built est=8704 delta=6808 build_ms=9`、
+  `GROUP EDIT sum_est=19456`、SEQ→SOUND `池增量=6668B 预算=8704B 池剩余=13456B`；
+- 内部堆：进入页面前后 `internal_free` 差 56–60B（≤256；页面状态全在 PSRAM），`internal_min` 71,884–72,124B；
+- 银行行显隐翻转不改池占用（`pool_used=18,320B` 前后相同）；
+- `UI step`↔`UI sound` 往返（判据 = 预热一轮后 5 轮 `pool_free` 首末差 ≤128B；主控裁决）：冷启动首轮 `pool_free` −296B / −384B（两次开机，
+  框架的一次性缓存），之后每 5 轮 −144 → −52 → −36 → −20 → +4 → −8 → +36B
+  （对照：未改动的 SAMPLE 页冷启动首 5 轮 −200B，之后 −36…+32B）——冷启动形态是框架的，不是本页的；delta 6,048–6,816B。

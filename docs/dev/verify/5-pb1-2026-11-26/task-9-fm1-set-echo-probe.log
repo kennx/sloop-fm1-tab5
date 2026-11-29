@@ -1,0 +1,26 @@
+# [probe] 目的：证明 FM-1 的 CHANGED 推送不能由主机 SET 触发（冒烟步骤 5 需物理拧旋钮）
+>>> FM1 EVENTS CLEAR
+FM1 EVENTS CLEAR
+FM1 EVENTS cleared
+sloop>  
+>>> FM1 GET 0 1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=0
+sloop>  
+>>> FM1 SET 0 1 1
+FM1 SET 0 1 1
+FM1 SET scope=0 id=1 value=1
+sloop>  
+>>> FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  
+>>> FM1 SET 0 1 0
+FM1 SET 0 1 0
+FM1 SET scope=0 id=1 value=0
+sloop>  
+>>> FM1 GET 0 1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=0
+sloop>  
+# [probe] 结论：SET 之后 changed=0、last=none（FM-1 对编辑器 SET 有回显抑制）；ATK 已还原为 0
