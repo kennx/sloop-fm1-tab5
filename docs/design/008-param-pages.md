@@ -1091,10 +1091,13 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
   框架的一次性缓存），之后每 5 轮 −144 → −52 → −36 → −20 → +4 → −8 → +36B
   （对照：未改动的 SAMPLE 页冷启动首 5 轮 −200B，之后 −36…+32B）——冷启动形态是框架的，不是本页的；delta 6,048–6,816B。
 
-## Mixer 页（5B-2 🔶 机器侧进行中，2026-11-29）
+## Mixer 页（5B-2 ✅ 机器侧，2026-11-29，固件 `7f8e854`）
 
 登记依据：5B-2 规格 `docs/superpowers/specs/2026-11-29-phase5b2-mixer-design.md`（Sloop Go `MixerScreen.kt` /
-`screenshots/9.png` 对照）。TRACKS 页（`page_tracks.c`）退役，页 id **沿用 `APP_PAGE_TRACKS`(1)**，页名 **`mixer`**。
+`screenshots/9.png` 对照）；收口报告 `docs/dev/closeout-phase5b2.md`。TRACKS 页（`page_tracks.c`）退役，页 id **沿用
+`APP_PAGE_TRACKS`(1)**，页名 **`mixer`**。终审修复波把鼓轨推子改为**全局 `G_DRLVL`**（鼓总线增益在上游读 `song.g[]`，
+鼓轨 `P_LEVEL` 是死参数）并接通物理触摸（标题/推子/三按钮 `CLICKED` → `page_mixer_tap`，`UI CLICK` 注入验证）：
+写路径 = 轨 0–2 `CMD_SET_PARAM{P_LEVEL}`、轨 3 `CMD_SET_GLOBAL{L_G_DRLVL}`。
 
 - **页表**：13 页 / 9 组不变；组表 `X(MIXER, APP_PAGE_TRACKS)` 取代 `X(TRACKS, …)`，组签文案 `MIXER`；扁平序
   `PLAY → MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG → PROJECTS → PRESETS → SYSTEM`。
@@ -1107,13 +1110,13 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
   对象数 **24**（按钮各单 label 对象，不拆 32）；颜色只走 `theme.h` 的 `UI_*`。
 - **交互**：标题 TAP = 只选轨、留本页（沿用 `SLOOP_TAP_TRACK_CARD`，回显 `-> TRACKS select track=` **冻结**）；
   推子 TAP = 选中该轨并按**可见轨道** y（166..466）线性映射 0..127、轨道上下的 54px 边距钳到端点（不按整条
-  112..520 带映射）、按下即设值；MUTE/SOLO TAP 翻转；EDIT（未选中轨）= 选中 + 30ms 拍切 `sound`
+  112..520 带映射）、按下即设值，映射按**滑块中心行程**（可见轨道两端各内缩 `MIXER_KNOB_H/2`）；MUTE/SOLO TAP 翻转；EDIT（未选中轨）= 选中 + 30ms 拍切 `sound`
   （`-> MIXER edit track=<k>`），EDIT **已选中轨**（`EDITING`）与按钮间缝回 `TAP miss`；键盘 ←/→ 环绕选轨、
   ↑/↓ 选中轨电平 ±1、ENTER = EDIT。新 TAP 种类 `SLOOP_TAP_MIXER_LEVEL/MUTE/SOLO/EDIT` 从 **40** 起追加（3=标题、
-  39=SOUND_PICK，只追加不重排）。写路径全走既有 `CMD_SELECT_TRACK`/`CMD_SET_PARAM{P_LEVEL}`/`CMD_MUTE`/`CMD_SOLO`。
-- **console**：`UI MIXER LEVEL <k>` 直读 `st->core.trk[k].level`（`PARAM <id>` 只作用于选中轨，读不了任意轨）；
-  MUTE/SOLO 没有 console 命令（TAP 或键盘 Alt+1..4 / Alt+5..8）。
-- **实测**（5B-2 Task 1–4，`docs/dev/verify/5-pb2-2026-11-29/`）：`UI MEM page id=1 title=MIXER est=10240
-  delta=6364–6840 build_ms=9–13`、`GROUP MIXER sum_est=10240 build_ms=14`；`SEQ→MIXER` 构建日志 `池剩余
-  13,104–13,432B`（≥4,096）；`mixer.sh` 267 PASS / 0 FAIL、`LIVEHASH F31869BB→F31869BB`；矩阵 26 条目 /
-  135 锚点（MIXER 三态；Task 6 实测，`68bb976` 的 `mixer muted` accent 锚点使 134→135）。**Task 6（设备全矩阵）与 Task 7（收口报告）未完成前不标 ✅**。
+  39=SOUND_PICK，只追加不重排）。写路径全走既有 `CMD_SELECT_TRACK`/`CMD_SET_PARAM{P_LEVEL}`（轨 0–2）/`CMD_SET_GLOBAL{L_G_DRLVL}`（轨 3）/`CMD_MUTE`/`CMD_SOLO`。
+- **console**：`UI MIXER LEVEL <k>` 轨 0–2 直读 `st->core.trk[k].level`、轨 3 读全局 `G_DRLVL`（`PARAM <id>` 只作用于
+  选中轨，读不了任意轨）；MUTE/SOLO 没有 console 命令（TAP 或键盘 Alt+1..4 / Alt+5..8）。
+- **实测**（5B-2 Task 4–8，`docs/dev/verify/5-pb2-2026-11-29/`）：`UI MEM page id=1 title=MIXER est=10240
+  delta=6,364–7,368 build_ms=9–13`（已建多页的上下文构建峰值 7,532B）、`GROUP MIXER sum_est=10240 build_ms=14`；
+  `SEQ→MIXER` 构建日志 `池剩余 12,328–13,432B`（≥4,096）；`mixer.sh` **308 PASS / 0 FAIL**、`LIVEHASH 3617F675→3617F675`；
+  矩阵 26 条目 / 135 锚点（MIXER 三态）。§5.5 机器门禁在 `7f8e854` 上全部通过；**人眼目检与真机手指触摸仍为外部门禁**。
