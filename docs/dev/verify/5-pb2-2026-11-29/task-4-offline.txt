@@ -1,0 +1,18 @@
+# 5B-2 Task 4 离线门禁（2026-11-29 14:35:20）
+$ python3 -m py_compile scripts/inject/inject.py scripts/screenshot_matrix.py scripts/soak.py scripts/soak-selftest.py scripts/inject/snapshot-selftest.py
+rc=0
+
+$ python3 scripts/screenshot_matrix.py --selftest
+自测断言全部通过（MATRIX 26 条目 / 13 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、每组 ≤20 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；占位 PNG → 10 张联系表；CSV 往返）
+screenshot_matrix selftest OK
+rc=0
+
+$ python3 scripts/soak-selftest.py
+
+结果: PASS
+rc=0
+
+$ python3 scripts/inject/snapshot-selftest.py
+[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline
+snapshot selftest OK
+rc=0

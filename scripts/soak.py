@@ -65,7 +65,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 sys.path.insert(0, str(SCRIPTS_DIR / "inject"))
 import inject  # noqa: E402
 
-PAGES = {"play": 0, "tracks": 1, "step": 2, "transport": 3,
+PAGES = {"play": 0, "mixer": 1, "step": 2, "transport": 3,
          "sound": 6, "sample": 8,                                    # id 7 = 空位（FM6 页已删）
          "projects": 9, "presets": 10, "song": 11,
          "dsyn": 12, "fm6p": 13, "system": 14,
@@ -74,7 +74,7 @@ PAGES = {"play": 0, "tracks": 1, "step": 2, "transport": 3,
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
 # 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
 # soak-selftest.py 对源码校验。
-GROUP_PAGES = {"play": (0,), "tracks": (1,), "edit": (6,), "mix": (18,),
+GROUP_PAGES = {"play": (0,), "mixer": (1,), "edit": (6,), "mix": (18,),
                "synth": (8, 12, 13), "seq": (2, 3), "song": (11,), "file": (9, 10), "sys": (14,)}
 NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，13 页
 TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
@@ -93,10 +93,10 @@ SAVE_WINDOW_XRUN_MAX = 16       # --save-window 内允许的 xrun 增量（flash
 POOL_RT_NOISE = 128             # 跨组往返 pool_free 容差（R34 实测 84B；nav ⑧ 同口径）
 POOL_RT_ROUNDS = 10             # 测量轮数（每轮访问 pool_rt_pages(轮) 的 8 张代表页各一次）
 # 八个非 PLAY 组各取代表页（组名 → 页名，或页名元组 = 按轮交替；P4-F Task 7 定稿：九组
-# 全覆盖——TRACKS 入表；EDIT 是 SOUND：页名 `sound`，`analog`/`fm6` 是它的 console 别名；MIX 自
+# 全覆盖——MIXER 入表；EDIT 是 SOUND：页名 `sound`，`analog`/`fm6` 是它的 console 别名；MIX 自
 # 5B-1 起只有 TOOLS，不再按轮交替）。代表页必须属于它代表的组，且每张在 POOL_RT_ROUNDS 里
 # 被测同样多轮（import 时校验）。轮数与阈值不变。
-POOL_RT_REP = {"tracks": "tracks", "edit": "sound", "mix": "tools", "synth": "dsyn",
+POOL_RT_REP = {"mixer": "mixer", "edit": "sound", "mix": "tools", "synth": "dsyn",
                "seq": "transport", "song": "song", "file": "projects", "sys": "system"}
 
 
@@ -200,7 +200,7 @@ def switch(s, page: str) -> None:
     s.expect_int(r"page=(\d+)", PAGES[page], f"STATE page（{page}）")
 
 
-GROUPS = ("play", "tracks", "edit", "mix", "synth", "seq", "song", "file", "sys")  # 九组（P4-F Task 4）
+GROUPS = ("play", "mixer", "edit", "mix", "synth", "seq", "song", "file", "sys")  # 九组（P4-F Task 4）
 
 
 def visit_all_pages(s) -> None:
@@ -255,7 +255,7 @@ def ui_pool_free(s) -> int:
 
 def pool_round_trip(s) -> dict:
     """组作用域池检查（PLAY 稳态口径，与 nav ⑧ / song ⑩ 同源）：每轮把八个非 PLAY 组
-    （TRACKS/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS）的代表页各访问一次再回 PLAY，**测量点固定在 PLAY 稳态**（离开组即销毁，PLAY 的池
+    （MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS）的代表页各访问一次再回 PLAY，**测量点固定在 PLAY 稳态**（离开组即销毁，PLAY 的池
     水位不含任何页面的 TLSF 碎片涨落）。R34 的每往返 ~268B 泄漏（styles_init 每页只跑
     一次）会被 10 轮累计显著超过；首末差与单次下降都 ≤ POOL_RT_NOISE。
 
@@ -405,7 +405,7 @@ def sequence_cycle(s, n: int, section_capture: bool) -> None:
 
 
 def cycle(s, n: int, section_capture: bool = False) -> None:
-    """一轮：保持播放 → STEP 翻一格 → 音序动作（micro/fill/lock + SONG 页）→ TRACKS 选卡
+    """一轮：保持播放 → STEP 翻一格 → 音序动作（micro/fill/lock + SONG 页）→ MIXER 选通道条
     → PLAY 弹一个音 → 回 TRANSPORT。"""
     ensure_playing(s)
 
@@ -417,12 +417,11 @@ def cycle(s, n: int, section_capture: bool = False) -> None:
 
     sequence_cycle(s, n, section_capture)
 
-    switch(s, "tracks")
+    switch(s, "mixer")
     card = n % 4
-    # 卡中心 = 卡 2 中心 + (card-2)*卡距（卡距见 inject.TRACKS_CARD_PITCH）
-    s.cmd("TAP %d %d" % (inject.TRACKS_CARD2[0] + (card - 2) * inject.TRACKS_CARD_PITCH,
-                         inject.TRACKS_CARD2[1]))
-    s.expect(rf"-> TRACKS select track={card} CMD_SELECT_TRACK", f"TAP 卡 {card}")
+    # 标题行 TAP（x 几何与旧 TRACKS 卡相同；y 是通道条标题行，见 inject.mixer_title_xy）
+    s.cmd("TAP %d %d" % inject.mixer_title_xy(card))
+    s.expect(rf"-> TRACKS select track={card} CMD_SELECT_TRACK", f"TAP 标题 {card}")
 
     switch(s, "play")
     s.cmd("KEY 0x42 down")
