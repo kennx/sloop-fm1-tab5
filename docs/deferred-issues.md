@@ -563,3 +563,27 @@
 | **触发条件** | Task 9 设备收口要继续宣称「任意入口工程 bitwise unchanged」之前必须解决；或下一次修改 store 的 ⑭ fixture LOAD / 入口恢复时处理。 |
 | **参考** | `scripts/inject/inject.py` 的 `run_store` / `run_store_fields`、`eng_step` / `seq_dstep` / `seq_locks`；`firmware/main/console.c` 的 `ENG STEP` / `SEQ DSTEP` / `SEQ EDIT`；`firmware/components/sloop_core/include/sloop_seq.h` 的 `sloop_seq_write_dstep`；`docs/dev/verify/5-pb1-2026-11-26/task-9-store-steps-{before,after}.json` |
 | **登记** | 2026-11-29（Task 9 复审，按完整恢复规模上限停止，未做部分修复） |
+
+## DI-69: 焦点槽值弧改用 `UI_ACCENT` 后尚无专测像素锚点
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-1 终审修复（`4991421`）把焦点槽的值弧从 `UI_TEXT_DIM` 改为 `UI_ACCENT`（spec 2026-11-26 §5.2 D8），焦点框保留。原 Task 3 的像素脚本 `docs/dev/verify/5-pb1-2026-11-26/task-3-pngcheck.py` 断言「BPM 值弧 = 次级文本色」，该断言对默认焦点槽（flat 0）已过时（已在 `verification-gates.md` 标为历史证据）；`sound` 场景与矩阵的现有锚点都没有单独断言焦点弧色，`sound_ring_probe` 135° 采样容差 16 对面板色/环色不可区分。 |
+| **影响面** | 仅像素门禁的区分力：焦点弧色回归（改回 `TEXT_DIM` 或画错槽）不会被机器断言抓住，只能靠人眼读图与截图对比；功能与内存不受影响。 |
+| **为何可延迟** | 终审修复波的设备证据含六张 SOUND 截图与矩阵联系表（人工目检仍对外），修复本身已由代码评审确认；补锚点需要按新色值重算采样点与容差，属于独立的小改。 |
+| **解决方向** | 在 `sound` 场景 ⑦（或矩阵 SOUND 条目）加一条焦点槽值弧采样：焦点槽 135° 起点与 180° 点 == `UI_ACCENT`，非焦点槽同点 == `UI_TEXT_DIM`；容差按实测噪声收窄，并在 `verification-gates.md` 的 SOUND 行登记。 |
+| **触发条件** | 下一次改动 `page_sound.c` 的槽/弧绘制，或 5F 换壳重排主题色时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_sound.c`（值弧绘制、`draw_slot`）、`scripts/inject/inject.py`（`sound_ring_probe`）、`docs/dev/verify/5-pb1-2026-11-26/task-3-pngcheck.py`（历史断言） |
+| **登记** | 2026-11-29（5B-1 终审修复波复审遗留） |
+
+## DI-70: SOUND 槽上下文发布的跨任务可见性只靠程序顺序
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `page_sound.c` 修好了「上下文在 `resolve_slots()` 完成前发布」的顺序问题（先 `s_ctx_valid=false`，解析完再赋值并置位），但 `s_ctx`/`s_ctx_valid` 是普通变量：两处独立存储在双核上可被编译器/CPU 重排，`sound_slot_cmd()` 在输入任务里可能看到新轨/新引擎而槽表仍是上一拍的 shown/locked。最坏后果是一次提前接受的写入用上一拍的锁定图（`cmd.a` 已是捕获的当前轨，且成员 id 静态），影响有界。 |
+| **影响面** | 仅在「换轨/换引擎与另一任务的槽写几乎同时」的窄窗口；正常操作与全部注入场景未复现。 |
+| **为何可延迟** | 后果有界（一次写入可能落到已应锁定的槽），复审判定为加固建议而非阻断项；修复要走临界区/原子发布，需要重新构建与复跑设备矩阵，放在收口之后更合适。 |
+| **解决方向** | 用 `portENTER_CRITICAL`（如现有 `s_focus_mux`）同时保护 `s_ctx` 与 `s_ctx_valid` 的写与读，或把标志改为带 release/acquire 语义的原子量；若加故障注入，可考虑在解析中途延时并触发 `UI SOUND KNOB`。 |
+| **触发条件** | 下次改动 SOUND 的上下文解析/槽写路径，或出现「换轨瞬间的写入落错槽」报告时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_sound.c`（`sound_read_context`/`resolve_slots`/`sound_slot_cmd`、`s_ctx`、`s_ctx_valid`）；5B-1 终审修复波复审（agent-322）NEW-1 |
+| **登记** | 2026-11-29（5B-1 终审修复波复审） |
