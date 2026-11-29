@@ -763,3 +763,33 @@ FM-1 全程未接；boot 后 `FM1 STATUS link=none`。构建、烧录、启动�
 离线门禁：`python3 -m py_compile scripts/inject/inject.py scripts/screenshot_matrix.py`、`python3 scripts/screenshot_matrix.py --selftest`、`python3 scripts/soak-selftest.py`、`python3 scripts/inject/snapshot-selftest.py` 均 rc=0；日志为 `task-9-fix2-{pycompile,matrix-selftest,soak-selftest,snapshot-selftest}.log`。snapshot selftest 现含既有多项快照路径及本轮 nav/step_edit/transport 用例。
 
 DI-66 的审计结果：Task 9 的 `store` / `synth` / `sys` / `params` / `step_edit` / `transport` 六个入口恢复路径均无场景级 `try/finally`；既有 `tracks` 与本轮 nav 无空格回退也一样。`sound` 已有 `try/finally`，`sequence` 已有异常清理。本项按评审要求只登记，不在本轮修改。
+
+
+## 23. Task 9 leg C：第二次脚本修复与设备验证（2026-11-29；`task-9-fix3-*`）
+
+代码提交：`e12d51b`（nav 窗口/锁/hash，并含 step_edit 的停止→快照→选轨顺序）、`75da34d`（matrix 括号前 lost 文案）、`bbc25f4`（soak 窗口化占空比）。FM-1 未接；固件未改，未重建或重烧；本腿未重跑 30min soak。
+
+### 复审修复与离线证明
+
+- **nav**：`nav_control_tap` 只扫描当前窗口列 0..15，先以 `SEQ LOCK LIST` 排除带锁格，再选规范空格；无合格格仍用整份工程快照。控制段新增 LIVEHASH 相等断言。离线用例覆盖 tied 格、锁格、窗口外空格、快照回退与双 hash 读取。
+- **step_edit**：顺序固定为 `ensure_stopped` → `proj_snapshot_open` → `select_track(0)`。playing 不进项目 hash，但 SAVE 拒绝走带；先停使 playing 入口可拍真实快照，且快照仍早于选轨。
+- **matrix 文案**：bracket 前 RebootLost 改报 `autosave unchanged (bracket not entered)`；不再谎称已发 `STORE AUTO OFF`。括号内路径不变。
+- **soak / DI-63**：新增 `duty_window=(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])`，18.88% 上限改判相邻窗口；累计 duty_mean 保留，首样本无窗口不判，计数不增/回退显式失败。启动尖峰 + 健康窗口的合成序列通过；累计值低但两个稳态窗口均 20% 的序列仍失败。既有 31 样本重放：累计 20.40%→13.84%，窗口 **13.31–13.87%**，全部低于上限。起点工程未归一与 5A +3.4% 渲染成本仍是 DI-63 开放项。
+
+四项离线命令均 rc=0：`py_compile`、`screenshot_matrix.py --selftest`、`soak-selftest.py`、`snapshot-selftest.py`。日志为 `task-9-fix3-{pycompile,matrix-selftest,soak-selftest,snapshot-selftest}.log`，既有 soak 重放为 `task-9-fix3-duty-replay.log`。
+
+### 设备结果
+
+| 场景 | PASS / FAIL | 入口 → 出口 LIVEHASH | 结论 / 覆盖 |
+|---|---:|---|---|
+| nav ×2 | 各 533 / 0 | 两轮均 `A7221AD9 → A7221AD9` | 两轮都实际走到无合格空格的快照回退；快照 LOAD、字段相等与控制段 hash 全过 |
+| step_edit（playing 入口） | 337 / 0 | `A7221AD9 → A7221AD9` | 入口 `playing=1 selected=1`；原始 transcript 证明 STOP 后才 SAVE，出口 playing=0、选轨回 1 |
+| step_edit（停止入口） | 334 / 0 | `A7221AD9 → A7221AD9` | 停止入口同样逐位还原 |
+| transport | 316 / 0 | `A7221AD9 → A7221AD9` | 共享 `proj_snapshot_load` 的中途 LOAD 与最终 close 均过 |
+| params | 396 / 0 | `A7221AD9 → A7221AD9` | 三轨/全局/选轨恢复正常 |
+| sound | 416 / 0 | `A7221AD9 → A7221AD9` | 既有 `try/finally` 恢复正常；默认 PNG 已视觉复核 |
+| sequence | 567 / 0 | `A7221AD9 → A7221AD9` | 工程、歌曲、REC、AUTO 均回入口 |
+| store | 932 / 0 | `A7221AD9 → F31869BB` | **残余步内容漂移，登记 DI-68；不保证任意入口工程逐位恢复**，未改动既有四槽擦除设计 |
+| 全量 matrix | 360 / 0 | `F31869BB → F31869BB`（归一条目内基准 `D7141C2A`） | **24/24 条目 / 13 页、123/123 锚点、0 重试、10 联系表**；启动复位守卫通过，AUTO 回 ON；全部联系表已视觉复核 |
+
+所有场景都有独立 entry/exit 原始探针 transcript 与场景原始 transcript；汇总追加在 `task-9-livehashes.log`。矩阵完整产物在 `task-9-fix3-matrix/matrix-20261129-091118/`。DI-66 的异常收口清单维持上轮审计，本腿未给这些场景新增 `try/finally`；DI-68 仍是设备全量逐位收口的明确阻塞项。30min soak 由后续编排运行，本腿只完成测量修复、合成自测与既有样本重放。

@@ -1,0 +1,7 @@
+FM1 STATUS
+FM1 STATUS link=none vid=0x0000 pid=0x0000 product=- rx=0 tx=0 drops=0 open_fail=0 watch=0 info=no proto=- version=- need_upgrade=0
+sloop>  STORE LIVEHASH
+LIVEHASH F31869BB
+sloop>  ENG MEM
+ENG MEM internal_free=76879 internal_min=75700 psram_free=30067836 psram_min=30067836
+sloop>  

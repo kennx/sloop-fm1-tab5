@@ -1,0 +1,6 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH F31869BB
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=F31869BB autosave_writes=3 last_xrun=0 last_save_ms=69
+sloop>  # [baseline] FIX3 matrix preflight LIVEHASH=F31869BB autosave_hash=F31869BB settled=1

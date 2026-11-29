@@ -24,3 +24,25 @@ transport entry F31869BB
 transport exit F31869BB rc=0
 # transport rerun after fix4/fix5: F31869BB -> F31869BB, 317/0; earlier full-pass rc=1 evidence retained
 FULL PASS COMPLETE AFTER TRANSPORT TARGETED RERUN (nav/store residual drift annotated above)
+# fix3 leg C (2026-11-29), scripts e12d51b/75da34d/bbc25f4
+nav-1 entry A7221AD9
+nav-1 exit A7221AD9 rc=0 pass=533 fail=0 fallback_snapshot=1
+nav-2 entry A7221AD9
+nav-2 exit A7221AD9 rc=0 pass=533 fail=0 fallback_snapshot=1
+step_edit-playing entry A7221AD9 playing=1 selected=1
+step_edit-playing exit A7221AD9 playing=0 selected=1 rc=0 pass=337 fail=0
+step_edit-stopped entry A7221AD9 playing=0 selected=1
+step_edit-stopped exit A7221AD9 playing=0 selected=1 rc=0 pass=334 fail=0
+transport entry A7221AD9
+transport exit A7221AD9 rc=0 pass=316 fail=0
+params entry A7221AD9
+params exit A7221AD9 rc=0 pass=396 fail=0
+sound entry A7221AD9
+sound exit A7221AD9 rc=0 pass=416 fail=0
+sequence entry A7221AD9
+sequence exit A7221AD9 rc=0 pass=567 fail=0
+store entry A7221AD9
+store exit F31869BB rc=0 pass=932 fail=0 note=DI-68-residual-content-drift-not-bitwise-guaranteed
+matrix-preflight entry F31869BB autosave_hash=F31869BB
+matrix normalized_livehash D7141C2A entries=24 anchors=123 pass=360 fail=0 retries=0
+matrix exit F31869BB rc=0 auto=on
