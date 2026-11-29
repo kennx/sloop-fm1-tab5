@@ -1,0 +1,6 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 3617F675
+sloop>  ENG MEM
+ENG MEM internal_free=76499 internal_min=75620 psram_free=30062120 psram_min=30062120
+sloop>  

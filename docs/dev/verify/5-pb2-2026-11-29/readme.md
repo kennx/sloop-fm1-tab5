@@ -293,3 +293,19 @@
 | `store` DI-68 | 无 WARN | 无 WARN | — |
 | 30 分钟 soak | 未跑 | 未跑 | 编排侧执行 |
 | 人眼目检 | OPEN | **仍 OPEN** | 本任务只做脚本像素抽检；不得以机器侧绿色代替 |
+
+
+## 8.1 最终 30 分钟 soak（固件 `7f8e854`）
+
+硬复位 → 30s → `soak.py --duration 1800 --interval 60`，FM-1 已接（不影响本片）。
+
+| 项 | 读数 | 证据 |
+|---|---|---|
+| 时长 / 采样 | 1801s / 31 次（150 轮动作循环） | `task-8-soak-stdout.log`、`task-8-soak-transcript.log`、`task-8-soak-summary.txt` |
+| 内部堆 | 76,235 → 75,975B（净 −260B），min ≥ 61,440 | 同上 |
+| 流式音频 | `xrun=0` 全程、`streaming=1` | 同上 |
+| 渲染占空比 | 窗口化 `duty_window` 最大 **13.53%**（上限 18.88%），末次累计 13.44% | 同上 |
+| 稳定性 | 无 panic/WDT；收尾 STOP 后 2s 内 `playing=0` | 同上 |
+| 入口/出口 | `LIVEHASH 3617F675` 前后一致；启动 `App version: 7f8e854` | `task-8-soak-{boot,entry}.txt` |
+
+结论：5B-2 范围内所有 §5.5 机器门禁在**同一固件 `7f8e854`** 上通过；人眼目检仍为 OPEN 外部门禁（§7.3）。
