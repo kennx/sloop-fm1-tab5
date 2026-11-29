@@ -4,6 +4,17 @@
 > 本文件是 5B-2 的实施依据；总设计 `docs/superpowers/specs/2026-11-26-phase5b-sound-mixer-device-design.md` §5.4/§5.6/§5.7 的细节在这里定稿。
 > 整理日期：2026-11-29。来源：Sloop Go 1.8.0、本仓库 5B-1 收口固件 `4991421` 与代码实测。
 
+> **交付记录（2026-11-29，5B-2 收口）**：本规格已落地于 `feat/phase5b2`，受测固件 **`7f8e854`**，收口报告
+> `docs/dev/closeout-phase5b2.md`。交付 = `page_mixer.{h,c}`（4 条通道条，24 对象，静态数组进 PSRAM）+ 页 id 1/页名 `mixer`/
+> 组签 `MIXER`/`tracks` 别名删除 + `page_tracks.{h,c}` 退役 + `run_mixer`/`mixer.sh`（308 PASS / 0 FAIL）+ 矩阵 26 条目 / 135 锚点；
+> est 10,240 未上抬（实测 6,364–7,368B；多页上下文构建峰值 7,532B），`SEQ→MIXER` 池剩余 12,328–13,104B。终审修复波改了两处硬件级语义：**鼓轨推子改全局
+> `G_DRLVL`**（§4 的写路径对鼓轨无效，见收口报告 §4.9 C1）与**物理触摸接线**（§9 的「触摸 `LV_EVENT_CLICKED`」此前未实现，
+> 现为标题/推子/三按钮 `CLICKED` → `page_mixer_tap`，另加测试钩子 `UI CLICK`，C2）。与本文的偏差：已选中轨的 EDIT 为 `TAP miss`
+> （§3/§9 一致，Task 2 首版曾无条件切页）、推子映射终为**滑块中心行程**（§3 的带内线性 + 边距钳位保留，终点内缩 12px）、
+> 矩阵 26 条 / 场景 11 条 / 锚点 135（规划期的 27/12/134 分别为算术笔误、笔误与修复前读数，本文件已在 Task 5/8 校正）。
+> **外部门禁仍 OPEN**：截屏人眼目检（对照
+> `third_party/sloop-fm1-go/screenshots/9.png`）、真机手指触摸/手感、5B-1 遗留的 FM-1 冒烟步骤 5–7。
+
 ## 1. 目标与非目标
 
 **目标**：把现有 TRACKS 页（`page_tracks.c`，232 行）换成与 Sloop Go 一致的 **Mixer** 页——四条竖向通道条，一屏看齐四轨的电平、Mute/Solo 与编辑入口；页 id 沿用 `APP_PAGE_TRACKS`（id 1），页名改为 `mixer`。
