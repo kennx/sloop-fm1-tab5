@@ -29,7 +29,8 @@
  * cmd_select_track 在引擎选轨落地后立即回读，不等下一拍 sync；参数页按此显示）。
  */
 
-/* 页数：4 基础页（PLAY/TRACKS/STEP/TRANSPORT）+ 5 参数页（GLOBAL/FX/ANALOG/FM6/
+/* 页数：4 基础页（PLAY/MIXER/STEP/TRANSPORT；MIXER 自 5B-2 起沿用 TRACKS 的 id 1、页名
+ * `mixer`）+ 5 参数页（GLOBAL/FX/ANALOG/FM6/
  * SAMPLE，由 sloop_ui 的策展布局表加入，见 ADR-008）+ 2 FILE 页（PROJECTS/PRESETS，
  * P4-B Task 10 扩 id、Task 12 注册页面并接 TAP/键盘）+ SONG 编排页（P4-C Task 11，
  * 独立顶层组）+ 2 SYNTH 页（DSYN/FM6P，P4-D Task 8 扩 id；SAMPLE 参数页随组表移入

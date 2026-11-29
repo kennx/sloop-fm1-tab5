@@ -4,7 +4,7 @@
  * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 9 个组签
  * PLAY|MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （PLAY→MIXER→SOUND→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
+ * （PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
  * SONG→PROJECTS→PRESETS→SYSTEM→PLAY；5B-2 起 13 页，MIXER 沿用 APP_PAGE_TRACKS 的 id）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
  * 切换峰值 = 源组已建 Σ + 目标页 est，见 ADR-005 §3/§5）；PLAY 在
@@ -148,9 +148,10 @@ void sloop_ui_theme_apply(const sloop_settings_t *s);
 void sloop_ui_rebuild_all(void);
 void sloop_ui_zoom_knob(const struct knob *k);
 
-/* 切页：0=PLAY 1=TRACKS 2=STEP 3=TRANSPORT 4=GLOBAL 5=FX 6=SOUND 7=(空位，未注册) 8=SAMPLE
- * 9=PROJECTS 10=PRESETS 11=SONG 12=DSYN 13=FM6P 14=SYSTEM 15=MOD 16=SCALE 17=VOICE
- * 18=TOOLS（同 app_page_t）；首次进入时构建该页。
+/* 切页：0=PLAY 1=MIXER 2=STEP 3=TRANSPORT 4=GLOBAL(退役) 5=FX(退役) 6=SOUND
+ * 7=(空位，未注册) 8=SAMPLE 9=PROJECTS 10=PRESETS 11=SONG 12=DSYN 13=FM6P 14=SYSTEM
+ * 15=MOD(退役) 16=SCALE(退役) 17=VOICE(退役) 18=TOOLS（同 app_page_t；退役页 id 不
+ * 重编号、也不再注册）；首次进入时构建该页。
  * 组作用域（ADR-005 §3）：目标页与当前页不同组时，顺序固定为「建目标页 →
  * 切到目标页 → 销毁源组全部已建页（含原当前页）」——因此离开组后源组 built=0；
  * 同组内切页只改显隐（已建页不重建）。快照里的组/子签选中态随页更新。
@@ -295,7 +296,20 @@ typedef enum {
                              * err=SLOOP_PICK_ERR_*（0 已下发且状态层回 OK / 1 只移动 chip 高亮 /
                              * 2 预览别的引擎时点了预置行，未下发 / 3 确认的就是当前项，未下发、
                              * 已关闭 / 4 上下文已变，未下发、已关闭 / 5 FROZEN / 6 INVALID）。 */
+    SLOOP_TAP_MIXER_LEVEL,   /* MIXER 推子（5B-2）：a=轨 v=**写后回读**的电平（CMD_SET_PARAM
+                             * 写 P_LEVEL）。命中同时选中该轨；电平按**可见轨道**的 y 范围
+                             * （页内 166..466）线性 0..127，轨道上下的 54px 边距钳位到
+                             * 127/0（规格 §3）。 */
+    SLOOP_TAP_MIXER_MUTE,    /* MIXER MUTE 按钮：a=轨 v=翻转后回读的 mute 位 0/1（CMD_MUTE） */
+    SLOOP_TAP_MIXER_SOLO,    /* MIXER SOLO 按钮：a=轨 v=翻转后回读的 solo 位 0/1（CMD_SOLO） */
+    SLOOP_TAP_MIXER_EDIT,    /* MIXER EDIT 按钮：a=轨；已选中该轨并发起切到 SOUND 页
+                              * （异步请求：30ms UI 定时器落地，与 ENTER 同一动作函数） */
 } sloop_tap_kind_t;
+
+/* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
+ * 数值是脚本与日志的接口。 */
+_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43,
+               "SLOOP_TAP_MIXER_* 必须从 40 起追加");
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
 typedef enum {
@@ -616,6 +630,18 @@ void sloop_ui_song_entry_move(int8_t delta);    /* ←/→：±1 条目（在 co
 void sloop_ui_song_section_move(int8_t delta);  /* ↑/↓：±1 section（A–D 环绕） */
 void sloop_ui_song_load(void);                  /* ENTER：LOAD 选中 section */
 const char *sloop_ui_song_status_text(void);
+
+/* MIXER 页上下文（InputManager 路由，5B-2）：当前页是 MIXER（页 id 沿用 APP_PAGE_TRACKS）时
+ *  - ←/→ 选轨（4 轨环绕，停留本页）；
+ *  - ↑/↓ 调**选中轨**的电平 ±1（CMD_SET_PARAM 写 P_LEVEL，钳位 0..127）；
+ *  - ENTER = EDIT：选中轨 + 切到 SOUND 页（选中语义与 EDIT 按钮同一条动作函数）。
+ * 这些函数都不取 LVGL 锁（可在输入任务调用）：电平/选中由状态层命令落地，控件由
+ * 30ms UI 定时器的 update() 刷新；切页是异步请求（邮箱只保留最后一个目标页）。
+ * 非 MIXER 页/UI 未启动时为空操作。 */
+bool sloop_ui_mixer_page_active(void);
+void sloop_ui_mixer_track_move(int8_t delta);   /* ←/→：±1 轨（环绕） */
+void sloop_ui_mixer_level_adjust(int8_t delta); /* ↑/↓：选中轨电平 ±1（钳位 0..127） */
+void sloop_ui_mixer_edit(void);                 /* ENTER：选中轨 + 请求切 SOUND 页 */
 
 /* SYSTEM 页（P4-E Task 6）：↑/↓ 移焦点、←/→ 调值、ENTER=+1/切换；输入路径不碰 LVGL。 */
 bool sloop_ui_system_page_active(void);

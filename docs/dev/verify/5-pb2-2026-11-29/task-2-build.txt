@@ -1,0 +1,15 @@
+# 5B-2 Task 2 门禁读数（构建 / host 单测 / 烧录）
+
+日期 2026-11-29；分支 feat/phase5b2。
+
+- 构建 ×2（touch page_mixer.c / input.c / sloop_ui.h / sloop_state.h / console.c 后强制重编，
+  再跑一遍）：两遍 rc=0，`grep -ci warning` = 0 / 0；产物 `firmware/build/sloop_fm1_tab5.bin`。
+- `scripts/knob-test.sh`：16 passed, 0 failed（KNOB TEST PASSED）
+- `scripts/sound-test.sh`：4 passed, 0 failed（SOUND LAYOUT TEST PASSED）
+- `scripts/host-test.sh`：rc=0（ALL HOST TESTS PASSED (subset)，含 1 分钟随机 live use soak）
+- `scripts/flash.sh`：esptool `Hash of data verified`（app + bootloader + partition），
+  `Hard resetting via RTS pin` → Done。
+- 启动（task-2-boot.log）：无 fatal/abort/backtrace；`sloop_store: autosave 恢复：hash=A7221AD9
+  sel=1 bpm=137`；`UI 就绪: 13 页注册/1 已建`；`InputManager 就绪：64 条映射`；
+  FM-1 已接入（`fm1_session: INFO … version="FELUCCA SLOOP 2.8.5"`，本任务未触碰 /dev/ttyACM1）。
+- `UI MEM`（设备实测）：`page id=1 title=MIXER state=built est=10240`；Task 2 未新增 LVGL 对象。

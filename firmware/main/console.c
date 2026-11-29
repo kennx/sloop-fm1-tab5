@@ -1246,6 +1246,7 @@ static int param_command(int argc, char **argv)
  * UI MEM：页面注册表/懒建池水位（ADR-008；每页 est 预算 vs 实测 delta）。
  * UI SOUND CARD|SCROLL|STATS|KNOB|FOCUS|CARDTOGGLE|PICK：SOUND 仪表盘的槽定位/滚动/统计/槽级旋钮注入/
  * 焦点读写/卡片折叠/引擎·预置·kit 选择器（5B-1 Task 3/4/6，见 ui_sound_command；裸 `UI sound` 仍是切页）。
+ * UI MIXER LEVEL <k>：读**任意**轨的电平（5B-2；`PARAM` 只作用于选中轨，读不了别的轨）。
  * UI FORCEFAIL <page> [on|off]：强制该页构建失败（验证失败可见性）。已建当前页
  * 立即重建到失败态（注入当场消费）；已建非当前页回到未建态（注入待命）；未建页挂起
  * 到下一次构建；off 只撤销未消费的注入。
@@ -1791,6 +1792,28 @@ static int ui_command(int argc, char **argv)
                k_tool_names[field < SLOOP_UI_TRANSPORT_FIELDS ? field : 0]);
         return 0;
     }
+    if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "mixer") == 0) {
+        /* UI MIXER LEVEL <k>：读任意轨的电平（5B-2）。console 的 `PARAM <id>` 只作用于
+         * **选中轨**（没有轨号参数），逐轨读电平只能走这里——直接读 st->core.trk[k].level
+         * （引擎写入后回读的投影，与 `ENG SNAP`/`STATE SNAP trk` 同源）。裸 `UI mixer`
+         * 仍是**切页**（页名表优先，见本函数末尾的 argc==2 循环）。 */
+        if (argc == 3 || strcasecmp(argv[2], "level") != 0) {
+            printf("用法: UI MIXER LEVEL <track=0..%u>（裸 `UI mixer` 是切页）\n",
+                   (unsigned)(APP_STATE_TRACKS - 1u));
+            return 1;
+        }
+        uint32_t k = 0;
+        if (!eng_uint(argv[3], APP_STATE_TRACKS - 1u, &k)) {
+            /* 越界/非数字是取值错误（与 UI LANE/TOOL 同一口径）：不改任何状态 */
+            printf("UI ERR mixer\n");
+            return 1;
+        }
+        app_state_t st;
+        state_get_copy(&st);
+        printf("UI MIXER LEVEL track=%u value=%u\n", (unsigned)k,
+               (unsigned)st.core.trk[k].level);
+        return 0;
+    }
     if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "dsyn") == 0) {
         /* UI DSYN KIT <0..3> | LANE <0..15> | PAGE <0..3>：DSYN 页的三个选择器
          * （P4-D Task 9）。kit/lane 走状态层的 UI 局部态（与页面 chip 同一入口，
@@ -2090,6 +2113,7 @@ static int ui_command(int argc, char **argv)
         return 1;
     }
     printf("用法: UI <play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+           "UI MIXER LEVEL <track=0..3> | "
            "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
@@ -2678,6 +2702,23 @@ static int tap_command(int argc, char **argv)
         }
         break;
     }
+    case SLOOP_TAP_MIXER_LEVEL:
+        /* MIXER 推子（5B-2）：value = 写后回读的电平（命中同时已选中该轨） */
+        printf("TAP %ld,%ld page=%u -> MIXER level track=%u value=%d\n", x, y, page,
+               (unsigned)r.a, (int)r.v);
+        break;
+    case SLOOP_TAP_MIXER_MUTE:
+        printf("TAP %ld,%ld page=%u -> MIXER mute track=%u value=%d\n", x, y, page,
+               (unsigned)r.a, (int)r.v);
+        break;
+    case SLOOP_TAP_MIXER_SOLO:
+        printf("TAP %ld,%ld page=%u -> MIXER solo track=%u value=%d\n", x, y, page,
+               (unsigned)r.a, (int)r.v);
+        break;
+    case SLOOP_TAP_MIXER_EDIT:
+        /* 已选中该轨并发起切页（异步：紧随的 `UI` 读到 page=sound (6)） */
+        printf("TAP %ld,%ld page=%u -> MIXER edit track=%u\n", x, y, page, (unsigned)r.a);
+        break;
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
         break;

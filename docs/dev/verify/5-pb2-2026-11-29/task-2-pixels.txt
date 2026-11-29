@@ -1,0 +1,22 @@
+# 5B-2 Task 2 截屏像素抽检（task-2-mixer.png / task-2-mixer-muted.png；脚本 /tmp/task2_pixels.py，本机无图像查看工具，按 AGENTS §5.4 抽检）
+size=(1280, 720)  （RGB565 量化容差 8；文字像素 = 偏离底色 >70）
+PASS 页面背景 = UI_BG
+PASS 默认 MUTE k1 底 = UI_PANEL_HI (32, 40, 48)
+PASS MUTED k1 底 = UI_ERROR (224, 84, 40)
+PASS 默认 SOLO k1 底 = UI_PANEL_HI (32, 40, 48)
+PASS SOLO 开 k1 底 = UI_ACCENT (224, 176, 40)
+PASS 默认 MUTE 有文字（非底色像素 > 100） n=165
+PASS MUTED 有文字（非底色像素 > 100） n=281
+PASS MUTED 文案为深色 UI_BG（暗像素 > 50） n=188
+PASS 选中轨 EDIT 显示 EDITING（文字像素 > 100） n=250
+PASS 电平读数行有文字（> 20） n=133
+PASS k=0 标题行有文字（> 20） n=483
+PASS k=1 标题行有文字（> 20） n=425
+PASS k=2 标题行有文字（> 20） n=508
+PASS k=3 标题行有文字（> 20） n=404
+PASS k=0 推子已选高度 accent 可见（> 800）且滑块 UI_TEXT 可见（> 200） accent=5368 knob=288
+PASS k=1 推子已选高度 accent 可见（> 800）且滑块 UI_TEXT 可见（> 200） accent=5368 knob=288
+PASS k=2 推子已选高度 accent 可见（> 800）且滑块 UI_TEXT 可见（> 200） accent=5368 knob=288
+PASS k=3 推子已选高度 accent 可见（> 800）且滑块 UI_TEXT 可见（> 200） accent=5368 knob=288
+PASS 通道条左缘不是推子色（推子只在轨道列） n=0
+SUMMARY: ALL PASS

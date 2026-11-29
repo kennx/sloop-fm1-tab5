@@ -44,6 +44,10 @@
  * 间移动、ENTER = LOAD 选中 section（与页面 LOAD chip 同一条 CMD_SECTION_LOAD）。
  * 选中项是 UI 局部态（page_song.c 静态字节），状态改写只走状态层命令。
  *
+ * MIXER 页路由（5B-2）：←/→ 选轨（4 轨环绕、留页）、↑/↓ 选中轨电平 ±1（CMD_SET_PARAM
+ * 写 P_LEVEL）、ENTER = EDIT（选中轨 + 异步请求切 SOUND 页，与 EDIT 按钮同一动作函数）。
+ * 都经 page_mixer.c 的 sloop_ui_mixer_*，不取 LVGL 锁，控件由 30ms UI 定时器刷新。
+ *
  * 键码 / 动作枚举 / 绑定表 k_bindings / 查表 input_map_find_binding 在 input_map.h（P4-F Task 6 起：
  * 纯数据，host 单测 scripts/knob-test.sh 同源编译，校验「同层同键至多一条」与 EDIT 层
  * 步工具键的独占性）；本文件只留任务、层状态与派发。
@@ -313,7 +317,7 @@ static void dispatch(const key_binding_t *b, bool down)
     case ACT_FOCUS_STEP:
         /* SYSTEM 页：←/→ 调焦点行的值；FILE 页：←/→ 选槽（PROJECTS 卡 / PRESETS 格）；
          * 参数页：←/→ 在 8 槽间移动焦点（不再驱动 STEP 焦点列）；TRANSPORT 页：←/→
-         * 移动工具焦点字段；SONG 页：←/→ 移动歌曲条目 */
+         * 移动工具焦点字段；SONG 页：←/→ 移动歌曲条目；MIXER 页：←/→ 选轨（环绕、留页） */
         if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
         } else if (sloop_ui_file_page_active()) {
@@ -328,6 +332,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_transport_focus_move(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_entry_move(b->param);
+        } else if (sloop_ui_mixer_page_active()) {
+            sloop_ui_mixer_track_move(b->param);
         } else {
             act_focus(true, b->param);
         }
@@ -335,7 +341,8 @@ static void dispatch(const key_binding_t *b, bool down)
     case ACT_FILE_LOAD:
         /* enter：SYSTEM 页 = 焦点行 +1/切换；STEP 页 = 切换聚焦步的选中 drum lane 位；
          * FILE 页 = LOAD 选中槽；TRANSPORT 页 = 焦点字段 +1（SLIDE 为切换）；
-         * SONG 页 = LOAD 选中 section；参数页 = 焦点槽 +1（P4-F Task 4；锁定槽无动作）；
+         * SONG 页 = LOAD 选中 section；MIXER 页 = EDIT（选中轨 + 进 SOUND）；
+         * 参数页 = 焦点槽 +1（P4-F Task 4；锁定槽无动作）；
         * Sound 选择器打开时 = 确认选择器里最后移动的那一行（它与 ↑ 走同一个 +1 分支，所以在这条链的
         * 最前面分流，5B-1 Task 6）。
          * 其它页保持无动作。 */
@@ -351,6 +358,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_transport_adjust(1);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_load();
+        } else if (sloop_ui_mixer_page_active()) {
+            sloop_ui_mixer_edit(); /* 选中轨 + 异步进 SOUND（与 EDIT 按钮同一动作） */
         } else if (sloop_ui_param_page_active()) {
             sloop_ui_param_adjust(1);
         }
@@ -360,7 +369,7 @@ static void dispatch(const key_binding_t *b, bool down)
          * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；STEP 页：焦点环
          * T1,T2,T3,DRM L1..L16（鼓轨上逐 lane，ENTER 切位）；TRANSPORT 页：↑/↓
          * 调焦点工具字段（与参数页同一「焦点 + 调值」模型）；SONG 页：↑/↓ 在
-         * A–D section 卡间移动 */
+         * A–D section 卡间移动；MIXER 页：↑/↓ 选中轨电平 ±1（up=+1） */
         if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
         } else if (sloop_ui_param_page_active()) {
@@ -375,6 +384,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_step_focus_vertical(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_section_move(b->param);
+        } else if (sloop_ui_mixer_page_active()) {
+            sloop_ui_mixer_level_adjust((int8_t)-b->param); /* ↑ = +1 */
         } else {
             act_focus(false, b->param);
         }
