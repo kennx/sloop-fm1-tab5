@@ -1,0 +1,7 @@
+# 5B-2 Task 2 fix 补充：入口选中轨 1 时 EDIT 轨 0（未选中）⇒ edit + sound；还原后 LIVEHASH=A7221AD9
+PASS 未选中轨 0 的 EDIT ⇒ MIXER edit track=0
+PASS EDIT 后 page=sound (6)
+PASS EDIT 选中轨 = 0
+PASS 还原选中轨=1
+PASS 还原回 PLAY 页
+PASS LIVEHASH 仍为 A7221AD9

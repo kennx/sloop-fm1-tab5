@@ -26,11 +26,13 @@
  * `-> TRACKS select track=`，脚本依赖）；推子 TAP = 选中该轨 + 按命中高度设电平
  * （SLOOP_TAP_MIXER_LEVEL）；MUTE/SOLO = 翻转（SLOOP_TAP_MIXER_MUTE/SOLO）；EDIT =
  * 选中该轨并发起切到 SOUND 页（SLOOP_TAP_MIXER_EDIT；**异步请求**，30ms UI 定时器
- * 落地，与键盘 ENTER 同一动作函数）。EDIT 不因「已选中」而禁用：选中态由 EDITING
- * 文案标示，点按仍进该轨的 SOUND 页（Task 2 指令；规格 §3 的「不可点」按此裁决）。
+ * 落地）。**已选中轨的 EDIT 按钮不可点**（文案 EDITING，TAP ⇒ miss，规格 §3 与上游
+ * Sloop Go 的 MixerScreen 同义）；要进当前轨的 SOUND 页用键盘 ENTER（显式意图，
+ * 与 EDIT 按钮共用同一「选中 + 进 SOUND」动作函数 sloop_ui_mixer_edit）。
  * 电平读数行、按钮行与推子带之间、按钮之间的空隙都不在任何命中区 ⇒ miss。
  * 键盘（InputManager 路由，sloop_ui.h 的 sloop_ui_mixer_*）：←/→ 选轨（环绕、留页）、
- * ↑/↓ 选中轨电平 ±1、ENTER = EDIT；输入路径不碰 LVGL，控件由 30ms UI 定时器刷新。
+ * ↑/↓ 选中轨电平 ±1、ENTER = EDIT（当前轨也进 SOUND）；输入路径不碰 LVGL，控件由
+ * 30ms UI 定时器刷新。
  *
  * 样式：静态共享 lv_style_t（同 page_tools.c 纪律）；styles_init 只初始化一次，之后的
  * 调用只按当前主题重设颜色——组作用域生命周期会反复销毁/重建本页，重跑 lv_style_init
@@ -441,6 +443,9 @@ bool page_mixer_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
             return true;
         }
         case 2:
+            /* 已选中轨的 EDIT 不可点（文案 EDITING）：与「按钮间空隙」同口径回 miss，
+             * 不写状态、不改页；要进当前轨的 SOUND 页用键盘 ENTER（显式意图） */
+            if (k == state_selected_track()) return false;
             /* 选中该轨并进 SOUND：切页走异步邮箱（输入路径同一入口，30ms 落地），
              * 本页随后被组作用域销毁——此函数返回前不得再碰任何控件指针 */
             mixer_select(k);
