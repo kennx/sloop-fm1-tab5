@@ -793,3 +793,74 @@ DI-66 的审计结果：Task 9 的 `store` / `synth` / `sys` / `params` / `step_
 | 全量 matrix | 360 / 0 | `F31869BB → F31869BB`（归一条目内基准 `D7141C2A`） | **24/24 条目 / 13 页、123/123 锚点、0 重试、10 联系表**；启动复位守卫通过，AUTO 回 ON；全部联系表已视觉复核 |
 
 所有场景都有独立 entry/exit 原始探针 transcript 与场景原始 transcript；汇总追加在 `task-9-livehashes.log`。矩阵完整产物在 `task-9-fix3-matrix/matrix-20261129-091118/`。DI-66 的异常收口清单维持上轮审计，本腿未给这些场景新增 `try/finally`；DI-68 仍是设备全量逐位收口的明确阻塞项。30min soak 由后续编排运行，本腿只完成测量修复、合成自测与既有样本重放。
+
+## 24. Task 9 终审修复波（fix4）：验证证据（2026-11-29；固件 `4991421`，脚本 `fe91f37`）
+
+> 终审三项修复的验证腿：① `061fa75` 选择器触摸注入的屏幕 X 坐标；② `4991421` 槽上下文发布顺序（解析期上下文无效、
+> 单次 `state_selected_track()` 捕获、零存在槽焦点 → `SOUND_SLOT_NONE`、焦点值弧 `UI_ACCENT`）；③ `fe91f37` 脚本侧
+> 选择器 chip 行 X 回归 + 公共 runner 的 `STORE LIVEHASH` 门禁（入口/出口对照；`store` 的 DI-68 漂移打印警告而非失败）
+> + 离线自测。设备 Tab5 `/dev/ttyACM0`，**FM-1 未接**，固件 = `4991421`（`git diff 4991421 -- firmware scripts third_party tools`
+> 为空；boot 自报 `App version:      4991421`）。30 min soak 不在本腿范围（由编排运行）。
+
+### 门禁表（门禁 → 命令 → 证据 → 结论）
+
+| # | 门禁项 | 命令 | 证据文件 | 结论 / 读数 |
+|---|---|---|---|---|
+| 1 | 固件代码（构建） | `scripts/build.sh` ×2 | `task-9-fix4-build-1.log`、`task-9-fix4-build-2.log` | ✅ 两遍 rc=0、**0 编译警告**；第一遍只有 §5.5 豁免的那一对提示（`build.cmake:631`：41 行 + `Missing kconfig option.  Re-run the build process...`：56 行），第二遍无任何提示 |
+| 2 | 固件代码（烧录） | `scripts/flash.sh` | `task-9-fix4-flash.log` | ✅ `Hash of data verified.` ×3（bootloader / partition-table / app），脚本收尾 `烧录完成` |
+| 3 | 启动日志 | 烧录后串口 | `task-9-fix4-boot.log`、`task-9-fix4-boot-stdout.log` | ✅ `App version:      4991421`（无 `-dirty`）；`fatal` / `abort` / `Backtrace` / `Guru Meditation` / `panic` 计数 **0**；`STORE STATS ready=1 … autosave=1 autosave_hash=F31869BB` |
+| 4 | host 单测（8 项） | `scripts/{knob,sound,host,state,seq,synth,editor-proto,usb-fm1}-test.sh` | `task-9-fix4-{knob-test,sound-test,host-test,state-test,seq-test,synth-test,editor-proto-test,usb-fm1-test}.log` | ✅ 全部 **rc=0**（本轮重跑以取得退出码；`knob` 16/0、`sound` 4/0、`state` 46/0、`seq` 0 failures、`synth` PASSED、`editor-proto` 6/6、`usb-fm1` 5/5、`host` `ALL HOST TESTS PASSED`） |
+| 5 | 离线自测（4 项） | `screenshot_matrix.py --selftest`、`soak-selftest.py`、`inject/snapshot-selftest.py`、`screenshot.py --selftest` | `task-9-fix4-{screenshot_matrix-selftest,soak-selftest,snapshot-selftest,screenshot-selftest}.log` | ✅ 全部 **rc=0**；snapshot 自测含新增「runner LIVEHASH 门禁：匹配 / 非 store 漂移失败 / DI-68 警告 / 入口基线跨重跑固定」一例 |
+| 6 | 十一注入场景 | `bash scripts/inject/<name>.sh /dev/ttyACM0` | 每个场景 `task-9-fix4-<name>-stdout.log` + `-transcript.log` | ✅ 全部 rc=0、**0 FAIL**、入口==出口 `F31869BB`（见下表） |
+| 7 | 全量截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | `task-9-fix4-matrix-stdout.log`、`task-9-fix4-matrix.csv`、`task-9-fix4-matrix-transcript.log`、`task-9-fix4-sheet-*.png`、`task-9-fix4-sound-*.png` | ✅ `24/24 张；锚点 123 个；截屏复位重试 0 次`、`联系表 10 张`、起点/终点 `F31869BB`、`STORE AUTO on` 已还原；`[PASS] screenshot_matrix: 24 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原` |
+| 8 | 设备自检堆泄漏 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `task-9-fix4-selftest-heap.log`、`-transcript.log`、`.rc` | ✅ rc=0（328s）：两次 `cases=182/182 identical=182 … result=PASS`；run1 `delta=260`、run2 `delta=44`（门限 ≤1,024）；`internal_min=75,660B`（≥61,440）；收尾 `internal_free=76,571B` |
+| 9 | 入口还原 + 硬复位 | esptool `flash_id --after hard_reset`（只读）→ `STORE AUTO ON` | `task-9-fix4-restore.txt`、`-transcript.log` | ✅ 复位后 `LIVEHASH F31869BB`（= 入口）、`selected_track=1`、`bpm=137`、`page=play`、`autosave=1`、`ENG AUDIO streaming=1 xrun=0`；`internal_min=75,736B`。复位前 RAM 是自检工厂态 `5FB1EDD1`（AUTO=off 保护 flash，`autosave_writes=0`），硬复位从 flash autosave 重载回入口 |
+
+### 十一场景（PASS / FAIL、入口 → 出口 LIVEHASH）
+
+入口基线 `F31869BB`（公共 runner 在 palette 归一前拍一次，跨 `ScenarioRestart` 不覆盖）。
+
+| 场景 | PASS / FAIL | 入口 → 出口 | 结论 |
+|---|---:|---|---|
+| sound | 425 / 0 | `F31869BB → F31869BB` | 含 ⑧ **DIGITAL chip 行 X 回归两轮**：第 1 次 press/release 均 `hit` 但 `ENG SNAP 轨 0 = (0, 0)`（保持 ANALOG，只高亮），第 2 次 `ENG SNAP 轨 0 = (1, 0)`（选中 DIGITAL / 预置 0）；随后回 ANALOG |
+| nav | 534 / 0 | `F31869BB → F31869BB` | 同拍批内 `UI` 自证、13 页轮转、池往返、复位守卫全过 |
+| params | 397 / 0 | `F31869BB → F31869BB` | 三轨 / 全局 / 选轨恢复正常（本轮补存 transcript：`inject-params-20261129-101241.log`） |
+| store | 932 / 0 | `F31869BB → F31869BB` | **本轮未触发 DI-68 警告**：入口已是上一轮 store 收敛后的状态，场景幂等 ⇒ 无残余漂移可测（见下节） |
+| song | 354 / 0 | `F31869BB → F31869BB` | SONG 编排 / SONG REC / 池往返 |
+| sys | 355 / 0 | `F31869BB → F31869BB` | settings/RAW/SELFTEST chip 182/182 |
+| tracks | 88 / 0 | `F31869BB → F31869BB` | 卡片选轨 + 键盘选中 |
+| sequence | 568 / 0 | `F31869BB → F31869BB` | 深度步/录音/sections/chain/SONG/硬复位恢复 |
+| synth | 815 / 0 | `F31869BB → F31869BB` | 采样上传 / DSYN / FM6P（含两次硬复位） |
+| step_edit | 331 / 0 | `F31869BB → F31869BB` | 停走带 → 快照 → 选轨 0 顺序、②e 深度步态 |
+| transport | 318 / 0 | `F31869BB → F31869BB` | 走带 + ⑩ 工具区 + 中途 LOAD 身份守卫 |
+
+### 修复前红证据（picker X）
+
+`task-9-fix4-picker-x-{red,red2,restore}-stdout.log` / `-transcript.log` 是 `061fa75` 之前那次烧录上的探针：
+同一屏幕坐标 `(324, 220)` 点 chip 行，press 回显 `hit` 而 `ENG SNAP` 仍是 `(0, 0)`；两次触摸后第二次 release 变
+`outside`、`ERROR`，结论行 `expected DIGITAL engine=1, actual engine=0; two touch hit echoes retained`。修复后的
+`sound` 场景 ⑧ 两轮触摸即上文表中的 `(0,0)` → `(1,0)`。
+
+### store 与 DI-68
+
+期望是「store 打印 DI-68 警告」，实际是**入口==出口**：上一轮 store 的出口 `F31869BB` 就是本轮的入口，
+`run_store` 在自己的恢复范围内把工作工程写回同一状态，因此 `scenario_hash_check` 走相等分支（`[PASS] LIVEHASH 入口
+F31869BB == 出口 F31869BB`），`[WARN]` 计数 0。这不是门禁放宽：DI-68 的残余漂移只对**非该固定点的任意入口**（含非空
+步/锁/鼓 lane）成立，本轮入口恰好已是收敛态，无法从固定点观察漂移；store 的入口括号仍未覆盖步/锁/dstep 的通用写回，
+DI-68 保持登记。这个结果比「警告」弱，不能据此宣称「任意入口 bitwise unchanged」。
+
+### 矩阵与图像
+
+- 24 条目 / 13 页、锚点 123/123、0 重试、10 张联系表；`MATRIX` 完整产物在 `firmware/build/verify/matrix-20261129-110417/`。
+- 晋升入库：六张 `sound-*`（default / scrolled / collapsed / picker-engine / picker-preset / drum）、十张 `sheet-*`、
+  `matrix.csv`、`matrix.log` → `task-9-fix4-…`。`task-9-fix4-sound/` 是 `sound` 场景自己那六张（与矩阵同名文件在三张
+  折叠/选择器状态上像素不同：矩阵复位后重拍，属预期，不是回归）。
+- **人眼读图未做**（本会话无图像查看能力，与 §1 同一限制）：所有图像只经过矩阵锚点/区域像素判定与场景内的像素抽检
+  （如 picker-engine 高亮 chip 区域 `UI_ACCENT` 1,049 像素、高亮行条 `UI_PANEL_HI` 实测 (32,40,48) 等值）。1280×720、
+  非空、无整块背景三项程序化核对通过。
+
+### 还原
+
+见门禁表第 9 行与 `task-9-fix4-restore.txt`：入口 `F31869BB`、`autosave=1`、page=play、走带未启动且在流式输出；
+复位前后 `ENG MEM internal_min` 75,480 → 75,736B。`STORE AUTO ON` 在 RAM 已等于 `autosave_hash` 后发出，
+`autosave_writes` 仍为 0（没有伪造写）。
