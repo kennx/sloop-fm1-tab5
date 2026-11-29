@@ -184,7 +184,9 @@
 - **点击路径存在**：`UI CLICK` 不是 TAP 的别名——它建临时 pointer indev 把按下+松手喂给 LVGL，
   由 LVGL 的命中测试决定目标、再派发 `CLICKED` 到控件回调。⑥c 点标题选中轨 2、点鼓轨推子
   `G_DRLVL→127`、点 MUTE 翻转并回翻、点按钮缝无动作、点 EDIT 异步切 SOUND，全部由 `STATE`/
-  `ENG`/`PARAM GLOBAL` 断言；控件没接回调时这些断言会红（RED 曾在首版发生过：注入点未做
-  90° 旋转反变换，LVGL 收到的是页外坐标，全部断言红——修复后才全绿）。
+  `ENG`/`PARAM GLOBAL` 断言；控件没接回调时这些断言会红。RED 确实发生过一次：首版 `UI CLICK` 没把逻辑坐标
+  反变换回面板原生坐标（90° 旋转的显示由 LVGL 在 indev 里转回逻辑点），LVGL 收到的是页外坐标，
+  ⑥c/② 的鼓轨与触摸断言全红；修正后同一场景 308/0。该次 RED 的原始 transcript 未入库
+  （同会话内即修，`build.sh --clean` 之前的暂存区已被后续运行覆盖）。
 - **仍不能证明**：真实手指按压的手感/多点/长按/惯性；人眼读图（布局/可读性/观感对
   `third_party/sloop-fm1-go/screenshots/9.png`）——**人眼目检门禁保持 OPEN**。
