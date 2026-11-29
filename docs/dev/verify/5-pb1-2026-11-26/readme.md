@@ -864,3 +864,18 @@ DI-68 保持登记。这个结果比「警告」弱，不能据此宣称「任�
 见门禁表第 9 行与 `task-9-fix4-restore.txt`：入口 `F31869BB`、`autosave=1`、page=play、走带未启动且在流式输出；
 复位前后 `ENG MEM internal_min` 75,480 → 75,736B。`STORE AUTO ON` 在 RAM 已等于 `autosave_hash` 后发出，
 `autosave_writes` 仍为 0（没有伪造写）。
+
+### 最终 30 分钟 soak（最终固件 `4991421`）
+
+硬复位 → 30s → `python3 scripts/soak.py /dev/ttyACM0 --duration 1800 --interval 60`，FM-1 未接。
+
+| 项 | 读数 | 证据 |
+|---|---|---|
+| 时长 / 采样 | 1801s / 31 次（150 轮动作循环） | `task-9-soak3-stdout.log`（sha256 bc9e185451cd2df8…）、`task-9-soak3-transcript.log`（73c6799c205779da…）、`task-9-soak3-summary.txt` |
+| 内部堆 | 76,635 → 76,399B（净 −236B），min 75,280B（≥ 61,440） | 同上 |
+| 流式音频 | `xrun=0` 全程、`streaming=1` | 同上 |
+| 渲染占空比 | 窗口化 `duty_window` 最大 **14.02%**（上限 18.88%），末次累计 `duty_mean=13.96%` | 同上（本轮起按相邻采样窗口计算，见 `bbc25f4` 与 DI-63） |
+| 稳定性 | 无 panic / WDT / abort；KEY 增量与预期一致；收尾 STOP 后 2s 内 `playing=0` | 同上 |
+| 入口/出口 | `LIVEHASH F31869BB` 前后一致；启动 `App version: 4991421`、FM-1 `link=none` | `task-9-soak3-{boot,entry}.txt`（boot sha 1cce8b85e35f5eb5…） |
+
+`soak2` 是一次在终审修复前启动、被主控在中途停掉的预跑（固件将变，不是有效证据），其文件已删除；最终结论只以上表这一轮为准。
