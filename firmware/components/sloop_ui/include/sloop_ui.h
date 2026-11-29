@@ -437,9 +437,9 @@ esp_err_t sloop_ui_sound_scroll_set(int16_t y);                /* 持锁；钳�
  * ESP_ERR_NOT_ALLOWED = 锁定槽。*value 回填槽当前值（可 NULL）。持锁 */
 esp_err_t sloop_ui_sound_test_knob(uint16_t flat, int32_t dx, int32_t dy, bool press, int16_t *value);
 
-/* Sound 仪表盘的焦点与折叠（5B-1 Task 4，逻辑在 page_sound.c）。焦点槽恒为一个存在的槽：悬空的
- * 焦点（换轨/换引擎后描述符消失）按「扁平序里下一个可聚焦的槽，否则首个存在槽」重指；折叠卡片
- * 里的槽仍是焦点（± 与读数行照常），←/→ 跳过折叠卡片。滚动到可见与重排都在其后的 30ms 拍里。 */
+/* Sound 仪表盘的焦点与折叠（5B-1 Task 4，逻辑在 page_sound.c）。焦点槽悬空或被折叠时，按扁平序
+ * 移到下一个可聚焦的槽；无处可移而焦点槽仍存在（全部折叠）则保持焦点并拒绝编辑，焦点槽已不存在
+ * 才回退到首个存在槽。没有存在槽 ⇒ NONE。←/→ 跳过折叠卡片；滚动与重排在随后的 30ms 拍里。 */
 esp_err_t sloop_ui_sound_focus_get(uint16_t *flat, uint8_t *card, uint8_t *slot); /* 无锁；flat/card/slot 可 NULL */
 /* 写焦点并立即滚到可见（持锁）。flat 越界 ESP_ERR_INVALID_ARG；当前上下文不存在的槽
  * ESP_ERR_NOT_FOUND；页对象未建 ESP_ERR_INVALID_STATE；锁超时 ESP_ERR_TIMEOUT。 */

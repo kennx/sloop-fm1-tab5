@@ -49,7 +49,7 @@ lv_obj_t *page_sound_build(lv_obj_t *parent);
  * 焦点变化时滚进视口，并按需重绘选轨条与提示/读数行。末尾把状态交给选择器（page_sound_picker_tick：
  * 选中轨或它的声音变了 ⇒ 关闭选择器；键盘改过的高亮在此重绘）。 */
 void page_sound_update(const app_state_t *st, bool bank_visible);
-/* 页面销毁（组作用域 / 构建失败）：清控件指针、手势态、存在位图与焦点。 */
+/* 页面销毁（组作用域 / 构建失败）：清控件指针、手势态与存在位图；焦点和折叠位刻意保留到重建。 */
 void page_sound_forget(void);
 /* TAP 注入（页面区相对坐标）：选择器打开时落在其面板内 ⇒ page_sound_picker_tap（面板外照常往下）；
  * 命中选轨条第 k 格 ⇒ 发 CMD_SELECT_TRACK 并回

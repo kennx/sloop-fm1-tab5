@@ -287,11 +287,12 @@ static uint16_t focus_resolve(void)
     uint16_t next = f;
     if (f < SOUND_SLOT_TABLE_MAX && focus_ok(f)) return f;
     if (f >= SOUND_SLOT_TABLE_MAX) {
-        (void)sound_layout_first_present(s_present, &next);
+        if (!sound_layout_first_present(s_present, &next)) next = SOUND_SLOT_NONE;
     } else if (sound_layout_flat_move(s_present, collapsed_get(), (int16_t)f, 1, &next)) {
         /* 重指到下一个可聚焦的槽 */
     } else if (!present_bit(f)) {
-        (void)sound_layout_first_present(s_present, &next);
+        /* 全局描述符使现行页面不会零存在槽；守住未来全 absent/故障输入。LVGL 依赖使本层不进 layout host 测试。 */
+        if (!sound_layout_first_present(s_present, &next)) next = SOUND_SLOT_NONE;
     }
     /* 否则 = 全部折叠而焦点槽仍在：next 保持 f（R12：不动焦点，编辑惰性） */
     if (next != f) focus_set(next);
@@ -415,7 +416,8 @@ static void card_draw(lv_event_t *e)
             draw_ring(layer, cx, cy, UI_PANEL_HI, SLOT_ANGLE_START + SLOT_ANGLE_SPAN);
             int32_t arc = knob_value_to_arc(&sl->desc, sl->value);
             if (arc > 0) {
-                draw_ring(layer, cx, cy, UI_TEXT_DIM, SLOT_ANGLE_START + (arc * SLOT_ANGLE_SPAN) / KNOB_ARC_RANGE);
+                draw_ring(layer, cx, cy, flat == focus ? UI_ACCENT : UI_TEXT_DIM,
+                          SLOT_ANGLE_START + (arc * SLOT_ANGLE_SPAN) / KNOB_ARC_RANGE);
             }
         }
 
@@ -443,7 +445,8 @@ static void card_draw(lv_event_t *e)
  * 不写（拖动路径的锚点比对是同一条纪律）。 */
 static bool sound_slot_cmd(uint16_t flat, int16_t v, int16_t *applied)
 {
-    if (!s_ctx_valid || s_ctx.track != state_selected_track() || s_ctx.engine != state_selected_engine()) {
+    uint8_t selected = state_selected_track();
+    if (!s_ctx_valid || s_ctx.track != selected || s_ctx.engine != state_selected_engine()) {
         return false;
     }
     sound_slot_state_t *sl = &s_slot[flat];
@@ -459,7 +462,7 @@ static bool sound_slot_cmd(uint16_t flat, int16_t v, int16_t *applied)
         cmd.v = (uint16_t)v;
     } else {
         cmd.type = CMD_SET_PARAM;
-        cmd.a = state_selected_track();
+        cmd.a = selected;
         cmd.b = m->id;
         cmd.v = (uint16_t)v;
     }
@@ -887,11 +890,12 @@ void page_sound_update(const app_state_t *st, bool bank_visible)
          * 引擎槽值的变化是拖动本身造成的，不打断。 */
         if (!s_ctx_valid || ctx.track != s_ctx.track || ctx.engine != s_ctx.engine) s_drag_flat = -1;
         sound_ctx_t prev = s_ctx;
-        s_ctx = ctx;
         bool first = !s_ctx_valid;
-        s_ctx_valid = true;
+        s_ctx_valid = false;               /* 解析期间拒绝输入：槽位图与锁定态尚未完整发布 */
         if (first) memset(&prev, 0xFF, sizeof(prev)); /* 建页/重建后的首拍：整页 */
         resolve_slots(&ctx, &prev);
+        s_ctx = ctx;
+        s_ctx_valid = true;
     }
     /* 每拍只取值：变化的槽失效自己的矩形 */
     for (uint16_t flat = 0; flat < SOUND_SLOT_TABLE_MAX; flat++) {
