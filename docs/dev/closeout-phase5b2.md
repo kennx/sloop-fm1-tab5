@@ -1,8 +1,8 @@
 # 阶段 5B-2（Mixer 页）收口报告
 
 > 分支 `feat/phase5b2`（**未合 `dev` / `main`**，合并由编排执行）。受测固件 **`7f8e854`**（工作树干净，启动自报
-> `App version: 7f8e854`，无 `-dirty`；其后 `42cf1c0`/`0ebf528` 只动证据与 docs）；脚本 `6f29b62`（Mixer 场景按全局鼓音量取真值 +
-> 触摸回调链断言）。设备 Tab5 `/dev/ttyACM0`，ESP-IDF 5.5.5，target `esp32p4`。
+> `App version: 7f8e854`，无 `-dirty`；其后只有证据与 docs 提交，`git diff 7f8e854..HEAD -- firmware/ scripts/` 为空）；
+> 脚本 `6f29b62`（Mixer 场景按全局鼓音量取真值 + 触摸回调链断言）。设备 Tab5 `/dev/ttyACM0`，ESP-IDF 5.5.5，target `esp32p4`。
 > **状态：机器侧完成（2026-11-29）。** AGENTS §5.5 的全部机器门禁在**同一固件**上通过：clean 构建 ×3（0 警告）、八项 host +
 > 四项离线自测、烧录/启动、十一条注入场景 5,387 PASS / 0 FAIL、全量截屏矩阵 26 条目 / 135 锚点、182/182 两次全量自检、
 > 30 分钟 soak（`xrun=0`、窗口化占空比 13.53%）。
