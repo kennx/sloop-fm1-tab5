@@ -997,11 +997,15 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
   步骤：布局表加一行 X 宏（id/title/est + 8 槽）→ `PARAM_PAGE_COUNT` 与
   `app_page_t`/`APP_STATE_PAGES` 同步 → console 页名表 → 实测 est。
 
-## Sound 仪表盘（5B-1，进行中）
+## Sound 仪表盘（5B-1 ✅ 机器侧，2026-11-29）
 
 登记于 2026-11-26（设计依据：5B 规格 `docs/superpowers/specs/2026-11-26-phase5b-sound-mixer-device-design.md`
 §4.2、§5.2、§5.6）。纯数据层（`sound_layout.{h,c}`，Task 1）与页面骨架（`page_sound.{h,c}`，Task 2）
 已落地，槽的存在位图/值/锁定/拖动改值与 console 注入入口（`UI SOUND …`，Task 3）与键盘焦点 / 页级 ± / 选轨条 / 折叠 / 读数行（Task 4）与引擎 / 预置 / 鼓 kit 选择器（Task 6）也已接入。
+
+> **收口（2026-11-29，固件 `4991421`）**：五张族页已退役（Task 7）、`sound.sh` 场景与六态矩阵已接入（Task 8）；最终门禁与读数见
+> `docs/dev/closeout-phase5b1.md`。终审一轮补的读数：场景 ② `delta=7308B`、⑪ `池增量=7160B build_ms=12ms`、SEQ→SOUND `池剩余=12812B`、
+> 10 次 SOUND↔STEP 往返 Δ−20B、`internal_min=75,660B`；焦点槽值弧 = `UI_ACCENT`（`4991421` 才对齐，无专测锚点，DI-69）。
 
 - **卡片成员 = 纯数据表 `sound_layout.h`**（X 宏；每个成员 = 作用域 + 参数 id，顺序与分组照 Sloop Go `layout(pe0)`），
   描述符只提供值的形态（§9）。
