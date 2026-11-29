@@ -3,11 +3,12 @@
 > 阶段 5 / 5B-2「Mixer 页」证据包（任务链见 `docs/superpowers/plans/2026-11-29-5b2-mixer.md`，
 > 规格 `docs/superpowers/specs/2026-11-29-phase5b2-mixer-design.md`）。分支 `feat/phase5b2`，不合 `main`。
 > 设备 Tab5 `/dev/ttyACM0`（Task 0–4 与 Task 6），ESP-IDF 5.5.5，target `esp32p4`；门禁口径 AGENTS §5.5。
-> 本目录现有 Task 0–4 的原始日志/读数/截屏与 **Task 6 的设备全矩阵证据**（文件名前缀 `task-N-`；Task 6 见 §6）。
+> 本目录现有 Task 0–4 的原始日志/读数/截屏、**Task 6 的设备全矩阵证据**（文件名前缀 `task-N-`；Task 6 见 §6）
+> 与 **Task 8 的最终设备全矩阵 sweep**（HEAD `7f8e854`，见 §8）。
 > **Task 7（收口报告）与 30 分钟 soak（收口安排）尚未执行**，本包仍不是阶段收口证据。
-> **固件复跑范围（终审修复波 `6eac0fb` 后）**：`mixer`（308/0）、`sound`（430/0）、`nav`（539/0）、`sys`（359/0）与矩阵
-> `--pages mixer`（3/3）已在本固件复跑；**全矩阵 26 条目、`selftest-heap` 双跑、其余 7 条场景与 30 分钟 soak
-> 尚未在本固件复跑**（上一次绿在 `2fff055`）——收口前必须重跑，结果见 §8。
+> **固件复跑范围（终审修复波 `6eac0fb` 后）**：Task 8 已在 HEAD `7f8e854`（`App version: 7f8e854`，无 `-dirty`）
+> 的干净构建上跑完**完整门禁集**——构建 ×3、host 八套 + 四项离线自测、烧录/启动、十一条场景（复位锚定顺序）、
+> 全矩阵 26 条目、`selftest-heap` 双跑与收尾自证（§8）。**唯一未在本固件执行的是 30 分钟 soak**（收口执行）。
 > **人眼目检门禁仍未关闭**：Task 0–6 与终审修复波的全部截屏只做了脚本像素抽检，没有人眼看图
 > （Mixer 对照 `third_party/sloop-fm1-go/screenshots/9.png` 的布局/可读性/观感）；该门禁保持
 > **OPEN**，不得以机器侧绿色代替。
@@ -193,3 +194,102 @@
   （同会话内即修，`build.sh --clean` 之前的暂存区已被后续运行覆盖）。
 - **仍不能证明**：真实手指按压的手感/多点/长按/惯性；人眼读图（布局/可读性/观感对
   `third_party/sloop-fm1-go/screenshots/9.png`）——**人眼目检门禁保持 OPEN**。
+
+## 8. Task 8：最终设备全矩阵 sweep（2026-11-29，HEAD `7f8e854`）
+
+> 触发：`6eac0fb`（C1/C2 固件修复）与 `6f29b62`（Mixer 场景）之后，5B-2 只在部分门禁上复跑（§7）。
+> 本任务在**当前 HEAD 的干净构建**上把 AGENTS §5.5 的完整门禁集跑一遍，让收口能只引用一个固件。
+> 受测固件 = HEAD `7f8e854`；构建时工作树干净，`App version: 7f8e854`（**无 `-dirty`**）。
+> `67cbed4`/`7f8e854` 虽只动注释与文档，注释改动同样改变二进制，故本 sweep 的二进制与 §7 的
+> `6f29b62-dirty` 不是同一个 ELF（启动行 `ELF file SHA256: bc6a12da7…`）。
+> **30 分钟 soak 不在本任务范围**（编排侧下一步执行），其余门禁全部在本固件上重跑。
+> 设备 `/dev/ttyACM0`，FM-1 全程接在 USB-A（未操作）。
+
+### 8.1 执行顺序（照流水）
+
+| 步 | 动作 | 结果 |
+|---|---|---|
+| 1 | `scripts/build.sh --clean` | rc 0；编译警告 **0**；首遍只有 §5.5 豁免的提示对（`build.cmake:631` + `project.cmake:765`「Missing kconfig option」） |
+| 2 | `scripts/build.sh` ×2 | rc 0/0；各 22 行 no-op、**0 警告/0 CMake 提示** |
+| 3 | 八套 host 套件 | 8/8 rc 0（见 8.2） |
+| 4 | 四项离线自测 | 4/4 rc 0（matrix selftest 打印 `MATRIX 26 条目 / 13 页`） |
+| 5 | `scripts/flash.sh /dev/ttyACM0` | **3× `Hash of data verified`** |
+| 6 | esptool 硬复位 → 抓启动日志 | `App version: 7f8e854`、`UI 就绪: 13 页注册/1 已建`、内部堆 83,527B；fatal/abort/backtrace 0 |
+| 7 | **硬复位 + 30 s → `sound` 首跑** | **430 PASS / 0 FAIL**、`LIVEHASH 3617F675→3617F675`、⑪ `Δ=−48B` |
+| 8 | `mixer` → `nav` → `params` → `store` → `song` → `sys` → `sequence` → `synth` → `step_edit` → `transport`（同一次开机不中断） | **10/10 首跑 0 FAIL**，无 flake、无重跑 |
+| 9 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | **26 条目 / 13 页 / 135 锚点 / 0 FAIL / 0 复位重试** |
+| 10 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | **182/182 ×2**、`Δ=268/36B`、`internal_min` 最低 75,516B |
+| 11 | 硬复位 → `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` / 快照 | `LIVEHASH 3617F675`（= 入口基线，见 8.6）、autosave on 且 `autosave_hash` 一致 |
+
+### 8.2 门禁 → 命令 → 证据 → 结果
+
+| 门禁 | 命令 | 证据 | 结果 |
+|---|---|---|---|
+| 固件构建 | `scripts/build.sh --clean` + `scripts/build.sh` ×2 | `task-8-build.txt`、`task-8-build{1,2,3}.log` | ✅ rc 0/0/0；**编译警告 0/0/0**；首遍仅豁免提示对，后两遍 0 提示 |
+| host 八套 | `scripts/{host,state,knob,sound,seq,synth,editor-proto,usb-fm1}-test.sh` | `task-8-{host,state,knob,sound,seq,synth,editor-proto,usb-fm1}-test.log` | ✅ 全 rc 0：`ALL HOST TESTS PASSED (subset)`（**182 golden，0 changed / 0 gone**，CPU 超预算 0）、state **46/46**、knob **16/16**、sound **4/4**、seq + persist PASS、synth PASS、editor-proto **6/6**、usb-fm1 **5/5** |
+| 离线自测 | `soak-selftest.py`、`screenshot.py --selftest`、`screenshot_matrix.py --selftest`、`inject/snapshot-selftest.py` | `task-8-{soak,screenshot,matrix,snapshot}-selftest.log` | ✅ 4/4 rc 0；matrix selftest `MATRIX 26 条目 / 13 页` + 全套判定/联系表/CSV 往返断言通过 |
+| 烧录 / 启动 | `scripts/flash.sh /dev/ttyACM0`；esptool 硬复位抓 6,426B | `task-8-flash.log`、`task-8-boot.log` | ✅ 3× `Hash of data verified`；`App version: 7f8e854`、13 页注册、内部堆 83,527B；fatal/abort/backtrace/Guru/panic 计数 **0** |
+| 注入场景 ×11（复位锚定顺序） | 硬复位 + 30 s → `bash scripts/inject/<name>.sh /dev/ttyACM0`（顺序见表下） | `task-8-sweep-summary.txt`、`task-8-sweep-rc.txt`、`task-8-<name>-stdout.log`、`task-8-<name>-transcript.log` | ✅ **11/11 rc 0、5,387 PASS / 0 FAIL / 0 WARN**；11 条 runner 级 `LIVEHASH 3617F675→3617F675` |
+| 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | `task-8-matrix-full-stdout.txt`、`task-8-matrix-rc.txt`、`task-8-matrix-full/`（26 PNG + 10 联系表 + `matrix.csv`/`matrix.log`）、`task-8-{sound,mixer}-*.png` | ✅ **412 PASS / 0 FAIL**；26/26 解码、**锚点 135 个**、**复位重试 0**；逐条目 `LIVEHASH D7141C2A == 归一起点`、收口 `3617F675` 不变、autosave 回 `on` |
+| 自检堆 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `task-8-selftest-heap.txt`、`task-8-selftest-heap-transcript.log` | ✅ rc 0（323s）：run1 `Δ=268B`、run2 `Δ=36B`（门限 ≤1,024），两次 `182/182 identical=182 health_fail=0`；`internal_min` 最低 **75,516B**（≥61,440） |
+| 收尾自证 | 硬复位 → `STORE LIVEHASH`/`ENG MEM`/`FM1 STATUS`/`STORE STATS`/`ENG SNAP`/`STATE SNAP`/`UI MEM` | `task-8-restore.txt`、`task-8-restore-transcript.log` | ✅ 见 8.6 |
+| 已排除 | `soak.py --duration 1800` | — | 编排侧执行（本任务明文排除） |
+
+场景顺序（DI-71/DI-72 的复位锚定口径，**与 §6 相同**）：
+`sound` → `mixer` → `nav` → `params` → `store` → `song` → `sys` → `sequence` → `synth` → `step_edit` → `transport`。
+
+### 8.3 逐场景（同一次开机；`sound` 复位后首跑）
+
+| 场景 | PASS | FAIL | WARN | runner 级 LIVEHASH | 备注 |
+|---|---|---|---|---|---|
+| `sound` | 430 | 0 | 0 | `3617F675 → 3617F675` | ⑪ `41900 → 41852（Δ=−48B）`，单次最大下降 52B |
+| `mixer` | 308 | 0 | 0 | `3617F675 → 3617F675` | ⑧ `41840 → 41792（Δ=−48B）`，单次最大下降 48B（**无 flake**） |
+| `nav` | 539 | 0 | 0 | `3617F675 → 3617F675` | 13 页轮转 / 9 组 / 有序对 |
+| `params` | 402 | 0 | 0 | `3617F675 → 3617F675` | SOUND/SAMPLE 页眉、bank 行、别名 |
+| `store` | 937 | 0 | 0 | `3617F675 → 3617F675` | DI-68 无漂移（本轮**无** WARN） |
+| `song` | 359 | 0 | 0 | `3617F675 → 3617F675` | sections/chain/SONG REC |
+| `sys` | 360 | 0 | 0 | `3617F675 → 3617F675` | SELFTEST chip 内 182/182 |
+| `sequence` | 573 | 0 | 0 | `3617F675 → 3617F675` | 深度步/锁/录音/arranger |
+| `synth` | 820 | 0 | 0 | `3617F675 → 3617F675` | SAMPLE/DSYN/FM6P |
+| `step_edit` | 336 | 0 | 0 | `3617F675 → 3617F675` | 网格编辑 |
+| `transport` | 323 | 0 | 0 | `3617F675 → 3617F675` | 工具区 / 键盘 |
+
+- **计数与 §6 的差异（+5/条）不是断言放宽**：本轮入口调色板是 **palette=3**（不是 MONO），十一条场景共用的
+  R23 括号因此多走「归一 + 落盘 + 还原 + 落盘」5 条断言；`sound` 的 430 与 `nav` 的 539 与 §7 的
+  `6f29b62-dirty` 逐数相同，只有 `mixer` 因 C1/C2 的特性断言从 265 涨到 308。
+- **DI-71/DI-72 的池判据本轮都绿**（`sound` ⑪ −48B、`mixer` ⑧ −48B），因此没有重跑；阈值与断言未动。
+
+### 8.4 截屏矩阵
+
+- `412 PASS / 0 FAIL`、**26 条目 / 13 页**、**锚点 135 个**、**复位重试 0**、联系表 10 张。
+- 每条目后 `LIVEHASH D7141C2A == 归一起点`；收口 `STORE LIVEHASH 3617F675 == 起点 3617F675`、autosave 回 `on`。
+- 晋升的帧：六张 SOUND（`default`/`scrolled`/`collapsed`/`picker-engine`/`picker-preset`/`drum`）与三张 MIXER
+  （`default`/`muted`/`editing`）另存为顶层 `task-8-sound-*.png` / `task-8-mixer-*.png`，全量 38 个产物在
+  `task-8-matrix-full/`。
+
+### 8.5 自检堆
+
+- rc 0（323s）：run1 `before=76467 after=76199 delta=268`、run2 `before=76199 after=76163 delta=36`（门限 ≤1,024B）；
+  两次均 `result=PASS cases=182/182 identical=182`。
+- 观测到的 `internal_min` 最低 **75,516B**（≥61,440，余量约 14KB），收尾 `internal_free=76,163B`。
+
+### 8.6 收尾状态（硬复位后；`task-8-restore.txt`）
+
+- `STORE LIVEHASH 3617F675` —— 与 sweep / 矩阵入口基线逐位相同（场景与矩阵自身还原成立）。
+- `ENG MEM internal_free=76867 internal_min=75676 psram_free=30066432 psram_min=30066432`。
+- `FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=2 tx=2 drops=0 open_fail=0 midi_if=1
+  watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0`（FM-1 全程接在 USB-A，未操作）。
+- `STORE STATS … autosave=1 autosave_hash=3617F675 autosave_writes=0`（autosave 开且已落盘到当前工程）。
+- `ENG SNAP playing=0 bpm=137 sel=3`、四轨 `level=104 mute=0 armed=0 solo=0`；`STATE SNAP page=0
+  set_palette=3 set_dirty=0`（入口调色板 palette=3 已还原）；`UI MEM registered=13 built=1 sum_est=121856`。
+
+### 8.7 与 §6/§7 的差异与仍开放项
+
+| 项 | §6 / §7 | Task 8（本固件） | 说明 |
+|---|---|---|---|
+| 受测二进制 | `2fff055` / `6f29b62-dirty` | **`7f8e854`**（干净） | 收口引用此固件 |
+| 场景断言数 | 425/265/… | 430/308/… | 入口 palette=3 的 R23 括号 +5；`mixer` 另含 C1/C2 断言 |
+| `mixer` ⑧ | §6 首轮 1 FAIL（−156B） | **0 FAIL（−48B）** | 复位锚定顺序下未复现；DI-72 仍按「顺序只降低假红概率」记录 |
+| `store` DI-68 | 无 WARN | 无 WARN | — |
+| 30 分钟 soak | 未跑 | 未跑 | 编排侧执行 |
+| 人眼目检 | OPEN | **仍 OPEN** | 本任务只做脚本像素抽检；不得以机器侧绿色代替 |

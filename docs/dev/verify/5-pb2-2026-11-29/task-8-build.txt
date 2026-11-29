@@ -1,0 +1,9 @@
+构建三遍（HEAD 7f8e854，工作树干净；scripts/build.sh）
+
+pass 1 (scripts/build.sh --clean): rc=0  编译警告=0  CMake 提示=2  日志行=2505
+pass 2 (scripts/build.sh): rc=0  编译警告=0  CMake 提示=0  日志行=22
+pass 3 (scripts/build.sh): rc=0  编译警告=0  CMake 提示=0  日志行=22
+
+pass 1 的两条 CMake 提示 = §5.5 已知豁免（build.cmake:631 + project.cmake:765「Missing kconfig option」）；pass 2/3 为 22 行 no-op、0 提示。
+
+固件：sloop_fm1_tab5.bin 0x1c89f0 bytes（78% 分区空闲）
