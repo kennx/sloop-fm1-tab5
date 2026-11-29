@@ -38,19 +38,19 @@
 | `KEY ←/→` | 选轨（环绕，留在本页） | 既有 `TRACKS select track=` 回显 |
 | `KEY ↑/↓` | 选中轨电平 ±1 | `ENG SNAP trk` 可见 |
 | `KEY ENTER` | 等同 EDIT（选中轨 + 进 Sound） | 同上 |
-| `UI MIXER LEVEL <k>` | 读电平 | `UI MIXER LEVEL track=<k> value=<v>` |
+| `UI MIXER LEVEL <k>` | 读电平（**直接读 `st->core.trk[k].level`**；console 的 `PARAM <id>` 只作用于选中轨，不能用来读任意轨） | `UI MIXER LEVEL track=<k> value=<v>` |
 
 约束：
-- 所有写走既有 `CMD_SET_PARAM{a=k,b=P_LEVEL}` / `CMD_MUTE{a=k}` / `CMD_SOLO{a=k}` / `CMD_SELECT_TRACK{a=k}`（`sloop_state`），不新增状态层命令。
+- 所有写走既有 `CMD_SET_PARAM{a=k,b=P_LEVEL}` / `CMD_MUTE{a=k}` / `CMD_SOLO{a=k}` / `CMD_SELECT_TRACK{a=k}`（`sloop_state`），不新增状态层命令。注意 console 层：`PARAM <id> [v]` 只作用于**选中轨**，MUTE/SOLO 没有 console 命令（只有 `KEY` 的 Alt 组合）——`mixer.sh` 因此必须用 **TAP 走 UI 路径**触发写并把 `ENG SNAP trk` 当真值；`UI MIXER LEVEL` 直接读 `trk[k].level`。
 - 推子命中按整条带（x 命中 + y 在推子区）；不在推子区内的 y 不改变电平。
-- `TAP` 回显种类：标题沿用 `SLOOP_TAP_TRACK_CARD`；新增 `SLOOP_TAP_MIXER_LEVEL`/`MIXER_MUTE`/`MIXER_SOLO`/`MIXER_EDIT`（`sloop_ui.h` 追加，不重排既有枚举值）。
+- `TAP` 回显种类：标题沿用 `SLOOP_TAP_TRACK_CARD`（= 3）；新增 `SLOOP_TAP_MIXER_LEVEL`/`MIXER_MUTE`/`MIXER_SOLO`/`MIXER_EDIT` **从 40 起**（现有最后一项 `SLOOP_TAP_SOUND_PICK = 39`），只追加、不重排。
 - 键盘焦点模型：Mixer 页无槽焦点，←/→ 选轨、↑/↓ 调电平；`UI SOUND` 的焦点模型不受影响。
 
 ## 5. 页表、组与预算
 
 - 页 id：**沿用** `APP_PAGE_TRACKS`（1），页名 `mixer`，`tracks` 别名删除（`UI tracks` ⇒ `UI ERR page`；脚本与文档同步）。
 - 组表：`X(MIXER, APP_PAGE_TRACKS)` 取代 `X(TRACKS, …)`；其余组不变（DEVICE 组属 5B-3）。组签文字 `MIXER`。
-- 扁平序 14 页（5B-3 再加 DEVICE 前）：`PLAY → MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG → PROJECTS → PRESETS → SYSTEM`。
+- 扁平序 **13 页**（5B-2 保持页数不变；DEVICE 由 5B-3 追加为第 14 页）：`PLAY → MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG → PROJECTS → PRESETS → SYSTEM`。
 - 预算：**Mixer est 10,240**（512 对齐；实测 delta 必须 ≤ est）。对象：4 条 × 6 = 24（标题、电平文本、轨道、滑块、三按钮若单对象则合计；实施时以实测为准，若 24 对象超 est，第一退路是三条按钮并成一个自绘对象）。**不得抬 est、不得扩池**。
 - 有序对：`SEQ → MIXER`（组内首建）与 `SEQ → MIXER` 全建后的 `pool_free ≥ 4,096`；`UI step ↔ UI mixer` 预热后 5 轮往返 `pool_free` 首末差 ≤ 128B。
 
@@ -63,7 +63,7 @@
 
 ## 7. `mixer.sh` 断言（真值一律 `ENG SNAP`/`STATE SNAP`）
 
-⓪ 归一：停走带、轨 0、电平/静音/独奏/选轨按入口还原（沿用 5B-1 的入口快照模式，含异常清理）。① 结构：`UI MEM` 的 `page=1 title=MIXER est=10240`、`delta ≤ est`、`build_ms ≤ 100`。② 电平：`UI MIXER LEVEL <k>` 与 `ENG SNAP trk` 一致；对 k=0..3 各 TAP 推子 3 个高度（0/64/127）并回读。③ 点击高度映射：推子区顶部 = 127、底部 = 0、中点 ∈ {63,64}；区外 TAP 不改值。④ MUTE/SOLO 翻转与回读、选中轨样式。⑤ 标题选轨留在本页（`UI page=mixer`）。⑥ EDIT/ENTER 切到 Sound 且选中轨正确。⑦ 键盘 ←/→ 环绕、↑/↓ ±1。⑧ 池：`SEQ → MIXER` 过渡 ≥ 4,096、往返 ≤128B。⑨ 截屏 3 张。⑩ 有序对与 runner 级 `LIVEHASH` 入口==出口。
+⓪ 归一：停走带、轨 0、电平/静音/独奏/选轨按入口还原（沿用 5B-1 的入口快照模式，含异常清理）。⑧ 的往返判据先热身 2 组（Task 0 实测冷态首组 −496B 是框架文本缓存，预热后 3 组 5 轮为 −4/+88/−20B）。① 结构：`UI MEM` 的 `page=1 title=MIXER est=10240`、`delta ≤ est`、`build_ms ≤ 100`。② 电平：`UI MIXER LEVEL <k>` 与 `ENG SNAP trk` 一致；对 k=0..3 各 TAP 推子 3 个高度（0/64/127）并回读。③ 点击高度映射：推子区顶部 = 127、底部 = 0、中点 ∈ {63,64}；区外 TAP 不改值。④ MUTE/SOLO 翻转与回读、选中轨样式。⑤ 标题选轨留在本页（`UI page=mixer`）。⑥ EDIT/ENTER 切到 Sound 且选中轨正确。⑦ 键盘 ←/→ 环绕、↑/↓ ±1。⑧ 池：`SEQ → MIXER` 过渡 ≥ 4,096、往返 ≤128B。⑨ 截屏 3 张。⑩ 有序对与 runner 级 `LIVEHASH` 入口==出口。
 
 ## 8. 门禁与证据
 
