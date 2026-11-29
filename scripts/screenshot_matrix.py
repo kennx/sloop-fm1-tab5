@@ -857,10 +857,42 @@ def macro_selftest(r: Runner) -> None:
     r.run("ENG AUDIO", r"ENG AUDIO streaming=1")
 
 
+MIXER_PROBE_LEVEL = 64    # 帧锚点前提：轨道上段是 PANEL_HI、底段是 ACCENT（电平须在带中）
+
+
+def _mixer_level(r: Runner, track: int) -> int:
+    r.s.cmd(f"UI MIXER LEVEL {track}")
+    m = re.search(rf"UI MIXER LEVEL track={track} value=(\d+)", r.s.last)
+    if m is None:
+        raise inject.InjectError(f"UI MIXER LEVEL {track} 回显异常：{r.s.last.strip()!r}")
+    return int(m.group(1))
+
+
+def _mixer_probe_level(r: Runner, track: int) -> None:
+    """把轨 track 的电平固定成 MIXER_PROBE_LEVEL（`PARAM 0` 只写选中轨），条目后还原。
+
+    旧帧假设入口电平在带中：电平贴近端点时「上段 PANEL_HI」「底段 ACCENT」两个锚点会
+    落在滑块/空白上（muted 条目也共用同一前提）。"""
+    old = _mixer_level(r, track)
+    if old == MIXER_PROBE_LEVEL:
+        return
+    select_track(r, track)
+    r.trace.append(f"PARAM 0 {MIXER_PROBE_LEVEL}（电平探针归一，条目后还原 {old}）")
+    r.run(f"PARAM 0 {MIXER_PROBE_LEVEL}",
+          rf"PARAM track={track} id=0 value={MIXER_PROBE_LEVEL} applied={MIXER_PROBE_LEVEL} ")
+
+    def restore(rr: Runner) -> None:
+        select_track(rr, track)
+        rr.run(f"PARAM 0 {old}", rf"PARAM track={track} id=0 value={old} applied={old} ")
+
+    r.undo.append(restore)
+
+
 def macro_mixer_default(r: Runner) -> None:
-    """归一选轨 0（条带标题色 / EDITING 的判定前提）。"""
+    """归一选轨 0（条带标题色 / EDITING 的判定前提）+ 电平探针归一。"""
     select_track(r, 0)
     r.run("UI mixer", r"UI page=mixer \(1\)")
+    _mixer_probe_level(r, 0)
     time.sleep(0.15)
 
 
@@ -880,9 +912,11 @@ def _mixer_flag_restore(r: Runner, track: int, what: str, b: int) -> None:
 
 def macro_mixer_muted(r: Runner) -> None:
     """轨 1 静音（MUTE = UI_ERROR 底 + MUTED 文案）+ 轨 2 独奏（SOLO = UI_ACCENT 底）：
-    同一帧覆盖两种按钮样式；已开的那项不动，条目后把本次翻开的 TAP 回去。"""
+    同一帧覆盖两种按钮样式；已开的那项不动，条目后把本次翻开的 TAP 回去。电平探针与
+    default 同一前提（带中电平），这里同样归一。"""
     s = r.s
     r.run("UI mixer", r"UI page=mixer \(1\)")
+    _mixer_probe_level(r, 0)
     if _mixer_flag_state(r, 1, "mute") == 0:
         r.run("TAP %d %d" % inject.mixer_btn_xy(1, 0), r"-> MIXER mute track=1 value=1")
         r.undo.append(lambda rr: _mixer_flag_restore(rr, 1, "mute", 0))

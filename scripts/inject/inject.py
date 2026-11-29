@@ -588,7 +588,13 @@ MIXER_BTN_W = 88
 MIXER_BTN_PITCH = 104
 MIXER_LEVEL_ROW_Y = 72 + 92                           # 164：读数行（TAP 必须 miss）
 MIXER_FADER_BTN_GAP_Y = 72 + 528                      # 600：推子带与按钮行之间（miss）
-MIXER_STRIP_GAP_X = MIXER_STRIP_X0 + MIXER_STRIP_W + 8   # 640：通道条之间的 16px 缝
+MIXER_STRIP_GAP_X = MIXER_STRIP_X0 + MIXER_STRIP_W + 8   # 328：通道条之间的 16px 缝
+# 鼓轨（轨 3）的电平是全局 G_DRLVL（上游 core.h 的 G_DRLVL = 25；drums.c 的鼓总线增益读
+# song.g[G_DRLVL]，fx.c 只对 k < NPART 应用 P_LEVEL）——`ENG SNAP trk k=3 level` 读的是
+# 死参数 p[P_LEVEL]，不能作鼓轨电平真值。console：`PARAM GLOBAL 25`。
+G_DRLVL = 25
+MIXER_DRUM = 3
+MIXER_PROBE_LEVEL = 64      # 截屏/矩阵的帧锚点前提：轨道上段是 PANEL_HI、底段是 ACCENT
 
 
 def mixer_title_xy(k: int) -> tuple:
@@ -2127,19 +2133,51 @@ def key_with_layer(s: Session, layers: tuple, codes: tuple, held_mask: int, labe
         f"{label}: 按下期间 layer_held={'/'.join(held) or '缺'}（期望 {held_mask:#04x} → 0x00）")
 
 
+def param_global(s: Session, gid: int) -> int:
+    """`PARAM GLOBAL <id>`：全局参数（song.g[]）的真值（console 无 value 时只读回显）。"""
+    s.cmd(f"PARAM GLOBAL {gid}")
+    m = re.search(rf"PARAM GLOBAL id={gid} value=(-?\d+) ", s.last)
+    if m is None:
+        raise InjectError(f"PARAM GLOBAL {gid} 回显异常：{s.last.strip()!r}")
+    return int(m.group(1))
+
+
+def param_global_write(s: Session, gid: int, value: int) -> None:
+    """`PARAM GLOBAL <id> <value>`：经状态层 CMD_SET_GLOBAL 写全局参数（钳位在引擎）。"""
+    s.cmd(f"PARAM GLOBAL {gid} {value}")
+    s.expect(rf"PARAM GLOBAL id={gid} value={value} applied={value}\b",
+             f"写全局 {gid} 为 {value}")
+
+
+def eng_trk_level(s: Session, k: int) -> int:
+    """`ENG SNAP trk k` 的 level（= 该轨 p[P_LEVEL] 投影；鼓轨上这是死参数，仅用于
+    证明 Mixer 的鼓轨推子**不改**它）。"""
+    s.cmd("ENG SNAP")
+    m = re.search(rf"ENG SNAP trk k={k} \S+ \S+ level=(\d+) ", s.last)
+    if m is None:
+        raise InjectError(f"ENG SNAP 缺轨 {k} 的 level：{s.last.strip()[:160]!r}")
+    return int(m.group(1))
+
+
 def mixer_truth(s: Session) -> dict:
-    """`ENG SNAP` 四轨的 (level, mute, armed, solo)——引擎真值（写后下一拍落地）。"""
+    """四轨的 (level, mute, armed, solo)——引擎真值（写后下一拍落地）。
+
+    鼓轨（轨 3）的 level 取 `PARAM GLOBAL 25`（G_DRLVL）：`ENG SNAP trk k=3 level` 读的
+    是 `p[P_LEVEL]`，鼓总线的增益在上游读全局（drums.c），那个投影没人消费。"""
     s.cmd("ENG SNAP")
     rows = re.findall(r"ENG SNAP trk k=(\d) \S+ \S+ level=(\d+) mute=(\d) armed=(\d) solo=(\d)",
                       s.last)
     if len(rows) != 4:
         raise InjectError(f"ENG SNAP trk 行不完整（{len(rows)}/4）：{s.last!r}")
-    return {int(k): {"level": int(lv), "mute": int(m), "armed": int(a), "solo": int(so)}
-            for k, lv, m, a, so in rows}
+    out = {int(k): {"level": int(lv), "mute": int(m), "armed": int(a), "solo": int(so)}
+           for k, lv, m, a, so in rows}
+    out[MIXER_DRUM]["level"] = param_global(s, G_DRLVL)
+    return out
 
 
 def mixer_read_level(s: Session, k: int) -> int:
-    """`UI MIXER LEVEL <k>`：console 直读 trk[k].level（`PARAM` 只作用于选中轨）。"""
+    """`UI MIXER LEVEL <k>`：console 直读轨 k 的电平（轨 0–2 = `trk[k].level`、鼓轨 =
+    全局 `G_DRLVL`；`PARAM` 只作用于选中轨，逐轨读只能走这条）。"""
     s.cmd(f"UI MIXER LEVEL {k}")
     m = re.search(rf"UI MIXER LEVEL track={k} value=(\d+)", s.last)
     if m is None:
@@ -2207,7 +2245,11 @@ def mixer_others_same(s: Session, k: int, ref: dict, label: str) -> None:
 
 
 def mixer_write_level(s: Session, k: int, value: int) -> int:
-    """经状态层写电平（`PARAM` 只作用于选中轨 ⇒ 先标题选轨）并轮询落地。"""
+    """经状态层写电平并轮询落地：轨 0–2 走 `PARAM 0`（选中轨的 P_LEVEL），鼓轨走
+    `PARAM GLOBAL 25`（G_DRLVL——鼓总线增益在上游是全局参数）。"""
+    if k == MIXER_DRUM:
+        param_global_write(s, G_DRLVL, value)
+        return mixer_await_level(s, k, value)
     mixer_select(s, k)
     s.cmd(f"PARAM 0 {value}")
     s.expect(rf"PARAM track={k} id=0 value={value} applied={value} ", f"写轨 {k} 电平 {value}")
@@ -2224,6 +2266,16 @@ def mixer_flip(s: Session, k: int, what: str, b: int, want: int) -> int:
     return mixer_await_flag(s, k, what, want)
 
 
+def mixer_click(s: Session, xy: tuple, label: str) -> None:
+    """屏幕坐标点击（console `UI CLICK`）：临时 pointer indev → LVGL 命中测试 → CLICKED →
+    页面回调里的 page_mixer_tap。这是**物理触摸**那条链；`TAP` 直接调页面 hit-test，绕过
+    LVGL 回调（控件没接回调时 TAP 照样绿）。效果由调用方的 STATE/ENG/PARAM 断言证明。"""
+    x, y = xy
+    s.cmd(f"UI CLICK {x} {y}")
+    s.expect(rf"UI CLICK x={x} y={y}\b", label)
+    time.sleep(UI_TICK_S)  # 标题色/读数由下一拍 update 落地
+
+
 def mixer_fader_tap(s: Session, k: int, y: int, want, label: str) -> int:
     """TAP 推子：断言回显（want 的正则化形式）并轮询 `UI MIXER LEVEL` 落地后返回。"""
     echo = "(?:63|64)" if isinstance(want, tuple) else str(want)
@@ -2234,15 +2286,18 @@ def mixer_fader_tap(s: Session, k: int, y: int, want, label: str) -> int:
 
 
 def run_mixer(s: Session) -> None:
-    """③ MIXER（5B-2）：结构/池 → 推子高度映射 → MUTE/SOLO（TAP）→ GLO/SEL 层键 →
-    标题选轨 → EDIT/ENTER → 键盘 ←/→/↑/↓ → 池有序对与往返 → 3 张截屏；收口还原。
+    """③ MIXER（5B-2）：结构/池 → 推子高度映射（含鼓轨全局）→ MUTE/SOLO（TAP）→ GLO/SEL
+    层键 → 标题选轨 → EDIT/ENTER → **物理触摸（UI CLICK，LVGL 回调链）** → 键盘 ←/→/↑/↓
+    → 池有序对与往返 → 3 张截屏；收口还原。
 
-    真值一律 `ENG SNAP trk` / `UI MIXER LEVEL`（console 直读 `trk[k].level`）。MUTE/SOLO
-    没有 console 命令、`PARAM` 只作用于选中轨，故写路径一律 TAP（与控件回调同一动作函数，
-    写完等一拍让 `trk[]` 由 state_sync 落地）。入口快照（选中轨、页、四轨 level/mute/solo）
-    在归一之前拍，`try/finally` 还原——断言不过、InjectError、截屏复位重跑都走到；
-    autosave 在场景内关闭、收口恢复入口值。runner 级 `LIVEHASH` 入口==出口另由收口按
-    入口哈希自证。"""
+    真值：轨 0–2 用 `ENG SNAP trk` / `UI MIXER LEVEL`（console 直读 `trk[k].level`）；
+    **鼓轨（轨 3）用 `PARAM GLOBAL 25`（G_DRLVL）**——鼓总线增益在上游读全局，鼓轨的
+    `P_LEVEL` 是死参数（drums.c），`ENG SNAP trk k=3 level` 只用来证明推子没动它。
+    MUTE/SOLO 没有 console 命令、`PARAM` 只作用于选中轨，故写路径走 TAP/`UI CLICK`
+    （与控件回调同一动作函数，写完有界轮询让 `trk[]`/`g[]` 落地）。入口快照（选中轨、
+    页、四轨 level/mute/solo）在归一之前拍，`try/finally` 还原——断言不过、InjectError、
+    截屏复位重跑都走到；autosave 在场景内关闭、收口恢复入口值。runner 级 `LIVEHASH`
+    入口==出口另由收口按入口哈希自证。"""
     s.cmd("UI")
     m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
     entry_page = (m.group(1), m.group(2))
@@ -2315,8 +2370,19 @@ def run_mixer(s: Session) -> None:
             f"① MIXER 组 built={g['built']} sum_est={g['sum_est']}（期望 1 / {MIXER_EST:,}）")
         (s.ok if 0 < g["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"① MIXER build_ms={g['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+        # 退役页名门禁（5B-2 文档写明的契约）：`tracks` 别名已删 ⇒ UI ERR page（非零），
+        # 随后回到 MIXER（页名表优先于旧别名）
+        s.cmd("UI tracks")
+        s.expect(r"UI ERR page\b", "① UI tracks（退役页名）⇒ UI ERR page")
+        s.cmd("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", "① UI tracks 拒绝后 UI mixer 回 MIXER")
 
         # ---------- ② 电平：推子顶/中/底 × 四轨；回显 + 回读 + 扇出 + 选中轨 ----------
+        # 鼓轨（轨 3）的 P_LEVEL 是死参数：先记下 p[P_LEVEL] 投影，② 末证明推子没动它；
+        # 鼓轨电平真值一律读全局（PARAM GLOBAL 25 = G_DRLVL）。
+        drum_p0 = eng_trk_level(s, MIXER_DRUM)
+        g_before = param_global(s, G_DRLVL)
+        s.ser.note(f"② 鼓轨入口：p[P_LEVEL]={drum_p0}（死参数）、G_DRLVL={g_before}")
         for k in range(4):
             ref = mixer_truth(s)            # 本轨三次 TAP 前：其余三轨的真值（扇出判据）
             for label, y, want in (("顶", MIXER_TRACK_TOP, 127),
@@ -2326,15 +2392,24 @@ def run_mixer(s: Session) -> None:
                 ok = got == want if isinstance(want, int) else want[0] <= got <= want[1]
                 (s.ok if ok else s.fail)(
                     f"② 轨 {k} 推子{label} ⇒ LEVEL={got}（期望 {want}）")
+                if k == MIXER_DRUM:
+                    # 独立回读全局：证明这次推子写的是 song.g[G_DRLVL]（P_LEVEL 没人读）
+                    gl = param_global(s, G_DRLVL)
+                    (s.ok if ok and gl == got else s.fail)(
+                        f"② 轨 3 推子{label} ⇒ PARAM GLOBAL {G_DRLVL}={gl}"
+                        f" == UI MIXER LEVEL={got}（鼓轨电平是全局，不是 P_LEVEL）")
                 # 规格 §4：TAP 推子同时选中该轨（非选中条上按也必须切过来）
                 s.cmd("STATE SNAP")
                 s.expect_int(r"selected_track=(\d+)", k, f"② 轨 {k} 推子{label} 选中该轨")
                 mixer_others_same(s, k, ref, f"② 轨 {k} 推子{label}")
+        (s.ok if eng_trk_level(s, MIXER_DRUM) == drum_p0 else s.fail)(
+            f"② 鼓轨推子不改 ENG SNAP trk 3 level（p[P_LEVEL] 仍在 {drum_p0}）")
         truth = mixer_truth(s)
         for k in range(4):
             lv = mixer_read_level(s, k)
+            src = f"PARAM GLOBAL {G_DRLVL}" if k == MIXER_DRUM else "ENG SNAP trk level"
             (s.ok if truth[k]["level"] == lv else s.fail)(
-                f"② 轨 {k} UI MIXER LEVEL={lv} == ENG SNAP trk level={truth[k]['level']}")
+                f"② 轨 {k} UI MIXER LEVEL={lv} == {src}={truth[k]['level']}")
 
         # ---------- ③ 映射：边距钳位 / 推子区外不改值 ----------
         got = mixer_fader_tap(s, 1, MIXER_FADER_Y + 8, 127, "③ 可见轨道上方边距 → 127")
@@ -2342,7 +2417,7 @@ def run_mixer(s: Session) -> None:
         got = mixer_fader_tap(s, 1, MIXER_FADER_Y + MIXER_FADER_H - 8, 0, "③ 可见轨道下方边距 → 0")
         (s.ok if got == 0 else s.fail)(f"③ 下方边距钳位 LEVEL={got}（期望 0）")
         before = mixer_read_level(s, 1)
-        outside = (("页面区外（通道条间缝）", (MIXER_STRIP_GAP_X, MIXER_TRACK_MID)),
+        outside = (("通道条间缝（页内、条外）", (MIXER_STRIP_GAP_X, MIXER_TRACK_MID)),
                    ("读数行", (mixer_fader_xy(1, 0)[0], MIXER_LEVEL_ROW_Y)),
                    ("推子带与按钮行之间", (mixer_fader_xy(1, 0)[0], MIXER_FADER_BTN_GAP_Y)),
                    ("按钮间空隙", (MIXER_STRIP_X0 + MIXER_STRIP_PITCH + MIXER_BTN_W + 8,
@@ -2471,6 +2546,47 @@ def run_mixer(s: Session) -> None:
         s.cmd("UI mixer")
         s.expect(r"UI page=mixer \(1\)", "⑥ ENTER 后回 MIXER")
 
+        # ---------- ⑥c 物理触摸：LVGL 命中测试 → CLICKED → 页面回调（`UI CLICK`） ----------
+        # `TAP` 直接调页面 hit-test（不经 LVGL 回调），证明不了控件接线；`UI CLICK` 用临时
+        # pointer indev 把同一屏幕坐标的按下+松手喂给 LVGL，走物理触摸那条链。
+        s.ser.note("⑥c UI CLICK：临时 pointer indev → LVGL 命中测试 → CLICKED → page_mixer_tap")
+        s.cmd("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", "⑥c UI mixer")
+        mixer_click(s, mixer_title_xy(2), "⑥c 点击标题 track=2")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"selected_track=(\d+)", 2, "⑥c 点击标题 ⇒ selected_track=2")
+        g0 = param_global(s, G_DRLVL)
+        mixer_click(s, mixer_fader_xy(MIXER_DRUM, MIXER_TRACK_TOP), "⑥c 点击鼓轨推子顶")
+        got = mixer_await_level(s, MIXER_DRUM, 127)
+        (s.ok if got == 127 else s.fail)(f"⑥c 点击鼓轨推子顶 ⇒ G_DRLVL={got}（期望 127）")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"selected_track=(\d+)", MIXER_DRUM, "⑥c 点击推子选中轨 3")
+        gl = param_global(s, G_DRLVL)
+        (s.ok if gl == 127 else s.fail)(
+            f"⑥c 点击后的 PARAM GLOBAL {G_DRLVL}={gl}（{g0} → 127：写的是 song.g[25]）")
+        mute0 = mixer_truth(s)[1]["mute"]
+        mixer_click(s, mixer_btn_xy(1, 0), "⑥c 点击 MUTE track=1")
+        got = mixer_await_flag(s, 1, "mute", 1 - mute0)
+        (s.ok if got == 1 - mute0 else s.fail)(
+            f"⑥c 点击 MUTE ⇒ ENG SNAP mute={got}（期望 {1 - mute0}）")
+        mixer_click(s, mixer_btn_xy(1, 0), "⑥c 再点 MUTE track=1")
+        got = mixer_await_flag(s, 1, "mute", mute0)
+        (s.ok if got == mute0 else s.fail)(f"⑥c 再点 MUTE ⇒ mute 回 {mute0}")
+        # 按钮间缝：LVGL 命中页背景（没有可点击对象、没有回调）⇒ 状态不变
+        gap_x = MIXER_STRIP_X0 + MIXER_BTN_W + 8
+        before = mixer_truth(s)
+        s.cmd(f"UI CLICK {gap_x} {MIXER_BTN_Y}")
+        s.expect(rf"UI CLICK x={gap_x} y={MIXER_BTN_Y}\b", "⑥c 点击按钮缝（无对象）")
+        after = mixer_truth(s)
+        (s.ok if all(after[k] == before[k] for k in range(4)) else s.fail)(
+            "⑥c 按钮缝点击不改四轨 level/mute/armed/solo")
+        mixer_click(s, mixer_btn_xy(1, 2), "⑥c 点击 EDIT track=1")
+        nav_wait_page(s, "sound", 6, "⑥c 点击 EDIT 异步切 SOUND")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"selected_track=(\d+)", 1, "⑥c EDIT 后 selected_track=1")
+        s.cmd("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", "⑥c 回 MIXER")
+
         # ---------- ⑦ 键盘 ←/→ 环绕、↑/↓ ±1 与 0/127 钳位 ----------
         mixer_select(s, 0)
         sound_keys(s, (SOUND_KEY_LEFT,), "⑦ ←（0 → 3 环绕）")
@@ -2495,6 +2611,15 @@ def run_mixer(s: Session) -> None:
         sound_keys(s, (SOUND_KEY_DOWN,), "⑦ ↓（已在 0）")
         got = mixer_await_level(s, 0, 0)
         (s.ok if got == 0 else s.fail)(f"⑦ 0 下钳位 ⇒ LEVEL={got}（期望 0）")
+        # 鼓轨 ↑/↓ 与推子同一真值：写全局 G_DRLVL（不是死参数 P_LEVEL）
+        mixer_select(s, MIXER_DRUM)
+        mixer_write_level(s, MIXER_DRUM, 64)
+        sound_keys(s, (SOUND_KEY_UP,), "⑦ 鼓轨 ↑")
+        got = mixer_await_level(s, MIXER_DRUM, 65)
+        (s.ok if got == 65 else s.fail)(f"⑦ 鼓轨 ↑ ⇒ G_DRLVL={got}（期望 65）")
+        sound_keys(s, (SOUND_KEY_DOWN,), "⑦ 鼓轨 ↓")
+        got = mixer_await_level(s, MIXER_DRUM, 64)
+        (s.ok if got == 64 else s.fail)(f"⑦ 鼓轨 ↓ ⇒ G_DRLVL 回 {got}（期望 64）")
 
         # ---------- ⑧ 池：SEQ → MIXER 过渡峰值；STEP ↔ MIXER 往返（热身 2 组） ----------
         s.cmd("UI step")
@@ -2547,6 +2672,10 @@ def run_mixer(s: Session) -> None:
                 if cur[k][what] != base[k][what]:
                     mixer_flip(s, k, what, b, base[k][what])
         mixer_select(s, 0)
+        # 帧锚点假定电平在带中（轨道上段 = PANEL_HI、底段 = ACCENT）：写固定 64；
+        # 收口（restore）核对四轨回入口值，故这里不复原
+        if mixer_read_level(s, 0) != MIXER_PROBE_LEVEL:
+            mixer_write_level(s, 0, MIXER_PROBE_LEVEL)
         time.sleep(0.1)  # ≥3 拍：脏检查刷新标题色/按钮底色/推子
         img = s.capture("default")
         k0x = MIXER_STRIP_X0
