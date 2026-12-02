@@ -1,0 +1,13 @@
+# RED: knob_test.c (new) against pre-Task-2 ui_nav.h + sloop_state.h
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui/test/knob_test.c: In function ‘case_layout_pages’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui/test/knob_test.c:424:44: error: ‘APP_PAGE_DEVICE’ undeclared (first use in this function); did you mean ‘APP_PAGE_VOICE’?
+  424 |     check_ll("DEVICE 页 id（追加在末尾）", APP_PAGE_DEVICE, 19);
+      |                                            ^~~~~~~~~~~~~~~
+      |                                            APP_PAGE_VOICE
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui/test/knob_test.c:424:44: note: each undeclared identifier is reported only once for each function it appears in
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui/test/knob_test.c: In function ‘case_nav_groups’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui/test/knob_test.c:733:78: error: ‘APP_PAGE_DEVICE’ undeclared (first use in this function); did you mean ‘APP_PAGE_VOICE’?
+  733 |         APP_PAGE_SONG, APP_PAGE_PROJECTS, APP_PAGE_PRESETS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE,
+      |                                                                              ^~~~~~~~~~~~~~~
+      |                                                                              APP_PAGE_VOICE
+rc=1
