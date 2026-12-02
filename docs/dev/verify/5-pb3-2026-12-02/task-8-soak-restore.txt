@@ -1,0 +1,9 @@
+FM1 STATUS
+FM1 STATUS link=none vid=0x0000 pid=0x0000 product=- rx=0 tx=0 drops=0 open_fail=0 watch=0 info=no proto=- version=- need_upgrade=0
+sloop>  STORE LIVEHASH
+LIVEHASH 60F6F1F0
+sloop>  ENG MEM
+ENG MEM internal_free=75931 internal_min=74732 psram_free=30066604 psram_min=30066604
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=60F6F1F0 autosave_writes=1 last_xrun=0 last_save_ms=71
+sloop>  

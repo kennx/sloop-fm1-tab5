@@ -2,8 +2,8 @@
 
 > 分支 `feat/phase5b3`（从 `dev` `4a0c4cc` 拉出；**未合 `dev` / `main`**，合并由编排执行）。设备 Tab5 `/dev/ttyACM0`，
 > ESP-IDF 5.5.5，target `esp32p4`。
-> **状态：机器侧完成（2026-12-03），附两条保留**——① 30 分钟 soak **结果待填**（主控在最终固件 `9ce6688`、FM-1 未接条件下
-> 起跑，§2 的 soak 行是占位）；② 最终固件 `9ce6688` **尚未在 FM-1 已接条件下复验**（需操作员插回 FM-1，§2.1）。
+> **状态：机器侧完成（2026-12-03），附两条保留**——① 30 分钟 soak ✅ PASS（最终固件 `9ce6688`、FM-1 未接：1801s / 31 采样、
+> `xrun=0`、窗口化占空比最大 13.35%、无 panic/WDT），但 **soak 会改动工作工程**（入口 `2DC52C3F` → 出口 `60F6F1F0`、`autosave_writes=1`，见 DI-75）；② 最终固件 `9ce6688` **尚未在 FM-1 已接条件下复验**（需操作员插回 FM-1，§2.1）。
 > 已接条件的全矩阵跑在 `2f6444a`（DI-74 修复固件）上，终审修复波 `241fbda` 只复跑了受影响的五条场景。
 > 证据：`docs/dev/verify/5-pb3-2026-12-02/`（`readme.md` §3 = 已接全矩阵、§4 = 终审修复波、§5 = 未接修复波）、
 > `docs/dev/verify/5-pb3-di74-2026-12-03/`（DI-74 根因与修复）、`docs/dev/verification-log.md`。
@@ -67,8 +67,8 @@
 | 矩阵 `--pages device`（FM-1 未接，`9ce6688`） | `python3 scripts/screenshot_matrix.py /dev/ttyACM0 --pages device` | `task-7-fix-matrix-device-stdout.log`、`task-7-fix-matrix-device/` | ✅ rc 0：**`device-no-link` PASS（11 锚点）**、`device-connected` SKIP（`needs link=ready`）；收口 LIVEHASH == 起点 |
 | 设备自检堆 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `task-5b-selftest-heap.txt`、`task-5b-selftest-heap-transcript.log` | ✅ rc 0（323s）：两次 `182/182 identical=182`，Δ 260 / 44B（≤1,024）；`internal_min` 最低 **74,640B**（≥61,440） |
 | 入口还原 | 复位后 `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` / `UI MEM` | `task-5b-restore.txt`、`task-6-restore.txt`、`task-7-fix-restore.txt` | ✅ `2DC52C3F`（= sweep 入口）、autosave on、palette=0、四工程槽与 32 预置槽 EMPTY、14 页仅 PLAY 已建、`set_dirty=0` |
-| 阶段收口 soak（固件 `9ce6688`，FM-1 未接，硬复位 + 30s） | `soak.py --duration 1800 --interval 60` | **待填** | **待填（主控在 soak 结束后补）** |
-| 入口还原（soak 后） | 复位后 `STORE LIVEHASH` 等 | **待填** | **待填（主控在 soak 结束后补）** |
+| 阶段收口 soak（固件 `9ce6688`，FM-1 未接，硬复位 + 30s） | `soak.py --duration 1800 --interval 60` | `task-8-soak-{stdout,transcript,summary,boot,entry,reset,restore}.*` | **✅ PASS（固件 `9ce6688`、FM-1 未接；1801s/31 采样，堆 76,147→75,903B，xrun=0，窗口化占空比最大 13.35%，无 panic/WDT；证据 `5-pb3-2026-12-02/task-8-soak-*`）** |
+| 入口还原（soak 后） | soak 结束后读 `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` | `task-8-soak-restore.txt` | ⚠️ 出口 `LIVEHASH 60F6F1F0` ≠ 入口 `2DC52C3F`（soak 自身改动工程，`autosave_writes=1`、`autosave_hash=60F6F1F0`）；FM-1 仍 `link=none`；`internal_free=75,931 / min 74,732`——soak 不保证入口==出口，见 DI-75 |
 | `9ce6688` 已接条件复验 | 插回 FM-1 → `device.sh` + 矩阵 `--pages device`（建议整轮） | **待填** | ⏳ 待操作员；见 §2.1 |
 | UI 视觉（机器侧） | 矩阵锚点 + `device.sh` ④ 像素探针 | `task-5b-matrix-full/device-connected.png`、`task-7-fix-matrix-device/device-no-link.png` | ✅ 机器侧通过；**人眼目检仍 OPEN（§7.1）** |
 | 联动协议 | `fm1-smoke.py` | `task-5b-fm1-smoke-selftest.log` rc 0 | ⏳ 5B-3 未触碰 `usb_fm1` / `editor_proto`（分支 diff 为空）；步骤 5–7 仍沿用 5B-1 的「待操作员」 |
