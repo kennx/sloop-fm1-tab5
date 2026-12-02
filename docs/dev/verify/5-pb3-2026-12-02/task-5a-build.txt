@@ -1,0 +1,7 @@
+# 5B-3 Task 5a 构建（HEAD ef2e9e5，工作树无 tracked 改动）
+git describe: ef2e9e5
+build1 (--clean): rc=0 lines=2512 compiler-warnings=0 kconfig-hints=2
+build2 (incremental): rc=0 lines=23 compiler-warnings=0 kconfig-hints=0
+build3 (incremental): rc=0 lines=23 compiler-warnings=0 kconfig-hints=0
+pass 1 的两条 CMake 提示 = AGENTS §5.5 已知豁免对（build.cmake:631 + project.cmake:765 Missing kconfig option）；passes 2/3 0 警告 0 提示
+ELF 内 App version 串: ef2e9e5（无 -dirty）

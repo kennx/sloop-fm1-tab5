@@ -1,0 +1,2280 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 8EBCC64B
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=3 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=3 theme_on=0 → MONO（像素探针前提）
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (499180) sloop_ui: 页面构建 page=MIXER(1) 池增量=7428B 预算=10240B 池剩余=40636B 耗时=10ms
+I (499180) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=12ms
+I (499180) sloop_ui: 页面构建 page=PLAY(0) 池增量=2384B 预算=3072B 池剩余=40472B 耗时=3ms
+I (499180) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=5ms
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SAVE
+I (499460) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 sys 开始
+# [inject] sys 场景开始：① 归一（AUTO OFF / 停走带 / ENG AUDIO ON）
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  ENG AUDIO ON
+ENG AUDIO streaming=1 xrun=0 OK
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] ① settings 生效副本：SET → dirty → SAVE → 硬复位 → INFO
+STORE SETTINGS SET palette 2
+STORE SETTINGS SET palette=2 dirty=1
+sloop>  I (500120) sloop_ui: 页面构建 page=MIXER(1) 池增量=7392B 预算=10240B 池剩余=40620B 耗时=11ms
+I (500120) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (500130) sloop_ui: 页面构建 page=PLAY(0) 池增量=2424B 预算=3072B 池剩余=40444B 耗时=4ms
+I (500130) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SAVE
+I (500470) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (306) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (485) cpu_start: Multicore app
+I (1436) esp_psram: SPI SRAM memory test OK
+I (1452) cpu_start: Pro cpu start user code
+I (1452) cpu_start: cpu freq: 360000000 Hz
+I (1453) app_init: Application information:
+I (1453) app_init: Project name:     sloop_fm1_tab5
+I (1453) app_init: App version:      6f1b518-dirty
+I (1453) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1453) app_init: ELF file SHA256:  6ace91642...
+I (1454) app_init: ESP-IDF:          v5.5.5
+I (1454) efuse_init: Min chip rev:     v1.0
+I (1454) efuse_init: Max chip rev:     v1.99 
+I (1454) efuse_init: Chip rev:         v1.3
+I (1455) heap_init: Initializing. RAM available for dynamic allocation:
+I (1455) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1455) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1455) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1456) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1456) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1456) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1458) spi_flash: detected chip: generic
+I (1458) spi_flash: flash io: dio
+I (1458) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1459) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1460) main_task: Started on CPU0
+I (1460) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1460) main_task: Calling app_main()
+I (1460) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1460) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1460) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1480) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1480) LVGL: Starting LVGL task
+I (1480) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1990) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1990) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1990) st7123: version: 1.0.2
+I (3010) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3010) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3010) ST7123: Touch panel create success, version: 1.0.2
+I (3010) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3160) M5Stack Tab5: Setting LCD backlight: 100%
+I (3160) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3160) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4160) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4160) sloop_tab5: keyboard: OK (0x6D)
+W (4160) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4170) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4180) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4180) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4180) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4190) ES8388: Start on mode:2
+I (4190) Adev_Codec: Open codec device OK
+
+sloop>  I (4190) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4210) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385828 base=0x97000 span=0x68000
+
+sloop>  I (4240) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4240) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4250) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4250) sloop_store: settings: flash palette=2 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4250) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4250) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4250) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4260) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4290) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85951 -> 83739 字节
+
+sloop>  I (4290) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83739 -> 83383 字节
+I (4290) sloop_tab5: UI 启动前内部堆剩余 83383 字节
+I (4310) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4310) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4310) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83383 字节
+
+sloop>  I (4330) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4500) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4500) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] 固件 App version=6f1b518-dirty / 主机 HEAD=fbee5c1（不一致：见上注记）
+STORE AUTO OFF
+STORE AUTO off
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  I (4670) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4670) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4670) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4680) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4680) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4680) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76703 -> 76323
+I (4680) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4680) fm1_session: WATCH 完成: on=3
+# [inject] ①b RAW settings 往返：88B PER3 → 落盘 + 重载；工程槽 A 的 RAM 缓存不受影响
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=2 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE PROJ HASH 0
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ SAVE 0
+PROJ 0 SAVED hash=8EBCC64B
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  # [inject] ①b 上传歌曲 count=2 loop=1（起点 count=3 loop=0）
+STORE RAW BEGIN 64
+STORE RAW BEGIN len=64
+sloop>  STORE RAW A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5
+STORE RAW received=64
+sloop>  STORE RAW END settings 0
+W (5680) sloop_store: 歌曲设置对象损坏（magic/长度不认识）：保持默认歌曲 count=4 loop=0
+I (5680) sloop_store: SYN kit: 工厂默认（settings len=64）
+I (5680) sloop_store: settings: 默认 palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+W (5680) sloop_store: RAW settings 之后歌曲重载: ESP_ERR_INVALID_ARG（落默认歌曲）
+STORE RAW END settings 0 saved len=64
+sloop>  I (5720) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=10ms
+I (5720) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (5730) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=4ms
+I (5730) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=invalid len=64 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE RAW BEGIN 88
+STORE RAW BEGIN len=88
+sloop>  STORE RAW 33524550010000000000000000000000354E415002030405060708090A0B0C0D0001000106020304050101010101010102010000010200030204030400040104020403040004010402040304000401040204030400000000
+STORE RAW received=88
+sloop>  STORE RAW END settings 0
+I (6280) sloop_store: 歌曲设置: 来源=1 count=2 loop=1
+I (6280) sloop_store: SYN kit: 工厂默认（settings len=88）
+I (6280) sloop_store: settings: flash palette=1 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+STORE RAW END settings 0 saved len=88
+sloop>  I (6320) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=11ms
+I (6320) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (6330) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=3ms
+I (6330) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=6ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=88 side=1 palette=1 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=88 side=1 count=2 loop=1
+sloop>  STORE SONG
+STORE SONG count=2 loop=1 dirty=0
+SONG 0 scene=1 bars=2
+SONG 1 scene=0 bars=3
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  STORE SONG SAVE
+I (6870) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SONG SAVED len=1552 side=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=1552 side=1 count=2 loop=1
+sloop>  # [inject] 收口：槽 A 先回起点状态，再恢复 palette/歌曲顺序 + SAVE；AUTO ON
+STORE PROJ ERASE 0
+PROJ 0 ERASED
+sloop>  STORE SONG SET 3 0 0:4 1:4 2:4
+STORE SONG SET count=3 loop=0 dirty=1
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (7260) sloop_ui: 页面构建 page=MIXER(1) 池增量=7360B 预算=10240B 池剩余=40636B 耗时=10ms
+I (7260) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (7270) sloop_ui: 页面构建 page=PLAY(0) 池增量=2500B 预算=3072B 池剩余=40456B 耗时=5ms
+I (7270) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS SAVE
+I (7460) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  # [inject] ② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SAVE
+I (7920) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  UI system
+I (8030) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5472B 预算=10240B 池剩余=42516B 耗时=9ms
+I (8040) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=13ms
+UI page=system (14)
+sloop>  UI MEM
+UI MEM pool_used=17364 pool_free=45072 pool_total=62436 registered=14 built=1 failed=0 sum_est=124928 reserve=-62492 group=SYS lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=7
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=0
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=5472 build_ms=13
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5472 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI TAB sys
+UI TAB SYS page=system (14)
+sloop>  UI SUB 0
+UI SUB 0 page=system (14)
+sloop>  UI SUB 2
+UI ERR sub 2
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sys-20261202-210748-system.png
+SCR
+I (8970) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+# [inject] ABOUT 版本行：App version='6f1b518-dirty'（启动日志）；第 1 行文字 x 25..201（177px），第 2 行像素 317
+# [inject] ③ SYSTEM 行编辑：COLOR/ZOOM/BRIGHT/LIGHTS/VOLUME/OUTPUT/LOWCUT/RESO + 键盘
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SET theme_on 1
+STORE SETTINGS SET theme_on=1 dirty=1
+sloop>  I (25520) sloop_ui: 页面构建 page=PLAY(0) 池增量=2392B 预算=3072B 池剩余=42636B 耗时=5ms
+I (25520) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (25530) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5392B 预算=10240B 池剩余=42312B 耗时=8ms
+I (25540) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=10ms
+STORE SETTINGS SET zoom 0
+STORE SETTINGS SET zoom=0 dirty=1
+sloop>  STORE SETTINGS SET lights 0
+STORE SETTINGS SET lights=0 dirty=1
+sloop>  STORE SETTINGS SET lowcut 0
+STORE SETTINGS SET lowcut=0 dirty=1
+sloop>  STORE SETTINGS SET reso 0
+STORE SETTINGS SET reso=0 dirty=1
+sloop>  DISP BRIGHT 100
+I (26040) M5Stack Tab5: Setting LCD backlight: 100%
+DISP BRIGHT applied=100
+sloop>  AUD VOL 70
+AUD VOL applied=70
+sloop>  AUD OUT speaker
+AUD OUT applied=speaker
+sloop>  UI system
+UI page=system (14)
+sloop>  TAP 423 126
+I (26450) sloop_ui: 页面构建 page=PLAY(0) 池增量=2308B 预算=3072B 池剩余=42584B 耗时=4ms
+I (26450) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+I (26460) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5432B 预算=10240B 池剩余=42296B 耗时=8ms
+I (26460) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=11ms
+TAP 423,126 page=14 -> SYS COLOR value=GREEN status="OK"
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=1 color-green：等 settings 延迟写落盘（≤3s；DI-74 规避，固件根因未修）
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=0（等了 1662ms）
+# [inject] SCR 截屏 -> inject-sys-20261202-210748-color-green.png
+SCR
+I (28650) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+SCR 1280 720 rgb565 1843200
+# [inject] 截屏 color-green 传输失败（读取帧数据超时：已收 520666/1843200 字节）；esptool 复位后场景重跑（第 1/3 次重试）
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (305) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (485) cpu_start: Multicore app
+I (1434) esp_psram: SPI SRAM memory test OK
+I (1451) cpu_start: Pro cpu start user code
+I (1451) cpu_start: cpu freq: 360000000 Hz
+I (1451) app_init: Application information:
+I (1452) app_init: Project name:     sloop_fm1_tab5
+I (1452) app_init: App version:      6f1b518-dirty
+I (1452) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1452) app_init: ELF file SHA256:  6ace91642...
+I (1453) app_init: ESP-IDF:          v5.5.5
+I (1453) efuse_init: Min chip rev:     v1.0
+I (1453) efuse_init: Max chip rev:     v1.99 
+I (1453) efuse_init: Chip rev:         v1.3
+I (1453) heap_init: Initializing. RAM available for dynamic allocation:
+I (1454) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1454) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1454) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1455) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1455) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1455) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1456) spi_flash: detected chip: generic
+I (1457) spi_flash: flash io: dio
+I (1457) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1458) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1458) main_task: Started on CPU0
+I (1458) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1458) main_task: Calling app_main()
+I (1458) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1458) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1458) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1478) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1478) LVGL: Starting LVGL task
+I (1478) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1988) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1988) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1988) st7123: version: 1.0.2
+I (3008) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3008) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3008) ST7123: Touch panel create success, version: 1.0.2
+I (3008) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3158) M5Stack Tab5: Setting LCD backlight: 100%
+I (3158) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3158) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4158) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4158) sloop_tab5: keyboard: OK (0x6D)
+W (4158) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4168) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4178) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4178) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4178) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4188) ES8388: Start on mode:2
+I (4188) Adev_Codec: Open codec device OK
+
+sloop>  I (4188) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4208) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385828 base=0x97000 span=0x68000
+
+sloop>  I (4238) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4238) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4238) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4248) sloop_store: settings: flash palette=0 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4248) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4248) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4248) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4258) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4288) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85951 -> 83739 字节
+
+sloop>  I (4288) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83739 -> 83383 字节
+I (4288) sloop_tab5: UI 启动前内部堆剩余 83383 字节
+I (4308) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4308) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4308) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83383 字节
+
+sloop>  I (4328) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4498) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4498) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] R23 调色板入口 重跑：沿用第一轮的快照
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=3 theme_on=0 → MONO（像素探针前提）
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (4668) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4668) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4668) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4678) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76703 -> 76323
+I (4678) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4678) fm1_session: WATCH 完成: on=3
+I (4718) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=10ms
+I (4718) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (4728) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=3ms
+I (4728) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SAVE
+I (4988) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 sys 开始（第 2 轮：复位后重跑）
+# [inject] sys 场景开始：① 归一（AUTO OFF / 停走带 / ENG AUDIO ON）
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  ENG AUDIO ON
+ENG AUDIO streaming=1 xrun=0 OK
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] ① settings 生效副本：SET → dirty → SAVE → 硬复位 → INFO
+STORE SETTINGS SET palette 2
+STORE SETTINGS SET palette=2 dirty=1
+sloop>  I (5658) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=11ms
+I (5658) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (5668) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=4ms
+I (5668) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SAVE
+I (6008) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (277) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (306) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (482) esp_psram: Found 32MB PSRAM device
+I (482) esp_psram: Speed: 200MHz
+I (483) hex_psram: psram CS IO is dedicated
+I (483) cpu_start: Multicore app
+I (1433) esp_psram: SPI SRAM memory test OK
+I (1450) cpu_start: Pro cpu start user code
+I (1450) cpu_start: cpu freq: 360000000 Hz
+I (1450) app_init: Application information:
+I (1451) app_init: Project name:     sloop_fm1_tab5
+I (1451) app_init: App version:      6f1b518-dirty
+I (1451) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1451) app_init: ELF file SHA256:  6ace91642...
+I (1451) app_init: ESP-IDF:          v5.5.5
+I (1452) efuse_init: Min chip rev:     v1.0
+I (1452) efuse_init: Max chip rev:     v1.99 
+I (1452) efuse_init: Chip rev:         v1.3
+I (1452) heap_init: Initializing. RAM available for dynamic allocation:
+I (1453) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1453) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1453) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1454) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1454) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1454) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1455) spi_flash: detected chip: generic
+I (1455) spi_flash: flash io: dio
+I (1456) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1456) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1457) main_task: Started on CPU0
+I (1457) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1457) main_task: Calling app_main()
+I (1457) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1457) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1457) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1477) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1477) LVGL: Starting LVGL task
+I (1477) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1987) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1987) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1987) st7123: version: 1.0.2
+I (3007) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3007) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3007) ST7123: Touch panel create success, version: 1.0.2
+I (3007) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3157) M5Stack Tab5: Setting LCD backlight: 100%
+I (3157) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3157) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4157) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4157) sloop_tab5: keyboard: OK (0x6D)
+W (4157) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4167) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4177) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4177) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4177) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4187) ES8388: Start on mode:2
+I (4187) Adev_Codec: Open codec device OK
+
+sloop>  I (4187) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4207) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385828 base=0x97000 span=0x68000
+
+sloop>  I (4237) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4237) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4247) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4247) sloop_store: settings: flash palette=2 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4247) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4247) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4247) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4257) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4287) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85951 -> 83739 字节
+
+sloop>  I (4287) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83739 -> 83383 字节
+I (4287) sloop_tab5: UI 启动前内部堆剩余 83383 字节
+I (4307) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4307) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4307) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83383 字节
+
+sloop>  I (4327) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4497) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4497) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] 固件 App version=6f1b518-dirty / 主机 HEAD=fbee5c1（不一致：见上注记）
+STORE AUTO OFF
+STORE AUTO off
+sloop>  STORE I (4667) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4667) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+SI (4667) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4667) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4667) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+ETTI (4677) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76739 -> 76359
+INGS INFO
+I (4677) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  I (4677) fm1_session: WATCH 完成: on=3
+# [inject] ①b RAW settings 往返：88B PER3 → 落盘 + 重载；工程槽 A 的 RAM 缓存不受影响
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=2 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE PROJ HASH 0
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ SAVE 0
+PROJ 0 SAVED hash=8EBCC64B
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  # [inject] ①b 上传歌曲 count=2 loop=1（起点 count=3 loop=0）
+STORE RAW BEGIN 64
+STORE RAW BEGIN len=64
+sloop>  STORE RAW A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5
+STORE RAW received=64
+sloop>  STORE RAW END settings 0
+W (5677) sloop_store: 歌曲设置对象损坏（magic/长度不认识）：保持默认歌曲 count=4 loop=0
+I (5677) sloop_store: SYN kit: 工厂默认（settings len=64）
+I (5677) sloop_store: settings: 默认 palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+W (5677) sloop_store: RAW settings 之后歌曲重载: ESP_ERR_INVALID_ARG（落默认歌曲）
+STORE RAW END settings 0 saved len=64
+sloop>  I (5727) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=11ms
+I (5727) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (5737) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=4ms
+I (5737) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=6ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=invalid len=64 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE RAW BEGIN 88
+STORE RAW BEGIN len=88
+sloop>  STORE RAW 33524550010000000000000000000000354E415002030405060708090A0B0C0D0001000106020304050101010101010102010000010200030204030400040104020403040004010402040304000401040204030400000000
+STORE RAW received=88
+sloop>  STORE RAW END settings 0
+I (6277) sloop_store: 歌曲设置: 来源=1 count=2 loop=1
+I (6277) sloop_store: SYN kit: 工厂默认（settings len=88）
+I (6277) sloop_store: settings: flash palette=1 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+STORE RAW END settings 0 saved len=88
+sloop>  I (6317) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=11ms
+I (6317) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (6327) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=3ms
+I (6327) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=88 side=1 palette=1 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=88 side=1 count=2 loop=1
+sloop>  STORE SONG
+STORE SONG count=2 loop=1 dirty=0
+SONG 0 scene=1 bars=2
+SONG 1 scene=0 bars=3
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  STORE SONG SAVE
+I (6867) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SONG SAVED len=1552 side=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=1552 side=1 count=2 loop=1
+sloop>  # [inject] 收口：槽 A 先回起点状态，再恢复 palette/歌曲顺序 + SAVE；AUTO ON
+STORE PROJ ERASE 0
+PROJ 0 ERASED
+sloop>  STORE SONG SET 3 0 0:4 1:4 2:4
+STORE SONG SET count=3 loop=0 dirty=1
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (7267) sloop_ui: 页面构建 page=MIXER(1) 池增量=7360B 预算=10240B 池剩余=40636B 耗时=11ms
+I (7267) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (7277) sloop_ui: 页面构建 page=PLAY(0) 池增量=2500B 预算=3072B 池剩余=40456B 耗时=4ms
+I (7277) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS SAVE
+I (7457) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  # [inject] ② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SAVE
+I (7877) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  UI system
+I (7987) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5472B 预算=10240B 池剩余=42516B 耗时=9ms
+I (7987) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=12ms
+UI page=system (14)
+sloop>  UI MEM
+UI MEM pool_used=17364 pool_free=45072 pool_total=62436 registered=14 built=1 failed=0 sum_est=124928 reserve=-62492 group=SYS lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=7
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=0
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=5472 build_ms=12
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5472 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI TAB sys
+UI TAB SYS page=system (14)
+sloop>  UI SUB 0
+UI SUB 0 page=system (14)
+sloop>  UI SUB 2
+UI ERR sub 2
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sys-20261202-210748-system.png
+SCR
+I (8927) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+# [inject] ABOUT 版本行：App version='6f1b518-dirty'（启动日志）；第 1 行文字 x 25..201（177px），第 2 行像素 317
+# [inject] ③ SYSTEM 行编辑：COLOR/ZOOM/BRIGHT/LIGHTS/VOLUME/OUTPUT/LOWCUT/RESO + 键盘
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SET theme_on 1
+STORE SETTINGS SET theme_on=1 dirty=1
+sloop>  I (25417) sloop_ui: 页面构建 page=PLAY(0) 池增量=2392B 预算=3072B 池剩余=42636B 耗时=5ms
+I (25417) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+I (25427) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5392B 预算=10240B 池剩余=42312B 耗时=8ms
+I (25437) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=11ms
+STORE SETTINGS SET zoom 0
+STORE SETTINGS SET zoom=0 dirty=1
+sloop>  STORE SETTINGS SET lights 0
+STORE SETTINGS SET lights=0 dirty=1
+sloop>  STORE SETTINGS SET lowcut 0
+STORE SETTINGS SET lowcut=0 dirty=1
+sloop>  STORE SETTINGS SET reso 0
+STORE SETTINGS SET reso=0 dirty=1
+sloop>  DISP BRIGHT 100
+I (25937) M5Stack Tab5: Setting LCD backlight: 100%
+DISP BRIGHT applied=100
+sloop>  AUD VOL 70
+AUD VOL applied=70
+sloop>  AUD OUT speaker
+AUD OUT applied=speaker
+sloop>  UI system
+UI page=system (14)
+sloop>  TAP 423 126
+I (26347) sloop_ui: 页面构建 page=PLAY(0) 池增量=2308B 预算=3072B 池剩余=42584B 耗时=4ms
+I (26347) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (26357) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5432B 预算=10240B 池剩余=42296B 耗时=8ms
+I (26357) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=11ms
+TAP 423,126 page=14 -> SYS COLOR value=GREEN status="OK"
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=1 color-green：等 settings 延迟写落盘（≤3s；DI-74 规避，固件根因未修）
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  I (28287) sloop_store: 歌曲已保存 len=1552 来源=1
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=0（等了 1912ms）
+# [inject] SCR 截屏 -> inject-sys-20261202-210748-color-green.png
+SCR
+I (28787) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+SCR 1280 720 rgb565 1843200
+# [inject] 截屏 color-green 传输失败（读取帧数据超时：已收 520666/1843200 字节）；esptool 复位后场景重跑（第 2/3 次重试）
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (305) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (482) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (483) hex_psram: psram CS IO is dedicated
+I (484) cpu_start: Multicore app
+I (1434) esp_psram: SPI SRAM memory test OK
+I (1450) cpu_start: Pro cpu start user code
+I (1450) cpu_start: cpu freq: 360000000 Hz
+I (1451) app_init: Application information:
+I (1451) app_init: Project name:     sloop_fm1_tab5
+I (1451) app_init: App version:      6f1b518-dirty
+I (1451) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1451) app_init: ELF file SHA256:  6ace91642...
+I (1452) app_init: ESP-IDF:          v5.5.5
+I (1452) efuse_init: Min chip rev:     v1.0
+I (1452) efuse_init: Max chip rev:     v1.99 
+I (1452) efuse_init: Chip rev:         v1.3
+I (1452) heap_init: Initializing. RAM available for dynamic allocation:
+I (1453) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1453) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1453) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1454) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1454) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1454) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1455) spi_flash: detected chip: generic
+I (1456) spi_flash: flash io: dio
+I (1456) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1457) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1457) main_task: Started on CPU0
+I (1457) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1457) main_task: Calling app_main()
+I (1457) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1457) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1457) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1477) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1477) LVGL: Starting LVGL task
+I (1477) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1987) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1987) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1987) st7123: version: 1.0.2
+I (3007) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3007) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3007) ST7123: Touch panel create success, version: 1.0.2
+I (3007) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3157) M5Stack Tab5: Setting LCD backlight: 100%
+I (3157) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3157) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4157) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4157) sloop_tab5: keyboard: OK (0x6D)
+W (4157) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4167) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4177) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4177) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4177) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4187) ES8388: Start on mode:2
+I (4187) Adev_Codec: Open codec device OK
+
+sloop>  I (4187) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4207) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385828 base=0x97000 span=0x68000
+
+sloop>  I (4237) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4237) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4247) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4247) sloop_store: settings: flash palette=0 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4247) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4247) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4247) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4257) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4287) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85951 -> 83739 字节
+
+sloop>  I (4287) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83739 -> 83383 字节
+I (4287) sloop_tab5: UI 启动前内部堆剩余 83383 字节
+I (4307) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4307) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4307) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83383 字节
+
+sloop>  I (4327) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4497) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4497) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] R23 调色板入口 重跑：沿用第一轮的快照
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=3 theme_on=0 → MONO（像素探针前提）
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (4667) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4667) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4667) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4667) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4667) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4677) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76703 -> 76323
+I (4677) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4677) fm1_session: WATCH 完成: on=3
+I (4717) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=11ms
+I (4717) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (4727) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=4ms
+I (4727) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SAVE
+I (4987) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 sys 开始（第 3 轮：复位后重跑）
+# [inject] sys 场景开始：① 归一（AUTO OFF / 停走带 / ENG AUDIO ON）
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  ENG AUDIO ON
+ENG AUDIO streaming=1 xrun=0 OK
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] ① settings 生效副本：SET → dirty → SAVE → 硬复位 → INFO
+STORE SETTINGS SET palette 2
+STORE SETTINGS SET palette=2 dirty=1
+sloop>  I (5617) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=11ms
+I (5617) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (5627) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=4ms
+I (5627) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SAVE
+I (5967) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (305) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (484) cpu_start: Multicore app
+I (1434) esp_psram: SPI SRAM memory test OK
+I (1451) cpu_start: Pro cpu start user code
+I (1451) cpu_start: cpu freq: 360000000 Hz
+I (1451) app_init: Application information:
+I (1451) app_init: Project name:     sloop_fm1_tab5
+I (1452) app_init: App version:      6f1b518-dirty
+I (1452) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1452) app_init: ELF file SHA256:  6ace91642...
+I (1452) app_init: ESP-IDF:          v5.5.5
+I (1452) efuse_init: Min chip rev:     v1.0
+I (1453) efuse_init: Max chip rev:     v1.99 
+I (1453) efuse_init: Chip rev:         v1.3
+I (1453) heap_init: Initializing. RAM available for dynamic allocation:
+I (1453) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1454) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1454) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1454) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1455) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1455) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1456) spi_flash: detected chip: generic
+I (1456) spi_flash: flash io: dio
+I (1457) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1457) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1458) main_task: Started on CPU0
+I (1458) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1458) main_task: Calling app_main()
+I (1458) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1458) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1458) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1478) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1478) LVGL: Starting LVGL task
+I (1478) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1988) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1988) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1988) st7123: version: 1.0.2
+I (3008) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3008) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3008) ST7123: Touch panel create success, version: 1.0.2
+I (3008) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3158) M5Stack Tab5: Setting LCD backlight: 100%
+I (3158) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3158) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4158) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4158) sloop_tab5: keyboard: OK (0x6D)
+W (4158) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4168) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4178) I2S_IF: Paired data: 0x4ff3fb44, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4178) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4178) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4188) ES8388: Start on mode:2
+I (4188) Adev_Codec: Open codec device OK
+
+sloop>  I (4188) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4208) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341780448 base=0x97000 span=0x68000
+
+sloop>  I (4238) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4238) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4248) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4248) sloop_store: settings: flash palette=2 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4248) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4248) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4248) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4258) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2efc0
+I (4288) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85963 -> 83747 字节
+
+sloop>  I (4288) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83747 -> 83391 字节
+I (4288) sloop_tab5: UI 启动前内部堆剩余 83391 字节
+I (4308) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4308) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4308) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83391 字节
+
+sloop>  I (4328) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4498) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4498) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] 固件 App version=6f1b518-dirty / 主机 HEAD=fbee5c1（不一致：见上注记）
+STORE AUTO OFF
+STORE AUTO off
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  I (4668) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4668) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4668) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4678) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76715 -> 76335
+I (4678) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4678) fm1_session: WATCH 完成: on=3
+# [inject] ①b RAW settings 往返：88B PER3 → 落盘 + 重载；工程槽 A 的 RAM 缓存不受影响
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=2 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE PROJ HASH 0
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ SAVE 0
+PROJ 0 SAVED hash=8EBCC64B
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  # [inject] ①b 上传歌曲 count=2 loop=1（起点 count=3 loop=0）
+STORE RAW BEGIN 64
+STORE RAW BEGIN len=64
+sloop>  STORE RAW A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5
+STORE RAW received=64
+sloop>  STORE RAW END settings 0
+W (5678) sloop_store: 歌曲设置对象损坏（magic/长度不认识）：保持默认歌曲 count=4 loop=0
+I (5678) sloop_store: SYN kit: 工厂默认（settings len=64）
+I (5678) sloop_store: settings: 默认 palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+W (5678) sloop_store: RAW settings 之后歌曲重载: ESP_ERR_INVALID_ARG（落默认歌曲）
+STORE RAW END settings 0 saved len=64
+sloop>  I (5728) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=11ms
+I (5728) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (5738) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=4ms
+I (5738) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=6ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=invalid len=64 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE RAW BEGIN 88
+STORE RAW BEGIN len=88
+sloop>  STORE RAW 33524550010000000000000000000000354E415002030405060708090A0B0C0D0001000106020304050101010101010102010000010200030204030400040104020403040004010402040304000401040204030400000000
+STORE RAW received=88
+sloop>  STORE RAW END settings 0
+I (6288) sloop_store: 歌曲设置: 来源=1 count=2 loop=1
+I (6288) sloop_store: SYN kit: 工厂默认（settings len=88）
+I (6288) sloop_store: settings: flash palette=1 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+STORE RAW END settings 0 saved len=88
+sloop>  I (6308) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=10ms
+I (6308) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=12ms
+I (6308) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=4ms
+I (6318) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=6ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=88 side=1 palette=1 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=88 side=1 count=2 loop=1
+sloop>  STORE SONG
+STORE SONG count=2 loop=1 dirty=0
+SONG 0 scene=1 bars=2
+SONG 1 scene=0 bars=3
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  STORE SONG SAVE
+I (6858) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SONG SAVED len=1552 side=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=1552 side=1 count=2 loop=1
+sloop>  # [inject] 收口：槽 A 先回起点状态，再恢复 palette/歌曲顺序 + SAVE；AUTO ON
+STORE PROJ ERASE 0
+PROJ 0 ERASED
+sloop>  STORE SONG SET 3 0 0:4 1:4 2:4
+STORE SONG SET count=3 loop=0 dirty=1
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (7248) sloop_ui: 页面构建 page=MIXER(1) 池增量=7360B 预算=10240B 池剩余=40636B 耗时=10ms
+I (7248) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (7248) sloop_ui: 页面构建 page=PLAY(0) 池增量=2500B 预算=3072B 池剩余=40456B 耗时=5ms
+I (7258) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+STORE SETTINGS SAVE
+I (7438) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  # [inject] ② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SAVE
+I (7848) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  UI system
+I (7918) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5472B 预算=10240B 池剩余=42516B 耗时=8ms
+I (7918) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=12ms
+UI page=system (14)
+sloop>  UI MEM
+UI MEM pool_used=17364 pool_free=45072 pool_total=62436 registered=14 built=1 failed=0 sum_est=124928 reserve=-62492 group=SYS lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=0
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=5472 build_ms=12
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5472 build_ms=8
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI TAB sys
+UI TAB SYS page=system (14)
+sloop>  UI SUB 0
+UI SUB 0 page=system (14)
+sloop>  UI SUB 2
+UI ERR sub 2
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sys-20261202-210748-system.png
+SCR
+I (8848) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+# [inject] ABOUT 版本行：App version='6f1b518-dirty'（启动日志）；第 1 行文字 x 25..201（177px），第 2 行像素 317
+# [inject] ③ SYSTEM 行编辑：COLOR/ZOOM/BRIGHT/LIGHTS/VOLUME/OUTPUT/LOWCUT/RESO + 键盘
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SET theme_on 1
+STORE SETTINGS SET theme_on=1 dirty=1
+sloop>  I (25488) sloop_ui: 页面构建 page=PLAY(0) 池增量=2392B 预算=3072B 池剩余=42636B 耗时=5ms
+I (25488) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (25498) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5392B 预算=10240B 池剩余=42312B 耗时=7ms
+I (25498) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=9ms
+STORE SETTINGS SET zoom 0
+STORE SETTINGS SET zoom=0 dirty=1
+sloop>  STORE SETTINGS SET lights 0
+STORE SETTINGS SET lights=0 dirty=1
+sloop>  STORE SETTINGS SET lowcut 0
+STORE SETTINGS SET lowcut=0 dirty=1
+sloop>  STORE SETTINGS SET reso 0
+STORE SETTINGS SET reso=0 dirty=1
+sloop>  DISP BRIGHT 100
+I (25998) M5Stack Tab5: Setting LCD backlight: 100%
+DISP BRIGHT applied=100
+sloop>  AUD VOL 70
+AUD VOL applied=70
+sloop>  AUD OUT speaker
+AUD OUT applied=speaker
+sloop>  UI system
+UI page=system (14)
+sloop>  TAP 423 126
+TAP 423,126 page=14 -> SYS COLOR value=GREEN status="OK"
+sloop>  I (26438) sloop_ui: 页面构建 page=PLAY(0) 池增量=2320B 预算=3072B 池剩余=42612B 耗时=4ms
+I (26438) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (26448) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5380B 预算=10240B 池剩余=42344B 耗时=7ms
+I (26448) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=9ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=1 color-green：等 settings 延迟写落盘（≤3s；DI-74 规避，固件根因未修）
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=0（等了 1708ms）
+# [inject] SCR 截屏 -> inject-sys-20261202-210748-color-green.png
+SCR
+I (28668) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+SCR 1280 720 rgb565 1843200
+# [inject] 截屏 color-green 传输失败（读取帧数据超时：已收 520659/1843200 字节）；esptool 复位后场景重跑（第 3/3 次重试）
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (305) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (484) cpu_start: Multicore app
+I (1434) esp_psram: SPI SRAM memory test OK
+I (1451) cpu_start: Pro cpu start user code
+I (1451) cpu_start: cpu freq: 360000000 Hz
+I (1451) app_init: Application information:
+I (1451) app_init: Project name:     sloop_fm1_tab5
+I (1452) app_init: App version:      6f1b518-dirty
+I (1452) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1452) app_init: ELF file SHA256:  6ace91642...
+I (1452) app_init: ESP-IDF:          v5.5.5
+I (1452) efuse_init: Min chip rev:     v1.0
+I (1453) efuse_init: Max chip rev:     v1.99 
+I (1453) efuse_init: Chip rev:         v1.3
+I (1453) heap_init: Initializing. RAM available for dynamic allocation:
+I (1454) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1454) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1454) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1454) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1455) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1455) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1456) spi_flash: detected chip: generic
+I (1456) spi_flash: flash io: dio
+I (1457) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1457) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1458) main_task: Started on CPU0
+I (1458) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1458) main_task: Calling app_main()
+I (1458) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1458) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1458) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1478) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1478) LVGL: Starting LVGL task
+I (1478) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1988) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1988) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1988) st7123: version: 1.0.2
+I (3008) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3008) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3008) ST7123: Touch panel create success, version: 1.0.2
+I (3008) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3158) M5Stack Tab5: Setting LCD backlight: 100%
+I (3158) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3158) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4158) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4158) sloop_tab5: keyboard: OK (0x6D)
+W (4158) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4168) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4178) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4178) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4178) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4188) ES8388: Start on mode:2
+I (4188) Adev_Codec: Open codec device OK
+
+sloop>  I (4188) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4208) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385828 base=0x97000 span=0x68000
+
+sloop>  I (4238) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4238) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4238) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4248) sloop_store: settings: flash palette=0 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4248) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4248) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4248) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4258) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4288) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85951 -> 83739 字节
+
+sloop>  I (4288) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83739 -> 83383 字节
+I (4288) sloop_tab5: UI 启动前内部堆剩余 83383 字节
+I (4308) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4308) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4308) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83383 字节
+
+sloop>  I (4328) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4498) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4498) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] R23 调色板入口 重跑：沿用第一轮的快照
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=3 theme_on=0 → MONO（像素探针前提）
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (4668) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4668) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4668) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4678) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76703 -> 76323
+I (4678) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4678) fm1_session: WATCH 完成: on=3
+I (4718) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=11ms
+I (4718) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (4728) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=4ms
+I (4728) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SAVE
+I (4988) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 sys 开始（第 4 轮：复位后重跑）
+# [inject] sys 场景开始：① 归一（AUTO OFF / 停走带 / ENG AUDIO ON）
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  ENG AUDIO ON
+ENG AUDIO streaming=1 xrun=0 OK
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] ① settings 生效副本：SET → dirty → SAVE → 硬复位 → INFO
+STORE SETTINGS SET palette 2
+STORE SETTINGS SET palette=2 dirty=1
+sloop>  I (5618) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=11ms
+I (5618) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (5628) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=4ms
+I (5628) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SAVE
+I (5968) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (277) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (289) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (306) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (484) cpu_start: Multicore app
+I (1436) esp_psram: SPI SRAM memory test OK
+I (1452) cpu_start: Pro cpu start user code
+I (1452) cpu_start: cpu freq: 360000000 Hz
+I (1453) app_init: Application information:
+I (1453) app_init: Project name:     sloop_fm1_tab5
+I (1453) app_init: App version:      6f1b518-dirty
+I (1453) app_init: Compile time:     Dec  2 2026 19:58:01
+I (1454) app_init: ELF file SHA256:  6ace91642...
+I (1454) app_init: ESP-IDF:          v5.5.5
+I (1454) efuse_init: Min chip rev:     v1.0
+I (1454) efuse_init: Max chip rev:     v1.99 
+I (1454) efuse_init: Chip rev:         v1.3
+I (1455) heap_init: Initializing. RAM available for dynamic allocation:
+I (1455) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1455) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1455) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1456) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1456) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1456) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1458) spi_flash: detected chip: generic
+I (1458) spi_flash: flash io: dio
+I (1458) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1459) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1460) main_task: Started on CPU0
+I (1460) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1460) main_task: Calling app_main()
+I (1460) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1460) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1460) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1480) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1480) LVGL: Starting LVGL task
+I (1480) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1990) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1990) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1990) st7123: version: 1.0.2
+I (3010) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3010) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3010) ST7123: Touch panel create success, version: 1.0.2
+I (3010) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3160) M5Stack Tab5: Setting LCD backlight: 100%
+I (3160) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3160) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4160) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4160) sloop_tab5: keyboard: OK (0x6D)
+W (4160) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4170) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4180) I2S_IF: Paired data: 0x4ff3fb44, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4180) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4180) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4190) ES8388: Start on mode:2
+I (4190) Adev_Codec: Open codec device OK
+
+sloop>  I (4190) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4210) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341780448 base=0x97000 span=0x68000
+
+sloop>  I (4240) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4240) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4250) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4250) sloop_store: settings: flash palette=2 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4250) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4250) sloop_store: autosave 恢复：hash=8EBCC64B sel=1 bpm=132
+
+sloop>  I (4250) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4260) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2efc0
+I (4290) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85963 -> 83747 字节
+
+sloop>  I (4290) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83747 -> 83391 字节
+I (4290) sloop_tab5: UI 启动前内部堆剩余 83391 字节
+I (4310) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+
+sloop>  I (4310) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4310) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83391 字节
+
+sloop>  I (4330) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4500) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4500) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] 固件 App version=6f1b518-dirty / 主机 HEAD=fbee5c1（不一致：见上注记）
+STORE AUTO OFF
+STORE AUTO off
+sloop>  STORE I (4670) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4670) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+SI (4670) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4670) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4680) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+ETTII (4680) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76751 -> 76371
+NGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+I (4680) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+sloop>  I (4680) fm1_session: WATCH 完成: on=3
+# [inject] ①b RAW settings 往返：88B PER3 → 落盘 + 重载；工程槽 A 的 RAM 缓存不受影响
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=2 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=2 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE PROJ HASH 0
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ SAVE 0
+PROJ 0 SAVED hash=8EBCC64B
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  # [inject] ①b 上传歌曲 count=2 loop=1（起点 count=3 loop=0）
+STORE RAW BEGIN 64
+STORE RAW BEGIN len=64
+sloop>  STORE RAW A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5
+STORE RAW received=64
+sloop>  STORE RAW END settings 0
+W (5680) sloop_store: 歌曲设置对象损坏（magic/长度不认识）：保持默认歌曲 count=4 loop=0
+I (5680) sloop_store: SYN kit: 工厂默认（settings len=64）
+I (5680) sloop_store: settings: 默认 palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+W (5680) sloop_store: RAW settings 之后歌曲重载: ESP_ERR_INVALID_ARG（落默认歌曲）
+STORE RAW END settings 0 saved len=64
+sloop>  I (5720) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=11ms
+I (5720) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (5730) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=5ms
+I (5730) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=invalid len=64 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE RAW BEGIN 88
+STORE RAW BEGIN len=88
+sloop>  STORE RAW 33524550010000000000000000000000354E415002030405060708090A0B0C0D0001000106020304050101010101010102010000010200030204030400040104020403040004010402040304000401040204030400000000
+STORE RAW received=88
+sloop>  STORE RAW END settings 0
+I (6270) sloop_store: 歌曲设置: 来源=1 count=2 loop=1
+I (6270) sloop_store: SYN kit: 工厂默认（settings len=88）
+I (6270) sloop_store: settings: flash palette=1 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+STORE RAW END settings 0 saved len=88
+sloop>  I (6310) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=40716B 耗时=10ms
+I (6310) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (6310) sloop_ui: 页面构建 page=PLAY(0) 池增量=2504B 预算=3072B 池剩余=40536B 耗时=4ms
+I (6320) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=6ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=88 side=1 palette=1 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=88 side=1 count=2 loop=1
+sloop>  STORE SONG
+STORE SONG count=2 loop=1 dirty=0
+SONG 0 scene=1 bars=2
+SONG 1 scene=0 bars=3
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=8EBCC64B
+sloop>  STORE SONG SAVE
+I (6860) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SONG SAVED len=1552 side=1
+sloop>  STORE SONG INFO
+STORE SONG INFO kind=per3 len=1552 side=1 count=2 loop=1
+sloop>  # [inject] 收口：槽 A 先回起点状态，再恢复 palette/歌曲顺序 + SAVE；AUTO ON
+STORE PROJ ERASE 0
+PROJ 0 ERASED
+sloop>  STORE SONG SET 3 0 0:4 1:4 2:4
+STORE SONG SET count=3 loop=0 dirty=1
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (7260) sloop_ui: 页面构建 page=MIXER(1) 池增量=7360B 预算=10240B 池剩余=40636B 耗时=10ms
+I (7260) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+I (7260) sloop_ui: 页面构建 page=PLAY(0) 池增量=2500B 预算=3072B 池剩余=40456B 耗时=5ms
+I (7270) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STORE SETTINGS SAVE
+I (7450) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=0
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  # [inject] ② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SAVE
+I (7860) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  UI system
+I (7930) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5472B 预算=10240B 池剩余=42516B 耗时=9ms
+I (7930) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=13ms
+UI page=system (14)
+sloop>  UI MEM
+UI MEM pool_used=17364 pool_free=45072 pool_total=62436 registered=14 built=1 failed=0 sum_est=124928 reserve=-62492 group=SYS lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=7
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=0
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=5472 build_ms=13
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5472 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI TAB sys
+UI TAB SYS page=system (14)
+sloop>  UI SUB 0
+UI SUB 0 page=system (14)
+sloop>  UI SUB 2
+UI ERR sub 2
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sys-20261202-210748-system.png
+SCR
+I (8870) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+# [inject] ABOUT 版本行：App version='6f1b518-dirty'（启动日志）；第 1 行文字 x 25..201（177px），第 2 行像素 317
+# [inject] ③ SYSTEM 行编辑：COLOR/ZOOM/BRIGHT/LIGHTS/VOLUME/OUTPUT/LOWCUT/RESO + 键盘
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  STORE SETTINGS SET theme_on 1
+STORE SETTINGS SET theme_on=1 dirty=1
+sloop>  I (25390) sloop_ui: 页面构建 page=PLAY(0) 池增量=2392B 预算=3072B 池剩余=42636B 耗时=5ms
+I (25390) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (25400) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5392B 预算=10240B 池剩余=42312B 耗时=8ms
+I (25410) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=10ms
+STORE SETTINGS SET zoom 0
+STORE SETTINGS SET zoom=0 dirty=1
+sloop>  STORE SETTINGS SET lights 0
+STORE SETTINGS SET lights=0 dirty=1
+sloop>  STORE SETTINGS SET lowcut 0
+STORE SETTINGS SET lowcut=0 dirty=1
+sloop>  STORE SETTINGS SET reso 0
+STORE SETTINGS SET reso=0 dirty=1
+sloop>  DISP BRIGHT 100
+I (25900) M5Stack Tab5: Setting LCD backlight: 100%
+DISP BRIGHT applied=100
+sloop>  AUD VOL 70
+AUD VOL applied=70
+sloop>  AUD OUT speaker
+AUD OUT applied=speaker
+sloop>  UI system
+UI page=system (14)
+sloop>  TAP 423 126
+I (26310) sloop_ui: 页面构建 page=PLAY(0) 池增量=2308B 预算=3072B 池剩余=42584B 耗时=4ms
+I (26310) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (26320) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5432B 预算=10240B 池剩余=42296B 耗时=8ms
+I (26320) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=11ms
+TAP 423,126 page=14 -> SYS COLOR value=GREEN status="OK"
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=1 color-green：等 settings 延迟写落盘（≤3s；DI-74 规避，固件根因未修）
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=1 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  I (28300) sloop_store: 歌曲已保存 len=1552 来源=1
+STATE SNAP
+STATE SNAP page=14 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] scr-wait dirty=0（等了 1920ms）
+# [inject] SCR 截屏 -> inject-sys-20261202-210748-color-green.png
+SCR
+I (28750) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+SCR 1280 720 rgb565 1843200
+# [inject] 截屏 color-green 失败（重试耗尽）；证据 inject-sys-20261202-210748-color-green-fail.bin；做一次 best-effort 复位
+# [inject] 场景 sys 异常终止: 截屏 color-green 失败（已复位重试 3 次）: 读取帧数据超时：已收 520659/1843200 字节
+证据: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-210748-color-green-fail.bin
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  I (4499) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4509) sys_selftest: stack=0x4ff30f04 size=5632
+STORE SETTINGS SET palette 3
+STORE SETTINGS SET palette=3 dirty=1
+sloop>  I (4599) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40776B 耗时=11ms
+I (4599) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (4609) sloop_ui: 页面构建 page=PLAY(0) 池增量=2496B 预算=3072B 池剩余=40564B 耗时=4ms
+I (4609) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+I (4669) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4679) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4679) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4679) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4689) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4689) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76699 -> 76319
+I (4709) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4719) fm1_session: WATCH 完成: on=3
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=3 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=3 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SAVE
+I (5069) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE LIVEHASH
+LIVEHASH 8EBCC64B
+sloop>  

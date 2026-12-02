@@ -1,0 +1,41 @@
+# 5B-3 Task 5a 收尾状态（2026-12-02；硬复位后；固件 App version: ef2e9e5，ELF SHA256 82680e4c7）
+# 采集：esptool flash_id --after hard_reset（只读，不写 flash）→ console 就绪后逐条只读命令；
+# 原始回显见 task-5a-restore-transcript.log（transcript 首段是显式还原入口调色板的 SET palette 3 + SAVE，之后才硬复位取下面读数）。
+# ⚠️ 入口工程未还原：sweep 入口 LIVEHASH 8EBCC64B（sel=1）在 store ⑨ 设备崩溃后丢失（autosave 固化为 DB55F464），
+#    矩阵括号又把选轨归一到 0 并 ABORT（F7B284EA）；四个工程槽全空，无快照可 LOAD。已还原的只有入口调色板 palette=3 theme_on=0。
+
+sloop> STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH F7B284EA
+sloop> ENG MEM
+ENG MEM internal_free=76347 internal_min=75356 psram_free=30061224 psram_min=30061224
+sloop> FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=4 tx=4 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop> STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=F7B284EA autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop> STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=3 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop> ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+sloop> ENG SNAP（逐轨）
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+sloop> STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=3 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+sloop> STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop> UI MEM（页表汇总行）
+UI MEM GROUP PLAY built=1 sum_est=3072 sum_delta=2480 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=0
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0

@@ -1,0 +1,2443 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 8EBCC64B
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=0 theme_on=0 → MONO（像素探针前提）
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (1440879) sloop_ui: 页面构建 page=MIXER(1) 池增量=7356B 预算=10240B 池剩余=38604B 耗时=11ms
+I (1440879) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+I (1440889) sloop_ui: 页面构建 page=PLAY(0) 池增量=2408B 预算=3072B 池剩余=38436B 耗时=4ms
+I (1440889) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=5 layer_held=0x00 selected_track=1 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE SETTINGS SAVE
+I (1441139) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 store 开始
+STATE SNAP
+STATE SNAP page=0 focus_track=1 focus_step=5 layer_held=0x00 selected_track=1 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  UI mixer
+I (1441319) sloop_ui: 页面构建 page=MIXER(1) 池增量=7348B 预算=10240B 池剩余=38632B 耗时=10ms
+I (1441319) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=5 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=0 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=112 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=0 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=52 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=18 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=-9 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=0 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=0 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=0 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=0 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=0 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=0 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=0 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=0 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=0 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=0 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=0 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=0 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=0 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=0 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=0 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=0 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=0 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=0 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=0 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=0 id=28 value=-24 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=0 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=0 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=0 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=0 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=0 id=34 value=0 min=0 max=127
+sloop>  PARAM 35
+PARAM track=0 id=35 value=0 min=0 max=127
+sloop>  PARAM 36
+PARAM track=0 id=36 value=0 min=0 max=127
+sloop>  PARAM 37
+PARAM track=0 id=37 value=2 min=0 max=3
+sloop>  PARAM 38
+PARAM track=0 id=38 value=59 min=0 max=127
+sloop>  PARAM 39
+PARAM track=0 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=0 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=0 id=41 value=1 min=0 max=1
+sloop>  PARAM 42
+PARAM track=0 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=0 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=0 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=0 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=0 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=0 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=0 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=0 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=0 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=0 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=0 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=0 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=0 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=0 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=0 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=0 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=0 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=0 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=0 id=63 value=3 min=0 max=4
+sloop>  PARAM 64
+PARAM track=0 id=64 value=0 min=0 max=127
+sloop>  PARAM 65
+PARAM track=0 id=65 value=0 min=0 max=127
+sloop>  PARAM 66
+PARAM track=0 id=66 value=0 min=0 max=127
+sloop>  PARAM 67
+PARAM track=0 id=67 value=127 min=0 max=127
+sloop>  PARAM 68
+PARAM track=0 id=68 value=0 min=0 max=127
+sloop>  PARAM 69
+PARAM track=0 id=69 value=48 min=0 max=127
+sloop>  PARAM 70
+PARAM track=0 id=70 value=0 min=0 max=127
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=1 focus_step=5 layer_held=0x00 selected_track=1 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=1 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=1 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=1 id=2 value=85 min=0 max=127
+sloop>  PARAM 3
+PARAM track=1 id=3 value=35 min=0 max=127
+sloop>  PARAM 4
+PARAM track=1 id=4 value=55 min=0 max=127
+sloop>  PARAM 5
+PARAM track=1 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=1 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=1 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=1 id=8 value=23 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=1 id=9 value=84 min=0 max=127
+sloop>  PARAM 10
+PARAM track=1 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=1 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=1 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=1 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=1 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=1 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=1 id=16 value=26 min=0 max=127
+sloop>  PARAM 17
+PARAM track=1 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=1 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=1 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=1 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=1 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=1 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=1 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=1 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=1 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=1 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=1 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=1 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=1 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=1 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=1 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=1 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=1 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=1 id=34 value=30 min=0 max=127
+sloop>  PARAM 35
+PARAM track=1 id=35 value=12 min=0 max=127
+sloop>  PARAM 36
+PARAM track=1 id=36 value=26 min=0 max=127
+sloop>  PARAM 37
+PARAM track=1 id=37 value=0 min=0 max=3
+sloop>  PARAM 38
+PARAM track=1 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=1 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=1 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=1 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=1 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=1 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=1 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=1 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=1 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=1 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=1 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=1 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=1 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=1 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=1 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=1 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=1 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=1 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=1 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=1 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=1 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=1 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=1 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=1 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=1 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=1 id=63 value=4 min=0 max=7
+sloop>  PARAM 64
+PARAM track=1 id=64 value=1 min=0 max=14
+sloop>  PARAM 65
+PARAM track=1 id=65 value=1 min=0 max=14
+sloop>  PARAM 66
+PARAM track=1 id=66 value=14 min=0 max=14
+sloop>  PARAM 67
+PARAM track=1 id=67 value=26 min=0 max=127
+sloop>  PARAM 68
+PARAM track=1 id=68 value=35 min=0 max=127
+sloop>  PARAM 69
+PARAM track=1 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=1 id=70 value=0 min=0 max=0
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 796 130
+TAP 796,130 page=1 -> TRACKS select track=2 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=2 focus_step=5 layer_held=0x00 selected_track=2 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=2 level=104 atk=12 dec=80 sus=120 rel=60 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=2 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=2 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=2 id=1 value=12 min=0 max=127
+sloop>  PARAM 2
+PARAM track=2 id=2 value=80 min=0 max=127
+sloop>  PARAM 3
+PARAM track=2 id=3 value=120 min=0 max=127
+sloop>  PARAM 4
+PARAM track=2 id=4 value=60 min=0 max=127
+sloop>  PARAM 5
+PARAM track=2 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=2 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=2 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=2 id=8 value=-1 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=2 id=9 value=89 min=0 max=127
+sloop>  PARAM 10
+PARAM track=2 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=2 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=2 id=12 value=40 min=0 max=127
+sloop>  PARAM 13
+PARAM track=2 id=13 value=1 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=2 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=2 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=2 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=2 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=2 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=2 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=2 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=2 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=2 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=2 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=2 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=2 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=2 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=2 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=2 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=2 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=2 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=2 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=2 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=2 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=2 id=34 value=16 min=0 max=127
+sloop>  PARAM 35
+PARAM track=2 id=35 value=26 min=0 max=127
+sloop>  PARAM 36
+PARAM track=2 id=36 value=30 min=0 max=127
+sloop>  PARAM 37
+PARAM track=2 id=37 value=2 min=0 max=3
+sloop>  PARAM 38
+PARAM track=2 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=2 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=2 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=2 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=2 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=2 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=2 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=2 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=2 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=2 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=2 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=2 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=2 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=2 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=2 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=2 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=2 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=2 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=2 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=2 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=2 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=2 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=2 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=2 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=2 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=2 id=63 value=5 min=0 max=11
+sloop>  PARAM 64
+PARAM track=2 id=64 value=0 min=-24 max=24
+sloop>  PARAM 65
+PARAM track=2 id=65 value=12 min=0 max=127
+sloop>  PARAM 66
+PARAM track=2 id=66 value=1 min=0 max=1
+sloop>  PARAM 67
+PARAM track=2 id=67 value=100 min=0 max=127
+sloop>  PARAM 68
+PARAM track=2 id=68 value=0 min=0 max=0
+sloop>  PARAM 69
+PARAM track=2 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=2 id=70 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 0
+PARAM GLOBAL id=0 value=132 min=40 max=240
+sloop>  PARAM GLOBAL 1
+PARAM GLOBAL id=1 value=0 min=0 max=100
+sloop>  PARAM GLOBAL 2
+PARAM GLOBAL id=2 value=0 min=0 max=2
+sloop>  PARAM GLOBAL 3
+PARAM GLOBAL id=3 value=0 min=-50 max=50
+sloop>  PARAM GLOBAL 4
+PARAM GLOBAL id=4 value=1 min=0 max=8
+sloop>  PARAM GLOBAL 5
+PARAM GLOBAL id=5 value=60 min=0 max=120
+sloop>  PARAM GLOBAL 6
+PARAM GLOBAL id=6 value=70 min=0 max=127
+sloop>  PARAM GLOBAL 7
+PARAM GLOBAL id=7 value=90 min=0 max=127
+sloop>  PARAM GLOBAL 8
+PARAM GLOBAL id=8 value=90 min=0 max=127
+sloop>  PARAM GLOBAL 9
+PARAM GLOBAL id=9 value=60 min=0 max=127
+sloop>  PARAM GLOBAL 10
+PARAM GLOBAL id=10 value=40 min=0 max=127
+sloop>  PARAM GLOBAL 11
+PARAM GLOBAL id=11 value=60 min=0 max=127
+sloop>  PARAM GLOBAL 12
+PARAM GLOBAL id=12 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 13
+PARAM GLOBAL id=13 value=0 min=0 max=2
+sloop>  PARAM GLOBAL 14
+PARAM GLOBAL id=14 value=0 min=0 max=17
+sloop>  PARAM GLOBAL 15
+PARAM GLOBAL id=15 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 16
+PARAM GLOBAL id=16 value=1 min=1 max=4
+sloop>  PARAM GLOBAL 17
+PARAM GLOBAL id=17 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 18
+PARAM GLOBAL id=18 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 19
+PARAM GLOBAL id=19 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 20
+PARAM GLOBAL id=20 value=0 min=0 max=11
+sloop>  PARAM GLOBAL 21
+PARAM GLOBAL id=21 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 22
+PARAM GLOBAL id=22 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 23
+PARAM GLOBAL id=23 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 24
+PARAM GLOBAL id=24 value=10 min=0 max=16
+sloop>  PARAM GLOBAL 25
+PARAM GLOBAL id=25 value=100 min=0 max=127
+sloop>  PARAM GLOBAL 26
+PARAM GLOBAL id=26 value=16 min=0 max=127
+sloop>  PARAM GLOBAL 27
+PARAM GLOBAL id=27 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 28
+PARAM GLOBAL id=28 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 29
+PARAM GLOBAL id=29 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 30
+PARAM GLOBAL id=30 value=1 min=0 max=4
+sloop>  PARAM GLOBAL 31
+PARAM GLOBAL id=31 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 32
+PARAM GLOBAL id=32 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 33
+PARAM GLOBAL id=33 value=1 min=0 max=16
+sloop>  PARAM GLOBAL 34
+PARAM GLOBAL id=34 value=2 min=0 max=16
+sloop>  PARAM GLOBAL 35
+PARAM GLOBAL id=35 value=3 min=0 max=16
+sloop>  PARAM GLOBAL 36
+PARAM GLOBAL id=36 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 37
+PARAM GLOBAL id=37 value=0 min=0 max=10
+sloop>  PARAM GLOBAL 38
+PARAM GLOBAL id=38 value=64 min=0 max=127
+sloop>  PARAM GLOBAL 39
+PARAM GLOBAL id=39 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 40
+PARAM GLOBAL id=40 value=40 min=0 max=127
+sloop>  PARAM GLOBAL 41
+PARAM GLOBAL id=41 value=2 min=0 max=4
+sloop>  PARAM GLOBAL 42
+PARAM GLOBAL id=42 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 43
+PARAM GLOBAL id=43 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 44
+PARAM GLOBAL id=44 value=2 min=1 max=12
+sloop>  PARAM GLOBAL 45
+PARAM GLOBAL id=45 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 46
+PARAM GLOBAL id=46 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 47
+PARAM GLOBAL id=47 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 48
+PARAM GLOBAL id=48 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 49
+PARAM GLOBAL id=49 value=0 min=0 max=15
+sloop>  # [inject] ⓪ 归一：esptool 硬复位到工厂态（不带上一轮载入的预置参数）
+# [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (305) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (484) cpu_start: Multicore app
+I (1435) esp_psram: SPI SRAM memory test OK
+I (1452) cpu_start: Pro cpu start user code
+I (1452) cpu_start: cpu freq: 360000000 Hz
+I (1453) app_init: Application information:
+I (1453) app_init: Project name:     sloop_fm1_tab5
+I (1453) app_init: App version:      ef2e9e5
+I (1453) app_init: Compile time:     Dec  2 2026 21:40:35
+I (1453) app_init: ELF file SHA256:  82680e4c7...
+I (1454) app_init: ESP-IDF:          v5.5.5
+I (1454) efuse_init: Min chip rev:     v1.0
+I (1454) efuse_init: Max chip rev:     v1.99 
+I (1454) efuse_init: Chip rev:         v1.3
+I (1454) heap_init: Initializing. RAM available for dynamic allocation:
+I (1455) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1455) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1455) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1456) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1456) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1456) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1458) spi_flash: detected chip: generic
+I (1458) spi_flash: flash io: dio
+I (1458) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1459) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1459) main_task: Started on CPU0
+I (1459) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1459) main_task: Calling app_main()
+I (1459) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1459) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1459) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1479) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1479) LVGL: Starting LVGL task
+I (1479) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1989) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1989) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1989) st7123: version: 1.0.2
+I (3009) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3009) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3009) ST7123: Touch panel create success, version: 1.0.2
+I (3009) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3159) M5Stack Tab5: Setting LCD backlight: 100%
+I (3159) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3159) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4159) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4159) sloop_tab5: keyboard: OK (0x6D)
+W (4159) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4169) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4179) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4179) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4179) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4189) ES8388: Start on mode:2
+I (4189) Adev_Codec: Open codec device OK
+
+sloop>  I (4189) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4209) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385828 base=0x97000 span=0x68000
+
+sloop>  I (4239) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4239) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4239) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4249) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4249) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4249) sloop_store: autosave 恢复：hash=DB55F464 sel=2 bpm=132
+
+sloop>  I (4249) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4259) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4289) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85951 -> 83739 字节
+
+sloop>  I (4289) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83739 -> 83383 字节
+I (4289) sloop_tab5: UI 启动前内部堆剩余 83383 字节
+I (4299) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=3ms
+
+sloop>  I (4309) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=5ms
+I (4309) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83383 字节
+
+sloop>  I (4329) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4499) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4499) sys_selftest: stack=0x4ff30f04 size=5632
+ENG AUDIO ON
+ENG AUDIO streaming=1 xrun=0 OK
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=2 focus_step=0 layer_held=0x00 selected_track=2 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+I (4669) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4669) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+STATE SNAP trk k=2 mute=0 solo=0
+I (4669) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4669) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4679) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4679) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76723 -> 76343
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=2 level=104 atk=12 dec=80 sus=120 rel=60 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+I (4679) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+sloop>  I (4679) fm1_session: WATCH 完成: on=3
+STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=DB55F464 autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop>  UI mixer
+I (4889) sloop_ui: 页面构建 page=MIXER(1) 池增量=7504B 预算=10240B 池剩余=40788B 耗时=11ms
+I (4899) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  # [inject] ⑩ 换引擎/预置 = 换声音：ENG PRESET 期望向量 vs ENG TRACK 应用后的 p[]
+ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  PARAM 40 0
+PARAM track=0 id=40 value=0 applied=0 min=0 max=1
+sloop>  # [inject] ⑩0 冻结态 ENG PRESET → ENG PRESET ERR frozen（不打印 P<id>= 行）
+ENG FREEZE on
+ENG FREEZE on
+sloop>  ENG PRESET 0 2 1
+ENG PRESET ERR frozen
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  ENG FREEZE off
+ENG FREEZE off
+sloop>  ENG PRESET 0 2 1
+ENG PRESET k=0 engine=2 preset=1
+P0=104
+P1=0
+P2=80
+P3=20
+P4=50
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=35
+P35=14
+P36=28
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=3
+P64=0
+P65=40
+P66=70
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  PARAM 0 90
+PARAM track=0 id=0 value=90 applied=90 min=0 max=127
+sloop>  PARAM 29 12
+PARAM track=0 id=29 value=12 applied=12 min=1 max=64
+sloop>  # [inject] ⑩a ENG PRESET 0 2 1（期望向量）→ ENG TRACK 0 2 1（应用）→ 71/71
+ENG PRESET 0 2 1
+ENG PRESET k=0 engine=2 preset=1
+P0=90
+P1=0
+P2=80
+P3=20
+P4=50
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=12
+P30=2
+P31=0
+P32=64
+P33=0
+P34=35
+P35=14
+P36=28
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=3
+P64=0
+P65=40
+P66=70
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  ENG TRACK 0 2 1
+ENG TRACK k=0 engine=2 preset=1 OK
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=2 preset=1 level=90 mute=0 armed=0 solo=0 len=12 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=0 id=0 value=90 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=80 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=20 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=50 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=23 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=0 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=0 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=0 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=0 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=0 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=0 id=14 value=0 min=-64 max=63
+sloop>PARAM 15
+PARAM track=0 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=0 id=16 value=0 min=0 max=127
+sloop>PARAM 17
+PARAM track=0 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=0 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=0 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=0 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=0 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=0 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=0 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=0 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=0 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=0 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=0 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=0 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=0 id=29 value=12 min=1 max=64
+sloop>  PARAM 30
+PARAM track=0 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=0 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=0 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=0 id=34 value=35 min=0 max=127
+sloop>  PARAM 35
+PARAM track=0 id=35 value=14 min=0 max=127
+sloop>PARAM 36
+PARAM track=0 id=36 value=28 min=0 max=127
+sloop>  PARAM 37
+PARAM track=0 id=37 value=0 min=0 max=3
+sloop>  PARAM 38
+PARAM track=0 id=38 value=0 min=0 max=127
+sloop>PARAM 39
+PARAM track=0 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=0 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=0 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=0 id=42 value=0 min=0 max=2
+sloop> PARAM 43
+PARAM track=0 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=0 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=0 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=0 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=0 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=0 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=0 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=0 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=0 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=0 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=0 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=0 id=57 value=127 min=0 max=127
+sloop>PARAM 58
+PARAM track=0 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=0 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=0 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=0 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=0 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=0 id=63 value=3 min=0 max=7
+sloop>  PARAM 64
+PARAM track=0 id=64 value=0 min=0 max=8
+sloop>  PARAM 65
+PARAM track=0 id=65 value=40 min=0 max=127
+sloop>  PARAM 66
+PARAM track=0 id=66 value=70 min=0 max=127
+sloop>  PARAM 67
+PARAM track=0 id=67 value=0 min=0 max=127
+sloop>  PARAM 68
+PARAM track=0 id=68 value=0 min=0 max=1
+sloop>  PARAM 69
+PARAM track=0 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=0 id=70 value=0 min=0 max=0
+sloop>  # [inject] ⑩b 换引擎 ENG TRACK 0 1 0（引擎 1 预置 0）→ 71/71
+ENG PRESET 0 1 0
+ENG PRESET k=0 engine=1 preset=0
+P0=90
+P1=0
+P2=85
+P3=35
+P4=55
+P5=0
+P6=0
+P7=0
+P8=23
+P9=84
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=26
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=12
+P30=2
+P31=0
+P32=64
+P33=0
+P34=30
+P35=12
+P36=26
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=1
+P65=1
+P66=14
+P67=26
+P68=35
+P69=0
+P70=0
+sloop>  ENG TRACK 0 1 0
+ENG TRACK k=0 engine=1 preset=0 OK
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=1 preset=0 level=90 mute=0 armed=0 solo=0 len=12 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=0 id=0 value=90 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=85 min=0 max=127
+sloop>PARAM 3
+PARAM track=0 id=3 value=35 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=55 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=23 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=0 id=9 value=84 min=0 max=127
+sloop>  PARAM 10
+PARAM track=0 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=0 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=0 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=0 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=0 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=0 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=0 id=16 value=26 min=0 max=127
+sloop> PARAM 17
+PARAM track=0 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=0 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=0 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=0 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=0 id=21 value=0 min=0 max=100
+sloop> PARAM 22
+PARAM track=0 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=0 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=0 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=0 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=0 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=0 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=0 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=0 id=29 value=12 min=1 max=64
+sloop>  PARAM 30
+PARAM track=0 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=0 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=0 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=0 id=34 value=30 min=0 max=127
+sloop>  PARAM 35
+PARAM track=0 id=35 value=12 min=0 max=127
+sloop>  PARAM 36
+PARAM track=0 id=36 value=26 min=0 max=127
+sloop>  PARAM 37
+PARAM track=0 id=37 value=0 min=0 max=3
+sloop>PARAM 38
+PARAM track=0 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=0 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=0 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=0 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=0 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=0 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=0 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=0 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=0 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=0 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=0 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=0 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=0 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=0 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=0 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=0 id=56 value=96 min=0 max=127
+sloop>PARAM 57
+PARAM track=0 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=0 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=0 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=0 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=0 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=0 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=0 id=63 value=4 min=0 max=7
+sloop>  PARAM 64
+PARAM track=0 id=64 value=1 min=0 max=14
+sloop>  PARAM 65
+PARAM track=0 id=65 value=1 min=0 max=14
+sloop>  PARAM 66
+PARAM track=0 id=66 value=14 min=0 max=14
+sloop>  PARAM 67
+PARAM track=0 id=67 value=26 min=0 max=127
+sloop>  PARAM 68
+PARAM track=0 id=68 value=35 min=0 max=127
+sloop>  PARAM 69
+PARAM track=0 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=0 id=70 value=0 min=0 max=0
+sloop>  # [inject] ⑩b2 独立 oracle 2：ENG TRACK 0 0 0 → ANALOG 808 BOOM（eng_analog.c:128）
+ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  PARAM 0
+PARAM track=0 id=0 value=90 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=112 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=0 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=52 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=18 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=-9 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=0 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=0 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=0 id=11 value=0 min=0 max=127
+sloop> PARAM 12
+PARAM track=0 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=0 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=0 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=0 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=0 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=0 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=0 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=0 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=0 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=0 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=0 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=0 id=23 value=0 min=0 max=1
+sloop> PARAM 24
+PARAM track=0 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=0 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=0 id=26 value=0 min=0 max=15
+sloop>PARAM 27
+PARAM track=0 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=0 id=28 value=-24 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=0 id=29 value=12 min=1 max=64
+sloop>  PARAM 30
+PARAM track=0 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=0 id=31 value=0 min=0 max=100
+sloop>PARAM 32
+PARAM track=0 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=0 id=34 value=0 min=0 max=127
+sloop>  PARAM 35
+PARAM track=0 id=35 value=0 min=0 max=127
+sloop>  PARAM 36
+PARAM track=0 id=36 value=0 min=0 max=127
+sloop> PARAM 37
+PARAM track=0 id=37 value=2 min=0 max=3
+sloop>  PARAM 38
+PARAM track=0 id=38 value=59 min=0 max=127
+sloop>  PARAM 39
+PARAM track=0 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=0 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=0 id=41 value=1 min=0 max=1
+sloop>  PARAM 42
+PARAM track=0 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=0 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=0 id=44 value=40 min=0 max=127
+sloop>PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=0 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=0 id=49 value=0 min=0 max=5
+sloop>PARAM 50
+PARAM track=0 id=50 value=0 min=-64 max=63
+sloop> PARAM 51
+PARAM track=0 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=0 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=0 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=0 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=0 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=0 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=0 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=0 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=0 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=0 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=0 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=0 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=0 id=63 value=3 min=0 max=4
+sloop>  PARAM 64
+PARAM track=0 id=64 value=0 min=0 max=127
+sloop>  PARAM 65
+PARAM track=0 id=65 value=0 min=0 max=127
+sloop>  PARAM 66
+PARAM track=0 id=66 value=0 min=0 max=127
+sloop>  PARAM 67
+PARAM track=0 id=67 value=127 min=0 max=127
+sloop>  PARAM 68
+PARAM track=0 id=68 value=0 min=0 max=127
+sloop>  PARAM 69
+PARAM track=0 id=69 value=48 min=0 max=127
+sloop>  PARAM 70
+PARAM track=0 id=70 value=0 min=0 max=127
+sloop>  # [inject] ⑩c panic：按住 C（KEY 0x42 down）→ 换预置 ⇒ 挂音释放、playing 不变
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=90 mute=0 armed=0 solo=0 len=12 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  ENG AUDIO
+ENG AUDIO streaming=1 xrun=0
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=90 atk=0 dec=112 sus=0 rel=52 slen=12 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  KEY 0x42 down
+KEY 0x42 down z elapsed_us=380
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=90 mute=0 armed=0 solo=0 len=12 div=2 voices=1
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  ENG TRACK 0 2 1
+ENG TRACK k=0 engine=2 preset=1 OK
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=2 preset=1 level=90 mute=0 armed=0 solo=0 len=12 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=1 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  KEY 0x42 up
+KEY 0x42 up z elapsed_us=201
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=48 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=90 atk=0 dec=80 sus=20 rel=50 slen=12 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] ⑩d 收口：还原混音/图案参数（后续用例的归一基线不受本节影响）
+PARAM 0 104
+PARAM track=0 id=0 value=104 applied=104 min=0 max=127
+sloop>  PARAM 29 16
+PARAM track=0 id=29 value=16 applied=16 min=1 max=64
+sloop>  # [inject] ⑩e0 轨 1 图案归一：步 5 空、步 6 有音（foreign 的 +1 步可预测）
+UI mixer
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=48 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  UI step
+I (8699) sloop_ui: 页面构建 page=STEP(2) 池增量=22252B 预算=23040B 池剩余=21168B 耗时=28ms
+I (8699) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=32ms
+UI page=step (2)
+sloop>  UI WINDOW 0 16
+UI WINDOW bank=0 start=0 len=16
+sloop>  STATE SNAP
+STATE SNAP page=2 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=48 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=85 sus=35 rel=55 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  ENG STEP 1 5
+ENG STEP k=1 i=5 n=1 note=48,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=2 fill=1
+sloop>  TAP 486 332
+TAP 486,332 page=2 -> STEP track=1 step=5 CMD_TOGGLE_STEP
+sloop>  ENG STEP 1 5
+ENG STEP k=1 i=5 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  ENG STEP 1 6
+ENG STEP k=1 i=6 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  TAP 559 332
+TAP 559,332 page=2 -> STEP track=1 step=6 CMD_TOGGLE_STEP
+sloop>  ENG STEP 1 6
+ENG STEP k=1 i=6 n=1 note=48,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI mixer
+I (9609) sloop_ui: 页面构建 page=MIXER(1) 池增量=7256B 预算=10240B 池剩余=21248B 耗时=11ms
+I (9619) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=6 layer_held=0x00 selected_track=0 last_note=48 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=80 sus=20 rel=50 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] ⑩e R18 fmt1：preset==0xFF 的轨取默认声音 + steps_clear（诊断槽 3，破坏性）
+STORE PROJ SYNTH fmt1
+PROJ 3 SYNTH case=fmt1 OK
+PROJ 3 SYNTH case=fmt1 trk k=0 engine=0 preset=0 steps=0 atk=0 e0=3
+PROJ 3 SYNTH case=fmt1 trk k=1 engine=1 preset=1 steps=1 atk=0 e0=4
+PROJ 3 SYNTH case=fmt1 trk k=2 engine=4 preset=5 steps=0 atk=12 e0=5
+PROJ 3 SYNTH case=fmt1 trk k=3 engine=0 preset=0 steps=1 atk=10 e0=0
+sloop>  # [inject] ⑩f R18 foreign：引擎号 ≥ NENGINES 的轨走 proj_foreign_parts（图案保留）
+STORE PROJ SYNTH foreign
+PROJ 3 SYNTH case=foreign OK
+PROJ 3 SYNTH case=foreign trk k=0 engine=0 preset=0 steps=0 atk=0 e0=3
+PROJ 3 SYNTH case=foreign trk k=1 engine=1 preset=0 steps=2 atk=0 e0=4
+PROJ 3 SYNTH case=foreign trk k=2 engine=4 preset=5 steps=0 atk=12 e0=5
+PROJ 3 SYNTH case=foreign trk k=3 engine=0 preset=0 steps=1 atk=10 e0=0
+sloop>  STORE PROJ ERASE 3
+PROJ 3 ERASED
+sloop>  # [inject] ① 归一：四槽 ERASE + LIST 全 EMPTY
+STORE PROJ ERASE 0
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ ERASE 1
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ ERASE 2
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ ERASE 3
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop>  # [inject] ② BPM 100 → LIVEHASH h0 → SAVE 0
+PARAM GLOBAL 0 100
+PARAM GLOBAL id=0 value=100 applied=100 min=40 max=240
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=6 layer_held=0x00 selected_track=0 last_note=48 bpm=100 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=100 swing=0
+sloop>  STORE LIVEHASH
+LIVEHASH EB7519F0
+sloop>  STORE PROJ SAVE 0
+PROJ 0 SAVED hash=EB7519F0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=1 faults=0 armed=0 autosave=0 autosave_hash=DB55F464 autosave_writes=0 last_xrun=0 last_save_ms=63
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=EB7519F0
+sloop>  # [inject] ③ BPM 120 → LIVEHASH h1 != h0
+PARAM GLOBAL 0 120
+PARAM GLOBAL id=0 value=120 applied=120 min=40 max=240
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=6 layer_held=0x00 selected_track=0 last_note=48 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=0
+sloop>  STORE LIVEHASH
+LIVEHASH 08BD7DFC
+sloop>  # [inject] ④ LOAD 0 → 引擎回到 h0（含 bpm）
+STORE PROJ LOAD 0
+PROJ 0 LOADED hash=EB7519F0
+sloop>  STORE LIVEHASH
+LIVEHASH EB7519F0
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=6 layer_held=0x00 selected_track=0 last_note=48 bpm=100 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=100 swing=0
+sloop>  # [inject] ⑤ ERASE 0 → LIST EMPTY、LIVEHASH 不变
+STORE PROJ ERASE 0
+PROJ 0 ERASED
+sloop>  STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop>  STORE LIVEHASH
+LIVEHASH EB7519F0
+sloop>  # [inject] ⑥ 再 SAVE 0（为开机 fetch 用例留一个 USED 槽）
+STORE PROJ SAVE 0
+PROJ 0 SAVED hash=EB7519F0
+sloop>  # [inject] ⑦ 硬复位（不写 flash）→ 先在 console 一接受命令时早探 LOAD 0（热复位哨兵）
+# [inject] ⑦ 早探：esptool 复位（不等提示符）→ 见到 sloop> 立即发 STORE PROJ LOAD 0
+I (105) esp_image: segment 1: paddr=000a8988 vaddr=30100000 sizeI (276) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (288) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (299) boot: Loaded app from partition at offset 0x10000
+I (299) boot: Disabling RNG early entropy source...
+I (305) hex_psram: vendor id    : 0x0d (AP)
+I (305) hex_psram: Latency      : 0x01 (Fixed)
+I (306) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (306) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (308) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (308) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (309) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (483) esp_psram: Speed: 200MHz
+I (484) hex_psram: psram CS IO is dedicated
+I (484) cpu_start: Multicore app
+I (1436) esp_psram: SPI SRAM memory test OK
+I (1452) cpu_start: Pro cpu start user code
+I (1452) cpu_start: cpu freq: 360000000 Hz
+I (1453) app_init: Application information:
+I (1453) app_init: Project name:     sloop_fm1_tab5
+I (1453) app_init: App version:      ef2e9e5
+I (1453) app_init: Compile time:     Dec  2 2026 21:40:35
+I (1453) app_init: ELF file SHA256:  82680e4c7...
+I (1454) app_init: ESP-IDF:          v5.5.5
+I (1454) efuse_init: Min chip rev:     v1.0
+I (1454) efuse_init: Max chip rev:     v1.99 
+I (1454) efuse_init: Chip rev:         v1.3
+I (1454) heap_init: Initializing. RAM available for dynamic allocation:
+I (1455) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1455) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1455) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1456) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1456) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1456) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1458) spi_flash: detected chip: generic
+I (1458) spi_flash: flash io: dio
+I (1458) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1459) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1459) main_task: Started on CPU0
+I (1459) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1459) main_task: Calling app_main()
+I (1459) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1459) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1459) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1479) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1479) LVGL: Starting LVGL task
+I (1479) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1989) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1989) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1989) st7123: version: 1.0.2
+I (3009) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3009) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3009) ST7123: Touch panel create success, version: 1.0.2
+I (3009) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3159) M5Stack Tab5: Setting LCD backlight: 100%
+I (3159) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3159) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  I (4159) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4159) sloop_tab5: keyboard: OK (0x6D)
+W (4159) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+STORE PROW (4169) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+J LOAD 0
+STORE ERR no_storage
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  I (4179) I2# [inject] ⑦ 早探 1/5: in_window=True token='STORE ERR no_storage' 回显='ab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01\r\nI (4159) sloop_tab5: keyboard: OK (0x6D)\r\nW (4159) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512\r\nSTORE PROW (4169) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512\r\nJ LOAD 0\r\nSTORE ERR no_storage\r\nCommand returned non-zero error code: 0x1 (ERROR)\r\nsloop>  I (4179) I2'
+S_IF: Paired data: 0x4ff3fb48, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4179) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4179) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4189) ES8388: Start on mode:2
+I (4189) Adev_Codec: Open codec device OK
+I (4189) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4219) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385380 base=0x97000 span=0x68000
+I (4239) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4249) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4249) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4249) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+I (4249) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4249) sloop_store: autosave 恢复：hash=DB55F464 sel=2 bpm=132
+I (4249) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4259) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2ef00
+I (4289) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85903 -> 83691 字节
+I (4289) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83691 -> 83335 字节
+I (4289) sloop_tab5: UI 启动前内部堆剩余 83335 字节
+I (4299) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=5ms
+I (4309) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4309) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83335 字节
+I (4369) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=1 faults=0 armed=0 autosave=1 autosave_hash=DB55F464 autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop>  I (4509) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4509) sys_selftest: stack=0x4ff30f04 size=5632
+STORE AUTO OFF
+STORE AUTO off
+sloop>  I (4669) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4669) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4669) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4669) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4669) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4679) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 76675 -> 76307
+I (4679) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4679) fm1_session: WATCH 完成: on=3
+STORE PROJ LIST
+PROJ 0 USED hash=EB7519F0
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=EB7519F0
+sloop>  STORE PROJ LOAD 0
+PROJ 0 LOADED hash=EB7519F0
+sloop>  STORE LIVEHASH
+LIVEHASH EB7519F0
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=100 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=100 swing=0
+sloop>  # [inject] ⑧ 诊断期 selftest 之后存储仍可用（.noinit 指针/RAM 槽不被 restore 回滚）
+ENG AUDIO OFF
+I (5299) sloop_audio_stream: stream stopped, codec 保持打开
+ENG AUDIO streaming=0 xrun=0 OK
+sloop>  ENG SELFTEST preset/ANALOG/00_808_BOOM
+I (5399) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
+ENG SELFTEST BEGIN preset/ANALOG/00_808_BOOM
+regress: 182 golden renders (0 changed, 0 gone), 1 health failures, 7 voice / routing checks failed, 0 CPU entries over budget (0 notes), 339 crashes; 0.6 s
+preset/ANALOG/00_808_BOOM 0b447c66765e1780
+ENG SELFTEST cases=1 identical=1 mismatch=0 health_fail=0 checks=0 check_fail=0 deterministic=1 expected=1 expected_checks=0 main_rc=1 result=PASS
+I (6009) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (6009) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (6009) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+I (6039) sloop_ui: 诊断期静默 OFF：UI 定时器恢复、输入处理恢复（丢弃 0 条键盘事件）
+sloop>  ENG AUDIO ON
+I (6119) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2ef00
+ENG AUDIO streaming=1 xrun=0 OK
+sloop>  STORE PROJ HASH 0
+PROJ 0 HASH=EB7519F0
+sloop>  # [inject] ⑨ 用户预置：归一基线 → ERASE → SAVE/LIST/LOAD → 跨轨/跨银行 → 鼓轨 → 自检/复位
+UI mixer
+I (6329) sloop_ui: 页面构建 page=MIXER(1) 池增量=7532B 预算=10240B 池剩余=40764B 耗时=11ms
+I (6329) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  PARAM BATCH 1 20 2 40 3 60 4 70 5 -10 6 15 7 -25 8 8
+PARAM BATCH track=0 n=8 id=1 value=20 applied=20 id=2 value=40 applied=40 id=3 value=60 applied=60 id=4 value=70 applied=70 id=5 value=-10 applied=-10 id=6 value=15 applied=15 id=7 value=-25 applied=-25 id=8 value=8 applied=8
+sloop>  STORE PRESET ERASE 0
+PRESET 0 ERASED
+sloop>  STORE PRESET ERASE 1
+PRESET 1 ERASED
+sloop>  STORE PRESET LIST
+PRESET 0 EMPTY
+PRESET 1 EMPTY
+PRESET 2 EMPTY
+PRESET 3 EMPTY
+PRESET 4 EMPTY
+PRESET 5 EMPTY
+PRESET 6 EMPTY
+PRESET 7 EMPTY
+PRESET 8 EMPTY
+PRESET 9 EMPTY
+PRESET 10 EMPTY
+PRESET 11 EMPTY
+PRESET 12 EMPTY
+PRESET 13 EMPTY
+PRESET 14 EMPTY
+PRESET 15 EMPTY
+PRESET 16 EMPTY
+PRESET 17 EMPTY
+PRESET 18 EMPTY
+PRESET 19 EMPTY
+PRESET 20 EMPTY
+PRESET 21 EMPTY
+PRESET 22 EMPTY
+PRESET 23 EMPTY
+PRESET 24 EMPTY
+PRESET 25 EMPTY
+PRESET 26 EMPTY
+PRESET 27 EMPTY
+PRESET 28 EMPTY
+PRESET 29 EMPTY
+PRESET 30 EMPTY
+PRESET 31 EMPTY
+PRESET COUNT used=0 total=32
+sloop>  # [inject] ⑨a SAVE 0（当前轨 0 的声音 = 归一基线的 8 参数）
+STORE PRESET SAVE 0
+PRESET 0 SAVED ANALOG ANALOG 01
+sloop>  STORE PRESET LIST
+PRESET 0 USED ANALOG ANALOG 01
+PRESET 1 EMPTY
+PRESET 2 EMPTY
+PRESET 3 EMPTY
+PRESET 4 EMPTY
+PRESET 5 EMPTY
+PRESET 6 EMPTY
+PRESET 7 EMPTY
+PRESET 8 EMPTY
+PRESET 9 EMPTY
+PRESET 10 EMPTY
+PRESET 11 EMPTY
+PRESET 12 EMPTY
+PRESET 13 EMPTY
+PRESET 14 EMPTY
+PRESET 15 EMPTY
+PRESET 16 EMPTY
+PRESET 17 EMPTY
+PRESET 18 EMPTY
+PRESET 19 EMPTY
+PRESET 20 EMPTY
+PRESET 21 EMPTY
+PRESET 22 EMPTY
+PRESET 23 EMPTY
+PRESET 24 EMPTY
+PRESET 25 EMPTY
+PRESET 26 EMPTY
+PRESET 27 EMPTY
+PRESET 28 EMPTY
+PRESET 29 EMPTY
+PRESET 30 EMPTY
+PRESET 31 EMPTY
+PRESET COUNT used=1 total=32
+sloop>  # [inject] ⑨b 改参数组 B → LOAD 0 0 → 8 参数逐项回到 A
+PARAM BATCH 1 100 2 110 3 20 4 30 5 30 6 -30 7 20 8 -8
+PARAM BATCH track=0 n=8 id=1 value=100 applied=100 id=2 value=110 applied=110 id=3 value=20 applied=20 id=4 value=30 applied=30 id=5 value=30 applied=30 id=6 value=-30 applied=-30 id=7 value=20 applied=20 id=8 value=-8 applied=-8
+sloop>  PARAM 1
+PARAM track=0 id=1 value=100 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=110 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=20 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=30 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=30 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=-30 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=20 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=-8 min=-64 max=63
+sloop>  STORE PRESET LOAD 0 0
+PRESET 0 LOADED track=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=20 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=40 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=60 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=70 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=-10 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=15 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=-25 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=8 min=-64 max=63
+sloop>  # [inject] ⑨c LOAD 0（缺省 track = 选中轨）
+STORE PRESET LOAD 0
+PRESET 0 LOADED track=0
+sloop>  # [inject] ⑨c' 换成 SAMPLE 引擎再 LOAD：预置带回它自己的引擎（SAVE 的是 ANALOG）
+ENG TRACK 0 4 0
+ENG TRACK k=0 engine=4 preset=0 OK
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=90 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=4 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STORE PRESET LOAD 0 0
+PRESET 0 LOADED track=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=90 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=20 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=40 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=60 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=70 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=-10 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=15 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=-25 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=8 min=-64 max=63
+sloop>  # [inject] ⑨c2 跨轨载入：LOAD 0 1 → 选中轨(0) 的 p[] 不变、轨 1 取到预置
+PARAM 1
+PARAM track=0 id=1 value=20 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=40 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=60 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=70 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=-10 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=15 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=-25 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=8 min=-64 max=63
+sloop>  STORE PRESET LOAD 0 1
+PRESET 0 LOADED track=1
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=20 dec=40 sus=60 rel=70 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=20 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=40 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=60 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=70 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=-10 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=15 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=-25 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=8 min=-64 max=63
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=20 dec=40 sus=60 rel=70 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  PARAM 1
+PARAM track=1 id=1 value=20 min=0 max=127
+sloop>  PARAM 2
+PARAM track=1 id=2 value=40 min=0 max=127
+sloop>  PARAM 3
+PARAM track=1 id=3 value=60 min=0 max=127
+sloop>  PARAM 4
+PARAM track=1 id=4 value=70 min=0 max=127
+sloop>  PARAM 5
+PARAM track=1 id=5 value=-10 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=1 id=6 value=15 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=1 id=7 value=-25 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=1 id=8 value=8 min=-64 max=63
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=20 dec=40 sus=60 rel=70 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  # [inject] ⑨c3 银行 1（槽 16）：SAVE/LIST/LOAD 往返；ERASE 16 不碰银行 0 的槽 0
+PARAM BATCH 1 100 2 110 3 20 4 30 5 30 6 -30 7 20 8 -8
+PARAM BATCH track=0 n=8 id=1 value=100 applied=100 id=2 value=110 applied=110 id=3 value=20 applied=20 id=4 value=30 applied=30 id=5 value=30 applied=30 id=6 value=-30 applied=-30 id=7 value=20 applied=20 id=8 value=-8 applied=-8
+sloop>  STORE PRESET SAVE 16
+PRESET 16 SAVED ANALOG ANALOG 17
+sloop>  STORE PRESET LIST
+PRESET 0 USED ANALOG ANALOG 01
+PRESET 1 EMPTY
+PRESET 2 EMPTY
+PRESET 3 EMPTY
+PRESET 4 EMPTY
+PRESET 5 EMPTY
+PRESET 6 EMPTY
+PRESET 7 EMPTY
+PRESET 8 EMPTY
+PRESET 9 EMPTY
+PRESET 10 EMPTY
+PRESET 11 EMPTY
+PRESET 12 EMPTY
+PRESET 13 EMPTY
+PRESET 14 EMPTY
+PRESET 15 EMPTY
+PRESET 16 USED ANALOG ANALOG 17
+PRESET 17 EMPTY
+PRESET 18 EMPTY
+PRESET 19 EMPTY
+PRESET 20 EMPTY
+PRESET 21 EMPTY
+PRESET 22 EMPTY
+PRESET 23 EMPTY
+PRESET 24 EMPTY
+PRESET 25 EMPTY
+PRESET 26 EMPTY
+PRESET 27 EMPTY
+PRESET 28 EMPTY
+PRESET 29 EMPTY
+PRESET 30 EMPTY
+PRESET 31 EMPTY
+PRESET COUNT used=2 total=32
+sloop>  PARAM BATCH 1 20 2 40 3 60 4 70 5 -10 6 15 7 -25 8 8
+PARAM BATCH track=0 n=8 id=1 value=20 applied=20 id=2 value=40 applied=40 id=3 value=60 applied=60 id=4 value=70 applied=70 id=5 value=-10 applied=-10 id=6 value=15 applied=15 id=7 value=-25 applied=-25 id=8 value=8 applied=8
+sloop>  
+***ERROR*** A stack overflow in task main has been detected.
+Core  0 register dump:
+MEPC    : 0x4ff0a66c  RA      : 0x4ff0a61e  SP      : 0x4ff1cd50  GP      : 0x4ff17980  
+TP      : 0x4ff27390  T0      : 0x4fc1a058  T1      : 0x0000000f  T2      : 0x00001000  
+S0/FP   : 0x4ff1cd68  S1      : 0x00000003  A0      : 0x4ff1cd68  A1      : 0x401230bc  
+A2      : 0x00000003  A3      : 0x4ff1cd92  A4      : 0x00000001  A5      : 0x4ff50000  
+A6      : 0x40009cbc  A7      : 0x0000000a  S2      : 0x00001880  S3      : 0x00000000  
+S4      : 0x00000000  S5      : 0x00000000  S6      : 0x4ff506e0  S7      : 0x00000000  
+S8      : 0x00000000  S9      : 0x4ff273c0  S10     : 0x4ff002de  S11     : 0x00001880  
+T3      : 0x00000000  T4      : 0x00000ade  T5      : 0x616e7265  T6      : 0x72665f6c  
+MSTATUS : 0x00001800  MTVEC   : 0x4ff00003  MCAUSE  : 0x00000002  MTVAL   : 0x00000000  
+MHARTID : 0x00000000  
+
+Stack memory:
+4ff1cd50: 0x00001880 0x00000000 0x00000008 0x4ff0c1cc 0x4ff3f044 0x00000000 0x452a2a2a 0x524f5252
+4ff1cd70: 0x202a2a2a 0x74732041 0x206b6361 0x7265766f 0x776f6c66 0x206e6920 0x6b736174 0x69616d20
+4ff1cd90: 0x6168206e 0x65622073 0x64206e65 0x63657465 0x2e646574 0x00000000 0x00000000 0x00000000
+4ff1cdb0: 0x4f000000 0x40123080 0x4ff273f4 0x401230a8 0x00001880 0xb8000012 0x00000000 0x4ff0e2f4
+4ff1cdd0: 0x4ff0d65a 0x00000000 0x00000000 0x4ff0d64e 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cdf0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ce10: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ce30: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ce50: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ce70: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ce90: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ceb0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1ced0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cef0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cf10: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cf30: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cf50: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cf70: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cf90: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cfb0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cfd0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1cff0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d010: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d030: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d050: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d070: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d090: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d0b0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d0d0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d0f0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d110: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff1d130: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+
+
+
+ELF file SHA256: 82680e4c7
+
+Rebooting...
+ESP-ROM:esp32p4-eco2-20240710
+Build:Jul 10 2024
+rst:0xc (SW_CPU_RESET),boot:0x20c (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff03b90
+Core1 Saved PC:0x4ff03cd8
+SPI mode:DIO, clock div:1
+load:0x4ff33ce0,len:0x1664
+load:0x4ff29ed0,len:0xe24
+load:0x4ff2cbd0,len:0x3548
+entry 0x4ff29eda
+I (20) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (20) boot: compile time Dec  2 2026 21:41:28
+I (21) boot: Multicore bootloader
+I (22) boot: chip revision: v1.3
+I (22) boot: efuse block revision: v0.3
+I (22) boot.esp32p4: SPI Speed      : 80MHz
+I (22) boot.esp32p4: SPI Mode       : DIO
+I (23) boot.esp32p4: SPI Flash Size : 16MB
+I (23) boot: Enabling RNG early entropy source...
+I (23) boot: Partition Table:
+I (24) boot: ## Label            Usage          Type ST Offset   Length
+I (24) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (25) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (25) boot:  2 factory          factory app      00 00 00010000 00800000
+I (26) boot:  3 sloopstore       Unknown data     01 99 00810000 00068000
+I (26) boot:  4 storage          Unknown data     01 81 00878000 00788000
+I (27) boot: End of partition table
+I (28) esp_image: segment 0: paddr=00010020 vaddr=40120020 size=98960h (624992) map
+I (116) esp_image: segment 1: paddr=000a8988 vaddr=30100000 size=0007ch (   124) load
+I (117) esp_image: segment 2: paddr=000a8a0c vaddr=4ff00000 size=0760ch ( 30220) load
+I (124) esp_image: segment 3: paddr=000b0020 vaddr=40000020 size=114f14h (1134356) map
+I (283) esp_image: segment 4: paddr=001c4f3c vaddr=4ff0760c size=0fb10h ( 64272) load
+I (295) esp_image: segment 5: paddr=001d4a54 vaddr=4ff17180 size=0493ch ( 18748) load
+I (299) esp_image: segment 6: paddr=001d9398 vaddr=50108080 size=00020h (    32) load
+I (305) boot: Loaded app from partition at offset 0x10000
+I (305) boot: Disabling RNG early entropy source...
+I (311) hex_psram: vendor id    : 0x0d (AP)
+I (311) hex_psram: Latency      : 0x01 (Fixed)
+I (311) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (312) hex_psram: dev id       : 0x03 (generation 4)
+I (312) hex_psram: density      : 0x07 (256 Mbit)
+I (312) hex_psram: good-die     : 0x06 (Pass)
+I (313) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (313) hex_psram: BurstType    : 0x00 ( Wrap)
+I (313) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (313) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (314) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (314) hex_psram: DriveStrength: 0x00 (1/1)
+I (314) MSPI Timing: Enter psram timing tuning
+I (488) esp_psram: Found 32MB PSRAM device
+I (488) esp_psram: Speed: 200MHz
+I (489) hex_psram: psram CS IO is dedicated
+I (489) cpu_start: Multicore app
+I (1439) esp_psram: SPI SRAM memory test OK
+I (1456) cpu_start: Pro cpu start user code
+I (1456) cpu_start: cpu freq: 360000000 Hz
+I (1456) app_init: Application information:
+I (1456) app_init: Project name:     sloop_fm1_tab5
+I (1457) app_init: App version:      ef2e9e5
+I (1457) app_init: Compile time:     Dec  2 2026 21:40:35
+I (1457) app_init: ELF file SHA256:  82680e4c7...
+I (1457) app_init: ESP-IDF:          v5.5.5
+I (1457) efuse_init: Min chip rev:     v1.0
+I (1458) efuse_init: Max chip rev:     v1.99 
+I (1458) efuse_init: Chip rev:         v1.3
+I (1458) heap_init: Initializing. RAM available for dynamic allocation:
+I (1459) heap_init: At 4FF23DB0 len 00017210 (92 KiB): RETENT_RAM
+I (1459) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1459) heap_init: At 4FF9CD20 len 000032E0 (12 KiB): RAM
+I (1459) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1460) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1460) esp_psram: Adding pool of 32283K of PSRAM memory to heap allocator
+I (1461) spi_flash: detected chip: generic
+I (1461) spi_flash: flash io: dio
+I (1462) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1462) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1463) main_task: Started on CPU0
+I (1463) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1463) main_task: Calling app_main()
+I (1463) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1463) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1463) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1483) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1483) LVGL: Starting LVGL task
+I (1483) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1993) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1993) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1993) st7123: version: 1.0.2
+I (3013) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3013) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3013) ST7123: Touch panel create success, version: 1.0.2
+I (3013) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3163) M5Stack Tab5: Setting LCD backlight: 100%
+I (3163) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3163) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n# [inject] 场景 store 异常终止: 命令 'STORE PRESET LOAD 16 0' 无响应：等待提示符超时（已收 3674 字节）
+
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  I (4163) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4163) sloop_tab5: keyboard: OK (0x6D)
+W (4163) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+W (4173) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4183) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+I (4183) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4183) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4193) ES8388: Start on mode:2
+I (4193) Adev_Codec: Open codec device OK
+I (4193) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4213) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385380 base=0x97000 span=0x68000
+I (4243) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4243) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4243) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4243) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+I (4253) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000
+I (4253) sloop_store: autosave 恢复：hash=DB55F464 sel=2 bpm=132
+I (4253) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4253) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0
+I (4293) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 86043 -> 83831 字节
+I (4293) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83831 -> 83475 字节
+I (4293) sloop_tab5: UI 启动前内部堆剩余 83475 字节
+I (4303) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+I (4313) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4313) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83475 字节
+I (4333) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+# [inject] R23 调色板还原未完成：STORE SETTINGS INFO: 回显缺少 palette/theme_on（响应 "Type 'help' to get the list of commands.\r\r\nUse UP/DOWN arrows to navigate through command history.\r\r\nPress TAB when typing command name to auto-complete.\r\r\n\r\r\nYour terminal application does not support escape sequences.\r\n\r\nLine editing and history features are disabled.\r\n\r\nOn Windows, try using Windows Terminal or Putty instead.\r\r\nsloop>  I (4163) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01\r\nI (4163) sloop_tab5: keyboard: OK (0x6D)\r\nW (4163) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512\r\nW (4173) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512\r\nI (4183) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0\r\nI (4183) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3\r\nI (4183) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0\r\nI (4193) ES8388: Start on mode:2\r\nI (4193) Adev_Codec: Open codec device OK\r\nI (4193) sloop_audio_stream: codec 44100Hz/2ch/16bit ready\r\nI (4213) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385380 base=0x97000 span=0x68000\r\nI (4243) sloop_store: 采样槽装载: 4 槽 flash→镜像\r\nI (4243) sloop_store: 歌曲设置: 来源=1 count=3 loop=0\r\nI (4243) sloop_store: SYN kit: settings 88..1551（settings len=1552）\r\nI (4243) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7\r\nI (4253) sloop_store: ready: slots=0x483469dc(15264B) stage=0x4834a5e0 v3=0x48345f98(2584B) auto=0x4834c5e8(3816B) base=0x97000 span=0x68000\r\nI (4253) sloop_store: autosave 恢复：hash=DB55F464 sel=2 bpm=132\r\nI (4253) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256\r\nI (4253) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2eec0\r\nI (4293) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 86043 -> 83831 字节\r\nI (4293) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 83831 -> 83475 字节\r\nI (4293) sloop_tab5: UI 启动前内部堆剩余 83475 字节\r\nI (4303) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms\r\nI (4313) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms\r\nI (4313) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 83475 字节\r\nI (4333) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4"）
+STORE LIVEHASH
+LIVEHASH DB55F464
+sloop>  I (4503) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4503) sys_selftest: stack=0x4ff30f04 size=5632
+# [inject] WARN store: LIVEHASH 残余漂移（DI-68）：入口 8EBCC64B != 出口 DB55F464
