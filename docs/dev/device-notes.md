@@ -234,7 +234,7 @@ R39 = **0.005Ω（丝印值 `R005`，1%）**，电流 = 分流电压 / 5mΩ（`c
 - **机制**：IDF 在调度器启动时 `rv_utils_disable_fpu()`，任务**第一条浮点指令**触发异常 →
   `portasm.S rtos_save_fpu_coproc` → `port.c pxPortUpdateCoprocOwner()` 原子换主并返回**前一个持有者** →
   `pxPortGetCoprocArea(前者, allocate=true, FPU)` 在前者**栈底**切出 132B 保存区，然后
-  `task->pxDummy6 = sa_allocator`（`pxDummy6` ≡ `TCB_t.pxStack`，`freertos_tasks_c_additions.h` 有静态断言）
+  `task->pxDummy6 = sa_allocator`（`pxDummy6` ≡ `TCB_t.pxStack`，IDF 5.5.5 的 `port.c:89` 有静态断言）
   ——IDF 的本意是「让 FreeRTOS 的溢出/高水位检查跳过协处理器区」。但 `taskCHECK_FOR_STACK_OVERFLOW`
   检查的是**新 `pxStack` 起的 16 字节**：前者的栈高水位若 < 132 + 16 = 148B，这 16 字节就是真实帧数据
   （非 `0xa5` 填充），下一次切出该任务即误报。本例：`main` 在开机 `sloop_hal_audio_init` →
