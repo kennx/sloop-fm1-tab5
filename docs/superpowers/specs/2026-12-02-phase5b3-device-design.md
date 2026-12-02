@@ -2,6 +2,13 @@
 
 > 本文件是 5B-3 的实施依据；总设计 `docs/superpowers/specs/2026-11-26-phase5b-sound-mixer-device-design.md` §5.5 的细节在这里定稿。
 > 参照：Sloop Go `DeviceScreen.kt` 与 `screenshots/11.png`。整理日期：2026-12-02。
+> **交付记录（2026-12-03，5B-3 收口，机器侧）**：本规格已落地于 `feat/phase5b3`，收口报告 `docs/dev/closeout-phase5b3.md`。
+> 交付 = `state_link_t` + `state_set_link_provider`（state-test 49/49）、`page_device.{h,c}`（页 id 19、est 3,072 / 实测 delta 364–380B、
+> 14 页 / Σest 124,928）、console `UI DEVICE`（精确大写，§3.4）、`device.sh`（已接 149/0 · 未接 148/0）、矩阵 28 条目。
+> 与规格的出入：§3.1 的 INFO 八字段改为只在 `info.valid` 时拷入（Task 7 修正，未接时曾携带陈旧字段）；§5 的升级行判据
+> **不含** `need_upgrade` 的版本前缀项（终审 M1，5C 对齐）；Sloop Go 参照物是 `ConnectScreen.kt`（固定副本里没有
+> `DeviceScreen.kt`）。附带修掉 DI-74（`AUD VOL` 后 `main` 假栈溢出重启，与规格无直接关系，见收口报告 §5）。
+> **保留**：30 分钟 soak 结果待填；最终固件 `9ce6688` 的已接条件复验待操作员；人眼目检（`screenshots/11.png`）仍是外部门禁。
 
 ## 1. 目标与非目标
 

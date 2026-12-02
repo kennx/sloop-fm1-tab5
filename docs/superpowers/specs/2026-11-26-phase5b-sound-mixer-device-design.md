@@ -295,9 +295,9 @@ est 3,072。
 |---|---|---|
 | **5B-0 原型验证** | 真机原型：一张滚动容器 + 13 张自绘卡片 + 109 个槽；测池 delta、构建耗时、滚动重画、手动滚动与旋钮拖动是否互不干扰、`TAP`/`UI SOUND KNOB` 注入是否可达、SEQ → 原型页的过渡 `pool_free`。不保留原型代码 | S |
 | **5B-1 Sound 页** | core 只读 API；`sound_layout.h`；`page_sound.c`；选择器；键盘/TAP/console；退役五张参数页（TRACKS 留 5B-2）；`sound.sh`；host 测试 `sound-test.sh` | L **✅ 2026-11-29（固件 `4991421`，收口报告 `docs/dev/closeout-phase5b1.md`；人眼目检与 FM-1 冒烟腿仍为外部门禁）** |
-| **5B-2 Mixer 页** | `page_mixer.c`；退役 TRACKS；`mixer.sh` | M |
-| **5B-3 Device 页** | 链路投影与提供者；`page_device.c`；`device.sh` | S |
-| **5B-4 收口** | nav/soak/screenshot_matrix/knob-test 同步；全矩阵（两种 FM-1 条件）；人眼目检；证据与收口报告 | M |
+| **5B-2 Mixer 页** | `page_mixer.c`；退役 TRACKS；`mixer.sh` | M **✅ 2026-11-29（固件 `7f8e854`，收口报告 `docs/dev/closeout-phase5b2.md`）** |
+| **5B-3 Device 页** | 链路投影与提供者；`page_device.c`；`device.sh` | S **✅ 2026-12-03（固件 `2f6444a` 已接 / `9ce6688` 未接，收口报告 `docs/dev/closeout-phase5b3.md`；soak 结果待填、`9ce6688` 已接复验待操作员）** |
+| **5B-4 收口** | nav/soak/screenshot_matrix/knob-test 同步；全矩阵（两种 FM-1 条件）；人眼目检；证据与收口报告 | M **🔶 机器侧完成**（三页各自的收口报告；人眼目检 `1.png` / `9.png` / `11.png` 仍是外部门禁） |
 
 5B 完成判据：三张页各自的注入场景 0 FAIL；十条场景全绿；截屏矩阵全过；有序对全矩阵 `pool_free ≥ 4,096`；
 `selftest-heap.py` 与 30 分钟 soak 通过；用户目检三页截屏通过；功能对齐清单里 SOUND/MOD/SCALE/VOICE/GLOBAL/FX/TRACKS 各行改指向新页。
