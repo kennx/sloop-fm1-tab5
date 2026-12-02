@@ -2,12 +2,13 @@
 
 > 阶段 5 / 5B-3「Device 页 + 14 页页表」证据包。分支 `feat/phase5b3`（不合 dev/main）。
 > 设备 Tab5 `/dev/ttyACM0`，ESP-IDF 5.5.5，target `esp32p4`；门禁口径 AGENTS §5.5。
-> **FM-1 全程接在 USB-A**（`FM1 STATUS link=ready`，proto 12），未拔插、未操作。
+> **FM-1 全程接在 USB-A**（`FM1 STATUS link=ready`，proto 12），未拔插、未操作（**Task 7 例外：FM-1 全程拔掉**，见 §5）。
 > 文件名前缀 `task-0-`…`task-3-` 为 Task 0–3 的原始日志/读数/截屏（本 readme 只写 Task 5a；
 > Task 0–3 的读数见各自 `task-N-readings.txt`）。
 > **Task 5a 范围**：DI-74 的 harness 侧处置（§1）+ 已接条件下的设备全矩阵（§2–§6）。
 > **Task 5b 范围**（§3，2026-12-03）：在 DI-74 修复固件（`631030b`，HEAD `2f6444a`）上重跑 Task 5a 的全矩阵；§1/§2 保留为修复前的历史记录。
 > **Task 6 范围**（§4，2026-12-03）：整分支终审修复波——`main` 栈余量回归守卫（固件 `241fbda`）、DI-74 排查口径的注释/注记更正（`e454645`）、门禁状态与处置说明同步；§1/§2 保留为修复前的历史记录。
+> **Task 7 范围**（§5，2026-12-03）：FM-1 **未接**条件的修复波——首跑 `device.sh` 114/32 的两个根因（固件投影携带陈旧 INFO 字段 `65616ab`、`-` 行像素探针 `9ce6688`）与复核（`device.sh` 148/0、矩阵 `device-no-link` PASS）。
 > **30 分钟 soak 不在本任务范围**（编排侧明文排除）。
 
 ## 1. DI-74：「传输停摆」实为设备崩溃重启（根因修正，固件未修）
@@ -295,3 +296,60 @@ addr2line（ELF `6f1b518-dirty`）：`0x4ff0a66c panic_abort`、`0x4ff0a61e esp_
 | 人眼目检 | — | **OPEN** | 截屏只做脚本像素锚点 |
 | 30 分钟 soak | 不跑 | 未跑 | 编排侧明文排除 |
 | `device-no-link` | SKIP，未验证 | 本轮未跑矩阵 | 需拔 FM-1 的操作员步补证 |
+
+## 5. Task 7：FM-1 未接条件修复波（固件 HEAD `9ce6688`，2026-12-03）
+
+> 范围：FM-1 拔掉后的首跑 `device.sh`（`task-7-device-nolink-stdout.log`，固件 `9f35ae7`，**114 PASS / 32 FAIL**，rc 1：① 8 字段 ×3 处 + 3 条汇总 = 27，④ 四个 `-` 行 = 4，runner 汇总 1）
+> 暴露的两个根因的修复与复核。受测二进制 = `9ce6688`（`65616ab` 固件修复 + `9ce6688` 脚本修复；`App version: 9ce6688`，无 `-dirty`；ELF SHA256 `2f3c88b77…`）。
+> **FM-1 全程拔掉**（`FM1 STATUS link=none`、`FM1 INFO ERR no_link`）。顺序：离线四项 → 构建 ×2 → 烧录 → 硬复位抓启动日志 → `device.sh` →
+> 矩阵 `--pages device` → 硬复位 + 30s 收尾自证。不在范围：30 分钟 soak、已接条件的十一条场景与全矩阵（固件改动只在 INFO 失效时的投影取值、
+> 脚本改动只碰 Device 未接帧的像素判据；已接分支读数见 §3–§4）。
+
+### 5.1 根因与修复
+
+| # | 根因 | 修复 | 提交 |
+|---|---|---|---|
+| 1 | `firmware/main/main.c` `link_provider()` 无条件拷贝 `fm1_session_info_cached()` 的 INFO 八字段；`fm1_session_on_link(false)` 只清 `s_info.valid`、不清结构体（`fm1_session.c:146`）⇒ 未接时 `UI DEVICE` 仍印 `version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 … proto=12`，与同行 `info_valid=0` 及 `FM1 STATUS info=no proto=-` 自相矛盾（Device 页把它们藏在 `link`/`info_valid` 之后不显示，console 照印） | INFO 八字段只在 `info.valid` 时拷入，否则留零（空串 / 0）——投影与 `FM1 INFO` 同义；`usb_fm1` 不动；`sloop_state.h` 注释、`console-and-injection.md` / `firmware-map.md` / 规格 §3.1 同步 | `65616ab` |
+| 2 | `inject.py` `run_device` ④ 与矩阵 `device-no-link` 对 `-` 行用「UI_TEXT±16 ≥8 px」下限。`page_device.c` `device_draw` 把这四行画在 **UI_TEXT**（默认色；只有 NO LINK 行与 TAB5 行取 `UI_TEXT_DIM`）没错，但 16pt Montserrat 连字符只有一个 4×1 实心核心 ⇒ **4 px** 永远 <8；下限判也没有判别力（真实文字行同样 ≥8，「显示 `-`」无法与「显示陈旧文字」区分） | 墨量带 `inject.DEV_DASH_INK = (2, 64)`：`-` 行须落在带内；**同一帧自证判别力**——stats 真实行 > 上界、TAB5 之后空行 < 下界。矩阵 `ClassCount` 新增 `BAND` 判定（lo ≤ n ≤ hi，上下都判），`device-no-link` 四个 `-` 行各一锚点；`--selftest` 加 BAND 三向判定 + 已晋升未接帧的离线复判 | `9ce6688` |
+
+### 5.2 墨量测量（`task-7-fix-ink-probe.{py,txt}`、`-transcript.log`、`task-7-fix-ink-probe.png`；MONO、FM-1 未接、提交前二进制 `9f35ae7-dirty`）
+
+> 探针二进制已含固件修复、未含脚本修复（两者都尚未提交）；Device 页的 `-` 行只取决于 `link=0`，与固件修复无关。
+
+| 行（y） | 颜色（`page_device.c`） | C_TEXT±16 px | 非底色 px（±2） | 备注 |
+|---|---|---|---|---|
+| `-` product / iface / version / proto（108 / 144 / 180 / 216） | UI_TEXT | **4** | 14 | 4×1 实心 @ x=49..52、y=行顶+18；抗锯齿边缘 (24,32,32) / (72,80,80) / (56,60,64) |
+| stats 真实行（252） | UI_TEXT | **539** | 1601 | `rx=8119 tx=8119 …`；`device.sh` 正式帧计数为 0 ⇒ **415** |
+| TAB5 行（288） | UI_TEXT_DIM | 0（dim±16 = 555） | 1538 | 次级色的真实行 |
+| TAB5 之后（324） | — | **0** | 0 | 空行 |
+
+- 带 = **2..64**：下界排除空行（0）与单像素噪点；上界离 `-` 16×、离最短真实行 6×。
+- 离线复判（`screenshot_matrix.py --selftest`，`_check_anchor_checker`）：对真实未接帧，旧 ≥8 判四行**全红**、新带四行**全中**，stats 539 / TAB5 0 不中；
+  合成帧三向（空行 / 4×1 连字符 / 满行）同样成立。
+
+### 5.3 门禁 → 命令 → 证据 → 结果
+
+| 门禁 | 命令 | 证据 | 结果 |
+|---|---|---|---|
+| 固件构建 | `scripts/build.sh && scripts/build.sh`（增量） | `task-7-fix-build{1,2}.log` | ✅ rc 0/0；编译警告 **0/0**；pass 1 仅 §5.5 豁免的 kconfig 提示对（build.cmake:631 + project.cmake:765），pass 2 **0 提示** |
+| 烧录 / 启动 | `scripts/flash.sh /dev/ttyACM0`；硬复位抓启动日志 | `task-7-fix-flash.log`、`task-7-fix-boot.log` | ✅ **3× `Hash of data verified`**；`App version: 9ce6688`、ELF SHA256 `2f3c88b77…`、`UI 就绪: 14 页注册/1 已建`；**`main stack hwm=644 bytes`（≥512）**；fatal/abort/backtrace/Guru/stack overflow **0** |
+| `UI DEVICE`（链路断） | console（只读） | `task-7-fix-device-transcript.log`、`task-7-fix-restore.txt` | ✅ `info_valid=0 version="" nengines=0 p_count=0 g_count=0 nstep=0 pe0=0 ntrk=0 proto=0`、`product=- vid=0x0000`；与 `FM1 STATUS … info=no proto=- version=-` / `FM1 INFO ERR no_link` 一致（修复前对照：`task-7-device-nolink-stdout.log` L21–28） |
+| 注入 `device.sh`（**FM-1 未接**） | 硬复位后 `bash scripts/inject/device.sh /dev/ttyACM0` | `task-7-fix-device-{stdout,transcript}.log`、`task-7-fix-device.png` | ✅ rc 0：**148 PASS / 0 FAIL**（首跑 114/32）。① 链路条件判定 **no-link**、`UI DEVICE` 投影逐字段一致（不符 0 项）、未接四条全中；④ 色点 / NO LINK 行 dim、**四个 `-` 行 C_TEXT±16 墨 4（带 2..64）**、**判别力：stats 真实行墨 415 > 64、TAB5 之后空行墨 0 < 2**、TAB5 行 dim、升级行缺席（error 0）、之后为底色；⑤ LIVEHASH `2DC52C3F` 入口==出口；transcript 崩溃签名 0 |
+| 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0 --pages device` | `task-7-fix-matrix-device-stdout.log`、`task-7-fix-matrix-device/` | ✅ rc 0：**`device-no-link` PASS**（11 锚点：页签两枚、色点 dim、NO LINK 行、**四个 `-` 行 `text band` 各 4（2..64）**、TAB5 dim、error 缺席；条目后 LIVEHASH `2DC52C3F` == 归一起点）；**`device-connected` SKIP**（`[SKIP] … needs link=ready（got none: none = detached or link not established） — 条目未验证（硬件前提不满足；不是通过）`，CSV `verdict=SKIP`）；收口 LIVEHASH `2DC52C3F` == 起点、autosave 回 on |
+| 离线自测 | `screenshot_matrix.py --selftest`、`inject/snapshot-selftest.py`、`fm1-smoke.py --selftest`、`screenshot.py --selftest` | `task-7-fix-{matrix,snapshot,fm1-smoke,screenshot}-selftest.log` | ✅ 4/4 rc 0；matrix selftest `MATRIX 28 条目 / 14 页` + `BAND 锚点三向判定；未接设备帧离线复判 device-no-link.png × 1`（§5.2 的帧入库后复跑） |
+| 收尾自证 | 硬复位 + 30s → `STORE LIVEHASH` / `STORE STATS` / `ENG MEM` / `FM1 STATUS` / `FM1 INFO` / `UI DEVICE` / `ENG SNAP` / `STATE SNAP` / `STORE SETTINGS INFO` / `STORE PROJ LIST` / `UI MEM` | `task-7-fix-restore.txt`、`task-7-fix-restore-transcript.log` | ✅ `LIVEHASH 2DC52C3F`（== §3–§4 的入口）；autosave on `autosave_hash=2DC52C3F`；palette=0 `dirty=0`；四工程槽 EMPTY；14 页仅 PLAY 已建；`ENG MEM internal_free=76403`；FM-1 仍未接；串口已释放（`fuser` 空） |
+| 已排除 | `soak.py --duration 1800` | — | 编排侧明文排除 |
+
+- 脚本修复提交前曾在提交前二进制（`9f35ae7-dirty`，已含固件修复）上试跑一轮 `device.sh`（148/0）与 `--pages device`（no-link PASS / connected SKIP）；正式读数取自 `9ce6688`。
+- 首跑失败的 stdout 原样入库（`task-7-device-nolink-stdout.log`，未改）；修复后的对照见 `task-7-fix-device-stdout.log`。
+
+### 5.4 与任务口径的偏差与仍开放项
+
+| 项 | 任务口径 | 本轮实际 | 说明 |
+|---|---|---|---|
+| 构建 | `build.sh && build.sh` | 增量 ×2（未 `--clean`、未 `rm sdkconfig`） | `sdkconfig` 自 Task 5b 起已是 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`；本轮 `firmware/` 只改 `main.c` 一处 + `sloop_state.h` 注释 |
+| `-` 行颜色 | 「likely `UI_TEXT_DIM`」 | **UI_TEXT**（正常文本色） | `page_device.c` `device_draw`：只有 NO LINK 行与 TAB5 行取 dim；探针颜色本来正确，错的是阈值（下限 8 > 实测 4，且无上界） |
+| 断言计数 | — | 未接 148 / 已接 149 | 未接分支 ④ 多 2 条判别力断言；① 条件断言少 1 条、升级判据少 1 条（仅已接且 info 有效时触发） |
+| `device-connected` | SKIP | SKIP（**未验证**） | 需接回 FM-1 的操作员步；已接读数见 §3–§4（固件改动对已接投影无影响：`info.valid` 时的拷贝路径不变） |
+| 人眼目检 | — | **OPEN** | 执行 agent 无图像输入能力；两帧只做脚本像素锚点 |
+| 30 分钟 soak | 不跑 | 未跑 | 编排侧明文排除 |
