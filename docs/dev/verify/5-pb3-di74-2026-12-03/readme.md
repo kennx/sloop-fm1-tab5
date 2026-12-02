@@ -50,6 +50,15 @@
 | `store.sh` | 见 §5 | `fix-store-stdout.log` |
 | host 八套 | 见 §5 | `fix-host-summary.txt`、`fix-*-test.log` |
 
-## 5. 门禁结果
+## 5. 门禁结果（修复验证轮，固件 = `631030b` 的 defaults 在 `04a6cec` 工作树上构建，`App version: 04a6cec-dirty`）
 
-（运行后填写）
+| 门禁 | 结果 | 证据 |
+|---|---|---|
+| 构建 | rc 0，0 警告（`sdkconfig` 从 defaults 重生成） | `fix-build1.log`、`fix-build2.log` |
+| 烧录 | `Hash of data verified` ×3 | `fix-flash.log` |
+| 复现探针 | 修复前 2/2 崩 → 修复后 **10/10 不崩** | `task-red-run{1,2}.txt`、`fix-probe-10x.txt` |
+| `sys.sh` | ✅ **361 / 0**，`LIVEHASH F7B284EA == F7B284EA`（③ `color-green` 帧通过） | `fix-sys-stdout.log` |
+| `store.sh` | ⚠️ 933 PASS / **3 FAIL** / 1 WARN——三条红全部是入口的**预置槽 16 残留**（Task 5a 崩溃轮 ⑨ 的 `SAVE 16`）让「归一后 LIST 无 USED / COUNT used=0 / used=1」失配；⑨ 本身的 `收口 ERASE 16` 已把残留擦掉；崩溃点 `LOAD 16 0` 之后全部通过；1 WARN = DI-68 残余漂移 `F7B284EA → 2DC52C3F` | `fix-store-stdout.log`（残留溯源见 `../5-pb3-2026-12-02/task-5b-preset16.txt`） |
+| host 八套 | 8/8 rc 0 | `fix-host-summary.txt`、`fix-*-test.log` |
+
+**修复后全矩阵**（HEAD `2f6444a`，含 `store` 937/0、`sys` 361/0、矩阵、堆）见 `../5-pb3-2026-12-02/readme.md` §3（Task 5b）。

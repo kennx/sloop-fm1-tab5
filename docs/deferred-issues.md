@@ -613,6 +613,7 @@
 | **触发条件** | 5B 收口整轮 sweep 若再出现 `mixer` ⑧ 越限：按本条记录为已知历史敏感、不得放宽阈值、不得静默重跑隐藏；下次修改 `mixer` ⑧ 的采样/判据或 LVGL 池实现时处理。 |
 | **参考** | `scripts/inject/inject.py` 的 `run_mixer` ⑧ 与池往返 helper（与 `sound` ⑪ 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-6-mixer-stdout-fail.log`、`task-6-mixer-stdout.log`、`task-6-sweep-summary.txt`、readme §6.4 |
 | **登记** | 2026-11-29（5B-2 Task 6 设备全矩阵，`mixer` ⑧ 首次越限的留档与复测口径） |
+| **再现实录（5B-3 Task 5b，2026-12-03）** | DI-74 修复固件 `2f6444a` 的复位锚定整轮 sweep（硬复位 + 30s → `sound` 430/0 → `mixer`）里 ⑧ 再读 **`41968 → 41812（Δ=−156B）`**、单次最大下降 80B，逐次 `[41924, 41900, 41844, 41888, 41908, 41884, 41880, 41800, 41820, 41812]`——与本条 5B-2 读数同值同签名；按本条口径留档 `task-5b-mixer-{stdout,transcript}-run1-fail.log` 并同顺序复跑：`mixer` 308/0、⑧ `41928 → 41856（−72B）`。阈值未放宽，复跑通过不视为门禁稳定。证据 `docs/dev/verify/5-pb3-2026-12-02/readme.md` §3.3。 |
 
 ## DI-73: SOUND 的 Voice 卡首槽（`P_LEVEL`）在鼓轨上可编辑但写的是死参数
 

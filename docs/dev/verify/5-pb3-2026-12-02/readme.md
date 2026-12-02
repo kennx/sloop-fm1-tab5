@@ -6,6 +6,7 @@
 > 文件名前缀 `task-0-`…`task-3-` 为 Task 0–3 的原始日志/读数/截屏（本 readme 只写 Task 5a；
 > Task 0–3 的读数见各自 `task-N-readings.txt`）。
 > **Task 5a 范围**：DI-74 的 harness 侧处置（§1）+ 已接条件下的设备全矩阵（§2–§6）。
+> **Task 5b 范围**（§3，2026-12-03）：在 DI-74 修复固件（`631030b`，HEAD `2f6444a`）上重跑 Task 5a 的全矩阵；§1/§2 保留为修复前的历史记录。
 > **30 分钟 soak 不在本任务范围**（编排侧明文排除）。
 
 ## 1. DI-74：「传输停摆」实为设备崩溃重启（根因修正，固件未修）
@@ -155,3 +156,84 @@ addr2line（ELF `6f1b518-dirty`）：`0x4ff0a66c panic_abort`、`0x4ff0a61e esp_
 | 矩阵 | 28 条目、`device-no-link` 大声 SKIP | **25/28 PASS，rc 1 ABORT**；SKIP 0 | `system-selftest` 中途重启；`device-connected` / `device-no-link` **未执行**（不是 SKIP、不是通过） |
 | 入口状态 | 留在入口 | 调色板已还原；**工程不可还原** | §2.6 |
 | 人眼目检 | — | **OPEN** | 全部截屏只做脚本像素抽检 |
+
+## 3. Task 5b：DI-74 修复后重跑全矩阵（固件 HEAD `2f6444a`，2026-12-03）
+
+> 受测二进制 = HEAD `2f6444a`（`631030b` 的 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096` + `2f6444a` 的 docs；`firmware/` 相对 `631030b` 无改动；`App version: 2f6444a`，无 `-dirty`）。
+> 顺序：槽 16 核查 → 构建 ×3 → host 八套 + 离线五项 → 烧录 → 启动日志 → **硬复位 + 30s，`sound` 首跑** → 其余十一条同一次开机 →
+> `mixer` 的 DI-72 同顺序复跑（硬复位 + 30s → `sound` → `mixer`）→ 全矩阵 → `selftest-heap` → 硬复位取收尾自证。30 分钟 soak 仍不在范围。
+
+### 3.1 门禁 → 命令 → 证据 → 结果
+
+| 门禁 | 命令 | 证据 | 结果 |
+|---|---|---|---|
+| 预置槽 16 残留 | `STORE PRESET LIST` / `COUNT` / `STATS`（只读） | `task-5b-preset16.txt`、`task-5b-preset16-device.log`、`task-5b-preset16-fixrun-transcript.log` | ✅ 残留 = Task 5a 崩溃轮 ⑨ 的 `STORE PRESET SAVE 16` 写入的测试预置（默认名 `ANALOG ANALOG 17`，入口槽为空）；**DI-74 修复验证轮的 `store.sh` ⑨「收口 ERASE 16」已把它擦掉**（`fix-store-stdout.log` L222-223），开工时 32/32 EMPTY、`used=0`。本任务**未发送 ERASE**（已空，无需） |
+| 固件构建 | `scripts/build.sh --clean && scripts/build.sh && scripts/build.sh`（先 `rm sdkconfig` 让其从 defaults 重生成） | `task-5b-build.txt`、`task-5b-build{1,2,3}.log` | ✅ rc 0/0/0；编译警告 **0/0/0**；pass 1 仅 §5.5 豁免的 kconfig 提示对（build.cmake:631 + project.cmake:765），passes 2/3 **0 提示**；重生成的 `sdkconfig` 与开工副本 **逐字节相同**，`CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（L1609）+ 别名 `CONFIG_MAIN_TASK_STACK_SIZE=4096`；ELF 内 `2f6444a`（无 `-dirty`），ELF SHA256 `47fc97dcf…` |
+| host 八套 | `scripts/{host,state,knob,sound,seq,synth,editor-proto,usb-fm1}-test.sh` | `task-5b-host-summary.txt`、`task-5b-<suite>-test.log` | ✅ 8/8 rc 0：host `ALL HOST TESTS PASSED (subset)`（182 golden 0 changed / 0 gone、CPU 超预算 0——FM_BASS +37% 一条为计时 note 非失败）、state **49 passed / 0 failed**、knob 16/16、sound 4/4、seq(persist) PASS、synth PASS、editor-proto **6/6**、usb-fm1 **5/5** |
+| 离线自测 | `soak-selftest.py`、`screenshot.py --selftest`、`screenshot_matrix.py --selftest`、`inject/snapshot-selftest.py`、`fm1-smoke.py --selftest` | `task-5b-{soak,screenshot,matrix,snapshot,fm1-smoke}-selftest.log` | ✅ 5/5 rc 0；matrix selftest `MATRIX 28 条目 / 14 页` |
+| 烧录 / 启动 | `scripts/flash.sh /dev/ttyACM0`；硬复位抓启动日志 | `task-5b-flash.log`、`task-5b-boot.log` | ✅ **3× `Hash of data verified`**；`App version: 2f6444a`、ELF SHA256 `47fc97dcf…`、`UI 就绪: 14 页注册/1 已建`、内部堆 82,871B；fatal/abort/backtrace/Guru/stack overflow **0** |
+| 注入场景 ×12（复位锚定顺序） | 硬复位 + 30s → `bash scripts/inject/<name>.sh /dev/ttyACM0`（顺序见 3.2） | `task-5b-sweep-entry.txt`、`task-5b-sweep-summary.txt`、`task-5b-sweep-rc.txt`、`task-5b-<name>-{stdout,transcript}.log` | ✅ **12/12 0 FAIL、12/12 runner 级 LIVEHASH 入口==出口 `2DC52C3F`、12 条 transcript 崩溃签名 0**；首轮 rc **11/12**——`mixer` ⑧ 池首末差 **−156B**（DI-72 已登记的池历史敏感，单次最大下降 80B ≤128B），按 DI-72 口径「记录不隐藏 + 同顺序复跑一次」：复跑 `mixer` **308/0/0、⑧ −72B**（`task-5b-mixer-*-rerun.log`、`task-5b-mixer-rerun-summary.txt`）。**复跑通过不等于门禁稳定**（DI-72 原文），见 3.3 |
+| 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | `task-5b-matrix-stdout.log`、`task-5b-matrix-full-transcript.log`、`task-5b-matrix-full/` | ✅ rc 0：**27/28 条目 PASS / 0 FAIL、锚点 143、复位重试 0**（424 PASS）；`device-no-link` **大声 SKIP**（`needs FM-1 detached（FM1 STATUS link=ready）`，CSV `verdict=SKIP`，**不是通过**）、`device-connected` PASS（8 锚点）；逐条目 `LIVEHASH 2DC52C3F == 归一起点`，收口 `== 起点`、autosave 回 on、联系表 10 张；见 3.4 |
+| 自检堆 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `task-5b-selftest-heap.txt`、`task-5b-selftest-heap-transcript.log` | ✅ rc 0（323s）：**182/182 ×2**，Δ=260/44B，`internal_min` 最低 **74,640B**（≥61,440）；见 3.5 |
+| 收尾自证 | 硬复位 → `STORE LIVEHASH`/`ENG MEM`/`FM1 STATUS` | `task-5b-restore.txt`、`task-5b-restore-transcript.log` | ✅ `LIVEHASH 2DC52C3F` == sweep 入口；autosave on、palette=0、四工程槽空、FM-1 ready；串口已释放；见 3.6 |
+| 已排除 | `soak.py --duration 1800` | — | 编排侧明文排除 |
+
+### 3.2 执行顺序（照流水）
+
+1. 槽 16 核查（只读）→ `rm sdkconfig` → `build.sh --clean` → `build.sh` ×2（rc 0/0/0）→ host 八套 + 离线五项（13/13 rc 0）。
+2. `flash.sh /dev/ttyACM0`（3× Hash verified）→ 硬复位抓启动日志（`App version: 2f6444a`）。
+3. **硬复位 + 30s**，入口读数（`task-5b-sweep-entry.txt`）：`LIVEHASH 2DC52C3F`、`ENG MEM internal_free=75835 internal_min=74844`、`FM1 STATUS link=ready`、sel=0、palette=0、32 预置槽全空。
+4. `sound` → `mixer` → `device` → `nav` → `params` → `store` → `song` → `sys` → `sequence` → `synth` → `step_edit` → `transport`（01:01:45–01:57:57，**同一次开机、无复位、无崩溃**）。
+5. DI-72 复跑：硬复位 + 30s → `sound` → `mixer`（02:00:14–02:10:47）。
+6. 全矩阵（02:12–02:23）→ `selftest-heap`（02:27–02:32）→ 硬复位取收尾自证。
+
+### 3.3 逐场景（runner 级入口/出口 LIVEHASH）
+
+| 场景 | rc | PASS | FAIL | WARN | LIVEHASH 入口 → 出口 | 备注 |
+|---|---|---|---|---|---|---|
+| `sound` | 0 | 430 | 0 | 0 | `2DC52C3F → 2DC52C3F` | ⑪ SOUND↔STEP 10 次往返 `42032 → 41920（Δ=−112B）`，单次最大下降 72B（与 Task 5a 同值） |
+| `mixer`（首轮） | **1** | 306 | **2** | 0 | `2DC52C3F → 2DC52C3F` | **⑧ STEP↔MIXER 10 次往返 `41968 → 41812（Δ=−156B）` > 128B**，单次最大下降 80B；逐次 `[41924, 41900, 41844, 41888, 41908, 41884, 41880, 41800, 41820, 41812]`——与 DI-72 登记的 5B-2 Task 6 读数（−156B）同签名。留档 `task-5b-mixer-{stdout,transcript}-run1-fail.log` |
+| `mixer`（DI-72 同顺序复跑） | 0 | 308 | 0 | 0 | `2DC52C3F → 2DC52C3F` | ⑧ `41928 → 41856（Δ=−72B）`，逐次 `[41900, 41884, 41864, 41864, 41864, 41776, 41808, 41832, 41788, 41856]`；复跑前的 `sound` 430/0/0（⑪ −112B）。**两次读数都入库；128B 阈值未放宽；不据此宣布池往返门禁稳定** |
+| `device` | 0 | 149 | 0 | 0 | `2DC52C3F → 2DC52C3F` | FM-1 已接分支 |
+| `nav` | 0 | 561 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `params` | 0 | 402 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `store` | 0 | **937** | 0 | **0** | `2DC52C3F → 2DC52C3F` | **⑨ 通过**（`归一后 LIST 无 USED（实得 []）`、`COUNT used=0`；槽 16 干净入口）且**无 DI-68 WARN**；⑨ 崩溃点 `STORE PRESET LOAD 16 0` 之后全部通过 |
+| `song` | 0 | 359 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `sys` | 0 | 361 | 0 | 0 | `2DC52C3F → 2DC52C3F` | **③ `color-green` 帧通过**（Task 5a 4/4 崩）；`AUD VOL 70` 之后无崩溃（DI-74 修复点）；transcript `scr-wait` 注记 14 条 |
+| `sequence` | 0 | 573 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `synth` | 0 | 820 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `step_edit` | 0 | 336 | 0 | 0 | `2DC52C3F → 2DC52C3F` | 与 Task 5a 的 340 差在入口态条件断言（Task 5a 入口是 store 残留 `DB55F464`，本轮入口 `2DC52C3F`） |
+| `transport` | 0 | 323 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+
+- 首轮 12 条合计 **5,557 PASS / 2 FAIL**（2 FAIL = `mixer` ⑧ 同一判据的 2 行：断言行 + runner 汇总行）；复跑 `mixer` 308/0。
+- Task 5a 的两处红（`store` ⑨、`sys` ③ 的 `main` 栈金丝雀崩溃）在修复固件上均消失，且 12 条 transcript 没有任何 `Rebooting`/`rst:0xc`/`stack overflow`/Guru 文本。
+
+### 3.4 截屏矩阵（`task-5b-matrix-stdout.log`、`task-5b-matrix-full-transcript.log`、`task-5b-matrix-full/`）
+
+- **rc 0**：27/28 条目 PASS / 0 FAIL、**锚点 143 个**、**截屏复位重试 0**、424 PASS；逐条目 `LIVEHASH 2DC52C3F == 归一起点`，收口 `LIVEHASH 2DC52C3F == 起点`、autosave 回 on、选轨/步窗/页/palette 回起点。
+- `system-selftest`（SELFTEST chip 路径，Task 5a 在此条目中途重启）本轮完整通过；`device-connected` PASS（8 锚点）。
+- **`device-no-link` = SKIP**（`[SKIP] device-no-link: needs FM-1 detached（FM1 STATUS link=ready） — 条目未验证（硬件前提不满足；不是通过）`，CSV `verdict=SKIP`、anchors 0）。FM-1 全程接在 USB-A（编排要求不拔），**该条目未验证，不是通过**；需拔 FM-1 的操作员步补证。
+- 27 张 PNG + 10 张联系表 + `matrix.csv`/`matrix.log` 已晋升（`task-5b-matrix-full/`）。人眼读图仍 OPEN（本轮只做脚本像素锚点）。
+
+### 3.5 自检堆（`task-5b-selftest-heap.txt`、`task-5b-selftest-heap-transcript.log`）
+
+- ✅ rc 0（323s）：run1 `before=75795 after=75535 delta=260`、run2 `before=75535 after=75491 delta=44`（门限 ≤1,024B）；
+  两次均 `ENG SELFTEST cases=182 identical=182 mismatch=0 health_fail=0 checks=7 check_fail=0 result=PASS`（**182/182 ×2**）。
+- 观测到的 `internal_min` 最低 **74,640B**（≥61,440，余量约 12.9KB）；收尾 `internal_free=75491`，`ENG AUDIO streaming=1 xrun=0`。
+
+### 3.6 收尾状态（硬复位后；`task-5b-restore.txt`、`task-5b-restore-transcript.log`）
+
+- `LIVEHASH 2DC52C3F`（== sweep 入口）；`STORE STATS … autosave=1 autosave_hash=2DC52C3F autosave_writes=0`。
+- `ENG MEM internal_free=75843 internal_min=75112`；`FM1 STATUS link=ready … proto=12`（FM-1 全程未拔插）。
+- `ENG SNAP playing=0 bpm=132 sel=0`；`STATE SNAP page=0 … set_palette=0 set_dirty=0 set_nvs=0`；`STORE SETTINGS INFO palette=0 … dirty=0`。
+- `STORE PROJ LIST` 四槽 EMPTY；32 预置槽 EMPTY；`UI MEM` 14 页注册、仅 PLAY 已建。串口已释放（`fuser /dev/ttyACM0` 空）。
+
+### 3.7 与任务口径的偏差与仍开放项
+
+| 项 | 任务口径 | 本轮实际 | 说明 |
+|---|---|---|---|
+| 槽 16 | 确认后 `ERASE 16` | 已被修复验证轮擦掉，本任务未发 ERASE | 开工读数 32/32 EMPTY；store ⑨ 以干净入口通过 |
+| sweep | 12 条 0 FAIL | 首轮 11/12（`mixer` ⑧ −156B）；同顺序复跑 `mixer` 308/0 | DI-72 已登记的池历史敏感；两轮读数均入库，阈值未放宽，不宣称门禁稳定 |
+| 矩阵 | 28 条目，`device-no-link` 大声 SKIP | 27 PASS + **1 SKIP**（`device-no-link`），rc 0 | FM-1 已接 ⇒ 该条目未验证（不是通过） |
+| 人眼目检 | — | **OPEN** | 全部截屏只做脚本像素锚点 |
+| 30 分钟 soak | 不跑 | 未跑 | 编排侧明文排除 |

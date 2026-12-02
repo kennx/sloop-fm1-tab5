@@ -1,0 +1,39 @@
+# 5B-3 Task 5b — 预置槽 16 残留核查（2026-12-03；设备 = DI-74 修复验证轮烧录后的状态，见 5-pb3-di74-2026-12-03/fix-flash.log；本步只读、未复位、未读版本）
+# 结论：槽 16 在 Task 5b 开工时已经是 EMPTY；本任务没有发送 STORE PRESET ERASE 16（无需）。
+# 残留是 DI-74 修复验证轮（docs/dev/verify/5-pb3-di74-2026-12-03/fix-store-stdout.log，2026-12-03 00:40–00:48）的
+# store.sh ⑨ 自己的「收口 ERASE 16」擦掉的（该步骤的原始回显见 task-5b-preset16-fixrun-transcript.log）。
+
+## 1. 残留来源（崩溃的那一轮：task-5a-store-transcript.log，固件 ef2e9e5，2026-12-02 22:07–22:08）
+L1953-1970: 入口 `STORE PRESET LIST` → `PRESET 16 EMPTY`（Task 5a sweep 入口，全部 32 槽空）
+L1986:     `PRESET COUNT used=0 total=32`
+L2215:     sloop>  STORE PRESET SAVE 16
+L2216:     PRESET 16 SAVED ANALOG ANALOG 17
+L2234:     PRESET 16 USED ANALOG ANALOG 17
+L2250:     PRESET COUNT used=2 total=32
+L2254:     PARAM BATCH 1 20 2 40 3 60 4 70 5 -10 6 15 7 -25 8 8
+L2257:     ***ERROR*** A stack overflow in task main has been detected. … Rebooting（DI-74；⑨ 的 `STORE PRESET LOAD 16 0` 未回显）
+⇒ 槽 16 的内容 = 场景 ⑨ 自己用 `STORE PRESET SAVE 16` 写入的测试预置，名字 `ANALOG ANALOG 17` 是固件的默认命名
+  （引擎名 + 槽号 16+1），不是任何用户/入口数据；入口时该槽为空，所以它只可能是这次写入。
+
+## 2. 修复验证轮的 store.sh 在同一固件上读到的「before」与它自己的擦除（task-5b-preset16-fixrun-transcript.log = firmware/build/verify/inject-store-20261203-004020.log 原件）
+L1972:     PRESET 16 USED ANALOG ANALOG 17      ← 该轮入口 LIST（fix-store-stdout.log L155 `[FAIL] ⑨ 归一后 LIST 无 USED（实得 [16]）`）
+L2217:     sloop>  STORE PRESET SAVE 16         ← ⑨ 自己再次把测试预置写进 16
+L2256:     PRESET 16 LOADED track=0
+L2275:     sloop>  STORE PRESET ERASE 16
+L2276:     PRESET 16 ERASED
+L2294:     PRESET 16 EMPTY                     （fix-store-stdout.log L222-223 `[PASS] ⑨ 收口 ERASE 16` / `槽 0 仍 USED、槽 16 EMPTY`）
+L2331/2388/2451: PRESET 16 EMPTY（后续 ⓯/⓰ 段与收口）
+该轮 ⑨ 的 3 条 FAIL（L155/L156/L159）全部由入口的槽 16 残留造成，断言本身没有问题。
+
+## 3. Task 5b 开工时的设备读数（2026-12-03，硬复位后的当前开机；原始回显 task-5b-preset16-device.log）
+sloop> STORE PRESET LIST
+PRESET 0..31 EMPTY（32/32；含 PRESET 16 EMPTY）
+PRESET COUNT used=0 total=32
+sloop> STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=2DC52C3F autosave_writes=3 last_xrun=0 last_save_ms=69
+sloop> ENG MEM
+ENG MEM internal_free=75527 internal_min=70740 psram_free=30061224 psram_min=28193444
+
+## 4. 处置
+- 已确认残留只含场景测试预置（默认名 ANALOG ANALOG 17，入口槽为空），且已被修复验证轮的 ⑨ 擦除；
+  Task 5b **未发送 ERASE**（槽已空，再擦是空操作）。store.sh ⑨ 的「归一后 LIST 无 USED」在本轮以干净入口起跑。

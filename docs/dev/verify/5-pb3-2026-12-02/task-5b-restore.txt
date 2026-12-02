@@ -1,0 +1,26 @@
+# 5B-3 Task 5b 收尾状态（2026-12-03；硬复位后；固件 App version: 2f6444a，ELF SHA256 47fc97dcf…）
+# 采集：selftest-heap.py PASS 之后 esptool flash_id --after hard_reset（只读，不写 flash）→ 30s → console 只读命令；
+# 原始回显见 task-5b-restore-transcript.log。串口已释放（fuser /dev/ttyACM0 无占用）。
+# 入口 = sweep 入口（task-5b-sweep-entry.txt）：LIVEHASH 2DC52C3F、sel=0、palette=0、四工程槽 EMPTY、32 预置槽 EMPTY。
+
+sloop> STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop> ENG MEM
+ENG MEM internal_free=75843 internal_min=75112 psram_free=30061224 psram_min=30061224
+sloop> FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=32 tx=32 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop> STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=2DC52C3F autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop> STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=0 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop> ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+sloop> STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 … set_palette=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+sloop> STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop> UI MEM（页表汇总行，transcript 内）
+UI MEM GROUP PLAY built=1 …（其余 8 组 built=0，见 transcript）
