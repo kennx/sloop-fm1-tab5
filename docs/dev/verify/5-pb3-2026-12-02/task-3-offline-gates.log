@@ -1,0 +1,10 @@
+== offline gates 2026-12-02 21:00:57 HEAD=eb0303e (working tree: Task 3 edits)
+py_compile rc=0
+screenshot_matrix.py --selftest rc=0 :: screenshot_matrix selftest OK
+soak-selftest.py rc=0 :: 结果: PASS
+inject/snapshot-selftest.py rc=0 :: snapshot selftest OK
+fm1-smoke.py --selftest rc=0 :: FM1 SMOKE SELFTEST OK
+screenshot.py --selftest rc=0 :: selftest OK
+sample_upload.py --selftest rc=0 :: SAMPLE SELFTEST OK
+gen_settings_fixture.py --selftest rc=0 :: SETTINGS FIXTURE SELFTEST OK per3=88 side=80 theme=TAB5 hi=0xF81F
+bash -n rc=0

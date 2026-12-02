@@ -135,6 +135,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 | SEQ > DRUM PREVIEW | DSYN AUDITION（显式试听） | ◐ | `synth.sh` | 显式试听等效，文档化 |
 | HARDWARE CALIBRATION / MIDI LEARN CLEAR | — | 非目标 | — | FM-1 硬件 / 阶段 5 |
 | ABOUT | SYSTEM 页版本行 | ✅ | `sys.sh` ②（P4-F Task 7）：版本行两行暗色文字的像素探针（`APP <version>` / `SLOOP 2.8.5 (bac9c05)`）、文字不越出 label 盒；① 断言启动日志 `App version` 为 git 短哈希并与主机 HEAD 注记（transcript 含启动日志原始回显） | — |
+| （非上游项；Sloop Go「Device」屏）FM-1 连接状态 / 设备·接口 / 固件版本·协议 / 升级提示 / 收发统计 | — | DEVICE 页（5B-3，SYS 组第 2 页；只读） | ✅ | `device.sh`（5B-3 Task 3，固件 `eb0303e`：**149 PASS / 0 FAIL**，`UI DEVICE` 逐字段 == `FM1 STATUS/INFO/EVENTS`，像素锚点；**FM-1 已接条件**，未接条件待操作员步 Task 5）、矩阵 `device-connected` / `device-no-link` | 核心版本显示上游基线字面量 `2.8.5`；升级行仅 `link && (!info_valid || proto != 12)` 时出现 |
 | （非上游项）屏幕亮度 / 输出音量 | — | SYSTEM 页 BRIGHT / VOLUME | ✅ Tab5 原生 | `sys.sh` | 听感人测 |
 | 输出路由 | OUTPUT 行 | ◐ | `sys.sh`（`N/A`） | DI-39（硬件） |
 | VIS 可视化（12 风格） | — | ○ | — | DI-51 |

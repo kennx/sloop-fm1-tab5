@@ -1,0 +1,414 @@
+  [fw] SCR
+  [fw] I (8758) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+  [fw] SCR
+  [fw] I (26498) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+  [fw] SCR
+  [fw] I (8750) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+  [fw] SCR
+  [fw] I (26360) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+  [fw] SCR
+  [fw] I (8889) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+  [fw] SCR
+  [fw] I (26769) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+  [fw] SCR
+  [fw] I (8758) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+  [fw] SCR
+  [fw] I (26708) sloop_console: SCR: 传输前 PSRAM 剩余 28193388 字节
+== inject sys @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846.log
+  [PASS] R23 归一 palette=4（入口 3）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ① STORE AUTO OFF
+  [PASS] ① ENG AUDIO streaming=1
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 起点 kind=per3 dirty=0（期望 per3|empty / 0）
+  [PASS] ① SET palette 2
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SET 后 INFO palette=2（期望 2）
+  [PASS] ① SET 后 INFO dirty=1（期望 1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE 后 INFO palette=2（期望 2）
+  [PASS] ① SAVE 后 INFO dirty=0（期望 0）
+  [PASS] ① SAVE 后 INFO len=1552（期望 1552）
+  [PASS] ① SAVE 的 len=1552（canonical PER3 ≥ 1,552）
+  [PASS] ① SAVE 不缩短对象：1552 → 1552
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] ① 启动日志 App version='6f1b518-dirty'（期望 git 短哈希，可带 -dirty）
+  [PASS] ① 复位后 STORE AUTO OFF
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 硬复位后 INFO palette=2（期望 2）
+  [PASS] ① 硬复位后 INFO dirty=0（期望 0）
+  [PASS] ① 硬复位后 INFO kind=per3（期望 per3）
+  [PASS] ① 硬复位后 INFO len=1552（期望 1552）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b 槽 A 为空：先 SAVE 0 造一个非空槽（HASH 往返的判别前提）
+  [PASS] ①b RAW 前 HASH 0
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b-a 损坏对象 kind=invalid len=64（期望 invalid / 64）
+  [PASS] ①b-a 损坏对象 INFO palette=4（期望 4 = MONO，R13）
+  [PASS] ①b-a 损坏对象 STATE SNAP set_palette=4 = 4
+  [PASS] ①b STORE RAW END settings 0 saved len=88（88B PER3，palette=1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） kind=per3（期望 per3）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） len=88（期望 88）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） palette=1（期望 1）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） dirty=0（期望 0）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） side=1（期望 1）
+  [PASS] ①b RAW 后 STORE SONG INFO = 上传的歌曲 count=2 loop=1
+  [PASS] ①b RAW 后 RAM 歌曲已重载（R15）：count/loop
+  [PASS] ①b RAW 后 RAM 歌曲条目 0（R15）
+  [PASS] ①b RAW 后 RAM 歌曲条目 1（R15）
+  [PASS] ①b RAW 后 HASH 0
+  [PASS] ①b 工程槽 A 的 RAM 缓存不受 RAW settings 影响：HASH 0 8EBCC64B（期望 8EBCC64B）
+  [PASS] ①b RAW 之后 STORE SONG SAVE
+  [PASS] ①b 保存把 88B 补成 canonical：len=1552（≥ 1,552）
+  [PASS] ①b 随后的保存写的是已重载的歌（不是上传前的旧 RAM）
+  [PASS] 收口 先擦回起点为空的槽 A（避免 arr_drop_scene 截断待恢复歌曲）
+  [PASS] 收口 恢复起点歌曲顺序
+  [PASS] 收口 SET palette
+  [PASS] 收口 SAVE（歌曲 + settings 同一次提交）
+  [PASS] STORE SETTINGS INFO
+  [PASS] 收口后 INFO palette=4（期望 4）
+  [PASS] 收口后 INFO dirty=0（期望 0）
+  [PASS] 收口后 INFO len=1552（期望 1552）
+  [PASS] 收口后对象 len=1552（≥ 1,552）
+  [PASS] 收口后 STORE SONG（dirty=0）
+  [PASS] 收口后 SONG 0
+  [PASS] 收口后 SONG 1
+  [PASS] 收口后 SONG 2
+  [PASS] ② 归一 MONO（组签像素锚点）
+  [PASS] ② 归一 SAVE
+  [PASS] ② UI system → SYSTEM(14)
+  [PASS] ② GROUP SYS built=1 sum_est=13312（期望 1 / 13,312）
+  [PASS] ② GROUP SYS build_ms=13ms（0 < x ≤100）
+  [PASS] ② SYSTEM state=built est=10240 delta=5472（期望 built / 10,240 / 0<delta≤est）
+  [PASS] ② UI TAB sys
+  [PASS] ② SYS 两页组：UI SUB 0 = SYSTEM（子行非空）
+  [PASS] ② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846-system.png  (1280x720 rgb565)
+  [PASS] ② 第 9 个组签（SYS）高亮: 区域 (926, 4, 1048, 36) 内 (224, 176, 40)±16 像素 2658（阈值 ≥500）
+  [PASS] ② 版本行第 1 行（APP <version>）暗色文字像素 340（≥120）
+  [PASS] ② 版本行第 2 行（SLOOP 2.8.5 (bac9c05)）暗色文字像素 317（≥120）
+  [PASS] ② 版本行文字不越出 label 盒（x≥724 的暗色像素 0，期望 0）
+  [PASS] ② 版本行第 1 行文字宽度 177px（与 App version='6f1b518-dirty' 的长度量级一致；100..420）
+  [PASS] ③ 归一 palette=MONO
+  [PASS] ③ 归一到 THEME 档（下一档才是 GREEN）
+  [PASS] ③ 归一 ZOOM OFF
+  [PASS] ③ 归一 LIGHTS OFF
+  [PASS] ③ 归一 LOWCUT OFF
+  [PASS] ③ 归一 RESO OFF
+  [PASS] ③ 归一 BRIGHT 100
+  [PASS] ③ 归一 VOLUME 70
+  [PASS] ③ 归一 OUTPUT speaker
+  [PASS] ③ UI system
+  [PASS] ③ COLOR + → GREEN
+  [PASS] STORE SETTINGS INFO
+  [PASS] ③ COLOR GREEN INFO palette=0（期望 0）
+  [PASS] ③ COLOR GREEN INFO theme_on=0（期望 0）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [RETRY] 截屏 color-green 传输失败，设备已复位（1/3），场景从头重跑
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ① STORE AUTO OFF
+  [PASS] ① ENG AUDIO streaming=1
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 起点 kind=per3 dirty=0（期望 per3|empty / 0）
+  [PASS] ① SET palette 2
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SET 后 INFO palette=2（期望 2）
+  [PASS] ① SET 后 INFO dirty=1（期望 1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE 后 INFO palette=2（期望 2）
+  [PASS] ① SAVE 后 INFO dirty=0（期望 0）
+  [PASS] ① SAVE 后 INFO len=1552（期望 1552）
+  [PASS] ① SAVE 的 len=1552（canonical PER3 ≥ 1,552）
+  [PASS] ① SAVE 不缩短对象：1552 → 1552
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] ① 启动日志 App version='6f1b518-dirty'（期望 git 短哈希，可带 -dirty）
+  [PASS] ① 复位后 STORE AUTO OFF
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 硬复位后 INFO palette=2（期望 2）
+  [PASS] ① 硬复位后 INFO dirty=0（期望 0）
+  [PASS] ① 硬复位后 INFO kind=per3（期望 per3）
+  [PASS] ① 硬复位后 INFO len=1552（期望 1552）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b 槽 A 为空：先 SAVE 0 造一个非空槽（HASH 往返的判别前提）
+  [PASS] ①b RAW 前 HASH 0
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b-a 损坏对象 kind=invalid len=64（期望 invalid / 64）
+  [PASS] ①b-a 损坏对象 INFO palette=4（期望 4 = MONO，R13）
+  [PASS] ①b-a 损坏对象 STATE SNAP set_palette=4 = 4
+  [PASS] ①b STORE RAW END settings 0 saved len=88（88B PER3，palette=1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） kind=per3（期望 per3）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） len=88（期望 88）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） palette=1（期望 1）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） dirty=0（期望 0）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） side=1（期望 1）
+  [PASS] ①b RAW 后 STORE SONG INFO = 上传的歌曲 count=2 loop=1
+  [PASS] ①b RAW 后 RAM 歌曲已重载（R15）：count/loop
+  [PASS] ①b RAW 后 RAM 歌曲条目 0（R15）
+  [PASS] ①b RAW 后 RAM 歌曲条目 1（R15）
+  [PASS] ①b RAW 后 HASH 0
+  [PASS] ①b 工程槽 A 的 RAM 缓存不受 RAW settings 影响：HASH 0 8EBCC64B（期望 8EBCC64B）
+  [PASS] ①b RAW 之后 STORE SONG SAVE
+  [PASS] ①b 保存把 88B 补成 canonical：len=1552（≥ 1,552）
+  [PASS] ①b 随后的保存写的是已重载的歌（不是上传前的旧 RAM）
+  [PASS] 收口 先擦回起点为空的槽 A（避免 arr_drop_scene 截断待恢复歌曲）
+  [PASS] 收口 恢复起点歌曲顺序
+  [PASS] 收口 SET palette
+  [PASS] 收口 SAVE（歌曲 + settings 同一次提交）
+  [PASS] STORE SETTINGS INFO
+  [PASS] 收口后 INFO palette=4（期望 4）
+  [PASS] 收口后 INFO dirty=0（期望 0）
+  [PASS] 收口后 INFO len=1552（期望 1552）
+  [PASS] 收口后对象 len=1552（≥ 1,552）
+  [PASS] 收口后 STORE SONG（dirty=0）
+  [PASS] 收口后 SONG 0
+  [PASS] 收口后 SONG 1
+  [PASS] 收口后 SONG 2
+  [PASS] ② 归一 MONO（组签像素锚点）
+  [PASS] ② 归一 SAVE
+  [PASS] ② UI system → SYSTEM(14)
+  [PASS] ② GROUP SYS built=1 sum_est=13312（期望 1 / 13,312）
+  [PASS] ② GROUP SYS build_ms=13ms（0 < x ≤100）
+  [PASS] ② SYSTEM state=built est=10240 delta=5472（期望 built / 10,240 / 0<delta≤est）
+  [PASS] ② UI TAB sys
+  [PASS] ② SYS 两页组：UI SUB 0 = SYSTEM（子行非空）
+  [PASS] ② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846-system.png  (1280x720 rgb565)
+  [PASS] ② 第 9 个组签（SYS）高亮: 区域 (926, 4, 1048, 36) 内 (224, 176, 40)±16 像素 2658（阈值 ≥500）
+  [PASS] ② 版本行第 1 行（APP <version>）暗色文字像素 340（≥120）
+  [PASS] ② 版本行第 2 行（SLOOP 2.8.5 (bac9c05)）暗色文字像素 317（≥120）
+  [PASS] ② 版本行文字不越出 label 盒（x≥724 的暗色像素 0，期望 0）
+  [PASS] ② 版本行第 1 行文字宽度 177px（与 App version='6f1b518-dirty' 的长度量级一致；100..420）
+  [PASS] ③ 归一 palette=MONO
+  [PASS] ③ 归一到 THEME 档（下一档才是 GREEN）
+  [PASS] ③ 归一 ZOOM OFF
+  [PASS] ③ 归一 LIGHTS OFF
+  [PASS] ③ 归一 LOWCUT OFF
+  [PASS] ③ 归一 RESO OFF
+  [PASS] ③ 归一 BRIGHT 100
+  [PASS] ③ 归一 VOLUME 70
+  [PASS] ③ 归一 OUTPUT speaker
+  [PASS] ③ UI system
+  [PASS] ③ COLOR + → GREEN
+  [PASS] STORE SETTINGS INFO
+  [PASS] ③ COLOR GREEN INFO palette=0（期望 0）
+  [PASS] ③ COLOR GREEN INFO theme_on=0（期望 0）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [RETRY] 截屏 color-green 传输失败，设备已复位（2/3），场景从头重跑
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ① STORE AUTO OFF
+  [PASS] ① ENG AUDIO streaming=1
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 起点 kind=per3 dirty=0（期望 per3|empty / 0）
+  [PASS] ① SET palette 2
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SET 后 INFO palette=2（期望 2）
+  [PASS] ① SET 后 INFO dirty=1（期望 1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE 后 INFO palette=2（期望 2）
+  [PASS] ① SAVE 后 INFO dirty=0（期望 0）
+  [PASS] ① SAVE 后 INFO len=1552（期望 1552）
+  [PASS] ① SAVE 的 len=1552（canonical PER3 ≥ 1,552）
+  [PASS] ① SAVE 不缩短对象：1552 → 1552
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] ① 启动日志 App version='6f1b518-dirty'（期望 git 短哈希，可带 -dirty）
+  [PASS] ① 复位后 STORE AUTO OFF
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 硬复位后 INFO palette=2（期望 2）
+  [PASS] ① 硬复位后 INFO dirty=0（期望 0）
+  [PASS] ① 硬复位后 INFO kind=per3（期望 per3）
+  [PASS] ① 硬复位后 INFO len=1552（期望 1552）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b 槽 A 为空：先 SAVE 0 造一个非空槽（HASH 往返的判别前提）
+  [PASS] ①b RAW 前 HASH 0
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b-a 损坏对象 kind=invalid len=64（期望 invalid / 64）
+  [PASS] ①b-a 损坏对象 INFO palette=4（期望 4 = MONO，R13）
+  [PASS] ①b-a 损坏对象 STATE SNAP set_palette=4 = 4
+  [PASS] ①b STORE RAW END settings 0 saved len=88（88B PER3，palette=1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） kind=per3（期望 per3）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） len=88（期望 88）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） palette=1（期望 1）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） dirty=0（期望 0）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） side=1（期望 1）
+  [PASS] ①b RAW 后 STORE SONG INFO = 上传的歌曲 count=2 loop=1
+  [PASS] ①b RAW 后 RAM 歌曲已重载（R15）：count/loop
+  [PASS] ①b RAW 后 RAM 歌曲条目 0（R15）
+  [PASS] ①b RAW 后 RAM 歌曲条目 1（R15）
+  [PASS] ①b RAW 后 HASH 0
+  [PASS] ①b 工程槽 A 的 RAM 缓存不受 RAW settings 影响：HASH 0 8EBCC64B（期望 8EBCC64B）
+  [PASS] ①b RAW 之后 STORE SONG SAVE
+  [PASS] ①b 保存把 88B 补成 canonical：len=1552（≥ 1,552）
+  [PASS] ①b 随后的保存写的是已重载的歌（不是上传前的旧 RAM）
+  [PASS] 收口 先擦回起点为空的槽 A（避免 arr_drop_scene 截断待恢复歌曲）
+  [PASS] 收口 恢复起点歌曲顺序
+  [PASS] 收口 SET palette
+  [PASS] 收口 SAVE（歌曲 + settings 同一次提交）
+  [PASS] STORE SETTINGS INFO
+  [PASS] 收口后 INFO palette=4（期望 4）
+  [PASS] 收口后 INFO dirty=0（期望 0）
+  [PASS] 收口后 INFO len=1552（期望 1552）
+  [PASS] 收口后对象 len=1552（≥ 1,552）
+  [PASS] 收口后 STORE SONG（dirty=0）
+  [PASS] 收口后 SONG 0
+  [PASS] 收口后 SONG 1
+  [PASS] 收口后 SONG 2
+  [PASS] ② 归一 MONO（组签像素锚点）
+  [PASS] ② 归一 SAVE
+  [PASS] ② UI system → SYSTEM(14)
+  [PASS] ② GROUP SYS built=1 sum_est=13312（期望 1 / 13,312）
+  [PASS] ② GROUP SYS build_ms=13ms（0 < x ≤100）
+  [PASS] ② SYSTEM state=built est=10240 delta=5472（期望 built / 10,240 / 0<delta≤est）
+  [PASS] ② UI TAB sys
+  [PASS] ② SYS 两页组：UI SUB 0 = SYSTEM（子行非空）
+  [PASS] ② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846-system.png  (1280x720 rgb565)
+  [PASS] ② 第 9 个组签（SYS）高亮: 区域 (926, 4, 1048, 36) 内 (224, 176, 40)±16 像素 2658（阈值 ≥500）
+  [PASS] ② 版本行第 1 行（APP <version>）暗色文字像素 340（≥120）
+  [PASS] ② 版本行第 2 行（SLOOP 2.8.5 (bac9c05)）暗色文字像素 317（≥120）
+  [PASS] ② 版本行文字不越出 label 盒（x≥724 的暗色像素 0，期望 0）
+  [PASS] ② 版本行第 1 行文字宽度 177px（与 App version='6f1b518-dirty' 的长度量级一致；100..420）
+  [PASS] ③ 归一 palette=MONO
+  [PASS] ③ 归一到 THEME 档（下一档才是 GREEN）
+  [PASS] ③ 归一 ZOOM OFF
+  [PASS] ③ 归一 LIGHTS OFF
+  [PASS] ③ 归一 LOWCUT OFF
+  [PASS] ③ 归一 RESO OFF
+  [PASS] ③ 归一 BRIGHT 100
+  [PASS] ③ 归一 VOLUME 70
+  [PASS] ③ 归一 OUTPUT speaker
+  [PASS] ③ UI system
+  [PASS] ③ COLOR + → GREEN
+  [PASS] STORE SETTINGS INFO
+  [PASS] ③ COLOR GREEN INFO palette=0（期望 0）
+  [PASS] ③ COLOR GREEN INFO theme_on=0（期望 0）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [RETRY] 截屏 color-green 传输失败，设备已复位（3/3），场景从头重跑
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ① STORE AUTO OFF
+  [PASS] ① ENG AUDIO streaming=1
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 起点 kind=per3 dirty=0（期望 per3|empty / 0）
+  [PASS] ① SET palette 2
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SET 后 INFO palette=2（期望 2）
+  [PASS] ① SET 后 INFO dirty=1（期望 1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① SAVE 后 INFO palette=2（期望 2）
+  [PASS] ① SAVE 后 INFO dirty=0（期望 0）
+  [PASS] ① SAVE 后 INFO len=1552（期望 1552）
+  [PASS] ① SAVE 的 len=1552（canonical PER3 ≥ 1,552）
+  [PASS] ① SAVE 不缩短对象：1552 → 1552
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] ① 启动日志 App version='6f1b518-dirty'（期望 git 短哈希，可带 -dirty）
+  [PASS] ① 复位后 STORE AUTO OFF
+  [PASS] STORE SETTINGS INFO
+  [PASS] ① 硬复位后 INFO palette=2（期望 2）
+  [PASS] ① 硬复位后 INFO dirty=0（期望 0）
+  [PASS] ① 硬复位后 INFO kind=per3（期望 per3）
+  [PASS] ① 硬复位后 INFO len=1552（期望 1552）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b 槽 A 为空：先 SAVE 0 造一个非空槽（HASH 往返的判别前提）
+  [PASS] ①b RAW 前 HASH 0
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b-a 损坏对象 kind=invalid len=64（期望 invalid / 64）
+  [PASS] ①b-a 损坏对象 INFO palette=4（期望 4 = MONO，R13）
+  [PASS] ①b-a 损坏对象 STATE SNAP set_palette=4 = 4
+  [PASS] ①b STORE RAW END settings 0 saved len=88（88B PER3，palette=1）
+  [PASS] STORE SETTINGS INFO
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） kind=per3（期望 per3）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） len=88（期望 88）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） palette=1（期望 1）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） dirty=0（期望 0）
+  [PASS] ①b RAW 后 INFO（上传的字节 + 现有 side 随新副本） side=1（期望 1）
+  [PASS] ①b RAW 后 STORE SONG INFO = 上传的歌曲 count=2 loop=1
+  [PASS] ①b RAW 后 RAM 歌曲已重载（R15）：count/loop
+  [PASS] ①b RAW 后 RAM 歌曲条目 0（R15）
+  [PASS] ①b RAW 后 RAM 歌曲条目 1（R15）
+  [PASS] ①b RAW 后 HASH 0
+  [PASS] ①b 工程槽 A 的 RAM 缓存不受 RAW settings 影响：HASH 0 8EBCC64B（期望 8EBCC64B）
+  [PASS] ①b RAW 之后 STORE SONG SAVE
+  [PASS] ①b 保存把 88B 补成 canonical：len=1552（≥ 1,552）
+  [PASS] ①b 随后的保存写的是已重载的歌（不是上传前的旧 RAM）
+  [PASS] 收口 先擦回起点为空的槽 A（避免 arr_drop_scene 截断待恢复歌曲）
+  [PASS] 收口 恢复起点歌曲顺序
+  [PASS] 收口 SET palette
+  [PASS] 收口 SAVE（歌曲 + settings 同一次提交）
+  [PASS] STORE SETTINGS INFO
+  [PASS] 收口后 INFO palette=4（期望 4）
+  [PASS] 收口后 INFO dirty=0（期望 0）
+  [PASS] 收口后 INFO len=1552（期望 1552）
+  [PASS] 收口后对象 len=1552（≥ 1,552）
+  [PASS] 收口后 STORE SONG（dirty=0）
+  [PASS] 收口后 SONG 0
+  [PASS] 收口后 SONG 1
+  [PASS] 收口后 SONG 2
+  [PASS] ② 归一 MONO（组签像素锚点）
+  [PASS] ② 归一 SAVE
+  [PASS] ② UI system → SYSTEM(14)
+  [PASS] ② GROUP SYS built=1 sum_est=13312（期望 1 / 13,312）
+  [PASS] ② GROUP SYS build_ms=13ms（0 < x ≤100）
+  [PASS] ② SYSTEM state=built est=10240 delta=5472（期望 built / 10,240 / 0<delta≤est）
+  [PASS] ② UI TAB sys
+  [PASS] ② SYS 两页组：UI SUB 0 = SYSTEM（子行非空）
+  [PASS] ② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846-system.png  (1280x720 rgb565)
+  [PASS] ② 第 9 个组签（SYS）高亮: 区域 (926, 4, 1048, 36) 内 (224, 176, 40)±16 像素 2658（阈值 ≥500）
+  [PASS] ② 版本行第 1 行（APP <version>）暗色文字像素 340（≥120）
+  [PASS] ② 版本行第 2 行（SLOOP 2.8.5 (bac9c05)）暗色文字像素 317（≥120）
+  [PASS] ② 版本行文字不越出 label 盒（x≥724 的暗色像素 0，期望 0）
+  [PASS] ② 版本行第 1 行文字宽度 177px（与 App version='6f1b518-dirty' 的长度量级一致；100..420）
+  [PASS] ③ 归一 palette=MONO
+  [PASS] ③ 归一到 THEME 档（下一档才是 GREEN）
+  [PASS] ③ 归一 ZOOM OFF
+  [PASS] ③ 归一 LIGHTS OFF
+  [PASS] ③ 归一 LOWCUT OFF
+  [PASS] ③ 归一 RESO OFF
+  [PASS] ③ 归一 BRIGHT 100
+  [PASS] ③ 归一 VOLUME 70
+  [PASS] ③ 归一 OUTPUT speaker
+  [PASS] ③ UI system
+  [PASS] ③ COLOR + → GREEN
+  [PASS] STORE SETTINGS INFO
+  [PASS] ③ COLOR GREEN INFO palette=0（期望 0）
+  [PASS] ③ COLOR GREEN INFO theme_on=0（期望 0）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  失败证据: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846-color-green-fail.bin（已收 684420 字节）
+  尝试复位设备以恢复状态（best effort）
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] R23 还原入口 palette=3
+  [PASS] R23 调色板回到入口：palette=3 theme_on=0（期望 3/0）
+  [PASS] R23 还原：settings 已落盘
+  [PASS] LIVEHASH 入口 8EBCC64B == 出口 8EBCC64B
+[FAIL] sys: 截屏 color-green 失败（已复位重试 3 次）: 读取帧数据超时：已收 684420/1843200 字节
+证据: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sys-20261202-203846-color-green-fail.bin
+EXIT=1

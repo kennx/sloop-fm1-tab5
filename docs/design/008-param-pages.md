@@ -12,6 +12,8 @@
 > （阶段 4 / P4-0 Task 4、9、10）。
 > **沿革（TRACKS 页已退役）**：TRACKS 页在 5B-2 由 Mixer 页取代（页 id 1 不变、页名 `mixer`、`tracks` 别名删除），
 > 下文提到 TRACKS 的段落均为当时点记录；Mixer 的现状见文末「Mixer 页」。
+> **沿革（页数）**：5B-3 起 SYS 组为 SYSTEM + DEVICE 两页、扁平序 14 页 / Σest 124,928，下文 13 页 / Σ 121,856 的段落为当时点记录；
+> Device 的现状见文末「Device 页」。
 
 ## 背景
 
@@ -1120,3 +1122,33 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
   delta=6,364–7,368 build_ms=9–13`（已建多页的上下文构建峰值 7,532B）、`GROUP MIXER sum_est=10240 build_ms=14`；
   `SEQ→MIXER` 构建日志 `池剩余 12,328–13,432B`（≥4,096）；`mixer.sh` **308 PASS / 0 FAIL**、`LIVEHASH 3617F675→3617F675`；
   矩阵 26 条目 / 135 锚点（MIXER 三态）。§5.5 机器门禁在 `7f8e854` 上全部通过；**人眼目检与真机手指触摸仍为外部门禁**。
+
+## Device 页（5B-3 🔶 机器侧 Task 3，2026-12-02，固件 `eb0303e`）
+
+登记依据：5B-3 规格 `docs/superpowers/specs/2026-12-02-phase5b3-device-design.md`（Sloop Go `ConnectScreen.kt` /
+`screenshots/11.png` 对照；裁决：保留规格 §3.2 的诊断表——Tab5 无串口时需要更多排障字段，Go 的固件卡字段已折进协议行）。
+`APP_PAGE_DEVICE` 追加在 `app_page_t` **末尾**（=19），`APP_STATE_PAGES` 20，页名 **`device`**；数据经状态层的链路投影
+（`app_state_t.link` / `state_set_link_provider`，`main.c` 注册只读 provider 读 `usb_fm1` / `fm1_session` 三个只读口）
+进入页面，页面不碰 USB 头。
+
+- **页表**：**14 页 / 9 组**；组表 `X(SYS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE)`（SYS 两页，组签文案不变）；扁平序
+  `… → PROJECTS → PRESETS → SYSTEM → DEVICE`；Σest **124,928**（= 121,856 + 3,072），SYS 组 Σ 13,312。
+  `UI SUB 0` = SYSTEM(14)、`UI SUB 1` = DEVICE(19)、`UI SUB 2` 越界（原 SYS 单页组 `UI SUB 0 → UI ERR sub 0` 不再成立）。
+- **预算**：est **3,072**（单对象自绘；规格 §3.3 不得上抬）。实测 delta **364–380B**、build **2–4ms**；有序对 `SEQ → DEVICE`
+  池剩余 **19,476–19,868B**（≥4,096，同组同路径下比 `SEQ → SYSTEM` 的 14,700B 更宽裕）；`UI step ↔ UI device` 热身后
+  10 次往返 Δ +8 / −4B（判据对池历史敏感，DI-71/DI-72 口径）。
+- **布局 / 交互**（`page_device.c`；页面区 y ≥ 72）：一个全页 `lv_obj` + `LV_EVENT_DRAW_MAIN` 逐行 `lv_draw_label`，
+  行高 36 / 16pt / 文字 x=48、色点 x=24 r=6；七行 + 按需升级行（连接 / 设备 / 接口 / 版本 / 协议 / 升级 / 收发 / Tab5，
+  升级行缺席时其后两行上移）；已接 = 色点与行 0 `UI_ACCENT`，未接 = `UI_TEXT_DIM`，升级行 `UI_ERROR`，Tab5 行 `UI_TEXT_DIM`。
+  **无焦点、无键盘动作、`TAP` 全 miss**（`ui.c page_tap` 对本页直接 false，回显 `TAP miss x,y page=19`）；文案全 ASCII；
+  静态数组 `EXT_RAM_BSS_ATTR`；重画只在 `link` 结构签名变化时（保活计数器 ⇒ 约每秒一次）。核心版本显示上游基线
+  字面量 `2.8.5`（`sloop_core` 无版本 API，与 SYSTEM 页先例一致，不新造版本号）。
+- **console**：`UI device` 切页；**`UI DEVICE`（精确大写、无参）只读打印投影**——本命令其余部分不分大小写，唯独这一
+  形式是只读口，`UI Device` 仍是切页（两种用途同名，用大小写区分；主控裁决接受，若错改成 `UI DEV`）。
+- **设备门禁**（`scripts/inject/device.sh`，只读、按 `FM1 STATUS link=ready|none` 分支断言）：① `UI DEVICE` 逐字段 ==
+  `FM1 STATUS` / `FM1 INFO` / `FM1 EVENTS`（真值 → 投影 → 真值夹逼，rx/tx 只判区间）；② 结构 / 有序对 / 往返；
+  ③ TAP miss + 快照不变、同组切换不重建、大小写规则、`UI TAB SYS` / `UI SUB 1` / `UI SUB 2`；④ 像素锚点（色点、行文字、
+  升级行缺席 ⇒ 页面区无 `UI_ERROR` 像素）。**FM-1 已接条件：149 PASS / 0 FAIL**，`LIVEHASH 8EBCC64B→8EBCC64B`，
+  证据 `docs/dev/verify/5-pb3-2026-12-02/task-3-device-*`；**未接（no-link）条件的分支已实现、尚未在真机验证**（操作员拔掉
+  FM-1 后的 Task 5 设备步）。矩阵 `device-connected` / `device-no-link` 两条目按链路条件 **SKIP**（不是通过）。
+  **人眼目检（对照 `screenshots/11.png`）仍为外部门禁**。
