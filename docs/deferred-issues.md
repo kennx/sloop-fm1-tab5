@@ -627,3 +627,15 @@
 | **触发条件** | 下次改动 SOUND 成员表/槽解析，或做「鼓轨可编辑槽与引擎真值一致性」的专项清理时；在此之前不得声称 SOUND 鼓轨 Voice/LEVEL 已可用。 |
 | **参考** | `firmware/components/sloop_ui/src/sound_layout.c`（`X(5, "Voice", TD(L_P_LEVEL), …)`）、`firmware/components/sloop_ui/test/sound_layout_test.c`、`scripts/inject/inject.py` 的 `SOUND_CARD_SLOTS` 镜像、`third_party/sloop-fm1/firmware/src/drums.c`、`fx.c`；5B-2 终审 C1 的同类修复 `page_mixer.c`（`is_drum`/`mixer_set_level`） |
 | **登记** | 2026-11-29（5B-2 终审修复波，C1 的同类死旋钮；按裁量登记为延迟项而非本波修复） |
+
+## DI-75: soak 会改动工作工程（入口/出口 LIVEHASH 不等），且此前两阶段的 soak 记录多报了「前后一致」
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-3 收口 soak（2026-12-03，固件 `9ce6688`、FM-1 未接、硬复位+30s→1800s/60s）通过，但 soak 结束后读 `STORE LIVEHASH` 为 `60F6F1F0`，入口是 `2DC52C3F`，`STORE STATS autosave_writes=1 autosave_hash=60F6F1F0`。soak 的动作循环（步编辑、micro/fill/lock 写后清、选轨、SONG 卡/条目导航、键盘音符）并非完全可逆，且有自动存档。5B-1（`task-9-soak3-*`）与 5B-2（`task-8-soak-*`）的 soak 记录只读了入口哈希就写成「入口/出口前后一致」——属多报，已在 `docs/dev/verify/5-pb1-2026-11-26/readme.md`、`5-pb2-2026-11-29/readme.md` 与 `verification-log.md` 就地更正为「入口读数；出口当时未读」。 |
+| **影响面** | 跑过 soak 的设备，其工作工程会被改动并落盘（开发机上是测试工程，影响可接受；若在有用户素材的机器上跑 soak 则会毁内容）。soak 的门禁判定本身（堆/xrun/占空比/崩溃）不受影响。 |
+| **为何可延迟** | soak 是压力工具，AGENTS §5.5 只要求其退出码与读数，未要求还原；`--section-capture` 等破坏性选项已默认关闭并有文档。 |
+| **解决方向** | ① soak 入口把工作工程存进诊断槽（复用 inject 的 `proj_snapshot_open/close` 机制），收口 LOAD 并打印入口/出口 LIVEHASH；② 至少在 soak 摘要里打印入口/出口哈希与 `autosave_writes`，让「是否改动」可见；③ 文档写明「soak 后工程可能被改动，请勿在有用户素材的设备上跑」。 |
+| **触发条件** | 下次把 soak 用在有用户素材的设备之前；或修改 `soak.py` 的动作循环/自动存档行为时。 |
+| **参考** | `scripts/soak.py`；`docs/dev/verify/5-pb3-2026-12-02/task-8-soak-{entry,restore}.txt`；`docs/dev/closeout-phase5b3.md` §2；AGENTS §6「调研/记录失实被发现 ⇒ 就地修正并注明来源」。 |
+| **登记** | 2026-12-03（5B-3 收口 soak 的出口读数） |

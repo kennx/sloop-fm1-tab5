@@ -876,7 +876,7 @@ DI-68 保持登记。这个结果比「警告」弱，不能据此宣称「任�
 | 流式音频 | `xrun=0` 全程、`streaming=1` | 同上 |
 | 渲染占空比 | 窗口化 `duty_window` 最大 **14.02%**（上限 18.88%），末次累计 `duty_mean=13.96%` | 同上（本轮起按相邻采样窗口计算，见 `bbc25f4` 与 DI-63） |
 | 稳定性 | 无 panic / WDT / abort；KEY 增量与预期一致；收尾 STOP 后 2s 内 `playing=0` | 同上 |
-| 入口/出口 | `LIVEHASH F31869BB` 前后一致；启动 `App version: 4991421`、FM-1 `link=none` | `task-9-soak3-{boot,entry}.txt`（boot sha 1cce8b85e35f5eb5…） |
+| 入口 | `LIVEHASH F31869BB`（**出口当时未读**；5B-3 实测 soak 会改动工程哈希，见 DI-75——此处原写「前后一致」已更正）；启动 `App version: 4991421`、FM-1 `link=none` | `task-9-soak3-{boot,entry}.txt`（boot sha 1cce8b85e35f5eb5…） |
 
 `soak2` 是一次在终审修复前启动、被主控在中途停掉的预跑（固件将变，不是有效证据），其文件已删除；最终结论只以上表这一轮为准。
 
