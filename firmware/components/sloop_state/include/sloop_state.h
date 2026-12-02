@@ -387,7 +387,9 @@ typedef enum {
  *  usb_fm1_get_status → host_ok/link/vid/pid/product/midi_interface/ep_in/ep_out/rx_frames/
  *  tx_frames/rx_drops/open_fail；fm1_session_info_cached → info_valid/version/nengines/p_count/
  *  g_count/nstep/pe0/ntrk/proto；fm1_session_stats → pings/timeouts/stray/events_total(=total)/
- *  watch_on。本层不包含任何 USB 头：数据由 main.c 注册的 provider 每拍拷进来（5C 把执行端
+ *  watch_on。info_valid=0 时 version/nengines/p_count/g_count/nstep/pe0/ntrk/proto 全零（空串 / 0）：
+ *  fm1_session 拆链后保留旧 INFO 值只清 valid，投影不携带陈旧字段（与 `FM1 INFO` 同义）。
+ *  本层不包含任何 USB 头：数据由 main.c 注册的 provider 每拍拷进来（5C 把执行端
  *  换成 FM-1 时沿这条缝扩展）。valid 由状态层在 provider 调用后置 1（= 投影已至少填充过一次，
  *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。 */
 typedef struct {

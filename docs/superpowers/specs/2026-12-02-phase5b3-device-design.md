@@ -21,7 +21,7 @@
 ### 3.1 链路投影（状态层）
 
 - `app_state_t` 新增 `state_link_t link;`：`valid`（投影已至少填充过一次）、`host_ok`、`link`、`vid`、`pid`、`product[32]`、`midi_interface`、`ep_in`、`ep_out`、`rx_frames`、`tx_frames`、`rx_drops`、`open_fail`、`info_valid`、`version[25]`、`nengines`、`p_count`、`g_count`、`nstep`、`pe0`、`ntrk`、`proto`、`pings`、`timeouts`、`stray`、`events_total`、`watch_on`。
-- `void state_set_link_provider(void (*fn)(state_link_t *out));`——`main.c` 注册一个只读提供者（读上述三个接口并拷贝）；`state_sync_from_engine()` 每拍在持锁状态下调用它填充 `link`。未注册时 `link` 全零且 `valid=false`。
+- `void state_set_link_provider(void (*fn)(state_link_t *out));`——`main.c` 注册一个只读提供者（读上述三个接口并拷贝）；`state_sync_from_engine()` 每拍在持锁状态下调用它填充 `link`。未注册时 `link` 全零且 `valid=false`。INFO 八字段（`version/nengines/p_count/g_count/nstep/pe0/ntrk/proto`）只在缓存的 `info.valid` 时拷入，否则全零：`fm1_session_on_link(false)` 只清 `valid` 保留旧值，投影须与 `FM1 INFO` 同义（5B-3 Task 7 修正——未接时 `UI DEVICE` 曾携带陈旧 `version`/`proto`）。
 - `sloop_state` 不包含任何 USB 头（host 单测不受影响）；5C 把执行端换成 FM-1 时沿这条缝扩展。
 - Tab5 侧固件信息不经投影：页面直接读 `esp_app_get_description()->version`（即 git sha）与核心版本（Task 0 核对是否已有 `sloop_core` 版本常量/函数；若无，显示上游基线常量，不新造）。
 

@@ -38,7 +38,9 @@ static const char *TAG = "sloop_tab5";
 
 /* 5B-3：FM-1 链路投影的只读提供者（规格 §3.1）。三个接口都是 spinlock 保护的结构体拷贝
  * （无阻塞），由状态层每拍 sync 在状态锁内调用；这里整结构体写入（先清零），valid 由状态层
- * 置位。product/version 定长拷贝并强制结尾 NUL（不依赖来源是否终止）。 */
+ * 置位。product/version 定长拷贝并强制结尾 NUL（不依赖来源是否终止）。
+ * INFO 字段（version/nengines/p_count/g_count/nstep/pe0/ntrk/proto）只在 info.valid 时拷入：
+ * fm1_session 在拆链时只清 valid、保留旧值，投影必须像 `FM1 INFO` 一样表示「INFO 此刻有效」。 */
 static void link_provider(state_link_t *out)
 {
     usb_fm1_status_t st;
@@ -63,15 +65,17 @@ static void link_provider(state_link_t *out)
     out->rx_drops = st.rx_drops;
     out->open_fail = st.open_fail;
     out->info_valid = info.valid;
-    memcpy(out->version, info.version, sizeof out->version);
-    out->version[sizeof out->version - 1] = '\0';
-    out->nengines = info.nengines;
-    out->p_count = info.p_count;
-    out->g_count = info.g_count;
-    out->nstep = info.nstep;
-    out->pe0 = info.pe0;
-    out->ntrk = info.ntrk;
-    out->proto = info.proto;
+    if (info.valid) {
+        memcpy(out->version, info.version, sizeof out->version);
+        out->version[sizeof out->version - 1] = '\0';
+        out->nengines = info.nengines;
+        out->p_count = info.p_count;
+        out->g_count = info.g_count;
+        out->nstep = info.nstep;
+        out->pe0 = info.pe0;
+        out->ntrk = info.ntrk;
+        out->proto = info.proto;
+    }
     out->pings = stats.pings;
     out->timeouts = stats.timeouts;
     out->stray = stats.stray;
