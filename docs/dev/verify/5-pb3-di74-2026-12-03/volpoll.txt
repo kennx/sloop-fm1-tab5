@@ -1,0 +1,7 @@
+# [+  4.892s] mode=volpoll: reset; waiting 30s
+# [+ 34.893s] app version=b'ef2e9e5'
+# [+ 35.294s] sent AUD VOL 70
+# [+ 36.199s] STATE SNAP dirty/nvs=(b'0', b'1')
+# [+ 44.984s] PANIC/BOOT text at ~byte 760 t=+44.984s
+# [+ 45.034s] after 15s wait: crash=True bytes=6198
+# [+ 45.034s] end

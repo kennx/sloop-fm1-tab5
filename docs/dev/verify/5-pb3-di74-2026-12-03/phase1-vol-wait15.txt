@@ -1,0 +1,21 @@
+# [+  4.878s] mode=run1: reset; waiting 30s
+# [+ 34.879s] app version=b'ef2e9e5'
+# [+ 35.884s] STATE SNAP dirty/nvs=(b'0', b'0')
+# [+ 50.885s] after 15s wait: crash=False bytes=0
+# [+ 52.391s] TAP echo b'=5384B \xe9\xa2\x84\xe7\xae\x97=10240B \xe6\xb1\xa0\xe5\x89\xa9\xe4\xbd\x99=42488B \xe8\x80\x97\xe6\x97\xb6=7ms\r\nI (51478) sloop_ui: \xe5\x88\x87\xe9\xa1\xb5 page=SYSTEM(14) \xe7\xbb\x84=SYS \xe8\xb7\xa8\xe7\xbb\x84\xe8\x80\x97\xe6\x97\xb6=10ms\r\n'
+# [+ 52.391s] now SCR (raw, 40s cap)
+# [+ 92.425s] SCR result: bytes=1843393 ok=True crash=False
+# [+ 93.039s] post-SCR responsive=True
+# [+ 93.039s] end
+# [+  4.889s] mode=vol: reset; waiting 30s
+# [+ 34.891s] app version=b'ef2e9e5'
+# [+ 35.293s] sent AUD VOL 70
+# [+ 36.197s] STATE SNAP dirty/nvs=(b'0', b'1')
+# [+ 44.977s] GAP 8.78s before byte 0 (t=+44.977s)
+# [+ 44.977s] PANIC/BOOT text at ~byte 0 t=+44.977s
+# [+ 46.432s] GAP 0.95s before byte 6883 (t=+46.432s)
+# [+ 46.984s] GAP 0.50s before byte 8631 (t=+46.984s)
+# [+ 48.038s] GAP 1.05s before byte 8807 (t=+48.038s)
+# [+ 49.142s] GAP 0.95s before byte 9374 (t=+49.142s)
+# [+ 51.199s] after 15s wait: crash=True bytes=12775
+# [+ 51.200s] end

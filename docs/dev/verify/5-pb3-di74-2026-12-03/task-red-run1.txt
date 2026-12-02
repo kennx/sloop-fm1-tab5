@@ -1,0 +1,5 @@
+# [+  4.910s] reset; waiting 30s
+# [+ 34.913s] app version=None
+# [+ 35.515s] sent AUD VOL 70; raw capture 15s (no SCR)
+# [+ 50.518s] result: crash=True bytes=12773
+# [+ 50.518s] end

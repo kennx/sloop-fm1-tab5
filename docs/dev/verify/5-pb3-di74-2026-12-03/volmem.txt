@@ -1,0 +1,7 @@
+# [+  4.898s] mode=volmem: reset; waiting 30s
+# [+ 34.899s] app version=b'ef2e9e5'
+# [+ 35.301s] sent AUD VOL 70
+# [+ 36.205s] STATE SNAP dirty/nvs=(b'0', b'1')
+# [+ 44.999s] PANIC/BOOT text at ~byte 104 t=+44.999s
+# [+ 44.999s] after 15s wait: crash=True bytes=4200
+# [+ 44.999s] end

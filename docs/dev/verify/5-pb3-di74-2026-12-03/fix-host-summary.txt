@@ -1,0 +1,8 @@
+host-test.sh rc=0 ALL HOST TESTS PASSED (subset)
+seq-test.sh rc=0 persist-host: PASS (0 failures)
+state-test.sh rc=0 STATE TEST PASSED
+knob-test.sh rc=0 KNOB TEST PASSED
+sound-test.sh rc=0 SOUND LAYOUT TEST PASSED
+synth-test.sh rc=0 SYNTH HOST TEST PASSED
+editor-proto-test.sh rc=0 EDITOR PROTO TEST PASSED
+usb-fm1-test.sh rc=0 USB FM1 TEST PASSED

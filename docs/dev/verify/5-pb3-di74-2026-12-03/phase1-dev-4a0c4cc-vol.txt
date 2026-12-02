@@ -1,0 +1,10 @@
+# [+  4.891s] mode=vol: reset; waiting 30s
+# [+ 34.894s] app version=b'04a6cec-dirty'
+# [+ 35.296s] sent AUD VOL 70
+# [+ 36.200s] STATE SNAP dirty/nvs=(b'0', b'1')
+# [+ 51.249s] after 15s wait: crash=False bytes=0
+# [+ 52.758s] TAP echo b'=5352B \xe9\xa2\x84\xe7\xae\x97=10240B \xe6\xb1\xa0\xe5\x89\xa9\xe4\xbd\x99=42588B \xe8\x80\x97\xe6\x97\xb6=8ms\r\nI (51841) sloop_ui: \xe5\x88\x87\xe9\xa1\xb5 page=SYSTEM(14) \xe7\xbb\x84=SYS \xe8\xb7\xa8\xe7\xbb\x84\xe8\x80\x97\xe6\x97\xb6=11ms\r\n'
+# [+ 52.758s] now SCR (raw, 40s cap)
+# [+ 92.782s] SCR result: bytes=1843393 ok=True crash=False
+# [+ 93.388s] post-SCR responsive=True
+# [+ 93.388s] end
