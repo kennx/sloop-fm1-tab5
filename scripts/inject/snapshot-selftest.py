@@ -217,6 +217,56 @@ def check_runner_livehash_gate() -> None:
     print("[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline")
 
 
+def check_device_projection() -> None:
+    """device 场景（5B-3）：`UI DEVICE` 投影对照的夹逼顺序（真值 → 投影 → 真值）、逐字段判定、
+    保活计数器只要求落在两次真值之间（样例 = 设备原始回显，FM-1 已接 / proto 12）。"""
+    helper = getattr(inject, "device_projection", None)
+    assert helper is not None, "device 场景需要投影对照 helper"
+
+    class Ser:
+        def note(self, _text):
+            pass
+
+    status = ("FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=%d tx=%d drops=0 open_fail=0 "
+              "midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 "
+              'version="FELUCCA SLOOP 2.8.5" need_upgrade=0\nsloop>')
+    info = ('FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 '
+            'ntrk=4 proto=12 engines=ANALOG|DIGITAL\nsloop>')
+    events = "FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none\nsloop>"
+    device = ("UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 "
+              "ep_out=0x01 rx=%s tx=%s drops=0 open_fail=0 info_valid=1 version=\"FELUCCA SLOOP 2.8.5\" "
+              "nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=%s pings=39 timeouts=0 stray=0 "
+              "events_total=0 watch_on=1\nsloop>")
+
+    class ReplaySession(FakeSession):
+        def __init__(self, responses):
+            super().__init__()
+            self.responses = list(responses)
+            self.cmds = []
+            self.ser = Ser()
+
+        def cmd(self, line):
+            self.cmds.append(line)
+            self.last = self.responses.pop(0)
+            return self.last
+
+    truth = lambda rx: [status % (rx, rx), info, events]  # noqa: E731
+    s = ReplaySession(truth(41) + [device % (42, 41, 12)] + truth(43))
+    proj, hi = helper(s, "T")
+    assert s.cmds == ["FM1 STATUS", "FM1 INFO", "FM1 EVENTS", "UI DEVICE",
+                      "FM1 STATUS", "FM1 INFO", "FM1 EVENTS"], s.cmds
+    assert proj["_bad"] == [] and [k for k, _ in s.events] == ["ok"] * len(s.events), s.events
+    assert hi["status"]["rx"] == "43" and proj["rx"] == "42"
+    print("[PASS] device projection: truth -> UI DEVICE -> truth bracket, all fields match, rx/tx in [lo,hi]")
+
+    s = ReplaySession(truth(41) + [device % (40, 41, 11)] + truth(43))
+    proj, _ = helper(s, "T")
+    assert sorted(proj["_bad"]) == ["proto", "rx"], proj["_bad"]
+    fails = [t for k, t in s.events if k == "fail"]
+    assert len(fails) == 2 and any("proto=11" in t for t in fails) and any("rx=40" in t for t in fails), fails
+    print("[PASS] device projection: wrong proto and out-of-bracket rx are reported as FAIL")
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
@@ -224,6 +274,7 @@ def main() -> None:
     check_step_edit_entry_order()
     check_guarded_snapshot_load()
     check_runner_livehash_gate()
+    check_device_projection()
     print("snapshot selftest OK")
 
 
