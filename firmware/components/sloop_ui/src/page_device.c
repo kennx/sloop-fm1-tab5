@@ -4,7 +4,7 @@
  * 一屏只读列出 FM-1 链路状态与 Tab5 侧固件信息：连接（色点 + CONNECTED / NO LINK）、设备
  * （product + VID:PID）、接口（MIDI if / IN / OUT 端点）、FM-1 的 SLOOP 版本、协议行
  * （proto/engines/P/G/STEP/E0/TRK）、升级提示（仅 link && (!info_valid || proto != 12) 时出现，
- * UI_ERROR 色）、收发统计（rx/tx/drops/to/stray）、Tab5 固件（APP 版本 + SLOOP CORE 基线）。
+ * UI_ERROR 色；**不含** fm1_session_need_upgrade 的版本前缀项，见 DEV_PROTO_SUPPORTED 处注释）、收发统计（rx/tx/drops/to/stray）、Tab5 固件（APP 版本 + SLOOP CORE 基线）。
  * 未连接时中间四行显示 `-`。数据只读 AppState 副本的 link 投影（state_get_copy → update 的
  * 参数），本页不碰 usb_fm1 / fm1_session。
  *
@@ -39,7 +39,9 @@
 #define DEV_H         (UI_H - UI_TAB_BAR_H)
 #define DEV_TEXT_LEN  96
 
-/* 升级提示的判据与 fm1_session_need_upgrade 的协议版本同源：proto != 12 ⇒ 需要升级 FM-1 */
+/* 升级提示只取 fm1_session_need_upgrade 的协议项（proto != 12 ⇒ 需要升级 FM-1）加 info 无效；
+ * **不含**它的版本前缀项（"FELUCCA SLOOP 2.8"）——state_link_t 没带版本政策位，所以 proto=12 但版本
+ * 超范围的 FM-1 不出升级行，而 `FM1 STATUS need_upgrade=1`。5C 把版本政策位加进投影后对齐。 */
 #define DEV_PROTO_SUPPORTED 12
 
 /* 上游基线核心版本（page_system.c 的 SYSTEM 页版本标签同一字面量） */

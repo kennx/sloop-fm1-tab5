@@ -197,6 +197,11 @@ void app_main(void)
     state_set_selftest_available(ret == ESP_OK);
     if (ret != ESP_OK) ESP_LOGE(TAG, "SELFTEST 任务创建失败: %s", esp_err_to_name(ret));
 
+    /* 回归守卫（device-notes §12，DI-74）：惰性 FPU 换主会把本任务的 pxStack 推进 132B，高水位
+     * < 148B 即误报栈溢出；启动日志的 main stack hwm 须 ≥ 512B（verification-gates §5.5）。 */
+    ESP_LOGI(TAG, "main stack hwm=%u bytes",
+             (unsigned)(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t)));
+
     while (1) {
         vTaskDelay(pdMS_TO_TICKS(10000));
     }
