@@ -1,0 +1,37 @@
+# 5B-3 Task 0 基线：事实表与 `SEQ → SYSTEM` 对照读数（2026-12-02）
+
+> 分支 `feat/phase5b3`（从 `dev` 4a0c4cc 拉出，规格 + 计划 = 6c39bac）。设备 Tab5 `/dev/ttyACM0`，**只读使用**
+> （未复位、未烧录、未改 AUTO）：入口 page=play、autosave=1、`LIVEHASH=8EBCC64B`；收口 page=play、`LIVEHASH=8EBCC64B`（入口==出口）。
+> 方法：`scripts/inject/inject.py` 的 `Session` 当库用（临时驱动脚本在 `/tmp`，不入库），串口原始回显逐字节落
+> `task-0-baseline.log`。不改 `firmware/` 与 `scripts/`。
+> 链路条件：`FM1 STATUS link=none vid=0x0000 pid=0x0000 … rx=0 tx=0 open_fail=0`（主机 `lsusb` 无 1209:0001）⇒ **no-link**。
+
+## 1. 事实表
+
+| # | 问题 | 结论 |
+|---|---|---|
+| 1 | `app_page_t` 末项 / 断言形式 / 注册点 | 末项 `APP_PAGE_TOOLS`（=18，`sloop_state.h:470`）；`#define APP_STATE_PAGES 19u`（:40）；`_Static_assert(APP_PAGE_TOOLS + 1 == APP_STATE_PAGES, "app_page_t 与 APP_STATE_PAGES 不同步（加页须同时更新两者）")`（:472-473）。`main.c` 注册点：USB/session 启动块（`main.c:118-129`）之后、`sloop_ui_start()`（:136）之前（⇒ 首个 UI tick 的 sync 即有 provider）；先例 `state_set_selftest_available(ret == ESP_OK)` 在 `main.c:149`（UI 启动后）。 |
+| 2 | `state_sync_from_engine()` 持锁范围；provider 能否锁内调三个只读接口 | 引擎读在**锁外**（`state.c:180-204`），写回在 `state_lock()` 内（`:206-238`）；锁内已有同形先例 `state_refresh_settings_locked()/state_refresh_sys_locked()`（`:236-237`，纯 RAM 读）。三个接口都是 **spinlock 保护的结构体拷贝**：`usb_fm1_get_status`（`usb_fm1.c:519-524`，`portENTER_CRITICAL(&s_mux); *out = s_status;`，56B）、`fm1_session_info_cached`（`fm1_session.c:220-225`，`*out = s_info`，176B；`s_info` 为 `EXT_RAM_BSS_ATTR`）、`fm1_session_stats`（`:312-319`，`*out = s_stats` + watch 两字段）。无 FreeRTOS 互斥/信号量、无阻塞调用；两把 spinlock 的其余临界区最长 13 行源码（字段自增/拷贝）。锁序只有 state mutex → usb spinlock 一个方向（`usb_fm1` 不依赖 `sloop_state`：CMake REQUIRES 无、源码无 include）。**判定：不阻塞，可在状态锁内调用。** |
+| 3 | 核心版本来源 | **没有** `sloop_core` 版本常量/函数（`sloop_core.h` 无版本 API）。上游 `third_party/sloop-fm1/firmware/src/ui.c:5-7` 有 `#define FELUCCA_VERSION "SLOOP 2.8.5"`（editor.c:700 / console.c:176,315 / ui_menu.c:141 / splash.c:59 引用），但 `ui.c`/`editor.c`/`splash.c`/`console.c` **不进 Tab5 构建**（`tests/hostsim.c:26-50` 的源清单：libc/core/cpu1/engines/drums/params/voice/slicer/fx/usb/midi_uart/arranger/seq；`regress.c` include hostsim.c）⇒ 固件代码拿不到该宏。既有先例：`page_system.c:429` 把 `"SLOOP 2.8.5 (bac9c05)"` 作字面量写在 SYSTEM 页版本标签。**页面应显示上游基线字面量 `2.8.5`**（AGENTS §2：SLOOP 2.8.5 (bac9c05)），不新造版本号；单一来源（`sloop_core.h` 镜像上游的 `#define`）留主控裁决。 |
+| 4 | Sloop Go 行序/文案 | 见 §2。 |
+| 5 | 基线 | 见 §3。 |
+
+## 2. Sloop Go「Device」屏（自源码；本代理无图像输入，`screenshots/11.png` 2412×1080 **未目检**）
+
+- 固定副本（ed941b5）里**没有 `DeviceScreen.kt`**；README 把 `screenshots/11.png` 标为 "Device"，对应的是 `ui/ConnectScreen.kt`（`App.kt:109` `SETTINGS("Device", …)`）。
+- 行序（`ConnectScreen.kt:50-203`）：① 页眉 `ScreenHeader("Device")`（`App.kt:284-312`：标题 + 状态行 = 色点（READY 绿 / CONNECTING·LOADING 黄 / DISCONNECTED 灰）+ 文本（READY 时设备名，否则 `state.status`：默认 "Not connected"；另有 "Connecting…" / "Loading…" / "Connected" / "Could not open device" / "No reply from device"）+ 可选 ` · queued N`）；② `Sloop Go <appVersion>` 小字（:52）；③ 可选队列错误 + "Retry N queued edits"（仅 READY 且 queueError）；④ 可消失的 editNotice；⑤ 无 MIDI 支持时 InfoCard + Appearance 并返回；⑥ 行 "MIDI devices" + Refresh；⑦ 每设备一张卡（name / manufacturer / Connect|Disconnect）；⑧ **仅 `link==READY && info!=null` 时**的 "Firmware" 卡（:128-149）：`version   <v>` / `protocol  v<n>` / `engines   <n>` / `tracks    <n>` / `steps     <n>` / `params    <P> + <G> global`；⑨ Recording diagnostics 卡；⑩ About 卡；⑪ Updates 卡；⑫ Interface（主题）卡。
+- 与规格 §3.2 的出入（记录，主控裁决）：(a) Go **没有** rx/tx/drops/timeouts/stray 统计行、没有 VID:PID/端点行、没有 `UPGRADE FM-1 FIRMWARE` 提示行、没有 `CONNECTED`/`NO LINK` 文字（用色点 + 设备名/状态句）；(b) Go 的 tracks/steps/params P+G 行被规格折进协议行 `proto=<n> engines=<n> P=<n> G=<n> STEP=<n> E0=<n> TRK=<n>`（`E0` 在 Go 无对应）；(c) Go 把 App 版本放在页眉下第二行，规格把 Tab5 版本放末行；(d) Go 未连接时整张 Firmware 卡不出现，规格未连接时中间各行显示 `-`；(e) 文案 `protocol v<n>` vs 规格 `proto=<n>`。规格行集是面向 Tab5 的超集。
+
+## 3. 基线读数（`task-0-baseline.log`）
+
+- `UI MEM`：`registered=13 built=1 failed=0 sum_est=121856`（逐页 est 之和 = 121,856，一致）。逐页 est：PLAY 3,072 / MIXER 10,240 / STEP 23,040 / TRANSPORT 9,216 / PROJECTS 8,192 / PRESETS 12,800 / SONG 12,288 / DSYN 7,168 / FM6P 7,168 / SYSTEM 10,240 / TOOLS 3,584 / SOUND 8,704 / SAMPLE 6,144。
+- `SEQ → SYSTEM`（`UI step` → `UI transport` → `UI system`；构建日志「池剩余」= 目标页建完、源组仍驻留的过渡峰值点）：
+
+| # | SYSTEM 池增量 | 预算 | 池剩余 | 耗时 | SEQ 驻留（STEP / TRANSPORT 池增量，耗时） |
+|---|---|---|---|---|---|
+| 1 | 5,488B | 10,240B | **14,756B** | 10ms | 22,220 / 8,888B（30 / 11ms） |
+| 2 | 5,324B | 10,240B | **14,700B** | 9ms | 21,656 / 8,536B（30 / 12ms） |
+| 3 | 5,316B | 10,240B | **14,760B** | 8ms | 21,604 / 8,516B（30 / 13ms） |
+
+- `GROUP SEQ sum_est=32256`、`GROUP SYS sum_est=10240`（单页）；PLAY delta 2,480 / 2,420B（4ms）。
+- 对照推演：DEVICE est 3,072 的准入余量 = 14,700 − 3,072 = **11,628B**；`SEQ → DEVICE` ≥ 4,096 预计轻松满足（同组同路径）。
