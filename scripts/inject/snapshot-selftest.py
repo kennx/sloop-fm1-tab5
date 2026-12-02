@@ -268,11 +268,11 @@ def check_device_projection() -> None:
 
 
 def check_scr_wait_clean() -> None:
-    """SCR 起帧前的 DI-74 规避（公共 runner）：`STATE SNAP set_dirty=0` 才起帧；clean 时不注记、
+    """SCR 起帧前的 DI-74 排查口径（公共 runner；根因已修，见 device-notes §12）：`STATE SNAP set_dirty=0` 才起帧；clean 时不注记、
     只读一次；dirty 时有界轮询并写 `scr-wait dirty …`；超时照旧返回（不吞随后的传输失败）；
     `self.last` 保持调用前的值（场景在 capture 前后的 expect 不受影响）。"""
     helper = getattr(inject.Session, "scr_wait_clean", None)
-    assert helper is not None, "common runner needs the SCR dirty-wait mitigation"
+    assert helper is not None, "common runner needs the SCR dirty-wait diagnostic bracket"
 
     class Ser:
         def __init__(self):
@@ -308,7 +308,8 @@ def check_scr_wait_clean() -> None:
     s = WaitSession([snap(1), snap(1), snap(0)])
     helper(s, "color-green")
     assert s.cmds == ["STATE SNAP"] * 3 and len(s.ser.notes) == 2, (s.cmds, s.ser.notes)
-    assert s.ser.notes[0].startswith("scr-wait dirty=1 color-green") and "DI-74" in s.ser.notes[0], s.ser.notes
+    assert s.ser.notes[0].startswith("scr-wait dirty=1 color-green") and "DI-74 排查口径" in s.ser.notes[0], s.ser.notes
+    assert "根因已修" in s.ser.notes[0] and "未修" not in s.ser.notes[0], s.ser.notes
     assert s.ser.notes[1].startswith("scr-wait dirty=0") and "ms" in s.ser.notes[1], s.ser.notes
     assert s.last == "kept", s.last
 

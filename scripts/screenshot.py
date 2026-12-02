@@ -343,7 +343,7 @@ def save_fail_evidence(out: str, partial: bytes, error, attempts: int) -> Path:
     保证任何耗尽路径都留有一份可引用的证据。
 
     帧读取期间串口日志是静默的，设备若在传输中 panic/重启，寄存器转储与启动日志
-    会混进帧字节里（DI-74 的「传输停摆」实为 main 任务栈金丝栏崩溃后 SW_CPU_RESET）；
+    会混进帧字节里（DI-74 的「传输停摆」实为 main 任务栈金丝雀崩溃后 SW_CPU_RESET）；
     这里把帧体内 ≥24 字节的可打印文本段抽到 `<stem>-fail.txt`，让崩溃在 stdout 可见。
     """
     stem = Path(out).stem

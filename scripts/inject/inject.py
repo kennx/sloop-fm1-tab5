@@ -158,7 +158,7 @@ class Session:
     （复位把页面/走带状态清回基线，重跑才能保证断言与截图同源）。
     """
 
-    SCR_WAIT_S = 3.0   # SCR 起帧前等 settings 延迟写落盘的上限（scr_wait_clean，DI-74 规避）
+    SCR_WAIT_S = 3.0   # SCR 起帧前等 settings 延迟写落盘的上限（scr_wait_clean，DI-74 排查口径）
 
     def __init__(self, port: str, log_path: Path, out_dir: Path, stamp: str, scenario: str,
                  timeout: float = 3.0, retries: int = shot.DEFAULT_RETRIES):
@@ -331,12 +331,14 @@ class Session:
         self.wait_ready()
 
     def scr_wait_clean(self, label: str = "") -> None:
-        """SCR 起帧前有界等待 settings 延迟写落盘——DI-74 的**规避**，不是修复。
+        """SCR 起帧前有界等待 settings 延迟写落盘——DI-74 的**排查口径**，既不是规避也不是修复。
 
-        `set_dirty=1` 时起帧，延迟写在传输中途落盘会让 CDC 字节流停摆（esptool 复位重跑
-        同帧仍停；等到 `dirty=0` 再起帧即正常，见 DI-74 的 A/B 探针）。只在真的等过时写
-        `# [inject] scr-wait dirty …`；上限 SCR_WAIT_S，超时照旧起帧（不吞掉随后的传输
-        失败）、只注记。`self.last` 保持调用前的值。"""
+        当初假设「延迟写落盘会让 CDC 字节流停摆」，这个假设已被证伪（等到 `dirty=0` 再起帧
+        照样崩）：停摆实为设备崩溃重启，真因是惰性 FPU 换主推进 `main` 的 `pxStack` 造成
+        的假栈溢出，已由 main 任务栈 4096 的提交修掉（`docs/dev/device-notes.md` §12）。
+        保留这一步只为让起帧条件确定、注记可查。只在真的等过时写 `# [inject] scr-wait
+        dirty …`；上限 SCR_WAIT_S，超时照旧起帧（不吞掉随后的传输失败）、只注记。
+        `self.last` 保持调用前的值。"""
         keep = self.last
         try:
             self.cmd("STATE SNAP")
@@ -345,7 +347,7 @@ class Session:
                 return
             t0 = time.monotonic()
             self.ser.note(f"scr-wait dirty={dirty}{' ' + label if label else ''}：等 settings 延迟写落盘"
-                          f"（≤{self.SCR_WAIT_S:g}s；DI-74 规避，固件根因未修）")
+                          f"（≤{self.SCR_WAIT_S:g}s；DI-74 排查口径，根因已修：见 device-notes §12）")
             while time.monotonic() - t0 < self.SCR_WAIT_S:
                 time.sleep(0.1)
                 self.cmd("STATE SNAP")
@@ -363,7 +365,7 @@ class Session:
 
     def capture(self, label: str, timeout: float = 30.0):
         """截屏并落 PNG。timeout 是单阶段等待上限，与 `screenshot.py --timeout` 默认一致
-        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。起帧前先 `scr_wait_clean`（DI-74 规避）。"""
+        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。起帧前先 `scr_wait_clean`（DI-74 排查口径）。"""
         out = self.out_dir / f"inject-{self.scenario}-{self.stamp}-{label}.png"
         self.scr_wait_clean(label)
         self.ser.note(f"SCR 截屏 -> {out.name}")
@@ -11990,7 +11992,8 @@ def run_device(s: Session) -> None:
     ① 自动判定链路条件（`FM1 STATUS link=ready|none`）：`UI DEVICE` 逐字段 == `FM1 STATUS` /
        `FM1 INFO` / `FM1 EVENTS`（rx/tx 为单调计数器，只要求落在投影前后两次读数之间），并按
        条件断言已接（info_valid=1、version 前缀 `FELUCCA SLOOP 2.`、proto=12、watch_on=1）或
-       未接（info_valid=0、`-` 行、协议字段全 0）；`need_upgrade` 与升级行判据同源；
+       未接（info_valid=0、`-` 行、协议字段全 0）；`FM1 STATUS need_upgrade` 与升级行只共享
+       协议项（前者另查版本前缀 `FELUCCA SLOOP 2.8`，`state_link_t` 未带该位——5C 对齐）；
     ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 124,928、
        registered=14、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
        往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
@@ -12069,7 +12072,7 @@ def run_device(s: Session) -> None:
         upgrade = linked and (not info_ok or proto != DEV_SUPPORTED_PROTO)
         if linked and info_ok:
             (s.ok if hi["status"].get("need_upgrade") == ("1" if upgrade else "0") else s.fail)(
-                f"① 升级判据同源：link && (!info_valid || proto != {DEV_SUPPORTED_PROTO}) ⇒ "
+                f"① 升级判据（与 need_upgrade 的协议项同源）：link && (!info_valid || proto != {DEV_SUPPORTED_PROTO}) ⇒ "
                 f"upgrade={int(upgrade)} == FM1 STATUS need_upgrade={hi['status'].get('need_upgrade')}")
 
         # ---------- ② 结构 / 池：UI MEM、构建日志、有序对、往返 ----------

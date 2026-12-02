@@ -973,14 +973,14 @@ def macro_device_connected(r: Runner) -> None:
     """DEVICE 已接帧的前提：FM-1 在链（否则 Skip，不切页、不改状态）。"""
     link = fm1_link(r)
     if link != "ready":
-        raise Skip(f"needs FM-1 attached（FM1 STATUS link={link}）")
+        raise Skip(f"needs link=ready（got {link}: none = detached or link not established）")
 
 
 def macro_device_no_link(r: Runner) -> None:
     """DEVICE 未接帧的前提：FM-1 不在链（否则 Skip，不切页、不改状态）。"""
     link = fm1_link(r)
     if link != "none":
-        raise Skip(f"needs FM-1 detached（FM1 STATUS link={link}）")
+        raise Skip(f"needs link=none（got {link}: FM-1 attached）")
 
 
 MACROS = {
@@ -999,7 +999,7 @@ MACROS = {
 
 def capture(r: Runner, entry: dict):
     """SCR → PNG（screenshot.py 的读取/解码路径）；传输失败复位后整轮重跑。
-    起帧前经 `Session.scr_wait_clean` 等 settings 延迟写落盘（DI-74 规避，≤3s）。"""
+    起帧前经 `Session.scr_wait_clean` 等 settings 延迟写落盘（DI-74 排查口径，≤3s；根因已修）。"""
     s = r.s
     out = r.out_dir / png_name(entry)
     time.sleep(SETTLE_S)
@@ -1661,7 +1661,8 @@ def _check_skip() -> None:
             try:
                 MACROS[name](FakeRunner(reply))
             except Skip as ex:
-                assert not want_pass and (("attached" in str(ex)) == (name == "device_connected")), str(ex)
+                want = "needs link=ready" if name == "device_connected" else "needs link=none"
+                assert not want_pass and str(ex).startswith(want), str(ex)
             else:
                 assert want_pass, f"link={link} 时 @{name} 应 Skip"
     # run_entries：宏抛 Skip ⇒ 每条一行 verdict=SKIP（png 空、锚点 0）、键入 r.skipped、注记入
