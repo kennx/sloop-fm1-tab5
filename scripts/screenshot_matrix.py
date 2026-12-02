@@ -998,10 +998,12 @@ MACROS = {
 
 
 def capture(r: Runner, entry: dict):
-    """SCR → PNG（screenshot.py 的读取/解码路径）；传输失败复位后整轮重跑。"""
+    """SCR → PNG（screenshot.py 的读取/解码路径）；传输失败复位后整轮重跑。
+    起帧前经 `Session.scr_wait_clean` 等 settings 延迟写落盘（DI-74 规避，≤3s）。"""
     s = r.s
     out = r.out_dir / png_name(entry)
     time.sleep(SETTLE_S)
+    s.scr_wait_clean(out.name)
     s.ser.note(f"SCR 截屏 -> {out.name}")
     s.ser.write(b"SCR\n")
     s.ser.flush()

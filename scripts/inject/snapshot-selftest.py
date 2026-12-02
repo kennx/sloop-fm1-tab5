@@ -267,6 +267,60 @@ def check_device_projection() -> None:
     print("[PASS] device projection: wrong proto and out-of-bracket rx are reported as FAIL")
 
 
+def check_scr_wait_clean() -> None:
+    """SCR 起帧前的 DI-74 规避（公共 runner）：`STATE SNAP set_dirty=0` 才起帧；clean 时不注记、
+    只读一次；dirty 时有界轮询并写 `scr-wait dirty …`；超时照旧返回（不吞随后的传输失败）；
+    `self.last` 保持调用前的值（场景在 capture 前后的 expect 不受影响）。"""
+    helper = getattr(inject.Session, "scr_wait_clean", None)
+    assert helper is not None, "common runner needs the SCR dirty-wait mitigation"
+
+    class Ser:
+        def __init__(self):
+            self.notes = []
+
+        def note(self, text):
+            self.notes.append(text)
+
+    snap = lambda dirty: ("STATE SNAP page=0 bpm=132 set_palette=0 set_dirty=%d set_nvs=0 selftest_req=0\nsloop> "
+                          % dirty)  # noqa: E731
+
+    class WaitSession(FakeSession):
+        SCR_WAIT_S = 0.3
+        snap_int = inject.Session.snap_int  # 真实现（正则取 self.last）
+
+        def __init__(self, replies):
+            super().__init__()
+            self.responses = list(replies)
+            self.cmds = []
+            self.ser = Ser()
+            self.last = "kept"
+
+        def cmd(self, line):
+            self.cmds.append(line)
+            self.last = self.responses.pop(0)
+            return self.last
+
+    s = WaitSession([snap(0)])
+    helper(s, "clean")
+    assert s.cmds == ["STATE SNAP"] and s.ser.notes == [], (s.cmds, s.ser.notes)
+    assert s.last == "kept", s.last
+
+    s = WaitSession([snap(1), snap(1), snap(0)])
+    helper(s, "color-green")
+    assert s.cmds == ["STATE SNAP"] * 3 and len(s.ser.notes) == 2, (s.cmds, s.ser.notes)
+    assert s.ser.notes[0].startswith("scr-wait dirty=1 color-green") and "DI-74" in s.ser.notes[0], s.ser.notes
+    assert s.ser.notes[1].startswith("scr-wait dirty=0") and "ms" in s.ser.notes[1], s.ser.notes
+    assert s.last == "kept", s.last
+
+    s = WaitSession([snap(1)] * 10)
+    helper(s, "timeout")
+    assert 2 <= len(s.cmds) <= 5 and len(s.ser.notes) == 2, (s.cmds, s.ser.notes)
+    assert s.ser.notes[1].startswith("scr-wait dirty=1") and "超时" in s.ser.notes[1], s.ser.notes
+    assert s.last == "kept", s.last
+    assert inject.Session.SCR_WAIT_S <= 3.0, inject.Session.SCR_WAIT_S
+    print("[PASS] scr-wait: clean no-note, dirty polled with scr-wait notes, timeout bounded, last preserved")
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
@@ -275,6 +329,7 @@ def main() -> None:
     check_guarded_snapshot_load()
     check_runner_livehash_gate()
     check_device_projection()
+    check_scr_wait_clean()
     print("snapshot selftest OK")
 
 

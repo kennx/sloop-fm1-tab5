@@ -158,6 +158,8 @@ class Session:
     （复位把页面/走带状态清回基线，重跑才能保证断言与截图同源）。
     """
 
+    SCR_WAIT_S = 3.0   # SCR 起帧前等 settings 延迟写落盘的上限（scr_wait_clean，DI-74 规避）
+
     def __init__(self, port: str, log_path: Path, out_dir: Path, stamp: str, scenario: str,
                  timeout: float = 3.0, retries: int = shot.DEFAULT_RETRIES):
         self.port = port
@@ -328,10 +330,42 @@ class Session:
         self.ser = self._open()
         self.wait_ready()
 
+    def scr_wait_clean(self, label: str = "") -> None:
+        """SCR 起帧前有界等待 settings 延迟写落盘——DI-74 的**规避**，不是修复。
+
+        `set_dirty=1` 时起帧，延迟写在传输中途落盘会让 CDC 字节流停摆（esptool 复位重跑
+        同帧仍停；等到 `dirty=0` 再起帧即正常，见 DI-74 的 A/B 探针）。只在真的等过时写
+        `# [inject] scr-wait dirty …`；上限 SCR_WAIT_S，超时照旧起帧（不吞掉随后的传输
+        失败）、只注记。`self.last` 保持调用前的值。"""
+        keep = self.last
+        try:
+            self.cmd("STATE SNAP")
+            dirty = self.snap_int(r"set_dirty=(\d)")
+            if dirty == 0:
+                return
+            t0 = time.monotonic()
+            self.ser.note(f"scr-wait dirty={dirty}{' ' + label if label else ''}：等 settings 延迟写落盘"
+                          f"（≤{self.SCR_WAIT_S:g}s；DI-74 规避，固件根因未修）")
+            while time.monotonic() - t0 < self.SCR_WAIT_S:
+                time.sleep(0.1)
+                self.cmd("STATE SNAP")
+                dirty = self.snap_int(r"set_dirty=(\d)")
+                if dirty == 0:
+                    break
+            waited = (time.monotonic() - t0) * 1000
+            if dirty == 0:
+                self.ser.note(f"scr-wait dirty=0（等了 {waited:.0f}ms）")
+            else:
+                self.ser.note(f"scr-wait dirty={dirty} 超时（等了 {waited:.0f}ms）：照旧起帧，"
+                              f"传输若停摆按原失败路径处理")
+        finally:
+            self.last = keep
+
     def capture(self, label: str, timeout: float = 30.0):
         """截屏并落 PNG。timeout 是单阶段等待上限，与 `screenshot.py --timeout` 默认一致
-        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。"""
+        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。起帧前先 `scr_wait_clean`（DI-74 规避）。"""
         out = self.out_dir / f"inject-{self.scenario}-{self.stamp}-{label}.png"
+        self.scr_wait_clean(label)
         self.ser.note(f"SCR 截屏 -> {out.name}")
         self.ser.write(b"SCR\n")
         self.ser.flush()
