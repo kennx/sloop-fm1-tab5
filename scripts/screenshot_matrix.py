@@ -29,6 +29,9 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
     ClassCount(框, 类别, PRESENT, 最少像素数)   第四种：框内该类别的像素数 **≥ N**（存在）
     ClassCount(框, 类别, ABSENT)                或 **== 0**（缺席）——区域探针只有下限，这一种用来做
                                               「同一位置、停止帧缺席 / 播放帧存在」的状态对照
+    ClassCount(框, 类别, BAND, 下界, 容差, 上界) 或 **lo ≤ n ≤ hi**（带内，上下都判）——与真实文字同色、
+                                              只能按墨量区分的行（DEVICE 未接帧的 `-` 行：设备实测 4 px；
+                                              空行 0 与真实文字行 ≥415 都不命中，带取 inject.DEV_DASH_INK）
 类别: accent panel panel_hi panel_sel bg text text_dim error track0..track3
 
 播放态条目必须有能区分「播放中」与「停止」的锚点（静态家具不算）：STEP 页没有播放字样，
@@ -92,7 +95,7 @@ import inject  # noqa: E402
 
 W, H = 1280, 720
 TOL = 16                      # 默认容差（与 inject 的探针同口径，容忍 RGB565 位扩展）
-PRESENT, ABSENT = "present", "absent"   # ClassCount 锚点的两种判定（存在 ≥N / 缺席 ==0）
+PRESENT, ABSENT, BAND = "present", "absent", "band"   # ClassCount 的三种判定（存在 ≥N / 缺席 ==0 / 带内 lo..hi）
 TABCAT = 72                   # 页签条高度（页面区起点）
 PAGES = {name: pid for pid, name in inject.NAV_ORDER}   # 页名 → 页 id（inject 的扁平页表）
 GROUP_PAGES = inject.NAV_GROUP_PAGES                 # 组 → 成员页（与 ui_nav.h 同源）
@@ -180,14 +183,19 @@ def _count_class(img, box, want, tol):
 
 
 class ClassCount:
-    """第四种锚点：框内某类别的像素数——PRESENT 要求 ≥ min_count，ABSENT 要求 == 0。
+    """第四种锚点：框内某类别的像素数——PRESENT 要求 ≥ min_count，ABSENT 要求 == 0，
+    BAND 要求 min_count ≤ n ≤ max_count（上下都判：空行与满行都不命中，用于「只画了一个 `-`」
+    这类与真实文字同色、只能按墨量区分的行）。
     rect 可为 callable(ctx) → (x0, y0, x1, y1) 或 None（不适用）。本类可调用：返回自己的框
     （供 check_anchor / 自测解析），类别色与容差同区域探针。"""
 
-    def __init__(self, rect, cls: str, sense: str, min_count: int = 1, tol: int = TOL):
-        assert sense in (PRESENT, ABSENT)
+    def __init__(self, rect, cls: str, sense: str, min_count: int = 1, tol: int = TOL,
+                 max_count: int = None):
+        assert sense in (PRESENT, ABSENT, BAND)
         assert min_count > 0
+        assert sense != BAND or max_count >= min_count, "BAND 锚点必须给 max_count ≥ min_count"
         self.rect, self.cls, self.sense, self.min_count, self.tol = rect, cls, sense, min_count, tol
+        self.max_count = max_count
 
     def __call__(self, ctx):
         return self.rect(ctx) if callable(self.rect) else self.rect
@@ -203,8 +211,11 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
         if anchor.sense == PRESENT:
             ok = n >= anchor.min_count
             want = f"≥{anchor.min_count}"
-        else:
+        elif anchor.sense == ABSENT:
             ok, want = n == 0, "=0"
+        else:
+            ok = anchor.min_count <= n <= anchor.max_count
+            want = f"{anchor.min_count}..{anchor.max_count}"
         return ok, (f"count{box} {anchor.cls} {anchor.sense} 命中 {n}（{want}）"
                     f" 最近 {got} 期望 {pixels[anchor.cls]}")
     a = anchor(ctx) if callable(anchor) else anchor
@@ -245,6 +256,12 @@ def knob_box(y1: int, y2: int, cls: str, min_count: int, tol: int = TOL):
     """旋钮 0 的文本行（knob.c 的 KNOB_*_Y 相对旋钮对象左上角）。"""
     x, y = inject.param_knob_xy(0)
     return (x - 66, y - 80 + y1, x + 66, y - 80 + y2, cls, min_count, tol)
+
+
+def _device_dash_row(row: str) -> ClassCount:
+    """DEVICE 未接帧的 `-` 行：UI_TEXT 像素数须落在 inject.DEV_DASH_INK 带内。"""
+    lo, hi = inject.DEV_DASH_INK
+    return ClassCount(inject.device_row_box(row, False), "text", BAND, lo, TOL, hi)
 
 
 KNOB0_VALUE = knob_box(64, 94, "text", 30)        # 焦点槽的数值 = UI_TEXT
@@ -496,14 +513,16 @@ MATRIX = [
     # 整条 SKIP，见模块 docstring）。锚点：色点 + 行 0 文字（已接 = accent / 未接 = text_dim）、
     # 行文字、TAB5 行（text_dim）、升级行缺席（页面区无 error 像素：proto=12 与未接都不需要升级；
     # 接着老固件 FM-1 时该锚点会红——那正是要人看见的状态）。
+    # 未接帧的 `-` 行画在 UI_TEXT（与真实文字同色），只能按墨量判：BAND 锚点取 inject.DEV_DASH_INK
+    # 带内（设备实测 `-` 4 px、真实文字行 ≥415 px、空行 0），空行与满行都不命中。
     E("device", "connected", ["@device_connected", _page_cmd("device")], [
         (*inject.device_dot_xy(), "accent"), (*inject.device_row_box("link", False, 400), "accent", 80),
         (*inject.device_row_box("proto", False), "text", 40), (*inject.device_row_box("stats", False), "text", 40),
         (*inject.device_row_box("tab5", False), "text_dim", 40), ClassCount(DEV_PAGE_BOX, "error", ABSENT)]),
-    E("device", "no-link", ["@device_no_link", _page_cmd("device")], [
-        (*inject.device_dot_xy(), "text_dim"), (*inject.device_row_box("link", False, 400), "text_dim", 80),
-        (*inject.device_row_box("product", False), "text", 8),              # `-` 行
-        (*inject.device_row_box("tab5", False), "text_dim", 40), ClassCount(DEV_PAGE_BOX, "error", ABSENT)]),
+    E("device", "no-link", ["@device_no_link", _page_cmd("device")],
+      [(*inject.device_dot_xy(), "text_dim"), (*inject.device_row_box("link", False, 400), "text_dim", 80)]
+      + [_device_dash_row(row) for row in inject.DEV_DASH_ROWS]              # 四个 `-` 行：墨量带
+      + [(*inject.device_row_box("tab5", False), "text_dim", 40), ClassCount(DEV_PAGE_BOX, "error", ABSENT)]),
 ]
 
 
@@ -1477,6 +1496,35 @@ def _check_anchor_checker() -> None:
     assert ok is True, f"ctx 锚点应解析到 error 块：{msg}"
     ok, msg = check_anchor(img, (1279, 719, "bg"), px, SAMPLE_CTX)
     assert ok is True, "右下角 bg 像素应命中"
+    # BAND：DEVICE 未接帧的 `-` 行——空行（0）与满行（≥300）都不命中，4×1 连字符（设备实测形状）命中
+    dash = _device_dash_row("product")
+    box = dash(SAMPLE_CTX)
+    img = Image.new("RGB", (W, H), px["bg"])
+    d = ImageDraw.Draw(img)
+    ok, msg = check_anchor(img, dash, px, SAMPLE_CTX)
+    assert ok is False, f"空行不应被判成 `-` 行：{msg}"
+    d.rectangle((box[0] + 1, box[1] + 18, box[0] + 4, box[1] + 18), fill=px["text"])
+    ok, msg = check_anchor(img, dash, px, SAMPLE_CTX)
+    assert ok is True, f"4 px 连字符应命中 BAND：{msg}"
+    d.rectangle((box[0], box[1], box[0] + 300, box[1] + 30), fill=px["text"])
+    ok, msg = check_anchor(img, dash, px, SAMPLE_CTX)
+    assert ok is False, f"满行文字不应被判成 `-` 行：{msg}"
+    # 已晋升的未接设备帧（若在工作树里）：四个 `-` 行命中；同帧的真实文字行（stats）与空行按同一带判不命中
+    base = Path(__file__).resolve().parent.parent / "docs/dev/verify/5-pb3-2026-12-02"
+    replayed = 0
+    for sub in sorted(base.glob("task-7-fix-matrix-*/device-no-link.png")):
+        im = Image.open(sub).convert("RGB")
+        for row in inject.DEV_DASH_ROWS:
+            ok, msg = check_anchor(im, _device_dash_row(row), px, SAMPLE_CTX)
+            assert ok is True, f"设备帧复判失败 {sub.name} 行 {row}：{msg}"
+        stats = _device_dash_row("stats")
+        ok, msg = check_anchor(im, stats, px, SAMPLE_CTX)
+        assert ok is False, f"设备帧复判无判别力 {sub.name}：真实文字行 stats 也被判成 `-`：{msg}"
+        y_empty = inject.device_row_box("tab5", False)[3]
+        n, _ = _count_class(im, (0, y_empty, W, y_empty + inject.DEV_ROW_H), px["text"], TOL)
+        assert n < inject.DEV_DASH_INK[0], f"设备帧 TAB5 之后的空行不应有 text 墨：{n}"
+        replayed += 1
+    print(f"  [selftest] BAND 锚点三向判定；未接设备帧离线复判 device-no-link.png × {replayed}")
 
 
 def _check_state_contrast() -> None:

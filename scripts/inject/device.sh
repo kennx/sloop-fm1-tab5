@@ -10,7 +10,8 @@
 #   ③ TAP 色点 / 行文字 / 页面中部 / 右下 / 四角 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影
 #      不变；`UI device` / `UI system` 同组切换不重建；`UI Device`（非精确大写）仍是切页；
 #      `UI TAB SYS` 落在 SYS 成员、`UI SUB 1` → DEVICE、`UI SUB 2` 越界
-#   ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字、升级行仅在需要时出现
+#   ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字（未接的 `-` 行与真实文字同色，
+#      按 C_TEXT 墨量带 2..64 px 判，同一帧的真实文字行 / 空行自证判别力）、升级行仅在需要时出现
 #      （proto=12 / 未接 ⇒ 整页无 UI_ERROR 像素、TAB5 行之后为页面底色）
 # 用法: bash scripts/inject/device.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
 #

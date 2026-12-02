@@ -11885,6 +11885,11 @@ DEV_ROW = {"link": 0, "product": 1, "iface": 2, "version": 3, "proto": 4, "upgra
 DEV_SUPPORTED_PROTO = 12          # page_device.c DEV_PROTO_SUPPORTED（升级行判据）
 DEV_TEXT_ROWS = ("product", "iface", "version", "proto", "stats")   # 已接时的 UI_TEXT 行
 DEV_DASH_ROWS = ("product", "iface", "version", "proto")             # 未接时显示 `-` 的行
+# `-` 行的墨量带（行文字区内 C_TEXT±16 的像素数）。page_device.c 把未接的 `-` 行画在 **UI_TEXT**
+# （与真实文字行同色，不是次级色），所以只能按墨量区分：设备实测（MONO，16pt Montserrat 连字符）
+# `-` 行核心 4 px（4×1 实心，x=49..52）、含抗锯齿边缘 14 px；同一帧的真实文字行（stats，随计数
+# 位数）415–539 px、空行 0。带 = (2, 64)：下界排除空行（0）与单像素噪点，上界离 `-` 16×、离最短真实行 6×。
+DEV_DASH_INK = (2, 64)
 
 
 def device_row_box(row: str, upgrade: bool, x1: int = 900) -> tuple:
@@ -11892,6 +11897,11 @@ def device_row_box(row: str, upgrade: bool, x1: int = 900) -> tuple:
     slot = DEV_ROW[row] - (1 if row in ("stats", "tab5") and not upgrade else 0)
     y0 = 72 + slot * DEV_ROW_H
     return (DEV_TEXT_X, y0, x1, y0 + DEV_ROW_H)
+
+
+def dash_ink(img, box: tuple) -> int:
+    """box 内 C_TEXT±16 的像素数——`-` 行判据的墨量（见 DEV_DASH_INK）。"""
+    return count_region(img, box, C_TEXT, 16)
 
 
 def device_dot_xy() -> tuple:
@@ -12001,7 +12011,8 @@ def run_device(s: Session) -> None:
     ③ TAP 若干点 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影（除计数器）不变；`UI device` /
        `UI system` 同组切换不重建、`UI Device`（非精确大写）仍是切页而 `UI DEVICE` 只读打印；
        `UI TAB SYS` 落在 SYS 成员、`UI SUB 1` 到 DEVICE、`UI SUB 2` 越界；
-    ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字、升级行仅在需要时
+    ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字（未接的 `-` 行与真实文字同色，
+       按 C_TEXT 墨量带 DEV_DASH_INK 判，并用同一帧的真实文字行 / 空行自证判别力）、升级行仅在需要时
        出现（不需要时整页无 UI_ERROR 像素、末行之后为页面底色）。
     入口快照（页 / 选中轨 / autosave）在 `try/finally` 还原；场景不改工程、不动 autosave、
     不写 flash；runner 级 `LIVEHASH` 入口==出口另由收口按入口哈希自证。"""
@@ -12198,8 +12209,24 @@ def run_device(s: Session) -> None:
                        device_row_box("link", upgrade, 400), C_YELLOW if linked else C_TEXT_DIM, 16, 80)
         for row in (DEV_TEXT_ROWS if linked else DEV_DASH_ROWS):
             box = device_row_box(row, upgrade)
-            s.probe_region(img, f"④ 行 y={box[1]} 文字（{row}）", box,
-                           C_TEXT, 16, 40 if linked else 8)
+            if linked:
+                s.probe_region(img, f"④ 行 y={box[1]} 文字（{row}）", box, C_TEXT, 16, 40)
+                continue
+            # `-` 行与真实文字同色（UI_TEXT），按墨量带判：空行 / 真实文字行都必须落在带外
+            n = dash_ink(img, box)
+            (s.ok if DEV_DASH_INK[0] <= n <= DEV_DASH_INK[1] else s.fail)(
+                f"④ 行 y={box[1]} 文字（{row}）：`-` 行 {C_TEXT}±16 墨 {n}"
+                f"（期望 {DEV_DASH_INK[0]}..{DEV_DASH_INK[1]}）")
+        if not linked:
+            # 判据自证（同一帧）：带外两侧都不得被判成 `-` 行——真实文字行（stats）在上界之上、
+            # 空行（TAB5 之后）在下界之下；任一侧落回带内即探针失去判别力
+            n_real = dash_ink(img, device_row_box("stats", upgrade))
+            (s.ok if n_real > DEV_DASH_INK[1] else s.fail)(
+                f"④ 判据判别力：真实文字行（stats）墨 {n_real} > 上界 {DEV_DASH_INK[1]}（不被当成 `-` 行）")
+            tab5_box = device_row_box("tab5", upgrade)
+            n_empty = dash_ink(img, (0, tab5_box[3], 1280, tab5_box[3] + DEV_ROW_H))
+            (s.ok if n_empty < DEV_DASH_INK[0] else s.fail)(
+                f"④ 判据判别力：空行（TAB5 之后）墨 {n_empty} < 下界 {DEV_DASH_INK[0]}（不被当成 `-` 行）")
         s.probe_region(img, "④ TAB5 行（次级文本色）", device_row_box("tab5", upgrade), C_TEXT_DIM, 16, 40)
         page_box = (0, 72, 1280, 72 + len(DEV_ROW) * DEV_ROW_H)
         n_err = count_region(img, page_box, C_ERROR, 16)
