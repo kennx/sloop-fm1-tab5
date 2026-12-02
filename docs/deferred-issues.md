@@ -17,6 +17,7 @@
 | **解决方向** | `scripts/build.sh` 在 defaults 比 sdkconfig 新时自动删除重建（或至少显著警告）；实现时注意保留用户在 sdkconfig 中的有意覆盖（本项目策略=defaults 为唯一权威，覆盖不入库，直接重建即可）。 |
 | **触发条件** | 下一次任何 `sdkconfig.defaults` 变更任务（Task 3）前不修则必须手动规避；顺手修进 build.sh 更佳。 |
 | **登记** | 2026-11-19（阶段 1 Task 1 实测） |
+| **再现实录（5B-3 DI-74，2026-12-03）** | `631030b` 把 `CONFIG_ESP_MAIN_TASK_STACK_SIZE` 提到 4096 修掉 DI-74（`docs/dev/device-notes.md` §12），但修复只落在 `sdkconfig.defaults`：已有构建树的 `sdkconfig` 仍是 3584，构建成功、烧录后 `AUD VOL` 崩溃照旧。处置 `rm firmware/sdkconfig` 后重建（`build.sh --clean` 不删 sdkconfig），并以启动日志 `main stack hwm=<bytes>` ≥ 512B 自证（Task 6 回归守卫，固件 `241fbda` 实测 612B）。`build.sh` 自动重建的解决方向落地前，每次改 defaults 都按本条手动规避。 |
 
 ## DI-4: Tab5 Keyboard 70 键全矩阵人测未执行（阶段 1 门禁 3）
 
@@ -598,7 +599,7 @@
 | **口径修正（终审 I2）** | 「硬复位 + 30s，先跑 `sound`」的**复位锚定顺序只降低假红概率，不构成通过保证**——DI-72 就是反例：同一顺序下 `mixer` 仍读到 −156B。因此：① 收口**不得**以单次 sweep 的绿色宣布池往返门禁为绿，须记录逐轮读数与「单次最大下降」，并在报告里同时给出本轮 Δ 与本条判据的已知敏感性；② 若单次出现越限，按「记录不隐藏 + 同顺序复跑一次」处置，两次读数都进证据包（复跑通过不等于门禁稳定）。 |
 | **解决方向** | **改测量而不是阈值**：把「首末差」改为**按轮回归斜率 + 噪声包络**（逐轮序列的斜率置信区间 + 单次下降包络，判「单调下滑」而不是「首末差」），或改用每页 `UI MEM GROUP <name> sum_delta` 的组水位差（与池历史无关的 page-attributed 量）。改动前后各跑一轮「nav/sys → sound」复现与「复位 + 30s，sound 首跑」对照，证明假红消失且真回归仍能抓住。**不得**为提高通过率把 128B 放宽，也不得把「复跑一次通过」当作修好。 |
 | **触发条件** | Task 6 / 5B 收口整轮 sweep 记录逐轮读数并在证据包写明本轮按 DI-71/DI-72 的敏感性；下次修改 `sound` ⑪ / `mixer` ⑧ 的采样/判据，或 LVGL 分配路径/池实现变更时一并改判据。 |
-| **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound` 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
+| **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound`/**`device`** 共用；同一 128B 往返判据的第三处 = `run_device` ② 的 STEP↔DEVICE ×10，5B-3 起——判据文本已直接写明「对池历史敏感（DI-71/DI-72）」，越限时同样按「记录不隐藏 + 同顺序复跑一次」处置）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
 | **登记** | 2026-11-29（5B-2 Task 4 fix，`sound` 在 nav/sys 之后复跑失败的归因与口径） |
 
 ## DI-72: `mixer` ⑧ 的 STEP↔MIXER ×10 池往返判据同样对池历史敏感（同 DI-71 一类）

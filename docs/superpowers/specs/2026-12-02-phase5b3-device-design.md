@@ -57,7 +57,7 @@
 | 链路经 provider 回调进 AppState（而非页面直接读 USB） | 与 5B 规格 §9 一致；状态层保持可 host 单测；5C 接入点 | 多一层间接 |
 | 新增只读 `UI DEVICE` | 文本表无法用像素断言逐字段，需要机读口 | console 多一条只读命令 |
 | `TAP` 全 miss、无键盘动作 | 纯信息页 | 需要交互时再加 |
-| 升级提示条件 = `link && (!info_valid || proto != 12)` | 与 `fm1-smoke.py` 的失败判据同源 | 改一个条件 |
+| 升级提示条件 = `link && (!info_valid || proto != 12)` | 只与 `fm1_session_need_upgrade` 的**协议项**同源；**不含**它的版本前缀项（`FELUCCA SLOOP 2.8`）——`state_link_t` 没带版本政策位，proto=12 但版本超范围的 FM-1 不出升级行而 `FM1 STATUS need_upgrade=1`（5B-3 终审 M1 更正；原「与 fm1-smoke.py 同源」表述不准） | 改一个条件；5C 把版本政策位加进投影后与 `need_upgrade` 对齐（`page_device.c` 注释与 `device.sh` ① 同步） |
 | 核心版本无现成常量则显示上游基线 | 不新造版本号 | 显示值与真实上游提交不对应（文档注明） |
 
 ## 6. 信息来源

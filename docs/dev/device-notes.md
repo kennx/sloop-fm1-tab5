@@ -243,13 +243,28 @@ R39 = **0.005Ω（丝印值 `R005`，1%）**，电流 = 分流电压 / 5mΩ（`c
   `DISP BRIGHT`（同样 `mark_dirty`/NVS 延迟写）、打印、`ENG AUDIO OFF` 都不触发；同一调用放到 core1 任务
   也不触发（core0 的持有者才是 `main`）。
 - **为什么 5B-3 才暴露**：dev `4a0c4cc` 的 `main` 高水位 228B（切完还剩 96B 填充），HEAD 只剩 132B
-  ——5B-3 把 `main` init 期最深调用链再吃掉 ≥96B，恰好压到门线以下。不是内存越界，之前「`main` 栈金丝雀
-  被别的写者踩」的登记是错的。
-- **处置**：`firmware/sdkconfig.defaults` `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（原 3584，+512B），余量
-  ≥ 644B，连 init 期落在最深点的 144B 中断帧抖动一起覆盖。**任何会做浮点的任务**（LVGL、音频、console）
-  作为「前一个持有者」被换主时 `pxStack` 都会被推进 132B——新建任务若栈紧（高水位 < 148B）同样会中，
-  栈预算里要留这 148B；`uxTaskGetStackHighWaterMark` 在换主后对被推进的任务读数会偏小 132B。
+  ——两次 HWM 读数不同，差异未二分（两次读数之间隔了 5B-3 的多处改动，没有逐提交量过）。132B 已在
+  门线以下。不是内存越界，之前「`main` 栈金丝雀被别的写者踩」的登记是错的。
+- **处置**：`firmware/sdkconfig.defaults` `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（原 3584，+512B），
+  预算余量 ≥ 644B，连 init 期落在最深点的 144B 中断帧抖动一起覆盖；Task 6 实测见下方「回归守卫」。
+- **已有构建树不会自动跟进（DI-2 同一类坑）**：`firmware/sdkconfig` 是 gitignored 生成物，只改
+  `sdkconfig.defaults` 时 IDF 沿用旧值——老树里仍是 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=3584`，构建成功、
+  烧录后崩溃照旧。处置时必须 `rm firmware/sdkconfig` 让它从 defaults 重生成（`scripts/build.sh --clean`
+  只删 `build/`，**不**删 sdkconfig），再核对启动日志的 `main stack hwm=` ≥ 512B（§5.5 烧录验证门禁）。
+- **推广**：**任何会做浮点的任务**（LVGL、音频、console）作为「前一个持有者」被换主时 `pxStack`
+  都会被推进 132B——新建任务若栈紧（高水位 < 148B）同样会中，栈预算里要留这 148B；
+  `uxTaskGetStackHighWaterMark` 在换主后对被推进的任务读数会偏小 132B（方向保守）。
+- **回归守卫**（Task 6，固件 `241fbda`）：`app_main` 末尾（`sys_selftest_start()` 之后、idle 循环之前）
+  打印 `main stack hwm=<bytes>`（`uxTaskGetStackHighWaterMark(NULL)`）；§5.5 烧录验证门禁要求
+  **≥512B**（= 这次栈增量；预算 644B）。实测 **612 bytes**（`docs/dev/verify/5-pb3-2026-12-02/task-6-boot.log`）。
 - **别踩的坑**：想用 `taskENTER_CRITICAL` 包住 I2C/codec 调用来「关中断复现」会死锁（I2C 同步等待靠中断）；
   `esp_timer` 的 ISR dispatch（`ESP_TIMER_ISR`）本工程 sdkconfig 未开，要 ISR 自测用 GPIO 电平中断。
+- **真假溢出怎么分**：假溢出（本条）只有 FreeRTOS 的
+  `***ERROR*** A stack overflow in task <name> has been detected`——`vTaskSwitchContext` 的 canary 检查
+  撞上被推进的 `pxStack`。真溢出另有一条 IDF 自己的签名：panic 报告里多出一行
+  `ERROR: Stack overflow while saving coprocessor context!`（FreeRTOS-Kernel `portable/riscv/port.c:827-833`
+  的 `pxPortGetCoprocArea`：任务 SP 已落进新切出的协处理器保存区 ⇒ `g_panic_abort_details` ⇒
+  `xt_unhandled_exception`）。见到这一条就是栈真的不够；只有第一条、且寄存器转储的 SP 是 ISR 栈
+  ⇒ 先按本条的判别手法查 `pxStack`。
 - 证据包：`docs/dev/verify/5-pb3-di74-2026-12-03/`（复现探针 `di74-probe.py`、红/绿 transcript、watchpoint
   自测、`readme.md`）。

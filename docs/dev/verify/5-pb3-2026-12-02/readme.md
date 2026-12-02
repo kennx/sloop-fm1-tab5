@@ -7,6 +7,7 @@
 > Task 0–3 的读数见各自 `task-N-readings.txt`）。
 > **Task 5a 范围**：DI-74 的 harness 侧处置（§1）+ 已接条件下的设备全矩阵（§2–§6）。
 > **Task 5b 范围**（§3，2026-12-03）：在 DI-74 修复固件（`631030b`，HEAD `2f6444a`）上重跑 Task 5a 的全矩阵；§1/§2 保留为修复前的历史记录。
+> **Task 6 范围**（§4，2026-12-03）：整分支终审修复波——`main` 栈余量回归守卫（固件 `241fbda`）、DI-74 排查口径的注释/注记更正（`e454645`）、门禁状态与处置说明同步；§1/§2 保留为修复前的历史记录。
 > **30 分钟 soak 不在本任务范围**（编排侧明文排除）。
 
 ## 1. DI-74：「传输停摆」实为设备崩溃重启（根因修正，固件未修）
@@ -237,3 +238,60 @@ addr2line（ELF `6f1b518-dirty`）：`0x4ff0a66c panic_abort`、`0x4ff0a61e esp_
 | 矩阵 | 28 条目，`device-no-link` 大声 SKIP | 27 PASS + **1 SKIP**（`device-no-link`），rc 0 | FM-1 已接 ⇒ 该条目未验证（不是通过） |
 | 人眼目检 | — | **OPEN** | 全部截屏只做脚本像素锚点 |
 | 30 分钟 soak | 不跑 | 未跑 | 编排侧明文排除 |
+
+## 4. Task 6：整分支终审修复波（固件 HEAD `241fbda`，2026-12-03）
+
+> 范围：评审 agent-343 的单次修复波——I4 `main` 栈余量回归守卫（固件 `241fbda`）、I1/M2/M10 脚本注释与注记更正（`e454645`）、I1/I3/M6/M9/M7 文档同步（本提交）。
+> 受测二进制 = `241fbda`（`App version: 241fbda`，无 `-dirty`；ELF SHA256 `8fe794bc0…`）。FM-1 全程接在 USB-A（`link=ready`、proto 12）。
+> 顺序：构建 ×2 → 烧录 → 硬复位抓启动日志 → **硬复位 + 30s** → `sys` → `sequence` → `synth` → `sequence`（复跑）→ `synth`（复跑）→ `device`（同一次开机）→ 硬复位取收尾自证。
+> 不在范围：30 分钟 soak、其余七条场景与截屏矩阵（本轮未改 UI/固件行为，见 4.3）。
+
+### 4.1 门禁 → 命令 → 证据 → 结果
+
+| 门禁 | 命令 | 证据 | 结果 |
+|---|---|---|---|
+| 固件构建 | `scripts/build.sh && scripts/build.sh`（增量；`sdkconfig` 已是 4096） | `task-6-build1.log`、`task-6-build2.log` | ✅ rc 0/0；编译警告 **0/0**；pass 1 仅 §5.5 豁免的 kconfig 提示对（build.cmake:631 + project.cmake:765），pass 2 **0 提示** |
+| 烧录 / 启动 | `scripts/flash.sh /dev/ttyACM0`；硬复位抓启动日志（读到 `main stack hwm=` 行） | `task-6-flash.log`、`task-6-boot.log` | ✅ **3× `Hash of data verified`**；`App version: 241fbda`；**`main stack hwm=612 bytes`（≥512，I4 回归守卫）**；`UI 就绪: 14 页注册/1 已建`；fatal/abort/backtrace/Guru/stack overflow **0** |
+| 离线自测 | `screenshot_matrix.py --selftest`、`soak-selftest.py`、`inject/snapshot-selftest.py`、`screenshot.py --selftest`、`fm1-smoke.py --selftest` | `task-6-{matrix,soak,snapshot,screenshot,fm1-smoke}-selftest.log` | ✅ 5/5 rc 0；matrix `MATRIX 28 条目 / 14 页`（device 两条目的 SKIP 文案判别改为 `needs link=` 前缀）；snapshot 的 scr-wait 用例按新注记断言且禁止「未修」字样 |
+| 注入场景（§5.5 `sequence`/`synth` 各复跑一次） | 硬复位 + 30s → `bash scripts/inject/<name>.sh /dev/ttyACM0` | `task-6-sweep-entry.txt`、`task-6-sweep-rc.txt`、`task-6-sweep-summary.txt`、`task-6-<name>[-run2]-{stdout,transcript}.log` | ✅ **6/6 rc 0、0 FAIL、6/6 runner 级 LIVEHASH 入口==出口 `2DC52C3F`、崩溃签名 0**；见 4.2 |
+| 收尾自证 | 硬复位 → `STORE LIVEHASH`/`STORE STATS`/`ENG MEM`/`FM1 STATUS`/`STORE SETTINGS INFO`/`UI MEM` | `task-6-restore.txt` | ✅ `LIVEHASH 2DC52C3F` == sweep 入口；`autosave=1 autosave_hash=2DC52C3F`；palette=0 `dirty=0`；`FM1 STATUS link=ready … proto=12`；14 页仅 PLAY 已建；串口已释放 |
+| 已排除 | `soak.py --duration 1800` | — | 编排侧明文排除 |
+
+### 4.2 逐场景（runner 级入口/出口 LIVEHASH）
+
+| 场景 | rc | PASS | FAIL | WARN | LIVEHASH 入口 → 出口 | 备注 |
+|---|---|---|---|---|---|---|
+| `sys` | 0 | 360 | 0 | 0 | `2DC52C3F → 2DC52C3F` | ③ `color-green` 帧通过；`AUD VOL 70` 之后无崩溃；transcript `scr-wait` 注记 14 条（新文案「DI-74 排查口径，根因已修」）。比 Task 5b 的 361 少 **1** 条 = 入口态条件断言 `收口后 SONG 3`（本轮入口槽 3 为空，断言不触发）；其余逐行同 5b（仅版本串/像素数/xrun 计数不同） |
+| `sequence` | 0 | 573 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `synth` | 0 | 820 | 0 | 0 | `2DC52C3F → 2DC52C3F` | |
+| `sequence`（复跑） | 0 | 573 | 0 | 0 | `2DC52C3F → 2DC52C3F` | 与首轮逐条同数 |
+| `synth`（复跑） | 0 | 820 | 0 | 0 | `2DC52C3F → 2DC52C3F` | 与首轮逐条同数 |
+| `device` | 0 | 149 | 0 | 0 | `2DC52C3F → 2DC52C3F` | ② STEP↔DEVICE ×10 `48544 → 48536（Δ=−8B）`，单次最大下降 8B（DI-71 同判据第三处，本轮无敏感性表现） |
+
+- 六条 transcript 崩溃签名（`Rebooting`/`rst:0xc`/`stack overflow`/`Guru Meditation`）均 **0**；`sys` 的 6 次复位是场景自身的硬复位步骤（设计内），不是崩溃恢复。
+- 入口（`task-6-sweep-entry.txt`，硬复位 + 30s）：`LIVEHASH 2DC52C3F`、`ENG MEM internal_free=75835 internal_min=74844`、`FM1 STATUS link=ready … proto=12`。
+
+### 4.3 逐项落地（评审编号）
+
+| 项 | 落地 |
+|---|---|
+| I1 | `inject.py`（`SCR_WAIT_S`/`scr_wait_clean`/`capture` 注释、scr-wait 注记）、`snapshot-selftest.py`、`screenshot_matrix.py`、`screenshot.py` 改为「排查口径」；注记不再出现「固件根因未修」；`verification-gates.md` 的 Device 页 / SYS / 注入脚本三行改为「DI-74 已修，`sys` 361/0（5b）/ 360/0（6）」 |
+| I2 | `sequence`、`synth` 各复跑一次，两轮 stdout + transcript 均入库（`-run2`） |
+| I3 | `device-notes.md` §12 新增「已有构建树不会自动跟进」（须 `rm firmware/sdkconfig`）；`verification-gates.md` 烧录验证行新增「处置」；`deferred-issues.md` DI-2 新增「再现实录」 |
+| I4 | `main.c` 在 `sys_selftest_start()` 之后打印 `main stack hwm=<bytes>`；烧录验证门禁加 **≥512B**；实测 **612** |
+| M1 | `page_device.c` 两处注释、规格 §「升级提示条件」行、`device.sh` ① 文档/断言文案：升级行判据只含 `need_upgrade` 的协议项，不含版本前缀；5C 对齐（投影结构未动） |
+| M2 | 矩阵 SKIP 文案 `needs link=ready（got none: detached or link not established）` / `needs link=none（got ready: FM-1 attached）`；`scripts.md` 同步 |
+| M6 | §12「为什么 5B-3 才暴露」改为「两次 HWM 读数不同，差异未二分」；新增「真假溢出怎么分」（真溢出 = panic 报告里的 `ERROR: Stack overflow while saving coprocessor context!`，`port.c:827-833`） |
+| M7 | `AGENTS.md` §5.4.1 `UI <…>` 行加 `device`，新增 `UI DEVICE` 一行 |
+| M9 | DI-71「参考」加 `device` ②（128B 往返判据第三处） |
+| M10 | `screenshot.py` 金丝栏 → 金丝雀 |
+
+### 4.4 与任务口径的偏差与仍开放项
+
+| 项 | 任务口径 | 本轮实际 | 说明 |
+|---|---|---|---|
+| 构建 | ×2 | 增量 ×2（未 `--clean`、未 `rm sdkconfig`） | `sdkconfig` 自 Task 5b 起已是 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（L1609），本轮只改两处 C 文件；clean 重建的读数见 §3.1 |
+| 场景范围 | `sys` ×1、`sequence`/`synth` ×2、`device` ×1 | 6/6 | 其余七条与截屏矩阵未跑：本轮固件改动只有一行日志 + 注释，脚本改动只有文案 |
+| 人眼目检 | — | **OPEN** | 截屏只做脚本像素锚点 |
+| 30 分钟 soak | 不跑 | 未跑 | 编排侧明文排除 |
+| `device-no-link` | SKIP，未验证 | 本轮未跑矩阵 | 需拔 FM-1 的操作员步补证 |
