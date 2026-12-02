@@ -1,0 +1,26 @@
+# 5B-3 Task 1 读数：链路状态投影与提供者回调（2026-12-02）
+
+> 固件 = 6c39bac-dirty（Task 1 工作区，`task-1-boot.log:32`）。设备 Tab5 `/dev/ttyACM0`。
+> 本任务无用户可见改动；烧录只为运行时 sanity（provider 每拍在 LVGL 任务的 sync 里跑，host 单测覆盖不到）。
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 RED | `scripts/state-test.sh`（实现前） | rc=1：`unknown type name 'state_link_t'` / `'app_state_t' has no member named 'link'` / implicit `state_set_link_provider` | `task-1-state-test-red.log` |
+| host 单测 GREEN | `scripts/state-test.sh` | rc=0，**49 passed, 0 failed**（+3：未注册全零 / 注册后逐字段拷贝·valid·副本可见·每拍调用·跟随变化 / 注销即清零） | `task-1-state-test.log` |
+| 构建两遍 | `scripts/build.sh && scripts/build.sh` | 两遍 rc=0，`warning:` 计数 **0 / 0** | `task-1-build1.log`、`task-1-build2.log` |
+| 上游 golden/DSP | `scripts/host-test.sh` | rc=0，`ALL HOST TESTS PASSED (subset)`，0 warning | `task-1-host-test.log` |
+| 烧录 | `scripts/flash.sh /dev/ttyACM0` | `Hash of data verified` ×3，rc=0 | `task-1-flash.log` |
+| 启动 | esptool 硬复位（`Session.reboot`） | `App version: 6c39bac-dirty`；无 fatal/abort/backtrace；`UI 就绪: 13 页注册/1 已建` | `task-1-boot.log` |
+
+## 运行时读数（烧录后，`task-1-boot.log`）
+
+- 入口（烧录前，Task 0 基线）：page=play、`LIVEHASH=8EBCC64B`、`UI MEM pool_used=14564 pool_free=48292 sum_est=121856 lvgl_stack_free=6024`。
+- 烧录 + 硬复位后：page=play、`LIVEHASH 8EBCC64B`（**== 入口**）、autosave=1、`UI MEM pool_used=14564 pool_free=48292 … sum_est=121856 lvgl_stack_free=6024`（与烧录前逐值相同 ⇒ 每拍 provider 不吃可测的 LVGL 任务栈）。
+- `play ↔ mixer` 往返 2 次后：`pool_used=14696 pool_free=48056`、`lvgl_stack_free=6024`，无异步错误输出；收口 page=play、`LIVEHASH 8EBCC64B`。
+- `sizeof(state_link_t)=116`、`sizeof(app_state_t)=1772`（host gcc，-std=c11）。
+- **链路条件变化**：Task 0 基线时 `FM1 STATUS link=none`（no-link）；本次烧录后 `FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0`（**connected**）⇒ FM-1 在两次读数之间被接上；Task 2/3 的 `UI DEVICE` 对照可在 connected 条件下做。
+
+## 边界
+
+- `main.c` 的 `link_provider` 字段映射只经编译与启动验证（本任务没有读取投影的 console 口）；`UI DEVICE`（Task 2）落地后再做逐字段对照 `FM1 STATUS/INFO/EVENTS`。
+- `state_test.c:2699` 既有的 `-Wcomment`（裸 `/*`）与本任务无关，未动。

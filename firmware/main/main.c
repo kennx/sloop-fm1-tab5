@@ -32,7 +32,52 @@
 #include "tab5_keyboard.h"
 #include "usb_fm1.h"
 
+#include <string.h>
+
 static const char *TAG = "sloop_tab5";
+
+/* 5B-3：FM-1 链路投影的只读提供者（规格 §3.1）。三个接口都是 spinlock 保护的结构体拷贝
+ * （无阻塞），由状态层每拍 sync 在状态锁内调用；这里整结构体写入（先清零），valid 由状态层
+ * 置位。product/version 定长拷贝并强制结尾 NUL（不依赖来源是否终止）。 */
+static void link_provider(state_link_t *out)
+{
+    usb_fm1_status_t st;
+    fm1_info_t info;
+    fm1_session_stats_t stats;
+    usb_fm1_get_status(&st);
+    fm1_session_info_cached(&info);
+    fm1_session_stats(&stats);
+
+    memset(out, 0, sizeof *out);
+    out->host_ok = st.host_ok;
+    out->link = st.link;
+    out->vid = st.vid;
+    out->pid = st.pid;
+    memcpy(out->product, st.product, sizeof out->product);
+    out->product[sizeof out->product - 1] = '\0';
+    out->midi_interface = st.midi_interface;
+    out->ep_in = st.ep_in;
+    out->ep_out = st.ep_out;
+    out->rx_frames = st.rx_frames;
+    out->tx_frames = st.tx_frames;
+    out->rx_drops = st.rx_drops;
+    out->open_fail = st.open_fail;
+    out->info_valid = info.valid;
+    memcpy(out->version, info.version, sizeof out->version);
+    out->version[sizeof out->version - 1] = '\0';
+    out->nengines = info.nengines;
+    out->p_count = info.p_count;
+    out->g_count = info.g_count;
+    out->nstep = info.nstep;
+    out->pe0 = info.pe0;
+    out->ntrk = info.ntrk;
+    out->proto = info.proto;
+    out->pings = stats.pings;
+    out->timeouts = stats.timeouts;
+    out->stray = stats.stray;
+    out->events_total = stats.total;
+    out->watch_on = stats.watch_on;
+}
 
 static void log_hardware_summary(void)
 {
@@ -127,6 +172,9 @@ void app_main(void)
             ESP_LOGE(TAG, "fm1_session 启动失败: %s（FM1 请求类子命令不可用）", esp_err_to_name(session_ret));
         }
     }
+    /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link
+     * （Device 页只读该投影）。UI 启动前注册，首个 tick 起即有投影；未注册时投影全零。 */
+    state_set_link_provider(link_provider);
 
     /* 阶段 3 UI：状态层就绪后接管屏幕（单容器屏 + 两行页签：7 组 / 14 页，P4-D Task 8）。
      * 失败回退 bring-up

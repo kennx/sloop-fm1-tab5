@@ -112,6 +112,22 @@ void state_refresh_sys_locked(void)
     s_state.sys.nvs_dirty = sloop_hal_settings_nvs_dirty() ? 1u : 0u;
 }
 
+/* 5B-3：FM-1 链路投影（调用方持 state_lock）。provider 由 main.c 注册，内部只做三个只读接口
+ * 的结构体拷贝（spinlock、无阻塞），锁序恒为 state mutex → usb spinlock 一个方向。未注册 ⇒
+ * 全零。只在 state_sync_from_engine 的写回里调（每拍一次），整份刷新（state_refresh_locked）
+ * 不动它：链路数据不是引擎真值。 */
+static void (*s_link_provider)(state_link_t *out);
+
+static void state_refresh_link_locked(void)
+{
+    if (s_link_provider != NULL) {
+        s_link_provider(&s_state.link);
+        s_state.link.valid = true;
+    } else {
+        memset(&s_state.link, 0, sizeof s_state.link);
+    }
+}
+
 void state_init(void)
 {
 #ifndef HOST_TEST
@@ -235,6 +251,7 @@ void state_sync_from_engine(void)
              * 「已落盘」（set_dirty / set_nvs 归 0）反映给 UI/console。 */
             state_refresh_settings_locked();
             state_refresh_sys_locked();
+            state_refresh_link_locked();
             state_unlock();
             return;
         }
@@ -360,6 +377,14 @@ void state_set_selftest_available(bool available)
 {
     state_lock();
     s_state.selftest_unavailable = available ? 0 : 1;
+    state_unlock();
+}
+
+void state_set_link_provider(void (*fn)(state_link_t *out))
+{
+    state_lock();
+    s_link_provider = fn;
+    if (fn == NULL) memset(&s_state.link, 0, sizeof s_state.link);
     state_unlock();
 }
 

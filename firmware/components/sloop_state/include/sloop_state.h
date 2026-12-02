@@ -383,6 +383,27 @@ typedef enum {
     APP_TOOLS_STATUS_ERROR = 5,   /* 其它失败 */
 } app_tools_status_t;
 
+/* 5B-3：FM-1 链路状态只读投影（规格 §3.1）。字段镜像三个只读接口：
+ *  usb_fm1_get_status → host_ok/link/vid/pid/product/midi_interface/ep_in/ep_out/rx_frames/
+ *  tx_frames/rx_drops/open_fail；fm1_session_info_cached → info_valid/version/nengines/p_count/
+ *  g_count/nstep/pe0/ntrk/proto；fm1_session_stats → pings/timeouts/stray/events_total(=total)/
+ *  watch_on。本层不包含任何 USB 头：数据由 main.c 注册的 provider 每拍拷进来（5C 把执行端
+ *  换成 FM-1 时沿这条缝扩展）。valid 由状态层在 provider 调用后置 1（= 投影已至少填充过一次，
+ *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。 */
+typedef struct {
+    bool valid;
+    bool host_ok, link;
+    uint16_t vid, pid;
+    char product[32];
+    uint8_t midi_interface, ep_in, ep_out;
+    uint32_t rx_frames, tx_frames, rx_drops, open_fail;
+    bool info_valid;
+    char version[25];
+    uint8_t nengines, p_count, g_count, nstep, pe0, ntrk, proto;
+    uint32_t pings, timeouts, stray, events_total;
+    bool watch_on;
+} state_link_t;
+
 typedef struct {
     sloop_core_snapshot_t core; /* 引擎投影：step[k][c]/dstep[c] 为**步窗列**投影
                                  * （= 引擎步 window_start+c；见 step_window_t） */
@@ -434,6 +455,9 @@ typedef struct {
     struct {
         uint8_t track, id;
     } last_param;
+    /* 5B-3：FM-1 链路只读投影（Device 页读这里，不直接读 usb_fm1）。state_sync_from_engine
+     * 每拍在状态锁内调用已注册的 provider 整份覆盖；未注册 ⇒ 全零、valid=0。 */
+    state_link_t link;
 } app_state_t;
 
 /* layer_held 的位义（ADR-006 层键）：InputManager 维护，UI 显示提示用。 */
@@ -529,5 +553,11 @@ bool state_take_selftest_request(void);
 void state_set_selftest_result(uint32_t ran, uint32_t failed);
 /* main 在 worker 创建后上报可用性；false 时 CMD_SELFTEST_RUN 立即写 0/0 FAIL。 */
 void state_set_selftest_available(bool available);
+
+/* 5B-3：注册 FM-1 链路投影的只读提供者（main.c 是唯一注册方）。state_sync_from_engine 每拍在
+ * 状态锁内调用 fn(&link) 整份覆盖投影——fn 必须**整结构体写入**（不保留旧值）、只做内存读、
+ * 不阻塞（三个只读接口都是 spinlock 保护的结构体拷贝）；valid 由状态层在调用后置 1，fn 写入
+ * 的 valid 被覆盖。注册本身不改投影（等下一拍 sync）；fn == NULL 注销并**立即**清零投影。 */
+void state_set_link_provider(void (*fn)(state_link_t *out));
 
 #endif

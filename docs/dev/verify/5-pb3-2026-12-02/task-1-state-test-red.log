@@ -1,0 +1,198 @@
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2700:1: warning: ‘/*’ within comment [-Wcomment]
+ 2700 | /* last_param 不被 sync 覆盖（UI 局部态同类），选轨/整份刷新也不清。 */
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2754:8: error: unknown type name ‘state_link_t’
+ 2754 | static state_link_t g_link_src;
+      |        ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2757:32: error: unknown type name ‘state_link_t’
+ 2757 | static void link_provider_stub(state_link_t *out)
+      |                                ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2765:31: error: unknown type name ‘state_link_t’
+ 2765 | static void fill_link_pattern(state_link_t *l, bool link)
+      |                               ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c: In function ‘case_link_unregistered_zero’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2799:5: error: implicit declaration of function ‘state_set_link_provider’ [-Wimplicit-function-declaration]
+ 2799 |     state_set_link_provider(NULL);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2803:11: error: unknown type name ‘state_link_t’
+ 2803 |     const state_link_t zero = { 0 };
+      |           ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2806:42: error: ‘app_state_t’ has no member named ‘link’
+ 2806 |     check_ll("init：link 全零", memcmp(&s.link, &zero, sizeof zero), 0);
+      |                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2807:32: error: ‘app_state_t’ has no member named ‘link’
+ 2807 |     check_ll("init：valid=0", s.link.valid, 0);
+      |                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2812:46: error: ‘app_state_t’ has no member named ‘link’
+ 2812 |     check_ll("sync 后 link 仍全零", memcmp(&s.link, &zero, sizeof zero), 0);
+      |                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2813:34: error: ‘app_state_t’ has no member named ‘link’
+ 2813 |     check_ll("sync 后 valid=0", s.link.valid, 0);
+      |                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c: In function ‘case_link_provider_copies_fields’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2825:11: error: unknown type name ‘state_link_t’
+ 2825 |     const state_link_t zero = { 0 };
+      |           ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2827:5: error: implicit declaration of function ‘fill_link_pattern’ [-Wimplicit-function-declaration]
+ 2827 |     fill_link_pattern(&g_link_src, true);
+      |     ^~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2829:29: error: ‘link_provider_stub’ undeclared (first use in this function); did you mean ‘g_link_provider_calls’?
+ 2829 |     state_set_link_provider(link_provider_stub);
+      |                             ^~~~~~~~~~~~~~~~~~
+      |                             g_link_provider_calls
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2829:29: note: each undeclared identifier is reported only once for each function it appears in
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2831:54: error: ‘app_state_t’ has no member named ‘link’
+ 2831 |     check_ll("注册本身不填投影（等 sync）", memcmp(&s.link, &zero, sizeof zero), 0);
+      |                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2837:48: error: ‘app_state_t’ has no member named ‘link’
+ 2837 |     check_ll("sync 后 valid=1（状态层置位）", s.link.valid, 1);
+      |                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2838:26: error: ‘app_state_t’ has no member named ‘link’
+ 2838 |     check_ll("host_ok", s.link.host_ok, 1);
+      |                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2839:23: error: ‘app_state_t’ has no member named ‘link’
+ 2839 |     check_ll("link", s.link.link, 1);
+      |                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2840:22: error: ‘app_state_t’ has no member named ‘link’
+ 2840 |     check_ll("vid", s.link.vid, 0x1209);
+      |                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2841:22: error: ‘app_state_t’ has no member named ‘link’
+ 2841 |     check_ll("pid", s.link.pid, 0x0001);
+      |                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2842:19: error: ‘app_state_t’ has no member named ‘link’
+ 2842 |     CHECK(strcmp(s.link.product, "Felucca") == 0);
+      |                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:25:15: note: in definition of macro ‘CHECK’
+   25 |         if (!(expr)) {                                                           \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2843:33: error: ‘app_state_t’ has no member named ‘link’
+ 2843 |     check_ll("midi_interface", s.link.midi_interface, 2);
+      |                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2844:24: error: ‘app_state_t’ has no member named ‘link’
+ 2844 |     check_ll("ep_in", s.link.ep_in, 0x81);
+      |                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2845:25: error: ‘app_state_t’ has no member named ‘link’
+ 2845 |     check_ll("ep_out", s.link.ep_out, 0x01);
+      |                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2846:28: error: ‘app_state_t’ has no member named ‘link’
+ 2846 |     check_ll("rx_frames", s.link.rx_frames, 1234);
+      |                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2847:28: error: ‘app_state_t’ has no member named ‘link’
+ 2847 |     check_ll("tx_frames", s.link.tx_frames, 567);
+      |                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2848:27: error: ‘app_state_t’ has no member named ‘link’
+ 2848 |     check_ll("rx_drops", s.link.rx_drops, 8);
+      |                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2849:28: error: ‘app_state_t’ has no member named ‘link’
+ 2849 |     check_ll("open_fail", s.link.open_fail, 2);
+      |                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2850:29: error: ‘app_state_t’ has no member named ‘link’
+ 2850 |     check_ll("info_valid", s.link.info_valid, 1);
+      |                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2851:19: error: ‘app_state_t’ has no member named ‘link’
+ 2851 |     CHECK(strcmp(s.link.version, "FELUCCA SLOOP 2.8.5") == 0);
+      |                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:25:15: note: in definition of macro ‘CHECK’
+   25 |         if (!(expr)) {                                                           \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2852:27: error: ‘app_state_t’ has no member named ‘link’
+ 2852 |     check_ll("nengines", s.link.nengines, 16);
+      |                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2853:26: error: ‘app_state_t’ has no member named ‘link’
+ 2853 |     check_ll("p_count", s.link.p_count, 109);
+      |                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2854:26: error: ‘app_state_t’ has no member named ‘link’
+ 2854 |     check_ll("g_count", s.link.g_count, 50);
+      |                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2855:24: error: ‘app_state_t’ has no member named ‘link’
+ 2855 |     check_ll("nstep", s.link.nstep, 64);
+      |                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2856:22: error: ‘app_state_t’ has no member named ‘link’
+ 2856 |     check_ll("pe0", s.link.pe0, 42);
+      |                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2857:23: error: ‘app_state_t’ has no member named ‘link’
+ 2857 |     check_ll("ntrk", s.link.ntrk, 3);
+      |                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2858:24: error: ‘app_state_t’ has no member named ‘link’
+ 2858 |     check_ll("proto", s.link.proto, 12);
+      |                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2859:24: error: ‘app_state_t’ has no member named ‘link’
+ 2859 |     check_ll("pings", s.link.pings, 99);
+      |                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2860:27: error: ‘app_state_t’ has no member named ‘link’
+ 2860 |     check_ll("timeouts", s.link.timeouts, 3);
+      |                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2861:24: error: ‘app_state_t’ has no member named ‘link’
+ 2861 |     check_ll("stray", s.link.stray, 1);
+      |                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2862:31: error: ‘app_state_t’ has no member named ‘link’
+ 2862 |     check_ll("events_total", s.link.events_total, 77);
+      |                               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2863:27: error: ‘app_state_t’ has no member named ‘link’
+ 2863 |     check_ll("watch_on", s.link.watch_on, 1);
+      |                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2864:5: error: unknown type name ‘state_link_t’
+ 2864 |     state_link_t want = g_link_src;
+      |     ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2865:9: error: request for member ‘valid’ in something not a structure or union
+ 2865 |     want.valid = true;
+      |         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2866:67: error: ‘app_state_t’ has no member named ‘link’
+ 2866 |     check_ll("整结构体逐字节等于 provider 输出 + valid", memcmp(&s.link, &want, sizeof want), 0);
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2870:15: error: request for member ‘rx_frames’ in something not a structure or union
+ 2870 |     g_link_src.rx_frames = 4321;
+      |               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2871:15: error: request for member ‘pings’ in something not a structure or union
+ 2871 |     g_link_src.pings = 100;
+      |               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2876:36: error: ‘app_state_t’ has no member named ‘link’
+ 2876 |     check_ll("链路断开后 link=0", s.link.link, 0);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2877:38: error: ‘app_state_t’ has no member named ‘link’
+ 2877 |     check_ll("断开后 info_valid=0", s.link.info_valid, 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2878:38: error: ‘app_state_t’ has no member named ‘link’
+ 2878 |     check_ll("断开后 version 清空", s.link.version[0], 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2879:38: error: ‘app_state_t’ has no member named ‘link’
+ 2879 |     check_ll("断开后 product 清空", s.link.product[0], 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2880:42: error: ‘app_state_t’ has no member named ‘link’
+ 2880 |     check_ll("计数跟随 provider（rx）", s.link.rx_frames, 4321);
+      |                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2881:45: error: ‘app_state_t’ has no member named ‘link’
+ 2881 |     check_ll("计数跟随 provider（pings）", s.link.pings, 100);
+      |                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2882:50: error: ‘app_state_t’ has no member named ‘link’
+ 2882 |     check_ll("断开后 valid 仍为 1（已填充过）", s.link.valid, 1);
+      |                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2884:9: error: request for member ‘valid’ in something not a structure or union
+ 2884 |     want.valid = true;
+      |         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2885:51: error: ‘app_state_t’ has no member named ‘link’
+ 2885 |     check_ll("第二拍整结构体逐字节一致", memcmp(&s.link, &want, sizeof want), 0);
+      |                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c: In function ‘case_link_provider_unregister_clears’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2895:11: error: unknown type name ‘state_link_t’
+ 2895 |     const state_link_t zero = { 0 };
+      |           ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2898:29: error: ‘link_provider_stub’ undeclared (first use in this function); did you mean ‘g_link_provider_calls’?
+ 2898 |     state_set_link_provider(link_provider_stub);
+      |                             ^~~~~~~~~~~~~~~~~~
+      |                             g_link_provider_calls
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2902:39: error: ‘app_state_t’ has no member named ‘link’
+ 2902 |     check_ll("前提：已填充 valid=1", s.link.valid, 1);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2903:39: error: ‘app_state_t’ has no member named ‘link’
+ 2903 |     check_ll("前提：rx_frames 非零", s.link.rx_frames, 1234);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2907:37: error: ‘app_state_t’ has no member named ‘link’
+ 2907 |     check_ll("注销即清零", memcmp(&s.link, &zero, sizeof zero), 0);
+      |                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2908:33: error: ‘app_state_t’ has no member named ‘link’
+ 2908 |     check_ll("注销后 valid=0", s.link.valid, 0);
+      |                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2914:45: error: ‘app_state_t’ has no member named ‘link’
+ 2914 |     check_ll("注销后 sync 仍全零", memcmp(&s.link, &zero, sizeof zero), 0);
+      |                                             ^
+rc=1

@@ -2748,6 +2748,172 @@ static void case_last_param_only_effective_writes(void)
     check_ll("有描述符的 id 恢复记录", s.last_param.id, 31);
 }
 
+/* ---------------- 5B-3 Task 1：FM-1 链路投影（provider 回调） ---------------- */
+
+static int g_link_provider_calls;
+static state_link_t g_link_src;
+
+/* 模拟 main.c 的 provider：整结构体写入（先清零再填），不碰 valid（由状态层置位）。 */
+static void link_provider_stub(state_link_t *out)
+{
+    g_link_provider_calls++;
+    state_link_t v = g_link_src;
+    v.valid = false;
+    *out = v;
+}
+
+static void fill_link_pattern(state_link_t *l, bool link)
+{
+    memset(l, 0, sizeof *l);
+    l->host_ok = true;
+    l->link = link;
+    l->vid = 0x1209;
+    l->pid = link ? 0x0001 : 0x0000;
+    snprintf(l->product, sizeof l->product, "%s", link ? "Felucca" : "");
+    l->midi_interface = 2;
+    l->ep_in = 0x81;
+    l->ep_out = 0x01;
+    l->rx_frames = 1234;
+    l->tx_frames = 567;
+    l->rx_drops = 8;
+    l->open_fail = 2;
+    l->info_valid = link;
+    snprintf(l->version, sizeof l->version, "%s", link ? "FELUCCA SLOOP 2.8.5" : "");
+    l->nengines = 16;
+    l->p_count = 109;
+    l->g_count = 50;
+    l->nstep = 64;
+    l->pe0 = 42;
+    l->ntrk = 3;
+    l->proto = 12;
+    l->pings = 99;
+    l->timeouts = 3;
+    l->stray = 1;
+    l->events_total = 77;
+    l->watch_on = true;
+}
+
+/* ① 未注册 provider：init 后与 sync 后 link 都全零、valid=false。 */
+static void case_link_unregistered_zero(void)
+{
+    state_set_link_provider(NULL);
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    const state_link_t zero = { 0 };
+
+    state_get_copy(&s);
+    check_ll("init：link 全零", memcmp(&s.link, &zero, sizeof zero), 0);
+    check_ll("init：valid=0", s.link.valid, 0);
+
+    g_link_provider_calls = 0;
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("sync 后 link 仍全零", memcmp(&s.link, &zero, sizeof zero), 0);
+    check_ll("sync 后 valid=0", s.link.valid, 0);
+    check_ll("未注册不调用任何 provider", g_link_provider_calls, 0);
+}
+
+/* ② 注册 provider：每拍 sync 调一次、整份拷贝每个字段、valid 置位、state_get_copy 可见；
+ * 投影跟随 provider 输出变化（不留旧值）；sync 的其它投影照常。 */
+static void case_link_provider_copies_fields(void)
+{
+    state_set_link_provider(NULL);
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    const state_link_t zero = { 0 };
+
+    fill_link_pattern(&g_link_src, true);
+    g_link_provider_calls = 0;
+    state_set_link_provider(link_provider_stub);
+    state_get_copy(&s);
+    check_ll("注册本身不填投影（等 sync）", memcmp(&s.link, &zero, sizeof zero), 0);
+    check_ll("注册本身不调 provider", g_link_provider_calls, 0);
+
+    state_sync_from_engine();
+    check_ll("sync 调 provider 一次", g_link_provider_calls, 1);
+    state_get_copy(&s);
+    check_ll("sync 后 valid=1（状态层置位）", s.link.valid, 1);
+    check_ll("host_ok", s.link.host_ok, 1);
+    check_ll("link", s.link.link, 1);
+    check_ll("vid", s.link.vid, 0x1209);
+    check_ll("pid", s.link.pid, 0x0001);
+    CHECK(strcmp(s.link.product, "Felucca") == 0);
+    check_ll("midi_interface", s.link.midi_interface, 2);
+    check_ll("ep_in", s.link.ep_in, 0x81);
+    check_ll("ep_out", s.link.ep_out, 0x01);
+    check_ll("rx_frames", s.link.rx_frames, 1234);
+    check_ll("tx_frames", s.link.tx_frames, 567);
+    check_ll("rx_drops", s.link.rx_drops, 8);
+    check_ll("open_fail", s.link.open_fail, 2);
+    check_ll("info_valid", s.link.info_valid, 1);
+    CHECK(strcmp(s.link.version, "FELUCCA SLOOP 2.8.5") == 0);
+    check_ll("nengines", s.link.nengines, 16);
+    check_ll("p_count", s.link.p_count, 109);
+    check_ll("g_count", s.link.g_count, 50);
+    check_ll("nstep", s.link.nstep, 64);
+    check_ll("pe0", s.link.pe0, 42);
+    check_ll("ntrk", s.link.ntrk, 3);
+    check_ll("proto", s.link.proto, 12);
+    check_ll("pings", s.link.pings, 99);
+    check_ll("timeouts", s.link.timeouts, 3);
+    check_ll("stray", s.link.stray, 1);
+    check_ll("events_total", s.link.events_total, 77);
+    check_ll("watch_on", s.link.watch_on, 1);
+    state_link_t want = g_link_src;
+    want.valid = true;
+    check_ll("整结构体逐字节等于 provider 输出 + valid", memcmp(&s.link, &want, sizeof want), 0);
+
+    stub_engine_set_global(1, 33);
+    fill_link_pattern(&g_link_src, false);
+    g_link_src.rx_frames = 4321;
+    g_link_src.pings = 100;
+    state_sync_from_engine();
+    check_ll("第二拍 sync 再调一次", g_link_provider_calls, 2);
+    state_get_copy(&s);
+    check_ll("sync 的其它投影照常（g[1]）", s.g[1], 33);
+    check_ll("链路断开后 link=0", s.link.link, 0);
+    check_ll("断开后 info_valid=0", s.link.info_valid, 0);
+    check_ll("断开后 version 清空", s.link.version[0], 0);
+    check_ll("断开后 product 清空", s.link.product[0], 0);
+    check_ll("计数跟随 provider（rx）", s.link.rx_frames, 4321);
+    check_ll("计数跟随 provider（pings）", s.link.pings, 100);
+    check_ll("断开后 valid 仍为 1（已填充过）", s.link.valid, 1);
+    want = g_link_src;
+    want.valid = true;
+    check_ll("第二拍整结构体逐字节一致", memcmp(&s.link, &want, sizeof want), 0);
+}
+
+/* ③ 注销（fn=NULL）：投影立即清零、valid=false；之后的 sync 不调用 provider、保持全零。 */
+static void case_link_provider_unregister_clears(void)
+{
+    state_set_link_provider(NULL);
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    const state_link_t zero = { 0 };
+
+    fill_link_pattern(&g_link_src, true);
+    state_set_link_provider(link_provider_stub);
+    g_link_provider_calls = 0;
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("前提：已填充 valid=1", s.link.valid, 1);
+    check_ll("前提：rx_frames 非零", s.link.rx_frames, 1234);
+
+    state_set_link_provider(NULL);
+    state_get_copy(&s);
+    check_ll("注销即清零", memcmp(&s.link, &zero, sizeof zero), 0);
+    check_ll("注销后 valid=0", s.link.valid, 0);
+
+    g_link_provider_calls = 0;
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("注销后 sync 不调 provider", g_link_provider_calls, 0);
+    check_ll("注销后 sync 仍全零", memcmp(&s.link, &zero, sizeof zero), 0);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -2797,6 +2963,9 @@ int main(void)
         case_lock_focus_and_fill_step);
     run("last_param 跨 sync/选轨保持", case_last_param_survives_sync);
     run("last_param 只记生效写（冻结/无描述符不记）", case_last_param_only_effective_writes);
+    run("LINK 投影：未注册 provider 全零且 valid=0", case_link_unregistered_zero);
+    run("LINK 投影：注册后每拍 sync 整份拷贝/valid 置位/副本可见/跟随变化", case_link_provider_copies_fields);
+    run("LINK 投影：注销即清零且之后 sync 不调 provider", case_link_provider_unregister_clears);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
