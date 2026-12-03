@@ -45,6 +45,10 @@
  * ↑/↓ 选中轨电平 ±1、ENTER = EDIT（当前轨也进 SOUND）；输入路径不碰 LVGL，控件由
  * 30ms UI 定时器刷新。
  *
+ * 联动模式（5C-3，view.h）：本页的读值（update 的副本、TAP/键盘的窄读）都经执行端视图——COMPANION
+ * 下是 FM-1 快照（选中轨 = LIVE sel、四轨 engine/level/mute/solo，鼓轨电平 = G_DRLVL），本文件不出现
+ * mode 分支；编辑仍走 state_apply（被接管 ⇒ 下发 FM-1，乐观更新立刻反映到下一拍）。
+ *
  * 样式：静态共享 lv_style_t（同 page_tools.c 纪律）；styles_init 只初始化一次，之后的
  * 调用只按当前主题重设颜色——组作用域生命周期会反复销毁/重建本页，重跑 lv_style_init
  * 会丢掉已分配的 props 数组（漏 LVGL 池）。
@@ -65,6 +69,7 @@
 #include "sloop_core.h"
 #include "sloop_state.h"
 #include "theme.h"
+#include "view.h"
 
 /* 布局宏：建控件、自绘与 TAP 命中同源 */
 #define MIXER_STRIP_X0   24
@@ -429,10 +434,10 @@ static void mixer_set_level(uint8_t k, uint8_t level)
 }
 
 /* 写后回读：轨 0–2 = 选中轨 P_LEVEL 投影（cmd_set_param 同拍刷新），鼓轨 = 全局投影
- * g[L_G_DRLVL]（CMD_SET_GLOBAL 同拍回读） */
+ * g[L_G_DRLVL]（CMD_SET_GLOBAL 同拍回读）；联动模式下两者都取设备快照的乐观更新（view.h） */
 static int16_t level_now(uint8_t k)
 {
-    return is_drum(k) ? state_read_g(L_G_DRLVL) : state_read_p(L_P_LEVEL);
+    return (int16_t)sloop_ui_track_level(k);
 }
 
 static void mixer_toggle(uint8_t k, bool solo)
@@ -441,10 +446,10 @@ static void mixer_toggle(uint8_t k, bool solo)
     state_apply(&cmd);
 }
 
-/* 取状态副本并立即刷新本页（TAP 路径已持锁；回读值 = 状态层投影，动作的真值） */
+/* 取状态副本（含执行端视图）并立即刷新本页（TAP 路径已持锁；回读值 = 页面所示的真值） */
 static void mixer_refresh(app_state_t *st)
 {
-    state_get_copy(st);
+    sloop_ui_view_copy(st);
     page_mixer_update(st);
 }
 
@@ -512,7 +517,7 @@ bool page_mixer_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
         case 2:
             /* 已选中轨的 EDIT 不可点（文案 EDITING）：与「按钮间空隙」同口径回 miss，
              * 不写状态、不改页；要进当前轨的 SOUND 页用键盘 ENTER（显式意图） */
-            if (k == state_selected_track()) return false;
+            if (k == sloop_ui_selected_track()) return false;
             /* 选中该轨并进 SOUND：切页走异步邮箱（输入路径同一入口，30ms 落地），
              * 本页随后被组作用域销毁——此函数返回前不得再碰任何控件指针 */
             mixer_select(k);
@@ -540,7 +545,7 @@ bool sloop_ui_mixer_page_active(void)
 
 void sloop_ui_mixer_track_move(int8_t delta)
 {
-    const uint8_t sel = state_selected_track();
+    const uint8_t sel = sloop_ui_selected_track();
     int32_t v = (int32_t)(sel < APP_STATE_TRACKS ? sel : 0u) + delta;
     while (v < 0) v += (int32_t)APP_STATE_TRACKS;
     while (v >= (int32_t)APP_STATE_TRACKS) v -= (int32_t)APP_STATE_TRACKS;
@@ -549,7 +554,7 @@ void sloop_ui_mixer_track_move(int8_t delta)
 
 void sloop_ui_mixer_level_adjust(int8_t delta)
 {
-    const uint8_t k = state_selected_track();
+    const uint8_t k = sloop_ui_selected_track();
     if (k >= APP_STATE_TRACKS) return;
     const int16_t cur = level_now(k); /* 轨 0–2 的 P_LEVEL / 鼓轨的 G_DRLVL */
     int32_t v = (int32_t)cur + delta;
@@ -561,7 +566,7 @@ void sloop_ui_mixer_level_adjust(int8_t delta)
 
 void sloop_ui_mixer_edit(void)
 {
-    const uint8_t k = state_selected_track();
+    const uint8_t k = sloop_ui_selected_track();
     if (k < APP_STATE_TRACKS) mixer_select(k); /* 与 EDIT 按钮同一「选中 + 进 SOUND」语义 */
     sloop_ui_request_page(APP_PAGE_ANALOG);    /* 异步：30ms UI 定时器落地 */
 }
@@ -569,11 +574,7 @@ void sloop_ui_mixer_edit(void)
 uint16_t sloop_ui_mixer_level(uint8_t track)
 {
     if (track >= APP_STATE_TRACKS) return 0;
-    if (is_drum(track)) {
-        const int16_t v = state_read_g(L_G_DRLVL);
-        return (uint16_t)(v < 0 ? 0 : (v > MIXER_LEVEL_MAX ? MIXER_LEVEL_MAX : v));
-    }
     app_state_t st;
-    state_get_copy(&st); /* console 任务：一次 1.7KB 副本，与旧实现同口径 */
-    return st.core.trk[track].level;
+    sloop_ui_view_copy(&st); /* console 任务：一次副本（含执行端视图），与页面所示同值 */
+    return level_of(&st, track);
 }

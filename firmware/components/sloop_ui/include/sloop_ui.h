@@ -306,12 +306,15 @@ typedef enum {
     SLOOP_TAP_MIXER_SOLO,    /* MIXER SOLO 按钮：a=轨 v=翻转后回读的 solo 位 0/1（CMD_SOLO） */
     SLOOP_TAP_MIXER_EDIT,    /* MIXER EDIT 按钮：a=轨；已选中该轨并发起切到 SOUND 页
                               * （异步请求：30ms UI 定时器落地，与 ENTER 同一动作函数） */
+    SLOOP_TAP_MODE,          /* DEVICE 页模式按钮（5C-3，ADR-014 §7）：a=切换**后**的模式
+                              * （0 LOCAL / 1 COMPANION）；与 `SYNC MODE`、键盘 Sym+enter、DEVICE 页
+                              * 裸 ENTER 共用同一动作函数 sloop_ui_set_mode */
 } sloop_tap_kind_t;
 
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
-_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43,
-               "SLOOP_TAP_MIXER_* 必须从 40 起追加");
+_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44,
+               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）");
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
 typedef enum {
@@ -649,6 +652,15 @@ void sloop_ui_mixer_edit(void);                 /* ENTER：选中轨 + 请求切
  * （轨 3）= 全局鼓音量 `G_DRLVL`——上游 drum 总线增益读 song.g[G_DRLVL]，鼓轨的
  * `P_LEVEL` 是死参数（drums.c / EDITOR_PROTOCOL.md）。不取 LVGL 锁。 */
 uint16_t sloop_ui_mixer_level(uint8_t track);
+
+/* 执行端模式切换的唯一动作函数（5C-3，ADR-014 §7）：Device 页按钮（TAP / 触摸）、键盘 Sym+enter
+ * （FX 层 + enter，任意页）与 DEVICE 页裸 ENTER、console `SYNC MODE local|companion` 都调它。
+ * 实现 = state_set_mode（LOCAL ⇒ COMPANION 冻结本地会话 + 静音；COMPANION ⇒ LOCAL 原样恢复）；
+ * 不取 LVGL 锁、可在任意任务调用，页面由 30ms 定时器按新模式刷新。FM-1 接入不自动切换（只提示）。
+ * sloop_ui_mode_toggle 返回切换后的模式（console `TAP -> MODE` 的回显取它）。 */
+void sloop_ui_set_mode(app_mode_t mode);
+app_mode_t sloop_ui_mode_toggle(void);
+bool sloop_ui_device_page_active(void);
 
 /* SYSTEM 页（P4-E Task 6）：↑/↓ 移焦点、←/→ 调值、ENTER=+1/切换；输入路径不碰 LVGL。 */
 bool sloop_ui_system_page_active(void);

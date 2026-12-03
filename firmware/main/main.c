@@ -51,6 +51,7 @@ static void on_link(bool present, void *user)
     fm1_state_task_on_link(present);
 }
 
+static EXT_RAM_BSS_ATTR fm1_state_t s_link_snap; /* link_provider 的快照副本（状态锁内串行） */
 static void link_provider(state_link_t *out)
 {
     usb_fm1_status_t st;
@@ -91,6 +92,24 @@ static void link_provider(state_link_t *out)
     out->stray = stats.stray;
     out->events_total = stats.total;
     out->watch_on = stats.watch_on;
+    /* 5C-3：执行端投影（设备快照 + 同步请求队列）。两个工作壳都只做内存读、持锁极短；
+     * 任一未启动 ⇒ 对应字段保持清零（Device 页显示 0 / stale）。快照副本放 PSRAM 静态区：provider 在
+     * 状态锁内运行（串行），而调用它的 LVGL 任务栈放不下 ≈0.8KB 的临时副本。 */
+    out->snap_stale = true;
+    if (fm1_state_task_copy(&s_link_snap)) {
+        out->snap_valid = s_link_snap.valid;
+        out->snap_stale = s_link_snap.stale;
+    }
+    fm1_ctrl_stats_t ctrl;
+    size_t queue_len = 0;
+    if (fm1_ctrl_task_stats(&ctrl, &queue_len) == ESP_OK) {
+        out->queue_len = (uint32_t)queue_len;
+        out->enqueued = ctrl.enqueued;
+        out->acked = ctrl.acked;
+        out->timed_out = ctrl.timed_out;
+        out->dropped = ctrl.dropped;
+        out->dropped_on_disconnect = ctrl.dropped_on_disconnect;
+    }
 }
 
 static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;

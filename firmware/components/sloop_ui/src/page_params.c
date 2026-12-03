@@ -42,8 +42,9 @@
  * 布局表 chip_count ≥ 2 的页是 chip 页；chip_count == 0 的无名单 chip 是整页（SAMPLE；SOUND 的
  * 表项只留给页眉/bank 行逻辑），不画 chip 行。
  *
- * 槽位描述符与鼓轨规则：TRACK scope 一律取 `sloop_core_desc_track_live(选中轨, id)`
- * （INSERT/ENV SYNC/引擎钩子的动态标签，范围同静态表——FX 页的 `ATK/ESYNC` 手工标注
+ * 槽位描述符与鼓轨规则：TRACK scope 一律取执行端视图的 `sloop_ui_desc_track(选中轨, id)`
+ * （LOCAL = `sloop_core_desc_track_live`；联动下引擎槽按 FM-1 该轨的引擎，view.h——
+ * INSERT/ENV SYNC/引擎钩子的动态标签，范围同静态表——FX 页的 `ATK/ESYNC` 手工标注
  * 因此删除）；GLOBAL/ENGINE scope 仍取静态 `sloop_core_desc`。鼓轨规则**逐槽**
  * （布局表 drum_ok，012 §3）：选中鼓轨时未标 drum_ok 的 TRACK/ENGINE 槽显示 -- 且
  * 拒绝编辑（不发命令），标了的（TFLT/LEVEL/PAN、PATTERN 四槽）照常；全局参数不受
@@ -112,6 +113,7 @@
 #include "page_sound_picker.h"
 #include "sloop_store.h"
 #include "theme.h"
+#include "view.h"
 
 /* 网格/控件几何（TAP 命中矩形与建控件同源） */
 #define HEADER_X 16
@@ -316,8 +318,8 @@ static bool slot_desc(const param_page_t *pg, uint8_t chip, uint8_t slot, sloop_
         /* 窄读选中轨：本函数在点击路径的第三层帧里被调（回调 → refresh → update → 这里），
          * 在栈上放整份 app_state_t（≈1.7KB）会压穿当时 7,168B 的 LVGL 任务栈（Task 5 评审
          * R10；现为 10,240B，副本份数的限制不变）。 */
-        uint8_t track = state_selected_track();
-        return track < APP_STATE_TRACKS && sloop_core_desc_track_live(track, s->id, out);
+        uint8_t track = sloop_ui_selected_track();
+        return track < APP_STATE_TRACKS && sloop_ui_desc_track(track, s->id, out);
     }
     }
 }
@@ -379,8 +381,8 @@ static bool page_locked_now(const param_page_t *pg)
 {
     uint8_t eng = page_engine(pg);
     if (eng == 0xFF) return false;
-    if (state_selected_track() >= 3u) return true;
-    return state_selected_engine() != eng;
+    if (sloop_ui_selected_track() >= 3u) return true;
+    return sloop_ui_selected_engine() != eng;
 }
 
 /* 选中轨上下文：是否鼓轨、引擎号（鼓轨无引擎，回 0） */
@@ -411,7 +413,7 @@ static bool slot_locked_now(const param_page_t *pg, uint8_t chip, uint8_t slot)
     const param_slot_t *s = page_layout_slot(page_layout_chip(pg, chip), slot);
     if (s == NULL) return true;
     if (page_locked_now(pg)) return s->scope == SLOOP_DESC_ENGINE;
-    return page_layout_slot_locked(s, state_selected_track() >= APP_STATE_TRACKS - 1u);
+    return page_layout_slot_locked(s, sloop_ui_selected_track() >= APP_STATE_TRACKS - 1u);
 }
 
 static bool slot_value_now(const param_page_t *pg, uint8_t chip, uint8_t slot, int16_t *out)
@@ -421,15 +423,15 @@ static bool slot_value_now(const param_page_t *pg, uint8_t chip, uint8_t slot, i
     switch (s->scope) {
     case SLOOP_DESC_GLOBAL:
         if (s->id >= SLOOP_CORE_G_COUNT) return false;
-        *out = state_read_g(s->id);
+        *out = sloop_ui_global_value(s->id);
         return true;
     case SLOOP_DESC_TRACK:
         if (s->id >= SLOOP_CORE_P_COUNT) return false;
-        *out = state_read_p(s->id);
+        *out = sloop_ui_param_value(sloop_ui_selected_track(), s->id);
         return true;
     case SLOOP_DESC_ENGINE:
         if (s->id >= 8u) return false;
-        *out = state_read_p((uint8_t)(PARAM_ENGINE_BASE + s->id));
+        *out = sloop_ui_param_value(sloop_ui_selected_track(), (uint8_t)(PARAM_ENGINE_BASE + s->id));
         return true;
     default:
         return false;
@@ -484,7 +486,7 @@ static bool slot_write(uint8_t index, uint8_t chip, uint8_t slot, int16_t value,
         cmd.v = (uint16_t)value;
     } else if (s->scope == SLOOP_DESC_TRACK || s->scope == SLOOP_DESC_ENGINE) {
         cmd.type = CMD_SET_PARAM;
-        cmd.a = state_selected_track();
+        cmd.a = sloop_ui_selected_track();
         cmd.b = slot_abs_id(pg, chip, slot);
         cmd.v = (uint16_t)value;
     } else {
@@ -501,7 +503,7 @@ static bool slot_write(uint8_t index, uint8_t chip, uint8_t slot, int16_t value,
 static void refresh(uint8_t index)
 {
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     page_params_update(index, &st);
 }
 
@@ -613,7 +615,7 @@ static void bank_action(uint8_t index, uint8_t act)
     const param_page_t *pg = page_layout_get(index);
     if (!bank_row_present(pg)) return;
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     /* 此刻重新判定行的可见性（不依赖上一拍 update 记下的显隐标志）：行隐藏 = 选中轨不是
      * FM6 引擎的合成轨，没有可存/可擦的 FM6 live patch，命令不下发。 */
     if (!bank_row_visible(pg, &st)) return;
@@ -759,7 +761,7 @@ static bool sample_select(uint8_t index, uint8_t slot)
     uint8_t base = sample_usr_set_base();
     if (slot >= SLOOP_STORE_SAMPLES) return false;
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     bool locked = page_locked(pg, &st);
     if (base == 0 || locked || !slot_write(index, 0, 0, (int16_t)(base + slot), NULL)) {
         s_sample_act = 0u;
@@ -787,7 +789,7 @@ static void sample_erase(uint8_t index)
 {
     const param_page_t *pg = page_layout_get(index);
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     s_sample_act = 2u;
     if (page_locked(pg, &st)) {
         s_sample_status = UI_SAMPLE_STATUS_NOT_USR;
@@ -807,7 +809,7 @@ static void sample_erase(uint8_t index)
     cmd.a = slot;
     state_apply(&cmd);
     s_sample_lock_refused = 0;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     switch (st.synth_status) {
     case APP_SYNTH_STATUS_OK: s_sample_status = UI_SAMPLE_STATUS_ERASE_OK; break;
     case APP_SYNTH_STATUS_BLOCKED: s_sample_status = UI_SAMPLE_STATUS_PLAYING; break;
@@ -945,28 +947,27 @@ static bool sound_step(uint8_t index, uint8_t row, int8_t delta, sloop_tap_resul
     /* 只取 49B 的 sound 块与几个标量，不持整份 app_state_t：本函数经页眉行回调在 LVGL 任务
      * 里跑，调用方随后还会 refresh（Task 5 评审 R10）。 */
     sloop_sound_snapshot_t snd;
-    state_read_sound(&snd);
-    uint8_t track = state_selected_track();
+    sloop_ui_read_sound(&snd);
+    uint8_t track = sloop_ui_selected_track();
     edit_cmd_t cmd = {0};
     if (row == 0u && snd.drum) {
         sloop_desc_t d;
-        if (track >= APP_STATE_TRACKS ||
-            !sloop_core_desc_track_live(track, PARAM_ENGINE_BASE, &d)) {
+        if (track >= APP_STATE_TRACKS || !sloop_ui_desc_track(track, PARAM_ENGINE_BASE, &d)) {
             return false;
         }
-        int32_t v = (int32_t)state_read_p(PARAM_ENGINE_BASE) + delta;
+        int32_t v = (int32_t)sloop_ui_param_value(track, (uint8_t)PARAM_ENGINE_BASE) + delta;
         if (v > d.max) v = d.min;
         if (v < d.min) v = d.max;
         cmd.type = CMD_SET_PARAM;
         cmd.a = track;
         cmd.b = PARAM_ENGINE_BASE;
         cmd.v = (uint16_t)(int16_t)v;
-        state_apply(&cmd);
+        const bool applied = state_apply(&cmd); /* 联动下被拒绝（设备不可写）⇒ 回显 invalid */
         if (out == NULL) return true;
         out->kind = SLOOP_TAP_SOUND_KIT;
-        out->a = (uint8_t)state_read_p(PARAM_ENGINE_BASE);
+        out->a = (uint8_t)sloop_ui_param_value(track, (uint8_t)PARAM_ENGINE_BASE);
         out->d = delta;
-        out->err = sloop_seq_frozen() ? APP_SOUND_STATUS_FROZEN : 0u;
+        out->err = !applied ? APP_SOUND_STATUS_INVALID : sloop_seq_frozen() ? APP_SOUND_STATUS_FROZEN : 0u;
         return true;
     }
     if (snd.drum || row >= page_layout_sound_rows(false)) return false; /* 鼓轨没有 PRESET 行 */
@@ -980,7 +981,7 @@ static bool sound_step(uint8_t index, uint8_t row, int8_t delta, sloop_tap_resul
     cmd.v = (uint16_t)v;
     state_apply(&cmd);
     if (out == NULL) return true;
-    state_read_sound(&snd);
+    sloop_ui_read_sound(&snd);
     out->kind = row == 0u ? SLOOP_TAP_SOUND_ENGINE : SLOOP_TAP_SOUND_PRESET;
     out->a = row == 0u ? snd.engine : snd.preset;
     out->d = delta;
@@ -1100,7 +1101,7 @@ esp_err_t page_params_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press
     /* 槽位锁定（引擎页不适用/鼓轨逐槽规则）：旋钮显示 -- 且不可编辑。用独立错误码让
      * console 回 `ignored (locked)`（与环带外的 NOT_FOUND 区分）。 */
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     if (slot_locked(page_layout_get((uint8_t)idx), chip_get((uint8_t)idx), slot, &st)) {
         return ESP_ERR_NOT_ALLOWED;
     }
@@ -1432,7 +1433,7 @@ static bool param_chip_select(uint8_t index, uint8_t chip)
     const param_page_t *pg = page_layout_get(index);
     if (pg == NULL || chip >= page_layout_chip_count(pg)) return false;
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     bool drum;
     uint8_t engine;
     sel_context(&st, &drum, &engine);
@@ -1866,7 +1867,7 @@ static void sample_tap_action(uint8_t index, sloop_tap_result_t *out)
     /* 回显的槽号 = 本次真正作用的槽；锁定页/非 USR 没有槽（console 打 `slot=-`） */
     const param_page_t *pg = page_layout_get(index);
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     uint8_t slot = page_locked(pg, &st) ? 0xFFu : sample_selected_slot(&st);
     sample_erase(index);
     if (out != NULL) {
@@ -2012,7 +2013,7 @@ const char *page_params_bank_status_text(uint8_t index)
     /* 行未建，或选中轨不是 FM6 引擎（行隐藏、没有命中区）时没有可回显的页面状态 */
     if (s_ui[index].bank_label == NULL || s_ui[index].bank_vis_shown != 1) return NULL;
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     return ui_file_status_text(s_bank_echo, sizeof(s_bank_echo), s_bank_act, st.store_status,
                                sloop_store_ready());
 }
@@ -2035,7 +2036,7 @@ uint8_t page_params_chip_get(uint8_t index)
     if (pg == NULL) return 0;
     if (page_layout_is_dashboard(pg)) return 0xFFu; /* 没有 chip 行：无生效 chip */
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     return chip_effective(index, pg, &st);
 }
 
@@ -2053,7 +2054,7 @@ esp_err_t page_params_chip_set(uint8_t index, uint8_t chip)
     }
     /* 页未建/已随源组销毁：只校验并写选择，建页时由 update 首拍落地 */
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     bool drum;
     uint8_t engine;
     sel_context(&st, &drum, &engine);
@@ -2074,7 +2075,7 @@ bool page_params_slot_info(uint8_t index, uint8_t chip, uint8_t slot, uint8_t *i
     const param_slot_t *sl = page_layout_slot(page_layout_chip(pg, chip), slot);
     if (sl == NULL) return false;
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     sloop_desc_t d;
     const char *name = s_ui[index].present[slot] ? s_ui[index].knobs[slot].desc.label : NULL;
     if (name == NULL && slot_desc(pg, chip, slot, &d)) name = d.label;
@@ -2091,7 +2092,7 @@ bool page_params_slot_locked(uint8_t index, uint8_t chip, uint8_t slot)
     if (pg == NULL) return true;
     if (page_layout_is_dashboard(pg)) return false; /* 没有 8 槽旋钮：逐槽诊断不适用 */
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     return slot_locked(pg, chip, slot, &st);
 }
 

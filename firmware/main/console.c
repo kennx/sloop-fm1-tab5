@@ -681,8 +681,9 @@ static int sync_command(int argc, char **argv)
 
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "mode") == 0) {
         if (argc == 3) {
-            if (strcasecmp(argv[2], "local") == 0) state_set_mode(APP_MODE_LOCAL);
-            else if (strcasecmp(argv[2], "companion") == 0) state_set_mode(APP_MODE_COMPANION);
+            /* 与 Device 页按钮 / 键盘 Sym+enter 同一动作函数（sloop_ui_set_mode → state_set_mode） */
+            if (strcasecmp(argv[2], "local") == 0) sloop_ui_set_mode(APP_MODE_LOCAL);
+            else if (strcasecmp(argv[2], "companion") == 0) sloop_ui_set_mode(APP_MODE_COMPANION);
             else return sync_invalid();
         }
         fm1_state_t snap;
@@ -1925,7 +1926,8 @@ static int ui_device_dump(void)
     printf("UI DEVICE valid=%d host_ok=%d link=%d vid=0x%04X pid=0x%04X product=%s "
            "midi_if=%u ep_in=0x%02X ep_out=0x%02X rx=%u tx=%u drops=%u open_fail=%u "
            "info_valid=%d version=\"%s\" nengines=%u p_count=%u g_count=%u nstep=%u pe0=%u "
-           "ntrk=%u proto=%u pings=%u timeouts=%u stray=%u events_total=%u watch_on=%d\n",
+           "ntrk=%u proto=%u pings=%u timeouts=%u stray=%u events_total=%u watch_on=%d "
+           "mode=%s snap_valid=%d snap_stale=%d queue=%u enq=%u acked=%u drop=%u to=%u drop_disconnect=%u\n",
            l->valid ? 1 : 0, l->host_ok ? 1 : 0, l->link ? 1 : 0, (unsigned)l->vid,
            (unsigned)l->pid, l->product[0] ? l->product : "-", (unsigned)l->midi_interface,
            (unsigned)l->ep_in, (unsigned)l->ep_out, (unsigned)l->rx_frames,
@@ -1933,7 +1935,12 @@ static int ui_device_dump(void)
            l->info_valid ? 1 : 0, l->version, (unsigned)l->nengines, (unsigned)l->p_count,
            (unsigned)l->g_count, (unsigned)l->nstep, (unsigned)l->pe0, (unsigned)l->ntrk,
            (unsigned)l->proto, (unsigned)l->pings, (unsigned)l->timeouts, (unsigned)l->stray,
-           (unsigned)l->events_total, l->watch_on ? 1 : 0);
+           (unsigned)l->events_total, l->watch_on ? 1 : 0,
+           /* 5C-3：执行端投影（Device 页模式块的同一份数据） */
+           st.mode == APP_MODE_COMPANION ? "companion" : "local", l->snap_valid ? 1 : 0,
+           l->snap_stale ? 1 : 0, (unsigned)l->queue_len, (unsigned)l->enqueued,
+           (unsigned)l->acked, (unsigned)l->dropped, (unsigned)l->timed_out,
+           (unsigned)l->dropped_on_disconnect);
     return 0;
 }
 
@@ -3044,6 +3051,10 @@ static int tap_command(int argc, char **argv)
     case SLOOP_TAP_MIXER_EDIT:
         /* 已选中该轨并发起切页（异步：紧随的 `UI` 读到 page=sound (6)） */
         printf("TAP %ld,%ld page=%u -> MIXER edit track=%u\n", x, y, page, (unsigned)r.a);
+        break;
+    case SLOOP_TAP_MODE:
+        /* DEVICE 页模式按钮（5C-3）：a = 切换后的模式 */
+        printf("TAP %ld,%ld page=%u -> MODE %s\n", x, y, page, r.a ? "companion" : "local");
         break;
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);

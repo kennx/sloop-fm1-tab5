@@ -24,6 +24,7 @@
 #include "freertos/FreeRTOS.h"
 
 #include "theme.h"
+#include "view.h"
 
 /* 面板与内部几何（页面区相对坐标；屏幕 y = +UI_TAB_BAR_H） */
 #define PICK_X      160
@@ -385,7 +386,7 @@ static bool pick_commit(uint8_t kind, uint8_t index, sloop_tap_result_t *out)
         return false;
     }
     uint8_t err = SLOOP_PICK_ERR_NONE;
-    if (state_selected_track() != v.track || (!v.drum && state_selected_engine() != v.engine)) {
+    if (sloop_ui_selected_track() != v.track || (!v.drum && sloop_ui_selected_engine() != v.engine)) {
         err = SLOOP_PICK_ERR_CONTEXT;
     } else if (index == (kind == 1u ? current_of(&v) : v.drum ? v.kit : v.engine)) {
         err = SLOOP_PICK_ERR_CURRENT;
@@ -405,8 +406,9 @@ static bool pick_commit(uint8_t kind, uint8_t index, sloop_tap_result_t *out)
             cmd.a = v.track;
             cmd.v = index;
         }
-        state_apply(&cmd);
-        uint8_t st = v.drum ? (sloop_seq_frozen() ? APP_SOUND_STATUS_FROZEN : APP_SOUND_STATUS_OK)
+        const bool applied = state_apply(&cmd); /* 联动下被拒绝（设备不可写）⇒ INVALID */
+        uint8_t st = !applied ? APP_SOUND_STATUS_INVALID
+                   : v.drum ? (sloop_seq_frozen() ? APP_SOUND_STATUS_FROZEN : APP_SOUND_STATUS_OK)
                             : state_sound_status();
         if (st == APP_SOUND_STATUS_FROZEN) err = SLOOP_PICK_ERR_FROZEN;
         else if (st != APP_SOUND_STATUS_OK) err = SLOOP_PICK_ERR_INVALID;
@@ -553,16 +555,16 @@ void page_sound_picker_open(uint8_t row)
 {
     if (s_parent == NULL) return;
     sloop_sound_snapshot_t snd;
-    state_read_sound(&snd);
+    sloop_ui_read_sound(&snd);
     if (snd.drum && row != 0u) return; /* 鼓轨没有 PRESET 行 */
-    uint8_t track = state_selected_track();
+    uint8_t track = sloop_ui_selected_track();
     int16_t chip_w[SLOOP_CORE_NENGINES];
     for (uint8_t e = 0; e < SLOOP_CORE_NENGINES; e++) {
         uint8_t len = 0;
         if (sloop_core_engine_name(e, s_text, sizeof(s_text))) len = (uint8_t)strlen(s_text);
         chip_w[e] = (int16_t)(CHIP_CHAR_W * len + CHIP_NAME_PAD);
     }
-    int16_t kit = track < APP_STATE_TRACKS ? state_read_p(KIT_PARAM) : 0;
+    int16_t kit = track < APP_STATE_TRACKS ? sloop_ui_param_value(track, (uint8_t)KIT_PARAM) : 0;
 
     deactivate();
     destroy(); /* 已开着：关掉重建，高亮回到当前项 */

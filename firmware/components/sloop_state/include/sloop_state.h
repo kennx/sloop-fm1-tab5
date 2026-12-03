@@ -407,7 +407,10 @@ typedef enum {
  *  fm1_session 拆链后保留旧 INFO 值只清 valid，投影不携带陈旧字段（与 `FM1 INFO` 同义）。
  *  本层不包含任何 USB 头：数据由 main.c 注册的 provider 每拍拷进来（5C 把执行端
  *  换成 FM-1 时沿这条缝扩展）。valid 由状态层在 provider 调用后置 1（= 投影已至少填充过一次，
- *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。 */
+ *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。
+ *  sync（5C-3）：执行端投影——设备快照 valid/stale（fm1_state_task）与同步请求队列（fm1_ctrl_task_stats：
+ *  queue_len = 环内条数含在飞）。Device 页的模式/队列/快照行与 `UI DEVICE` 读这里，sloop_ui 不直接
+ *  依赖 fm1_state / fm1_ctrl；工作壳未启动时 snap_* = 0、队列计数全零。 */
 typedef struct {
     bool valid;
     bool host_ok, link;
@@ -420,6 +423,8 @@ typedef struct {
     uint8_t nengines, p_count, g_count, nstep, pe0, ntrk, proto;
     uint32_t pings, timeouts, stray, events_total;
     bool watch_on;
+    bool snap_valid, snap_stale;
+    uint32_t queue_len, enqueued, acked, timed_out, dropped, dropped_on_disconnect;
 } state_link_t;
 
 /* 执行端模式（ADR-014）：LOCAL = 编辑写本地引擎（默认，开机态）；COMPANION = 编辑交给执行端
