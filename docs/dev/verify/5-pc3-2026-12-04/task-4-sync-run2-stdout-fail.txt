@@ -1,0 +1,115 @@
+  [fw] SCR
+  [fw] I (1467033) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+== inject sync @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261203-174731.log
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0）
+  [PASS] ⓪ 写前捕获已落盘 fm1-orig-20261203-174731.txt（第一条写之前；sel=3 T0 engine=2 preset=2 BPM=82 DRLVL=99 mix=[(64, 0), (107, 0), (104, 0), (99, 0)] mutes=0x0 solos=0x0）
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ① SYNC MODE companion ⇒ mode=companion valid=1 stale=0
+  [PASS] ① 联动：ENG OUT muted=1（本地引擎不出声）
+  [PASS] ① 联动：本地 ENG SNAP 冻结 == 入口 前后一致
+  [PASS] ① 联动：ENG SNAP playing=0
+  [PASS] ① 联动：LIVEHASH 2DC52C3F == 入口 2DC52C3F
+  [PASS] ① SYNC MODE local
+  [PASS] ① 切回：ENG OUT muted=0
+  [PASS] ① 切回：本地 ENG SNAP == 入口 前后一致
+  [PASS] ① 切回：LIVEHASH 2DC52C3F == 入口 2DC52C3F
+  [PASS] ⑧ Device 页（LOCAL）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261203-174731-device-local.png  (1280x720 rgb565)
+  [PASS] ⑧ LOCAL：模式按钮底色 UI_ACCENT: (1000,611) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑧ LOCAL：按钮文字（UI_BG 压在强调色上）像素 246（阈值 ≥20）
+  [PASS] ⑧ LOCAL：MODE 行文字 UI_TEXT: 区域 (48, 576, 900, 612) 内 (240, 244, 248)±16 像素 238（阈值 ≥20）
+  [PASS] ⑧ LOCAL：提示行 'FM-1 CONNECTED - SWITCH?' UI_ACCENT: 区域 (48, 612, 900, 648) 内 (224, 176, 40)±16 像素 481（阈值 ≥20）
+  [PASS] ⑧ LOCAL：SYNC 行 UI_TEXT_DIM: 区域 (48, 648, 1280, 684) 内 (144, 148, 160)±16 像素 601（阈值 ≥20）
+  [PASS] ⑧ LOCAL：SNAP 行 UI_TEXT_DIM: 区域 (48, 684, 900, 720) 内 (144, 148, 160)±16 像素 193（阈值 ≥20）
+  [PASS] ⑧ LOCAL：UI DEVICE mode=local snap_valid=1 snap_stale=0
+  [PASS] ② SYNC MODE companion
+  [PASS] ② UI mixer
+  [PASS] ② Mixer 标题 TAP track=1 → CMD_SELECT_TRACK
+  [PASS] ② 选轨：FM-1 LIVE sel=1（期望 1）
+  [PASS] ② BPM：PARAM GLOBAL 0 89（applied=132 = 本地值不动）
+  [PASS] ② BPM：FM1 GET 1 0 = 89（期望 89）
+  [PASS] ② BPM：SYNC SNAP g0 = 89
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ② UI sound
+  [PASS] ②: 全部卡片展开 collapsed=0x0000
+  [PASS] ② Sound 页 ATK 槽显示 FM-1 值 50（FM1 GET 0 1 = 50）
+  [PASS] ② 参数：ATK 槽拖动: KNOB press (0, -40) → value 50（期望 value 50：按下只记锚点）
+  [PASS] ② 参数：ATK 槽拖动: KNOB drag (40, 0)（+90°）→ value 92（期望 value 92 = 50 +90°×[0..127]/270）
+  [PASS] ② 参数：FM1 GET 0 1 = 92（期望 92；TRACK_PARAM[0]）
+  [PASS] ② 参数：SYNC SNAP T0 p1 = 92
+  [PASS] ② 批量：PARAM BATCH 2 91 3 106
+  [PASS] ② 批量：FM1 GET 0 2/0 3 = (91, 106)（期望 (91, 106)；两条 TRACK_PARAM 保序）
+  [PASS] ② UI mixer（mute/solo/鼓轨）
+  [PASS] ② MUTE TAP track=1
+  [PASS] ② mute：FM1 TRACKMIX 1 = (107, 1)（期望 (107, 1)：level 不变）
+  [PASS] ② mute：SYNC SNAP T1 mute=1
+  [PASS] ② SOLO TAP track=1
+  [PASS] ② solo：FM-1 LIVE solos=0x2（期望 0x2：LIVE op6 key5 按下/松开两条）
+  [PASS] ② 鼓轨推子 TAP → MIXER level track=3 value=114
+  [PASS] ② 鼓轨电平：FM1 GET 1 25 = 114（期望 114 = 推子值；原值 99）
+  [PASS] ② 鼓轨电平：UI MIXER LEVEL 3 == 推子值
+  [PASS] ② 鼓轨电平：SYNC SNAP T3 level = 114
+  [PASS] ② SYNC STATS enqueued 0→11 acked 0→11
+  [PASS] ② 无超时/丢弃：timed_out=0 dropped=0
+  [PASS] ② Tab5 ENG SNAP 不变 前后一致
+  [PASS] ② 本地 ATK 仍为 0（PARAM 读的是本地引擎）
+  [PASS] ② 本地 BPM 仍为 132
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ③ UI sound
+  [PASS] ③ SYNC HOLD on
+  [PASS] ③ 乐观更新：ATK 槽拖动（队列被扣住）: KNOB press (0, -40) → value 92（期望 value 92：按下只记锚点）
+  [PASS] ③ 乐观更新：ATK 槽拖动（队列被扣住）: KNOB drag (-40, 0)（-90°）→ value 50（期望 value 50 = 92 -90°×[0..127]/270）
+  [PASS] ③ 乐观更新：SYNC SNAP T0 p1 = 50（期望 50：入队即更新）
+  [PASS] ③ 队列被 HOLD 扣住：queue=1（期望 ≥1）
+  [PASS] ③ FM-1 尚未收到：FM1 GET 0 1 = 92（期望旧值 92）
+  [PASS] ③ SYNC HOLD off
+  [PASS] ③ HOLD off 后 FM1 GET 0 1 = 50（期望 50）
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [FAIL] ⑨: 轨 1 出现意料之外的参数差异 {40: 0}
+  [PASS] ⑨：UI mixer（还原电平/mute/solo）
+  [PASS] ⑨：还原 mute track 1
+  [PASS] ⑨：还原 solo track 1
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=3
+  [PASS] ⑨：SYNC LOAD
+  [PASS] ⑨: FM-1 已还原并逐项核对（4×TRACKDUMP 71 参数 + TRACKMIX×4 + LIVE sel/mutes/solos + GET scope1×50 + GET scope0×71 对捕获 fm1-orig-20261203-174731.txt）
+  [PASS] ⑨ 收口：SYNC MODE local
+  [PASS] ⑨ 收口：LOCAL 下 ENG OUT muted=0
+  [PASS] ⑨ 收口：本地 ENG SNAP == 入口 前后一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑨ 收口：回入口页
+  [PASS] ⑨ 收口：LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F（场景自证）
+  [PASS] ⑨ 收口：autosave 回入口开关
+  [PASS] R23 还原入口 palette=0
+  [PASS] R23 调色板回到入口：palette=0 theme_on=0（期望 0/0）
+  [PASS] R23 还原：settings 已落盘
+  [PASS] LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+Traceback (most recent call last):
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13222, in <module>
+    main()
+    ~~~~^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13190, in main
+    SCENARIOS[args.scenario](s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12878, in run_sync
+    ev0 = fm1_events(s)
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12405, in fm1_events
+    out["last"] = tuple(int(v) for v in m.groups()[7:11]) if m.group(7) is not None else None
+                  ^^^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12405, in <genexpr>
+    out["last"] = tuple(int(v) for v in m.groups()[7:11]) if m.group(7) is not None else None
+                        ~~~^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'

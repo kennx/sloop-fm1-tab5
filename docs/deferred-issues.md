@@ -647,8 +647,8 @@
 | **背景** | 5C-1 Task 2（2026-12-03，固件 `f0d907a`）的工作壳把 `fm1_ctrl_disconnect()` 接在「链路轮询 200ms」与「发送回 `INVALID_STATE`/`NOT_ALLOWED`」两处，内核侧的清空/计数/迟到 nack 忽略由 `scripts/fm1-ctrl-test.sh` 13 例覆盖；真机 17 项断言全过，但**拔线/重插一步未做**——执行代理无法物理拔插。曾用临时（未入库）console 命令切 USB-A 口供电（`bsp_feature_enable(BSP_FEATURE_USB, false)`，IO 扩展位 `USB5V_EN`）模拟：写成功但 FM-1 保持 `link=ready`，该位在本机接法下不切断 FM-1，模拟不成立。 |
 | **影响面** | 仅联动模式断连恢复：`dropped_on_disconnect` 计数、`queue=0`、重连后队列保持清空且新 `SYNC ENQUE` 可用——三条在真机上尚无读数。独立模式零影响。另：该任务的设备脚本把 FM-1 原值只写进一次性转录，首轮崩溃后转录被重跑覆盖，FM-1 选中轨 id 2..16 的测试前原值丢失（现值见 `docs/dev/verify/5-pc1-2026-12-03/readme.md`「FM-1 状态」）。 |
 | **为何可延迟** | 断连清空是纯内核语义（host 已覆盖），工作壳只是调用点；当前没有生产调用方入队（`SYNC ENQUE` 是诊断口），5C-2 初载 / 5C-3 `sync.sh` 才把它变成用户可见路径。 |
-| **解决方向** | 操作员在场时按 `fm1-smoke.py` 步骤 7 口径补做：`SYNC HOLD on` → 入队 5 条 → 拔线 ⇒ `dropped_on_disconnect=5 queue=0` → 插回 ⇒ `link=ready watch=3 info=yes`、队列仍 0 → `HOLD off` → 新 `SYNC ENQUE` 送达；并把它写进 5C-3 的 `sync.sh`（拔插段沿用 smoke 的操作员在环写法）。5C-3 的 `sync.sh` 须把 FM-1 原值落盘到 `build/verify/` 的独立文件再开始写，收尾还原并逐项核对。 |
-| **触发条件** | 5C-2 开工前（初载要接在重连之后）；最迟 5C-3 `sync.sh` 落地时。 |
+| **解决方向** | 操作员在场时按 `fm1-smoke.py` 步骤 7 口径补做：`SYNC HOLD on` → 入队 5 条 → 拔线 ⇒ `dropped_on_disconnect=5 queue=0` → 插回 ⇒ `link=ready watch=3 info=yes`、队列仍 0 → `HOLD off` → 新 `SYNC ENQUE` 送达；并把它写进 5C-3 的 `sync.sh`（拔插段沿用 smoke 的操作员在环写法）。5C-3 的 `sync.sh` 须把 FM-1 原值落盘到 `build/verify/` 的独立文件再开始写，收尾还原并逐项核对。**已落地**（5C-3 Task 4，2026-12-03）：`scripts/inject/sync.sh` ⑦b 段即此口径（`SYNC HOLD on` + 一条经执行端的待发项 → 拔线 ⇒ `dropped_on_disconnect` +≥1、`queue=0`、断线期间编辑被拒 → 重插 ⇒ `valid=1` 重载、新编辑到达），写前捕获 `fm1-orig-<时间戳>.txt` 与收尾逐项还原核对同在；无人执行时打印 `[操作员待办]` 并以 `Session.pending` 计数。 |
+| **触发条件** | `sync.sh` 已落地（5C-3 Task 4）；闭合 = 操作员在场跑一次 `bash scripts/inject/sync.sh`（⑦b 段 PASS），读数登记后删本条。 |
 | **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl_task.c`；`docs/dev/verify/5-pc1-2026-12-03/task-2-*`（`task-2-disconnect-sim.log` 为 VBUS 试验转录）；`docs/dev/verification-log.md` 5C-1 Task 2 行。 |
 | **登记** | 2026-12-03（5C-1 Task 2 设备核对） |
 
@@ -660,6 +660,28 @@
 | **影响面** | ① push 应用链（`fm1_session` push 订阅者 → `fm1_cli` 回调 `on_push` → `fm1_state_apply_push` → 唤醒工作壳）在真机上从未跑过；② 8 Hz 轮询对会话 PING 的挤占只有推理依据（任务优先级 3 < `fm1_session` 4）与 1 Hz 实测；③ `!link ⇒ mark_stale` 与重连自动 `load_all` 只有 host 单测的 `mark_stale` 纯函数覆盖。**评审修复轮（2026-12-03）新增两条同样只有代码审查/纯函数依据的路径**：④ `fm1_state_task_on_link`（断开 ⇒ 立刻 `stale`、重插 ⇒ 解除退避并重载；初载期间链路事件 ⇒ `mark_stale`）——`usb_fm1` 的 `on_link` 现在直接送到快照工作壳，但真机拔插仍没做过；⑤ 初载期间到过参数 push ⇒ `SYNC SNAP reload=1`、下一轮 `loads` 递增且新值落地（`fm1_state_push_seq` / `request_reload` 有 host 用例，壳的编排没有）；另 `SYNC LOAD` 在 INFO 无效时的 `no_info` / `no_link` 分支与「需升级固件不发 LIVE」的门都无法在当前 FM-1（2.8.5、链路正常）上触发。 |
 | **为何可延迟** | 三项都需要操作员；快照目前没有生产消费方。 |
 | **解决方向** | 操作员在场时按 `docs/dev/reference/verification-gates.md` 的 DeviceState 行补做：① 在 FM-1 上拧一个旋钮 ⇒ `SYNC SNAP PUSH changed ≥ 1` 且对应参数变化；② 在 FM-1 上按 PLAY（代理不得发 LIVE op ≠ 0）⇒ `SYNC LIVE` 的 `polls` ≈ 8 Hz、`playing=1`，PING 毫秒数不抬升、`timeouts` 不增；③ 拔线 ⇒ `SYNC SNAP valid=0 stale=1`（现在由 on_link 事件立刻标记，不必等 1s 轮询），重插 ⇒ `valid=1 stale=0` 且 `loads` 递增；④ 拧旋钮时紧跟着发一次 `SYNC LOAD`（初载进行中被 push 打断）⇒ 随后 `reload=1` → 一次自动重载后新值与 `FM1 GET` 一致；`no_info` / 需升级门两条需要断链或旧固件，没有条件就保持「未验证」。可与 DI-76 放在同一次操作员会话。 |
-| **触发条件** | 5C-2 评审前尽量；最迟 5C-3 `sync.sh` 落地时（与 DI-76 同批）。 |
+| **触发条件** | `sync.sh` 已落地（5C-3 Task 4，与 DI-76 同批）：① push 上行与 ③ 拔线/重插由 `sync.sh` ⑦a/⑦b/⑦c 覆盖，无人执行时打印 `[操作员待办]`；闭合 = 操作员在场跑一次 `sync.sh`（⑦ 三段 PASS）并补 ② 的 8 Hz 播放态读数（FM-1 上按 PLAY 后看 `SYNC LIVE polls`、PING 毫秒数与 `timeouts`）。 |
 | **参考** | `docs/dev/verify/5-pc2-2026-12-04/readme.md`「待办」；`docs/dev/verification-log.md` 5C-2 Task 3 设备核对行。 |
 | **登记** | 2026-12-03（5C-2 Task 4 文档登记） |
+
+## DI-79: 联动模式下 SOUND 页的动态描述符标签仍取本地轨（ITYPE/ESYNC/引擎钩子），且拒绝提示只在 SOUND 页
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5C-3 Task 3 的页面直驱（`sloop_ui/src/view.c`，ADR-014 A.7）把 `P_E0..P_E7` 的描述符按 FM-1 该轨的引擎取、锁定规则跟设备，但 TP[]/INSERT/ENV SYNC 与引擎 `desc` 钩子的动态标签仍走 `sloop_core_desc_track_live(本地轨)`：上游 `track_desc()` 读 `track_t`，Tab5 侧没有设备轨的结构体。另：`edit_rejected` 的页面级提示（`NOT AVAILABLE IN COMPANION` / `FM-1 NOT CONNECTED`）只落在 SOUND 的提示/读数行；STEP/TRANSPORT/SONG 等页被拒时没有可见提示（它们的状态行由 seq_status 驱动）。 |
+| **影响面** | 仅联动模式：FM-1 轨的 ITYPE/ESYNC（或 LOFI/NOISE/PHYS 的模式槽）与本地同号轨不同时，P_IA..P_IC / ATK·DEC·REL / 引擎槽的**标签**可能不符（值、范围、可锁性与引擎槽不受影响）；在非 SOUND 页做步进/走带编辑时静默无反应（`KEY`/`TAP` 回显仍可查，console 侧 `state_apply` 回 false）。真机核对时 T0 本地引擎 0 / 设备引擎 2，引擎槽标签 8 条全部跟随设备（见 `task-3` 转录）。 |
+| **为何可延迟** | 标签近似只在两机同号轨的 ITYPE/ESYNC 不同时可见；5D 接音序下发时这些页本来要重做（步进命令届时被接管而不是拒绝），提示随之一起落。 |
+| **解决方向** | 描述符：给 `sloop_core` 加一个按上下文取描述符的入口（`sloop_core_desc_ctx(engine, drum, itype, esync, id)`，在 `desc_tab5.h` 里复用上游 `track_desc` 的五条规则），view.c 在联动下传入快照的 `params[P_ITYPE]/[P_ESYNC]`；引擎钩子的模式槽同理（钩子读 `t->p[P_E0..]`，需把快照的槽值喂进去）。提示：把 `edit_rejected` 并入各页状态行（STEP 的 `seq_status` 文案位、TRANSPORT/SONG 同理），或 Device 页提示行也显示。 |
+| **触发条件** | 5D 开始接步进/音序命令前；或用户报告「联动下 INSERT 标签不对 / 步进页点了没反应」。 |
+| **登记** | 2026-12-03（5C-3 Task 3） |
+
+## DI-80: 联动下设备钳位后的回显值不回灌快照（编辑器自身写没有 push，也没有跟进 GET）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5C-3 的 downlink 写由 `fm1_ctrl` 工作壳发送（`fm1_ctrl_task.c:111-112` 只把回显值拿去 ack，随后丢弃）；快照由 `fm1_sync_optimistic` 按**请求值**乐观写入（`fm1_sync.c:121/131`）。上游对编辑器自身的写不推 CHANGED/TRACK_CHANGED（`ed_w`/`ed_known`，editor.c:289-300/722），本片也没有跟进 GET。设备把越界值钳到描述符范围时（`TRACK_PARAM`/`SET` 的回复是钳位后的 v14），Tab5 会一直显示请求值，直到下一次初载 / RELOAD（console `FM1 GET` 只打印，不回灌快照）。 |
+| **影响面** | 仅联动模式的参数与全局写。常规 UI 路径几乎触不到：页面写入本来就按同一份上游描述符（`sloop_core_desc`）钳位；可见的是 console `PARAM RAW`、`SYNC ENQUE` 或设备端另有更窄的限幅（如 BPM 边界）。真值不丢——下一次重载/GET 会纠正，只是 UI 短时偏差；`STORE LIVEHASH` 与本地引擎不受影响。 |
+| **为何可延迟** | 评审结论：目前没有 UI 路径可达。修法需要「回执值 → 快照」的反馈通道（fm1_ctrl 工作壳把 ack 的回显带回快照），与 5D 的 ack 反馈/推送模型一起设计更合适，本片不临时接线。 |
+| **解决方向** | 5D：`fm1_ctrl` 的 ack 携带 `TRACK_PARAM`/`SET` 的回显值，由执行端按**入队顺序**应用为快照真值（或在编辑器起源的写之后补一次 GET，注意队列保序与合并语义）；`fm1_sync` 的乐观写在收到回执前可标注 pending（UI 弱化显示）。 |
+| **触发条件** | 5D 接参数回执 / ack 反馈时；或用户报告「联动下改了值、设备显示不同、Tab5 不更新」。 |
+| **登记** | 2026-12-03（5C-3 片评审，agent-361） |

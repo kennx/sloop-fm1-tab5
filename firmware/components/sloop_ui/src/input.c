@@ -12,7 +12,8 @@
  * 覆盖同键的基础功能（如 EDIT 层 c/d/e/g 是音名键而不是演奏键），而方向键/走带
  * 这类未进层的键在任何层下都可用。
  *
- * 层键：Sym=FX（MVP 无功能，只置位 layer_held 位）、Aa=EDIT、Ctrl=SEL、Alt=GLO；
+ * 层键：Sym=FX（5C-3 起只有 Sym+enter = 切换 LOCAL/COMPANION，其余仍只置位 layer_held 位）、
+ * Aa=EDIT、Ctrl=SEL、Alt=GLO；
  * 按住生效（DI-4 子集：键盘固件逐键独立上报 down/up，组合不吞事件——见
  * docs/design/006-keyboard-mapping.md）。layer_held 写 AppState（state_set_layer）。
  * 演奏键只在「无层或仅 FX」时发声：EDIT/SEL/GLO 按住期间演奏键不弹音符。
@@ -341,6 +342,7 @@ static void dispatch(const key_binding_t *b, bool down)
     case ACT_FILE_LOAD:
         /* enter：SYSTEM 页 = 焦点行 +1/切换；STEP 页 = 切换聚焦步的选中 drum lane 位；
          * FILE 页 = LOAD 选中槽；TRANSPORT 页 = 焦点字段 +1（SLIDE 为切换）；
+         * DEVICE 页 = 切换执行端模式（本页主动作，与 Sym+enter / 模式按钮同一动作函数）；
          * SONG 页 = LOAD 选中 section；MIXER 页 = EDIT（选中轨 + 进 SOUND）；
          * 参数页 = 焦点槽 +1（P4-F Task 4；锁定槽无动作）；
         * Sound 选择器打开时 = 确认选择器里最后移动的那一行（它与 ↑ 走同一个 +1 分支，所以在这条链的
@@ -360,6 +362,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_song_load();
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_edit(); /* 选中轨 + 异步进 SOUND（与 EDIT 按钮同一动作） */
+        } else if (sloop_ui_device_page_active()) {
+            (void)sloop_ui_mode_toggle();
         } else if (sloop_ui_param_page_active()) {
             sloop_ui_param_adjust(1);
         }
@@ -408,6 +412,15 @@ static void dispatch(const key_binding_t *b, bool down)
     case ACT_STEP_LOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_LOCK); break;
     case ACT_STEP_UNLOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_UNLOCK); break;
     case ACT_STEP_FILL: sloop_ui_step_tool(SLOOP_STEP_TOOL_FILL); break;
+    /* Sym+enter（任意页）：执行端模式切换——与 DEVICE 页 ENTER / 按钮 / `SYNC MODE` 同一动作函数。
+     * Sound 选择器打开时只关选择器（与 esc 同规则：模式键不当成页内确认/切换）。 */
+    case ACT_MODE_TOGGLE:
+        if (sloop_ui_sound_picker_active()) {
+            sloop_ui_sound_picker_cancel();
+            break;
+        }
+        (void)sloop_ui_mode_toggle();
+        break;
     default: break;
     }
 }

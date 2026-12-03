@@ -119,6 +119,9 @@ typedef enum {
     ACT_STEP_LOCK,
     ACT_STEP_UNLOCK,
     ACT_STEP_FILL,
+    /* 执行端模式切换（5C-3，ADR-014 A.5）：Sym(FX) + enter，任意页；DEVICE 页裸 ENTER 走
+     * ACT_FILE_LOAD 的页路由分流到同一动作函数（sloop_ui_mode_toggle） */
+    ACT_MODE_TOGGLE,
 } input_action_t;
 
 typedef struct {
@@ -148,6 +151,9 @@ static const key_binding_t k_bindings[] = {
     {K_L, APP_LAYER_EDIT, ACT_STEP_UNLOCK, 0},
     {K_9, APP_LAYER_EDIT, ACT_STEP_FILL, 0},
     {K_SEMI, APP_LAYER_EDIT, ACT_STEP_FILL, 0},
+    /* FX 层（Sym）唯一的键位：enter = 切换 LOCAL ⇄ COMPANION（5C-3）。FX 层此前零绑定，
+     * enter 在其它层仍是 ACT_FILE_LOAD（基础层）——knob-test 的「同 (键, 层) 至多一条」仍成立。 */
+    {K_ENTER, APP_LAYER_FX, ACT_MODE_TOGGLE, 0},
 
     /* ---- 层键（任何层下都可叠加/释放）---- */
     {K_SYM, 0, ACT_LAYER, APP_LAYER_FX},

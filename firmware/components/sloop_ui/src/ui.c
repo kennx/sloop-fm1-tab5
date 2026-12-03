@@ -81,6 +81,7 @@
 #include "sloop_state.h"
 #include "sloop_store.h"
 #include "theme.h"
+#include "view.h"
 
 static const char *TAG = "sloop_ui";
 
@@ -405,7 +406,7 @@ static esp_err_t ensure_page_built(uint8_t page)
 
     /* 立即按当前状态刷新一次：首帧不等 30ms 定时器（切页/截屏时序确定） */
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st); /* 状态副本 + 执行端视图（联动模式下页面读 FM-1 快照，view.h） */
     def->update(&st);
     return ESP_OK;
 }
@@ -793,7 +794,7 @@ static uint32_t s_lvgl_stack_free; /* LVGL 任务栈的历史最小余量（字�
 static void ui_refresh_built(void)
 {
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st); /* 联动模式下设备快照的变化（push / 乐观更新）经它驱动页面重画 */
     apply_lights(&st);
     update_layer_hint(st.layer_held);
 
@@ -854,6 +855,7 @@ esp_err_t sloop_ui_start(void)
     }
 
     /* 注册表只增不删：内置页注册幂等，外部预注册的页保持原位（ADR-008） */
+    sloop_ui_view_init(); /* 执行端视图的互斥（页面 refresh 之前） */
     register_builtin_pages();
     /* 已注册但不在 k_groups[] 的页：页签与 `TAB` 都到不了（只能 console `UI` 直达）。
      * 这是注册表与组表的契约错误，构建时用 WARN 暴露（不阻止启动，页仍可直达）。 */
@@ -985,7 +987,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_FM6P: return page_fm6p_tap(x, py, out);
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
-    case APP_PAGE_DEVICE: return false; /* 纯信息页：无命中区，一律 miss */
+    case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);

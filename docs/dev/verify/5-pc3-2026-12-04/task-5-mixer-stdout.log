@@ -1,0 +1,322 @@
+  [fw] SCR
+  [fw] I (612755) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (630165) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (647595) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+== inject mixer @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-mixer-20261203-202928.log
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [PASS] ⓪ UI mixer
+  [PASS] ① UI MEM 页行 id=1 title=MIXER state=built
+  [PASS] ① MIXER est=10240（期望 10,240，不得上抬）
+  [PASS] ① MIXER delta=7412（0 < delta ≤ 10,240）
+  [PASS] ① MIXER 组 built=1 sum_est=10240（期望 1 / 10,240）
+  [PASS] ① MIXER build_ms=14ms（0 < x ≤100）
+  [PASS] ① UI tracks（退役页名）⇒ UI ERR page
+  [PASS] ① UI tracks 拒绝后 UI mixer 回 MIXER
+  [PASS] ② 轨 0 推子顶
+  [PASS] ② 轨 0 推子顶 ⇒ LEVEL=127（期望 127）
+  [PASS] ② 轨 0 推子顶 选中该轨 = 0
+  [PASS] ② 轨 0 推子顶：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 0 推子底
+  [PASS] ② 轨 0 推子底 ⇒ LEVEL=0（期望 0）
+  [PASS] ② 轨 0 推子底 选中该轨 = 0
+  [PASS] ② 轨 0 推子底：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 0 推子中点
+  [PASS] ② 轨 0 推子中点 ⇒ LEVEL=64（期望 (63, 64)）
+  [PASS] ② 轨 0 推子中点 选中该轨 = 0
+  [PASS] ② 轨 0 推子中点：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 1 推子顶
+  [PASS] ② 轨 1 推子顶 ⇒ LEVEL=127（期望 127）
+  [PASS] ② 轨 1 推子顶 选中该轨 = 1
+  [PASS] ② 轨 1 推子顶：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 1 推子底
+  [PASS] ② 轨 1 推子底 ⇒ LEVEL=0（期望 0）
+  [PASS] ② 轨 1 推子底 选中该轨 = 1
+  [PASS] ② 轨 1 推子底：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 1 推子中点
+  [PASS] ② 轨 1 推子中点 ⇒ LEVEL=64（期望 (63, 64)）
+  [PASS] ② 轨 1 推子中点 选中该轨 = 1
+  [PASS] ② 轨 1 推子中点：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 2 推子顶
+  [PASS] ② 轨 2 推子顶 ⇒ LEVEL=127（期望 127）
+  [PASS] ② 轨 2 推子顶 选中该轨 = 2
+  [PASS] ② 轨 2 推子顶：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 2 推子底
+  [PASS] ② 轨 2 推子底 ⇒ LEVEL=0（期望 0）
+  [PASS] ② 轨 2 推子底 选中该轨 = 2
+  [PASS] ② 轨 2 推子底：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 2 推子中点
+  [PASS] ② 轨 2 推子中点 ⇒ LEVEL=64（期望 (63, 64)）
+  [PASS] ② 轨 2 推子中点 选中该轨 = 2
+  [PASS] ② 轨 2 推子中点：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 3 推子顶
+  [PASS] ② 轨 3 推子顶 ⇒ LEVEL=127（期望 127）
+  [PASS] ② 轨 3 推子顶 ⇒ PARAM GLOBAL 25=127 == UI MIXER LEVEL=127（鼓轨电平是全局，不是 P_LEVEL）
+  [PASS] ② 轨 3 推子顶 选中该轨 = 3
+  [PASS] ② 轨 3 推子顶：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 3 推子底
+  [PASS] ② 轨 3 推子底 ⇒ LEVEL=0（期望 0）
+  [PASS] ② 轨 3 推子底 ⇒ PARAM GLOBAL 25=0 == UI MIXER LEVEL=0（鼓轨电平是全局，不是 P_LEVEL）
+  [PASS] ② 轨 3 推子底 选中该轨 = 3
+  [PASS] ② 轨 3 推子底：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 轨 3 推子中点
+  [PASS] ② 轨 3 推子中点 ⇒ LEVEL=64（期望 (63, 64)）
+  [PASS] ② 轨 3 推子中点 ⇒ PARAM GLOBAL 25=64 == UI MIXER LEVEL=64（鼓轨电平是全局，不是 P_LEVEL）
+  [PASS] ② 轨 3 推子中点 选中该轨 = 3
+  [PASS] ② 轨 3 推子中点：其余三轨 level/mute/solo/armed 不变
+  [PASS] ② 鼓轨推子不改 ENG SNAP trk 3 level（p[P_LEVEL] 仍在 104）
+  [PASS] ② 轨 0 UI MIXER LEVEL=64 == ENG SNAP trk level=64
+  [PASS] ② 轨 1 UI MIXER LEVEL=64 == ENG SNAP trk level=64
+  [PASS] ② 轨 2 UI MIXER LEVEL=64 == ENG SNAP trk level=64
+  [PASS] ② 轨 3 UI MIXER LEVEL=64 == PARAM GLOBAL 25=64
+  [PASS] ③ 可见轨道上方边距 → 127
+  [PASS] ③ 上方边距钳位 LEVEL=127（期望 127）
+  [PASS] ③ 可见轨道下方边距 → 0
+  [PASS] ③ 下方边距钳位 LEVEL=0（期望 0）
+  [PASS] ③ 通道条间缝（页内、条外） TAP miss
+  [PASS] ③ 读数行 TAP miss
+  [PASS] ③ 推子带与按钮行之间 TAP miss
+  [PASS] ③ 按钮间空隙 TAP miss
+  [PASS] ③ 推子区外 4 次 TAP 后轨 1 电平仍 0（不改值）
+  [PASS] TAP MUTE track=0 → 1
+  [PASS] ④ 轨 0 TAP MUTE：ENG SNAP mute=1（期望 1）
+  [PASS] ④ 轨 0 TAP MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=0 → 0
+  [PASS] ④ 轨 0 回翻 MUTE：ENG SNAP mute=0（期望 0）
+  [PASS] ④ 轨 0 回翻 MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=0 → 1
+  [PASS] ④ 轨 0 TAP SOLO：ENG SNAP solo=1（期望 1）
+  [PASS] ④ 轨 0 TAP SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=0 → 0
+  [PASS] ④ 轨 0 回翻 SOLO：ENG SNAP solo=0（期望 0）
+  [PASS] ④ 轨 0 回翻 SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=1 → 1
+  [PASS] ④ 轨 1 TAP MUTE：ENG SNAP mute=1（期望 1）
+  [PASS] ④ 轨 1 TAP MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=1 → 0
+  [PASS] ④ 轨 1 回翻 MUTE：ENG SNAP mute=0（期望 0）
+  [PASS] ④ 轨 1 回翻 MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=1 → 1
+  [PASS] ④ 轨 1 TAP SOLO：ENG SNAP solo=1（期望 1）
+  [PASS] ④ 轨 1 TAP SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=1 → 0
+  [PASS] ④ 轨 1 回翻 SOLO：ENG SNAP solo=0（期望 0）
+  [PASS] ④ 轨 1 回翻 SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=2 → 1
+  [PASS] ④ 轨 2 TAP MUTE：ENG SNAP mute=1（期望 1）
+  [PASS] ④ 轨 2 TAP MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=2 → 0
+  [PASS] ④ 轨 2 回翻 MUTE：ENG SNAP mute=0（期望 0）
+  [PASS] ④ 轨 2 回翻 MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=2 → 1
+  [PASS] ④ 轨 2 TAP SOLO：ENG SNAP solo=1（期望 1）
+  [PASS] ④ 轨 2 TAP SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=2 → 0
+  [PASS] ④ 轨 2 回翻 SOLO：ENG SNAP solo=0（期望 0）
+  [PASS] ④ 轨 2 回翻 SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=3 → 1
+  [PASS] ④ 轨 3 TAP MUTE：ENG SNAP mute=1（期望 1）
+  [PASS] ④ 轨 3 TAP MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP MUTE track=3 → 0
+  [PASS] ④ 轨 3 回翻 MUTE：ENG SNAP mute=0（期望 0）
+  [PASS] ④ 轨 3 回翻 MUTE：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=3 → 1
+  [PASS] ④ 轨 3 TAP SOLO：ENG SNAP solo=1（期望 1）
+  [PASS] ④ 轨 3 TAP SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] TAP SOLO track=3 → 0
+  [PASS] ④ 轨 3 回翻 SOLO：ENG SNAP solo=0（期望 0）
+  [PASS] ④ 轨 3 回翻 SOLO：其余三轨 level/mute/solo/armed 不变
+  [PASS] ④ MUTE/SOLO 不选轨：selected_track 1 → 1
+  [PASS] ④b 无层键：1 / 5: KEY 回显 4/4 行、顺序一致
+  [PASS] ④b 无层键：1 / 5: 按下期间 layer_held=00/00（期望 0x00 → 0x00）
+  [PASS] ④b 无层键时 1 / 5 不改混音 前后一致
+  [PASS] ④b 无层键时 1 / 5 不改选轨 = 1
+  [PASS] ④b Alt+1..4: KEY 回显 10/10 行、顺序一致
+  [PASS] ④b Alt+1..4: 按下期间 layer_held=08/00（期望 0x08 → 0x00）
+  [PASS] ④b Alt+1 ⇒ 轨 0 mute 0 → 1（armed/solo 不变）
+  [PASS] ④b Alt+2 ⇒ 轨 1 mute 0 → 1（armed/solo 不变）
+  [PASS] ④b Alt+3 ⇒ 轨 2 mute 0 → 1（armed/solo 不变）
+  [PASS] ④b Alt+4 ⇒ 轨 3 mute 0 → 1（armed/solo 不变）
+  [PASS] ④b Alt+5..8: KEY 回显 10/10 行、顺序一致
+  [PASS] ④b Alt+5..8: 按下期间 layer_held=08/00（期望 0x08 → 0x00）
+  [PASS] ④b Alt+5 ⇒ 轨 0 solo 0 → 1（mute/armed 不变）
+  [PASS] ④b Alt+6 ⇒ 轨 1 solo 0 → 1（mute/armed 不变）
+  [PASS] ④b Alt+7 ⇒ 轨 2 solo 0 → 1（mute/armed 不变）
+  [PASS] ④b Alt+8 ⇒ 轨 3 solo 0 → 1（mute/armed 不变）
+  [PASS] ④b Alt+Ctrl 同按: KEY 回显 8/8 行、顺序一致
+  [PASS] ④b Alt+Ctrl 同按: 按下期间 layer_held=0C/00（期望 0x0c → 0x00）
+  [PASS] ④b Alt+Ctrl 同按：1 / 5 走 GLO（轨 0 mute 与 solo 翻转），不选轨
+  [PASS] ④b Alt+Ctrl 同按：选轨不变 = 1
+  [PASS] ④b Ctrl+3: KEY 回显 4/4 行、顺序一致
+  [PASS] ④b Ctrl+3: 按下期间 layer_held=04/00（期望 0x04 → 0x00）
+  [PASS] ④b Ctrl+3 ⇒ selected_track = 2
+  [PASS] ④b Ctrl+3 ⇒ focus_track = 2
+  [PASS] ④b Ctrl+1: KEY 回显 4/4 行、顺序一致
+  [PASS] ④b Ctrl+1: 按下期间 layer_held=04/00（期望 0x04 → 0x00）
+  [PASS] ④b Ctrl+1 ⇒ selected_track = 0
+  [PASS] ④b Ctrl+1 ⇒ focus_track = 0
+  [PASS] ④b Ctrl+4: KEY 回显 4/4 行、顺序一致
+  [PASS] ④b Ctrl+4: 按下期间 layer_held=04/00（期望 0x04 → 0x00）
+  [PASS] ④b Ctrl+4 ⇒ selected_track = 3
+  [PASS] ④b Ctrl+4 ⇒ focus_track = 3
+  [PASS] ④b Ctrl+2: KEY 回显 4/4 行、顺序一致
+  [PASS] ④b Ctrl+2: 按下期间 layer_held=04/00（期望 0x04 → 0x00）
+  [PASS] ④b Ctrl+2 ⇒ selected_track = 1
+  [PASS] ④b Ctrl+2 ⇒ focus_track = 1
+  [PASS] ④b SEL 层（Ctrl+1..4）不改混音 前后一致
+  [PASS] ④b 收口 GLO: KEY 回显 14/14 行、顺序一致
+  [PASS] ④b 收口 GLO: 按下期间 layer_held=08/00（期望 0x08 → 0x00）
+  [PASS] ④b 收口后四轨 mute/armed/solo 回基线 前后一致
+  [PASS] ④b 收口 SEL: KEY 回显 4/4 行、顺序一致
+  [PASS] ④b 收口 SEL: 按下期间 layer_held=04/00（期望 0x04 → 0x00）
+  [PASS] ④b 收口 selected_track = 1
+  [PASS] ④b 收口 last_note 回 60
+  [PASS] ④b 收口松键
+  [PASS] ④b 收口 last_note = 60
+  [PASS] ④b 收口 KEY PANIC
+  [PASS] ⑤ UI mixer
+  [PASS] TAP 标题 track=2
+  [PASS] STATE SNAP selected_track=2 = 2
+  [PASS] STATE SNAP focus_track=2 = 2
+  [PASS] ⑤ 标题 TAP 后仍在 MIXER
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] STATE SNAP focus_track=1 = 1
+  [PASS] ⑥ TAP EDIT（未选中轨 3）
+  [PASS] ⑥ EDIT 异步切 SOUND
+  [PASS] ⑥ EDIT 后 selected_track=3 = 3
+  [PASS] ⑥ EDIT 后 focus_track=3 = 3
+  [PASS] ⑥ 回 MIXER
+  [PASS] ⑥ 已选中轨 3 的 EDIT ⇒ TAP miss
+  [PASS] ⑥ EDIT miss 后仍 MIXER
+  [PASS] ⑥ ENTER: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑥ ENTER 进 SOUND
+  [PASS] ⑥ ENTER 后 selected_track=3 = 3
+  [PASS] ⑥ ENTER 后回 MIXER
+  [PASS] ⑥c UI mixer
+  [PASS] ⑥c 点击标题 track=2
+  [PASS] ⑥c 点击标题 ⇒ selected_track=2 = 2
+  [PASS] ⑥c 点击鼓轨推子顶
+  [PASS] ⑥c 点击鼓轨推子顶 ⇒ G_DRLVL=127（期望 127）
+  [PASS] ⑥c 点击推子选中轨 3 = 3
+  [PASS] ⑥c 点击后的 PARAM GLOBAL 25=127（64 → 127：写的是 song.g[25]）
+  [PASS] ⑥c 点击 MUTE track=1
+  [PASS] ⑥c 点击 MUTE ⇒ ENG SNAP mute=1（期望 1）
+  [PASS] ⑥c 再点 MUTE track=1
+  [PASS] ⑥c 再点 MUTE ⇒ mute 回 0
+  [PASS] ⑥c 点击按钮缝（无对象）
+  [PASS] ⑥c 按钮缝点击不改四轨 level/mute/armed/solo
+  [PASS] ⑥c 点击 EDIT track=1
+  [PASS] ⑥c 点击 EDIT 异步切 SOUND
+  [PASS] ⑥c EDIT 后 selected_track=1 = 1
+  [PASS] ⑥c 回 MIXER
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] ⑦ ←（0 → 3 环绕）: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ ← 环绕 selected_track=3 = 3
+  [PASS] ⑦ →（3 → 0 环绕）: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ → 环绕 selected_track=0 = 0
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] 写轨 0 电平 50
+  [PASS] ⑦ ↑: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ ↑ ⇒ LEVEL=51（期望 51）
+  [PASS] ⑦ ↓: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ ↓ ⇒ LEVEL=50（期望 50）
+  [PASS] ⑦ 推子顶（127）
+  [PASS] ⑦ ↑（已在 127）: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ 127 上钳位 ⇒ LEVEL=127（期望 127）
+  [PASS] ⑦ 推子底（0）
+  [PASS] ⑦ ↓（已在 0）: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ 0 下钳位 ⇒ LEVEL=0（期望 0）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] STATE SNAP focus_track=3 = 3
+  [PASS] 写全局 25 为 64
+  [PASS] ⑦ 鼓轨 ↑: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ 鼓轨 ↑ ⇒ G_DRLVL=65（期望 65）
+  [PASS] ⑦ 鼓轨 ↓: KEY 回显 2/2 行、顺序一致
+  [PASS] ⑦ 鼓轨 ↓ ⇒ G_DRLVL 回 64（期望 64）
+  [PASS] ⑧ UI step
+  [PASS] ⑧ UI transport（SEQ 组全建）
+  [PASS] ⑧ SEQ → UI mixer
+  [PASS] ⑧ 有序对 SEQ（STEP+TRANSPORT 全建）→ MIXER：池剩余=12452B（≥4,096）
+  [PASS] ⑧ MIXER 构建日志 池增量=7324B 预算=10240B 耗时=12ms（期望 0 < 增量 ≤ 10,240、≤100ms）
+  [PASS] ⑧ 热身 2 组后：UI mixer
+  [PASS] ⑧ 10 次 STEP↔MIXER 往返后 pool_free 变化 41888 → 41832（Δ=-56B，允许 |Δ| ≤ 128B）
+  [PASS] ⑧ 单次往返的最大池下降 96B ≤ 128B（无逐次增长）
+  [PASS] ⑨ UI mixer
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] 写轨 0 电平 104
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] STATE SNAP focus_track=1 = 1
+  [PASS] 写轨 1 电平 104
+  [PASS] TAP 标题 track=2
+  [PASS] STATE SNAP selected_track=2 = 2
+  [PASS] STATE SNAP focus_track=2 = 2
+  [PASS] 写轨 2 电平 104
+  [PASS] 写全局 25 为 100
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] 写轨 0 电平 64
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-mixer-20261203-202928-default.png  (1280x720 rgb565)
+  [PASS] ⑨ 默认帧：组签选中（MIXER）: (148,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ 默认帧：选中轨 0 标题（轨色蓝）: 区域 (28, 112, 316, 148) 内 (56, 120, 216)±16 像素 287（阈值 ≥100）
+  [PASS] ⑨ 默认帧：未选中轨 1 标题（UI_TEXT）: 区域 (340, 112, 628, 148) 内 (240, 244, 248)±16 像素 292（阈值 ≥100）
+  [PASS] ⑨ 默认帧：电平读数行（UI_TEXT）: 区域 (114, 152, 230, 176) 内 (240, 244, 248)±16 像素 45（阈值 ≥20）
+  [PASS] ⑨ 默认帧：推子轨道上段（UI_PANEL_HI）: (172,248) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ 默认帧：推子已选高度（UI_ACCENT）: (172,531) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ 默认帧：MUTE 按钮底（UI_PANEL_HI）: 区域 (24, 608, 112, 652) 内 (32, 40, 48)±10 像素 3606（阈值 ≥500）
+  [PASS] ⑨ 默认帧：轨 1 MUTE 按钮无 UI_ERROR 像素（实测 0）
+  [PASS] TAP MUTE track=1 → 1
+  [PASS] TAP SOLO track=2 → 1
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-mixer-20261203-202928-muted.png  (1280x720 rgb565)
+  [PASS] ⑨ 静音帧：轨 1 MUTE 按钮 UI_ERROR 像素 3538（≥500）
+  [PASS] ⑨ 静音帧：MUTED 文案（深色 UI_BG）: 区域 (336, 608, 424, 652) 内 (16, 20, 24)±16 像素 124（阈值 ≥60）
+  [PASS] ⑨ 静音帧：轨 2 SOLO 按钮 UI_ACCENT 像素 3602（≥500）
+  [PASS] TAP SOLO track=2 → 0
+  [PASS] TAP MUTE track=1 → 0
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] STATE SNAP focus_track=3 = 3
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-mixer-20261203-202928-editing.png  (1280x720 rgb565)
+  [PASS] ⑨ 编辑帧：选中轨 3 标题（轨色橙）: 区域 (964, 112, 1252, 148) 内 (224, 104, 24)±16 像素 265（阈值 ≥100）
+  [PASS] ⑨ 编辑帧：轨 3 EDIT 按钮 EDITING 文案: 区域 (1172, 612, 1252, 648) 内 (240, 244, 248)±16 像素 116（阈值 ≥20）
+  [PASS] ⑨ 编辑帧：轨 0 标题不再是选中色（UI_TEXT）: 区域 (28, 112, 316, 148) 内 (240, 244, 248)±16 像素 287（阈值 ≥100）
+  [PASS] ⑨ 编辑帧后仍在 MIXER
+  [PASS] 收口：UI mixer
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] 写轨 0 电平 104
+  [PASS] 收口：四轨 level/mute/solo 回入口值
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] STATE SNAP focus_track=0 = 0
+  [PASS] 收口：回入口页
+  [PASS] ⑩ LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F（场景自证）
+  [PASS] 收口：autosave 回入口开关
+  [PASS] R23 还原入口 palette=0
+  [PASS] R23 调色板回到入口：palette=0 theme_on=0（期望 0/0）
+  [PASS] R23 还原：settings 已落盘
+  [PASS] LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+[PASS] mixer: 全部断言与像素抽检通过

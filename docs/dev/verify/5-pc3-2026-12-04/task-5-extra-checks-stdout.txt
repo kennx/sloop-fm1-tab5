@@ -1,0 +1,21 @@
+  [fw] SCR
+  [fw] I (352453) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (369443) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [PASS] M6 前提：UI sound
+  [PASS] M6 前提：引擎选择器已打开
+  [PASS] M6：Sym+enter 未切换模式（mode=local）
+  [PASS] M6：选择器已被 ESC 同规则关闭
+  [PASS] M1 前提：SYNC MODE companion
+  [PASS] M1 前提：UI step
+  [PASS] M1 前提：STEP 格 TAP 被拒（CMD_TOGGLE_STEP）
+  [PASS] M1 前提：UI sound
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/docs/dev/verify/5-pc3-2026-12-04/inject-task-5-extra-20261203-204604-task-5-m1-hint-before.png  (1280x720 rgb565)
+  [PASS] M1：拒绝提示可见（UI_ERROR 像素 425 ≥ 20）
+  [PASS] M1：本地类命令 UI WINDOW 已执行
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/docs/dev/verify/5-pc3-2026-12-04/inject-task-5-extra-20261203-204604-task-5-m1-hint-after-window.png  (1280x720 rgb565)
+  [PASS] M1：提示未被本地类命令抹掉（UI_ERROR 像素 425 ≥ 20）
+  [PASS] 收口：SYNC MODE local
+  [PASS] 收口：LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F

@@ -1,0 +1,2 @@
+sound rc=0
+mixer rc=0

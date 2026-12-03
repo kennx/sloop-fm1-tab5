@@ -1,0 +1,1102 @@
+[2026-12-03T16:03:43.470048] CMD UI mixer
+UI mixer
+I (146099) sloop_ui: 页面构建 page=MIXER(1) 池增量=7504B 预算=10240B 池剩余=40788B 耗时=11ms
+I (146109) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:43.520344] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:43.721401] CMD TAP 484 130
+TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:43.772010] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:43.831674] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2533129E
+sloop>  [2026-12-03T16:03:43.882347] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:43.932766] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:43.983264] CMD TAP 172 130
+TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:44.033884] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:44.095050] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  [2026-12-03T16:03:44.147286] CMD SYNC MODE companion
+SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  [2026-12-03T16:03:44.198525] CMD ENG OUT
+ENG OUT
+ENG OUT muted=1
+sloop>  [2026-12-03T16:03:44.249160] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:44.309791] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:44.369858] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  [2026-12-03T16:03:44.420318] CMD SYNC MODE
+SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  [2026-12-03T16:03:44.470890] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:44.522277] CMD TAP 172 130
+TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:44.572601] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=1 coalesced=0 sent=1 acked=1 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:44.623417] CMD FM1 GET 0 1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=50
+sloop>  [2026-12-03T16:03:44.674421] CMD PARAM 1 70
+PARAM 1 70
+PARAM track=0 id=1 value=70 applied=0 min=0 max=127
+sloop>  [2026-12-03T16:03:44.725149] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:44.776573] CMD FM1 GET 0 1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=70
+sloop>  [2026-12-03T16:03:44.827327] CMD FM1 TRACKDUMP 0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=2 preset=2 p_count=71
+P0=64
+P1=70
+P2=90
+P3=105
+P4=75
+P5=0
+P6=0
+P7=0
+P8=-21
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=50
+P35=20
+P36=55
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=0
+P64=4
+P65=50
+P66=40
+P67=12
+P68=0
+P69=0
+P70=0
+sloop>  [2026-12-03T16:03:44.886260] CMD PARAM GLOBAL 0 100
+PARAM GLOBAL 0 100
+PARAM GLOBAL id=0 value=100 applied=132 min=40 max=240
+sloop>  [2026-12-03T16:03:44.936542] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=3 coalesced=0 sent=3 acked=3 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:44.986840] CMD FM1 GET 1 0
+FM1 GET 1 0
+FM1 GET scope=1 id=0 value=100
+sloop>  [2026-12-03T16:03:45.037435] CMD PARAM BATCH 2 71 3 72
+PARAM BATCH 2 71 3 72
+PARAM BATCH track=0 n=2 id=2 value=71 applied=112 id=3 value=72 applied=0
+sloop>  [2026-12-03T16:03:45.087882] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=5 coalesced=0 sent=5 acked=5 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:45.138474] CMD FM1 GET 0 2
+FM1 GET 0 2
+FM1 GET scope=0 id=2 value=71
+sloop>  [2026-12-03T16:03:45.239294] CMD FM1 GET 0 3
+FM1 GET 0 3
+FM1 GET scope=0 id=3 value=72
+sloop>  [2026-12-03T16:03:45.291493] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:45.348232] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  [2026-12-03T16:03:45.398640] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=5 coalesced=0 sent=5 acked=5 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:45.450048] PARAM/GLOBAL/BATCH PASS
+[2026-12-03T16:03:45.451766] CMD TAP 68 630
+TAP 68 630
+TAP 68,630 page=1 -> MIXER mute track=0 value=0
+sloop>  [2026-12-03T16:03:45.504354] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=6 coalesced=0 sent=6 acked=6 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:45.554665] CMD FM1 TRACKMIX 0
+FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=1
+sloop>  [2026-12-03T16:03:45.605317] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=100 section=- asked=- chain=0/0 mutes=0x1 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=143
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:45.660158] CMD TAP 68 630
+TAP 68 630
+TAP 68,630 page=1 -> MIXER mute track=0 value=0
+sloop>  [2026-12-03T16:03:45.710760] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=7 coalesced=0 sent=7 acked=7 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:45.761126] CMD FM1 TRACKMIX 0
+FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  [2026-12-03T16:03:45.811934] CMD TAP 172 630
+TAP 172 630
+TAP 172,630 page=1 -> MIXER solo track=0 value=0
+sloop>  [2026-12-03T16:03:45.862692] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=9 coalesced=0 sent=9 acked=9 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:45.922345] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=100 section=- asked=- chain=0/0 mutes=0x0 solos=0x1 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=143
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:45.977133] CMD TAP 172 630
+TAP 172 630
+TAP 172,630 page=1 -> MIXER solo track=0 value=0
+sloop>  [2026-12-03T16:03:46.027789] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=11 coalesced=0 sent=11 acked=11 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:46.078321] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=100 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=143
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:46.132808] CMD PARAM GLOBAL 25 90
+PARAM GLOBAL 25 90
+PARAM GLOBAL id=25 value=90 applied=100 min=0 max=127
+sloop>  [2026-12-03T16:03:46.183255] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=12 coalesced=0 sent=12 acked=12 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:46.233616] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:46.283979] CMD TAP 1108 130
+TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:46.334588] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=13 coalesced=0 sent=13 acked=13 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:46.385082] CMD TAP 1004 630
+TAP 1004 630
+TAP 1004,630 page=1 -> MIXER mute track=3 value=0
+sloop>  [2026-12-03T16:03:46.435967] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=14 coalesced=0 sent=14 acked=14 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:46.486329] CMD FM1 TRACKMIX 3
+FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=90 mute=1
+sloop>  [2026-12-03T16:03:46.536941] CMD TAP 1004 630
+TAP 1004 630
+TAP 1004,630 page=1 -> MIXER mute track=3 value=0
+sloop>  [2026-12-03T16:03:46.587281] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=15 coalesced=0 sent=15 acked=15 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:46.637688] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:46.689246] CMD TAP 172 130
+TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:46.739501] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=16 coalesced=0 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:46.789771] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:46.849405] MUTE/SOLO/DRUM PASS
+[2026-12-03T16:03:46.849425] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  [2026-12-03T16:03:46.899998] CMD UI sound
+UI sound
+I (149529) sloop_ui: 页面构建 page=SOUND(6) 池增量=7316B 预算=8704B 池剩余=36092B 耗时=10ms
+I (149539) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=15ms
+UI page=sound (6)
+sloop>  [2026-12-03T16:03:46.950350] CMD TAP 160 92
+TAP 160 92
+TAP 160,92 page=6 -> SOUND pick open row=0
+sloop>  [2026-12-03T16:03:47.251568] CMD UI SOUND PICK 5
+UI SOUND PICK 5
+UI SOUND PICK n=5 text="VOICE" current=0 x=176 y=408 w=928 h=32
+sloop>  [2026-12-03T16:03:47.553254] CMD TAP 640 424
+TAP 640 424
+TAP 640,424 page=6 -> SOUND pick engine=5 CMD_SET_ENGINE
+sloop>  [2026-12-03T16:03:47.654036] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=1 changed=0 reload=1 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=0 value=0
+sloop>  [2026-12-03T16:03:47.704353] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=1 version=354 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=2 level=64 mute=0 sel=1 p1=70 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=1 step_changed=0 live_polls=145 last=cmd=24 a0=5 a1=0 value=0
+sloop>  I (150379) fm1_state: 初载完成: sel=0 engine=5 preset=0 bpm=100 playing=0
+[2026-12-03T16:03:47.762099] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=382 info=yes p=71 g=50 loads=2 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=0 level=64 mute=0 sel=1 p1=85 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0I (150419) fm1_state: 初载完成: sel=0 engine=5 preset=0 bpm=100 playing=0
+ p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=1 step_changed=0 live_polls=146 last=cmd=24 a0=5 a1=0 value=0
+sloop>  [2026-12-03T16:03:47.850360] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=404 info=yes p=71 g=50 loads=3 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=0 level=64 mute=0 sel=1 p1=85 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=1 step_changed=0 live_polls=147 last=cmd=24 a0=5 a1=0 value=0
+sloop>  [2026-12-03T16:03:47.908865] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=1 changed=0 reload=1 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=0 value=0
+sloop>  [2026-12-03T16:03:47.959264] CMD UI sound
+UI sound
+UI page=sound (6)
+sloop>  [2026-12-03T16:03:48.009580] CMD TAP 512 92
+TAP 512 92
+TAP 512,92 page=6 -> SOUND pick open row=1
+sloop>  [2026-12-03T16:03:48.059952] CMD UI SOUND PICK 3
+UI SOUND PICK 3
+UI SOUND PICK n=3 text=" 4  808 SLIDE" current=0 x=176 y=344 w=928 h=32
+sloop>  [2026-12-03T16:03:48.311102] CMD TAP 640 360
+TAP 640 360
+TAP 640,360 page=6 -> SOUND pick preset=3 CMD_SET_PRESET
+sloop>  [2026-12-03T16:03:48.463003] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  [2026-12-03T16:03:48.513373] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=1 version=416 info=yes p=71 g=50 loads=3 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=85 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0I (151149) fm1_state: 初载完成: sel=0 engine=5 preset=3 bpm=100 playing=0
+ p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=2 step_changed=0 live_polls=147 last=cmd=24 a0=5 a1=3 value=0
+sloop>  I (151199) fm1_state: 初载完成: sel=0 engine=5 preset=3 bpm=100 playing=0
+[2026-12-03T16:03:48.606447] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=466 info=yes p=71 g=50 loads=5 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=95
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=2 step_changed=0 live_polls=149 last=cmd=24 a0=5 a1=3 value=0
+sloop>  [2026-12-03T16:03:48.664829] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=466 info=yes p=71 g=50 loads=5 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=95
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=2 step_changed=0 live_polls=149 last=cmd=24 a0=5 a1=3 value=0
+sloop>  [2026-12-03T16:03:48.722229] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:48.783241] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  [2026-12-03T16:03:48.833656] ENGINE/PRESET RELOAD PASS
+[2026-12-03T16:03:48.833675] RESTORE BEGIN
+[2026-12-03T16:03:48.833683] CMD UI mixer
+UI mixer
+I (151469) sloop_ui: 页面构建 page=MIXER(1) 池增量=7376B 预算=10240B 池剩余=35856B 耗时=10ms
+I (151469) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:48.884035] CMD TAP 172 130
+TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:49.085082] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=468 info=yes p=71 g=50 loads=5 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=95
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=2 step_changed=0 live_polls=149 last=cmd=24 a0=5 a1=3 value=0
+sloop>  [2026-12-03T16:03:49.143578] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  [2026-12-03T16:03:49.194345] CMD FM1 SET 1 20 2
+FM1 SET 1 20 2
+FM1 SET scope=1 id=20 value=0
+sloop>  [2026-12-03T16:03:49.244930] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=3 changed=0 reload=3 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=2 id=0 value=0
+sloop>  [2026-12-03T16:03:49.295620] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=476 info=yes p=71 g=50 loads=5 failed=0 step=none
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=95
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=3 step_changed=0 live_polls=149 last=cmd=24 a0=2 a1=0 value=0
+sloop>  I (151929) fm1_state: 初载完成: sel=0 engine=2 preset=0 bpm=100 playing=0
+[2026-12-03T16:03:49.353924] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=498 info=yes p=71 g=50 loads=6 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=0 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=5
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=3 step_changed=0 live_polls=150 last=cmd=24 a0=2 a1=0 value=0
+sloop>  [2026-12-03T16:03:49.411246] CMD SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=524 info=yes p=71 g=50 loads=7 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=0 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=5
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=3 step_changed=0 live_polls=151 last=cmd=24 a0=2 a1=0 value=0
+SYNC LOAD ok
+sloop>  [2026-12-03T16:03:49.488232] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=524 info=yes p=71 g=50 loads=7 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=0 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=5
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=3 step_changed=0 live_polls=151 last=cmd=24 a0=2 a1=0 value=0
+sloop>  [2026-12-03T16:03:49.545731] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=3 changed=0 reload=3 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=2 id=0 value=0
+sloop>  [2026-12-03T16:03:49.596165] CMD UI sound
+UI sound
+I (152229) sloop_ui: 页面构建 page=SOUND(6) 池增量=7100B 预算=8704B 池剩余=36028B 耗时=11ms
+I (152229) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=14ms
+UI page=sound (6)
+sloop>  [2026-12-03T16:03:49.646691] CMD TAP 512 92
+TAP 512 92
+TAP 512,92 page=6 -> SOUND pick open row=1
+sloop>  [2026-12-03T16:03:49.947986] CMD UI SOUND PICK 2
+UI SOUND PICK 2
+UI SOUND PICK n=2 text=" 3  SUB BASS" current=0 x=176 y=312 w=928 h=32
+sloop>  [2026-12-03T16:03:50.249230] CMD TAP 640 328
+TAP 640 328
+TAP 640,328 page=6 -> SOUND pick preset=2 CMD_SET_PRESET
+sloop>  [2026-12-03T16:03:50.400765] CMD FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=4 changed=0 reload=4 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=2 id=2 value=0
+sloop>  [2026-12-03T16:03:50.451253] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=1 version=538 info=yes p=71 g=50 loads=7 failed=0 step=none
+I (153089) fm1_state: 初载完成: sel=0 engine=2 preset=2 bpm=100 playing=0
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=5
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=4 step_changed=0 live_polls=152 last=cmd=24 a0=2 a1=2 value=0
+sloop>  I (153129) fm1_state: 初载完成: sel=0 engine=2 preset=2 bpm=100 playing=0
+[2026-12-03T16:03:50.541426] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=588 info=yes p=71 g=50 loads=9 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=1 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=4 step_changed=0 live_polls=154 last=cmd=24 a0=2 a1=2 value=0
+sloop>  [2026-12-03T16:03:50.599877] CMD SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=614 info=yes p=71 g=50 loads=10 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=1 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=90 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=100 g1=0 g25=90 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=4 step_changed=0 live_polls=155 last=cmd=24 a0=2 a1=2 value=0
+SYNC LOAD ok
+sloop>  [2026-12-03T16:03:50.675926] CMD FM1 SET 0 0 64
+FM1 SET 0 0 64
+FM1 SET scope=0 id=0 value=64
+sloop>  [2026-12-03T16:03:50.726415] CMD FM1 SET 0 1 50
+FM1 SET 0 1 50
+FM1 SET scope=0 id=1 value=50
+sloop>  [2026-12-03T16:03:50.776922] CMD FM1 SET 0 2 90
+FM1 SET 0 2 90
+FM1 SET scope=0 id=2 value=90
+sloop>  [2026-12-03T16:03:50.877511] CMD FM1 SET 0 3 105
+FM1 SET 0 3 105
+FM1 SET scope=0 id=3 value=105
+sloop>  [2026-12-03T16:03:50.978231] CMD FM1 SET 0 4 75
+FM1 SET 0 4 75
+FM1 SET scope=0 id=4 value=75
+sloop>  [2026-12-03T16:03:51.028802] CMD FM1 SET 0 5 0
+FM1 SET 0 5 0
+FM1 SET scope=0 id=5 value=0
+sloop>  [2026-12-03T16:03:51.129360] CMD FM1 SET 0 6 0
+FM1 SET 0 6 0
+FM1 SET scope=0 id=6 value=0
+sloop>  [2026-12-03T16:03:51.229901] CMD FM1 SET 0 7 0
+FM1 SET 0 7 0
+FM1 SET scope=0 id=7 value=0
+sloop>  [2026-12-03T16:03:51.330384] CMD FM1 SET 0 8 -21
+FM1 SET 0 8 -21
+FM1 SET scope=0 id=8 value=-21
+sloop>  [2026-12-03T16:03:51.380904] CMD FM1 SET 0 9 60
+FM1 SET 0 9 60
+FM1 SET scope=0 id=9 value=60
+sloop>  [2026-12-03T16:03:51.431498] CMD FM1 SET 0 10 0
+FM1 SET 0 10 0
+FM1 SET scope=0 id=10 value=0
+sloop>  [2026-12-03T16:03:51.481989] CMD FM1 SET 0 11 0
+FM1 SET 0 11 0
+FM1 SET scope=0 id=11 value=0
+sloop>  [2026-12-03T16:03:51.582546] CMD FM1 SET 0 12 0
+FM1 SET 0 12 0
+FM1 SET scope=0 id=12 value=0
+sloop>  [2026-12-03T16:03:51.683266] CMD FM1 SET 0 13 0
+FM1 SET 0 13 0
+FM1 SET scope=0 id=13 value=0
+sloop>  [2026-12-03T16:03:51.783921] CMD FM1 SET 0 14 0
+FM1 SET 0 14 0
+FM1 SET scope=0 id=14 value=0
+sloop>  [2026-12-03T16:03:51.834283] CMD FM1 SET 0 15 0
+FM1 SET 0 15 0
+FM1 SET scope=0 id=15 value=0
+sloop>  [2026-12-03T16:03:51.934885] CMD FM1 SET 0 16 0
+FM1 SET 0 16 0
+FM1 SET scope=0 id=16 value=0
+sloop>  [2026-12-03T16:03:52.035472] CMD FM1 SET 0 17 0
+FM1 SET 0 17 0
+FM1 SET scope=0 id=17 value=0
+sloop>  [2026-12-03T16:03:52.136117] CMD FM1 SET 0 18 2
+FM1 SET 0 18 2
+FM1 SET scope=0 id=18 value=2
+sloop>  [2026-12-03T16:03:52.186622] CMD FM1 SET 0 19 1
+FM1 SET 0 19 1
+FM1 SET scope=0 id=19 value=1
+sloop>  [2026-12-03T16:03:52.287165] CMD FM1 SET 0 20 64
+FM1 SET 0 20 64
+FM1 SET scope=0 id=20 value=64
+sloop>  [2026-12-03T16:03:52.387847] CMD FM1 SET 0 21 0
+FM1 SET 0 21 0
+FM1 SET scope=0 id=21 value=0
+sloop>  [2026-12-03T16:03:52.488426] CMD FM1 SET 0 22 127
+FM1 SET 0 22 127
+FM1 SET scope=0 id=22 value=127
+sloop>  [2026-12-03T16:03:52.538920] CMD FM1 SET 0 23 0
+FM1 SET 0 23 0
+FM1 SET scope=0 id=23 value=0
+sloop>  [2026-12-03T16:03:52.639794] CMD FM1 SET 0 24 0
+FM1 SET 0 24 0
+FM1 SET scope=0 id=24 value=0
+sloop>  [2026-12-03T16:03:52.740373] CMD FM1 SET 0 25 0
+FM1 SET 0 25 0
+FM1 SET scope=0 id=25 value=0
+sloop>  [2026-12-03T16:03:52.840926] CMD FM1 SET 0 26 0
+FM1 SET 0 26 0
+FM1 SET scope=0 id=26 value=0
+sloop>  [2026-12-03T16:03:52.941602] CMD FM1 SET 0 27 0
+FM1 SET 0 27 0
+FM1 SET scope=0 id=27 value=0
+sloop>  [2026-12-03T16:03:52.991982] CMD FM1 SET 0 28 0
+FM1 SET 0 28 0
+FM1 SET scope=0 id=28 value=0
+sloop>  [2026-12-03T16:03:53.092388] CMD FM1 SET 0 29 16
+FM1 SET 0 29 16
+FM1 SET scope=0 id=29 value=16
+sloop>  [2026-12-03T16:03:53.192888] CMD FM1 SET 0 30 2
+FM1 SET 0 30 2
+FM1 SET scope=0 id=30 value=2
+sloop>  [2026-12-03T16:03:53.243707] CMD FM1 SET 0 31 0
+FM1 SET 0 31 0
+FM1 SET scope=0 id=31 value=0
+sloop>  [2026-12-03T16:03:53.344310] CMD FM1 SET 0 32 101
+FM1 SET 0 32 101
+FM1 SET scope=0 id=32 value=101
+sloop>  [2026-12-03T16:03:53.444914] CMD FM1 SET 0 33 0
+FM1 SET 0 33 0
+FM1 SET scope=0 id=33 value=0
+sloop>  [2026-12-03T16:03:53.545472] CMD FM1 SET 0 34 50
+FM1 SET 0 34 50
+FM1 SET scope=0 id=34 value=50
+sloop>  [2026-12-03T16:03:53.646089] CMD FM1 SET 0 35 20
+FM1 SET 0 35 20
+FM1 SET scope=0 id=35 value=20
+sloop>  [2026-12-03T16:03:53.696596] CMD FM1 SET 0 36 55
+FM1 SET 0 36 55
+FM1 SET scope=0 id=36 value=55
+sloop>  [2026-12-03T16:03:53.797681] CMD FM1 SET 0 37 0
+FM1 SET 0 37 0
+FM1 SET scope=0 id=37 value=0
+sloop>  [2026-12-03T16:03:53.898357] CMD FM1 SET 0 38 0
+FM1 SET 0 38 0
+FM1 SET scope=0 id=38 value=0
+sloop>  [2026-12-03T16:03:53.998992] CMD FM1 SET 0 39 0
+FM1 SET 0 39 0
+FM1 SET scope=0 id=39 value=0
+sloop>  [2026-12-03T16:03:54.049432] CMD FM1 SET 0 40 0
+FM1 SET 0 40 0
+FM1 SET scope=0 id=40 value=0
+sloop>  [2026-12-03T16:03:54.151399] CMD FM1 SET 0 41 0
+FM1 SET 0 41 0
+FM1 SET scope=0 id=41 value=0
+sloop>  [2026-12-03T16:03:54.252139] CMD FM1 SET 0 42 0
+FM1 SET 0 42 0
+FM1 SET scope=0 id=42 value=0
+sloop>  [2026-12-03T16:03:54.352844] CMD FM1 SET 0 43 0
+FM1 SET 0 43 0
+FM1 SET scope=0 id=43 value=0
+sloop>  [2026-12-03T16:03:54.403254] CMD FM1 SET 0 44 40
+FM1 SET 0 44 40
+FM1 SET scope=0 id=44 value=40
+sloop>  [2026-12-03T16:03:54.503766] CMD FM1 SET 0 45 0
+FM1 SET 0 45 0
+FM1 SET scope=0 id=45 value=0
+sloop>  [2026-12-03T16:03:54.604269] CMD FM1 SET 0 46 1
+FM1 SET 0 46 1
+FM1 SET scope=0 id=46 value=1
+sloop>  [2026-12-03T16:03:54.704814] CMD FM1 SET 0 47 1
+FM1 SET 0 47 1
+FM1 SET scope=0 id=47 value=1
+sloop>  [2026-12-03T16:03:54.755131] CMD FM1 SET 0 48 127
+FM1 SET 0 48 127
+FM1 SET scope=0 id=48 value=127
+sloop>  [2026-12-03T16:03:54.855653] CMD FM1 SET 0 49 0
+FM1 SET 0 49 0
+FM1 SET scope=0 id=49 value=0
+sloop>  [2026-12-03T16:03:54.956224] CMD FM1 SET 0 50 0
+FM1 SET 0 50 0
+FM1 SET scope=0 id=50 value=0
+sloop>  [2026-12-03T16:03:55.056620] CMD FM1 SET 0 51 0
+FM1 SET 0 51 0
+FM1 SET scope=0 id=51 value=0
+sloop>  [2026-12-03T16:03:55.106920] CMD FM1 SET 0 52 0
+FM1 SET 0 52 0
+FM1 SET scope=0 id=52 value=0
+sloop>  [2026-12-03T16:03:55.207432] CMD FM1 SET 0 53 0
+FM1 SET 0 53 0
+FM1 SET scope=0 id=53 value=0
+sloop>  [2026-12-03T16:03:55.308141] CMD FM1 SET 0 54 64
+FM1 SET 0 54 64
+FM1 SET scope=0 id=54 value=64
+sloop>  [2026-12-03T16:03:55.409678] CMD FM1 SET 0 55 96
+FM1 SET 0 55 96
+FM1 SET scope=0 id=55 value=96
+sloop>  [2026-12-03T16:03:55.460352] CMD FM1 SET 0 56 96
+FM1 SET 0 56 96
+FM1 SET scope=0 id=56 value=96
+sloop>  [2026-12-03T16:03:55.561113] CMD FM1 SET 0 57 127
+FM1 SET 0 57 127
+FM1 SET scope=0 id=57 value=127
+sloop>  [2026-12-03T16:03:55.661691] CMD FM1 SET 0 58 0
+FM1 SET 0 58 0
+FM1 SET scope=0 id=58 value=0
+sloop>  [2026-12-03T16:03:55.762364] CMD FM1 SET 0 59 0
+FM1 SET 0 59 0
+FM1 SET scope=0 id=59 value=0
+sloop>  [2026-12-03T16:03:55.813206] CMD FM1 SET 0 60 0
+FM1 SET 0 60 0
+FM1 SET scope=0 id=60 value=0
+sloop>  [2026-12-03T16:03:55.913804] CMD FM1 SET 0 61 0
+FM1 SET 0 61 0
+FM1 SET scope=0 id=61 value=0
+sloop>  [2026-12-03T16:03:56.014300] CMD FM1 SET 0 62 0
+FM1 SET 0 62 0
+FM1 SET scope=0 id=62 value=0
+sloop>  [2026-12-03T16:03:56.114768] CMD FM1 SET 0 63 0
+FM1 SET 0 63 0
+FM1 SET scope=0 id=63 value=0
+sloop>  [2026-12-03T16:03:56.215337] CMD FM1 SET 0 64 4
+FM1 SET 0 64 4
+FM1 SET scope=0 id=64 value=4
+sloop>  [2026-12-03T16:03:56.265838] CMD FM1 SET 0 65 50
+FM1 SET 0 65 50
+FM1 SET scope=0 id=65 value=50
+sloop>  [2026-12-03T16:03:56.366507] CMD FM1 SET 0 66 40
+FM1 SET 0 66 40
+FM1 SET scope=0 id=66 value=40
+sloop>  [2026-12-03T16:03:56.467089] CMD FM1 SET 0 67 12
+FM1 SET 0 67 12
+FM1 SET scope=0 id=67 value=12
+sloop>  [2026-12-03T16:03:56.517421] CMD FM1 SET 0 68 0
+FM1 SET 0 68 0
+FM1 SET scope=0 id=68 value=0
+sloop>  [2026-12-03T16:03:56.618520] CMD FM1 SET 0 69 0
+FM1 SET 0 69 0
+FM1 SET scope=0 id=69 value=0
+sloop>  [2026-12-03T16:03:56.719132] CMD FM1 SET 0 70 0
+FM1 SET 0 70 0
+FM1 SET scope=0 id=70 value=0
+sloop>  [2026-12-03T16:03:56.819727] CMD FM1 SET 1 0 82
+FM1 SET 1 0 82
+FM1 SET scope=1 id=0 value=82
+sloop>  [2026-12-03T16:03:56.920351] CMD FM1 SET 1 25 99
+FM1 SET 1 25 99
+FM1 SET scope=1 id=25 value=99
+sloop>  [2026-12-03T16:03:56.970865] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=100 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=160
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:57.025414] CMD SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=20 coalesced=0 sent=20 acked=20 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  [2026-12-03T16:03:57.075787] CMD UI mixer
+UI mixer
+I (159709) sloop_ui: 页面构建 page=MIXER(1) 池增量=7364B 预算=10240B 池剩余=35808B 耗时=12ms
+I (159709) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:57.126200] CMD TAP 172 130
+TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:57.327169] CMD FM1 SET 0 40 0
+FM1 SET 0 40 0
+FM1 SET scope=0 id=40 value=0
+sloop>  [2026-12-03T16:03:57.378450] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:57.428778] CMD TAP 1108 130
+TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:57.479220] CMD FM1 SET 0 40 0
+FM1 SET 0 40 0
+FM1 SET scope=0 id=40 value=0
+sloop>  [2026-12-03T16:03:57.529871] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:57.580188] CMD TAP 1108 130
+TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:57.630491] CMD SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=658 info=yes p=71 g=50 loads=11 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=4 step_changed=0 live_polls=162 last=cmd=24 a0=2 a1=2 value=0
+SYNC LOAD ok
+sloop>  [2026-12-03T16:03:57.708415] CMD FM1 TRACKDUMP 0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=2 preset=2 p_count=71
+P0=64
+P1=50
+P2=90
+P3=105
+P4=75
+P5=0
+P6=0
+P7=0
+P8=-21
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=50
+P35=20
+P36=55
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=0
+P64=4
+P65=50
+P66=40
+P67=12
+P68=0
+P69=0
+P70=0
+sloop>  [2026-12-03T16:03:57.767238] CMD FM1 GET 1 0
+FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  [2026-12-03T16:03:57.817545] CMD FM1 GET 1 25
+FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  [2026-12-03T16:03:57.868419] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=162
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:57.922517] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=162
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:57.977164] CMD FM1 TRACKMIX 0
+FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  [2026-12-03T16:03:58.027834] CMD FM1 TRACKMIX 1
+FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=107 mute=0
+sloop>  [2026-12-03T16:03:58.081485] CMD FM1 TRACKMIX 2
+FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  [2026-12-03T16:03:58.132076] CMD FM1 TRACKMIX 3
+FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  [2026-12-03T16:03:58.183562] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=660 info=yes p=71 g=50 loads=11 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=4 step_changed=0 live_polls=163 last=cmd=24 a0=2 a1=2 value=0
+sloop>  [2026-12-03T16:03:58.241281] RESTORE PASS
+[2026-12-03T16:03:58.241344] CMD SYNC MODE local
+SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  [2026-12-03T16:03:58.291833] CMD ENG OUT
+ENG OUT
+ENG OUT muted=0
+sloop>  [2026-12-03T16:03:58.342451] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:58.402337] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  [2026-12-03T16:03:58.452875] CMD SYNC MODE
+SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  [2026-12-03T16:03:58.503746] CMD UI mixer
+UI mixer
+UI page=mixer (1)
+sloop>  [2026-12-03T16:03:58.554515] CMD TAP 484 130
+TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  [2026-12-03T16:03:58.604796] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  [2026-12-03T16:03:58.663153] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2533129E
+sloop>  [2026-12-03T16:03:58.713511] CMD ENG OUT
+ENG OUT
+ENG OUT muted=0
+sloop>  [2026-12-03T16:03:58.763967] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=163
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:58.818805] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=163
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:03:58.873261] TASK2 DEVICE PASS

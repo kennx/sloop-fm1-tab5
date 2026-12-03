@@ -355,6 +355,9 @@ static volatile bool s_frozen __attribute__((section(".noinit")));
  * 的快照之后，普通静态会被 selftest_restore() 抹成 NULL——结束时 quiesce(false)
  * 就永远不会执行，UI 定时器将永久停在暂停态。 */
 static bool (*s_quiesce_hook)(bool on) __attribute__((section(".noinit")));
+/* 输出静音（ADR-014 §3 联动模式）。同放 .noinit：模式在自检前后必须保持，否则自检收尾的
+ * 快照回滚会在联动模式下解除静音。冷启动未定义，由 sloop_core_init 显式清零。 */
+static volatile bool s_output_mute __attribute__((section(".noinit")));
 
 static inline void engine_lock(void)
 {
@@ -383,6 +386,7 @@ esp_err_t sloop_core_init(void)
     /* .noinit：冷启动内容未定义，必须显式清诊断冻结标志（否则写 API 可能全被丢弃） */
     s_frozen = false;
     s_quiesce_hook = NULL;
+    s_output_mute = false;
     memset(&ctl, 0, sizeof(ctl));
     if (s_engine_lock == NULL) {
         s_engine_lock = xSemaphoreCreateMutex();
@@ -449,6 +453,8 @@ void sloop_core_render(int32_t *block, uint32_t frames)
         mix_block(block + 2u * b, n);
     }
     engine_unlock();
+    /* 引擎照常推进（停止请求、声部释放），只在出口清零：块是立体声交错的 int32 对。 */
+    if (s_output_mute) memset(block, 0, frames * 2u * sizeof(int32_t));
 }
 
 void sloop_core_note(uint32_t track, uint32_t note, bool on)
@@ -477,6 +483,22 @@ void sloop_core_play(bool on)
     engine_lock();
     transport_req = on ? 1 : 2;
     engine_unlock();
+}
+
+void sloop_core_output_mute(bool on)
+{
+    engine_lock();
+    s_output_mute = on;
+    engine_unlock();
+}
+
+bool sloop_core_output_muted(void)
+{
+    bool muted;
+    engine_lock();
+    muted = s_output_mute;
+    engine_unlock();
+    return muted;
 }
 
 uint32_t sloop_core_rate(void)

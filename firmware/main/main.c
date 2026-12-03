@@ -23,6 +23,7 @@
 #include "esp_log.h"
 #include "fm1_ctrl_task.h"
 #include "fm1_state_task.h"
+#include "fm1_sync.h"
 #include "fm1_session.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -50,6 +51,7 @@ static void on_link(bool present, void *user)
     fm1_state_task_on_link(present);
 }
 
+static EXT_RAM_BSS_ATTR fm1_state_t s_link_snap; /* link_provider 的快照副本（状态锁内串行） */
 static void link_provider(state_link_t *out)
 {
     usb_fm1_status_t st;
@@ -90,6 +92,49 @@ static void link_provider(state_link_t *out)
     out->stray = stats.stray;
     out->events_total = stats.total;
     out->watch_on = stats.watch_on;
+    /* 5C-3：执行端投影（设备快照 + 同步请求队列）。两个工作壳都只做内存读、持锁极短；
+     * 任一未启动 ⇒ 对应字段保持清零（Device 页显示 0 / stale）。快照副本放 PSRAM 静态区：provider 在
+     * 状态锁内运行（串行），而调用它的 LVGL 任务栈放不下 ≈0.8KB 的临时副本。 */
+    out->snap_stale = true;
+    if (fm1_state_task_copy(&s_link_snap)) {
+        out->snap_valid = s_link_snap.valid;
+        out->snap_stale = s_link_snap.stale;
+    }
+    fm1_ctrl_stats_t ctrl;
+    size_t queue_len = 0;
+    if (fm1_ctrl_task_stats(&ctrl, &queue_len) == ESP_OK) {
+        out->queue_len = (uint32_t)queue_len;
+        out->enqueued = ctrl.enqueued;
+        out->acked = ctrl.acked;
+        out->timed_out = ctrl.timed_out;
+        out->dropped = ctrl.dropped;
+        out->dropped_on_disconnect = ctrl.dropped_on_disconnect;
+    }
+}
+
+static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;
+static EXT_RAM_BSS_ATTR sync_req_t s_exec_reqs[APP_STATE_PARAM_BATCH_MAX];
+
+static void executor_optimistic(fm1_state_t *snap, void *user)
+{
+    fm1_sync_optimistic(snap, user);
+}
+
+/* state_apply 持状态锁调用：快照/请求数组放 PSRAM，避免占用 input/LVGL 栈。 */
+static bool companion_executor(const edit_cmd_t *cmd, void *user)
+{
+    size_t n;
+
+    (void)user;
+    if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
+    n = fm1_sync_xlate(cmd, &s_exec_snap, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
+    if (n == 0) return false;
+    /* 一条命令可能翻成多条请求（非选中轨的换引擎/预置 = TRACK + SET）：整组预检、整组入队，
+     * 不会只下发前半截。 */
+    if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
+    if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
+    if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
+    return true;
 }
 
 static void log_hardware_summary(void)
@@ -198,6 +243,8 @@ void app_main(void)
             }
         }
     }
+    state_set_executor(companion_executor, NULL);
+
     /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link
      * （Device 页只读该投影）。UI 启动前注册，首个 tick 起即有投影；未注册时投影全零。 */
     state_set_link_provider(link_provider);

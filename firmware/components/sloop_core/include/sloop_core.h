@@ -67,6 +67,13 @@ esp_err_t sloop_core_tools(uint32_t action);
 void sloop_core_note(uint32_t track, uint32_t note, bool on);
 void sloop_core_hit(uint32_t kit, uint32_t lane, uint32_t velocity);
 void sloop_core_play(bool on);
+/* 输出静音（ADR-014 §3：联动模式下本地引擎不出声）。置位期间 sloop_core_render 照常跑
+ * 引擎——走带停止请求在块边界被消费、声部释放、参数锁还原，引擎状态与快照都不被改写——
+ * 只把送给 codec 的输出块清零。刻意不用逐轨 P_MUTE：它在 proj_capture（STORE LIVEHASH /
+ * 自动存档）里，会破坏「切换前后 LIVEHASH 相等」；也不碰 codec 的 mute（存储擦写会
+ * unmute；5E 的 FM-1 音频走同一 codec）。不进 LIVEHASH、不持久化；诊断冻结不影响本开关。 */
+void sloop_core_output_mute(bool on);
+bool sloop_core_output_muted(void);
 uint32_t sloop_core_rate(void);
 uint32_t sloop_core_frames(void);
 int sloop_core_selftest(const char *case_name);

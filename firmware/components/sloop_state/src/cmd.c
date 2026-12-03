@@ -1,5 +1,6 @@
-/* sloop_state 的 EditCmd 分发：执行端 = 本地引擎（sloop_core）。
- * 阶段 5 联动模式替换本文件的分发目标（FM-1 会话），AppState 与接口不变。 */
+/* sloop_state 的 EditCmd 分发。执行端由 app_state_t.mode 选择（ADR-014）：LOCAL ⇒ 本文件直接写
+ * 本地引擎（sloop_core）；COMPANION ⇒ state_apply 先交给注册的执行端回调，被接管的命令不写
+ * 本地引擎，没有映射的命令被拒绝。AppState 与接口不随模式变。 */
 #include "state_internal.h"
 
 #include <string.h>
@@ -898,11 +899,9 @@ static void cmd_bank(app_state_t *s, edit_cmd_type_t type, uint32_t slot)
     state_store_result(s, sloop_store_bank_put(slot, packed), false);
 }
 
-void state_apply(const edit_cmd_t *cmd)
+/* 本地执行端的分发（调用方持 state_lock；mode == LOCAL，或两模式都本地处理的命令）。 */
+static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
 {
-    if (cmd == NULL) return;
-    state_lock();
-    app_state_t *s = state_locked();
     switch (cmd->type) {
     case CMD_NOTE_ON: cmd_note(s, cmd->a, cmd->v, true); break;
     case CMD_NOTE_OFF: cmd_note(s, cmd->a, cmd->v, false); break;
@@ -982,8 +981,49 @@ void state_apply(const edit_cmd_t *cmd)
     case CMD_FILL_STEP: cmd_fill_step(s, cmd->v); break;
     default: break;
     }
+}
+
+/* 不经执行端、两模式都照常本地处理的命令：Tab5 设置/UI 局部态/诊断，不是 FM-1 会话编辑。 */
+static bool cmd_local_only(edit_cmd_type_t type)
+{
+    switch (type) {
+    case CMD_SETTINGS_SET:
+    case CMD_SET_WINDOW:
+    case CMD_SYS_BRIGHT:
+    case CMD_SYS_VOLUME:
+    case CMD_SYS_OUTPUT:
+    case CMD_SELFTEST_RUN: return true;
+    default: return false;
+    }
+}
+
+bool state_apply(const edit_cmd_t *cmd)
+{
+    if (cmd == NULL) return false;
+    state_lock();
+    app_state_t *s = state_locked();
+    bool to_local = true; /* 交给本地执行端（LOCAL，或两模式都本地处理的命令） */
+    bool applied = true;  /* 返回值：已应用（本地或被接管）/ 被拒绝 */
+    if (s->mode == APP_MODE_COMPANION && !cmd_local_only(cmd->type)) {
+        /* 联动：执行端在写本地引擎**之前**决定；回 true = 已接管（本地不写），回 false / 未注册
+         * ⇒ 拒绝，本地也不写。回调持状态锁运行（契约见 sloop_state.h）。 */
+        state_executor_t ex = state_executor_locked();
+        applied = ex.fn != NULL && ex.fn(cmd, ex.user);
+        to_local = false;
+        s->edit_rejected = applied ? 0u : 1u;
+        if (!applied) s->edit_rejected_type = (uint8_t)cmd->type;
+        if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) {
+            s->sound_status = applied ? APP_SOUND_STATUS_OK : APP_SOUND_STATUS_INVALID;
+        }
+    } else if (s->mode == APP_MODE_LOCAL) {
+        /* 只有 LOCAL 的编辑才清拒绝提示：COMPANION 下的本地类命令（settings/window/SYS…）
+         * 不是 FM-1 编辑，不能把上一次「不可用」的提示抹掉。 */
+        s->edit_rejected = 0u;
+    }
+    if (to_local) state_apply_local(s, cmd);
     /* 自动存档的「无输入 ≥2.5s」计时（上游 ui_input_ms）：任何一次编辑命令都算活动，
      * 与键盘/TAP 同一时间戳（state_now_ms）。只写时间戳，不取其它锁。 */
     sloop_store_note_activity(state_now_ms());
     state_unlock();
+    return applied;
 }

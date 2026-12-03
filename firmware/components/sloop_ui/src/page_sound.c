@@ -42,6 +42,12 @@
  * （存在且所在卡片没折叠）：上下文变化让它消失、或它所在的卡被折叠时，update 按 focus_resolve
  * 重指到扁平序里下一个可聚焦的槽。焦点与折叠位是页内 UI 局部态，跨组页面重建保留。
  * 写值只有一条路 sound_slot_cmd，它拒「槽状态说的不是此刻的选中轨/引擎」（换轨后下一拍之前）。
+ *
+ * 联动模式（5C-3，view.h）：本页读值（update 的副本、槽值/选中轨/引擎的窄读、描述符）都经执行端视图
+ * ——COMPANION 下是 FM-1 快照（引擎/锁定规则跟设备该轨的引擎，成员表仍是本地 sound_layout），本文件不出现
+ * mode 分支；编辑仍走 state_apply（被接管 ⇒ 下发 FM-1）。提示/读数行是拒绝与断线的提示位：联动下设备
+ * 快照不可用 ⇒ `FM-1 NOT CONNECTED`；最近一条命令被执行端拒绝（步进/音序等没有映射）⇒
+ * `NOT AVAILABLE IN COMPANION`；两者都顶替 ZOOM 读数，下一次被接管的编辑清除拒绝态。
  */
 #include "page_sound.h"
 
@@ -58,6 +64,7 @@
 #include "param_ids.h"
 #include "sound_layout.h"
 #include "theme.h"
+#include "view.h"
 
 /* 卡片/槽的绘制几何（内容坐标 = sound_layout.h；这里的量只在绘制与环带命中里用） */
 #define CARD_RADIUS      10
@@ -149,9 +156,11 @@ static EXT_RAM_BSS_ATTR lv_obj_t *s_sel_obj;    /* 选轨条 */
 static EXT_RAM_BSS_ATTR lv_obj_t *s_hint_obj;   /* 提示 / 读数行 */
 static EXT_RAM_BSS_ATTR int8_t s_sel_track_shown; /* 选轨条最近渲染的选中轨；-1 = 尚未 */
 static EXT_RAM_BSS_ATTR bool s_hint_zoom_shown; /* 读数行最近渲染的模式：true = ZOOM 读数 */
+static EXT_RAM_BSS_ATTR bool s_hint_notice_shown; /* 读数行最近渲染的是提示（拒绝 / 未连接） */
 static EXT_RAM_BSS_ATTR char s_readout_text[64]; /* 读数行文本：自用缓冲，不与 s_value_text 共用 */
-/* 读数行最近渲染的（焦点 / 值 / 模式 / 存在性 / 锁定态）：任一项变了才重写文本并失效 */
-typedef struct { uint16_t flat; int16_t value; bool zoom, shown, locked; } hint_key_t;
+/* 读数行最近渲染的（焦点 / 值 / 模式 / 存在性 / 锁定态 / 提示）：任一项变了才重写文本并失效 */
+enum { HINT_NOTICE_NONE = 0, HINT_NOTICE_STALE, HINT_NOTICE_REJECTED };
+typedef struct { uint16_t flat; int16_t value; bool zoom, shown, locked; uint8_t notice; } hint_key_t;
 static EXT_RAM_BSS_ATTR hint_key_t s_hint_shown;
 static EXT_RAM_BSS_ATTR bool s_hint_valid;
 
@@ -445,8 +454,8 @@ static void card_draw(lv_event_t *e)
  * 不写（拖动路径的锚点比对是同一条纪律）。 */
 static bool sound_slot_cmd(uint16_t flat, int16_t v, int16_t *applied)
 {
-    uint8_t selected = state_selected_track();
-    if (!s_ctx_valid || s_ctx.track != selected || s_ctx.engine != state_selected_engine()) {
+    uint8_t selected = sloop_ui_selected_track();
+    if (!s_ctx_valid || s_ctx.track != selected || s_ctx.engine != sloop_ui_selected_engine()) {
         return false;
     }
     sound_slot_state_t *sl = &s_slot[flat];
@@ -467,7 +476,10 @@ static bool sound_slot_cmd(uint16_t flat, int16_t v, int16_t *applied)
         cmd.v = (uint16_t)v;
     }
     state_apply(&cmd);
-    if (applied != NULL) *applied = m->scope == SLOOP_DESC_GLOBAL ? state_read_g(m->id) : state_read_p(m->id);
+    if (applied != NULL) {
+        *applied = m->scope == SLOOP_DESC_GLOBAL ? sloop_ui_global_value(m->id)
+                                                 : sloop_ui_param_value(selected, m->id);
+    }
     return true;
 }
 
@@ -516,7 +528,7 @@ static bool sound_handle_pressing(uint16_t flat, int32_t px, int32_t py)
     if (s_drag_flat != (int16_t)flat) return false;
     /* 键盘换轨/换引擎之后、下一拍清锚点之前（≤30ms）的窗口：锚点还是旧轨的，这一次拖动
      * 不得写进新轨——结束拖动，不写。 */
-    if (state_selected_track() != s_anchor_track || state_selected_engine() != s_anchor_engine) {
+    if (sloop_ui_selected_track() != s_anchor_track || sloop_ui_selected_engine() != s_anchor_engine) {
         s_drag_flat = -1;
         return false;
     }
@@ -727,7 +739,8 @@ static void sel_event_cb(lv_event_t *e)
     }
 }
 
-/* ZOOM 关：14pt 提示；ZOOM 开：焦点槽的 28pt 读数（文本在 update 里格式化进 s_readout_text） */
+/* ZOOM 关：14pt 提示；ZOOM 开：焦点槽的 28pt 读数；提示位（联动下被拒绝 / FM-1 未连接）：14pt
+ * UI_ERROR 文案（文本在 update 里格式化进 s_readout_text） */
 static void hint_draw(lv_event_t *e)
 {
     lv_layer_t *layer = lv_event_get_layer(e);
@@ -739,6 +752,10 @@ static void hint_draw(lv_event_t *e)
         return;
     }
     lv_area_t ta = {.x1 = a.x1, .y1 = a.y1 + 6, .x2 = a.x2, .y2 = a.y2};
+    if (s_hint_notice_shown) {
+        draw_text(layer, &lv_font_montserrat_14, UI_ERROR, LV_TEXT_ALIGN_LEFT, &ta, s_readout_text);
+        return;
+    }
     draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ta, SOUND_HINT_TEXT);
 }
 
@@ -781,7 +798,7 @@ static void resolve_slots(const sound_ctx_t *c, const sound_ctx_t *prev)
             bool ok = (m->gate == 0u || (!c->drum && c->engine == 0u)) &&
                       (m->scope == SLOOP_DESC_GLOBAL
                            ? sloop_core_desc(SLOOP_DESC_GLOBAL, 0, m->id, &d)
-                           : sloop_core_desc_track_live(c->track, m->id, &d)) &&
+                           : sloop_ui_desc_track(c->track, m->id, &d)) &&
                       d.label != NULL && d.label[0] != '\0' && (d.min != d.max || d.enum_count != 0u);
             bool locked = ok && c->drum && m->scope != SLOOP_DESC_GLOBAL && m->drum_ok == 0u;
             sound_slot_state_t *sl = &s_slot[flat];
@@ -827,6 +844,7 @@ lv_obj_t *page_sound_build(lv_obj_t *parent)
     lv_obj_set_ext_draw_size(s_hint_obj, 4);
     lv_obj_add_event_cb(s_hint_obj, hint_draw, LV_EVENT_DRAW_MAIN, NULL);
     s_hint_zoom_shown = false;
+    s_hint_notice_shown = false;
     s_hint_valid = false;
 
     s_scroll_obj = make_plain(parent);
@@ -936,18 +954,30 @@ void page_sound_update(const app_state_t *st, bool bank_visible)
     bool fshown = fs != NULL && fs->shown;
     bool flocked = fs != NULL && (fs->locked ||
                                   (sound_layout_slot_locate(focus, &fcard, &fslot) && collapsed_bit(fcard)));
+    /* 提示位：联动下设备快照不可用 ⇒ 未连接；最近一条命令被拒绝（执行端没有映射 / 设备不可写）⇒
+     * 联动下不可用。LOCAL 下 edit_rejected 不显示（模式切换不清该位，文案对 LOCAL 无意义）。 */
+    uint8_t notice = sloop_ui_view_stale() ? HINT_NOTICE_STALE
+                   : (st->mode == APP_MODE_COMPANION && st->edit_rejected) ? HINT_NOTICE_REJECTED
+                                                                           : HINT_NOTICE_NONE;
     if (!s_hint_valid || s_hint_shown.flat != focus || s_hint_shown.value != fval ||
-        s_hint_shown.zoom != zoom || s_hint_shown.shown != fshown || s_hint_shown.locked != flocked) {
+        s_hint_shown.zoom != zoom || s_hint_shown.shown != fshown || s_hint_shown.locked != flocked ||
+        s_hint_shown.notice != notice) {
         s_hint_shown.flat = focus;
         s_hint_shown.value = fval;
         s_hint_shown.zoom = zoom;
         s_hint_shown.shown = fshown;
         s_hint_shown.locked = flocked;
+        s_hint_shown.notice = notice;
         s_hint_valid = true;
-        /* ZOOM 关的静态提示只画一次；从读数切回提示时再失效一次 */
-        if (zoom || s_hint_zoom_shown) {
-            s_hint_zoom_shown = zoom;
-            if (zoom) {
+        /* ZOOM 关的静态提示只画一次；从读数/提示切回提示时再失效一次 */
+        if (zoom || notice != HINT_NOTICE_NONE || s_hint_zoom_shown || s_hint_notice_shown) {
+            s_hint_zoom_shown = zoom && notice == HINT_NOTICE_NONE;
+            s_hint_notice_shown = notice != HINT_NOTICE_NONE;
+            if (notice == HINT_NOTICE_STALE) {
+                snprintf(s_readout_text, sizeof(s_readout_text), "%s", "FM-1 NOT CONNECTED");
+            } else if (notice == HINT_NOTICE_REJECTED) {
+                snprintf(s_readout_text, sizeof(s_readout_text), "%s", "NOT AVAILABLE IN COMPANION");
+            } else if (zoom) {
                 if (fshown && !flocked) {
                     char value[24];
                     knob_format_value(&fs->desc, fs->value, value, sizeof(value));
@@ -1181,8 +1211,9 @@ bool page_sound_adjust_value(int8_t delta, int16_t *applied)
     uint8_t card, slot;
     if (!sound_layout_slot_locate(flat, &card, &slot)) return false;
     const sound_slot_t *m = &k_sound_cards[card].slots[slot];
-    /* 窄读当前值（输入任务里没有状态副本）；越界由引擎钳位，同参数页的 param_step */
-    int16_t v = m->scope == SLOOP_DESC_GLOBAL ? state_read_g(m->id) : state_read_p(m->id);
+    /* 窄读当前值（输入任务里没有状态副本；联动模式下取设备快照）；越界由引擎/设备钳位，同参数页的 param_step */
+    int16_t v = m->scope == SLOOP_DESC_GLOBAL ? sloop_ui_global_value(m->id)
+                                              : sloop_ui_param_value(sloop_ui_selected_track(), m->id);
     return sound_slot_cmd(flat, (int16_t)(v + delta), applied);
 }
 

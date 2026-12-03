@@ -1,0 +1,7 @@
+fun5: 3840B  fmt=5 sel=2 bpm=105 t0=0/3
+fun4: 3112B  fmt=4 sel=1 bpm=111 t0=0/3
+fun1: 688B  fmt=1 sel=0 bpm=123 t0=7/5
+写入 /tmp/t5/fixtures/（expected.json: 62 项）
+[host-check] fun5: 62 项与上游 project.c 一致
+[host-check] fun4: 62 项与上游 project.c 一致
+[host-check] fun1: 62 项与上游 project.c 一致

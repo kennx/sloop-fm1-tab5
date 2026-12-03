@@ -1,0 +1,116 @@
+  [fw] SCR
+  [fw] I (892408) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (914768) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (949888) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (966928) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (999338) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (1016838) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] A: boot default SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（期望 local / valid=1 / stale=0）
+  [PASS] A: LOCAL: ENG OUT muted=0
+  [PASS] A: FM-1 link ready, proto 12
+  [PASS] B: capture written fm1-orig-20261203-165430.txt (sel=3 T0 engine=2 preset=2 BPM=82 DRLVL=99 mix=[(64, 0), (107, 0), (104, 0), (99, 0)])
+  [PASS] C: UI device
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-165430-device-local.png  (1280x720 rgb565)
+  [PASS] C: mode button fill = accent (left of the label): (1000,611) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] C: mode button label ink (UI_BG on accent): 区域 (968, 584, 1252, 640) 内 (16, 20, 24)±16 像素 246（阈值 ≥20）
+  [PASS] C: MODE row text: 区域 (48, 576, 900, 612) 内 (240, 244, 248)±16 像素 238（阈值 ≥20）
+  [PASS] C: hint 'FM-1 CONNECTED - SWITCH?' (accent): 区域 (48, 612, 900, 648) 内 (224, 176, 40)±16 像素 481（阈值 ≥20）
+  [PASS] C: SYNC row (dim): 区域 (48, 648, 1280, 684) 内 (144, 148, 160)±16 像素 657（阈值 ≥20）
+  [PASS] C: SNAP row (dim): 区域 (48, 684, 900, 720) 内 (144, 148, 160)±16 像素 193（阈值 ≥20）
+  [PASS] C: UI DEVICE mode/snap/queue projection
+  [PASS] D: SYNC MODE companion
+  [PASS] D: COMPANION: ENG OUT muted=1
+  [PASS] D: local ENG SNAP unchanged by the switch
+  [PASS] D: LIVEHASH 2DC52C3F == entry 2DC52C3F in companion
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-165430-device-companion.png  (1280x720 rgb565)
+  [PASS] D: MODE row text (accent in companion): 区域 (48, 576, 900, 612) 内 (224, 176, 40)±16 像素 375（阈值 ≥20）
+  [PASS] D: hint row has no SWITCH? text in companion (accent px 0)
+  [PASS] D: button label ink (UI_BG): 区域 (968, 584, 1252, 640) 内 (16, 20, 24)±16 像素 109（阈值 ≥20）
+  [PASS] E: UI sound
+  [PASS] E: BPM slot shows FM-1 BPM 82 (FM1 GET 1 0 = 82; local is 132)
+  [PASS] E: TAP track cell 1 (→ device TRACK 0)
+  [PASS] E: FM-1 selected track = 0 (TRACK 27 via executor)
+  [PASS] E: Sound dashboard after select: 86 present slots
+  [PASS] E: 7 TRACK slots page value == FM1 GET (mismatches [])
+  [PASS] E: engine-slot labels follow FM-1 engine 2 (mismatches [])
+  [PASS] E: picker closed
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-165430-sound-companion.png  (1280x720 rgb565)
+  [PASS] F: knob press accepted in the ring band (value)
+  [PASS] F: slot drag ATK: FM1 GET 50 → 8, page 8
+  [PASS] F: queue stats after drag (no timeout/drop)
+  [PASS] G: UI mixer
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-165430-mixer-companion.png  (1280x720 rgb565)
+  [PASS] G: fader TAP → MIXER level
+  [PASS] G: FM1 TRACKMIX 0 level=114 == fader value 114
+  [PASS] G: UI MIXER LEVEL 0 == FM-1 level
+  [PASS] G: MUTE TAP
+  [PASS] G: FM1 TRACKMIX 0 mute=1 (level kept 114)
+  [PASS] G: MUTE TAP again
+  [PASS] G: SOLO TAP
+  [PASS] G: FM-1 LIVE solos=0x1 after SOLO TAP
+  [PASS] G: SOLO TAP again
+  [PASS] G: FM-1 LIVE solos=0x0 after second SOLO TAP
+  [PASS] G: drum fader → G_DRLVL: FM1 GET 1 25 = 64 == fader 64 (orig 99)
+  [PASS] G: queue after mixer gestures
+  [PASS] H: reselect track 0
+  [PASS] H: FM-1 selected track back to 0
+  [PASS] H: open engine picker
+  [PASS] H: pick engine
+  [PASS] H: RELOAD push observed after CMD_SET_ENGINE: push reload 4→5, loads 11→13
+  [PASS] H: FM1 TRACKDUMP 0 engine=5 == 5 (VOICE)
+  [PASS] H: page followed the RELOAD push: engine-slot labels now 8 differ from engine 2's (e.g. [(('0', 63), 'WAVE', 'VOWL', 0), (('0', 64), 'WAVE2', 'VOWL2', 0), (('0', 65), 'DCW', 'TALK', 0)])
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-165430-sound-engine-picked.png  (1280x720 rgb565)
+  [PASS] H: open preset picker
+  [PASS] H: pick preset
+  [PASS] H: RELOAD push observed after CMD_SET_PRESET: push reload 5→6
+  [PASS] H: FM1 TRACKDUMP 0 preset=3 == 3
+  [PASS] H: picker closed after pick
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-165430-sound-rejected.png  (1280x720 rgb565)
+  [PASS] I: hint line shows rejection notice (UI_ERROR px 425 in (16, 118, 700, 144))
+  [PASS] I: local engine still stopped after rejected PLAY
+  [PASS] J: UI device (companion)
+  [PASS] J: Device button TAP → MODE local
+  [PASS] J: after button TAP SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] J: LOCAL after button: ENG OUT muted=0
+  [PASS] J: TAP outside the button still misses
+  [PASS] J: Sym+enter batch: layer_held=['01', '00'] keys=[('down', '0x30'), ('down', '0x3d'), ('up', '0x3d'), ('up', '0x30')]
+  [PASS] J: Sym+enter → {'mode': 'companion', 'valid': 1, 'stale': 0, 'queue': 0}, ENG OUT muted=1
+  [PASS] J: Sym+enter again → {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}, ENG OUT muted=0
+  [PASS] J: Sym+enter on the Sound page → {'mode': 'companion', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] J: bare ENTER on DEVICE → {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] J: bare ENTER on DEVICE again → {'mode': 'companion', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] J: Device button TAP → MODE local (second round)
+  [PASS] J: SYNC MODE local after second button TAP
+  [PASS] J: SYNC MODE (no arg) echoes local
+  [PASS] J: LIVEHASH 2DC52C3F == entry 2DC52C3F after the round-trips
+  [PASS] J: local ENG SNAP unchanged after the round-trips
+  [PASS] restore: open engine picker
+  [PASS] restore: engine row
+  [PASS] restore: open preset picker
+  [PASS] restore: preset row
+  [PASS] restore: select track 0
+  [PASS] restore: UI sound
+  [PASS] restore: selection
+  [PASS] restore: SYNC LOAD
+  [PASS] restore: FM-1 restored and verified (4×TRACKDUMP 71 params, TRACKMIX×4, LIVE sel/mutes/solos, GET scope1×50) mismatches=[]
+  [PASS] K: LIVEHASH 2DC52C3F == entry 2DC52C3F at the end (LOCAL)
+  [PASS] K: local ENG SNAP == entry at the end
+  [PASS] K: ENG OUT muted=0 in LOCAL at the end
+  [PASS] K: back to the entry page
+  [PASS] R23 还原入口 palette=0
+  [PASS] R23 调色板回到入口：palette=0 theme_on=0（期望 0/0）
+  [PASS] R23 还原：settings 已落盘
+task3: failures=0

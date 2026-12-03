@@ -40,6 +40,7 @@ uint32_t state_now_ms(void)
 
 static app_state_t s_state;
 static bool s_inited;
+static state_executor_t s_executor; /* 联动模式的执行端（state_set_executor 注册；HOST_TEST 下随 state_init 清零） */
 
 app_state_t *state_locked(void)
 {
@@ -159,6 +160,8 @@ void state_init(void)
     s_state.window.bank = 0;
     s_state.window.window_start = 0;
     s_state.window.window_len = APP_STATE_STEPS;
+    s_executor.fn = NULL; /* host：每个用例一份干净的执行端注册表（设备：只在此处清一次） */
+    s_executor.user = NULL;
     s_inited = true;
 }
 
@@ -410,4 +413,83 @@ void state_refresh_locked(void)
     state_refresh_settings_locked();
     state_refresh_sys_locked();
     state_refresh_sound_locked();
+}
+
+/* ---- 5C-3 Task 1：执行端注册与双模式切换（ADR-014） -----------------------------
+ * 执行端只是注册表：分派在 cmd.c 的 state_apply。切换动作在状态锁内调引擎（锁序 state →
+ * engine，与编辑命令一致）；两段都是纯数据函数（投影 ↔ 记录），引擎调用集中在 state_set_mode。 */
+state_executor_t state_executor_locked(void)
+{
+    return s_executor;
+}
+
+void state_set_executor(state_executor_fn fn, void *user)
+{
+    state_lock();
+    s_executor.fn = fn;
+    s_executor.user = user;
+    state_unlock();
+}
+
+/* 冻结记录 ← 投影（持锁）。 */
+static void local_session_capture(app_state_t *s)
+{
+    s->local.was_playing = s->core.playing;
+    s->local.selected_track = s->core.selected_track;
+    for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
+        s->local.mute[k] = s->core.trk[k].mute;
+        s->local.solo[k] = s->core.trk[k].solo;
+    }
+}
+
+/* 投影 ← 冻结记录（持锁）。 */
+static void local_session_restore(app_state_t *s)
+{
+    for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
+        s->core.trk[k].mute = s->local.mute[k];
+        s->core.trk[k].solo = s->local.solo[k];
+    }
+    s->core.selected_track = s->local.selected_track;
+    if (s->core.selected_track < APP_STATE_TRACKS) s->focus_track = s->core.selected_track;
+}
+
+void state_set_mode(app_mode_t mode)
+{
+    if (mode != APP_MODE_LOCAL && mode != APP_MODE_COMPANION) return;
+    state_lock();
+    app_state_t *s = state_locked();
+    if (s->mode == mode) {
+        state_unlock();
+        return;
+    }
+    if (mode == APP_MODE_COMPANION) {
+        /* 先静音再停走带：切换的这一刻起本地不得出声。停止请求在下一音频块被消费（seq_stop：
+         * 释放声部、还原参数锁），投影立即反映（与 cmd_play 同口径）。即使已停止也发：若有一个
+         * 待消费的启动请求，这里把它取消掉——ENG SNAP playing 在联动期间恒 0。 */
+        local_session_capture(s);
+        sloop_core_output_mute(true);
+        sloop_core_play(false);
+        s->core.playing = false;
+    } else {
+        /* 记录经引擎写入口落回（正常情况下与现值相同）；解除静音；走带保持停止（ADR-014 §4）。 */
+        uint8_t solo = 0;
+        for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
+            sloop_core_set_mute(k, s->local.mute[k] != 0u);
+            if (s->local.solo[k] != 0u) solo |= (uint8_t)(1u << k);
+        }
+        sloop_core_set_solo(solo);
+        sloop_core_select(s->local.selected_track);
+        local_session_restore(s);
+        sloop_core_output_mute(false);
+    }
+    s->mode = mode;
+    state_unlock();
+}
+
+app_mode_t state_mode(void)
+{
+    state_lock();
+    app_mode_t mode = s_state.mode;
+    state_unlock();
+    return mode;
 }

@@ -26,8 +26,8 @@
  * 下一轮重载；初载期间链路事件（s_link_seq 变了）⇒ 数据可能跨了两段链路，直接 mark_stale。
  * 快照的写入（apply_* / begin_load / end_load / push）都在 s_mux 内，请求期间不持锁（最长 400ms）；push 回调
  * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）全程持 s_mux
- * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 只读：不发 SET、
- * 不发 LIVE op≠0。
+ * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 链路只读：不发
+ * SET、不发 LIVE op≠0；快照的另一个写入者 fm1_state_task_mutate() 也只写内存。
  */
 #include "fm1_state_task.h"
 
@@ -354,6 +354,31 @@ bool fm1_state_task_copy(fm1_state_t *out)
     ok = fm1_state_copy(&s_state, out);
     xSemaphoreGive(s_mux);
     return ok;
+}
+
+bool fm1_state_task_mutate(fm1_state_mutate_fn fn, void *user)
+{
+    TaskHandle_t task = NULL;
+    bool reload;
+
+    if (fn == NULL || !lock_started()) return false;
+    fn(&s_state, user);
+    reload = s_state.need_reload;
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (reload && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return true;
+}
+
+void fm1_state_task_request_reload(void)
+{
+    TaskHandle_t task = NULL;
+
+    if (!lock_started()) return;
+    fm1_state_request_reload(&s_state);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
 }
 
 esp_err_t fm1_state_task_load(fm1_state_load_step_t *step)

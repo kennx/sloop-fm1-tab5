@@ -1,0 +1,95 @@
+SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=558
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  TAP 160 92
+TAP 160,92 page=6 -> SOUND pick open row=0
+sloop>  UI SOUND PICK 12
+UI SOUND PICK n=12 text="BOOMBAP" current=0 x=176 y=536 w=928 h=32
+sloop>  TAP 640 552
+TAP 640,552 page=6 -> SOUND pick kit=12 CMD_SET_PARAM
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  

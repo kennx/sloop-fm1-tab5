@@ -1,0 +1,76 @@
+  [fw] SCR
+  [fw] I (351498) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (373638) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (408348) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (427318) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [fw] SCR
+  [fw] I (462698) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+  [PASS] A: boot default SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（期望 local / valid=1 / stale=0）
+  [PASS] A: LOCAL: ENG OUT muted=0
+  [PASS] A: FM-1 link ready, proto 12
+  [PASS] B: capture written fm1-orig-20261203-164529.txt (sel=3 T0 engine=2 preset=2 BPM=82 DRLVL=99 mix=[(64, 0), (107, 0), (104, 0), (99, 0)])
+  [PASS] C: UI device
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-164529-device-local.png  (1280x720 rgb565)
+  [FAIL] C: mode button fill = accent: (1108,611) 实测 (48,96,64) ≠ 期望 (224,176,40)（容差 16，差 R-176 G-80 B+24）
+  [PASS] C: mode button label ink (UI_BG on accent): 区域 (968, 584, 1252, 640) 内 (16, 20, 24)±16 像素 246（阈值 ≥20）
+  [PASS] C: MODE row text: 区域 (48, 576, 900, 612) 内 (240, 244, 248)±16 像素 238（阈值 ≥20）
+  [FAIL] C: hint 'FM-1 CONNECTED - SWITCH?' (accent): 区域 (48, 612, 900, 648) 内 (224, 176, 40)±16 像素 0（阈值 ≥20）
+  [FAIL] C: SYNC row (dim): 区域 (48, 648, 1280, 684) 内 (144, 148, 160)±16 像素 0（阈值 ≥20）
+  [FAIL] C: SNAP row (dim): 区域 (48, 684, 900, 720) 内 (144, 148, 160)±16 像素 0（阈值 ≥20）
+  [PASS] C: UI DEVICE mode/snap/queue projection
+  [PASS] D: SYNC MODE companion
+  [PASS] D: COMPANION: ENG OUT muted=1
+  [PASS] D: local ENG SNAP unchanged by the switch
+  [PASS] D: LIVEHASH 2DC52C3F == entry 2DC52C3F in companion
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-164529-device-companion.png  (1280x720 rgb565)
+  [FAIL] D: MODE row text (accent in companion): 区域 (48, 576, 900, 612) 内 (224, 176, 40)±16 像素 0（阈值 ≥20）
+  [PASS] D: hint row has no SWITCH? text in companion (accent px 0)
+  [PASS] D: button label ink (UI_BG): 区域 (968, 584, 1252, 640) 内 (16, 20, 24)±16 像素 109（阈值 ≥20）
+  [PASS] E: UI sound
+  [PASS] E: BPM slot shows FM-1 BPM 82 (FM1 GET 1 0 = 82; local is 132)
+  [PASS] E: TAP track cell 1 (→ device TRACK 0)
+  [PASS] E: FM-1 selected track = 0 (TRACK 27 via executor)
+  [PASS] E: Sound dashboard after select: 86 present slots
+  [PASS] E: 7 TRACK slots page value == FM1 GET (mismatches [])
+  [PASS] E: engine-slot labels follow FM-1 engine 2 (mismatches [])
+  [PASS] E: picker closed
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-164529-sound-companion.png  (1280x720 rgb565)
+  [FAIL] F: knob press accepted in the ring band (ring band)
+  [FAIL] F: slot drag ATK: FM1 GET 50 → 50, page None
+  [PASS] F: queue stats after drag (no timeout/drop)
+  [PASS] G: UI mixer
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-164529-mixer-companion.png  (1280x720 rgb565)
+  [PASS] G: fader TAP → MIXER level
+  [PASS] G: FM1 TRACKMIX 0 level=114 == fader value 114
+  [PASS] G: UI MIXER LEVEL 0 == FM-1 level
+  [PASS] G: MUTE TAP
+  [PASS] G: FM1 TRACKMIX 0 mute=1 (level kept 114)
+  [PASS] G: MUTE TAP again
+  [PASS] G: SOLO TAP
+  [PASS] G: FM-1 LIVE solos=0x1 after SOLO TAP
+  [PASS] G: SOLO TAP again
+  [PASS] G: FM-1 LIVE solos=0x0 after second SOLO TAP
+  [PASS] G: drum fader → G_DRLVL: FM1 GET 1 25 = 64 == fader 64 (orig 99)
+  [PASS] G: queue after mixer gestures
+  [PASS] H: open engine picker
+  [FAIL] H: pick engine（响应未匹配，见日志）
+  [FAIL] H: RELOAD push observed after CMD_SET_ENGINE: push reload 0→0, loads 1→1
+  [FAIL] H: FM1 TRACKDUMP 0 engine=2 == 5 (808)
+  [PASS] H: page followed the RELOAD push: engine-slot labels now 1 differ from engine 2's (e.g. [(('0', 63), 'WAVE', 'KIT', 5)])
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task3-20261203-164529-sound-engine-picked.png  (1280x720 rgb565)
+  [FAIL] H: open preset picker（响应未匹配，见日志）
+  [FAIL] aborted: UI SOUND PICK 3 回显异常：'UI SOUND PICK 3\r\nUI ERR sound (not_built)\r\nCommand returned non-zero error code: 0x1 (ERROR)\r\nsloop>'
+  [PASS] restore: select track 0
+  [PASS] restore: UI sound
+  [PASS] restore: selection
+  [PASS] restore: SYNC LOAD
+  [FAIL] restore: FM-1 restored and verified (4×TRACKDUMP 71 params, TRACKMIX×4, LIVE sel/mutes/solos, GET scope1×50) mismatches=['T3 params {63: (12, 5)}']
+task3: failures=13

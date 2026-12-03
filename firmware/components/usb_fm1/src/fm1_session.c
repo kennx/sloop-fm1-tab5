@@ -352,6 +352,88 @@ esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout)
     return ESP_OK;
 }
 
+esp_err_t fm1_session_track_param(uint8_t track, uint8_t id, int16_t value, int16_t *clamped,
+                                   TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[4] = {track, id};
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || clamped == NULL) return ESP_ERR_INVALID_ARG;
+    edp_v14_enc(value, args + 2);
+    ret = request(EDP_CMD_TRACK_PARAM, args, 4, 4, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (reply.args[0] != track || reply.args[1] != id) return ESP_ERR_INVALID_RESPONSE;
+    *clamped = edp_v14_dec(reply.args[2], reply.args[3]);
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_track(uint8_t track, uint8_t *selected, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || selected == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_TRACK, &track, 1, 3u + 5u * EDP_NTRK, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (reply.args[0] != track || reply.args[1] != EDP_NTRK) return ESP_ERR_INVALID_RESPONSE;
+    *selected = reply.args[0];
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_track_mix_set(uint8_t track, int16_t level, uint8_t mute, edp_track_mix_t *out,
+                                    TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_track_mix_t mix;
+    uint8_t args[4];
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || out == NULL) return ESP_ERR_INVALID_ARG;
+    args[0] = track;
+    edp_v14_enc(level, args + 1);
+    args[3] = mute ? 1u : 0u;
+    ret = request(EDP_CMD_TRACK_MIX, args, 4, 4, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (reply.args[0] != track || reply.args[3] != args[3] || !edp_track_mix_parse(&reply, &mix)) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *out = mix;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_preset(uint8_t engine, uint8_t preset, uint8_t *replied_engine,
+                             uint8_t *replied_preset, TickType_t timeout)
+{
+    edp_frame_t reply;
+    const uint8_t args[2] = {engine, preset};
+    esp_err_t ret;
+
+    if (replied_engine == NULL || replied_preset == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_PRESET, args, 2, 2, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    /* 回复是设备**实际应用**的预置：apply_preset 先取 pi %= npresets（ui.c:644），host 不知道设备的
+     * npresets ⇒ 只要求不大于请求值（回绕只会变小）与引擎回显相符。 */
+    if (reply.args[0] != engine || reply.args[1] > preset) return ESP_ERR_INVALID_RESPONSE;
+    *replied_engine = reply.args[0];
+    *replied_preset = reply.args[1];
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_live_key(uint8_t layer, uint8_t key, uint8_t down, edp_live_t *out,
+                               TickType_t timeout)
+{
+    edp_frame_t reply;
+    const uint8_t args[4] = {2u, layer, key, down ? 1u : 0u};
+    esp_err_t ret;
+
+    if (layer > 0x7F || key > 0x7F || down > 1 || out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_LIVE, args, 4, EDP_LIVE_ARGC, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (reply.args[0] != 2u || !edp_live_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
 void fm1_session_set_push_cb(fm1_session_push_cb_t cb, void *user)
 {
     portENTER_CRITICAL(&s_mux);

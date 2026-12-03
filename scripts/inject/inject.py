@@ -2,7 +2,7 @@
 """inject.py — Tab5 固件串口注入序列（AGENTS.md §5.4 注入约定）
 
 场景脚本（transport.sh / step_edit.sh / mixer.sh / nav.sh / params.sh / store.sh /
-song.sh / sequence.sh / synth.sh / sys.sh / sound.sh）是本文的薄封装。每个场景：
+song.sh / sequence.sh / synth.sh / sys.sh / sound.sh / device.sh / sync.sh）是本文的薄封装。每个场景：
   1. `UI <page>` 同步切页（步窗场景用 `UI WINDOW <start> <len>` 落窗口）；
   2. 若干 `TAP <x> <y>`（或 `KEY`）注入，逐条断言固件回显；STEP 的注入坐标由
      页面布局宏派生（step_cell_xy），列语义对齐当前窗口——列 c = 引擎绝对步
@@ -173,6 +173,7 @@ class Session:
         self.last = ""
         self.failures = 0
         self.warnings = 0
+        self.pending = 0    # 操作员在环段落未执行（WAITING_OPERATOR）：不计入 PASS/FAIL，末行单独列出
         # 场景快照的基线 {名字: 任意值}：**跨 ScenarioRestart 存活**（终审 C-I1）。工作工程
         # 快照用 (hash0, 槽入口是否为空)，见 proj_snapshot_open；其它跨重跑只能取一次的值
         # （如 params ⑪ 入口的歌曲顺序）走 session_once。
@@ -200,6 +201,12 @@ class Session:
         self.warnings += 1
         self.ser.note(f"WARN {text}")
         print(f"  [WARN] {text}")
+
+    def deferred(self, text: str) -> None:
+        """操作员待办段（需要人在 FM-1 上动手而无人执行）：醒目打印 + transcript 注记；不是 PASS 也不是 FAIL。"""
+        self.pending += 1
+        self.ser.note(f"操作员待办 {text}")
+        print(f"  [操作员待办] {text}")
 
     # ---- 命令与断言 ----
     def wait_ready(self, timeout: float = 15.0) -> None:
@@ -12250,6 +12257,886 @@ def run_device(s: Session) -> None:
 
 
 
+# ==================================================================================================
+# sync（5C-3 Task 4，ADR-014）：双模式切换往返、编辑经 companion 执行端下发（`FM1 GET` 读回）、乐观更新与同 key
+# 合并、联动下未映射命令的拒绝、[操作员] FM-1 旋钮 push 与拔插、Device/Sound 截屏像素；FM-1 **写前捕获** + 收尾经
+# 执行端还原并逐项核对（spec §5 硬规则）。全部 FM-1 写都走 companion 执行端（UI 手势 / `PARAM` / `PARAM GLOBAL` /
+# 选择器 / Mixer），场景不发 `FM1 SET` / `SYNC ENQUE` / `LIVE op ≠ 0`。
+# 真值口：`FM1 GET <scope> <id>`（scope 0 = FM-1 **选中轨**的参数、scope 1 = 全局）/ `FM1 TRACKDUMP <k>`（该轨
+# 引擎·预置 + 71 参数）/ `FM1 TRACKMIX <k>`（level + mute）/ `FM1 EVENTS`（push 计数）/ `SYNC SNAP` / `SYNC LIVE` /
+# `SYNC STATS` / `ENG SNAP` / `STORE LIVEHASH`。
+# ==================================================================================================
+SYNC_P_SAMPLE = (1, 9, 25, 39, 63)     # `SYNC SNAP` 每轨抽样的 5 个参数（console.c sync_print_snap 同源）
+SYNC_G_SAMPLE = (0, 1, 25, 27, 29)     # 5 个抽样全局
+SYNC_G_BPM, SYNC_G_SWING, SYNC_G_DRLVL, SYNC_P_ATK = 0, 1, 25, 1
+SYNC_QUEUE_S = 3.0                     # 队列排空轮询上限
+SYNC_RELOAD_S = 6.0                    # RELOAD push / 初载落地轮询上限
+SYNC_LINK_S = 30.0                     # 截屏复位后等链路与快照就绪
+SYNC_OP_WAIT_S, SYNC_REPLUG_WAIT_S = 60.0, 120.0
+# Device 页模式块（page_device.c：行 14..17 = MODE / 提示 / SYNC / SNAP；按钮在 MODE/提示两行右侧，与绘制同源）
+DEV_MODE_ROW = 14
+DEV_BTN_XY = (960 + (1280 - 960 - 24) // 2, 72 + DEV_MODE_ROW * DEV_ROW_H + 4 + (72 - 9) // 2)
+DEV_BTN_BOX = (968, 72 + DEV_MODE_ROW * DEV_ROW_H + 8, 1252, 72 + (DEV_MODE_ROW + 2) * DEV_ROW_H - 8)
+DEV_MODE_BOX = (DEV_TEXT_X, 72 + DEV_MODE_ROW * DEV_ROW_H, 900, 72 + (DEV_MODE_ROW + 1) * DEV_ROW_H)
+DEV_HINT_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 1) * DEV_ROW_H, 900, 72 + (DEV_MODE_ROW + 2) * DEV_ROW_H)
+DEV_SYNC_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 2) * DEV_ROW_H, 1280, 72 + (DEV_MODE_ROW + 3) * DEV_ROW_H)
+DEV_SNAP_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 3) * DEV_ROW_H, 900, 72 + (DEV_MODE_ROW + 4) * DEV_ROW_H)
+DEV_HINT_LOCAL, DEV_HINT_STALE = "FM-1 CONNECTED - SWITCH?", "FM-1 NOT CONNECTED"
+SOUND_HINT_BOX = (16, SOUND_TAB + 46, 1088, SOUND_TAB + 72)   # Sound 页提示/读数行（拒绝提示顶替 ZOOM 读数）
+RE_SYNC_STATS = re.compile(r"SYNC STATS enqueued=(\d+) coalesced=(\d+) sent=(\d+) acked=(\d+) timed_out=(\d+) "
+                           r"retried=(\d+) dropped=(\d+) dropped_on_disconnect=(\d+) queue=(\d+)/(\d+) retries=(\d+)")
+
+
+def _fm1_get_parse(text: str, scope: int, pid: int) -> int:
+    m = re.search(rf"^FM1 GET scope={scope} id={pid} value=(-?\d+)", text, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"FM1 GET {scope} {pid} 回显异常：{text.strip()[-160:]!r}")
+    return int(m.group(1))
+
+
+def fm1_get(s: Session, scope: int, pid: int) -> int:
+    """`FM1 GET <scope> <id>`（只读）：scope 0 = FM-1 **选中轨**的参数、scope 1 = 全局。"""
+    s.cmd(f"FM1 GET {scope} {pid}")
+    return _fm1_get_parse(s.last, scope, pid)
+
+
+def _fm1_trackdump_parse(text: str, k: int) -> dict:
+    head = re.search(rf"^FM1 TRACKDUMP track={k} engine=(\d+) preset=(\d+) p_count=(\d+)", text, re.MULTILINE)
+    if head is None:
+        raise InjectError(f"FM1 TRACKDUMP {k} 回显异常：{text.strip()[-160:]!r}")
+    p = {int(i): int(v) for i, v in re.findall(r"^P(\d+)=(-?\d+)", text, re.MULTILINE)}
+    if len(p) != int(head.group(3)) or not p:
+        raise InjectError(f"FM1 TRACKDUMP {k} 参数行不全（{len(p)}/{head.group(3)}）")
+    return {"engine": int(head.group(1)), "preset": int(head.group(2)), "p_count": int(head.group(3)), "p": p}
+
+
+def fm1_trackdump(s: Session, k: int) -> dict:
+    """`FM1 TRACKDUMP <k>`（只读）：轨 k 的引擎 / 预置 / 71 个参数。"""
+    s.cmd(f"FM1 TRACKDUMP {k}")
+    return _fm1_trackdump_parse(s.last, k)
+
+
+def _fm1_trackmix_parse(text: str, k: int) -> tuple:
+    m = re.search(rf"^FM1 TRACKMIX track={k} level=(-?\d+) mute=(\d)", text, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"FM1 TRACKMIX {k} 回显异常：{text.strip()[-160:]!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def fm1_trackmix(s: Session, k: int) -> tuple:
+    """`FM1 TRACKMIX <k>`（只读）：(level, mute)——合成轨 level = P_LEVEL、鼓轨 level = G_DRLVL。"""
+    s.cmd(f"FM1 TRACKMIX {k}")
+    return _fm1_trackmix_parse(s.last, k)
+
+
+def _sync_live_parse(text: str) -> dict:
+    m = re.search(r"^SYNC LIVE valid=(\d) playing=(\d) .*?bpm=(-?\d+) section=(\S) asked=\S chain=\d+/\d+ "
+                  r"mutes=0x([0-9A-Fa-f]+) solos=0x([0-9A-Fa-f]+) recs=0x[0-9A-Fa-f]+ sel=(\d)", text, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"SYNC LIVE 回显异常：{text.strip()[-200:]!r}")
+    return {"valid": int(m.group(1)), "playing": int(m.group(2)), "bpm": int(m.group(3)),
+            "section": m.group(4), "mutes": int(m.group(5), 16), "solos": int(m.group(6), 16), "sel": int(m.group(7))}
+
+
+def sync_live(s: Session) -> dict:
+    """`SYNC LIVE`（只读）：LIVE 快照里场景用到的字段。"""
+    s.cmd("SYNC LIVE")
+    return _sync_live_parse(s.last)
+
+
+def _sync_snap_parse(text: str) -> dict:
+    head = re.search(r"^SYNC SNAP valid=(\d) stale=(\d) reload=(\d) version=(\d+) info=(\w+) p=(\d+) g=(\d+) "
+                     r"loads=(\d+) failed=(\d+) step=(\w+)", text, re.MULTILINE)
+    push = re.search(r"^SYNC SNAP PUSH changed=(\d+) track_changed=(\d+) reload=(\d+) step_changed=(\d+) "
+                     r"live_polls=(\d+) last=(.*)$", text, re.MULTILINE)
+    if head is None or push is None:
+        raise InjectError(f"SYNC SNAP 回显异常：{text.strip()[-200:]!r}")
+    trk = {}
+    for k, e, pr, lv, mu, sel, pairs in re.findall(
+            r"^SYNC SNAP T(\d) engine=(\d+) preset=(\d+) level=(-?\d+) mute=(\d) sel=(\d)((?: p\d+=-?\d+)+)", text, re.M):
+        trk[int(k)] = {"engine": int(e), "preset": int(pr), "level": int(lv), "mute": int(mu), "sel": int(sel),
+                       "params": {int(i): int(v) for i, v in re.findall(r" p(\d+)=(-?\d+)", pairs)}}
+    g = {int(i): int(v) for i, v in re.findall(r" g(\d+)=(-?\d+)", re.search(r"^SYNC SNAP G(.*)$", text, re.M).group(1))}
+    last = re.search(r"cmd=(\d+) a0=(\d+) a1=(\d+) value=(-?\d+)", push.group(6))
+    return {"valid": int(head.group(1)), "stale": int(head.group(2)), "reload": int(head.group(3)),
+            "loads": int(head.group(8)), "failed": int(head.group(9)),
+            "push": {"changed": int(push.group(1)), "track_changed": int(push.group(2)), "reload": int(push.group(3)),
+                     "step_changed": int(push.group(4)), "last": last.groups() if last else None},
+            "trk": trk, "g": g}
+
+
+def sync_snap(s: Session) -> dict:
+    """`SYNC SNAP`（只读，不发帧）：设备快照——valid/stale/loads、push 计数、每轨 engine/preset/level/mute/sel +
+    5 个抽样参数（`SYNC_P_SAMPLE`）、5 个抽样全局（`SYNC_G_SAMPLE`）。"""
+    s.cmd("SYNC SNAP")
+    return _sync_snap_parse(s.last)
+
+
+def sync_mode(s: Session) -> dict:
+    """`SYNC MODE`（无参，只读）：mode / valid / stale / queue。"""
+    s.cmd("SYNC MODE")
+    m = re.search(r"^SYNC MODE mode=(\w+) valid=(\d) stale=(\d) queue=(\d+)", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"SYNC MODE 回显异常：{s.last.strip()[-160:]!r}")
+    return {"mode": m.group(1), "valid": int(m.group(2)), "stale": int(m.group(3)), "queue": int(m.group(4))}
+
+
+def sync_stats(s: Session) -> dict:
+    """`SYNC STATS`（只读）：fm1_ctrl 队列统计。"""
+    s.cmd("SYNC STATS")
+    m = RE_SYNC_STATS.search(s.last)
+    if m is None:
+        raise InjectError(f"SYNC STATS 回显异常：{s.last.strip()[-160:]!r}")
+    keys = ("enqueued", "coalesced", "sent", "acked", "timed_out", "retried", "dropped", "dropped_on_disconnect",
+            "queue", "cap", "retries")
+    return dict(zip(keys, (int(v) for v in m.groups())))
+
+
+def fm1_events(s: Session) -> dict:
+    """`FM1 EVENTS`（只读）：会话 push 计数（total/changed/reload/step_changed/track_changed/timeouts/stray）与最后一条。"""
+    s.cmd("FM1 EVENTS")
+    m = re.search(r"^FM1 EVENTS total=(\d+) changed=(\d+) reload=(\d+) step_changed=(\d+) track_changed=(\d+) "
+                  r"timeouts=(\d+) stray=(\d+) last=(?:cmd=(\d+) scope=(\d+) id=(\d+) value=(-?\d+))?(\w*)", s.last, re.M)
+    if m is None:
+        raise InjectError(f"FM1 EVENTS 回显异常：{s.last.strip()[-160:]!r}")
+    keys = ("total", "changed", "reload", "step_changed", "track_changed", "timeouts", "stray")
+    out = dict(zip(keys, (int(v) for v in m.groups()[:7])))
+    out["last"] = None
+    if m.group(8) is not None:      # group 8..11 = cmd / scope / id / value（1 起）
+        out["last"] = tuple(int(v) for v in m.groups()[7:11])
+    return out
+
+
+def sync_out_muted(s: Session) -> int:
+    s.cmd("ENG OUT")
+    return s.snap_int(r"muted=(\d)")
+
+
+def sync_wait(read, pred, timeout: float):
+    """有界轮询：read() 取读数、pred 判定；返回最后读数（超时由调用方断言，失败方向是 FAIL）。"""
+    t0 = time.monotonic()
+    v = read()
+    while not pred(v) and time.monotonic() - t0 < timeout:
+        time.sleep(0.02)
+        v = read()
+    return v
+
+
+def sync_wait_queue(s: Session, timeout: float = SYNC_QUEUE_S) -> dict:
+    """等 fm1_ctrl 队列排空（`queue=0`，含在飞），返回此时的统计。"""
+    return sync_wait(lambda: sync_stats(s), lambda st: st["queue"] == 0, timeout)
+
+
+def sync_device_select(s: Session, track: int) -> None:
+    """经 Sound 页选轨条 TAP（`CMD_SELECT_TRACK` → TRACK 27）改 **FM-1** 选中轨并等 LIVE 落地。"""
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", f"选轨：UI sound")
+    s.cmd("TAP %d %d" % sound_sel_tap_xy(track))
+    s.expect(rf"-> TRACKS select track={track} CMD_SELECT_TRACK", f"选轨：TAP 选轨条 track={track}")
+    sync_wait_queue(s)
+    lv = sync_wait(lambda: sync_live(s), lambda l: l["sel"] == track, SYNC_RELOAD_S)
+    if lv["sel"] != track:
+        raise InjectError(f"FM-1 选中轨未落到 {track}（SYNC LIVE sel={lv['sel']}）")
+
+
+def sync_fader_set(s: Session, k: int, want: int) -> bool:
+    """Mixer 推子 TAP 到精确电平（page_mixer.c level_from_y 的反函数 + ±4px 搜索，以 `FM1 TRACKMIX` 为准）；
+    当前页须是 MIXER。推子 TAP 同时选中该轨。"""
+    y0 = MIXER_TRACK_TOP + 12 + round(276 * (1 - want / 127))
+    for dy in (0, 1, -1, 2, -2, 3, -3, 4, -4):
+        s.cmd("TAP %d %d" % mixer_fader_xy(k, y0 + dy))
+        sync_wait_queue(s)
+        if fm1_trackmix(s, k)[0] == want:
+            return True
+    return False
+
+
+def sync_pick(s: Session, row: int, index: int, pattern: str, label: str) -> None:
+    """Sound 页选择器：TAP 页眉名字区（row 0 = ENGINE/KIT、1 = PRESET）打开，TAP 列表第 index 行。"""
+    s.cmd("UI sound")
+    s.expect(r"UI page=sound \(6\)", f"{label}：UI sound")
+    s.cmd("TAP %d %d" % (SOUND_NAME_ROW0 if row == 0 else SOUND_NAME_ROW1))
+    s.expect(rf"-> SOUND pick open row={row}", f"{label}：打开选择器 row={row}")
+    sound_pick_tap(s, index, pattern, label)
+
+
+def fm1_capture(s: Session, path: Path) -> dict:
+    """写前捕获（spec §5 硬规则）：只读命令逐条落盘到 path（每条带时间戳 + 原始回显，只增不改）——`FM1 STATUS` /
+    `FM1 INFO`（版本·协议·维数）/ `SYNC SNAP` / `SYNC LIVE`（选中轨·mute·solo）/ `FM1 TRACKDUMP 0..3`（引擎·预置 +
+    71 参数 × 4）/ `FM1 TRACKMIX 0..3` / `FM1 GET 1 0..49`（全局 50）/ `FM1 GET 0 0..70`（选中轨参数 71）。
+    返回解析后的 dict（`td` / `mix` / `g` / `scope0` / `live` / `sel` / `path`）。"""
+    recs = []
+
+    def cmd(line: str) -> str:
+        s.cmd(line)
+        recs.append(f"[{datetime.now().isoformat(timespec='milliseconds')}] CMD {line}\n{s.last.strip()}\n")
+        return s.last
+
+    st = cmd("FM1 STATUS")
+    if not re.search(r"^FM1 STATUS link=ready .*info=yes", st, re.MULTILINE):
+        raise InjectError(f"写前捕获要求 FM-1 已接：{st.strip()[-160:]!r}")
+    cmd("FM1 INFO")
+    cmd("SYNC SNAP")
+    live = _sync_live_parse(cmd("SYNC LIVE"))
+    td = [_fm1_trackdump_parse(cmd(f"FM1 TRACKDUMP {k}"), k) for k in range(4)]
+    mix = [_fm1_trackmix_parse(cmd(f"FM1 TRACKMIX {k}"), k) for k in range(4)]
+    g = [_fm1_get_parse(cmd(f"FM1 GET 1 {i}"), 1, i) for i in range(50)]
+    scope0 = [_fm1_get_parse(cmd(f"FM1 GET 0 {i}"), 0, i) for i in range(71)]
+    path.write_text(f"# FM-1 original capture (READ ONLY) before the first write of scenario sync, started={s.stamp}\n"
+                    f"# selected track={live['sel']} T0 engine={td[0]['engine']} preset={td[0]['preset']} "
+                    f"BPM={g[0]} DRLVL={g[25]} mix={mix} mutes=0x{live['mutes']:X} solos=0x{live['solos']:X}\n"
+                    + "\n".join(recs))
+    return {"td": td, "mix": mix, "g": g, "scope0": scope0, "live": live, "sel": live["sel"], "path": path}
+
+
+def fm1_diff(s: Session, orig: dict) -> list:
+    """FM-1 现值对写前捕获逐项核对：4×TRACKDUMP（engine/preset/71 参数）、TRACKMIX ×4、LIVE sel/mutes/solos、
+    `FM1 GET 1 0..49`、选中轨一致时再核 `FM1 GET 0 0..70`。返回不符项列表（空 = 完全一致）。"""
+    bad = []
+    for k in range(4):
+        td, o = fm1_trackdump(s, k), orig["td"][k]
+        if (td["engine"], td["preset"]) != (o["engine"], o["preset"]):
+            bad.append(f"T{k} engine/preset {td['engine']}/{td['preset']}≠{o['engine']}/{o['preset']}")
+        d = {i: (v, td["p"].get(i)) for i, v in o["p"].items() if td["p"].get(i) != v}
+        if d:
+            bad.append(f"T{k} params {d}")
+        if fm1_trackmix(s, k) != orig["mix"][k]:
+            bad.append(f"T{k} mix {fm1_trackmix(s, k)}≠{orig['mix'][k]}")
+    lv = sync_live(s)
+    if (lv["sel"], lv["mutes"], lv["solos"]) != (orig["sel"], orig["live"]["mutes"], orig["live"]["solos"]):
+        bad.append(f"LIVE sel/mutes/solos {lv['sel']}/{lv['mutes']}/{lv['solos']}≠"
+                   f"{orig['sel']}/{orig['live']['mutes']}/{orig['live']['solos']}")
+    gbad = [f"G{i} {fm1_get(s, 1, i)}≠{orig['g'][i]}" for i in range(50) if fm1_get(s, 1, i) != orig["g"][i]]
+    bad += gbad
+    if lv["sel"] == orig["sel"]:
+        sbad = [f"P{i} {fm1_get(s, 0, i)}≠{orig['scope0'][i]}" for i in range(71) if fm1_get(s, 0, i) != orig["scope0"][i]]
+        bad += sbad
+    else:
+        bad.append(f"LIVE sel={lv['sel']}≠{orig['sel']}（选中轨参数不可比）")
+    return bad
+
+
+def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
+    """经 companion 执行端把 FM-1 还原到写前捕获并逐项核对（spec §5 硬规则；不用 `FM1 SET`）：引擎/预置经
+    Sound 选择器、kit 经 KIT 选择器、参数经 `PARAM RAW`（本地选中轨须为 0）、电平经 Mixer 推子 / `PARAM GLOBAL 25`、
+    mute/solo/选中轨经 Mixer / 选轨条；`SYNC LOAD` 后 `fm1_diff` 对捕获逐项比对。幂等；可跨截屏复位重入
+    （Tab5 复位后 LOCAL 先把本地选中轨归 0 再进联动）。链路不可用 ⇒ 还原无法进行：记 FAIL 并高声提示按捕获文件
+    手动还原。返回 True = 已核对无差异。"""
+    path = orig["path"].name
+    s.ser.note(f"{label}: FM-1 还原开始（捕获 {path}）")
+    m = sync_wait(lambda: sync_mode(s), lambda m: m["valid"] == 1 and m["stale"] == 0, SYNC_LINK_S)
+    if not (m["valid"] == 1 and m["stale"] == 0):
+        s.fail(f"{label}: FM-1 链路/快照不可用（{m}）——无法还原！先按 {path} 手动还原，再允许任何重跑")
+        return False
+    try:
+        s.cmd("STATE SNAP")
+        if m["mode"] != "companion" or s.snap_int(r"selected_track=(\d+)") != 0:
+            # console PARAM 家族的轨号取**本地**选中轨（联动下本地冻结）：先在 LOCAL 归 0 再进联动
+            if m["mode"] != "local":
+                s.cmd("SYNC MODE local")
+                s.expect(r"^SYNC MODE mode=local", f"{label}：还原前回 LOCAL 以归一本地选中轨")
+            select_track(s, 0)
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", f"{label}：还原前进入 COMPANION")
+        sync_device_select(s, 0)
+        want = orig["td"][0]
+        for _ in range(3):
+            if fm1_trackdump(s, 0)["engine"] == want["engine"]:
+                break
+            sync_pick(s, 0, want["engine"], rf"-> SOUND pick engine={want['engine']} (?:CMD_SET_ENGINE|unchanged)",
+                      f"{label}：还原引擎 {want['engine']}")
+            sync_wait(lambda: fm1_trackdump(s, 0)["engine"], lambda e: e == want["engine"], SYNC_RELOAD_S)
+        for _ in range(3):
+            if fm1_trackdump(s, 0)["preset"] == want["preset"]:
+                break
+            sync_pick(s, 1, want["preset"], rf"-> SOUND pick preset={want['preset']} (?:CMD_SET_PRESET|unchanged)",
+                      f"{label}：还原预置 {want['preset']}")
+            sync_wait(lambda: fm1_trackdump(s, 0)["preset"], lambda p: p == want["preset"], SYNC_RELOAD_S)
+        for _ in range(2):
+            diff = {i: v for i, v in want["p"].items() if fm1_trackdump(s, 0)["p"].get(i) != v}
+            if not diff:
+                break
+            s.ser.note(f"{label}: 还原轨 0 参数 {diff}")
+            for i, v in diff.items():
+                s.cmd(f"PARAM RAW {i} {v}")
+            sync_wait_queue(s)
+            time.sleep(0.3)
+        td3 = fm1_trackdump(s, 3)
+        diff3 = {i: v for i, v in orig["td"][3]["p"].items() if td3["p"].get(i) != v}
+        if diff3:
+            if set(diff3) != {63}:
+                s.fail(f"{label}: 鼓轨出现 kit 以外的参数差异 {diff3}（场景不改鼓轨参数，无法经执行端还原）")
+            sync_device_select(s, 3)
+            sync_pick(s, 0, diff3[63], rf"-> SOUND pick kit={diff3[63]} CMD_SET_PARAM", f"{label}：还原 kit")
+            sync_wait_queue(s)
+        s.cmd("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", f"{label}：UI mixer（还原电平/mute/solo）")
+        for k in range(4):
+            cur = fm1_trackmix(s, k)
+            if cur[0] == orig["mix"][k][0]:
+                continue
+            if k == 3:
+                s.cmd(f"PARAM GLOBAL {SYNC_G_DRLVL} {orig['mix'][k][0]}")
+                sync_wait_queue(s)
+            elif not sync_fader_set(s, k, orig["mix"][k][0]):
+                s.fail(f"{label}: 轨 {k} 电平未能还原到 {orig['mix'][k][0]}（FM1 TRACKMIX {fm1_trackmix(s, k)}）")
+        lv = sync_live(s)
+        for k in range(4):
+            want_mute, want_solo = (orig["live"]["mutes"] >> k) & 1, (orig["live"]["solos"] >> k) & 1
+            if ((lv["mutes"] >> k) & 1) != want_mute:
+                s.cmd("TAP %d %d" % mixer_btn_xy(k, 0))
+                s.expect(rf"-> MIXER mute track={k} value={want_mute}", f"{label}：还原 mute track {k}")
+                sync_wait_queue(s)
+            if ((lv["solos"] >> k) & 1) != want_solo:
+                s.cmd("TAP %d %d" % mixer_btn_xy(k, 1))
+                s.expect(rf"-> MIXER solo track={k} value={want_solo}", f"{label}：还原 solo track {k}")
+                sync_wait_queue(s)
+        for k in (1, 2):   # 场景只改轨 1/2 的 mute/solo（P_MUTE 随 TRACK_MIX 回落）：其余参数须与捕获一致
+            tdk = fm1_trackdump(s, k)
+            d = {i: v for i, v in orig["td"][k]["p"].items() if tdk["p"].get(i) != v}
+            if d:
+                s.fail(f"{label}: 轨 {k} 出现意料之外的参数差异 {d}")
+        if sync_live(s)["sel"] != orig["sel"]:
+            sync_device_select(s, orig["sel"])
+        for gid in SYNC_G_SAMPLE:          # 抽样全局（含 BPM / G_DRLVL）：只写有差异的
+            if fm1_get(s, 1, gid) != orig["g"][gid]:
+                s.cmd(f"PARAM GLOBAL {gid} {orig['g'][gid]}")
+                sync_wait_queue(s)
+        time.sleep(0.5)
+        s.cmd("SYNC LOAD")
+        s.expect(r"^SYNC LOAD ok", f"{label}：SYNC LOAD")
+        bad = fm1_diff(s, orig)
+        (s.ok if not bad else s.fail)(
+            f"{label}: FM-1 已还原并逐项核对（4×TRACKDUMP 71 参数 + TRACKMIX×4 + LIVE sel/mutes/solos + GET scope1×50 "
+            f"+ GET scope0×71 对捕获 {path}）" + ("" if not bad else f" 不符 {bad}"))
+        return not bad
+    except InjectError as e:
+        s.fail(f"{label}: FM-1 还原未完成：{e} —— 先按 {path} 手动还原，再允许任何重跑")
+        return False
+
+
+def op_prompt(s: Session, text: str) -> None:
+    """操作员提示（stdout 醒目框 + transcript 注记）。"""
+    print("\n" + "#" * 96 + f"\n#  [操作员待办] {text}\n" + "#" * 96)
+    sys.stdout.flush()
+    s.ser.note(f"[操作员待办] {text}")
+
+
+def sync_drag_atk(s: Session, sl: dict, d: dict, cur: int, used: set, label: str) -> int:
+    """Sound 页 ATK 槽：按下并拖到一个**会改值**且方向不在 used 里的方向；断言 press 不改值、drag 回显 = knob_math
+    期望；返回拖后的值（真值由调用方 `FM1 GET` 核对）。"""
+    for press, drag, deg in SOUND_DRAGS:
+        want = knob_drag_expect(d["min"], d["max"], cur, deg)
+        if want != cur and deg not in used:
+            used.add(deg)
+            break
+    else:
+        raise InjectError(f"{label}: ATK {cur} 在 [{d['min']}..{d['max']}] 上没有未用过的改值方向")
+    kind, got = sound_knob(s, sl["flat"], "press", *press)
+    (s.ok if kind == "value" and got == cur else s.fail)(
+        f"{label}: KNOB press {press} → {kind} {got}（期望 value {cur}：按下只记锚点）")
+    kind, got = sound_knob(s, sl["flat"], "drag", *drag)
+    (s.ok if kind == "value" and got == want else s.fail)(
+        f"{label}: KNOB drag {drag}（{deg:+d}°）→ {kind} {got}（期望 value {want} = {cur} {deg:+d}°×[{d['min']}..{d['max']}]/270）")
+    return want
+
+
+def run_sync(s: Session) -> None:
+    """sync 场景（5C-3 Task 4，ADR-014）：双模式切换往返 + 编辑经 companion 执行端下发 + 乐观更新 / 合并 + 拒绝 +
+    [操作员] FM-1 旋钮 push / 拔插 + 截屏像素；FM-1 写前捕获、收尾经执行端还原并逐项核对。
+
+    ⓪ 前提（只读）：FM-1 已接（link=ready proto=12）；入口模式归一 LOCAL、停走带；Tab5 入口快照（页 / 选中轨 /
+       autosave / `ENG SNAP` / `LIVEHASH`）；**写前捕获** `build/verify/fm1-orig-<时间戳>.txt`（FM1 INFO / TRACKDUMP ×4 /
+       TRACKMIX ×4 / GET 1 0..49 / GET 0 0..70，逐条带时间戳）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0
+       （console `PARAM` 家族的轨号取本地选中轨，联动下本地冻结）。
+    ① `SYNC MODE companion` ⇒ `ENG OUT muted=1`、本地 `ENG SNAP` 逐行冻结且 playing=0；`SYNC MODE local` ⇒ muted=0、
+       `ENG SNAP` == 入口、`LIVEHASH` == 入口；Device 页 LOCAL 截屏（⑧ 的一半：按钮 / MODE 行 / `FM-1 CONNECTED - SWITCH?`）。
+    ② 下发（全部经执行端，不用 `FM1 SET`）：Mixer 标题 TAP 选轨 → TRACK；`PARAM GLOBAL 0` BPM；Sound 槽拖动 ATK →
+       TRACK_PARAM；`PARAM BATCH` 两条；Mixer MUTE / SOLO；鼓轨推子 → G_DRLVL——每项 `FM1 GET` / `TRACKMIX` / `SYNC LIVE`
+       读回；`SYNC STATS` enqueued/acked 前进、0 超时 0 丢弃；Tab5 `ENG SNAP` 不变。
+    ③ 乐观更新：`SYNC HOLD on` 扣住队列 ⇒ 拖动后 `SYNC SNAP` 立即显示新值而 `FM1 GET` 仍是旧值 ⇒ `HOLD off` ⇒ FM-1 到达。
+    ④ 选择器换引擎 / 预置 ⇒ `FM1 EVENTS reload` 递增、`SYNC SNAP` 跟随（RELOAD push + loads）。
+    ⑤ 合并：`HOLD on` 下 5 条同参数编辑（`PARAM GLOBAL 1` G_SWING——fm1_ctrl 只对瞬时 SET（同 scope+id）合并，
+       TRACK_PARAM 保序不合并）⇒ `coalesced ≥ 1`、队列只剩合并后的一条、FM-1 终值 == 最后一次编辑。
+    ⑧ 截屏（提前到 ⑥ 之前：⑥ 的拒绝提示会顶替 Sound 页提示行）：Device 页 COMPANION（MODE 行强调色、按钮文案变为
+       LOCAL、无 SWITCH? 提示）+ Sound 页 COMPANION（BPM 槽显示 FM-1 值）。
+    ⑥ 拒绝：STEP 格 TAP（`CMD_TOGGLE_STEP`，联动下无映射）⇒ Tab5 `ENG SNAP` / `ENG STEP` / `LIVEHASH` 不变、不入队、
+       FM-1 四轨 TRACKDUMP 不变；Sound 页提示行 `NOT AVAILABLE IN COMPANION`（UI_ERROR）。
+    ⑦ **[操作员]** 拧旋钮 ⇒ `FM1 EVENTS changed ≥ 1` + `SYNC SNAP PUSH last` 与 `FM1 GET` 一致；拔线 ⇒ `SYNC SNAP
+       stale=1`、模式保持、队列清空（`dropped_on_disconnect` 计入被扣住的待发项）、Device 页 `FM-1 NOT CONNECTED`
+       （UI_ERROR）、断线期间编辑被拒；重插 ⇒ `valid=1` 重载、新编辑到达 FM-1。无操作员时每段打印 `[操作员待办]`
+       并**不计入 PASS/FAIL**（pending 计数；旋钮轮询 60s；拔插段只在旋钮已被观察到时才轮询）。
+    ⑨ 还原：`sync_restore_fm1`（引擎/预置/kit 经选择器、参数经 `PARAM RAW`、电平 / mute / solo / 选中轨经 Mixer /
+       `PARAM GLOBAL`）⇒ `SYNC LOAD` 后对捕获逐项核对；`SYNC MODE local` ⇒ `ENG SNAP` / `LIVEHASH` == 入口、本地选中轨 /
+       页 / autosave 回入口。`try/finally`：断言未过、InjectError、截屏复位重跑都先还原 FM-1（Tab5 部分在复位后跳过，
+       主循环重跑会重拍入口快照）。"""
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    st = {"orig": None, "eng0": None, "h0": None, "restored": False}
+    resets0 = s.resets
+
+    def restore() -> None:
+        try:
+            if st["orig"] is not None:
+                st["restored"] = sync_restore_fm1(s, st["orig"], "⑨")
+            if st["orig"] is None:
+                pass
+            elif s.resets != resets0:
+                # ScenarioRestart：截屏传输失败已把 Tab5 硬复位（从 flash 恢复）——FM-1 已还原，Tab5 入口快照是
+                # 复位前的，拿它去写/断言复位后的设备只会假 FAIL；主循环重跑会重拍入口快照
+                s.ser.note("sync 收口：本轮发生截屏复位（Tab5 已从 flash 恢复）——FM-1 已还原，跳过 Tab5 还原与 "
+                           "LIVEHASH 自证；主循环重跑会重新拍入口快照")
+            else:
+                s.cmd("SYNC MODE local")
+                s.expect(r"^SYNC MODE mode=local", "⑨ 收口：SYNC MODE local")
+                (s.ok if sync_out_muted(s) == 0 else s.fail)("⑨ 收口：LOCAL 下 ENG OUT muted=0")
+                nav_same(s, "⑨ 收口：本地 ENG SNAP == 入口", st["eng0"], nav_eng_snapshot(s))
+                select_track(s, entry_sel)
+                s.cmd(f"UI {entry_page[0]}")
+                s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑨ 收口：回入口页")
+                exit_hash = live_hash(s)
+                (s.ok if exit_hash == st["h0"] else s.fail)(
+                    f"⑨ 收口：LIVEHASH 入口 {st['h0']:08X} == 出口 {exit_hash:08X}（场景自证）")
+        except InjectError as e:
+            s.ser.note(f"sync 收口：Tab5 还原未完成：{e}")
+            s.fail(f"⑨ 收口：Tab5 还原未完成：{e}")
+        finally:
+            try:
+                store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF",
+                          r"^STORE AUTO (?:on|off)\r?$", "⑨ 收口：autosave 回入口开关")
+            except InjectError as e:
+                s.ser.note(f"sync 收口：autosave 未恢复：{e}")
+
+    try:
+        # ---------- ⓪ 前提 + 写前捕获 + 入口快照 ----------
+        s.cmd("FM1 STATUS")
+        if not re.search(r"^FM1 STATUS link=ready .*proto=12 .*need_upgrade=0", s.last, re.MULTILINE):
+            raise InjectError(f"sync 场景要求 FM-1 已接且协议 12：{s.last.strip()[-200:]!r}")
+        s.ok("⓪ FM-1 已接：link=ready proto=12 need_upgrade=0")
+        m0 = sync_mode(s)
+        if m0["mode"] != "local":
+            s.ser.note(f"⓪ 入口模式为 {m0['mode']}（上一轮未收口）——先切回 LOCAL 拍入口快照")
+            s.cmd("SYNC MODE local")
+        # 开机后初载要 ~5s（10 个请求）；刚烧录/刚复位时起跑必须等快照变有效，
+        # 否则入口断言测的是时序而不是状态。有界等待 ≤20s，等过才写注记。
+        t_wait = time.monotonic()
+        snap0 = sync_snap(s)
+        while (snap0.get("valid") != 1 or snap0.get("stale") != 0) and time.monotonic() - t_wait < 20.0:
+            time.sleep(0.5)
+            snap0 = sync_snap(s)
+        if time.monotonic() - t_wait >= 0.5:
+            s.ser.note(f"⓪ 等初载完成 {time.monotonic() - t_wait:.1f}s（valid={snap0.get('valid')} stale={snap0.get('stale')}）")
+        m0 = sync_mode(s)
+        (s.ok if m0["valid"] == 1 and m0["stale"] == 0 else s.fail)(
+            f"⓪ 入口 SYNC MODE {m0}（LOCAL 且快照 valid=1 stale=0；已等初载）")
+        ensure_stopped(s)
+        st["eng0"] = nav_eng_snapshot(s)
+        st["h0"] = live_hash(s)
+        ev_entry = fm1_events(s)
+        s.ser.note(f"⓪ 入口 FM1 EVENTS {ev_entry}")
+        s.cmd("PARAM 1")
+        local_atk = s.snap_int(r"PARAM track=\d+ id=1 value=(-?\d+)")
+        local_bpm = param_global(s, SYNC_G_BPM)
+        local_swing = param_global(s, SYNC_G_SWING)
+        orig = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt")
+        st["orig"] = orig
+        s.ser.note(f"⓪ 入口快照：页 {entry_page[0]}、本地选中轨 {entry_sel}、autosave={auto0}、LIVEHASH={st['h0']:08X}、"
+                   f"本地 ATK {local_atk} / BPM {local_bpm}；FM-1 sel={orig['sel']} T0 engine={orig['td'][0]['engine']} "
+                   f"preset={orig['td'][0]['preset']} BPM={orig['g'][0]} DRLVL={orig['g'][25]} mix={orig['mix']}")
+        s.ok(f"⓪ 写前捕获已落盘 {orig['path'].name}（第一条写之前；sel={orig['sel']} "
+             f"T0 engine={orig['td'][0]['engine']} preset={orig['td'][0]['preset']} BPM={orig['g'][0]} "
+             f"DRLVL={orig['g'][25]} mix={orig['mix']} mutes=0x{orig['live']['mutes']:X} solos=0x{orig['live']['solos']:X}）")
+        store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF（本场景免自动存档）")
+        select_track(s, 0)
+
+        # ---------- ① 模式切换往返 ----------
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion valid=1 stale=0", "① SYNC MODE companion ⇒ mode=companion valid=1 stale=0")
+        (s.ok if sync_out_muted(s) == 1 else s.fail)("① 联动：ENG OUT muted=1（本地引擎不出声）")
+        eng_c = nav_eng_snapshot(s)
+        nav_same(s, "① 联动：本地 ENG SNAP 冻结 == 入口", st["eng0"], eng_c)
+        (s.ok if re.search(r"^ENG SNAP playing=0 ", eng_c[0]) else s.fail)("① 联动：ENG SNAP playing=0")
+        (s.ok if live_hash(s) == st["h0"] else s.fail)(
+            f"① 联动：LIVEHASH {live_hash(s):08X} == 入口 {st['h0']:08X}")
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "① SYNC MODE local")
+        (s.ok if sync_out_muted(s) == 0 else s.fail)("① 切回：ENG OUT muted=0")
+        nav_same(s, "① 切回：本地 ENG SNAP == 入口", st["eng0"], nav_eng_snapshot(s))
+        (s.ok if live_hash(s) == st["h0"] else s.fail)(
+            f"① 切回：LIVEHASH {live_hash(s):08X} == 入口 {st['h0']:08X}")
+        s.cmd("UI device")
+        s.expect(r"UI page=device \(19\)", "⑧ Device 页（LOCAL）")
+        time.sleep(0.3)
+        img_local = s.capture("device-local")
+        s.probe(img_local, "⑧ LOCAL：模式按钮底色 UI_ACCENT", 1000, DEV_BTN_XY[1], C_YELLOW)
+        n_local = count_region(img_local, DEV_BTN_BOX, C_BG, 16)
+        (s.ok if n_local >= 20 else s.fail)(f"⑧ LOCAL：按钮文字（UI_BG 压在强调色上）像素 {n_local}（阈值 ≥20）")
+        s.probe_region(img_local, "⑧ LOCAL：MODE 行文字 UI_TEXT", DEV_MODE_BOX, C_TEXT, 16, 20)
+        s.probe_region(img_local, f"⑧ LOCAL：提示行 '{DEV_HINT_LOCAL}' UI_ACCENT", DEV_HINT_BOX, C_YELLOW, 16, 20)
+        s.probe_region(img_local, "⑧ LOCAL：SYNC 行 UI_TEXT_DIM", DEV_SYNC_BOX, C_TEXT_DIM, 16, 20)
+        s.probe_region(img_local, "⑧ LOCAL：SNAP 行 UI_TEXT_DIM", DEV_SNAP_BOX, C_TEXT_DIM, 16, 20)
+        s.cmd("UI DEVICE")
+        s.expect(r"^UI DEVICE valid=1 .*mode=local snap_valid=1 snap_stale=0 ", "⑧ LOCAL：UI DEVICE mode=local snap_valid=1 snap_stale=0")
+
+        # ---------- ② 下发：全部经 companion 执行端 ----------
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion valid=1 stale=0", "② SYNC MODE companion")
+        stats0 = sync_stats(s)
+        s.cmd("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", "② UI mixer")
+        x, y = mixer_title_xy(1)
+        s.cmd(f"TAP {x} {y}")
+        s.expect(r"-> TRACKS select track=1 CMD_SELECT_TRACK", "② Mixer 标题 TAP track=1 → CMD_SELECT_TRACK")
+        sync_wait_queue(s)
+        lv = sync_wait(lambda: sync_live(s), lambda l: l["sel"] == 1, SYNC_RELOAD_S)
+        (s.ok if lv["sel"] == 1 else s.fail)(f"② 选轨：FM-1 LIVE sel={lv['sel']}（期望 1）")
+        bpm_new = orig["g"][0] + 7 if orig["g"][0] + 7 <= 240 else orig["g"][0] - 7
+        s.cmd(f"PARAM GLOBAL {SYNC_G_BPM} {bpm_new}")
+        s.expect(rf"^PARAM GLOBAL id={SYNC_G_BPM} value={bpm_new} applied={local_bpm} ",
+                 f"② BPM：PARAM GLOBAL 0 {bpm_new}（applied={local_bpm} = 本地值不动）")
+        sync_wait_queue(s)
+        got = fm1_get(s, 1, SYNC_G_BPM)
+        (s.ok if got == bpm_new else s.fail)(f"② BPM：FM1 GET 1 0 = {got}（期望 {bpm_new}）")
+        (s.ok if sync_snap(s)["g"][SYNC_G_BPM] == bpm_new else s.fail)(f"② BPM：SYNC SNAP g0 = {bpm_new}")
+        sync_device_select(s, 0)
+        s.cmd("UI sound")
+        s.expect(r"UI page=sound \(6\)", "② UI sound")
+        sound_expand_all(s, "②")
+        sl = sound_slot(s, 2, 0)
+        if (sl["label"] != "ATK" or sl["scope"] != 0 or sl["id"] != SYNC_P_ATK or not sl["present"] or sl["locked"]):
+            raise InjectError(f"② Sound 卡 2 槽 0 不是可编辑的 ATK：{sl}")
+        cur = fm1_get(s, 0, SYNC_P_ATK)
+        (s.ok if sl["value"] == cur else s.fail)(f"② Sound 页 ATK 槽显示 FM-1 值 {sl['value']}（FM1 GET 0 1 = {cur}）")
+        d_atk = sound_desc(s, 0, SYNC_P_ATK)
+        used = set()
+        want = sync_drag_atk(s, sl, d_atk, cur, used, "② 参数：ATK 槽拖动")
+        sync_wait_queue(s)
+        got = fm1_get(s, 0, SYNC_P_ATK)
+        (s.ok if got == want else s.fail)(f"② 参数：FM1 GET 0 1 = {got}（期望 {want}；TRACK_PARAM[0]）")
+        (s.ok if sync_snap(s)["trk"][0]["params"][SYNC_P_ATK] == want else s.fail)(f"② 参数：SYNC SNAP T0 p1 = {want}")
+        dec, sus = fm1_get(s, 0, 2), fm1_get(s, 0, 3)
+        d_dec, d_sus = sound_desc(s, 0, 2), sound_desc(s, 0, 3)
+        v_dec = dec + 1 if dec < d_dec["max"] else dec - 1
+        v_sus = sus + 1 if sus < d_sus["max"] else sus - 1
+        s.cmd(f"PARAM BATCH 2 {v_dec} 3 {v_sus}")
+        s.expect(rf"^PARAM BATCH track=0 n=2 id=2 value={v_dec} applied=\d+ id=3 value={v_sus} applied=\d+",
+                 f"② 批量：PARAM BATCH 2 {v_dec} 3 {v_sus}")
+        sync_wait_queue(s)
+        got = (fm1_get(s, 0, 2), fm1_get(s, 0, 3))
+        (s.ok if got == (v_dec, v_sus) else s.fail)(
+            f"② 批量：FM1 GET 0 2/0 3 = {got}（期望 ({v_dec}, {v_sus})；两条 TRACK_PARAM 保序）")
+        s.cmd("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", "② UI mixer（mute/solo/鼓轨）")
+        tm1 = fm1_trackmix(s, 1)
+        s.cmd("TAP %d %d" % mixer_btn_xy(1, 0))
+        s.expect(r"-> MIXER mute track=1 value=1", "② MUTE TAP track=1")
+        sync_wait_queue(s)
+        tm = fm1_trackmix(s, 1)
+        (s.ok if tm == (tm1[0], 1) else s.fail)(f"② mute：FM1 TRACKMIX 1 = {tm}（期望 ({tm1[0]}, 1)：level 不变）")
+        (s.ok if sync_snap(s)["trk"][1]["mute"] == 1 else s.fail)("② mute：SYNC SNAP T1 mute=1")
+        s.cmd("TAP %d %d" % mixer_btn_xy(1, 1))
+        s.expect(r"-> MIXER solo track=1 value=1", "② SOLO TAP track=1")
+        sync_wait_queue(s)
+        lv = sync_wait(lambda: sync_live(s), lambda l: l["solos"] == 0b10, SYNC_RELOAD_S)
+        (s.ok if lv["solos"] == 0b10 else s.fail)(
+            f"② solo：FM-1 LIVE solos=0x{lv['solos']:X}（期望 0x2：LIVE op6 key5 按下/松开两条）")
+        s.cmd("TAP %d %d" % mixer_fader_xy(3, MIXER_TRACK_TOP + 40))
+        m = re.search(r"-> MIXER level track=3 value=(\d+)", s.last)
+        dv = int(m.group(1)) if m else -1
+        (s.ok if m else s.fail)(f"② 鼓轨推子 TAP → MIXER level track=3 value={dv}")
+        sync_wait_queue(s)
+        g = fm1_get(s, 1, SYNC_G_DRLVL)
+        (s.ok if g == dv and g != orig["g"][SYNC_G_DRLVL] else s.fail)(
+            f"② 鼓轨电平：FM1 GET 1 25 = {g}（期望 {dv} = 推子值；原值 {orig['g'][SYNC_G_DRLVL]}）")
+        s.cmd(f"UI MIXER LEVEL {MIXER_DRUM}")
+        s.expect(rf"^UI MIXER LEVEL track={MIXER_DRUM} value={dv}", "② 鼓轨电平：UI MIXER LEVEL 3 == 推子值")
+        (s.ok if sync_snap(s)["trk"][3]["level"] == dv else s.fail)(f"② 鼓轨电平：SYNC SNAP T3 level = {dv}")
+        stats1 = sync_wait_queue(s)
+        (s.ok if stats1["enqueued"] > stats0["enqueued"] and stats1["acked"] > stats0["acked"] else s.fail)(
+            f"② SYNC STATS enqueued {stats0['enqueued']}→{stats1['enqueued']} acked {stats0['acked']}→{stats1['acked']}")
+        (s.ok if stats1["timed_out"] == 0 and stats1["dropped"] == 0 else s.fail)(
+            f"② 无超时/丢弃：timed_out={stats1['timed_out']} dropped={stats1['dropped']}")
+        ev_now = fm1_events(s)
+        if ev_now["timeouts"] > ev_entry["timeouts"]:
+            s.warn(f"② 会话层请求超时 FM1 EVENTS timeouts {ev_entry['timeouts']}→{ev_now['timeouts']}"
+                   f"（fm1_session 的计数，含后台 LIVE 轮询；队列 timed_out={stats1['timed_out']}）")
+        nav_same(s, "② Tab5 ENG SNAP 不变", st["eng0"], nav_eng_snapshot(s))
+        s.cmd("PARAM 1")
+        s.expect(rf"^PARAM track=0 id=1 value={local_atk} ", f"② 本地 ATK 仍为 {local_atk}（PARAM 读的是本地引擎）")
+        (s.ok if param_global(s, SYNC_G_BPM) == local_bpm else s.fail)(f"② 本地 BPM 仍为 {local_bpm}")
+
+        # ---------- ③ 乐观更新：HOLD 扣住队列 ----------
+        sync_device_select(s, 0)
+        s.cmd("UI sound")
+        s.expect(r"UI page=sound \(6\)", "③ UI sound")
+        sl = sound_slot(s, 2, 0)
+        cur = fm1_get(s, 0, SYNC_P_ATK)
+        s.cmd("SYNC HOLD on")
+        s.expect(r"^SYNC HOLD on", "③ SYNC HOLD on")
+        want = sync_drag_atk(s, sl, d_atk, cur, used, "③ 乐观更新：ATK 槽拖动（队列被扣住）")
+        sn = sync_snap(s)
+        stq = sync_stats(s)
+        (s.ok if sn["trk"][0]["params"][SYNC_P_ATK] == want else s.fail)(
+            f"③ 乐观更新：SYNC SNAP T0 p1 = {sn['trk'][0]['params'][SYNC_P_ATK]}（期望 {want}：入队即更新）")
+        (s.ok if stq["queue"] >= 1 else s.fail)(f"③ 队列被 HOLD 扣住：queue={stq['queue']}（期望 ≥1）")
+        got = fm1_get(s, 0, SYNC_P_ATK)
+        (s.ok if got == cur else s.fail)(f"③ FM-1 尚未收到：FM1 GET 0 1 = {got}（期望旧值 {cur}）")
+        s.cmd("SYNC HOLD off")
+        s.expect(r"^SYNC HOLD off", "③ SYNC HOLD off")
+        sync_wait_queue(s)
+        got = fm1_get(s, 0, SYNC_P_ATK)
+        (s.ok if got == want else s.fail)(f"③ HOLD off 后 FM1 GET 0 1 = {got}（期望 {want}）")
+
+        # ---------- ④ 引擎 / 预置经选择器 ⇒ RELOAD push ----------
+        ev0 = fm1_events(s)
+        sn0 = sync_snap(s)
+        new_engine = 5 if orig["td"][0]["engine"] != 5 else 6
+        s.cmd("UI sound")
+        s.expect(r"UI page=sound \(6\)", "④ UI sound")
+        s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
+        s.expect(r"-> SOUND pick open row=0", "④ 打开引擎选择器")
+        rows = sound_pick_status(s)["rows"]
+        sound_pick_tap(s, new_engine, rf"-> SOUND pick engine={new_engine} CMD_SET_ENGINE", f"④ 选择引擎 {new_engine}")
+        # 快照的 engine 字段是乐观更新（入队即写）：落地判据取 RELOAD push 计数与 **loads**（重载完成）
+        both = sync_wait(lambda: (sync_snap(s), fm1_events(s)),
+                         lambda b: b[1]["reload"] > ev0["reload"] and b[0]["loads"] > sn0["loads"]
+                         and b[0]["trk"][0]["engine"] == new_engine, SYNC_RELOAD_S)
+        sn1, ev1 = both
+        (s.ok if ev1["reload"] > ev0["reload"] else s.fail)(
+            f"④ FM1 EVENTS reload {ev0['reload']}→{ev1['reload']}（CMD_SET_ENGINE ⇒ RELOAD push）")
+        (s.ok if sn1["push"]["reload"] > sn0["push"]["reload"] and sn1["loads"] > sn0["loads"] else s.fail)(
+            f"④ SYNC SNAP PUSH reload {sn0['push']['reload']}→{sn1['push']['reload']} loads {sn0['loads']}→{sn1['loads']}")
+        (s.ok if sn1["trk"][0]["engine"] == new_engine else s.fail)(
+            f"④ SYNC SNAP T0 engine = {sn1['trk'][0]['engine']}（期望 {new_engine}）")
+        td = fm1_trackdump(s, 0)
+        (s.ok if td["engine"] == new_engine else s.fail)(f"④ FM1 TRACKDUMP 0 engine = {td['engine']}（期望 {new_engine}）")
+        s.ser.note(f"④ 引擎选择器 rows={rows}；TRACKDUMP 0 preset 仍 {td['preset']}")
+        new_preset = 3 if td["preset"] != 3 else 2
+        s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
+        s.expect(r"-> SOUND pick open row=1", "④ 打开预置选择器")
+        stp = sound_pick_status(s)
+        new_preset = min(new_preset, stp["rows"] - 1)
+        sound_pick_tap(s, new_preset, rf"-> SOUND pick preset={new_preset} CMD_SET_PRESET", f"④ 选择预置 {new_preset}")
+        both = sync_wait(lambda: (sync_snap(s), fm1_events(s)),
+                         lambda b: b[1]["reload"] > ev1["reload"] and b[0]["loads"] > sn1["loads"]
+                         and b[0]["trk"][0]["preset"] == new_preset, SYNC_RELOAD_S)
+        sn2, ev2 = both
+        (s.ok if ev2["reload"] > ev1["reload"] else s.fail)(
+            f"④ FM1 EVENTS reload {ev1['reload']}→{ev2['reload']}（CMD_SET_PRESET ⇒ RELOAD push）")
+        (s.ok if sn2["push"]["reload"] > sn1["push"]["reload"] and sn2["loads"] > sn1["loads"]
+         and sn2["trk"][0]["preset"] == new_preset else s.fail)(
+            f"④ SYNC SNAP PUSH reload {sn1['push']['reload']}→{sn2['push']['reload']} loads {sn1['loads']}→{sn2['loads']} "
+            f"T0 preset = {sn2['trk'][0]['preset']} engine = {sn2['trk'][0]['engine']}"
+            f"（期望 {new_preset} / {new_engine}）")
+        td = fm1_trackdump(s, 0)
+        (s.ok if (td["engine"], td["preset"]) == (new_engine, new_preset) else s.fail)(
+            f"④ FM1 TRACKDUMP 0 engine/preset = {td['engine']}/{td['preset']}（期望 {new_engine}/{new_preset}）")
+        s.cmd("UI SOUND PICK")
+        s.expect(r"UI SOUND PICK open=0", "④ 选择器已关闭")
+
+        # ---------- ⑤ 合并：HOLD 下 5 条同参数编辑 ----------
+        # fm1_ctrl 的瞬时合并只对 `SYNC_REQ_SET`（同一 scope+id：全局参数写）生效；轨道参数（TRACK_PARAM）
+        # 保序不合并——所以用全局 G_SWING（id 1）做 5 条连续写
+        cur = fm1_get(s, 1, SYNC_G_SWING)
+        d_sw = sound_desc(s, 1, SYNC_G_SWING)
+        vals = [v for v in range(d_sw["min"], d_sw["max"] + 1) if v != cur][:5]
+        if len(vals) < 5:
+            raise InjectError(f"⑤ G_SWING 值域 [{d_sw['min']}..{d_sw['max']}] 不足以取 5 个不同值")
+        s.cmd("SYNC HOLD on")
+        s.expect(r"^SYNC HOLD on", "⑤ SYNC HOLD on")
+        st0 = sync_stats(s)
+        s.cmd_batch([f"PARAM GLOBAL {SYNC_G_SWING} {v}" for v in vals])
+        got = re.findall(rf"^PARAM GLOBAL id={SYNC_G_SWING} value=(-?\d+) applied={local_swing}", s.last, re.MULTILINE)
+        (s.ok if got == [str(v) for v in vals] else s.fail)(
+            f"⑤ 5 条 PARAM GLOBAL 1 写入回显 {got}（期望 {vals}；applied={local_swing} 本地不动）")
+        st1 = sync_stats(s)
+        coal = st1["coalesced"] - st0["coalesced"]
+        (s.ok if st1["enqueued"] - st0["enqueued"] == 5 and st1["queue"] == 5 - coal else s.fail)(
+            f"⑤ HOLD 下 enqueued +{st1['enqueued'] - st0['enqueued']}、queue={st1['queue']}（期望 +5、{5 - coal}）")
+        (s.ok if coal >= 1 else s.fail)(f"⑤ coalesced {st0['coalesced']}→{st1['coalesced']}（期望 ≥1：同 scope+id 队尾合并）")
+        (s.ok if sync_snap(s)["g"][SYNC_G_SWING] == vals[-1] else s.fail)(
+            f"⑤ SYNC SNAP g1 = 最后一次编辑 {vals[-1]}")
+        s.cmd("SYNC HOLD off")
+        s.expect(r"^SYNC HOLD off", "⑤ SYNC HOLD off")
+        st2 = sync_wait_queue(s)
+        got = fm1_get(s, 1, SYNC_G_SWING)
+        (s.ok if got == vals[-1] else s.fail)(f"⑤ FM-1 终值 FM1 GET 1 1 = {got}（期望最后一次编辑 {vals[-1]}）")
+        (s.ok if st2["acked"] == st2["enqueued"] - st2["coalesced"] else s.fail)(
+            f"⑤ 恒等式 enqueued − coalesced == acked（{st2['enqueued']} − {st2['coalesced']} == {st2['acked']}）")
+
+        # ---------- ⑧ 截屏（COMPANION）：Device + Sound ----------
+        s.cmd("UI device")
+        s.expect(r"UI page=device \(19\)", "⑧ Device 页（COMPANION）")
+        time.sleep(0.3)
+        img_c = s.capture("device-companion")
+        s.probe(img_c, "⑧ COMPANION：模式按钮底色 UI_ACCENT", 1000, DEV_BTN_XY[1], C_YELLOW)
+        n_c = count_region(img_c, DEV_BTN_BOX, C_BG, 16)
+        (s.ok if n_c >= 20 else s.fail)(f"⑧ COMPANION：按钮文字像素 {n_c}（阈值 ≥20）")
+        (s.ok if n_c != n_local else s.fail)(
+            f"⑧ 按钮文案随模式变化：LOCAL 帧文字像素 {n_local} ≠ COMPANION 帧 {n_c}（COMPANION ↔ LOCAL 字数不同）")
+        s.probe_region(img_c, "⑧ COMPANION：MODE 行文字 UI_ACCENT", DEV_MODE_BOX, C_YELLOW, 16, 20)
+        n_hint = count_region(img_c, DEV_HINT_BOX, C_YELLOW, 16)
+        (s.ok if n_hint < 10 else s.fail)(f"⑧ COMPANION：提示行无 '{DEV_HINT_LOCAL}'（accent 像素 {n_hint} < 10）")
+        s.probe_region(img_c, "⑧ COMPANION：SYNC 行 UI_TEXT_DIM", DEV_SYNC_BOX, C_TEXT_DIM, 16, 20)
+        s.probe_region(img_c, "⑧ COMPANION：SNAP 行 UI_TEXT_DIM", DEV_SNAP_BOX, C_TEXT_DIM, 16, 20)
+        s.cmd("UI DEVICE")
+        s.expect(r"^UI DEVICE valid=1 .*mode=companion snap_valid=1 snap_stale=0 ", "⑧ COMPANION：UI DEVICE mode=companion")
+        sync_device_select(s, 0)
+        s.cmd("UI sound")
+        s.expect(r"UI page=sound \(6\)", "⑧ Sound 页（COMPANION）")
+        sound_focus(s, 0)
+        sound_scroll(s, 0)
+        time.sleep(0.3)
+        img_s = s.capture("sound-companion")
+        s.probe(img_s, "⑧ Sound：Global 卡底 UI_PANEL", *sound_card_probe(0, 0, 0), C_PANEL, 10)
+        s.probe_region(img_s, "⑧ Sound：提示行灰字（无拒绝/断线提示）", SOUND_HINT_BOX, C_TEXT_DIM, 24, 40)
+        (s.ok if count_region(img_s, SOUND_HINT_BOX, C_ERROR, 16) == 0 else s.fail)("⑧ Sound：提示行无 UI_ERROR 像素")
+        bpm_slot = sound_slot(s, 0, 0)
+        rect = bpm_slot["rect"]
+        s.probe(img_s, "⑧ Sound：焦点槽（BPM）描边 UI_ACCENT", rect[0] + 2, rect[1] + 66, C_YELLOW, 10)
+        g = fm1_get(s, 1, SYNC_G_BPM)
+        (s.ok if bpm_slot["value"] == g and g == bpm_new else s.fail)(
+            f"⑧ Sound：BPM 槽显示 FM-1 值 {bpm_slot['value']}（FM1 GET 1 0 = {g}）")
+        cx, cy = sound_slot_xy(rect)
+        s.probe_region(img_s, "⑧ Sound：BPM 值文本（UI_TEXT）", (cx - 40, cy - 9, cx + 40, cy + 9), C_TEXT, 24, 20)
+
+        # ---------- ⑥ 拒绝：联动下的步进编辑 ----------
+        before_eng = nav_eng_snapshot(s)
+        before_hash = live_hash(s)
+        st0 = sync_stats(s)
+        td_before = [fm1_trackdump(s, k) for k in range(4)]
+        s.cmd("UI step")
+        s.expect(r"UI page=step \(2\)", "⑥ UI step")
+        s.cmd("STATE SNAP")
+        step0 = s.snap_int(r"window_start=(\d+)")
+        step_before = eng_step(s, 0, step0)
+        x, y = step_cell_xy(0, 0)
+        s.cmd(f"TAP {x} {y}")
+        s.expect(r"-> STEP track=0 step=0 CMD_TOGGLE_STEP", "⑥ STEP 格 TAP（回显 CMD_TOGGLE_STEP）")
+        nav_same(s, "⑥ Tab5 ENG SNAP 不变（步未被写）", before_eng, nav_eng_snapshot(s))
+        (s.ok if eng_step(s, 0, step0) == step_before else s.fail)("⑥ ENG STEP 0 <窗口列 0> 逐字段不变")
+        (s.ok if live_hash(s) == before_hash else s.fail)("⑥ LIVEHASH 不变")
+        st1 = sync_stats(s)
+        (s.ok if st1["enqueued"] == st0["enqueued"] else s.fail)(
+            f"⑥ 未映射命令不入队：enqueued {st0['enqueued']}→{st1['enqueued']}")
+        td_after = [fm1_trackdump(s, k) for k in range(4)]
+        (s.ok if td_after == td_before else s.fail)("⑥ FM-1 四轨 TRACKDUMP（引擎/预置/71 参数）不变")
+        s.cmd("UI sound")
+        s.expect(r"UI page=sound \(6\)", "⑥ UI sound（看拒绝提示）")
+        time.sleep(0.3)
+        img_r = s.capture("sound-rejected")
+        n_err = count_region(img_r, SOUND_HINT_BOX, C_ERROR, 16)
+        (s.ok if n_err >= 20 else s.fail)(
+            f"⑥ Sound 页提示行 'NOT AVAILABLE IN COMPANION'（UI_ERROR 像素 {n_err} ≥ 20）")
+        (s.ok if re.search(r"^ENG SNAP playing=0 ", nav_eng_snapshot(s)[0]) else s.fail)("⑥ 本地引擎仍停止")
+
+        # ---------- ⑦ [操作员] FM-1 旋钮 push / 拔插 ----------
+        ev = fm1_events(s)
+        base = ev["changed"]
+        op_prompt(s, f"⑦a 请在 FM-1 上拧一个**声音参数**旋钮（不要切换引擎或预置）——等待 {SYNC_OP_WAIT_S:.0f}s")
+        t0 = time.monotonic()
+        while True:
+            ev = fm1_events(s)
+            if ev["changed"] > base:
+                break
+            if time.monotonic() - t0 >= SYNC_OP_WAIT_S:
+                break
+            time.sleep(1.0)
+        knob_seen = ev["changed"] > base
+        if knob_seen:
+            waited = time.monotonic() - t0
+            s.ok(f"⑦a 操作员拧旋钮：FM1 EVENTS changed {base}→{ev['changed']}（等了 {waited:.1f}s）")
+            sn = sync_snap(s)
+            (s.ok if sn["push"]["changed"] > 0 and sn["push"]["last"] == ev["last"] else s.fail)(
+                f"⑦a SYNC SNAP PUSH changed={sn['push']['changed']} last={sn['push']['last']} == FM1 EVENTS last={ev['last']}")
+            cmd, scope, pid, value = ev["last"]
+            got = fm1_get(s, scope, pid)
+            (s.ok if got == value else s.fail)(f"⑦a push 值 FM1 GET {scope} {pid} = {got}（期望 {value}）")
+            lv = sync_live(s)
+            if scope == 0 and pid in SYNC_P_SAMPLE:
+                sn = sync_snap(s)
+                (s.ok if sn["trk"][lv["sel"]]["params"][pid] == value else s.fail)(
+                    f"⑦a SYNC SNAP T{lv['sel']} p{pid} = {sn['trk'][lv['sel']]['params'][pid]}（期望 {value}：快照随 push 变化）")
+            else:
+                s.ser.note(f"⑦a push 的 scope/id ({scope},{pid}) 不在 SYNC SNAP 抽样集里：以 PUSH last 与 FM1 GET 对照为准")
+            # ⑦b 拔线：先扣住一条待发项，断线应清空队列并计入 dropped_on_disconnect
+            s.cmd("SYNC HOLD on")
+            s.expect(r"^SYNC HOLD on", "⑦b SYNC HOLD on（扣住一条待发项）")
+            st0 = sync_stats(s)
+            s.cmd(f"PARAM GLOBAL {SYNC_G_SWING} {vals[0]}")
+            stq = sync_stats(s)
+            (s.ok if stq["queue"] == 1 else s.fail)(f"⑦b 待发项入队：queue={stq['queue']}（期望 1）")
+            op_prompt(s, f"⑦b 请拔掉 FM-1 的 USB 线——等待 {SYNC_OP_WAIT_S:.0f}s")
+            t0 = time.monotonic()
+            while True:
+                s.cmd("FM1 STATUS")
+                if re.search(r"^FM1 STATUS link=none", s.last, re.MULTILINE):
+                    break
+                if time.monotonic() - t0 >= SYNC_OP_WAIT_S:
+                    break
+                time.sleep(1.0)
+            unplugged = re.search(r"^FM1 STATUS link=none", s.last, re.MULTILINE) is not None
+            if unplugged:
+                s.ok(f"⑦b 操作员拔线：FM1 STATUS link=none（等了 {time.monotonic() - t0:.1f}s）")
+                sn = sync_wait(lambda: sync_snap(s), lambda x: x["stale"] == 1, SYNC_RELOAD_S)
+                (s.ok if sn["valid"] == 0 and sn["stale"] == 1 else s.fail)(
+                    f"⑦b SYNC SNAP valid={sn['valid']} stale={sn['stale']}（期望 0 / 1）")
+                m = sync_mode(s)
+                (s.ok if m["mode"] == "companion" else s.fail)(f"⑦b 模式保持联动：{m}")
+                st1 = sync_stats(s)
+                (s.ok if st1["queue"] == 0 and st1["dropped_on_disconnect"] >= st0["dropped_on_disconnect"] + 1 else s.fail)(
+                    f"⑦b 队列清空 queue={st1['queue']}，dropped_on_disconnect "
+                    f"{st0['dropped_on_disconnect']}→{st1['dropped_on_disconnect']}（期望 ≥+1）")
+                s.cmd("SYNC HOLD off")
+                s.expect(r"^SYNC HOLD off", "⑦b SYNC HOLD off")
+                st2 = sync_stats(s)
+                s.cmd(f"PARAM GLOBAL {SYNC_G_SWING} {vals[1]}")
+                st3 = sync_stats(s)
+                (s.ok if st3["enqueued"] == st2["enqueued"] else s.fail)(
+                    f"⑦b 断线期间编辑被拒绝：enqueued {st2['enqueued']}→{st3['enqueued']}")
+                s.cmd("UI device")
+                s.expect(r"UI page=device \(19\)", "⑦b Device 页（断线）")
+                time.sleep(0.3)
+                img_x = s.capture("device-stale")
+                s.probe_region(img_x, f"⑦b 提示行 '{DEV_HINT_STALE}'（UI_ERROR）", DEV_HINT_BOX, C_ERROR, 16, 20)
+                (s.ok if count_region(img_x, DEV_HINT_BOX, C_YELLOW, 16) < 10 else s.fail)("⑦b 提示行无强调色像素")
+                s.cmd("UI DEVICE")
+                s.expect(r"^UI DEVICE .*mode=companion snap_valid=0 snap_stale=1 ", "⑦b UI DEVICE mode=companion snap_valid=0 snap_stale=1")
+                op_prompt(s, f"⑦c 请把 FM-1 的 USB 线插回——等待 {SYNC_REPLUG_WAIT_S:.0f}s")
+                t0 = time.monotonic()
+                m = sync_wait(sync_mode, lambda x: x["valid"] == 1 and x["stale"] == 0, SYNC_REPLUG_WAIT_S)
+                if m["valid"] == 1 and m["stale"] == 0:
+                    s.ok(f"⑦c 操作员重插：SYNC MODE {m}（等了 {time.monotonic() - t0:.1f}s；初载已重做）")
+                    (s.ok if m["mode"] == "companion" else s.fail)("⑦c 模式仍为联动")
+                    s.cmd(f"PARAM GLOBAL {SYNC_G_SWING} {vals[2]}")
+                    sync_wait_queue(s)
+                    got = fm1_get(s, 1, SYNC_G_SWING)
+                    (s.ok if got == vals[2] else s.fail)(
+                        f"⑦c 新编辑到达 FM-1：FM1 GET 1 1 = {got}（期望 {vals[2]}）")
+                else:
+                    s.cmd("SYNC HOLD off")
+                    s.deferred(f"⑦c 重插：{SYNC_REPLUG_WAIT_S:.0f}s 内 SYNC MODE 未回到 valid=1 stale=0（{m}）——FM-1 处于断线，"
+                               f"收尾还原需要链路；请插回后重跑")
+            else:
+                s.cmd("SYNC HOLD off")
+                s.expect(r"^SYNC HOLD off", "⑦b SYNC HOLD off（未拔线，放行待发项）")
+                sync_wait_queue(s)
+                s.deferred(f"⑦b 拔线：{SYNC_OP_WAIT_S:.0f}s 内 FM1 STATUS 未报 link=none（未拔线）——stale/模式保持/队列清空/"
+                           f"NOT CONNECTED 提示未验证")
+                s.deferred("⑦c 重插：因 ⑦b 未拔线而未执行——重载 valid=1 与新编辑到达未验证")
+        else:
+            s.deferred(f"⑦a FM-1 旋钮 push：{SYNC_OP_WAIT_S:.0f}s 内 FM1 EVENTS changed 未递增（{base}）——未验证")
+            s.deferred("⑦b 拔线：无操作员（⑦a 未观察到），未轮询——stale/模式保持/队列清空/NOT CONNECTED 提示未验证")
+            s.deferred("⑦c 重插：无操作员，未执行——重载 valid=1 与新编辑到达未验证")
+    finally:
+        restore()
+
+
 SCENARIOS = {
     "transport": run_transport,
     "params": run_params,
@@ -12263,6 +13150,7 @@ SCENARIOS = {
     "sys": run_sys,
     "sound": run_sound,
     "device": run_device,
+    "sync": run_sync,
 }
 
 
@@ -12284,7 +13172,7 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十二条 .sh 各对应一个）")
+                    help="注入场景（十三条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")
@@ -12350,7 +13238,9 @@ def main() -> None:
         sys.exit(f"[FAIL] {args.scenario}: {s.failures} 项断言/抽检未通过（见上）")
     print(f"[PASS] {args.scenario}: 全部断言与像素抽检通过"
           + (f"（截屏复位重试 {s.resets} 次）" if s.resets else "")
-          + (f"；{s.warnings} 项警告" if s.warnings else ""))
+          + (f"；{s.warnings} 项警告" if s.warnings else "")
+          + (f"；{s.pending} 段操作员待办未执行（WAITING_OPERATOR，不计入 PASS/FAIL，见 [操作员待办] 行）"
+             if s.pending else ""))
 
 
 if __name__ == "__main__":

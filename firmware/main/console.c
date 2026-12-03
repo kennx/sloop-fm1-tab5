@@ -359,7 +359,7 @@ static int disp_command(int argc, char **argv)
 }
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
-                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>";
+                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -468,6 +468,17 @@ static int fm1_command(int argc, char **argv)
         printf("FM1 TRACKMIX track=%d level=%d mute=%u\n", (int)track, mix.level, (unsigned)mix.mute);
         return 0;
     }
+    if (argc == 3 && strcasecmp(argv[1], "trackdump") == 0) {
+        int32_t track;
+        if (!seq_int(argv[2], 0, EDP_NTRK - 1, &track)) return fm1_invalid();
+        edp_track_dump_t dump;
+        esp_err_t err = fm1_session_track_dump((uint8_t)track, &dump, timeout);
+        if (err != ESP_OK) return fm1_fail("TRACKDUMP", err);
+        printf("FM1 TRACKDUMP track=%d engine=%u preset=%u p_count=%u\n", (int)track,
+               (unsigned)dump.engine, (unsigned)dump.preset, (unsigned)dump.p_count);
+        for (unsigned i = 0; i < dump.p_count; i++) printf("P%u=%d\n", i, dump.p[i]);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "ping") == 0) {
         uint32_t us = 0;
         esp_err_t err = fm1_session_ping(&us, timeout);
@@ -504,7 +515,7 @@ static int fm1_command(int argc, char **argv)
 }
 
 static const char SYNC_USAGE[] =
-    "用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD";
+    "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD";
 
 /* 控制台用的快照副本（约 1.5KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -668,6 +679,21 @@ static int sync_command(int argc, char **argv)
     size_t len = 0;
     int state_ret;
 
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "mode") == 0) {
+        if (argc == 3) {
+            /* 与 Device 页按钮 / 键盘 Sym+enter 同一动作函数（sloop_ui_set_mode → state_set_mode） */
+            if (strcasecmp(argv[2], "local") == 0) sloop_ui_set_mode(APP_MODE_LOCAL);
+            else if (strcasecmp(argv[2], "companion") == 0) sloop_ui_set_mode(APP_MODE_COMPANION);
+            else return sync_invalid();
+        }
+        fm1_state_t snap;
+        bool have = fm1_state_task_copy(&snap);
+        bool queue_ok = fm1_ctrl_task_stats(&s, &len) == ESP_OK;
+        printf("SYNC MODE mode=%s valid=%d stale=%d queue=%u\n",
+               state_mode() == APP_MODE_LOCAL ? "local" : "companion", have && snap.valid,
+               !have || snap.stale, queue_ok ? (unsigned)len : 0u);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "reload") == 0) { /* 清 need_reload 标记（不清计数） */
 
         fm1_state_task_clear_reload();
@@ -1218,6 +1244,10 @@ static int eng_command(int argc, char **argv)
                d.enum_count > 0 ? d.enums[0] : "-", d.enum_count > 0 ? d.enums[d.enum_count - 1] : "-");
         return 0;
     }
+    if (argc == 2 && strcasecmp(argv[1], "out") == 0) {
+        printf("ENG OUT muted=%d\n", sloop_core_output_muted() ? 1 : 0);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "mem") == 0) {
         /* 阶段 3 内存门禁：UI 起来后的 idle 内部堆须 ≥60KB（spec §4） */
         printf("ENG MEM internal_free=%u internal_min=%u psram_free=%u psram_min=%u\n",
@@ -1240,7 +1270,7 @@ static int eng_command(int argc, char **argv)
     }
     if (argc == 2 && strcasecmp(argv[1], "perf") == 0) return eng_perf();
     if (argc == 2 && strcasecmp(argv[1], "power") == 0) return eng_power();
-    printf("用法: ENG INFO|SNAP|STEP <track=0..2> <idx=0..63>|SMOKE|SELFTEST [case]|TRACK <k> <engine> <preset>|PRESET <k> <engine> <preset>|TRIG <synth|drum> <a> <b>|DESC <track|global|engine> <engine> <id>|DESC live <track> <id>|PERF|POWER|MEM|AUDIO [ON|OFF]|FREEZE <on|off>（诊断，成对）\n");
+    printf("用法: ENG INFO|SNAP|OUT|STEP <track=0..2> <idx=0..63>|SMOKE|SELFTEST [case]|TRACK <k> <engine> <preset>|PRESET <k> <engine> <preset>|TRIG <synth|drum> <a> <b>|DESC <track|global|engine> <engine> <id>|DESC live <track> <id>|PERF|POWER|MEM|AUDIO [ON|OFF]|FREEZE <on|off>（诊断，成对）\n");
     return 1;
 }
 
@@ -1345,6 +1375,13 @@ static bool param_id_valid(uint32_t engine, uint32_t id, sloop_desc_t *desc)
     return sloop_core_desc(SLOOP_DESC_ENGINE, engine, id - p_e0, desc);
 }
 
+/* PARAM 的回读永远是本地引擎（联动下是冻结会话）：applied= 不是 FM-1 的真值，回显加 mode 标记；
+ * FM-1 真值用 `SYNC SNAP` / `FM1 GET` 读。 */
+static const char *param_mode_note(void)
+{
+    return state_mode() == APP_MODE_COMPANION ? " mode=companion" : "";
+}
+
 static int param_command(int argc, char **argv)
 {
     sloop_core_snapshot_t snap;
@@ -1372,13 +1409,13 @@ static int param_command(int argc, char **argv)
             const edit_cmd_t cmd = { .type = CMD_SET_GLOBAL, .a = id, .v = (uint16_t)value };
             state_apply(&cmd);
             sloop_core_read_params(track, NULL, g);
-            printf("PARAM GLOBAL id=%u value=%d applied=%d min=%d max=%d\n", (unsigned)id,
-                   (int)value, (int)g[id], (int)d.min, (int)d.max);
+            printf("PARAM GLOBAL id=%u value=%d applied=%d min=%d max=%d%s\n", (unsigned)id,
+                   (int)value, (int)g[id], (int)d.min, (int)d.max, param_mode_note());
             return 0;
         }
         sloop_core_read_params(track, NULL, g);
-        printf("PARAM GLOBAL id=%u value=%d min=%d max=%d\n", (unsigned)id, (int)g[id],
-               (int)d.min, (int)d.max);
+        printf("PARAM GLOBAL id=%u value=%d min=%d max=%d%s\n", (unsigned)id, (int)g[id],
+               (int)d.min, (int)d.max, param_mode_note());
         return 0;
     }
 
@@ -1395,8 +1432,8 @@ static int param_command(int argc, char **argv)
             return 1;
         }
         sloop_core_read_params(track, p, g);
-        printf("PARAM track=%u id=%u value=%d min=%d max=%d\n", (unsigned)track, (unsigned)id,
-               (int)p[id], (int)d.min, (int)d.max);
+        printf("PARAM track=%u id=%u value=%d min=%d max=%d%s\n", (unsigned)track, (unsigned)id,
+               (int)p[id], (int)d.min, (int)d.max, param_mode_note());
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "batch") != 0) {
@@ -1414,8 +1451,8 @@ static int param_command(int argc, char **argv)
         const edit_cmd_t cmd = { .type = CMD_SET_PARAM, .a = track, .b = id, .v = (uint16_t)value };
         state_apply(&cmd);
         sloop_core_read_params(track, p, g);
-        printf("PARAM track=%u id=%u value=%d applied=%d min=%d max=%d\n", (unsigned)track,
-               (unsigned)id, (int)value, (int)p[id], (int)d.min, (int)d.max);
+        printf("PARAM track=%u id=%u value=%d applied=%d min=%d max=%d%s\n", (unsigned)track,
+               (unsigned)id, (int)value, (int)p[id], (int)d.min, (int)d.max, param_mode_note());
         return 0;
     }
     if (argc == 4 && strcasecmp(argv[1], "raw") == 0) {
@@ -1432,11 +1469,11 @@ static int param_command(int argc, char **argv)
         state_apply(&cmd);
         sloop_core_read_params(track, p, g);
         if (id < SLOOP_CORE_P_COUNT) {
-            printf("PARAM RAW track=%u id=%u value=%d applied=%d\n", (unsigned)track,
-                   (unsigned)id, (int)value, (int)p[id]);
+            printf("PARAM RAW track=%u id=%u value=%d applied=%d%s\n", (unsigned)track,
+                   (unsigned)id, (int)value, (int)p[id], param_mode_note());
         } else {
-            printf("PARAM RAW track=%u id=%u value=%d applied=n/a\n", (unsigned)track,
-                   (unsigned)id, (int)value);
+            printf("PARAM RAW track=%u id=%u value=%d applied=n/a%s\n", (unsigned)track,
+                   (unsigned)id, (int)value, param_mode_note());
         }
         return 0;
     }
@@ -1896,7 +1933,8 @@ static int ui_device_dump(void)
     printf("UI DEVICE valid=%d host_ok=%d link=%d vid=0x%04X pid=0x%04X product=%s "
            "midi_if=%u ep_in=0x%02X ep_out=0x%02X rx=%u tx=%u drops=%u open_fail=%u "
            "info_valid=%d version=\"%s\" nengines=%u p_count=%u g_count=%u nstep=%u pe0=%u "
-           "ntrk=%u proto=%u pings=%u timeouts=%u stray=%u events_total=%u watch_on=%d\n",
+           "ntrk=%u proto=%u pings=%u timeouts=%u stray=%u events_total=%u watch_on=%d "
+           "mode=%s snap_valid=%d snap_stale=%d queue=%u enq=%u acked=%u drop=%u to=%u drop_disconnect=%u\n",
            l->valid ? 1 : 0, l->host_ok ? 1 : 0, l->link ? 1 : 0, (unsigned)l->vid,
            (unsigned)l->pid, l->product[0] ? l->product : "-", (unsigned)l->midi_interface,
            (unsigned)l->ep_in, (unsigned)l->ep_out, (unsigned)l->rx_frames,
@@ -1904,7 +1942,12 @@ static int ui_device_dump(void)
            l->info_valid ? 1 : 0, l->version, (unsigned)l->nengines, (unsigned)l->p_count,
            (unsigned)l->g_count, (unsigned)l->nstep, (unsigned)l->pe0, (unsigned)l->ntrk,
            (unsigned)l->proto, (unsigned)l->pings, (unsigned)l->timeouts, (unsigned)l->stray,
-           (unsigned)l->events_total, l->watch_on ? 1 : 0);
+           (unsigned)l->events_total, l->watch_on ? 1 : 0,
+           /* 5C-3：执行端投影（Device 页模式块的同一份数据） */
+           st.mode == APP_MODE_COMPANION ? "companion" : "local", l->snap_valid ? 1 : 0,
+           l->snap_stale ? 1 : 0, (unsigned)l->queue_len, (unsigned)l->enqueued,
+           (unsigned)l->acked, (unsigned)l->dropped, (unsigned)l->timed_out,
+           (unsigned)l->dropped_on_disconnect);
     return 0;
 }
 
@@ -3015,6 +3058,10 @@ static int tap_command(int argc, char **argv)
     case SLOOP_TAP_MIXER_EDIT:
         /* 已选中该轨并发起切页（异步：紧随的 `UI` 读到 page=sound (6)） */
         printf("TAP %ld,%ld page=%u -> MIXER edit track=%u\n", x, y, page, (unsigned)r.a);
+        break;
+    case SLOOP_TAP_MODE:
+        /* DEVICE 页模式按钮（5C-3）：a = 切换后的模式 */
+        printf("TAP %ld,%ld page=%u -> MODE %s\n", x, y, page, r.a ? "companion" : "local");
         break;
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
@@ -4852,8 +4899,8 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t sync_cmd = {
         .command = "SYNC",
-        .help = "FM-1 同步诊断（5C-1/5C-2）：STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
-        .hint = "STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
+        .help = "FM-1 同步诊断（5C-1/5C-2/5C-3）：MODE [local|companion] 执行端模式；STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
+        .hint = "MODE [local|companion]|STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
         .func = &sync_command,
     };
     ret = esp_console_cmd_register(&sync_cmd);

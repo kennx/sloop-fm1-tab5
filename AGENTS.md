@@ -56,14 +56,14 @@ sloop-fm1-tab5/
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
 │   ├── main/                      #    应用入口（display / console / keyboard / audio bring-up + sloop_state / sloop_ui 启动；详见 `docs/dev/reference/firmware-map.md`）
-│   ├── components/                #    tab5_keyboard / sloop_core / sloop_hal_tab5 / sloop_state / sloop_ui / usb_fm1 / editor_proto / fm1_ctrl / fm1_state（逐组件现状见 `docs/dev/reference/firmware-map.md`）
+│   ├── components/                #    tab5_keyboard / sloop_core / sloop_hal_tab5 / sloop_state / sloop_ui / usb_fm1 / editor_proto / fm1_ctrl / fm1_state / fm1_sync（逐组件现状见 `docs/dev/reference/firmware-map.md`）
 │   ├── sdkconfig.defaults         #    含本机批次适配（P4 v1.3 样片，见 docs/dev/device-notes.md）
 │   ├── dependencies.lock          #    组件版本锁（入库，保证 BSP 屏幕批次探测等行为可复现）
 │   └── partitions.csv             #    已落地（单 factory app 8MB + sloopstore 0x810000/0x68000 + FATFS storage 0x878000 + NVS，无 OTA A/B，回滚=重烧；ADR-009 §1）
 ├── scripts/                       # 构建/烧录/截屏验证脚本（用法见 §5）
 │   ├── env.sh                     #    ESP-IDF 环境探测（被各脚本 source）
 │   ├── build.sh                   #    构建（可 --clean）
-│   ├── inject/                    #    十二条注入场景 .sh + inject.py（场景逻辑都在 inject.py；逐脚本见 §5.1）
+│   ├── inject/                    #    十三条注入场景 .sh + inject.py（场景逻辑都在 inject.py；逐脚本见 §5.1）
 │   ├── {knob,state,seq,synth,editor-proto,usb-fm1,fm1-ctrl}-test.sh
 │   ├── *-host-test.c              #    host 门禁（上一行的 *-test.sh）与其用例源；其余用例源在 components/*/test/*_test.c（§5.1）
 │   ├── (其余脚本)                 #    build/flash/screenshot/verify、device-selftest.py、selftest-heap.py、desc-check.py、
@@ -106,17 +106,16 @@ sloop-fm1-tab5/
 | `scripts/screenshot.py PORT [OUT.png] [--retry N]` | `SCR` 取帧缓冲 → PNG（默认落 `build/verify/`；`--selftest` 离线自测；含复位/重试 helper 供场景复用） |
 | `scripts/host-test.sh` | 上游 golden/DSP 回归门禁（强制刷新生成头；禁止基线更新） |
 | `scripts/seq-test.sh` | host 单测：音序步/锁/pattern 工具 + PER3/DSU 字节层（persist 段）+ sections/chain/SONG（含 `persist-host-test.c`） |
-| `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，49 例） |
+| `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，56 例） |
 | `scripts/knob-test.sh` | `sloop_ui` 纯函数 host 单测（旋钮数学/格式化、`input_map` 键表、布局表、导航表、色表） |
 | `scripts/sound-test.sh` | `sloop_ui` Sound 仪表盘纯函数 host 单测（卡片成员表、扁平下标、两列 staggered 布局、焦点移动、环带） |
 | `scripts/synth-test.sh` | host 单测：DSYN 24 字段 / FM6 155B patch / 采样槽适配 |
-| `scripts/fm1-ctrl-test.sh` | `fm1_ctrl` 同步请求队列纯内核 host 单测（保序/合并/重试/断连/清空） |
-| `scripts/fm1-state-test.sh` | `fm1_state` 设备快照纯函数 host 单测（初载装配/push 应用/取副本一致性） |
+| `scripts/fm1-ctrl-test.sh` / `fm1-state-test.sh` / `fm1-sync-test.sh` | `fm1_ctrl` 队列、`fm1_state` 快照、`fm1_sync` 翻译/乐观更新 host 单测 |
 | `scripts/device-selftest.py PORT [--case NAME] [--output LOG]` | 设备全量 `ENG SELFTEST` 182 例，与 golden 严格比对（自动 AUTO OFF / AUDIO OFF→ON） |
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
 | `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
-| `scripts/inject/{transport,step_edit,mixer,nav,params,store,song,sequence,synth,sys,sound,device}.sh [PORT]` | 十二条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
+| `scripts/inject/{transport,step_edit,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync}.sh [PORT]` | 十三条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
 | `scripts/inject/song.sh [PORT]` | SONG 编排页注入矩阵（破坏性、自归一） |
 | `scripts/inject/sequence.sh [PORT]` | sequence 端到端矩阵：深度步/锁/录音/sections/chain/SONG/SONG REC（破坏性、自归一） |
 | `scripts/inject/synth.sh [PORT]` | SYNTH 组矩阵：采样上传 / DSYN / FM6P（破坏性、自归一） |
@@ -199,7 +198,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `DSYN INFO \| GET \| SET \| KIT \| CRUSH \| STORE \| AUDITION` | DSYN 鼓音色诊断 |
 | `FM6P INFO \| GET \| SET \| ALG` | FM6 155B patch 诊断 |
 | `STORE SETTINGS [INFO\|SET <field> <v>\|SAVE]` | settings 对象诊断（INFO / SET / SAVE） |
-| `SYNC STATS` / `SYNC ENQUE <scope> <id> <value>` / `SYNC FLUSH` / `SYNC HOLD <on\|off>` / `SYNC SNAP\|LIVE\|LOAD\|RELOAD` | FM-1 同步请求队列诊断（入队 SET 改的是 **FM-1** 状态；统计/清空/暂停工作壳）；SNAP/LIVE 设备快照（只读）、LOAD 手动初载 |
+| `SYNC MODE [local\|companion]` / `SYNC STATS` / `SYNC ENQUE <scope> <id> <value>` / `SYNC FLUSH` / `SYNC HOLD <on\|off>` / `SYNC SNAP\|LIVE\|LOAD\|RELOAD` | 双模式切换；FM-1 同步请求队列诊断（入队 SET 改的是 **FM-1** 状态；统计/清空/暂停工作壳）；SNAP/LIVE 设备快照（只读）、LOAD 手动初载 |
 | `DISP BRIGHT [v]` / `AUD VOL [v]` / `AUD OUT [speaker\|headphone]` / `KBD RGB [off\|low\|mid\|high]` / `SYS NVS ERASE` / `SYS SELFTEST ARM` | 平台与声音设置诊断（亮度 / 音量 / 输出 / 键盘 RGB / NVS / SELFTEST ARM） |
 
 - 命中矩形与控件布局**同源**：页内用同一组布局宏建控件、算 hit-test，禁止另抄一份坐标数字。
@@ -219,9 +218,9 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | 固件代码 | `scripts/build.sh` 退出码 0，且**不新增**编译警告/错误 |
 | 固件代码（烧录验证） | esptool 输出 `Hash of data verified`；启动日志无 fatal/abort/backtrace |
 | UI 相关 | §5.4 全流程：截屏成功 + 视觉检查通过 |
-| host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`synth-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
+| host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`synth-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
 | 设备自检与堆 | `python3 scripts/device-selftest.py` **182/182**；`python3 scripts/selftest-heap.py` PASS；`python3 scripts/desc-check.py` PASS |
-| 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十二条场景 + 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
+| 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十三条场景 + 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
 | 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900`（阶段收口 3h）退出码 0；判据与口径见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |
 | 联动协议 | `python3 scripts/fm1-smoke.py --selftest` 退出码 0；接有 FM-1 且操作员在场时 `python3 scripts/fm1-smoke.py PORT` 退出码 0（末行 `FM1 SMOKE PASS 7/7`；未跑列为 WAITING_OPERATOR，不等于通过） |

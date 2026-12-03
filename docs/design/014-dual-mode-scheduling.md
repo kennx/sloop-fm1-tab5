@@ -55,8 +55,9 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 逐条引用，出处为阶段 5 规格 §5.4）：
 
 1. **互斥编辑会话**。同一时刻执行端只有一个：LOCAL ⇒ `state_apply` 分派到本地 `sloop_core`（现状不变）；
-   COMPANION ⇒ 翻译成 `sync_req_t` 入 `fm1_ctrl` 队列，并立即更新乐观快照（UI 即时反馈，真值以下一次
-   GET/push 为准）。联动模式下**任何**命令都不到达本地引擎。
+   COMPANION ⇒ 翻译成 `sync_req_t` 入 `fm1_ctrl` 队列，并立即更新乐观快照（UI 即时反馈；设备侧的真值由后续
+   GET/push/RELOAD 覆盖——但**编辑器自身的写不产生 push，也没有跟进 GET**，所以设备钳位后的值不会回灌，
+   快照保持乐观值直到下一次初载/RELOAD，见 DI-80）。联动模式下**任何**命令都不到达本地引擎。
 2. **接入只提示，不自动切换、不打断播放**。FM-1 接入时 UI 提示「进入联动模式？」；用户不确认则模式不变、
    本地走带照常、队列保持为空。接入事件本身不是模式写入点。
 3. **切到联动：本地会话冻结保留在 RAM**。切换动作 = 停本地走带（`sloop_core` 只有 play/stop，stop 是唯一不烧 CPU、
@@ -72,6 +73,8 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 6b. **切回独立时队列非空**：`fm1_ctrl_flush()` 清空并计入 `dropped`（不是 `dropped_on_disconnect`）；在飞的那一条让它发完，但其结果**不**回写本地工程（与第 4 条一致）。
 7. **切换入口**：console `SYNC MODE local|companion`、Device 页的按钮（5C-3）、键盘组合（5C-3，按 6 键层约定，
    实施时定）。三个入口调同一个动作函数（与 TAP/控件回调/键盘共用动作函数的既有纪律一致）。
+   *（5C-3 Task 3 已落地：动作函数 `sloop_ui_set_mode`；键盘组合 = `Sym+enter`（A.5）；Device 页另有裸 ENTER 同动作。
+   接入提示 = Device 页提示行 `FM-1 CONNECTED - SWITCH?`（LOCAL 且设备快照有效时出现；只是提示，见第 2 条）。*
 
 ## 后果
 
@@ -91,3 +94,110 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 - **被否决方案**：自动切换（D2）、双会话并行（D3）、切换即丢弃（D4）、断线自动切回（D5）。
 - **验证**（5C-3 / 5C-4）：切换模式前后 `ENG SNAP` 与 `LIVEHASH` 符合本 ADR 第 3/4 条；断连 → 重连 → 初载恢复；
   接入后不确认提示 ⇒ 模式与播放态不变（`sync.sh` 场景清单，5C 规格 §5）。
+
+## 附录 A：EditCmd → 编辑器协议映射表（5C-3 Task 0，2026-12-03）
+
+> 放在本 ADR 而不是另开 ADR-015：映射是决策 D1「COMPANION ⇒ 翻译成请求入队」的直接后果，§后果 已把
+> 「具体形状」留给 5C-3；模式语义只有这一份权威，ADR-015 留给新的架构决策。
+> 来源：上游 `firmware/src/editor.c` / `editor_live.c` / `ui.c` / `project.c` / `core.h`（SLOOP 2.8.5，bac9c05）、
+> `web/EDITOR_PROTOCOL.md`、Sloop Go 1.8.0 `proto/Requests.kt` / `device/DeviceController.kt` / `ui/LiveScreen.kt`。
+> 数值为 2.8.5 的常量：`P_LEVEL`=0、`P_PAN`=39、`P_MUTE`=40、`P_E0`=63；`G_BPM`=0、`G_ENGSEL`=20、`G_DRLVL`=25（上游 `core.h:49-73`，镜像 `param_ids.h:53-54`）。
+
+### A.1 被接管的编辑命令
+
+| EditCmd | 请求（cmd + 7 位参数） | 回复 / 备注 | RELOAD push |
+|---|---|---|---|
+| `CMD_SET_PARAM{a=track,b=id,v}` | `TRACK_PARAM 31 [track, id, v14]`（Sloop Go 对 scope 0 的做法，proto ≥ 4；`track` 为设备选中轨时等价于 `SET 3 [0, id, v14]`） | `track, id, v14`（钳位后）。editor.c:1064-1081；`ed_known` 记为已知 ⇒ 不推 CHANGED/TRACK_CHANGED。回复只用于 ack：钳位值**不回灌**快照（编辑器自身写没有 push，也没有跟进 GET，见 DI-80） | 否 |
+| `CMD_SET_PARAM_BATCH{a,p,n}` | n × 上条（保序；预置加载 / 参数页批量） | 同上 | 否 |
+| `CMD_SET_GLOBAL{a=id,v}` / `CMD_SET_BPM{v}` | `SET 3 [1, id, v14]`（BPM = id `G_BPM`） | `1, id, v14`。editor.c:711-726；鼓轨电平 `G_DRLVL` 也走这里 | 否 |
+| `CMD_SELECT_TRACK` / `CMD_SET_TRACK{a=track}` | `TRACK 27 [track]` | `sel, NTRK, 每轨(engine, preset, level v14, mute, armed), solo&15`。editor.c:967-982：`track_select` 后 `ed_shadow()`——**编辑器发起的选轨不推 RELOAD**，host 须自己重读新选中轨（`DUMP` / `TRACK_DUMP`）并刷新 p[] / sound 投影 | 否（设备侧选轨才推） |
+| `CMD_MUTE{a=track}`（翻转） | `TRACK_MIX 28 [track, level v14, mute]`：level = 快照里该轨当前电平（鼓轨 = `G_DRLVL`），mute = !当前 | `track, level v14, mute`。editor.c:984-1004；绝对写、可重试。Sloop Go `setTrackMix` 同法（DeviceController.kt:601）；其 LiveScreen 另有 LIVE op 2 层 6 键 0..3 的翻转式 mute（切换型、不重试），本片不用 | 否 |
+| `CMD_SOLO{a=track}`（翻转） | `LIVE 77 [2, 6, 4+track, 1]` 紧跟 `[2, 6, 4+track, 0]`（Sloop Go `liveTap(LAYER_GLO=6, KEY_SOLO=4+t)`，editor_live.c:41-43 → `layer_key`） | 回复 = 整份 LIVE（op + 49，偏移 9 = solos 掩码）。协议**没有 solo 掩码的绝对写**（`TRACK` 尾字节只读）；**切换型：只发一次、超时不重试**（EDITOR_PROTOCOL.md LIVE 节）；乐观 = 翻转快照 solos 位，真值以下次 LIVE/TRACK 为准 | 否 |
+| `CMD_SET_ENGINE{a=track,v=engine}` | 设备选中轨：`SET 3 [1, G_ENGSEL=20, engine]`（editor.c:715「safe path」`set_engine`）；`a` ≠ 设备选中轨 ⇒ 先 `TRACK 27 [a]`（两条，Sloop Go `fm6EnableTrack` 同法） | `1, 20, v14`；只作用于选中轨，鼓轨无效（上游忽略） | **是**（`ed_eng(TSEL)` ≠ 影子） |
+| `CMD_SET_PRESET{a=track,v=preset}` | `PRESET 8 [engine, preset]`（engine = 快照里该轨引擎；`a` 须为设备选中轨，否则先 TRACK） | `engine, preset`。editor.c:767-776：引擎不同先 `set_engine` 再 `apply_preset` | **是**（`apply_preset_to`：`if (t == TSEL) sync_reload = 1`，ui.c:641） |
+
+RELOAD 的来源（`sync_reload = 1` 或 `ed_eng/preset/sel` 变化，editor.c:311）：选中轨的预置应用、引擎变化、
+project load（project.c:668）、section 场景应用（arranger_scene.c:44/71）、LIVE op 8 pattern（editor_live.c:108）、
+BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
+
+**编辑器自身的写不产生 push**（spec §3.4 成立，Tab5 不需要回环去重）：`SET` 写影子 `ed_w.v`（editor.c:722）；
+`TRACK_PARAM` / `TRACK_MIX` 走 `ed_known()`（editor.c:289-300，含非选中轨的 `tv`）、鼓轨电平写 `G_DRLVL` 影子
+（editor.c:995）；`STEP_SET` / `LOCK_SET` / `MICRO_SET` / `FILL_SET` 同理（editor.c:763/1121/1150/1173）。
+
+### A.2 本片不接管的命令（COMPANION 下经执行端回 false ⇒ 拒绝并提示）
+
+| 类 | 命令 | 为什么不映射 |
+|---|---|---|
+| 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_PLAY/STOP`、`CMD_PLAY_BUTTON`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发；LIVE op 1 走带属音序（5D）。联动模式本地引擎不得出声（ADR 第 1 条） |
+| 音序 | `CMD_TOGGLE_STEP`、`CMD_ERASE_NOTE`、`CMD_STEP_EDIT`、`CMD_PATTERN`、`CMD_SET_MICRO/FILL`、`CMD_LOCK_SET/DEL`、`CMD_DRUM_STEP_WRITE`、`CMD_REC_*`、`CMD_FILL_CONTROL`、`CMD_SECTION_*`、`CMD_CHAIN_*`、`CMD_SONG_*`、`CMD_LOCK_FOCUS`、`CMD_FILL_STEP`、`CMD_TOOLS` | 协议有 `STEP_SET/TRACK_STEP/DRUM_STEP/LOCK_SET/MICRO_SET/FILL_SET/LIVE op 1-12`，整块留给 5D（Now/Late 与 SEND） |
+| 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
+| 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
+
+**不经执行端、两模式都照常本地处理**（Tab5 设置/UI/诊断，不是 FM-1 会话编辑）：`CMD_SETTINGS_SET`（Tab5 settings 对象；5C-3 Task 2 裁定：联动下仍须可调屏幕与设备设置）、`CMD_SET_WINDOW`（UI 局部态）、
+`CMD_SYS_BRIGHT/VOLUME/OUTPUT`（Tab5 平台 HAL）、`CMD_SELFTEST_RUN`（诊断请求邮箱）。
+
+### A.3 `state_apply` 与调用方
+
+`state_apply`（`sloop_state/src/cmd.c`）= `state_lock` → `switch (cmd->type)`（每个 handler 直接调
+`sloop_core_*` / `sloop_store_*` / HAL）→ `sloop_store_note_activity` → `state_unlock`。调用方三类，没有函数指针
+引用它（改返回类型不破坏调用点）：input 任务（`sloop_ui/src/input.c` 键盘动作）、LVGL 回调（`page_*.c` 的
+TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、`seq_command`、`smp_command`、
+`dsyn_command`）。console 的 `SEQ` / `STORE` / `ENG` 直调诊断**不经过** `state_apply`，联动模式下仍是本地
+诊断面（文档口径，不拦截）：它们改的是冻结的本地会话（引擎/存储/HAL），不是 FM-1；其中 `STORE` 会落 Tab5
+flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复写回为准**（A.6 的 mute/solo/选中轨 + 解除静音），
+本地会话里这些诊断留下的修改照常保留。
+
+### A.4 页面读值路径（Task 3 改向设备快照的清单）
+
+- `page_mixer.c`：`level_of`（`core.trk[k].level` + `g[G_DRLVL]`）、`level_now` / `sloop_ui_mixer_level`
+  （`state_read_p/g`、`core.trk[k].level`）、`st.core.trk[k].mute/solo`。
+- `page_sound.c`：槽值 `state_read_p / state_read_g`（`sound_slot_cmd` 回读与键盘 ±）；布局锚点
+  `state_selected_track / state_selected_engine`（引擎变了要重排卡片，联动下须跟随设备 RELOAD）；
+  `st->p[L_P_ITYPE/ESYNC/E0..7]`；描述符与锁定态 `sloop_core_desc_track_live(track, id)`（按**该轨引擎**取表）。
+- `page_params.c`：同上 + `st->p[PARAM_ENGINE_BASE…]`、`state_read_sound`；`page_sound_picker.c`：
+  `state_read_sound` + `state_read_p(KIT_PARAM)`；`page_play.c`：`core.trk[k].level`。
+
+### A.5 键盘落点（Task 3 已按此实施）
+
+四个层键里 **FX 层（Sym）在 `input_map.h` 零绑定**（`:153` 只有层键本身；27 垫留给阶段 4 的 Sym+字母）。
+建议 `Sym + enter`（`K_SYM 0x30` + `K_ENTER 0x3D`，`APP_LAYER_FX`）= 任意页切换模式；DEVICE 页的裸 ENTER =
+同一动作函数（沿用 ENTER「本页主动作」惯例：FILE/SONG = LOAD、STEP = 鼓 lane 切换）。`enter` 在其它层无绑定，
+`knob-test.sh` 的「同一 (键, 层) 至多一条」门禁仍成立；`KEY 0x30 down` + `KEY 0x3D down/up` 可注入。
+
+### A.6 状态层的落地形状（5C-3 Task 1，2026-12-03）
+
+- `app_state_t.mode`（`app_mode_t`，默认 LOCAL）+ `state_set_executor(fn, user)`（`main.c` 注入；`sloop_state` 不含
+  USB/协议头）+ `state_apply` 改回 `bool`：COMPANION 下命令**先**交执行端，回 true = 已接管（本地不写），回 false /
+  未注册 = 拒绝（本地也不写，`app_state_t.edit_rejected/_type` 置位，下一次被应用的命令清零）。LOCAL 行为不变。
+  既有调用点都忽略返回值，源码不改。`CMD_SETTINGS_SET` / `CMD_SET_WINDOW` / `CMD_SYS_*` / `CMD_SELFTEST_RUN` 不经执行端、两模式都本地处理（Task 2 裁定）。
+- 冻结（LOCAL → COMPANION）：记录 `{was_playing, selected_track, mute[4], solo[4]}` ← 投影；`sloop_core_output_mute(true)`；
+  `sloop_core_play(false)`（停止态也发——取消可能待消费的启动请求，保证 `ENG SNAP playing` 在联动期间恒 0；上游 STOP
+  路径顺带清 REC arm，属运行期状态、不进 LIVEHASH）。
+- **静音原语是新增的 `sloop_core_output_mute()`**（渲染照常跑引擎，只在出口清零输出块）：逐轨 `P_MUTE` 在
+  `proj_capture`（project.c:473-474 遍历全部 p[]）里 ⇒ 用它静音会让联动期间 `LIVEHASH` 变化，违反本 ADR 第 3 条；
+  codec mute 会被存储擦写的 unmute 解掉，且 5E 的 FM-1 音频走同一 codec。
+- 恢复（COMPANION → LOCAL）：记录里的 mute/solo/选中轨经 `sloop_core_set_mute/set_solo/select` 写回（正常情况下与
+  引擎现值相同 ⇒ LIVEHASH 不变；恢复以切换那一刻为准，不依赖「期间没人碰引擎」），解除静音，走带保持停止。
+  同模式重复与越界值 = 空操作。
+- host 单测 `state-test.sh` 56/56（+7）；host 上没有 `sloop_store_live_hash`，用 `sloop_core_read` + `read_params`
+  的「ENG SNAP 视图」逐字节比对替代 LIVEHASH——设备上的 `STORE LIVEHASH` 门禁留给 Task 2/4 的 `SYNC MODE` 场景。
+
+### A.7 页面读值的落地形状（5C-3 Task 3，2026-12-03）
+
+- **一个分叉点**：`sloop_ui/src/view.{h,c}`。`sloop_ui_view_copy(st)` = 状态层副本 + 执行端视图——COMPANION 且设备快照
+  可用时把 A.4 列出的全部字段（选中轨、四轨 engine/preset/level/mute/solo、`p[]`、`g[]`、BPM、sound 块、走带 `playing`）
+  用 `fm1_state` 快照覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
+  快照不可用（未连接 / 初载失败）⇒ 副本原样：页面显示冻结的本地会话值而不是陈旧设备值（第 6 条），提示行给出「未连接」。
+- **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——TRANSPORT 页的
+  `PLAYING/STOPPED` 因此显示 FM-1 的状态，不写任何状态。步位置不在快照里（STEP_CHANGED 只计数），STEP 页的播放头
+  仍取本地冻结值；5D 接音序时随步数据一起做。
+- **窄读**（点击 / 键盘路径不持整份副本）：`sloop_ui_param_value / global_value / selected_track / selected_engine /
+  track_level / read_sound / desc_track`，LOCAL 转调状态层窄读（行为不变），COMPANION 取快照副本。
+- **描述符**：成员表仍是本地 `sound_layout` / `page_layout`；`P_E0..P_E7` 的描述符按**设备该轨的引擎**取（本地引擎可能不同，
+  锁定规则与标签都要跟设备），鼓轨 `P_E0` = kit。**已知近似**：TP[]/INSERT/ENV SYNC 与引擎 `desc` 钩子的动态标签仍取本地轨的
+  ITYPE/ESYNC/引擎槽值（上游 `track_desc()` 读 `track_t`，Tab5 侧没有设备轨的结构体）——设备的 ITYPE/ESYNC 与本地不同时，
+  P_IA..P_IC / ATK·DEC·REL 的标签可能不符；可锁性与引擎槽不受影响。
+- **拒绝提示**：SOUND 提示/读数行显示 `NOT AVAILABLE IN COMPANION`（A.2 的命令被拒）或 `FM-1 NOT CONNECTED`（快照 stale）。
+  其它页（STEP/TRANSPORT/SONG…）的拒绝目前没有页面级提示（它们的状态行由 seq_status 驱动，拒绝不改它）——留给 5D。
+- **编辑器发起的选轨不触发 RELOAD**（A.1）：快照四轨的参数在初载时都已 TRACK_DUMP 过，之后由 push 维护，所以 Tab5 不在选轨后
+  重载；设备侧改变参数的事件都推 RELOAD/CHANGED。

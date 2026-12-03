@@ -43,4 +43,11 @@ void state_refresh_sys_locked(void);
  * state_refresh_locked 各调一次，CMD_SET_TRACK 与 CMD_SET_ENGINE/PRESET 成功时再调。 */
 void state_refresh_sound_locked(void);
 
+/* 5C-3 Task 1：执行端注册的只读快照（state.c 持有；state_apply 持 state_lock 时取用）。 */
+typedef struct {
+    state_executor_fn fn;
+    void *user;
+} state_executor_t;
+state_executor_t state_executor_locked(void);
+
 #endif

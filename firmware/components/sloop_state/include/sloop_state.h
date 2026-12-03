@@ -14,8 +14,16 @@
  * state_apply/state_sync_from_engine/state_get_copy/state_set_* 由内部互斥锁串行化
  * （HOST_TEST 下为空实现，设备上为 FreeRTOS mutex）。所有函数不得在 ISR 中调用。
  *
- * 执行端：阶段 3 为本地引擎（src/cmd.c 调 sloop_core）；阶段 5 换成 FM-1 会话时
- * 只替换 cmd.c 的分发与 sync 的拉取来源，本接口不变。
+ * 执行端（ADR-014）：同一时刻只有一个执行端，由 app_state_t.mode 选择。LOCAL（默认）⇒ 本文件
+ * 的分发直接写本地 sloop_core（现状）；COMPANION ⇒ state_apply 先把命令交给已注册的执行端回调
+ * （state_set_executor，main.c 注入翻译/入队/乐观更新），回调回 true = 已接管（本地引擎不写），
+ * 回 false（或没有注册执行端）⇒ 拒绝：本地也不写，state_apply 回 false 并置 edit_rejected。
+ * CMD_SETTINGS_SET 与其它 Tab5 设置在分流到执行端之前本地执行（不是 FM-1 工程编辑）。
+ * 本组件不含 USB/协议头；host 单测用假执行端。
+ *
+ * 双模式（5C-3 Task 1）：切到 COMPANION = 停本地走带 + 本地引擎输出静音（sloop_core_output_mute，
+ * 不改 P_MUTE，LIVEHASH 不变）+ 把选中轨/逐轨 mute·solo/走带态记进 app_state_t.local；切回 LOCAL =
+ * 把记录经引擎写入口写回（正常情况下与引擎现值相同 ⇒ LIVEHASH 不变）+ 解除静音；走带保持停止。
  *
  * 选轨与逐轨 mute/solo 与其他字段一样是**引擎真值**：state_apply 经引擎写入口
  * （sloop_core_select/set_mute/set_solo）落地后同写投影，state_sync_from_engine
@@ -305,6 +313,14 @@ typedef struct {
     uint32_t n;    /* CMD_SET_PARAM_BATCH：元素个数；CMD_LOCK_SET/DEL：param */
 } edit_cmd_t;
 
+/* 执行端（ADR-014 D1）：联动模式下 state_apply 在写本地引擎**之前**先把命令交给它。
+ * 返回 true = 已接管（翻译成协议请求入队 + 乐观更新设备快照，由注入方负责），本地引擎不写；
+ * 返回 false = 没有映射（步进/音序/本地存储/设置等本片不下发的命令，或参数非法）⇒ 状态层拒绝
+ * （本地也不写）。调用上下文 = state_apply 的调用方任务（input / LVGL 回调 / console），**持状态锁**：
+ * 实现须不阻塞（入队是非阻塞的）、不得回调 sloop_state 的写入口（互斥量不递归）、不得发固件
+ * 更新帧（AGENTS §1 非目标）。载荷指针（PARAM_BATCH 的 pair 数组等）只在回调返回前有效。 */
+typedef bool (*state_executor_fn)(const edit_cmd_t *cmd, void *user);
+
 /* 存储命令的结果（app_state_t.store_status）：UI 状态行按此映射文案
  * （`STOP BEFORE SAVE` / `DRUM TRACK: NO SOUND` …）。0 表示还没有存储命令；
  * 槽号/轨号越界被拒时**不调存储 API、也不改本字段**（命令无效 ≠ 存储失败）。
@@ -391,7 +407,10 @@ typedef enum {
  *  fm1_session 拆链后保留旧 INFO 值只清 valid，投影不携带陈旧字段（与 `FM1 INFO` 同义）。
  *  本层不包含任何 USB 头：数据由 main.c 注册的 provider 每拍拷进来（5C 把执行端
  *  换成 FM-1 时沿这条缝扩展）。valid 由状态层在 provider 调用后置 1（= 投影已至少填充过一次，
- *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。 */
+ *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。
+ *  sync（5C-3）：执行端投影——设备快照 valid/stale（fm1_state_task）与同步请求队列（fm1_ctrl_task_stats：
+ *  queue_len = 环内条数含在飞）。Device 页的模式/队列/快照行与 `UI DEVICE` 读这里，sloop_ui 不直接
+ *  依赖 fm1_state / fm1_ctrl；工作壳未启动时 snap_* = 0、队列计数全零。 */
 typedef struct {
     bool valid;
     bool host_ok, link;
@@ -404,7 +423,25 @@ typedef struct {
     uint8_t nengines, p_count, g_count, nstep, pe0, ntrk, proto;
     uint32_t pings, timeouts, stray, events_total;
     bool watch_on;
+    bool snap_valid, snap_stale;
+    uint32_t queue_len, enqueued, acked, timed_out, dropped, dropped_on_disconnect;
 } state_link_t;
+
+/* 执行端模式（ADR-014）：LOCAL = 编辑写本地引擎（默认，开机态）；COMPANION = 编辑交给执行端
+ * （FM-1），本地会话冻结。互斥：同一时刻只有一个执行端；FM-1 接入不自动切换（只提示）。 */
+typedef enum { APP_MODE_LOCAL = 0, APP_MODE_COMPANION = 1 } app_mode_t;
+
+/* 切到 COMPANION 那一刻的本地会话记录（ADR-014 §3/§4「冻结保留 / 原样恢复」）：从 AppState
+ * 投影捕获，切回 LOCAL 时写回投影并经引擎写入口（set_mute/set_solo/select）落回引擎。
+ * 正常情况下联动期间没有任何命令到达本地引擎，写回的值与引擎现值相同（LIVEHASH 不变）；
+ * 记录的意义是「恢复以切换那一刻为准」，不依赖「期间没人碰引擎」的假设。
+ * was_playing 只作记录：切回后走带保持停止，由用户按 PLAY（ADR-014 §4）。 */
+typedef struct {
+    bool was_playing;
+    uint8_t selected_track;
+    uint8_t mute[APP_STATE_TRACKS];
+    uint8_t solo[APP_STATE_TRACKS];
+} state_local_session_t;
 
 typedef struct {
     sloop_core_snapshot_t core; /* 引擎投影：step[k][c]/dstep[c] 为**步窗列**投影
@@ -460,6 +497,12 @@ typedef struct {
     /* 5B-3：FM-1 链路只读投影（Device 页读这里，不直接读 usb_fm1）。state_sync_from_engine
      * 每拍在状态锁内调用已注册的 provider 整份覆盖；未注册 ⇒ 全零、valid=0。 */
     state_link_t link;
+    /* 5C-3 Task 1（ADR-014）：执行端模式、本地会话冻结记录与联动模式的拒绝结果。
+     * edit_rejected = 最近一次命令在联动模式被拒绝（执行端回 false / 未注册执行端）——本地
+     * 引擎也没有写；下一次被应用（本地或被接管）的命令清零。UI/console 据此提示。 */
+    app_mode_t mode;
+    state_local_session_t local;
+    uint8_t edit_rejected, edit_rejected_type; /* type = edit_cmd_type_t */
 } app_state_t;
 
 /* layer_held 的位义（ADR-006 层键）：InputManager 维护，UI 显示提示用。 */
@@ -513,14 +556,31 @@ static inline bool state_step_is_on(uint8_t n, uint8_t time)
 /* 初始化（设备上同时建互斥；须在引擎 init 之后、任何 apply/read 之前调用）。 */
 void state_init(void);
 /* 执行一条编辑命令：引擎调用 + AppState 投影同步更新。写路径有两条——input 任务
- * 的编辑写（本函数）与 UI 任务的局部态写（state_set_*），都由内部互斥串行化。 */
-void state_apply(const edit_cmd_t *cmd);
+ * 的编辑写（本函数）与 UI 任务的局部态写（state_set_*），都由内部互斥串行化。
+ * 返回 true = 已应用（LOCAL：本地引擎；COMPANION：被执行端接管）；false = 联动模式下
+ * 没有执行端映射、被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下恒 true
+ * （与旧行为一致：越界参数由各命令自行忽略）。cmd == NULL 回 false、不改任何状态。 */
+bool state_apply(const edit_cmd_t *cmd);
 /* 从执行端拉取快照并合并（UI 定时器 30–60ms 调用）。 */
 void state_sync_from_engine(void);
 /* 互斥复制一份当前 AppState；UI 只读副本。 */
 void state_get_copy(app_state_t *out);
 /* 互斥复制步窗（当前 bank/窗口起点/列数）。 */
 void step_window(step_window_t *out);
+
+/* 5C-3 Task 1（ADR-014）：执行端与模式。
+ * state_set_executor：注册联动模式的执行端（main.c 是唯一注册方；fn == NULL 注销）。只在
+ * COMPANION 下被 state_apply 调用；LOCAL 下永不调用。注册/注销不改模式。
+ * 不经执行端、两模式都照常本地处理的命令（Tab5 设置/UI/诊断，不是 FM-1 会话编辑）：
+ * CMD_SETTINGS_SET、CMD_SET_WINDOW、CMD_SYS_BRIGHT/VOLUME/OUTPUT、CMD_SELFTEST_RUN。
+ * state_set_mode：LOCAL → COMPANION = 冻结：记录本地会话（app_state_t.local）、停本地走带
+ * （sloop_core_play(false)）、本地引擎输出静音（sloop_core_output_mute(true)）；COMPANION →
+ * LOCAL = 恢复：记录里的 mute/solo/选中轨经引擎写入口写回并解除静音，走带保持停止。
+ * 同模式重复调用与越界值都是空操作。断线不改模式（ADR-014 §6，由调用方处理）。
+ * state_mode：当前模式的窄读（console `SYNC MODE` 回显）。 */
+void state_set_executor(state_executor_fn fn, void *user);
+void state_set_mode(app_mode_t mode);
+app_mode_t state_mode(void);
 
 /* UI 局部态写入口（UI 任务的写路径：无 EditCmd 语义，不进引擎/远端）。
  * state_apply 是 input 任务的编辑写路径；两者都走内部互斥。 */

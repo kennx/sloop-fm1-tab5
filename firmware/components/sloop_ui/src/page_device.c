@@ -15,8 +15,19 @@
  * 重画：30ms 拍的 update() 比较缓存与 st->link 的整结构签名（memcmp），不同才重排行文本并
  * invalidate 本对象；相同则什么都不做（页内没有其它状态）。
  *
- * 交互：无焦点、无键盘动作；TAP 一律 miss（ui.c page_tap 对本页直接返回 false）。
+ * 交互：无焦点、无键盘动作；信息块没有命中区，TAP 只有下方的模式按钮命中（page_device_tap），其余 miss。
  * 颜色只在绘制时取 theme.h 的宏（主题切换走 sloop_ui_rebuild_all 重建页面，无样式缓存）。
+ *
+ * 模式块（5C-3，ADR-014 §7）——仍是一个对象：四行画在页面区底部（行 14..17，与上面的信息块之间
+ * 留空；行 0..7 的位置不变，device.sh / 截屏矩阵的行锚点照旧）：
+ *  - MODE：`MODE LOCAL|COMPANION`（当前执行端）；右侧是模式按钮（自绘矩形 + 目标模式名：LOCAL 时
+ *    显示 COMPANION、联动时显示 LOCAL），命中矩形与绘制同源（DEV_BTN_*），TAP / 物理触摸（CLICKED）/ `UI CLICK`
+ *    都走 page_device_tap → sloop_ui_set_mode（与 `SYNC MODE`、键盘 Sym+enter 同一动作函数）；
+ *  - 提示行：LOCAL 且 FM-1 快照有效 ⇒ `FM-1 CONNECTED - SWITCH?`（接入只提示，不自动切换，ADR-014 §2）；
+ *    快照 stale ⇒ `FM-1 NOT CONNECTED`（联动下 UI_ERROR：编辑会被拒绝；LOCAL 下次级色）；
+ *  - SYNC：同步请求队列（长度含在飞 + 入队/应答/丢弃/超时计数，来自 link 投影的 sync 字段）；
+ *  - SNAP：设备快照 valid / stale / none。
+ * 本页不依赖 fm1_state / fm1_ctrl：数据全部来自 AppState 副本（link 投影 + mode）。
  * 核心版本：sloop_core 没有版本 API，这里与 page_system.c 的先例一致显示上游基线字面量
  * `2.8.5`（AGENTS §2 基线 SLOOP 2.8.5 (bac9c05)），不新造版本号。
  */
@@ -28,6 +39,7 @@
 
 #include "esp_app_desc.h"
 #include "lvgl.h"
+#include "sloop_ui.h"
 #include "theme.h"
 
 /* 布局宏（页面区相对坐标；对象矩形 = 页面区，行 y 由行号算出） */
@@ -38,6 +50,16 @@
 #define DEV_W         UI_W
 #define DEV_H         (UI_H - UI_TAB_BAR_H)
 #define DEV_TEXT_LEN  96
+/* 模式块（页面区底部）：行 14..17；按钮在 MODE/提示两行的右侧，与绘制/TAP 命中同源 */
+#define DEV_ROW_MODE   14
+#define DEV_ROW_HINT   15
+#define DEV_ROW_SYNC   16
+#define DEV_ROW_SNAP   17
+#define DEV_BTN_X      960
+#define DEV_BTN_W      (DEV_W - DEV_BTN_X - 24)
+#define DEV_BTN_Y      (DEV_ROW_MODE * DEV_ROW_H + 4)
+#define DEV_BTN_H      (2 * DEV_ROW_H - 9)
+#define DEV_BTN_RADIUS 10
 
 /* 升级提示只取 fm1_session_need_upgrade 的协议项（proto != 12 ⇒ 需要升级 FM-1）加 info 无效；
  * **不含**它的版本前缀项（"FELUCCA SLOOP 2.8"）——state_link_t 没带版本政策位，所以 proto=12 但版本
@@ -61,9 +83,37 @@ enum {
 
 static EXT_RAM_BSS_ATTR lv_obj_t *s_obj;
 static EXT_RAM_BSS_ATTR state_link_t s_cache;
+static EXT_RAM_BSS_ATTR app_mode_t s_mode;
 static EXT_RAM_BSS_ATTR bool s_valid;
 static EXT_RAM_BSS_ATTR char s_text[DEV_ROW_COUNT][DEV_TEXT_LEN];
+static EXT_RAM_BSS_ATTR char s_mode_text[5][DEV_TEXT_LEN]; /* MODE / 提示 / SYNC / SNAP / 按钮名 */
+enum { DEV_M_ROW_MODE, DEV_M_HINT, DEV_M_SYNC, DEV_M_SNAP, DEV_M_BTN, DEV_M_COUNT };
 static EXT_RAM_BSS_ATTR char s_tab5_version[32];
+
+/* 模式按钮的文案 = 目标模式（按下后进入的那个）；当前模式在 MODE 行 */
+static const char *mode_name(app_mode_t mode)
+{
+    return mode == APP_MODE_COMPANION ? "COMPANION" : "LOCAL";
+}
+
+static void format_mode_rows(const state_link_t *l, app_mode_t mode)
+{
+    const bool stale = l->snap_stale;
+    snprintf(s_mode_text[DEV_M_ROW_MODE], DEV_TEXT_LEN, "MODE %s", mode_name(mode));
+    snprintf(s_mode_text[DEV_M_BTN], DEV_TEXT_LEN, "%s",
+             mode_name(mode == APP_MODE_COMPANION ? APP_MODE_LOCAL : APP_MODE_COMPANION));
+    if (stale) {
+        snprintf(s_mode_text[DEV_M_HINT], DEV_TEXT_LEN, "%s", "FM-1 NOT CONNECTED");
+    } else if (mode == APP_MODE_LOCAL && l->link && l->snap_valid) {
+        snprintf(s_mode_text[DEV_M_HINT], DEV_TEXT_LEN, "%s", "FM-1 CONNECTED - SWITCH?");
+    } else {
+        s_mode_text[DEV_M_HINT][0] = '\0';
+    }
+    snprintf(s_mode_text[DEV_M_SYNC], DEV_TEXT_LEN, "SYNC queue=%u enq=%u ack=%u drop=%u to=%u",
+             (unsigned)l->queue_len, (unsigned)l->enqueued, (unsigned)l->acked, (unsigned)l->dropped,
+             (unsigned)l->timed_out);
+    snprintf(s_mode_text[DEV_M_SNAP], DEV_TEXT_LEN, "SNAP %s", l->snap_valid ? "valid" : stale ? "stale" : "none");
+}
 
 static bool need_upgrade(const state_link_t *l)
 {
@@ -162,6 +212,49 @@ static void device_draw(lv_event_t *e)
         if (row == DEV_ROW_TAB5) color = UI_TEXT_DIM;
         draw_row(layer, &a, row_slot(row, upgrade), s_text[row], color);
     }
+
+    /* 模式块（见文件头）：MODE 行联动下用强调色；提示行按语义选色；SYNC/SNAP 为次级色 */
+    const bool companion = s_mode == APP_MODE_COMPANION;
+    draw_row(layer, &a, DEV_ROW_MODE, s_mode_text[DEV_M_ROW_MODE], companion ? UI_ACCENT : UI_TEXT);
+    if (s_mode_text[DEV_M_HINT][0] != '\0') {
+        draw_row(layer, &a, DEV_ROW_HINT, s_mode_text[DEV_M_HINT],
+                 s_cache.snap_stale ? (companion ? UI_ERROR : UI_TEXT_DIM) : UI_ACCENT);
+    }
+    draw_row(layer, &a, DEV_ROW_SYNC, s_mode_text[DEV_M_SYNC], UI_TEXT_DIM);
+    draw_row(layer, &a, DEV_ROW_SNAP, s_mode_text[DEV_M_SNAP], UI_TEXT_DIM);
+
+    /* 模式按钮：强调色底 + 背景色字（与 MIXER 的 SOLO/MUTED 同一对比约定） */
+    lv_draw_rect_dsc_t btn;
+    lv_draw_rect_dsc_init(&btn);
+    btn.base.layer = layer;
+    btn.radius = DEV_BTN_RADIUS;
+    btn.bg_opa = LV_OPA_COVER;
+    btn.bg_color = lv_color_hex(UI_ACCENT);
+    lv_area_t ba = {.x1 = a.x1 + DEV_BTN_X, .y1 = a.y1 + DEV_BTN_Y,
+                    .x2 = a.x1 + DEV_BTN_X + DEV_BTN_W - 1, .y2 = a.y1 + DEV_BTN_Y + DEV_BTN_H - 1};
+    lv_draw_rect(layer, &btn, &ba);
+    lv_draw_label_dsc_t d;
+    lv_draw_label_dsc_init(&d);
+    d.base.layer = layer;
+    d.font = &lv_font_montserrat_16;
+    d.color = lv_color_hex(UI_BG);
+    d.align = LV_TEXT_ALIGN_CENTER;
+    /* 16pt 行高 ≈20px：文字区从按钮顶 + (H-20)/2 起，水平居中 */
+    lv_area_t ta = {.x1 = ba.x1, .y1 = ba.y1 + (DEV_BTN_H - 20) / 2, .x2 = ba.x2, .y2 = ba.y2};
+    d.text = s_mode_text[DEV_M_BTN];
+    lv_draw_label(layer, &d, &ta);
+}
+
+/* 物理触摸：整页对象可点击，CLICKED 时把 indev 点（屏幕绝对坐标 → 页面区）交给 page_device_tap——
+ * 与 console TAP / `UI CLICK` 同一张命中矩形与同一个动作函数。 */
+static void device_clicked_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_indev_t *indev = lv_indev_active();
+    if (indev == NULL) return;
+    lv_point_t p;
+    lv_indev_get_point(indev, &p);
+    (void)page_device_tap((int16_t)p.x, (int16_t)(p.y - UI_TAB_BAR_H), NULL);
 }
 
 lv_obj_t *page_device_build(lv_obj_t *parent)
@@ -176,10 +269,14 @@ lv_obj_t *page_device_build(lv_obj_t *parent)
     lv_obj_set_pos(s_obj, 0, 0);
     lv_obj_set_size(s_obj, DEV_W, DEV_H);
     lv_obj_add_event_cb(s_obj, device_draw, LV_EVENT_DRAW_MAIN, NULL);
+    lv_obj_set_clickable(s_obj, true);
+    lv_obj_add_event_cb(s_obj, device_clicked_cb, LV_EVENT_CLICKED, NULL);
 
     /* 懒建重试时对象是全新的：复位签名缓存，首帧 update 必然重排并 invalidate */
     memset(&s_cache, 0, sizeof(s_cache));
     memset(s_text, 0, sizeof(s_text));
+    memset(s_mode_text, 0, sizeof(s_mode_text));
+    s_mode = APP_MODE_LOCAL;
     s_valid = false;
     return parent;
 }
@@ -187,10 +284,12 @@ lv_obj_t *page_device_build(lv_obj_t *parent)
 void page_device_update(const app_state_t *st)
 {
     if (s_obj == NULL) return;
-    if (s_valid && memcmp(&s_cache, &st->link, sizeof(s_cache)) == 0) return;
+    if (s_valid && memcmp(&s_cache, &st->link, sizeof(s_cache)) == 0 && s_mode == st->mode) return;
     s_cache = st->link;
+    s_mode = st->mode;
     s_valid = true;
     format_rows(&s_cache);
+    format_mode_rows(&s_cache, s_mode);
     lv_obj_invalidate(s_obj);
 }
 
@@ -198,4 +297,37 @@ void page_device_forget(void)
 {
     s_obj = NULL;
     s_valid = false;
+}
+
+/* 模式按钮命中（页面区相对坐标；矩形 = 绘制所用的同一组宏）。返回 true = 已切换。 */
+bool page_device_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
+{
+    if (s_obj == NULL) return false;
+    if (x < DEV_BTN_X || x >= DEV_BTN_X + DEV_BTN_W || y < DEV_BTN_Y || y >= DEV_BTN_Y + DEV_BTN_H) {
+        return false;
+    }
+    const app_mode_t mode = sloop_ui_mode_toggle();
+    if (out != NULL) {
+        out->kind = SLOOP_TAP_MODE;
+        out->a = (uint8_t)mode;
+    }
+    return true;
+}
+
+/* ------------------------------------------------- 模式切换（唯一动作函数） --- */
+void sloop_ui_set_mode(app_mode_t mode)
+{
+    state_set_mode(mode);
+}
+
+app_mode_t sloop_ui_mode_toggle(void)
+{
+    const app_mode_t mode = state_mode() == APP_MODE_COMPANION ? APP_MODE_LOCAL : APP_MODE_COMPANION;
+    sloop_ui_set_mode(mode);
+    return mode;
+}
+
+bool sloop_ui_device_page_active(void)
+{
+    return sloop_ui_current_page() == APP_PAGE_DEVICE;
 }

@@ -1,0 +1,11 @@
+# 5C-3 review fix wave Task 5 — host gates (2026-12-03, tree = 21684f0 + this wave)
+state-test.sh         rc=0  56 passed, 0 failed
+fm1-sync-test.sh      rc=0  13 total, 0 failed
+fm1-state-test.sh     rc=0  15 passed, 0 failed
+fm1-ctrl-test.sh      rc=0  13 passed, 0 failed
+editor-proto-test.sh  rc=0  13/13
+usb-fm1-test.sh       rc=0  5/5
+knob-test.sh          rc=0  16 passed, 0 failed
+sound-test.sh         rc=0  4 passed, 0 failed
+host-test.sh          rc=0  182 golden renders (0 changed, 0 gone), 0 health / voice / routing / CPU failures, 0 crashes
+selftests             rc=0  screenshot / sample_upload / gen_settings_fixture / screenshot_matrix / soak-selftest / fm1-smoke / gen_project_fixtures

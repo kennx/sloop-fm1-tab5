@@ -1,0 +1,27 @@
+== inject sync @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261203-175026.log
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0）
+  [PASS] ⑨ 收口：autosave 回入口开关
+  [PASS] R23 还原入口 palette=0
+  [PASS] R23 调色板回到入口：palette=0 theme_on=0（期望 0/0）
+  [PASS] R23 还原：settings 已落盘
+  [PASS] LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+Traceback (most recent call last):
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13230, in <module>
+    main()
+    ~~~~^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13198, in main
+    SCENARIOS[args.scenario](s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12731, in run_sync
+    ev_entry = fm1_events(s)
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12407, in fm1_events
+    out["last"] = tuple(int(v) for v in m.groups()[7:11])
+                  ^^^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12407, in <genexpr>
+    out["last"] = tuple(int(v) for v in m.groups()[7:11])
+                        ~~~^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
