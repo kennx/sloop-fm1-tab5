@@ -153,6 +153,10 @@
  *  - P4-E Task 4：STATE SNAP 行尾再追加平台设置 sys_bright/sys_vol/sys_out 与 settings
  *    投影 set_palette/set_lowcut/set_zoom/set_lights/set_theme（theme_on）/set_reso/
  *    set_dirty，末尾 set_nvs（= HAL 的 nvs_dirty；停止过静默窗口后归 0）。
+ *  - SYNC：FM-1 同步请求队列诊断（5C-1 Task 2，fm1_ctrl 工作壳）。STATS 打印内核计数与当前
+ *    队列长度（不发帧）；ENQUE <scope> <id> <v> 入队一条 SET（改的是 **FM-1** 的状态，value 范围同
+ *    FM1 SET，id 限 0..127）；FLUSH 清空（含在飞项，计 dropped）；HOLD <on|off> 暂停/恢复工作壳
+ *    取项（在飞的那条照常完成）。工作壳未启动一律回 "SYNC ERR not_started"。
  *
  * 帧导出几何（与 display.c 的横屏组装互逆）：
  * DPI 帧缓冲物理为竖扫 720×1280（BSP_LCD_H/V_RES），LVGL 以
@@ -191,6 +195,7 @@
 #include "sloop_store.h"
 #include "sloop_ui.h"
 #include "tab5_keyboard.h"
+#include "fm1_ctrl_task.h"
 #include "fm1_session.h"
 #include "usb_fm1.h"
 
@@ -478,6 +483,76 @@ static int fm1_command(int argc, char **argv)
         return 0;
     }
     return fm1_invalid();
+}
+
+static const char SYNC_USAGE[] = "用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>";
+
+static void sync_print_stats(const char *sub)
+{
+    fm1_ctrl_stats_t s;
+    size_t len = 0;
+
+    fm1_ctrl_task_stats(&s, &len);
+    printf("SYNC %s enqueued=%u coalesced=%u sent=%u acked=%u timed_out=%u retried=%u dropped=%u "
+           "dropped_on_disconnect=%u queue=%u/%u retries=%u\n",
+           sub, (unsigned)s.enqueued, (unsigned)s.coalesced, (unsigned)s.sent, (unsigned)s.acked,
+           (unsigned)s.timed_out, (unsigned)s.retried, (unsigned)s.dropped,
+           (unsigned)s.dropped_on_disconnect, (unsigned)len, (unsigned)FM1_CTRL_CAPACITY_DEFAULT,
+           (unsigned)FM1_CTRL_RETRY_DEFAULT);
+}
+
+/* SYNC 子命令（5C-1 Task 2）：全部只碰 fm1_ctrl 工作壳，不发帧——队列由工作壳经 fm1_session 逐条
+ * 发出（与 FM1 请求、PING 排同一条队）。ENQUE 改的是 FM-1 上的状态，不是 Tab5 的。 */
+static int sync_invalid(void)
+{
+    printf("SYNC ERR invalid\n%s\n", SYNC_USAGE);
+    return 1;
+}
+
+static int sync_command(int argc, char **argv)
+{
+    fm1_ctrl_stats_t s;
+    size_t len = 0;
+
+    if (fm1_ctrl_task_stats(&s, &len) != ESP_OK) {
+        printf("SYNC ERR not_started\n");
+        return 1;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "stats") == 0) {
+        sync_print_stats("STATS");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "flush") == 0) {
+        size_t cleared = fm1_ctrl_task_flush();
+        sync_print_stats("FLUSH");
+        printf("SYNC FLUSH cleared=%u\n", (unsigned)cleared);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "hold") == 0) {
+        if (strcasecmp(argv[2], "on") != 0 && strcasecmp(argv[2], "off") != 0) return sync_invalid();
+        bool on = strcasecmp(argv[2], "on") == 0;
+        fm1_ctrl_task_set_hold(on);
+        printf("SYNC HOLD %s\n", on ? "on" : "off");
+        return 0;
+    }
+    if (argc == 5 && strcasecmp(argv[1], "enque") == 0) {
+        int32_t scope, id, v;
+        if (!seq_int(argv[2], 0, 1, &scope) || !seq_int(argv[3], 0, 127, &id) ||
+            !seq_int(argv[4], -8192, 8191, &v)) {
+            return sync_invalid();
+        }
+        sync_req_t req = {
+            .kind = SYNC_REQ_SET, .scope = (uint8_t)scope, .id = (uint8_t)id, .value = (int16_t)v, .flags = 0};
+        if (!fm1_ctrl_task_enqueue(&req)) {
+            printf("SYNC ENQUE ERR full\n");
+            return 1;
+        }
+        fm1_ctrl_task_stats(&s, &len);
+        printf("SYNC ENQUE scope=%u id=%u value=%d queue=%u\n", (unsigned)scope, (unsigned)id, (int)v,
+               (unsigned)len);
+        return 0;
+    }
+    return sync_invalid();
 }
 
 /* AUD OUT [speaker|headphone]：applied= 以裸 I2C 读回的输出音量寄存器为准——扬声器所在
@@ -4608,6 +4683,18 @@ esp_err_t app_console_init(void)
     ret = esp_console_cmd_register(&fm1_cmd);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "注册 FM1 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    const esp_console_cmd_t sync_cmd = {
+        .command = "SYNC",
+        .help = "FM-1 同步请求队列诊断（5C-1）：STATS 计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳",
+        .hint = "STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>",
+        .func = &sync_command,
+    };
+    ret = esp_console_cmd_register(&sync_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 SYNC 命令失败: %s", esp_err_to_name(ret));
         return ret;
     }
 

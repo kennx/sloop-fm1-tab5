@@ -116,6 +116,23 @@ void fm1_ctrl_disconnect(void)
     s_retries = 0;
 }
 
+size_t fm1_ctrl_flush(void)
+{
+    const size_t n = s_len;
+
+    s_stats.dropped += (uint32_t)n;
+    s_head = 0;
+    s_len = 0;
+    s_inflight = false;
+    s_retries = 0;
+    return n;
+}
+
+size_t fm1_ctrl_queue_len(void)
+{
+    return s_len;
+}
+
 void fm1_ctrl_stats(fm1_ctrl_stats_t *out)
 {
     *out = s_stats;

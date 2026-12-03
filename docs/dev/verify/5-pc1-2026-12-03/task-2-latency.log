@@ -1,0 +1,94 @@
+
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  FM1 SET 0 1 100
+FM1 SET scope=0 id=1 value=100
+sloop>  FM1 SET 0 1 101
+FM1 SET scope=0 id=1 value=101
+sloop>  FM1 SET 0 1 102
+FM1 SET scope=0 id=1 value=102
+sloop>  FM1 SET 0 1 103
+FM1 SET scope=0 id=1 value=103
+sloop>  FM1 SET 0 1 104
+FM1 SET scope=0 id=1 value=104
+sloop>  FM1 SET 0 1 105
+FM1 SET scope=0 id=1 value=105
+sloop>  FM1 SET 0 1 106
+FM1 SET scope=0 id=1 value=106
+sloop>  FM1 SET 0 1 107
+FM1 SET scope=0 id=1 value=107
+sloop>  FM1 SET 0 1 108
+FM1 SET scope=0 id=1 value=108
+sloop>  FM1 SET 0 1 109
+FM1 SET scope=0 id=1 value=109
+sloop>  SYNC STATS
+SYNC STATS enqueued=26 coalesced=4 sent=19 acked=19 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  SYNC ENQUE 0 2 65
+SYNC ENQUE scope=0 id=2 value=65 queue=1
+sloop>  SYNC ENQUE 0 3 65
+SYNC ENQUE scope=0 id=3 value=65 queue=1
+sloop>  SYNC ENQUE 0 4 65
+SYNC ENQUE scope=0 id=4 value=65 queue=1
+sloop>  SYNC ENQUE 0 5 65
+SYNC ENQUE scope=0 id=5 value=65 queue=1
+sloop>  SYNC ENQUE 0 6 65
+SYNC ENQUE scope=0 id=6 value=65 queue=1
+sloop>  SYNC ENQUE 0 7 65
+SYNC ENQUE scope=0 id=7 value=65 queue=1
+sloop>  SYNC ENQUE 0 8 65
+SYNC ENQUE scope=0 id=8 value=65 queue=1
+sloop>  SYNC ENQUE 0 9 65
+SYNC ENQUE scope=0 id=9 value=65 queue=1
+sloop>  SYNC ENQUE 0 10 65
+SYNC ENQUE scope=0 id=10 value=65 queue=1
+sloop>  SYNC ENQUE 0 11 65
+SYNC ENQUE scope=0 id=11 value=65 queue=1
+sloop>  SYNC STATS
+SYNC STATS enqueued=36 coalesced=4 sent=29 acked=29 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  SYNC STATS
+SYNC STATS enqueued=36 coalesced=4 sent=29 acked=29 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  FM1 SET 0 2 65
+FM1 SET scope=0 id=2 value=65
+sloop>  FM1 SET 0 3 65
+FM1 SET scope=0 id=3 value=65
+sloop>  FM1 SET 0 4 65
+FM1 SET scope=0 id=4 value=65
+sloop>  FM1 SET 0 5 65
+FM1 SET scope=0 id=5 value=63
+sloop>  FM1 SET 0 6 65
+FM1 SET scope=0 id=6 value=63
+sloop>  FM1 SET 0 7 65
+FM1 SET scope=0 id=7 value=63
+sloop>  FM1 SET 0 8 65
+FM1 SET scope=0 id=8 value=63
+sloop>  FM1 SET 0 9 65
+FM1 SET scope=0 id=9 value=65
+sloop>  FM1 SET 0 10 65
+FM1 SET scope=0 id=10 value=4
+sloop>  FM1 SET 0 11 65
+FM1 SET scope=0 id=11 value=65
+sloop>  FM1 SET 0 1 65
+FM1 SET scope=0 id=1 value=65
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=65
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=65
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=65
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=63
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=63
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=63
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=63
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=65
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=4
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=65
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  

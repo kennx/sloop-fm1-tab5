@@ -14,8 +14,10 @@
  *    Sloop Go 同此策略，并提示 Queue full）；合并不占槽，队满时仍可合并。
  *  - disconnect()：清空全部条目（含在飞项）并按条数计 dropped_on_disconnect，重试计数清零；之后到达
  *    的 ack/nack 没有在飞项可对应，一律忽略（无幽灵重试、不误伤重连后入队的新项）。重连不续发。
+ *  - flush()：诊断清空（SYNC FLUSH）——丢掉全部条目（含在飞项）并按条数计 dropped；与 disconnect()
+ *    的区别只在计到哪个计数器（操作员主动放弃 ≠ 链路断开）。
  *  - 计数口径：enqueued = 被接受的请求（含被合并的）；sent = 第一次交给工作壳的条数（重试不计）；
- *    retried = 重发次数；timed_out = nack 次数；dropped = 队满丢弃 + 重试耗尽丢弃；
+ *    retried = 重发次数；timed_out = nack 次数；dropped = 队满丢弃 + 重试耗尽丢弃 + flush 丢弃；
  *    queue_len_max = 环内条数（含在飞）的高水位。恒等式：enqueued - coalesced == acked +
  *    （dropped − 队满丢弃）+ dropped_on_disconnect + 环内条数。
  *
@@ -84,6 +86,10 @@ void fm1_ctrl_ack(void);
 void fm1_ctrl_nack(void);
 /* 链路断开：清空并计数；之后的 ack/nack 忽略。 */
 void fm1_ctrl_disconnect(void);
+/* 诊断清空：丢掉全部条目（含在飞项）并计 dropped；返回丢掉的条数。之后的 ack/nack 忽略。 */
+size_t fm1_ctrl_flush(void);
+/* 当前环内条数（含在飞的那条）；未 init 为 0。 */
+size_t fm1_ctrl_queue_len(void);
 void fm1_ctrl_stats(fm1_ctrl_stats_t *out);
 
 #ifdef __cplusplus

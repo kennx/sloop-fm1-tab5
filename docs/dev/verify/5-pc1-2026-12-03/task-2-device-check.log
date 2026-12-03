@@ -1,0 +1,411 @@
+# [pc1-task2] reset (esptool hard reset, no flash write); boot log follows raw
+I (105) esp_image: segment 1: paddr=000a8d98 vaddr=30100000 sizeI (277) esp_image: segment 4: paddr=001c5af4 vaddr=4ff071fc size=0ff20h ( 65312) load
+I (289) esp_image: segment 5: paddr=001d5a1c vaddr=4ff17180 size=0493ch ( 18748) load
+I (293) esp_image: segment 6: paddr=001da360 vaddr=50108080 size=00020h (    32) load
+I (300) boot: Loaded app from partition at offset 0x10000
+I (300) boot: Disabling RNG early entropy source...
+I (306) hex_psram: vendor id    : 0x0d (AP)
+I (306) hex_psram: Latency      : 0x01 (Fixed)
+I (306) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (306) hex_psram: dev id       : 0x03 (generation 4)
+I (307) hex_psram: density      : 0x07 (256 Mbit)
+I (307) hex_psram: good-die     : 0x06 (Pass)
+I (307) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (308) hex_psram: BurstType    : 0x00 ( Wrap)
+I (308) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (309) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (309) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (309) hex_psram: DriveStrength: 0x00 (1/1)
+I (310) MSPI Timing: Enter psram timing tuning
+I (483) esp_psram: Found 32MB PSRAM device
+I (484) esp_psram: Speed: 200MHz
+I (485) hex_psram: psram CS IO is dedicated
+I (485) cpu_start: Multicore app
+I (1436) esp_psram: SPI SRAM memory test OK
+I (1455) cpu_start: Pro cpu start user code
+I (1455) cpu_start: cpu freq: 360000000 Hz
+I (1455) app_init: Application information:
+I (1455) app_init: Project name:     sloop_fm1_tab5
+I (1456) app_init: App version:      ab4010d-dirty
+I (1456) app_init: Compile time:     Dec  3 2026 10:20:00
+I (1456) app_init: ELF file SHA256:  734b6a2b3...
+I (1456) app_init: ESP-IDF:          v5.5.5
+I (1456) efuse_init: Min chip rev:     v1.0
+I (1457) efuse_init: Max chip rev:     v1.99 
+I (1457) efuse_init: Chip rev:         v1.3
+I (1457) heap_init: Initializing. RAM available for dynamic allocation:
+I (1457) heap_init: At 4FF23E20 len 000171A0 (92 KiB): RETENT_RAM
+I (1458) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1458) heap_init: At 4FF9CD40 len 000032C0 (12 KiB): RAM
+I (1458) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1458) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1459) esp_psram: Adding pool of 32155K of PSRAM memory to heap allocator
+I (1460) spi_flash: detected chip: generic
+I (1460) spi_flash: flash io: dio
+I (1461) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1461) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1462) main_task: Started on CPU0
+I (1462) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1462) main_task: Calling app_main()
+I (1462) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1462) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1462) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1482) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1482) LVGL: Starting LVGL task
+I (1482) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1992) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1992) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1992) st7123: version: 1.0.2
+I (3012) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3012) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3012) ST7123: Touch panel create success, version: 1.0.2
+I (3012) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3162) M5Stack Tab5: Setting LCD backlight: 100%
+I (3162) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3162) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4162) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4162) sloop_tab5: keyboard: OK (0x6D)
+W (4162) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4172) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4182) I2S_IF: Paired data: 0x4ff3fb44, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4182) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4182) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4192) ES8388: Start on mode:2
+I (4192) Adev_Codec: Open codec device OK
+
+sloop>  I (4192) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4212) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385908 base=0x97000 span=0x68000
+
+sloop>  I (4242) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4242) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4242) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4252) sloop_store: settings: flash palette=0 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+I (4252) sloop_store: ready: slots=0x48366a00(15264B) stage=0x4836a604 v3=0x48365fbc(2584B) auto=0x4836c60c(3816B) base=0x97000 span=0x68000
+sloop>  I (4252) sloop_store: autosave 恢复：hash=2533129E sel=1 bpm=132
+
+sloop>  I (4252) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4262) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2f180
+I (4292) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 85187 -> 82975 字节
+
+sloop>  I (4292) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 82975 -> 82619 字节
+I (4292) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条在 PSRAM）: internal_free 82619 -> 82263 字节
+
+sloop>  I (4292) sloop_tab5: UI 启动前内部堆剩余 82263 字节
+I (4312) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+I (4312) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+
+sloop>  I (4312) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 82263 字节
+I (4332) sloop_input: InputManager 就绪：64 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  # [pc1-task2] PASS clean boot: fm1_ctrl worker started, no Guru/abort/Backtrace/E ( 
+FM1 STATUS
+FM1 STATUS link=none vid=0x0000 pid=0x0000 product=- rx=0 tx=0 drops=0 open_fail=0 watch=0 info=no proto=- version=- need_upgrade=0
+sloop>  I (4502) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4502) sys_selftest: stack=0x4ff31184 size=5632
+I (4502) sloop_tab5: main stack hwm=644 bytes
+I (4672) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4672) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4672) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4672) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4672) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4682) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 75619 -> 75239
+I (4682) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4682) fm1_session: WATCH 完成: on=3
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=2 tx=2 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  STORE LIVEHASH
+LIVEHASH 2533129E
+sloop>  # [pc1-task2] entry LIVEHASH 2533129E
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=2 tx=2 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=11
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=12
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=13
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=14
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=15
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=16
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=17
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=18
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=3
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=20
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=21
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=22
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=23
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=24
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=25
+sloop>  # [pc1-task2] FM-1 originals: {1: 65, 2: 11, 3: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, 9: 18, 10: 3, 11: 20, 12: 21, 13: 22, 14: 23, 15: 24, 16: 25}
+SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [pc1-task2] PASS baseline queue empty {'enqueued': 0, 'coalesced': 0, 'sent': 0, 'acked': 0, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'queue': 0, 'retries': 2}
+SYNC HOLD on
+SYNC HOLD on
+sloop>  SYNC ENQUE 0 2 11
+SYNC ENQUE scope=0 id=2 value=11 queue=1
+sloop>  SYNC ENQUE 0 3 12
+SYNC ENQUE scope=0 id=3 value=12 queue=2
+sloop>  SYNC ENQUE 0 4 13
+SYNC ENQUE scope=0 id=4 value=13 queue=3
+sloop>  SYNC ENQUE 0 5 14
+SYNC ENQUE scope=0 id=5 value=14 queue=4
+sloop>  SYNC ENQUE 0 6 15
+SYNC ENQUE scope=0 id=6 value=15 queue=5
+sloop>  SYNC ENQUE 0 7 16
+SYNC ENQUE scope=0 id=7 value=16 queue=6
+sloop>  SYNC ENQUE 0 8 17
+SYNC ENQUE scope=0 id=8 value=17 queue=7
+sloop>  SYNC ENQUE 0 1 61
+SYNC ENQUE scope=0 id=1 value=61 queue=8
+sloop>  SYNC ENQUE 0 1 62
+SYNC ENQUE scope=0 id=1 value=62 queue=8
+sloop>  SYNC ENQUE 0 1 63
+SYNC ENQUE scope=0 id=1 value=63 queue=8
+sloop>  SYNC ENQUE 0 1 64
+SYNC ENQUE scope=0 id=1 value=64 queue=8
+sloop>  SYNC ENQUE 0 1 65
+SYNC ENQUE scope=0 id=1 value=65 queue=8
+sloop>  SYNC ENQUE 0 9 18
+SYNC ENQUE scope=0 id=9 value=18 queue=9
+sloop>  SYNC ENQUE 0 10 3
+SYNC ENQUE scope=0 id=10 value=3 queue=10
+sloop>  SYNC ENQUE 0 11 20
+SYNC ENQUE scope=0 id=11 value=20 queue=11
+sloop>  SYNC ENQUE 0 12 21
+SYNC ENQUE scope=0 id=12 value=21 queue=12
+sloop>  SYNC ENQUE 0 13 22
+SYNC ENQUE scope=0 id=13 value=22 queue=13
+sloop>  SYNC ENQUE 0 14 23
+SYNC ENQUE scope=0 id=14 value=23 queue=14
+sloop>  SYNC ENQUE 0 15 24
+SYNC ENQUE scope=0 id=15 value=24 queue=15
+sloop>  SYNC ENQUE 0 16 25
+SYNC ENQUE scope=0 id=16 value=25 queue=16
+sloop>  # [pc1-task2] PASS 20 echoes in order queue after each: [1, 2, 3, 4, 5, 6, 7, 8, 8, 8, 8, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=16/16384 retries=2
+sloop>  # [pc1-task2] PASS held burst: enqueued=20 coalesced=4 sent=0 queue=16 {'enqueued': 20, 'coalesced': 4, 'sent': 0, 'acked': 0, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'queue': 16, 'retries': 2}
+SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=16/16384 retries=2
+sloop>  # [pc1-task2] PASS held 600ms: still sent=0 queue=16 {'enqueued': 20, 'coalesced': 4, 'sent': 0, 'acked': 0, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'queue': 16, 'retries': 2}
+SYNC HOLD off
+SYNC HOLD off
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=13 acked=12 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=4/16384 retries=2
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=14 acked=13 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=3/16384 retries=2
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=15 acked=14 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=2/16384 retries=2
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=4 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [pc1-task2] PASS drained: sent=16 acked=16 timed_out=0 dropped=0 disc=0 drain<= 463ms {'enqueued': 20, 'coalesced': 4, 'sent': 16, 'acked': 16, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'queue': 0, 'retries': 2}
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  # [pc1-task2] PASS FM1 GET 0 1 == final value 65 got 65
+FM1 GET 0 2
+FM1 GET scope=0 id=2 value=11
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=12
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=13
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=14
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=15
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=16
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=17
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=18
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=3
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=20
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=21
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=22
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=23
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=24
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=25
+sloop>  # [pc1-task2] PASS 15 different-key SETs all delivered (id10=P_LWAVE enum 0..4 -> 3) all 15 == requested
+SYNC HOLD on
+SYNC HOLD on
+sloop>  SYNC ENQUE 0 1 70
+SYNC ENQUE scope=0 id=1 value=70 queue=1
+sloop>  SYNC ENQUE 0 2 80
+SYNC ENQUE scope=0 id=2 value=80 queue=2
+sloop>  SYNC ENQUE 0 1 90
+SYNC ENQUE scope=0 id=1 value=90 queue=3
+sloop>  SYNC STATS
+SYNC STATS enqueued=23 coalesced=4 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=3/16384 retries=2
+sloop>  # [pc1-task2] PASS sandwich held: coalesced=4 (not merged across key 2) queue=3 {'enqueued': 23, 'coalesced': 4, 'sent': 16, 'acked': 16, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'queue': 3, 'retries': 2}
+SYNC HOLD off
+SYNC HOLD off
+sloop>  SYNC STATS
+SYNC STATS enqueued=23 coalesced=4 sent=19 acked=19 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=90
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  # [pc1-task2] PASS FIFO: (0,1)=90 after (0,2)=80 after (0,1)=70 (0,1)=90 (0,2)=80
+SYNC HOLD on
+SYNC HOLD on
+sloop>  SYNC ENQUE 0 1 100
+SYNC ENQUE scope=0 id=1 value=100 queue=1
+sloop>  SYNC ENQUE 0 3 101
+SYNC ENQUE scope=0 id=3 value=101 queue=2
+sloop>  SYNC ENQUE 0 4 102
+SYNC ENQUE scope=0 id=4 value=102 queue=3
+sloop>  SYNC FLUSH
+SYNC FLUSH enqueued=26 coalesced=4 sent=19 acked=19 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2
+SYNC FLUSH cleared=3
+sloop>  # [pc1-task2] PASS FLUSH: cleared=3 dropped=3 queue=0 SYNC FLUSH enqueued=26 coalesced=4 sent=19 acked=19 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2 cleared=3
+SYNC HOLD off
+SYNC HOLD off
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=90
+sloop>  # [pc1-task2] PASS flushed items never sent: (0,1) still 90 got 90
+FM1 PING
+FM1 PING ms=1
+sloop>  # [pc1-task2] PASS FM1 PING while worker idle ms=1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=90
+sloop>  # [pc1-task2] PASS FM1 GET while worker idle 
+SYNC ENQUE 2 1 5
+SYNC ERR invalid
+用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC ENQUE 0 128 5
+SYNC ERR invalid
+用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC ENQUE 0 1 9000
+SYNC ERR invalid
+用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC BOGUS
+SYNC ERR invalid
+用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC HOLD maybe
+SYNC ERR invalid
+用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC STATS
+SYNC STATS enqueued=26 coalesced=4 sent=19 acked=19 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [pc1-task2] PASS invalid args rejected without enqueue 
+SYNC
+SYNC ERR invalid
+用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  FM1 SET 0 1 65
+FM1 SET scope=0 id=1 value=65
+sloop>  FM1 SET 0 2 11
+FM1 SET scope=0 id=2 value=11
+sloop>  FM1 SET 0 3 12
+FM1 SET scope=0 id=3 value=12
+sloop>  FM1 SET 0 4 13
+FM1 SET scope=0 id=4 value=13
+sloop>  FM1 SET 0 5 14
+FM1 SET scope=0 id=5 value=14
+sloop>  FM1 SET 0 6 15
+FM1 SET scope=0 id=6 value=15
+sloop>  FM1 SET 0 7 16
+FM1 SET scope=0 id=7 value=16
+sloop>  FM1 SET 0 8 17
+FM1 SET scope=0 id=8 value=17
+sloop>  FM1 SET 0 9 18
+FM1 SET scope=0 id=9 value=18
+sloop>  FM1 SET 0 10 3
+FM1 SET scope=0 id=10 value=3
+sloop>  FM1 SET 0 11 20
+FM1 SET scope=0 id=11 value=20
+sloop>  FM1 SET 0 12 21
+FM1 SET scope=0 id=12 value=21
+sloop>  FM1 SET 0 13 22
+FM1 SET scope=0 id=13 value=22
+sloop>  FM1 SET 0 14 23
+FM1 SET scope=0 id=14 value=23
+sloop>  FM1 SET 0 15 24
+FM1 SET scope=0 id=15 value=24
+sloop>  FM1 SET 0 16 25
+FM1 SET scope=0 id=16 value=25
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=11
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=12
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=13
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=14
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=15
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=16
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=17
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=18
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=3
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=20
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=21
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=22
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=23
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=24
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=25
+sloop>  # [pc1-task2] PASS FM-1 originals restored 
+SYNC STATS
+SYNC STATS enqueued=26 coalesced=4 sent=19 acked=19 timed_out=0 retried=0 dropped=3 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [pc1-task2] final stats {'enqueued': 26, 'coalesced': 4, 'sent': 19, 'acked': 19, 'timed_out': 0, 'retried': 0, 'dropped': 3, 'dropped_on_disconnect': 0, 'queue': 0, 'retries': 2}
+STORE LIVEHASH
+LIVEHASH 2533129E
+sloop>  # [pc1-task2] PASS Tab5 STORE LIVEHASH unchanged exit LIVEHASH 2533129E
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=103 tx=103 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  

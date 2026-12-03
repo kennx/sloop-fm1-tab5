@@ -1,5 +1,5 @@
 /* fm1_ctrl host 单测（scripts/fm1-ctrl-test.sh）：同步请求队列内核——FIFO 保序、瞬时 SET 合并、
- * 超时重试上限、NO_RETRY、断连清空与迟到 nack、容量上限与满队列丢新、统计自洽。
+ * 超时重试上限、NO_RETRY、断连清空与迟到 nack、容量上限与满队列丢新、当前队列长度与诊断清空、统计自洽。
  *
  * 期望值按计划 Task 1 的语义手算（docs/superpowers/plans/2026-12-03-5c1-controller.md），不是从被测
  * 实现反推；stats_consistency 用测试内独立的简化模型逐步对照。
@@ -111,6 +111,7 @@ static void test_uninitialized(void)
     fm1_ctrl_ack();
     fm1_ctrl_nack();
     fm1_ctrl_disconnect();
+    CHECK(fm1_ctrl_queue_len() == 0 && fm1_ctrl_flush() == 0);   /* 未 init：长度 0、清空无操作 */
     expect_stats(0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
@@ -288,6 +289,41 @@ static void test_disconnect_clears_counts_ignores_late_nack(void)
     CHECK(head_is(SYNC_REQ_SET, 0, 1, 2) != NULL);
     fm1_ctrl_ack();
     expect_stats(7, 1, 4, 2, 3, 3, 0, 4, 3);
+}
+
+static void test_queue_len_and_flush(void)
+{
+    setup(CAP, 2);
+    CHECK(fm1_ctrl_queue_len() == 0);
+    CHECK(enq(SET(0, 1, 1)));
+    CHECK(enq(SET(0, 1, 2)));   /* 合并：不占槽 */
+    CHECK(enq(SET(0, 2, 3)));
+    CHECK(enq(GET(0, 4)));
+    CHECK(fm1_ctrl_queue_len() == 3);
+    CHECK(fm1_ctrl_peek() != NULL);
+    CHECK(fm1_ctrl_queue_len() == 3);           /* 含在飞的那条 */
+    CHECK(fm1_ctrl_flush() == 3);               /* 含在飞项一起丢，计 dropped */
+    CHECK(fm1_ctrl_queue_len() == 0 && fm1_ctrl_peek() == NULL);
+    fm1_ctrl_ack();                             /* 清空之后才到的 ack/nack：忽略 */
+    fm1_ctrl_nack();
+    expect_stats(4, 1, 1, 0, 0, 0, 3, 0, 3);
+    CHECK(fm1_ctrl_flush() == 0);               /* 空队列：计 0 */
+    expect_stats(4, 1, 1, 0, 0, 0, 3, 0, 3);
+    /* 超时待重发的队头被清掉后重试计数归零：下一条仍从零开始 */
+    CHECK(enq(SET(0, 1, 7)));
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                            /* 两次重试已用完 */
+    CHECK(fm1_ctrl_flush() == 1);
+    CHECK(enq(SET(0, 1, 8)));
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                            /* 两次重试都还在：没被上一条的重试计数带走 */
+    CHECK(head_is(SYNC_REQ_SET, 0, 1, 8) != NULL);
+    fm1_ctrl_ack();
+    expect_stats(6, 1, 3, 1, 4, 4, 4, 0, 3);
 }
 
 static void test_capacity_limit_full_policy(void)
@@ -474,6 +510,7 @@ static void test_stats_consistency(void)
             m.n = 0; m.inflight = 0; m.handed = 0; m.retries = 0;
             break;
         }
+        CHECK(fm1_ctrl_queue_len() == m.n);
         fm1_ctrl_stats_t s;
         fm1_ctrl_stats(&s);
         if (memcmp(&s, &m.st, sizeof s) != 0)
@@ -508,6 +545,7 @@ int main(void)
     run("retry_to_limit_then_drop_continue", test_retry_to_limit_then_drop_continue);
     run("no_retry_flag", test_no_retry_flag);
     run("disconnect_clears_counts_ignores_late_nack", test_disconnect_clears_counts_ignores_late_nack);
+    run("queue_len_and_flush", test_queue_len_and_flush);
     run("capacity_limit_full_policy", test_capacity_limit_full_policy);
     run("default_capacity_16384", test_default_capacity_16384);
     run("init_invalid_keeps_state", test_init_invalid_keeps_state);

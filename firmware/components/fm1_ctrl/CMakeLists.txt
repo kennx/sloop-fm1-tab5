@@ -1,1 +1,2 @@
-idf_component_register(SRCS "src/fm1_ctrl.c" INCLUDE_DIRS "include")
+idf_component_register(SRCS "src/fm1_ctrl.c" "src/fm1_ctrl_task.c" INCLUDE_DIRS "include"
+                   PRIV_REQUIRES freertos usb_fm1)
