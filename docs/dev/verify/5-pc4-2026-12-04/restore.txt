@@ -1,0 +1,24 @@
+# 2026-12-03 23:14:51 post-run readings (after sweep + matrix + selftest-heap); read-only
+LIVEHASH 301767D8
+ENG MEM internal_free=74443 internal_min=73856 psram_free=29914104 psram_min=29914104
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=71 tx=71 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+SYNC MODE mode=local valid=1 stale=0 queue=0
+UI page=play (0)
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+# entry run1-entry.txt: LIVEHASH=301767D8 SYNC MODE=local
+# verdict: LIVEHASH == entry (301767D8); SYNC MODE == local
+# 2026-12-03 23:15:05 supplementary readings after the restore reset (read-only): autosave / streaming / FM-1 selected-track view
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=301767D8 autosave_writes=0 last_xrun=0 last_save_ms=0
+ENG AUDIO
+ENG AUDIO streaming=1 xrun=0
+ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=3168 render_blocks=7717 render_mean_us=540 render_max_us=3419 duty_mean=9.30% duty_max=58.91% min_free_since_boot_internal=73684 min_free_since_boot_psram=29914104
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=44
+SYNC LIVE T0 step=13 len=16 meter=89
+SYNC LIVE T1 step=13 len=16 meter=127
+SYNC LIVE T2 step=13 len=16 meter=96
+SYNC LIVE T3 step=13 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
