@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """screenshot_matrix.py — 全页面截屏矩阵 + 联系表（spec 2026-11-24 §A4）
 
-矩阵 = 13 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行），
+矩阵 = 14 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
 定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、3–5 个像素锚点
 （类别名 → 主题色，随 `STATE SNAP set_palette=` 选档，palette 4 = MONO = 当前观感）。
+
+DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-1 已接、`device-no-link` 需 FM-1
+未接——各自的置态宏先读 `FM1 STATUS`，条件不符即整条 **SKIP**（stdout 一行 `[SKIP] …`、transcript
+注记、CSV `verdict=SKIP`、无 PNG、不进联系表），矩阵继续、退出码不因 SKIP 变红；**SKIP 不是通过**：
+收口必须两种条件各跑一遍 `--pages device`，把两帧都收齐。
 
 复用（不复制）：`inject.py` 的 `Session`（命令 / 断言 / esptool 复位）与页表、页面几何，
 `screenshot.py` 的 `read_frame` / 解码（与 `Session.capture` 同一条读取路径）。
@@ -24,6 +29,9 @@
     ClassCount(框, 类别, PRESENT, 最少像素数)   第四种：框内该类别的像素数 **≥ N**（存在）
     ClassCount(框, 类别, ABSENT)                或 **== 0**（缺席）——区域探针只有下限，这一种用来做
                                               「同一位置、停止帧缺席 / 播放帧存在」的状态对照
+    ClassCount(框, 类别, BAND, 下界, 容差, 上界) 或 **lo ≤ n ≤ hi**（带内，上下都判）——与真实文字同色、
+                                              只能按墨量区分的行（DEVICE 未接帧的 `-` 行：设备实测 4 px；
+                                              空行 0 与真实文字行 ≥415 都不命中，带取 inject.DEV_DASH_INK）
 类别: accent panel panel_hi panel_sel bg text text_dim error track0..track3
 
 播放态条目必须有能区分「播放中」与「停止」的锚点（静态家具不算）：STEP 页没有播放字样，
@@ -87,7 +95,7 @@ import inject  # noqa: E402
 
 W, H = 1280, 720
 TOL = 16                      # 默认容差（与 inject 的探针同口径，容忍 RGB565 位扩展）
-PRESENT, ABSENT = "present", "absent"   # ClassCount 锚点的两种判定（存在 ≥N / 缺席 ==0）
+PRESENT, ABSENT, BAND = "present", "absent", "band"   # ClassCount 的三种判定（存在 ≥N / 缺席 ==0 / 带内 lo..hi）
 TABCAT = 72                   # 页签条高度（页面区起点）
 PAGES = {name: pid for pid, name in inject.NAV_ORDER}   # 页名 → 页 id（inject 的扁平页表）
 GROUP_PAGES = inject.NAV_GROUP_PAGES                 # 组 → 成员页（与 ui_nav.h 同源）
@@ -175,14 +183,19 @@ def _count_class(img, box, want, tol):
 
 
 class ClassCount:
-    """第四种锚点：框内某类别的像素数——PRESENT 要求 ≥ min_count，ABSENT 要求 == 0。
+    """第四种锚点：框内某类别的像素数——PRESENT 要求 ≥ min_count，ABSENT 要求 == 0，
+    BAND 要求 min_count ≤ n ≤ max_count（上下都判：空行与满行都不命中，用于「只画了一个 `-`」
+    这类与真实文字同色、只能按墨量区分的行）。
     rect 可为 callable(ctx) → (x0, y0, x1, y1) 或 None（不适用）。本类可调用：返回自己的框
     （供 check_anchor / 自测解析），类别色与容差同区域探针。"""
 
-    def __init__(self, rect, cls: str, sense: str, min_count: int = 1, tol: int = TOL):
-        assert sense in (PRESENT, ABSENT)
+    def __init__(self, rect, cls: str, sense: str, min_count: int = 1, tol: int = TOL,
+                 max_count: int = None):
+        assert sense in (PRESENT, ABSENT, BAND)
         assert min_count > 0
+        assert sense != BAND or max_count >= min_count, "BAND 锚点必须给 max_count ≥ min_count"
         self.rect, self.cls, self.sense, self.min_count, self.tol = rect, cls, sense, min_count, tol
+        self.max_count = max_count
 
     def __call__(self, ctx):
         return self.rect(ctx) if callable(self.rect) else self.rect
@@ -198,8 +211,11 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
         if anchor.sense == PRESENT:
             ok = n >= anchor.min_count
             want = f"≥{anchor.min_count}"
-        else:
+        elif anchor.sense == ABSENT:
             ok, want = n == 0, "=0"
+        else:
+            ok = anchor.min_count <= n <= anchor.max_count
+            want = f"{anchor.min_count}..{anchor.max_count}"
         return ok, (f"count{box} {anchor.cls} {anchor.sense} 命中 {n}（{want}）"
                     f" 最近 {got} 期望 {pixels[anchor.cls]}")
     a = anchor(ctx) if callable(anchor) else anchor
@@ -240,6 +256,12 @@ def knob_box(y1: int, y2: int, cls: str, min_count: int, tol: int = TOL):
     """旋钮 0 的文本行（knob.c 的 KNOB_*_Y 相对旋钮对象左上角）。"""
     x, y = inject.param_knob_xy(0)
     return (x - 66, y - 80 + y1, x + 66, y - 80 + y2, cls, min_count, tol)
+
+
+def _device_dash_row(row: str) -> ClassCount:
+    """DEVICE 未接帧的 `-` 行：UI_TEXT 像素数须落在 inject.DEV_DASH_INK 带内。"""
+    lo, hi = inject.DEV_DASH_INK
+    return ClassCount(inject.device_row_box(row, False), "text", BAND, lo, TOL, hi)
 
 
 KNOB0_VALUE = knob_box(64, 94, "text", 30)        # 焦点槽的数值 = UI_TEXT
@@ -393,6 +415,9 @@ def _page_cmd(page: str) -> tuple:
     return (f"UI {page}", rf"UI page={page} \({PAGES[page]}\)")
 
 
+DEV_PAGE_BOX = (0, TABCAT, W, TABCAT + len(inject.DEV_ROW) * inject.DEV_ROW_H)   # DEVICE 页 8 行的页面区
+
+
 # ---------------------------------------------------------------- 矩阵定义 ---
 # setup / post 的每一项: "console 命令" | ("console 命令", 期望正则) | "@宏"（见 MACROS）。
 # 顺序即执行顺序（页按 NAV_ORDER）；SYSTEM 的 selftest 放最后——worker 收尾把 AUTO 打开。
@@ -484,6 +509,20 @@ MATRIX = [
     E("system", "selftest", ["@selftest"], [   # 收尾把 AUTO 打开：post 里关回去，括号保持闭合
         (24, 672, 700, 712, "accent", 40),                                     # PASS 结果行
         (24 + 140 - 20, TABCAT + inject.SYS_ROW_Y[8] + 4, "panel")], post=("@auto_off",)),
+    # DEVICE（5B-3）：FM-1 链路状态只读页，两条目按硬件条件分（置态宏先读 FM1 STATUS，条件不符
+    # 整条 SKIP，见模块 docstring）。锚点：色点 + 行 0 文字（已接 = accent / 未接 = text_dim）、
+    # 行文字、TAB5 行（text_dim）、升级行缺席（页面区无 error 像素：proto=12 与未接都不需要升级；
+    # 接着老固件 FM-1 时该锚点会红——那正是要人看见的状态）。
+    # 未接帧的 `-` 行画在 UI_TEXT（与真实文字同色），只能按墨量判：BAND 锚点取 inject.DEV_DASH_INK
+    # 带内（设备实测 `-` 4 px、真实文字行 ≥415 px、空行 0），空行与满行都不命中。
+    E("device", "connected", ["@device_connected", _page_cmd("device")], [
+        (*inject.device_dot_xy(), "accent"), (*inject.device_row_box("link", False, 400), "accent", 80),
+        (*inject.device_row_box("proto", False), "text", 40), (*inject.device_row_box("stats", False), "text", 40),
+        (*inject.device_row_box("tab5", False), "text_dim", 40), ClassCount(DEV_PAGE_BOX, "error", ABSENT)]),
+    E("device", "no-link", ["@device_no_link", _page_cmd("device")],
+      [(*inject.device_dot_xy(), "text_dim"), (*inject.device_row_box("link", False, 400), "text_dim", 80)]
+      + [_device_dash_row(row) for row in inject.DEV_DASH_ROWS]              # 四个 `-` 行：墨量带
+      + [(*inject.device_row_box("tab5", False), "text_dim", 40), ClassCount(DEV_PAGE_BOX, "error", ABSENT)]),
 ]
 
 
@@ -581,6 +620,12 @@ class Restart(Exception):
     """截屏传输失败已复位设备——矩阵从头重跑（复位后页面/走带状态已回基线）。"""
 
 
+class Skip(Exception):
+    """条目的**硬件前提**不满足（device-connected 需 FM-1 已接 / device-no-link 需未接）：置态宏
+    在改动任何状态之前抛出，整条跳过——大声报告（stdout + transcript）、CSV verdict=SKIP、无 PNG、
+    不进联系表；矩阵继续、退出码不变红。SKIP **不是通过**：另一条件的帧由操作员换条件后补跑。"""
+
+
 class HashDrift(Exception):
     """工程哈希（LIVEHASH）离开了起点且原因未知：工作工程已被改写——立即终止，不再叠加，
     也不再做任何还原（含还挂着的还原动作：可能把事情弄得更糟），autosave 保持 OFF
@@ -608,6 +653,7 @@ class Runner:
         self.state = {}        # 最近一次 STATE SNAP
         self.snapshot = {}     # 起点快照（bracket_begin）
         self.rows = []
+        self.skipped = []      # 本轮 SKIP 的条目键 "<page>-<state>"（硬件前提不满足；复位重跑时清空）
         self.retries = 0
         self.hash0 = 0
 
@@ -933,10 +979,34 @@ def macro_mixer_editing(r: Runner) -> None:
     time.sleep(0.15)
 
 
+def fm1_link(r: Runner) -> str:
+    """`FM1 STATUS` 的链路状态：ready / none / no_host（回显异常即 InjectError）。"""
+    r.s.cmd("FM1 STATUS")
+    m = re.search(r"^FM1 STATUS (?:ERR (\w+)|link=(\w+))", r.s.last, re.MULTILINE)
+    if m is None:
+        raise inject.InjectError(f"FM1 STATUS 回显异常：{r.s.last.strip()!r}")
+    return m.group(1) or m.group(2)
+
+
+def macro_device_connected(r: Runner) -> None:
+    """DEVICE 已接帧的前提：FM-1 在链（否则 Skip，不切页、不改状态）。"""
+    link = fm1_link(r)
+    if link != "ready":
+        raise Skip(f"needs link=ready（got {link}: none = detached or link not established）")
+
+
+def macro_device_no_link(r: Runner) -> None:
+    """DEVICE 未接帧的前提：FM-1 不在链（否则 Skip，不切页、不改状态）。"""
+    link = fm1_link(r)
+    if link != "none":
+        raise Skip(f"needs link=none（got {link}: FM-1 attached）")
+
+
 MACROS = {
     "track0": macro_track0, "fm6": macro_fm6, "sample": macro_sample,
     "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
     "mixer_editing": macro_mixer_editing,
+    "device_connected": macro_device_connected, "device_no_link": macro_device_no_link,
     "play": macro_play, "playing": macro_playing, "stop": macro_stop,
     "armed": macro_armed, "armed_timeout": macro_armed_timeout, "selftest": macro_selftest,
     "auto_off": macro_auto_off, "sound_default": macro_sound_default,
@@ -947,10 +1017,12 @@ MACROS = {
 
 
 def capture(r: Runner, entry: dict):
-    """SCR → PNG（screenshot.py 的读取/解码路径）；传输失败复位后整轮重跑。"""
+    """SCR → PNG（screenshot.py 的读取/解码路径）；传输失败复位后整轮重跑。
+    起帧前经 `Session.scr_wait_clean` 等 settings 延迟写落盘（DI-74 排查口径，≤3s；根因已修）。"""
     s = r.s
     out = r.out_dir / png_name(entry)
     time.sleep(SETTLE_S)
+    s.scr_wait_clean(out.name)
     s.ser.note(f"SCR 截屏 -> {out.name}")
     s.ser.write(b"SCR\n")
     s.ser.flush()
@@ -1025,6 +1097,21 @@ def run_entry(r: Runner, entry: dict) -> None:
     row["retries"] = r.retries
     row["verdict"] = "PASS" if decoded and all(c[0] is not False for c in checks) else "FAIL"
     r.rows.append(row)
+
+
+def run_entries(r: Runner, entries: list) -> None:
+    """逐条目执行；Skip（硬件前提不满足）记一行 verdict=SKIP 并大声报告，矩阵继续。"""
+    for e in entries:
+        try:
+            run_entry(r, e)
+        except Skip as ex:
+            key = f"{e['page']}-{e['state']}"
+            r.rows.append({"page": e["page"], "state": e["state"], "commands": " | ".join(r.trace),
+                           "anchors": 0, "png": "", "retries": r.retries, "verdict": "SKIP"})
+            r.skipped.append(key)
+            msg = f"[SKIP] {key}: {ex} — 条目未验证（硬件前提不满足；不是通过）"
+            print(msg)
+            r.s.ser.note(msg)
 
 
 def inject_drift(r: Runner) -> None:
@@ -1216,10 +1303,10 @@ def run_matrix(port: str, out_root: Path, pages: set, retries: int, inject_drift
         run_no = 0
         while True:
             r.rows = []
+            r.skipped = []
             try:
                 bracket_begin(r)
-                for e in entries:
-                    run_entry(r, e)
+                run_entries(r, entries)
                 complete = True
                 break
             except Restart as e:
@@ -1249,12 +1336,14 @@ def run_matrix(port: str, out_root: Path, pages: set, retries: int, inject_drift
             s.ser.close()
         if r.rows:
             write_csv(r.rows, out_dir / CSV_NAME)
-        print(f"[INFO] PNG {len(r.rows)}/{len(entries)} 张；锚点 {sum(int(row['anchors']) for row in r.rows)} 个；"
-              f"截屏复位重试 {r.retries} 次")
+        n_png = sum(1 for row in r.rows if row["verdict"] != "SKIP")
+        print(f"[INFO] PNG {n_png}/{len(entries)} 张（SKIP {len(r.skipped)} 条：{r.skipped or '无'}）；"
+              f"锚点 {sum(int(row['anchors']) for row in r.rows)} 个；截屏复位重试 {r.retries} 次")
         print(f"[INFO] {closing}")
     sheets = []
     if complete and restored and error is None:
-        sheets = make_sheets(entries, out_dir, out_dir)
+        sheets = make_sheets([e for e in entries if f"{e['page']}-{e['state']}" not in r.skipped],
+                             out_dir, out_dir)
         print(f"[INFO] 联系表 {len(sheets)} 张")
     where = f"（{out_dir}）"
     if interrupted:
@@ -1272,7 +1361,9 @@ def run_matrix(port: str, out_root: Path, pages: set, retries: int, inject_drift
     if not complete:
         print(f"[FAIL] screenshot_matrix: 矩阵未完整执行；{closing}")
         return 1
-    print(f"[PASS] screenshot_matrix: {len(entries)} 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原{where}")
+    print(f"[PASS] screenshot_matrix: {n_png} 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原"
+          + (f"；**SKIP {len(r.skipped)} 条未验证**（硬件前提不满足，换条件后补跑）：{r.skipped}" if r.skipped else "")
+          + where)
     return 0
 
 
@@ -1339,19 +1430,28 @@ def _check_matrix() -> None:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
             assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
-    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 13 页"
+    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 14 页"
     for page in PAGES:
+        if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
+            assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
+                "device 条目应为 connected / no-link 两条（按硬件条件分）"
+            continue
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
-    assert len(MATRIX) == 26, (f"5B-2 定稿 26 条目（旧 24 − TRACKS default + mixer 3）：{len(MATRIX)}")
+    assert len(MATRIX) == 28, (f"5B-3 定稿 28 条目（5B-2 的 26 + device 2）：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
             assert name is None or name in MACROS, f"{(e['page'], e['state'])} 引用了未定义的宏 @{name}"
-    required = ({(p, "default") for p in PAGES} | {("sound", state) for state in SOUND_STATES}
+    for e in MATRIX:
+        if e["page"] == "device":
+            assert e["setup"][0] == f"@device_{e['state'].replace('-', '_')}", \
+                "device 条目的第一项必须是链路条件宏（先于切页）"
+    required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
-                | {("step", "playing"), ("transport", "playing"), ("tools", "armed")})
+                | {("step", "playing"), ("transport", "playing"), ("tools", "armed")}
+                | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
     assert required <= have, f"MATRIX 缺少派单要求的状态：{sorted(required - have)}"
     for group in GROUP_PAGES:
@@ -1396,6 +1496,35 @@ def _check_anchor_checker() -> None:
     assert ok is True, f"ctx 锚点应解析到 error 块：{msg}"
     ok, msg = check_anchor(img, (1279, 719, "bg"), px, SAMPLE_CTX)
     assert ok is True, "右下角 bg 像素应命中"
+    # BAND：DEVICE 未接帧的 `-` 行——空行（0）与满行（≥300）都不命中，4×1 连字符（设备实测形状）命中
+    dash = _device_dash_row("product")
+    box = dash(SAMPLE_CTX)
+    img = Image.new("RGB", (W, H), px["bg"])
+    d = ImageDraw.Draw(img)
+    ok, msg = check_anchor(img, dash, px, SAMPLE_CTX)
+    assert ok is False, f"空行不应被判成 `-` 行：{msg}"
+    d.rectangle((box[0] + 1, box[1] + 18, box[0] + 4, box[1] + 18), fill=px["text"])
+    ok, msg = check_anchor(img, dash, px, SAMPLE_CTX)
+    assert ok is True, f"4 px 连字符应命中 BAND：{msg}"
+    d.rectangle((box[0], box[1], box[0] + 300, box[1] + 30), fill=px["text"])
+    ok, msg = check_anchor(img, dash, px, SAMPLE_CTX)
+    assert ok is False, f"满行文字不应被判成 `-` 行：{msg}"
+    # 已晋升的未接设备帧（若在工作树里）：四个 `-` 行命中；同帧的真实文字行（stats）与空行按同一带判不命中
+    base = Path(__file__).resolve().parent.parent / "docs/dev/verify/5-pb3-2026-12-02"
+    replayed = 0
+    for sub in sorted(base.glob("task-7-fix-matrix-*/device-no-link.png")):
+        im = Image.open(sub).convert("RGB")
+        for row in inject.DEV_DASH_ROWS:
+            ok, msg = check_anchor(im, _device_dash_row(row), px, SAMPLE_CTX)
+            assert ok is True, f"设备帧复判失败 {sub.name} 行 {row}：{msg}"
+        stats = _device_dash_row("stats")
+        ok, msg = check_anchor(im, stats, px, SAMPLE_CTX)
+        assert ok is False, f"设备帧复判无判别力 {sub.name}：真实文字行 stats 也被判成 `-`：{msg}"
+        y_empty = inject.device_row_box("tab5", False)[3]
+        n, _ = _count_class(im, (0, y_empty, W, y_empty + inject.DEV_ROW_H), px["text"], TOL)
+        assert n < inject.DEV_DASH_INK[0], f"设备帧 TAB5 之后的空行不应有 text 墨：{n}"
+        replayed += 1
+    print(f"  [selftest] BAND 锚点三向判定；未接设备帧离线复判 device-no-link.png × {replayed}")
 
 
 def _check_state_contrast() -> None:
@@ -1535,6 +1664,65 @@ def _check_csv() -> None:
         assert len(got) == 1 and got[0]["verdict"] == "PASS" and got[0]["a1_ok"] == "pass", \
             "matrix.csv 往返不符"
         assert list(got[0])[:3] == ["page", "state", "commands"], "CSV 列顺序"
+        # SKIP 行与 PASS 行同表写出：缺的锚点列留空、verdict=SKIP、png 空（见 run_entries）
+        rows.append({"page": "device", "state": "no-link", "commands": "", "anchors": 0, "png": "",
+                     "retries": 0, "verdict": "SKIP"})
+        write_csv(rows, p)
+        with p.open(encoding="utf-8") as f:
+            got = list(csv.DictReader(f))
+        assert [r["verdict"] for r in got] == ["PASS", "SKIP"] and got[1]["png"] == "" and got[1]["a1_ok"] == "", \
+            "SKIP 行的 CSV 往返不符"
+
+
+def _check_skip() -> None:
+    """device 两条目的硬件前提：宏读 FM1 STATUS，条件不符抛 Skip；run_entries 把它记成
+    verdict=SKIP 的一行并大声报告（stdout + transcript），不中断、不算通过。"""
+    notes = []
+
+    class Ser:
+        def note(self, text):
+            notes.append(text)
+
+    class FakeS:
+        def __init__(self, reply):
+            self.ser, self.last, self.reply = Ser(), "", reply
+
+        def cmd(self, _line):
+            self.last = self.reply
+
+    class FakeRunner:
+        def __init__(self, reply):
+            self.rows, self.skipped, self.trace, self.retries = [], [], [], 0
+            self.s = FakeS(reply)
+
+        def step(self, item):       # Runner.step 的宏分支：本测只会走到链路条件宏
+            assert isinstance(item, str) and item.startswith("@"), item
+            MACROS[item[1:]](self)
+
+    dev = [e for e in MATRIX if e["page"] == "device"]
+    assert [e["state"] for e in dev] == ["connected", "no-link"]
+    replies = {"ready": "FM1 STATUS link=ready vid=0x1209\r\nsloop> ",
+               "none": "FM1 STATUS link=none vid=0x0000\r\nsloop> ",
+               "no_host": "FM1 STATUS ERR no_host\r\nsloop> "}
+    for link, reply in replies.items():
+        for name, want_pass in (("device_connected", link == "ready"), ("device_no_link", link == "none")):
+            try:
+                MACROS[name](FakeRunner(reply))
+            except Skip as ex:
+                want = "needs link=ready" if name == "device_connected" else "needs link=none"
+                assert not want_pass and str(ex).startswith(want), str(ex)
+            else:
+                assert want_pass, f"link={link} 时 @{name} 应 Skip"
+    # run_entries：宏抛 Skip ⇒ 每条一行 verdict=SKIP（png 空、锚点 0）、键入 r.skipped、注记入
+    # transcript；循环不中断（两条都 Skip ⇒ 两行）
+    r = FakeRunner(replies["ready"])
+    run_entries(r, [dev[1], dev[1]])
+    assert r.skipped == ["device-no-link"] * 2, r.skipped
+    assert [row["verdict"] for row in r.rows] == ["SKIP"] * 2 and all(row["png"] == "" and row["anchors"] == 0
+                                                                    for row in r.rows), r.rows
+    skip_notes = [n for n in notes if n.startswith("[SKIP]")]
+    assert len(skip_notes) == 2 and all("不是通过" in n for n in skip_notes), notes
+    print("[PASS] device 条目的链路前提：条件不符 ⇒ Skip ⇒ verdict=SKIP 行 + 大声注记，矩阵继续")
 
 
 def _check_abort_messages() -> None:
@@ -1632,10 +1820,12 @@ def run_selftest() -> None:
     _check_state_contrast()
     _check_sheets()
     _check_csv()
+    _check_skip()
     _check_startup_reboot_lost()
     _check_abort_messages()
     print(f"自测断言全部通过（MATRIX {len(MATRIX)} 条目 / {len(PAGES)} 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、"
           f"每组 ≤{SHEET_COLS * 5} 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
+          f"device 两条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
           f"bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；"
           f"占位 PNG → {len(GROUP_PAGES) + 1} 张联系表；CSV 往返）")
 

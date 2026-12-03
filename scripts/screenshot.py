@@ -32,6 +32,7 @@ RGB565 位扩展误差）；可多次给出，全部通过退出码 0，任一�
 import argparse
 import importlib.util
 import os
+import re
 import shlex
 import shutil
 import struct
@@ -340,12 +341,22 @@ def save_fail_evidence(out: str, partial: bytes, error, attempts: int) -> Path:
     有已收字节 → `<stem>-fail.bin`（原始字节，便于分析停滞位置）；
     一字节未收（如帧头超时）→ `<stem>-fail.txt`（记录最终错误与尝试次数），
     保证任何耗尽路径都留有一份可引用的证据。
+
+    帧读取期间串口日志是静默的，设备若在传输中 panic/重启，寄存器转储与启动日志
+    会混进帧字节里（DI-74 的「传输停摆」实为 main 任务栈金丝雀崩溃后 SW_CPU_RESET）；
+    这里把帧体内 ≥24 字节的可打印文本段抽到 `<stem>-fail.txt`，让崩溃在 stdout 可见。
     """
     stem = Path(out).stem
     if partial:
         path = Path(out).with_name(stem + "-fail.bin")
         path.write_bytes(partial)
         detail = f"已收 {len(partial)} 字节"
+        runs = [(m.start(), m.group().decode("ascii")) for m in re.finditer(rb"[\x20-\x7e\r\n\t]{24,}", partial)]
+        if runs:
+            text_path = path.with_name(stem + "-fail.txt")
+            text_path.write_text("帧数据内混入固件文本（字节偏移；疑似 panic/重启日志）：\n"
+                                 + "\n".join(f"@{off}: {text}" for off, text in runs) + "\n", encoding="utf-8")
+            detail += f"；含固件文本 → {text_path.name}"
     else:
         path = Path(out).with_name(stem + "-fail.txt")
         path.write_text(f"{attempts} 次尝试均失败：{error}\n", encoding="utf-8")
@@ -679,6 +690,19 @@ def _capture_checks() -> None:
                     f"零字节耗尽只应做 best-effort 复位（实际 {resets}）")
 
     with_fakes([b""], zero_byte_evidence)
+
+    # 帧体内混入固件文本（设备在传输中 panic/重启）：.bin 照存，另抽文本到 .txt 并在 stdout 点名
+    with tempfile.TemporaryDirectory() as td:
+        panic = b"***ERROR*** A stack overflow in task main has been detected.\r\nRebooting...\r\n"
+        partial = b"\x01\x02" * 100 + panic + b"\x03\x04" * 50
+        path = save_fail_evidence(str(Path(td) / "frame.png"), partial, TransferError("x", partial), 1)
+        _assert(path.name == "frame-fail.bin", path.name)
+        text = path.with_name("frame-fail.txt").read_text(encoding="utf-8")
+        _assert("@200: ***ERROR*** A stack overflow in task main has been detected." in text, text)
+        _assert("Rebooting..." in text, text)
+        path = save_fail_evidence(str(Path(td) / "clean.png"), b"\x01\x02" * 100, TransferError("x", b""), 1)
+        _assert(not path.with_name("clean-fail.txt").exists(), "纯像素帧不应产生 -fail.txt")
+    print("[PASS] 失败证据：帧体内的 panic/重启文本抽成 -fail.txt（纯像素帧不产生）")
 
 
 def _cli_checks() -> None:

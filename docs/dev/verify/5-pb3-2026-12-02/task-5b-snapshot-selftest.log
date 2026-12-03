@@ -1,0 +1,13 @@
+[PASS] LOAD hash mismatch raises, preserves D, names recovery command
+[PASS] ScenarioRestart skips exception cleanup
+[PASS] exception cleanup runs and original InjectError re-raises
+[PASS] nav TAP skips tied cell, chooses step 4, checks LIVEHASH
+[PASS] nav TAP excludes locked empty step 4 and uses visible step 5
+[PASS] nav TAP ignores out-of-window empty step 20 and restores fallback
+[PASS] step_edit orders stop -> whole-project snapshot -> select track 0
+[PASS] guarded intermediate LOAD rejects unknown content before store_cmd
+[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline
+[PASS] device projection: truth -> UI DEVICE -> truth bracket, all fields match, rx/tx in [lo,hi]
+[PASS] device projection: wrong proto and out-of-bracket rx are reported as FAIL
+[PASS] scr-wait: clean no-note, dirty polled with scr-wait notes, timeout bounded, last preserved
+snapshot selftest OK

@@ -1,0 +1,10 @@
+# [+  4.890s] mode=vol: reset; waiting 30s
+# [+ 34.895s] app version=b'04a6cec-dirty'
+# [+ 35.298s] sent AUD VOL 70
+# [+ 36.202s] STATE SNAP dirty/nvs=(b'0', b'1')
+# [+ 51.252s] after 15s wait: crash=False bytes=0
+# [+ 52.758s] TAP echo b'ui: \xe5\x88\x87\xe9\xa1\xb5 page=SYSTEM(14) \xe7\xbb\x84=SYS \xe8\xb7\xa8\xe7\xbb\x84\xe8\x80\x97\xe6\x97\xb6=11ms\r\nTAP 423,126 page=14 -> SYS COLOR value=GREEN status="OK"\r\nsloop>  '
+# [+ 52.758s] now SCR (raw, 40s cap)
+# [+ 92.809s] SCR result: bytes=1843393 ok=True crash=False
+# [+ 93.419s] post-SCR responsive=True
+# [+ 93.419s] end

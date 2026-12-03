@@ -1,0 +1,15 @@
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+sloop> STORE LIVEHASH
+669) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4669) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocolSTORE LIVEHASH
+LIVEHASH 8EBCC64B
+sloop>  
+sloop> ENG MEM
+ENG MEM
+ENG MEM internal_free=76347 internal_min=75356 psram_free=30061224 psram_min=30061224
+sloop>  
+sloop> FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=33 tx=33 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  

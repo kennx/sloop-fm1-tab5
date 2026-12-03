@@ -15,7 +15,8 @@
  * MOD/SCALE/VOICE/GLOBAL/FX 五张族页的参数都在仪表盘卡片里）/
  * SONG（page_song.c，P4-C Task 11）/ DSYN（page_dsyn.c，P4-D Task 9）/ FM6P
  * （page_fm6p.c，P4-D Task 10）/ FILE 组 PROJECTS|PRESETS（page_projects.c /
- * page_presets.c，P4-B Task 12）/ SYSTEM（page_system.c，P4-E Task 6）都在组表
+ * page_presets.c，P4-B Task 12）/ SYSTEM（page_system.c，P4-E Task 6）/ DEVICE（page_device.c，5B-3，
+ * SYS 组第二页）都在组表
  * k_groups[] 里声明；组顺序 = 子签顺序 =
  * `TAB` 扁平轮转顺序。P4-D Task 8 起 SAMPLE 随 SYNTH 组（SAMPLE/DSYN/FM6P），
  * Task 9/10 落两页实体页面。
@@ -64,6 +65,7 @@
 #include "freertos/task.h"
 #include "lvgl.h"
 #include "knob.h"
+#include "page_device.h"
 #include "page_dsyn.h"
 #include "page_fm6p.h"
 #include "page_layout.h"
@@ -124,13 +126,16 @@ static const ui_page_t k_builtin_pages[] = {
      * label，实测 delta 2,568–2,732B（≈320B/对象）。est = 实测 +10% 上取整到 512 的常规档
      * 3,584（ADR-008 预算表；控制器的 7,168 是上限）。 */
     {APP_PAGE_TOOLS, "TOOLS", page_tools_build, page_tools_update, 3584},
+    /* DEVICE（5B-3）：单对象自绘（一个全页 lv_obj + LV_EVENT_DRAW_MAIN，无样式、无子控件），
+     * est = 规格上限 **3,072B**（不得上抬；5B-3 Task 2 真机实测 delta 364–376B）。 */
+    {APP_PAGE_DEVICE, "DEVICE", page_device_build, page_device_update, 3072},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
  * 组内顺序 = 下行子签顺序。没有已注册成员的组 group_size()==0：组签不显示、
  * `TAB` 也跳过（注册表是可发现性的唯一来源）。
  * 成员上限 UI_GROUP_MAX（= 子行可容纳的子签数，ui_nav.h 有静态断言）；
- * SYS 是 P4-E Task 6 的单页设置组。 */
+ * SYS 是设置组（P4-E Task 6 的 SYSTEM + 5B-3 的 DEVICE）。 */
 typedef struct {
     const char *name;
     uint8_t count;
@@ -375,6 +380,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_FM6P) page_fm6p_forget();
         if (page == APP_PAGE_SYSTEM) page_system_forget();
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
+        if (page == APP_PAGE_DEVICE) page_device_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -427,6 +433,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_FM6P) page_fm6p_forget();
         if (pid == APP_PAGE_SYSTEM) page_system_forget();
         if (pid == APP_PAGE_TRACKS) page_mixer_forget();
+        if (pid == APP_PAGE_DEVICE) page_device_forget();
     }
 }
 
@@ -978,6 +985,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_FM6P: return page_fm6p_tap(x, py, out);
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
+    case APP_PAGE_DEVICE: return false; /* 纯信息页：无命中区，一律 miss */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1635,6 +1643,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_FM6P) page_fm6p_forget();
         if (page == APP_PAGE_SYSTEM) page_system_forget();
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
+        if (page == APP_PAGE_DEVICE) page_device_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

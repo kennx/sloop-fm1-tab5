@@ -1,0 +1,27 @@
+  [fw] SCR
+  [fw] I (8348899) sloop_console: SCR: 传输前 PSRAM 剩余 28199016 字节
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+FM1 STATUS
+FM1 STATUS link=none vid=0x0000 pid=0x0000 product=- rx=8119 tx=8119 drops=0 open_fail=0 watch=0 info=no proto=- version=- need_upgrade=0
+sloop>
+UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=0 vid=0x0000 pid=0x0000 product=- midi_if=0 ep_in=0x00 ep_out=0x00 rx=8119 tx=8119 drops=0 open_fail=0 info_valid=0 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=8117 timeouts=0 stray=0 events_total=0 watch_on=0
+sloop>
+sloop>
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-probe-20261203-053932-probe.png  (1280x720 rgb565)
+ROW link     box=(48, 72, 900, 108) text±16=   0 dim±16= 154 ink= 422 hist=[(30250, (16, 20, 24)), (143, (136, 148, 152)), (92, (56, 64, 64)), (66, (48, 56, 56)), (23, (24, 36, 40)), (15, (88, 104, 104)), (15, (80, 96, 96)), (13, (120, 132, 136))]
+ROW product  box=(48, 108, 900, 144) text±16=   4 dim±16=   0 ink=  14 hist=[(30658, (16, 20, 24)), (5, (24, 32, 32)), (4, (240, 244, 248)), (4, (72, 80, 80)), (1, (56, 60, 64))]
+ROW iface    box=(48, 144, 900, 180) text±16=   4 dim±16=   0 ink=  14 hist=[(30658, (16, 20, 24)), (5, (24, 32, 32)), (4, (240, 244, 248)), (4, (72, 80, 80)), (1, (56, 60, 64))]
+ROW version  box=(48, 180, 900, 216) text±16=   4 dim±16=   0 ink=  14 hist=[(30658, (16, 20, 24)), (5, (24, 32, 32)), (4, (240, 244, 248)), (4, (72, 80, 80)), (1, (56, 60, 64))]
+ROW proto    box=(48, 216, 900, 252) text±16=   4 dim±16=   0 ink=  14 hist=[(30658, (16, 20, 24)), (5, (24, 32, 32)), (4, (240, 244, 248)), (4, (72, 80, 80)), (1, (56, 60, 64))]
+ROW stats    box=(48, 252, 900, 288) text±16= 539 dim±16=  87 ink=1601 hist=[(29071, (16, 20, 24)), (454, (240, 244, 248)), (140, (88, 96, 96)), (138, (56, 60, 64)), (113, (24, 32, 32)), (98, (128, 136, 136)), (87, (120, 124, 128)), (87, (72, 80, 80))]
+ROW tab5     box=(48, 288, 900, 324) text±16=   0 dim±16= 555 ink=1538 hist=[(29134, (16, 20, 24)), (481, (136, 148, 152)), (141, (56, 64, 64)), (113, (72, 80, 80)), (109, (24, 36, 40)), (90, (48, 56, 56)), (83, (72, 88, 88)), (74, (128, 140, 144))]
+ROW after-tab5 box=(0, 324, 1280, 360) ink=0
+DASH bbox rel x=1..4 y=18..18  abs x=49..52 y=126..126
+   y=126 ..####..
+  [PASS] R23 还原入口 palette=0
+  [PASS] R23 调色板回到入口：palette=0 theme_on=0（期望 0/0）
+  [PASS] R23 还原：settings 已落盘
+LIVEHASH entry 2DC52C3F exit 2DC52C3F

@@ -18,7 +18,8 @@
  * EDIT = 每轨 SOUND 页（页 id 沿用 APP_PAGE_ANALOG；P4-F Task 5 取代 ANALOG + FM6 两页，
  * APP_PAGE_FM6 是空位 id、不进组表）。5B-1：SOUND 仪表盘承载原 MOD/SCALE/VOICE 与
  * GLOBAL/FX 五张族页的全部参数 ⇒ 这五页退役，EDIT 与 MIX 各收成单页（MIX 只余 TOOLS；
- * P4-F Task 6 它是 MIX 的第 3 张子签）。子签行对单页组不画（ui.c）。 */
+ * P4-F Task 6 它是 MIX 的第 3 张子签）。子签行对单页组不画（ui.c）。5B-3：SYS 组收
+ * 第二张子签 DEVICE（FM-1 链路状态页，排在 SYSTEM 之后）。 */
 #define UI_GROUP_LIST(X)                                                                         \
     X(PLAY, APP_PAGE_PLAY)                                                                       \
     X(MIXER, APP_PAGE_TRACKS)                                                                    \
@@ -28,7 +29,7 @@
     X(SEQ, APP_PAGE_STEP, APP_PAGE_TRANSPORT)                                                   \
     X(SONG, APP_PAGE_SONG)                                                                       \
     X(FILE, APP_PAGE_PROJECTS, APP_PAGE_PRESETS)                                                \
-    X(SYS, APP_PAGE_SYSTEM)
+    X(SYS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE)
 
 /* 组数（由组表数出；sloop_ui.h 的公共常量 SLOOP_UI_GROUPS 在 theme.h 里与它静态比对）。 */
 #define UI_NAV_X_COUNT(NAME, ...) 1 +

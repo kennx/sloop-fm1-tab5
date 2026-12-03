@@ -214,3 +214,57 @@ R39 = **0.005Ω（丝印值 `R005`，1%）**，电流 = 分流电压 / 5mΩ（`c
   `sequence`/`song`/`step_edit`/`store` 都拿槽 3 当诊断槽），**不要当作用户存档**。
 - 之后起跑的 3h soak（`soak.py --duration 10800 --save-window 3600`，17:54:38）会先 `STORE PROJ SAVE 0 + LOAD 0`
   一次并把窗口内外的状态写回 autosave——soak 结束后的设备状态以 Task 10c 的读数为准。
+
+## 12. P4 惰性 FPU 换主会推进「前一个持有者」的 `TCB->pxStack`——栈余量 < 148B 的任务会被误报栈溢出（2026-12-03，5B-3 DI-74 根因）
+
+- **现象**：console 发 `AUD VOL 70` 后 ≤10s（`main` 下一次 10s 唤醒并切出时）必崩
+  `***ERROR*** A stack overflow in task main has been detected` → `rst:0xc (SW_CPU_RESET)`；`sys` ③
+  （`AUD VOL` 前缀 + `color-green` 帧）与 `store` ⑨（上一次 `AUD VOL`/参数编辑之后的下一次唤醒）同症。
+  dev `4a0c4cc` 不复现。寄存器转储里 `SP 0x4ff1cd50` 是 **ISR 栈**（`xIsrStack`，panic 走 `vTaskSwitchContext`
+  的 canary 检查），「Stack memory」是 ISR 栈回溯，与 `main` 栈无关；`main` 栈是堆块（`0x4ff263bc`…）。
+- **判别手法**（下次「某任务莫名 stack overflow」可直接复用）：
+  1. 用 `pxTaskGetStackStart(任务)` + 读 TCB（`xTaskGetCurrentTaskHandle()` 存下来的句柄）第 48 字节
+     （`pxStack`）在可疑命令前后各 dump 一次：DI-74 里 `AUD VOL` 后 120ms 内 `main` 的 `pxStack` 从
+     `0x4ff263bc` 变成 `0x4ff26440`（+0x84），其余字段不变——**改的不是栈，是 TCB**。
+  2. 硬件 watchpoint（`esp_cpu_set_watchpoint`，地址须按 size 对齐）对这类写**不触发**：RISC-V trigger 的
+     `tcontrol.MTE` 在中断入口被清零，ISR 里的 store 不检查（GPIO ISR 自测验证）；PMP 条目 0–9 已被 IDF
+     锁成 DRAM RW，插不进 deny 规则。别指望 watchpoint 抓 ISR 写。
+  3. 值的含义：`新 pxStack = 旧 pxStack + sizeof(RvFPUSaveArea)`（32 个 f 寄存器 + fcsr = 132B，
+     `rvruntime-frames.h`），`4ff263bc + 0x84 = 4ff26440` 逐字节对上。
+- **机制**：IDF 在调度器启动时 `rv_utils_disable_fpu()`，任务**第一条浮点指令**触发异常 →
+  `portasm.S rtos_save_fpu_coproc` → `port.c pxPortUpdateCoprocOwner()` 原子换主并返回**前一个持有者** →
+  `pxPortGetCoprocArea(前者, allocate=true, FPU)` 在前者**栈底**切出 132B 保存区，然后
+  `task->pxDummy6 = sa_allocator`（`pxDummy6` ≡ `TCB_t.pxStack`，IDF 5.5.5 的 `port.c:89` 有静态断言）
+  ——IDF 的本意是「让 FreeRTOS 的溢出/高水位检查跳过协处理器区」。但 `taskCHECK_FOR_STACK_OVERFLOW`
+  检查的是**新 `pxStack` 起的 16 字节**：前者的栈高水位若 < 132 + 16 = 148B，这 16 字节就是真实帧数据
+  （非 `0xa5` 填充），下一次切出该任务即误报。本例：`main` 在开机 `sloop_hal_audio_init` →
+  `esp_codec_dev_set_out_vol`（`_get_vol_db` 浮点）成为 core0 的 FPU 持有者；console 任务第一次做浮点
+  （同样是 `AUD VOL`）把所有权拿走，`main` 的 `pxStack` 被推进。`DIAG I2CTX/I2CRX`（同总线裸 I2C）、
+  `DISP BRIGHT`（同样 `mark_dirty`/NVS 延迟写）、打印、`ENG AUDIO OFF` 都不触发；同一调用放到 core1 任务
+  也不触发（core0 的持有者才是 `main`）。
+- **为什么 5B-3 才暴露**：dev `4a0c4cc` 的 `main` 高水位 228B（切完还剩 96B 填充），HEAD 只剩 132B
+  ——两次 HWM 读数不同，差异未二分（两次读数之间隔了 5B-3 的多处改动，没有逐提交量过）。132B 已在
+  门线以下。不是内存越界，之前「`main` 栈金丝雀被别的写者踩」的登记是错的。
+- **处置**：`firmware/sdkconfig.defaults` `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（原 3584，+512B），
+  预算余量 ≥ 644B，连 init 期落在最深点的 144B 中断帧抖动一起覆盖；Task 6 实测见下方「回归守卫」。
+- **已有构建树不会自动跟进（DI-2 同一类坑）**：`firmware/sdkconfig` 是 gitignored 生成物，只改
+  `sdkconfig.defaults` 时 IDF 沿用旧值——老树里仍是 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=3584`，构建成功、
+  烧录后崩溃照旧。处置时必须 `rm firmware/sdkconfig` 让它从 defaults 重生成（`scripts/build.sh --clean`
+  只删 `build/`，**不**删 sdkconfig），再核对启动日志的 `main stack hwm=` ≥ 512B（§5.5 烧录验证门禁）。
+- **推广**：**任何会做浮点的任务**（LVGL、音频、console）作为「前一个持有者」被换主时 `pxStack`
+  都会被推进 132B——新建任务若栈紧（高水位 < 148B）同样会中，栈预算里要留这 148B；
+  `uxTaskGetStackHighWaterMark` 在换主后对被推进的任务读数会偏小 132B（方向保守）。
+- **回归守卫**（Task 6，固件 `241fbda`）：`app_main` 末尾（`sys_selftest_start()` 之后、idle 循环之前）
+  打印 `main stack hwm=<bytes>`（`uxTaskGetStackHighWaterMark(NULL)`）；§5.5 烧录验证门禁要求
+  **≥512B**（= 这次栈增量；预算 644B）。实测 **612 bytes**（`docs/dev/verify/5-pb3-2026-12-02/task-6-boot.log`）。
+- **别踩的坑**：想用 `taskENTER_CRITICAL` 包住 I2C/codec 调用来「关中断复现」会死锁（I2C 同步等待靠中断）；
+  `esp_timer` 的 ISR dispatch（`ESP_TIMER_ISR`）本工程 sdkconfig 未开，要 ISR 自测用 GPIO 电平中断。
+- **真假溢出怎么分**：假溢出（本条）只有 FreeRTOS 的
+  `***ERROR*** A stack overflow in task <name> has been detected`——`vTaskSwitchContext` 的 canary 检查
+  撞上被推进的 `pxStack`。真溢出另有一条 IDF 自己的签名：panic 报告里多出一行
+  `ERROR: Stack overflow while saving coprocessor context!`（FreeRTOS-Kernel `portable/riscv/port.c:827-833`
+  的 `pxPortGetCoprocArea`：任务 SP 已落进新切出的协处理器保存区 ⇒ `g_panic_abort_details` ⇒
+  `xt_unhandled_exception`）。见到这一条就是栈真的不够；只有第一条、且寄存器转储的 SP 是 ISR 栈
+  ⇒ 先按本条的判别手法查 `pxStack`。
+- 证据包：`docs/dev/verify/5-pb3-di74-2026-12-03/`（复现探针 `di74-probe.py`、红/绿 transcript、watchpoint
+  自测、`readme.md`）。

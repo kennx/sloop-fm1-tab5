@@ -1266,6 +1266,9 @@ static const char *const k_page_names[APP_STATE_PAGES] = {
     "mod", "scale", "voice",
     /* TOOLS（P4-F Task 6）：MIX 组第 3 张子签 */
     "tools",
+    /* DEVICE（5B-3）：SYS 组第 2 张子签（FM-1 链路状态只读页）；精确大写的 `UI DEVICE` 是
+     * 只读打印子命令（见 ui_command），其它大小写仍是切页 */
+    "device",
 };
 _Static_assert(sizeof(k_page_names) / sizeof(k_page_names[0]) == APP_STATE_PAGES,
                "console 页名表与 app_page_t/APP_STATE_PAGES 不同步");
@@ -1643,6 +1646,29 @@ pick_usage:
     return 1;
 }
 
+/* UI DEVICE（5B-3）：只读打印 AppState 的链路投影（state_link_t，每拍由 main.c 注册的
+ * provider 从 usb_fm1/fm1_session 拷入），Device 页画的就是这份数据。字段名对齐 `FM1 STATUS`/
+ * `FM1 INFO`/`FM1 EVENTS` 的真值口便于逐字段对照；只读、不改任何状态、不发帧。 */
+static int ui_device_dump(void)
+{
+    app_state_t st;
+    state_get_copy(&st);
+    const state_link_t *l = &st.link;
+    printf("UI DEVICE valid=%d host_ok=%d link=%d vid=0x%04X pid=0x%04X product=%s "
+           "midi_if=%u ep_in=0x%02X ep_out=0x%02X rx=%u tx=%u drops=%u open_fail=%u "
+           "info_valid=%d version=\"%s\" nengines=%u p_count=%u g_count=%u nstep=%u pe0=%u "
+           "ntrk=%u proto=%u pings=%u timeouts=%u stray=%u events_total=%u watch_on=%d\n",
+           l->valid ? 1 : 0, l->host_ok ? 1 : 0, l->link ? 1 : 0, (unsigned)l->vid,
+           (unsigned)l->pid, l->product[0] ? l->product : "-", (unsigned)l->midi_interface,
+           (unsigned)l->ep_in, (unsigned)l->ep_out, (unsigned)l->rx_frames,
+           (unsigned)l->tx_frames, (unsigned)l->rx_drops, (unsigned)l->open_fail,
+           l->info_valid ? 1 : 0, l->version, (unsigned)l->nengines, (unsigned)l->p_count,
+           (unsigned)l->g_count, (unsigned)l->nstep, (unsigned)l->pe0, (unsigned)l->ntrk,
+           (unsigned)l->proto, (unsigned)l->pings, (unsigned)l->timeouts, (unsigned)l->stray,
+           (unsigned)l->events_total, l->watch_on ? 1 : 0);
+    return 0;
+}
+
 static int ui_command(int argc, char **argv)
 {
     if (argc == 1) {
@@ -1655,6 +1681,10 @@ static int ui_command(int argc, char **argv)
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "mem") == 0) return ui_mem_dump();
+    /* UI DEVICE（无参，**精确大写**）：只读打印链路投影（5B-3）。本命令其余部分不分大小写，
+     * 但 `device` 同时是页名：`UI device` / `UI Device` 仍是切页（页名表循环），只有精确的
+     * `UI DEVICE` 走这里——两种用途同名，用大小写区分。 */
+    if (argc == 2 && strcmp(argv[1], "DEVICE") == 0) return ui_device_dump();
     /* UI SOUND CARD|SCROLL|STATS|KNOB|FOCUS|CARDTOGGLE|PICK …：仪表盘子命令（裸 `UI sound` / `UI sound CHIP` 不走这里） */
     if (argc >= 3 && strcasecmp(argv[1], "sound") == 0 &&
         (strcasecmp(argv[2], "card") == 0 || strcasecmp(argv[2], "scroll") == 0 ||
@@ -4645,7 +4675,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools>|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);

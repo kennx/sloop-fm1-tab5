@@ -1,0 +1,48 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261202-205928
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] STORE AUTO OFF
+  [PASS] STORE SETTINGS SET palette 4
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI device
+  [PASS] device-connected: 落地页 page=19（期望 19）
+  [fw] SCR
+  [fw] I (7040) sloop_console: SCR: 传输前 PSRAM 剩余 28193444 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261202-205928/device-connected.png  (1280x720 rgb565)
+  [PASS] device-connected.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] device-connected.png: (220,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] device-connected.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] device-connected.png: (30,90) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] device-connected.png: region(48,72,400,108) accent 命中 246（≥80） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] device-connected.png: region(48,216,900,252) text 命中 859（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] device-connected.png: region(48,252,900,288) text 命中 421（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] device-connected.png: region(48,288,900,324) text_dim 命中 706（≥40） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] device-connected.png: count(0, 72, 1280, 360) error absent 命中 0（=0） 最近 (168, 136, 32) 期望 (224, 84, 40)
+  [PASS] device-connected.png: 条目后 LIVEHASH F7B284EA == 归一起点 F7B284EA
+[SKIP] device-no-link: needs FM-1 detached（FM1 STATUS link=ready） — 条目未验证（硬件前提不满足；不是通过）
+  [PASS] STORE SETTINGS SET palette 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI play
+  [PASS] 四轨引擎·预置回到起点：{0: (0, 0), 1: (1, 0), 2: (4, 5), 3: (0, 0)}（期望 {0: (0, 0), 1: (1, 0), 2: (4, 5), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(1, (0, 16), 0, 3, 0)（期望 (1, (0, 16), 0, 3, 0)）
+  [PASS] LIVEHASH 8EBCC64B == 起点 8EBCC64B
+  [PASS] STORE AUTO on
+[INFO] PNG 1/2 张（SKIP 1 条：['device-no-link']）；锚点 8 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 8EBCC64B）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 1 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原；**SKIP 1 条未验证**（硬件前提不满足，换条件后补跑）：['device-no-link']（/home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261202-205928）
+EXIT=0

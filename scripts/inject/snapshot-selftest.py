@@ -217,6 +217,111 @@ def check_runner_livehash_gate() -> None:
     print("[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline")
 
 
+def check_device_projection() -> None:
+    """device 场景（5B-3）：`UI DEVICE` 投影对照的夹逼顺序（真值 → 投影 → 真值）、逐字段判定、
+    保活计数器只要求落在两次真值之间（样例 = 设备原始回显，FM-1 已接 / proto 12）。"""
+    helper = getattr(inject, "device_projection", None)
+    assert helper is not None, "device 场景需要投影对照 helper"
+
+    class Ser:
+        def note(self, _text):
+            pass
+
+    status = ("FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=%d tx=%d drops=0 open_fail=0 "
+              "midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 "
+              'version="FELUCCA SLOOP 2.8.5" need_upgrade=0\nsloop>')
+    info = ('FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 '
+            'ntrk=4 proto=12 engines=ANALOG|DIGITAL\nsloop>')
+    events = "FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none\nsloop>"
+    device = ("UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 "
+              "ep_out=0x01 rx=%s tx=%s drops=0 open_fail=0 info_valid=1 version=\"FELUCCA SLOOP 2.8.5\" "
+              "nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=%s pings=39 timeouts=0 stray=0 "
+              "events_total=0 watch_on=1\nsloop>")
+
+    class ReplaySession(FakeSession):
+        def __init__(self, responses):
+            super().__init__()
+            self.responses = list(responses)
+            self.cmds = []
+            self.ser = Ser()
+
+        def cmd(self, line):
+            self.cmds.append(line)
+            self.last = self.responses.pop(0)
+            return self.last
+
+    truth = lambda rx: [status % (rx, rx), info, events]  # noqa: E731
+    s = ReplaySession(truth(41) + [device % (42, 41, 12)] + truth(43))
+    proj, hi = helper(s, "T")
+    assert s.cmds == ["FM1 STATUS", "FM1 INFO", "FM1 EVENTS", "UI DEVICE",
+                      "FM1 STATUS", "FM1 INFO", "FM1 EVENTS"], s.cmds
+    assert proj["_bad"] == [] and [k for k, _ in s.events] == ["ok"] * len(s.events), s.events
+    assert hi["status"]["rx"] == "43" and proj["rx"] == "42"
+    print("[PASS] device projection: truth -> UI DEVICE -> truth bracket, all fields match, rx/tx in [lo,hi]")
+
+    s = ReplaySession(truth(41) + [device % (40, 41, 11)] + truth(43))
+    proj, _ = helper(s, "T")
+    assert sorted(proj["_bad"]) == ["proto", "rx"], proj["_bad"]
+    fails = [t for k, t in s.events if k == "fail"]
+    assert len(fails) == 2 and any("proto=11" in t for t in fails) and any("rx=40" in t for t in fails), fails
+    print("[PASS] device projection: wrong proto and out-of-bracket rx are reported as FAIL")
+
+
+def check_scr_wait_clean() -> None:
+    """SCR 起帧前的 DI-74 排查口径（公共 runner；根因已修，见 device-notes §12）：`STATE SNAP set_dirty=0` 才起帧；clean 时不注记、
+    只读一次；dirty 时有界轮询并写 `scr-wait dirty …`；超时照旧返回（不吞随后的传输失败）；
+    `self.last` 保持调用前的值（场景在 capture 前后的 expect 不受影响）。"""
+    helper = getattr(inject.Session, "scr_wait_clean", None)
+    assert helper is not None, "common runner needs the SCR dirty-wait diagnostic bracket"
+
+    class Ser:
+        def __init__(self):
+            self.notes = []
+
+        def note(self, text):
+            self.notes.append(text)
+
+    snap = lambda dirty: ("STATE SNAP page=0 bpm=132 set_palette=0 set_dirty=%d set_nvs=0 selftest_req=0\nsloop> "
+                          % dirty)  # noqa: E731
+
+    class WaitSession(FakeSession):
+        SCR_WAIT_S = 0.3
+        snap_int = inject.Session.snap_int  # 真实现（正则取 self.last）
+
+        def __init__(self, replies):
+            super().__init__()
+            self.responses = list(replies)
+            self.cmds = []
+            self.ser = Ser()
+            self.last = "kept"
+
+        def cmd(self, line):
+            self.cmds.append(line)
+            self.last = self.responses.pop(0)
+            return self.last
+
+    s = WaitSession([snap(0)])
+    helper(s, "clean")
+    assert s.cmds == ["STATE SNAP"] and s.ser.notes == [], (s.cmds, s.ser.notes)
+    assert s.last == "kept", s.last
+
+    s = WaitSession([snap(1), snap(1), snap(0)])
+    helper(s, "color-green")
+    assert s.cmds == ["STATE SNAP"] * 3 and len(s.ser.notes) == 2, (s.cmds, s.ser.notes)
+    assert s.ser.notes[0].startswith("scr-wait dirty=1 color-green") and "DI-74 排查口径" in s.ser.notes[0], s.ser.notes
+    assert "根因已修" in s.ser.notes[0] and "未修" not in s.ser.notes[0], s.ser.notes
+    assert s.ser.notes[1].startswith("scr-wait dirty=0") and "ms" in s.ser.notes[1], s.ser.notes
+    assert s.last == "kept", s.last
+
+    s = WaitSession([snap(1)] * 10)
+    helper(s, "timeout")
+    assert 2 <= len(s.cmds) <= 5 and len(s.ser.notes) == 2, (s.cmds, s.ser.notes)
+    assert s.ser.notes[1].startswith("scr-wait dirty=1") and "超时" in s.ser.notes[1], s.ser.notes
+    assert s.last == "kept", s.last
+    assert inject.Session.SCR_WAIT_S <= 3.0, inject.Session.SCR_WAIT_S
+    print("[PASS] scr-wait: clean no-note, dirty polled with scr-wait notes, timeout bounded, last preserved")
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
@@ -224,6 +329,8 @@ def main() -> None:
     check_step_edit_entry_order()
     check_guarded_snapshot_load()
     check_runner_livehash_gate()
+    check_device_projection()
+    check_scr_wait_clean()
     print("snapshot selftest OK")
 
 

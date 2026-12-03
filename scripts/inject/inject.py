@@ -158,6 +158,8 @@ class Session:
     （复位把页面/走带状态清回基线，重跑才能保证断言与截图同源）。
     """
 
+    SCR_WAIT_S = 3.0   # SCR 起帧前等 settings 延迟写落盘的上限（scr_wait_clean，DI-74 排查口径）
+
     def __init__(self, port: str, log_path: Path, out_dir: Path, stamp: str, scenario: str,
                  timeout: float = 3.0, retries: int = shot.DEFAULT_RETRIES):
         self.port = port
@@ -328,10 +330,44 @@ class Session:
         self.ser = self._open()
         self.wait_ready()
 
+    def scr_wait_clean(self, label: str = "") -> None:
+        """SCR 起帧前有界等待 settings 延迟写落盘——DI-74 的**排查口径**，既不是规避也不是修复。
+
+        当初假设「延迟写落盘会让 CDC 字节流停摆」，这个假设已被证伪（等到 `dirty=0` 再起帧
+        照样崩）：停摆实为设备崩溃重启，真因是惰性 FPU 换主推进 `main` 的 `pxStack` 造成
+        的假栈溢出，已由 main 任务栈 4096 的提交修掉（`docs/dev/device-notes.md` §12）。
+        保留这一步只为让起帧条件确定、注记可查。只在真的等过时写 `# [inject] scr-wait
+        dirty …`；上限 SCR_WAIT_S，超时照旧起帧（不吞掉随后的传输失败）、只注记。
+        `self.last` 保持调用前的值。"""
+        keep = self.last
+        try:
+            self.cmd("STATE SNAP")
+            dirty = self.snap_int(r"set_dirty=(\d)")
+            if dirty == 0:
+                return
+            t0 = time.monotonic()
+            self.ser.note(f"scr-wait dirty={dirty}{' ' + label if label else ''}：等 settings 延迟写落盘"
+                          f"（≤{self.SCR_WAIT_S:g}s；DI-74 排查口径，根因已修：见 device-notes §12）")
+            while time.monotonic() - t0 < self.SCR_WAIT_S:
+                time.sleep(0.1)
+                self.cmd("STATE SNAP")
+                dirty = self.snap_int(r"set_dirty=(\d)")
+                if dirty == 0:
+                    break
+            waited = (time.monotonic() - t0) * 1000
+            if dirty == 0:
+                self.ser.note(f"scr-wait dirty=0（等了 {waited:.0f}ms）")
+            else:
+                self.ser.note(f"scr-wait dirty={dirty} 超时（等了 {waited:.0f}ms）：照旧起帧，"
+                              f"传输若停摆按原失败路径处理")
+        finally:
+            self.last = keep
+
     def capture(self, label: str, timeout: float = 30.0):
         """截屏并落 PNG。timeout 是单阶段等待上限，与 `screenshot.py --timeout` 默认一致
-        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。"""
+        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。起帧前先 `scr_wait_clean`（DI-74 排查口径）。"""
         out = self.out_dir / f"inject-{self.scenario}-{self.stamp}-{label}.png"
+        self.scr_wait_clean(label)
         self.ser.note(f"SCR 截屏 -> {out.name}")
         self.ser.write(b"SCR\n")
         self.ser.flush()
@@ -418,9 +454,9 @@ def sub_tab_probe(i: int) -> tuple:
     return (UI_TAB_X0 + i * (UI_SUB_W + UI_TAB_GAP) + 20, UI_SUB_Y + 4)
 
 
-# 单页组（PLAY/MIXER/EDIT/MIX/SONG/SYS）的选中态在上行组签、子行留空（5B-1 起五张族页
-# 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变）；多页组
-# （SYNTH/SEQ/FILE）的选中态在下行子签。注意 C_TAB_STEP 与
+# 单页组（PLAY/MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
+# 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
+# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。注意 C_TAB_STEP 与
 # C_TAB_SAMPLE 坐标相同：都是「当前组第一张子签」，语义由当前组决定——探针只在对应组为当前
 # 组时使用。
 C_TAB_PLAY = group_tab_probe(0)
@@ -440,6 +476,8 @@ C_TAB_DSYN = sub_tab_probe(1)
 C_TAB_FM6P = sub_tab_probe(2)
 C_TAB_PROJECTS = sub_tab_probe(0)
 C_TAB_PRESETS = sub_tab_probe(1)
+C_TAB_SYSTEM = sub_tab_probe(0)    # SYS 组（5B-3 两页）的子签 0
+C_TAB_DEVICE = sub_tab_probe(1)    # SYS 组子签 1
 C_ERROR = (224, 84, 40)  # UI_ERROR 0xE0542A → rgb565 (224,84,40)：锁定页页眉红字
 
 
@@ -2763,19 +2801,20 @@ NAV_SETTLE_S = 1.0  # ≈33 个 30ms 拍；实测拍迟滞可达 ~270ms，观察
 NAV_ATTEMPTS = 5
 # 跨组切换 / 组内首次构建兄弟页的延迟预算（ADR-005 §3；UI MEM 的 GROUP build_ms）
 NAV_BUILD_BUDGET_MS = 100
-# TAB 扁平整轮顺序（5B-1 起 13 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
-# APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册）——
-# group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
+# TAB 扁平整轮顺序（5B-3 起 14 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
+# APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
+# 5B-3 追加 DEVICE=19 进 SYS 组）——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
 NAV_ORDER = ((0, "play"), (1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
              (13, "fm6p"), (2, "step"), (3, "transport"), (11, "song"), (9, "projects"),
-             (10, "presets"), (14, "system"))
+             (10, "presets"), (14, "system"), (19, "device"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与九组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"PLAY": ("play",), "MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
                    "SEQ": ("step", "transport"), "SONG": ("song",),
-                   "FILE": ("projects", "presets"), "SYS": ("system",)}
+                   "FILE": ("projects", "presets"), "SYS": ("system", "device")}
+NAV_SUM_EST = 121856 + 3072   # 14 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2985,9 +3024,9 @@ def run_nav(s: Session) -> None:
        同一 30ms 拍内 `KEY tab` 排队时 `UI TAB` 胜出且待切页被丢弃（R30）；
        5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
        两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
-       离开组 built=0）各走一遍；
-    ⑦ `TAB` 全 13 页轮转（5B-1：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
-       TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY），异步切页用 STATE SNAP 轮询等
+       离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
+    ⑦ `TAB` 全 14 页轮转（5B-3：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
+       TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY），异步切页用 STATE SNAP 轮询等
        落地、回卷到 PLAY；
     ⑧ 跨组往返不泄漏（R34）：PLAY↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
        且无逐次递增（每页 `styles_init` 只跑一次）；
@@ -3426,18 +3465,50 @@ def run_nav(s: Session) -> None:
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
         + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (2, 3))
         + "（期望 0 / unbuilt ×2）")
-    # SYS 单页组（P4-E Task 6）：点组进 SYSTEM、子行为空、离开后 built=0
-    s.cmd("UI TAB sys")
-    s.expect(r"UI TAB SYS page=system \(14\)", "⑥ UI TAB sys（SYS 独立组）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI ERR sub 0", "⑥ SYS 单页组：UI SUB 0 → UI ERR sub")
+    # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
+    # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
+    # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
+    s.cmd("UI system")
+    s.expect(r"UI page=system \(14\)", "⑥ 归一 SYS 上次子页 = SYSTEM")
     s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SYSTEM 页销毁）")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 离开 SYS（归一）")
+    s.cmd("UI TAB sys")
+    s.expect(r"UI TAB SYS page=system \(14\)", "⑥ UI TAB sys（→ 上次子页 SYSTEM）")
+    mem_sys = param_mem(s)
+    (s.ok if mem_sys["groups"]["SYS"]["built"] == 1
+     and mem_sys["groups"]["SYS"]["sum_est"] == 10240 + DEVICE_EST
+     and mem_sys["pages"].get(14, ("?",))[0] == "built" else s.fail)(
+        f"⑥ SYS built={mem_sys['groups']['SYS']['built']} "
+        f"sum_est={mem_sys['groups']['SYS']['sum_est']} "
+        f"SYSTEM={mem_sys['pages'].get(14, ('?',))[0]}（期望 1 / {10240 + DEVICE_EST} / built）")
+    (s.ok if 0 < mem_sys["groups"]["SYS"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⑥ SYS build_ms={mem_sys['groups']['SYS']['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    s.cmd("UI SUB 1")
+    s.expect(r"UI SUB 1 page=device \(19\)", "⑥ UI SUB 1 切 DEVICE（同组不重建 SYSTEM）")
+    mem_sys = param_mem(s)
+    (s.ok if mem_sys["groups"]["SYS"]["built"] == 2
+     and mem_sys["pages"].get(14, ("?",))[0] == "built" else s.fail)(
+        f"⑥ SYS built={mem_sys['groups']['SYS']['built']} "
+        f"SYSTEM={mem_sys['pages'].get(14, ('?',))[0]}（期望 2 / built）")
+    s.cmd("UI SUB 0")
+    s.expect(r"UI SUB 0 page=system \(14\)", "⑥ UI SUB 0 切回 SYSTEM")
+    s.cmd("UI SUB 2")
+    s.expect(r"UI ERR sub 2", "⑥ SYS 组只有 2 张子签：UI SUB 2 越界")
+    s.cmd("UI")
+    s.expect(r"UI page=system \(14\)", "⑥ 越界注入不改页（仍 SYSTEM）")
+    img_sys = s.capture("nav-06c-sys")
+    s.probe(img_sys, "⑥ SYS 组签选中", *C_TAB_SYS, C_YELLOW)
+    s.probe(img_sys, "⑥ 子签选中（SYSTEM）", *C_TAB_SYSTEM, C_YELLOW)
+    s.probe(img_sys, "⑥ 子签未选中（DEVICE）", *C_TAB_DEVICE, C_PANEL_HI, 10)
+    s.probe(img_sys, "⑥ 子签槽 2 为空（SYS 两页）", *sub_tab_probe(2), C_PANEL, 10)
+    s.cmd("UI tab play")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SYS 两页销毁）")
     mem_sys = param_mem(s)
     (s.ok if mem_sys["groups"]["SYS"]["built"] == 0
-     and mem_sys["pages"].get(14, ("?",))[0] == "unbuilt" else s.fail)(
+     and all(mem_sys["pages"].get(p, ("?",))[0] == "unbuilt" for p in (14, 19)) else s.fail)(
         f"⑥ 离开 SYS 后 built={mem_sys['groups']['SYS']['built']} "
-        f"page={mem_sys['pages'].get(14, ('?',))[0]}（期望 0 / unbuilt）")
+        + " ".join(f"{p}={mem_sys['pages'].get(p, ('?',))[0]}" for p in (14, 19))
+        + "（期望 0 / unbuilt ×2）")
     s.cmd("UI TAB nope")
     s.expect(r"UI ERR group nope", "⑥ 未知组名 → UI ERR group")
     # ⑥d R30：同一 30ms 拍内 KEY tab 排队 + UI TAB 点击 ⇒ 点击胜出、待切页丢弃。
@@ -3471,12 +3542,12 @@ def run_nav(s: Session) -> None:
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 13 页轮转（5B-1：EDIT/MIX 各一页） ----------
-    # 一拍一页从 PLAY 走完 13 页并回卷到 PLAY：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 14 页轮转（5B-3：末项 DEVICE，SYS 组第 2 页） ----------
+    # 一拍一页从 PLAY 走完 14 页并回卷到 PLAY：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
     s.ser.note("⑦ TAB 扁平整轮：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→"
-               "SONG→PROJECTS→PRESETS→SYSTEM→PLAY")
+               "SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY")
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "⑦ 起点 PLAY")
     for pid, name in NAV_ORDER[1:] + NAV_ORDER[:1]:
@@ -3485,6 +3556,11 @@ def run_nav(s: Session) -> None:
         nav_wait_page(s, name, pid, f"⑦ TAB → {name} ({pid})")
     img = s.capture("nav-07-tab-cycle")
     s.probe(img, "⑦ 回卷到 PLAY（组签选中）", *C_TAB_PLAY, C_YELLOW)
+    mem = param_mem(s)
+    (s.ok if mem["head"]["registered"] == len(NAV_ORDER)
+     and mem["head"]["sum_est"] == NAV_SUM_EST and len(mem["pages"]) == len(NAV_ORDER) else s.fail)(
+        f"⑦ UI MEM registered={mem['head']['registered']} sum_est={mem['head']['sum_est']} "
+        f"页行={len(mem['pages'])}（期望 {len(NAV_ORDER)} / {NAV_SUM_EST:,} / {len(NAV_ORDER)}）")
 
     # ---------- ⑧ 跨组往返不泄漏（R34 / ADR-008 §3）：PLAY↔MIXER ×10 ----------
     # 组作用域生命周期会反复销毁/重建页面；`styles_init()` 若每次重跑 `lv_style_init`
@@ -4529,7 +4605,7 @@ def run_params(s: Session) -> None:
     """④ 参数页：SOUND 页眉/bank 行 + SAMPLE/DSYN/FM6P 编辑 + 池水位 + 截屏。
 
     5B-1 起 SOUND 是卡片仪表盘、原 GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（EDIT = SOUND、
-    MIX = TOOLS，页表 13 页）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
+    MIX = TOOLS，页表 14 页：5B-3 起 SYS 组多了 DEVICE）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
     退役页的 not_registered、页眉 ENGINE/PRESET ±（鼓轨 KIT 行）、FM6 引擎才出现的 bank 行；
     SAMPLE/DSYN/FM6P（SYNTH 组）；TOOLS / TRANSPORT 的 REC 配置行 / STEP 键盘参数锁。"""
     # 族页（GLOBAL/FX/MOD/SCALE/VOICE）与 SOUND 8 槽旋钮段的断言由 sound 场景接管（Task 8）。
@@ -4555,8 +4631,8 @@ def run_params(s: Session) -> None:
     s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "归一轨 0 引擎 = ANALOG 预置 0")
 
     mem0 = param_mem(s)
-    (s.ok if mem0["head"]["registered"] == 13 else s.fail)(
-        f"UI MEM registered=13（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + 2 FILE + SONG + SYSTEM；"
+    (s.ok if mem0["head"]["registered"] == 14 else s.fail)(
+        f"UI MEM registered=14（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + 2 FILE + SONG + SYSTEM + DEVICE；"
         f"5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE，id 保留为不注册的枚举值；id 7 仍是空位）"
         f"实得 {mem0['head']['registered']}")
 
@@ -10130,7 +10206,7 @@ def run_sys(s: Session) -> None:
        INFO/SONG INFO 报上传的字节；RAM 的 `STORE SONG` 也是上传的歌（R15：歌曲/DSU/生效
        副本按新对象重载）且随后一次 `STORE SONG SAVE` 不把它写回旧值；**工程槽 A 的 RAM
        缓存逐位不变**（`STORE PROJ HASH 0` 前后相同——settings 与 project 的 slot 都是 0）
-    ② SYSTEM/SYS 注册、10,240B 预算、单页组导航、第 9 组签像素与 ABOUT 版本行（P4-F Task 7：
+    ② SYSTEM/SYS 注册、10,240B 预算、两页组导航（5B-3：SYSTEM + DEVICE）、第 9 组签像素与 ABOUT 版本行（P4-F Task 7：
        两行暗色文字的像素探针；① 另断言启动日志 `App version`，transcript 含启动日志回显）；
     ③ 全部设置行 + THEME 第 6 档 + 键盘 + 播放中 20 次平台写（xrun 不增）；
     ④ settings/NVS/REC 三项的延迟写与硬复位保持；⑤ lowcut=1/reso=6 下 182 例 golden；
@@ -10262,16 +10338,16 @@ def run_sys(s: Session) -> None:
         scene, bars = song0["entry"][i]
         s.expect(rf"^SONG {i} scene={scene} bars={bars}\r?$", f"收口后 SONG {i}")
 
-    # ---------- ② SYSTEM 页 / SYS 单页组 / 9 组签（P4-F Task 4 起 SYS 是第 9 张） ----------
-    s.ser.note("② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0 / 截屏")
+    # ---------- ② SYSTEM 页 / SYS 两页组 / 9 组签（P4-F Task 4 起 SYS 是第 9 张；5B-3 起组内多了 DEVICE） ----------
+    s.ser.note("② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏")
     settings_set(s, "palette", 4, label="② 归一 MONO（组签像素锚点）")
     settings_save(s, "② 归一 SAVE")
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "② UI system → SYSTEM(14)")
     mem = param_mem(s)
     grp = mem["groups"].get("SYS", {})
-    (s.ok if grp.get("built") == 1 and grp.get("sum_est") == 10240 else s.fail)(
-        f"② GROUP SYS built={grp.get('built')} sum_est={grp.get('sum_est')}（期望 1 / 10,240）")
+    (s.ok if grp.get("built") == 1 and grp.get("sum_est") == 10240 + DEVICE_EST else s.fail)(
+        f"② GROUP SYS built={grp.get('built')} sum_est={grp.get('sum_est')}（期望 1 / {10240 + DEVICE_EST:,}）")
     (s.ok if 0 < grp.get("build_ms", 0) <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"② GROUP SYS build_ms={grp.get('build_ms')}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
     state, est, delta = mem["pages"].get(14, ("?", 0, 0))
@@ -10280,7 +10356,9 @@ def run_sys(s: Session) -> None:
     s.cmd("UI TAB sys")
     s.expect(r"^UI TAB SYS page=system \(14\)\r?$", "② UI TAB sys")
     s.cmd("UI SUB 0")
-    s.expect(r"^UI ERR sub 0\r?$", "② SYS 单页组：UI SUB 0 回 ERR（子行为空）")
+    s.expect(r"^UI SUB 0 page=system \(14\)\r?$", "② SYS 两页组：UI SUB 0 = SYSTEM（子行非空）")
+    s.cmd("UI SUB 2")
+    s.expect(r"^UI ERR sub 2\r?$", "② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）")
     img = s.capture("system")
     s.probe_region(img, "② 第 9 个组签（SYS）高亮", (926, 4, 1048, 36), C_YELLOW, 16, 500)
     # ABOUT：SYSTEM 节下的版本行（page_system.c：label (24,454) 700×48、UI_TEXT_DIM 16pt，
@@ -11795,6 +11873,382 @@ def sound_segments(s: Session, kit0: int) -> None:
         f"⑪ 往返后重建的仪表盘：slots={st['slots']} collapsed=0x{st['collapsed']:04X}（焦点/折叠位跨重建保留）")
 
 
+# ---- device 场景（5B-3）：FM-1 链路状态只读页 ----
+# 几何与 page_device.c 的同名宏同源（页面区相对坐标 + 页签条 72）：行高 36、色点 x=24 r=6、
+# 文字 x=48；行号 LINK 0 / PRODUCT 1 / IFACE 2 / VERSION 3 / PROTO 4 / UPGRADE 5 / STATS 6 /
+# TAB5 7，升级行缺席时 STATS/TAB5 上移一行（page_device.c row_slot）。页面布局改动时先改
+# 页面宏、再同步这里（与 step_cell_xy / param_knob_xy 同纪律）。
+DEVICE_EST = 3072                 # 单对象自绘表的预算（规格 §3.3，不得上抬）
+DEV_ROW_H, DEV_DOT_X, DEV_DOT_R, DEV_TEXT_X = 36, 24, 6, 48
+DEV_ROW = {"link": 0, "product": 1, "iface": 2, "version": 3, "proto": 4, "upgrade": 5,
+           "stats": 6, "tab5": 7}
+DEV_SUPPORTED_PROTO = 12          # page_device.c DEV_PROTO_SUPPORTED（升级行判据）
+DEV_TEXT_ROWS = ("product", "iface", "version", "proto", "stats")   # 已接时的 UI_TEXT 行
+DEV_DASH_ROWS = ("product", "iface", "version", "proto")             # 未接时显示 `-` 的行
+# `-` 行的墨量带（行文字区内 C_TEXT±16 的像素数）。page_device.c 把未接的 `-` 行画在 **UI_TEXT**
+# （与真实文字行同色，不是次级色），所以只能按墨量区分：设备实测（MONO，16pt Montserrat 连字符）
+# `-` 行核心 4 px（4×1 实心，x=49..52）、含抗锯齿边缘 14 px；同一帧的真实文字行（stats，随计数
+# 位数）415–539 px、空行 0。带 = (2, 64)：下界排除空行（0）与单像素噪点，上界离 `-` 16×、离最短真实行 6×。
+DEV_DASH_INK = (2, 64)
+
+
+def device_row_box(row: str, upgrade: bool, x1: int = 900) -> tuple:
+    """行 row 的文字区（屏幕绝对坐标）。upgrade = 升级行是否出现（其后的行整体下移一行）。"""
+    slot = DEV_ROW[row] - (1 if row in ("stats", "tab5") and not upgrade else 0)
+    y0 = 72 + slot * DEV_ROW_H
+    return (DEV_TEXT_X, y0, x1, y0 + DEV_ROW_H)
+
+
+def dash_ink(img, box: tuple) -> int:
+    """box 内 C_TEXT±16 的像素数——`-` 行判据的墨量（见 DEV_DASH_INK）。"""
+    return count_region(img, box, C_TEXT, 16)
+
+
+def device_dot_xy() -> tuple:
+    """连接色点中心（屏幕绝对坐标）。"""
+    return (DEV_DOT_X + DEV_DOT_R, 72 + (DEV_ROW_H - 2 * DEV_DOT_R) // 2 + DEV_DOT_R)
+
+
+def _kv_line(text: str, prefix: str) -> dict:
+    """console 的 `<prefix> k=v k=v … version="…"` 行 → dict（引号值保留引号，便于与
+    `UI DEVICE` 的 `version="…"` 逐字对照）；行缺失即 InjectError。"""
+    m = re.search(rf"^{re.escape(prefix)} (.*)$", text, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"{prefix} 回显缺失：{text.strip()[-200:]!r}")
+    return dict(re.findall(r'(\w+)=("[^"]*"|\S+)', m.group(1)))
+
+
+def device_truth(s: Session) -> dict:
+    """链路真值口：`FM1 STATUS`（usb_fm1）/ `FM1 INFO`（会话 info，一问一答）/ `FM1 EVENTS`
+    （会话 stats）。`FM1 STATUS ERR no_host` ⇒ host_ok=0（其余两口的字段按无链路处理）。"""
+    s.cmd("FM1 STATUS")
+    if re.search(r"^FM1 STATUS ERR no_host", s.last, re.MULTILINE):
+        return {"host_ok": 0, "status": {}, "info": {}, "events": {}}
+    st = _kv_line(s.last, "FM1 STATUS")
+    s.cmd("FM1 INFO")
+    info = {} if re.search(r"^FM1 INFO ERR", s.last, re.MULTILINE) else _kv_line(s.last, "FM1 INFO")
+    s.cmd("FM1 EVENTS")
+    ev = {} if re.search(r"^FM1 EVENTS ERR", s.last, re.MULTILINE) else _kv_line(s.last, "FM1 EVENTS")
+    return {"host_ok": 1, "status": st, "info": info, "events": ev}
+
+
+def device_projection(s: Session, tag: str) -> tuple:
+    """`UI DEVICE` 逐字段对照真值：真值 → `UI DEVICE` → 真值（lo / hi 夹住投影读数）。
+
+    单调计数器 rx/tx（会话每秒保活 ping 让它们持续增长）只要求落在 [lo, hi] 闭区间；其余
+    字段必须与 **hi** 真值读数逐字相等——期间链路状态翻转（拔插）会如实判 FAIL，不放宽。
+    `pings` 没有 console 真值口，只记录。返回 (投影 dict, hi 真值)；投影的 `_bad` 列出不符字段。"""
+    lo = device_truth(s)
+    s.cmd("UI DEVICE")
+    p = _kv_line(s.last, "UI DEVICE")
+    hi = device_truth(s)
+    bad = []
+
+    def eq(field: str, want: str, label: str) -> None:
+        got = p.get(field)
+        if got == want:
+            s.ok(f"{tag} {field}={got} == {label}")
+        else:
+            bad.append(field)
+            s.fail(f"{tag} {field}={got}（期望 {label}）")
+
+    def rng(field: str) -> None:
+        a, b, got = int(lo["status"][field]), int(hi["status"][field]), int(p[field])
+        if a <= got <= b:
+            s.ok(f"{tag} {field}={got} ∈ [{a}, {b}]（FM1 STATUS {field} 前后读数；保活计数器单调）")
+        else:
+            bad.append(field)
+            s.fail(f"{tag} {field}={got} ∉ [{a}, {b}]（FM1 STATUS {field} 前后读数）")
+
+    st, info, ev = hi["status"], hi["info"], hi["events"]
+    linked = st.get("link") == "ready"
+    info_ok = st.get("info") == "yes"
+    eq("valid", "1", "1（provider 已注册）")
+    eq("host_ok", str(hi["host_ok"]), f"{hi['host_ok']}（FM1 STATUS 有无 no_host）")
+    eq("link", "1" if linked else "0", f"FM1 STATUS link={st.get('link')}")
+    eq("vid", st.get("vid"), f"FM1 STATUS vid={st.get('vid')}")
+    eq("pid", st.get("pid"), f"FM1 STATUS pid={st.get('pid')}")
+    eq("product", st.get("product"), f"FM1 STATUS product={st.get('product')}")
+    eq("midi_if", st.get("midi_if", "0") if linked else "0", f"FM1 STATUS midi_if={st.get('midi_if', '-')}")
+    for f in ("ep_in", "ep_out"):     # 两口都是 `0x%02X` 字面量，直接比串
+        eq(f, st.get(f, "0x00") if linked else "0x00", f"FM1 STATUS {f}={st.get(f, '-')}")
+    rng("rx")
+    rng("tx")
+    eq("drops", st.get("drops"), f"FM1 STATUS drops={st.get('drops')}")
+    eq("open_fail", st.get("open_fail"), f"FM1 STATUS open_fail={st.get('open_fail')}")
+    eq("info_valid", "1" if info_ok else "0", f"FM1 STATUS info={st.get('info')}")
+    eq("version", info.get("version", '""') if info_ok else '""',
+       f"FM1 INFO version={info.get('version', '-')}（无 info 时为空串）")
+    for f in ("nengines", "p_count", "g_count", "nstep", "pe0", "ntrk"):
+        eq(f, info.get(f, "0") if info_ok else "0", f"FM1 INFO {f}={info.get(f, '-')}")
+    eq("proto", (st.get("proto") if info_ok else "0"), f"FM1 STATUS proto={st.get('proto')}")
+    eq("timeouts", ev.get("timeouts"), f"FM1 EVENTS timeouts={ev.get('timeouts')}")
+    eq("stray", ev.get("stray"), f"FM1 EVENTS stray={ev.get('stray')}")
+    eq("events_total", ev.get("total"), f"FM1 EVENTS total={ev.get('total')}")
+    eq("watch_on", "0" if st.get("watch", "0") == "0" else "1", f"FM1 STATUS watch={st.get('watch')}")
+    s.ser.note(f"{tag} pings={p.get('pings')}（无 console 真值口，仅记录）")
+    p["_bad"] = bad
+    return p, hi
+
+
+def device_stable_fields(proj: dict) -> dict:
+    """`UI DEVICE` 里不随保活变化的字段（TAP 前后「状态不变」的比较口径）。"""
+    return {k: v for k, v in proj.items() if k not in ("rx", "tx", "pings", "_bad")}
+
+
+def run_device(s: Session) -> None:
+    """device 场景（5B-3）：FM-1 链路状态只读页——投影真值对照、池、TAP miss、导航与像素。
+
+    ① 自动判定链路条件（`FM1 STATUS link=ready|none`）：`UI DEVICE` 逐字段 == `FM1 STATUS` /
+       `FM1 INFO` / `FM1 EVENTS`（rx/tx 为单调计数器，只要求落在投影前后两次读数之间），并按
+       条件断言已接（info_valid=1、version 前缀 `FELUCCA SLOOP 2.`、proto=12、watch_on=1）或
+       未接（info_valid=0、`-` 行、协议字段全 0）；`FM1 STATUS need_upgrade` 与升级行只共享
+       协议项（前者另查版本前缀 `FELUCCA SLOOP 2.8`，`state_link_t` 未带该位——5C 对齐）；
+    ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 124,928、
+       registered=14、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
+       往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
+       越限按「记录不隐藏 + 同顺序复跑一次」留档，阈值不放宽）；
+    ③ TAP 若干点 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影（除计数器）不变；`UI device` /
+       `UI system` 同组切换不重建、`UI Device`（非精确大写）仍是切页而 `UI DEVICE` 只读打印；
+       `UI TAB SYS` 落在 SYS 成员、`UI SUB 1` 到 DEVICE、`UI SUB 2` 越界；
+    ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字（未接的 `-` 行与真实文字同色，
+       按 C_TEXT 墨量带 DEV_DASH_INK 判，并用同一帧的真实文字行 / 空行自证判别力）、升级行仅在需要时
+       出现（不需要时整页无 UI_ERROR 像素、末行之后为页面底色）。
+    入口快照（页 / 选中轨 / autosave）在 `try/finally` 还原；场景不改工程、不动 autosave、
+    不写 flash；runner 级 `LIVEHASH` 入口==出口另由收口按入口哈希自证。"""
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    ensure_stopped(s)
+    entry_hash = live_hash(s)
+    resets0 = s.resets
+
+    def restore() -> None:
+        if s.resets != resets0:
+            s.ser.note("device 收口：本轮发生截屏复位（设备已从 flash 恢复）——跳过还原与 "
+                       "LIVEHASH 自证；主循环重跑会重新拍入口快照")
+            return
+        try:
+            s.cmd("STATE SNAP")
+            if s.snap_int(r"selected_track=(\d+)") != entry_sel:
+                select_track(s, entry_sel)
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "收口：回入口页")
+            exit_hash = live_hash(s)
+            (s.ok if exit_hash == entry_hash else s.fail)(
+                f"⑤ LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}（场景自证）")
+            s.cmd("STORE STATS")
+            (s.ok if s.snap_int(r"autosave=(\d)") == auto0 else s.fail)(
+                f"⑤ autosave={auto0} 全程未动（场景不改工程）")
+        except InjectError as e:
+            s.ser.note(f"device 收口还原未完成：{e}")
+            s.fail(f"收口还原未完成：{e}")
+
+    try:
+        # ---------- ① 链路条件自动判定 + 投影逐字段对照 ----------
+        proj, hi = device_projection(s, "①")
+        if hi["host_ok"] == 0:
+            raise InjectError("FM1 STATUS ERR no_host：USB host 未就绪，无法判定链路条件")
+        linked = hi["status"].get("link") == "ready"
+        info_ok = hi["status"].get("info") == "yes"
+        cond = "connected" if linked else "no-link"
+        s.ser.note(f"① 链路条件：FM1 STATUS {hi['status']} / FM1 INFO {hi['info']} "
+                   f"⇒ 本轮按 **{cond}** 断言")
+        (s.ok if not proj["_bad"] else s.fail)(
+            f"① UI DEVICE 投影与真值口逐字段一致（不符 {len(proj['_bad'])} 项：{proj['_bad']}）")
+        proto = int(proj["proto"])
+        if linked:
+            (s.ok if info_ok else s.fail)(f"① 已接：info_valid={proj['info_valid']}（期望 1）")
+            (s.ok if proj["version"].startswith('"FELUCCA SLOOP 2.') else s.fail)(
+                f"① 已接：version={proj['version']}（前缀 FELUCCA SLOOP 2.）")
+            (s.ok if proto == DEV_SUPPORTED_PROTO else s.fail)(
+                f"① 已接：proto={proto}（期望 {DEV_SUPPORTED_PROTO}）")
+            (s.ok if proj["watch_on"] == "1" else s.fail)(
+                f"① 已接：watch_on={proj['watch_on']}（期望 1：会话保活已开）")
+            (s.ok if proj["product"] != "-" else s.fail)(
+                f"① 已接：product={proj['product']}（非空）")
+        else:
+            (s.ok if proj["info_valid"] == "0" and proj["version"] == '""' else s.fail)(
+                f"① 未接：info_valid={proj['info_valid']} version={proj['version']}（期望 0 / 空）")
+            zeros = {f: proj[f] for f in ("proto", "nengines", "p_count", "g_count", "nstep", "pe0", "ntrk")
+                     if proj[f] != "0"}
+            (s.ok if not zeros else s.fail)(f"① 未接：协议字段全 0（不符 {zeros}）")
+            (s.ok if proj["watch_on"] == "0" else s.fail)(f"① 未接：watch_on={proj['watch_on']}（期望 0）")
+            (s.ok if proj["product"] == "-" and proj["vid"] == "0x0000" else s.fail)(
+                f"① 未接：product={proj['product']} vid={proj['vid']}（期望 - / 0x0000）")
+        upgrade = linked and (not info_ok or proto != DEV_SUPPORTED_PROTO)
+        if linked and info_ok:
+            (s.ok if hi["status"].get("need_upgrade") == ("1" if upgrade else "0") else s.fail)(
+                f"① 升级判据（与 need_upgrade 的协议项同源）：link && (!info_valid || proto != {DEV_SUPPORTED_PROTO}) ⇒ "
+                f"upgrade={int(upgrade)} == FM1 STATUS need_upgrade={hi['status'].get('need_upgrade')}")
+
+        # ---------- ② 结构 / 池：UI MEM、构建日志、有序对、往返 ----------
+        s.cmd("UI play")
+        s.expect(r"UI page=play \(0\)", "② 起点 PLAY（只建 PLAY）")
+        s.cmd("UI device")
+        m = re.search(r"页面构建 page=DEVICE\(19\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B 耗时=(\d+)ms",
+                      s.last)
+        if m is None:
+            raise InjectError(f"② UI device 的构建日志缺失：{s.last.strip()[-200:]!r}")
+        inc, budget, free, ms = (int(v) for v in m.groups())
+        s.expect(r"UI page=device \(19\)", "② UI device → DEVICE(19)")
+        (s.ok if 0 < inc <= budget == DEVICE_EST else s.fail)(
+            f"② DEVICE 构建日志 池增量={inc}B 预算={budget}B（期望 0 < 增量 ≤ {DEVICE_EST:,}，不得上抬）")
+        (s.ok if 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"② DEVICE 构建 耗时={ms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+        mem = param_mem(s)
+        state_, est, delta = mem["pages"].get(19, ("?", 0, 0))
+        (s.ok if state_ == "built" and est == DEVICE_EST and 0 < delta <= est else s.fail)(
+            f"② UI MEM page id=19 title=DEVICE state={state_} est={est} delta={delta}"
+            f"（期望 built / {DEVICE_EST:,} / 0<delta≤est）")
+        bm = re.search(r"UI MEM page id=19 title=DEVICE state=built est=3072 delta=\d+ build_ms=(\d+)", s.last)
+        (s.ok if bm and 0 < int(bm.group(1)) <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"② DEVICE build_ms={bm.group(1) if bm else '?'}（期望 0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+        (s.ok if mem["head"]["registered"] == 14 and mem["head"]["built"] == 1 and mem["head"]["failed"] == 0
+         and mem["head"]["sum_est"] == NAV_SUM_EST else s.fail)(
+            f"② UI MEM registered={mem['head']['registered']} built={mem['head']['built']} "
+            f"failed={mem['head']['failed']} sum_est={mem['head']['sum_est']}"
+            f"（期望 14 / 1 / 0 / {NAV_SUM_EST:,}）")
+        g = mem["groups"]["SYS"]
+        (s.ok if g["built"] == 1 and g["sum_est"] == 10240 + DEVICE_EST else s.fail)(
+            f"② GROUP SYS built={g['built']} sum_est={g['sum_est']}（期望 1 / {10240 + DEVICE_EST:,}）")
+        (s.ok if mem["head"]["group"] == "SYS" else s.fail)(
+            f"② UI MEM group={mem['head']['group']}（期望 SYS：DEVICE 是 SYS 组成员）")
+        s.cmd("UI step")
+        s.expect(r"UI page=step \(2\)", "② UI step")
+        s.cmd("UI transport")
+        s.expect(r"UI page=transport \(3\)", "② UI transport（SEQ 两页全建）")
+        s.cmd("UI device")
+        m = re.search(r"页面构建 page=DEVICE\(19\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B 耗时=(\d+)ms",
+                      s.last)
+        if m is None:
+            raise InjectError(f"② SEQ → DEVICE 的构建日志缺失：{s.last.strip()[-200:]!r}")
+        inc, budget, free, ms = (int(v) for v in m.groups())
+        (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
+            f"② 有序对 SEQ（STEP+TRANSPORT 全建）→ DEVICE：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+        (s.ok if 0 < inc <= budget == DEVICE_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"② SEQ → DEVICE 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms")
+        # 往返泄漏（R34 口径）：冷态首组有一次性的文本缓存，先热身 2 组（每组 5 轮）再取 10 轮首末差。
+        for _ in range(2):
+            for _ in range(5):
+                s.cmd("UI step")
+                s.cmd("UI device")
+        s.expect(r"UI page=device \(19\)", "② 热身 2 组后：UI device")
+        free0 = nav_pool_free(s)
+        per_trip = []
+        for trip in range(1, NAV_LEAK_TRIPS + 1):
+            s.cmd("UI step")
+            s.cmd("UI device")
+            per_trip.append(nav_pool_free(s))
+        s.ser.note(f"② pool_free：热身 2 组后起点 {free0} → 逐次 {per_trip}"
+                   f"（{NAV_LEAK_TRIPS} 次 STEP↔DEVICE 往返；判据对池历史敏感，见 DI-71/DI-72）")
+        steps = [free0] + per_trip
+        worst = max(steps[i] - steps[i + 1] for i in range(len(steps) - 1))
+        s.ser.note(f"② 单次往返最大池下降 {worst}B")
+        (s.ok if abs(free0 - per_trip[-1]) <= NAV_LEAK_NOISE else s.fail)(
+            f"② {NAV_LEAK_TRIPS} 次 STEP↔DEVICE 往返后 pool_free 变化 {free0} → {per_trip[-1]}"
+            f"（Δ={per_trip[-1] - free0:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B）")
+        (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
+            f"② 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
+
+        # ---------- ③ TAP miss / 导航 / 大小写规则 ----------
+        s.cmd("UI")
+        s.expect(r"UI page=device \(19\)", "③ 起点 DEVICE")
+        st1 = nav_state_fields(s)
+        eng1 = nav_eng_snapshot(s)
+        p1 = device_stable_fields(device_projection(s, "③ 前")[0])
+        for xy in (device_dot_xy(), (100, 90), (640, 300), (1200, 650), (0, 72), (640, 719)):
+            s.cmd("TAP %d %d" % xy)
+            s.expect(rf"TAP miss {xy[0]},{xy[1]} page=19", f"③ TAP {xy} → miss")
+        nav_same(s, "③ STATE SNAP", st1, nav_state_fields(s))
+        nav_same(s, "③ ENG SNAP", eng1, nav_eng_snapshot(s))
+        p2 = device_stable_fields(device_projection(s, "③ 后")[0])
+        nav_same(s, "③ UI DEVICE 投影（除计数器）", p1, p2)
+        s.cmd("UI")
+        s.expect(r"UI page=device \(19\)", "③ TAP 后仍 DEVICE")
+        # 同组切换：SYSTEM 首建、DEVICE 不重建（回显无构建日志、UI MEM 的 DEVICE delta 不变——
+        # 与紧邻切换前的读数比，前面的有序对/往返已经重建过 DEVICE）；再回 DEVICE 同样不重建
+        delta = param_mem(s)["pages"].get(19, ("?", 0, -1))[2]
+        s.cmd("UI system")
+        s.expect(r"UI page=system \(14\)", "③ UI system（同组，SYSTEM 首建）")
+        mem_sys = param_mem(s)
+        (s.ok if mem_sys["groups"]["SYS"]["built"] == 2
+         and mem_sys["pages"].get(19, ("?",))[2] == delta else s.fail)(
+            f"③ 同组：SYS built={mem_sys['groups']['SYS']['built']} DEVICE delta="
+            f"{mem_sys['pages'].get(19, ('?', 0, -1))[2]}（期望 2 / {delta}：DEVICE 未重建）")
+        s.cmd("UI device")
+        s.expect(r"UI page=device \(19\)", "③ UI device（同组，不重建）")
+        (s.ok if "页面构建" not in s.last else s.fail)("③ UI device 回显无构建日志（同组切换只改显隐）")
+        # 大小写规则：只有精确 `UI DEVICE` 是只读投影；其它大小写都是页名（切页）
+        s.cmd("UI Device")
+        s.expect(r"UI page=device \(19\)", "③ UI Device（非精确大写）= 切页")
+        (s.ok if "UI DEVICE valid=" not in s.last else s.fail)("③ UI Device 不打印投影")
+        s.cmd("UI DEVICE")
+        s.expect(r"^UI DEVICE valid=1 ", "③ UI DEVICE（精确大写）= 只读投影")
+        (s.ok if "UI page=" not in s.last else s.fail)("③ UI DEVICE 不切页")
+        s.expect(rf"link={1 if linked else 0} ", "③ UI DEVICE link 与链路条件一致")
+        s.cmd("UI TAB SYS")
+        s.expect(r"UI TAB SYS page=(?:system|device) \((?:14|19)\)", "③ UI TAB SYS 落在 SYS 成员")
+        s.cmd("UI SUB 1")
+        s.expect(r"UI SUB 1 page=device \(19\)", "③ UI SUB 1 → DEVICE")
+        s.cmd("UI SUB 2")
+        s.expect(r"UI ERR sub 2", "③ UI SUB 2 越界（SYS 两成员）")
+        s.cmd("UI")
+        s.expect(r"UI page=device \(19\)", "③ 越界注入不改页")
+
+        # ---------- ④ 截屏 + 像素锚点 ----------
+        time.sleep(0.15)  # ≥5 拍：页签条与行文本刷新稳定
+        img = s.capture("device")
+        dot = device_dot_xy()
+        s.probe(img, f"④ 色点（{cond}）", *dot, C_YELLOW if linked else C_TEXT_DIM)
+        s.probe_region(img, f"④ 行 0 文字（{'CONNECTED' if linked else 'NO LINK'}）",
+                       device_row_box("link", upgrade, 400), C_YELLOW if linked else C_TEXT_DIM, 16, 80)
+        for row in (DEV_TEXT_ROWS if linked else DEV_DASH_ROWS):
+            box = device_row_box(row, upgrade)
+            if linked:
+                s.probe_region(img, f"④ 行 y={box[1]} 文字（{row}）", box, C_TEXT, 16, 40)
+                continue
+            # `-` 行与真实文字同色（UI_TEXT），按墨量带判：空行 / 真实文字行都必须落在带外
+            n = dash_ink(img, box)
+            (s.ok if DEV_DASH_INK[0] <= n <= DEV_DASH_INK[1] else s.fail)(
+                f"④ 行 y={box[1]} 文字（{row}）：`-` 行 {C_TEXT}±16 墨 {n}"
+                f"（期望 {DEV_DASH_INK[0]}..{DEV_DASH_INK[1]}）")
+        if not linked:
+            # 判据自证（同一帧）：带外两侧都不得被判成 `-` 行——真实文字行（stats）在上界之上、
+            # 空行（TAB5 之后）在下界之下；任一侧落回带内即探针失去判别力
+            n_real = dash_ink(img, device_row_box("stats", upgrade))
+            (s.ok if n_real > DEV_DASH_INK[1] else s.fail)(
+                f"④ 判据判别力：真实文字行（stats）墨 {n_real} > 上界 {DEV_DASH_INK[1]}（不被当成 `-` 行）")
+            tab5_box = device_row_box("tab5", upgrade)
+            n_empty = dash_ink(img, (0, tab5_box[3], 1280, tab5_box[3] + DEV_ROW_H))
+            (s.ok if n_empty < DEV_DASH_INK[0] else s.fail)(
+                f"④ 判据判别力：空行（TAB5 之后）墨 {n_empty} < 下界 {DEV_DASH_INK[0]}（不被当成 `-` 行）")
+        s.probe_region(img, "④ TAB5 行（次级文本色）", device_row_box("tab5", upgrade), C_TEXT_DIM, 16, 40)
+        page_box = (0, 72, 1280, 72 + len(DEV_ROW) * DEV_ROW_H)
+        n_err = count_region(img, page_box, C_ERROR, 16)
+        if upgrade:
+            s.probe_region(img, "④ 升级行（UI_ERROR，仅需要时出现）",
+                           device_row_box("upgrade", True), C_ERROR, 16, 40)
+        else:
+            (s.ok if n_err == 0 else s.fail)(
+                f"④ 升级行缺席（{cond}）：页面区 {page_box} 内 UI_ERROR 像素 {n_err}（期望 0）")
+            last = device_row_box("tab5", upgrade)
+            empty = (0, last[3], 1280, last[3] + DEV_ROW_H)
+            ink = 1280 * DEV_ROW_H - count_region(img, empty, C_BG, 2)
+            (s.ok if ink == 0 else s.fail)(
+                f"④ TAB5 行之后的一行是页面底色（{empty} 内非底色像素 {ink}，期望 0：升级行不占位）")
+        s.probe(img, "④ 组签选中（SYS）", *C_TAB_SYS, C_YELLOW)
+        s.probe(img, "④ 子签选中（DEVICE）", *C_TAB_DEVICE, C_YELLOW)
+        s.probe(img, "④ 子签未选中（SYSTEM）", *C_TAB_SYSTEM, C_PANEL_HI, 10)
+        s.probe(img, "④ 子签槽 2 为空（SYS 两页）", *sub_tab_probe(2), C_PANEL, 10)
+    finally:
+        restore()
+
+
 
 SCENARIOS = {
     "transport": run_transport,
@@ -11808,6 +12262,7 @@ SCENARIOS = {
     "synth": run_synth,
     "sys": run_sys,
     "sound": run_sound,
+    "device": run_device,
 }
 
 
@@ -11829,7 +12284,7 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十一条 .sh 各对应一个）")
+                    help="注入场景（十二条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")

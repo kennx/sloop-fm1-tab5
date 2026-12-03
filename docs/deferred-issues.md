@@ -17,6 +17,7 @@
 | **解决方向** | `scripts/build.sh` 在 defaults 比 sdkconfig 新时自动删除重建（或至少显著警告）；实现时注意保留用户在 sdkconfig 中的有意覆盖（本项目策略=defaults 为唯一权威，覆盖不入库，直接重建即可）。 |
 | **触发条件** | 下一次任何 `sdkconfig.defaults` 变更任务（Task 3）前不修则必须手动规避；顺手修进 build.sh 更佳。 |
 | **登记** | 2026-11-19（阶段 1 Task 1 实测） |
+| **再现实录（5B-3 DI-74，2026-12-03）** | `631030b` 把 `CONFIG_ESP_MAIN_TASK_STACK_SIZE` 提到 4096 修掉 DI-74（`docs/dev/device-notes.md` §12），但修复只落在 `sdkconfig.defaults`：已有构建树的 `sdkconfig` 仍是 3584，构建成功、烧录后 `AUD VOL` 崩溃照旧。处置 `rm firmware/sdkconfig` 后重建（`build.sh --clean` 不删 sdkconfig），并以启动日志 `main stack hwm=<bytes>` ≥ 512B 自证（Task 6 回归守卫，固件 `241fbda` 实测 612B）。`build.sh` 自动重建的解决方向落地前，每次改 defaults 都按本条手动规避。 |
 
 ## DI-4: Tab5 Keyboard 70 键全矩阵人测未执行（阶段 1 门禁 3）
 
@@ -598,7 +599,7 @@
 | **口径修正（终审 I2）** | 「硬复位 + 30s，先跑 `sound`」的**复位锚定顺序只降低假红概率，不构成通过保证**——DI-72 就是反例：同一顺序下 `mixer` 仍读到 −156B。因此：① 收口**不得**以单次 sweep 的绿色宣布池往返门禁为绿，须记录逐轮读数与「单次最大下降」，并在报告里同时给出本轮 Δ 与本条判据的已知敏感性；② 若单次出现越限，按「记录不隐藏 + 同顺序复跑一次」处置，两次读数都进证据包（复跑通过不等于门禁稳定）。 |
 | **解决方向** | **改测量而不是阈值**：把「首末差」改为**按轮回归斜率 + 噪声包络**（逐轮序列的斜率置信区间 + 单次下降包络，判「单调下滑」而不是「首末差」），或改用每页 `UI MEM GROUP <name> sum_delta` 的组水位差（与池历史无关的 page-attributed 量）。改动前后各跑一轮「nav/sys → sound」复现与「复位 + 30s，sound 首跑」对照，证明假红消失且真回归仍能抓住。**不得**为提高通过率把 128B 放宽，也不得把「复跑一次通过」当作修好。 |
 | **触发条件** | Task 6 / 5B 收口整轮 sweep 记录逐轮读数并在证据包写明本轮按 DI-71/DI-72 的敏感性；下次修改 `sound` ⑪ / `mixer` ⑧ 的采样/判据，或 LVGL 分配路径/池实现变更时一并改判据。 |
-| **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound` 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
+| **参考** | `scripts/inject/inject.py` 的 `run_sound` ⑪ 与池往返 helper（`mixer`/`sound`/**`device`** 共用；同一 128B 往返判据的第三处 = `run_device` ② 的 STEP↔DEVICE ×10，5B-3 起——判据文本已直接写明「对池历史敏感（DI-71/DI-72）」，越限时同样按「记录不隐藏 + 同顺序复跑一次」处置）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-4-fix-sound.txt`、`task-4-fix-sound-run1-flake.txt`、`task-4-fix-sound-run2-flake.txt`、`task-4-fix-summary.txt`「sound 的池往返阈值」节 |
 | **登记** | 2026-11-29（5B-2 Task 4 fix，`sound` 在 nav/sys 之后复跑失败的归因与口径） |
 
 ## DI-72: `mixer` ⑧ 的 STEP↔MIXER ×10 池往返判据同样对池历史敏感（同 DI-71 一类）
@@ -613,6 +614,7 @@
 | **触发条件** | 5B 收口整轮 sweep 若再出现 `mixer` ⑧ 越限：按本条记录为已知历史敏感、不得放宽阈值、不得静默重跑隐藏；下次修改 `mixer` ⑧ 的采样/判据或 LVGL 池实现时处理。 |
 | **参考** | `scripts/inject/inject.py` 的 `run_mixer` ⑧ 与池往返 helper（与 `sound` ⑪ 共用）；证据 `docs/dev/verify/5-pb2-2026-11-29/task-6-mixer-stdout-fail.log`、`task-6-mixer-stdout.log`、`task-6-sweep-summary.txt`、readme §6.4 |
 | **登记** | 2026-11-29（5B-2 Task 6 设备全矩阵，`mixer` ⑧ 首次越限的留档与复测口径） |
+| **再现实录（5B-3 Task 5b，2026-12-03）** | DI-74 修复固件 `2f6444a` 的复位锚定整轮 sweep（硬复位 + 30s → `sound` 430/0 → `mixer`）里 ⑧ 再读 **`41968 → 41812（Δ=−156B）`**、单次最大下降 80B，逐次 `[41924, 41900, 41844, 41888, 41908, 41884, 41880, 41800, 41820, 41812]`——与本条 5B-2 读数同值同签名；按本条口径留档 `task-5b-mixer-{stdout,transcript}-run1-fail.log` 并同顺序复跑：`mixer` 308/0、⑧ `41928 → 41856（−72B）`。阈值未放宽，复跑通过不视为门禁稳定。证据 `docs/dev/verify/5-pb3-2026-12-02/readme.md` §3.3。 |
 
 ## DI-73: SOUND 的 Voice 卡首槽（`P_LEVEL`）在鼓轨上可编辑但写的是死参数
 
@@ -625,3 +627,15 @@
 | **触发条件** | 下次改动 SOUND 成员表/槽解析，或做「鼓轨可编辑槽与引擎真值一致性」的专项清理时；在此之前不得声称 SOUND 鼓轨 Voice/LEVEL 已可用。 |
 | **参考** | `firmware/components/sloop_ui/src/sound_layout.c`（`X(5, "Voice", TD(L_P_LEVEL), …)`）、`firmware/components/sloop_ui/test/sound_layout_test.c`、`scripts/inject/inject.py` 的 `SOUND_CARD_SLOTS` 镜像、`third_party/sloop-fm1/firmware/src/drums.c`、`fx.c`；5B-2 终审 C1 的同类修复 `page_mixer.c`（`is_drum`/`mixer_set_level`） |
 | **登记** | 2026-11-29（5B-2 终审修复波，C1 的同类死旋钮；按裁量登记为延迟项而非本波修复） |
+
+## DI-75: soak 会改动工作工程（入口/出口 LIVEHASH 不等），且此前两阶段的 soak 记录多报了「前后一致」
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5B-3 收口 soak（2026-12-03，固件 `9ce6688`、FM-1 未接、硬复位+30s→1800s/60s）通过，但 soak 结束后读 `STORE LIVEHASH` 为 `60F6F1F0`，入口是 `2DC52C3F`，`STORE STATS autosave_writes=1 autosave_hash=60F6F1F0`。soak 的动作循环（步编辑、micro/fill/lock 写后清、选轨、SONG 卡/条目导航、键盘音符）并非完全可逆，且有自动存档。5B-1（`task-9-soak3-*`）与 5B-2（`task-8-soak-*`）的 soak 记录只读了入口哈希就写成「入口/出口前后一致」——属多报，已在 `docs/dev/verify/5-pb1-2026-11-26/readme.md`、`5-pb2-2026-11-29/readme.md` 与 `verification-log.md` 就地更正为「入口读数；出口当时未读」。 |
+| **影响面** | 跑过 soak 的设备，其工作工程会被改动并落盘（开发机上是测试工程，影响可接受；若在有用户素材的机器上跑 soak 则会毁内容）。soak 的门禁判定本身（堆/xrun/占空比/崩溃）不受影响。 |
+| **为何可延迟** | soak 是压力工具，AGENTS §5.5 只要求其退出码与读数，未要求还原；`--section-capture` 等破坏性选项已默认关闭并有文档。 |
+| **解决方向** | ① soak 入口把工作工程存进诊断槽（复用 inject 的 `proj_snapshot_open/close` 机制），收口 LOAD 并打印入口/出口 LIVEHASH；② 至少在 soak 摘要里打印入口/出口哈希与 `autosave_writes`，让「是否改动」可见；③ 文档写明「soak 后工程可能被改动，请勿在有用户素材的设备上跑」。 |
+| **触发条件** | 下次把 soak 用在有用户素材的设备之前；或修改 `soak.py` 的动作循环/自动存档行为时。 |
+| **参考** | `scripts/soak.py`；`docs/dev/verify/5-pb3-2026-12-02/task-8-soak-{entry,restore}.txt`；`docs/dev/closeout-phase5b3.md` §2；AGENTS §6「调研/记录失实被发现 ⇒ 就地修正并注明来源」。 |
+| **登记** | 2026-12-03（5B-3 收口 soak 的出口读数） |

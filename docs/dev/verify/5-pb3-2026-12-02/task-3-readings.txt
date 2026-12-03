@@ -1,0 +1,50 @@
+5B-3 Task 3 -- scripts: device.sh + 14-page page tables (2026-12-02)
+firmware on device: 6f1b518-dirty (Task 2 build with the Device page; flashed before eb0303e was committed)
+host: HEAD eb0303e + uncommitted Task 3 script edits (committed in the following two commits)
+link condition for ALL device runs: FM-1 ATTACHED -- FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+entry/exit of every run: page=play, autosave=1, palette=3 (RED) theme_on=0, LIVEHASH=8EBCC64B; FM-1 left attached
+
+run                                   PASS  FAIL  WARN  runner LIVEHASH entry==exit  EXIT  notes
+device.sh                              149     0     0  8EBCC64B==8EBCC64B     0  connected branch; DEVICE delta 360B/build 2ms (first build 380B); SEQ->DEVICE pool 19,476B; 10x STEP<->DEVICE pool_free 49156->49152 (-4B; run1 +8B), max per-trip drop 0B
+device.sh (run 1, before the delta-bracket fix)  147     2     0  8EBCC64B==8EBCC64B     1  script bug: compared DEVICE delta against its first build although the ordered pair/round trips had rebuilt it in between (380 vs 364) -> fixed to bracket the same-group switch itself; kept as the red record
+nav.sh                                 578     0     0  8EBCC64B==8EBCC64B     0  1 screenshot-transfer RETRY at nav-01-tabbar (esptool reset + rerun; DI-5 path), then 578/0; SYS two-member probes (UI SUB 0/1, UI SUB 2 ERR, 2 sub tabs, slot 2 empty) + 14-page TAB cycle + UI MEM registered=14 sum_est=124928 PASS; SEQ->SYS min pool 13,408B
+mixer.sh                               308     0     0  8EBCC64B==8EBCC64B     0  8: STEP<->MIXER x10 pool_free 41856->41844 (-12B)
+sound.sh                               430     0     0  8EBCC64B==8EBCC64B     0  11: SOUND<->STEP x10 pool_free 41920->41804 (-116B; inside the 128B bound but close -- DI-71 sensitivity recorded, no rerun needed)
+sys.sh (run 1)                         360     1     0  8EBCC64B==8EBCC64B     1  BLOCKED: SCR transfer stall on the color-green frame, 3/3 esptool retries (received 684,420 / 717,188 / ... of 1,843,200 bytes); 0 assertion FAIL; LIVEHASH restored; see DI-74
+sys.sh (run 2, same order)             360     1     0  8EBCC64B==8EBCC64B     1  BLOCKED: identical stall, 3/3 retries; 0 assertion FAIL; see DI-74
+
+screenshot_matrix --pages device (FM-1 attached): device-connected 8 anchors PASS (device-connected.png); device-no-link -> [SKIP] needs FM-1 detached (FM1 STATUS link=ready), CSV verdict=SKIP, no PNG, not in sheets; EXIT=0; LIVEHASH 8EBCC64B restored, autosave back on
+SCR stall isolation (task-3-scr-stall-probe-transcript.log): same session, exact replay of the sys 3 prefix (SET palette 4 + theme_on 1 + zoom/lights/lowcut/reso 0 + BRIGHT 100 + VOL 70 + OUT speaker + UI system + TAP COLOR->GREEN + SETTINGS INFO), then SCR with per-second byte counts:
+  A: wait 8s so the deferred settings write lands first (dirty=1 -> 0), then SCR : 1,843,200 / 1,843,200 bytes in 16.2s
+  B: SCR starts while dirty=1 (the write lands mid-transfer)                 : stalls at 143,847 / 1,843,200 and stays at 0 bytes for the rest of a 25s window; an earlier replay stalled at 405,978; console answers commands afterwards
+  => the stall correlates with a pending deferred settings write overlapping the SCR stream; the DEVICE page is not built on that frame (SYSTEM page). Firmware-side mechanism not instrumented -> DI-74.
+
+DEVICE frame pixel anchors (MONO rgb565): dot (30,90) accent (224,176,40); row0 text accent 246px; rows product/iface/version/proto/stats text (240,244,248) 275/435/355/859/537px; TAB5 row text_dim 633px; UI_ERROR pixels in (0,72,1280,360) = 0; the row after TAB5 is pure bg; SYS group tab (932,8) accent; sub tab 1 (220,42) accent / sub tab 0 (36,42) panel_hi / slot 2 (404,42) panel
+NOT verified on device: the no-link branch of run_device and the matrix device-no-link entry (needs FM-1 detached; operator step in Task 5); the '-' row anchor threshold (>=8 text px) is an estimate
+
+sha256 of evidence files:
+  ab0b4a273f27f5bffcaf3680377f7719669849fbf9b36984cdb545032da7d716  task-3-device-connected.png
+  e0b6b54efc4abc92ac32280a9db762588f9e9f97c4780e4c0a5ed100496aaec8  task-3-device-stdout-run1-fail.log
+  543f2221eccb545a5a8d4aa0ae3404ad40c2e986dcbc63c3006c7631096f64bc  task-3-device-stdout.log
+  8c4de559a36ec1cd0ab8ae0ae22fa739746463bb642e098f597a5641e3a9dcc8  task-3-device-transcript-run1-fail.log
+  26703bf4d39e0f3a05a7155a1314716f302db610728e5ed34a493eaec6bdca83  task-3-device-transcript.log
+  ea511e92d3a1a59cf905710875b15b6e0f8e1d8d1bd94238cba59ee31c5889f9  device-connected.png
+  1a752defe89d43968af1138d2d8f1a949c5ac86024499284d24001a2cddc56ad  matrix.csv
+  0fadc726deedc4a46b795b2dfc706a9dac97e59653b7e9df060fd657cb3cd739  matrix.log
+  38923719e6761128c506d96c3a18005dc71bfe0944ce0f56677b623d207667bd  sheet-all.png
+  6c0fbfc8c8f753d5d2e0d9307e818abbb7d17ac6fd08d65926a58932ff4aaf26  sheet-sys.png
+  300f8b850614d7d21b940edfb426f561dd4cc2e8948995d7baceabdccc1dc591  task-3-matrix-device-stdout.log
+  507f0f63f0ffb77ab7e5856bb57616e282389889296257698274cf6ac793ed47  task-3-mixer-stdout.log
+  9ce05bb7e4c8651cf6ef0584cbea4f0cd27b894ff9b43e1fab538ac43a34172c  task-3-mixer-transcript.log
+  1266ad319c56afd08678567ccad94e4f213e117e4dd8dfb07180da6b663c1244  task-3-nav-stdout.log
+  1e6acc9e1c960e6b623f0003d0db9445560f4f6e68978490b5e7dba450df1b48  task-3-nav-sys-tabs.png
+  1d7375505d2d92b3be765ab994b9ca029cdc446610135c7ba2af514b6e9181f7  task-3-nav-transcript.log
+  ac5740a54dca35804d8a08a3085da17a246f9e7b306ad45b78c5fdef108a6ad9  task-3-offline-gates.log
+  da798389565191eeb8299ddd57af78c625c3af7da929b86c75a1134f37af6df6  task-3-scr-stall-probe-transcript.log
+  400dc7e888eced0fc01d7259044fdd993dc6a637cf0fdd7693efd2dc42a8e96e  task-3-sound-stdout.log
+  fe7f1e5d1e3cd45637f4935967bdb84528e7cbd952cc3815c18d7adaa619e12f  task-3-sound-transcript.log
+  0994c3cdb3e5af39fc8662b3aec83c262125580f79e652cd588cd2fe2a9a3112  task-3-sys-stdout-run1-stall.log
+  0b962566941945def495989c5900b256e31ffe5a9c6c36de681b93fb7e95e276  task-3-sys-stdout-run2-stall.log
+  1e6acc9e1c960e6b623f0003d0db9445560f4f6e68978490b5e7dba450df1b48  task-3-sys-system.png
+  a429662768559babf692828391fbade8ae3a0fe2e4c8859f9959a840403ec069  task-3-sys-transcript-run1-stall.log
+  f95c75a4c3c64ead2be757228f787e84d5beb2f226447f9cf973164f427371f0  task-3-sys-transcript-run2-stall.log

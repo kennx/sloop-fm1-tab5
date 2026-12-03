@@ -306,6 +306,6 @@
 | 流式音频 | `xrun=0` 全程、`streaming=1` | 同上 |
 | 渲染占空比 | 窗口化 `duty_window` 最大 **13.53%**（上限 18.88%），末次累计 13.44% | 同上 |
 | 稳定性 | 无 panic/WDT；收尾 STOP 后 2s 内 `playing=0` | 同上 |
-| 入口/出口 | `LIVEHASH 3617F675` 前后一致；启动 `App version: 7f8e854` | `task-8-soak-{boot,entry}.txt` |
+| 入口 | `LIVEHASH 3617F675`（**出口当时未读**；5B-3 实测 soak 会改动工程哈希，见 DI-75——此处原写「前后一致」已更正）；启动 `App version: 7f8e854` | `task-8-soak-{boot,entry}.txt` |
 
 结论：5B-2 范围内所有 §5.5 机器门禁在**同一固件 `7f8e854`** 上通过；人眼目检仍为 OPEN 外部门禁（§7.3）。

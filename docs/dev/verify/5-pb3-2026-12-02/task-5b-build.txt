@@ -1,0 +1,16 @@
+# 5B-3 Task 5b 构建（HEAD 2f6444a = 631030b fix + 2f6444a docs；工作树无 tracked 改动；firmware/ 相对 631030b 无改动）
+git describe: 2f6444a（无 -dirty）
+project_description.json project_version: 2f6444a；ELF 内 App version 串: 2f6444a（ELF 不含 "-dirty"）
+ELF SHA256: 47fc97dcf3e214f15400ed89bde6ddb8941f1a97f56d16e101f91cf1a7e8c6f9
+
+sdkconfig 处置：开工时 firmware/sdkconfig 已含 CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096（DI-74 修复轮从 defaults 重生成）；
+为证明「由 defaults 派生」，本轮先备份 sdkconfig → 删除 → `build.sh --clean` 全量重生成 → diff 备份 vs 重生成：**identical**（无任何差异行）。
+重生成后的 sdkconfig：
+  L1609: CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+  L3480: CONFIG_MAIN_TASK_STACK_SIZE=4096（别名）
+  sdkconfig.defaults L46: CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096（631030b 的改动）
+
+build1 (--clean，sdkconfig 重生成): rc=0 lines=2511 compiler-warnings=0 kconfig-hints=2
+build2 (incremental): rc=0 lines=22 compiler-warnings=0 kconfig-hints=0
+build3 (incremental): rc=0 lines=22 compiler-warnings=0 kconfig-hints=0
+pass 1 的两条 CMake 提示 = AGENTS §5.5 已知豁免对（build.cmake:631 + project.cmake:765 Missing kconfig option）；passes 2/3 0 警告 0 提示

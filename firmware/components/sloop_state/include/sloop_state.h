@@ -35,9 +35,9 @@
  * P4-B Task 10 扩 id、Task 12 注册页面并接 TAP/键盘）+ SONG 编排页（P4-C Task 11，
  * 独立顶层组）+ 2 SYNTH 页（DSYN/FM6P，P4-D Task 8 扩 id；SAMPLE 参数页随组表移入
  * SYNTH 组）+ SYSTEM 设置页（P4-E Task 6，独立 SYS 组）+ MOD/SCALE/VOICE（P4-F Task 4）
- * + TOOLS（P4-F Task 6，MIX 组）。新页 id 一律排在最后以保持既有页 id 不变；加页时同步 app_page_t、
- * 本宏与 console 的页名表（后者有静态断言兜底）。 */
-#define APP_STATE_PAGES 19u
+ * + TOOLS（P4-F Task 6，MIX 组）+ DEVICE 链路状态页（5B-3，SYS 组第二页）。新页 id 一律排在最后
+ * 以保持既有页 id 不变；加页时同步 app_page_t、本宏与 console 的页名表（后者有静态断言兜底）。 */
+#define APP_STATE_PAGES 20u
 #define APP_STATE_TRACKS 4u     /* 三条合成轨 + 鼓轨 */
 #define APP_STATE_STEPS 16u     /* 步窗列数 = 一 bank 的步数（引擎共 64 步 = 4 bank） */
 #define APP_STATE_NOTE_DEFAULT 60u
@@ -383,6 +383,29 @@ typedef enum {
     APP_TOOLS_STATUS_ERROR = 5,   /* 其它失败 */
 } app_tools_status_t;
 
+/* 5B-3：FM-1 链路状态只读投影（规格 §3.1）。字段镜像三个只读接口：
+ *  usb_fm1_get_status → host_ok/link/vid/pid/product/midi_interface/ep_in/ep_out/rx_frames/
+ *  tx_frames/rx_drops/open_fail；fm1_session_info_cached → info_valid/version/nengines/p_count/
+ *  g_count/nstep/pe0/ntrk/proto；fm1_session_stats → pings/timeouts/stray/events_total(=total)/
+ *  watch_on。info_valid=0 时 version/nengines/p_count/g_count/nstep/pe0/ntrk/proto 全零（空串 / 0）：
+ *  fm1_session 拆链后保留旧 INFO 值只清 valid，投影不携带陈旧字段（与 `FM1 INFO` 同义）。
+ *  本层不包含任何 USB 头：数据由 main.c 注册的 provider 每拍拷进来（5C 把执行端
+ *  换成 FM-1 时沿这条缝扩展）。valid 由状态层在 provider 调用后置 1（= 投影已至少填充过一次，
+ *  与链路是否在无关）；未注册 provider 时整块全零、valid=false。 */
+typedef struct {
+    bool valid;
+    bool host_ok, link;
+    uint16_t vid, pid;
+    char product[32];
+    uint8_t midi_interface, ep_in, ep_out;
+    uint32_t rx_frames, tx_frames, rx_drops, open_fail;
+    bool info_valid;
+    char version[25];
+    uint8_t nengines, p_count, g_count, nstep, pe0, ntrk, proto;
+    uint32_t pings, timeouts, stray, events_total;
+    bool watch_on;
+} state_link_t;
+
 typedef struct {
     sloop_core_snapshot_t core; /* 引擎投影：step[k][c]/dstep[c] 为**步窗列**投影
                                  * （= 引擎步 window_start+c；见 step_window_t） */
@@ -434,6 +457,9 @@ typedef struct {
     struct {
         uint8_t track, id;
     } last_param;
+    /* 5B-3：FM-1 链路只读投影（Device 页读这里，不直接读 usb_fm1）。state_sync_from_engine
+     * 每拍在状态锁内调用已注册的 provider 整份覆盖；未注册 ⇒ 全零、valid=0。 */
+    state_link_t link;
 } app_state_t;
 
 /* layer_held 的位义（ADR-006 层键）：InputManager 维护，UI 显示提示用。 */
@@ -468,8 +494,10 @@ typedef enum {
     /* TOOLS 页（P4-F Task 6）：MIX 组的第 3 张子签（CLEAR SEQ / INIT SOUND / NEW）；id 追加在
      * 最后，既有页 id 不变。 */
     APP_PAGE_TOOLS,
+    /* DEVICE 页（5B-3）：FM-1 链路状态的只读信息页，SYS 组的第二张子签；id 追加在最后。 */
+    APP_PAGE_DEVICE,
 } app_page_t;
-_Static_assert(APP_PAGE_TOOLS + 1 == APP_STATE_PAGES,
+_Static_assert(APP_PAGE_DEVICE + 1 == APP_STATE_PAGES,
                "app_page_t 与 APP_STATE_PAGES 不同步（加页须同时更新两者）");
 _Static_assert(APP_PAGE_SAMPLE - APP_PAGE_GLOBAL + 1 == 5u,
                "既有参数页 id 段（GLOBAL..SAMPLE）连续；MOD/SCALE/VOICE 追加在段外末尾");
@@ -529,5 +557,11 @@ bool state_take_selftest_request(void);
 void state_set_selftest_result(uint32_t ran, uint32_t failed);
 /* main 在 worker 创建后上报可用性；false 时 CMD_SELFTEST_RUN 立即写 0/0 FAIL。 */
 void state_set_selftest_available(bool available);
+
+/* 5B-3：注册 FM-1 链路投影的只读提供者（main.c 是唯一注册方）。state_sync_from_engine 每拍在
+ * 状态锁内调用 fn(&link) 整份覆盖投影——fn 必须**整结构体写入**（不保留旧值）、只做内存读、
+ * 不阻塞（三个只读接口都是 spinlock 保护的结构体拷贝）；valid 由状态层在调用后置 1，fn 写入
+ * 的 valid 被覆盖。注册本身不改投影（等下一拍 sync）；fn == NULL 注销并**立即**清零投影。 */
+void state_set_link_provider(void (*fn)(state_link_t *out));
 
 #endif

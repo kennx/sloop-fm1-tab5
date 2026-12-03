@@ -1,0 +1,2 @@
+sound      rc=0 PASS=430 FAIL=0 WARN=0 elapsed=531s crash_sig=0 | [PASS] LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+mixer      rc=0 PASS=308 FAIL=0 WARN=0 elapsed=102s crash_sig=0 | [PASS] LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
