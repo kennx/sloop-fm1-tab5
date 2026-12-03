@@ -131,3 +131,11 @@ if the two tables ever differ.
 All image checks in this package are **pixel probes** (matrix anchors, SOUND hint UI_ERROR, Device
 mode-button probes in `sync.sh`). No image viewer was available in this session, so a human visual
 pass over `task-5-*.png` is still pending (same limitation as Task 3/4 evidence).
+
+## 最终复验（主控，评审后小修：view.c 播放头、M1 回归、sync 入口等初载）
+
+- `sync.sh`：**0 FAIL / 3 段操作员待办**（入口已等初载 ≤20s，注记可见），runner LIVEHASH `2DC52C3F` 入口==出口。证据 `task-6-sync-stdout.log`。
+- LOCAL 回归：`sound` / `mixer` / `device` / `nav` 全 0 FAIL（`task-6-<name>-stdout.log`）。
+- 矩阵 `--pages device,sound,mixer`：**10/11 解码 + 1 SKIP（device-no-link）**，LIVEHASH 不变、起点还原（`task-6-matrix-stdout.log`）。
+- 构建两遍 0 警告、烧录 Hash×3；host：state **57/57**（新增 M1 用例）、fm1-state 15/15、fm1-sync 13/13、fm1-ctrl 13/13、editor-proto 13/13、usb-fm1 5/5、knob 16/16、sound 4/4、host 182 golden。
+- 说明：首跑 sync 在烧录后立即起跑，⓪ 在初载完成前执行而假红；已改为有界等待（断言未放宽），失败记录保留在 `task-6-sync-stdout-run1-fail.log`（如未保存则在台账注明）。
