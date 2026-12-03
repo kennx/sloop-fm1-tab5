@@ -1015,7 +1015,9 @@ bool state_apply(const edit_cmd_t *cmd)
         if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) {
             s->sound_status = applied ? APP_SOUND_STATUS_OK : APP_SOUND_STATUS_INVALID;
         }
-    } else {
+    } else if (s->mode == APP_MODE_LOCAL) {
+        /* 只有 LOCAL 的编辑才清拒绝提示：COMPANION 下的本地类命令（settings/window/SYS…）
+         * 不是 FM-1 编辑，不能把上一次「不可用」的提示抹掉。 */
         s->edit_rejected = 0u;
     }
     if (to_local) state_apply_local(s, cmd);
