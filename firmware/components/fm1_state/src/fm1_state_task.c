@@ -129,10 +129,8 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     if (!info.valid) return ESP_ERR_NOT_ALLOWED;
     upgrade = fm1_session_need_upgrade(info.version, info.proto);
     if (info.p_count > FM1_STATE_P_COUNT || info.g_count > FM1_STATE_G_COUNT || info.ntrk != FM1_STATE_NTRK) {
-        /* 版本不一致：不做旧版映射（5C-3 的版本门；fm1_session 已按 need_upgrade 告警） */
-        ESP_LOGW(TAG, "INFO 维数与本地不符：p_count=%u g_count=%u ntrk=%u（支持 %u/%u/%u）",
-                 (unsigned)info.p_count, (unsigned)info.g_count, (unsigned)info.ntrk,
-                 (unsigned)FM1_STATE_P_COUNT, (unsigned)FM1_STATE_G_COUNT, (unsigned)FM1_STATE_NTRK);
+        /* 版本不一致：不做旧版映射（5C-3 的版本门）。这里不打日志——每次重试都会进来，维数由工作壳
+         * 带闸的「初载失败: ESP_ERR_NOT_SUPPORTED step=dump」那一条带出，fm1_session 另有 need_upgrade 告警 */
         *step = FM1_STATE_STEP_DUMP;
         xSemaphoreTake(s_mux, portMAX_DELAY);
         fm1_state_begin_load(&s_state);
@@ -209,8 +207,8 @@ static void worker_task(void *arg)
     for (;;) {
         uint32_t bits;
         fm1_info_t info;
-        TickType_t now, retry_at = 0;
-        bool link, info_ok, valid = false, need = false, upgrade = false, backoff = false;
+        TickType_t now;
+        bool link, info_ok, valid = false, need = false, upgrade = false;
 
         xTaskNotifyWait(0, UINT32_MAX, &bits, wait);
         link = link_up();
@@ -222,17 +220,17 @@ static void worker_task(void *arg)
         if (!link) {
             if (s_state.valid || !s_state.stale) fm1_state_mark_stale(&s_state);
         } else if (info_ok) {
-            bool reload = s_state.need_reload;
-            if (reload) fm1_state_clear_reload(&s_state); /* 初载期间再来的 RELOAD 会重新置位 */
-            need = !s_state.valid || reload;
+            /* 退避只限制「快照无效时的周期重试」（push / 链路事件叫醒也不提前）。有效快照上的重载请求
+             * （RELOAD push、初载期间到过参数 push）不受它限制；退避期间不清 need_reload，请求留到退避结束后再执行 */
+            if (!(s_retry_pending && !s_state.valid && (int32_t)(xTaskGetTickCount() - s_retry_at) < 0)) {
+                need = !s_state.valid || s_state.need_reload;
+                if (s_state.need_reload) fm1_state_clear_reload(&s_state); /* 初载期间再来的 RELOAD 会重新置位 */
+            }
         }
         valid = s_state.valid;
-        backoff = s_retry_pending;
-        retry_at = s_retry_at;
         xSemaphoreGive(s_mux);
 
         now = xTaskGetTickCount();
-        if (backoff && (int32_t)(now - retry_at) < 0) need = false; /* 退避未到：push / 链路事件叫醒也不提前重试 */
 
         if (need) {
             fm1_state_load_step_t step;
@@ -365,6 +363,14 @@ esp_err_t fm1_state_task_load(fm1_state_load_step_t *step)
     if (step == NULL || !lock_started()) return ESP_ERR_INVALID_STATE;
     xSemaphoreGive(s_mux); /* load_all 自己取 s_mux（非递归）：不能带着它进去 */
     ret = load_all(step);
+    if (ret == ESP_OK) {
+        /* 手动初载成功 = 链路与数据都没问题：解除工作壳的连败告警闸与退避（否则 s_retry_pending 留着，
+         * 退避窗口内到达的 RELOAD push 会被当成「还在退避」而推迟） */
+        xSemaphoreTake(s_mux, portMAX_DELAY);
+        s_fail_warned = false;
+        s_retry_pending = false;
+        xSemaphoreGive(s_mux);
+    }
     return ret;
 }
 

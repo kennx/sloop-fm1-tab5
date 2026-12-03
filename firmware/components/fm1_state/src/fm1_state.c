@@ -170,7 +170,7 @@ bool fm1_state_apply_push(fm1_state_t *st, const edp_push_t *push)
         if (push->a0 == 0) {
             tr = &st->tracks[st->live.sel];
             tr->params[id] = push->value;
-            if (id == FM1_STATE_P_LEVEL) tr->level = push->value;
+            if (id == FM1_STATE_P_LEVEL && st->live.sel != FM1_STATE_TRK_DRUM) tr->level = push->value; /* 鼓轨同 TRACK_CHANGED：电平视图 = G_DRLVL */
         } else {
             st->globals[id] = push->value;
             if (id == FM1_STATE_G_DRLVL) st->tracks[FM1_STATE_TRK_DRUM].level = push->value;

@@ -26,7 +26,8 @@ esp_err_t fm1_state_task_start(void);
 bool fm1_state_task_copy(fm1_state_t *out);
 /* 在调用方上下文同步做一次初载（SYNC LOAD）：与工作壳的初载互斥（同一时刻只有一份在跑）。
  * 返回本次初载的结果；*step 是失败步（成功 = FM1_STATE_STEP_NONE）。未启动回 ESP_ERR_INVALID_STATE；已启动但
- * INFO 缓存无效（链路未协商完或已断开）回 ESP_ERR_NOT_ALLOWED、*step = NONE——两种情况下都不发帧。 */
+ * INFO 缓存无效（链路未协商完或已断开）回 ESP_ERR_NOT_ALLOWED、*step = NONE——两种情况下都不发帧。
+ * 成功时顺带解除工作壳的连败告警闸与重试退避。 */
 esp_err_t fm1_state_task_load(fm1_state_load_step_t *step);
 /* 清 need_reload 标记（SYNC RELOAD 诊断）。未启动无效果。 */
 void fm1_state_task_clear_reload(void);

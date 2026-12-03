@@ -289,6 +289,11 @@ static void test_push_changed_selected_track(void)
     ASSERT(!fm1_state_apply_push(&s_st, &(edp_push_t){.cmd = EDP_CMD_PING, .a0 = 0, .a1 = 0, .value = 1}));
     ASSERT(!fm1_state_apply_push(&s_st, NULL) && !fm1_state_apply_push(NULL, &p));
     ASSERT(memcmp(&s_st, &before, sizeof s_st) == 0);
+    s_st.live.sel = 3;                                                /* 选中鼓轨：P_LEVEL push 同 TRACK_CHANGED，不碰 level / G_DRLVL */
+    p = mk_push(EDP_CMD_CHANGED, 0, P_LEVEL, 44, -1);
+    ASSERT(fm1_state_apply_push(&s_st, &p));
+    ASSERT(s_st.tracks[3].params[P_LEVEL] == 44 && s_st.tracks[3].level == 99 && s_st.globals[G_DRLVL] == 99); /* 电平仍是上一条 G_DRLVL push 的 99 */
+    ASSERT(s_st.push.changed == 5);
     /* 选中轨越界（LIVE 还没来过）⇒ CHANGED scope 0 无处落 */
     s_st.live.sel = 4;
     before = s_st;
