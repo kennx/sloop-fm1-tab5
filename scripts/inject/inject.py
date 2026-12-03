@@ -12722,9 +12722,18 @@ def run_sync(s: Session) -> None:
         if m0["mode"] != "local":
             s.ser.note(f"⓪ 入口模式为 {m0['mode']}（上一轮未收口）——先切回 LOCAL 拍入口快照")
             s.cmd("SYNC MODE local")
+        # 开机后初载要 ~5s（10 个请求）；刚烧录/刚复位时起跑必须等快照变有效，
+        # 否则入口断言测的是时序而不是状态。有界等待 ≤20s，等过才写注记。
+        t_wait = time.monotonic()
+        snap0 = sync_snap(s)
+        while (snap0.get("valid") != 1 or snap0.get("stale") != 0) and time.monotonic() - t_wait < 20.0:
+            time.sleep(0.5)
+            snap0 = sync_snap(s)
+        if time.monotonic() - t_wait >= 0.5:
+            s.ser.note(f"⓪ 等初载完成 {time.monotonic() - t_wait:.1f}s（valid={snap0.get('valid')} stale={snap0.get('stale')}）")
         m0 = sync_mode(s)
         (s.ok if m0["valid"] == 1 and m0["stale"] == 0 else s.fail)(
-            f"⓪ 入口 SYNC MODE {m0}（LOCAL 且快照 valid=1 stale=0）")
+            f"⓪ 入口 SYNC MODE {m0}（LOCAL 且快照 valid=1 stale=0；已等初载）")
         ensure_stopped(s)
         st["eng0"] = nav_eng_snapshot(s)
         st["h0"] = live_hash(s)
