@@ -74,7 +74,7 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 7. **切换入口**：console `SYNC MODE local|companion`、Device 页的按钮（5C-3）、键盘组合（5C-3，按 6 键层约定，
    实施时定）。三个入口调同一个动作函数（与 TAP/控件回调/键盘共用动作函数的既有纪律一致）。
    *（5C-3 Task 3 已落地：动作函数 `sloop_ui_set_mode`；键盘组合 = `Sym+enter`（A.5）；Device 页另有裸 ENTER 同动作。
-   接入提示 = Device 页提示行 `FM-1 CONNECTED - SWITCH?`（LOCAL 且设备快照有效时出现；只是提示，见第 2 条）。*
+   接入提示 = Device 页提示行 `FM-1 CONNECTED - TAP TO SWITCH`（LOCAL 且设备快照有效时出现；**该行文字本身可点**——它读起来就是一个动作，2026-12-04 用户点了它却以为已进入联动；仍只是入口，不自动切换，见第 2 条）。*
 
 ## 后果
 
