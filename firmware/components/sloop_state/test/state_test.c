@@ -3148,6 +3148,30 @@ static void case_companion_rejects_unmapped(void)
     check_ll("被接管后本地参数不变", s.p[10], 50);
 }
 
+/* ④b M1 回归：本地类命令不得清掉此前被拒命令留下的 edit_rejected 标记。 */
+static void case_companion_local_only_keeps_rejection(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    state_set_executor(exec_mapped, NULL);
+    state_set_mode(APP_MODE_COMPANION);
+    edit_cmd_t tstep = { .type = CMD_TOGGLE_STEP, .a = 0, .b = 0 };
+    CHECK(!state_apply(&tstep));
+    state_get_copy(&s);
+    check_ll("拒后 edit_rejected=1", s.edit_rejected, 1);
+    edit_cmd_t win = { .type = CMD_SET_WINDOW, .b = 32, .v = 8 };
+    CHECK(state_apply(&win));
+    state_get_copy(&s);
+    check_ll("步窗照常生效", s.window.window_start, 32);
+    check_ll("本地类命令不清拒绝标记", s.edit_rejected, 1);
+    edit_cmd_t bright = { .type = CMD_SYS_BRIGHT, .v = 55 };
+    CHECK(state_apply(&bright));
+    state_get_copy(&s);
+    check_ll("SYS 类命令不清拒绝标记", s.edit_rejected, 1);
+}
+
 /* ④ COMPANION 下不经执行端的命令（步窗/Tab5 设置/SELFTEST 请求）照常本地处理，执行端不被咨询。 */
 static void case_companion_local_only_pass_through(void)
 {
@@ -3370,6 +3394,7 @@ int main(void)
     run("MODE：COMPANION 拒绝音序/走带/发声/声音设计/存储/设置命令（不落本地、置 edit_rejected）",
         case_companion_rejects_unmapped);
     run("MODE：COMPANION 下步窗/平台设置/SELFTEST 请求照常本地处理", case_companion_local_only_pass_through);
+    run("MODE：COMPANION 本地类命令不清掉拒绝标记（M1）", case_companion_local_only_keeps_rejection);
     run("MODE：COMPANION 无执行端 ⇒ 每条编辑都拒绝、不落本地", case_companion_without_executor_rejects_all);
     run("MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变",
         case_mode_round_trip_restores_session);
