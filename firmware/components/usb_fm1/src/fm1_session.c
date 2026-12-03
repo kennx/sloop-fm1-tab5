@@ -319,7 +319,8 @@ esp_err_t fm1_session_track_dump(uint8_t track, edp_track_dump_t *out, TickType_
     if (p_count == 0) return ESP_ERR_INVALID_STATE;
     ret = request(EDP_CMD_TRACK_DUMP, &track, 1, 3u + 2u * p_count, timeout, &reply);
     if (ret != ESP_OK) return ret;
-    if (!edp_track_dump_parse(&reply, p_count, out) || out->track != track) return ESP_ERR_INVALID_RESPONSE;
+    if (reply.args[0] != track) return ESP_ERR_INVALID_RESPONSE; /* 回显不符：先于解析判，*out 不动 */
+    if (!edp_track_dump_parse(&reply, p_count, out)) return ESP_ERR_INVALID_RESPONSE;
     return ESP_OK;
 }
 
@@ -331,7 +332,8 @@ esp_err_t fm1_session_track_mix_get(uint8_t track, edp_track_mix_t *out, TickTyp
     if (out == NULL || track >= EDP_NTRK) return ESP_ERR_INVALID_ARG;
     ret = request(EDP_CMD_TRACK_MIX, &track, 1, 4, timeout, &reply);
     if (ret != ESP_OK) return ret;
-    if (!edp_track_mix_parse(&reply, out) || out->track != track) return ESP_ERR_INVALID_RESPONSE;
+    if (reply.args[0] != track) return ESP_ERR_INVALID_RESPONSE; /* 回显不符：先于解析判，*out 不动 */
+    if (!edp_track_mix_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
     return ESP_OK;
 }
 
@@ -345,7 +347,8 @@ esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout)
     if (out == NULL) return ESP_ERR_INVALID_ARG;
     ret = request(EDP_CMD_LIVE, &op0, 1, EDP_LIVE_ARGC, timeout, &reply);
     if (ret != ESP_OK) return ret;
-    if (!edp_live_parse(&reply, out) || out->op != 0) return ESP_ERR_INVALID_RESPONSE;
+    if (reply.args[0] != op0) return ESP_ERR_INVALID_RESPONSE; /* op 回显不符：先于解析判，*out 不动 */
+    if (!edp_live_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
     return ESP_OK;
 }
 
