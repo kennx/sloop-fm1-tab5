@@ -356,6 +356,31 @@ bool fm1_state_task_copy(fm1_state_t *out)
     return ok;
 }
 
+bool fm1_state_task_mutate(fm1_state_mutate_fn fn, void *user)
+{
+    TaskHandle_t task = NULL;
+    bool reload;
+
+    if (fn == NULL || !lock_started()) return false;
+    fn(&s_state, user);
+    reload = s_state.need_reload;
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (reload && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return true;
+}
+
+void fm1_state_task_request_reload(void)
+{
+    TaskHandle_t task = NULL;
+
+    if (!lock_started()) return;
+    fm1_state_request_reload(&s_state);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
 esp_err_t fm1_state_task_load(fm1_state_load_step_t *step)
 {
     esp_err_t ret;

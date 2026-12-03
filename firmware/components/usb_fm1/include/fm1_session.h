@@ -54,6 +54,17 @@ esp_err_t fm1_session_dump(edp_dump_t *out, TickType_t timeout);
 esp_err_t fm1_session_track_dump(uint8_t track, edp_track_dump_t *out, TickType_t timeout);
 esp_err_t fm1_session_track_mix_get(uint8_t track, edp_track_mix_t *out, TickType_t timeout);
 esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout);
+
+/* 编辑请求（5C-3）：与 GET/SET 共用请求互斥、总超时和回复 cmd 检查；回复里的 track/id/engine/
+ * preset/op 再逐项核对，不符回 ESP_ERR_INVALID_RESPONSE。TRACK_MIX/PRESET/LIVE 的回复值经解析后放到 *out
+ * （只用于发送侧核对，不直接写快照）；成功前 *out 不动。 */
+esp_err_t fm1_session_track_param(uint8_t track, uint8_t id, int16_t value, int16_t *clamped, TickType_t timeout);
+esp_err_t fm1_session_track(uint8_t track, uint8_t *selected, TickType_t timeout);
+esp_err_t fm1_session_track_mix_set(uint8_t track, int16_t level, uint8_t mute, edp_track_mix_t *out,
+                                    TickType_t timeout);
+esp_err_t fm1_session_preset(uint8_t engine, uint8_t preset, uint8_t *replied_engine,
+                             uint8_t *replied_preset, TickType_t timeout);
+esp_err_t fm1_session_live_key(uint8_t layer, uint8_t key, uint8_t down, edp_live_t *out, TickType_t timeout);
 /* push 订阅者：每条解析成功的 push（计入 s_stats 的那些）在 fm1_cli 任务上下文回调一次，带解码后的
  * 参数；回调里不得阻塞、不得发请求。NULL 取消。 */
 typedef void (*fm1_session_push_cb_t)(const edp_push_t *push, void *user);

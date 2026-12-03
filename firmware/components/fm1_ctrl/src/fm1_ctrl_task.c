@@ -98,9 +98,35 @@ static void worker_task(void *arg)
         if (!have) continue;
 
         int16_t value;
-        ret = req.kind == SYNC_REQ_GET
-                  ? fm1_session_get(req.scope, req.id, &value, REQUEST_TIMEOUT)
-                  : fm1_session_set(req.scope, req.id, req.value, &value, REQUEST_TIMEOUT);
+        uint8_t selected, replied_engine, replied_preset;
+        edp_track_mix_t mix;
+        edp_live_t live;
+        switch (req.kind) {
+        case SYNC_REQ_GET:
+            ret = fm1_session_get(req.scope, req.id, &value, REQUEST_TIMEOUT);
+            break;
+        case SYNC_REQ_SET:
+            ret = fm1_session_set(req.scope, req.id, req.value, &value, REQUEST_TIMEOUT);
+            break;
+        case SYNC_REQ_TRACK_PARAM:
+            ret = fm1_session_track_param(req.scope, req.id, req.value, &value, REQUEST_TIMEOUT);
+            break;
+        case SYNC_REQ_TRACK:
+            ret = fm1_session_track(req.scope, &selected, REQUEST_TIMEOUT);
+            break;
+        case SYNC_REQ_TRACK_MIX:
+            ret = fm1_session_track_mix_set(req.scope, req.value, req.id, &mix, REQUEST_TIMEOUT);
+            break;
+        case SYNC_REQ_PRESET:
+            ret = fm1_session_preset(req.scope, req.id, &replied_engine, &replied_preset, REQUEST_TIMEOUT);
+            break;
+        case SYNC_REQ_LIVE:
+            ret = fm1_session_live_key(req.scope, req.id, (uint8_t)req.value, &live, REQUEST_TIMEOUT);
+            break;
+        default:
+            ret = ESP_ERR_NOT_SUPPORTED;
+            break;
+        }
 
         bool again = false; /* nack 之后：下一条（多半是重发）隔 RETRY_DELAY_MS 再 peek */
         xSemaphoreTake(s_mux, portMAX_DELAY);
@@ -154,6 +180,10 @@ bool fm1_ctrl_task_enqueue(const sync_req_t *req)
     bool ok = false;
 
     if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
     ok = fm1_ctrl_enqueue(req);
     if (ok) xTaskNotify(s_task, BIT_WAKE, eSetBits);
     xSemaphoreGive(s_mux);
