@@ -41,6 +41,11 @@ extern "C" {
 typedef enum {
     SYNC_REQ_SET = 0,
     SYNC_REQ_GET = 1,
+    SYNC_REQ_TRACK_PARAM = 2,
+    SYNC_REQ_TRACK = 3,
+    SYNC_REQ_TRACK_MIX = 4,
+    SYNC_REQ_PRESET = 5,
+    SYNC_REQ_LIVE = 6,
 } sync_req_kind_t;
 
 enum {
@@ -49,9 +54,9 @@ enum {
 
 typedef struct {
     uint8_t kind;    /* sync_req_kind_t */
-    uint8_t scope;   /* 0 = 逐轨参数 P_*，1 = 全局 G_*（与 fm1_session_get/set 的 scope 同义） */
-    uint8_t id;
-    int16_t value;   /* SET 的写入值；GET 忽略 */
+    uint8_t scope;   /* SET/GET：0 参数/1 全局；TRACK_*：轨号；LIVE：层号 */
+    uint8_t id;      /* SET/GET/TRACK_PARAM：参数 id；TRACK_MIX：mute；LIVE：白键 */
+    int16_t value;   /* SET/TRACK_PARAM：写值；TRACK_MIX：level；LIVE：按下 1/松开 0；GET 忽略 */
     uint8_t flags;   /* SYNC_REQ_NO_RETRY */
 } sync_req_t;
 
