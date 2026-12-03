@@ -51,7 +51,7 @@
 
 ### 3.4 DeviceState 与推送
 
-- 初载（进入联动/重连后）：`DUMP`（选中轨 engine/preset + 71 参数 + 50 全局）→ 其余三轨 `TRACK_DUMP` → `TRACK_MIX` ×4（**只有 level 与 mute**，没有 solo/pan：solo 取 `LIVE` 快照的 solos 位，pan 是参数 `P_PAN`，已在 DUMP/TRACK_DUMP 里）→ 一次 `LIVE`(op 0)。`DESC` **不在初载里**：Tab5 本地 core 与 FM-1 同版（2.8.5/协议 12），描述符直接用本地表；仅当版本协商不一致时才需要（届时由 5C-3 的版本门处理）。
+- 初载（进入联动/重连后）：`DUMP`（选中轨 engine/preset + 71 参数 + 50 全局）→ **四轨** `TRACK_DUMP`（2026-12-03 修复轮 DI-77：不再按「上一份快照的选中轨」提示跳轨——冷启动该提示为 0，FM-1 选中轨 ≠ 0 时轨 0 从未被取；DUMP 只贡献全局与选中轨的先行内容）→ `TRACK_MIX` ×4（**只有 level 与 mute**，没有 solo/pan：solo 取 `LIVE` 快照的 solos 位，pan 是参数 `P_PAN`，已在 DUMP/TRACK_DUMP 里）→ 一次 `LIVE`(op 0)。`DESC` **不在初载里**：Tab5 本地 core 与 FM-1 同版（2.8.5/协议 12），描述符直接用本地表；仅当版本协商不一致时才需要（届时由 5C-3 的版本门处理）。
 - `LIVE` 回复 = `op` + **49** 字节状态（上游原文写「op + 50」是把 op 算进去了；早期 32 字节版本同样是含 op）。
 - push：`CHANGED`（20ms 合并取最新）→ 更新快照对应字段并使 AppState 失效；`RELOAD` → 重做初载；`STEP_CHANGED/TRACK_CHANGED` → 对应子集刷新。编辑器自己的写不产生 push（上游区分来源），不做回环去重。
 - LIVE 轮询：播放态/需要播放头时 ~8Hz，否则 1Hz；快照含播放/REC/段落/链/静音独奏/CPU/每轨步位与电平表/母带/THROW/鼓 TUNE-DECAY（按协议 50 字节）。

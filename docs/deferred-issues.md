@@ -652,18 +652,6 @@
 | **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl_task.c`；`docs/dev/verify/5-pc1-2026-12-03/task-2-*`（`task-2-disconnect-sim.log` 为 VBUS 试验转录）；`docs/dev/verification-log.md` 5C-1 Task 2 行。 |
 | **登记** | 2026-12-03（5C-1 Task 2 设备核对） |
 
-## DI-77: `fm1_state` 冷启动初载跳过「提示轨」的 TRACK_DUMP，开机第一份快照里该轨 engine/preset/参数为 0
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 5C-2 Task 3（2026-12-03，固件 `258dd02`）的 `load_all()` 用 `sel_hint`（上一份快照的 `live.sel`，冷启动 = 0）决定跳过哪一轨的 TRACK_DUMP（以为 DUMP 已带它）；LIVE 到手后发现 `live.sel != sel_hint` 只补 `live.sel` 那一轨，**`sel_hint` 那一轨从未被 TRACK_DUMP**，engine / preset / `params[]` 保持零初始化。真机（FM-1 选中轨 3，期间无任何写帧）：`SYNC SNAP`（`loads=1`）`T0 engine=0 preset=0 … p1=0 p9=0`，紧接着 `SYNC LOAD` 后 `T0 engine=2 preset=2 … p1=50 p9=60`。Task 3 的 24/24 判定没覆盖（10 对 `FM1 GET` 都落在选中轨与全局上）。Task 4 文档复核时发现。 |
-| **影响面** | 设备快照里**非选中轨**的 engine / preset / 参数（level / mute 来自 TRACK_MIX，不受影响）。FM-1 选中轨 ≠ 0 时每次冷启动必现；链路重连时若选中轨在断开期间变过，同样会漏一轨。当前没有生产消费方（`SYNC SNAP` 只是诊断口），5C-3 让编辑页读快照后会把错值显示出来。 |
-| **为何可延迟** | 只读路径、不改 FM-1；工作壳 `fm1_state_task.c` 不在 host 单测里，所以现有门禁全绿。 |
-| **解决方向** | LIVE 到手后对所有「既不是 DUMP 所属的 `live.sel`、也还没 TRACK_DUMP」的轨（`!td_have[t]`）补 TRACK_DUMP；把「开机第一份快照（`loads=1`）== 紧接着 `SYNC LOAD` 后的快照」固化为设备判据（已写进 `docs/dev/reference/verification-gates.md` 的 DeviceState 行 (a)）。 |
-| **触发条件** | 5C-2 修复轮（评审前）；最迟 5C-3 让任何 UI / 状态层读快照之前。 |
-| **参考** | `firmware/components/fm1_state/src/fm1_state_task.c` `load_all()`；`docs/dev/reference/firmware-map.md` `fm1_state` 节；`docs/dev/verification-log.md` 5C-2 Task 4 行；`docs/dev/verify/5-pc2-2026-12-04/task-3-device-final.log`。 |
-| **登记** | 2026-12-03（5C-2 Task 4 文档复核） |
-
 ## DI-78: `fm1_state` 的三条设备路径未验证：push 上行 / 8 Hz 播放态轮询 / 拔线·重插（WAITING_OPERATOR）
 
 | 项 | 内容 |

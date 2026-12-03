@@ -111,7 +111,7 @@ LIVE 的 op 常量 `op0 = 0`）。push 上行、8 Hz、拔插三项需要操作�
 
 **复核时发现两处与本包表述不符**（本包的原始日志与判定文件一律不改，只在这里说明）：
 
-1. **冷启动初载缺陷（未修，DI-77）**。上面的 24/24 判的是「选中轨 + 全局 + 四轨 level/mute + LIVE + 轮询 + 手动触发」，
+1. **冷启动初载缺陷（DI-77；已在下方「修复轮」修掉，原始日志保留不改）**。上面的 24/24 判的是「选中轨 + 全局 + 四轨 level/mute + LIVE + 轮询 + 手动触发」，
    没有检查开机第一份快照本身。对照本包 `task-3-device-final.log`：`loads=1` 的 `SYNC SNAP T0 engine=0 preset=0 … p1=0 p9=0`
    （第 13 行），紧接着第一次 `SYNC LOAD` 后 `T0 engine=2 preset=2 … p1=50 p9=60`（第 110 行）——FM-1 没变、期间没有任何写帧。
    根因在 `firmware/components/fm1_state/src/fm1_state_task.c` 的 `load_all`：冷启动 `sel_hint = 0` ⇒ 跳过轨 0 的 TRACK_DUMP，
@@ -120,3 +120,33 @@ LIVE 的 op 常量 `op0 = 0`）。push 上行、8 Hz、拔插三项需要操作�
 2. **Task 0 事实表「2.8.5 unit 恒空」不对**。静态表 `TP` / `GP` 确实全空（本包 `desc` 用例用的 `LVL` 没问题），但上游
    `eng_noise.c` 的 `NOISE_CLK` 带 unit `"st"`、`params.c` INSERT 的 CRUSH `RATE` 带 `"Hz"`。`edp_desc_parse` 按通用字符串处理
    unit，功能不受影响；只是 host 用例没有覆盖非空 unit。已在 `docs/research/editor-protocol.md` §9 更正。
+
+## 修复轮 — DI-77 冷启动初载漏轨（不改 FM-1 状态，**全程只读**）
+
+受测工作树 = HEAD `493c357` + 修复轮改动。设备 Tab5 `/dev/ttyACM0`，FM-1 `FELUCCA SLOOP 2.8.5`（选中轨 3、BPM 82、停止态，
+与 Task 3 同一状态）。修法：`load_all()` 去掉 `sel_hint`，初载一律 DUMP → **四轨** TRACK_DUMP → TRACK_MIX ×4 → LIVE(op 0)（10 次请求）；
+`fm1_state_task_copy` 的「无锁、不阻塞」注释改为如实描述（取 `s_mux` 确认已启动，拷贝走无锁版本协议）；`editor_proto.h` 的 DESC
+unit 注释改为「不保证为空」并加 host 用例 `desc_unit`。顺带把 host 用例 `load_ok` 改成与固件同序（四轨 TRACK_DUMP）。
+没有向 FM-1 发出任何写帧（转录 `grep` 自查：无 `FM1 SET` / `SYNC ENQUE`；LIVE 只经 `SYNC LOAD`/轮询的 op 0）。
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 | `fm1-state-test.sh` / `editor-proto-test.sh` / `fm1-ctrl-test.sh` / `usb-fm1-test.sh` | rc 全 0：**14/14**、**13/13**（新增 `desc_unit`）、13/13、5/5 | `fix-di77-fm1-state-test.log`、`fix-di77-editor-proto-test.log`、`fix-di77-fm1-ctrl-test.log`、`fix-di77-usb-fm1-test.log` |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；`warning:` 0/0；pass 2 提示 0 | `fix-di77-build1.log`、`fix-di77-build2.log` |
+| 烧录 | `scripts/flash.sh /dev/ttyACM0` | rc 0，`Hash of data verified` ×3 | `fix-di77-flash.log` |
+| 启动日志 | esptool `flash_id --after hard_reset` 复位后抓 14 s | 无 fatal/abort/backtrace；`fm1_state 工作壳就绪`（4.28 s）；`初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0`（5.30 s）；`main stack hwm=644` | `fix-di77-boot.log` |
+| 冷启动判据（`verification-gates.md` DeviceState (a)：**开机第一份快照 `loads=1`**） | 复位后第一条命令就是 `SYNC SNAP`（此前没有任何 `SYNC LOAD`）→ `SYNC LIVE` → `SYNC LOAD` → `SYNC SNAP`，判定脚本逐字段比对；随后只读复核 | **36/36 PASS** | `fix-di77-device-coldboot.log`（原始回显）、`fix-di77-device-verify.txt` |
+
+冷启动证据（`fix-di77-device-coldboot.log`，FM-1 选中轨 = 3 ≠ 0，正是缺陷场景）：
+
+| 快照 | T0 | T1 | T2 | T3 | G |
+|---|---|---|---|---|---|
+| 第一份（`loads=1`，冷启动自动初载） | `engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0` | `engine=4 preset=10 level=107 mute=0 p1=0 p9=60 p25=0 p39=0 p63=1` | `engine=4 preset=5 level=104 mute=0 p1=12 p9=89 p25=0 p39=-2 p63=5` | `engine=12 preset=0 level=99 mute=0 p1=65 p9=18 p25=0 p39=0 p63=12` | `g0=82 g1=0 g25=99 g27=0 g29=0` |
+| `SYNC LOAD` 后（`loads=2`） | 同上 | 同上 | 同上 | 同上 | 同上 |
+| Task 3 修复前的第一份（`task-3-device-final.log` 第 13 行） | **`engine=0 preset=0 … p1=0 p9=0`** | 同上 | 同上 | 同上 | 同上 |
+
+第一份快照四轨 + 全局与 `SYNC LOAD` 后逐字段相同，且等于 Task 3 转录里 `SYNC LOAD` 后的已知值（第 110–114 行）。
+只读复核：`SYNC SNAP` 对 `FM1 GET` 10/10（选中轨 3 五对 + 全局五对）、对 `FM1 TRACKMIX` 4/4、`SYNC LIVE` bpm = `GET 1 0`、
+sel = 3 = SNAP 的选中标记；停止态轮询 `polls` 12 → 22 / 10 s = 1.00 Hz；`SYNC LOAD` ×2 夹 `FM1 PING` ×4 = 1/1/1/1 ms，
+`FM1 EVENTS timeouts=0 stray=0`，末份 `loads=4`。非选中轨的参数无法经 `FM1 GET` 直接核对（scope 0 读的是选中轨，改选轨要写 FM-1），
+故轨 0–2 的判据 = 「第一份 == post-LOAD == 上一轮已知值」。DI-77 已从 `docs/deferred-issues.md` 删除。
