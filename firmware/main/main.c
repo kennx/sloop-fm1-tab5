@@ -21,6 +21,7 @@
 #include "esp_heap_caps.h"
 #include "esp_idf_version.h"
 #include "esp_log.h"
+#include "fm1_ctrl_task.h"
 #include "fm1_session.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -174,6 +175,13 @@ void app_main(void)
         esp_err_t session_ret = fm1_session_start();
         if (session_ret != ESP_OK) {
             ESP_LOGE(TAG, "fm1_session 启动失败: %s（FM1 请求类子命令不可用）", esp_err_to_name(session_ret));
+        } else {
+            /* 5C-1 Task 2：同步请求队列的工作壳——只在事务层可用时启动（没有会话，队列里的请求无处
+             * 可发）。失败不阻断启动：SYNC 诊断命令不可用，其余照常。 */
+            esp_err_t ctrl_ret = fm1_ctrl_task_start();
+            if (ctrl_ret != ESP_OK) {
+                ESP_LOGE(TAG, "fm1_ctrl 工作壳启动失败: %s（SYNC 命令不可用）", esp_err_to_name(ctrl_ret));
+            }
         }
     }
     /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link

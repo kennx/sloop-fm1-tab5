@@ -639,3 +639,15 @@
 | **触发条件** | 下次把 soak 用在有用户素材的设备之前；或修改 `soak.py` 的动作循环/自动存档行为时。 |
 | **参考** | `scripts/soak.py`；`docs/dev/verify/5-pb3-2026-12-02/task-8-soak-{entry,restore}.txt`；`docs/dev/closeout-phase5b3.md` §2；AGENTS §6「调研/记录失实被发现 ⇒ 就地修正并注明来源」。 |
 | **登记** | 2026-12-03（5B-3 收口 soak 的出口读数） |
+
+## DI-76: `fm1_ctrl` 工作壳的断链/重连路径只有 host 覆盖，真机拔插读数缺失（WAITING_OPERATOR）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5C-1 Task 2（2026-12-03，固件 `f0d907a`）的工作壳把 `fm1_ctrl_disconnect()` 接在「链路轮询 200ms」与「发送回 `INVALID_STATE`/`NOT_ALLOWED`」两处，内核侧的清空/计数/迟到 nack 忽略由 `scripts/fm1-ctrl-test.sh` 13 例覆盖；真机 17 项断言全过，但**拔线/重插一步未做**——执行代理无法物理拔插。曾用临时（未入库）console 命令切 USB-A 口供电（`bsp_feature_enable(BSP_FEATURE_USB, false)`，IO 扩展位 `USB5V_EN`）模拟：写成功但 FM-1 保持 `link=ready`，该位在本机接法下不切断 FM-1，模拟不成立。 |
+| **影响面** | 仅联动模式断连恢复：`dropped_on_disconnect` 计数、`queue=0`、重连后队列保持清空且新 `SYNC ENQUE` 可用——三条在真机上尚无读数。独立模式零影响。另：该任务的设备脚本把 FM-1 原值只写进一次性转录，首轮崩溃后转录被重跑覆盖，FM-1 选中轨 id 2..16 的测试前原值丢失（现值见 `docs/dev/verify/5-pc1-2026-12-03/readme.md`「FM-1 状态」）。 |
+| **为何可延迟** | 断连清空是纯内核语义（host 已覆盖），工作壳只是调用点；当前没有生产调用方入队（`SYNC ENQUE` 是诊断口），5C-2 初载 / 5C-3 `sync.sh` 才把它变成用户可见路径。 |
+| **解决方向** | 操作员在场时按 `fm1-smoke.py` 步骤 7 口径补做：`SYNC HOLD on` → 入队 5 条 → 拔线 ⇒ `dropped_on_disconnect=5 queue=0` → 插回 ⇒ `link=ready watch=3 info=yes`、队列仍 0 → `HOLD off` → 新 `SYNC ENQUE` 送达；并把它写进 5C-3 的 `sync.sh`（拔插段沿用 smoke 的操作员在环写法）。5C-3 的 `sync.sh` 须把 FM-1 原值落盘到 `build/verify/` 的独立文件再开始写，收尾还原并逐项核对。 |
+| **触发条件** | 5C-2 开工前（初载要接在重连之后）；最迟 5C-3 `sync.sh` 落地时。 |
+| **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl_task.c`；`docs/dev/verify/5-pc1-2026-12-03/task-2-*`（`task-2-disconnect-sim.log` 为 VBUS 试验转录）；`docs/dev/verification-log.md` 5C-1 Task 2 行。 |
+| **登记** | 2026-12-03（5C-1 Task 2 设备核对） |

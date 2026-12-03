@@ -1,0 +1,67 @@
+
+sloop>  # [pc1-task2] restore true FM-1 originals after latency probe mistake: {1: 65, 2: 11, 3: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, 9: 18, 10: 3, 11: 20, 12: 21, 13: 22, 14: 23, 15: 24, 16: 25}
+FM1 SET 0 1 65
+FM1 SET scope=0 id=1 value=65
+sloop>  FM1 SET 0 2 11
+FM1 SET scope=0 id=2 value=11
+sloop>  FM1 SET 0 3 12
+FM1 SET scope=0 id=3 value=12
+sloop>  FM1 SET 0 4 13
+FM1 SET scope=0 id=4 value=13
+sloop>  FM1 SET 0 5 14
+FM1 SET scope=0 id=5 value=14
+sloop>  FM1 SET 0 6 15
+FM1 SET scope=0 id=6 value=15
+sloop>  FM1 SET 0 7 16
+FM1 SET scope=0 id=7 value=16
+sloop>  FM1 SET 0 8 17
+FM1 SET scope=0 id=8 value=17
+sloop>  FM1 SET 0 9 18
+FM1 SET scope=0 id=9 value=18
+sloop>  FM1 SET 0 10 3
+FM1 SET scope=0 id=10 value=3
+sloop>  FM1 SET 0 11 20
+FM1 SET scope=0 id=11 value=20
+sloop>  FM1 SET 0 12 21
+FM1 SET scope=0 id=12 value=21
+sloop>  FM1 SET 0 13 22
+FM1 SET scope=0 id=13 value=22
+sloop>  FM1 SET 0 14 23
+FM1 SET scope=0 id=14 value=23
+sloop>  FM1 SET 0 15 24
+FM1 SET scope=0 id=15 value=24
+sloop>  FM1 SET 0 16 25
+FM1 SET scope=0 id=16 value=25
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=11
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=12
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=13
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=14
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=15
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=16
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=17
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=18
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=3
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=20
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=21
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=22
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=23
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=24
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=25
+sloop>  
