@@ -105,7 +105,7 @@ static void format_mode_rows(const state_link_t *l, app_mode_t mode)
     if (stale) {
         snprintf(s_mode_text[DEV_M_HINT], DEV_TEXT_LEN, "%s", "FM-1 NOT CONNECTED");
     } else if (mode == APP_MODE_LOCAL && l->link && l->snap_valid) {
-        snprintf(s_mode_text[DEV_M_HINT], DEV_TEXT_LEN, "%s", "FM-1 CONNECTED - SWITCH?");
+        snprintf(s_mode_text[DEV_M_HINT], DEV_TEXT_LEN, "%s", "FM-1 CONNECTED - TAP TO SWITCH");
     } else {
         s_mode_text[DEV_M_HINT][0] = '\0';
     }
@@ -303,7 +303,15 @@ void page_device_forget(void)
 bool page_device_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 {
     if (s_obj == NULL) return false;
-    if (x < DEV_BTN_X || x >= DEV_BTN_X + DEV_BTN_W || y < DEV_BTN_Y || y >= DEV_BTN_Y + DEV_BTN_H) {
+    /* 提示行 `FM-1 CONNECTED - TAP TO SWITCH` 本身可点：它读起来就是一个动作，用户会直接点它
+     * （曾因此以为已进入联动）。只在提示出现时（LOCAL 且快照可用）生效，其余文字行仍是 miss。 */
+    const bool hint_on = s_valid && s_mode == APP_MODE_LOCAL && s_cache.link && s_cache.snap_valid &&
+                         !s_cache.snap_stale;
+    const bool in_hint = hint_on && x >= DEV_TEXT_X && x < DEV_BTN_X &&
+                         y >= DEV_ROW_HINT * DEV_ROW_H && y < (DEV_ROW_HINT + 1) * DEV_ROW_H;
+    const bool in_btn = x >= DEV_BTN_X && x < DEV_BTN_X + DEV_BTN_W && y >= DEV_BTN_Y &&
+                        y < DEV_BTN_Y + DEV_BTN_H;
+    if (!in_hint && !in_btn) {
         return false;
     }
     const app_mode_t mode = sloop_ui_mode_toggle();
