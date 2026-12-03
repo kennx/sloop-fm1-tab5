@@ -2,10 +2,12 @@
  * sloop-fm1-tab5 — FM-1 事务层（接口与协议规则见 fm1_session.h）
  *
  * 三个执行上下文共用下面的状态，由 s_mux 临界区保护：
- *  - fm1_cli 任务：on_frame / on_link，只做解析、计数、入槽、唤醒 fm1_session 任务，不阻塞、不打日志；
+ *  - fm1_cli 任务：on_frame / on_link，只做解析、计数、入槽、唤醒 fm1_session 任务，不阻塞、不打日志
+ *    （push 解析成功后再回调订阅者 fm1_session_set_push_cb，同样不得阻塞）；
  *  - fm1_session 任务：链路建立后先 INFO 再 WATCH 3，此后每 1000ms PING 保活；INFO/WATCH 失败则按
  *    1000ms 起逐次翻倍、上限 30000ms 的间隔重试（被 claim 的非 SLOOP MIDI 设备不会每秒刷一条 WARN）；
- *  - 请求方（console，以及后续的状态同步）：fm1_session_info/get/set/watch/ping。
+ *  - 请求方（console、fm1_ctrl 工作壳、fm1_state 轮询）：fm1_session_info/get/set/watch/ping 与
+ *    快照类 dump/track_dump/track_mix_get/live_status。
  * 单在飞由 s_req_mux 保证：持锁期间发帧并等回复。超时后迟到的回复落在没有请求在等的时段，
  * 计 stray。
  */
@@ -49,6 +51,8 @@ static bool s_auto_watch = true; /* 本段链路是否自动开 WATCH；fm1_sess
 static bool s_upgrade_warned;    /* 本段链路已打过「请升级 FM-1 固件」：每次链路建立最多一条 */
 static uint8_t s_watch_val;
 static fm1_session_stats_t s_stats;
+static fm1_session_push_cb_t s_push_cb; /* push 订阅者（fm1_state 工作壳）；NULL = 无 */
+static void *s_push_user;
 /* s_mux 保护结束 */
 static EXT_RAM_BSS_ATTR edp_frame_t s_reply;
 static EXT_RAM_BSS_ATTR fm1_info_t s_info;
@@ -67,8 +71,7 @@ void fm1_session_on_frame(const uint8_t *frame, size_t len, void *user)
 {
     static EXT_RAM_BSS_ATTR edp_frame_t f; /* 只有 fm1_cli 任务走到这里 */
     uint32_t *count = NULL;
-    uint8_t a0 = 0, a1 = 0;
-    int16_t v = 0;
+    edp_push_t p;
     bool ok;
 
     if (!edp_frame_parse(frame, len, &f)) {
@@ -94,27 +97,31 @@ void fm1_session_on_frame(const uint8_t *frame, size_t len, void *user)
         default: /* edp_cmd_is_push 只认上面四条；表与它不同步时按杂帧计，不更新 last_* */
             break;
         }
-        /* CHANGED/TRACK_CHANGED: scope,id,v14；RELOAD: engine,preset；STEP_CHANGED: index */
-        ok = count != NULL && f.argc >= (f.cmd == EDP_CMD_RELOAD ? 2u : f.cmd == EDP_CMD_STEP_CHANGED ? 1u : 4u);
-        if (ok) {
-            a0 = f.args[0];
-            a1 = f.cmd == EDP_CMD_STEP_CHANGED ? 0u : f.args[1];
-            v = (f.cmd == EDP_CMD_CHANGED || f.cmd == EDP_CMD_TRACK_CHANGED)
-                    ? edp_v14_dec(f.args[2], f.args[3]) : 0;
-        }
+        /* CHANGED/TRACK_CHANGED: scope|track,id,v14；RELOAD: engine,preset[,sel]；STEP_CHANGED: index[,sel]
+         * （v2 兼容：后两条的 sel 可缺，同 Sloop Go `if (r.remaining)`） */
+        ok = count != NULL && edp_push_parse(&f, &p);
         portENTER_CRITICAL(&s_mux);
         if (ok) {
             (*count)++;
             s_stats.total++;
             s_stats.has_last = true;
             s_stats.last_cmd = f.cmd;
-            s_stats.last_a0 = a0;
-            s_stats.last_a1 = a1;
-            s_stats.last_v = v;
+            s_stats.last_a0 = p.a0;
+            s_stats.last_a1 = p.a1;
+            s_stats.last_v = p.value;
         } else {
             s_stats.stray++;
         }
         portEXIT_CRITICAL(&s_mux);
+        if (ok) {
+            fm1_session_push_cb_t cb;
+            void *user;
+            portENTER_CRITICAL(&s_mux);
+            cb = s_push_cb;
+            user = s_push_user;
+            portEXIT_CRITICAL(&s_mux);
+            if (cb != NULL) cb(&p, user);
+        }
         return;
     }
     portENTER_CRITICAL(&s_mux);
@@ -277,6 +284,77 @@ esp_err_t fm1_session_get(uint8_t scope, uint8_t id, int16_t *value, TickType_t 
 esp_err_t fm1_session_set(uint8_t scope, uint8_t id, int16_t value, int16_t *clamped, TickType_t timeout)
 {
     return get_set(EDP_CMD_SET, scope, id, value, clamped, timeout);
+}
+
+/* 快照类请求（5C-2）：与 get/set 同一把请求互斥、同一套超时；回复里带轨号/op 的照 get_set 核对回显。
+ * 维数取 INFO 缓存（DUMP/TRACK_DUMP 的回复长度由它决定）：INFO 无效回 ESP_ERR_INVALID_STATE。 */
+esp_err_t fm1_session_dump(edp_dump_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t p_count, g_count;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    portENTER_CRITICAL(&s_mux);
+    p_count = s_info.valid ? s_info.p_count : 0;
+    g_count = s_info.valid ? s_info.g_count : 0;
+    portEXIT_CRITICAL(&s_mux);
+    if (p_count == 0 || g_count == 0) return ESP_ERR_INVALID_STATE;
+    ret = request(EDP_CMD_DUMP, NULL, 0, 2u + 2u * (p_count + g_count), timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_dump_parse(&reply, p_count, g_count, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_track_dump(uint8_t track, edp_track_dump_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t p_count;
+    esp_err_t ret;
+
+    if (out == NULL || track >= EDP_NTRK) return ESP_ERR_INVALID_ARG;
+    portENTER_CRITICAL(&s_mux);
+    p_count = s_info.valid ? s_info.p_count : 0;
+    portEXIT_CRITICAL(&s_mux);
+    if (p_count == 0) return ESP_ERR_INVALID_STATE;
+    ret = request(EDP_CMD_TRACK_DUMP, &track, 1, 3u + 2u * p_count, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_track_dump_parse(&reply, p_count, out) || out->track != track) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_track_mix_get(uint8_t track, edp_track_mix_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (out == NULL || track >= EDP_NTRK) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_TRACK_MIX, &track, 1, 4, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_track_mix_parse(&reply, out) || out->track != track) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+/* 只发 op 0：上游 `if (na >= 2u) switch` 才执行 op，[0] 根本不进 switch（Sloop Go 补齐为 [0,0]，case 0 无分支） */
+esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    const uint8_t op0 = 0;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_LIVE, &op0, 1, EDP_LIVE_ARGC, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_live_parse(&reply, out) || out->op != 0) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+void fm1_session_set_push_cb(fm1_session_push_cb_t cb, void *user)
+{
+    portENTER_CRITICAL(&s_mux);
+    s_push_cb = cb;
+    s_push_user = user;
+    portEXIT_CRITICAL(&s_mux);
 }
 
 esp_err_t fm1_session_watch(uint8_t on, uint8_t *replied, TickType_t timeout)

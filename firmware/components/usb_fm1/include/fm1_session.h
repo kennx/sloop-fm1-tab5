@@ -12,6 +12,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "editor_proto.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 
@@ -41,6 +42,22 @@ esp_err_t fm1_session_ping(uint32_t *roundtrip_us, TickType_t timeout);
 void fm1_session_stats(fm1_session_stats_t *out);
 void fm1_session_stats_reset(void);
 /* 无链路 ESP_ERR_INVALID_STATE；超时 ESP_ERR_TIMEOUT；回复 cmd 不符按 stray 计后继续等到超时。 */
+
+/* 快照类请求（5C-2 设备快照）：同一把请求互斥、同一套超时（timeout 覆盖等锁 + 发送 + 等回复）。
+ * - dump：DUMP（选中轨 engine/preset + P_COUNT 参数 + G_COUNT 全局），维数取 INFO 缓存；INFO 无效回
+ *   ESP_ERR_INVALID_STATE。
+ * - track_dump：TRACK_DUMP；track_mix_get：TRACK_MIX 读（只发 track，不发 level/mute——不写 FM-1）。
+ * - live_status：LIVE op 0，只读状态。
+ * 失败：ESP_ERR_INVALID_ARG（空出参 / track ≥ NTRK）、无链路 INVALID_STATE、超时 TIMEOUT、回复内容不符
+ * （解析失败、回显的 track / op 不对）ESP_ERR_INVALID_RESPONSE；成功前 *out 不动。 */
+esp_err_t fm1_session_dump(edp_dump_t *out, TickType_t timeout);
+esp_err_t fm1_session_track_dump(uint8_t track, edp_track_dump_t *out, TickType_t timeout);
+esp_err_t fm1_session_track_mix_get(uint8_t track, edp_track_mix_t *out, TickType_t timeout);
+esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout);
+/* push 订阅者：每条解析成功的 push（计入 s_stats 的那些）在 fm1_cli 任务上下文回调一次，带解码后的
+ * 参数；回调里不得阻塞、不得发请求。NULL 取消。 */
+typedef void (*fm1_session_push_cb_t)(const edp_push_t *push, void *user);
+void fm1_session_set_push_cb(fm1_session_push_cb_t cb, void *user);
 
 /* 以下三条是 brief 接口块之外的接线面：main.c 把两个回调交给 usb_fm1_start()，console 的
  * FM1 STATUS 只读缓存、不发帧。回复内容不符（INFO 解析失败、GET/SET 回显的 scope/id 不对）
