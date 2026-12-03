@@ -78,7 +78,7 @@ bool fm1_ctrl_init(const fm1_ctrl_cfg_t *cfg);
 /* 入队（或合并进队尾）。返回 false = 被丢弃（队列满或未 init）。 */
 bool fm1_ctrl_enqueue(const sync_req_t *req);
 /* 取队头交给工作壳：空队列回 NULL；队头在飞中重复调用返回同一指针。返回的指针在下一次 ack/nack/
- * disconnect 之前有效。 */
+ * disconnect / flush / 重新 init 之前有效。 */
 const sync_req_t *fm1_ctrl_peek(void);
 /* 队头发送成功：弹出。没有在飞项时忽略。 */
 void fm1_ctrl_ack(void);

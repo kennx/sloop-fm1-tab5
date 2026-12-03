@@ -237,7 +237,7 @@ static void test_no_retry_flag(void)
     CHECK(head_is(SYNC_REQ_SET, 0, 2, 6) != NULL);
     fm1_ctrl_ack();
     expect_stats(2, 0, 2, 1, 1, 0, 1, 0, 2);
-    /* NO_RETRY 经合并落到待发项上：以最新一次的标志为准 */
+    /* NO_RETRY 经合并落到待发项上：flags 取或（NO_RETRY 只会粘住） */
     CHECK(enq(SET(0, 3, 1)));
     CHECK(enq(mk(SYNC_REQ_SET, 0, 3, 2, SYNC_REQ_NO_RETRY)));
     CHECK(head_is(SYNC_REQ_SET, 0, 3, 2) != NULL);
@@ -251,6 +251,14 @@ static void test_no_retry_flag(void)
     fm1_ctrl_nack();
     CHECK(fm1_ctrl_peek() == NULL);
     expect_stats(5, 1, 4, 1, 3, 0, 3, 0, 2);
+    /* 反向顺序：NO_RETRY 在前、普通 SET 在后 ⇒ 合并后 NO_RETRY 仍粘住（取或，不以最新为准） */
+    CHECK(enq(mk(SYNC_REQ_SET, 0, 5, 1, SYNC_REQ_NO_RETRY)));
+    CHECK(enq(SET(0, 5, 2)));
+    CHECK(head_is(SYNC_REQ_SET, 0, 5, 2) != NULL);
+    CHECK((fm1_ctrl_peek()->flags & SYNC_REQ_NO_RETRY) != 0);
+    fm1_ctrl_nack();                                   /* 仍按切换型直接丢弃 */
+    CHECK(fm1_ctrl_peek() == NULL);
+    expect_stats(7, 2, 5, 1, 4, 0, 4, 0, 2);
 }
 
 static void test_disconnect_clears_counts_ignores_late_nack(void)
