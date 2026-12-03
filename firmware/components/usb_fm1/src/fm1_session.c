@@ -412,7 +412,9 @@ esp_err_t fm1_session_preset(uint8_t engine, uint8_t preset, uint8_t *replied_en
     if (replied_engine == NULL || replied_preset == NULL) return ESP_ERR_INVALID_ARG;
     ret = request(EDP_CMD_PRESET, args, 2, 2, timeout, &reply);
     if (ret != ESP_OK) return ret;
-    if (reply.args[0] != engine || reply.args[1] != preset) return ESP_ERR_INVALID_RESPONSE;
+    /* 回复是设备**实际应用**的预置：apply_preset 先取 pi %= npresets（ui.c:644），host 不知道设备的
+     * npresets ⇒ 只要求不大于请求值（回绕只会变小）与引擎回显相符。 */
+    if (reply.args[0] != engine || reply.args[1] > preset) return ESP_ERR_INVALID_RESPONSE;
     *replied_engine = reply.args[0];
     *replied_preset = reply.args[1];
     return ESP_OK;

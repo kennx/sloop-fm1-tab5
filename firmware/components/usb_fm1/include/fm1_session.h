@@ -56,8 +56,9 @@ esp_err_t fm1_session_track_mix_get(uint8_t track, edp_track_mix_t *out, TickTyp
 esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout);
 
 /* 编辑请求（5C-3）：与 GET/SET 共用请求互斥、总超时和回复 cmd 检查；回复里的 track/id/engine/
- * preset/op 再逐项核对，不符回 ESP_ERR_INVALID_RESPONSE。TRACK_MIX/PRESET/LIVE 的回复值经解析后放到 *out
- * （只用于发送侧核对，不直接写快照）；成功前 *out 不动。 */
+ * preset/op 再逐项核对，不符回 ESP_ERR_INVALID_RESPONSE。PRESET 的回复是设备实际应用的下标（请求 ≥ 该引擎
+ * 预置数时回绕，ui.c:644），故只核对引擎回显与 preset 不大于请求值。TRACK_MIX/PRESET/LIVE 的回复值经解析后
+ * 放到 *out（只用于发送侧核对，不直接写快照）；成功前 *out 不动。 */
 esp_err_t fm1_session_track_param(uint8_t track, uint8_t id, int16_t value, int16_t *clamped, TickType_t timeout);
 esp_err_t fm1_session_track(uint8_t track, uint8_t *selected, TickType_t timeout);
 esp_err_t fm1_session_track_mix_set(uint8_t track, int16_t level, uint8_t mute, edp_track_mix_t *out,
