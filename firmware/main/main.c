@@ -22,6 +22,7 @@
 #include "esp_idf_version.h"
 #include "esp_log.h"
 #include "fm1_ctrl_task.h"
+#include "fm1_state_task.h"
 #include "fm1_session.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -181,6 +182,12 @@ void app_main(void)
             esp_err_t ctrl_ret = fm1_ctrl_task_start();
             if (ctrl_ret != ESP_OK) {
                 ESP_LOGE(TAG, "fm1_ctrl 工作壳启动失败: %s（SYNC 命令不可用）", esp_err_to_name(ctrl_ret));
+            }
+            /* 5C-2 Task 3：设备快照工作壳——链路就绪后初载、LIVE 轮询、push 应用（对 FM-1 只读）。
+             * 失败不阻断启动：SYNC SNAP/LIVE 不可用，其余照常。 */
+            esp_err_t state_ret = fm1_state_task_start();
+            if (state_ret != ESP_OK) {
+                ESP_LOGE(TAG, "fm1_state 工作壳启动失败: %s（设备快照不可用）", esp_err_to_name(state_ret));
             }
         }
     }

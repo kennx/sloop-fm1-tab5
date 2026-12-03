@@ -157,6 +157,11 @@
  *    队列长度（不发帧）；ENQUE <scope> <id> <v> 入队一条 SET（改的是 **FM-1** 的状态，value 范围同
  *    FM1 SET，id 限 0..127）；FLUSH 清空（含在飞项，计 dropped）；HOLD <on|off> 暂停/恢复工作壳
  *    取项（在飞的那条照常完成）。工作壳未启动一律回 "SYNC ERR not_started"。
+ *    5C-2 Task 3 追加（设备快照 fm1_state 工作壳，对 FM-1 只读）：SNAP 打印快照头（valid/stale/reload/
+ *    version、INFO 维数、初载成败与失败步）+ 每轨 engine/preset/level/mute 与 5 个抽样参数 + 5 个抽样
+ *    全局 + push 计数；LIVE 打印人眼相关的 LIVE 字段；LOAD 在控制台任务里同步重做一次初载并打印
+ *    `SYNC LOAD ok` 或 `SYNC LOAD ERR <why> step=<step>`；RELOAD 清 need_reload 标记。`FM1 TRACKMIX <k>`
+ *    是 TRACK_MIX 的只读诊断（只发 track，不发 level/mute）。
  *
  * 帧导出几何（与 display.c 的横屏组装互逆）：
  * DPI 帧缓冲物理为竖扫 720×1280（BSP_LCD_H/V_RES），LVGL 以
@@ -177,6 +182,7 @@
 #include "audio_tone.h"
 #include "display.h"
 #include "driver/usb_serial_jtag_vfs.h"
+#include "esp_attr.h"
 #include "esp_console.h"
 #include "esp_err.h"
 #include "esp_cpu.h"
@@ -197,6 +203,7 @@
 #include "tab5_keyboard.h"
 #include "fm1_ctrl_task.h"
 #include "fm1_session.h"
+#include "fm1_state_task.h"
 #include "usb_fm1.h"
 
 static const char *TAG = "sloop_console";
@@ -352,7 +359,7 @@ static int disp_command(int argc, char **argv)
 }
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
-                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]";
+                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -450,6 +457,17 @@ static int fm1_command(int argc, char **argv)
         printf("FM1 WATCH on=%u\n", (unsigned)replied);
         return 0;
     }
+    if (argc == 3 && strcasecmp(argv[1], "trackmix") == 0) {
+        int32_t track;
+        if (!seq_int(argv[2], 0, EDP_NTRK - 1, &track)) {
+            return fm1_invalid();
+        }
+        edp_track_mix_t mix;
+        esp_err_t err = fm1_session_track_mix_get((uint8_t)track, &mix, timeout);
+        if (err != ESP_OK) return fm1_fail("TRACKMIX", err);
+        printf("FM1 TRACKMIX track=%d level=%d mute=%u\n", (int)track, mix.level, (unsigned)mix.mute);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "ping") == 0) {
         uint32_t us = 0;
         esp_err_t err = fm1_session_ping(&us, timeout);
@@ -485,7 +503,95 @@ static int fm1_command(int argc, char **argv)
     return fm1_invalid();
 }
 
-static const char SYNC_USAGE[] = "用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>";
+static const char SYNC_USAGE[] =
+    "用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD";
+
+/* 控制台用的快照副本（约 1.5KB）：静态在 PSRAM，不占 REPL 任务栈 */
+static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
+
+/* SYNC SNAP / LIVE / LOAD 共用：取不到副本（工作壳未启动，或拷贝期间版本一直变） */
+static bool sync_take_snap(void)
+{
+    if (fm1_state_task_copy(&s_sync_snap)) return true;
+    printf("SYNC ERR not_started\n");
+    return false;
+}
+
+static const char *sync_step_name(fm1_state_load_step_t step)
+{
+    switch (step) {
+    case FM1_STATE_STEP_NONE: return "none";
+    case FM1_STATE_STEP_DUMP: return "dump";
+    case FM1_STATE_STEP_TRACK_DUMP: return "track_dump";
+    case FM1_STATE_STEP_TRACK_MIX: return "track_mix";
+    case FM1_STATE_STEP_LIVE: return "live";
+    default: return "?";
+    }
+}
+
+/* SYNC SNAP（5C-2 Task 3，只读、不发帧）：快照头 + 每轨 engine/preset/level/mute 与 5 个抽样参数
+ * （p1 ATK、p9 LRATE、p25 ROOT、p39 PAN、p63 P_E0；轨 3 为鼓轨，p63 = KIT）+ 5 个抽样全局（g0 BPM、
+ * g1 SWING、g25 DRLVL、g27 DUST、g29 FILT）+ push 计数。 */
+static void sync_print_snap(void)
+{
+    static const uint8_t pids[5] = {1, 9, 25, 39, 63};
+    static const uint8_t gids[5] = {0, 1, 25, 27, 29};
+
+    printf("SYNC SNAP valid=%d stale=%d reload=%d version=%lu info=%s p=%u g=%u loads=%lu failed=%lu step=%s\n",
+           s_sync_snap.valid, s_sync_snap.stale, s_sync_snap.need_reload, (unsigned long)s_sync_snap.version,
+           s_sync_snap.info.valid ? "yes" : "no", (unsigned)s_sync_snap.info.p_count,
+           (unsigned)s_sync_snap.info.g_count, (unsigned long)s_sync_snap.loads_ok,
+           (unsigned long)s_sync_snap.loads_failed, sync_step_name(s_sync_snap.failed_step));
+    for (unsigned t = 0; t < FM1_STATE_NTRK; t++) {
+        const fm1_state_track_t *tr = &s_sync_snap.tracks[t];
+        printf("SYNC SNAP T%u engine=%u preset=%u level=%d mute=%d sel=%d", (unsigned)t, (unsigned)tr->engine,
+               (unsigned)tr->preset, tr->level, tr->mute, s_sync_snap.live.sel == t);
+        for (unsigned i = 0; i < 5; i++) printf(" p%u=%d", (unsigned)pids[i], tr->params[pids[i]]);
+        printf("\n");
+    }
+    printf("SYNC SNAP G");
+    for (unsigned i = 0; i < 5; i++) printf(" g%u=%d", (unsigned)gids[i], s_sync_snap.globals[gids[i]]);
+    printf("\n");
+    printf("SYNC SNAP PUSH changed=%lu track_changed=%lu reload=%lu step_changed=%lu live_polls=%lu last=",
+           (unsigned long)s_sync_snap.push.changed, (unsigned long)s_sync_snap.push.track_changed,
+           (unsigned long)s_sync_snap.push.reload, (unsigned long)s_sync_snap.push.step_changed,
+           (unsigned long)s_sync_snap.live_polls);
+    if (s_sync_snap.push.has_last) {
+        printf("cmd=%u a0=%u a1=%u value=%d\n", (unsigned)s_sync_snap.push.last.cmd,
+               (unsigned)s_sync_snap.push.last.a0, (unsigned)s_sync_snap.push.last.a1,
+               s_sync_snap.push.last.value);
+    } else {
+        printf("none\n");
+    }
+}
+
+/* SYNC LIVE（只读、不发帧）：人眼相关的 LIVE 字段 */
+static void sync_print_live(void)
+{
+    const edp_live_t *l = &s_sync_snap.live;
+    char sec = l->section >= 0 && l->section < 26 ? (char)('A' + l->section) : '-';
+    char asked = l->asked >= 0 && l->asked < 26 ? (char)('A' + l->asked) : '-';
+
+    printf("SYNC LIVE valid=%d playing=%d play_asked=%d song_mode=%d flags=0x%02X flags2=0x%02X bpm=%d",
+           s_sync_snap.valid, (l->flags & EDP_LIVE_F_PLAYING) != 0, (l->flags & EDP_LIVE_F_PLAY_ASKED) != 0,
+           (l->flags & EDP_LIVE_F_SONG_MODE) != 0, (unsigned)l->flags, (unsigned)l->flags2, l->bpm);
+    printf(" section=%c asked=%c chain=%u/%u mutes=0x%X solos=0x%X recs=0x%X sel=%u punch=%d cpu=%u",
+           sec, asked, (unsigned)l->chain_n, (unsigned)l->chain_i, (unsigned)l->mutes, (unsigned)l->solos,
+           (unsigned)l->recs, (unsigned)l->sel, l->punch, (unsigned)l->cpu);
+    printf(" song=%u/%u bar=%u/%u stored=0x%02X master=%s(%u) throws=0x%02X polls=%lu\n",
+           (unsigned)l->song_entry, (unsigned)l->song_entries, (unsigned)l->song_bar, (unsigned)l->song_bars,
+           (unsigned)l->stored, l->master == 0 ? "knob" : "page", (unsigned)l->master, (unsigned)l->throws,
+           (unsigned long)s_sync_snap.live_polls);
+    for (unsigned t = 0; t < FM1_STATE_NTRK; t++) {
+        printf("SYNC LIVE T%u step=%u len=%u meter=%u\n", (unsigned)t, (unsigned)l->step[t],
+               (unsigned)l->len[t], (unsigned)l->meter[t]);
+    }
+    printf("SYNC LIVE drums tune=");
+    for (unsigned i = 0; i < 16; i++) printf("%s%d", i ? "," : "", l->drum_tune[i]);
+    printf(" decay=");
+    for (unsigned i = 0; i < 16; i++) printf("%s%d", i ? "," : "", l->drum_decay[i]);
+    printf("\n");
+}
 
 static void sync_print_stats(const char *sub)
 {
@@ -501,18 +607,65 @@ static void sync_print_stats(const char *sub)
            (unsigned)FM1_CTRL_RETRY_DEFAULT);
 }
 
-/* SYNC 子命令（5C-1 Task 2）：全部只碰 fm1_ctrl 工作壳，不发帧——队列由工作壳经 fm1_session 逐条
- * 发出（与 FM1 请求、PING 排同一条队）。ENQUE 改的是 FM-1 上的状态，不是 Tab5 的。 */
+/* SYNC 子命令（5C-1 Task 2）：STATS/ENQUE/FLUSH/HOLD 只碰 fm1_ctrl 工作壳，不发帧——队列由工作壳经
+ * fm1_session 逐条发出（与 FM1 请求、PING 排同一条队）。ENQUE 改的是 FM-1 上的状态，不是 Tab5 的。 */
 static int sync_invalid(void)
 {
     printf("SYNC ERR invalid\n%s\n", SYNC_USAGE);
     return 1;
 }
 
+/* SNAP / LIVE / RELOAD（5C-2 Task 3）：只读设备快照（fm1_state 工作壳），不发帧；LOAD 在控制台任务里
+ * 同步做一次初载（只发 DUMP / TRACK_DUMP / TRACK_MIX 读 / LIVE op 0），打印结果与失败步。 */
+static int sync_state_command(int argc, char **argv)
+{
+    if (argc == 2 && strcasecmp(argv[1], "snap") == 0) {
+        if (!sync_take_snap()) return 1;
+        sync_print_snap();
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "live") == 0) {
+        if (!sync_take_snap()) return 1;
+        sync_print_live();
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "load") == 0) {
+        fm1_state_load_step_t step = FM1_STATE_STEP_NONE;
+        esp_err_t err = fm1_state_task_load(&step);
+        if (err == ESP_ERR_INVALID_STATE && step == FM1_STATE_STEP_NONE) {
+            printf("SYNC ERR not_started\n");
+            return 1;
+        }
+        if (err != ESP_OK) {
+            const char *why = err == ESP_ERR_TIMEOUT ? "timeout"
+                            : err == ESP_ERR_NOT_SUPPORTED ? "unsupported"
+                            : err == ESP_ERR_INVALID_RESPONSE ? "bad_reply" : "no_link";
+            printf("SYNC LOAD ERR %s step=%s\n", why, sync_step_name(step));
+            return 1;
+        }
+        if (!sync_take_snap()) return 1;
+        sync_print_snap();
+        printf("SYNC LOAD ok\n");
+        return 0;
+    }
+    return -1;
+}
+
 static int sync_command(int argc, char **argv)
 {
     fm1_ctrl_stats_t s;
     size_t len = 0;
+    int state_ret;
+
+    if (argc == 2 && strcasecmp(argv[1], "reload") == 0) { /* 清 need_reload 标记（不清计数） */
+
+        fm1_state_task_clear_reload();
+        if (!sync_take_snap()) return 1;
+        printf("SYNC RELOAD need_reload=%d\n", s_sync_snap.need_reload);
+        return 0;
+    }
+    state_ret = sync_state_command(argc, argv);
+    if (state_ret >= 0) return state_ret;
 
     if (fm1_ctrl_task_stats(&s, &len) != ESP_OK) {
         printf("SYNC ERR not_started\n");
@@ -4677,7 +4830,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t fm1_cmd = {
         .command = "FM1",
         .help = "FM-1 联动诊断：STATUS 链路与收发计数；INFO/GET/SET/WATCH/PING 一问一答；EVENTS 推送计数（ADR-002）",
-        .hint = "STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]",
+        .hint = "STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>",
         .func = &fm1_command,
     };
     ret = esp_console_cmd_register(&fm1_cmd);
@@ -4688,8 +4841,8 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t sync_cmd = {
         .command = "SYNC",
-        .help = "FM-1 同步请求队列诊断（5C-1）：STATS 计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳",
-        .hint = "STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>",
+        .help = "FM-1 同步诊断（5C-1/5C-2）：STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
+        .hint = "STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
         .func = &sync_command,
     };
     ret = esp_console_cmd_register(&sync_cmd);

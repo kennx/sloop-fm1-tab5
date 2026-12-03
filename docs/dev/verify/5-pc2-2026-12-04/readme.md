@@ -39,4 +39,68 @@ LIVE argc 少要 1 / push `has_track` 恒真 / DUMP argc 少要 1 / 鼓 DECAY �
 边界说明：仓库证据里没有 DUMP / TRACK_MIX / DESC / LIVE 的原始 SysEx 抓包（`docs/dev/verify/` 只有解码后的 `FM1 INFO`/`FM1 GET` 文本），
 本任务的帧全部手工构造；真机读数留给 Task 3 的设备核对。
 
-未做：`verification-log.md` 登记、`verification-gates.md`、`docs/research/editor-protocol.md` 回填（Task 4）。
+## Task 2 — 会话层快照请求 + `fm1_state` 纯函数 + host 测试
+
+受测工作树 = HEAD `940f26d` + Task 2 改动（提交 `d8a23df` 会话层、`4387b3c` 组件）。**不烧录、不碰设备。**
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 RED（实现前） | `bash scripts/fm1-state-test.sh` | rc **1**（`fm1_state.h` / `fm1_state.c` 不存在，编译失败） | `task-2-fm1-state-test-red.log` |
+| host 单测 GREEN | `bash scripts/fm1-state-test.sh` | rc **0**，**14/14 PASS** | `task-2-fm1-state-test.log` |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；编译器 `warning:` 0/0；pass 2 提示 0 | `task-2-build1.log`、`task-2-build2.log` |
+| host 门禁回归 | `python3 scripts/fm1-smoke.py --selftest` / `scripts/editor-proto-test.sh` / `scripts/usb-fm1-test.sh` | rc 0 / 0 / 0（SELFTEST OK、12/12、5/5） | `task-2-fm1-smoke-selftest.log`、`task-2-editor-proto-test.log`、`task-2-usb-fm1-test.log` |
+
+`firmware/components/fm1_state/test/fm1_state_test.c` 用例（帧按上游布局手工构造，经 `edp_frame_build` → `edp_frame_parse` → `edp_*_parse`）：
+
+| 用例 | 覆盖 |
+|---|---|
+| `load_sequence` | begin_load → DUMP（选中轨）→ 三轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE → end_load(true)：valid/stale/failed_step/loads_ok，逐字段装配；合成轨电平同步进 `p[P_LEVEL]`，鼓轨电平 = `g[G_DRLVL]` |
+| `dump_selected_track_only` | DUMP 只落选中轨、全局更新；其余轨逐字节不变；sel 越界 / p_count 128 / 空指针 ⇒ false 且快照逐字节不变 |
+| `track_dump_out_of_range` | track 4 / p_count 128 / 空指针 ⇒ false 不动 |
+| `track_mix_drum_uses_drlvl` | 鼓轨 ⇒ `globals[G_DRLVL]` + `level`，`p[P_LEVEL]` 不动；合成轨 ⇒ `p[P_LEVEL]` + `level`；mute≠0 ⇒ 1；track 4 拒绝 |
+| `push_changed_selected_track` | CHANGED scope 0 落在 `live.sel`（P_LEVEL 同步 level）；scope 1 落全局（G_DRLVL 同步鼓轨 level）；scope 2 / id 越界 / 非推送号 / sel 越界 ⇒ false 不计数不动版本 |
+| `push_track_changed` | P_MUTE ⇒ mute、P_LEVEL ⇒ level（鼓轨同时写 G_DRLVL）、P_PAN ⇒ 参数；越界拒绝 |
+| `push_reload_and_step` | RELOAD（v3 带选中轨 ⇒ 同步 `live.sel`；v2 不带）⇒ `need_reload` 且快照仍 valid；clear_reload 不清计数；STEP_CHANGED 只计数 |
+| `failed_load` | end_load(false) ⇒ valid=0、stale=1、失败步、loads_failed；五个步都能记；之后重载成功恢复 |
+| `mark_stale_and_info` | mark_stale ⇒ valid=0、stale=1；set_info |
+| `version_monotonic` | 每个成功写入 version +2；失败不写 |
+| `copy_consistency` | 副本逐字节相同；奇数版本（写入中）⇒ false 不写出参；空指针 |
+| `copy_under_concurrent_writer` | pthread 写线程整份覆盖（全 1 ↔ 全 2）× 20000 次取副本：取到的副本无撕裂（`torn=0`） |
+| `param_accessor` / `live_mute_sync` | scope/id 读取与越界；LIVE mutes 位图同步各轨 mute 视图、不回写 `p[P_MUTE]`；op≠0 的 LIVE 拒绝 |
+
+## Task 3 — 轮询壳、console 与设备核对（FM-1 已接，**全程只读**）
+
+受测工作树 = HEAD `4387b3c` + Task 3 改动。设备 Tab5 `/dev/ttyACM0`，FM-1 `FELUCCA SLOOP 2.8.5`（proto 12，P=71/G=50/NTRK=4），
+选中轨 = 3（鼓轨）、BPM 82、停止态。本任务**没有向 FM-1 发出任何写帧**：只用 DUMP / TRACK_DUMP / TRACK_MIX 读（只发 track）/
+LIVE op 0 / GET / PING（`grep` 自查：`fm1_state` 组件内只有 `fm1_session_dump/track_dump/track_mix_get/live_status`，
+LIVE 的 op 常量 `op0 = 0`）。push 上行、8 Hz、拔插三项需要操作员，见「待办」。
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| 固件构建 ×2（终版树） | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；`warning:` 0/0；pass 2 提示 0 | `task-3-build1.log`、`task-3-build2.log`（工作壳首次全量编译见 `task-3-build-shell.log`） |
+| host 全绿（终版树） | `fm1-state` / `fm1-ctrl` / `editor-proto` / `usb-fm1` / `state` / `knob` / `sound` / `synth` / `seq` / `host` 十个 `*-test.sh`；`fm1-smoke` / `sample_upload` / `gen_settings_fixture` / `screenshot_matrix` 四个 `--selftest` | 14 个脚本 rc **全 0** | `task-3-*-test.log`、`task-3-*-selftest.log` |
+| 烧录 | `scripts/flash.sh /dev/ttyACM0` | rc 0，esptool `Hash of data verified` ×3 | `task-3-flash.log` |
+| 启动日志 | esptool `flash_id --after hard_reset` 复位后抓 14 s | 无 fatal/abort/backtrace/panic；`fm1_state 工作壳就绪`（4.29 s，栈 6144 + 快照 844 字节在 PSRAM，internal_free 82091 → 81735）；`初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0`（5.31 s）；`main stack hwm=644` | `task-3-boot.log` |
+| 设备核对 | 只读会话 `task-3-device-final.log`（原始回显）+ 判定 `task-3-device-verify.txt` | **24/24 PASS** | 见下 |
+
+设备读数（`task-3-device-final.log`，判定脚本逐项比对）：
+
+| 项 | 读数 |
+|---|---|
+| `SYNC SNAP` 参数 vs `FM1 GET`（10 对） | 选中轨 3（鼓轨，含一对鼓轨/全局）：`GET 0 1/9/25/39/63` = 65/18/0/0/12 = `SNAP T3 p1/p9/p25/p39/p63`；`GET 1 0/1/25/27/29` = 82/0/99/0/0 = `SNAP G g0/g1/g25/g27/g29` —— **10/10 一致** |
+| 每轨 level/mute vs TRACK_MIX | 新增只读诊断 `FM1 TRACKMIX <k>`（原先没有 console 读口）：T0 64/0、T1 107/0、T2 104/0、T3 99/0 = `SNAP T0..T3` —— **4/4 一致** |
+| `SYNC LIVE` vs FM-1 | bpm 82 = `GET 1 0`；sel=3 与 SNAP 的选中轨标记一致（scope 0 的 GET 落在鼓轨）；playing=0、cpu=17 |
+| 轮询负载 | `SYNC LIVE` 的 `polls` 33 → 43（间隔 10.0 s）= **1.00 Hz**（停止态的空闲路径）；期间 `SYNC LOAD` ×3 夹 `FM1 PING` ×6：**ms = 2/1/1/1/1/1**，`FM1 EVENTS timeouts=0 stray=0` 不增长；`SYNC STATS` 不受影响（全 0） |
+| 手动触发 | `SYNC LOAD` → `SYNC LOAD ok`（9 次请求，loads 递增）；`SYNC RELOAD` → `need_reload=0`；`SYNC FOO` / `FM1 FOO` 回用法；`FM1 TRACKMIX 4` 被拒 |
+
+**待办（需要操作员，未伪造）**：
+1. **push 上行**：FM-1 上拧一个旋钮 ⇒ `SYNC SNAP PUSH changed` 计数、对应参数变化。本次运行 `FM1 EVENTS total=0`。
+2. **8 Hz LIVE 路径**：FM-1 处于停止态；启动播放需要向 FM-1 写（LIVE op≠0）或操作员在 FM-1 上按键，本任务只读 ⇒ 未验证。
+3. **拔线/重插**：需要物理拔插（5C-1 已记录：`USB5V_EN` 位在本机接法下不切断 FM-1，VBUS 模拟不成立）⇒ `stale=1` / 自动重载未验证；
+   代码路径（`worker_task` 的 `!link ⇒ fm1_state_mark_stale`，`link && info_ok && !valid ⇒ load_all`）只有 host 单测覆盖 `mark_stale` 纯函数。
+
+**开发中抓到并修掉的缺陷**（负例证据 `task-3-device-load-fail-deadlock.log`）：首版 `fm1_state_task_load` 用 `lock_started()` 持着工作壳互斥量
+再进 `load_all()`，而后者自己取同一把非递归互斥量 ⇒ `SYNC LOAD` 自锁、控制台静默。修法：进 `load_all` 前先释放。
+
+未做（Task 4）：`console-and-injection.md`、`scripts.md`、`verification-gates.md`、`firmware-map.md`（其中「解析器尚无调用方」一句已过时）、
+`docs/research/editor-protocol.md` 回填、`verification-log.md` 登记。
