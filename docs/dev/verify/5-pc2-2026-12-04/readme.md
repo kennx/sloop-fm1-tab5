@@ -102,5 +102,21 @@ LIVE 的 op 常量 `op0 = 0`）。push 上行、8 Hz、拔插三项需要操作�
 **开发中抓到并修掉的缺陷**（负例证据 `task-3-device-load-fail-deadlock.log`）：首版 `fm1_state_task_load` 用 `lock_started()` 持着工作壳互斥量
 再进 `load_all()`，而后者自己取同一把非递归互斥量 ⇒ `SYNC LOAD` 自锁、控制台静默。修法：进 `load_all` 前先释放。
 
-未做（Task 4）：`console-and-injection.md`、`scripts.md`、`verification-gates.md`、`firmware-map.md`（其中「解析器尚无调用方」一句已过时）、
-`docs/research/editor-protocol.md` 回填、`verification-log.md` 登记。
+## Task 4 — 文档登记与复核（不改代码、不碰设备）
+
+登记位置：console 回显 `docs/dev/reference/console-and-injection.md`（`SYNC SNAP|LIVE|LOAD|RELOAD`、`FM1 TRACKMIX`）；脚本 `scripts.md`
+（`fm1-state-test.sh`、`editor-proto-test.sh` 12 例）；门禁 `verification-gates.md`（两个 host 行 + DeviceState 设备行）；组件现状
+`firmware-map.md`（`fm1_state` 节、`fm1_session` 快照类请求、`editor_proto` 调用方）；调研回填 `docs/research/editor-protocol.md` §9；
+登记册 `docs/dev/verification-log.md`；路线图 §1/§7/§9。
+
+**复核时发现两处与本包表述不符**（本包的原始日志与判定文件一律不改，只在这里说明）：
+
+1. **冷启动初载缺陷（未修，DI-77）**。上面的 24/24 判的是「选中轨 + 全局 + 四轨 level/mute + LIVE + 轮询 + 手动触发」，
+   没有检查开机第一份快照本身。对照本包 `task-3-device-final.log`：`loads=1` 的 `SYNC SNAP T0 engine=0 preset=0 … p1=0 p9=0`
+   （第 13 行），紧接着第一次 `SYNC LOAD` 后 `T0 engine=2 preset=2 … p1=50 p9=60`（第 110 行）——FM-1 没变、期间没有任何写帧。
+   根因在 `firmware/components/fm1_state/src/fm1_state_task.c` 的 `load_all`：冷启动 `sel_hint = 0` ⇒ 跳过轨 0 的 TRACK_DUMP，
+   LIVE 报 `sel=3` 后只补轨 3，轨 0 从未被 TRACK_DUMP。FM-1 选中轨 ≠ 0 时每次冷启动必现；level/mute 不受影响。
+   判据已补进 `verification-gates.md` 的 DeviceState 行 (a)。
+2. **Task 0 事实表「2.8.5 unit 恒空」不对**。静态表 `TP` / `GP` 确实全空（本包 `desc` 用例用的 `LVL` 没问题），但上游
+   `eng_noise.c` 的 `NOISE_CLK` 带 unit `"st"`、`params.c` INSERT 的 CRUSH `RATE` 带 `"Hz"`。`edp_desc_parse` 按通用字符串处理
+   unit，功能不受影响；只是 host 用例没有覆盖非空 unit。已在 `docs/research/editor-protocol.md` §9 更正。
