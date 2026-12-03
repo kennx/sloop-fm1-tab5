@@ -657,9 +657,9 @@
 | 项 | 内容 |
 |---|---|
 | **背景** | 5C-2 Task 3 的只读设备核对 24/24（2026-12-03，固件 `258dd02`），但 FM-1 处于停止态且无操作员在场：`FM1 EVENTS total=0`（没有任何 push 到达过），LIVE 只走了 1 Hz 空闲路径，拔插需要物理操作（`USB5V_EN` 位在本机接法下不切断 FM-1，VBUS 模拟不成立，同 DI-76）。 |
-| **影响面** | ① push 应用链（`fm1_session` push 订阅者 → `fm1_cli` 回调 `on_push` → `fm1_state_apply_push` → 唤醒工作壳）在真机上从未跑过；② 8 Hz 轮询对会话 PING 的挤占只有推理依据（任务优先级 3 < `fm1_session` 4）与 1 Hz 实测；③ `!link ⇒ mark_stale` 与重连自动 `load_all` 只有 host 单测的 `mark_stale` 纯函数覆盖。 |
+| **影响面** | ① push 应用链（`fm1_session` push 订阅者 → `fm1_cli` 回调 `on_push` → `fm1_state_apply_push` → 唤醒工作壳）在真机上从未跑过；② 8 Hz 轮询对会话 PING 的挤占只有推理依据（任务优先级 3 < `fm1_session` 4）与 1 Hz 实测；③ `!link ⇒ mark_stale` 与重连自动 `load_all` 只有 host 单测的 `mark_stale` 纯函数覆盖。**评审修复轮（2026-12-03）新增两条同样只有代码审查/纯函数依据的路径**：④ `fm1_state_task_on_link`（断开 ⇒ 立刻 `stale`、重插 ⇒ 解除退避并重载；初载期间链路事件 ⇒ `mark_stale`）——`usb_fm1` 的 `on_link` 现在直接送到快照工作壳，但真机拔插仍没做过；⑤ 初载期间到过参数 push ⇒ `SYNC SNAP reload=1`、下一轮 `loads` 递增且新值落地（`fm1_state_push_seq` / `request_reload` 有 host 用例，壳的编排没有）；另 `SYNC LOAD` 在 INFO 无效时的 `no_info` / `no_link` 分支与「需升级固件不发 LIVE」的门都无法在当前 FM-1（2.8.5、链路正常）上触发。 |
 | **为何可延迟** | 三项都需要操作员；快照目前没有生产消费方。 |
-| **解决方向** | 操作员在场时按 `docs/dev/reference/verification-gates.md` 的 DeviceState 行补做：① 在 FM-1 上拧一个旋钮 ⇒ `SYNC SNAP PUSH changed ≥ 1` 且对应参数变化；② 在 FM-1 上按 PLAY（代理不得发 LIVE op ≠ 0）⇒ `SYNC LIVE` 的 `polls` ≈ 8 Hz、`playing=1`，PING 毫秒数不抬升、`timeouts` 不增；③ 拔线 ⇒ `SYNC SNAP valid=0 stale=1`，重插 ⇒ `valid=1 stale=0` 且 `loads` 递增。可与 DI-76 放在同一次操作员会话。 |
+| **解决方向** | 操作员在场时按 `docs/dev/reference/verification-gates.md` 的 DeviceState 行补做：① 在 FM-1 上拧一个旋钮 ⇒ `SYNC SNAP PUSH changed ≥ 1` 且对应参数变化；② 在 FM-1 上按 PLAY（代理不得发 LIVE op ≠ 0）⇒ `SYNC LIVE` 的 `polls` ≈ 8 Hz、`playing=1`，PING 毫秒数不抬升、`timeouts` 不增；③ 拔线 ⇒ `SYNC SNAP valid=0 stale=1`（现在由 on_link 事件立刻标记，不必等 1s 轮询），重插 ⇒ `valid=1 stale=0` 且 `loads` 递增；④ 拧旋钮时紧跟着发一次 `SYNC LOAD`（初载进行中被 push 打断）⇒ 随后 `reload=1` → 一次自动重载后新值与 `FM1 GET` 一致；`no_info` / 需升级门两条需要断链或旧固件，没有条件就保持「未验证」。可与 DI-76 放在同一次操作员会话。 |
 | **触发条件** | 5C-2 评审前尽量；最迟 5C-3 `sync.sh` 落地时（与 DI-76 同批）。 |
 | **参考** | `docs/dev/verify/5-pc2-2026-12-04/readme.md`「待办」；`docs/dev/verification-log.md` 5C-2 Task 3 设备核对行。 |
 | **登记** | 2026-12-03（5C-2 Task 4 文档登记） |

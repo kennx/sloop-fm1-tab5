@@ -54,7 +54,7 @@ LIVE argc 少要 1 / push `has_track` 恒真 / DUMP argc 少要 1 / 鼓 DECAY �
 
 | 用例 | 覆盖 |
 |---|---|
-| `load_sequence` | begin_load → DUMP（选中轨）→ 三轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE → end_load(true)：valid/stale/failed_step/loads_ok，逐字段装配；合成轨电平同步进 `p[P_LEVEL]`，鼓轨电平 = `g[G_DRLVL]` |
+| `load_sequence` | begin_load → DUMP（选中轨）→ 三轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE → end_load(true)：valid/stale/failed_step/loads_ok，逐字段装配（Task 2 首版用例；修复轮起 `load_ok` 改为四轨 TRACK_DUMP、与固件同序，见下「修复轮」）；合成轨电平同步进 `p[P_LEVEL]`，鼓轨电平 = `g[G_DRLVL]` |
 | `dump_selected_track_only` | DUMP 只落选中轨、全局更新；其余轨逐字节不变；sel 越界 / p_count 128 / 空指针 ⇒ false 且快照逐字节不变 |
 | `track_dump_out_of_range` | track 4 / p_count 128 / 空指针 ⇒ false 不动 |
 | `track_mix_drum_uses_drlvl` | 鼓轨 ⇒ `globals[G_DRLVL]` + `level`，`p[P_LEVEL]` 不动；合成轨 ⇒ `p[P_LEVEL]` + `level`；mute≠0 ⇒ 1；track 4 拒绝 |
@@ -150,3 +150,35 @@ unit 注释改为「不保证为空」并加 host 用例 `desc_unit`。顺带把
 sel = 3 = SNAP 的选中标记；停止态轮询 `polls` 12 → 22 / 10 s = 1.00 Hz；`SYNC LOAD` ×2 夹 `FM1 PING` ×4 = 1/1/1/1 ms，
 `FM1 EVENTS timeouts=0 stray=0`，末份 `loads=4`。非选中轨的参数无法经 `FM1 GET` 直接核对（scope 0 读的是选中轨，改选轨要写 FM-1），
 故轨 0–2 的判据 = 「第一份 == post-LOAD == 上一轮已知值」。DI-77 已从 `docs/deferred-issues.md` 删除。
+
+## 评审修复轮 — agent-356 的 I1/I2 与 M1–M9（不改 FM-1 状态，**全程只读**）
+
+受测工作树 = HEAD `0c58e36` + 本轮改动。设备与 FM-1 状态同上（选中轨 3、BPM 82、停止态）。改动摘要（逐项见 `verification-log.md` 行）：
+
+| 项 | 改动 |
+|---|---|
+| I1 | `load_all()` 在 `begin_load` 时记 `fm1_state_push_seq()`（`changed + track_changed`；STEP_CHANGED 不计——快照没有步数据），结束时变了 ⇒ `fm1_state_request_reload()`；初载期间链路事件（`s_link_seq`）⇒ `mark_stale` |
+| I2 | 新增 `fm1_state_task_on_link(present)`：`main.c` 把 `usb_fm1` 的 `on_link` 同时接到 `fm1_session_on_link` 与它；断开 ⇒ 立刻 `mark_stale`，建立 ⇒ 解除连败 WARN 闸与退避；都唤醒工作壳。周期性读链路保留为兜底 |
+| M1 | `fm1_session_{track_dump,track_mix_get,live_status}`：回显核对先于解析，回显不符时 `*out` 不动 |
+| M2 | 初载失败的 1000ms 退避不被 push / 链路事件唤醒绕过；连败只打一条 WARN（错误码/失败步变了再打）；`fm1_session_need_upgrade()` 为真时初载与轮询都不发 LIVE |
+| M3 | TRACK_CHANGED 不再把鼓轨 `p[P_LEVEL]`（上游 `ed_sync` 发的是死参数）写进 `globals[G_DRLVL]`；鼓轨 P_LEVEL push 只进 `params`，`level` 仍 = G_DRLVL |
+| M4/M5 | `fm1_state_task.h` / `.c` 文件头：`fm1_state_task_copy` 全程持 `s_mux`；通知来源是 start / push / 链路事件，SYNC LOAD 不通知 |
+| M6 | `SYNC LOAD`：工作壳已启动但 INFO 缓存无效 ⇒ `SYNC ERR no_info`（链路在）或 `SYNC LOAD ERR no_link step=none`（链路断）；不再冒充 `not_started` |
+| M7 | 本文件 Task 2 表与 `scripts.md` 的三轨表述改为四轨 |
+| M8/M9 | `apply_live` 把 `params[P_MUTE]` 同步写成 0/1；`fm1_state_test.c` 鼓轨用例注释更正 |
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 | `fm1-state-test.sh` / `editor-proto-test.sh` / `fm1-ctrl-test.sh` / `usb-fm1-test.sh` | rc 全 0：**15/15**（新增 `push_during_load`；`push_track_changed` / `live_mute_sync` 按 M3/M8 改期望）、13/13、13/13、5/5 | `rev-fm1-state-test.log`、`rev-editor-proto-test.log`、`rev-fm1-ctrl-test.log`、`rev-usb-fm1-test.log` |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；`warning:` 0/0；pass 2 提示 0 | `rev-build1.log`、`rev-build2.log` |
+| 烧录 | `scripts/flash.sh /dev/ttyACM0` | rc 0，`Hash of data verified` ×3 | `rev-flash.log` |
+| 启动日志 | esptool 复位后抓 14 s | 无 fatal/abort/backtrace；`fm1_state 工作壳就绪`（4.28 s）；`初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0`（5.69 s）；`main stack hwm=644` | `rev-boot.log` |
+| 设备核对（只读） | 冷启动后第一条命令 `SYNC SNAP`（`loads=1`）→ `SYNC LOAD` → 快照比对 → GET/TRACKMIX/LIVE/轮询/LOAD×2 夹 PING | **40/40 PASS** | `rev-device.log`（原始回显）、`rev-device-verify.txt` |
+
+设备读数：第一份快照（`loads=1`、`reload=0`）`T0 engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0`，与 `SYNC LOAD` 后四轨 + 全局逐字段相同、与已知值相同；
+`SYNC SNAP` 对 `FM1 GET` 10/10、对 `FM1 TRACKMIX` 4/4、LIVE bpm/sel 一致；停止态轮询 1.00 Hz；`SYNC LOAD` ×2 夹 `FM1 PING` ×4 全部 1–2 ms，
+`timeouts`/`stray` 0，末份 `loads=4 reload=0`。`FM1 EVENTS total=0`（本轮无 push 到达）。
+
+**只在代码审查 / host 层验证、真机未做（不得记通过；DI-78 ④⑤ 与两条不可触发分支）**：on_link 路径（拔插需要物理操作——本轮仍无操作员，
+`task-5-push-uplink.txt` 的 75 s 窗口同样没有 push 到达）；初载期间 push ⇒ `reload=1` 的壳编排（纯函数 `push_seq` / `request_reload` 有 host 用例）；
+M2 的退避 / WARN 闸 / 需升级门（要旧固件或连续失败）；M6 的 `no_info` / `no_link` 分支（要断链或未协商的链路）。
