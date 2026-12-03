@@ -204,3 +204,7 @@ M2 的退避 / WARN 闸 / 需升级门（要旧固件或连续失败）；M6 的
 设备读数：第一份快照（`loads=1 reload=0`）`T0 engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0`，与 `SYNC LOAD` 后四轨 + 全局逐字段相同、与已知值相同；
 `SYNC SNAP` 对 `FM1 GET` 10/10、对 `FM1 TRACKMIX` 4/4；停止态轮询 1.00 Hz；`SYNC LOAD` ×2 夹 `FM1 PING` ×4 低毫秒，`timeouts`/`stray` 0，末份 `loads=4 reload=0`。
 `FM1 EVENTS total=0`。N2 的两条路径（退避窗口内的 RELOAD push、失败后手动 LOAD 成功解除退避）与 N1 的分支都**未在真机触发**——需要连续失败 / 维数不符的固件，只有代码审查与 host 断言（N3）。
+
+### 操作员窗口（主控，2026-12-03 15:03）
+
+`task-5-push-uplink.txt`：`FM1 EVENTS CLEAR` 后 75s 窗口内 `total=0`，无推送到达（操作员不在设备旁）。DI-78 继续 WAITING_OPERATOR，不计为通过。
