@@ -1,0 +1,124 @@
+[2026-12-03T16:04:31.021077] CMD SYNC MODE
+ (4663) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4663) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4663) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4663) usb_fm1:   接口SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  [2026-12-03T16:04:31.071598] CMD FM1 TRACKDUMP 0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=2 preset=2 p_count=71
+P0=64
+P1=50
+P2=90
+P3=105
+P4=75
+P5=0
+P6=0
+P7=0
+P8=-21
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=50
+P35=20
+P36=55
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=0
+P64=4
+P65=50
+P66=40
+P67=12
+P68=0
+P69=0
+P70=0
+sloop>  [2026-12-03T16:04:31.130741] CMD FM1 GET 1 0
+FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  [2026-12-03T16:04:31.181309] CMD FM1 GET 1 25
+FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  [2026-12-03T16:04:31.231740] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=14
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  [2026-12-03T16:04:31.286422] CMD ENG OUT
+ENG OUT
+ENG OUT muted=0
+sloop>  [2026-12-03T16:04:31.336949] CMD STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  [2026-12-03T16:04:31.387577] CMD ENG SNAP
+ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  # FINAL READBACK PASS 2026-12-03T16:04:31.447192

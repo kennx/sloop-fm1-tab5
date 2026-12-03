@@ -73,6 +73,7 @@ void sloop_core_play(bool on);
  * 自动存档）里，会破坏「切换前后 LIVEHASH 相等」；也不碰 codec 的 mute（存储擦写会
  * unmute；5E 的 FM-1 音频走同一 codec）。不进 LIVEHASH、不持久化；诊断冻结不影响本开关。 */
 void sloop_core_output_mute(bool on);
+bool sloop_core_output_muted(void);
 uint32_t sloop_core_rate(void);
 uint32_t sloop_core_frames(void);
 int sloop_core_selftest(const char *case_name);

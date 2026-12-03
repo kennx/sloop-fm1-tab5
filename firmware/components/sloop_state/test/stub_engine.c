@@ -125,6 +125,11 @@ void sloop_core_output_mute(bool on)
     g_stub.output_muted = on;
 }
 
+bool sloop_core_output_muted(void)
+{
+    return g_stub.output_muted;
+}
+
 void sloop_core_note(uint32_t track, uint32_t note, bool on)
 {
     g_stub.note_calls++;

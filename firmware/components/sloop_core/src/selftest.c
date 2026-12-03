@@ -492,6 +492,15 @@ void sloop_core_output_mute(bool on)
     engine_unlock();
 }
 
+bool sloop_core_output_muted(void)
+{
+    bool muted;
+    engine_lock();
+    muted = s_output_mute;
+    engine_unlock();
+    return muted;
+}
+
 uint32_t sloop_core_rate(void)
 {
     return FS;

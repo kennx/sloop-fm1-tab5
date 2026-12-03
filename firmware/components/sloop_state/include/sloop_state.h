@@ -18,6 +18,7 @@
  * 的分发直接写本地 sloop_core（现状）；COMPANION ⇒ state_apply 先把命令交给已注册的执行端回调
  * （state_set_executor，main.c 注入翻译/入队/乐观更新），回调回 true = 已接管（本地引擎不写），
  * 回 false（或没有注册执行端）⇒ 拒绝：本地也不写，state_apply 回 false 并置 edit_rejected。
+ * CMD_SETTINGS_SET 与其它 Tab5 设置在分流到执行端之前本地执行（不是 FM-1 工程编辑）。
  * 本组件不含 USB/协议头；host 单测用假执行端。
  *
  * 双模式（5C-3 Task 1）：切到 COMPANION = 停本地走带 + 本地引擎输出静音（sloop_core_output_mute，
@@ -565,8 +566,8 @@ void step_window(step_window_t *out);
 /* 5C-3 Task 1（ADR-014）：执行端与模式。
  * state_set_executor：注册联动模式的执行端（main.c 是唯一注册方；fn == NULL 注销）。只在
  * COMPANION 下被 state_apply 调用；LOCAL 下永不调用。注册/注销不改模式。
- * 不经执行端、两模式都照常本地处理的命令（不是会话编辑、不写引擎）：CMD_SET_WINDOW、
- * CMD_SYS_BRIGHT/VOLUME/OUTPUT、CMD_SELFTEST_RUN。
+ * 不经执行端、两模式都照常本地处理的命令（Tab5 设置/UI/诊断，不是 FM-1 会话编辑）：
+ * CMD_SETTINGS_SET、CMD_SET_WINDOW、CMD_SYS_BRIGHT/VOLUME/OUTPUT、CMD_SELFTEST_RUN。
  * state_set_mode：LOCAL → COMPANION = 冻结：记录本地会话（app_state_t.local）、停本地走带
  * （sloop_core_play(false)）、本地引擎输出静音（sloop_core_output_mute(true)）；COMPANION →
  * LOCAL = 恢复：记录里的 mute/solo/选中轨经引擎写入口写回并解除静音，走带保持停止。

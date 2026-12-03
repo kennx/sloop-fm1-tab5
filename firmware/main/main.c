@@ -23,6 +23,7 @@
 #include "esp_log.h"
 #include "fm1_ctrl_task.h"
 #include "fm1_state_task.h"
+#include "fm1_sync.h"
 #include "fm1_session.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -90,6 +91,31 @@ static void link_provider(state_link_t *out)
     out->stray = stats.stray;
     out->events_total = stats.total;
     out->watch_on = stats.watch_on;
+}
+
+static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;
+static EXT_RAM_BSS_ATTR sync_req_t s_exec_reqs[APP_STATE_PARAM_BATCH_MAX];
+
+static void executor_optimistic(fm1_state_t *snap, void *user)
+{
+    fm1_sync_optimistic(snap, user);
+}
+
+/* state_apply 持状态锁调用：快照/请求数组放 PSRAM，避免占用 input/LVGL 栈。 */
+static bool companion_executor(const edit_cmd_t *cmd, void *user)
+{
+    size_t n;
+
+    (void)user;
+    if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
+    n = fm1_sync_xlate(cmd, &s_exec_snap, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
+    if (n == 0) return false;
+    for (size_t i = 0; i < n; i++) {
+        if (!fm1_ctrl_task_enqueue(&s_exec_reqs[i])) return false;
+    }
+    if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
+    if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
+    return true;
 }
 
 static void log_hardware_summary(void)
@@ -198,6 +224,8 @@ void app_main(void)
             }
         }
     }
+    state_set_executor(companion_executor, NULL);
+
     /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link
      * （Device 页只读该投影）。UI 启动前注册，首个 tick 起即有投影；未注册时投影全零。 */
     state_set_link_provider(link_provider);

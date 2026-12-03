@@ -3065,9 +3065,10 @@ static void case_companion_routes_edits_to_executor(void)
     check_ll("g[] 仍是本地会话", s.g[4], base.g[4]);
     check_ll("选中轨仍是本地会话", s.core.selected_track, 2);
     check_ll("edit_rejected=0", s.edit_rejected, 0);
+    check_ll("被接管的换音命令回 OK（Sound picker 读此状态）", s.sound_status, APP_SOUND_STATUS_OK);
 }
 
-/* ③ COMPANION：音序/走带/发声/声音设计/本地存储/设置命令——执行端看过并回 false ⇒ state_apply
+/* ③ COMPANION：音序/走带/发声/声音设计/本地存储命令——执行端看过并回 false ⇒ state_apply
  * 回 false、不写本地引擎（ENG SNAP 视图不变）、edit_rejected=1 并记命令类型；之后一条被接管的
  * 命令把拒绝标志清掉。 */
 static void case_companion_rejects_unmapped(void)
@@ -3105,7 +3106,6 @@ static void case_companion_rejects_unmapped(void)
         { .type = CMD_DSYN_SET, .a = 0, .b = 0, .n = 0, .v = 1 },
         { .type = CMD_FM6_SET, .a = 0, .b = 0, .n = 0, .v = 1 },
         { .type = CMD_PROJECT_LOAD, .a = 1 },
-        { .type = CMD_SETTINGS_SET, .a = SLOOP_SET_LOWCUT, .v = 1 },
         { .type = CMD_TOOLS, .a = 0 },
     };
     const size_t n = sizeof cmds / sizeof cmds[0];
@@ -3148,7 +3148,7 @@ static void case_companion_rejects_unmapped(void)
     check_ll("被接管后本地参数不变", s.p[10], 50);
 }
 
-/* ④ COMPANION 下不经执行端的命令（步窗/平台设置/SELFTEST 请求）照常本地处理，执行端不被咨询。 */
+/* ④ COMPANION 下不经执行端的命令（步窗/Tab5 设置/SELFTEST 请求）照常本地处理，执行端不被咨询。 */
 static void case_companion_local_only_pass_through(void)
 {
     stub_engine_reset();
@@ -3169,6 +3169,8 @@ static void case_companion_local_only_pass_through(void)
     CHECK(state_apply(&out));
     edit_cmd_t st = { .type = CMD_SELFTEST_RUN };
     CHECK(state_apply(&st));
+    edit_cmd_t settings = { .type = CMD_SETTINGS_SET, .a = SLOOP_SET_LOWCUT, .v = 1 };
+    CHECK(state_apply(&settings));
 
     state_get_copy(&s);
     check_ll("步窗照常", (s.window.window_start << 8) | s.window.window_len, (32 << 8) | 8);
@@ -3176,6 +3178,7 @@ static void case_companion_local_only_pass_through(void)
     check_ll("音量照常", g_stub.hal_vol, 30);
     check_ll("输出路由照常", g_stub.hal_out_calls, 1);
     check_ll("SELFTEST 请求照常", s.selftest_req, 1);
+    check_ll("Tab5 settings 照常本地生效", g_stub.settings_set_calls, 1);
     check_ll("执行端不被咨询", g_exec.calls, 0);
     check_ll("edit_rejected=0", s.edit_rejected, 0);
 }

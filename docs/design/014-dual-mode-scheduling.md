@@ -129,9 +129,8 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 | 音序 | `CMD_TOGGLE_STEP`、`CMD_ERASE_NOTE`、`CMD_STEP_EDIT`、`CMD_PATTERN`、`CMD_SET_MICRO/FILL`、`CMD_LOCK_SET/DEL`、`CMD_DRUM_STEP_WRITE`、`CMD_REC_*`、`CMD_FILL_CONTROL`、`CMD_SECTION_*`、`CMD_CHAIN_*`、`CMD_SONG_*`、`CMD_LOCK_FOCUS`、`CMD_FILL_STEP`、`CMD_TOOLS` | 协议有 `STEP_SET/TRACK_STEP/DRUM_STEP/LOCK_SET/MICRO_SET/FILL_SET/LIVE op 1-12`，整块留给 5D（Now/Late 与 SEND） |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
-| 设置 | `CMD_SETTINGS_SET` | 本地 settings 对象；`sloop_store_settings_set` 在引擎锁内应用上游 static（settings_tab5.c:124-130）⇒ 是本地引擎写，按「任何命令不到达本地引擎」拒绝 |
 
-**不经执行端、两模式都照常本地处理**（不是会话编辑，不写引擎）：`CMD_SET_WINDOW`（UI 局部态）、
+**不经执行端、两模式都照常本地处理**（Tab5 设置/UI/诊断，不是 FM-1 会话编辑）：`CMD_SETTINGS_SET`（Tab5 settings 对象；5C-3 Task 2 裁定：联动下仍须可调屏幕与设备设置）、`CMD_SET_WINDOW`（UI 局部态）、
 `CMD_SYS_BRIGHT/VOLUME/OUTPUT`（Tab5 平台 HAL）、`CMD_SELFTEST_RUN`（诊断请求邮箱）。
 
 ### A.3 `state_apply` 与调用方
@@ -165,7 +164,7 @@ TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、
 - `app_state_t.mode`（`app_mode_t`，默认 LOCAL）+ `state_set_executor(fn, user)`（`main.c` 注入；`sloop_state` 不含
   USB/协议头）+ `state_apply` 改回 `bool`：COMPANION 下命令**先**交执行端，回 true = 已接管（本地不写），回 false /
   未注册 = 拒绝（本地也不写，`app_state_t.edit_rejected/_type` 置位，下一次被应用的命令清零）。LOCAL 行为不变。
-  既有调用点都忽略返回值，源码不改。`CMD_SET_WINDOW` / `CMD_SYS_*` / `CMD_SELFTEST_RUN` 不经执行端、两模式都本地处理。
+  既有调用点都忽略返回值，源码不改。`CMD_SETTINGS_SET` / `CMD_SET_WINDOW` / `CMD_SYS_*` / `CMD_SELFTEST_RUN` 不经执行端、两模式都本地处理（Task 2 裁定）。
 - 冻结（LOCAL → COMPANION）：记录 `{was_playing, selected_track, mute[4], solo[4]}` ← 投影；`sloop_core_output_mute(true)`；
   `sloop_core_play(false)`（停止态也发——取消可能待消费的启动请求，保证 `ENG SNAP playing` 在联动期间恒 0；上游 STOP
   路径顺带清 REC arm，属运行期状态、不进 LIVEHASH）。

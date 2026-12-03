@@ -359,7 +359,7 @@ static int disp_command(int argc, char **argv)
 }
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
-                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>";
+                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -468,6 +468,17 @@ static int fm1_command(int argc, char **argv)
         printf("FM1 TRACKMIX track=%d level=%d mute=%u\n", (int)track, mix.level, (unsigned)mix.mute);
         return 0;
     }
+    if (argc == 3 && strcasecmp(argv[1], "trackdump") == 0) {
+        int32_t track;
+        if (!seq_int(argv[2], 0, EDP_NTRK - 1, &track)) return fm1_invalid();
+        edp_track_dump_t dump;
+        esp_err_t err = fm1_session_track_dump((uint8_t)track, &dump, timeout);
+        if (err != ESP_OK) return fm1_fail("TRACKDUMP", err);
+        printf("FM1 TRACKDUMP track=%d engine=%u preset=%u p_count=%u\n", (int)track,
+               (unsigned)dump.engine, (unsigned)dump.preset, (unsigned)dump.p_count);
+        for (unsigned i = 0; i < dump.p_count; i++) printf("P%u=%d\n", i, dump.p[i]);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "ping") == 0) {
         uint32_t us = 0;
         esp_err_t err = fm1_session_ping(&us, timeout);
@@ -504,7 +515,7 @@ static int fm1_command(int argc, char **argv)
 }
 
 static const char SYNC_USAGE[] =
-    "用法: SYNC STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD";
+    "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD";
 
 /* 控制台用的快照副本（约 1.5KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -668,6 +679,20 @@ static int sync_command(int argc, char **argv)
     size_t len = 0;
     int state_ret;
 
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "mode") == 0) {
+        if (argc == 3) {
+            if (strcasecmp(argv[2], "local") == 0) state_set_mode(APP_MODE_LOCAL);
+            else if (strcasecmp(argv[2], "companion") == 0) state_set_mode(APP_MODE_COMPANION);
+            else return sync_invalid();
+        }
+        fm1_state_t snap;
+        bool have = fm1_state_task_copy(&snap);
+        bool queue_ok = fm1_ctrl_task_stats(&s, &len) == ESP_OK;
+        printf("SYNC MODE mode=%s valid=%d stale=%d queue=%u\n",
+               state_mode() == APP_MODE_LOCAL ? "local" : "companion", have && snap.valid,
+               !have || snap.stale, queue_ok ? (unsigned)len : 0u);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "reload") == 0) { /* 清 need_reload 标记（不清计数） */
 
         fm1_state_task_clear_reload();
@@ -1218,6 +1243,10 @@ static int eng_command(int argc, char **argv)
                d.enum_count > 0 ? d.enums[0] : "-", d.enum_count > 0 ? d.enums[d.enum_count - 1] : "-");
         return 0;
     }
+    if (argc == 2 && strcasecmp(argv[1], "out") == 0) {
+        printf("ENG OUT muted=%d\n", sloop_core_output_muted() ? 1 : 0);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "mem") == 0) {
         /* 阶段 3 内存门禁：UI 起来后的 idle 内部堆须 ≥60KB（spec §4） */
         printf("ENG MEM internal_free=%u internal_min=%u psram_free=%u psram_min=%u\n",
@@ -1240,7 +1269,7 @@ static int eng_command(int argc, char **argv)
     }
     if (argc == 2 && strcasecmp(argv[1], "perf") == 0) return eng_perf();
     if (argc == 2 && strcasecmp(argv[1], "power") == 0) return eng_power();
-    printf("用法: ENG INFO|SNAP|STEP <track=0..2> <idx=0..63>|SMOKE|SELFTEST [case]|TRACK <k> <engine> <preset>|PRESET <k> <engine> <preset>|TRIG <synth|drum> <a> <b>|DESC <track|global|engine> <engine> <id>|DESC live <track> <id>|PERF|POWER|MEM|AUDIO [ON|OFF]|FREEZE <on|off>（诊断，成对）\n");
+    printf("用法: ENG INFO|SNAP|OUT|STEP <track=0..2> <idx=0..63>|SMOKE|SELFTEST [case]|TRACK <k> <engine> <preset>|PRESET <k> <engine> <preset>|TRIG <synth|drum> <a> <b>|DESC <track|global|engine> <engine> <id>|DESC live <track> <id>|PERF|POWER|MEM|AUDIO [ON|OFF]|FREEZE <on|off>（诊断，成对）\n");
     return 1;
 }
 

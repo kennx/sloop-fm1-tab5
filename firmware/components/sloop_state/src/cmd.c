@@ -983,10 +983,11 @@ static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     }
 }
 
-/* 不经执行端、两模式都照常本地处理的命令：不是会话编辑、不写引擎（见 sloop_state.h）。 */
+/* 不经执行端、两模式都照常本地处理的命令：Tab5 设置/UI 局部态/诊断，不是 FM-1 会话编辑。 */
 static bool cmd_local_only(edit_cmd_type_t type)
 {
     switch (type) {
+    case CMD_SETTINGS_SET:
     case CMD_SET_WINDOW:
     case CMD_SYS_BRIGHT:
     case CMD_SYS_VOLUME:
@@ -1011,6 +1012,9 @@ bool state_apply(const edit_cmd_t *cmd)
         to_local = false;
         s->edit_rejected = applied ? 0u : 1u;
         if (!applied) s->edit_rejected_type = (uint8_t)cmd->type;
+        if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) {
+            s->sound_status = applied ? APP_SOUND_STATUS_OK : APP_SOUND_STATUS_INVALID;
+        }
     } else {
         s->edit_rejected = 0u;
     }
