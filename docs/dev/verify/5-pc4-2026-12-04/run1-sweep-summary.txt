@@ -1,0 +1,16 @@
+sound     rc=0 PASS=423 FAIL=0 WARN=0 RETRY=0 elapsed=528s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-sound-20261203-215254.log
+mixer     rc=0 PASS=302 FAIL=0 WARN=0 RETRY=0 elapsed=101s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-mixer-20261203-220142.log
+device    rc=0 PASS=143 FAIL=0 WARN=0 RETRY=0 elapsed=39s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-device-20261203-220324.log
+sync      rc=0 PASS=142 FAIL=0 WARN=0 RETRY=0 PENDING=3 elapsed=195s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-sync-20261203-220403.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+nav       rc=0 PASS=555 FAIL=0 WARN=0 RETRY=0 elapsed=413s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-nav-20261203-220719.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+params    rc=0 PASS=396 FAIL=0 WARN=0 RETRY=0 elapsed=318s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-params-20261203-221413.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+store     rc=0 PASS=931 FAIL=0 WARN=0 RETRY=0 elapsed=463s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-store-20261203-221931.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+song      rc=0 PASS=353 FAIL=0 WARN=0 RETRY=0 elapsed=190s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-song-20261203-222714.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+sys       rc=0 PASS=355 FAIL=0 WARN=0 RETRY=0 elapsed=656s crash_sig=12 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-sys-20261203-223024.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+# HARD_STOP 2026-12-03 22:41:20 sys: crash signature ['task_wdt', 'task_wdt', 'task_wdt']
+# 2026-12-03 22:43:37 resume after a host-side stop (driver v1 matched the # DI-64 task_wdt print-only report in the sys transcript; no device reboot, sys ended rc 0 / # LIVEHASH entry==exit); continuing in the anchored order without a new reset: sequence,synth,step_edit,transport
+sequence  rc=0 PASS=567 FAIL=0 WARN=0 RETRY=0 elapsed=168s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-sequence-20261203-224337.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+synth     rc=0 PASS=814 FAIL=0 WARN=0 RETRY=0 elapsed=207s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-synth-20261203-224626.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+step_edit rc=0 PASS=330 FAIL=0 WARN=0 RETRY=0 elapsed=213s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-step_edit-20261203-224953.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+transport rc=0 PASS=317 FAIL=0 WARN=0 RETRY=0 elapsed=133s crash_sig=0 | LIVEHASH 入口 301767D8 == 出口 301767D8 | transcript=inject-transport-20261203-225326.log | fm1-orig=['fm1-orig-20261203-220403.txt']
+# 2026-12-03 22:55:39 sweep run1 done

@@ -1,0 +1,738 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 301767D8
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 场景 device 开始
+UI
+UI page=play (0)
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=301767D8 autosave_writes=19 last_xrun=0 last_save_ms=70
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  STORE LIVEHASH
+LIVEHASH 301767D8
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=1333 tx=1333 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 rx=1336 tx=1336 drops=0 open_fail=0 info_valid=1 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=662 timeouts=0 stray=0 events_total=0 watch_on=1 mode=local snap_valid=1 snap_stale=0 queue=0 enq=0 acked=0 drop=0 to=0 drop_disconnect=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=1336 tx=1336 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] ① pings=662（无 console 真值口，仅记录）
+# [inject] ① 链路条件：FM1 STATUS {'link': 'ready', 'vid': '0x1209', 'pid': '0x0001', 'product': 'Felucca', 'rx': '1336', 'tx': '1336', 'drops': '0', 'open_fail': '0', 'midi_if': '1', 'ep_in': '0x81', 'ep_out': '0x01', 'watch': '3', 'info': 'yes', 'proto': '12', 'version': '"FELUCCA SLOOP 2.8.5"', 'need_upgrade': '0'} / FM1 INFO {'version': '"FELUCCA SLOOP 2.8.5"', 'nengines': '12', 'p_count': '71', 'g_count': '50', 'nstep': '64', 'pe0': '63', 'ntrk': '4', 'proto': '12', 'engines': 'ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE'} ⇒ 本轮按 **connected** 断言
+UI play
+UI page=play (0)
+sloop>  UI device
+I (667443) sloop_ui: 页面构建 page=DEVICE(19) 池增量=392B 预算=3072B 池剩余=46660B 耗时=2ms
+I (667443) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=4ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13652 pool_free=49188 pool_total=62840 registered=14 built=1 failed=0 sum_est=124928 reserve=-62088 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=35
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=392 build_ms=4
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=392 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (667963) sloop_ui: 页面构建 page=STEP(2) 池增量=21756B 预算=23040B 池剩余=27432B 耗时=31ms
+I (667963) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=35ms
+UI page=step (2)
+sloop>  UI transport
+I (668273) sloop_ui: 页面构建 page=TRANSPORT(3) 池增量=8572B 预算=9216B 池剩余=19632B 耗时=14ms
+I (668273) sloop_ui: 切页 page=TRANSPORT(3) 组=SEQ 组内首建耗时=18ms
+UI page=transport (3)
+sloop>  UI device
+I (668523) sloop_ui: 页面构建 page=DEVICE(19) 池增量=392B 预算=3072B 池剩余=19588B 耗时=4ms
+I (668533) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=10ms
+UI page=device (19)
+sloop>  UI step
+I (668783) sloop_ui: 页面构建 page=STEP(2) 池增量=21744B 预算=23040B 池剩余=27408B 耗时=29ms
+I (668793) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=32ms
+UI page=step (2)
+sloop>  UI device
+I (669083) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27792B 耗时=2ms
+I (669083) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=6ms
+UI page=device (19)
+sloop>  UI step
+I (669343) sloop_ui: 页面构建 page=STEP(2) 池增量=21712B 预算=23040B 池剩余=27440B 耗时=28ms
+I (669343) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=32ms
+UI page=step (2)
+sloop>  UI device
+I (669633) sloop_ui: 页面构建 page=DEVICE(19) 池增量=392B 预算=3072B 池剩余=27808B 耗时=3ms
+I (669643) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI step
+I (669893) sloop_ui: 页面构建 page=STEP(2) 池增量=21744B 预算=23040B 池剩余=27412B 耗时=28ms
+I (669893) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=31ms
+UI page=step (2)
+sloop>  UI device
+I (670183) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27808B 耗时=3ms
+I (670193) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI step
+I (670443) sloop_ui: 页面构建 page=STEP(2) 池增量=21780B 预算=23040B 池剩余=27376B 耗时=27ms
+I (670443) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=30ms
+UI page=step (2)
+sloop>  UI device
+I (670733) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27764B 耗时=2ms
+I (670743) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=6ms
+UI page=device (19)
+sloop>  UI step
+I (670993) sloop_ui: 页面构建 page=STEP(2) 池增量=21804B 预算=23040B 池剩余=27348B 耗时=27ms
+I (671003) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=30ms
+UI page=step (2)
+sloop>  UI device
+I (671293) sloop_ui: 页面构建 page=DEVICE(19) 池增量=376B 预算=3072B 池剩余=27748B 耗时=4ms
+I (671293) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI step
+I (671553) sloop_ui: 页面构建 page=STEP(2) 池增量=21704B 预算=23040B 池剩余=27448B 耗时=29ms
+I (671553) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=33ms
+UI page=step (2)
+sloop>  UI device
+I (671843) sloop_ui: 页面构建 page=DEVICE(19) 池增量=380B 预算=3072B 池剩余=27828B 耗时=2ms
+I (671853) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI step
+I (672103) sloop_ui: 页面构建 page=STEP(2) 池增量=21680B 预算=23040B 池剩余=27472B 耗时=29ms
+I (672103) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=32ms
+UI page=step (2)
+sloop>  UI device
+I (672393) sloop_ui: 页面构建 page=DEVICE(19) 池增量=380B 预算=3072B 池剩余=27868B 耗时=2ms
+I (672403) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=8ms
+UI page=device (19)
+sloop>  UI step
+I (672643) sloop_ui: 页面构建 page=STEP(2) 池增量=21720B 预算=23040B 池剩余=27436B 耗时=32ms
+I (672653) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=37ms
+UI page=step (2)
+sloop>  UI device
+I (672953) sloop_ui: 页面构建 page=DEVICE(19) 池增量=380B 预算=3072B 池剩余=27824B 耗时=4ms
+I (672963) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI step
+I (673213) sloop_ui: 页面构建 page=STEP(2) 池增量=21736B 预算=23040B 池剩余=27420B 耗时=27ms
+I (673223) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=31ms
+UI page=step (2)
+sloop>  UI device
+I (673513) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27792B 耗时=2ms
+I (673523) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI step
+I (673773) sloop_ui: 页面构建 page=STEP(2) 池增量=21712B 预算=23040B 池剩余=27444B 耗时=28ms
+I (673773) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=31ms
+UI page=step (2)
+sloop>  UI device
+I (674053) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27832B 耗时=2ms
+I (674063) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=8ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13648 pool_free=49152 pool_total=62800 registered=14 built=1 failed=0 sum_est=124928 reserve=-62128 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=31
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=8
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (674433) sloop_ui: 页面构建 page=STEP(2) 池增量=21704B 预算=23040B 池剩余=27448B 耗时=31ms
+I (674433) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=34ms
+UI page=step (2)
+sloop>  UI device
+I (674743) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27844B 耗时=2ms
+I (674743) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=6ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=34
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=6
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (675113) sloop_ui: 页面构建 page=STEP(2) 池增量=21680B 预算=23040B 池剩余=27468B 耗时=29ms
+I (675113) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=32ms
+UI page=step (2)
+sloop>  UI device
+I (675403) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27860B 耗时=3ms
+I (675413) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=32
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=384 build_ms=7
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=384 build_ms=3
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (675773) sloop_ui: 页面构建 page=STEP(2) 池增量=21736B 预算=23040B 池剩余=27412B 耗时=32ms
+I (675783) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=36ms
+UI page=step (2)
+sloop>  UI device
+I (676073) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27788B 耗时=3ms
+I (676083) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=36
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=9
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=3
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (676453) sloop_ui: 页面构建 page=STEP(2) 池增量=21680B 预算=23040B 池剩余=27468B 耗时=31ms
+I (676463) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=34ms
+UI page=step (2)
+sloop>  UI device
+I (676753) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27860B 耗时=2ms
+I (676753) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=34
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=384 build_ms=7
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=384 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (677133) sloop_ui: 页面构建 page=STEP(2) 池增量=21732B 预算=23040B 池剩余=27416B 耗时=31ms
+I (677133) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=35ms
+UI page=step (2)
+sloop>  UI device
+I (677423) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27796B 耗时=3ms
+I (677433) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=35
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=9
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=3
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (677983) sloop_ui: 页面构建 page=STEP(2) 池增量=21724B 预算=23040B 池剩余=27424B 耗时=27ms
+I (677983) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=30ms
+UI page=step (2)
+sloop>  UI device
+I (678283) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27816B 耗时=2ms
+I (678283) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49144 pool_total=62788 registered=14 built=1 failed=0 sum_est=124928 reserve=-62140 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=30
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=384 build_ms=7
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=384 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (678643) sloop_ui: 页面构建 page=STEP(2) 池增量=21636B 预算=23040B 池剩余=27508B 耗时=31ms
+I (678643) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=35ms
+UI page=step (2)
+sloop>  UI device
+I (678943) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27896B 耗时=3ms
+I (678943) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49144 pool_total=62788 registered=14 built=1 failed=0 sum_est=124928 reserve=-62140 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=35
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=384 build_ms=7
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=384 build_ms=3
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (679313) sloop_ui: 页面构建 page=STEP(2) 池增量=21748B 预算=23040B 池剩余=27396B 耗时=30ms
+I (679323) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=35ms
+UI page=step (2)
+sloop>  UI device
+I (679613) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27780B 耗时=3ms
+I (679623) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=8ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=35
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=8
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=3
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (680073) sloop_ui: 页面构建 page=STEP(2) 池增量=21712B 预算=23040B 池剩余=27436B 耗时=31ms
+I (680073) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=35ms
+UI page=step (2)
+sloop>  UI device
+I (680363) sloop_ui: 页面构建 page=DEVICE(19) 池增量=384B 预算=3072B 池剩余=27832B 耗时=3ms
+I (680373) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=8ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=35
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=384 build_ms=8
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=384 build_ms=3
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI step
+I (680743) sloop_ui: 页面构建 page=STEP(2) 池增量=21652B 预算=23040B 池剩余=27496B 耗时=30ms
+I (680743) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=33ms
+UI page=step (2)
+sloop>  UI device
+I (681033) sloop_ui: 页面构建 page=DEVICE(19) 池增量=388B 预算=3072B 池剩余=27884B 耗时=4ms
+I (681033) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=9ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=33
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=9
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=4
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  # [inject] ② pool_free：热身 2 组后起点 49152 → 逐次 [49148, 49148, 49148, 49148, 49148, 49144, 49144, 49148, 49148, 49148]（10 次 STEP↔DEVICE 往返；判据对池历史敏感，见 DI-71/DI-72）
+# [inject] ② 单次往返最大池下降 4B
+UI
+UI page=device (19)
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=1365 tx=1365 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 rx=1368 tx=1368 drops=0 open_fail=0 info_valid=1 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=677 timeouts=0 stray=0 events_total=0 watch_on=1 mode=local snap_valid=1 snap_stale=0 queue=0 enq=0 acked=0 drop=0 to=0 drop_disconnect=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=1368 tx=1368 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] ③ 前 pings=677（无 console 真值口，仅记录）
+TAP 30 90
+TAP miss 30,90 page=19
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 100 90
+TAP miss 100,90 page=19
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 640 300
+TAP miss 640,300 page=19
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 1200 650
+TAP miss 1200,650 page=19
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 0 72
+TAP miss 0,72 page=19
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 640 719
+TAP miss 640,719 page=19
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=132 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=1371 tx=1371 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 rx=1372 tx=1372 drops=0 open_fail=0 info_valid=1 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=678 timeouts=0 stray=0 events_total=0 watch_on=1 mode=local snap_valid=1 snap_stale=0 queue=0 enq=0 acked=0 drop=0 to=0 drop_disconnect=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=1374 tx=1374 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] ③ 后 pings=678（无 console 真值口，仅记录）
+UI
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=13644 pool_free=49148 pool_total=62792 registered=14 built=1 failed=0 sum_est=124928 reserve=-62136 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=33
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=388 build_ms=9
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=4
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI system
+I (684263) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5516B 预算=10240B 池剩余=43632B 耗时=9ms
+I (684263) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 组内首建耗时=12ms
+UI page=system (14)
+sloop>  UI MEM
+UI MEM pool_used=18448 pool_free=43860 pool_total=62308 registered=14 built=2 failed=0 sum_est=124928 reserve=-62620 group=SYS lvgl_stack_free=5372
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=15
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=32256 sum_delta=0 build_ms=33
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=2 sum_est=13312 sum_delta=5904 build_ms=12
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=unbuilt est=23040 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5516 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=388 build_ms=4
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI device
+UI page=device (19)
+sloop>  UI Device
+UI page=device (19)
+sloop>  UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 rx=1377 tx=1377 drops=0 open_fail=0 info_valid=1 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=680 timeouts=0 stray=0 events_total=0 watch_on=1 mode=local snap_valid=1 snap_stale=0 queue=0 enq=0 acked=0 drop=0 to=0 drop_disconnect=0
+sloop>  UI TAB SYS
+UI TAB SYS page=device (19)
+sloop>  UI SUB 1
+UI SUB 1 page=device (19)
+sloop>  UI SUB 2
+UI ERR sub 2
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI
+UI page=device (19)
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-device-20261203-220324-device.png
+SCR
+I (685873) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=60 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  UI play
+I (704593) sloop_ui: 页面构建 page=PLAY(0) 池增量=2452B 预算=3072B 池剩余=41408B 耗时=5ms
+I (704603) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+UI page=play (0)
+sloop>  STORE LIVEHASH
+LIVEHASH 301767D8
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=301767D8 autosave_writes=19 last_xrun=0 last_save_ms=70
+sloop>  # [inject] 场景 device 结束 failures=0
+STORE LIVEHASH
+LIVEHASH 301767D8
+sloop>  

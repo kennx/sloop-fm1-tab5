@@ -1,0 +1,19 @@
+# 2026-12-03 21:50:28 clean boot after flash (esptool hard_reset, no flash write)
+I (1457) app_init: App version:      879d192
+I (1463) main_task: Started on CPU0
+sloop>  I (4293) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 字节在 PSRAM）: internal_free 81883 -> 81527 字节
+I (4313) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 81439 字节
+I (4523) sloop_tab5: main stack hwm=612 bytes
+I (5703) fm1_state: 初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0
+I (4523) sloop_tab5: main stack hwm=612 bytes
+I (5703) fm1_state: 初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0
+post: ENG MEM internal_free=74463 internal_min=73876 psram_free=29914104 psram_min=29914104
+post: FM1 STATUS
+post: FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=35 tx=35 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+post: SYNC MODE
+post: SYNC MODE mode=local valid=1 stale=0 queue=0
+post: UI page=play (0)
+post: LIVEHASH 301767D8
+crash_signatures=[]
+App version=OK 879d192 (expected 879d192)
+main stack hwm=612 (gate >= 512)

@@ -1,0 +1,9 @@
+STORE LIVEHASH
+LIVEHASH C2A8AC73
+sloop>  ENG MEM
+ENG MEM internal_free=73979 internal_min=73812 psram_free=29913904 psram_min=29913904
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=C2A8AC73 autosave_writes=1 last_xrun=0 last_save_ms=70
+sloop>  

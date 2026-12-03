@@ -2,6 +2,17 @@
 
 > 上游蓝本：Sloop Go 1.8.0 的 `DeviceController` / `DeviceState`（`docs/research/sloop-fm1-go.md` §3）与编辑器协议 v12（`docs/research/editor-protocol.md`，权威 = 上游 `web/EDITOR_PROTOCOL.md`）。
 > 总设计：`docs/superpowers/specs/2026-11-26-phase5-sloop-go-alignment-design.md` §5.4/§6「5C」。整理日期：2026-12-03。
+> **交付记录（2026-12-03，5C 收口，机器侧）**：本规格已落地——5C-1 / 5C-2 / 5C-3 各已合回 `dev`（`ed67794` / `a456497` / `879d192`），
+> 收口报告 `docs/dev/closeout-phase5c.md`，受测固件 **`879d192`**（十三条场景 5,628 PASS / 0 FAIL、矩阵 27 PASS + 1 SKIP、182/182 ×2）。
+> 交付 = `fm1_ctrl`（§3.2）+ `fm1_state`（§3.4）+ `fm1_sync` 与 `state_apply` 执行端分派（§3.3，映射表 = ADR-014 附录 A）
+> + `sloop_ui/src/view.c` 页面覆盖层 + 三个模式入口（Device 页按钮 / `Sym+enter` / Device 页 ENTER）+ `sync.sh`（第十三条场景）
+> + console `SYNC STATS/FLUSH/HOLD/ENQUE/MODE/SNAP/LIVE/LOAD/RELOAD`、`FM1 TRACKMIX/TRACKDUMP`、`ENG OUT`。
+> 与规格的出入：初载是 **10 次请求**（DUMP → 四轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE；DI-77 之后不再按选中轨提示跳轨）；
+> 合并窗口 = **队尾一个待发项**（§3.2 的「队尾窗口」）；LIVE 轮询落在 `fm1_state` 自己的工作壳任务（§8 第二项），链路事件直达该任务；
+> `state_apply` 返回 `bool`、执行端经 `state_set_executor()` 注入；冻结用新增的 `sloop_core_output_mute()`（不走 codec 静音——5E 的 FM-1
+> 音频走同一 codec）；solo 走 LIVE op 2 层 6 键（切换型不重试，协议没有 solo 的绝对写）；`CMD_SETTINGS_SET` 在联动下**本地生效**
+> （Tab5 自身设置，不是 FM-1 工程编辑）。§8 第四项的「未覆盖命令」= 拒绝并提示（ADR-014 A.2）。
+> **保留**：30 分钟 soak 已 PASS（第二次；首次因池往返单次下降 132B>128B 判红，同条件重跑通过）；操作员路径（DI-76 / DI-78，`sync.sh` ⑦ 三段 WAITING_OPERATOR）、DI-80、DI-79 未闭合。
 
 ## 1. 目标与非目标
 

@@ -1,0 +1,9 @@
+# 2026-12-03 23:13:21 post-run readings (after sweep + matrix + selftest-heap); read-only
+LIVEHASH 5FB1EDD1
+ENG MEM internal_free=74027 internal_min=73440 psram_free=29914104 psram_min=29193204
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=677 tx=677 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+SYNC MODE mode=local valid=1 stale=0 queue=0
+UI page=play (0)
+ENG SNAP playing=0 bpm=90 sel=0 pos=0,0,0,0
+# entry run1-entry.txt: LIVEHASH=301767D8 SYNC MODE=local
+# verdict: LIVEHASH != entry (301767D8); SYNC MODE == local

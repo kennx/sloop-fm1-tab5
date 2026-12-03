@@ -1,0 +1,10 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 301767D8
+sloop>  ENG MEM
+ENG MEM internal_free=74467 internal_min=74056 psram_free=29914104 psram_min=29914104
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=71 tx=71 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
