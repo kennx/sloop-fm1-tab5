@@ -1,0 +1,12 @@
+sound rc=0
+mixer rc=0
+device rc=0
+nav rc=0
+params rc=0
+store rc=0
+song rc=0
+sys rc=0
+sequence rc=0
+synth rc=0
+step_edit rc=0
+transport rc=0

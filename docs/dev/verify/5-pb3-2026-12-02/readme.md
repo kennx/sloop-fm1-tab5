@@ -9,7 +9,9 @@
 > **Task 5b 范围**（§3，2026-12-03）：在 DI-74 修复固件（`631030b`，HEAD `2f6444a`）上重跑 Task 5a 的全矩阵；§1/§2 保留为修复前的历史记录。
 > **Task 6 范围**（§4，2026-12-03）：整分支终审修复波——`main` 栈余量回归守卫（固件 `241fbda`）、DI-74 排查口径的注释/注记更正（`e454645`）、门禁状态与处置说明同步；§1/§2 保留为修复前的历史记录。
 > **Task 7 范围**（§5，2026-12-03）：FM-1 **未接**条件的修复波——首跑 `device.sh` 114/32 的两个根因（固件投影携带陈旧 INFO 字段 `65616ab`、`-` 行像素探针 `9ce6688`）与复核（`device.sh` 148/0、矩阵 `device-no-link` PASS）。
-> **30 分钟 soak 不在本任务范围**（编排侧明文排除）。
+> **Task 9 范围**（§6，2026-12-03）：最终固件 `152f00c`（= `9ce6688` 的 `firmware/`+`scripts/`，其后只有证据与 docs）的 **FM-1 已接条件全矩阵**——合并前最后一道门禁。
+> FM-1 全程接在 USB-A（`link=ready`、proto 12）。Task 8（收口 soak，FM-1 未接）的结果见 `task-8-soak-*` 与收口报告 §2。
+> **30 分钟 soak 不在本任务范围**（编排侧明文排除；已由 Task 8 完成）。
 
 ## 1. DI-74：「传输停摆」实为设备崩溃重启（根因修正，固件未修）
 
@@ -353,3 +355,87 @@ addr2line（ELF `6f1b518-dirty`）：`0x4ff0a66c panic_abort`、`0x4ff0a61e esp_
 | `device-connected` | SKIP | SKIP（**未验证**） | 需接回 FM-1 的操作员步；已接读数见 §3–§4（固件改动对已接投影无影响：`info.valid` 时的拷贝路径不变） |
 | 人眼目检 | — | **OPEN** | 执行 agent 无图像输入能力；两帧只做脚本像素锚点 |
 | 30 分钟 soak | 不跑 | 未跑 | 编排侧明文排除 |
+
+## 6. Task 9：最终固件的 FM-1 已接条件全矩阵（固件 HEAD `152f00c`，2026-12-03）
+
+> 范围：合并前最后一道门禁——最终固件此前只在 FM-1 **未接**条件下跑过（§5），已接全矩阵跑在 `2f6444a`（§3）、终审修复波只复跑五条（§4）。
+> 受测二进制 = `152f00c`（`9ce6688` 之后只有证据与 docs：`git diff 9ce6688..152f00c -- firmware/ scripts/` 为空；`App version: 152f00c`，无 `-dirty`；ELF SHA256 `12e964871…`）。
+> **FM-1 全程接在 USB-A**（`FM1 STATUS link=ready … proto=12`，未拔插、未操作）。顺序：构建 ×3 → host 八套 + 离线五项 → 烧录 → 硬复位抓启动日志 →
+> **硬复位 + 30s，`sound` 首跑** → 其余十一条同一次开机 → 全矩阵 → `selftest-heap` → 硬复位取收尾自证。不在范围：30 分钟 soak（Task 8 已跑）、`fm1-smoke.py` 真机步骤（编排 + 操作员）。
+> **入口状态注意**：本任务的设备入口 = Task 8 soak 的出口（DI-75）：`LIVEHASH 60F6F1F0`、**sel=1**（含 soak 写入的非规范步 / 锁 / 鼓 lane 内容），不是 §3–§5 的 `2DC52C3F`。
+
+### 6.1 门禁 → 命令 → 证据 → 结果
+
+| 门禁 | 命令 | 证据 | 结果 |
+|---|---|---|---|
+| 固件构建 | `scripts/build.sh --clean && scripts/build.sh && scripts/build.sh`（先 `rm sdkconfig` 让其从 defaults 重生成） | `task-9-build.txt`、`task-9-build{1,2,3}.log` | ✅ rc 0/0/0；编译警告 **0/0/0**；pass 1 仅 §5.5 豁免的 kconfig 提示对（build.cmake:631 + project.cmake:765），passes 2/3 **0 提示**；重生成的 `sdkconfig` 与开工副本 **逐字节相同**，`CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（L1609）+ 别名 `CONFIG_MAIN_TASK_STACK_SIZE=4096`（L3480）；`project_version` / ELF 内 `152f00c`（无 `-dirty`） |
+| host 八套 | `scripts/{host,state,knob,sound,seq,synth,editor-proto,usb-fm1}-test.sh` | `task-9-host-summary.txt`、`task-9-<suite>-test.log` | ✅ 8/8 rc 0：host `ALL HOST TESTS PASSED (subset)`（182 golden 0 changed / 0 gone、CPU 超预算 0）、state **49 passed / 0 failed**、knob 16/16、sound 4/4、seq(persist) PASS、synth PASS、editor-proto **6/6**、usb-fm1 **5/5** |
+| 离线自测 | `soak-selftest.py`、`screenshot.py --selftest`、`screenshot_matrix.py --selftest`、`inject/snapshot-selftest.py`、`fm1-smoke.py --selftest` | `task-9-{soak,screenshot,matrix,snapshot,fm1-smoke}-selftest.log` | ✅ 5/5 rc 0；matrix selftest `MATRIX 28 条目 / 14 页`（`fm1-smoke.py` 只跑 `--selftest`，真机步骤不在本任务） |
+| 烧录 / 启动 | `scripts/flash.sh /dev/ttyACM0`；硬复位抓启动日志 | `task-9-flash.log`、`task-9-boot.log`、`task-9-boot-readings.txt` | ✅ **3× `Hash of data verified`**；`App version: 152f00c`、ELF SHA256 `12e964871…`、`UI 就绪: 14 页注册/1 已建`；**`main stack hwm=612 bytes`（≥512）**；fatal/abort/backtrace/Guru/stack overflow **0**；开机后 `FM1 STATUS link=ready … proto=12` |
+| 注入场景 ×12（复位锚定顺序） | 硬复位 + 30s → `bash scripts/inject/<name>.sh /dev/ttyACM0`（顺序见 6.2） | `task-9-sweep-entry.txt`、`task-9-sweep-summary.txt`、`task-9-sweep-rc.txt`、`task-9-<name>-{stdout,transcript}.log` | ✅ **12/12 rc 0、0 FAIL、崩溃签名 0、无池 flake（无需复跑）**：首轮合计 **5,559 PASS / 0 FAIL / 1 WARN**；runner 级 LIVEHASH 入口==出口 **11/12**（`store` 为 DI-68 WARN：入口 `60F6F1F0` → 出口 `2533129E`，见 6.3）；其后十条以 `2533129E` 入口==出口 |
+| 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | `task-9-matrix-stdout.log`、`task-9-matrix-full-transcript.log`、`task-9-matrix-full/` | ✅ rc 0：**27/28 条目 PASS / 0 FAIL、锚点 143、复位重试 0**（424 PASS）；**`device-connected` PASS（8 锚点）**、`device-no-link` **大声 SKIP**（`needs link=none（got ready: FM-1 attached）`，CSV `verdict=SKIP`，**不是通过**）；逐条目 `LIVEHASH 2DC52C3F == 归一起点`，收口 `LIVEHASH 2533129E == 起点`、autosave 回 on、联系表 10 张；见 6.4 |
+| 自检堆 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `task-9-selftest-heap.txt`、`task-9-selftest-heap-transcript.log` | ✅ rc 0（323s）：**182/182 ×2**，Δ=260/44B，`internal_min` 最低 **74,640B**（≥61,440）；见 6.5 |
+| 收尾自证 | 硬复位 + 30s → `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` / `STORE SETTINGS INFO` / `ENG SNAP` / `STATE SNAP` / `STORE PROJ LIST` / `STORE PRESET LIST` / `UI MEM` | `task-9-restore.txt`、`task-9-restore-transcript.log` | ⚠️ `LIVEHASH 2533129E`（sel=1）**≠ 入口 `60F6F1F0`**（差异 = `store` 的 DI-68 漂移，见 6.3）；其余全部回到入口值：autosave on（`autosave_hash=2533129E autosave_writes=0`）、palette=0 `dirty=0`、四工程槽 EMPTY、32 预置槽 EMPTY、14 页仅 PLAY 已建、FM-1 ready；串口已释放；见 6.6 |
+| 已排除 | `soak.py --duration 1800`；`fm1-smoke.py` 真机步骤 | — | 编排侧明文排除（soak 见 Task 8；冒烟由编排 + 操作员执行） |
+
+### 6.2 执行顺序（照流水）
+
+1. 备份并删除 `sdkconfig` → `build.sh --clean` → `build.sh` ×2（rc 0/0/0）→ 烧录（3× Hash verified）→ 硬复位抓启动日志（`App version: 152f00c`、`main stack hwm=612`）。
+2. host 八套 + 离线五项（13/13 rc 0）。
+3. **硬复位 + 30s**（07:19:06），入口读数（`task-9-sweep-entry.txt`）：`LIVEHASH 60F6F1F0`、`ENG SNAP sel=1`、`ENG MEM internal_free=75835 internal_min=74844`、`FM1 STATUS link=ready … proto=12`、`PRESET COUNT used=0`。
+4. `sound` → `mixer` → `device` → `nav` → `params` → `store` → `song` → `sys` → `sequence` → `synth` → `step_edit` → `transport`（07:19:42–08:16:50，**同一次开机、无复位、无崩溃**）。
+5. 全矩阵（08:17:21–08:28:30）→ `selftest-heap`（08:28:56 起 323s）→ 硬复位 + 30s 取收尾自证。
+
+### 6.3 逐场景（runner 级入口/出口 LIVEHASH）
+
+| 场景 | rc | PASS | FAIL | WARN | LIVEHASH 入口 → 出口 | 备注 |
+|---|---|---|---|---|---|---|
+| `sound` | 0 | 430 | 0 | 0 | `60F6F1F0 → 60F6F1F0` | ⑪ SOUND↔STEP 10 次往返 `42032 → 41920（Δ=−112B）`，单次最大下降 72B；首跑通过 |
+| `mixer` | 0 | 308 | 0 | 0 | `60F6F1F0 → 60F6F1F0` | ⑧ STEP↔MIXER 10 次往返 `41896 → 41824（Δ=−72B）`，单次最大下降 80B；首跑通过（无 DI-72 flake） |
+| `device` | 0 | 149 | 0 | 0 | `60F6F1F0 → 60F6F1F0` | FM-1 已接分支（`UI DEVICE` 投影 == `FM1 STATUS/INFO/EVENTS`）；② STEP↔DEVICE ×10 `49164 → 49168（Δ=+4B）`；④ 像素锚点全中（CONNECTED 行 246、product 275、iface 435、version 355、proto 859、升级行缺席） |
+| `nav` | 0 | 561 | 0 | 0 | `60F6F1F0 → 60F6F1F0` | |
+| `params` | 0 | 402 | 0 | 0 | `60F6F1F0 → 60F6F1F0` | |
+| `store` | 0 | 937 | 0 | **1** | `60F6F1F0 → 2533129E`（**DI-68 WARN**） | 断言全过、⑨ 通过；runner 级 WARN = `LIVEHASH 残余漂移（DI-68）：入口 60F6F1F0 != 出口 2533129E`。**原因**：入口工程是 Task 8 soak 的出口（DI-75：soak 写过非规范步 / 锁 / 鼓 lane），而 store ⑭ 的旧格式 fixture LOAD 会整份替换步内容、DI-68 没有通用的写回通道 ⇒ soak 写入的步内容回不去（§3 的入口 `2DC52C3F` 是规范内容，故 5b 无 WARN） |
+| `song` | 0 | 359 | 0 | 0 | `2533129E → 2533129E` | |
+| `sys` | 0 | 361 | 0 | 0 | `2533129E → 2533129E` | ③ `color-green` 帧通过；`AUD VOL 70` 之后无崩溃（DI-74 修复点）；transcript `scr-wait` 注记 14 条 |
+| `sequence` | 0 | 573 | 0 | 0 | `2533129E → 2533129E` | |
+| `synth` | 0 | 820 | 0 | 0 | `2533129E → 2533129E` | |
+| `step_edit` | 0 | 336 | 0 | 0 | `2533129E → 2533129E` | |
+| `transport` | 0 | 323 | 0 | 0 | `2533129E → 2533129E` | |
+
+- 十二条合计 **5,559 PASS / 0 FAIL / 1 WARN**（与 §3 复跑后的总数相同）；`RETRY` 0；十二条 transcript 崩溃签名（`Rebooting`/`rst:0xc`/`stack overflow`/Guru）均 **0**（`sys` 的 6 次复位是场景自身的 esptool 硬复位步骤，设计内）。
+- 三处池往返判据（DI-71/72 口径）首跑全部通过：sound ⑪ −112B、mixer ⑧ −72B、device ② +4B——**本轮未触发 flake、未复跑**；不据此宣称门禁稳定（DI-72 原文）。
+- PASS 数与 §3（`2f6444a`）逐条相同（sound 430 / mixer 308 / device 149 / nav 561 / params 402 / store 937 / song 359 / sys 361 / sequence 573 / synth 820 / step_edit 336 / transport 323）。
+
+### 6.4 截屏矩阵（`task-9-matrix-stdout.log`、`task-9-matrix-full-transcript.log`、`task-9-matrix-full/`）
+
+- **rc 0**：27/28 条目 PASS / 0 FAIL、**锚点 143 个**、**截屏复位重试 0**、424 PASS；逐条目 `LIVEHASH 2DC52C3F == 归一起点`（矩阵括号把选轨归一到 0——即出口工程在 sel=0 时与 §3 的入口 `2DC52C3F` 同 hash），收口 `LIVEHASH 2533129E == 起点`、autosave 回 on。
+- **`device-connected` PASS**：落地页 19、8 锚点全中（页签两枚、色点、CONNECTED 行 accent 246 ≥80、proto 行 text 859 ≥40、TAB5 行 text_dim 606 ≥40、升级行 error 缺席 0）。
+- **`device-no-link` = SKIP**（`[SKIP] device-no-link: needs link=none（got ready: FM-1 attached） — 条目未验证（硬件前提不满足；不是通过）`，CSV `verdict=SKIP`、anchors 0）。该条目在未接条件下的 PASS 读数见 §5（同一 `firmware/`）。
+- `system-selftest`（SELFTEST chip 路径）完整通过；27 张 PNG + 10 张联系表 + `matrix.csv`/`matrix.log` 已晋升。人眼读图仍 OPEN。
+
+### 6.5 自检堆（`task-9-selftest-heap.txt`、`task-9-selftest-heap-transcript.log`）
+
+- ✅ rc 0（323s）：run1 `before=75795 after=75535 delta=260`、run2 `before=75535 after=75491 delta=44`（门限 ≤1,024B）；
+  两次均 `ENG SELFTEST cases=182 identical=182 mismatch=0 health_fail=0 checks=7 check_fail=0 result=PASS`（**182/182 ×2**）。
+- 观测到的 `internal_min` 最低 **74,640B**（≥61,440，余量约 12.9KB）；开机 `internal_free=75855`，收尾 `75491`。
+
+### 6.6 收尾状态（硬复位 + 30s 后；`task-9-restore.txt`、`task-9-restore-transcript.log`）
+
+- `LIVEHASH 2533129E`；`STORE STATS … autosave=1 autosave_hash=2533129E autosave_writes=0`；`ENG SNAP playing=0 bpm=132 sel=1`；`STATE SNAP page=0 … selected_track=1 … set_palette=0 set_dirty=0`。
+- `ENG MEM internal_free=75835 internal_min=74844`；`FM1 STATUS link=ready … proto=12`（FM-1 全程未拔插）。
+- `STORE SETTINGS INFO palette=0 … dirty=0`；`STORE PROJ LIST` 四槽 EMPTY；`PRESET COUNT used=0 total=32`；`UI MEM registered=14 built=1 sum_est=124928`。串口已释放（`fuser /dev/ttyACM0` 空）。
+- **⚠️ 入口工程未还原**：入口 `60F6F1F0`（Task 8 soak 的出口，sel=1，含 soak 写入的步内容）→ 出口 `2533129E`（sel=1）。差异只来自 `store` 的 DI-68 漂移（6.3）；
+  入口工程只存在于 autosave、没有任何槽 / 快照保存它，**无法 LOAD 回去**。出口工程在选轨归 0 时 hash = `2DC52C3F`（矩阵归一起点），即 §3–§5 的规范入口内容。
+  **下次以本设备为入口的任务须知：入口工程现为 `2533129E`（sel=1）。**
+
+### 6.7 与任务口径的偏差与仍开放项
+
+| 项 | 任务口径 | 本轮实际 | 说明 |
+|---|---|---|---|
+| 池 flake | sound ⑪ / mixer ⑧ / device ② 若 flake 则同顺序复跑一次并报两轮 | 未触发（−112B / −72B / +4B 首跑通过） | 无复跑读数 |
+| `store` | 0 FAIL；DI-68 WARN 允许 | 937/0/1 WARN，rc 0 | WARN 的来由 = 入口为 soak 出口（DI-75 × DI-68），见 6.3 |
+| 入口状态 | 留在入口 | **工程 `60F6F1F0` → `2533129E`**（仅 store DI-68 漂移）；其余入口值全部还原 | §6.6；不可还原 |
+| `device-no-link` | SKIP，未验证 | SKIP | FM-1 已接 ⇒ 未验证（不是通过）；未接读数见 §5 |
+| 人眼目检 | — | **OPEN** | 全部截屏只做脚本像素锚点 |
+| 30 分钟 soak / `fm1-smoke.py` | 不跑 | 未跑 | 编排侧明文排除 |

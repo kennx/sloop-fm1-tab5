@@ -2,13 +2,15 @@
 
 > 分支 `feat/phase5b3`（从 `dev` `4a0c4cc` 拉出；**未合 `dev` / `main`**，合并由编排执行）。设备 Tab5 `/dev/ttyACM0`，
 > ESP-IDF 5.5.5，target `esp32p4`。
-> **状态：机器侧完成（2026-12-03），附两条保留**——① 30 分钟 soak ✅ PASS（最终固件 `9ce6688`、FM-1 未接：1801s / 31 采样、
-> `xrun=0`、窗口化占空比最大 13.35%、无 panic/WDT），但 **soak 会改动工作工程**（入口 `2DC52C3F` → 出口 `60F6F1F0`、`autosave_writes=1`，见 DI-75）；② 最终固件 `9ce6688` **尚未在 FM-1 已接条件下复验**（需操作员插回 FM-1，§2.1）。
-> 已接条件的全矩阵跑在 `2f6444a`（DI-74 修复固件）上，终审修复波 `241fbda` 只复跑了受影响的五条场景。
-> 证据：`docs/dev/verify/5-pb3-2026-12-02/`（`readme.md` §3 = 已接全矩阵、§4 = 终审修复波、§5 = 未接修复波）、
+> **状态：机器侧完成（2026-12-03），附一条保留**——① 30 分钟 soak ✅ PASS（最终固件 `9ce6688`、FM-1 未接：1801s / 31 采样、
+> `xrun=0`、窗口化占空比最大 13.35%、无 panic/WDT），但 **soak 会改动工作工程**（入口 `2DC52C3F` → 出口 `60F6F1F0`、`autosave_writes=1`，见 DI-75）。
+> ② 最终固件的 **FM-1 已接条件复验 ✅ 已完成（Task 9，2026-12-03，固件 `152f00c` = `9ce6688` 的 `firmware/`+`scripts/`）**：构建 ×3 / 13 项 host + 离线 /
+> 烧录 + 启动 / 十二条场景 **5,559 PASS / 0 FAIL** / 全矩阵 / 182/182 ×2 全部通过（§2.2，readme §6）。
+> 已接条件的全矩阵此前跑在 `2f6444a`（DI-74 修复固件）上，终审修复波 `241fbda` 只复跑了受影响的五条场景；**最终固件的两条件全矩阵见 readme §6（已接）与 §5 + Task 8（未接）**。
+> 证据：`docs/dev/verify/5-pb3-2026-12-02/`（`readme.md` §3 = 已接全矩阵（`2f6444a`）、§4 = 终审修复波、§5 = 未接修复波、§6 = 最终固件已接全矩阵）、
 > `docs/dev/verify/5-pb3-di74-2026-12-03/`（DI-74 根因与修复）、`docs/dev/verification-log.md`。
-> **四项外部门禁仍未闭合**：人眼目检（Device 对照 `screenshots/11.png`；Mixer / Sound 同）、真机手指触摸、
-> 5B-1 遗留的 FM-1 冒烟步骤 5–7、`9ce6688` 的已接条件复验。
+> **三项外部门禁仍未闭合**：人眼目检（Device 对照 `screenshots/11.png`；Mixer / Sound 同）、真机手指触摸、
+> 5B-1 遗留的 FM-1 冒烟步骤 5–7。
 
 ## 1. 做成了什么
 
@@ -25,6 +27,8 @@
 | Task 4 | 文档同步：`firmware-map` / `scripts` / `verification-gates` / `console-and-injection`、AGENTS §3/§5.1/§5.3/§5.4.1/§5.5、ADR-008 Device 段、012、路线图 |
 | Task 5 | 设备全矩阵：Task 5a（已接，暴露 DI-74）→ DI-74 根因与修复 → Task 5b（修复后已接全矩阵）→ 终审修复波 `241fbda` → Task 7（**未接**条件修复波 `65616ab` / `9ce6688`） |
 | Task 6 | 本报告 + 路线图 / 012 / 规格 / 计划 / verification-log 状态 |
+| Task 8 | 收口 soak（最终固件 `9ce6688`、FM-1 未接；`task-8-soak-*`；会改动工程哈希——DI-75） |
+| Task 9 | 最终固件 `152f00c` 的 **FM-1 已接条件全矩阵**（合并前最后一道门禁；`task-9-*`，readme §6）：构建 ×3 / 13 项 host + 离线 / 烧录 + 启动 / 十二条场景 / 全矩阵 / heap / 收尾自证 |
 
 交付面的关键事实：
 
@@ -33,7 +37,8 @@
   （≥4,096，同组同路径下比 `SEQ → SYSTEM` 更宽裕）。
 - **投影语义**：INFO 八字段（`version/nengines/p_count/g_count/nstep/pe0/ntrk/proto`）**只在 `info.valid` 时拷入，否则全零**——
   与 `FM1 INFO` 同义。这是 Task 7 修的缺陷（§4 第 1 条）：断链后会话层只清 `valid`、保留旧结构体，首版 provider 无条件拷贝。
-- **两种链路条件各有真机证据**：`device.sh` 已接 **149 PASS / 0 FAIL**（`2f6444a` / `241fbda`）、未接 **148 PASS / 0 FAIL**
+  Task 9 在已接条件下复验：`UI DEVICE` 投影仍逐字段 == `FM1 STATUS/INFO/EVENTS`（`device.sh` 149/0）。
+- **两种链路条件各有真机证据，且都有最终固件的读数**：`device.sh` 已接 **149 PASS / 0 FAIL**（`2f6444a` / `241fbda` / **`152f00c`**）、未接 **148 PASS / 0 FAIL**
   （`9ce6688`，首跑 114/32）；矩阵 `device-connected` PASS（8 锚点，已接）/ `device-no-link` PASS（11 锚点，未接），
   各自在对方条件下 SKIP。
 - **`UI DEVICE` 靠精确大小写区分**：`UI DEVICE` 是只读口，`UI Device` / `UI device` 都是切页（console 其余部分不分大小写）。
@@ -47,11 +52,13 @@
 |---|---|---|
 | `2f6444a` | = `631030b` 的 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（DI-74 修复） | **已接条件全矩阵**：clean 构建 ×3、13 项 host / 离线、烧录、十二条场景、矩阵、heap（readme §3） |
 | `241fbda` | + 启动日志 `main stack hwm=` 回归守卫（`main.c` 一行日志 + `page_device.c` 两处注释） | 已接条件**部分**复验：构建 ×2、离线五项、`sys` / `sequence` ×2 / `synth` ×2 / `device`（readme §4）；其余七条场景与矩阵未重跑 |
-| `9ce6688`（最终） | = `65616ab` 的 provider 修复（`info.valid` 为假时不拷 INFO 字段）+ `9ce6688` 的脚本修复（`-` 行墨量带） | **未接条件**：`device.sh` 148/0、矩阵 `--pages device`、离线四项（readme §5）；**已接条件一行未跑** |
+| `9ce6688`（固件终版） | = `65616ab` 的 provider 修复（`info.valid` 为假时不拷 INFO 字段）+ `9ce6688` 的脚本修复（`-` 行墨量带） | **未接条件**：`device.sh` 148/0、矩阵 `--pages device`、离线四项（readme §5）；30 分钟 soak PASS（Task 8，readme 外的 `task-8-soak-*`） |
+| `152f00c`（最终 HEAD，docs-only） | = `9ce6688` 的 `firmware/`+`scripts/`（`git diff 9ce6688..152f00c -- firmware/ scripts/` 为空）；`App version: 152f00c` | **已接条件全矩阵（Task 9，readme §6）**：clean 构建 ×3、13 项 host / 离线、烧录 + 启动、十二条场景、矩阵、heap、收尾自证 |
 
 `241fbda..9ce6688` 的固件改动只有 `main.c` 的 provider 取值与 `sloop_state.h` 注释，`info.valid` 为真时的拷贝路径不变——
-按代码已接分支应不受影响，但**这是推断不是证据**。已接条件在 `9ce6688` 上的复验（至少 `device.sh` + 矩阵 `--pages device`；
-建议整轮十二条 + 矩阵 + heap）待操作员插回 FM-1 后补，结果回填本节与 verification-log。
+Task 9 已把这条推断换成证据：最终固件 `152f00c` 在 FM-1 已接条件下跑完整轮（构建 ×3 / 13 项 host + 离线 / 烧录 + 启动 /
+十二条场景 **5,559 PASS / 0 FAIL** / 全矩阵 / heap），与 §2.2 的 `2f6444a` 读数逐条相同（`store` 多一条 DI-68 WARN，来由是入口为 soak 出口）。
+结果登记于 §2.2「最终固件已接条件复验」行、readme §6 与 verification-log（2026-12-03 Task 9 六行）。
 
 ### 2.2 门禁表
 
@@ -69,7 +76,7 @@
 | 入口还原 | 复位后 `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` / `UI MEM` | `task-5b-restore.txt`、`task-6-restore.txt`、`task-7-fix-restore.txt` | ✅ `2DC52C3F`（= sweep 入口）、autosave on、palette=0、四工程槽与 32 预置槽 EMPTY、14 页仅 PLAY 已建、`set_dirty=0` |
 | 阶段收口 soak（固件 `9ce6688`，FM-1 未接，硬复位 + 30s） | `soak.py --duration 1800 --interval 60` | `task-8-soak-{stdout,transcript,summary,boot,entry,reset,restore}.*` | **✅ PASS（固件 `9ce6688`、FM-1 未接；1801s/31 采样，堆 76,147→75,903B，xrun=0，窗口化占空比最大 13.35%，无 panic/WDT；证据 `5-pb3-2026-12-02/task-8-soak-*`）** |
 | 入口还原（soak 后） | soak 结束后读 `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` | `task-8-soak-restore.txt` | ⚠️ 出口 `LIVEHASH 60F6F1F0` ≠ 入口 `2DC52C3F`（soak 自身改动工程，`autosave_writes=1`、`autosave_hash=60F6F1F0`）；FM-1 仍 `link=none`；`internal_free=75,931 / min 74,732`——soak 不保证入口==出口，见 DI-75 |
-| `9ce6688` 已接条件复验 | 插回 FM-1 → `device.sh` + 矩阵 `--pages device`（建议整轮） | **待填** | ⏳ 待操作员；见 §2.1 |
+| 最终固件已接条件复验（**FM-1 已接**，固件 `152f00c`；Task 9，2026-12-03） | `rm sdkconfig` → `build.sh --clean && build.sh && build.sh` → host 八套 + 离线五项 → `flash.sh` → 硬复位抓启动日志 → 硬复位 + 30s → 十二条场景（`sound` 首跑）→ `screenshot_matrix.py` → `selftest-heap.py` → 硬复位 + 30s 收尾自证 | `task-9-build.txt`、`task-9-build{1,2,3}.log`、`task-9-{flash,boot}.log`、`task-9-host-summary.txt`、`task-9-<suite>-test.log`、`task-9-*-selftest.log`、`task-9-sweep-{entry,summary,rc}.txt`、`task-9-<name>-{stdout,transcript}.log`、`task-9-matrix-stdout.log`、`task-9-matrix-full/`、`task-9-selftest-heap.txt`、`task-9-selftest-heap-transcript.log`、`task-9-restore.txt`、`task-9-restore-transcript.log` | ✅ **通过**（readme §6）：构建 rc 0/0/0、编译警告 0/0/0、`App version` == HEAD `152f00c`（无 `-dirty`）、`sdkconfig` 由 defaults 重生成且逐字节相同（`CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`）；13/13 rc 0（state 49/49、matrix selftest 28 条目）；3× `Hash of data verified`、**`main stack hwm=612`**（≥512）；十二条场景 **12/12 rc 0、5,559 PASS / 0 FAIL / 1 WARN、崩溃签名 0、无池 flake**（sound 430 / mixer 308 / device 149 / nav 561 / params 402 / store 937 / song 359 / sys 361 / sequence 573 / synth 820 / step_edit 336 / transport 323），runner 级 LIVEHASH 入口==出口 11/12（`store` 为 DI-68 WARN：`60F6F1F0 → 2533129E`）；矩阵 rc 0：**27/28 PASS / 0 FAIL、锚点 143、复位重试 0**，`device-connected` PASS（8 锚点）、`device-no-link` SKIP（FM-1 已接，**不是通过**）；heap rc 0：**182/182 ×2**、Δ 260/44B、`internal_min` 最低 **74,640B**；收尾 `2533129E`（≠ 入口 `60F6F1F0`，仅 store DI-68 漂移）、autosave on、palette=0、槽全空、FM-1 ready |
 | UI 视觉（机器侧） | 矩阵锚点 + `device.sh` ④ 像素探针 | `task-5b-matrix-full/device-connected.png`、`task-7-fix-matrix-device/device-no-link.png` | ✅ 机器侧通过；**人眼目检仍 OPEN（§7.1）** |
 | 联动协议 | `fm1-smoke.py` | `task-5b-fm1-smoke-selftest.log` rc 0 | ⏳ 5B-3 未触碰 `usb_fm1` / `editor_proto`（分支 diff 为空）；步骤 5–7 仍沿用 5B-1 的「待操作员」 |
 
@@ -81,6 +88,7 @@
 | `mixer` ⑧ STEP↔MIXER ×10 首轮 | `41968 → 41812`（Δ **−156B** > 128B），单次最大下降 80B | **红**，留档 `task-5b-mixer-{stdout,transcript}-run1-fail.log`；与 5B-2 Task 6 读数同签名 |
 | `mixer` ⑧ 同顺序复跑（硬复位 + 30s → `sound` → `mixer`） | `41928 → 41856`（Δ **−72B**） | 通过；两轮读数均入库，**128B 阈值未放宽** |
 | `device` ② STEP↔DEVICE ×10（`241fbda`） | `48544 → 48536`（Δ **−8B**），单次最大下降 8B | 通过；同一判据的第三处（DI-71「参考」已登记） |
+| 最终固件 `152f00c` 已接全轮（Task 9）：`sound` ⑪ / `mixer` ⑧ / `device` ② | `42032 → 41920`（Δ **−112B**，单次最大 72B）/ `41896 → 41824`（Δ **−72B**，单次最大 80B）/ `49164 → 49168`（Δ **+4B**，单次最大 0B） | 三处**首跑通过、未触发 flake、未复跑**；128B 阈值未放宽，不据此宣称稳定（DI-71/72 原文） |
 
 ## 3. 关键读数
 
@@ -91,11 +99,11 @@
 | 页表 | 14 页 / 9 组、`registered=14 sum_est=124928`、SYS `sum_est=13312`（SYSTEM 10,240 + DEVICE 3,072） | `UI MEM`、`run_nav` ⑦、`run_sys` ② |
 | `UI DEVICE`（已接） | 逐字段 == `FM1 STATUS` / `FM1 INFO` / `FM1 EVENTS`（rx/tx 只判区间，其余逐字相等） | `task-5b-device-transcript.log` |
 | `UI DEVICE`（未接） | `info_valid=0 version="" nengines=0 p_count=0 g_count=0 nstep=0 pe0=0 ntrk=0 proto=0 product=- vid=0x0000` | `task-7-fix-device-transcript.log` |
-| 注入场景 | 十二条 **5,559 PASS / 0 FAIL**（复跑后）；终审波 6/6 | `task-5b-sweep-summary.txt`、`task-6-sweep-summary.txt` |
-| 截屏矩阵 | 28 条目 / 14 页；已接 27 PASS + 1 SKIP（143 锚点）；未接 `device-no-link` PASS（11 锚点） | `task-5b-matrix-stdout.log`、`task-7-fix-matrix-device-stdout.log` |
-| 内部堆 | `internal_min` 最低 **74,640B**（≥61,440，余量约 12.9KB）；开机 `internal_free` 82,871B（`2f6444a`）/ 76,403B 收尾 | `task-5b-selftest-heap.txt` |
-| `main` 栈高水位 | **612B**（`241fbda`）/ **644B**（`9ce6688`），守卫 ≥512 | 启动日志 `main stack hwm=` |
-| 设备入口工程 | 阶段开工 `LIVEHASH 8EBCC64B`（sel=1）→ 收口 **`2DC52C3F`**（sel=0） | 见 §8 的如实记录 |
+| 注入场景 | 十二条 **5,559 PASS / 0 FAIL**（复跑后）；终审波 6/6；**最终固件 `152f00c` 已接全轮 5,559 PASS / 0 FAIL / 1 WARN（首跑，`store` DI-68）** | `task-5b-sweep-summary.txt`、`task-6-sweep-summary.txt`、`task-9-sweep-summary.txt` |
+| 截屏矩阵 | 28 条目 / 14 页；已接 27 PASS + 1 SKIP（143 锚点；`2f6444a` 与最终固件 `152f00c` 两轮同数）；未接 `device-no-link` PASS（11 锚点） | `task-5b-matrix-stdout.log`、`task-7-fix-matrix-device-stdout.log`、`task-9-matrix-stdout.log` |
+| 内部堆 | `internal_min` 最低 **74,640B**（≥61,440，余量约 12.9KB；`2f6444a` 与 `152f00c` 两轮同数）；开机 `internal_free` 82,871B（`2f6444a`）/ 76,403B 收尾 | `task-5b-selftest-heap.txt`、`task-9-selftest-heap.txt` |
+| `main` 栈高水位 | **612B**（`241fbda` / **`152f00c`**）/ **644B**（`9ce6688`），守卫 ≥512 | 启动日志 `main stack hwm=` |
+| 设备入口工程 | 阶段开工 `LIVEHASH 8EBCC64B`（sel=1）→ 收口 **`2DC52C3F`**（sel=0）→ soak 出口 `60F6F1F0`（sel=1，DI-75）→ **Task 9 收尾 `2533129E`（sel=1，`store` DI-68 漂移；选轨归 0 时 hash = `2DC52C3F`）** | 见 §8 的如实记录 |
 
 ## 4. 偏差、裁决与修过的硬伤
 
@@ -169,10 +177,10 @@ DI-74 已解决，`deferred-issues.md` 的条目按协议删除。
 
 | 编号 | 一句话 | 对 5B-3 结论的影响 |
 |---|---|---|
-| DI-71 | `sound` ⑪ 的 SOUND↔STEP 池往返对池历史敏感 | 本轮 −112B 通过（贴上限）；复位锚定顺序只降低假红概率 |
-| DI-72 | `mixer` ⑧ 同类敏感性 | **本阶段第三次复现**（−156B，恰在锚定顺序上）；复跑 −72B；阈值未放宽；`device` ② 作为同判据第三处已登记在 DI-71「参考」 |
+| DI-71 | `sound` ⑪ 的 SOUND↔STEP 池往返对池历史敏感 | 本轮 −112B 通过（贴上限）；复位锚定顺序只降低假红概率；Task 9 最终固件 −112B 首跑通过 |
+| DI-72 | `mixer` ⑧ 同类敏感性 | **本阶段第三次复现**（−156B，恰在锚定顺序上）；复跑 −72B；阈值未放宽；`device` ② 作为同判据第三处已登记在 DI-71「参考」；Task 9 最终固件 −72B 首跑通过（未触发） |
 | DI-73 | SOUND 的 Voice 卡首槽 `P_LEVEL` 在鼓轨上是死参数 | 不影响 Device；**不得声称已可用** |
-| DI-68 | `store` 入口恢复缺步 / 锁 / 鼓 lane 的通用写回通道 | 本轮 937/0 无 WARN；入口==出口只证明该固定点幂等 |
+| DI-68 | `store` 入口恢复缺步 / 锁 / 鼓 lane 的通用写回通道 | 5b 937/0 无 WARN（规范入口）；**Task 9 复现**：入口为 soak 出口（含非规范步内容）⇒ 937/0 但 runner WARN `60F6F1F0 → 2533129E`（编排预准）。入口==出口只证明规范固定点幂等 |
 | DI-66 | 部分场景回退缺场景级 `try/finally` | 正常路径不影响；`device.sh` 自身有入口快照 + `try/finally` |
 | DI-2 | `sdkconfig.defaults` 变更不生效（旧 `sdkconfig` 掩盖） | **本阶段新增「修复传播风险」维度**：DI-74 的修复到不了已有构建树（§5） |
 | M1 | Device 升级行判据缺版本前缀，与 `need_upgrade` 不同源 | → 5C（§4 第 4 条） |
@@ -184,7 +192,7 @@ DI-74 已解决，`deferred-issues.md` 的条目按协议删除。
 ### 7.1 截屏人眼目检（**仍未做，5B 的主门禁**）
 
 对象：`docs/dev/verify/5-pb3-2026-12-02/task-5b-matrix-full/device-connected.png`、
-`task-7-fix-matrix-device/device-no-link.png`（= `task-7-fix-device.png`）、`task-5b-matrix-full/sheet-sys.png` / `sheet-all.png`；
+`task-9-matrix-full/device-connected.png`（最终固件 `152f00c`，已接）、`task-7-fix-matrix-device/device-no-link.png`（= `task-7-fix-device.png`）、`task-5b-matrix-full/sheet-sys.png` / `sheet-all.png`；
 对照 `third_party/sloop-fm1-go/screenshots/11.png`（Sloop Go `ConnectScreen.kt`）。同一次目检顺带看 5B-1 / 5B-2 的
 `sound-default` / `mixer-{default,muted,editing}`（对照 `1.png` / `9.png`）。
 
@@ -201,9 +209,11 @@ Device 页无交互（`TAP` 全 miss），本页没有手指项；但 5B-1 / 5B-
 `fm1-smoke.py` 仍是「步骤 1–4 PASS、步骤 5–7 待操作员」（拧旋钮 → 静置 10s 再拧 → 拔线/重插）。5B-3 未触碰 `usb_fm1` /
 `editor_proto`，跑通后末行应为 `FM1 SMOKE PASS 7/7`。未跑 ≠ 通过。
 
-### 7.4 `9ce6688` 的已接条件复验（**本阶段新增**）
+### 7.4 最终固件的已接条件复验（**已闭合，2026-12-03，Task 9**）
 
-见 §2.1。
+✅ 最终固件 `152f00c`（= `9ce6688` 的 `firmware/`+`scripts/`）在 FM-1 已接条件下跑完整轮并通过，结果见 §2.1 / §2.2 与
+readme §6。两条件至此都有最终固件的读数（已接： readme §6；未接：readme §5 + Task 8 soak）。仍开放的外部门禁只剩
+§7.1 人眼目检、§7.2 真机手指触摸、§7.3 FM-1 冒烟步骤 5–7。
 
 ## 8. 集成状态与开发机状态
 
@@ -212,6 +222,10 @@ Device 页无交互（`TAP` 全 miss），本页没有手指项；但 5B-1 / 5B-
 - 受测固件谱系见 §2.1；`git diff 9ce6688..HEAD -- firmware/ scripts/` 为空（其后只有证据与 docs）。
 - 设备收尾（`task-7-fix-restore.txt`，soak 起跑前）：`LIVEHASH 2DC52C3F`、autosave on、palette=0、四工程槽与 32 预置槽
   EMPTY、`UI MEM registered=14 built=1 sum_est=124928`、FM-1 未接。soak 起跑入口：`LIVEHASH 2DC52C3F`、`internal_min` 75,164。
+- **当前设备状态（Task 9 收尾，`task-9-restore.txt`，硬复位 + 30s）**：`LIVEHASH 2533129E`（sel=1）、`autosave_hash=2533129E autosave_writes=0`、
+  palette=0 `dirty=0`、四工程槽与 32 预置槽 EMPTY、`UI MEM registered=14 built=1 sum_est=124928`、`ENG MEM internal_free=75835 internal_min=74844`、
+  **FM-1 仍接在 USB-A（`link=ready`、proto 12，未拔插）**。入口 `60F6F1F0`（soak 出口）经 `store` 的 DI-68 漂移变为 `2533129E`
+  （选轨归 0 时 hash = `2DC52C3F`，即规范入口内容）；**下次以本设备为入口的任务须知入口工程现为 `2533129E`、选轨 1、FM-1 已接**。
 - **一条如实记录**：设备入口工程在本阶段由 `8EBCC64B`（Task 0 基线）变为 **`2DC52C3F`**。Task 5a 的 `store` ⑨ 崩溃让 autosave
   把中途工程固化为 `DB55F464`（入口工程无槽 / 快照可 LOAD 回去），矩阵括号归一选轨后得 `F7B284EA`，DI-74 修复验证轮的
   `store` ⑨（DI-68 WARN）落到 `2DC52C3F`。之后所有场景与矩阵都以 `2DC52C3F` 为入口且入口==出口。下次以本设备为入口的任务须知。
@@ -241,4 +255,4 @@ Device 页无交互（`TAP` 全 miss），本页没有手指项；但 5B-1 / 5B-
   struct 拷贝、无阻塞——5C 在状态锁内追加读队列深度 / 在飞状态时沿用同一约束。
 - harness：`device.sh` 的「真值 → 投影 → 真值夹逼」与「按链路条件分支断言」是双模式场景的模板（5C 要多一个模式维度）；
   `fm1-smoke.py --selftest` 与 `snapshot-selftest.py` 已钉住投影对照。
-- 5C 开工前的外部前置仍是 §7：人眼目检、FM-1 冒烟 5–7、`9ce6688` 已接复验。
+- 5C 开工前的外部前置仍是 §7：人眼目检、真机触摸、FM-1 冒烟 5–7（最终固件的已接条件复验已由 Task 9 闭合）。

@@ -1,0 +1,17 @@
+# 5B-3 Task 9 构建（最终固件已接条件复验；HEAD 152f00c = docs-only on top of 9ce6688；工作树无 tracked 改动；
+#   firmware/ + scripts/ 相对 9ce6688 无改动：git diff 9ce6688..152f00c -- firmware/ scripts/ 为空）
+git describe: 152f00c（无 -dirty）
+project_description.json project_version: 152f00c；ELF 内 App version 串: 152f00c（ELF 不含 "-dirty"）
+ELF SHA256: 12e964871992ddeeb99144caf56db30225f1e52a517552b521c77f116452c3bd
+
+sdkconfig 处置：开工时 firmware/sdkconfig 已含 CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096（DI-74 修复轮从 defaults 重生成）；
+为证明「由 defaults 派生」，本轮先备份 sdkconfig → 删除 → `build.sh --clean` 全量重生成 → cmp 备份 vs 重生成：**identical**（逐字节相同）。
+重生成后的 sdkconfig：
+  L1609: CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+  L3480: CONFIG_MAIN_TASK_STACK_SIZE=4096（别名）
+  sdkconfig.defaults L46: CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+
+build1 (--clean，sdkconfig 重生成): rc=0 lines=2511 compiler-warnings=0 kconfig-hints=2
+build2 (incremental): rc=0 lines=22 compiler-warnings=0 kconfig-hints=0
+build3 (incremental): rc=0 lines=22 compiler-warnings=0 kconfig-hints=0
+pass 1 的两条 CMake 提示 = AGENTS §5.5 已知豁免对（build.cmake:631 + project.cmake:765 Missing kconfig option）；passes 2/3 0 警告 0 提示
