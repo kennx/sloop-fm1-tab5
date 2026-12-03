@@ -12281,7 +12281,7 @@ DEV_MODE_BOX = (DEV_TEXT_X, 72 + DEV_MODE_ROW * DEV_ROW_H, 900, 72 + (DEV_MODE_R
 DEV_HINT_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 1) * DEV_ROW_H, 900, 72 + (DEV_MODE_ROW + 2) * DEV_ROW_H)
 DEV_SYNC_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 2) * DEV_ROW_H, 1280, 72 + (DEV_MODE_ROW + 3) * DEV_ROW_H)
 DEV_SNAP_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 3) * DEV_ROW_H, 900, 72 + (DEV_MODE_ROW + 4) * DEV_ROW_H)
-DEV_HINT_LOCAL, DEV_HINT_STALE = "FM-1 CONNECTED - SWITCH?", "FM-1 NOT CONNECTED"
+DEV_HINT_LOCAL, DEV_HINT_STALE = "FM-1 CONNECTED - TAP TO SWITCH", "FM-1 NOT CONNECTED"
 SOUND_HINT_BOX = (16, SOUND_TAB + 46, 1088, SOUND_TAB + 72)   # Sound 页提示/读数行（拒绝提示顶替 ZOOM 读数）
 RE_SYNC_STATS = re.compile(r"SYNC STATS enqueued=(\d+) coalesced=(\d+) sent=(\d+) acked=(\d+) timed_out=(\d+) "
                            r"retried=(\d+) dropped=(\d+) dropped_on_disconnect=(\d+) queue=(\d+)/(\d+) retries=(\d+)")
@@ -12677,7 +12677,7 @@ def run_sync(s: Session) -> None:
     entry_sel = s.snap_int(r"selected_track=(\d+)")
     s.cmd("STORE STATS")
     auto0 = s.snap_int(r"autosave=(\d)")
-    st = {"orig": None, "eng0": None, "h0": None, "restored": False}
+    st = {"orig": None, "eng0": None, "h0": None, "h_entry": None, "restored": False}
     resets0 = s.resets
 
     def restore() -> None:
@@ -12700,8 +12700,8 @@ def run_sync(s: Session) -> None:
                 s.cmd(f"UI {entry_page[0]}")
                 s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑨ 收口：回入口页")
                 exit_hash = live_hash(s)
-                (s.ok if exit_hash == st["h0"] else s.fail)(
-                    f"⑨ 收口：LIVEHASH 入口 {st['h0']:08X} == 出口 {exit_hash:08X}（场景自证）")
+                (s.ok if exit_hash == st["h_entry"] else s.fail)(
+                    f"⑨ 收口：LIVEHASH 入口 {st['h_entry']:08X} == 出口 {exit_hash:08X}（场景自证）")
         except InjectError as e:
             s.ser.note(f"sync 收口：Tab5 还原未完成：{e}")
             s.fail(f"⑨ 收口：Tab5 还原未完成：{e}")
@@ -12740,19 +12740,28 @@ def run_sync(s: Session) -> None:
         ev_entry = fm1_events(s)
         s.ser.note(f"⓪ 入口 FM1 EVENTS {ev_entry}")
         s.cmd("PARAM 1")
-        local_atk = s.snap_int(r"PARAM track=\d+ id=1 value=(-?\d+)")
+        local_atk_entry = s.snap_int(r"PARAM track=\d+ id=1 value=(-?\d+)")   # 入口选中轨的 ATK（仅记录）
         local_bpm = param_global(s, SYNC_G_BPM)
         local_swing = param_global(s, SYNC_G_SWING)
         orig = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt")
         st["orig"] = orig
         s.ser.note(f"⓪ 入口快照：页 {entry_page[0]}、本地选中轨 {entry_sel}、autosave={auto0}、LIVEHASH={st['h0']:08X}、"
-                   f"本地 ATK {local_atk} / BPM {local_bpm}；FM-1 sel={orig['sel']} T0 engine={orig['td'][0]['engine']} "
+                   f"本地 ATK(轨 {entry_sel}) {local_atk_entry} / BPM {local_bpm}；FM-1 sel={orig['sel']} T0 engine={orig['td'][0]['engine']} "
                    f"preset={orig['td'][0]['preset']} BPM={orig['g'][0]} DRLVL={orig['g'][25]} mix={orig['mix']}")
         s.ok(f"⓪ 写前捕获已落盘 {orig['path'].name}（第一条写之前；sel={orig['sel']} "
              f"T0 engine={orig['td'][0]['engine']} preset={orig['td'][0]['preset']} BPM={orig['g'][0]} "
              f"DRLVL={orig['g'][25]} mix={orig['mix']} mutes=0x{orig['live']['mutes']:X} solos=0x{orig['live']['solos']:X}）")
         store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF（本场景免自动存档）")
+        st["h_entry"] = st["h0"]
         select_track(s, 0)
+        # 归一化到轨 0 会改本地选中轨（选中轨在 LIVEHASH 里）：①/② 的「冻结/不变」基线取归一化后的状态；
+        # 真入口哈希留给 ⑨（收口把选中轨还原到 entry_sel 之后再比）。入口本来就在轨 0 时两者相同。
+        st["eng0"] = nav_eng_snapshot(s)
+        st["h0"] = live_hash(s)
+        s.cmd("PARAM 1")
+        local_atk = s.snap_int(r"PARAM track=0 id=1 value=(-?\d+)")   # ② 的「本地 ATK 不变」读的是轨 0
+        if st["h0"] != st["h_entry"]:
+            s.ser.note(f"⓪ 入口选中轨 {entry_sel} ≠ 0：归一化后重拍基线（入口 {st['h_entry']:08X} → 基线 {st['h0']:08X}）")
 
         # ---------- ① 模式切换往返 ----------
         s.cmd("SYNC MODE companion")
@@ -12765,6 +12774,17 @@ def run_sync(s: Session) -> None:
             f"① 联动：LIVEHASH {live_hash(s):08X} == 入口 {st['h0']:08X}")
         s.cmd("SYNC MODE local")
         s.expect(r"^SYNC MODE mode=local", "① SYNC MODE local")
+        # 触摸入口：Device 页提示行文字本身可点（曾是被当成按钮的纯文字），右侧按钮切回
+        s.cmd("UI device")
+        s.expect(r"UI page=device \(19\)", "① UI device")
+        s.cmd("TAP 300 630")
+        s.expect(r"TAP 300,630 page=19 -> MODE companion", "① 点提示行 'FM-1 CONNECTED - TAP TO SWITCH' ⇒ MODE companion")
+        s.cmd("SYNC MODE")
+        s.expect(r"^SYNC MODE mode=companion", "① 提示行切换后 mode=companion")
+        s.cmd("TAP 1108 611")
+        s.expect(r"TAP 1108,611 page=19 -> MODE local", "① 点模式按钮 ⇒ MODE local")
+        s.cmd("SYNC MODE")
+        s.expect(r"^SYNC MODE mode=local", "① 按钮切换后 mode=local")
         (s.ok if sync_out_muted(s) == 0 else s.fail)("① 切回：ENG OUT muted=0")
         nav_same(s, "① 切回：本地 ENG SNAP == 入口", st["eng0"], nav_eng_snapshot(s))
         (s.ok if live_hash(s) == st["h0"] else s.fail)(
