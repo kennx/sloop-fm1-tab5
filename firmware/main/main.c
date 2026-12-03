@@ -43,6 +43,13 @@ static const char *TAG = "sloop_tab5";
  * 置位。product/version 定长拷贝并强制结尾 NUL（不依赖来源是否终止）。
  * INFO 字段（version/nengines/p_count/g_count/nstep/pe0/ntrk/proto）只在 info.valid 时拷入：
  * fm1_session 在拆链时只清 valid、保留旧值，投影必须像 `FM1 INFO` 一样表示「INFO 此刻有效」。 */
+/* usb_fm1 的链路事件（fm1_cli 任务上下文）：事务层与设备快照工作壳都要看 */
+static void on_link(bool present, void *user)
+{
+    fm1_session_on_link(present, user);
+    fm1_state_task_on_link(present);
+}
+
 static void link_provider(state_link_t *out)
 {
     usb_fm1_status_t st;
@@ -168,7 +175,7 @@ void app_main(void)
      * 此后每秒 PING 保活）；任务栈在 PSRAM。失败不阻断启动——联动模式不可用，独立模式照常。 */
     esp_err_t usb_ret = usb_fm1_start(&(usb_fm1_config_t){
         .on_frame = fm1_session_on_frame,
-        .on_link = fm1_session_on_link,
+        .on_link = on_link,
     });
     if (usb_ret != ESP_OK) {
         ESP_LOGE(TAG, "USB host 启动失败: %s（FM1 联动不可用）", esp_err_to_name(usb_ret));

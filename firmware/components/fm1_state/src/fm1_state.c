@@ -64,6 +64,19 @@ void fm1_state_clear_reload(fm1_state_t *st)
     write_end(st);
 }
 
+void fm1_state_request_reload(fm1_state_t *st)
+{
+    if (!st) return;
+    write_begin(st);
+    st->need_reload = true;
+    write_end(st);
+}
+
+uint32_t fm1_state_push_seq(const fm1_state_t *st)
+{
+    return st ? st->push.changed + st->push.track_changed : 0;
+}
+
 bool fm1_state_apply_dump(fm1_state_t *st, const edp_dump_t *dump, uint8_t sel)
 {
     if (!st || !dump || sel >= FM1_STATE_NTRK || dump->p_count > FM1_STATE_P_COUNT ||

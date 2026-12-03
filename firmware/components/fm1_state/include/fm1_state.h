@@ -86,6 +86,12 @@ void fm1_state_end_load(fm1_state_t *st, bool ok, fm1_state_load_step_t failed);
 void fm1_state_mark_stale(fm1_state_t *st);
 void fm1_state_set_info(fm1_state_t *st, const fm1_state_info_t *info);
 void fm1_state_clear_reload(fm1_state_t *st);
+/* 置 need_reload（快照仍 valid）：初载期间到过参数 push 时由壳调用——初载读到的可能早于那次修改，
+ * 而 FM-1 的影子已更新、不会再推一次；下一次重载才拿到新值。不计入 push 计数 */
+void fm1_state_request_reload(fm1_state_t *st);
+/* 参数 push 的累计（changed + track_changed）：壳在初载前后各取一次，不等 ⇒ 初载期间有修改。
+ * STEP_CHANGED 不计（快照没有步数据）；RELOAD 本身就置 need_reload */
+uint32_t fm1_state_push_seq(const fm1_state_t *st);
 
 /* DUMP 不带轨号：sel 是它所属的（选中）轨。维数超出 FM1_STATE_*_COUNT 或 sel 越界 ⇒ false */
 bool fm1_state_apply_dump(fm1_state_t *st, const edp_dump_t *dump, uint8_t sel);

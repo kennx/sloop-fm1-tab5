@@ -1,22 +1,33 @@
 /*
  * sloop-fm1-tab5 — fm1_state 工作壳（接口见 fm1_state_task.h）
  *
- * 任务阻塞在任务通知上（SYNC LOAD 之外没有人通知它；push 到达会唤醒它），最迟一个 LIVE 轮询周期醒一次
- * （live.playing ⇒ 125ms = 8Hz，否则 1000ms = 1Hz）。每轮：
- *  1. 读链路（usb_fm1_get_status 的只读拷贝）与 INFO 缓存。链路不在 ⇒ fm1_state_mark_stale（valid=0、
+ * 任务阻塞在任务通知上（通知来源：start()、push 到达、链路事件 fm1_state_task_on_link；SYNC LOAD 在调用方
+ * 上下文同步跑，不通知它），最迟一个 LIVE 轮询周期醒一次（live.playing ⇒ 125ms = 8Hz，否则 1000ms = 1Hz）。每轮：
+ *  1. 读链路（usb_fm1_get_status 的只读拷贝，兜底）与 INFO 缓存。链路不在 ⇒ fm1_state_mark_stale（valid=0、
  *     stale=1，已是这样就不重复写）；链路在且 INFO 有效 ⇒ 看 2。
- *  2. 需要初载（快照无效、need_reload、push 的 RELOAD）⇒ load_all()。初载失败 ⇒ 下一轮（≥1000ms 后）再试。
+ *  2. 需要初载（快照无效、need_reload——push 的 RELOAD 或初载期间到过参数 push）⇒ load_all()。初载失败 ⇒
+ *     LOAD_RETRY_MS 内不再试（push / 链路事件把任务叫醒也不提前；链路重新建立即解除），连败只打一条 WARN
+ *     （错误码或失败步变了再打一条；成功或链路重新建立后复位）。
  *  3. 快照有效 ⇒ 到了轮询时刻就发一次 LIVE(op 0)，预算 400ms（与会话 PING 的 400ms 相同：本任务优先级
- *     低于 fm1_session，释放请求互斥时 PING 先拿到，不会被一串请求挤掉）。
+ *     低于 fm1_session，释放请求互斥时 PING 先拿到，不会被一串请求挤掉）。FM-1 固件需要升级
+ *     （fm1_session_need_upgrade）时不发 LIVE——旧固件没有这条命令，每秒一次 400ms 超时会独占请求互斥、
+ *     挤掉 PING；此时快照里的 LIVE 保持上一份（冷启动为零）。
+ * 链路事件（fm1_state_task_on_link，跑在 fm1_cli 任务上下文）：断开 ⇒ 立刻 mark_stale；建立 ⇒ 复位连败
+ *  WARN 与退避，两种都唤醒工作壳。于是短于轮询周期的拔插也能被看到（周期性读链路只是兜底）。
  * 初载顺序（spec §3.4）：DUMP → 四轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE(op 0)，共 10 次请求。四轨一律
  * TRACK_DUMP，不看任何选择提示（DI-77：曾按上一份快照的 live.sel——冷启动为 0——跳过一轨，FM-1 选中轨 ≠ 0
  * 时该轨从未被取）。DUMP 不带轨号：写入时落在 LIVE 回显的选中轨上，只贡献全局（该轨内容随后被它自己的
  * TRACK_DUMP 覆盖——TRACK_DUMP 请求都在 DUMP 之后，更新）；全部请求成功后才在锁内一次性写入快照——读到的
- * 要么是旧快照要么是整份新快照。「取哪些请求」是常量（全部），没有可抽成纯函数的判定；顺序在 host 单测
+ * 要么是旧快照要么是整份新快照。需要升级的固件跳过 LIVE：DUMP 落在上一份快照的选中轨（内容同样被
+ * TRACK_DUMP 覆盖），LIVE 字段不动。「取哪些请求」是常量（全部），没有可抽成纯函数的判定；顺序在 host 单测
  * fm1_state_test.c 的 load_ok 里镜像，本壳本身不在 host 单测里。
+ * 初载期间到达的参数 push 由 on_push 先写进快照，随后会被本次初载（读到的可能早于那次修改）整份覆盖，而
+ * FM-1 的影子已更新、不会再推一次 ⇒ 初载前后比较 fm1_state_push_seq()，变了就 fm1_state_request_reload()，
+ * 下一轮重载；初载期间链路事件（s_link_seq 变了）⇒ 数据可能跨了两段链路，直接 mark_stale。
  * 快照的写入（apply_* / begin_load / end_load / push）都在 s_mux 内，请求期间不持锁（最长 400ms）；push 回调
- * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）取 s_mux 只为确认已启动，
- * 拷贝走 fm1_state.h 的无锁版本协议。本壳对 FM-1 只读：不发 SET、不发 LIVE op≠0。
+ * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）全程持 s_mux
+ * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 只读：不发 SET、
+ * 不发 LIVE op≠0。
  */
 #include "fm1_state_task.h"
 
@@ -46,6 +57,13 @@ static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
 static SemaphoreHandle_t s_load_mux; /* 初载互斥：工作壳与 SYNC LOAD 同一时刻只跑一份 */
 static TaskHandle_t s_task;          /* s_mux 保护；非空 = 已启动 */
+/* 以下都在 s_mux 内：链路事件计数（初载前后比对）；初载连败的 WARN 闸与重试退避 */
+static uint32_t s_link_seq;
+static bool s_fail_warned;
+static esp_err_t s_fail_err;
+static fm1_state_load_step_t s_fail_step;
+static bool s_retry_pending;
+static TickType_t s_retry_at;
 
 /* 持锁并确认已启动。返回 false（且不持锁）= 工作壳还没建：控制台比 main 里的启动点早起 */
 static bool lock_started(void)
@@ -101,12 +119,15 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     edp_track_dump_t td[FM1_STATE_NTRK];
     edp_track_mix_t mix[FM1_STATE_NTRK];
     edp_live_t live;
-    uint8_t t;
+    uint8_t t, sel;
+    uint32_t push_seq, link_seq;
+    bool upgrade;
     esp_err_t ret;
 
     *step = FM1_STATE_STEP_NONE;
     fm1_session_info_cached(&info);
-    if (!info.valid) return ESP_ERR_INVALID_STATE;
+    if (!info.valid) return ESP_ERR_NOT_ALLOWED;
+    upgrade = fm1_session_need_upgrade(info.version, info.proto);
     if (info.p_count > FM1_STATE_P_COUNT || info.g_count > FM1_STATE_G_COUNT || info.ntrk != FM1_STATE_NTRK) {
         /* 版本不一致：不做旧版映射（5C-3 的版本门；fm1_session 已按 need_upgrade 告警） */
         ESP_LOGW(TAG, "INFO 维数与本地不符：p_count=%u g_count=%u ntrk=%u（支持 %u/%u/%u）",
@@ -131,6 +152,9 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     sinfo.ntrk = info.ntrk;
     sinfo.proto = info.proto;
     fm1_state_set_info(&s_state, &sinfo);
+    push_seq = fm1_state_push_seq(&s_state);
+    link_seq = s_link_seq;
+    sel = s_state.live.sel < FM1_STATE_NTRK ? s_state.live.sel : 0; /* 只在跳过 LIVE 时用（见文件头） */
     xSemaphoreGive(s_mux);
 
     ret = fm1_session_dump(&dump, REQUEST_TIMEOUT);
@@ -143,26 +167,32 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
         ret = fm1_session_track_mix_get(t, &mix[t], REQUEST_TIMEOUT);
         if (ret != ESP_OK) *step = FM1_STATE_STEP_TRACK_MIX;
     }
-    if (ret == ESP_OK) {
+    if (ret == ESP_OK && !upgrade) {
         ret = fm1_session_live_status(&live, REQUEST_TIMEOUT);
         if (ret != ESP_OK) *step = FM1_STATE_STEP_LIVE;
-    }
-    if (ret == ESP_OK && live.sel >= FM1_STATE_NTRK) { /* 回显选中轨越界：回复内容不符 */
-        ret = ESP_ERR_INVALID_RESPONSE;
-        *step = FM1_STATE_STEP_LIVE;
+        if (ret == ESP_OK && live.sel >= FM1_STATE_NTRK) { /* 回显选中轨越界：回复内容不符 */
+            ret = ESP_ERR_INVALID_RESPONSE;
+            *step = FM1_STATE_STEP_LIVE;
+        }
+        if (ret == ESP_OK) sel = live.sel;
     }
 
     xSemaphoreTake(s_mux, portMAX_DELAY);
     if (ret == ESP_OK) {
-        bool ok = fm1_state_apply_dump(&s_state, &dump, live.sel);
+        bool ok = fm1_state_apply_dump(&s_state, &dump, sel);
         for (t = 0; t < FM1_STATE_NTRK; t++) {
             ok = fm1_state_apply_track_dump(&s_state, &td[t]) && ok;
         }
         for (t = 0; t < FM1_STATE_NTRK; t++) {
             ok = fm1_state_apply_track_mix(&s_state, &mix[t]) && ok;
         }
-        ok = fm1_state_apply_live(&s_state, &live) && ok;
+        if (!upgrade) ok = fm1_state_apply_live(&s_state, &live) && ok;
         fm1_state_end_load(&s_state, ok, FM1_STATE_STEP_LIVE); /* 维数已在上面拦：这里的 ok 恒为真 */
+        if (link_seq != s_link_seq) {
+            fm1_state_mark_stale(&s_state); /* 初载期间链路断过又回来：数据可能跨两段链路，下一轮重载 */
+        } else if (fm1_state_push_seq(&s_state) != push_seq) {
+            fm1_state_request_reload(&s_state); /* 初载期间到过参数 push：见文件头 */
+        }
     } else {
         fm1_state_end_load(&s_state, false, *step);
     }
@@ -179,12 +209,14 @@ static void worker_task(void *arg)
     for (;;) {
         uint32_t bits;
         fm1_info_t info;
-        bool link, info_ok, valid = false, need = false, failed = false;
+        TickType_t now, retry_at = 0;
+        bool link, info_ok, valid = false, need = false, upgrade = false, backoff = false;
 
         xTaskNotifyWait(0, UINT32_MAX, &bits, wait);
         link = link_up();
         fm1_session_info_cached(&info);
         info_ok = info.valid;
+        upgrade = info_ok && fm1_session_need_upgrade(info.version, info.proto);
 
         xSemaphoreTake(s_mux, portMAX_DELAY);
         if (!link) {
@@ -195,30 +227,50 @@ static void worker_task(void *arg)
             need = !s_state.valid || reload;
         }
         valid = s_state.valid;
+        backoff = s_retry_pending;
+        retry_at = s_retry_at;
         xSemaphoreGive(s_mux);
+
+        now = xTaskGetTickCount();
+        if (backoff && (int32_t)(now - retry_at) < 0) need = false; /* 退避未到：push / 链路事件叫醒也不提前重试 */
 
         if (need) {
             fm1_state_load_step_t step;
             esp_err_t ret = load_all(&step);
+            bool warn;
+
+            xSemaphoreTake(s_mux, portMAX_DELAY);
+            if (ret == ESP_OK) {
+                s_fail_warned = false;
+                s_retry_pending = false;
+                warn = false;
+            } else {
+                warn = !s_fail_warned || s_fail_err != ret || s_fail_step != step;
+                s_fail_warned = true;
+                s_fail_err = ret;
+                s_fail_step = step;
+                s_retry_pending = true;
+                s_retry_at = xTaskGetTickCount() + pdMS_TO_TICKS(LOAD_RETRY_MS);
+            }
+            xSemaphoreGive(s_mux);
             if (ret == ESP_OK) {
                 ESP_LOGI(TAG, "初载完成: sel=%u engine=%u preset=%u bpm=%d playing=%d",
                          (unsigned)s_state.live.sel, (unsigned)s_state.tracks[s_state.live.sel].engine,
                          (unsigned)s_state.tracks[s_state.live.sel].preset, s_state.live.bpm,
                          (s_state.live.flags & EDP_LIVE_F_PLAYING) != 0);
-            } else {
+            } else if (warn) {
                 ESP_LOGW(TAG, "初载失败: %s step=%s", esp_err_to_name(ret), step_name(step));
-                failed = true;
             }
             valid = ret == ESP_OK;
             last_live = xTaskGetTickCount();
         }
 
-        /* 轮询时刻与等待时长：链路在、INFO 有效、快照有效才轮询；初载失败 ⇒ 至少 LOAD_RETRY_MS 后再试；
-         * 没有链路 / INFO / 有效快照 ⇒ 1s 后再看（链路断开的发现上限 ≈ 1s + USB 枚举时间） */
-        TickType_t now = xTaskGetTickCount();
+        /* 轮询时刻与等待时长：链路在、INFO 有效、快照有效才轮询（需要升级的固件不发 LIVE）；没有链路 / INFO /
+         * 有效快照 ⇒ 1s 后再看（周期性读链路只是兜底，断开主要由 on_link 事件立刻标记） */
+        now = xTaskGetTickCount();
         wait = pdMS_TO_TICKS(LIVE_PERIOD_IDLE_MS);
         if (link && info_ok && valid) {
-            if ((TickType_t)(now - last_live) >= live_period()) {
+            if (!upgrade && (TickType_t)(now - last_live) >= live_period()) {
                 edp_live_t live;
                 if (fm1_session_live_status(&live, REQUEST_TIMEOUT) == ESP_OK) {
                     xSemaphoreTake(s_mux, portMAX_DELAY);
@@ -229,7 +281,7 @@ static void worker_task(void *arg)
                 now = last_live;
             }
             const TickType_t left = live_period() - (TickType_t)(now - last_live);
-            wait = failed ? pdMS_TO_TICKS(LOAD_RETRY_MS) : (left > 0 ? left : 1);
+            wait = left > 0 ? left : 1;
         }
     }
 }
@@ -243,6 +295,25 @@ static void on_push(const edp_push_t *push, void *user)
     if (s_mux == NULL) return;
     xSemaphoreTake(s_mux, portMAX_DELAY);
     fm1_state_apply_push(&s_state, push);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+void fm1_state_task_on_link(bool present)
+{
+    TaskHandle_t task = NULL;
+
+    /* fm1_cli 任务上下文：不发请求、不打日志；只取 s_mux（写方持锁期间只做内存写入）改标记并唤醒 */
+    if (s_mux == NULL) return;
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    s_link_seq++;
+    if (!present) {
+        fm1_state_mark_stale(&s_state);
+    } else {
+        s_fail_warned = false;
+        s_retry_pending = false;
+    }
     task = s_task;
     xSemaphoreGive(s_mux);
     if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);

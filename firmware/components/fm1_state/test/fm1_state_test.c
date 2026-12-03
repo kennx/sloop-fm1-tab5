@@ -498,6 +498,32 @@ static void test_live_mute_sync(void)
     ASSERT(!fm1_state_apply_live(&s_st, &l) && memcmp(&s_st, &before, sizeof s_st) == 0);
 }
 
+static void test_push_during_load(void)
+{ /* 壳的用法：初载前后各取一次 push_seq，不等 ⇒ request_reload（见 fm1_state_task.c 文件头） */
+    setup();
+    ASSERT(!s_st.need_reload && s_st.valid);
+    uint32_t seq = fm1_state_push_seq(&s_st), v1;
+    ASSERT(seq == 0);
+    edp_push_t p = mk_push(EDP_CMD_CHANGED, 0, 5, 777, -1);           /* 初载期间：选中轨参数 push */
+    ASSERT(fm1_state_apply_push(&s_st, &p) && fm1_state_push_seq(&s_st) == 1);
+    p = mk_push(EDP_CMD_TRACK_CHANGED, 2, P_PAN, -12, -1);            /* 非选中轨参数 push */
+    ASSERT(fm1_state_apply_push(&s_st, &p) && fm1_state_push_seq(&s_st) == 2);
+    p = mk_push(EDP_CMD_STEP_CHANGED, 5, 0, 0, -1);                   /* 步 push：快照没有步数据，不计 */
+    ASSERT(fm1_state_apply_push(&s_st, &p) && fm1_state_push_seq(&s_st) == 2);
+    load_ok(1);                                                       /* 本次初载整份写入，盖掉上面两条 */
+    ASSERT(fm1_state_push_seq(&s_st) != seq);
+    v1 = s_st.version;
+    fm1_state_request_reload(&s_st);
+    ASSERT(s_st.need_reload && s_st.valid && !s_st.stale);            /* 只置标记：快照在重载前仍有效 */
+    ASSERT(s_st.push.reload == 0 && s_st.version == v1 + 2);          /* 不计入 push 计数 */
+    fm1_state_request_reload(&s_st);
+    ASSERT(s_st.version == v1 + 4);                                   /* 重复置位也只是再写一次 */
+    fm1_state_clear_reload(&s_st);
+    ASSERT(!s_st.need_reload && s_st.valid);
+    ASSERT(fm1_state_push_seq(NULL) == 0);
+    fm1_state_request_reload(NULL);                                   /* 空指针不崩 */
+}
+
 int main(void)
 {
     run("load_sequence", test_load_sequence);
@@ -514,6 +540,7 @@ int main(void)
     run("copy_under_concurrent_writer", test_copy_under_concurrent_writer);
     run("param_accessor", test_param_accessor);
     run("live_mute_sync", test_live_mute_sync);
+    run("push_during_load", test_push_during_load);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;
