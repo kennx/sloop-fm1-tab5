@@ -20,7 +20,8 @@ extern "C" {
 /* 建工作壳任务（栈 6144，PSRAM，优先级 3）并登记 push 订阅者。已启动回 ESP_ERR_INVALID_STATE；
  * 任务建不起来回 ESP_ERR_NO_MEM。快照存 PSRAM 静态区。 */
 esp_err_t fm1_state_task_start(void);
-/* 取快照副本（无锁、不阻塞）：false = 版本在拷贝期间一直变（或未启动），*out 不动。 */
+/* 取快照副本：先以 portMAX_DELAY 取 s_mux 只为确认工作壳已启动（写方持锁期间只做内存写入、不发请求，等待极短），
+ * 拷贝本身按 fm1_state.h 的版本协议无锁进行。false = 未启动，或版本在拷贝期间一直变（*out 不动）。 */
 bool fm1_state_task_copy(fm1_state_t *out);
 /* 在调用方上下文同步做一次初载（SYNC LOAD）：与工作壳的初载互斥（同一时刻只有一份在跑）。
  * 返回本次初载的结果；*step 是失败步（成功 = FM1_STATE_STEP_NONE）。未启动回 ESP_ERR_INVALID_STATE。 */
