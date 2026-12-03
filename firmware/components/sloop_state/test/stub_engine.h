@@ -80,6 +80,8 @@ typedef struct {
     uint8_t last_param_ids[STUB_ENGINE_PARAM_BATCH_MAX];     /* 最后一次批量调用的原样入参 */
     int16_t last_param_values[STUB_ENGINE_PARAM_BATCH_MAX];
     bool last_play;
+    uint32_t output_mute_calls;  /* sloop_core_output_mute 调用次数；output_muted = 当前标志（5C-3 冻结/恢复） */
+    bool output_muted;
     struct { uint32_t track, note; bool on; } last_note;
     struct { uint32_t id; int16_t value; } last_global;
     struct { uint32_t track; bool mute; } last_mute;

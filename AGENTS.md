@@ -106,7 +106,7 @@ sloop-fm1-tab5/
 | `scripts/screenshot.py PORT [OUT.png] [--retry N]` | `SCR` 取帧缓冲 → PNG（默认落 `build/verify/`；`--selftest` 离线自测；含复位/重试 helper 供场景复用） |
 | `scripts/host-test.sh` | 上游 golden/DSP 回归门禁（强制刷新生成头；禁止基线更新） |
 | `scripts/seq-test.sh` | host 单测：音序步/锁/pattern 工具 + PER3/DSU 字节层（persist 段）+ sections/chain/SONG（含 `persist-host-test.c`） |
-| `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，49 例） |
+| `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，56 例） |
 | `scripts/knob-test.sh` | `sloop_ui` 纯函数 host 单测（旋钮数学/格式化、`input_map` 键表、布局表、导航表、色表） |
 | `scripts/sound-test.sh` | `sloop_ui` Sound 仪表盘纯函数 host 单测（卡片成员表、扁平下标、两列 staggered 布局、焦点移动、环带） |
 | `scripts/synth-test.sh` | host 单测：DSYN 24 字段 / FM6 155B patch / 采样槽适配 |

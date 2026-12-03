@@ -159,3 +159,21 @@ TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、
 建议 `Sym + enter`（`K_SYM 0x30` + `K_ENTER 0x3D`，`APP_LAYER_FX`）= 任意页切换模式；DEVICE 页的裸 ENTER =
 同一动作函数（沿用 ENTER「本页主动作」惯例：FILE/SONG = LOAD、STEP = 鼓 lane 切换）。`enter` 在其它层无绑定，
 `knob-test.sh` 的「同一 (键, 层) 至多一条」门禁仍成立；`KEY 0x30 down` + `KEY 0x3D down/up` 可注入。
+
+### A.6 状态层的落地形状（5C-3 Task 1，2026-12-03）
+
+- `app_state_t.mode`（`app_mode_t`，默认 LOCAL）+ `state_set_executor(fn, user)`（`main.c` 注入；`sloop_state` 不含
+  USB/协议头）+ `state_apply` 改回 `bool`：COMPANION 下命令**先**交执行端，回 true = 已接管（本地不写），回 false /
+  未注册 = 拒绝（本地也不写，`app_state_t.edit_rejected/_type` 置位，下一次被应用的命令清零）。LOCAL 行为不变。
+  既有调用点都忽略返回值，源码不改。`CMD_SET_WINDOW` / `CMD_SYS_*` / `CMD_SELFTEST_RUN` 不经执行端、两模式都本地处理。
+- 冻结（LOCAL → COMPANION）：记录 `{was_playing, selected_track, mute[4], solo[4]}` ← 投影；`sloop_core_output_mute(true)`；
+  `sloop_core_play(false)`（停止态也发——取消可能待消费的启动请求，保证 `ENG SNAP playing` 在联动期间恒 0；上游 STOP
+  路径顺带清 REC arm，属运行期状态、不进 LIVEHASH）。
+- **静音原语是新增的 `sloop_core_output_mute()`**（渲染照常跑引擎，只在出口清零输出块）：逐轨 `P_MUTE` 在
+  `proj_capture`（project.c:473-474 遍历全部 p[]）里 ⇒ 用它静音会让联动期间 `LIVEHASH` 变化，违反本 ADR 第 3 条；
+  codec mute 会被存储擦写的 unmute 解掉，且 5E 的 FM-1 音频走同一 codec。
+- 恢复（COMPANION → LOCAL）：记录里的 mute/solo/选中轨经 `sloop_core_set_mute/set_solo/select` 写回（正常情况下与
+  引擎现值相同 ⇒ LIVEHASH 不变；恢复以切换那一刻为准，不依赖「期间没人碰引擎」），解除静音，走带保持停止。
+  同模式重复与越界值 = 空操作。
+- host 单测 `state-test.sh` 56/56（+7）；host 上没有 `sloop_store_live_hash`，用 `sloop_core_read` + `read_params`
+  的「ENG SNAP 视图」逐字节比对替代 LIVEHASH——设备上的 `STORE LIVEHASH` 门禁留给 Task 2/4 的 `SYNC MODE` 场景。

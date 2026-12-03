@@ -2919,6 +2919,396 @@ static void case_link_provider_unregister_clears(void)
     check_ll("注销后 sync 仍全零", memcmp(&s.link, &zero, sizeof zero), 0);
 }
 
+/* ---------------- 5C-3 Task 1：执行端分派与双模式切换（ADR-014） ----------------
+ * 假执行端记录收到的命令；exec_mapped 模拟 Task 2 的映射表（只接管 ADR1 的 8 类编辑），
+ * 其余命令回 false。本地引擎是否被动过用 eng_view（= `ENG SNAP` 的读法：sloop_core_read +
+ * read_params）与替身的写计数判定——host 上没有 sloop_store_live_hash，替身后端就是它哈希的内容。 */
+
+static struct {
+    edit_cmd_t last;
+    uint32_t calls;
+    bool accept;
+    void *user_seen;
+} g_exec;
+
+static bool exec_stub(const edit_cmd_t *cmd, void *user)
+{
+    g_exec.calls++;
+    g_exec.last = *cmd;
+    g_exec.user_seen = user;
+    return g_exec.accept;
+}
+
+static bool exec_mapped(const edit_cmd_t *cmd, void *user)
+{
+    (void)exec_stub(cmd, user);
+    switch (cmd->type) {
+    case CMD_SET_PARAM:
+    case CMD_SET_PARAM_BATCH:
+    case CMD_SET_GLOBAL:
+    case CMD_SET_BPM:
+    case CMD_SELECT_TRACK:
+    case CMD_SET_TRACK:
+    case CMD_MUTE:
+    case CMD_SOLO:
+    case CMD_SET_ENGINE:
+    case CMD_SET_PRESET: return true;
+    default: return false;
+    }
+}
+
+typedef struct {
+    sloop_core_snapshot_t core;
+    int16_t p[SLOOP_CORE_P_COUNT], g[SLOOP_CORE_G_COUNT];
+} eng_view_t;
+
+static void eng_view(eng_view_t *v)
+{
+    sloop_core_read(&v->core);
+    sloop_core_read_params(v->core.selected_track, v->p, v->g);
+}
+
+static bool eng_view_equal(const eng_view_t *a, const eng_view_t *b)
+{
+    return memcmp(&a->core, &b->core, sizeof a->core) == 0 &&
+           memcmp(a->p, b->p, sizeof a->p) == 0 && memcmp(a->g, b->g, sizeof a->g) == 0;
+}
+
+/* ① 默认 LOCAL：执行端已注册也永不被调用；命令照常写本地引擎；state_apply 回 true。 */
+static void case_mode_local_never_calls_executor(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    state_set_executor(exec_stub, (void *)&g_exec);
+    g_exec.accept = true;
+    g_exec.calls = 0;
+    check_ll("默认 LOCAL", state_mode(), APP_MODE_LOCAL);
+
+    apply(CMD_SET_PARAM, 0, 10, 50);
+    apply(CMD_SET_GLOBAL, 3, 0, 60);
+    apply(CMD_MUTE, 1, 0, 0);
+    apply(CMD_TOGGLE_STEP, 0, 0, 0);
+    check_ll("LOCAL 不调执行端", g_exec.calls, 0);
+    check_ll("本地参数写落引擎", g_stub.set_params_calls, 1);
+    check_ll("本地步写落引擎", g_stub.write_step_calls, 1);
+    check_ll("本地 mute 落引擎", g_stub.set_mute_calls, 1);
+
+    edit_cmd_t cmd = { .type = CMD_SET_GLOBAL, .a = 1, .v = 70 };
+    CHECK(state_apply(&cmd));
+    CHECK(!state_apply(NULL));
+    state_get_copy(&s);
+    check_ll("mode 投影", s.mode, APP_MODE_LOCAL);
+    check_ll("LOCAL 下 edit_rejected=0", s.edit_rejected, 0);
+    check_ll("NULL 命令不置拒绝", s.edit_rejected, 0);
+}
+
+/* ② COMPANION：参数/批量/全局/BPM/选轨×2/mute/solo/引擎/预置原样交给执行端（含 user 指针），
+ * 本地引擎的写入口一个都不被调，ENG SNAP 视图与切换前逐字节相同；回 true、不置拒绝。 */
+static void case_companion_routes_edits_to_executor(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    apply(CMD_SET_PARAM, 0, 10, 50);
+    apply(CMD_MUTE, 1, 0, 0);
+    apply(CMD_SELECT_TRACK, 2, 0, 0);
+    state_sync_from_engine();
+    eng_view_t base;
+    eng_view(&base);
+
+    state_set_executor(exec_mapped, (void *)&g_exec);
+    g_exec.calls = 0;
+    state_set_mode(APP_MODE_COMPANION);
+    check_ll("前提：mode = COMPANION", state_mode(), APP_MODE_COMPANION);
+
+    static const sloop_param_pair_t pairs[] = { { 10, 1 }, { 11, 2 } };
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_SET_PARAM, .a = 0, .b = 11, .v = 77 },
+        { .type = CMD_SET_PARAM_BATCH, .a = 0, .p = pairs, .n = 2 },
+        { .type = CMD_SET_GLOBAL, .a = 4, .v = 88 },
+        { .type = CMD_SET_BPM, .v = 150 },
+        { .type = CMD_SELECT_TRACK, .a = 1 },
+        { .type = CMD_SET_TRACK, .a = 3 },
+        { .type = CMD_MUTE, .a = 0 },
+        { .type = CMD_SOLO, .a = 3 },
+        { .type = CMD_SET_ENGINE, .a = 0, .v = 5 },
+        { .type = CMD_SET_PRESET, .a = 0, .v = 2 },
+    };
+    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) {
+        CHECK(state_apply(&cmds[i]));
+        check_ll("执行端看到的 type", g_exec.last.type, cmds[i].type);
+        check_ll("执行端看到的 a", g_exec.last.a, cmds[i].a);
+        check_ll("执行端看到的 b", g_exec.last.b, cmds[i].b);
+        check_ll("执行端看到的 v", g_exec.last.v, cmds[i].v);
+        check_ll("执行端看到的 n", g_exec.last.n, cmds[i].n);
+        CHECK(g_exec.last.p == cmds[i].p);
+    }
+    check_ll("执行端调用次数", g_exec.calls, 10);
+    CHECK(g_exec.user_seen == (void *)&g_exec);
+    check_ll("参数批量被接管", g_stub.set_params_calls, 1); /* 只有切换前那一次 */
+    check_ll("全局不落本地", g_stub.set_global_calls, 0);
+    check_ll("mute 不落本地", g_stub.set_mute_calls, 1);     /* 只有切换前那一次 */
+    check_ll("solo 不落本地", g_stub.set_solo_calls, 0);
+    check_ll("选轨不落本地", g_stub.select_calls, 1);         /* 只有切换前那一次 */
+    check_ll("换引擎不落本地", g_stub.set_engine_calls, 0);
+    check_ll("换预置不落本地", g_stub.apply_preset_calls, 0);
+    state_sync_from_engine();
+    eng_view_t now;
+    eng_view(&now);
+    CHECK(eng_view_equal(&now, &base));
+    state_get_copy(&s);
+    check_ll("mode 投影", s.mode, APP_MODE_COMPANION);
+    check_ll("p[] 仍是本地会话（选中轨 2 的投影）", s.p[10], base.p[10]);
+    check_ll("g[] 仍是本地会话", s.g[4], base.g[4]);
+    check_ll("选中轨仍是本地会话", s.core.selected_track, 2);
+    check_ll("edit_rejected=0", s.edit_rejected, 0);
+}
+
+/* ③ COMPANION：音序/走带/发声/声音设计/本地存储/设置命令——执行端看过并回 false ⇒ state_apply
+ * 回 false、不写本地引擎（ENG SNAP 视图不变）、edit_rejected=1 并记命令类型；之后一条被接管的
+ * 命令把拒绝标志清掉。 */
+static void case_companion_rejects_unmapped(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    apply(CMD_SET_PARAM, 0, 10, 50);
+    state_sync_from_engine();
+    eng_view_t base;
+    eng_view(&base);
+    state_set_executor(exec_mapped, NULL);
+    g_exec.calls = 0;
+    state_set_mode(APP_MODE_COMPANION);
+
+    static const sloop_step_edit_t edit = { .track = 0, .step = 0, .op = SEQ_STEP_CLEAR };
+    static const sloop_dstep_t dstep = { 0 };
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_NOTE_ON, .a = 0, .v = 60 },
+        { .type = CMD_PLAY },
+        { .type = CMD_PLAY_BUTTON, .a = 1 },
+        { .type = CMD_DRUM_HIT, .a = 2, .v = 100 },
+        { .type = CMD_TOGGLE_STEP, .a = 0, .b = 3 },
+        { .type = CMD_ERASE_NOTE, .a = 0, .b = 3, .v = 60 },
+        { .type = CMD_STEP_EDIT, .p = &edit },
+        { .type = CMD_PATTERN, .a = 0, .b = 0 },
+        { .type = CMD_SET_MICRO, .a = 0, .b = 0, .v = 5 },
+        { .type = CMD_LOCK_SET, .a = 0, .b = 0, .n = 1, .v = 10 },
+        { .type = CMD_DRUM_STEP_WRITE, .b = 0, .p = &dstep },
+        { .type = CMD_REC_TOGGLE },
+        { .type = CMD_SECTION_LOAD, .a = 1 },
+        { .type = CMD_CHAIN_BEGIN, .a = 0 },
+        { .type = CMD_SONG_MODE, .a = 1 },
+        { .type = CMD_DSYN_SET, .a = 0, .b = 0, .n = 0, .v = 1 },
+        { .type = CMD_FM6_SET, .a = 0, .b = 0, .n = 0, .v = 1 },
+        { .type = CMD_PROJECT_LOAD, .a = 1 },
+        { .type = CMD_SETTINGS_SET, .a = SLOOP_SET_LOWCUT, .v = 1 },
+        { .type = CMD_TOOLS, .a = 0 },
+    };
+    const size_t n = sizeof cmds / sizeof cmds[0];
+    for (size_t i = 0; i < n; i++) {
+        CHECK(!state_apply(&cmds[i]));
+        check_ll("执行端看到的 type", g_exec.last.type, cmds[i].type);
+    }
+    check_ll("执行端对每条都被咨询", g_exec.calls, n);
+    check_ll("音符不发本地", g_stub.note_calls, 0);
+    check_ll("走带不落本地", g_stub.play_calls, 1); /* 只有 state_set_mode 的 stop */
+    check_ll("物理 PLAY 不落本地", g_stub.play_button_calls, 0);
+    check_ll("鼓 hit 不落本地", g_stub.drum_hit_calls, 0);
+    check_ll("步写不落本地", g_stub.write_step_calls, 0);
+    check_ll("STEP_EDIT 不落本地", g_stub.seq_step_edit_calls, 0);
+    check_ll("PATTERN 不落本地", g_stub.seq_pattern_calls, 0);
+    check_ll("micro 不落本地", g_stub.seq_micro_calls, 0);
+    check_ll("lock 不落本地", g_stub.seq_lock_set_calls, 0);
+    check_ll("dstep 不落本地", g_stub.seq_dstep_write_calls, 0);
+    check_ll("REC 不落本地", g_stub.rec_toggle_calls, 0);
+    check_ll("section 不落本地", g_stub.section_calls, 0);
+    check_ll("chain 不落本地", g_stub.chain_begin_calls, 0);
+    check_ll("SONG 模式不落本地", g_stub.song_mode_calls, 0);
+    check_ll("DSYN 不落本地", g_stub.dsyn_set_calls, 0);
+    check_ll("FM6 不落本地", g_stub.fm6_set_calls, 0);
+    check_ll("存储不落本地", g_stub.store_calls, 0);
+    check_ll("settings 不落本地", g_stub.settings_set_calls, 0);
+    check_ll("TOOLS 不落本地", g_stub.tools_calls, 0);
+    state_sync_from_engine();
+    eng_view_t now;
+    eng_view(&now);
+    CHECK(eng_view_equal(&now, &base));
+    state_get_copy(&s);
+    check_ll("edit_rejected=1", s.edit_rejected, 1);
+    check_ll("拒绝类型 = 最后一条", s.edit_rejected_type, CMD_TOOLS);
+
+    edit_cmd_t ok = { .type = CMD_SET_PARAM, .a = 0, .b = 10, .v = 99 };
+    CHECK(state_apply(&ok));
+    state_get_copy(&s);
+    check_ll("被接管的命令清拒绝标志", s.edit_rejected, 0);
+    check_ll("被接管后本地参数不变", s.p[10], 50);
+}
+
+/* ④ COMPANION 下不经执行端的命令（步窗/平台设置/SELFTEST 请求）照常本地处理，执行端不被咨询。 */
+static void case_companion_local_only_pass_through(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    state_set_executor(exec_mapped, NULL);
+    g_exec.calls = 0;
+    state_set_mode(APP_MODE_COMPANION);
+
+    edit_cmd_t win = { .type = CMD_SET_WINDOW, .b = 32, .v = 8 };
+    CHECK(state_apply(&win));
+    edit_cmd_t bright = { .type = CMD_SYS_BRIGHT, .v = 55 };
+    CHECK(state_apply(&bright));
+    edit_cmd_t vol = { .type = CMD_SYS_VOLUME, .v = 30 };
+    CHECK(state_apply(&vol));
+    edit_cmd_t out = { .type = CMD_SYS_OUTPUT, .v = 0 };
+    CHECK(state_apply(&out));
+    edit_cmd_t st = { .type = CMD_SELFTEST_RUN };
+    CHECK(state_apply(&st));
+
+    state_get_copy(&s);
+    check_ll("步窗照常", (s.window.window_start << 8) | s.window.window_len, (32 << 8) | 8);
+    check_ll("亮度照常", g_stub.hal_bright, 55);
+    check_ll("音量照常", g_stub.hal_vol, 30);
+    check_ll("输出路由照常", g_stub.hal_out_calls, 1);
+    check_ll("SELFTEST 请求照常", s.selftest_req, 1);
+    check_ll("执行端不被咨询", g_exec.calls, 0);
+    check_ll("edit_rejected=0", s.edit_rejected, 0);
+}
+
+/* ⑤ COMPANION 且没有执行端（未注册 / 已注销）：每条编辑都被拒绝，绝不落本地。 */
+static void case_companion_without_executor_rejects_all(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    apply(CMD_SET_PARAM, 0, 10, 50);
+    state_sync_from_engine();
+    eng_view_t base;
+    eng_view(&base);
+
+    state_set_mode(APP_MODE_COMPANION);
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_SET_PARAM, .a = 0, .b = 10, .v = 1 },
+        { .type = CMD_SET_GLOBAL, .a = 0, .v = 1 },
+        { .type = CMD_MUTE, .a = 0 },
+        { .type = CMD_SELECT_TRACK, .a = 1 },
+        { .type = CMD_TOGGLE_STEP, .a = 0, .b = 0 },
+        { .type = CMD_PLAY },
+        { .type = CMD_NOTE_ON, .a = 0, .v = 60 },
+    };
+    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) CHECK(!state_apply(&cmds[i]));
+    state_get_copy(&s);
+    check_ll("未注册：edit_rejected=1", s.edit_rejected, 1);
+    check_ll("未注册：拒绝类型", s.edit_rejected_type, CMD_NOTE_ON);
+
+    state_set_executor(exec_stub, NULL);
+    state_set_executor(NULL, NULL);
+    edit_cmd_t again = { .type = CMD_SET_PARAM, .a = 0, .b = 10, .v = 2 };
+    CHECK(!state_apply(&again));
+
+    state_sync_from_engine();
+    eng_view_t now;
+    eng_view(&now);
+    CHECK(eng_view_equal(&now, &base));
+    check_ll("参数写计数不变", g_stub.set_params_calls, 1);
+    check_ll("play 只有模式切换的 stop", g_stub.play_calls, 1);
+}
+
+/* ⑥ 模式往返：播放中切到 COMPANION ⇒ 停走带 + 输出静音 + 记录会话；联动期间引擎内容不变；
+ * 切回 LOCAL ⇒ mute/solo/选中轨按记录写回、解除静音、走带保持停止；ENG SNAP 视图与切换前相等。 */
+static void case_mode_round_trip_restores_session(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    apply(CMD_MUTE, 1, 0, 0);
+    apply(CMD_SOLO, 2, 0, 0);
+    apply(CMD_SELECT_TRACK, 2, 0, 0);
+    apply(CMD_SET_PARAM, 2, 10, 50); /* 写在选中轨上：p[] 投影可见 */
+    state_sync_from_engine();
+    eng_view_t before;
+    eng_view(&before);
+    check_ll("前提：轨 1 mute", before.core.trk[1].mute, 1);
+    check_ll("前提：轨 2 solo", before.core.trk[2].solo, 1);
+    check_ll("前提：选中轨 2", before.core.selected_track, 2);
+    check_ll("前提：输出未静音", g_stub.output_muted, 0);
+
+    apply(CMD_PLAY, 0, 0, 0);
+    check_ll("前提：走带中", g_stub.snap.playing, 1);
+    state_set_mode(APP_MODE_COMPANION);
+    check_ll("切出：输出静音", g_stub.output_muted, 1);
+    check_ll("切出：静音调用一次", g_stub.output_mute_calls, 1);
+    check_ll("切出：发 stop", g_stub.last_play, 0);
+    check_ll("切出：play 调用 = on + off", g_stub.play_calls, 2);
+    state_get_copy(&s);
+    check_ll("mode", s.mode, APP_MODE_COMPANION);
+    check_ll("playing 投影立即为 0", s.core.playing, 0);
+    check_ll("记录 was_playing", s.local.was_playing, 1);
+    check_ll("记录 selected_track", s.local.selected_track, 2);
+    check_ll("记录 mute[1]", s.local.mute[1], 1);
+    check_ll("记录 solo[2]", s.local.solo[2], 1);
+    check_ll("记录 solo[0]", s.local.solo[0], 0);
+
+    state_sync_from_engine();
+    eng_view_t during;
+    eng_view(&during);
+    CHECK(eng_view_equal(&during, &before));
+    state_set_mode(APP_MODE_COMPANION); /* 同模式重复：空操作 */
+    state_set_mode((app_mode_t)7);      /* 越界：空操作 */
+    check_ll("重复切换不再碰引擎", g_stub.output_mute_calls, 1);
+    check_ll("越界值不改模式", state_mode(), APP_MODE_COMPANION);
+
+    const uint32_t mute0 = g_stub.set_mute_calls, solo0 = g_stub.set_solo_calls;
+    const uint32_t sel0 = g_stub.select_calls, play0 = g_stub.play_calls;
+    state_set_mode(APP_MODE_LOCAL);
+    check_ll("切回：解除静音", g_stub.output_muted, 0);
+    check_ll("切回：mute 写回四轨", g_stub.set_mute_calls - mute0, 4);
+    check_ll("切回：solo 掩码写回", g_stub.last_solo_mask, 4);
+    check_ll("切回：solo 写一次", g_stub.set_solo_calls - solo0, 1);
+    check_ll("切回：选中轨写回", g_stub.last_select, 2);
+    check_ll("切回：select 写一次", g_stub.select_calls - sel0, 1);
+    check_ll("切回：走带保持停止（不再发 play）", g_stub.play_calls, play0);
+    check_ll("切回：engine 仍停止", g_stub.snap.playing, 0);
+    state_sync_from_engine();
+    eng_view_t after;
+    eng_view(&after);
+    CHECK(eng_view_equal(&after, &before));
+    state_get_copy(&s);
+    check_ll("mode", s.mode, APP_MODE_LOCAL);
+    check_ll("轨 1 mute 恢复", s.core.trk[1].mute, 1);
+    check_ll("轨 2 solo 恢复", s.core.trk[2].solo, 1);
+    check_ll("轨 3 solo 仍 0", s.core.trk[3].solo, 0);
+    check_ll("选中轨恢复", s.core.selected_track, 2);
+    check_ll("焦点轨跟随", s.focus_track, 2);
+    check_ll("playing = 0", s.core.playing, 0);
+    check_ll("参数不变", s.p[10], 50);
+}
+
+/* ⑦ 停止态切换：was_playing = 0；仍发一次 stop（取消可能待消费的启动请求）；切回不自动播放。 */
+static void case_mode_switch_while_stopped(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    state_set_mode(APP_MODE_COMPANION);
+    state_get_copy(&s);
+    check_ll("was_playing = 0", s.local.was_playing, 0);
+    check_ll("停止态也发 stop", g_stub.play_calls, 1);
+    check_ll("stop 入参 false", g_stub.last_play, 0);
+    check_ll("输出静音", g_stub.output_muted, 1);
+    state_set_mode(APP_MODE_LOCAL);
+    check_ll("切回不自动播放", g_stub.play_calls, 1);
+    check_ll("解除静音", g_stub.output_muted, 0);
+    check_ll("mode", state_mode(), APP_MODE_LOCAL);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -2971,6 +3361,16 @@ int main(void)
     run("LINK 投影：未注册 provider 全零且 valid=0", case_link_unregistered_zero);
     run("LINK 投影：注册后每拍 sync 整份拷贝/valid 置位/副本可见/跟随变化", case_link_provider_copies_fields);
     run("LINK 投影：注销即清零且之后 sync 不调 provider", case_link_provider_unregister_clears);
+    run("MODE：默认 LOCAL，执行端已注册也永不被调用", case_mode_local_never_calls_executor);
+    run("MODE：COMPANION 把参数/全局/选轨/mute/solo/引擎/预置交给执行端且 ENG SNAP 不变",
+        case_companion_routes_edits_to_executor);
+    run("MODE：COMPANION 拒绝音序/走带/发声/声音设计/存储/设置命令（不落本地、置 edit_rejected）",
+        case_companion_rejects_unmapped);
+    run("MODE：COMPANION 下步窗/平台设置/SELFTEST 请求照常本地处理", case_companion_local_only_pass_through);
+    run("MODE：COMPANION 无执行端 ⇒ 每条编辑都拒绝、不落本地", case_companion_without_executor_rejects_all);
+    run("MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变",
+        case_mode_round_trip_restores_session);
+    run("MODE：停止态切换（仍发 stop、不自动续播）", case_mode_switch_while_stopped);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

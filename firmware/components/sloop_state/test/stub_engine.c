@@ -118,6 +118,13 @@ void sloop_core_play(bool on)
     g_stub.snap.playing = on;
 }
 
+/* 与真引擎同义：只记标志，不碰任何参数/快照字段（P_MUTE 不动 ⇒ 「LIVEHASH」不变）。 */
+void sloop_core_output_mute(bool on)
+{
+    g_stub.output_mute_calls++;
+    g_stub.output_muted = on;
+}
+
 void sloop_core_note(uint32_t track, uint32_t note, bool on)
 {
     g_stub.note_calls++;
