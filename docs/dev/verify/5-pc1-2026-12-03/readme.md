@@ -50,7 +50,8 @@ k=5 的 `queue_len_max` 期望误按回落后计算（它是高水位）。
 
 ## Task 2 — 工作壳、`fm1_session` 传输与 `SYNC` 诊断命令
 
-受测工作树 = 本提交（HEAD `ab4010d` + Task 2 改动）；设备 Tab5 `/dev/ttyACM0` + FM-1（`FELUCCA SLOOP 2.8.5`，proto 12）接在 USB-A。
+受测工作树 = 提交 `f0d907a`（HEAD `ab4010d` + Task 2 改动；本节与 `task-2-*` 证据随 Task 3 的 docs 提交补齐）；设备 Tab5 `/dev/ttyACM0` +
+FM-1（`FELUCCA SLOOP 2.8.5`，proto 12）接在 USB-A。
 `task-2-*` 为原始日志：`device-check.log` 是串口逐字节转录（回显 + 回复 + 提示符），只夹 `# [pc1-task2] …` 工具注记；
 设备侧驱动脚本是一次性的（未入库），序列见下表「步骤」列。
 
@@ -61,8 +62,9 @@ k=5 的 `queue_len_max` 期望误按回落后计算（它是高水位）。
 | host 门禁回归 | `knob-test.sh` / `sound-test.sh` / `usb-fm1-test.sh` / `host-test.sh` | 4/4 rc 0 | `task-2-{knob,sound,usb-fm1,host}-test.log` |
 | 联动协议离线自测 | `python3 scripts/fm1-smoke.py --selftest` | rc 0（`FM1 SMOKE SELFTEST OK`，14 组样例） | `task-2-smoke-selftest.log` |
 | 烧录 | `scripts/flash.sh /dev/ttyACM0` | rc 0，3 × `Hash of data verified` | `task-2-flash.log` |
-| 启动 | 烧录/复位后串口启动日志 | `fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条在 PSRAM）: internal_free 82619 -> 82263`；INFO + WATCH 完成；`main stack hwm=644`；Guru/abort/Backtrace/`E (` **0** | `task-2-boot.log`、`task-2-device-check.log` 头部 |
+| 启动 | 烧录/复位后串口启动日志 | `fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条在 PSRAM）: internal_free 82699 -> 82343`；INFO + WATCH 完成；`main stack hwm=612`；Guru/abort/Backtrace/`E (` **0**；`App version: f0d907a-dirty`——`-dirty` 只是烧录时工作树里尚未提交的本包文档，固件源码 = `f0d907a` | `task-2-boot.log`、`task-2-device-check.log` / `task-2-final-smoke.log` 头部 |
 | 设备核对（FM-1 已接） | 一次性脚本，17 项断言 | **17/17 PASS**，读数见下表 | `task-2-device-check.log` |
+| 提交固件复验（VBUS 试验回退后重烧 `f0d907a`） | 干净启动 → `SYNC ENQUE 0 1 66` → `acked=1 queue=0`、`FM1 GET 0 1`=66 → `FM1 SET 0 1 65` 还原 → `FM1 PING ms=1` → `LIVEHASH 2533129E` 不变 | 通过 | `task-2-final-smoke.log` |
 
 设备核对步骤与读数（入口 `STORE LIVEHASH` = `LIVEHASH 2533129E`，出口相同 ⇒ Tab5 自身状态未被改动；`FM1 …` 命令行为未变）：
 
@@ -85,9 +87,17 @@ k=5 的 `queue_len_max` 期望误按回落后计算（它是高水位）。
 **保序证据的边界**：不同 key 的 SET 之间**没有可观察的先后**（终态与顺序无关，SLOOP 对编辑器自己的写不推 push），设备侧只能证明
 「全部送达」+「相对同 key 标记项保序」（#7）；纯 FIFO 顺序由 host 用例 k=2/k=4/k=5 覆盖。
 
-**未做（WAITING_OPERATOR）**：拔线/重插——`dropped_on_disconnect` 计数、`queue=0`、重连后 `link=ready` 且新 `SYNC ENQUE` 可用。
-执行本任务的代理无法物理拔插；5C-1 收口（或操作员在场）时按 `fm1-smoke.py` 步骤 7 的口径补做，或在 5C-3 加 VBUS 诊断后脚本化。
+**未做（WAITING_OPERATOR）**：物理拔线/重插——`dropped_on_disconnect` 计数、`queue=0`、重连后 `link=ready` 且新 `SYNC ENQUE` 可用。
+执行本任务的代理无法物理拔插。曾尝试用**临时、未入库**的 console 命令切 USB-A 口供电（`bsp_feature_enable(BSP_FEATURE_USB, false)`，
+与 `usb_fm1_start` 同一个 IO 扩展位）来模拟拔线：IO 扩展写成功（`VBUS off rc=0`）但 FM-1 保持 `link=ready`，**该位在本机接法下不切断 FM-1**，
+模拟不成立；临时命令已回退（`git checkout`），设备已重烧提交固件（`task-2-final-smoke.log`）。试验转录 `task-2-disconnect-sim.log`。
+5C-1 收口或操作员在场时按 `fm1-smoke.py` 步骤 7 的口径补做（建议序列：`SYNC HOLD on` → 入队 5 条 → 拔线 ⇒ `dropped_on_disconnect=5 queue=0` →
+插回 ⇒ `link=ready watch=3 info=yes`、队列仍 0 → `HOLD off` → 新 `SYNC ENQUE` 送达）。
+
+试验的副产物（`task-2-disconnect-sim.log` 尾部，真实设备路径）：`HOLD off` 后工作壳已发出 2 条、第 3 条在飞时执行 `SYNC FLUSH` →
+`cleared=3`，在飞那条稍后的 ack 被内核忽略，计数自洽（`enqueued 5 = acked 2 + dropped 3`），且在飞的 SET 实际已落到 FM-1（`GET 0 1`=11）。
 
 **FM-1 状态（需操作员知悉）**：测试改的是 FM-1 选中轨的参数。id 1（ATK）= 65 已核实为测试前原值并还原；id 2..16 的测试前原值
-**未被记录**（首轮脚本在 burst 后崩溃、未走到还原，其转录在重跑时被覆盖），当前值为 11、12、…、25（id 10 = 3）。
+**未被记录**（首轮脚本在 burst 后崩溃、未走到还原，其转录在重跑时被覆盖），当前值（`task-2-final-smoke.log` 末段 `FM1 GET` 逐项读回）：
+id 2..16 = 12、13、13、14、15、16、17、18、3、20、21、22、23、24、25。
 若 FM-1 上该轨的音色是用户调过的，请在 FM-1 上重载预置/工程。
