@@ -1375,6 +1375,13 @@ static bool param_id_valid(uint32_t engine, uint32_t id, sloop_desc_t *desc)
     return sloop_core_desc(SLOOP_DESC_ENGINE, engine, id - p_e0, desc);
 }
 
+/* PARAM 的回读永远是本地引擎（联动下是冻结会话）：applied= 不是 FM-1 的真值，回显加 mode 标记；
+ * FM-1 真值用 `SYNC SNAP` / `FM1 GET` 读。 */
+static const char *param_mode_note(void)
+{
+    return state_mode() == APP_MODE_COMPANION ? " mode=companion" : "";
+}
+
 static int param_command(int argc, char **argv)
 {
     sloop_core_snapshot_t snap;
@@ -1402,13 +1409,13 @@ static int param_command(int argc, char **argv)
             const edit_cmd_t cmd = { .type = CMD_SET_GLOBAL, .a = id, .v = (uint16_t)value };
             state_apply(&cmd);
             sloop_core_read_params(track, NULL, g);
-            printf("PARAM GLOBAL id=%u value=%d applied=%d min=%d max=%d\n", (unsigned)id,
-                   (int)value, (int)g[id], (int)d.min, (int)d.max);
+            printf("PARAM GLOBAL id=%u value=%d applied=%d min=%d max=%d%s\n", (unsigned)id,
+                   (int)value, (int)g[id], (int)d.min, (int)d.max, param_mode_note());
             return 0;
         }
         sloop_core_read_params(track, NULL, g);
-        printf("PARAM GLOBAL id=%u value=%d min=%d max=%d\n", (unsigned)id, (int)g[id],
-               (int)d.min, (int)d.max);
+        printf("PARAM GLOBAL id=%u value=%d min=%d max=%d%s\n", (unsigned)id, (int)g[id],
+               (int)d.min, (int)d.max, param_mode_note());
         return 0;
     }
 
@@ -1425,8 +1432,8 @@ static int param_command(int argc, char **argv)
             return 1;
         }
         sloop_core_read_params(track, p, g);
-        printf("PARAM track=%u id=%u value=%d min=%d max=%d\n", (unsigned)track, (unsigned)id,
-               (int)p[id], (int)d.min, (int)d.max);
+        printf("PARAM track=%u id=%u value=%d min=%d max=%d%s\n", (unsigned)track, (unsigned)id,
+               (int)p[id], (int)d.min, (int)d.max, param_mode_note());
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "batch") != 0) {
@@ -1444,8 +1451,8 @@ static int param_command(int argc, char **argv)
         const edit_cmd_t cmd = { .type = CMD_SET_PARAM, .a = track, .b = id, .v = (uint16_t)value };
         state_apply(&cmd);
         sloop_core_read_params(track, p, g);
-        printf("PARAM track=%u id=%u value=%d applied=%d min=%d max=%d\n", (unsigned)track,
-               (unsigned)id, (int)value, (int)p[id], (int)d.min, (int)d.max);
+        printf("PARAM track=%u id=%u value=%d applied=%d min=%d max=%d%s\n", (unsigned)track,
+               (unsigned)id, (int)value, (int)p[id], (int)d.min, (int)d.max, param_mode_note());
         return 0;
     }
     if (argc == 4 && strcasecmp(argv[1], "raw") == 0) {
@@ -1462,11 +1469,11 @@ static int param_command(int argc, char **argv)
         state_apply(&cmd);
         sloop_core_read_params(track, p, g);
         if (id < SLOOP_CORE_P_COUNT) {
-            printf("PARAM RAW track=%u id=%u value=%d applied=%d\n", (unsigned)track,
-                   (unsigned)id, (int)value, (int)p[id]);
+            printf("PARAM RAW track=%u id=%u value=%d applied=%d%s\n", (unsigned)track,
+                   (unsigned)id, (int)value, (int)p[id], param_mode_note());
         } else {
-            printf("PARAM RAW track=%u id=%u value=%d applied=n/a\n", (unsigned)track,
-                   (unsigned)id, (int)value);
+            printf("PARAM RAW track=%u id=%u value=%d applied=n/a%s\n", (unsigned)track,
+                   (unsigned)id, (int)value, param_mode_note());
         }
         return 0;
     }
@@ -4892,8 +4899,8 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t sync_cmd = {
         .command = "SYNC",
-        .help = "FM-1 同步诊断（5C-1/5C-2）：STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
-        .hint = "STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
+        .help = "FM-1 同步诊断（5C-1/5C-2/5C-3）：MODE [local|companion] 执行端模式；STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
+        .hint = "MODE [local|companion]|STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
         .func = &sync_command,
     };
     ret = esp_console_cmd_register(&sync_cmd);
