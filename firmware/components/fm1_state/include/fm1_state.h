@@ -98,10 +98,12 @@ bool fm1_state_apply_dump(fm1_state_t *st, const edp_dump_t *dump, uint8_t sel);
 bool fm1_state_apply_track_dump(fm1_state_t *st, const edp_track_dump_t *td);
 /* 合成轨：level 同时写进 params[P_LEVEL]；鼓轨：level 就是 globals[G_DRLVL]；mute = 回复非 0 */
 bool fm1_state_apply_track_mix(fm1_state_t *st, const edp_track_mix_t *mix);
-/* 只接受 op 0 的状态回复；每轨 mute 跟随 LIVE 的 mutes 位图（不回写 params[P_MUTE]）；live_polls+1 */
+/* 只接受 op 0 的状态回复；每轨 mute 跟随 LIVE 的 mutes 位图，params[P_MUTE] 同步写成 0/1；live_polls+1 */
 bool fm1_state_apply_live(fm1_state_t *st, const edp_live_t *live);
-/* CHANGED scope 0 落在选中轨（live.sel）；TRACK_CHANGED 落在指定轨（id 限参数范围）；RELOAD ⇒ need_reload
- * （带选中轨字节时同步 live.sel）；STEP_CHANGED 只计数。每条计数并记 last；cmd/范围不符 ⇒ false 不计数 */
+/* CHANGED scope 0 落在选中轨（live.sel）；TRACK_CHANGED 落在指定轨（id 限参数范围）——上游 ed_sync 发的是
+ * trk[t].p[id]：鼓轨的 p[P_LEVEL] 是死参数（鼓电平走 G_DRLVL），所以鼓轨的 P_LEVEL push 只进 params、不动
+ * level / globals；RELOAD ⇒ need_reload（带选中轨字节时同步 live.sel）；STEP_CHANGED 只计数。每条计数并记 last；
+ * cmd/范围不符 ⇒ false 不计数 */
 bool fm1_state_apply_push(fm1_state_t *st, const edp_push_t *push);
 /* 取副本（见文件头的版本协议）。false = 两次都没取到稳定版本，*out 不动 */
 bool fm1_state_copy(const fm1_state_t *st, fm1_state_t *out);

@@ -304,14 +304,17 @@ static void test_push_track_changed(void)
     edp_push_t p = mk_push(EDP_CMD_TRACK_CHANGED, 3, P_MUTE, 1, -1);
     ASSERT(fm1_state_apply_push(&s_st, &p));
     ASSERT(s_st.tracks[3].mute && s_st.tracks[3].params[P_MUTE] == 1);
-    p = mk_push(EDP_CMD_TRACK_CHANGED, 3, P_LEVEL, 42, -1);           /* 非选中轨电平：非鼓轨进 p[P_LEVEL] */
+    p = mk_push(EDP_CMD_TRACK_CHANGED, 3, P_LEVEL, 42, -1);           /* 鼓轨（非选中轨）的 p[P_LEVEL]：上游 ed_sync 发的是死参数 */
     ASSERT(fm1_state_apply_push(&s_st, &p));
-    ASSERT(s_st.tracks[3].level == 42 && s_st.tracks[3].params[P_LEVEL] == 42);
-    ASSERT(s_st.globals[G_DRLVL] == 42);                             /* 鼓轨的电平就是 G_DRLVL */
+    ASSERT(s_st.tracks[3].params[P_LEVEL] == 42);
+    ASSERT(s_st.globals[G_DRLVL] == 60 && s_st.tracks[3].level == 60); /* 鼓轨电平 = G_DRLVL：不被死参数冲掉 */
+    p = mk_push(EDP_CMD_TRACK_CHANGED, 2, P_LEVEL, 43, -1);           /* 合成轨（非选中轨）电平进 p[P_LEVEL] 与 level */
+    ASSERT(fm1_state_apply_push(&s_st, &p));
+    ASSERT(s_st.tracks[2].params[P_LEVEL] == 43 && s_st.tracks[2].level == 43);
     p = mk_push(EDP_CMD_TRACK_CHANGED, 2, P_PAN, -12, -1);
     ASSERT(fm1_state_apply_push(&s_st, &p));
-    ASSERT(s_st.tracks[2].params[P_PAN] == -12 && s_st.tracks[2].level == 70);
-    ASSERT(s_st.push.track_changed == 3 && s_st.push.changed == 0 && s_st.push.last.cmd == EDP_CMD_TRACK_CHANGED);
+    ASSERT(s_st.tracks[2].params[P_PAN] == -12 && s_st.tracks[2].level == 43);
+    ASSERT(s_st.push.track_changed == 4 && s_st.push.changed == 0 && s_st.push.last.cmd == EDP_CMD_TRACK_CHANGED);
     fm1_state_t before = s_st;
     ASSERT(!fm1_state_apply_push(&s_st, &(edp_push_t){.cmd = EDP_CMD_TRACK_CHANGED, .a0 = 4, .a1 = 0, .value = 1}));
     ASSERT(!fm1_state_apply_push(&s_st, &(edp_push_t){.cmd = EDP_CMD_TRACK_CHANGED, .a0 = 0, .a1 = 71, .value = 1}));
@@ -485,14 +488,14 @@ static void test_param_accessor(void)
 
 static void test_live_mute_sync(void)
 {
-    setup();
-    const int16_t p_mute_before = s_st.tracks[0].params[P_MUTE];      /* TRACK_DUMP 的原值（非 0） */
-    ASSERT(p_mute_before != 0);
+    setup();                                                         /* setup 的 LIVE mutes=0x02：轨 1 静音 */
+    ASSERT(s_st.tracks[1].params[P_MUTE] == 1 && s_st.tracks[0].params[P_MUTE] == 0);
     edp_live_t l = mk_live(1, true, 0x05);                           /* 轨 0/2 静音位 */
     ASSERT(fm1_state_apply_live(&s_st, &l));
     ASSERT(s_st.tracks[0].mute && !s_st.tracks[1].mute && s_st.tracks[2].mute && !s_st.tracks[3].mute);
     ASSERT(s_st.live.flags & EDP_LIVE_F_PLAYING && s_st.live_polls == 2);
-    ASSERT(s_st.tracks[0].params[P_MUTE] == p_mute_before);         /* 位图只进 mute 视图，不回写 p[P_MUTE] */
+    ASSERT(s_st.tracks[0].params[P_MUTE] == 1 && s_st.tracks[1].params[P_MUTE] == 0 &&
+           s_st.tracks[2].params[P_MUTE] == 1 && s_st.tracks[3].params[P_MUTE] == 0);   /* mute 视图与 p[P_MUTE] 同步（0/1） */
     l.op = 3;                                                        /* 只接受 op 0 的状态回复 */
     fm1_state_t before = s_st;
     ASSERT(!fm1_state_apply_live(&s_st, &l) && memcmp(&s_st, &before, sizeof s_st) == 0);

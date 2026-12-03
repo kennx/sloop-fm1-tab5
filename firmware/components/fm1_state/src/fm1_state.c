@@ -129,7 +129,9 @@ bool fm1_state_apply_live(fm1_state_t *st, const edp_live_t *live)
     write_begin(st);
     st->live = *live;
     for (unsigned t = 0; t < FM1_STATE_NTRK; t++) {
-        st->tracks[t].mute = ((live->mutes >> t) & 1u) != 0;
+        const bool muted = ((live->mutes >> t) & 1u) != 0;
+        st->tracks[t].mute = muted;
+        st->tracks[t].params[FM1_STATE_P_MUTE] = muted ? 1 : 0;   /* 上游 TRACK_MIX 回显的 p[P_MUTE] 就是 0/1 */
     }
     st->live_polls++;
     write_end(st);
@@ -178,9 +180,8 @@ bool fm1_state_apply_push(fm1_state_t *st, const edp_push_t *push)
     case EDP_CMD_TRACK_CHANGED:
         tr = &st->tracks[push->a0];
         tr->params[id] = push->value;
-        if (id == FM1_STATE_P_LEVEL) {
-            tr->level = push->value;
-            if (push->a0 == FM1_STATE_TRK_DRUM) st->globals[FM1_STATE_G_DRLVL] = push->value;
+        if (id == FM1_STATE_P_LEVEL && push->a0 != FM1_STATE_TRK_DRUM) {
+            tr->level = push->value;   /* 鼓轨的 p[P_LEVEL] 是死参数：其电平视图 = G_DRLVL，只由 TRACK_MIX / CHANGED scope 1 更新 */
         } else if (id == FM1_STATE_P_MUTE) {
             tr->mute = push->value != 0;
         }
