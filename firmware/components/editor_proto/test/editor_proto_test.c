@@ -198,12 +198,36 @@ static size_t put_str(uint8_t *a, size_t n, const char *s)
     return n + strlen(s) + 1;
 }
 
+static void test_desc_unit(void)
+{ /* unit 不保证为空（通用字符串，≤8 字符 + 0）：静态表 TP/GP 为空，引擎描述符可以带 */
+    uint8_t a[6 + 7 + 9 + 1] = {0};
+    size_t n = 0;
+    edp_desc_t dd;
+    edp_frame_t *f;
+    /* eng_noise.c NOISE_CLK = {"CLK", F_INT, 0, 127, 0, 0, "st"} */
+    a[n++] = 0; a[n++] = 7; a[n++] = 0;
+    edp_v14_enc(0, a + n); n += 2; edp_v14_enc(127, a + n); n += 2; edp_v14_enc(0, a + n); n += 2;
+    n = put_str(a, n, "CLK"); n = put_str(a, n, "st");
+    f = mk_frame(EDP_CMD_DESC, a, n);
+    memset(&dd, 0xAA, sizeof dd);
+    ASSERT(edp_desc_parse(f, &dd) && dd.id == 7 && dd.fmt == 0);
+    ASSERT(strcmp(dd.label, "CLK") == 0 && strcmp(dd.unit, "st") == 0 && dd.n_names == 0);
+    /* params.c INSERT CRUSH：PU("RATE", F_INT, 96, N_IRATE, "Hz") */
+    n = 0; a[n++] = 0; a[n++] = 7; a[n++] = 0;
+    edp_v14_enc(0, a + n); n += 2; edp_v14_enc(127, a + n); n += 2; edp_v14_enc(96, a + n); n += 2;
+    n = put_str(a, n, "RATE"); n = put_str(a, n, "Hz");
+    f = mk_frame(EDP_CMD_DESC, a, n);
+    ASSERT(edp_desc_parse(f, &dd) && dd.def == 96 && strcmp(dd.label, "RATE") == 0 && strcmp(dd.unit, "Hz") == 0);
+    ASSERT(dd.unit[2] == '\0');
+    f->argc = n - 1; ASSERT(!edp_desc_parse(f, &dd));         /* unit 的结尾 0 缺 ⇒ 截断 */
+}
+
 static void test_desc(void)
 { /* scope, id, fmt, min v14, max v14, def v14, label, unit[, 枚举名]；raw ASCII，无 pack7 */
     uint8_t a[6 + 7 + 9 + 1 + EDP_ENUM_NAMES_MAX * 9] = {0};
     size_t n = 0;
     edp_desc_t dd;
-    /* params.c [P_LEVEL] = PD("LVL", F_DB, 0, 127, 104)：非枚举，unit 恒空 */
+    /* params.c [P_LEVEL] = PD("LVL", F_DB, 0, 127, 104)：非枚举，这条的 unit 为空 */
     a[n++] = 0; a[n++] = 0; a[n++] = 6;
     edp_v14_enc(0, a + n); n += 2; edp_v14_enc(127, a + n); n += 2; edp_v14_enc(104, a + n); n += 2;
     n = put_str(a, n, "LVL"); n = put_str(a, n, "");
@@ -325,6 +349,7 @@ int main(void)
     run("track_dump", test_track_dump);
     run("track_mix", test_track_mix);
     run("desc", test_desc);
+    run("desc_unit", test_desc_unit);
     run("live", test_live);
     run("push_args", test_push_args);
 

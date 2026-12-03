@@ -45,9 +45,10 @@ typedef struct {                 /* TRACK_DUMP：track, engine, preset, p_count 
     int16_t p[EDP_P_COUNT_MAX];
 } edp_track_dump_t;
 typedef struct { uint8_t track, mute; int16_t level; } edp_track_mix_t;   /* TRACK_MIX：track, level v14, mute 0/1（无 pan/solo） */
-typedef struct {                 /* DESC：scope, id, fmt, min, max, def, label, unit[, 枚举名] */
+typedef struct {                 /* DESC：scope, id, fmt, min, max, def, label, unit[, 枚举名]；unit 不保证为空（通用字符串） */
     uint8_t scope, id, fmt;
     int16_t min, max, def;
+    /* 2.8.5 的静态表 TP/GP 与多数引擎描述符 unit 为空，但 NOISE 的 CLK = "st"、INSERT 的 CRUSH RATE = "Hz"（eng_noise.c / params.c） */
     char label[EDP_STR_MAX + 1], unit[EDP_STR_MAX + 1];
     uint8_t n_names;            /* 仅 fmt 8（ENUM）：min(max − min + 1, 64)；其余 0 */
     char names[EDP_ENUM_NAMES_MAX][EDP_STR_MAX + 1];
