@@ -674,3 +674,14 @@
 | **解决方向** | 描述符：给 `sloop_core` 加一个按上下文取描述符的入口（`sloop_core_desc_ctx(engine, drum, itype, esync, id)`，在 `desc_tab5.h` 里复用上游 `track_desc` 的五条规则），view.c 在联动下传入快照的 `params[P_ITYPE]/[P_ESYNC]`；引擎钩子的模式槽同理（钩子读 `t->p[P_E0..]`，需把快照的槽值喂进去）。提示：把 `edit_rejected` 并入各页状态行（STEP 的 `seq_status` 文案位、TRANSPORT/SONG 同理），或 Device 页提示行也显示。 |
 | **触发条件** | 5D 开始接步进/音序命令前；或用户报告「联动下 INSERT 标签不对 / 步进页点了没反应」。 |
 | **登记** | 2026-12-03（5C-3 Task 3） |
+
+## DI-80: 联动下设备钳位后的回显值不回灌快照（编辑器自身写没有 push，也没有跟进 GET）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5C-3 的 downlink 写由 `fm1_ctrl` 工作壳发送（`fm1_ctrl_task.c:111-112` 只把回显值拿去 ack，随后丢弃）；快照由 `fm1_sync_optimistic` 按**请求值**乐观写入（`fm1_sync.c:121/131`）。上游对编辑器自身的写不推 CHANGED/TRACK_CHANGED（`ed_w`/`ed_known`，editor.c:289-300/722），本片也没有跟进 GET。设备把越界值钳到描述符范围时（`TRACK_PARAM`/`SET` 的回复是钳位后的 v14），Tab5 会一直显示请求值，直到下一次初载 / RELOAD / GET。 |
+| **影响面** | 仅联动模式的参数与全局写。常规 UI 路径几乎触不到：页面写入本来就按同一份上游描述符（`sloop_core_desc`）钳位；可见的是 console `PARAM RAW`、`SYNC ENQUE` 或设备端另有更窄的限幅（如 BPM 边界）。真值不丢——下一次重载/GET 会纠正，只是 UI 短时偏差；`STORE LIVEHASH` 与本地引擎不受影响。 |
+| **为何可延迟** | 评审结论：目前没有 UI 路径可达。修法需要「回执值 → 快照」的反馈通道（fm1_ctrl 工作壳把 ack 的回显带回快照），与 5D 的 ack 反馈/推送模型一起设计更合适，本片不临时接线。 |
+| **解决方向** | 5D：`fm1_ctrl` 的 ack 携带 `TRACK_PARAM`/`SET` 的回显值，由执行端按**入队顺序**应用为快照真值（或在编辑器起源的写之后补一次 GET，注意队列保序与合并语义）；`fm1_sync` 的乐观写在收到回执前可标注 pending（UI 弱化显示）。 |
+| **触发条件** | 5D 接参数回执 / ack 反馈时；或用户报告「联动下改了值、设备显示不同、Tab5 不更新」。 |
+| **登记** | 2026-12-03（5C-3 片评审，agent-361） |

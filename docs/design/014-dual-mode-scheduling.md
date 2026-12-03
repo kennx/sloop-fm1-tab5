@@ -55,8 +55,9 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 逐条引用，出处为阶段 5 规格 §5.4）：
 
 1. **互斥编辑会话**。同一时刻执行端只有一个：LOCAL ⇒ `state_apply` 分派到本地 `sloop_core`（现状不变）；
-   COMPANION ⇒ 翻译成 `sync_req_t` 入 `fm1_ctrl` 队列，并立即更新乐观快照（UI 即时反馈，真值以下一次
-   GET/push 为准）。联动模式下**任何**命令都不到达本地引擎。
+   COMPANION ⇒ 翻译成 `sync_req_t` 入 `fm1_ctrl` 队列，并立即更新乐观快照（UI 即时反馈；设备侧的真值由后续
+   GET/push/RELOAD 覆盖——但**编辑器自身的写不产生 push，也没有跟进 GET**，所以设备钳位后的值不会回灌，
+   快照保持乐观值直到下一次初载/RELOAD/GET，见 DI-80）。联动模式下**任何**命令都不到达本地引擎。
 2. **接入只提示，不自动切换、不打断播放**。FM-1 接入时 UI 提示「进入联动模式？」；用户不确认则模式不变、
    本地走带照常、队列保持为空。接入事件本身不是模式写入点。
 3. **切到联动：本地会话冻结保留在 RAM**。切换动作 = 停本地走带（`sloop_core` 只有 play/stop，stop 是唯一不烧 CPU、
@@ -100,13 +101,13 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 > 「具体形状」留给 5C-3；模式语义只有这一份权威，ADR-015 留给新的架构决策。
 > 来源：上游 `firmware/src/editor.c` / `editor_live.c` / `ui.c` / `project.c` / `core.h`（SLOOP 2.8.5，bac9c05）、
 > `web/EDITOR_PROTOCOL.md`、Sloop Go 1.8.0 `proto/Requests.kt` / `device/DeviceController.kt` / `ui/LiveScreen.kt`。
-> 数值为 2.8.5 的常量：`P_LEVEL`=0、`P_PAN`=41、`P_MUTE`=42、`P_E0`=63；`G_BPM`=0、`G_ENGSEL`=20、`G_DRLVL`=25。
+> 数值为 2.8.5 的常量：`P_LEVEL`=0、`P_PAN`=39、`P_MUTE`=40、`P_E0`=63；`G_BPM`=0、`G_ENGSEL`=20、`G_DRLVL`=25（上游 `core.h:49-73`，镜像 `param_ids.h:53-54`）。
 
 ### A.1 被接管的编辑命令
 
 | EditCmd | 请求（cmd + 7 位参数） | 回复 / 备注 | RELOAD push |
 |---|---|---|---|
-| `CMD_SET_PARAM{a=track,b=id,v}` | `TRACK_PARAM 31 [track, id, v14]`（Sloop Go 对 scope 0 的做法，proto ≥ 4；`track` 为设备选中轨时等价于 `SET 3 [0, id, v14]`） | `track, id, v14`（钳位后）。editor.c:1064-1081；`ed_known` 记为已知 ⇒ 不推 CHANGED/TRACK_CHANGED | 否 |
+| `CMD_SET_PARAM{a=track,b=id,v}` | `TRACK_PARAM 31 [track, id, v14]`（Sloop Go 对 scope 0 的做法，proto ≥ 4；`track` 为设备选中轨时等价于 `SET 3 [0, id, v14]`） | `track, id, v14`（钳位后）。editor.c:1064-1081；`ed_known` 记为已知 ⇒ 不推 CHANGED/TRACK_CHANGED。回复只用于 ack：钳位值**不回灌**快照（编辑器自身写没有 push，也没有跟进 GET，见 DI-80） | 否 |
 | `CMD_SET_PARAM_BATCH{a,p,n}` | n × 上条（保序；预置加载 / 参数页批量） | 同上 | 否 |
 | `CMD_SET_GLOBAL{a=id,v}` / `CMD_SET_BPM{v}` | `SET 3 [1, id, v14]`（BPM = id `G_BPM`） | `1, id, v14`。editor.c:711-726；鼓轨电平 `G_DRLVL` 也走这里 | 否 |
 | `CMD_SELECT_TRACK` / `CMD_SET_TRACK{a=track}` | `TRACK 27 [track]` | `sel, NTRK, 每轨(engine, preset, level v14, mute, armed), solo&15`。editor.c:967-982：`track_select` 后 `ed_shadow()`——**编辑器发起的选轨不推 RELOAD**，host 须自己重读新选中轨（`DUMP` / `TRACK_DUMP`）并刷新 p[] / sound 投影 | 否（设备侧选轨才推） |
@@ -142,7 +143,9 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 引用它（改返回类型不破坏调用点）：input 任务（`sloop_ui/src/input.c` 键盘动作）、LVGL 回调（`page_*.c` 的
 TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、`seq_command`、`smp_command`、
 `dsyn_command`）。console 的 `SEQ` / `STORE` / `ENG` 直调诊断**不经过** `state_apply`，联动模式下仍是本地
-诊断面（文档口径，不拦截）。
+诊断面（文档口径，不拦截）：它们改的是冻结的本地会话（引擎/存储/HAL），不是 FM-1；其中 `STORE` 会落 Tab5
+flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复写回为准**（A.6 的 mute/solo/选中轨 + 解除静音），
+本地会话里这些诊断留下的修改照常保留。
 
 ### A.4 页面读值路径（Task 3 改向设备快照的清单）
 
@@ -182,9 +185,12 @@ TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、
 ### A.7 页面读值的落地形状（5C-3 Task 3，2026-12-03）
 
 - **一个分叉点**：`sloop_ui/src/view.{h,c}`。`sloop_ui_view_copy(st)` = 状态层副本 + 执行端视图——COMPANION 且设备快照
-  可用时把 A.4 列出的全部字段（选中轨、四轨 engine/preset/level/mute/solo、`p[]`、`g[]`、BPM、sound 块）用 `fm1_state` 快照
-  覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
+  可用时把 A.4 列出的全部字段（选中轨、四轨 engine/preset/level/mute/solo、`p[]`、`g[]`、BPM、sound 块、走带 `playing`）
+  用 `fm1_state` 快照覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
   快照不可用（未连接 / 初载失败）⇒ 副本原样：页面显示冻结的本地会话值而不是陈旧设备值（第 6 条），提示行给出「未连接」。
+- **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——TRANSPORT 页的
+  `PLAYING/STOPPED` 因此显示 FM-1 的状态，不写任何状态。步位置不在快照里（STEP_CHANGED 只计数），STEP 页的播放头
+  仍取本地冻结值；5D 接音序时随步数据一起做。
 - **窄读**（点击 / 键盘路径不持整份副本）：`sloop_ui_param_value / global_value / selected_track / selected_engine /
   track_level / read_sound / desc_track`，LOCAL 转调状态层窄读（行为不变），COMPANION 取快照副本。
 - **描述符**：成员表仍是本地 `sound_layout` / `page_layout`；`P_E0..P_E7` 的描述符按**设备该轨的引擎**取（本地引擎可能不同，
