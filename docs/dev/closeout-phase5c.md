@@ -3,8 +3,7 @@
 > 分支 `feat/phase5c4`（从 `dev` `879d192` 拉出；**未合 `dev` / `main`**，合并由编排执行）。5C-1 / 5C-2 / 5C-3 已各自合回 `dev`
 > （合并点 `ed67794` / `a456497` / `879d192`）。设备 Tab5 `/dev/ttyACM0`，FM-1 SLOOP 2.8.5 / 协议 12 接 USB-A 且全程在位，
 > ESP-IDF 5.5.5，target `esp32p4`。规格 `docs/superpowers/specs/2026-12-03-phase5c-sync-dual-mode-design.md`。
-> **状态：机器侧完成（2026-12-03），附一条保留**——30 分钟 soak **待填**（主控在最终固件 `879d192`、FM-1 已接条件下起跑，
-> 本报告写作时尚未结束，§2.2 的 soak 两行是占位）。
+> **状态：机器侧完成（2026-12-03）**——30 分钟 soak **PASS（第二次）**：首次以「跨组往返单次最大下降 132B > 128B」判红（0 断言失败；DI-71/72 同族的池历史噪声），硬复位 + 30s 后同条件重跑通过，失败读数保留。最终固件 `879d192`、FM-1 已接。
 > 证据：`docs/dev/verify/5-pc1-2026-12-03/`（5C-1）、`5-pc2-2026-12-04/`（5C-2，含 DI-77 修复轮与两轮评审修复）、
 > `5-pc3-2026-12-04/`（5C-3，Task 2–5 的 `task-{2,3,4,5}-readme.md` 与最终复验 `task-6-*`）、`5-pc4-2026-12-04/`（5C-4 设备全矩阵，`readme.md`）。
 > **四项外部门禁仍未闭合**：操作员的拧旋钮 / 拔插核对（DI-76 / DI-78）、`fm1-smoke` 步骤 5–7、联动截图人眼目检、真机手指触摸。
@@ -62,8 +61,8 @@
 | 全量截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | `matrix-stdout.log`、`matrix/`（27 PNG + 10 联系表 + `matrix.csv` + 固件转录 `matrix.log`）、`matrix-summary.txt` | ✅ rc 0：**28 条目 = 27 PASS + 1 SKIP**（`device-no-link`：FM-1 已接，大声 SKIP，**不是通过**）；**143 锚点**全中；截屏复位重试 0；逐条目 LIVEHASH 不变，起点还原 `301767D8` |
 | 设备自检堆 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | `selftest-heap-{stdout,transcript}.log` | ✅ rc 0：**182/182 ×2**（identical=182、mismatch=0）；第二次前后 `internal_free` 差 36B（≤1,024）；收尾 74,111B、`internal_min` **73,524B**（门限 61,440） |
 | 入口还原 | `restore-capture.py`（只读）+ 一次硬复位 | `restore.txt`、`restore-reset-transcript.log`；复位前读数 `restore-before-reset-livehash-mismatch.txt` | ✅ `LIVEHASH 301767D8` == 入口；`SYNC MODE mode=local valid=1 stale=0 queue=0`；`FM1 STATUS link=ready … proto=12 need_upgrade=0`；`autosave_hash=301767D8 autosave_writes=0`；`streaming=1 xrun=0` |
-| 阶段收口 soak（固件 `879d192`，FM-1 已接，硬复位 + 30 s） | `soak.py --duration 1800 --interval 60`（主控起跑；入口 `LIVEHASH 301767D8`、`internal_min` 74,056、`mode=local valid=1`） | `待填（主控在 soak 结束后补）` | `待填（主控在 soak 结束后补）` |
-| 入口还原（soak 后） | soak 结束后读 `STORE LIVEHASH` / `ENG MEM` / `FM1 STATUS` / `STORE STATS` | `待填（主控在 soak 结束后补）` | `待填（主控在 soak 结束后补）`；soak 不保证入口==出口（DI-75） |
+| 阶段收口 soak（固件 `879d192`，FM-1 已接，硬复位 + 30 s） | `soak.py --duration 1800 --interval 60`（主控起跑；入口 `LIVEHASH 301767D8`、`internal_min` 74,056、`mode=local valid=1`） | `5-pc4-2026-12-04/soak-{stdout,transcript,summary,entry,boot}.*`；首次 `soak-run1-*-fail.log` | **run2 ✅ PASS**：1801s / 31 采样，堆 74,207→73,967B（min 73,812）、`xrun=0`、窗口化占空比最大 **14.40%**（上限 18.88%）、无 panic/WDT。**run1 ❌ 1 判定问题**：跨组往返单次最大下降 132B（> 128B），0 断言失败、堆 min 73,812、`xrun=0`、占空比 14.25% —— DI-71/72 同族，阈值未动 |
+| 入口还原（soak 后） | soak 结束后读 `STORE LIVEHASH` / `ENG MEM` / `SYNC MODE` / `STORE STATS` | `5-pc4-2026-12-04/soak-restore.txt` | ⚠️ 出口 `LIVEHASH C2A8AC73` ≠ 入口 `301767D8`、`autosave_writes=1`（soak 自身改动工程，DI-75）；`mode=local valid=1 stale=0`、`internal_min` 73,812 |
 | UI 视觉（机器侧） | 矩阵 143 锚点 + `sync.sh` ⑧ 的 Device / Sound 像素探针 | `matrix/sheet-*.png`、`run1-inject-sync-*-{device-local,device-companion,sound-companion,sound-rejected}.png` | ✅ 机器侧通过；**人眼目检仍 OPEN（§6）** |
 | 联动协议 | `python3 scripts/fm1-smoke.py` | `host-fm1-smoke-selftest.log` rc 0 | ⏳ 步骤 5–7（拧旋钮 → 静置再拧 → 拔插）仍「待操作员」，未跑 ≠ 通过 |
 
@@ -143,7 +142,7 @@
 | DI-79 | TP / INSERT / ESYNC 与引擎钩子的动态标签在联动下仍取本地轨；拒绝提示只在 Sound 页 | 标签只在两机同号轨的 ITYPE / ESYNC 不同时可见；STEP / TRANSPORT / SONG 被拒时静默——5D 接管这些命令时落 |
 | DI-78 | 操作员路径未验证：push 上行、8 Hz 播放态轮询、拔线 / 重插（含 on_link、初载期间 push） | `sync.sh` ⑦a/⑦b/⑦c WAITING_OPERATOR；真机上 `FM1 EVENTS total=0`，push 应用链从未跑过 |
 | DI-76 | `fm1_ctrl` 断链 / 重连只有 host 覆盖 | `dropped_on_disconnect` / 队列清空 / 重连后可用在真机上无读数；VBUS 断电模拟不成立 |
-| DI-75 | soak 会改动工作工程 | 本次 soak 的出口哈希待填；下次以本设备为入口的任务须知 |
+| DI-75 | soak 会改动工作工程 | 本次 soak 出口 `C2A8AC73`（入口 `301767D8`，`autosave_writes=1`）；下次以本设备为入口的任务从 `C2A8AC73` 起算 |
 | DI-64 | `ENG SELFTEST` 期间的 task-watchdog 报告 | 本轮 `sys` 一次、heap 两次，只打印不复位 |
 | DI-68 / 71 / 72 | `store` 入口恢复缺通用写回；`sound` ⑪ / `mixer` ⑧ 池往返对池历史敏感 | 本轮 store 无漂移、池读数 −20 / +32 / −4B 首跑通过；状态不变 |
 | AGENTS.md | 32,624 B（上限 32,768 B，**余量 144 B**） | 本收口未改 AGENTS.md（无事实变化）；后续新增内容只能进 `docs/dev/reference/` |

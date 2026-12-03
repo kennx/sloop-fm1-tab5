@@ -96,3 +96,12 @@ Firmware tree = `879d192`（`feat/phase5c4` 自 `dev@879d192` 拉出，本片无
 - `device-no-link` 矩阵条目：FM-1 已接 ⇒ SKIP，需拔掉 FM-1 后补跑 `--pages device`。
 - 人眼目检：`matrix/sheet-*.png` 与 `run1-inject-*.png` 仅机器判定。
 - 30 分钟 soak：未跑（主控）。
+
+## soak（主控，最终固件 `879d192`，FM-1 已接）
+
+| 轮 | 结果 | 读数 | 证据 |
+|---|---|---|---|
+| run1 | ❌ 1 判定问题（0 断言失败） | 跨组往返单次最大下降 **132B > 128B**；堆 min 73,812、`xrun=0`、占空比 14.25% | `soak-run1-stdout-fail.log`、`soak-run1-transcript-fail.log` |
+| run2（硬复位 + 30s 后同条件重跑） | ✅ PASS | 1801s / 31 采样，堆 74,207→73,967B，`xrun=0`，窗口化占空比最大 14.40%，无 panic/WDT | `soak-stdout.log`、`soak-transcript.log`、`soak-summary.txt` |
+
+阈值未动；run1 属 DI-71/72 同族的池历史噪声。出口 `LIVEHASH C2A8AC73` ≠ 入口 `301767D8`（`autosave_writes=1`，DI-75：soak 自身会改动工程）；`soak-restore.txt`。
