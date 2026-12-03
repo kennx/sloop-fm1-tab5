@@ -1,0 +1,16 @@
+state rc=0 :: STATE TEST PASSED
+fm1-sync rc=0 :: FM1 SYNC TEST PASSED
+fm1-state rc=0 :: FM1 STATE TEST PASSED
+fm1-ctrl rc=0 :: FM1 CTRL TEST PASSED
+editor-proto rc=0 :: EDITOR PROTO TEST PASSED
+usb-fm1 rc=0 :: USB FM1 TEST PASSED
+knob rc=0 :: KNOB TEST PASSED
+sound rc=0 :: SOUND LAYOUT TEST PASSED
+seq rc=0 :: SEQ HOST TEST PASSED (0 failures)
+synth rc=0 :: SYNTH HOST TEST PASSED
+screenshot --selftest rc=0 :: selftest OK
+sample_upload --selftest rc=0 :: SAMPLE SELFTEST OK
+gen_settings_fixture --selftest rc=0 :: SETTINGS FIXTURE SELFTEST OK per3=88 side=80 theme=TAB5 hi=0xF81F
+screenshot_matrix --selftest rc=0 :: screenshot_matrix selftest OK
+soak-selftest --selftest rc=0 :: 结果: PASS
+fm1-smoke --selftest rc=0 :: FM1 SMOKE SELFTEST OK

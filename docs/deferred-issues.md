@@ -663,3 +663,14 @@
 | **触发条件** | 5C-2 评审前尽量；最迟 5C-3 `sync.sh` 落地时（与 DI-76 同批）。 |
 | **参考** | `docs/dev/verify/5-pc2-2026-12-04/readme.md`「待办」；`docs/dev/verification-log.md` 5C-2 Task 3 设备核对行。 |
 | **登记** | 2026-12-03（5C-2 Task 4 文档登记） |
+
+## DI-79: 联动模式下 SOUND 页的动态描述符标签仍取本地轨（ITYPE/ESYNC/引擎钩子），且拒绝提示只在 SOUND 页
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5C-3 Task 3 的页面直驱（`sloop_ui/src/view.c`，ADR-014 A.7）把 `P_E0..P_E7` 的描述符按 FM-1 该轨的引擎取、锁定规则跟设备，但 TP[]/INSERT/ENV SYNC 与引擎 `desc` 钩子的动态标签仍走 `sloop_core_desc_track_live(本地轨)`：上游 `track_desc()` 读 `track_t`，Tab5 侧没有设备轨的结构体。另：`edit_rejected` 的页面级提示（`NOT AVAILABLE IN COMPANION` / `FM-1 NOT CONNECTED`）只落在 SOUND 的提示/读数行；STEP/TRANSPORT/SONG 等页被拒时没有可见提示（它们的状态行由 seq_status 驱动）。 |
+| **影响面** | 仅联动模式：FM-1 轨的 ITYPE/ESYNC（或 LOFI/NOISE/PHYS 的模式槽）与本地同号轨不同时，P_IA..P_IC / ATK·DEC·REL / 引擎槽的**标签**可能不符（值、范围、可锁性与引擎槽不受影响）；在非 SOUND 页做步进/走带编辑时静默无反应（`KEY`/`TAP` 回显仍可查，console 侧 `state_apply` 回 false）。真机核对时 T0 本地引擎 0 / 设备引擎 2，引擎槽标签 8 条全部跟随设备（见 `task-3` 转录）。 |
+| **为何可延迟** | 标签近似只在两机同号轨的 ITYPE/ESYNC 不同时可见；5D 接音序下发时这些页本来要重做（步进命令届时被接管而不是拒绝），提示随之一起落。 |
+| **解决方向** | 描述符：给 `sloop_core` 加一个按上下文取描述符的入口（`sloop_core_desc_ctx(engine, drum, itype, esync, id)`，在 `desc_tab5.h` 里复用上游 `track_desc` 的五条规则），view.c 在联动下传入快照的 `params[P_ITYPE]/[P_ESYNC]`；引擎钩子的模式槽同理（钩子读 `t->p[P_E0..]`，需把快照的槽值喂进去）。提示：把 `edit_rejected` 并入各页状态行（STEP 的 `seq_status` 文案位、TRANSPORT/SONG 同理），或 Device 页提示行也显示。 |
+| **触发条件** | 5D 开始接步进/音序命令前；或用户报告「联动下 INSERT 标签不对 / 步进页点了没反应」。 |
+| **登记** | 2026-12-03（5C-3 Task 3） |

@@ -1,0 +1,14 @@
+  [selftest] BAND 锚点三向判定；未接设备帧离线复判 device-no-link.png × 1
+  [selftest] 状态对照 4 组；设备帧离线复判 step-*.png × 12（正向命中 + 反向不命中）
+[SKIP] device-no-link: needs link=none（got ready: FM-1 attached） — 条目未验证（硬件前提不满足；不是通过）
+[SKIP] device-no-link: needs link=none（got ready: FM-1 attached） — 条目未验证（硬件前提不满足；不是通过）
+[PASS] device 条目的链路前提：条件不符 ⇒ Skip ⇒ verdict=SKIP 行 + 大声注记，矩阵继续
+== screenshot_matrix @ offline-startup
+   产物目录: /tmp/tmp7ch4imkq/matrix-20261203-172245
+[INFO] PNG 0/1 张（SKIP 0 条：无）；锚点 0 个；截屏复位重试 0 次
+[INFO] ABORT: reboot discarded unsaved edits (启动归一复位丢弃未落盘编辑：00001234 → 00005678) — 不是还原漏项：上一轮在复位前的改动未落盘，已随复位消失；autosave unchanged (bracket not entered); reboot the device to recover from flash
+ABORT: reboot discarded unsaved edits (启动归一复位丢弃未落盘编辑：00001234 → 00005678) — 不是还原漏项：上一轮在复位前的改动未落盘，已随复位消失；autosave unchanged (bracket not entered); reboot the device to recover from flash
+自测：启动复位丢失在 bracket 前发生时 run_matrix 非零退出              ok
+自测：复位丢失 / 漂移两种终止的文案与收口动作                            ok
+自测断言全部通过（MATRIX 28 条目 / 14 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、每组 ≤20 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；device 两条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；占位 PNG → 10 张联系表；CSV 往返）
+screenshot_matrix selftest OK

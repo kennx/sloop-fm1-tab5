@@ -72,6 +72,8 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 6b. **切回独立时队列非空**：`fm1_ctrl_flush()` 清空并计入 `dropped`（不是 `dropped_on_disconnect`）；在飞的那一条让它发完，但其结果**不**回写本地工程（与第 4 条一致）。
 7. **切换入口**：console `SYNC MODE local|companion`、Device 页的按钮（5C-3）、键盘组合（5C-3，按 6 键层约定，
    实施时定）。三个入口调同一个动作函数（与 TAP/控件回调/键盘共用动作函数的既有纪律一致）。
+   *（5C-3 Task 3 已落地：动作函数 `sloop_ui_set_mode`；键盘组合 = `Sym+enter`（A.5）；Device 页另有裸 ENTER 同动作。
+   接入提示 = Device 页提示行 `FM-1 CONNECTED - SWITCH?`（LOCAL 且设备快照有效时出现；只是提示，见第 2 条）。*
 
 ## 后果
 
@@ -152,7 +154,7 @@ TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、
 - `page_params.c`：同上 + `st->p[PARAM_ENGINE_BASE…]`、`state_read_sound`；`page_sound_picker.c`：
   `state_read_sound` + `state_read_p(KIT_PARAM)`；`page_play.c`：`core.trk[k].level`。
 
-### A.5 键盘落点（建议，Task 3 实施）
+### A.5 键盘落点（Task 3 已按此实施）
 
 四个层键里 **FX 层（Sym）在 `input_map.h` 零绑定**（`:153` 只有层键本身；27 垫留给阶段 4 的 Sym+字母）。
 建议 `Sym + enter`（`K_SYM 0x30` + `K_ENTER 0x3D`，`APP_LAYER_FX`）= 任意页切换模式；DEVICE 页的裸 ENTER =
@@ -176,3 +178,20 @@ TAP / 按钮，14 个文件）、console（`param_command` ×4、`ui_command`、
   同模式重复与越界值 = 空操作。
 - host 单测 `state-test.sh` 56/56（+7）；host 上没有 `sloop_store_live_hash`，用 `sloop_core_read` + `read_params`
   的「ENG SNAP 视图」逐字节比对替代 LIVEHASH——设备上的 `STORE LIVEHASH` 门禁留给 Task 2/4 的 `SYNC MODE` 场景。
+
+### A.7 页面读值的落地形状（5C-3 Task 3，2026-12-03）
+
+- **一个分叉点**：`sloop_ui/src/view.{h,c}`。`sloop_ui_view_copy(st)` = 状态层副本 + 执行端视图——COMPANION 且设备快照
+  可用时把 A.4 列出的全部字段（选中轨、四轨 engine/preset/level/mute/solo、`p[]`、`g[]`、BPM、sound 块）用 `fm1_state` 快照
+  覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
+  快照不可用（未连接 / 初载失败）⇒ 副本原样：页面显示冻结的本地会话值而不是陈旧设备值（第 6 条），提示行给出「未连接」。
+- **窄读**（点击 / 键盘路径不持整份副本）：`sloop_ui_param_value / global_value / selected_track / selected_engine /
+  track_level / read_sound / desc_track`，LOCAL 转调状态层窄读（行为不变），COMPANION 取快照副本。
+- **描述符**：成员表仍是本地 `sound_layout` / `page_layout`；`P_E0..P_E7` 的描述符按**设备该轨的引擎**取（本地引擎可能不同，
+  锁定规则与标签都要跟设备），鼓轨 `P_E0` = kit。**已知近似**：TP[]/INSERT/ENV SYNC 与引擎 `desc` 钩子的动态标签仍取本地轨的
+  ITYPE/ESYNC/引擎槽值（上游 `track_desc()` 读 `track_t`，Tab5 侧没有设备轨的结构体）——设备的 ITYPE/ESYNC 与本地不同时，
+  P_IA..P_IC / ATK·DEC·REL 的标签可能不符；可锁性与引擎槽不受影响。
+- **拒绝提示**：SOUND 提示/读数行显示 `NOT AVAILABLE IN COMPANION`（A.2 的命令被拒）或 `FM-1 NOT CONNECTED`（快照 stale）。
+  其它页（STEP/TRANSPORT/SONG…）的拒绝目前没有页面级提示（它们的状态行由 seq_status 驱动，拒绝不改它）——留给 5D。
+- **编辑器发起的选轨不触发 RELOAD**（A.1）：快照四轨的参数在初载时都已 TRACK_DUMP 过，之后由 push 维护，所以 Tab5 不在选轨后
+  重载；设备侧改变参数的事件都推 RELOAD/CHANGED。
