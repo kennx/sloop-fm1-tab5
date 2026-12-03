@@ -26,8 +26,8 @@
  * 下一轮重载；初载期间链路事件（s_link_seq 变了）⇒ 数据可能跨了两段链路，直接 mark_stale。
  * 快照的写入（apply_* / begin_load / end_load / push）都在 s_mux 内，请求期间不持锁（最长 400ms）；push 回调
  * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）全程持 s_mux
- * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 只读：不发 SET、
- * 不发 LIVE op≠0。
+ * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 链路只读：不发
+ * SET、不发 LIVE op≠0；快照的另一个写入者 fm1_state_task_mutate() 也只写内存。
  */
 #include "fm1_state_task.h"
 

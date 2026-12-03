@@ -22,6 +22,10 @@ extern "C" {
 esp_err_t fm1_ctrl_task_start(void);
 /* 入队并唤醒工作壳。返回 false = 未启动或队列满（内核已计 dropped）。 */
 bool fm1_ctrl_task_enqueue(const sync_req_t *req);
+/* 整组入队（一条编辑命令翻成 1..n 条请求，如非选中轨的换引擎 = TRACK + SET）：先在锁内
+ * 预检链路与容量（queue_len + n ≤ 容量，按不合并的最坏情况），全部通过才逐条入队并唤醒
+ * 一次；之后不会出现「前半组已排队、后半组被拒」的部分组。n == 0 / NULL ⇒ false。 */
+bool fm1_ctrl_task_enqueue_group(const sync_req_t *reqs, size_t n);
 /* 统计快照 + 当前队列长度（含在飞的那条）。未启动回 ESP_ERR_INVALID_STATE，*out 不动。 */
 esp_err_t fm1_ctrl_task_stats(fm1_ctrl_stats_t *out, size_t *queue_len);
 /* 诊断清空（丢掉全部条目，含在飞项，计 dropped）；返回丢掉的条数。未启动回 0。 */

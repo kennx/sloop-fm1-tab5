@@ -129,9 +129,9 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
     n = fm1_sync_xlate(cmd, &s_exec_snap, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
     if (n == 0) return false;
-    for (size_t i = 0; i < n; i++) {
-        if (!fm1_ctrl_task_enqueue(&s_exec_reqs[i])) return false;
-    }
+    /* 一条命令可能翻成多条请求（非选中轨的换引擎/预置 = TRACK + SET）：整组预检、整组入队，
+     * 不会只下发前半截。 */
+    if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
     if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
     if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
     return true;

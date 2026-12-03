@@ -2,9 +2,10 @@
  * sloop-fm1-tab5 — fm1_state 工作壳接口（5C-2 Task 3）
  *
  * 把快照纯函数（fm1_state.h）接到 fm1_session 传输的一个 FreeRTOS 任务：链路就绪后初载、RELOAD 重载、
- * LIVE 轮询、push 应用；读取一律取副本。本壳对 FM-1 **只读**：只发 DUMP / TRACK_DUMP / TRACK_MIX 读 /
- * LIVE op 0，不发任何会改变 FM-1 状态的帧。链路事件经 fm1_state_task_on_link() 送进来（main.c 把
- * usb_fm1 的 on_link 同时接到 fm1_session_on_link 与这里）。
+ * LIVE 轮询、push 应用；读取一律取副本。本壳对 FM-1 的**链路**只读：只发 DUMP / TRACK_DUMP / TRACK_MIX 读 /
+ * LIVE op 0，不发任何会改变 FM-1 状态的帧。快照本身有两个写入者：初载 / push（真值），以及
+ * fm1_state_task_mutate() 的乐观更新（只写内存、不发请求，随后被真值覆盖）。链路事件经
+ * fm1_state_task_on_link() 送进来（main.c 把 usb_fm1 的 on_link 同时接到 fm1_session_on_link 与这里）。
  */
 #ifndef FM1_STATE_TASK_H
 #define FM1_STATE_TASK_H
