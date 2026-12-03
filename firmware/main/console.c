@@ -636,6 +636,17 @@ static int sync_state_command(int argc, char **argv)
             printf("SYNC ERR not_started\n");
             return 1;
         }
+        if (err == ESP_ERR_NOT_ALLOWED && step == FM1_STATE_STEP_NONE) {
+            /* 工作壳已启动但 INFO 缓存无效：链路已断 ⇒ no_link（走下面的失败格式）；链路在、还没协商完 ⇒ no_info */
+            usb_fm1_status_t st;
+            usb_fm1_get_status(&st);
+            if (st.link) {
+                printf("SYNC ERR no_info\n");
+                return 1;
+            }
+            printf("SYNC LOAD ERR no_link step=%s\n", sync_step_name(step));
+            return 1;
+        }
         if (err != ESP_OK) {
             const char *why = err == ESP_ERR_TIMEOUT ? "timeout"
                             : err == ESP_ERR_NOT_SUPPORTED ? "unsupported"
