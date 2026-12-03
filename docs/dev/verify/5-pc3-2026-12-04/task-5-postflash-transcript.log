@@ -1,0 +1,59 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 2DC52C3F
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=49 tx=49 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=66 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=20 last=none
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  UI
+UI page=play (0)
+sloop>  UI device
+I (25038) sloop_ui: 页面构建 page=DEVICE(19) 池增量=400B 预算=3072B 池剩余=47892B 耗时=3ms
+I (25038) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=5ms
+UI page=device (19)
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-task-5-postflash-20261203-205022-task-5-postflash-device.png
+SCR
+I (25718) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI sound
+I (44128) sloop_ui: 页面构建 page=SOUND(6) 池增量=7364B 预算=8704B 池剩余=42868B 耗时=11ms
+I (44128) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=15ms
+UI page=sound (6)
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=132 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=0 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=132 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-task-5-postflash-20261203-205022-task-5-postflash-sound.png
+SCR
+I (44798) sloop_console: SCR: 传输前 PSRAM 剩余 28046324 字节
+SCR 1280 720 rgb565 1843200
+SCR OK

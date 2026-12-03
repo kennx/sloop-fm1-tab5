@@ -1,0 +1,19 @@
+== fm1_state snapshot host test
+PASS load_sequence
+PASS dump_selected_track_only
+PASS track_dump_out_of_range
+PASS track_mix_drum_uses_drlvl
+PASS push_changed_selected_track
+PASS push_track_changed
+PASS push_reload_and_step
+PASS failed_load
+PASS mark_stale_and_info
+PASS version_monotonic
+PASS copy_consistency
+  copies ok=513 busy=19487 torn=0
+PASS copy_under_concurrent_writer
+PASS param_accessor
+PASS live_mute_sync
+PASS push_during_load
+fm1_state test: 15 passed, 0 failed
+FM1 STATE TEST PASSED

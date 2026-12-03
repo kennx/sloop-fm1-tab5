@@ -1,0 +1,4 @@
+sound rc=0
+mixer rc=0
+device rc=0
+nav rc=0
