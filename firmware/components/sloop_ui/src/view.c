@@ -93,9 +93,10 @@ static void overlay(app_state_t *st, const fm1_state_t *s)
     }
     st->core.selected_track = sel;
     st->core.bpm = (uint16_t)s->live.bpm;
-    /* 走带只读：设备的 playing / 已请求播放（bit0/bit1）。快照没有步位置（STEP_CHANGED 不落数据），
-     * STEP 页的播放头仍取本地冻结值——页面不据此写任何状态。 */
+    /* 走带与播放头只读：设备的 playing / 已请求播放（bit0/bit1），以及每轨实时步号（LIVE 快照）。
+     * STEP_CHANGED 不带步内容，但 LIVE 的 step[] 就是播放头；页面不据此写任何状态。 */
     st->core.playing = (s->live.flags & (EDP_LIVE_F_PLAYING | EDP_LIVE_F_PLAY_ASKED)) != 0;
+    for (uint8_t k = 0; k < APP_STATE_TRACKS; k++) st->core.step_pos[k] = s->live.step[k];
     for (uint8_t id = 0; id < SLOOP_CORE_P_COUNT; id++) st->p[id] = s->tracks[sel].params[id];
     for (uint8_t id = 0; id < SLOOP_CORE_G_COUNT; id++) st->g[id] = s->globals[id];
     sound_of(s, sel, &st->sound);
