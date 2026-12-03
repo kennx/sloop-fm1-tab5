@@ -1,0 +1,3 @@
+sound      rc=0 PASS=430 FAIL=0 WARN=0 elapsed=530s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+mixer      rc=0 PASS=308 FAIL=0 WARN=0 elapsed=101s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+# 2026-12-03 19:12:52 sweep done

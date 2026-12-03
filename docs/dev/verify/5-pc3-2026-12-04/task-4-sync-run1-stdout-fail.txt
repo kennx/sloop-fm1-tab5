@@ -1,0 +1,26 @@
+== inject sync @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261203-174609.log
+  [PASS] R23 归一 palette=4（入口 0）
+  [PASS] R23 归一：settings 已落盘
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0）
+  [PASS] ⑨ 收口：autosave 回入口开关
+  [PASS] R23 还原入口 palette=0
+  [PASS] R23 调色板回到入口：palette=0 theme_on=0（期望 0/0）
+  [PASS] R23 还原：settings 已落盘
+  [PASS] LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+Traceback (most recent call last):
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13222, in <module>
+    main()
+    ~~~~^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13190, in main
+    SCENARIOS[args.scenario](s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12732, in run_sync
+    orig = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt")
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12479, in fm1_capture
+    live = _sync_live_parse(cmd("SYNC LIVE"))
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 12339, in _sync_live_parse
+    "section": m.group(4), "mutes": int(m.group(5), 16), "solos": int(m.group(6), 16), "sel": int(m.group(7))}
+                                    ~~~^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 16: '-'

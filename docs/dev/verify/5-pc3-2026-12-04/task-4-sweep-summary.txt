@@ -1,0 +1,13 @@
+sound      rc=0 PASS=430 FAIL=0 WARN=0 elapsed=528s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+mixer      rc=1 PASS=306 FAIL=2 WARN=0 elapsed=101s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+device     rc=0 PASS=149 FAIL=0 WARN=0 elapsed=42s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+nav        rc=0 PASS=561 FAIL=0 WARN=0 elapsed=413s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+params     rc=0 PASS=402 FAIL=0 WARN=0 elapsed=320s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+store      rc=0 PASS=937 FAIL=0 WARN=0 elapsed=462s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+song       rc=0 PASS=359 FAIL=0 WARN=0 elapsed=191s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+sys        rc=0 PASS=361 FAIL=0 WARN=0 elapsed=656s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+sequence   rc=0 PASS=573 FAIL=0 WARN=0 elapsed=170s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+synth      rc=0 PASS=820 FAIL=0 WARN=0 elapsed=208s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+step_edit  rc=0 PASS=336 FAIL=0 WARN=0 elapsed=215s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+transport  rc=0 PASS=323 FAIL=0 WARN=0 elapsed=133s crash_sig=0 | LIVEHASH 入口 2DC52C3F == 出口 2DC52C3F
+# 2026-12-03 18:59:42 sweep done
