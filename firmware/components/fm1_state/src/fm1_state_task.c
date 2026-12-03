@@ -8,12 +8,15 @@
  *  2. 需要初载（快照无效、need_reload、push 的 RELOAD）⇒ load_all()。初载失败 ⇒ 下一轮（≥1000ms 后）再试。
  *  3. 快照有效 ⇒ 到了轮询时刻就发一次 LIVE(op 0)，预算 400ms（与会话 PING 的 400ms 相同：本任务优先级
  *     低于 fm1_session，释放请求互斥时 PING 先拿到，不会被一串请求挤掉）。
- * 初载顺序（spec §3.4）：DUMP → 其余三轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE(op 0)，共 9 次请求。DUMP 不带
- * 轨号：选中轨取上一份快照的 live.sel（冷启动为 0），LIVE 到手后不符就补一次该轨的 TRACK_DUMP；全部请求
- * 成功后才在锁内一次性写入快照——读到的要么是旧快照要么是整份新快照。
+ * 初载顺序（spec §3.4）：DUMP → 四轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE(op 0)，共 10 次请求。四轨一律
+ * TRACK_DUMP，不看任何选择提示（DI-77：曾按上一份快照的 live.sel——冷启动为 0——跳过一轨，FM-1 选中轨 ≠ 0
+ * 时该轨从未被取）。DUMP 不带轨号：写入时落在 LIVE 回显的选中轨上，只贡献全局（该轨内容随后被它自己的
+ * TRACK_DUMP 覆盖——TRACK_DUMP 请求都在 DUMP 之后，更新）；全部请求成功后才在锁内一次性写入快照——读到的
+ * 要么是旧快照要么是整份新快照。「取哪些请求」是常量（全部），没有可抽成纯函数的判定；顺序在 host 单测
+ * fm1_state_test.c 的 load_ok 里镜像，本壳本身不在 host 单测里。
  * 快照的写入（apply_* / begin_load / end_load / push）都在 s_mux 内，请求期间不持锁（最长 400ms）；push 回调
- * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）无锁协议见
- * fm1_state.h。本壳对 FM-1 只读：不发 SET、不发 LIVE op≠0。
+ * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）取 s_mux 只为确认已启动，
+ * 拷贝走 fm1_state.h 的无锁版本协议。本壳对 FM-1 只读：不发 SET、不发 LIVE op≠0。
  */
 #include "fm1_state_task.h"
 
@@ -98,8 +101,7 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     edp_track_dump_t td[FM1_STATE_NTRK];
     edp_track_mix_t mix[FM1_STATE_NTRK];
     edp_live_t live;
-    bool td_have[FM1_STATE_NTRK] = {false};
-    uint8_t sel_hint, t;
+    uint8_t t;
     esp_err_t ret;
 
     *step = FM1_STATE_STEP_NONE;
@@ -120,7 +122,6 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
 
     xSemaphoreTake(s_load_mux, portMAX_DELAY);
     xSemaphoreTake(s_mux, portMAX_DELAY);
-    sel_hint = s_state.live.sel < FM1_STATE_NTRK ? s_state.live.sel : 0;
     fm1_state_begin_load(&s_state);
     sinfo.valid = true;
     memcpy(sinfo.version, info.version, sizeof sinfo.version);
@@ -135,9 +136,8 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     ret = fm1_session_dump(&dump, REQUEST_TIMEOUT);
     if (ret != ESP_OK) *step = FM1_STATE_STEP_DUMP;
     for (t = 0; t < FM1_STATE_NTRK && ret == ESP_OK; t++) {
-        if (t == sel_hint) continue; /* 选中轨已在 DUMP 里 */
         ret = fm1_session_track_dump(t, &td[t], REQUEST_TIMEOUT);
-        if (ret == ESP_OK) td_have[t] = true; else *step = FM1_STATE_STEP_TRACK_DUMP;
+        if (ret != ESP_OK) *step = FM1_STATE_STEP_TRACK_DUMP;
     }
     for (t = 0; t < FM1_STATE_NTRK && ret == ESP_OK; t++) {
         ret = fm1_session_track_mix_get(t, &mix[t], REQUEST_TIMEOUT);
@@ -151,16 +151,12 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
         ret = ESP_ERR_INVALID_RESPONSE;
         *step = FM1_STATE_STEP_LIVE;
     }
-    if (ret == ESP_OK && live.sel != sel_hint) { /* 选中轨在两次读之间变了：补该轨的 TRACK_DUMP */
-        ret = fm1_session_track_dump(live.sel, &td[live.sel], REQUEST_TIMEOUT);
-        if (ret == ESP_OK) td_have[live.sel] = true; else *step = FM1_STATE_STEP_TRACK_DUMP;
-    }
 
     xSemaphoreTake(s_mux, portMAX_DELAY);
     if (ret == ESP_OK) {
         bool ok = fm1_state_apply_dump(&s_state, &dump, live.sel);
         for (t = 0; t < FM1_STATE_NTRK; t++) {
-            if (td_have[t]) ok = fm1_state_apply_track_dump(&s_state, &td[t]) && ok;
+            ok = fm1_state_apply_track_dump(&s_state, &td[t]) && ok;
         }
         for (t = 0; t < FM1_STATE_NTRK; t++) {
             ok = fm1_state_apply_track_mix(&s_state, &mix[t]) && ok;

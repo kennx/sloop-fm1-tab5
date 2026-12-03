@@ -146,14 +146,14 @@ static edp_live_t mk_live(uint8_t sel, bool playing, uint8_t mutes)
     return l;
 }
 
-/* 与固件初载同序：DUMP（选中轨）→ 其余三轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE */
+/* 与固件初载同序：DUMP（落在选中轨）→ 四轨 TRACK_DUMP → TRACK_MIX ×4 → LIVE；TRACK_DUMP 请求都在 DUMP 之后，写入时后者覆盖前者 */
 static void load_ok(uint8_t sel)
 {
     fm1_state_begin_load(&s_st);
     edp_dump_t d = mk_dump(9, 31, 200);
     ASSERT(fm1_state_apply_dump(&s_st, &d, sel));
+    ASSERT(s_st.tracks[sel].engine == 9 && s_st.tracks[sel].preset == 31);   /* DUMP 先落在选中轨 */
     for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
-        if (t == sel) continue;
         edp_track_dump_t td = mk_track_dump(t, t == 3 ? 12 : t, 10 + t, 300 + 10 * t);
         ASSERT(fm1_state_apply_track_dump(&s_st, &td));
     }
@@ -182,11 +182,11 @@ static void test_load_sequence(void)
     ASSERT(s_st.valid && !s_st.stale && !s_st.need_reload);
     ASSERT(s_st.failed_step == FM1_STATE_STEP_NONE && s_st.loads_ok == 1 && s_st.loads_failed == 0);
     ASSERT(s_st.version > 0 && (s_st.version & 1u) == 0);           /* 写入结束：偶数 */
-    /* DUMP 落在选中轨 1 */
-    ASSERT(s_st.tracks[1].engine == 9 && s_st.tracks[1].preset == 31);
-    ASSERT(s_st.tracks[1].params[1] == 201 && s_st.tracks[1].params[70] == 270);
+    /* 全局只来自 DUMP；选中轨 1 的内容先落 DUMP、再被它自己的 TRACK_DUMP 覆盖（固件同序） */
     ASSERT(s_st.globals[0] == 300 && s_st.globals[49] == 349);
-    /* 其余轨来自 TRACK_DUMP */
+    ASSERT(s_st.tracks[1].engine == 1 && s_st.tracks[1].preset == 11);
+    ASSERT(s_st.tracks[1].params[1] == 311 && s_st.tracks[1].params[70] == 380);
+    /* 四轨都来自各自的 TRACK_DUMP——轨 0 不因任何选择提示被跳过（DI-77） */
     ASSERT(s_st.tracks[0].engine == 0 && s_st.tracks[0].preset == 10 && s_st.tracks[0].params[63] == 363);
     ASSERT(s_st.tracks[2].engine == 2 && s_st.tracks[2].preset == 12 && s_st.tracks[2].params[1] == 321);
     ASSERT(s_st.tracks[3].engine == 12 && s_st.tracks[3].preset == 13 && s_st.tracks[3].params[5] == 335);
@@ -477,7 +477,7 @@ static void test_param_accessor(void)
     setup();
     int16_t v = 0;
     ASSERT(fm1_state_param(&s_st, 0, P_LEVEL, &v) && v == 80);
-    ASSERT(fm1_state_param(&s_st, 0, 70, &v) && v == 270);
+    ASSERT(fm1_state_param(&s_st, 0, 70, &v) && v == 380);              /* 选中轨 1 的 TRACK_DUMP 原值 */
     ASSERT(fm1_state_param(&s_st, 1, G_BPM, &v) && v == 300);
     ASSERT(!fm1_state_param(&s_st, 0, 71, &v) && !fm1_state_param(&s_st, 1, 50, &v));
     ASSERT(!fm1_state_param(&s_st, 2, 0, &v) && !fm1_state_param(&s_st, 0, 0, NULL) && !fm1_state_param(NULL, 0, 0, &v));
