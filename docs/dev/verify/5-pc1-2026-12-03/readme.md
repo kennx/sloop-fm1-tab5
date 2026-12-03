@@ -31,7 +31,7 @@
 | 4 | `no_coalesce_different_key` | 同 scope 异 id / 同 id 异 scope / GET 都不合并，逐项核对顺序 |
 | 5 | `no_coalesce_with_ordered_item_between` | 队尾是 GET 不合并；在飞项、超时待重发项不算待发项 |
 | 6 | `retry_to_limit_then_drop_continue` | nack ×3 ⇒ 重试 2 次后丢弃并继续下一条；重试后成功；`retry_limit 0` 永不重试 |
-| 7 | `no_retry_flag` | `NO_RETRY` 超时直接丢弃；经合并落到待发项上以最新标志为准；GET 同理 |
+| 7 | `no_retry_flag` | `NO_RETRY` 超时直接丢弃；经合并落到待发项上 flags 取或（NO_RETRY 只会粘住）；GET 同理 |
 | 8 | `disconnect_clears_counts_ignores_late_nack` | 清空含在飞项、`dropped_on_disconnect` 计数、之后 nack/ack 忽略、重连后新项不被误伤、重试计数清零 |
 | 9 | `capacity_limit_full_policy` | 满 ⇒ 丢新并计数；队满仍可合并；腾槽后恢复；容量 1 |
 | 10 | `default_capacity_16384` | `capacity 0` ⇒ 16,384 条全入、第 16,385 条丢弃 |
@@ -80,7 +80,7 @@ FM-1（`FELUCCA SLOOP 2.8.5`，proto 12）接在 USB-A。
 | 8 | HOLD 下入队 3 条 → `SYNC FLUSH` | `SYNC FLUSH cleared=3`，统计行 `dropped=3 queue=0`；off 后 `FM1 GET 0 1` 仍 90（清掉的没发） |
 | 9 | 工作壳空闲时 `FM1 PING` / `FM1 GET 0 1` | `FM1 PING ms=1`；`value=90` |
 | 10 | 非法参数：`SYNC ENQUE 2 1 5`、`SYNC ENQUE 0 128 5`、`SYNC ENQUE 0 1 9000`、`SYNC BOGUS`、`SYNC HOLD maybe` | 全部 `SYNC ERR invalid`，`queue=0` |
-| 11 | 还原 FM-1：`FM1 SET 0 <id> <原值>` × 16 并 `FM1 GET` 核对 | 全部还原（见下「FM-1 状态」） |
+| 11 | 还原 FM-1：`FM1 SET 0 <id> <原值>` × 16 并 `FM1 GET` 核对 | 还原结果见下「FM-1 状态」——**并非全部还原**：ATK 已回原值 65，ids 2..16 的原值在首轮崩溃后丢失（见该小节） |
 
 补充读数（`task-2-latency.log`）：控制台 `FM1 SET` 往返 ~100ms/条；工作壳 10 条不同 key 入队后 ~100ms 内排空（受同一会话互斥量排队，`timed_out=0`）。
 

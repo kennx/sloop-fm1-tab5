@@ -69,6 +69,7 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 6. **断线：清队列、快照标 stale、模式保持联动并提示「FM-1 not connected」**。`fm1_ctrl_disconnect()` 清空队列并
    计数（`dropped_on_disconnect`）；设备快照整份标 `stale`，UI 显示未连接而不是陈旧值；模式**不变**，用户可手动
    切回独立。重连后重做初载（DESC → GET → TRACK_MIX → LIVE，5C-2），队列不从断点续发（未发编辑已丢弃）。
+6b. **切回独立时队列非空**：`fm1_ctrl_flush()` 清空并计入 `dropped`（不是 `dropped_on_disconnect`）；在飞的那一条让它发完，但其结果**不**回写本地工程（与第 4 条一致）。
 7. **切换入口**：console `SYNC MODE local|companion`、Device 页的按钮（5C-3）、键盘组合（5C-3，按 6 键层约定，
    实施时定）。三个入口调同一个动作函数（与 TAP/控件回调/键盘共用动作函数的既有纪律一致）。
 
