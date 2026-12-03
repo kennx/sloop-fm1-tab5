@@ -1,0 +1,4 @@
+knob-test.sh rc=0 KNOB TEST PASSED
+sound-test.sh rc=0 SOUND LAYOUT TEST PASSED
+usb-fm1-test.sh rc=0 USB FM1 TEST PASSED
+host-test.sh rc=0 ALL HOST TESTS PASSED (subset)

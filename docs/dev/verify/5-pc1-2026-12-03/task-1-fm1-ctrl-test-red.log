@@ -1,0 +1,7 @@
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_ctrl/test/fm1_ctrl_test.c:11:10: fatal error: fm1_ctrl.h: 没有那个文件或目录
+   11 | #include "fm1_ctrl.h"
+      |          ^~~~~~~~~~~~
+compilation terminated.
+cc1: fatal error: /home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_ctrl/src/fm1_ctrl.c: 没有那个文件或目录
+compilation terminated.
+rc=1
