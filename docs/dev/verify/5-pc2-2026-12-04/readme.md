@@ -182,3 +182,25 @@ sel = 3 = SNAP 的选中标记；停止态轮询 `polls` 12 → 22 / 10 s = 1.00
 **只在代码审查 / host 层验证、真机未做（不得记通过；DI-78 ④⑤ 与两条不可触发分支）**：on_link 路径（拔插需要物理操作——本轮仍无操作员，
 `task-5-push-uplink.txt` 的 75 s 窗口同样没有 push 到达）；初载期间 push ⇒ `reload=1` 的壳编排（纯函数 `push_seq` / `request_reload` 有 host 用例）；
 M2 的退避 / WARN 闸 / 需升级门（要旧固件或连续失败）；M6 的 `no_info` / `no_link` 分支（要断链或未协商的链路）。
+
+## 残留 Minor 修复轮 — N1/N2/N3（不改 FM-1 状态，**全程只读**）
+
+受测工作树 = HEAD `6a2f6fb` + 本轮改动。三项：
+
+| 项 | 改动 |
+|---|---|
+| N2 | 工作壳的退避只在 `!valid` 时压制 `need`，且退避期间不清 `need_reload`——RELOAD push / `request_reload` 落在退避窗口内不再被丢掉；手动 `SYNC LOAD` 成功也清 `s_retry_pending` / `s_fail_warned` |
+| N3 | CHANGED scope 0 的 `P_LEVEL` push 在选中鼓轨时不再写 `level`（与 TRACK_CHANGED 同规则；host 断言：`params[P_LEVEL]` 更新、`level` / `G_DRLVL` 不动） |
+| N1 | `load_all()` 的 INFO 维数不符分支去掉每次重试都打的 `ESP_LOGW`，由带闸的「初载失败: ESP_ERR_NOT_SUPPORTED step=dump」带出 |
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 | `fm1-state-test.sh` / `editor-proto-test.sh` / `fm1-ctrl-test.sh` / `usb-fm1-test.sh` | rc 全 0：**15/15**（`push_changed_selected_track` 增加选中鼓轨的断言）、13/13、13/13、5/5 | `rev2-fm1-state-test.log`、`rev2-editor-proto-test.log`、`rev2-fm1-ctrl-test.log`、`rev2-usb-fm1-test.log` |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；`warning:` 0/0；pass 2 提示 0 | `rev2-build1.log`、`rev2-build2.log` |
+| 烧录 | `scripts/flash.sh /dev/ttyACM0` | rc 0，`Hash of data verified` ×3 | `rev2-flash.log` |
+| 启动日志 | esptool 复位后抓 14 s | 无 fatal/abort/backtrace；`fm1_state 工作壳就绪`（4.28 s）；`初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0`（5.69 s）；`main stack hwm=612` | `rev2-boot.log` |
+| 设备核对（只读） | 冷启动后第一条命令 `SYNC SNAP` → `SYNC LOAD` → GET/TRACKMIX/LIVE/轮询/LOAD×2 夹 PING | **34/34 PASS** | `rev2-device.log`、`rev2-device-verify.txt` |
+
+设备读数：第一份快照（`loads=1 reload=0`）`T0 engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0`，与 `SYNC LOAD` 后四轨 + 全局逐字段相同、与已知值相同；
+`SYNC SNAP` 对 `FM1 GET` 10/10、对 `FM1 TRACKMIX` 4/4；停止态轮询 1.00 Hz；`SYNC LOAD` ×2 夹 `FM1 PING` ×4 低毫秒，`timeouts`/`stray` 0，末份 `loads=4 reload=0`。
+`FM1 EVENTS total=0`。N2 的两条路径（退避窗口内的 RELOAD push、失败后手动 LOAD 成功解除退避）与 N1 的分支都**未在真机触发**——需要连续失败 / 维数不符的固件，只有代码审查与 host 断言（N3）。
