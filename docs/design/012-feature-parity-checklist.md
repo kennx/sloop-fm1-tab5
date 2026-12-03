@@ -24,7 +24,7 @@ LFO×3/SEL×2/ARP×2/VOICE×2/PATTERN/FILTER、SLICER/INSERT×2、其余 9 引�
 SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh` / `step_edit.sh` 314）。
 **5B-2 收口（2026-11-29，固件 `7f8e854`）**：TRACKS 页退役，由 MIXER 页（页 id 1、页名 `mixer`）承接；
 本节 GLO mute/solo 与 SEL 选轨两行的现行设备证据即 `mixer.sh`（308 PASS / 0 FAIL，收口报告 `docs/dev/closeout-phase5b2.md`）。
-**5B-3 收口（2026-12-03，固件 `2f6444a` 已接 / `9ce6688` 未接）**：§2.5 的「FM-1 连接状态」行由新增的 DEVICE 页交付，
+**5B-3 收口（2026-12-03，固件 `152f00c` 已接整轮 / `9ce6688` 未接）**：§2.5 的「FM-1 连接状态」行由新增的 DEVICE 页交付，
 现行设备证据即 `device.sh`（已接 149/0、未接 148/0）与矩阵 `device-connected` / `device-no-link`；升级行判据缺版本前缀（M1）留 5C，
 收口报告 `docs/dev/closeout-phase5b3.md`。5B 三页至此机器侧齐备（人眼目检仍是外部门禁）。
 
