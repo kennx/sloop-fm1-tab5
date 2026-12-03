@@ -412,8 +412,15 @@ static void dispatch(const key_binding_t *b, bool down)
     case ACT_STEP_LOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_LOCK); break;
     case ACT_STEP_UNLOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_UNLOCK); break;
     case ACT_STEP_FILL: sloop_ui_step_tool(SLOOP_STEP_TOOL_FILL); break;
-    /* Sym+enter（任意页）：执行端模式切换——与 DEVICE 页 ENTER / 按钮 / `SYNC MODE` 同一动作函数 */
-    case ACT_MODE_TOGGLE: (void)sloop_ui_mode_toggle(); break;
+    /* Sym+enter（任意页）：执行端模式切换——与 DEVICE 页 ENTER / 按钮 / `SYNC MODE` 同一动作函数。
+     * Sound 选择器打开时只关选择器（与 esc 同规则：模式键不当成页内确认/切换）。 */
+    case ACT_MODE_TOGGLE:
+        if (sloop_ui_sound_picker_active()) {
+            sloop_ui_sound_picker_cancel();
+            break;
+        }
+        (void)sloop_ui_mode_toggle();
+        break;
     default: break;
     }
 }

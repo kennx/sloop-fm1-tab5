@@ -6,7 +6,8 @@
  *
  *  - sloop_ui_view_copy / sloop_ui_view_apply：状态副本 + 视图。COMPANION 且设备快照可用
  *    （valid && !stale）⇒ 把快照覆盖进副本：选中轨（LIVE sel）、四轨 engine/preset/level/mute/solo、
- *    p[]（设备选中轨的 TRACK_DUMP 参数）、g[]、BPM、sound 块（引擎/预置/kit 下标；名字仍取本地上游
+ *    p[]（设备选中轨的 TRACK_DUMP 参数）、g[]、BPM、走带 playing（LIVE flags 的 bit0 playing / bit1 play
+ *    asked，只读；步位置不在快照里）、sound 块（引擎/预置/kit 下标；名字仍取本地上游
  *    静态表）。快照不可用（未连接 / 初载失败 / 工作壳未启动）⇒ 副本原样：页面显示冻结的本地会话值，
  *    不显示陈旧的设备值（ADR-014 §6），提示由 sloop_ui_view_stale() 给出。
  *    页面的编辑仍走 state_apply：被接管的命令入队后，fm1_sync 的乐观更新立刻改快照 ⇒ 下一拍视图就是
@@ -33,7 +34,8 @@
 /* 建互斥（sloop_ui_start 调一次；之前调用窄读 ⇒ COMPANION 视为快照不可用）。 */
 void sloop_ui_view_init(void);
 
-/* 状态层副本 + 执行端视图（页面 refresh 路径与 ui.c 的每拍刷新都用它，不直接 state_get_copy）。 */
+/* 状态层副本 + 执行端视图（页面 refresh 与 ui.c 的每拍刷新用它取执行端视图；页面内部的动作/守卫
+ * 仍可能直接 state_get_copy —— 那是本地会话的值，不经这里的覆盖）。 */
 void sloop_ui_view_copy(app_state_t *st);
 /* 对已有副本做视图覆盖（同上，省一次状态副本）；返回 true = 副本已被改写。 */
 bool sloop_ui_view_apply(app_state_t *st);
@@ -51,7 +53,9 @@ int16_t sloop_ui_global_value(uint8_t id);
 /* 选中轨 / 选中合成轨的引擎（鼓轨 0）：LOCAL = 状态层，COMPANION = 设备 LIVE sel 与该轨引擎。 */
 uint8_t sloop_ui_selected_track(void);
 uint8_t sloop_ui_selected_engine(void);
-/* 轨道电平 0..127：合成轨 = P_LEVEL、鼓轨 = G_DRLVL（两模式同口径）。 */
+/* 轨道电平 0..127：合成轨 = P_LEVEL、鼓轨 = G_DRLVL（两模式同口径）。LOCAL 下 track 0..2 被忽略
+ * （状态层只投影选中轨的 P_LEVEL，调用方须先选中该轨；当前唯一调用方 page_mixer.c 如此）；
+ * COMPANION 下按 track 取设备快照。 */
 uint8_t sloop_ui_track_level(uint8_t track);
 /* 选中轨的 sound 块（引擎 / 预置 / kit 下标与名字；COMPANION 下标取快照、名字取本地静态表）。 */
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);

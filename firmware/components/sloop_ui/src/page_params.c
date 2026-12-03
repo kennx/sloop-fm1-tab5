@@ -967,7 +967,10 @@ static bool sound_step(uint8_t index, uint8_t row, int8_t delta, sloop_tap_resul
         out->kind = SLOOP_TAP_SOUND_KIT;
         out->a = (uint8_t)sloop_ui_param_value(track, (uint8_t)PARAM_ENGINE_BASE);
         out->d = delta;
-        out->err = !applied ? APP_SOUND_STATUS_INVALID : sloop_seq_frozen() ? APP_SOUND_STATUS_FROZEN : 0u;
+        /* 诊断冻结只约束本地引擎；COMPANION 下写走执行端，设备没有这个闸。 */
+        out->err = !applied                                  ? APP_SOUND_STATUS_INVALID
+                   : (!sloop_ui_companion() && sloop_seq_frozen()) ? APP_SOUND_STATUS_FROZEN
+                                                                   : 0u;
         return true;
     }
     if (snd.drum || row >= page_layout_sound_rows(false)) return false; /* 鼓轨没有 PRESET 行 */

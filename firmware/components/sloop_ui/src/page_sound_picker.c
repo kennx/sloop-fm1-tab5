@@ -407,8 +407,10 @@ static bool pick_commit(uint8_t kind, uint8_t index, sloop_tap_result_t *out)
             cmd.v = index;
         }
         const bool applied = state_apply(&cmd); /* 联动下被拒绝（设备不可写）⇒ INVALID */
+        /* 鼓 kit 的 FROZEN 只看本地诊断冻结；COMPANION 下写走执行端（设备没有这个闸）。 */
         uint8_t st = !applied ? APP_SOUND_STATUS_INVALID
-                   : v.drum ? (sloop_seq_frozen() ? APP_SOUND_STATUS_FROZEN : APP_SOUND_STATUS_OK)
+                   : v.drum ? ((!sloop_ui_companion() && sloop_seq_frozen()) ? APP_SOUND_STATUS_FROZEN
+                                                                            : APP_SOUND_STATUS_OK)
                             : state_sound_status();
         if (st == APP_SOUND_STATUS_FROZEN) err = SLOOP_PICK_ERR_FROZEN;
         else if (st != APP_SOUND_STATUS_OK) err = SLOOP_PICK_ERR_INVALID;
