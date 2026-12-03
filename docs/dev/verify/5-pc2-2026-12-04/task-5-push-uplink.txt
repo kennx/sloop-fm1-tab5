@@ -1,0 +1,5 @@
+FM1 EVENTS CLEAR
+FM1 EVENTS cleared
+sloop>
+RESULT: NO PUSH within 75s
+# 2026-12-03 14:36:35 操作员窗口 75s：FM1 EVENTS total=0，无推送到达（操作员不在设备旁）— 待办 DI-78

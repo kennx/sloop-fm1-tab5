@@ -1,0 +1,191 @@
+
+# [fix] 14:30:46 === A. cold boot: first SYNC SNAP (loads must be 1; no manual LOAD before this) ===
+
+# [fix] 14:30:46 > SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=46 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=10 last=none
+sloop>  
+# [fix] 14:30:46 > SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=10
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  
+# [fix] 14:30:46 === B. SYNC LOAD, then second SYNC SNAP ===
+
+# [fix] 14:30:46 > SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=72 info=yes p=71 g=50 loads=2 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=11 last=none
+SYNC LOAD ok
+sloop>  
+# [fix] 14:30:46 > SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=72 info=yes p=71 g=50 loads=2 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=11 last=none
+sloop>  
+# [fix] 14:30:47 === C. read-only: SNAP vs FM1 GET / FM1 TRACKMIX ===
+
+# [fix] 14:30:47 > SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=72 info=yes p=71 g=50 loads=2 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=11 last=none
+sloop>  
+# [fix] 14:30:47 > FM1 GET 0 1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=65
+sloop>  
+# [fix] 14:30:47 > FM1 GET 0 9
+FM1 GET 0 9
+FM1 GET scope=0 id=9 value=18
+sloop>  
+# [fix] 14:30:47 > FM1 GET 0 25
+FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  
+# [fix] 14:30:47 > FM1 GET 0 39
+FM1 GET 0 39
+FM1 GET scope=0 id=39 value=0
+sloop>  
+# [fix] 14:30:47 > FM1 GET 0 63
+FM1 GET 0 63
+FM1 GET scope=0 id=63 value=12
+sloop>  
+# [fix] 14:30:47 > FM1 GET 1 0
+FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  
+# [fix] 14:30:47 > FM1 GET 1 1
+FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  
+# [fix] 14:30:47 > FM1 GET 1 25
+FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  
+# [fix] 14:30:47 > FM1 GET 1 27
+FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  
+# [fix] 14:30:47 > FM1 GET 1 29
+FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  
+# [fix] 14:30:47 > FM1 TRACKMIX 0
+FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  
+# [fix] 14:30:47 > FM1 TRACKMIX 1
+FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=107 mute=0
+sloop>  
+# [fix] 14:30:47 > FM1 TRACKMIX 2
+FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  
+# [fix] 14:30:47 > FM1 TRACKMIX 3
+FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  
+# [fix] 14:30:47 === D. SYNC LIVE, wait 10 s, SYNC LIVE (idle poll rate) ===
+
+# [fix] 14:30:47 > SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=12
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  
+# [fix] 14:30:57 > SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=22
+SYNC LIVE T0 step=11 len=16 meter=88
+SYNC LIVE T1 step=11 len=16 meter=127
+SYNC LIVE T2 step=11 len=16 meter=96
+SYNC LIVE T3 step=11 len=16 meter=112
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  
+# [fix] 14:30:57 > FM1 GET 1 0
+FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  
+# [fix] 14:30:57 === E. SYNC LOAD x2 with FM1 PING interleaved ===
+
+# [fix] 14:30:57 > SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=120 info=yes p=71 g=50 loads=3 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=23 last=none
+SYNC LOAD ok
+sloop>  
+# [fix] 14:30:58 > FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  
+# [fix] 14:30:58 > FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  
+# [fix] 14:30:58 > SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=146 info=yes p=71 g=50 loads=4 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=24 last=none
+SYNC LOAD ok
+sloop>  
+# [fix] 14:30:58 > FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  
+# [fix] 14:30:58 > FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  
+# [fix] 14:30:58 > FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  
+# [fix] 14:30:58 > SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=146 info=yes p=71 g=50 loads=4 failed=0 step=none
+SYNC SNAP T0 engine=2 preset=2 level=64 mute=0 sel=0 p1=50 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=107 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=24 last=none
+sloop>  

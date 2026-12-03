@@ -1,0 +1,59 @@
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+PASS first snapshot loads=1 (automatic initial load): ('1', '0', '0', '46', 'yes', '71', '50', '1', '0', 'none')
+PASS LIVE sel != 0 (FM-1 selected track is not 0 — the defect scenario): sel=3
+PASS SNAP sel marker == LIVE sel: snap_sel=3 live_sel=3
+PASS SYNC LOAD ok: 
+PASS loads incremented: ('1', '0', '0', '72', 'yes', '71', '50', '2', '0', 'none')
+PASS first-boot vs post-LOAD T0 equal: 
+    first=engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0
+    load =engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0
+PASS first-boot T0 == known-good (task-3 post-LOAD): 
+    first=engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0
+    good =engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0
+PASS first-boot vs post-LOAD T1 equal: 
+    first=engine=4 preset=10 level=107 mute=0 p1=0 p9=60 p25=0 p39=0 p63=1
+    load =engine=4 preset=10 level=107 mute=0 p1=0 p9=60 p25=0 p39=0 p63=1
+PASS first-boot T1 == known-good (task-3 post-LOAD): 
+    first=engine=4 preset=10 level=107 mute=0 p1=0 p9=60 p25=0 p39=0 p63=1
+    good =engine=4 preset=10 level=107 mute=0 p1=0 p9=60 p25=0 p39=0 p63=1
+PASS first-boot vs post-LOAD T2 equal: 
+    first=engine=4 preset=5 level=104 mute=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+    load =engine=4 preset=5 level=104 mute=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+PASS first-boot T2 == known-good (task-3 post-LOAD): 
+    first=engine=4 preset=5 level=104 mute=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+    good =engine=4 preset=5 level=104 mute=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+PASS first-boot vs post-LOAD T3 equal: 
+    first=engine=12 preset=0 level=99 mute=0 p1=65 p9=18 p25=0 p39=0 p63=12
+    load =engine=12 preset=0 level=99 mute=0 p1=65 p9=18 p25=0 p39=0 p63=12
+PASS first-boot T3 == known-good (task-3 post-LOAD): 
+    first=engine=12 preset=0 level=99 mute=0 p1=65 p9=18 p25=0 p39=0 p63=12
+    good =engine=12 preset=0 level=99 mute=0 p1=65 p9=18 p25=0 p39=0 p63=12
+PASS first-boot vs post-LOAD G equal: 
+    first=g0=82 g1=0 g25=99 g27=0 g29=0
+    load =g0=82 g1=0 g25=99 g27=0 g29=0
+PASS first-boot G == known-good (task-3 post-LOAD): 
+    first=g0=82 g1=0 g25=99 g27=0 g29=0
+    good =g0=82 g1=0 g25=99 g27=0 g29=0
+PASS first-boot T0 not zero-filled (DI-77 symptom): engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0
+PASS GET 0 1 vs SNAP T3 p1: get=65 snap=65
+PASS GET 0 9 vs SNAP T3 p9: get=18 snap=18
+PASS GET 0 25 vs SNAP T3 p25: get=0 snap=0
+PASS GET 0 39 vs SNAP T3 p39: get=0 snap=0
+PASS GET 0 63 vs SNAP T3 p63: get=12 snap=12
+PASS GET 1 0 vs SNAP G g0: get=82 snap=82
+PASS GET 1 1 vs SNAP G g1: get=0 snap=0
+PASS GET 1 25 vs SNAP G g25: get=99 snap=99
+PASS GET 1 27 vs SNAP G g27: get=0 snap=0
+PASS GET 1 29 vs SNAP G g29: get=0 snap=0
+PASS TRACKMIX 0 vs SNAP T0: trackmix=64/0 snap=64/0
+PASS TRACKMIX 1 vs SNAP T1: trackmix=107/0 snap=107/0
+PASS TRACKMIX 2 vs SNAP T2: trackmix=104/0 snap=104/0
+PASS TRACKMIX 3 vs SNAP T3: trackmix=99/0 snap=99/0
+PASS idle poll rate ~1 Hz: polls 12 -> 22 over 10 s (delta 10)
+PASS LIVE bpm == GET 1 0: live=82 get=82
+PASS SYNC LOAD ok x2 with PING interleaved (no deadlock): ok=2 pings_ms=[1, 1, 1, 1]
+PASS timeouts/stray == 0: timeouts=0 stray=0
+PASS final loads=4: ('1', '0', '0', '146', 'yes', '71', '50', '4', '0', 'none')
+PASS final T0 still known-good: engine=2 preset=2 level=64 mute=0 p1=50 p9=60 p25=0 p39=0 p63=0
+
+RESULT: 36 passed, 0 failed

@@ -2,6 +2,7 @@
 
 > 用途：sloop-fm1-tab5 联动模式（Tab5 ↔ FM-1）的协议速查
 > 整理日期：2026-11-19 ｜ 权威来源：[isod89/sloop-fm1 `web/EDITOR_PROTOCOL.md`](https://github.com/isod89/sloop-fm1/blob/main/web/EDITOR_PROTOCOL.md)（41KB，本文为其结构化摘要；实现时以原文为准）
+> **2026-12-03 回填**：按 vendored 上游 SLOOP 2.8.5（`bac9c05`）的 `firmware/src/editor.c` / `editor_live.c` 逐字节核对，更正三处与原文/本文不符的事实（LIVE 回复长度、TRACK_MIX 字段、DESC 字符串上限与坏参数行为）——已就地改正，并在 §9 列出来源；**上游源码是权威，原文与源码不一致时以源码为准**。
 > 固件端实现：`firmware/src/editor.c`（+ editor_dsyn/editor_fm6/editor_live.c）；参考实现：web 编辑器（editor.html）、Sloop Go（Kotlin）、tools/fm1_sample_upload.py
 
 ---
@@ -10,7 +11,7 @@
 
 - 请求/回复：`F0 7D 46 4C <cmd> <args...> F7`
   - `7D` 非商用 SysEx ID，`46 4C` = "FL"（Felucca 血统）
-- **每个请求恰好一个回复**（同 cmd）；不认识的命令**不回复**（版本探测靠这一点）
+- **每个请求恰好一个回复**（同 cmd）；不认识的命令**不回复**（版本探测靠这一点）；**参数不合法的请求同样不回复**（scope/id/track 越界等，上游 `ed_handle` 直接 `return`，不回错误帧——客户端只能按超时处理；2026-12-03 源码核对，见 §9）
 - 所有数据字节 **7-bit**
 - 设备同一时刻只缓存**一个入站帧** → 客户端必须**一请求一回复**（10–50ms）串行
 
@@ -37,7 +38,7 @@
 | 2 | GET | scope,id → scope,id,v14 |
 | 3 | SET | scope,id,v14 → 钳位后的值。SET 全局 G_ENGSEL = 换引擎（带默认值） |
 | 4 | DUMP | — → engine,preset,P_COUNT×v14（选中轨）,G_COUNT×v14 |
-| 5 | DESC | scope,id → fmt,min,max,def,label,unit[,枚举名×n]。fmt 表见 §5 |
+| 5 | DESC | scope,id → scope,id,fmt,min,max,def,label,unit[,枚举名×n]。fmt 表见 §5。字符串是 raw 7-bit ASCII（无 pack7），每个**最多 8 字符**再跟 `00`（上游 `ed_str(s, 8)`，超长在设备侧截断）；2.8.5 的静态表 `TP`/`GP` 与多数引擎描述符 `unit` 为空（单个 `00`），**但不恒空**——NOISE 引擎的 CLK（`"st"`）与 INSERT 的 CRUSH RATE（`"Hz"`）带 unit，客户端必须按通用字符串解析（§9）；枚举名仅 fmt 8 且有名字表时发，n = min(max−min+1, 64)（§9） |
 | 6 | STEP_GET | idx → idx,n(0..4),note0..3,time(0 NOTE/1 TIE/2 REST),flags(1 accent/2 slide),vel[,lvl,hi,rat(v5)] |
 | 7 | STEP_SET | 同上写入 → 写后读回。无 v5 字节则 lvl/rat 清 0 |
 | 8 | PRESET | engine,preset → 应用预置（不动混音/图案/调性） |
@@ -62,7 +63,7 @@
 | cmd | 名 | 要点 |
 |---|---|---|
 | 27 | TRACK | 查询/选轨 → 选中轨,NTRK,逐轨(engine,preset,level,mute,armed)（v5 尾接 solo 掩码） |
-| 28 | TRACK_MIX | 轨道 level(0..127)/mute（鼓轨 level = 全局 G_DRLVL） |
+| 28 | TRACK_MIX | track（读）或 track,level v14,mute（写：level 钳 0..127）→ **track,level v14,mute**——只有电平与静音，**没有 solo / pan**（鼓轨 level = 全局 G_DRLVL；pan 走 TRACK_PARAM(31)/DUMP 的 P_PAN，solo 掩码在 TRACK(27) 末字节与 LIVE 偏移 9；§9） |
 | 29 | TRACK_DUMP | 任意轨 P_COUNT×v14（无全局） |
 | 30 | TRACK_STEP | 任意轨步读写（同 STEP_SET 形参） |
 
@@ -114,7 +115,7 @@
 
 ### v12 LIVE（SLOOP 2.7）——**遥控面板，本项目的核心命令**
 
-命令 **77 LIVE**：`op [args]` → `op` + 50 字节实时状态快照。
+命令 **77 LIVE**：`op [args]` → `op` + **49** 字节实时状态快照（argc = 50；原文写「`op` 后 50 字节」是含 `op` 计数——「早期测试版 32 字节」同样含 `op`，32 + 18 = 50。2026-12-03 源码核对，见 §9）。
 
 | op | args | 动作（= FM-1 面板操作） |
 |---|---|---|
@@ -132,7 +133,7 @@
 | 11 | 0..126 或 127 | 母带电平；127 = 交还旋钮 |
 | 12 | lane,TUNE+8,DECAY+4 | 鼓声 TUNE/DECAY |
 
-状态快照（50B）：flags(播放/song/REC/fill…)、flags2、BPM v14、播放段/请求段、链、mutes/solos/REC 轨、选中轨、效果号、CPU%、song 位置、每轨 step/LEN/电平(8log2|peak|)、母带、THROW、16 鼓声 TUNE|DECAY。
+状态快照（`op` 之后 49B）：flags(播放/song/REC/fill…)、flags2、BPM v14、播放段/请求段、链、mutes/solos/REC 轨、选中轨、效果号、CPU%、song 位置、每轨 step/LEN/电平(8log2|peak|)、母带、THROW、16 鼓声 TUNE|DECAY。
 **音符不走 SysEx**：LIVE 页音符用普通 MIDI 音符按轨通道发（鼓走 DR MAP）。
 
 ## 3. push 事件（设备 → 编辑器，WATCH 期间随时可来）
@@ -183,3 +184,15 @@
 - ESP-IDF 组件：esp-usb host 栈（usb_host MIDI 类目前需自行处理或用 tinyusb host MIDI；UAC 下行采集用 esp-usb 的 UAC host 组件）——开发时以当期组件 registry 为准。
 - 时序适配：单在飞请求模型与 push/轮询三路并发，建议独立协议任务 + 状态快照（参照 Sloop Go 的 DeviceController/DeviceState）。
 - 独立模式下若把 `editor.c` 内嵌为本地服务，Tab5 UI 与本地引擎可复用同一协议栈（设计阶段定案）。
+
+## 9. 源码核对更正（2026-12-03，5C-2 Task 0）
+
+信息来源：vendored `third_party/sloop-fm1`（SLOOP 2.8.5，`bac9c05`）的 `firmware/src/editor.c`、`editor_live.c`、`core.h`、`params.c`；交叉核对 Sloop Go 1.8.0 `proto/Replies.kt`。**上游源码是权威**：下面第 1 条连上游 `EDITOR_PROTOCOL.md` 原文也写错，第 2 条是本仓库 5C 规格（spec §3.4）写错；前文相应位置已就地改正。
+
+| # | 原先的写法 | 实际（源码） | 出处 |
+|---|---|---|---|
+| 1 | LIVE 回复 = `op` + **50** 字节状态（本文旧文与上游 `EDITOR_PROTOCOL.md` §LIVE 原文均如此） | `op` + **49** 字节，argc = **50**：`ed_b(a[0])` 之后 flags、flags2、BPM v14（2B）、段、请求段、chain_n、chain_i、mutes、solos、recs、sel、punch、CPU、song 四项、stored = 19B，每轨 step/len/meter × 4 = 12B，master、throws = 2B，16 鼓 = 16B，合计 49。Sloop Go `Parse.live` 的 19 + ntrk×3 + 18 一致。**只取状态的 op 0**：上游 `if (na >= 2u) switch (a[0])` 才进 op 分支，请求只带 `[0]` 不进 switch（Sloop Go 补齐为 `[0,0]`，case 0 无分支）——两种都不产生动作 | `editor_live.c` `ed_live()` |
+| 2 | TRACK_MIX = 四轨 level / mute / solo / pan（本仓库 spec `2026-12-03-phase5c-sync-dual-mode-design.md` §3.4；规格已在 5C-2 Task 0 的更正提交里改过） | 回复只有 **track、level v14、mute**（argc 4），**无 solo、无 pan**：pan = `P_PAN`，走 TRACK_PARAM(31) / DUMP；solo 是掩码，只在 TRACK(27) 回复末字节与 LIVE 偏移 9 | `editor.c` `case ED_TRACK_MIX` |
+| 3 | DESC 的字符串长度、unit、坏参数行为未写 | ① label / unit / 枚举名每个**最多 8 字符** + `00`（`ed_str(d->label, 8)`；raw 7-bit ASCII，无 pack7；超长在设备侧截断，2.8.5 没有超过 8 字符的 label）；② `unit` **不保证为空**：静态表 `TP` / `GP` 的 `PD` 宏把 unit 置 0，但引擎描述符可以带——`eng_noise.c` 的 `NOISE_CLK`（`"st"`）与 `params.c` INSERT 的 `PU("RATE", F_INT, 96, N_IRATE, "Hz")`；5C-2 Task 0 事实表原记「2.8.5 unit 恒空」是只看了 `PD` 宏，本节登记时按源码更正（解析器 `edp_desc_parse` 本就按通用字符串处理 unit，不受影响；其 host 用例只用过空 unit 的 `LVL`）；③ **坏参数的请求不回复**（scope/id/track 越界时 `ed_handle` 直接 `return`，DESC / TRACK_DUMP / TRACK_MIX / GET / SET 都是；客户端表现为超时，不是错误帧）；④ 枚举名 n = min(max − min + 1, 64)，只有 fmt 8 且有名字表才发（F_INT 的名字表不发），鼓轨 `P_E0` = KIT 34 名，最大回复 331 字节 | `editor.c` `ed_str()` / `case ED_DESC` / `ed_desc()`，`core.h` `param_desc_t`，`params.c` `PD` |
+
+其余核对过且与本文一致：DUMP(4)（engine、preset、P_COUNT×v14 为**选中轨**、G_COUNT×v14；**不含选中轨号**，鼓轨选中时 engine = NENGINES）、TRACK_DUMP(29)（track、engine、preset、P_COUNT×v14）、push 四条的参数（CHANGED argc 4；RELOAD `engine,preset,sel` argc 3；STEP_CHANGED `index,sel` argc 2；TRACK_CHANGED argc 4）。逐字节事实表（含 LIVE 各字段偏移）在 5C-2 账本 `.superpowers/sdd/2026-12-03-5c2-device-state/progress.md`（不入库），落地实现见 `firmware/components/editor_proto/include/editor_proto.h` 的注释。

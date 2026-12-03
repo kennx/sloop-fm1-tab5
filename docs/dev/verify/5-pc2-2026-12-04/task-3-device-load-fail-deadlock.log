@@ -1,0 +1,51 @@
+
+# [t3] 13:49:35 > FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=129 tx=129 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
+# [t3] 13:49:36 > FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  
+# [t3] 13:49:36 > SYNC LOAD
+SYNC LOAD
+
+# [t3] 13:49:37 > FM1 PING
+
+# [t3] 13:49:37 > FM1 PING
+
+# [t3] 13:49:38 > SYNC LOAD
+
+# [t3] 13:49:39 > FM1 PING
+
+# [t3] 13:49:39 > FM1 PING
+
+# [t3] 13:49:40 > SYNC LOAD
+
+# [t3] 13:49:40 > FM1 PING
+
+# [t3] 13:49:41 > FM1 PING
+
+# [t3] 13:49:42 > SYNC LOAD
+
+# [t3] 13:49:42 > FM1 PING
+
+# [t3] 13:49:43 > FM1 PING
+
+# [t3] 13:49:43 > SYNC LOAD
+
+# [t3] 13:49:44 > FM1 PING
+
+# [t3] 13:49:45 > FM1 PING
+
+# [t3] 13:49:45 > FM1 EVENTS
+
+# [t3] 13:49:46 --- manual triggers ---
+
+# [t3] 13:49:46 > SYNC RELOAD
+
+# [t3] 13:49:46 > SYNC FOO
+
+# [t3] 13:49:47 > FM1 TRACKMIX 4
+
+# [t3] 13:49:48 > SYNC LIVE

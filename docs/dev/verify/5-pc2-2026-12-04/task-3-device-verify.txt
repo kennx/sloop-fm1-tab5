@@ -1,0 +1,33 @@
+# A. snapshot vs FM1 GET (FM-1 selected track = 3 (drum); scope 0 reads the selected track)
+PASS GET 0 1 vs SNAP: get=65 snap=65
+PASS GET 0 9 vs SNAP: get=18 snap=18
+PASS GET 0 25 vs SNAP: get=0 snap=0
+PASS GET 0 39 vs SNAP: get=0 snap=0
+PASS GET 0 63 vs SNAP: get=12 snap=12
+PASS GET 1 0 vs SNAP: get=82 snap=82
+PASS GET 1 1 vs SNAP: get=0 snap=0
+PASS GET 1 25 vs SNAP: get=99 snap=99
+PASS GET 1 27 vs SNAP: get=0 snap=0
+PASS GET 1 29 vs SNAP: get=0 snap=0
+# A. per-track level/mute vs FM1 TRACKMIX
+PASS TRACKMIX 0 vs SNAP T0: trackmix=64/0 snap=64/0
+PASS TRACKMIX 1 vs SNAP T1: trackmix=107/0 snap=107/0
+PASS TRACKMIX 2 vs SNAP T2: trackmix=104/0 snap=104/0
+PASS TRACKMIX 3 vs SNAP T3: trackmix=99/0 snap=99/0
+# A. LIVE vs FM1 state
+PASS LIVE bpm vs GET 1 0: live=82 get=82
+PASS LIVE sel vs SNAP sel marker: live.sel=3
+# B. poll rate: FM-1 is stopped (playing=0) => idle 1 Hz path observed; 8 Hz (playing) path NOT exercised
+INFO polls before/after 10.0 s sleep: 33 -> 43 (delta 10 = 1.00 Hz); playing=0
+PASS idle poll rate ~1 Hz: delta=10
+# C. load x3 with PING interleaved
+PASS SYNC LOAD ok x3: count=3
+PASS PING ms small: ms=[2, 1, 1, 1, 1, 1]
+PASS session timeouts/stray not growing: timeouts/stray=('0', '0')
+# D. triggers
+PASS SYNC RELOAD clears flag: need_reload=0
+PASS SYNC FOO invalid + usage: 
+PASS FM1 FOO invalid + usage lists TRACKMIX: 
+PASS FM1 TRACKMIX 4 rejected: 
+# E. pending (need an operator): push uplink (turn a knob on the FM-1), 8 Hz LIVE path (start playback on the FM-1), unplug/replug
+RESULT: 24 passed, 0 failed

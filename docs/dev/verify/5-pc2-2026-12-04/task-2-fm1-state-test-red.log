@@ -1,0 +1,6 @@
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_state/test/fm1_state_test.c:13:10: fatal error: fm1_state.h: 没有那个文件或目录
+   13 | #include "fm1_state.h"
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+cc1: fatal error: /home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_state/src/fm1_state.c: 没有那个文件或目录
+compilation terminated.
