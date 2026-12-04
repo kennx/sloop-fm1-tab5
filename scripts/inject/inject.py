@@ -2321,6 +2321,66 @@ def mixer_click(s: Session, xy: tuple, label: str) -> None:
     time.sleep(UI_TICK_S)  # 标题色/读数由下一拍 update 落地
 
 
+# ---- 拖动 / 长按注入（console `UI DRAG` / `UI LPRESS`，5D-1a Task 1）----
+# 与 `UI CLICK` 同一个临时 pointer indev（LVGL 命中测试 / LONG_PRESSED / CLICKED → 控件回调）。
+# 坐标 = 屏幕绝对坐标（含页签条）；范围与固件 `eng_uint` 的上限一致，越界在主机侧就拒绝。
+UI_INJECT_W = 1280
+UI_INJECT_H = 720
+UI_DRAG_MAX_STEPS = 64
+UI_DRAG_DEFAULT_STEPS = 8
+UI_LPRESS_MAX_MS = 3000
+UI_LPRESS_DEFAULT_MS = 450  # Sloop Go 的长按阈；LVGL long_press_time 是 400ms
+UI_INJECT_SEG_S = 0.010    # 固件每段 1 个 FreeRTOS 拍（CONFIG_FREERTOS_HZ=100）
+
+
+def _ui_inject_point(x: int, y: int) -> None:
+    if not (0 <= x < UI_INJECT_W and 0 <= y < UI_INJECT_H):
+        raise InjectError(f"注入坐标越界 ({x},{y})：x 0..{UI_INJECT_W - 1}、y 0..{UI_INJECT_H - 1}")
+
+
+def ui_drag_cmd(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS) -> str:
+    """`UI DRAG` 命令行（steps 恒显式给出，回显才可比对）。"""
+    _ui_inject_point(x1, y1)
+    _ui_inject_point(x2, y2)
+    if not 1 <= steps <= UI_DRAG_MAX_STEPS:
+        raise InjectError(f"UI DRAG steps 越界 {steps}：1..{UI_DRAG_MAX_STEPS}")
+    return f"UI DRAG {x1} {y1} {x2} {y2} {steps}"
+
+
+def ui_drag_echo(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS) -> str:
+    """`UI DRAG` 成功回显的正则（`UI DRAG x1=… y1=… x2=… y2=… steps=N ok`）。"""
+    return rf"UI DRAG x1={x1} y1={y1} x2={x2} y2={y2} steps={steps} ok\b"
+
+
+def ui_lpress_cmd(x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS) -> str:
+    _ui_inject_point(x, y)
+    if not 1 <= ms <= UI_LPRESS_MAX_MS:
+        raise InjectError(f"UI LPRESS ms 越界 {ms}：1..{UI_LPRESS_MAX_MS}")
+    return f"UI LPRESS {x} {y} {ms}"
+
+
+def ui_lpress_echo(x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS) -> str:
+    return rf"UI LPRESS x={x} y={y} ms={ms} ok\b"
+
+
+def ui_drag(s: Session, x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
+            label: str = "") -> None:
+    """屏幕坐标拖动：在 (x1,y1) 按下 → 沿直线分 steps 段移动 → 在 (x2,y2) 松手（**物理触摸**
+    那条链）。固件全程持 LVGL 锁（steps × 10ms），故 timeout 随 steps 放宽。回显只有参数；
+    拖动了什么由调用方的 STATE/ENG/SEQ 断言或截屏像素抽检证明。"""
+    s.cmd(ui_drag_cmd(x1, y1, x2, y2, steps), timeout=max(s.timeout, UI_INJECT_SEG_S * steps + 1.0))
+    s.expect(ui_drag_echo(x1, y1, x2, y2, steps), label or f"UI DRAG ({x1},{y1})→({x2},{y2}) ×{steps}")
+    time.sleep(UI_TICK_S)  # 页面重画由下一拍 update 落地
+
+
+def ui_lpress(s: Session, x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS, label: str = "") -> None:
+    """屏幕坐标长按：按下 → 等 ms（LVGL 在此后的按下读里发 LONG_PRESSED）→ 松手（松手照发
+    CLICKED——页面回调若按松手点命中，长按同一个控件仍会触发它）。timeout 随 ms 放宽。"""
+    s.cmd(ui_lpress_cmd(x, y, ms), timeout=max(s.timeout, ms / 1000.0 + 1.0))
+    s.expect(ui_lpress_echo(x, y, ms), label or f"UI LPRESS ({x},{y}) {ms}ms")
+    time.sleep(UI_TICK_S)
+
+
 def mixer_fader_tap(s: Session, k: int, y: int, want, label: str) -> int:
     """TAP 推子：断言回显（want 的正则化形式）并轮询 `UI MIXER LEVEL` 落地后返回。"""
     echo = "(?:63|64)" if isinstance(want, tuple) else str(want)

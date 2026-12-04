@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """工程快照安全路径的离线回归；不需要设备。"""
+import re
 import sys
 from pathlib import Path
 
@@ -322,6 +323,99 @@ def check_scr_wait_clean() -> None:
     print("[PASS] scr-wait: clean no-note, dirty polled with scr-wait notes, timeout bounded, last preserved")
 
 
+def check_ui_gesture_helpers() -> None:
+    """`UI DRAG` / `UI LPRESS` helper（5D-1a Task 1）：命令行与回显正则钉住固件回显的字面形式、参数恒显式；
+    越界在主机侧拒绝（不发命令）；回显不匹配 ⇒ FAIL；timeout 随 steps / ms 放宽。"""
+    drag_cmd = getattr(inject, "ui_drag_cmd", None)
+    assert drag_cmd is not None, "inject needs the UI DRAG / UI LPRESS helpers"
+
+    class GestureSession(FakeSession):
+        def __init__(self, reply):
+            super().__init__()
+            self.reply = reply
+            self.cmds = []
+            self.timeouts = []
+            self.timeout = 3.0
+            self.last = ""
+            self.failures = 0
+
+        expect = inject.Session.expect  # 真实现（正则取 self.last）
+
+        def cmd(self, line, timeout=None):
+            self.cmds.append(line)
+            self.timeouts.append(timeout)
+            self.last = self.reply
+            return self.last
+
+    saved_sleep = inject.time.sleep
+    inject.time.sleep = lambda _s: None
+    try:
+        assert drag_cmd(1108, 611, 300, 400) == "UI DRAG 1108 611 300 400 8", drag_cmd(1108, 611, 300, 400)
+        assert drag_cmd(0, 72, 1279, 719, 64) == "UI DRAG 0 72 1279 719 64"
+        assert inject.ui_lpress_cmd(1108, 611) == "UI LPRESS 1108 611 450"
+        assert inject.ui_lpress_cmd(1108, 611, 1) == "UI LPRESS 1108 611 1"
+        drag_echo = re.compile(inject.ui_drag_echo(1108, 611, 300, 400), re.MULTILINE)
+        assert drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 ok\nsloop> ")
+        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=301 y2=400 steps=8 ok\nsloop> ")
+        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=9 ok\nsloop> ")
+        assert not drag_echo.search("用法: UI DRAG <x1=0..1279> …\nsloop> ")
+        assert not drag_echo.search("UI ERR drag (ESP_ERR_NO_MEM)\nsloop> ")
+        lpress_echo = re.compile(inject.ui_lpress_echo(1108, 611, 600), re.MULTILINE)
+        assert lpress_echo.search("UI LPRESS x=1108 y=611 ms=600 ok\nsloop> ")
+        assert not lpress_echo.search("UI LPRESS x=1108 y=611 ms=60 ok\nsloop> ")
+        assert not lpress_echo.search("UI ERR not_started\nsloop> ")
+        print("[PASS] UI DRAG/LPRESS: command lines explicit, echoes pinned to firmware text")
+
+        s = GestureSession("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 ok\nsloop> ")
+        inject.ui_drag(s, 1108, 611, 300, 400)
+        assert s.cmds == ["UI DRAG 1108 611 300 400 8"] and s.events == [("ok", "UI DRAG (1108,611)→(300,400) ×8")]
+        assert s.timeouts[0] == 3.0, s.timeouts  # 8 段：默认超时够用
+        s = GestureSession("UI LPRESS x=1108 y=611 ms=600 ok\nsloop> ")
+        inject.ui_lpress(s, 1108, 611, 600, label="mode button long press")
+        assert s.cmds == ["UI LPRESS 1108 611 600"]
+        assert s.events == [("ok", "mode button long press")] and s.timeouts[0] == 3.0, (s.events, s.timeouts)
+        s = GestureSession("UI LPRESS x=1108 y=611 ms=3000 ok\nsloop> ")
+        inject.ui_lpress(s, 1108, 611, 3000)
+        assert s.events[0][0] == "ok" and s.timeouts[0] == 4.0, (s.events, s.timeouts)  # ms/1000 + 1
+        print("[PASS] UI DRAG/LPRESS: helpers send one command, assert echo, widen timeout")
+
+        s = GestureSession("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64]（屏幕绝对坐标）\nsloop> ")
+        inject.ui_drag(s, 1108, 611, 300, 400)
+        assert s.events[0][0] == "fail", s.events
+        s = GestureSession("UI ERR not_started\nsloop> ")
+        inject.ui_lpress(s, 1108, 611)
+        assert s.events[0][0] == "fail", s.events
+        print("[PASS] UI DRAG/LPRESS: usage line / ERR token fail the assertion")
+
+        s = GestureSession("never read")
+        for bad in ((1280, 611, 300, 400), (1108, 720, 300, 400), (1108, 611, -1, 400), (1108, 611, 300, -1)):
+            try:
+                inject.ui_drag(s, *bad)
+            except inject.InjectError:
+                pass
+            else:
+                raise AssertionError(f"out-of-range UI DRAG {bad} was sent")
+
+        for bad_steps in (0, 65):
+            try:
+                inject.ui_drag(s, 1108, 611, 300, 400, steps=bad_steps)
+            except inject.InjectError:
+                pass
+            else:
+                raise AssertionError(f"out-of-range UI DRAG steps {bad_steps} was sent")
+        for bad_ms in (0, 3001):
+            try:
+                inject.ui_lpress(s, 1108, 611, bad_ms)
+            except inject.InjectError:
+                pass
+            else:
+                raise AssertionError(f"out-of-range UI LPRESS ms {bad_ms} was sent")
+        assert s.cmds == [], s.cmds
+        print("[PASS] UI DRAG/LPRESS: out-of-range args rejected on the host, nothing sent")
+    finally:
+        inject.time.sleep = saved_sleep
+
+
 def main() -> None:
     check_close_mismatch()
     check_exception_bracket()
@@ -331,6 +425,7 @@ def main() -> None:
     check_runner_livehash_gate()
     check_device_projection()
     check_scr_wait_clean()
+    check_ui_gesture_helpers()
     print("snapshot selftest OK")
 
 
