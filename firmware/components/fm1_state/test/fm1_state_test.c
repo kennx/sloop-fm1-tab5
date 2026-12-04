@@ -1,10 +1,12 @@
 /* fm1_state host 单测（scripts/fm1-state-test.sh）：FM-1 设备快照纯函数——初载序列装配（DUMP / TRACK_DUMP /
  * TRACK_MIX / LIVE）、push 应用（CHANGED / TRACK_CHANGED / RELOAD / STEP_CHANGED）、RELOAD 标记、版本号单调、
- * 取副本一致性、失败的初载。
+ * 取副本一致性、失败的初载；5D-0 起另有步数据区（整轨装载 / 单步刷新 / 选轨变化 / 对账触发 / 自源 RELOAD /
+ * 取副本一致性）。壳发的请求序列（fm1_state_task.c）不在 host 单测里，这里的装载序列按壳的顺序镜像。
  *
  * 帧按上游布局手工构造（editor.c / editor_live.c，见 Task 0 事实表），经 edp_frame_build → edp_frame_parse →
  * edp_*_parse 走与固件相同的解析路径。参数 id 与上游 core.h 的枚举逐项 _Static_assert（防止复刻表抄错）。 */
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -532,6 +534,419 @@ static void test_push_during_load(void)
     fm1_state_request_reload(NULL);                                   /* 空指针不崩 */
 }
 
+/* ---- 步数据区（5D-0 Task 4） ------------------------------------------------------------------------------------------------ */
+
+static fm1_state_steps_t s_sp;
+static fm1_state_steps_data_t s_stage;
+
+/* TRACK_STEP 30 回复：track, idx, n, note0..3, time, flags, vel, lvl, hi, rat（13 字节；hi 位 0 = lvl 位 7、位 1 = rat 位 7）*/
+static edp_step_t mk_step(uint8_t track, uint8_t idx, uint8_t n, uint8_t note0, uint8_t time, uint8_t flags, uint8_t vel,
+                          uint8_t lvl, uint8_t hi, uint8_t rat)
+{
+    uint8_t a[13];
+    edp_step_t st = {0};
+
+    a[0] = track; a[1] = idx; a[2] = n;
+    for (unsigned i = 0; i < 4; i++) a[3 + i] = (uint8_t)(note0 + 4 * i);
+    a[7] = time; a[8] = flags; a[9] = vel; a[10] = lvl; a[11] = hi; a[12] = rat;
+    ASSERT(edp_step_parse(mk_frame(EDP_CMD_TRACK_STEP, a, sizeof a), &st));
+    return st;
+}
+
+/* DRUM_STEP 33 回复：idx, on（3 × 7 位）, lvl（5）, rat（5） */
+static edp_drum_step_t mk_drum(uint8_t idx, uint16_t on, uint32_t lvl, uint32_t rat)
+{
+    uint8_t a[14];
+    edp_drum_step_t d = {0};
+
+    a[0] = idx;
+    a[1] = (uint8_t)on & 0x7Fu; a[2] = (uint8_t)(on >> 7) & 0x7Fu; a[3] = (uint8_t)(on >> 14) & 3u;
+    for (unsigned i = 0; i < 5; i++) { /* 每组 7 位；第 5 组只留 4 位（32 位）*/
+        a[4 + i] = (uint8_t)(lvl >> (7 * i)) & (i == 4 ? 0x0Fu : 0x7Fu);
+        a[9 + i] = (uint8_t)(rat >> (7 * i)) & (i == 4 ? 0x0Fu : 0x7Fu);
+    }
+    ASSERT(edp_drum_step_parse(mk_frame(EDP_CMD_DRUM_STEP, a, sizeof a), &d));
+    return d;
+}
+
+static edp_micro_t mk_micro(uint8_t track, int8_t nudge0)
+{
+    uint8_t a[1 + EDP_NSTEP_MAX];
+    edp_micro_t m = {0};
+
+    a[0] = track;
+    for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) a[1 + i] = (uint8_t)(nudge0 + 64 + (int)i % 3);
+    ASSERT(edp_micro_parse(mk_frame(EDP_CMD_MICRO_GET, a, sizeof a), &m));
+    return m;
+}
+
+static edp_fill_t mk_fill(uint8_t track, const uint8_t raw[EDP_FILL_BYTES])
+{
+    uint8_t body[1 + EDP_FILL_BYTES + 8];
+    edp_fill_t f = {0};
+    size_t n;
+
+    body[0] = track;
+    n = edp_pack7_pack(raw, EDP_FILL_BYTES, body + 1, sizeof body - 1);
+    ASSERT(n != 0);
+    ASSERT(edp_fill_parse(mk_frame(EDP_CMD_FILL_GET, body, 1 + n), &f));
+    return f;
+}
+
+static edp_lock_t mk_lock(uint8_t track, uint8_t n, const edp_plock_t *locks)
+{
+    uint8_t a[2 + 4 * EDP_NLOCK_MAX];
+    edp_lock_t l = {0};
+    size_t k = 0;
+
+    a[k++] = track;
+    a[k++] = n;
+    for (unsigned i = 0; i < n; i++) {
+        a[k++] = locks[i].step;
+        a[k++] = locks[i].param;
+        edp_v14_enc(locks[i].val, a + k);
+        k += 2;
+    }
+    ASSERT(edp_lock_parse(mk_frame(EDP_CMD_LOCK_GET, a, k), &l));
+    return l;
+}
+
+/* 与壳的 load_steps 同序：暂存区清零 → 64 步逐个读入 → micro / fill / 锁表 → 整份提交。每步 note0 = 基音 + 4k，
+ * 第 5 步单音 TIE + accent，第 63 步四音 HARD x4（线上 lvl = rat = 0x7F、hi = 3 ⇒ 解析后 lvl = rat = 0xFF） */
+static void steps_load(uint8_t track, uint8_t note0)
+{
+    memset(&s_stage, 0, sizeof s_stage);
+    s_stage.track = track;
+    s_stage.nstep = EDP_NSTEP_MAX;
+    if (track == FM1_STATE_TRK_DRUM) {
+        for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) {
+            s_stage.drum[i] = mk_drum((uint8_t)i, (uint16_t)(i == 5 ? 0x0021u : 0x0001u << (i & 15u)), 0, 0);
+        }
+    } else {
+        for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) {
+            s_stage.synth[i] = i == 5 ? mk_step(track, 5, 1, note0, EDP_ST_TIE, EDP_SF_ACCENT, 127, 0, 0, 0)
+                            : i == 63 ? mk_step(track, 63, 4, note0, EDP_ST_NOTE, 0, 100, 0x7F, 3, 0x7F)
+                                      : mk_step(track, (uint8_t)i, 4, note0, EDP_ST_NOTE, 0, 96, 0, 0, 0);
+        }
+    }
+    s_stage.micro = mk_micro(track, -5);
+    s_stage.fill = mk_fill(track, (const uint8_t[EDP_FILL_BYTES]){0});
+    s_stage.locks = mk_lock(track, 0, NULL);
+    ASSERT(fm1_state_steps_commit(&s_sp, &s_stage));
+}
+
+static void test_steps_load_sequence_synth(void)
+{
+    edp_step_t st;
+    edp_drum_step_t d;
+    int8_t nudge;
+    uint8_t cond;
+
+    memset(&s_sp, 0, sizeof s_sp);
+    ASSERT(!s_sp.valid && !fm1_state_steps_current(&s_sp, 1) && !fm1_state_steps_get_synth(&s_sp, 0, &st));
+    steps_load(1, 53);
+    ASSERT(s_sp.valid && s_sp.d.track == 1 && s_sp.d.nstep == EDP_NSTEP_MAX);
+    ASSERT(s_sp.loads_ok == 1 && s_sp.loads_failed == 0 && s_sp.version == 2 && (s_sp.version & 1u) == 0);
+    ASSERT(fm1_state_steps_current(&s_sp, 1) && !fm1_state_steps_current(&s_sp, 2));
+    ASSERT(fm1_state_steps_get_synth(&s_sp, 0, &st));
+    ASSERT(st.cmd == EDP_CMD_TRACK_STEP && st.has_track && st.track == 1 && st.idx == 0 && st.n == 4);
+    ASSERT(st.note[0] == 53 && st.note[1] == 57 && st.note[2] == 61 && st.note[3] == 65);
+    ASSERT(st.time == EDP_ST_NOTE && st.flags == 0 && st.vel == 96);
+    ASSERT(fm1_state_steps_get_synth(&s_sp, 5, &st));
+    ASSERT(st.n == 1 && st.note[0] == 53 && st.time == EDP_ST_TIE);   /* note[1..3] 是线上原字节，只有 n 算数 */
+    ASSERT(st.flags == EDP_SF_ACCENT && st.vel == 127);
+    ASSERT(fm1_state_steps_get_synth(&s_sp, 63, &st));
+    ASSERT(st.n == 4 && st.vel == 100 && st.lvl == 0xFF && st.rat == 0xFF);
+    for (unsigned k = 0; k < 4; k++) ASSERT(((st.lvl >> (2 * k)) & 3u) == EDP_LV_HARD);   /* 每音符 2 bit 已重组 */
+    /* extras */
+    ASSERT(fm1_state_steps_micro(&s_sp, 0, &nudge) && nudge == -5);
+    ASSERT(fm1_state_steps_micro(&s_sp, 63, &nudge) && nudge == -5 + 63 % 3);
+    ASSERT(fm1_state_steps_fill(&s_sp, 7, &cond) && cond == 0);
+    ASSERT(s_sp.d.locks.n == 0 && s_sp.d.locks.cmd == EDP_CMD_LOCK_GET && s_sp.d.locks.track == 1);
+    /* 轨别 / 越界 / 空指针 */
+    ASSERT(!fm1_state_steps_get_synth(&s_sp, 64, &st) && !fm1_state_steps_get_drum(&s_sp, 0, &d));
+    ASSERT(!fm1_state_steps_get_synth(&s_sp, 0, NULL) && !fm1_state_steps_get_synth(NULL, 0, &st));
+    ASSERT(!fm1_state_steps_micro(&s_sp, 64, &nudge) && !fm1_state_steps_fill(&s_sp, 64, &cond));
+    ASSERT(!fm1_state_steps_micro(&s_sp, 0, NULL) && !fm1_state_steps_fill(NULL, 0, &cond));
+}
+
+static void test_steps_load_sequence_drum(void)
+{
+    edp_drum_step_t d;
+
+    memset(&s_sp, 0, sizeof s_sp);
+    steps_load(FM1_STATE_TRK_DRUM, 0);
+    ASSERT(s_sp.valid && s_sp.d.track == FM1_STATE_TRK_DRUM && fm1_state_steps_current(&s_sp, FM1_STATE_TRK_DRUM));
+    ASSERT(!fm1_state_steps_current(&s_sp, 0));
+    ASSERT(fm1_state_steps_get_drum(&s_sp, 0, &d) && d.idx == 0 && d.on == 1);
+    ASSERT(fm1_state_steps_get_drum(&s_sp, 5, &d) && d.on == 0x21);
+    ASSERT(fm1_state_steps_get_drum(&s_sp, 15, &d) && d.on == 0x8000);
+    ASSERT(fm1_state_steps_get_drum(&s_sp, 63, &d) && d.on == 0x8000);       /* idx 63 & 15 = 15 */
+    ASSERT(!fm1_state_steps_get_drum(&s_sp, 64, &d) && !fm1_state_steps_get_drum(&s_sp, 0, NULL));
+    ASSERT(!fm1_state_steps_get_synth(&s_sp, 0, &(edp_step_t){0}));          /* 鼓轨没有合成步形状 */
+    ASSERT(s_sp.d.micro.track == FM1_STATE_TRK_DRUM && s_sp.d.fill.track == FM1_STATE_TRK_DRUM);
+}
+
+static void test_steps_single_refresh(void)
+{
+    static const edp_plock_t locks[] = {{5, 7, 123}, {63, 39, -12}};
+    uint8_t raw[EDP_FILL_BYTES] = {0};
+    edp_step_t st, rest = {.cmd = EDP_CMD_TRACK_STEP, .track = 2, .idx = 5, .n = 0, .time = EDP_ST_REST};
+    edp_drum_step_t d, hit;
+    edp_micro_t micro;
+    edp_fill_t fill;
+    edp_lock_t lock;
+    int8_t nudge;
+    uint8_t cond;
+    uint32_t v0;
+
+    memset(&s_sp, 0, sizeof s_sp);
+    steps_load(2, 48);
+    v0 = s_sp.version;
+    /* 单步：第 5 步变成休止；其余步不动 */
+    ASSERT(fm1_state_steps_set_synth(&s_sp, 5, &rest));
+    ASSERT(s_sp.version == v0 + 2 && s_sp.refreshes == 1);
+    ASSERT(fm1_state_steps_get_synth(&s_sp, 5, &st) && st.n == 0 && st.time == EDP_ST_REST);
+    ASSERT(fm1_state_steps_get_synth(&s_sp, 4, &st) && st.n == 4);
+    /* extras：锁表 2 项 + fill 条件 + nudge */
+    raw[1] = 0x39;    /* 步 4..7：1, 2, 3, 0（步 i 在字节 i/4 的位 2(i%4)）*/
+    micro = mk_micro(2, 31);
+    fill = mk_fill(2, raw);
+    lock = mk_lock(2, 2, locks);
+    ASSERT(fm1_state_steps_set_extras(&s_sp, &micro, &fill, &lock));
+    ASSERT(s_sp.version == v0 + 4);
+    ASSERT(s_sp.d.locks.n == 2 && s_sp.d.locks.lock[1].step == 63 && s_sp.d.locks.lock[1].param == 39 &&
+           s_sp.d.locks.lock[1].val == -12);
+    ASSERT(fm1_state_steps_micro(&s_sp, 9, &nudge) && nudge == 31);
+    ASSERT(fm1_state_steps_fill(&s_sp, 4, &cond) && cond == 1);
+    ASSERT(fm1_state_steps_fill(&s_sp, 6, &cond) && cond == 3);             /* 原值，不折成 NORM */
+    ASSERT(fm1_state_steps_fill(&s_sp, 7, &cond) && cond == 0);
+    ASSERT(fm1_state_steps_fill(&s_sp, 8, &cond) && cond == 0);
+    /* 只换锁表：micro / fill 不动 */
+    lock = mk_lock(2, 0, NULL);
+    ASSERT(fm1_state_steps_set_extras(&s_sp, NULL, NULL, &lock));
+    ASSERT(s_sp.d.locks.n == 0 && fm1_state_steps_micro(&s_sp, 9, &nudge) && nudge == 31 &&
+           fm1_state_steps_fill(&s_sp, 6, &cond) && cond == 3);
+    /* 失败不写、不动版本：越界 / 轨别不符 / 空指针 */
+    v0 = s_sp.version;
+    ASSERT(!fm1_state_steps_set_synth(&s_sp, 64, &st) && !fm1_state_steps_set_synth(&s_sp, 5, NULL));
+    ASSERT(!fm1_state_steps_set_synth(NULL, 5, &st) && !fm1_state_steps_set_extras(&s_sp, NULL, NULL, NULL));
+    ASSERT(!fm1_state_steps_set_extras(NULL, NULL, &fill, NULL));
+    ASSERT(s_sp.version == v0 && s_sp.refreshes == 1);
+    steps_load(FM1_STATE_TRK_DRUM, 0);
+    v0 = s_sp.version;
+    ASSERT(!fm1_state_steps_set_synth(&s_sp, 5, &st) && !fm1_state_steps_set_drum(&s_sp, 5, NULL));
+    hit = mk_drum(5, 0x0041u, 0x55555555u, 0xAAAAAAAAu);
+    ASSERT(fm1_state_steps_set_drum(&s_sp, 5, &hit));
+    ASSERT(s_sp.refreshes == 2 && s_sp.version == v0 + 2);
+    ASSERT(fm1_state_steps_get_drum(&s_sp, 5, &d) && d.on == 0x41 && d.lvl == 0x55555555u);
+}
+
+static void test_steps_fail_and_bad_commit(void)
+{
+    fm1_state_steps_t before;
+    edp_step_t st;
+    int8_t nudge;
+    uint8_t cond;
+
+    memset(&s_sp, 0, sizeof s_sp);
+    steps_load(0, 60);
+    before = s_sp;
+    ASSERT(!fm1_state_steps_commit(&s_sp, &(fm1_state_steps_data_t){.track = FM1_STATE_NTRK, .nstep = 64}));
+    ASSERT(!fm1_state_steps_commit(&s_sp, &(fm1_state_steps_data_t){.track = 0, .nstep = 0}));
+    ASSERT(!fm1_state_steps_commit(&s_sp, &(fm1_state_steps_data_t){.track = 0, .nstep = EDP_NSTEP_MAX + 1}));
+    ASSERT(!fm1_state_steps_commit(&s_sp, NULL) && !fm1_state_steps_commit(NULL, &s_stage));
+    ASSERT(memcmp(&s_sp, &before, sizeof s_sp) == 0);
+    fm1_state_steps_fail(&s_sp);
+    ASSERT(!s_sp.valid && s_sp.loads_failed == 1 && s_sp.loads_ok == 1);
+    ASSERT(before.version + 2 == s_sp.version);
+    ASSERT(!fm1_state_steps_current(&s_sp, 0) && !fm1_state_steps_get_synth(&s_sp, 0, &st));
+    ASSERT(!fm1_state_steps_micro(&s_sp, 0, &nudge) && !fm1_state_steps_fill(&s_sp, 0, &cond));
+    fm1_state_steps_fail(NULL);   /* 不崩 */
+}
+
+static void test_steps_track_change_and_reconcile(void)
+{
+    fm1_state_step_trig_t trig = {0};
+    edp_step_t st;
+
+    /* 选轨变化：壳每轮比 fm1_state_steps_current(sp, dev_sel)；不 curr ⇒ 整轨重读新轨 */
+    memset(&s_sp, 0, sizeof s_sp);
+    steps_load(1, 53);
+    ASSERT(!fm1_state_steps_current(&s_sp, 2));
+    steps_load(2, 41);
+    ASSERT(s_sp.valid && s_sp.d.track == 2 && s_sp.loads_ok == 2);
+    ASSERT(fm1_state_steps_current(&s_sp, 2) && !fm1_state_steps_current(&s_sp, 1));
+    ASSERT(fm1_state_steps_get_synth(&s_sp, 0, &st) && st.note[0] == 41 && st.track == 2);
+    ASSERT(!fm1_state_steps_current(NULL, 2));
+
+    /* STEP_CHANGED(5)：单步重读（pending 位 5）+ extras；静默计时从这条 push 起算 */
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 5}, 1000);   /* v2：不带轨号 */
+    ASSERT(trig.pending == 1ull << 5 && trig.quiet && !trig.full);
+    ASSERT(!fm1_state_steps_trig_quiet(&trig, 1000 + FM1_STATE_STEP_QUIET_MS - 1));
+    ASSERT(fm1_state_steps_trig_quiet(&trig, 1000 + FM1_STATE_STEP_QUIET_MS));
+    /* 单步刷新完成只清已重读的那一位，对账仍挂着 */
+    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 5);
+    ASSERT(trig.pending == 0 && trig.quiet && trig.last_ms == 1000);
+    /* 连续 push：计时后移（对账在最后一条 push 之后 1.2 s）*/
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 6}, 3000);
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 9}, 3100);
+    ASSERT(trig.pending == ((1ull << 6) | (1ull << 9)) && !fm1_state_steps_trig_quiet(&trig, 4299));
+    ASSERT(fm1_state_steps_trig_quiet(&trig, 4300));
+    /* 整轨读完成（开始时 pending = 这两位，期间没有新 push）：全清 */
+    fm1_state_steps_trig_done(&trig, true, (1ull << 6) | (1ull << 9), 0);
+    ASSERT(trig.pending == 0 && !trig.quiet && !trig.full && !fm1_state_steps_trig_quiet(&trig, 99999));
+    /* 整轨读完成，但装载期间又到了一条步 push（位 40）：那一位留着、对账仍挂着 */
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 6}, 5000);
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 40}, 5100);
+    fm1_state_steps_trig_done(&trig, true, 1ull << 6, 0);
+    ASSERT(trig.pending == (1ull << 40) && trig.quiet && trig.last_ms == 5100 && !trig.full);
+    /* 单步刷新只重读位 40：其间到的位 41 不在 done 里，留着 */
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 41}, 6000);
+    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 40);
+    ASSERT(trig.pending == (1ull << 41) && trig.quiet);
+    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 41);
+    ASSERT(trig.pending == 0 && trig.quiet);      /* 单步刷新不清对账标记 */
+    /* RELOAD push ⇒ 整轨（参数重载由 apply_push 的 need_reload 决定）；整轨读完成时一并清对账标记 */
+    fm1_state_steps_trig_reload(&trig);
+    ASSERT(trig.full && trig.quiet);
+    fm1_state_steps_trig_done(&trig, true, 0, 0);
+    ASSERT(!trig.full && !trig.quiet);
+    fm1_state_steps_trig_reload(NULL);
+    fm1_state_steps_trig_done(NULL, true, 0, 0);
+    ASSERT(!fm1_state_steps_trig_quiet(NULL, 0));
+}
+
+static void test_steps_trig_push_classification(void)
+{
+    fm1_state_step_trig_t trig = {0};
+    edp_push_t p;
+
+    memset(&s_sp, 0, sizeof s_sp);
+    steps_load(2, 41);
+    /* 不带轨号（v2）⇒ 本轨 */
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 63, .track = 2, .has_track = true}, 10);
+    ASSERT(trig.pending == 1ull << 63 && !trig.full);
+    /* 回显轨号越界（不可信）⇒ 当作不带轨号 */
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 0, .track = 200, .has_track = true}, 20);
+    ASSERT(trig.pending == ((1ull << 63) | 1u) && !trig.full);
+    /* 他轨的步 push（跨在选轨变化上）⇒ 整轨 */
+    trig = (fm1_state_step_trig_t){0};
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 3, .track = 0, .has_track = true}, 30);
+    ASSERT(trig.full && trig.pending == 0 && trig.quiet && trig.last_ms == 30);
+    /* 下标越界 ⇒ 整轨 */
+    trig = (fm1_state_step_trig_t){0};
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 64, .track = 2, .has_track = true}, 40);
+    ASSERT(trig.full && trig.pending == 0 && trig.last_ms == 40);
+    /* 步数据区还没装载（nstep 0）⇒ 整轨；空指针不崩 */
+    trig = (fm1_state_step_trig_t){0};
+    fm1_state_steps_trig_step(&trig, &(fm1_state_steps_t){0}, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 1, .track = 2, .has_track = true}, 50);
+    ASSERT(trig.full);
+    trig = (fm1_state_step_trig_t){0};
+    fm1_state_steps_trig_step(&trig, &s_sp, NULL, 60);
+    ASSERT(trig.full && trig.last_ms == 60);
+    fm1_state_steps_trig_step(&trig, NULL, &p, 70);
+    fm1_state_steps_trig_step(NULL, &s_sp, &p, 80);
+    ASSERT(trig.full);
+}
+
+static void test_self_reload_window(void)
+{
+    bool armed = false;
+
+    /* 没标记 ⇒ 外源 */
+    ASSERT(!fm1_state_self_reload_take(&armed, 1000, 1500) && !armed);
+    ASSERT(!fm1_state_self_reload_take(NULL, 1000, 1500));
+    /* 窗内的第一条 RELOAD 取走标记；紧接着的第二条按外源 */
+    armed = true;
+    ASSERT(fm1_state_self_reload_take(&armed, 1000, 1000 + FM1_STATE_SELF_RELOAD_MS - 1) && !armed);
+    ASSERT(!fm1_state_self_reload_take(&armed, 1000, 1500));
+    /* 超窗 ⇒ 外源，且标记作废（不会被更晚的 RELOAD 取走）*/
+    armed = true;
+    ASSERT(!fm1_state_self_reload_take(&armed, 1000, 1000 + FM1_STATE_SELF_RELOAD_MS) && !armed);
+    armed = true;
+    ASSERT(fm1_state_self_reload_take(&armed, 0xFFFFF000u, 100) && !armed);     /* 毫秒回绕：差值按无符号算 */
+    armed = true;
+    ASSERT(fm1_state_self_reload_take(&armed, 0xFFFFFF00u, 300) && !armed);
+}
+
+static void test_steps_copy_consistency(void)
+{
+    static fm1_state_steps_t copy;
+    fm1_state_steps_t keep;
+
+    memset(&s_sp, 0, sizeof s_sp);
+    steps_load(1, 53);
+    memset(&copy, 0xAA, sizeof copy);
+    ASSERT(fm1_state_steps_copy(&s_sp, &copy));
+    ASSERT(memcmp(&copy, &s_sp, sizeof copy) == 0 && copy.valid && copy.version == s_sp.version);
+    keep = copy;
+    s_sp.version++;
+    ASSERT(!fm1_state_steps_copy(&s_sp, &copy) && memcmp(&copy, &keep, sizeof keep) == 0);   /* 写入中不写出参 */
+    s_sp.version++;
+    ASSERT(fm1_state_steps_copy(&s_sp, &copy));
+    ASSERT(!fm1_state_steps_copy(&s_sp, NULL) && !fm1_state_steps_copy(NULL, &copy));
+}
+
+static fm1_state_steps_t s_shared_steps;
+static fm1_state_steps_data_t s_shared_data[2];
+
+static void *steps_writer_thread(void *arg)
+{
+    (void)arg;
+    int flip = 0;
+    while (s_writer_run) {
+        fm1_state_steps_commit(&s_shared_steps, &s_shared_data[flip]);
+        flip = !flip;
+        sched_yield(); /* 让读线程落进两次提交之间的偶数窗口（否则整份 1.1KB 的提交背靠背，读方几乎总撞上写入中）*/
+    }
+    return NULL;
+}
+
+static void test_steps_copy_under_concurrent_writer(void)
+{
+    /* 写线程在两份整轨数据之间来回提交（基音 53 ↔ 61、micro −5 ↔ 31）；读到的副本必须是一整份 */
+    pthread_t th;
+    static fm1_state_steps_t copy;
+    int ok = 0, busy = 0, torn = 0;
+
+    for (int k = 0; k < 2; k++) {
+        memset(&s_shared_data[k], 0, sizeof s_shared_data[k]);
+        s_shared_data[k].track = 1;
+        s_shared_data[k].nstep = EDP_NSTEP_MAX;
+        for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) {
+            s_shared_data[k].synth[i] = mk_step(1, (uint8_t)i, 4, k ? 61 : 53, EDP_ST_NOTE, 0, 96, 0, 0, 0);
+        }
+        s_shared_data[k].micro = mk_micro(1, k ? 31 : -5);
+        s_shared_data[k].locks = mk_lock(1, 0, NULL);
+    }
+    memset(&s_shared_steps, 0, sizeof s_shared_steps);
+    s_writer_run = 1;
+    ASSERT(pthread_create(&th, NULL, steps_writer_thread, NULL) == 0);
+    for (int i = 0; i < 20000; i++) {
+        if (!fm1_state_steps_copy(&s_shared_steps, &copy)) {
+            busy++;
+            continue;
+        }
+        if (copy.loads_ok == 0) continue;   /* 写线程起来之前的空区 */
+        ok++;
+        if ((copy.version & 1u) != 0) torn++;
+        const uint8_t n0 = copy.d.synth[0].note[0];   /* 基音：数据集 A = 53、B = 61；每步 = 基音, +4, +8, +12 */
+        const int8_t m0 = copy.d.micro.all[0];        /* 数据集 A = −5、B = 31；第 k 步 = m0 + k % 3 */
+        for (unsigned k = 0; k < EDP_NSTEP_MAX; k++) {
+            if (copy.d.synth[k].note[0] != n0 || copy.d.synth[k].note[3] != (uint8_t)(n0 + 12) || copy.d.synth[k].idx != k) torn++;
+            if (copy.d.micro.all[k] != (int8_t)(m0 + (int8_t)(k % 3))) torn++;
+        }
+        /* 步与 micro 必须出自同一份：基音 53 ↔ −5、61 ↔ 31 */
+        if ((n0 != 53 && n0 != 61) || (n0 == 53) != (m0 == -5)) torn++;
+    }
+    s_writer_run = 0;
+    pthread_join(th, NULL);
+    printf("  step copies ok=%d busy=%d torn=%d\n", ok, busy, torn);
+    ASSERT(ok > 0);
+    ASSERT(torn == 0);
+}
+
 int main(void)
 {
     run("load_sequence", test_load_sequence);
@@ -549,6 +964,15 @@ int main(void)
     run("param_accessor", test_param_accessor);
     run("live_mute_sync", test_live_mute_sync);
     run("push_during_load", test_push_during_load);
+    run("steps_load_sequence_synth", test_steps_load_sequence_synth);
+    run("steps_load_sequence_drum", test_steps_load_sequence_drum);
+    run("steps_single_refresh", test_steps_single_refresh);
+    run("steps_fail_and_bad_commit", test_steps_fail_and_bad_commit);
+    run("steps_track_change_and_reconcile", test_steps_track_change_and_reconcile);
+    run("steps_trig_push_classification", test_steps_trig_push_classification);
+    run("self_reload_window", test_self_reload_window);
+    run("steps_copy_consistency", test_steps_copy_consistency);
+    run("steps_copy_under_concurrent_writer", test_steps_copy_under_concurrent_writer);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

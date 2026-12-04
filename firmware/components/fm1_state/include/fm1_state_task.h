@@ -3,9 +3,11 @@
  *
  * 把快照纯函数（fm1_state.h）接到 fm1_session 传输的一个 FreeRTOS 任务：链路就绪后初载、RELOAD 重载、
  * LIVE 轮询、push 应用；读取一律取副本。本壳对 FM-1 的**链路**只读：只发 DUMP / TRACK_DUMP / TRACK_MIX 读 /
- * LIVE op 0，不发任何会改变 FM-1 状态的帧。快照本身有两个写入者：初载 / push（真值），以及
+ * LIVE op 0 与步类读（TRACK_STEP / DRUM_STEP 读、MICRO / FILL / LOCK_GET），不发任何会改变 FM-1 状态的帧。快照本身有两个写入者：初载 / push（真值），以及
  * fm1_state_task_mutate() 的乐观更新（只写内存、不发请求，随后被真值覆盖）。链路事件经
  * fm1_state_task_on_link() 送进来（main.c 把 usb_fm1 的 on_link 同时接到 fm1_session_on_link 与这里）。
+ * 5D-0 起本壳还维护**步数据区**（fm1_state_steps_t：设备选中轨的 64 步 + micro / fill / 锁表，同为只读请求），
+ * 读口在文末；刷新触发见 fm1_state_task.c 文件头。
  */
 #ifndef FM1_STATE_TASK_H
 #define FM1_STATE_TASK_H
@@ -42,6 +44,31 @@ void fm1_state_task_clear_reload(void);
  * 解除初载的连败告警闸与重试退避。两者都唤醒工作壳，使短于轮询周期的拔插也能触发重载。只改标记、
  * 不发请求、不阻塞、不打日志。 */
 void fm1_state_task_on_link(bool present);
+/* 自源 RELOAD 标记（5D-1 的 LIVE op 8 映射在入队前后调用，本片尚无调用方）：此后 FM1_STATE_SELF_RELOAD_MS（5 s）内到的那条
+ * RELOAD push 只重读步、不重做 10 请求初载（参数已由回执回灌）；超窗的 RELOAD 按外源处理。标记被一条 RELOAD 取走。 */
+void fm1_state_task_mark_self_reload(void);
+
+/* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
+/* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */
+void fm1_state_task_sel_echo(uint8_t track);
+/* 在步数据互斥内应用一次更新（fn 只做内存写：回执里的读回步 / 钳位回显）。false = 未启动。 */
+typedef void (*fm1_state_steps_mutate_fn)(fm1_state_steps_t *steps, void *user);
+bool fm1_state_task_steps_mutate(fm1_state_steps_mutate_fn fn, void *user);
+/* 请求重读 extras（micro / fill / 锁表）：自源的 LOCK_SET 之后——上游对编辑器自身的写不推 push，锁表只能重读。
+ * 未启动无效果。 */
+void fm1_state_task_steps_refresh_extras(void);
+
+/* ---- 步数据读口（5D-1 的页面经 view.c 调用；只读内存、不发帧）----
+ * 数据属于**设备选中轨**，选轨后约 115 ms 内仍是上一轨的：届时以下读口回 false（= 「装载中」）。
+ * 要一次读多个字段（整页重画）用 fm1_state_task_steps_copy 取整区副本（放 PSRAM / 静态区，约 1.1KB），
+ * 再用 fm1_state_steps_current(&copy, 快照.live.sel) 判断。 */
+bool fm1_state_task_steps_copy(fm1_state_steps_t *out);   /* false = 未启动（版本一直变也照交）*/
+bool fm1_state_task_steps_valid(void);
+bool fm1_state_task_step(uint8_t idx, edp_step_t *out);          /* 合成轨的步；鼓轨 ⇒ false */
+bool fm1_state_task_drum_step(uint8_t idx, edp_drum_step_t *out); /* 鼓轨的步；合成轨 ⇒ false */
+bool fm1_state_task_micro(uint8_t idx, int8_t *nudge);
+bool fm1_state_task_fill(uint8_t idx, uint8_t *cond);            /* 原值 0..3（3 上游按 NORM 播）*/
+bool fm1_state_task_locks(edp_lock_t *out);                      /* 整张锁表：n + lock[n] */
 
 #ifdef __cplusplus
 }

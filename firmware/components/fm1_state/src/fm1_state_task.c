@@ -28,6 +28,19 @@
  * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）全程持 s_mux
  * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 链路只读：不发
  * SET、不发 LIVE op≠0；快照的另一个写入者 fm1_state_task_mutate() 也只写内存。
+ *
+ * 步数据（5D-0 Task 4）：第二个 PSRAM 区 s_steps（fm1_state_steps_t，接口见 fm1_state.h）放**设备选中轨**的 64 步
+ * + micro / fill / 锁表，每次整轨装载读 64 × TRACK_STEP 或 DRUM_STEP 读 + 3 个 extras（实测约 115ms，PING 不被
+ * 饿死，不分批）。选中轨的真值 s_dev_sel 只来自 LIVE 回复、RELOAD push 的选中轨字节与 TRACK 的回执
+ * （fm1_state_task_sel_echo）——不取快照的 live.sel，那是乐观值、HOLD 期间会先于设备变化。
+ * 何时重读（每轮 steps_service，全部请求在 s_load_mux 内、不持 s_mux）：
+ *  - 整轨：步数据区无效 / 不是 s_dev_sel 这条轨（初载末尾的装载在 load_all 里）、RELOAD push、步 push 静默
+ *    FM1_STATE_STEP_QUIET_MS 后的对账、他轨或越界的 STEP_CHANGED。失败 ⇒ 区失效 + LOAD_RETRY_MS 退避。
+ *  - 单步：STEP_CHANGED(idx) 记进 s_trig.pending，逐个重读 + 3 个 extras（上游 ed_step_sig 把该步的 nudge /
+ *    fill / 锁也算进步签名，push 不说变的是哪一样）。半途失败 ⇒ 位留着，退避后重试。
+ *  - extras：自源的 LOCK_SET（上游对编辑器自身的写不推 push）之后由 fm1_state_task_steps_refresh_extras() 请求。
+ *  自源 RELOAD：fm1_state_task_mark_self_reload() 置位后 FM1_STATE_SELF_RELOAD_MS 内到的那条 RELOAD 只重读步
+ *  （参数已由回执回灌），不重做 10 请求初载；超窗的 RELOAD 一律按外源处理。
  */
 #include "fm1_state_task.h"
 
@@ -36,6 +49,7 @@
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -51,8 +65,11 @@ static const char *TAG = "fm1_state";
 #define LOAD_RETRY_MS 1000         /* 初载失败后到下一次尝试的最短间隔 */
 #define REQUEST_TIMEOUT pdMS_TO_TICKS(400)
 #define BIT_WAKE (1u << 0)
+#define SEL_UNKNOWN 0xFF
 
 static EXT_RAM_BSS_ATTR fm1_state_t s_state;
+static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps;            /* 步数据区 */
+static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_steps_stage; /* 整轨装载暂存（s_load_mux 内）*/
 static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
 static SemaphoreHandle_t s_load_mux; /* 初载互斥：工作壳与 SYNC LOAD 同一时刻只跑一份 */
@@ -64,6 +81,15 @@ static esp_err_t s_fail_err;
 static fm1_state_load_step_t s_fail_step;
 static bool s_retry_pending;
 static TickType_t s_retry_at;
+/* 步数据的触发簿记与退避（同在 s_mux 内）*/
+static fm1_state_step_trig_t s_trig;
+static bool s_extras_req;         /* 待重读 extras（自源 LOCK_SET 之后）*/
+static uint8_t s_dev_sel;         /* 设备选中轨（真值来源见文件头）；SEL_UNKNOWN = 还没有 */
+static bool s_self_reload;        /* 自源 RELOAD 标记 */
+static uint32_t s_self_reload_ms;
+static bool s_steps_retry;
+static TickType_t s_steps_retry_at;
+static esp_err_t s_steps_fail_err; /* 上一次打过 WARN 的步装载错误码（退避期间不重复打）*/
 
 /* 持锁并确认已启动。返回 false（且不持锁）= 工作壳还没建：控制台比 main 里的启动点早起 */
 static bool lock_started(void)
@@ -73,6 +99,11 @@ static bool lock_started(void)
     if (s_task != NULL) return true;
     xSemaphoreGive(s_mux);
     return false;
+}
+
+static uint32_t now_ms(void)
+{
+    return (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
 }
 
 static bool link_up(void)
@@ -109,6 +140,9 @@ static TickType_t live_period(void)
 {
     return pdMS_TO_TICKS(playing_now() ? LIVE_PERIOD_PLAYING_MS : LIVE_PERIOD_IDLE_MS);
 }
+
+static void steps_fail(esp_err_t err);
+static esp_err_t load_steps(uint8_t track, uint8_t nstep);
 
 /* 一次完整初载（见文件头）。*step = 失败步（成功 = NONE）；返回第一个失败请求的错误码 */
 static esp_err_t load_all(fm1_state_load_step_t *step)
@@ -178,6 +212,7 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     xSemaphoreTake(s_mux, portMAX_DELAY);
     if (ret == ESP_OK) {
         bool ok = fm1_state_apply_dump(&s_state, &dump, sel);
+        if (!upgrade) s_dev_sel = sel; /* 步数据按设备选中轨装载 */
         for (t = 0; t < FM1_STATE_NTRK; t++) {
             ok = fm1_state_apply_track_dump(&s_state, &td[t]) && ok;
         }
@@ -195,8 +230,174 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
         fm1_state_end_load(&s_state, false, *step);
     }
     xSemaphoreGive(s_mux);
+    /* 参数快照就绪后装载选中轨的步（5D-0）：步装载失败只让步数据区失效，参数快照照常有效 */
+    if (ret == ESP_OK && !upgrade) {
+        if (info.nstep == 0 || info.nstep > EDP_NSTEP_MAX) {
+            steps_fail(ESP_ERR_NOT_SUPPORTED);
+        } else {
+            (void)load_steps(sel, info.nstep);
+        }
+    }
     xSemaphoreGive(s_load_mux);
     return ret;
+}
+
+/* 持 s_mux 内调用之外均可：整轨装载失败 ⇒ 步数据区失效 + 退避；错误码变了才打 WARN */
+static void steps_fail(esp_err_t err)
+{
+    bool warn;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    fm1_state_steps_fail(&s_steps);
+    warn = s_steps_fail_err != err;
+    s_steps_fail_err = err;
+    s_steps_retry = true;
+    s_steps_retry_at = xTaskGetTickCount() + pdMS_TO_TICKS(LOAD_RETRY_MS);
+    xSemaphoreGive(s_mux);
+    if (warn) {
+        ESP_LOGW(TAG, "步数据装载失败: %s track=%u（%u ms 后重试）", esp_err_to_name(err), (unsigned)s_dev_sel,
+                 (unsigned)LOAD_RETRY_MS);
+    }
+}
+
+/* 整轨装载：nstep × TRACK_STEP / DRUM_STEP 读 + MICRO / FILL / LOCK_GET（约 115ms）。调用方持 s_load_mux；请求期间
+ * 不持 s_mux，全部读完才整份提交（失败 = 区失效，已装载的内容不再算数）。返回第一个失败请求的错误码 */
+static esp_err_t load_steps(uint8_t track, uint8_t nstep)
+{
+    fm1_state_steps_data_t *stage = &s_steps_stage;
+    const bool drum = track == FM1_STATE_TRK_DRUM;
+    const int64_t started = esp_timer_get_time();
+    uint32_t elapsed_ms;
+    uint64_t pending_at_start;
+    esp_err_t ret;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    pending_at_start = s_trig.pending; /* 装载期间到的新 push 留给下一轮：本次读可能早于那次修改 */
+    xSemaphoreGive(s_mux);
+    memset(stage, 0, sizeof *stage);
+    stage->track = track;
+    stage->nstep = nstep;
+    ret = ESP_OK;
+    stage->track = track;
+    stage->nstep = nstep;
+    for (uint8_t i = 0; i < nstep && ret == ESP_OK; i++) {
+        ret = drum ? fm1_session_drum_step_get(i, &stage->drum[i], REQUEST_TIMEOUT)
+                   : fm1_session_track_step_get(track, i, &stage->synth[i], REQUEST_TIMEOUT);
+    }
+    if (ret == ESP_OK) ret = fm1_session_micro_get(track, &stage->micro, REQUEST_TIMEOUT);
+    if (ret == ESP_OK) ret = fm1_session_fill_get(track, &stage->fill, REQUEST_TIMEOUT);
+    if (ret == ESP_OK) ret = fm1_session_lock_get(track, &stage->locks, REQUEST_TIMEOUT);
+    elapsed_ms = (uint32_t)((esp_timer_get_time() - started) / 1000);
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    if (ret == ESP_OK) {
+        fm1_state_steps_commit(&s_steps, stage);
+        s_steps.last_ms = elapsed_ms;
+        fm1_state_steps_trig_done(&s_trig, true, pending_at_start, 0);
+        s_steps_retry = false;
+        s_steps_fail_err = ESP_OK;
+    }
+    xSemaphoreGive(s_mux);
+    if (ret != ESP_OK) {
+        steps_fail(ret);
+        return ret;
+    }
+    if (s_steps.loads_ok == 1) { /* 退避重试与对账不刷屏 */
+        ESP_LOGI(TAG, "步数据装载: track=%u nstep=%u %s 用时 %u ms", (unsigned)track, (unsigned)nstep,
+                 drum ? "drum" : "synth", (unsigned)elapsed_ms);
+    } else {
+        ESP_LOGD(TAG, "步数据装载: track=%u nstep=%u %s 用时 %u ms", (unsigned)track, (unsigned)nstep,
+                 drum ? "drum" : "synth", (unsigned)elapsed_ms);
+    }
+    return ESP_OK;
+}
+
+/* 单步刷新（调用方持 s_load_mux）：mask 里的步逐个重读并提交，再重读 3 个 extras。任一步 / extras 失败 ⇒ 位不清
+ * （已写进去的步留着，下一轮重来），按退避重试 */
+static void refresh_steps(uint64_t mask)
+{
+    edp_step_t synth;
+    edp_drum_step_t drum;
+    edp_micro_t micro;
+    edp_fill_t fill;
+    edp_lock_t lock;
+    uint8_t track, nstep;
+    bool drum_track;
+    uint64_t done = 0;
+    esp_err_t ret;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    track = s_steps.d.track;
+    nstep = s_steps.d.nstep;
+    xSemaphoreGive(s_mux);
+    drum_track = track == FM1_STATE_TRK_DRUM;
+    ret = ESP_OK;
+    for (uint8_t i = 0; i < nstep && ret == ESP_OK; i++) {
+        const uint64_t bit = 1ull << i;
+        if ((mask & bit) == 0) continue;
+        ret = drum_track ? fm1_session_drum_step_get(i, &drum, REQUEST_TIMEOUT)
+                         : fm1_session_track_step_get(track, i, &synth, REQUEST_TIMEOUT);
+        if (ret != ESP_OK) break;
+        xSemaphoreTake(s_mux, portMAX_DELAY);
+        if (drum_track) {
+            fm1_state_steps_set_drum(&s_steps, i, &drum);
+        } else {
+            fm1_state_steps_set_synth(&s_steps, i, &synth);
+        }
+        xSemaphoreGive(s_mux);
+        done |= bit;
+    }
+    if (ret == ESP_OK) ret = fm1_session_micro_get(track, &micro, REQUEST_TIMEOUT);
+    if (ret == ESP_OK) ret = fm1_session_fill_get(track, &fill, REQUEST_TIMEOUT);
+    if (ret == ESP_OK) ret = fm1_session_lock_get(track, &lock, REQUEST_TIMEOUT);
+    if (ret == ESP_OK) {
+        xSemaphoreTake(s_mux, portMAX_DELAY);
+        fm1_state_steps_set_extras(&s_steps, &micro, &fill, &lock);
+        fm1_state_steps_trig_done(&s_trig, false, 0, done);
+        s_extras_req = false;
+        s_steps_retry = false;
+        xSemaphoreGive(s_mux);
+    } else {
+        xSemaphoreTake(s_mux, portMAX_DELAY);
+        s_steps_retry = true;
+        s_steps_retry_at = xTaskGetTickCount() + pdMS_TO_TICKS(LOAD_RETRY_MS);
+        xSemaphoreGive(s_mux);
+    }
+}
+
+/* 每轮一次（仅工作壳）：到点的整轨 / 单步 / extras 重读。不发请求时只取两次极短的 s_mux */
+static void steps_service(void)
+{
+    uint8_t sel;
+    uint64_t mask;
+    bool full, extras;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    sel = s_dev_sel;
+    mask = s_trig.pending;
+    extras = s_extras_req;
+    if (s_steps_retry && (int32_t)(xTaskGetTickCount() - s_steps_retry_at) < 0) {
+        full = false;
+    } else {
+        full = s_trig.full || !fm1_state_steps_current(&s_steps, sel);
+        if (!full && mask == 0 && !extras && fm1_state_steps_trig_quiet(&s_trig, now_ms())) full = true; /* 对账 */
+    }
+    xSemaphoreGive(s_mux);
+    if (sel >= FM1_STATE_NTRK || (!full && mask == 0 && !extras)) return;
+
+    fm1_info_t info;
+    fm1_session_info_cached(&info);
+    if (!info.valid || info.nstep == 0 || info.nstep > EDP_NSTEP_MAX) {
+        if (full) steps_fail(ESP_ERR_NOT_SUPPORTED);
+        return;
+    }
+    xSemaphoreTake(s_load_mux, portMAX_DELAY);
+    if (full) {
+        (void)load_steps(sel, info.nstep);
+    } else {
+        refresh_steps(mask);
+    }
+    xSemaphoreGive(s_load_mux);
 }
 
 static void worker_task(void *arg)
@@ -263,6 +464,9 @@ static void worker_task(void *arg)
             last_live = xTaskGetTickCount();
         }
 
+        /* 步数据维护（5D-0）：整轨 / 单步 / extras，到点才发请求；在 LIVE 轮询之前 */
+        if (link && info_ok && valid && !upgrade) steps_service();
+
         /* 轮询时刻与等待时长：链路在、INFO 有效、快照有效才轮询（需要升级的固件不发 LIVE）；没有链路 / INFO /
          * 有效快照 ⇒ 1s 后再看（周期性读链路只是兜底，断开主要由 on_link 事件立刻标记） */
         now = xTaskGetTickCount();
@@ -273,6 +477,7 @@ static void worker_task(void *arg)
                 if (fm1_session_live_status(&live, REQUEST_TIMEOUT) == ESP_OK) {
                     xSemaphoreTake(s_mux, portMAX_DELAY);
                     fm1_state_apply_live(&s_state, &live);
+                    if (live.sel < FM1_STATE_NTRK) s_dev_sel = live.sel;
                     xSemaphoreGive(s_mux);
                 }
                 last_live = xTaskGetTickCount();
@@ -280,6 +485,19 @@ static void worker_task(void *arg)
             }
             const TickType_t left = live_period() - (TickType_t)(now - last_live);
             wait = left > 0 ? left : 1;
+            if (!upgrade) {
+                /* 步 push 静默对账到点时醒来（晚于下一次 LIVE 轮询就不必另设）*/
+                uint32_t since;
+                xSemaphoreTake(s_mux, portMAX_DELAY);
+                since = s_trig.quiet && s_trig.pending == 0 && !s_trig.full && !s_extras_req
+                            ? now_ms() - s_trig.last_ms : 0;
+                xSemaphoreGive(s_mux);
+                if (since != 0) {
+                    const uint32_t left_ms = since >= FM1_STATE_STEP_QUIET_MS ? 1 : FM1_STATE_STEP_QUIET_MS - since;
+                    const TickType_t q = pdMS_TO_TICKS(left_ms) > 0 ? pdMS_TO_TICKS(left_ms) : 1;
+                    if (q < wait) wait = q;
+                }
+            }
         }
     }
 }
@@ -293,6 +511,15 @@ static void on_push(const edp_push_t *push, void *user)
     if (s_mux == NULL) return;
     xSemaphoreTake(s_mux, portMAX_DELAY);
     fm1_state_apply_push(&s_state, push);
+    if (push->cmd == EDP_CMD_STEP_CHANGED) {
+        fm1_state_steps_trig_step(&s_trig, &s_steps, push, now_ms());
+    } else if (push->cmd == EDP_CMD_RELOAD) {
+        if (fm1_state_self_reload_take(&s_self_reload, s_self_reload_ms, now_ms())) {
+            fm1_state_clear_reload(&s_state); /* 自源：参数不动，只重读步 */
+        }
+        fm1_state_steps_trig_reload(&s_trig);
+        if (push->has_track && push->track < FM1_STATE_NTRK) s_dev_sel = push->track;
+    }
     task = s_task;
     xSemaphoreGive(s_mux);
     if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
@@ -328,6 +555,7 @@ esp_err_t fm1_state_task_start(void)
     }
     xSemaphoreTake(s_mux, portMAX_DELAY);
     bool already = s_task != NULL;
+    s_dev_sel = SEL_UNKNOWN;
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
     if (xTaskCreateWithCaps(worker_task, "fm1_state", STATE_TASK_STACK, NULL, STATE_TASK_PRIO, &task,
@@ -340,8 +568,9 @@ esp_err_t fm1_state_task_start(void)
     xSemaphoreGive(s_mux);
     fm1_session_set_push_cb(on_push, NULL);
     xTaskNotify(task, BIT_WAKE, eSetBits);
-    ESP_LOGI(TAG, "fm1_state 工作壳就绪（栈 %u 字节、快照 %u 字节在 PSRAM）: internal_free %u -> %u 字节",
-             STATE_TASK_STACK, (unsigned)sizeof s_state, (unsigned)internal_before,
+    ESP_LOGI(TAG, "fm1_state 工作壳就绪（栈 %u 字节、快照 %u + 步数据 %u + 暂存 %u 字节在 PSRAM）: internal_free %u -> %u 字节",
+             STATE_TASK_STACK, (unsigned)sizeof s_state, (unsigned)sizeof s_steps, (unsigned)sizeof s_steps_stage,
+             (unsigned)internal_before,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     return ESP_OK;
 }
@@ -404,4 +633,124 @@ void fm1_state_task_clear_reload(void)
     if (!lock_started()) return;
     fm1_state_clear_reload(&s_state);
     xSemaphoreGive(s_mux);
+}
+
+/* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */
+
+/* 调用方持 s_mux：快照有效且步数据就是当前选中轨的 */
+static bool steps_readable(void)
+{
+    return s_state.valid && fm1_state_steps_current(&s_steps, s_state.live.sel);
+}
+
+/* 持 s_mux 并确认已启动，取任务句柄供唤醒 */
+static TaskHandle_t lock_started_task(void)
+{
+    if (!lock_started()) return NULL;
+    return s_task;
+}
+
+void fm1_state_task_mark_self_reload(void)
+{
+    if (!lock_started()) return;
+    s_self_reload = true;
+    s_self_reload_ms = now_ms();
+    xSemaphoreGive(s_mux);
+}
+
+void fm1_state_task_sel_echo(uint8_t track)
+{
+    TaskHandle_t task = lock_started_task();
+
+    if (task == NULL) return;
+    if (track < FM1_STATE_NTRK) s_dev_sel = track;
+    xSemaphoreGive(s_mux);
+    xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+void fm1_state_task_steps_refresh_extras(void)
+{
+    TaskHandle_t task = lock_started_task();
+
+    if (task == NULL) return;
+    s_extras_req = true;
+    xSemaphoreGive(s_mux);
+    xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+bool fm1_state_task_steps_mutate(void (*fn)(fm1_state_steps_t *steps, void *user), void *user)
+{
+    if (fn == NULL || !lock_started()) return false;
+    fn(&s_steps, user);
+    xSemaphoreGive(s_mux);
+    return true;
+}
+
+bool fm1_state_task_steps_copy(fm1_state_steps_t *out)
+{
+    if (out == NULL || !lock_started()) return false;
+    (void)fm1_state_steps_copy(&s_steps, out); /* 版本一直变也照交：这是诊断口，由调用方看 version */
+    xSemaphoreGive(s_mux);
+    return true;
+}
+
+bool fm1_state_task_steps_valid(void)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = steps_readable();
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_step(uint8_t idx, edp_step_t *out)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = steps_readable() && fm1_state_steps_get_synth(&s_steps, idx, out);
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_drum_step(uint8_t idx, edp_drum_step_t *out)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = steps_readable() && fm1_state_steps_get_drum(&s_steps, idx, out);
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_micro(uint8_t idx, int8_t *nudge)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = steps_readable() && fm1_state_steps_micro(&s_steps, idx, nudge);
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_fill(uint8_t idx, uint8_t *cond)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = steps_readable() && fm1_state_steps_fill(&s_steps, idx, cond);
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_locks(edp_lock_t *out)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = steps_readable();
+    if (ok) *out = s_steps.d.locks;
+    xSemaphoreGive(s_mux);
+    return ok;
 }

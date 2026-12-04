@@ -229,3 +229,173 @@ bool fm1_state_param(const fm1_state_t *st, uint8_t scope, uint8_t id, int16_t *
     }
     return false;
 }
+
+/* ---- 步数据区（5D-0 Task 4；接口注释见 fm1_state.h）---- */
+
+
+
+void fm1_state_steps_fail(fm1_state_steps_t *sp)
+{
+    if (!sp) return;
+    sp->version++;
+    sp->valid = false;
+    sp->loads_failed++;
+    sp->version++;
+}
+
+bool fm1_state_steps_commit(fm1_state_steps_t *sp, const fm1_state_steps_data_t *data)
+{
+    if (!sp || !data || data->track >= FM1_STATE_NTRK || data->nstep == 0 || data->nstep > EDP_NSTEP_MAX) return false;
+    sp->version++;
+    sp->d = *data;
+    sp->valid = true;
+    sp->loads_ok++;
+    sp->version++;
+    return true;
+}
+
+static bool step_idx_ok(const fm1_state_steps_t *sp, uint8_t idx, bool drum)
+{
+    return idx < sp->d.nstep && (sp->d.track == FM1_STATE_TRK_DRUM) == drum;
+}
+
+bool fm1_state_steps_set_synth(fm1_state_steps_t *sp, uint8_t idx, const edp_step_t *step)
+{
+    if (!sp || !step || !step_idx_ok(sp, idx, false)) return false;
+    sp->version++;
+    sp->d.synth[idx] = *step;
+    sp->refreshes++;
+    sp->version++;
+    return true;
+}
+
+bool fm1_state_steps_set_drum(fm1_state_steps_t *sp, uint8_t idx, const edp_drum_step_t *step)
+{
+    if (!sp || !step || !step_idx_ok(sp, idx, true)) return false;
+    sp->version++;
+    sp->d.drum[idx] = *step;
+    sp->refreshes++;
+    sp->version++;
+    return true;
+}
+
+bool fm1_state_steps_set_extras(fm1_state_steps_t *sp, const edp_micro_t *micro, const edp_fill_t *fill,
+                                const edp_lock_t *lock)
+{
+    if (!sp || (!micro && !fill && !lock)) return false;
+    sp->version++;
+    if (micro) sp->d.micro = *micro;
+    if (fill) sp->d.fill = *fill;
+    if (lock) sp->d.locks = *lock;
+    sp->version++;
+    return true;
+}
+
+bool fm1_state_steps_set_micro(fm1_state_steps_t *sp, uint8_t idx, int8_t nudge)
+{
+    if (!sp || idx >= sp->d.nstep) return false;
+    sp->version++;
+    sp->d.micro.all[idx] = nudge;
+    sp->version++;
+    return true;
+}
+
+bool fm1_state_steps_set_fill(fm1_state_steps_t *sp, uint8_t idx, uint8_t cond)
+{
+    const uint8_t shift = (uint8_t)(2u * (idx & 3u));
+
+    if (!sp || idx >= sp->d.nstep) return false;
+    sp->version++;
+    sp->d.fill.raw[idx >> 2] = (uint8_t)((sp->d.fill.raw[idx >> 2] & ~(3u << shift)) | ((cond & 3u) << shift));
+    sp->version++;
+    return true;
+}
+
+bool fm1_state_steps_copy(const fm1_state_steps_t *sp, fm1_state_steps_t *out)
+{
+    if (!sp || !out) return false;
+    for (int attempt = 0; attempt < 2; attempt++) {
+        const uint32_t v1 = sp->version;
+        if (v1 & 1u) continue;
+        memcpy(out, sp, sizeof *out);
+        if (sp->version == v1) return true;
+    }
+    return false;
+}
+
+bool fm1_state_steps_current(const fm1_state_steps_t *sp, uint8_t sel)
+{
+    return sp != NULL && sp->valid && sp->d.track == sel;
+}
+
+bool fm1_state_steps_get_synth(const fm1_state_steps_t *sp, uint8_t idx, edp_step_t *out)
+{
+    if (!sp || !out || !sp->valid || !step_idx_ok(sp, idx, false)) return false;
+    *out = sp->d.synth[idx];
+    return true;
+}
+
+bool fm1_state_steps_get_drum(const fm1_state_steps_t *sp, uint8_t idx, edp_drum_step_t *out)
+{
+    if (!sp || !out || !sp->valid || !step_idx_ok(sp, idx, true)) return false;
+    *out = sp->d.drum[idx];
+    return true;
+}
+
+bool fm1_state_steps_micro(const fm1_state_steps_t *sp, uint8_t idx, int8_t *nudge)
+{
+    if (!sp || !nudge || !sp->valid || idx >= sp->d.nstep) return false;
+    *nudge = sp->d.micro.all[idx];
+    return true;
+}
+
+bool fm1_state_steps_fill(const fm1_state_steps_t *sp, uint8_t idx, uint8_t *cond)
+{
+    if (!sp || !cond || !sp->valid || idx >= sp->d.nstep) return false;
+    *cond = edp_fill_cond(&sp->d.fill, idx);
+    return true;
+}
+
+void fm1_state_steps_trig_step(fm1_state_step_trig_t *t, const fm1_state_steps_t *sp, const edp_push_t *push,
+                               uint32_t now_ms)
+{
+    if (!t) return;
+    if (!sp || !push || push->a0 >= sp->d.nstep ||
+        (push->has_track && push->track < FM1_STATE_NTRK && push->track != sp->d.track)) {
+        t->full = true; /* 越界 / 他轨的步 push（多半正跨在选轨变化上）/ 步数据还没装载：整轨重读 */
+    } else {
+        t->pending |= 1ull << push->a0;
+    }
+    t->quiet = true;
+    t->last_ms = now_ms;
+}
+
+void fm1_state_steps_trig_reload(fm1_state_step_trig_t *t)
+{
+    if (!t) return;
+    t->full = true;
+}
+
+bool fm1_state_self_reload_take(bool *armed, uint32_t armed_ms, uint32_t now_ms)
+{
+    if (!armed || !*armed) return false;
+    *armed = false; /* 取走或作废：标记只对下一条 RELOAD 有效 */
+    return (uint32_t)(now_ms - armed_ms) < FM1_STATE_SELF_RELOAD_MS;
+}
+
+bool fm1_state_steps_trig_quiet(const fm1_state_step_trig_t *t, uint32_t now_ms)
+{
+    return t != NULL && t->quiet && (uint32_t)(now_ms - t->last_ms) >= FM1_STATE_STEP_QUIET_MS;
+}
+
+void fm1_state_steps_trig_done(fm1_state_step_trig_t *t, bool full, uint64_t started, uint64_t done_steps)
+{
+    if (!t) return;
+    if (full) {
+        t->full = false;
+        t->pending &= ~started;
+        if (t->pending == 0) t->quiet = false;
+    } else {
+        t->pending &= ~done_steps;
+    }
+}
