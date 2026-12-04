@@ -95,12 +95,16 @@ bool fm1_draft_put(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t track,
     return true;
 }
 
+/* Late 下的 CLEAR：LEN 内非空的步置空；没有草稿时先播种，但一个非空步都没清掉（本来就空）⇒ 播种出来的
+ * 草稿随即丢弃（幻影草稿：SEND 会把它当「有未发送的改动」、Store→Live 还会为它弹对话框）。 */
 uint8_t fm1_draft_clear(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t track, uint8_t len)
 {
     fm1_draft_track_t *t;
     uint8_t cleared = 0;
+    bool existed;
 
     if (dr == NULL || !dr->late || !track_ok(track) || len == 0) return 0;
+    existed = dr->t[track].used;
     t = seed(dr, src, track);
     if (t == NULL) return 0;
     if (len > t->d.nstep) len = t->d.nstep;
@@ -115,6 +119,7 @@ uint8_t fm1_draft_clear(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t t
             cleared++;
         }
     }
+    if (!existed && cleared == 0) fm1_draft_drop(dr, track);
     return cleared;
 }
 

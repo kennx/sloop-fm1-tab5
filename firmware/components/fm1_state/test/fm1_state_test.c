@@ -1039,6 +1039,50 @@ static void test_draft_store(void)
     fm1_draft_set_late(NULL, true);
 }
 
+/* Late 下对**本来就空**的图案 CLEAR：没有草稿的轨播种后一步都没清 ⇒ 不留幻影草稿（5D-1a 评审 M2：
+ * 幻影会让 SEND / Store→Live 对话框把它当成未发送的改动）；清掉了步 ⇒ 草稿照常留下；已有草稿的轨
+ * （用户之前编辑出来的）再 CLEAR 到全空也留着。 */
+static void test_draft_clear_empty_no_phantom(void)
+{
+    fm1_draft_t dr;
+    fm1_state_steps_t empty = {0}, rest = {0};
+    fm1_state_steps_data_t d = {.track = FM1_STATE_TRK_DRUM, .nstep = EDP_NSTEP_MAX}, copy;
+    const edp_drum_step_t hit = {.on = 0x0008};
+
+    /* 鼓轨：全空图案 ⇒ 0 步、无草稿（播种出来的随即丢弃）*/
+    ASSERT(fm1_state_steps_commit(&empty, &d));
+    fm1_draft_init(&dr);
+    fm1_draft_set_late(&dr, true);
+    ASSERT(fm1_draft_clear(&dr, &empty, FM1_STATE_TRK_DRUM, 16) == 0);
+    ASSERT(fm1_draft_clear(&dr, &empty, FM1_STATE_TRK_DRUM, 200) == 0);
+    ASSERT(fm1_draft_mask(&dr) == 0 && !fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy));
+    ASSERT(!fm1_draft_ignores_step_push(&dr, FM1_STATE_TRK_DRUM)); /* 没有草稿 ⇒ 设备的步 push 照常重读 */
+
+    /* 合成轨：空步 = 休止步（n=0、time=REST；synth / drum 是 union，另起一份源）⇒ 同样不留草稿 */
+    d.track = 2;
+    for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) d.synth[i] = (edp_step_t){.time = EDP_ST_REST};
+    ASSERT(fm1_state_steps_commit(&rest, &d));
+    ASSERT(fm1_draft_clear(&dr, &rest, 2, EDP_NSTEP_MAX) == 0);
+    ASSERT(fm1_draft_mask(&dr) == 0);
+
+    /* LEN 之内有一个非空步 ⇒ 清掉它、草稿留下（与设备不同了）*/
+    empty.d.drum[3] = hit;
+    ASSERT(fm1_draft_clear(&dr, &empty, FM1_STATE_TRK_DRUM, 8) == 1);
+    ASSERT(fm1_draft_mask(&dr) == 0x08);
+    ASSERT(fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy) && copy.drum[3].on == 0);
+    /* 已有草稿再 CLEAR：本来就空 ⇒ 0 步，草稿留着 */
+    ASSERT(fm1_draft_clear(&dr, NULL, FM1_STATE_TRK_DRUM, 8) == 0);
+    ASSERT(fm1_draft_mask(&dr) == 0x08);
+
+    /* 非空步在 LEN 之外：播种后没清掉 ⇒ 不留草稿 */
+    fm1_draft_init(&dr);
+    fm1_draft_set_late(&dr, true);
+    empty.d.drum[3] = (edp_drum_step_t){0};
+    empty.d.drum[20] = hit;
+    ASSERT(fm1_draft_clear(&dr, &empty, FM1_STATE_TRK_DRUM, 16) == 0);
+    ASSERT(fm1_draft_mask(&dr) == 0);
+}
+
 int main(void)
 {
     run("load_sequence", test_load_sequence);
@@ -1066,6 +1110,7 @@ int main(void)
     run("steps_copy_consistency", test_steps_copy_consistency);
     run("steps_copy_under_concurrent_writer", test_steps_copy_under_concurrent_writer);
     run("draft_store_late_seed_clear_drop", test_draft_store);
+    run("draft_clear_empty_leaves_no_phantom", test_draft_clear_empty_no_phantom);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

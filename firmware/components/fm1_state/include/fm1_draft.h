@@ -47,7 +47,8 @@ bool fm1_draft_current(const fm1_draft_t *dr, const fm1_state_steps_t *src, uint
 bool fm1_draft_put(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t track, uint8_t idx,
                    const edp_step_t *step, const edp_drum_step_t *drum);
 /* Late 下的 CLEAR：该轨 LEN（len）之内的步全部置空（合成：休止步；鼓：无 lane），LEN 之外不动。
- * 播种同 fm1_draft_put。返回被清掉的非空步数（0 = 本来就空或失败）。 */
+ * 播种同 fm1_draft_put；播种后一个非空步都没清掉（本来就空）⇒ 不留草稿。
+ * 返回被清掉的非空步数（0 = 本来就空或失败）。 */
 uint8_t fm1_draft_clear(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t track, uint8_t len);
 bool fm1_draft_drop(fm1_draft_t *dr, uint8_t track); /* 丢弃一条轨的草稿；无草稿 ⇒ false */
 

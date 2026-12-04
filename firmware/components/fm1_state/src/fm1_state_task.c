@@ -704,6 +704,16 @@ void fm1_state_task_steps_refresh_extras(void)
     xTaskNotify(task, BIT_WAKE, eSetBits);
 }
 
+void fm1_state_task_step_refresh(uint8_t idx)
+{
+    TaskHandle_t task = lock_started_task();
+
+    if (task == NULL) return;
+    if (idx < EDP_NSTEP_MAX) s_trig.pending |= 1ull << idx;
+    xSemaphoreGive(s_mux);
+    xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
 bool fm1_state_task_steps_mutate(void (*fn)(fm1_state_steps_t *steps, void *user), void *user)
 {
     if (fn == NULL || !lock_started()) return false;
