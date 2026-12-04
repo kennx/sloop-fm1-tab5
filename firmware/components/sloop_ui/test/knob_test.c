@@ -393,8 +393,8 @@ enum {
  * DI-56）。终审 B 之前这里还是 P4-C 的 11,624。 */
 #define UI_BASE_BYTES 14000      /* ADR-005 §5.5：非页面基础占用（P4-F 重测，取整记账） */
 #define UI_STEP_EST 23040        /* ui.c k_builtin_pages 的 STEP est */
-#define UI_TRANSPORT_EST 9216    /* SEQ Σ est = SEQUENCER + STEP + TRANSPORT = 34,304（5D-1a） */
-#define UI_SEQ_PAGE_EST 2048      /* ui.c k_builtin_pages 的 SEQUENCER est（5D-1a：四个自绘对象，实测校准） */
+#define UI_TRANSPORT_EST 9216    /* SEQ Σ est = SEQUENCER + STEP + TRANSPORT = 33,792（5D-1a） */
+#define UI_SEQ_PAGE_EST 1536      /* ui.c k_builtin_pages 的 SEQUENCER est（5D-1a：四个自绘对象，实测 916–1,024 +10% 上取整） */
 #define UI_SEQ_SUM_EST (UI_SEQ_PAGE_EST + UI_STEP_EST + UI_TRANSPORT_EST)
 #define UI_TOOLS_EST 3584        /* ui.c k_builtin_pages 的 TOOLS est（MIX 组唯一页） */
 #define UI_MIXER_EST 10240       /* ui.c k_builtin_pages 的 MIXER est（5B-2 规格 §5，不得上抬） */
@@ -409,10 +409,10 @@ enum {
 #define UI_SUM_EST_ALL (124928 + UI_SEQ_PAGE_EST)
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
-/* DI-56：按重测 base 记账，最坏对 SEQ→PRESETS 超出池 2,080B（5D-1a 加 SEQUENCER est 2,048 之前是
+/* DI-56：按重测 base 记账，最坏对 SEQ→PRESETS 超出池 1,568B（5D-1a 加 SEQUENCER est 1,536 之前是
  * 32B，读数区间上沿 14,250 时 284B）——真门禁是实测（构建日志池剩余 ≥4,096，`nav` ⑩ 全矩阵）。
- * 这里只钉住「超出不超过文档登记的 2,080B」：再加页/签把最坏对推大时本条先红。 */
-#define UI_BOOK_OVERRUN_MAX 2080
+ * 这里只钉住「超出不超过文档登记的 1,568B」：再加页/签把最坏对推大时本条先红。 */
+#define UI_BOOK_OVERRUN_MAX 1568
 
 static void case_layout_pages(void)
 {
@@ -472,7 +472,7 @@ static void case_layout_pages(void)
     /* SEQUENCER（5D-1a，规格 §3.6 / 账本 §0.5）：SYNTH 组的目标页上限 24,544；进了 SEQ 组之后真正的
      * 约束是 SEQ→FILE / SEQ→SONG（DI-56，实测门禁）与 SYNTH→SEQ、SEQ→SAMPLE/DSYN/FM6P（账面成立）。 */
     check_ll("SEQUENCER est ≤ SYNTH 组目标页上限 24,544", UI_SEQ_PAGE_EST <= 24544u, 1);
-    check_ll("SEQ Σ est", UI_SEQ_SUM_EST, 34304u);
+    check_ll("SEQ Σ est", UI_SEQ_SUM_EST, 33792u);
     CHECK((long long)UI_BASE_BYTES + (6144 + UI_DSYN_EST + UI_FM6P_EST) + UI_SEQ_PAGE_EST + 4096 <=
           UI_POOL_AVAIL); /* SYNTH→SEQ */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + page_layout_est(1) + 4096 <= UI_POOL_AVAIL); /* SEQ→SAMPLE */

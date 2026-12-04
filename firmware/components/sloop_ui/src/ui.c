@@ -132,10 +132,10 @@ static const ui_page_t k_builtin_pages[] = {
      * est = 规格上限 **3,072B**（不得上抬；5B-3 Task 2 真机实测 delta 364–376B）。 */
     {APP_PAGE_DEVICE, "DEVICE", page_device_build, page_device_update, 3072},
     /* SEQUENCER（5D-1a Task 2）：四个无样式自绘 lv_obj（控制条 / lane 名列 / 横滚容器 / 网格），
-     * 文字全部 DRAW_MAIN 直画。est 取账本 §0.5 的 2,048：STEP/TRANSPORT 留在 SEQ 组期间
-     * SEQ→FILE / SEQ→SONG 的实测过渡余量只剩 ≈2–3KB，本页实测池增量须 ≤≈2KB（实测校准见
-     * docs/dev/verify/5-pd1a-2026-12-05/task-2-*）。 */
-    {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 2048},
+     * 文字全部 DRAW_MAIN 直画。est = 实测 delta 916–1,024B（八个源组全建 → 首建，取上沿 +10% 上
+     * 取整到 512）= **1,536**。STEP/TRANSPORT 留在 SEQ 组期间 SEQ→FILE / SEQ→SONG 的实测过渡余量
+     * 只有 5–6KB，本页实测池增量须 ≤≈2KB（账本 §0.5；读数见 docs/dev/verify/5-pd1a-2026-12-05/）。 */
+    {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 1536},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
