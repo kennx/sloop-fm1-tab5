@@ -479,7 +479,15 @@ MATRIX = [
     # SEQ（5D-1a Task 2，只读骨架）：default = 选轨 0（合成轨）⇒ 顶行音符数带 + `PIANO ROLL IN 5D-1B`
     # 占位。锚点几何与 page_seq.c 的宏同源（控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、
     # lane 列 64、表头 26）：LIVE 芯片内角（accent）、CLEAR 芯片内角（panel_hi）、-12 禁用态（bg）、
-    # 步号表头两组的交替底（panel / panel_hi）、占位文字墨量。鼓格态（seq drum）与手势条目留 Task 5。
+    # 步号表头两组的交替底（panel / panel_hi）、占位文字墨量。
+    # seq drum（Task 5，LOCAL）：选中鼓轨、步 1 KICK = HARD（轨色不透明）、步 2 SNARE / 步 3 HAT 亮（SOFT，不取锚点：
+    # 透明度混色不在主题色表里）、空格 = 组交替底、光标在步 3 ⇒ 表头选中底（panel_sel）、lane 名列灰字。
+    E("seq", "drum", ["@seq_drum"], [
+        (*inject.seq_cell_xy(0, inject.SEQ_KICK), "track3"),
+        (*inject.seq_cell_xy(3, inject.SEQ_KICK), "panel"),
+        (inject.SEQ_LANE_W + 2 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_sel"),
+        (inject.SEQ_BTN_X0 + 10, TABCAT + 18 + 8, "accent"),
+        (2, TABCAT + inject.SEQ_BAR_H + inject.SEQ_HDR_H, 58, TABCAT + 720 - TABCAT - 8, "text_dim", 60)]),
     E("seq", "default", ["@track0", _page_cmd("seq")], [
         (368 + 10, TABCAT + 18 + 8, "accent"),
         (368 + 88 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),
@@ -727,6 +735,33 @@ def restore_engine(r: Runner, track: int, engine: int, preset: int, vec: dict) -
         bad = [pid for pid in chunk if got.get(pid) != vec[pid]]
         (s.ok if not bad else s.fail)(
             f"轨 {track} 参数向量回写 {len(chunk) - len(bad)}/{len(chunk)}" + (f"；不符 {bad}" if bad else ""))
+
+
+def macro_seq_drum(r: Runner) -> None:
+    """SEQ 鼓格态（5D-1a Task 5，LOCAL）：选中鼓轨 → 点亮步 1 KICK / 步 2 SNARE / 步 3 HAT（已亮的格只在力度上造态）
+    → 步 1 长按上拖 30px ⇒ HARD、步 3 长按下拖 30px ⇒ SOFT（档序 GHOST SOFT NORM HARD）。条目后三格各一条
+    `SEQ APPLY DSTEP` 写回原值（条目后的 LIVEHASH 核对证明）。鼓轨 LEN < 3 ⇒ Skip（三格不在 LEN 内）。"""
+    s = r.s
+    select_track(r, 3)
+    s.cmd("ENG SNAP")
+    m = re.search(r"trk k=3 .*?\blen=(\d+)", s.last)
+    if m is None or int(m.group(1)) < 3:
+        raise Skip(f"鼓轨 LEN={m.group(1) if m else '?'} < 3（三格不在 LEN 内）")
+    r.run("UI seq", r"UI page=seq \(20\)")
+    orig = inject.local_drum_steps(s)[:3]
+    r.trace.append("SEQ DSTEP（步 1..3 原值，供条目后还原）")
+    for i, lane in enumerate((inject.SEQ_KICK, inject.SEQ_SNARE, inject.SEQ_HAT)):
+        x, y = inject.seq_cell_xy(i, lane)
+        if not (orig[i]["on"] >> lane) & 1:
+            r.run(f"TAP {x} {y}", rf"-> SEQ drum step={i + 1} lane={lane + 1} bit=1 ")
+        r.undo.append(lambda rr, i=i, st=orig[i]: rr.run(
+            f"SEQ APPLY DSTEP {i} {st['on']} {inject._pack2(st['lvl'])} {inject._pack2(st['rat'])}",
+            r"^SEQ APPLY DSTEP applied=1 "))
+    for i, lane, dy, tag in ((0, inject.SEQ_KICK, -30, "HARD"), (2, inject.SEQ_HAT, 30, "SOFT")):
+        x, y = inject.seq_cell_xy(i, lane)
+        r.trace.append(f"UI DRAG {x} {y} {x} {y + dy} 3 450（长按力度 ⇒ {tag}）")
+        inject.ui_drag(s, x, y, x, y + dy, 3, hold=inject.UI_DRAG_HOLD_MS, label=f"seq drum：步 {i + 1} 力度 {tag}")
+    time.sleep(SETTLE_S)
 
 
 def macro_track0(r: Runner) -> None:
@@ -1014,7 +1049,7 @@ def macro_device_no_link(r: Runner) -> None:
 
 
 MACROS = {
-    "track0": macro_track0, "fm6": macro_fm6, "sample": macro_sample,
+    "track0": macro_track0, "fm6": macro_fm6, "sample": macro_sample, "seq_drum": macro_seq_drum,
     "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
     "mixer_editing": macro_mixer_editing,
     "device_connected": macro_device_connected, "device_no_link": macro_device_no_link,
@@ -1450,7 +1485,7 @@ def _check_matrix() -> None:
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
-    assert len(MATRIX) == 29, (f"5D-1a 起 29 条目（5B-3 的 28 + seq 1）：{len(MATRIX)}")
+    assert len(MATRIX) == 30, (f"5D-1a Task 5 起 30 条目（5B-3 的 28 + seq 2）：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1461,7 +1496,7 @@ def _check_matrix() -> None:
                 "device 条目的第一项必须是链路条件宏（先于切页）"
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
-                | {("step", "playing"), ("transport", "playing"), ("tools", "armed")}
+                | {("step", "playing"), ("transport", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
     assert required <= have, f"MATRIX 缺少派单要求的状态：{sorted(required - have)}"
