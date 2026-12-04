@@ -37,7 +37,7 @@ static sloop_ui_step_t blank_step(uint8_t time)
     return s;
 }
 
-/* 每个起点的规范音长：同一起点的和弦共用最长音长；其后第一个有「长度 > 1 的音」起音的步 j 处截断。 */
+/* 每个起点的规范音长：同一起点的和弦共用最长音长、互不截断；其后第一个有起音的步 j 处截断（j − 起点）。 */
 static void note_durations(const seq_notes_t *ns, uint8_t len, uint8_t dur[SLOOP_UI_NSTEP])
 {
     uint8_t chord_max[SLOOP_UI_NSTEP];
@@ -52,7 +52,7 @@ static void note_durations(const seq_notes_t *ns, uint8_t len, uint8_t dur[SLOOP
         if (chord_max[s] == 0) continue;
         dur[s] = chord_max[s];
         for (uint8_t j = (uint8_t)(s + 1); j < len; j++) {
-            if (chord_max[j] > 1) {
+            if (chord_max[j] > 0) {
                 if (j - s < dur[s]) dur[s] = (uint8_t)(j - s);
                 break;
             }

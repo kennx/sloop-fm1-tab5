@@ -2,8 +2,9 @@
  *
  * 覆盖（5D-1b Task 1）：
  *  - 解码：NOTE 步的每个音、其后连续 TIE 延长、REST / 下一个 NOTE 截断、只数到 len、和弦；
- *  - 编码：未变步逐字节复制（往返）、加音 = NOTE + TIE 尾、删音清掉 TIE、TIE 中加音保留持续音、
- *    新起音截断旧音、任一步 > 4 音拒绝且 out/changed 不动、留下来的音占前槽（lvl/rat 跟槽）；
+ *  - 编码：未变步逐字节复制（往返）、加音 = NOTE + TIE 尾、删音清掉 TIE、更晚起音截断旧音（哪怕只有
+ *    1 步）、同起点加音并入和弦并保留 vel / flags、任一步 > 4 音拒绝且 out/changed 不动、留下来的音占前槽
+ *    （lvl/rat 跟槽）；
  *  - 编辑：toggle 钳到 plen、place 群移钳位 / 复制 / 表满拒绝 / 失配 key 跳过、delete 选择删除、
  *    resize_group 右缘钳位、quantize 取最近格、transpose 越界与同高重叠跳过、set_length 和弦同改。
  *
@@ -248,7 +249,33 @@ static void toggle_remove_clears_ties(void)
     ASSERT(same_steps(&out[2], &steps[2], SLOOP_UI_NSTEP - 2));
 }
 
-static void add_inside_tie_keeps_held_note(void)
+/* 严格截断（Sloop Go normalizeNotes）：起点更晚的新起音——哪怕只有 1 步——把本音截到该起点。 */
+static void add_inside_tie_cuts_held_note(void)
+{
+    static const uint8_t p67[] = {67};
+    sloop_ui_step_t steps[SLOOP_UI_NSTEP];
+    sloop_ui_step_t out[SLOOP_UI_NSTEP];
+    seq_notes_t ns;
+    uint64_t changed = 0;
+
+    fixture_hold(steps);
+    seq_notes_decode(steps, 64, &ns);
+    ASSERT(seq_notes_toggle(&ns, 2, 67, 1, 64));
+    ASSERT(seq_notes_encode(steps, 64, &ns, out, &changed) == 2);
+    ASSERT(changed == 0x0C);
+    ASSERT(same_steps(out, steps, 2));
+    ASSERT(step_is(&out[2], note_step(p67, 1, 0, 96, 0, 0)));
+    ASSERT(step_is(&out[3], blank_step(tREST)));
+    ASSERT(same_steps(&out[4], &steps[4], SLOOP_UI_NSTEP - 4));
+    /* 写回后再解码 = (0,2,60) (2,1,67) */
+    seq_notes_decode(out, 64, &ns);
+    ASSERT(ns.count == 2);
+    ASSERT(note_is(&ns, 0, 0, 2, 60));
+    ASSERT(note_is(&ns, 1, 2, 1, 67));
+}
+
+/* 同一起点的和弦成员互不截断：新音并入和弦、共用其音长；旧 NOTE 步的 vel / flags 保留。 */
+static void add_to_chord_step_keeps_vel_flags(void)
 {
     static const uint8_t p[] = {60, 67};
     sloop_ui_step_t steps[SLOOP_UI_NSTEP];
@@ -258,13 +285,11 @@ static void add_inside_tie_keeps_held_note(void)
 
     fixture_hold(steps);
     seq_notes_decode(steps, 64, &ns);
-    ASSERT(seq_notes_toggle(&ns, 2, 67, 1, 64));
+    ASSERT(seq_notes_toggle(&ns, 0, 67, 1, 64));
     ASSERT(seq_notes_encode(steps, 64, &ns, out, &changed) == 1);
-    ASSERT(changed == (1ull << 2));
-    ASSERT(same_steps(out, steps, 2));
-    ASSERT(step_is(&out[2], note_step(p, 2, 0, 96, 0, 0)));
-    ASSERT(same_steps(&out[3], &steps[3], SLOOP_UI_NSTEP - 3));
-    ASSERT(out[3].synth.time == tTIE);
+    ASSERT(changed == 1);
+    ASSERT(step_is(&out[0], note_step(p, 2, 1, 100, 0, 0)));
+    ASSERT(same_steps(&out[1], &steps[1], SLOOP_UI_NSTEP - 1));
 }
 
 static void next_attack_cuts(void)
@@ -305,14 +330,7 @@ static void fifth_note_rejected(void)
     ASSERT(ns.count == 5);
     ASSERT(seq_notes_encode(steps, 16, &ns, out, &changed) == SEQ_NOTES_ERR_MAX4);
     assert_sentinel(out, changed);
-
-    /* 不在起点步、而是 TIE 尾上叠成 5 音同样拒绝 */
-    memset(out, 0xAA, sizeof out);
-    changed = 0xAAAAAAAAAAAAAAAAull;
-    seq_notes_decode(steps, 16, &ns);
-    ASSERT(seq_notes_toggle(&ns, 1, 72, 1, 16));
-    ASSERT(seq_notes_encode(steps, 16, &ns, out, &changed) == SEQ_NOTES_ERR_MAX4);
-    assert_sentinel(out, changed);
+    /* 严格截断下，一步上的发音只可能来自最近一次起音 ⇒ 5 音只可能出现在起音步，没有「TIE 尾上叠成 5 音」 */
 }
 
 static void len_clamp(void)
@@ -549,7 +567,8 @@ int main(void)
     run("encode_roundtrip_untouched", encode_roundtrip_untouched);
     run("toggle_add_writes_note_plus_ties", toggle_add_writes_note_plus_ties);
     run("toggle_remove_clears_ties", toggle_remove_clears_ties);
-    run("add_inside_tie_keeps_held_note", add_inside_tie_keeps_held_note);
+    run("add_inside_tie_cuts_held_note", add_inside_tie_cuts_held_note);
+    run("add_to_chord_step_keeps_vel_flags", add_to_chord_step_keeps_vel_flags);
     run("next_attack_cuts", next_attack_cuts);
     run("fifth_note_rejected", fifth_note_rejected);
     run("len_clamp", len_clamp);
