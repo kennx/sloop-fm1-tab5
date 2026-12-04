@@ -51,3 +51,33 @@
 - `transport` / `sys` / `params` / `song` / `sequence` / `synth` / `step_edit` / `store` / `sync` 的页表机械改动（`3e2c42a`）未经设备验证。
 - 鼓格手势 / 控制条按钮 / Now-Late 切换：Task 3、Task 4。
 
+
+## Task 3：鼓格手势与键盘（LOCAL 编辑；COMPANION 惰性）
+
+固件 = `3dd5f1a`（+ `75c8070` 只改脚本）。Tab5 `/dev/ttyACM0`，FM-1 已接（选中轨 T3），本任务对 FM-1 **只读**（COMPANION 段只切模式、读快照；写前/事后各一次 `fm1_capture` 逐项比对）。工作工程入口 == 出口 `LIVEHASH B9C94F61`（脚本自证：诊断槽 3 快照 → 收口 LOAD → 擦槽；autosave 场景内关、收口回入口值；调色板入口归一 MONO 后还原）。
+
+### 交付
+- 命中模型 `seq_hit`（`page_seq.c`）：布局宏 + 横滚容器 `scroll_x` 反算 (step, lane)；表头 / 鼓轨的格 / lane 名；合成轨格、控制条、LEN 外 ⇒ miss。
+- 手势（网格对象的 LVGL 事件 `grid_event_cb`）：点格 = 切换（一条 `CMD_DRUM_STEP_WRITE` 读-改-写，开 ⇒ lvl=NORM/rat=x1）；点表头 = 选中步；长按（400ms）亮格 + 上下拖 = 力度 4 档（30px/档，GHOST→SOFT→NORM→HARD，上拖加档，换档才写）；长按空格 = 拖画（进入新格即置 on，不插值不擦）；长按手势期间容器不滚；长按前的普通拖动 = 横滚；长按不动 = 不改也不是点击。
+- 状态行提示 `STEP n <lane> <ON|OFF|力度>` / `NOT AVAILABLE IN COMPANION`（≈2.4s，错误色）；console `TAP` 回显 `hint="…"`、`KEY` 回显 `seq="…"` 同源。
+- 键盘：←/→ 步（0..LEN−1 环绕）、↑/↓ lane（0..15 环绕）、ENTER 切换光标格；表头选中底 + 光标 2px 白描边 + 被带出视口时容器跟随滚。
+- `UI DRAG … [steps [hold]]`：hold ≥ 400 ⇒ 长按起手再拖；`inject.ui_drag(…, hold=)`。
+- `view.c` 整轨读口 `sloop_ui_steps()`（每拍 1 次整轨读，不是 64 次单步读）；`sloop_state` 窄读 `state_read_seq_status()`。
+
+### 门禁
+| 门禁 | 结果 |
+|---|---|
+| 构建（`task-3-build{1,2}.log`） | 2 次 rc 0、0 警告 |
+| 烧录（`task-3-flash5.log`） | `Hash of data verified` ×3 |
+| host（`task-3-host-gates.log`） | host / seq / state 57 / knob 16 / sound 4 / synth / editor-proto 25 / usb-fm1 5+12 / fm1-ctrl 19 / fm1-state / fm1-sync 全 rc 0；`snapshot-selftest.py`（含 `ui_drag(hold=)` 用例）rc 0；`screenshot_matrix.py --selftest` rc 0 |
+| 设备手势与键盘（`task-3-device.py` → `task-3-device-stdout.log`、`task-3-device.transcript.log`） | **138 PASS / 0 FAIL**：① TAP 格 S1 KICK 开/关（回显 `-> SEQ drum step=1 lane=1 bit=1 CMD_DRUM_STEP_WRITE mask=0x0001 hint="STEP 1 KICK ON"`，真值 `SEQ DSTEP 0` on=0001 lvl=0 rat=0，`seq_status=1`）；② `UI CLICK`（物理触摸 CLICKED 链）S2 开/关；③ 表头 → `SEQ header step=4`、lane 名 → `SEQ lane=3`（不写引擎）；键盘 ↓/↑/←/→ 的 `KEY … seq="STEP n <lane> …"`、ENTER 开/关（真值 `SEQ DSTEP 3` on=0008）、步环绕到 16、lane 环绕到 BELL；④ 拖画 `UI DRAG 352 319 480 319 6 450`（长按 S5 HAT 拖到 S7）⇒ S5/S6/S7 HAT on、没进入的 S8 不写；回拖不擦；⑤ 力度（长按 S5 HAT）：上 30 ⇒ HARD、下 60 ⇒ SOFT、下 30 ⇒ GHOST、再下 90 仍 GHOST（钳位）、上 10 不换档、上 90 ⇒ HARD；on/rat 不动；S6 下 60 ⇒ GHOST、S7 下 30 ⇒ SOFT；⑥ `UI LPRESS` 亮格 600ms 不动 ⇒ 不变；空格 ⇒ 只首格置 on；⑦ 截屏 `task-3-taps.png`：NORM (184,88,24)、HARD (224,104,24)、空格 (24,32,32)、选中表头 (40,52,64) vs 普通表头 (24,32,32)、光标格上缘 (240,244,248)、状态行提示墨点 342 px、错误色 0 px；⑧ LEN 64：普通拖动 `UI DRAG 1100 420 260 420 12` ⇒ 64 步逐字节不变；滚 840px 后 `TAP 504 251` ⇒ `SEQ drum step=21 lane=3`（真值步 21 on=0014）、只改这一步；→ ×19 把光标带到步 20 ⇒ 容器滚 64px（随后 `TAP 96 183` 落在步 2 而不是步 1）；⑨ 截屏 `task-3-levels.png`：HARD (224,104,24) / GHOST (96,52,24) / SOFT (136,68,24) / NORM (184,88,24) 四档各一探针；⑩ COMPANION（FM-1 在合成轨 T3）：格上 TAP/`UI CLICK`/ENTER/`UI LPRESS`/长按拖动后本地 64 步逐字节不变，`SYNC STATS enqueued` 不变、`FM1 EVENTS` changed/reload/step_changed 不变，截屏 `task-3-companion.png`，回 LOCAL 后 `fm1_diff` == 事前捕获（`task-3-fm1-pre.txt`） |
+| 每拍整轨读开销（`task-3-tickcost.log`，临时探针 `task-3-tickcost-probe.c`，未提交） | LOCAL 鼓轨 LEN 64：**643 → 133 µs/拍**（min 562 → 122）；LEN 16：154 → 同量级；COMPANION 合成轨 LEN 16：**351–493 → 50 µs/拍**。空闲拍仍读（REC / 设备 push 会改步，没有版本号可比），≈0.4–0.5% 单核 |
+| LOCAL 回归（`task-3-local-*-stdout.log` / `.transcript.log`） | `nav` **565/0**（72/72 有序对 ≥4,096，最紧 SEQ→FILE **5,508B**、SEQ→SONG 6,288B；本页零新增 LVGL 对象，est 仍 1,536）、`mixer` **303/0**、`step_edit` **330/0**（鼓 lane 段仍绿）；`sound` 首跑 **423/1**——⑪ 10 次 SOUND↔STEP 往返后 `pool_free` 40920 → 40756（Δ=−164B，判据 |Δ| ≤128B），按 DI-71/DI-72「记录不隐藏 + 同顺序复跑一次、阈值不放宽」复跑 **424/0**（`task-3-local-sound-rerun-stdout.log`）；四条 + 复跑的 LIVEHASH 入口==出口 `B9C94F61`，transcript 崩溃签名 0 |
+| 复跑后重跑一遍设备手势脚本 | 未做（回归在最终固件上先跑；手势脚本的结果来自同一固件 `3dd5f1a` 之前的一次烧录，源码只差 `page_seq.h` 的一行注释） |
+
+### 未做 / 留给后续
+- **COMPANION 下鼓轨格的 `ERR rejected` + 提示没在设备上走到**：FM-1 停在合成轨 T3，SEQ 页在 COMPANION 显示的是设备选中轨（合成轨 ⇒ 格没有手势，TAP = miss）；把它切到鼓轨要向 FM-1 发 TRACK 27，本任务对 FM-1 只读。同一拒绝机制（`state_apply` 回 false、`edit_rejected=1`）是 `sync.sh` ⑥ 在旧 STEP 页上证明过的那条；鼓轨分支的回显/提示文本由 Task 4 的设备验证覆盖。
+- **PNG 人眼目检未做**（会话无图像查看能力）：三帧只有像素探针结论，主控/评审请看 `task-3-{taps,levels,companion}.png`。
+- 真手指的触摸手感（长按 400ms、16px 移动阈、30px/档）未由人试；`UI DRAG/LPRESS` 只证明 LVGL 事件链与状态机。
+- 整 lane 拖动、ratchet、捏合缩放、控制条按钮：5D-1b / Task 4。读-改-写与实时录音的窗口：DI-85。
+- `seq.sh` 全场景与矩阵的鼓格态条目：Task 5。`UI` 用法行里仍没列 `seq/device`（5B-3 起就缺，未改）。
