@@ -2,6 +2,7 @@
 
 > 用途：sloop-fm1-tab5 联动模式（Tab5 ↔ FM-1）的协议速查
 > 整理日期：2026-11-19 ｜ 权威来源：[isod89/sloop-fm1 `web/EDITOR_PROTOCOL.md`](https://github.com/isod89/sloop-fm1/blob/main/web/EDITOR_PROTOCOL.md)（41KB，本文为其结构化摘要；实现时以原文为准）
+> **2026-12-04 回填**：按同一上游源码逐字节核对了步 / 锁 / 微调 / 填充 / 备份五组命令（5D-0 Task 0），并用真机只读抓取交叉验证（`docs/dev/verify/5-pd0-2026-12-04/`）——更正与补全见 §10，前文相应位置已就地补写。
 > **2026-12-03 回填**：按 vendored 上游 SLOOP 2.8.5（`bac9c05`）的 `firmware/src/editor.c` / `editor_live.c` 逐字节核对，更正三处与原文/本文不符的事实（LIVE 回复长度、TRACK_MIX 字段、DESC 字符串上限与坏参数行为）——已就地改正，并在 §9 列出来源；**上游源码是权威，原文与源码不一致时以源码为准**。
 > 固件端实现：`firmware/src/editor.c`（+ editor_dsyn/editor_fm6/editor_live.c）；参考实现：web 编辑器（editor.html）、Sloop Go（Kotlin）、tools/fm1_sample_upload.py
 
@@ -39,8 +40,8 @@
 | 3 | SET | scope,id,v14 → 钳位后的值。SET 全局 G_ENGSEL = 换引擎（带默认值） |
 | 4 | DUMP | — → engine,preset,P_COUNT×v14（选中轨）,G_COUNT×v14 |
 | 5 | DESC | scope,id → scope,id,fmt,min,max,def,label,unit[,枚举名×n]。fmt 表见 §5。字符串是 raw 7-bit ASCII（无 pack7），每个**最多 8 字符**再跟 `00`（上游 `ed_str(s, 8)`，超长在设备侧截断）；2.8.5 的静态表 `TP`/`GP` 与多数引擎描述符 `unit` 为空（单个 `00`），**但不恒空**——NOISE 引擎的 CLK（`"st"`）与 INSERT 的 CRUSH RATE（`"Hz"`）带 unit，客户端必须按通用字符串解析（§9）；枚举名仅 fmt 8 且有名字表时发，n = min(max−min+1, 64)（§9） |
-| 6 | STEP_GET | idx → idx,n(0..4),note0..3,time(0 NOTE/1 TIE/2 REST),flags(1 accent/2 slide),vel[,lvl,hi,rat(v5)] |
-| 7 | STEP_SET | 同上写入 → 写后读回。无 v5 字节则 lvl/rat 清 0 |
+| 6 | STEP_GET | idx → **12 字节**：idx,n(0..4),note0..3,time(0 NOTE/1 TIE/2 REST，每步 1 字节),flags(1 accent/2 slide，每步 1 字节),vel(0..127；0 = 该步默认 96，accent 时恒 127),**lvl,hi,rat（v5 三字节恒在，不可缺省）**：lvl / rat 各 2 bit/音符（lvl = 0 NORM/1 GHOST/2 SOFT/3 HARD；rat = 连击 x1..x4 − 1），bit7 放进 hi（位 0 = lvl、位 1 = rat）。作用于**选中轨**；idx ≥ NSTEP 不回复 |
+| 7 | STEP_SET | idx,n,note0..3,time,flags,vel[,lvl,hi,rat] → 写后按 STEP_GET 形状回读（12 字节）。**≥ 9 字节（idx + 8）才写**，更短 = 只读回；无 v5 三字节则该步 lvl/rat 清 0。设备侧钳位：n > 4 → 4、note & 0x7F、time > 2 → 2、flags 只留 accent/slide、vel & 0x7F。编辑器自己的写更新设备影子，不推 STEP_CHANGED（§10） |
 | 8 | PRESET | engine,preset → 应用预置（不动混音/图案/调性） |
 | 9 | PROJECT | op(0 load/1 save/2 query),slot 0..3 → 写 flash 约 2s |
 | 10 | NAMES | engine → 预置名列表 + 两个编辑页标题 |
@@ -65,7 +66,7 @@
 | 27 | TRACK | 查询/选轨 → 选中轨,NTRK,逐轨(engine,preset,level,mute,armed)（v5 尾接 solo 掩码） |
 | 28 | TRACK_MIX | track（读）或 track,level v14,mute（写：level 钳 0..127）→ **track,level v14,mute**——只有电平与静音，**没有 solo / pan**（鼓轨 level = 全局 G_DRLVL；pan 走 TRACK_PARAM(31)/DUMP 的 P_PAN，solo 掩码在 TRACK(27) 末字节与 LIVE 偏移 9；§9） |
 | 29 | TRACK_DUMP | 任意轨 P_COUNT×v14（无全局） |
-| 30 | TRACK_STEP | 任意轨步读写（同 STEP_SET 形参） |
+| 30 | TRACK_STEP | `track, idx`（读）或 `track, idx, n, note0..3, time, flags, vel[, lvl, hi, rat]`（写：≥ 10 字节才写）→ **13 字节**：track 回显 + STEP_GET 的 12 字节。track ≥ NTRK / idx ≥ NSTEP 不回复；不改选中轨（§10） |
 
 ### v4 任意轨参数
 
@@ -78,7 +79,7 @@
 
 | cmd | 名 | 要点 |
 |---|---|---|
-| 33 | DRUM_STEP | idx → on(16bit=lane 掩码,3×7bit),lvl(32bit=每 lane 2bit:0 NORM/1 GHOST/2 SOFT/3 HARD,5×7bit),rat(32bit=每 lane 2bit x1..x4,5×7bit)。set 整步替换 |
+| 33 | DRUM_STEP | `idx`（读）或 `idx, on(3), lvl(5), rat(5)`（写：≥ 14 字节才写）→ **14 字节**：idx, on(16bit = lane 掩码 bit l = lane l；3×7bit LSB first，第 3 字节只低 2 位),lvl(32bit = 每 lane 2bit：0 NORM/1 GHOST/2 SOFT/3 HARD；5×7bit),rat(32bit = 每 lane 2bit：x1..x4 − 1；5×7bit)。作用于**鼓轨，与选中轨无关**；idx ≥ NSTEP 不回复；set 整步替换，关着的 lane 读回 lvl/rat 0（§10） |
 
 鼓 lane 音高表（LANE_NOTE，F3 起）：36 kick,35 kick2,38 snare,39 clap,42 hat,46 open hat,44 pedal,37 rim,40 snare2,43 low tom,48 hi tom,49 crash,51 ride,70 shaker,63 conga,56 cowbell。合成步的 lvl/rat 为每音符 2bit 打包进 8bit（高位进 hi）。
 
@@ -86,17 +87,22 @@
 
 | cmd | 要点 |
 |---|---|
-| 34 BK_LIST | → 对象表 {id,len(u35),CRC32(u35)}：0 工作项目,1 设置,2..5 项目 A–D,6..7 预置银行,8 FM6 银行,9 SYN kits,10 MIDI 设置,11 主题,32..35 采样槽 USR1–4 |
-| 35 BK_GET | id,offset u35,count(≤256) → pack7 数据 |
-| 36 BK_PUT | 三段式 begin(id,len,crc)/data(offset 顺序)/commit，校验失败 rc2，播放中 rc3 |
+| 34 BK_LIST | （无参）→ `rc, count, count × {id, len(u35), CRC32(u35)}`（最多 16 项）：0 工作项目,1 设置（`persist_t`，88 字节）,2..5 项目 A–D,6..7 预置银行,8 FM6 银行,9 SYN kits,10 MIDI 设置,11 主题,32..35 采样槽 USR1–4。LIST 同时给 GET 拍快照；rc 4 = 无 flash |
+| 35 BK_GET | `id, offset(u35), count(2×7，1..256)` → `id, rc, offset(u35), count(2×7), pack7(count 字节)`；rc 1 参数、**5 = 快照没了（先 LIST）**；rc ≠ 0 时 count 发 0、无数据 |
+| 36 BK_PUT | 三段式：begin `0, id(≤11), len(u35), crc32(u35)`（12 字节）→ data `1, id, offset(u35), pack7(≤256，须按 offset 顺序)` → commit `2, id`；abort `3, id`。回复 `op, id, rc`：0 ok / 1 参数 / **2 无效对象**（CRC、magic、尺寸、范围；设置对象的**歌曲顺序非法**）/ **3 先停歌**（项目与预置银行；设置对象自 2.5 起「歌曲顺序变了且在播」）/ 4 flash / 5 没有 begin（或超过 15 s）。commit 成功 ⇒ 设备置 `sync_reload`（推 RELOAD） |
+| 1（设置对象） | 字节 0..3 = `"PER3"`（小端）；**48..83 = 歌曲顺序 `arr_config_t`（36 字节）**：count(1..16), loop(0/1), 2 保留, 16 × {section 0..3 = A..D, bars 1..64}（`project.c` `_Static_assert`）；之后 84..87 = lights 字。Tab5 的 SONG_SET = BK_GET(1) → 改这 36 字节 → BK_PUT(1) |
 
 ### v7/v8 步微调与锁（SLOOP 2.4）
 
 | cmd | 名 | 要点 |
 |---|---|---|
-| 37/38 | LOCK_GET / LOCK_SET | 轨道参数锁（≤24/轨， Elektron 式）；可锁参数见原文清单 |
-| 39/40 | MICRO_GET / MICRO_SET | 每步 nudge −32..31（1/64 步），字节 +64 编码 |
-| 41/42 | FILL_GET / FILL_SET | 每步 fill 条件 2bit（0 常规/1 仅 fill/2 无 fill），16 字节 pack7=19B |
+| 37 | LOCK_GET | `track` → `track, n, n × {step, param, v14}`（**整张锁表**，无序，n ≤ 24；不是单步）；track ≥ NTRK 不回复 |
+| 38 | LOCK_SET | `track, step, param[, v14]`（**无值 = 删锁**）→ **7 字节** `track, step, param, rc, has, v14`：rc 0 ok / 1 step ≥ NSTEP 或 param ≥ P_COUNT（此时不查锁：has 0、v14 0）/ 2 参数不可锁（仍回报该 (step,param) 现有的锁）/ 3 无空槽；v14 = 钳位到该轨参数范围后的值（has 0 时发 v14(0) = `00 40`）；编辑器自己的写不推 |
+| 可锁参数 | 源码 `seq.c p_lockable`：`P_LEVEL..P_LD_AMP`(0..16)、`P_SGATE`(32)、`P_DIST..P_REV`(33..36)、`P_GLIDE`(38)、`P_PAN`(39)、`P_DETUNE`(44)、`P_SLCR..P_SLDEPTH`(45..48)、`P_E0..P_E7`(50..57)，**另有 `P_TFLT` 与 `P_IA..P_IMIX`（INSERT 的值与 MIX，2.6；原文清单未列，§10）** |
+| 39 | MICRO_GET | `track` → `track` + **64 字节**（NSTEP × (nudge + 64)，32..95，64 = 在网格上）；track ≥ NTRK 不回复 |
+| 40 | MICRO_SET | `track, step, nudge + 64` → `track, step, nudge + 64`（**钳位到 −32..31 后的回显**）；step ≥ NSTEP 不回复；编辑器自己的写不推 |
+| 41 | FILL_GET | `track` → `track` + pack7(16 字节) = **20 字节**；每步 2 bit（0 常规/1 仅 fill/2 无 fill/3 存着但按常规播），步 i 在字节 i/4 的位 2(i mod 4)..+1 |
+| 42 | FILL_SET | `track, step, cond` → `track, step, cond`（as stored）；设备写 **`cond % 3`**（3 → 0、4 → 1，不是 `& 3`）；step ≥ NSTEP 不回复；不推 |
 
 ### v9 FM6（SLOOP 2.4，沿用 Felucca 命令号 68–71）
 
@@ -196,3 +202,24 @@
 | 3 | DESC 的字符串长度、unit、坏参数行为未写 | ① label / unit / 枚举名每个**最多 8 字符** + `00`（`ed_str(d->label, 8)`；raw 7-bit ASCII，无 pack7；超长在设备侧截断，2.8.5 没有超过 8 字符的 label）；② `unit` **不保证为空**：静态表 `TP` / `GP` 的 `PD` 宏把 unit 置 0，但引擎描述符可以带——`eng_noise.c` 的 `NOISE_CLK`（`"st"`）与 `params.c` INSERT 的 `PU("RATE", F_INT, 96, N_IRATE, "Hz")`；5C-2 Task 0 事实表原记「2.8.5 unit 恒空」是只看了 `PD` 宏，本节登记时按源码更正（解析器 `edp_desc_parse` 本就按通用字符串处理 unit，不受影响；其 host 用例只用过空 unit 的 `LVL`）；③ **坏参数的请求不回复**（scope/id/track 越界时 `ed_handle` 直接 `return`，DESC / TRACK_DUMP / TRACK_MIX / GET / SET 都是；客户端表现为超时，不是错误帧）；④ 枚举名 n = min(max − min + 1, 64)，只有 fmt 8 且有名字表才发（F_INT 的名字表不发），鼓轨 `P_E0` = KIT 34 名，最大回复 331 字节 | `editor.c` `ed_str()` / `case ED_DESC` / `ed_desc()`，`core.h` `param_desc_t`，`params.c` `PD` |
 
 其余核对过且与本文一致：DUMP(4)（engine、preset、P_COUNT×v14 为**选中轨**、G_COUNT×v14；**不含选中轨号**，鼓轨选中时 engine = NENGINES）、TRACK_DUMP(29)（track、engine、preset、P_COUNT×v14）、push 四条的参数（CHANGED argc 4；RELOAD `engine,preset,sel` argc 3；STEP_CHANGED `index,sel` argc 2；TRACK_CHANGED argc 4）。逐字节事实表（含 LIVE 各字段偏移）在 5C-2 账本 `.superpowers/sdd/2026-12-03-5c2-device-state/progress.md`（不入库），落地实现见 `firmware/components/editor_proto/include/editor_proto.h` 的注释。
+
+## 10. 源码核对回填（2026-12-04，5D-0 Task 0）
+
+信息来源：同一 vendored 上游的 `firmware/src/editor.c`（`ed_step_out`/`ed_step_in`/`ed_dstep_old`/`ed_dstep_from_old`、`case ED_STEP_GET..ED_STEP_SET`、`ED_TRACK_STEP`、`ED_DRUM_STEP`、`ED_LOCK_GET/ED_LOCK_SET`、`ED_MICRO_*`、`ED_FILL_*`、`ed_backup`/`ed_bk_commit`）、`core.h`（`step_t`/`dstep_t`/`plock_t`/`ST_*`/`SF_*`/`LV_*`/`FC_*`/`MICRO_*`/`NLOCK`）、`drums.c`（`dstep_*`）、`seq.c`（`p_lockable`/`lock_set`/`lock_find`/`step_fill*`）、`project.c`（`persist_t`、`settings_restore`、`arr_config_t` 的 `_Static_assert`）；交叉核对 Sloop Go 1.8.0 `proto/Requests.kt`/`Replies.kt`/`Backup.kt`；真机只读抓取（FM-1 `FELUCCA SLOOP 2.8.5` / proto 12）：`docs/dev/verify/5-pd0-2026-12-04/task-0-measure.log`、`task-0-stepdump.log`。前文相应行已就地补写。
+
+| # | 原先的写法 | 实际（源码 / 真机） | 出处 |
+|---|---|---|---|
+| 1 | STEP 回复的 `[,lvl,hi,rat]` 像可选 | 2.8.5 **恒发 12 字节**（v5 三字节总在；鼓轨经旧命令读时发 `00 00 00`）。真机：选中轨 2 的 64 次回复 argc 全为 12 | `editor.c` `ed_step_out()` |
+| 2 | STEP_SET「无 v5 字节则清 0」之外未写触发条件 | 请求 **≥ 9 字节才写**（idx + n + 4 note + time + flags + vel），更短只读回；≥ 12 字节才带 lvl/hi/rat。TRACK_STEP 对应 10 / 13 | `editor.c` `case ED_STEP_GET/ED_STEP_SET`、`ed_step_in()` |
+| 3 | time / flags / vel 的编码未展开 | 每步各 **1 字节**（不是每音符一个）：time 0 NOTE/1 TIE/2 REST（> 2 钳到 2）；flags 1 accent/2 slide（设备只留这两位；2.7 的 SF_CONT/SF_LEG 位编辑器协议写不进）；vel 0..127，0 = 步默认 96，accent 时恒 127 | `core.h` `step_t`、`seq.c` 步触发的 `base` |
+| 4 | TRACK_STEP「同 STEP_SET 形参」 | 回复多一个 **track 回显**（13 字节）；真机 `03 00 02 24 2A 00 …`（轨 3 步 0）证实 | `editor.c` `case ED_TRACK_STEP` |
+| 5 | 鼓轨经 STEP_GET/TRACK_STEP 的表现未写 | 前 4 个开着的 lane → GM 音高（36 kick / 42 hat …），time NOTE（全关 = REST）、任一 HARD 则 flags 1、vel 100、lvl/hi/rat 0；写入把音高映射到最近 lane（accent → HARD，连击 x1），TIE/REST 清步 | `editor.c` `ed_dstep_old()`/`ed_dstep_from_old()` |
+| 6 | DRUM_STEP 的触发条件与 on 的第 3 字节未写 | 写需 **≥ 14 字节**；设备读 on 时 `a[3] & 3`、lvl/rat 第 5 字节 `& 15`；回复恒 14 字节 | `editor.c` `case ED_DRUM_STEP` |
+| 7 | LOCK_GET / LOCK_SET 合写成一行业务描述 | 两条形状不同：GET = **整张锁表**（`track, n, n × (step, param, v14)`），SET = 7 字节带回执；原文与源码一致，本文旧文过简 | `editor.c` `case ED_LOCK_GET/ED_LOCK_SET`、`seq.c` `lock_set()` |
+| 8 | 可锁参数「见原文清单」 | 原文清单缺 `P_TFLT` 与 `P_IA..P_IMIX`（2.6 INSERT），源码 `p_lockable` 含它们 | `seq.c` `p_lockable()` |
+| 9 | BK 三行只写要点 | 补全：LIST 逐项 `id, len u35, crc u35`；GET 的 rc 5（快照没了）与 rc ≠ 0 时 count 0；PUT begin 只收 id ≤ 11、data 须按 offset 顺序、15 s 超时、rc 2/3/4/5 的含义；设置对象 = `persist_t` 88 字节，歌曲顺序在 48..83（36 字节） | `editor.c` `ed_backup()`/`ed_bk_commit()`、`project.c` `settings_restore()`/`persist_t` |
+| 10 | FILL_SET「cond 3 = 0」 | 设备写的是 `cond % 3`（4 → 1、5 → 2）；Sloop Go 发 `cond & 3`，对 0..3 等价 | `editor.c` `case ED_FILL_SET`、`Requests.kt fillSet` |
+| 11 | 本仓库 5D 规格 §3.3 写步数据模型为 `time[4], flags[4], vel[4]` | 上游 `step_t` 每步只有一个 time / flags / vel；每音符的只有 `note[4]`、`lvl`、`rat`（各 2 bit 打包）。规格笔误，解析器与后续 `fm1_state` 模型按上游 | `core.h` `step_t` |
+
+真机读数（只读）：64 × STEP_GET 整轨 **115–116 ms**、64 × DRUM_STEP **107–110 ms**（单次请求：STEP_GET 中位 0.99 ms、DRUM_STEP 中位 1.14 ms，p95 ≈ 2.1 ms，最大 2.7 ms；USB 帧量化，常见 1 ms 与 2 ms 两档）；MICRO_GET 1.4–2.5 ms、FILL_GET 0.8–2.1 ms、LOCK_GET 0.65–2.0 ms；期间 PING 最大 2 ms，0 超时 0 杂帧。抓取前后的 FM-1 状态（4 × TRACKDUMP 71 参数 + TRACKMIX ×4 + 全局 50 + 选中轨 71）逐字节相同（`fm1-orig-steptime-{pre,post}.txt`）。
+
