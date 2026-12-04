@@ -72,7 +72,8 @@ bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out);
  *    其它轨一律回 false / 0；选轨后约 80–240 ms 的装载期内选中轨同样回 false（sloop_ui_steps_valid
  *    可先判）。设备快照不可用（未连接 / 初载失败，见 sloop_ui_view_stale）⇒ 全部回 false / 0。
  * 所有读口：越界（track ≥ 4、idx ≥ 64、空指针）回 false 且不动 *out；COMPANION 下内部取 fm1_state
- * 的互斥（本文件的锁序不变）。锁值在 COMPANION 下是协议 v14 线上值（本地是参数原值）。 */
+ * 的互斥（本文件的锁序不变）。锁值在 COMPANION 下是协议 v14 线上值（本地是参数原值）。
+ * Late 下有草稿的轨：sloop_ui_step / sloop_ui_steps 优先返回草稿（见文末「Now / Late 与草稿」）。 */
 #define SLOOP_UI_NSTEP 64u      /* 步数（上游 NSTEP = 设备 INFO nstep） */
 #define SLOOP_UI_LANES 16u      /* 鼓轨的 lane 数 */
 #define SLOOP_UI_FILL_BYTES 16u /* 64 步 × 2 bit：步 i 在字节 i/4 的位 2*(i%4)..+1（原值 0..3，3 按 NORM 播） */
@@ -113,3 +114,5 @@ uint8_t sloop_ui_locks(uint8_t track, sloop_lock_t *table);
 bool sloop_ui_steps_valid(uint8_t track);
 /* 该轨 LEN（1..64）；track 越界或 COMPANION 下设备快照不可用 ⇒ 0。 */
 uint8_t sloop_ui_seq_len(uint8_t track);
+/* Now / Late 与草稿（5D-1a Task 4）：开关与草稿轨的读口是公共 API（sloop_ui.h 的 sloop_ui_seq_late /
+ * sloop_ui_seq_drafts），实现见 view.c 文末。Late 下有草稿的轨，sloop_ui_step / sloop_ui_steps 返回草稿。 */

@@ -31,6 +31,7 @@ _Static_assert(SLOOP_UI_NSTEP == EDP_NSTEP_MAX && SLOOP_UI_NLOCK == EDP_NLOCK_MA
 static EXT_RAM_BSS_ATTR fm1_state_t s_snap; /* 设备快照副本（互斥保护；见文件头） */
 static EXT_RAM_BSS_ATTR sloop_core_snapshot_t s_local_win; /* LOCAL 的 16 列窗口快照（鼓轨 micro/fill、LEN） */
 static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps_copy;    /* COMPANION 的步区整份副本（fill 位图） */
+static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_draft_copy; /* COMPANION 的 Late 草稿副本（有草稿的轨优先） */
 static EXT_RAM_BSS_ATTR sloop_ui_step_t s_steps_bulk[SLOOP_UI_NSTEP]; /* sloop_ui_steps 的解码暂存（持 view 互斥） */
 static SemaphoreHandle_t s_mux;
 static volatile bool s_stale; /* 最近一次视图：联动模式下设备快照不可用 */
@@ -267,8 +268,7 @@ static void set2(uint8_t *packed, uint8_t k, uint8_t v)
     packed[k / 4u] = (uint8_t)(packed[k / 4u] | (uint8_t)((v & 3u) << (2u * (k % 4u))));
 }
 
-/* 持锁调用：track 是否就是步数据区所属的设备选中轨（COMPANION 下其余轨没有步数据）。
- * Late（Store）草稿仓接入后（5D-1a Task 4），带草稿的轨在各个读口里优先返回草稿。 */
+/* 持锁调用：track 是否就是步数据区所属的设备选中轨（COMPANION 下其余轨没有步数据）。 */
 static bool steps_track(uint8_t track)
 {
     return snap_usable() && track == snap_sel(&s_snap);
@@ -303,6 +303,14 @@ static void fill_edrum(sloop_ui_step_t *s, const edp_drum_step_t *d)
     }
 }
 
+/* 设备形状的一步（步数据区 / 草稿共用）→ 统一形状 */
+static void fill_dev(sloop_ui_step_t *s, uint8_t track, const fm1_state_steps_data_t *d, uint8_t idx)
+{
+    if (track == VIEW_DRUM) fill_edrum(s, &d->drum[idx]);
+    else fill_synth(s, d->synth[idx].n, d->synth[idx].note, d->synth[idx].vel, d->synth[idx].time,
+                    d->synth[idx].flags, d->synth[idx].lvl, d->synth[idx].rat);
+}
+
 bool sloop_ui_steps(uint8_t track, sloop_ui_step_t out[SLOOP_UI_NSTEP])
 {
     sloop_ui_step_t *buf = s_steps_bulk;
@@ -330,17 +338,16 @@ bool sloop_ui_steps(uint8_t track, sloop_ui_step_t out[SLOOP_UI_NSTEP])
         }
         unlock();
     } else if (lock()) {
-        /* 一次步区整份副本（不是每步一份设备快照）；数据只属于设备选中轨 */
-        if (steps_track(track) && fm1_state_task_steps_copy(&s_steps_copy) &&
-            fm1_state_steps_current(&s_steps_copy, track)) {
-            for (uint32_t i = 0; i < SLOOP_UI_NSTEP; i++) {
-                if (track == VIEW_DRUM) {
-                    fill_edrum(&buf[i], &s_steps_copy.d.drum[i]);
-                } else {
-                    const edp_step_t *t = &s_steps_copy.d.synth[i];
-                    fill_synth(&buf[i], t->n, t->note, t->vel, t->time, t->flags, t->lvl, t->rat);
-                }
+        /* Late 且这一轨有草稿 ⇒ 草稿优先（屏幕是「晚点才发」的内容，5D-1a Task 4）*/
+        if (fm1_state_task_draft_copy(track, &s_draft_copy)) {
+            for (uint32_t i = 0; i < s_draft_copy.nstep && i < SLOOP_UI_NSTEP; i++) {
+                fill_dev(&buf[i], track, &s_draft_copy, (uint8_t)i);
             }
+            keep = true;
+        } else if (steps_track(track) && fm1_state_task_steps_copy(&s_steps_copy) &&
+                   fm1_state_steps_current(&s_steps_copy, track)) {
+            /* 一次步区整份副本（不是每步一份设备快照）；数据只属于设备选中轨 */
+            for (uint32_t i = 0; i < SLOOP_UI_NSTEP; i++) fill_dev(&buf[i], track, &s_steps_copy.d, (uint8_t)i);
             keep = true;
         }
         unlock();
@@ -370,7 +377,10 @@ bool sloop_ui_step(uint8_t track, uint8_t idx, sloop_ui_step_t *out)
         return true;
     }
     if (lock()) {
-        if (steps_track(track)) {
+        if (idx < SLOOP_UI_NSTEP && fm1_state_task_draft_copy(track, &s_draft_copy) && idx < s_draft_copy.nstep) {
+            fill_dev(&s, track, &s_draft_copy, idx); /* Late 草稿优先（与 sloop_ui_steps 同源）*/
+            ok = true;
+        } else if (steps_track(track)) {
             if (track == VIEW_DRUM) {
                 edp_drum_step_t d;
                 if (fm1_state_task_drum_step(idx, &d)) {
@@ -389,6 +399,18 @@ bool sloop_ui_step(uint8_t track, uint8_t idx, sloop_ui_step_t *out)
     }
     if (ok) *out = s;
     return ok;
+}
+
+/* ---- Now / Late 与草稿（5D-1a Task 4）---- */
+
+bool sloop_ui_seq_late(void)
+{
+    return sloop_ui_companion() && fm1_state_task_late();
+}
+
+uint8_t sloop_ui_seq_drafts(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_draft_mask() : 0u;
 }
 
 bool sloop_ui_micro(uint8_t track, uint8_t idx, int8_t *nudge)

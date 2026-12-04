@@ -316,13 +316,23 @@ typedef enum {
                               * 9 = SLOOP_SEQ_ERR_REJECTED / 10 = SLOOP_SEQ_ERR_UNAVAILABLE
                               * （CMD_DRUM_STEP_WRITE 读-改-写；失败时 v/d 为写前真值） */
     SLOOP_TAP_SEQ_LANE,      /* SEQUENCER 页 lane 名：a=lane(0..15)（页内选中 lane；不写引擎） */
+    SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4）：a=按钮（SLOOP_SEQ_BTN_*：0 LIVE/STORE
+                              * 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12）或 SLOOP_SEQ_BAR_DIALOG；
+                              * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
+                              * 不可用；b / v / d 按 按钮 见 console 回显 */
 } sloop_tap_kind_t;
+
+#define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL / 2 DISCARD / 3 CANCEL */
+/* SLOOP_TAP_SEQ_BAR 的 a：控制条按钮下标（page_seq.c 的按钮表；数值是 console 回显的接口）*/
+enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SEQ_BTN_FIT,
+       SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT };
 
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
-                   SLOOP_TAP_SEQ_CELL == 46,
-               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46（5D-1a）");
+                   SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48,
+               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
+               "SLOOP_TAP_SEQ_BAR = 48（5D-1a）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 联动模式拒绝：执行端没有步编辑映射，本地也没写 */
@@ -519,12 +529,22 @@ void sloop_ui_step_drum_toggle(void);            /* ENTER：聚焦步的选中 l
 /* SEQUENCER 页光标（5D-1a Task 3；InputManager 路由，逻辑在 page_seq.c）：选中步 × 选中 lane 是页内
  * 局部态（点表头 / 点格 / 点 lane 名 / ←→↑↓ 都落在这里），列高亮、光标描边与滚进视口由 30ms 拍落地。
  * - ←/→：选中步在 0..LEN−1 环绕；↑/↓：选中 lane 0..15 环绕（合成轨无动作）；
- * - ENTER：切换光标格的 lane 位（CMD_DRUM_STEP_WRITE 读-改-写，与点格同一动作函数）；联动模式下被拒、
- *   不改任何状态，提示 `NOT AVAILABLE IN COMPANION`。
+ * - ENTER：切换光标格的 lane 位（CMD_DRUM_STEP_WRITE 读-改-写，与点格同一动作函数）；联动模式下经执行端
+ *   下发（5D-1a Task 4：Now 立即入队 / Late 只进草稿），设备快照不可用时被拒并提示。
  * 这些入口都不取 LVGL 键（输入任务/console 可调用）；非 SEQUENCER 页为空操作。 */
 bool sloop_ui_seq_page_active(void);
 void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
 void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光标格 */
+/* 「未发送的 Store 草稿」对话框（Store → Live 且有草稿时弹出：SEND ALL / DISCARD / CANCEL，页内局部态）：
+ * 打开时 ←/→ 移动焦点、ENTER 选中、网格手势与控制条按钮不响应（模态）；↑/↓ 无动作。与 TAP 同一动作函数。 */
+bool sloop_ui_seq_dialog_open(void);
+void sloop_ui_seq_dialog_move(int8_t delta);  /* ±1，环绕 */
+void sloop_ui_seq_dialog_confirm(void);       /* ENTER = 选中焦点项 */
+/* Now / Late 与草稿（5D-1a Task 4；规格 §3.5；实现在 view.c，只读内存）：
+ * Late（控制条 STORE）下该轨的步编辑只进 fm1_state 的 RAM 草稿、不下发，步读口对有草稿的轨返回草稿；
+ * micro / fill / 锁两种模式都立即发送、不进草稿。LOCAL 恒为 Now、无草稿。 */
+bool sloop_ui_seq_late(void);      /* Late = true（COMPANION 才可能为 true）*/
+uint8_t sloop_ui_seq_drafts(void); /* 位 t = 轨 t 有草稿（Sloop Go 的 drafts 1,3）*/
 /* 状态行当前提示（屏幕同源：`STEP n <lane> <ON|OFF|力度>` / `NOT AVAILABLE IN COMPANION` / …）；
  * *seq = 提示序号（每条 +1，可 NULL）。返回指针指向组件内静态缓冲（下一次调用覆盖），没有提示
  * = NULL。不取 LVGL 锁。 */

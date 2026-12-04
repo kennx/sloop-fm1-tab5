@@ -597,7 +597,8 @@ static bool drum_toggle(app_state_t *st, uint8_t c, int lane, uint8_t *bit,
     d.on[1] = (uint8_t)(m >> 8);
     state_set_focus(APP_STATE_TRACKS - 1u, c);
     const edit_cmd_t cmd = {.type = CMD_DRUM_STEP_WRITE, .b = abs, .p = &d};
-    state_apply(&cmd);
+    /* 「读」的是本地快照的步：联动下不能拿去改写设备（5D-1a；本页 5D-1b 退役）⇒ state_apply_local_based */
+    state_apply_local_based(&cmd);
     s_lane = (uint8_t)lane;
     state_get_copy(st); /* 同一缓冲刷新：写后真值（失败时投影未变，仍是原值） */
     const sloop_dstep_t *now = &st->core.dstep_raw[c];
@@ -625,7 +626,7 @@ static bool step_activate(uint8_t r, uint8_t c)
     const uint8_t abs = step_window_abs(&win, c);
     state_set_focus(r, c); /* UI 局部态：焦点轨/窗口列 */
     const edit_cmd_t cmd = {.type = CMD_TOGGLE_STEP, .a = r, .b = abs};
-    state_apply(&cmd);
+    state_apply_local_based(&cmd); /* 读的是本地快照的步：联动下拒绝（5D-1a）*/
     refresh();
     return true;
 }
@@ -1065,7 +1066,7 @@ void sloop_ui_step_tool(uint8_t tool_id)
         const uint8_t cur = focus_fill(&st, ft, col) & 3u; /* raw 3 = NORMAL（上游同） */
         const edit_cmd_t cmd = {
             .type = CMD_FILL_STEP, .v = (uint16_t)(((cur == 3u ? 0u : cur) + 1u) % 3u)};
-        state_apply(&cmd);
+        state_apply_local_based(&cmd); /* 焦点 / 条件读的是本地快照：联动下拒绝（5D-1a）*/
         state_get_copy(&st);
         switch (st.seq_status) {
         case SEQ_STATUS_OK:
@@ -1084,7 +1085,7 @@ void sloop_ui_step_tool(uint8_t tool_id)
         char label[12] = "";
         if (has_param && sloop_core_desc_track_live(ft, st.last_param.id, &d))
             snprintf(label, sizeof(label), "%s", d.label);
-        state_apply(&cmd);
+        state_apply_local_based(&cmd); /* 锁的值取本地 p[]：联动下拒绝（5D-1a）*/
         state_get_copy(&st);
         switch (st.seq_status) {
         case SEQ_STATUS_OK:

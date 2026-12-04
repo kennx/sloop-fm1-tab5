@@ -251,7 +251,8 @@ static void act_erase(int8_t pitch_class)
         uint8_t note = st.core.step[k][i].note[j];
         if (note == 0 || (int8_t)(note % 12u) != pitch_class) continue;
         const edit_cmd_t cmd = { .type = CMD_ERASE_NOTE, .a = k, .b = abs, .v = note };
-        state_apply(&cmd);
+        /* 音符是从本地快照的步里找的：联动下不拿去删设备的音（5D-1a）⇒ state_apply_local_based */
+        state_apply_local_based(&cmd);
         ESP_LOGD(TAG, "erase track=%u step=%u note=%u", (unsigned)k, (unsigned)abs,
                  (unsigned)note);
     }
@@ -341,7 +342,8 @@ static void dispatch(const key_binding_t *b, bool down)
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_track_move(b->param);
         } else if (sloop_ui_seq_page_active()) {
-            sloop_ui_seq_cursor_move(b->param, 0);
+            if (sloop_ui_seq_dialog_open()) sloop_ui_seq_dialog_move(b->param); /* ←/→：对话框焦点 */
+            else sloop_ui_seq_cursor_move(b->param, 0);
         } else {
             act_focus(true, b->param);
         }
@@ -373,7 +375,8 @@ static void dispatch(const key_binding_t *b, bool down)
         } else if (sloop_ui_device_page_active()) {
             (void)sloop_ui_mode_toggle();
         } else if (sloop_ui_seq_page_active()) {
-            sloop_ui_seq_cursor_toggle();
+            if (sloop_ui_seq_dialog_open()) sloop_ui_seq_dialog_confirm(); /* ENTER：选中对话框焦点项 */
+            else sloop_ui_seq_cursor_toggle();
         } else if (sloop_ui_param_page_active()) {
             sloop_ui_param_adjust(1);
         }
@@ -402,7 +405,7 @@ static void dispatch(const key_binding_t *b, bool down)
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_level_adjust((int8_t)-b->param); /* ↑ = +1 */
         } else if (sloop_ui_seq_page_active()) {
-            sloop_ui_seq_cursor_move(0, b->param);
+            if (!sloop_ui_seq_dialog_open()) sloop_ui_seq_cursor_move(0, b->param); /* 对话框开着：↑/↓ 无动作 */
         } else {
             act_focus(false, b->param);
         }
