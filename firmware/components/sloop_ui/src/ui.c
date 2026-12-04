@@ -1604,6 +1604,12 @@ static esp_err_t inj_open(lv_indev_t **out)
 
 static void inj_close(lv_indev_t *indev)
 {
+    /* 拖动若滚动了 LVGL 自己的可滚对象（Sequencer 页的横滚容器），松手时 LVGL 会起一个
+     * 「滚动惯性」动画，动画的 var 就是这个 indev；lv_indev_delete / lv_indev_reset 都不取消它，
+     * indev 释放后的下一拍动画回调读已释放内存（实测：Core 1 Load access fault，
+     * lv_indev_scroll_throw_handler）。所以删 indev 之前先删它的全部动画——动画的 deleted_cb
+     * 会在 indev 仍有效时把它自己的句柄清零。物理触摸的 indev 常驻，不受影响。 */
+    lv_anim_delete(indev, NULL);
     /* LVGL 不清理 indev_act：删除后它仍指向这个 indev。本仓库的 lv_indev_active()
      * 调用都在事件回调内（此时 act 已切回当前 indev），故悬空指针不可达；若将来在回调外
      * 读取，应改为常驻暂停的测试 indev 而不是每次 create/delete。 */
