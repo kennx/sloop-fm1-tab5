@@ -10,8 +10,9 @@
  *     LIVE op / BK），回复值写进回执后 ack_result()——回执经内核的 result_cb 交给上层（5D-0 Task 4 的 DI-80
  *     回灌；没登记回调就只是弹出）。单请求预算 500ms，不小于 fm1_session / 控制台的 400ms——request() 的
  *     timeout 是「等锁 + 发送 + 等回复」的总预算，排在一个 PING 或控制台请求后面时，等锁那一段
- *     不能把预算吃光。
- *  4. ESP_OK ⇒ ack()；TIMEOUT / INVALID_RESPONSE 及其余失败 ⇒ nack()（内核按重试上限重发或丢弃，两次
+ *     不能把预算吃光。载荷在锁内拷进任务私有的 s_payload 再发：发送期间不持锁，fm1_ctrl_task_flush() 可以把在飞项
+ *     弹出并归还那块。
+ *  4. ESP_OK ⇒ ack_result()（带回执）；TIMEOUT / INVALID_RESPONSE 及其余失败 ⇒ nack()（内核按重试上限重发或丢弃，两次
  *     重发之间隔 100ms）；INVALID_STATE / NOT_ALLOWED（链路已断）⇒ disconnect()。
  * 单在飞由 fm1_session 的请求互斥量保证：本任务与 PING、控制台的 FM1 请求排同一条队，这里不加
  * 第二个发送者。内核本身不加锁：所有 fm1_ctrl_* 调用都在本文件的互斥量内（入队/统计/清空来自
@@ -20,6 +21,8 @@
  * 时经 payload_free 钩子归还；池余量是 enqueue_group 整组预检的一部分。
  */
 #include "fm1_ctrl_task.h"
+
+#include <string.h>
 
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
@@ -42,6 +45,7 @@ static const char *TAG = "fm1_ctrl";
 static EXT_RAM_BSS_ATTR sync_req_t s_slots[FM1_CTRL_CAPACITY_DEFAULT];
 static EXT_RAM_BSS_ATTR uint32_t s_pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
 static EXT_RAM_BSS_ATTR fm1_result_t s_result; /* 队头的回执：BK 数据块 256 字节，不放任务栈；只在本任务里用 */
+static EXT_RAM_BSS_ATTR uint8_t s_payload[FM1_CTRL_PAYLOAD_BLOCK_SIZE]; /* 队头载荷的私有副本：见 worker_task */
 static StaticSemaphore_t s_mux_mem;
 static SemaphoreHandle_t s_mux; /* start() 里建；其它接口看到空 = 还没启动过 */
 static TaskHandle_t s_task;     /* s_mux 保护；非空 = 已启动 */
@@ -71,12 +75,13 @@ static uint32_t bk_off(const sync_req_t *req)
     return (uint32_t)req->arg[0] | (uint32_t)req->arg[1] << 7 | (uint32_t)req->arg[2] << 14;
 }
 
-/* 按 kind 发送队头；成功时回执写进 s_result，失败时它的内容无定义 */
+/* 按 kind 发送队头；成功时回执写进 s_result。失败时上层不看 s_result，但会话函数失败时不出参不一定写过，
+ * 所以出参先清零（否则 s_result.value 会被赋上未初始化的回显） */
 static esp_err_t send(const sync_req_t *req)
 {
-    uint8_t replied_engine, rc; /* rc：LOCK_SET / BK 的协议层结果 */
-    int8_t nudge;
-    uint8_t cond;
+    uint8_t replied_engine = 0, rc = 0; /* rc：LOCK_SET / BK 的协议层结果 */
+    int8_t nudge = 0;
+    uint8_t cond = 0;
     esp_err_t ret;
     const bool write = (req->flags & SYNC_REQ_WRITE) != 0;
 
@@ -174,7 +179,16 @@ static void worker_task(void *arg)
         } else if (!s_hold) {
             const sync_req_t *head = fm1_ctrl_peek();
             have = head != NULL;
-            if (have) req = *head;
+            if (have) {
+                size_t size;
+                req = *head;
+                /* 载荷块归队列所有：发送期间（不持锁）fm1_ctrl_task_flush() 可以把在飞项弹出并归还这块。
+                 * 这里在锁内拷一份，之后只发副本 */
+                if (head->payload != NULL && fm1_ctrl_payload_size(head, &size)) {
+                    memcpy(s_payload, head->payload, size);
+                    req.payload = s_payload;
+                }
+            }
         }
         xSemaphoreGive(s_mux);
         if (dropped != 0) {
