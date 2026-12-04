@@ -2191,21 +2191,24 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    if ((argc == 6 || argc == 7) && strcasecmp(argv[1], "drag") == 0) {
-        /* UI DRAG <x1> <y1> <x2> <y2> [steps]：物理触摸路径的拖动注入（5D-1a Task 1）——按下 →
-         * 分 steps 段移动 → 松手，走与 `UI CLICK` 同一个临时 pointer indev。回显只有参数；
-         * 拖动了什么用 `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。 */
-        uint32_t x1, y1, x2, y2, steps = 8;
+    if ((argc == 6 || argc == 7 || argc == 8) && strcasecmp(argv[1], "drag") == 0) {
+        /* UI DRAG <x1> <y1> <x2> <y2> [steps [hold]]：物理触摸路径的拖动注入（5D-1a Task 1；Task 3 加
+         * hold）——按下 →（hold ms ≥ 400 时同点再读一次 = LONG_PRESSED）→ 分 steps 段移动 → 松手，
+         * 走与 `UI CLICK` 同一个临时 pointer indev。回显只有参数；拖动了什么用
+         * `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。 */
+        uint32_t x1, y1, x2, y2, steps = 8, hold = 0;
         if (!eng_uint(argv[2], 1279, &x1) || !eng_uint(argv[3], 719, &y1) ||
             !eng_uint(argv[4], 1279, &x2) || !eng_uint(argv[5], 719, &y2) ||
-            (argc == 7 && !eng_uint(argv[6], 64, &steps)) || steps == 0) {
-            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64]（屏幕绝对坐标）\n");
+            (argc >= 7 && !eng_uint(argv[6], 64, &steps)) || steps == 0 ||
+            (argc == 8 && !eng_uint(argv[7], 3000, &hold))) {
+            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64] [hold=0..3000]（屏幕绝对坐标）\n");
             return 1;
         }
-        esp_err_t ret = sloop_ui_test_drag((int16_t)x1, (int16_t)y1, (int16_t)x2, (int16_t)y2, (uint8_t)steps);
+        esp_err_t ret = sloop_ui_test_drag((int16_t)x1, (int16_t)y1, (int16_t)x2, (int16_t)y2, (uint8_t)steps,
+                                           hold);
         if (ret == ESP_OK) {
-            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u ok\n", (unsigned)x1, (unsigned)y1,
-                   (unsigned)x2, (unsigned)y2, (unsigned)steps);
+            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u hold=%u ok\n", (unsigned)x1, (unsigned)y1,
+                   (unsigned)x2, (unsigned)y2, (unsigned)steps, (unsigned)hold);
             return 0;
         }
         if (ret == ESP_ERR_TIMEOUT) {
@@ -2630,7 +2633,7 @@ static int ui_command(int argc, char **argv)
            "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps] | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold]] | "
            "UI LPRESS <x> <y> [ms] | UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
@@ -2652,6 +2655,7 @@ static uint32_t s_key_calls;
 static uint64_t s_key_us_sum;
 static uint32_t s_key_us_max;
 static uint32_t s_key_step_seq; /* 上一次已回显的 STEP 步工具结果代号（0 = 无） */
+static uint32_t s_key_seq_seq;  /* 上一次已回显的 SEQUENCER 页提示序号（0 = 无） */
 
 static int key_command(int argc, char **argv)
 {
@@ -2705,6 +2709,17 @@ static int key_command(int argc, char **argv)
                 printf("KEY 0x%02lX %s %s elapsed_us=%u step=\"%s\"\n", code,
                        down ? "down" : "up", tab5_kb_key_name((uint8_t)code), (unsigned)us,
                        step_txt);
+                return 0;
+            }
+            /* SEQUENCER 页光标 / ENTER（5D-1a Task 3）：有新提示时在行尾追加（与屏幕状态行同源：
+             * sloop_ui_seq_hint_text）。*/
+            uint32_t seq_seq = 0;
+            const char *seq_txt = sloop_ui_seq_hint_text(&seq_seq);
+            if (seq_txt != NULL && seq_seq != s_key_seq_seq) {
+                s_key_seq_seq = seq_seq;
+                printf("KEY 0x%02lX %s %s elapsed_us=%u seq=\"%s\"\n", code,
+                       down ? "down" : "up", tab5_kb_key_name((uint8_t)code), (unsigned)us,
+                       seq_txt);
                 return 0;
             }
             printf("KEY 0x%02lX %s %s elapsed_us=%u\n", code, down ? "down" : "up",
@@ -3237,6 +3252,28 @@ static int tap_command(int argc, char **argv)
         /* DEVICE 页模式按钮（5C-3）：a = 切换后的模式 */
         printf("TAP %ld,%ld page=%u -> MODE %s\n", x, y, page, r.a ? "companion" : "local");
         break;
+    case SLOOP_TAP_SEQ_HEADER:
+        /* SEQUENCER 页步号表头（5D-1a Task 3）：页内选中步，不写引擎 */
+        printf("TAP %ld,%ld page=%u -> SEQ header step=%u\n", x, y, page, (unsigned)r.b + 1u);
+        break;
+    case SLOOP_TAP_SEQ_LANE:
+        printf("TAP %ld,%ld page=%u -> SEQ lane=%u\n", x, y, page, (unsigned)r.a + 1u);
+        break;
+    case SLOOP_TAP_SEQ_CELL: {
+        /* SEQUENCER 页鼓格（5D-1a Task 3）：a=lane b=步号（回显 1 起）d=写后回读 bit v=写后回读位图
+         * err=0 成功 / 9 联动拒绝（未下发）/ 10 步不可读 / 1..7 app_seq_status_t；提示与屏幕同源。 */
+        const char *hint = sloop_ui_seq_hint_text(NULL);
+        const char *what = r.err == SLOOP_SEQ_ERR_REJECTED ? "rejected"
+                           : r.err == SLOOP_SEQ_ERR_UNAVAILABLE ? "unavailable"
+                           : r.err != 0u ? seq_status_token(r.err) : NULL;
+        printf("TAP %ld,%ld page=%u -> SEQ drum step=%u lane=%u bit=%u %s mask=0x%04X", x, y, page,
+               (unsigned)r.b + 1u, (unsigned)r.a + 1u, (unsigned)(r.d & 1),
+               what != NULL ? "" : "CMD_DRUM_STEP_WRITE", (unsigned)(uint16_t)r.v);
+        if (what != NULL) printf(" ERR %s", what);
+        if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
+        break;
+    }
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
         break;

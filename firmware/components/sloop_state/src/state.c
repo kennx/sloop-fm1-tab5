@@ -357,6 +357,14 @@ uint8_t state_sound_status(void)
     return st;
 }
 
+uint8_t state_read_seq_status(void)
+{
+    state_lock();
+    uint8_t st = s_state.seq_status;
+    state_unlock();
+    return st;
+}
+
 bool state_take_selftest_request(void)
 {
     state_lock();

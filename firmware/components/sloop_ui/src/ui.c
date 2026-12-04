@@ -996,7 +996,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
-    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 2 只读：无命中区，恒 miss */
+    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚） */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1636,13 +1636,19 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
     return ESP_OK;
 }
 
-esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps)
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms)
 {
     if (steps == 0) return ESP_ERR_INVALID_ARG;
     lv_indev_t *indev;
     esp_err_t ret = inj_open(&indev);
     if (ret != ESP_OK) return ret;
     inj_feed(indev, x1, y1, true);
+    if (hold_ms != 0u) {
+        /* 长按起手：等满 hold_ms 后同点再读一次按下（与 LPRESS 同法，LVGL 在这一读发 LONG_PRESSED） */
+        const uint32_t t0 = lv_tick_get();
+        while (lv_tick_elaps(t0) < hold_ms) vTaskDelay(1);
+        inj_feed(indev, x1, y1, true);
+    }
     for (int32_t i = 1; i <= steps; i++) {
         vTaskDelay(1); /* 一拍 10ms：段间有真实时间（滚动 / 手势的时间戳才有意义） */
         inj_feed(indev, (int16_t)(x1 + (int32_t)(x2 - x1) * i / steps),

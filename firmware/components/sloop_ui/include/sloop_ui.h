@@ -309,12 +309,24 @@ typedef enum {
     SLOOP_TAP_MODE,          /* DEVICE 页模式按钮（5C-3，ADR-014 §7）：a=切换**后**的模式
                               * （0 LOCAL / 1 COMPANION）；与 `SYNC MODE`、键盘 Sym+enter、DEVICE 页
                               * 裸 ENTER 共用同一动作函数 sloop_ui_set_mode */
+    SLOOP_TAP_SEQ_HEADER,    /* SEQUENCER 页步号表头（5D-1a Task 3）：b=绝对步号（页内选中步，
+                              * 列高亮；不写引擎） */
+    SLOOP_TAP_SEQ_CELL,      /* SEQUENCER 页鼓格：a=lane(0..15) b=绝对步号 d=写后回读的 bit
+                              * v=写后回读的 16 lane 位图 err=0 成功 / 1..7 app_seq_status_t /
+                              * 9 = SLOOP_SEQ_ERR_REJECTED / 10 = SLOOP_SEQ_ERR_UNAVAILABLE
+                              * （CMD_DRUM_STEP_WRITE 读-改-写；失败时 v/d 为写前真值） */
+    SLOOP_TAP_SEQ_LANE,      /* SEQUENCER 页 lane 名：a=lane(0..15)（页内选中 lane；不写引擎） */
 } sloop_tap_kind_t;
 
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
-_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44,
-               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）");
+_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
+                   SLOOP_TAP_SEQ_CELL == 46,
+               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46（5D-1a）");
+
+/* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
+#define SLOOP_SEQ_ERR_REJECTED 9u    /* 联动模式拒绝：执行端没有步编辑映射，本地也没写 */
+#define SLOOP_SEQ_ERR_UNAVAILABLE 10u /* 步数据不可读（COMPANION 初载中 / 快照不可用），未下发 */
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
 typedef enum {
@@ -503,6 +515,20 @@ uint8_t sloop_ui_step_lane_get(void);
 void sloop_ui_step_lane_set(uint8_t lane);
 void sloop_ui_step_focus_vertical(int8_t delta); /* ↑=-1 / ↓=+1（含进/出鼓轨） */
 void sloop_ui_step_drum_toggle(void);            /* ENTER：聚焦步的选中 lane 位取反 */
+
+/* SEQUENCER 页光标（5D-1a Task 3；InputManager 路由，逻辑在 page_seq.c）：选中步 × 选中 lane 是页内
+ * 局部态（点表头 / 点格 / 点 lane 名 / ←→↑↓ 都落在这里），列高亮、光标描边与滚进视口由 30ms 拍落地。
+ * - ←/→：选中步在 0..LEN−1 环绕；↑/↓：选中 lane 0..15 环绕（合成轨无动作）；
+ * - ENTER：切换光标格的 lane 位（CMD_DRUM_STEP_WRITE 读-改-写，与点格同一动作函数）；联动模式下被拒、
+ *   不改任何状态，提示 `NOT AVAILABLE IN COMPANION`。
+ * 这些入口都不取 LVGL 键（输入任务/console 可调用）；非 SEQUENCER 页为空操作。 */
+bool sloop_ui_seq_page_active(void);
+void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
+void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光标格 */
+/* 状态行当前提示（屏幕同源：`STEP n <lane> <ON|OFF|力度>` / `NOT AVAILABLE IN COMPANION` / …）；
+ * *seq = 提示序号（每条 +1，可 NULL）。返回指针指向组件内静态缓冲（下一次调用覆盖），没有提示
+ * = NULL。不取 LVGL 锁。 */
+const char *sloop_ui_seq_hint_text(uint32_t *seq);
 
 /* EDIT 层步工具（P4-F Task 6；InputManager 的 Aa+k / Aa+l / Aa+9（或 Aa+;）与 console `KEY`
  * 注入共用）：作用于 **STEP 页**的聚焦步（非 STEP 页为空操作）。
@@ -703,7 +729,9 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
  * 除外）——页面回调若按松手点做命中测试，拖出控件的 DRAG 就不触发它。
  * 返回 ESP_OK / ESP_ERR_INVALID_STATE（UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁
  * 超时）/ ESP_ERR_NO_MEM / ESP_ERR_INVALID_ARG（见上）。 */
-esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps);
+/* hold_ms > 0：按下后先停 hold_ms（≥400 = LVGL 长按阈）并同点再读一次（LVGL 在这一读发
+ * LONG_PRESSED），再开始移动——长按起手的手势（5D-1a Task 3）。 */
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms);
 esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms);
 
 /* 输入任务栈余量（高水位，字节；未启动返回 0）：input 任务在自己的轮询循环里采样的

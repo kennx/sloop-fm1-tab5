@@ -98,6 +98,11 @@ typedef struct {
 
 /* 读一步。失败不动 *out。 */
 bool sloop_ui_step(uint8_t track, uint8_t idx, sloop_ui_step_t *out);
+/* 整轨 64 步一次取（Sequencer 页每拍重画用；5D-1a Task 3）：与 sloop_ui_step 同一数据源与同一形状，
+ * 但一拍只取锁少数几次——LOCAL = 一次 view 互斥 + 4 次 16 列窗口快照（引擎互斥 4 次），COMPANION =
+ * 一次 view 互斥 + 一次步区整份副本。LOCAL 恒 true（诊断冻结期间全零）；COMPANION = 设备选中轨且
+ * 整轨装载完成（同 sloop_ui_steps_valid）。失败不动 out。 */
+bool sloop_ui_steps(uint8_t track, sloop_ui_step_t out[SLOOP_UI_NSTEP]);
 /* 该轨第 idx 步的 micro（nudge，−32..31，1/64 步）。 */
 bool sloop_ui_micro(uint8_t track, uint8_t idx, int8_t *nudge);
 /* 该轨整条 fill 条件位图（SLOOP_UI_FILL_BYTES 字节；每步 2 bit，原值 0..3）。 */

@@ -723,3 +723,15 @@
 | **触发条件** | 用户反馈「想捏合缩放」或 5D-1b 卷帘的手势设计需要双指时；任何 `sdkconfig.defaults` 变更任务可顺带做 ①。 |
 | **参考** | `firmware/managed_components/espressif__esp_lvgl_port/src/lvgl9/esp_lvgl_port_touch.c:68,124-171`；`firmware/managed_components/espressif__esp_lcd_touch_st7123/esp_lcd_touch_st7123.c:104-150`；`firmware/managed_components/espressif__m5stack_tab5/src/bsp_display.c:470-546` |
 | **登记** | 2026-12-04（5D-1a Task 0） |
+
+## DI-85: 鼓步的读-改-写不与实时录音互斥（整步替换会盖掉同一瞬间的鼓击打）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `CMD_DRUM_STEP_WRITE{b=step, p=sloop_dstep_t}` 是**整步替换**（上游 `dstep` 的 16 lane memcpy，ADR-010 §8）。页面侧的逐 lane 编辑（STEP 页 `drum_toggle`、TRANSPORT 页鼓轨 LVL/RAT ±、5D-1a Task 3 的 Sequencer 鼓格点格 / 拖画 / 力度拖动 `seq_lane_edit`）都是「`sloop_ui_step` / 状态快照读一步 → 改一个 lane → 整步写回」，读与写**不在同一把引擎锁内**（ADR-010 §9 只把 `CMD_ERASE_NOTE` 的音高删除原子化成了 `SEQ_STEP_NOTE_DEL`）。Sequencer 页把这条路径用得更重：拖画每个新格一条、力度拖动每换一档一条。 |
+| **影响面** | 实时录音 / 自由录音正在进行、且鼓击打恰好落在「读」与「写」之间的几十微秒内、且是同一步 ⇒ 那一下击打（`rec_hit` 写进 `dstep` 的位）被整步替换盖掉。概率极低（窗口 ≈ 一次 `state_apply`，µs 级；录音击打由音频渲染块边界落步），停止态与 COMPANION 草稿（Task 4）不受影响。播放中写步对音频线程是原子的（单次 memcpy），不会读到半步。 |
+| **为何可延迟** | 同一窗口自 P4-C Task 9（STEP 页鼓格）起就存在，未被实测命中；上游面板自身没有「编辑中录音同一步」的互斥。 |
+| **解决方向** | 在 `sloop_core`/`sloop_seq` 加按 lane 的原子鼓步操作（`sloop_seq_dstep_set_lane(step, lane, on, lvl, rat)`：同一把引擎锁内读-改-写），状态层新增 `CMD_DRUM_LANE_WRITE{b=step, n=lane, v=on|lvl<<1|rat<<3}` 并让三处页面改走它；`CMD_DRUM_STEP_WRITE` 保留给整步来源（协议回执 / 工程装载）。host 门禁 = 引擎锁计数 1 + 并发击打不丢（`seq-host-test`，同 ADR-010 §9 的 ERASE_NOTE 用例）。 |
+| **触发条件** | 5D-1b 给鼓格加 ratchet / 整 lane 编辑时顺带做；或用户报告「录音时点格丢击打」。 |
+| **参考** | `firmware/components/sloop_state/src/cmd.c`（`cmd_drum_step`）；`firmware/components/sloop_ui/src/page_seq.c`（`seq_dstep_write` 注释）；`firmware/components/sloop_core/src/seq_tab5.c:302`（`sloop_seq_write_dstep`）；`docs/design/010-sequencer-arranger.md` §8/§9 |
+| **登记** | 2026-12-04（5D-1a Task 3） |
