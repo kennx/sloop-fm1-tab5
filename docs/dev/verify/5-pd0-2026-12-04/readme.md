@@ -215,9 +215,9 @@ acked=21`）后 `SYNC SNAP g1` == 末次编辑（被合并的 12/13/14 没有回
 两次读数都进证据包、复跑通过不等于门禁稳定」处置：同一 boot 上再跑一遍 `sync`（148 / 0）→ `sound`，读数
 `40864 → 40800（Δ=−64B）`、单次最大下降 52B，**425 / 0**。两次的 stdout 与原始 transcript 都在上表（`-fail` / `-rerun`）。
 
-## 评审修复波（agent-369 片评审；提交 `fa33b97` / `0c3bdeb` / `147d0d0` / `8892b4d` + 本提交）
+## 评审修复波（agent-369 片评审；提交 `fa33b97` / `0c3bdeb` / `147d0d0` / `28690aa` + 本提交）
 
-受测固件 = `8892b4d` 的工作树构建（`App version: 53e53fe-dirty`）；host `gcc 15.2.0`，ESP-IDF 5.5.5 / `esp32p4`。全程只读向 FM-1
+受测固件 = `28690aa` 的工作树构建（`App version: 53e53fe-dirty`）；host `gcc 15.2.0`，ESP-IDF 5.5.5 / `esp32p4`。全程只读向 FM-1
 （例外同上：`sync.sh` 经执行端写参数并按写前捕获还原）。
 
 | 项 | 修了什么 | 提交 |
@@ -227,7 +227,7 @@ acked=21`）后 `SYNC SNAP g1` == 末次编辑（被合并的 12/13/14 没有回
 | 3 | `send()` 的 `replied_engine / rc / nudge / cond` 初始化为 0（会话函数失败时不出参不保证写过）；文件头第 4 步注释改为 `ack_result()` | `147d0d0` |
 | 4 | 新增 `s_sel_seq`：`fm1_state_task_sel_echo` 改选中轨时 +1；LIVE 轮询与 `load_all` 在发请求前记下序号，回复到手后序号变了就不拿回复里的旧选中轨回退 `s_dev_sel` 与快照 `live.sel` | `0c3bdeb` |
 | 5 | `fm1_ctrl.h` 写明回调不得保留 `req->payload`、`peek()` 指针与载荷的有效期；`fm1_ctrl_ack()` 保留（固件无调用方，host 单测当「不带回执的弹出」用，约 55 处）并注明风险 | `147d0d0` |
-| 6 | `edp_step_args` 出参声明 `out[13]` → `out[12]`（调用方 `fm1_session_track_step_set` 传 `args[14]` 的 `args + 1`、线上取前 13 个，行为不变）；DI-82 去掉第三项 | `8892b4d` |
+| 6 | `edp_step_args` 出参声明 `out[13]` → `out[12]`（调用方 `fm1_session_track_step_set` 传 `args[14]` 的 `args + 1`、线上取前 13 个，行为不变）；DI-82 去掉第三项 | `28690aa` |
 | 7 | `firmware-map.md`（`sync_req_t` 16 字节布局、`fm1_ctrl_cfg_t` 含 `payload_free`、`ack_result` 与回灌现状、usb-fm1 17 / editor-proto 25 的用例数、`s_sel_seq`、extras 回灌的轨号条件）；路线图 5C 行与 5C 规格 §保留行把 DI-80 标为已于 5D-0 闭合 | 本提交 |
 
 **变异检查**（`rev-mutation.txt`，脚本 `rev-mutation.py`；编译命令同 `fm1-state-test.sh` / `fm1-sync-test.sh`，-O2；Task 4 的
