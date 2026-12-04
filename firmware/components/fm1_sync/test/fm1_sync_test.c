@@ -400,8 +400,11 @@ static void case_result_mix_track_preset_live(void)
     fm1_sync_result(&s, &r, &res);
     CHECK(s.tracks[2].engine == 4 && s.tracks[2].preset == 3);
     s.live.sel = FM1_STATE_TRK_DRUM;
-    fm1_sync_result(&s, &r, &res);
-    CHECK(s.tracks[3].preset == 3);
+    {
+        uint32_t v0 = s.version;
+        fm1_sync_result(&s, &r, &res);                                /* 鼓轨没有预置：不写（即使回显值恰好相同）*/
+        CHECK(s.tracks[3].preset == 3 && s.version == v0);
+    }
     /* LIVE 回复的 op 不是 0：整份状态照写，静音视图跟随；live_polls 不加 */
     s.live.sel = 0;
     s.live.solos = 0;
@@ -583,6 +586,24 @@ static void case_result_steps(void)
     r = rq(SYNC_REQ_STEP, 2, 64, 0);
     r.flags = SYNC_REQ_WRITE;
     CHECK(fm1_sync_result_steps(&sp, &r, &res) == FM1_SYNC_RES_NONE);
+    /* 别的轨的 extras 回执（整轨读 / 单步回显 / 锁写）：区里留的是本轨的数据，不被污染、不触发 extras 重读 */
+    {
+        fm1_state_steps_t before = sp;
+        r = rq(SYNC_REQ_MICRO, 1, 0, 0);                            /* 轨 1 的 MICRO_GET */
+        res.u.micro = (edp_micro_t){.cmd = EDP_CMD_MICRO_GET, .track = 1};
+        memset(res.u.micro.all, 31, sizeof res.u.micro.all);
+        CHECK(fm1_sync_result_steps(&sp, &r, &res) == FM1_SYNC_RES_NONE);
+        r = rq(SYNC_REQ_FILL, 1, 0, 0);
+        memset(res.u.fill.raw, 0xFF, sizeof res.u.fill.raw);
+        CHECK(fm1_sync_result_steps(&sp, &r, &res) == FM1_SYNC_RES_NONE);
+        r = rq(SYNC_REQ_LOCK, 1, 5, 123);                           /* 轨 1 的 LOCK_SET 成功：不是本轨的表 */
+        r.flags = SYNC_REQ_WRITE;
+        r.arg[0] = 7;
+        r.arg[1] = 1;
+        res.byte = 0;
+        CHECK(fm1_sync_result_steps(&sp, &r, &res) == FM1_SYNC_RES_NONE);
+        CHECK(memcmp(&sp, &before, sizeof sp) == 0);                /* 版本与数据都不动 */
+    }
     /* micro / fill 单步写：钳位回显；整轨读：整份 */
     r = rq(SYNC_REQ_MICRO, 2, 7, 99);
     r.flags = SYNC_REQ_WRITE;

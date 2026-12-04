@@ -260,14 +260,19 @@ fm1_sync_res_t fm1_sync_result_steps(fm1_state_steps_t *sp, const sync_req_t *re
         if (!drum_track) return FM1_SYNC_RES_NONE;
         return written[fm1_state_steps_set_drum(sp, req->id, &res->u.drum)];
     case SYNC_REQ_MICRO:
-        if (!write) return written[fm1_state_steps_set_extras(sp, &res->u.micro, NULL, NULL)];
-        if (req->scope != sp->d.track) return FM1_SYNC_RES_NONE;
-        return written[fm1_state_steps_set_micro(sp, req->id, (int8_t)res->value)];
     case SYNC_REQ_FILL:
-        if (!write) return written[fm1_state_steps_set_extras(sp, NULL, &res->u.fill, NULL)];
-        if (req->scope != sp->d.track) return FM1_SYNC_RES_NONE;
-        return written[fm1_state_steps_set_fill(sp, req->id, (uint8_t)res->value)];
     case SYNC_REQ_LOCK:
+        /* 读写都只收本轨的：整轨读（micro 64 字节 / fill 位图 / 锁表）与单步回显一样带轨号，别的轨的回执落进来
+         * 就让区里装着别的轨的数据却仍 valid；别轨的锁写成功也不该触发本轨的 extras 重读 */
+        if (req->scope != sp->d.track) return FM1_SYNC_RES_NONE;
+        if (req->kind == SYNC_REQ_MICRO) {
+            if (!write) return written[fm1_state_steps_set_extras(sp, &res->u.micro, NULL, NULL)];
+            return written[fm1_state_steps_set_micro(sp, req->id, (int8_t)res->value)];
+        }
+        if (req->kind == SYNC_REQ_FILL) {
+            if (!write) return written[fm1_state_steps_set_extras(sp, NULL, &res->u.fill, NULL)];
+            return written[fm1_state_steps_set_fill(sp, req->id, (uint8_t)res->value)];
+        }
         if (!write) return written[fm1_state_steps_set_extras(sp, NULL, NULL, &res->u.lock)];
         return res->byte == 0 ? FM1_SYNC_RES_EXTRAS : FM1_SYNC_RES_NONE; /* rc 1 越界 / 2 不可锁 / 3 无空槽：设备没改 */
     default:
