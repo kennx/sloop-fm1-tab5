@@ -71,6 +71,7 @@
 #include "page_layout.h"
 #include "page_mixer.h"
 #include "page_params.h"
+#include "page_seq.h"
 #include "page_sound.h"
 #include "page_sound_picker.h"
 #include "page_system.h"
@@ -130,6 +131,11 @@ static const ui_page_t k_builtin_pages[] = {
     /* DEVICE（5B-3）：单对象自绘（一个全页 lv_obj + LV_EVENT_DRAW_MAIN，无样式、无子控件），
      * est = 规格上限 **3,072B**（不得上抬；5B-3 Task 2 真机实测 delta 364–376B）。 */
     {APP_PAGE_DEVICE, "DEVICE", page_device_build, page_device_update, 3072},
+    /* SEQUENCER（5D-1a Task 2）：四个无样式自绘 lv_obj（控制条 / lane 名列 / 横滚容器 / 网格），
+     * 文字全部 DRAW_MAIN 直画。est 取账本 §0.5 的 2,048：STEP/TRANSPORT 留在 SEQ 组期间
+     * SEQ→FILE / SEQ→SONG 的实测过渡余量只剩 ≈2–3KB，本页实测池增量须 ≤≈2KB（实测校准见
+     * docs/dev/verify/5-pd1a-2026-12-05/task-2-*）。 */
+    {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 2048},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
@@ -382,6 +388,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_SYSTEM) page_system_forget();
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (page == APP_PAGE_DEVICE) page_device_forget();
+        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -435,6 +442,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_SYSTEM) page_system_forget();
         if (pid == APP_PAGE_TRACKS) page_mixer_forget();
         if (pid == APP_PAGE_DEVICE) page_device_forget();
+        if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
     }
 }
 
@@ -988,6 +996,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
+    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 2 只读：无命中区，恒 miss */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1690,6 +1699,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_SYSTEM) page_system_forget();
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (page == APP_PAGE_DEVICE) page_device_forget();
+        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();
