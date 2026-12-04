@@ -6,8 +6,8 @@
  *    （push 解析成功后再回调订阅者 fm1_session_set_push_cb，同样不得阻塞）；
  *  - fm1_session 任务：链路建立后先 INFO 再 WATCH 3，此后每 1000ms PING 保活；INFO/WATCH 失败则按
  *    1000ms 起逐次翻倍、上限 30000ms 的间隔重试（被 claim 的非 SLOOP MIDI 设备不会每秒刷一条 WARN）；
- *  - 请求方（console、fm1_ctrl 工作壳、fm1_state 轮询）：fm1_session_info/get/set/watch/ping 与
- *    快照类 dump/track_dump/track_mix_get/live_status。
+ *  - 请求方（console、fm1_ctrl 工作壳、fm1_state 轮询）：fm1_session_info/get/set/watch/ping、快照类
+ *    dump/track_dump/track_mix_get/live_status，以及编辑 / 步 / 锁 / 微调 / 填充 / LIVE / 备份各请求。
  * 单在飞由 s_req_mux 保证：持锁期间发帧并等回复。超时后迟到的回复落在没有请求在等的时段，
  * 计 stray。
  */
@@ -58,6 +58,10 @@ static EXT_RAM_BSS_ATTR edp_frame_t s_reply;
 static EXT_RAM_BSS_ATTR fm1_info_t s_info;
 static SemaphoreHandle_t s_req_mux, s_reply_sem;
 static StaticSemaphore_t s_req_mux_mem, s_reply_sem_mem;
+
+/* 发送帧缓冲：BK_PUT data 的参数可达 300 字节（7 + pack7(256)），放 PSRAM，s_req_mux 保护（持锁期间构造并发送；
+ * usb_fm1_send_frame 返回前已把帧编码进自己的 DMA 缓冲） */
+static EXT_RAM_BSS_ATTR uint8_t s_tx[EDP_ARGS_MAX + 6];
 
 /* 回复槽 → 请求方的副本：只拷实际用到的 argc 字节 */
 static void take_reply(edp_frame_t *out)
@@ -173,7 +177,7 @@ static esp_err_t request(uint8_t cmd, const uint8_t *args, size_t nargs, size_t 
 {
     const bool forever = (int32_t)timeout < 0;
     const TickType_t deadline = forever ? 0 : xTaskGetTickCount() + timeout;
-    uint8_t frame[16];
+    uint8_t *frame = s_tx;
     TickType_t left = forever ? portMAX_DELAY : timeout;
     size_t len;
     esp_err_t ret;
@@ -197,7 +201,7 @@ static esp_err_t request(uint8_t cmd, const uint8_t *args, size_t nargs, size_t 
     portEXIT_CRITICAL(&s_mux);
     xSemaphoreTake(s_reply_sem, 0);
 
-    len = edp_frame_build(cmd, args, nargs, frame, sizeof frame);
+    len = edp_frame_build(cmd, args, nargs, frame, sizeof s_tx);
     ret = len == 0 ? ESP_ERR_INVALID_ARG : usb_fm1_send_frame(frame, len, left);
     while (ret == ESP_OK) {
         left = forever ? portMAX_DELAY : deadline - xTaskGetTickCount();
@@ -337,19 +341,27 @@ esp_err_t fm1_session_track_mix_get(uint8_t track, edp_track_mix_t *out, TickTyp
     return ESP_OK;
 }
 
-/* 只发 op 0：上游 `if (na >= 2u) switch` 才执行 op，[0] 根本不进 switch（Sloop Go 补齐为 [0,0]，case 0 无分支） */
-esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout)
+/* 通用 LIVE op：请求 = op + n 个参数；回复恒是整份状态。只发 op 0（n = 0）时上游 `if (na >= 2u) switch` 才执行
+ * op，[0] 根本不进 switch（Sloop Go 补齐为 [0,0]，case 0 无分支）⇒ 只读 */
+esp_err_t fm1_session_live(uint8_t op, const uint8_t *args, size_t n, edp_live_t *reply_status, TickType_t timeout)
 {
     edp_frame_t reply;
-    const uint8_t op0 = 0;
+    uint8_t buf[16];
     esp_err_t ret;
 
-    if (out == NULL) return ESP_ERR_INVALID_ARG;
-    ret = request(EDP_CMD_LIVE, &op0, 1, EDP_LIVE_ARGC, timeout, &reply);
+    if (reply_status == NULL || n > sizeof buf - 1u || (n != 0 && args == NULL)) return ESP_ERR_INVALID_ARG;
+    buf[0] = op;
+    if (n != 0) memcpy(buf + 1, args, n);
+    ret = request(EDP_CMD_LIVE, buf, n + 1u, EDP_LIVE_ARGC, timeout, &reply);
     if (ret != ESP_OK) return ret;
-    if (reply.args[0] != op0) return ESP_ERR_INVALID_RESPONSE; /* op 回显不符：先于解析判，*out 不动 */
-    if (!edp_live_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    if (reply.args[0] != op) return ESP_ERR_INVALID_RESPONSE; /* op 回显不符：先于解析判，出参不动 */
+    if (!edp_live_parse(&reply, reply_status)) return ESP_ERR_INVALID_RESPONSE;
     return ESP_OK;
+}
+
+esp_err_t fm1_session_live_status(edp_live_t *out, TickType_t timeout)
+{
+    return fm1_session_live(0u, NULL, 0, out, timeout);
 }
 
 esp_err_t fm1_session_track_param(uint8_t track, uint8_t id, int16_t value, int16_t *clamped,
@@ -423,15 +435,237 @@ esp_err_t fm1_session_preset(uint8_t engine, uint8_t preset, uint8_t *replied_en
 esp_err_t fm1_session_live_key(uint8_t layer, uint8_t key, uint8_t down, edp_live_t *out,
                                TickType_t timeout)
 {
-    edp_frame_t reply;
-    const uint8_t args[4] = {2u, layer, key, down ? 1u : 0u};
-    esp_err_t ret;
+    const uint8_t args[3] = {layer, key, down ? 1u : 0u};
 
     if (layer > 0x7F || key > 0x7F || down > 1 || out == NULL) return ESP_ERR_INVALID_ARG;
-    ret = request(EDP_CMD_LIVE, args, 4, EDP_LIVE_ARGC, timeout, &reply);
+    return fm1_session_live(2u, args, 3, out, timeout);
+}
+
+/* ---- 5D-0：步 / 锁 / 微调 / 填充 / 备份（接口纪律见 fm1_session.h） ---- */
+
+/* 回显核对：回复 args 的前 n 字节须逐字节等于发出去的那几个。调用方给的 reply_argc ≥ n，request() 已保证 argc 够 */
+static bool echo_is(const edp_frame_t *reply, const uint8_t *want, size_t n)
+{
+    return memcmp(reply->args, want, n) == 0;
+}
+
+esp_err_t fm1_session_track_step_get(uint8_t track, uint8_t idx, edp_step_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    const uint8_t args[2] = {track, idx};
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_TRACK_STEP, args, sizeof args, 13u, timeout, &reply);
     if (ret != ESP_OK) return ret;
-    if (reply.args[0] != 2u || !edp_live_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    if (!echo_is(&reply, args, sizeof args) || !edp_step_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
     return ESP_OK;
+}
+
+esp_err_t fm1_session_track_step_set(uint8_t track, uint8_t idx, const edp_step_t *step, edp_step_t *out,
+                                     TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[14]; /* track + edp_step_args 的出参（声明 13 字节、实写 12）；线上取前 13 个 */
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || step == NULL || out == NULL) return ESP_ERR_INVALID_ARG;
+    args[0] = track;
+    edp_step_args(step, true, args + 1); /* 恒带 v5 三字节：不带的话设备把该步的 lvl/rat 清 0 */
+    args[1] = idx;
+    ret = request(EDP_CMD_TRACK_STEP, args, 13u, 13u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!echo_is(&reply, args, 2u) || !edp_step_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_drum_step_get(uint8_t idx, edp_drum_step_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_DRUM_STEP, &idx, 1, 14u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!echo_is(&reply, &idx, 1u) || !edp_drum_step_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_drum_step_set(uint8_t idx, const edp_drum_step_t *step, edp_drum_step_t *out,
+                                    TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[14];
+    esp_err_t ret;
+
+    if (step == NULL || out == NULL) return ESP_ERR_INVALID_ARG;
+    edp_drum_step_args(step, args);
+    args[0] = idx;
+    ret = request(EDP_CMD_DRUM_STEP, args, sizeof args, 14u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!echo_is(&reply, &idx, 1u) || !edp_drum_step_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_lock_get(uint8_t track, edp_lock_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_LOCK_GET, &track, 1, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!echo_is(&reply, &track, 1u) || !edp_lock_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_lock_set(uint8_t track, uint8_t step, uint8_t param, bool has_value, int16_t value,
+                               uint8_t *rc, edp_lock_t *echoed, TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[5];
+    edp_lock_t lock;
+    size_t n;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || rc == NULL) return ESP_ERR_INVALID_ARG;
+    n = edp_lock_args(track, step, param, has_value, value, args);
+    ret = request(EDP_CMD_LOCK_SET, args, n, 7u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    /* rc 1（越界）时设备照旧回显收到的 step / param，回显核对对四种 rc 都成立 */
+    if (!echo_is(&reply, args, 3u) || !edp_lock_parse(&reply, &lock)) return ESP_ERR_INVALID_RESPONSE;
+    *rc = lock.rc;
+    if (echoed != NULL) *echoed = lock;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_micro_get(uint8_t track, edp_micro_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_MICRO_GET, &track, 1, 1u + EDP_NSTEP_MAX, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!echo_is(&reply, &track, 1u) || !edp_micro_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_micro_set(uint8_t track, uint8_t step, int8_t nudge, int8_t *clamped, TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[3];
+    edp_micro_t micro;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || clamped == NULL) return ESP_ERR_INVALID_ARG;
+    edp_micro_args(track, step, nudge, args);
+    ret = request(EDP_CMD_MICRO_SET, args, sizeof args, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    /* 第 3 字节是设备钳位后的值，是结果而不是回显：只核对前两个 */
+    if (!echo_is(&reply, args, 2u) || !edp_micro_parse(&reply, &micro)) return ESP_ERR_INVALID_RESPONSE;
+    *clamped = micro.nudge;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fill_get(uint8_t track, edp_fill_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_FILL_GET, &track, 1, 1u + EDP_FILL_BYTES + (EDP_FILL_BYTES + 6u) / 7u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!echo_is(&reply, &track, 1u) || !edp_fill_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fill_set(uint8_t track, uint8_t step, uint8_t cond, uint8_t *as_stored, TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[3];
+    edp_fill_t fill;
+    esp_err_t ret;
+
+    if (track >= EDP_NTRK || as_stored == NULL) return ESP_ERR_INVALID_ARG;
+    edp_fill_args(track, step, cond, args);
+    ret = request(EDP_CMD_FILL_SET, args, sizeof args, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    /* 第 3 字节是设备存下的条件（3 → 0），是结果而不是回显：只核对前两个 */
+    if (!echo_is(&reply, args, 2u) || !edp_fill_parse(&reply, &fill)) return ESP_ERR_INVALID_RESPONSE;
+    *as_stored = fill.cond;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_bk_list(edp_bk_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_BK_LIST, NULL, 0, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_bk_parse(&reply, out)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_bk_get(uint8_t obj, uint32_t off, uint16_t count, edp_bk_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    uint8_t args[8];
+    esp_err_t ret;
+
+    if (out == NULL || count == 0u || count > EDP_BK_CHUNK_MAX) return ESP_ERR_INVALID_ARG;
+    edp_bk_get_args(obj, off, count, args);
+    ret = request(EDP_CMD_BK_GET, args, sizeof args, 9u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    /* 对象号与偏移都是回显（rc ≠ 0 时同样回显）；先核对再解析，*out 不动 */
+    if (!echo_is(&reply, &obj, 1u) || edp_u35_dec(reply.args + 2) != off || !edp_bk_parse(&reply, out)) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    return ESP_OK;
+}
+
+/* BK_PUT 三段的回复都是 op, id, rc：前两个是回显，rc 是协议层结果 */
+static esp_err_t bk_put(const uint8_t *args, size_t nargs, uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG; /* 先于发帧：没有地方放 rc 就不写 */
+    ret = request(EDP_CMD_BK_PUT, args, nargs, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (reply.args[0] != args[0] || reply.args[1] != args[1]) return ESP_ERR_INVALID_RESPONSE;
+    *rc = reply.args[2];
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_bk_put_begin(uint8_t obj, uint32_t len, uint32_t crc, uint8_t *rc, TickType_t timeout)
+{
+    uint8_t args[12];
+
+    edp_bk_put_begin_args(obj, len, crc, args);
+    return bk_put(args, sizeof args, rc, timeout);
+}
+
+esp_err_t fm1_session_bk_put_data(uint8_t obj, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
+                                  TickType_t timeout)
+{
+    uint8_t args[7u + EDP_BK_CHUNK_MAX + (EDP_BK_CHUNK_MAX + 6u) / 7u];
+    size_t wire;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_bk_put_data_args(obj, off, data, n, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    return bk_put(args, wire, rc, timeout);
+}
+
+esp_err_t fm1_session_bk_put_end(uint8_t obj, bool commit, uint8_t *rc, TickType_t timeout)
+{
+    uint8_t args[2];
+
+    edp_bk_put_end_args(commit ? 2u : 3u, obj, args);
+    return bk_put(args, sizeof args, rc, timeout);
 }
 
 void fm1_session_set_push_cb(fm1_session_push_cb_t cb, void *user)

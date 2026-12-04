@@ -85,3 +85,22 @@ extras：micro 256 B、fill 64 B、locks 384 B；单选中轨装载集合成 1,0
 未做 / 留给后续：`docs/dev/reference/scripts.md` 与 `verification-gates.md` 的 editor_proto 行仍写「13 例」（Task 5 文档任务统一改）；
 `docs/dev/verification-log.md` 的登记归 Task 5；真机无 lvl/rat/TIE/锁/nudge 非零数据（写 FM-1 才能造）；`STEP_CHANGED` 单步刷新、
 8 Hz 播放态读数与 `SYNC STEPS` 只读诊断归 Task 4/5。
+
+## Task 2 — `fm1_session` 步 / 锁 / 微调 / 填充 / 通用 LIVE / 备份请求 + host 用例
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 | `bash scripts/usb-fm1-test.sh` | rc 0：`midi_stream` 5/5 + **`fm1_session` 12/12**，编译 0 警告 | `task-2-usb-fm1.log` |
+| 变异检查 | 对 `src/fm1_session.c` 的临时副本逐条变异后重跑同一套用例（副本未入库） | **16/16 杀** | `task-2-session-mutation.txt` |
+| host 门禁回归 | `fm1-ctrl-test` / `fm1-state-test` / `fm1-sync-test` / `editor-proto-test` / `host-test` / `fm1-smoke --selftest` | 6/6 rc 0，编译 0 警告 | `task-2-host-gates.txt`、`task-2-*.log` |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；编译器 `warning:` 0/0 | `task-2-build1.log`、`task-2-build2.log` |
+
+`fm1_session.c` 原样编译进 host 用例：ESP-IDF / FreeRTOS 头由 `test/stub/` 替身顶替，传输由假 `usb_fm1_send_frame` 顶替（记请求帧、按脚本回一帧或不应答）。
+请求字节按上游 `editor.c` 手写（v14 = 值 + 8192），失败路径断言出参不动、参数非法不发帧。
+
+这套用例在落地前抓到的实现缺陷：① `request()` 的发送缓冲改成指针后容量仍写 `sizeof frame`（= 指针大小），多于 2 个参数的请求全部
+`INVALID_ARG` 发不出去；② `fm1_session_bk_put_end` 残留旧签名的 `bk_put` 调用；③ `bk_put` 的 `rc` 空指针判断写在发帧之后（写请求会先发给设备
+再报参数错）；④ TRACK_STEP 写多带一个未初始化的字节（`edp_step_args` 实写 12 字节，线上 13 个参数）。
+
+设备核对（只读）与工作壳分派见 Task 3 小节；真机没有 lvl / rat / TIE / 锁 / 非零 nudge 的数据，这些路径仍只有 host 向量。
+
