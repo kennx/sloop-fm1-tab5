@@ -711,3 +711,15 @@
 | **触发条件** | 5D-1 接 LIVE op 8（pattern 工具）与步编辑页之前复核①②；用户反馈「选轨 / 改步后音序页要等一下」时看③。 |
 | **参考** | `firmware-map.md` `fm1_state` 节「5D-0 Task 4 步数据区」；`docs/dev/verify/5-pd0-2026-12-04/task-5-*`（装载耗时读数） |
 | **登记** | 2026-12-04（5D-0 Task 4/5） |
+
+## DI-84: 触摸面板的多点触控到不了 LVGL（esp_lvgl_port 只送第 1 个点；捏合缩放不可用）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 驱动层是多点：`CONFIG_ESP_LCD_TOUCH_MAX_POINTS=5`，ST712x（本机 ST7121 批次）与 GT911 两个 `esp_lcd_touch` 驱动都按 `valid` 位填多触点（`esp_lcd_touch_st7123.c` `read_data()` 读控制器寄存器 0x0009 的 max touches）。但 `espressif__esp_lvgl_port` 的 `lvgl_port_add_touch()` 只建**一个** `LV_INDEV_TYPE_POINTER` indev，`lvgl_port_touchpad_read()` 只把 `touch_data[0]` 写进 `data->point`；多点仅在 `CONFIG_ESP_LCD_TOUCH_MAX_POINTS > 1 && CONFIG_LV_USE_GESTURE_RECOGNITION` 时经 `lv_indev_gesture_recognizers_update()` 送 2 个点给 LVGL 手势识别器，而本工程 `CONFIG_LV_USE_GESTURE_RECOGNITION` 未开（LVGL 9.6：pinch + rotate，默认 n，select LV_USE_FLOAT）。5D-1a Task 0 探测（2026-12-04）。 |
+| **影响面** | 一切双指手势（Sequencer 鼓格/卷帘的捏合缩放、双指平移）。单指路径不受影响。 |
+| **为何可延迟** | Sloop Go 的鼓格缩放有等价入口（Fit / ±）；5D-1a 裁决用工具条缩放按钮，功能不缺，只是少一种手势。 |
+| **解决方向** | ① `sdkconfig.defaults` 开 `CONFIG_LV_USE_GESTURE_RECOGNITION=y`（重建 sdkconfig，见 DI-2；确认不引入新的编译警告与浮点开销）；② 页面订阅 LVGL 手势事件（或自建第二个 pointer indev 读 `touch_data[1]`）；③ 先用一条**临时只读**探测核实控制器实际上限触点数（寄存器 0x0009）与真机双指上报——注意不得经 LVGL indev 的私有 `driver_data` 偷句柄再读：`get_xy` 读后清 `tp->data.points`，会抢走 LVGL 的点；需人在屏上做双指动作。 |
+| **触发条件** | 用户反馈「想捏合缩放」或 5D-1b 卷帘的手势设计需要双指时；任何 `sdkconfig.defaults` 变更任务可顺带做 ①。 |
+| **参考** | `firmware/managed_components/espressif__esp_lvgl_port/src/lvgl9/esp_lvgl_port_touch.c:68,124-171`；`firmware/managed_components/espressif__esp_lcd_touch_st7123/esp_lcd_touch_st7123.c:104-150`；`firmware/managed_components/espressif__m5stack_tab5/src/bsp_display.c:470-546` |
+| **登记** | 2026-12-04（5D-1a Task 0） |
