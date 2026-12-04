@@ -25,6 +25,7 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     -I "$UPSTREAM_HAL_DIR" \
     "$COMPONENT_DIR/test/fm1_state_test.c" \
     "$COMPONENT_DIR/src/fm1_state.c" \
+    "$COMPONENT_DIR/src/fm1_draft.c" \
     "$COMPONENT_DIR/../editor_proto/src/editor_proto.c" \
     -o "$BIN"
 

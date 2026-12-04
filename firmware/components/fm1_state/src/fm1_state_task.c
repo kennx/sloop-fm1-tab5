@@ -43,6 +43,10 @@
  *  - extras：自源的 LOCK_SET（上游对编辑器自身的写不推 push）之后由 fm1_state_task_steps_refresh_extras() 请求。
  *  自源 RELOAD：fm1_state_task_mark_self_reload() 置位后 FM1_STATE_SELF_RELOAD_MS 内到的那条 RELOAD 只重读步
  *  （参数已由回执回灌），不重做 10 请求初载；超窗的 RELOAD 一律按外源处理。
+ *
+ * Late 草稿（5D-1a Task 4；纯逻辑 fm1_draft.c）：s_draft 放 Now/Late 开关与每轨的 64 步草稿（PSRAM）。Late 下该轨的
+ * STEP_CHANGED 不进 s_trig——屏幕显示的是草稿，设备那几步此刻是什么无关，SEND 的 64 条写的读回会把步数据区对齐；
+ * 丢弃草稿（fm1_state_task_drafts_discard）时置 s_trig.full 整轨重读一次。断链 ⇒ 草稿全丢、回 Now。
  */
 #include "fm1_state_task.h"
 
@@ -55,6 +59,7 @@
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "fm1_draft.h"
 #include "fm1_session.h"
 #include "usb_fm1.h"
 
@@ -72,6 +77,7 @@ static const char *TAG = "fm1_state";
 static EXT_RAM_BSS_ATTR fm1_state_t s_state;
 static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps;            /* 步数据区 */
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_steps_stage; /* 整轨装载暂存（s_load_mux 内）*/
+static EXT_RAM_BSS_ATTR fm1_draft_t s_draft;                   /* Late 草稿仓（s_mux 内）*/
 static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
 static SemaphoreHandle_t s_load_mux; /* 初载互斥：工作壳与 SYNC LOAD 同一时刻只跑一份 */
@@ -524,7 +530,10 @@ static void on_push(const edp_push_t *push, void *user)
     xSemaphoreTake(s_mux, portMAX_DELAY);
     fm1_state_apply_push(&s_state, push);
     if (push->cmd == EDP_CMD_STEP_CHANGED) {
-        fm1_state_steps_trig_step(&s_trig, &s_steps, push, now_ms());
+        /* Late 且这一轨有草稿：忽略（屏幕是草稿；丢弃草稿时整轨重读）*/
+        if (!fm1_draft_ignores_step_push(&s_draft, s_steps.d.track)) {
+            fm1_state_steps_trig_step(&s_trig, &s_steps, push, now_ms());
+        }
     } else if (push->cmd == EDP_CMD_RELOAD) {
         if (fm1_state_self_reload_take(&s_self_reload, s_self_reload_ms, now_ms())) {
             fm1_state_clear_reload(&s_state); /* 自源：参数不动，只重读步 */
@@ -547,6 +556,7 @@ void fm1_state_task_on_link(bool present)
     s_link_seq++;
     if (!present) {
         fm1_state_mark_stale(&s_state);
+        fm1_draft_init(&s_draft); /* 断线：草稿只属于这一段链路，全丢并回 Now */
     } else {
         s_fail_warned = false;
         s_retry_pending = false;
@@ -568,6 +578,7 @@ esp_err_t fm1_state_task_start(void)
     xSemaphoreTake(s_mux, portMAX_DELAY);
     bool already = s_task != NULL;
     s_dev_sel = SEL_UNKNOWN;
+    fm1_draft_init(&s_draft);
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
     if (xTaskCreateWithCaps(worker_task, "fm1_state", STATE_TASK_STACK, NULL, STATE_TASK_PRIO, &task,
@@ -768,4 +779,93 @@ bool fm1_state_task_locks(edp_lock_t *out)
     if (ok) *out = s_steps.d.locks;
     xSemaphoreGive(s_mux);
     return ok;
+}
+
+/* ---- Late 草稿与 Now/Late（5D-1a Task 4；接口注释见 fm1_state_task.h；都不发帧）------------------------ */
+
+void fm1_state_task_set_late(bool late)
+{
+    if (!lock_started()) return;
+    fm1_draft_set_late(&s_draft, late);
+    xSemaphoreGive(s_mux);
+}
+
+bool fm1_state_task_late(void)
+{
+    bool late;
+
+    if (!lock_started()) return false;
+    late = s_draft.late;
+    xSemaphoreGive(s_mux);
+    return late;
+}
+
+uint8_t fm1_state_task_draft_mask(void)
+{
+    uint8_t mask;
+
+    if (!lock_started()) return 0;
+    mask = fm1_draft_mask(&s_draft);
+    xSemaphoreGive(s_mux);
+    return mask;
+}
+
+bool fm1_state_task_draft_copy(uint8_t track, fm1_state_steps_data_t *out)
+{
+    bool ok;
+
+    if (out == NULL || !lock_started()) return false;
+    ok = fm1_draft_get(&s_draft, track, out);
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_step_current(uint8_t track, fm1_state_steps_data_t *out)
+{
+    const fm1_state_steps_data_t *cur = NULL;
+    bool ok;
+
+    if (out == NULL || !lock_started()) return false;
+    ok = fm1_draft_current(&s_draft, &s_steps, track, &cur);
+    if (ok) *out = *cur;
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_draft_put(uint8_t track, uint8_t idx, const edp_step_t *step, const edp_drum_step_t *drum)
+{
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = fm1_draft_put(&s_draft, &s_steps, track, idx, step, drum);
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+uint8_t fm1_state_task_draft_clear(uint8_t track, uint8_t len)
+{
+    uint8_t n;
+
+    if (!lock_started()) return 0;
+    n = fm1_draft_clear(&s_draft, &s_steps, track, len);
+    xSemaphoreGive(s_mux);
+    return n;
+}
+
+void fm1_state_task_draft_drop(uint8_t track)
+{
+    if (!lock_started()) return;
+    (void)fm1_draft_drop(&s_draft, track);
+    xSemaphoreGive(s_mux);
+}
+
+void fm1_state_task_drafts_discard(void)
+{
+    TaskHandle_t task = lock_started_task();
+
+    if (task == NULL) return;
+    fm1_draft_init(&s_draft);
+    s_trig.full = true; /* 草稿期间忽略过这一轨的步 push：整轨重读一次对齐设备 */
+    xSemaphoreGive(s_mux);
+    xTaskNotify(task, BIT_WAKE, eSetBits);
 }

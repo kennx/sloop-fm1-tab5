@@ -17,6 +17,7 @@
 #include "core.h"
 #pragma GCC diagnostic pop
 #include "editor_proto.h"
+#include "fm1_draft.h"
 #include "fm1_state.h"
 
 _Static_assert(FM1_STATE_P_COUNT == P_COUNT, "P_COUNT must mirror upstream core.h");
@@ -947,6 +948,97 @@ static void test_steps_copy_under_concurrent_writer(void)
     ASSERT(torn == 0);
 }
 
+/* 5D-1a Task 4：Late 草稿仓（fm1_draft.c）——Now/Late 开关、按轨草稿、从步数据源播种、读口优先草稿、CLEAR、丢弃。 */
+static void test_draft_store(void)
+{
+    fm1_draft_t dr;
+    fm1_state_steps_t src;
+    fm1_state_steps_data_t copy;
+    const fm1_state_steps_data_t *cur = NULL;
+    edp_step_t st;
+    edp_drum_step_t ds;
+
+    fm1_draft_init(&dr);
+    ASSERT(!dr.late && fm1_draft_mask(&dr) == 0 && fm1_draft_mask(NULL) == 0);
+    ASSERT(!fm1_draft_get(&dr, 3, &copy) && !fm1_draft_ignores_step_push(&dr, 3));
+    ASSERT(!fm1_draft_put(&dr, NULL, 3, 0, NULL, &ds)); /* Now：不产生草稿 */
+
+    /* 步数据源 = 鼓轨；Late 下第一次写从它播种：步 5 原本有 KICK+SNARE，写后只剩给的位图 */
+    memset(&src, 0, sizeof src);
+    steps_load(FM1_STATE_TRK_DRUM, 0);
+    src = s_sp;
+    fm1_draft_set_late(&dr, true);
+    ASSERT(dr.late);
+    ds = (edp_drum_step_t){.on = 0x0004, .lvl = 1u << 4};
+    ASSERT(fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 5, NULL, &ds));
+    ASSERT(fm1_draft_mask(&dr) == 0x08);
+    ASSERT(fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy) && copy.track == FM1_STATE_TRK_DRUM &&
+           copy.nstep == EDP_NSTEP_MAX);
+    ASSERT(copy.drum[5].on == 0x0004 && copy.drum[5].lvl == 1u << 4);
+    ASSERT(copy.drum[0].on == s_stage.drum[0].on); /* 其余步 = 播种时的源 */
+    ASSERT(fm1_state_steps_get_drum(&src, 5, &ds) && ds.on == 0x0021); /* 源不动 */
+    ASSERT(fm1_draft_ignores_step_push(&dr, FM1_STATE_TRK_DRUM));
+    fm1_draft_set_late(&dr, false);
+    ASSERT(!fm1_draft_ignores_step_push(&dr, FM1_STATE_TRK_DRUM)); /* 有草稿但已回 Now：不忽略 */
+    fm1_draft_set_late(&dr, true);
+    ASSERT(!fm1_draft_ignores_step_push(&dr, 2) && !fm1_draft_ignores_step_push(&dr, FM1_STATE_NTRK));
+
+    /* 「当前步数据」：有草稿 ⇒ 草稿；否则 ⇒ 源（须是该轨的有效数据） */
+    ASSERT(fm1_draft_current(&dr, &src, FM1_STATE_TRK_DRUM, &cur) && cur == &dr.t[3].d);
+    /* 有草稿 ⇒ 不需要源；没草稿的轨 2 取不到（源里装的是鼓轨）*/
+    ASSERT(fm1_draft_current(&dr, NULL, FM1_STATE_TRK_DRUM, &cur) && cur == &dr.t[3].d);
+    ASSERT(!fm1_draft_current(&dr, &src, 2, &cur) && !fm1_draft_current(&dr, NULL, 2, &cur));
+
+    /* 第二次写不改已写的步；轨别不符 / 越界 / 两个载荷都给 ⇒ 不写 */
+    ds = (edp_drum_step_t){.on = 0x0100};
+    ASSERT(fm1_draft_put(&dr, NULL, FM1_STATE_TRK_DRUM, 8, NULL, &ds)); /* 已有草稿：不再需要源 */
+    ASSERT(fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy) && copy.drum[8].on == 0x0100 && copy.drum[5].on == 0x0004);
+    ASSERT(!fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, EDP_NSTEP_MAX, NULL, &ds));
+    ASSERT(!fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 9, &st, NULL));
+    ASSERT(!fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 9, &st, &ds));
+    ASSERT(!fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 9, NULL, NULL));
+    ASSERT(!fm1_draft_put(&dr, &src, FM1_STATE_NTRK, 9, NULL, &ds));
+    /* 夹具里每一步都有击打（on = 1 << (i & 15)）：步 9 仍是播种时的值 = 上面几条非法写一条都没落地 */
+    ASSERT(fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy) && copy.drum[9].on == s_stage.drum[9].on);
+
+    /* 合成轨：源换成轨 2 才能播种；草稿按轨各存一份 */
+    steps_load(2, 41);
+    src = s_sp;
+    ASSERT(fm1_draft_current(&dr, &src, 2, &cur) && cur == &src.d); /* 还没有草稿 ⇒ 源（轨 2）*/
+    ASSERT(!fm1_draft_current(&dr, &src, 1, &cur) && !fm1_draft_current(&dr, NULL, 2, &cur));
+    st = (edp_step_t){.n = 1, .note = {60}, .time = EDP_ST_NOTE, .vel = 100};
+    ASSERT(!fm1_draft_put(&dr, &src, 1, 0, &st, NULL)); /* 源是轨 2 */
+    ASSERT(fm1_draft_put(&dr, &src, 2, 10, &st, NULL));
+    ASSERT(fm1_draft_mask(&dr) == 0x0C);
+    ASSERT(fm1_draft_get(&dr, 2, &copy) && copy.synth[10].n == 1 && copy.synth[0].note[0] == 41);
+    ASSERT(fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy) && copy.drum[5].on == 0x0004);
+
+    /* CLEAR：LEN 内非空的步置空、LEN 之外不动、返回清掉的步数；没有草稿时先播种 */
+    ASSERT(fm1_draft_clear(&dr, &src, 2, 16) == 16); /* 轨 2 的 16 步全是四音 NOTE */
+    ASSERT(fm1_draft_get(&dr, 2, &copy) && copy.synth[10].n == 0 && copy.synth[10].time == EDP_ST_REST &&
+           copy.synth[15].n == 0);
+    ASSERT(copy.synth[16].n == 4 && copy.synth[63].n == 4);
+    ASSERT(fm1_draft_clear(&dr, &src, 2, 16) == 0);
+    ASSERT(fm1_draft_clear(&dr, &src, 2, 200) == 48); /* len 钳到 nstep：17..63 */
+    ASSERT(fm1_draft_get(&dr, 2, &copy) && copy.synth[63].n == 0);
+    ASSERT(fm1_draft_clear(&dr, &src, FM1_STATE_TRK_DRUM, 8) == 8);
+    ASSERT(fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy) && copy.drum[5].on == 0 && copy.drum[8].on == 0x0100);
+    ASSERT(fm1_draft_clear(&dr, NULL, 2, 16) == 0 && fm1_draft_clear(NULL, &src, 2, 16) == 0);
+    fm1_draft_set_late(&dr, false);
+    ASSERT(fm1_draft_clear(&dr, &src, 2, 16) == 0 && !fm1_draft_put(&dr, &src, 2, 0, &st, NULL));
+    fm1_draft_set_late(&dr, true);
+
+    /* 丢弃：一条轨 / 全部（init）；无草稿的轨回 false */
+    ASSERT(fm1_draft_drop(&dr, 2) && fm1_draft_mask(&dr) == 0x08);
+    ASSERT(!fm1_draft_drop(&dr, 2) && !fm1_draft_drop(&dr, FM1_STATE_NTRK) && !fm1_draft_drop(NULL, 0));
+    ASSERT(!fm1_draft_get(&dr, 2, &copy));
+    fm1_draft_init(&dr);
+    ASSERT(!dr.late && fm1_draft_mask(&dr) == 0);
+    ASSERT(!fm1_draft_get(&dr, FM1_STATE_TRK_DRUM, &copy));
+    fm1_draft_init(NULL);
+    fm1_draft_set_late(NULL, true);
+}
+
 int main(void)
 {
     run("load_sequence", test_load_sequence);
@@ -973,6 +1065,7 @@ int main(void)
     run("self_reload_window", test_self_reload_window);
     run("steps_copy_consistency", test_steps_copy_consistency);
     run("steps_copy_under_concurrent_writer", test_steps_copy_under_concurrent_writer);
+    run("draft_store_late_seed_clear_drop", test_draft_store);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

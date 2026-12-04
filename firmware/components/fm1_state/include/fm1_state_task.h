@@ -70,6 +70,22 @@ bool fm1_state_task_micro(uint8_t idx, int8_t *nudge);
 bool fm1_state_task_fill(uint8_t idx, uint8_t *cond);            /* 原值 0..3（3 上游按 NORM 播）*/
 bool fm1_state_task_locks(edp_lock_t *out);                      /* 整张锁表：n + lock[n] */
 
+/* ---- Late（Store）草稿与 Now/Late（5D-1a Task 4；纯逻辑 fm1_draft.h；只写内存、不发帧；都在 s_mux 内）----
+ * Late 下 Sequencer 页的步编辑经执行端写进这里、不入队；SEND 把草稿整份交给 fm1_ctrl 后丢弃草稿。
+ * 断链（fm1_state_task_on_link(false)）⇒ 草稿全丢、回 Now。 */
+void fm1_state_task_set_late(bool late);                 /* 切换 Now / Late（不做别的：有无草稿由调用方先问）*/
+bool fm1_state_task_late(void);
+uint8_t fm1_state_task_draft_mask(void);                 /* 位 t = 轨 t 有草稿 */
+bool fm1_state_task_draft_copy(uint8_t track, fm1_state_steps_data_t *out); /* 草稿副本（view 读口）；无草稿 ⇒ false */
+/* 「当前步数据」副本：有草稿 ⇒ 草稿；否则 ⇒ 步数据区（须就是这条轨的有效数据）。两者都没有 ⇒ false */
+bool fm1_state_task_step_current(uint8_t track, fm1_state_steps_data_t *out);
+/* Late 下写草稿的第 idx 步（step / drum 恰给一个）：该轨还没有草稿时从步数据区播种。语义同 fm1_draft_put。 */
+bool fm1_state_task_draft_put(uint8_t track, uint8_t idx, const edp_step_t *step, const edp_drum_step_t *drum);
+/* Late 下的 CLEAR（见 fm1_draft_clear）：返回清掉的非空步数（0 = 本来就空 / 不是 Late / 步数据不可用）*/
+uint8_t fm1_state_task_draft_clear(uint8_t track, uint8_t len);
+void fm1_state_task_draft_drop(uint8_t track);          /* SEND 成功后：丢弃这一轨的草稿 */
+void fm1_state_task_drafts_discard(void);               /* 丢弃全部草稿并回 Now；随后整轨重读（草稿期间忽略过步 push）*/
+
 #ifdef __cplusplus
 }
 #endif
