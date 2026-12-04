@@ -14091,7 +14091,7 @@ def run_seq(s: Session) -> None:
         # 鼓格（local_based 入口）同样被拒，回显如实给出 BLOCKED——不沿用上一次 SEQ 编辑留下的 OK（评审 M6）
         dx, dy = drum_lane_xy(0, 0)
         s.cmd(f"TAP {dx} {dy}")
-        s.expect(r"-> STEP drum step=1 lane=1 ERR blocked mask=0x[0-9A-F]{4}", "③ 旧 STEP 页 TAP 鼓格 ⇒ ERR blocked")
+        s.expect(r"-> STEP drum step=0 lane=0 ERR blocked mask=0x[0-9A-F]{4}", "③ 旧 STEP 页 TAP 鼓格 ⇒ ERR blocked")
         (s.ok if seq_stats(s)["enqueued"] == e else s.fail)(f"③ 旧页的鼓格编辑不下发：enqueued 仍 {e}")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "③ 回 SEQ 页")
