@@ -13283,7 +13283,7 @@ def run_sync(s: Session) -> None:
         cx, cy = sound_slot_xy(rect)
         s.probe_region(img_s, "⑧ Sound：BPM 值文本（UI_TEXT）", (cx - 40, cy - 9, cx + 40, cy + 9), C_TEXT, 24, 20)
 
-        # ---------- ⑥ 拒绝：联动下的步进编辑 ----------
+        # ---------- ⑥ 拒绝：联动下以本地快照为底的步进编辑（local_based，ADR-014 A.3）----------
         before_eng = nav_eng_snapshot(s)
         before_hash = live_hash(s)
         st0 = sync_stats(s)
@@ -13301,7 +13301,7 @@ def run_sync(s: Session) -> None:
         (s.ok if live_hash(s) == before_hash else s.fail)("⑥ LIVEHASH 不变")
         st1 = sync_stats(s)
         (s.ok if st1["enqueued"] == st0["enqueued"] else s.fail)(
-            f"⑥ 未映射命令不入队：enqueued {st0['enqueued']}→{st1['enqueued']}")
+            f"⑥ local_based 入口被拒、不入队（ADR-014 A.3）：enqueued {st0['enqueued']}→{st1['enqueued']}")
         td_after = [fm1_trackdump(s, k) for k in range(4)]
         (s.ok if td_after == td_before else s.fail)("⑥ FM-1 四轨 TRACKDUMP（引擎/预置/71 参数）不变")
         s.cmd("UI sound")
@@ -13438,6 +13438,8 @@ SEQ_LANES = ("KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
              "SNR2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL")   # page_step.c k_lane_name
 SEQ_KICK, SEQ_SNARE, SEQ_HAT = 0, 2, 4
 SEQ_KEY_ENTER = 0x3D                             # input_map.h K_ENTER（箭头键复用 SOUND_KEY_*）
+KEY_SPACE = 0x4D                                 # input_map.h K_SPACE（物理 PLAY，两沿下发）
+KEY_SYM = 0x30                                   # input_map.h K_SYM = APP_LAYER_FX；Sym+enter = 模式切换
 SEQ_DRUM_TRACK = 3
 SEQ_STATUS_TOKEN = ("idle", "ok", "not_found", "invalid", "full", "blocked", "frozen", "error")  # seq_status_token
 KEY_REREAD_S = 0.5                               # KEY 回显读窗口截断的有界再读上限
@@ -13474,12 +13476,13 @@ def seq_dlg_xy(choice: int) -> tuple:
 
 def key(s: Session, code: int, ev: str, seq: str = None, label: str = "") -> None:
     """KEY 注入并断言回显（`KEY 0x<code> <ev> <键名> elapsed_us=<n>[ seq="<提示>"]`）。seq = 期望的提示文本
-    （字面量，自动转义；与屏幕状态行同源）；按下沿产生新提示、松开沿不产生——松开沿不给 seq。
+    （字面量，自动转义；与屏幕状态行同源）；按下沿产生新提示、松开沿不产生——松开沿不给 seq（行尾锚定：
+    松开沿多出一段 seq= 也算 FAIL）。
     读窗口截断（5D-1a Task 4 实测偶发）：`read_response` 以提示符为界，行尾偶尔落在下一个读窗口 ⇒ `s.last`
     里还没有期望文本；这里有界再读 ≤KEY_REREAD_S（追加进 `s.last`，transcript 仍是逐字节原始回显），仍未匹配
     才 FAIL，并把 `s.last` 尾部带进 FAIL 行。"""
     s.cmd(f"KEY 0x{code:02X} {ev}")
-    tail = rf"KEY 0x{code:02X} {ev} \S+ elapsed_us=\d+" + (f' seq="{re.escape(seq)}"' if seq else "")
+    tail = rf"KEY 0x{code:02X} {ev} \S+ elapsed_us=\d+" + (f' seq="{re.escape(seq)}"' if seq else "") + r"\r?$"
     name = label or f"KEY 0x{code:02X} {ev}" + (f' seq="{seq}"' if seq else "")
     if not re.search(tail, s.last, re.M):
         deadline = time.monotonic() + KEY_REREAD_S
@@ -13729,7 +13732,8 @@ def run_seq(s: Session) -> None:
        `NOT AVAILABLE IN COMPANION`（edit_rejected，UI_ERROR）。
     ⑥ 截屏：seq default（合成轨）/ drum-grid（LOCAL）/ store-draft / dialog / sound-rejected + 像素探针。
     ⑦ 还原：FM-1 经 `fm1_restore_steps` 还原鼓轨并对捕获逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、
-       Now/Late 回 Now；本地鼓步 + LEN 经 `SEQ APPLY DSTEP` / `PARAM 29` 写回并逐字核对；选中轨 / 页 / autosave 回
+       Now/Late 回 Now；本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；
+       选中轨 / 页 / autosave 回
        入口、`LIVEHASH` 入口==出口。`try/finally`：断言未过 / InjectError / 截屏复位重跑都先还原（复位后 Tab5 部分
        跳过，主循环重拍入口快照）。"""
     s.cmd("UI")
@@ -14084,6 +14088,11 @@ def run_seq(s: Session) -> None:
         s.expect(r"-> STEP track=0 step=0 CMD_TOGGLE_STEP", "③ 旧 STEP 页 TAP 格（CMD_TOGGLE_STEP）")
         (s.ok if eng_step(s, 0, step0) == before_step else s.fail)("③ 旧页的 TAP：本地 ENG STEP 不变")
         (s.ok if seq_stats(s)["enqueued"] == e else s.fail)(f"③ 旧页的步编辑不下发：enqueued 仍 {e}")
+        # 鼓格（local_based 入口）同样被拒，回显如实给出 BLOCKED——不沿用上一次 SEQ 编辑留下的 OK（评审 M6）
+        dx, dy = drum_lane_xy(0, 0)
+        s.cmd(f"TAP {dx} {dy}")
+        s.expect(r"-> STEP drum step=1 lane=1 ERR blocked mask=0x[0-9A-F]{4}", "③ 旧 STEP 页 TAP 鼓格 ⇒ ERR blocked")
+        (s.ok if seq_stats(s)["enqueued"] == e else s.fail)(f"③ 旧页的鼓格编辑不下发：enqueued 仍 {e}")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "③ 回 SEQ 页")
         seq_same(s, "③ FM-1 鼓轨未被旧页改动", mc, fm1_stepdump(s, SEQ_DRUM_TRACK))
@@ -14183,9 +14192,31 @@ def run_seq(s: Session) -> None:
         s.expect(r"^TAP miss ", "④c 对话框开着：点格 miss（模态）")
         s.cmd(f"TAP {seq_bar_xy(True, SEQ_CLEAR)[0]} {SEQ_BAR_Y}")
         s.expect(r"^TAP miss ", "④c 对话框开着：点 CLEAR miss（模态）")
+        # 键盘同样模态（评审 M4）：SEL 1（选轨）/ 空格（PLAY）/ Sym+enter（模式切换）都被吞掉。KEY 回显的 seq=
+        # 取决于上一次 KEY 打印之后的提示序号，这里只断言键码与沿，不断言行尾
+        def raw_key(code: int, ev: str, label: str) -> None:
+            s.cmd(f"KEY 0x{code:02X} {ev}")
+            s.expect(rf"^KEY 0x{code:02X} {ev} ", label)
+
+        sel0 = sync_live(s)["sel"]
+        for code in (KEY_SEL, KEY_1):
+            raw_key(code, "down", f"④c SEL+{KEY_1} down（code 0x{code:02X}）")
+        for code in (KEY_1, KEY_SEL):
+            raw_key(code, "up", f"④c SEL+1 up（code 0x{code:02X}）")
+        raw_key(KEY_SPACE, "down", "④c 空格 down")
+        raw_key(KEY_SPACE, "up", "④c 空格 up")
+        for code in (KEY_SYM, SEQ_KEY_ENTER):
+            raw_key(code, "down", f"④c Sym+enter down（code 0x{code:02X}）")
+        for code in (SEQ_KEY_ENTER, KEY_SYM):
+            raw_key(code, "up", f"④c Sym+enter up（code 0x{code:02X}）")
+        lv_dlg = sync_live(s)
+        (s.ok if lv_dlg["sel"] == sel0 and lv_dlg["playing"] == 0 else s.fail)(
+            f"④c 模态期间 SEL 1 不选轨、空格不起播：sel {sel0}→{lv_dlg['sel']} playing={lv_dlg['playing']}")
+        (s.ok if sync_mode(s)["mode"] == "companion" else s.fail)("④c 模态期间 Sym+enter 不切模式（仍 companion）")
         st18 = seq_stats(s)
         dr = sync_draft(s)
-        (s.ok if st18["enqueued"] == st17["enqueued"] and dr["mask"] == 0x08 else s.fail)("④c 模态期间不入队、草稿不变")
+        (s.ok if st18["enqueued"] == st17["enqueued"] and dr["mask"] == 0x08 and dr["late"] == 1 else s.fail)(
+            "④c 模态期间（触摸 + 键盘）不入队、草稿不变")
         seq_tap(s, cxy, rf'TAP {cxy[0]},{cxy[1]} page=20 -> SEQ dialog cancel hint="STORE: DRAFTS KEPT"', "④c TAP CANCEL")
         dr = sync_draft(s)
         (s.ok if dr["late"] == 1 and dr["mask"] == 0x08 else s.fail)(f"④c CANCEL 后：仍在 Store、草稿还在 {dr}")

@@ -9,12 +9,14 @@
 #      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
 #   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、
 #      coalesced +0；micro / fill 经 `SEQ APPLY` 立即下发；PLAY/STOP ⇒ `SYNC LIVE playing` 跟随（LIVE op 1）；旧 STEP 页 TAP 仍被拒
+#      （鼓格回显 `ERR blocked`）
 #   ④ Store：点格只进草稿（不入队、FM-1 不变、`SYNC DRAFT` = 新值）⇒ SEND ⇒ 正好 64 条 ⇒ FM-1 == 草稿；
-#      Store→Live 对话框：模态、CANCEL（触摸 + 键盘）、DISCARD、SEND ALL
+#      Store→Live 对话框：模态（触摸 + 键盘：SEL 1 / 空格 / Sym+enter 被吞）、CANCEL（触摸 + 键盘）、DISCARD、SEND ALL
 #   ⑤ 拒绝：`SEQ APPLY STEPEDIT … SPAN`（执行端未映射）⇒ applied=0、不入队、Sound 提示行 `NOT AVAILABLE IN COMPANION`
 #   ⑥ 截屏：seq default / drum-grid / store-draft / dialog / sound-rejected + 像素探针
 #   ⑦ 还原：FM-1 鼓轨经执行端 `fm1_restore_steps` 逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、Now/Late 回 Now；
-#      本地鼓轨 64 步 + LEN 写回并逐字核对；选中轨 / 页 / autosave 回入口；runner 级 LIVEHASH 入口==出口
+#      本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；选中轨 / 页 /
+#      autosave 回入口；runner 级 LIVEHASH 入口==出口
 # 用法: bash scripts/inject/seq.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
 #
 # 硬规则（spec §5）：写 FM-1 前先捕获；脚本崩溃后先按 fm1-orig-<时间戳>.txt 还原再允许任何重跑。try/finally 对断言
