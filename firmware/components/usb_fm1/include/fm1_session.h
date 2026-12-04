@@ -48,7 +48,7 @@ void fm1_session_stats_reset(void);
  *   ESP_ERR_INVALID_STATE。
  * - track_dump：TRACK_DUMP；track_mix_get：TRACK_MIX 读（只发 track，不发 level/mute——不写 FM-1）。
  * - live_status：LIVE op 0，只读状态。
- * 失败：ESP_ERR_INVALID_ARG（空出参 / track ≥ NTRK）、无链路 INVALID_STATE、超时 TIMEOUT、回复内容不符
+ * 失败（以下各请求类同）：ESP_ERR_INVALID_ARG（空出参 / track ≥ NTRK）、无链路 INVALID_STATE、超时 TIMEOUT、回复内容不符
  * （解析失败、回显的 track / op 不对）ESP_ERR_INVALID_RESPONSE；成功前 *out 不动。 */
 esp_err_t fm1_session_dump(edp_dump_t *out, TickType_t timeout);
 esp_err_t fm1_session_track_dump(uint8_t track, edp_track_dump_t *out, TickType_t timeout);
@@ -66,6 +66,41 @@ esp_err_t fm1_session_track_mix_set(uint8_t track, int16_t level, uint8_t mute, 
 esp_err_t fm1_session_preset(uint8_t engine, uint8_t preset, uint8_t *replied_engine,
                              uint8_t *replied_preset, TickType_t timeout);
 esp_err_t fm1_session_live_key(uint8_t layer, uint8_t key, uint8_t down, edp_live_t *out, TickType_t timeout);
+
+/* 步 / 锁 / 微调 / 填充 / 通用 LIVE / 备份（5D-0 Task 2）：与上面的编辑请求同一把请求互斥、同一套超时，回复的
+ * cmd 由事务层核对，回复里回显的 track / idx / step / op / 对象号 / 偏移再逐项核对，不符回 ESP_ERR_INVALID_RESPONSE；
+ * 成功前各出参不动。track ≥ NTRK、下标 > 127、空出参 ⇒ ESP_ERR_INVALID_ARG；越界的 step / idx 设备不回复 ⇒ TIMEOUT
+ * （下标上限 NSTEP 由调用方按 INFO 掌握）。写请求的值一律带读回（回复就是设备写后的读回值），读回以设备为准。
+ *  - track_step：TRACK_STEP 30（任意轨，回复回显 track）；写恒带 v5 的 lvl/hi/rat 三字节，step->idx 不用、以 idx 为准。
+ *  - drum_step：DRUM_STEP 33（鼓轨，与选中无关）；写是整步替换。
+ *  - lock_get：LOCK_GET 37 整张锁表；lock_set：LOCK_SET 38——rc 是协议层结果（0 ok / 1 越界 / 2 不可锁 / 3 无空槽），
+ *    回复到手即 ESP_OK，rc ≠ 0 不是传输失败；has_value = false 即删锁。echoed 可为 NULL（只要 rc）。
+ *  - micro / fill：读是整轨（64 字节 / pack7 位图），写是单步；clamped / as_stored 是设备钳位后的回显。
+ *  - live：通用 LIVE op（请求 = op + n 个参数，n ≤ 15；回复恒是整份状态并核对 op 回显）。live_status / live_key 是它的
+ *    包装。**op ≠ 0 会改 FM-1 的状态或触发自源 RELOAD，调用方自负**。
+ *  - bk：BK_LIST 34（拍快照；之后的 BK_GET 才有数据，rc 5 = 快照没了要重新 LIST）、BK_GET 35（count 1..256）、BK_PUT 36
+ *    三段式 begin → data* → end（commit）。PUT 各段回复 3 字节，rc 同样是协议层结果：0 ok / 1 参数 / 2 无效对象 / 3 先停歌
+ *    （项目·预置银行；设置对象在播且顺序变了）/ 4 flash / 5 无 begin 或超过 15 s。commit 成功后设备会推 RELOAD。 */
+esp_err_t fm1_session_track_step_get(uint8_t track, uint8_t idx, edp_step_t *out, TickType_t timeout);
+esp_err_t fm1_session_track_step_set(uint8_t track, uint8_t idx, const edp_step_t *step, edp_step_t *out,
+                                     TickType_t timeout);
+esp_err_t fm1_session_drum_step_get(uint8_t idx, edp_drum_step_t *out, TickType_t timeout);
+esp_err_t fm1_session_drum_step_set(uint8_t idx, const edp_drum_step_t *step, edp_drum_step_t *out,
+                                    TickType_t timeout);
+esp_err_t fm1_session_lock_get(uint8_t track, edp_lock_t *out, TickType_t timeout);
+esp_err_t fm1_session_lock_set(uint8_t track, uint8_t step, uint8_t param, bool has_value, int16_t value,
+                               uint8_t *rc, edp_lock_t *echoed, TickType_t timeout);
+esp_err_t fm1_session_micro_get(uint8_t track, edp_micro_t *out, TickType_t timeout);
+esp_err_t fm1_session_micro_set(uint8_t track, uint8_t step, int8_t nudge, int8_t *clamped, TickType_t timeout);
+esp_err_t fm1_session_fill_get(uint8_t track, edp_fill_t *out, TickType_t timeout);
+esp_err_t fm1_session_fill_set(uint8_t track, uint8_t step, uint8_t cond, uint8_t *as_stored, TickType_t timeout);
+esp_err_t fm1_session_live(uint8_t op, const uint8_t *args, size_t n, edp_live_t *reply_status, TickType_t timeout);
+esp_err_t fm1_session_bk_list(edp_bk_t *out, TickType_t timeout);
+esp_err_t fm1_session_bk_get(uint8_t obj, uint32_t off, uint16_t count, edp_bk_t *out, TickType_t timeout);
+esp_err_t fm1_session_bk_put_begin(uint8_t obj, uint32_t len, uint32_t crc, uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_bk_put_data(uint8_t obj, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
+                                  TickType_t timeout);
+esp_err_t fm1_session_bk_put_end(uint8_t obj, bool commit, uint8_t *rc, TickType_t timeout);
 /* push 订阅者：每条解析成功的 push（计入 s_stats 的那些）在 fm1_cli 任务上下文回调一次，带解码后的
  * 参数；回调里不得阻塞、不得发请求。NULL 取消。 */
 typedef void (*fm1_session_push_cb_t)(const edp_push_t *push, void *user);

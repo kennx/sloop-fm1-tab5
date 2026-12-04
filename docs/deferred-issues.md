@@ -676,17 +676,6 @@
 | **触发条件** | 5D 开始接步进/音序命令前；或用户报告「联动下 INSERT 标签不对 / 步进页点了没反应」。 |
 | **登记** | 2026-12-03（5C-3 Task 3） |
 
-## DI-80: 联动下设备钳位后的回显值不回灌快照（编辑器自身写没有 push，也没有跟进 GET）
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 5C-3 的 downlink 写由 `fm1_ctrl` 工作壳发送（`fm1_ctrl_task.c:111-112` 只把回显值拿去 ack，随后丢弃）；快照由 `fm1_sync_optimistic` 按**请求值**乐观写入（`fm1_sync.c:121/131`）。上游对编辑器自身的写不推 CHANGED/TRACK_CHANGED（`ed_w`/`ed_known`，editor.c:289-300/722），本片也没有跟进 GET。设备把越界值钳到描述符范围时（`TRACK_PARAM`/`SET` 的回复是钳位后的 v14），Tab5 会一直显示请求值，直到下一次初载 / RELOAD（console `FM1 GET` 只打印，不回灌快照）。 |
-| **影响面** | 仅联动模式的参数与全局写。常规 UI 路径几乎触不到：页面写入本来就按同一份上游描述符（`sloop_core_desc`）钳位；可见的是 console `PARAM RAW`、`SYNC ENQUE` 或设备端另有更窄的限幅（如 BPM 边界）。真值不丢——下一次重载/GET 会纠正，只是 UI 短时偏差；`STORE LIVEHASH` 与本地引擎不受影响。 |
-| **为何可延迟** | 评审结论：目前没有 UI 路径可达。修法需要「回执值 → 快照」的反馈通道（fm1_ctrl 工作壳把 ack 的回显带回快照），与 5D 的 ack 反馈/推送模型一起设计更合适，本片不临时接线。 |
-| **解决方向** | 5D：`fm1_ctrl` 的 ack 携带 `TRACK_PARAM`/`SET` 的回显值，由执行端按**入队顺序**应用为快照真值（或在编辑器起源的写之后补一次 GET，注意队列保序与合并语义）；`fm1_sync` 的乐观写在收到回执前可标注 pending（UI 弱化显示）。 |
-| **触发条件** | 5D 接参数回执 / ack 反馈时；或用户报告「联动下改了值、设备显示不同、Tab5 不更新」。 |
-| **登记** | 2026-12-03（5C-3 片评审，agent-361） |
-
 ## DI-81: 联动模式下 Sound / Mixer 页没有模式标识
 
 | 项 | 内容 |
@@ -698,3 +687,27 @@
 | **触发条件** | 5F 壳设计时；或 5D 之前再次出现「不知道在哪个模式」的反馈。 |
 | **参考** | `firmware/components/sloop_ui/src/page_device.c`（模式块）、`page_sound.c` 提示行、`docs/design/014-dual-mode-scheduling.md` §7 |
 | **登记** | 2026-12-04（用户试用反馈） |
+
+## DI-82: 5D-0 请求层的两个遗留（LIVE_OP 只放得下 3 个参数、BK PUT 沿用单请求 500ms 预算）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5D-0 Task 1–3 扩请求层时留下的两处（原第三处 `edp_step_args` 出参声明多一字节已在 5D-0 评审修复波改成 `out[12]`）：① `sync_req_t.arg[3]` 只放得下 3 个 LIVE 参数，上游 op 6（4 参）与 op 9（n + ≤8 段）暂时入不了队（会话层 `fm1_session_live` 本身支持 15 个）；② `fm1_ctrl_task.c` 对 BK PUT 各段沿用单请求 500ms 预算，Sloop Go 对 commit 给 5s 且不重试（flash 写入可能超过 500ms ⇒ nack 后重发一条已经生效过的 commit）。 |
+| **影响面** | 5D-2 的 Live 页（op 6 / op 9 映射）与 5D-3 的 SONG_SET（BK_PUT 写设置对象）；5D-1 不受影响（步 / micro / fill / lock / op 8 都在现有范围内）。写形态在真机上未执行过（5D-0 只读）。 |
+| **为何可延迟** | 5D-0 没有调用方；两处都是加宽（载荷 / 预算），不动已有的保序与合并语义。 |
+| **解决方向** | ① `arg` 扩到 8 字节或让 LIVE_OP 的参数走载荷块池（`fm1_ctrl_payload_size` 加一条长度规则）；② BK 的 `PUT_END`（commit）给独立预算（≥5s）且带 `NO_RETRY` 语义由调用方显式给。改①时同跑 `fm1-ctrl-test.sh`（载荷长度表用例）与 `usb-fm1-test.sh`。 |
+| **触发条件** | 5D-2 接 LIVE op 6 / op 9 之前；5D-3 接 BK PUT 写之前。 |
+| **参考** | `firmware/components/fm1_ctrl/include/fm1_ctrl.h` 字段表、`src/fm1_ctrl_task.c` 的 `send()` |
+| **登记** | 2026-12-04（5D-0 Task 4/5 文档登记，来自 Task 2/3 的账本遗留） |
+
+## DI-83: 步数据源的三处已知限制（自源 RELOAD 标记的 5 s 窗、单步刷新的同一步竞态、UI 重绘时整轨装载变慢）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5D-0 Task 4 的步数据区（`firmware/components/fm1_state/src/fm1_state_task.c`）有三处设计取舍：① `fm1_state_task_mark_self_reload()` 的标记只在 5 s 内有效——`SYNC HOLD` 把触发请求（5D-1 的 LIVE op 8）扣住超过 5 s 时，随后的 RELOAD push 按外源处理（整载 10 请求 + 步），不会漏、只是慢；② 单步刷新（`refresh_steps`）期间**同一步**再推一次 `STEP_CHANGED` 分辨不出来（`pending` 是位图），那一次修改要等静默 1.2 s 后的整轨对账才进快照；③ 整轨装载在空闲时约 80 ms，UI 重绘期间（工作壳优先级 3 低于 LVGL 4）约 240 ms。 |
+| **影响面** | 仅联动模式音序页（5D-1 起）的时延与瞬时一致性，数据最终都会收敛；PING 不受影响（在 `fm1_session` 任务里，装载中 ≤2 ms）。 |
+| **为何可延迟** | 三处都不丢数据：① 偏安全方向，② 有对账兜底，③ 远小于「≤ 3 s 或分批」的门限。5D-1 接页面时才知道这些时延在交互上是否可感知。 |
+| **解决方向** | ① 标记改为在触发请求的**回执**里置位（`on_sync_result` 看到 LIVE_OP ok 再 arm），与 HOLD 无关；② `pending` 位图换成每步一个序号，或 `refresh_steps` 完成后比对 `fm1_state` 里的步签名；③ 需要时把步装载放到更高的优先级做，或让 LVGL 在装载期间让出（`lv_timer` 暂停）。 |
+| **触发条件** | 5D-1 接 LIVE op 8（pattern 工具）与步编辑页之前复核①②；用户反馈「选轨 / 改步后音序页要等一下」时看③。 |
+| **参考** | `firmware-map.md` `fm1_state` 节「5D-0 Task 4 步数据区」；`docs/dev/verify/5-pd0-2026-12-04/task-5-*`（装载耗时读数） |
+| **登记** | 2026-12-04（5D-0 Task 4/5） |

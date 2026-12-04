@@ -337,6 +337,476 @@ static void test_push_args(void)
     ASSERT(!edp_push_parse(NULL, &p) && !edp_push_parse(f, NULL));
 }
 
+/* ---- 5D-0 Task 1：步 / 锁 / 微调 / 填充 / 备份的解析与构造。帧按上游 editor.c 手工构造：ED_STEP_GET/ED_STEP_SET
+ * （ed_step_out :219、ed_step_in :251）、ED_TRACK_STEP（:1015）、ED_DRUM_STEP（:1030）、ED_LOCK_GET/ED_LOCK_SET
+ * （:1082-1131）、ED_MICRO_*（:1133-1154）、ED_FILL_*（:1157-1177）、ed_backup（:568-655）；歌曲顺序的 36 字节取
+ * project.c persist_t 的 _Static_assert（arrangement 在偏移 48）。真机原始回复另见
+ * docs/dev/verify/5-pd0-2026-12-04/task-0-measure.log。 */
+
+static void test_step(void)
+{ /* STEP_GET 回复 = idx, n, note0..3, time, flags, vel, lvl, hi, rat（12 字节：v5 三字节恒在）；作用于选中轨 */
+    uint8_t a[12 + 1] = {0};
+    edp_step_t s, keep;
+    edp_frame_t *f;
+    a[0] = 17; a[1] = 2; a[2] = 60; a[3] = 64;             /* 两个音：C4 / E4 */
+    a[6] = EDP_ST_TIE; a[7] = 3; a[8] = 100;
+    a[9] = 0x05; a[10] = 0x02; a[11] = 0x02;                /* hi = 2：只有 rat 借位（rat 位 7 在 hi 的位 1；lvl 位 7 在位 0） */
+    f = mk_frame(EDP_CMD_STEP_GET, a, sizeof a);            /* argc 13 = 12 + 1 字节多余 */
+    memset(&s, 0xAA, sizeof s);
+    ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_GET && s.idx == 17 && !s.has_track && s.track == 0);
+    ASSERT(s.n == 2 && s.note[0] == 60 && s.note[1] == 64 && s.note[2] == 0 && s.note[3] == 0);
+    ASSERT(s.time == EDP_ST_TIE && s.flags == 3 && s.vel == 100);
+    ASSERT(s.lvl == 0x05 && s.rat == 0x82);
+    f->argc = 12; ASSERT(edp_step_parse(f, &s));
+    f->argc = 11; keep = s; ASSERT(!edp_step_parse(f, &s) && memcmp(&s, &keep, sizeof s) == 0);   /* 截断：输出不动 */
+    f->argc = 12; f->cmd = EDP_CMD_DRUM_STEP; ASSERT(!edp_step_parse(f, &s));                      /* 错 cmd */
+    f->cmd = EDP_CMD_STEP_SET; ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_SET);        /* 写后读回同形 */
+    ASSERT(!edp_step_parse(NULL, &s) && !edp_step_parse(f, NULL));
+    /* 四音、力度 127、全部 HARD / x4 */
+    static const uint8_t four[12] = {0, 4, 36, 48, 60, 127, EDP_ST_NOTE, EDP_SF_ACCENT, 127, 0x7F, 3, 0x7F};
+    f = mk_frame(EDP_CMD_STEP_GET, four, sizeof four);
+    ASSERT(edp_step_parse(f, &s) && s.idx == 0 && s.n == 4 && s.note[3] == 127 && s.time == EDP_ST_NOTE &&
+           s.flags == EDP_SF_ACCENT && s.vel == 127 && s.lvl == 0xFF && s.rat == 0xFF);
+    /* 反向不对称：hi = 1，只有 lvl 借位 */
+    static const uint8_t lv7[12] = {2, 1, 60, 0, 0, 0, EDP_ST_NOTE, 0, 96, 0x7F, 1, 0x7F};
+    f = mk_frame(EDP_CMD_STEP_GET, lv7, sizeof lv7);
+    ASSERT(edp_step_parse(f, &s) && s.lvl == 0xFF && s.rat == 0x7F);
+    /* 空步（REST）；原值不钳位：n / time / flags 越域照样照抄 */
+    static const uint8_t rest[12] = {63, 0, 0, 0, 0, 0, EDP_ST_REST, 0, 0, 0, 0, 0};
+    f = mk_frame(EDP_CMD_STEP_GET, rest, sizeof rest);
+    ASSERT(edp_step_parse(f, &s) && s.idx == 63 && s.n == 0 && s.time == EDP_ST_REST && s.lvl == 0 && s.rat == 0);
+    static const uint8_t odd[12] = {1, 7, 0, 0, 0, 0, 9, 0x7F, 0x7F, 0, 0, 0};   /* 帧内字节本就 ≤ 0x7F */
+    f = mk_frame(EDP_CMD_STEP_GET, odd, sizeof odd);
+    ASSERT(edp_step_parse(f, &s) && s.n == 7 && s.time == 9 && s.flags == 0x7F && s.vel == 127);
+}
+
+static void test_track_step(void)
+{ /* TRACK_STEP 回复在 STEP 形状前多一个 track 回显 */
+    uint8_t a[13 + 1] = {3, 17, 1, 60, 0, 0, 0, EDP_ST_NOTE, EDP_SF_SLIDE, 110, 0, 0, 0, 9};
+    edp_step_t s;
+    edp_frame_t *f = mk_frame(EDP_CMD_TRACK_STEP, a, sizeof a);
+    ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_TRACK_STEP && s.has_track && s.track == 3 && s.idx == 17);
+    ASSERT(s.n == 1 && s.note[0] == 60 && s.time == EDP_ST_NOTE && s.flags == EDP_SF_SLIDE && s.vel == 110);
+    f->argc = 13; ASSERT(edp_step_parse(f, &s));
+    f->argc = 12; ASSERT(!edp_step_parse(f, &s));              /* 按 30 的 12 字节是截断 */
+    f->cmd = EDP_CMD_STEP_GET; f->argc = 13;                   /* 同样的字节按 6 读：idx 3、无 track，尾字节多余 */
+    ASSERT(edp_step_parse(f, &s) && !s.has_track && s.idx == 3 && s.n == 17);
+    f->cmd = EDP_CMD_STEP_CHANGED; ASSERT(!edp_step_parse(f, &s));
+}
+
+static void test_step_args(void)
+{ /* STEP_SET 请求 = idx, n, note0..3, time, flags, vel[, lvl, hi, rat]；上游 ed_step_in 的钳位先在构造侧做好 */
+    edp_step_t s, back;
+    uint8_t a[13], t[14], raw[6 + EDP_ARGS_MAX];   /* t：track 字节 + 12 字节步参数 */
+    edp_frame_t fr;
+    memset(&s, 0, sizeof s);
+    s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+    s.lvl = 0x85; s.rat = 0x02;                               /* 只有 lvl 借位 ⇒ hi = 1 */
+    static const uint8_t want[12] = {5, 4, 0x60, 64, 0, 0, EDP_ST_REST, 3, 0x7F, 0x05, 0x01, 0x02};
+    size_t n = edp_step_args(&s, true, a);
+    ASSERT(n == 12 && memcmp(a, want, 12) == 0);
+    n = edp_step_args(&s, false, a);                           /* 不带 v5 三字节：设备把该步 lvl/rat 清 0 */
+    ASSERT(n == 9 && memcmp(a, want, 9) == 0);
+    ASSERT(edp_step_args(NULL, true, a) == 0);
+    /* 往返：构造 → 帧 → 解析 == 原值；TRACK_STEP 的 track 写在前面 */
+    t[0] = 2; n = edp_step_args(&s, true, t + 1);
+    ASSERT(edp_frame_build(EDP_CMD_TRACK_STEP, t, n + 1, raw, sizeof raw) != 0);
+    ASSERT(edp_frame_parse(raw, 6 + n + 1, &fr) && edp_step_parse(&fr, &back));
+    ASSERT(back.cmd == EDP_CMD_TRACK_STEP && back.has_track && back.track == 2 && back.idx == 5);
+    ASSERT(back.n == 4 && back.note[0] == 0x60 && back.note[1] == 64 && back.time == EDP_ST_REST && back.flags == 3);
+    ASSERT(back.vel == 0x7F && back.lvl == 0x85 && back.rat == 0x02);
+    s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+    n = edp_step_args(&s, true, a);
+    ASSERT(edp_frame_build(EDP_CMD_STEP_SET, a, n, raw, sizeof raw) != 0);
+    ASSERT(edp_frame_parse(raw, 6 + n, &fr) && edp_step_parse(&fr, &back) && back.cmd == EDP_CMD_STEP_SET);
+    ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+}
+
+static void test_drum_step(void)
+{ /* DRUM_STEP 回复 = idx, on（16 位：3 × 7 位，第 3 字节只有低 2 位）, lvl（5）, rat（5）：lane l 在位 2l..2l+1 */
+    uint8_t a[14 + 1] = {0};
+    edp_drum_step_t d, keep;
+    edp_frame_t *f;
+    uint32_t lv = 0, rt = 0;
+    for (int l = 0; l < 16; l++) {
+        lv |= (uint32_t)(l % 4) << (2 * l);
+        rt |= (uint32_t)((l + 1) % 4) << (2 * l);
+    }
+    a[0] = 63; a[1] = 0x7F; a[2] = 0x7F; a[3] = 3;            /* on = 0xFFFF */
+    edp_u35_enc(lv, a + 4);
+    edp_u35_enc(rt, a + 9);
+    f = mk_frame(EDP_CMD_DRUM_STEP, a, sizeof a);             /* argc 15 = 14 + 1 字节多余 */
+    memset(&d, 0xAA, sizeof d);
+    ASSERT(edp_drum_step_parse(f, &d) && d.idx == 63 && d.on == 0xFFFF && d.lvl == lv && d.rat == rt);
+    for (int l = 0; l < 16; l++) {
+        ASSERT(edp_drum_lvl(&d, l) == (uint32_t)(l % 4) && edp_drum_rat(&d, l) == (uint32_t)((l + 1) % 4));
+    }
+    f->argc = 14; ASSERT(edp_drum_step_parse(f, &d));
+    f->argc = 13; keep = d; ASSERT(!edp_drum_step_parse(f, &d) && memcmp(&d, &keep, sizeof d) == 0);
+    f->argc = 14; f->cmd = EDP_CMD_STEP_SET; ASSERT(!edp_drum_step_parse(f, &d));
+    ASSERT(!edp_drum_step_parse(NULL, &d) && !edp_drum_step_parse(f, NULL));
+    /* 字面量：on = 0x8001（lane 0 与 15）；lane 15 HARD → lvl 的第 5 字节 0x0C；lane 12 x2 → rat 的第 4 字节 8 */
+    static const uint8_t lit[15] = {9, 0x01, 0x00, 0x02, 0, 0, 0, 0, 0x0C, 0, 0, 0, 8, 0, 77};
+    f = mk_frame(EDP_CMD_DRUM_STEP, lit, sizeof lit);
+    ASSERT(edp_drum_step_parse(f, &d) && d.idx == 9 && d.on == 0x8001);
+    ASSERT(edp_drum_lvl(&d, 15) == EDP_LV_HARD && edp_drum_lvl(&d, 0) == EDP_LV_NORM);
+    ASSERT(edp_drum_rat(&d, 12) == 1 && edp_drum_rat(&d, 15) == 0);
+    static const uint8_t empty[14] = {0};                     /* 空步 */
+    f = mk_frame(EDP_CMD_DRUM_STEP, empty, sizeof empty);
+    ASSERT(edp_drum_step_parse(f, &d) && d.idx == 0 && d.on == 0 && d.lvl == 0 && d.rat == 0);
+}
+
+static void test_drum_step_args(void)
+{ /* DRUM_STEP 写请求 = idx, on 3, lvl 5, rat 5（整步替换）；关着的 lane 设备读回 0 */
+    edp_drum_step_t d, back;
+    uint8_t a[14], raw[6 + EDP_ARGS_MAX];
+    edp_frame_t fr;
+    memset(&d, 0, sizeof d);
+    d.idx = 9; d.on = 0x8001; d.lvl = 3u << 30; d.rat = 1u << 24;
+    static const uint8_t want[14] = {9, 0x01, 0x00, 0x02, 0, 0, 0, 0, 0x0C, 0, 0, 0, 8, 0};
+    memset(a, 0xAA, sizeof a);                                /* 先下毒：没写到的字节不会被 0 蒙混 */
+    edp_drum_step_args(&d, a);
+    ASSERT(memcmp(a, want, 14) == 0);
+    d.on = 0xB6DB; d.lvl = 0xE4E4E4E4u; d.rat = 0x4E4E4E4Eu;    /* 全 16 lane 各异的 lvl / rat */
+    edp_drum_step_args(&d, a);
+    ASSERT(edp_frame_build(EDP_CMD_DRUM_STEP, a, 14, raw, sizeof raw) == 20);
+    ASSERT(edp_frame_parse(raw, 20, &fr) && edp_drum_step_parse(&fr, &back));
+    ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+    for (int l = 0; l < 16; l++) {
+        ASSERT(edp_drum_lvl(&back, l) == edp_drum_lvl(&d, l) && edp_drum_rat(&back, l) == edp_drum_rat(&d, l));
+    }
+}
+
+static void test_lock_get(void)
+{ /* LOCK_GET 回复 = track, n, n × (step, param, v14)：整张锁表（无序），n ≤ 24 */
+    uint8_t a[2 + 4 * (EDP_NLOCK_MAX + 1)] = {0};
+    edp_lock_t l, keep;
+    edp_frame_t *f;
+    a[0] = 2; a[1] = 2; a[2] = 17; a[3] = 39; edp_v14_enc(-64, a + 4);
+    a[6] = 63; a[7] = 50; edp_v14_enc(8191, a + 8);
+    f = mk_frame(EDP_CMD_LOCK_GET, a, 10 + 1);                /* argc 11 = 10 + 1 字节多余 */
+    memset(&l, 0xAA, sizeof l);
+    ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_GET && l.track == 2 && l.n == 2);
+    ASSERT(l.lock[0].step == 17 && l.lock[0].param == 39 && l.lock[0].val == -64);
+    ASSERT(l.lock[1].step == 63 && l.lock[1].param == 50 && l.lock[1].val == 8191);
+    ASSERT(l.step == 0 && l.param == 0 && l.rc == 0 && !l.has && l.val == 0);    /* SET 字段清零 */
+    f->argc = 10; ASSERT(edp_lock_parse(f, &l));
+    f->argc = 9; keep = l; ASSERT(!edp_lock_parse(f, &l) && memcmp(&l, &keep, sizeof l) == 0);
+    a[1] = 0; f = mk_frame(EDP_CMD_LOCK_GET, a, 2);           /* 无锁 */
+    ASSERT(edp_lock_parse(f, &l) && l.n == 0);
+    a[1] = EDP_NLOCK_MAX;                                     /* 满表 24 */
+    for (int i = 0; i < EDP_NLOCK_MAX; i++) {
+        a[2 + 4 * i] = (uint8_t)i; a[3 + 4 * i] = (uint8_t)i; edp_v14_enc((int16_t)(i * 10), a + 4 + 4 * i);
+    }
+    f = mk_frame(EDP_CMD_LOCK_GET, a, 2 + 4 * EDP_NLOCK_MAX);
+    ASSERT(edp_lock_parse(f, &l) && l.n == EDP_NLOCK_MAX && l.lock[23].step == 23 && l.lock[23].val == 230);
+    f->argc = 2 + 4 * EDP_NLOCK_MAX - 1; ASSERT(!edp_lock_parse(f, &l));     /* 少最后一个 v14 高字节 */
+    a[2 + 4 * EDP_NLOCK_MAX] = 64; a[3 + 4 * EDP_NLOCK_MAX] = 71;
+    a[1] = EDP_NLOCK_MAX + 1;                                   /* 25 项、帧长也给足：只因 n 超 NLOCK 拒绝 */
+    f = mk_frame(EDP_CMD_LOCK_GET, a, sizeof a);
+    ASSERT(f->argc == 102 && !edp_lock_parse(f, &l));
+    f->argc = 1; ASSERT(!edp_lock_parse(f, &l));
+    ASSERT(!edp_lock_parse(NULL, &l) && !edp_lock_parse(f, NULL));
+}
+
+static void test_lock_set(void)
+{ /* LOCK_SET 回复 = track, step, param, rc, has, v14；请求 = track, step, param[, v14]（无值 = 删锁） */
+    uint8_t a[8] = {1, 17, 39, 0, 1, 0, 0, 9}, g[5];
+    memset(g, 0xAA, sizeof g);                              /* 构造前下毒：没写到的字节不会被 0 蒙混 */
+    edp_lock_t l;
+    edp_frame_t *f;
+    edp_v14_enc(100, a + 5);
+    f = mk_frame(EDP_CMD_LOCK_SET, a, sizeof a);              /* argc 8 = 7 + 1 字节多余 */
+    memset(&l, 0xAA, sizeof l);
+    ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_SET && l.track == 1 && l.step == 17 && l.param == 39);
+    ASSERT(l.rc == 0 && l.has && l.val == 100 && l.n == 0);
+    f->argc = 7; ASSERT(edp_lock_parse(f, &l));
+    f->argc = 6; ASSERT(!edp_lock_parse(f, &l));
+    f->argc = 7; f->cmd = EDP_CMD_PING; ASSERT(!edp_lock_parse(f, &l));
+    ASSERT(!edp_lock_parse(NULL, &l) && !edp_lock_parse(f, NULL));
+    /* rc 1（step ≥ NSTEP / param ≥ P_COUNT）：设备不查锁 ⇒ has 0、值 0 */
+    static const uint8_t r1[7] = {1, 64, 39, 1, 0, 0, 0x40};              /* 无锁：v14(0) = 00 40 */
+    f = mk_frame(EDP_CMD_LOCK_SET, r1, sizeof r1);
+    ASSERT(edp_lock_parse(f, &l) && l.rc == 1 && l.step == 64 && !l.has && l.val == 0);
+    /* rc 2（参数不可锁）：此时步合法，设备仍回报该 (step, param) 现有的锁 */
+    static const uint8_t r2[7] = {1, 17, 17, 2, 1, 0x40, 0x3F};
+    f = mk_frame(EDP_CMD_LOCK_SET, r2, sizeof r2);
+    ASSERT(edp_lock_parse(f, &l) && l.rc == 2 && l.has && l.val == -64);
+    /* rc 3（无空槽）与删锁后的 rc 0 / has 0 */
+    static const uint8_t r3[7] = {1, 17, 39, 3, 0, 0, 0x40};
+    f = mk_frame(EDP_CMD_LOCK_SET, r3, sizeof r3);
+    ASSERT(edp_lock_parse(f, &l) && l.rc == 3 && !l.has && l.val == 0);
+    static const uint8_t r0[7] = {1, 17, 39, 0, 0, 0, 0x40};
+    f = mk_frame(EDP_CMD_LOCK_SET, r0, sizeof r0);
+    ASSERT(edp_lock_parse(f, &l) && l.rc == 0 && !l.has && l.val == 0);
+    /* 构造：带值 5 字节；删锁 3 字节 */
+    size_t n = edp_lock_args(1, 17, 39, true, -64, g);
+    ASSERT(n == 5 && g[0] == 1 && g[1] == 17 && g[2] == 39 && g[3] == 0x40 && g[4] == 0x3F);
+    n = edp_lock_args(1, 17, 39, false, 100, g);
+    ASSERT(n == 3 && g[0] == 1 && g[1] == 17 && g[2] == 39);
+    ASSERT(edp_lock_args(1, 17, 39, true, -64, NULL) == 0);
+}
+
+static void test_micro(void)
+{ /* MICRO_GET 回复 = track + 64 × (nudge + 64)；MICRO_SET 回复 = track, step, nudge + 64（钳位后） */
+    uint8_t a[1 + EDP_NSTEP_MAX + 1] = {0}, s[4] = {3, 17, 95, 9}, g[3];
+    edp_micro_t m, keep;
+    edp_frame_t *f;
+    a[0] = 3;
+    for (int i = 0; i < EDP_NSTEP_MAX; i++) a[1 + i] = 64;
+    a[1] = 32; a[2] = 95; a[63] = 0; a[64] = 127;            /* 步 0 = −32、步 1 = 31、步 62 = −64、步 63 = 63（越域值原样，不钳） */
+    f = mk_frame(EDP_CMD_MICRO_GET, a, sizeof a);            /* argc 66 = 65 + 1 字节多余 */
+    memset(&m, 0xAA, sizeof m);
+    ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_GET && m.track == 3);
+    ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[32] == 0);
+    ASSERT(m.all[62] == -64 && m.all[63] == 63);
+    ASSERT(m.step == 0 && m.nudge == 0);                     /* SET 字段清零 */
+    f->argc = 65; ASSERT(edp_micro_parse(f, &m));
+    f->argc = 64; keep = m; ASSERT(!edp_micro_parse(f, &m) && memcmp(&m, &keep, sizeof m) == 0);
+    f = mk_frame(EDP_CMD_MICRO_SET, s, sizeof s);
+    ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.track == 3 && m.step == 17 && m.nudge == 31 && m.all[0] == 0);
+    s[2] = 32; f = mk_frame(EDP_CMD_MICRO_SET, s, 3);
+    ASSERT(edp_micro_parse(f, &m) && m.nudge == -32);
+    f->argc = 2; ASSERT(!edp_micro_parse(f, &m));
+    f->argc = 3; f->cmd = EDP_CMD_PING; ASSERT(!edp_micro_parse(f, &m));
+    ASSERT(!edp_micro_parse(NULL, &m) && !edp_micro_parse(f, NULL));
+    /* 构造：nudge 钳到 −32..31 再 + 64 */
+    memset(g, 0xAA, sizeof g);                              /* 构造前下毒 */
+    edp_micro_args(3, 17, -32, g); ASSERT(g[0] == 3 && g[1] == 17 && g[2] == 32);
+    edp_micro_args(3, 17, 31, g);  ASSERT(g[2] == 95);
+    edp_micro_args(3, 17, 0, g);   ASSERT(g[2] == 64);
+    edp_micro_args(3, 17, 40, g);  ASSERT(g[2] == 95);
+    edp_micro_args(3, 17, -64, g); ASSERT(g[2] == 32);
+    edp_micro_args(3, 17, -5, g);
+    f = mk_frame(EDP_CMD_MICRO_SET, g, 3);
+    ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.step == 17 && m.nudge == -5);
+}
+
+static void test_fill(void)
+{ /* FILL_GET 回复 = track + pack7(16 字节) = 19 字节；FILL_SET 回复 = track, step, cond（as stored） */
+    uint8_t raw[EDP_FILL_BYTES], a[1 + 19 + 1] = {0}, packed[19], s[3] = {1, 63, 2}, g[3];
+    edp_fill_t fl, keep;
+    edp_frame_t *f;
+    for (int i = 0; i < EDP_FILL_BYTES; i++) raw[i] = (uint8_t)(0x1B + i);   /* 借 bit 7：高位字节非零 */
+    raw[0] = 0xAA; raw[1] = 0xE4;                                /* 步 0..3 全 NOFILL；步 4..7 = NORM/FILL/NOFILL/3 */
+    a[0] = 1;
+    ASSERT(edp_pack7_pack(raw, EDP_FILL_BYTES, packed, sizeof packed) == 19);
+    memcpy(a + 1, packed, 19);
+    f = mk_frame(EDP_CMD_FILL_GET, a, sizeof a);               /* argc 21 = 20 + 1 字节多余 */
+    memset(&fl, 0xAA, sizeof fl);
+    ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_GET && fl.track == 1 && memcmp(fl.raw, raw, EDP_FILL_BYTES) == 0);
+    for (int i = 0; i < 4; i++) ASSERT(edp_fill_cond(&fl, i) == EDP_FC_NOFILL);
+    ASSERT(edp_fill_cond(&fl, 4) == EDP_FC_NORM && edp_fill_cond(&fl, 5) == EDP_FC_FILL);
+    ASSERT(edp_fill_cond(&fl, 6) == EDP_FC_NOFILL && edp_fill_cond(&fl, 7) == 3);     /* 3 原值（上游按 NORM 播） */
+    ASSERT(edp_fill_cond(&fl, 8) == EDP_FC_FILL && edp_fill_cond(&fl, 60) == EDP_FC_NOFILL);
+    ASSERT(fl.step == 0 && fl.cond == 0);                      /* SET 字段清零 */
+    f->argc = 20; ASSERT(edp_fill_parse(f, &fl));
+    f->argc = 19; keep = fl; ASSERT(!edp_fill_parse(f, &fl) && memcmp(&fl, &keep, sizeof fl) == 0);
+    f = mk_frame(EDP_CMD_FILL_SET, s, 3);
+    ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.track == 1 && fl.step == 63 && fl.cond == 2);
+    ASSERT(fl.raw[0] == 0);
+    f->argc = 2; ASSERT(!edp_fill_parse(f, &fl));
+    f->argc = 3; f->cmd = EDP_CMD_PING; ASSERT(!edp_fill_parse(f, &fl));
+    ASSERT(!edp_fill_parse(NULL, &fl) && !edp_fill_parse(f, NULL));
+    /* 构造：cond % 3（上游 step_fill_set 写 v % 3：3 = NORM） */
+    memset(g, 0xAA, sizeof g);
+    edp_fill_args(1, 63, 2, g); ASSERT(g[0] == 1 && g[1] == 63 && g[2] == 2);
+    edp_fill_args(1, 5, 3, g);  ASSERT(g[2] == 0);
+    edp_fill_args(1, 5, 4, g);  ASSERT(g[2] == 1);
+    edp_fill_args(1, 5, 5, g);  ASSERT(g[2] == 2);
+    edp_fill_args(1, 5, 0xFF, g); ASSERT(g[2] == 0);
+    /* 往返：构造 → 帧 → 解析 */
+    edp_fill_args(1, 5, 1, g);
+    f = mk_frame(EDP_CMD_FILL_SET, g, 3);
+    ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.step == 5 && fl.cond == EDP_FC_FILL);
+}
+
+static void test_bk(void)
+{ /* BK_LIST = rc, count, count × (id, len u35, crc u35)；BK_GET = id, rc, off u35, count 2×7, pack7；BK_PUT = op, id, rc */
+    uint8_t a[2 + 11 * EDP_BK_OBJ_MAX] = {0}, g[8], p[12], chunk[300], dat[7 + EDP_BK_CHUNK_MAX + 37];
+    uint8_t r[9 + 43 + 1] = {0}, pr[3] = {2, 1, 0};
+    edp_bk_t b, keep;
+    edp_frame_t *f;
+    size_t n;
+    for (int i = 0; i < 300; i++) chunk[i] = (uint8_t)(i * 7 + 0x80);     /* 借 bit 7 */
+    /* BK_LIST：rc 0，两项（1 = 设置 88 字节；8 = FM6 银行 3816 字节） */
+    a[0] = 0; a[1] = 2; a[2] = 1; edp_u35_enc(88, a + 3); edp_u35_enc(0xDEADBEEFu, a + 8);
+    a[13] = 8; edp_u35_enc(3816, a + 14); edp_u35_enc(0x12345678u, a + 19);
+    f = mk_frame(EDP_CMD_BK_LIST, a, 24 + 1);                 /* argc 25 = 24 + 1 字节多余 */
+    memset(&b, 0xAA, sizeof b);
+    ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_LIST && b.list.rc == 0 && b.list.count == 2);
+    ASSERT(b.list.obj[0].id == 1 && b.list.obj[0].len == 88 && b.list.obj[0].crc == 0xDEADBEEFu);
+    ASSERT(b.list.obj[1].id == 8 && b.list.obj[1].len == 3816 && b.list.obj[1].crc == 0x12345678u);
+    f->argc = 24; ASSERT(edp_bk_parse(f, &b));
+    f->argc = 23; keep = b; ASSERT(!edp_bk_parse(f, &b) && memcmp(&b, &keep, sizeof b) == 0);
+    /* rc 4（无 flash）：count 0、无对象 */
+    a[0] = 4; a[1] = 0; f = mk_frame(EDP_CMD_BK_LIST, a, 2);
+    ASSERT(edp_bk_parse(f, &b) && b.list.rc == 4 && b.list.count == 0);
+    /* 满表 16 项；17 项放不进 */
+    a[0] = 0; a[1] = EDP_BK_OBJ_MAX;
+    for (int i = 0; i < EDP_BK_OBJ_MAX; i++) {
+        a[2 + 11 * i] = (uint8_t)i; edp_u35_enc((uint32_t)i * 100u, a + 3 + 11 * i); edp_u35_enc(0u, a + 8 + 11 * i);
+    }
+    f = mk_frame(EDP_CMD_BK_LIST, a, 2 + 11 * EDP_BK_OBJ_MAX);
+    ASSERT(edp_bk_parse(f, &b) && b.list.count == EDP_BK_OBJ_MAX && b.list.obj[15].id == 15 && b.list.obj[15].len == 1500);
+    f->argc = 2 + 11 * EDP_BK_OBJ_MAX - 1; ASSERT(!edp_bk_parse(f, &b));    /* 少一个字节 */
+    {
+        static uint8_t many[2 + 11 * (EDP_BK_OBJ_MAX + 1)];   /* 17 项、帧长给足：只因超 EDP_BK_OBJ_MAX 拒绝 */
+        many[1] = EDP_BK_OBJ_MAX + 1;
+        f = mk_frame(EDP_CMD_BK_LIST, many, sizeof many);
+        ASSERT(f->argc == 2 + 11 * (EDP_BK_OBJ_MAX + 1) && !edp_bk_parse(f, &b));
+    }
+    f->argc = 1; ASSERT(!edp_bk_parse(f, &b));
+    ASSERT(!edp_bk_parse(NULL, &b) && !edp_bk_parse(f, NULL));
+    /* BK_GET 请求：id, off u35（256 = 2 << 7）, count 2×7 */
+    memset(g, 0xAA, sizeof g);
+    edp_bk_get_args(1, 256, 36, g);
+    static const uint8_t wget[8] = {1, 0, 2, 0, 0, 0, 36, 0};
+    ASSERT(memcmp(g, wget, 8) == 0);
+    edp_bk_get_args(1, 0, 256, g);                            /* count 的第 2 个 7 位字节 */
+    ASSERT(g[1] == 0 && g[6] == 0x00 && g[7] == 0x02);
+    /* BK_PUT begin：op 0, id, len u35, crc u35（0x12345678 → 78 2C 51 11 01） */
+    memset(p, 0xAA, sizeof p);
+    edp_bk_put_begin_args(1, 88, 0x12345678u, p);
+    static const uint8_t wbegin[12] = {0, 1, 88, 0, 0, 0, 0, 0x78, 0x2C, 0x51, 0x11, 0x01};
+    ASSERT(memcmp(p, wbegin, 12) == 0);
+    /* BK_PUT data：op 1, id, off u35, pack7(36 字节) = 42 字节 → 49 */
+    n = edp_bk_put_data_args(1, 256, chunk, 36, dat, sizeof dat);
+    ASSERT(n == 49 && dat[0] == 1 && dat[1] == 1 && dat[2] == 0 && dat[3] == 2 && dat[4] == 0 && dat[5] == 0 && dat[6] == 0);
+    ASSERT(dat[7] == 0x7F && (dat[8] & 0x7Fu) == 0 && (dat[9] & 0x7Fu) == 7);  /* 首组 7 字节都借位 ⇒ 高位字节 0x7F；数据字节去 bit7 */
+    ASSERT(edp_bk_put_data_args(1, 0, chunk, EDP_BK_CHUNK_MAX + 1, dat, sizeof dat) == 0);     /* 超 256 */
+    {
+        static uint8_t room[7 + EDP_BK_CHUNK_MAX + 1 + 38];    /* 容量给足：超 256 仍被协议上限拒绝 */
+        ASSERT(edp_bk_put_data_args(1, 0, chunk, EDP_BK_CHUNK_MAX + 1, room, sizeof room) == 0);
+    }
+    ASSERT(edp_bk_put_data_args(1, 0, chunk, 36, dat, 20) == 0);                              /* 容量不足 */
+    ASSERT(edp_bk_put_data_args(1, 0, NULL, 36, dat, sizeof dat) == 0);
+    n = edp_bk_put_data_args(1, 0, chunk, EDP_BK_CHUNK_MAX, dat, sizeof dat);                 /* 256 字节 = 293 */
+    ASSERT(n == 300 && dat[7] == 0x7F);
+    /* BK_PUT commit / abort */
+    memset(g, 0xAA, sizeof g);
+    edp_bk_put_end_args(2, 1, g); ASSERT(g[0] == 2 && g[1] == 1);
+    edp_bk_put_end_args(3, 1, g); ASSERT(g[0] == 3 && g[1] == 1);
+    /* BK_GET 回复：id, rc, off u35, count, pack7 data —— 用上面 data 请求里的 pack7 段当数据 */
+    edp_bk_put_data_args(1, 256, chunk, 36, dat, sizeof dat);
+    r[0] = 1; r[1] = 0; edp_u35_enc(256, r + 2); r[7] = 36; r[8] = 0;
+    memcpy(r + 9, dat + 7, 42);
+    f = mk_frame(EDP_CMD_BK_GET, r, sizeof r);                /* argc 52 = 51 + 1 字节多余 */
+    memset(&b, 0xAA, sizeof b);
+    ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_GET && b.get.id == 1 && b.get.rc == 0);
+    ASSERT(b.get.off == 256 && b.get.count == 36 && b.get.data_len == 36 && memcmp(b.get.data, chunk, 36) == 0);
+    ASSERT(b.list.count == 0 && b.put.rc == 0);
+    f->argc = 51; ASSERT(edp_bk_parse(f, &b));
+    f->argc = 50; keep = b; ASSERT(!edp_bk_parse(f, &b) && memcmp(&b, &keep, sizeof b) == 0);
+    /* rc ≠ 0：设备把 count 发 0、不带数据（5 = 快照没了，先 LIST） */
+    static const uint8_t r5[9] = {1, 5, 0, 2, 0, 0, 0, 0, 0};
+    f = mk_frame(EDP_CMD_BK_GET, r5, sizeof r5);
+    ASSERT(edp_bk_parse(f, &b) && b.get.rc == 5 && b.get.off == 256 && b.get.count == 0 && b.get.data_len == 0);
+    f->argc = 8; ASSERT(!edp_bk_parse(f, &b));
+    r[0] = 1; r[1] = 5; edp_u35_enc(256, r + 2); r[7] = 36; r[8] = 0;   /* rc ≠ 0 却带着 count 与数据（r+9 仍是上面的 pack7）：一律不理 */
+    f = mk_frame(EDP_CMD_BK_GET, r, sizeof r);
+    ASSERT(edp_bk_parse(f, &b) && b.get.rc == 5 && b.get.count == 0 && b.get.data_len == 0 && b.get.data[0] == 0);
+    {
+        static uint8_t big[9 + EDP_BK_CHUNK_MAX + 1 + 37];    /* 设备声称 257 字节且帧长给足：count 超上限 ⇒ false */
+        big[0] = 1; big[7] = 0x01; big[8] = 0x02;
+        f = mk_frame(EDP_CMD_BK_GET, big, sizeof big);
+        ASSERT(!edp_bk_parse(f, &b));
+    }
+    /* BK_PUT 回复：op, id, rc（2 = 无效对象 / 歌曲顺序；3 = 先停歌） */
+    f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr);
+    ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_PUT && b.put.op == 2 && b.put.id == 1 && b.put.rc == 0);
+    pr[2] = 2; f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr); ASSERT(edp_bk_parse(f, &b) && b.put.rc == 2);
+    pr[2] = 3; f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr); ASSERT(edp_bk_parse(f, &b) && b.put.rc == 3);
+    pr[2] = 5; f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr); ASSERT(edp_bk_parse(f, &b) && b.put.rc == 5);
+    f->argc = 2; ASSERT(!edp_bk_parse(f, &b));
+    f->argc = 3; f->cmd = EDP_CMD_PING; ASSERT(!edp_bk_parse(f, &b));
+    ASSERT(!edp_bk_parse(NULL, &b) && !edp_bk_parse(f, NULL));
+}
+
+static void test_bk_song(void)
+{ /* 设置对象（id 1）字节 48..83 = arr_config_t：count, loop, 2 保留, 16 × {section, bars}（project.c _Static_assert） */
+    uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
+    edp_bk_song_t song, back;
+    obj[0] = 0x33; obj[1] = 0x52; obj[2] = 0x45; obj[3] = 0x50;      /* "PER3" 小端 */
+    obj[EDP_BK_SONG_OFF] = 3; obj[EDP_BK_SONG_OFF + 1] = 1;
+    obj[EDP_BK_SONG_OFF + 2] = 7; obj[EDP_BK_SONG_OFF + 3] = 9;      /* 保留字节：解包忽略 */
+    for (int i = 0; i < EDP_ARR_STEPS; i++) {
+        obj[EDP_BK_SONG_OFF + 4 + 2 * i] = (uint8_t)(i % 4);
+        obj[EDP_BK_SONG_OFF + 5 + 2 * i] = (uint8_t)(i + 1);
+    }
+    memset(&song, 0xAA, sizeof song);
+    ASSERT(edp_bk_song_decode(obj, sizeof obj, &song) && song.count == 3 && song.loop == 1);
+    ASSERT(song.entry[0].scene == 0 && song.entry[0].bars == 1);
+    ASSERT(song.entry[15].scene == 3 && song.entry[15].bars == 16);
+    ASSERT(!edp_bk_song_decode(obj, sizeof obj - 1, &song));
+    ASSERT(!edp_bk_song_decode(NULL, sizeof obj, &song) && !edp_bk_song_decode(obj, sizeof obj, NULL));
+    song.count = EDP_ARR_STEPS; song.loop = 0;
+    for (int i = 0; i < EDP_ARR_STEPS; i++) {
+        song.entry[i].scene = (uint8_t)((i * 3) % 4);
+        song.entry[i].bars = (uint8_t)(64 - i);
+    }
+    edp_bk_song_encode(slice, &song);
+    ASSERT(slice[0] == EDP_ARR_STEPS && slice[1] == 0 && slice[2] == 0 && slice[3] == 0);
+    ASSERT(slice[4] == 0 && slice[5] == 64 && slice[34] == 1 && slice[35] == 49);    /* entry 15：scene 45 % 4 = 1，bars 64 − 15 */
+    memcpy(obj2 + EDP_BK_SONG_OFF, slice, EDP_BK_SONG_SIZE);
+    memset(&back, 0, sizeof back);
+    ASSERT(edp_bk_song_decode(obj2, sizeof obj2, &back) && memcmp(&back, &song, sizeof song) == 0);
+}
+
+static void test_device_vectors(void)
+{ /* 真机原始回复（FM-1 SLOOP 2.8.5 / proto 12，只读抓取，docs/dev/verify/5-pd0-2026-12-04/task-0-measure.log 与
+ * task-0-stepdump.log 的 R / Q / X / T 行 = 回复 args 的原字节）：钉住 argc 与字段拆分 */
+    edp_frame_t *f, fr;
+    edp_step_t st;
+    edp_drum_step_t d;
+    edp_micro_t m;
+    edp_fill_t fl;
+    edp_lock_t l;
+    /* TRACK_STEP 轨 0 步 0：四音和弦 53/57/60/64，力度 96（argc 13，track 回显在前） */
+    static const uint8_t chord[13] = {0x00, 0x00, 0x04, 0x35, 0x39, 0x3C, 0x40, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00};
+    f = mk_frame(EDP_CMD_TRACK_STEP, chord, sizeof chord);
+    ASSERT(edp_step_parse(f, &st) && st.has_track && st.track == 0 && st.idx == 0 && st.n == 4);
+    ASSERT(st.note[0] == 53 && st.note[1] == 57 && st.note[2] == 60 && st.note[3] == 64);
+    ASSERT(st.time == EDP_ST_NOTE && st.flags == 0 && st.vel == 96 && st.lvl == 0 && st.rat == 0);
+    /* 鼓轨经 TRACK_STEP：前 4 个开着的 lane 投成 GM 音高 36 / 42，力度 100，lvl/hi/rat 0 */
+    static const uint8_t drum_old[13] = {0x03, 0x00, 0x02, 0x24, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x00};
+    f = mk_frame(EDP_CMD_TRACK_STEP, drum_old, sizeof drum_old);
+    ASSERT(edp_step_parse(f, &st) && st.track == 3 && st.idx == 0 && st.n == 2 && st.note[0] == 36 && st.note[1] == 42);
+    ASSERT(st.time == EDP_ST_NOTE && st.flags == 0 && st.vel == 100 && st.lvl == 0 && st.rat == 0);
+    static const uint8_t drum_rest[13] = {0x03, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00};
+    f = mk_frame(EDP_CMD_TRACK_STEP, drum_rest, sizeof drum_rest);
+    ASSERT(edp_step_parse(f, &st) && st.track == 3 && st.idx == 16 && st.n == 0 && st.time == EDP_ST_REST);
+    /* STEP_GET（选中轨 2）步 2：单音 76，力度 96（argc 12） */
+    static const uint8_t note[12] = {0x02, 0x01, 0x4C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00};
+    f = mk_frame(EDP_CMD_STEP_GET, note, sizeof note);
+    ASSERT(edp_step_parse(f, &st) && st.cmd == EDP_CMD_STEP_GET && !st.has_track && st.idx == 2 && st.n == 1);
+    ASSERT(st.note[0] == 76 && st.time == EDP_ST_NOTE && st.vel == 96);
+    /* DRUM_STEP 步 0 / 4 / 15：on = 0x0011 / 0x0014 / 0x0020，lvl / rat 全 0（argc 14） */
+    static const uint8_t ds0[14] = {0x00, 0x11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    static const uint8_t ds4[14] = {0x04, 0x14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    static const uint8_t ds15[14] = {0x0F, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    f = mk_frame(EDP_CMD_DRUM_STEP, ds0, sizeof ds0);
+    ASSERT(edp_drum_step_parse(f, &d) && d.idx == 0 && d.on == 0x0011 && edp_drum_lvl(&d, 0) == EDP_LV_NORM && edp_drum_lvl(&d, 4) == EDP_LV_NORM);
+    f = mk_frame(EDP_CMD_DRUM_STEP, ds4, sizeof ds4);
+    ASSERT(edp_drum_step_parse(f, &d) && d.idx == 4 && d.on == 0x0014);
+    f = mk_frame(EDP_CMD_DRUM_STEP, ds15, sizeof ds4);
+    ASSERT(edp_drum_step_parse(f, &d) && d.idx == 15 && d.on == 0x0020);
+    /* MICRO_GET 轨 2：track + 64 × 0x40（全在网格上，argc 65）；FILL_GET：track + 19 × 0（argc 20）；LOCK_GET：02 00（无锁） */
+    uint8_t ex[1 + EDP_NSTEP_MAX] = {2};
+    memset(ex + 1, 0x40, EDP_NSTEP_MAX);
+    f = mk_frame(EDP_CMD_MICRO_GET, ex, sizeof ex);
+    ASSERT(f->argc == 65 && edp_micro_parse(f, &m) && m.track == 2 && m.nudge == 0);
+    for (int i = 0; i < EDP_NSTEP_MAX; i++) ASSERT(m.all[i] == 0);
+    uint8_t fe[20] = {2};
+    f = mk_frame(EDP_CMD_FILL_GET, fe, sizeof fe);
+    ASSERT(f->argc == 20 && edp_fill_parse(f, &fl) && fl.track == 2 && fl.cond == 0);
+    for (int i = 0; i < EDP_NSTEP_MAX; i++) ASSERT(edp_fill_cond(&fl, i) == EDP_FC_NORM);
+    static const uint8_t le[2] = {2, 0};
+    f = mk_frame(EDP_CMD_LOCK_GET, le, sizeof le);
+    ASSERT(edp_lock_parse(f, &l) && l.track == 2 && l.n == 0);
+    (void)fr;
+}
+
 int main(void)
 {
     run("v14", test_v14);
@@ -352,6 +822,18 @@ int main(void)
     run("desc_unit", test_desc_unit);
     run("live", test_live);
     run("push_args", test_push_args);
+    run("step", test_step);
+    run("track_step", test_track_step);
+    run("step_args", test_step_args);
+    run("drum_step", test_drum_step);
+    run("drum_step_args", test_drum_step_args);
+    run("lock_get", test_lock_get);
+    run("lock_set", test_lock_set);
+    run("micro", test_micro);
+    run("fill", test_fill);
+    run("bk", test_bk);
+    run("bk_song", test_bk_song);
+    run("device_vectors", test_device_vectors);
 
     printf("EDITOR PROTO TEST %s (%d/%d)\n", g_failed ? "FAILED" : "PASSED", g_total - g_failed, g_total);
     return g_failed ? 1 : 0;

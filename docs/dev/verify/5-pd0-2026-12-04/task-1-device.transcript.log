@@ -1,0 +1,879 @@
+I (106) esp_image: segment 1: paddr=000a9598 vaddr=30100000 sizeI (279) esp_image: segment 4: paddr=001c9924 vaddr=4ff069fc size=10720h ( 67360) load
+I (292) esp_image: segment 5: paddr=001da04c vaddr=4ff17180 size=0493ch ( 18748) load
+I (296) esp_image: segment 6: paddr=001de990 vaddr=50108080 size=00020h (    32) load
+I (302) boot: Loaded app from partition at offset 0x10000
+I (303) boot: Disabling RNG early entropy source...
+I (308) hex_psram: vendor id    : 0x0d (AP)
+I (308) hex_psram: Latency      : 0x01 (Fixed)
+I (309) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (309) hex_psram: dev id       : 0x03 (generation 4)
+I (309) hex_psram: density      : 0x07 (256 Mbit)
+I (310) hex_psram: good-die     : 0x06 (Pass)
+I (310) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (311) hex_psram: BurstType    : 0x00 ( Wrap)
+I (311) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (311) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (312) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (312) hex_psram: DriveStrength: 0x00 (1/1)
+I (312) MSPI Timing: Enter psram timing tuning
+I (486) esp_psram: Found 32MB PSRAM device
+I (487) esp_psram: Speed: 200MHz
+I (488) hex_psram: psram CS IO is dedicated
+I (488) cpu_start: Multicore app
+I (1438) esp_psram: SPI SRAM memory test OK
+I (1456) cpu_start: Pro cpu start user code
+I (1457) cpu_start: cpu freq: 360000000 Hz
+I (1457) app_init: Application information:
+I (1457) app_init: Project name:     sloop_fm1_tab5
+I (1457) app_init: App version:      4e007e6-dirty
+I (1457) app_init: Compile time:     Dec  4 2026 07:54:48
+I (1458) app_init: ELF file SHA256:  9c38c1b7c...
+I (1458) app_init: ESP-IDF:          v5.5.5
+I (1458) efuse_init: Min chip rev:     v1.0
+I (1458) efuse_init: Max chip rev:     v1.99 
+I (1458) efuse_init: Chip rev:         v1.3
+I (1459) heap_init: Initializing. RAM available for dynamic allocation:
+I (1459) heap_init: At 4FF23EF0 len 000170D0 (92 KiB): RETENT_RAM
+I (1459) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1460) heap_init: At 4FF9CD80 len 00003280 (12 KiB): RAM
+I (1460) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1460) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1461) esp_psram: Adding pool of 32149K of PSRAM memory to heap allocator
+I (1462) spi_flash: detected chip: generic
+I (1462) spi_flash: flash io: dio
+I (1463) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1463) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1464) main_task: Started on CPU0
+I (1464) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1464) main_task: Calling app_main()
+I (1464) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1464) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1464) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1484) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1484) LVGL: Starting LVGL task
+I (1484) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1994) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1994) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1994) st7123: version: 1.0.2
+I (3014) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3014) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3014) ST7123: Touch panel create success, version: 1.0.2
+I (3014) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3164) M5Stack Tab5: Setting LCD backlight: 100%
+I (3164) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3164) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  I (4164) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4164) sloop_tab5: keyboard: OK (0x6D)
+W (4164) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4174) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4184) I2S_IF: Paired data: 0x4ff3f9c4, current mode: playback, paired in_enable: 0, paired out_enable: 0
+I (4184) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4184) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4194) ES8388: Start on mode:2
+I (4194) Adev_Codec: Open codec device OK
+I (4194) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4214) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341385972 base=0x97000 span=0x68000
+I (4244) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4244) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4244) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4244) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+I (4244) sloop_store: ready: slots=0x48368080(15264B) stage=0x4836bc84 v3=0x4836763c(2584B) auto=0x4836dc8c(3816B) base=0x97000 span=0x68000
+I (4254) sloop_store: autosave 恢复：hash=B9C94F61 sel=3 bpm=130
+I (4254) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4264) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2f300
+I (4294) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 84871 -> 82663 字节
+I (4294) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 82663 -> 82307 字节
+I (4294) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条在 PSRAM）: internal_free 82307 -> 81951 字节
+I (4294) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 字节在 PSRAM）: internal_free 81951 -> 81595 字节
+I (4294) sloop_tab5: UI 启动前内部堆剩余 81595 字节
+I (4314) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+I (4314) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4314) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14968/62852 字节, 内部堆剩余 81507 字节
+I (4334) sloop_input: InputManager 就绪：65 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+# [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (106) esp_image: segment 1: paddr=000a9598 vaddr=30100000 sizeI (279) esp_image: segment 4: paddr=001c9924 vaddr=4ff069fc size=10720h ( 67360) load
+I (292) esp_image: segment 5: paddr=001da04c vaddr=4ff17180 size=0493ch ( 18748) load
+I (296) esp_image: segment 6: paddr=001de990 vaddr=50108080 size=00020h (    32) load
+I (302) boot: Loaded app from partition at offset 0x10000
+I (303) boot: Disabling RNG early entropy source...
+I (308) hex_psram: vendor id    : 0x0d (AP)
+I (309) hex_psram: Latency      : 0x01 (Fixed)
+I (309) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (309) hex_psram: dev id       : 0x03 (generation 4)
+I (310) hex_psram: density      : 0x07 (256 Mbit)
+I (310) hex_psram: good-die     : 0x06 (Pass)
+I (310) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (311) hex_psram: BurstType    : 0x00 ( Wrap)
+I (311) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (311) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (312) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (312) hex_psram: DriveStrength: 0x00 (1/1)
+I (312) MSPI Timing: Enter psram timing tuning
+I (486) esp_psram: Found 32MB PSRAM device
+I (486) esp_psram: Speed: 200MHz
+I (487) hex_psram: psram CS IO is dedicated
+I (487) cpu_start: Multicore app
+I (1438) esp_psram: SPI SRAM memory test OK
+I (1457) cpu_start: Pro cpu start user code
+I (1457) cpu_start: cpu freq: 360000000 Hz
+I (1458) app_init: Application information:
+I (1458) app_init: Project name:     sloop_fm1_tab5
+I (1458) app_init: App version:      4e007e6-dirty
+I (1458) app_init: Compile time:     Dec  4 2026 07:54:48
+I (1458) app_init: ELF file SHA256:  9c38c1b7c...
+I (1459) app_init: ESP-IDF:          v5.5.5
+I (1459) efuse_init: Min chip rev:     v1.0
+I (1459) efuse_init: Max chip rev:     v1.99 
+I (1459) efuse_init: Chip rev:         v1.3
+I (1459) heap_init: Initializing. RAM available for dynamic allocation:
+I (1460) heap_init: At 4FF23EF0 len 000170D0 (92 KiB): RETENT_RAM
+I (1460) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1460) heap_init: At 4FF9CD80 len 00003280 (12 KiB): RAM
+I (1461) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1461) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1461) esp_psram: Adding pool of 32149K of PSRAM memory to heap allocator
+I (1462) spi_flash: detected chip: generic
+I (1463) spi_flash: flash io: dio
+I (1463) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1464) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1464) main_task: Started on CPU0
+I (1464) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1464) main_task: Calling app_main()
+I (1464) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1464) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1464) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1484) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1484) LVGL: Starting LVGL task
+I (1484) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1984) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1984) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1984) st7123: version: 1.0.2
+I (3004) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3004) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3004) ST7123: Touch panel create success, version: 1.0.2
+I (3004) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3154) M5Stack Tab5: Setting LCD backlight: 100%
+I (3154) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3154) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4154) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4154) sloop_tab5: keyboard: OK (0x6D)
+W (4154) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4164) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4174) I2S_IF: Paired data: 0x4ff3f9c4, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4174) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4174) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4184) ES8388: Start on mode:2
+I (4184) Adev_Codec: Open codec device OK
+
+sloop>  I (4184) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4204) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341782548 base=0x97000 span=0x68000
+I (4234) sloop_store: 采样槽装载: 4 槽 flash→镜像
+
+sloop>  I (4234) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4234) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4234) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4244) sloop_store: ready: slots=0x48368080(15264B) stage=0x4836bc84 v3=0x4836763c(2584B) auto=0x4836dc8c(3816B) base=0x97000 span=0x68000
+I (4244) sloop_store: autosave 恢复：hash=B9C94F61 sel=3 bpm=130
+
+sloop>  I (4244) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4254) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2f9c0
+I (4284) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 84843 -> 82607 字节
+
+sloop>  I (4284) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 82607 -> 82251 字节
+I (4284) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条在 PSRAM）: internal_free 82251 -> 81895 字节
+
+sloop>  I (4284) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 字节在 PSRAM）: internal_free 81895 -> 81539 字节
+I (4284) sloop_tab5: UI 启动前内部堆剩余 81539 字节
+I (4304) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=5ms
+
+sloop>  I (4304) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4304) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14968/62852 字节, 内部堆剩余 81451 字节
+
+sloop>  I (4324) sloop_input: InputManager 就绪：65 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  I (4514) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4514) sys_selftest: stack=0x4ff313a8 size=5632
+I (4514) sloop_tab5: main stack hwm=580 bytes
+FM1 STATUS
+FM1 STATUS link=none vid=0x0000 pid=0x0000 product=- rx=0 tx=0 drops=0 open_fail=0 watch=0 info=no proto=- version=- need_upgrade=0
+sloop>  FI (4664) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+MI (4664) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4664) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4664) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4664) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4674) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 74823 -> 74459
+1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=0 tx=1 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=0 info=no proto=- version=- need_upgrade=0
+I (4674) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+sloop>  I (4674) fm1_session: WATCH 完成: on=3
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=2 tx=2 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  I (5694) fm1_state: 初载完成: sel=2 engine=4 preset=5 bpm=82 playing=0
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=28 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=1 last=none
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=1
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=28 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=1 last=none
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  ENG MEM
+ENG MEM internal_free=74175 internal_min=73508 psram_free=29914104 psram_min=29914104
+sloop>  UI
+UI page=play (0)
+sloop>  FM1
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  

@@ -18,10 +18,12 @@ extern "C" {
 #endif
 
 #define EDP_ARGS_MAX 384
-enum { EDP_CMD_INFO = 1, EDP_CMD_GET = 2, EDP_CMD_SET = 3, EDP_CMD_DUMP = 4, EDP_CMD_DESC = 5,
+enum { EDP_CMD_INFO = 1, EDP_CMD_GET, EDP_CMD_SET, EDP_CMD_DUMP, EDP_CMD_DESC, EDP_CMD_STEP_GET, EDP_CMD_STEP_SET,
        EDP_CMD_PRESET = 8, EDP_CMD_WATCH = 22, EDP_CMD_CHANGED = 23, EDP_CMD_RELOAD = 24,
        EDP_CMD_PING = 25, EDP_CMD_STEP_CHANGED = 26, EDP_CMD_TRACK = 27, EDP_CMD_TRACK_MIX = 28,
-       EDP_CMD_TRACK_DUMP = 29, EDP_CMD_TRACK_PARAM = 31, EDP_CMD_TRACK_CHANGED = 32, EDP_CMD_LIVE = 77 };
+       EDP_CMD_TRACK_DUMP = 29, EDP_CMD_TRACK_STEP = 30, EDP_CMD_TRACK_PARAM = 31, EDP_CMD_TRACK_CHANGED = 32,
+       EDP_CMD_DRUM_STEP = 33, EDP_CMD_BK_LIST = 34, EDP_CMD_BK_GET, EDP_CMD_BK_PUT, EDP_CMD_LOCK_GET, EDP_CMD_LOCK_SET,
+       EDP_CMD_MICRO_GET, EDP_CMD_MICRO_SET, EDP_CMD_FILL_GET, EDP_CMD_FILL_SET, EDP_CMD_LIVE = 77 };
 #define EDP_NENGINES_MAX 16
 #define EDP_NTRK 4                 /* 轨数（上游 NTRK；LIVE 每轨 3 字节按它排） */
 #define EDP_P_COUNT_MAX 127        /* P_COUNT / G_COUNT 取自 INFO 的 7 位字节 */
@@ -86,6 +88,77 @@ typedef struct {                 /* push：CHANGED/TRACK_CHANGED/RELOAD/STEP_CHA
     bool has_track;
 } edp_push_t;
 
+/* ---- 5D-0：步 / 锁 / 微调 / 填充 / 备份（上游 editor.c ED_STEP_GET..ED_FILL_SET 与 ed_backup，core.h 的 step 编码） ---- */
+enum { EDP_ST_NOTE, EDP_ST_TIE, EDP_ST_REST };            /* 步的 time */
+#define EDP_SF_ACCENT 1u
+#define EDP_SF_SLIDE  2u
+enum { EDP_LV_NORM, EDP_LV_GHOST, EDP_LV_SOFT, EDP_LV_HARD };   /* 音符 / 鼓 hit 的力度（2 bit） */
+enum { EDP_FC_NORM, EDP_FC_FILL, EDP_FC_NOFILL };          /* 步的 fill 条件（2 bit；3 上游按 NORM 播） */
+#define EDP_NSTEP_MAX 64        /* 上游 NSTEP（INFO 的 nstep 报告它） */
+#define EDP_NLOCK_MAX 24        /* 上游 NLOCK：每轨参数锁槽 */
+#define EDP_FILL_BYTES (EDP_NSTEP_MAX / 4)   /* FILL_GET 解包后的字节数（每步 2 bit） */
+#define EDP_MICRO_MIN (-32)     /* nudge 的合法域，1/64 步 */
+#define EDP_MICRO_MAX 31
+typedef struct {               /* STEP_GET / STEP_SET / TRACK_STEP 回复：[track,] idx, n, note0..3, time, flags, vel, lvl, hi, rat */
+    uint8_t cmd;
+    uint8_t idx;
+    uint8_t track;             /* 仅 TRACK_STEP 回显；STEP_GET / STEP_SET 作用于选中轨，恒 0 */
+    bool has_track;
+    uint8_t n;                 /* 0..4 */
+    uint8_t note[4];
+    uint8_t time;              /* EDP_ST_* */
+    uint8_t flags;             /* EDP_SF_ACCENT | EDP_SF_SLIDE（线上原值） */
+    uint8_t vel;               /* 0..127；0 = 该步默认 96，accent 时恒 127（上游 seq.c） */
+    uint8_t lvl, rat;          /* 每音符 2 bit（音符 k 在位 2k..2k+1）：lvl = EDP_LV_*，rat = 连击 x1..x4 − 1；已由 lvl/hi/rat 重组 */
+} edp_step_t;
+typedef struct {               /* DRUM_STEP 回复：idx, on（3）, lvl（5）, rat（5）；鼓轨，与选中轨无关 */
+    uint8_t idx;
+    uint16_t on;               /* bit l = lane l */
+    uint32_t lvl, rat;         /* lane l 在位 2l..2l+1：lvl = EDP_LV_*，rat = 连击 x1..x4 − 1（关着的 lane 读回 0） */
+} edp_drum_step_t;
+typedef struct { uint8_t step, param; int16_t val; } edp_plock_t;   /* 一步一参的锁（上游 plock_t） */
+typedef struct {               /* LOCK_GET：track, n, n × 锁；LOCK_SET：track, step, param, rc, has, v14 */
+    uint8_t cmd, track;
+    uint8_t n;                 /* LOCK_GET */
+    edp_plock_t lock[EDP_NLOCK_MAX];
+    uint8_t step, param, rc;   /* LOCK_SET：rc 0 ok / 1 step ≥ NSTEP 或 param ≥ P_COUNT / 2 参数不可锁 / 3 无空槽 */
+    bool has;                  /* LOCK_SET：该 (step, param) 此刻是否有锁 */
+    int16_t val;               /* LOCK_SET：锁的钳位后值；无锁 0 */
+} edp_lock_t;
+typedef struct {               /* MICRO_GET：track + NSTEP × (nudge + 64)；MICRO_SET：track, step, nudge + 64（钳位后） */
+    uint8_t cmd, track;
+    uint8_t step;              /* MICRO_SET */
+    int8_t nudge;              /* MICRO_SET */
+    int8_t all[EDP_NSTEP_MAX]; /* MICRO_GET：nudge 原值（合法域 −32..31） */
+} edp_micro_t;
+typedef struct {               /* FILL_GET：track + pack7(16 字节)；FILL_SET：track, step, cond */
+    uint8_t cmd, track;
+    uint8_t raw[EDP_FILL_BYTES];   /* FILL_GET：as stored */
+    uint8_t step, cond;            /* FILL_SET：cond as stored */
+} edp_fill_t;
+#define EDP_ARR_STEPS 16        /* 上游 ARR_STEPS：歌曲顺序的项数 */
+#define EDP_BK_OBJ_MAX 16       /* BK_LIST 的对象数上限（上游 ED_BK_IDS 16 项） */
+#define EDP_BK_CHUNK_MAX 256    /* BK_GET / BK_PUT data 每块的数据字节数上限 */
+#define EDP_BK_SONG_OFF 48      /* 设置对象（id 1）里歌曲顺序 arr_config_t 的偏移，长 EDP_BK_SONG_SIZE */
+#define EDP_BK_SONG_SIZE 36
+typedef struct { uint8_t id; uint32_t len, crc; } edp_bk_obj_t;
+typedef struct { uint8_t scene, bars; } edp_arr_entry_t;     /* scene 0..3 = A..D；bars 1..64 */
+typedef struct { uint8_t count, loop; edp_arr_entry_t entry[EDP_ARR_STEPS]; } edp_bk_song_t;
+typedef struct {
+    uint8_t cmd;
+    union {
+        struct { uint8_t rc, count; edp_bk_obj_t obj[EDP_BK_OBJ_MAX]; } list;   /* 34：rc, count, count × (id, len u35, crc u35) */
+        struct {                                                        /* 35：id, rc, off u35, count 2×7, pack7 data */
+            uint8_t id, rc;
+            uint32_t off;
+            uint16_t count;
+            size_t data_len;                                            /* 解包后的字节数；rc ≠ 0 时 0 */
+            uint8_t data[EDP_BK_CHUNK_MAX];
+        } get;
+        struct { uint8_t op, id, rc; } put;                              /* 36 */
+    };
+} edp_bk_t;
+
 void    edp_v14_enc(int16_t v, uint8_t out[2]);          /* 钳位到 −8192..8191 */
 int16_t edp_v14_dec(uint8_t lo, uint8_t hi);
 size_t  edp_frame_build(uint8_t cmd, const uint8_t *args, size_t nargs,
@@ -105,6 +178,36 @@ size_t  edp_pack7_pack(const uint8_t *in, size_t n, uint8_t *out, size_t cap);  
 size_t  edp_pack7_unpack(const uint8_t *in, size_t n, uint8_t *out, size_t cap);  /* 返回解包字节数；容量不足返回 0，不截断 */
 void    edp_u35_enc(uint32_t v, uint8_t out[5]);
 uint32_t edp_u35_dec(const uint8_t in[5]);
+
+/* 5D-0 回复解析器：纪律同上。GET / SET 两条命令的回复形状不同，按 reply->cmd 分派并回填各结构的 cmd；
+ * 下标 / 轨号 / rc / cond 一律照线上原值（设备侧已钳位），不在此钳位 */
+bool edp_step_parse(const edp_frame_t *reply, edp_step_t *out);            /* 6 / 7 / 30：回复恒带 v5 的 lvl, hi, rat（v4 及更早固件无这些命令） */
+bool edp_drum_step_parse(const edp_frame_t *reply, edp_drum_step_t *out);  /* 33 */
+uint8_t edp_drum_lvl(const edp_drum_step_t *step, uint8_t lane);           /* 0..3 */
+uint8_t edp_drum_rat(const edp_drum_step_t *step, uint8_t lane);
+bool edp_lock_parse(const edp_frame_t *reply, edp_lock_t *out);            /* 37：整张锁表（不是单步）/ 38 */
+bool edp_micro_parse(const edp_frame_t *reply, edp_micro_t *out);          /* 39：64 字节 / 40：单步钳位回显 */
+bool edp_fill_parse(const edp_frame_t *reply, edp_fill_t *out);            /* 41：pack7 19 字节 → 16 / 42 */
+uint8_t edp_fill_cond(const edp_fill_t *fill, uint8_t step);               /* FILL_GET 结果 → 第 step 步的条件（0..3 原值） */
+bool edp_bk_parse(const edp_frame_t *reply, edp_bk_t *out);                /* 34 / 35 / 36 */
+bool edp_bk_song_decode(const uint8_t *data, size_t len, edp_bk_song_t *out);   /* 设置对象的 48..83 → 歌曲顺序；len < 84 ⇒ false */
+void edp_bk_song_encode(uint8_t out[EDP_BK_SONG_SIZE], const edp_bk_song_t *song);   /* 写 36 字节（2 个保留字节写 0） */
+
+/* 5D-0 请求参数（交给 edp_frame_build）：设备会钳位 / 掩码的量按上游 ed_step_in / lock_set / MICRO_SET / FILL_SET 的
+ * 写法先掩好；回显值以回复为准。读请求的参数只有 idx / track，调用方直接给 edp_frame_build */
+size_t edp_step_args(const edp_step_t *step, bool with_ext, uint8_t out[12]);
+        /* STEP_SET：idx, n, note0..3, time, flags, vel[, lvl, hi, rat]（TRACK_STEP 的 track 由调用方写在前面）；
+         * with_ext = false 不带 v5 三字节 ⇒ 设备把该步 lvl/rat 清 0。返回字节数 */
+void edp_drum_step_args(const edp_drum_step_t *step, uint8_t out[14]);    /* 33 写：idx, on 3, lvl 5, rat 5（整步替换） */
+size_t edp_lock_args(uint8_t track, uint8_t step, uint8_t param, bool has_value, int16_t value, uint8_t out[5]);
+        /* 38：has_value = false 即删锁（3 字节），否则 v14（5 字节） */
+void edp_micro_args(uint8_t track, uint8_t step, int8_t nudge, uint8_t out[3]);   /* 40：nudge 钳到 −32..31 后 + 64 */
+void edp_fill_args(uint8_t track, uint8_t step, uint8_t cond, uint8_t out[3]);     /* 42：cond % 3（3 = NORM） */
+void edp_bk_get_args(uint8_t id, uint32_t off, uint16_t count, uint8_t out[8]);    /* 35：id, off u35, count 2×7 */
+void edp_bk_put_begin_args(uint8_t id, uint32_t len, uint32_t crc, uint8_t out[12]);   /* 36 op 0：id, len u35, crc u35 */
+size_t edp_bk_put_data_args(uint8_t id, uint32_t off, const uint8_t *data, size_t n, uint8_t *out, size_t cap);
+        /* 36 op 1：id, off u35, pack7(data)；n > 256、data/out 为空或容量不足 ⇒ 0 */
+void edp_bk_put_end_args(uint8_t op, uint8_t id, uint8_t out[2]);           /* 36 op 2 commit / 3 abort */
 
 #ifdef __cplusplus
 }

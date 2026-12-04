@@ -1,0 +1,39 @@
+task-0 基准：TRACK_STEP [0, 1, 2, 3] 轨 × 64 步（各遍一致）；DRUM_STEP 向量 idx=[0, 1, 2, 3]
+  [PASS] ① FM-1 链路 ready / proto 12
+快照就绪后选中轨 sel0=2 steps_track=2
+  [PASS] ① 入口 results_fail=0
+  [PASS] ① 合成轨：valid=1 current=1 track=sel=2 nstep=64 failed=0（初载末尾装载，用时 235 ms）
+  [PASS] ① MICRO 整轨 64 个 0（Task 0 实测该轨 micro/fill 全 0）
+  [PASS] ① FILL 整轨 64 个 0（Task 0 实测该轨 micro/fill 全 0）
+  [PASS] ① LOCKS n=0（Task 0 实测无锁）
+  [PASS] ① STEPS idx=64 越界 ⇒ SYNC ERR invalid（用法行）
+  [PASS] ① 合成轨 64 步逐字段 == Task 0 TRACK_STEP 直接读（n/note×4/time/flags/vel/lvl×4/rat×4/micro/fill），不符 0
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+  [PASS] ② SYNC LOAD #1 ok
+  [PASS] ② LOAD #1 后 steps_valid=1 steps_track=2
+  [PASS] ② LOAD #1：整轨装载（64 步 + 3 extras）请求耗时 last_ms=78（含输出回显的主机侧 207 ms）
+  [PASS] ② LOAD #1 后 FM1 PING ms=1（装载前基线 [1, 1, 2]）
+  [PASS] ② LOAD #1 期间 FM1 EVENTS timeouts=0（期望 0）
+  [PASS] ② SYNC LOAD #2 ok
+  [PASS] ② LOAD #2 后 steps_valid=1 steps_track=2
+  [PASS] ② LOAD #2：整轨装载（64 步 + 3 extras）请求耗时 last_ms=78（含输出回显的主机侧 207 ms）
+  [PASS] ② LOAD #2 后 FM1 PING ms=1（装载前基线 [1, 1, 1]）
+  [PASS] ② LOAD #2 期间 FM1 EVENTS timeouts=0（期望 0）
+  [PASS] ③ 进入 companion（执行端）
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=3
+  [PASS] ③ 选鼓轨后步数据区切到 track=3（TRACK 回执触发；轮询到 steps_valid 的主机侧延迟 109 ms）
+  [PASS] ③ 鼓轨：SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=0 last_ms=244 active=16 first=0 last=15
+  [PASS] ③ 鼓轨 64 步：on 位图按上游 ed_dstep_old（LANE_NOTE）投影后 == Task 0 TRACK_STEP 直接读；lvl·rat 全 0；不符 0
+  [PASS] ③ 鼓轨 idx [0, 1, 2, 3] 的 on 位图 == Task 0 DRUM_STEP 直接读，不符 0 []
+SYNC STEPS idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+  [PASS] ③ 鼓轨 LOCKS n=0
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=2
+  [PASS] ④ 选轨还原：steps_track=2（入口 2）
+  [PASS] ④ 模式还原 local
+  [PASS] ④ FM-1 选中轨 LIVE sel=2（入口 2）
+  [PASS] ④ 回执回灌：results_fail=0（选轨两条 TRACK 回执 ok）
+  [操作员待办] STEP_CHANGED 单步刷新：需操作员在 FM-1 上录音 / 编辑步（本片只读，不写 FM-1）
+  [操作员待办] 回执回灌（DI-80）的钳位 / 失败分支：sync.sh ②③⑤ 覆盖在序回灌；钳位与失败分支只有 host 用例
+steps: FAIL=0 WARN=0 PENDING=2 log=/home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/t45-steps-20261204-100400.transcript.log

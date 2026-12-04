@@ -1,0 +1,593 @@
+
+sloop>  # [inject] # ---- 5D-0 Task 4/5：步数据源 + 只读诊断（只读向 FM-1；选轨经执行端，事后还原）----
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=106 tx=106 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=15
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=15
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=56 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=15 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=56 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=15 last=none
+sloop>  SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+sloop>  SYNC STEPS
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC LOCKS
+SYNC LOCKS valid=1 current=1 track=2 sel=2 n=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC LOCKS
+SYNC LOCKS valid=1 current=1 track=2 sel=2 n=0
+sloop>  SYNC STEPS 64
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|STEPS [idx]|LOCKS|MICRO|FILL
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 2
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 3
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 4
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 5
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=5 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 6
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=6 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 7
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 8
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 9
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=9 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 10
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 11
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 12
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 13
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 14
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 15
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 16
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 17
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 18
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 19
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 20
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 21
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 22
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 23
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 24
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 25
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 26
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 27
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 28
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 29
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 30
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 31
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 32
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 33
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 34
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 35
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 36
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 37
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 38
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 39
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 40
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 41
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 42
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 43
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 44
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 45
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 46
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 47
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 48
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 49
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 50
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 51
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 52
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 53
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 54
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 55
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 56
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 57
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 58
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 59
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 60
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 61
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 62
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 63
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  FM1 EVENTS clear
+FM1 EVENTS cleared
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=2
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=98 info=yes p=71 g=50 loads=2 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=24 last=none
+SYNC LOAD ok
+sloop>  SYNC STEPS
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=2 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  FM1 EVENTS clear
+FM1 EVENTS cleared
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=2
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 PING
+FM1 PING ms=2
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=126 info=yes p=71 g=50 loads=3 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=26 last=none
+SYNC LOAD ok
+sloop>  SYNC STEPS
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=3 failed=0 refresh=0 last_ms=78 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  FM1 PING
+FM1 PING ms=1
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  UI sound
+I (30389) sloop_ui: 页面构建 page=SOUND(6) 池增量=7296B 预算=8704B 池剩余=40996B 耗时=9ms
+I (30389) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=13ms
+UI page=sound (6)
+sloop>  TAP 1226 92
+TAP 1226,92 page=6 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=1 coalesced=0 sent=1 acked=1 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=1 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=27
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=134 info=yes p=71 g=50 loads=3 failed=0 step=none steps_valid=1 steps_track=3
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=28 last=none
+sloop>  SYNC STEPS
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=1 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 2
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=2 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 3
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=3 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 4
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 5
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 6
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 7
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 8
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 9
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 10
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 11
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 12
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 13
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 14
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 15
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 16
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 17
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 18
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 19
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 20
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 21
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 22
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 23
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 24
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 25
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 26
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 27
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 28
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 29
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 30
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 31
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 32
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 33
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 34
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 35
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 36
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 37
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 38
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 39
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 40
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 41
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 42
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 43
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 44
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 45
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 46
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 47
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 48
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 49
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 50
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 51
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 52
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 53
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 54
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 55
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 56
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 57
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 58
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 59
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 60
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 61
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 62
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 63
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=4 failed=0 refresh=0 last_ms=267 active=16 first=0 last=15
+SYNC STEPS idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=3 sel=3 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=3 sel=3 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC LOCKS
+SYNC LOCKS valid=1 current=1 track=3 sel=3 n=0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  TAP 1150 92
+TAP 1150,92 page=6 -> TRACKS select track=2 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=35
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=152 info=yes p=71 g=50 loads=3 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=35 last=none
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=36
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=154 info=yes p=71 g=50 loads=3 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=36 last=none
+sloop>  SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] 操作员待办 STEP_CHANGED 单步刷新：需操作员在 FM-1 上录音 / 编辑步（本片只读，不写 FM-1）
+# [inject] 操作员待办 回执回灌（DI-80）的钳位 / 失败分支：sync.sh ②③⑤ 覆盖在序回灌；钳位与失败分支只有 host 用例

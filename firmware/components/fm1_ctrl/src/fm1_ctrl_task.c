@@ -6,17 +6,23 @@
  *  1. 读链路（usb_fm1_get_status 的只读拷贝，不发帧）。链路不在 ⇒ fm1_ctrl_disconnect()：清空并计
  *     dropped_on_disconnect；重连后不续发（初载是 5C-2 的事）。
  *  2. HOLD 置位或队列空 ⇒ 继续等。
- *  3. peek() 取队头：SET 经 fm1_session_set、GET 经 fm1_session_get 发出，回复值只用于 ack（快照
- *     消费是 5C-2 的事）。单请求预算 500ms，不小于 fm1_session / 控制台的 400ms——request() 的
+ *  3. peek() 取队头：按 kind 经 fm1_session 的对应请求发出（5D-0：参数类之外还有步 / 锁 / 微调 / 填充 /
+ *     LIVE op / BK），回复值写进回执后 ack_result()——回执经内核的 result_cb 交给上层（5D-0 Task 4 的 DI-80
+ *     回灌；没登记回调就只是弹出）。单请求预算 500ms，不小于 fm1_session / 控制台的 400ms——request() 的
  *     timeout 是「等锁 + 发送 + 等回复」的总预算，排在一个 PING 或控制台请求后面时，等锁那一段
- *     不能把预算吃光。
- *  4. ESP_OK ⇒ ack()；TIMEOUT / INVALID_RESPONSE 及其余失败 ⇒ nack()（内核按重试上限重发或丢弃，两次
+ *     不能把预算吃光。载荷在锁内拷进任务私有的 s_payload 再发：发送期间不持锁，fm1_ctrl_task_flush() 可以把在飞项
+ *     弹出并归还那块。
+ *  4. ESP_OK ⇒ ack_result()（带回执）；TIMEOUT / INVALID_RESPONSE 及其余失败 ⇒ nack()（内核按重试上限重发或丢弃，两次
  *     重发之间隔 100ms）；INVALID_STATE / NOT_ALLOWED（链路已断）⇒ disconnect()。
  * 单在飞由 fm1_session 的请求互斥量保证：本任务与 PING、控制台的 FM1 请求排同一条队，这里不加
  * 第二个发送者。内核本身不加锁：所有 fm1_ctrl_* 调用都在本文件的互斥量内（入队/统计/清空来自
  * 调用方任务，peek/ack/nack/disconnect 只来自本任务），发送期间不持锁（最长 500ms）。
+ * 载荷块池（5D-0）：带载荷的请求（步写 / BK PUT 的数据）入队时由内核拷进本文件的 PSRAM 块池，条目离开队列
+ * 时经 payload_free 钩子归还；池余量是 enqueue_group 整组预检的一部分。
  */
 #include "fm1_ctrl_task.h"
+
+#include <string.h>
 
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
@@ -37,6 +43,9 @@ static const char *TAG = "fm1_ctrl";
 #define BIT_WAKE (1u << 0)
 
 static EXT_RAM_BSS_ATTR sync_req_t s_slots[FM1_CTRL_CAPACITY_DEFAULT];
+static EXT_RAM_BSS_ATTR uint32_t s_pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
+static EXT_RAM_BSS_ATTR fm1_result_t s_result; /* 队头的回执：BK 数据块 256 字节，不放任务栈；只在本任务里用 */
+static EXT_RAM_BSS_ATTR uint8_t s_payload[FM1_CTRL_PAYLOAD_BLOCK_SIZE]; /* 队头载荷的私有副本：见 worker_task */
 static StaticSemaphore_t s_mux_mem;
 static SemaphoreHandle_t s_mux; /* start() 里建；其它接口看到空 = 还没启动过 */
 static TaskHandle_t s_task;     /* s_mux 保护；非空 = 已启动 */
@@ -60,6 +69,88 @@ static bool link_up(void)
     return st.link;
 }
 
+/* BK 的偏移：arg[0..2]，7 位大端（≤ 2 MiB−1；上游 BK 对象最大是 80 KiB 的采样槽） */
+static uint32_t bk_off(const sync_req_t *req)
+{
+    return (uint32_t)req->arg[0] | (uint32_t)req->arg[1] << 7 | (uint32_t)req->arg[2] << 14;
+}
+
+/* 按 kind 发送队头；成功时回执写进 s_result。失败时上层不看 s_result，但会话函数失败时不出参不一定写过，
+ * 所以出参先清零（否则 s_result.value 会被赋上未初始化的回显） */
+static esp_err_t send(const sync_req_t *req)
+{
+    uint8_t replied_engine = 0, rc = 0; /* rc：LOCK_SET / BK 的协议层结果 */
+    int8_t nudge = 0;
+    uint8_t cond = 0;
+    esp_err_t ret;
+    const bool write = (req->flags & SYNC_REQ_WRITE) != 0;
+
+    memset(&s_result, 0, sizeof s_result);
+    s_result.ok = true;
+    switch (req->kind) {
+    case SYNC_REQ_GET:
+        return fm1_session_get(req->scope, req->id, &s_result.value, REQUEST_TIMEOUT);
+    case SYNC_REQ_SET:
+        return fm1_session_set(req->scope, req->id, req->value, &s_result.value, REQUEST_TIMEOUT);
+    case SYNC_REQ_TRACK_PARAM:
+        return fm1_session_track_param(req->scope, req->id, req->value, &s_result.value, REQUEST_TIMEOUT);
+    case SYNC_REQ_TRACK:
+        return fm1_session_track(req->scope, &s_result.byte, REQUEST_TIMEOUT);
+    case SYNC_REQ_TRACK_MIX:
+        return fm1_session_track_mix_set(req->scope, req->value, req->id, &s_result.u.mix, REQUEST_TIMEOUT);
+    case SYNC_REQ_PRESET:
+        return fm1_session_preset(req->scope, req->id, &replied_engine, &s_result.byte, REQUEST_TIMEOUT);
+    case SYNC_REQ_LIVE:
+        return fm1_session_live_key(req->scope, req->id, (uint8_t)req->value, &s_result.u.live, REQUEST_TIMEOUT);
+    case SYNC_REQ_STEP:
+        return write ? fm1_session_track_step_set(req->scope, req->id, req->payload, &s_result.u.step, REQUEST_TIMEOUT)
+                     : fm1_session_track_step_get(req->scope, req->id, &s_result.u.step, REQUEST_TIMEOUT);
+    case SYNC_REQ_DRUM_STEP:
+        return write ? fm1_session_drum_step_set(req->id, req->payload, &s_result.u.drum, REQUEST_TIMEOUT)
+                     : fm1_session_drum_step_get(req->id, &s_result.u.drum, REQUEST_TIMEOUT);
+    case SYNC_REQ_MICRO:
+        if (!write) return fm1_session_micro_get(req->scope, &s_result.u.micro, REQUEST_TIMEOUT);
+        ret = fm1_session_micro_set(req->scope, req->id, (int8_t)req->value, &nudge, REQUEST_TIMEOUT);
+        s_result.value = nudge;
+        return ret;
+    case SYNC_REQ_FILL:
+        if (!write) return fm1_session_fill_get(req->scope, &s_result.u.fill, REQUEST_TIMEOUT);
+        ret = fm1_session_fill_set(req->scope, req->id, (uint8_t)req->value, &cond, REQUEST_TIMEOUT);
+        s_result.value = cond;
+        return ret;
+    case SYNC_REQ_LOCK:
+        if (!write) return fm1_session_lock_get(req->scope, &s_result.u.lock, REQUEST_TIMEOUT);
+        ret = fm1_session_lock_set(req->scope, req->id, req->arg[0], req->arg[1] != 0, req->value, &rc,
+                                   &s_result.u.lock, REQUEST_TIMEOUT);
+        s_result.byte = rc;
+        return ret;
+    case SYNC_REQ_LIVE_OP:
+        return fm1_session_live(req->scope, req->arg, req->id, &s_result.u.live, REQUEST_TIMEOUT);
+    case SYNC_REQ_BK:
+        switch (req->scope) {
+        case SYNC_BK_LIST: /* rc：LIST / GET 在 byte 与 u.bk 里各有一份；PUT 各段只在 byte（u.bk 不填） */
+            ret = fm1_session_bk_list(&s_result.u.bk, REQUEST_TIMEOUT);
+            s_result.byte = s_result.u.bk.list.rc;
+            return ret;
+        case SYNC_BK_GET:
+            ret = fm1_session_bk_get(req->id, bk_off(req), (uint16_t)req->value, &s_result.u.bk, REQUEST_TIMEOUT);
+            s_result.byte = s_result.u.bk.get.rc;
+            return ret;
+        case SYNC_BK_PUT_BEGIN: {
+            const sync_bk_begin_t *begin = req->payload;
+            return fm1_session_bk_put_begin(req->id, begin->len, begin->crc, &s_result.byte, REQUEST_TIMEOUT);
+        }
+        case SYNC_BK_PUT_DATA:
+            return fm1_session_bk_put_data(req->id, bk_off(req), req->payload, (size_t)req->value, &s_result.byte,
+                                           REQUEST_TIMEOUT);
+        default: /* SYNC_BK_PUT_END */
+            return fm1_session_bk_put_end(req->id, req->value == SYNC_BK_COMMIT, &s_result.byte, REQUEST_TIMEOUT);
+        }
+    default:
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+}
+
 /* 调用方持 s_mux；返回丢掉的条数 */
 static size_t drop_all(void)
 {
@@ -78,7 +169,6 @@ static void worker_task(void *arg)
         sync_req_t req;
         bool have = false;
         size_t dropped = 0;
-        esp_err_t ret;
 
         xTaskNotifyWait(0, UINT32_MAX, &bits, wait);
         wait = pdMS_TO_TICKS(LINK_POLL_MS);
@@ -89,7 +179,16 @@ static void worker_task(void *arg)
         } else if (!s_hold) {
             const sync_req_t *head = fm1_ctrl_peek();
             have = head != NULL;
-            if (have) req = *head;
+            if (have) {
+                size_t size;
+                req = *head;
+                /* 载荷块归队列所有：发送期间（不持锁）fm1_ctrl_task_flush() 可以把在飞项弹出并归还这块。
+                 * 这里在锁内拷一份，之后只发副本 */
+                if (head->payload != NULL && fm1_ctrl_payload_size(head, &size)) {
+                    memcpy(s_payload, head->payload, size);
+                    req.payload = s_payload;
+                }
+            }
         }
         xSemaphoreGive(s_mux);
         if (dropped != 0) {
@@ -97,41 +196,12 @@ static void worker_task(void *arg)
         }
         if (!have) continue;
 
-        int16_t value;
-        uint8_t selected, replied_engine, replied_preset;
-        edp_track_mix_t mix;
-        edp_live_t live;
-        switch (req.kind) {
-        case SYNC_REQ_GET:
-            ret = fm1_session_get(req.scope, req.id, &value, REQUEST_TIMEOUT);
-            break;
-        case SYNC_REQ_SET:
-            ret = fm1_session_set(req.scope, req.id, req.value, &value, REQUEST_TIMEOUT);
-            break;
-        case SYNC_REQ_TRACK_PARAM:
-            ret = fm1_session_track_param(req.scope, req.id, req.value, &value, REQUEST_TIMEOUT);
-            break;
-        case SYNC_REQ_TRACK:
-            ret = fm1_session_track(req.scope, &selected, REQUEST_TIMEOUT);
-            break;
-        case SYNC_REQ_TRACK_MIX:
-            ret = fm1_session_track_mix_set(req.scope, req.value, req.id, &mix, REQUEST_TIMEOUT);
-            break;
-        case SYNC_REQ_PRESET:
-            ret = fm1_session_preset(req.scope, req.id, &replied_engine, &replied_preset, REQUEST_TIMEOUT);
-            break;
-        case SYNC_REQ_LIVE:
-            ret = fm1_session_live_key(req.scope, req.id, (uint8_t)req.value, &live, REQUEST_TIMEOUT);
-            break;
-        default:
-            ret = ESP_ERR_NOT_SUPPORTED;
-            break;
-        }
+        esp_err_t ret = send(&req);
 
         bool again = false; /* nack 之后：下一条（多半是重发）隔 RETRY_DELAY_MS 再 peek */
         xSemaphoreTake(s_mux, portMAX_DELAY);
         if (ret == ESP_OK) {
-            fm1_ctrl_ack();
+            fm1_ctrl_ack_result(&s_result);
         } else if (ret == ESP_ERR_INVALID_STATE || ret == ESP_ERR_NOT_ALLOWED) {
             dropped = drop_all();
         } else {
@@ -149,8 +219,13 @@ static void worker_task(void *arg)
 
 esp_err_t fm1_ctrl_task_start(void)
 {
-    const fm1_ctrl_cfg_t cfg = {
-        .slots = s_slots, .capacity = FM1_CTRL_CAPACITY_DEFAULT, .retry_limit = FM1_CTRL_RETRY_DEFAULT};
+    const fm1_ctrl_cfg_t cfg = {.slots = s_slots,
+                                .capacity = FM1_CTRL_CAPACITY_DEFAULT,
+                                .retry_limit = FM1_CTRL_RETRY_DEFAULT,
+                                .payload_free = fm1_ctrl_payload_free};
+    const fm1_ctrl_pool_cfg_t pool = {.blocks = s_pool,
+                                      .block_size = FM1_CTRL_PAYLOAD_BLOCK_SIZE,
+                                      .count = FM1_CTRL_PAYLOAD_BLOCKS};
     const uint32_t internal_before = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
     TaskHandle_t task = NULL;
 
@@ -160,6 +235,7 @@ esp_err_t fm1_ctrl_task_start(void)
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
     fm1_ctrl_init(&cfg);
+    fm1_ctrl_payload_init(&pool);
     if (xTaskCreateWithCaps(worker_task, "fm1_ctrl", CTRL_TASK_STACK, NULL, CTRL_TASK_PRIO, &task,
                             MALLOC_CAP_SPIRAM) != pdPASS) {
         ESP_LOGE(TAG, "fm1_ctrl 任务创建失败");
@@ -169,8 +245,9 @@ esp_err_t fm1_ctrl_task_start(void)
     s_task = task;
     xSemaphoreGive(s_mux);
     xTaskNotify(task, BIT_WAKE, eSetBits);
-    ESP_LOGI(TAG, "fm1_ctrl 工作壳就绪（栈 %u 字节在 PSRAM，队列 %u 条在 PSRAM）: internal_free %u -> %u 字节",
-             CTRL_TASK_STACK, (unsigned)FM1_CTRL_CAPACITY_DEFAULT, (unsigned)internal_before,
+    ESP_LOGI(TAG, "fm1_ctrl 工作壳就绪（栈 %u 字节在 PSRAM，队列 %u 条 + 载荷池 %u×%u 字节在 PSRAM）: internal_free %u -> %u 字节",
+             CTRL_TASK_STACK, (unsigned)FM1_CTRL_CAPACITY_DEFAULT, (unsigned)FM1_CTRL_PAYLOAD_BLOCKS,
+             (unsigned)FM1_CTRL_PAYLOAD_BLOCK_SIZE, (unsigned)internal_before,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     return ESP_OK;
 }
@@ -187,11 +264,9 @@ bool fm1_ctrl_task_enqueue_group(const sync_req_t *reqs, size_t n)
     if (reqs == NULL || n == 0) return false;
     if (!lock_started()) return false;
     if (!link_up()) goto out;
-    /* 整组预检（持锁期间没有其它入队者）：部分组会让「先 TRACK 再 SET」落成只换了轨。 */
-    if (fm1_ctrl_queue_len() + n > FM1_CTRL_CAPACITY_DEFAULT) goto out;
-    for (size_t i = 0; i < n; i++) {
-        if (!fm1_ctrl_enqueue(&reqs[i])) goto out;
-    }
+    /* 整组预检（持锁期间没有其它入队者；容量 / 字段 / 载荷池余量由内核一并查）：部分组会让「先 TRACK 再 SET」
+     * 落成只换了轨；带载荷的组还会占着块却发不出去。 */
+    if (!fm1_ctrl_enqueue_group(reqs, n)) goto out;
     ok = true;
     xTaskNotify(s_task, BIT_WAKE, eSetBits);
 out:

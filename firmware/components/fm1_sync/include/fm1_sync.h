@@ -24,6 +24,23 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
  * need_reload，不伪造整份新参数集。调用方负责用 fm1_state_task 的互斥发布这次更新。 */
 void fm1_sync_optimistic(fm1_state_t *snap, const edit_cmd_t *cmd);
 
+/* 回执回灌（DI-80，5D-0 Task 4）：把一条**成功**回执里的设备值写进快照——SET / TRACK_PARAM 的钳位回显（电平 /
+ * 静音视图跟随）、TRACK_MIX 的 level / mute、TRACK 的选中轨、PRESET 实际应用的下标（落在当时的 live.sel 轨上：换非选中轨
+ * 的预置 = 先 TRACK 后 PRESET，回执按队列顺序到达）、LIVE / LIVE_OP 回复里的整份状态。GET / BK / 步类没有可写的 ⇒ 不动。
+ * 调用方在 fm1_ctrl 的回执回调里、于 fm1_state_task_mutate 内逐条调用：回调按**队列顺序**到来（内核只在队头弹出时回调，
+ * 被合并掉的 SET 从没进过队列、没有回执），所以最后一次回执对应最后一次入队的编辑，快照收敛到设备的最新值；中间的
+ * 回执可能短暂盖掉更晚编辑的乐观值，但那正是设备此刻的真实值。失败回执不调用（乐观值留着，等 push / 重载）。 */
+void fm1_sync_result(fm1_state_t *snap, const sync_req_t *req, const fm1_result_t *res);
+
+typedef enum {
+    FM1_SYNC_RES_NONE = 0,     /* 没有可写的（无关 kind、失败回执、步数据区不是这条轨 / 没装载、下标越界）*/
+    FM1_SYNC_RES_WRITTEN,      /* 已写进步数据区 */
+    FM1_SYNC_RES_EXTRAS,       /* 自源 LOCK_SET 成功：锁表变了但回复里没有整张表 ⇒ 调用方请求重读 extras */
+} fm1_sync_res_t;
+/* 步类回执回灌到步数据区：STEP / DRUM_STEP 的读回步（写请求 = 写后读回；轨别 / 轨号须与步数据区相符）、MICRO / FILL 单步写的
+ * 钳位回显与整轨读、LOCK_GET 的整张表。 */
+fm1_sync_res_t fm1_sync_result_steps(fm1_state_steps_t *steps, const sync_req_t *req, const fm1_result_t *res);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,563 @@
+# [inject] # ---- 5D-0 Task 2/3 只读设备核对（临时诊断 FM1 S5D / SYNC S5D；只发 GET 类与 LIVE op 0）----
+# [inject] send: FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=55 tx=55 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  # [inject] send: SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=70 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=22 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=2
+sloop>  # [inject] # ---- Task 2：会话函数直读 ----
+# [inject] send: FM1 S5D STEP 2 5
+FM1 S5D STEP 2 5
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D STEP 3 5
+FM1 S5D STEP 3 5
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D TRACK 2
+FM1 S5D TRACK 2
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D TRACK 3
+FM1 S5D TRACK 3
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D EXTRAS
+FM1 S5D EXTRAS
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D LIVE
+FM1 S5D LIVE
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D BK
+FM1 S5D BK
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D ECHO 8
+FM1 S5D ECHO 8
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] # ---- Task 3：经同步队列 + 工作壳分派（读形态）----
+# [inject] send: SYNC S5D STEP 2 5
+SYNC S5D STEP 2 5
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D STEP 3 5
+SYNC S5D STEP 3 5
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D MICRO 2
+SYNC S5D MICRO 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D FILL 2
+SYNC S5D FILL 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D LOCK 2
+SYNC S5D LOCK 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D LIVE
+SYNC S5D LIVE
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D BKLIST
+SYNC S5D BKLIST
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D BKGET 48 36
+SYNC S5D BKGET 48 36
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D MANY 64
+SYNC S5D MANY 64
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] # ---- 5D-0 Task 2/3 只读设备核对（临时诊断 FM1 S5D / SYNC S5D；只发 GET 类与 LIVE op 0）----
+# [inject] send: FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=27 tx=27 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  # [inject] send: SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=42 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=8 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] # ---- Task 2：会话函数直读 ----
+# [inject] send: FM1 S5D STEP 2 5
+FM1 S5D STEP 2 5
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D STEP 3 5
+FM1 S5D STEP 3 5
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D TRACK 2
+FM1 S5D TRACK 2
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D TRACK 3
+FM1 S5D TRACK 3
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D EXTRAS
+FM1 S5D EXTRAS
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D LIVE
+FM1 S5D LIVE
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D BK
+FM1 S5D BK
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D ECHO 8
+FM1 S5D ECHO 8
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] # ---- Task 3：经同步队列 + 工作壳分派（读形态）----
+# [inject] send: SYNC S5D STEP 2 5
+SYNC S5D STEP 2 5
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D STEP 3 5
+SYNC S5D STEP 3 5
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D MICRO 2
+SYNC S5D MICRO 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D FILL 2
+SYNC S5D FILL 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D LOCK 2
+SYNC S5D LOCK 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D LIVE
+SYNC S5D LIVE
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D BKLIST
+SYNC S5D BKLIST
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D BKGET 48 36
+SYNC S5D BKGET 48 36
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D MANY 64
+SYNC S5D MANY 64
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] # ---- 5D-0 Task 2/3 只读设备核对（临时诊断 FM1 S5D / SYNC S5D；只发 GET 类与 LIVE op 0）----
+# [inject] send: FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=27 tx=27 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  # [inject] send: SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=42 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=8 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] # ---- Task 2：会话函数直读 ----
+# [inject] send: FM1 S5D STEP 2 5
+FM1 S5D STEP 2 5
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D STEP 3 5
+FM1 S5D STEP 3 5
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D TRACK 2
+FM1 S5D TRACK 2
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D TRACK 3
+FM1 S5D TRACK 3
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D EXTRAS
+FM1 S5D EXTRAS
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D LIVE
+FM1 S5D LIVE
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D BK
+FM1 S5D BK
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: FM1 S5D ECHO 8
+FM1 S5D ECHO 8
+FM1 ERR invalid
+用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] # ---- Task 3：经同步队列 + 工作壳分派（读形态）----
+# [inject] send: SYNC S5D STEP 2 5
+SYNC S5D STEP 2 5
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D STEP 3 5
+SYNC S5D STEP 3 5
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D MICRO 2
+SYNC S5D MICRO 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D FILL 2
+SYNC S5D FILL 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D LOCK 2
+SYNC S5D LOCK 2
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D LIVE
+SYNC S5D LIVE
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D BKLIST
+SYNC S5D BKLIST
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D BKGET 48 36
+SYNC S5D BKGET 48 36
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC S5D MANY 64
+SYNC S5D MANY 64
+SYNC ERR invalid
+用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  # [inject] send: SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] # ---- 5D-0 Task 2/3 只读设备核对（临时诊断 FM1 S5D / SYNC S5D；只发 GET 类与 LIVE op 0）----
+# [inject] send: FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=27 tx=27 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  # [inject] send: SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=42 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=8 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] # ---- Task 2：会话函数直读 ----
+# [inject] send: FM1 S5D STEP 2 5
+FM1 S5D STEP 2 5
+FM1 S5D STEP track=2 has_track=1 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00 us=2168
+sloop>  # [inject] send: FM1 S5D STEP 3 5
+FM1 S5D STEP 3 5
+FM1 S5D STEP drum idx=5 on=0010 lvl=00000000 rat=00000000 us=887
+sloop>  # [inject] send: FM1 S5D TRACK 2
+FM1 S5D TRACK 2
+S00 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S01 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S02 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S03 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S04 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S05 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S06 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S07 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S08 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S09 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 S5D TRACK track=2 steps=64 fails=0 ms=104
+sloop>  # [inject] send: FM1 S5D TRACK 3
+FM1 S5D TRACK 3
+S00 on=0011 lvl=00000000 rat=00000000
+S01 on=0010 lvl=00000000 rat=00000000
+S02 on=0010 lvl=00000000 rat=00000000
+S03 on=0010 lvl=00000000 rat=00000000
+S04 on=0014 lvl=00000000 rat=00000000
+S05 on=0010 lvl=00000000 rat=00000000
+S06 on=0010 lvl=00000000 rat=00000000
+S07 on=0011 lvl=00000000 rat=00000000
+S08 on=0010 lvl=00000000 rat=00000000
+S09 on=0010 lvl=00000000 rat=00000000
+S10 on=0011 lvl=00000000 rat=00000000
+S11 on=0010 lvl=00000000 rat=00000000
+S12 on=0014 lvl=00000000 rat=00000000
+S13 on=0010 lvl=00000000 rat=00000000
+S14 on=0010 lvl=00000000 rat=00000000
+S15 on=0020 lvl=00000000 rat=00000000
+S16 on=0000 lvl=00000000 rat=00000000
+S17 on=0000 lvl=00000000 rat=00000000
+S18 on=0000 lvl=00000000 rat=00000000
+S19 on=0000 lvl=00000000 rat=00000000
+S20 on=0000 lvl=00000000 rat=00000000
+S21 on=0000 lvl=00000000 rat=00000000
+S22 on=0000 lvl=00000000 rat=00000000
+S23 on=0000 lvl=00000000 rat=00000000
+S24 on=0000 lvl=00000000 rat=00000000
+S25 on=0000 lvl=00000000 rat=00000000
+S26 on=0000 lvl=00000000 rat=00000000
+S27 on=0000 lvl=00000000 rat=00000000
+S28 on=0000 lvl=00000000 rat=00000000
+S29 on=0000 lvl=00000000 rat=00000000
+S30 on=0000 lvl=00000000 rat=00000000
+S31 on=0000 lvl=00000000 rat=00000000
+S32 on=0000 lvl=00000000 rat=00000000
+S33 on=0000 lvl=00000000 rat=00000000
+S34 on=0000 lvl=00000000 rat=00000000
+S35 on=0000 lvl=00000000 rat=00000000
+S36 on=0000 lvl=00000000 rat=00000000
+S37 on=0000 lvl=00000000 rat=00000000
+S38 on=0000 lvl=00000000 rat=00000000
+S39 on=0000 lvl=00000000 rat=00000000
+S40 on=0000 lvl=00000000 rat=00000000
+S41 on=0000 lvl=00000000 rat=00000000
+S42 on=0000 lvl=00000000 rat=00000000
+S43 on=0000 lvl=00000000 rat=00000000
+S44 on=0000 lvl=00000000 rat=00000000
+S45 on=0000 lvl=00000000 rat=00000000
+S46 on=0000 lvl=00000000 rat=00000000
+S47 on=0000 lvl=00000000 rat=00000000
+S48 on=0000 lvl=00000000 rat=00000000
+S49 on=0000 lvl=00000000 rat=00000000
+S50 on=0000 lvl=00000000 rat=00000000
+S51 on=0000 lvl=00000000 rat=00000000
+S52 on=0000 lvl=00000000 rat=00000000
+S53 on=0000 lvl=00000000 rat=00000000
+S54 on=0000 lvl=00000000 rat=00000000
+S55 on=0000 lvl=00000000 rat=00000000
+S56 on=0000 lvl=00000000 rat=00000000
+S57 on=0000 lvl=00000000 rat=00000000
+S58 on=0000 lvl=00000000 rat=00000000
+S59 on=0000 lvl=00000000 rat=00000000
+S60 on=0000 lvl=00000000 rat=00000000
+S61 on=0000 lvl=00000000 rat=00000000
+S62 on=0000 lvl=00000000 rat=00000000
+S63 on=0000 lvl=00000000 rat=00000000
+FM1 S5D TRACK track=3 steps=64 fails=0 ms=79
+sloop>  # [inject] send: FM1 S5D EXTRAS
+FM1 S5D EXTRAS
+FM1 S5D EXTRAS track=0 lock=ESP_OK n=0 micro=ESP_OK nonzero=0 first=0,0,0,0,0,0,0,0 fill=ESP_OK cond=64/0/0/0 raw=00000000
+FM1 S5D EXTRAS track=1 lock=ESP_OK n=0 micro=ESP_OK nonzero=0 first=0,0,0,0,0,0,0,0 fill=ESP_OK cond=64/0/0/0 raw=00000000
+FM1 S5D EXTRAS track=2 lock=ESP_OK n=0 micro=ESP_OK nonzero=0 first=0,0,0,0,0,0,0,0 fill=ESP_OK cond=64/0/0/0 raw=00000000
+FM1 S5D EXTRAS track=3 lock=ESP_OK n=0 micro=ESP_OK nonzero=0 first=0,0,0,0,0,0,0,0 fill=ESP_OK cond=64/0/0/0 raw=00000000
+sloop>  # [inject] send: FM1 S5D LIVE
+FM1 S5D LIVE
+FM1 S5D LIVE op=0 flags=00 bpm=82 section=-1 sel=2 step=7,6,7,6 len=16,16,16,16
+sloop>  # [inject] send: FM1 S5D BK
+FM1 S5D BK
+FM1 S5D BK list rc=0 count=14: 0:3816/E9565EFE 1:88/B80B0318 2:3816/B69AB459 3:0/00000000 4:0/00000000 5:0/00000000 6:0/00000000 7:0/00000000 8:0/00000000 9:1464/5A8E87BC 32:0/00000000 33:0/00000000 34:0/00000000 35:0/00000000
+FM1 S5D BK get id=1 rc=0 off=48 count=36 len=36 ms=1 data=040000000004010402040304000401040204030400040104020403040004010402040304 song=decode_failed
+sloop>  # [inject] send: FM1 S5D ECHO 8
+FM1 S5D ECHO 8
+FM1 S5D ECHO n=0 us=813 idx=5
+FM1 S5D ECHO n=1 us=750 idx=5
+FM1 S5D ECHO n=2 us=1764 idx=5
+FM1 S5D ECHO n=3 us=931 idx=5
+FM1 S5D ECHO n=4 us=918 idx=5
+FM1 S5D ECHO n=5 us=767 idx=5
+FM1 S5D ECHO n=6 us=1671 idx=5
+FM1 S5D ECHO n=7 us=853 idx=5
+sloop>  # [inject] # ---- Task 3：经同步队列 + 工作壳分派（读形态）----
+# [inject] send: SYNC S5D STEP 2 5
+SYNC S5D STEP 2 5
+SYNC S5D kind=7 results=1 last=kind=7 scope=2 id=5 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=1 coalesced=0 sent=1 acked=1 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D STEP 3 5
+SYNC S5D STEP 3 5
+SYNC S5D kind=8 results=1 last=kind=8 scope=3 id=5 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D MICRO 2
+SYNC S5D MICRO 2
+SYNC S5D kind=9 results=1 last=kind=9 scope=2 id=0 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=3 coalesced=0 sent=3 acked=3 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D FILL 2
+SYNC S5D FILL 2
+SYNC S5D kind=10 results=1 last=kind=10 scope=2 id=0 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=4 coalesced=0 sent=4 acked=4 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D LOCK 2
+SYNC S5D LOCK 2
+SYNC S5D kind=11 results=1 last=kind=11 scope=2 id=0 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=5 coalesced=0 sent=5 acked=5 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D LIVE
+SYNC S5D LIVE
+SYNC S5D kind=12 results=1 last=kind=12 scope=0 id=0 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=6 coalesced=0 sent=6 acked=6 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D BKLIST
+SYNC S5D BKLIST
+SYNC S5D kind=13 results=1 last=kind=13 scope=0 id=0 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=7 coalesced=0 sent=7 acked=7 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D BKGET 48 36
+SYNC S5D BKGET 48 36
+SYNC S5D kind=13 results=1 last=kind=13 scope=1 id=1 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=8 coalesced=0 sent=8 acked=8 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC S5D MANY 64
+SYNC S5D MANY 64
+SYNC S5D MANY n=64 results=64 last=kind=7 scope=2 id=63 ok=1 err=0 value=0 byte=0
+SYNC STATS enqueued=72 coalesced=0 sent=72 acked=72 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=72 coalesced=0 sent=72 acked=72 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  

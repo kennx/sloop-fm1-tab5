@@ -1,0 +1,52 @@
+变异检查（基线两套用例 rc 0；编译命令同 scripts/fm1-state-test.sh / fm1-sync-test.sh，-O2）
+KILL   1 fm1_state.c steps_fail 不清 valid ← fm1-state-test
+KILL   2 fm1_state.c commit 置 invalid ← fm1-state-test, fm1-sync-test
+KILL   3 fm1_state.c commit 不计 loads_ok ← fm1-state-test
+KILL   4 fm1_state.c commit 接受 nstep 0 ← fm1-state-test
+KILL   5 fm1_state.c commit 接受 nstep 65 ← fm1-state-test
+KILL   6 fm1_state.c 下标 ≤ nstep ← fm1-state-test, fm1-sync-test
+KILL   7 fm1_state.c 轨别判反 ← fm1-state-test, fm1-sync-test
+KILL   8 fm1_state.c set_synth 写到步 0 ← fm1-state-test, fm1-sync-test
+KILL   9 fm1_state.c set_drum 写到步 0 ← fm1-state-test, fm1-sync-test
+KILL  10 fm1_state.c set_extras 丢 micro ← fm1-state-test, fm1-sync-test
+KILL  11 fm1_state.c set_extras 丢锁表 ← fm1-state-test, fm1-sync-test
+KILL  12 fm1_state.c set_micro 写到步 0 ← fm1-sync-test
+KILL  13 fm1_state.c set_fill 位序错 ← fm1-sync-test
+KILL  14 fm1_state.c set_fill 掩 1 bit ← fm1-sync-test
+KILL  15 fm1_state.c copy 不看版本稳定 ← fm1-state-test
+KILL  16 fm1_state.c copy 不看奇数 ← fm1-state-test
+KILL  17 fm1_state.c current 不看 valid ← fm1-state-test
+KILL  18 fm1_state.c get_synth 不看 valid ← fm1-state-test
+KILL  19 fm1_state.c micro 下标 ≤ ← fm1-state-test
+KILL  20 fm1_state.c trig_step 不查越界 ← fm1-state-test
+KILL  21 fm1_state.c trig_step 他轨判反 ← fm1-state-test
+KILL  22 fm1_state.c trig_step 不置 quiet ← fm1-state-test
+KILL  23 fm1_state.c trig_step 不记时刻 ← fm1-state-test
+KILL  24 fm1_state.c trig_done 整轨全清（丢装载期间的 push） ← fm1-state-test
+KILL  25 fm1_state.c trig_done 无条件清 quiet ← fm1-state-test
+KILL  26 fm1_state.c trig_done 整轨不清 full ← fm1-state-test
+KILL  27 fm1_state.c trig_done 单步不清位 ← fm1-state-test
+KILL  28 fm1_state.c trig_quiet 边界 < ← fm1-state-test
+KILL  29 fm1_state.c trig_quiet 不看 quiet ← fm1-state-test
+KILL  30 fm1_state.c self_reload 边界 < ← fm1-state-test
+KILL  31 fm1_state.c self_reload 不清标记 ← fm1-state-test
+KILL  32 fm1_state.c self_reload 不看窗 ← fm1-state-test
+KILL  33 fm1_sync.c TRACK_PARAM 不跟电平 ← fm1-sync-test
+KILL  34 fm1_sync.c SET 全局不跟鼓轨电平 ← fm1-sync-test
+KILL  35 fm1_sync.c SET 参数不取回显 ← fm1-sync-test
+KILL  36 fm1_sync.c TRACK_MIX 不同步静音 ← fm1-sync-test
+KILL  37 fm1_sync.c TRACK 不写选中轨 ← fm1-sync-test
+KILL  38 fm1_sync.c PRESET 写请求值 ← fm1-sync-test
+KILL  39 fm1_sync.c PRESET 鼓轨也写 ← fm1-sync-test
+KILL  40 fm1_sync.c LIVE 不写状态 ← fm1-sync-test
+KILL  41 fm1_sync.c LIVE 不同步静音 ← fm1-sync-test
+KILL  42 fm1_sync.c result 不看 ok ← fm1-sync-test
+KILL  43 fm1_sync.c result STEPS：STEP 不查轨号 ← fm1-sync-test
+ALIVE 44 fm1_sync.c result STEPS：DRUM_STEP 不查轨别
+KILL  45 fm1_sync.c result STEPS：micro/fill/lock 不查轨号（修复项） ← fm1-sync-test
+KILL  46 fm1_sync.c result STEPS：micro 整轨读不写 ← fm1-sync-test
+KILL  47 fm1_sync.c result STEPS：fill 整轨读不写 ← fm1-sync-test
+KILL  48 fm1_sync.c result STEPS：锁表读不写 ← fm1-sync-test
+KILL  49 fm1_sync.c result STEPS：锁写 rc≠0 也重读 ← fm1-sync-test
+KILL  50 fm1_sync.c result STEPS：micro 写偏一步 ← fm1-sync-test
+合计：50 条，杀 49，存活 1

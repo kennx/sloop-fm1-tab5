@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# fm1-sync-test.sh — fm1_sync 翻译与乐观更新 host 单测（纯 C，无 FreeRTOS/USB/IDF 依赖）
+# fm1-sync-test.sh — fm1_sync 翻译、乐观更新与回执回灌 host 单测（纯 C，无 FreeRTOS/USB/IDF 依赖）
+# 5D-0 起连同 fm1_state.c（步数据区）、fm1_ctrl.c / fm1_ctrl_payload.c（真实请求队列：回执顺序 / 合并 / 失败路径）与
+# editor_proto.c 一起编译。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,6 +23,10 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     -I "$COMPONENT_DIR/../editor_proto/include" \
     "$COMPONENT_DIR/test/fm1_sync_test.c" \
     "$COMPONENT_DIR/src/fm1_sync.c" \
+    "$COMPONENT_DIR/../fm1_state/src/fm1_state.c" \
+    "$COMPONENT_DIR/../fm1_ctrl/src/fm1_ctrl.c" \
+    "$COMPONENT_DIR/../fm1_ctrl/src/fm1_ctrl_payload.c" \
+    "$COMPONENT_DIR/../editor_proto/src/editor_proto.c" \
     -o "$BIN"
 
 echo "== fm1_sync host test"

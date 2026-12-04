@@ -12,7 +12,7 @@
 > `state_apply` 返回 `bool`、执行端经 `state_set_executor()` 注入；冻结用新增的 `sloop_core_output_mute()`（不走 codec 静音——5E 的 FM-1
 > 音频走同一 codec）；solo 走 LIVE op 2 层 6 键（切换型不重试，协议没有 solo 的绝对写）；`CMD_SETTINGS_SET` 在联动下**本地生效**
 > （Tab5 自身设置，不是 FM-1 工程编辑）。§8 第四项的「未覆盖命令」= 拒绝并提示（ADR-014 A.2）。
-> **保留**：30 分钟 soak 已 PASS（第二次；首次因池往返单次下降 132B>128B 判红，同条件重跑通过）；操作员路径（DI-76 / DI-78，`sync.sh` ⑦ 三段 WAITING_OPERATOR）、DI-80、DI-79 未闭合。
+> **保留**：30 分钟 soak 已 PASS（第二次；首次因池往返单次下降 132B>128B 判红，同条件重跑通过）；操作员路径（DI-76 / DI-78，`sync.sh` ⑦ 三段 WAITING_OPERATOR）、DI-80、DI-79 未闭合。（2026-12-04 追记：DI-80 已在 5D-0 闭合——`fm1_ctrl` 的回执经 `main.c` 的 `on_sync_result` 回灌快照，条目已从 `deferred-issues.md` 删除；DI-79 / DI-78 / DI-76 仍开放。）
 
 ## 1. 目标与非目标
 

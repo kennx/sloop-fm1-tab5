@@ -1,0 +1,540 @@
+rows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history f
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=33 tx=33 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  FM1 STEPTIME
+FM1 STEPTIME sel=2 playing=0 bpm=82
+FM1 STEPTIME ping0=1025us
+FM1 STEPTIME ping1=782us
+FM1 STEPTIME ping2=1803us
+FM1 STEPTIME ping3=818us
+FM1 STEPTIME ping4=768us
+S  0   789us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  0 raw=00 00 00 00 00 00 02 00 00 00 00 00
+S  1  1879us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  1 raw=01 00 00 00 00 00 02 00 00 00 00 00
+S  2  1139us [] n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+R  2 raw=02 01 4C 00 00 00 00 00 60 00 00 00
+S  3  1028us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  3 raw=03 00 00 00 00 00 02 00 00 00 00 00
+S  4  1080us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  5   956us [] n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S  6   972us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  7  2026us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  8   950us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  9   992us [] n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S 10   969us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 11  1003us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 12   977us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 13   987us [] n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S 14  1980us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 15   988us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@16=982us
+S 16   746us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 17  1496us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 18  1317us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 19   991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 20  1992us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 21   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 22   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 23  2000us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 24   984us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 25   991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 26  2189us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 27   784us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 28   992us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 29  1012us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 30  2703us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 31   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@32=1786us
+S 32   944us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 33  1017us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 34   954us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 35  1492us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 36  1584us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 37   886us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 38  1517us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 39   781us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 40   961us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 41  2238us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 42   777us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 43   952us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 44   991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 45   984us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 46   991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 47   990us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@48=973us
+S 48  1257us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 49   988us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 50   993us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 51  1991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 52   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 53   982us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 54   993us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 55  1020us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 56   958us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 57   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 58  2201us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 59   778us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 60   993us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 61   988us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 62   995us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 63   986us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME SYNTH cmd=6 track=2 steps_ms=116 worst_step_us=2703 fails=0 ping_after=977us
+D  0   881us on=0011 lvl=00000000 rat=00000000
+Q  0 raw=00 11 00 00 00 00 00 00 00 00 00 00 00 00
+D  1   562us on=0010 lvl=00000000 rat=00000000
+Q  1 raw=01 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  2  1147us on=0010 lvl=00000000 rat=00000000
+Q  2 raw=02 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  3  1143us on=0010 lvl=00000000 rat=00000000
+Q  3 raw=03 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  4  1136us on=0014 lvl=00000000 rat=00000000
+D  5   644us on=0010 lvl=00000000 rat=00000000
+D  6  1147us on=0010 lvl=00000000 rat=00000000
+D  7  1141us on=0011 lvl=00000000 rat=00000000
+D  8  1149us on=0010 lvl=00000000 rat=00000000
+D  9  1013us on=0010 lvl=00000000 rat=00000000
+D 10  1156us on=0011 lvl=00000000 rat=00000000
+D 11  2285us on=0010 lvl=00000000 rat=00000000
+D 12   985us on=0014 lvl=00000000 rat=00000000
+D 13  1137us on=0010 lvl=00000000 rat=00000000
+D 14  1149us on=0010 lvl=00000000 rat=00000000
+D 15  1636us on=0020 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@16=627us
+D 16   762us on=0000 lvl=00000000 rat=00000000
+D 17  1138us on=0000 lvl=00000000 rat=00000000
+D 18  1653us on=0000 lvl=00000000 rat=00000000
+D 19  1134us on=0000 lvl=00000000 rat=00000000
+D 20  1142us on=0000 lvl=00000000 rat=00000000
+D 21  2143us on=0000 lvl=00000000 rat=00000000
+D 22  1137us on=0000 lvl=00000000 rat=00000000
+D 23   673us on=0000 lvl=00000000 rat=00000000
+D 24  1007us on=0000 lvl=00000000 rat=00000000
+D 25  1644us on=0000 lvl=00000000 rat=00000000
+D 26  1171us on=0000 lvl=00000000 rat=00000000
+D 27  1120us on=0000 lvl=00000000 rat=00000000
+D 28  2237us on=0000 lvl=00000000 rat=00000000
+D 29  1066us on=0000 lvl=00000000 rat=00000000
+D 30  1114us on=0000 lvl=00000000 rat=00000000
+D 31  1138us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@32=1134us
+D 32   903us on=0000 lvl=00000000 rat=00000000
+D 33   989us on=0000 lvl=00000000 rat=00000000
+D 34  1144us on=0000 lvl=00000000 rat=00000000
+D 35  1651us on=0000 lvl=00000000 rat=00000000
+D 36  1136us on=0000 lvl=00000000 rat=00000000
+D 37  1136us on=0000 lvl=00000000 rat=00000000
+D 38   647us on=0000 lvl=00000000 rat=00000000
+D 39  1672us on=0000 lvl=00000000 rat=00000000
+D 40  1113us on=0000 lvl=00000000 rat=00000000
+D 41  1140us on=0000 lvl=00000000 rat=00000000
+D 42  1878us on=0000 lvl=00000000 rat=00000000
+D 43   905us on=0000 lvl=00000000 rat=00000000
+D 44  1208us on=0000 lvl=00000000 rat=00000000
+D 45  1080us on=0000 lvl=00000000 rat=00000000
+D 46  1644us on=0000 lvl=00000000 rat=00000000
+D 47  1194us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@48=1069us
+D 48   757us on=0000 lvl=00000000 rat=00000000
+D 49  1195us on=0000 lvl=00000000 rat=00000000
+D 50  1093us on=0000 lvl=00000000 rat=00000000
+D 51  1196us on=0000 lvl=00000000 rat=00000000
+D 52  2191us on=0000 lvl=00000000 rat=00000000
+D 53  1077us on=0000 lvl=00000000 rat=00000000
+D 54  1106us on=0000 lvl=00000000 rat=00000000
+D 55  1177us on=0000 lvl=00000000 rat=00000000
+D 56  1112us on=0000 lvl=00000000 rat=00000000
+D 57  1168us on=0000 lvl=00000000 rat=00000000
+D 58  1117us on=0000 lvl=00000000 rat=00000000
+D 59  2348us on=0000 lvl=00000000 rat=00000000
+D 60   938us on=0000 lvl=00000000 rat=00000000
+D 61  1156us on=0000 lvl=00000000 rat=00000000
+D 62  1128us on=0000 lvl=00000000 rat=00000000
+D 63  1638us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME DRUM steps_ms=107 worst_step_us=2348 fails=0 ping_after=1133us
+X MICRO_GET track=2 1453us argc=65 raw=02 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=2 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=2 840us argc=20 raw=02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=2 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=2 1900us argc=2 raw=02 00
+X LOCK decoded track=2 n=0
+X MICRO_GET track=3 2393us argc=65 raw=03 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=3 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=3 903us argc=20 raw=03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=3 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=3 1159us argc=2 raw=03 00
+X LOCK decoded track=3 n=0
+X MICRO_GET track=3 1495us argc=65 raw=03 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=3 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=3 845us argc=20 raw=03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=3 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=3 652us argc=2 raw=03 00
+X LOCK decoded track=3 n=0
+FM1 STEPTIME PINGS n=13 max_ms=1 avg_ms=1 timeouts=0 stray=0
+sloop>  FM1 STEPTIME
+FM1 STEPTIME sel=2 playing=0 bpm=82
+FM1 STEPTIME ping0=1701us
+FM1 STEPTIME ping1=818us
+FM1 STEPTIME ping2=763us
+FM1 STEPTIME ping3=791us
+FM1 STEPTIME ping4=797us
+S  0  1515us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  0 raw=00 00 00 00 00 00 02 00 00 00 00 00
+S  1   822us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  1 raw=01 00 00 00 00 00 02 00 00 00 00 00
+S  2  1045us [] n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+R  2 raw=02 01 4C 00 00 00 00 00 60 00 00 00
+S  3  1544us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  3 raw=03 00 00 00 00 00 02 00 00 00 00 00
+S  4   667us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  5   986us [] n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S  6  1476us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  7   990us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  8   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  9  2094us [] n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S 10   870us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 11   986us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 12   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 13   992us [] n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S 14   967us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 15   986us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@16=2185us
+S 16  1043us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 17   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 18  1020us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 19  1460us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 20   982us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 21  1615us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 22  1365us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 23   982us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 24  1025us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 25  1688us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 26   981us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 27  1024us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 28   956us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 29  1490us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 30   983us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 31   988us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@32=1971us
+S 32   751us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 33   992us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 34   983us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 35  1493us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 36  1135us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 37   833us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 38  1692us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 39   785us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 40   990us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 41  1011us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 42  1474us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 43   974us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 44   993us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 45  1642us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 46  1089us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 47   983us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@48=2084us
+S 48   673us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 49   708us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 50   984us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 51  1988us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 52   983us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 53   992us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 54  1995us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 55   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 56   981us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 57  1992us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 58   987us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 59   988us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 60   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 61   991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 62   979us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 63   993us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME SYNTH cmd=6 track=2 steps_ms=115 worst_step_us=2094 fails=0 ping_after=2084us
+D  0   747us on=0011 lvl=00000000 rat=00000000
+Q  0 raw=00 11 00 00 00 00 00 00 00 00 00 00 00 00
+D  1  1132us on=0010 lvl=00000000 rat=00000000
+Q  1 raw=01 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  2  2133us on=0010 lvl=00000000 rat=00000000
+Q  2 raw=02 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  3  1142us on=0010 lvl=00000000 rat=00000000
+Q  3 raw=03 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  4  2350us on=0014 lvl=00000000 rat=00000000
+D  5   934us on=0010 lvl=00000000 rat=00000000
+D  6  1141us on=0010 lvl=00000000 rat=00000000
+D  7  1140us on=0011 lvl=00000000 rat=00000000
+D  8  1140us on=0010 lvl=00000000 rat=00000000
+D  9  1140us on=0010 lvl=00000000 rat=00000000
+D 10  1244us on=0011 lvl=00000000 rat=00000000
+D 11  1037us on=0010 lvl=00000000 rat=00000000
+D 12  1205us on=0014 lvl=00000000 rat=00000000
+D 13  1076us on=0010 lvl=00000000 rat=00000000
+D 14  1203us on=0010 lvl=00000000 rat=00000000
+D 15  2187us on=0020 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@16=1075us
+D 16   781us on=0000 lvl=00000000 rat=00000000
+D 17  1050us on=0000 lvl=00000000 rat=00000000
+D 18  1645us on=0000 lvl=00000000 rat=00000000
+D 19  1185us on=0000 lvl=00000000 rat=00000000
+D 20  1101us on=0000 lvl=00000000 rat=00000000
+D 21  2344us on=0000 lvl=00000000 rat=00000000
+D 22   938us on=0000 lvl=00000000 rat=00000000
+D 23   642us on=0000 lvl=00000000 rat=00000000
+D 24  1169us on=0000 lvl=00000000 rat=00000000
+D 25  2111us on=0000 lvl=00000000 rat=00000000
+D 26  1170us on=0000 lvl=00000000 rat=00000000
+D 27  1116us on=0000 lvl=00000000 rat=00000000
+D 28  1842us on=0000 lvl=00000000 rat=00000000
+D 29   960us on=0000 lvl=00000000 rat=00000000
+D 30  1125us on=0000 lvl=00000000 rat=00000000
+D 31  1152us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@32=1658us
+D 32   747us on=0000 lvl=00000000 rat=00000000
+D 33  1102us on=0000 lvl=00000000 rat=00000000
+D 34  1142us on=0000 lvl=00000000 rat=00000000
+D 35  1170us on=0000 lvl=00000000 rat=00000000
+D 36  1112us on=0000 lvl=00000000 rat=00000000
+D 37  1138us on=0000 lvl=00000000 rat=00000000
+D 38  2416us on=0000 lvl=00000000 rat=00000000
+D 39   866us on=0000 lvl=00000000 rat=00000000
+D 40  1143us on=0000 lvl=00000000 rat=00000000
+D 41  1139us on=0000 lvl=00000000 rat=00000000
+D 42  1148us on=0000 lvl=00000000 rat=00000000
+D 43  1136us on=0000 lvl=00000000 rat=00000000
+D 44  1147us on=0000 lvl=00000000 rat=00000000
+D 45  2346us on=0000 lvl=00000000 rat=00000000
+D 46   935us on=0000 lvl=00000000 rat=00000000
+D 47  1138us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@48=1159us
+D 48  1731us on=0000 lvl=00000000 rat=00000000
+D 49  1137us on=0000 lvl=00000000 rat=00000000
+D 50  1141us on=0000 lvl=00000000 rat=00000000
+D 51  1847us on=0000 lvl=00000000 rat=00000000
+D 52   934us on=0000 lvl=00000000 rat=00000000
+D 53  1147us on=0000 lvl=00000000 rat=00000000
+D 54  1143us on=0000 lvl=00000000 rat=00000000
+D 55  1643us on=0000 lvl=00000000 rat=00000000
+D 56  1138us on=0000 lvl=00000000 rat=00000000
+D 57   640us on=0000 lvl=00000000 rat=00000000
+D 58   648us on=0000 lvl=00000000 rat=00000000
+D 59  1639us on=0000 lvl=00000000 rat=00000000
+D 60  1143us on=0000 lvl=00000000 rat=00000000
+D 61   640us on=0000 lvl=00000000 rat=00000000
+D 62  1148us on=0000 lvl=00000000 rat=00000000
+D 63  1636us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME DRUM steps_ms=110 worst_step_us=2416 fails=0 ping_after=1127us
+X MICRO_GET track=2 1468us argc=65 raw=02 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=2 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=2 1374us argc=20 raw=02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=2 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=2 670us argc=2 raw=02 00
+X LOCK decoded track=2 n=0
+X MICRO_GET track=3 1438us argc=65 raw=03 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=3 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=3 883us argc=20 raw=03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=3 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=3 648us argc=2 raw=03 00
+X LOCK decoded track=3 n=0
+X MICRO_GET track=3 2469us argc=65 raw=03 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=3 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=3 996us argc=20 raw=03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=3 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=3 1984us argc=2 raw=03 00
+X LOCK decoded track=3 n=0
+FM1 STEPTIME PINGS n=13 max_ms=2 avg_ms=1 timeouts=0 stray=0
+sloop>  FM1 STEPTIME
+FM1 STEPTIME sel=2 playing=0 bpm=82
+FM1 STEPTIME ping0=704us
+FM1 STEPTIME ping1=2040us
+FM1 STEPTIME ping2=1054us
+FM1 STEPTIME ping3=788us
+FM1 STEPTIME ping4=794us
+S  0   810us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  0 raw=00 00 00 00 00 00 02 00 00 00 00 00
+S  1  1044us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  1 raw=01 00 00 00 00 00 02 00 00 00 00 00
+S  2  1035us [] n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+R  2 raw=02 01 4C 00 00 00 00 00 60 00 00 00
+S  3  2293us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+R  3 raw=03 00 00 00 00 00 02 00 00 00 00 00
+S  4   789us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  5  1015us [] n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S  6  1958us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  7   979us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  8   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S  9   991us [] n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S 10   976us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 11  1015us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 12   963us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 13  2097us [] n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=00 rat=00
+S 14   872us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 15   990us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@16=980us
+S 16  1255us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 17   724us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 18   987us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 19  2203us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 20   781us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 21   979us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 22   994us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 23  1485us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 24   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 25   992us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 26  1991us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 27   983us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 28   993us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 29  2096us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 30   881us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 31   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@32=980us
+S 32  1257us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 33  1020us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 34   959us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 35  2092us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 36   910us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 37   961us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 38   982us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 39  1506us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 40   972us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 41   989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 42  1989us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 43   985us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 44   983us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 45  1990us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 46  1052us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 47   919us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME synth ping@48=1093us
+S 48  1163us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 49  1013us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 50   934us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 51  2091us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 52   884us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 53  1069us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 54   910us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 55  1035us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 56   943us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 57  1019us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 58  2055us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 59   957us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 60   918us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 61  1049us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 62  1449us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+S 63   964us [] n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=00 rat=00
+FM1 STEPTIME SYNTH cmd=6 track=2 steps_ms=115 worst_step_us=2293 fails=0 ping_after=1001us
+D  0  1570us on=0011 lvl=00000000 rat=00000000
+Q  0 raw=00 11 00 00 00 00 00 00 00 00 00 00 00 00
+D  1   900us on=0010 lvl=00000000 rat=00000000
+Q  1 raw=01 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  2  1162us on=0010 lvl=00000000 rat=00000000
+Q  2 raw=02 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  3  1595us on=0010 lvl=00000000 rat=00000000
+Q  3 raw=03 10 00 00 00 00 00 00 00 00 00 00 00 00
+D  4  1142us on=0014 lvl=00000000 rat=00000000
+D  5  1196us on=0010 lvl=00000000 rat=00000000
+D  6  1585us on=0010 lvl=00000000 rat=00000000
+D  7  1139us on=0011 lvl=00000000 rat=00000000
+D  8  1173us on=0010 lvl=00000000 rat=00000000
+D  9  2214us on=0010 lvl=00000000 rat=00000000
+D 10  1039us on=0011 lvl=00000000 rat=00000000
+D 11  1184us on=0010 lvl=00000000 rat=00000000
+D 12   916us on=0014 lvl=00000000 rat=00000000
+D 13  1644us on=0010 lvl=00000000 rat=00000000
+D 14  1171us on=0010 lvl=00000000 rat=00000000
+D 15  1106us on=0020 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@16=1935us
+D 16   943us on=0000 lvl=00000000 rat=00000000
+D 17  1143us on=0000 lvl=00000000 rat=00000000
+D 18  1144us on=0000 lvl=00000000 rat=00000000
+D 19  1636us on=0000 lvl=00000000 rat=00000000
+D 20  1144us on=0000 lvl=00000000 rat=00000000
+D 21  1146us on=0000 lvl=00000000 rat=00000000
+D 22  2090us on=0000 lvl=00000000 rat=00000000
+D 23   724us on=0000 lvl=00000000 rat=00000000
+D 24  1107us on=0000 lvl=00000000 rat=00000000
+D 25  1145us on=0000 lvl=00000000 rat=00000000
+D 26  1642us on=0000 lvl=00000000 rat=00000000
+D 27  1147us on=0000 lvl=00000000 rat=00000000
+D 28  1155us on=0000 lvl=00000000 rat=00000000
+D 29  1869us on=0000 lvl=00000000 rat=00000000
+D 30   735us on=0000 lvl=00000000 rat=00000000
+D 31  1135us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@32=633us
+D 32  1996us on=0000 lvl=00000000 rat=00000000
+D 33   902us on=0000 lvl=00000000 rat=00000000
+D 34  1142us on=0000 lvl=00000000 rat=00000000
+D 35  1138us on=0000 lvl=00000000 rat=00000000
+D 36  1144us on=0000 lvl=00000000 rat=00000000
+D 37  1143us on=0000 lvl=00000000 rat=00000000
+D 38  1141us on=0000 lvl=00000000 rat=00000000
+D 39  1148us on=0000 lvl=00000000 rat=00000000
+D 40  1143us on=0000 lvl=00000000 rat=00000000
+D 41  1136us on=0000 lvl=00000000 rat=00000000
+D 42  1145us on=0000 lvl=00000000 rat=00000000
+D 43  2148us on=0000 lvl=00000000 rat=00000000
+D 44  1142us on=0000 lvl=00000000 rat=00000000
+D 45  1148us on=0000 lvl=00000000 rat=00000000
+D 46  1412us on=0000 lvl=00000000 rat=00000000
+D 47   709us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME drum ping@48=1131us
+D 48   756us on=0000 lvl=00000000 rat=00000000
+D 49  1180us on=0000 lvl=00000000 rat=00000000
+D 50  1604us on=0000 lvl=00000000 rat=00000000
+D 51  1145us on=0000 lvl=00000000 rat=00000000
+D 52  1137us on=0000 lvl=00000000 rat=00000000
+D 53  2046us on=0000 lvl=00000000 rat=00000000
+D 54   731us on=0000 lvl=00000000 rat=00000000
+D 55  1146us on=0000 lvl=00000000 rat=00000000
+D 56  1144us on=0000 lvl=00000000 rat=00000000
+D 57  1635us on=0000 lvl=00000000 rat=00000000
+D 58  1146us on=0000 lvl=00000000 rat=00000000
+D 59  1141us on=0000 lvl=00000000 rat=00000000
+D 60  2079us on=0000 lvl=00000000 rat=00000000
+D 61  1032us on=0000 lvl=00000000 rat=00000000
+D 62  1139us on=0000 lvl=00000000 rat=00000000
+D 63  1139us on=0000 lvl=00000000 rat=00000000
+FM1 STEPTIME DRUM steps_ms=110 worst_step_us=2214 fails=0 ping_after=1136us
+X MICRO_GET track=2 1491us argc=65 raw=02 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=2 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=2 849us argc=20 raw=02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=2 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=2 648us argc=2 raw=02 00
+X LOCK decoded track=2 n=0
+X MICRO_GET track=3 1464us argc=65 raw=03 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=3 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=3 880us argc=20 raw=03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=3 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=3 648us argc=2 raw=03 00
+X LOCK decoded track=3 n=0
+X MICRO_GET track=3 1467us argc=65 raw=03 40 40 40 40 40 40 40 (+57)
+X MICRO decoded track=3 nudge0=0 nudge1=0 nudge16=0 nudge63=0 nonzero=0
+X FILL_GET track=3 2078us argc=20 raw=03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+X FILL decoded track=3 conds norm=64 fill=0 nofill=0 three=0
+X LOCK_GET track=3 950us argc=2 raw=03 00
+X LOCK decoded track=3 n=0
+FM1 STEPTIME PINGS n=13 max_ms=2 avg_ms=1 timeouts=0 stray=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=52 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=13 last=none
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=13
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  

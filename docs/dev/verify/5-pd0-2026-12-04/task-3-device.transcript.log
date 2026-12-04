@@ -1,0 +1,42 @@
+# [inject] # ---- 5D-0 Task 3：最终固件只读核对（提交 0372a2e + Task 3 改动；无临时诊断命令）----
+# [inject] send: FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=71 tx=71 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  # [inject] send: SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=86 info=yes p=71 g=50 loads=1 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=30 last=none
+sloop>  # [inject] send: SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=2
+sloop>  # [inject] send: FM1 PING
+FM1 PING
+FM1 PING ms=1
+sloop>  # [inject] send: SYNC LOAD
+SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=114 info=yes p=71 g=50 loads=2 failed=0 step=none
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=32 last=none
+SYNC LOAD ok
+sloop>  # [inject] send: SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2
+sloop>  # [inject] send: FM1 EVENTS
+FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  

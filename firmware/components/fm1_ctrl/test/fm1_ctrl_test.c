@@ -1,5 +1,7 @@
 /* fm1_ctrl host 单测（scripts/fm1-ctrl-test.sh）：同步请求队列内核——FIFO 保序、瞬时 SET 合并、
- * 超时重试上限、NO_RETRY、断连清空与迟到 nack、容量上限与满队列丢新、当前队列长度与诊断清空、统计自洽。
+ * 超时重试上限、NO_RETRY、断连清空与迟到 nack、容量上限与满队列丢新、当前队列长度与诊断清空、统计自洽；
+ * 5D-0：载荷请求保序、载荷块池在 ack / 重试耗尽 / 队满 / 断连 / flush 各路径的归还、池耗尽整组拒收、
+ * 合并仍只作用于 SET、回执顺序 == 实际发出顺序、被合并的中间值没有回执、载荷长度表的字段校验。
  *
  * 期望值按计划 Task 1 的语义手算（docs/superpowers/plans/2026-12-03-5c1-controller.md），不是从被测
  * 实现反推；stats_consistency 用测试内独立的简化模型逐步对照。
@@ -12,6 +14,9 @@
 
 _Static_assert(FM1_CTRL_CAPACITY_DEFAULT == 16384, "default capacity must be 16384");
 _Static_assert(FM1_CTRL_RETRY_DEFAULT == 2, "default retry limit must be 2");
+_Static_assert(FM1_CTRL_PAYLOAD_BLOCK_SIZE >= sizeof(edp_step_t) && FM1_CTRL_PAYLOAD_BLOCK_SIZE >= sizeof(edp_drum_step_t),
+               "a payload block must hold a step");
+_Static_assert(FM1_CTRL_PAYLOAD_BLOCKS <= 64, "pool bitmap has 64 bits");
 
 static int g_failures;
 static int g_passed;
@@ -101,12 +106,51 @@ static unsigned drain(void)
     return n;
 }
 
+/* ---- 5D-0 夹具：载荷块池（真池模块 + 测试内的对齐存储）与回执日志 -------------------------------------------------- */
+
+static uint32_t t_pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / 4];
+static edp_step_t t_step_in[4]; /* 载荷的来源：入队后被改写也不该影响队列里的副本 */
+
+static void setup_pool(unsigned cap, unsigned retry, unsigned blocks)
+{
+    fm1_ctrl_cfg_t cfg = {.slots = s_slots, .capacity = cap, .retry_limit = (uint8_t)retry,
+                          .payload_free = fm1_ctrl_payload_free};
+    fm1_ctrl_pool_cfg_t pool = {.blocks = t_pool, .block_size = FM1_CTRL_PAYLOAD_BLOCK_SIZE, .count = blocks};
+    memset(s_slots, 0xAA, sizeof s_slots);
+    memset(t_pool, 0, sizeof t_pool);
+    CHECK(fm1_ctrl_init(&cfg));
+    CHECK(fm1_ctrl_payload_init(&pool));
+    fm1_ctrl_set_result_cb(NULL, NULL);
+}
+
+static sync_req_t step_w(unsigned track, unsigned idx, const edp_step_t *payload)
+{
+    sync_req_t r = {.kind = SYNC_REQ_STEP, .scope = (uint8_t)track, .id = (uint8_t)idx, .flags = SYNC_REQ_WRITE,
+                    .payload = payload};
+    return r;
+}
+static sync_req_t bk_data_w(unsigned obj, unsigned off, unsigned n)
+{
+    uint8_t buf[EDP_BK_CHUNK_MAX] = {0};
+    sync_req_t r = {.kind = SYNC_REQ_BK, .scope = SYNC_BK_PUT_DATA, .id = (uint8_t)obj, .value = (int16_t)n,
+                    .payload = buf}; /* 只为凑一个非空指针：内容这里不断言 */
+    r.arg[0] = (uint8_t)(off & 0x7F);
+    r.arg[1] = (uint8_t)((off >> 7) & 0x7F);
+    r.arg[2] = (uint8_t)((off >> 14) & 0x7F);
+    return r;
+}
+#define FREE_BLOCKS() fm1_ctrl_payload_free_count()
+/* 带载荷的请求一律经整组入队（单条也是一组）：直接 fm1_ctrl_enqueue 不拷池 */
+static bool enq_p(sync_req_t r) { return fm1_ctrl_enqueue_group(&r, 1); }
+#define PAYLOAD_OF(req) ((const edp_step_t *)((req)->payload))
+
 /* ---- 用例（uninitialized 必须第一个跑：只此一次「从未 init」的状态） ---------------------------------------- */
 
 static void test_uninitialized(void)
 {
     sync_req_t r = SET(0, 1, 1);
     CHECK(!fm1_ctrl_enqueue(&r));
+    CHECK(!fm1_ctrl_enqueue_group(&r, 1));
     CHECK(fm1_ctrl_peek() == NULL);
     fm1_ctrl_ack();
     fm1_ctrl_nack();
@@ -150,11 +194,11 @@ static void test_coalesce_same_key(void)
 static void test_no_coalesce_different_key(void)
 {
     static const sync_req_t in[] = {
-        {SYNC_REQ_SET, 0, 1, 1, 0}, {SYNC_REQ_SET, 0, 2, 2, 0},   /* 同 scope 不同 id */
-        {SYNC_REQ_SET, 1, 1, 3, 0},                                 /* 同 id 不同 scope */
-        {SYNC_REQ_SET, 0, 1, 4, 0},                                 /* 与队首同 key，但队尾是 (1,1) */
-        {SYNC_REQ_GET, 0, 1, 0, 0},                                 /* GET 永不合并 */
-        {SYNC_REQ_SET, 0, 1, 5, 0},                                 /* 队尾是 GET */
+        {SYNC_REQ_SET, 0, 1, 1, 0, {0}, NULL}, {SYNC_REQ_SET, 0, 2, 2, 0, {0}, NULL},   /* 同 scope 不同 id */
+        {SYNC_REQ_SET, 1, 1, 3, 0, {0}, NULL},                                 /* 同 id 不同 scope */
+        {SYNC_REQ_SET, 0, 1, 4, 0, {0}, NULL},                                 /* 与队首同 key，但队尾是 (1,1) */
+        {SYNC_REQ_GET, 0, 1, 0, 0, {0}, NULL},                                 /* GET 永不合并 */
+        {SYNC_REQ_SET, 0, 1, 5, 0, {0}, NULL},                                 /* 队尾是 GET */
     };
     setup(CAP, 2);
     for (size_t i = 0; i < sizeof in / sizeof in[0]; i++) CHECK(enq(in[i]));
@@ -411,6 +455,511 @@ static void test_init_invalid_keeps_state(void)
     expect_stats(0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
+/* ---- 5D-0 用例 ------------------------------------------------------------------------------------------------ */
+
+/* 保序类一律不合并：同 key 连发、读写交错、与 SET 相邻都不合并 */
+static void test_payload_ordering_never_coalesces(void)
+{
+    static const struct { unsigned kind; const char *name; } kinds[] = {
+        {SYNC_REQ_STEP, "step"},     {SYNC_REQ_DRUM_STEP, "drum"}, {SYNC_REQ_MICRO, "micro"},
+        {SYNC_REQ_FILL, "fill"},     {SYNC_REQ_LOCK, "lock"},       {SYNC_REQ_LIVE_OP, "live_op"},
+    };
+    setup_pool(CAP, 2, 8);
+    memset(t_step_in, 0, sizeof t_step_in);
+    for (size_t k = 0; k < sizeof kinds / sizeof kinds[0]; k++) {
+        const sync_req_t *r;
+        sync_req_t a = {0}, b = {0};
+        a.kind = b.kind = (uint8_t)kinds[k].kind;
+        a.scope = b.scope = 1;
+        a.id = b.id = 5;
+        a.value = 1;
+        b.value = 2;
+        a.flags = b.flags = SYNC_REQ_WRITE;
+        if (a.kind == SYNC_REQ_STEP) {
+            a.payload = &t_step_in[0];
+            b.payload = &t_step_in[1];
+        } else if (a.kind == SYNC_REQ_DRUM_STEP) {
+            a.payload = &t_step_in[2];
+            b.payload = &t_step_in[3];
+        }
+        if (a.kind == SYNC_REQ_LIVE_OP) a.id = b.id = 0; /* LIVE_OP 的 id 是参数个数 */
+        CHECK(enq_p(a) && enq_p(b));
+        CHECK(fm1_ctrl_queue_len() == 2); /* 两条都占槽：没有并成一条 */
+        CHECK(FREE_BLOCKS() == (k < 2u ? 6u : 8u)); /* 只有 STEP / DRUM_STEP 带载荷 */
+        /* 顺序与值逐条对应 */
+        r = fm1_ctrl_peek();
+        CHECK(r != NULL && r->kind == kinds[k].kind && r->value == 1);
+        fm1_ctrl_ack();
+        r = fm1_ctrl_peek();
+        CHECK(r != NULL && r->kind == kinds[k].kind && r->value == 2);
+        fm1_ctrl_ack();
+    }
+    fm1_ctrl_stats_t s;
+    fm1_ctrl_stats(&s);
+    CHECK(s.coalesced == 0 && s.enqueued == 12 && s.acked == 12);
+    CHECK(FREE_BLOCKS() == 8 && fm1_ctrl_queue_len() == 0);
+    /* 队尾是步写时，同 key 的 SET 不并进去；队尾是 SET 时，步写也不并进去；步读夹在中间照样阻断 SET 合并 */
+    setup_pool(CAP, 2, 8);
+    CHECK(enq(SET(1, 5, 10)));
+    {
+        sync_req_t w1 = step_w(1, 5, &t_step_in[0]), w2 = step_w(1, 5, &t_step_in[1]);
+        CHECK(enq_p(w1));
+        CHECK(enq(SET(1, 5, 11))); /* 与队首同 key，但队尾是步写 */
+        CHECK(enq_p(w2));
+        CHECK(enq(SET(1, 5, 12))); /* 队尾又是步写 */
+    }
+    CHECK(fm1_ctrl_queue_len() == 5);
+    head_is(SYNC_REQ_SET, 1, 5, 10); fm1_ctrl_ack();
+    head_is(SYNC_REQ_STEP, 1, 5, 0); fm1_ctrl_ack();
+    head_is(SYNC_REQ_SET, 1, 5, 11); fm1_ctrl_ack();
+    head_is(SYNC_REQ_STEP, 1, 5, 0); fm1_ctrl_ack();
+    head_is(SYNC_REQ_SET, 1, 5, 12); fm1_ctrl_ack();
+    fm1_ctrl_stats(&s);
+    CHECK(s.coalesced == 0);
+}
+
+/* 载荷块在每一条离队路径上恰好归还一次，别的路径不碰它 */
+static void test_payload_release_paths(void)
+{
+    fm1_ctrl_stats_t s;
+
+    /* ack_result：回执先于归还（回调里还读得到载荷），归还后池满 */
+    setup_pool(CAP, 2, 4);
+    CHECK(FREE_BLOCKS() == 4);
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    CHECK(FREE_BLOCKS() == 3);
+    {
+        const sync_req_t *head = fm1_ctrl_peek();
+        const fm1_result_t res = {.ok = true};
+        CHECK(head != NULL && head->payload != NULL && head->payload != &t_step_in[0]); /* 是池里的副本 */
+        fm1_ctrl_ack_result(&res);
+    }
+    CHECK(FREE_BLOCKS() == 4 && fm1_ctrl_queue_len() == 0);
+    /* 旧接口 ack() 同样归还 */
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_ack();
+    CHECK(FREE_BLOCKS() == 4);
+    /* ack_result(NULL) / 没有在飞项：忽略，块不丢 */
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    fm1_ctrl_ack_result(NULL);
+    CHECK(FREE_BLOCKS() == 3 && fm1_ctrl_queue_len() == 1);
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_ack();
+    fm1_ctrl_ack_result(NULL);
+    CHECK(FREE_BLOCKS() == 4);
+    fm1_ctrl_ack_result(&(fm1_result_t){.ok = true}); /* 没有在飞项：忽略，不得弹出空气 */
+    CHECK(FREE_BLOCKS() == 4 && fm1_ctrl_queue_len() == 0 && fm1_ctrl_peek() == NULL);
+
+    /* 重试耗尽：重试期间块一直被占着，丢弃时归还一次 */
+    setup_pool(CAP, 2, 4);
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    CHECK(enq_p(step_w(0, 2, &t_step_in[1])));
+    CHECK(FREE_BLOCKS() == 2);
+    for (int attempt = 0; attempt < 2; attempt++) {           /* 两次重试：工作壳每次重新 peek 再发 */
+        CHECK(fm1_ctrl_peek() != NULL);
+        fm1_ctrl_nack();
+        CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 2); /* 还在重试：没丢 */
+    }
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                                          /* 第 3 次超时：丢弃 */
+    CHECK(FREE_BLOCKS() == 3 && fm1_ctrl_queue_len() == 1);
+    fm1_ctrl_nack();                                          /* 没在飞：忽略，不许再把块算丢一次 */
+    CHECK(FREE_BLOCKS() == 3);
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_ack();
+    CHECK(FREE_BLOCKS() == 4);
+    fm1_ctrl_stats(&s);
+    CHECK(s.dropped == 1 && s.acked == 1 && s.retried == 2);
+
+    /* NO_RETRY 的载荷请求：一次 nack 就丢，块归还 */
+    setup_pool(CAP, 2, 4);
+    {
+        sync_req_t r = step_w(0, 3, &t_step_in[0]);
+        r.flags |= SYNC_REQ_NO_RETRY;
+        CHECK(enq_p(r));
+    }
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();
+    CHECK(FREE_BLOCKS() == 4 && fm1_ctrl_queue_len() == 0);
+    /* 载荷与 kind 不配的请求：直接 enqueue 与整组都拒收，不入队、不计 dropped、不碰池 */
+    {
+        sync_req_t bad = step_w(0, 1, NULL);
+        fm1_ctrl_stats_t before;
+        fm1_ctrl_stats(&before);
+        CHECK(!fm1_ctrl_enqueue(&bad) && !enq_p(bad));
+        CHECK(fm1_ctrl_queue_len() == 0 && FREE_BLOCKS() == 4);
+        fm1_ctrl_stats(&s);
+        CHECK(s.dropped == before.dropped && s.enqueued == before.enqueued);
+    }
+
+    /* 队满：整组拒收——不占块、不入队、不计 dropped；直接 enqueue 一条带池块的请求被拒时块仍归调用方 */
+    setup_pool(2, 2, 4);
+    CHECK(fm1_ctrl_enqueue_group((sync_req_t[]){step_w(0, 1, &t_step_in[0]), step_w(0, 2, &t_step_in[1])}, 2));
+    CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 2);
+    CHECK(!fm1_ctrl_enqueue_group((sync_req_t[]){step_w(0, 3, &t_step_in[2])}, 1));
+    CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 2);
+    fm1_ctrl_stats(&s);
+    CHECK(s.dropped == 0 && s.enqueued == 2);
+    {
+        sync_req_t r = step_w(0, 4, &t_step_in[2]);
+        r.payload = fm1_ctrl_payload_alloc(sizeof(edp_step_t)); /* 调用方自己领的块 */
+        CHECK(r.payload != NULL && FREE_BLOCKS() == 1);
+        CHECK(!fm1_ctrl_enqueue(&r));                          /* 队满：没进队列 */
+        CHECK(FREE_BLOCKS() == 1);                             /* 内核不动它：仍是调用方的 */
+        fm1_ctrl_payload_free((void *)r.payload);
+        CHECK(FREE_BLOCKS() == 2);
+    }
+    CHECK(fm1_ctrl_flush() == 2);
+    CHECK(FREE_BLOCKS() == 4);
+
+    /* 断连：环里每条（含在飞的那条）归还一次；之后的迟到 ack/nack 不再归还 */
+    setup_pool(CAP, 2, 4);
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    CHECK(enq(SET(0, 1, 1)));                                  /* 无载荷的夹在中间 */
+    CHECK(enq_p(step_w(0, 2, &t_step_in[1])));
+    CHECK(enq_p(step_w(0, 3, &t_step_in[2])));
+    CHECK(FREE_BLOCKS() == 1 && fm1_ctrl_queue_len() == 4);
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_disconnect();
+    fm1_ctrl_ack();
+    fm1_ctrl_nack();
+    CHECK(FREE_BLOCKS() == 4 && fm1_ctrl_queue_len() == 0);
+    fm1_ctrl_stats(&s);
+    CHECK(s.dropped_on_disconnect == 4 && s.dropped == 0);
+
+    /* flush：同上，计 dropped */
+    setup_pool(CAP, 2, 4);
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    CHECK(enq_p(step_w(0, 2, &t_step_in[1])));
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                                          /* 在飞项进入重试：flush 连它一起丢 */
+    CHECK(fm1_ctrl_flush() == 2);
+    fm1_ctrl_ack();
+    CHECK(FREE_BLOCKS() == 4);
+    fm1_ctrl_stats(&s);
+    CHECK(s.dropped == 2 && s.dropped_on_disconnect == 0);
+
+    /* 归还的是副本：入队后改写来源不影响队列里的载荷；池外的指针 free 是无操作 */
+    setup_pool(CAP, 2, 4);
+    t_step_in[0].vel = 11;
+    CHECK(enq_p(step_w(0, 1, &t_step_in[0])));
+    t_step_in[0].vel = 99;
+    CHECK(PAYLOAD_OF(fm1_ctrl_peek())->vel == 11);
+    fm1_ctrl_payload_free(&t_step_in[0]);
+    fm1_ctrl_payload_free(NULL);
+    CHECK(FREE_BLOCKS() == 3);
+    fm1_ctrl_ack();
+    CHECK(FREE_BLOCKS() == 4);
+    /* 放不下一块的长度：alloc 回 NULL */
+    CHECK(fm1_ctrl_payload_alloc(FM1_CTRL_PAYLOAD_BLOCK_SIZE + 1u) == NULL && FREE_BLOCKS() == 4);
+    CHECK(fm1_ctrl_payload_alloc(0) == NULL);
+}
+
+static void test_pool_exhaustion_rejects_whole_group(void)
+{
+    fm1_ctrl_stats_t s;
+    sync_req_t g[4];
+
+    setup_pool(CAP, 2, 2);
+    CHECK(!fm1_ctrl_enqueue_group(g, 0) && !fm1_ctrl_enqueue_group(NULL, 1));
+    /* 3 条带载荷，池只有 2 块：整组拒收，一块不占、一条不入 */
+    g[0] = step_w(0, 1, &t_step_in[0]);
+    g[1] = SET(0, 7, 3);
+    g[2] = step_w(0, 2, &t_step_in[1]);
+    g[3] = step_w(0, 3, &t_step_in[2]);
+    CHECK(!fm1_ctrl_enqueue_group(g, 4));
+    CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 0);
+    fm1_ctrl_stats(&s);
+    CHECK(s.enqueued == 0 && s.dropped == 0 && s.coalesced == 0);
+    CHECK(g[0].payload == &t_step_in[0]); /* 调用方的数组没被改写 */
+    /* 去掉一条：通过；池用满后再来一条带载荷的 ⇒ 拒收，不带载荷的照常 */
+    CHECK(fm1_ctrl_enqueue_group(g, 3));
+    CHECK(FREE_BLOCKS() == 0 && fm1_ctrl_queue_len() == 3);
+    CHECK(!fm1_ctrl_enqueue_group(&g[3], 1));
+    fm1_ctrl_stats(&s);
+    CHECK(s.enqueued == 3);
+    fm1_ctrl_flush();
+    CHECK(FREE_BLOCKS() == 2);
+    /* 字段非法的组（写缺载荷）：同样整组拒收 */
+    setup_pool(CAP, 2, 2);
+    g[1] = step_w(0, 1, NULL);
+    CHECK(!fm1_ctrl_enqueue_group(g, 3));
+    CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 0);
+    /* 池非法的 init：既有池不动 */
+    {
+        fm1_ctrl_pool_cfg_t bad = {.blocks = t_pool, .block_size = 8, .count = 0};
+        CHECK(!fm1_ctrl_payload_init(&bad) && !fm1_ctrl_payload_init(NULL));
+        bad.count = FM1_CTRL_PAYLOAD_BLOCKS + 1;
+        CHECK(!fm1_ctrl_payload_init(&bad));
+        CHECK(FREE_BLOCKS() == 2);
+        CHECK(fm1_ctrl_payload_alloc(4) != NULL && FREE_BLOCKS() == 1); /* 还是原来那 2 块的池 */
+    }
+}
+
+static void test_set_still_coalesces_with_payload_kinds_around(void)
+{
+    fm1_ctrl_stats_t s;
+
+    setup_pool(CAP, 2, 4);
+    CHECK(enq(SET(0, 3, 1)));
+    CHECK(enq(SET(0, 3, 2)));
+    CHECK(enq(mk(SYNC_REQ_SET, 0, 3, 3, SYNC_REQ_NO_RETRY)));
+    CHECK(fm1_ctrl_queue_len() == 1 && FREE_BLOCKS() == 4);
+    CHECK(head_is(SYNC_REQ_SET, 0, 3, 3) != NULL);
+    CHECK((fm1_ctrl_peek()->flags & SYNC_REQ_NO_RETRY) != 0);
+    fm1_ctrl_ack();
+    /* 整组入队：组内同 key 的 SET 照常合并，SET 不带载荷 */
+    CHECK(fm1_ctrl_enqueue_group((sync_req_t[]){SET(1, 1, 5), SET(1, 1, 6), step_w(0, 1, &t_step_in[0])}, 3));
+    CHECK(fm1_ctrl_queue_len() == 2 && FREE_BLOCKS() == 3);
+    head_is(SYNC_REQ_SET, 1, 1, 6); fm1_ctrl_ack();
+    head_is(SYNC_REQ_STEP, 0, 1, 0); fm1_ctrl_ack();
+    fm1_ctrl_stats(&s);
+    CHECK(s.enqueued == 6 && s.coalesced == 3 && s.acked == 3);
+    /* 队满时 SET 仍可合并（不占槽、不占块） */
+    setup_pool(1, 2, 1);
+    CHECK(enq(SET(0, 1, 1)));
+    CHECK(enq(SET(0, 1, 2)));
+    CHECK(!enq_p(step_w(0, 1, &t_step_in[0])));
+    fm1_ctrl_stats(&s);
+    CHECK(s.coalesced == 1 && s.dropped == 0 && FREE_BLOCKS() == 1); /* 整组拒收不计 dropped */
+}
+
+/* ---- 回执：顺序 == 实际发出顺序；合并掉的中间值没有回执；丢弃路径各一条失败回执 ---------------------------------- */
+
+#define LOG_MAX 64
+static struct { uint8_t kind, scope, id, err, vel; int16_t value; bool ok; const void *payload; } g_log[LOG_MAX];
+static unsigned g_log_n;
+static const void *g_peeked_payload;
+
+static void logging_cb(const sync_req_t *req, const fm1_result_t *res, void *user)
+{
+    CHECK(user == (void *)&g_log);
+    if (res->ok) CHECK(req->payload == g_peeked_payload); /* 成功回执：回调时队头的载荷还没归还 */
+    if (g_log_n < LOG_MAX) {
+        g_log[g_log_n].kind = req->kind;
+        g_log[g_log_n].scope = req->scope;
+        g_log[g_log_n].id = req->id;
+        g_log[g_log_n].ok = res->ok;
+        g_log[g_log_n].err = res->err;
+        g_log[g_log_n].value = res->ok ? res->value : -1;
+        g_log[g_log_n].vel = req->payload != NULL ? ((const edp_step_t *)req->payload)->vel : 0;
+    }
+    g_log_n++;
+}
+
+/* 取队头、带上回执 ack：回执值取请求的 value，模拟工作壳「发一条、回一条」 */
+static void send_head(void)
+{
+    const sync_req_t *req = fm1_ctrl_peek();
+    fm1_result_t res = {.ok = true, .value = req->value};
+
+    g_peeked_payload = req->payload;
+    CHECK(req != NULL);
+    fm1_ctrl_ack_result(&res);
+}
+
+static void test_result_order_matches_send_order(void)
+{
+    fm1_ctrl_stats_t s;
+    sync_req_t g[6];
+    unsigned results = 0;
+
+    setup_pool(CAP, 2, 4);
+    memset(t_step_in, 0, sizeof t_step_in);
+    t_step_in[0].vel = 21;
+    t_step_in[1].vel = 22;
+    /* 一次入队 6 条：前两条同 key 的 SET 会被合并 */
+    g[0] = SET(0, 1, 1);
+    g[1] = SET(0, 1, 2);
+    g[2] = step_w(1, 5, &t_step_in[0]);
+    g[3] = GET(0, 4);
+    g[4] = step_w(1, 5, &t_step_in[1]);
+    g[5] = mk(SYNC_REQ_LIVE_OP, 8, 3, 0, SYNC_REQ_NO_RETRY);
+    CHECK(fm1_ctrl_enqueue_group(g, 6));
+    CHECK(fm1_ctrl_queue_len() == 5);
+    memset(g_log, 0, sizeof g_log);
+    g_log_n = 0;
+    fm1_ctrl_set_result_cb(logging_cb, &g_log);
+    send_head();                            /* SET 2（值 1 被合并：不该有回执） */
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                        /* 第一条步写超时一次：重发，不产生回执 */
+    CHECK(g_log_n == 1);
+    send_head();                            /* STEP 写 21 */
+    send_head();                            /* GET */
+    send_head();                            /* STEP 写 22 */
+    send_head();                            /* LIVE_OP */
+    CHECK(g_log_n == 5);
+    results += g_log_n;
+    CHECK(g_log[0].kind == SYNC_REQ_SET && g_log[0].scope == 0 && g_log[0].id == 1 && g_log[0].value == 2);
+    CHECK(g_log[1].kind == SYNC_REQ_STEP && g_log[1].vel == 21 && g_log[1].id == 5);
+    CHECK(g_log[2].kind == SYNC_REQ_GET && g_log[2].id == 4 && g_log[2].vel == 0);
+    CHECK(g_log[3].kind == SYNC_REQ_STEP && g_log[3].vel == 22);
+    CHECK(g_log[4].kind == SYNC_REQ_LIVE_OP && g_log[4].scope == 8 && g_log[4].id == 3);
+    for (unsigned i = 0; i < g_log_n; i++) CHECK(g_log[i].ok && g_log[i].err == 0);
+    fm1_ctrl_stats(&s);
+    CHECK(s.coalesced == 1 && s.acked == 5 && s.retried == 1 && FREE_BLOCKS() == 4);
+
+    /* 失败回执：重试耗尽、NO_RETRY 直接丢 */
+    {
+        sync_req_t w = step_w(0, 1, &t_step_in[0]), nr = mk(SYNC_REQ_GET, 0, 9, 0, SYNC_REQ_NO_RETRY);
+        CHECK(enq(SET(0, 7, 1)) && enq_p(w) && enq(nr));
+    }
+    g_log_n = 0;
+    send_head();                            /* SET：正常 */
+    for (int attempt = 0; attempt < 2; attempt++) {
+        CHECK(fm1_ctrl_peek() != NULL);
+        fm1_ctrl_nack();
+    }
+    CHECK(g_log_n == 1);                    /* 重试不产生回执 */
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                        /* 步写第 3 次超时：重试耗尽 */
+    CHECK(g_log_n == 2 && g_log[0].ok && !g_log[1].ok && g_log[1].err == FM1_RES_ERR_TIMEOUT && g_log[1].id == 1);
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();                        /* NO_RETRY：直接丢 */
+    CHECK(g_log_n == 3 && !g_log[2].ok && g_log[2].err == FM1_RES_ERR_TIMEOUT && g_log[2].id == 9);
+    results += g_log_n;
+    CHECK(FREE_BLOCKS() == 4);
+
+    /* 断连：环里每条一次（含在飞的那条），按队列顺序 */
+    {
+        sync_req_t w1 = step_w(0, 1, &t_step_in[0]), w2 = step_w(0, 3, &t_step_in[1]);
+        CHECK(enq_p(w1) && enq(SET(0, 2, 1)) && enq_p(w2));
+    }
+    g_log_n = 0;
+    CHECK(fm1_ctrl_peek() != NULL);         /* 队头在飞 */
+    fm1_ctrl_disconnect();
+    CHECK(g_log_n == 3);
+    CHECK(!g_log[0].ok && g_log[0].err == FM1_RES_ERR_DISCONNECT && g_log[0].kind == SYNC_REQ_STEP && g_log[0].id == 1);
+    CHECK(!g_log[1].ok && g_log[1].kind == SYNC_REQ_SET && g_log[1].id == 2);
+    CHECK(!g_log[2].ok && g_log[2].kind == SYNC_REQ_STEP && g_log[2].id == 3);
+    results += g_log_n;
+    CHECK(FREE_BLOCKS() == 4);
+
+    /* flush：同样每条一次 */
+    {
+        sync_req_t w = step_w(0, 1, &t_step_in[0]);
+        CHECK(enq_p(w));
+    }
+    g_log_n = 0;
+    CHECK(fm1_ctrl_flush() == 1);
+    CHECK(g_log_n == 1 && !g_log[0].ok && g_log[0].err == FM1_RES_ERR_FLUSHED);
+    results += g_log_n;
+    CHECK(FREE_BLOCKS() == 4);
+
+    /* 旧接口 ack() 不产生回执；回调注销后丢弃路径也不回调 */
+    CHECK(enq(SET(0, 5, 1)));
+    g_log_n = 0;
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_ack();
+    CHECK(g_log_n == 0);
+    {
+        sync_req_t w = step_w(0, 1, &t_step_in[0]);
+        CHECK(enq_p(w));
+    }
+    fm1_ctrl_set_result_cb(NULL, NULL);
+    CHECK(fm1_ctrl_flush() == 1);
+    CHECK(g_log_n == 0 && FREE_BLOCKS() == 4);
+
+    /* 台账：回执数 == 带回执的 ack + 重试耗尽 / NO_RETRY 丢弃 + 断连 + flush；全局恒等式照旧成立 */
+    fm1_ctrl_stats(&s);
+    CHECK(s.acked == 7 && s.dropped == 4 && s.dropped_on_disconnect == 3 && s.enqueued - s.coalesced == 14);
+    CHECK(results == 5 + 3 + 3 + 1);
+    fm1_ctrl_set_result_cb(NULL, NULL);
+}
+
+static void test_payload_size_table(void)
+{
+    sync_req_t r = {0};
+    size_t size = 0x55;
+
+    setup_pool(CAP, 2, 4);
+    CHECK(!fm1_ctrl_payload_size(NULL, &size) && !fm1_ctrl_payload_size(&r, NULL) && size == 0x55);
+    /* 读形态：无载荷 */
+    r.kind = SYNC_REQ_STEP;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.kind = SYNC_REQ_DRUM_STEP;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    /* 写形态：固定长度 */
+    r.kind = SYNC_REQ_STEP;
+    r.flags = SYNC_REQ_WRITE;
+    r.payload = &t_step_in[0];
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == sizeof(edp_step_t));
+    r.kind = SYNC_REQ_DRUM_STEP;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == sizeof(edp_drum_step_t));
+    r.payload = NULL;
+    CHECK(!fm1_ctrl_payload_size(&r, &size)); /* 写缺载荷 */
+    r.flags = 0;
+    r.payload = &t_step_in[0];
+    CHECK(!fm1_ctrl_payload_size(&r, &size)); /* 读带载荷 */
+    /* 微调 / 填充 / 锁：字段内联，永远不该有载荷 */
+    r.payload = NULL;
+    r.kind = SYNC_REQ_MICRO;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.kind = SYNC_REQ_FILL;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.kind = SYNC_REQ_LOCK;
+    r.flags = SYNC_REQ_WRITE;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.payload = &t_step_in[0];
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    /* LIVE_OP：参数 0..3 个 */
+    r.kind = SYNC_REQ_LIVE_OP;
+    r.payload = NULL;
+    for (unsigned n = 0; n <= 3; n++) {
+        r.id = (uint8_t)n;
+        CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    }
+    r.id = 4;
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    /* BK 各阶段 */
+    r.kind = SYNC_REQ_BK;
+    r.scope = SYNC_BK_LIST;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.scope = SYNC_BK_GET;
+    r.value = 256;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.payload = &t_step_in[0];
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    r.payload = NULL;
+    r.scope = SYNC_BK_PUT_BEGIN;
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    r.payload = &t_step_in[0];
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == sizeof(sync_bk_begin_t));
+    r.scope = SYNC_BK_PUT_DATA;
+    r.value = 1;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 1);
+    r.value = 256;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 256);
+    r.value = 0;
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    r.value = 257;
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    r.value = 36;
+    r.payload = NULL;
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    r.payload = &t_step_in[0];
+    r.scope = SYNC_BK_PUT_END;
+    CHECK(!fm1_ctrl_payload_size(&r, &size)); /* PUT_END 不带数据 */
+    r.payload = NULL;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    r.scope = SYNC_BK_PUT_END + 1;
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    /* 旧 kind 一律无载荷 */
+    r.kind = SYNC_REQ_SET;
+    r.payload = &t_step_in[0];
+    CHECK(!fm1_ctrl_payload_size(&r, &size));
+    r.payload = NULL;
+    CHECK(fm1_ctrl_payload_size(&r, &size) && size == 0);
+    /* 257 字节的 BK data 进不了组；256 的可以 */
+    CHECK(!enq(bk_data_w(1, 0, 257)));   /* 257 字节进不了队列：直接 enqueue 与整组都拒 */
+    CHECK(!enq_p(bk_data_w(1, 0, 257)));
+    CHECK(enq_p(bk_data_w(1, 0, 256)));
+    CHECK(FREE_BLOCKS() == 3);
+    fm1_ctrl_flush();
+    CHECK(FREE_BLOCKS() == 4);
+}
+
 /* ---- 统计自洽：独立模型逐步对照 ------------------------------------------------------------------------------ */
 
 typedef struct {
@@ -558,6 +1107,12 @@ int main(void)
     run("default_capacity_16384", test_default_capacity_16384);
     run("init_invalid_keeps_state", test_init_invalid_keeps_state);
     run("stats_consistency", test_stats_consistency);
+    run("payload_ordering_never_coalesces", test_payload_ordering_never_coalesces);
+    run("payload_release_paths", test_payload_release_paths);
+    run("pool_exhaustion_rejects_whole_group", test_pool_exhaustion_rejects_whole_group);
+    run("set_still_coalesces_with_payload_kinds_around", test_set_still_coalesces_with_payload_kinds_around);
+    run("result_order_matches_send_order", test_result_order_matches_send_order);
+    run("payload_size_table", test_payload_size_table);
     printf("%s: %d passed, %d failed\n", g_failures ? "FM1 CTRL TEST FAILED" : "fm1_ctrl test", g_passed, g_failures);
     return g_failures ? 1 : 0;
 }

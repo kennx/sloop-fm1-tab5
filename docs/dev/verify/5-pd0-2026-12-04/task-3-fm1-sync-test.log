@@ -1,0 +1,16 @@
+== fm1_sync host test
+PASS 参数/全局/BPM 请求字段
+PASS 选轨/SET_TRACK 请求
+PASS mute 绝对值与鼓轨 G_DRLVL
+PASS solo 两条 LIVE 均 NO_RETRY
+PASS 选中轨换引擎一条 SET
+PASS 非选中轨换引擎先 TRACK
+PASS 预置请求与目标轨引擎
+PASS 参数批量保序、容量不足整批拒绝
+PASS 非法/未映射/设置不翻译
+PASS 乐观参数/全局/BPM
+PASS 乐观选轨/mute
+PASS 乐观 solo 翻转往返
+PASS 乐观引擎/预置置 reload
+fm1_sync tests: 13 total, 0 failed
+FM1 SYNC TEST PASSED

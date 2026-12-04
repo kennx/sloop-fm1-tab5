@@ -35,9 +35,62 @@
 #include "tab5_keyboard.h"
 #include "usb_fm1.h"
 
+#include <stdatomic.h>
 #include <string.h>
 
 static const char *TAG = "sloop_tab5";
+
+/* 回执回灌（DI-80，5D-0 Task 4）：fm1_ctrl 内核在队头弹出时按队列顺序回调（固件里跑在 fm1_ctrl 工作壳任务、持它
+ * 的互斥量；SYNC FLUSH 时在控制台任务）。成功 ⇒ 设备值写回快照：参数 / 全局经 fm1_state_task_mutate（fm1_sync_result），
+ * 步类写进步数据区（fm1_sync_result_steps）；失败（重试耗尽 / 断连 / flush）⇒ 乐观值留着等 push / 重载，只计数。
+ * 为什么按序就够：内核只在队头弹出时回调，被合并掉的 SET 从没进过队列、没有回执 ⇒ 最后一份回执对应最后一次入队的
+ * 编辑，快照收敛到设备最新值；中间的回执可能短暂盖掉更晚编辑的乐观值，但那正是设备此刻的值。执行端先入队后写
+ * 乐观值（输入任务优先级高于工作壳），所以不存在「回执先于自己的乐观值」。
+ * 锁序：只按 fm1_ctrl 互斥量 → fm1_state 互斥量进入，反向没有路径（fm1_state_task 不碰 fm1_ctrl）。回调里不得阻塞、
+ * 不得再入队。s_results_* 是诊断计数（SYNC STATS 的 results_ok / results_fail）。 */
+static _Atomic uint32_t s_results_ok, s_results_fail;
+
+typedef struct {
+    const sync_req_t *req;
+    const fm1_result_t *res;
+    fm1_sync_res_t steps; /* 步类回执的结果 */
+} fm1_result_ctx_t;
+
+static void feedback_state(fm1_state_t *snap, void *user)
+{
+    const fm1_result_ctx_t *ctx = user;
+
+    fm1_sync_result(snap, ctx->req, ctx->res);
+}
+
+static void feedback_steps(fm1_state_steps_t *steps, void *user)
+{
+    fm1_result_ctx_t *ctx = user;
+
+    ctx->steps = fm1_sync_result_steps(steps, ctx->req, ctx->res);
+}
+
+static void on_sync_result(const sync_req_t *req, const fm1_result_t *res, void *user)
+{
+    fm1_result_ctx_t ctx = {.req = req, .res = res, .steps = FM1_SYNC_RES_NONE};
+
+    (void)user;
+    if (!res->ok) {
+        atomic_fetch_add(&s_results_fail, 1);
+        return;
+    }
+    atomic_fetch_add(&s_results_ok, 1);
+    (void)fm1_state_task_mutate(feedback_state, &ctx);
+    (void)fm1_state_task_steps_mutate(feedback_steps, &ctx);
+    if (ctx.steps == FM1_SYNC_RES_EXTRAS) fm1_state_task_steps_refresh_extras();
+    if (req->kind == SYNC_REQ_TRACK) fm1_state_task_sel_echo(res->byte); /* 步数据按设备回显的选中轨重读 */
+}
+
+void app_fm1_feedback_stats(uint32_t *ok, uint32_t *fail)
+{
+    *ok = atomic_load(&s_results_ok);
+    *fail = atomic_load(&s_results_fail);
+}
 
 /* 5B-3：FM-1 链路投影的只读提供者（规格 §3.1）。三个接口都是 spinlock 保护的结构体拷贝
  * （无阻塞），由状态层每拍 sync 在状态锁内调用；这里整结构体写入（先清零），valid 由状态层
@@ -241,6 +294,9 @@ void app_main(void)
             if (state_ret != ESP_OK) {
                 ESP_LOGE(TAG, "fm1_state 工作壳启动失败: %s（设备快照不可用）", esp_err_to_name(state_ret));
             }
+            /* DI-80：登记回执回灌。须在有任何请求可入队之前（执行端在下面才登记；控制台的 SYNC ENQUE 早于此刻
+             * 入队的请求会照常发出、只是回执不回灌）。 */
+            fm1_ctrl_set_result_cb(on_sync_result, NULL);
         }
     }
     state_set_executor(companion_executor, NULL);

@@ -1,0 +1,129 @@
+已加载 ESP-IDF 环境: /home/kenn/esp/esp-idf/export.sh
+==> 使用串口: /dev/ttyACM0
+Executing action: flash
+Running ninja in directory /home/kenn/projects/sloop-fm1-tab5/firmware/build
+Executing "ninja flash"...
+[1/12] Performing build step for 'bootloader'
+[1/1] cd /home/kenn/projects/sloop-fm1-tab5/firmware/build/bootloader/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 /home/kenn/projects/sloop-fm1-tab5/firmware/build/bootloader/bootloader.bin
+Bootloader binary size 0x5a30 bytes. 0x5d0 bytes (6%) free.
+[2/12] No install step for 'bootloader'
+[3/12] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/knob_math.c.obj
+[4/12] Completed 'bootloader'
+[5/12] Building C object esp-idf/sloop_core/CMakeFiles/__idf_sloop_core.dir/src/selftest.c.obj
+[6/12] Linking C static library esp-idf/sloop_core/libsloop_core.a; Move regress bookkeeping tables to PSRAM
+[7/12] Linking C static library esp-idf/sloop_ui/libsloop_ui.a
+[8/12] Generating esp-idf/esp_system/ld/sections.ld
+[9/12] Linking CXX executable sloop_fm1_tab5.elf
+[10/12] Generating binary image from built executable
+esptool.py v4.13.0
+Creating esp32p4 image...
+Merged 3 ELF sections
+Successfully created esp32p4 image.
+Generated /home/kenn/projects/sloop-fm1-tab5/firmware/build/sloop_fm1_tab5.bin
+[11/12] cd /home/kenn/projects/sloop-fm1-tab5/firmware/build/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app /home/kenn/projects/sloop-fm1-tab5/firmware/build/partition_table/partition-table.bin /home/kenn/projects/sloop-fm1-tab5/firmware/build/sloop_fm1_tab5.bin
+sloop_fm1_tab5.bin binary size 0x1ce9e0 bytes. Smallest app partition is 0x800000 bytes. 0x631620 bytes (77%) free.
+[11/12] cd /home/kenn/esp/esp-idf/components/esptool_py && /usr/bin/cmake -D IDF_PATH=/home/kenn/esp/esp-idf -D "SERIAL_TOOL=/home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python;;/home/kenn/esp/esp-idf/components/esptool_py/esptool/esptool.py;--chip;esp32p4" -D "SERIAL_TOOL_ARGS=--before=default_reset;--after=hard_reset;write_flash;@flash_args" -D WORKING_DIRECTORY=/home/kenn/projects/sloop-fm1-tab5/firmware/build -P /home/kenn/esp/esp-idf/components/esptool_py/run_serial_tool.cmake
+esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --before=default_reset --after=hard_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 16MB 0x2000 bootloader/bootloader.bin 0x10000 sloop_fm1_tab5.bin 0x8000 partition_table/partition-table.bin
+esptool.py v4.13.0
+Serial port /dev/ttyACM0
+Connecting...
+Chip is ESP32-P4 (revision v1.3)
+Features: High-Performance MCU
+Crystal is 40MHz
+USB mode: USB-Serial/JTAG
+MAC: e8:f6:0a:e2:fd:41
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00002000 to 0x00007fff...
+Flash will be erased from 0x00010000 to 0x001defff...
+Flash will be erased from 0x00008000 to 0x00008fff...
+SHA digest in image updated
+Compressed 23088 bytes to 14351...
+Writing at 0x00002000... (100 %)
+Wrote 23088 bytes (14351 compressed) at 0x00002000 in 0.2 seconds (effective 900.9 kbit/s)...
+Hash of data verified.
+Compressed 1894880 bytes to 1119673...
+Writing at 0x00010000... (1 %)
+Writing at 0x0001b35e... (2 %)
+Writing at 0x00025a44... (4 %)
+Writing at 0x00033d98... (5 %)
+Writing at 0x0003ba78... (7 %)
+Writing at 0x00042ad1... (8 %)
+Writing at 0x000479a2... (10 %)
+Writing at 0x0004cf95... (11 %)
+Writing at 0x00054402... (13 %)
+Writing at 0x0005a218... (14 %)
+Writing at 0x0005f44e... (15 %)
+Writing at 0x0006426d... (17 %)
+Writing at 0x00069266... (18 %)
+Writing at 0x0006e9f0... (20 %)
+Writing at 0x000737e3... (21 %)
+Writing at 0x0007822b... (23 %)
+Writing at 0x0007c73c... (24 %)
+Writing at 0x00081114... (26 %)
+Writing at 0x000857c8... (27 %)
+Writing at 0x0008aa94... (28 %)
+Writing at 0x000928b0... (30 %)
+Writing at 0x0009b66b... (31 %)
+Writing at 0x000a62c0... (33 %)
+Writing at 0x000ad76a... (34 %)
+Writing at 0x000b45f9... (36 %)
+Writing at 0x000bc40b... (37 %)
+Writing at 0x000c3204... (39 %)
+Writing at 0x000c9960... (40 %)
+Writing at 0x000d0152... (42 %)
+Writing at 0x000d6bd0... (43 %)
+Writing at 0x000dd5fe... (44 %)
+Writing at 0x000e4602... (46 %)
+Writing at 0x000eb803... (47 %)
+Writing at 0x000f124a... (49 %)
+Writing at 0x000f65a2... (50 %)
+Writing at 0x000fb8e2... (52 %)
+Writing at 0x00100867... (53 %)
+Writing at 0x00105881... (55 %)
+Writing at 0x0010ae0c... (56 %)
+Writing at 0x001101e4... (57 %)
+Writing at 0x0011523a... (59 %)
+Writing at 0x0011bf7b... (60 %)
+Writing at 0x00122a68... (62 %)
+Writing at 0x00129b23... (63 %)
+Writing at 0x00131595... (65 %)
+Writing at 0x00137fbf... (66 %)
+Writing at 0x0013e1dd... (68 %)
+Writing at 0x00144b31... (69 %)
+Writing at 0x0014c50b... (71 %)
+Writing at 0x00152203... (72 %)
+Writing at 0x00158365... (73 %)
+Writing at 0x0015e2f5... (75 %)
+Writing at 0x001644a7... (76 %)
+Writing at 0x0016a626... (78 %)
+Writing at 0x00173c9e... (79 %)
+Writing at 0x0017c961... (81 %)
+Writing at 0x00182e5d... (82 %)
+Writing at 0x0018a552... (84 %)
+Writing at 0x00191c1e... (85 %)
+Writing at 0x0019a3da... (86 %)
+Writing at 0x001a0e1a... (88 %)
+Writing at 0x001a8d96... (89 %)
+Writing at 0x001b0135... (91 %)
+Writing at 0x001b6016... (92 %)
+Writing at 0x001bd767... (94 %)
+Writing at 0x001c4826... (95 %)
+Writing at 0x001cba55... (97 %)
+Writing at 0x001d2dba... (98 %)
+Writing at 0x001da235... (100 %)
+Wrote 1894880 bytes (1119673 compressed) at 0x00010000 in 7.5 seconds (effective 2034.0 kbit/s)...
+Hash of data verified.
+Compressed 3072 bytes to 138...
+Writing at 0x00008000... (100 %)
+Wrote 3072 bytes (138 compressed) at 0x00008000 in 0.0 seconds (effective 969.9 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Hard resetting via RTS pin...
+Done
+==> 烧录完成（如需看日志: scripts/flash.sh /dev/ttyACM0 --monitor）

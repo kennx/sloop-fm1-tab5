@@ -1,0 +1,46 @@
+# 5D-0 Task 0 结构体尺寸（2026-12-04）。host：gcc 15.2.0 x86_64 -std=c11 -O2；目标：riscv32-esp-elf-gcc esp-14.2.0（本工程 ESP32-P4 app core），-Os，
+# 尺寸经 .size 汇编符号读出（目标侧无法运行）。源 = 临时探针（不入库）：sizeof/alignof 各结构 + 4 轨 × 64 步的求和。
+
+  sizeof edp_frame_t        =  388  align 2
+  sizeof edp_step_t         =   14  align 1
+  sizeof edp_drum_step_t    =   12  align 4
+  sizeof edp_plock_t        =    4  align 2
+  sizeof edp_lock_t         =  106  align 2
+  sizeof edp_micro_t        =   68  align 1
+  sizeof edp_fill_t         =   20  align 1
+  sizeof edp_bk_obj_t       =   12  align 4
+  sizeof edp_bk_song_t      =   34  align 1
+  sizeof edp_bk_t           =  288  align 8
+  sizeof edp_live_t         =   68  align 2
+  sizeof edp_push_t         =    8  align 2
+  sizeof sync_req_t         =    8  align 2
+  sizeof fm1_state_track_t  =  148  align 2
+  sizeof fm1_state_t        =  844  align 4
+  ---- 4 tracks x 64 steps
+  synth steps  edp_step_t       x256 = 3584
+  drum  steps  edp_drum_step_t  x256 = 3072
+  max of the two shapes            = 3584
+  micro int8 x256                  = 256
+  fill raw 16 x4                   = 64
+  locks edp_plock_t x24 x4         = 384
+  whole-track extras edp_micro_t+edp_fill_t+edp_lock_t x4 = 776
+  selected-track load (64 steps + micro + fill + locks) synth = 1090 drum = 962
+
+== riscv32-esp-elf-gcc esp-14.2.0 (ESP32-P4 app core; CONFIG target of this build), -Os
+sizeof fm1_state_t          =  844  align 4
+sizeof fm1_state_track_t    =  148  align 2
+sizeof edp_live_t           =   68  align 2
+sizeof edp_bk_t             =  276  align 4
+sizeof edp_bk_song_t        =   34  align 1
+sizeof edp_bk_obj_t         =   12  align 4
+sizeof edp_fill_t           =   20  align 1
+sizeof edp_micro_t          =   68  align 1
+sizeof edp_lock_t           =  106  align 2
+sizeof edp_drum_step_t      =   12  align 4
+sizeof edp_step_t           =   14  align 1
+sizeof edp_frame_t          =  388  align 2
+sizeof sync_req_t           =    8  align 2
+sizeof edp_push_t           =    8  align 2
+sizeof edp_plock_t          =    4  align 2
+synth steps x256 = 3584  drum steps x256 = 3072  micro x256 = 256  fill x4 = 64  locks x24x4 = 384
+selected-track load: synth 1090  drum 962

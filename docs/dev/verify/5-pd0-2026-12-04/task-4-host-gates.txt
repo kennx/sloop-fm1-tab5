@@ -1,0 +1,12 @@
+state-test.sh rc=0 warnings=1 :: STATE TEST PASSED
+seq-test.sh rc=0 warnings=0 :: SEQ HOST TEST PASSED (0 failures)
+knob-test.sh rc=0 warnings=0 :: KNOB TEST PASSED
+sound-test.sh rc=0 warnings=0 :: SOUND LAYOUT TEST PASSED
+synth-test.sh rc=0 warnings=0 :: SYNTH HOST TEST PASSED
+host-test.sh rc=0 warnings=0 :: ALL HOST TESTS PASSED (subset)
+editor-proto-test.sh rc=0 warnings=0 :: EDITOR PROTO TEST PASSED
+usb-fm1-test.sh rc=0 warnings=0 :: FM1 SESSION TEST PASSED
+fm1-ctrl-test.sh rc=0 warnings=0 :: FM1 CTRL TEST PASSED
+fm1-state-test.sh rc=0 warnings=0 :: FM1 STATE TEST PASSED
+fm1-sync-test.sh rc=0 warnings=0 :: FM1 SYNC TEST PASSED
+fm1-smoke --selftest rc=0 FM1 SMOKE SELFTEST OK
