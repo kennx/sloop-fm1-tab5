@@ -46,6 +46,10 @@ typedef enum {
 /* 步类回执回灌到步数据区：STEP / DRUM_STEP 的读回步（写请求 = 写后读回；轨别 / 轨号须与步数据区相符）、MICRO / FILL 单步写的
  * 钳位回显与整轨读、LOCK_GET 的整张表。 */
 fm1_sync_res_t fm1_sync_result_steps(fm1_state_steps_t *steps, const sync_req_t *req, const fm1_result_t *res);
+/* 锁写回执的设备侧结果码 → seq_status（ADR-014 附录 A.8；受理时写的是 OK，设备改没改成由这条改写）：
+ * rc 0 设备已改 ⇒ OK、2 参数不可锁 ⇒ INVALID、3 锁表无空槽 ⇒ FULL、其余（1 越界…）⇒ ERROR。
+ * 纯映射：main.c 的回执回调与 host 单测共用同一份。 */
+uint8_t fm1_sync_lock_rc_status(uint8_t rc);
 
 /* ---- 5D-1a Task 4：音序映射（ADR-014 附录 A.8）---- */
 

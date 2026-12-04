@@ -1082,6 +1082,15 @@ static void case_send_requests_64_in_order(void)
     CHECK(fm1_ctrl_queue_len() == 0 && g_nfail == 0);
 }
 
+static void case_lock_rc_status(void)
+{
+    CHECK(fm1_sync_lock_rc_status(0) == SEQ_STATUS_OK);
+    CHECK(fm1_sync_lock_rc_status(2) == SEQ_STATUS_INVALID);
+    CHECK(fm1_sync_lock_rc_status(3) == SEQ_STATUS_FULL);
+    CHECK(fm1_sync_lock_rc_status(1) == SEQ_STATUS_ERROR);
+    CHECK(fm1_sync_lock_rc_status(0xFF) == SEQ_STATUS_ERROR);
+}
+
 static void case_clear_requests(void)
 {
     fm1_state_steps_data_t cur = drum_data(), synth = synth_data(), empty = {.track = FM1_STATE_TRK_DRUM, .nstep = 8};
@@ -1289,6 +1298,7 @@ int main(void)
     run("乐观步写：步 / micro / fill 回灌请求值、锁不乐观、回执覆盖", case_optimistic_steps);
     run("SEND：正好 64 条按序写请求、一条不合并、池满整组拒", case_send_requests_64_in_order);
     run("CLEAR：LEN 内非空步各一条空步写", case_clear_requests);
+    run("锁写回执码 → seq_status（0 OK / 2 INVALID / 3 FULL / 其余 ERROR）", case_lock_rc_status);
     run("执行端模型：Now 入队 + 乐观 / Late 只进草稿 / extras 立即 / SEND 后草稿清 / 断线丢草稿",
         case_executor_model_late_then_send);
     printf("fm1_sync tests: %d total, %d failed\n", g_total, g_failed);

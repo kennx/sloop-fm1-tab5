@@ -331,6 +331,16 @@ fm1_sync_res_t fm1_sync_result_steps(fm1_state_steps_t *sp, const sync_req_t *re
     }
 }
 
+uint8_t fm1_sync_lock_rc_status(uint8_t rc)
+{
+    switch (rc) {
+    case 0: return SEQ_STATUS_OK;
+    case 2: return SEQ_STATUS_INVALID;
+    case 3: return SEQ_STATUS_FULL;
+    default: return SEQ_STATUS_ERROR;
+    }
+}
+
 /* ---- 5D-1a Task 4：步编辑的读-改-写、乐观步写、SEND / CLEAR 整组（接口注释见 fm1_sync.h）---- */
 
 bool fm1_sync_is_step_cmd(edit_cmd_type_t type)
