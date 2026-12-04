@@ -4,7 +4,9 @@
 > 规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md`，计划 `docs/superpowers/plans/2026-12-04-5d0-sync-step-foundation.md`；门禁口径 AGENTS §5.5。
 > 设备 Tab5 `/dev/ttyACM0` + FM-1（`FELUCCA SLOOP 2.8.5`，proto 12，接 USB-A）。**本包全程只读向 FM-1**：只发 GET 类请求
 > （`STEP_GET` / `TRACK_STEP` 读形态 / `DRUM_STEP` 读形态 / `LOCK_GET` / `MICRO_GET` / `FILL_GET` / `GET` / `TRACKDUMP` / `TRACKMIX`）、`PING` 与 LIVE op 0；
-> 没有任何步写、`SET` 或 LIVE op ≠ 0。`task-N-*` / `fm1-orig-*` 为原始日志，不裁剪。
+> 没有任何步写、`SET` 或 LIVE op ≠ 0。**Task 5 的例外**：`sync.sh` 是既有门禁，经 companion 执行端写 FM-1 的参数 / 选轨并按写前捕获
+> 逐项还原（spec §5 硬规则，`task-5-fm1-orig-sync.txt`）；步数据核对里的两次选轨同样经执行端并还原。全程没有步写、没有 LIVE op ≠ 0。
+> `task-N-*` / `fm1-orig-*` 为原始日志，不裁剪；`SHA256SUMS` 覆盖包内其余全部文件（不自含）。
 
 ## Task 0 — 格式与预算（提交 `c911d62`）
 
@@ -82,9 +84,9 @@ extras：micro 256 B、fill 64 B、locks 384 B；单选中轨装载集合成 1,0
 修正过的测试期望（实现未因之改）：帧内字节须 ≤ 0x7F、v14(0) 的线上字节是 `00 40`、`0xFF` 的 2 bit 值是 3、`hi=3` 的对称向量查不出 lvl/rat
 位对调（改用不对称向量）、出参先下毒（否则「没写到」的字节可能恰为 0 蒙混）。
 
-未做 / 留给后续：`docs/dev/reference/scripts.md` 与 `verification-gates.md` 的 editor_proto 行仍写「13 例」（Task 5 文档任务统一改）；
-`docs/dev/verification-log.md` 的登记归 Task 5；真机无 lvl/rat/TIE/锁/nudge 非零数据（写 FM-1 才能造）；`STEP_CHANGED` 单步刷新、
-8 Hz 播放态读数与 `SYNC STEPS` 只读诊断归 Task 4/5。
+未做 / 留给后续：`docs/dev/reference/scripts.md` 与 `verification-gates.md` 的用例数已在 Task 5 统一更新（25 / 17 / 19 / 21 / 24），
+`docs/dev/verification-log.md` 的登记见 Task 4 / Task 5 两行；真机无 lvl/rat/TIE/锁/nudge 非零数据（写 FM-1 才能造）；`SYNC STEPS` 只读诊断
+见 Task 5；`STEP_CHANGED` 单步刷新与 8 Hz 播放态读数**仍待操作员**。
 
 ## Task 2 — `fm1_session` 步 / 锁 / 微调 / 填充 / 通用 LIVE / 备份请求 + host 用例
 
@@ -134,3 +136,81 @@ extras：micro 256 B、fill 64 B、locks 384 B；单选中轨装载集合成 1,0
 真机仍没有 lvl / rat / TIE / 锁 / 非零 nudge 的数据（写 FM-1 才能造），这些路径只有 host 向量；BK 的 `song=decode_failed` 是临时命令只取了
 36 字节（解码器要整个 88 字节对象），不是缺陷。写形态（步写 / MICRO_SET / FILL_SET / LOCK_SET / BK PUT）在真机上**未执行**（本片只读），只有 host 的帧构造用例。
 
+
+## Task 4 — `fm1_state` 步数据源 + DI-80 回执回灌（提交 `f166044` / `ae46b61`）
+
+受测工作树 = 提交 `f166044` + `ae46b61`（构建时 HEAD 还带着 Task 5 的 console 改动，`App version: 516cc32-dirty`）；host `gcc 15.2.0`，
+固件 ESP-IDF 5.5.5 / `esp32p4`。
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| `fm1_state` host 单测 | `bash scripts/fm1-state-test.sh` | rc 0，**24/24 PASS**（原 15 + 新 9），编译 0 警告；两套并发用例各 × 20,000 次 `torn=0`（连跑 8 遍） | `task-4-fm1-state-test.log` |
+| `fm1_sync` host 单测 | `bash scripts/fm1-sync-test.sh` | rc 0，**21/21 PASS**（原 13 + 新 8；同编真实 `fm1_ctrl` 队列跑回执顺序），编译 0 警告 | `task-4-fm1-sync-test.log` |
+| host 门禁回归 | `editor-proto-test` 25/25、`usb-fm1-test` 5 + 12、`fm1-ctrl-test` 19/19、`fm1-smoke.py --selftest` | rc 全 0，编译 0 警告 | `task-4-*.log` |
+| 其余 host 门禁 | `state-test` / `seq-test` / `knob-test` / `sound-test` / `synth-test` / `host-test`（182 golden） | 见 `task-4-host-gates.txt` | `task-4-host-gates.txt`、`task-4-host-test.log` |
+| 内核纯度 | `grep -rn 'FreeRTOS\|freertos\|usb_fm1\|esp_' components/fm1_state/{include/fm1_state.h,src/fm1_state.c}` | 0 命中 | — |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；编译器 `warning:` 0/0 | `task-4-build1.log`、`task-4-build2.log` |
+
+**开发中抓到的实现缺陷（并发用例先红）**：`fm1_state_t` 的写入协议「进入写入 `version++`、写完再 `version++`」是普通的非原子自增，gcc -O2
+按 as-if 规则把两次自增**合并成一次 `+2` 落在数据拷贝之后**（`fm1_state_steps_commit` 的汇编：`movl (%rdx), %eax … addl $2, %eax`，
+奇数窗口不可见）。新写的「两份整轨数据来回提交 + 20,000 次取副本」用例在 x86 上每轮读到几百到几千次撕裂；把两个区的 `version`
+改成 C11 `_Atomic uint32_t`（大小与布局不变）后 8 遍 × 20,000 次全部 `torn=0`。原有的 `fm1_state_t` 并发用例此前是靠代码生成的运气
+通过的（同一类缺陷），一并修掉。另有两处在自审里改掉的设计问题（都没有留下先红的用例）：① 整轨读完成时「全清 pending」会抹掉
+**装载期间**到的 `STEP_CHANGED`（那次读可能早于设备的修改）⇒ 改为只清开始读时就在 pending 的位（`fm1_state_steps_trig_done`）；
+② `load_all()` 排在 `steps_fail` / `load_steps` 之前导致隐式声明编译失败 ⇒ 前移声明（首次构建的日志被重跑覆盖，未留档）。
+
+**DI-80 机制**（`main.c` `on_sync_result`，登记于 `fm1_ctrl_task_start()` 之后、`state_set_executor` 之前）：`fm1_ctrl` 内核只在队头弹出时
+回调（成功 `ack_result` / 重试耗尽 / 断连 / flush 各一次），被合并掉的 SET 从没进过队列、没有回执。成功 ⇒ `fm1_sync_result` 写快照
+（SET / TRACK_PARAM 的钳位回显 + 电平 / 静音视图、TRACK_MIX、TRACK 选中轨、PRESET 实际应用的下标、LIVE 整份状态）→
+`fm1_sync_result_steps` 写步数据区（读回步 / micro·fill 钳位回显 / 锁表；自源 LOCK_SET 的 rc 0 ⇒ 请求重读 extras）→ TRACK 回执 ⇒
+`fm1_state_task_sel_echo`（步数据按设备回显的选中轨重读）；失败只计数（乐观值留着等 push / 重载）。**为什么按序就够**：回执顺序 ==
+入队顺序，最后一份回执对应最后一次入队的编辑，快照收敛到设备的最新值；中间的回执可能短暂盖掉更晚编辑的乐观值，但那正是设备此刻
+的真实值（host 用例「三条 TRACK_PARAM：回显 127 / 100 / 110」）。锁序只按 `fm1_ctrl` 互斥量 → `fm1_state` 互斥量进入。
+
+## Task 5 — console 只读诊断 + 设备核对 + 文档（提交 `8fde8d5` + 本提交）
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| 烧录 + 启动（最终固件） | `scripts/flash.sh /dev/ttyACM0` → esptool 硬复位后抓 14 s | 3× `Hash of data verified`；`App version: 516cc32-dirty`；无 fatal / abort / backtrace / E 级日志；`fm1_state 工作壳就绪（… 快照 844 + 步数据 1120 + 暂存 1096 字节在 PSRAM）`；`main stack hwm=612`（≥512）；**`步数据装载: track=2 nstep=64 synth 用时 79 ms`** → `初载完成` | `task-5-flash.log`、`task-5-boot.log` |
+| 设备只读核对（合成轨 2 + 鼓轨 3） | `task-5-device-verify.py steps`（临时脚本，依赖 `inject.py` 的 `Session` / `sync_device_select`） | **31 PASS / 0 FAIL / 2 操作员待办**（下表） | `task-5-device.transcript.log`、`task-5-device-stdout.txt`、`task-5-device-verify.py` |
+| 只读证明 | 烧录前 / 全部设备核对后的写前捕获（`FM1 INFO` / `SYNC SNAP` / `SYNC LIVE` / 4×TRACKDUMP / 4×TRACKMIX / GET 1 ×50 / GET 0 ×71）参数行 `diff` | **536 行逐行相同**；选中轨 2 → 鼓轨 3 → **还原 2**；模式 local 还原 | `fm1-5d0t45-pre.txt`、`fm1-5d0t45-post.txt` |
+| `sync.sh`（FM-1 已接） | `bash scripts/inject/sync.sh /dev/ttyACM0` | **148 PASS / 0 FAIL / 3 操作员待办**；`LIVEHASH` 入口==出口 | `task-5-inject-sync.log`、`task-5-inject-sync.transcript.log`、`task-5-fm1-orig-sync.txt`（写前捕获）；同顺序复跑 `task-5-inject-sync-rerun.log` 同为 148 / 0 / 3 |
+| LOCAL `sound` / `mixer` / `device` / `nav` | 同上四条 | `mixer` 303 / 0、`device` 144 / 0、`nav` **556 / 0**；`sound` 首跑 423 / **1 FAIL**（DI-71 一类，见下）、同顺序复跑 **425 / 0** | `task-5-inject-mixer.log`、`task-5-inject-device.log`、`task-5-inject-nav.log`、`task-5-inject-sound-fail{,.transcript}.log`、`task-5-inject-sound-rerun{,.transcript}.log` |
+
+**设备读数**（FM-1 SLOOP 2.8.5 proto 12，停止态，BPM 82；全程只发 GET 类 / LIVE op 0，唯一的写是经执行端的两次选轨并还原）：
+
+| 项 | 读数 |
+|---|---|
+| 开机初载末尾的步装载（工作壳上下文，UI 空闲） | `track=2 nstep=64 synth 用时 79 ms`（启动日志）；`SYNC SNAP … steps_valid=1 steps_track=2` |
+| 合成轨 2：`SYNC STEPS` 摘要 | `valid=1 current=1 track=2 sel=2 nstep=64 … failed=0 refresh=0 active=4 first=2 last=13` |
+| 合成轨 2：64 步逐字段 vs Task 0 的 `TRACK_STEP` 直接读 | **64/64 相同**（n / note×4 / time / flags / vel / lvl×4 / rat×4 / micro / fill；`task-0-stepdump.log`） |
+| `SYNC LOCKS` / `MICRO` / `FILL` | `n=0`；micro 64 个 0；fill 64 个 0（与 Task 0 的 `X` 行一致） |
+| `SYNC LOAD` ×2（控制台上下文，各夹 PING ×3） | 两次 `SYNC LOAD ok`、`steps_valid=1 steps_track=2`；步装载 `last_ms=78` / **78 ms**（10 次参数请求另计，主机侧整条 207 ms）；装载前 PING 1/1/2 与 1/1/1 ms、装载后 1 / 1 ms；`FM1 EVENTS timeouts=0 stray=0` |
+| 选鼓轨（`SYNC MODE companion` + Sound 页选轨条 TAP = `TRACK 27`） | `SYNC LIVE sel=3` 后轮询到 `steps_valid=1 steps_track=3`；`SYNC STEPS … loads=8 failed=0 last_ms=244 active=16 first=0 last=15` |
+| 鼓轨 3：64 步 | idx 0–3 的 `on` 位图 == Task 0 的 `DRUM_STEP` 直接读；64 步的 `on` 按上游 `ed_dstep_old`（`drums.c` `LANE_NOTE`）投影后 == `TRACK_STEP` 直接读（n / 音高 / vel 100 / 无 accent），lvl·rat 全 0 |
+| 选轨还原 | `steps_track=2`；`SYNC LIVE sel=2`；`SYNC MODE mode=local`；`SYNC STATS … results_ok=4 results_fail=0`（两条 TRACK 回执 ok） |
+| 工作壳上下文 vs 控制台上下文的整轨装载 | UI 重绘期间（Sound 页 TAP 之后）**235 / 244 ms**，空闲 / 控制台 **78–79 ms**——工作壳优先级 3 低于 LVGL 4；都远小于 3 s 门限，PING 在 `fm1_session` 任务里不受影响 |
+
+**耗时的一处出入（如实记录）**：计划按 Task 0 的控制台侧读数写「~115 ms」；真机上工作壳自己触发的装载在 UI 重绘期间约 240 ms
+（`fm1_state` 任务优先级 3，被 LVGL / 输入任务抢占），空闲时 79 ms。不需要分批，PING 不受影响；已登记 DI-83 ③。
+
+**`sync.sh` 里的回执回灌**：全程 14 次 `SYNC SNAP` 都是 `steps_valid=1`，`steps_track` 跟着每次选轨（2 → 1 → 0 → 3 → 0 → … → 2）；
+`SYNC STATS` 每一行 `results_ok == acked`、`results_fail=0`；场景 ⑤ 的 5 条同 key `SET` 合并成 1 条（`coalesced=4`，`enqueued=25
+acked=21`）后 `SYNC SNAP g1` == 末次编辑（被合并的 12/13/14 没有回执可写回）。场景 ⑥「联动下 STEP TAP 被拒」仍成立（映射在 5D-1）。
+
+**操作员待办（WAITING_OPERATOR，不是通过）**：① `STEP_CHANGED` 单步刷新 + 静默对账——要在 FM-1 上录音 / 编辑步；② 回执的钳位 /
+失败分支在真机上的可见读数（`sync.sh` 只覆盖「回显 == 请求值」的在序回灌；钳位与失败分支只有 host 用例）；另沿用 5C 的三项
+（拧旋钮 push、8 Hz 播放态、拔线 / 重插）。
+
+**验证脚本自身的两次失败**（不是固件失败，留档 `task-5-device-attempt1-fail.transcript.log`）：第一次把 `SYNC STEPS 64` 的回显期望写成
+`ERR out_of_range`，实际先被参数范围检查挡下回 `SYNC ERR invalid`；第二次只拿 3 个 lane 试推鼓轨的旧命令投影，49 步「不符」——
+读上游 `drums.c` 的 `LANE_NOTE`（16 项）后按 `ed_dstep_old` 全量投影，64/64 一致。最终一遍（上面 31 PASS）是修正脚本后的完整重跑。
+
+**注入回归**（同一 boot：步数据核对 → `sync` → `sound` → `mixer` → `device` → `nav`，全部 0 WARN）：`sync` **148 / 0**（另 3 段
+操作员待办）；`mixer` **303 / 0**；`device` **144 / 0**；`nav` **556 / 0**；`sound` 首跑 **423 PASS / 1 FAIL**，同顺序复跑 **425 / 0**。
+
+`sound` ⑪ 的首跑失败：`10 次 SOUND↔STEP 往返后 pool_free 42016 → 41816（Δ=−200B，允许 |Δ| ≤ 128B）`——同段的「单次往返的最大池
+下降 80B ≤ 128B（无逐次增长）」PASS、LIVEHASH 入口==出口。这是 DI-71（池首末差对池历史敏感）一类；本次改动不碰 LVGL 池（`sloop_ui`
+无改动，步装载在 `fm1_state` 任务里，`sound` 场景在 LOCAL 模式下不触发步装载）。按 DI-71 的口径「记录不隐藏 + 同顺序复跑一次、
+两次读数都进证据包、复跑通过不等于门禁稳定」处置：同一 boot 上再跑一遍 `sync`（148 / 0）→ `sound`，读数
+`40864 → 40800（Δ=−64B）`、单次最大下降 52B，**425 / 0**。两次的 stdout 与原始 transcript 都在上表（`-fail` / `-rerun`）。

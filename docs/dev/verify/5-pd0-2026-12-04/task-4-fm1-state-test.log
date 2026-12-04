@@ -1,0 +1,29 @@
+== fm1_state snapshot host test
+PASS load_sequence
+PASS dump_selected_track_only
+PASS track_dump_out_of_range
+PASS track_mix_drum_uses_drlvl
+PASS push_changed_selected_track
+PASS push_track_changed
+PASS push_reload_and_step
+PASS failed_load
+PASS mark_stale_and_info
+PASS version_monotonic
+PASS copy_consistency
+  copies ok=691 busy=19309 torn=0
+PASS copy_under_concurrent_writer
+PASS param_accessor
+PASS live_mute_sync
+PASS push_during_load
+PASS steps_load_sequence_synth
+PASS steps_load_sequence_drum
+PASS steps_single_refresh
+PASS steps_fail_and_bad_commit
+PASS steps_track_change_and_reconcile
+PASS steps_trig_push_classification
+PASS self_reload_window
+PASS steps_copy_consistency
+  step copies ok=5176 busy=12884 torn=0
+PASS steps_copy_under_concurrent_writer
+fm1_state test: 24 passed, 0 failed
+FM1 STATE TEST PASSED

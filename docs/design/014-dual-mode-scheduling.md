@@ -55,9 +55,10 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 逐条引用，出处为阶段 5 规格 §5.4）：
 
 1. **互斥编辑会话**。同一时刻执行端只有一个：LOCAL ⇒ `state_apply` 分派到本地 `sloop_core`（现状不变）；
-   COMPANION ⇒ 翻译成 `sync_req_t` 入 `fm1_ctrl` 队列，并立即更新乐观快照（UI 即时反馈；设备侧的真值由后续
-   GET/push/RELOAD 覆盖——但**编辑器自身的写不产生 push，也没有跟进 GET**，所以设备钳位后的值不会回灌，
-   快照保持乐观值直到下一次初载/RELOAD，见 DI-80）。联动模式下**任何**命令都不到达本地引擎。
+   COMPANION ⇒ 翻译成 `sync_req_t` 入 `fm1_ctrl` 队列，并立即更新乐观快照（UI 即时反馈；设备侧的真值由
+   **回执回灌**（5D-0 起，`fm1_sync_result`：队列每份成功回执按入队顺序把设备值写回快照——编辑器自身的写不产生
+   push，所以钳位后的回显只能从这里回来；失败回执留下乐观值）与后续 GET/push/RELOAD 覆盖。联动模式下**任何**
+   命令都不到达本地引擎。
 2. **接入只提示，不自动切换、不打断播放**。FM-1 接入时 UI 提示「进入联动模式？」；用户不确认则模式不变、
    本地走带照常、队列保持为空。接入事件本身不是模式写入点。
 3. **切到联动：本地会话冻结保留在 RAM**。切换动作 = 停本地走带（`sloop_core` 只有 play/stop，stop 是唯一不烧 CPU、
@@ -107,7 +108,7 @@ FM-1 接入与否只影响 `FM1 STATUS` 与 Device 页的只读投影（5B-3）�
 
 | EditCmd | 请求（cmd + 7 位参数） | 回复 / 备注 | RELOAD push |
 |---|---|---|---|
-| `CMD_SET_PARAM{a=track,b=id,v}` | `TRACK_PARAM 31 [track, id, v14]`（Sloop Go 对 scope 0 的做法，proto ≥ 4；`track` 为设备选中轨时等价于 `SET 3 [0, id, v14]`） | `track, id, v14`（钳位后）。editor.c:1064-1081；`ed_known` 记为已知 ⇒ 不推 CHANGED/TRACK_CHANGED。回复只用于 ack：钳位值**不回灌**快照（编辑器自身写没有 push，也没有跟进 GET，见 DI-80） | 否 |
+| `CMD_SET_PARAM{a=track,b=id,v}` | `TRACK_PARAM 31 [track, id, v14]`（Sloop Go 对 scope 0 的做法，proto ≥ 4；`track` 为设备选中轨时等价于 `SET 3 [0, id, v14]`） | `track, id, v14`（钳位后）。editor.c:1064-1081；`ed_known` 记为已知 ⇒ 不推 CHANGED/TRACK_CHANGED。回复的钳位值经 `fm1_sync_result` **回灌快照**（5D-0，按队列顺序；原 DI-80 已闭合） | 否 |
 | `CMD_SET_PARAM_BATCH{a,p,n}` | n × 上条（保序；预置加载 / 参数页批量） | 同上 | 否 |
 | `CMD_SET_GLOBAL{a=id,v}` / `CMD_SET_BPM{v}` | `SET 3 [1, id, v14]`（BPM = id `G_BPM`） | `1, id, v14`。editor.c:711-726；鼓轨电平 `G_DRLVL` 也走这里 | 否 |
 | `CMD_SELECT_TRACK` / `CMD_SET_TRACK{a=track}` | `TRACK 27 [track]` | `sel, NTRK, 每轨(engine, preset, level v14, mute, armed), solo&15`。editor.c:967-982：`track_select` 后 `ed_shadow()`——**编辑器发起的选轨不推 RELOAD**，host 须自己重读新选中轨（`DUMP` / `TRACK_DUMP`）并刷新 p[] / sound 投影 | 否（设备侧选轨才推） |
