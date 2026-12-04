@@ -1,0 +1,202 @@
+  [fw] SCR
+  [fw] I (318094) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  [fw] SCR
+  [fw] I (346724) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  [fw] SCR
+  [fw] I (363834) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  [fw] SCR
+  [fw] I (383384) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  [fw] SCR
+  [fw] I (400474) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  [fw] SCR
+  [fw] I (419624) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  [PASS] task-2 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] STORE AUTO OFF（本脚本免自动存档）
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI seq
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task-2-seq-8-20261204-151530-seq-synth.png  (1280x720 rgb565)
+  [PASS] ① 子签 0 选中（SEQ）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 子签 1 未选中（STEP）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① 子签 2 未选中（TRANSPORT）: (404,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① 子签槽 3 为空（SEQ 三页）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ① 组签选中（SEQ）: (596,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 轨色块（轨色）: (20,100) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ① 轨名文字（轨色）: 区域 (34, 90, 82, 122) 内 (56, 120, 216)±12 像素 34（阈值 ≥30）
+  [PASS] ① 引擎 / kit 名（UI_TEXT）: 区域 (88, 90, 368, 122) 内 (240, 244, 248)±12 像素 291（阈值 ≥40）
+  [PASS] ① LIVE 芯片底（UI_ACCENT）: (378,98) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① LIVE 文案（UI_BG）: 区域 (380, 94, 444, 118) 内 (16, 20, 24)±12 像素 70（阈值 ≥20）
+  [PASS] ① CLEAR 芯片底（UI_PANEL_HI）: (474,98) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① CLEAR 文案（UI_TEXT）: 区域 (472, 94, 552, 118) 内 (240, 244, 248)±12 像素 100（阈值 ≥20）
+  [PASS] ① FIT 芯片底（UI_PANEL_HI）: (578,98) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① -12 禁用态底（UI_BG）: (654,96) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 8）
+  [PASS] ① +12 禁用态底（UI_BG）: (726,96) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 8）
+  [PASS] ① -12 文案（UI_TEXT_DIM）: 区域 (650, 94, 710, 118) 内 (144, 148, 160)±12 像素 30（阈值 ≥12）
+  [PASS] ① 状态行 LEN（UI_TEXT_DIM）: 区域 (900, 90, 1264, 122) 内 (144, 148, 160)±12 像素 338（阈值 ≥40）
+  [PASS] ① 控制条分隔线（UI_PANEL_HI）: (1000,139) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① lane 名列为空（UI_BG） @(32, 183) got (16, 20, 24) want (16, 20, 24)±8
+  [PASS] ① lane 名列底缘之外（UI_BG） @(32, 666) got (16, 20, 24) want (16, 20, 24)±8
+  [PASS] ① 占位 PIANO ROLL IN 5D-1B（UI_TEXT_DIM）: 区域 (88, 248, 1256, 288) 内 (144, 148, 160)±12 像素 1329（阈值 ≥60）
+  [PASS] ① 占位之下无文字（UI_BG）: 区域 (88, 340, 1256, 666) 内 (16, 20, 24)±8 像素 380768（阈值 ≥200000）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI step
+  [PASS] TAP 鼓格 S1 lane 0
+  [PASS] TAP 鼓格 S5 lane 2
+  [PASS] TAP 鼓格 S9 lane 2
+  [PASS] TAP 鼓格 S3 lane 4
+  [PASS] TAP 鼓格 S7 lane 4
+  [PASS] TAP 鼓格 S11 lane 4
+  [PASS] TAP 鼓格 S15 lane 3
+  [PASS] TAP 鼓格 S1 lane 0（选 lane）
+  [PASS] UI seq
+  [PASS] ② S1 lane 0: on/lvl=0/rat=0（期望 1/0/0）
+  [PASS] TAP 鼓格 S5 lane 2（选 lane）
+  [PASS] UI transport
+  [PASS] TAP LVL
+  [PASS] UI seq
+  [PASS] ② S5 lane 2: on/lvl=3/rat=0（期望 1/3/0）
+  [PASS] TAP 鼓格 S9 lane 2（选 lane）
+  [PASS] UI transport
+  [PASS] TAP LVL
+  [PASS] UI seq
+  [PASS] ② S9 lane 2: on/lvl=3/rat=0（期望 1/3/0）
+  [PASS] TAP 鼓格 S3 lane 4（选 lane）
+  [PASS] UI transport
+  [PASS] TAP LVL
+  [PASS] TAP LVL
+  [PASS] TAP RAT
+  [PASS] UI seq
+  [PASS] ② S3 lane 4: on/lvl=1/rat=1（期望 1/1/1）
+  [PASS] TAP 鼓格 S7 lane 4（选 lane）
+  [PASS] UI transport
+  [PASS] TAP LVL
+  [PASS] TAP LVL
+  [PASS] TAP RAT
+  [PASS] UI seq
+  [PASS] ② S7 lane 4: on/lvl=1/rat=1（期望 1/1/1）
+  [PASS] TAP 鼓格 S11 lane 4（选 lane）
+  [PASS] UI transport
+  [PASS] TAP LVL
+  [PASS] TAP LVL
+  [PASS] TAP LVL
+  [PASS] UI seq
+  [PASS] ② S11 lane 4: on/lvl=2/rat=0（期望 1/2/0）
+  [PASS] TAP 鼓格 S15 lane 3（选 lane）
+  [PASS] UI transport
+  [PASS] TAP LVL
+  [PASS] TAP RAT
+  [PASS] TAP RAT
+  [PASS] TAP RAT
+  [PASS] UI seq
+  [PASS] ② S15 lane 3: on/lvl=3/rat=3（期望 1/3/3）
+  [PASS] UI seq（鼓轨）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task-2-seq-8-20261204-151530-seq-drum.png  (1280x720 rgb565)
+  [PASS] ② 子签 0 选中（SEQ）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ② 子签 1 未选中（STEP）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ② 子签 2 未选中（TRANSPORT）: (404,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ② 子签槽 3 为空（SEQ 三页）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ② 组签选中（SEQ）: (596,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ② 轨色块（轨色）: (20,100) 实测 (224,104,24) ≈ 期望 (224,104,24)（容差 16）
+  [PASS] ② 轨名文字（轨色）: 区域 (34, 90, 82, 122) 内 (224, 104, 24)±12 像素 89（阈值 ≥30）
+  [PASS] ② 引擎 / kit 名（UI_TEXT）: 区域 (88, 90, 368, 122) 内 (240, 244, 248)±12 像素 136（阈值 ≥40）
+  [PASS] ② LIVE 芯片底（UI_ACCENT）: (378,98) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ② LIVE 文案（UI_BG）: 区域 (380, 94, 444, 118) 内 (16, 20, 24)±12 像素 70（阈值 ≥20）
+  [PASS] ② CLEAR 芯片底（UI_PANEL_HI）: (474,98) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ② CLEAR 文案（UI_TEXT）: 区域 (472, 94, 552, 118) 内 (240, 244, 248)±12 像素 100（阈值 ≥20）
+  [PASS] ② FIT 芯片底（UI_PANEL_HI）: (578,98) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ② -12 禁用态底（UI_BG）: (654,96) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 8）
+  [PASS] ② +12 禁用态底（UI_BG）: (726,96) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 8）
+  [PASS] ② -12 文案（UI_TEXT_DIM）: 区域 (650, 94, 710, 118) 内 (144, 148, 160)±12 像素 30（阈值 ≥12）
+  [PASS] ② 状态行 LEN（UI_TEXT_DIM）: 区域 (900, 90, 1264, 122) 内 (144, 148, 160)±12 像素 338（阈值 ≥40）
+  [PASS] ② 控制条分隔线（UI_PANEL_HI）: (1000,139) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ② 空格（组 0 = UI_PANEL） @(134, 172) got (24, 32, 32) want (24, 32, 32)±10
+  [PASS] ② 空格（组 1 = UI_PANEL_HI） @(390, 172) got (32, 40, 48) want (32, 40, 48)±10
+  [PASS] ② 格间缝（UI_BG） @(127, 183) got (16, 20, 24) want (16, 20, 24)±8
+  [PASS] ② 末行底缘之外（UI_BG） @(74, 712) got (16, 20, 24) want (16, 20, 24)±8
+  [PASS] ② KICK S1 NORM（轨色 80%） @(95, 182) got (184, 88, 24) want (184, 90, 26)±20
+  [PASS] ② SNARE S5 HARD（轨色 100%） @(351, 250) got (224, 104, 24) want (224, 104, 24)±16
+  [PASS] ② SNARE S9 HARD（轨色 100%） @(607, 250) got (224, 104, 24) want (224, 104, 24)±16
+  [PASS] ② HAT S3 GHOST（轨色 40%） @(201, 318) got (96, 52, 24) want (104, 61, 29)±20
+  [PASS] ② HAT S3 ratchet 线（UI_BG 竖线） @(224, 318) got (16, 20, 24) want (16, 20, 24)±24
+  [PASS] ② HAT S7 GHOST @(457, 318) got (96, 52, 24) want (109, 66, 38)±20
+  [PASS] ② HAT S11 SOFT（轨色 60%） @(713, 318) got (136, 68, 24) want (144, 75, 27)±20
+  [PASS] ② CLAP S15 HARD @(967, 284) got (224, 104, 24) want (224, 104, 24)±16
+  [PASS] ② lane 名 KICK（UI_TEXT_DIM）: 区域 (6, 166, 62, 200) 内 (144, 148, 160)±12 像素 26（阈值 ≥20）
+  [PASS] ② lane 名 BELL（UI_TEXT_DIM）: 区域 (6, 676, 62, 710) 内 (144, 148, 160)±12 像素 49（阈值 ≥20）
+  [PASS] ② 步号 1/5/9/13（UI_ACCENT）: 区域 (64, 140, 1088, 166) 内 (224, 176, 40)±12 像素 41（阈值 ≥16）
+  [PASS] ② 步号其余（UI_TEXT_DIM）: 区域 (128, 140, 1088, 166) 内 (144, 148, 160)±12 像素 145（阈值 ≥30）
+  [PASS] ② 表头组 0 底（UI_PANEL） @(68, 143) got (24, 32, 32) want (24, 32, 32)±10
+  [PASS] ② 表头组 1 底（UI_PANEL_HI） @(324, 143) got (32, 40, 48) want (32, 40, 48)±10
+  [PASS] ② 表头组 2 底（UI_PANEL） @(580, 143) got (24, 32, 32) want (24, 32, 32)±10
+  [PASS] ② 表头组 3 底（UI_PANEL_HI） @(836, 143) got (32, 40, 48) want (32, 40, 48)±10
+  [PASS] PLAY
+  [PASS] UI seq（播放中）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task-2-seq-8-20261204-151530-seq-drum-playing.png  (1280x720 rgb565)
+  [PASS] ③ 播放头列 = 5（表头强调色像素 11）
+  [PASS] ③ 播放头表头（UI_ACCENT 填充） @(387, 143) got (224, 176, 40) want (224, 176, 40)±12
+  [PASS] ③ 播放头表头步号（UI_BG）: 区域 (402, 142, 430, 164) 内 (16, 20, 24)±12 像素 16（阈值 ≥6）
+  [PASS] ③ 播放头列空格 = 空格底 + 强调 20% @(390, 614) got (64, 64, 40) want (70, 67, 46)±24
+  [PASS] ③ 邻列空格无着色 @(454, 614) got (32, 40, 48) want (32, 40, 48)±10
+  [PASS] ③ 邻列表头无强调填充 @(451, 143) got (32, 40, 48) want (32, 40, 48)±10
+  [PASS] ③ SNARE 列 4（纯轨色） @(329, 250) got (224, 104, 24) want (224, 104, 24)±20
+  [PASS] ③ SNARE 列 8（纯轨色） @(585, 250) got (224, 104, 24) want (224, 104, 24)±20
+  [PASS] STOP
+  [PASS] UI seq（LEN 64）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task-2-seq-8-20261204-151530-seq-drum-len64.png  (1280x720 rgb565)
+  [PASS] ④ 轨色块（轨色）: (20,100) 实测 (224,104,24) ≈ 期望 (224,104,24)（容差 16）
+  [PASS] ④ 轨名文字（轨色）: 区域 (34, 90, 82, 122) 内 (224, 104, 24)±12 像素 89（阈值 ≥30）
+  [PASS] ④ 引擎 / kit 名（UI_TEXT）: 区域 (88, 90, 368, 122) 内 (240, 244, 248)±12 像素 136（阈值 ≥40）
+  [PASS] ④ LIVE 芯片底（UI_ACCENT）: (378,98) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ LIVE 文案（UI_BG）: 区域 (380, 94, 444, 118) 内 (16, 20, 24)±12 像素 70（阈值 ≥20）
+  [PASS] ④ CLEAR 芯片底（UI_PANEL_HI）: (474,98) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ④ CLEAR 文案（UI_TEXT）: 区域 (472, 94, 552, 118) 内 (240, 244, 248)±12 像素 100（阈值 ≥20）
+  [PASS] ④ FIT 芯片底（UI_PANEL_HI）: (578,98) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ④ -12 禁用态底（UI_BG）: (654,96) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 8）
+  [PASS] ④ +12 禁用态底（UI_BG）: (726,96) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 8）
+  [PASS] ④ -12 文案（UI_TEXT_DIM）: 区域 (650, 94, 710, 118) 内 (144, 148, 160)±12 像素 30（阈值 ≥12）
+  [PASS] ④ 状态行 LEN 64（UI_TEXT_DIM）: 区域 (900, 90, 1264, 122) 内 (144, 148, 160)±12 像素 342（阈值 ≥40）
+  [PASS] ④ 控制条分隔线（UI_PANEL_HI）: (1000,139) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ④ LEN 64：第 17 列表头 (24, 32, 32)、第 19 列 (24, 32, 32)、右缘 (24, 32, 32)（期望都是组 0 = PANEL；视口 19 列）
+  [PASS] ④ LEN 64 状态行（UI_TEXT_DIM）: 区域 (900, 90, 1264, 122) 内 (144, 148, 160)±12 像素 342（阈值 ≥40）
+  [PASS] UI DRAG（横滚）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task-2-seq-8-20261204-151530-seq-drum-scrolled.png  (1280x720 rgb565)
+  [PASS] ④ 滚动后视口左缘 64px 内 KICK 亮像素 0（期望 ≈0：内容已左移）
+  [PASS] ④ 滚动后 CLAP 右邻格（列 15）底 (32, 40, 48)（期望组 3 = PANEL_HI）
+  [PASS] ④ 滚动后 lane 名列仍在（KICK）: 区域 (6, 166, 62, 200) 内 (144, 148, 160)±12 像素 26（阈值 ≥20）
+  [PASS] ④ lane 名列右缘（x=63）仍是页面底色：(16, 20, 24)
+  [PASS] ④ 滚动量 840px > 600（CLAP 首个亮格 x=121；拖动 840px 经 LVGL 滚动容器落地）
+  [PASS] UI play（LEN 回 16）
+  [PASS] UI seq（重建，滚动复位）
+  [PASS] SYNC MODE companion
+  [PASS] UI seq（COMPANION）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-task-2-seq-8-20261204-151530-seq-companion.png  (1280x720 rgb565)
+  [PASS] SYNC MODE local
+  [PASS] ⑥ TAP (96, 183) → miss
+  [PASS] ⑥ TAP (412, 106) → miss
+  [PASS] ⑥ TAP (500, 400) → miss
+  [PASS] ⑥ TAP (640, 719) → miss
+  [PASS] ⑥ STATE SNAP 前后一致
+  [PASS] ⑥ ENG SNAP 前后一致
+  [PASS] task-2 收口 LOAD 3（工作工程快照）
+  [PASS] task-2 收口后 LIVEHASH B9C94F61 == 入口 B9C94F61（工作工程逐位还原）
+  [PASS] task-2 收口擦诊断槽 3
+  [PASS] autosave 回入口值
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] 焦点回入口 (3, 0)
+  [PASS] 回入口页
+task2 shots: failures=0

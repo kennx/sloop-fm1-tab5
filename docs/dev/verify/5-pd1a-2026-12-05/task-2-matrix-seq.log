@@ -1,0 +1,48 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261204-154320
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] STORE AUTO OFF
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI seq
+  [PASS] seq-default: 落地页 page=20（期望 20）
+  [fw] SCR
+  [fw] I (7148) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261204-154320/seq-default.png  (1280x720 rgb565)
+  [PASS] seq-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] seq-default.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-default.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] seq-default.png: (378,98) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-default.png: (474,98) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (658,98) bg 实测 (16, 20, 24) 期望 (16, 20, 24)（容差 16）
+  [PASS] seq-default.png: (70,148) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (326,148) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: region(480,248,880,292) text_dim 命中 1440（≥60） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] seq-default.png: 条目后 LIVEHASH 9805734A == 归一起点 9805734A
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI play
+  [PASS] 四轨引擎·预置回到起点：{0: (8, 0), 1: (0, 0), 2: (4, 5), 3: (0, 0)}（期望 {0: (8, 0), 1: (0, 0), 2: (4, 5), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(3, (0, 16), 0, 4, 0)（期望 (3, (0, 16), 0, 4, 0)）
+  [PASS] LIVEHASH B9C94F61 == 起点 B9C94F61
+  [PASS] STORE AUTO on
+[INFO] PNG 1/1 张（SKIP 0 条：无）；锚点 8 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH B9C94F61）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 1 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原（/home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261204-154320）
+rc=0

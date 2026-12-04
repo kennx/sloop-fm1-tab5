@@ -1,0 +1,382 @@
+
+sloop>  UI
+UI page=play (0)
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401C0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=B9C94F61 autosave_writes=0 last_xrun=0 last_save_ms=25
+sloop>  STORE PROJ HASH 3
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE LIVEHASH
+LIVEHASH B9C94F61
+sloop>  STORE PROJ SAVE 3
+PROJ 3 SAVED hash=B9C94F61
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI WINDOW 0 16
+UI WINDOW bank=0 start=0 len=16
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  UI mixer
+I (679976) sloop_ui: 页面构建 page=MIXER(1) 池增量=7404B 预算=10240B 池剩余=39804B 耗时=11ms
+I (679976) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  UI seq
+I (680396) sloop_ui: 页面构建 page=SEQ(20) 池增量=940B 预算=1536B 池剩余=41488B 耗时=3ms
+I (680406) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=8ms
+UI page=seq (20)
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-task-2-seq-5-20261204-145842-seq-synth.png
+SCR
+I (681076) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI mixer
+I (697126) sloop_ui: 页面构建 page=MIXER(1) 池增量=7368B 预算=10240B 池剩余=41228B 耗时=12ms
+I (697126) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  UI step
+I (697586) sloop_ui: 页面构建 page=STEP(2) 池增量=21604B 预算=23040B 池剩余=20872B 耗时=32ms
+I (697586) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=37ms
+UI page=step (2)
+sloop>  TAP 100 562
+TAP 100,562 page=2 -> STEP drum step=0 lane=0 bit=1 CMD_DRUM_STEP_WRITE mask=0x0001
+sloop>  SEQ DSTEP 0
+SEQ DSTEP step=0 on=01,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  TAP 420 562
+TAP 420,562 page=2 -> STEP drum step=4 lane=2 bit=1 CMD_DRUM_STEP_WRITE mask=0x0004
+sloop>  SEQ DSTEP 4
+SEQ DSTEP step=4 on=04,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  TAP 712 562
+TAP 712,562 page=2 -> STEP drum step=8 lane=2 bit=1 CMD_DRUM_STEP_WRITE mask=0x0004
+sloop>  SEQ DSTEP 8
+SEQ DSTEP step=8 on=04,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  TAP 246 576
+TAP 246,576 page=2 -> STEP drum step=2 lane=4 bit=1 CMD_DRUM_STEP_WRITE mask=0x0010
+sloop>  SEQ DSTEP 2
+SEQ DSTEP step=2 on=10,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  TAP 538 576
+TAP 538,576 page=2 -> STEP drum step=6 lane=4 bit=1 CMD_DRUM_STEP_WRITE mask=0x0010
+sloop>  SEQ DSTEP 6
+SEQ DSTEP step=6 on=10,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  TAP 830 576
+TAP 830,576 page=2 -> STEP drum step=10 lane=4 bit=1 CMD_DRUM_STEP_WRITE mask=0x0010
+sloop>  SEQ DSTEP 10
+SEQ DSTEP step=10 on=10,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  TAP 1164 562
+TAP 1164,562 page=2 -> STEP drum step=14 lane=3 bit=1 CMD_DRUM_STEP_WRITE mask=0x0008
+sloop>  SEQ DSTEP 14
+SEQ DSTEP step=14 on=08,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 100 562
+TAP 100,562 page=2 -> STEP drum step=0 lane=0 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 100 562
+TAP 100,562 page=2 -> STEP drum step=0 lane=0 bit=1 CMD_DRUM_STEP_WRITE mask=0x0001
+sloop>  SEQ DSTEP 0
+SEQ DSTEP step=0 on=01,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 0
+SEQ DSTEP step=0 on=01,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI seq
+I (699766) sloop_ui: 页面构建 page=SEQ(20) 池增量=920B 预算=1536B 池剩余=27248B 耗时=3ms
+I (699776) sloop_ui: 切页 page=SEQ(20) 组=SEQ 组内首建耗时=6ms
+UI page=seq (20)
+sloop>  SEQ DSTEP 0
+SEQ DSTEP step=0 on=01,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 420 562
+TAP 420,562 page=2 -> STEP drum step=4 lane=2 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 420 562
+TAP 420,562 page=2 -> STEP drum step=4 lane=2 bit=1 CMD_DRUM_STEP_WRITE mask=0x0004
+sloop>  SEQ DSTEP 4
+SEQ DSTEP step=4 on=04,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+I (700686) sloop_ui: 页面构建 page=TRANSPORT(3) 池增量=8624B 预算=9216B 池剩余=18624B 耗时=14ms
+I (700696) sloop_ui: 切页 page=TRANSPORT(3) 组=SEQ 组内首建耗时=17ms
+UI page=transport (3)
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=3 status="LVL: HARD"
+sloop>  SEQ DSTEP 4
+SEQ DSTEP step=4 on=04,00 lvl=30,00,00,00 rat=00,00,00,00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  SEQ DSTEP 4
+SEQ DSTEP step=4 on=04,00 lvl=30,00,00,00 rat=00,00,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 712 562
+TAP 712,562 page=2 -> STEP drum step=8 lane=2 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 712 562
+TAP 712,562 page=2 -> STEP drum step=8 lane=2 bit=1 CMD_DRUM_STEP_WRITE mask=0x0004
+sloop>  SEQ DSTEP 8
+SEQ DSTEP step=8 on=04,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=3 status="LVL: HARD"
+sloop>  SEQ DSTEP 8
+SEQ DSTEP step=8 on=04,00 lvl=30,00,00,00 rat=00,00,00,00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  SEQ DSTEP 8
+SEQ DSTEP step=8 on=04,00 lvl=30,00,00,00 rat=00,00,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 246 576
+TAP 246,576 page=2 -> STEP drum step=2 lane=4 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 246 576
+TAP 246,576 page=2 -> STEP drum step=2 lane=4 bit=1 CMD_DRUM_STEP_WRITE mask=0x0010
+sloop>  SEQ DSTEP 2
+SEQ DSTEP step=2 on=10,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=3 status="LVL: HARD"
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=1 status="LVL: GHOST"
+sloop>  SEQ DSTEP 2
+SEQ DSTEP step=2 on=10,00 lvl=00,01,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 164 564
+TAP 164,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE rat value=1 status="RAT: x2"
+sloop>  UI seq
+UI page=seq (20)
+sloop>  SEQ DSTEP 2
+SEQ DSTEP step=2 on=10,00 lvl=00,01,00,00 rat=00,01,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 538 576
+TAP 538,576 page=2 -> STEP drum step=6 lane=4 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 538 576
+TAP 538,576 page=2 -> STEP drum step=6 lane=4 bit=1 CMD_DRUM_STEP_WRITE mask=0x0010
+sloop>  SEQ DSTEP 6
+SEQ DSTEP step=6 on=10,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=3 status="LVL: HARD"
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=1 status="LVL: GHOST"
+sloop>  SEQ DSTEP 6
+SEQ DSTEP step=6 on=10,00 lvl=00,01,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 164 564
+TAP 164,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE rat value=1 status="RAT: x2"
+sloop>  UI seq
+UI page=seq (20)
+sloop>  SEQ DSTEP 6
+SEQ DSTEP step=6 on=10,00 lvl=00,01,00,00 rat=00,01,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 830 576
+TAP 830,576 page=2 -> STEP drum step=10 lane=4 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 830 576
+TAP 830,576 page=2 -> STEP drum step=10 lane=4 bit=1 CMD_DRUM_STEP_WRITE mask=0x0010
+sloop>  SEQ DSTEP 10
+SEQ DSTEP step=10 on=10,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=3 status="LVL: HARD"
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=1 status="LVL: GHOST"
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=2 status="LVL: SOFT"
+sloop>  SEQ DSTEP 10
+SEQ DSTEP step=10 on=10,00 lvl=00,02,00,00 rat=00,00,00,00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  SEQ DSTEP 10
+SEQ DSTEP step=10 on=10,00 lvl=00,02,00,00 rat=00,00,00,00
+sloop>  UI step
+UI page=step (2)
+sloop>  TAP 1164 562
+TAP 1164,562 page=2 -> STEP drum step=14 lane=3 bit=0 CMD_DRUM_STEP_WRITE mask=0x0000
+sloop>  TAP 1164 562
+TAP 1164,562 page=2 -> STEP drum step=14 lane=3 bit=1 CMD_DRUM_STEP_WRITE mask=0x0008
+sloop>  SEQ DSTEP 14
+SEQ DSTEP step=14 on=08,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 68 564
+TAP 68,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE lvl value=3 status="LVL: HARD"
+sloop>  SEQ DSTEP 14
+SEQ DSTEP step=14 on=08,00 lvl=C0,00,00,00 rat=00,00,00,00
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 164 564
+TAP 164,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE rat value=1 status="RAT: x2"
+sloop>  TAP 164 564
+TAP 164,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE rat value=2 status="RAT: x3"
+sloop>  TAP 164 564
+TAP 164,564 page=3 -> TRANSPORT CMD_DRUM_STEP_WRITE rat value=3 status="RAT: x4"
+sloop>  UI seq
+UI page=seq (20)
+sloop>  SEQ DSTEP 14
+SEQ DSTEP step=14 on=08,00 lvl=C0,00,00,00 rat=C0,00,00,00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=3 focus_step=14 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-task-2-seq-5-20261204-145842-seq-drum.png
+SCR
+I (709856) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI transport
+UI page=transport (3)
+sloop>  TAP 208 210
+TAP 208,210 page=3 -> TRANSPORT CMD_PLAY
+sloop>  UI seq
+UI page=seq (20)
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=3 focus_step=14 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-task-2-seq-5-20261204-145842-seq-drum-playing.png
+SCR
+I (727126) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+STATE SNAP
+STATE SNAP page=20 focus_track=3 focus_step=14 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  UI transport
+UI page=transport (3)
+sloop>  TAP 560 210
+TAP 560,210 page=3 -> TRANSPORT CMD_STOP
+sloop>  PARAM 29 64
+PARAM track=3 id=29 value=64 applied=64 min=1 max=64
+sloop>  UI seq
+UI page=seq (20)
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=3 focus_step=14 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=64 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-task-2-seq-5-20261204-145842-seq-drum-len64.png
+SCR
+I (746506) sloop_console: SCR: 传输前 PSRAM 剩余 27891056 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  I (23) boot.esp32p4: SPI Mode       : DIO
+I (497) esp_psram: Found 32MB PSRAM device
+I (497) esp_psram: Speed: 200MHz
+I (498) hex_psram: psram CS IO is dedicated
+I (498) cpu_start: Multicore app
+I (1448) esp_psram: SPI SRAM memory test OK
+I (1469) cpu_start: Pro cpu start user code
+I (1469) cpu_start: cpu freq: 360000000 Hz
+I (1469) app_init: Application information:
+I (1470) app_init: Project name:     sloop_fm1_tab5
+I (1470) app_init: App version:      532081e-dirty
+I (1470) app_init: Compile time:     Dec  4 2026 14:26:29
+I (1470) app_init: ELF file SHA256:  7f7df6648...
+I (1470) app_init: ESP-IDF:          v5.5.5
+I (1471) efuse_init: Min chip rev:     v1.0
+I (1471) efuse_init: Max chip rev:     v1.99 
+I (1471) efuse_init: Chip rev:         v1.3
+I (1471) heap_init: Initializing. RAM available for dynamic allocation:
+I (1472) heap_init: At 4FF23F20 len 000170A0 (92 KiB): RETENT_RAM
+I (1472) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1472) heap_init: At 4FF9CDC0 len 00003240 (12 KiB): RAM
+I (1473) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1473) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1473) esp_psram: Adding pool of 31998K of PSRAM memory to heap allocator
+I (1474) spi_flash: detected chip: generic
+I (1475) spi_flash: flash io: dio
+I (1475) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1476) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1476) main_task: Started on CPU0
+I (1476) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1476) main_task: Calling app_main()
+I (1476) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1476) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1476) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1496) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1496) LVGL: Starting LVGL task
+I (1496) M5Stack Tab5: MIPI DSI PHY Powered on
+I (2006) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (2006) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (2006) st7123: version: 1.0.2
+I (3026) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3026) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3026) ST7123: Touch panel create success, version: 1.0.2
+I (3026) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3176) M5Stack Tab5: Setting LCD backlight: 100%
+I (3176) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3176) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n

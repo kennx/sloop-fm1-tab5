@@ -1,0 +1,277 @@
+SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  PARAM 29 64
+PARAM track=3 id=29 value=64 applied=64 min=1 max=64
+sloop>  UI step
+I (67618) sloop_ui: 页面构建 page=STEP(2) 池增量=22220B 预算=23040B 池剩余=26064B 耗时=32ms
+I (67628) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=37ms
+UI page=step (2)
+sloop>  UI transport
+I (68208) sloop_ui: 页面构建 page=TRANSPORT(3) 池增量=8884B 预算=9216B 池剩余=19836B 耗时=13ms
+I (68208) sloop_ui: 切页 page=TRANSPORT(3) 组=SEQ 组内首建耗时=18ms
+UI page=transport (3)
+sloop>  UI seq
+I (68798) sloop_ui: 页面构建 page=SEQ(20) 池增量=948B 预算=1536B 池剩余=19256B 耗时=5ms
+I (68798) sloop_ui: 切页 page=SEQ(20) 组=SEQ 组内首建耗时=9ms
+UI page=seq (20)
+sloop>  UI MEM
+UI MEM pool_used=40388 pool_free=19252 pool_total=59640 registered=15 built=3 failed=0 sum_est=126464 reserve=-66824 group=SEQ lvgl_stack_free=5708
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=7
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=9
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=13
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=5
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  Guru Meditation Error: Core  1 panic'ed (Load access fault). Exception was unhandled.
+
+Core  1 register dump:
+MEPC    : 0x40082aca  RA      : 0x400958a6  SP      : 0x4ff3d9c0  GP      : 0x4ff17980  
+TP      : 0x4ff3da80  T0      : 0x0000012a  T1      : 0x0000012a  T2      : 0xffffffff  
+S0/FP   : 0x4ff4b53c  S1      : 0xffffffff  A0      : 0xffffffff  A1      : 0x00000118  
+A2      : 0x00000400  A3      : 0x00000000  A4      : 0x00000000  A5      : 0x0000000f  
+A6      : 0xffffff78  A7      : 0xffffffc9  S2      : 0x00000118  S3      : 0x00000118  
+S4      : 0x00000002  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0x00000000  S9      : 0x00000000  S10     : 0x00000000  S11     : 0x00000000  
+T3      : 0xffff0879  T4      : 0x000001cb  T5      : 0x00000000  T6      : 0x0000012a  
+MSTATUS : 0x00011880  MTVEC   : 0x4ff00003  MCAUSE  : 0x00000005  MTVAL   : 0x0000002b  
+MHARTID : 0x00000001  
+
+Stack memory:
+4ff3d9c0: 0x00000022 0x4ff40d80 0x4ff40d80 0x00000041 0x00000000 0x00000000 0x00000000 0x00000118
+4ff3d9e0: 0x00000118 0x00000118 0x4ff4b53c 0x40093534 0x00010cca 0xffffffff 0x4ff4b6c4 0x40096d9c
+4ff3da00: 0x00010cca 0xffffffff 0x4ff40c80 0x00000000 0x00010cca 0xffffffff 0x4ff40c80 0x4009aa8a
+4ff3da20: 0x00000000 0x00000000 0x4ff40c80 0x4009ab44 0x00000000 0x00000000 0x00000001 0x40080b5a
+4ff3da40: 0x00000000 0x00000000 0x00000000 0x4ff0ba46 0x00000000 0x00000000 0x00000000 0x00000000
+4ff3da60: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3da80: 0x00000000 0x4ff3b2a4 0x4ff3b2a4 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5
+4ff3daa0: 0xa5a5a5a5 0x00000c00 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dac0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dae0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dba0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dbc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dbe0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dca0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dcc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dce0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dda0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+
+
+
+ELF file SHA256: 7f7df6648
+
+Rebooting...
+ESP-ROM:esp32p4-eco2-20240710
+Build:Jul 10 2024
+rst:0xc (SW_CPU_RESET),boot:0x20c (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff03ce6
+Core1 Saved PC:0x4ff03bca
+SPI mode:DIO, clock div:1
+load:0x4ff33ce0,len:0x1664
+load:0x4ff29ed0,len:0xe24
+load:0x4ff2cbd0,len:0x3548
+entry 0x4ff29eda
+I (21) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (21) boot: compile time Dec  3 2026 21:48:13
+I (21) boot: Multicore bootloader
+I (22) boot: chip revision: v1.3
+I (23) boot: efuse block revision: v0.3
+I (23) boot.esp32p4: SPI Speed      : 80MHz
+I (23) boot.esp32p4: SPI Mode       : DIO
+I (24) boot.esp32p4: SPI Flash Size : 16MB
+I (24) boot: Enabling RNG early entropy source...
+I (24) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (25) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (26) boot:  2 factory          factory app      00 00 00010000 00800000
+I (27) boot:  3 sloopstore       Unknown data     01 99 00810000 00068000
+I (27) boot:  4 storage          Unknown data     01 81 00878000 00788000
+I (29) boot: End of partition table
+I (29) esp_image: segment 0: paddr=00010020 vaddr=40120020 size=99a70h (629360) map
+I (118) esp_image: segment 1: paddr=000a9a98 vaddr=30100000 size=0007ch (   124) load
+I (120) esp_image: segment 2: paddr=000a9b1c vaddr=4ff00000 size=064fch ( 25852) load
+I (125) esp_image: segment 3: paddr=000b0020 vaddr=40000020 size=11e3c0h (1172416) map
+I (289) esp_image: segment 4: paddr=001ce3e8 vaddr=4ff064fc size=10c20h ( 68640) load
+I (302) esp_image: segment 5: paddr=001df010 vaddr=4ff17180 size=0493ch ( 18748) load
+I (307) esp_image: segment 6: paddr=001e3954 vaddr=50108080 size=00020h (    32) load
+I (313) boot: Loaded app from partition at offset 0x10000
+I (313) boot: Disabling RNG early entropy source...
+I (319) hex_psram: vendor id    : 0x0d (AP)
+I (319) hex_psram: Latency      : 0x01 (Fixed)
+I (319) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (320) hex_psram: dev id       : 0x03 (generation 4)
+I (320) hex_psram: density      : 0x07 (256 Mbit)
+I (320) hex_psram: good-die     : 0x06 (Pass)
+I (321) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (321) hex_psram: BurstType    : 0x00 ( Wrap)
+I (321) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (322) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (322) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (323) hex_psram: DriveStrength: 0x00 (1/1)
+I (323) MSPI Timing: Enter psram timing tuning
+I (496) esp_psram: Found 32MB PSRAM device
+I (497) esp_psram: Speed: 200MHz
+I (498) hex_psram: psram CS IO is dedicated
+I (498) cpu_start: Multicore app
+I (1448) esp_psram: SPI SRAM memory test OK
+I (1469) cpu_start: Pro cpu start user code
+I (1469) cpu_start: cpu freq: 360000000 Hz
+I (1469) app_init: Application information:
+I (1469) app_init: Project name:     sloop_fm1_tab5
+I (1469) app_init: App version:      532081e-dirty
+I (1470) app_init: Compile time:     Dec  4 2026 14:26:29
+I (1470) app_init: ELF file SHA256:  7f7df6648...
+I (1470) app_init: ESP-IDF:          v5.5.5
+I (1470) efuse_init: Min chip rev:     v1.0
+I (1470) efuse_init: Max chip rev:     v1.99 
+I (1471) efuse_init: Chip rev:         v1.3
+I (1471) heap_init: Initializing. RAM available for dynamic allocation:
+I (1471) heap_init: At 4FF23F20 len 000170A0 (92 KiB): RETENT_RAM
+I (1472) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1472) heap_init: At 4FF9CDC0 len 00003240 (12 KiB): RAM
+I (1472) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1472) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1473) esp_psram: Adding pool of 31998K of PSRAM memory to heap allocator
+I (1474) spi_flash: detected chip: generic
+I (1474) spi_flash: flash io: dio
+I (1475) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1475) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1476) main_task: Started on CPU0
+I (1476) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1476) main_task: Calling app_main()
+I (1476) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1476) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1476) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1496) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1496) LVGL: Starting LVGL task
+I (1496) M5Stack Tab5: MIPI DSI PHY Powered on
+I (2006) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (2006) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (2006) st7123: version: 1.0.2
+
+===== tail =====
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  Guru Meditation Error: Core  1 panic'ed (Load access fault). Exception was unhandled.
+
+Core  1 register dump:
+MEPC    : 0x40082aca  RA      : 0x400958a6  SP      : 0x4ff3d9c0  GP      : 0x4ff17980  
+TP      : 0x4ff3da80  T0      : 0x0000012a  T1      : 0x0000012a  T2      : 0xffffffff  
+S0/FP   : 0x4ff4b53c  S1      : 0xffffffff  A0      : 0xffffffff  A1      : 0x00000118  
+A2      : 0x00000400  A3      : 0x00000000  A4      : 0x00000000  A5      : 0x0000000f  
+A6      : 0xffffff78  A7      : 0xffffffc9  S2      : 0x00000118  S3      : 0x00000118  
+S4      : 0x00000002  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0x00000000  S9      : 0x00000000  S10     : 0x00000000  S11     : 0x00000000  
+T3      : 0xffff0879  T4      : 0x000001cb  T5      : 0x00000000  T6      : 0x0000012a  
+MSTATUS : 0x00011880  MTVEC   : 0x4ff00003  MCAUSE  : 0x00000005  MTVAL   : 0x0000002b  
+MHARTID : 0x00000001  
+
+Stack memory:
+4ff3d9c0: 0x00000022 0x4ff40d80 0x4ff40d80 0x00000041 0x00000000 0x00000000 0x00000000 0x00000118
+4ff3d9e0: 0x00000118 0x00000118 0x4ff4b53c 0x40093534 0x00010cca 0xffffffff 0x4ff4b6c4 0x40096d9c
+4ff3da00: 0x00010cca 0xffffffff 0x4ff40c80 0x00000000 0x00010cca 0xffffffff 0x4ff40c80 0x4009aa8a
+4ff3da20: 0x00000000 0x00000000 0x4ff40c80 0x4009ab44 0x00000000 0x00000000 0x00000001 0x40080b5a
+4ff3da40: 0x00000000 0x00000000 0x00000000 0x4ff0ba46 0x00000000 0x00000000 0x00000000 0x00000000
+4ff3da60: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3da80: 0x00000000 0x4ff3b2a4 0x4ff3b2a4 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5
+4ff3daa0: 0xa5a5a5a5 0x00000c00 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dac0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dae0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3db80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dba0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dbc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dbe0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dc80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dca0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dcc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dce0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dd80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff3dda0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+
+
+
+ELF file SHA256: 7f7df6648
+
+Rebooting...
+ESP-ROM:esp32p4-eco2-20240710
+Build:Jul 10 2024
+rst:0xc (SW_CPU_RESET),boot:0x20c (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff03ce6
+Core1 Saved PC:0x4ff03bca
+SPI mode:DIO, clock div:1
+load:0x4ff33ce0,len:0x1664
+load:0x4ff29ed0,len:0xe24
+load:0x4ff2cbd0,len:0x3548
+entry 0x4ff29eda
+I (21) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (21) boot: compile time Dec  3 2026 21:48:13
+I (21) boot: Multicore bootloader
+I (22) boot: chip revision: v1.3
+I (23) boot: efuse block revision: v0.3
+I (23) boot.esp32p4: SPI Speed      : 80MHz
+I (23) boot.esp32p4: SPI Mode       : DIO
+I (24) boot.esp32p4: SPI Flash Size : 16MB
+I (24) boot: Enabling RNG early entropy source...
+I (24) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (25) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (26) boot:  2 factory          factory app      00 00 00010000 00800000
+I (27) boot:  3 sloopstore       Unknown data     01 99 00810000 00068000
+I (27) boot:  4 storage          Unknown data     01 81 00878000 00788000
+I (29) boot: End of partition table
+I (29) esp_image: segment 0: paddr=00010020 vaddr=40120020 size=99a70h (629360) map
+I (118) esp_image: segment 1: paddr=000a9a98 vaddr=30100000 size=0007ch (   124) load
+I (120) esp_image: segment 2: paddr=000a9b1c vaddr=4ff00000 size=064fch ( 25852) load
+I (125) esp_image: segment 3: paddr=000b0020 vaddr=40000020 size=11e3c0h (1172416) map
+I (289) esp_image: segment 4: paddr=001ce3e8 vaddr=4ff064fc size=10c20h ( 68640) load
+I (302) esp_image: segment 5: paddr=001df010 vaddr=4ff17180 size=0493ch ( 18748) load
+I (307) esp_image: segment 6: paddr=001e395

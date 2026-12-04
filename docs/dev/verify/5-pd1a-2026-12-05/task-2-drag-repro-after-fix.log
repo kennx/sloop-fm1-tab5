@@ -1,0 +1,431 @@
+$ SYNC MODE
+SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  $ STATE SNAP
+STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  $ STATE SNAP
+STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  $ STORE AUTO OFF
+STORE AUTO OFF
+STORE AUTO off
+sloop>  $ PARAM 29 64
+PARAM 29 64
+PARAM track=3 id=29 value=64 applied=64 min=1 max=64
+sloop>  $ UI step
+UI step
+I (31404) sloop_ui: 页面构建 page=STEP(2) 池增量=22220B 预算=23040B 池剩余=26064B 耗时=32ms
+I (31414) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=36ms
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+I (31794) sloop_ui: 页面构建 page=TRANSPORT(3) 池增量=8884B 预算=9216B 池剩余=19836B 耗时=14ms
+I (31794) sloop_ui: 切页 page=TRANSPORT(3) 组=SEQ 组内首建耗时=17ms
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+I (32184) sloop_ui: 页面构建 page=SEQ(20) 池增量=948B 预算=1536B 池剩余=19256B 耗时=2ms
+I (32184) sloop_ui: 切页 page=SEQ(20) 组=SEQ 组内首建耗时=6ms
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19252 pool_total=59640 registered=15 built=3 failed=0 sum_est=126464 reserve=-66824 group=SEQ lvgl_stack_free=5708
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19252 pool_total=59640 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 1: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 2: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 3: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 4: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 5: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 6: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 7: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI step
+UI step
+UI page=step (2)
+sloop>  $ UI transport
+UI transport
+UI page=transport (3)
+sloop>  $ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI MEM
+UI MEM
+UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum_est=126464 reserve=-66820 group=SEQ lvgl_stack_free=5660
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=6
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=3 sum_est=33792 sum_delta=32052 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=2 title=STEP state=built est=23040 delta=22220 build_ms=32
+UI MEM page id=3 title=TRANSPORT state=built est=9216 delta=8884 build_ms=14
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=948 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>     UI MEM pool_used=40388 pool_free=19256 pool_total=59644 registered=15 built=3 failed=0 sum
+$ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  $ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 8: reboot=False scr_rc=-
+$ UI
+UI
+UI page=seq (20)
+sloop>  $ UI
+UI
+UI page=seq (20)
+sloop>  $ PARAM 29 16
+PARAM 29 16
+PARAM track=3 id=29 value=16 applied=16 min=1 max=64
+sloop>  $ UI play
+UI play
+I (81314) sloop_ui: 页面构建 page=PLAY(0) 池增量=2508B 预算=3072B 池剩余=16748B 耗时=6ms
+I (81324) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=11ms
+UI page=play (0)
+sloop>  $ STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH B9C94F61
+sloop>  $ STORE PROJ ERASE 3
+STORE PROJ ERASE 3
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  $ STORE AUTO ON
+STORE AUTO ON
+STORE AUTO on
+sloop>  reboots=0/8

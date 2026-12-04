@@ -1,0 +1,113 @@
+$ SYNC MODE
+SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  $ STATE SNAP
+STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  $ STATE SNAP
+STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  $ STORE AUTO OFF
+STORE AUTO OFF
+STORE AUTO off
+sloop>  $ PARAM 29 64
+PARAM 29 64
+PARAM track=3 id=29 value=64 applied=64 min=1 max=64
+sloop>  $ UI seq
+UI seq
+I (117216) sloop_ui: 页面构建 page=SEQ(20) 池增量=944B 预算=1536B 池剩余=47340B 耗时=3ms
+I (117216) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>  $ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  round 1: reboot=False
+$ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 1 (back): reboot=False
+$ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  round 2: reboot=False
+$ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 2 (back): reboot=False
+$ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  round 3: reboot=False
+$ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 3 (back): reboot=False
+$ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  round 4: reboot=False
+$ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 4 (back): reboot=False
+$ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  round 5: reboot=False
+$ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 5 (back): reboot=False
+$ UI seq
+UI seq
+UI page=seq (20)
+sloop>  $ UI DRAG 1100 420 260 420 12
+UI DRAG 1100 420 260 420 12
+UI DRAG x1=1100 y1=420 x2=260 y2=420 steps=12 ok
+sloop>  round 6: reboot=False
+$ UI DRAG 260 420 1100 420 12
+UI DRAG 260 420 1100 420 12
+UI DRAG x1=260 y1=420 x2=1100 y2=420 steps=12 ok
+sloop>  round 6 (back): reboot=False
+$ PARAM 29 16
+PARAM 29 16
+PARAM track=3 id=29 value=16 applied=16 min=1 max=64
+sloop>  $ UI play
+UI play
+I (144686) sloop_ui: 页面构建 page=PLAY(0) 池增量=2520B 预算=3072B 池剩余=47148B 耗时=4ms
+I (144686) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=6ms
+UI page=play (0)
+sloop>  $ STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH B9C94F61
+sloop>  $ STORE PROJ ERASE 3
+STORE PROJ ERASE 3
+PROJ 3 ERASED
+sloop>  $ STORE AUTO ON
+STORE AUTO ON
+STORE AUTO on
+sloop>  reboots=0
