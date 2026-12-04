@@ -68,6 +68,14 @@ typedef struct {
 } sloop_param_pair_t;
 _Static_assert(sizeof(sloop_param_pair_t) == 4, "sloop_param_pair_t layout drifted");
 
+/* CMD_STEP_WRITE 的载荷元素（5D-1b Task 2）：一条轨上一个步的**整步**。只用 step 的 n / note[4] / time / flags /
+ * vel / lvl / rat；micro / fill 是另一组命令（CMD_SET_MICRO / CMD_SET_FILL），本结构里忽略——LOCAL 保留该步
+ * 现有的 micro / fill，COMPANION 不发。生命周期同 sloop_param_pair_t：数组只在 state_apply() 返回前有效。 */
+typedef struct {
+    uint8_t idx;
+    sloop_step_t step;
+} sloop_step_batch_t;
+
 /* 步窗（UI 局部态，非引擎真值）：引擎步号恒为绝对索引 0..63；STEP 网格的列 c
  * 显示/编辑引擎步 window_start + c。window_start 16 对齐（0/16/32/48），
  * bank = window_start/16，window_len = 1..16（窗口可窄于一个 bank）。
@@ -120,6 +128,8 @@ typedef enum {
     CMD_TOOLS, CMD_LOCK_FOCUS, CMD_FILL_STEP,
     /* 5D-1a Task 4：Sequencer 页的 Now/Late 与 SEND（联动模式专用；LOCAL 下无动作）。同样追加在末尾。 */
     CMD_SEQ_STORE, CMD_SEQ_SEND,
+    /* 5D-1b Task 2：合成轨整步写（钢琴卷帘手势的结果，整批提交）。同样追加在末尾。 */
+    CMD_STEP_WRITE,
 } edit_cmd_type_t;
 
 /* 字段约定（未列出的字段忽略；越界参数不调引擎；音序命令另写 SEQ_STATUS_INVALID）：
@@ -319,9 +329,15 @@ typedef enum {
  *   - CMD_TOGGLE_STEP  v = last_note（空步「开」时用的音高；0 = 还没弹过）；
  *   - CMD_FILL_STEP    a = 焦点轨、b = 聚焦步的绝对步号（焦点不在窗口内 ⇒ a = 0xFF，执行端拒绝）；
  *   - CMD_LOCK_FOCUS   a = 焦点轨、b = 绝对步号、n = last_param.id、v = 1 加锁 / 0 解锁（没有可锁的参数 ⇒ a = 0xFF）。
- *  被接管的音序命令（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE / SET_MICRO / SET_FILL / FILL_STEP /
- *  LOCK_* / PATTERN）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
+ *  被接管的音序命令（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE / STEP_WRITE / SET_MICRO / SET_FILL /
+ *  FILL_STEP / LOCK_* / PATTERN）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
  *  回执回调经 state_link_t.seq_status_rc 在下一拍 sync 交付，见该字段）。
+ *  5D-1b Task 2：CMD_STEP_WRITE a=合成轨(0..2) n=条数(1..64) p=sloop_step_batch_t[n]：一个手势改过的所有步**整批**
+ *  一次提交（条目按 idx 升序、idx 不重复）。整批先校验——n ≤ 4、time ≤ 2、idx < 64 且不重复；flags 取低两位
+ *  （ACCENT / SLIDE）——任一条非法 ⇒ 整批不写、seq_status = INVALID（连读都不读）。LOCAL：逐条读当前步、**保留其
+ *  micro / fill**、其余字段整份覆盖后 sloop_core_write_step，成功 ⇒ seq_status = OK 并同拍重取窗口投影；
+ *  诊断冻结 ⇒ FROZEN（越界先于冻结，与 TOGGLE_STEP 同序）。COMPANION：整批原样交给执行端（载荷指针不拆条），
+ *  受理即 seq_status = OK。它以整步为底、不读本地快照，联动下 state_apply 把它交给执行端（不走 local_based）。
  *  以**本地引擎快照**为底做读-改-写的入口（旧 STEP / TRANSPORT 页与 STEP 页键盘，5D-1b 退役前）须走
  *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备；联动下恒拒绝并把
  *  seq_status 写成 BLOCKED（= 没下发——上一次编辑留下的 OK 不得被当成这次的结果回显）。
@@ -330,8 +346,8 @@ typedef struct {
     edit_cmd_type_t type;
     uint32_t a, b;
     uint16_t v;
-    const void *p; /* PARAM_BATCH=pair 数组；STEP_EDIT/DRUM_STEP_WRITE=POD（仅 apply 期间有效） */
-    uint32_t n;    /* CMD_SET_PARAM_BATCH：元素个数；CMD_LOCK_SET/DEL：param */
+    const void *p; /* PARAM_BATCH=pair 数组；STEP_EDIT/DRUM_STEP_WRITE=POD；STEP_WRITE=sloop_step_batch_t 数组（仅 apply 期间有效） */
+    uint32_t n;    /* CMD_SET_PARAM_BATCH / CMD_STEP_WRITE：元素个数；CMD_LOCK_SET/DEL：param */
 } edit_cmd_t;
 
 /* 执行端（ADR-014 D1）：联动模式下 state_apply 在写本地引擎**之前**先把命令交给它。

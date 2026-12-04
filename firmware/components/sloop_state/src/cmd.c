@@ -124,6 +124,49 @@ static void cmd_toggle_step(app_state_t *s, uint32_t track, uint32_t idx)
     state_seq_result(s, sloop_seq_step_edit(&edit));
 }
 
+/* 整步写（契约见 sloop_state.h 的 CMD_STEP_WRITE）：守卫次序同 cmd_toggle_step——轨 / 载荷越界 ⇒ INVALID，冻结 ⇒
+ * FROZEN，都在读步之前。整批校验通过才动引擎：每条 n ≤ 4 / time ≤ 2 / idx < 64 且不重复（重复 idx 的两条写同一步，
+ * 结果取决于先后）。写入时逐条读当前步、只换 n / note / time / flags / vel / lvl / rat——micro / fill 留引擎里的
+ * 现值（条目自带的忽略，调用方不必先读）。 */
+static void cmd_step_write(app_state_t *s, uint32_t track, const void *p, uint32_t n)
+{
+    const sloop_step_batch_t *batch = p;
+
+    if (track >= STATE_SYNTH_TRACKS || batch == NULL || n == 0u || n > STATE_STEPS_MAX) {
+        s->seq_status = SEQ_STATUS_INVALID;
+        return;
+    }
+    uint64_t seen = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        const sloop_step_batch_t *e = &batch[i];
+        if (e->idx >= STATE_STEPS_MAX || e->step.n > 4u || e->step.time > 2u ||
+            (seen & (1ull << e->idx)) != 0u) {
+            s->seq_status = SEQ_STATUS_INVALID;
+            return;
+        }
+        seen |= 1ull << e->idx;
+    }
+    if (sloop_seq_frozen()) {
+        s->seq_status = SEQ_STATUS_FROZEN;
+        return;
+    }
+
+    for (uint32_t i = 0; i < n; i++) {
+        const sloop_step_batch_t *e = &batch[i];
+        sloop_step_t cur;
+        sloop_core_read_step(track, e->idx, &cur);
+        cur.n = e->step.n;
+        memcpy(cur.note, e->step.note, sizeof(cur.note));
+        cur.time = e->step.time;
+        cur.flags = (uint8_t)(e->step.flags & 3u);
+        cur.vel = e->step.vel;
+        cur.lvl = e->step.lvl;
+        cur.rat = e->step.rat;
+        sloop_core_write_step(track, e->idx, &cur);
+    }
+    state_seq_result(s, ESP_OK);
+}
+
 static void cmd_erase_note(app_state_t *s, uint32_t track, uint32_t idx, uint16_t note)
 {
     if (track >= STATE_SYNTH_TRACKS || idx >= STATE_STEPS_MAX || note == 0 || note > STATE_NOTE_MAX) {
@@ -979,6 +1022,7 @@ static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_TOOLS: cmd_tools(s, cmd->a); break;
     case CMD_LOCK_FOCUS: cmd_lock_focus(s, cmd->a); break;
     case CMD_FILL_STEP: cmd_fill_step(s, cmd->v); break;
+    case CMD_STEP_WRITE: cmd_step_write(s, cmd->a, cmd->p, cmd->n); break;
     default: break;
     }
 }
@@ -1009,6 +1053,7 @@ static bool cmd_seq_taken_over(edit_cmd_type_t type)
     case CMD_LOCK_SET:
     case CMD_LOCK_DEL:
     case CMD_DRUM_STEP_WRITE:
+    case CMD_STEP_WRITE:
     case CMD_LOCK_FOCUS:
     case CMD_FILL_STEP:
     case CMD_PATTERN: return true;
