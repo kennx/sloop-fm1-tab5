@@ -466,7 +466,7 @@ esp_err_t fm1_session_track_step_set(uint8_t track, uint8_t idx, const edp_step_
                                      TickType_t timeout)
 {
     edp_frame_t reply;
-    uint8_t args[14]; /* track + edp_step_args 的出参（声明 13 字节、实写 12）；线上取前 13 个 */
+    uint8_t args[14]; /* track + edp_step_args 的 12 字节出参；线上取前 13 个（TRACK_STEP 的 track + idx,n,note×4,time,flags,vel,lvl,hi,rat） */
     esp_err_t ret;
 
     if (track >= EDP_NTRK || step == NULL || out == NULL) return ESP_ERR_INVALID_ARG;

@@ -646,7 +646,7 @@ void edp_bk_song_encode(uint8_t out[EDP_BK_SONG_SIZE], const edp_bk_song_t *song
 
 /* ---- 5D-0 请求参数：上游 ed_step_in 对 n / note / time / flags / vel 的钳位与掩码在构造侧先做好 */
 
-size_t edp_step_args(const edp_step_t *step, bool with_ext, uint8_t out[13])
+size_t edp_step_args(const edp_step_t *step, bool with_ext, uint8_t out[12])
 {
     uint8_t hi = 0;
     size_t i, n = 9;

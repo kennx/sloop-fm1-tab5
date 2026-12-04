@@ -195,7 +195,7 @@ void edp_bk_song_encode(uint8_t out[EDP_BK_SONG_SIZE], const edp_bk_song_t *song
 
 /* 5D-0 请求参数（交给 edp_frame_build）：设备会钳位 / 掩码的量按上游 ed_step_in / lock_set / MICRO_SET / FILL_SET 的
  * 写法先掩好；回显值以回复为准。读请求的参数只有 idx / track，调用方直接给 edp_frame_build */
-size_t edp_step_args(const edp_step_t *step, bool with_ext, uint8_t out[13]);
+size_t edp_step_args(const edp_step_t *step, bool with_ext, uint8_t out[12]);
         /* STEP_SET：idx, n, note0..3, time, flags, vel[, lvl, hi, rat]（TRACK_STEP 的 track 由调用方写在前面）；
          * with_ext = false 不带 v5 三字节 ⇒ 设备把该步 lvl/rat 清 0。返回字节数 */
 void edp_drum_step_args(const edp_drum_step_t *step, uint8_t out[14]);    /* 33 写：idx, on 3, lvl 5, rat 5（整步替换） */
