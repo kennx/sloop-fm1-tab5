@@ -104,3 +104,33 @@ extras：micro 256 B、fill 64 B、locks 384 B；单选中轨装载集合成 1,0
 
 设备核对（只读）与工作壳分派见 Task 3 小节；真机没有 lvl / rat / TIE / 锁 / 非零 nudge 的数据，这些路径仍只有 host 向量。
 
+## Task 3 — `fm1_ctrl` 请求载荷 / 保序 / 回执 / 整组入队 + 工作壳分发
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 | `bash scripts/fm1-ctrl-test.sh` | rc 0：原 13 例 + **新增 6 例 = 19/19**，编译 0 警告 | `task-3-fm1-ctrl-test.log` |
+| 变异检查 | 对 `src/fm1_ctrl.c` / `src/fm1_ctrl_payload.c` 的临时副本逐条变异（副本未入库） | **23/23 杀** | `task-3-ctrl-mutation.txt` |
+| host 门禁 | `usb-fm1-test`（5 + 12）/ `fm1-state-test` / `fm1-sync-test` / `editor-proto-test` / `host-test` / `fm1-smoke --selftest` | 7/7 rc 0，编译 0 警告 | `task-3-host-gates.txt`、`task-3-*.log` |
+| 内核纯度 | `grep -rn 'FreeRTOS\|freertos\|usb_fm1\|esp_' components/fm1_ctrl/{include/fm1_ctrl.h,src/fm1_ctrl.c,src/fm1_ctrl_payload.c}` | 0 命中 | — |
+| 固件构建 ×2（最终固件） | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；编译器 `warning:` 0/0，第二遍无 CMake / kconfig 提示 | `task-3-build1.log`、`task-3-build2.log` |
+| 烧录 + 启动（最终固件） | `scripts/flash.sh /dev/ttyACM0` | 3× `Hash of data verified`；`App version: 0372a2e-dirty`，无 fatal / abort / backtrace，无 E 级日志；启动行 `队列 16384 条 + 载荷池 64×256 字节在 PSRAM` | `task-3-flash.log`、`task-3-boot.log` |
+| 最终固件只读核对 | `FM1 STATUS` / `SYNC SNAP` / `SYNC STATS` / `FM1 PING` ×3 / `SYNC LOAD` / `FM1 EVENTS` | `link=ready … proto=12`；`SYNC SNAP valid=1 stale=0 loads=1 failed=0`；PING 1 / 2 / 1 ms；**`SYNC LOAD ok`**（loads=2 failed=0）；队列全 0；timeouts=0 stray=0 | `task-3-device.transcript.log` |
+| 只读证明 | 抓取前后各 129 行（121 `FM1 GET` + 4 `TRACKMIX` + 4 `TRACKDUMP`）`diff` | **逐字节相同**（临时诊断固件之后一次、最终固件再一次） | `fm1-5d0t23-pre.txt`、`fm1-5d0t23-post.txt` |
+
+**新请求路径的真机核对**（`task-3-device-temp.transcript.log`；用**临时** console `FM1 S5D …` / `SYNC S5D …`，代码未入库、最终固件已删除并重烧——同 Task 0 的
+`FM1 STEPTIME` 做法）。全程只发 GET 类请求与 LIVE op 0，没有任何步写 / `SET` / LIVE op ≠ 0 / BK PUT：
+
+| 路径 | 读数 |
+|---|---|
+| `fm1_session_track_step_get(2, 5)` | `has_track=1 n=1 note=77 vel=96`；单次 0.75–1.76 ms（`ECHO 8`） |
+| `fm1_session_drum_step_get(5)` | `on=0010`；64 步 `DRUM_STEP` 读 79 ms |
+| 64 步 `TRACK_STEP` 读（轨 2） | 104 ms，fails=0 |
+| `lock_get` / `micro_get` / `fill_get` ×4 轨 | 全 `ESP_OK`；n=0、nonzero=0、cond=64/0/0/0 |
+| `fm1_session_live(0, NULL, 0)` | `op=0 bpm=82 sel=2 step=7,6,7,6` |
+| `fm1_session_bk_list` / `bk_get(1, 48, 36)` | rc=0 count=14（`0:3816 1:88 2:3816 9:1464 …`）；get rc=0 off=48 count=36 len=36（1 ms） |
+| 工作壳分派（读形态）：STEP / DRUM_STEP / MICRO / FILL / LOCK / LIVE_OP 0 / BK LIST / BK GET | 每条 `results=1 ok=1 err=0`，`SYNC STATS` acked 递增、timed_out=0 |
+| 64 条 `SYNC_REQ_STEP` 读整组入队 | `results=64`、末条 id=63、`coalesced=0`、acked=72、timeouts=0 stray=0 |
+
+真机仍没有 lvl / rat / TIE / 锁 / 非零 nudge 的数据（写 FM-1 才能造），这些路径只有 host 向量；BK 的 `song=decode_failed` 是临时命令只取了
+36 字节（解码器要整个 88 字节对象），不是缺陷。写形态（步写 / MICRO_SET / FILL_SET / LOCK_SET / BK PUT）在真机上**未执行**（本片只读），只有 host 的帧构造用例。
+

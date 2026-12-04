@@ -1,0 +1,22 @@
+== bash scripts/fm1-ctrl-test.sh
+rc=0 warnings=0
+FM1 CTRL TEST PASSED
+== bash scripts/usb-fm1-test.sh
+rc=0 warnings=0
+FM1 SESSION TEST PASSED
+== bash scripts/fm1-state-test.sh
+rc=0 warnings=0
+FM1 STATE TEST PASSED
+== bash scripts/fm1-sync-test.sh
+rc=0 warnings=0
+FM1 SYNC TEST PASSED
+== bash scripts/editor-proto-test.sh
+rc=0 warnings=0
+EDITOR PROTO TEST PASSED
+== bash scripts/host-test.sh
+rc=0 warnings=0
+ALL HOST TESTS PASSED (subset)
+== python3 scripts/fm1-smoke.py --selftest
+rc=0
+build1 rc=0 warnings=0
+build2 rc=0 warnings=0

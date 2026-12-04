@@ -17,14 +17,16 @@
 extern "C" {
 #endif
 
-/* 建工作壳任务（栈 4096，PSRAM，优先级 3）并绑定队列存储（16,384 条，PSRAM 静态数组）。
- * 已启动回 ESP_ERR_INVALID_STATE；任务建不起来回 ESP_ERR_NO_MEM。 */
+/* 建工作壳任务（栈 4096，PSRAM，优先级 3）并绑定队列存储（16,384 条，PSRAM 静态数组）与载荷块池
+ * （FM1_CTRL_PAYLOAD_BLOCKS × FM1_CTRL_PAYLOAD_BLOCK_SIZE，PSRAM；5D-0）。已启动回 ESP_ERR_INVALID_STATE；
+ * 任务建不起来回 ESP_ERR_NO_MEM。 */
 esp_err_t fm1_ctrl_task_start(void);
-/* 入队并唤醒工作壳。返回 false = 未启动或队列满（内核已计 dropped）。 */
+/* 入队并唤醒工作壳。返回 false = 未启动、无链路或被整组拒收（见下；内核不计 dropped）。 */
 bool fm1_ctrl_task_enqueue(const sync_req_t *req);
-/* 整组入队（一条编辑命令翻成 1..n 条请求，如非选中轨的换引擎 = TRACK + SET）：先在锁内
- * 预检链路与容量（queue_len + n ≤ 容量，按不合并的最坏情况），全部通过才逐条入队并唤醒
- * 一次；之后不会出现「前半组已排队、后半组被拒」的部分组。n == 0 / NULL ⇒ false。 */
+/* 整组入队（一条编辑命令翻成 1..n 条请求，如非选中轨的换引擎 = TRACK + SET；SEND 的 64 步写）：先在锁内
+ * 预检链路，再由内核预检容量（queue_len + n ≤ 容量，按不合并的最坏情况）、每条的字段与载荷池余量，全部通过
+ * 才为带载荷的请求各领一块、拷入数据（调用方的缓冲此后可以释放）、逐条入队并唤醒一次；之后不会出现「前半组
+ * 已排队、后半组被拒」的部分组，也不会有占了块却没入队的请求。n == 0 / NULL ⇒ false。 */
 bool fm1_ctrl_task_enqueue_group(const sync_req_t *reqs, size_t n);
 /* 统计快照 + 当前队列长度（含在飞的那条）。未启动回 ESP_ERR_INVALID_STATE，*out 不动。 */
 esp_err_t fm1_ctrl_task_stats(fm1_ctrl_stats_t *out, size_t *queue_len);

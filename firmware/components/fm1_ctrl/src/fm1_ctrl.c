@@ -1,6 +1,8 @@
 /*
  * sloop-fm1-tab5 — FM-1 同步请求队列内核（接口与语义见 fm1_ctrl.h）
  */
+#include <string.h>
+
 #include "fm1_ctrl.h"
 
 static sync_req_t *s_slots;
@@ -11,6 +13,9 @@ static size_t s_len;  /* 环内条数（含在飞的那条） */
 static bool s_inflight;      /* peek 之后、ack/nack 之前 */
 static uint8_t s_retries;    /* 队头已重试次数（弹出的同时清零） */
 static fm1_ctrl_stats_t s_stats;
+static void (*s_payload_free)(void *payload);
+static fm1_result_cb_t s_result_cb;
+static void *s_result_user;
 
 static sync_req_t *slot(size_t i)
 {
@@ -24,8 +29,27 @@ static bool head_handed(void)
     return s_inflight || s_retries != 0;
 }
 
-static void pop(void)
+static void release(sync_req_t *req)
 {
+    if (req->payload != NULL && s_payload_free != NULL) s_payload_free((void *)req->payload);
+    req->payload = NULL;
+}
+
+/* 条目离队的唯一出口（ack / 重试耗尽 / 断连 / flush）：回执 → 归还载荷 → 弹出。err = 0 且回执非空 = 成功回执；
+ * 回执为空 = 不回调（旧接口 ack）；err ≠ 0 = 回调一条 ok = false 的回执 */
+static void pop(const fm1_result_t *res, uint8_t err)
+{
+    sync_req_t *head = slot(0);
+
+    if (s_result_cb != NULL) {
+        if (err != 0) {
+            const fm1_result_t failed = {.ok = false, .err = err};
+            s_result_cb(head, &failed, s_result_user);
+        } else if (res != NULL) {
+            s_result_cb(head, res, s_result_user);
+        }
+    }
+    release(head);
     s_head = s_head + 1 == s_cap ? 0 : s_head + 1;
     s_len--;
     s_inflight = false;
@@ -38,6 +62,7 @@ bool fm1_ctrl_init(const fm1_ctrl_cfg_t *cfg)
     s_slots = cfg->slots;
     s_cap = cfg->capacity != 0 ? cfg->capacity : FM1_CTRL_CAPACITY_DEFAULT;
     s_retry_limit = cfg->retry_limit;
+    s_payload_free = cfg->payload_free;
     s_head = 0;
     s_len = 0;
     s_inflight = false;
@@ -49,8 +74,11 @@ bool fm1_ctrl_init(const fm1_ctrl_cfg_t *cfg)
 bool fm1_ctrl_enqueue(const sync_req_t *req)
 {
     sync_req_t *tail;
+    size_t size;
 
     if (s_slots == NULL || req == NULL) return false;
+    /* 载荷与 kind 不配（写缺载荷 / 读带载荷 / 字段越界）的请求不收：它的指针会被原样存进队列，没人能归还 */
+    if (!fm1_ctrl_payload_size(req, &size)) return false;
     tail = s_len != 0 ? slot(s_len - 1) : NULL;
     if (req->kind == SYNC_REQ_SET && tail != NULL && (s_len > 1 || !head_handed()) &&
         tail->kind == SYNC_REQ_SET && tail->scope == req->scope && tail->id == req->id) {
@@ -87,7 +115,20 @@ void fm1_ctrl_ack(void)
 {
     if (!s_inflight) return;
     s_stats.acked++;
-    pop();
+    pop(NULL, 0);
+}
+
+void fm1_ctrl_ack_result(const fm1_result_t *res)
+{
+    if (!s_inflight || res == NULL) return;
+    s_stats.acked++;
+    pop(res, 0);
+}
+
+void fm1_ctrl_set_result_cb(fm1_result_cb_t cb, void *user)
+{
+    s_result_cb = cb;
+    s_result_user = user;
 }
 
 void fm1_ctrl_nack(void)
@@ -104,16 +145,19 @@ void fm1_ctrl_nack(void)
         return;
     }
     s_stats.dropped++;
-    pop();
+    pop(NULL, FM1_RES_ERR_TIMEOUT); /* 没拿到可用回复：设备可能已应用、也可能没有，回执只说「没确认」 */
+}
+
+/* 清空环里的全部条目（含在飞的那条）：每条一次失败回执 + 归还载荷 */
+static void clear(uint8_t err)
+{
+    while (s_len != 0) pop(NULL, err);
 }
 
 void fm1_ctrl_disconnect(void)
 {
     s_stats.dropped_on_disconnect += (uint32_t)s_len;
-    s_head = 0;
-    s_len = 0;
-    s_inflight = false;
-    s_retries = 0;
+    clear(FM1_RES_ERR_DISCONNECT);
 }
 
 size_t fm1_ctrl_flush(void)
@@ -121,10 +165,7 @@ size_t fm1_ctrl_flush(void)
     const size_t n = s_len;
 
     s_stats.dropped += (uint32_t)n;
-    s_head = 0;
-    s_len = 0;
-    s_inflight = false;
-    s_retries = 0;
+    clear(FM1_RES_ERR_FLUSHED);
     return n;
 }
 
@@ -136,4 +177,29 @@ size_t fm1_ctrl_queue_len(void)
 void fm1_ctrl_stats(fm1_ctrl_stats_t *out)
 {
     *out = s_stats;
+}
+
+bool fm1_ctrl_enqueue_group(const sync_req_t *reqs, size_t n)
+{
+    size_t size, npay = 0;
+
+    if (s_slots == NULL || reqs == NULL || n == 0) return false;
+    if (s_len + n > s_cap) return false; /* 按不合并的最坏情况：合并只会让实际占用更少 */
+    for (size_t i = 0; i < n; i++) {
+        if (!fm1_ctrl_payload_size(&reqs[i], &size)) return false;
+        if (size != 0) npay++;
+    }
+    if (npay > fm1_ctrl_payload_free_count()) return false;
+    for (size_t i = 0; i < n; i++) {
+        sync_req_t req = reqs[i];
+
+        (void)fm1_ctrl_payload_size(&reqs[i], &size); /* 上面逐条查过：恒 true */
+        if (size != 0) {
+            void *block = fm1_ctrl_payload_alloc(size); /* 余量预检过：必成 */
+            memcpy(block, reqs[i].payload, size);
+            req.payload = block;
+        }
+        (void)fm1_ctrl_enqueue(&req); /* 容量预检过：必成（同 key 的 SET 合并也不占槽） */
+    }
+    return true;
 }
