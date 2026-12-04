@@ -756,6 +756,7 @@
 | **影响面** | 5D-1a **没有合成步编辑的 UI**（卷帘 5D-1b）：只有 console `SEQ APPLY TOGGLE/ERASE/STEPEDIT` 与旧 STEP 页（联动下经 `state_apply_local_based` 恒拒）能到这些路径。鼓轨（本片唯一的步编辑 UI）走 `DRUM_STEP` 整步替换，不受影响。 |
 | **为何可延迟** | 等卷帘定稿时一并决定——Sloop Go 用钢琴卷帘的音符模型（`encodeNotes`）直接产出受影响步的整步，Tab5 的卷帘若也按「音符模型 → 整步」生成，就不必逐 op 复刻本地语义。 |
 | **解决方向** | 卷帘实现时定：① 关步 / CLEAR 是否连锁·微调·填充（要的话 = 步写 + 按步数据源锁表逐条 `LOCK_SET` 删锁 + `MICRO_SET 0` + `FILL_SET 0`，注意 DI-86 的池上限）；② 多步 op 走 `LIVE op 8`（shift / length / transpose，要自源 RELOAD）或由卷帘模型产出整步写；③ 给「无匹配音高 / 无锁可解」一个明确结果（执行端回 true 但把 `seq_status` 置 `NOT_FOUND`，或把结果码并进执行端返回值）。 |
-| **触发条件** | 5D-1b 卷帘 + 步编辑对话框。 |
-| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step` / `cmd_lock_focus`）；`third_party/sloop-fm1-go/.../DeviceController.kt`（`toggleNote` / `clearPattern`）；ADR-014 附录 A.8 |
-| **登记** | 2026-12-05（5D-1a Task 4） |
+| **裁决追加（5D-1a 切片评审，2026-12-05）** | **草稿不随设备 RELOAD 消失；SEND 整份覆盖设备刚重载的图案。** `fm1_draft` 只在断链 / DISCARD / SEND 成功时丢弃，设备侧的 RELOAD push 只重读步数据（Late 且该轨有草稿时连 `STEP_CHANGED` 也忽略）⇒ Store 下放久的草稿可能与设备当前图案不再是同一个基底。裁决：5D-1a 不拦（SEND 本就是「以草稿为准」）；**5D-1b 给「该轨自上次 SEND 后经历过 RELOAD」加 SEND 前确认**——RELOAD push 落在该轨时给草稿记一个「基底已变」标记，SEND / SEND ALL 遇到带标记的轨先弹确认。规格 §3.5 同步记录。 |
+| **触发条件** | 5D-1b 卷帘 + 步编辑对话框（合成步语义）；SEND 前确认随 5D-1b 一并做。 |
+| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step` / `cmd_lock_focus`）；`firmware/components/fm1_state/src/fm1_draft.c` / `fm1_state_task.c`（草稿与 RELOAD push）；规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md` §3.5；`third_party/sloop-fm1-go/.../DeviceController.kt`（`toggleNote` / `clearPattern`）；ADR-014 附录 A.8 |
+| **登记** | 2026-12-05（5D-1a Task 4）；2026-12-05 切片评审追加 RELOAD 裁决 |

@@ -65,6 +65,11 @@ FM-1 push（CHANGED/RELOAD/STEP_CHANGED/TRACK_CHANGED）──► fm1_state 刷�
 - **Now**（控制条文案 Live）：每次改动立即入队。
 - **Late**（文案 Store）：按轨 RAM 草稿（整份 64 步），不下发；**micro/fill/lock 立即发送**；Late 下该轨的 STEP_CHANGED 忽略。
 - **SEND**：选中轨整份 64 步按序入队、清草稿；带草稿切回 Now ⇒ `Send all / Discard / Cancel`；断线丢草稿。
+- **裁决（5D-1a 切片评审，2026-12-05）：草稿不随设备 RELOAD 消失**——设备上的 RELOAD（换工程 / 外源操作）不会清掉
+  Tab5 侧的 Late 草稿（`fm1_draft` 只在断链、DISCARD、SEND 成功时丢弃）；此后 **SEND 整份覆盖设备刚重载的图案**。
+  5D-1a 不拦这一步；**5D-1b 在「该轨自上次 SEND 后经历过 RELOAD」时 SEND 前先弹确认**（追踪 DI-87）。
+- **对话框是模态的**（触摸与键盘）：SEL 1–4 / 空格 / Sym+enter 等在对话框打开时不生效，esc = CANCEL；对话框的前提是
+  COMPANION 的 Late，切回 Now / 断线 / 换到 LOCAL 即关闭。
 
 ### 3.6 页面与页表
 
