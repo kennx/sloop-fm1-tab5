@@ -10,3 +10,6 @@
 #include "esp_err.h"
 
 esp_err_t app_console_init(void);   /* 初始化 REPL 并注册命令（main 启动时调用） */
+
+/* fm1_ctrl 回执回灌的诊断计数（main.c 的 on_sync_result；SYNC STATS 的 results_ok / results_fail） */
+void app_fm1_feedback_stats(uint32_t *ok, uint32_t *fail);
