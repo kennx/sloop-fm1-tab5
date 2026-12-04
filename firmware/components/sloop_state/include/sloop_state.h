@@ -648,9 +648,6 @@ uint8_t state_sound_status(void);
 /* 最近一次音序命令的结果（app_seq_status_t）；5D-1a Task 3：Sequencer 页鼓格编辑在 LVGL 回调与
  * 输入任务里都要回读它，不为此放整份副本。 */
 uint8_t state_read_seq_status(void);
-/* 5D-1a：从别的任务改写 seq_status（联动执行端的回执任务：锁写的设备侧结果 rc 3 ⇒ FULL、2 ⇒ INVALID）。
- * 取状态锁；执行端回调（已持状态锁）不得调用。status 须是 app_seq_status_t。 */
-void state_set_seq_status(uint8_t status);
 
 /* 取走一次 SELFTEST 请求（1 = 有请求，取后清零）；worker 完成后写回实际计数并置 done。 */
 bool state_take_selftest_request(void);

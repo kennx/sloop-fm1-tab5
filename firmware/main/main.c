@@ -42,13 +42,17 @@ static const char *TAG = "sloop_tab5";
 
 /* 回执回灌（DI-80，5D-0 Task 4）：fm1_ctrl 内核在队头弹出时按队列顺序回调（固件里跑在 fm1_ctrl 工作壳任务、持它
  * 的互斥量；SYNC FLUSH 时在控制台任务）。成功 ⇒ 设备值写回快照：参数 / 全局经 fm1_state_task_mutate（fm1_sync_result），
- * 步类写进步数据区（fm1_sync_result_steps）；失败（重试耗尽 / 断连 / flush）⇒ 乐观值留着等 push / 重载，只计数。
+ * 步类写进步数据区（fm1_sync_result_steps）；失败（重试耗尽 / 断连 / flush）⇒ 计数，参数类的乐观值留着等 push / 重载，
+ * 步类写另请求重读该步（乐观值不得留作下一次整步写的底）。
  * 为什么按序就够：内核只在队头弹出时回调，被合并掉的 SET 从没进过队列、没有回执 ⇒ 最后一份回执对应最后一次入队的
  * 编辑，快照收敛到设备最新值；中间的回执可能短暂盖掉更晚编辑的乐观值，但那正是设备此刻的值。执行端先入队后写
  * 乐观值（输入任务优先级高于工作壳），所以不存在「回执先于自己的乐观值」。
- * 锁序：只按 fm1_ctrl 互斥量 → fm1_state 互斥量进入，反向没有路径（fm1_state_task 不碰 fm1_ctrl）。回调里不得阻塞、
- * 不得再入队。s_results_* 是诊断计数（SYNC STATS 的 results_ok / results_fail）。 */
+ * 锁序：只按 fm1_ctrl 互斥量 → fm1_state 互斥量进入，反向没有路径（fm1_state_task 不碰 fm1_ctrl）；对 sloop_state 的
+ * 互斥量则**只出不进**——执行端入队按 state → fm1_ctrl 进入，所以回调里取状态锁会成环。回调里不得阻塞、不得再入队、
+ * 不得回调 sloop_state 的写入口：锁写的设备侧结果只存进 s_lock_rc_status（原子），由 link_provider 每拍在状态锁内
+ * 经 state_link_t.seq_status_rc 交付给状态层。s_results_* 是诊断计数（SYNC STATS 的 results_ok / results_fail）。 */
 static _Atomic uint32_t s_results_ok, s_results_fail;
+static _Atomic uint8_t s_lock_rc_status; /* 锁写回执的 seq_status（0 = 没有；link_provider 取走） */
 
 typedef struct {
     const sync_req_t *req;
@@ -77,6 +81,12 @@ static void on_sync_result(const sync_req_t *req, const fm1_result_t *res, void 
     (void)user;
     if (!res->ok) {
         atomic_fetch_add(&s_results_fail, 1);
+        /* 步类写没落地（重试耗尽 / 断连 / flush）：重读这一步（顺带 extras），乐观值不得留作下一次整步写的底 */
+        if ((req->flags & SYNC_REQ_WRITE) != 0 &&
+            (req->kind == SYNC_REQ_STEP || req->kind == SYNC_REQ_DRUM_STEP ||
+             req->kind == SYNC_REQ_MICRO || req->kind == SYNC_REQ_FILL)) {
+            fm1_state_task_step_refresh((uint8_t)req->id);
+        }
         return;
     }
     atomic_fetch_add(&s_results_ok, 1);
@@ -84,10 +94,10 @@ static void on_sync_result(const sync_req_t *req, const fm1_result_t *res, void 
     (void)fm1_state_task_steps_mutate(feedback_steps, &ctx);
     if (ctx.steps == FM1_SYNC_RES_EXTRAS) fm1_state_task_steps_refresh_extras();
     if (req->kind == SYNC_REQ_TRACK) fm1_state_task_sel_echo(res->byte); /* 步数据按设备回显的选中轨重读 */
-    /* 5D-1a：锁写的设备侧结果（ADR-014 A.8）——rc 3 无空槽 ⇒ FULL、2 参数不可锁 ⇒ INVALID；受理时写的是 OK */
-    if (req->kind == SYNC_REQ_LOCK && (req->flags & SYNC_REQ_WRITE) != 0 && res->byte != 0) {
-        state_set_seq_status(res->byte == 3u ? SEQ_STATUS_FULL
-                            : res->byte == 2u ? SEQ_STATUS_INVALID : SEQ_STATUS_ERROR);
+    /* 5D-1a：锁写的设备侧结果（ADR-014 A.8）——rc 3 无空槽 ⇒ FULL、2 参数不可锁 ⇒ INVALID、0 ⇒ OK；受理时写的是 OK。
+     * 这里持 fm1_ctrl 的互斥量、不得取状态锁：只存原子槽，下一拍 link_provider 交付 */
+    if (req->kind == SYNC_REQ_LOCK && (req->flags & SYNC_REQ_WRITE) != 0) {
+        atomic_store(&s_lock_rc_status, fm1_sync_lock_rc_status(res->byte));
     }
 }
 
@@ -99,7 +109,8 @@ void app_fm1_feedback_stats(uint32_t *ok, uint32_t *fail)
 
 /* 5B-3：FM-1 链路投影的只读提供者（规格 §3.1）。三个接口都是 spinlock 保护的结构体拷贝
  * （无阻塞），由状态层每拍 sync 在状态锁内调用；这里整结构体写入（先清零），valid 由状态层
- * 置位。product/version 定长拷贝并强制结尾 NUL（不依赖来源是否终止）。
+ * 置位。5D-1a 起还经 seq_status_rc 交付锁写回执的状态（见 on_sync_result 的锁序说明）。
+ * product/version 定长拷贝并强制结尾 NUL（不依赖来源是否终止）。
  * INFO 字段（version/nengines/p_count/g_count/nstep/pe0/ntrk/proto）只在 info.valid 时拷入：
  * fm1_session 在拆链时只清 valid、保留旧值，投影必须像 `FM1 INFO` 一样表示「INFO 此刻有效」。 */
 /* usb_fm1 的链路事件（fm1_cli 任务上下文）：事务层与设备快照工作壳都要看 */
@@ -168,6 +179,8 @@ static void link_provider(state_link_t *out)
         out->dropped = ctrl.dropped;
         out->dropped_on_disconnect = ctrl.dropped_on_disconnect;
     }
+    /* 锁写回执的设备侧结果：状态层在 provider 返回后写进 seq_status 并清零（每拍一次，回调到交付 ≤ 1 拍） */
+    out->seq_status_rc = atomic_exchange(&s_lock_rc_status, 0u);
 }
 
 static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;
@@ -241,7 +254,8 @@ static bool exec_send_cmd(uint32_t a)
 {
     const uint8_t mask = fm1_state_task_draft_mask();
 
-    if (a == APP_STATE_SEQ_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿 */
+    if (a == APP_STATE_SEQ_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿
+                                        * （回 false；页面按草稿位图的前后对比点名剩余的轨） */
         for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
             if ((mask & (1u << t)) != 0 && !exec_send(t)) break;
         }
@@ -280,7 +294,7 @@ static bool exec_pattern_clear(const edit_cmd_t *cmd)
     len = s_exec_snap.live.len[cmd->a];
     if (len == 0u || len > EDP_NSTEP_MAX || !fm1_state_task_step_current((uint8_t)cmd->a, &s_exec_steps)) return false;
     if (fm1_state_task_late()) {
-        (void)fm1_state_task_draft_clear((uint8_t)cmd->a, len);
+        (void)fm1_state_task_draft_clear((uint8_t)cmd->a, len); /* 本来就空 ⇒ 纯函数不留幻影草稿 */
         return true;
     }
     n = fm1_sync_clear_requests(&s_exec_steps, len, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);

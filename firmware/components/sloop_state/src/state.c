@@ -371,13 +371,6 @@ uint8_t state_read_seq_status(void)
     return st;
 }
 
-void state_set_seq_status(uint8_t status)
-{
-    state_lock();
-    s_state.seq_status = status;
-    state_unlock();
-}
-
 bool state_take_selftest_request(void)
 {
     state_lock();

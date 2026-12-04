@@ -3426,13 +3426,20 @@ static void case_companion_taken_over_sets_seq_status(void)
 {
     app_state_t s;
 
+    state_set_link_provider(NULL);
     stub_engine_reset();
     state_init();
 
     state_set_executor(exec_stub, NULL);
     g_exec.accept = true;
     state_set_mode(APP_MODE_COMPANION);
-    state_set_seq_status(SEQ_STATUS_FROZEN);
+    /* 先经交付缝放进一个非 OK 的值（上一条锁写的设备侧结果） */
+    memset(&g_link_src, 0, sizeof g_link_src);
+    state_set_link_provider(link_provider_stub);
+    g_link_src.seq_status_rc = SEQ_STATUS_FROZEN;
+    state_sync_from_engine();
+    g_link_src.seq_status_rc = 0;
+    check_ll("前提：FROZEN 已经交付", state_read_seq_status(), SEQ_STATUS_FROZEN);
 
     edit_cmd_t param = { .type = CMD_SET_PARAM, .a = 0, .b = 9, .v = 11 };
     CHECK(state_apply(&param));
@@ -3450,9 +3457,6 @@ static void case_companion_taken_over_sets_seq_status(void)
     check_ll("LOCK_SET 被接管 ⇒ OK", state_read_seq_status(), SEQ_STATUS_OK);
 
     /* 回执的设备侧结果经 provider 交付：没有回执的拍不动 seq_status；有 ⇒ 写进去、投影里清零 */
-    state_set_link_provider(NULL);
-    memset(&g_link_src, 0, sizeof g_link_src);
-    state_set_link_provider(link_provider_stub);
     state_sync_from_engine();
     check_ll("没有回执的拍不动 seq_status", state_read_seq_status(), SEQ_STATUS_OK);
     g_link_src.seq_status_rc = SEQ_STATUS_FULL;
@@ -3634,7 +3638,7 @@ int main(void)
     run("MODE：停止态切换（仍发 stop、不自动续播）", case_mode_switch_while_stopped);
     run("5D-1a：COMPANION 把页内上下文展开进交给执行端的命令副本（调用方命令不改）",
         case_companion_expands_step_context);
-    run("5D-1a：被接管的音序命令 seq_status=OK、参数类不动；state_set_seq_status",
+    run("5D-1a：被接管的音序命令 seq_status=OK、参数类不动；回执状态经 link provider 交付",
         case_companion_taken_over_sets_seq_status);
     run("5D-1a：state_apply_local_based 联动下恒拒绝（执行端不咨询、本地不写）、LOCAL 同 state_apply",
         case_companion_local_based_rejected);
