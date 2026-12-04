@@ -692,6 +692,20 @@ esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, i
  * （UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁超时）/ ESP_ERR_NO_MEM。 */
 esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
 
+/* 调试注入（console `UI DRAG x1 y1 x2 y2 [steps]` / `UI LPRESS x y [ms]`，5D-1a Task 1）：
+ * 与 `UI CLICK` 同一个临时 pointer indev、同一套坐标反算（屏幕绝对逻辑坐标，含页签条）。
+ *  - drag：在 (x1,y1) 按下 → 沿直线分 steps 段移动（每段 1 个 FreeRTOS 拍 = 10ms）→ 在
+ *    (x2,y2) 松手。steps 0 ⇒ ESP_ERR_INVALID_ARG（不取锁）。
+ *  - lpress：按下 → 等 LVGL 时钟走满 ms → 同点再读一次按下 → 松手。LVGL 在第二次按下读里
+ *    按 `long_press_time`（默认 400ms）发 `LV_EVENT_LONG_PRESSED`；ms ≥ 1。
+ * 整个手势期间持 LVGL 锁（LVGL 任务在锁上等，刷新暂停；lv_tick 由 esp_timer 驱动不受影响）。
+ * 松手时 LVGL 照发 CLICKED（长按/移动都不抑制 CLICKED，只抑制 SHORT_CLICKED；进入滚动
+ * 除外）——页面回调若按松手点做命中测试，拖出控件的 DRAG 就不触发它。
+ * 返回 ESP_OK / ESP_ERR_INVALID_STATE（UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁
+ * 超时）/ ESP_ERR_NO_MEM / ESP_ERR_INVALID_ARG（见上）。 */
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps);
+esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms);
+
 /* 输入任务栈余量（高水位，字节；未启动返回 0）：input 任务在自己的轮询循环里采样的
  * 历史最小值（R13）。它只在**物理按键**派发过深路径后才会下降——console 的 `KEY` 注入跑在
  * console 任务上，量不到输入任务的栈；`sloop_ui_input_physical_events` 给出物理事件数，

@@ -1541,30 +1541,24 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
     return ESP_OK;
 }
 
-/* 合成的物理触摸（console `UI CLICK <x> <y>`，终审 C2）：临时建一个 pointer indev，
- * 把同一坐标的「按下 → 松手」两次读数喂给 LVGL——命中测试、CLICKED 派发、控件回调
- * 全是真触摸那条链（`TAP`/`UI KNOB` 都绕过 LVGL 回调）。indev 用完即删，不留常驻设备；
- * 只在诊断里用，生产路径不受影响。 */
-static lv_point_t s_click_pt;
-static uint8_t s_click_phase; /* 1 = 下一次读数报按下，2 = 报松手，0 = 空闲 */
+/* 合成的物理触摸（console `UI CLICK / UI DRAG / UI LPRESS`，终审 C2；5D-1a Task 1 扩成
+ * 三种手势）：临时建一个 pointer indev，把「按下 / 移动 / 松手」读数喂给 LVGL——命中测试、
+ * CLICKED / LONG_PRESSED / PRESSING 派发、控件回调全是真触摸那条链（`TAP`/`UI KNOB` 都绕过
+ * LVGL 回调）。indev 用完即删，不留常驻设备；只在诊断里用，生产路径不受影响。 */
+static lv_point_t s_inj_pt;
+static bool s_inj_pressed;
 
-static void click_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+static void inj_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
-    data->point = s_click_pt;
-    if (s_click_phase == 1) {
-        data->state = LV_INDEV_STATE_PRESSED;
-        s_click_phase = 2;
-    } else {
-        data->state = LV_INDEV_STATE_RELEASED;
-        s_click_phase = 0;
-    }
+    data->point = s_inj_pt;
+    data->state = s_inj_pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 /* indev 读回调给的是**面板原生坐标**（LVGL 在 indev_pointer_proc 里按显示旋转把它换成逻辑
  * 坐标：`lv_display_rotate_point`）。本机面板旋转 90°（display.c），故把调用方的逻辑坐标
  * 反变换回原生：90° ⇒ nx = ly、ny = H − lx − 1（H = 逻辑宽）；270°/180° 同式反解。 */
-static lv_point_t click_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
+static lv_point_t inj_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
 {
     const int32_t hor = lv_display_get_horizontal_resolution(disp);
     const int32_t ver = lv_display_get_vertical_resolution(disp);
@@ -1578,34 +1572,84 @@ static lv_point_t click_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
     return p;
 }
 
-esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
+/* 取 LVGL 锁并建临时 pointer indev；成功后调用方须 inj_close。整个手势期间持锁
+ * （LPRESS 最长 3 s + 两次读）：LVGL 任务在锁上等，lv_tick 由 esp_lvgl_port 的 esp_timer
+ * 驱动、照常走时，所以长按判定看到的仍是真实经过的时间。 */
+static esp_err_t inj_open(lv_indev_t **out)
 {
     if (!s_started) return ESP_ERR_INVALID_STATE;
     if (s_quiesced) return ESP_ERR_INVALID_STATE;
     if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
     lv_display_t *disp = lv_display_get_default();
-    if (disp == NULL) {
-        bsp_display_unlock();
-        return ESP_ERR_INVALID_STATE;
-    }
-    lv_indev_t *indev = lv_indev_create();
+    lv_indev_t *indev = disp != NULL ? lv_indev_create() : NULL;
     if (indev == NULL) {
         bsp_display_unlock();
-        return ESP_ERR_NO_MEM;
+        return disp == NULL ? ESP_ERR_INVALID_STATE : ESP_ERR_NO_MEM;
     }
     lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
     lv_indev_set_display(indev, disp);
-    lv_indev_set_read_cb(indev, click_read_cb);
-    s_click_pt = click_native_point(disp, x, y);
-    s_click_phase = 1;
-    lv_indev_read(indev); /* 按下 */
-    lv_indev_read(indev); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
-    s_click_phase = 0;
+    lv_indev_set_read_cb(indev, inj_read_cb);
+    *out = indev;
+    return ESP_OK;
+}
+
+static void inj_close(lv_indev_t *indev)
+{
     /* LVGL 不清理 indev_act：删除后它仍指向这个 indev。本仓库的 lv_indev_active()
      * 调用都在事件回调内（此时 act 已切回当前 indev），故悬空指针不可达；若将来在回调外
      * 读取，应改为常驻暂停的测试 indev 而不是每次 create/delete。 */
     lv_indev_delete(indev);
     bsp_display_unlock();
+}
+
+/* 喂一次读数（逻辑坐标 → 面板原生坐标） */
+static void inj_feed(lv_indev_t *indev, int16_t x, int16_t y, bool pressed)
+{
+    s_inj_pt = inj_native_point(lv_indev_get_display(indev), x, y);
+    s_inj_pressed = pressed;
+    lv_indev_read(indev);
+}
+
+esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
+{
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x, y, true); /* 按下 */
+    inj_feed(indev, x, y, false); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
+    inj_close(indev);
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps)
+{
+    if (steps == 0) return ESP_ERR_INVALID_ARG;
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x1, y1, true);
+    for (int32_t i = 1; i <= steps; i++) {
+        vTaskDelay(1); /* 一拍 10ms：段间有真实时间（滚动 / 手势的时间戳才有意义） */
+        inj_feed(indev, (int16_t)(x1 + (int32_t)(x2 - x1) * i / steps),
+                 (int16_t)(y1 + (int32_t)(y2 - y1) * i / steps), true);
+    }
+    inj_feed(indev, x2, y2, false);
+    inj_close(indev);
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms)
+{
+    if (ms == 0) return ESP_ERR_INVALID_ARG;
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x, y, true);
+    const uint32_t t0 = lv_tick_get();
+    while (lv_tick_elaps(t0) < ms) vTaskDelay(1);
+    inj_feed(indev, x, y, true); /* 同点再读一次按下：LVGL 在这一读里按自己的时钟判长按 */
+    inj_feed(indev, x, y, false);
+    inj_close(indev);
     return ESP_OK;
 }
 

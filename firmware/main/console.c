@@ -2189,6 +2189,55 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    if ((argc == 6 || argc == 7) && strcasecmp(argv[1], "drag") == 0) {
+        /* UI DRAG <x1> <y1> <x2> <y2> [steps]：物理触摸路径的拖动注入（5D-1a Task 1）——按下 →
+         * 分 steps 段移动 → 松手，走与 `UI CLICK` 同一个临时 pointer indev。回显只有参数；
+         * 拖动了什么用 `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。 */
+        uint32_t x1, y1, x2, y2, steps = 8;
+        if (!eng_uint(argv[2], 1279, &x1) || !eng_uint(argv[3], 719, &y1) ||
+            !eng_uint(argv[4], 1279, &x2) || !eng_uint(argv[5], 719, &y2) ||
+            (argc == 7 && !eng_uint(argv[6], 64, &steps)) || steps == 0) {
+            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64]（屏幕绝对坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_test_drag((int16_t)x1, (int16_t)y1, (int16_t)x2, (int16_t)y2, (uint8_t)steps);
+        if (ret == ESP_OK) {
+            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u ok\n", (unsigned)x1, (unsigned)y1,
+                   (unsigned)x2, (unsigned)y2, (unsigned)steps);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_INVALID_STATE) {
+            printf("UI ERR not_started\n");
+        } else {
+            printf("UI ERR drag (%s)\n", esp_err_to_name(ret));
+        }
+        return 1;
+    }
+    if ((argc == 4 || argc == 5) && strcasecmp(argv[1], "lpress") == 0) {
+        /* UI LPRESS <x> <y> [ms]：长按注入——按下 → 等 ms → 同点再读 → 松手（ms ≥ 400 时
+         * LVGL 发 LONG_PRESSED；松手照发 CLICKED）。 */
+        uint32_t x, y, ms = 450;
+        if (!eng_uint(argv[2], 1279, &x) || !eng_uint(argv[3], 719, &y) ||
+            (argc == 5 && !eng_uint(argv[4], 3000, &ms)) || ms == 0) {
+            printf("用法: UI LPRESS <x=0..1279> <y=0..719> [ms=1..3000]（屏幕绝对坐标；默认 450）\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_test_lpress((int16_t)x, (int16_t)y, ms);
+        if (ret == ESP_OK) {
+            printf("UI LPRESS x=%u y=%u ms=%u ok\n", (unsigned)x, (unsigned)y, (unsigned)ms);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_INVALID_STATE) {
+            printf("UI ERR not_started\n");
+        } else {
+            printf("UI ERR lpress (%s)\n", esp_err_to_name(ret));
+        }
+        return 1;
+    }
     if ((argc == 2 || argc == 4) && strcasecmp(argv[1], "window") == 0) {
         if (argc == 2) {
             step_window_t w;
@@ -2579,7 +2628,8 @@ static int ui_command(int argc, char **argv)
            "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI TAB <group> | UI SUB <index=0..4> | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps] | "
+           "UI LPRESS <x> <y> [ms] | UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
            "LANE: STEP 页选中的鼓 lane（0..15，UI 局部态）；无参打印当前值\n"
