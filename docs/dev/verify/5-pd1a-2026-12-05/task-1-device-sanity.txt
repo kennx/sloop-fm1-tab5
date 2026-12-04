@@ -1,0 +1,10 @@
+mode0            : local
+LPRESS on button : ['UI LPRESS x=1108 y=611 ms=600 ok'] -> mode companion
+LPRESS again     : ['UI LPRESS x=1108 y=611 ms=600 ok'] -> mode local
+DRAG btn->empty  : ['UI DRAG x1=1108 y1=611 x2=300 y2=300 steps=8 ok'] -> mode local
+LPRESS empty     : ['UI LPRESS x=640 y=300 ms=600 ok'] -> mode local
+UI DRAG 10 10 20 20 0   : ['用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64]（屏幕绝对坐标）']
+UI LPRESS 0 0 0         : ['用法: UI LPRESS <x=0..1279> <y=0..719> [ms=1..3000]（屏幕绝对坐标；默认 450）']
+UI DRAG 5000 0 0 0      : ['用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64]（屏幕绝对坐标）']
+UI LPRESS 100 100 99999 : ['用法: UI LPRESS <x=0..1279> <y=0..719> [ms=1..3000]（屏幕绝对坐标；默认 450）']
+final mode       : local

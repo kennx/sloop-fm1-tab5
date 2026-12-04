@@ -1,0 +1,275 @@
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] 启动日志：Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+  [PASS] App version: 6777901-dirty
+  [PASS] 启动日志无 fatal / abort / backtrace
+  [读数] 入口页 play
+  [PASS] FM-1 写前捕获 task-1-tempfw-fm1-pre.txt：sel=0 mix=[(64, 0), (104, 0), (104, 0), (99, 0)]
+  [PASS] 切到 Device 页
+  [读数] TEMP 诊断（UI STEPV / UI TMPEV）：在
+  [PASS] 入口模式 {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] 挂事件计数
+  [PASS] UI LPRESS 模式按钮 600ms
+  [PASS] 长按 600ms ⇒ PRESSED=1 PRESSING=2 LONG_PRESSED=1 RELEASED=1 SHORT_CLICKED=0 CLICKED=1
+  [读数] LPRESS 600ms 事件：UITMPEV PRESSED=1 PRESSING=2 LONG_PRESSED=1 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=0 CLICKED=1 PRESS_LOST=0
+  [读数] LPRESS 后模式：{'mode': 'companion', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] LPRESS 后仍在 Device 页
+  [PASS] COMPANION 快照 valid=1 steps current=1 sel=2
+  [PASS] [companion] steps_valid(track=0) = 0（期望 0）
+  [PASS] [companion] seq_len(track=0) = 16（SYNC LIVE len=16）
+  [PASS] [companion] 非选中轨 track=0：step/micro/fill/locks 全部不可用（step=0）
+  [PASS] [companion] steps_valid(track=1) = 0（期望 0）
+  [PASS] [companion] seq_len(track=1) = 16（SYNC LIVE len=16）
+  [PASS] [companion] 非选中轨 track=1：step/micro/fill/locks 全部不可用（step=0）
+  [PASS] [companion] steps_valid(track=2) = 1（期望 1）
+  [PASS] [companion] seq_len(track=2) = 16（SYNC LIVE len=16）
+  [读数] [companion] SYNC STEPS
+  [PASS] [companion] T2 micro[0] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[0] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[0] == SYNC STEPS
+  [PASS] [companion] T2 micro[1] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[1] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[1] == SYNC STEPS
+  [PASS] [companion] T2 micro[3] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[3] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[3] == SYNC STEPS
+  [PASS] [companion] T2 micro[4] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[4] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[4] == SYNC STEPS
+  [PASS] [companion] T2 micro[7] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[7] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[7] == SYNC STEPS
+  [PASS] [companion] T2 micro[8] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[8] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[8] == SYNC STEPS
+  [PASS] [companion] T2 micro[15] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[15] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[15] == SYNC STEPS
+  [PASS] [companion] T2 micro[16] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[16] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[16] == SYNC STEPS
+  [PASS] [companion] T2 micro[17] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[17] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[17] == SYNC STEPS
+  [PASS] [companion] T2 micro[31] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[31] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[31] == SYNC STEPS
+  [PASS] [companion] T2 micro[32] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[32] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[32] == SYNC STEPS
+  [PASS] [companion] T2 micro[33] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[33] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[33] == SYNC STEPS
+  [PASS] [companion] T2 micro[47] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[47] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[47] == SYNC STEPS
+  [PASS] [companion] T2 micro[48] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[48] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[48] == SYNC STEPS
+  [PASS] [companion] T2 micro[62] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[62] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[62] == SYNC STEPS
+  [PASS] [companion] T2 micro[63] = 0（SYNC 0）
+  [PASS] [companion] T2 fill[63] = 0（SYNC 0）
+  [PASS] [companion] T2 合成步[63] == SYNC STEPS
+  [PASS] [companion] T2 锁表 0 条 == 真值 0 条
+  [PASS] [companion] steps_valid(track=3) = 0（期望 0）
+  [PASS] [companion] seq_len(track=3) = 16（SYNC LIVE len=16）
+  [PASS] [companion] 非选中轨 track=3：step/micro/fill/locks 全部不可用（step=0）
+  [读数] [companion] 步对照 16 步/轨 × 4 轨（抽样下标 (0, 1, 3, 4, 7, 8, 15, 16, 17, 31, 32, 33, 47, 48, 62, 63)）
+  [PASS] UI CLICK 模式按钮切回
+  [PASS] LPRESS 切过去后 UI CLICK 切回 LOCAL
+  [PASS] 摘事件计数
+  [PASS] [local] LOCAL steps_valid=1 seq_len=16（ENG SNAP len=16）
+  [PASS] [local] T0 合成步[0] == ENG STEP
+  [PASS] [local] T0 micro[0] = 0（ENG 0）
+  [PASS] [local] T0 fill[0] = 0（ENG 0）
+  [PASS] [local] T0 合成步[1] == ENG STEP
+  [PASS] [local] T0 micro[1] = 0（ENG 0）
+  [PASS] [local] T0 fill[1] = 0（ENG 0）
+  [PASS] [local] T0 合成步[3] == ENG STEP
+  [PASS] [local] T0 micro[3] = 0（ENG 0）
+  [PASS] [local] T0 fill[3] = 0（ENG 0）
+  [PASS] [local] T0 合成步[4] == ENG STEP
+  [PASS] [local] T0 micro[4] = 0（ENG 0）
+  [PASS] [local] T0 fill[4] = 0（ENG 0）
+  [PASS] [local] T0 合成步[7] == ENG STEP
+  [PASS] [local] T0 micro[7] = 0（ENG 0）
+  [PASS] [local] T0 fill[7] = 0（ENG 0）
+  [PASS] [local] T0 合成步[8] == ENG STEP
+  [PASS] [local] T0 micro[8] = 0（ENG 0）
+  [PASS] [local] T0 fill[8] = 0（ENG 0）
+  [PASS] [local] T0 合成步[15] == ENG STEP
+  [PASS] [local] T0 micro[15] = 0（ENG 0）
+  [PASS] [local] T0 fill[15] = 0（ENG 0）
+  [PASS] [local] T0 合成步[16] == ENG STEP
+  [PASS] [local] T0 micro[16] = 0（ENG 0）
+  [PASS] [local] T0 fill[16] = 0（ENG 0）
+  [PASS] [local] T0 合成步[17] == ENG STEP
+  [PASS] [local] T0 micro[17] = 0（ENG 0）
+  [PASS] [local] T0 fill[17] = 0（ENG 0）
+  [PASS] [local] T0 合成步[31] == ENG STEP
+  [PASS] [local] T0 micro[31] = 0（ENG 0）
+  [PASS] [local] T0 fill[31] = 0（ENG 0）
+  [PASS] [local] T0 合成步[32] == ENG STEP
+  [PASS] [local] T0 micro[32] = 0（ENG 0）
+  [PASS] [local] T0 fill[32] = 0（ENG 0）
+  [PASS] [local] T0 合成步[33] == ENG STEP
+  [PASS] [local] T0 micro[33] = 0（ENG 0）
+  [PASS] [local] T0 fill[33] = 0（ENG 0）
+  [PASS] [local] T0 合成步[47] == ENG STEP
+  [PASS] [local] T0 micro[47] = 0（ENG 0）
+  [PASS] [local] T0 fill[47] = 0（ENG 0）
+  [PASS] [local] T0 合成步[48] == ENG STEP
+  [PASS] [local] T0 micro[48] = 0（ENG 0）
+  [PASS] [local] T0 fill[48] = 0（ENG 0）
+  [PASS] [local] T0 合成步[62] == ENG STEP
+  [PASS] [local] T0 micro[62] = 0（ENG 0）
+  [PASS] [local] T0 fill[62] = 0（ENG 0）
+  [PASS] [local] T0 合成步[63] == ENG STEP
+  [PASS] [local] T0 micro[63] = 0（ENG 0）
+  [PASS] [local] T0 fill[63] = 0（ENG 0）
+  [PASS] [local] T0 锁表 0 条 == 真值 0 条
+  [PASS] [local] LOCAL steps_valid=1 seq_len=16（ENG SNAP len=16）
+  [PASS] [local] T1 合成步[0] == ENG STEP
+  [PASS] [local] T1 micro[0] = 0（ENG 0）
+  [PASS] [local] T1 fill[0] = 0（ENG 0）
+  [PASS] [local] T1 合成步[1] == ENG STEP
+  [PASS] [local] T1 micro[1] = 0（ENG 0）
+  [PASS] [local] T1 fill[1] = 0（ENG 0）
+  [PASS] [local] T1 合成步[3] == ENG STEP
+  [PASS] [local] T1 micro[3] = 0（ENG 0）
+  [PASS] [local] T1 fill[3] = 0（ENG 0）
+  [PASS] [local] T1 合成步[4] == ENG STEP
+  [PASS] [local] T1 micro[4] = 0（ENG 0）
+  [PASS] [local] T1 fill[4] = 0（ENG 0）
+  [PASS] [local] T1 合成步[7] == ENG STEP
+  [PASS] [local] T1 micro[7] = 0（ENG 0）
+  [PASS] [local] T1 fill[7] = 0（ENG 0）
+  [PASS] [local] T1 合成步[8] == ENG STEP
+  [PASS] [local] T1 micro[8] = 0（ENG 0）
+  [PASS] [local] T1 fill[8] = 0（ENG 0）
+  [PASS] [local] T1 合成步[15] == ENG STEP
+  [PASS] [local] T1 micro[15] = 0（ENG 0）
+  [PASS] [local] T1 fill[15] = 0（ENG 0）
+  [PASS] [local] T1 合成步[16] == ENG STEP
+  [PASS] [local] T1 micro[16] = 0（ENG 0）
+  [PASS] [local] T1 fill[16] = 0（ENG 0）
+  [PASS] [local] T1 合成步[17] == ENG STEP
+  [PASS] [local] T1 micro[17] = 0（ENG 0）
+  [PASS] [local] T1 fill[17] = 0（ENG 0）
+  [PASS] [local] T1 合成步[31] == ENG STEP
+  [PASS] [local] T1 micro[31] = 0（ENG 0）
+  [PASS] [local] T1 fill[31] = 0（ENG 0）
+  [PASS] [local] T1 合成步[32] == ENG STEP
+  [PASS] [local] T1 micro[32] = 0（ENG 0）
+  [PASS] [local] T1 fill[32] = 0（ENG 0）
+  [PASS] [local] T1 合成步[33] == ENG STEP
+  [PASS] [local] T1 micro[33] = 0（ENG 0）
+  [PASS] [local] T1 fill[33] = 0（ENG 0）
+  [PASS] [local] T1 合成步[47] == ENG STEP
+  [PASS] [local] T1 micro[47] = 0（ENG 0）
+  [PASS] [local] T1 fill[47] = 0（ENG 0）
+  [PASS] [local] T1 合成步[48] == ENG STEP
+  [PASS] [local] T1 micro[48] = 0（ENG 0）
+  [PASS] [local] T1 fill[48] = 0（ENG 0）
+  [PASS] [local] T1 合成步[62] == ENG STEP
+  [PASS] [local] T1 micro[62] = 0（ENG 0）
+  [PASS] [local] T1 fill[62] = 0（ENG 0）
+  [PASS] [local] T1 合成步[63] == ENG STEP
+  [PASS] [local] T1 micro[63] = 0（ENG 0）
+  [PASS] [local] T1 fill[63] = 0（ENG 0）
+  [PASS] [local] T1 锁表 0 条 == 真值 0 条
+  [PASS] [local] LOCAL steps_valid=1 seq_len=16（ENG SNAP len=16）
+  [PASS] [local] T2 合成步[0] == ENG STEP
+  [PASS] [local] T2 micro[0] = 0（ENG 0）
+  [PASS] [local] T2 fill[0] = 0（ENG 0）
+  [PASS] [local] T2 合成步[1] == ENG STEP
+  [PASS] [local] T2 micro[1] = 0（ENG 0）
+  [PASS] [local] T2 fill[1] = 0（ENG 0）
+  [PASS] [local] T2 合成步[3] == ENG STEP
+  [PASS] [local] T2 micro[3] = 0（ENG 0）
+  [PASS] [local] T2 fill[3] = 0（ENG 0）
+  [PASS] [local] T2 合成步[4] == ENG STEP
+  [PASS] [local] T2 micro[4] = 0（ENG 0）
+  [PASS] [local] T2 fill[4] = 0（ENG 0）
+  [PASS] [local] T2 合成步[7] == ENG STEP
+  [PASS] [local] T2 micro[7] = 0（ENG 0）
+  [PASS] [local] T2 fill[7] = 0（ENG 0）
+  [PASS] [local] T2 合成步[8] == ENG STEP
+  [PASS] [local] T2 micro[8] = 0（ENG 0）
+  [PASS] [local] T2 fill[8] = 0（ENG 0）
+  [PASS] [local] T2 合成步[15] == ENG STEP
+  [PASS] [local] T2 micro[15] = 0（ENG 0）
+  [PASS] [local] T2 fill[15] = 0（ENG 0）
+  [PASS] [local] T2 合成步[16] == ENG STEP
+  [PASS] [local] T2 micro[16] = 0（ENG 0）
+  [PASS] [local] T2 fill[16] = 0（ENG 0）
+  [PASS] [local] T2 合成步[17] == ENG STEP
+  [PASS] [local] T2 micro[17] = 0（ENG 0）
+  [PASS] [local] T2 fill[17] = 0（ENG 0）
+  [PASS] [local] T2 合成步[31] == ENG STEP
+  [PASS] [local] T2 micro[31] = 0（ENG 0）
+  [PASS] [local] T2 fill[31] = 0（ENG 0）
+  [PASS] [local] T2 合成步[32] == ENG STEP
+  [PASS] [local] T2 micro[32] = 0（ENG 0）
+  [PASS] [local] T2 fill[32] = 0（ENG 0）
+  [PASS] [local] T2 合成步[33] == ENG STEP
+  [PASS] [local] T2 micro[33] = 0（ENG 0）
+  [PASS] [local] T2 fill[33] = 0（ENG 0）
+  [PASS] [local] T2 合成步[47] == ENG STEP
+  [PASS] [local] T2 micro[47] = 0（ENG 0）
+  [PASS] [local] T2 fill[47] = 0（ENG 0）
+  [PASS] [local] T2 合成步[48] == ENG STEP
+  [PASS] [local] T2 micro[48] = 0（ENG 0）
+  [PASS] [local] T2 fill[48] = 0（ENG 0）
+  [PASS] [local] T2 合成步[62] == ENG STEP
+  [PASS] [local] T2 micro[62] = 0（ENG 0）
+  [PASS] [local] T2 fill[62] = 0（ENG 0）
+  [PASS] [local] T2 合成步[63] == ENG STEP
+  [PASS] [local] T2 micro[63] = 0（ENG 0）
+  [PASS] [local] T2 fill[63] = 0（ENG 0）
+  [PASS] [local] T2 锁表 0 条 == 真值 0 条
+  [PASS] [local] LOCAL steps_valid=1 seq_len=16（ENG SNAP len=16）
+  [PASS] [local] T3 鼓步[0] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[1] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[3] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[4] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[7] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[8] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[15] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[16] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[17] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[31] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[32] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[33] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[47] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[48] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[62] == SEQ DSTEP
+  [PASS] [local] T3 鼓步[63] == SEQ DSTEP
+  [PASS] [local] T3 锁表 0 条 == 真值 0 条
+  [读数] [local] 步对照 64 步/轨 × 4 轨（抽样下标 (0, 1, 3, 4, 7, 8, 15, 16, 17, 31, 32, 33, 47, 48, 62, 63)）
+  [PASS] 挂事件计数（DRAG）
+  [PASS] UI DRAG 模式按钮 → 空白
+  [PASS] DRAG ⇒ PRESSED=1 PRESSING=9(1+8 段) LONG_PRESSED=0 RELEASED=1 CLICKED=1 PRESS_LOST=0
+  [读数] DRAG 事件：UITMPEV PRESSED=1 PRESSING=9 LONG_PRESSED=0 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=1 CLICKED=1 PRESS_LOST=0
+  [PASS] DRAG 后模式不变：{'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] UI LPRESS 空白区 600ms
+  [PASS] 空白区长按 ⇒ PRESSED=1 LONG_PRESSED=1 CLICKED=1（发给了 overlay）
+  [读数] 空白区 LPRESS 事件：UITMPEV PRESSED=1 PRESSING=2 LONG_PRESSED=1 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=0 CLICKED=1 PRESS_LOST=0
+  [PASS] 空白区 LPRESS 后 STATE SNAP 逐字不变
+  [PASS] 空白区 LPRESS 后模式不变：{'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] 切到 SOUND 页
+  [PASS] 挂事件计数（SOUND）
+  [PASS] UI DRAG 上滑 440px
+  [PASS] DRAG 上滑 ⇒ SOUND SCROLL y 0 → 440（max 1932）
+  [读数] SOUND DRAG 事件：UITMPEV PRESSED=1 PRESSING=17 LONG_PRESSED=0 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=1 CLICKED=1 PRESS_LOST=0
+  [PASS] 滚动量复位
+  [PASS] 回到 Device 页
+  [PASS] 回到入口页 play
+  [PASS] 收口：模式 == 入口
+  [PASS] FM-1 事后逐行比对：542 行 一致
+  [读数] DRAG 后模式：local（入口 local）
+  [读数] FM-1 选中轨（事后捕获头）：# selected track=2 T0 engine=0 preset=15
+  [读数] LPRESS 是否切换模式：是（LVGL 长按后松手照发 CLICKED，预期行为）
+TASK1 DEVICE PASS fail=0 warn=0
