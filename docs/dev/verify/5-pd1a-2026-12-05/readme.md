@@ -96,3 +96,18 @@
 **host**：fm1-sync 30/30（ASan/UBSan 0 报告）、fm1-state 25/25（草稿仓）、state 61/61；变异 20/20 被杀；其余全绿；构建两遍 0 警告。
 **LOCAL 回归**：nav 0 FAIL、step_edit 0 FAIL、sync 0 FAIL（操作员待办不计）；`sound` 423/1（⑪ Δ−152B）与 `mixer` 303/1（⑧ Δ−144B）为 DI-71/72 池漂移，读数保留，同序重跑并入 Task 5 全量。
 **延后**：合成轨 TRACK_STEP 写未在设备上执行（本片无 UI 入口，host 覆盖）；整 lane 拖动/ratchet/−12+12/选择模式 → 5D-1b；DI-86（载荷池 64 块 = SEND 一组）、DI-87（联动下合成步语义三处出入 + SPAN/MOVE/COPY 未映射）。PNG 仅像素探针，人眼目检待做。
+
+## Task 5：`seq.sh` 场景、全量回归与矩阵（2026-12-04/05）
+
+**交付**：`run_seq` + `scripts/inject/seq.sh`（第 14 条场景；段 ⓪–⑦：入口与 FM-1 步级写前捕获、页结构与池、LOCAL 鼓格点/表头/lane/拖画/力度/键盘/滚动/CLEAR/FIT、COMPANION 鼓格同上 + micro/fill 立即下发 + PLAY/STOP、Store 草稿与 SEND 正好 64 条 + 对话框三选项、未映射命令拒绝、截屏锚点、FM-1 还原与 runner LIVEHASH）；稳健的 `key()` 等待（KEY 回显跨读窗口时 ≤0.5s 续读）；矩阵新增 `seq drum` 条目（`seq` 页 2 条目 15 锚点）；参考文档（console/脚本/门禁/组件现状）；`song` ⑩b 对 SEQ 组子签的期望更正（Task 2 改组后首次全量回归暴露）。
+
+**全量回归**（硬复位 + 30s，`sound` 先；`task-5-reg-*`）：
+| 轮 | 结果 |
+|---|---|
+| 首轮 | 14 条中 11 条 0 FAIL；`seq` 252/2（① 池往返单次最大下降 136B > 128B，DI-71/72 同族）；`song` 351/3（⑩b 陈旧期望，已修）；`sync` 139/7（见下） |
+| FM-1 基线 | `sync` 的 7 条失败根因：**FM-1 在本任务之前就处于脏状态**（T0 engine=5 preset=3 BPM=89、T1 mute+solo = 一次被中断的 `sync.sh` 留下的 ②/④ 编辑）；用 19:42 的干净捕获经执行端还原并逐项核对（`task-5-fm1-baseline-restore-*`，21 PASS / 0 FAIL） |
+| 同序重跑（`task-5-reg2-*`） | `sound` 425/0、`seq` 257/0、`sync` 148/0、`song` 355/0，runner LIVEHASH 入口==出口 |
+| heap | 182/182 ×2（`task-5-heap-*`） |
+| 全矩阵 | 首次在 heap 之后被启动守卫中止（`reboot discarded unsaved edits`：heap 把 live 引擎留在出厂默认，硬复位后回到 autosave —— 已知行为，`task-5-matrix-stdout-abort-after-heap.log`）；硬复位 + 30s 后重跑 **29 条目 PASS + 1 SKIP（`device-no-link`）**（`task-5-matrix-*`，10 张联系表） |
+
+**未验证 / 待办**：`device-no-link` 条目（需拔线）；`STEP_CHANGED` 单步刷新（需在 FM-1 上录音/编辑）；PNG 仅像素探针，人眼目检待做。

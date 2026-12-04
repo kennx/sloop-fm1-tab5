@@ -1,0 +1,23 @@
+baseline: 2 0 15 82 [(64, 0), (104, 0), (104, 0), (99, 0)] 0x0 0x0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 基线还原：还原前进入 COMPANION
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] 基线还原：还原引擎 0：UI sound
+  [PASS] 基线还原：还原引擎 0：打开选择器 row=0
+  [PASS] 基线还原：还原引擎 0
+  [PASS] 基线还原：还原预置 15：UI sound
+  [PASS] 基线还原：还原预置 15：打开选择器 row=1
+  [PASS] 基线还原：还原预置 15
+  [PASS] 基线还原：UI mixer（还原电平/mute/solo）
+  [PASS] 基线还原：还原 mute track 1
+  [PASS] 基线还原：还原 solo track 1
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=2
+  [PASS] 基线还原：SYNC LOAD
+  [PASS] 基线还原: FM-1 已还原并逐项核对（4×TRACKDUMP 71 参数 + TRACKMIX×4 + LIVE sel/mutes/solos + GET scope1×50 + GET scope0×71 对捕获 fm1-orig-20261204-194226.txt）
+  [PASS] FM-1 == 19:42 捕获（4×TRACKDUMP 71 参数 + TRACKMIX ×4 + LIVE + GET scope1×50 + scope0×71）
+  [PASS] 回 LOCAL
+PASS: 21 PASS / 0 FAIL

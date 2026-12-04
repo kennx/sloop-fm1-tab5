@@ -1,0 +1,14 @@
+FF（准星 + 坐标日志）
+I (4523) sys_selftest: stack=0x4ff31428 size=5632
+I (4523) sloop_tab5: main stack hwm=612 bytes
+I (4673) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4673) usb_fm1:   �
+sloop>  STORE LIVEHASH
+LIVEHASH B9C94F61
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401D0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=B9C94F61 autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=138 tx=138 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  

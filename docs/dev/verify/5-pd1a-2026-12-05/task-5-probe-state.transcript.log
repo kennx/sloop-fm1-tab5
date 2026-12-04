@@ -1,0 +1,86 @@
+
+sloop>  STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop>  STORE LIVEHASH
+LIVEHASH 3C132F79
+sloop>  SEQ LOCK LIST 3
+SEQ LOCK LIST track=3 count=0
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=60 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401D0000 objects=0 faults=0 armed=0 autosave=0 autosave_hash=B9C94F61 autosave_writes=30 last_xrun=0 last_save_ms=70
+sloop>  SEQ DSTEP
+SEQ DSTEP step=0 on=01,00 lvl=03,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=1 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=2 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=3 on=80,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=4 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=5 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=6 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=7 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=8 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=9 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=10 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=11 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=12 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=13 on=02,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=14 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=15 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=16 on=80,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=17 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=18 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=19 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=20 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=21 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=22 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=23 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=24 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=25 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=26 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=27 on=C0,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=28 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=29 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=30 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=31 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=32 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=33 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=34 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=35 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=36 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=37 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=38 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=39 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=40 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=41 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=42 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=43 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=44 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=45 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=46 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=47 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=48 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=49 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=50 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=51 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=52 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=53 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=54 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=55 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=56 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=57 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=58 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=59 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=60 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=61 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=62 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+SEQ DSTEP step=63 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  

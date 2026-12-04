@@ -1,0 +1,9 @@
+fm1-restore rc=0
+reset rc=0
+sound rc=0 secs=528
+seq rc=0 secs=200
+sync rc=0 secs=200
+song rc=0 secs=191
+heap1 rc=0
+heap2 rc=0
+DONE

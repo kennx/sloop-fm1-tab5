@@ -1,0 +1,7 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261204-234052
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+[INFO] PNG 0/30 张（SKIP 0 条：无）；锚点 0 个；截屏复位重试 0 次
+[INFO] ABORT: reboot discarded unsaved edits (启动归一复位丢弃未落盘编辑：5FB1EDD1 → 9A0B1FBD) — 不是还原漏项：上一轮在复位前的改动未落盘，已随复位消失；autosave unchanged (bracket not entered); reboot the device to recover from flash
+ABORT: reboot discarded unsaved edits (启动归一复位丢弃未落盘编辑：5FB1EDD1 → 9A0B1FBD) — 不是还原漏项：上一轮在复位前的改动未落盘，已随复位消失；autosave unchanged (bracket not entered); reboot the device to recover from flash
