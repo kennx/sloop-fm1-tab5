@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """screenshot_matrix.py — 全页面截屏矩阵 + 联系表（spec 2026-11-24 §A4）
 
-矩阵 = 14 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
+矩阵 = 15 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
 定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、3–5 个像素锚点
 （类别名 → 主题色，随 `STATE SNAP set_palette=` 选档，palette 4 = MONO = 当前观感）。
 
@@ -476,6 +476,17 @@ MATRIX = [
     E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
     E("fm6p", "engine", ["@fm6", _page_cmd("fm6p")], [
         (*inject.fm6p_op_chip_probe(0), "accent"), (*inject.fm6p_page_chip_probe(0), "accent"), KNOB0_VALUE]),
+    # SEQ（5D-1a Task 2，只读骨架）：default = 选轨 0（合成轨）⇒ 顶行音符数带 + `PIANO ROLL IN 5D-1B`
+    # 占位。锚点几何与 page_seq.c 的宏同源（控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、
+    # lane 列 64、表头 26）：LIVE 芯片内角（accent）、CLEAR 芯片内角（panel_hi）、-12 禁用态（bg）、
+    # 步号表头两组的交替底（panel / panel_hi）、占位文字墨量。鼓格态（seq drum）与手势条目留 Task 5。
+    E("seq", "default", ["@track0", _page_cmd("seq")], [
+        (368 + 10, TABCAT + 18 + 8, "accent"),
+        (368 + 88 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),
+        (368 + 88 + 8 + 96 + 8 + 72 + 8 + 10, TABCAT + 18 + 8, "bg"),
+        (64 + 6, TABCAT + 68 + 8, "panel"),
+        (64 + 4 * 64 + 6, TABCAT + 68 + 8, "panel_hi"),
+        (480, TABCAT + 68 + 26 + 34 + 48, 880, TABCAT + 68 + 26 + 34 + 48 + 44, "text_dim", 60, 16)]),
     E("step", "default", ["@track0", _page_cmd("step")],
       [_step_focus_frame, _step_status_row] + [_step_playhead(r, ABSENT) for r in PLAYHEAD_ROWS]),
     E("step", "playing", ["@track0", _page_cmd("step"), "@play", _page_cmd("step"), "@playing"],
@@ -1430,7 +1441,7 @@ def _check_matrix() -> None:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
             assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
-    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 14 页"
+    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 15 页"
     for page in PAGES:
         if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
             assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
@@ -1439,7 +1450,7 @@ def _check_matrix() -> None:
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
-    assert len(MATRIX) == 28, (f"5B-3 定稿 28 条目（5B-2 的 26 + device 2）：{len(MATRIX)}")
+    assert len(MATRIX) == 29, (f"5D-1a 起 29 条目（5B-3 的 28 + seq 1）：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None

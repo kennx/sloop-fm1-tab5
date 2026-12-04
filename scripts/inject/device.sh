@@ -4,8 +4,8 @@
 #      = 只读投影）逐字段 == `FM1 STATUS` / `FM1 INFO` / `FM1 EVENTS`（rx/tx 是保活计数器，只要求
 #      落在投影前后两次读数之间）；已接 ⇒ info_valid=1、version 前缀 `FELUCCA SLOOP 2.`、proto=12、
 #      watch_on=1；未接 ⇒ info_valid=0、`-` 行、协议字段全 0；升级行判据只与 need_upgrade 的协议项同源（不含版本前缀，5C 跟进）
-#   ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 124,928、
-#      registered=14、SYS 组 Σ 13,312；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
+#   ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 126,464、
+#      registered=15（5D-1a 页表）、SYS 组 Σ 13,312；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
 #      往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B；判据对池历史敏感，见 DI-71/DI-72）
 #   ③ TAP 色点 / 行文字 / 页面中部 / 右下 / 四角 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影
 #      不变；`UI device` / `UI system` 同组切换不重建；`UI Device`（非精确大写）仍是切页；

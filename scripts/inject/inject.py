@@ -463,9 +463,9 @@ def sub_tab_probe(i: int) -> tuple:
 
 # 单页组（PLAY/MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
 # 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
-# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。注意 C_TAB_STEP 与
-# C_TAB_SAMPLE 坐标相同：都是「当前组第一张子签」，语义由当前组决定——探针只在对应组为当前
-# 组时使用。
+# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-1a 起 SEQ 组
+# 三页 = SEQ/STEP/TRANSPORT（STEP 子签 1、TRANSPORT 子签 2）。注意 C_TAB_STEP 与 C_TAB_DSYN
+# 坐标相同：都是「当前组第二张子签」，语义由当前组决定——探针只在对应组为当前组时使用。
 C_TAB_PLAY = group_tab_probe(0)
 C_TAB_MIXER = group_tab_probe(1)
 C_TAB_EDIT = group_tab_probe(2)
@@ -475,8 +475,9 @@ C_TAB_SEQ = group_tab_probe(5)
 C_TAB_SONG = group_tab_probe(6)
 C_TAB_FILE = group_tab_probe(7)
 C_TAB_SYS = group_tab_probe(8)
-C_TAB_STEP = sub_tab_probe(0)
-C_TAB_TRANSPORT = sub_tab_probe(1)
+C_TAB_SEQ_PAGE = sub_tab_probe(0)   # SEQ 组子签 0 = SEQUENCER（5D-1a）
+C_TAB_STEP = sub_tab_probe(1)        # SEQ 组子签 1 = STEP（5D-1a 起；STEP/TRANSPORT 退役前暂留）
+C_TAB_TRANSPORT = sub_tab_probe(2)   # SEQ 组子签 2 = TRANSPORT
 C_TAB_SUB_EMPTY = sub_tab_probe(0)  # 单页组的子签槽 0：页签条底色（子行为空）
 C_TAB_SAMPLE = sub_tab_probe(0)
 C_TAB_DSYN = sub_tab_probe(1)
@@ -1360,26 +1361,28 @@ def run_transport_tools(s: Session) -> None:
     (s.ok if state == "built" and 0 < delta <= est else s.fail)(
         f"⑩ UI MEM TRANSPORT state={state} delta={delta} est={est}（0 < delta ≤ est）")
     seq_est = mem["groups"]["SEQ"]["sum_est"]
-    (s.ok if seq_est == 23040 + est else s.fail)(
-        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 STEP 23040 + TRANSPORT {est}）")
+    (s.ok if seq_est == 23040 + est + SEQ_PAGE_EST else s.fail)(
+        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 STEP 23040 + TRANSPORT {est} + SEQ {SEQ_PAGE_EST:,}）")
     pair = UI_BASE_BYTES + seq_est + 12800 + 4096
     s.ser.note(f"⑩ TRANSPORT 预算：est={est} delta={delta}（余量 "
                f"{(est - delta) * 100.0 / max(delta, 1):.1f}%）；SEQ Σest={seq_est} ⇒ "
                f"SEQ→PRESETS 有序对 = {UI_BASE_BYTES} + {seq_est} + 12800 + 4096 = {pair}B"
                f"（纸面账，按重测 base 可能略超 63120——门禁是下面的实测池剩余，DI-56）")
 
-    # ---------- ⑩j 跨组过渡峰值：SEQ 全建（STEP+TRANSPORT）→ 首建 PRESETS ----------------
-    # ADR-005 §5 的新最坏有序对 `32,256 + 12,800`（账面 62,952B、余 168B）此前只有
-    # 账面值，没有实测。这里把 SEQ 两页建满，再从 SEQ 直接切 PRESETS（跨组：目标页
-    # 构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
+    # ---------- ⑩j 跨组过渡峰值：SEQ 全建（SEQ+STEP+TRANSPORT）→ 首建 PRESETS ------------
+    # ADR-005 §5 的最坏有序对 `SEQ Σ est + 12,800`（5D-1a 起账面 SEQ Σ 33,792：DI-56 纸面已超池
+    # 1,568B）此前只有账面值，没有实测。这里把 SEQ 三页建满，再从 SEQ 直接切 PRESETS（跨组：
+    # 目标页构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
     s.cmd("UI step")
     s.expect(r"UI page=step \(2\)", "⑩ UI step（SEQ 全建）")
     s.cmd("UI transport")
     s.expect(r"UI page=transport \(3\)", "⑩ UI transport（SEQ 全建）")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 三页全建）")
     mem = param_mem(s)
     seq = mem["groups"]["SEQ"]
-    (s.ok if seq["built"] == 2 and seq["sum_est"] == 32256 else s.fail)(
-        f"⑩ 过渡前 GROUP SEQ built={seq['built']} sum_est={seq['sum_est']}（期望 2 / 32,256）")
+    (s.ok if seq["built"] == 3 and seq["sum_est"] == SEQ_SUM_EST else s.fail)(
+        f"⑩ 过渡前 GROUP SEQ built={seq['built']} sum_est={seq['sum_est']}（期望 3 / {SEQ_SUM_EST:,}）")
     s.cmd("UI presets", timeout=5.0)
     s.expect(r"UI page=presets \(10\)", "⑩ UI presets（SEQ 全建时首建 PRESETS）")
     m = re.search(r"页面构建 page=PRESETS\(10\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -1390,8 +1393,8 @@ def run_transport_tools(s: Session) -> None:
         (s.ok if free_after >= 4096 else s.fail)(
             f"⑩ 过渡峰值 pool_free={free_after}B（≥4,096；PRESETS delta={delta} 预算={est}）")
         s.ser.note(f"⑩ SEQ→PRESETS 过渡实测：PRESETS delta={delta}B、构建后 pool_free={free_after}B"
-                   f"（ADR-005 账面：base {UI_BASE_BYTES} + 32,256 + 12,800 + 4,096 = "
-                   f"{UI_BASE_BYTES + 32256 + 12800 + 4096}B）")
+                   f"（ADR-005 账面：base {UI_BASE_BYTES} + {SEQ_SUM_EST:,} + 12,800 + 4,096 = "
+                   f"{UI_BASE_BYTES + SEQ_SUM_EST + 12800 + 4096}B）")
     mem = param_mem(s)
     (s.ok if mem["groups"]["SEQ"]["built"] == 0 and mem["groups"]["FILE"]["built"] == 1 else s.fail)(
         f"⑩ 过渡后组作用域：SEQ built={mem['groups']['SEQ']['built']}、"
@@ -2731,6 +2734,8 @@ def run_mixer(s: Session) -> None:
         s.expect(r"UI page=step \(2\)", "⑧ UI step")
         s.cmd("UI transport")
         s.expect(r"UI page=transport \(3\)", "⑧ UI transport（SEQ 组全建）")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑧ UI seq（SEQ 组三页全建）")
         s.cmd("UI mixer")
         s.expect(r"UI page=mixer \(1\)", "⑧ SEQ → UI mixer")
         m = RE_MIXER_BUILD.search(s.last)
@@ -2738,7 +2743,7 @@ def run_mixer(s: Session) -> None:
             raise InjectError(f"SEQ → MIXER 的构建日志缺失：{s.last.strip()[-200:]!r}")
         inc, budget, free, ms = (int(v) for v in m.groups())
         (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-            f"⑧ 有序对 SEQ（STEP+TRANSPORT 全建）→ MIXER：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+            f"⑧ 有序对 SEQ（SEQ+STEP+TRANSPORT 全建）→ MIXER：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
         (s.ok if 0 < inc <= budget == MIXER_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"⑧ MIXER 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms"
             f"（期望 0 < 增量 ≤ {MIXER_EST:,}、≤{NAV_BUILD_BUDGET_MS}ms）")
@@ -2868,20 +2873,25 @@ NAV_SETTLE_S = 1.0  # ≈33 个 30ms 拍；实测拍迟滞可达 ~270ms，观察
 NAV_ATTEMPTS = 5
 # 跨组切换 / 组内首次构建兄弟页的延迟预算（ADR-005 §3；UI MEM 的 GROUP build_ms）
 NAV_BUILD_BUDGET_MS = 100
-# TAB 扁平整轮顺序（5B-3 起 14 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
+# TAB 扁平整轮顺序（5D-1a 起 15 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
 # APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
-# 5B-3 追加 DEVICE=19 进 SYS 组）——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
+# 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签，STEP/TRANSPORT 暂留）
+# ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
 NAV_ORDER = ((0, "play"), (1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
-             (13, "fm6p"), (2, "step"), (3, "transport"), (11, "song"), (9, "projects"),
+             (13, "fm6p"), (20, "seq"), (2, "step"), (3, "transport"), (11, "song"), (9, "projects"),
              (10, "presets"), (14, "system"), (19, "device"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与九组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"PLAY": ("play",), "MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
-                   "SEQ": ("step", "transport"), "SONG": ("song",),
+                   "SEQ": ("seq", "step", "transport"), "SONG": ("song",),
                    "FILE": ("projects", "presets"), "SYS": ("system", "device")}
-NAV_SUM_EST = 121856 + 3072   # 14 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
+# SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
+SEQ_PAGE_EST = 1536
+# SEQ 组 Σ est（5D-1a 起三页：SEQUENCER + STEP 23,040 + TRANSPORT 9,216）；页面 est 改了这里必须同步
+SEQ_SUM_EST = 23040 + 9216 + SEQ_PAGE_EST
+NAV_SUM_EST = 121856 + 3072 + SEQ_PAGE_EST   # 15 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -3092,7 +3102,7 @@ def run_nav(s: Session) -> None:
        5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
        两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
        离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
-    ⑦ `TAB` 全 14 页轮转（5B-3：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
+    ⑦ `TAB` 全 15 页轮转（5D-1a：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→STEP→
        TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY），异步切页用 STATE SNAP 轮询等
        落地、回卷到 PLAY；
     ⑧ 跨组往返不泄漏（R34）：PLAY↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
@@ -3508,30 +3518,32 @@ def run_nav(s: Session) -> None:
         f"⑥ 离开 SYNTH 后 built={mem_synth['groups']['SYNTH']['built']} "
         + " ".join(f"{p}={mem_synth['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
         + "（期望 0 / unbuilt ×3）")
-    # SEQ 组两页（STEP/TRANSPORT）：子签 0..1、`UI SUB 2` 越界、同组不重建、离开组两页销毁
+    # SEQ 组三页（5D-1a：SEQ/STEP/TRANSPORT）：子签 0..2、`UI SUB 3` 越界、同组不重建、离开组三页销毁
     s.cmd("UI TAB seq")
-    s.expect(r"UI TAB SEQ page=\w+ \([23]\)", "⑥ UI TAB seq（→ 上次子页）")
+    s.expect(r"UI TAB SEQ page=\w+ \((20|2|3)\)", "⑥ UI TAB seq（→ 上次子页）")
     s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=step \(2\)", "⑥ UI SUB 0 切 STEP")
+    s.expect(r"UI SUB 0 page=seq \(20\)", "⑥ UI SUB 0 切 SEQ")
     s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=transport \(3\)", "⑥ UI SUB 1 切 TRANSPORT")
-    mem_seq = param_mem(s)
-    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 2
-     and mem_seq["groups"]["SEQ"]["sum_est"] == 32256 else s.fail)(
-        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
-        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 2 / 32,256）")
+    s.expect(r"UI SUB 1 page=step \(2\)", "⑥ UI SUB 1 切 STEP")
     s.cmd("UI SUB 2")
-    s.expect(r"UI ERR sub 2", "⑥ SEQ 组只有 2 张子签：UI SUB 2 越界")
+    s.expect(r"UI SUB 2 page=transport \(3\)", "⑥ UI SUB 2 切 TRANSPORT")
+    mem_seq = param_mem(s)
+    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 3
+     and mem_seq["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
+        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
+        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 3 / {SEQ_SUM_EST:,}）")
+    s.cmd("UI SUB 3")
+    s.expect(r"UI ERR sub 3", "⑥ SEQ 组只有 3 张子签：UI SUB 3 越界")
     s.cmd("UI")
     s.expect(r"UI page=transport \(3\)", "⑥ 越界注入不改页（仍 TRANSPORT）")
     s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 两页销毁）")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 三页销毁）")
     mem_seq = param_mem(s)
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
-     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (2, 3)) else s.fail)(
+     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 2, 3)) else s.fail)(
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (2, 3))
-        + "（期望 0 / unbuilt ×2）")
+        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 2, 3))
+        + "（期望 0 / unbuilt ×3）")
     # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
     # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
     # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
@@ -3609,11 +3621,11 @@ def run_nav(s: Session) -> None:
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 14 页轮转（5B-3：末项 DEVICE，SYS 组第 2 页） ----------
-    # 一拍一页从 PLAY 走完 14 页并回卷到 PLAY：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 15 页轮转（5B-3：末项 DEVICE，SYS 组第 2 页；5D-1a：SEQ 进 SEQ 组首） ----------
+    # 一拍一页从 PLAY 走完 15 页并回卷到 PLAY：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→"
+    s.ser.note("⑦ TAB 扁平整轮：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→STEP→TRANSPORT→"
                "SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY")
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "⑦ 起点 PLAY")
@@ -4672,7 +4684,7 @@ def run_params(s: Session) -> None:
     """④ 参数页：SOUND 页眉/bank 行 + SAMPLE/DSYN/FM6P 编辑 + 池水位 + 截屏。
 
     5B-1 起 SOUND 是卡片仪表盘、原 GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（EDIT = SOUND、
-    MIX = TOOLS，页表 14 页：5B-3 起 SYS 组多了 DEVICE）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
+    MIX = TOOLS，页表 15 页：5B-3 起 SYS 组多了 DEVICE、5D-1a 起 SEQ 组多了 SEQ）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
     退役页的 not_registered、页眉 ENGINE/PRESET ±（鼓轨 KIT 行）、FM6 引擎才出现的 bank 行；
     SAMPLE/DSYN/FM6P（SYNTH 组）；TOOLS / TRANSPORT 的 REC 配置行 / STEP 键盘参数锁。"""
     # 族页（GLOBAL/FX/MOD/SCALE/VOICE）与 SOUND 8 槽旋钮段的断言由 sound 场景接管（Task 8）。
@@ -4698,8 +4710,8 @@ def run_params(s: Session) -> None:
     s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "归一轨 0 引擎 = ANALOG 预置 0")
 
     mem0 = param_mem(s)
-    (s.ok if mem0["head"]["registered"] == 14 else s.fail)(
-        f"UI MEM registered=14（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + 2 FILE + SONG + SYSTEM + DEVICE；"
+    (s.ok if mem0["head"]["registered"] == len(NAV_ORDER) else s.fail)(
+        f"UI MEM registered={len(NAV_ORDER)}（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + SEQ + 2 FILE + SONG + SYSTEM + DEVICE；"
         f"5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE，id 保留为不注册的枚举值；id 7 仍是空位）"
         f"实得 {mem0['head']['registered']}")
 
@@ -8165,7 +8177,7 @@ def run_song(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑩ 单次 SONG↔PLAY 的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # SEQ（STEP+TRANSPORT）全建 → SONG → 回 PLAY，×10。测量点在**每组都销毁后的
+    # SEQ（STEP+TRANSPORT）两页建满 → SONG → 回 PLAY，×10（泄漏用例，不含 SEQ 页）。测量点在**每组都销毁后的
     # PLAY 稳态**（与 ⑧ 的 R34 泄漏口径一致：跨组往返的净变化，排除 STEP 22K 重建
     # 的 TLSF 碎片涨落——SEQ 两页建满时的 pool_free 本身有 ±200B 的分配序噪声）。
     s.cmd("UI play")
@@ -10617,11 +10629,13 @@ def run_sys(s: Session) -> None:
     # 已修，复位只为干净基线）。
 
     # ---------- ⑥ SEQ↔SYS 有序对过渡峰值 ----------
-    s.ser.note("⑥ 有序对：SEQ 两页全建→SYS、SYS→STEP，构建后池剩余 ≥4,096")
+    s.ser.note("⑥ 有序对：SEQ 三页全建（SEQ+STEP+TRANSPORT）→SYS、SYS→STEP，构建后池剩余 ≥4,096")
     s.cmd("UI step")
     s.expect(r"^UI page=step \(2\)\r?$", "⑥ UI step")
     s.cmd("UI transport")
-    s.expect(r"^UI page=transport \(3\)\r?$", "⑥ UI transport（SEQ 两页全建）")
+    s.expect(r"^UI page=transport \(3\)\r?$", "⑥ UI transport（SEQ 全建）")
+    s.cmd("UI seq")
+    s.expect(r"^UI page=seq \(20\)\r?$", "⑥ UI seq（SEQ 三页全建）")
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "⑥ SEQ→SYSTEM")
     m = re.search(r"页面构建 page=SYSTEM\(14\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -10631,8 +10645,8 @@ def run_sys(s: Session) -> None:
         (s.ok if int(m.group(3)) >= 4096 else s.fail)(
             f"⑥ SEQ→SYS 过渡池剩余={m.group(3)}B（≥4,096）")
     mem = param_mem(s)
-    (s.ok if mem["groups"]["SEQ"]["sum_est"] == 32256 else s.fail)(
-        f"⑥ GROUP SEQ sum_est={mem['groups']['SEQ']['sum_est']}（期望 32,256）")
+    (s.ok if mem["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
+        f"⑥ GROUP SEQ sum_est={mem['groups']['SEQ']['sum_est']}（期望 {SEQ_SUM_EST:,}）")
     s.cmd("UI step")
     s.expect(r"^UI page=step \(2\)\r?$", "⑥ SYS→STEP")
     m = re.search(r"页面构建 page=STEP\(2\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -12072,7 +12086,7 @@ def run_device(s: Session) -> None:
        未接（info_valid=0、`-` 行、协议字段全 0）；`FM1 STATUS need_upgrade` 与升级行只共享
        协议项（前者另查版本前缀 `FELUCCA SLOOP 2.8`，`state_link_t` 未带该位——5C 对齐）；
     ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 124,928、
-       registered=14、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
+       registered=15（5D-1a 页表）、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
        往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
        越限按「记录不隐藏 + 同顺序复跑一次」留档，阈值不放宽）；
     ③ TAP 若干点 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影（除计数器）不变；`UI device` /
@@ -12175,11 +12189,11 @@ def run_device(s: Session) -> None:
         bm = re.search(r"UI MEM page id=19 title=DEVICE state=built est=3072 delta=\d+ build_ms=(\d+)", s.last)
         (s.ok if bm and 0 < int(bm.group(1)) <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"② DEVICE build_ms={bm.group(1) if bm else '?'}（期望 0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-        (s.ok if mem["head"]["registered"] == 14 and mem["head"]["built"] == 1 and mem["head"]["failed"] == 0
-         and mem["head"]["sum_est"] == NAV_SUM_EST else s.fail)(
+        (s.ok if mem["head"]["registered"] == len(NAV_ORDER) and mem["head"]["built"] == 1
+         and mem["head"]["failed"] == 0 and mem["head"]["sum_est"] == NAV_SUM_EST else s.fail)(
             f"② UI MEM registered={mem['head']['registered']} built={mem['head']['built']} "
             f"failed={mem['head']['failed']} sum_est={mem['head']['sum_est']}"
-            f"（期望 14 / 1 / 0 / {NAV_SUM_EST:,}）")
+            f"（期望 {len(NAV_ORDER)} / 1 / 0 / {NAV_SUM_EST:,}）")
         g = mem["groups"]["SYS"]
         (s.ok if g["built"] == 1 and g["sum_est"] == 10240 + DEVICE_EST else s.fail)(
             f"② GROUP SYS built={g['built']} sum_est={g['sum_est']}（期望 1 / {10240 + DEVICE_EST:,}）")

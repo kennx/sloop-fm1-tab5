@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nav.sh — 导航回归注入（5B-3 定稿：14 页 / 9 组 / 104px 组签；阶段 4 路由重构最易静默破坏）
+# nav.sh — 导航回归注入（5D-1a 起 15 页 / 9 组 / 104px 组签；阶段 4 路由重构最易静默破坏）
 #   ① 页签条内、组签矩形外的 TAP → miss，状态/引擎不变（组签矩形内同样 miss：
 #      TAP 不路由页签，切页走 LVGL 回调/UI/KEY tab）
 #   ② STEP 鼓轨行 TAP 编辑 lane（P4-C Task 9：回显 CMD_DRUM_STEP_WRITE、焦点落鼓轨、
@@ -12,11 +12,11 @@
 #   ⑥ 手指导航（R32）：UI TAB/UI SUB 与物理组签/子签同一动作函数——点组进上次
 #      子页且记忆跨往返、跨组点组销毁源组并建目标首个子页；同拍 KEY tab 排队时
 #      UI TAB 胜出、待切页被丢弃（R30）；多页组的 `UI SUB` 范围逐组核对（SYNTH 3 /
-#      SEQ 2 / FILE 2 / SYS 2：越界回 `UI ERR sub n`）、离开组后 built=0；单页组
+#      SEQ 3〔5D-1a：SEQ/STEP/TRANSPORT〕/ FILE 2 / SYS 2：越界回 `UI ERR sub n`）、离开组后 built=0；单页组
 #      （PLAY/MIXER/EDIT/MIX/SONG）子行为空；SYS 两页（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）
-#   ⑦ TAB 全 14 页轮转：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→
+#   ⑦ TAB 全 15 页轮转：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→STEP→TRANSPORT→
 #      SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY（异步切页用 STATE SNAP 轮询等落地；
-#      `UI MEM` registered=14 / Σest 124,928）
+#      `UI MEM` registered=15 / Σest 126,464）
 #   ⑧ 跨组往返不泄漏（R34）：PLAY↔MIXER ×10 的 UI MEM pool_free 首末差 ≤ 128B 且
 #      无逐次下降（每页 styles_init 只跑一次；修复前每往返 ~300B）
 #   ⑨ 九组签逐组像素：`UI TAB <g>` 后该组签唯一选中（104px 的左右内缘）、其余 8 张

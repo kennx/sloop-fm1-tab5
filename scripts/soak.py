@@ -69,19 +69,20 @@ PAGES = {"play": 0, "mixer": 1, "step": 2, "transport": 3,
          "sound": 6, "sample": 8,                                    # id 7 = 空位（FM6 页已删）
          "projects": 9, "presets": 10, "song": 11,
          "dsyn": 12, "fm6p": 13, "system": 14,
-         "tools": 18, "device": 19}   # 14 页：5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE（id 4/5/15/16/17 不注册）；5B-3 追加 DEVICE
+         "tools": 18, "device": 19, "seq": 20}   # 15 页：5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE（id 4/5/15/16/17 不注册）；
+                                                # 5B-3 追加 DEVICE；5D-1a 追加 SEQUENCER（页名 seq）
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
 # 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
 # soak-selftest.py 对源码校验。
 GROUP_PAGES = {"play": (0,), "mixer": (1,), "edit": (6,), "mix": (18,),
-               "synth": (8, 12, 13), "seq": (2, 3), "song": (11,), "file": (9, 10), "sys": (14, 19)}
-NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，14 页
+               "synth": (8, 12, 13), "seq": (20, 2, 3), "song": (11,), "file": (9, 10), "sys": (14, 19)}
+NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，15 页
 TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
 TAB_SUB_W, TAB_SUB_SLOTS = inject.UI_SUB_W, inject.UI_GROUP_SLOTS                            # 176 / 5
 if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid, _ in NAV_ORDER]
         or list(GROUP_PAGES) != [g.lower() for g in inject.UI_GROUP_NAMES]):
-    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5B-3 定稿应为 14 页 / 9 组）")
+    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5D-1a 起应为 15 页 / 9 组）")
 HEAP_FLOOR = 60 * 1024          # AGENTS §5.5 内存门禁：internal_free / internal_min 下限
 HEAP_NET_FLOOR = -8 * 1024      # 采样首末差下限（30min 内累计下降超过 8KB 视为泄漏）
 HEAP_JITTER = 2 * 1024          # 连续 3 个采样窗口的非增累计下滑容差
@@ -205,7 +206,7 @@ GROUPS = ("play", "mixer", "edit", "mix", "synth", "seq", "song", "file", "sys")
 
 
 def visit_all_pages(s) -> None:
-    """采样前把 14 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过九个组签
+    """采样前把 15 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过九个组签
     （与物理组签同一动作函数），最终停在 TRANSPORT——组作用域（ADR-005 §5）下采样时
     只驻留 SEQ 组的页面；`UI MEM` 的分组行给出该组的 built/sum_delta。"""
     for group in GROUPS:
@@ -216,7 +217,7 @@ def visit_all_pages(s) -> None:
             s.fail(f"UI TAB {group} 未落在组成员页：{s.last.strip()!r}")
         else:
             s.ok(f"UI TAB {group} → {m.group(2)} ({m.group(3)}) 是 {m.group(1)} 的成员页")
-    for _, page in NAV_ORDER:   # TAB 扁平顺序访问 14 页（每页首次构建都过一次分配面）
+    for _, page in NAV_ORDER:   # TAB 扁平顺序访问 15 页（每页首次构建都过一次分配面）
         switch(s, page)
     switch(s, "transport")
 
@@ -569,7 +570,7 @@ def main() -> None:
         # 步窗是持久的 UI 局部态：soak 的 STEP 注入几何按默认窗口派生，先归一到 0/16
         s.cmd("UI WINDOW 0 16")
         s.expect(r"UI WINDOW bank=0 start=0 len=16", "soak 前置：步窗归一 0/16")
-        visit_all_pages(s)  # 14 页各访问一次后采样（组作用域：只驻留 SEQ 组）
+        visit_all_pages(s)  # 15 页各访问一次后采样（组作用域：只驻留 SEQ 组）
         ensure_playing(s)
         pool = pool_round_trip(s)  # 跨组往返的池水位（组作用域不变量）
 
