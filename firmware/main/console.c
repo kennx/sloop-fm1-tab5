@@ -162,6 +162,10 @@
  *    全局 + push 计数；LIVE 打印人眼相关的 LIVE 字段；LOAD 在控制台任务里同步重做一次初载并打印
  *    `SYNC LOAD ok` 或 `SYNC LOAD ERR <why> step=<step>`；RELOAD 清 need_reload 标记。`FM1 TRACKMIX <k>`
  *    是 TRACK_MIX 的只读诊断（只发 track，不发 level/mute）。
+ *    5D-0 Task 5 追加（只读、不发帧；数据取自 fm1_state 的步数据区——设备选中轨的 64 步 + micro / fill / 锁表）：
+ *    STEPS [idx] 摘要（valid / current / track / 计数 / 最近整轨装载耗时 / 非空步数与首末下标）+ 抽样步
+ *    （步 0 与第一个非空步；带 idx 只打该步）；LOCKS 整张锁表；MICRO / FILL 整轨 64 个值；SNAP 首行追加
+ *    steps_valid / steps_track；STATS 等队列统计行尾追加 results_ok / results_fail（回执回灌计数，DI-80）。
  *
  * 帧导出几何（与 display.c 的横屏组装互逆）：
  * DPI 帧缓冲物理为竖扫 720×1280（BSP_LCD_H/V_RES），LVGL 以
@@ -515,17 +519,29 @@ static int fm1_command(int argc, char **argv)
 }
 
 static const char SYNC_USAGE[] =
-    "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD";
+    "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
+    "STEPS [idx]|LOCKS|MICRO|FILL";
 
-/* 控制台用的快照副本（约 1.5KB）：静态在 PSRAM，不占 REPL 任务栈 */
+/* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
+static EXT_RAM_BSS_ATTR fm1_state_steps_t s_sync_steps;
 
-/* SYNC SNAP / LIVE / LOAD 共用：取不到副本（工作壳未启动，或拷贝期间版本一直变） */
+/* SYNC SNAP / LIVE / LOAD / STEPS / LOCKS / MICRO / FILL 共用：取不到副本（工作壳未启动，或拷贝期间版本一直变）。
+ * 步数据区一并取（版本一直变也照交：诊断口，调用方看 valid / current） */
 static bool sync_take_snap(void)
 {
-    if (fm1_state_task_copy(&s_sync_snap)) return true;
-    printf("SYNC ERR not_started\n");
-    return false;
+    if (!fm1_state_task_copy(&s_sync_snap)) {
+        printf("SYNC ERR not_started\n");
+        return false;
+    }
+    (void)fm1_state_task_steps_copy(&s_sync_steps);
+    return true;
+}
+
+/* 步数据区是否就是快照当前选中轨的有效数据（选轨后约 115 ms 内为 0：数据还是上一轨的） */
+static bool sync_steps_current(void)
+{
+    return s_sync_snap.valid && fm1_state_steps_current(&s_sync_steps, s_sync_snap.live.sel);
 }
 
 static const char *sync_step_name(fm1_state_load_step_t step)
@@ -548,11 +564,13 @@ static void sync_print_snap(void)
     static const uint8_t pids[5] = {1, 9, 25, 39, 63};
     static const uint8_t gids[5] = {0, 1, 25, 27, 29};
 
-    printf("SYNC SNAP valid=%d stale=%d reload=%d version=%lu info=%s p=%u g=%u loads=%lu failed=%lu step=%s\n",
+    printf("SYNC SNAP valid=%d stale=%d reload=%d version=%lu info=%s p=%u g=%u loads=%lu failed=%lu step=%s "
+           "steps_valid=%d steps_track=%u\n",
            s_sync_snap.valid, s_sync_snap.stale, s_sync_snap.need_reload, (unsigned long)s_sync_snap.version,
            s_sync_snap.info.valid ? "yes" : "no", (unsigned)s_sync_snap.info.p_count,
            (unsigned)s_sync_snap.info.g_count, (unsigned long)s_sync_snap.loads_ok,
-           (unsigned long)s_sync_snap.loads_failed, sync_step_name(s_sync_snap.failed_step));
+           (unsigned long)s_sync_snap.loads_failed, sync_step_name(s_sync_snap.failed_step), sync_steps_current(),
+           (unsigned)s_sync_steps.d.track);
     for (unsigned t = 0; t < FM1_STATE_NTRK; t++) {
         const fm1_state_track_t *tr = &s_sync_snap.tracks[t];
         printf("SYNC SNAP T%u engine=%u preset=%u level=%d mute=%d sel=%d", (unsigned)t, (unsigned)tr->engine,
@@ -609,13 +627,110 @@ static void sync_print_stats(const char *sub)
     fm1_ctrl_stats_t s;
     size_t len = 0;
 
+    uint32_t results_ok, results_fail;
+
     fm1_ctrl_task_stats(&s, &len);
+    app_fm1_feedback_stats(&results_ok, &results_fail);
     printf("SYNC %s enqueued=%u coalesced=%u sent=%u acked=%u timed_out=%u retried=%u dropped=%u "
-           "dropped_on_disconnect=%u queue=%u/%u retries=%u\n",
+           "dropped_on_disconnect=%u queue=%u/%u retries=%u results_ok=%lu results_fail=%lu\n",
            sub, (unsigned)s.enqueued, (unsigned)s.coalesced, (unsigned)s.sent, (unsigned)s.acked,
            (unsigned)s.timed_out, (unsigned)s.retried, (unsigned)s.dropped,
            (unsigned)s.dropped_on_disconnect, (unsigned)len, (unsigned)FM1_CTRL_CAPACITY_DEFAULT,
-           (unsigned)FM1_CTRL_RETRY_DEFAULT);
+           (unsigned)FM1_CTRL_RETRY_DEFAULT, (unsigned long)results_ok, (unsigned long)results_fail);
+}
+
+/* SYNC STEPS / LOCKS / MICRO / FILL（5D-0 Task 5，只读、不发帧）：步数据区（sync_take_snap 取的整区副本）。
+ * current = 区有效且就是快照选中轨的；不是时照常打印（track 说明它属于谁），由读的人判断。 */
+static int sync_invalid(void);
+
+static void sync_print_step(const fm1_state_steps_data_t *d, uint8_t idx)
+{
+    if (d->track == FM1_STATE_TRK_DRUM) {
+        const edp_drum_step_t *st = &d->drum[idx];
+
+        printf("SYNC STEPS idx=%u on=0x%04X lvl=", (unsigned)idx, (unsigned)st->on);
+        for (unsigned l = 0; l < 16; l++) printf("%s%u", l ? "," : "", (unsigned)edp_drum_lvl(st, l));
+        printf(" rat=");
+        for (unsigned l = 0; l < 16; l++) printf("%s%u", l ? "," : "", (unsigned)edp_drum_rat(st, l));
+    } else {
+        const edp_step_t *st = &d->synth[idx];
+
+        printf("SYNC STEPS idx=%u n=%u note=%u,%u,%u,%u time=%u flags=%u vel=%u lvl=", (unsigned)idx, (unsigned)st->n,
+               (unsigned)st->note[0], (unsigned)st->note[1], (unsigned)st->note[2], (unsigned)st->note[3],
+               (unsigned)st->time, (unsigned)st->flags, (unsigned)st->vel);
+        for (unsigned k = 0; k < 4; k++) printf("%s%u", k ? "," : "", (unsigned)((st->lvl >> (2u * k)) & 3u));
+        printf(" rat=");
+        for (unsigned k = 0; k < 4; k++) printf("%s%u", k ? "," : "", (unsigned)((st->rat >> (2u * k)) & 3u));
+    }
+    printf(" micro=%d fill=%u\n", d->micro.all[idx], (unsigned)edp_fill_cond(&d->fill, idx));
+}
+
+static bool step_is_active(const fm1_state_steps_data_t *d, uint8_t idx)
+{
+    return d->track == FM1_STATE_TRK_DRUM ? d->drum[idx].on != 0 : d->synth[idx].n != 0;
+}
+
+static int sync_steps_command(int argc, char **argv)
+{
+    const fm1_state_steps_data_t *d = &s_sync_steps.d;
+    int active = 0, first = -1, last = -1;
+
+    if (!sync_take_snap()) return 1;
+    if (s_sync_steps.valid) {
+        for (uint8_t i = 0; i < d->nstep; i++) {
+            if (!step_is_active(d, i)) continue;
+            active++;
+            if (first < 0) first = i;
+            last = i;
+        }
+    }
+    printf("SYNC STEPS valid=%d current=%d track=%u sel=%u nstep=%u loads=%lu failed=%lu refresh=%lu last_ms=%lu "
+           "active=%d first=%d last=%d\n",
+           s_sync_steps.valid, sync_steps_current(), (unsigned)d->track, (unsigned)s_sync_snap.live.sel,
+           (unsigned)d->nstep, (unsigned long)s_sync_steps.loads_ok, (unsigned long)s_sync_steps.loads_failed,
+           (unsigned long)s_sync_steps.refreshes, (unsigned long)s_sync_steps.last_ms, active, first, last);
+    if (!s_sync_steps.valid) return 0;
+    if (argc == 3) {
+        int32_t idx;
+
+        if (!seq_int(argv[2], 0, EDP_NSTEP_MAX - 1, &idx)) return sync_invalid();
+        if ((uint32_t)idx >= d->nstep) {
+            printf("SYNC STEPS idx=%ld ERR out_of_range nstep=%u\n", (long)idx, (unsigned)d->nstep);
+            return 1;
+        }
+        sync_print_step(d, (uint8_t)idx);
+        return 0;
+    }
+    sync_print_step(d, 0);
+    if (first > 0) sync_print_step(d, (uint8_t)first); /* 抽样：步 0 + 第一个非空步 */
+    return 0;
+}
+
+static int sync_extras_command(int argc, char **argv)
+{
+    const fm1_state_steps_data_t *d = &s_sync_steps.d;
+    const bool micro = strcasecmp(argv[1], "micro") == 0, fill = strcasecmp(argv[1], "fill") == 0;
+
+    if (!sync_take_snap()) return 1;
+    printf("SYNC %s valid=%d current=%d track=%u sel=%u ", micro ? "MICRO" : fill ? "FILL" : "LOCKS",
+           s_sync_steps.valid, sync_steps_current(), (unsigned)d->track, (unsigned)s_sync_snap.live.sel);
+    if (!s_sync_steps.valid) {
+        printf("\n");
+        return 0;
+    }
+    if (micro || fill) {
+        for (uint8_t i = 0; i < d->nstep; i++) {
+            printf("%s%d", i ? "," : "", micro ? d->micro.all[i] : (int)edp_fill_cond(&d->fill, i));
+        }
+        printf("\n");
+    } else {
+        printf("n=%u\n", (unsigned)d->locks.n);
+        for (unsigned i = 0; i < d->locks.n && i < EDP_NLOCK_MAX; i++) {
+            printf("SYNC LOCKS %u step=%u param=%u val=%d\n", i, (unsigned)d->locks.lock[i].step,
+                   (unsigned)d->locks.lock[i].param, d->locks.lock[i].val);
+        }
+    }
+    return 0;
 }
 
 /* SYNC 子命令（5C-1 Task 2）：STATS/ENQUE/FLUSH/HOLD 只碰 fm1_ctrl 工作壳，不发帧——队列由工作壳经
@@ -630,6 +745,13 @@ static int sync_invalid(void)
  * 同步做一次初载（只发 DUMP / TRACK_DUMP / TRACK_MIX 读 / LIVE op 0），打印结果与失败步。 */
 static int sync_state_command(int argc, char **argv)
 {
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "steps") == 0) {
+        return sync_steps_command(argc, argv);
+    }
+    if (argc == 2 && (strcasecmp(argv[1], "locks") == 0 || strcasecmp(argv[1], "micro") == 0 ||
+                      strcasecmp(argv[1], "fill") == 0)) {
+        return sync_extras_command(argc, argv);
+    }
     if (argc == 2 && strcasecmp(argv[1], "snap") == 0) {
         if (!sync_take_snap()) return 1;
         sync_print_snap();
