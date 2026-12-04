@@ -230,7 +230,7 @@ static bool exec_step_edit(const edit_cmd_t *cmd)
 
     if (cmd->type == CMD_STEP_WRITE) {
         /* 一个手势的变化步整批**一组**入队：fm1_ctrl_task_enqueue_group 先对整组预检（容量 + 载荷池）再入队，被拒 ⇒
-         * 一条都不下发、步数据区不动（半批下发会让设备上的音头/音尾不闭合）；入队后才按载荷乐观回灌。
+         * 一条都不下发、步数据区不动（只下发半批，设备上的步数据就不是这一次手势的结果）；入队后才按载荷乐观回灌。
          * Late：逐条写草稿、不入队（同其余步编辑）。 */
         size_t n = fm1_sync_step_write_requests(cmd, s_exec_reqs, s_exec_step_batch, APP_STATE_PARAM_BATCH_MAX);
 

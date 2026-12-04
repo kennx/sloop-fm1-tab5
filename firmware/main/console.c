@@ -4317,7 +4317,7 @@ static void seq_section_print(void)
  * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
  * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。
  * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 写 0，micro / fill 不动）；
- * n 解析到 0..4（0 = 休止写），time / 音高的越界由解析拒绝、其余由状态层拒绝（seq=3）。 */
+ * 解析范围就是单条载荷的合法域（n=0 是休止写），越界打印用法并返回 1——一条载荷走不到状态层的整批校验。 */
 static int seq_apply_command(int argc, char **argv)
 {
     static const char SEQ_APPLY_USAGE[] =
