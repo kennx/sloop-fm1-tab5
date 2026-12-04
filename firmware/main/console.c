@@ -4315,7 +4315,9 @@ static void seq_section_print(void)
  * **经执行端**把 FM-1 的步数据还原成写前捕获。
  * 回显：SEQ APPLY <WHAT> applied=0|1 seq=<seq_status> mode=<local|companion> late=0|1 drafts=0x<mask>
  * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
- * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。 */
+ * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。
+ * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 写 0，micro / fill 不动）；
+ * n 解析到 0..4（0 = 休止写），time / 音高的越界由解析拒绝、其余由状态层拒绝（seq=3）。 */
 static int seq_apply_command(int argc, char **argv)
 {
     static const char SEQ_APPLY_USAGE[] =
@@ -4323,11 +4325,13 @@ static int seq_apply_command(int argc, char **argv)
         "STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | "
         "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
         "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
-        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1>";
+        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
+        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>";
     static sloop_dstep_t dstep; /* state_apply 返回后不再被引用；静态免占 REPL 栈 */
+    static sloop_step_batch_t stepw;
     edit_cmd_t cmd = {0};
     sloop_step_edit_t edit = {0};
-    uint32_t u[5];
+    uint32_t u[10];
     int32_t s;
     const char *what = argc >= 3 ? argv[2] : "";
     char name[12];
@@ -4381,6 +4385,18 @@ static int seq_apply_command(int argc, char **argv)
         cmd.type = CMD_STOP;
     } else if (argc == 4 && strcasecmp(what, "PLAYBUTTON") == 0 && eng_uint(argv[3], 1, &u[0])) {
         cmd = (edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = u[0]};
+    } else if (argc == 13 && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 4, &u[2]) && eng_uint(argv[6], 127, &u[3]) &&
+               eng_uint(argv[7], 127, &u[4]) && eng_uint(argv[8], 127, &u[5]) && eng_uint(argv[9], 127, &u[6]) &&
+               eng_uint(argv[10], 2, &u[7]) && eng_uint(argv[11], 255, &u[8]) && eng_uint(argv[12], 127, &u[9])) {
+        stepw = (sloop_step_batch_t){
+            .idx = (uint8_t)u[1],
+            .step = {.n = (uint8_t)u[2],
+                     .note = {(uint8_t)u[3], (uint8_t)u[4], (uint8_t)u[5], (uint8_t)u[6]},
+                     .time = (uint8_t)u[7],
+                     .flags = (uint8_t)u[8],
+                     .vel = (uint8_t)u[9]}};
+        cmd = (edit_cmd_t){.type = CMD_STEP_WRITE, .a = u[0], .n = 1, .p = &stepw};
     } else {
         printf("%s\n", SEQ_APPLY_USAGE);
         return 1;
@@ -4707,7 +4723,7 @@ static int seq_command(int argc, char **argv)
         return seq_err_print(ESP_ERR_INVALID_ARG);
     }
     printf("用法: SEQ APPLY <TOGGLE|ERASE|STEPEDIT|DSTEP|MICRO|FILL|LOCK|LOCKDEL|LOCKFOCUS|FILLSTEP|MODE|SEND|PLAY|STOP|"
-           "PLAYBUTTON> …（经状态层；详见 SEQ APPLY） | "
+           "PLAYBUTTON|STEPWRITE> …（经状态层；详见 SEQ APPLY） | "
            "SEQ DSTEP [step=0..63] | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
            "SEQ FILL <track=0..3> <step=0..63> <v=0..3> | SEQ LOCK LIST <track=0..3> | "
            "SEQ LOCK SET <track> <step> <param=0..%u> <value> | "

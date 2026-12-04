@@ -189,6 +189,7 @@ static EXT_RAM_BSS_ATTR sync_req_t s_exec_reqs[APP_STATE_PARAM_BATCH_MAX];
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_exec_steps; /* 该轨「当前步数据」的副本（步数据区，或 Late 草稿）*/
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_exec_draft; /* SEND 的草稿副本：64 条写请求的载荷指向它（入队即拷走）*/
 static EXT_RAM_BSS_ATTR fm1_sync_step_t s_exec_step;         /* 单条步写的载荷 */
+static EXT_RAM_BSS_ATTR edp_step_t s_exec_step_batch[EDP_NSTEP_MAX]; /* 整步写：每条变化步一个载荷 */
 
 static void executor_optimistic(fm1_state_t *snap, void *user)
 {
@@ -220,12 +221,29 @@ static uint8_t step_cmd_track(const edit_cmd_t *cmd)
 }
 
 /* 步编辑（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）：读-改-写以**设备步**为底（步数据区，或 Late
- * 草稿——view 给页面的也是它）。Now：一条写请求入队 + 乐观；Late：只写草稿、不入队（ADR-014 A.8）。 */
+ * 草稿——view 给页面的也是它）。Now：一条写请求入队 + 乐观；Late：只写草稿、不入队（ADR-014 A.8）。
+ * STEP_WRITE（5D-1b）是整步：整步已在命令里，**不读设备步**（下面的越界 / step_current 守卫对它不适用）。 */
 static bool exec_step_edit(const edit_cmd_t *cmd)
 {
     const uint8_t track = step_cmd_track(cmd);
     sync_req_t req = {0};
 
+    if (cmd->type == CMD_STEP_WRITE) {
+        /* 一个手势的变化步整批**一组**入队：fm1_ctrl_task_enqueue_group 先对整组预检（容量 + 载荷池）再入队，被拒 ⇒
+         * 一条都不下发、步数据区不动（半批下发会让设备上的音头/音尾不闭合）；入队后才按载荷乐观回灌。
+         * Late：逐条写草稿、不入队（同其余步编辑）。 */
+        size_t n = fm1_sync_step_write_requests(cmd, s_exec_reqs, s_exec_step_batch, APP_STATE_PARAM_BATCH_MAX);
+
+        if (n == 0) return false;
+        if (fm1_state_task_late()) {
+            for (size_t i = 0; i < n; i++) {
+                if (!fm1_state_task_draft_put(track, s_exec_reqs[i].id, &s_exec_step_batch[i], NULL)) return false;
+            }
+            return true;
+        }
+        if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
+        return fm1_state_task_steps_mutate(feedback_bulk, &n);
+    }
     if (track >= FM1_STATE_NTRK || !fm1_state_task_step_current(track, &s_exec_steps) ||
         !fm1_sync_step_xlate(cmd, &s_exec_steps, &s_exec_step, &req)) return false;
     if (fm1_state_task_late()) {
