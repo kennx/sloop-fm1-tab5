@@ -111,3 +111,40 @@
 | 全矩阵 | 首次在 heap 之后被启动守卫中止（`reboot discarded unsaved edits`：heap 把 live 引擎留在出厂默认，硬复位后回到 autosave —— 已知行为，`task-5-matrix-stdout-abort-after-heap.log`）；硬复位 + 30s 后重跑 **29 条目 PASS + 1 SKIP（`device-no-link`）**（`task-5-matrix-*`，10 张联系表） |
 
 **未验证 / 待办**：`device-no-link` 条目（需拔线）；`STEP_CHANGED` 单步刷新（需在 FM-1 上录音/编辑）；PNG 仅像素探针，人眼目检待做。
+
+## 切片评审修复（2026-12-05，`rev-*`）
+
+**范围**：5D-1a 切片评审（agent-377）的 I1 + M1–M9。固件 = `f89ce0c`（sloop_state）→ `43dd20b`（fm1_sync）→ `550b165`（fm1_state）→ `5f02c89`（`firmware/main`：设备上烧的就是这一版）→ `0f32cab`（sloop_ui：模态闸改到 `dispatch` 顶部后的终态，**设备验证与本文全部读数均基于这一版**）；脚本 = `2ff9308` + `2a8ad29`。Tab5 `/dev/ttyACM0`，FM-1 已接；对 FM-1 的步数据只在 `seq.sh` 内经执行端写（写前捕获 + 收口逐项核对）。
+
+**改动**：
+- I1 锁序环：`on_sync_result`（持 `fm1_ctrl` 互斥量）不再取状态锁；锁写回执的设备侧结果经 `fm1_sync_lock_rc_status`（纯函数）存原子槽，`link_provider` 每拍经 `state_link_t.seq_status_rc` 在状态锁内交付、状态层写进 `seq_status` 后清零。`state_set_seq_status` 删除（唯一调用方就是回调）。rc 0 也交付 OK（状态收敛到最后一份回执）。
+- M1：步 / 鼓步 / micro / fill 写的失败回执 ⇒ `fm1_state_task_step_refresh(req->id)`（置 `s_trig.pending` 该步位，走既有单步 + extras 重读）。
+- M2：`fm1_draft_clear` 播种后 0 步被清 ⇒ 丢弃草稿（空图案的 Late CLEAR 不留幻影）。
+- M3：Sequencer 页鼓格被拒（err=9）提示改 `STEP EDIT: NOT SENT` / `STEP EDIT: FM-1 NOT CONNECTED`。
+- M4：对话框对键盘模态（`dispatch` 顶部：按下沿除 ←/→、ENTER、esc= CANCEL、页签外一律吞）；`page_seq_update` 在 `!sloop_ui_seq_late()` 时关闭；`seq_dialog_choose` 在 COMPANION 之外回 `SEQ_BAR_LOCAL`。
+- M5：SEND ALL 部分失败点名剩余轨（`SEND ALL: TRACK a,b NOT SENT`）。
+- M6：`state_apply_local_based` 的音序命令拒绝时 `seq_status = BLOCKED`；`sync` ⑥ 标签改口。
+- M7/M8：seq 还原说明改口；`inject.key()` 松开沿回显行尾锚定。
+- M9：AGENTS §5.3 页名表补 `seq`（32,628 → **32,632 B**，上限 32,768）。
+
+**门禁**：
+| 门禁 | 结果 |
+|---|---|
+| 构建（`rev-build1.log` / `rev-build2.log`） | 改动的 8 个 TU 重编译 0 警告；第二遍 0 警告；均 rc 0 |
+| host（`rev-host-gates.log`、`rev-host-test.log`） | state **62**/62、fm1-state **26**/26、fm1-sync **31**/31、fm1-ctrl 19/19、editor-proto 25/25、usb-fm1 5+12=17、knob 16、sound 4、seq、synth、host **182** golden（0 changed）——全 rc 0 |
+| 离线自测（`rev-selftests.log`） | screenshot / sample_upload / gen_settings_fixture / screenshot_matrix / soak-selftest / fm1-smoke / inject snapshot 全 rc 0 |
+| 烧录（`rev-flash.log`） | `Hash of data verified` ×3；之后硬复位 + 30s 再跑场景 |
+| `seq.sh`（`rev-seq-stdout.log`、`rev-seq.transcript.log`、`rev-seq-fm1-orig.txt`、`rev-seq-*.png`） | **270 PASS / 0 FAIL**，rc 0。新增断言全过：③ 旧 STEP 页鼓格 TAP ⇒ `-> STEP drum step=0 lane=0 ERR blocked mask=0x0000`、不入队；④c 键盘模态——SEL+1 / 空格 / Sym+enter 十条 `KEY` 只回显不动作，`sel 3→3 playing=0`、仍 `companion`、`enqueued` 不变、草稿 `mask=0x08` 不变。收口：FM-1 鼓轨 + 四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨 == 写前捕获；LIVEHASH 入口==出口 `9A0B1FBD`。5 帧 PNG 的像素锚点全中 |
+| `seq.sh` 首跑（`rev-seq-run1-fail.transcript.log`） | 269/1：唯一 FAIL 是新加断言按 SEQUENCER 页口径写了 `step=1 lane=1`，旧 STEP 页回显 0 起——脚本期望错（固件回显正确），`2a8ad29` 改正后重跑即上一行 |
+| `sync.sh`（`rev-sync-stdout.log`、`rev-sync.transcript.log`、`rev-sync-fm1-orig.txt`、`rev-sync-*.png`） | 硬复位后 **147 PASS / 0 FAIL**，rc 0（3 段操作员待办 WAITING_OPERATOR，不计）。⑥ 新标签通过：`local_based 入口被拒、不入队（ADR-014 A.3）：enqueued 21→21`；⑨ FM-1 逐项还原 == 捕获；LIVEHASH 入口==出口 |
+| `sync.sh` 前两跑（见下「异常」） | 跑 1（紧接 `seq.sh` 同一次开机）146/1：`② 无超时/丢弃 timed_out=1`——计数是开机累计：该超时发生在 `seq.sh` ⑦ 还原的写请求里（`rev-seq.transcript.log` 末尾 `enqueued=316 … timed_out=1 retried=1 results_fail=0`，首试超时、重试成功），本场景内没有新的超时，⑥ 等其余全过；跑 2（干净开机）140/1：⑨ 还原中 `FM1 TRACKDUMP 0` 回 `ERR timeout`，**还原中断** |
+| FM-1 基线还原（`rev-fm1-restore.py`、`rev-fm1-restore-20261205-010228.log`） | 跑 2 中断后 FM-1 留有 8 项差异（T1 mute+P40、T3 电平 114、G0 89、G1 5、选中轨 0）；按 `rev-sync-run2-fm1-orig.txt` 用场景自己的 `sync_restore_fm1`（经执行端写参数，不写步）还原 ⇒ **0 项不符**；跑 3 的写前捕获头与 00:49 / 00:58 两份逐字相同（sel=2、T0 0/15、BPM 82、DRLVL 99、mix 64/104/104/99、mute/solo 0） |
+| `nav.sh`（`rev-nav-stdout.log`、`rev-nav.transcript.log`） | **565 PASS / 0 FAIL**，rc 0（与 Task 2–5 的读数同） |
+| `sound.sh`（`rev-sound-stdout.log`、`rev-sound.transcript.log`） | **424 PASS / 0 FAIL**，rc 0；LIVEHASH 入口==出口 `60105A82`（见下「工作工程」）。首次尝试被主机的工具时限在场景中途终止（不是场景失败）：`sound.sh` 不关 autosave，中途的编辑已落盘——见下 |
+| 截屏矩阵 `--pages seq`（`rev-matrix-seq-stdout.log`、`rev-matrix-seq-{default,drum}.png`、`rev-matrix-sheet-*.png`、`rev-matrix-seq.csv`） | **2 条目 / 15 锚点全中**，PNG 2/2 解码 1280×720、每条目后 LIVEHASH 不变、起点还原（选轨 / 步窗 / 页 / palette / autosave），rc 0；62 PASS / 0 FAIL |
+
+**异常与归因**：两次 FM-1 请求超时都不在本次改动的路径上（`results_fail` 全程 0，M1 的重读只在失败回执后触发；两次超时分别发生在 `seq.sh` ⑦ 还原的一条步写〔被 fm1_ctrl 重试救回〕与 sync ⑨ 的控制台只读 `FM1 TRACKDUMP`〔紧随预置还原触发的设备 RELOAD，控制台路径没有重试〕）。同一固件硬复位后跑 3 全绿。**未定性**：这是既有的时序脆弱（RELOAD 后立即读 + 工作壳初载并发），不是本次引入；按规则两次失败读数与还原证据均留档。若复现，应给控制台 `FM1` 读在 RELOAD 后加重试或延后——未登记 DI（证据不足）。
+
+**Tab5 工作工程**：`sound.sh` 第一次尝试被主机工具时限（900s）中途终止，场景自己的收口没有跑。它不关 autosave，当时的编辑（T0 引擎被选择器测试换成 10/PHYS）已落盘 ⇒ 之后的工作工程 LIVEHASH 从 `9A0B1FBD` 变成 `60105A82`（第二次 `sound.sh` 与矩阵都在新基线上自证入口==出口）。对照 Task 5 矩阵记录的起点（`9A0B1FBD` = T0 8/0、T1 0/0、T2 4/5、T3 0/0）把轨 0 设回 `ENG TRACK 0 8 0` ⇒ `LIVEHASH 9A0B1FBD`（整工程哈希逐位回到终止前的基线；`STORE STATS autosave_hash=9A0B1FBD` 已重新落盘）。读数：`rev-working-project-check-{1,2,3}.transcript.log`、`rev-console.py`（只读查询 + 这一条 `ENG TRACK`）。教训：长场景须用不禁用超时的后台任务跑完，中断后先核对 `LIVEHASH`。
+
+**未验证 / 留给后续**：PNG 只有像素探针，本会话无图像查看能力，人眼目检待做；M5 的 SEND ALL 部分失败（DI-86：两轨草稿、载荷池被占）与 M4 的「Sym+enter 后下一拍关闭对话框」只有 host/代码路径证据，没有设备复现用例（前者要制造池占用，后者被模态闸挡在前面）；M1 的失败回执重读需要制造一次失败回执（拔线 / 超时），未在设备上触发。
