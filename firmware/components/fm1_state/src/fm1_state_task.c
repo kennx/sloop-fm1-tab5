@@ -32,7 +32,9 @@
  * 步数据（5D-0 Task 4）：第二个 PSRAM 区 s_steps（fm1_state_steps_t，接口见 fm1_state.h）放**设备选中轨**的 64 步
  * + micro / fill / 锁表，每次整轨装载读 64 × TRACK_STEP 或 DRUM_STEP 读 + 3 个 extras（实测约 115ms，PING 不被
  * 饿死，不分批）。选中轨的真值 s_dev_sel 只来自 LIVE 回复、RELOAD push 的选中轨字节与 TRACK 的回执
- * （fm1_state_task_sel_echo）——不取快照的 live.sel，那是乐观值、HOLD 期间会先于设备变化。
+ * （fm1_state_task_sel_echo）——不取快照的 live.sel，那是乐观值、HOLD 期间会先于设备变化。TRACK 回执到过之后
+ *  （s_sel_seq 变了）才回来的那一份 LIVE / 初载回复带着旧选中轨：不拿它回退 s_dev_sel 与 live.sel，下一份回复
+ *  自然是新轨。
  * 何时重读（每轮 steps_service，全部请求在 s_load_mux 内、不持 s_mux）：
  *  - 整轨：步数据区无效 / 不是 s_dev_sel 这条轨（初载末尾的装载在 load_all 里）、RELOAD push、步 push 静默
  *    FM1_STATE_STEP_QUIET_MS 后的对账、他轨或越界的 STEP_CHANGED。失败 ⇒ 区失效 + LOAD_RETRY_MS 退避。
@@ -85,6 +87,7 @@ static TickType_t s_retry_at;
 static fm1_state_step_trig_t s_trig;
 static bool s_extras_req;         /* 待重读 extras（自源 LOCK_SET 之后）*/
 static uint8_t s_dev_sel;         /* 设备选中轨（真值来源见文件头）；SEL_UNKNOWN = 还没有 */
+static uint32_t s_sel_seq;        /* s_dev_sel 被 TRACK 回执改过的次数：在飞的 LIVE 回复带着旧选中轨，不拿它回退 */
 static bool s_self_reload;        /* 自源 RELOAD 标记 */
 static uint32_t s_self_reload_ms;
 static bool s_steps_retry;
@@ -154,7 +157,7 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     edp_track_mix_t mix[FM1_STATE_NTRK];
     edp_live_t live;
     uint8_t t, sel;
-    uint32_t push_seq, link_seq;
+    uint32_t push_seq, link_seq, sel_seq;
     bool upgrade;
     esp_err_t ret;
 
@@ -186,6 +189,7 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
     fm1_state_set_info(&s_state, &sinfo);
     push_seq = fm1_state_push_seq(&s_state);
     link_seq = s_link_seq;
+    sel_seq = s_sel_seq;
     sel = s_state.live.sel < FM1_STATE_NTRK ? s_state.live.sel : 0; /* 只在跳过 LIVE 时用（见文件头） */
     xSemaphoreGive(s_mux);
 
@@ -211,8 +215,9 @@ static esp_err_t load_all(fm1_state_load_step_t *step)
 
     xSemaphoreTake(s_mux, portMAX_DELAY);
     if (ret == ESP_OK) {
+        if (!upgrade && sel_seq != s_sel_seq) live.sel = s_dev_sel; /* 请求在飞期间来过 TRACK 回执：回复里的选中轨已过期 */
         bool ok = fm1_state_apply_dump(&s_state, &dump, sel);
-        if (!upgrade) s_dev_sel = sel; /* 步数据按设备选中轨装载 */
+        if (!upgrade) s_dev_sel = live.sel; /* 步数据按设备选中轨装载 */
         for (t = 0; t < FM1_STATE_NTRK; t++) {
             ok = fm1_state_apply_track_dump(&s_state, &td[t]) && ok;
         }
@@ -474,8 +479,15 @@ static void worker_task(void *arg)
         if (link && info_ok && valid) {
             if (!upgrade && (TickType_t)(now - last_live) >= live_period()) {
                 edp_live_t live;
+                uint32_t sel_seq;
+                xSemaphoreTake(s_mux, portMAX_DELAY);
+                sel_seq = s_sel_seq;
+                xSemaphoreGive(s_mux);
                 if (fm1_session_live_status(&live, REQUEST_TIMEOUT) == ESP_OK) {
                     xSemaphoreTake(s_mux, portMAX_DELAY);
+                    if (sel_seq != s_sel_seq && s_dev_sel < FM1_STATE_NTRK) {
+                        live.sel = s_dev_sel; /* 回复发出时还是旧轨：请求在飞期间 TRACK 回执已改选，不拿它回退 */
+                    }
                     fm1_state_apply_live(&s_state, &live);
                     if (live.sel < FM1_STATE_NTRK) s_dev_sel = live.sel;
                     xSemaphoreGive(s_mux);
@@ -663,7 +675,10 @@ void fm1_state_task_sel_echo(uint8_t track)
     TaskHandle_t task = lock_started_task();
 
     if (task == NULL) return;
-    if (track < FM1_STATE_NTRK) s_dev_sel = track;
+    if (track < FM1_STATE_NTRK) {
+        s_dev_sel = track;
+        s_sel_seq++; /* 在飞的 LIVE 轮询 / 初载回复带着旧选中轨：见 worker_task 与 load_all */
+    }
     xSemaphoreGive(s_mux);
     xTaskNotify(task, BIT_WAKE, eSetBits);
 }
