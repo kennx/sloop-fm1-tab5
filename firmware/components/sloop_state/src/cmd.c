@@ -1069,6 +1069,10 @@ static bool state_apply_impl(const edit_cmd_t *cmd, bool local_based)
             const edit_cmd_t expanded = companion_context(s, cmd);
             applied = ex.fn(&expanded, ex.user);
             if (applied && cmd_seq_taken_over(cmd->type)) s->seq_status = SEQ_STATUS_OK;
+        } else if (cmd_seq_taken_over(cmd->type)) {
+            /* local_based 入口（或没有执行端）：恒拒绝，没下发——音序命令照被接管的口径给出结果
+             * BLOCKED，上一次编辑留下的 OK 不得被当成这次的结果回显（旧 STEP 页鼓格 TAP 的 err=0）。 */
+            s->seq_status = SEQ_STATUS_BLOCKED;
         }
         to_local = false;
         s->edit_rejected = applied ? 0u : 1u;

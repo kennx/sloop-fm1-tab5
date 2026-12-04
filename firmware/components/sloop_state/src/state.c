@@ -116,7 +116,9 @@ void state_refresh_sys_locked(void)
 /* 5B-3：FM-1 链路投影（调用方持 state_lock）。provider 由 main.c 注册，内部只做三个只读接口
  * 的结构体拷贝（spinlock、无阻塞），锁序恒为 state mutex → usb spinlock 一个方向。未注册 ⇒
  * 全零。只在 state_sync_from_engine 的写回里调（每拍一次），整份刷新（state_refresh_locked）
- * 不动它：链路数据不是引擎真值。 */
+ * 不动它：链路数据不是引擎真值。
+ * 5D-1a：provider 还经 out->seq_status_rc 交付回执的设备侧结果（fm1_ctrl 的回执回调不得取状态锁）：
+ * 调用后写进 seq_status 并清零，投影里不留。 */
 static void (*s_link_provider)(state_link_t *out);
 
 static void state_refresh_link_locked(void)
@@ -124,6 +126,10 @@ static void state_refresh_link_locked(void)
     if (s_link_provider != NULL) {
         s_link_provider(&s_state.link);
         s_state.link.valid = true;
+        if (s_state.link.seq_status_rc != 0u) {
+            s_state.seq_status = s_state.link.seq_status_rc;
+            s_state.link.seq_status_rc = 0u;
+        }
     } else {
         memset(&s_state.link, 0, sizeof s_state.link);
     }

@@ -320,9 +320,11 @@ typedef enum {
  *   - CMD_FILL_STEP    a = 焦点轨、b = 聚焦步的绝对步号（焦点不在窗口内 ⇒ a = 0xFF，执行端拒绝）；
  *   - CMD_LOCK_FOCUS   a = 焦点轨、b = 绝对步号、n = last_param.id、v = 1 加锁 / 0 解锁（没有可锁的参数 ⇒ a = 0xFF）。
  *  被接管的音序命令（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE / SET_MICRO / SET_FILL / FILL_STEP /
- *  LOCK_* / PATTERN）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID）。
+ *  LOCK_* / PATTERN）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
+ *  回执回调经 state_link_t.seq_status_rc 在下一拍 sync 交付，见该字段）。
  *  以**本地引擎快照**为底做读-改-写的入口（旧 STEP / TRANSPORT 页与 STEP 页键盘，5D-1b 退役前）须走
- *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备。
+ *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备；联动下恒拒绝并把
+ *  seq_status 写成 BLOCKED（= 没下发——上一次编辑留下的 OK 不得被当成这次的结果回显）。
  */
 typedef struct {
     edit_cmd_type_t type;
@@ -444,6 +446,11 @@ typedef struct {
     bool watch_on;
     bool snap_valid, snap_stale;
     uint32_t queue_len, enqueued, acked, timed_out, dropped, dropped_on_disconnect;
+    /* 回执交付缝（5D-1a 评审 I1）：锁写的设备侧结果（app_seq_status_t；0 = 没有）由 provider 写在这里，
+     * 状态层在 provider 返回后写进 seq_status 并清零——fm1_ctrl 的回执回调持它自己的互斥量、不得取状态锁
+     * （执行端的锁序是 state → fm1_ctrl，反向取会成环），只能经这条每拍、已在状态锁内的缝交付。
+     * 投影里不留它（UI DEVICE / state_get_copy 看到的是 0）。 */
+    uint8_t seq_status_rc;
 } state_link_t;
 
 /* 执行端模式（ADR-014）：LOCAL = 编辑写本地引擎（默认，开机态）；COMPANION = 编辑交给执行端
@@ -584,7 +591,8 @@ void state_init(void);
 bool state_apply(const edit_cmd_t *cmd);
 /* 以本地引擎快照为底的读-改-写入口（5D-1a；旧 STEP / TRANSPORT 页与 STEP 页键盘的步编辑，5D-1b 退役前）：
  * 这些页先读 state_get_copy 的本地步再改再写，联动下读到的是冻结的本地步——拿去下发就会用本地数据覆盖设备。
- * 所以联动模式下恒拒绝（与执行端无映射同一出口：edit_rejected 置位、seq_status 不动、本地不写、回 false）；
+ * 所以联动模式下恒拒绝（与执行端无映射同一出口：edit_rejected 置位、本地不写、回 false）；音序命令另把
+ * seq_status 写成 BLOCKED（被接管的命令才有「结果」：上一次编辑的 OK 不能留给这次回显），其余命令不动它；
  * LOCAL 下与 state_apply 完全相同。走 view 步读口（设备步为底）的 Sequencer 页用 state_apply。 */
 bool state_apply_local_based(const edit_cmd_t *cmd);
 /* 从执行端拉取快照并合并（UI 定时器 30–60ms 调用）。 */
