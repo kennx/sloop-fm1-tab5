@@ -12543,11 +12543,14 @@ def sync_pick(s: Session, row: int, index: int, pattern: str, label: str) -> Non
     sound_pick_tap(s, index, pattern, label)
 
 
-def fm1_capture(s: Session, path: Path) -> dict:
+def fm1_capture(s: Session, path: Path, steps: bool = False) -> dict:
     """写前捕获（spec §5 硬规则）：只读命令逐条落盘到 path（每条带时间戳 + 原始回显，只增不改）——`FM1 STATUS` /
     `FM1 INFO`（版本·协议·维数）/ `SYNC SNAP` / `SYNC LIVE`（选中轨·mute·solo）/ `FM1 TRACKDUMP 0..3`（引擎·预置 +
     71 参数 × 4）/ `FM1 TRACKMIX 0..3` / `FM1 GET 1 0..49`（全局 50）/ `FM1 GET 0 0..70`（选中轨参数 71）。
-    返回解析后的 dict（`td` / `mix` / `g` / `scope0` / `live` / `sel` / `path`）。"""
+    steps=True（5D-1a：场景会写步数据）另加 `FM1 STEPDUMP 0..3`（四轨各 64 步 + micro / fill / 锁的直接读数）、
+    `SYNC STEPS 0..63` / `SYNC MICRO` / `SYNC FILL` / `SYNC LOCKS`（Tab5 侧步数据区）与 `SYNC DRAFT`，返回 dict 多一个
+    `dump`（轨号 → fm1_stepdump 的解析结果）。返回解析后的 dict（`td` / `mix` / `g` / `scope0` / `live` / `sel` /
+    `path` [/ `dump`]）。"""
     recs = []
 
     def cmd(line: str) -> str:
@@ -12565,11 +12568,23 @@ def fm1_capture(s: Session, path: Path) -> dict:
     mix = [_fm1_trackmix_parse(cmd(f"FM1 TRACKMIX {k}"), k) for k in range(4)]
     g = [_fm1_get_parse(cmd(f"FM1 GET 1 {i}"), 1, i) for i in range(50)]
     scope0 = [_fm1_get_parse(cmd(f"FM1 GET 0 {i}"), 0, i) for i in range(71)]
+    dump = {}
+    if steps:
+        dump = {k: fm1_stepdump_parse(cmd(f"FM1 STEPDUMP {k}"), k) for k in range(4)}
+        for i in range(64):
+            cmd(f"SYNC STEPS {i}")
+        cmd("SYNC MICRO")
+        cmd("SYNC FILL")
+        cmd("SYNC LOCKS")
+        cmd("SYNC DRAFT")
     path.write_text(f"# FM-1 original capture (READ ONLY) before the first write of scenario sync, started={s.stamp}\n"
                     f"# selected track={live['sel']} T0 engine={td[0]['engine']} preset={td[0]['preset']} "
                     f"BPM={g[0]} DRLVL={g[25]} mix={mix} mutes=0x{live['mutes']:X} solos=0x{live['solos']:X}\n"
                     + "\n".join(recs))
-    return {"td": td, "mix": mix, "g": g, "scope0": scope0, "live": live, "sel": live["sel"], "path": path}
+    out = {"td": td, "mix": mix, "g": g, "scope0": scope0, "live": live, "sel": live["sel"], "path": path}
+    if steps:
+        out["dump"] = dump
+    return out
 
 
 def fm1_diff(s: Session, orig: dict) -> list:
@@ -12596,6 +12611,164 @@ def fm1_diff(s: Session, orig: dict) -> list:
         bad += sbad
     else:
         bad.append(f"LIVE sel={lv['sel']}≠{orig['sel']}（选中轨参数不可比）")
+    return bad
+
+
+# ---- 5D-1a：步数据的直接读数、比对与经执行端还原 --------------------------------------------------------------------------------
+RE_FM1_DUMP_HDR = re.compile(r"^FM1 STEPDUMP track=(\d) kind=(\w+)\r?$", re.M)
+RE_FM1_DUMP_OK = re.compile(r"^FM1 STEPDUMP track=(\d) ok\r?$", re.M)
+
+
+def _pack2(values: list) -> int:
+    """逐 lane / 音符的 2 bit 值 → 32 位打包值（第 l 个在位 2l..2l+1；`SEQ APPLY DSTEP` 的 lvl32 / rat32）。"""
+    return sum((v & 3) << (2 * l) for l, v in enumerate(values))
+
+
+def _fm1_dump_steps(text: str) -> list:
+    drum = [dict(idx=int(m[0]), on=int(m[1], 16), lvl=[int(x) for x in m[2].split(",")], rat=[int(x) for x in m[3].split(",")])
+            for m in re.findall(r"^FM1 STEPDUMP track=\d idx=(\d+) on=0x([0-9A-F]{4}) lvl=([\d,]+) rat=([\d,]+)\r?$", text, re.M)]
+    synth = [dict(idx=int(m[0]), n=int(m[1]), note=[int(x) for x in m[2].split(",")], time=int(m[3]), flags=int(m[4]),
+                  vel=int(m[5]), lvl=[int(x) for x in m[6].split(",")], rat=[int(x) for x in m[7].split(",")])
+             for m in re.findall(r"^FM1 STEPDUMP track=\d idx=(\d+) n=(\d+) note=([\d,]+) time=(\d+) flags=(\d+) "
+                                 r"vel=(\d+) lvl=([\d,]+) rat=([\d,]+)\r?$", text, re.M)]
+    return drum if drum else synth
+
+
+def fm1_stepdump_parse(text: str, k: int) -> dict:
+    """解析 `FM1 STEPDUMP <k>` 的回显：`{track, drum, steps[64], micro[64], fill[64], locks[(step, param, val)]}`；
+    鼓轨的 step = `{idx, on, lvl[16], rat[16]}`，合成轨 = `{idx, n, note[4], time, flags, vel, lvl[4], rat[4]}`。"""
+    head = RE_FM1_DUMP_HDR.search(text)
+    if head is None or int(head.group(1)) != k or RE_FM1_DUMP_OK.search(text) is None:
+        raise InjectError(f"FM1 STEPDUMP {k} 回显异常或不完整：{text.strip()[-200:]!r}")
+    micro = re.search(rf"^FM1 STEPDUMP track={k} micro=((-?\d+,)*-?\d+)\r?$", text, re.M)
+    fill = re.search(rf"^FM1 STEPDUMP track={k} fill=((\d+,)*\d+)\r?$", text, re.M)
+    nlocks = re.search(rf"^FM1 STEPDUMP track={k} locks n=(\d+)\r?$", text, re.M)
+    if micro is None or fill is None or nlocks is None:
+        raise InjectError(f"FM1 STEPDUMP {k} 缺 micro / fill / locks 行：{text.strip()[-200:]!r}")
+    locks = [(int(a), int(b), int(c)) for a, b, c in
+             re.findall(rf"^FM1 STEPDUMP track={k} lock \d+ step=(\d+) param=(\d+) val=(-?\d+)\r?$", text, re.M)]
+    steps = _fm1_dump_steps(text)
+    mv = [int(x) for x in micro.group(1).split(",")]
+    fv = [int(x) for x in fill.group(1).split(",")]
+    if len(steps) != 64 or len(mv) != 64 or len(fv) != 64 or len(locks) != int(nlocks.group(1)):
+        raise InjectError(f"FM1 STEPDUMP {k} 行数不全：steps={len(steps)} micro={len(mv)} fill={len(fv)} "
+                          f"locks={len(locks)}/{nlocks.group(1)}")
+    return {"track": k, "drum": head.group(2) == "drum", "steps": steps, "micro": mv, "fill": fv, "locks": locks}
+
+
+def fm1_stepdump(s: Session, k: int) -> dict:
+    """`FM1 STEPDUMP <k>`（只读；≈67 次请求）：FM-1 上轨 k 的 64 步 + micro / fill / 锁的直接读数。"""
+    s.cmd(f"FM1 STEPDUMP {k}", timeout=10.0)
+    return fm1_stepdump_parse(s.last, k)
+
+
+def fm1_drum_step(s: Session, idx: int) -> dict:
+    """`FM1 DRUMSTEP <idx>`（只读）：`{idx, on, lvl[16], rat[16]}`。"""
+    s.cmd(f"FM1 DRUMSTEP {idx}")
+    d = _fm1_dump_steps(re.sub(r"^FM1 DRUMSTEP ", "FM1 STEPDUMP track=0 ", s.last, flags=re.M))
+    if len(d) != 1 or d[0]["idx"] != idx:
+        raise InjectError(f"FM1 DRUMSTEP {idx} 回显异常：{s.last.strip()[-160:]!r}")
+    return d[0]
+
+
+def fm1_stepdump_diff(a: dict, b: dict) -> list:
+    """两份 fm1_stepdump 结果逐项比对（64 步的每个字段 + micro 64 + fill 64 + 锁表）；返回不符项（空 = 一致）。"""
+    bad = []
+    for i, (x, y) in enumerate(zip(a["steps"], b["steps"])):
+        for f in x:
+            if x[f] != y.get(f):
+                bad.append(f"T{a['track']} step {i} {f} {y.get(f)}≠{x[f]}")
+    for f in ("micro", "fill"):
+        d = [f"T{a['track']} {f}[{i}] {y}≠{x}" for i, (x, y) in enumerate(zip(a[f], b[f])) if x != y]
+        bad += d
+    if sorted(map(tuple, a["locks"])) != sorted(map(tuple, b["locks"])):
+        bad.append(f"T{a['track']} locks {sorted(map(tuple, b['locks']))}≠{sorted(map(tuple, a['locks']))}")
+    return bad
+
+
+def sync_draft(s: Session) -> dict:
+    """`SYNC DRAFT`（只读）：`{late, mask, tracks: [有草稿的轨]}`。"""
+    s.cmd("SYNC DRAFT")
+    m = re.search(r"^SYNC DRAFT late=(\d) mask=0x([0-9A-F]{2}) sel=(\d)", s.last, re.M)
+    if m is None:
+        raise InjectError(f"SYNC DRAFT 回显异常：{s.last.strip()[-160:]!r}")
+    return {"late": int(m.group(1)), "mask": int(m.group(2), 16), "sel": int(m.group(3)),
+            "tracks": [int(t) for t in re.findall(r"^SYNC DRAFT T(\d) track=", s.last, re.M)]}
+
+
+def _sync_step_line(text: str, prefix: str) -> str:
+    """`SYNC STEPS idx=… <步字段> micro=… fill=…` / `SYNC DRAFT idx=… …` 的那一行 → 去掉尾部的 micro / fill（属于
+    extras，另行比对）并换成 STEPDUMP 的前缀，交给 _fm1_dump_steps 解析。回显末尾是提示符 `sloop> `，所以按前缀取行
+    而不是取最后一行。"""
+    line = next((l for l in text.splitlines() if l.startswith(prefix + "idx=")), "")
+    body = re.sub(r" micro=-?\d+ fill=\d+$", "", line)
+    return re.sub(r"^" + re.escape(prefix), "FM1 STEPDUMP track=0 ", body)
+
+
+def fm1_steps_equal_source(s: Session, k: int, dump: dict, label: str, ok, fail) -> None:
+    """Tab5 侧步数据区（`SYNC STEPS <idx>` 逐字段）== FM-1 直接读数（fm1_stepdump）——64 步全比。"""
+    bad = []
+    for i in range(64):
+        s.cmd(f"SYNC STEPS {i}")
+        src = _fm1_dump_steps(_sync_step_line(s.last, "SYNC STEPS "))
+        if not src:
+            bad.append(f"step {i}: SYNC STEPS 无步行")
+            continue
+        x, y = dump["steps"][i], src[0]
+        for f in x:
+            if x[f] != y.get(f):
+                bad.append(f"step {i} {f} src={y.get(f)}≠fm1={x[f]}")
+    (ok if not bad else fail)(f"{label}：`SYNC STEPS` 64 步 == `FM1 STEPDUMP {k}`" + ("" if not bad else f" 不符 {bad[:6]}"))
+
+
+def fm1_restore_steps(s: Session, want: dict, label: str) -> list:
+    """经 companion 执行端把**鼓轨**（FM-1 的轨 3；本脚本的步写只碰它）还原成写前捕获 want（fm1_stepdump 的结果）并核对：
+    须已在 COMPANION、Now（有草稿先丢弃）、FM-1 选中轨 = 3（`SEQ APPLY DSTEP` 的读-改-写以设备步为底）。
+    逐条 `SEQ APPLY DSTEP / MICRO / FILL / LOCK / LOCKDEL`（每条一条写请求），再 `FM1 STEPDUMP 3` 与捕获逐项比对。
+    返回不符项（空 = 已一致）。合成轨场景不改，不在此还原（由调用方核对）。"""
+    def cur() -> dict:
+        return fm1_stepdump(s, 3)
+
+    def apply(line: str) -> bool:
+        s.cmd(line)
+        return re.search(r"^SEQ APPLY \S+ applied=1 ", s.last, re.M) is not None
+
+    bad: list = []
+    d = cur()
+    diff = fm1_stepdump_diff(want, d)
+    if not diff:
+        return []
+    s.ser.note(f"{label}: 鼓轨步数据还原开始（与捕获不符 {len(diff)} 项：{diff[:4]}…）")
+    if sync_mode(s)["mode"] != "companion":
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", f"{label}：还原前进入 COMPANION")
+    if sync_draft(s)["late"]:
+        apply("SEQ APPLY MODE 2")
+    if sync_live(s)["sel"] != 3:
+        sync_device_select(s, 3)
+    n = 0
+    for i, (x, y) in enumerate(zip(want["steps"], d["steps"])):
+        if x != y:
+            apply(f"SEQ APPLY DSTEP {i} {x['on']} {_pack2(x['lvl'])} {_pack2(x['rat'])}")
+            n += 1
+    for i, (x, y) in enumerate(zip(want["micro"], d["micro"])):
+        if x != y:
+            apply(f"SEQ APPLY MICRO 3 {i} {x}")
+            n += 1
+    for i, (x, y) in enumerate(zip(want["fill"], d["fill"])):
+        if x != y:
+            apply(f"SEQ APPLY FILL 3 {i} {x}")
+            n += 1
+    for lock in sorted(set(map(tuple, d["locks"])) - set(map(tuple, want["locks"]))):
+        apply(f"SEQ APPLY LOCKDEL 3 {lock[0]} {lock[1]}")
+        n += 1
+    for lock in sorted(set(map(tuple, want["locks"])) - set(map(tuple, d["locks"]))):
+        apply(f"SEQ APPLY LOCK 3 {lock[0]} {lock[1]} {lock[2]}")
+        n += 1
+    sync_wait_queue(s, timeout=30.0)
+    time.sleep(0.5)
+    s.ser.note(f"{label}: 已发 {n} 条还原写请求")
+    bad = fm1_stepdump_diff(want, cur())
     return bad
 
 
