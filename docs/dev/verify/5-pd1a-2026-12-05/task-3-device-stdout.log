@@ -1,0 +1,154 @@
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [读数] 入口：页 play、选中轨 3、autosave=1、LIVEHASH=B9C94F61
+  [PASS] ⓪ 工作工程快照 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] ⓪ UI seq
+  [读数] 鼓轨入口 LEN 16；入口有击打的步：[]
+  [PASS] ⓪ 鼓轨入口 LEN=16（本脚本的坐标按 LEN 16 推导）
+  [PASS] ⓪ 步 1 入口为空（脚本假定）
+  [PASS] ⓪ 步 2 入口为空（脚本假定）
+  [PASS] ⓪ 步 3 入口为空（脚本假定）
+  [PASS] ⓪ 步 4 入口为空（脚本假定）
+  [PASS] ⓪ 步 5 入口为空（脚本假定）
+  [PASS] ⓪ 步 6 入口为空（脚本假定）
+  [PASS] ⓪ 步 7 入口为空（脚本假定）
+  [PASS] ⓪ 步 16 入口为空（脚本假定）
+  [PASS] ⓪ 步 21 入口为空（脚本假定）
+  [PASS] ⓪ 步 31 入口为空（脚本假定）
+  [PASS] ① TAP 格 (S1, KICK) ⇒ 开
+  [PASS] ① 真值 SEQ DSTEP 0：on=0001 lvl(KICK)=0 rat=0
+  [PASS] ① STATE SNAP seq_status=1 (OK)
+  [PASS] ① 再点 ⇒ 关
+  [PASS] ① 真值：步 1 关
+  [PASS] ① ① 第三点 ⇒ 开（留在开）
+  [PASS] ② UI CLICK 格 (S2, KICK)
+  [PASS] ② 真值：S2 KICK 开
+  [PASS] ② 再点 ⇒ 关
+  [PASS] ③ TAP 表头步 4 ⇒ 选中步
+  [PASS] ③ TAP lane 名 SNARE ⇒ 选中 lane
+  [PASS] ③ 表头 / lane 名不写引擎
+  [PASS] ③ ↓ ⇒ lane CLAP（光标提示）
+  [PASS] KEY 0x4B up
+  [PASS] ③ ENTER ⇒ 光标格开
+  [PASS] KEY 0x3D up
+  [PASS] ③ 真值 SEQ DSTEP 3：on=0008（期望 0008 = CLAP）
+  [PASS] ③ ↑ ⇒ lane SNARE
+  [PASS] KEY 0x3B up
+  [PASS] ③ ENTER ⇒ SNARE 开
+  [PASS] KEY 0x3D up
+  [PASS] ③ ENTER ⇒ SNARE 关
+  [PASS] KEY 0x3D up
+  [PASS] ③ 真值：步 4 on=0008（只有 CLAP）
+  [PASS] ③ ← ⇒ 步 3
+  [PASS] KEY 0x4A up
+  [PASS] ③ → ⇒ 步 4
+  [PASS] KEY 0x4C up
+  [PASS] ③ ← 环绕：STEP 3 SNARE OFF
+  [PASS] KEY 0x4A up
+  [PASS] ③ ← 环绕：STEP 2 SNARE OFF
+  [PASS] KEY 0x4A up
+  [PASS] ③ ← 环绕：STEP 1 SNARE OFF
+  [PASS] KEY 0x4A up
+  [PASS] ③ ← 环绕：STEP 16 SNARE OFF
+  [PASS] KEY 0x4A up
+  [PASS] ③ ↑ ⇒ lane KICK2
+  [PASS] KEY 0x3B up
+  [PASS] ③ ↑ ⇒ lane KICK
+  [PASS] KEY 0x3B up
+  [PASS] ③ ↑ 从 lane 0 环绕到 BELL
+  [PASS] KEY 0x3B up
+  [PASS] ④ 长按 (S5, HAT) 拖到 (S7, HAT)
+  [PASS] ④ 真值 SEQ DSTEP 4：HAT on=1 lvl=0
+  [PASS] ④ 真值 SEQ DSTEP 5：HAT on=1 lvl=0
+  [PASS] ④ 真值 SEQ DSTEP 6：HAT on=1 lvl=0
+  [PASS] ④ 终点格 (S8) 未进入 ⇒ 不写
+  [PASS] ④ 长按 (S8) 回拖到 (S6)
+  [PASS] ④ 回拖：S6/S7 保持 on、S8 置 on（拖画不擦）
+  [PASS] ⑤ 长按 (S5, HAT) 上拖 30px
+  [PASS] ⑤ 真值：NORM 上拖 30 ⇒ HARD（lvl=3）
+  [PASS] ⑤ 长按下拖 60px
+  [PASS] ⑤ 真值：HARD 下拖 60 ⇒ SOFT（lvl=2）
+  [PASS] ⑤ 长按下拖 30px
+  [PASS] ⑤ 真值：SOFT 下拖 30 ⇒ GHOST（lvl=1）
+  [PASS] ⑤ GHOST 再下拖 90px（钳在 GHOST）
+  [PASS] ⑤ 真值：GHOST 下拖 ⇒ 仍 GHOST（钳位）
+  [PASS] ⑤ 上拖 10px（不足一档）
+  [PASS] ⑤ 真值：不足 30px 不换档
+  [PASS] ⑤ 上拖 90px
+  [PASS] ⑤ 真值：GHOST 上拖 90 ⇒ HARD（lvl=3）
+  [PASS] ⑤ 力度拖动不动 on/rat：on=0010 rat=0
+  [PASS] ⑤ (S6, HAT) 下拖 60 ⇒ GHOST
+  [PASS] ⑤ (S7, HAT) 下拖 30 ⇒ SOFT
+  [PASS] ⑤ 截屏前真值 S5/S6/S7 HAT lvl = [3, 1, 2]（期望 HARD/GHOST/SOFT）
+  [PASS] ⑥ 长按亮格 (S5, HAT) 600ms 不动
+  [PASS] ⑥ 长按空格 (S9, OPEN) 600ms 不动（拖画首格置 on）
+  [PASS] ⑥ 长按不动：亮格不变、空格只有首格置 on（变化步 [9]）
+  [PASS] ⑦ 再点 S1 ⇒ 关
+  [PASS] ⑦ TAP 表头步 4
+  [PASS] ⑦ TAP lane SNARE
+  [fw] SCR
+  [fw] I (47416) sloop_console: SCR: 传输前 PSRAM 剩余 27888516 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] firmware/build/verify/inject-5d1a-task3-5d1a-task3-taps.png  (1280x720 rgb565)
+  [PASS] ⑦ S8 HAT NORM 亮格（轨色 80%）: (544,319) 实测 (184,88,24) ≈ 期望 (184,88,24)（容差 16）
+  [PASS] ⑦ S1 KICK 已关 = 组底色: (96,183) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ⑦ S3 KICK 空格 = 组底色: (224,183) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ⑦ S5 HAT HARD 亮格（轨色 100%）: (352,319) 实测 (224,104,24) ≈ 期望 (224,104,24)（容差 16）
+  [PASS] ⑦ 表头步 4 = 选中底: (264,142) 实测 (40,52,64) ≈ 期望 (40,52,64)（容差 8）
+  [PASS] ⑦ 表头步 1 = 普通组底: (72,142) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 8）
+  [PASS] ⑦ 光标描边（S4 × SNARE，格上缘 2px 白）: (288,235) 实测 (240,244,248) ≈ 期望 (240,244,248)（容差 16）
+  [PASS] ⑦ 非光标亮格上缘 = 格间缝（页面底）: (160,167) 实测 (24,32,32) ≈ 期望 (16,20,24)（容差 16）
+  [PASS] ⑦ 状态行提示文字（UI_TEXT 墨点）: 区域 (900, 90, 1264, 122) 内 (240, 244, 248)±16 像素 342（阈值 ≥40）
+  [PASS] ⑦ 状态行错误色像素 0（期望 0）
+  [PASS] ⑧ LEN ×2
+  [PASS] ⑧ LEN ×2 ⇒ 64
+  [PASS] ⑧ 鼓轨 LEN 64
+  [PASS] ⑧ 普通拖动（长按前）1100→260
+  [PASS] ⑧ 普通拖动只滚屏：64 步逐字节不变
+  [PASS] ⑧ 滚动后 TAP (504,251) ⇒ 步 21 SNARE（命中含滚动偏移）
+  [PASS] ⑧ 真值 SEQ DSTEP 20：on=0014（期望 0014）
+  [PASS] ⑧ 滚动态下只改了步 21（变化步 [21]）
+  [PASS] ⑧ 拖回最左
+  [PASS] ⑧ TAP 表头步 1（滚回 0 后 x=96 ⇒ 列 0）
+  [PASS] ⑧ 表头 TAP 不写引擎
+  [PASS] ⑧ → ×19（光标到步 20，列右缘 1280 超出视口）回显 19/19
+  [PASS] ⑧ 光标滚进视口后 x=96 ⇒ 步 2（滚动 64px）
+  [PASS] ⑧ 真值：步 2 KICK 开、步 1 未动（没滚的话点到的是步 1）
+  [PASS] ⑨ 拖回最左（滚 64 → 0）
+  [PASS] ⑨ LEN ÷2
+  [PASS] ⑨ LEN ÷2 ⇒ 16
+  [PASS] ⑨ 鼓轨 LEN 回 16
+  [PASS] ⑨ 拖回最左
+  [PASS] ⑨ LEN 16、滚动 0：x=96 ⇒ 表头步 1
+  [fw] SCR
+  [fw] I (86076) sloop_console: SCR: 传输前 PSRAM 剩余 27888516 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] firmware/build/verify/inject-5d1a-task3-5d1a-task3-levels.png  (1280x720 rgb565)
+  [PASS] ⑨ S5 HAT HARD: (352,319) 实测 (224,104,24) ≈ 期望 (224,104,24)（容差 16）
+  [PASS] ⑨ S6 HAT GHOST（40%）: (416,319) 实测 (96,52,24) ≈ 期望 (104,61,29)（容差 16）
+  [PASS] ⑨ S7 HAT SOFT（60%）: (480,319) 实测 (136,68,24) ≈ 期望 (144,75,27)（容差 16）
+  [PASS] ⑨ S8 HAT NORM: (544,319) 实测 (184,88,24) ≈ 期望 (184,88,24)（容差 16）
+  [读数] FM-1 选中轨 T3（COMPANION 下 SEQ 页显示的是它）
+  [PASS] ⑩ SYNC MODE companion
+  [PASS] SYNC MODE companion ⇒ {'mode': 'companion', 'valid': 1, 'stale': 0, 'queue': 0}
+  [PASS] ⑩ COMPANION（FM-1 在合成轨）TAP 格 ⇒ miss
+  [PASS] ⑩ COMPANION UI CLICK 格（物理触摸链）
+  [PASS] ⑩ COMPANION：本地 64 步逐字节不变
+  [PASS] ⑩ COMPANION ENTER ⇒ 拒绝提示
+  [PASS] KEY 0x3D up
+  [PASS] ⑩ COMPANION 长按格
+  [PASS] ⑩ COMPANION 长按拖动
+  [PASS] ⑩ COMPANION：TAP / CLICK / ENTER / 长按 / 长按拖动后本地 64 步不变
+  [PASS] ⑩ SYNC STATS enqueued 0 == 0（没有向 FM-1 入队）
+  [PASS] ⑩ FM1 EVENTS changed/reload/step_changed {'total': 0, 'changed': 0, 'reload': 0, 'step_changed': 0, 'track_changed': 0, 'timeouts': 0, 'stray': 0, 'last': None} → {'total': 0, 'changed': 0, 'reload': 0, 'step_changed': 0, 'track_changed': 0, 'timeouts': 0, 'stray': 0, 'last': None}
+  [fw] SCR
+  [fw] I (137396) sloop_console: SCR: 传输前 PSRAM 剩余 27888516 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] firmware/build/verify/inject-5d1a-task3-5d1a-task3-companion.png  (1280x720 rgb565)
+  [PASS] ⑩ SYNC MODE local
+  [PASS] ⑩ FM-1 事后逐项核对 == 事前捕获
+  [PASS] 收口 收口 LOAD 3（工作工程快照）
+  [PASS] 收口 收口后 LIVEHASH B9C94F61 == 入口 B9C94F61（工作工程逐位还原）
+  [PASS] 收口 收口擦诊断槽 3
+  [PASS] 收口：回入口页
+  [PASS] 收口：autosave 回入口开关
+[PASS] task3: 138 PASS / 0 FAIL

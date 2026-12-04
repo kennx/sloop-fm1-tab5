@@ -1,0 +1,16 @@
+reset rc=0
+sound rc=0 secs=527
+seq rc=1 secs=201
+mixer rc=0 secs=102
+device rc=0 secs=41
+sync rc=1 secs=205
+nav rc=0 secs=420
+params rc=0 secs=318
+store rc=0 secs=461
+song rc=1 secs=190
+sys rc=0 secs=656
+sequence rc=0 secs=169
+synth rc=0 secs=207
+step_edit rc=0 secs=213
+transport rc=0 secs=132
+DONE

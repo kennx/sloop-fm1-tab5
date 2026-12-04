@@ -18,6 +18,9 @@
  *    sloop_core_desc_track_live（上游 track_desc），COMPANION 下 P_E0..P_E7 按**设备该轨的引擎**取
  *    （本地引擎可能不同，锁定规则与标签都要跟设备），鼓轨 P_E0 = kit。TP[]/INSERT/ENV SYNC 的标签仍取
  *    本地轨的 ITYPE/ESYNC（已知近似，见 docs/dev/reference/firmware-map.md）。
+ *  - 步数据读口（sloop_ui_step 等，文末）：LOCAL 转调本地 seq 的单步读口（合成 sloop_core_read_step /
+ *    鼓 sloop_seq_read_dstep；鼓轨 micro/fill 与 LEN 取 16 列窗口快照），COMPANION 取 fm1_state 的
+ *    步数据区（只有设备选中轨有数据）。
  *
  * 快照副本放 PSRAM 静态区（≈0.8KB，不占 LVGL / input 任务栈），由本文件的互斥串行化（LVGL 定时器的每拍
  * 视图、input 任务的键盘调值、console 的注入读都会进来）。锁序：调用方可能持 LVGL 锁 / input 互斥，本文件
@@ -61,3 +64,55 @@ uint8_t sloop_ui_track_level(uint8_t track);
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 /* 轨道参数描述符（文件头）。out 为 NULL 时只判有无。 */
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out);
+
+/* ---- 步数据读口（5D-1a Task 1）----------------------------------------------------------------------------------------
+ * 音序页按**绝对步号 0..63** 读（不用 sloop_state 的 16 列步窗；旧 STEP 页的窗口投影不受影响）。
+ *  - LOCAL：本地引擎真值（合成轨 0..2 / 鼓轨 3，四轨都可读；诊断冻结期间读到全零 / 0 条锁）。
+ *  - COMPANION：fm1_state 的步数据区——**只有设备选中轨**（= sloop_ui_selected_track()）有数据：
+ *    其它轨一律回 false / 0；选轨后约 80–240 ms 的装载期内选中轨同样回 false（sloop_ui_steps_valid
+ *    可先判）。设备快照不可用（未连接 / 初载失败，见 sloop_ui_view_stale）⇒ 全部回 false / 0。
+ * 所有读口：越界（track ≥ 4、idx ≥ 64、空指针）回 false 且不动 *out；COMPANION 下内部取 fm1_state
+ * 的互斥（本文件的锁序不变）。锁值在 COMPANION 下是协议 v14 线上值（本地是参数原值）。
+ * Late 下有草稿的轨：sloop_ui_step / sloop_ui_steps 优先返回草稿（见文末「Now / Late 与草稿」）。 */
+#define SLOOP_UI_NSTEP 64u      /* 步数（上游 NSTEP = 设备 INFO nstep） */
+#define SLOOP_UI_LANES 16u      /* 鼓轨的 lane 数 */
+#define SLOOP_UI_FILL_BYTES 16u /* 64 步 × 2 bit：步 i 在字节 i/4 的位 2*(i%4)..+1（原值 0..3，3 按 NORM 播） */
+#define SLOOP_UI_NLOCK 24u      /* 每轨参数锁槽（上游 NLOCK） */
+_Static_assert(SLOOP_UI_FILL_BYTES * 4u == SLOOP_UI_NSTEP, "fill 位图维数与步数不同步");
+
+/* 一步的统一形状（合成 / 鼓联合体；10 字节）。lvl / rat 每音符（lane）2 bit：
+ * lvl 0 NORM / 1 GHOST / 2 SOFT / 3 HARD；rat = 连击 x1..x4 − 1。
+ *  - synth：n、note[4]、time（0 NOTE / 1 TIE / 2 REST）、flags（1 accent / 2 slide）、vel（0..127）、
+ *    lvl / rat（音符 k 在位 2k..2k+1）——「有音」= n > 0 且 time == NOTE（state_step_is_on）。
+ *  - drum：on 的 bit l = lane l 开着；lvl[l]/rat[l] = 字节 l/4 的位 2(l%4)..+1。 */
+typedef struct {
+    union {
+        struct {
+            uint8_t n, note[4], time, flags, vel, lvl, rat;
+        } synth;
+        struct {
+            uint16_t on;
+            uint8_t lvl[4], rat[4];
+        } drum;
+    };
+} sloop_ui_step_t;
+
+/* 读一步。失败不动 *out。 */
+bool sloop_ui_step(uint8_t track, uint8_t idx, sloop_ui_step_t *out);
+/* 整轨 64 步一次取（Sequencer 页每拍重画用；5D-1a Task 3）：与 sloop_ui_step 同一数据源与同一形状，
+ * 但一拍只取锁少数几次——LOCAL = 一次 view 互斥 + 4 次 16 列窗口快照（引擎互斥 4 次），COMPANION =
+ * 一次 view 互斥 + 一次步区整份副本。LOCAL 恒 true（诊断冻结期间全零）；COMPANION = 设备选中轨且
+ * 整轨装载完成（同 sloop_ui_steps_valid）。失败不动 out。 */
+bool sloop_ui_steps(uint8_t track, sloop_ui_step_t out[SLOOP_UI_NSTEP]);
+/* 该轨第 idx 步的 micro（nudge，−32..31，1/64 步）。 */
+bool sloop_ui_micro(uint8_t track, uint8_t idx, int8_t *nudge);
+/* 该轨整条 fill 条件位图（SLOOP_UI_FILL_BYTES 字节；每步 2 bit，原值 0..3）。 */
+bool sloop_ui_fill(uint8_t track, uint8_t bitmap[SLOOP_UI_FILL_BYTES]);
+/* 该轨整张参数锁表（无序）：table 容量须 ≥ SLOOP_UI_NLOCK；返回条数，0 = 无锁或不可用。 */
+uint8_t sloop_ui_locks(uint8_t track, sloop_lock_t *table);
+/* 该轨的步数据现在可读（LOCAL 恒 true；COMPANION = 设备选中轨且整轨装载完成）。 */
+bool sloop_ui_steps_valid(uint8_t track);
+/* 该轨 LEN（1..64）；track 越界或 COMPANION 下设备快照不可用 ⇒ 0。 */
+uint8_t sloop_ui_seq_len(uint8_t track);
+/* Now / Late 与草稿（5D-1a Task 4）：开关与草稿轨的读口是公共 API（sloop_ui.h 的 sloop_ui_seq_late /
+ * sloop_ui_seq_drafts），实现见 view.c 文末。Late 下有草稿的轨，sloop_ui_step / sloop_ui_steps 返回草稿。 */

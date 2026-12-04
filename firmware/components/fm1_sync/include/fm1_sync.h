@@ -1,6 +1,8 @@
 /*
  * sloop-fm1-tab5 — EditCmd → FM-1 请求翻译与设备快照乐观更新（5C-3，ADR-014 附录 A）。
  * 纯 C、无 RTOS/USB/IDF 依赖；生产者由 main.c 接到 fm1_ctrl_task_enqueue。
+ * 5D-1a Task 4 起另有音序映射（ADR-014 附录 A.8）：步编辑（读-改-写）、micro / fill / lock、走带，
+ * 以及 Late 草稿的 SEND / CLEAR 整组请求。
  */
 #ifndef FM1_SYNC_H
 #define FM1_SYNC_H
@@ -18,7 +20,11 @@ extern "C" {
 
 /* 翻译一条编辑命令。返回请求数（0..2，批量参数最多 APP_STATE_PARAM_BATCH_MAX）；
  * 返回 0 = 没有映射或输入非法，out 不写。容量不足以容纳整条命令时整条拒绝，不部分翻译。
- * CMD_SETTINGS_SET 等本地设置由 state_apply 在调用执行端之前分流，不会到这里请求远端写。 */
+ * CMD_SETTINGS_SET 等本地设置由 state_apply 在调用执行端之前分流，不会到这里请求远端写。
+ * 5D-1a：音序命令里**不需要当前步数据**的在这里翻译——SET_MICRO / SET_FILL / FILL_STEP（a=轨 b=绝对步，
+ * 联动下由 state_apply 把焦点展开进命令）、LOCK_SET / DEL / LOCK_FOCUS（见 fm1_sync.c 文件头）、PLAY / STOP /
+ * PLAY_BUTTON（LIVE op 1：PLAY = 1、STOP = 0、PLAY_BUTTON 按下 = 2「同面板 PLAY 键」；松开沿由执行端直接
+ * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate。 */
 size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t out[], size_t cap);
 /* 入队成功后同步更新设备快照；设备 push / 重载的真值随后覆盖。引擎/预置只更新选择字段并置
  * need_reload，不伪造整份新参数集。调用方负责用 fm1_state_task 的互斥发布这次更新。 */
@@ -40,6 +46,42 @@ typedef enum {
 /* 步类回执回灌到步数据区：STEP / DRUM_STEP 的读回步（写请求 = 写后读回；轨别 / 轨号须与步数据区相符）、MICRO / FILL 单步写的
  * 钳位回显与整轨读、LOCK_GET 的整张表。 */
 fm1_sync_res_t fm1_sync_result_steps(fm1_state_steps_t *steps, const sync_req_t *req, const fm1_result_t *res);
+/* 锁写回执的设备侧结果码 → seq_status（ADR-014 附录 A.8；受理时写的是 OK，设备改没改成由这条改写）：
+ * rc 0 设备已改 ⇒ OK、2 参数不可锁 ⇒ INVALID、3 锁表无空槽 ⇒ FULL、其余（1 越界…）⇒ ERROR。
+ * 纯映射：main.c 的回执回调与 host 单测共用同一份。 */
+uint8_t fm1_sync_lock_rc_status(uint8_t rc);
+
+/* ---- 5D-1a Task 4：音序映射（ADR-014 附录 A.8）---- */
+
+/* 读-改-写的步命令：要读该轨当前步才能构造写请求 */
+bool fm1_sync_is_step_cmd(edit_cmd_type_t type);
+
+typedef struct {
+    edp_step_t step;      /* SYNC_REQ_STEP 的载荷 */
+    edp_drum_step_t drum; /* SYNC_REQ_DRUM_STEP 的载荷 */
+} fm1_sync_step_t;
+
+/* 步命令 → 一条写请求。cur = 该轨「当前步数据」（设备选中轨的步数据区，或 Late 草稿），*payload = 载荷存放处
+ * （out->payload 指向它，入队前须有效）。轨号 / 步号越界、轨别不符、载荷为空 ⇒ false。
+ *  - CMD_DRUM_STEP_WRITE：整步替换，**信任 cmd.p**（sloop_dstep_t）——发送方（Sequencer 页）已经经 view 步读口
+ *    以设备步为底做过读-改-写，命令里没有「改了哪个 lane」的信息，执行端重读也无从合并；只借 cur 校验
+ *    「该轨就是鼓轨」与步号。读与写之间的窗口同 LOCAL（DI-85）。
+ *  - CMD_TOGGLE_STEP / ERASE_NOTE / STEP_EDIT（合成轨）：在 cur->synth[步] 上改出新的整步（语义见 fm1_sync.c），
+ *    写回 TRACK_STEP 30，不动该步的锁 / 微调 / 填充。 */
+bool fm1_sync_step_xlate(const edit_cmd_t *cmd, const fm1_state_steps_data_t *cur, fm1_sync_step_t *payload,
+                         sync_req_t *out);
+
+/* 入队成功后的步数据区乐观更新（Now 下）：把请求要写的值当作回显回灌——步 = 载荷、micro / fill = 请求值。
+ * 回执到达时 fm1_sync_result_steps 以设备读回值覆盖；失败回执不来 ⇒ 乐观值留着。只写步数据区就是该轨的情形
+ * （fm1_sync_result_steps 的守卫），LOCK 不乐观（回执后重读 extras）。 */
+fm1_sync_res_t fm1_sync_optimistic_steps(fm1_state_steps_t *steps, const sync_req_t *req);
+
+/* Late 草稿整份下发（SEND）：draft->nstep 条写请求按步号 0..nstep−1 排列（含空步），合成轨 = TRACK_STEP、
+ * 鼓轨 = DRUM_STEP；载荷指向 draft->synth[] / drum[]（入队把数据拷进块池，之后 draft 可丢）。cap 不足 ⇒ 0。 */
+size_t fm1_sync_send_requests(const fm1_state_steps_data_t *draft, sync_req_t out[], size_t cap);
+/* 清空（CLEAR，Sloop Go clearPattern 的口径）：LEN（len）之内**非空**的步各一条空步写（合成：休止步 n=0 time=REST；
+ * 鼓：无 lane）；LEN 之外与已空的步不发。载荷是模块内的常量空步。返回条数（0 = 没有可清的）。 */
+size_t fm1_sync_clear_requests(const fm1_state_steps_data_t *cur, uint8_t len, sync_req_t out[], size_t cap);
 
 #ifdef __cplusplus
 }

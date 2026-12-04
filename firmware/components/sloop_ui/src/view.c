@@ -9,8 +9,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
+#include "editor_proto.h"
 #include "fm1_state_task.h"
 #include "param_ids.h"
+#include "sloop_seq.h"
 
 /* 快照与本地投影的维数必须一致（fm1_state 的初载已按 INFO 维数拒绝不一致的设备） */
 _Static_assert(SLOOP_CORE_P_COUNT == FM1_STATE_P_COUNT && SLOOP_CORE_G_COUNT == FM1_STATE_G_COUNT &&
@@ -19,8 +21,18 @@ _Static_assert(SLOOP_CORE_P_COUNT == FM1_STATE_P_COUNT && SLOOP_CORE_G_COUNT == 
 
 #define VIEW_P_E0 (SLOOP_CORE_P_COUNT - 8u) /* 引擎槽起点（上游 P_E0） */
 #define VIEW_LEVEL_MAX 127
+#define VIEW_DRUM (APP_STATE_TRACKS - 1u)
+
+/* 步数据读口的维数与两个数据源一致（本地上游 NSTEP / 设备 INFO nstep；上游 NLOCK） */
+_Static_assert(SLOOP_UI_NSTEP == EDP_NSTEP_MAX && SLOOP_UI_NLOCK == EDP_NLOCK_MAX &&
+                   SLOOP_UI_FILL_BYTES == EDP_FILL_BYTES,
+               "步读口维数与本地 / 设备步数据不同步");
 
 static EXT_RAM_BSS_ATTR fm1_state_t s_snap; /* 设备快照副本（互斥保护；见文件头） */
+static EXT_RAM_BSS_ATTR sloop_core_snapshot_t s_local_win; /* LOCAL 的 16 列窗口快照（鼓轨 micro/fill、LEN） */
+static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps_copy;    /* COMPANION 的步区整份副本（fill 位图） */
+static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_draft_copy; /* COMPANION 的 Late 草稿副本（有草稿的轨优先） */
+static EXT_RAM_BSS_ATTR sloop_ui_step_t s_steps_bulk[SLOOP_UI_NSTEP]; /* sloop_ui_steps 的解码暂存（持 view 互斥） */
 static SemaphoreHandle_t s_mux;
 static volatile bool s_stale; /* 最近一次视图：联动模式下设备快照不可用 */
 
@@ -231,4 +243,287 @@ bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out)
         unlock();
     }
     return sloop_core_desc(SLOOP_DESC_ENGINE, engine, id - VIEW_P_E0, out);
+}
+
+/* ---- 步数据读口（契约见 view.h）-------------------------------------------------------------------------------------- */
+
+/* LOCAL：取 view 互斥并把一次 16 列窗口快照读进 PSRAM 静态区 s_local_win。鼓轨的 micro/fill 与各轨
+ * LEN 没有单步读口（sloop_core_read_step 对鼓轨恒零），只能从窗口快照取；调用方读完须
+ * local_window_done()（别的调用方会覆写这块静态区）。 */
+static bool local_window(uint32_t start16)
+{
+    if (!lock()) return false;
+    sloop_core_read_window(start16, &s_local_win);
+    return true;
+}
+
+static void local_window_done(void)
+{
+    unlock();
+}
+
+/* 2 bit 打包字段（lane k 在字节 k/4 的位 2(k%4)..+1） */
+static void set2(uint8_t *packed, uint8_t k, uint8_t v)
+{
+    packed[k / 4u] = (uint8_t)(packed[k / 4u] | (uint8_t)((v & 3u) << (2u * (k % 4u))));
+}
+
+/* 持锁调用：track 是否就是步数据区所属的设备选中轨（COMPANION 下其余轨没有步数据）。 */
+static bool steps_track(uint8_t track)
+{
+    return snap_usable() && track == snap_sel(&s_snap);
+}
+
+/* 两个数据源的步 → 统一形状（单步读口与整轨读口共用；COMPANION 的鼓步 lvl/rat 是每 lane 2 bit 的 u32） */
+static void fill_synth(sloop_ui_step_t *s, uint8_t n, const uint8_t note[4], uint8_t vel, uint8_t time,
+                       uint8_t flags, uint8_t lvl, uint8_t rat)
+{
+    s->synth.n = n;
+    memcpy(s->synth.note, note, sizeof s->synth.note);
+    s->synth.vel = vel;
+    s->synth.time = time;
+    s->synth.flags = flags;
+    s->synth.lvl = lvl;
+    s->synth.rat = rat;
+}
+
+static void fill_dstep(sloop_ui_step_t *s, const sloop_dstep_t *d)
+{
+    s->drum.on = (uint16_t)(d->on[0] | ((uint16_t)d->on[1] << 8));
+    memcpy(s->drum.lvl, d->lvl, sizeof s->drum.lvl);
+    memcpy(s->drum.rat, d->rat, sizeof s->drum.rat);
+}
+
+static void fill_edrum(sloop_ui_step_t *s, const edp_drum_step_t *d)
+{
+    s->drum.on = d->on;
+    for (uint8_t lane = 0; lane < SLOOP_UI_LANES; lane++) {
+        set2(s->drum.lvl, lane, (uint8_t)((d->lvl >> (2u * lane)) & 3u));
+        set2(s->drum.rat, lane, (uint8_t)((d->rat >> (2u * lane)) & 3u));
+    }
+}
+
+/* 设备形状的一步（步数据区 / 草稿共用）→ 统一形状 */
+static void fill_dev(sloop_ui_step_t *s, uint8_t track, const fm1_state_steps_data_t *d, uint8_t idx)
+{
+    if (track == VIEW_DRUM) fill_edrum(s, &d->drum[idx]);
+    else fill_synth(s, d->synth[idx].n, d->synth[idx].note, d->synth[idx].vel, d->synth[idx].time,
+                    d->synth[idx].flags, d->synth[idx].lvl, d->synth[idx].rat);
+}
+
+bool sloop_ui_steps(uint8_t track, sloop_ui_step_t out[SLOOP_UI_NSTEP])
+{
+    sloop_ui_step_t *buf = s_steps_bulk;
+    bool keep = false;
+
+    if (out == NULL || track >= APP_STATE_TRACKS) return false;
+    memset(buf, 0, SLOOP_UI_NSTEP * sizeof *buf);
+    if (!sloop_ui_companion()) {
+        /* 一次 view 互斥里取 4 个 16 列窗口（引擎互斥 4 次，而不是每步一次）；诊断冻结期间读到全零 */
+        if (!lock()) return false;
+        keep = true;
+        for (uint32_t bank = 0; bank < SLOOP_UI_NSTEP / APP_STATE_STEPS; bank++) {
+            sloop_core_read_window(bank * APP_STATE_STEPS, &s_local_win);
+            for (uint32_t c = 0; c < APP_STATE_STEPS; c++) {
+                sloop_ui_step_t *s = &buf[bank * APP_STATE_STEPS + c];
+                if (track == VIEW_DRUM) {
+                    fill_dstep(s, &s_local_win.dstep_raw[c]);
+                } else {
+                    const sloop_core_snapshot_t *w = &s_local_win;
+                    fill_synth(s, w->step[track][c].n, w->step[track][c].note, w->step[track][c].vel,
+                               w->step[track][c].time, w->step[track][c].flags, w->step[track][c].lvl,
+                               w->step[track][c].rat);
+                }
+            }
+        }
+        unlock();
+    } else if (lock()) {
+        /* Late 且这一轨有草稿 ⇒ 草稿优先（屏幕是「晚点才发」的内容，5D-1a Task 4）*/
+        if (fm1_state_task_draft_copy(track, &s_draft_copy)) {
+            for (uint32_t i = 0; i < s_draft_copy.nstep && i < SLOOP_UI_NSTEP; i++) {
+                fill_dev(&buf[i], track, &s_draft_copy, (uint8_t)i);
+            }
+            keep = true;
+        } else if (steps_track(track) && fm1_state_task_steps_copy(&s_steps_copy) &&
+                   fm1_state_steps_current(&s_steps_copy, track)) {
+            /* 一次步区整份副本（不是每步一份设备快照）；数据只属于设备选中轨 */
+            for (uint32_t i = 0; i < SLOOP_UI_NSTEP; i++) fill_dev(&buf[i], track, &s_steps_copy.d, (uint8_t)i);
+            keep = true;
+        }
+        unlock();
+    }
+    if (keep) memcpy(out, buf, SLOOP_UI_NSTEP * sizeof *out);
+    return keep;
+}
+
+bool sloop_ui_step(uint8_t track, uint8_t idx, sloop_ui_step_t *out)
+{
+    sloop_ui_step_t s;
+    bool ok = false;
+
+    if (out == NULL || track >= APP_STATE_TRACKS || idx >= SLOOP_UI_NSTEP) return false;
+    memset(&s, 0, sizeof s);
+    if (!sloop_ui_companion()) {
+        if (track == VIEW_DRUM) {
+            sloop_dstep_t d;
+            sloop_seq_read_dstep(idx, &d);
+            fill_dstep(&s, &d);
+        } else {
+            sloop_step_t t;
+            sloop_core_read_step(track, idx, &t);
+            fill_synth(&s, t.n, t.note, t.vel, t.time, t.flags, t.lvl, t.rat);
+        }
+        *out = s;
+        return true;
+    }
+    if (lock()) {
+        if (idx < SLOOP_UI_NSTEP && fm1_state_task_draft_copy(track, &s_draft_copy) && idx < s_draft_copy.nstep) {
+            fill_dev(&s, track, &s_draft_copy, idx); /* Late 草稿优先（与 sloop_ui_steps 同源）*/
+            ok = true;
+        } else if (steps_track(track)) {
+            if (track == VIEW_DRUM) {
+                edp_drum_step_t d;
+                if (fm1_state_task_drum_step(idx, &d)) {
+                    fill_edrum(&s, &d);
+                    ok = true;
+                }
+            } else {
+                edp_step_t t;
+                if (fm1_state_task_step(idx, &t)) {
+                    fill_synth(&s, t.n, t.note, t.vel, t.time, t.flags, t.lvl, t.rat);
+                    ok = true;
+                }
+            }
+        }
+        unlock();
+    }
+    if (ok) *out = s;
+    return ok;
+}
+
+/* ---- Now / Late 与草稿（5D-1a Task 4）---- */
+
+bool sloop_ui_seq_late(void)
+{
+    return sloop_ui_companion() && fm1_state_task_late();
+}
+
+uint8_t sloop_ui_seq_drafts(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_draft_mask() : 0u;
+}
+
+bool sloop_ui_micro(uint8_t track, uint8_t idx, int8_t *nudge)
+{
+    int8_t v = 0;
+    bool ok = false;
+
+    if (nudge == NULL || track >= APP_STATE_TRACKS || idx >= SLOOP_UI_NSTEP) return false;
+    if (!sloop_ui_companion()) {
+        if (track == VIEW_DRUM) {
+            if (!local_window(idx & ~(APP_STATE_STEPS - 1u))) return false;
+            v = (int8_t)s_local_win.dstep[idx % APP_STATE_STEPS].micro;
+            local_window_done();
+        } else {
+            sloop_step_t t;
+            sloop_core_read_step(track, idx, &t);
+            v = t.micro;
+        }
+        *nudge = v;
+        return true;
+    }
+    if (lock()) {
+        if (steps_track(track)) ok = fm1_state_task_micro(idx, &v);
+        unlock();
+    }
+    if (ok) *nudge = v;
+    return ok;
+}
+
+bool sloop_ui_fill(uint8_t track, uint8_t bitmap[SLOOP_UI_FILL_BYTES])
+{
+    uint8_t bits[SLOOP_UI_FILL_BYTES];
+    bool ok = false;
+
+    if (bitmap == NULL || track >= APP_STATE_TRACKS) return false;
+    memset(bits, 0, sizeof bits);
+    if (!sloop_ui_companion()) {
+        if (!lock()) return false;
+        for (uint32_t bank = 0; bank < SLOOP_UI_NSTEP / APP_STATE_STEPS; bank++) {
+            sloop_core_read_window(bank * APP_STATE_STEPS, &s_local_win);
+            for (uint32_t c = 0; c < APP_STATE_STEPS; c++) {
+                const uint32_t idx = bank * APP_STATE_STEPS + c;
+                const uint8_t cond = track == VIEW_DRUM ? s_local_win.dstep[c].fill
+                                                        : s_local_win.step[track][c].fill;
+                set2(bits, (uint8_t)idx, cond);
+            }
+        }
+        unlock();
+        memcpy(bitmap, bits, sizeof bits);
+        return true;
+    }
+    if (lock()) {
+        /* 整区副本一次取锁（64 次 fm1_state_task_fill 要 64 次取锁）；raw 的位布局与本地一致 */
+        if (steps_track(track) && fm1_state_task_steps_copy(&s_steps_copy) &&
+            fm1_state_steps_current(&s_steps_copy, track)) {
+            memcpy(bits, s_steps_copy.d.fill.raw, sizeof bits);
+            ok = true;
+        }
+        unlock();
+    }
+    if (ok) memcpy(bitmap, bits, sizeof bits);
+    return ok;
+}
+
+uint8_t sloop_ui_locks(uint8_t track, sloop_lock_t *table)
+{
+    uint8_t n = 0;
+
+    if (table == NULL || track >= APP_STATE_TRACKS) return 0;
+    if (!sloop_ui_companion()) return (uint8_t)sloop_seq_lock_list(track, table, SLOOP_UI_NLOCK);
+    if (lock()) {
+        edp_lock_t locks;
+        if (steps_track(track) && fm1_state_task_locks(&locks)) {
+            for (uint8_t i = 0; i < locks.n && i < SLOOP_UI_NLOCK; i++) {
+                if (locks.lock[i].step >= SLOOP_UI_NSTEP) continue;
+                table[n].step = locks.lock[i].step;
+                table[n].param = locks.lock[i].param;
+                table[n].value = locks.lock[i].val;
+                n++;
+            }
+        }
+        unlock();
+    }
+    return n;
+}
+
+bool sloop_ui_steps_valid(uint8_t track)
+{
+    bool ok = false;
+
+    if (track >= APP_STATE_TRACKS) return false;
+    if (!sloop_ui_companion()) return true;
+    if (lock()) {
+        ok = steps_track(track) && fm1_state_task_steps_valid();
+        unlock();
+    }
+    return ok;
+}
+
+uint8_t sloop_ui_seq_len(uint8_t track)
+{
+    uint8_t len = 0;
+
+    if (track >= APP_STATE_TRACKS) return 0;
+    if (!sloop_ui_companion()) {
+        if (!local_window(0)) return 0;
+        len = s_local_win.trk[track].len;
+        local_window_done();
+        return len;
+    }
+    if (lock()) {
+        if (snap_usable()) len = s_snap.live.len[track];
+        unlock();
+    }
+    return len;
 }

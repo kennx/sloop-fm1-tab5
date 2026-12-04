@@ -1,0 +1,205 @@
+已加载 ESP-IDF 环境: /home/kenn/esp/esp-idf/export.sh
+==> 构建 /home/kenn/projects/sloop-fm1-tab5/firmware (build: /home/kenn/projects/sloop-fm1-tab5/firmware/build)
+Executing action: all (aliases: build)
+Running ninja in directory /home/kenn/projects/sloop-fm1-tab5/firmware/build
+Executing "ninja all"...
+[0/1] Re-running CMake...
+-- Component directory /home/kenn/esp/esp-idf/components/esp_blockdev does not contain a CMakeLists.txt file. No component will be added
+-- Minimal build - OFF
+-- Building ESP-IDF components for target esp32p4
+NOTICE: Skipping optional dependency: espressif/esp_sccb_intf
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: 
+Following dependencies have new versions available:
+Dependency "espressif/esp_lcd_touch_gt911": "1.2.1" -> "1.2.2"
+Dependency "espressif/esp_lvgl_port": "2.9.0" -> "2.9.2"
+Dependency "espressif/m5stack_tab5": "1.3.3" -> "1.3.4"
+Dependency "espressif/usb_host_uvc": "2.6.0" -> "2.6.1"
+Consider running "idf.py update-dependencies" to update your lock file.
+NOTICE: Processing 23 dependencies:
+NOTICE: [1/23] espressif/bmi270 (1.1.0)
+NOTICE: [2/23] espressif/cmake_utilities (0.5.3)
+NOTICE: [3/23] espressif/esp_cam_sensor (2.7.0)
+NOTICE: [4/23] espressif/esp_codec_dev (1.5.11)
+NOTICE: [5/23] espressif/esp_h264 (1.4.1)
+NOTICE: [6/23] espressif/esp_io_expander (1.2.1)
+NOTICE: [7/23] espressif/esp_io_expander_pi4ioe5v6408 (1.0.1)
+NOTICE: [8/23] espressif/esp_ipa (2.5.0)
+NOTICE: [9/23] espressif/esp_lcd_ili9881c (1.1.0)
+NOTICE: [10/23] espressif/esp_lcd_st7123 (1.0.2)
+NOTICE: [11/23] espressif/esp_lcd_touch (1.2.1)
+NOTICE: [12/23] espressif/esp_lcd_touch_gt911 (1.2.1)
+NOTICE: [13/23] espressif/esp_lcd_touch_st7123 (1.0.2)
+NOTICE: [14/23] espressif/esp_lvgl_port (2.9.0)
+NOTICE: [15/23] espressif/esp_sccb_intf (1.0.0)
+NOTICE: [16/23] espressif/esp_video (2.6.0)
+NOTICE: [17/23] espressif/i2c_bus (1.5.2)
+NOTICE: [18/23] espressif/m5stack_tab5 (1.3.3)
+NOTICE: [19/23] espressif/sensor_hub (0.1.5)
+NOTICE: [20/23] espressif/usb (1.6.1)
+NOTICE: [21/23] espressif/usb_host_uvc (2.6.0)
+NOTICE: [22/23] lvgl/lvgl (9.6.0~1)
+NOTICE: [23/23] idf (5.5.5)
+CMake Warning at /home/kenn/esp/esp-idf/tools/cmake/build.cmake:631 (message):
+Call Stack (most recent call first):
+  /home/kenn/esp/esp-idf/tools/cmake/project.cmake:752 (idf_build_process)
+  CMakeLists.txt:6 (project)
+
+
+-- esp_h264: ESP32-P4 prebuilt library profile: esp32p4
+-- CONFIG_ESP32P4_REV_MIN_FULL not defined, using default version
+-- ESP-TEE is currently supported only on the esp32c6;esp32h2;esp32c5 SoCs
+NOTICE: Skipping optional dependency: espressif/esp_sccb_intf
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: espressif__usb overrides usb since "project_managed_components" type got higher priority than "idf_components"
+-- Project sdkconfig file /home/kenn/projects/sloop-fm1-tab5/firmware/sdkconfig
+Loading defaults file /home/kenn/projects/sloop-fm1-tab5/firmware/sdkconfig.defaults...
+CMake Warning at /home/kenn/esp/esp-idf/tools/cmake/project.cmake:765 (message):
+  Missing kconfig option.  Re-run the build process...
+Call Stack (most recent call first):
+  CMakeLists.txt:6 (project)
+
+
+NOTICE: Skipping optional dependency: espressif/esp_sccb_intf
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: 
+Following dependencies have new versions available:
+Dependency "espressif/esp_lcd_touch_gt911": "1.2.1" -> "1.2.2"
+Dependency "espressif/esp_lvgl_port": "2.9.0" -> "2.9.2"
+Dependency "espressif/m5stack_tab5": "1.3.3" -> "1.3.4"
+Dependency "espressif/usb_host_uvc": "2.6.0" -> "2.6.1"
+Consider running "idf.py update-dependencies" to update your lock file.
+NOTICE: Processing 23 dependencies:
+NOTICE: [1/23] espressif/bmi270 (1.1.0)
+NOTICE: [2/23] espressif/cmake_utilities (0.5.3)
+NOTICE: [3/23] espressif/esp_cam_sensor (2.7.0)
+NOTICE: [4/23] espressif/esp_codec_dev (1.5.11)
+NOTICE: [5/23] espressif/esp_h264 (1.4.1)
+NOTICE: [6/23] espressif/esp_io_expander (1.2.1)
+NOTICE: [7/23] espressif/esp_io_expander_pi4ioe5v6408 (1.0.1)
+NOTICE: [8/23] espressif/esp_ipa (2.5.0)
+NOTICE: [9/23] espressif/esp_lcd_ili9881c (1.1.0)
+NOTICE: [10/23] espressif/esp_lcd_st7123 (1.0.2)
+NOTICE: [11/23] espressif/esp_lcd_touch (1.2.1)
+NOTICE: [12/23] espressif/esp_lcd_touch_gt911 (1.2.1)
+NOTICE: [13/23] espressif/esp_lcd_touch_st7123 (1.0.2)
+NOTICE: [14/23] espressif/esp_lvgl_port (2.9.0)
+NOTICE: [15/23] espressif/esp_sccb_intf (1.0.0)
+NOTICE: [16/23] espressif/esp_video (2.6.0)
+NOTICE: [17/23] espressif/i2c_bus (1.5.2)
+NOTICE: [18/23] espressif/m5stack_tab5 (1.3.3)
+NOTICE: [19/23] espressif/sensor_hub (0.1.5)
+NOTICE: [20/23] espressif/usb (1.6.1)
+NOTICE: [21/23] espressif/usb_host_uvc (2.6.0)
+NOTICE: [22/23] lvgl/lvgl (9.6.0~1)
+NOTICE: [23/23] idf (5.5.5)
+-- esp_h264: ESP32-P4 prebuilt library profile: esp32p4
+-- CONFIG_ESP32P4_REV_MIN_FULL not defined, using default version
+-- ESP-TEE is currently supported only on the esp32c6;esp32h2;esp32c5 SoCs
+NOTICE: Skipping optional dependency: espressif/esp_sccb_intf
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: espressif__usb overrides usb since "project_managed_components" type got higher priority than "idf_components"
+-- Project sdkconfig file /home/kenn/projects/sloop-fm1-tab5/firmware/sdkconfig
+Loading defaults file /home/kenn/projects/sloop-fm1-tab5/firmware/sdkconfig.defaults...
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Adding linker script /home/kenn/esp/esp-idf/components/riscv/ld/rom.api.ld
+-- USING O3
+-- App "sloop_fm1_tab5" version: 433ef8c-dirty
+-- Adding linker script /home/kenn/projects/sloop-fm1-tab5/firmware/build/esp-idf/esp_system/ld/memory.ld
+-- Adding linker script /home/kenn/projects/sloop-fm1-tab5/firmware/build/esp-idf/esp_system/ld/sections.ld.in
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.api.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.rvfp.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.wdt.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.systimer.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.version.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.libc.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/esp_rom/esp32p4/ld/esp32p4.rom.newlib.ld
+-- Adding linker script /home/kenn/esp/esp-idf/components/soc/esp32p4/ld/esp32p4.peripherals.ld
+-- I2C_BUS: 1.5.2
+-- LVGL version: 9.6.0~1
+-- ESP_CAM_SENSOR: 2.7.0
+-- esp_h264: ESP32-P4 prebuilt library profile: esp32p4_less_v3
+-- ESP_IPA: 2.5.0
+-- ESP_VIDEO: 2.6.0
+-- ESP_LCD_ST7123: 1.0.2
+-- ESP_LCD_TOUCH_ST7123: 1.0.2
+-- Components: app_trace app_update bootloader bootloader_support bt cmock console cxx driver editor_proto efuse esp-tls esp_adc esp_app_format esp_bootloader_format esp_coex esp_common esp_driver_ana_cmpr esp_driver_bitscrambler esp_driver_cam esp_driver_dac esp_driver_gpio esp_driver_gptimer esp_driver_i2c esp_driver_i2s esp_driver_isp esp_driver_jpeg esp_driver_ledc esp_driver_mcpwm esp_driver_parlio esp_driver_pcnt esp_driver_ppa esp_driver_rmt esp_driver_sdio esp_driver_sdm esp_driver_sdmmc esp_driver_sdspi esp_driver_spi esp_driver_touch_sens esp_driver_tsens esp_driver_twai esp_driver_uart esp_driver_usb_serial_jtag esp_eth esp_event esp_gdbstub esp_hal_ieee802154 esp_hid esp_http_client esp_http_server esp_https_ota esp_https_server esp_hw_support esp_lcd esp_local_ctrl esp_mm esp_netif esp_netif_stack esp_partition esp_phy esp_pm esp_psram esp_ringbuf esp_rom esp_security esp_system esp_timer esp_vfs_console esp_wifi espcoredump espressif__bmi270 espressif__cmake_utilities espressif__esp_cam_sensor espressif__esp_codec_dev espressif__esp_h264 espressif__esp_io_expander espressif__esp_io_expander_pi4ioe5v6408 espressif__esp_ipa espressif__esp_lcd_ili9881c espressif__esp_lcd_st7123 espressif__esp_lcd_touch espressif__esp_lcd_touch_gt911 espressif__esp_lcd_touch_st7123 espressif__esp_lvgl_port espressif__esp_sccb_intf espressif__esp_video espressif__i2c_bus espressif__m5stack_tab5 espressif__sensor_hub espressif__usb espressif__usb_host_uvc esptool_py fatfs fm1_ctrl fm1_state fm1_sync freertos hal heap http_parser idf_test ieee802154 json log lvgl__lvgl lwip main mbedtls mqtt newlib nvs_flash nvs_sec_provider openthread partition_table protobuf-c protocomm pthread riscv rt sdmmc sloop_core sloop_hal_tab5 sloop_state sloop_ui soc spi_flash spiffs tab5_keyboard tcp_transport ulp unity usb_fm1 vfs wear_levelling wifi_provisioning wpa_supplicant
+-- Component paths: /home/kenn/esp/esp-idf/components/app_trace /home/kenn/esp/esp-idf/components/app_update /home/kenn/esp/esp-idf/components/bootloader /home/kenn/esp/esp-idf/components/bootloader_support /home/kenn/esp/esp-idf/components/bt /home/kenn/esp/esp-idf/components/cmock /home/kenn/esp/esp-idf/components/console /home/kenn/esp/esp-idf/components/cxx /home/kenn/esp/esp-idf/components/driver /home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto /home/kenn/esp/esp-idf/components/efuse /home/kenn/esp/esp-idf/components/esp-tls /home/kenn/esp/esp-idf/components/esp_adc /home/kenn/esp/esp-idf/components/esp_app_format /home/kenn/esp/esp-idf/components/esp_bootloader_format /home/kenn/esp/esp-idf/components/esp_coex /home/kenn/esp/esp-idf/components/esp_common /home/kenn/esp/esp-idf/components/esp_driver_ana_cmpr /home/kenn/esp/esp-idf/components/esp_driver_bitscrambler /home/kenn/esp/esp-idf/components/esp_driver_cam /home/kenn/esp/esp-idf/components/esp_driver_dac /home/kenn/esp/esp-idf/components/esp_driver_gpio /home/kenn/esp/esp-idf/components/esp_driver_gptimer /home/kenn/esp/esp-idf/components/esp_driver_i2c /home/kenn/esp/esp-idf/components/esp_driver_i2s /home/kenn/esp/esp-idf/components/esp_driver_isp /home/kenn/esp/esp-idf/components/esp_driver_jpeg /home/kenn/esp/esp-idf/components/esp_driver_ledc /home/kenn/esp/esp-idf/components/esp_driver_mcpwm /home/kenn/esp/esp-idf/components/esp_driver_parlio /home/kenn/esp/esp-idf/components/esp_driver_pcnt /home/kenn/esp/esp-idf/components/esp_driver_ppa /home/kenn/esp/esp-idf/components/esp_driver_rmt /home/kenn/esp/esp-idf/components/esp_driver_sdio /home/kenn/esp/esp-idf/components/esp_driver_sdm /home/kenn/esp/esp-idf/components/esp_driver_sdmmc /home/kenn/esp/esp-idf/components/esp_driver_sdspi /home/kenn/esp/esp-idf/components/esp_driver_spi /home/kenn/esp/esp-idf/components/esp_driver_touch_sens /home/kenn/esp/esp-idf/components/esp_driver_tsens /home/kenn/esp/esp-idf/components/esp_driver_twai /home/kenn/esp/esp-idf/components/esp_driver_uart /home/kenn/esp/esp-idf/components/esp_driver_usb_serial_jtag /home/kenn/esp/esp-idf/components/esp_eth /home/kenn/esp/esp-idf/components/esp_event /home/kenn/esp/esp-idf/components/esp_gdbstub /home/kenn/esp/esp-idf/components/esp_hal_ieee802154 /home/kenn/esp/esp-idf/components/esp_hid /home/kenn/esp/esp-idf/components/esp_http_client /home/kenn/esp/esp-idf/components/esp_http_server /home/kenn/esp/esp-idf/components/esp_https_ota /home/kenn/esp/esp-idf/components/esp_https_server /home/kenn/esp/esp-idf/components/esp_hw_support /home/kenn/esp/esp-idf/components/esp_lcd /home/kenn/esp/esp-idf/components/esp_local_ctrl /home/kenn/esp/esp-idf/components/esp_mm /home/kenn/esp/esp-idf/components/esp_netif /home/kenn/esp/esp-idf/components/esp_netif_stack /home/kenn/esp/esp-idf/components/esp_partition /home/kenn/esp/esp-idf/components/esp_phy /home/kenn/esp/esp-idf/components/esp_pm /home/kenn/esp/esp-idf/components/esp_psram /home/kenn/esp/esp-idf/components/esp_ringbuf /home/kenn/esp/esp-idf/components/esp_rom /home/kenn/esp/esp-idf/components/esp_security /home/kenn/esp/esp-idf/components/esp_system /home/kenn/esp/esp-idf/components/esp_timer /home/kenn/esp/esp-idf/components/esp_vfs_console /home/kenn/esp/esp-idf/components/esp_wifi /home/kenn/esp/esp-idf/components/espcoredump /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__bmi270 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__cmake_utilities /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_cam_sensor /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_codec_dev /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_h264 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_io_expander /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_io_expander_pi4ioe5v6408 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_ipa /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lcd_ili9881c /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lcd_st7123 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lcd_touch /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lcd_touch_gt911 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lcd_touch_st7123 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lvgl_port /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_sccb_intf /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_video /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__i2c_bus /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__m5stack_tab5 /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__sensor_hub /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__usb /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__usb_host_uvc /home/kenn/esp/esp-idf/components/esptool_py /home/kenn/esp/esp-idf/components/fatfs /home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_ctrl /home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_state /home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_sync /home/kenn/esp/esp-idf/components/freertos /home/kenn/esp/esp-idf/components/hal /home/kenn/esp/esp-idf/components/heap /home/kenn/esp/esp-idf/components/http_parser /home/kenn/esp/esp-idf/components/idf_test /home/kenn/esp/esp-idf/components/ieee802154 /home/kenn/esp/esp-idf/components/json /home/kenn/esp/esp-idf/components/log /home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/lvgl__lvgl /home/kenn/esp/esp-idf/components/lwip /home/kenn/projects/sloop-fm1-tab5/firmware/main /home/kenn/esp/esp-idf/components/mbedtls /home/kenn/esp/esp-idf/components/mqtt /home/kenn/esp/esp-idf/components/newlib /home/kenn/esp/esp-idf/components/nvs_flash /home/kenn/esp/esp-idf/components/nvs_sec_provider /home/kenn/esp/esp-idf/components/openthread /home/kenn/esp/esp-idf/components/partition_table /home/kenn/esp/esp-idf/components/protobuf-c /home/kenn/esp/esp-idf/components/protocomm /home/kenn/esp/esp-idf/components/pthread /home/kenn/esp/esp-idf/components/riscv /home/kenn/esp/esp-idf/components/rt /home/kenn/esp/esp-idf/components/sdmmc /home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_core /home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_hal_tab5 /home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state /home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui /home/kenn/esp/esp-idf/components/soc /home/kenn/esp/esp-idf/components/spi_flash /home/kenn/esp/esp-idf/components/spiffs /home/kenn/projects/sloop-fm1-tab5/firmware/components/tab5_keyboard /home/kenn/esp/esp-idf/components/tcp_transport /home/kenn/esp/esp-idf/components/ulp /home/kenn/esp/esp-idf/components/unity /home/kenn/projects/sloop-fm1-tab5/firmware/components/usb_fm1 /home/kenn/esp/esp-idf/components/vfs /home/kenn/esp/esp-idf/components/wear_levelling /home/kenn/esp/esp-idf/components/wifi_provisioning /home/kenn/esp/esp-idf/components/wpa_supplicant
+-- Configuring done (137.9s)
+-- Generating done (1.1s)
+-- Build files have been written to: /home/kenn/projects/sloop-fm1-tab5/firmware/build
+[1/47] Building C object esp-idf/esp_app_format/CMakeFiles/__idf_esp_app_format.dir/esp_app_desc.c.obj
+[2/47] Performing build step for 'bootloader'
+[1/1] cd /home/kenn/projects/sloop-fm1-tab5/firmware/build/bootloader/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 /home/kenn/projects/sloop-fm1-tab5/firmware/build/bootloader/bootloader.bin
+Bootloader binary size 0x5a30 bytes. 0x5d0 bytes (6%) free.
+[3/47] No install step for 'bootloader'
+[4/47] Linking C static library esp-idf/esp_app_format/libesp_app_format.a
+[5/47] Completed 'bootloader'
+[6/47] Building C object esp-idf/fm1_state/CMakeFiles/__idf_fm1_state.dir/src/fm1_draft.c.obj
+[7/47] Building C object esp-idf/sloop_state/CMakeFiles/__idf_sloop_state.dir/src/state.c.obj
+[8/47] Building C object esp-idf/fm1_state/CMakeFiles/__idf_fm1_state.dir/src/fm1_state_task.c.obj
+[9/47] Linking C static library esp-idf/fm1_state/libfm1_state.a
+[10/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_mixer.c.obj
+[11/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_play.c.obj
+[12/47] Building C object esp-idf/sloop_state/CMakeFiles/__idf_sloop_state.dir/src/cmd.c.obj
+[13/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_layout.c.obj
+[14/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_step.c.obj
+[15/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/knob_math.c.obj
+[16/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/knob.c.obj
+[17/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/input.c.obj
+[18/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_transport.c.obj
+[19/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/ui.c.obj
+[20/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_projects.c.obj
+[21/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_sound_picker.c.obj
+[22/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_presets.c.obj
+[23/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_sound.c.obj
+[24/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_song.c.obj
+[25/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_fm6p.c.obj
+[26/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_dsyn.c.obj
+[27/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_tools.c.obj
+[28/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_system.c.obj
+[29/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_device.c.obj
+[30/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/view.c.obj
+[31/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_params.c.obj
+[32/47] Building C object esp-idf/fm1_sync/CMakeFiles/__idf_fm1_sync.dir/src/fm1_sync.c.obj
+[33/47] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/sys_selftest.c.obj
+[34/47] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/main.c.obj
+[35/47] Building C object esp-idf/sloop_ui/CMakeFiles/__idf_sloop_ui.dir/src/page_seq.c.obj
+[36/47] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/console.c.obj
+FAILED: esp-idf/main/CMakeFiles/__idf_main.dir/console.c.obj 
+/home/kenn/.espressif/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/riscv32-esp-elf-gcc -DESP_PLATFORM -DIDF_VER=\"v5.5.5\" -DLV_CONF_INCLUDE_SIMPLE -DSOC_MMU_PAGE_SIZE=CONFIG_MMU_PAGE_SIZE -DSOC_XTAL_FREQ_MHZ=CONFIG_XTAL_FREQ -D_GLIBCXX_HAVE_POSIX_SEMAPHORE -D_GLIBCXX_USE_POSIX_SEMAPHORE -D_GNU_SOURCE -D_POSIX_READER_WRITER_LOCKS -I/home/kenn/projects/sloop-fm1-tab5/firmware/build/config -I/home/kenn/projects/sloop-fm1-tab5/firmware/main -I/home/kenn/esp/esp-idf/components/newlib/platform_include -I/home/kenn/esp/esp-idf/components/freertos/config/include -I/home/kenn/esp/esp-idf/components/freertos/config/include/freertos -I/home/kenn/esp/esp-idf/components/freertos/config/riscv/include -I/home/kenn/esp/esp-idf/components/freertos/FreeRTOS-Kernel/include -I/home/kenn/esp/esp-idf/components/freertos/FreeRTOS-Kernel/portable/riscv/include -I/home/kenn/esp/esp-idf/components/freertos/FreeRTOS-Kernel/portable/riscv/include/freertos -I/home/kenn/esp/esp-idf/components/freertos/esp_additions/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/include/soc -I/home/kenn/esp/esp-idf/components/esp_hw_support/include/soc/esp32p4 -I/home/kenn/esp/esp-idf/components/esp_hw_support/dma/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/ldo/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/debug_probe/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/mspi_timing_tuning/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/mspi_timing_tuning/tuning_scheme_impl/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/power_supply/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/port/esp32p4/. -I/home/kenn/esp/esp-idf/components/esp_hw_support/port/esp32p4/include -I/home/kenn/esp/esp-idf/components/esp_hw_support/port/esp32p4/private_include -I/home/kenn/esp/esp-idf/components/esp_hw_support/mspi_timing_tuning/port/esp32p4/. -I/home/kenn/esp/esp-idf/components/heap/include -I/home/kenn/esp/esp-idf/components/heap/tlsf -I/home/kenn/esp/esp-idf/components/log/include -I/home/kenn/esp/esp-idf/components/soc/include -I/home/kenn/esp/esp-idf/components/soc/esp32p4 -I/home/kenn/esp/esp-idf/components/soc/esp32p4/include -I/home/kenn/esp/esp-idf/components/soc/esp32p4/register/hw_ver1 -I/home/kenn/esp/esp-idf/components/hal/platform_port/include -I/home/kenn/esp/esp-idf/components/hal/esp32p4/include -I/home/kenn/esp/esp-idf/components/hal/include -I/home/kenn/esp/esp-idf/components/esp_rom/include -I/home/kenn/esp/esp-idf/components/esp_rom/esp32p4/include -I/home/kenn/esp/esp-idf/components/esp_rom/esp32p4/include/esp32p4 -I/home/kenn/esp/esp-idf/components/esp_rom/esp32p4 -I/home/kenn/esp/esp-idf/components/esp_common/include -I/home/kenn/esp/esp-idf/components/esp_system/include -I/home/kenn/esp/esp-idf/components/esp_system/port/soc -I/home/kenn/esp/esp-idf/components/esp_system/port/include/riscv -I/home/kenn/esp/esp-idf/components/esp_system/port/include/private -I/home/kenn/esp/esp-idf/components/riscv/include -I/home/kenn/esp/esp-idf/components/lwip/include -I/home/kenn/esp/esp-idf/components/lwip/include/apps -I/home/kenn/esp/esp-idf/components/lwip/include/apps/sntp -I/home/kenn/esp/esp-idf/components/lwip/lwip/src/include -I/home/kenn/esp/esp-idf/components/lwip/port/include -I/home/kenn/esp/esp-idf/components/lwip/port/freertos/include -I/home/kenn/esp/esp-idf/components/lwip/port/esp32xx/include -I/home/kenn/esp/esp-idf/components/lwip/port/esp32xx/include/arch -I/home/kenn/esp/esp-idf/components/lwip/port/esp32xx/include/sys -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__m5stack_tab5/include -I/home/kenn/esp/esp-idf/components/esp_driver_gpio/include -I/home/kenn/esp/esp-idf/components/esp_driver_i2c/include -I/home/kenn/esp/esp-idf/components/esp_driver_i2s/include -I/home/kenn/esp/esp-idf/components/spiffs/include -I/home/kenn/esp/esp-idf/components/esp_partition/include -I/home/kenn/esp/esp-idf/components/fatfs/diskio -I/home/kenn/esp/esp-idf/components/fatfs/src -I/home/kenn/esp/esp-idf/components/fatfs/vfs -I/home/kenn/esp/esp-idf/components/wear_levelling/include -I/home/kenn/esp/esp-idf/components/sdmmc/include -I/home/kenn/esp/esp-idf/components/esp_driver_sdmmc/include -I/home/kenn/esp/esp-idf/components/esp_driver_sdspi/include -I/home/kenn/esp/esp-idf/components/esp_driver_spi/include -I/home/kenn/esp/esp-idf/components/esp_pm/include -I/home/kenn/esp/esp-idf/components/vfs/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__bmi270/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__sensor_hub/include -I/home/kenn/esp/esp-idf/components/esp_event/include -I/home/kenn/esp/esp-idf/components/esp_timer/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__i2c_bus/include -I/home/kenn/esp/esp-idf/components/driver/deprecated -I/home/kenn/esp/esp-idf/components/driver/i2c/include -I/home/kenn/esp/esp-idf/components/driver/touch_sensor/include -I/home/kenn/esp/esp-idf/components/driver/twai/include -I/home/kenn/esp/esp-idf/components/esp_ringbuf/include -I/home/kenn/esp/esp-idf/components/esp_driver_pcnt/include -I/home/kenn/esp/esp-idf/components/esp_driver_gptimer/include -I/home/kenn/esp/esp-idf/components/esp_driver_mcpwm/include -I/home/kenn/esp/esp-idf/components/esp_driver_ana_cmpr/include -I/home/kenn/esp/esp-idf/components/esp_driver_sdio/include -I/home/kenn/esp/esp-idf/components/esp_driver_dac/include -I/home/kenn/esp/esp-idf/components/esp_driver_rmt/include -I/home/kenn/esp/esp-idf/components/esp_driver_tsens/include -I/home/kenn/esp/esp-idf/components/esp_driver_sdm/include -I/home/kenn/esp/esp-idf/components/esp_driver_uart/include -I/home/kenn/esp/esp-idf/components/esp_driver_ledc/include -I/home/kenn/esp/esp-idf/components/esp_driver_parlio/include -I/home/kenn/esp/esp-idf/components/esp_driver_usb_serial_jtag/include -I/home/kenn/esp/esp-idf/components/esp_driver_twai/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_codec_dev/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_codec_dev/interface -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_codec_dev/device/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_io_expander/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_io_expander_pi4ioe5v6408/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lvgl_port/include -I/home/kenn/esp/esp-idf/components/esp_lcd/include -I/home/kenn/esp/esp-idf/components/esp_lcd/interface -I/home/kenn/esp/esp-idf/components/esp_lcd/rgb/include -I/home/kenn/esp/esp-idf/components/esp_lcd/dsi/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/lvgl__lvgl -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/lvgl__lvgl/src -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/lvgl__lvgl/examples -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/lvgl__lvgl/demos -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_video/include -I/home/kenn/esp/esp-idf/components/esp_driver_cam/include -I/home/kenn/esp/esp-idf/components/esp_driver_cam/interface -I/home/kenn/esp/esp-idf/components/esp_driver_cam/csi/include -I/home/kenn/esp/esp-idf/components/esp_driver_cam/isp_dvp/include -I/home/kenn/esp/esp-idf/components/esp_driver_cam/dvp/include -I/home/kenn/esp/esp-idf/components/esp_driver_isp/include -I/home/kenn/esp/esp-idf/components/esp_mm/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_cam_sensor/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_sccb_intf/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_sccb_intf/interface -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_sccb_intf/sccb_i2c/include -I/home/kenn/esp/esp-idf/components/esp_adc/include -I/home/kenn/esp/esp-idf/components/esp_adc/interface -I/home/kenn/esp/esp-idf/components/esp_adc/esp32p4/include -I/home/kenn/esp/esp-idf/components/esp_adc/deprecated/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__usb/include -I/home/kenn/esp/esp-idf/components/usb/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/managed_components/espressif__esp_lcd_touch/include -I/home/kenn/esp/esp-idf/components/spi_flash/include -I/home/kenn/esp/esp-idf/components/console -I/home/kenn/esp/esp-idf/components/esp_vfs_console/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/tab5_keyboard/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_core/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_hal_tab5/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_ui/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/usb_fm1/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_ctrl/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_state/include -I/home/kenn/projects/sloop-fm1-tab5/firmware/components/fm1_sync/include @"/home/kenn/projects/sloop-fm1-tab5/firmware/build/toolchain/cflags" -fdiagnostics-color=always -fdiagnostics-color=always -ffunction-sections -fdata-sections -Wall -Werror=all -Wno-error=unused-function -Wno-error=unused-variable -Wno-error=unused-but-set-variable -Wno-error=deprecated-declarations -Wextra -Wno-error=extra -Wno-unused-parameter -Wno-sign-compare -Wno-enum-conversion -gdwarf-4 -ggdb -Og -fno-shrink-wrap -fmacro-prefix-map=/home/kenn/projects/sloop-fm1-tab5/firmware=. -fmacro-prefix-map=/home/kenn/esp/esp-idf=/IDF -fstrict-volatile-bitfields -fno-jump-tables -fno-tree-switch-conversion -std=gnu17 -Wno-old-style-declaration -DI2C_BUS_VER_MAJOR=1 -DI2C_BUS_VER_MINOR=5 -DI2C_BUS_VER_PATCH=2 -DESP_VIDEO_VER_MAJOR=2 -DESP_VIDEO_VER_MINOR=6 -DESP_VIDEO_VER_PATCH=0 -DESP_CAM_SENSOR_VER_MAJOR=2 -DESP_CAM_SENSOR_VER_MINOR=7 -DESP_CAM_SENSOR_VER_PATCH=0 -MD -MT esp-idf/main/CMakeFiles/__idf_main.dir/console.c.obj -MF esp-idf/main/CMakeFiles/__idf_main.dir/console.c.obj.d -o esp-idf/main/CMakeFiles/__idf_main.dir/console.c.obj -c /home/kenn/projects/sloop-fm1-tab5/firmware/main/console.c
+/home/kenn/projects/sloop-fm1-tab5/firmware/main/console.c: In function 'fm1_stepdump_command':
+/home/kenn/projects/sloop-fm1-tab5/firmware/main/console.c:416:39: error: implicit declaration of function 'fm1_fail' [-Wimplicit-function-declaration]
+  416 |             if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+      |                                       ^~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/main/console.c: At top level:
+/home/kenn/projects/sloop-fm1-tab5/firmware/main/console.c:453:12: error: static declaration of 'fm1_fail' follows non-static declaration
+  453 | static int fm1_fail(const char *sub, esp_err_t err)
+      |            ^~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/main/console.c:416:39: note: previous implicit declaration of 'fm1_fail' with type 'int()'
+  416 |             if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+      |                                       ^~~~~~~~
+[37/47] Building C object esp-idf/sloop_core/CMakeFiles/__idf_sloop_core.dir/src/selftest.c.obj
+ninja: build stopped: subcommand failed.
+ninja failed with exit code 1, output of the command is in the /home/kenn/projects/sloop-fm1-tab5/firmware/build/log/idf_py_stderr_output_221129 and /home/kenn/projects/sloop-fm1-tab5/firmware/build/log/idf_py_stdout_output_221129
+EXIT=2

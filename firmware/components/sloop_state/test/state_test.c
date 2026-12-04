@@ -1089,15 +1089,15 @@ static void case_store_bank(void)
 
 /* ⑮ 页 id 扩容：FILE/SONG/SYNTH 之后，P4-E Task 6 再追加 SYSTEM（14）；P4-F Task 4
  * 把 EDIT 组的 chip 页 MOD/SCALE/VOICE 追加在末尾（15..17），TOOLS（18），5B-3 的 DEVICE
- * （19），容量 20——新 id 都排在最后，既有页 id 不变；参数页 id 段（GLOBAL..SAMPLE）
- * 仍连续（越界写被拒的口径不变）。 */
+ * （19），5D-1a 的 SEQUENCER（20），容量 21——新 id 都排在最后，既有页 id 不变；参数页 id 段
+ * （GLOBAL..SAMPLE）仍连续（越界写被拒的口径不变）。 */
 static void case_page_ids(void)
 {
     stub_engine_reset();
     state_init();
     app_state_t s;
 
-    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 20);
+    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 21);
     check_ll("PROJECTS id", APP_PAGE_PROJECTS, 9);
     check_ll("PRESETS id", APP_PAGE_PRESETS, 10);
     check_ll("SONG id", APP_PAGE_SONG, 11);
@@ -1109,7 +1109,8 @@ static void case_page_ids(void)
     check_ll("VOICE id", APP_PAGE_VOICE, 17);
     check_ll("TOOLS id", APP_PAGE_TOOLS, 18);
     check_ll("DEVICE id", APP_PAGE_DEVICE, 19);
-    check_ll("末页 id + 1 = 页数", APP_PAGE_DEVICE + 1, APP_STATE_PAGES);
+    check_ll("SEQUENCER id（5D-1a，追加在末尾）", APP_PAGE_SEQUENCER, 20);
+    check_ll("末页 id + 1 = 页数", APP_PAGE_SEQUENCER + 1, APP_STATE_PAGES);
     check_ll("SOUND 页沿用 ANALOG 的 id", APP_PAGE_ANALOG, 6);
     check_ll("FM6 页 id 保留为空位（不注册；既有 id 不移位）", APP_PAGE_FM6, 7);
     check_ll("APP_PAGE_FM6 不是任何已注册页（≠ SOUND）", APP_PAGE_FM6 != APP_PAGE_ANALOG, 1);
@@ -1130,10 +1131,13 @@ static void case_page_ids(void)
     check_ll("VOICE 页可设", s.page, APP_PAGE_VOICE);
     state_set_page(APP_PAGE_DEVICE);
     state_get_copy(&s);
-    check_ll("DEVICE 页可设（最后一个合法 id）", s.page, APP_PAGE_DEVICE);
+    check_ll("DEVICE 页可设", s.page, APP_PAGE_DEVICE);
+    state_set_page(APP_PAGE_SEQUENCER);
+    state_get_copy(&s);
+    check_ll("SEQUENCER 页可设（最后一个合法 id）", s.page, APP_PAGE_SEQUENCER);
     state_set_page(APP_STATE_PAGES);
     state_get_copy(&s);
-    check_ll("越界页仍被拒", s.page, APP_PAGE_DEVICE);
+    check_ll("越界页仍被拒", s.page, APP_PAGE_SEQUENCER);
 }
 
 static void apply_step_edit(const sloop_step_edit_t *edit)
@@ -2919,6 +2923,30 @@ static void case_link_provider_unregister_clears(void)
     check_ll("注销后 sync 仍全零", memcmp(&s.link, &zero, sizeof zero), 0);
 }
 
+/* ④ 回执交付缝（5D-1a 评审 I1）：provider 放进 seq_status_rc 的值只在 sync 的写回里生效（注册本身不交付），
+ * 交付后投影 = provider 输出 + valid − rc；注销 provider 后已交付的值留着。 */
+static void case_link_provider_receipt_delivery(void)
+{
+    state_set_link_provider(NULL);
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    fill_link_pattern(&g_link_src, true);
+    g_link_src.seq_status_rc = SEQ_STATUS_INVALID;
+    state_set_link_provider(link_provider_stub);
+    check_ll("注册本身不交付（等 sync）", state_read_seq_status(), SEQ_STATUS_IDLE);
+    state_sync_from_engine();
+    check_ll("sync 交付 ⇒ seq_status = INVALID", state_read_seq_status(), SEQ_STATUS_INVALID);
+    state_get_copy(&s);
+    state_link_t want = g_link_src;
+    want.valid = true;
+    want.seq_status_rc = 0;
+    check_ll("投影 = provider 输出 + valid − 已交付的 rc", memcmp(&s.link, &want, sizeof want), 0);
+    state_set_link_provider(NULL);
+    check_ll("注销后已交付的值留着", state_read_seq_status(), SEQ_STATUS_INVALID);
+}
+
 /* ---------------- 5C-3 Task 1：执行端分派与双模式切换（ADR-014） ----------------
  * 假执行端记录收到的命令；exec_mapped 模拟 Task 2 的映射表（只接管 ADR1 的 8 类编辑），
  * 其余命令回 false。本地引擎是否被动过用 eng_view（= `ENG SNAP` 的读法：sloop_core_read +
@@ -3336,6 +3364,214 @@ static void case_mode_switch_while_stopped(void)
     check_ll("mode", state_mode(), APP_MODE_LOCAL);
 }
 
+/* ⑧ 5D-1a：联动下交给执行端的是**带页内上下文的命令副本**——TOGGLE_STEP 的 v = last_note、FILL_STEP 的 a/b =
+ * 焦点轨/绝对步、LOCK_FOCUS 的 a/b/n/v = 焦点轨/绝对步/last_param/加锁或解锁；调用方的命令不被改写；
+ * last_param 不在焦点轨上（本地路径的 NO PARAM）⇒ 轨号 0xFF（执行端按越界拒绝）。 */
+static void case_companion_expands_step_context(void)
+{
+    stub_engine_reset();
+    state_init();
+
+    apply(CMD_SELECT_TRACK, 2, 0, 0);
+    apply(CMD_NOTE_ON, 2, 0, 64); /* last_note = 64（note 0 不记忆，所以用 64）*/
+    apply(CMD_SET_PARAM, 2, 7, 33); /* last_param = 轨 2 的参数 7（写在焦点轨上）*/
+    edit_cmd_t win = { .type = CMD_SET_WINDOW, .b = 32, .v = 16 };
+    CHECK(state_apply(&win));
+    state_set_focus(2, 3); /* 聚焦步 = 绝对步 32 + 3 = 35 */
+    state_set_executor(exec_stub, NULL);
+    g_exec.accept = true;
+    state_set_mode(APP_MODE_COMPANION);
+
+    edit_cmd_t toggle = { .type = CMD_TOGGLE_STEP, .a = 2, .b = 35 };
+    CHECK(state_apply(&toggle));
+    check_ll("TOGGLE_STEP：type 原样", g_exec.last.type, CMD_TOGGLE_STEP);
+    check_ll("TOGGLE_STEP：a/b 原样", (g_exec.last.a << 8) | g_exec.last.b, (2 << 8) | 35);
+    check_ll("TOGGLE_STEP：v = last_note", g_exec.last.v, 64);
+    check_ll("调用方的命令不被改写", toggle.v, 0);
+
+    edit_cmd_t fill = { .type = CMD_FILL_STEP, .v = 2 };
+    CHECK(state_apply(&fill));
+    check_ll("FILL_STEP：a = 焦点轨", g_exec.last.a, 2);
+    check_ll("FILL_STEP：b = 绝对步", g_exec.last.b, 35);
+    check_ll("FILL_STEP：v 原样", g_exec.last.v, 2);
+
+    edit_cmd_t lock = { .type = CMD_LOCK_FOCUS, .a = 1 };
+    CHECK(state_apply(&lock));
+    check_ll("LOCK_FOCUS：a = 焦点轨", g_exec.last.a, 2);
+    check_ll("LOCK_FOCUS：b = 绝对步", g_exec.last.b, 35);
+    check_ll("LOCK_FOCUS：n = last_param.id", g_exec.last.n, 7);
+    check_ll("LOCK_FOCUS：v = 1 加锁", g_exec.last.v, 1);
+    check_ll("调用方的命令不被改写", (lock.a << 8) | lock.n, 1u << 8);
+    lock.a = 0;
+    CHECK(state_apply(&lock));
+    check_ll("LOCK_FOCUS：v = 0 解锁", g_exec.last.v, 0);
+    check_ll("LOCK_FOCUS：解锁仍带轨/步/参数", (g_exec.last.a << 16) | (g_exec.last.b << 8) | g_exec.last.n,
+             (2u << 16) | (35u << 8) | 7u);
+
+    state_set_focus(1, 0); /* 焦点轨 1：last_param 在轨 2 ⇒ 本地路径回 NO PARAM */
+    CHECK(state_apply(&lock));
+    check_ll("last_param 不在焦点轨 ⇒ 轨号 0xFF", g_exec.last.a, 0xFF);
+
+    /* 普通命令不带上下文：SET_PARAM 的字段原样 */
+    edit_cmd_t param = { .type = CMD_SET_PARAM, .a = 0, .b = 9, .v = 11 };
+    CHECK(state_apply(&param));
+    check_ll("SET_PARAM：字段原样", (g_exec.last.a << 16) | (g_exec.last.b << 8) | g_exec.last.v,
+             (0u << 16) | (9u << 8) | 11u);
+}
+
+/* ⑨ 5D-1a：被接管的音序命令把 seq_status 写成 OK（= 已受理下发）；参数类被接管不动它；
+ * 锁的设备侧结果（rc 3 ⇒ FULL）由 fm1_ctrl 的回执回调经 link provider 的交付缝（state_link_t.seq_status_rc）
+ * 在下一拍 sync 写进 seq_status——回调持 fm1_ctrl 的互斥量，不得取状态锁。本地引擎始终不被写。 */
+static void case_companion_taken_over_sets_seq_status(void)
+{
+    app_state_t s;
+
+    state_set_link_provider(NULL);
+    stub_engine_reset();
+    state_init();
+
+    state_set_executor(exec_stub, NULL);
+    g_exec.accept = true;
+    state_set_mode(APP_MODE_COMPANION);
+    /* 先经交付缝放进一个非 OK 的值（上一条锁写的设备侧结果） */
+    memset(&g_link_src, 0, sizeof g_link_src);
+    state_set_link_provider(link_provider_stub);
+    g_link_src.seq_status_rc = SEQ_STATUS_FROZEN;
+    state_sync_from_engine();
+    g_link_src.seq_status_rc = 0;
+    check_ll("前提：FROZEN 已经交付", state_read_seq_status(), SEQ_STATUS_FROZEN);
+
+    edit_cmd_t param = { .type = CMD_SET_PARAM, .a = 0, .b = 9, .v = 11 };
+    CHECK(state_apply(&param));
+    check_ll("参数被接管不动 seq_status", state_read_seq_status(), SEQ_STATUS_FROZEN);
+
+    static const sloop_dstep_t dstep = { 0 };
+    edit_cmd_t drum = { .type = CMD_DRUM_STEP_WRITE, .b = 4, .p = &dstep };
+    CHECK(state_apply(&drum));
+    check_ll("DRUM_STEP_WRITE 被接管 ⇒ seq_status = OK", state_read_seq_status(), SEQ_STATUS_OK);
+    edit_cmd_t micro = { .type = CMD_SET_MICRO, .a = 1, .b = 4, .v = 5 };
+    CHECK(state_apply(&micro));
+    check_ll("SET_MICRO 被接管 ⇒ OK", state_read_seq_status(), SEQ_STATUS_OK);
+    edit_cmd_t lock = { .type = CMD_LOCK_SET, .a = 1, .b = 4, .n = 7, .v = 9 };
+    CHECK(state_apply(&lock));
+    check_ll("LOCK_SET 被接管 ⇒ OK", state_read_seq_status(), SEQ_STATUS_OK);
+
+    /* 回执的设备侧结果经 provider 交付：没有回执的拍不动 seq_status；有 ⇒ 写进去、投影里清零 */
+    state_sync_from_engine();
+    check_ll("没有回执的拍不动 seq_status", state_read_seq_status(), SEQ_STATUS_OK);
+    g_link_src.seq_status_rc = SEQ_STATUS_FULL;
+    state_sync_from_engine();
+    check_ll("回执状态经 provider 交付 ⇒ seq_status = FULL", state_read_seq_status(), SEQ_STATUS_FULL);
+    state_get_copy(&s);
+    check_ll("交付后投影里清零", s.link.seq_status_rc, 0);
+    g_link_src.seq_status_rc = 0;
+    state_sync_from_engine();
+    check_ll("没有新回执 ⇒ 保持上一次交付的值", state_read_seq_status(), SEQ_STATUS_FULL);
+    state_set_link_provider(NULL);
+
+    /* 执行端回 false：拒绝，seq_status 不动（仍是上一次的值） */
+    g_exec.accept = false;
+    edit_cmd_t fill = { .type = CMD_SET_FILL, .a = 1, .b = 4, .v = 1 };
+    CHECK(!state_apply(&fill));
+    check_ll("被拒的音序命令不改 seq_status", state_read_seq_status(), SEQ_STATUS_FULL);
+
+    check_ll("鼓步不落本地", g_stub.seq_dstep_write_calls, 0);
+    check_ll("micro 不落本地", g_stub.seq_micro_calls, 0);
+    check_ll("lock 不落本地", g_stub.seq_lock_set_calls, 0);
+    check_ll("fill 不落本地", g_stub.seq_fill_calls, 0);
+}
+
+/* ⑩ 5D-1a：state_apply_local_based（旧 STEP/TRANSPORT 页以本地快照为底的读-改-写）——联动下恒拒绝：
+ * 执行端不被咨询、本地不写、edit_rejected=1 并记类型；音序命令另写 seq_status = BLOCKED（上一次编辑的 OK
+ * 不留给这次回显），非音序命令不动它；LOCAL 下与 state_apply 相同。 */
+static void case_companion_local_based_rejected(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    state_set_executor(exec_stub, NULL);
+    g_exec.accept = true; /* 执行端什么都接管：local_based 也不给它看 */
+    g_exec.calls = 0;
+    state_set_mode(APP_MODE_COMPANION);
+
+    /* 先有一次成功的 SEQ 编辑（seq_status = OK），再从 local_based 入口发同类的命令 */
+    static const sloop_dstep_t dstep = { 0 };
+    edit_cmd_t ok_drum = { .type = CMD_DRUM_STEP_WRITE, .b = 3, .p = &dstep };
+    CHECK(state_apply(&ok_drum));
+    check_ll("前提：上一次 SEQ 编辑 seq_status = OK", state_read_seq_status(), SEQ_STATUS_OK);
+
+    const edit_cmd_t param = { .type = CMD_SET_PARAM, .a = 0, .b = 9, .v = 11 };
+    CHECK(!state_apply_local_based(&param));
+    check_ll("非音序的 local_based 拒绝不动 seq_status", state_read_seq_status(), SEQ_STATUS_OK);
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_TOGGLE_STEP, .a = 0, .b = 3 },
+        { .type = CMD_DRUM_STEP_WRITE, .b = 3, .p = &dstep },
+        { .type = CMD_SET_MICRO, .a = 0, .b = 3, .v = 5 },
+    };
+    for (size_t i = 0; i < 3; i++) CHECK(!state_apply_local_based(&cmds[i]));
+    check_ll("执行端不被咨询", g_exec.calls, 1);
+    state_get_copy(&s);
+    check_ll("edit_rejected=1", s.edit_rejected, 1);
+    check_ll("拒绝类型 = 最后一条", s.edit_rejected_type, CMD_SET_MICRO);
+    check_ll("步写不落本地", g_stub.write_step_calls, 0);
+    check_ll("鼓步不落本地", g_stub.seq_dstep_write_calls, 0);
+    check_ll("micro 不落本地", g_stub.seq_micro_calls, 0);
+    check_ll("local_based 拒绝 ⇒ seq_status = BLOCKED（不是上一次的 OK）", s.seq_status, SEQ_STATUS_BLOCKED);
+
+    /* 同一条命令经普通 state_apply 照常交给执行端（Sequencer 页的路径）⇒ seq_status 回 OK */
+    CHECK(state_apply(&cmds[2]));
+    check_ll("普通入口交给执行端", g_exec.calls, 2);
+    state_get_copy(&s);
+    check_ll("被接管后 edit_rejected=0", s.edit_rejected, 0);
+    check_ll("被接管后 seq_status 回 OK", s.seq_status, SEQ_STATUS_OK);
+
+    /* LOCAL：local_based 就是 state_apply */
+    state_set_mode(APP_MODE_LOCAL);
+    g_exec.calls = 0;
+    CHECK(state_apply_local_based(&cmds[0]));
+    CHECK(state_apply_local_based(&cmds[2]));
+    check_ll("LOCAL 不调执行端", g_exec.calls, 0);
+    check_ll("LOCAL 步写落引擎", g_stub.write_step_calls, 1);
+    check_ll("LOCAL micro 落引擎", g_stub.seq_micro_calls, 1);
+}
+
+/* ⑪ 5D-1a：LOCAL 下音序命令（含新增的 SEQ_STORE / SEQ_SEND、走带）永不调执行端；SEQ_STORE / SEQ_SEND
+ * 是联动专用，LOCAL 下无动作（不碰引擎、回 true）。 */
+static void case_local_seq_commands_never_call_executor(void)
+{
+    stub_engine_reset();
+    state_init();
+
+    state_set_executor(exec_stub, NULL);
+    g_exec.accept = true;
+    g_exec.calls = 0;
+    state_sync_from_engine();
+    eng_view_t base;
+    eng_view(&base);
+
+    edit_cmd_t store = { .type = CMD_SEQ_STORE, .a = 1 };
+    edit_cmd_t send = { .type = CMD_SEQ_SEND, .a = 0xFF };
+    CHECK(state_apply(&store));
+    CHECK(state_apply(&send));
+    state_sync_from_engine();
+    eng_view_t now;
+    eng_view(&now);
+    CHECK(eng_view_equal(&now, &base)); /* 联动专用：LOCAL 下不碰引擎 */
+
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_PLAY },
+        { .type = CMD_STOP },
+        { .type = CMD_PLAY_BUTTON, .a = 1 },
+        { .type = CMD_SET_FILL, .a = 2, .b = 3, .v = 1 },
+        { .type = CMD_LOCK_FOCUS, .a = 1 },
+    };
+    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) CHECK(state_apply(&cmds[i]));
+    check_ll("LOCAL 不调执行端", g_exec.calls, 0);
+    check_ll("PLAY/STOP/PLAY_BUTTON 落本地", g_stub.play_calls + g_stub.play_button_calls, 3);
+    check_ll("fill 落本地", g_stub.seq_fill_calls, 1);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -3388,6 +3624,7 @@ int main(void)
     run("LINK 投影：未注册 provider 全零且 valid=0", case_link_unregistered_zero);
     run("LINK 投影：注册后每拍 sync 整份拷贝/valid 置位/副本可见/跟随变化", case_link_provider_copies_fields);
     run("LINK 投影：注销即清零且之后 sync 不调 provider", case_link_provider_unregister_clears);
+    run("LINK 投影：回执状态经 seq_status_rc 只在 sync 交付、交付后清零", case_link_provider_receipt_delivery);
     run("MODE：默认 LOCAL，执行端已注册也永不被调用", case_mode_local_never_calls_executor);
     run("MODE：COMPANION 把参数/全局/选轨/mute/solo/引擎/预置交给执行端且 ENG SNAP 不变",
         case_companion_routes_edits_to_executor);
@@ -3399,6 +3636,13 @@ int main(void)
     run("MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变",
         case_mode_round_trip_restores_session);
     run("MODE：停止态切换（仍发 stop、不自动续播）", case_mode_switch_while_stopped);
+    run("5D-1a：COMPANION 把页内上下文展开进交给执行端的命令副本（调用方命令不改）",
+        case_companion_expands_step_context);
+    run("5D-1a：被接管的音序命令 seq_status=OK、参数类不动；回执状态经 link provider 交付",
+        case_companion_taken_over_sets_seq_status);
+    run("5D-1a：state_apply_local_based 联动下恒拒绝（执行端不咨询、本地不写）、LOCAL 同 state_apply",
+        case_companion_local_based_rejected);
+    run("5D-1a：LOCAL 下 SEQ_STORE/SEQ_SEND 无动作且音序命令永不调执行端", case_local_seq_commands_never_call_executor);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

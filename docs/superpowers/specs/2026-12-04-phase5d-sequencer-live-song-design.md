@@ -29,7 +29,8 @@
 | 切片 | 内容 | 体量 |
 |---|---|---|
 | **5D-0 同步层地基** | 协议解析（STEP/TRACK_STEP/DRUM_STEP/LOCK/MICRO/FILL/BK）；会话请求 + 通用 LIVE op；`sync_req_t` 载荷扩展（PSRAM 步池）与保序规则；`fm1_state` 步数据源（选中轨 64 步 + micro/fill/locks、STEP_CHANGED 单步刷新、自源 RELOAD 抑制）；DI-80 回执回灌；播放头取 LIVE `step[]`；全部 host 可测 | L |
-| **5D-1 Sequencer 页** | `page_seq.c`（自绘鼓格 + 卷帘 + 控制条 + 步编辑对话框）；Now/Late/SEND；音序命令映射（步/micro/fill/lock/pattern 工具/transport/section/chain/song 开关）；拖动与长按注入原语；退役 STEP；独立/联动两态场景 | XL |
+| **5D-1a Sequencer 骨架 + 鼓格** | `page_seq.c`（控制条 + 自绘鼓格 + 缩放/滚动模型）；拖动/长按注入原语；步数据读口（LOCAL 取本地 seq、COMPANION 取步数据源）；鼓步/合成步切换与 micro/fill/lock 的两模式映射；Now/Late/SEND；自源 RELOAD；STEP 页暂留（合成轨仍走旧页） | XL |
+| **5D-1b 钢琴卷帘 + 步编辑** | 自绘卷帘（加删音符/TIE 时值/移动/框选）、步编辑对话框、键盘八度移转（DI-53）、transport/section/chain/song 开关的联动映射、退役 STEP、`step_edit.sh` 迁移 | L |
 | **5D-2 Live 页** | `page_live.c`（工具条 + 混音卡 + 27 垫）；LIVE op 1–12 映射；原始 MIDI 音符发送（键盘演奏录入）；TRANSPORT 的 pattern/UNDO/CLEAR 并入 Sequencer 控制条；退役 TRANSPORT/PLAY | L |
 | **5D-3 Song 页 + 收口** | `page_song` 重做（段落卡 + 时间条，SONG_SET 走 BK_GET/PUT）；场景重写（song/transport/step_edit）、nav/soak/矩阵同步、两态全矩阵、soak、收口 | L |
 
@@ -64,6 +65,11 @@ FM-1 push（CHANGED/RELOAD/STEP_CHANGED/TRACK_CHANGED）──► fm1_state 刷�
 - **Now**（控制条文案 Live）：每次改动立即入队。
 - **Late**（文案 Store）：按轨 RAM 草稿（整份 64 步），不下发；**micro/fill/lock 立即发送**；Late 下该轨的 STEP_CHANGED 忽略。
 - **SEND**：选中轨整份 64 步按序入队、清草稿；带草稿切回 Now ⇒ `Send all / Discard / Cancel`；断线丢草稿。
+- **裁决（5D-1a 切片评审，2026-12-05）：草稿不随设备 RELOAD 消失**——设备上的 RELOAD（换工程 / 外源操作）不会清掉
+  Tab5 侧的 Late 草稿（`fm1_draft` 只在断链、DISCARD、SEND 成功时丢弃）；此后 **SEND 整份覆盖设备刚重载的图案**。
+  5D-1a 不拦这一步；**5D-1b 在「该轨自上次 SEND 后经历过 RELOAD」时 SEND 前先弹确认**（追踪 DI-87）。
+- **对话框是模态的**（触摸与键盘）：SEL 1–4 / 空格 / Sym+enter 等在对话框打开时不生效，esc = CANCEL；对话框的前提是
+  COMPANION 的 Late，切回 Now / 断线 / 换到 LOCAL 即关闭。
 
 ### 3.6 页面与页表
 

@@ -1,0 +1,24 @@
+== Task 4 host gates 2026-12-04T19:19:11+08:00 — HEAD 433ef8c + Task 4 working tree
+host-test.sh rc=0 :: ALL HOST TESTS PASSED (subset)
+seq-test.sh rc=0 :: persist-host: PASS (0 failures)
+state-test.sh rc=0 :: STATE TEST PASSED
+knob-test.sh rc=0 :: KNOB TEST PASSED
+sound-test.sh rc=0 :: SOUND LAYOUT TEST PASSED
+synth-test.sh rc=0 :: SYNTH HOST TEST PASSED
+editor-proto-test.sh rc=0 :: EDITOR PROTO TEST PASSED
+usb-fm1-test.sh rc=0 :: FM1 SESSION TEST PASSED
+fm1-ctrl-test.sh rc=0 :: FM1 CTRL TEST PASSED
+fm1-state-test.sh rc=0 :: FM1 STATE TEST PASSED
+fm1-sync-test.sh rc=0 :: FM1 SYNC TEST PASSED
+python3 scripts/screenshot.py --selftest rc=0 :: selftest OK
+python3 scripts/sample_upload.py --selftest rc=0 :: SAMPLE SELFTEST OK
+python3 scripts/gen_settings_fixture.py --selftest rc=0 :: SETTINGS FIXTURE SELFTEST OK per3=88 side=80 theme=TAB5 hi=0xF81F
+python3 scripts/screenshot_matrix.py --selftest rc=0 :: screenshot_matrix selftest OK
+python3 scripts/fm1-smoke.py --selftest rc=0 :: FM1 SMOKE SELFTEST OK
+python3 scripts/soak-selftest.py rc=0 :: 结果: PASS
+python3 scripts/inject/snapshot-selftest.py rc=0 :: snapshot selftest OK
+== 补记 2026-12-04T19:32:50+08:00：变异检查后补了 3 条断言（fm1_sync_test.c ×2、fm1_state_test.c ×1），重跑受影响的三项
+state-test.sh rc=0 :: 61 passed, 0 failed
+fm1-state-test.sh rc=0 :: fm1_state test: 25 passed, 0 failed
+fm1-sync-test.sh rc=0 :: fm1_sync tests: 30 total, 0 failed
+mutation check: fm1_sync.c 13 + fm1_draft.c 7 = 20 mutants, 20 killed (copies under /tmp, CC wrapper; working tree untouched)

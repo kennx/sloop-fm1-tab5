@@ -1,0 +1,1657 @@
+# FM-1 original capture (READ ONLY) before the first write of scenario sync, started=task-4-20261204-191849
+# selected track=2 T0 engine=0 preset=15 BPM=82 DRLVL=99 mix=[(64, 0), (104, 0), (104, 0), (99, 0)] mutes=0x0 solos=0x0
+[2026-12-04T19:18:50.592] CMD FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=6911 tx=6903 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>
+
+[2026-12-04T19:18:50.693] CMD FM1 INFO
+FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>
+
+[2026-12-04T19:18:50.801] CMD SYNC SNAP
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1366 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=8 track_changed=0 reload=0 step_changed=0 live_polls=616 last=cmd=23 a0=0 a1=39 value=0
+sloop>
+
+[2026-12-04T19:18:50.905] CMD SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=617
+SYNC LIVE T0 step=5 len=16 meter=89
+SYNC LIVE T1 step=4 len=16 meter=127
+SYNC LIVE T2 step=5 len=16 meter=96
+SYNC LIVE T3 step=4 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>
+
+[2026-12-04T19:18:51.016] CMD FM1 TRACKDUMP 0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>
+
+[2026-12-04T19:18:51.125] CMD FM1 TRACKDUMP 1
+FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>
+
+[2026-12-04T19:18:51.236] CMD FM1 TRACKDUMP 2
+FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>
+
+[2026-12-04T19:18:51.345] CMD FM1 TRACKDUMP 3
+FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>
+
+[2026-12-04T19:18:51.447] CMD FM1 TRACKMIX 0
+FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>
+
+[2026-12-04T19:18:51.548] CMD FM1 TRACKMIX 1
+FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>
+
+[2026-12-04T19:18:51.650] CMD FM1 TRACKMIX 2
+FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>
+
+[2026-12-04T19:18:51.751] CMD FM1 TRACKMIX 3
+FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>
+
+[2026-12-04T19:18:51.852] CMD FM1 GET 1 0
+FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>
+
+[2026-12-04T19:18:51.953] CMD FM1 GET 1 1
+FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>
+
+[2026-12-04T19:18:52.055] CMD FM1 GET 1 2
+FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>
+
+[2026-12-04T19:18:52.156] CMD FM1 GET 1 3
+FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>
+
+[2026-12-04T19:18:52.257] CMD FM1 GET 1 4
+FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>
+
+[2026-12-04T19:18:52.358] CMD FM1 GET 1 5
+FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>
+
+[2026-12-04T19:18:52.460] CMD FM1 GET 1 6
+FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>
+
+[2026-12-04T19:18:52.561] CMD FM1 GET 1 7
+FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>
+
+[2026-12-04T19:18:52.662] CMD FM1 GET 1 8
+FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>
+
+[2026-12-04T19:18:52.763] CMD FM1 GET 1 9
+FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>
+
+[2026-12-04T19:18:52.864] CMD FM1 GET 1 10
+FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>
+
+[2026-12-04T19:18:52.965] CMD FM1 GET 1 11
+FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>
+
+[2026-12-04T19:18:53.067] CMD FM1 GET 1 12
+FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>
+
+[2026-12-04T19:18:53.168] CMD FM1 GET 1 13
+FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>
+
+[2026-12-04T19:18:53.269] CMD FM1 GET 1 14
+FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>
+
+[2026-12-04T19:18:53.371] CMD FM1 GET 1 15
+FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>
+
+[2026-12-04T19:18:53.472] CMD FM1 GET 1 16
+FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>
+
+[2026-12-04T19:18:53.573] CMD FM1 GET 1 17
+FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>
+
+[2026-12-04T19:18:53.675] CMD FM1 GET 1 18
+FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>
+
+[2026-12-04T19:18:53.777] CMD FM1 GET 1 19
+FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>
+
+[2026-12-04T19:18:53.878] CMD FM1 GET 1 20
+FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>
+
+[2026-12-04T19:18:53.979] CMD FM1 GET 1 21
+FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>
+
+[2026-12-04T19:18:54.081] CMD FM1 GET 1 22
+FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>
+
+[2026-12-04T19:18:54.182] CMD FM1 GET 1 23
+FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>
+
+[2026-12-04T19:18:54.283] CMD FM1 GET 1 24
+FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>
+
+[2026-12-04T19:18:54.384] CMD FM1 GET 1 25
+FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>
+
+[2026-12-04T19:18:54.486] CMD FM1 GET 1 26
+FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>
+
+[2026-12-04T19:18:54.587] CMD FM1 GET 1 27
+FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>
+
+[2026-12-04T19:18:54.688] CMD FM1 GET 1 28
+FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>
+
+[2026-12-04T19:18:54.789] CMD FM1 GET 1 29
+FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>
+
+[2026-12-04T19:18:54.890] CMD FM1 GET 1 30
+FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>
+
+[2026-12-04T19:18:54.992] CMD FM1 GET 1 31
+FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>
+
+[2026-12-04T19:18:55.093] CMD FM1 GET 1 32
+FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>
+
+[2026-12-04T19:18:55.194] CMD FM1 GET 1 33
+FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>
+
+[2026-12-04T19:18:55.295] CMD FM1 GET 1 34
+FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>
+
+[2026-12-04T19:18:55.396] CMD FM1 GET 1 35
+FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>
+
+[2026-12-04T19:18:55.497] CMD FM1 GET 1 36
+FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>
+
+[2026-12-04T19:18:55.599] CMD FM1 GET 1 37
+FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>
+
+[2026-12-04T19:18:55.700] CMD FM1 GET 1 38
+FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>
+
+[2026-12-04T19:18:55.801] CMD FM1 GET 1 39
+FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>
+
+[2026-12-04T19:18:55.902] CMD FM1 GET 1 40
+FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>
+
+[2026-12-04T19:18:56.003] CMD FM1 GET 1 41
+FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>
+
+[2026-12-04T19:18:56.104] CMD FM1 GET 1 42
+FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>
+
+[2026-12-04T19:18:56.205] CMD FM1 GET 1 43
+FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>
+
+[2026-12-04T19:18:56.307] CMD FM1 GET 1 44
+FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>
+
+[2026-12-04T19:18:56.408] CMD FM1 GET 1 45
+FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>
+
+[2026-12-04T19:18:56.509] CMD FM1 GET 1 46
+FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>
+
+[2026-12-04T19:18:56.611] CMD FM1 GET 1 47
+FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>
+
+[2026-12-04T19:18:56.712] CMD FM1 GET 1 48
+FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>
+
+[2026-12-04T19:18:56.813] CMD FM1 GET 1 49
+FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>
+
+[2026-12-04T19:18:56.914] CMD FM1 GET 0 0
+FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>
+
+[2026-12-04T19:18:57.015] CMD FM1 GET 0 1
+FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>
+
+[2026-12-04T19:18:57.116] CMD FM1 GET 0 2
+FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>
+
+[2026-12-04T19:18:57.218] CMD FM1 GET 0 3
+FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>
+
+[2026-12-04T19:18:57.319] CMD FM1 GET 0 4
+FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>
+
+[2026-12-04T19:18:57.421] CMD FM1 GET 0 5
+FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>
+
+[2026-12-04T19:18:57.521] CMD FM1 GET 0 6
+FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>
+
+[2026-12-04T19:18:57.623] CMD FM1 GET 0 7
+FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>
+
+[2026-12-04T19:18:57.724] CMD FM1 GET 0 8
+FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>
+
+[2026-12-04T19:18:57.825] CMD FM1 GET 0 9
+FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>
+
+[2026-12-04T19:18:57.926] CMD FM1 GET 0 10
+FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>
+
+[2026-12-04T19:18:58.027] CMD FM1 GET 0 11
+FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>
+
+[2026-12-04T19:18:58.129] CMD FM1 GET 0 12
+FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>
+
+[2026-12-04T19:18:58.230] CMD FM1 GET 0 13
+FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>
+
+[2026-12-04T19:18:58.331] CMD FM1 GET 0 14
+FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>
+
+[2026-12-04T19:18:58.432] CMD FM1 GET 0 15
+FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>
+
+[2026-12-04T19:18:58.533] CMD FM1 GET 0 16
+FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>
+
+[2026-12-04T19:18:58.633] CMD FM1 GET 0 17
+FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>
+
+[2026-12-04T19:18:58.735] CMD FM1 GET 0 18
+FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>
+
+[2026-12-04T19:18:58.836] CMD FM1 GET 0 19
+FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>
+
+[2026-12-04T19:18:58.937] CMD FM1 GET 0 20
+FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>
+
+[2026-12-04T19:18:59.039] CMD FM1 GET 0 21
+FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>
+
+[2026-12-04T19:18:59.140] CMD FM1 GET 0 22
+FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>
+
+[2026-12-04T19:18:59.241] CMD FM1 GET 0 23
+FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>
+
+[2026-12-04T19:18:59.342] CMD FM1 GET 0 24
+FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>
+
+[2026-12-04T19:18:59.443] CMD FM1 GET 0 25
+FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>
+
+[2026-12-04T19:18:59.544] CMD FM1 GET 0 26
+FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>
+
+[2026-12-04T19:18:59.645] CMD FM1 GET 0 27
+FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>
+
+[2026-12-04T19:18:59.747] CMD FM1 GET 0 28
+FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>
+
+[2026-12-04T19:18:59.850] CMD FM1 GET 0 29
+FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>
+
+[2026-12-04T19:18:59.952] CMD FM1 GET 0 30
+FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>
+
+[2026-12-04T19:19:00.053] CMD FM1 GET 0 31
+FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>
+
+[2026-12-04T19:19:00.153] CMD FM1 GET 0 32
+FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>
+
+[2026-12-04T19:19:00.254] CMD FM1 GET 0 33
+FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>
+
+[2026-12-04T19:19:00.355] CMD FM1 GET 0 34
+FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>
+
+[2026-12-04T19:19:00.456] CMD FM1 GET 0 35
+FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>
+
+[2026-12-04T19:19:00.558] CMD FM1 GET 0 36
+FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>
+
+[2026-12-04T19:19:00.659] CMD FM1 GET 0 37
+FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>
+
+[2026-12-04T19:19:00.760] CMD FM1 GET 0 38
+FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>
+
+[2026-12-04T19:19:00.862] CMD FM1 GET 0 39
+FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>
+
+[2026-12-04T19:19:00.963] CMD FM1 GET 0 40
+FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>
+
+[2026-12-04T19:19:01.064] CMD FM1 GET 0 41
+FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>
+
+[2026-12-04T19:19:01.165] CMD FM1 GET 0 42
+FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>
+
+[2026-12-04T19:19:01.266] CMD FM1 GET 0 43
+FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>
+
+[2026-12-04T19:19:01.367] CMD FM1 GET 0 44
+FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>
+
+[2026-12-04T19:19:01.469] CMD FM1 GET 0 45
+FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>
+
+[2026-12-04T19:19:01.570] CMD FM1 GET 0 46
+FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>
+
+[2026-12-04T19:19:01.671] CMD FM1 GET 0 47
+FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>
+
+[2026-12-04T19:19:01.772] CMD FM1 GET 0 48
+FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>
+
+[2026-12-04T19:19:01.874] CMD FM1 GET 0 49
+FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>
+
+[2026-12-04T19:19:01.975] CMD FM1 GET 0 50
+FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>
+
+[2026-12-04T19:19:02.076] CMD FM1 GET 0 51
+FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>
+
+[2026-12-04T19:19:02.177] CMD FM1 GET 0 52
+FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>
+
+[2026-12-04T19:19:02.277] CMD FM1 GET 0 53
+FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>
+
+[2026-12-04T19:19:02.379] CMD FM1 GET 0 54
+FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>
+
+[2026-12-04T19:19:02.482] CMD FM1 GET 0 55
+FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>
+
+[2026-12-04T19:19:02.583] CMD FM1 GET 0 56
+FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>
+
+[2026-12-04T19:19:02.683] CMD FM1 GET 0 57
+FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>
+
+[2026-12-04T19:19:02.785] CMD FM1 GET 0 58
+FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>
+
+[2026-12-04T19:19:02.886] CMD FM1 GET 0 59
+FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>
+
+[2026-12-04T19:19:02.987] CMD FM1 GET 0 60
+FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>
+
+[2026-12-04T19:19:03.089] CMD FM1 GET 0 61
+FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>
+
+[2026-12-04T19:19:03.190] CMD FM1 GET 0 62
+FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>
+
+[2026-12-04T19:19:03.291] CMD FM1 GET 0 63
+FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>
+
+[2026-12-04T19:19:03.392] CMD FM1 GET 0 64
+FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>
+
+[2026-12-04T19:19:03.493] CMD FM1 GET 0 65
+FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>
+
+[2026-12-04T19:19:03.594] CMD FM1 GET 0 66
+FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>
+
+[2026-12-04T19:19:03.695] CMD FM1 GET 0 67
+FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>
+
+[2026-12-04T19:19:03.796] CMD FM1 GET 0 68
+FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>
+
+[2026-12-04T19:19:03.898] CMD FM1 GET 0 69
+FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>
+
+[2026-12-04T19:19:03.999] CMD FM1 GET 0 70
+FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>
+
+[2026-12-04T19:19:04.220] CMD FM1 STEPDUMP 0
+FM1 STEPDUMP 0
+FM1 STEPDUMP track=0 kind=synth
+FM1 STEPDUMP track=0 idx=0 n=4 note=53,57,60,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=2 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=3 n=4 note=53,57,60,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=5 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=6 n=4 note=53,57,59,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=9 n=4 note=53,57,59,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=12 n=4 note=52,55,59,62 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=13 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=15 n=4 note=52,55,59,62 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=0 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=0 locks n=0
+FM1 STEPDUMP track=0 ok
+sloop>
+
+[2026-12-04T19:19:04.447] CMD FM1 STEPDUMP 1
+FM1 STEPDUMP 1
+FM1 STEPDUMP track=1 kind=synth
+FM1 STEPDUMP track=1 idx=0 n=1 note=38,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=2 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=4 n=1 note=38,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=5 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=6 n=1 note=31,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=8 n=1 note=31,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=9 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=12 n=1 note=36,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=13 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=1 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=1 locks n=0
+FM1 STEPDUMP track=1 ok
+sloop>
+
+[2026-12-04T19:19:04.674] CMD FM1 STEPDUMP 2
+FM1 STEPDUMP 2
+FM1 STEPDUMP track=2 kind=synth
+FM1 STEPDUMP track=2 idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=5 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=6 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=9 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=2 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=2 locks n=0
+FM1 STEPDUMP track=2 ok
+sloop>
+
+[2026-12-04T19:19:04.923] CMD FM1 STEPDUMP 3
+FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>
+
+[2026-12-04T19:19:05.029] CMD SYNC STEPS 0
+SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.129] CMD SYNC STEPS 1
+SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.233] CMD SYNC STEPS 2
+SYNC STEPS 2
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.334] CMD SYNC STEPS 3
+SYNC STEPS 3
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.435] CMD SYNC STEPS 4
+SYNC STEPS 4
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.535] CMD SYNC STEPS 5
+SYNC STEPS 5
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=5 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.636] CMD SYNC STEPS 6
+SYNC STEPS 6
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=6 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.737] CMD SYNC STEPS 7
+SYNC STEPS 7
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.838] CMD SYNC STEPS 8
+SYNC STEPS 8
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:05.939] CMD SYNC STEPS 9
+SYNC STEPS 9
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=9 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.040] CMD SYNC STEPS 10
+SYNC STEPS 10
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.140] CMD SYNC STEPS 11
+SYNC STEPS 11
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.241] CMD SYNC STEPS 12
+SYNC STEPS 12
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.342] CMD SYNC STEPS 13
+SYNC STEPS 13
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.442] CMD SYNC STEPS 14
+SYNC STEPS 14
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.543] CMD SYNC STEPS 15
+SYNC STEPS 15
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.644] CMD SYNC STEPS 16
+SYNC STEPS 16
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.744] CMD SYNC STEPS 17
+SYNC STEPS 17
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.845] CMD SYNC STEPS 18
+SYNC STEPS 18
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:06.946] CMD SYNC STEPS 19
+SYNC STEPS 19
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.047] CMD SYNC STEPS 20
+SYNC STEPS 20
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.148] CMD SYNC STEPS 21
+SYNC STEPS 21
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.249] CMD SYNC STEPS 22
+SYNC STEPS 22
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.350] CMD SYNC STEPS 23
+SYNC STEPS 23
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.450] CMD SYNC STEPS 24
+SYNC STEPS 24
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.551] CMD SYNC STEPS 25
+SYNC STEPS 25
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.652] CMD SYNC STEPS 26
+SYNC STEPS 26
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.753] CMD SYNC STEPS 27
+SYNC STEPS 27
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.853] CMD SYNC STEPS 28
+SYNC STEPS 28
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:07.954] CMD SYNC STEPS 29
+SYNC STEPS 29
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.055] CMD SYNC STEPS 30
+SYNC STEPS 30
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.155] CMD SYNC STEPS 31
+SYNC STEPS 31
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.256] CMD SYNC STEPS 32
+SYNC STEPS 32
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.357] CMD SYNC STEPS 33
+SYNC STEPS 33
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.457] CMD SYNC STEPS 34
+SYNC STEPS 34
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.558] CMD SYNC STEPS 35
+SYNC STEPS 35
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.659] CMD SYNC STEPS 36
+SYNC STEPS 36
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.759] CMD SYNC STEPS 37
+SYNC STEPS 37
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.860] CMD SYNC STEPS 38
+SYNC STEPS 38
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:08.961] CMD SYNC STEPS 39
+SYNC STEPS 39
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.062] CMD SYNC STEPS 40
+SYNC STEPS 40
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.162] CMD SYNC STEPS 41
+SYNC STEPS 41
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.263] CMD SYNC STEPS 42
+SYNC STEPS 42
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.364] CMD SYNC STEPS 43
+SYNC STEPS 43
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.465] CMD SYNC STEPS 44
+SYNC STEPS 44
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.566] CMD SYNC STEPS 45
+SYNC STEPS 45
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.667] CMD SYNC STEPS 46
+SYNC STEPS 46
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.768] CMD SYNC STEPS 47
+SYNC STEPS 47
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.869] CMD SYNC STEPS 48
+SYNC STEPS 48
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:09.970] CMD SYNC STEPS 49
+SYNC STEPS 49
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.071] CMD SYNC STEPS 50
+SYNC STEPS 50
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.174] CMD SYNC STEPS 51
+SYNC STEPS 51
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.275] CMD SYNC STEPS 52
+SYNC STEPS 52
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.375] CMD SYNC STEPS 53
+SYNC STEPS 53
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.476] CMD SYNC STEPS 54
+SYNC STEPS 54
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.577] CMD SYNC STEPS 55
+SYNC STEPS 55
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.678] CMD SYNC STEPS 56
+SYNC STEPS 56
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.779] CMD SYNC STEPS 57
+SYNC STEPS 57
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.880] CMD SYNC STEPS 58
+SYNC STEPS 58
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:10.981] CMD SYNC STEPS 59
+SYNC STEPS 59
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:11.081] CMD SYNC STEPS 60
+SYNC STEPS 60
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:11.182] CMD SYNC STEPS 61
+SYNC STEPS 61
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:11.282] CMD SYNC STEPS 62
+SYNC STEPS 62
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:11.383] CMD SYNC STEPS 63
+SYNC STEPS 63
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=11 failed=0 refresh=672 last_ms=232 active=4 first=2 last=13
+SYNC STEPS idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>
+
+[2026-12-04T19:19:11.484] CMD SYNC MICRO
+SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>
+
+[2026-12-04T19:19:11.584] CMD SYNC FILL
+SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>
+
+[2026-12-04T19:19:11.684] CMD SYNC LOCKS
+SYNC LOCKS
+SYNC LOCKS valid=1 current=1 track=2 sel=2 n=0
+sloop>
+
+[2026-12-04T19:19:11.785] CMD SYNC DRAFT
+SYNC DRAFT
+SYNC DRAFT late=0 mask=0x00 sel=2
+sloop>

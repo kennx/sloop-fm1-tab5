@@ -13,7 +13,7 @@ idf_component_register(
          "src/sound_layout.c" "src/page_sound.c" "src/page_sound_picker.c"
          "src/page_params.c" "src/page_projects.c" "src/page_presets.c" "src/page_song.c"
          "src/page_dsyn.c" "src/page_fm6p.c" "src/page_system.c" "src/page_tools.c"
-         "src/page_device.c" "src/view.c"
+         "src/page_device.c" "src/page_seq.c" "src/view.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core
                   sloop_hal_tab5 tab5_keyboard freertos fm1_state

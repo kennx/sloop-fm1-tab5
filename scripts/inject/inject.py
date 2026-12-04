@@ -2,7 +2,7 @@
 """inject.py — Tab5 固件串口注入序列（AGENTS.md §5.4 注入约定）
 
 场景脚本（transport.sh / step_edit.sh / mixer.sh / nav.sh / params.sh / store.sh /
-song.sh / sequence.sh / synth.sh / sys.sh / sound.sh / device.sh / sync.sh）是本文的薄封装。每个场景：
+song.sh / sequence.sh / synth.sh / sys.sh / sound.sh / device.sh / sync.sh / seq.sh）是本文的薄封装。每个场景：
   1. `UI <page>` 同步切页（步窗场景用 `UI WINDOW <start> <len>` 落窗口）；
   2. 若干 `TAP <x> <y>`（或 `KEY`）注入，逐条断言固件回显；STEP 的注入坐标由
      页面布局宏派生（step_cell_xy），列语义对齐当前窗口——列 c = 引擎绝对步
@@ -463,9 +463,9 @@ def sub_tab_probe(i: int) -> tuple:
 
 # 单页组（PLAY/MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
 # 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
-# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。注意 C_TAB_STEP 与
-# C_TAB_SAMPLE 坐标相同：都是「当前组第一张子签」，语义由当前组决定——探针只在对应组为当前
-# 组时使用。
+# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-1a 起 SEQ 组
+# 三页 = SEQ/STEP/TRANSPORT（STEP 子签 1、TRANSPORT 子签 2）。注意 C_TAB_STEP 与 C_TAB_DSYN
+# 坐标相同：都是「当前组第二张子签」，语义由当前组决定——探针只在对应组为当前组时使用。
 C_TAB_PLAY = group_tab_probe(0)
 C_TAB_MIXER = group_tab_probe(1)
 C_TAB_EDIT = group_tab_probe(2)
@@ -475,8 +475,9 @@ C_TAB_SEQ = group_tab_probe(5)
 C_TAB_SONG = group_tab_probe(6)
 C_TAB_FILE = group_tab_probe(7)
 C_TAB_SYS = group_tab_probe(8)
-C_TAB_STEP = sub_tab_probe(0)
-C_TAB_TRANSPORT = sub_tab_probe(1)
+C_TAB_SEQ_PAGE = sub_tab_probe(0)   # SEQ 组子签 0 = SEQUENCER（5D-1a）
+C_TAB_STEP = sub_tab_probe(1)        # SEQ 组子签 1 = STEP（5D-1a 起；STEP/TRANSPORT 退役前暂留）
+C_TAB_TRANSPORT = sub_tab_probe(2)   # SEQ 组子签 2 = TRANSPORT
 C_TAB_SUB_EMPTY = sub_tab_probe(0)  # 单页组的子签槽 0：页签条底色（子行为空）
 C_TAB_SAMPLE = sub_tab_probe(0)
 C_TAB_DSYN = sub_tab_probe(1)
@@ -1360,26 +1361,28 @@ def run_transport_tools(s: Session) -> None:
     (s.ok if state == "built" and 0 < delta <= est else s.fail)(
         f"⑩ UI MEM TRANSPORT state={state} delta={delta} est={est}（0 < delta ≤ est）")
     seq_est = mem["groups"]["SEQ"]["sum_est"]
-    (s.ok if seq_est == 23040 + est else s.fail)(
-        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 STEP 23040 + TRANSPORT {est}）")
+    (s.ok if seq_est == 23040 + est + SEQ_PAGE_EST else s.fail)(
+        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 STEP 23040 + TRANSPORT {est} + SEQ {SEQ_PAGE_EST:,}）")
     pair = UI_BASE_BYTES + seq_est + 12800 + 4096
     s.ser.note(f"⑩ TRANSPORT 预算：est={est} delta={delta}（余量 "
                f"{(est - delta) * 100.0 / max(delta, 1):.1f}%）；SEQ Σest={seq_est} ⇒ "
                f"SEQ→PRESETS 有序对 = {UI_BASE_BYTES} + {seq_est} + 12800 + 4096 = {pair}B"
                f"（纸面账，按重测 base 可能略超 63120——门禁是下面的实测池剩余，DI-56）")
 
-    # ---------- ⑩j 跨组过渡峰值：SEQ 全建（STEP+TRANSPORT）→ 首建 PRESETS ----------------
-    # ADR-005 §5 的新最坏有序对 `32,256 + 12,800`（账面 62,952B、余 168B）此前只有
-    # 账面值，没有实测。这里把 SEQ 两页建满，再从 SEQ 直接切 PRESETS（跨组：目标页
-    # 构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
+    # ---------- ⑩j 跨组过渡峰值：SEQ 全建（SEQ+STEP+TRANSPORT）→ 首建 PRESETS ------------
+    # ADR-005 §5 的最坏有序对 `SEQ Σ est + 12,800`（5D-1a 起账面 SEQ Σ 33,792：DI-56 纸面已超池
+    # 1,568B）此前只有账面值，没有实测。这里把 SEQ 三页建满，再从 SEQ 直接切 PRESETS（跨组：
+    # 目标页构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
     s.cmd("UI step")
     s.expect(r"UI page=step \(2\)", "⑩ UI step（SEQ 全建）")
     s.cmd("UI transport")
     s.expect(r"UI page=transport \(3\)", "⑩ UI transport（SEQ 全建）")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 三页全建）")
     mem = param_mem(s)
     seq = mem["groups"]["SEQ"]
-    (s.ok if seq["built"] == 2 and seq["sum_est"] == 32256 else s.fail)(
-        f"⑩ 过渡前 GROUP SEQ built={seq['built']} sum_est={seq['sum_est']}（期望 2 / 32,256）")
+    (s.ok if seq["built"] == 3 and seq["sum_est"] == SEQ_SUM_EST else s.fail)(
+        f"⑩ 过渡前 GROUP SEQ built={seq['built']} sum_est={seq['sum_est']}（期望 3 / {SEQ_SUM_EST:,}）")
     s.cmd("UI presets", timeout=5.0)
     s.expect(r"UI page=presets \(10\)", "⑩ UI presets（SEQ 全建时首建 PRESETS）")
     m = re.search(r"页面构建 page=PRESETS\(10\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -1390,8 +1393,8 @@ def run_transport_tools(s: Session) -> None:
         (s.ok if free_after >= 4096 else s.fail)(
             f"⑩ 过渡峰值 pool_free={free_after}B（≥4,096；PRESETS delta={delta} 预算={est}）")
         s.ser.note(f"⑩ SEQ→PRESETS 过渡实测：PRESETS delta={delta}B、构建后 pool_free={free_after}B"
-                   f"（ADR-005 账面：base {UI_BASE_BYTES} + 32,256 + 12,800 + 4,096 = "
-                   f"{UI_BASE_BYTES + 32256 + 12800 + 4096}B）")
+                   f"（ADR-005 账面：base {UI_BASE_BYTES} + {SEQ_SUM_EST:,} + 12,800 + 4,096 = "
+                   f"{UI_BASE_BYTES + SEQ_SUM_EST + 12800 + 4096}B）")
     mem = param_mem(s)
     (s.ok if mem["groups"]["SEQ"]["built"] == 0 and mem["groups"]["FILE"]["built"] == 1 else s.fail)(
         f"⑩ 过渡后组作用域：SEQ built={mem['groups']['SEQ']['built']}、"
@@ -2321,6 +2324,75 @@ def mixer_click(s: Session, xy: tuple, label: str) -> None:
     time.sleep(UI_TICK_S)  # 标题色/读数由下一拍 update 落地
 
 
+# ---- 拖动 / 长按注入（console `UI DRAG` / `UI LPRESS`，5D-1a Task 1）----
+# 与 `UI CLICK` 同一个临时 pointer indev（LVGL 命中测试 / LONG_PRESSED / CLICKED → 控件回调）。
+# 坐标 = 屏幕绝对坐标（含页签条）；范围与固件 `eng_uint` 的上限一致，越界在主机侧就拒绝。
+UI_INJECT_W = 1280
+UI_INJECT_H = 720
+UI_DRAG_MAX_STEPS = 64
+UI_DRAG_DEFAULT_STEPS = 8
+UI_DRAG_MAX_HOLD_MS = 3000
+UI_DRAG_HOLD_MS = 450  # 长按起手再拖（5D-1a Task 3）：≥ LVGL long_press_time 400ms
+UI_LPRESS_MAX_MS = 3000
+UI_LPRESS_DEFAULT_MS = 450  # Sloop Go 的长按阈；LVGL long_press_time 是 400ms
+UI_INJECT_SEG_S = 0.010    # 固件每段 1 个 FreeRTOS 拍（CONFIG_FREERTOS_HZ=100）
+
+
+def _ui_inject_point(x: int, y: int) -> None:
+    if not (0 <= x < UI_INJECT_W and 0 <= y < UI_INJECT_H):
+        raise InjectError(f"注入坐标越界 ({x},{y})：x 0..{UI_INJECT_W - 1}、y 0..{UI_INJECT_H - 1}")
+
+
+def ui_drag_cmd(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
+                hold: int = 0) -> str:
+    """`UI DRAG` 命令行（steps 恒显式给出，回显才可比对；hold > 0 才追加第 6 个参数）。"""
+    _ui_inject_point(x1, y1)
+    _ui_inject_point(x2, y2)
+    if not 1 <= steps <= UI_DRAG_MAX_STEPS:
+        raise InjectError(f"UI DRAG steps 越界 {steps}：1..{UI_DRAG_MAX_STEPS}")
+    if not 0 <= hold <= UI_DRAG_MAX_HOLD_MS:
+        raise InjectError(f"UI DRAG hold 越界 {hold}：0..{UI_DRAG_MAX_HOLD_MS}")
+    return f"UI DRAG {x1} {y1} {x2} {y2} {steps}" + (f" {hold}" if hold else "")
+
+
+def ui_drag_echo(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
+                 hold: int = 0) -> str:
+    """`UI DRAG` 成功回显的正则（`UI DRAG x1=… y1=… x2=… y2=… steps=N hold=M ok`）。"""
+    return rf"UI DRAG x1={x1} y1={y1} x2={x2} y2={y2} steps={steps} hold={hold} ok\b"
+
+
+def ui_lpress_cmd(x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS) -> str:
+    _ui_inject_point(x, y)
+    if not 1 <= ms <= UI_LPRESS_MAX_MS:
+        raise InjectError(f"UI LPRESS ms 越界 {ms}：1..{UI_LPRESS_MAX_MS}")
+    return f"UI LPRESS {x} {y} {ms}"
+
+
+def ui_lpress_echo(x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS) -> str:
+    return rf"UI LPRESS x={x} y={y} ms={ms} ok\b"
+
+
+def ui_drag(s: Session, x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
+            label: str = "", hold: int = 0) -> None:
+    """屏幕坐标拖动：在 (x1,y1) 按下 →（hold ms ≥ 400：同点再读一次 ⇒ LVGL LONG_PRESSED，长按起手
+    的手势）→ 沿直线分 steps 段移动 → 在 (x2,y2) 松手（**物理触摸**那条链）。固件全程持 LVGL 锁
+    （hold + steps × 10ms），故 timeout 随两者放宽。回显只有参数；拖动了什么由调用方的
+    STATE/ENG/SEQ 断言或截屏像素抽检证明。"""
+    s.cmd(ui_drag_cmd(x1, y1, x2, y2, steps, hold),
+          timeout=max(s.timeout, UI_INJECT_SEG_S * steps + hold / 1000.0 + 1.0))
+    s.expect(ui_drag_echo(x1, y1, x2, y2, steps, hold),
+             label or f"UI DRAG ({x1},{y1})→({x2},{y2}) ×{steps}" + (f" hold {hold}ms" if hold else ""))
+    time.sleep(UI_TICK_S)  # 页面重画由下一拍 update 落地
+
+
+def ui_lpress(s: Session, x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS, label: str = "") -> None:
+    """屏幕坐标长按：按下 → 等 ms（LVGL 在此后的按下读里发 LONG_PRESSED）→ 松手（松手照发
+    CLICKED——页面回调若按松手点命中，长按同一个控件仍会触发它）。timeout 随 ms 放宽。"""
+    s.cmd(ui_lpress_cmd(x, y, ms), timeout=max(s.timeout, ms / 1000.0 + 1.0))
+    s.expect(ui_lpress_echo(x, y, ms), label or f"UI LPRESS ({x},{y}) {ms}ms")
+    time.sleep(UI_TICK_S)
+
+
 def mixer_fader_tap(s: Session, k: int, y: int, want, label: str) -> int:
     """TAP 推子：断言回显（want 的正则化形式）并轮询 `UI MIXER LEVEL` 落地后返回。"""
     echo = "(?:63|64)" if isinstance(want, tuple) else str(want)
@@ -2671,6 +2743,8 @@ def run_mixer(s: Session) -> None:
         s.expect(r"UI page=step \(2\)", "⑧ UI step")
         s.cmd("UI transport")
         s.expect(r"UI page=transport \(3\)", "⑧ UI transport（SEQ 组全建）")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑧ UI seq（SEQ 组三页全建）")
         s.cmd("UI mixer")
         s.expect(r"UI page=mixer \(1\)", "⑧ SEQ → UI mixer")
         m = RE_MIXER_BUILD.search(s.last)
@@ -2678,7 +2752,7 @@ def run_mixer(s: Session) -> None:
             raise InjectError(f"SEQ → MIXER 的构建日志缺失：{s.last.strip()[-200:]!r}")
         inc, budget, free, ms = (int(v) for v in m.groups())
         (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-            f"⑧ 有序对 SEQ（STEP+TRANSPORT 全建）→ MIXER：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+            f"⑧ 有序对 SEQ（SEQ+STEP+TRANSPORT 全建）→ MIXER：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
         (s.ok if 0 < inc <= budget == MIXER_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"⑧ MIXER 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms"
             f"（期望 0 < 增量 ≤ {MIXER_EST:,}、≤{NAV_BUILD_BUDGET_MS}ms）")
@@ -2808,20 +2882,25 @@ NAV_SETTLE_S = 1.0  # ≈33 个 30ms 拍；实测拍迟滞可达 ~270ms，观察
 NAV_ATTEMPTS = 5
 # 跨组切换 / 组内首次构建兄弟页的延迟预算（ADR-005 §3；UI MEM 的 GROUP build_ms）
 NAV_BUILD_BUDGET_MS = 100
-# TAB 扁平整轮顺序（5B-3 起 14 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
+# TAB 扁平整轮顺序（5D-1a 起 15 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
 # APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
-# 5B-3 追加 DEVICE=19 进 SYS 组）——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
+# 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签，STEP/TRANSPORT 暂留）
+# ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
 NAV_ORDER = ((0, "play"), (1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
-             (13, "fm6p"), (2, "step"), (3, "transport"), (11, "song"), (9, "projects"),
+             (13, "fm6p"), (20, "seq"), (2, "step"), (3, "transport"), (11, "song"), (9, "projects"),
              (10, "presets"), (14, "system"), (19, "device"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与九组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"PLAY": ("play",), "MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
-                   "SEQ": ("step", "transport"), "SONG": ("song",),
+                   "SEQ": ("seq", "step", "transport"), "SONG": ("song",),
                    "FILE": ("projects", "presets"), "SYS": ("system", "device")}
-NAV_SUM_EST = 121856 + 3072   # 14 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
+# SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
+SEQ_PAGE_EST = 1536
+# SEQ 组 Σ est（5D-1a 起三页：SEQUENCER + STEP 23,040 + TRANSPORT 9,216）；页面 est 改了这里必须同步
+SEQ_SUM_EST = 23040 + 9216 + SEQ_PAGE_EST
+NAV_SUM_EST = 121856 + 3072 + SEQ_PAGE_EST   # 15 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -3032,7 +3111,7 @@ def run_nav(s: Session) -> None:
        5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
        两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
        离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
-    ⑦ `TAB` 全 14 页轮转（5B-3：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→
+    ⑦ `TAB` 全 15 页轮转（5D-1a：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→STEP→
        TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY），异步切页用 STATE SNAP 轮询等
        落地、回卷到 PLAY；
     ⑧ 跨组往返不泄漏（R34）：PLAY↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
@@ -3448,30 +3527,32 @@ def run_nav(s: Session) -> None:
         f"⑥ 离开 SYNTH 后 built={mem_synth['groups']['SYNTH']['built']} "
         + " ".join(f"{p}={mem_synth['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
         + "（期望 0 / unbuilt ×3）")
-    # SEQ 组两页（STEP/TRANSPORT）：子签 0..1、`UI SUB 2` 越界、同组不重建、离开组两页销毁
+    # SEQ 组三页（5D-1a：SEQ/STEP/TRANSPORT）：子签 0..2、`UI SUB 3` 越界、同组不重建、离开组三页销毁
     s.cmd("UI TAB seq")
-    s.expect(r"UI TAB SEQ page=\w+ \([23]\)", "⑥ UI TAB seq（→ 上次子页）")
+    s.expect(r"UI TAB SEQ page=\w+ \((20|2|3)\)", "⑥ UI TAB seq（→ 上次子页）")
     s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=step \(2\)", "⑥ UI SUB 0 切 STEP")
+    s.expect(r"UI SUB 0 page=seq \(20\)", "⑥ UI SUB 0 切 SEQ")
     s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=transport \(3\)", "⑥ UI SUB 1 切 TRANSPORT")
-    mem_seq = param_mem(s)
-    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 2
-     and mem_seq["groups"]["SEQ"]["sum_est"] == 32256 else s.fail)(
-        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
-        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 2 / 32,256）")
+    s.expect(r"UI SUB 1 page=step \(2\)", "⑥ UI SUB 1 切 STEP")
     s.cmd("UI SUB 2")
-    s.expect(r"UI ERR sub 2", "⑥ SEQ 组只有 2 张子签：UI SUB 2 越界")
+    s.expect(r"UI SUB 2 page=transport \(3\)", "⑥ UI SUB 2 切 TRANSPORT")
+    mem_seq = param_mem(s)
+    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 3
+     and mem_seq["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
+        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
+        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 3 / {SEQ_SUM_EST:,}）")
+    s.cmd("UI SUB 3")
+    s.expect(r"UI ERR sub 3", "⑥ SEQ 组只有 3 张子签：UI SUB 3 越界")
     s.cmd("UI")
     s.expect(r"UI page=transport \(3\)", "⑥ 越界注入不改页（仍 TRANSPORT）")
     s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 两页销毁）")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 三页销毁）")
     mem_seq = param_mem(s)
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
-     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (2, 3)) else s.fail)(
+     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 2, 3)) else s.fail)(
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (2, 3))
-        + "（期望 0 / unbuilt ×2）")
+        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 2, 3))
+        + "（期望 0 / unbuilt ×3）")
     # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
     # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
     # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
@@ -3549,11 +3630,11 @@ def run_nav(s: Session) -> None:
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 14 页轮转（5B-3：末项 DEVICE，SYS 组第 2 页） ----------
-    # 一拍一页从 PLAY 走完 14 页并回卷到 PLAY：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 15 页轮转（5B-3：末项 DEVICE，SYS 组第 2 页；5D-1a：SEQ 进 SEQ 组首） ----------
+    # 一拍一页从 PLAY 走完 15 页并回卷到 PLAY：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→"
+    s.ser.note("⑦ TAB 扁平整轮：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→STEP→TRANSPORT→"
                "SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY")
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "⑦ 起点 PLAY")
@@ -4612,7 +4693,7 @@ def run_params(s: Session) -> None:
     """④ 参数页：SOUND 页眉/bank 行 + SAMPLE/DSYN/FM6P 编辑 + 池水位 + 截屏。
 
     5B-1 起 SOUND 是卡片仪表盘、原 GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（EDIT = SOUND、
-    MIX = TOOLS，页表 14 页：5B-3 起 SYS 组多了 DEVICE）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
+    MIX = TOOLS，页表 15 页：5B-3 起 SYS 组多了 DEVICE、5D-1a 起 SEQ 组多了 SEQ）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
     退役页的 not_registered、页眉 ENGINE/PRESET ±（鼓轨 KIT 行）、FM6 引擎才出现的 bank 行；
     SAMPLE/DSYN/FM6P（SYNTH 组）；TOOLS / TRANSPORT 的 REC 配置行 / STEP 键盘参数锁。"""
     # 族页（GLOBAL/FX/MOD/SCALE/VOICE）与 SOUND 8 槽旋钮段的断言由 sound 场景接管（Task 8）。
@@ -4638,8 +4719,8 @@ def run_params(s: Session) -> None:
     s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "归一轨 0 引擎 = ANALOG 预置 0")
 
     mem0 = param_mem(s)
-    (s.ok if mem0["head"]["registered"] == 14 else s.fail)(
-        f"UI MEM registered=14（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + 2 FILE + SONG + SYSTEM + DEVICE；"
+    (s.ok if mem0["head"]["registered"] == len(NAV_ORDER) else s.fail)(
+        f"UI MEM registered={len(NAV_ORDER)}（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + SEQ + 2 FILE + SONG + SYSTEM + DEVICE；"
         f"5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE，id 保留为不注册的枚举值；id 7 仍是空位）"
         f"实得 {mem0['head']['registered']}")
 
@@ -8105,7 +8186,7 @@ def run_song(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑩ 单次 SONG↔PLAY 的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # SEQ（STEP+TRANSPORT）全建 → SONG → 回 PLAY，×10。测量点在**每组都销毁后的
+    # SEQ（STEP+TRANSPORT）两页建满 → SONG → 回 PLAY，×10（泄漏用例，不含 SEQ 页）。测量点在**每组都销毁后的
     # PLAY 稳态**（与 ⑧ 的 R34 泄漏口径一致：跨组往返的净变化，排除 STEP 22K 重建
     # 的 TLSF 碎片涨落——SEQ 两页建满时的 pool_free 本身有 ±200B 的分配序噪声）。
     s.cmd("UI play")
@@ -8178,7 +8259,9 @@ def run_song(s: Session) -> None:
     s.cmd("UI TAB seq")
     s.expect(r"UI TAB SEQ page=\w+ \(\d+\)", "⑩b UI TAB seq")
     s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=step \(2\)", "⑩b SEQ 子签归一到 STEP")
+    s.expect(r"UI SUB 0 page=seq \(20\)", "⑩b SEQ 子签 0 = SEQUENCER（5D-1a 起组内第 1 张）")
+    s.cmd("UI SUB 1")
+    s.expect(r"UI SUB 1 page=step \(2\)", "⑩b SEQ 子签 1 归一到 STEP")
     img = s.capture("task-11-tabs-seq")
     s.probe(img, "⑩b 组签选中（SEQ）", *C_TAB_SEQ, C_YELLOW)
     s.probe(img, "⑩b 子签选中（STEP）", *C_TAB_STEP, C_YELLOW)
@@ -10557,11 +10640,13 @@ def run_sys(s: Session) -> None:
     # 已修，复位只为干净基线）。
 
     # ---------- ⑥ SEQ↔SYS 有序对过渡峰值 ----------
-    s.ser.note("⑥ 有序对：SEQ 两页全建→SYS、SYS→STEP，构建后池剩余 ≥4,096")
+    s.ser.note("⑥ 有序对：SEQ 三页全建（SEQ+STEP+TRANSPORT）→SYS、SYS→STEP，构建后池剩余 ≥4,096")
     s.cmd("UI step")
     s.expect(r"^UI page=step \(2\)\r?$", "⑥ UI step")
     s.cmd("UI transport")
-    s.expect(r"^UI page=transport \(3\)\r?$", "⑥ UI transport（SEQ 两页全建）")
+    s.expect(r"^UI page=transport \(3\)\r?$", "⑥ UI transport（SEQ 全建）")
+    s.cmd("UI seq")
+    s.expect(r"^UI page=seq \(20\)\r?$", "⑥ UI seq（SEQ 三页全建）")
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "⑥ SEQ→SYSTEM")
     m = re.search(r"页面构建 page=SYSTEM\(14\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -10571,8 +10656,8 @@ def run_sys(s: Session) -> None:
         (s.ok if int(m.group(3)) >= 4096 else s.fail)(
             f"⑥ SEQ→SYS 过渡池剩余={m.group(3)}B（≥4,096）")
     mem = param_mem(s)
-    (s.ok if mem["groups"]["SEQ"]["sum_est"] == 32256 else s.fail)(
-        f"⑥ GROUP SEQ sum_est={mem['groups']['SEQ']['sum_est']}（期望 32,256）")
+    (s.ok if mem["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
+        f"⑥ GROUP SEQ sum_est={mem['groups']['SEQ']['sum_est']}（期望 {SEQ_SUM_EST:,}）")
     s.cmd("UI step")
     s.expect(r"^UI page=step \(2\)\r?$", "⑥ SYS→STEP")
     m = re.search(r"页面构建 page=STEP\(2\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -12012,7 +12097,7 @@ def run_device(s: Session) -> None:
        未接（info_valid=0、`-` 行、协议字段全 0）；`FM1 STATUS need_upgrade` 与升级行只共享
        协议项（前者另查版本前缀 `FELUCCA SLOOP 2.8`，`state_link_t` 未带该位——5C 对齐）；
     ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 124,928、
-       registered=14、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
+       registered=15（5D-1a 页表）、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI step ↔ UI device`
        往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
        越限按「记录不隐藏 + 同顺序复跑一次」留档，阈值不放宽）；
     ③ TAP 若干点 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影（除计数器）不变；`UI device` /
@@ -12115,11 +12200,11 @@ def run_device(s: Session) -> None:
         bm = re.search(r"UI MEM page id=19 title=DEVICE state=built est=3072 delta=\d+ build_ms=(\d+)", s.last)
         (s.ok if bm and 0 < int(bm.group(1)) <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"② DEVICE build_ms={bm.group(1) if bm else '?'}（期望 0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-        (s.ok if mem["head"]["registered"] == 14 and mem["head"]["built"] == 1 and mem["head"]["failed"] == 0
-         and mem["head"]["sum_est"] == NAV_SUM_EST else s.fail)(
+        (s.ok if mem["head"]["registered"] == len(NAV_ORDER) and mem["head"]["built"] == 1
+         and mem["head"]["failed"] == 0 and mem["head"]["sum_est"] == NAV_SUM_EST else s.fail)(
             f"② UI MEM registered={mem['head']['registered']} built={mem['head']['built']} "
             f"failed={mem['head']['failed']} sum_est={mem['head']['sum_est']}"
-            f"（期望 14 / 1 / 0 / {NAV_SUM_EST:,}）")
+            f"（期望 {len(NAV_ORDER)} / 1 / 0 / {NAV_SUM_EST:,}）")
         g = mem["groups"]["SYS"]
         (s.ok if g["built"] == 1 and g["sum_est"] == 10240 + DEVICE_EST else s.fail)(
             f"② GROUP SYS built={g['built']} sum_est={g['sum_est']}（期望 1 / {10240 + DEVICE_EST:,}）")
@@ -12460,11 +12545,14 @@ def sync_pick(s: Session, row: int, index: int, pattern: str, label: str) -> Non
     sound_pick_tap(s, index, pattern, label)
 
 
-def fm1_capture(s: Session, path: Path) -> dict:
+def fm1_capture(s: Session, path: Path, steps: bool = False) -> dict:
     """写前捕获（spec §5 硬规则）：只读命令逐条落盘到 path（每条带时间戳 + 原始回显，只增不改）——`FM1 STATUS` /
     `FM1 INFO`（版本·协议·维数）/ `SYNC SNAP` / `SYNC LIVE`（选中轨·mute·solo）/ `FM1 TRACKDUMP 0..3`（引擎·预置 +
     71 参数 × 4）/ `FM1 TRACKMIX 0..3` / `FM1 GET 1 0..49`（全局 50）/ `FM1 GET 0 0..70`（选中轨参数 71）。
-    返回解析后的 dict（`td` / `mix` / `g` / `scope0` / `live` / `sel` / `path`）。"""
+    steps=True（5D-1a：场景会写步数据）另加 `FM1 STEPDUMP 0..3`（四轨各 64 步 + micro / fill / 锁的直接读数）、
+    `SYNC STEPS 0..63` / `SYNC MICRO` / `SYNC FILL` / `SYNC LOCKS`（Tab5 侧步数据区）与 `SYNC DRAFT`，返回 dict 多一个
+    `dump`（轨号 → fm1_stepdump 的解析结果）。返回解析后的 dict（`td` / `mix` / `g` / `scope0` / `live` / `sel` /
+    `path` [/ `dump`]）。"""
     recs = []
 
     def cmd(line: str) -> str:
@@ -12482,11 +12570,23 @@ def fm1_capture(s: Session, path: Path) -> dict:
     mix = [_fm1_trackmix_parse(cmd(f"FM1 TRACKMIX {k}"), k) for k in range(4)]
     g = [_fm1_get_parse(cmd(f"FM1 GET 1 {i}"), 1, i) for i in range(50)]
     scope0 = [_fm1_get_parse(cmd(f"FM1 GET 0 {i}"), 0, i) for i in range(71)]
+    dump = {}
+    if steps:
+        dump = {k: fm1_stepdump_parse(cmd(f"FM1 STEPDUMP {k}"), k) for k in range(4)}
+        for i in range(64):
+            cmd(f"SYNC STEPS {i}")
+        cmd("SYNC MICRO")
+        cmd("SYNC FILL")
+        cmd("SYNC LOCKS")
+        cmd("SYNC DRAFT")
     path.write_text(f"# FM-1 original capture (READ ONLY) before the first write of scenario sync, started={s.stamp}\n"
                     f"# selected track={live['sel']} T0 engine={td[0]['engine']} preset={td[0]['preset']} "
                     f"BPM={g[0]} DRLVL={g[25]} mix={mix} mutes=0x{live['mutes']:X} solos=0x{live['solos']:X}\n"
                     + "\n".join(recs))
-    return {"td": td, "mix": mix, "g": g, "scope0": scope0, "live": live, "sel": live["sel"], "path": path}
+    out = {"td": td, "mix": mix, "g": g, "scope0": scope0, "live": live, "sel": live["sel"], "path": path}
+    if steps:
+        out["dump"] = dump
+    return out
 
 
 def fm1_diff(s: Session, orig: dict) -> list:
@@ -12513,6 +12613,164 @@ def fm1_diff(s: Session, orig: dict) -> list:
         bad += sbad
     else:
         bad.append(f"LIVE sel={lv['sel']}≠{orig['sel']}（选中轨参数不可比）")
+    return bad
+
+
+# ---- 5D-1a：步数据的直接读数、比对与经执行端还原 --------------------------------------------------------------------------------
+RE_FM1_DUMP_HDR = re.compile(r"^FM1 STEPDUMP track=(\d) kind=(\w+)\r?$", re.M)
+RE_FM1_DUMP_OK = re.compile(r"^FM1 STEPDUMP track=(\d) ok\r?$", re.M)
+
+
+def _pack2(values: list) -> int:
+    """逐 lane / 音符的 2 bit 值 → 32 位打包值（第 l 个在位 2l..2l+1；`SEQ APPLY DSTEP` 的 lvl32 / rat32）。"""
+    return sum((v & 3) << (2 * l) for l, v in enumerate(values))
+
+
+def _fm1_dump_steps(text: str) -> list:
+    drum = [dict(idx=int(m[0]), on=int(m[1], 16), lvl=[int(x) for x in m[2].split(",")], rat=[int(x) for x in m[3].split(",")])
+            for m in re.findall(r"^FM1 STEPDUMP track=\d idx=(\d+) on=0x([0-9A-F]{4}) lvl=([\d,]+) rat=([\d,]+)\r?$", text, re.M)]
+    synth = [dict(idx=int(m[0]), n=int(m[1]), note=[int(x) for x in m[2].split(",")], time=int(m[3]), flags=int(m[4]),
+                  vel=int(m[5]), lvl=[int(x) for x in m[6].split(",")], rat=[int(x) for x in m[7].split(",")])
+             for m in re.findall(r"^FM1 STEPDUMP track=\d idx=(\d+) n=(\d+) note=([\d,]+) time=(\d+) flags=(\d+) "
+                                 r"vel=(\d+) lvl=([\d,]+) rat=([\d,]+)\r?$", text, re.M)]
+    return drum if drum else synth
+
+
+def fm1_stepdump_parse(text: str, k: int) -> dict:
+    """解析 `FM1 STEPDUMP <k>` 的回显：`{track, drum, steps[64], micro[64], fill[64], locks[(step, param, val)]}`；
+    鼓轨的 step = `{idx, on, lvl[16], rat[16]}`，合成轨 = `{idx, n, note[4], time, flags, vel, lvl[4], rat[4]}`。"""
+    head = RE_FM1_DUMP_HDR.search(text)
+    if head is None or int(head.group(1)) != k or RE_FM1_DUMP_OK.search(text) is None:
+        raise InjectError(f"FM1 STEPDUMP {k} 回显异常或不完整：{text.strip()[-200:]!r}")
+    micro = re.search(rf"^FM1 STEPDUMP track={k} micro=((-?\d+,)*-?\d+)\r?$", text, re.M)
+    fill = re.search(rf"^FM1 STEPDUMP track={k} fill=((\d+,)*\d+)\r?$", text, re.M)
+    nlocks = re.search(rf"^FM1 STEPDUMP track={k} locks n=(\d+)\r?$", text, re.M)
+    if micro is None or fill is None or nlocks is None:
+        raise InjectError(f"FM1 STEPDUMP {k} 缺 micro / fill / locks 行：{text.strip()[-200:]!r}")
+    locks = [(int(a), int(b), int(c)) for a, b, c in
+             re.findall(rf"^FM1 STEPDUMP track={k} lock \d+ step=(\d+) param=(\d+) val=(-?\d+)\r?$", text, re.M)]
+    steps = _fm1_dump_steps(text)
+    mv = [int(x) for x in micro.group(1).split(",")]
+    fv = [int(x) for x in fill.group(1).split(",")]
+    if len(steps) != 64 or len(mv) != 64 or len(fv) != 64 or len(locks) != int(nlocks.group(1)):
+        raise InjectError(f"FM1 STEPDUMP {k} 行数不全：steps={len(steps)} micro={len(mv)} fill={len(fv)} "
+                          f"locks={len(locks)}/{nlocks.group(1)}")
+    return {"track": k, "drum": head.group(2) == "drum", "steps": steps, "micro": mv, "fill": fv, "locks": locks}
+
+
+def fm1_stepdump(s: Session, k: int) -> dict:
+    """`FM1 STEPDUMP <k>`（只读；≈67 次请求）：FM-1 上轨 k 的 64 步 + micro / fill / 锁的直接读数。"""
+    s.cmd(f"FM1 STEPDUMP {k}", timeout=10.0)
+    return fm1_stepdump_parse(s.last, k)
+
+
+def fm1_drum_step(s: Session, idx: int) -> dict:
+    """`FM1 DRUMSTEP <idx>`（只读）：`{idx, on, lvl[16], rat[16]}`。"""
+    s.cmd(f"FM1 DRUMSTEP {idx}")
+    d = _fm1_dump_steps(re.sub(r"^FM1 DRUMSTEP ", "FM1 STEPDUMP track=0 ", s.last, flags=re.M))
+    if len(d) != 1 or d[0]["idx"] != idx:
+        raise InjectError(f"FM1 DRUMSTEP {idx} 回显异常：{s.last.strip()[-160:]!r}")
+    return d[0]
+
+
+def fm1_stepdump_diff(a: dict, b: dict) -> list:
+    """两份 fm1_stepdump 结果逐项比对（64 步的每个字段 + micro 64 + fill 64 + 锁表）；返回不符项（空 = 一致）。"""
+    bad = []
+    for i, (x, y) in enumerate(zip(a["steps"], b["steps"])):
+        for f in x:
+            if x[f] != y.get(f):
+                bad.append(f"T{a['track']} step {i} {f} {y.get(f)}≠{x[f]}")
+    for f in ("micro", "fill"):
+        d = [f"T{a['track']} {f}[{i}] {y}≠{x}" for i, (x, y) in enumerate(zip(a[f], b[f])) if x != y]
+        bad += d
+    if sorted(map(tuple, a["locks"])) != sorted(map(tuple, b["locks"])):
+        bad.append(f"T{a['track']} locks {sorted(map(tuple, b['locks']))}≠{sorted(map(tuple, a['locks']))}")
+    return bad
+
+
+def sync_draft(s: Session) -> dict:
+    """`SYNC DRAFT`（只读）：`{late, mask, tracks: [有草稿的轨]}`。"""
+    s.cmd("SYNC DRAFT")
+    m = re.search(r"^SYNC DRAFT late=(\d) mask=0x([0-9A-F]{2}) sel=(\d)", s.last, re.M)
+    if m is None:
+        raise InjectError(f"SYNC DRAFT 回显异常：{s.last.strip()[-160:]!r}")
+    return {"late": int(m.group(1)), "mask": int(m.group(2), 16), "sel": int(m.group(3)),
+            "tracks": [int(t) for t in re.findall(r"^SYNC DRAFT T(\d) track=", s.last, re.M)]}
+
+
+def _sync_step_line(text: str, prefix: str) -> str:
+    """`SYNC STEPS idx=… <步字段> micro=… fill=…` / `SYNC DRAFT idx=… …` 的那一行 → 去掉尾部的 micro / fill（属于
+    extras，另行比对）并换成 STEPDUMP 的前缀，交给 _fm1_dump_steps 解析。回显末尾是提示符 `sloop> `，所以按前缀取行
+    而不是取最后一行。"""
+    line = next((l for l in text.splitlines() if l.startswith(prefix + "idx=")), "")
+    body = re.sub(r" micro=-?\d+ fill=\d+$", "", line)
+    return re.sub(r"^" + re.escape(prefix), "FM1 STEPDUMP track=0 ", body)
+
+
+def fm1_steps_equal_source(s: Session, k: int, dump: dict, label: str, ok, fail) -> None:
+    """Tab5 侧步数据区（`SYNC STEPS <idx>` 逐字段）== FM-1 直接读数（fm1_stepdump）——64 步全比。"""
+    bad = []
+    for i in range(64):
+        s.cmd(f"SYNC STEPS {i}")
+        src = _fm1_dump_steps(_sync_step_line(s.last, "SYNC STEPS "))
+        if not src:
+            bad.append(f"step {i}: SYNC STEPS 无步行")
+            continue
+        x, y = dump["steps"][i], src[0]
+        for f in x:
+            if x[f] != y.get(f):
+                bad.append(f"step {i} {f} src={y.get(f)}≠fm1={x[f]}")
+    (ok if not bad else fail)(f"{label}：`SYNC STEPS` 64 步 == `FM1 STEPDUMP {k}`" + ("" if not bad else f" 不符 {bad[:6]}"))
+
+
+def fm1_restore_steps(s: Session, want: dict, label: str) -> list:
+    """经 companion 执行端把**鼓轨**（FM-1 的轨 3；本脚本的步写只碰它）还原成写前捕获 want（fm1_stepdump 的结果）并核对：
+    须已在 COMPANION、Now（有草稿先丢弃）、FM-1 选中轨 = 3（`SEQ APPLY DSTEP` 的读-改-写以设备步为底）。
+    逐条 `SEQ APPLY DSTEP / MICRO / FILL / LOCK / LOCKDEL`（每条一条写请求），再 `FM1 STEPDUMP 3` 与捕获逐项比对。
+    返回不符项（空 = 已一致）。合成轨场景不改，不在此还原（由调用方核对）。"""
+    def cur() -> dict:
+        return fm1_stepdump(s, 3)
+
+    def apply(line: str) -> bool:
+        s.cmd(line)
+        return re.search(r"^SEQ APPLY \S+ applied=1 ", s.last, re.M) is not None
+
+    bad: list = []
+    d = cur()
+    diff = fm1_stepdump_diff(want, d)
+    if not diff:
+        return []
+    s.ser.note(f"{label}: 鼓轨步数据还原开始（与捕获不符 {len(diff)} 项：{diff[:4]}…）")
+    if sync_mode(s)["mode"] != "companion":
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", f"{label}：还原前进入 COMPANION")
+    if sync_draft(s)["late"]:
+        apply("SEQ APPLY MODE 2")
+    if sync_live(s)["sel"] != 3:
+        sync_device_select(s, 3)
+    n = 0
+    for i, (x, y) in enumerate(zip(want["steps"], d["steps"])):
+        if x != y:
+            apply(f"SEQ APPLY DSTEP {i} {x['on']} {_pack2(x['lvl'])} {_pack2(x['rat'])}")
+            n += 1
+    for i, (x, y) in enumerate(zip(want["micro"], d["micro"])):
+        if x != y:
+            apply(f"SEQ APPLY MICRO 3 {i} {x}")
+            n += 1
+    for i, (x, y) in enumerate(zip(want["fill"], d["fill"])):
+        if x != y:
+            apply(f"SEQ APPLY FILL 3 {i} {x}")
+            n += 1
+    for lock in sorted(set(map(tuple, d["locks"])) - set(map(tuple, want["locks"]))):
+        apply(f"SEQ APPLY LOCKDEL 3 {lock[0]} {lock[1]}")
+        n += 1
+    for lock in sorted(set(map(tuple, want["locks"])) - set(map(tuple, d["locks"]))):
+        apply(f"SEQ APPLY LOCK 3 {lock[0]} {lock[1]} {lock[2]}")
+        n += 1
+    sync_wait_queue(s, timeout=30.0)
+    time.sleep(0.5)
+    s.ser.note(f"{label}: 已发 {n} 条还原写请求")
+    bad = fm1_stepdump_diff(want, cur())
     return bad
 
 
@@ -13025,7 +13283,7 @@ def run_sync(s: Session) -> None:
         cx, cy = sound_slot_xy(rect)
         s.probe_region(img_s, "⑧ Sound：BPM 值文本（UI_TEXT）", (cx - 40, cy - 9, cx + 40, cy + 9), C_TEXT, 24, 20)
 
-        # ---------- ⑥ 拒绝：联动下的步进编辑 ----------
+        # ---------- ⑥ 拒绝：联动下以本地快照为底的步进编辑（local_based，ADR-014 A.3）----------
         before_eng = nav_eng_snapshot(s)
         before_hash = live_hash(s)
         st0 = sync_stats(s)
@@ -13043,7 +13301,7 @@ def run_sync(s: Session) -> None:
         (s.ok if live_hash(s) == before_hash else s.fail)("⑥ LIVEHASH 不变")
         st1 = sync_stats(s)
         (s.ok if st1["enqueued"] == st0["enqueued"] else s.fail)(
-            f"⑥ 未映射命令不入队：enqueued {st0['enqueued']}→{st1['enqueued']}")
+            f"⑥ local_based 入口被拒、不入队（ADR-014 A.3）：enqueued {st0['enqueued']}→{st1['enqueued']}")
         td_after = [fm1_trackdump(s, k) for k in range(4)]
         (s.ok if td_after == td_before else s.fail)("⑥ FM-1 四轨 TRACKDUMP（引擎/预置/71 参数）不变")
         s.cmd("UI sound")
@@ -13157,6 +13415,879 @@ def run_sync(s: Session) -> None:
         restore()
 
 
+# ==================================================================================================
+# seq 场景（5D-1a Task 5）：Sequencer 页（页 id 20 = `seq`，page_seq.c）——① 页结构与池 → ② LOCAL 鼓格（点 / 拖画 /
+# 力度四档 / 键盘环绕 + ENTER / LEN 64 横滚命中 / CLEAR 两段式 / FIT；真值 `SEQ DSTEP`）→ ③ COMPANION 鼓格（真值
+# `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`，`SYNC STATS` 入队计数）→ ④ Store 草稿 / SEND / 对话框 → ⑤ 未映射命令
+# 的拒绝 → ⑥ 截屏 → ⑦ 还原（FM-1 步级 + 本地鼓步 + Tab5 入口 LIVEHASH）。
+# FM-1 **写前步级捕获**（fm1_capture(steps=True)：四轨 64 步 + micro/fill/锁 + 参数/电平/LIVE/选中轨）；发往 FM-1 的
+# LIVE op 只有 1（PLAY / STOP / PLAYBUTTON，经执行端），不发 FM1 SET / SYNC ENQUE。
+# ==================================================================================================
+SEQ_TAB_Y = 72                                   # 页签条高度（页面区 → 屏幕坐标）
+# page_seq.c 的布局宏（绘制 / 命中同一组算式；格宽 = Fit = 64）
+SEQ_BAR_H, SEQ_HDR_H, SEQ_LANE_W, SEQ_CW = 68, 26, 64, 64
+SEQ_ROW_H = (720 - SEQ_TAB_Y - SEQ_BAR_H - SEQ_HDR_H) // 16   # 34
+SEQ_BAR_Y = SEQ_TAB_Y + 18 + 16                  # 106：控制条按钮中心（y 18..50）
+SEQ_BTN_X0, SEQ_BAR_GAP = 368, 8
+SEQ_BTN_W = (88, 80, 96, 72, 64, 64)             # LIVE SEND CLEAR FIT -12 +12（k_btn_w）
+SEQ_LIVE, SEQ_SEND, SEQ_CLEAR, SEQ_FIT = range(4)
+SEQ_DLG_BTN_Y = SEQ_TAB_Y + SEQ_BAR_H + (580 - 150) // 2 + 56 + 12 + 22   # 445：对话框按钮中心
+SEQ_DLG_X0, SEQ_DLG_PITCH, SEQ_DLG_BTN_W = 380, 200, 184                 # 按钮左缘 / 间距 / 宽（页面区 x）
+SEQ_DLG_SEND_ALL, SEQ_DLG_DISCARD, SEQ_DLG_CANCEL = range(3)
+SEQ_LANES = ("KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
+             "SNR2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL")   # page_step.c k_lane_name
+SEQ_KICK, SEQ_SNARE, SEQ_HAT = 0, 2, 4
+SEQ_KEY_ENTER = 0x3D                             # input_map.h K_ENTER（箭头键复用 SOUND_KEY_*）
+KEY_SPACE = 0x4D                                 # input_map.h K_SPACE（物理 PLAY，两沿下发）
+KEY_SYM = 0x30                                   # input_map.h K_SYM = APP_LAYER_FX；Sym+enter = 模式切换
+SEQ_DRUM_TRACK = 3
+SEQ_STATUS_TOKEN = ("idle", "ok", "not_found", "invalid", "full", "blocked", "frozen", "error")  # seq_status_token
+KEY_REREAD_S = 0.5                               # KEY 回显读窗口截断的有界再读上限
+SEQ_C_NORM = (184, 88, 24)                       # 鼓轨色（C_ORANGE）80% 压在 UI_BG 上的 rgb565 实测值（NORM 档）
+
+
+def seq_cell_xy(step: int, lane: int, dy: int = 0) -> tuple:
+    return (SEQ_LANE_W + SEQ_CW * step + SEQ_CW // 2,
+            SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H + SEQ_ROW_H // 2 + SEQ_ROW_H * lane + dy)
+
+
+def seq_hdr_xy(step: int) -> tuple:
+    return (SEQ_LANE_W + SEQ_CW * step + SEQ_CW // 2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H // 2)
+
+
+def seq_lane_xy(lane: int) -> tuple:
+    return (SEQ_LANE_W // 2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H + SEQ_ROW_H // 2 + SEQ_ROW_H * lane)
+
+
+def seq_bar_xy(late: bool, btn: int) -> tuple:
+    """控制条按钮中心：SEND 只在 Store（late）下占位，其后的按钮跟着右移一格。"""
+    x = SEQ_BTN_X0
+    for i in range(btn):
+        if i == SEQ_SEND and not late:
+            continue
+        x += SEQ_BTN_W[i] + SEQ_BAR_GAP
+    assert btn != SEQ_SEND or late
+    return (x + SEQ_BTN_W[btn] // 2, SEQ_BAR_Y)
+
+
+def seq_dlg_xy(choice: int) -> tuple:
+    return (SEQ_DLG_X0 + SEQ_DLG_PITCH * choice + SEQ_DLG_BTN_W // 2, SEQ_DLG_BTN_Y)
+
+
+def key(s: Session, code: int, ev: str, seq: str = None, label: str = "") -> None:
+    """KEY 注入并断言回显（`KEY 0x<code> <ev> <键名> elapsed_us=<n>[ seq="<提示>"]`）。seq = 期望的提示文本
+    （字面量，自动转义；与屏幕状态行同源）；按下沿产生新提示、松开沿不产生——松开沿不给 seq（行尾锚定：
+    松开沿多出一段 seq= 也算 FAIL）。
+    读窗口截断（5D-1a Task 4 实测偶发）：`read_response` 以提示符为界，行尾偶尔落在下一个读窗口 ⇒ `s.last`
+    里还没有期望文本；这里有界再读 ≤KEY_REREAD_S（追加进 `s.last`，transcript 仍是逐字节原始回显），仍未匹配
+    才 FAIL，并把 `s.last` 尾部带进 FAIL 行。"""
+    s.cmd(f"KEY 0x{code:02X} {ev}")
+    tail = rf"KEY 0x{code:02X} {ev} \S+ elapsed_us=\d+" + (f' seq="{re.escape(seq)}"' if seq else "") + r"\r?$"
+    name = label or f"KEY 0x{code:02X} {ev}" + (f' seq="{seq}"' if seq else "")
+    if not re.search(tail, s.last, re.M):
+        deadline = time.monotonic() + KEY_REREAD_S
+        while time.monotonic() < deadline:
+            chunk = s.ser.read(max(1, s.ser.in_waiting))
+            if chunk:
+                s.last += chunk.decode(errors="replace")
+                if re.search(tail, s.last, re.M):
+                    break
+    if not re.search(tail, s.last, re.M):
+        name += f" | last={s.last[-160:]!r}"
+    s.expect(tail, name)
+
+
+def seq_tap(s: Session, xy: tuple, pattern: str, label: str) -> None:
+    s.cmd(f"TAP {xy[0]} {xy[1]}")
+    s.expect(pattern, label)
+
+
+def seq_apply(s: Session, line: str, label: str, applied: int = 1) -> None:
+    """`SEQ APPLY …`（经 state_apply 的音序编辑入口）；applied=0 = 被执行端拒绝。"""
+    s.cmd(f"SEQ APPLY {line}")
+    s.expect(rf"^SEQ APPLY \S+ applied={applied} ", label)
+
+
+def seq_stats(s: Session) -> dict:
+    """队列排空后的 `SYNC STATS` + 回执计数（`results_ok` / `results_fail`，5D-0 起随行）。"""
+    st = sync_wait_queue(s, timeout=30.0)
+    s.cmd("SYNC STATS")
+    m = re.search(r"results_ok=(\d+) results_fail=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"SYNC STATS 缺少 results_ok/results_fail：{s.last.strip()[-160:]!r}")
+    st["ok"], st["fail"] = int(m.group(1)), int(m.group(2))
+    return st
+
+
+def seq_model(dump: dict) -> dict:
+    """深拷贝：步的 lvl / rat 列表也各拷一份（模型就地推进，不得改动被拷的读数）。"""
+    return {"track": dump["track"], "drum": dump["drum"],
+            "steps": [dict(x, lvl=list(x["lvl"]), rat=list(x["rat"])) for x in dump["steps"]],
+            "micro": list(dump["micro"]), "fill": list(dump["fill"]), "locks": list(dump["locks"])}
+
+
+def seq_toggle(model: dict, step: int, lane: int) -> None:
+    """点格 / ENTER 的期望：开 ⇒ 该 lane lvl=NORM、rat=x1；关 ⇒ 只清 on 位（Sloop Go toggleDrum）。"""
+    st = model["steps"][step]
+    if (st["on"] >> lane) & 1:
+        st["on"] &= ~(1 << lane)
+    else:
+        st["on"] |= 1 << lane
+        st["lvl"][lane] = 0
+        st["rat"][lane] = 0
+
+
+def seq_empty_cell(model: dict, lo: int, hi: int, what: str) -> tuple:
+    """步 lo..hi−1 内任意 lane 的第一个空格（步号 0 起）：本机图案哪条 lane 有空格不预设。"""
+    for lane in range(16):
+        for c in range(lo, hi):
+            if not (model["steps"][c]["on"] >> lane) & 1:
+                return (c, lane)
+    raise InjectError(f"{what}：16 条 lane 在步 {lo + 1}..{hi} 内都没有空格")
+
+
+def seq_paint_run(model: dict, lo: int, hi: int, what: str) -> tuple:
+    """拖画起手：某 lane 上连续三格都空（起手格必须空——长按亮格起手是力度拖动）。"""
+    for lane in range(16):
+        for a in range(lo, hi - 2):
+            if all(not (model["steps"][i]["on"] >> lane) & 1 for i in range(a, a + 3)):
+                return (lane, a)
+    raise InjectError(f"{what}：16 条 lane 在步 {lo + 1}..{hi} 内都没有连续三个空格")
+
+
+def seq_two_empty_cells(model: dict, lo: int, hi: int, what: str) -> list:
+    """两个不同 lane 上的空格（不够时同一 lane 的两格）。"""
+    out = []
+    for lane in range(16):
+        for c in range(lo, hi):
+            if not (model["steps"][c]["on"] >> lane) & 1:
+                out.append((c, lane))
+                break
+    if len(out) >= 2:
+        return out[:2]
+    for lane in range(16):
+        for c in range(lo, hi):
+            if not (model["steps"][c]["on"] >> lane) & 1 and (c, lane) not in out:
+                out.append((c, lane))
+    if len(out) < 2:
+        raise InjectError(f"{what}：凑不出两个空格（{out}）")
+    return out[:2]
+
+
+def seq_draft_step(s: Session, idx: int) -> dict:
+    """`SYNC DRAFT 3 <idx>` 的草稿步（`SYNC DRAFT idx=… on=… lvl=… rat=… micro=… fill=…`）。"""
+    s.cmd(f"SYNC DRAFT {SEQ_DRUM_TRACK} {idx}")
+    d = _fm1_dump_steps(_sync_step_line(s.last, "SYNC DRAFT "))
+    if len(d) != 1:
+        raise InjectError(f"SYNC DRAFT {SEQ_DRUM_TRACK} {idx} 回显异常：{s.last.strip()[-160:]!r}")
+    return d[0]
+
+
+def seq_extras_row(s: Session, name: str) -> list:
+    """`SYNC MICRO` / `SYNC FILL` 的 64 个值：与头字段同行（`SYNC <name> valid=… sel=3 v,v,…`）。"""
+    s.cmd(f"SYNC {name}")
+    m = re.search(rf"^SYNC {name} .*? sel=\d+ ((?:-?\d+,)*-?\d+)\r?$", s.last, re.M)
+    if m is None:
+        raise InjectError(f"SYNC {name} 回显异常：{s.last.strip()[-160:]!r}")
+    return [int(v) for v in m.group(1).split(",")]
+
+
+def seq_same(s: Session, label: str, want: dict, got: dict) -> None:
+    bad = fm1_stepdump_diff(want, got)
+    (s.ok if not bad else s.fail)(f"{label}（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）"
+                                  + ("" if not bad else f" 不符 {bad[:5]}"))
+
+
+def seq_step_same(s: Session, label: str, want: dict, got: dict) -> None:
+    bad = [f for f in ("on", "lvl", "rat") if want[f] != got[f]]
+    (s.ok if not bad else s.fail)(f"{label}：on=0x{got['on']:04X} lvl={got['lvl'][:5]} rat={got['rat'][:5]}"
+                                  + ("" if not bad else f" 不符 {bad} 期望 on=0x{want['on']:04X} lvl={want['lvl'][:5]} rat={want['rat'][:5]}"))
+
+
+def seq_wait_steps(s: Session, track: int, label: str) -> None:
+    """等 Tab5 步数据区装载成轨 track 的有效数据（选轨后 ≈80–240ms 内读口回 false）。"""
+    def head() -> str:
+        s.cmd("SYNC STEPS")
+        return s.last
+    got = sync_wait(head, lambda t: re.search(rf"^SYNC STEPS valid=1 current=1 track={track} ", t, re.M) is not None,
+                    SYNC_RELOAD_S)
+    (s.ok if re.search(rf"^SYNC STEPS valid=1 current=1 track={track} ", got, re.M) else s.fail)(
+        f"{label}：步数据区 = 轨 {track} 的有效数据")
+
+
+def local_drum_steps(s: Session) -> list:
+    """`SEQ DSTEP`（无参 = 64 步）→ 与 fm1_stepdump 鼓轨同形的 64 步 `[{idx, on, lvl[16], rat[16]}]`（LOCAL 真值）。"""
+    s.cmd("SEQ DSTEP")
+    out = {}
+    pat = (r"SEQ DSTEP step=(\d+) on=([0-9A-F]{2}),([0-9A-F]{2}) lvl=([0-9A-F]{2}),([0-9A-F]{2}),([0-9A-F]{2}),"
+           r"([0-9A-F]{2}) rat=([0-9A-F]{2}),([0-9A-F]{2}),([0-9A-F]{2}),([0-9A-F]{2})")
+    for m in re.finditer(pat, s.last):
+        g = [int(x, 16) for x in m.groups()[1:]]
+        out[int(m.group(1))] = {"on": g[1] << 8 | g[0],
+                                "lvl": [(g[2 + l // 4] >> (2 * (l % 4))) & 3 for l in range(16)],
+                                "rat": [(g[6 + l // 4] >> (2 * (l % 4))) & 3 for l in range(16)]}
+    if len(out) != 64:
+        raise InjectError(f"SEQ DSTEP 只解析到 {len(out)}/64 步：{s.last.strip()[-160:]!r}")
+    return [dict(idx=i, **out[i]) for i in range(64)]
+
+
+def local_len(s: Session, k: int) -> int:
+    s.cmd("ENG SNAP")
+    m = re.search(rf"ENG SNAP trk k={k} .*?\blen=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"ENG SNAP 缺少轨 {k} 的 len：{s.last.strip()[-160:]!r}")
+    return int(m.group(1))
+
+
+def seq_grid_edits(s: Session, model: dict, hi: int, tag: str, read, enq, companion: bool) -> tuple:
+    """鼓格手势段——两模式同一套动作与期望（② LOCAL / ③ COMPANION 各调一次）。model = 期望模型（就地推进）；
+    read(idx) → 该步 `{on, lvl[16], rat[16]}` 的真值；enq() → 当前入队计数（LOCAL 传 None：不下发、不计数）。
+    点格开 / 关 → 长按拖画三格 → 键盘 ENTER 关 / 开 → 长按亮格力度四档（含钳位，终态 HARD）。返回 (步, lane)：
+    收尾时的光标格（= 力度拖动的格）。"""
+    sa, la = seq_empty_cell(model, 0, hi, f"{tag} 点格")
+    x, y = seq_cell_xy(sa, la)
+    e0 = enq()
+    seq_toggle(model, sa, la)
+    seq_tap(s, (x, y), rf"TAP {x},{y} page=20 -> SEQ drum step={sa + 1} lane={la + 1} bit=1 CMD_DRUM_STEP_WRITE "
+                         rf'mask=0x{model["steps"][sa]["on"]:04X} hint="STEP {sa + 1} {re.escape(SEQ_LANES[la])} ON"',
+            f"{tag} TAP 空格 ⇒ 开")
+    if companion:
+        (s.ok if enq() - e0 == 1 else s.fail)(f"{tag} 一条 DRUM_STEP 入队：enqueued +{enq() - e0}（期望 1）")
+    seq_step_same(s, f"{tag} 写后真值 == 模型（步 {sa + 1}）", model["steps"][sa], read(sa))
+    seq_toggle(model, sa, la)
+    seq_tap(s, (x, y), rf"-> SEQ drum step={sa + 1} lane={la + 1} bit=0 CMD_DRUM_STEP_WRITE "
+                         rf'mask=0x{model["steps"][sa]["on"]:04X} hint="STEP {sa + 1} {re.escape(SEQ_LANES[la])} OFF"',
+            f"{tag} 再点 ⇒ 关")
+    if companion:
+        (s.ok if enq() - e0 == 2 else s.fail)(f"{tag} 两条 DRUM_STEP 入队：enqueued +{enq() - e0}（期望 2）")
+    seq_step_same(s, f"{tag} 关后真值 == 模型（步 {sa + 1}）", model["steps"][sa], read(sa))
+    # 拖画：长按空格起手，横向拖过三格 ⇒ 三格都开（NORM）；光标落在起手格
+    plane, pa = seq_paint_run(model, 0, hi, f"{tag} 拖画")
+    for i in range(pa, pa + 3):
+        seq_toggle(model, i, plane)
+    e1 = enq()
+    ui_drag(s, *seq_cell_xy(pa, plane), *seq_cell_xy(pa + 2, plane), 6, hold=UI_DRAG_HOLD_MS,
+                   label=f"{tag} 长按拖画 lane {SEQ_LANES[plane]}：(S{pa + 1})→(S{pa + 3})")
+    st = enq()
+    if companion:
+        (s.ok if st - e1 == 3 else s.fail)(f"{tag} 拖画 3 格 ⇒ 3 条 DRUM_STEP（保序不合并）：enqueued +{st - e1}")
+    for i in range(pa, pa + 3):
+        seq_step_same(s, f"{tag} 拖画后真值 == 模型（步 {i + 1} lane {SEQ_LANES[plane]}）", model["steps"][i], read(i))
+    # 键盘 ENTER：光标在起手格 (S{pa}, lane)，切两次
+    la = pa
+    e = enq()
+    seq_toggle(model, la, plane)
+    key(s, SEQ_KEY_ENTER, "down", f"STEP {la + 1} {SEQ_LANES[plane]} OFF", f"{tag} ENTER ⇒ 光标格关")
+    key(s, SEQ_KEY_ENTER, "up")
+    seq_toggle(model, la, plane)
+    key(s, SEQ_KEY_ENTER, "down", f"STEP {la + 1} {SEQ_LANES[plane]} ON", f"{tag} ENTER ⇒ 再开（NORM）")
+    key(s, SEQ_KEY_ENTER, "up")
+    if companion:
+        (s.ok if enq() - e == 2 else s.fail)(f"{tag} 两次 ENTER ⇒ 两条 DRUM_STEP（enqueued +{enq() - e}）")
+    seq_step_same(s, f"{tag} ENTER 后真值 == 模型（步 {la + 1}）", model["steps"][la], read(la))
+    # 力度：长按亮格（NORM）上下拖，每档 30px；档序 GHOST(1) SOFT(2) NORM(0) HARD(3)，换档才写
+    for name, dy, steps, want, n in (("上拖 30px", -30, 3, 3, 1), ("下拖 60px", 60, 2, 2, 2),
+                                     ("下拖 30px", 30, 3, 1, 1), ("下拖 30px（已在最低档：钳位）", 30, 3, 1, 0),
+                                     ("上拖 90px", -90, 3, 3, 3)):
+        e = enq()
+        x, y = seq_cell_xy(la, plane)
+        ui_drag(s, x, y, x, y + dy, steps, hold=UI_DRAG_HOLD_MS,
+                       label=f"{tag} 长按亮格 (S{la + 1}, {SEQ_LANES[plane]}) {name}")
+        model["steps"][la]["lvl"][plane] = want
+        got = read(la)
+        (s.ok if got["lvl"][plane] == want and (got["on"] >> plane) & 1 else s.fail)(
+            f"{tag} 力度 {name} ⇒ {SEQ_LVL_NAME[want]}（真值 lvl={got['lvl'][plane]} on=0x{got['on']:04X}）")
+        if companion:
+            (s.ok if enq() - e == n else s.fail)(f"{tag} 力度 {name} ⇒ {n} 条 DRUM_STEP（enqueued +{enq() - e}）")
+    seq_step_same(s, f"{tag} 力度拖动后真值 == 模型（步 {la + 1}）", model["steps"][la], read(la))
+    return (la, plane)
+
+
+SEQ_LVL_NAME = ("NORM", "GHOST", "SOFT", "HARD")
+
+
+def run_seq(s: Session) -> None:
+    """seq 场景（5D-1a Task 5）：Sequencer 页的页结构与池 → LOCAL 鼓格手势 / 键盘 / 横滚 / CLEAR / FIT（真值
+    `SEQ DSTEP`）→ COMPANION 鼓格（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`，`SYNC STATS` 入队计数）→
+    Store 草稿 / SEND / 对话框 → 未映射命令的拒绝 → 截屏 → 还原。
+
+    ⓪ 前提：FM-1 已接（link=ready proto=12）；入口模式归一 LOCAL、停走带；Tab5 入口快照（页 / 选中轨 / autosave /
+       `LIVEHASH`）；**写前捕获** `fm1-orig-<时间戳>.txt`（fm1_capture(steps=True)：FM1 STEPDUMP 0..3 四轨 64 步 +
+       micro / fill / 锁 + TRACKDUMP·TRACKMIX ×4 + GET scope1×50 · scope0×71 + SYNC LIVE / STEPS / MICRO / FILL /
+       LOCKS / DRAFT）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0 后**重拍基线**（选中轨在 LIVEHASH 里）。
+    ① 页结构：`UI MEM page id=20 title=SEQ est=1536`、delta ≤ est、build_ms ≤100；有序对 SYNTH（三页全建）→ SEQ 与
+       SEQ（三页全建）→ FILE（PRESETS，最紧的一对）的构建日志 `池剩余 ≥ 4,096`；热身后 SEQ↔PRESETS 10 次往返
+       pool_free 首末差 ≤128B 且单次最大下降 ≤128B。
+    ② LOCAL（选中鼓轨）：`seq default`（合成轨）截屏；表头 / lane 名选择、键盘 ←/→ 步环绕（1→LEN）、↑/↓ lane 环绕
+       （16→1）；点格 / 拖画 / 力度四档 / ENTER（`seq_grid_edits`，真值 `SEQ DSTEP`）；`drum-grid` 截屏；LEN 64 ⇒
+       普通拖动横滚后 x=96 的表头 / 格命中同一列 ⇒ FIT 归零；CLEAR 两段式（第一次武装不改、点格作废、再点才清
+       LEN 内全部）；真值全程 `SEQ DSTEP`。本段改动的 64 步 + LEN 在 ⑦ 逐字写回。
+    ③ COMPANION（FM-1 选鼓轨）：`seq_grid_edits` ⇒ `SYNC STATS enqueued` +N 且 `coalesced +0`、`FM1 DRUMSTEP`
+       直接读 == 模型；micro / fill 经 `SEQ APPLY` 立即下发（Now 下不入草稿）；PLAY / STOP ⇒ `SYNC LIVE playing`
+       跟随（LIVE op 1）；旧 STEP 页 TAP 仍被拒（`sync` ⑥ 不变量：不入队、本地 ENG STEP 不变、FM-1 四轨不变）。
+    ④ Store：点格只进草稿（enqueued 不变、FM-1 不变、`SYNC DRAFT` = 新值）⇒ SEND ⇒ 正好 64 条（不合并、全部
+       回执）⇒ FM-1 == 草稿；Store→Live 对话框：模态、CANCEL（触摸 + 键盘 ←/→ 环绕 + ENTER）、DISCARD（整轨重读、
+       FM-1 不变）、SEND ALL（+64）。
+    ⑤ 拒绝：FM-1 选合成轨后 `SEQ APPLY STEPEDIT … SPAN …`（未映射）⇒ applied=0、不入队、Sound 提示行
+       `NOT AVAILABLE IN COMPANION`（edit_rejected，UI_ERROR）。
+    ⑥ 截屏：seq default（合成轨）/ drum-grid（LOCAL）/ store-draft / dialog / sound-rejected + 像素探针。
+    ⑦ 还原：FM-1 经 `fm1_restore_steps` 还原鼓轨并对捕获逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、
+       Now/Late 回 Now；本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；
+       选中轨 / 页 / autosave 回
+       入口、`LIVEHASH` 入口==出口。`try/finally`：断言未过 / InjectError / 截屏复位重跑都先还原（复位后 Tab5 部分
+       跳过，主循环重拍入口快照）。"""
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    ensure_stopped(s)
+    entry_hash = live_hash(s)
+    resets0 = s.resets
+    st = {"cap": None, "fm1": False, "local0": None, "len0": None}
+
+    def restore() -> None:
+        """收口：FM-1 → 本地鼓步 → Tab5 入口。每一步各自兜住异常——一步失败不跳过后面的还原。"""
+        def step(name, fn):
+            try:
+                fn()
+            except InjectError as e:
+                s.fail(f"⑦ 收口·{name}未完成：{e}" + (" —— FM-1 若未还原，先按捕获文件手动还原再允许任何重跑"
+                                                       if "FM-1" in name else ""))
+
+        def fm1_side():
+            m = sync_wait(lambda: sync_mode(s), lambda x: x["valid"] == 1 and x["stale"] == 0, SYNC_LINK_S)
+            if not (m["valid"] == 1 and m["stale"] == 0):
+                raise InjectError(f"FM-1 链路/快照不可用（{m}）——无法还原！先按 {st['cap']['path'].name} 手动还原")
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "⑦ 收口：进入 COMPANION")
+            if sync_live(s)["playing"] == 1:
+                seq_apply(s, "STOP", "⑦ 收口：FM-1 停走带")
+            bad = fm1_restore_steps(s, st["cap"]["dump"][SEQ_DRUM_TRACK], "⑦ 收口")
+            (s.ok if not bad else s.fail)("⑦ 收口：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原并逐项核对"
+                                          + ("" if not bad else f" 不符 {bad[:6]}"))
+            for k in range(4):
+                bad = fm1_stepdump_diff(st["cap"]["dump"][k], fm1_stepdump(s, k))
+                (s.ok if not bad else s.fail)(f"⑦ 收口：FM-1 T{k} 步 / extras == 写前捕获"
+                                              + ("" if not bad else f" 不符 {bad[:5]}"))
+            if sync_live(s)["sel"] != st["cap"]["sel"]:
+                sync_device_select(s, st["cap"]["sel"])
+            bad = fm1_diff(s, st["cap"])
+            (s.ok if not bad else s.fail)("⑦ 收口：FM-1 参数 / 电平 / mute·solo / 选中轨 == 写前捕获"
+                                          + ("" if not bad else f" 不符 {bad[:5]}"))
+            seq_apply(s, "MODE 0", "⑦ 收口：Now/Late 回 Now")
+            (s.ok if sync_draft(s)["late"] == 0 else s.fail)("⑦ 收口：Now/Late = Now（LOCAL 下 Store 芯片不可用）")
+
+        if st["cap"] is not None:
+            step("FM-1 还原与核对", fm1_side) if st["fm1"] else s.ser.note(
+                "⑦ 收口：本轮未进入 COMPANION（FM-1 未被写）——只读核对省略")
+            step("捕获文件留存", lambda: s.ser.note(f"写前捕获 {st['cap']['path'].name}"))
+        if s.resets != resets0:
+            s.ser.note("⑦ 收口：本轮发生截屏复位（Tab5 已从 flash 恢复）——跳过本地鼓步 / 入口还原与 LIVEHASH 自证")
+            return
+
+        def local_side():
+            s.cmd("SYNC MODE")
+            if re.search(r"mode=companion", s.last):
+                s.cmd("SYNC MODE local")
+                s.expect(r"^SYNC MODE mode=local", "⑦ 收口：回 LOCAL")
+            proj_snapshot_close(s, "seq-local", 3, "⑦ 收口")
+
+        if "seq-local" in s.snapshots:
+            step("本地鼓步还原（工程快照 LOAD）", local_side)
+            if local_len(s, SEQ_DRUM_TRACK) == st["len0"]:
+                now = local_drum_steps(s)
+                (s.ok if now == st["local0"] else s.fail)("⑦ 收口：本地鼓轨 64 步 on/lvl/rat == 入口")
+
+        def tab5_entry():
+            s.cmd("STATE SNAP")
+            if s.snap_int(r"selected_track=(\d+)") != entry_sel:
+                select_track(s, entry_sel)
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑦ 收口：回入口页")
+            exit_hash = live_hash(s)
+            (s.ok if exit_hash == entry_hash else s.fail)(
+                f"⑦ 收口：LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}")
+
+        step("Tab5 入口还原", tab5_entry)
+        try:
+            store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF",
+                      r"^STORE AUTO (?:on|off)\r?$", "⑦ 收口：autosave 回入口开关")
+        except InjectError as e:
+            s.ser.note(f"⑦ 收口 autosave 未恢复：{e}")
+
+    try:
+        # ---------- ⓪ 前提 + 写前步级捕获 + 入口快照 ----------
+        s.cmd("FM1 STATUS")
+        if not re.search(r"^FM1 STATUS link=ready .*proto=12 .*need_upgrade=0", s.last, re.MULTILINE):
+            raise InjectError(f"seq 场景要求 FM-1 已接且协议 12：{s.last.strip()[-200:]!r}")
+        s.ok("⓪ FM-1 已接：link=ready proto=12 need_upgrade=0")
+        m0 = sync_mode(s)
+        if m0["mode"] != "local":
+            s.ser.note(f"⓪ 入口模式为 {m0['mode']}（上一轮未收口）——先切回 LOCAL 拍入口快照")
+            s.cmd("SYNC MODE local")
+        snap0 = sync_wait(lambda: sync_snap(s), lambda x: x.get("valid") == 1 and x.get("stale") == 0, 20.0)
+        m0 = sync_mode(s)
+        (s.ok if m0["mode"] == "local" and m0["valid"] == 1 and m0["stale"] == 0 else s.fail)(
+            f"⓪ 入口 SYNC MODE {m0}（LOCAL 且快照 valid=1 stale=0；已等初载）")
+        cap = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=True)
+        st["cap"] = cap
+        d3 = cap["dump"][SEQ_DRUM_TRACK]
+        s.ok(f"⓪ 写前步级捕获已落盘 {cap['path'].name}（第一条写之前；sel={cap['sel']} 鼓轨非空步 "
+             f"{[i + 1 for i, x in enumerate(d3['steps']) if x['on']]} 锁 {len(d3['locks'])} 条 micro 非零 "
+             f"{[i for i, v in enumerate(d3['micro']) if v]} fill 非零 {[i for i, v in enumerate(d3['fill']) if v]}）")
+        store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF（本场景免自动存档）")
+        select_track(s, 0)
+        base_hash = live_hash(s)   # 选中轨在 LIVEHASH 里：归一后的基线（5C-3 的教训）
+        if base_hash != entry_hash:
+            s.ser.note(f"⓪ 入口选中轨 {entry_sel} ≠ 0：归一后重拍基线（入口 {entry_hash:08X} → 基线 {base_hash:08X}）")
+        s.ser.note(f"⓪ 入口快照：页 {entry_page[0]}、选中轨 {entry_sel}、autosave={auto0}、LIVEHASH={entry_hash:08X}")
+
+        # ---------- ① 页结构与池 ----------
+        for page in ("sample", "dsyn", "fm6p"):   # SYNTH 组三页全建 → SEQ 首建
+            s.cmd(f"UI {page}")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "① SYNTH 组全建 → UI seq")
+        m = re.search(r"页面构建 page=SEQ\(20\) 池增量=(-?\d+)B 预算=(\d+)B 池剩余=(-?\d+)B 耗时=(\d+)ms", s.last)
+        if m is None:
+            raise InjectError(f"SEQ 首建的构建日志缺失：{s.last.strip()[-200:]!r}")
+        inc, budget, free, ms = (int(v) for v in m.groups())
+        (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
+            f"① 有序对 SYNTH（SAMPLE+DSYN+FM6P 全建）→ SEQ：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+        s.cmd("UI MEM")
+        m = re.search(r"UI MEM page id=20 title=SEQ state=(\w+) est=(\d+) delta=(-?\d+) build_ms=(\d+)", s.last)
+        if m is None:
+            raise InjectError(f"UI MEM 缺少 SEQ 页行：{s.last.strip()[-200:]!r}")
+        state_, est, delta, bms = m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4))
+        (s.ok if state_ == "built" and est == SEQ_PAGE_EST else s.fail)(
+            f"① UI MEM 页行 id=20 title=SEQ state={state_} est={est:,}（期望 {SEQ_PAGE_EST:,}，不得上抬）")
+        (s.ok if 0 < delta <= est and 0 < inc <= budget == est else s.fail)(
+            f"① SEQ delta={delta}B（0 < delta ≤ est；构建日志 池增量={inc}B 预算={budget}B）")
+        (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"① SEQ build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}；构建日志 耗时={ms}ms）")
+        for page in ("step", "transport", "seq"):   # SEQ 组三页全建 → FILE（PRESETS：账面最紧的一对）
+            s.cmd(f"UI {page}")
+        s.expect(r"UI page=seq \(20\)", "① SEQ 组三页全建 → UI seq")
+        s.cmd("UI MEM")
+        m = re.search(r"UI MEM GROUP SEQ built=(\d+) sum_est=(\d+) sum_delta=(-?\d+) build_ms=(\d+)", s.last)
+        if m is None:
+            raise InjectError(f"UI MEM 缺少 GROUP SEQ 行：{s.last.strip()[-200:]!r}")
+        (s.ok if int(m.group(1)) == 3 and int(m.group(2)) == SEQ_SUM_EST else s.fail)(
+            f"① GROUP SEQ built={m.group(1)} sum_est={int(m.group(2)):,}（期望 3 / {SEQ_SUM_EST:,}）")
+        s.cmd("UI presets")
+        s.expect(r"UI page=presets \(10\)", "① SEQ 组全建 → UI presets（FILE 组首建）")
+        m = re.search(r"页面构建 page=PRESETS\(10\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(-?\d+)B", s.last)
+        if m is None:
+            raise InjectError(f"SEQ→FILE 的构建日志缺失：{s.last.strip()[-200:]!r}")
+        (s.ok if int(m.group(3)) >= NAV_POOL_FLOOR else s.fail)(
+            f"① 有序对 SEQ（SEQ+STEP+TRANSPORT 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
+        # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与单次最大下降都 ≤128B（池历史敏感，DI-71/72 口径）
+        for _ in range(2):
+            for _ in range(5):
+                s.cmd("UI seq")
+                s.cmd("UI presets")
+        s.expect(r"UI page=presets \(10\)", "① 热身 2 组后：UI presets")
+        free0 = nav_pool_free(s)
+        per_trip = []
+        for _ in range(NAV_LEAK_TRIPS):
+            s.cmd("UI seq")
+            s.cmd("UI presets")
+            per_trip.append(nav_pool_free(s))
+        s.ser.note(f"① pool_free：热身 2 组后起点 {free0} → 逐次 {per_trip}（{NAV_LEAK_TRIPS} 次 SEQ↔PRESETS 往返）")
+        (s.ok if abs(free0 - per_trip[-1]) <= NAV_LEAK_NOISE else s.fail)(
+            f"① {NAV_LEAK_TRIPS} 次 SEQ↔PRESETS 往返后 pool_free 变化 {free0} → {per_trip[-1]}"
+            f"（Δ={per_trip[-1] - free0:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B）")
+        steps_ = [free0] + per_trip
+        worst = max(steps_[i] - steps_[i + 1] for i in range(NAV_LEAK_TRIPS))
+        (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
+            f"① 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
+
+        # ---------- ② LOCAL 鼓格（真值 SEQ DSTEP）----------
+        ensure_stopped(s)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "② UI seq（选中轨 0：合成轨）")
+        seq_tap(s, seq_hdr_xy(5), rf"TAP {seq_hdr_xy(5)[0]},{seq_hdr_xy(5)[1]} page=20 -> SEQ header step=6\r?$",
+                "⑥ 光标定到步 6（表头选中态的帧前提；页内光标跨重建保留）")
+        time.sleep(UI_TICK_S * 3)
+        img = s.capture("default")
+        s.probe(img, "⑥ seq default：LIVE 芯片底色 UI_ACCENT", SEQ_BTN_X0 + 10, SEQ_BAR_Y, C_YELLOW)
+        s.probe(img, "⑥ seq default：选中步（6）表头底 UI_PANEL_SEL", SEQ_LANE_W + 5 * SEQ_CW + 6, SEQ_TAB_Y + SEQ_BAR_H + 8,
+                C_PANEL_SEL)
+        s.probe(img, "⑥ seq default：CLEAR 按钮底 UI_PANEL_HI", SEQ_BTN_X0 + SEQ_BTN_W[0] + SEQ_BAR_GAP + 10, SEQ_BAR_Y, C_PANEL_HI)
+        s.probe(img, "⑥ seq default：-12 禁用态（UI_BG）", *seq_bar_xy(False, 4), C_BG)
+        s.probe(img, "⑥ seq default：步号表头第 1 组底 UI_PANEL（步 1）", SEQ_LANE_W + 6, SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL)
+        s.probe(img, "⑥ seq default：步号表头第 2 组底 UI_PANEL_HI", SEQ_LANE_W + 4 * SEQ_CW + 6,
+                SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL_HI)
+        s.probe_region(img, "⑥ seq default：`PIANO ROLL IN 5D-1B` 占位文字（UI_TEXT_DIM）",
+                       (480, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H + SEQ_ROW_H + 48, 880,
+                        SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H + SEQ_ROW_H + 92), C_TEXT_DIM, 16, 60)
+        select_track(s, SEQ_DRUM_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "② UI seq（选中轨 3：鼓轨）")
+        len0 = local_len(s, SEQ_DRUM_TRACK)
+        st["len0"] = len0
+        local0 = local_drum_steps(s)
+        st["local0"] = local0
+        hi = min(len0, 12)
+        (s.ok if len0 >= 8 else s.fail)(f"② 本地鼓轨 LEN={len0}（脚本在步 1..{hi} 内编辑）")
+        model = seq_model({"track": SEQ_DRUM_TRACK, "drum": True, "steps": local0, "micro": [0] * 64, "fill": [0] * 64, "locks": []})
+        # 工作工程快照包住 ② 的全部本地写（CLEAR 连清鼓轨的锁 / fill——没有逐项读口，只能整份 LOAD 还原）
+        proj_snapshot_open(s, "seq-local", 3, "②")
+        lane15 = 15
+        seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=1\r?$", "② 点表头 ⇒ 选中步 1")
+        seq_tap(s, seq_lane_xy(lane15), rf"TAP {seq_lane_xy(lane15)[0]},{seq_lane_xy(lane15)[1]} page=20 -> SEQ lane=16\r?$", "② 点 lane 名 ⇒ 选中 lane 16（BELL）")
+        hint = f"{SEQ_LANES[lane15]} {'ON' if (model['steps'][0]['on'] >> lane15) & 1 else 'OFF'}"
+        key(s, SOUND_KEY_LEFT, "down", f"STEP {len0} {hint}", "② ← 在步 1 上环绕到 LEN")
+        key(s, SOUND_KEY_LEFT, "up")
+        time.sleep(UI_TICK_S * 2)
+        key(s, SOUND_KEY_RIGHT, "down", f"STEP 1 {hint}", "② → 从 LEN 环绕回步 1")
+        key(s, SOUND_KEY_RIGHT, "up")
+        hint0 = f"{'ON' if (model['steps'][0]['on'] >> 0) & 1 else 'OFF'}"
+        key(s, SOUND_KEY_DOWN, "down", f"STEP 1 {SEQ_LANES[0]} {hint0}", "② ↓ 在 lane 16 上环绕到 lane 1（KICK）")
+        key(s, SOUND_KEY_DOWN, "up")
+        key(s, SOUND_KEY_UP, "down", f"STEP 1 {hint}", "② ↑ 环绕回 lane 16（BELL）")
+        key(s, SOUND_KEY_UP, "up")
+        (s.ok if local_drum_steps(s) == local0 else s.fail)("② 表头 / lane 名 / 四个方向键只动光标：64 步不变")
+        cur, cur_lane = seq_grid_edits(s, model, hi, "②", lambda i: local_drum_steps(s)[i], lambda: 0, False)
+        time.sleep(UI_TICK_S * 3)
+        img = s.capture("drum-grid")
+        s.probe(img, "⑥ drum grid：光标格力度 HARD = 轨色（鼓轨橙，不透明）", *seq_cell_xy(cur, cur_lane), C_ORANGE)
+        lit = next((i, l) for i in range(hi) for l in range(16)
+                   if (model["steps"][i]["on"] >> l) & 1 and model["steps"][i]["lvl"][l] == 0 and (i, l) != (cur, cur_lane))
+        s.probe(img, "⑥ drum grid：力度 NORM 格 = 轨色 80%", *seq_cell_xy(*lit), SEQ_C_NORM)
+        off = next((i, l) for i in range(hi) for l in range(16) if not (model["steps"][i]["on"] >> l) & 1)
+        s.probe(img, "⑥ drum grid：空格 = 组交替底（第 1 组 UI_PANEL）", *seq_cell_xy(*off), C_PANEL)
+        s.probe(img, "⑥ drum grid：光标格描边（UI_TEXT，2px，格左缘）", SEQ_LANE_W + SEQ_CW * cur, seq_cell_xy(cur, cur_lane)[1],
+                C_TEXT)
+
+        # LEN 64 ⇒ 普通拖动横滚；x=96 的表头与格命中同一列；FIT 归零
+        s.cmd(f"PARAM {P_SLEN} 64")
+        s.expect(rf"^PARAM track={SEQ_DRUM_TRACK} id={P_SLEN} value=64 applied=64 ", "② 鼓轨 LEN 64（横滚前提）")
+        (s.ok if local_len(s, SEQ_DRUM_TRACK) == 64 else s.fail)("② 本地鼓轨 LEN=64")
+        time.sleep(UI_TICK_S * 3)
+        ui_drag(s, 1100, 420, 260, 420, 12, label="② 普通拖动（无长按）横滚 840px")
+        seq_tap(s, seq_hdr_xy(0), r"TAP 96,153 page=20 -> SEQ header step=(\d+)\r?$", "② 横滚后点 x=96 的表头")
+        m = re.search(r"-> SEQ header step=(\d+)\r?$", s.last, re.M)
+        n = int(m.group(1)) if m else 0
+        (s.ok if n > 1 and (n - 1) * SEQ_CW >= 780 else s.fail)(
+            f"② 横滚后 x=96 ⇒ 表头步 {n}（> 1，且滚过 ≥780px：{(n - 1) * SEQ_CW}px）")
+        seq_toggle(model, n - 1, 0)
+        seq_tap(s, seq_cell_xy(0, 0), rf"TAP {seq_cell_xy(0, 0)[0]},{seq_cell_xy(0, 0)[1]} page=20 -> SEQ drum step={n} lane=1 ",
+                "② 同一列的格：命中同一绝对步")
+        seq_step_same(s, f"② 滚动偏移下的格命中（步 {n} lane KICK）", model["steps"][n - 1], local_drum_steps(s)[n - 1])
+        time.sleep(UI_TICK_S * 2)
+        fit = seq_bar_xy(False, SEQ_FIT)
+        seq_tap(s, fit, rf'TAP {fit[0]},{fit[1]} page=20 -> SEQ fit hint="FIT"', "② TAP FIT")
+        time.sleep(UI_TICK_S * 3)
+        seq_tap(s, seq_hdr_xy(0), r"TAP 96,153 page=20 -> SEQ header step=1\r?$", "② FIT 后 x=96 ⇒ 步 1（横滚归零）")
+        s.cmd(f"PARAM {P_SLEN} {len0}")
+        s.expect(rf"^PARAM track={SEQ_DRUM_TRACK} id={P_SLEN} value={len0} applied={len0} ", f"② 鼓轨 LEN 回 {len0}")
+
+        # CLEAR 两段式：第一次只武装；点格作废；窗口内再点才清 LEN 内全部
+        cx = seq_bar_xy(False, SEQ_CLEAR)[0]
+        before = local_drum_steps(s)
+        n_on = sum(1 for i in range(len0) if before[i]["on"])
+        (s.ok if n_on > 0 else s.fail)(f"② CLEAR 前 LEN {len0} 内非空步 {n_on}（有可清内容）")
+        seq_tap(s, (cx, SEQ_BAR_Y), rf'TAP {cx},{SEQ_BAR_Y} page=20 -> SEQ clear track=3 hint="CLEAR PATTERN\? TAP AGAIN"',
+                "② TAP CLEAR ⇒ 武装")
+        (s.ok if local_drum_steps(s) == before else s.fail)("② 第一次点：鼓轨 64 步不变")
+        dc, dl = seq_empty_cell(model, 0, hi, "② 点格作废")
+        seq_toggle(model, dc, dl)
+        dx, dy = seq_cell_xy(dc, dl)
+        seq_tap(s, (dx, dy), rf"TAP {dx},{dy} page=20 -> SEQ drum step={dc + 1} lane={dl + 1} bit=1 ", "② 武装后点格：切格（CLEAR 确认作废）")
+        seq_tap(s, (cx, SEQ_BAR_Y), rf'TAP {cx},{SEQ_BAR_Y} page=20 -> SEQ clear track=3 hint="CLEAR PATTERN\? TAP AGAIN"',
+                "② 再点 CLEAR ⇒ 重新武装（没有清）")
+        (s.ok if local_drum_steps(s)[dc]["on"] == model["steps"][dc]["on"] else s.fail)("② 重新武装的一次点：格仍在（没清）")
+        seq_tap(s, (cx, SEQ_BAR_Y), rf'TAP {cx},{SEQ_BAR_Y} page=20 -> SEQ clear track=3 cleared hint="PATTERN CLEARED"',
+                "② 窗口内再点 ⇒ 清")
+        after = local_drum_steps(s)
+        cleared = [i + 1 for i in range(len0) if after[i]["on"]]
+        (s.ok if not cleared else s.fail)(f"② CLEAR 后 LEN {len0} 内全部步 on=0" + ("" if not cleared else f"（仍有 {cleared[:8]}）"))
+        bad = [i + 1 for i in range(len0, 64) if after[i] != before[i]]
+        (s.ok if not bad else s.fail)("② CLEAR 只清 LEN 内：LEN 之外的步不变" + ("" if not bad else f" 不符 {bad[:6]}"))
+        (s.ok if local_len(s, SEQ_DRUM_TRACK) == len0 else s.fail)(f"② CLEAR 不改 LEN（仍 {len0}）")
+
+        # ---------- ③ COMPANION（FM-1 选鼓轨；真值 = FM-1 直接读数）----------
+        st["fm1"] = True
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion valid=1 stale=0", "③ SYNC MODE companion")
+        if cap["sel"] != SEQ_DRUM_TRACK:
+            sync_device_select(s, SEQ_DRUM_TRACK)
+        seq_wait_steps(s, SEQ_DRUM_TRACK, "③")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "③ UI seq")
+        pre = fm1_stepdump(s, SEQ_DRUM_TRACK)
+        seq_same(s, "③ 入口：FM-1 鼓轨 == 写前捕获", cap["dump"][SEQ_DRUM_TRACK], pre)
+        s.cmd("SYNC LIVE")
+        dlen = int(re.search(rf"^SYNC LIVE T{SEQ_DRUM_TRACK} step=\d+ len=(\d+)", s.last, re.M).group(1))
+        hi_c = min(dlen, 12)
+        (s.ok if dlen >= 8 else s.fail)(f"③ FM-1 鼓轨 LEN={dlen}（脚本在步 1..{hi_c} 内编辑）")
+        dr = sync_draft(s)
+        (s.ok if dr["late"] == 0 and dr["mask"] == 0 else s.fail)(f"③ 入口：Now、无草稿 {dr}")
+        ev0 = fm1_events(s)
+        st0 = seq_stats(s)
+        mc = seq_model(pre)
+        seq_grid_edits(s, mc, hi_c, "③", lambda i: fm1_drum_step(s, i), lambda: seq_stats(s)["enqueued"], True)
+        st1 = seq_stats(s)
+        (s.ok if st1["coalesced"] == st0["coalesced"] and st1["timed_out"] == 0 and st1["dropped"] == 0
+         and st1["fail"] == st0["fail"] else s.fail)(
+            f"③ 步写保序不合并、无超时 / 丢弃 / 失败回执：coalesced {st0['coalesced']}→{st1['coalesced']} "
+            f"timed_out={st1['timed_out']} dropped={st1['dropped']} results_fail={st1['fail']}")
+        (s.ok if st1["ok"] - st0["ok"] == st1["enqueued"] - st0["enqueued"] else s.fail)(
+            f"③ 每条步写都有成功回执：enqueued +{st1['enqueued'] - st0['enqueued']} results_ok +{st1['ok'] - st0['ok']}")
+        now = fm1_stepdump(s, SEQ_DRUM_TRACK)
+        seq_same(s, "③ Now 编辑后：FM-1 鼓轨 == 模型", mc, now)
+        fm1_steps_equal_source(s, SEQ_DRUM_TRACK, now, "③ Tab5 步数据区", s.ok, s.fail)
+        ev1 = fm1_events(s)
+        (s.ok if ev1["step_changed"] == ev0["step_changed"] else s.warn)(
+            f"③ 自源步写不产生 STEP_CHANGED push（{ev0['step_changed']}→{ev1['step_changed']}）")
+        # micro / fill：Now 下经 SEQ APPLY 立即下发（不进草稿）
+        n_req = 0
+        mi = next((i for i in range(hi_c) if mc["micro"][i] == 0), None)
+        if mi is not None:
+            seq_apply(s, f"MICRO {SEQ_DRUM_TRACK} {mi} 7", "③ SEQ APPLY MICRO（经状态层：立即下发）")
+            got = fm1_stepdump(s, SEQ_DRUM_TRACK)
+            (s.ok if got["micro"][mi] == 7 else s.fail)(f"③ FM-1 micro[{mi + 1}]={got['micro'][mi]}（期望 7）")
+            (s.ok if seq_extras_row(s, "MICRO")[mi] == 7 else s.fail)("③ Tab5 步数据区 micro == 回执回灌值 7")
+            mc["micro"] = got["micro"]
+            n_req += 1
+        fi = next((i for i in range(hi_c) if mc["fill"][i] == 0), None)
+        if fi is not None:
+            seq_apply(s, f"FILL {SEQ_DRUM_TRACK} {fi} 2", "③ SEQ APPLY FILL（经状态层：立即下发）")
+            got = fm1_stepdump(s, SEQ_DRUM_TRACK)
+            (s.ok if got["fill"][fi] == 2 else s.fail)(f"③ FM-1 fill[{fi + 1}]={got['fill'][fi]}（期望 2）")
+            (s.ok if seq_extras_row(s, "FILL")[fi] == 2 else s.fail)("③ Tab5 步数据区 fill == 回执回灌值 2")
+            mc["fill"] = got["fill"]
+            n_req += 1
+        stm = seq_stats(s)
+        (s.ok if stm["enqueued"] - st1["enqueued"] == n_req and stm["fail"] == st1["fail"] and sync_draft(s)["mask"] == 0
+         else s.fail)(f"③ micro / fill 共 {n_req} 条立即下发、全部回执、不进草稿（enqueued +{stm['enqueued'] - st1['enqueued']}）")
+        # PLAY / STOP ⇒ LIVE op 1
+        e = seq_stats(s)["enqueued"]
+        seq_apply(s, "PLAY", "③ SEQ APPLY PLAY")
+        lv = sync_wait(lambda: sync_live(s), lambda l: l["playing"] == 1, 4.0)
+        (s.ok if lv["playing"] == 1 else s.fail)(f"③ PLAY ⇒ SYNC LIVE playing={lv['playing']}")
+        seq_apply(s, "STOP", "③ SEQ APPLY STOP")
+        lv = sync_wait(lambda: sync_live(s), lambda l: l["playing"] == 0, 4.0)
+        (s.ok if lv["playing"] == 0 else s.fail)(f"③ STOP ⇒ playing={lv['playing']}")
+        stp = seq_stats(s)
+        (s.ok if stp["enqueued"] - e == 2 and stp["retried"] == stm["retried"] else s.fail)(
+            f"③ PLAY + STOP = 两条 LIVE op 1（enqueued +{stp['enqueued'] - e}，NO_RETRY：retried +{stp['retried'] - stm['retried']}）")
+        seq_same(s, "③ 走带往返不改步数据", mc, fm1_stepdump(s, SEQ_DRUM_TRACK))
+        # 旧 STEP 页在 COMPANION 下仍被拒（sync ⑥ 不变量）
+        s.cmd("UI step")
+        s.expect(r"UI page=step \(2\)", "③ UI step（旧页）")
+        s.cmd("STATE SNAP")
+        step0 = s.snap_int(r"window_start=(\d+)")
+        before_step = eng_step(s, 0, step0)
+        e = seq_stats(s)["enqueued"]
+        sx, sy = step_cell_xy(0, 0)
+        s.cmd(f"TAP {sx} {sy}")
+        s.expect(r"-> STEP track=0 step=0 CMD_TOGGLE_STEP", "③ 旧 STEP 页 TAP 格（CMD_TOGGLE_STEP）")
+        (s.ok if eng_step(s, 0, step0) == before_step else s.fail)("③ 旧页的 TAP：本地 ENG STEP 不变")
+        (s.ok if seq_stats(s)["enqueued"] == e else s.fail)(f"③ 旧页的步编辑不下发：enqueued 仍 {e}")
+        # 鼓格（local_based 入口）同样被拒，回显如实给出 BLOCKED——不沿用上一次 SEQ 编辑留下的 OK（评审 M6）
+        dx, dy = drum_lane_xy(0, 0)
+        s.cmd(f"TAP {dx} {dy}")
+        s.expect(r"-> STEP drum step=0 lane=0 ERR blocked mask=0x[0-9A-F]{4}", "③ 旧 STEP 页 TAP 鼓格 ⇒ ERR blocked")
+        (s.ok if seq_stats(s)["enqueued"] == e else s.fail)(f"③ 旧页的鼓格编辑不下发：enqueued 仍 {e}")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "③ 回 SEQ 页")
+        seq_same(s, "③ FM-1 鼓轨未被旧页改动", mc, fm1_stepdump(s, SEQ_DRUM_TRACK))
+        for k in range(3):
+            seq_same(s, f"③ FM-1 合成轨 T{k} 未变", cap["dump"][k], fm1_stepdump(s, k))
+
+        # ---------- ④ Store：草稿 / SEND / 对话框 ----------
+        chip = seq_bar_xy(False, SEQ_LIVE)
+        seq_tap(s, chip, rf'TAP {chip[0]},{chip[1]} page=20 -> SEQ mode store hint="STORE: EDITS WAIT FOR SEND"',
+                "④ TAP LIVE 芯片 ⇒ Store")
+        dr = sync_wait(lambda: sync_draft(s), lambda q: q["late"] == 1, 2.0)
+        (s.ok if dr["late"] == 1 and dr["mask"] == 0 else s.fail)(f"④ Now/Late = Late、尚无草稿 {dr}")
+        st11 = seq_stats(s)
+        draft = seq_model(mc)
+        cells = seq_two_empty_cells(draft, 0, hi_c, "④ Store 点格")
+        i, lane = cells[0]
+        seq_toggle(draft, i, lane)
+        x, y = seq_cell_xy(i, lane)
+        seq_tap(s, (x, y), rf"TAP {x},{y} page=20 -> SEQ drum step={i + 1} lane={lane + 1} bit=1 CMD_DRUM_STEP_WRITE "
+                             rf'mask=0x{draft["steps"][i]["on"]:04X} hint="STEP {i + 1} {re.escape(SEQ_LANES[lane])} ON"',
+                "④ Store TAP 空格 ⇒ 开")
+        dr = sync_wait(lambda: sync_draft(s), lambda q: q["mask"] == 1 << SEQ_DRUM_TRACK, 2.0)
+        (s.ok if dr["late"] == 1 and dr["mask"] == 0x08 and dr["tracks"] == [SEQ_DRUM_TRACK] else s.fail)(
+            f"④ 草稿：轨 4 有草稿 {dr}")
+        ds = seq_draft_step(s, i)
+        (s.ok if all(ds[f] == draft["steps"][i][f] for f in ("on", "lvl", "rat")) else s.fail)(
+            f"④ SYNC DRAFT 3 {i}：on={ds['on']:04X}（草稿 = 新值 {draft['steps'][i]['on']:04X}）")
+        s.cmd(f"SYNC STEPS {i}")
+        s.expect(rf"^SYNC STEPS idx={i} on=0x{mc['steps'][i]['on']:04X} ", "④ Tab5 步数据区仍是设备值（没变）")
+        d = fm1_drum_step(s, i)
+        (s.ok if d["on"] == mc["steps"][i]["on"] else s.fail)(f"④ FM-1 DRUMSTEP {i} 未变（on={d['on']:04X}）")
+        i2, lane2 = cells[1]
+        x2, y2 = seq_cell_xy(i2, lane2)
+        seq_toggle(draft, i2, lane2)
+        seq_tap(s, (x2, y2), rf"-> SEQ drum step={i2 + 1} lane={lane2 + 1} bit=1 ", "④ Store TAP 第二格")
+        seq_toggle(draft, i2, lane2)
+        seq_tap(s, (x2, y2), rf"-> SEQ drum step={i2 + 1} lane={lane2 + 1} bit=0 ", "④ Store 再点 ⇒ 关（草稿里）")
+        seq_toggle(draft, i2, lane2)
+        key(s, SEQ_KEY_ENTER, "down", f"STEP {i2 + 1} {SEQ_LANES[lane2]} ON", "④ Store 下键盘 ENTER ⇒ 开")
+        key(s, SEQ_KEY_ENTER, "up")
+        st13 = seq_stats(s)
+        (s.ok if st13["enqueued"] == st11["enqueued"] else s.fail)(
+            f"④ Store 下四次草稿编辑不入队：enqueued {st11['enqueued']}→{st13['enqueued']}")
+        time.sleep(2.6)   # 等提示（≈2.4 s）过去，状态行回到 `LEN n | drafts 4 | queue n`
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("store-draft")
+        s.probe(img, "⑥ store draft：芯片底色 UI_ACCENT", chip[0] - 38, SEQ_BAR_Y, C_YELLOW)
+        n = count_region(img, (seq_bar_xy(True, SEQ_SEND)[0] - 40, 90, seq_bar_xy(True, SEQ_SEND)[0] + 40, 122), C_PANEL_HI, 16)
+        (s.ok if n >= 200 else s.fail)(f"⑥ store draft：SEND 按钮出现（UI_PANEL_HI 像素 {n} ≥200）")
+        s.probe_region(img, "⑥ store draft：状态行（`LEN n | drafts 4 | queue n`，UI_TEXT_DIM）", (900, 90, 1264, 122),
+                       C_TEXT_DIM, tol=16, min_count=20)
+        s.probe(img, "⑥ store draft：网格显示草稿的亮格（轨色 80%）", x2, y2, SEQ_C_NORM)
+        st15 = seq_stats(s)
+        sx = seq_bar_xy(True, SEQ_SEND)[0]
+        seq_tap(s, (sx, SEQ_BAR_Y), rf'TAP {sx},{SEQ_BAR_Y} page=20 -> SEQ send track=3 hint="SEND TRACK 4: SENT"', "④ TAP SEND")
+        st16 = seq_stats(s)
+        (s.ok if st16["enqueued"] - st15["enqueued"] == 64 and st16["coalesced"] == st15["coalesced"] and st16["queue"] == 0
+         else s.fail)(f"④ SEND ⇒ 正好 64 条、不合并：enqueued {st15['enqueued']}→{st16['enqueued']} "
+                      f"coalesced {st15['coalesced']}→{st16['coalesced']} queue={st16['queue']}")
+        (s.ok if st16["ok"] - st15["ok"] == 64 and st16["fail"] == st15["fail"] else s.fail)(
+            f"④ 64 份成功回执：results_ok +{st16['ok'] - st15['ok']} results_fail +{st16['fail'] - st15['fail']}")
+        dr = sync_draft(s)
+        (s.ok if dr["late"] == 1 and dr["mask"] == 0 else s.fail)(f"④ SEND 后草稿清空、仍在 Store：{dr}")
+        sent = fm1_stepdump(s, SEQ_DRUM_TRACK)
+        seq_same(s, "④ SEND 后：FM-1 鼓轨 == 草稿", draft, sent)
+        fm1_steps_equal_source(s, SEQ_DRUM_TRACK, sent, "④ SEND 后 Tab5 步数据区", s.ok, s.fail)
+
+        def redraft(tag: str, base: dict) -> dict:
+            """在 Store 下改两格（草稿）；返回草稿模型。"""
+            m_ = seq_model(base)
+            for c, l in seq_two_empty_cells(m_, 0, hi_c, tag):
+                seq_toggle(m_, c, l)
+                xx, yy = seq_cell_xy(c, l)
+                seq_tap(s, (xx, yy), rf"TAP {xx},{yy} page=20 -> SEQ drum step={c + 1} lane={l + 1} bit=1 ", f"{tag} TAP (S{c + 1})")
+            return m_
+
+        def dialog_open(label: str) -> None:
+            seq_tap(s, chip, rf"TAP {chip[0]},{chip[1]} page=20 -> SEQ mode dialog", label)
+
+        m7 = redraft("④c", sent)
+        dialog_open("④c TAP STORE 芯片（有草稿）⇒ 弹对话框")
+        dr = sync_draft(s)
+        (s.ok if dr["late"] == 1 and dr["mask"] == 0x08 else s.fail)(f"④c 仍在 Store、草稿还在：{dr}")
+        time.sleep(UI_TICK_S * 3)
+        img = s.capture("dialog")
+        s.probe(img, "⑥ dialog：面板（UI_PANEL）", 400, SEQ_TAB_Y + SEQ_BAR_H + (580 - 150) // 2 + 138, C_PANEL, tol=8)
+        cxy = seq_dlg_xy(SEQ_DLG_CANCEL)
+        axy = seq_dlg_xy(SEQ_DLG_SEND_ALL)
+        n_can = count_region(img, (cxy[0] - 92, cxy[1] - 22, cxy[0] + 92, cxy[1] + 22), C_YELLOW, 16)
+        n_snd = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_PANEL_HI, 16)
+        n_snd_y = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_YELLOW, 16)
+        (s.ok if n_can >= 300 else s.fail)(f"⑥ dialog：焦点在 CANCEL（强调色像素 {n_can} ≥300）")
+        (s.ok if n_snd >= 300 and n_snd_y < 50 else s.fail)(
+            f"⑥ dialog：SEND ALL 无焦点（UI_PANEL_HI {n_snd} ≥300、强调色 {n_snd_y} <50）")
+        st17 = seq_stats(s)
+        s.cmd(f"TAP {seq_cell_xy(0, SEQ_KICK)[0]} {seq_cell_xy(0, SEQ_KICK)[1]}")
+        s.expect(r"^TAP miss ", "④c 对话框开着：点格 miss（模态）")
+        s.cmd(f"TAP {seq_bar_xy(True, SEQ_CLEAR)[0]} {SEQ_BAR_Y}")
+        s.expect(r"^TAP miss ", "④c 对话框开着：点 CLEAR miss（模态）")
+        # 键盘同样模态（评审 M4）：SEL 1（选轨）/ 空格（PLAY）/ Sym+enter（模式切换）都被吞掉。KEY 回显的 seq=
+        # 取决于上一次 KEY 打印之后的提示序号，这里只断言键码与沿，不断言行尾
+        def raw_key(code: int, ev: str, label: str) -> None:
+            s.cmd(f"KEY 0x{code:02X} {ev}")
+            s.expect(rf"^KEY 0x{code:02X} {ev} ", label)
+
+        sel0 = sync_live(s)["sel"]
+        for code in (KEY_SEL, KEY_1):
+            raw_key(code, "down", f"④c SEL+{KEY_1} down（code 0x{code:02X}）")
+        for code in (KEY_1, KEY_SEL):
+            raw_key(code, "up", f"④c SEL+1 up（code 0x{code:02X}）")
+        raw_key(KEY_SPACE, "down", "④c 空格 down")
+        raw_key(KEY_SPACE, "up", "④c 空格 up")
+        for code in (KEY_SYM, SEQ_KEY_ENTER):
+            raw_key(code, "down", f"④c Sym+enter down（code 0x{code:02X}）")
+        for code in (SEQ_KEY_ENTER, KEY_SYM):
+            raw_key(code, "up", f"④c Sym+enter up（code 0x{code:02X}）")
+        lv_dlg = sync_live(s)
+        (s.ok if lv_dlg["sel"] == sel0 and lv_dlg["playing"] == 0 else s.fail)(
+            f"④c 模态期间 SEL 1 不选轨、空格不起播：sel {sel0}→{lv_dlg['sel']} playing={lv_dlg['playing']}")
+        (s.ok if sync_mode(s)["mode"] == "companion" else s.fail)("④c 模态期间 Sym+enter 不切模式（仍 companion）")
+        st18 = seq_stats(s)
+        dr = sync_draft(s)
+        (s.ok if st18["enqueued"] == st17["enqueued"] and dr["mask"] == 0x08 and dr["late"] == 1 else s.fail)(
+            "④c 模态期间（触摸 + 键盘）不入队、草稿不变")
+        seq_tap(s, cxy, rf'TAP {cxy[0]},{cxy[1]} page=20 -> SEQ dialog cancel hint="STORE: DRAFTS KEPT"', "④c TAP CANCEL")
+        dr = sync_draft(s)
+        (s.ok if dr["late"] == 1 and dr["mask"] == 0x08 else s.fail)(f"④c CANCEL 后：仍在 Store、草稿还在 {dr}")
+        seq_same(s, "④c FM-1 未变（草稿没发）", sent, fm1_stepdump(s, SEQ_DRUM_TRACK))
+        dialog_open("④d 再弹对话框")
+        for code, name, txt in ((SOUND_KEY_LEFT, "←", "DISCARD ?"), (SOUND_KEY_LEFT, "←", "SEND ALL ?"),
+                                (SOUND_KEY_RIGHT, "→", "DISCARD ?"), (SOUND_KEY_RIGHT, "→", "CANCEL")):
+            key(s, code, "down", txt, f"④d {name} ⇒ 焦点 {txt}")
+            key(s, code, "up")
+        key(s, SEQ_KEY_ENTER, "down", "STORE: DRAFTS KEPT", "④d ENTER ⇒ CANCEL")
+        key(s, SEQ_KEY_ENTER, "up")
+        dr = sync_draft(s)
+        (s.ok if dr["late"] == 1 and dr["mask"] == 0x08 else s.fail)(f"④d 键盘 CANCEL 后：仍在 Store {dr}")
+
+        def loads() -> int:
+            s.cmd("SYNC STEPS")
+            return int(re.search(r" loads=(\d+)", s.last).group(1))
+        loads0 = loads()
+        dialog_open("④e 再弹对话框")
+        dxy = seq_dlg_xy(SEQ_DLG_DISCARD)
+        seq_tap(s, dxy, rf'TAP {dxy[0]},{dxy[1]} page=20 -> SEQ dialog discard hint="DRAFTS DISCARDED"', "④e TAP DISCARD")
+        dr = sync_wait(lambda: sync_draft(s), lambda q: q["late"] == 0 and q["mask"] == 0, 2.0)
+        (s.ok if dr["late"] == 0 and dr["mask"] == 0 else s.fail)(f"④e DISCARD 后：Now、无草稿 {dr}")
+        sync_wait(loads, lambda v: v > loads0, SYNC_RELOAD_S)
+        (s.ok if loads() > loads0 else s.fail)(f"④e 丢弃草稿后步数据区整轨重读一次（loads {loads0}→{loads()}）")
+        seq_same(s, "④e FM-1 未变（草稿已丢弃）", sent, fm1_stepdump(s, SEQ_DRUM_TRACK))
+        live_chip = seq_bar_xy(False, SEQ_LIVE)
+        seq_tap(s, live_chip, rf'TAP {live_chip[0]},{live_chip[1]} page=20 -> SEQ mode store hint="STORE: EDITS WAIT FOR SEND"',
+                "④f 回 Store")
+        m8 = redraft("④f", sent)
+        dialog_open("④f 弹对话框")
+        st19 = seq_stats(s)
+        seq_tap(s, axy, rf'TAP {axy[0]},{axy[1]} page=20 -> SEQ dialog send_all hint="SEND ALL: SENT"', "④f TAP SEND ALL")
+        st20 = seq_stats(s)
+        dr = sync_draft(s)
+        (s.ok if dr["late"] == 0 and dr["mask"] == 0 else s.fail)(f"④f SEND ALL 后：Now、无草稿 {dr}")
+        (s.ok if st20["enqueued"] - st19["enqueued"] == 64 and st20["coalesced"] == st19["coalesced"] else s.fail)(
+            f"④f SEND ALL ⇒ 正好 64 条（enqueued +{st20['enqueued'] - st19['enqueued']}）")
+        seq_same(s, "④f SEND ALL 后：FM-1 鼓轨 == 草稿", m8, fm1_stepdump(s, SEQ_DRUM_TRACK))
+
+        # ---------- ⑤ 拒绝：执行端没有映射的命令（SEQ APPLY STEPEDIT 的 SPAN）----------
+        if sync_live(s)["sel"] != 0:
+            sync_device_select(s, 0)
+        seq_wait_steps(s, 0, "⑤")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑤ UI seq（FM-1 选中合成轨）")
+        e = seq_stats(s)["enqueued"]
+        s.cmd("FM1 TRACKSTEP 0 0")
+        ts0 = s.last
+        s.cmd("SEQ APPLY STEPEDIT 0 0 0 0 0 0")
+        s.expect(r"^SEQ APPLY STEPEDIT applied=0 seq=\d+ mode=companion ", "⑤ SEQ APPLY STEPEDIT（SPAN：执行端未映射）⇒ applied=0")
+        (s.ok if seq_stats(s)["enqueued"] == e else s.fail)(f"⑤ 被拒的命令不入队：enqueued 仍 {e}")
+        s.cmd("FM1 TRACKSTEP 0 0")
+        (s.ok if s.last == ts0 else s.fail)("⑤ FM-1 TRACKSTEP 0 0 未变")
+        s.cmd("UI sound")
+        s.expect(r"UI page=sound \(6\)", "⑤ UI sound（看拒绝提示）")
+        time.sleep(0.3)
+        img = s.capture("sound-rejected")
+        n_err = count_region(img, SOUND_HINT_BOX, C_ERROR, 16)
+        (s.ok if n_err >= 20 else s.fail)(f"⑤ Sound 页提示行 'NOT AVAILABLE IN COMPANION'（UI_ERROR 像素 {n_err} ≥ 20）")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑤ 回 SEQ 页")
+    except InjectError as e:
+        s.fail(f"场景中断：{e}")
+    finally:
+        try:
+            restore()
+        except Exception as e:  # noqa: BLE001 — 还原自身出错也要走到 runner 的 LIVEHASH 核对
+            s.fail(f"还原异常：{e!r}")
+
+
 SCENARIOS = {
     "transport": run_transport,
     "params": run_params,
@@ -13171,6 +14302,7 @@ SCENARIOS = {
     "sound": run_sound,
     "device": run_device,
     "sync": run_sync,
+    "seq": run_seq,
 }
 
 
@@ -13192,7 +14324,7 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十三条 .sh 各对应一个）")
+                    help="注入场景（十四条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")

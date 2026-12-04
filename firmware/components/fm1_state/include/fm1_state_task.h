@@ -57,6 +57,10 @@ bool fm1_state_task_steps_mutate(fm1_state_steps_mutate_fn fn, void *user);
 /* 请求重读 extras（micro / fill / 锁表）：自源的 LOCK_SET 之后——上游对编辑器自身的写不推 push，锁表只能重读。
  * 未启动无效果。 */
 void fm1_state_task_steps_refresh_extras(void);
+/* 请求重读第 idx 步（5D-1a 评审 M1）：步类写**失败**的回执——乐观值可能没落到设备，留着会成为下一次整步写的底。
+ * 与 push 的单步重读同一条路：工作壳重读该步并顺带重读 extras（4 条只读请求）；步数据区不是当前轨 / 没装载 ⇒
+ * 走整轨重载。未启动无效果；不发任何会改变 FM-1 状态的帧。 */
+void fm1_state_task_step_refresh(uint8_t idx);
 
 /* ---- 步数据读口（5D-1 的页面经 view.c 调用；只读内存、不发帧）----
  * 数据属于**设备选中轨**，选轨后约 115 ms 内仍是上一轨的：届时以下读口回 false（= 「装载中」）。
@@ -69,6 +73,23 @@ bool fm1_state_task_drum_step(uint8_t idx, edp_drum_step_t *out); /* 鼓轨的�
 bool fm1_state_task_micro(uint8_t idx, int8_t *nudge);
 bool fm1_state_task_fill(uint8_t idx, uint8_t *cond);            /* 原值 0..3（3 上游按 NORM 播）*/
 bool fm1_state_task_locks(edp_lock_t *out);                      /* 整张锁表：n + lock[n] */
+
+/* ---- Late（Store）草稿与 Now/Late（5D-1a Task 4；纯逻辑 fm1_draft.h；只写内存、不发帧；都在 s_mux 内）----
+ * Late 下 Sequencer 页的步编辑经执行端写进这里、不入队；SEND 把草稿整份交给 fm1_ctrl 后丢弃草稿。
+ * 断链（fm1_state_task_on_link(false)）⇒ 草稿全丢、回 Now。 */
+void fm1_state_task_set_late(bool late);                 /* 切换 Now / Late（不做别的：有无草稿由调用方先问）*/
+bool fm1_state_task_late(void);
+uint8_t fm1_state_task_draft_mask(void);                 /* 位 t = 轨 t 有草稿 */
+bool fm1_state_task_draft_copy(uint8_t track, fm1_state_steps_data_t *out); /* 草稿副本（view 读口）；无草稿 ⇒ false */
+/* 「当前步数据」副本：有草稿 ⇒ 草稿；否则 ⇒ 步数据区（须就是这条轨的有效数据）。两者都没有 ⇒ false */
+bool fm1_state_task_step_current(uint8_t track, fm1_state_steps_data_t *out);
+/* Late 下写草稿的第 idx 步（step / drum 恰给一个）：该轨还没有草稿时从步数据区播种。语义同 fm1_draft_put。 */
+bool fm1_state_task_draft_put(uint8_t track, uint8_t idx, const edp_step_t *step, const edp_drum_step_t *drum);
+/* Late 下的 CLEAR（见 fm1_draft_clear）：返回清掉的非空步数（0 = 本来就空 / 不是 Late / 步数据不可用；
+ * 本来就空且该轨原本没有草稿 ⇒ 不留草稿）*/
+uint8_t fm1_state_task_draft_clear(uint8_t track, uint8_t len);
+void fm1_state_task_draft_drop(uint8_t track);          /* SEND 成功后：丢弃这一轨的草稿 */
+void fm1_state_task_drafts_discard(void);               /* 丢弃全部草稿并回 Now；随后整轨重读（草稿期间忽略过步 push）*/
 
 #ifdef __cplusplus
 }

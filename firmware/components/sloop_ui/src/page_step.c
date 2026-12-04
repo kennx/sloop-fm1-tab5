@@ -499,6 +499,18 @@ static void view_texts(uint8_t r, uint8_t c, const cell_view_t *v)
     }
 }
 
+/* 鼓 lane 短名：与上游 drums.c 的 LANE_SHORT 一致（上游是 static 表、没有公共头；这里只做
+ * 显示，不把 vendored 头引进 UI。改上游名字时同步这张 16 项表）。STEP 状态行与 Sequencer 页
+ * （page_seq.c）的 lane 名列共用它。 */
+static const char *const k_lane_name[16] = {
+    "KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
+    "SNR2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL"};
+
+const char *page_step_lane_name(uint8_t lane)
+{
+    return lane < 16u ? k_lane_name[lane] : "?";
+}
+
 /* 焦点步/选中 lane 的派生状态行（文本 + 颜色）；调用方做脏比较 */
 static void status_build(const app_state_t *st, char *buf, size_t n, uint32_t *color)
 {
@@ -509,12 +521,6 @@ static void status_build(const app_state_t *st, char *buf, size_t n, uint32_t *c
     const uint8_t abs = step_window_abs(&win, fs);
     static const char *const fill_tok[4] = {"-", "F", "N", "-"};
     static const char *const lvl_tok[4] = {"N", "G", "S", "H"};
-    /* 文案与上游 drums.c 的 LANE_SHORT 一致（上游是 static 表、没有公共头；这里只做
-     * 显示，不把 vendored 头引进 UI。改上游名字时同步这张 16 项表）。 */
-    static const char *const lane_name[16] = {
-        "KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
-        "SNR2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL"};
-
     if (ft == APP_STATE_TRACKS - 1u) {
         const sloop_dstep_t *d = &st->core.dstep_raw[fs];
         const uint16_t mask = (uint16_t)(d->on[0] | (uint16_t)d->on[1] << 8);
@@ -524,7 +530,7 @@ static void status_build(const app_state_t *st, char *buf, size_t n, uint32_t *c
         const uint8_t fill = st->core.dstep[fs].fill & 3u;
         const int8_t micro = (int8_t)st->core.dstep[fs].micro;
         snprintf(buf, n, "DRM S%u LANE %u %s %s LVL %s RAT x%u MIC %+d FILL %s",
-                 (unsigned)(abs + 1), (unsigned)(s_lane + 1), lane_name[s_lane],
+                 (unsigned)(abs + 1), (unsigned)(s_lane + 1), page_step_lane_name(s_lane),
                  on ? "ON" : "OFF", lvl_tok[lvl], (unsigned)rat + 1u, (int)micro,
                  fill_tok[fill]);
         *color = ui_track_color(APP_STATE_TRACKS - 1u);
@@ -591,7 +597,8 @@ static bool drum_toggle(app_state_t *st, uint8_t c, int lane, uint8_t *bit,
     d.on[1] = (uint8_t)(m >> 8);
     state_set_focus(APP_STATE_TRACKS - 1u, c);
     const edit_cmd_t cmd = {.type = CMD_DRUM_STEP_WRITE, .b = abs, .p = &d};
-    state_apply(&cmd);
+    /* 「读」的是本地快照的步：联动下不能拿去改写设备（5D-1a；本页 5D-1b 退役）⇒ state_apply_local_based */
+    state_apply_local_based(&cmd);
     s_lane = (uint8_t)lane;
     state_get_copy(st); /* 同一缓冲刷新：写后真值（失败时投影未变，仍是原值） */
     const sloop_dstep_t *now = &st->core.dstep_raw[c];
@@ -619,7 +626,7 @@ static bool step_activate(uint8_t r, uint8_t c)
     const uint8_t abs = step_window_abs(&win, c);
     state_set_focus(r, c); /* UI 局部态：焦点轨/窗口列 */
     const edit_cmd_t cmd = {.type = CMD_TOGGLE_STEP, .a = r, .b = abs};
-    state_apply(&cmd);
+    state_apply_local_based(&cmd); /* 读的是本地快照的步：联动下拒绝（5D-1a）*/
     refresh();
     return true;
 }
@@ -1059,7 +1066,7 @@ void sloop_ui_step_tool(uint8_t tool_id)
         const uint8_t cur = focus_fill(&st, ft, col) & 3u; /* raw 3 = NORMAL（上游同） */
         const edit_cmd_t cmd = {
             .type = CMD_FILL_STEP, .v = (uint16_t)(((cur == 3u ? 0u : cur) + 1u) % 3u)};
-        state_apply(&cmd);
+        state_apply_local_based(&cmd); /* 焦点 / 条件读的是本地快照：联动下拒绝（5D-1a）*/
         state_get_copy(&st);
         switch (st.seq_status) {
         case SEQ_STATUS_OK:
@@ -1078,7 +1085,7 @@ void sloop_ui_step_tool(uint8_t tool_id)
         char label[12] = "";
         if (has_param && sloop_core_desc_track_live(ft, st.last_param.id, &d))
             snprintf(label, sizeof(label), "%s", d.label);
-        state_apply(&cmd);
+        state_apply_local_based(&cmd); /* 锁的值取本地 p[]：联动下拒绝（5D-1a）*/
         state_get_copy(&st);
         switch (st.seq_status) {
         case SEQ_STATUS_OK:

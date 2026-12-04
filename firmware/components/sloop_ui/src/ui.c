@@ -71,6 +71,7 @@
 #include "page_layout.h"
 #include "page_mixer.h"
 #include "page_params.h"
+#include "page_seq.h"
 #include "page_sound.h"
 #include "page_sound_picker.h"
 #include "page_system.h"
@@ -130,6 +131,11 @@ static const ui_page_t k_builtin_pages[] = {
     /* DEVICE（5B-3）：单对象自绘（一个全页 lv_obj + LV_EVENT_DRAW_MAIN，无样式、无子控件），
      * est = 规格上限 **3,072B**（不得上抬；5B-3 Task 2 真机实测 delta 364–376B）。 */
     {APP_PAGE_DEVICE, "DEVICE", page_device_build, page_device_update, 3072},
+    /* SEQUENCER（5D-1a Task 2）：四个无样式自绘 lv_obj（控制条 / lane 名列 / 横滚容器 / 网格），
+     * 文字全部 DRAW_MAIN 直画。est = 实测 delta 916–1,024B（八个源组全建 → 首建，取上沿 +10% 上
+     * 取整到 512）= **1,536**。STEP/TRANSPORT 留在 SEQ 组期间 SEQ→FILE / SEQ→SONG 的实测过渡余量
+     * 只有 5–6KB，本页实测池增量须 ≤≈2KB（账本 §0.5；读数见 docs/dev/verify/5-pd1a-2026-12-05/）。 */
+    {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 1536},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
@@ -382,6 +388,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_SYSTEM) page_system_forget();
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (page == APP_PAGE_DEVICE) page_device_forget();
+        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -435,6 +442,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_SYSTEM) page_system_forget();
         if (pid == APP_PAGE_TRACKS) page_mixer_forget();
         if (pid == APP_PAGE_DEVICE) page_device_forget();
+        if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
     }
 }
 
@@ -988,6 +996,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
+    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚） */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1541,30 +1550,24 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
     return ESP_OK;
 }
 
-/* 合成的物理触摸（console `UI CLICK <x> <y>`，终审 C2）：临时建一个 pointer indev，
- * 把同一坐标的「按下 → 松手」两次读数喂给 LVGL——命中测试、CLICKED 派发、控件回调
- * 全是真触摸那条链（`TAP`/`UI KNOB` 都绕过 LVGL 回调）。indev 用完即删，不留常驻设备；
- * 只在诊断里用，生产路径不受影响。 */
-static lv_point_t s_click_pt;
-static uint8_t s_click_phase; /* 1 = 下一次读数报按下，2 = 报松手，0 = 空闲 */
+/* 合成的物理触摸（console `UI CLICK / UI DRAG / UI LPRESS`，终审 C2；5D-1a Task 1 扩成
+ * 三种手势）：临时建一个 pointer indev，把「按下 / 移动 / 松手」读数喂给 LVGL——命中测试、
+ * CLICKED / LONG_PRESSED / PRESSING 派发、控件回调全是真触摸那条链（`TAP`/`UI KNOB` 都绕过
+ * LVGL 回调）。indev 用完即删，不留常驻设备；只在诊断里用，生产路径不受影响。 */
+static lv_point_t s_inj_pt;
+static bool s_inj_pressed;
 
-static void click_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+static void inj_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
-    data->point = s_click_pt;
-    if (s_click_phase == 1) {
-        data->state = LV_INDEV_STATE_PRESSED;
-        s_click_phase = 2;
-    } else {
-        data->state = LV_INDEV_STATE_RELEASED;
-        s_click_phase = 0;
-    }
+    data->point = s_inj_pt;
+    data->state = s_inj_pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 /* indev 读回调给的是**面板原生坐标**（LVGL 在 indev_pointer_proc 里按显示旋转把它换成逻辑
  * 坐标：`lv_display_rotate_point`）。本机面板旋转 90°（display.c），故把调用方的逻辑坐标
  * 反变换回原生：90° ⇒ nx = ly、ny = H − lx − 1（H = 逻辑宽）；270°/180° 同式反解。 */
-static lv_point_t click_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
+static lv_point_t inj_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
 {
     const int32_t hor = lv_display_get_horizontal_resolution(disp);
     const int32_t ver = lv_display_get_vertical_resolution(disp);
@@ -1578,34 +1581,96 @@ static lv_point_t click_native_point(lv_display_t *disp, int16_t lx, int16_t ly)
     return p;
 }
 
-esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
+/* 取 LVGL 锁并建临时 pointer indev；成功后调用方须 inj_close。整个手势期间持锁
+ * （LPRESS 最长 3 s + 两次读）：LVGL 任务在锁上等，lv_tick 由 esp_lvgl_port 的 esp_timer
+ * 驱动、照常走时，所以长按判定看到的仍是真实经过的时间。 */
+static esp_err_t inj_open(lv_indev_t **out)
 {
     if (!s_started) return ESP_ERR_INVALID_STATE;
     if (s_quiesced) return ESP_ERR_INVALID_STATE;
     if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
     lv_display_t *disp = lv_display_get_default();
-    if (disp == NULL) {
-        bsp_display_unlock();
-        return ESP_ERR_INVALID_STATE;
-    }
-    lv_indev_t *indev = lv_indev_create();
+    lv_indev_t *indev = disp != NULL ? lv_indev_create() : NULL;
     if (indev == NULL) {
         bsp_display_unlock();
-        return ESP_ERR_NO_MEM;
+        return disp == NULL ? ESP_ERR_INVALID_STATE : ESP_ERR_NO_MEM;
     }
     lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
     lv_indev_set_display(indev, disp);
-    lv_indev_set_read_cb(indev, click_read_cb);
-    s_click_pt = click_native_point(disp, x, y);
-    s_click_phase = 1;
-    lv_indev_read(indev); /* 按下 */
-    lv_indev_read(indev); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
-    s_click_phase = 0;
+    lv_indev_set_read_cb(indev, inj_read_cb);
+    *out = indev;
+    return ESP_OK;
+}
+
+static void inj_close(lv_indev_t *indev)
+{
+    /* 拖动若滚动了 LVGL 自己的可滚对象（Sequencer 页的横滚容器），松手时 LVGL 会起一个
+     * 「滚动惯性」动画，动画的 var 就是这个 indev；lv_indev_delete / lv_indev_reset 都不取消它，
+     * indev 释放后的下一拍动画回调读已释放内存（实测：Core 1 Load access fault，
+     * lv_indev_scroll_throw_handler）。所以删 indev 之前先删它的全部动画——动画的 deleted_cb
+     * 会在 indev 仍有效时把它自己的句柄清零。物理触摸的 indev 常驻，不受影响。 */
+    lv_anim_delete(indev, NULL);
     /* LVGL 不清理 indev_act：删除后它仍指向这个 indev。本仓库的 lv_indev_active()
      * 调用都在事件回调内（此时 act 已切回当前 indev），故悬空指针不可达；若将来在回调外
      * 读取，应改为常驻暂停的测试 indev 而不是每次 create/delete。 */
     lv_indev_delete(indev);
     bsp_display_unlock();
+}
+
+/* 喂一次读数（逻辑坐标 → 面板原生坐标） */
+static void inj_feed(lv_indev_t *indev, int16_t x, int16_t y, bool pressed)
+{
+    s_inj_pt = inj_native_point(lv_indev_get_display(indev), x, y);
+    s_inj_pressed = pressed;
+    lv_indev_read(indev);
+}
+
+esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
+{
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x, y, true); /* 按下 */
+    inj_feed(indev, x, y, false); /* 同一坐标松手 ⇒ CLICKED（LVGL 自己的「按下/松手同对象」判据） */
+    inj_close(indev);
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms)
+{
+    if (steps == 0) return ESP_ERR_INVALID_ARG;
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x1, y1, true);
+    if (hold_ms != 0u) {
+        /* 长按起手：等满 hold_ms 后同点再读一次按下（与 LPRESS 同法，LVGL 在这一读发 LONG_PRESSED） */
+        const uint32_t t0 = lv_tick_get();
+        while (lv_tick_elaps(t0) < hold_ms) vTaskDelay(1);
+        inj_feed(indev, x1, y1, true);
+    }
+    for (int32_t i = 1; i <= steps; i++) {
+        vTaskDelay(1); /* 一拍 10ms：段间有真实时间（滚动 / 手势的时间戳才有意义） */
+        inj_feed(indev, (int16_t)(x1 + (int32_t)(x2 - x1) * i / steps),
+                 (int16_t)(y1 + (int32_t)(y2 - y1) * i / steps), true);
+    }
+    inj_feed(indev, x2, y2, false);
+    inj_close(indev);
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms)
+{
+    if (ms == 0) return ESP_ERR_INVALID_ARG;
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x, y, true);
+    const uint32_t t0 = lv_tick_get();
+    while (lv_tick_elaps(t0) < ms) vTaskDelay(1);
+    inj_feed(indev, x, y, true); /* 同点再读一次按下：LVGL 在这一读里按自己的时钟判长按 */
+    inj_feed(indev, x, y, false);
+    inj_close(indev);
     return ESP_OK;
 }
 
@@ -1646,6 +1711,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_SYSTEM) page_system_forget();
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (page == APP_PAGE_DEVICE) page_device_forget();
+        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

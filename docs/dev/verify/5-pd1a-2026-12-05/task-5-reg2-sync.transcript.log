@@ -1,0 +1,8691 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 场景 sync 开始
+UI
+UI page=play (0)
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401D0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=9A0B1FBD autosave_writes=19 last_xrun=0 last_save_ms=21
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=3900 tx=3900 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1574 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=758 last=none
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  # [inject] ⓪ 入口 FM1 EVENTS {'total': 0, 'changed': 0, 'reload': 0, 'step_changed': 0, 'track_changed': 0, 'timeouts': 0, 'stray': 0, 'last': None}
+PARAM 1
+PARAM track=0 id=1 value=70 min=0 max=127
+sloop>  PARAM GLOBAL 0
+PARAM GLOBAL id=0 value=130 min=40 max=240
+sloop>  PARAM GLOBAL 1
+PARAM GLOBAL id=1 value=0 min=0 max=100
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=3903 tx=3903 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1576 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=759 last=none
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=759
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  # [inject] ⓪ 入口快照：页 play、本地选中轨 0、autosave=1、LIVEHASH=9A0B1FBD、本地 ATK(轨 0) 70 / BPM 130；FM-1 sel=2 T0 engine=0 preset=15 BPM=82 DRLVL=99 mix=[(64, 0), (104, 0), (104, 0), (99, 0)]
+STORE AUTO OFF
+STORE AUTO off
+sloop>  UI mixer
+I (777433) sloop_ui: 页面构建 page=MIXER(1) 池增量=7360B 预算=10240B 池剩余=39368B 耗时=12ms
+I (777433) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  PARAM 1
+PARAM track=0 id=1 value=70 min=0 max=127
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  ENG OUT
+ENG OUT muted=1
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI device
+I (778853) sloop_ui: 页面构建 page=DEVICE(19) 池增量=400B 预算=3072B 池剩余=41636B 耗时=3ms
+I (778853) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=6ms
+UI page=device (19)
+sloop>  TAP 300 630
+TAP 300,630 page=19 -> MODE companion
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  TAP 1108 611
+TAP 1108,611 page=19 -> MODE local
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  ENG OUT
+ENG OUT muted=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  UI device
+UI page=device (19)
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sync-20261204-232320-device-local.png
+SCR
+I (780603) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 rx=4108 tx=4108 drops=0 open_fail=0 info_valid=1 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=795 timeouts=0 stray=0 events_total=0 watch_on=1 mode=local snap_valid=1 snap_stale=0 queue=0 enq=158 acked=158 drop=0 to=0 drop_disconnect=0
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=158 coalesced=0 sent=158 acked=158 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=158 results_fail=0
+sloop>  UI mixer
+I (801583) sloop_ui: 页面构建 page=MIXER(1) 池增量=7332B 预算=10240B 池剩余=41388B 耗时=12ms
+I (801583) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=159 coalesced=0 sent=159 acked=159 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=159 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=1 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=797
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  PARAM GLOBAL 0 89
+PARAM GLOBAL id=0 value=89 applied=130 min=40 max=240 mode=companion
+sloop>  SYNC STATS
+SYNC STATS enqueued=160 coalesced=0 sent=160 acked=160 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=160 results_fail=0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=89
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1662 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=1
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=798 last=none
+sloop>  UI sound
+I (802483) sloop_ui: 页面构建 page=SOUND(6) 池增量=7208B 预算=8704B 池剩余=34904B 耗时=11ms
+I (802493) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=16ms
+UI page=sound (6)
+sloop>  TAP 998 92
+TAP 998,92 page=6 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=161 coalesced=0 sent=161 acked=161 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=161 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=798
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND CARD 2 SLOT 0
+UI SOUND SLOT card=2 slot=0 flat=9 present=1 scope=0 id=1 label="ATK" locked=0 value=90 x=28 y=376 w=140 h=132
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=90
+sloop>  ENG DESC live 0 1
+ENG DESC scope=live track=0 id=1 label="ATK" fmt=3 min=0 max=127 def=10 unit="-" enums=0 first="-" last="-"
+sloop>  UI SOUND KNOB 9 press 0 -40
+UI SOUND KNOB flat=9 press dx=0 dy=-40 value=90
+sloop>  UI SOUND KNOB 9 drag 40 0
+UI SOUND KNOB flat=9 drag dx=40 dy=0 value=127
+sloop>  SYNC STATS
+SYNC STATS enqueued=162 coalesced=0 sent=162 acked=162 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=162 results_fail=0
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=127
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1676 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=1 p1=127 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=801 last=none
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=100
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  ENG DESC live 0 2
+ENG DESC scope=live track=0 id=2 label="DEC" fmt=3 min=0 max=127 def=70 unit="-" enums=0 first="-" last="-"
+sloop>  ENG DESC live 0 3
+ENG DESC scope=live track=0 id=3 label="SUS" fmt=1 min=0 max=127 def=90 unit="-" enums=0 first="-" last="-"
+sloop>  PARAM BATCH 2 101 3 121
+PARAM BATCH track=0 n=2 id=2 value=101 applied=90 id=3 value=121 applied=120
+sloop>  SYNC STATS
+SYNC STATS enqueued=164 coalesced=0 sent=164 acked=164 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=164 results_fail=0
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=101
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=121
+sloop>  UI mixer
+I (806253) sloop_ui: 页面构建 page=MIXER(1) 池增量=7348B 预算=10240B 池剩余=34644B 耗时=11ms
+I (806253) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  TAP 380 630
+TAP 380,630 page=1 -> MIXER mute track=1 value=1
+sloop>  SYNC STATS
+SYNC STATS enqueued=165 coalesced=0 sent=165 acked=165 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=165 results_fail=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=1
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1688 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=1 p1=127 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=802 last=none
+sloop>  TAP 484 630
+TAP 484,630 page=1 -> MIXER solo track=1 value=1
+sloop>  SYNC STATS
+SYNC STATS enqueued=167 coalesced=0 sent=167 acked=167 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=167 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x2 solos=0x2 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=802
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  TAP 1108 278
+TAP 1108,278 page=1 -> MIXER level track=3 value=114
+sloop>  SYNC STATS
+SYNC STATS enqueued=169 coalesced=0 sent=169 acked=169 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=169 results_fail=0
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=114
+sloop>  UI MIXER LEVEL 3
+UI MIXER LEVEL track=3 value=114
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1704 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=3
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=127 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=1 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=803 last=none
+sloop>  SYNC STATS
+SYNC STATS enqueued=169 coalesced=0 sent=169 acked=169 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=169 results_fail=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=70 min=0 max=127 mode=companion
+sloop>  PARAM GLOBAL 0
+PARAM GLOBAL id=0 value=130 min=40 max=240 mode=companion
+sloop>  UI sound
+I (808193) sloop_ui: 页面构建 page=SOUND(6) 池增量=7152B 预算=8704B 池剩余=34784B 耗时=10ms
+I (808193) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=14ms
+UI page=sound (6)
+sloop>  TAP 998 92
+TAP 998,92 page=6 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=170 coalesced=0 sent=170 acked=170 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=170 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x2 solos=0x2 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=804
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  UI SOUND CARD 2 SLOT 0
+UI SOUND SLOT card=2 slot=0 flat=9 present=1 scope=0 id=1 label="ATK" locked=0 value=127 x=28 y=376 w=140 h=132
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=127
+sloop>  SYNC HOLD on
+SYNC HOLD on
+sloop>  UI SOUND KNOB 9 press 0 -40
+UI SOUND KNOB flat=9 press dx=0 dy=-40 value=127
+sloop>  UI SOUND KNOB 9 drag -40 0
+UI SOUND KNOB flat=9 drag dx=-40 dy=0 value=85
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1714 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=1 p1=85 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=805 last=none
+sloop>  SYNC STATS
+SYNC STATS enqueued=171 coalesced=0 sent=170 acked=170 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=1/16384 retries=2 results_ok=170 results_fail=0
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=127
+sloop>  SYNC HOLD off
+SYNC HOLD off
+sloop>  SYNC STATS
+SYNC STATS enqueued=171 coalesced=0 sent=171 acked=171 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=171 results_fail=0
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=85
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=0 stray=0 last=none
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1716 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=1 p1=85 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=805 last=none
+sloop>  UI sound
+UI page=sound (6)
+sloop>  TAP 160 92
+TAP 160,92 page=6 -> SOUND pick open row=0
+sloop>  UI SOUND PICK
+UI SOUND PICK open=1 row=0 engine=0 highlight=0 rows=12
+sloop>  UI SOUND PICK 5
+UI SOUND PICK n=5 text="VOICE" current=0 x=176 y=408 w=928 h=32
+sloop>  TAP 640 424
+TAP 640,424 page=6 -> SOUND pick engine=5 CMD_SET_ENGINE
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1730 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=5 preset=15 level=64 mute=0 sel=1 p1=85 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=806 last=none
+sloop>  FM1 EVENTS
+FM1 EVENTS total=1 changed=0 reload=1 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=0 value=0
+sloop>  I (810973) fm1_state: 初载完成: sel=0 engine=5 preset=0 bpm=89 playing=0
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1782 info=yes p=71 g=50 loads=3 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=5 preset=0 level=64 mute=0 sel=1 p1=85 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=1 step_changed=0 live_polls=808 last=cmd=24 a0=5 a1=0 value=0
+sloop>  I (811123) fm1_state: 初载完成: sel=0 engine=5 preset=0 bpm=89 playing=0
+FM1 EVENTS
+FM1 EVENTS total=1 changed=0 reload=1 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=0 value=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=5 preset=0 p_count=71
+P0=64
+P1=85
+P2=90
+P3=115
+P4=95
+P5=0
+P6=0
+P7=0
+P8=-26
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=10
+P36=70
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=0
+P64=0
+P65=0
+P66=0
+P67=40
+P68=22
+P69=60
+P70=0
+sloop>  # [inject] ④ 引擎选择器 rows=12；TRACKDUMP 0 preset 仍 0
+TAP 512 92
+TAP 512,92 page=6 -> SOUND pick open row=1
+sloop>  UI SOUND PICK
+UI SOUND PICK open=1 row=1 engine=5 highlight=5 rows=7
+sloop>  UI SOUND PICK 3
+UI SOUND PICK n=3 text=" 4  WOW BASS" current=0 x=176 y=344 w=928 h=32
+sloop>  TAP 640 360
+TAP 640,360 page=6 -> SOUND pick preset=3 CMD_SET_PRESET
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1794 info=yes p=71 g=50 loads=3 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=85 p9=60 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=1 step_changed=0 live_polls=808 last=cmd=24 a0=5 a1=0 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  I (812093) fm1_state: 初载完成: sel=0 engine=5 preset=3 bpm=89 playing=0
+SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1846 info=yes p=71 g=50 loads=5 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=95
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=0 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=2 step_changed=0 live_polls=810 last=cmd=24 a0=5 a1=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=5 preset=3 p_count=71
+P0=64
+P1=0
+P2=70
+P3=70
+P4=30
+P5=0
+P6=0
+P7=0
+P8=6
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-12
+P29=16
+P30=2
+P31=0
+P32=101
+P33=10
+P34=0
+P35=0
+P36=6
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=95
+P64=0
+P65=68
+P66=0
+P67=100
+P68=0
+P69=80
+P70=0
+sloop>  UI SOUND PICK
+UI SOUND PICK open=0
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  ENG DESC global 0 1
+ENG DESC scope=global engine=0 id=1 label="SWING" fmt=14 min=0 max=100 def=0 unit="-" enums=0 first="-" last="-"
+sloop>  SYNC HOLD on
+SYNC HOLD on
+sloop>  SYNC STATS
+SYNC STATS enqueued=173 coalesced=0 sent=173 acked=173 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=173 results_fail=0
+sloop>  PARAM GLOBAL 1 1
+PARAM GLOBAL id=1 value=1 applied=0 min=0 max=100 mode=companion
+sloop>  PARAM GLOBAL 1 2
+PARAM GLOBAL id=1 value=2 applied=0 min=0 max=100 mode=companion
+sloop>  PARAM GLOBAL 1 3
+PARAM GLOBAL id=1 value=3 applied=0 min=0 max=100 mode=companion
+sloop>  PARAM GLOBAL 1 4
+PARAM GLOBAL id=1 value=4 applied=0 min=0 max=100 mode=companion
+sloop>  PARAM GLOBAL 1 5
+PARAM GLOBAL id=1 value=5 applied=0 min=0 max=100 mode=companion
+sloop>  SYNC STATS
+SYNC STATS enqueued=178 coalesced=4 sent=173 acked=173 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=1/16384 retries=2 results_ok=173 results_fail=0
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1856 info=yes p=71 g=50 loads=5 failed=0 step=none steps_valid=1 steps_track=0
+SYNC SNAP T0 engine=5 preset=3 level=64 mute=0 sel=1 p1=0 p9=60 p25=0 p39=0 p63=95
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=1 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=0 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=114 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=89 g1=5 g25=114 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=2 step_changed=0 live_polls=810 last=cmd=24 a0=5 a1=3 value=0
+sloop>  SYNC HOLD off
+SYNC HOLD off
+sloop>  SYNC STATS
+SYNC STATS enqueued=178 coalesced=4 sent=174 acked=174 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=174 results_fail=0
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=5
+sloop>  UI device
+I (813583) sloop_ui: 页面构建 page=DEVICE(19) 池增量=376B 预算=3072B 池剩余=41524B 耗时=2ms
+I (813583) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=6ms
+UI page=device (19)
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sync-20261204-232320-device-companion.png
+SCR
+I (814263) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI DEVICE
+UI DEVICE valid=1 host_ok=1 link=1 vid=0x1209 pid=0x0001 product=Felucca midi_if=1 ep_in=0x81 ep_out=0x01 rx=4785 tx=4783 drops=0 open_fail=0 info_valid=1 version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 pings=829 timeouts=0 stray=0 events_total=2 watch_on=1 mode=companion snap_valid=1 snap_stale=0 queue=0 enq=178 acked=174 drop=0 to=0 drop_disconnect=0
+sloop>  UI sound
+I (835573) sloop_ui: 页面构建 page=SOUND(6) 池增量=7316B 预算=8704B 池剩余=41440B 耗时=11ms
+I (835573) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=16ms
+UI page=sound (6)
+sloop>  TAP 998 92
+TAP 998,92 page=6 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=179 coalesced=4 sent=175 acked=175 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=175 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x2 solos=0x2 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=833
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  UI SOUND FOCUS 0
+UI SOUND FOCUS flat=0 card=0 slot=0 label="BPM"
+sloop>  UI SOUND SCROLL 0
+UI SOUND SCROLL y=0 max=1932
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sync-20261204-232320-sound-companion.png
+SCR
+I (837113) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI SOUND CARD 0 SLOT 0
+UI SOUND SLOT card=0 slot=0 flat=0 present=1 scope=1 id=0 label="BPM" locked=0 value=89 x=28 y=188 w=140 h=132
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=89
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  SYNC STATS
+SYNC STATS enqueued=179 coalesced=4 sent=175 acked=175 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=175 results_fail=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=5 preset=3 p_count=71
+P0=64
+P1=0
+P2=70
+P3=70
+P4=30
+P5=0
+P6=0
+P7=0
+P8=6
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-12
+P29=16
+P30=2
+P31=0
+P32=101
+P33=10
+P34=0
+P35=0
+P36=6
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=95
+P64=0
+P65=68
+P66=0
+P67=100
+P68=0
+P69=80
+P70=0
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=1
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  UI step
+I (853893) sloop_ui: 页面构建 page=STEP(2) 池增量=21704B 预算=23040B 池剩余=20308B 耗时=32ms
+I (853903) sloop_ui: 切页 page=STEP(2) 组=SEQ 跨组耗时=37ms
+UI page=step (2)
+sloop>  STATE SNAP
+STATE SNAP page=2 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  ENG STEP 0 0
+ENG STEP k=0 i=0 n=0 note=36,38,0,0 vel=64 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  TAP 121 208
+TAP 121,208 page=2 -> STEP track=0 step=0 CMD_TOGGLE_STEP
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  ENG STEP 0 0
+ENG STEP k=0 i=0 n=0 note=36,38,0,0 vel=64 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  SYNC STATS
+SYNC STATS enqueued=179 coalesced=4 sent=175 acked=175 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=175 results_fail=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=5 preset=3 p_count=71
+P0=64
+P1=0
+P2=70
+P3=70
+P4=30
+P5=0
+P6=0
+P7=0
+P8=6
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-12
+P29=16
+P30=2
+P31=0
+P32=101
+P33=10
+P34=0
+P35=0
+P36=6
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=95
+P64=0
+P65=68
+P66=0
+P67=100
+P68=0
+P69=80
+P70=0
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=1
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  UI sound
+I (855153) sloop_ui: 页面构建 page=SOUND(6) 池增量=7176B 预算=8704B 池剩余=20600B 耗时=11ms
+I (855153) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=17ms
+UI page=sound (6)
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  # [inject] SCR 截屏 -> inject-sync-20261204-232320-sound-rejected.png
+SCR
+I (855833) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  # [inject] [操作员待办] ⑦a 请在 FM-1 上拧一个**声音参数**旋钮（不要切换引擎或预置）——等待 60s
+FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=2 changed=0 reload=2 step_changed=0 track_changed=0 timeouts=0 stray=0 last=cmd=24 scope=5 id=3 value=0
+sloop>  # [inject] 操作员待办 ⑦a FM-1 旋钮 push：60s 内 FM1 EVENTS changed 未递增（0）——未验证
+# [inject] 操作员待办 ⑦b 拔线：无操作员（⑦a 未观察到），未轮询——stale/模式保持/队列清空/NOT CONNECTED 提示未验证
+# [inject] 操作员待办 ⑦c 重插：无操作员，未执行——重载 valid=1 与新编辑到达未验证
+# [inject] ⑨: FM-1 还原开始（捕获 fm1-orig-20261204-232320.txt）
+SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  TAP 998 92
+TAP 998,92 page=6 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=180 coalesced=4 sent=176 acked=176 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=176 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x2 solos=0x2 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=930
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=5 preset=3 p_count=71
+P0=64
+P1=0
+P2=70
+P3=70
+P4=30
+P5=0
+P6=0
+P7=0
+P8=6
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-12
+P29=16
+P30=2
+P31=0
+P32=101
+P33=10
+P34=0
+P35=0
+P36=6
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=95
+P64=0
+P65=68
+P66=0
+P67=100
+P68=0
+P69=80
+P70=0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  TAP 160 92
+TAP 160,92 page=6 -> SOUND pick open row=0
+sloop>  UI SOUND PICK 0
+UI SOUND PICK n=0 text="ANALOG" current=0 x=176 y=248 w=928 h=32
+sloop>  TAP 640 264
+TAP 640,264 page=6 -> SOUND pick engine=0 CMD_SET_ENGINE
+sloop>  FM1 TRACKDUMP 0
+I (934103) fm1_state: 初载完成: sel=0 engine=0 preset=0 bpm=89 playing=0
+I (934253) fm1_state: 初载完成: sel=0 engine=0 preset=0 bpm=89 playing=0
+FM1 TRACKDUMP track=0 engine=0 preset=0 p_count=71
+P0=64
+P1=0
+P2=112
+P3=0
+P4=52
+P5=0
+P6=18
+P7=0
+P8=-9
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-24
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=59
+P39=0
+P40=0
+P41=1
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=3
+P64=0
+P65=0
+P66=0
+P67=127
+P68=0
+P69=48
+P70=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=0 p_count=71
+P0=64
+P1=0
+P2=112
+P3=0
+P4=52
+P5=0
+P6=18
+P7=0
+P8=-9
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-24
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=59
+P39=0
+P40=0
+P41=1
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=3
+P64=0
+P65=0
+P66=0
+P67=127
+P68=0
+P69=48
+P70=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=0 p_count=71
+P0=64
+P1=0
+P2=112
+P3=0
+P4=52
+P5=0
+P6=18
+P7=0
+P8=-9
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=-24
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=59
+P39=0
+P40=0
+P41=1
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=3
+P64=0
+P65=0
+P66=0
+P67=127
+P68=0
+P69=48
+P70=0
+sloop>  UI sound
+UI page=sound (6)
+sloop>  TAP 512 92
+TAP 512,92 page=6 -> SOUND pick open row=1
+sloop>  UI SOUND PICK 15
+UI SOUND PICK n=15 text="16  ATMOS PAD" current=0 x=176 y=568 w=928 h=32
+sloop>  TAP 640 584
+TAP 640,584 page=6 -> SOUND pick preset=15 CMD_SET_PRESET
+sloop>  FM1 TRACKDUMP 0
+I (935373) fm1_state: 初载完成: sel=0 engine=0 preset=15 bpm=89 playing=0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  I (935483) fm1_state: 初载完成: sel=0 engine=0 preset=15 bpm=89 playing=0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  UI mixer
+I (943603) sloop_ui: 页面构建 page=MIXER(1) 池增量=7360B 预算=10240B 池剩余=34616B 耗时=11ms
+I (943603) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=1
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=114 mute=0
+sloop>  PARAM GLOBAL 25 99
+PARAM GLOBAL id=25 value=99 applied=18 min=0 max=127 mode=companion
+sloop>  SYNC STATS
+SYNC STATS enqueued=183 coalesced=4 sent=179 acked=179 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=179 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x2 solos=0x2 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=943
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  TAP 380 630
+TAP 380,630 page=1 -> MIXER mute track=1 value=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=184 coalesced=4 sent=180 acked=180 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=180 results_fail=0
+sloop>  TAP 484 630
+TAP 484,630 page=1 -> MIXER solo track=1 value=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=186 coalesced=4 sent=182 acked=182 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=182 results_fail=0
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=944
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI sound
+I (945143) sloop_ui: 页面构建 page=SOUND(6) 池增量=7132B 预算=8704B 池剩余=34760B 耗时=9ms
+I (945143) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=13ms
+UI page=sound (6)
+sloop>  TAP 1150 92
+TAP 1150,92 page=6 -> TRACKS select track=2 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=187 coalesced=4 sent=183 acked=183 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=183 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=89 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=944
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=89
+sloop>  PARAM GLOBAL 0 82
+PARAM GLOBAL id=0 value=82 applied=130 min=40 max=240 mode=companion
+sloop>  SYNC STATS
+SYNC STATS enqueued=188 coalesced=4 sent=184 acked=184 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=184 results_fail=0
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=5
+sloop>  PARAM GLOBAL 1 0
+PARAM GLOBAL id=1 value=0 applied=0 min=0 max=100 mode=companion
+sloop>  SYNC STATS
+SYNC STATS enqueued=189 coalesced=4 sent=185 acked=185 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=185 results_fail=0
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  SYNC LOAD
+SYNC SNAP valid=1 stale=0 reload=0 version=2310 info=yes p=71 g=50 loads=10 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=4 step_changed=0 live_polls=947 last=cmd=24 a0=0 a1=15 value=0
+SYNC LOAD ok
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=948
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=96
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  ENG OUT
+ENG OUT muted=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  UI mixer
+I (960883) sloop_ui: 页面构建 page=MIXER(1) 池增量=7344B 预算=10240B 池剩余=34576B 耗时=11ms
+I (960883) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=130 swing=0
+sloop>  UI play
+I (961313) sloop_ui: 页面构建 page=PLAY(0) 池增量=2312B 预算=3072B 池剩余=39536B 耗时=5ms
+I (961313) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+UI page=play (0)
+sloop>  STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  # [inject] 场景 sync 结束 failures=0
+STORE LIVEHASH
+LIVEHASH 9A0B1FBD
+sloop>  

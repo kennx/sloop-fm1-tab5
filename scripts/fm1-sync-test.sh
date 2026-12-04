@@ -24,6 +24,7 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/test/fm1_sync_test.c" \
     "$COMPONENT_DIR/src/fm1_sync.c" \
     "$COMPONENT_DIR/../fm1_state/src/fm1_state.c" \
+    "$COMPONENT_DIR/../fm1_state/src/fm1_draft.c" \
     "$COMPONENT_DIR/../fm1_ctrl/src/fm1_ctrl.c" \
     "$COMPONENT_DIR/../fm1_ctrl/src/fm1_ctrl_payload.c" \
     "$COMPONENT_DIR/../editor_proto/src/editor_proto.c" \

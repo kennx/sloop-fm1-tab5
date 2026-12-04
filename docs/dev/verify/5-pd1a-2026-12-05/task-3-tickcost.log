@@ -1,0 +1,21 @@
+# 5D-1a Task 3 每拍整轨读耗时（临时探针 task-3-tickcost-probe.c，未提交；100 拍一组；设备 uptime 内连续采样）
+# 固件 = 提交前的工作树：前 10 行 = 64 次单步读 sloop_ui_step（Task 2 原实现）；后 3 行 = sloop_ui_steps 整轨读（提交版）
+#   LOCAL 鼓轨 LEN 16：单步读 avg 154–155 µs → 整轨读同量级（4 次窗口快照）
+#   LOCAL 鼓轨 LEN 64：单步读 avg 643 µs（min 562；第一组含 LEN 16→64 切换的过渡）→ 整轨读 avg 133 µs（min 122）
+#   COMPANION 合成轨（FM-1 选中轨 T2）LEN 16：单步读 avg 351–493 µs（每次一拷设备快照）→ 整轨读 avg 50 µs
+SEQCOST: ticks=100 len=16 valid=1 drum=1 read64_us min=151 avg=155 max=215
+SEQCOST: ticks=100 len=16 valid=1 drum=1 read64_us min=152 avg=155 max=168
+SEQCOST: ticks=100 len=16 valid=1 drum=1 read64_us min=151 avg=154 max=171
+SEQCOST: ticks=100 len=16 valid=1 drum=1 read64_us min=152 avg=154 max=168
+SEQCOST: ticks=100 len=16 valid=1 drum=1 read64_us min=151 avg=154 max=168
+SEQCOST: ticks=100 len=16 valid=1 drum=1 read64_us min=151 avg=155 max=168
+SEQCOST: ticks=100 len=64 valid=1 drum=1 read64_us min=152 avg=345 max=1301
+SEQCOST: ticks=100 len=64 valid=1 drum=1 read64_us min=562 avg=643 max=1319
+SEQCOST: ticks=100 len=16 valid=1 drum=0 read64_us min=316 avg=493 max=1316
+SEQCOST: ticks=100 len=16 valid=1 drum=0 read64_us min=316 avg=351 max=1063
+SEQCOST: ticks=100 len=64 valid=1 drum=1 read64_us min=122 avg=133 max=839
+SEQCOST: ticks=100 len=16 valid=1 drum=0 read64_us min=49 avg=50 max=55
+SEQCOST: ticks=100 len=16 valid=1 drum=0 read64_us min=48 avg=50 max=55
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=64 div=2 voices=0

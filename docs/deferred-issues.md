@@ -413,8 +413,8 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | ADR-005 §5 的不变式 `base + 源组 Σest + 目标页 est + 4,096 ≤ 63,120` 一直用 P4-C Task 11 的 **base = 11,624B**。P4-F Task 10a 用同一定义（`UI MEM` 的 `pool_used − Σdelta(已建页)`，只建 PLAY 的稳态）在 Task 7/9 的 transcript 上重测得 **13,95–14,25KB**（九组组签多 3 个对象、18 页注册表、ZOOM label，其余是会话内池历史）。最坏对 **SEQ→PRESETS 的账面因此是 63,104–63,404B——除最低点还余 16B 外都超过 63,120B，最多超 284B**；第二坏 SEQ→SONG 62,592–62,892 仍成立。实测（Task 7 `nav` ⑩，72/72 组对 × 144 目标页）全部 ≥4,096B，最紧 6,408–6,424B（Task 7 两轮：`task-7-nav-stdout.log` 6,408 / `task-7-nav-session1-stdout.log` 6,424）；Task 10b 在最终固件 `1e8587b` 上复测为 6,436 / 6,456B（`task-10b-nav-{stdout,rerun-stdout}.log`），即至今全部读数落在 6,408–6,456B——余量来自 est 表自身对实际页面占用的 ≈3KB 保守量。终审修复波之后的最终固件 `d317a72` 上最紧的一对换成 SEQ→FILE 6,620B（Task 10c），10c3 最终回归复测为 6,564B（`task-10c3-nav-stdout.log`，72/72 组对仍全部 ≥4,096B）——同一量级，账面结论不变。 |
-| **影响面** | 只是**账目**：真门禁（构建前 `free ≥ est`、构建后池剩余 ≥4,096B、`nav` ⑩ 的全矩阵）不受影响，当前固件没有功能缺陷。风险在于「照账面加页」：按旧 base 以为最坏对还有 2,344B 余量，实际纸面已是负的。 |
+| **背景** | ADR-005 §5 的不变式 `base + 源组 Σest + 目标页 est + 4,096 ≤ 63,120` 一直用 P4-C Task 11 的 **base = 11,624B**。P4-F Task 10a 用同一定义（`UI MEM` 的 `pool_used − Σdelta(已建页)`，只建 PLAY 的稳态）在 Task 7/9 的 transcript 上重测得 **13,95–14,25KB**（九组组签多 3 个对象、18 页注册表、ZOOM label，其余是会话内池历史）。最坏对 **SEQ→PRESETS 的账面因此是 63,104–63,404B——除最低点还余 16B 外都超过 63,120B，最多超 284B**；第二坏 SEQ→SONG 62,592–62,892 仍成立。实测（Task 7 `nav` ⑩，72/72 组对 × 144 目标页）全部 ≥4,096B，最紧 6,408–6,424B（Task 7 两轮：`task-7-nav-stdout.log` 6,408 / `task-7-nav-session1-stdout.log` 6,424）；Task 10b 在最终固件 `1e8587b` 上复测为 6,436 / 6,456B（`task-10b-nav-{stdout,rerun-stdout}.log`），即至今全部读数落在 6,408–6,456B——余量来自 est 表自身对实际页面占用的 ≈3KB 保守量。终审修复波之后的最终固件 `d317a72` 上最紧的一对换成 SEQ→FILE 6,620B（Task 10c），10c3 最终回归复测为 6,564B（`task-10c3-nav-stdout.log`，72/72 组对仍全部 ≥4,096B）——同一量级，账面结论不变。**5D-1a Task 2（2026-12-04）加 Sequencer 页（est 1,536）触发本条**：SEQ 组暂为 {SEQUENCER, STEP, TRANSPORT}（Σ est 33,792），SEQ→PRESETS 账面 64,688B ⇒ 超出 **1,568B**（`knob_test.c` 的 `UI_BOOK_OVERRUN_MAX` 同步钉住）；实测（`docs/dev/verify/5-pd1a-2026-12-05/task-2-pairs-*`，固件 `59f6cfd`）SEQ 三页全建 → PRESETS 首建后池剩余 **5,604B**、→ SONG 6,444B、→ FM6P 10,740B、→ SAMPLE 13,480B，SYNTH 全建 → SEQ 31,968B，均 ≥4,096。STEP/TRANSPORT 退役（5D-1b/5D-2）后 SEQ Σ est 降到 1,536，本条账面随之回到 32,928B 余量。 |
+| **影响面** | 只是**账目**：真门禁（构建前 `free ≥ est`、构建后池剩余 ≥4,096B、`nav` ⑩ 的全矩阵）不受影响，当前固件没有功能缺陷。风险在于「照账面加页」：按旧 base 以为最坏对还有 2,344B 余量，实际纸面已是负的。5D-1a 起 SEQ 组三页期间实测最紧对余量从 ≈6.4KB 降到 5.6KB——再往 SEQ 组加页/抬 est 之前须先看 `nav` ⑩ 的最小池剩余（<6,144B 即本条触发条件）。 |
 | **为何可延迟** | 实测余量 2.3KB 在 4,096B 底线之上；阶段收口不新增页/组/签。 |
 | **解决方向** | 把 §5 的不等式改成**机读 base**：`UI MEM` 增一行 `base`（`pool_used − Σ GROUP sum_delta`），`nav` ⑩ 对每个有序对断言 `base_measured + 对值 + 4,096 ≤ 63,120`——现在这条断言对 SEQ→PRESETS 会红，届时须二选一：回收该对的 est 余量（PRESETS 12,800 / TRANSPORT 9,216 / STEP 23,040 对实测合计高 ≈3KB），或把 4,096 的 DI-19 余量按实测下调（弧线 mask 峰值 ≈2.6KB）。不要为了让账面好看而抬 est 或改门限。 |
 | **触发条件** | 任何新增页/组/页签行的任务开工前；或 `nav` ⑩ 的最小池剩余 < 6,144B；或 LVGL 池扩容/缩容时。 |
@@ -711,3 +711,52 @@
 | **触发条件** | 5D-1 接 LIVE op 8（pattern 工具）与步编辑页之前复核①②；用户反馈「选轨 / 改步后音序页要等一下」时看③。 |
 | **参考** | `firmware-map.md` `fm1_state` 节「5D-0 Task 4 步数据区」；`docs/dev/verify/5-pd0-2026-12-04/task-5-*`（装载耗时读数） |
 | **登记** | 2026-12-04（5D-0 Task 4/5） |
+
+## DI-84: 触摸面板的多点触控到不了 LVGL（esp_lvgl_port 只送第 1 个点；捏合缩放不可用）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 驱动层是多点：`CONFIG_ESP_LCD_TOUCH_MAX_POINTS=5`，ST712x（本机 ST7121 批次）与 GT911 两个 `esp_lcd_touch` 驱动都按 `valid` 位填多触点（`esp_lcd_touch_st7123.c` `read_data()` 读控制器寄存器 0x0009 的 max touches）。但 `espressif__esp_lvgl_port` 的 `lvgl_port_add_touch()` 只建**一个** `LV_INDEV_TYPE_POINTER` indev，`lvgl_port_touchpad_read()` 只把 `touch_data[0]` 写进 `data->point`；多点仅在 `CONFIG_ESP_LCD_TOUCH_MAX_POINTS > 1 && CONFIG_LV_USE_GESTURE_RECOGNITION` 时经 `lv_indev_gesture_recognizers_update()` 送 2 个点给 LVGL 手势识别器，而本工程 `CONFIG_LV_USE_GESTURE_RECOGNITION` 未开（LVGL 9.6：pinch + rotate，默认 n，select LV_USE_FLOAT）。5D-1a Task 0 探测（2026-12-04）。 |
+| **影响面** | 一切双指手势（Sequencer 鼓格/卷帘的捏合缩放、双指平移）。单指路径不受影响。 |
+| **为何可延迟** | Sloop Go 的鼓格缩放有等价入口（Fit / ±）；5D-1a 裁决用工具条缩放按钮，功能不缺，只是少一种手势。 |
+| **解决方向** | ① `sdkconfig.defaults` 开 `CONFIG_LV_USE_GESTURE_RECOGNITION=y`（重建 sdkconfig，见 DI-2；确认不引入新的编译警告与浮点开销）；② 页面订阅 LVGL 手势事件（或自建第二个 pointer indev 读 `touch_data[1]`）；③ 先用一条**临时只读**探测核实控制器实际上限触点数（寄存器 0x0009）与真机双指上报——注意不得经 LVGL indev 的私有 `driver_data` 偷句柄再读：`get_xy` 读后清 `tp->data.points`，会抢走 LVGL 的点；需人在屏上做双指动作。 |
+| **触发条件** | 用户反馈「想捏合缩放」或 5D-1b 卷帘的手势设计需要双指时；任何 `sdkconfig.defaults` 变更任务可顺带做 ①。 |
+| **参考** | `firmware/managed_components/espressif__esp_lvgl_port/src/lvgl9/esp_lvgl_port_touch.c:68,124-171`；`firmware/managed_components/espressif__esp_lcd_touch_st7123/esp_lcd_touch_st7123.c:104-150`；`firmware/managed_components/espressif__m5stack_tab5/src/bsp_display.c:470-546` |
+| **登记** | 2026-12-04（5D-1a Task 0） |
+
+## DI-85: 鼓步的读-改-写不与实时录音互斥（整步替换会盖掉同一瞬间的鼓击打）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `CMD_DRUM_STEP_WRITE{b=step, p=sloop_dstep_t}` 是**整步替换**（上游 `dstep` 的 16 lane memcpy，ADR-010 §8）。页面侧的逐 lane 编辑（STEP 页 `drum_toggle`、TRANSPORT 页鼓轨 LVL/RAT ±、5D-1a Task 3 的 Sequencer 鼓格点格 / 拖画 / 力度拖动 `seq_lane_edit`）都是「`sloop_ui_step` / 状态快照读一步 → 改一个 lane → 整步写回」，读与写**不在同一把引擎锁内**（ADR-010 §9 只把 `CMD_ERASE_NOTE` 的音高删除原子化成了 `SEQ_STEP_NOTE_DEL`）。Sequencer 页把这条路径用得更重：拖画每个新格一条、力度拖动每换一档一条。 |
+| **影响面** | 实时录音 / 自由录音正在进行、且鼓击打恰好落在「读」与「写」之间的几十微秒内、且是同一步 ⇒ 那一下击打（`rec_hit` 写进 `dstep` 的位）被整步替换盖掉。概率极低（窗口 ≈ 一次 `state_apply`，µs 级；录音击打由音频渲染块边界落步），停止态与 COMPANION 草稿（Task 4）不受影响。播放中写步对音频线程是原子的（单次 memcpy），不会读到半步。 |
+| **为何可延迟** | 同一窗口自 P4-C Task 9（STEP 页鼓格）起就存在，未被实测命中；上游面板自身没有「编辑中录音同一步」的互斥。 |
+| **解决方向** | 在 `sloop_core`/`sloop_seq` 加按 lane 的原子鼓步操作（`sloop_seq_dstep_set_lane(step, lane, on, lvl, rat)`：同一把引擎锁内读-改-写），状态层新增 `CMD_DRUM_LANE_WRITE{b=step, n=lane, v=on|lvl<<1|rat<<3}` 并让三处页面改走它；`CMD_DRUM_STEP_WRITE` 保留给整步来源（协议回执 / 工程装载）。host 门禁 = 引擎锁计数 1 + 并发击打不丢（`seq-host-test`，同 ADR-010 §9 的 ERASE_NOTE 用例）。 |
+| **触发条件** | 5D-1b 给鼓格加 ratchet / 整 lane 编辑时顺带做；或用户报告「录音时点格丢击打」。 |
+| **参考** | `firmware/components/sloop_state/src/cmd.c`（`cmd_drum_step`）；`firmware/components/sloop_ui/src/page_seq.c`（`seq_dstep_write` 注释）；`firmware/components/sloop_core/src/seq_tab5.c:302`（`sloop_seq_write_dstep`）；`docs/design/010-sequencer-arranger.md` §8/§9 |
+| **登记** | 2026-12-04（5D-1a Task 3） |
+
+## DI-86: 载荷池 64 块 = SEND 一组：队列里还有别的带载荷请求时 SEND / SEND ALL 被整组拒
+
+| 项 | 内容 |
+|---|---|
+| **背景** | fm1_ctrl 的载荷块池是 `FM1_CTRL_PAYLOAD_BLOCKS = 64`（5D-0，PSRAM 16KB），每条带载荷的请求（步写 / BK data）占一块。SEND 把一条轨的草稿整份入队 = nstep（64）条 `TRACK_STEP` / `DRUM_STEP` 写，`fm1_ctrl_enqueue_group` 整组预检要求 64 块**全空**（ADR-014 A.8）。 |
+| **影响面** | ① 队列里还有任何一条带载荷的请求时按 SEND ⇒ 整组被拒：页面提示 `SEND: NOT SENT`，草稿保留，再按即可。窗口极小（Now 下点格 / 拖画 / 力度写单条在飞 ≈1–2 ms），但 `SYNC HOLD on` 扣住队列时必现。② `SEND ALL`（Store→Live 对话框）有两轨以上草稿时，第一组还在队里 ⇒ 第二组必被拒 ⇒ 留在 Store、剩余草稿还在（提示 `SEND ALL: NOT SENT`）。5D-1a 只有鼓轨有步编辑 UI，多轨草稿只能经 console `SEQ APPLY TOGGLE` 造出来。 |
+| **为何可延迟** | 人手跟不上 1–2 ms 的窗口；单轨 SEND（本片的全部 UI 路径）在队列空时 64 块刚好够。host 用例（`fm1-sync-test`「SEND：正好 64 条…池满整组拒」）已钉住「不半组」的语义。 |
+| **解决方向** | 二选一：(a) SEND 分批——每批 ≤ 32 条、上一批排空后再入队（执行端不得阻塞，需要在 `fm1_state_task` 工作壳挂一个「待发草稿」状态机，按 `fm1_ctrl_task_stats().queue == 0` 推进）；(b) 把池扩到 2 × nstep 块（PSRAM 充裕；`fm1-ctrl-test` 的池用例与 `fm1_ctrl_task.c` 的静态数组同步改）。(b) 只解决 ① 与两轨 SEND ALL，三轨以上仍要 (a)。 |
+| **触发条件** | 5D-1b 卷帘上线（合成轨也能有草稿 ⇒ 多轨 SEND ALL 成为常态），或用户报告「SEND 没反应 / SEND ALL 后仍在 Store」。 |
+| **参考** | `firmware/components/fm1_ctrl/include/fm1_ctrl.h`（`FM1_CTRL_PAYLOAD_BLOCKS`、`fm1_ctrl_enqueue_group` 的整组预检）；`firmware/main/main.c`（`exec_send` / `exec_send_cmd`）；ADR-014 附录 A.8 |
+| **登记** | 2026-12-05（5D-1a Task 4） |
+
+## DI-87: 联动下合成步编辑与本地语义的三处出入；多步 op（SPAN / MOVE / COPY）未映射
+
+| 项 | 内容 |
+|---|---|
+| **背景** | COMPANION 的合成步命令（`TOGGLE_STEP` / `ERASE_NOTE` / `STEP_EDIT`）在 `edp_step_t` 上按 **Sloop Go 的线上语义**改（`fm1_sync.c` 文件头）：① 开着的步关掉 / `SEQ_STEP_CLEAR` = 写一个休止步（n=0、REST），**不动该步的锁·微调·填充**——LOCAL 的 `SEQ_STEP_CLEAR` 连清 lock/micro/fill（协议没有「连锁一起清」的命令：`LOCK_SET` 的 `param ≥ P_COUNT` 设备回 rc 1）；② `ERASE_NOTE` 没有匹配音高、`LOCK_FOCUS` 解锁时无锁 ⇒ 没有本地的 `NOT_FOUND`（前者按拒绝处理 = `edit_rejected`；后者设备回 rc 0 / has 0，按成功处理）；③ `LOCK_DEL` 的 `param == P_COUNT`（本地 = 清该步全部锁）不翻译（拒绝）。`STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY 要改一串 TIE 步（最多 64 条带载荷写）⇒ 仍拒绝。 |
+| **影响面** | 5D-1a **没有合成步编辑的 UI**（卷帘 5D-1b）：只有 console `SEQ APPLY TOGGLE/ERASE/STEPEDIT` 与旧 STEP 页（联动下经 `state_apply_local_based` 恒拒）能到这些路径。鼓轨（本片唯一的步编辑 UI）走 `DRUM_STEP` 整步替换，不受影响。 |
+| **为何可延迟** | 等卷帘定稿时一并决定——Sloop Go 用钢琴卷帘的音符模型（`encodeNotes`）直接产出受影响步的整步，Tab5 的卷帘若也按「音符模型 → 整步」生成，就不必逐 op 复刻本地语义。 |
+| **解决方向** | 卷帘实现时定：① 关步 / CLEAR 是否连锁·微调·填充（要的话 = 步写 + 按步数据源锁表逐条 `LOCK_SET` 删锁 + `MICRO_SET 0` + `FILL_SET 0`，注意 DI-86 的池上限）；② 多步 op 走 `LIVE op 8`（shift / length / transpose，要自源 RELOAD）或由卷帘模型产出整步写；③ 给「无匹配音高 / 无锁可解」一个明确结果（执行端回 true 但把 `seq_status` 置 `NOT_FOUND`，或把结果码并进执行端返回值）。 |
+| **裁决追加（5D-1a 切片评审，2026-12-05）** | **草稿不随设备 RELOAD 消失；SEND 整份覆盖设备刚重载的图案。** `fm1_draft` 只在断链 / DISCARD / SEND 成功时丢弃，设备侧的 RELOAD push 只重读步数据（Late 且该轨有草稿时连 `STEP_CHANGED` 也忽略）⇒ Store 下放久的草稿可能与设备当前图案不再是同一个基底。裁决：5D-1a 不拦（SEND 本就是「以草稿为准」）；**5D-1b 给「该轨自上次 SEND 后经历过 RELOAD」加 SEND 前确认**——RELOAD push 落在该轨时给草稿记一个「基底已变」标记，SEND / SEND ALL 遇到带标记的轨先弹确认。规格 §3.5 同步记录。 |
+| **触发条件** | 5D-1b 卷帘 + 步编辑对话框（合成步语义）；SEND 前确认随 5D-1b 一并做。 |
+| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step` / `cmd_lock_focus`）；`firmware/components/fm1_state/src/fm1_draft.c` / `fm1_state_task.c`（草稿与 RELOAD push）；规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md` §3.5；`third_party/sloop-fm1-go/.../DeviceController.kt`（`toggleNote` / `clearPattern`）；ADR-014 附录 A.8 |
+| **登记** | 2026-12-05（5D-1a Task 4）；2026-12-05 切片评审追加 RELOAD 裁决 |

@@ -997,7 +997,63 @@ static bool cmd_local_only(edit_cmd_type_t type)
     }
 }
 
-bool state_apply(const edit_cmd_t *cmd)
+/* 联动下被执行端接管的音序命令（ADR-014 附录 A.8）：受理即 seq_status = OK（字段约定见 sloop_state.h） */
+static bool cmd_seq_taken_over(edit_cmd_type_t type)
+{
+    switch (type) {
+    case CMD_TOGGLE_STEP:
+    case CMD_ERASE_NOTE:
+    case CMD_STEP_EDIT:
+    case CMD_SET_MICRO:
+    case CMD_SET_FILL:
+    case CMD_LOCK_SET:
+    case CMD_LOCK_DEL:
+    case CMD_DRUM_STEP_WRITE:
+    case CMD_LOCK_FOCUS:
+    case CMD_FILL_STEP:
+    case CMD_PATTERN: return true;
+    default: return false;
+    }
+}
+
+/* 联动下交给执行端的命令副本：把执行端读不到的页内上下文展开进既有字段（约定见 sloop_state.h）。
+ * 焦点 / last_param 不成立时把轨号置 0xFF——执行端按越界拒绝，不会落到「轨 0 步 0」上。 */
+static edit_cmd_t companion_context(const app_state_t *s, const edit_cmd_t *cmd)
+{
+    edit_cmd_t ex = *cmd;
+    uint32_t ft, abs;
+
+    switch (cmd->type) {
+    case CMD_TOGGLE_STEP:
+        ex.v = s->last_note;
+        break;
+    case CMD_FILL_STEP:
+        if (focus_step_abs(s, &ft, &abs)) {
+            ex.a = ft;
+            ex.b = abs;
+        } else {
+            ex.a = 0xFFu; /* NO STEP：聚焦步不在窗口内 */
+        }
+        break;
+    case CMD_LOCK_FOCUS:
+        if (!focus_step_abs(s, &ft, &abs) || s->last_param.id == 0xFFu || s->last_param.track != ft) {
+            ex.a = 0xFFu; /* NO STEP / NO PARAM：本地路径的两种 NOT_FOUND，联动下按拒绝处理 */
+            break;
+        }
+        ex.a = ft;
+        ex.b = abs;
+        ex.n = s->last_param.id;
+        ex.v = cmd->a != 0u; /* 1 加锁 / 0 解锁 */
+        break;
+    default:
+        break;
+    }
+    return ex;
+}
+
+/* state_apply / state_apply_local_based 的共同实现（接口注释见 sloop_state.h）。local_based：调用方的读-改-写
+ * 以本地引擎快照为底，联动下恒拒绝。 */
+static bool state_apply_impl(const edit_cmd_t *cmd, bool local_based)
 {
     if (cmd == NULL) return false;
     state_lock();
@@ -1008,7 +1064,16 @@ bool state_apply(const edit_cmd_t *cmd)
         /* 联动：执行端在写本地引擎**之前**决定；回 true = 已接管（本地不写），回 false / 未注册
          * ⇒ 拒绝，本地也不写。回调持状态锁运行（契约见 sloop_state.h）。 */
         state_executor_t ex = state_executor_locked();
-        applied = ex.fn != NULL && ex.fn(cmd, ex.user);
+        applied = false;
+        if (!local_based && ex.fn != NULL) {
+            const edit_cmd_t expanded = companion_context(s, cmd);
+            applied = ex.fn(&expanded, ex.user);
+            if (applied && cmd_seq_taken_over(cmd->type)) s->seq_status = SEQ_STATUS_OK;
+        } else if (cmd_seq_taken_over(cmd->type)) {
+            /* local_based 入口（或没有执行端）：恒拒绝，没下发——音序命令照被接管的口径给出结果
+             * BLOCKED，上一次编辑留下的 OK 不得被当成这次的结果回显（旧 STEP 页鼓格 TAP 的 err=0）。 */
+            s->seq_status = SEQ_STATUS_BLOCKED;
+        }
         to_local = false;
         s->edit_rejected = applied ? 0u : 1u;
         if (!applied) s->edit_rejected_type = (uint8_t)cmd->type;
@@ -1026,4 +1091,14 @@ bool state_apply(const edit_cmd_t *cmd)
     sloop_store_note_activity(state_now_ms());
     state_unlock();
     return applied;
+}
+
+bool state_apply(const edit_cmd_t *cmd)
+{
+    return state_apply_impl(cmd, false);
+}
+
+bool state_apply_local_based(const edit_cmd_t *cmd)
+{
+    return state_apply_impl(cmd, true);
 }

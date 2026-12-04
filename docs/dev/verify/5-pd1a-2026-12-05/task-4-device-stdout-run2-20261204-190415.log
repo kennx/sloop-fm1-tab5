@@ -1,0 +1,55 @@
+transcript: task-4-device-20261204-190415.transcript.log
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [读数] 入口：页 play、选中轨 3、autosave=1、LIVEHASH=B9C94F61
+  [读数] FM-1 选中轨 T3；鼓轨非空步 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]；锁 []；micro 非零 []；fill 非零 []
+  [PASS] ① 写前捕获已落盘 fm1-orig-task-4-20261204-190415.txt（FM1 INFO / SYNC LIVE·SNAP·STEPS 0..63·MICRO·FILL·LOCKS·DRAFT / FM1 STEPDUMP 0..3 / TRACKDUMP·TRACKMIX ×4 / GET scope1×50 · scope0×71）
+  [PASS] ② SYNC MODE companion
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=3
+  [PASS] ②：步数据区 = 轨 3 的有效数据
+  [PASS] ② UI seq
+  [PASS] ② 入口：FM-1 鼓轨 == 写前捕获（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ② FM-1 鼓轨 LEN=16（脚本在步 1..12 内编辑）
+  [PASS] ② 入口：Now、无草稿 {'late': 0, 'mask': 0, 'sel': 3, 'tracks': []}
+  [PASS] ③ TAP 空格 ⇒ 开（Now）
+  [PASS] ③ 一条 DRUM_STEP 入队并回执：enqueued 11→12 results_ok 11→12
+  [PASS] ③ Tab5 步数据区 = 写后值
+  [PASS] ③ FM-1 直接读 DRUMSTEP 1：on=0011（期望 0011）lvl=[0, 0, 0, 0, 0]
+  [PASS] ③ 再点 ⇒ 关
+  [PASS] ③ 长按拖画 lane 0：(S2)→(S4)
+  [PASS] ③ 拖画 3 格 ⇒ 3 条 DRUM_STEP（保序不合并）：enqueued +3 coalesced +0
+  [PASS] ③ 长按亮格 (S2, lane 0) 上拖 30px
+  [PASS] ③ 力度换一档 ⇒ 一条 DRUM_STEP
+  [PASS] ③ ENTER ⇒ 光标格关
+  [PASS] KEY 0x3D up
+  [PASS] ③ ENTER ⇒ 再开（NORM）
+  [PASS] KEY 0x3D up
+  [PASS] ③ 两次 ENTER ⇒ 两条 DRUM_STEP
+  [PASS] ③ Now 编辑后：FM-1 鼓轨 == 模型（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ③ Tab5 步数据区：`SYNC STEPS` 64 步 == `FM1 STEPDUMP 3`
+  [PASS] ③ 自源步写不产生 STEP_CHANGED push（0→0）
+  [PASS] ③ 无超时 / 丢弃 / 失败回执：timed_out=0 dropped=0 results_fail=0
+  [PASS] ④ SEQ APPLY MICRO 3（经状态层）
+  [PASS] ④ FM-1 micro[0]=7（期望 7）
+  [FAIL] 场景中断：SYNC MICRO 回显异常：'0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\r\nFM1 STEPDUMP track=3 locks n=0\r\nFM1 STEPDUMP track=3 ok\r\nsloop>'
+  [PASS] 收口：进入 COMPANION
+  [PASS] 收口：FM-1 停走带
+  [PASS] 收口：丢弃草稿并回 Now
+  [PASS] 收口：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原并逐项核对
+  [PASS] 收口：FM-1 T0 步 / extras == 写前捕获
+  [PASS] 收口：FM-1 T1 步 / extras == 写前捕获
+  [PASS] 收口：FM-1 T2 步 / extras == 写前捕获
+  [PASS] 收口：FM-1 T3 步 / extras == 写前捕获
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=2
+  [PASS] 收口：FM-1 参数 / 电平 / mute·solo / 选中轨 == 写前捕获
+  [PASS] 收口：回 LOCAL
+  [PASS] ⑫ LOCAL 下 UI seq
+  [PASS] ⑫ LOCAL：TAP LIVE 芯片 ⇒ 不可用、仍是 Live
+  [PASS] ⑫ LOCAL 下 Now/Late 恒为 Now
+  [PASS] 收口：回入口页
+  [PASS] 收口：LIVEHASH 入口 B9C94F61 == 出口 B9C94F61
+  [PASS] 收口：autosave 回入口开关
+
+FAIL: task-4 device — 48 PASS / 1 FAIL（警告 0）
+EXIT=1

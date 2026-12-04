@@ -1,0 +1,187 @@
+  [fw] SCR
+  [fw] I (656859) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+  [fw] SCR
+  [fw] I (677339) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+  [fw] SCR
+  [fw] I (705369) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+  [fw] SCR
+  [fw] I (725079) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+transcript: task-4-device-20261204-191849.transcript.log
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [读数] 入口：页 play、选中轨 3、autosave=1、LIVEHASH=B9C94F61
+  [读数] FM-1 选中轨 T3；鼓轨非空步 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]；锁 []；micro 非零 []；fill 非零 []
+  [PASS] ① 写前捕获已落盘 fm1-orig-task-4-20261204-191849.txt（FM1 INFO / SYNC LIVE·SNAP·STEPS 0..63·MICRO·FILL·LOCKS·DRAFT / FM1 STEPDUMP 0..3 / TRACKDUMP·TRACKMIX ×4 / GET scope1×50 · scope0×71）
+  [PASS] ② SYNC MODE companion
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=3
+  [PASS] ②：步数据区 = 轨 3 的有效数据
+  [PASS] ② UI seq
+  [PASS] ② 入口：FM-1 鼓轨 == 写前捕获（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ② FM-1 鼓轨 LEN=16（脚本在步 1..12 内编辑）
+  [PASS] ② 入口：Now、无草稿 {'late': 0, 'mask': 0, 'sel': 3, 'tracks': []}
+  [PASS] ③ TAP 空格 ⇒ 开（Now）
+  [PASS] ③ 一条 DRUM_STEP 入队并回执：enqueued 369→370 results_ok 369→370
+  [PASS] ③ Tab5 步数据区 = 写后值
+  [PASS] ③ FM-1 直接读 DRUMSTEP 1：on=0011（期望 0011）lvl=[0, 0, 0, 0, 0]
+  [PASS] ③ 再点 ⇒ 关
+  [PASS] ③ 长按拖画 lane 0：(S2)→(S4)
+  [PASS] ③ 拖画 3 格 ⇒ 3 条 DRUM_STEP（保序不合并）：enqueued +3 coalesced +0
+  [PASS] ③ 长按亮格 (S2, lane 0) 上拖 30px
+  [PASS] ③ 力度换一档 ⇒ 一条 DRUM_STEP
+  [PASS] ③ ENTER ⇒ 光标格关
+  [PASS] KEY 0x3D up
+  [PASS] ③ ENTER ⇒ 再开（NORM）
+  [PASS] KEY 0x3D up
+  [PASS] ③ 两次 ENTER ⇒ 两条 DRUM_STEP
+  [PASS] ③ Now 编辑后：FM-1 鼓轨 == 模型（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ③ Tab5 步数据区：`SYNC STEPS` 64 步 == `FM1 STEPDUMP 3`
+  [PASS] ③ 自源步写不产生 STEP_CHANGED push（0→0）
+  [PASS] ③ 无超时 / 丢弃 / 失败回执：timed_out=0 dropped=0 results_fail=0
+  [PASS] ④ SEQ APPLY MICRO 3（经状态层）
+  [PASS] ④ FM-1 micro[0]=7（期望 7）
+  [PASS] ④ Tab5 步数据区 micro[0]=7（期望 7：回显回灌）
+  [PASS] ④ SEQ APPLY FILL 3
+  [PASS] ④ Tab5 fill[0]=2（期望 2）
+  [PASS] ④ FM-1 fill[0]=2（期望 2）
+  [PASS] ④ SEQ APPLY LOCK 3（LOCK_SET）
+  [PASS] ④ micro / fill / lock 共 3 条写请求、全部成功回执（enqueued +3）
+  [PASS] ④ Tab5 锁表含自源锁（rc 0 ⇒ 回执后重读 extras）
+  [PASS] ④ FM-1 锁表 [(2, 39, 3)] 含 (2, 39, 3)
+  [PASS] ④ 锁写受理 ⇒ seq_status=OK
+  [PASS] ④ extras 写后：FM-1 鼓轨（步 + extras）== 模型（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑤ SEQ APPLY PLAY
+  [PASS] ⑤ PLAY ⇒ SYNC LIVE playing=1
+  [PASS] ⑤ PLAY = 一条 LIVE op 1（NO_RETRY：retried +0）
+  [PASS] ⑤ SEQ APPLY STOP
+  [PASS] ⑤ STOP ⇒ playing=0
+  [PASS] ⑤ SEQ APPLY PLAYBUTTON 1（同面板 PLAY 键）
+  [PASS] ⑤ PLAY BUTTON ⇒ playing=1
+  [PASS] ⑤ SEQ APPLY STOP
+  [PASS] ⑤ 再 STOP ⇒ playing=0
+  [PASS] ⑤ STOP + PLAYBUTTON + STOP = 三条 LIVE op 1
+  [PASS] ⑤ 走带往返不改步数据（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑥ TAP LIVE 芯片 ⇒ Store
+  [PASS] ⑥ Now/Late = Late、尚无草稿 {'late': 1, 'mask': 0, 'sel': 3, 'tracks': []}
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5-pd1a-2026-12-05/inject-task-4-task-4-20261204-191849-store-empty.png  (1280x720 rgb565)
+  [PASS] ⑥ 芯片底色 UI_ACCENT: (374,106) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑥ 芯片文字（UI_BG 压在强调色上）像素 172（阈值 ≥20）
+  [PASS] ⑥ Store 下 SEND 按钮出现（UI_PANEL_HI 像素 2206 ≥200）
+  [PASS] ⑥ Store 下其后的按钮右移：FIT 落在 x=660..724（UI_PANEL_HI 像素 1906 ≥200）
+  [PASS] ⑥ Store TAP 空格 ⇒ 开
+  [PASS] ⑥ 草稿：轨 3 有草稿 {'late': 1, 'mask': 8, 'sel': 3, 'tracks': [3]}
+  [PASS] ⑥ SYNC DRAFT 3 4：on=0015（草稿 = 新值 0015）
+  [PASS] ⑥ Tab5 步数据区仍是设备值（没变）
+  [PASS] ⑥ FM-1 DRUMSTEP 4 未变（on=0014）
+  [PASS] ⑥ Store 下步编辑不入队：enqueued 385→385
+  [PASS] ⑥ Store TAP 第二格
+  [PASS] ⑥ Store 再点 ⇒ 关（草稿里）
+  [PASS] ⑥ Store 下键盘 ENTER ⇒ 开
+  [PASS] KEY 0x3D up
+  [PASS] ⑥ 四次草稿编辑后 enqueued 仍 +0
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5-pd1a-2026-12-05/inject-task-4-task-4-20261204-191849-store-draft.png  (1280x720 rgb565)
+  [PASS] ⑥ 网格显示草稿：亮格（轨色 80%）: (96,217) 实测 (184,88,24) ≈ 期望 (184,88,24)（容差 16）
+  [PASS] ⑥ 状态行（`LEN n | drafts 3 | queue n`，UI_TEXT_DIM）: 区域 (900, 90, 1264, 122) 内 (144, 148, 160)±16 像素 403（阈值 ≥20）
+  [PASS] ⑥ Store 下 SEQ APPLY MICRO
+  [PASS] ⑥ Store 下 micro 立即入队（不进草稿）
+  [PASS] ⑥ Store 下 FM-1 micro[1]=5（期望 5）
+  [PASS] ⑥ TAP SEND
+  [PASS] ⑥ SEND ⇒ 正好 64 条、不合并：enqueued 386→450 coalesced +0 queue=0
+  [PASS] ⑥ 64 份成功回执：results_ok +64 results_fail +0
+  [PASS] ⑥ SEND 后草稿清空、仍在 Store：{'late': 1, 'mask': 0, 'sel': 3, 'tracks': []}
+  [PASS] ⑥ SEND 后：FM-1 鼓轨 == 草稿（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑥ SEND 后 Tab5 步数据区：`SYNC STEPS` 64 步 == `FM1 STEPDUMP 3`
+  [PASS] ⑦a TAP (S6)
+  [PASS] ⑦a TAP (S2)
+  [PASS] ⑦a TAP STORE 芯片（有草稿）⇒ 弹对话框
+  [PASS] ⑦a 仍在 Store、草稿还在：{'late': 1, 'mask': 8, 'sel': 3, 'tracks': [3]}
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5-pd1a-2026-12-05/inject-task-4-task-4-20261204-191849-dialog.png  (1280x720 rgb565)
+  [PASS] ⑦a 对话框面板（UI_PANEL）: (400,493) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 8）
+  [PASS] ⑦a 焦点在 CANCEL（强调色像素 7625 ≥300）
+  [PASS] ⑦a SEND ALL 无焦点（UI_PANEL_HI 7629 ≥300、强调色 0 <50）
+  [PASS] ⑦a 对话框开着：点格 miss（模态）
+  [PASS] ⑦a 对话框开着：点 CLEAR miss（模态）
+  [PASS] ⑦a 模态期间不入队、草稿不变
+  [PASS] ⑦a TAP CANCEL
+  [PASS] ⑦a CANCEL 后：仍在 Store、草稿还在 {'late': 1, 'mask': 8, 'sel': 3, 'tracks': [3]}
+  [PASS] ⑦a FM-1 未变（草稿没发）（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑦b 再弹对话框
+  [PASS] KEY 0x4A down seq="DISCARD ?"
+  [PASS] KEY 0x4A up
+  [PASS] KEY 0x4A down seq="SEND ALL ?"
+  [PASS] KEY 0x4A up
+  [PASS] KEY 0x4C down seq="DISCARD ?"
+  [PASS] KEY 0x4C up
+  [PASS] KEY 0x4C down seq="CANCEL"
+  [PASS] KEY 0x4C up
+  [PASS] ⑦b ←/→ 在三个选项间环绕移动焦点（提示与屏幕同源）
+  [PASS] ⑦b ENTER ⇒ CANCEL
+  [PASS] KEY 0x3D up
+  [PASS] ⑦b 键盘 CANCEL 后：仍在 Store {'late': 1, 'mask': 8, 'sel': 3, 'tracks': [3]}
+  [PASS] ⑦c 再弹对话框
+  [PASS] ⑦c TAP DISCARD
+  [PASS] ⑦c DISCARD 后：Now、无草稿 {'late': 0, 'mask': 0, 'sel': 3, 'tracks': []}
+  [PASS] ⑦c 丢弃草稿后步数据区整轨重读一次（loads 12→13）
+  [PASS] ⑦c FM-1 未变（草稿已丢弃）（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5-pd1a-2026-12-05/inject-task-4-task-4-20261204-191849-after-discard.png  (1280x720 rgb565)
+  [PASS] ⑦c 芯片底色仍 UI_ACCENT（LIVE）: (374,106) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑦c 回 Live：SEND 消失、按钮左移（x=660..724 不再是按钮，UI_PANEL_HI 像素 35 <50）
+  [PASS] ⑦d 回 Store
+  [PASS] ⑦d TAP (S6)
+  [PASS] ⑦d TAP (S2)
+  [PASS] ⑦d 弹对话框
+  [PASS] ⑦d TAP SEND ALL
+  [PASS] ⑦d SEND ALL 后：Now、无草稿 {'late': 0, 'mask': 0, 'sel': 3, 'tracks': []}
+  [PASS] ⑦d SEND ALL ⇒ 正好 64 条（enqueued +64）
+  [PASS] ⑦d SEND ALL 后：FM-1 鼓轨 == 草稿（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑧ 清空前 LEN 16 内非空步 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+  [PASS] ⑧ Now：TAP CLEAR ⇒ 武装
+  [PASS] ⑧ 第一次点：FM-1 未变（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑧ 第一次点不入队
+  [PASS] ⑧ Now：再点 ⇒ 清
+  [PASS] ⑧ CLEAR ⇒ LEN 内非空步各一条空步写：enqueued +16（期望 16）
+  [PASS] ⑧ 清空后：FM-1 LEN 内全空、LEN 之外与 extras 不动（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑧ 回 Store
+  [PASS] ⑧ Store 下点亮一格（草稿）
+  [PASS] ⑧ Store：TAP CLEAR ⇒ 武装
+  [PASS] ⑧ Store：再点 ⇒ 只清草稿
+  [PASS] ⑧ Store 下 CLEAR 不入队
+  [PASS] ⑧ 草稿已空（仍是有草稿的轨）
+  [PASS] ⑧ Store CLEAR 后 FM-1 未变（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑧ 丢弃草稿回 Now
+  [PASS] ⑨ TAP -12 ⇒ 禁用态
+  [PASS] ⑨ TAP +12 ⇒ 禁用态
+  [PASS] ⑨ TAP FIT
+  [PASS] ⑨ FIT / 禁用按钮不改步数据（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑩ UI step
+  [PASS] ⑩ 旧 STEP 页 TAP 格（CMD_TOGGLE_STEP）
+  [PASS] ⑩ 本地 ENG STEP 不变
+  [PASS] ⑩ 旧页的步编辑不下发：enqueued 仍 530
+  [PASS] ⑩ 回 SEQ 页
+  [PASS] ⑩ FM-1 鼓轨未变（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑩ FM-1 合成轨 T0 未变（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑩ FM-1 合成轨 T1 未变（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] ⑩ FM-1 合成轨 T2 未变（64 步 × on/lvl/rat + micro 64 + fill 64 + 锁表）
+  [PASS] 收口：进入 COMPANION
+  [PASS] 收口：FM-1 停走带
+  [PASS] 收口：丢弃草稿并回 Now
+  [PASS] 收口：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原并逐项核对
+  [PASS] 收口：FM-1 T0 步 / extras == 写前捕获
+  [PASS] 收口：FM-1 T1 步 / extras == 写前捕获
+  [PASS] 收口：FM-1 T2 步 / extras == 写前捕获
+  [PASS] 收口：FM-1 T3 步 / extras == 写前捕获
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=2
+  [PASS] 收口：FM-1 参数 / 电平 / mute·solo / 选中轨 == 写前捕获
+  [PASS] 收口：回 LOCAL
+  [PASS] ⑫ LOCAL 下 UI seq
+  [PASS] ⑫ LOCAL：TAP LIVE 芯片 ⇒ 不可用、仍是 Live
+  [PASS] ⑫ LOCAL 下 Now/Late 恒为 Now
+  [PASS] 收口：回入口页
+  [PASS] 收口：LIVEHASH 入口 B9C94F61 == 出口 B9C94F61
+  [PASS] 收口：autosave 回入口开关
+
+PASS: task-4 device — 166 PASS / 0 FAIL（警告 0）

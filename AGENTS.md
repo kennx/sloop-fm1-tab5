@@ -63,7 +63,7 @@ sloop-fm1-tab5/
 ├── scripts/                       # 构建/烧录/截屏验证脚本（用法见 §5）
 │   ├── env.sh                     #    ESP-IDF 环境探测（被各脚本 source）
 │   ├── build.sh                   #    构建（可 --clean）
-│   ├── inject/                    #    十三条注入场景 .sh + inject.py（场景逻辑都在 inject.py；逐脚本见 §5.1）
+│   ├── inject/                    #    十四条注入场景 .sh + inject.py（场景逻辑都在 inject.py；逐脚本见 §5.1）
 │   ├── {knob,state,seq,synth,editor-proto,usb-fm1,fm1-ctrl}-test.sh
 │   ├── *-host-test.c              #    host 门禁（上一行的 *-test.sh）与其用例源；其余用例源在 components/*/test/*_test.c（§5.1）
 │   ├── (其余脚本)                 #    build/flash/screenshot/verify、device-selftest.py、selftest-heap.py、desc-check.py、
@@ -115,7 +115,7 @@ sloop-fm1-tab5/
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
 | `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
-| `scripts/inject/{transport,step_edit,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync}.sh [PORT]` | 十三条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
+| `scripts/inject/{transport,step_edit,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq}.sh [PORT]` | 十四条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
 | `scripts/inject/song.sh [PORT]` | SONG 编排页注入矩阵（破坏性、自归一） |
 | `scripts/inject/sequence.sh [PORT]` | sequence 端到端矩阵：深度步/锁/录音/sections/chain/SONG/SONG REC（破坏性、自归一） |
 | `scripts/inject/synth.sh [PORT]` | SYNTH 组矩阵：采样上传 / DSYN / FM6P（破坏性、自归一） |
@@ -127,7 +127,7 @@ sloop-fm1-tab5/
 | `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2 主题）fixture；`--selftest` 离线校验 |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
-| `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（另有**仅测试用**的隐藏参数 `--inject-drift`） | 全页面截屏矩阵 + 联系表（14 页 × 状态 = 28 条目，锚点抽检，`LIVEHASH` 守卫；`device` 两条按 FM-1 链路条件 SKIP；`--selftest` 离线） |
+| `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（另有**仅测试用**的隐藏参数 `--inject-drift`） | 全页面截屏矩阵 + 联系表（15 页 × 状态 = 29 条目，锚点抽检，`LIVEHASH` 守卫；`device` 两条按 FM-1 链路条件 SKIP；`--selftest` 离线） |
 
 - Python 依赖（screenshot.py / inject.py / soak.py）：`pip install -r scripts/requirements.txt`（pyserial + Pillow；numpy 可选，加速 RGB565 解码）。
 - `flash.sh` 接受 `--clean` 但**忽略**之（构建清理统一走 `build.sh --clean`）；`verify.sh` 不接受额外参数。
@@ -154,7 +154,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
 
-固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（已注册的 14 页，如 `play|mixer|sound|tools|sample|step|song|system|device`；退役页名 `global|fx|mod|scale|voice` 回 `UI ERR not_registered <id>`；同步切页，成功后会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（已注册的 15 页，如 `play|mixer|sound|tools|sample|step|seq|song|system|device`；退役页名 `global|fx|mod|scale|voice` 回 `UI ERR not_registered <id>`；同步切页，成功后会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
 
 ### 5.4 UI 视觉验证标准（涉及 UI 的改动必做）
 
@@ -220,7 +220,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | UI 相关 | §5.4 全流程：截屏成功 + 视觉检查通过 |
 | host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`synth-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
 | 设备自检与堆 | `python3 scripts/device-selftest.py` **182/182**；`python3 scripts/selftest-heap.py` PASS；`python3 scripts/desc-check.py` PASS |
-| 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十三条场景 + 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
+| 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十四条场景 + 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
 | 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900`（阶段收口 3h）退出码 0；判据与口径见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |
 | 联动协议 | `python3 scripts/fm1-smoke.py --selftest` 退出码 0；接有 FM-1 且操作员在场时 `python3 scripts/fm1-smoke.py PORT` 退出码 0（末行 `FM1 SMOKE PASS 7/7`；未跑列为 WAITING_OPERATOR，不等于通过） |

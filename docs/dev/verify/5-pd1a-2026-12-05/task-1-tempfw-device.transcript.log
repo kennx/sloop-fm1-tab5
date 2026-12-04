@@ -1,0 +1,1927 @@
+
+sloop>  # [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (106) esp_image: segment 1: paddr=000a9bb8 vaddr=30100000 sizeI (281) esp_image: segment 4: paddr=001cdbd4 vaddr=4ff063dc size=10d40h ( 68928) load
+I (294) esp_image: segment 5: paddr=001de91c vaddr=4ff17180 size=0493ch ( 18748) load
+I (298) esp_image: segment 6: paddr=001e3260 vaddr=50108080 size=00020h (    32) load
+I (305) boot: Loaded app from partition at offset 0x10000
+I (305) boot: Disabling RNG early entropy source...
+I (311) hex_psram: vendor id    : 0x0d (AP)
+I (311) hex_psram: Latency      : 0x01 (Fixed)
+I (311) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (312) hex_psram: dev id       : 0x03 (generation 4)
+I (312) hex_psram: density      : 0x07 (256 Mbit)
+I (312) hex_psram: good-die     : 0x06 (Pass)
+I (313) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (313) hex_psram: BurstType    : 0x00 ( Wrap)
+I (313) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (314) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (314) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (314) hex_psram: DriveStrength: 0x00 (1/1)
+I (315) MSPI Timing: Enter psram timing tuning
+I (488) esp_psram: Found 32MB PSRAM device
+I (488) esp_psram: Speed: 200MHz
+I (489) hex_psram: psram CS IO is dedicated
+I (490) cpu_start: Multicore app
+I (1439) esp_psram: SPI SRAM memory test OK
+I (1461) cpu_start: Pro cpu start user code
+I (1461) cpu_start: cpu freq: 360000000 Hz
+I (1461) app_init: Application information:
+I (1461) app_init: Project name:     sloop_fm1_tab5
+I (1461) app_init: App version:      6777901-dirty
+I (1462) app_init: Compile time:     Dec  4 2026 12:11:36
+I (1462) app_init: ELF file SHA256:  6f09f1c4e...
+I (1462) app_init: ESP-IDF:          v5.5.5
+I (1462) efuse_init: Min chip rev:     v1.0
+I (1462) efuse_init: Max chip rev:     v1.99 
+I (1463) efuse_init: Chip rev:         v1.3
+I (1463) heap_init: Initializing. RAM available for dynamic allocation:
+I (1463) heap_init: At 4FF23F30 len 00017090 (92 KiB): RETENT_RAM
+I (1464) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1464) heap_init: At 4FF9CDC0 len 00003240 (12 KiB): RAM
+I (1464) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1464) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1465) esp_psram: Adding pool of 31998K of PSRAM memory to heap allocator
+I (1466) spi_flash: detected chip: generic
+I (1466) spi_flash: flash io: dio
+I (1467) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1467) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1468) main_task: Started on CPU0
+I (1468) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1468) main_task: Calling app_main()
+I (1468) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1468) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1468) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1488) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1488) LVGL: Starting LVGL task
+I (1488) M5Stack Tab5: MIPI DSI PHY Powered on
+I (1988) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (1988) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (1988) st7123: version: 1.0.2
+I (3008) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3008) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3008) ST7123: Touch panel create success, version: 1.0.2
+I (3008) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3158) M5Stack Tab5: Setting LCD backlight: 100%
+I (3158) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3158) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4158) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4158) sloop_tab5: keyboard: OK (0x6D)
+W (4158) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4168) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4178) I2S_IF: Paired data: 0x4ff3fa04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4178) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4178) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4188) ES8388: Start on mode:2
+I (4188) Adev_Codec: Open codec device OK
+
+sloop>  I (4188) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4208) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401c0000 handle=1341782628 base=0x97000 span=0x68000
+
+sloop>  I (4238) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4238) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4238) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4248) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+
+sloop>  I (4248) sloop_store: ready: slots=0x4838ddb0(15264B) stage=0x483919b4 v3=0x4838d36c(2584B) auto=0x483939bc(3816B) base=0x97000 span=0x68000
+I (4248) sloop_store: autosave 恢复：hash=B9C94F61 sel=3 bpm=130
+
+sloop>  I (4248) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4258) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2fa00
+I (4288) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 84711 -> 82483 字节
+
+sloop>  I (4288) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 82483 -> 82127 字节
+I (4288) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条 + 载荷池 64×256 字节在 PSRAM）: internal_free 82127 -> 81771 字节
+
+sloop>  I (4288) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 + 步数据 1120 + 暂存 1096 字节在 PSRAM）: internal_free 81771 -> 81415 字节
+I (4288) sloop_tab5: UI 启动前内部堆剩余 81415 字节
+
+sloop>  I (4308) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=5ms
+I (4308) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=7ms
+I (4318) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 14968/62852 字节, 内部堆剩余 81319 字节
+
+sloop>  I (4328) sloop_input: InputManager 就绪：65 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+
+sloop>  
+sloop>  UI
+UI page=play (0)
+sloop>  I (4518) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4518) sys_selftest: stack=0x4ff313e8 size=5632
+I (4528) sloop_tab5: main stack hwm=612 bytes
+FM1 STATUS
+FM1 STATUS link=none vid=0x0000 pid=0x0000 product=- rx=0 tx=0 drops=0 open_fail=0 watch=0 info=no proto=- version=- need_upgrade=0
+sloop>  I (4668) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4668) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4668) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4668) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4668) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 74675 -> 74307
+I (4678) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4678) fm1_session: WATCH 完成: on=3
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=2 tx=2 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=2 tx=2 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  SYNC SNAP
+SYNC SNAP valid=0 stale=1 reload=0 version=2 info=no p=0 g=0 loads=0 failed=0 step=none steps_valid=0 steps_track=0
+SYNC SNAP T0 engine=0 preset=0 level=0 mute=0 sel=1 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T1 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T2 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP T3 engine=0 preset=0 level=0 mute=0 sel=0 p1=0 p9=0 p25=0 p39=0 p63=0
+SYNC SNAP G g0=0 g1=0 g25=0 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=0 last=none
+sloop>  SYNC LIVE
+SYNC LIVE valid=0 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=0 section=A asked=A chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=0 cpu=0 song=0/0 bar=0/0 stored=0x00 master=knob(0) throws=0x00 polls=0
+SYNC LIVE T0 step=0 len=0 meter=0
+SYNC LIVE T1 step=0 len=0 meter=0
+SYNC LIVE T2 step=0 len=0 meter=0
+SYNC LIVE T3 step=0 len=0 meter=0
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  I (5778) fm1_state: 步数据装载: track=2 nstep=64 synth 用时 79 ms
+I (5778) fm1_state: 初载完成: sel=2 engine=4 preset=5 bpm=82 playing=0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  UI device
+I (18948) sloop_ui: 页面构建 page=DEVICE(19) 池增量=396B 预算=3072B 池剩余=47888B 耗时=2ms
+I (18948) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=5ms
+UI page=device (19)
+sloop>  UI STEPV 0 0
+UISTEPV track=0 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=36,38,0,0 time=0 flags=0 vel=64 lvl=0 rat=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI TMPEV on
+UITMPEV on ok
+sloop>  UI LPRESS 1108 611 600
+UI LPRESS x=1108 y=611 ms=600 ok
+sloop>  UI TMPEV
+UITMPEV PRESSED=1 PRESSING=2 LONG_PRESSED=1 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=0 CLICKED=1 PRESS_LOST=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=15
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 0 0
+UISTEPV track=0 idx=0 mode=companion valid=0 len=16 step=0 micro=0(0) fill=0(00000000000000000000000000000000) locks=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=16
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 0 3
+UISTEPV track=0 idx=3 mode=companion valid=0 len=16 step=0 micro=0(0) fill=0(00000000000000000000000000000000) locks=0
+sloop>  UI STEPV 1 0
+UISTEPV track=1 idx=0 mode=companion valid=0 len=16 step=0 micro=0(0) fill=0(00000000000000000000000000000000) locks=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=16
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 1 3
+UISTEPV track=1 idx=3 mode=companion valid=0 len=16 step=0 micro=0(0) fill=0(00000000000000000000000000000000) locks=0
+sloop>  UI STEPV 2 0
+UISTEPV track=2 idx=0 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=16
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC STEPS
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  UI STEPV 2 0
+UISTEPV track=2 idx=0 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 1
+UISTEPV track=2 idx=1 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 3
+UISTEPV track=2 idx=3 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 3
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 4
+UISTEPV track=2 idx=4 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 4
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 7
+UISTEPV track=2 idx=7 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 7
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 8
+UISTEPV track=2 idx=8 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 8
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 15
+UISTEPV track=2 idx=15 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 15
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 16
+UISTEPV track=2 idx=16 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 16
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 17
+UISTEPV track=2 idx=17 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 17
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 31
+UISTEPV track=2 idx=31 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 31
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 32
+UISTEPV track=2 idx=32 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 32
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 33
+UISTEPV track=2 idx=33 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 33
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 47
+UISTEPV track=2 idx=47 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 47
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 48
+UISTEPV track=2 idx=48 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 48
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 62
+UISTEPV track=2 idx=62 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 62
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 63
+UISTEPV track=2 idx=63 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC STEPS 63
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=1 failed=0 refresh=0 last_ms=79 active=4 first=2 last=13
+SYNC STEPS idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 2 0
+UISTEPV track=2 idx=0 mode=companion valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SYNC LOCKS
+SYNC LOCKS valid=1 current=1 track=2 sel=2 n=0
+sloop>  UI STEPV 3 0
+UISTEPV track=3 idx=0 mode=companion valid=0 len=16 step=0 micro=0(0) fill=0(00000000000000000000000000000000) locks=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=23
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI STEPV 3 3
+UISTEPV track=3 idx=3 mode=companion valid=0 len=16 step=0 micro=0(0) fill=0(00000000000000000000000000000000) locks=0
+sloop>  UI CLICK 1108 611
+UI CLICK x=1108 y=611
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI TMPEV off
+UITMPEV off ok
+sloop>  UI STEPV 0 0
+UISTEPV track=0 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=36,38,0,0 time=0 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=3 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  UI STEPV 0 0
+UISTEPV track=0 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=36,38,0,0 time=0 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 0
+ENG STEP k=0 i=0 n=0 note=36,38,0,0 vel=64 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 1
+UISTEPV track=0 idx=1 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=1 note=37,39,0,0 time=1 flags=1 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 1
+ENG STEP k=0 i=1 n=1 note=37,39,0,0 vel=64 time=1 flags=1 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 3
+UISTEPV track=0 idx=3 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=39,41,0,0 time=0 flags=3 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 3
+ENG STEP k=0 i=3 n=0 note=39,41,0,0 vel=64 time=0 flags=3 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 4
+UISTEPV track=0 idx=4 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=1 note=40,42,0,0 time=1 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 4
+ENG STEP k=0 i=4 n=1 note=40,42,0,0 vel=64 time=1 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 7
+UISTEPV track=0 idx=7 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=1 note=43,40,0,0 time=1 flags=3 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 7
+ENG STEP k=0 i=7 n=1 note=43,40,0,0 vel=64 time=1 flags=3 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 8
+UISTEPV track=0 idx=8 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=2 note=44,41,0,0 time=2 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 8
+ENG STEP k=0 i=8 n=2 note=44,41,0,0 vel=64 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 15
+UISTEPV track=0 idx=15 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=51,38,0,0 time=0 flags=3 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 15
+ENG STEP k=0 i=15 n=0 note=51,38,0,0 vel=64 time=0 flags=3 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 16
+UISTEPV track=0 idx=16 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=1 note=52,39,0,0 time=1 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 16
+ENG STEP k=0 i=16 n=1 note=52,39,0,0 vel=64 time=1 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 17
+UISTEPV track=0 idx=17 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=2 note=53,40,0,0 time=2 flags=1 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 17
+ENG STEP k=0 i=17 n=2 note=53,40,0,0 vel=64 time=2 flags=1 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 31
+UISTEPV track=0 idx=31 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=1 note=67,39,0,0 time=1 flags=3 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 31
+ENG STEP k=0 i=31 n=1 note=67,39,0,0 vel=64 time=1 flags=3 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 32
+UISTEPV track=0 idx=32 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=2 note=68,40,0,0 time=2 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 32
+ENG STEP k=0 i=32 n=2 note=68,40,0,0 vel=64 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 33
+UISTEPV track=0 idx=33 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=69,41,0,0 time=0 flags=1 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 33
+ENG STEP k=0 i=33 n=0 note=69,41,0,0 vel=64 time=0 flags=1 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 47
+UISTEPV track=0 idx=47 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=2 note=43,40,0,0 time=2 flags=3 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 47
+ENG STEP k=0 i=47 n=2 note=43,40,0,0 vel=64 time=2 flags=3 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 48
+UISTEPV track=0 idx=48 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=44,41,0,0 time=0 flags=0 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 48
+ENG STEP k=0 i=48 n=0 note=44,41,0,0 vel=64 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 62
+UISTEPV track=0 idx=62 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=2 note=58,40,0,0 time=2 flags=2 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 62
+ENG STEP k=0 i=62 n=2 note=58,40,0,0 vel=64 time=2 flags=2 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 63
+UISTEPV track=0 idx=63 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=59,41,0,0 time=0 flags=3 vel=64 lvl=0 rat=0
+sloop>  ENG STEP 0 63
+ENG STEP k=0 i=63 n=0 note=59,41,0,0 vel=64 time=0 flags=3 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 0 0
+UISTEPV track=0 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(10000000000000000000000000000000) locks=0 synth n=0 note=36,38,0,0 time=0 flags=0 vel=64 lvl=0 rat=0
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK LIST track=0 count=0
+sloop>  UI STEPV 1 0
+UISTEPV track=1 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=3 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  UI STEPV 1 0
+UISTEPV track=1 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 0
+ENG STEP k=1 i=0 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 1
+UISTEPV track=1 idx=1 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 1
+ENG STEP k=1 i=1 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 3
+UISTEPV track=1 idx=3 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 3
+ENG STEP k=1 i=3 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 4
+UISTEPV track=1 idx=4 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 7
+UISTEPV track=1 idx=7 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 7
+ENG STEP k=1 i=7 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 8
+UISTEPV track=1 idx=8 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 8
+ENG STEP k=1 i=8 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 15
+UISTEPV track=1 idx=15 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 15
+ENG STEP k=1 i=15 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 16
+UISTEPV track=1 idx=16 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 16
+ENG STEP k=1 i=16 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 17
+UISTEPV track=1 idx=17 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 17
+ENG STEP k=1 i=17 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 31
+UISTEPV track=1 idx=31 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 31
+ENG STEP k=1 i=31 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 32
+UISTEPV track=1 idx=32 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 32
+ENG STEP k=1 i=32 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 33
+UISTEPV track=1 idx=33 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 33
+ENG STEP k=1 i=33 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 47
+UISTEPV track=1 idx=47 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 47
+ENG STEP k=1 i=47 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 48
+UISTEPV track=1 idx=48 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 48
+ENG STEP k=1 i=48 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 62
+UISTEPV track=1 idx=62 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 62
+ENG STEP k=1 i=62 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 63
+UISTEPV track=1 idx=63 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 1 63
+ENG STEP k=1 i=63 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 1 0
+UISTEPV track=1 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00040000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SEQ LOCK LIST 1
+SEQ LOCK LIST track=1 count=0
+sloop>  UI STEPV 2 0
+UISTEPV track=2 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=3 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  UI STEPV 2 0
+UISTEPV track=2 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 0
+ENG STEP k=2 i=0 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 1
+UISTEPV track=2 idx=1 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 1
+ENG STEP k=2 i=1 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 3
+UISTEPV track=2 idx=3 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 3
+ENG STEP k=2 i=3 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 4
+UISTEPV track=2 idx=4 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 4
+ENG STEP k=2 i=4 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 7
+UISTEPV track=2 idx=7 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 7
+ENG STEP k=2 i=7 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 8
+UISTEPV track=2 idx=8 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 8
+ENG STEP k=2 i=8 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 15
+UISTEPV track=2 idx=15 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 15
+ENG STEP k=2 i=15 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 16
+UISTEPV track=2 idx=16 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 16
+ENG STEP k=2 i=16 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 17
+UISTEPV track=2 idx=17 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 17
+ENG STEP k=2 i=17 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 31
+UISTEPV track=2 idx=31 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 31
+ENG STEP k=2 i=31 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 32
+UISTEPV track=2 idx=32 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 32
+ENG STEP k=2 i=32 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 33
+UISTEPV track=2 idx=33 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 33
+ENG STEP k=2 i=33 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 47
+UISTEPV track=2 idx=47 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 47
+ENG STEP k=2 i=47 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 48
+UISTEPV track=2 idx=48 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 48
+ENG STEP k=2 i=48 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 62
+UISTEPV track=2 idx=62 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 62
+ENG STEP k=2 i=62 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 63
+UISTEPV track=2 idx=63 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  ENG STEP 2 63
+ENG STEP k=2 i=63 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI STEPV 2 0
+UISTEPV track=2 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 synth n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0 rat=0
+sloop>  SEQ LOCK LIST 2
+SEQ LOCK LIST track=2 count=0
+sloop>  UI STEPV 3 0
+UISTEPV track=3 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=130 sel=3 pos=0,0,0,0
+ENG SNAP trk k=0 engine=8 preset=0 level=127 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=111 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=109 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=1 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  UI STEPV 3 0
+UISTEPV track=3 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 0
+SEQ DSTEP step=0 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 1
+UISTEPV track=3 idx=1 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 1
+SEQ DSTEP step=1 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 3
+UISTEPV track=3 idx=3 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 3
+SEQ DSTEP step=3 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 4
+UISTEPV track=3 idx=4 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 4
+SEQ DSTEP step=4 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 7
+UISTEPV track=3 idx=7 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 7
+SEQ DSTEP step=7 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 8
+UISTEPV track=3 idx=8 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 8
+SEQ DSTEP step=8 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 15
+UISTEPV track=3 idx=15 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 15
+SEQ DSTEP step=15 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 16
+UISTEPV track=3 idx=16 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 16
+SEQ DSTEP step=16 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 17
+UISTEPV track=3 idx=17 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 17
+SEQ DSTEP step=17 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 31
+UISTEPV track=3 idx=31 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 31
+SEQ DSTEP step=31 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 32
+UISTEPV track=3 idx=32 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 32
+SEQ DSTEP step=32 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 33
+UISTEPV track=3 idx=33 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 33
+SEQ DSTEP step=33 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 47
+UISTEPV track=3 idx=47 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 47
+SEQ DSTEP step=47 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 48
+UISTEPV track=3 idx=48 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 48
+SEQ DSTEP step=48 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 62
+UISTEPV track=3 idx=62 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 62
+SEQ DSTEP step=62 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 63
+UISTEPV track=3 idx=63 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ DSTEP 63
+SEQ DSTEP step=63 on=00,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI STEPV 3 0
+UISTEPV track=3 idx=0 mode=local valid=1 len=16 step=1 micro=0(1) fill=1(00000000000000000000000000000000) locks=0 drum on=0000 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  SEQ LOCK LIST 3
+SEQ LOCK LIST track=3 count=0
+sloop>  UI TMPEV on
+UITMPEV on ok
+sloop>  UI DRAG 1108 611 300 300 8
+UI DRAG x1=1108 y1=611 x2=300 y2=300 steps=8 ok
+sloop>  UI TMPEV
+UITMPEV PRESSED=1 PRESSING=9 LONG_PRESSED=0 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=1 CLICKED=1 PRESS_LOST=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  UI TMPEV
+UITMPEV PRESSED=0 PRESSING=0 LONG_PRESSED=0 LONG_PRESSED_REPEAT=0 RELEASED=0 SHORT_CLICKED=0 CLICKED=0 PRESS_LOST=0
+sloop>  UI LPRESS 300 300 600
+UI LPRESS x=300 y=300 ms=600 ok
+sloop>  UI TMPEV
+UITMPEV PRESSED=1 PRESSING=2 LONG_PRESSED=1 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=0 CLICKED=1 PRESS_LOST=0
+sloop>  STATE SNAP
+STATE SNAP page=19 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI TMPEV off
+UITMPEV off ok
+sloop>  UI sound
+I (46188) sloop_ui: 页面构建 page=SOUND(6) 池增量=7264B 预算=8704B 池剩余=42836B 耗时=10ms
+I (46188) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=13ms
+UI page=sound (6)
+sloop>  UI SOUND SCROLL
+UI SOUND SCROLL y=0 max=1932
+sloop>  UI SOUND SCROLL 0
+UI SOUND SCROLL y=0 max=1932
+sloop>  UI TMPEV on
+UITMPEV on ok
+sloop>  UI DRAG 640 600 640 160 16
+UI DRAG x1=640 y1=600 x2=640 y2=160 steps=16 ok
+sloop>  UI SOUND SCROLL
+UI SOUND SCROLL y=440 max=1932
+sloop>  UI TMPEV
+UITMPEV PRESSED=1 PRESSING=17 LONG_PRESSED=0 LONG_PRESSED_REPEAT=0 RELEASED=1 SHORT_CLICKED=1 CLICKED=1 PRESS_LOST=0
+sloop>  UI TMPEV off
+UITMPEV off ok
+sloop>  UI SOUND SCROLL 0
+UI SOUND SCROLL y=0 max=1932
+sloop>  UI device
+I (47718) sloop_ui: 页面构建 page=DEVICE(19) 池增量=404B 预算=3072B 池剩余=42660B 耗时=3ms
+I (47718) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=7ms
+UI page=device (19)
+sloop>  UI play
+I (47948) sloop_ui: 页面构建 page=PLAY(0) 池增量=2392B 预算=3072B 池剩余=47500B 耗时=4ms
+I (47948) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+UI page=play (0)
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=294 tx=294 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=112 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=43 last=none
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=43
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  

@@ -1,0 +1,14 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 60105A82
+sloop>  STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop>  STORE PROJ HASH 3
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401D0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=60105A82 autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop>  

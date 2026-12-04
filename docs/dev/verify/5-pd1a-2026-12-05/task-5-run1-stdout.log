@@ -1,0 +1,73 @@
+== inject seq @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-seq-20261204-212724.log
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0；已等初载）
+  [PASS] ⓪ 写前步级捕获已落盘 fm1-orig-20261204-212724.txt（第一条写之前；sel=0 鼓轨非空步 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] 锁 0 条 micro 非零 [] fill 非零 []）
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ① SYNTH 组全建 → UI seq
+  [PASS] ① 有序对 SYNTH（SAMPLE+DSYN+FM6P 全建）→ SEQ：池剩余=30068B（≥4,096）
+  [PASS] ① UI MEM 页行 id=20 title=SEQ state=built est=1,536（期望 1,536，不得上抬）
+  [PASS] ① SEQ delta=1172B（0 < delta ≤ est；构建日志 池增量=1172B 预算=1536B）
+  [PASS] ① SEQ build_ms=4ms（0 < x ≤100；构建日志 耗时=4ms）
+  [PASS] ① SEQ 组三页全建 → UI seq
+  [PASS] ① GROUP SEQ built=3 sum_est=33,792（期望 3 / 33,792）
+  [PASS] ① SEQ 组全建 → UI presets（FILE 组首建）
+  [PASS] ① 有序对 SEQ（SEQ+STEP+TRANSPORT 全建）→ FILE（PRESETS）：池剩余=5480B（≥4,096）
+  [PASS] ① 热身 2 组后：UI presets
+  [PASS] ① 10 次 SEQ↔PRESETS 往返后 pool_free 变化 36952 → 36868（Δ=-84B，允许 |Δ| ≤ 128B）
+  [PASS] ① 单次往返的最大池下降 36B ≤ 128B（无逐次增长）
+  [PASS] ② UI seq（选中轨 0：合成轨）
+  [fw] SCR
+  [fw] I (8369319) sloop_console: SCR: 传输前 PSRAM 剩余 27879676 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-seq-20261204-212724-default.png  (1280x720 rgb565)
+  [PASS] ⑥ seq default：LIVE 芯片底色 UI_ACCENT: (378,106) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑥ seq default：CLEAR 按钮底 UI_PANEL_HI: (474,106) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑥ seq default：-12 禁用态（UI_BG）: (680,106) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 16）
+  [PASS] ⑥ seq default：步号表头第 1 组底 UI_PANEL: (70,148) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ⑥ seq default：步号表头第 2 组底 UI_PANEL_HI: (326,148) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑥ seq default：`PIANO ROLL IN 5D-1B` 占位文字（UI_TEXT_DIM）: 区域 (480, 248, 880, 292) 内 (144, 148, 160)±16 像素 1373（阈值 ≥60）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] ② UI seq（选中轨 3：鼓轨）
+  [PASS] ② 本地鼓轨 LEN=16（脚本在步 1..12 内编辑）
+  [FAIL] ② 点表头 ⇒ 选中步 1（响应未匹配，见日志）
+  [FAIL] ② 点 lane 名 ⇒ 选中 lane 16（BELL）（响应未匹配，见日志）
+  [PASS] ② ← 在步 1 上环绕到 LEN
+  [PASS] KEY 0x4A up
+  [PASS] ② → 从 LEN 环绕回步 1
+  [PASS] KEY 0x4C up
+  [PASS] ② ↓ 在 lane 16 上环绕到 lane 1（KICK）
+  [PASS] KEY 0x4B up
+  [PASS] ② ↑ 环绕回 lane 16（BELL）
+  [PASS] KEY 0x3B up
+  [PASS] ② 表头 / lane 名 / 四个方向键只动光标：64 步不变
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] ⑦ 收口：本地鼓轨 LEN=16（入口 16）
+  [PASS] ⑦ 收口：本地鼓轨 64 步 on/lvl/rat == 入口
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑦ 收口：回入口页
+  [PASS] ⑦ 收口：LIVEHASH 入口 9805734A == 出口 9805734A
+  [PASS] ⑦ 收口：autosave 回入口开关
+  [PASS] LIVEHASH 入口 9805734A == 出口 9805734A
+Traceback (most recent call last):
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 14372, in <module>
+    main()
+    ~~~~^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 14340, in main
+    SCENARIOS[args.scenario](s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13953, in run_seq
+    cur, cur_lane = seq_grid_edits(s, model, hi, "②", lambda i: local_drum_steps(s)[i], None, False)
+                    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 13646, in seq_grid_edits
+    e0 = enq()
+TypeError: 'NoneType' object is not callable

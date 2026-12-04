@@ -1,0 +1,7 @@
+rc=0 screenshot.py --selftest :: selftest OK
+rc=0 sample_upload.py --selftest :: SAMPLE SELFTEST OK
+rc=0 gen_settings_fixture.py --selftest :: SETTINGS FIXTURE SELFTEST OK per3=88 side=80 theme=TAB5 hi=0xF81F
+rc=0 screenshot_matrix.py --selftest :: screenshot_matrix selftest OK
+rc=0 soak-selftest.py :: 结果: PASS
+rc=0 fm1-smoke.py --selftest :: FM1 SMOKE SELFTEST OK
+rc=0 inject/snapshot-selftest.py :: snapshot selftest OK

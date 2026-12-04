@@ -1,0 +1,2615 @@
+
+sloop>  UI
+UI page=play (0)
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x401D0000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=B9C94F61 autosave_writes=0 last_xrun=0 last_save_ms=0
+sloop>  STATE SNAP
+STATE SNAP page=0 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  STORE LIVEHASH
+LIVEHASH B9C94F61
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=3278 tx=3279 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  FM1 INFO
+FM1 INFO version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12 engines=ANALOG|DIGITAL|PHASE|LOFI|SAMPLE|VOICE|TRIO|WHEEL|GRAIN|FM6|PHYS|NOISE
+sloop>  SYNC SNAP
+SYNC SNAP valid=1 stale=0 reload=0 version=1040 info=yes p=71 g=50 loads=1 failed=0 step=none steps_valid=1 steps_track=2
+SYNC SNAP T0 engine=0 preset=15 level=64 mute=0 sel=0 p1=90 p9=18 p25=0 p39=0 p63=4
+SYNC SNAP T1 engine=4 preset=10 level=104 mute=0 sel=0 p1=0 p9=60 p25=0 p39=0 p63=1
+SYNC SNAP T2 engine=4 preset=5 level=104 mute=0 sel=1 p1=12 p9=89 p25=0 p39=-2 p63=5
+SYNC SNAP T3 engine=12 preset=0 level=99 mute=0 sel=0 p1=65 p9=18 p25=0 p39=0 p63=12
+SYNC SNAP G g0=82 g1=0 g25=99 g27=0 g29=0
+SYNC SNAP PUSH changed=0 track_changed=0 reload=0 step_changed=0 live_polls=495 last=none
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=495
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  FM1 STEPDUMP 0
+FM1 STEPDUMP track=0 kind=synth
+FM1 STEPDUMP track=0 idx=0 n=4 note=53,57,60,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=2 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=3 n=4 note=53,57,60,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=5 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=6 n=4 note=53,57,59,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=9 n=4 note=53,57,59,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=12 n=4 note=52,55,59,62 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=13 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=15 n=4 note=52,55,59,62 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=0 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=0 locks n=0
+FM1 STEPDUMP track=0 ok
+sloop>  FM1 STEPDUMP 1
+FM1 STEPDUMP track=1 kind=synth
+FM1 STEPDUMP track=1 idx=0 n=1 note=38,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=2 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=4 n=1 note=38,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=5 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=6 n=1 note=31,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=8 n=1 note=31,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=9 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=12 n=1 note=36,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=13 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=1 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=1 locks n=0
+FM1 STEPDUMP track=1 ok
+sloop>  FM1 STEPDUMP 2
+FM1 STEPDUMP track=2 kind=synth
+FM1 STEPDUMP track=2 idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=5 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=6 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=9 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=2 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=2 locks n=0
+FM1 STEPDUMP track=2 ok
+sloop>  FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 2
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 3
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 4
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 5
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=5 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 6
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=6 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 7
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 8
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 9
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=9 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 10
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 11
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 12
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 13
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 14
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 15
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 16
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 17
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 18
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 19
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 20
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 21
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 22
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 23
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 24
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 25
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 26
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 27
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 28
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 29
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 30
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 31
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 32
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 33
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 34
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 35
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 36
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 37
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 38
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 39
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 40
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 41
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 42
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 43
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 44
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 45
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 46
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 47
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 48
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 49
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 50
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 51
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 52
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 53
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 54
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 55
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 56
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 57
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 58
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 59
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 60
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 61
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 62
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 63
+SYNC STEPS valid=1 current=1 track=2 sel=2 nstep=64 loads=7 failed=0 refresh=8 last_ms=249 active=4 first=2 last=13
+SYNC STEPS idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0 micro=0 fill=0
+sloop>  SYNC MICRO
+SYNC MICRO valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC FILL
+SYNC FILL valid=1 current=1 track=2 sel=2 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC LOCKS
+SYNC LOCKS valid=1 current=1 track=2 sel=2 n=0
+sloop>  SYNC DRAFT
+SYNC DRAFT late=0 mask=0x00 sel=2
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  UI sound
+I (523460) sloop_ui: 页面构建 page=SOUND(6) 池增量=7188B 预算=8704B 池剩余=40896B 耗时=10ms
+I (523460) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=15ms
+UI page=sound (6)
+sloop>  TAP 1226 92
+TAP 1226,92 page=6 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=11 coalesced=0 sent=11 acked=11 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=11 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=517
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC STEPS
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=8 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  UI seq
+I (524200) sloop_ui: 页面构建 page=SEQ(20) 池增量=1176B 预算=1536B 池剩余=42244B 耗时=2ms
+I (524200) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=518
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC DRAFT
+SYNC DRAFT late=0 mask=0x00 sel=3
+sloop>  SYNC STATS
+SYNC STATS enqueued=11 coalesced=0 sent=11 acked=11 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=11 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=11 coalesced=0 sent=11 acked=11 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=11 results_fail=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=2 stray=0 last=none
+sloop>  TAP 160 183
+TAP 160,183 page=20 -> SEQ drum step=2 lane=1 bit=1 CMD_DRUM_STEP_WRITE mask=0x0011 hint="STEP 2 KICK ON"
+sloop>  SYNC STATS
+SYNC STATS enqueued=12 coalesced=0 sent=12 acked=12 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=12 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=12 coalesced=0 sent=12 acked=12 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=12 results_fail=0
+sloop>  SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=10 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=1 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  FM1 DRUMSTEP 1
+FM1 DRUMSTEP idx=1 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  TAP 160 183
+TAP 160,183 page=20 -> SEQ drum step=2 lane=1 bit=0 CMD_DRUM_STEP_WRITE mask=0x0010 hint="STEP 2 KICK OFF"
+sloop>  SYNC STATS
+SYNC STATS enqueued=13 coalesced=0 sent=13 acked=13 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=13 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=13 coalesced=0 sent=13 acked=13 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=13 results_fail=0
+sloop>  UI DRAG 160 183 288 183 6 450
+UI DRAG x1=160 y1=183 x2=288 y2=183 steps=6 hold=450 ok
+sloop>  SYNC STATS
+SYNC STATS enqueued=16 coalesced=0 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=16 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=16 coalesced=0 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=16 results_fail=0
+sloop>  UI DRAG 160 183 160 153 3 450
+UI DRAG x1=160 y1=183 x2=160 y2=153 steps=3 hold=450 ok
+sloop>  SYNC STATS
+SYNC STATS enqueued=17 coalesced=0 sent=17 acked=17 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=17 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=17 coalesced=0 sent=17 acked=17 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=17 results_fail=0
+sloop>  KEY 0x3D down
+KEY 0x3D down enter elapsed_us=1155 seq="STEP 2 KICK OFF"
+sloop>  KEY 0x3D up
+KEY 0x3D up enter elapsed_us=82
+sloop>  KEY 0x3D down
+KEY 0x3D down enter elapsed_us=5497 seq="STEP 2 KICK ON"
+sloop>  KEY 0x3D up
+KEY 0x3D up enter elapsed_us=144
+sloop>  SYNC STATS
+SYNC STATS enqueued=19 coalesced=0 sent=19 acked=19 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=19 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=19 coalesced=0 sent=19 acked=19 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=19 results_fail=0
+sloop>  FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  SYNC STEPS 0
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 1
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=1 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 2
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=2 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 3
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=3 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 4
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 5
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 6
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 7
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 8
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 9
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 10
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 11
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 12
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 13
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 14
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 15
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 16
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 17
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 18
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 19
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 20
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 21
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 22
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 23
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 24
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 25
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 26
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 27
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 28
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 29
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 30
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 31
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 32
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 33
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 34
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 35
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 36
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 37
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 38
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 39
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 40
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 41
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 42
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 43
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 44
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 45
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 46
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 47
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 48
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 49
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 50
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 51
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 52
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 53
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 54
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 55
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 56
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 57
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 58
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 59
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 60
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 61
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 62
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  SYNC STEPS 63
+SYNC STEPS valid=1 current=1 track=3 sel=3 nstep=64 loads=8 failed=0 refresh=24 last_ms=269 active=16 first=0 last=15
+SYNC STEPS idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 micro=0 fill=0
+sloop>  FM1 EVENTS
+FM1 EVENTS total=0 changed=0 reload=0 step_changed=0 track_changed=0 timeouts=2 stray=0 last=none
+sloop>  SYNC STATS
+SYNC STATS enqueued=19 coalesced=0 sent=19 acked=19 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=19 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=19 coalesced=0 sent=19 acked=19 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=19 results_fail=0
+sloop>  SEQ APPLY MICRO 3 0 7
+SEQ APPLY MICRO applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=0 sent=20 acked=20 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=20 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=20 coalesced=0 sent=20 acked=20 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=20 results_fail=0
+sloop>  FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  SEQ APPLY MODE 2
+SEQ APPLY MODE applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  # [inject] 收口: 鼓轨步数据还原开始（与捕获不符 4 项：['T3 step 1 on 17≠16', 'T3 step 2 on 17≠16', 'T3 step 3 on 17≠16', 'T3 micro[0] 7≠0']…）
+SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC DRAFT
+SYNC DRAFT late=0 mask=0x00 sel=3
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=530
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SEQ APPLY DSTEP 1 16 0 0
+SEQ APPLY DSTEP applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  SEQ APPLY DSTEP 2 16 0 0
+SEQ APPLY DSTEP applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  SEQ APPLY DSTEP 3 16 0 0
+SEQ APPLY DSTEP applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  SEQ APPLY MICRO 3 0 0
+SEQ APPLY MICRO applied=1 seq=1 mode=companion late=0 drafts=0x00
+sloop>  SYNC STATS
+SYNC STATS enqueued=25 coalesced=0 sent=25 acked=25 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=25 results_fail=0
+sloop>  # [inject] 收口: 已发 4 条还原写请求
+FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  FM1 STEPDUMP 0
+FM1 STEPDUMP track=0 kind=synth
+FM1 STEPDUMP track=0 idx=0 n=4 note=53,57,60,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=2 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=3 n=4 note=53,57,60,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=5 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=6 n=4 note=53,57,59,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=9 n=4 note=53,57,59,64 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=12 n=4 note=52,55,59,62 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=13 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=15 n=4 note=52,55,59,62 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=0 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=0 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=0 locks n=0
+FM1 STEPDUMP track=0 ok
+sloop>  FM1 STEPDUMP 1
+FM1 STEPDUMP track=1 kind=synth
+FM1 STEPDUMP track=1 idx=0 n=1 note=38,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=2 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=4 n=1 note=38,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=5 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=6 n=1 note=31,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=8 n=1 note=31,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=9 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=12 n=1 note=36,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=13 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=1 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=1 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=1 locks n=0
+FM1 STEPDUMP track=1 ok
+sloop>  FM1 STEPDUMP 2
+FM1 STEPDUMP track=2 kind=synth
+FM1 STEPDUMP track=2 idx=0 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=1 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=2 n=1 note=76,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=3 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=4 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=5 n=1 note=77,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=6 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=7 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=8 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=9 n=1 note=81,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=10 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=11 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=12 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=13 n=1 note=83,0,0,0 time=0 flags=0 vel=96 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=14 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=15 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=16 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=17 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=18 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=19 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=20 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=21 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=22 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=23 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=24 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=25 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=26 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=27 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=28 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=29 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=30 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=31 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=32 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=33 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=34 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=35 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=36 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=37 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=38 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=39 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=40 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=41 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=42 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=43 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=44 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=45 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=46 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=47 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=48 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=49 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=50 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=51 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=52 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=53 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=54 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=55 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=56 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=57 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=58 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=59 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=60 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=61 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=62 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 idx=63 n=0 note=0,0,0,0 time=2 flags=0 vel=0 lvl=0,0,0,0 rat=0,0,0,0
+FM1 STEPDUMP track=2 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=2 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=2 locks n=0
+FM1 STEPDUMP track=2 ok
+sloop>  FM1 STEPDUMP 3
+FM1 STEPDUMP track=3 kind=drum
+FM1 STEPDUMP track=3 idx=0 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=1 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=2 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=3 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=4 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=5 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=6 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=7 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=8 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=9 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=10 on=0x0011 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=11 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=12 on=0x0014 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=13 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=14 on=0x0010 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=15 on=0x0020 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=16 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=17 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=18 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=19 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=20 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=21 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=22 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=23 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=24 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=25 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=26 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=27 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=28 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=29 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=30 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=31 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=32 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=33 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=34 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=35 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=36 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=37 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=38 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=39 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=40 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=41 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=42 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=43 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=44 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=45 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=46 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=47 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=48 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=49 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=50 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=51 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=52 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=53 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=54 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=55 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=56 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=57 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=58 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=59 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=60 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=61 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=62 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 idx=63 on=0x0000 lvl=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 rat=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 micro=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 fill=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+FM1 STEPDUMP track=3 locks n=0
+FM1 STEPDUMP track=3 ok
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=532
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI sound
+I (538940) sloop_ui: 页面构建 page=SOUND(6) 池增量=7272B 预算=8704B 池剩余=41968B 耗时=11ms
+I (538950) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=16ms
+UI page=sound (6)
+sloop>  TAP 1150 92
+TAP 1150,92 page=6 -> TRACKS select track=2 CMD_SELECT_TRACK
+sloop>  SYNC STATS
+SYNC STATS enqueued=26 coalesced=0 sent=26 acked=26 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=26 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=532
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKMIX 0
+FM1 TRACKMIX track=0 level=64 mute=0
+sloop>  FM1 TRACKDUMP 1
+FM1 TRACKDUMP track=1 engine=4 preset=10 p_count=71
+P0=104
+P1=0
+P2=127
+P3=127
+P4=30
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=58
+P32=89
+P33=0
+P34=0
+P35=0
+P36=0
+P37=2
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=1
+P64=-12
+P65=0
+P66=1
+P67=90
+P68=0
+P69=40
+P70=0
+sloop>  FM1 TRACKMIX 1
+FM1 TRACKMIX track=1 level=104 mute=0
+sloop>  FM1 TRACKDUMP 2
+FM1 TRACKDUMP track=2 engine=4 preset=5 p_count=71
+P0=104
+P1=12
+P2=80
+P3=120
+P4=60
+P5=0
+P6=0
+P7=0
+P8=-1
+P9=89
+P10=0
+P11=0
+P12=40
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=64
+P33=0
+P34=16
+P35=26
+P36=30
+P37=2
+P38=0
+P39=-2
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-64
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=5
+P64=0
+P65=12
+P66=1
+P67=100
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 2
+FM1 TRACKMIX track=2 level=104 mute=0
+sloop>  FM1 TRACKDUMP 3
+FM1 TRACKDUMP track=3 engine=12 preset=0 p_count=71
+P0=104
+P1=65
+P2=12
+P3=13
+P4=13
+P5=14
+P6=15
+P7=16
+P8=17
+P9=18
+P10=3
+P11=20
+P12=21
+P13=22
+P14=23
+P15=24
+P16=25
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=56
+P32=64
+P33=0
+P34=0
+P35=0
+P36=0
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=-50
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=12
+P64=0
+P65=0
+P66=0
+P67=0
+P68=0
+P69=0
+P70=0
+sloop>  FM1 TRACKMIX 3
+FM1 TRACKMIX track=3 level=99 mute=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x00 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=2 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=533
+SYNC LIVE T0 step=7 len=16 meter=89
+SYNC LIVE T1 step=6 len=16 meter=127
+SYNC LIVE T2 step=7 len=16 meter=96
+SYNC LIVE T3 step=6 len=16 meter=114
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  FM1 GET 1 0
+FM1 GET scope=1 id=0 value=82
+sloop>  FM1 GET 1 1
+FM1 GET scope=1 id=1 value=0
+sloop>  FM1 GET 1 2
+FM1 GET scope=1 id=2 value=0
+sloop>  FM1 GET 1 3
+FM1 GET scope=1 id=3 value=0
+sloop>  FM1 GET 1 4
+FM1 GET scope=1 id=4 value=1
+sloop>  FM1 GET 1 5
+FM1 GET scope=1 id=5 value=60
+sloop>  FM1 GET 1 6
+FM1 GET scope=1 id=6 value=70
+sloop>  FM1 GET 1 7
+FM1 GET scope=1 id=7 value=90
+sloop>  FM1 GET 1 8
+FM1 GET scope=1 id=8 value=90
+sloop>  FM1 GET 1 9
+FM1 GET scope=1 id=9 value=60
+sloop>  FM1 GET 1 10
+FM1 GET scope=1 id=10 value=40
+sloop>  FM1 GET 1 11
+FM1 GET scope=1 id=11 value=60
+sloop>  FM1 GET 1 12
+FM1 GET scope=1 id=12 value=0
+sloop>  FM1 GET 1 13
+FM1 GET scope=1 id=13 value=0
+sloop>  FM1 GET 1 14
+FM1 GET scope=1 id=14 value=0
+sloop>  FM1 GET 1 15
+FM1 GET scope=1 id=15 value=0
+sloop>  FM1 GET 1 16
+FM1 GET scope=1 id=16 value=1
+sloop>  FM1 GET 1 17
+FM1 GET scope=1 id=17 value=0
+sloop>  FM1 GET 1 18
+FM1 GET scope=1 id=18 value=0
+sloop>  FM1 GET 1 19
+FM1 GET scope=1 id=19 value=0
+sloop>  FM1 GET 1 20
+FM1 GET scope=1 id=20 value=0
+sloop>  FM1 GET 1 21
+FM1 GET scope=1 id=21 value=0
+sloop>  FM1 GET 1 22
+FM1 GET scope=1 id=22 value=0
+sloop>  FM1 GET 1 23
+FM1 GET scope=1 id=23 value=0
+sloop>  FM1 GET 1 24
+FM1 GET scope=1 id=24 value=10
+sloop>  FM1 GET 1 25
+FM1 GET scope=1 id=25 value=99
+sloop>  FM1 GET 1 26
+FM1 GET scope=1 id=26 value=16
+sloop>  FM1 GET 1 27
+FM1 GET scope=1 id=27 value=0
+sloop>  FM1 GET 1 28
+FM1 GET scope=1 id=28 value=0
+sloop>  FM1 GET 1 29
+FM1 GET scope=1 id=29 value=0
+sloop>  FM1 GET 1 30
+FM1 GET scope=1 id=30 value=1
+sloop>  FM1 GET 1 31
+FM1 GET scope=1 id=31 value=0
+sloop>  FM1 GET 1 32
+FM1 GET scope=1 id=32 value=0
+sloop>  FM1 GET 1 33
+FM1 GET scope=1 id=33 value=1
+sloop>  FM1 GET 1 34
+FM1 GET scope=1 id=34 value=2
+sloop>  FM1 GET 1 35
+FM1 GET scope=1 id=35 value=3
+sloop>  FM1 GET 1 36
+FM1 GET scope=1 id=36 value=0
+sloop>  FM1 GET 1 37
+FM1 GET scope=1 id=37 value=0
+sloop>  FM1 GET 1 38
+FM1 GET scope=1 id=38 value=64
+sloop>  FM1 GET 1 39
+FM1 GET scope=1 id=39 value=0
+sloop>  FM1 GET 1 40
+FM1 GET scope=1 id=40 value=40
+sloop>  FM1 GET 1 41
+FM1 GET scope=1 id=41 value=2
+sloop>  FM1 GET 1 42
+FM1 GET scope=1 id=42 value=0
+sloop>  FM1 GET 1 43
+FM1 GET scope=1 id=43 value=0
+sloop>  FM1 GET 1 44
+FM1 GET scope=1 id=44 value=2
+sloop>  FM1 GET 1 45
+FM1 GET scope=1 id=45 value=0
+sloop>  FM1 GET 1 46
+FM1 GET scope=1 id=46 value=0
+sloop>  FM1 GET 1 47
+FM1 GET scope=1 id=47 value=0
+sloop>  FM1 GET 1 48
+FM1 GET scope=1 id=48 value=0
+sloop>  FM1 GET 1 49
+FM1 GET scope=1 id=49 value=0
+sloop>  FM1 GET 0 0
+FM1 GET scope=0 id=0 value=104
+sloop>  FM1 GET 0 1
+FM1 GET scope=0 id=1 value=12
+sloop>  FM1 GET 0 2
+FM1 GET scope=0 id=2 value=80
+sloop>  FM1 GET 0 3
+FM1 GET scope=0 id=3 value=120
+sloop>  FM1 GET 0 4
+FM1 GET scope=0 id=4 value=60
+sloop>  FM1 GET 0 5
+FM1 GET scope=0 id=5 value=0
+sloop>  FM1 GET 0 6
+FM1 GET scope=0 id=6 value=0
+sloop>  FM1 GET 0 7
+FM1 GET scope=0 id=7 value=0
+sloop>  FM1 GET 0 8
+FM1 GET scope=0 id=8 value=-1
+sloop>  FM1 GET 0 9
+FM1 GET scope=0 id=9 value=89
+sloop>  FM1 GET 0 10
+FM1 GET scope=0 id=10 value=0
+sloop>  FM1 GET 0 11
+FM1 GET scope=0 id=11 value=0
+sloop>  FM1 GET 0 12
+FM1 GET scope=0 id=12 value=40
+sloop>  FM1 GET 0 13
+FM1 GET scope=0 id=13 value=1
+sloop>  FM1 GET 0 14
+FM1 GET scope=0 id=14 value=0
+sloop>  FM1 GET 0 15
+FM1 GET scope=0 id=15 value=0
+sloop>  FM1 GET 0 16
+FM1 GET scope=0 id=16 value=0
+sloop>  FM1 GET 0 17
+FM1 GET scope=0 id=17 value=0
+sloop>  FM1 GET 0 18
+FM1 GET scope=0 id=18 value=2
+sloop>  FM1 GET 0 19
+FM1 GET scope=0 id=19 value=1
+sloop>  FM1 GET 0 20
+FM1 GET scope=0 id=20 value=64
+sloop>  FM1 GET 0 21
+FM1 GET scope=0 id=21 value=0
+sloop>  FM1 GET 0 22
+FM1 GET scope=0 id=22 value=127
+sloop>  FM1 GET 0 23
+FM1 GET scope=0 id=23 value=0
+sloop>  FM1 GET 0 24
+FM1 GET scope=0 id=24 value=0
+sloop>  FM1 GET 0 25
+FM1 GET scope=0 id=25 value=0
+sloop>  FM1 GET 0 26
+FM1 GET scope=0 id=26 value=0
+sloop>  FM1 GET 0 27
+FM1 GET scope=0 id=27 value=0
+sloop>  FM1 GET 0 28
+FM1 GET scope=0 id=28 value=0
+sloop>  FM1 GET 0 29
+FM1 GET scope=0 id=29 value=16
+sloop>  FM1 GET 0 30
+FM1 GET scope=0 id=30 value=2
+sloop>  FM1 GET 0 31
+FM1 GET scope=0 id=31 value=0
+sloop>  FM1 GET 0 32
+FM1 GET scope=0 id=32 value=64
+sloop>  FM1 GET 0 33
+FM1 GET scope=0 id=33 value=0
+sloop>  FM1 GET 0 34
+FM1 GET scope=0 id=34 value=16
+sloop>  FM1 GET 0 35
+FM1 GET scope=0 id=35 value=26
+sloop>  FM1 GET 0 36
+FM1 GET scope=0 id=36 value=30
+sloop>  FM1 GET 0 37
+FM1 GET scope=0 id=37 value=2
+sloop>  FM1 GET 0 38
+FM1 GET scope=0 id=38 value=0
+sloop>  FM1 GET 0 39
+FM1 GET scope=0 id=39 value=-2
+sloop>  FM1 GET 0 40
+FM1 GET scope=0 id=40 value=0
+sloop>  FM1 GET 0 41
+FM1 GET scope=0 id=41 value=0
+sloop>  FM1 GET 0 42
+FM1 GET scope=0 id=42 value=0
+sloop>  FM1 GET 0 43
+FM1 GET scope=0 id=43 value=0
+sloop>  FM1 GET 0 44
+FM1 GET scope=0 id=44 value=40
+sloop>  FM1 GET 0 45
+FM1 GET scope=0 id=45 value=0
+sloop>  FM1 GET 0 46
+FM1 GET scope=0 id=46 value=1
+sloop>  FM1 GET 0 47
+FM1 GET scope=0 id=47 value=1
+sloop>  FM1 GET 0 48
+FM1 GET scope=0 id=48 value=127
+sloop>  FM1 GET 0 49
+FM1 GET scope=0 id=49 value=0
+sloop>  FM1 GET 0 50
+FM1 GET scope=0 id=50 value=-64
+sloop>  FM1 GET 0 51
+FM1 GET scope=0 id=51 value=0
+sloop>  FM1 GET 0 52
+FM1 GET scope=0 id=52 value=0
+sloop>  FM1 GET 0 53
+FM1 GET scope=0 id=53 value=0
+sloop>  FM1 GET 0 54
+FM1 GET scope=0 id=54 value=64
+sloop>  FM1 GET 0 55
+FM1 GET scope=0 id=55 value=96
+sloop>  FM1 GET 0 56
+FM1 GET scope=0 id=56 value=96
+sloop>  FM1 GET 0 57
+FM1 GET scope=0 id=57 value=127
+sloop>  FM1 GET 0 58
+FM1 GET scope=0 id=58 value=0
+sloop>  FM1 GET 0 59
+FM1 GET scope=0 id=59 value=0
+sloop>  FM1 GET 0 60
+FM1 GET scope=0 id=60 value=0
+sloop>  FM1 GET 0 61
+FM1 GET scope=0 id=61 value=0
+sloop>  FM1 GET 0 62
+FM1 GET scope=0 id=62 value=0
+sloop>  FM1 GET 0 63
+FM1 GET scope=0 id=63 value=5
+sloop>  FM1 GET 0 64
+FM1 GET scope=0 id=64 value=0
+sloop>  FM1 GET 0 65
+FM1 GET scope=0 id=65 value=12
+sloop>  FM1 GET 0 66
+FM1 GET scope=0 id=66 value=1
+sloop>  FM1 GET 0 67
+FM1 GET scope=0 id=67 value=100
+sloop>  FM1 GET 0 68
+FM1 GET scope=0 id=68 value=0
+sloop>  FM1 GET 0 69
+FM1 GET scope=0 id=69 value=0
+sloop>  FM1 GET 0 70
+FM1 GET scope=0 id=70 value=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI seq
+I (553080) sloop_ui: 页面构建 page=SEQ(20) 池增量=1132B 预算=1536B 池剩余=42164B 耗时=2ms
+I (553080) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>  TAP 412 106
+TAP 412,106 page=20 -> SEQ mode live ERR local_only hint="STORE NEEDS COMPANION MODE"
+sloop>  SYNC DRAFT
+SYNC DRAFT late=0 mask=0x00 sel=2
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=130 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=1 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=1
+STATE SNAP global bpm=130 swing=0
+sloop>  UI play
+I (553740) sloop_ui: 页面构建 page=PLAY(0) 池增量=2452B 预算=3072B 池剩余=46764B 耗时=4ms
+I (553740) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+UI page=play (0)
+sloop>  STORE LIVEHASH
+LIVEHASH B9C94F61
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  # [inject] task-4 device: 48 PASS / 1 FAIL

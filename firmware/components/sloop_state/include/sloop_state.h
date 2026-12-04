@@ -43,9 +43,10 @@
  * P4-B Task 10 扩 id、Task 12 注册页面并接 TAP/键盘）+ SONG 编排页（P4-C Task 11，
  * 独立顶层组）+ 2 SYNTH 页（DSYN/FM6P，P4-D Task 8 扩 id；SAMPLE 参数页随组表移入
  * SYNTH 组）+ SYSTEM 设置页（P4-E Task 6，独立 SYS 组）+ MOD/SCALE/VOICE（P4-F Task 4）
- * + TOOLS（P4-F Task 6，MIX 组）+ DEVICE 链路状态页（5B-3，SYS 组第二页）。新页 id 一律排在最后
- * 以保持既有页 id 不变；加页时同步 app_page_t、本宏与 console 的页名表（后者有静态断言兜底）。 */
-#define APP_STATE_PAGES 20u
+ * + TOOLS（P4-F Task 6，MIX 组）+ DEVICE 链路状态页（5B-3，SYS 组第二页）+ SEQUENCER 音序页
+ * （5D-1a，SEQ 组；STEP/TRANSPORT 暂留）。新页 id 一律排在最后以保持既有页 id 不变；加页时同步
+ * app_page_t、本宏与 console 的页名表（后者有静态断言兜底）。 */
+#define APP_STATE_PAGES 21u
 #define APP_STATE_TRACKS 4u     /* 三条合成轨 + 鼓轨 */
 #define APP_STATE_STEPS 16u     /* 步窗列数 = 一 bank 的步数（引擎共 64 步 = 4 bank） */
 #define APP_STATE_NOTE_DEFAULT 60u
@@ -53,6 +54,8 @@
 /* CMD_SET_PARAM_BATCH 单次最多应用的对数（超出部分忽略并告警）。同时是状态层
  * 解包栈缓冲的上限：128 对 = 384B 临时栈（id 128B + 值 256B）。 */
 #define APP_STATE_PARAM_BATCH_MAX 128u
+/* CMD_SEQ_SEND 的 a：全部有草稿的轨（5D-1a；否则 a = 轨号 0..3）*/
+#define APP_STATE_SEQ_SEND_ALL 0xFFu
 
 /* CMD_SET_PARAM_BATCH 的载荷元素：小 POD，字段即引擎批量 API 的 (id, value)。
  * 自然对齐布局，sizeof == 4（id 1B + 1B 填充 + int16 2B；host/xtensa 一致，静态
@@ -115,6 +118,8 @@ typedef enum {
     /* P4-F Task 6：TOOLS 三动作（返回码映射 app_state_t.tools_status）；STEP 页键盘的参数锁
      * 与 fill 条件（作用于焦点步，返回码映射 seq_status）。同样追加在末尾。 */
     CMD_TOOLS, CMD_LOCK_FOCUS, CMD_FILL_STEP,
+    /* 5D-1a Task 4：Sequencer 页的 Now/Late 与 SEND（联动模式专用；LOCAL 下无动作）。同样追加在末尾。 */
+    CMD_SEQ_STORE, CMD_SEQ_SEND,
 } edit_cmd_type_t;
 
 /* 字段约定（未列出的字段忽略；越界参数不调引擎；音序命令另写 SEQ_STATUS_INVALID）：
@@ -304,6 +309,22 @@ typedef enum {
  *                    焦点轨没有已记录参数同样 NOT_FOUND（`NO PARAM`），解锁时该键无锁
  *                    NOT_FOUND（`NO LOCK`）。a 越界 INVALID。
  *  两者的成功/失败写 seq_status（成功同拍重取窗口投影，fill 立即可见）。
+ *
+ *  5D-1a Task 4：音序命令在联动模式下由执行端接管（ADR-014 附录 A.8；LOCAL 行为不变）：
+ *  CMD_SEQ_STORE    a=0 Now（控制条 LIVE）/ 1 Late（控制条 STORE）/ 2 丢弃全部草稿并回 Now。只对执行端有意义：
+ *                    LOCAL 下无动作（Late 草稿是「晚点才发给设备」，本地引擎没有这个概念）。
+ *  CMD_SEQ_SEND     a=轨（发这一轨的草稿）/ APP_STATE_SEQ_SEND_ALL = 全部有草稿的轨。LOCAL 下无动作。
+ *  执行端读不到状态层的页内上下文，所以 state_apply 在联动模式下把它们展开进**交给执行端的命令副本**
+ *  （调用方给的命令不改）：
+ *   - CMD_TOGGLE_STEP  v = last_note（空步「开」时用的音高；0 = 还没弹过）；
+ *   - CMD_FILL_STEP    a = 焦点轨、b = 聚焦步的绝对步号（焦点不在窗口内 ⇒ a = 0xFF，执行端拒绝）；
+ *   - CMD_LOCK_FOCUS   a = 焦点轨、b = 绝对步号、n = last_param.id、v = 1 加锁 / 0 解锁（没有可锁的参数 ⇒ a = 0xFF）。
+ *  被接管的音序命令（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE / SET_MICRO / SET_FILL / FILL_STEP /
+ *  LOCK_* / PATTERN）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
+ *  回执回调经 state_link_t.seq_status_rc 在下一拍 sync 交付，见该字段）。
+ *  以**本地引擎快照**为底做读-改-写的入口（旧 STEP / TRANSPORT 页与 STEP 页键盘，5D-1b 退役前）须走
+ *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备；联动下恒拒绝并把
+ *  seq_status 写成 BLOCKED（= 没下发——上一次编辑留下的 OK 不得被当成这次的结果回显）。
  */
 typedef struct {
     edit_cmd_type_t type;
@@ -425,6 +446,11 @@ typedef struct {
     bool watch_on;
     bool snap_valid, snap_stale;
     uint32_t queue_len, enqueued, acked, timed_out, dropped, dropped_on_disconnect;
+    /* 回执交付缝（5D-1a 评审 I1）：锁写的设备侧结果（app_seq_status_t；0 = 没有）由 provider 写在这里，
+     * 状态层在 provider 返回后写进 seq_status 并清零——fm1_ctrl 的回执回调持它自己的互斥量、不得取状态锁
+     * （执行端的锁序是 state → fm1_ctrl，反向取会成环），只能经这条每拍、已在状态锁内的缝交付。
+     * 投影里不留它（UI DEVICE / state_get_copy 看到的是 0）。 */
+    uint8_t seq_status_rc;
 } state_link_t;
 
 /* 执行端模式（ADR-014）：LOCAL = 编辑写本地引擎（默认，开机态）；COMPANION = 编辑交给执行端
@@ -539,8 +565,10 @@ typedef enum {
     APP_PAGE_TOOLS,
     /* DEVICE 页（5B-3）：FM-1 链路状态的只读信息页，SYS 组的第二张子签；id 追加在最后。 */
     APP_PAGE_DEVICE,
+    /* SEQUENCER 页（5D-1a）：Sloop Go 式鼓格 + 控制条，SEQ 组首张子签；id 追加在最后。 */
+    APP_PAGE_SEQUENCER,
 } app_page_t;
-_Static_assert(APP_PAGE_DEVICE + 1 == APP_STATE_PAGES,
+_Static_assert(APP_PAGE_SEQUENCER + 1 == APP_STATE_PAGES,
                "app_page_t 与 APP_STATE_PAGES 不同步（加页须同时更新两者）");
 _Static_assert(APP_PAGE_SAMPLE - APP_PAGE_GLOBAL + 1 == 5u,
                "既有参数页 id 段（GLOBAL..SAMPLE）连续；MOD/SCALE/VOICE 追加在段外末尾");
@@ -561,6 +589,12 @@ void state_init(void);
  * 没有执行端映射、被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下恒 true
  * （与旧行为一致：越界参数由各命令自行忽略）。cmd == NULL 回 false、不改任何状态。 */
 bool state_apply(const edit_cmd_t *cmd);
+/* 以本地引擎快照为底的读-改-写入口（5D-1a；旧 STEP / TRANSPORT 页与 STEP 页键盘的步编辑，5D-1b 退役前）：
+ * 这些页先读 state_get_copy 的本地步再改再写，联动下读到的是冻结的本地步——拿去下发就会用本地数据覆盖设备。
+ * 所以联动模式下恒拒绝（与执行端无映射同一出口：edit_rejected 置位、本地不写、回 false）；音序命令另把
+ * seq_status 写成 BLOCKED（被接管的命令才有「结果」：上一次编辑的 OK 不能留给这次回显），其余命令不动它；
+ * LOCAL 下与 state_apply 完全相同。走 view 步读口（设备步为底）的 Sequencer 页用 state_apply。 */
+bool state_apply_local_based(const edit_cmd_t *cmd);
 /* 从执行端拉取快照并合并（UI 定时器 30–60ms 调用）。 */
 void state_sync_from_engine(void);
 /* 互斥复制一份当前 AppState；UI 只读副本。 */
@@ -611,6 +645,9 @@ int16_t state_read_p(uint8_t id);
 int16_t state_read_g(uint8_t id);
 void state_read_sound(sloop_sound_snapshot_t *out);
 uint8_t state_sound_status(void);
+/* 最近一次音序命令的结果（app_seq_status_t）；5D-1a Task 3：Sequencer 页鼓格编辑在 LVGL 回调与
+ * 输入任务里都要回读它，不为此放整份副本。 */
+uint8_t state_read_seq_status(void);
 
 /* 取走一次 SELFTEST 请求（1 = 有请求，取后清零）；worker 完成后写回实际计数并置 done。 */
 bool state_take_selftest_request(void);

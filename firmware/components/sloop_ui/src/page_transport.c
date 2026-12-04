@@ -645,7 +645,12 @@ static tr_result_t tr_action(uint8_t act)
         status_note(act, &r, track);
         return r;
     }
-    state_apply(&cmd);
+    /* 步编辑（LVL / RAT / MICRO / SPAN / SLIDE）的「读」取自本地快照 st 的步：联动下不能拿去改写设备
+     * （5D-1a；本页 5D-2 退役）⇒ state_apply_local_based（恒拒绝）。走带 / 录音 / pattern 照常交执行端。 */
+    const bool local_based = cmd.type == CMD_STEP_EDIT || cmd.type == CMD_DRUM_STEP_WRITE ||
+                             cmd.type == CMD_SET_MICRO;
+    if (local_based) (void)state_apply_local_based(&cmd);
+    else (void)state_apply(&cmd);
 
     /* 写后回读：seq_status + 字段真值（失败时投影未变，回显即写前真值）。 */
     state_get_copy(&st);

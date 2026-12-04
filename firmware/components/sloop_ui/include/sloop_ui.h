@@ -309,12 +309,34 @@ typedef enum {
     SLOOP_TAP_MODE,          /* DEVICE 页模式按钮（5C-3，ADR-014 §7）：a=切换**后**的模式
                               * （0 LOCAL / 1 COMPANION）；与 `SYNC MODE`、键盘 Sym+enter、DEVICE 页
                               * 裸 ENTER 共用同一动作函数 sloop_ui_set_mode */
+    SLOOP_TAP_SEQ_HEADER,    /* SEQUENCER 页步号表头（5D-1a Task 3）：b=绝对步号（页内选中步，
+                              * 列高亮；不写引擎） */
+    SLOOP_TAP_SEQ_CELL,      /* SEQUENCER 页鼓格：a=lane(0..15) b=绝对步号 d=写后回读的 bit
+                              * v=写后回读的 16 lane 位图 err=0 成功 / 1..7 app_seq_status_t /
+                              * 9 = SLOOP_SEQ_ERR_REJECTED / 10 = SLOOP_SEQ_ERR_UNAVAILABLE
+                              * （CMD_DRUM_STEP_WRITE 读-改-写；失败时 v/d 为写前真值） */
+    SLOOP_TAP_SEQ_LANE,      /* SEQUENCER 页 lane 名：a=lane(0..15)（页内选中 lane；不写引擎） */
+    SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4）：a=按钮（SLOOP_SEQ_BTN_*：0 LIVE/STORE
+                              * 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12）或 SLOOP_SEQ_BAR_DIALOG；
+                              * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
+                              * 不可用；b / v / d 按 按钮 见 console 回显 */
 } sloop_tap_kind_t;
+
+#define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL / 2 DISCARD / 3 CANCEL */
+/* SLOOP_TAP_SEQ_BAR 的 a：控制条按钮下标（page_seq.c 的按钮表；数值是 console 回显的接口）*/
+enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SEQ_BTN_FIT,
+       SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT };
 
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
-_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44,
-               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）");
+_Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
+                   SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48,
+               "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
+               "SLOOP_TAP_SEQ_BAR = 48（5D-1a）");
+
+/* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
+#define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
+#define SLOOP_SEQ_ERR_UNAVAILABLE 10u /* 步数据不可读（COMPANION 初载中 / 快照不可用），未下发 */
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
 typedef enum {
@@ -504,6 +526,33 @@ void sloop_ui_step_lane_set(uint8_t lane);
 void sloop_ui_step_focus_vertical(int8_t delta); /* ↑=-1 / ↓=+1（含进/出鼓轨） */
 void sloop_ui_step_drum_toggle(void);            /* ENTER：聚焦步的选中 lane 位取反 */
 
+/* SEQUENCER 页光标（5D-1a Task 3；InputManager 路由，逻辑在 page_seq.c）：选中步 × 选中 lane 是页内
+ * 局部态（点表头 / 点格 / 点 lane 名 / ←→↑↓ 都落在这里），列高亮、光标描边与滚进视口由 30ms 拍落地。
+ * - ←/→：选中步在 0..LEN−1 环绕；↑/↓：选中 lane 0..15 环绕（合成轨无动作）；
+ * - ENTER：切换光标格的 lane 位（CMD_DRUM_STEP_WRITE 读-改-写，与点格同一动作函数）；联动模式下经执行端
+ *   下发（5D-1a Task 4：Now 立即入队 / Late 只进草稿），设备快照不可用时被拒并提示。
+ * 这些入口都不取 LVGL 键（输入任务/console 可调用）；非 SEQUENCER 页为空操作。 */
+bool sloop_ui_seq_page_active(void);
+void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
+void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光标格 */
+/* 「未发送的 Store 草稿」对话框（Store → Live 且有草稿时弹出：SEND ALL / DISCARD / CANCEL，页内局部态）：
+ * 打开时 ←/→ 移动焦点、ENTER 选中、esc = CANCEL；网格手势、控制条按钮与其余键盘动作（SEL 选轨 / 空格 /
+ * Sym+enter / 录音……，input.c 的模态闸）都不响应；↑/↓ 无动作。与 TAP 同一动作函数。
+ * 前提是 COMPANION 的 Late：切回 Now / 断线 / 换到 LOCAL ⇒ page_seq_update 关闭它。 */
+bool sloop_ui_seq_dialog_open(void);
+void sloop_ui_seq_dialog_move(int8_t delta);  /* ±1，环绕 */
+void sloop_ui_seq_dialog_confirm(void);       /* ENTER = 选中焦点项 */
+void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store） */
+/* Now / Late 与草稿（5D-1a Task 4；规格 §3.5；实现在 view.c，只读内存）：
+ * Late（控制条 STORE）下该轨的步编辑只进 fm1_state 的 RAM 草稿、不下发，步读口对有草稿的轨返回草稿；
+ * micro / fill / 锁两种模式都立即发送、不进草稿。LOCAL 恒为 Now、无草稿。 */
+bool sloop_ui_seq_late(void);      /* Late = true（COMPANION 才可能为 true）*/
+uint8_t sloop_ui_seq_drafts(void); /* 位 t = 轨 t 有草稿（Sloop Go 的 drafts 1,3）*/
+/* 状态行当前提示（屏幕同源：`STEP n <lane> <ON|OFF|力度>` / `STEP EDIT: NOT SENT` / …）；
+ * *seq = 提示序号（每条 +1，可 NULL）。返回指针指向组件内静态缓冲（下一次调用覆盖），没有提示
+ * = NULL。不取 LVGL 锁。 */
+const char *sloop_ui_seq_hint_text(uint32_t *seq);
+
 /* EDIT 层步工具（P4-F Task 6；InputManager 的 Aa+k / Aa+l / Aa+9（或 Aa+;）与 console `KEY`
  * 注入共用）：作用于 **STEP 页**的聚焦步（非 STEP 页为空操作）。
  *  - LOCK：把状态层记录的 last_param（焦点轨上最后碰过的参数）以该轨当前值锁到聚焦步
@@ -691,6 +740,22 @@ esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, i
  * 覆盖内）。内部取 LVGL 锁，indev 用完即删。返回 ESP_OK / ESP_ERR_INVALID_STATE
  * （UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁超时）/ ESP_ERR_NO_MEM。 */
 esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
+
+/* 调试注入（console `UI DRAG x1 y1 x2 y2 [steps]` / `UI LPRESS x y [ms]`，5D-1a Task 1）：
+ * 与 `UI CLICK` 同一个临时 pointer indev、同一套坐标反算（屏幕绝对逻辑坐标，含页签条）。
+ *  - drag：在 (x1,y1) 按下 → 沿直线分 steps 段移动（每段 1 个 FreeRTOS 拍 = 10ms）→ 在
+ *    (x2,y2) 松手。steps 0 ⇒ ESP_ERR_INVALID_ARG（不取锁）。
+ *  - lpress：按下 → 等 LVGL 时钟走满 ms → 同点再读一次按下 → 松手。LVGL 在第二次按下读里
+ *    按 `long_press_time`（默认 400ms）发 `LV_EVENT_LONG_PRESSED`；ms ≥ 1。
+ * 整个手势期间持 LVGL 锁（LVGL 任务在锁上等，刷新暂停；lv_tick 由 esp_timer 驱动不受影响）。
+ * 松手时 LVGL 照发 CLICKED（长按/移动都不抑制 CLICKED，只抑制 SHORT_CLICKED；进入滚动
+ * 除外）——页面回调若按松手点做命中测试，拖出控件的 DRAG 就不触发它。
+ * 返回 ESP_OK / ESP_ERR_INVALID_STATE（UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁
+ * 超时）/ ESP_ERR_NO_MEM / ESP_ERR_INVALID_ARG（见上）。 */
+/* hold_ms > 0：按下后先停 hold_ms（≥400 = LVGL 长按阈）并同点再读一次（LVGL 在这一读发
+ * LONG_PRESSED），再开始移动——长按起手的手势（5D-1a Task 3）。 */
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms);
+esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms);
 
 /* 输入任务栈余量（高水位，字节；未启动返回 0）：input 任务在自己的轮询循环里采样的
  * 历史最小值（R13）。它只在**物理按键**派发过深路径后才会下降——console 的 `KEY` 注入跑在
