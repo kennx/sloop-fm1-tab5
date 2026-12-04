@@ -7,6 +7,8 @@
  *  - 控制条：LIVE/STORE 芯片切模式（TAP 回显 `-> SEQ mode live|store|dialog`）、SEND（Store 下出现：把选中轨的
  *    草稿整份发出）、CLEAR（两段式确认：再点一次才清）、FIT（横滚归零）、-12/+12 禁用态（5D-1b）；
  *  - Store → Live 且还有草稿 ⇒ 页内模态对话框 SEND ALL / DISCARD / CANCEL（画在网格层上；←/→ + ENTER 可操作）。
+ *    模态对键盘同样成立（input.c：层键与 ←/→/ENTER 之外的全局键一律吞掉；esc = CANCEL）；对话框的前提是 Late——
+ *    切回 Now / 断线 / Sym+enter 去 LOCAL（sloop_ui_seq_late 变 false）⇒ 下一拍自动关闭，选项函数在 COMPANION 之外回 LOCAL。
  *
  * 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H）：
  * - 控制条 y∈[0,68)：轨色块 + `T1`/`DRM` + 引擎·预置 / kit 名、`LIVE` 芯片（Store 下换成 `STORE`
@@ -130,7 +132,7 @@ static const uint8_t k_lvl_order[4] = {1, 2, 0, 3};
 static const uint8_t k_lvl_rank[4] = {2, 0, 1, 3};
 static const char *const k_lvl_name[4] = {"GHOST", "SOFT", "NORM", "HARD"};
 /* 鼓格写的结果码（页内提示与 sloop_tap_result_t.err 同值）：0 成功；1..7 = app_seq_status_t；
- * 9 联动拒绝（执行端无映射，本地也没写）；10 步数据不可读 */
+ * 9 执行端拒绝（没下发、本地也没写：设备快照不可用 / 入队或载荷池整组预检没过）；10 步数据不可读 */
 #define SEQ_ERR_REJECTED SLOOP_SEQ_ERR_REJECTED
 #define SEQ_ERR_UNAVAILABLE SLOOP_SEQ_ERR_UNAVAILABLE
 
@@ -473,14 +475,16 @@ static void hint_cell(uint8_t step, uint8_t lane, const char *state)
     hint_store(text, 0);
 }
 
-/* 写入结果的提示：成功 = 该格状态；联动拒绝（执行端没有这条命令的映射，本地也没写）= 明说；
- * 其余按 app_seq_status_t。 */
+static void hint_reject(const char *what);
+
+/* 写入结果的提示：成功 = 该格状态；执行端拒绝（9：没下发，本地也没写）= 通用的拒绝提示（`STEP EDIT` + 原因：
+ * 快照不可用时说没连，否则说没发出去——鼓写已有映射，不再是「联动下不可用」）；其余按 app_seq_status_t。 */
 static void hint_result(uint8_t err, uint8_t step, uint8_t lane)
 {
     const char *text;
     switch (err) {
     case 0: hint_cell(step, lane, NULL); return;
-    case SEQ_ERR_REJECTED: text = "NOT AVAILABLE IN COMPANION"; break;
+    case SEQ_ERR_REJECTED: hint_reject("STEP EDIT"); return;
     case SEQ_ERR_UNAVAILABLE: text = "STEP NOT AVAILABLE"; break;
     case SEQ_STATUS_FROZEN: text = "FROZEN"; break;
     case SEQ_STATUS_BLOCKED: text = "STOP FIRST"; break;
@@ -621,23 +625,32 @@ static uint8_t seq_bar_action(uint8_t btn, sloop_tap_result_t *out)
     }
 }
 
+static void seq_drafts_text(uint8_t mask, char *out, size_t cap);
+
 /* 对话框的三选项：SEND ALL = 全部草稿发出后回 Now；DISCARD = 丢弃草稿回 Now（步数据区整轨重读）；
- * CANCEL = 留在 Store。发送没成（后面某一轨被整组拒）⇒ 留在 Store、剩下的草稿还在。 */
+ * CANCEL = 留在 Store。发送没成（后面某一轨被整组拒）⇒ 留在 Store、剩下的草稿还在；前面的轨已经发出去时
+ * 提示点名剩下的轨（对比发送前后的草稿位图），不说「一条没发」。对话框只在 COMPANION 的 Late 下有意义：
+ * 之外回 SEQ_BAR_LOCAL 并关闭（Sym+enter 切到 LOCAL 后对话框的选项不得假报成功）。 */
 static uint8_t seq_dialog_choose(uint8_t choice, sloop_tap_result_t *out)
 {
     edit_cmd_t cmd = {.type = CMD_SEQ_SEND, .a = APP_STATE_SEQ_SEND_ALL};
-    uint8_t err = SEQ_BAR_OK;
     const char *text;
+    uint8_t mask0;
 
-    s_dialog = SEQ_DLG_CLOSED;
     if (out != NULL) {
         out->kind = SLOOP_TAP_SEQ_BAR;
         out->a = SLOOP_SEQ_BAR_DIALOG;
         out->b = choice;
     }
+    s_dialog = SEQ_DLG_CLOSED;
     if (choice == SEQ_DLG_CANCEL) {
         hint_store("STORE: DRAFTS KEPT", 0);
         return SEQ_BAR_OK;
+    }
+    if (!sloop_ui_companion()) { /* 同 seq_mode_action：Store 是联动的功能 */
+        hint_store(choice == SEQ_DLG_DISCARD ? "DISCARD NEEDS COMPANION MODE"
+                                             : "SEND ALL NEEDS COMPANION MODE", 1);
+        return SEQ_BAR_LOCAL;
     }
     if (choice == SEQ_DLG_DISCARD) {
         cmd.type = CMD_SEQ_STORE;
@@ -646,11 +659,18 @@ static uint8_t seq_dialog_choose(uint8_t choice, sloop_tap_result_t *out)
     } else {
         text = "SEND ALL: SENT";
     }
+    mask0 = sloop_ui_seq_drafts();
     if (!state_apply(&cmd)) {
-        err = SEQ_BAR_REJECTED;
-        text = choice == SEQ_DLG_DISCARD ? "DISCARD" : "SEND ALL";
-        hint_reject(text);
-        return err; /* 留在 Store */
+        const uint8_t left = sloop_ui_seq_drafts();
+        if (choice == SEQ_DLG_SEND_ALL && left != mask0) { /* 前面的轨已发出、后面某一轨被整组拒（载荷池 64 块） */
+            char tracks[12], partial[SEQ_TEXT_LEN];
+            seq_drafts_text(left, tracks, sizeof tracks);
+            snprintf(partial, sizeof partial, "SEND ALL: TRACK %s NOT SENT", tracks);
+            hint_store(partial, 1);
+        } else {
+            hint_reject(choice == SEQ_DLG_DISCARD ? "DISCARD" : "SEND ALL");
+        }
+        return SEQ_BAR_REJECTED; /* 留在 Store */
     }
     cmd = (edit_cmd_t){.type = CMD_SEQ_STORE, .a = 0};
     if (!state_apply(&cmd)) { /* 草稿都没了却切不回 Now：设备快照刚好不可用——留在 Store */
@@ -1129,8 +1149,10 @@ void page_seq_update(const app_state_t *st)
     const uint8_t track = sloop_ui_selected_track();
     const uint8_t len = sloop_ui_seq_len(track);
     const bool drum = track == APP_STATE_TRACKS - 1u;
-    /* Now/Late 的镜像每拍与真值对齐（断线会让 fm1_state 回 Now；动作函数已即时改写过的不变）*/
+    /* Now/Late 的镜像每拍与真值对齐（断线会让 fm1_state 回 Now；动作函数已即时改写过的不变）。
+     * 对话框的前提是 Late：切回 Now / 断线 / 换到 LOCAL ⇒ 关闭（Sym+enter 之后选项不得再可点）*/
     s_store = sloop_ui_seq_late() ? SEQ_LATE : SEQ_NOW;
+    if (s_store != SEQ_LATE) s_dialog = SEQ_DLG_CLOSED;
     seq_key_t key = {
         .track = track < APP_STATE_TRACKS ? track : 0u,
         .len = len,
@@ -1356,6 +1378,13 @@ void sloop_ui_seq_dialog_confirm(void)
 {
     if (!sloop_ui_seq_dialog_open()) return;
     (void)seq_dialog_choose(s_dialog, NULL);
+}
+
+/* esc（模态期间不切页）：= CANCEL，留在 Store、草稿不动 */
+void sloop_ui_seq_dialog_cancel(void)
+{
+    if (!sloop_ui_seq_dialog_open()) return;
+    (void)seq_dialog_choose(SEQ_DLG_CANCEL, NULL);
 }
 
 /* 状态行当前提示（屏幕同源；没有 = NULL）。*seq 是提示序号（每条 +1），console `KEY` 据此只在

@@ -269,6 +269,15 @@ static void act_layer(uint8_t bit, bool down)
 
 static void dispatch(const key_binding_t *b, bool down)
 {
+    /* SEQUENCER 的「未发送草稿」对话框是模态的（page_seq.c）：按下沿只有 ←/→（焦点）、ENTER（确认）、esc
+     * （= CANCEL，不切页）与页签（离页即关）有动作，其余（SEL 选轨 / 空格 / Sym+enter / 录音 / 演奏键……）
+     * 一律吞掉。层键与松开沿放行：层键不得挂住；两沿动作（PLAY / FILL 保持 / 演奏键）对没有对应按下的
+     * 松开是空操作。 */
+    if (down && sloop_ui_seq_dialog_open() && b->action != ACT_LAYER && b->action != ACT_FOCUS_STEP &&
+        b->action != ACT_FILE_LOAD && b->action != ACT_PAGE_NEXT) {
+        if (b->action == ACT_PAGE_PLAY) sloop_ui_seq_dialog_cancel();
+        return;
+    }
     switch (b->action) {
     case ACT_LAYER:
         act_layer((uint8_t)b->param, down);

@@ -335,7 +335,7 @@ _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOO
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
-#define SLOOP_SEQ_ERR_REJECTED 9u    /* 联动模式拒绝：执行端没有步编辑映射，本地也没写 */
+#define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
 #define SLOOP_SEQ_ERR_UNAVAILABLE 10u /* 步数据不可读（COMPANION 初载中 / 快照不可用），未下发 */
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
@@ -536,16 +536,19 @@ bool sloop_ui_seq_page_active(void);
 void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
 void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光标格 */
 /* 「未发送的 Store 草稿」对话框（Store → Live 且有草稿时弹出：SEND ALL / DISCARD / CANCEL，页内局部态）：
- * 打开时 ←/→ 移动焦点、ENTER 选中、网格手势与控制条按钮不响应（模态）；↑/↓ 无动作。与 TAP 同一动作函数。 */
+ * 打开时 ←/→ 移动焦点、ENTER 选中、esc = CANCEL；网格手势、控制条按钮与其余键盘动作（SEL 选轨 / 空格 /
+ * Sym+enter / 录音……，input.c 的模态闸）都不响应；↑/↓ 无动作。与 TAP 同一动作函数。
+ * 前提是 COMPANION 的 Late：切回 Now / 断线 / 换到 LOCAL ⇒ page_seq_update 关闭它。 */
 bool sloop_ui_seq_dialog_open(void);
 void sloop_ui_seq_dialog_move(int8_t delta);  /* ±1，环绕 */
 void sloop_ui_seq_dialog_confirm(void);       /* ENTER = 选中焦点项 */
+void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store） */
 /* Now / Late 与草稿（5D-1a Task 4；规格 §3.5；实现在 view.c，只读内存）：
  * Late（控制条 STORE）下该轨的步编辑只进 fm1_state 的 RAM 草稿、不下发，步读口对有草稿的轨返回草稿；
  * micro / fill / 锁两种模式都立即发送、不进草稿。LOCAL 恒为 Now、无草稿。 */
 bool sloop_ui_seq_late(void);      /* Late = true（COMPANION 才可能为 true）*/
 uint8_t sloop_ui_seq_drafts(void); /* 位 t = 轨 t 有草稿（Sloop Go 的 drafts 1,3）*/
-/* 状态行当前提示（屏幕同源：`STEP n <lane> <ON|OFF|力度>` / `NOT AVAILABLE IN COMPANION` / …）；
+/* 状态行当前提示（屏幕同源：`STEP n <lane> <ON|OFF|力度>` / `STEP EDIT: NOT SENT` / …）；
  * *seq = 提示序号（每条 +1，可 NULL）。返回指针指向组件内静态缓冲（下一次调用覆盖），没有提示
  * = NULL。不取 LVGL 锁。 */
 const char *sloop_ui_seq_hint_text(uint32_t *seq);
