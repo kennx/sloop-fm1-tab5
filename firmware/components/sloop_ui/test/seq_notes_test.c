@@ -1,10 +1,11 @@
 /* 钢琴卷帘音符模型纯函数 host 单测（scripts/seq-notes-test.sh）：seq_notes.c + view.h 的 sloop_ui_step_t。
  *
  * 覆盖（5D-1b Task 1）：
- *  - 解码：NOTE 步的每个音、其后连续 TIE 延长、REST / 下一个 NOTE 截断、只数到 len、和弦；
+ *  - 解码：NOTE 步的每个音、其后连续 TIE 延长、REST / 下一个 NOTE 截断、只数到 len、和弦、
+ *    同一步内重复音高只出一个音；
  *  - 编码：未变步逐字节复制（往返）、加音 = NOTE + TIE 尾、删音清掉 TIE、更晚起音截断旧音（哪怕只有
  *    1 步）、同起点加音并入和弦并保留 vel / flags、任一步 > 4 音拒绝且 out/changed 不动、留下来的音占前槽
- *    （lvl/rat 跟槽）；
+ *    （lvl/rat 跟槽）、新起音后的孤 TIE 清成休止、发音集合相同但起音不同 ⇒ 写 NOTE；
  *  - 编辑：toggle 钳到 plen、place 群移钳位 / 复制 / 表满拒绝 / 失配 key 跳过、delete 选择删除、
  *    resize_group 右缘钳位、quantize 取最近格、transpose 越界与同高重叠跳过、set_length 和弦同改。
  *
@@ -163,6 +164,20 @@ static void decode_ties_and_chords(void)
     ASSERT(seq_notes_find(&ns, 3, 60) == 0);
     ASSERT(seq_notes_find(&ns, 4, 60) == -1);
     ASSERT(seq_notes_find(&ns, 0, 61) == -1);
+
+    /* 同一 NOTE 步内重复音高只出一个音（NoteModel.kt:252-255），toggle 能命中删掉 */
+    {
+        static const uint8_t pd[] = {60, 60, 62};
+        steps[0] = note_step(pd, 3, 0, 96, 0, 0);
+        steps[1] = blank_step(tREST);
+        seq_notes_decode(steps, 16, &ns);
+        ASSERT(ns.count == 2);
+        ASSERT(note_is(&ns, 0, 0, 1, 60));
+        ASSERT(note_is(&ns, 1, 0, 1, 62));
+        ASSERT(seq_notes_toggle(&ns, 0, 60, 1, 16));
+        ASSERT(ns.count == 1);
+        ASSERT(note_is(&ns, 0, 0, 1, 62));
+    }
 }
 
 static void roundtrip(const sloop_ui_step_t steps[SLOOP_UI_NSTEP], uint8_t len)
@@ -290,6 +305,85 @@ static void add_to_chord_step_keeps_vel_flags(void)
     ASSERT(changed == 1);
     ASSERT(step_is(&out[0], note_step(p, 2, 1, 100, 0, 0)));
     ASSERT(same_steps(&out[1], &steps[1], SLOOP_UI_NSTEP - 1));
+}
+
+/* NoteModel.kt:308-310 的第一优先分支：新起音之后紧邻的孤 TIE（解码不出音、新旧集合都为空）必须写成
+ * 休止，否则设备上会把新音悄悄延长。 */
+static void orphan_tie_cleared_after_new_note(void)
+{
+    static const uint8_t p60[] = {60};
+    static const uint8_t p64[] = {64};
+    sloop_ui_step_t steps[SLOOP_UI_NSTEP];
+    sloop_ui_step_t out[SLOOP_UI_NSTEP];
+    seq_notes_t ns;
+    uint64_t changed = 0;
+
+    /* 旧：0 NOTE{60}、1 TIE、2 REST、3 TIE（孤）；在步 2 加 64 ⇒ 位 2 NOTE、位 3 休止 */
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) steps[i] = blank_step(tREST);
+    steps[0] = note_step(p60, 1, 0, 96, 0, 0);
+    steps[1] = blank_step(tTIE);
+    steps[3] = blank_step(tTIE);
+    seq_notes_decode(steps, 16, &ns);
+    ASSERT(seq_notes_toggle(&ns, 2, 64, 1, 16));
+    ASSERT(seq_notes_encode(steps, 16, &ns, out, &changed) == 2);
+    ASSERT(changed == 0x0C);
+    ASSERT(same_steps(out, steps, 2));
+    ASSERT(step_is(&out[2], note_step(p64, 1, 0, 96, 0, 0)));
+    ASSERT(step_is(&out[3], blank_step(tREST)));
+    ASSERT(same_steps(&out[4], &steps[4], SLOOP_UI_NSTEP - 4));
+    /* 写回后再解码：新音仍长 1 */
+    seq_notes_decode(out, 16, &ns);
+    ASSERT(ns.count == 2);
+    ASSERT(note_is(&ns, 1, 2, 1, 64));
+
+    /* 孤 TIE 连成一串（位 3、4）：刚写成休止的步之后的孤 TIE 同样清成休止 */
+    memset(out, 0, sizeof out);
+    changed = 0;
+    steps[4] = blank_step(tTIE);
+    seq_notes_decode(steps, 16, &ns);
+    ASSERT(seq_notes_toggle(&ns, 2, 64, 1, 16));
+    ASSERT(seq_notes_encode(steps, 16, &ns, out, &changed) == 3);
+    ASSERT(changed == 0x1C);
+    ASSERT(step_is(&out[3], blank_step(tREST)) && step_is(&out[4], blank_step(tREST)));
+}
+
+/* 发音集合与旧步相同、但「新起音」不同 ⇒ 不能复制旧步。 */
+static void same_pitches_new_attack_writes_note(void)
+{
+    static const uint8_t p60[] = {60};
+    sloop_ui_step_t steps[SLOOP_UI_NSTEP];
+    sloop_ui_step_t out[SLOOP_UI_NSTEP];
+    seq_notes_t ns;
+    uint64_t changed = 0;
+
+    /* 旧 (0,4,60)：删掉后在步 2 重新加 (2,2,60) ⇒ 步 0–1 休止；步 2 集合同旧但现在是新起音 ⇒
+     * NOTE{60}（旧步是 TIE ⇒ vel 96）；步 3 仍是 TIE */
+    fixture_hold(steps);
+    seq_notes_decode(steps, 64, &ns);
+    ASSERT(seq_notes_toggle(&ns, 0, 60, 1, 64));
+    ASSERT(seq_notes_toggle(&ns, 2, 60, 2, 64));
+    ASSERT(seq_notes_encode(steps, 64, &ns, out, &changed) == 3);
+    ASSERT(changed == 7);
+    ASSERT(step_is(&out[0], blank_step(tREST)) && step_is(&out[1], blank_step(tREST)));
+    ASSERT(step_is(&out[2], note_step(p60, 1, 0, 96, 0, 0)));
+    ASSERT(same_steps(&out[3], &steps[3], SLOOP_UI_NSTEP - 3));
+    /* 写回后再解码 = (2,2,60) */
+    seq_notes_decode(out, 64, &ns);
+    ASSERT(ns.count == 1);
+    ASSERT(note_is(&ns, 0, 2, 2, 60));
+
+    /* 反向：旧是两次起音 (0,1,60) (2,1,60)，模型并成一个 (0,4,60) ⇒ 步 2 由 NOTE 变 TIE */
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) steps[i] = blank_step(tREST);
+    steps[0] = note_step(p60, 1, 0, 100, 0, 0);
+    steps[2] = note_step(p60, 1, 0, 90, 0, 0);
+    ns = (seq_notes_t){.n = {{0, 4, 60}}, .count = 1};
+    changed = 0;
+    ASSERT(seq_notes_encode(steps, 16, &ns, out, &changed) == 3);
+    ASSERT(changed == 0x0E);
+    ASSERT(same_steps(&out[0], &steps[0], 1));
+    ASSERT(step_is(&out[1], blank_step(tTIE)));
+    ASSERT(step_is(&out[2], blank_step(tTIE)));
+    ASSERT(step_is(&out[3], blank_step(tTIE)));
 }
 
 static void next_attack_cuts(void)
@@ -433,6 +527,12 @@ static void quantize_nearest(void)
     ASSERT(note_is(&ns, 0, 3, 1, 60));
     ASSERT(note_is(&ns, 1, 8, 1, 62));
     ASSERT(note_is(&ns, 2, 9, 1, 64));
+
+    /* 越界音（start + len > plen，违反调用约定）只影响自己：起点钳进 [0, plen − 1]，不回绕 */
+    ns = (seq_notes_t){.n = {{3, 1, 60}, {20, 20, 62}}, .count = 2};
+    ASSERT(seq_notes_quantize(&ns, NULL, 0, 4, 16));
+    ASSERT(note_is(&ns, 0, 4, 1, 60));
+    ASSERT(note_is(&ns, 1, 0, 20, 62));
 }
 
 static void transpose_clamps_and_skips_overlap(void)
@@ -570,6 +670,8 @@ int main(void)
     run("add_inside_tie_cuts_held_note", add_inside_tie_cuts_held_note);
     run("add_to_chord_step_keeps_vel_flags", add_to_chord_step_keeps_vel_flags);
     run("next_attack_cuts", next_attack_cuts);
+    run("orphan_tie_cleared_after_new_note", orphan_tie_cleared_after_new_note);
+    run("same_pitches_new_attack_writes_note", same_pitches_new_attack_writes_note);
     run("fifth_note_rejected", fifth_note_rejected);
     run("len_clamp", len_clamp);
     run("place_clamps_group", place_clamps_group);

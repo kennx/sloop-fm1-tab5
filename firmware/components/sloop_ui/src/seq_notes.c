@@ -107,7 +107,7 @@ static sloop_ui_step_t make_note_step(const sloop_ui_step_t *cur, const step_set
         unsigned n = cur->synth.n < NOTE_SLOTS ? cur->synth.n : NOTE_SLOTS;
         for (unsigned k = 0; k < n; k++) {
             uint8_t p = cur->synth.note[k];
-            if (p >= PITCHES || !set->sounding[p] || has_pitch(list, used, p)) continue;
+            if (used >= NOTE_SLOTS || p >= PITCHES || !set->sounding[p] || has_pitch(list, used, p)) continue;
             list[used] = p;
             s.synth.lvl |= (uint8_t)(((cur->synth.lvl >> (2u * k)) & 3u) << (2u * used));
             s.synth.rat |= (uint8_t)(((cur->synth.rat >> (2u * k)) & 3u) << (2u * used));
@@ -118,7 +118,7 @@ static sloop_ui_step_t make_note_step(const sloop_ui_step_t *cur, const step_set
     } else {
         s.synth.vel = DEFAULT_VEL;
     }
-    for (unsigned p = 0; p < PITCHES; p++) {
+    for (unsigned p = 0; p < PITCHES && used < NOTE_SLOTS; p++) {
         if (set->sounding[p] && !has_pitch(list, used, (uint8_t)p)) list[used++] = (uint8_t)p;
     }
     s.synth.n = (uint8_t)used;
@@ -151,6 +151,7 @@ void seq_notes_decode(const sloop_ui_step_t steps[SLOOP_UI_NSTEP], uint8_t len, 
         while (i + dur < len && steps[i + dur].synth.time == TIME_TIE) dur++;
         unsigned n = s->synth.n < NOTE_SLOTS ? s->synth.n : NOTE_SLOTS;
         for (unsigned k = 0; k < n && out->count < SEQ_NOTE_MAX; k++) {
+            if (has_pitch(s->synth.note, k, s->synth.note[k])) continue;
             out->n[out->count++] = (seq_note_t){i, dur, s->synth.note[k]};
         }
     }
@@ -162,6 +163,7 @@ int seq_notes_encode(const sloop_ui_step_t old[SLOOP_UI_NSTEP], uint8_t len, con
     seq_notes_t decoded;
     uint8_t new_dur[SLOOP_UI_NSTEP], old_dur[SLOOP_UI_NSTEP];
     step_set_t cur, prev, old_set;
+    bool prev_rest = false; /* 上一步刚被写成与旧步不同的休止空步 */
     int nchanged = 0;
 
     if (len > SLOOP_UI_NSTEP) len = SLOOP_UI_NSTEP;
@@ -180,7 +182,9 @@ int seq_notes_encode(const sloop_ui_step_t old[SLOOP_UI_NSTEP], uint8_t len, con
         sloop_ui_step_t want = old[i];
         step_set(ns, len, i, new_dur, &cur);
         step_set(&decoded, len, i, old_dur, &old_set);
-        if (!same_sounding(&cur, &old_set) || !same_starting(&cur, &old_set)) {
+        /* 新起音之后的孤 TIE（解码不出音、新旧集合都为空）在设备上会延长新音 ⇒ 优先于「复制旧步」写成休止 */
+        bool orphan_tie = old[i].synth.time == TIME_TIE && cur.count == 0 && i > 0 && (prev.count > 0 || prev_rest);
+        if (orphan_tie || !same_sounding(&cur, &old_set) || !same_starting(&cur, &old_set)) {
             if (cur.count == 0) {
                 want = blank_step(TIME_REST);
             } else if (!cur.has_start && i > 0 && same_sounding(&cur, &prev)) {
@@ -191,10 +195,12 @@ int seq_notes_encode(const sloop_ui_step_t old[SLOOP_UI_NSTEP], uint8_t len, con
         }
         if (same_shape(&old[i], &want)) {
             out[i] = old[i];
+            prev_rest = false;
         } else {
             out[i] = want;
             *changed |= 1ull << i;
             nchanged++;
+            prev_rest = want.synth.time == TIME_REST;
         }
         prev = cur;
     }
@@ -316,7 +322,9 @@ bool seq_notes_quantize(seq_notes_t *ns, const uint16_t *keys, uint16_t nkeys, u
         seq_note_t *n = &ns->n[i];
         if (!selected(ns, i, keys, nkeys)) continue;
         int s = (n->start + grid / 2) / grid * grid;
+        if (s > plen - 1) s = plen - 1;
         if (s > plen - n->len) s = plen - n->len;
+        if (s < 0) s = 0;
         n->start = (uint8_t)s;
     }
     return true;
