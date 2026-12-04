@@ -17,7 +17,7 @@
 ## 2. 现状（事实表要点）
 
 - 协议侧缺口：`editor_proto` 无 cmd 6/7/30/33/37–42/34–36 的解析；`fm1_session` 无 step/lock/micro/fill/BK 请求、无通用 LIVE op、**无原始 MIDI 音符发送**（上游音符不走 SysEx）。
-- 同步层：`sync_req_t` 6 字节放不下一步（合成步 11B、鼓步 15B）；`fm1_state` 无步数据；`STEP_CHANGED` 只计数；回显值被丢弃（DI-80）；LIVE op 8 会触发自源 RELOAD。
+- 同步层：`sync_req_t` 8 字节放不下一步（合成步 12B、鼓步 14B）；`fm1_state` 无步数据；`STEP_CHANGED` 只计数；回显值被丢弃（DI-80）；LIVE op 8 会触发自源 RELOAD。
 - 现有页：STEP est 23,040 / TRANSPORT 9,216 / PLAY 3,072 / TOOLS 3,584 / SONG 12,288；最坏有序对 SEQ→PRESETS 纸面超 32B（DI-56）。联动下全部音序命令被拒绝（ADR-014 A.2）。
 - 注入：只有 `TAP`/`UI CLICK`（单点）；无拖动/长按/框选原语。
 - 预算：池可用 63,120B、base ≈14,000B、切换余量 4,096B；单页作为 SYNTH 组目标 ≤ 24,544B；最多 9 组。`AGENTS.md` 余 144B。
@@ -48,8 +48,8 @@ FM-1 push（CHANGED/RELOAD/STEP_CHANGED/TRACK_CHANGED）──► fm1_state 刷�
 
 ### 3.3 步数据模型（`fm1_state`，PSRAM）
 
-- 选中轨：`steps[64]`（合成：`n, note[4], time[4](NOTE/TIE/REST), flags[4](acc/slide), vel[4], lvl, rat`；鼓：`on[16], lvl[16], rat[16]`）+ `micro[64]`（nudge）+ `fill[16 字节位图]` + `locks[]`。
-- 读：选轨/RELOAD 后整轨重读（64 × TRACK_STEP 或 DRUM_STEP + MICRO/FILL/LOCK_GET）；`STEP_CHANGED(idx)` ⇒ 单步重读 + extras；push 停 1.2s 后整轨对账（Sloop Go 同）。
+- 选中轨：`steps[64]`（合成：每步 `n, note[4], time(NOTE/TIE/REST), flags(acc/slide), vel, lvl(2bit×4), hi, rat(2bit×4)`——上游是**每步一个** time/flags/vel，不是每音一个；鼓：`on/lvl/rat` 打包字，各 16 lane）+ `micro[64]`（nudge，GET 回整轨 64 字节）+ `fill`（GET 回 pack7 的 16 字节位图）+ `locks[]`（**LOCK_GET 回整张锁表** n≤24，不是按 step 查）。
+- 读：选轨/RELOAD 后整轨重读（64 × TRACK_STEP 或 DRUM_STEP + MICRO/FILL/LOCK_GET；实测整轨约 115ms、单步 ~1ms、PING 最大 2ms，无需分批）；`STEP_CHANGED(idx)` ⇒ 单步重读 + extras；push 停 1.2s 后整轨对账（Sloop Go 同）。
 - 自源写不产生 STEP_CHANGED（上游保证）；LIVE op 8 之后的 RELOAD 标为「自源」⇒ 只重读步，不重做 10 请求初载。
 - LOCAL 模式：`view.c` 从本地 `sloop_seq_*` 读同一形状的步结构（新增只读口），页面代码不分叉。
 
