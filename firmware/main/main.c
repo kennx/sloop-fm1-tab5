@@ -84,6 +84,11 @@ static void on_sync_result(const sync_req_t *req, const fm1_result_t *res, void 
     (void)fm1_state_task_steps_mutate(feedback_steps, &ctx);
     if (ctx.steps == FM1_SYNC_RES_EXTRAS) fm1_state_task_steps_refresh_extras();
     if (req->kind == SYNC_REQ_TRACK) fm1_state_task_sel_echo(res->byte); /* 步数据按设备回显的选中轨重读 */
+    /* 5D-1a：锁写的设备侧结果（ADR-014 A.8）——rc 3 无空槽 ⇒ FULL、2 参数不可锁 ⇒ INVALID；受理时写的是 OK */
+    if (req->kind == SYNC_REQ_LOCK && (req->flags & SYNC_REQ_WRITE) != 0 && res->byte != 0) {
+        state_set_seq_status(res->byte == 3u ? SEQ_STATUS_FULL
+                            : res->byte == 2u ? SEQ_STATUS_INVALID : SEQ_STATUS_ERROR);
+    }
 }
 
 void app_fm1_feedback_stats(uint32_t *ok, uint32_t *fail)
@@ -167,10 +172,121 @@ static void link_provider(state_link_t *out)
 
 static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;
 static EXT_RAM_BSS_ATTR sync_req_t s_exec_reqs[APP_STATE_PARAM_BATCH_MAX];
+/* 5D-1a：步编辑的工作区（都只在状态锁内、本执行端里用）*/
+static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_exec_steps; /* 该轨「当前步数据」的副本（步数据区，或 Late 草稿）*/
+static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_exec_draft; /* SEND 的草稿副本：64 条写请求的载荷指向它（入队即拷走）*/
+static EXT_RAM_BSS_ATTR fm1_sync_step_t s_exec_step;         /* 单条步写的载荷 */
 
 static void executor_optimistic(fm1_state_t *snap, void *user)
 {
     fm1_sync_optimistic(snap, user);
+}
+
+/* 步数据区的乐观更新（入队成功后）：请求里的值当作回显回灌 */
+static void feedback_optimistic(fm1_state_steps_t *steps, void *user)
+{
+    (void)fm1_sync_optimistic_steps(steps, user);
+}
+
+/* 一组步类请求（SEND / CLEAR）逐条乐观回灌 */
+static void feedback_bulk(fm1_state_steps_t *steps, void *user)
+{
+    const size_t n = *(const size_t *)user;
+
+    for (size_t i = 0; i < n; i++) (void)fm1_sync_optimistic_steps(steps, &s_exec_reqs[i]);
+}
+
+static uint8_t step_cmd_track(const edit_cmd_t *cmd)
+{
+    if (cmd->type == CMD_DRUM_STEP_WRITE) return FM1_STATE_TRK_DRUM;
+    if (cmd->type == CMD_STEP_EDIT) {
+        const sloop_step_edit_t *e = cmd->p;
+        return e != NULL ? e->track : (uint8_t)FM1_STATE_NTRK;
+    }
+    return (uint8_t)cmd->a;
+}
+
+/* 步编辑（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）：读-改-写以**设备步**为底（步数据区，或 Late
+ * 草稿——view 给页面的也是它）。Now：一条写请求入队 + 乐观；Late：只写草稿、不入队（ADR-014 A.8）。 */
+static bool exec_step_edit(const edit_cmd_t *cmd)
+{
+    const uint8_t track = step_cmd_track(cmd);
+    sync_req_t req = {0};
+
+    if (track >= FM1_STATE_NTRK || !fm1_state_task_step_current(track, &s_exec_steps) ||
+        !fm1_sync_step_xlate(cmd, &s_exec_steps, &s_exec_step, &req)) return false;
+    if (fm1_state_task_late()) {
+        return fm1_state_task_draft_put(track, req.id, req.kind == SYNC_REQ_STEP ? &s_exec_step.step : NULL,
+                                        req.kind == SYNC_REQ_DRUM_STEP ? &s_exec_step.drum : NULL);
+    }
+    if (!fm1_ctrl_task_enqueue_group(&req, 1)) return false;
+    return fm1_state_task_steps_mutate(feedback_optimistic, &req);
+}
+
+/* SEND：这一轨的草稿整份（nstep 条、按步号）一组入队——整组预检（容量 + 载荷池），失败则草稿原样保留；成功 ⇒
+ * 步数据区按草稿乐观回灌（回执的读回值随后覆盖），再丢弃草稿（先回灌后丢：view 草稿优先，两步之间不露旧值）。 */
+static bool exec_send(uint8_t track)
+{
+    size_t n;
+
+    if (!fm1_state_task_draft_copy(track, &s_exec_draft)) return false;
+    n = fm1_sync_send_requests(&s_exec_draft, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
+    if (n == 0 || !fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
+    (void)fm1_state_task_steps_mutate(feedback_bulk, &n);
+    fm1_state_task_draft_drop(track);
+    return true;
+}
+
+static bool exec_send_cmd(uint32_t a)
+{
+    const uint8_t mask = fm1_state_task_draft_mask();
+
+    if (a == APP_STATE_SEQ_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿 */
+        for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
+            if ((mask & (1u << t)) != 0 && !exec_send(t)) break;
+        }
+        return fm1_state_task_draft_mask() == 0;
+    }
+    return a < FM1_STATE_NTRK && (mask & (1u << a)) != 0 && exec_send((uint8_t)a);
+}
+
+/* Now / Late（控制条 LIVE / STORE）：0 Now（有草稿时不许直接切——页面先问、带草稿走对话框）、1 Late、
+ * 2 丢弃全部草稿并回 Now */
+static bool exec_store(uint32_t a)
+{
+    switch (a) {
+    case 0u:
+        if (fm1_state_task_draft_mask() != 0) return false;
+        fm1_state_task_set_late(false);
+        return true;
+    case 1u:
+        fm1_state_task_set_late(true);
+        return true;
+    case 2u:
+        fm1_state_task_drafts_discard();
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* 清空选中轨（Sloop Go clearPattern 的口径）：LEN 之内非空的步各一条空步写；Late 下只清草稿、不发 */
+static bool exec_pattern_clear(const edit_cmd_t *cmd)
+{
+    uint8_t len;
+    size_t n;
+
+    if (cmd->a >= FM1_STATE_NTRK || cmd->b != SEQ_PATTERN_CLEAR) return false;
+    len = s_exec_snap.live.len[cmd->a];
+    if (len == 0u || len > EDP_NSTEP_MAX || !fm1_state_task_step_current((uint8_t)cmd->a, &s_exec_steps)) return false;
+    if (fm1_state_task_late()) {
+        (void)fm1_state_task_draft_clear((uint8_t)cmd->a, len);
+        return true;
+    }
+    n = fm1_sync_clear_requests(&s_exec_steps, len, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
+    if (n == 0) return true; /* 本来就空：无事可做 */
+    if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
+    return fm1_state_task_steps_mutate(feedback_bulk, &n);
 }
 
 /* state_apply 持状态锁调用：快照/请求数组放 PSRAM，避免占用 input/LVGL 栈。 */
@@ -179,13 +295,19 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     size_t n;
 
     (void)user;
+    if (cmd->type == CMD_PLAY_BUTTON && cmd->a == 0u) return true; /* 松开沿：设备的 PLAY 键是按下触发 */
     if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
+    if (cmd->type == CMD_SEQ_STORE) return exec_store(cmd->a);
+    if (cmd->type == CMD_SEQ_SEND) return exec_send_cmd(cmd->a);
+    if (fm1_sync_is_step_cmd(cmd->type)) return exec_step_edit(cmd);
+    if (cmd->type == CMD_PATTERN && cmd->b == SEQ_PATTERN_CLEAR) return exec_pattern_clear(cmd);
     n = fm1_sync_xlate(cmd, &s_exec_snap, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
     if (n == 0) return false;
     /* 一条命令可能翻成多条请求（非选中轨的换引擎/预置 = TRACK + SET）：整组预检、整组入队，
      * 不会只下发前半截。 */
     if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
     if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
+    if (n == 1) (void)fm1_state_task_steps_mutate(feedback_optimistic, s_exec_reqs); /* micro / fill：钳位前的请求值 */
     if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
     return true;
 }

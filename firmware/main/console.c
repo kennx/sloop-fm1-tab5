@@ -376,6 +376,78 @@ static int fm1_invalid(void)
  * need_upgrade（版本政策，fm1_session_need_upgrade）；INFO/GET/SET/WATCH/PING 是一问一答（默认超时
  * 400ms），EVENTS 读推送/超时/杂帧计数。 */
 static bool seq_int(const char *text, int32_t min, int32_t max, int32_t *value);
+static int fm1_fail(const char *sub, esp_err_t err);
+
+/* 一步的线上字段（FM1 DRUMSTEP / TRACKSTEP / STEPDUMP 共用；调用方先打前缀）*/
+static void fm1_print_drum_step(const edp_drum_step_t *st)
+{
+    printf("idx=%u on=0x%04X lvl=", (unsigned)st->idx, (unsigned)st->on);
+    for (unsigned l = 0; l < 16; l++) printf("%s%u", l ? "," : "", (unsigned)edp_drum_lvl(st, l));
+    printf(" rat=");
+    for (unsigned l = 0; l < 16; l++) printf("%s%u", l ? "," : "", (unsigned)edp_drum_rat(st, l));
+    printf("\n");
+}
+
+static void fm1_print_synth_step(const edp_step_t *st)
+{
+    printf("idx=%u n=%u note=%u,%u,%u,%u time=%u flags=%u vel=%u lvl=", (unsigned)st->idx, (unsigned)st->n,
+           (unsigned)st->note[0], (unsigned)st->note[1], (unsigned)st->note[2], (unsigned)st->note[3],
+           (unsigned)st->time, (unsigned)st->flags, (unsigned)st->vel);
+    for (unsigned k = 0; k < 4; k++) printf("%s%u", k ? "," : "", (unsigned)((st->lvl >> (2u * k)) & 3u));
+    printf(" rat=");
+    for (unsigned k = 0; k < 4; k++) printf("%s%u", k ? "," : "", (unsigned)((st->rat >> (2u * k)) & 3u));
+    printf("\n");
+}
+
+/* FM1 STEPDUMP <track>（5D-1a；只读）：轨 track 的 64 步（合成轨 TRACK_STEP 读 / 鼓轨 DRUM_STEP 读）+ MICRO_GET /
+ * FILL_GET / LOCK_GET，逐条原始回显——写 FM-1 步数据前的捕获与事后核对的直接读数（`SYNC STEPS` 读的是 Tab5
+ * 侧的步数据区副本）。约 67 次请求（≈0.1 s）。任一请求失败即停（FM1 STEPDUMP ERR …）。*/
+static int fm1_stepdump_command(int argc, char **argv, int32_t timeout)
+{
+    int32_t track;
+    esp_err_t err;
+
+    if (argc != 3 || !seq_int(argv[2], 0, EDP_NTRK - 1, &track)) return fm1_invalid();
+    const bool drum = track == (int32_t)FM1_STATE_TRK_DRUM;
+    printf("FM1 STEPDUMP track=%ld kind=%s\n", (long)track, drum ? "drum" : "synth");
+    for (uint8_t i = 0; i < EDP_NSTEP_MAX; i++) {
+        if (drum) {
+            edp_drum_step_t st;
+            err = fm1_session_drum_step_get(i, &st, timeout);
+            if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+            printf("FM1 STEPDUMP track=%ld ", (long)track);
+            fm1_print_drum_step(&st);
+        } else {
+            edp_step_t st;
+            err = fm1_session_track_step_get((uint8_t)track, i, &st, timeout);
+            if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+            printf("FM1 STEPDUMP track=%ld ", (long)track);
+            fm1_print_synth_step(&st);
+        }
+    }
+    edp_micro_t micro;
+    edp_fill_t fill;
+    edp_lock_t locks;
+    err = fm1_session_micro_get((uint8_t)track, &micro, timeout);
+    if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+    printf("FM1 STEPDUMP track=%ld micro=", (long)track);
+    for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) printf("%s%d", i ? "," : "", micro.all[i]);
+    printf("\n");
+    err = fm1_session_fill_get((uint8_t)track, &fill, timeout);
+    if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+    printf("FM1 STEPDUMP track=%ld fill=", (long)track);
+    for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) printf("%s%u", i ? "," : "", (unsigned)edp_fill_cond(&fill, i));
+    printf("\n");
+    err = fm1_session_lock_get((uint8_t)track, &locks, timeout);
+    if (err != ESP_OK) return fm1_fail("STEPDUMP", err);
+    printf("FM1 STEPDUMP track=%ld locks n=%u\n", (long)track, (unsigned)locks.n);
+    for (unsigned i = 0; i < locks.n && i < EDP_NLOCK_MAX; i++) {
+        printf("FM1 STEPDUMP track=%ld lock %u step=%u param=%u val=%d\n", (long)track, i,
+               (unsigned)locks.lock[i].step, (unsigned)locks.lock[i].param, locks.lock[i].val);
+    }
+    printf("FM1 STEPDUMP track=%ld ok\n", (long)track);
+    return 0;
+}
 
 /* 请求类子命令的失败出口：会话没起来 no_host；链路不在 no_link；超时 timeout；发送失败或
  * 回复内容不符 bad_reply。ESP_ERR_INVALID_ARG：id 超出协议的 7 位编码（128..199），同参数错误 */
@@ -483,6 +555,29 @@ static int fm1_command(int argc, char **argv)
         for (unsigned i = 0; i < dump.p_count; i++) printf("P%u=%d\n", i, dump.p[i]);
         return 0;
     }
+    if (argc >= 3 && strcasecmp(argv[1], "stepdump") == 0) return fm1_stepdump_command(argc, argv, timeout);
+    if (argc == 3 && strcasecmp(argv[1], "drumstep") == 0) {
+        int32_t idx;
+        if (!seq_int(argv[2], 0, EDP_NSTEP_MAX - 1, &idx)) return fm1_invalid();
+        edp_drum_step_t st;
+        esp_err_t err = fm1_session_drum_step_get((uint8_t)idx, &st, timeout);
+        if (err != ESP_OK) return fm1_fail("DRUMSTEP", err);
+        printf("FM1 DRUMSTEP ");
+        fm1_print_drum_step(&st);
+        return 0;
+    }
+    if (argc == 4 && strcasecmp(argv[1], "trackstep") == 0) {
+        int32_t track, idx;
+        if (!seq_int(argv[2], 0, EDP_NTRK - 1, &track) || !seq_int(argv[3], 0, EDP_NSTEP_MAX - 1, &idx)) {
+            return fm1_invalid();
+        }
+        edp_step_t st;
+        esp_err_t err = fm1_session_track_step_get((uint8_t)track, (uint8_t)idx, &st, timeout);
+        if (err != ESP_OK) return fm1_fail("TRACKSTEP", err);
+        printf("FM1 TRACKSTEP track=%d ", (int)track);
+        fm1_print_synth_step(&st);
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "ping") == 0) {
         uint32_t us = 0;
         esp_err_t err = fm1_session_ping(&us, timeout);
@@ -520,7 +615,7 @@ static int fm1_command(int argc, char **argv)
 
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]";
 
 /* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -643,19 +738,19 @@ static void sync_print_stats(const char *sub)
  * current = 区有效且就是快照选中轨的；不是时照常打印（track 说明它属于谁），由读的人判断。 */
 static int sync_invalid(void);
 
-static void sync_print_step(const fm1_state_steps_data_t *d, uint8_t idx)
+static void sync_print_step(const char *sub, const fm1_state_steps_data_t *d, uint8_t idx)
 {
     if (d->track == FM1_STATE_TRK_DRUM) {
         const edp_drum_step_t *st = &d->drum[idx];
 
-        printf("SYNC STEPS idx=%u on=0x%04X lvl=", (unsigned)idx, (unsigned)st->on);
+        printf("SYNC %s idx=%u on=0x%04X lvl=", sub, (unsigned)idx, (unsigned)st->on);
         for (unsigned l = 0; l < 16; l++) printf("%s%u", l ? "," : "", (unsigned)edp_drum_lvl(st, l));
         printf(" rat=");
         for (unsigned l = 0; l < 16; l++) printf("%s%u", l ? "," : "", (unsigned)edp_drum_rat(st, l));
     } else {
         const edp_step_t *st = &d->synth[idx];
 
-        printf("SYNC STEPS idx=%u n=%u note=%u,%u,%u,%u time=%u flags=%u vel=%u lvl=", (unsigned)idx, (unsigned)st->n,
+        printf("SYNC %s idx=%u n=%u note=%u,%u,%u,%u time=%u flags=%u vel=%u lvl=", sub, (unsigned)idx, (unsigned)st->n,
                (unsigned)st->note[0], (unsigned)st->note[1], (unsigned)st->note[2], (unsigned)st->note[3],
                (unsigned)st->time, (unsigned)st->flags, (unsigned)st->vel);
         for (unsigned k = 0; k < 4; k++) printf("%s%u", k ? "," : "", (unsigned)((st->lvl >> (2u * k)) & 3u));
@@ -698,11 +793,55 @@ static int sync_steps_command(int argc, char **argv)
             printf("SYNC STEPS idx=%ld ERR out_of_range nstep=%u\n", (long)idx, (unsigned)d->nstep);
             return 1;
         }
-        sync_print_step(d, (uint8_t)idx);
+        sync_print_step("STEPS", d, (uint8_t)idx);
         return 0;
     }
-    sync_print_step(d, 0);
-    if (first > 0) sync_print_step(d, (uint8_t)first); /* 抽样：步 0 + 第一个非空步 */
+    sync_print_step("STEPS", d, 0);
+    if (first > 0) sync_print_step("STEPS", d, (uint8_t)first); /* 抽样：步 0 + 第一个非空步 */
+    return 0;
+}
+
+/* SYNC DRAFT [track [idx]]（5D-1a；只读、不发帧）：Now/Late 开关与每轨的 Late 草稿——头行 + 每条有草稿的轨一行
+ * 摘要；带 track / idx 时打印草稿的那一步（字段同 SYNC STEPS idx）。草稿在 fm1_state 工作壳的互斥内拷出。 */
+static int sync_draft_command(int argc, char **argv)
+{
+    static EXT_RAM_BSS_ATTR fm1_state_steps_data_t draft; /* 约 1.1KB：静态在 PSRAM，不占 REPL 栈 */
+    const bool late = fm1_state_task_late();
+    const uint8_t mask = fm1_state_task_draft_mask();
+
+    if (!fm1_state_task_copy(&s_sync_snap)) {
+        printf("SYNC ERR not_started\n");
+        return 1;
+    }
+    printf("SYNC DRAFT late=%d mask=0x%02X sel=%u\n", late ? 1 : 0, (unsigned)mask, (unsigned)s_sync_snap.live.sel);
+    for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
+        int active = 0, first = -1, last = -1;
+        if ((mask & (1u << t)) == 0u || !fm1_state_task_draft_copy(t, &draft)) continue;
+        for (uint8_t i = 0; i < draft.nstep; i++) {
+            if (!step_is_active(&draft, i)) continue;
+            active++;
+            if (first < 0) first = i;
+            last = i;
+        }
+        printf("SYNC DRAFT T%u track=%u nstep=%u active=%d first=%d last=%d\n", (unsigned)t, (unsigned)draft.track,
+               (unsigned)draft.nstep, active, first, last);
+    }
+    if (argc >= 4) {
+        int32_t track, idx;
+        if (argc > 4 || !seq_int(argv[2], 0, FM1_STATE_NTRK - 1, &track) ||
+            !seq_int(argv[3], 0, EDP_NSTEP_MAX - 1, &idx)) return sync_invalid();
+        if ((mask & (1u << track)) == 0u || !fm1_state_task_draft_copy((uint8_t)track, &draft)) {
+            printf("SYNC DRAFT idx=%ld ERR no_draft track=%ld\n", (long)idx, (long)track);
+            return 1;
+        }
+        if ((uint32_t)idx >= draft.nstep) {
+            printf("SYNC DRAFT idx=%ld ERR out_of_range nstep=%u\n", (long)idx, (unsigned)draft.nstep);
+            return 1;
+        }
+        sync_print_step("DRAFT", &draft, (uint8_t)idx);
+    } else if (argc == 3) {
+        return sync_invalid();
+    }
     return 0;
 }
 
@@ -747,6 +886,9 @@ static int sync_state_command(int argc, char **argv)
 {
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "steps") == 0) {
         return sync_steps_command(argc, argv);
+    }
+    if (argc >= 2 && argc <= 4 && strcasecmp(argv[1], "draft") == 0) {
+        return sync_draft_command(argc, argv);
     }
     if (argc == 2 && (strcasecmp(argv[1], "locks") == 0 || strcasecmp(argv[1], "micro") == 0 ||
                       strcasecmp(argv[1], "fill") == 0)) {
@@ -3259,6 +3401,39 @@ static int tap_command(int argc, char **argv)
     case SLOOP_TAP_SEQ_LANE:
         printf("TAP %ld,%ld page=%u -> SEQ lane=%u\n", x, y, page, (unsigned)r.a + 1u);
         break;
+    case SLOOP_TAP_SEQ_BAR: {
+        /* SEQUENCER 页控制条 / 对话框（5D-1a Task 4）：a=按钮 SLOOP_SEQ_BTN_*（或 SLOOP_SEQ_BAR_DIALOG），err=0 成功 /
+         * 1 拒绝 / 2 没有草稿 / 3 禁用态 / 4 LOCAL 下不可用；b：芯片 0 live / 1 store / 2 弹对话框，SEND / CLEAR
+         * = 轨号（CLEAR 已清时 d=1）；提示与屏幕同源。 */
+        static const char *const k_dlg[4] = {"", "send_all", "discard", "cancel"};
+        const char *hint = sloop_ui_seq_hint_text(NULL);
+        const bool err = r.err != 0u;
+        char what[48];
+        if (r.a == SLOOP_SEQ_BAR_DIALOG) {
+            snprintf(what, sizeof(what), "SEQ dialog %s", k_dlg[r.b & 3u]);
+        } else {
+            switch (r.a) {
+            case SLOOP_SEQ_BTN_LIVE:
+                /* b：0 live / 1 store / 2 弹对话框 */
+                snprintf(what, sizeof(what), "SEQ mode %s", r.b == 1u ? "store" : r.b == 2u ? "dialog" : "live");
+                break;
+            case SLOOP_SEQ_BTN_SEND: snprintf(what, sizeof(what), "SEQ send track=%u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_CLEAR: /* b=轨；d=1 已清（0 = 第一次点：武装，等再点一次）*/
+                snprintf(what, sizeof(what), "SEQ clear track=%u%s", (unsigned)r.b, r.d == 1 ? " cleared" : "");
+                break;
+            case SLOOP_SEQ_BTN_FIT: snprintf(what, sizeof(what), "SEQ fit"); break;
+            default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
+            }
+        }
+        printf("TAP %ld,%ld page=%u -> %s", x, y, page, what);
+        if (err) {
+            printf(" ERR %s", r.err == 1u ? "rejected" : r.err == 2u ? "no_draft" : r.err == 3u ? "disabled"
+                                                   : r.err == 4u ? "local_only" : seq_status_token(r.err));
+        }
+        if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
+        break;
+    }
     case SLOOP_TAP_SEQ_CELL: {
         /* SEQUENCER 页鼓格（5D-1a Task 3）：a=lane b=步号（回显 1 起）d=写后回读 bit v=写后回读位图
          * err=0 成功 / 9 联动拒绝（未下发）/ 10 步不可读 / 1..7 app_seq_status_t；提示与屏幕同源。 */
@@ -4134,8 +4309,96 @@ static void seq_section_print(void)
            seq_scene_name(s.live, live), (unsigned)s.dirty, (unsigned)s.index, (unsigned)s.bar);
 }
 
+/* SEQ APPLY（5D-1a）：经**状态层**（state_apply）下发一条音序编辑——LOCAL 写本地引擎，COMPANION 交执行端
+ * （Now 入队 / Late 进草稿）。SEQ 的其它子命令直调引擎 / 适配器，是本地诊断；这里是页面 / 键盘走的同一条链路，
+ * 供脚本驱动还没有 UI 入口的命令（micro / fill / lock / 合成步 / 整步鼓写 / Now·Late·SEND / 走带），以及事后
+ * **经执行端**把 FM-1 的步数据还原成写前捕获。
+ * 回显：SEQ APPLY <WHAT> applied=0|1 seq=<seq_status> mode=<local|companion> late=0|1 drafts=0x<mask>
+ * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
+ * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。 */
+static int seq_apply_command(int argc, char **argv)
+{
+    static const char SEQ_APPLY_USAGE[] =
+        "用法: SEQ APPLY TOGGLE <track=0..2> <step> | ERASE <track=0..2> <step> <note=1..127> | "
+        "STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | "
+        "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
+        "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
+        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1>";
+    static sloop_dstep_t dstep; /* state_apply 返回后不再被引用；静态免占 REPL 栈 */
+    edit_cmd_t cmd = {0};
+    sloop_step_edit_t edit = {0};
+    uint32_t u[5];
+    int32_t s;
+    const char *what = argc >= 3 ? argv[2] : "";
+    char name[12];
+
+    if (argc == 5 && strcasecmp(what, "TOGGLE") == 0 && eng_uint(argv[3], 3, &u[0]) && eng_uint(argv[4], 63, &u[1])) {
+        cmd = (edit_cmd_t){.type = CMD_TOGGLE_STEP, .a = u[0], .b = u[1]};
+    } else if (argc == 6 && strcasecmp(what, "ERASE") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 127, &u[2])) {
+        cmd = (edit_cmd_t){.type = CMD_ERASE_NOTE, .a = u[0], .b = u[1], .v = (uint16_t)u[2]};
+    } else if (argc == 9 && strcasecmp(what, "STEPEDIT") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], (uint32_t)SEQ_STEP_CLEAR, &u[2]) &&
+               eng_uint(argv[6], 255, &u[3]) && eng_uint(argv[7], 255, &u[4]) && seq_int(argv[8], -32768, 32767, &s)) {
+        edit = (sloop_step_edit_t){.track = (uint8_t)u[0], .step = (uint8_t)u[1], .op = (sloop_step_op_t)u[2],
+                                   .index = (uint8_t)u[3], .target = (uint8_t)u[4], .value = (int16_t)s};
+        cmd = (edit_cmd_t){.type = CMD_STEP_EDIT, .p = &edit};
+    } else if (argc == 7 && strcasecmp(what, "DSTEP") == 0 && eng_uint(argv[3], 63, &u[0]) &&
+               eng_uint(argv[4], 0xFFFFu, &u[1]) && eng_uint(argv[5], 0xFFFFFFFFu, &u[2]) &&
+               eng_uint(argv[6], 0xFFFFFFFFu, &u[3])) {
+        dstep = (sloop_dstep_t){0}; /* lane l 在字节 l/4 的位 2(l%4)..+1 */
+        dstep.on[0] = (uint8_t)u[1];
+        dstep.on[1] = (uint8_t)(u[1] >> 8);
+        for (uint32_t lane = 0; lane < 16; lane++) {
+            dstep.lvl[lane / 4u] |= (uint8_t)(((u[2] >> (2u * lane)) & 3u) << (2u * (lane % 4u)));
+            dstep.rat[lane / 4u] |= (uint8_t)(((u[3] >> (2u * lane)) & 3u) << (2u * (lane % 4u)));
+        }
+        cmd = (edit_cmd_t){.type = CMD_DRUM_STEP_WRITE, .b = u[0], .p = &dstep};
+    } else if (argc == 6 && strcasecmp(what, "MICRO") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && seq_int(argv[5], -32, 31, &s)) {
+        cmd = (edit_cmd_t){.type = CMD_SET_MICRO, .a = u[0], .b = u[1], .v = (uint16_t)(int16_t)s};
+    } else if (argc == 6 && strcasecmp(what, "FILL") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 3, &u[2])) {
+        cmd = (edit_cmd_t){.type = CMD_SET_FILL, .a = u[0], .b = u[1], .v = (uint16_t)u[2]};
+    } else if (argc == 7 && strcasecmp(what, "LOCK") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], FM1_STATE_P_COUNT - 1u, &u[2]) &&
+               seq_int(argv[6], -8192, 8191, &s)) {
+        cmd = (edit_cmd_t){.type = CMD_LOCK_SET, .a = u[0], .b = u[1], .n = u[2], .v = (uint16_t)(int16_t)s};
+    } else if (argc == 6 && strcasecmp(what, "LOCKDEL") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], FM1_STATE_P_COUNT - 1u, &u[2])) {
+        cmd = (edit_cmd_t){.type = CMD_LOCK_DEL, .a = u[0], .b = u[1], .n = u[2]};
+    } else if (argc == 4 && strcasecmp(what, "LOCKFOCUS") == 0 && eng_uint(argv[3], 1, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_LOCK_FOCUS, .a = u[0]};
+    } else if (argc == 4 && strcasecmp(what, "FILLSTEP") == 0 && eng_uint(argv[3], 3, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_FILL_STEP, .v = (uint16_t)u[0]};
+    } else if (argc == 4 && strcasecmp(what, "MODE") == 0 && eng_uint(argv[3], 2, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_SEQ_STORE, .a = u[0]};
+    } else if (argc == 4 && strcasecmp(what, "SEND") == 0 && eng_uint(argv[3], APP_STATE_SEQ_SEND_ALL, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_SEQ_SEND, .a = u[0]};
+    } else if (argc == 3 && strcasecmp(what, "PLAY") == 0) {
+        cmd.type = CMD_PLAY;
+    } else if (argc == 3 && strcasecmp(what, "STOP") == 0) {
+        cmd.type = CMD_STOP;
+    } else if (argc == 4 && strcasecmp(what, "PLAYBUTTON") == 0 && eng_uint(argv[3], 1, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = u[0]};
+    } else {
+        printf("%s\n", SEQ_APPLY_USAGE);
+        return 1;
+    }
+    const bool applied = state_apply(&cmd);
+    for (size_t i = 0; i < sizeof name - 1u && what[i] != '\0'; i++) {
+        name[i] = (char)(what[i] >= 'a' && what[i] <= 'z' ? what[i] - 'a' + 'A' : what[i]);
+        name[i + 1u] = '\0';
+    }
+    printf("SEQ APPLY %s applied=%d seq=%u mode=%s late=%d drafts=0x%02X\n", name, applied ? 1 : 0,
+           (unsigned)state_read_seq_status(), state_mode() == APP_MODE_LOCAL ? "local" : "companion",
+           sloop_ui_seq_late() ? 1 : 0, (unsigned)sloop_ui_seq_drafts());
+    return applied ? 0 : 1;
+}
+
 static int seq_command(int argc, char **argv)
 {
+    if (argc >= 3 && strcasecmp(argv[1], "APPLY") == 0) return seq_apply_command(argc, argv);
     if (argc >= 2 && strcasecmp(argv[1], "DSTEP") == 0) {
         uint32_t step;
         if (argc == 2) {
@@ -4443,7 +4706,9 @@ static int seq_command(int argc, char **argv)
         }
         return seq_err_print(ESP_ERR_INVALID_ARG);
     }
-    printf("用法: SEQ DSTEP [step=0..63] | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
+    printf("用法: SEQ APPLY <TOGGLE|ERASE|STEPEDIT|DSTEP|MICRO|FILL|LOCK|LOCKDEL|LOCKFOCUS|FILLSTEP|MODE|SEND|PLAY|STOP|"
+           "PLAYBUTTON> …（经状态层；详见 SEQ APPLY） | "
+           "SEQ DSTEP [step=0..63] | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
            "SEQ FILL <track=0..3> <step=0..63> <v=0..3> | SEQ LOCK LIST <track=0..3> | "
            "SEQ LOCK SET <track> <step> <param=0..%u> <value> | "
            "SEQ LOCK DEL <track> <step> <param=0..%u；%u=整步清除> | "
