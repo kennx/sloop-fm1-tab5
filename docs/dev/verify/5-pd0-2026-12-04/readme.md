@@ -214,3 +214,39 @@ acked=21`）后 `SYNC SNAP g1` == 末次编辑（被合并的 12/13/14 没有回
 无改动，步装载在 `fm1_state` 任务里，`sound` 场景在 LOCAL 模式下不触发步装载）。按 DI-71 的口径「记录不隐藏 + 同顺序复跑一次、
 两次读数都进证据包、复跑通过不等于门禁稳定」处置：同一 boot 上再跑一遍 `sync`（148 / 0）→ `sound`，读数
 `40864 → 40800（Δ=−64B）`、单次最大下降 52B，**425 / 0**。两次的 stdout 与原始 transcript 都在上表（`-fail` / `-rerun`）。
+
+## 评审修复波（agent-369 片评审；提交 `fa33b97` / `0c3bdeb` / `147d0d0` / `8892b4d` + 本提交）
+
+受测固件 = `8892b4d` 的工作树构建（`App version: 53e53fe-dirty`）；host `gcc 15.2.0`，ESP-IDF 5.5.5 / `esp32p4`。全程只读向 FM-1
+（例外同上：`sync.sh` 经执行端写参数并按写前捕获还原）。
+
+| 项 | 修了什么 | 提交 |
+|---|---|---|
+| 1（重要）| `fm1_sync_result_steps` 的 MICRO / FILL / LOCK 读分支（整轨读）与 LOCK 写分支不比轨号：别轨的回执会让步数据区装着别轨的 extras 却仍 `valid`。三个 case 合并、读写都先 `req->scope == sp->d.track`；`case_result_steps` 加三条 NONE 断言（别轨的 MICRO_GET / FILL_GET / LOCK_SET ⇒ 不写、版本不动） | `fa33b97` |
+| 2 | `fm1_ctrl_task` 的 worker 在锁内拷下队头后不持锁发送，`req.payload` 仍指向队列的载荷块，发送窗口里 `fm1_ctrl_task_flush()` 可弹出在飞项并归还该块 ⇒ 锁内把载荷拷进任务私有的 `s_payload`（PSRAM 256 字节）再发 | `147d0d0` |
+| 3 | `send()` 的 `replied_engine / rc / nudge / cond` 初始化为 0（会话函数失败时不出参不保证写过）；文件头第 4 步注释改为 `ack_result()` | `147d0d0` |
+| 4 | 新增 `s_sel_seq`：`fm1_state_task_sel_echo` 改选中轨时 +1；LIVE 轮询与 `load_all` 在发请求前记下序号，回复到手后序号变了就不拿回复里的旧选中轨回退 `s_dev_sel` 与快照 `live.sel` | `0c3bdeb` |
+| 5 | `fm1_ctrl.h` 写明回调不得保留 `req->payload`、`peek()` 指针与载荷的有效期；`fm1_ctrl_ack()` 保留（固件无调用方，host 单测当「不带回执的弹出」用，约 55 处）并注明风险 | `147d0d0` |
+| 6 | `edp_step_args` 出参声明 `out[13]` → `out[12]`（调用方 `fm1_session_track_step_set` 传 `args[14]` 的 `args + 1`、线上取前 13 个，行为不变）；DI-82 去掉第三项 | `8892b4d` |
+| 7 | `firmware-map.md`（`sync_req_t` 16 字节布局、`fm1_ctrl_cfg_t` 含 `payload_free`、`ack_result` 与回灌现状、usb-fm1 17 / editor-proto 25 的用例数、`s_sel_seq`、extras 回灌的轨号条件）；路线图 5C 行与 5C 规格 §保留行把 DI-80 标为已于 5D-0 闭合 | 本提交 |
+
+**变异检查**（`rev-mutation.txt`，脚本 `rev-mutation.py`；编译命令同 `fm1-state-test.sh` / `fm1-sync-test.sh`，-O2；Task 4 的
+两个源文件此前没有做过）：`fm1_state.c` 32 条 + `fm1_sync.c` 18 条 = **50 条，杀 49**。存活 1 = 等价变异体（`fm1_sync_result_steps`
+的 DRUM_STEP 轨别守卫与下层 `fm1_state_steps_set_drum` 自己的轨别检查重复）。修复项 1 的守卫去掉后被新增断言杀掉；为了让
+PRESET 落鼓轨的守卫可被杀死，把该断言改成同时核对版本不动（`fm1_sync_test.c`）。
+
+| 门禁 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| host 单测 | `fm1-sync-test.sh`（21 例，含新增 3 条断言）/ `fm1-state-test.sh` 24 / `fm1-ctrl-test.sh` 19 / `editor-proto-test.sh` 25 / `usb-fm1-test.sh` 5 + 12 | rc 全 0，编译 0 警告 | `rev-fm1-sync-test.log`、`rev-fm1-state-test.log`、`rev-fm1-ctrl-test.log`、`rev-editor-proto-test.log`、`rev-usb-fm1-test.log` |
+| 其余 host 门禁 | `state-test` / `seq-test` / `knob-test` / `sound-test` / `synth-test` / `host-test`（182 golden，0 changed）/ `fm1-smoke --selftest` | rc 全 0（`state-test.sh` 仍是那条既有告警） | `rev-host-gates.txt`、`rev-host-test.log`、`rev-fm1-smoke-selftest.log` |
+| 固件构建 ×2 | `scripts/build.sh && scripts/build.sh` | rc 0 / 0；第二遍编译器 `warning:` 0 | `rev-build1.log`、`rev-build2.log` |
+| 烧录 + 启动 | `scripts/flash.sh /dev/ttyACM0`；esptool 硬复位后抓启动日志 | 3× `Hash of data verified`；`App version: 53e53fe-dirty`；无 fatal / abort / backtrace / E 级日志；`main stack hwm=612`；`步数据装载: track=2 nstep=64 synth 用时 78 ms` | `rev-flash.log`、`rev-boot.log` |
+| 设备只读 sanity | `rev-device-verify.py steps`（同 Task 5 的脚本） | **32 PASS / 0 FAIL / 2 操作员待办**：`SYNC SNAP steps_valid=1 steps_track=2`；合成轨 64 步逐字段 == Task 0 直接读；`SYNC LOAD` ×2 ok、步装载 78 / 78 ms、PING 1 ms、`timeouts=0`；鼓轨 64 步一致；选轨 / 模式还原 | `rev-device.transcript.log`、`rev-device-stdout.txt`、`rev-device-verify.py` |
+| `sync.sh` | `bash scripts/inject/sync.sh /dev/ttyACM0` | **148 PASS / 0 FAIL / 3 操作员待办**；14 次 `SYNC SNAP` 全 `steps_valid=1`；每行 `SYNC STATS` 都是 `results_fail=0` | `rev-inject-sync.log`、`rev-inject-sync.transcript.log` |
+| 只读证明 | 全部设备核对之后的 FM-1 参数捕获（536 行）对 Task 5 的写前捕获 `fm1-5d0t45-pre.txt` | **逐行相同**；选中轨 2 | `rev-fm1-orig-post.txt` |
+
+**过程里的一处工具失误（如实记录）**：这一波的「烧录前捕获」与「全部核对后捕获」被验证脚本写进了同一个文件名
+（`fm1-orig-5d0t45-rev.txt`，`t45_dev.py pre` / `post` 用同一个 label），后者覆盖前者，脚本随后打印的「536 行逐行相同」是
+自己和自己比、**无效**。改用 Task 5 的写前捕获做基线重新 `diff --strip-trailing-cr`（入库文件是 CRLF），结果如上表。
+这期间的写只有 `sync.sh`（它自带写前捕获与 ⑨ 的逐项还原核对，本次 PASS）。启动日志第一次抓取也漏了两行
+（`wait_boot` 返回后端口关着睡了 1 s），改脚本后重抓才有 `main stack hwm` 那一行。
