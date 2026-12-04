@@ -127,10 +127,12 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 
 ### A.2 本片不接管的命令（COMPANION 下经执行端回 false ⇒ 拒绝并提示）
 
+> 5D-1a Task 4（2026-12-05）起走带与步编辑已接管——映射见 **A.8**；本表只列仍被拒绝的。
+
 | 类 | 命令 | 为什么不映射 |
 |---|---|---|
-| 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_PLAY/STOP`、`CMD_PLAY_BUTTON`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发；LIVE op 1 走带属音序（5D）。联动模式本地引擎不得出声（ADR 第 1 条） |
-| 音序 | `CMD_TOGGLE_STEP`、`CMD_ERASE_NOTE`、`CMD_STEP_EDIT`、`CMD_PATTERN`、`CMD_SET_MICRO/FILL`、`CMD_LOCK_SET/DEL`、`CMD_DRUM_STEP_WRITE`、`CMD_REC_*`、`CMD_FILL_CONTROL`、`CMD_SECTION_*`、`CMD_CHAIN_*`、`CMD_SONG_*`、`CMD_LOCK_FOCUS`、`CMD_FILL_STEP`、`CMD_TOOLS` | 协议有 `STEP_SET/TRACK_STEP/DRUM_STEP/LOCK_SET/MICRO_SET/FILL_SET/LIVE op 1-12`，整块留给 5D（Now/Late 与 SEND） |
+| 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发（音符走原始 USB-MIDI，5D-2）。联动模式本地引擎不得出声（ADR 第 1 条）。（`CMD_PLAY/STOP/PLAY_BUTTON` 已接管：A.8） |
+| 音序 | `CMD_PATTERN`（rotate / length / transpose / undo / redo）、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_REC_*`、`CMD_FILL_CONTROL`、`CMD_SECTION_*`、`CMD_CHAIN_*`、`CMD_SONG_*`、`CMD_TOOLS` | 留给 5D-1b / 5D-2：`LIVE op 8`（pattern 工具，要自源 RELOAD）/ `op 5`（undo·redo）/ `op 2` 层 6·7 键 / `op 9`（chain）；多步的 STEP_EDIT 改一串 TIE 步，等卷帘的音符模型定稿（DI-87）。其余音序命令已接管：A.8 |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
 
@@ -138,6 +140,11 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 `CMD_SYS_BRIGHT/VOLUME/OUTPUT`（Tab5 平台 HAL）、`CMD_SELFTEST_RUN`（诊断请求邮箱）。
 
 ### A.3 `state_apply` 与调用方
+
+**5D-1a 补充**：以**本地引擎快照**为底做读-改-写的入口（旧 STEP 页 `drum_toggle` / `step_activate` / 步工具、TRANSPORT 页的
+LVL / RAT / MICRO / SPAN / SLIDE、EDIT 层擦音）走 `state_apply_local_based()`——它们读的是联动下冻结的本地步，拿去下发会用本地
+数据覆盖设备，所以联动下恒拒绝（与「没有映射」同一出口），LOCAL 下就是 `state_apply`。以设备步为底的 Sequencer 页（读 view 步读口）
+与 console `SEQ APPLY` 走普通 `state_apply`。这两页退役（5D-1b / 5D-2）时一并去掉。
 
 `state_apply`（`sloop_state/src/cmd.c`）= `state_lock` → `switch (cmd->type)`（每个 handler 直接调
 `sloop_core_*` / `sloop_store_*` / HAL）→ `sloop_store_note_activity` → `state_unlock`。调用方三类，没有函数指针
@@ -202,3 +209,41 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   其它页（STEP/TRANSPORT/SONG…）的拒绝目前没有页面级提示（它们的状态行由 seq_status 驱动，拒绝不改它）——留给 5D。
 - **编辑器发起的选轨不触发 RELOAD**（A.1）：快照四轨的参数在初载时都已 TRACK_DUMP 过，之后由 push 维护，所以 Tab5 不在选轨后
   重载；设备侧改变参数的事件都推 RELOAD/CHANGED。
+
+### A.8 音序映射与 Now / Late / SEND（5D-1a Task 4，2026-12-05）
+
+> 规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md` §3.4 / §3.5 / §3.7。实现：`fm1_sync.c`（翻译）、
+> `main.c`（执行端编排）、`fm1_state/src/fm1_draft.c`（草稿仓，纯 C）、`fm1_state_task.c`（Now/Late 开关与草稿的串行化访问）。
+
+**映射表**（原 A.2「音序 / 本地发声」两行里已接管的命令）：
+
+| EditCmd | 请求（cmd + 7 位参数） | 读 / 备注 |
+|---|---|---|
+| `CMD_TOGGLE_STEP` / `CMD_ERASE_NOTE` / `CMD_STEP_EDIT`（NOTE_DEL·LVL·RAT·SLIDE·CLEAR） | `TRACK_STEP 30 [track, idx, n, note0..3, time, flags, vel, lvl, hi, rat]`（写，载荷 `edp_step_t`） | **读 = 步数据源**（设备选中轨的步数据区，或 Late 草稿），不用本地引擎的步。开着的步关掉 / CLEAR = 写一个休止步，不动该步的锁·微调·填充（与 LOCAL 的 `SEQ_STEP_CLEAR` 不同，DI-87） |
+| `CMD_DRUM_STEP_WRITE{b=step, p=sloop_dstep_t}` | `DRUM_STEP 33 [idx, on 3, lvl 5, rat 5]`（整步替换） | **信任 `cmd.p`**：页面已经 view 步读口以设备步为底做过读-改-写，命令里没有「改了哪个 lane」，执行端重读也无从合并；只借步数据源校验「该轨是鼓轨」与步号。读-改-写窗口同 LOCAL（DI-85） |
+| `CMD_SET_MICRO` / `CMD_SET_FILL` / `CMD_FILL_STEP` | `MICRO_SET 40` / `FILL_SET 42` | 两种模式都**立即**发送（不进草稿）；值域先校验（−32..31 / 0..3）；回执的钳位回显回灌 |
+| `CMD_LOCK_SET` / `CMD_LOCK_DEL` / `CMD_LOCK_FOCUS` | `LOCK_SET 38 [track, step, param[, v14]]`（无值 = 删锁） | rc 3 ⇒ `seq_status=FULL`、2 ⇒ `INVALID`（回执任务改写）；rc 0 ⇒ 重读 extras。`LOCK_FOCUS` 的锁值 = 设备快照里**该轨**该参数的现值；解锁不看锁表直接发删锁（没有本地的 NO LOCK）。`param == P_COUNT`（本地 = 清该步全部锁）设备不接受 ⇒ 不翻译 |
+| `CMD_PLAY` / `CMD_STOP` / `CMD_PLAY_BUTTON` | `LIVE op 1 [1]` / `[0]` / `[2]`（play / stop / 同面板 PLAY 键），`NO_RETRY` | PLAY_BUTTON 松开沿由执行端直接接管、不发请求；回复是整份 LIVE 状态（`fm1_sync_result` 回灌，`playing` 由此跟随） |
+| `CMD_PATTERN{a=track, b=SEQ_PATTERN_CLEAR}` | LEN 内**非空**的步各一条空步写（Sloop Go `clearPattern`） | Late 下只清草稿；本来全空 ⇒ 无事可做 |
+
+**仍拒绝**（5D-1b / 5D-2）：`CMD_PATTERN` 的 rotate / length / transpose / undo / redo、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、
+`CMD_REC_*`、`CMD_FILL_CONTROL`、`CMD_SECTION_*`、`CMD_CHAIN_*`、`CMD_SONG_*`、`CMD_TOOLS`、`CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`。
+
+**状态层配合**（字段约定见 `sloop_state.h`）：执行端读不到状态层的页内上下文，所以联动下 `state_apply` 把它们展开进交给执行端的
+**命令副本**（调用方的命令不改）——`TOGGLE_STEP.v = last_note`、`FILL_STEP.a/b = 焦点轨/绝对步`、`LOCK_FOCUS.a/b/n/v =
+焦点轨/绝对步/last_param/加锁或解锁`；不成立 ⇒ 轨号 `0xFF`，按越界拒绝。被接管的音序命令把 `seq_status` 写成 OK（= 已受理）。
+新增 `CMD_SEQ_STORE{a=0 Now | 1 Late | 2 丢弃全部草稿并回 Now}` 与 `CMD_SEQ_SEND{a=轨 | APP_STATE_SEQ_SEND_ALL}`（LOCAL 下无动作）。
+旧 STEP / TRANSPORT 页的步编辑以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝。
+
+**Now / Late / SEND**（规格 §3.5；真值在 `fm1_state` 的 `fm1_draft_t`，页面只留绘制镜像）：
+- **Now**（控制条 LIVE）：步编辑一条写请求入队 + 步数据区乐观更新（请求值当回显回灌；回执的读回值覆盖；失败回执不来 ⇒ 乐观值留着）。
+- **Late**（控制条 STORE）：步编辑只写**该轨的 RAM 草稿**（每轨 64 步，PSRAM；第一次写从步数据源播种），不入队；view 的步读口
+  对有草稿的轨返回草稿；Late 且该轨有草稿 ⇒ `STEP_CHANGED` 不触发重读（丢弃草稿时整轨重读一次）。micro / fill / lock 立即发送。
+- **SEND**（Store 下出现）：选中轨的草稿整份 **nstep 条按步号**一组入队——整组预检（容量 + 载荷池）、一条不合并；成功 ⇒ 步数据区
+  按草稿乐观回灌、丢弃草稿；预检没过 ⇒ 草稿原样保留（DI-86：池 64 块，队列里还有别的带载荷请求时会被拒，再按即可）。
+  `SEND ALL` = 有草稿的轨按轨号依次各发一组。
+- Store → Live 且有草稿 ⇒ 页内模态对话框 `SEND ALL / DISCARD / CANCEL`（焦点默认 CANCEL；←/→ + ENTER 可操作）。
+  DISCARD = 丢弃草稿回 Now + 步数据区整轨重读。**断链 ⇒ 草稿全丢、回 Now。**
+
+**自源 RELOAD**：本片用到的 `LIVE op 1` 不置 `sync_reload`（editor_live.c：只有 op 8 置），步写 / 锁写也不推 push ⇒
+`fm1_state_task_mark_self_reload()` 仍无调用方（留给 5D-1b 的 LIVE op 8）。
