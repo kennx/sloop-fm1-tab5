@@ -3572,6 +3572,175 @@ static void case_local_seq_commands_never_call_executor(void)
     check_ll("fill 落本地", g_stub.seq_fill_calls, 1);
 }
 
+/* ⑫ 5D-1b Task 2：CMD_STEP_WRITE 整步写（钢琴卷帘手势的结果按**整批**提交）：a=合成轨、n=条数、p=sloop_step_batch_t[n]。
+ * 每条读当前步、**保留其 micro / fill**（条目自带的 micro / fill 忽略）、其余字段整份覆盖；每条一次 read_step + 一次
+ * write_step；成功同拍重取窗口投影。 */
+static void case_step_write_batch(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    g_stub.step[1][5].micro = -7;
+    g_stub.step[1][5].fill = 3;
+    g_stub.step[1][20].micro = 12;
+    g_stub.step[1][20].fill = 1;
+    /* 邻居步逐字节不变 */
+    sloop_step_t neighbor = { .n = 1, .note = {72, 0, 0, 0}, .vel = 90, .time = 0 };
+    g_stub.step[1][6] = neighbor;
+    g_stub.step[2][5] = neighbor;
+
+    sloop_step_batch_t batch[2] = {
+        { .idx = 20, .step = { .n = 1, .note = {67, 9, 9, 9}, .vel = 110, .time = 0u, .flags = 0xFF,
+                               .lvl = 0x05, .rat = 0x0A, .micro = 99, .fill = 2 } },
+        { .idx = 5, .step = { .n = 2, .note = {60, 64, 0, 0}, .vel = 96, .time = 0u, .flags = 1,
+                              .lvl = 0x09, .rat = 0x06, .micro = -99, .fill = 1 } },
+    };
+    edit_cmd_t w = { .type = CMD_STEP_WRITE, .a = 1, .n = 2, .p = batch };
+    uint32_t reads0 = g_stub.read_step_calls, writes0 = g_stub.write_step_calls;
+    CHECK(state_apply(&w));
+    check_ll("整批 read_step ×n", g_stub.read_step_calls - reads0, 2);
+    check_ll("整批 write_step ×n", g_stub.write_step_calls - writes0, 2);
+    const sloop_step_t *a = &g_stub.step[1][5], *b = &g_stub.step[1][20];
+    check_ll("步 5 n", a->n, 2);
+    check_ll("步 5 note0", a->note[0], 60);
+    check_ll("步 5 note1", a->note[1], 64);
+    check_ll("步 5 vel", a->vel, 96);
+    check_ll("步 5 time=NOTE", a->time, 0);
+    check_ll("步 5 flags", a->flags, 1);
+    check_ll("步 5 lvl", a->lvl, 0x09);
+    check_ll("步 5 rat", a->rat, 0x06);
+    check_ll("步 5 micro 保留", a->micro, -7);
+    check_ll("步 5 fill 保留", a->fill, 3);
+    check_ll("步 20 n", b->n, 1);
+    check_ll("步 20 note0", b->note[0], 67);
+    check_ll("步 20 note1", b->note[1], 9);
+    check_ll("步 20 vel", b->vel, 110);
+    check_ll("步 20 flags &= 3", b->flags, 3);
+    check_ll("步 20 micro 保留", b->micro, 12);
+    check_ll("步 20 fill 保留", b->fill, 1);
+    CHECK(memcmp(&g_stub.step[1][6], &neighbor, sizeof(neighbor)) == 0);
+    CHECK(memcmp(&g_stub.step[2][5], &neighbor, sizeof(neighbor)) == 0);
+    state_get_copy(&s);
+    check_ll("seq_status = OK", s.seq_status, SEQ_STATUS_OK);
+    check_ll("同拍投影（窗口列 5）", s.core.step[1][5].n, 2);
+    check_ll("同拍投影 note", s.core.step[1][5].note[1], 64);
+    check_ll("LOCAL 下 edit_rejected=0", s.edit_rejected, 0);
+}
+
+/* ⑬ STEP_WRITE 的守卫与 TOGGLE_STEP 同序：轨 / 载荷 / 条数 / 步号越界 ⇒ INVALID；整批字段校验（n ≤ 4、time ≤ 2、idx 不重复）
+ * 任一条不过 ⇒ **整批不写**（合法的那几条也不写、连读都不读）；冻结 ⇒ FROZEN（不读不写）。 */
+static void case_step_write_rejects_whole_batch(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    sloop_step_batch_t batch[3];
+    const sloop_step_t empty = g_stub.step[1][5], next = g_stub.step[1][6];
+
+    /* 前两条合法、第三条 n=5 ⇒ 整批拒绝，步 5 / 步 6 不变 */
+    batch[0] = (sloop_step_batch_t){ .idx = 5, .step = { .n = 1, .note = {60}, .time = 0, .vel = 96 } };
+    batch[1] = (sloop_step_batch_t){ .idx = 6, .step = { .n = 1, .note = {64}, .time = 0, .vel = 96 } };
+    batch[2] = (sloop_step_batch_t){ .idx = 7, .step = { .n = 5, .note = {60, 61, 62, 63}, .time = 0, .vel = 96 } };
+    edit_cmd_t w = { .type = CMD_STEP_WRITE, .a = 1, .n = 3, .p = batch };
+    CHECK(state_apply(&w));
+    state_get_copy(&s);
+    check_ll("n=5 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    check_ll("整批不写", g_stub.write_step_calls, 0);
+    check_ll("整批不读", g_stub.read_step_calls, 0);
+    CHECK(memcmp(&g_stub.step[1][5], &empty, sizeof(empty)) == 0);
+    CHECK(memcmp(&g_stub.step[1][6], &next, sizeof(next)) == 0);
+
+    /* time 越界 / idx 越界 / idx 重复：各一种，同样整批不写 */
+    batch[2] = (sloop_step_batch_t){ .idx = 7, .step = { .n = 1, .note = {60}, .time = 3, .vel = 96 } };
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("time=3 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    batch[2] = (sloop_step_batch_t){ .idx = 64, .step = { .n = 1, .note = {60}, .time = 0, .vel = 96 } };
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("idx=64 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    batch[2] = (sloop_step_batch_t){ .idx = 5, .step = { .n = 1, .note = {60}, .time = 2, .vel = 96 } };
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("idx 重复 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    /* 鼓轨 / 空载荷 / 条数 0 或超 64 */
+    w.a = 3;
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("鼓轨 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    w.a = 1;
+    w.p = NULL;
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("p=NULL ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    w.p = batch;
+    w.n = 0;
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("n=0 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    w.n = 65;
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("n=65 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    check_ll("非法载荷不读不写", g_stub.read_step_calls + g_stub.write_step_calls, 0);
+
+    /* 范围合法 + 冻结 ⇒ FROZEN（不读不写） */
+    w.n = 1;
+    batch[0] = (sloop_step_batch_t){ .idx = 5, .step = { .n = 1, .note = {60}, .time = 0, .vel = 96 } };
+    g_stub.seq_frozen = true;
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("冻结 ⇒ FROZEN", s.seq_status, SEQ_STATUS_FROZEN);
+    check_ll("冻结不读", g_stub.read_step_calls, 0);
+    check_ll("冻结不写", g_stub.write_step_calls, 0);
+    CHECK(memcmp(&g_stub.step[1][5], &empty, sizeof(empty)) == 0);
+
+    /* 冻结范围非法的条目先报 INVALID（与 TOGGLE_STEP 同序：越界先于冻结） */
+    batch[0].step.n = 5;
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("越界先于冻结", s.seq_status, SEQ_STATUS_INVALID);
+}
+
+/* ⑭ COMPANION 下 STEP_WRITE 被执行端接管：载荷指针 / 轨号 / 条数原样交给执行端（整批，不拆条），seq_status = OK，
+ * 本地引擎不写；执行端回 false ⇒ 拒绝（回 false、edit_rejected、本地不写）。 */
+static void case_companion_step_write_taken_over(void)
+{
+    static sloop_step_batch_t batch[2];
+    app_state_t s;
+
+    stub_engine_reset();
+    state_init();
+    state_set_executor(exec_stub, NULL);
+    g_exec.accept = true;
+    g_exec.calls = 0;
+    state_set_mode(APP_MODE_COMPANION);
+
+    batch[0] = (sloop_step_batch_t){ .idx = 5, .step = { .n = 1, .note = {60}, .time = 0, .vel = 96 } };
+    batch[1] = (sloop_step_batch_t){ .idx = 9, .step = { .n = 2, .note = {62, 65}, .time = 1 } };
+    edit_cmd_t w = { .type = CMD_STEP_WRITE, .a = 2, .n = 2, .p = batch };
+    CHECK(state_apply(&w));
+    check_ll("执行端调用 ×1（整批不拆）", g_exec.calls, 1);
+    check_ll("type 原样", g_exec.last.type, CMD_STEP_WRITE);
+    check_ll("a = 轨", g_exec.last.a, 2);
+    check_ll("n = 条数", g_exec.last.n, 2);
+    CHECK(g_exec.last.p == batch);
+    state_get_copy(&s);
+    check_ll("被接管 ⇒ seq_status = OK", s.seq_status, SEQ_STATUS_OK);
+    check_ll("edit_rejected=0", s.edit_rejected, 0);
+    check_ll("本地步不写", g_stub.write_step_calls, 0);
+    check_ll("本地步不读", g_stub.read_step_calls, 0);
+
+    g_exec.accept = false;
+    CHECK(!state_apply(&w));
+    state_get_copy(&s);
+    check_ll("拒绝：edit_rejected=1", s.edit_rejected, 1);
+    check_ll("拒绝类型", s.edit_rejected_type, CMD_STEP_WRITE);
+    check_ll("拒绝后本地仍不写", g_stub.write_step_calls, 0);
+    state_set_mode(APP_MODE_LOCAL);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -3643,6 +3812,10 @@ int main(void)
     run("5D-1a：state_apply_local_based 联动下恒拒绝（执行端不咨询、本地不写）、LOCAL 同 state_apply",
         case_companion_local_based_rejected);
     run("5D-1a：LOCAL 下 SEQ_STORE/SEQ_SEND 无动作且音序命令永不调执行端", case_local_seq_commands_never_call_executor);
+    run("STEP_WRITE 整步写：整批落引擎、保留 micro/fill、同拍投影", case_step_write_batch);
+    run("STEP_WRITE：任一条非法整批不写、冻结 FROZEN、越界先于冻结", case_step_write_rejects_whole_batch);
+    run("5D-1b：COMPANION 下 STEP_WRITE 整批交给执行端 ⇒ seq_status=OK、本地不写；回 false 即拒绝",
+        case_companion_step_write_taken_over);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
