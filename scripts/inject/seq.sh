@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# seq.sh — Sequencer 页注入（5D-1a Task 5，page_seq.c；**需要 FM-1 已接**，否则入口即报错退出）
+#   ⓪ 前提：FM-1 link=ready proto=12；入口归一 LOCAL + 停走带；Tab5 入口快照（页 / 选中轨 / autosave / LIVEHASH）；
+#      **写前步级捕获** `build/verify/fm1-orig-<时间戳>.txt`（FM1 STEPDUMP 0..3 四轨 64 步 + micro/fill/锁 + TRACKDUMP·
+#      TRACKMIX ×4 + GET scope1×50 · scope0×71，逐条带时间戳）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0 后重拍基线
+#   ① 页结构与池：`UI MEM page id=20 title=SEQ est=1536`、delta ≤ est、build_ms ≤100；SYNTH→SEQ 与 SEQ→FILE（最紧）
+#      的构建日志 `池剩余 ≥ 4,096`；热身后 SEQ↔PRESETS 10 次往返 pool_free 首末差 ≤128B
+#   ② LOCAL 鼓格（真值 `SEQ DSTEP`）：表头 / lane 名 / 键盘 ←→↑↓ 环绕、点格、拖画（`UI DRAG … hold=450`）、力度四档、
+#      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
+#   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、
+#      coalesced +0；micro / fill 经 `SEQ APPLY` 立即下发；PLAY/STOP ⇒ `SYNC LIVE playing` 跟随（LIVE op 1）；旧 STEP 页 TAP 仍被拒
+#   ④ Store：点格只进草稿（不入队、FM-1 不变、`SYNC DRAFT` = 新值）⇒ SEND ⇒ 正好 64 条 ⇒ FM-1 == 草稿；
+#      Store→Live 对话框：模态、CANCEL（触摸 + 键盘）、DISCARD、SEND ALL
+#   ⑤ 拒绝：`SEQ APPLY STEPEDIT … SPAN`（执行端未映射）⇒ applied=0、不入队、Sound 提示行 `NOT AVAILABLE IN COMPANION`
+#   ⑥ 截屏：seq default / drum-grid / store-draft / dialog / sound-rejected + 像素探针
+#   ⑦ 还原：FM-1 鼓轨经执行端 `fm1_restore_steps` 逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、Now/Late 回 Now；
+#      本地鼓轨 64 步 + LEN 写回并逐字核对；选中轨 / 页 / autosave 回入口；runner 级 LIVEHASH 入口==出口
+# 用法: bash scripts/inject/seq.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
+#
+# 硬规则（spec §5）：写 FM-1 前先捕获；脚本崩溃后先按 fm1-orig-<时间戳>.txt 还原再允许任何重跑。try/finally 对断言
+#   未过 / InjectError / 截屏复位重跑都先还原 FM-1；截屏复位后 Tab5 入口快照作废（主循环重跑重拍）。LIVE op 只用 1（PLAY/STOP）。
+# 断言与截屏都在 scripts/inject/inject.py 的 run_seq 里；本脚本只是入口。
+# 产物：$SLOOP_TAB5_PROJECT/build/verify/fm1-orig-<时间戳>.txt、inject-seq-<时间戳>.log + PNG
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../env.sh
+. "$SCRIPT_DIR/../env.sh"
+
+PORT="${1:-}"
+if [ -z "$PORT" ]; then
+    PORT="$(detect_port)" || die "未检测到串口设备。请插入 Tab5（USB-C），或显式传入 PORT"
+fi
+
+exec python3 "$SCRIPT_DIR/inject.py" --scenario seq --port "$PORT"
