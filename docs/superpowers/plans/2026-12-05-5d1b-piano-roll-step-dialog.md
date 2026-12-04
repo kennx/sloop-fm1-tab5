@@ -85,15 +85,15 @@ bool seq_notes_transpose(seq_notes_t *ns, const uint16_t *keys, uint16_t nkeys, 
 
 ### Task 2：`CMD_STEP_WRITE` 整步写（两执行端）
 
-**Files:** `firmware/components/sloop_state/include/sloop_state.h`（枚举末尾追加 `CMD_STEP_WRITE`）、`sloop_state/src/cmd.c`（`cmd_step_write`、`cmd_seq_taken_over`）、`firmware/components/fm1_sync/src/fm1_sync.c`（`fm1_sync_is_step_cmd`、新 `fm1_sync_step_write_xlate`）、`firmware/main/main.c`（`exec_step_edit` / `step_cmd_track`）、`firmware/main/console.c`（`SEQ APPLY STEPWRITE`）、host：`sloop_state/test/*`、`fm1_sync/test/fm1_sync_test.c`。
+**Files:** `firmware/components/sloop_state/include/sloop_state.h`（枚举末尾追加 `CMD_STEP_WRITE`）、`sloop_state/src/cmd.c`（`cmd_step_write`、`cmd_seq_taken_over`）、`firmware/components/fm1_sync/src/fm1_sync.c`（`fm1_sync_is_step_cmd`、新 `fm1_sync_step_write_requests`）、`firmware/main/main.c`（`exec_step_edit` / `step_cmd_track`）、`firmware/main/console.c`（`SEQ APPLY STEPWRITE`）、host：`sloop_state/test/*`、`fm1_sync/test/fm1_sync_test.c`。
 
 **Interfaces:**
-- 命令载荷：`a = track(0..2)、b = step(0..63)、p = &sloop_step_t`；只用 `n / note[4] / time / flags / vel / lvl / rat`，`micro / fill` 字段忽略。
-- `bool fm1_sync_step_write_xlate(const edit_cmd_t *cmd, sync_req_t *out, edp_step_t *payload);` ⇒ `SYNC_REQ_STEP{scope=track, id=step, flags=SYNC_REQ_WRITE, payload}`。
+- 命令载荷（**整批**，一个手势的所有变化步一次提交，才可能整组预检）：`a = track(0..2)、n = 条数(1..64)、p = &sloop_step_batch_t[n]`，`typedef struct { uint8_t idx; sloop_step_t step; } sloop_step_batch_t;`（定义在 `sloop_state.h`）；只用 `n / note[4] / time / flags / vel / lvl / rat`，`micro / fill` 字段忽略。条目按 idx 升序、idx 不重复。
+- `size_t fm1_sync_step_write_requests(const edit_cmd_t *cmd, sync_req_t *out, edp_step_t *payloads, size_t max);` ⇒ 每条 `SYNC_REQ_STEP{scope=track, id=idx, flags=SYNC_REQ_WRITE, payload=&payloads[i]}`，返回条数（非法 ⇒ 0）。
 
-- [ ] LOCAL：`cmd_step_write` 的守卫与 `cmd_toggle_step`（`cmd.c:94-125`）一致（越界 ⇒ `INVALID`、`sloop_seq_frozen()` ⇒ `FROZEN`）；校验 `n ≤ 4`、`time ≤ 2`、`flags &= 3`；`sloop_core_read_step` 取当前步，**保留其 micro / fill**，覆盖其余字段后 `sloop_core_write_step`；成功 ⇒ `state_seq_result(ESP_OK)`。
+- [ ] LOCAL：`cmd_step_write` 的守卫与 `cmd_toggle_step`（`cmd.c:94-125`）一致（越界 ⇒ `INVALID`、`sloop_seq_frozen()` ⇒ `FROZEN`）；先整批校验（`n ≤ 4`、`time ≤ 2`、`flags &= 3`、idx < 64 且不重复），任一条非法 ⇒ 整批不写；然后逐条 `sloop_core_read_step` 取当前步，**保留其 micro / fill**，覆盖其余字段后 `sloop_core_write_step`；成功 ⇒ `state_seq_result(ESP_OK)`。
 - [ ] `cmd_seq_taken_over` 加入 `CMD_STEP_WRITE`（COMPANION 接管 ⇒ `seq_status=OK`）。
-- [ ] main.c：`step_cmd_track` 对 `CMD_STEP_WRITE` 取 `cmd->a`；`exec_step_edit` 开头分支：`CMD_STEP_WRITE` ⇒ 不读设备步，`fm1_sync_step_write_xlate` 后与现路径同（Late ⇒ `fm1_state_task_draft_put`；否则入队 + `fm1_state_task_steps_mutate(feedback_optimistic)`）。
+- [ ] main.c：`step_cmd_track` 对 `CMD_STEP_WRITE` 取 `cmd->a`；`exec_step_edit` 开头分支：`CMD_STEP_WRITE` ⇒ 不读设备步，`fm1_sync_step_write_requests` 到 PSRAM 静态载荷数组后与现路径同（Late ⇒ 逐条 `fm1_state_task_draft_put`；否则**一组**入队 + `fm1_state_task_steps_mutate(feedback_bulk, &n)`），整组被拒 ⇒ 草稿与步数据都不动。
 - [ ] console：`SEQ APPLY STEPWRITE <track> <step> <n> <n1> <n2> <n3> <n4> <time> <flags> <vel>`，回显 `SEQ APPLY STEPWRITE applied= seq= mode= late= drafts=`。
 - [ ] host（先失败再过）：state-test —— 写 `n=2 note{60,64} NOTE` 后读回一致且 micro/fill 保持原值；`n=5` ⇒ 拒绝、步不变；冻结 ⇒ `FROZEN`。fm1-sync-test —— xlate 字段（scope/id/WRITE/payload 逐字段、`flags & 3`）；Now 下 3 条整步写一组入队、顺序与条数不变；Late 下只进草稿。
 - [ ] Verify（设备 LOCAL）：`SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 0 0 96` ⇒ `ENG STEP 1 5` 读到 `n=1 note=60 time=NOTE`；写入前存值后还原。
@@ -156,7 +156,7 @@ bool seq_notes_transpose(seq_notes_t *ns, const uint16_t *keys, uint16_t nkeys, 
 
 **工具态（页内静态，不持久化）：** `s_sel_mode`（SEL）、`s_sel[128][8]`（PSRAM 位图，key = 音高×64+起点）、`s_new_len ∈ {1,2,3,4,6,8,16}`（♪，默认 1；点中已有音后记住其长度）、`s_quant ∈ {0,2,4,8,16}`（Q，0 = 关）、`s_show_tie`（TIE）、`s_rh`、光标 `s_sel_step` × `s_sel_pitch`（默认 60）。第二行按钮：`SEL`(64) `DEL`(64) `♪ n`(72) `Q`(64) `TIE`(64) `R−`(56) `R+`(56) `STEP n`(96)；鼓轨只显示 `STEP n`。提示文案区移到第二行右侧（x ≥ 960）。
 
-**手势（`seq_notes` 操作 ⇒ `seq_notes_encode` ⇒ 对 `changed` 的每一位 `state_apply(CMD_STEP_WRITE)`；`SEQ_NOTES_ERR_MAX4` ⇒ 提示 `MAX 4 NOTES PER STEP`、不改状态）：**
+**手势（`seq_notes` 操作 ⇒ `seq_notes_encode` ⇒ 变化步打包成**一条** `CMD_STEP_WRITE`（`a=track, n=变化数, p=批量数组`）`state_apply`；`SEQ_NOTES_ERR_MAX4` ⇒ 提示 `MAX 4 NOTES PER STEP`、不改状态）：**
 
 - [ ] 非选择态：点空格 ⇒ `toggle(step, pitch, 上次命中音长或 ♪)` 并把光标移到该步；点音 ⇒ `toggle`（删除整音）；拖音身 ⇒ 移动预览，松手 `place([key], 1, dstep, dpitch, false)`；拖右缘 ⇒ `set_length` 到松手列；len>1 拖左缘 ⇒ 起点改、终点不变（经 `toggle` 删后以新起点 `toggle` 加，长度不变）；长按空格 ⇒ 立即框选；拖键列 / 表头 ⇒ 平移。
 - [ ] 选择态（SEL 开）：点音 ⇒ 切换选择；点空格 ⇒ 清选择；从选中的音拖 ⇒ `place(sel, …, false)` 群移；从未选中的音拖 ⇒ 先加入选择再群移；长按选中的音 ⇒ `copy=true`；空格拖动 ⇒ 框选（矩形与音条相交即选）；`DEL` ⇒ `delete(sel)`；`Q` 非 0 时点 `Q` ⇒ `quantize(sel 或全部)`。
@@ -203,5 +203,5 @@ bool seq_notes_transpose(seq_notes_t *ns, const uint16_t *keys, uint16_t nkeys, 
 ## Self-Review 检查点
 
 - 规格覆盖：卷帘（Task 4/6）、步编辑对话框（Task 8）、八度 DI-53（Task 7）、transport/section/chain/song 映射（Task 5）、退役 STEP + `step_edit.sh` 迁移（Task 3/9）、RELOAD 后 SEND 确认（Task 5）——均有任务。
-- 依赖顺序：Task 1 → 2 → 3（预算）→ 4 → 5（op 8 供 Task 6 的 ±12）→ 6 → 7 → 8 → 9 → 10；类型与名字在任务间一致（`seq_notes_*`、`CMD_STEP_WRITE`、`fm1_sync_step_write_xlate`、`SEQ_DLG_*`）。
+- 依赖顺序：Task 1 → 2 → 3（预算）→ 4 → 5（op 8 供 Task 6 的 ±12）→ 6 → 7 → 8 → 9 → 10；类型与名字在任务间一致（`seq_notes_*`、`CMD_STEP_WRITE`、`fm1_sync_step_write_requests`、`SEQ_DLG_*`）。
 - Review Focus 五条各落在 Task 1 / 2 / 6 / 8 的测试里。
