@@ -352,12 +352,19 @@ def check_ui_gesture_helpers() -> None:
     try:
         assert drag_cmd(1108, 611, 300, 400) == "UI DRAG 1108 611 300 400 8", drag_cmd(1108, 611, 300, 400)
         assert drag_cmd(0, 72, 1279, 719, 64) == "UI DRAG 0 72 1279 719 64"
+        # hold（5D-1a Task 3）：>0 才出现在命令行；回显恒带 hold=
+        assert drag_cmd(300, 300, 300, 240, 4, inject.UI_DRAG_HOLD_MS) == "UI DRAG 300 300 300 240 4 450"
         assert inject.ui_lpress_cmd(1108, 611) == "UI LPRESS 1108 611 450"
         assert inject.ui_lpress_cmd(1108, 611, 1) == "UI LPRESS 1108 611 1"
         drag_echo = re.compile(inject.ui_drag_echo(1108, 611, 300, 400), re.MULTILINE)
-        assert drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 ok\nsloop> ")
-        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=301 y2=400 steps=8 ok\nsloop> ")
-        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=9 ok\nsloop> ")
+        assert drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 hold=0 ok\nsloop> ")
+        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 ok\nsloop> ")  # 旧回显
+        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=301 y2=400 steps=8 hold=0 ok\nsloop> ")
+        assert not drag_echo.search("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=9 hold=0 ok\nsloop> ")
+        assert re.search(inject.ui_drag_echo(300, 300, 300, 240, 4, 450),
+                        "UI DRAG x1=300 y1=300 x2=300 y2=240 steps=4 hold=450 ok\nsloop> ")
+        assert not re.search(inject.ui_drag_echo(300, 300, 300, 240, 4, 450),
+                             "UI DRAG x1=300 y1=300 x2=300 y2=240 steps=4 hold=0 ok\nsloop> ")
         assert not drag_echo.search("用法: UI DRAG <x1=0..1279> …\nsloop> ")
         assert not drag_echo.search("UI ERR drag (ESP_ERR_NO_MEM)\nsloop> ")
         lpress_echo = re.compile(inject.ui_lpress_echo(1108, 611, 600), re.MULTILINE)
@@ -366,10 +373,17 @@ def check_ui_gesture_helpers() -> None:
         assert not lpress_echo.search("UI ERR not_started\nsloop> ")
         print("[PASS] UI DRAG/LPRESS: command lines explicit, echoes pinned to firmware text")
 
-        s = GestureSession("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 ok\nsloop> ")
+        s = GestureSession("UI DRAG x1=1108 y1=611 x2=300 y2=400 steps=8 hold=0 ok\nsloop> ")
         inject.ui_drag(s, 1108, 611, 300, 400)
         assert s.cmds == ["UI DRAG 1108 611 300 400 8"] and s.events == [("ok", "UI DRAG (1108,611)→(300,400) ×8")]
         assert s.timeouts[0] == 3.0, s.timeouts  # 8 段：默认超时够用
+        s = GestureSession("UI DRAG x1=300 y1=300 x2=300 y2=240 steps=4 hold=450 ok\nsloop> ")
+        inject.ui_drag(s, 300, 300, 300, 240, 4, hold=450, label="level drag")
+        assert s.cmds == ["UI DRAG 300 300 300 240 4 450"] and s.events == [("ok", "level drag")]
+        assert s.timeouts[0] == 3.0, s.timeouts  # 450ms + 4 段仍在默认超时内
+        s = GestureSession("UI DRAG x1=300 y1=300 x2=300 y2=240 steps=4 hold=3000 ok\nsloop> ")
+        inject.ui_drag(s, 300, 300, 300, 240, 4, hold=3000)
+        assert s.timeouts[0] == 4.04, s.timeouts  # hold/1000 + steps×0.01 + 1
         s = GestureSession("UI LPRESS x=1108 y=611 ms=600 ok\nsloop> ")
         inject.ui_lpress(s, 1108, 611, 600, label="mode button long press")
         assert s.cmds == ["UI LPRESS 1108 611 600"]
@@ -403,6 +417,13 @@ def check_ui_gesture_helpers() -> None:
                 pass
             else:
                 raise AssertionError(f"out-of-range UI DRAG steps {bad_steps} was sent")
+        for bad_hold in (-1, 3001):
+            try:
+                inject.ui_drag(s, 1108, 611, 300, 400, hold=bad_hold)
+            except inject.InjectError:
+                pass
+            else:
+                raise AssertionError(f"out-of-range UI DRAG hold {bad_hold} was sent")
         for bad_ms in (0, 3001):
             try:
                 inject.ui_lpress(s, 1108, 611, bad_ms)

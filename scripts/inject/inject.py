@@ -2331,6 +2331,8 @@ UI_INJECT_W = 1280
 UI_INJECT_H = 720
 UI_DRAG_MAX_STEPS = 64
 UI_DRAG_DEFAULT_STEPS = 8
+UI_DRAG_MAX_HOLD_MS = 3000
+UI_DRAG_HOLD_MS = 450  # 长按起手再拖（5D-1a Task 3）：≥ LVGL long_press_time 400ms
 UI_LPRESS_MAX_MS = 3000
 UI_LPRESS_DEFAULT_MS = 450  # Sloop Go 的长按阈；LVGL long_press_time 是 400ms
 UI_INJECT_SEG_S = 0.010    # 固件每段 1 个 FreeRTOS 拍（CONFIG_FREERTOS_HZ=100）
@@ -2341,18 +2343,22 @@ def _ui_inject_point(x: int, y: int) -> None:
         raise InjectError(f"注入坐标越界 ({x},{y})：x 0..{UI_INJECT_W - 1}、y 0..{UI_INJECT_H - 1}")
 
 
-def ui_drag_cmd(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS) -> str:
-    """`UI DRAG` 命令行（steps 恒显式给出，回显才可比对）。"""
+def ui_drag_cmd(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
+                hold: int = 0) -> str:
+    """`UI DRAG` 命令行（steps 恒显式给出，回显才可比对；hold > 0 才追加第 6 个参数）。"""
     _ui_inject_point(x1, y1)
     _ui_inject_point(x2, y2)
     if not 1 <= steps <= UI_DRAG_MAX_STEPS:
         raise InjectError(f"UI DRAG steps 越界 {steps}：1..{UI_DRAG_MAX_STEPS}")
-    return f"UI DRAG {x1} {y1} {x2} {y2} {steps}"
+    if not 0 <= hold <= UI_DRAG_MAX_HOLD_MS:
+        raise InjectError(f"UI DRAG hold 越界 {hold}：0..{UI_DRAG_MAX_HOLD_MS}")
+    return f"UI DRAG {x1} {y1} {x2} {y2} {steps}" + (f" {hold}" if hold else "")
 
 
-def ui_drag_echo(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS) -> str:
-    """`UI DRAG` 成功回显的正则（`UI DRAG x1=… y1=… x2=… y2=… steps=N ok`）。"""
-    return rf"UI DRAG x1={x1} y1={y1} x2={x2} y2={y2} steps={steps} ok\b"
+def ui_drag_echo(x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
+                 hold: int = 0) -> str:
+    """`UI DRAG` 成功回显的正则（`UI DRAG x1=… y1=… x2=… y2=… steps=N hold=M ok`）。"""
+    return rf"UI DRAG x1={x1} y1={y1} x2={x2} y2={y2} steps={steps} hold={hold} ok\b"
 
 
 def ui_lpress_cmd(x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS) -> str:
@@ -2367,12 +2373,15 @@ def ui_lpress_echo(x: int, y: int, ms: int = UI_LPRESS_DEFAULT_MS) -> str:
 
 
 def ui_drag(s: Session, x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
-            label: str = "") -> None:
-    """屏幕坐标拖动：在 (x1,y1) 按下 → 沿直线分 steps 段移动 → 在 (x2,y2) 松手（**物理触摸**
-    那条链）。固件全程持 LVGL 锁（steps × 10ms），故 timeout 随 steps 放宽。回显只有参数；
-    拖动了什么由调用方的 STATE/ENG/SEQ 断言或截屏像素抽检证明。"""
-    s.cmd(ui_drag_cmd(x1, y1, x2, y2, steps), timeout=max(s.timeout, UI_INJECT_SEG_S * steps + 1.0))
-    s.expect(ui_drag_echo(x1, y1, x2, y2, steps), label or f"UI DRAG ({x1},{y1})→({x2},{y2}) ×{steps}")
+            label: str = "", hold: int = 0) -> None:
+    """屏幕坐标拖动：在 (x1,y1) 按下 →（hold ms ≥ 400：同点再读一次 ⇒ LVGL LONG_PRESSED，长按起手
+    的手势）→ 沿直线分 steps 段移动 → 在 (x2,y2) 松手（**物理触摸**那条链）。固件全程持 LVGL 锁
+    （hold + steps × 10ms），故 timeout 随两者放宽。回显只有参数；拖动了什么由调用方的
+    STATE/ENG/SEQ 断言或截屏像素抽检证明。"""
+    s.cmd(ui_drag_cmd(x1, y1, x2, y2, steps, hold),
+          timeout=max(s.timeout, UI_INJECT_SEG_S * steps + hold / 1000.0 + 1.0))
+    s.expect(ui_drag_echo(x1, y1, x2, y2, steps, hold),
+             label or f"UI DRAG ({x1},{y1})→({x2},{y2}) ×{steps}" + (f" hold {hold}ms" if hold else ""))
     time.sleep(UI_TICK_S)  # 页面重画由下一拍 update 落地
 
 
