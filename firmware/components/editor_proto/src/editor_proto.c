@@ -376,3 +376,380 @@ uint32_t edp_u35_dec(const uint8_t in[5])
     }
     return v;
 }
+
+/* ---- 5D-0：步 / 锁 / 微调 / 填充 / 备份（editor.c ed_step_out / ed_step_in / ED_DRUM_STEP / ED_LOCK_* / ED_MICRO_* /
+ * ED_FILL_* / ed_backup）。回复里的下标、轨号、rc、cond 都是设备已钳位的值，照原值换算 */
+
+bool edp_step_parse(const edp_frame_t *reply, edp_step_t *out)
+{ /* [track,] idx, n, note0..3, time, flags, vel, lvl, hi, rat：hi 位 0 = lvl 位 7，位 1 = rat 位 7 */
+    edp_step_t s;
+    const uint8_t *a;
+    size_t off;
+
+    if (!reply || !out) {
+        return false;
+    }
+    if (reply->cmd == EDP_CMD_TRACK_STEP) {
+        off = 1;
+    } else if (reply->cmd != EDP_CMD_STEP_GET && reply->cmd != EDP_CMD_STEP_SET) {
+        return false;
+    } else {
+        off = 0;
+    }
+    if (reply->argc < off + 12u) {
+        return false;
+    }
+    a = reply->args;
+    s.cmd = reply->cmd;
+    s.has_track = off != 0;
+    s.track = off ? a[0] : 0u;
+    s.idx = a[off];
+    s.n = a[off + 1u];
+    memcpy(s.note, a + off + 2u, 4);
+    s.time = a[off + 6u];
+    s.flags = a[off + 7u];
+    s.vel = a[off + 8u];
+    s.lvl = (uint8_t)((a[off + 9u] & 0x7Fu) | ((a[off + 10u] & 1u) << 7));
+    s.rat = (uint8_t)((a[off + 11u] & 0x7Fu) | (((a[off + 10u] >> 1) & 1u) << 7));
+    *out = s;
+    return true;
+}
+
+bool edp_drum_step_parse(const edp_frame_t *reply, edp_drum_step_t *out)
+{ /* idx, on（3 × 7 位，共 16 位）, lvl（5）, rat（5） */
+    edp_drum_step_t d;
+    const uint8_t *a;
+
+    if (!reply || !out || reply->cmd != EDP_CMD_DRUM_STEP || reply->argc < 14u) {
+        return false;
+    }
+    a = reply->args;
+    d.idx = a[0];
+    d.on = (uint16_t)((uint32_t)a[1] | (uint32_t)a[2] << 7 | (uint32_t)(a[3] & 3u) << 14);
+    d.lvl = edp_u35_dec(a + 4);
+    d.rat = edp_u35_dec(a + 9);
+    *out = d;
+    return true;
+}
+
+uint8_t edp_drum_lvl(const edp_drum_step_t *step, uint8_t lane)
+{
+    return (uint8_t)((step->lvl >> (2u * (lane & 15u))) & 3u);
+}
+
+uint8_t edp_drum_rat(const edp_drum_step_t *step, uint8_t lane)
+{
+    return (uint8_t)((step->rat >> (2u * (lane & 15u))) & 3u);
+}
+
+bool edp_lock_parse(const edp_frame_t *reply, edp_lock_t *out)
+{ /* LOCK_GET：track, n, n × (step, param, v14)；LOCK_SET：track, step, param, rc, has, v14 */
+    edp_lock_t l;
+    const uint8_t *a;
+    size_t i;
+
+    if (!reply || !out || (reply->cmd != EDP_CMD_LOCK_GET && reply->cmd != EDP_CMD_LOCK_SET)) {
+        return false;
+    }
+    memset(&l, 0, sizeof l);
+    l.cmd = reply->cmd;
+    a = reply->args;
+    if (reply->cmd == EDP_CMD_LOCK_GET) {
+        if (reply->argc < 2u || a[1] > EDP_NLOCK_MAX) {
+            return false;
+        }
+        l.track = a[0];
+        l.n = a[1];
+        if (reply->argc < 2u + 4u * l.n) {
+            return false;
+        }
+        for (i = 0; i < l.n; i++) {
+            l.lock[i].step = a[2u + 4u * i];
+            l.lock[i].param = a[3u + 4u * i];
+            l.lock[i].val = edp_v14_dec(a[4u + 4u * i], a[5u + 4u * i]);
+        }
+    } else {                                              /* track, step, param, rc, has, v14 = 7 字节 */
+        if (reply->argc < 7u) {
+            return false;
+        }
+        l.track = a[0];
+        l.step = a[1];
+        l.param = a[2];
+        l.rc = a[3];
+        l.has = a[4] != 0u;
+        l.val = edp_v14_dec(a[5], a[6]);
+    }
+    *out = l;
+    return true;
+}
+
+bool edp_micro_parse(const edp_frame_t *reply, edp_micro_t *out)
+{ /* MICRO_GET：track, NSTEP × (nudge + 64)；MICRO_SET：track, step, nudge + 64 */
+    edp_micro_t m;
+    size_t i;
+
+    if (!reply || !out || (reply->cmd != EDP_CMD_MICRO_GET && reply->cmd != EDP_CMD_MICRO_SET)) {
+        return false;
+    }
+    memset(&m, 0, sizeof m);
+    m.cmd = reply->cmd;
+    if (reply->cmd == EDP_CMD_MICRO_GET) {
+        if (reply->argc < 1u + EDP_NSTEP_MAX) {
+            return false;
+        }
+        m.track = reply->args[0];
+        for (i = 0; i < EDP_NSTEP_MAX; i++) {
+            m.all[i] = (int8_t)(reply->args[1u + i] - 64);
+        }
+    } else {
+        if (reply->argc < 3u) {
+            return false;
+        }
+        m.track = reply->args[0];
+        m.step = reply->args[1];
+        m.nudge = (int8_t)(reply->args[2] - 64);
+    }
+    *out = m;
+    return true;
+}
+
+bool edp_fill_parse(const edp_frame_t *reply, edp_fill_t *out)
+{ /* FILL_GET：track, pack7(16 字节 = 19)；FILL_SET：track, step, cond */
+    edp_fill_t f;
+    static const size_t wire = EDP_FILL_BYTES + (EDP_FILL_BYTES + 6u) / 7u;
+
+    if (!reply || !out || (reply->cmd != EDP_CMD_FILL_GET && reply->cmd != EDP_CMD_FILL_SET)) {
+        return false;
+    }
+    memset(&f, 0, sizeof f);
+    f.cmd = reply->cmd;
+    if (reply->cmd == EDP_CMD_FILL_GET) {
+        if (reply->argc < 1u + wire || edp_pack7_unpack(reply->args + 1, wire, f.raw, EDP_FILL_BYTES) != EDP_FILL_BYTES) {
+            return false;
+        }
+        f.track = reply->args[0];
+    } else {
+        if (reply->argc < 3u) {
+            return false;
+        }
+        f.track = reply->args[0];
+        f.step = reply->args[1];
+        f.cond = reply->args[2];
+    }
+    *out = f;
+    return true;
+}
+
+uint8_t edp_fill_cond(const edp_fill_t *fill, uint8_t step)
+{
+    return (uint8_t)((fill->raw[(step & (EDP_NSTEP_MAX - 1u)) / 4u] >> (2u * (step % 4u))) & 3u);
+}
+
+bool edp_bk_parse(const edp_frame_t *reply, edp_bk_t *out)
+{ /* BK_LIST：rc, count, count × (id, len u35, crc u35)；BK_GET：id, rc, off u35, count 2×7, pack7；BK_PUT：op, id, rc */
+    edp_bk_t b;
+    const uint8_t *a;
+    size_t i;
+
+    if (!reply || !out) {
+        return false;
+    }
+    memset(&b, 0, sizeof b);
+    b.cmd = reply->cmd;
+    a = reply->args;
+    switch (reply->cmd) {
+    case EDP_CMD_BK_LIST:
+        if (reply->argc < 2u || a[1] > EDP_BK_OBJ_MAX) {
+            return false;
+        }
+        b.list.rc = a[0];
+        b.list.count = a[1];
+        if (reply->argc < 2u + 11u * b.list.count) {
+            return false;
+        }
+        for (i = 0; i < b.list.count; i++) {
+            b.list.obj[i].id = a[2u + 11u * i];
+            b.list.obj[i].len = edp_u35_dec(a + 3u + 11u * i);
+            b.list.obj[i].crc = edp_u35_dec(a + 8u + 11u * i);
+        }
+        break;
+    case EDP_CMD_BK_GET:
+        if (reply->argc < 9u) {
+            return false;
+        }
+        b.get.id = a[0];
+        b.get.rc = a[1];
+        b.get.off = edp_u35_dec(a + 2);
+        if (b.get.rc == 0u) {                              /* rc ≠ 0：设备把 count 发 0、不带数据 */
+            uint16_t count = (uint16_t)((uint32_t)a[7] | (uint32_t)a[8] << 7);
+            size_t wire;
+
+            if (count > EDP_BK_CHUNK_MAX) {
+                return false;
+            }
+            wire = count + (count + 6u) / 7u;
+            if (reply->argc < 9u + wire) {
+                return false;
+            }
+            b.get.count = count;
+            b.get.data_len = edp_pack7_unpack(a + 9, wire, b.get.data, sizeof b.get.data);
+        }
+        break;
+    case EDP_CMD_BK_PUT:
+        if (reply->argc < 3u) {
+            return false;
+        }
+        b.put.op = a[0];
+        b.put.id = a[1];
+        b.put.rc = a[2];
+        break;
+    default:
+        return false;
+    }
+    *out = b;
+    return true;
+}
+
+bool edp_bk_song_decode(const uint8_t *data, size_t len, edp_bk_song_t *out)
+{ /* arr_config_t：count, loop, 2 保留, 16 × {section, bars}（project.c：偏移 48、长 36） */
+    edp_bk_song_t s;
+    const uint8_t *a;
+    size_t i;
+
+    if (!data || !out || len < EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE) {
+        return false;
+    }
+    a = data + EDP_BK_SONG_OFF;
+    s.count = a[0];
+    s.loop = a[1];
+    for (i = 0; i < EDP_ARR_STEPS; i++) {
+        s.entry[i].scene = a[4u + 2u * i];
+        s.entry[i].bars = a[5u + 2u * i];
+    }
+    *out = s;
+    return true;
+}
+
+void edp_bk_song_encode(uint8_t out[EDP_BK_SONG_SIZE], const edp_bk_song_t *song)
+{
+    size_t i;
+
+    out[0] = song->count;
+    out[1] = song->loop;
+    out[2] = 0;
+    out[3] = 0;
+    for (i = 0; i < EDP_ARR_STEPS; i++) {
+        out[4u + 2u * i] = song->entry[i].scene;
+        out[5u + 2u * i] = song->entry[i].bars;
+    }
+}
+
+/* ---- 5D-0 请求参数：上游 ed_step_in 对 n / note / time / flags / vel 的钳位与掩码在构造侧先做好 */
+
+size_t edp_step_args(const edp_step_t *step, bool with_ext, uint8_t out[13])
+{
+    uint8_t hi = 0;
+    size_t i, n = 9;
+
+    if (!step || !out) {
+        return 0;
+    }
+    out[0] = step->idx;
+    out[1] = step->n > 4u ? 4u : step->n;
+    for (i = 0; i < 4u; i++) {
+        out[2u + i] = step->note[i] & 0x7Fu;
+    }
+    out[6] = step->time > EDP_ST_REST ? EDP_ST_REST : step->time;
+    out[7] = step->flags & (EDP_SF_ACCENT | EDP_SF_SLIDE);
+    out[8] = step->vel & 0x7Fu;
+    if (with_ext) {
+        hi = (uint8_t)(((step->lvl >> 7) & 1u) | (((step->rat >> 7) & 1u) << 1));
+        out[9] = step->lvl & 0x7Fu;
+        out[10] = hi;
+        out[11] = step->rat & 0x7Fu;
+        n = 12;
+    }
+    return n;
+}
+
+void edp_drum_step_args(const edp_drum_step_t *step, uint8_t out[14])
+{
+    out[0] = step->idx;
+    out[1] = (uint8_t)(step->on & 0x7Fu);
+    out[2] = (uint8_t)((step->on >> 7) & 0x7Fu);
+    out[3] = (uint8_t)((step->on >> 14) & 3u);
+    edp_u35_enc(step->lvl, out + 4);
+    edp_u35_enc(step->rat, out + 9);
+}
+
+size_t edp_lock_args(uint8_t track, uint8_t step, uint8_t param, bool has_value, int16_t value, uint8_t out[5])
+{
+    if (!out) {
+        return 0;
+    }
+    out[0] = track;
+    out[1] = step;
+    out[2] = param;
+    if (has_value) {
+        edp_v14_enc(value, out + 3);
+        return 5;
+    }
+    return 3;
+}
+
+void edp_micro_args(uint8_t track, uint8_t step, int8_t nudge, uint8_t out[3])
+{
+    int32_t v = nudge;
+
+    out[0] = track;
+    out[1] = step;
+    if (v < EDP_MICRO_MIN) v = EDP_MICRO_MIN;
+    if (v > EDP_MICRO_MAX) v = EDP_MICRO_MAX;
+    out[2] = (uint8_t)(v + 64);
+}
+
+void edp_fill_args(uint8_t track, uint8_t step, uint8_t cond, uint8_t out[3])
+{
+    out[0] = track;
+    out[1] = step;
+    out[2] = cond % 3u;
+}
+
+void edp_bk_get_args(uint8_t id, uint32_t off, uint16_t count, uint8_t out[8])
+{
+    out[0] = id;
+    edp_u35_enc(off, out + 1);
+    out[6] = (uint8_t)(count & 0x7Fu);
+    out[7] = (uint8_t)((count >> 7) & 0x7Fu);
+}
+
+void edp_bk_put_begin_args(uint8_t id, uint32_t len, uint32_t crc, uint8_t out[12])
+{
+    out[0] = 0;
+    out[1] = id;
+    edp_u35_enc(len, out + 2);
+    edp_u35_enc(crc, out + 7);
+}
+
+size_t edp_bk_put_data_args(uint8_t id, uint32_t off, const uint8_t *data, size_t n, uint8_t *out, size_t cap)
+{
+    size_t wire;
+
+    if (!data || !out || n > EDP_BK_CHUNK_MAX) {
+        return 0;
+    }
+    wire = edp_pack7_pack(data, n, out + 7, cap > 7u ? cap - 7u : 0u);
+    if (wire == 0u) {
+        return 0;
+    }
+    out[0] = 1;
+    out[1] = id;
+    edp_u35_enc(off, out + 2);
+    return 7u + wire;
+}
+
+void edp_bk_put_end_args(uint8_t op, uint8_t id, uint8_t out[2])
+{
+    out[0] = op;
+    out[1] = id;
+}

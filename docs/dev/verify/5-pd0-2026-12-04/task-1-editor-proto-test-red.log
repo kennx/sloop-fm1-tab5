@@ -1,0 +1,1612 @@
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_step’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:349:5: error: unknown type name ‘edp_step_t’; did you mean ‘edp_dump_t’?
+  349 |     edp_step_t s, keep;
+      |     ^~~~~~~~~~
+      |     edp_dump_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:352:12: error: ‘EDP_ST_TIE’ undeclared (first use in this function)
+  352 |     a[6] = EDP_ST_TIE; a[7] = 3; a[8] = 100;
+      |            ^~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:352:12: note: each undeclared identifier is reported only once for each function it appears in
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:354:18: error: ‘EDP_CMD_STEP_GET’ undeclared (first use in this function); did you mean ‘EDP_CMD_STEP_CHANGED’?
+  354 |     f = mk_frame(EDP_CMD_STEP_GET, a, sizeof a);            /* argc 13 = 12 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~~
+      |                  EDP_CMD_STEP_CHANGED
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:356:12: error: implicit declaration of function ‘edp_step_parse’; did you mean ‘edp_dump_parse’? [-Wimplicit-function-declaration]
+  356 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_GET && s.idx == 17 && !s.has_track && s.track == 0);
+      |            ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:356:38: error: request for member ‘cmd’ in something not a structure or union
+  356 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_GET && s.idx == 17 && !s.has_track && s.track == 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:356:67: error: request for member ‘idx’ in something not a structure or union
+  356 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_GET && s.idx == 17 && !s.has_track && s.track == 0);
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:356:83: error: request for member ‘has_track’ in something not a structure or union
+  356 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_GET && s.idx == 17 && !s.has_track && s.track == 0);
+      |                                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:356:98: error: request for member ‘track’ in something not a structure or union
+  356 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_GET && s.idx == 17 && !s.has_track && s.track == 0);
+      |                                                                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:357:13: error: request for member ‘n’ in something not a structure or union
+  357 |     ASSERT(s.n == 2 && s.note[0] == 60 && s.note[1] == 64 && s.note[2] == 0 && s.note[3] == 0);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:357:25: error: request for member ‘note’ in something not a structure or union
+  357 |     ASSERT(s.n == 2 && s.note[0] == 60 && s.note[1] == 64 && s.note[2] == 0 && s.note[3] == 0);
+      |                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:357:44: error: request for member ‘note’ in something not a structure or union
+  357 |     ASSERT(s.n == 2 && s.note[0] == 60 && s.note[1] == 64 && s.note[2] == 0 && s.note[3] == 0);
+      |                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:357:63: error: request for member ‘note’ in something not a structure or union
+  357 |     ASSERT(s.n == 2 && s.note[0] == 60 && s.note[1] == 64 && s.note[2] == 0 && s.note[3] == 0);
+      |                                                               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:357:81: error: request for member ‘note’ in something not a structure or union
+  357 |     ASSERT(s.n == 2 && s.note[0] == 60 && s.note[1] == 64 && s.note[2] == 0 && s.note[3] == 0);
+      |                                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:358:13: error: request for member ‘time’ in something not a structure or union
+  358 |     ASSERT(s.time == EDP_ST_TIE && s.flags == 3 && s.vel == 100);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:358:37: error: request for member ‘flags’ in something not a structure or union
+  358 |     ASSERT(s.time == EDP_ST_TIE && s.flags == 3 && s.vel == 100);
+      |                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:358:53: error: request for member ‘vel’ in something not a structure or union
+  358 |     ASSERT(s.time == EDP_ST_TIE && s.flags == 3 && s.vel == 100);
+      |                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:359:13: error: request for member ‘lvl’ in something not a structure or union
+  359 |     ASSERT(s.lvl == 0x85 && s.rat == 0x82);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:359:30: error: request for member ‘rat’ in something not a structure or union
+  359 |     ASSERT(s.lvl == 0x85 && s.rat == 0x82);
+      |                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:362:28: error: ‘EDP_CMD_DRUM_STEP’ undeclared (first use in this function); did you mean ‘EDP_CMD_DUMP’?
+  362 |     f->argc = 12; f->cmd = EDP_CMD_DRUM_STEP; ASSERT(!edp_step_parse(f, &s));                      /* 错 cmd */
+      |                            ^~~~~~~~~~~~~~~~~
+      |                            EDP_CMD_DUMP
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:363:14: error: ‘EDP_CMD_STEP_SET’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  363 |     f->cmd = EDP_CMD_STEP_SET; ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_SET);        /* 写后读回同形 */
+      |              ^~~~~~~~~~~~~~~~
+      |              EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:363:65: error: request for member ‘cmd’ in something not a structure or union
+  363 |     f->cmd = EDP_CMD_STEP_SET; ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_STEP_SET);        /* 写后读回同形 */
+      |                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:366:61: error: ‘EDP_ST_NOTE’ undeclared (first use in this function)
+  366 |     static const uint8_t four[12] = {0, 4, 36, 48, 60, 127, EDP_ST_NOTE, EDP_SF_ACCENT, 127, 0x7F, 3, 0x7F};
+      |                                                             ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:366:74: error: ‘EDP_SF_ACCENT’ undeclared (first use in this function)
+  366 |     static const uint8_t four[12] = {0, 4, 36, 48, 60, 127, EDP_ST_NOTE, EDP_SF_ACCENT, 127, 0x7F, 3, 0x7F};
+      |                                                                          ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:368:38: error: request for member ‘idx’ in something not a structure or union
+  368 |     ASSERT(edp_step_parse(f, &s) && s.idx == 0 && s.n == 4 && s.note[3] == 127 && s.time == EDP_ST_NOTE &&
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:368:52: error: request for member ‘n’ in something not a structure or union
+  368 |     ASSERT(edp_step_parse(f, &s) && s.idx == 0 && s.n == 4 && s.note[3] == 127 && s.time == EDP_ST_NOTE &&
+      |                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:368:64: error: request for member ‘note’ in something not a structure or union
+  368 |     ASSERT(edp_step_parse(f, &s) && s.idx == 0 && s.n == 4 && s.note[3] == 127 && s.time == EDP_ST_NOTE &&
+      |                                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:368:84: error: request for member ‘time’ in something not a structure or union
+  368 |     ASSERT(edp_step_parse(f, &s) && s.idx == 0 && s.n == 4 && s.note[3] == 127 && s.time == EDP_ST_NOTE &&
+      |                                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:369:13: error: request for member ‘flags’ in something not a structure or union
+  369 |            s.flags == EDP_SF_ACCENT && s.vel == 127 && s.lvl == 0xFF && s.rat == 0xFF);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:369:41: error: request for member ‘vel’ in something not a structure or union
+  369 |            s.flags == EDP_SF_ACCENT && s.vel == 127 && s.lvl == 0xFF && s.rat == 0xFF);
+      |                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:369:57: error: request for member ‘lvl’ in something not a structure or union
+  369 |            s.flags == EDP_SF_ACCENT && s.vel == 127 && s.lvl == 0xFF && s.rat == 0xFF);
+      |                                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:369:74: error: request for member ‘rat’ in something not a structure or union
+  369 |            s.flags == EDP_SF_ACCENT && s.vel == 127 && s.lvl == 0xFF && s.rat == 0xFF);
+      |                                                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:371:57: error: ‘EDP_ST_REST’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  371 |     static const uint8_t rest[12] = {63, 0, 0, 0, 0, 0, EDP_ST_REST, 0, 0, 0, 0, 0};
+      |                                                         ^~~~~~~~~~~
+      |                                                         EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:373:38: error: request for member ‘idx’ in something not a structure or union
+  373 |     ASSERT(edp_step_parse(f, &s) && s.idx == 63 && s.n == 0 && s.time == EDP_ST_REST && s.lvl == 0 && s.rat == 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:373:53: error: request for member ‘n’ in something not a structure or union
+  373 |     ASSERT(edp_step_parse(f, &s) && s.idx == 63 && s.n == 0 && s.time == EDP_ST_REST && s.lvl == 0 && s.rat == 0);
+      |                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:373:65: error: request for member ‘time’ in something not a structure or union
+  373 |     ASSERT(edp_step_parse(f, &s) && s.idx == 63 && s.n == 0 && s.time == EDP_ST_REST && s.lvl == 0 && s.rat == 0);
+      |                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:373:90: error: request for member ‘lvl’ in something not a structure or union
+  373 |     ASSERT(edp_step_parse(f, &s) && s.idx == 63 && s.n == 0 && s.time == EDP_ST_REST && s.lvl == 0 && s.rat == 0);
+      |                                                                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:373:104: error: request for member ‘rat’ in something not a structure or union
+  373 |     ASSERT(edp_step_parse(f, &s) && s.idx == 63 && s.n == 0 && s.time == EDP_ST_REST && s.lvl == 0 && s.rat == 0);
+      |                                                                                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:376:38: error: request for member ‘n’ in something not a structure or union
+  376 |     ASSERT(edp_step_parse(f, &s) && s.n == 7 && s.time == 9 && s.flags == 0xFF && s.vel == 127);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:376:50: error: request for member ‘time’ in something not a structure or union
+  376 |     ASSERT(edp_step_parse(f, &s) && s.n == 7 && s.time == 9 && s.flags == 0xFF && s.vel == 127);
+      |                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:376:65: error: request for member ‘flags’ in something not a structure or union
+  376 |     ASSERT(edp_step_parse(f, &s) && s.n == 7 && s.time == 9 && s.flags == 0xFF && s.vel == 127);
+      |                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:376:84: error: request for member ‘vel’ in something not a structure or union
+  376 |     ASSERT(edp_step_parse(f, &s) && s.n == 7 && s.time == 9 && s.flags == 0xFF && s.vel == 127);
+      |                                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_track_step’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:381:49: error: ‘EDP_ST_NOTE’ undeclared (first use in this function)
+  381 |     uint8_t a[13 + 1] = {3, 17, 1, 60, 0, 0, 0, EDP_ST_NOTE, EDP_SF_SLIDE, 110, 0, 0, 0, 9};
+      |                                                 ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:381:62: error: ‘EDP_SF_SLIDE’ undeclared (first use in this function)
+  381 |     uint8_t a[13 + 1] = {3, 17, 1, 60, 0, 0, 0, EDP_ST_NOTE, EDP_SF_SLIDE, 110, 0, 0, 0, 9};
+      |                                                              ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:382:5: error: unknown type name ‘edp_step_t’; did you mean ‘edp_dump_t’?
+  382 |     edp_step_t s;
+      |     ^~~~~~~~~~
+      |     edp_dump_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:383:31: error: ‘EDP_CMD_TRACK_STEP’ undeclared (first use in this function); did you mean ‘EDP_CMD_TRACK_DUMP’?
+  383 |     edp_frame_t *f = mk_frame(EDP_CMD_TRACK_STEP, a, sizeof a);
+      |                               ^~~~~~~~~~~~~~~~~~
+      |                               EDP_CMD_TRACK_DUMP
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:384:38: error: request for member ‘cmd’ in something not a structure or union
+  384 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_TRACK_STEP && s.has_track && s.track == 3 && s.idx == 17);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:384:69: error: request for member ‘has_track’ in something not a structure or union
+  384 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_TRACK_STEP && s.has_track && s.track == 3 && s.idx == 17);
+      |                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:384:84: error: request for member ‘track’ in something not a structure or union
+  384 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_TRACK_STEP && s.has_track && s.track == 3 && s.idx == 17);
+      |                                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:384:100: error: request for member ‘idx’ in something not a structure or union
+  384 |     ASSERT(edp_step_parse(f, &s) && s.cmd == EDP_CMD_TRACK_STEP && s.has_track && s.track == 3 && s.idx == 17);
+      |                                                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:385:13: error: request for member ‘n’ in something not a structure or union
+  385 |     ASSERT(s.n == 1 && s.note[0] == 60 && s.time == EDP_ST_NOTE && s.flags == EDP_SF_SLIDE && s.vel == 110);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:385:25: error: request for member ‘note’ in something not a structure or union
+  385 |     ASSERT(s.n == 1 && s.note[0] == 60 && s.time == EDP_ST_NOTE && s.flags == EDP_SF_SLIDE && s.vel == 110);
+      |                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:385:44: error: request for member ‘time’ in something not a structure or union
+  385 |     ASSERT(s.n == 1 && s.note[0] == 60 && s.time == EDP_ST_NOTE && s.flags == EDP_SF_SLIDE && s.vel == 110);
+      |                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:385:69: error: request for member ‘flags’ in something not a structure or union
+  385 |     ASSERT(s.n == 1 && s.note[0] == 60 && s.time == EDP_ST_NOTE && s.flags == EDP_SF_SLIDE && s.vel == 110);
+      |                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:385:96: error: request for member ‘vel’ in something not a structure or union
+  385 |     ASSERT(s.n == 1 && s.note[0] == 60 && s.time == EDP_ST_NOTE && s.flags == EDP_SF_SLIDE && s.vel == 110);
+      |                                                                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:388:14: error: ‘EDP_CMD_STEP_GET’ undeclared (first use in this function); did you mean ‘EDP_CMD_STEP_CHANGED’?
+  388 |     f->cmd = EDP_CMD_STEP_GET; f->argc = 13;                   /* 同样的字节按 6 读：idx 3、无 track，尾字节多余 */
+      |              ^~~~~~~~~~~~~~~~
+      |              EDP_CMD_STEP_CHANGED
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:389:39: error: request for member ‘has_track’ in something not a structure or union
+  389 |     ASSERT(edp_step_parse(f, &s) && !s.has_track && s.idx == 3 && s.n == 17);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:389:54: error: request for member ‘idx’ in something not a structure or union
+  389 |     ASSERT(edp_step_parse(f, &s) && !s.has_track && s.idx == 3 && s.n == 17);
+      |                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:389:68: error: request for member ‘n’ in something not a structure or union
+  389 |     ASSERT(edp_step_parse(f, &s) && !s.has_track && s.idx == 3 && s.n == 17);
+      |                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_step_args’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:395:5: error: unknown type name ‘edp_step_t’; did you mean ‘edp_dump_t’?
+  395 |     edp_step_t s, back;
+      |     ^~~~~~~~~~
+      |     edp_dump_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:6: error: request for member ‘idx’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:17: error: request for member ‘n’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:26: error: request for member ‘note’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:44: error: request for member ‘note’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:60: error: request for member ‘time’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |                                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:72: error: request for member ‘flags’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |                                                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:399:88: error: request for member ‘vel’ in something not a structure or union
+  399 |     s.idx = 5; s.n = 7; s.note[0] = 0xE0; s.note[1] = 64; s.time = 9; s.flags = 0xFF; s.vel = 0xFF;
+      |                                                                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:400:6: error: request for member ‘lvl’ in something not a structure or union
+  400 |     s.lvl = 0x85; s.rat = 0x82;
+      |      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:400:20: error: request for member ‘rat’ in something not a structure or union
+  400 |     s.lvl = 0x85; s.rat = 0x82;
+      |                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:401:60: error: ‘EDP_ST_REST’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  401 |     static const uint8_t want[12] = {5, 4, 0x60, 64, 0, 0, EDP_ST_REST, 3, 0x7F, 0x05, 0x03, 0x02};
+      |                                                            ^~~~~~~~~~~
+      |                                                            EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:402:16: error: implicit declaration of function ‘edp_step_args’; did you mean ‘test_step_args’? [-Wimplicit-function-declaration]
+  402 |     size_t n = edp_step_args(&s, true, a);
+      |                ^~~~~~~~~~~~~
+      |                test_step_args
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:409:28: error: ‘EDP_CMD_TRACK_STEP’ undeclared (first use in this function); did you mean ‘EDP_CMD_TRACK_DUMP’?
+  409 |     ASSERT(edp_frame_build(EDP_CMD_TRACK_STEP, t, n + 1, raw, sizeof raw) != 0);
+      |                            ^~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:411:16: error: request for member ‘cmd’ in something not a structure or union
+  411 |     ASSERT(back.cmd == EDP_CMD_TRACK_STEP && back.has_track && back.track == 2 && back.idx == 5);
+      |                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:411:50: error: request for member ‘has_track’ in something not a structure or union
+  411 |     ASSERT(back.cmd == EDP_CMD_TRACK_STEP && back.has_track && back.track == 2 && back.idx == 5);
+      |                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:411:68: error: request for member ‘track’ in something not a structure or union
+  411 |     ASSERT(back.cmd == EDP_CMD_TRACK_STEP && back.has_track && back.track == 2 && back.idx == 5);
+      |                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:411:87: error: request for member ‘idx’ in something not a structure or union
+  411 |     ASSERT(back.cmd == EDP_CMD_TRACK_STEP && back.has_track && back.track == 2 && back.idx == 5);
+      |                                                                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:412:16: error: request for member ‘n’ in something not a structure or union
+  412 |     ASSERT(back.n == 4 && back.note[0] == 0x60 && back.note[1] == 64 && back.time == EDP_ST_REST && back.flags == 3);
+      |                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:412:31: error: request for member ‘note’ in something not a structure or union
+  412 |     ASSERT(back.n == 4 && back.note[0] == 0x60 && back.note[1] == 64 && back.time == EDP_ST_REST && back.flags == 3);
+      |                               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:412:55: error: request for member ‘note’ in something not a structure or union
+  412 |     ASSERT(back.n == 4 && back.note[0] == 0x60 && back.note[1] == 64 && back.time == EDP_ST_REST && back.flags == 3);
+      |                                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:412:77: error: request for member ‘time’ in something not a structure or union
+  412 |     ASSERT(back.n == 4 && back.note[0] == 0x60 && back.note[1] == 64 && back.time == EDP_ST_REST && back.flags == 3);
+      |                                                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:412:105: error: request for member ‘flags’ in something not a structure or union
+  412 |     ASSERT(back.n == 4 && back.note[0] == 0x60 && back.note[1] == 64 && back.time == EDP_ST_REST && back.flags == 3);
+      |                                                                                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:413:16: error: request for member ‘vel’ in something not a structure or union
+  413 |     ASSERT(back.vel == 0x7F && back.lvl == 0x85 && back.rat == 0x82);
+      |                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:413:36: error: request for member ‘lvl’ in something not a structure or union
+  413 |     ASSERT(back.vel == 0x7F && back.lvl == 0x85 && back.rat == 0x82);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:413:56: error: request for member ‘rat’ in something not a structure or union
+  413 |     ASSERT(back.vel == 0x7F && back.lvl == 0x85 && back.rat == 0x82);
+      |                                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:6: error: request for member ‘n’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:15: error: request for member ‘lvl’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:26: error: request for member ‘rat’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:37: error: request for member ‘time’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:45: error: ‘EDP_ST_NOTE’ undeclared (first use in this function)
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                                             ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:59: error: request for member ‘flags’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                                                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:72: error: request for member ‘vel’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                                                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:83: error: request for member ‘note’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:414:98: error: request for member ‘note’ in something not a structure or union
+  414 |     s.n = 0; s.lvl = 0; s.rat = 0; s.time = EDP_ST_NOTE; s.flags = 0; s.vel = 0; s.note[1] = 0; s.note[0] = 0;
+      |                                                                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:416:28: error: ‘EDP_CMD_STEP_SET’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  416 |     ASSERT(edp_frame_build(EDP_CMD_STEP_SET, a, n, raw, sizeof raw) != 0);
+      |                            ^~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:417:82: error: request for member ‘cmd’ in something not a structure or union
+  417 |     ASSERT(edp_frame_parse(raw, 6 + n, &fr) && edp_step_parse(&fr, &back) && back.cmd == EDP_CMD_STEP_SET);
+      |                                                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:418:17: error: request for member ‘has_track’ in something not a structure or union
+  418 |     ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+      |                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:418:35: error: request for member ‘n’ in something not a structure or union
+  418 |     ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+      |                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:418:50: error: request for member ‘time’ in something not a structure or union
+  418 |     ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+      |                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:418:78: error: request for member ‘vel’ in something not a structure or union
+  418 |     ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+      |                                                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:418:95: error: request for member ‘lvl’ in something not a structure or union
+  418 |     ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+      |                                                                                               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:418:112: error: request for member ‘rat’ in something not a structure or union
+  418 |     ASSERT(!back.has_track && back.n == 0 && back.time == EDP_ST_NOTE && back.vel == 0 && back.lvl == 0 && back.rat == 0);
+      |                                                                                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_drum_step’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:424:5: error: unknown type name ‘edp_drum_step_t’; did you mean ‘edp_dump_t’?
+  424 |     edp_drum_step_t d, keep;
+      |     ^~~~~~~~~~~~~~~
+      |     edp_dump_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:434:18: error: ‘EDP_CMD_DRUM_STEP’ undeclared (first use in this function); did you mean ‘EDP_CMD_DUMP’?
+  434 |     f = mk_frame(EDP_CMD_DRUM_STEP, a, sizeof a);             /* argc 15 = 14 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~~~
+      |                  EDP_CMD_DUMP
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:436:12: error: implicit declaration of function ‘edp_drum_step_parse’; did you mean ‘edp_dump_parse’? [-Wimplicit-function-declaration]
+  436 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 63 && d.on == 0xFFFF && d.lvl == lv && d.rat == rt);
+      |            ^~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:436:43: error: request for member ‘idx’ in something not a structure or union
+  436 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 63 && d.on == 0xFFFF && d.lvl == lv && d.rat == rt);
+      |                                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:436:58: error: request for member ‘on’ in something not a structure or union
+  436 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 63 && d.on == 0xFFFF && d.lvl == lv && d.rat == rt);
+      |                                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:436:76: error: request for member ‘lvl’ in something not a structure or union
+  436 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 63 && d.on == 0xFFFF && d.lvl == lv && d.rat == rt);
+      |                                                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:436:91: error: request for member ‘rat’ in something not a structure or union
+  436 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 63 && d.on == 0xFFFF && d.lvl == lv && d.rat == rt);
+      |                                                                                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:438:16: error: implicit declaration of function ‘edp_drum_lvl’ [-Wimplicit-function-declaration]
+  438 |         ASSERT(edp_drum_lvl(&d, l) == (uint32_t)(l % 4) && edp_drum_rat(&d, l) == (uint32_t)((l + 1) % 4));
+      |                ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:438:36: warning: comparison of integer expressions of different signedness: ‘int’ and ‘unsigned int’ [-Wsign-compare]
+  438 |         ASSERT(edp_drum_lvl(&d, l) == (uint32_t)(l % 4) && edp_drum_rat(&d, l) == (uint32_t)((l + 1) % 4));
+      |                                    ^~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:438:60: error: implicit declaration of function ‘edp_drum_rat’ [-Wimplicit-function-declaration]
+  438 |         ASSERT(edp_drum_lvl(&d, l) == (uint32_t)(l % 4) && edp_drum_rat(&d, l) == (uint32_t)((l + 1) % 4));
+      |                                                            ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:438:80: warning: comparison of integer expressions of different signedness: ‘int’ and ‘unsigned int’ [-Wsign-compare]
+  438 |         ASSERT(edp_drum_lvl(&d, l) == (uint32_t)(l % 4) && edp_drum_rat(&d, l) == (uint32_t)((l + 1) % 4));
+      |                                                                                ^~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:442:28: error: ‘EDP_CMD_STEP_SET’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  442 |     f->argc = 14; f->cmd = EDP_CMD_STEP_SET; ASSERT(!edp_drum_step_parse(f, &d));
+      |                            ^~~~~~~~~~~~~~~~
+      |                            EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:447:43: error: request for member ‘idx’ in something not a structure or union
+  447 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 9 && d.on == 0x8001);
+      |                                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:447:57: error: request for member ‘on’ in something not a structure or union
+  447 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 9 && d.on == 0x8001);
+      |                                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:448:36: error: ‘EDP_LV_HARD’ undeclared (first use in this function); did you mean ‘EDP_LIVE_ARGC’?
+  448 |     ASSERT(edp_drum_lvl(&d, 15) == EDP_LV_HARD && edp_drum_lvl(&d, 0) == EDP_LV_NORM);
+      |                                    ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:448:74: error: ‘EDP_LV_NORM’ undeclared (first use in this function)
+  448 |     ASSERT(edp_drum_lvl(&d, 15) == EDP_LV_HARD && edp_drum_lvl(&d, 0) == EDP_LV_NORM);
+      |                                                                          ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:452:43: error: request for member ‘idx’ in something not a structure or union
+  452 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 0 && d.on == 0 && d.lvl == 0 && d.rat == 0);
+      |                                           ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:452:57: error: request for member ‘on’ in something not a structure or union
+  452 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 0 && d.on == 0 && d.lvl == 0 && d.rat == 0);
+      |                                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:452:70: error: request for member ‘lvl’ in something not a structure or union
+  452 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 0 && d.on == 0 && d.lvl == 0 && d.rat == 0);
+      |                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:452:84: error: request for member ‘rat’ in something not a structure or union
+  452 |     ASSERT(edp_drum_step_parse(f, &d) && d.idx == 0 && d.on == 0 && d.lvl == 0 && d.rat == 0);
+      |                                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_drum_step_args’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:457:5: error: unknown type name ‘edp_drum_step_t’; did you mean ‘edp_dump_t’?
+  457 |     edp_drum_step_t d, back;
+      |     ^~~~~~~~~~~~~~~
+      |     edp_dump_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:461:6: error: request for member ‘idx’ in something not a structure or union
+  461 |     d.idx = 9; d.on = 0x8001; d.lvl = 3u << 30; d.rat = 1u << 24;
+      |      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:461:17: error: request for member ‘on’ in something not a structure or union
+  461 |     d.idx = 9; d.on = 0x8001; d.lvl = 3u << 30; d.rat = 1u << 24;
+      |                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:461:32: error: request for member ‘lvl’ in something not a structure or union
+  461 |     d.idx = 9; d.on = 0x8001; d.lvl = 3u << 30; d.rat = 1u << 24;
+      |                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:461:50: error: request for member ‘rat’ in something not a structure or union
+  461 |     d.idx = 9; d.on = 0x8001; d.lvl = 3u << 30; d.rat = 1u << 24;
+      |                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:463:5: error: implicit declaration of function ‘edp_drum_step_args’; did you mean ‘test_drum_step_args’? [-Wimplicit-function-declaration]
+  463 |     edp_drum_step_args(&d, a);
+      |     ^~~~~~~~~~~~~~~~~~
+      |     test_drum_step_args
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:465:6: error: request for member ‘on’ in something not a structure or union
+  465 |     d.on = 0xB6DB; d.lvl = 0xE4E4E4E4u; d.rat = 0x4E4E4E4Eu;    /* 全 16 lane 各异的 lvl / rat */
+      |      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:465:21: error: request for member ‘lvl’ in something not a structure or union
+  465 |     d.on = 0xB6DB; d.lvl = 0xE4E4E4E4u; d.rat = 0x4E4E4E4Eu;    /* 全 16 lane 各异的 lvl / rat */
+      |                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:465:42: error: request for member ‘rat’ in something not a structure or union
+  465 |     d.on = 0xB6DB; d.lvl = 0xE4E4E4E4u; d.rat = 0x4E4E4E4Eu;    /* 全 16 lane 各异的 lvl / rat */
+      |                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:467:28: error: ‘EDP_CMD_DRUM_STEP’ undeclared (first use in this function); did you mean ‘EDP_CMD_DUMP’?
+  467 |     ASSERT(edp_frame_build(EDP_CMD_DRUM_STEP, a, 14, raw, sizeof raw) == 20);
+      |                            ^~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:16: error: request for member ‘idx’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:33: error: request for member ‘on’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:41: error: request for member ‘on’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:52: error: request for member ‘lvl’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:61: error: request for member ‘lvl’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:73: error: request for member ‘rat’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                                                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:469:82: error: request for member ‘rat’ in something not a structure or union
+  469 |     ASSERT(back.idx == 9 && back.on == d.on && back.lvl == d.lvl && back.rat == d.rat);
+      |                                                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_lock_get’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:477:24: error: ‘EDP_NLOCK_MAX’ undeclared (first use in this function); did you mean ‘EDP_STR_MAX’?
+  477 |     uint8_t a[2 + 4 * (EDP_NLOCK_MAX + 1)] = {0};
+      |                        ^~~~~~~~~~~~~
+      |                        EDP_STR_MAX
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:478:5: error: unknown type name ‘edp_lock_t’; did you mean ‘edp_live_t’?
+  478 |     edp_lock_t l, keep;
+      |     ^~~~~~~~~~
+      |     edp_live_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:482:18: error: ‘EDP_CMD_LOCK_GET’ undeclared (first use in this function); did you mean ‘EDP_CMD_GET’?
+  482 |     f = mk_frame(EDP_CMD_LOCK_GET, a, 10 + 1);                /* argc 11 = 10 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~~
+      |                  EDP_CMD_GET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:484:12: error: implicit declaration of function ‘edp_lock_parse’; did you mean ‘edp_live_parse’? [-Wimplicit-function-declaration]
+  484 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_GET && l.track == 2 && l.n == 2);
+      |            ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:484:38: error: request for member ‘cmd’ in something not a structure or union
+  484 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_GET && l.track == 2 && l.n == 2);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:484:67: error: request for member ‘track’ in something not a structure or union
+  484 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_GET && l.track == 2 && l.n == 2);
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:484:83: error: request for member ‘n’ in something not a structure or union
+  484 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_GET && l.track == 2 && l.n == 2);
+      |                                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:485:13: error: request for member ‘lock’ in something not a structure or union
+  485 |     ASSERT(l.lock[0].step == 17 && l.lock[0].param == 39 && l.lock[0].val == -64);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:485:37: error: request for member ‘lock’ in something not a structure or union
+  485 |     ASSERT(l.lock[0].step == 17 && l.lock[0].param == 39 && l.lock[0].val == -64);
+      |                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:485:62: error: request for member ‘lock’ in something not a structure or union
+  485 |     ASSERT(l.lock[0].step == 17 && l.lock[0].param == 39 && l.lock[0].val == -64);
+      |                                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:486:13: error: request for member ‘lock’ in something not a structure or union
+  486 |     ASSERT(l.lock[1].step == 63 && l.lock[1].param == 50 && l.lock[1].val == 8191);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:486:37: error: request for member ‘lock’ in something not a structure or union
+  486 |     ASSERT(l.lock[1].step == 63 && l.lock[1].param == 50 && l.lock[1].val == 8191);
+      |                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:486:62: error: request for member ‘lock’ in something not a structure or union
+  486 |     ASSERT(l.lock[1].step == 63 && l.lock[1].param == 50 && l.lock[1].val == 8191);
+      |                                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:487:13: error: request for member ‘step’ in something not a structure or union
+  487 |     ASSERT(l.step == 0 && l.param == 0 && l.rc == 0 && !l.has && l.val == 0);    /* SET 字段清零 */
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:487:28: error: request for member ‘param’ in something not a structure or union
+  487 |     ASSERT(l.step == 0 && l.param == 0 && l.rc == 0 && !l.has && l.val == 0);    /* SET 字段清零 */
+      |                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:487:44: error: request for member ‘rc’ in something not a structure or union
+  487 |     ASSERT(l.step == 0 && l.param == 0 && l.rc == 0 && !l.has && l.val == 0);    /* SET 字段清零 */
+      |                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:487:58: error: request for member ‘has’ in something not a structure or union
+  487 |     ASSERT(l.step == 0 && l.param == 0 && l.rc == 0 && !l.has && l.val == 0);    /* SET 字段清零 */
+      |                                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:487:67: error: request for member ‘val’ in something not a structure or union
+  487 |     ASSERT(l.step == 0 && l.param == 0 && l.rc == 0 && !l.has && l.val == 0);    /* SET 字段清零 */
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:491:38: error: request for member ‘n’ in something not a structure or union
+  491 |     ASSERT(edp_lock_parse(f, &l) && l.n == 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:497:38: error: request for member ‘n’ in something not a structure or union
+  497 |     ASSERT(edp_lock_parse(f, &l) && l.n == EDP_NLOCK_MAX && l.lock[23].step == 23 && l.lock[23].val == 230);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:497:62: error: request for member ‘lock’ in something not a structure or union
+  497 |     ASSERT(edp_lock_parse(f, &l) && l.n == EDP_NLOCK_MAX && l.lock[23].step == 23 && l.lock[23].val == 230);
+      |                                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:497:87: error: request for member ‘lock’ in something not a structure or union
+  497 |     ASSERT(edp_lock_parse(f, &l) && l.n == EDP_NLOCK_MAX && l.lock[23].step == 23 && l.lock[23].val == 230);
+      |                                                                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:477:13: warning: unused variable ‘a’ [-Wunused-variable]
+  477 |     uint8_t a[2 + 4 * (EDP_NLOCK_MAX + 1)] = {0};
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_lock_set’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:509:5: error: unknown type name ‘edp_lock_t’; did you mean ‘edp_live_t’?
+  509 |     edp_lock_t l;
+      |     ^~~~~~~~~~
+      |     edp_live_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:512:18: error: ‘EDP_CMD_LOCK_SET’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  512 |     f = mk_frame(EDP_CMD_LOCK_SET, a, sizeof a);              /* argc 9 = 8 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~~
+      |                  EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:514:38: error: request for member ‘cmd’ in something not a structure or union
+  514 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_SET && l.track == 1 && l.step == 17 && l.param == 39);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:514:67: error: request for member ‘track’ in something not a structure or union
+  514 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_SET && l.track == 1 && l.step == 17 && l.param == 39);
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:514:83: error: request for member ‘step’ in something not a structure or union
+  514 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_SET && l.track == 1 && l.step == 17 && l.param == 39);
+      |                                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:514:99: error: request for member ‘param’ in something not a structure or union
+  514 |     ASSERT(edp_lock_parse(f, &l) && l.cmd == EDP_CMD_LOCK_SET && l.track == 1 && l.step == 17 && l.param == 39);
+      |                                                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:515:13: error: request for member ‘rc’ in something not a structure or union
+  515 |     ASSERT(l.rc == 0 && l.has && l.val == 100 && l.n == 0);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:515:26: error: request for member ‘has’ in something not a structure or union
+  515 |     ASSERT(l.rc == 0 && l.has && l.val == 100 && l.n == 0);
+      |                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:515:35: error: request for member ‘val’ in something not a structure or union
+  515 |     ASSERT(l.rc == 0 && l.has && l.val == 100 && l.n == 0);
+      |                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:515:51: error: request for member ‘n’ in something not a structure or union
+  515 |     ASSERT(l.rc == 0 && l.has && l.val == 100 && l.n == 0);
+      |                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:523:38: error: request for member ‘rc’ in something not a structure or union
+  523 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 1 && l.step == 64 && !l.has && l.val == 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:523:51: error: request for member ‘step’ in something not a structure or union
+  523 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 1 && l.step == 64 && !l.has && l.val == 0);
+      |                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:523:68: error: request for member ‘has’ in something not a structure or union
+  523 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 1 && l.step == 64 && !l.has && l.val == 0);
+      |                                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:523:77: error: request for member ‘val’ in something not a structure or union
+  523 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 1 && l.step == 64 && !l.has && l.val == 0);
+      |                                                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:527:38: error: request for member ‘rc’ in something not a structure or union
+  527 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 2 && l.has && l.val == -64);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:527:51: error: request for member ‘has’ in something not a structure or union
+  527 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 2 && l.has && l.val == -64);
+      |                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:527:60: error: request for member ‘val’ in something not a structure or union
+  527 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 2 && l.has && l.val == -64);
+      |                                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:531:38: error: request for member ‘rc’ in something not a structure or union
+  531 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 3 && !l.has && l.val == 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:531:52: error: request for member ‘has’ in something not a structure or union
+  531 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 3 && !l.has && l.val == 0);
+      |                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:531:61: error: request for member ‘val’ in something not a structure or union
+  531 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 3 && !l.has && l.val == 0);
+      |                                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:534:38: error: request for member ‘rc’ in something not a structure or union
+  534 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 0 && !l.has && l.val == 0);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:534:52: error: request for member ‘has’ in something not a structure or union
+  534 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 0 && !l.has && l.val == 0);
+      |                                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:534:61: error: request for member ‘val’ in something not a structure or union
+  534 |     ASSERT(edp_lock_parse(f, &l) && l.rc == 0 && !l.has && l.val == 0);
+      |                                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:536:16: error: implicit declaration of function ‘edp_lock_args’ [-Wimplicit-function-declaration]
+  536 |     size_t n = edp_lock_args(1, 17, 39, true, -64, g);
+      |                ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_micro’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:545:19: error: ‘EDP_NSTEP_MAX’ undeclared (first use in this function); did you mean ‘EDP_STR_MAX’?
+  545 |     uint8_t a[1 + EDP_NSTEP_MAX + 1] = {0}, s[4] = {3, 17, 95, 9}, g[3];
+      |                   ^~~~~~~~~~~~~
+      |                   EDP_STR_MAX
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:546:5: error: unknown type name ‘edp_micro_t’; did you mean ‘edp_info_t’?
+  546 |     edp_micro_t m, keep;
+      |     ^~~~~~~~~~~
+      |     edp_info_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:551:18: error: ‘EDP_CMD_MICRO_GET’ undeclared (first use in this function); did you mean ‘EDP_CMD_CHANGED’?
+  551 |     f = mk_frame(EDP_CMD_MICRO_GET, a, sizeof a);            /* argc 66 = 65 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~~~
+      |                  EDP_CMD_CHANGED
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:553:12: error: implicit declaration of function ‘edp_micro_parse’; did you mean ‘edp_info_parse’? [-Wimplicit-function-declaration]
+  553 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_GET && m.track == 3);
+      |            ^~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:553:39: error: request for member ‘cmd’ in something not a structure or union
+  553 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_GET && m.track == 3);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:553:69: error: request for member ‘track’ in something not a structure or union
+  553 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_GET && m.track == 3);
+      |                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:554:13: error: request for member ‘all’ in something not a structure or union
+  554 |     ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[63] == 63 && m.all[62] == -64 && m.all[63 - 63] == -32);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:554:32: error: request for member ‘all’ in something not a structure or union
+  554 |     ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[63] == 63 && m.all[62] == -64 && m.all[63 - 63] == -32);
+      |                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:554:50: error: request for member ‘all’ in something not a structure or union
+  554 |     ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[63] == 63 && m.all[62] == -64 && m.all[63 - 63] == -32);
+      |                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:554:67: error: request for member ‘all’ in something not a structure or union
+  554 |     ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[63] == 63 && m.all[62] == -64 && m.all[63 - 63] == -32);
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:554:86: error: request for member ‘all’ in something not a structure or union
+  554 |     ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[63] == 63 && m.all[62] == -64 && m.all[63 - 63] == -32);
+      |                                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:554:106: error: request for member ‘all’ in something not a structure or union
+  554 |     ASSERT(m.all[0] == -32 && m.all[1] == 31 && m.all[2] == 0 && m.all[63] == 63 && m.all[62] == -64 && m.all[63 - 63] == -32);
+      |                                                                                                          ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:555:13: error: request for member ‘step’ in something not a structure or union
+  555 |     ASSERT(m.step == 0 && m.nudge == 0);                     /* SET 字段清零 */
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:555:28: error: request for member ‘nudge’ in something not a structure or union
+  555 |     ASSERT(m.step == 0 && m.nudge == 0);                     /* SET 字段清零 */
+      |                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:558:18: error: ‘EDP_CMD_MICRO_SET’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  558 |     f = mk_frame(EDP_CMD_MICRO_SET, s, sizeof s);
+      |                  ^~~~~~~~~~~~~~~~~
+      |                  EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:559:39: error: request for member ‘cmd’ in something not a structure or union
+  559 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.track == 3 && m.step == 17 && m.nudge == 31 && m.all[0] == 0);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:559:69: error: request for member ‘track’ in something not a structure or union
+  559 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.track == 3 && m.step == 17 && m.nudge == 31 && m.all[0] == 0);
+      |                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:559:85: error: request for member ‘step’ in something not a structure or union
+  559 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.track == 3 && m.step == 17 && m.nudge == 31 && m.all[0] == 0);
+      |                                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:559:101: error: request for member ‘nudge’ in something not a structure or union
+  559 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.track == 3 && m.step == 17 && m.nudge == 31 && m.all[0] == 0);
+      |                                                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:559:118: error: request for member ‘all’ in something not a structure or union
+  559 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.track == 3 && m.step == 17 && m.nudge == 31 && m.all[0] == 0);
+      |                                                                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:561:39: error: request for member ‘nudge’ in something not a structure or union
+  561 |     ASSERT(edp_micro_parse(f, &m) && m.nudge == -32);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:566:5: error: implicit declaration of function ‘edp_micro_args’ [-Wimplicit-function-declaration]
+  566 |     edp_micro_args(3, 17, -32, g); ASSERT(g[0] == 3 && g[1] == 17 && g[2] == 32);
+      |     ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:573:39: error: request for member ‘cmd’ in something not a structure or union
+  573 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.step == 17 && m.nudge == -5);
+      |                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:573:69: error: request for member ‘step’ in something not a structure or union
+  573 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.step == 17 && m.nudge == -5);
+      |                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:573:85: error: request for member ‘nudge’ in something not a structure or union
+  573 |     ASSERT(edp_micro_parse(f, &m) && m.cmd == EDP_CMD_MICRO_SET && m.step == 17 && m.nudge == -5);
+      |                                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:545:13: warning: unused variable ‘a’ [-Wunused-variable]
+  545 |     uint8_t a[1 + EDP_NSTEP_MAX + 1] = {0}, s[4] = {3, 17, 95, 9}, g[3];
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_fill’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:578:17: error: ‘EDP_FILL_BYTES’ undeclared (first use in this function)
+  578 |     uint8_t raw[EDP_FILL_BYTES], a[1 + 19 + 1] = {0}, packed[19], s[3] = {1, 63, 2}, g[3];
+      |                 ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:579:5: error: unknown type name ‘edp_fill_t’; did you mean ‘edp_live_t’?
+  579 |     edp_fill_t fl, keep;
+      |     ^~~~~~~~~~
+      |     edp_live_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:586:18: error: ‘EDP_CMD_FILL_GET’ undeclared (first use in this function); did you mean ‘EDP_CMD_GET’?
+  586 |     f = mk_frame(EDP_CMD_FILL_GET, a, sizeof a);               /* argc 21 = 20 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~~
+      |                  EDP_CMD_GET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:588:12: error: implicit declaration of function ‘edp_fill_parse’; did you mean ‘edp_live_parse’? [-Wimplicit-function-declaration]
+  588 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_GET && fl.track == 1 && memcmp(fl.raw, raw, EDP_FILL_BYTES) == 0);
+      |            ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:588:40: error: request for member ‘cmd’ in something not a structure or union
+  588 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_GET && fl.track == 1 && memcmp(fl.raw, raw, EDP_FILL_BYTES) == 0);
+      |                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:588:70: error: request for member ‘track’ in something not a structure or union
+  588 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_GET && fl.track == 1 && memcmp(fl.raw, raw, EDP_FILL_BYTES) == 0);
+      |                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:588:94: error: request for member ‘raw’ in something not a structure or union
+  588 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_GET && fl.track == 1 && memcmp(fl.raw, raw, EDP_FILL_BYTES) == 0);
+      |                                                                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:589:40: error: implicit declaration of function ‘edp_fill_cond’ [-Wimplicit-function-declaration]
+  589 |     for (int i = 0; i < 8; i++) ASSERT(edp_fill_cond(&fl, i) == EDP_FC_NOFILL);
+      |                                        ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:589:65: error: ‘EDP_FC_NOFILL’ undeclared (first use in this function)
+  589 |     for (int i = 0; i < 8; i++) ASSERT(edp_fill_cond(&fl, i) == EDP_FC_NOFILL);
+      |                                                                 ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:590:37: error: ‘EDP_FC_NORM’ undeclared (first use in this function)
+  590 |     ASSERT(edp_fill_cond(&fl, 4) == EDP_FC_NORM && edp_fill_cond(&fl, 5) == EDP_FC_FILL);
+      |                                     ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:590:77: error: ‘EDP_FC_FILL’ undeclared (first use in this function)
+  590 |     ASSERT(edp_fill_cond(&fl, 4) == EDP_FC_NORM && edp_fill_cond(&fl, 5) == EDP_FC_FILL);
+      |                                                                             ^~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:593:14: error: request for member ‘step’ in something not a structure or union
+  593 |     ASSERT(fl.step == 0 && fl.cond == 0);                      /* SET 字段清零 */
+      |              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:593:30: error: request for member ‘cond’ in something not a structure or union
+  593 |     ASSERT(fl.step == 0 && fl.cond == 0);                      /* SET 字段清零 */
+      |                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:596:18: error: ‘EDP_CMD_FILL_SET’ undeclared (first use in this function); did you mean ‘EDP_CMD_PRESET’?
+  596 |     f = mk_frame(EDP_CMD_FILL_SET, s, 3);
+      |                  ^~~~~~~~~~~~~~~~
+      |                  EDP_CMD_PRESET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:597:40: error: request for member ‘cmd’ in something not a structure or union
+  597 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.track == 1 && fl.step == 63 && fl.cond == 2);
+      |                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:597:70: error: request for member ‘track’ in something not a structure or union
+  597 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.track == 1 && fl.step == 63 && fl.cond == 2);
+      |                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:597:87: error: request for member ‘step’ in something not a structure or union
+  597 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.track == 1 && fl.step == 63 && fl.cond == 2);
+      |                                                                                       ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:597:104: error: request for member ‘cond’ in something not a structure or union
+  597 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.track == 1 && fl.step == 63 && fl.cond == 2);
+      |                                                                                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:598:14: error: request for member ‘raw’ in something not a structure or union
+  598 |     ASSERT(fl.raw[0] == 0);
+      |              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:603:5: error: implicit declaration of function ‘edp_fill_args’ [-Wimplicit-function-declaration]
+  603 |     edp_fill_args(1, 63, 2, g); ASSERT(g[0] == 1 && g[1] == 63 && g[2] == 2);
+      |     ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:611:40: error: request for member ‘cmd’ in something not a structure or union
+  611 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.step == 5 && fl.cond == EDP_FC_FILL);
+      |                                        ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:611:70: error: request for member ‘step’ in something not a structure or union
+  611 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.step == 5 && fl.cond == EDP_FC_FILL);
+      |                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:611:86: error: request for member ‘cond’ in something not a structure or union
+  611 |     ASSERT(edp_fill_parse(f, &fl) && fl.cmd == EDP_CMD_FILL_SET && fl.step == 5 && fl.cond == EDP_FC_FILL);
+      |                                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:578:13: warning: unused variable ‘raw’ [-Wunused-variable]
+  578 |     uint8_t raw[EDP_FILL_BYTES], a[1 + 19 + 1] = {0}, packed[19], s[3] = {1, 63, 2}, g[3];
+      |             ^~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_bk’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:616:24: error: ‘EDP_BK_OBJ_MAX’ undeclared (first use in this function)
+  616 |     uint8_t a[2 + 11 * EDP_BK_OBJ_MAX] = {0}, g[8], p[12], chunk[300], dat[7 + EDP_BK_CHUNK_MAX + 37];
+      |                        ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:616:80: error: ‘EDP_BK_CHUNK_MAX’ undeclared (first use in this function); did you mean ‘EDP_P_COUNT_MAX’?
+  616 |     uint8_t a[2 + 11 * EDP_BK_OBJ_MAX] = {0}, g[8], p[12], chunk[300], dat[7 + EDP_BK_CHUNK_MAX + 37];
+      |                                                                                ^~~~~~~~~~~~~~~~
+      |                                                                                EDP_P_COUNT_MAX
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:618:5: error: unknown type name ‘edp_bk_t’; did you mean ‘edp_push_t’?
+  618 |     edp_bk_t b, keep;
+      |     ^~~~~~~~
+      |     edp_push_t
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:625:18: error: ‘EDP_CMD_BK_LIST’ undeclared (first use in this function); did you mean ‘EDP_CMD_LIVE’?
+  625 |     f = mk_frame(EDP_CMD_BK_LIST, a, 24 + 1);                 /* argc 25 = 24 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~~
+      |                  EDP_CMD_LIVE
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:627:12: error: implicit declaration of function ‘edp_bk_parse’; did you mean ‘edp_push_parse’? [-Wimplicit-function-declaration]
+  627 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_LIST && b.list.rc == 0 && b.list.count == 2);
+      |            ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:627:36: error: request for member ‘cmd’ in something not a structure or union
+  627 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_LIST && b.list.rc == 0 && b.list.count == 2);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:627:64: error: request for member ‘list’ in something not a structure or union
+  627 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_LIST && b.list.rc == 0 && b.list.count == 2);
+      |                                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:627:82: error: request for member ‘list’ in something not a structure or union
+  627 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_LIST && b.list.rc == 0 && b.list.count == 2);
+      |                                                                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:628:13: error: request for member ‘list’ in something not a structure or union
+  628 |     ASSERT(b.list.obj[0].id == 1 && b.list.obj[0].len == 88 && b.list.obj[0].crc == 0xDEADBEEFu);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:628:38: error: request for member ‘list’ in something not a structure or union
+  628 |     ASSERT(b.list.obj[0].id == 1 && b.list.obj[0].len == 88 && b.list.obj[0].crc == 0xDEADBEEFu);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:628:65: error: request for member ‘list’ in something not a structure or union
+  628 |     ASSERT(b.list.obj[0].id == 1 && b.list.obj[0].len == 88 && b.list.obj[0].crc == 0xDEADBEEFu);
+      |                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:629:13: error: request for member ‘list’ in something not a structure or union
+  629 |     ASSERT(b.list.obj[1].id == 8 && b.list.obj[1].len == 3816 && b.list.obj[1].crc == 0x12345678u);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:629:38: error: request for member ‘list’ in something not a structure or union
+  629 |     ASSERT(b.list.obj[1].id == 8 && b.list.obj[1].len == 3816 && b.list.obj[1].crc == 0x12345678u);
+      |                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:629:67: error: request for member ‘list’ in something not a structure or union
+  629 |     ASSERT(b.list.obj[1].id == 8 && b.list.obj[1].len == 3816 && b.list.obj[1].crc == 0x12345678u);
+      |                                                                   ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:634:36: error: request for member ‘list’ in something not a structure or union
+  634 |     ASSERT(edp_bk_parse(f, &b) && b.list.rc == 4 && b.list.count == 0);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:634:54: error: request for member ‘list’ in something not a structure or union
+  634 |     ASSERT(edp_bk_parse(f, &b) && b.list.rc == 4 && b.list.count == 0);
+      |                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:641:36: error: request for member ‘list’ in something not a structure or union
+  641 |     ASSERT(edp_bk_parse(f, &b) && b.list.count == EDP_BK_OBJ_MAX && b.list.obj[15].id == 15 && b.list.obj[15].len == 1500);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:641:70: error: request for member ‘list’ in something not a structure or union
+  641 |     ASSERT(edp_bk_parse(f, &b) && b.list.count == EDP_BK_OBJ_MAX && b.list.obj[15].id == 15 && b.list.obj[15].len == 1500);
+      |                                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:641:97: error: request for member ‘list’ in something not a structure or union
+  641 |     ASSERT(edp_bk_parse(f, &b) && b.list.count == EDP_BK_OBJ_MAX && b.list.obj[15].id == 15 && b.list.obj[15].len == 1500);
+      |                                                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:649:5: error: implicit declaration of function ‘edp_bk_get_args’ [-Wimplicit-function-declaration]
+  649 |     edp_bk_get_args(1, 256, 36, g);
+      |     ^~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:653:5: error: implicit declaration of function ‘edp_bk_put_begin_args’ [-Wimplicit-function-declaration]
+  653 |     edp_bk_put_begin_args(1, 88, 0x12345678u, p);
+      |     ^~~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:657:9: error: implicit declaration of function ‘edp_bk_put_data_args’ [-Wimplicit-function-declaration]
+  657 |     n = edp_bk_put_data_args(1, 256, chunk, 36, dat, sizeof dat);
+      |         ^~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:666:5: error: implicit declaration of function ‘edp_bk_put_end_args’ [-Wimplicit-function-declaration]
+  666 |     edp_bk_put_end_args(2, 1, g); ASSERT(g[0] == 2 && g[1] == 1);
+      |     ^~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:672:18: error: ‘EDP_CMD_BK_GET’ undeclared (first use in this function); did you mean ‘EDP_CMD_GET’?
+  672 |     f = mk_frame(EDP_CMD_BK_GET, r, sizeof r);                /* argc 52 = 51 + 1 字节多余 */
+      |                  ^~~~~~~~~~~~~~
+      |                  EDP_CMD_GET
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:674:36: error: request for member ‘cmd’ in something not a structure or union
+  674 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_GET && b.get.id == 1 && b.get.rc == 0);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:674:63: error: request for member ‘get’ in something not a structure or union
+  674 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_GET && b.get.id == 1 && b.get.rc == 0);
+      |                                                               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:674:80: error: request for member ‘get’ in something not a structure or union
+  674 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_GET && b.get.id == 1 && b.get.rc == 0);
+      |                                                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:675:13: error: request for member ‘get’ in something not a structure or union
+  675 |     ASSERT(b.get.off == 256 && b.get.count == 36 && b.get.data_len == 36 && memcmp(b.get.data, chunk, 36) == 0);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:675:33: error: request for member ‘get’ in something not a structure or union
+  675 |     ASSERT(b.get.off == 256 && b.get.count == 36 && b.get.data_len == 36 && memcmp(b.get.data, chunk, 36) == 0);
+      |                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:675:54: error: request for member ‘get’ in something not a structure or union
+  675 |     ASSERT(b.get.off == 256 && b.get.count == 36 && b.get.data_len == 36 && memcmp(b.get.data, chunk, 36) == 0);
+      |                                                      ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:675:85: error: request for member ‘get’ in something not a structure or union
+  675 |     ASSERT(b.get.off == 256 && b.get.count == 36 && b.get.data_len == 36 && memcmp(b.get.data, chunk, 36) == 0);
+      |                                                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:676:13: error: request for member ‘list’ in something not a structure or union
+  676 |     ASSERT(b.list.count == 0 && b.put.rc == 0);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:676:34: error: request for member ‘put’ in something not a structure or union
+  676 |     ASSERT(b.list.count == 0 && b.put.rc == 0);
+      |                                  ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:682:36: error: request for member ‘get’ in something not a structure or union
+  682 |     ASSERT(edp_bk_parse(f, &b) && b.get.rc == 5 && b.get.off == 256 && b.get.count == 0 && b.get.data_len == 0);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:682:53: error: request for member ‘get’ in something not a structure or union
+  682 |     ASSERT(edp_bk_parse(f, &b) && b.get.rc == 5 && b.get.off == 256 && b.get.count == 0 && b.get.data_len == 0);
+      |                                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:682:73: error: request for member ‘get’ in something not a structure or union
+  682 |     ASSERT(edp_bk_parse(f, &b) && b.get.rc == 5 && b.get.off == 256 && b.get.count == 0 && b.get.data_len == 0);
+      |                                                                         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:682:93: error: request for member ‘get’ in something not a structure or union
+  682 |     ASSERT(edp_bk_parse(f, &b) && b.get.rc == 5 && b.get.off == 256 && b.get.count == 0 && b.get.data_len == 0);
+      |                                                                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:685:18: error: ‘EDP_CMD_BK_PUT’ undeclared (first use in this function)
+  685 |     f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr);
+      |                  ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:686:36: error: request for member ‘cmd’ in something not a structure or union
+  686 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_PUT && b.put.op == 2 && b.put.id == 1 && b.put.rc == 0);
+      |                                    ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:686:63: error: request for member ‘put’ in something not a structure or union
+  686 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_PUT && b.put.op == 2 && b.put.id == 1 && b.put.rc == 0);
+      |                                                               ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:686:80: error: request for member ‘put’ in something not a structure or union
+  686 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_PUT && b.put.op == 2 && b.put.id == 1 && b.put.rc == 0);
+      |                                                                                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:686:97: error: request for member ‘put’ in something not a structure or union
+  686 |     ASSERT(edp_bk_parse(f, &b) && b.cmd == EDP_CMD_BK_PUT && b.put.op == 2 && b.put.id == 1 && b.put.rc == 0);
+      |                                                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:687:92: error: request for member ‘put’ in something not a structure or union
+  687 |     pr[2] = 2; f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr); ASSERT(edp_bk_parse(f, &b) && b.put.rc == 2);
+      |                                                                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:688:92: error: request for member ‘put’ in something not a structure or union
+  688 |     pr[2] = 3; f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr); ASSERT(edp_bk_parse(f, &b) && b.put.rc == 3);
+      |                                                                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:689:92: error: request for member ‘put’ in something not a structure or union
+  689 |     pr[2] = 5; f = mk_frame(EDP_CMD_BK_PUT, pr, sizeof pr); ASSERT(edp_bk_parse(f, &b) && b.put.rc == 5);
+      |                                                                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:616:72: warning: unused variable ‘dat’ [-Wunused-variable]
+  616 |     uint8_t a[2 + 11 * EDP_BK_OBJ_MAX] = {0}, g[8], p[12], chunk[300], dat[7 + EDP_BK_CHUNK_MAX + 37];
+      |                                                                        ^~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:616:13: warning: unused variable ‘a’ [-Wunused-variable]
+  616 |     uint8_t a[2 + 11 * EDP_BK_OBJ_MAX] = {0}, g[8], p[12], chunk[300], dat[7 + EDP_BK_CHUNK_MAX + 37];
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: In function ‘test_bk_song’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:697:17: error: ‘EDP_BK_SONG_OFF’ undeclared (first use in this function)
+  697 |     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
+      |                 ^~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:697:35: error: ‘EDP_BK_SONG_SIZE’ undeclared (first use in this function)
+  697 |     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
+      |                                   ^~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:698:5: error: unknown type name ‘edp_bk_song_t’
+  698 |     edp_bk_song_t song, back;
+      |     ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:702:25: error: ‘EDP_ARR_STEPS’ undeclared (first use in this function)
+  702 |     for (int i = 0; i < EDP_ARR_STEPS; i++) {
+      |                         ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:707:12: error: implicit declaration of function ‘edp_bk_song_decode’ [-Wimplicit-function-declaration]
+  707 |     ASSERT(edp_bk_song_decode(obj, sizeof obj, &song) && song.count == 3 && song.loop == 1);
+      |            ^~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:707:62: error: request for member ‘count’ in something not a structure or union
+  707 |     ASSERT(edp_bk_song_decode(obj, sizeof obj, &song) && song.count == 3 && song.loop == 1);
+      |                                                              ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:707:81: error: request for member ‘loop’ in something not a structure or union
+  707 |     ASSERT(edp_bk_song_decode(obj, sizeof obj, &song) && song.count == 3 && song.loop == 1);
+      |                                                                                 ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:708:16: error: request for member ‘entry’ in something not a structure or union
+  708 |     ASSERT(song.entry[0].scene == 0 && song.entry[0].bars == 1);
+      |                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:708:44: error: request for member ‘entry’ in something not a structure or union
+  708 |     ASSERT(song.entry[0].scene == 0 && song.entry[0].bars == 1);
+      |                                            ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:709:16: error: request for member ‘entry’ in something not a structure or union
+  709 |     ASSERT(song.entry[15].scene == 3 && song.entry[15].bars == 16);
+      |                ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:709:45: error: request for member ‘entry’ in something not a structure or union
+  709 |     ASSERT(song.entry[15].scene == 3 && song.entry[15].bars == 16);
+      |                                             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:13:15: note: in definition of macro ‘ASSERT’
+   13 |         if (!(expr)) {                                   \
+      |               ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:712:9: error: request for member ‘count’ in something not a structure or union
+  712 |     song.count = EDP_ARR_STEPS; song.loop = 0;
+      |         ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:712:37: error: request for member ‘loop’ in something not a structure or union
+  712 |     song.count = EDP_ARR_STEPS; song.loop = 0;
+      |                                     ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:714:13: error: request for member ‘entry’ in something not a structure or union
+  714 |         song.entry[i].scene = (uint8_t)((i * 3) % 4);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:715:13: error: request for member ‘entry’ in something not a structure or union
+  715 |         song.entry[i].bars = (uint8_t)(64 - i);
+      |             ^
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:717:5: error: implicit declaration of function ‘edp_bk_song_encode’ [-Wimplicit-function-declaration]
+  717 |     edp_bk_song_encode(slice, &song);
+      |     ^~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:697:85: warning: unused variable ‘obj2’ [-Wunused-variable]
+  697 |     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
+      |                                                                                     ^~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:697:60: warning: unused variable ‘slice’ [-Wunused-variable]
+  697 |     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
+      |                                                            ^~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:697:13: warning: unused variable ‘obj’ [-Wunused-variable]
+  697 |     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
+      |             ^~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c: At top level:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:695:13: warning: ‘test_bk_song’ defined but not used [-Wunused-function]
+  695 | static void test_bk_song(void)
+      |             ^~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:614:13: warning: ‘test_bk’ defined but not used [-Wunused-function]
+  614 | static void test_bk(void)
+      |             ^~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:576:13: warning: ‘test_fill’ defined but not used [-Wunused-function]
+  576 | static void test_fill(void)
+      |             ^~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:543:13: warning: ‘test_micro’ defined but not used [-Wunused-function]
+  543 | static void test_micro(void)
+      |             ^~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:506:13: warning: ‘test_lock_set’ defined but not used [-Wunused-function]
+  506 | static void test_lock_set(void)
+      |             ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:475:13: warning: ‘test_lock_get’ defined but not used [-Wunused-function]
+  475 | static void test_lock_get(void)
+      |             ^~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:455:13: warning: ‘test_drum_step_args’ defined but not used [-Wunused-function]
+  455 | static void test_drum_step_args(void)
+      |             ^~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:421:13: warning: ‘test_drum_step’ defined but not used [-Wunused-function]
+  421 | static void test_drum_step(void)
+      |             ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:393:13: warning: ‘test_step_args’ defined but not used [-Wunused-function]
+  393 | static void test_step_args(void)
+      |             ^~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:379:13: warning: ‘test_track_step’ defined but not used [-Wunused-function]
+  379 | static void test_track_step(void)
+      |             ^~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/editor_proto/test/editor_proto_test.c:346:13: warning: ‘test_step’ defined but not used [-Wunused-function]
+  346 | static void test_step(void)
+      |             ^~~~~~~~~
+rc=1

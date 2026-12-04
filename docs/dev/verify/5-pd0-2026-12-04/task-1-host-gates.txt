@@ -1,0 +1,23 @@
+== bash scripts/usb-fm1-test.sh
+rc=0
+USB FM1 TEST PASSED
+warnings=0
+== bash scripts/host-test.sh
+rc=0
+ALL HOST TESTS PASSED (subset)
+warnings=0
+== bash scripts/fm1-state-test.sh
+rc=0
+FM1 STATE TEST PASSED
+warnings=0
+== bash scripts/fm1-sync-test.sh
+rc=0
+FM1 SYNC TEST PASSED
+warnings=0
+== bash scripts/fm1-ctrl-test.sh
+rc=0
+FM1 CTRL TEST PASSED
+warnings=0
+== python3 scripts/fm1-smoke.py --selftest
+rc=0
+FM1 SMOKE SELFTEST OK
