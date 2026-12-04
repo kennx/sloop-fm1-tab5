@@ -24,7 +24,8 @@ extern "C" {
  * 5D-1a：音序命令里**不需要当前步数据**的在这里翻译——SET_MICRO / SET_FILL / FILL_STEP（a=轨 b=绝对步，
  * 联动下由 state_apply 把焦点展开进命令）、LOCK_SET / DEL / LOCK_FOCUS（见 fm1_sync.c 文件头）、PLAY / STOP /
  * PLAY_BUTTON（LIVE op 1：PLAY = 1、STOP = 0、PLAY_BUTTON 按下 = 2「同面板 PLAY 键」；松开沿由执行端直接
- * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate。 */
+ * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate，
+ * 整步写（STEP_WRITE）走 fm1_sync_step_write_requests。 */
 size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t out[], size_t cap);
 /* 入队成功后同步更新设备快照；设备 push / 重载的真值随后覆盖。引擎/预置只更新选择字段并置
  * need_reload，不伪造整份新参数集。调用方负责用 fm1_state_task 的互斥发布这次更新。 */
@@ -53,7 +54,8 @@ uint8_t fm1_sync_lock_rc_status(uint8_t rc);
 
 /* ---- 5D-1a Task 4：音序映射（ADR-014 附录 A.8）---- */
 
-/* 读-改-写的步命令：要读该轨当前步才能构造写请求 */
+/* 走步命令路径的 edit_cmd_type（执行端据此进 exec_step_edit）：读-改-写的四种要读该轨当前步才能构造写请求；
+ * CMD_STEP_WRITE 不读——整步已在命令里。纯判定，不校验参数 */
 bool fm1_sync_is_step_cmd(edit_cmd_type_t type);
 
 typedef struct {
@@ -82,6 +84,16 @@ size_t fm1_sync_send_requests(const fm1_state_steps_data_t *draft, sync_req_t ou
 /* 清空（CLEAR，Sloop Go clearPattern 的口径）：LEN（len）之内**非空**的步各一条空步写（合成：休止步 n=0 time=REST；
  * 鼓：无 lane）；LEN 之外与已空的步不发。载荷是模块内的常量空步。返回条数（0 = 没有可清的）。 */
 size_t fm1_sync_clear_requests(const fm1_state_steps_data_t *cur, uint8_t len, sync_req_t out[], size_t cap);
+
+/* ---- 5D-1b Task 2：整步写 ---- */
+
+/* 整步写（CMD_STEP_WRITE：钢琴卷帘手势改过的所有步整批提交，载荷契约见 sloop_state.h）：每条一条 TRACK_STEP 写请求
+ * {scope=轨, id=idx, flags=SYNC_REQ_WRITE, payload=&payloads[i]}，**不读设备步**（整步在命令里）、不改条目顺序，
+ * 返回条数 = cmd->n。载荷逐字段取自条目：idx / n / note[4] / time / flags & 3（线上只有 ACCENT / SLIDE）/ vel / lvl / rat；
+ * cmd / track / has_track 为 0 / false（TRACK_STEP 的轨号在 scope）；条目的 micro / fill 忽略（另一组命令）。
+ * 非法 ⇒ 0 且 out / payloads 一个字节不写（整批预检，调用方据此整组拒绝）：cmd 不是 STEP_WRITE、p 为空、n == 0 或 > 64、
+ * 轨号 ≥ 3（鼓轨没有合成步）、idx ≥ 64 或重复、单步 n > 4、time > 2、任一 note > 127、max < n。 */
+size_t fm1_sync_step_write_requests(const edit_cmd_t *cmd, sync_req_t *out, edp_step_t *payloads, size_t max);
 
 #ifdef __cplusplus
 }
