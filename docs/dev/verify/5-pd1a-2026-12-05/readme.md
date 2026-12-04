@@ -81,3 +81,18 @@
 - 真手指的触摸手感（长按 400ms、16px 移动阈、30px/档）未由人试；`UI DRAG/LPRESS` 只证明 LVGL 事件链与状态机。
 - 整 lane 拖动、ratchet、捏合缩放、控制条按钮：5D-1b / Task 4。读-改-写与实时录音的窗口：DI-85。
 - `seq.sh` 全场景与矩阵的鼓格态条目：Task 5。`UI` 用法行里仍没列 `seq/device`（5B-3 起就缺，未改）。
+
+## Task 4：两模式映射 + Now/Late/SEND（2026-12-05，首次向 FM-1 写步数据）
+
+**写前捕获**：`task-4-fm1-orig-<时间戳>.txt`（每轮一份，含四轨 `FM1 STEPDUMP` ×64、`SYNC STEPS`、micro/fill/锁、参数/电平/LIVE/选中轨）；收口经 companion 执行端还原并逐项核对（脚本 `finally` 中执行）。
+
+**设备核对**（`task-4-device.py`；真值 = `FM1 DRUMSTEP/STEPDUMP` 直接读数）：
+- run1–run5：脚本自身问题（回显行尾 `\r\n`、步行前缀不统一、`re` 转义、选格扫描），每次均在 `finally` 中还原 FM-1。
+- run6：163 PASS / 3 FAIL——3 条均为 KEY 回显跨读窗口被截在提示符上的偶发失配（transcript 中回显正确）。
+- **run7（清洁复跑）：166 PASS / 0 FAIL，rc 0**；收口 FM-1 四轨步/extras + 参数/电平/mute·solo/选中轨 == 捕获，`SYNC MODE local`，LIVEHASH 入口==出口。
+
+读数要点：③ 点格 ⇒ 1 条 DRUM_STEP 入队并回执，直接读 == 期望；拖画 3 格 ⇒ 3 条（coalesced +0）；力度 NORM→HARD；自源写不推 STEP_CHANGED；④ micro/fill/lock 各 1 条、读回一致；⑤ PLAY/STOP ⇒ `SYNC LIVE playing` 跟随；⑥ Store 下点格只进草稿（不入队、FM-1 不变）⇒ **SEND ⇒ 正好 64 条** ⇒ FM-1 == 草稿；⑦ 对话框 CANCEL（触摸/键盘）/DISCARD/SEND ALL 三选项；⑧ CLEAR 两段式（Now +16、Store 只清草稿）；⑩ 旧 STEP 页在联动下仍被拒（`sync ⑥` 不变量）。
+
+**host**：fm1-sync 30/30（ASan/UBSan 0 报告）、fm1-state 25/25（草稿仓）、state 61/61；变异 20/20 被杀；其余全绿；构建两遍 0 警告。
+**LOCAL 回归**：nav 0 FAIL、step_edit 0 FAIL、sync 0 FAIL（操作员待办不计）；`sound` 423/1（⑪ Δ−152B）与 `mixer` 303/1（⑧ Δ−144B）为 DI-71/72 池漂移，读数保留，同序重跑并入 Task 5 全量。
+**延后**：合成轨 TRACK_STEP 写未在设备上执行（本片无 UI 入口，host 覆盖）；整 lane 拖动/ratchet/−12+12/选择模式 → 5D-1b；DI-86（载荷池 64 块 = SEND 一组）、DI-87（联动下合成步语义三处出入 + SPAN/MOVE/COPY 未映射）。PNG 仅像素探针，人眼目检待做。
