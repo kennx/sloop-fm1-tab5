@@ -659,7 +659,7 @@ static uint8_t roll_quantize(void)
         if (ws->ns.n[i].start != s_cmp.n[i].start) moved++;
     }
     char text[SEQ_ROLL_TEXT_LEN];
-    if (nkeys == 0u) {
+    if (moved == 0u) {
         snprintf(text, sizeof(text), "QUANT %u", (unsigned)s_quant);
     } else {
         snprintf(text, sizeof(text), "QUANT %u: %u MOVED", (unsigned)s_quant, (unsigned)moved);
@@ -683,8 +683,8 @@ uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out)
     char text[SEQ_ROLL_TEXT_LEN];
 
     if (out != NULL) out->b = 0;
-    if (s_sel_count == 0u && !sloop_ui_seq_late()) {
-        /* 没有选择的 LOCAL / COMPANION-Now：图案级移调（LOCAL 写本地引擎；COMPANION 展开成每半音一条 LIVE op 8）*/
+    if (s_sel_count == 0u && sloop_ui_companion() && !sloop_ui_seq_late()) {
+        /* 没有选择的 COMPANION-Now：图案级移调（执行端展开成每半音一条 LIVE op 8 = 整个八度）*/
         const edit_cmd_t cmd = {.type = CMD_PATTERN, .a = sloop_ui_selected_track(), .b = SEQ_PATTERN_TRANSPOSE,
                                 .v = (uint16_t)(int16_t)semis};
         if (!state_apply(&cmd)) {
@@ -700,7 +700,9 @@ uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out)
         page_seq_hint(text, 0);
         return SEQ_BAR_OK;
     }
-    /* 有选择（两模式）/ Store 的全轨：音符表移调，一条整步写（Store 下进草稿）*/
+    /* 有选择（两模式）/ Store 的全轨 / LOCAL 的全轨：音符表移调，一条整步写（Store 下进草稿）。LOCAL 不走
+
+     * CMD_PATTERN：本地引擎的 TRANSPOSE 一次只动一个半音（上游 pattern_transpose 只取 arg 的符号）。*/
     uint8_t track, plen;
     if (!roll_load(ws, &track, &plen)) {
         roll_hint_result(SLOOP_SEQ_ERR_UNAVAILABLE, 0, 0, false);

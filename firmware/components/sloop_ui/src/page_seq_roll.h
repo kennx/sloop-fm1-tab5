@@ -142,9 +142,9 @@ void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool dru
  * out->b：SEL / TIE = 新状态，DEL = 删掉的音数，♪ = 新音长，Q = 新档（0 = 关；非 0 时同一下施加量化：有选择量
  * 化选中音、否则全轨；b = 挪动的音数另见 hint）、R−/R+ = 新行高。 */
 uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out);
-/* 控制条 ±12（合成轨）：有选择、或 COMPANION 的 Store（Late）⇒ 选中音 / 全轨 seq_notes_transpose 走整步写（out->b =
- * 挪动的音数）；没有选择的 LOCAL / COMPANION-Now ⇒ CMD_PATTERN{TRANSPOSE, ±12}（LOCAL 写本地引擎，COMPANION 展开成
- * 12 条每半音的 LIVE op 8）。返回控制条结果码。 */
+/* 控制条 ±12（合成轨）：没有选择的 COMPANION-Now ⇒ CMD_PATTERN{TRANSPOSE, ±12}（执行端展开成 12 条每半音的 LIVE
+ * op 8）；其余（有选择 / Store 的全轨 / LOCAL 的全轨）⇒ 选中音 / 全轨 seq_notes_transpose 走整步写（LOCAL 的
+ * CMD_PATTERN 一次只动一个半音）。out->b = 挪动的音数。返回控制条结果码。 */
 uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out);
 
 /* ---- 光标 / 点按 / 键盘 ------------------------------------------------------------------------------ */
