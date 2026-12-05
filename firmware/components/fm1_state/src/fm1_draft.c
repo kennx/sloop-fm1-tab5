@@ -129,3 +129,32 @@ bool fm1_draft_drop(fm1_draft_t *dr, uint8_t track)
     memset(&dr->t[track], 0, sizeof dr->t[track]);
     return true;
 }
+
+/* ---- 5D-1b Task 5：基底已变（RELOAD 确认）---- */
+
+/* 有草稿且基底已变的轨（位 t = 轨 t）；NULL ⇒ 0 */
+uint8_t fm1_draft_reload_mask(const fm1_draft_t *dr)
+{
+    uint8_t mask = 0;
+
+    if (dr == NULL) return 0;
+    for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
+        if (dr->t[t].used && dr->t[t].base_changed) mask |= (uint8_t)(1u << t);
+    }
+    return mask;
+}
+
+void fm1_draft_reload(fm1_draft_t *dr, bool self)
+{
+    if (dr == NULL || self) return;
+    for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
+        if (dr->t[t].used) dr->t[t].base_changed = true;
+    }
+}
+
+bool fm1_draft_mark_stale(fm1_draft_t *dr, uint8_t track)
+{
+    if (dr == NULL || !track_ok(track) || !dr->t[track].used) return false;
+    dr->t[track].base_changed = true;
+    return true;
+}
