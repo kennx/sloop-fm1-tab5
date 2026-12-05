@@ -133,7 +133,7 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 | 类 | 命令 | 为什么不映射 |
 |---|---|---|
 | 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发（音符走原始 USB-MIDI，5D-2）。联动模式本地引擎不得出声（ADR 第 1 条）。（`CMD_PLAY/STOP/PLAY_BUTTON` 已接管：A.8） |
-| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG` / `CMD_SONG_SET`：Song 页与录音配置留给后续切片（5D-2）。多步的 STEP_EDIT 改一串 TIE 步，等卷帘的音符模型定稿（DI-87）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
+| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG` / `CMD_SONG_SET`：Song 页与录音配置留给后续切片（5D-2）。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
 
@@ -220,7 +220,7 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
 
 | EditCmd | 请求（cmd + 7 位参数） | 读 / 备注 |
 |---|---|---|
-| `CMD_TOGGLE_STEP` / `CMD_ERASE_NOTE` / `CMD_STEP_EDIT`（NOTE_DEL·LVL·RAT·SLIDE·CLEAR） | `TRACK_STEP 30 [track, idx, n, note0..3, time, flags, vel, lvl, hi, rat]`（写，载荷 `edp_step_t`） | **读 = 步数据源**（设备选中轨的步数据区，或 Late 草稿），不用本地引擎的步。开着的步关掉 / CLEAR = 写一个休止步，不动该步的锁·微调·填充（与 LOCAL 的 `SEQ_STEP_CLEAR` 不同，DI-87） |
+| `CMD_TOGGLE_STEP` / `CMD_ERASE_NOTE` / `CMD_STEP_EDIT`（NOTE_DEL·LVL·RAT·SLIDE·CLEAR） | `TRACK_STEP 30 [track, idx, n, note0..3, time, flags, vel, lvl, hi, rat]`（写，载荷 `edp_step_t`） | **读 = 步数据源**（设备选中轨的步数据区，或 Late 草稿），不用本地引擎的步。开着的步关掉 / CLEAR = 写一个休止步，不动该步的锁·微调·填充（与 LOCAL 的 console `TOGGLE` / `STEPEDIT … CLEAR` 所走 `SEQ_STEP_CLEAR` 的连锁清锁不同；页面的卷帘点删自 5D-1b 起两模式同为整步写休止，DI-93） |
 | `CMD_DRUM_STEP_WRITE{b=step, p=sloop_dstep_t}` | `DRUM_STEP 33 [idx, on 3, lvl 5, rat 5]`（整步替换） | **信任 `cmd.p`**：页面已经 view 步读口以设备步为底做过读-改-写，命令里没有「改了哪个 lane」，执行端重读也无从合并；只借步数据源校验「该轨是鼓轨」与步号。读-改-写窗口同 LOCAL（DI-85） |
 | `CMD_SET_MICRO` / `CMD_SET_FILL` / `CMD_FILL_STEP` | `MICRO_SET 40` / `FILL_SET 42` | 两种模式都**立即**发送（不进草稿）；值域先校验（−32..31 / 0..3）；回执的钳位回显回灌 |
 | `CMD_LOCK_SET` / `CMD_LOCK_DEL` / `CMD_LOCK_FOCUS` | `LOCK_SET 38 [track, step, param[, v14]]`（无值 = 删锁） | rc 3 ⇒ `seq_status=FULL`、2 ⇒ `INVALID`、0 ⇒ `OK`（`fm1_sync_lock_rc_status`；回执回调持 `fm1_ctrl` 互斥量、不得取状态锁——只存原子槽，下一拍经 `state_link_t.seq_status_rc` 交付，5D-1a 评审 I1）；rc 0 ⇒ 重读 extras。`LOCK_FOCUS` 的锁值 = 设备快照里**该轨**该参数的现值；解锁不看锁表直接发删锁（没有本地的 NO LOCK）。`param == P_COUNT`（本地 = 清该步全部锁）设备不接受 ⇒ 不翻译 |
