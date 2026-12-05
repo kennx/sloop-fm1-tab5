@@ -12036,7 +12036,9 @@ def sync_draft(s: Session) -> dict:
     m = re.search(r"^SYNC DRAFT late=(\d) mask=0x([0-9A-F]{2}) sel=(\d)", s.last, re.M)
     if m is None:
         raise InjectError(f"SYNC DRAFT 回显异常：{s.last.strip()[-160:]!r}")
+    rl = re.search(r"^SYNC DRAFT late=\d mask=0x[0-9A-F]{2} sel=\d reload=0x([0-9A-F]{2})\r?$", s.last, re.M)
     return {"late": int(m.group(1)), "mask": int(m.group(2), 16), "sel": int(m.group(3)),
+            "reload": int(rl.group(1), 16) if rl else -1,
             "tracks": [int(t) for t in re.findall(r"^SYNC DRAFT T(\d) track=", s.last, re.M)]}
 
 
@@ -13624,6 +13626,135 @@ def seq_grid_edits(s: Session, model: dict, hi: int, tag: str, read, enq, compan
 SEQ_LVL_NAME = ("NORM", "GHOST", "SOFT", "HARD")
 
 
+# ---- 卷帘 / 步数据断言的共用件（run_seq 与 run_step_edit 共用；几何与回显口径同 run_seq 段的宏）------------------
+NOTE_NAME = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+
+def note_name(pitch: int) -> str:
+    return f"{NOTE_NAME[pitch % 12]}{pitch // 12 - 1}"
+
+
+def roll_tap_echo(s: Session, xy: tuple, step: int, note: int, op: str, sel: int, edge: int, label: str,
+                  hint: str = None, err: str = None) -> None:
+    """卷帘点按的 TAP 回显（`-> SEQ roll step=<1 起> note=<p> op=… sel=<n> edge=<e>`）：step / note = 期望的命中（音符 = 起点步）；
+    hint = 这一下应当产生的提示（字面量；None = 不比对、但允许回显带一条）；err = `ERR <tok>`。"""
+    pat = rf"TAP {xy[0]},{xy[1]} page=20 -> SEQ roll step={step} note={note} op={op} sel={sel} edge={edge}"
+    if err:
+        pat += rf" ERR {err}"
+    pat += rf' hint="{re.escape(hint)}"' if hint is not None else r'( hint="[^"]*")?'
+    seq_tap(s, xy, pat + r"\r?$", label)
+
+
+def seq_tool_tap(s: Session, tool: int, echo: str, hint: str, label: str) -> None:
+    """控制条第二行工具按钮的 TAP：回显 `-> <echo> hint="<字面量>"`（提示与屏幕状态行同源）。"""
+    xy = seq_tool_xy(tool)
+    seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
+
+
+def roll_cycle_tool(s: Session, tool: int, key: str, table: tuple, fmt, label: str) -> str:
+    """把工具态 key（`UI ROLL` 的 new_len / quant / …）循环回 table[0]：每一跳到下一个更大的档（到顶回 table[0]）。
+    fmt(nxt) → 按钮回显片段 / 提示文本（同一个值：♪ = `NEW NOTE LEN n`、Q = `QUANT n`——空轨上 Q 的施加不改提示；
+    非空轨请先自行归一）。返回最后一下的提示（没点 = None）。"""
+    last = None
+    for _ in range(len(table)):
+        cur = ui_roll(s)[key]
+        if cur == table[0]:
+            return last
+        nxt = next((v for v in table if v > cur), table[0])
+        hint = {"new_len": f"NEW NOTE LEN {nxt}", "quant": "QUANT OFF" if nxt == 0 else f"QUANT {nxt}"}[key]
+        seq_tool_tap(s, tool, fmt(nxt), hint, f"{label}：{cur} → {nxt}")
+        last = hint
+    raise InjectError(f"{label}：循环一周没回到 {table[0]}")
+
+
+def roll_expect_step(s: Session, track: int, idx: int, n: int, note0: int, time: int, label: str) -> None:
+    """`ENG STEP track idx` 的 n / note0 / time == 期望（空步 = 休止：n=0 time=2；TIE = n=0 time=1）。"""
+    e = eng_step(s, track, idx)
+    (s.ok if e["n"] == n and e["time"] == time and e["note0"] == note0 else s.fail)(
+        f"{label}：ENG STEP {track} {idx} n={e['n']} note0={e['note0']} time={e['time']}（期望 n={n} note0={note0} time={time}）")
+
+
+def roll_expect_len(s: Session, track: int, start: int, ln: int, pitch: int, label: str) -> None:
+    """长音 start..start+ln−1 = NOTE + (ln−1)×TIE，其后一步无发声音（休止）。"""
+    for k in range(ln):
+        roll_expect_step(s, track, start + k, 1 if k == 0 else 0, pitch if k == 0 else 0, 0 if k == 0 else 1,
+                         f"{label}（步 {start + k + 1}）")
+    e = eng_step(s, track, start + ln)
+    (s.ok if e["n"] == 0 else s.fail)(f"{label}：音后一步（{start + ln + 1}）无发声音（n={e['n']}）")
+
+
+def seq_notes_is(s: Session, text: str, label: str) -> None:
+    """`SEQ NOTES` 的整行 == text（提示符不参与比较）。"""
+    s.cmd("SEQ NOTES")
+    line = next((l for l in s.last.splitlines() if l.startswith("SEQ NOTES n=")), "").strip()
+    (s.ok if line == text else s.fail)(f"{label}：{line}（期望 {text}）")
+
+
+def roll_playhead_round(s: Session, tag: str, y_free: int) -> None:
+    """PLAY → `roll-play` 截屏 → 表头播放头列 = UI_ACCENT 且该列着色比邻列更接近强调色 → STOP。前提：滚量 sx = 0（列 c 的
+    表头格在 x = SEQ_LANE_W + c×SEQ_CW）、LEN ≥ 16；y_free = 一个无音符的白键行的屏幕 y（列着色的取色行）。"""
+    seq_apply(s, "PLAY", f"{tag} PLAY（卷帘播放头）")
+    (s.ok if seq_wait_playing(s, 1) else s.fail)(f"{tag} 走带中")
+    img = s.capture("roll-play")
+    ph = seq_playhead_column(img)
+    (s.ok if ph is not None and ph < 15 else s.fail)(f"{tag} 播放头列表头 = UI_ACCENT：col={ph}")
+    if ph is not None and ph < 15:
+        def tint(p): return sum((a - b) ** 2 for a, b in zip(p, C_YELLOW))
+        p_on = img.getpixel((SEQ_LANE_W + ph * SEQ_CW + 32, y_free))
+        p_off = img.getpixel((SEQ_LANE_W + (ph + 1) * SEQ_CW + 32, y_free))
+        (s.ok if tint(p_on) + 144 < tint(p_off) else s.fail)(
+            f"{tag} 播放头列着色：列 {ph + 1} 实测 {p_on} 比邻列 {p_off} 更接近强调色")
+    seq_apply(s, "STOP", f"{tag} STOP")
+    (s.ok if seq_wait_playing(s, 0) else s.fail)(f"{tag} 已停走带")
+
+
+def roll_bar_run(img, x: int, y: int, rgb: tuple, x_min: int, x_max: int, tol: int = 16) -> tuple:
+    """帧里从 (x, y) 起沿行 y 向两侧延伸的同色（rgb±tol）连续段的 (x0, x1)（闭区间；起点不同色 ⇒ None）。搜索夹在
+    [x_min, x_max]。音符条的像素宽度 = x1 − x0 + 1。"""
+    def same(px) -> bool:
+        return max(abs(px[0] - rgb[0]), abs(px[1] - rgb[1]), abs(px[2] - rgb[2])) <= tol
+    if not same(img.getpixel((x, y))):
+        return None
+    x0 = x
+    while x0 - 1 >= x_min and same(img.getpixel((x0 - 1, y))):
+        x0 -= 1
+    x1 = x
+    while x1 + 1 <= x_max and same(img.getpixel((x1 + 1, y))):
+        x1 += 1
+    return (x0, x1)
+
+
+def pixel_is(img, xy: tuple, rgb: tuple, tol: int = 16) -> bool:
+    p = img.getpixel(xy)
+    return max(abs(p[0] - rgb[0]), abs(p[1] - rgb[1]), abs(p[2] - rgb[2])) <= tol
+
+
+def fm1_dump_extras(dump: dict) -> tuple:
+    """合成轨一份 fm1_stepdump 读数里 STEPWRITE 写不回的 extras：micro 非零的步、fill 非零的步、锁条数。"""
+    return ([i + 1 for i, v in enumerate(dump["micro"]) if v], [i + 1 for i, v in enumerate(dump["fill"]) if v],
+            len(dump["locks"]))
+
+
+def fm1_dump_locked(dump: dict) -> bool:
+    """fail-closed：这条 FM-1 合成轨的捕获能不能经执行端逐字写回（fm1_restore_synth 只还原步的 NOTE / TIE / accent /
+    slide 之外的标志写不回；micro / fill / 锁由 fm1_restore_extras 另行还原，但入口的 PATTERN CLEAR 可能连带清掉它们）⇒
+    带 STEPWRITE 写不回的标志、或带 micro / fill / 锁的轨不清、不做 COMPANION 步写。"""
+    ex = fm1_dump_extras(dump)
+    return bool([x for x in dump["steps"] if x["flags"] & ~3]) or bool(ex[0]) or bool(ex[1]) or ex[2] != 0
+
+
+def fm1_restore_all_tracks(s: Session, cap: dict, tag: str) -> None:
+    """FM-1 四轨步数据按写前捕获还原并逐项核对（合成轨 0..2：fm1_restore_synth + fm1_restore_extras；鼓轨：fm1_restore_steps）。
+    须已在 COMPANION、Now。"""
+    for k in range(3):
+        bad = fm1_restore_synth(s, k, cap["dump"][k], tag)
+        (s.ok if not bad else s.fail)(f"{tag}：FM-1 T{k} 步已按捕获还原" + ("" if not bad else f" 不符 {bad[:6]}"))
+        bad = fm1_restore_extras(s, k, cap["dump"][k], tag)
+        (s.ok if not bad else s.fail)(f"{tag}：FM-1 T{k} micro / fill / 锁已按捕获还原" + ("" if not bad else f" 不符 {bad[:6]}"))
+    bad = fm1_restore_steps(s, cap["dump"][SEQ_DRUM_TRACK], tag)
+    (s.ok if not bad else s.fail)(f"{tag}：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原" + ("" if not bad else f" 不符 {bad[:6]}"))
+
+
 def run_seq(s: Session) -> None:
     """seq 场景（5D-1a Task 5）：Sequencer 页的页结构与池 → LOCAL 鼓格手势 / 键盘 / 横滚 / CLEAR / FIT（真值
     `SEQ DSTEP`）→ COMPANION 鼓格（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`，`SYNC STATS` 入队计数）→
@@ -13912,12 +14043,7 @@ def run_seq(s: Session) -> None:
         hint_now = ["SEL MODE ON"]
 
         def roll_tap(xy: tuple, step: int, note: int, op: str, sel: int, edge: int, label: str, err: str = None) -> None:
-            pat = rf"TAP {xy[0]},{xy[1]} page=20 -> SEQ roll step={step} note={note} op={op} sel={sel} edge={edge}"
-            if err:
-                pat += rf" ERR {err}"
-            if hint_now[0] is not None:
-                pat += rf' hint="{re.escape(hint_now[0])}"'
-            seq_tap(s, xy, pat + r"\r?$", label)
+            roll_tap_echo(s, xy, step, note, op, sel, edge, label, hint=hint_now[0], err=err)
 
         seq_tap(s, sel_btn, rf'TAP {sel_btn[0]},{sel_btn[1]} page=20 -> SEQ tool sel on hint="SEL MODE ON"', "⓪b SEL 开（选择态）")
 
@@ -13975,19 +14101,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⓪b 卷帘：每 4 步的粗竖线（UI_TEXT_DIM）", SEQ_LANE_W + 4 * SEQ_CW, y62line, C_TEXT_DIM)
 
         # 播放头列：表头格强调色 + 表头下整列强调色 20%
-        seq_apply(s, "PLAY", "⓪b PLAY（卷帘播放头）")
-        (s.ok if seq_wait_playing(s, 1) else s.fail)("⓪b 走带中")
-        img = s.capture("roll-play")
-        ph = seq_playhead_column(img)
-        (s.ok if ph is not None and ph < 15 else s.fail)(f"⓪b 播放头列表头 = UI_ACCENT：col={ph}")
-        if ph is not None and ph < 15:
-            def tint(p): return sum((a - b) ** 2 for a, b in zip(p, C_YELLOW))
-            p_on = img.getpixel((SEQ_LANE_W + ph * SEQ_CW + 32, y62line))
-            p_off = img.getpixel((SEQ_LANE_W + (ph + 1) * SEQ_CW + 32, y62line))
-            (s.ok if tint(p_on) + 144 < tint(p_off) else s.fail)(
-                f"⓪b 播放头列着色：列 {ph + 1} 实测 {p_on} 比邻列 {p_off} 更接近强调色")
-        seq_apply(s, "STOP", "⓪b STOP")
-        (s.ok if seq_wait_playing(s, 0) else s.fail)("⓪b 已停走带")
+        roll_playhead_round(s, "⓪b", y62line)
 
         # UI SCROLL 往返：同一屏幕点 ⇒ 内容上移 8 行、左移 4 列；粘性表头 / 键列照常命中
         ui_scroll(s, 256, sy + 8 * rh, "⓪b UI SCROLL（内容坐标：右 4 列、下 8 行）")
@@ -14059,21 +14173,13 @@ def run_seq(s: Session) -> None:
 
         def tool_tap(tool: int, echo: str, hint: str, label: str) -> None:
             hint_now[0] = hint
-            xy = seq_tool_xy(tool)
-            seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
+            seq_tool_tap(s, tool, echo, hint, label)
 
         def expect_step(idx: int, n: int, note0: int, time: int, label: str) -> None:
-            e = eng_step(s, SEQ_TRACK, idx)
-            (s.ok if e["n"] == n and e["time"] == time and e["note0"] == note0 else s.fail)(
-                f"{label}：ENG STEP 0 {idx} n={e['n']} note0={e['note0']} time={e['time']}（期望 n={n} note0={note0} time={time}）")
+            roll_expect_step(s, SEQ_TRACK, idx, n, note0, time, label)
 
         def expect_len(start: int, ln: int, pitch: int, label: str) -> None:
-            """长音 start..start+ln−1 = NOTE + (ln−1)×TIE，其后一步无发声音。"""
-            for k in range(ln):
-                expect_step(start + k, 1 if k == 0 else 0, pitch if k == 0 else 0, 0 if k == 0 else 1,
-                            f"{label}（步 {start + k + 1}）")
-            e = eng_step(s, SEQ_TRACK, start + ln)
-            (s.ok if e["n"] == 0 else s.fail)(f"{label}：音后一步（{start + ln + 1}）无发声音（n={e['n']}）")
+            roll_expect_len(s, SEQ_TRACK, start, ln, pitch, label)
 
         def op_tap(step: int, pitch: int, n1: int, op: str, hint: str, label: str, dx: int = 0, edge: int = 0,
                    sel: int = 0) -> None:
@@ -14090,14 +14196,9 @@ def run_seq(s: Session) -> None:
         NAME = {55: "G3", 57: "A3", 59: "B3", 60: "C4", 62: "D4", 112: "E8"}
         # 工具态是页内静态、跨页面重建（与场景重跑）保留：先循环归一到默认档（♪ 1 / Q 关 / TIE 关 / SEL 关）
         def cycle_to(tool: int, key: str, table: tuple, fmt, label: str) -> None:
-            for _ in range(len(table)):
-                cur = ui_roll(s)[key]
-                if cur == table[0]:
-                    return
-                nxt = next((v for v in table if v > cur), table[0])
-                hint = {"new_len": f"NEW NOTE LEN {nxt}", "quant": f"QUANT {nxt}"}[key]  # 空轨：Q 的施加不改提示
-                tool_tap(tool, fmt(nxt), hint, f"{label}：{cur} → {nxt}")
-            raise InjectError(f"{label}：循环一周没回到 {table[0]}")
+            last = roll_cycle_tool(s, tool, key, table, fmt, label)
+            if last is not None:
+                hint_now[0] = last
 
         fit = seq_bar_xy(False, SEQ_FIT)
         pattern_clear(s, SEQ_TRACK, "⑧ 清轨 0（点按段从空轨开始）")
@@ -14381,10 +14482,7 @@ def run_seq(s: Session) -> None:
             raise InjectError(f"{label}：♪ 循环一周没到 {want}")
 
         def notes_is(text: str, label: str) -> None:
-            """`SEQ NOTES` 的整行 == text（提示符不参与比较）。"""
-            s.cmd("SEQ NOTES")
-            line = next((l for l in s.last.splitlines() if l.startswith("SEQ NOTES n=")), "").strip()
-            (s.ok if line == text else s.fail)(f"{label}：{line}（期望 {text}）")
+            seq_notes_is(s, text, label)
 
         def tr_tap(semis: int, hint: str, label: str, late: bool = False) -> None:
             xy = seq_bar_xy(late, SEQ_FIT + (2 if semis > 0 else 1))
@@ -14919,9 +15017,8 @@ def run_seq(s: Session) -> None:
         # 而 STEPWRITE 写不回 accent / slide 之外的标志、入口的 PATTERN CLEAR 可能连带清掉 micro / fill / 锁 ⇒
         # 捕获里带这些的 T0 不清。
         cont = [x["idx"] + 1 for x in t0["steps"] if x["flags"] & ~3]
-        t0_extras = ([i + 1 for i, v in enumerate(t0["micro"]) if v], [i + 1 for i, v in enumerate(t0["fill"]) if v],
-                     len(t0["locks"]))
-        t0_locked = bool(cont) or bool(t0_extras[0]) or bool(t0_extras[1]) or t0_extras[2] != 0
+        t0_extras = fm1_dump_extras(t0)
+        t0_locked = fm1_dump_locked(t0)
         if dlen < 16:
             raise InjectError(f"⑨ FM-1 T0 LEN={dlen} < 16：卷帘手势段需要 ≥16 步的窗口")
         st["t0"] = not t0_locked
@@ -15625,6 +15722,805 @@ def run_seq(s: Session) -> None:
             s.fail(f"还原异常：{e!r}")
 
 
+STEP_EDIT_PITCH = 60          # ①–⑤ 的音高光标起点（C4：空轨 FIT 的可见行）
+
+
+def run_step_edit(s: Session) -> None:
+    """step_edit 场景（5D-1b Task 9b：旧 STEP 页 ②a–②g 的卷帘版重写；两模式）：Sequencer 页钢琴卷帘上的加删 / LEN 变化 /
+    深步态显示 / 播放头 / 音名擦除 / COMPANION 的 Now·Late·重载确认。
+
+    ⓪ 前提：FM-1 已接（link=ready proto=12；⑤⑥ 的 COMPANION 段需要）；入口模式归一 LOCAL、停走带；Tab5 入口快照（页 / 选中轨 /
+       步窗 `UI WINDOW` / autosave / `LIVEHASH`）；**写前捕获** `fm1-orig-<时间戳>.txt`（fm1_capture(steps=True)：四轨 64 步 +
+       micro / fill / 锁 + 参数 / 电平 / LIVE）——第一条写之前落盘；`STORE AUTO OFF`；队列计数基线；工作工程快照 `STORE PROJ SAVE 3`
+       从 ① 开括号（包住全部本地写）。
+    ① 默认窗口加删（LOCAL，合成轨 0，LEN 16；真值 `ENG STEP` + `SEQ NOTES`，页内态 `UI ROLL`）：清轨 → 离开 SEQ 组再回来（页面重建）⇒
+       FIT 几何 == `roll_fit` 镜像、工具态归一（SEL / TIE / Q / ♪）⇒ 键列点选音高、表头点选步 ⇒ ♪ = 4 点空格加音（NOTE + 3×TIE、其后休止；
+       截屏 `roll-add`：音符条轨色 / 跨 4 步 / 光标描边 / 像素宽度）⇒ 点音符条第 3 步 ⇒ 删整音、♪ 记住音长 ⇒ 键盘 ←/→/↑/↓ 光标 +
+       ENTER 加 / 删（和弦、逐个摘掉）⇒ 表头点选步 + 第二行 `STEP n` 打开 / 关闭步对话框。
+    ② LEN 8 / 32（LOCAL，console `PARAM P_SLEN`；收尾回 16）：LEN 8 ⇒ 第 9 列起不画表头、无横滚余量（`UI SCROLL` 钳 0）、♪ = 4 在末步
+       点加 ⇒ 截断成 1 步（LEN 之外无 TIE；截屏 `roll-len8`）；LEN 32 ⇒ 横滚上限 = 键列 + 32×格宽 − 页宽（`UI SCROLL` + `UI ROLL`）、
+       滚后 x=96 的表头 = 步 14、末两步的 4 步音截断成 2 / 1、改 LEN 后 TAP FIT 的几何 == 镜像（横滚钳在上限；截屏 `roll-len32`）。
+    ③ 深步态在卷帘上的样子（LOCAL；Sloop Go 同款）：TIE 链 = 一条长条（像素宽度 ≈ 4 格）、重音 = 顶部亮条、和弦 = 同一列两条音高行
+       （截屏 `roll-span` + `roll_bar_run`）；SLIDE / NUDGE / FILL 不画在卷帘上（滑音条顶部仍是轨色）——经步对话框的回显读数断言
+       （SLIDE / NUDGE / FILL 芯片的 TAP 回显 + `ENG STEP` flags / micro / fill；截屏 `stepdlg-slide`）。
+    ④ 播放头（LOCAL，轻量）：PLAY ⇒ `roll-play` 截屏的播放头列（表头强调色 + 列着色）⇒ STOP。
+    ⑤ Aa + a–g 按音名擦除光标步：⑤a LOCAL（合成轨 0，真值 `ENG STEP`）——两音步只摘匹配的一根（截屏 `roll-erase`：被摘的行回行底、
+       留下的仍是轨色）、无匹配音级 ⇒ 步逐字段不变、跨八度一起摘、鼓轨（本地选中轨 3）空操作；⑤b COMPANION（FM-1 选中 T0；真值
+       `FM1 TRACKSTEP` / `FM1 DRUMSTEP` 直读 + `SYNC STATS` 入队计数）——同一套键：两音步只摘一根（正好 1 条步写、成功回执）、无匹配
+       ⇒ 设备步逐字段不变且不入队（截屏 `roll-erase-fm1`）、设备选中鼓轨时空操作；T0 的写前捕获带 STEPWRITE 写不回的内容 ⇒ ⑤b 整段
+       SKIP（WARN，fail-closed，同 seq ⑨）。
+    ⑥ COMPANION 两模式（FM-1 选中 T0；真值 `FM1 TRACKSTEP` 直读 + `SYNC DRAFT` + `SYNC STEPS` + `SYNC STATS`）：⑥a Now——点加 /
+       拖音身即时下发；⑥b Late——点按 / 拖动只进草稿（`SYNC DRAFT` 位图与草稿步 = 新值、设备不变、不入队；`SEQ NOTES` 与卷帘画的是草稿，
+       截屏 `roll-store`）⇒ SEND ⇒ 正好 64 条、设备 == 草稿；⑥c `SYNC SIMRELOAD 0`（外源 RELOAD 的测试钩子：步数据区整轨重读
+       `loads` +1、有草稿的轨置位）⇒ SEND 弹重载确认（截屏 `reload-confirm`）⇒ CANCEL（草稿留着、没发）/ SEND（发完清位：下一次 SEND
+       不再确认）/ DISCARD（只丢这一轨的草稿、卷帘按重读的设备步重画，截屏 `roll-reload`；之后 SEND 不再确认）；T0 步 + extras 按捕获还原。
+    ⑦ STEP_CHANGED 刷新：console 没有绕过执行端直写 FM-1 步的命令 ⇒ 设备端改一步只能由操作员在 FM-1 面板上做——本轮记
+       WAITING_OPERATOR 待办（`s.deferred`：不是 PASS），verification-gates 登记为操作员待办。
+    ⑧ 收尾：FM-1 四轨步 + extras 经执行端按捕获还原并逐项核对、参数 / 电平 / mute·solo / 选中轨 == 捕获、Now/Late 回 Now、模式回入口；
+       本地工程经 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照）；工具态归一（♪ 1 / Q 关 / TIE 关 / SEL 关）、步窗 == 入口、
+       选中轨 / 页 / autosave 回入口；runner 级 LIVEHASH 入口==出口。"""
+
+    def hdr_tap(col: int, want: int, label: str) -> None:
+        """点 x = 键列右缘起第 col（0 起）个表头格 ⇒ 选中绝对步 want（1 起）。表头点按不产生新提示，但邮箱里可能还有上一条
+        （≈2.4 s 内）⇒ 提示段可选。"""
+        xy = seq_hdr_xy(col)
+        seq_tap(s, xy, rf"TAP {xy[0]},{xy[1]} page=20 -> SEQ header step={want}( hint=\"[^\"]*\")?\r?$", label)
+
+    def notes_set() -> set:
+        s.cmd("SEQ NOTES")
+        return {(int(a), int(b), int(c)) for a, b, c in re.findall(r"\((\d+),(\d+),(\d+)\)", s.last)}
+
+    def aa_down(tag: str) -> None:
+        s.cmd(f"KEY 0x{KEY_AA:02X} down")
+        s.expect(rf"^KEY 0x{KEY_AA:02X} down ", f"{tag} Aa 按下")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 2, f"{tag} Aa 按住（EDIT 层）")
+
+    def aa_up(tag: str) -> None:
+        s.cmd(f"KEY 0x{KEY_AA:02X} up")
+        s.expect(rf"^KEY 0x{KEY_AA:02X} up ", f"{tag} Aa 松开")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 0, f"{tag} Aa 松开后 layer_held=0")
+
+    def erase_key(name: str, tag: str) -> None:
+        code, _cls = KEY_ERASE[name]
+        s.cmd(f"KEY 0x{code:02X} down")
+        s.expect(rf"^KEY 0x{code:02X} down ", f"{tag} Aa+{name}")
+        s.cmd(f"KEY 0x{code:02X} up")
+        s.expect(rf"^KEY 0x{code:02X} up ", f"{tag} {name} 松开")
+
+    # ---- 入口快照 ----
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    s.cmd("UI WINDOW")
+    win0 = next((l.strip() for l in s.last.splitlines() if l.startswith("UI WINDOW")), "")
+    ensure_stopped(s)
+    entry_hash = live_hash(s)
+    resets0 = s.resets
+    st = {"cap": None, "fm1": False, "mode0": "local"}
+
+    def restore() -> None:
+        """收口：FM-1 → 本地工程 → Tab5 入口。每一步各自兜住异常——一步失败不跳过后面的还原。"""
+        def step(name, fn):
+            try:
+                fn()
+            except InjectError as e:
+                s.fail(f"⑧ 收口·{name}未完成：{e}" + (" —— FM-1 若未还原，先按捕获文件手动还原再允许任何重跑"
+                                                       if "FM-1" in name else ""))
+
+        def release():
+            """无条件先放开执行端（丢弃还扣在队列里的请求并解除 HOLD），再做步还原。"""
+            s.ser.reset_input_buffer()
+            s.cmd("SYNC FLUSH", timeout=10.0)
+            s.cmd("SYNC HOLD off")
+            s.expect(r"^SYNC HOLD off", "⑧ 收口：解除 HOLD")
+            time.sleep(0.5)
+
+        def fm1_side():
+            m_ = sync_wait(lambda: sync_mode(s), lambda x: x["valid"] == 1 and x["stale"] == 0, SYNC_LINK_S)
+            if not (m_["valid"] == 1 and m_["stale"] == 0):
+                raise InjectError(f"FM-1 链路/快照不可用（{m_}）——无法还原！先按 {st['cap']['path'].name} 手动还原")
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "⑧ 收口：进入 COMPANION")
+            if sync_live(s)["playing"] == 1:
+                seq_apply(s, "STOP", "⑧ 收口：FM-1 停走带")
+            fm1_restore_all_tracks(s, st["cap"], "⑧ 收口")
+            for k in range(4):
+                bad = fm1_stepdump_diff(st["cap"]["dump"][k], fm1_stepdump(s, k))
+                (s.ok if not bad else s.fail)(f"⑧ 收口：FM-1 T{k} 步 / extras == 写前捕获"
+                                              + ("" if not bad else f" 不符 {bad[:5]}"))
+            if sync_live(s)["sel"] != st["cap"]["sel"]:
+                sync_device_select(s, st["cap"]["sel"])
+            bad = fm1_diff(s, st["cap"])
+            (s.ok if not bad else s.fail)("⑧ 收口：FM-1 参数 / 电平 / mute·solo / 选中轨 == 写前捕获"
+                                          + ("" if not bad else f" 不符 {bad[:5]}"))
+            seq_apply(s, "MODE 0", "⑧ 收口：Now/Late 回 Now")
+            (s.ok if sync_draft(s)["late"] == 0 else s.fail)("⑧ 收口：Now/Late = Now")
+
+        def queue_window():
+            base = st.get("stats0")
+            if base is None or s.resets != resets0:
+                return
+            s.cmd("SYNC STATS")
+            now = {k: int(re.search(rf"{k}=(\d+)", s.last).group(1)) for k in base}
+            (s.ok if now["timed_out"] - base["timed_out"] == 0 and now["dropped"] - base["dropped"] == 0 else s.fail)(
+                f"⑧ 收口：全场景无回执超时 / 丢弃（timed_out +{now['timed_out'] - base['timed_out']}、"
+                f"dropped +{now['dropped'] - base['dropped']}）")
+
+        if st["cap"] is not None:
+            step("场景级队列计数窗口", queue_window)
+            if st["fm1"]:
+                step("释放执行端（FLUSH + HOLD off）", release)
+                step("FM-1 还原与核对", fm1_side)
+            else:
+                s.ser.note("⑧ 收口：本轮未进入 COMPANION（FM-1 未被写）——只读核对省略")
+            step("捕获文件留存", lambda: s.ser.note(f"写前捕获 {st['cap']['path'].name}"))
+        if s.resets != resets0:
+            s.ser.note("⑧ 收口：本轮发生截屏复位（Tab5 已从 flash 恢复）——跳过本地工程 / 入口还原与 LIVEHASH 自证")
+            return
+
+        def local_side():
+            s.cmd("SYNC MODE")
+            if re.search(r"mode=companion", s.last):
+                s.cmd("SYNC MODE local")
+                s.expect(r"^SYNC MODE mode=local", "⑧ 收口：回 LOCAL")
+            s.cmd("STATE SNAP")
+            if s.snap_int(r"selected_track=(\d+)") != SEQ_TRACK:
+                select_track(s, SEQ_TRACK)
+            proj_snapshot_close(s, "step_edit.local", 3, "⑧ 收口")
+
+        if "step_edit.local" in s.snapshots:
+            step("本地工程还原（工程快照 LOAD）", local_side)
+
+        def tab5_entry():
+            s.cmd("SYNC MODE")
+            if st["mode0"] == "companion" and not re.search(r"mode=companion", s.last):
+                s.cmd("SYNC MODE companion")
+                s.expect(r"^SYNC MODE mode=companion", "⑧ 收口：模式回入口（COMPANION）")
+            elif st["mode0"] == "local" and re.search(r"mode=companion", s.last):
+                s.cmd("SYNC MODE local")
+                s.expect(r"^SYNC MODE mode=local", "⑧ 收口：模式回入口（LOCAL）")
+            s.cmd("STATE SNAP")
+            if s.snap_int(r"selected_track=(\d+)") != entry_sel:
+                select_track(s, entry_sel)
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑧ 收口：回入口页")
+            s.cmd("UI WINDOW")
+            win1 = next((l.strip() for l in s.last.splitlines() if l.startswith("UI WINDOW")), "")
+            (s.ok if win1 == win0 else s.fail)(f"⑧ 收口：步窗 == 入口（{win1 or '无回显'}）")
+            exit_hash = live_hash(s)
+            (s.ok if exit_hash == entry_hash else s.fail)(
+                f"⑧ 收口：LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}")
+
+        step("Tab5 入口还原", tab5_entry)
+        try:
+            store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF",
+                      r"^STORE AUTO (?:on|off)\r?$", "⑧ 收口：autosave 回入口开关")
+        except InjectError as e:
+            s.ser.note(f"⑧ 收口 autosave 未恢复：{e}")
+
+    try:
+        # ---------- ⓪ 前提 + 写前捕获 + 入口快照 ----------
+        s.cmd("FM1 STATUS")
+        if not re.search(r"^FM1 STATUS link=ready .*proto=12 .*need_upgrade=0", s.last, re.MULTILINE):
+            raise InjectError(f"step_edit 场景要求 FM-1 已接且协议 12：{s.last.strip()[-200:]!r}")
+        s.ok("⓪ FM-1 已接：link=ready proto=12 need_upgrade=0")
+        m0 = sync_mode(s)
+        st["mode0"] = m0["mode"]
+        if m0["mode"] != "local":
+            s.ser.note(f"⓪ 入口模式为 {m0['mode']}：先切回 LOCAL 拍入口快照（收尾回入口模式）")
+            s.cmd("SYNC MODE local")
+        snap0 = sync_wait(lambda: sync_snap(s), lambda x: x.get("valid") == 1 and x.get("stale") == 0, 20.0)
+        m0 = sync_mode(s)
+        (s.ok if m0["mode"] == "local" and m0["valid"] == 1 and m0["stale"] == 0 else s.fail)(
+            f"⓪ 入口 SYNC MODE {m0}（LOCAL 且快照 valid=1 stale=0；已等初载）")
+        cap = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=True)
+        st["cap"] = cap
+        t0 = cap["dump"][0]
+        s.ok(f"⓪ 写前捕获已落盘 {cap['path'].name}（第一条写之前；sel={cap['sel']} T0 非空步 "
+             f"{[x['idx'] + 1 for x in t0['steps'] if x['n']]} micro 非零 {fm1_dump_extras(t0)[0]} fill 非零 "
+             f"{fm1_dump_extras(t0)[1]} 锁 {len(t0['locks'])} 条）")
+        store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF（本场景免自动存档）")
+        select_track(s, SEQ_TRACK)
+        base_hash = live_hash(s)   # 选中轨在 LIVEHASH 里：归一后的基线
+        if base_hash != entry_hash:
+            s.ser.note(f"⓪ 入口选中轨 {entry_sel} ≠ 0：归一后重拍基线（入口 {entry_hash:08X} → 基线 {base_hash:08X}）")
+        s.ser.note(f"⓪ 入口快照：页 {entry_page[0]}、选中轨 {entry_sel}、步窗 {win0}、autosave={auto0}、LIVEHASH={entry_hash:08X}")
+        s.cmd("SYNC STATS")
+        st["stats0"] = {k: int(re.search(rf"{k}=(\d+)", s.last).group(1)) for k in ("timed_out", "dropped")}
+        s.ok(f"⓪ 场景级队列计数基线：{st['stats0']}（⑧ 收口核对）")
+        proj_snapshot_open(s, "step_edit.local", 3, "⓪")
+
+        def fit_tap(tag: str) -> None:
+            xy = seq_bar_xy(False, SEQ_FIT)
+            seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> SEQ fit hint="FIT"', f"{tag} TAP FIT")
+            time.sleep(UI_TICK_S * 3)
+
+        def roll_fit_expect(notes: list, len_: int, tag: str) -> dict:
+            """TAP FIT 之后 `UI ROLL` 的行高 / 滚量 == roll_fit 镜像。镜像的横向目标 = 首音列（不钳位，page_seq_roll_fit 的
+            口径）；实际滚量由 lv_obj_scroll_to 钳在 内容宽 − 页宽 = max(0, 键列 + LEN×格宽 − 页宽)。"""
+            rh_, sx_, sy_ = roll_fit(notes)
+            max_sx = max(0, SEQ_LANE_W + len_ * SEQ_CW - UI_INJECT_W)
+            sx_ = min(sx_, max_sx)
+            R_ = ui_roll(s)
+            (s.ok if (R_["rh"], R_["sx"], R_["sy"]) == (rh_, sx_, sy_) else s.fail)(
+                f"{tag}：UI ROLL {R_}（期望 rh={rh_} scroll=({sx_},{sy_})）")
+            return R_
+
+        def tools_reset(tag: str) -> None:
+            """工具态归一（页内静态、跨重建保留）：SEL 关、无选择、TIE 关、Q 关、♪ 1。"""
+            R_ = ui_roll(s)
+            if R_["sel_mode"]:
+                seq_tool_tap(s, SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", f"{tag}：SEL 关")
+            if R_["sel"]:
+                seq_tool_tap(s, SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", f"{tag}：SEL 开（清残留选择）")
+                roll_tap_echo(s, roll_cell_xy(R_, 15, STEP_EDIT_PITCH), 16, STEP_EDIT_PITCH, "clear", 0, 0,
+                              f"{tag}：选择态点空格 ⇒ 清选择")
+                seq_tool_tap(s, SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", f"{tag}：SEL 关")
+            if R_["tie"]:
+                seq_tool_tap(s, SEQ_TIE, "SEQ tool tie off", "TIE LINES OFF", f"{tag}：TIE 关")
+            roll_cycle_tool(s, SEQ_LEN, "new_len", (1, 2, 3, 4, 6, 8, 16), lambda v: f"SEQ tool len {v}", f"{tag}：♪ 循环回 1")
+            if ui_roll(s)["quant"]:
+                roll_cycle_tool(s, SEQ_QUANT, "quant", (0, 2, 4, 8, 16), lambda v: f"SEQ tool quant {v}", f"{tag}：Q 循环回关")
+            R_ = ui_roll(s)
+            bad = [f"{k}={R_[k]}" for k, v in (("sel_mode", 0), ("sel", 0), ("new_len", 1), ("quant", 0), ("tie", 0)) if R_[k] != v]
+            (s.ok if not bad else s.fail)(f"{tag}：工具态归一（SEL 关 / 选择 0 / ♪ 1 / Q 关 / TIE 关）{R_}" + ("" if not bad else f" 不符 {bad}"))
+
+        # ---------- ① 默认窗口加删（LOCAL）----------
+        ensure_stopped(s)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "① UI seq（合成轨 0）")
+        pattern_clear(s, SEQ_TRACK, "① 清轨 0（加删段从空轨开始）")
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 16, "① 轨 0 LEN 16（默认窗口）")
+        s.cmd("UI presets")
+        s.expect(r"UI page=presets \(10\)", "① 离开 SEQ 组")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "① 回 SEQ（页面重建 ⇒ 首拍 FIT）")
+        time.sleep(UI_TICK_S * 3)
+        seq_notes_is(s, "SEQ NOTES n=0", "① 清轨 0 → 离开 SEQ 组 → 回来")
+        fit_tap("①")
+        R = roll_fit_expect([], 16, "① 空轨 FIT 几何 == roll_fit 镜像")
+        tools_reset("① 归一")
+        kx, ky = 32, ROLL_TAB_Y + (127 - STEP_EDIT_PITCH) * R["rh"] + R["rh"] // 2 - R["sy"]
+        s.cmd(f"TAP {kx} {ky}")
+        s.expect(rf"^TAP {kx},{ky} page=20 -> SEQ keys note={STEP_EDIT_PITCH}( hint=\"[^\"]*\")?\r?$", "① 键列点选 ⇒ 音高光标 C4")
+        hdr_tap(2, 3, "① 表头点选 ⇒ 选中步 3")
+        R = ui_roll(s)
+        (s.ok if R["step"] == 2 and R["pitch"] == STEP_EDIT_PITCH else s.fail)(f"① UI ROLL 光标 = (步 3, C4)：{R}")
+        for v in (2, 3, 4):
+            seq_tool_tap(s, SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"① ♪ 循环 ⇒ 新音长 {v}")
+        roll_tap_echo(s, roll_cell_xy(R, 2, STEP_EDIT_PITCH), 3, STEP_EDIT_PITCH, "add", 0, 0,
+                      "① 点空格 ⇒ 加音（♪ = 4）", hint="STEP 3 C4 ADD")
+        roll_expect_len(s, SEQ_TRACK, 2, 4, STEP_EDIT_PITCH, "① 加音")
+        seq_notes_is(s, "SEQ NOTES n=1 (2,4,60)", "① SEQ NOTES == (2,4,60)")
+        hdr_tap(10, 11, "① 光标挪到步 11（截屏的像素量尺不压光标描边）")
+        img = s.capture("roll-add")
+        col0 = SEQ_LANE_W - R["sx"]                       # sx = 0：列 c 的左缘 = col0 + c×格宽
+        row = ROLL_TAB_Y + (127 - STEP_EDIT_PITCH) * R["rh"] - R["sy"]   # 音高 60 的行顶
+        btop, bar_h = row + 2, R["rh"] - 4                # 音符条顶 / 高（page_seq_roll.c：rh − 4，上下各留 2）
+        bx = col0 + 2 * SEQ_CW + 1                        # 音符条左缘 = 列左缘 + 1
+        s.probe(img, "① 音符条 = 轨色（轨 0 蓝）", bx + 30, btop + 5, C_BLUE)
+        s.probe(img, "① 音符条跨 4 步（第 4 步仍是轨色）", bx + 3 * SEQ_CW + 20, btop + 5, C_BLUE)
+        s.probe(img, "① 音符条第 5 步回到行底（音长 4：第 5 步没有音）", bx + 4 * SEQ_CW + 20, btop + 5, C_PANEL)
+        s.probe(img, "① 键盘光标 = 选中步 11 × 音高 60 的格（2px UI_TEXT，格顶）", col0 + 10 * SEQ_CW + 1, row, C_TEXT)
+        run = roll_bar_run(img, bx + 8, btop + bar_h // 2, C_BLUE, col0 + 2 * SEQ_CW, col0 + 6 * SEQ_CW)
+        (s.ok if run is not None and run[0] <= bx + 10 and bx + 4 * SEQ_CW - 10 <= run[1] <= bx + 4 * SEQ_CW - 1 else s.fail)(
+            f"① 音符条的像素范围（行中线上的连续轨色段）：{run}（左端 {bx} 起留 ≤10px 把手；右端 ≈ {bx + 4 * SEQ_CW - 1}"
+            f"= 4 格 = {4 * SEQ_CW} 宽）")
+        roll_tap_echo(s, roll_cell_xy(R, 4, STEP_EDIT_PITCH), 3, STEP_EDIT_PITCH, "remove", 0, 0,
+                      "① 点音符条第 3 步 ⇒ 删整音（回显起点步 3）", hint="STEP 3 C4 DEL")
+        for k in range(4):
+            roll_expect_step(s, SEQ_TRACK, 2 + k, 0, 0, 2, f"① 删后（步 {3 + k}）")
+        seq_notes_is(s, "SEQ NOTES n=0", "① 删后 SEQ NOTES n=0")
+        R = ui_roll(s)
+        (s.ok if R["step"] == 2 and R["new_len"] == 4 else s.fail)(f"① 删后光标 = 音符起点步 3、♪ 记住被点中音的长度 4：{R}")
+        # 键盘：←/→/↑/↓ 光标 + ENTER 加 / 删（♪ 回 1：每个音 1 步）
+        roll_cycle_tool(s, SEQ_LEN, "new_len", (1, 2, 3, 4, 6, 8, 16), lambda v: f"SEQ tool len {v}", "① ♪ 循环回 1")
+        key(s, SOUND_KEY_RIGHT, "down", "STEP 4 C4", "① → ⇒ 步 4（提示 STEP 4 C4）")
+        key(s, SOUND_KEY_RIGHT, "up")
+        key(s, SOUND_KEY_UP, "down", "STEP 4 C#4", "① ↑ ⇒ 音高光标 61（提示 STEP 4 C#4）")
+        key(s, SOUND_KEY_UP, "up")
+        key(s, SEQ_KEY_ENTER, "down", "STEP 4 C#4 ADD", "① ENTER ⇒ 光标处加音")
+        key(s, SEQ_KEY_ENTER, "up")
+        roll_expect_step(s, SEQ_TRACK, 3, 1, 61, 0, "① ENTER 加的音")
+        roll_expect_step(s, SEQ_TRACK, 4, 0, 0, 2, "① 其后一步休止")
+        seq_notes_is(s, "SEQ NOTES n=1 (3,1,61)", "① SEQ NOTES == (3,1,61)")
+        R = ui_roll(s)
+        (s.ok if R["step"] == 3 and R["pitch"] == 61 else s.fail)(f"① UI ROLL 光标 = (步 4, C#4)：{R}")
+        key(s, SOUND_KEY_DOWN, "down", "STEP 4 C4", "① ↓ ⇒ 音高光标 60")
+        key(s, SOUND_KEY_DOWN, "up")
+        key(s, SEQ_KEY_ENTER, "down", "STEP 4 C4 ADD", "① ENTER ⇒ 同一步再加一个音高")
+        key(s, SEQ_KEY_ENTER, "up")
+        e = eng_step(s, SEQ_TRACK, 3)
+        (s.ok if e["n"] == 2 and {e["note0"], e["note1"]} == {60, 61} else s.fail)(
+            f"① 两音步：ENG STEP 0 3 n={e['n']} note={e['note0']},{e['note1']}（期望 n=2 {60, 61}）")
+        (s.ok if notes_set() == {(3, 1, 61), (3, 1, 60)} else s.fail)("① SEQ NOTES == {(3,1,61) (3,1,60)}（与 ENG STEP 同源）")
+        key(s, SEQ_KEY_ENTER, "down", "STEP 4 C4 DEL", "① 再 ENTER ⇒ 删掉光标音高（C4）")
+        key(s, SEQ_KEY_ENTER, "up")
+        roll_expect_step(s, SEQ_TRACK, 3, 1, 61, 0, "① 和弦只摘一根（留 C#4）")
+        key(s, SOUND_KEY_UP, "down", "STEP 4 C#4", "① ↑ ⇒ 回 C#4")
+        key(s, SOUND_KEY_UP, "up")
+        key(s, SEQ_KEY_ENTER, "down", "STEP 4 C#4 DEL", "① ENTER ⇒ 删掉最后一根")
+        key(s, SEQ_KEY_ENTER, "up")
+        roll_expect_step(s, SEQ_TRACK, 3, 0, 0, 2, "① 删后（步 4）")
+        key(s, SOUND_KEY_LEFT, "down", "STEP 3 C#4", "① ← ⇒ 步 3")
+        key(s, SOUND_KEY_LEFT, "up")
+        seq_notes_is(s, "SEQ NOTES n=0", "① 方向键与 ENTER 往返后 SEQ NOTES n=0")
+        R = ui_roll(s)
+        (s.ok if R["step"] == 2 and R["pitch"] == 61 else s.fail)(f"① UI ROLL 光标 = (步 3, C#4)：{R}")
+        hdr_tap(5, 6, "① 表头点选 ⇒ 选中步 6")
+        (s.ok if ui_roll(s)["step"] == 5 else s.fail)("① UI ROLL：表头点选落页内光标 = 步 6")
+        seq_tool_tap(s, SEQ_STEP_BTN, "SEQ step button step=6", "STEP 6", "① 第二行 `STEP 6` 按钮 ⇒ 打开步编辑对话框")
+        time.sleep(UI_TICK_S * 2)
+        ui_stepdlg(s, "step_synth", 5, "① UI STEPDLG = step_synth step=6")
+        s.cmd("UI STEPDLG close")
+        s.expect(r"^UI STEPDLG closed", "① UI STEPDLG close")
+        pattern_clear(s, SEQ_TRACK, "① 收尾清轨 0")
+
+        # ---------- ② LEN 8 / 32（LOCAL）----------
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 8, "② 轨 0 LEN 8")
+        time.sleep(UI_TICK_S * 3)
+        fit_tap("② LEN 8")
+        R = roll_fit_expect([], 8, "② LEN 8：空轨 FIT 几何")
+        for v in (2, 3, 4):
+            seq_tool_tap(s, SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"② ♪ 循环 ⇒ 新音长 {v}")
+        roll_tap_echo(s, roll_cell_xy(R, 7, STEP_EDIT_PITCH), 8, STEP_EDIT_PITCH, "add", 0, 0, "② LEN 8：♪ = 4 在末步（步 8）点空格")
+        roll_expect_step(s, SEQ_TRACK, 7, 1, STEP_EDIT_PITCH, 0, "② 末步的音")
+        roll_expect_step(s, SEQ_TRACK, 8, 0, 0, 2, "② LEN 之外（步 9）无 TIE：♪ 4 被截断成 1 步")
+        seq_notes_is(s, "SEQ NOTES n=1 (7,1,60)", "② SEQ NOTES == (7,1,60)（截断成 1 步）")
+        img = s.capture("roll-len8")
+        hy = SEQ_TAB_Y + SEQ_BAR_H + 8
+        s.probe(img, "② LEN 8：第 8 列表头 = 第 2 组底（UI_PANEL_HI）", SEQ_LANE_W + 7 * SEQ_CW + 6, hy, C_PANEL_HI)
+        p8 = img.getpixel((SEQ_LANE_W + 8 * SEQ_CW + 6, hy))
+        (s.ok if not any(pixel_is(img, (SEQ_LANE_W + 8 * SEQ_CW + 6, hy), c, 10) for c in (C_PANEL, C_PANEL_HI, C_PANEL_SEL))
+             else s.fail)(f"② LEN 8：第 9 列起不画表头（x={SEQ_LANE_W + 8 * SEQ_CW + 6} 实测 {p8}，不是表头底色）")
+        c7 = roll_cell_xy(R, 7, STEP_EDIT_PITCH)
+        s.probe(img, "② LEN 8：末步的音 = 轨色（1 步长）", c7[0], c7[1], C_BLUE)
+        run = roll_bar_run(img, c7[0], c7[1], C_BLUE, SEQ_LANE_W + 7 * SEQ_CW, SEQ_LANE_W + 9 * SEQ_CW)
+        (s.ok if run is not None and 40 <= run[1] - run[0] + 1 <= SEQ_CW else s.fail)(f"② LEN 8：末步音符条的像素宽度 {run}（≈ 1 格，不跨列）")
+        ui_scroll(s, 4000, R["sy"], "② LEN 8：UI SCROLL 横向到头")
+        (s.ok if ui_roll(s)["sx"] == 0 else s.fail)("② LEN 8：8 列放得下一屏 ⇒ 横滚钳在 0")
+        pattern_clear(s, SEQ_TRACK, "② 清轨 0（LEN 8 的末步音不进 LEN 32 段）")
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 32, "② 轨 0 LEN 32")
+        time.sleep(UI_TICK_S * 3)
+        max_sx = SEQ_LANE_W + 32 * SEQ_CW - 1280      # 网格宽 = 键列 + 列数×格宽（> 页宽）；滚量上限 = 网格宽 − 页宽
+        ui_scroll(s, 4000, R["sy"], "② LEN 32：UI SCROLL 横向到头")
+        R = ui_roll(s)
+        (s.ok if R["sx"] == max_sx else s.fail)(f"② LEN 32：横滚上限 {R['sx']}（期望 键列 64 + 32×64 − 页宽 1280 = {max_sx}）")
+        hdr_tap(0, max_sx // SEQ_CW + 1, "② LEN 32：滚到头后 x=96 的表头")
+        ui_scroll(s, 30 * SEQ_CW, R["sy"], "② LEN 32：UI SCROLL 到步 31（同被钳在上限）")
+        roll_tap_echo(s, roll_cell_xy(R, 30, STEP_EDIT_PITCH), 31, STEP_EDIT_PITCH, "add", 0, 0, "② LEN 32：♪ = 4 在步 31 点空格")
+        roll_expect_len(s, SEQ_TRACK, 30, 2, STEP_EDIT_PITCH, "② 截断成 2 步（到 LEN）")
+        roll_tap_echo(s, roll_cell_xy(R, 30, 62), 31, 62, "add", 0, 0, "② LEN 32：步 31 再加 D4")
+        roll_expect_step(s, SEQ_TRACK, 30, 2, 60, 0, "② LEN 32：步 31 = C4 + D4")
+        roll_expect_step(s, SEQ_TRACK, 31, 0, 0, 1, "② LEN 32：步 32 = TIE")
+        roll_expect_step(s, SEQ_TRACK, 32, 0, 0, 2, "② LEN 32：LEN 之外（步 33）休止")
+        s.cmd("SEQ NOTES")
+        got = notes_set()
+        (s.ok if got == {(30, 2, 60), (30, 2, 62)} else s.fail)(
+            f"② SEQ NOTES == 两根都截断成 2 步：{sorted(got)}")
+        fit_tap("② LEN 32：改 LEN 后")
+        R = roll_fit_expect([(30, 2, 60), (30, 2, 62)], 32, "② LEN 32：FIT 几何 == 镜像（横向目标步 31 钳在滚量上限）")
+        img = s.capture("roll-len32")
+        s.probe(img, "② LEN 32：滚到步 31 附近的音符条（轨色）", *roll_cell_xy(R, 30, STEP_EDIT_PITCH), C_BLUE)
+        s.probe(img, "② LEN 32：同一步的第二个音高 D4（轨色）", *roll_cell_xy(R, 30, 62), C_BLUE)
+        ui_scroll(s, 0, R["sy"], "② 横滚归零")
+        hdr_tap(0, 1, "② 归零后 x=96 的表头 = 步 1")
+        pattern_clear(s, SEQ_TRACK, "② 收尾清轨 0")
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 16, "② 轨 0 LEN 回 16")
+
+        # ---------- ③ 深步态在卷帘上的样子（LOCAL）----------
+        fit_tap("③ 清轨后 FIT")
+        for line, what in (("0 0 1 60 0 0 0 0 1 96", "重音 NOTE{60} 4 步（NOTE + TIE×2 + 第 4 步）"),
+                           ("0 1 0 0 0 0 0 1 0 96", "TIE 2"), ("0 2 0 0 0 0 0 1 0 96", "TIE 3"),
+                           ("0 3 0 0 0 0 0 1 0 96", "TIE 4"),
+                           ("0 4 2 64 67 0 0 0 0 80", "和弦 NOTE{64,67}"),
+                           ("0 8 1 72 0 0 0 0 0 100", "单音 NOTE{72}"),
+                           ("0 12 1 55 0 0 0 0 2 100", "滑音 NOTE{55}（flags = SLIDE）"), ("0 13 0 0 0 0 0 1 0 96", "TIE（滑音的第 2 步）")):
+            seq_apply(s, f"STEPWRITE {line}", f"③ 种子：{what}")
+        for line in ("MICRO 0 12 -3", "FILL 0 12 1"):
+            seq_apply(s, line, f"③ 种子：{line}（NUDGE / FILL 不画在卷帘上）")
+        time.sleep(UI_TICK_S * 3)
+        seed = [(0, 4, 60), (4, 1, 64), (4, 1, 67), (8, 1, 72), (12, 2, 55)]
+        s.cmd("SEQ NOTES")
+        (s.ok if notes_set() == set(seed) else s.fail)(
+            f"③ SEQ NOTES == 种子（TIE 并成长度、和弦逐音）：{sorted(notes_set())}")
+        fit_tap("③")
+        R = roll_fit_expect(seed, 16, "③ FIT 几何 == roll_fit 镜像")
+
+        def yrow(p: int) -> int:   # 音高 p 的行顶（屏幕 y）
+            return ROLL_TAB_Y + (127 - p) * R["rh"] - R["sy"]
+
+        img = s.capture("roll-span")
+        col0 = SEQ_LANE_W - R["sx"]
+        btop, bar_h = yrow(60) + 2, R["rh"] - 4
+        run = roll_bar_run(img, col0 + 8, btop + bar_h // 2, C_BLUE, col0, col0 + 8 * SEQ_CW)
+        (s.ok if run is not None and run[0] <= col0 + 10 and col0 + 4 * SEQ_CW - 10 <= run[1] <= col0 + 4 * SEQ_CW - 1 else s.fail)(
+            f"③ TIE 链画成一条长条：像素段 {run}（左端 {col0 + 1} 起留 ≤10px 把手、右端 ≈ {col0 + 4 * SEQ_CW - 1}"
+            f"= 4 格 = {4 * SEQ_CW} 宽；步界处不断开）")
+        s.probe(img, "③ TIE 链：步界（第 1/2 步之间）的中线仍是轨色", col0 + SEQ_CW, btop + bar_h // 2, C_BLUE)
+        s.probe(img, "③ TIE 链：第 4 步仍是轨色", col0 + 3 * SEQ_CW + 20, btop + bar_h // 2, C_BLUE)
+        s.probe(img, "③ 重音 = 顶部亮条（UI_TEXT）", col0 + 32, btop + 1, C_TEXT)
+        s.probe(img, "③ 重音亮条之下是轨色", col0 + 1, btop + 3, C_BLUE)
+        x4 = col0 + 4 * SEQ_CW + 40
+        s.probe(img, "③ 和弦：同一列的 E4 行 = 轨色", x4, yrow(64) + R["rh"] // 2, C_BLUE)
+        s.probe(img, "③ 和弦：同一列的 G4 行 = 轨色", x4, yrow(67) + R["rh"] // 2, C_BLUE)
+        s.probe(img, "③ 和弦：两音之间的 F4 白键行仍是行底（UI_PANEL）", x4, yrow(65) + R["rh"] // 2, C_PANEL)
+        x12 = col0 + 12 * SEQ_CW + 40
+        s.probe(img, "③ 滑音条顶部仍是轨色（SLIDE 不在卷帘上画亮条）", x12, yrow(55) + 3, C_BLUE)
+        s.probe(img, "③ 滑音条音身 = 轨色（与普通音一样）", x12, yrow(55) + 2 + (R["rh"] - 4) // 2, C_BLUE)
+        d3 = eng_step(s, SEQ_TRACK, 12)
+        (s.ok if d3["flags"] == 2 and d3["micro"] == -3 and d3["fill"] == 1 else s.fail)(
+            f"③ 滑音步的深步态真值：ENG STEP 0 12 flags={d3['flags']} micro={d3['micro']} fill={d3['fill']}（期望 2 / -3 / 1）")
+        # 步对话框的回显读数（芯片 TAP 的回显 = 写后的值 ⇒ 这一跳之前的档位；逐项翻回原值）
+        sd_open(s, 12, "step_synth", "③ 步对话框（滑音步）")
+        sd_tap(s, sd_rect_xy(SD_SLIDE), r"slide step=13 flags=0", "③ 对话框读数：SLIDE 开着 ⇒ 点一下关（flags 2 → 0）", "SLIDE OFF")
+        sd_tap(s, sd_rect_xy(SD_SLIDE), r"slide step=13 flags=2", "③ 对话框：SLIDE 开回", "SLIDE ON")
+        sd_tap(s, sd_rect_xy(SD_NUDGE_DN), r"nudge dn step=13 value=-4", "③ 对话框读数：NUDGE = −3 ⇒ −1 格到 −4", "NUDGE -4")
+        sd_tap(s, sd_rect_xy(SD_NUDGE_UP), r"nudge up step=13 value=-3", "③ 对话框：NUDGE 回 −3", "NUDGE -3")
+        sd_tap(s, sd_rect_xy(SD_FILL[2]), r"fill no fill step=13 value=2", "③ 对话框读数：FILL = FILL ONLY ⇒ 点 NO FILL", "FILL NO FILL")
+        sd_tap(s, sd_rect_xy(SD_FILL[1]), r"fill fill step=13 value=1", "③ 对话框：FILL 回 FILL ONLY", "FILL ONLY")
+        d3 = eng_step(s, SEQ_TRACK, 12)
+        (s.ok if d3["flags"] == 2 and d3["micro"] == -3 and d3["fill"] == 1 else s.fail)(
+            f"③ 读数往返后深步态不变：ENG STEP 0 12 flags={d3['flags']} micro={d3['micro']} fill={d3['fill']}")
+        time.sleep(UI_TICK_S * 4)
+        img = s.capture("stepdlg-slide")
+        s.probe(img, "③ 步对话框：SLIDE 芯片选中 = 强调色（下半、避开圆角与字）",
+                SEQ_SD_X0 + SD_SLIDE[0] + 44, SEQ_SD_Y0 + SD_SLIDE[1] + 24, C_YELLOW)
+        s.probe(img, "③ 步对话框：FILL ONLY 芯片选中 = 强调色",
+                SEQ_SD_X0 + SD_FILL[1][0] + 45, SEQ_SD_Y0 + SD_FILL[1][1] + 24, C_YELLOW)
+        s.probe(img, "③ 步对话框：ACCENT 芯片未选中 = 次级按钮底（UI_PANEL_HI）",
+                SEQ_SD_X0 + SD_ACCENT[0] + 44, SEQ_SD_Y0 + SD_ACCENT[1] + 24, C_PANEL_HI)
+        s.probe(img, "③ 步对话框：G3 键有音 = 轨色（轨 0 蓝）", sd_key_xy(55)[0] - 40, sd_key_xy(55)[1] - 16, C_BLUE)
+        s.cmd("UI STEPDLG close")
+        s.expect(r"^UI STEPDLG closed", "③ UI STEPDLG close")
+
+        # ---------- ④ 播放头（LOCAL）----------
+        (s.ok if R["sx"] == 0 else s.fail)(f"④ 播放头探针的前提：横滚 = 0（UI ROLL sx={R['sx']}）")
+        roll_playhead_round(s, "④", yrow(62) + R["rh"] // 2)   # D4 白键行、无音符
+        pattern_clear(s, SEQ_TRACK, "④ 收尾清轨 0")
+
+        # ---------- ⑤a Aa + a–g 擦除（LOCAL，合成轨 0；真值 ENG STEP）----------
+        seq_apply(s, "STEPWRITE 0 4 2 60 65 0 0 0 0 100", "⑤a 种子：步 5 = C4 + F4")
+        seq_apply(s, "STEPWRITE 0 6 2 62 74 0 0 0 0 100", "⑤a 种子：步 7 = D4 + D5")
+        time.sleep(UI_TICK_S * 3)
+        fit_tap("⑤a")
+        R = roll_fit_expect([(4, 1, 60), (4, 1, 65), (6, 1, 62), (6, 1, 74)], 16,
+                            "⑤a FIT 几何 == 镜像（横向目标步 5：LEN 16 无横滚余量 ⇒ 0）")
+        x4 = SEQ_LANE_W + 4 * SEQ_CW + 40 - R["sx"]
+        seq_cursor_to(s, 4, "⑤a 光标到步 5（擦音）")
+        aa_down("⑤a")
+        erase_key("f", "⑤a")                              # 音级 5：只摘 F4
+        e = eng_step(s, SEQ_TRACK, 4)
+        (s.ok if e["n"] == 1 and e["note0"] == 60 else s.fail)(
+            f"⑤a 两音步只摘一根（Aa+f 摘 F4、留 C4）：n={e['n']} note0={e['note0']}")
+        seq_notes_is(s, "SEQ NOTES n=3 (4,1,60) (6,1,62) (6,1,74)", "⑤a SEQ NOTES：其余音不变")
+        img = s.capture("roll-erase")
+        s.probe(img, "⑤a 卷帘：留下的 C4 仍是轨色", x4, yrow(60) + R["rh"] // 2, C_BLUE)
+        s.probe(img, "⑤a 卷帘：被摘的 F4 行回到黑键行底（UI_BG）", x4, yrow(65) + R["rh"] // 2, C_BG)
+        before = eng_step(s, SEQ_TRACK, 4)
+        erase_key("d", "⑤a")                              # 音级 2：步 5 没有 D —— 无匹配
+        (s.ok if eng_step(s, SEQ_TRACK, 4) == before else s.fail)("⑤a 无匹配音级 ⇒ 步逐字段不变")
+        seq_notes_is(s, "SEQ NOTES n=3 (4,1,60) (6,1,62) (6,1,74)", "⑤a 无匹配后 SEQ NOTES 不变")
+        seq_cursor_to(s, 6, "⑤a 光标到步 7（跨八度）")
+        erase_key("d", "⑤a")
+        roll_expect_step(s, SEQ_TRACK, 6, 0, 0, 2, "⑤a 跨八度：Aa+d 把 D4 与 D5 一起摘掉")
+        seq_cursor_to(s, 4, "⑤a 光标回步 5")
+        erase_key("c", "⑤a")
+        roll_expect_step(s, SEQ_TRACK, 4, 0, 0, 2, "⑤a Aa+c 摘掉剩下的 C4")
+        seq_notes_is(s, "SEQ NOTES n=0", "⑤a SEQ NOTES n=0")
+        aa_up("⑤a")
+        # 鼓轨（本地选中轨 3）：合成轨专用 ⇒ 空操作
+        select_track(s, SEQ_DRUM_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑤a UI seq（本地鼓轨）")
+        d0 = seq_dstep(s, 4)
+        e0 = eng_step(s, SEQ_TRACK, 6)
+        seq_cursor_to(s, 4, "⑤a 鼓轨光标到步 5")
+        aa_down("⑤a 鼓轨")
+        erase_key("c", "⑤a 鼓轨")
+        aa_up("⑤a 鼓轨")
+        (s.ok if seq_dstep(s, 4) == d0 and eng_step(s, SEQ_TRACK, 6) == e0 else s.fail)(
+            "⑤a 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的步都不变）")
+        select_track(s, SEQ_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑤a 回合成轨 0")
+        tools_reset("⑤a 收尾")
+
+        # ---------- ⑤b Aa + a–g 擦除（COMPANION；FM-1 选中 T0；真值 FM1 TRACKSTEP 直读）----------
+        st["fm1"] = True
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑤b SYNC MODE companion")
+        if sync_draft(s)["late"]:
+            seq_apply(s, "MODE 2", "⑤b 入口：丢弃草稿回 Now")
+        sync_device_select(s, 0)
+        seq_wait_steps(s, 0, "⑤b")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑤b UI seq（FM-1 选中合成轨 0）")
+        s.cmd("SYNC LIVE")
+        ml = re.search(r"^SYNC LIVE T0 step=\d+ len=(\d+)", s.last, re.M)
+        dlen = int(ml.group(1)) if ml else 0
+        t0_locked = fm1_dump_locked(cap["dump"][0])
+
+        def settled_c(tag: str) -> None:
+            sync_wait_queue(s, timeout=15.0)
+            time.sleep(UI_TICK_S * 3)
+
+        def enq() -> int:
+            s.cmd("SYNC STATS")
+            return int(re.search(r"enqueued=(\d+)", s.last).group(1))
+
+        def dev(idx: int) -> dict:
+            return fm1_trackstep(s, 0, idx)
+
+        def draft_step(idx: int) -> dict:
+            s.cmd(f"SYNC DRAFT 0 {idx}")
+            return step_fields_line(s.last, "SYNC DRAFT ")
+
+        t0_dirty = False
+        if t0_locked:
+            s.warn(f"⑤b/⑥ COMPANION 段 SKIP：FM-1 T0 的写前捕获里有还原不回的内容（STEPWRITE 写不回的标志：步 "
+                   f"{[x['idx'] + 1 for x in cap['dump'][0]['steps'] if x['flags'] & ~3] or '无'}；micro 非零 "
+                   f"{fm1_dump_extras(cap['dump'][0])[0]}；fill 非零 {fm1_dump_extras(cap['dump'][0])[1]}；锁 "
+                   f"{len(cap['dump'][0]['locks'])} 条）——fail-closed：本轮不写 T0")
+        elif dlen < 8:
+            s.warn(f"⑤b/⑥ COMPANION 段 SKIP：FM-1 T0 LEN={dlen} < 8（擦音用例需要步 1..8）——本轮不写 T0")
+        else:
+            t0_dirty = True
+            seq_apply(s, "PATTERN 0 3 0", "⑤b 经执行端清 FM-1 T0（既有图案没有空步；收尾按捕获还原）")
+            sync_wait_queue(s, timeout=30.0)
+            time.sleep(0.5)
+            d0 = fm1_stepdump(s, 0)
+            (s.ok if all(x["n"] == 0 for x in d0["steps"]) else s.fail)(
+                f"⑤b CLEAR 后 FM-1 T0 全部休止（非空步 {[x['idx'] + 1 for x in d0['steps'] if x['n']]}）")
+            seq_apply(s, "STEPWRITE 0 4 2 60 65 0 0 0 0 100", "⑤b 种子：FM-1 T0 步 5 = C4 + F4")
+            settled_c("⑤b")
+            d = dev(4)
+            (s.ok if d["n"] == 2 and sorted(d["note"][:2]) == [60, 65] else s.fail)(
+                f"⑤b FM1 TRACKSTEP 5 == 种子（n={d['n']} note={d['note']}）")
+            fit_tap("⑤b")
+            R = roll_fit_expect([(4, 1, 60), (4, 1, 65)], dlen, "⑤b 卷帘几何 == 镜像（步数据区 == 设备）")
+            x4 = SEQ_LANE_W + 4 * SEQ_CW + 40 - R["sx"]
+
+            def yrow_c(p: int) -> int:
+                return ROLL_TAB_Y + (127 - p) * R["rh"] - R["sy"]
+
+            seq_cursor_to(s, 4, "⑤b 光标到步 5（擦音）")
+            aa_down("⑤b")
+            base, fail_c = enq(), seq_stats(s)["fail"]
+            erase_key("f", "⑤b")
+            settled_c("⑤b")
+            d = dev(4)
+            src = sync_step(s, 4)
+            (s.ok if d["n"] == 1 and d["note"][0] == 60 else s.fail)(
+                f"⑤b 两音步只摘一根（FM1 TRACKSTEP 5：n={d['n']} note={d['note']}）")
+            (s.ok if src["n"] == d["n"] and src["note"] == d["note"] and src["time"] == d["time"] and src["flags"] == d["flags"]
+             else s.fail)(f"⑤b Tab5 步数据区（SYNC STEPS 4）== 设备：src n={src['n']} note={src['note']}")
+            stt = seq_stats(s)
+            (s.ok if stt["enqueued"] - base == 1 and stt["fail"] - fail_c == 0 else s.fail)(
+                f"⑤b 擦一根音 = 正好 1 条步写入队、无失败回执（enqueued +{stt['enqueued'] - base} results_fail +{stt['fail'] - fail_c}）")
+            img = s.capture("roll-erase-fm1")
+            s.probe(img, "⑤b 卷帘（设备步）：留下的 C4 = 轨色", x4, yrow_c(60) + R["rh"] // 2, C_BLUE)
+            s.probe(img, "⑤b 卷帘（设备步）：被摘的 F4 行回黑键行底", x4, yrow_c(65) + R["rh"] // 2, C_BG)
+            before = dev(4)
+            base = enq()
+            erase_key("d", "⑤b")                          # 无匹配：页内不发
+            settled_c("⑤b")
+            (s.ok if dev(4) == before else s.fail)("⑤b 无匹配音级 ⇒ FM-1 步逐字段不变（FM1 TRACKSTEP 5）")
+            (s.ok if enq() == base else s.fail)(f"⑤b 无匹配音级不入队（enqueued {base} → {enq()}）")
+            erase_key("c", "⑤b")
+            settled_c("⑤b")
+            (s.ok if dev(4)["n"] == 0 else s.fail)("⑤b Aa+c 摘掉剩下的 C4")
+            aa_up("⑤b")
+            # 设备选中鼓轨：空操作（合成轨专用；鼓步直读不变、不入队）
+            sync_device_select(s, SEQ_DRUM_TRACK)
+            seq_wait_steps(s, SEQ_DRUM_TRACK, "⑤b")
+            s.cmd("UI seq")
+            s.expect(r"UI page=seq \(20\)", "⑤b UI seq（FM-1 选中鼓轨）")
+            f0 = fm1_drum_step(s, 4)
+            base = enq()
+            seq_cursor_to(s, 4, "⑤b 鼓轨光标到步 5")
+            aa_down("⑤b 鼓轨")
+            erase_key("c", "⑤b 鼓轨")
+            aa_up("⑤b 鼓轨")
+            (s.ok if fm1_drum_step(s, 4) == f0 and enq() == base else s.fail)(
+                f"⑤b 设备选中鼓轨时 Aa+c 是空操作（FM1 DRUMSTEP 5 不变、enqueued {base} → {enq()}）")
+
+            # ---------- ⑥ COMPANION 两模式（同一份清空的 T0）----------
+            if dlen < 16:
+                s.warn(f"⑥ COMPANION 两模式段 SKIP：FM-1 T0 LEN={dlen} < 16（Now / 草稿用例写到步 16）——本轮不做卷帘写")
+            else:
+                s.ser.note(f"⑥ FM-1 T0 LEN={dlen}：Now / Late / 重载确认在步 1..16、音高 C4 / E4 上做")
+                if sync_draft(s)["late"]:
+                    seq_apply(s, "MODE 2", "⑥ 入口：丢弃草稿回 Now")
+                sync_device_select(s, 0)
+                seq_wait_steps(s, 0, "⑥")
+                s.cmd("UI seq")
+                s.expect(r"UI page=seq \(20\)", "⑥ UI seq（FM-1 选中合成轨 0）")
+                p0, p1 = 60, 64
+                fit_tap("⑥")
+                R = roll_fit_expect([], dlen, "⑥ T0 清空后的 FIT 几何 == 空轨镜像")
+                tools_reset("⑥")
+
+                def yc(p: int) -> int:
+                    return ROLL_TAB_Y + (127 - p) * R["rh"] + R["rh"] // 2 - R["sy"]
+
+                # ⑥a Now：点加 / 拖音身 ⇒ 一条整步写 ⇒ 立即下发 ⇒ FM-1 直读
+                base = enq()
+                roll_tap_echo(s, roll_cell_xy(R, 0, p0), 1, p0, "add", 0, 0, "⑥a Now 点空格 ⇒ 加音", hint=f"STEP 1 {note_name(p0)} ADD")
+                settled_c("⑥a")
+                d = dev(0)
+                (s.ok if d["n"] == 1 and d["note"][0] == p0 and d["time"] == 0 else s.fail)(
+                    f"⑥a FM1 TRACKSTEP 1 == 加的音（n={d['n']} note={d['note']} time={d['time']}）")
+                (s.ok if enq() - base >= 1 else s.fail)(f"⑥a 加音已下发（enqueued +{enq() - base}）")
+                ui_drag(s, *roll_cell_xy(R, 0, p0), *roll_cell_xy(R, 3, p1), 6, label="⑥a Now 拖音身 3 格、上 4 行")
+                settled_c("⑥a")
+                R = ui_roll(s)   # 落点的音高行（64）原先只露出一半 ⇒ 下一拍被滚进视口：探针坐标按新滚量
+                d, d0_ = dev(3), dev(0)
+                (s.ok if d["n"] == 1 and d["note"][0] == p1 and d0_["n"] == 0 else s.fail)(
+                    f"⑥a 拖动已下发：FM1 TRACKSTEP 4 n={d['n']} note={d['note']}（期望 E4）、步 1 n={d0_['n']}")
+                seq_notes_is(s, f"SEQ NOTES n=1 (3,1,{p1})", "⑥a SEQ NOTES == 设备")
+                # ⑥b Late：点按 / 拖动只进草稿
+                chip = seq_bar_xy(False, SEQ_LIVE)
+                seq_tap(s, chip, rf'TAP {chip[0]},{chip[1]} page=20 -> SEQ mode store hint="STORE: EDITS WAIT FOR SEND"',
+                        "⑥b LIVE 芯片 ⇒ Store（Late）")
+                dr = sync_wait(lambda: sync_draft(s), lambda q: q["late"] == 1, 2.0)
+                (s.ok if dr["late"] == 1 and dr["mask"] == 0 else s.fail)(f"⑥b Now/Late = Late、尚无草稿 {dr}")
+                base = enq()
+                roll_tap_echo(s, roll_cell_xy(R, 8, p0), 9, p0, "add", 0, 0, "⑥b Late 点空格 ⇒ 只进草稿",
+                              hint=f"STEP 9 {note_name(p0)} ADD")
+                time.sleep(UI_TICK_S * 3)
+                ds = draft_step(8)
+                (s.ok if ds["n"] == 1 and ds["note"][0] == p0 else s.fail)(
+                    f"⑥b SYNC DRAFT 0 8 = 草稿里的音（n={ds['n']} note0={ds['note'][0]}）")
+                dr = sync_draft(s)
+                (s.ok if dr["late"] == 1 and dr["mask"] & 1 else s.fail)(f"⑥b 草稿位图含轨 1（T0）{dr}")
+                (s.ok if dev(8)["n"] == 0 and enq() == base else s.fail)(
+                    f"⑥b 草稿的音没下发：FM1 TRACKSTEP 9 n={dev(8)['n']}、enqueued {enq()}（期望 {base}）")
+                ui_drag(s, *roll_cell_xy(R, 8, p0), *roll_cell_xy(R, 9, p0), 6, label="⑥b Late 拖音身 1 格 ⇒ 只进草稿")
+                time.sleep(UI_TICK_S * 3)
+                ds, ds0 = draft_step(9), draft_step(8)
+                (s.ok if ds["n"] == 1 and ds["note"][0] == p0 and ds0["n"] == 0 else s.fail)(
+                    f"⑥b 拖动后草稿的音在步 10（SYNC DRAFT 0 9 n={ds['n']} note0={ds['note'][0]}、步 9 n={ds0['n']}）")
+                (s.ok if dev(9)["n"] == 0 and dev(8)["n"] == 0 and enq() == base else s.fail)(
+                    f"⑥b 拖动没下发：FM1 TRACKSTEP 9/10 n={dev(9)['n']}/{dev(8)['n']}、enqueued {enq()}（期望 {base}）")
+                seq_notes_is(s, f"SEQ NOTES n=2 (3,1,{p1}) (9,1,{p0})", "⑥b SEQ NOTES = 设备的音 + 草稿的音（卷帘画的是草稿）")
+                time.sleep(UI_TICK_S * 2)
+                img = s.capture("roll-store")
+                px = img.getpixel(roll_cell_xy(R, 9, p0))
+                (s.ok if not pixel_is(img, roll_cell_xy(R, 9, p0), C_PANEL, 24) and not pixel_is(img, roll_cell_xy(R, 9, p0), C_BG, 24)
+                     else s.fail)(f"⑥b 卷帘：草稿的音画在步 10 / C4（实测 {px}，不是行底）")
+                s.probe(img, "⑥b 卷帘：设备上的音（步 4 / E4）= 轨色", *roll_cell_xy(R, 3, p1), C_BLUE)
+                base, ok0 = enq(), seq_stats(s)["ok"]
+                send = seq_bar_xy(True, SEQ_SEND)
+                seq_tap(s, send, rf'TAP {send[0]},{send[1]} page=20 -> SEQ send track=0 hint="SEND TRACK 1: SENT"', "⑥b SEND")
+                sync_wait_queue(s, timeout=30.0)
+                time.sleep(0.5)
+                stt = seq_stats(s)
+                dr = sync_draft(s)
+                (s.ok if stt["enqueued"] - base == 64 and stt["ok"] - ok0 == 64 and stt["fail"] - fail_c == 0
+                 and dr["mask"] == 0 and dr["late"] == 1 else s.fail)(
+                    f"⑥b SEND ⇒ 正好 64 条、全部成功回执、草稿清空、仍在 Store（enqueued +{stt['enqueued'] - base} "
+                    f"results_ok +{stt['ok'] - ok0} results_fail +{stt['fail'] - fail_c} {dr}）")
+                d, d3 = dev(9), dev(3)
+                (s.ok if d["n"] == 1 and d["note"][0] == p0 and d3["n"] == 1 and d3["note"][0] == p1 else s.fail)(
+                    f"⑥b SEND 后设备 == 草稿（FM1 TRACKSTEP 10 n={d['n']} note={d['note']}；步 4 n={d3['n']} note={d3['note']}）")
+                seq_notes_is(s, f"SEQ NOTES n=2 (3,1,{p1}) (9,1,{p0})", "⑥b SEND 后 SEQ NOTES == 设备")
+                # ⑥c 重载确认：SIMRELOAD（外源 RELOAD 钩子）⇒ 步数据区整轨重读、有草稿的轨置位 ⇒ SEND 要确认
+                # 提示邮箱是 SEQ_TEXT_LEN(48) 的缓冲：固件存下的就是这条被截断的 48 字节文本（屏幕与回显同源；seq ④ 的
+                # 对话框用前缀匹配）——这里按实际落下的整条比对，暴露截断本身
+                send_hint = "DEVICE RELOADED SINCE THE DRAFT: SEND OVERWRITE"
+
+                def loads() -> int:
+                    s.cmd("SYNC STEPS")
+                    return int(re.search(r" loads=(\d+)", s.last).group(1))
+
+                def redraft(step: int, pitch: int, tag: str) -> None:
+                    roll_tap_echo(s, roll_cell_xy(R, step, pitch), step + 1, pitch, "add", 0, 0, f"{tag} Store 点空格 ⇒ 进草稿",
+                                  hint=f"STEP {step + 1} {note_name(pitch)} ADD")
+                    time.sleep(UI_TICK_S * 3)
+                    dr_ = sync_draft(s)
+                    (s.ok if dr_["late"] == 1 and dr_["mask"] & 1 and dr_["reload"] == 0 else s.fail)(
+                        f"{tag} 草稿在、基底未变（reload 位 0）：{dr_}")
+
+                def simreload(tag: str) -> None:
+                    l0 = loads()
+                    s.cmd("SYNC SIMRELOAD 0")
+                    s.expect(r"^SYNC SIMRELOAD track=0 reload=0x01", f"{tag} SYNC SIMRELOAD 0")
+                    sync_wait(loads, lambda v: v > l0, SYNC_RELOAD_S)
+                    (s.ok if loads() > l0 else s.fail)(f"{tag} 步数据区按重载整轨重读一次（loads {l0}→{loads()}）")
+                    dr_ = sync_draft(s)
+                    (s.ok if dr_["mask"] & 1 and dr_["reload"] & 1 else s.fail)(f"{tag} 重载位图含轨 1（T0 的草稿基底已变）：{dr_}")
+
+                def confirm_open(tag: str) -> None:
+                    seq_tap(s, send, rf'TAP {send[0]},{send[1]} page=20 -> SEQ send track=0 confirm hint="{re.escape(send_hint)}"',
+                            f"{tag} TAP SEND ⇒ 弹重载确认")
+
+                cxy, dxy, axy = seq_dlg_xy(SEQ_DLG_CANCEL), seq_dlg_xy(SEQ_DLG_DISCARD), seq_dlg_xy(SEQ_DLG_SEND_ALL)
+                base = enq()
+                redraft(12, p1, "⑥c")
+                simreload("⑥c")
+                confirm_open("⑥c")
+                time.sleep(UI_TICK_S * 3)
+                img = s.capture("reload-confirm")
+                s.probe(img, "⑥c 重载确认对话框：面板（UI_PANEL）", 400, SEQ_TAB_Y + SEQ_BAR_H + (SEQ_VIEW_H - 150) // 2 + 138, C_PANEL, tol=8)
+                n_can = count_region(img, (cxy[0] - 92, cxy[1] - 22, cxy[0] + 92, cxy[1] + 22), C_YELLOW, 16)
+                n_snd = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_PANEL_HI, 16)
+                (s.ok if n_can >= 300 and n_snd >= 300 else s.fail)(
+                    f"⑥c 重载确认对话框：焦点在 CANCEL（强调色 {n_can} ≥300）、SEND 无焦点（UI_PANEL_HI {n_snd} ≥300）")
+                seq_tap(s, cxy, rf'TAP {cxy[0]},{cxy[1]} page=20 -> SEQ dialog cancel hint="STORE: DRAFT KEPT"', "⑥c TAP CANCEL")
+                dr = sync_draft(s)
+                (s.ok if dr["mask"] & 1 and dr["reload"] & 1 and enq() == base else s.fail)(
+                    f"⑥c CANCEL：草稿留着、没发（{dr}；enqueued {enq()} == {base}）")
+                (s.ok if dev(12)["n"] == 0 else s.fail)("⑥c CANCEL 后 FM-1 没有草稿的音")
+                confirm_open("⑥c 再 TAP SEND")
+                seq_tap(s, axy, rf'TAP {axy[0]},{axy[1]} page=20 -> SEQ dialog send hint="SEND TRACK 1: SENT"', "⑥c TAP SEND（确认）")
+                sync_wait_queue(s, timeout=30.0)
+                time.sleep(0.5)
+                stt = seq_stats(s)
+                dr = sync_draft(s)
+                (s.ok if stt["enqueued"] - base == 64 and dr["mask"] == 0 and dr["reload"] == 0 and dr["late"] == 1 else s.fail)(
+                    f"⑥c 确认后 SEND ⇒ 正好 64 条、草稿与重载位一起清掉、仍在 Store（enqueued +{stt['enqueued'] - base} {dr}）")
+                (s.ok if dev(12)["n"] == 1 and dev(12)["note"][0] == p1 else s.fail)("⑥c 确认后 SEND：FM-1 == 草稿")
+                base = enq()
+                redraft(13, p0, "⑥c 发过之后")
+                seq_tap(s, send, rf'TAP {send[0]},{send[1]} page=20 -> SEQ send track=0 hint="SEND TRACK 1: SENT"',
+                        "⑥c 新草稿 + 没有新的重载 ⇒ SEND 直接发（不再确认）")
+                sync_wait_queue(s, timeout=30.0)
+                time.sleep(0.5)
+                (s.ok if enq() - base == 64 and dev(13)["n"] == 1 and dev(13)["note"][0] == p0 else s.fail)(
+                    f"⑥c 直接 SEND ⇒ 64 条、设备 == 草稿（enqueued +{enq() - base}；FM1 TRACKSTEP 14 n={dev(13)['n']}）")
+                base = enq()
+                redraft(15, p0, "⑥c DISCARD 用例")
+                simreload("⑥c DISCARD 用例")
+                confirm_open("⑥c DISCARD 用例")
+                seq_tap(s, dxy, rf'TAP {dxy[0]},{dxy[1]} page=20 -> SEQ dialog discard hint="DRAFT TRACK 1: DISCARDED"',
+                         "⑥c TAP DISCARD")
+                dr = sync_wait(lambda: sync_draft(s), lambda q: (q["mask"] & 1) == 0, 2.0)
+                (s.ok if dr["mask"] == 0 and dr["reload"] == 0 and dr["late"] == 1 and enq() == base else s.fail)(
+                    f"⑥c DISCARD：只丢这一轨的草稿、留在 Store、没发（{dr}；enqueued {enq()} == {base}）")
+                (s.ok if dev(15)["n"] == 0 else s.fail)("⑥c DISCARD 后 FM-1 上没有草稿的音")
+                seq_notes_is(s, f"SEQ NOTES n=4 (3,1,{p1}) (9,1,{p0}) (12,1,{p1}) (13,1,{p0})",
+                             "⑥c DISCARD 后卷帘的音符表 = 设备上的四个音（步 13 的音是上面确认 SEND 发下去的；草稿位步 16 的音不见）")
+                time.sleep(UI_TICK_S * 2)
+                img = s.capture("roll-reload")
+                s.probe(img, "⑥c 卷帘：被丢弃的草稿位（步 16 / C4）回到行底", *roll_cell_xy(R, 15, p0), C_PANEL)
+                s.probe(img, "⑥c 卷帘：设备上的音（步 10 / C4）= 轨色", *roll_cell_xy(R, 9, p0), C_BLUE)
+                redraft(15, p0, "⑥c DISCARD 之后")
+                seq_tap(s, send, rf'TAP {send[0]},{send[1]} page=20 -> SEQ send track=0 hint="SEND TRACK 1: SENT"',
+                        "⑥c DISCARD 清掉重载位 ⇒ 新草稿的 SEND 不再确认")
+                sync_wait_queue(s, timeout=30.0)
+                time.sleep(0.5)
+                (s.ok if enq() - base == 64 and dev(15)["n"] == 1 and sync_draft(s)["mask"] == 0 else s.fail)(
+                    f"⑥c DISCARD 之后的 SEND ⇒ 64 条、设备 == 草稿、草稿清空（enqueued +{enq() - base}）")
+                chip = seq_bar_xy(True, SEQ_LIVE)
+                seq_tap(s, chip, rf'TAP {chip[0]},{chip[1]} page=20 -> SEQ mode live hint="LIVE: EDITS SENT NOW"', "⑥c 回 Now")
+                (s.ok if sync_draft(s)["late"] == 0 else s.fail)("⑥c 出口：Now/Late = Now")
+                stt = seq_stats(s)
+                (s.ok if stt["fail"] - fail_c == 0 else s.fail)(f"⑥ 全段无失败回执（results_fail +{stt['fail'] - fail_c}）")
+            if t0_dirty:
+                if sync_live(s)["sel"] != 0:
+                    sync_device_select(s, 0)
+                    seq_wait_steps(s, 0, "⑤b")
+                fm1_restore_all_tracks(s, cap, "⑤b/⑥ 收尾")
+        # ---------- ⑦ STEP_CHANGED 刷新（操作员待办）----------
+        s.deferred("⑦ STEP_CHANGED 刷新：console 没有绕过执行端直写 FM-1 步的命令，无人值守下造不出设备端的步修改——"
+                   "须由操作员在 FM-1 面板上改一步（如 T0 步 3 加音），再核对 `FM1 EVENTS step_changed` +1、"
+                   "`SYNC STEPS refresh` +1 且 `SEQ NOTES` / 卷帘出现这一步；本轮未执行")
+    except InjectError as e:
+        s.fail(f"场景中断：{e}")
+    finally:
+        try:
+            restore()
+        except Exception as e:  # noqa: BLE001 — 还原自身出错也要走到 runner 的 LIVEHASH 核对
+            s.fail(f"还原异常：{e!r}")
+
+
 SCENARIOS = {
     "transport": run_transport,
     "params": run_params,
@@ -15639,6 +16535,7 @@ SCENARIOS = {
     "device": run_device,
     "sync": run_sync,
     "seq": run_seq,
+    "step_edit": run_step_edit,
 }
 
 
@@ -15660,7 +16557,7 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十三条 .sh 各对应一个）")
+                    help="注入场景（十四条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")
