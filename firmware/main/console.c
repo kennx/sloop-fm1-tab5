@@ -52,10 +52,10 @@
  *    "TAP ERR quiesced"（都返回非零，令牌不同，脚本不得互相误判）。FILE 页
  *    （PROJECTS/PRESETS）回显 "-> FILE <page> slot=k select" 或
  *    "-> FILE <page> slot=k action=save|load|erase status=\"…\""——后者带页面状态行
- *    文本（与屏幕同源），播放中拒绝/鼓轨/NO STORAGE 可被脚本按文本断言。STEP 鼓格
- *    回显 "-> STEP drum step=k lane=n bit=b CMD_DRUM_STEP_WRITE mask=0x…"（P4-C
- *    Task 9：写的是该步的原始 16 lane 位图；mask/bit 是**写后回读**）。写入被拒
- *    （诊断冻结等）改回 "-> STEP drum step=k lane=n ERR <frozen|invalid|…> mask=0x…"，
+ *    文本（与屏幕同源），播放中拒绝/鼓轨/NO STORAGE 可被脚本按文本断言。Sequencer 页鼓格
+ *    回显 "-> SEQ drum step=<1 起> lane=<1 起> bit=b CMD_DRUM_STEP_WRITE mask=0x…"（5D-1a
+ *    Task 3：写的是该步的原始 16 lane 位图；mask/bit 是**写后回读**）。写入被拒
+ *    （联动拒绝 / 步不可读 / 诊断冻结等）改回 "-> SEQ drum step=… lane=… ERR <rejected|unavailable|frozen|invalid|…> mask=0x…"，
  *    mask 是未变的真值（不按本地翻转结果伪造）。TRANSPORT 工具回显
  *    "-> TRANSPORT <CMD> <op> value=<写后回读值> status=\"<屏幕状态行>\""（P4-C Task 10：
  *    REC/fill/聚焦步字段/pattern 工具；失败回 "ERR <token> value=<写前真值>"，鼓轨上的
