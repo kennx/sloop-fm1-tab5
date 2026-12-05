@@ -2910,18 +2910,19 @@ static int key_command(int argc, char **argv)
             s_key_us_sum += us;
             if (us > s_key_us_max) s_key_us_max = us;
             /* SEQUENCER 页光标 / ENTER / EDIT 层步工具（Aa+k / Aa+l / Aa+9；5D-1b 随旧 STEP 页迁入）：
-             * 有新提示时在行尾追加（与屏幕状态行同源：sloop_ui_seq_hint_text）。*/
+             * 有新提示时在行尾追加（与屏幕状态行同源：sloop_ui_seq_hint_text）。行尾 `oct=` = 当前键盘
+             * 八度（DI-53；任何键的注入都带，不发声即可读）。*/
             uint32_t seq_seq = 0;
             const char *seq_txt = sloop_ui_seq_hint_text(&seq_seq);
             if (seq_txt != NULL && seq_seq != s_key_seq_seq) {
                 s_key_seq_seq = seq_seq;
-                printf("KEY 0x%02lX %s %s elapsed_us=%u seq=\"%s\"\n", code,
+                printf("KEY 0x%02lX %s %s elapsed_us=%u seq=\"%s\" oct=%d\n", code,
                        down ? "down" : "up", tab5_kb_key_name((uint8_t)code), (unsigned)us,
-                       seq_txt);
+                       seq_txt, (int)sloop_ui_input_octave());
                 return 0;
             }
-            printf("KEY 0x%02lX %s %s elapsed_us=%u\n", code, down ? "down" : "up",
-                   tab5_kb_key_name((uint8_t)code), (unsigned)us);
+            printf("KEY 0x%02lX %s %s elapsed_us=%u oct=%d\n", code, down ? "down" : "up",
+                   tab5_kb_key_name((uint8_t)code), (unsigned)us, (int)sloop_ui_input_octave());
             return 0;
         }
     }
