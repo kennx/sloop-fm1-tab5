@@ -41,7 +41,7 @@ A。InputManager 为表驱动（`{code, layer, action, param}`），查表两遍
 | FILL NEXT | `+` 0x0C（点按） | down 发 `CMD_FILL_CONTROL{a=0,b=1}` → **脉冲**：只翻转上游 `fill_arm`（下一小节 fill），**不读不写 `fill_held`**（按住 `-` 时点 `+` 不会清掉保持电平）；再按一次取消。STOP 清 held/armed |
 | ENTER 动作 | enter 0x3D | **FILE 页（PROJECTS/PRESETS）= LOAD 选中槽**（`sloop_ui_file_load()` → `CMD_PROJECT_LOAD`/`CMD_PRESET_LOAD`）；**TRANSPORT 页 = 焦点工具字段 +1/切换**（`sloop_ui_transport_adjust(1)`，P4-C Task 10：LVL/RAT 循环、MIC/SPAN ±1、SLIDE 切换、ROT/LEN/TRANS 前进）；**SONG 页 = LOAD 选中 section**（`sloop_ui_song_load()` → `CMD_SECTION_LOAD`，P4-C Task 11）；**SEQUENCER 页 = 切换光标格的鼓 lane 位**（`sloop_ui_seq_cursor_toggle()` → `CMD_DRUM_STEP_WRITE`，5D-1a Task 3；合成轨无动作，联动模式下被拒并提示）；**参数页（SOUND / MOD / SCALE / VOICE / GLOBAL / FX）= 焦点槽 +1**（P4-F Task 4，裁决 R8：与 DSYN/FM6P 页一致；此前参数页的 ENTER 无动作；锁定槽无动作、不发命令，见下「参数页键盘」）；其它页无动作（不抢演奏键）。FILE 的 SAVE/ERASE 只走触摸按钮与 console（spec §4.5，避免与演奏键冲突） |
 | 页面 | esc 0x00=PLAY；tab 0x20=组顺序扁平轮转的下一张 | `sloop_ui_request_page()`：只记目标页，30ms UI 定时器在 LVGL 上下文切页（输入路径不等锁，派发 22–72µs）；顺序 = **最终 12 页**（P4-C Task 11 起 SONG 已注册）PLAY→TRACKS→GLOBAL→FX→ANALOG→FM6→SAMPLE→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→PLAY（ADR-005 §4；跳过未注册页）。**P4-F Task 6 起 = 18 页**：PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→**TOOLS**→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY |
-| 焦点 | ← 0x4A / → 0x4C：**STEP 等普通页**移焦点步（0..15 环绕）；**FILE 页（PROJECTS/PRESETS）选槽**（`sloop_ui_file_slot_move()`，无选中时 → 落 A、← 落 D，之后环绕）；**TRANSPORT 页**在 8 个工具字段环上移动（`sloop_ui_transport_focus_move()`：LVL,RAT,MIC,SPAN,SLIDE,ROT,LEN,TRANS 环绕）；**SONG 页**在 count 内的 16 个歌曲条目间移动（`sloop_ui_song_entry_move()`，环绕）；**SEQUENCER 页**移选中步（0..LEN−1 环绕，`sloop_ui_seq_cursor_move(±1, 0)`，5D-1a Task 3）；↑ 0x3B / ↓ 0x4B：普通页（PLAY / TOOLS / DEVICE 等）移焦点轨（三条合成轨环绕）；**TRANSPORT 页**调焦点工具字段（`sloop_ui_transport_adjust(±1)`）；**SONG 页**在 A–D section 卡间移动（`sloop_ui_song_section_move()`，环绕）；**SEQUENCER 页**移选中鼓 lane（0..15 环绕，`sloop_ui_seq_cursor_move(0, ±1)`；合成轨无动作） | `state_set_focus()` / `sloop_ui_file_slot_move()` / `sloop_ui_transport_focus_move()` / `sloop_ui_transport_adjust()`（参数页的 ←/→/↑/↓ 见下「参数页键盘」与 ADR-008 §8.9） |
+| 焦点 | ← 0x4A / → 0x4C：**普通页（PLAY / TOOLS / DEVICE 等）**移焦点步（步窗列内环绕）；**FILE 页（PROJECTS/PRESETS）选槽**（`sloop_ui_file_slot_move()`，无选中时 → 落 A、← 落 D，之后环绕）；**TRANSPORT 页**在 8 个工具字段环上移动（`sloop_ui_transport_focus_move()`：LVL,RAT,MIC,SPAN,SLIDE,ROT,LEN,TRANS 环绕）；**SONG 页**在 count 内的 16 个歌曲条目间移动（`sloop_ui_song_entry_move()`，环绕）；**SEQUENCER 页**移选中步（0..LEN−1 环绕，`sloop_ui_seq_cursor_move(±1, 0)`，5D-1a Task 3）；↑ 0x3B / ↓ 0x4B：普通页（PLAY / TOOLS / DEVICE 等）移焦点轨（三条合成轨环绕）；**TRANSPORT 页**调焦点工具字段（`sloop_ui_transport_adjust(±1)`）；**SONG 页**在 A–D section 卡间移动（`sloop_ui_song_section_move()`，环绕）；**SEQUENCER 页**移选中鼓 lane（0..15 环绕，`sloop_ui_seq_cursor_move(0, ±1)`；合成轨无动作） | `state_set_focus()` / `sloop_ui_file_slot_move()` / `sloop_ui_transport_focus_move()` / `sloop_ui_transport_adjust()`（参数页的 ←/→/↑/↓ 见下「参数页键盘」与 ADR-008 §8.9） |
 
 八度切换（原计划的 OCT±）**未实现**：`-` 0x0B / `+` 0x0C 已在 P4-C 分配给 FILL 保持 /
 FILL NEXT、`0` 0x0A 分配给 REC（见键表）；八度切换仍留给阶段 4 的完整层键位子集
@@ -127,10 +127,10 @@ Task 6 Step 1 要求真机按 `Sym+字母`/`Ctrl+Alt+字母`/`Sym+Aa+字母` 记
   `input_stack_free`（input 任务自己在轮询循环里采样的最小值）报告——**它只在物理按键走过
   深路径后才下降**：console 的 `KEY` 注入跑在 console 任务上，量不到输入任务的栈；
   `phys=<n>` 给出物理事件数，`phys=0` 时场景必须显式跳过该断言而不是当作通过。
-- **结果呈现**：`LOCKED <参数名>` / `UNLOCKED` / `FILL <模式>` / 上述拒绝文案进页内邮箱，STEP
-  页右上状态行顶替显示 ≈2.4s（焦点移走即恢复聚焦步派生文本）；console `KEY` 注入在同一行
-  尾部追加 `step="…"`（`sloop_ui_step_tool_text`，与屏幕同源）。参数名取
-  `sloop_core_desc_track_live` 的 label。
+- **结果呈现**：`LOCKED <参数名>` / `UNLOCKED` / `FILL <模式>` / 上述拒绝文案进页内提示邮箱，
+  Sequencer 页控制条的状态行顶替显示 ≈2.4s；console `KEY` 注入在同一行尾部追加
+  `seq="…"`（`sloop_ui_seq_hint_text`，与屏幕同源）。参数名取 `sloop_ui_desc_track` 的 label
+  （COMPANION 下按设备该轨的引擎）。
 
 ### 参数页键盘（P4-F Task 4；裁决 R8）
 
