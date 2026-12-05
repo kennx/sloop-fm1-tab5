@@ -2351,24 +2351,27 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    if ((argc == 6 || argc == 7 || argc == 8) && strcasecmp(argv[1], "drag") == 0) {
-        /* UI DRAG <x1> <y1> <x2> <y2> [steps [hold]]：物理触摸路径的拖动注入（5D-1a Task 1；Task 3 加
+    if ((argc == 6 || argc == 7 || argc == 8 || argc == 9) && strcasecmp(argv[1], "drag") == 0) {
+        /* UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]]：物理触摸路径的拖动注入（5D-1a Task 1；Task 3 加
          * hold）——按下 →（hold ms ≥ 400 时同点再读一次 = LONG_PRESSED）→ 分 steps 段移动 → 松手，
          * 走与 `UI CLICK` 同一个临时 pointer indev。回显只有参数；拖动了什么用
-         * `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。 */
+         * `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。第 9 个参数 `latch`（5D-1b Task 6b）：Sequencer 页卷帘的
+         * 这次拖动松手不提交、预览留在屏幕上给紧随的 `SCR`（一次性；`UI ROLL` 的 drag 读数 ≠ 0）。 */
         uint32_t x1, y1, x2, y2, steps = 8, hold = 0;
-        if (!eng_uint(argv[2], 1279, &x1) || !eng_uint(argv[3], 719, &y1) ||
+        const bool latch = argc == 9;
+        if ((argc == 9 && strcasecmp(argv[8], "latch") != 0) ||
+            !eng_uint(argv[2], 1279, &x1) || !eng_uint(argv[3], 719, &y1) ||
             !eng_uint(argv[4], 1279, &x2) || !eng_uint(argv[5], 719, &y2) ||
             (argc >= 7 && !eng_uint(argv[6], 64, &steps)) || steps == 0 ||
-            (argc == 8 && !eng_uint(argv[7], 3000, &hold))) {
-            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64] [hold=0..3000]（屏幕绝对坐标）\n");
+            (argc >= 8 && !eng_uint(argv[7], 3000, &hold))) {
+            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64] [hold=0..3000] [latch]（屏幕绝对坐标）\n");
             return 1;
         }
         esp_err_t ret = sloop_ui_test_drag((int16_t)x1, (int16_t)y1, (int16_t)x2, (int16_t)y2, (uint8_t)steps,
-                                           hold);
+                                           hold, latch);
         if (ret == ESP_OK) {
-            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u hold=%u ok\n", (unsigned)x1, (unsigned)y1,
-                   (unsigned)x2, (unsigned)y2, (unsigned)steps, (unsigned)hold);
+            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u hold=%u%s ok\n", (unsigned)x1, (unsigned)y1,
+                   (unsigned)x2, (unsigned)y2, (unsigned)steps, (unsigned)hold, latch ? " latch" : "");
             return 0;
         }
         if (ret == ESP_ERR_TIMEOUT) {
@@ -2406,12 +2409,15 @@ static int ui_command(int argc, char **argv)
     if (argc == 2 && strcasecmp(argv[1], "roll") == 0) {
         /* UI ROLL：Sequencer 页卷帘的页内局部态读口（5D-1b Task 6a）：行高档、滚动容器的滚量、键盘音高光标与
          * 选中步、SEL / 选择音数、♪、Q、TIE。行高与滚量不依赖 SEQ NOTES——R−/R+ 与 ↑/↓ 的「滚进视口」据此断言。 */
+        /* drag（5D-1b Task 6b）：进行中的卷帘拖动（0 无 / 1 移动 / 2 时值 / 3 起点 / 4 群移·拷贝 / 5 框选）——
+         * `UI DRAG … latch` 之后 ≠ 0，预览留在屏幕上；下一次按压 / 换轨 / 离开页面清零。 */
         sloop_ui_roll_t r;
         esp_err_t ret = sloop_ui_test_roll(&r);
         if (ret == ESP_OK) {
-            printf("UI ROLL rh=%u scroll=%d,%d sel_mode=%u sel=%u new_len=%u quant=%u tie=%u step=%u pitch=%u\n",
+            printf("UI ROLL rh=%u scroll=%d,%d sel_mode=%u sel=%u new_len=%u quant=%u tie=%u step=%u pitch=%u drag=%u\n",
                    (unsigned)r.rh, (int)r.scroll_x, (int)r.scroll_y, (unsigned)r.sel_mode, (unsigned)r.sel_count,
-                   (unsigned)r.new_len, (unsigned)r.quant, (unsigned)r.show_tie, (unsigned)r.step, (unsigned)r.pitch);
+                   (unsigned)r.new_len, (unsigned)r.quant, (unsigned)r.show_tie, (unsigned)r.step, (unsigned)r.pitch,
+                   (unsigned)r.drag);
             return 0;
         }
         if (ret == ESP_ERR_TIMEOUT) {
@@ -4385,7 +4391,7 @@ static const char SEQ_APPLY_USAGE[] =
         "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
         "PATTERN <track=0..3> <op=0..5> [arg：UNDO / REDO 可省] | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
         "CHAIN COMMIT [s1=0..3 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
-        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>";
+        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127> [lvl rat]（lvl / rat = 每音符 2bit 打包 0..255）";
 
 static int seq_apply_usage(void)
 {
@@ -4401,7 +4407,8 @@ static int seq_apply_usage(void)
  * 回显：SEQ APPLY <WHAT> applied=0|1 seq=<seq_status> mode=<local|companion> late=0|1 drafts=0x<mask>
  * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
  * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。
- * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 写 0，micro / fill 不动）；
+ * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 不给时写 0——
+ * 给了就按每音符 2bit 打包写入〔`FM1 STEPDUMP` 合成轨步的同值，5D-1b Task 6b 的 FM-1 合成轨还原用〕；micro / fill 不动）；
  * 解析范围就是单条载荷的合法域（n=0 是休止写），越界打印用法并返回 1——一条载荷走不到状态层的整批校验。
  * 5D-1b Task 5：PATTERN / SECTION / CHAIN / SONGMODE / SONGREC / RECTOGGLE / FILLCTRL（TRANSPORT 页与 SONG 页发出的同一批
  * EditCmd；LOCAL 写本地引擎，COMPANION 经执行端映射成 LIVE op，ADR-014 附录 A.9）。SECTION_ERASE 联动下恒被拒
@@ -4502,17 +4509,22 @@ static int seq_apply_command(int argc, char **argv)
     } else if (argc == 5 && strcasecmp(what, "FILLCTRL") == 0 && eng_uint(argv[3], 1, &u[0]) &&
                eng_uint(argv[4], 1, &u[1])) {
         cmd = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = u[0], .b = u[1]};
-    } else if (argc == 13 && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
+    } else if ((argc == 13 || argc == 15) && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
                eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 4, &u[2]) && eng_uint(argv[6], 127, &u[3]) &&
                eng_uint(argv[7], 127, &u[4]) && eng_uint(argv[8], 127, &u[5]) && eng_uint(argv[9], 127, &u[6]) &&
-               eng_uint(argv[10], 2, &u[7]) && eng_uint(argv[11], 255, &u[8]) && eng_uint(argv[12], 127, &u[9])) {
+               eng_uint(argv[10], 2, &u[7]) && eng_uint(argv[11], 255, &u[8]) && eng_uint(argv[12], 127, &u[9]) &&
+               (argc == 13 || (eng_uint(argv[13], 255, &u[10]) && eng_uint(argv[14], 255, &u[11])))) {
+        /* 末尾两个可选参数 lvl / rat（5D-1b Task 6b）：每音符 2bit 打包（槽 k 在位 2k..2k+1，与 `FM1 STEPDUMP`
+         * 合成轨步的 lvl= / rat= 同值）；不给 = 0。 */
         stepw = (sloop_step_batch_t){
             .idx = (uint8_t)u[1],
             .step = {.n = (uint8_t)u[2],
                      .note = {(uint8_t)u[3], (uint8_t)u[4], (uint8_t)u[5], (uint8_t)u[6]},
                      .time = (uint8_t)u[7],
                      .flags = (uint8_t)u[8],
-                     .vel = (uint8_t)u[9]}};
+                     .vel = (uint8_t)u[9],
+                     .lvl = (uint8_t)(argc == 15 ? u[10] : 0u),
+                     .rat = (uint8_t)(argc == 15 ? u[11] : 0u)}};
         cmd = (edit_cmd_t){.type = CMD_STEP_WRITE, .a = u[0], .n = 1, .p = &stepw};
     } else {
         return seq_apply_usage();
