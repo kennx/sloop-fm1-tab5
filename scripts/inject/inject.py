@@ -14629,13 +14629,13 @@ def run_seq(s: Session) -> None:
         ui_drag_latch(s, *roll_cell_xy(R, 4, 60), *roll_cell_xy(R, 6, 62), 6, label="⑧h-5b 两个选择的 latch 群移")
         roll_expect("⑧h-5b 换轨前选择非空且拖动在", sel=2)
         (s.ok if ui_roll(s)["drag"] != 0 else s.fail)("⑧h-5b 换轨前 latch 群移确实留着")
-        R_latched = R
         select_track(s, 1)
         pattern_clear(s, 1, "⑧h-5b 换轨测试：清 LOCAL 轨 1（工程快照收口还原）")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑧h-5b UI seq（换到轨 1）")
         time.sleep(UI_TICK_S * 3)
         roll_expect("⑧h-5b 换轨后 latch 拖动与两个选择均清空", drag=0, sel=0)
+        tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧h-5b 新轨加删前关 SEL")
         R1 = ui_roll(s)
         xy1 = roll_cell_xy(R1, 0, 60)
         roll_tap_echo(s, xy1, 1, 60, "add", 0, 0, "⑧h-5b 新轨点空格正常加音", hint="STEP 1 C4 ADD")
@@ -14646,9 +14646,9 @@ def run_seq(s: Session) -> None:
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑧h-5b 回轨 0")
         time.sleep(UI_TICK_S * 3)
-        ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑧h-5b 回轨 0 后恢复 latch 前的视口")
-        R = ui_roll(s)
+        R = ui_roll(s)  # 换轨后的 FIT 可能换行高；后续坐标只用当前几何
         notes_is("SEQ NOTES n=2 (4,2,60) (10,2,55)", "⑧h-5b 换轨往返未提交 latch 群移")
+        tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑧h-5b 回轨后重开 SEL")
         hint_now[0] = None
         roll_tap(roll_cell_xy(R, 4, 60), 5, 60, "select", 1, 0, "⑧h-5b 回轨后重选 A")
         roll_tap(roll_cell_xy(R, 10, 55), 11, 55, "select", 2, 0, "⑧h-5b 回轨后重选 B")
@@ -15242,13 +15242,13 @@ def run_seq(s: Session) -> None:
                           label="⑨a2 两个选择的 latch 群移（随后换设备选中轨）")
             R2 = ui_roll(s)
             (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑨a2 换轨前 latch 群移 + 两个选择确实在：{R2}")
-            R_latched = R
             sync_device_select(s, 1)
             seq_wait_steps(s, 1, "⑨a2 latch 换轨")
             s.cmd("UI seq")
             s.expect(r"UI page=seq \(20\)", "⑨a2 UI seq（设备选中轨 1）")
             time.sleep(UI_TICK_S * 3)
             roll_expect("⑨a2 设备选中轨变化后 drag=0 sel=0", drag=0, sel=0)
+            tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑨a2 新轨加删前关 SEL")
             rest1 = next((i for i, st in enumerate(cap["dump"][1]["steps"]) if st["n"] == 0 and st["time"] == 2), None)
             if rest1 is None:
                 s.warn("⑨a2 新轨点按：轨 1 没有空步——SKIP")
@@ -15271,9 +15271,9 @@ def run_seq(s: Session) -> None:
             s.cmd("UI seq")
             s.expect(r"UI page=seq \(20\)", "⑨a2 回设备选中轨 0")
             time.sleep(UI_TICK_S * 3)
-            ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑨a2 回轨 0 后恢复 latch 前视口")
-            R = ui_roll(s)
+            R = ui_roll(s)  # 以回轨后 FIT 的当前行高 / 滚量计算重选与后续拖动
             dev_note(s0 + 4, 3, p1, "⑨a2 换轨往返未提交 latch 群移")
+            tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑨a2 回轨后重开 SEL")
             hint_now[0] = None
             roll_tap(roll_cell_xy(R, s0 + 4, p1), s0 + 5, p1, "select", 1, 0, "⑨a2 回轨后重选 N")
             roll_tap(roll_cell_xy(R, s0 + 12, pM), s0 + 13, pM, "select", 2, 0, "⑨a2 回轨后重选 M")
