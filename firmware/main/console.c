@@ -4344,7 +4344,7 @@ static const char SEQ_APPLY_USAGE[] =
         "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
         "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
         "PATTERN <track=0..3> <op=0..5> [arg：UNDO / REDO 可省] | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
-        "CHAIN COMMIT <s1=0..3> [s2 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
+        "CHAIN COMMIT [s1=0..3 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
         "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>";
 
 static int seq_apply_usage(void)

@@ -270,20 +270,23 @@ static bool exec_send(uint8_t track)
 
 static bool exec_send_cmd(uint32_t a)
 {
+    uint8_t track = 0;
+    const fm1_sync_send_t action = fm1_sync_send_action(a, &track); /* 0xFF（SEND ALL）先于 0x80 标签位匹配 */
     const uint8_t mask = fm1_state_task_draft_mask();
 
-    if ((a & APP_STATE_SEQ_DISCARD) != 0u) { /* 重载确认对话框的 DISCARD：只丢这一轨的草稿，留在 Late */
-        fm1_state_task_draft_discard((uint8_t)(a & ~APP_STATE_SEQ_DISCARD));
+    if (action == FM1_SYNC_SEND_INVALID) return false;
+    if (action == FM1_SYNC_SEND_DISCARD) { /* 重载确认对话框的 DISCARD：只丢这一轨的草稿，留在 Late */
+        fm1_state_task_draft_discard(track);
         return true;
     }
-    if (a == APP_STATE_SEQ_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿
+    if (action == FM1_SYNC_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿
                                         * （回 false；页面按草稿位图的前后对比点名剩余的轨） */
         for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
             if ((mask & (1u << t)) != 0 && !exec_send(t)) break;
         }
         return fm1_state_task_draft_mask() == 0;
     }
-    return a < FM1_STATE_NTRK && (mask & (1u << a)) != 0 && exec_send((uint8_t)a);
+    return (mask & (1u << track)) != 0 && exec_send(track);
 }
 
 /* Now / Late（控制条 LIVE / STORE）：0 Now（有草稿时不许直接切——页面先问、带草稿走对话框）、1 Late、
@@ -337,9 +340,10 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (cmd->type == CMD_SEQ_SEND) return exec_send_cmd(cmd->a);
     if (fm1_sync_is_step_cmd(cmd->type)) return exec_step_edit(cmd);
     if (cmd->type == CMD_PATTERN && cmd->b == SEQ_PATTERN_CLEAR) return exec_pattern_clear(cmd);
-    /* 本地态 / 无操作（CHAIN_BEGIN·CANCEL、n = 0 的 COMMIT、与设备现行模式相同的 SONG_MODE）：不发请求、即受理 */
+    /* 本地态 / 无操作（CHAIN_BEGIN、设备没有链时 CANCEL 与 n = 0 的 COMMIT、与设备现行模式相同的 SONG_MODE）：不发请求、
+     * 即受理；有链时 CANCEL / n = 0 的 COMMIT 由下面的 xlate 发一条 op 9 [9, 0] 停链 */
     if (fm1_sync_accepted_silent(cmd, &s_exec_snap)) return true;
-    if (cmd->type == CMD_CHAIN_COMMIT) { /* LIVE op 9：参数放不进 arg[3] ⇒ 载荷（入队即拷走）*/
+    if (cmd->type == CMD_CHAIN_COMMIT && cmd->n != 0u) { /* LIVE op 9：参数放不进 arg[3] ⇒ 载荷（入队即拷走）*/
         static EXT_RAM_BSS_ATTR uint8_t chain_args[FM1_SYNC_CHAIN_ARGS_MAX];
         sync_req_t req;
 
