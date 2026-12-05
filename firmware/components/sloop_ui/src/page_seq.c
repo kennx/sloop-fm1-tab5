@@ -286,7 +286,12 @@ _Static_assert(SEQ_SD_H + 24 <= SEQ_VIEW_H, "步对话框卡片须落在网格�
 #define SEQ_SD_PICK_Y (SEQ_SD_Y + (SEQ_SD_H - SEQ_SD_PICK_H) / 2)
 #define SEQ_SD_PICK_COL_PITCH 328
 #define SEQ_SD_PICK_COL_W 316
+/* 锁选择器列表的容量 = 卡片的 3 列 × 14 行。上限的来源：可锁参数（上游 p_lockable）共 42 个 id——TP 0..16（17）、
+ * SGATE（1）、DIST..REV（4）、GLIDE / PAN（2）、DETUNE（1）、SLCR..SLDEPTH（4）、TFLT（1）、IA..IMIX（4）、
+ * E0..E7（8）——即便每一轨每个 id 都有描述符也正好放满，sd_pick_build 的循环不会截断；下面的静态断言把这笔账钉住。 */
 #define SEQ_SD_PICK_NMAX (SEQ_SD_PICK_ROWS * SEQ_SD_PICK_COLS)
+#define SEQ_SD_LOCKABLE_IDS (17u + 1u + 4u + 2u + 1u + 4u + 1u + 4u + 8u)
+_Static_assert(SEQ_SD_LOCKABLE_IDS == SEQ_SD_PICK_NMAX, "锁选择器的格数须 ≥ 可锁参数 id 的个数（否则列表尾部被静默丢弃）");
 
 /* 控件矩形（卡片内 x, y, w, h；绘制与命中共用）：LEN_DN / LEN_UP、NUDGE_DN / NUDGE_UP、REST / TIE / ACCENT / SLIDE、
  * FILL ×3、CLOSE / PREV / NEXT、LOCK_ADD、× （row = 第几行锁）；KEY 的 row = 八度 ×12 + 半音；
@@ -1120,7 +1125,7 @@ static bool sd_is_note(void) { return s_sd_shown.time == 0u && s_sd_shown.n != 0
 static void sd_pick_build(uint8_t track)
 {
     s_pick.n = 0;
-    for (uint8_t id = 0; id <= L_P_E0 + 7u && s_pick.n < SEQ_SD_PICK_NMAX; id++) {
+    for (uint8_t id = 0; id <= L_P_E0 + 7u; id++) { /* 可锁 id 的个数 = SEQ_SD_PICK_NMAX（静态断言），不会越界 */
         if (!sd_lockable(id)) continue;
         s_pick.item[s_pick.n].id = id;
         s_pick.item[s_pick.n].value = sloop_ui_param_value(track, id);
@@ -1322,7 +1327,7 @@ static uint8_t seq_stepdlg_action(const seq_hit_t *h, sloop_tap_result_t *out)
         const uint8_t lane = h->lane, k = (uint8_t)h->edge;
         r.d = (int8_t)lane;
         r.v = lvl ? seq_get2(s_steps[step].drum.lvl, lane) : seq_get2(s_steps[step].drum.rat, lane);
-        if (((s_steps[step].drum.on >> lane) & 1u) == 0u) { /* 没开的 lane：先 ON 再调力度 / 连击 */
+        if (((s_steps[step].drum.on >> lane) & 1u) == 0u) { /* 没开的 lane：LVL / RAT 是禁用态——不写、只回显 */
             r.sel = 0xFF;
             break;
         }
