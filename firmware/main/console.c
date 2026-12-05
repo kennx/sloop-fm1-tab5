@@ -4343,7 +4343,7 @@ static const char SEQ_APPLY_USAGE[] =
         "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
         "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
         "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
-        "PATTERN <track=0..3> <op=0..5> <arg> | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
+        "PATTERN <track=0..3> <op=0..5> [arg：UNDO / REDO 可省] | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
         "CHAIN COMMIT <s1=0..3> [s2 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
         "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>";
 
@@ -4427,10 +4427,13 @@ static int seq_apply_command(int argc, char **argv)
         cmd.type = CMD_STOP;
     } else if (argc == 4 && strcasecmp(what, "PLAYBUTTON") == 0 && eng_uint(argv[3], 1, &u[0])) {
         cmd = (edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = u[0]};
-    } else if (argc == 6 && strcasecmp(what, "PATTERN") == 0 && eng_uint(argv[3], 3, &u[0]) &&
-               eng_uint(argv[4], (uint32_t)SEQ_PATTERN_REDO, &u[1]) && seq_int(argv[5], -32768, 32767, &s)) {
-        /* op = sloop_pattern_op_t：0 ROTATE / 1 LENGTH / 2 TRANSPOSE / 3 CLEAR / 4 UNDO / 5 REDO（TRANSPORT 页同一命令）*/
+    } else if ((argc == 5 || argc == 6) && strcasecmp(what, "PATTERN") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], (uint32_t)SEQ_PATTERN_REDO, &u[1]) &&
+               (argc == 5 ? u[1] >= (uint32_t)SEQ_PATTERN_UNDO : seq_int(argv[5], -32768, 32767, &s))) {
+        /* op = sloop_pattern_op_t：0 ROTATE / 1 LENGTH / 2 TRANSPOSE / 3 CLEAR / 4 UNDO / 5 REDO（TRANSPORT 页同一命令）；
+         * UNDO / REDO 没有 arg（argc == 5），其余必须给 */
         cmd = (edit_cmd_t){.type = CMD_PATTERN, .a = u[0], .b = u[1], .v = (uint16_t)(int16_t)s};
+        if (argc == 5) s = 0;
     } else if (argc == 5 && strcasecmp(what, "SECTION") == 0 && eng_uint(argv[3], 3, &u[0]) &&
                eng_uint(argv[4], 3, &u[1])) {
         /* op：0 STORE / 1 LOAD / 2 ERASE / 3 REQUEST（edit_cmd_type_t 的 CMD_SECTION_* 序）；slot = A..D */
