@@ -2,6 +2,7 @@
 #define SLOOP_STATE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "sloop_core.h"
@@ -344,7 +345,8 @@ typedef enum {
  *  FILL_STEP / LOCK_* / PATTERN / REC_TOGGLE / FILL_CONTROL / SECTION_* / CHAIN_* / SONG_MODE / SONG_REC）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
  *  回执回调经 state_link_t.seq_status_rc 在下一拍 sync 交付，见该字段）。
  *  5D-1b Task 2：CMD_STEP_WRITE a=合成轨(0..2) n=条数(1..64) p=sloop_step_batch_t[n]：一个手势改过的所有步**整批**
- *  一次提交（条目按 idx 升序、idx 不重复）。整批先校验——n ≤ 4、time ≤ 2、idx < 64 且不重复；flags 取低两位
+ *  一次提交（条目按 idx 升序、idx 不重复）。整批先校验（sloop_step_batch_valid，与 fm1_sync 映射同一份）——n ≤ 4、
+ *  time ≤ 2、note / vel ≤ 127、idx < 64 且不重复；flags 取低两位
  *  （ACCENT / SLIDE）——任一条非法 ⇒ 整批不写、seq_status = INVALID（连读都不读）。LOCAL：逐条读当前步、**保留其
  *  micro / fill**、其余字段整份覆盖后 sloop_core_write_step，成功 ⇒ seq_status = OK 并同拍重取窗口投影；
  *  诊断冻结 ⇒ FROZEN（越界先于冻结，与 TOGGLE_STEP 同序）。COMPANION：整批原样交给执行端（载荷指针不拆条），
@@ -360,6 +362,31 @@ typedef struct {
     const void *p; /* PARAM_BATCH=pair 数组；STEP_EDIT/DRUM_STEP_WRITE=POD；STEP_WRITE=sloop_step_batch_t 数组（仅 apply 期间有效） */
     uint32_t n;    /* CMD_SET_PARAM_BATCH / CMD_STEP_WRITE：元素个数；CMD_LOCK_SET/DEL：param */
 } edit_cmd_t;
+
+/* CMD_STEP_WRITE 的整批载荷校验（5D-1b Task 2）——LOCAL 执行端（cmd.c）与 fm1_sync 映射共用，两模式对非法批的
+ * 判定须一致：命令类型、数组非空、条数 1..64，且每条 idx < 64、n ≤ 4、time ≤ REST(2)、note[k] ≤ 127、vel ≤ 127、
+ * idx 不重复。只看载荷：轨、冻结与调用方的 out 容量由各执行端自查；flags 高位不判（两执行端都只取低两位）。 */
+#define SLOOP_STEP_BATCH_NMAX 64u /* = 引擎步数（上游 NSTEP；editor_proto 的 EDP_NSTEP_MAX 同值） */
+static inline bool sloop_step_batch_valid(const edit_cmd_t *cmd)
+{
+    if (cmd->type != CMD_STEP_WRITE || cmd->p == NULL || cmd->n == 0u || cmd->n > SLOOP_STEP_BATCH_NMAX) {
+        return false;
+    }
+    const sloop_step_batch_t *batch = cmd->p;
+    uint64_t seen = 0;
+    for (uint32_t i = 0; i < cmd->n; i++) {
+        const sloop_step_t *st = &batch[i].step;
+        if (batch[i].idx >= SLOOP_STEP_BATCH_NMAX || st->n > 4u || st->time > 2u || st->vel > 127u ||
+            (seen & (1ull << batch[i].idx)) != 0u) {
+            return false;
+        }
+        for (uint8_t k = 0; k < 4u; k++) {
+            if (st->note[k] > 127u) return false;
+        }
+        seen |= 1ull << batch[i].idx;
+    }
+    return true;
+}
 
 /* 执行端（ADR-014 D1）：联动模式下 state_apply 在写本地引擎**之前**先把命令交给它。
  * 返回 true = 已接管（翻译成协议请求入队 + 乐观更新设备快照，由注入方负责），本地引擎不写；

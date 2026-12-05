@@ -687,21 +687,12 @@ size_t fm1_sync_clear_requests(const fm1_state_steps_data_t *cur, uint8_t len, s
 
 size_t fm1_sync_step_write_requests(const edit_cmd_t *cmd, sync_req_t *out, edp_step_t *payloads, size_t max)
 {
-    if (cmd == NULL || cmd->type != CMD_STEP_WRITE || out == NULL || payloads == NULL) return 0;
+    if (cmd == NULL || out == NULL || payloads == NULL) return 0;
     const sloop_step_batch_t *batch = cmd->p;
-    if (batch == NULL || !track_ok(cmd->a) || cmd->a == FM1_STATE_TRK_DRUM || cmd->n == 0 ||
-        cmd->n > EDP_NSTEP_MAX || cmd->n > max) return 0;
-    /* 整批先校验、后写载荷：任一条非法就一条请求都不生成（执行端据此整组拒绝，不留半批） */
-    uint64_t seen = 0;
-    for (uint32_t i = 0; i < cmd->n; i++) {
-        const sloop_step_t *st = &batch[i].step;
-        if (batch[i].idx >= EDP_NSTEP_MAX || st->n > 4u || st->time > EDP_ST_REST ||
-            (seen & (1ull << batch[i].idx)) != 0u) return 0;
-        for (uint8_t k = 0; k < 4u; k++) {
-            if (st->note[k] > 127u) return 0;
-        }
-        seen |= 1ull << batch[i].idx;
-    }
+    /* 整批先校验、后写载荷（载荷校验与 LOCAL 执行端同一份 sloop_step_batch_valid）：任一条非法就一条请求都不生成
+     * （执行端据此整组拒绝，不留半批） */
+    if (!track_ok(cmd->a) || cmd->a == FM1_STATE_TRK_DRUM || cmd->n > max || !sloop_step_batch_valid(cmd)) return 0;
+    _Static_assert(EDP_NSTEP_MAX == SLOOP_STEP_BATCH_NMAX, "整步写的条数上限 = 上游 NSTEP");
     for (uint32_t i = 0; i < cmd->n; i++) {
         const sloop_step_t *st = &batch[i].step;
         payloads[i] = (edp_step_t){
