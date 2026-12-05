@@ -33,11 +33,16 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
 #define FM1_SYNC_CHAIN_MAX 8u       /* 上游 CHAIN_MAX：chain 的 section 数上限 */
 #define FM1_SYNC_CHAIN_ARGS_MAX 9u  /* LIVE op 9 的参数：n + n × section */
 
-/* 受理但**不发请求**的命令（执行端在 fm1_sync_xlate 之前先问；回 true 即已应用）：CHAIN_BEGIN / CHAIN_CANCEL 只动
- * 本地态；CHAIN_COMMIT n = 0（取消 chain）同理；CMD_SONG_MODE 的请求模式 = 设备现行模式（LIVE 状态位 2）⇒ 无操作
- * ——键 13 是翻转键，发出去反而切错。 */
+/* 受理但**不发请求**的命令（执行端在 fm1_sync_xlate 之前先问；回 true 即已应用）：CHAIN_BEGIN 只动本地态；
+ * CHAIN_CANCEL 与 CHAIN_COMMIT n = 0 在设备**没有链**（LIVE chain_n == 0）时同理——有链则由 fm1_sync_xlate 发一条
+ * LIVE op 9 [9, 0] 停链（控制器裁决，覆盖「n = 0 ⇒ 无请求」）；CMD_SONG_MODE 的请求模式 = 设备现行模式（LIVE 状态位 2）
+ * ⇒ 无操作——键 13 是翻转键，发出去反而切错。 */
 bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap);
-/* CMD_CHAIN_COMMIT ⇒ LIVE op 9「n, n × section 0..3」（n = 1..8；只建 chain 的那一次，n = 0 见上）。参数最多 9 个、
+/* CMD_SEQ_SEND 的 a → 执行端动作（纯判定，main.c 的 exec_send_cmd 据此分派）：0..3 单轨发送、APP_STATE_SEQ_SEND_ALL
+ * （0xFF）全部、APP_STATE_SEQ_DISCARD | 轨 丢弃单轨；其余 ⇒ INVALID。track 可空；非单轨 / 丢弃时不动。 */
+typedef enum { FM1_SYNC_SEND_INVALID = 0, FM1_SYNC_SEND_TRACK, FM1_SYNC_SEND_ALL, FM1_SYNC_SEND_DISCARD } fm1_sync_send_t;
+fm1_sync_send_t fm1_sync_send_action(uint32_t a, uint8_t *track);
+/* CMD_CHAIN_COMMIT（n = 1..8）⇒ LIVE op 9「n, n × section 0..3」（n = 1..8；只建 chain 的那一次，n = 0 见上）。参数最多 9 个、
  * 放不进 sync_req_t 的 arg[3] ⇒ 放进调用方的 args[FM1_SYNC_CHAIN_ARGS_MAX]，请求带载荷（kind LIVE_OP、scope 9、
  * id = 0、value = 参数个数、NO_RETRY）。cmd 不是 COMMIT、n == 0 / > 8、p 为空、任一 section > 3 ⇒ false、不写。 */
 bool fm1_sync_chain_xlate(const edit_cmd_t *cmd, sync_req_t *out, uint8_t args[FM1_SYNC_CHAIN_ARGS_MAX]);

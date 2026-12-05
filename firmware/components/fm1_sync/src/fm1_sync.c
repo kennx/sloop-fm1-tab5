@@ -14,7 +14,7 @@
  * 5D-1b Task 5 的联动映射（ADR-014 附录 A.9；字节依据 third_party/sloop-fm1/web/EDITOR_PROTOCOL.md「v12: LIVE」
  * 与上游 firmware/src/editor_live.c、ui_layers.c layer_key 的 LY_SONG / LY_MIX 分支）：
  *  - 层键一律 LIVE op 2「layer, 白键 0..15, down 1 / up 0」，白键号 = 协议键号 − 1；按下 + 松开两条一组、NO_RETRY
- *    （协议：切换型请求超时不重发）。section A..D：LOAD / REQUEST = SAVE 层键 1..4 = 白键 0..3（播放中 = 下一小节、停止 = 立即
+ *    （协议：切换型请求超时不重发；FILL 保持电平的两条可重试——松开幂等，丢了会锁死 fill_held）。section A..D：LOAD / REQUEST = SAVE 层键 1..4 = 白键 0..3（播放中 = 下一小节、停止 = 立即
  *    装载，与本地 REQUEST / LOAD 的分工同义）、STORE = 键 5..8 = 白键 4..7。**设备上 STORE 到已用过的 section 只武装**
  *    （上游 ui_layers.c：`AGAIN: B`，3 s 内再按一次才存）——一个命令 = 面板上按一次；已用槽要真正存入须在 3 s 内
  *    再发一次。武装态不在 LIVE 状态的 50 字节里，Tab5 侧无从得知，ADR-014 附录 A.9 记为已知差异。
@@ -24,8 +24,10 @@
  *  - pattern：ROTATE / LENGTH = LIVE op 8 tool 0 / 1，一条、方向取 arg 的符号；TRANSPOSE = tool 2，|arg| 条每半音
  *    一条（Sloop Go 同此）；UNDO / REDO = LIVE op 5。全部 NO_RETRY；op 8 每条各是一次撤销，设备随后推自源 RELOAD
  *    ⇒ 执行端入队成功后 fm1_state_task_mark_self_reload()。CLEAR 仍由执行端用步数据另建空步写；
- *  - chain：LIVE op 9「n, n × section」（参数最多 9 个 ⇒ 载荷，fm1_sync_chain_xlate）；CHAIN_BEGIN / CANCEL 只动
- *    本地态、不发请求；CHAIN_COMMIT n = 0 亦然（fm1_sync_accepted_silent）。
+ *  - chain：LIVE op 9「n, n × section」（参数最多 9 个 ⇒ 载荷，fm1_sync_chain_xlate）；CHAIN_BEGIN 只动本地态、不发
+ *    请求；CHAIN_CANCEL 与 CHAIN_COMMIT n = 0 在**设备有链**（LIVE chain_n > 0）时发一条 op 9 [9, 0] 停链（上游 case 9
+ *    对 n = 0 只清 chain_n、不动 live_req = 本地「清 chain、保留已排队 section」），没有链时静默受理。
+ *  - SEND 的 a（单轨 / SEND ALL = 0xFF / DISCARD = 0x80 | 轨）由 fm1_sync_send_action 判：0xFF 先于标签位匹配。
  */
 #include "fm1_sync.h"
 
@@ -180,6 +182,16 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
     case CMD_SECTION_STORE:
         if (cmd->a >= FM1_SYNC_SECTIONS) return 0;
         return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, (uint8_t)(4u + cmd->a)); /* 协议键 5..8 = 白键 4..7 */
+    case CMD_CHAIN_CANCEL:
+    case CMD_CHAIN_COMMIT:
+        /* n = 0 且设备有链（LIVE chain_n > 0）⇒ 一条 op 9 [9, 0] 停链：上游 editor_live.c case 9 对 n = 0 只做
+         * `chain_n = 0`，不动 live_req——排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义。
+         * 没有链 ⇒ 无请求（fm1_sync_accepted_silent）；n ≥ 1 的 COMMIT 走 fm1_sync_chain_xlate。 */
+        if (cmd->type == CMD_CHAIN_COMMIT && cmd->n != 0u) return 0;
+        if (snap->live.chain_n == 0u) return 0;
+        if (one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_CHAIN, 1, 0, SYNC_REQ_NO_RETRY) == 0) return 0;
+        out[0].arg[0] = 0;
+        return 1;
     case CMD_SONG_MODE: /* 与设备现行模式相同 ⇒ 不出请求（执行端先问 fm1_sync_accepted_silent；这里再挡一次：键 13 是翻转键）*/
         if (cmd->a > 1u || fm1_sync_accepted_silent(cmd, snap)) return 0;
         return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, FM1_SYNC_SAVE_KEY_LOOP_SONG);
@@ -190,9 +202,9 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
     case CMD_FILL_CONTROL:
         if (cmd->b > 1u || cmd->a > 1u) return 0;
         if (cmd->b != 0u) return one(out, cap, SYNC_REQ_LIVE, FM1_SYNC_LAYER_GLO, FM1_SYNC_GLO_KEY_FILL_NEXT, 1,
-                                    SYNC_REQ_NO_RETRY);
-        return one(out, cap, SYNC_REQ_LIVE, FM1_SYNC_LAYER_GLO, FM1_SYNC_GLO_KEY_FILL_HELD, (int16_t)cmd->a,
-                   SYNC_REQ_NO_RETRY);
+                                    SYNC_REQ_NO_RETRY); /* 翻转 fill_arm：超时不重发 */
+        /* 保持电平：按下 / 松开各一条、可重试——松开是幂等的，丢了会让设备的 fill_held 锁死 */
+        return one(out, cap, SYNC_REQ_LIVE, FM1_SYNC_LAYER_GLO, FM1_SYNC_GLO_KEY_FILL_HELD, (int16_t)cmd->a, 0);
     case CMD_PATTERN: {
         const int16_t arg = (int16_t)cmd->v;
         size_t n, i;
@@ -221,7 +233,7 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
         }
         return n;
     }
-    default: /* SECTION_ERASE（协议无等价动作）、CHAIN_BEGIN / CANCEL / COMMIT（本地态 / fm1_sync_chain_xlate）… */
+        default: /* SECTION_ERASE（协议无等价动作）、CHAIN_BEGIN（本地态）、n ≥ 1 的 CHAIN_COMMIT（fm1_sync_chain_xlate）… */
         return 0;
     }
 }
@@ -231,12 +243,27 @@ bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap)
     if (cmd == NULL || snap == NULL) return false;
     switch (cmd->type) {
     case CMD_CHAIN_BEGIN: return cmd->a < FM1_SYNC_SECTIONS;
-    case CMD_CHAIN_CANCEL: return true;
-    case CMD_CHAIN_COMMIT: return cmd->n == 0u; /* 清 chain、保留已排队的 section：设备上就是「不建 chain」*/
+    case CMD_CHAIN_CANCEL:
+    case CMD_CHAIN_COMMIT: /* n = 0：设备没有链 ⇒ 无请求；有链 ⇒ fm1_sync_xlate 发一条 op 9 [9, 0] 停链 */
+        return cmd->n == 0u && snap->live.chain_n == 0u;
     case CMD_SONG_MODE:
         return cmd->a <= 1u && (((snap->live.flags & EDP_LIVE_F_SONG_MODE) != 0u) == (cmd->a != 0u));
     default: return false;
     }
+}
+
+fm1_sync_send_t fm1_sync_send_action(uint32_t a, uint8_t *track)
+{
+    if (a == APP_STATE_SEQ_SEND_ALL) return FM1_SYNC_SEND_ALL; /* 0xFF：先于「0x80 | 轨」匹配 */
+    if (a < FM1_STATE_NTRK) {
+        if (track != NULL) *track = (uint8_t)a;
+        return FM1_SYNC_SEND_TRACK;
+    }
+    if ((a & APP_STATE_SEQ_DISCARD) != 0u && (a & ~APP_STATE_SEQ_DISCARD) < FM1_STATE_NTRK) {
+        if (track != NULL) *track = (uint8_t)(a & ~APP_STATE_SEQ_DISCARD);
+        return FM1_SYNC_SEND_DISCARD;
+    }
+    return FM1_SYNC_SEND_INVALID;
 }
 
 bool fm1_sync_chain_xlate(const edit_cmd_t *cmd, sync_req_t *out, uint8_t args[FM1_SYNC_CHAIN_ARGS_MAX])

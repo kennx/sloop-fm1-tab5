@@ -810,11 +810,10 @@ static void case_xlate_transport_and_still_unmapped(void)
 
 /* ---- 5D-1b Task 5：transport / section / chain / song / pattern 的联动映射（ADR-014 附录 A.9）---- */
 
-/* 层键请求：LIVE（op 2）层号 / 白键 0..15 / 按下 1 松开 0，NO_RETRY、无载荷 */
+/* 层键请求：LIVE（op 2）层号 / 白键 0..15 / 按下 1 松开 0、无载荷（flags 另判：翻转键 NO_RETRY、保持电平可重试）*/
 static bool is_key(const sync_req_t *r, uint8_t layer, uint8_t key, uint8_t down)
 {
-    return r->kind == SYNC_REQ_LIVE && r->scope == layer && r->id == key && r->value == down &&
-           r->flags == SYNC_REQ_NO_RETRY && r->payload == NULL;
+    return r->kind == SYNC_REQ_LIVE && r->scope == layer && r->id == key && r->value == down && r->payload == NULL;
 }
 
 static void case_xlate_sections(void)
@@ -831,8 +830,8 @@ static void case_xlate_sections(void)
 
             memset(r, 0, sizeof r);
             CHECK(fm1_sync_xlate(&c, &s, r, 8) == 2);
-            CHECK(is_key(&r[0], 7, key, 1));
-            CHECK(is_key(&r[1], 7, key, 0));
+            CHECK(is_key(&r[0], 7, key, 1) && r[0].flags == SYNC_REQ_NO_RETRY);
+            CHECK(is_key(&r[1], 7, key, 0) && r[1].flags == SYNC_REQ_NO_RETRY);
         }
     }
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_LOAD, .a = 2}, &s, r, 1) == 0); /* 放不下按下 + 松开 */
@@ -879,7 +878,8 @@ static void case_xlate_chain(void)
     (void)s;
 }
 
-/* 受理但不发请求的命令：CHAIN_BEGIN / CHAIN_CANCEL 只动本地态；SONG_MODE 与设备当前模式相同 ⇒ 键 13 是翻转键，不能发 */
+/* 受理但不发请求的命令：CHAIN_BEGIN 只动本地态；CHAIN_CANCEL / COMMIT n=0 在**设备没有链**时无请求（有链 ⇒ 发一条
+ * op 9 n=0 停链，见 case_xlate_chain_stop）；SONG_MODE 与设备当前模式相同 ⇒ 键 13 是翻转键，不能发 */
 static void case_xlate_silent(void)
 {
     fm1_state_t s = snap();
@@ -887,9 +887,14 @@ static void case_xlate_silent(void)
     CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 0}, &s));
     CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 3}, &s));
     CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 4}, &s));
+    CHECK(s.live.chain_n == 0); /* 设备没有链：取消 / n = 0 的提交都是本地态 */
     CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s));
-    CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s)); /* p 可为空 */
+    CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s));
     CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 1}, &s));
+    s.live.chain_n = 2; /* 设备有链在播：取消 / n = 0 的提交要下发停链，不能静默 */
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0, .p = &(uint8_t){0}}, &s));
     for (unsigned k = 0; k < 2; k++) { /* 请求的模式 = 设备现行模式（LIVE 状态位 2）⇒ 键 13 是翻转键，不能发 */
         s.live.flags = k != 0 ? EDP_LIVE_F_SONG_MODE : 0;
         CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = k}, &s));
@@ -901,6 +906,54 @@ static void case_xlate_silent(void)
     CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_SECTION_ERASE, .a = 0}, &s));
 }
 
+/* 链的停发（控制器裁决，覆盖「n = 0 ⇒ 无请求」）：设备有链（LIVE chain_n > 0）时 CHAIN_CANCEL 与 CHAIN_COMMIT n = 0
+ * 各发**一条** LIVE op 9 `[9, 0]`（NO_RETRY）——上游 editor_live.c case 9 `if (a[1] == 0u) chain_n = 0;`，不动 live_req，
+ * 排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；n ≥ 1 的 COMMIT 仍走 fm1_sync_chain_xlate */
+static void case_xlate_chain_stop(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r[4] = {0};
+
+    s.live.chain_n = 3;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s, r, 4) == 1);
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 9 && r[0].id == 1 && r[0].arg[0] == 0);
+    CHECK(r[0].flags == SYNC_REQ_NO_RETRY && r[0].payload == NULL && r[0].value == 0);
+    memset(r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s, r, 4) == 1);
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 9 && r[0].id == 1 && r[0].arg[0] == 0 &&
+          r[0].flags == SYNC_REQ_NO_RETRY);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s, r, 0) == 0); /* 容量 0 */
+    /* 没有链：两条都不出请求（静默受理见 case_xlate_silent）；n ≥ 1 的 COMMIT 不在 xlate 里 */
+    s.live.chain_n = 0;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s, r, 4) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s, r, 4) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 2, .p = &(uint8_t){0}}, &s, r, 4) == 0);
+    /* CHAIN_BEGIN 永远只在本地 */
+    s.live.chain_n = 1;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 1}, &s, r, 4) == 0);
+}
+
+/* CMD_SEQ_SEND 的 a → 执行端动作（纯判定）：SEND ALL = 0xFF 必须先于「0x80 | 轨」的 DISCARD 匹配（Task 5 评审 Critical：
+ * 曾被当成 DISCARD 0x7F，SEND ALL 一条都没发） */
+static void case_send_action(void)
+{
+    uint8_t track = 0xAA;
+
+    CHECK(fm1_sync_send_action(APP_STATE_SEQ_SEND_ALL, &track) == FM1_SYNC_SEND_ALL && track == 0xAA);
+    track = 0xAA;
+    CHECK(fm1_sync_send_action(APP_STATE_SEQ_SEND_ALL, NULL) == FM1_SYNC_SEND_ALL);
+    for (uint32_t t = 0; t < FM1_STATE_NTRK; t++) {
+        CHECK(fm1_sync_send_action(t, &track) == FM1_SYNC_SEND_TRACK && track == t);
+        CHECK(fm1_sync_send_action(APP_STATE_SEQ_DISCARD | t, &track) == FM1_SYNC_SEND_DISCARD && track == t);
+    }
+    /* 0x80 单独 = DISCARD 轨 0（标签位与轨号重合，是编码本身）；其余越界 ⇒ INVALID */
+    static const uint32_t bad[] = {FM1_STATE_NTRK, 0x7F, APP_STATE_SEQ_DISCARD | FM1_STATE_NTRK, 0x84, 0xFE};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        CHECK(fm1_sync_send_action(bad[i], &track) == FM1_SYNC_SEND_INVALID);
+    }
+    CHECK(fm1_sync_send_action(1, NULL) == FM1_SYNC_SEND_TRACK); /* track 可空 */
+}
+
 static void case_xlate_song_rec_fill(void)
 {
     fm1_state_t s = snap();
@@ -910,29 +963,32 @@ static void case_xlate_song_rec_fill(void)
     /* SONG / LOOP 模式 = SAVE 层键 13 = 白键 12（翻转键：只在请求的模式 ≠ 设备现行模式时发，见 case_xlate_silent）*/
     s.live.flags = 0;
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 1}, &s, r, 8) == 2);
-    CHECK(is_key(&r[0], 7, 12, 1) && is_key(&r[1], 7, 12, 0));
+    CHECK(is_key(&r[0], 7, 12, 1) && is_key(&r[1], 7, 12, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
     s.live.flags = EDP_LIVE_F_SONG_MODE;
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 0}, &s, r, 8) == 2);
-    CHECK(is_key(&r[0], 7, 12, 1) && is_key(&r[1], 7, 12, 0));
+    CHECK(is_key(&r[0], 7, 12, 1) && is_key(&r[1], 7, 12, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
     s.live.flags = EDP_LIVE_F_SONG_MODE;
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 1}, &s, r, 8) == 0); /* 已在该模式：静默受理 */
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 2}, &s, r, 8) == 0);
     /* SONG REC = SAVE 层键 14；REC = LIVE op 4（同面板 REC 键）*/
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_REC}, &s, r, 8) == 2);
-    CHECK(is_key(&r[0], 7, 13, 1) && is_key(&r[1], 7, 13, 0));
+    CHECK(is_key(&r[0], 7, 13, 1) && is_key(&r[1], 7, 13, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
     memset(r, 0, sizeof r);
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_REC_TOGGLE}, &s, r, 8) == 1);
     CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 4 && r[0].id == 0 && r[0].flags == SYNC_REQ_NO_RETRY);
     CHECK(r[0].payload == NULL);
     /* FILL：GLO 层键 9（白键 8）按住 = 保持电平（a：1 按下 / 0 松开，各一条）；键 10（白键 9）= 下一小节翻转（b=1 脉冲）*/
+    /* 保持电平（键 9）按下 / 松开各一条、**可重试**：松开是幂等的，丢了会让设备的 fill_held 锁死（评审 Minor）*/
     c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 1, .b = 0};
     CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 8, 1));
+    CHECK(r[0].flags == 0);
     c.a = 0;
-    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 8, 0));
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 8, 0) && r[0].flags == 0);
+    /* 下一小节（键 10）是翻转：只发一次 */
     c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 0, .b = 1};
-    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 9, 1));
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 9, 1) && r[0].flags == SYNC_REQ_NO_RETRY);
     c.a = 1;
-    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 9, 1));
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 9, 1) && r[0].flags == SYNC_REQ_NO_RETRY);
     c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 2, .b = 0};
     CHECK(fm1_sync_xlate(&c, &s, r, 8) == 0);
     c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 0, .b = 2};
@@ -1621,6 +1677,7 @@ static void case_executor_model_pattern(void)
     fm1_state_steps_data_t synth = synth_data();
     sync_req_t reqs[APP_STATE_PARAM_BATCH_MAX];
     bool armed = false;
+    uint8_t extra = 0;
     uint32_t armed_ms = 0;
     edit_cmd_t c = cmd(CMD_PATTERN, 2, SEQ_PATTERN_TRANSPOSE, (uint16_t)(int16_t)2); /* 步数据区是合成轨 2 */
 
@@ -1636,16 +1693,20 @@ static void case_executor_model_pattern(void)
     CHECK(fm1_ctrl_init(&cfg));
     size_t n = fm1_sync_xlate(&c, &s, reqs, APP_STATE_PARAM_BATCH_MAX);
     CHECK(n == 2 && fm1_ctrl_enqueue_group(reqs, n));
-    armed = true; /* fm1_state_task_mark_self_reload() */
+    armed = true; /* fm1_state_task_mark_self_reload() × n：主标记 + (n − 1) 个信用 */
     armed_ms = 100;
+    extra = 1;
     CHECK(fm1_draft_mark_stale(&dr, c.a));
     CHECK(fm1_draft_reload_mask(&dr) == (1u << 2));
 
-    /* 设备的 RELOAD push 落在窗口内：自源取走标记（参数不重载）*/
-    CHECK(fm1_state_self_reload_take(&armed, armed_ms, 100 + FM1_STATE_SELF_RELOAD_MS - 1));
+    /* 设备的 RELOAD push：一条请求至多一条、上游 ed_sync 可能合并（两条 op 8 落在同一 5 ms tick 只推一条）⇒ 本组的
+     * 第二条由短窗的 extra 信用接住（fm1_state_self_reload_take_ext，fm1_state_test 有逐项用例）*/
+    CHECK(fm1_state_self_reload_take_ext(&armed, armed_ms, &extra, 100 + FM1_STATE_SELF_EXTRA_MS - 1));
+    CHECK(armed && extra == 0); /* 信用用掉一个，主标记还立着（等本组最后一条）*/
+    CHECK(fm1_state_self_reload_take_ext(&armed, armed_ms, &extra, 150));
     CHECK(!armed);
-    /* 窗口内再来一条（真外部重载）：标记已被取走 ⇒ 按外部处理 */
-    CHECK(!fm1_state_self_reload_take(&armed, armed_ms, 150));
+    /* 窗口内再来一条（真外部重载）：没有信用也没有标记 ⇒ 按外部处理 */
+    CHECK(!fm1_state_self_reload_take_ext(&armed, armed_ms, &extra, 200));
 
     /* 被拒的组（队列放不下）不立标记：执行端在入队成功之后才标 */
     cfg.capacity = 1;
@@ -1692,7 +1753,9 @@ int main(void)
     run("执行端模型：整步写 Now 整组入队保序 + 乐观 / 整组被拒不写 / Late 只进草稿", case_executor_model_step_write);
     run("映射：section LOAD / REQUEST = SAVE 键 1..4、STORE = 键 5..8（按下 + 松开）、ERASE 拒绝", case_xlate_sections);
     run("映射：chain = LIVE op 9（n + n 个 section 载荷）、n = 0 不出请求", case_xlate_chain);
-    run("映射：CHAIN_BEGIN / CANCEL 本地态、SONG_MODE 同模式静默受理", case_xlate_silent);
+    run("映射：CHAIN_BEGIN 本地态、无链时 CANCEL / COMMIT n=0 静默、SONG_MODE 同模式静默受理", case_xlate_silent);
+    run("映射：有链时 CHAIN_CANCEL / COMMIT n=0 = 一条 LIVE op 9 [9, 0]（停链，NO_RETRY）", case_xlate_chain_stop);
+    run("SEND 的 a → 单轨 / SEND ALL / DISCARD（0xFF 不被 0x80 掩码吃掉）", case_send_action);
     run("映射：SONG 模式键 13 / SONG REC 键 14 / REC op 4 / FILL GLO 键 9·10", case_xlate_song_rec_fill);
     run("映射：pattern ROTATE / LENGTH / TRANSPOSE = LIVE op 8、UNDO / REDO = op 5（NO_RETRY）", case_xlate_pattern);
     run("执行端模型：op 8 入队后自源标记立起、有草稿的轨标基底已变", case_executor_model_pattern);
