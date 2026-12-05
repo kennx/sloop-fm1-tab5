@@ -55,16 +55,16 @@
 | **参考** | `firmware/components/fm1_state/src/fm1_state_task.c`（`fm1_state_task_mark_self_reload`、`self_reload` 判定）、`fm1_state.c`（`fm1_state_self_reload_take_ext`）、`include/fm1_state_task.h` / `fm1_state.h` 的窗口注释；`firmware/main/main.c:362-368`；`firmware/components/fm1_state/test/fm1_state_test.c`（`_take_ext` 用例） |
 | **登记** | 2026-12-06（5D-1b Task 9a） |
 
-## DI-96: 两条一次性设备抖动未定位：`seq.sh` ⑨a 的「`SYNC STEPS` == 设备」瞬时不符、`FM1 STEPDUMP 0` 请求超时
+## DI-96: 两条一次性设备抖动未定位：`seq.sh` ⑨a 的「`SYNC STEPS` == 设备」瞬时不符、FM-1 请求回执超时（读 `FM1 STEPDUMP 0` 与写 `TRACK_STEP` 各见过）
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次；Task 9b 同日硬复位后的首轮在 ④ SEND 的 64 条排空期间又出现一次——`timed_out=1 retried=1`、重试成功、回执齐全，硬复位后复跑 1119/0）——**Task 9a 起 `seq.sh` ⑦ 收口的场景级窗口会把它记成 `timed_out +1`**。 |
+| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次——这三次都是**读**请求超时，都中断了场景）。**Task 9b（同日）硬复位后的首轮是另一种：`SYNC STATS` 在 ④ SEND 的 64 条排空期间出现 `timed_out=1 retried=1`**——超时的是一条**写**（`TRACK_STEP` 整步写）的回执，重试成功、`results_ok` 最终齐全、场景没有中断，只在 `seq.sh` ⑦ 收口的场景级窗口记成 `timed_out +1`（单条 FAIL）；硬复位后复跑 1119/0。读超时落在孤立的单请求上，写回执超时落在 64 条连发的排空期间，两者是否同因没有定位。 |
 | **影响面** | `seq.sh` 偶发中断 / 单条 FAIL，需要硬复位后重跑；FM-1 数据与 Tab5 状态最终一致（收口核对通过）。不影响用户功能。 |
 | **为何可延迟** | 都是一次性、重跑即过，且收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致；定位需要在抖动复现的那一轮保留完整串口日志。 |
-| **解决方向** | ① 给 `dev_note` 的不符加现场快照（`SYNC STATS`、`fm1_state_step_trig_t` 的 pending/full、`FM1 STEPDUMP` 整轨）后再判，复现时保留日志；② 统计 `FM1 STEPDUMP` 的超时率（`FM1 STATUS` 的 drops/rx 与请求序号），确认是 USB-MIDI 入端偶发丢包还是 400 ms 预算偏紧；必要时只读请求加一次重试。 |
+| **解决方向** | ① 给 `dev_note` 的不符加现场快照（`SYNC STATS`、`fm1_state_step_trig_t` 的 pending/full、`FM1 STEPDUMP` 整轨）后再判，复现时保留日志；② 统计读请求与写回执各自的超时率（`FM1 STATUS` 的 drops/rx 与请求序号、`SYNC STATS` 的 `timed_out` / `retried`），分清是 USB-MIDI 入端偶发丢包、单请求 400 ms 预算偏紧，还是 64 条连发时发送端排队 / 接收端吞吐；必要时只读请求加一次重试（写请求已有重试，结果齐全）。 |
 | **触发条件** | 同一抖动在两轮以上复现、或 `seq.sh` 因此连续失败两轮时；5D-2 调 Link 稳定性时。 |
-| **参考** | `scripts/inject/inject.py`（`run_seq` 的 `dev_note` / `settled`、`fm1_stepdump`、`fm1_capture` 的三次重读、`restore()` 的 `queue_window`）；`docs/dev/verify/5-pd1b-2026-12-05/`（Task 8 的轮次日志）；`firmware/components/fm1_state/src/fm1_state_task.c`（步 push / 单步刷新）；`firmware/components/usb_fm1/`（`request()` 的超时，另见 DI-61） |
+| **参考** | `scripts/inject/inject.py`（`run_seq` 的 `dev_note` / `settled`、`fm1_stepdump`、`fm1_capture` 的三次重读、`restore()` 的 `queue_window`）；`docs/dev/verify/5-pd1b-2026-12-05/task-9b-seq-run1-flake.{log,-stdout.txt}`（写回执超时的那一轮）；`docs/dev/verify/5-pd1b-2026-12-05/`（Task 8 的轮次日志）；`firmware/components/fm1_state/src/fm1_state_task.c`（步 push / 单步刷新）；`firmware/components/usb_fm1/`（`request()` 的超时，另见 DI-61） |
 | **登记** | 2026-12-06（5D-1b Task 9a） |
 
 ## DI-97: 锁表满的**异步** rc 3 路径无设备用例（需在 FM-1 面板加锁制造）
@@ -855,3 +855,15 @@
 | **触发条件** | 5D-2 做 Song 页 / 录音切片时（①）；首次有用户反馈「STORE 没存上」（②）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（③）。 |
 | **参考** | `third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 4 / 9）、`ui_studio.c`（`rec_toggle`）、`ui_layers.c`（`layer_key` LY_SONG）；`firmware/components/fm1_sync/src/fm1_sync.c`；`scripts/inject/inject.py`（`sync_live_mapping`）；ADR-014 附录 A.9 |
 | **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销） |
+
+## DI-102: Sequencer 页的提示邮箱是 48 字节缓冲，超长提示被截掉词尾（重载确认提示显示为「…SEND OVERWRITE」）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | `page_seq.c` 的 `hint_store()` 把提示 `snprintf` 进 `s_hint.text`（`SEQ_TEXT_LEN` = 48 ⇒ 最多 47 字节 + NUL），屏幕第二行右侧的提示区与 console `KEY` / `TAP` 回显的 `hint="…"` 同源。5D-1b Task 9b 的设备轮次实测：SEND 前重载确认的提示 `"DEVICE RELOADED SINCE THE DRAFT: SEND OVERWRITES IT"`（51 字节，`page_seq.c` 的 `seq_send_action`）落进邮箱时被截成 `…SEND OVERWRITE`（`step_edit.sh` ⑥c 的 TAP 回显；`sync.sh` ④ 一直用前缀 `hint="DEVICE RELOADED` 匹配，所以此前没暴露）。对话框本体不受影响——标题 `DEVICE RELOADED SINCE THE DRAFT` 与说明 `SEND OVERWRITES THE RELOADED PATTERN` 是另两组字面量、分别绘制。`page_seq.c` 里经 `char text[SEQ_TEXT_LEN]` 拼出来的提示按构造就不会超；**唯一超长的是这一条字面量**。 |
+| **影响面** | 仅观感：这一条提示的状态行 / 回显丢最后 4 个字符（语义仍可读：`SEND OVERWRITE`）。功能、重载确认的判定与 DISCARD / SEND / CANCEL 的行为都不受影响。 |
+| **为何可延迟** | 只有一条提示、且截断后仍可读；提示区宽度本身也有限（`SEQ_W − SEQ_BAR_PAD − SEQ_HINT_X` = 304px），51 字符是否放得下要目检。 |
+| **解决方向** | 二选一：(a) 加一条编译期断言（`static_assert(sizeof "…" <= SEQ_TEXT_LEN)` 对 `hint_store` 的字面量实参）并把这一条缩短（如 `DEVICE RELOADED: SEND OVERWRITES IT`），`sync.sh` / `step_edit.sh` 改成整条匹配；(b) 提示邮箱与提示区按最长提示重定尺寸。做 (a) 时顺手复核 `page_seq_roll.c` 的 `page_seq_hint("…")` 字面量（现均 ≤ 47 字节）。 |
+| **触发条件** | 再出现第二条超长提示；或用户 / 目检反馈这条提示读不通；或 5D-2 调 Live / Store 提示文案时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`SEQ_TEXT_LEN`、`hint_store`、`seq_send_action`、`seq_dialog_open` 的绘制）；`scripts/inject/inject.py`（`run_step_edit` ⑥c 的 `send_hint`、`run_sync` ④ 的前缀匹配）；`docs/dev/verify/5-pd1b-2026-12-05/task-9b-step-edit-run1.log`。 |
+| **登记** | 2026-12-06（5D-1b Task 9 评审） |
