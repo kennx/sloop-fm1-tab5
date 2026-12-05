@@ -242,7 +242,8 @@ static bool exec_step_edit(const edit_cmd_t *cmd)
             return true;
         }
         if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
-        return fm1_state_task_steps_mutate(feedback_bulk, &n);
+        (void)fm1_state_task_steps_mutate(feedback_bulk, &n);
+        return true;
     }
     if (track >= FM1_STATE_NTRK || !fm1_state_task_step_current(track, &s_exec_steps) ||
         !fm1_sync_step_xlate(cmd, &s_exec_steps, &s_exec_step, &req)) return false;
