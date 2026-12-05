@@ -25,3 +25,35 @@ bash scripts/knob-test.sh && bash scripts/seq-notes-test.sh
 bash scripts/flash.sh
 bash scripts/inject/seq.sh && bash scripts/inject/seq.sh   # 同一 boot 连跑两次，均须 exit 0
 ```
+
+## 键盘八度移转（Task 7，DI-53）
+
+来源：`bash scripts/inject/synth.sh` 的 ①b 段，最终一轮 `task-7-synth-octave.log`（原始串口回显，
+**938 PASS / 0 FAIL**、rc 0、`LIVEHASH 入口 B2ECDF17 == 出口 B2ECDF17`；stdout 见
+`task-7-synth-octave-stdout.txt`）。固件 `0714f6a` + `acf0db6`（设备所烧即此二者之和），脚本 = `a21084b` +
+`3d6748c`（上钳位序列的期望值、入口八度读数两处脚本侧修正；复跑时设备上的脚本即此版本）。首跑 `inject-synth-20261205-193452`
+是 **924 PASS / 10 FAIL**：10 条全是脚本期望写错（从 −3 起步的 `backspace` 连按却按 0 起步写了期望），
+固件回显本身正确（`oct=-2 … 3, 3`），修正脚本后整场景复跑；首跑的日志未晋升。
+**视觉结论：未目检**（实现会话没有读图能力）——下表三张 PNG 只有脚本像素探针 + 一次字形位图核对。
+
+| 文件 | 应看到 | 目检要点 |
+|---|---|---|
+| `task-7-synth-oct-0.png` | Sequencer 卷帘（轨 0，oct 0，FIT 后的默认滚量）：键列右缘的黄色音域括号在视口下沿附近（像素 y 206..470 = 音高 64..48 的 17 行，音高 72..65 的行卷在视口上方，下端横线在 y 462..463）；状态行 `LEN 16 \| drafts 0 \| queue 0` | 括号是 3px 竖线贴在键列右缘分隔线左侧、不压 C 行音名；下端有一小段向左的横线 |
+| `task-7-synth-oct-m2.png` | oct −2，括号滚到视口中间：像素 y 245..644 = 音高 48..24 共 25 行，两端横线在 y 252..253 / 636..637；状态行末尾 `… \| OCT -2` | 括号上下各一段横线、长度 = 25 行 × 16px = 400px；状态行右贴、右端与 oct 0 对齐 |
+| `task-7-synth-oct-p2.png` | oct +2：屏幕位置同 −2（都是括号居中），但滚量 1225 → 457（差 768px = 48 行）；状态行末尾 `… \| OCT +2` | 与 −2 图逐像素对比：键列括号位置相同、C 行音名差 4 个八度（C2↔C6 一带） |
+
+**KEY 回显格式的回归**：`KEY … oct=` 对所有场景生效，`key()` 辅助（行尾锚定）只有 `seq` / `sync` 两个场景在用。
+FM-1 已接，补跑 `bash scripts/inject/seq.sh`：**857 PASS / 0 FAIL / 0 WARN**、rc 0、`LIVEHASH 入口 B2ECDF17 ==
+出口 B2ECDF17`（`task-7-seq-keyecho-regression.log` 原始回显 + `-stdout.txt`）。`sync.sh` 未跑（含操作员在环段）。
+
+位图核对（`sum(rgb) > 300` 的墨迹，状态行最后三个字形）：oct 0 = `e` `0`；−2 = `T` `-` `2`；+2 = `T` `+` `2`。
+状态行墨迹左缘：oct 0 x=1055，−2 x=990，+2 x=987。
+
+命令：
+
+```
+bash scripts/knob-test.sh            # 17 passed
+bash scripts/build.sh && bash scripts/flash.sh
+bash scripts/inject/synth.sh         # exit 0
+bash scripts/inject/seq.sh           # KEY 回显格式回归，exit 0
+```
