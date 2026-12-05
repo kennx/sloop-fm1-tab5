@@ -15274,8 +15274,9 @@ def run_seq(s: Session) -> None:
         sd_tap(s, sd_rect_xy(SD_ACCENT), rf"accent step={s10 + 1} flags=1", "⑩a 截屏前再开 ACCENT", "ACCENT ON")
         time.sleep(UI_TICK_S * 4)
         img = s.capture("stepdlg-synth")
-        s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（上沿内 4px，避开圆角与字）",
-                SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 4, C_YELLOW)
+        # seq_draw_text 的字在矩形里靠上（16pt 字形占芯片 32px 的上 ~14 行）⇒ 取色点放在芯片下半
+        s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（下半、避开圆角与字）",
+                SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 24, C_YELLOW)
         s.probe(img, "⑩a 步对话框：C4 键有音 = 轨色（轨 0 蓝）", sd_key_xy(60)[0] - 40, sd_key_xy(60)[1] - 16, C_BLUE)
         s.probe(img, "⑩a 步对话框：C#4 键无音 = 黑键底", sd_key_xy(61)[0] - 40, sd_key_xy(61)[1] - 16, C_BG)
         s.probe(img, "⑩a 步对话框：卡片是面板底（标题右侧空白）", SEQ_SD_X0 + 400, SEQ_SD_Y0 + 20, C_PANEL)
