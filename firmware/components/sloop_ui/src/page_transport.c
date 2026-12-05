@@ -60,6 +60,7 @@
  * 文本，脏检查避免每拍重设。工具动作的结果复用走带状态 label（不新增状态行对象），
  * 页面净增 18 个单对象 chip + 1 个自绘的 REC 配置行（实测见 ADR-008 的 TRANSPORT 行；est 仍为 9,216）。
  */
+#include "page_seq.h"
 #include "theme.h"
 
 #include <stdbool.h>
@@ -127,7 +128,7 @@
 #define TR_PAT_W_WIDE 432 /* CLEAR：单独一行 */
 
 /* 上游 core.h 的步编码（不引入 vendored 头）：time = ST_NOTE/ST_TIE；flags 的
- * SF_SLIDE 位。与 page_step.c 的同名局部常量同义。 */
+ * SF_SLIDE 位。 */
 #define STEP_TIME_TIE   1u
 #define STEP_FLAG_SLIDE 0x02u
 #define TR_STEPS_MAX    (APP_STATE_STEPS * 4u)
@@ -376,7 +377,7 @@ static uint8_t span_base(const app_state_t *st, uint8_t ft, uint8_t fs)
 
 static uint8_t drum_lane(void)
 {
-    const uint8_t lane = sloop_ui_step_lane_get();
+    const uint8_t lane = sloop_ui_seq_lane_get();
     return lane > 15u ? 0u : lane;
 }
 

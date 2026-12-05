@@ -57,9 +57,10 @@
  * 纯数据，host 单测 scripts/knob-test.sh 同源编译，校验「同层同键至多一条」与 EDIT 层
  * 步工具键的独占性）；本文件只留任务、层状态与派发。
  *
- * EDIT 层步工具（P4-F Task 6，ADR-006）：Aa+k / Aa+l 把「焦点轨上最后碰过的参数」锁到
- * STEP 页聚焦步 / 解锁，Aa+9（或 Aa+;）循环该步的 fill 条件——都经 sloop_ui_step_tool
- * → CMD_LOCK_FOCUS / CMD_FILL_STEP；结果文本显示在 STEP 页状态行（零新增 LVGL 对象）。
+ * EDIT 层步工具（P4-F Task 6，ADR-006；5D-1b 随旧 STEP 页退役迁到 Sequencer 页）：Aa+k / Aa+l 把
+ * 「本轨最后碰过的参数」锁到 Sequencer 页光标步 / 解锁，Aa+9（或 Aa+;）循环该步的 fill 条件，Aa+a–g 按音级
+ * 擦除光标步的音——都经 page_seq.c 的 sloop_ui_step_tool / sloop_ui_step_erase → state_apply
+ * （CMD_LOCK_SET / CMD_LOCK_DEL / CMD_SET_FILL / CMD_ERASE_NOTE）；结果文本显示在 Sequencer 页状态行。
  *
  * 锁纪律：输入路径不调用任何 LVGL 入口（音符指示与切页都是无锁邮箱，由 30ms
  * UI 定时器消费），只取 input 互斥 → state 互斥 → 引擎互斥；console 注入与
@@ -233,31 +234,6 @@ static void act_focus(bool step_axis, int8_t delta)
     state_set_focus(track, step);
 }
 
-/* EDIT 层：删除聚焦步里所有该音级的音符（按音级匹配，跨八度；命令按精确音符）。
- * 步号在派发时解析（命令显式携带绝对步号，状态层不读焦点）：焦点是**窗口列**，
- * 绝对步 = step_window_abs()。 */
-static void act_erase(int8_t pitch_class)
-{
-    app_state_t st;
-    state_get_copy(&st);
-    uint8_t k = st.focus_track;
-    uint8_t i = st.focus_step;
-    if (k >= 3u || i >= st.window.window_len) return;
-
-    const uint8_t abs = step_window_abs(&st.window, i);
-    const uint8_t n = st.core.step[k][i].n > 4u ? 4u : st.core.step[k][i].n;
-    if (!state_step_is_on(n, st.core.step[k][i].time)) return;
-    for (uint8_t j = 0; j < n; j++) {
-        uint8_t note = st.core.step[k][i].note[j];
-        if (note == 0 || (int8_t)(note % 12u) != pitch_class) continue;
-        const edit_cmd_t cmd = { .type = CMD_ERASE_NOTE, .a = k, .b = abs, .v = note };
-        /* 音符是从本地快照的步里找的：联动下不拿去删设备的音（5D-1a）⇒ state_apply_local_based */
-        state_apply_local_based(&cmd);
-        ESP_LOGD(TAG, "erase track=%u step=%u note=%u", (unsigned)k, (unsigned)abs,
-                 (unsigned)note);
-    }
-}
-
 static void act_layer(uint8_t bit, bool down)
 {
     const uint8_t held = state_read_layer_held();
@@ -371,8 +347,6 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_sound_picker_confirm();
         } else if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
-        } else if (sloop_ui_step_page_active()) {
-            sloop_ui_step_drum_toggle();
         } else if (sloop_ui_file_page_active()) {
             sloop_ui_file_load();
         } else if (sloop_ui_transport_page_active()) {
@@ -407,8 +381,6 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_fm6p_adjust((int8_t)-b->param);
         } else if (sloop_ui_transport_page_active()) {
             sloop_ui_transport_adjust((int8_t)-b->param);
-        } else if (sloop_ui_step_page_active()) {
-            sloop_ui_step_focus_vertical(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_section_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
@@ -432,8 +404,8 @@ static void dispatch(const key_binding_t *b, bool down)
         state_apply(&cmd);
         break;
     }
-    case ACT_ERASE: act_erase(b->param); break;
-    /* EDIT 层步工具（STEP 页聚焦步的参数锁 / fill 条件；非 STEP 页为空操作） */
+    case ACT_ERASE: sloop_ui_step_erase((uint8_t)b->param); break;
+    /* EDIT 层步工具（Sequencer 页光标步的参数锁 / fill 条件；非 SEQUENCER 页为空操作） */
     case ACT_STEP_LOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_LOCK); break;
     case ACT_STEP_UNLOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_UNLOCK); break;
     case ACT_STEP_FILL: sloop_ui_step_tool(SLOOP_STEP_TOOL_FILL); break;

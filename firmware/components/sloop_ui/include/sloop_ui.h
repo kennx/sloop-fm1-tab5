@@ -199,10 +199,8 @@ void sloop_ui_cancel_pending_page(void);
  * 内部取 LVGL 锁（命中后要改控件文本/立即刷新），仅 console 注入路径调用。 */
 typedef enum {
     SLOOP_TAP_MISS = 0,
-    SLOOP_TAP_STEP_CELL,     /* a=track b=绝对步号：设焦点（窗口列）+ CMD_TOGGLE_STEP */
-    SLOOP_TAP_STEP_DRUM,     /* 鼓轨 lane 位：a=lane(0..15) b=绝对步号 d=写入后的 bit
-                              * v=写后回读的 16 lane 位图 err=0/失败状态
-                              * （CMD_DRUM_STEP_WRITE；冻结/非法时 v/d 为写前真值） */
+    SLOOP_TAP_STEP_CELL,     /* 空位（旧 STEP 页，5D-1b 退役）：数值是脚本与日志的接口，只增不重排 */
+    SLOOP_TAP_STEP_DRUM,     /* 空位（同上）；没有页面再产生这两个种类 */
     SLOOP_TAP_TRACK_CARD,    /* a=track：CMD_SELECT_TRACK */
     SLOOP_TAP_TRANSPORT_PLAY,
     SLOOP_TAP_TRANSPORT_STOP,
@@ -396,11 +394,10 @@ typedef struct {
     uint8_t a, b;
     int16_t v;
     int8_t d;  /* SLOOP_TAP_PARAM_STEP / SLOOP_TAP_BANK_SLOT：±1 步进/选槽方向 */
-    uint8_t err; /* SLOOP_TAP_STEP_DRUM / SLOOP_TAP_TRANSPORT_TOOL：0 = 成功；否则是
+    uint8_t err; /* SLOOP_TAP_TRANSPORT_TOOL：0 = 成功；否则是
                   * app_seq_status_t（6 frozen / 5 blocked / 4 full / 3 invalid /
                   * 2 not_found / 7 error）；TRANSPORT 另有 8 = 不适用（未下发）。
-                  * 失败时 STEP 鼓格的 v/d 仍是状态层写后回读的**真值**（未变）；TRANSPORT
-                  * 的 v 是写后回读值、d 是动作方向（不参与回读），console 打 ERR 令牌。 */
+                  * TRANSPORT 的 v 是写后回读值、d 是动作方向（不参与回读），console 打 ERR 令牌。 */
 } sloop_tap_result_t;
 
 typedef enum {
@@ -512,20 +509,6 @@ int8_t sloop_ui_sound_picker_touch(bool press, int16_t x, int16_t y, sloop_tap_r
 #define SLOOP_PICK_TAP_HIT     1    /* 命中 chip / 列表行：已执行动作 */
 #define SLOOP_PICK_TAP_BLANK  (-1)  /* 面板内空白：未执行（TAP 注入按 miss 回显） */
 
-/* STEP 页聚焦步与鼓 lane（P4-C Task 9；InputManager 与 console `UI LANE` 共用）：
- *  - 焦点环 = T1,T2,T3,DRM L1..L16（↑/↓ 在三条合成轨间环绕；从 T3 向下进入 lane 1、
- *    从 T1 向上进入 lane 16；鼓轨上 ↑/↓ 逐 lane，越界回合成轨）。←/→ 仍是窗口列。
- *  - lane 选择是 UI 局部态（page_step.c 的静态字节，跨组页面重建保留），不写引擎；
- *    ENTER = 切换**聚焦步**上该 lane 的 on 位（CMD_DRUM_STEP_WRITE，整份原始
- *    16 lane POD，lvl/rat 原样保留）。
- * 这些入口都不取 LVGL 锁（输入任务/console 可调用）：状态改写走状态层命令，
- * 控件由 30ms UI 定时器刷新。非 STEP 页为空操作（`..._active()` 返回 false）。 */
-bool sloop_ui_step_page_active(void);
-uint8_t sloop_ui_step_lane_get(void);
-void sloop_ui_step_lane_set(uint8_t lane);
-void sloop_ui_step_focus_vertical(int8_t delta); /* ↑=-1 / ↓=+1（含进/出鼓轨） */
-void sloop_ui_step_drum_toggle(void);            /* ENTER：聚焦步的选中 lane 位取反 */
-
 /* SEQUENCER 页光标（5D-1a Task 3；InputManager 路由，逻辑在 page_seq.c）：选中步 × 选中 lane 是页内
  * 局部态（点表头 / 点格 / 点 lane 名 / ←→↑↓ 都落在这里），列高亮、光标描边与滚进视口由 30ms 拍落地。
  * - ←/→：选中步在 0..LEN−1 环绕；↑/↓：选中 lane 0..15 环绕（合成轨无动作）；
@@ -535,6 +518,10 @@ void sloop_ui_step_drum_toggle(void);            /* ENTER：聚焦步的选中 l
 bool sloop_ui_seq_page_active(void);
 void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
 void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光标格 */
+/* Sequencer 页选中的鼓 lane（页内局部态 0..15，跨组页面重建保留；= 上面的选中 lane 的读写口）：console
+ * `UI LANE [<n>]`、TRANSPORT 页鼓轨 LVL/RAT/MIC 写入的目标 lane 与网格光标共用。set 越界忽略；不取 LVGL 锁。 */
+uint8_t sloop_ui_seq_lane_get(void);
+void sloop_ui_seq_lane_set(uint8_t lane);
 /* 「未发送的 Store 草稿」对话框（Store → Live 且有草稿时弹出：SEND ALL / DISCARD / CANCEL，页内局部态）：
  * 打开时 ←/→ 移动焦点、ENTER 选中、esc = CANCEL；网格手势、控制条按钮与其余键盘动作（SEL 选轨 / 空格 /
  * Sym+enter / 录音……，input.c 的模态闸）都不响应；↑/↓ 无动作。与 TAP 同一动作函数。
@@ -553,24 +540,26 @@ uint8_t sloop_ui_seq_drafts(void); /* 位 t = 轨 t 有草稿（Sloop Go 的 dra
  * = NULL。不取 LVGL 锁。 */
 const char *sloop_ui_seq_hint_text(uint32_t *seq);
 
-/* EDIT 层步工具（P4-F Task 6；InputManager 的 Aa+k / Aa+l / Aa+9（或 Aa+;）与 console `KEY`
- * 注入共用）：作用于 **STEP 页**的聚焦步（非 STEP 页为空操作）。
- *  - LOCK：把状态层记录的 last_param（焦点轨上最后碰过的参数）以该轨当前值锁到聚焦步
- *    （CMD_LOCK_FOCUS{a=1}）；UNLOCK：删除该键的锁（CMD_LOCK_FOCUS{a=0}）；FILL：聚焦步的
- *    fill 条件循环 NORMAL → FILL ONLY → NO FILL → NORMAL（CMD_FILL_STEP，值取快照里的当前
- *    条件 +1）。可锁性、锁表容量、空步与冻结的判定都在状态层/引擎，本层只回读 seq_status。
- *  - 结果文本进页内邮箱：STEP 页状态行顶替显示 ≈2.4s；sloop_ui_step_tool_text 取同一份
- *    文本（`LOCKED <参数名>` / `UNLOCKED` / `FILL <模式>` / `NO STEP` / `NO PARAM` /
- *    `NO LOCK` / `NOT LOCKABLE` / `LOCK TABLE FULL` / `FROZEN`）。*seq 是结果代号（0 = 还
- *    没有结果；每次工具动作 +1），console `KEY` 据此只在有新结果时追加回显。返回指针指向
- *    组件内静态缓冲（下一次调用覆盖）。不取 LVGL 锁。 */
+/* EDIT 层步工具（P4-F Task 6，ADR-006；原 STEP 页的步工具，5D-1b 随旧页退役迁到 Sequencer 页；InputManager
+ * 的 Aa+k / Aa+l / Aa+9（或 Aa+;）与 console `KEY` 注入共用）：作用于 **SEQUENCER 页**的选中轨 × 页内选中步
+ * （绝对步 0..LEN−1；非 SEQUENCER 页为空操作）。读 view 步读口、写 state_apply——LOCAL 写本地引擎，
+ * COMPANION 由执行端下发（ADR-014 A.8）。
+ *  - LOCK：把状态层记录的 last_param（本轨最后碰过的参数）以该轨当前值锁到光标步（CMD_LOCK_SET）；
+ *    UNLOCK：删除该键的锁（CMD_LOCK_DEL，无锁 = NO LOCK）；FILL：光标步的 fill 条件循环
+ *    NORMAL → FILL ONLY → NO FILL → NORMAL（CMD_SET_FILL，值取读口里的当前条件 +1）。
+ *    可锁性、锁表容量、空步与冻结的判定都在状态层/引擎或执行端，本层只回读 seq_status。
+ *  - 结果文本进 Sequencer 页的状态行提示邮箱（顶替 ≈2.4s）：`LOCKED <参数名>` / `UNLOCKED` / `FILL <模式>` /
+ *    `NO STEP` / `NO PARAM` / `NO LOCK` / `NOT LOCKABLE` / `LOCK TABLE FULL` / `FROZEN`；console `KEY` 经
+ *    sloop_ui_seq_hint_text 取同一份（行尾 `seq="…"`）。 */
 typedef enum {
     SLOOP_STEP_TOOL_LOCK = 0,
     SLOOP_STEP_TOOL_UNLOCK,
     SLOOP_STEP_TOOL_FILL,
 } sloop_step_tool_t;
 void sloop_ui_step_tool(uint8_t tool);
-const char *sloop_ui_step_tool_text(uint32_t *seq);
+/* EDIT 层 Aa+a–g（pitch_class 0..11）：删除 SEQUENCER 页光标步里所有该音级的音符（合成轨；
+ * CMD_ERASE_NOTE 显式带绝对步号，经 state_apply；非 SEQUENCER 页为空操作）。不取 LVGL 锁。 */
+void sloop_ui_step_erase(uint8_t pitch_class);
 
 /* TRANSPORT 页工具焦点（P4-C Task 10；InputManager 与 console `UI TOOL` 共用）：
  *  - 焦点字段 = LVL,RAT,MIC,SPAN,SLIDE,ROT,LEN,TRANS（0..7）：←/→ 在环上移动、

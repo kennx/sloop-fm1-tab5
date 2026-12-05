@@ -37,14 +37,14 @@
  * cmd_select_track 在引擎选轨落地后立即回读，不等下一拍 sync；参数页按此显示）。
  */
 
-/* 页数：4 基础页（PLAY/MIXER/STEP/TRANSPORT；MIXER 自 5B-2 起沿用 TRACKS 的 id 1、页名
+/* 页数：4 基础页 id（PLAY/MIXER/STEP/TRANSPORT；STEP = 2 自 5D-1b 起是空位；MIXER 自 5B-2 起沿用 TRACKS 的 id 1、页名
  * `mixer`）+ 5 参数页（GLOBAL/FX/ANALOG/FM6/
  * SAMPLE，由 sloop_ui 的策展布局表加入，见 ADR-008）+ 2 FILE 页（PROJECTS/PRESETS，
  * P4-B Task 10 扩 id、Task 12 注册页面并接 TAP/键盘）+ SONG 编排页（P4-C Task 11，
  * 独立顶层组）+ 2 SYNTH 页（DSYN/FM6P，P4-D Task 8 扩 id；SAMPLE 参数页随组表移入
  * SYNTH 组）+ SYSTEM 设置页（P4-E Task 6，独立 SYS 组）+ MOD/SCALE/VOICE（P4-F Task 4）
  * + TOOLS（P4-F Task 6，MIX 组）+ DEVICE 链路状态页（5B-3，SYS 组第二页）+ SEQUENCER 音序页
- * （5D-1a，SEQ 组；STEP/TRANSPORT 暂留）。新页 id 一律排在最后以保持既有页 id 不变；加页时同步
+ * （5D-1a，SEQ 组；TRANSPORT 暂留）。新页 id 一律排在最后以保持既有页 id 不变；加页时同步
  * app_page_t、本宏与 console 的页名表（后者有静态断言兜底）。 */
 #define APP_STATE_PAGES 21u
 #define APP_STATE_TRACKS 4u     /* 三条合成轨 + 鼓轨 */
@@ -76,7 +76,7 @@ typedef struct {
     sloop_step_t step;
 } sloop_step_batch_t;
 
-/* 步窗（UI 局部态，非引擎真值）：引擎步号恒为绝对索引 0..63；STEP 网格的列 c
+/* 步窗（UI 局部态，非引擎真值；5D-1b 旧 STEP 页退役后由 TRANSPORT 页的聚焦步字段使用）：引擎步号恒为绝对索引 0..63；窗口列 c
  * 显示/编辑引擎步 window_start + c。window_start 16 对齐（0/16/32/48），
  * bank = window_start/16，window_len = 1..16（窗口可窄于一个 bank）。
  * 默认 {0, 0, APP_STATE_STEPS}。由 CMD_SET_WINDOW 写、step_window() 读。 */
@@ -84,7 +84,7 @@ typedef struct {
     uint8_t bank, window_start, window_len;
 } step_window_t;
 
-/* 窗口列 → 引擎绝对步号。STEP 页渲染、TAP 命中与输入层派发共用本函数，
+/* 窗口列 → 引擎绝对步号。TRANSPORT 页的聚焦步字段、TAP 命中与输入层派发共用本函数，
  * 不得另算一份（窗口列与绝对步号的映射只此一处）。 */
 static inline uint8_t step_window_abs(const step_window_t *win, uint8_t col)
 {
@@ -123,8 +123,9 @@ typedef enum {
     /* P4-F Task 5：SOUND 页眉的换引擎 / 换预置（上游 PRESETS 页 KNOB 1/2）。返回码映射
      * app_state_t.sound_status。 */
     CMD_SET_ENGINE, CMD_SET_PRESET,
-    /* P4-F Task 6：TOOLS 三动作（返回码映射 app_state_t.tools_status）；STEP 页键盘的参数锁
-     * 与 fill 条件（作用于焦点步，返回码映射 seq_status）。同样追加在末尾。 */
+    /* P4-F Task 6：TOOLS 三动作（返回码映射 app_state_t.tools_status）；LOCK_FOCUS / FILL_STEP 作用于状态层的
+     * 聚焦步（窗口列），5D-1b 起页面不再使用（Sequencer 页的步工具走显式步号的 CMD_LOCK_SET/DEL、CMD_SET_FILL），
+     * 保留给 console / 状态层单测；返回码映射 seq_status。同样追加在末尾。 */
     CMD_TOOLS, CMD_LOCK_FOCUS, CMD_FILL_STEP,
     /* 5D-1a Task 4：Sequencer 页的 Now/Late 与 SEND（联动模式专用；LOCAL 下无动作）。同样追加在末尾。 */
     CMD_SEQ_STORE, CMD_SEQ_SEND,
@@ -554,7 +555,12 @@ typedef struct {
 #define APP_LAYER_GLO  0x08u /* Alt：1–4 静音 / 5–8 独奏 */
 
 typedef enum {
-    APP_PAGE_PLAY, APP_PAGE_TRACKS, APP_PAGE_STEP, APP_PAGE_TRANSPORT,
+    APP_PAGE_PLAY, APP_PAGE_TRACKS,
+    /* APP_PAGE_STEP（= 2）是**空位常量**（5D-1b 退役旧 STEP 页：Sequencer 页取代）：不注册任何页面、
+     * 不进组表，console `UI step` / `UI 2` 回 not_registered；保留枚举值是为了让其后既有页 id 不移位
+     * （工程/脚本/日志里的页号照旧）。 */
+    APP_PAGE_STEP,
+    APP_PAGE_TRANSPORT,
     /* 参数页（sloop_ui 的策展布局表注册；id 与页签顺序一致）。
      * APP_PAGE_ANALOG 自 P4-F Task 5 起是 **SOUND** 页（通用引擎页，取代原 ANALOG 与
      * FM6 两页；页 id 与数值不变）。APP_PAGE_FM6（= 7）只是**空位常量**：独立 FM6 页
@@ -590,7 +596,7 @@ _Static_assert(APP_PAGE_SAMPLE - APP_PAGE_GLOBAL + 1 == 5u,
                "既有参数页 id 段（GLOBAL..SAMPLE）连续；MOD/SCALE/VOICE 追加在段外末尾");
 
 /* 「有音」判定，与上游 seq.c 的 sp_on 同口径：n>0 且 time==NOTE（ST_NOTE=0）；
- * n>0 但 time 为 TIE/REST 的步算「空」。状态层的步切换与 STEP 网格渲染共用本
+ * n>0 但 time 为 TIE/REST 的步算「空」。状态层的步切换与 Sequencer 页合成步带渲染共用本
  * 判定，两侧口径不得各写一份。 */
 static inline bool state_step_is_on(uint8_t n, uint8_t time)
 {

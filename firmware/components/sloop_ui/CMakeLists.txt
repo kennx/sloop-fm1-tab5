@@ -8,7 +8,7 @@ if(NOT EXISTS "${SLOOP_TABLES_DIR}/felucca_tables.h")
 endif()
 
 idf_component_register(
-    SRCS "src/ui.c" "src/input.c" "src/page_play.c" "src/page_mixer.c" "src/page_step.c"
+    SRCS "src/ui.c" "src/input.c" "src/page_play.c" "src/page_mixer.c"
          "src/page_transport.c" "src/knob.c" "src/knob_math.c" "src/page_layout.c"
          "src/sound_layout.c" "src/page_sound.c" "src/page_sound_picker.c"
          "src/page_params.c" "src/page_projects.c" "src/page_presets.c" "src/page_song.c"

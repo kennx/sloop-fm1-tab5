@@ -115,7 +115,7 @@ typedef enum {
     ACT_MUTE,        /* GLO 层 1–4：param=轨号 */
     ACT_SOLO,        /* GLO 层 5–8：param=轨号 */
     ACT_ERASE,       /* EDIT 层 a–g：param=音级（0..11） */
-    /* EDIT 层步工具（P4-F Task 6）：param 未用；动作在 page_step.c 的 sloop_ui_step_tool */
+    /* EDIT 层步工具（P4-F Task 6）：param 未用；动作在 page_seq.c 的 sloop_ui_step_tool */
     ACT_STEP_LOCK,
     ACT_STEP_UNLOCK,
     ACT_STEP_FILL,
@@ -146,7 +146,7 @@ static const key_binding_t k_bindings[] = {
     {K_G, APP_LAYER_EDIT, ACT_ERASE, 7},
     /* EDIT 层步工具（P4-F Task 6，ADR-006；只在本层、基础层与其它层都空闲的键）：k = 把
      * 「焦点轨上最后碰过的参数」锁到聚焦步、l = 解锁、9 / ; = 聚焦步的 fill 条件循环
-     * （sloop_ui_step_tool，作用于 STEP 页）。 */
+     * （sloop_ui_step_tool，作用于 Sequencer 页）。 */
     {K_K, APP_LAYER_EDIT, ACT_STEP_LOCK, 0},
     {K_L, APP_LAYER_EDIT, ACT_STEP_UNLOCK, 0},
     {K_9, APP_LAYER_EDIT, ACT_STEP_FILL, 0},
