@@ -54,7 +54,7 @@
  * ENTER = 切换光标格的 lane 位（CMD_DRUM_STEP_WRITE，与点格同一动作函数；联动下被拒并提示）。
  * 都经 page_seq.c 的 sloop_ui_seq_*，不取 LVGL 锁；描边 / 滚进视口 / 状态行由 30ms 拍落地。
  * 步编辑对话框（5D-1b Task 8）开着时同一组键改走它：←/→ 上一步 / 下一步、esc 关闭、ENTER / ↑/↓ 无动作；
- * 合成步对话框上基础层的演奏键 = 在该步切换音高（不发 NOTE_ON，见 dispatch）。
+ * 合成步对话框上基础层的演奏键 = 在该步切换音高（不发 NOTE_ON，见 dispatch）；八度键 del / backspace 不被模态闸吞。
  *
  * 键码 / 动作枚举 / 绑定表 k_bindings / 查表 input_map_find_binding 在 input_map.h（P4-F Task 6 起：
  * 纯数据，host 单测 scripts/knob-test.sh 同源编译，校验「同层同键至多一条」与 EDIT 层
