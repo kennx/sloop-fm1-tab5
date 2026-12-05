@@ -402,10 +402,11 @@ MATRIX = [
     E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
     E("fm6p", "engine", ["@fm6", _page_cmd("fm6p")], [
         (*inject.fm6p_op_chip_probe(0), "accent"), (*inject.fm6p_page_chip_probe(0), "accent"), KNOB0_VALUE]),
-    # SEQ（5D-1a Task 2，只读骨架）：default = 选轨 0（合成轨）⇒ 顶行音符数带 + `PIANO ROLL IN 5D-1B`
-    # 占位。锚点几何与 page_seq.c 的宏同源（控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、
-    # lane 列 64、表头 26）：LIVE 芯片内角（accent）、CLEAR 芯片内角（panel_hi）、-12 禁用态（bg）、
-    # 步号表头两组的交替底（panel / panel_hi）、占位文字墨量。
+    # SEQ（5D-1a Task 2 骨架；5D-1b Task 4 起）：default = 选轨 0（合成轨）⇒ 钢琴卷帘（行高 / 滚量随轨内音符
+    # 变，不取音符条与键列音名作锚点——那些由 seq 场景 ⓪b 的受控种子覆盖）。锚点几何与 page_seq.c 的宏同源
+    # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
+    # （accent）、CLEAR 芯片内角（panel_hi）、-12 禁用态（bg）、步号表头两组的交替底（panel / panel_hi）、
+    # 粘性键列角格（panel）、第二行工具行底（panel）。
     # seq drum（Task 5，LOCAL）：选中鼓轨、步 1 KICK = HARD（轨色不透明）、步 2 SNARE / 步 3 HAT 亮（SOFT，不取锚点：
     # 透明度混色不在主题色表里）、空格 = 组交替底、光标在步 3 ⇒ 表头选中底（panel_sel）、lane 名列灰字。
     E("seq", "drum", ["@seq_drum"], [
@@ -418,9 +419,10 @@ MATRIX = [
         (368 + 10, TABCAT + 18 + 8, "accent"),
         (368 + 88 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),
         (368 + 88 + 8 + 96 + 8 + 72 + 8 + 10, TABCAT + 18 + 8, "bg"),
-        (64 + 6, TABCAT + 68 + 8, "panel"),
-        (64 + 4 * 64 + 6, TABCAT + 68 + 8, "panel_hi"),
-        (480, TABCAT + 68 + 26 + 34 + 48, 880, TABCAT + 68 + 26 + 34 + 48 + 44, "text_dim", 60, 16)]),
+        (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
+        (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
+        (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
+        (640, TABCAT + 68 + 20, "panel")]),
     E("transport", "default", [_page_cmd("transport")], [
         (inject.TRANSPORT_PLAY[0], inject.TRANSPORT_PLAY[1], "track1"),
         (inject.TRANSPORT_STOP[0], inject.TRANSPORT_STOP[1], "track3"), (*TR_STATUS, "text_dim", 30),

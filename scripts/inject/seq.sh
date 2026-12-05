@@ -5,6 +5,8 @@
 #      TRACKMIX ×4 + GET scope1×50 · scope0×71，逐条带时间戳）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0 后重拍基线
 #   ① 页结构与池：`UI MEM page id=20 title=SEQ est=1536`、delta ≤ est、build_ms ≤100；SYNTH→SEQ 与 SEQ→FILE（最紧）
 #      的构建日志 `池剩余 ≥ 4,096`；热身后 SEQ↔PRESETS 10 次往返 pool_free 首末差 ≤128B
+#   ⓪b 卷帘渲染（5D-1b Task 4；合成轨 0，LOCAL；工作工程快照 `STORE PROJ SAVE 3` 从本段开括号）：`SEQ APPLY STEPWRITE` 种子 ⇒
+#      `SEQ NOTES` ⇒ TAP FIT（行高 / 滚量）⇒ 音符 / 空格 / 键列 / 表头的 TAP 回显 ⇒ `roll` / `roll-play` 截屏 + 像素探针 ⇒ `UI SCROLL` 往返
 #   ② LOCAL 鼓格（真值 `SEQ DSTEP`）：表头 / lane 名 / 键盘 ←→↑↓ 环绕、点格、拖画（`UI DRAG … hold=450`）、力度四档、
 #      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
 #   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、
