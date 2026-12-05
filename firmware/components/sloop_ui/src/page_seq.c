@@ -1550,8 +1550,10 @@ static void gesture_click(void)
         (void)seq_stepdlg_action(&h, NULL); /* 步编辑对话框：卡片上的控件（按按下点命中）*/
     } else if (h.kind == SEQ_HIT_HEADER) seq_select_step(h.step);
     else if (h.kind == SEQ_HIT_KEYS) page_seq_roll_pitch_set(h.pitch);
-    else if (h.kind == SEQ_HIT_CELL && s_key.drum) (void)seq_toggle(h.step, h.lane, NULL, NULL);
-    else if (h.kind == SEQ_HIT_CELL || h.kind == SEQ_HIT_NOTE) (void)seq_roll_tap(&h, NULL); /* 卷帘点按（加 / 删 / 选择）*/
+    else if (h.kind == SEQ_HIT_CELL && s_key.drum && s_g_track == sloop_ui_selected_track())
+        (void)seq_toggle(h.step, h.lane, NULL, NULL);
+    else if ((h.kind == SEQ_HIT_CELL || h.kind == SEQ_HIT_NOTE) && s_g_track == sloop_ui_selected_track())
+        (void)seq_roll_tap(&h, NULL); /* 卷帘点按（加 / 删 / 选择）；中途换轨的松手不落到新轨 */
 }
 
 static void grid_event_cb(lv_event_t *e)
@@ -2452,7 +2454,9 @@ void sloop_ui_seq_step_note_toggle(uint8_t pitch)
 {
     bool added = true;
 
-    if (s_dialog != SEQ_DLG_STEP_SYNTH || pitch > 127u) return; /* 鼓步对话框 / 锁选择器：琴键无动作 */
+    if (s_dialog != SEQ_DLG_STEP_SYNTH || s_dlg_track != sloop_ui_selected_track() || pitch > 127u) {
+        return; /* 鼓步 / 锁选择器 / 起手后换轨：琴键无动作 */
+    }
     const uint8_t err = page_seq_roll_step_toggle(s_dlg_step, pitch, true, &added);
 
     page_seq_roll_hint_note(err, s_dlg_step, pitch, added);
