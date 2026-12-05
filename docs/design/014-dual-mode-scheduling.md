@@ -127,12 +127,13 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 
 ### A.2 本片不接管的命令（COMPANION 下经执行端回 false ⇒ 拒绝并提示）
 
-> 5D-1a Task 4（2026-12-05）起走带与步编辑已接管——映射见 **A.8**；本表只列仍被拒绝的。
+> 5D-1a Task 4（2026-12-05）起走带与步编辑已接管——映射见 **A.8**；5D-1b Task 5（2026-12-05）起 pattern 工具 / REC /
+> FILL / section / chain / SONG 也已接管——映射与依据见 **A.9**；本表只列仍被拒绝的。
 
 | 类 | 命令 | 为什么不映射 |
 |---|---|---|
 | 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发（音符走原始 USB-MIDI，5D-2）。联动模式本地引擎不得出声（ADR 第 1 条）。（`CMD_PLAY/STOP/PLAY_BUTTON` 已接管：A.8） |
-| 音序 | `CMD_PATTERN`（rotate / length / transpose / undo / redo）、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_REC_*`、`CMD_FILL_CONTROL`、`CMD_SECTION_*`、`CMD_CHAIN_*`、`CMD_SONG_*`、`CMD_TOOLS` | 留给 5D-1b / 5D-2：`LIVE op 8`（pattern 工具，要自源 RELOAD）/ `op 5`（undo·redo）/ `op 2` 层 6·7 键 / `op 9`（chain）；多步的 STEP_EDIT 改一串 TIE 步，等卷帘的音符模型定稿（DI-87）。其余音序命令已接管：A.8 |
+| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG` / `CMD_SONG_SET`：Song 页与录音配置留给后续切片（5D-2）。多步的 STEP_EDIT 改一串 TIE 步，等卷帘的音符模型定稿（DI-87）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
 
@@ -250,4 +251,63 @@ TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照
   幻影草稿（评审 M2）。
 
 **自源 RELOAD**：本片用到的 `LIVE op 1` 不置 `sync_reload`（editor_live.c：只有 op 8 置），步写 / 锁写也不推 push ⇒
-`fm1_state_task_mark_self_reload()` 仍无调用方（留给 5D-1b 的 LIVE op 8）。
+`fm1_state_task_mark_self_reload()` 在 5D-1a 仍无调用方（5D-1b Task 5 起由 op 8 组调用，见 A.9）。
+
+### A.9 transport / section / chain / song / pattern 的联动映射（5D-1b Task 5，2026-12-05）
+
+**协议依据**（`third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」，SLOOP 2.8.5 原文摘录）：
+
+> `op [args]`，every reply is `op` followed by the live state. Each op runs the code of the FM-1's own buttons.
+> | 2 | layer, white key 0..15, down 1 / up 0 | a key of a layer, as the layer's button held + that key (`ui_layers.c layer_key`): layer 6 GLO (keys 1..4 mute, 5..8 solo, **9 fill while held, 10 fill the next bar**, 16 tap tempo), 7 SAVE (**1..4 play A..D on the next bar or, stopped, load it; 5..8 store the loop, a used section only on a second press within 3 s**; **13 loop / song; 14 SONG REC**), 5 SEL (the song's key) |
+> | 4 | — | REC, as the REC button (`rec_toggle`) |
+> | 5 | 0 undo / 1 redo | as EDIT + OCT− / OCT+ |
+> | 8 | track, tool (0 shift, 1 length, 2 transpose), 1 up / 0 down | the pattern, as EDIT + KNOB 1..3 (`pattern_rotate`, `pattern_length` ×2 / ½, `pattern_transpose`): each one undo |
+> | 9 | n, then n sections 0..3 (n ≤ 8; 0: the chain stops) | a chain, as SAVE + several keys (`chain_release`): the first is asked for the next bar, each plays its bars, looped. Only while playing; an empty section refuses it |
+> Requests that toggle (op 2's mute, solo, fill bar…) are sent once, never repeated on a timeout.
+
+上游处理（`firmware/src/editor_live.c`）：case 2 `layer_key(a[1], key_of_white(a[2]), a[3] & 1u)`——**请求里的白键号 = 协议键号 − 1**
+（`ui_layers.c layer_key` 的 LY_SONG 分支：`w < 4` 装载 / 播放中排队、`w < 8` 存入、`w == 12` loop / song、`w == 13` SONG REC；
+LY_MIX：`w == 8` `fill_held = 1`、`w == 9` `fill_arm` 翻转）；case 8 `d = a[3] & 1 ? 1 : -1` 后 `pattern_*(&trk[a[1]], d)` 并
+`sync_reload = 1`；case 9 `chain_n = 0`（n = 0）或 `song.playing && !arrangement_clock.running` 且每个 section 都已存 ⇒ 安装
+chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_sync` 每 5 ms 至多推一条 RELOAD（`sync_reload` 置位时）。
+
+**映射表**（`fm1_sync.c`，全部经 `fm1_sync_xlate` / `fm1_sync_chain_xlate`，整组入队）：
+
+| EditCmd | 请求 | flags |
+|---|---|---|
+| `SECTION_LOAD` / `SECTION_REQUEST` a=slot | `LIVE`（op 2）`[7, slot, 1]` 按下 + `[7, slot, 0]` 松开（协议键 1..4）：播放中 = 下一小节、停止 = 立即装载——与本地 REQUEST / LOAD 的分工同义 | `NO_RETRY` |
+| `SECTION_STORE` a=slot | 同上，白键 `4 + slot`（协议键 5..8） | `NO_RETRY` |
+| `SECTION_ERASE` | 拒绝（xlate 回 0；协议无等价动作） | — |
+| `CHAIN_BEGIN` / `CHAIN_CANCEL` | 本地态、无请求，受理（`fm1_sync_accepted_silent`） | — |
+| `CHAIN_COMMIT` p, n | n == 0 ⇒ 无请求（取消 chain 的本地语义）；否则 `LIVE_OP`（op 9）`[9, n, s1..sn]`，参数最多 9 个放不进 `arg[3]` ⇒ 载荷（`fm1_ctrl` 的 LIVE_OP 长参数表：id 0、value = 参数个数）；任一 section > 3 / n > 8 / p 空 ⇒ 拒绝 | `NO_RETRY` |
+| `CMD_SONG_MODE` a | 请求模式 ≠ 设备现行模式（LIVE 状态位 2）⇒ `[7, 12, 1]` + 松开（协议键 13，翻转键）；相同 ⇒ 无请求、受理 | `NO_RETRY` |
+| `CMD_SONG_REC` | `[7, 13, 1]` + 松开（协议键 14） | `NO_RETRY` |
+| `CMD_REC_TOGGLE` | `LIVE_OP` op 4、无参 | `NO_RETRY` |
+| `CMD_FILL_CONTROL` a, b | b = 1 ⇒ `[6, 9, 1]`（协议键 10：翻转 `fill_arm`；键 10 松开在设备上是空操作，不发）；b = 0 ⇒ `[6, 8, a]`（协议键 9：保持电平，按下 / 松开各一条）；a / b > 1 拒绝 | `NO_RETRY` |
+| `CMD_PATTERN` ROTATE / LENGTH | 各一条 `LIVE_OP` op 8 `[t, 0|1, arg > 0]`；arg == 0 拒绝 | `NO_RETRY` |
+| `CMD_PATTERN` TRANSPOSE v | 鼓轨拒绝；否则 |v| 条 `[t, 2, v > 0]`（每半音一条，Sloop Go 同此） | `NO_RETRY` |
+| `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
+| `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 留给 Song 页切片 | — |
+
+受理的命令（含 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、`SECTION_STORE/LOAD/REQUEST`）同 A.8 写
+`seq_status = OK`。op 8 组入队成功后执行端**每条请求调一次** `fm1_state_task_mark_self_reload()`：一条 op 8 至多推一条 RELOAD，
+标记按条数立起 ⇒ 这些 RELOAD 只重读步、不重做 10 请求初载；多出的 / 5 s 之外的 RELOAD 仍按外源处理。
+
+**STORE 到已用过的 section（已知差异）**：面板上按一次只武装（`AGAIN: B`），3 s 内再按一次才存入——协议没有「确认」
+写法，不发明 ⇒ 一个 `SECTION_STORE` 命令 = 按一次；已用槽要真正存入须 3 s 内再发一次（新槽一次即存）。武装态不在 LIVE
+状态的 50 字节里（只有 `stored` 位图与 50 字节状态里的其余字段），Tab5 侧无从得知「这次存没存」：新槽看 `stored` 位置位，
+已用槽位图不变。两条 key 请求的 LIVE 回复都会回灌快照。
+
+**SEND 前的重载确认（草稿基底已变）**：`fm1_draft_track_t.base_changed`——外源 RELOAD push 落下（`on_push`，非自源）⇒
+**每条有草稿的轨**置位（RELOAD 是设备整份状态重载：载入 section / 面板上换预置改的是全部轨的图案，不只是 push 带的选中轨）；
+自源的 op 8 作用在有草稿的轨上 ⇒ 该轨置位（`fm1_state_task_draft_mark_stale`）。清除：SEND 成功后的 `draft_drop`、
+`fm1_drafts_discard`（= init）、单轨 `draft_discard`——草稿整条清零。Sequencer 页：单轨 SEND 遇带标记的轨 ⇒ 模态对话框
+`SEQ_DLG_RELOAD_SEND`（`DEVICE RELOADED SINCE THE DRAFT` + `SEND OVERWRITES THE RELOADED PATTERN`，选项
+SEND / DISCARD / CANCEL；同一套几何、焦点在 CANCEL、esc = CANCEL、切回 Now / 断线 / LOCAL 关闭）；Store → Live 时带标记的
+草稿只问一次（标题换成重载说明，选项同 SEND ALL / DISCARD / CANCEL）。`SYNC DRAFT … reload=0x<mask>`、`SYNC SIMRELOAD <track>`
+（喂一条外源 RELOAD push）是设备观测口。
+
+**设备核对（`sync.sh` ⑩，2026-12-05）**：op 8 ±12（各 12 条）往返后步数据逐项一致、`loads` 不增（自源成立）；SONG 模式 /
+SONG REC 开关读回；`CHAIN COMMIT 0 0` 入队并回执；`SECTION ERASE` 被拒不入队；SIMRELOAD ⇒ 重载确认对话框（CANCEL / SEND）。
+未在真机上做的：section LOAD / STORE 与带 section 的 chain 提交——装载会换掉 FM-1 四轨当前图案，脚本没有保真的还原路径。
+实测疑点：停止态 op 4 回执 OK 但 `rec_wait` 位不翻转（见 `docs/deferred-issues.md`）。
