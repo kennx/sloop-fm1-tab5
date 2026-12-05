@@ -314,15 +314,20 @@ typedef enum {
                               * 9 = SLOOP_SEQ_ERR_REJECTED / 10 = SLOOP_SEQ_ERR_UNAVAILABLE
                               * （CMD_DRUM_STEP_WRITE 读-改-写；失败时 v/d 为写前真值） */
     SLOOP_TAP_SEQ_LANE,      /* SEQUENCER 页 lane 名：a=lane(0..15)（页内选中 lane；不写引擎） */
-    SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4）：a=按钮（SLOOP_SEQ_BTN_*：0 LIVE/STORE
-                              * 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12）或 SLOOP_SEQ_BAR_DIALOG；
+    SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4；第二行工具条 5D-1b Task 6a）：a=按钮（SLOOP_SEQ_BTN_*：
+                              * 0 LIVE/STORE 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12 / 6 SEL / 7 DEL / 8 ♪ / 9 Q /
+                              * 10 TIE / 11 R− / 12 R+））或 SLOOP_SEQ_BAR_DIALOG；
                               * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
                               * 不可用；b / v / d 按 按钮 见 console 回显；5D-1b：LIVE 芯片 / SEND 弹的是重载确认时
                               * err=0 且 d = SLOOP_SEQ_BAR_DLG_RELOAD_*（对话框开着，见 sloop_ui_seq_dialog_open）*/
-    SLOOP_TAP_SEQ_ROLL,      /* SEQUENCER 页合成轨卷帘的空格 / 音符（5D-1b Task 4）：a=pitch b=绝对步号
-                              * （音符 = 它的起点步）v=1 音符 / 0 空格 d=edge（−1 左缘把手区 / +1 右缘 / 0）；
-                              * 只回显，不写步 */
-    SLOOP_TAP_SEQ_KEYS,      /* SEQUENCER 页卷帘的粘性键列（5D-1b Task 4）：a=该行的音高（落页内音高光标，不写步） */
+    SLOOP_TAP_SEQ_ROLL,      /* SEQUENCER 页合成轨卷帘的空格 / 音符（5D-1b Task 4 / 6a）：a=pitch b=绝对步号
+                              * （音符 = 它的起点步）v=op（1 add / 2 remove / 3 select / 4 deselect / 5 clear /
+                              * 0 none = 没写成）d=edge（−1 左缘把手区 / +1 右缘 / 0）sel=写后的选择音数
+                              * err=0 成功 / 9 拒绝 / 10 步不可读 / 11 MAX 4 / 1..7 app_seq_status_t。
+                              * 非选择态：点空格加音、点音符删整音（一条 CMD_STEP_WRITE）；选择态：点音切选择位、
+                              * 点空格清选择，不写步 */
+    SLOOP_TAP_SEQ_KEYS,      /* SEQUENCER 页卷帘的粘性键列（5D-1b Task 4 / 6a）：a=该行的音高（落页内音高光标 = 键盘
+                              * ↑/↓ / ENTER 的音高光标，不写步） */
 } sloop_tap_kind_t;
 
 #define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL（重载确认的单轨变体 = SEND）/ 2 DISCARD / 3 CANCEL；
@@ -330,9 +335,12 @@ typedef enum {
 /* SLOOP_TAP_SEQ_BAR 的 d（控制条）：LIVE 芯片弹对话框时 d = 2 = 重载确认（全部草稿）；SEND 弹对话框时 d = 1（b = 轨号）*/
 #define SLOOP_SEQ_BAR_DLG_RELOAD_ALL 2u
 #define SLOOP_SEQ_BAR_DLG_RELOAD_TRACK 1u
-/* SLOOP_TAP_SEQ_BAR 的 a：控制条按钮下标（page_seq.c 的按钮表；数值是 console 回显的接口）*/
+/* SLOOP_TAP_SEQ_BAR 的 a：控制条按钮下标（数值是 console 回显的接口）。第一行 0..5（page_seq.c 的按钮表，
+ * SLOOP_SEQ_BTN_COUNT = 第一行的个数）；第二行工具条（5D-1b Task 6a，合成轨；page_seq_roll.c）从 6 起接在后面。 */
 enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SEQ_BTN_FIT,
-       SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT };
+       SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT,
+       SLOOP_SEQ_BTN_SEL = SLOOP_SEQ_BTN_COUNT, SLOOP_SEQ_BTN_DEL, SLOOP_SEQ_BTN_LEN, SLOOP_SEQ_BTN_QUANT,
+       SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP };
 
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
@@ -345,6 +353,7 @@ _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOO
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
 #define SLOOP_SEQ_ERR_UNAVAILABLE 10u /* 步数据不可读（COMPANION 初载中 / 快照不可用），未下发 */
+#define SLOOP_SEQ_ERR_MAX4 11u        /* 卷帘：编码后某步发声音 > 4（SLOOP_TAP_SEQ_ROLL；整轨不改，提示 MAX 4 NOTES PER STEP）*/
 
 /* SLOOP_TAP_SOUND_PICK 的结果码（sloop_tap_result_t.err） */
 typedef enum {
@@ -408,6 +417,7 @@ typedef struct {
                   * app_seq_status_t（6 frozen / 5 blocked / 4 full / 3 invalid /
                   * 2 not_found / 7 error）；TRANSPORT 另有 8 = 不适用（未下发）。
                   * TRANSPORT 的 v 是写后回读值、d 是动作方向（不参与回读），console 打 ERR 令牌。 */
+    uint8_t sel; /* SLOOP_TAP_SEQ_ROLL：写后 / 切换后的选择音数（5D-1b Task 6a；其余种类 0）*/
 } sloop_tap_result_t;
 
 typedef enum {
@@ -519,11 +529,14 @@ int8_t sloop_ui_sound_picker_touch(bool press, int16_t x, int16_t y, sloop_tap_r
 #define SLOOP_PICK_TAP_HIT     1    /* 命中 chip / 列表行：已执行动作 */
 #define SLOOP_PICK_TAP_BLANK  (-1)  /* 面板内空白：未执行（TAP 注入按 miss 回显） */
 
-/* SEQUENCER 页光标（5D-1a Task 3；InputManager 路由，逻辑在 page_seq.c）：选中步 × 选中 lane 是页内
- * 局部态（点表头 / 点格 / 点 lane 名 / ←→↑↓ 都落在这里），列高亮、光标描边与滚进视口由 30ms 拍落地。
- * - ←/→：选中步在 0..LEN−1 环绕；↑/↓：选中 lane 0..15 环绕（合成轨无动作）；
- * - ENTER：切换光标格的 lane 位（CMD_DRUM_STEP_WRITE 读-改-写，与点格同一动作函数）；联动模式下经执行端
+/* SEQUENCER 页光标（5D-1a Task 3；InputManager 路由，逻辑在 page_seq.c / page_seq_roll.c）：选中步 × 选中 lane
+ * 是页内局部态（点表头 / 点格 / 点 lane 名 / ←→↑↓ 都落在这里），列高亮、光标描边与滚进视口由 30ms 拍落地。
+ * - ←/→：选中步在 0..LEN−1 环绕（合成轨上的提示同样是 `STEP n <音名>`）；↑/↓：鼓轨 = 选中 lane 0..15 环绕；
+ * - ENTER：鼓轨 = 切换光标格的 lane 位（CMD_DRUM_STEP_WRITE 读-改-写，与点格同一动作函数）；联动模式下经执行端
  *   下发（5D-1a Task 4：Now 立即入队 / Late 只进草稿），设备快照不可用时被拒并提示。
+ * 5D-1b Task 6a：合成轨上 ↑/↓ 移动**音高光标**（0..127 环绕，把该行滚进视口；提示 `STEP n <音名>`），ENTER =
+ * 在光标处 toggle(步, 音高, ♪ 新音长)——命中 ⇒ 删整音，否则加音；变化步打包成一条 CMD_STEP_WRITE（与卷帘点按
+ * 同一路径），编码出 MAX 4 / 执行端拒绝 / 步不可读 ⇒ 不改、提示（KEY 回显的 seq= 同源）。
  * 这些入口都不取 LVGL 键（输入任务/console 可调用）；非 SEQUENCER 页为空操作。 */
 bool sloop_ui_seq_page_active(void);
 void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
@@ -768,6 +781,15 @@ esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms);
  * `TAP` 的卷帘命中回显 / 截屏证明。内部取 LVGL 锁。返回 ESP_OK / ESP_ERR_INVALID_STATE（UI 未启动或
  * 诊断期静默）/ ESP_ERR_NOT_ALLOWED（当前页不是 SEQUENCER 或未建）/ ESP_ERR_TIMEOUT（LVGL 锁超时）。 */
 esp_err_t sloop_ui_test_scroll(int32_t x, int32_t y);
+
+/* 调试读口（console `UI ROLL`，5D-1b Task 6a）：Sequencer 页卷帘的页内局部态。rh = 行高档、scroll = 滚动容器的
+ * 滚量（−1 = 页面不在）、pitch = 键盘音高光标、step = 选中步（0 起）、sel_mode / sel_count = SEL 开关与选择音数、
+ * new_len = ♪、quant = Q（0 = 关）、show_tie = TIE 显示线。内部取 LVGL 锁；返回值同 sloop_ui_test_scroll。 */
+typedef struct {
+    uint8_t rh, pitch, step, sel_mode, sel_count, new_len, quant, show_tie;
+    int32_t scroll_x, scroll_y;
+} sloop_ui_roll_t;
+esp_err_t sloop_ui_test_roll(sloop_ui_roll_t *out);
 
 /* 卷帘音符表的一条（start / len / 音高；与 sloop_ui 内部的 seq_note_t 同形）*/
 typedef struct { uint8_t start, len, pitch; } sloop_ui_note_t;

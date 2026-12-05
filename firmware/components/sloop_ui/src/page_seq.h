@@ -19,3 +19,5 @@ const char *sloop_ui_seq_lane_name(uint8_t lane);
 bool page_seq_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 /* 诊断注入（console `UI SCROLL x y`；sloop_ui_test_scroll 持 LVGL 锁后调用）：滚动容器滚到 (x, y)。 */
 void page_seq_scroll_to(int32_t x, int32_t y);
+/* 键盘光标的步（页内局部态 0..63；console `UI ROLL`）。 */
+uint8_t page_seq_cursor_step(void);

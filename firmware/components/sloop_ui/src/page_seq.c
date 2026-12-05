@@ -13,16 +13,18 @@
  * 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H）：
  * - 控制条 y∈[0,108)：第一行 y∈[0,68) 不变——轨色块 + `T1`/`DRM` + 引擎·预置 / kit 名、`LIVE` 芯片
  *   （Store 下换成 `STORE` 并在右侧出现 `SEND`）、`CLEAR`、`FIT`、`-12`/`+12`（禁用态），右贴状态行
- *   `LEN n | drafts a,b | queue n`（草稿轨号，无草稿 = 0）——有提示时顶替 ≈2.4s（`STEP n <lane> <ON|OFF|力度>`、
- *   模式 / 发送 / 清空的结果）；第二行 y∈[68,108) 是工具行占位（5D-1b：只画底，`R−/R+` 等按钮由后续任务接）；
+ *   `LEN n | drafts a,b | queue n`（草稿轨号，无草稿 = 0）；第二行 y∈[68,108)：合成轨是卷帘的工具条
+ *   （`SEL` `DEL` `♪` `Q` `TIE` `R−` `R+`，page_seq_roll.c；鼓轨只画底），右侧 x ≥ 960 是提示文案区——有提示时
+ *   顶替 ≈2.4s（`STEP n <lane> <ON|OFF|力度>`、`STEP n <音名> ADD|DEL`、模式 / 发送 / 清空 / 工具条的结果）；
  * - 网格视口 y∈[108,648)、x∈[0,1280)：滚动容器横跨整页；内容区 x∈[64,1280)——左 64px 是键列 / lane 名列
  *   （固定不滚），右侧是网格：26px 步号表头 + 16 行 × 该轨 LEN 列。格宽 Fit = clamp((1280−64)/16, 4, 64) = 64；
  *   内容宽 = 64 + LEN × 格宽，超出视口靠容器横滚（默认停在步 0）。鼓轨只横滚（`LV_DIR_HOR`）。
- * - 合成轨 = 钢琴卷帘（5D-1b Task 4；Sloop Go SequencerScreen.kt:1022 `PianoRoll`）：128 行（音高 127 在顶）×
- *   LEN 列，行高 s_rh ∈ {8,12,16,22,32,44}（FIT 选档，页内局部态不持久化），容器两轴滚（`LV_DIR_ALL`）。
- *   `s_names` 隐藏，键列（黑键行更深、C 行粗线 + 音名）与步号表头在 grid_draw 里按视口**粘性**绘制
- *   （不透明，盖住滚到底下的内容）。本任务只渲染与命中：点空格 / 音符只回显（TAP）不改步，选中 / 拖动手势
- *   由后续任务接。
+ * - 合成轨 = 钢琴卷帘（5D-1b Task 4 / 6a；Sloop Go SequencerScreen.kt:1022 `PianoRoll`；视图、命中、工具态、
+ *   点按与键盘音高光标都在 page_seq_roll.c）：128 行（音高 127 在顶）× LEN 列，行高 ∈ {8,12,16,22,32,44}
+ *   （FIT 选档、R−/R+ 逐档换，页内局部态不持久化），容器两轴滚（`LV_DIR_ALL`）。`s_names` 隐藏，键列
+ *   （黑键行更深、C 行粗线 + 音名）与步号表头在 grid_draw 里按视口**粘性**绘制（不透明，盖住滚到底下的内容）。
+ *   点空格加音 / 点音符删整音（一条 CMD_STEP_WRITE）、选择态点音切选择位，走同一命中模型与 gesture_click；
+ *   拖动 / 框选 / 量化 / ±12 留 6b。
  *
  * 命中模型：seq_hit() 由布局宏 + 容器当前横滚量反算 (step, lane)——绘制用同一组宏正算格矩形，
  * 没有第二份坐标。console `TAP`、网格/lane 名对象的触摸回调、键盘光标共用下面的动作函数。
@@ -36,6 +38,8 @@
  * - 长按空格 = 拖画：首格立即置 on，手指进入新格（不插值）即置 on；
  * - 长按手势起手后横滚容器在本次按压内不滚（scroll_dir 置 NONE，松手恢复）；长按前的普通拖动
  *   （>16px）仍是容器的横滚，之后的松手不算点击；
+ * - 卷帘（合成轨）：按在音符上 ⇒ 容器本次按压不滚（后面的拖动归音符，6b）；长按不算点击；
+ *   点击与 TAP 共用 page_seq_roll_tap（非选择态加 / 删、选择态切选择位 / 清选择）；
  * - 整 lane 拖动（Sloop Go 的长按 lane 名）留 5D-1b：它要读/写整条 lane 的 64 步与预览。
  *
  * 数据：全部经 view.h 的步读口（sloop_ui_selected_track / _seq_len / _steps_valid / _step，绝对步
@@ -150,9 +154,10 @@ static EXT_RAM_BSS_ATTR bool s_clear_armed;
 static EXT_RAM_BSS_ATTR uint32_t s_clear_tick;
 static EXT_RAM_BSS_ATTR bool s_fit_req;
 /* 最近一拍渲染用的键（draw 只读它）；playhead = 播放头列，0xFF = 无；hint 0 无 / 1 提示 / 2 错误；
- * rh = 本拍的行高（鼓轨 = SEQ_ROW_H；卷帘 = s_rh）——行高档变了整格重画 */
+ * rh = 本拍的行高（鼓轨 = SEQ_ROW_H；卷帘 = s_rh）——行高档变了整格重画；pitch = 卷帘的键盘音高光标；
+ * rev = 卷帘工具态 / 选择的版本号（page_seq_roll_rev：工具条按钮态、选中描边、TIE 线、音高光标描边）*/
 typedef struct {
-    uint8_t track, len, queue, playhead, sel_step, sel_lane, hint, drafts, dialog, rh;
+    uint8_t track, len, queue, playhead, sel_step, sel_lane, hint, drafts, dialog, rh, pitch, rev;
     bool valid, playing, late, drum;
 } seq_key_t;
 static EXT_RAM_BSS_ATTR seq_key_t s_key;
@@ -164,7 +169,6 @@ static EXT_RAM_BSS_ATTR char s_voice_shown[SEQ_TEXT_LEN];
 static EXT_RAM_BSS_ATTR char s_status_shown[SEQ_TEXT_LEN];
 /* 页内选中（键盘光标；点表头 / 点格 / 点 lane 名也落在这里）：输入任务写、LVGL 任务读，字节写 */
 static EXT_RAM_BSS_ATTR uint8_t s_sel_step, s_sel_lane;
-static EXT_RAM_BSS_ATTR uint8_t s_pitch_cursor; /* 卷帘键列的点选音高：本任务只写，由后续任务读取（加 getter、接键盘光标）*/
 
 /* 状态行提示邮箱：生产者 = LVGL 回调（触摸/TAP）或输入任务（键盘），消费者 = update。
  * text 是已格式化的整行；seq 每条 +1。 */
@@ -255,8 +259,16 @@ static seq_hit_t seq_hit(int32_t x, int32_t y)
         }
         return h;
     }
-    /* 控制条按钮：只在按钮矩形内（画出来的按钮与命中同源）*/
+    /* 控制条按钮：只在按钮矩形内（画出来的按钮与命中同源）；第二行工具条只有合成轨有按钮 */
     if (y < SEQ_BAR_H) {
+        if (!s_key.drum && y >= SEQ_TOOL_Y && y < SEQ_TOOL_Y + SEQ_TOOL_H) {
+            const int32_t tool = page_seq_roll_tool_hit(x);
+            if (tool >= 0) {
+                h.kind = SEQ_HIT_BAR;
+                h.btn = (uint8_t)tool;
+            }
+            return h;
+        }
         if (y >= SEQ_BAR_BTN_Y && y < SEQ_BAR_BTN_Y + SEQ_BAR_BTN_HIT_H) {
             for (int btn = 0; btn < SLOOP_SEQ_BTN_COUNT; btn++) {
                 if (btn == SLOOP_SEQ_BTN_SEND && s_store != SEQ_LATE) continue;
@@ -356,12 +368,17 @@ static void bar_draw(lv_event_t *e)
                   selected ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER,
                   btn == SLOOP_SEQ_BTN_LIVE ? (s_key.late ? "STORE" : "LIVE") : k_btn_text[btn]);
     }
-    /* 状态行：平时次级字；提示顶替时正常字，拒绝/失败用错误色 */
-    seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_STATUS_X, y, SEQ_STATUS_W, SEQ_BAR_BTN_H,
-              s_key.hint == 2u ? UI_ERROR : s_key.hint == 1u ? UI_TEXT : UI_TEXT_DIM,
+    /* 状态行：`LEN n | drafts … | queue n`（次级字；5D-1b 起不再被提示顶替）*/
+    seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_STATUS_X, y, SEQ_STATUS_W, SEQ_BAR_BTN_H, UI_TEXT_DIM,
               LV_TEXT_ALIGN_RIGHT, s_status_shown);
-    /* 第二行：工具行占位（面板底；按钮由后续任务接）+ 控制条底线 */
-    seq_draw_rect(layer, a.x1, a.y1 + SEQ_BAR_ROW1_H, SEQ_W, SEQ_BAR_H - SEQ_BAR_ROW1_H, UI_PANEL, 0);
+    /* 第二行：面板底 + 合成轨的工具条（SEL / DEL / ♪ / Q / TIE / R−/R+；鼓轨只画底）+ 提示文案区（右侧，
+     * 顶替 ≈2.4s：`STEP n <音名> ADD|DEL`、`MAX 4 NOTES PER STEP`、工具条按钮的结果……）+ 控制条底线 */
+    page_seq_roll_tool_draw(layer, a.x1, a.y1 + SEQ_BAR_ROW1_H, s_key.drum);
+    if (s_key.hint != 0u) {
+        seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_HINT_X, a.y1 + SEQ_BAR_ROW1_H + (SEQ_BAR_ROW2_H - SEQ_BAR_BTN_H) / 2,
+                      SEQ_W - SEQ_BAR_PAD - SEQ_HINT_X, SEQ_BAR_BTN_H,
+                      s_key.hint == 2u ? UI_ERROR : UI_TEXT, LV_TEXT_ALIGN_RIGHT, s_hint_shown.text);
+    }
     seq_draw_rect(layer, a.x1, a.y1 + SEQ_BAR_H - 1, SEQ_W, 1, UI_PANEL_HI, 0);
 }
 
@@ -498,10 +515,6 @@ static void hint_result(uint8_t err, uint8_t step, uint8_t lane)
     }
     hint_store(text, 1);
 }
-
-/* 控制条动作的结果码（sloop_tap_result_t.err；console 回显据此）：0 成功；1 执行端拒绝（设备快照不可用 /
- * 整组预检没过……）；2 SEND 时这一轨没有草稿；3 禁用态按钮；4 LOCAL 下没有这个功能 */
-enum { SEQ_BAR_OK = 0, SEQ_BAR_REJECTED = 1, SEQ_BAR_NO_DRAFT = 2, SEQ_BAR_DISABLED = 3, SEQ_BAR_LOCAL = 4 };
 
 /* 执行端拒绝的提示：设备快照不可用时说「没连」，否则明说没发出去 */
 static void hint_reject(const char *what)
@@ -646,7 +659,10 @@ static uint8_t seq_bar_action(uint8_t btn, sloop_tap_result_t *out)
         s_fit_req = true;
         hint_store("FIT", 0);
         return SEQ_BAR_OK;
-    default: return SEQ_BAR_DISABLED; /* -12 / +12：5D-1b 接 transpose */
+    default:
+        /* 第二行工具条（合成轨）⇒ 卷帘；其余 = 第一行的 -12 / +12 禁用态（5D-1b 6b 接 transpose）*/
+        if (btn >= SLOOP_SEQ_BTN_SEL && btn <= SLOOP_SEQ_BTN_RH_UP) return page_seq_roll_tool_action(btn, out);
+        return SEQ_BAR_DISABLED;
     }
 }
 
@@ -818,6 +834,8 @@ static void seq_select_lane(uint8_t lane)
 
 static void grid_draw(lv_event_t *e);
 
+static uint8_t seq_roll_tap(const seq_hit_t *h, sloop_tap_result_t *out);
+
 typedef enum { SEQ_G_NONE = 0, SEQ_G_LEVEL = 1, SEQ_G_PAINT = 2 } seq_gesture_t;
 /* 手势状态只在 LVGL 任务（网格事件回调）里读写 */
 static EXT_RAM_BSS_ATTR bool s_g_active; /* 按下成立（有指针、网格对象在） */
@@ -829,6 +847,7 @@ static EXT_RAM_BSS_ATTR int32_t s_g_x0, s_g_y0;
 static EXT_RAM_BSS_ATTR uint8_t s_g_track;           /* 起手时的选中轨：中途换轨即放弃 */
 static EXT_RAM_BSS_ATTR uint8_t s_g_base, s_g_rank;  /* 力度拖动：起手档 / 当前档（k_lvl_order 下标） */
 static EXT_RAM_BSS_ATTR uint8_t s_g_step, s_g_lane;  /* 手势正在操作的格（描边） */
+static EXT_RAM_BSS_ATTR bool s_g_hold; /* 卷帘：按下点在音符上 ⇒ 本次按压容器不滚（松手 / 丢失时恢复）*/
 
 static void gesture_press(void)
 {
@@ -845,6 +864,10 @@ static void gesture_press(void)
     s_g_y0 = p.y;
     s_g_track = sloop_ui_selected_track();
     s_g_hit = seq_hit(p.x, p.y - UI_TAB_BAR_H);
+    /* 卷帘：按在音符上（任意缘）⇒ 容器本次按压不滚——后面的拖动归音符（5D-1b Task 6b 在 gesture_move 接
+     * 移动 / 拉长 / 群移的预览、在 gesture_end 提交），不能先被容器滚走。空格上的按压照常是容器的滚动。 */
+    s_g_hold = !s_key.drum && s_g_hit.kind == SEQ_HIT_NOTE && s_scroll != NULL;
+    if (s_g_hold) lv_obj_set_scroll_dir(s_scroll, LV_DIR_NONE);
 }
 
 static bool gesture_point(lv_point_t *p)
@@ -859,12 +882,17 @@ static bool gesture_point(lv_point_t *p)
 static lv_dir_t seq_scroll_dir(void) { return s_key.drum ? LV_DIR_HOR : LV_DIR_ALL; }
 
 /* 长按起手：亮格 ⇒ 力度拖动；空格 ⇒ 拖画（首格立即置 on）。手势接管指针，容器本次按压不滚。
- * 只有鼓轨的格（CELL 且鼓轨）：卷帘的空格 / 音符不接长按（编辑手势由后续任务接）。 */
+ * 卷帘（合成轨）的长按 6a 不接手势，但同样把本次按压标记为已消费——长按后的松手不算点击（不会误删 / 误加
+ * 音）。5D-1b Task 6b 的长按框选（空格）/ 长按选中的音（拷贝拖）从这里起手：按下点在 s_g_hit（page_seq_roll_hit
+ * 另有 len / edge），选中的音与工具态在 page_seq_roll。 */
 static void gesture_begin(void)
 {
-    if (!s_g_active || s_g_moved || s_g_used || !s_key.drum || s_g_hit.kind != SEQ_HIT_CELL ||
-        s_dialog != SEQ_DLG_CLOSED)
+    if (!s_g_active || s_g_moved || s_g_used || s_dialog != SEQ_DLG_CLOSED) return;
+    if (!s_key.drum) {
+        if (s_g_hit.kind == SEQ_HIT_CELL || s_g_hit.kind == SEQ_HIT_NOTE) s_g_used = true;
         return;
+    }
+    if (s_g_hit.kind != SEQ_HIT_CELL) return;
     s_g_used = true;
     sloop_ui_step_t s;
     if (!sloop_ui_step(SEQ_DRUM, s_g_hit.step, &s)) return;
@@ -893,7 +921,15 @@ static void gesture_move(void)
     if (!s_g_moved && (abs(p.x - s_g_x0) > SEQ_MOVE_PX || abs(p.y - s_g_y0) > SEQ_MOVE_PX)) {
         s_g_moved = true;
     }
-    if (s_g_kind == SEQ_G_NONE) return; /* 长按前：横滚归容器，点击归松手 */
+    if (s_g_kind == SEQ_G_NONE) {
+        /* 长按前：横滚归容器，点击归松手。卷帘按在音符上的拖动（6b：移动 / 拉长 / 群移的预览）在这里接——
+         * 起手条件 s_g_hold（按下点在音符上）与移动阈 s_g_moved 已就绪，命中用 seq_hit。 */
+        if (s_g_hold && s_g_moved && sloop_ui_selected_track() != s_g_track) {
+            s_g_hold = false; /* 中途换轨：放弃，把滚动还给容器 */
+            if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
+        }
+        return;
+    }
     if (sloop_ui_selected_track() != s_g_track) {
         s_g_kind = SEQ_G_NONE;
         lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
@@ -938,6 +974,11 @@ static void gesture_end(void)
         if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
         if (s_grid != NULL) lv_obj_invalidate(s_grid);
     }
+    /* 卷帘：按在音符上的按压结束——6b 的拖动在这里提交（未移动 = 点击，交给紧随的 CLICKED），滚动还给容器 */
+    if (s_g_hold) {
+        s_g_hold = false;
+        if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
+    }
     s_g_active = false;
 }
 
@@ -954,9 +995,9 @@ static void gesture_click(void)
     if (h.kind == SEQ_HIT_DIALOG) {
         (void)seq_dialog_choose(h.btn, NULL); /* 模态：对话框开着时网格只把点击交给它 */
     } else if (h.kind == SEQ_HIT_HEADER) seq_select_step(h.step);
-    else if (h.kind == SEQ_HIT_KEYS) s_pitch_cursor = h.pitch;
+    else if (h.kind == SEQ_HIT_KEYS) page_seq_roll_pitch_set(h.pitch);
     else if (h.kind == SEQ_HIT_CELL && s_key.drum) (void)seq_toggle(h.step, h.lane, NULL, NULL);
-    /* 卷帘的空格 / 音符：本任务不改步（TAP 只回显），选中 / 拖动由后续任务接 */
+    else if (h.kind == SEQ_HIT_CELL || h.kind == SEQ_HIT_NOTE) (void)seq_roll_tap(&h, NULL); /* 卷帘点按（加 / 删 / 选择）*/
 }
 
 static void grid_event_cb(lv_event_t *e)
@@ -1095,6 +1136,9 @@ static void grid_draw(lv_event_t *e)
     if (s_key.drum || s_key.valid) page_seq_roll_draw_keys(layer, &v, cy0, rh, r0, r1, s_key.drum);
 
     /* 键盘光标（选中步 × 选中 lane）白描边；长按手势正在操作的格用强调色描边（力度拖 / 拖画跟随手指）*/
+    if (!s_key.drum && s_key.valid && s_key.rh != 0u) {
+        page_seq_roll_draw_cursor(layer, cx0, cy0, cw, rh, s_key.sel_step); /* 键盘光标：选中步 × 音高光标 */
+    }
     if (s_key.drum) {
         if (s_g_kind != SEQ_G_NONE) {
             seq_draw_outline(layer, seq_col_x(cx0, s_g_step), cy0 + (int32_t)s_g_lane * SEQ_ROW_H, cw, SEQ_ROW_H, SEQ_CELL_RADIUS,
@@ -1238,6 +1282,8 @@ void page_seq_update(const app_state_t *st)
     }
     key.sel_step = s_sel_step;
     key.sel_lane = s_sel_lane;
+    key.pitch = page_seq_roll_pitch();
+    key.rev = page_seq_roll_rev();
     seq_hint_t hint;
     portENTER_CRITICAL(&s_hint_mux);
     hint = s_hint;
@@ -1268,6 +1314,9 @@ void page_seq_update(const app_state_t *st)
     /* 卷帘音符表：步数据变了、从鼓轨切来、或页面刚重建（build 清了 s_steps_prev，全零合成轨的步数据
      * 等于清零的 prev ⇒ steps_changed 为假，不清会留着上一条轨的音符）才重新解码；绘制与 seq_hit 共用这一份 */
     if (!drum && (steps_changed || s_key.drum || !s_key_valid)) page_seq_roll_refresh(s_steps, len);
+    /* 换轨 / 页面重建 ⇒ 清选择（位图的 key 是 (音高, 起点)，对另一条轨没有意义）；换轨后的 FIT 见下 */
+    if (!drum && (!s_key_valid || s_key.track != key.track || s_key.drum)) page_seq_roll_sel_clear();
+    key.rev = page_seq_roll_rev();
 
     /* 控制条文案（每拍重排，与已画文本比较；名字/计数变了才失效控制条） */
     char track_text[SEQ_TEXT_LEN], voice_text[SEQ_TEXT_LEN], status_text[SEQ_TEXT_LEN];
@@ -1279,14 +1328,10 @@ void page_seq_update(const app_state_t *st)
         snprintf(voice_text, sizeof(voice_text), "%s %s", st->sound.engine_name,
                  st->sound.preset_name);
     }
-    if (key.hint != 0u) {
-        snprintf(status_text, sizeof(status_text), "%s", s_hint_shown.text);
-    } else {
-        char drafts[12];
-        seq_drafts_text(key.drafts, drafts, sizeof drafts);
-        snprintf(status_text, sizeof(status_text), "LEN %u | drafts %s | queue %u", (unsigned)key.len, drafts,
-                 (unsigned)key.queue);
-    }
+    char drafts[12];
+    seq_drafts_text(key.drafts, drafts, sizeof drafts);
+    snprintf(status_text, sizeof(status_text), "LEN %u | drafts %s | queue %u", (unsigned)key.len, drafts,
+             (unsigned)key.queue);
     const bool first = !s_key_valid;
     /* FIT：卷帘 = FIT 按钮的请求，或选中轨落到合成轨（含首拍）⇒ 按音符范围选行高、竖向居中、横向到第一个音；
      * 行高先于网格尺寸落地。鼓轨的 FIT（横滚归零）在列数落地之后 */
@@ -1297,7 +1342,7 @@ void page_seq_update(const app_state_t *st)
     if (fit_roll) page_seq_roll_fit(key.valid, &fit_x, &fit_y);
     key.rh = drum ? (uint8_t)SEQ_ROW_H : page_seq_roll_rh();
 
-    const bool bar_changed = first || s_key.track != key.track || s_key.drum != key.drum ||
+    const bool bar_changed = first || s_key.track != key.track || s_key.drum != key.drum || s_key.rev != key.rev ||
                              s_key.late != key.late || s_key.hint != key.hint || s_key.drafts != key.drafts ||
                              strcmp(track_text, s_track_shown) != 0 ||
                              strcmp(voice_text, s_voice_shown) != 0 ||
@@ -1308,7 +1353,8 @@ void page_seq_update(const app_state_t *st)
                               kind_changed || s_key.len != key.len ||
                               s_key.valid != key.valid || s_key.playing != key.playing ||
                               s_key.sel_step != key.sel_step || s_key.sel_lane != key.sel_lane ||
-                              s_key.dialog != key.dialog || s_key.rh != key.rh;
+                              s_key.dialog != key.dialog || s_key.rh != key.rh ||
+                              s_key.pitch != key.pitch || s_key.rev != key.rev;
     const uint8_t old_ph = s_key.playhead;
 
     const uint8_t cols = len != 0u ? len : SEQ_FIT_STEPS;
@@ -1346,9 +1392,21 @@ void page_seq_update(const app_state_t *st)
         scrolled = true;
     } else if (fit_req) {
         scrolled = seq_ensure_visible(0);
+    } else if (!drum && s_key.rh != key.rh) {
+        /* R−/R+ 换了行高档：光标的音高行竖向居中（横向不动）*/
+        page_seq_roll_rh_center(&fit_x, &fit_y);
+        lv_obj_scroll_to(s_scroll, fit_x, fit_y, LV_ANIM_OFF);
+        scrolled = true;
+    } else if (!drum && s_key.pitch != key.pitch) {
+        /* 键盘 ↑/↓ 把音高光标带出视口 ⇒ 该行滚进来（键列点按 / 卷帘点按本来就落在视口内）*/
+        const int32_t py = page_seq_roll_pitch_scroll_y();
+        if (py >= 0) {
+            lv_obj_scroll_to(s_scroll, lv_obj_get_scroll_x(s_scroll), py, LV_ANIM_OFF);
+            scrolled = true;
+        }
     }
-    /* 光标列滚进视口（键盘 ←/→ 把它带出视口时；滚了网格就整格重画） */
-    /* 光标列滚进视口——卷帘 FIT 的那一拍除外（否则首音在光标列右侧时会被滚回去，违背「横向到第一个音」）*/
+    /* 光标列滚进视口（键盘 ←/→ 把它带出视口时；滚了网格就整格重画）——卷帘 FIT 的那一拍除外（否则首音在
+     * 光标列右侧时会被滚回去，违背「横向到第一个音」）*/
     scrolled = scrolled || (!fit_roll && (first || s_key.sel_step != key.sel_step)
                                 ? seq_ensure_visible(key.sel_step)
                                 : false);
@@ -1400,6 +1458,11 @@ int sloop_ui_seq_notes(sloop_ui_note_t *out, uint16_t cap)
     return notes.count;
 }
 
+uint8_t page_seq_cursor_step(void)
+{
+    return s_sel_step;
+}
+
 /* 滚动容器（page_seq_roll 的命中读滚量；页面不在时 NULL）*/
 lv_obj_t *page_seq_scroll_obj(void)
 {
@@ -1420,8 +1483,28 @@ void page_seq_forget(void)
     s_fit_req = false;
 }
 
-/* TAP hit-test（console）：与触摸回调同一命中模型与同一组动作函数（步号表头 / 鼓格 / lane 名 / 控制条按钮 /
- * 对话框按钮 / 卷帘的键列·空格·音符——后三者只回显与落音高光标，不写步）。 */
+/* 卷帘点按（触摸 CLICKED 与 TAP 共用）：命中里的 step / pitch / edge 转给卷帘，步光标落到点按处；点了格 ⇒
+ * CLEAR 的确认作废（与鼓格同规矩）。out = NULL 时只执行。 */
+static uint8_t seq_roll_tap(const seq_hit_t *h, sloop_tap_result_t *out)
+{
+    s_clear_armed = false;
+    s_sel_step = h->step; /* 光标落到点按处（音符 = 它的起点步）；音高光标由卷帘落 */
+    return page_seq_roll_tap(h->kind == SEQ_HIT_NOTE, h->step, h->pitch, h->edge, out);
+}
+
+/* 卷帘的提示入口（page_seq_roll 经 page_seq_roll.h 调用）：同一邮箱、同一序号 */
+void page_seq_hint(const char *text, uint8_t error)
+{
+    hint_store(text, error);
+}
+
+void page_seq_hint_reject(const char *what)
+{
+    hint_reject(what);
+}
+
+/* TAP hit-test（console）：与触摸回调同一命中模型与同一组动作函数（步号表头 / 鼓格 / lane 名 / 控制条两行的
+ * 按钮 / 对话框按钮 / 卷帘的键列·空格·音符——点按加删与选择在 page_seq_roll_tap，键列只落音高光标）。 */
 bool page_seq_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 {
     const seq_hit_t h = seq_hit(x, y);
@@ -1437,16 +1520,14 @@ bool page_seq_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
         if (out != NULL) out->err = err;
         return true;
     }
-    if (h.kind == SEQ_HIT_KEYS) { /* 卷帘键列：只落音高光标（键盘光标由后续任务接）*/
+    if (h.kind == SEQ_HIT_KEYS) { /* 卷帘键列：只落音高光标（不写步）*/
         if (out != NULL) *out = (sloop_tap_result_t){.kind = SLOOP_TAP_SEQ_KEYS, .a = h.pitch};
-        s_pitch_cursor = h.pitch;
+        page_seq_roll_pitch_set(h.pitch);
         return true;
     }
-    if (h.kind == SEQ_HIT_NOTE || (h.kind == SEQ_HIT_CELL && !s_key.drum)) { /* 卷帘空格 / 音符：只回显，不改步 */
-        if (out != NULL) {
-            *out = (sloop_tap_result_t){.kind = SLOOP_TAP_SEQ_ROLL, .a = h.pitch, .b = h.step,
-                                        .v = h.kind == SEQ_HIT_NOTE ? 1 : 0, .d = h.edge};
-        }
+    if (h.kind == SEQ_HIT_NOTE || (h.kind == SEQ_HIT_CELL && !s_key.drum)) { /* 卷帘点按：与触摸 CLICKED 同一动作函数 */
+        const uint8_t err = seq_roll_tap(&h, out);
+        if (out != NULL) out->err = err;
         return true;
     }
     if (out != NULL) *out = (sloop_tap_result_t){.a = h.lane, .b = h.step};
@@ -1477,27 +1558,34 @@ bool sloop_ui_seq_page_active(void)
     return sloop_ui_current_page() == APP_PAGE_SEQUENCER;
 }
 
-/* ←/→ 选中步（0..LEN−1 环绕；dstep=±1）/ ↑/↓ 选中 lane（0..15 环绕；dlane=±1）。页内局部态，
- * 列高亮 / 光标描边 / 滚进视口由 30ms 拍落地。 */
+/* ←/→ 选中步（0..LEN−1 环绕；dstep=±1）/ ↑/↓ 选中 lane（鼓轨，0..15 环绕）或卷帘的音高光标（合成轨，
+ * 0..127 环绕；page_seq_roll）。页内局部态，列高亮 / 光标描边 / 滚进视口由 30ms 拍落地。合成轨的提示是
+ * `STEP n <音名>`（鼓轨是 `STEP n <lane> <ON|OFF>`）。 */
 void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane)
 {
     if (!sloop_ui_seq_page_active()) return;
+    const bool synth = sloop_ui_selected_track() != SEQ_DRUM;
     if (dstep != 0) {
         const uint8_t len = sloop_ui_seq_len(sloop_ui_selected_track());
         if (len == 0u) return;
         s_sel_step = (uint8_t)((s_sel_step + len + dstep) % len);
-        hint_cell(s_sel_step, s_sel_lane, NULL);
-    } else if (dlane != 0 && sloop_ui_selected_track() == SEQ_DRUM) {
+        if (synth) page_seq_roll_hint_cursor(s_sel_step);
+        else hint_cell(s_sel_step, s_sel_lane, NULL);
+    } else if (dlane != 0 && !synth) {
         s_sel_lane = (uint8_t)((s_sel_lane + (uint8_t)SEQ_ROWS + dlane) % SEQ_ROWS);
         hint_cell(s_sel_step, s_sel_lane, NULL);
+    } else if (dlane != 0) {
+        page_seq_roll_cursor_pitch_move(dlane, s_sel_step); /* 同号的视觉行位移 ⇒ ↑ = 音高 +1 */
     }
 }
 
-/* ENTER：切换光标格的 lane 位（与点格同一动作函数的编辑部分）。合成轨（卷帘 5D-1b）无动作。 */
+/* ENTER：鼓轨 = 切换光标格的 lane 位（与点格同一动作函数的编辑部分）；合成轨 = 在光标处 toggle(步, 音高, ♪)
+ * （与卷帘点按同一条整步写路径）。 */
 void sloop_ui_seq_cursor_toggle(void)
 {
-    if (!sloop_ui_seq_page_active() || sloop_ui_selected_track() != SEQ_DRUM) return;
-    (void)seq_toggle(s_sel_step, s_sel_lane, NULL, NULL);
+    if (!sloop_ui_seq_page_active()) return;
+    if (sloop_ui_selected_track() == SEQ_DRUM) (void)seq_toggle(s_sel_step, s_sel_lane, NULL, NULL);
+    else (void)page_seq_roll_cursor_toggle(s_sel_step);
 }
 
 bool sloop_ui_seq_dialog_open(void)

@@ -72,6 +72,7 @@
 #include "page_mixer.h"
 #include "page_params.h"
 #include "page_seq.h"
+#include "page_seq_roll.h"
 #include "page_sound.h"
 #include "page_sound_picker.h"
 #include "page_system.h"
@@ -1677,6 +1678,24 @@ esp_err_t sloop_ui_test_scroll(int32_t x, int32_t y)
     esp_err_t ret = ESP_ERR_NOT_ALLOWED;
     if (s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
         page_seq_scroll_to(x, y);
+        ret = ESP_OK;
+    }
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_test_roll(sloop_ui_roll_t *out)
+{
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = ESP_ERR_NOT_ALLOWED;
+    if (s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
+        page_seq_roll_dbg_t d;
+        page_seq_roll_readout(page_seq_cursor_step(), &d);
+        *out = (sloop_ui_roll_t){.rh = d.rh, .pitch = d.pitch, .step = d.step, .sel_mode = d.sel_mode,
+                                 .sel_count = d.sel_count, .new_len = d.new_len, .quant = d.quant, .show_tie = d.show_tie,
+                                 .scroll_x = d.scroll_x, .scroll_y = d.scroll_y};
         ret = ESP_OK;
     }
     bsp_display_unlock();

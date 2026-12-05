@@ -1,7 +1,15 @@
 /*
- * Sequencer 页的钢琴卷帘（sloop_ui 内部接口；5D-1b Task 4 / Task 6）。page_seq.c 持有控制条 / 鼓格 / 对话框 /
- * 键盘派发与页面节拍（update），合成轨的卷帘视图、命中、音符表在这里——网格与卷帘的布局常量也归本文件
- * （控制条的高度除外，见下）：绘制与命中只用这一组宏，没有第二份坐标。
+ * Sequencer 页的钢琴卷帘（sloop_ui 内部接口；5D-1b Task 4 / 6a）。page_seq.c 持有控制条第一行 / 鼓格 / 对话框 /
+ * 键盘派发与页面节拍（update），合成轨的卷帘视图、命中、音符表、第二行工具条与选择模型在这里——网格与卷帘的
+ * 布局常量也归本文件：绘制与命中只用这一组宏，没有第二份坐标。
+ *
+ * 工具态（页内静态，不持久化）：SEL 开关、选择位图（key = 音高×64 + 起点）、♪ 新音长、Q 量化档（只循环，
+ * 施加在 6b）、TIE 显示线、行高档、键盘音高光标。写路径只有一条：现读整轨 → seq_notes 纯表操作 →
+ * seq_notes_encode → 变化步打包成**一条** CMD_STEP_WRITE（state_apply）；编码不出或提交被拒 ⇒ 什么都不改、只提示。
+ *
+ * 手势接缝（5D-1b Task 6b 的拖动 / 拉长 / 框选）：按压的生命周期在 page_seq.c 的 gesture_*（按下 / PRESSING /
+ * LONG_PRESSED / 松手）。6a 只接了点击（gesture_click → page_seq_roll_tap）与「按在音符上 ⇒ 本次按压容器不滚」；
+ * 拖动应从 gesture_move 起手、松手在 gesture_end 提交，命中用 page_seq_roll_hit（带 len / edge）。
  */
 #pragma once
 
@@ -18,7 +26,8 @@
 #define SEQ_W UI_W
 #define SEQ_H (UI_H - UI_TAB_BAR_H)
 
-/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨：SEL / DEL / … / R+；鼓轨只画底）*/
+/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨：SEL / DEL / … / R+；鼓轨只画底）。
+ * 行高档表 {8,12,16,22,32,44}：FIT 选档、R−/R+ 逐档换。*/
 #define SEQ_BAR_H 108
 #define SEQ_BAR_ROW1_H 68
 #define SEQ_BAR_ROW2_H (SEQ_BAR_H - SEQ_BAR_ROW1_H)
@@ -54,7 +63,6 @@ static inline int32_t seq_col_x(int32_t origin, int32_t col) { return origin + c
 #define SEQ_ROLL_GRIP_MIN_RH 12
 #define SEQ_ROLL_LABEL_MIN_RH 16 /* C 行音名要放得下 14pt 字 */
 #define SEQ_EDGE_ZONE_MAX 24     /* 音符两端把手区 = min(0.4×格宽, 24) */
-static const uint8_t k_roll_rh[] = {8, 12, 16, 22, 32, 44};
 
 /* ---- 绘制原语（page_seq.c 的控制条 / 鼓格 / 对话框与本文件共用）------------------------------------------ */
 void seq_draw_rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color, int32_t radius);
@@ -103,3 +111,72 @@ seq_roll_hit_kind_t page_seq_roll_hit(int32_t x, int32_t y, int32_t cols, seq_ro
  * 单音 ±12、再各留 2 行（钳进 0..127）⇒ 取不超过 (VIEW_H−HDR)/span 的最大档行高（至少 8）；改行高；
  * sx / sy = 目标滚量：竖向让范围居中、横向到第一个音的列（越界由 lv_obj_scroll_to 钳位）。 */
 void page_seq_roll_fit(bool valid, int32_t *sx, int32_t *sy);
+
+/* 行高档表（FIT 选档；R−/R+ 逐档换）*/
+extern const uint8_t k_roll_rh[6];
+#define SEQ_ROLL_RH_COUNT 6u
+
+/* ---- page_seq.c 提供给卷帘的提示邮箱（状态行提示；console `KEY` / `TAP` 回显同源）-------------------------- */
+void page_seq_hint(const char *text, uint8_t error);
+/* 执行端拒绝的提示：设备快照不可用时说「没连」，否则明说没发出去 */
+void page_seq_hint_reject(const char *what);
+
+/* 控制条动作的结果码（sloop_tap_result_t.err；console 回显据此）：0 成功；1 执行端拒绝；2 SEND 时这一轨没有草稿；
+ * 3 禁用态按钮；4 LOCAL 下没有这个功能 */
+enum { SEQ_BAR_OK = 0, SEQ_BAR_REJECTED = 1, SEQ_BAR_NO_DRAFT = 2, SEQ_BAR_DISABLED = 3, SEQ_BAR_LOCAL = 4 };
+
+/* ---- 第二行工具条（合成轨；5D-1b Task 6a）-------------------------------------------------------------- */
+/* 按钮 y∈[SEQ_TOOL_Y, +32)；从左到右 SEL(64) DEL(64) ♪(72) Q(64) TIE(64) R−(56) R+(56)，间隔 8——`STEP n`（后续任务）
+ * 接在 R+ 之后（x ≥ 512）。提示文案区在第二行右侧 x ≥ SEQ_HINT_X（第一行的状态行从此不再被顶替）。按钮下标 =
+ * sloop_ui.h 的 SLOOP_SEQ_BTN_SEL..SLOOP_SEQ_BTN_RH_UP（console 回显的接口）。*/
+#define SEQ_TOOL_X0 16
+#define SEQ_TOOL_Y (SEQ_BAR_ROW1_H + 4)
+#define SEQ_TOOL_H 32
+#define SEQ_TOOL_GAP 8
+#define SEQ_HINT_X 960
+/* x 落在哪个工具按钮上（页面区坐标；y 已在按钮行内）：SLOOP_SEQ_BTN_* 或 −1。合成轨专用，调用方先判轨型 */
+int32_t page_seq_roll_tool_hit(int32_t x);
+/* 画第二行：面板底 + 合成轨的按钮（drum = 只画底）。x0 / y0 = 控制条第二行的页面区左上角 */
+void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool drum);
+/* 工具按钮的唯一动作入口（触摸回调与 TAP 共用；btn = SLOOP_SEQ_BTN_SEL..R-H_UP）。返回控制条结果码；
+ * out->b：SEL / TIE = 新状态，DEL = 删掉的音数，♪ = 新音长，Q = 新档（0 = 关），R−/R+ = 新行高。 */
+uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out);
+
+/* ---- 光标 / 点按 / 键盘 ------------------------------------------------------------------------------ */
+/* 键盘音高光标（页内局部态，默认 60；键列点选、卷帘点按、↑/↓ 都落在这里）。step 光标在 page_seq.c。 */
+uint8_t page_seq_roll_pitch(void);
+void page_seq_roll_pitch_set(uint8_t pitch);
+/* 提示 `STEP n <音名>`（n = 0 起的步号；合成轨上 ←/→ 与 ↑/↓ 的提示）*/
+void page_seq_roll_hint_cursor(uint8_t step);
+/* ↑/↓：音高光标 0..127 环绕并把该行滚进视口（输入任务上下文，不取 LVGL 锁；滚动由下一拍 update 落地）。
+ * drow = 视觉行位移，与鼓 lane 的 ↑/↓ 同号（input.c 给 ↑ 传 −1）⇒ ↑ = 音高 +1。 */
+void page_seq_roll_cursor_pitch_move(int8_t drow, uint8_t step);
+/* ENTER：在光标处 toggle(step, 音高, ♪)（输入任务 / console KEY；走 input 互斥串行的工作区）。返回结果码。 */
+uint8_t page_seq_roll_cursor_toggle(uint8_t step);
+/* 卷帘点按的唯一实现（触摸 CLICKED 与 TAP 共用；LVGL 上下文）：on_note = 按在音符上（step = 它的起点步）。
+ *  - 非选择态：点空格 ⇒ 加 (step, pitch, 上次命中音长或 ♪)，光标落到该格；点音符 ⇒ 删整音、♪ 记住它的长度；
+ *  - 选择态：点音符 ⇒ 切换它的选择位；点空格 ⇒ 清选择（不写步）。
+ * edge = 命中的把手区（原样进 out->d）。out：kind = SLOOP_TAP_SEQ_ROLL，a = 音高，b = 绝对步号，v = op（下），d = edge，
+ * sel = 选择数，err = 结果码
+ * （0 成功 / SLOOP_SEQ_ERR_* / app_seq_status_t；没写成时 op = none）。返回 err。 */
+enum { SEQ_ROLL_OP_NONE = 0, SEQ_ROLL_OP_ADD, SEQ_ROLL_OP_REMOVE, SEQ_ROLL_OP_SELECT, SEQ_ROLL_OP_DESELECT, SEQ_ROLL_OP_CLEAR };
+uint8_t page_seq_roll_tap(bool on_note, uint8_t step, uint8_t pitch, int8_t edge, sloop_tap_result_t *out);
+
+/* ---- 页面节拍（page_seq_update，LVGL 上下文）---------------------------------------------------------- */
+/* 工具态 / 选择 / 音高光标的版本号（任一变了 +1）：page_seq 把它记进脏检查键，变了就重画控制条与网格。 */
+uint8_t page_seq_roll_rev(void);
+/* 声音数据变了（换轨 / 页面重建）⇒ 清选择：位图的 key 是 (音高, 起点)，对另一条轨没有意义。 */
+void page_seq_roll_sel_clear(void);
+/* 音高光标行已在视口内 ⇒ −1；否则把它滚进视口的目标 scroll_y（scroll_x 不动）。 */
+int32_t page_seq_roll_pitch_scroll_y(void);
+/* R−/R+ 换档后的目标滚量：光标音高行竖向居中（scroll_x 不动；越界由 lv_obj_scroll_to 钳位）。 */
+void page_seq_roll_rh_center(int32_t *sx, int32_t *sy);
+/* 画键盘光标（选中步 × 音高光标的格，2px UI_TEXT 描边；画在音符之后、粘性键列 / 表头之前）。 */
+void page_seq_roll_draw_cursor(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32_t cw, int32_t rh, uint8_t step);
+/* 调试读口（console `UI ROLL`；LVGL 上下文）*/
+typedef struct {
+    uint8_t rh, pitch, step, sel_mode, sel_count, new_len, quant, show_tie;
+    int32_t scroll_x, scroll_y;
+} page_seq_roll_dbg_t;
+void page_seq_roll_readout(uint8_t step, page_seq_roll_dbg_t *out);
+
