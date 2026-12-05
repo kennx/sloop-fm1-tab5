@@ -413,6 +413,11 @@ uint8_t sloop_ui_seq_drafts(void)
     return sloop_ui_companion() ? fm1_state_task_draft_mask() : 0u;
 }
 
+uint8_t sloop_ui_seq_draft_reload(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_draft_reload_mask() : 0u;
+}
+
 bool sloop_ui_micro(uint8_t track, uint8_t idx, int8_t *nudge)
 {
     int8_t v = 0;

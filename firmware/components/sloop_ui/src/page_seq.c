@@ -245,6 +245,29 @@ typedef struct {
 /* 对话框选项 = s_dialog 的值（0 = 关闭）；焦点默认在 CANCEL 上（误触不会发出或丢弃草稿）*/
 enum { SEQ_DLG_CLOSED = 0, SEQ_DLG_SEND_ALL = 1, SEQ_DLG_DISCARD = 2, SEQ_DLG_CANCEL = 3 };
 static const char *const k_dlg_text[3] = {"SEND ALL", "DISCARD", "CANCEL"};
+/* 对话框的两种来路（5D-1b Task 5）：DRAFTS = Store → Live 时有草稿（「UNSENT STORE DRAFTS」）；RELOAD_SEND = 要发的
+ * 草稿的基底已变（草稿之后设备重载过，SEND 会盖掉设备上的新图案）——s_dlg_track = APP_STATE_TRACKS 时是
+ * Store → Live 的全部草稿（选项同 DRAFTS，只换标题与说明），否则是单轨 SEND 的那一轨（选项 SEND / DISCARD / CANCEL，
+ * 发完留在 Store）。几何与命中同 DRAFTS。 */
+typedef enum { SEQ_DLG_KIND_DRAFTS = 0, SEQ_DLG_KIND_RELOAD_SEND = 1 } seq_dlg_kind_t;
+
+static seq_dlg_kind_t s_dlg_kind;
+static uint8_t s_dlg_track; /* APP_STATE_TRACKS = 全部草稿；否则 = 单轨 SEND 的轨 */
+
+/* 对话框第 i 个选项的文字（重载确认的单轨变体第一个是 SEND）*/
+static const char *dlg_text(unsigned i)
+{
+    return s_dlg_kind == SEQ_DLG_KIND_RELOAD_SEND && s_dlg_track < APP_STATE_TRACKS && i == 0u ? "SEND"
+                                                                                                  : k_dlg_text[i];
+}
+
+/* 开对话框：焦点落在 CANCEL；kind / 轨记下供选项与绘制用 */
+static void seq_dialog_open(seq_dlg_kind_t kind, uint8_t track)
+{
+    s_dlg_kind = kind;
+    s_dlg_track = track;
+    s_dialog = SEQ_DLG_CANCEL;
+}
 
 /* 点 (x,y)（页面区相对坐标）落在步号表头 / 格 / lane 名 / 卷帘的哪里。列号含容器当前的横滚量：内容
  * x = 视口 x − scroll_x（卷帘的行号同理含竖滚量——与 grid_draw 加上的滚量是同一对数）。网格对象宽于
@@ -603,8 +626,14 @@ static uint8_t seq_mode_action(sloop_tap_result_t *out)
         return SEQ_BAR_OK;
     }
     if (sloop_ui_seq_drafts() != 0u) {
-        s_dialog = SEQ_DLG_CANCEL; /* 焦点在 CANCEL：发出 / 丢弃都要先移过去 */
-        if (out != NULL) out->b = 2;
+        /* 有草稿的轨里只要有一条基底已变：全部草稿问一次（SEND ALL 会盖掉设备上的新图案）*/
+        const bool reload = (sloop_ui_seq_draft_reload() & sloop_ui_seq_drafts()) != 0u;
+
+        seq_dialog_open(reload ? SEQ_DLG_KIND_RELOAD_SEND : SEQ_DLG_KIND_DRAFTS, APP_STATE_TRACKS);
+        if (out != NULL) { /* b = 2 弹对话框；d = 2 重载确认 */
+            out->b = 2;
+            out->d = reload ? 2u : 0u;
+        }
         return SEQ_BAR_OK;
     }
     cmd.a = 0;
@@ -618,27 +647,39 @@ static uint8_t seq_mode_action(sloop_tap_result_t *out)
     return SEQ_BAR_OK;
 }
 
-/* SEND：选中轨的草稿整份发出（64 条一组），草稿清掉。没有草稿 / 整组预检没过 ⇒ 不发。 */
+/* 这一轨的草稿整份发出（64 条一组），草稿清掉。整组预检没过 ⇒ 不发、草稿还在（重载确认已由调用方做过）。 */
+static bool seq_send_track(uint8_t track)
+{
+    const edit_cmd_t cmd = {.type = CMD_SEQ_SEND, .a = track};
+    char text[SEQ_TEXT_LEN];
+
+    if (!state_apply(&cmd)) return false;
+    snprintf(text, sizeof(text), "SEND TRACK %u: SENT", (unsigned)track + 1u);
+    hint_store(text, 0);
+    s_clear_armed = false;
+    return true;
+}
+
+/* SEND：选中轨的草稿整份发出。没有草稿 / 整组预检没过 ⇒ 不发。这一轨的草稿基底已变（设备重载过）⇒ 先弹重载确认
+ * 对话框（SEND / DISCARD / CANCEL），发了才覆盖设备上的新图案。 */
 static uint8_t seq_send_action(sloop_tap_result_t *out)
 {
     const uint8_t track = sloop_ui_selected_track();
-    const edit_cmd_t cmd = {.type = CMD_SEQ_SEND, .a = track};
 
     if (out != NULL) out->b = track;
     if (track >= APP_STATE_TRACKS || (sloop_ui_seq_drafts() & (1u << track)) == 0u) {
         hint_store("NO DRAFT ON THIS TRACK", 1);
         return SEQ_BAR_NO_DRAFT;
     }
-    if (!state_apply(&cmd)) {
+    if ((sloop_ui_seq_draft_reload() & (1u << track)) != 0u) {
+        seq_dialog_open(SEQ_DLG_KIND_RELOAD_SEND, track);
+        if (out != NULL) out->d = 1; /* d = 1：弹的是重载确认 */
+        return SEQ_BAR_OK;
+    }
+    if (!seq_send_track(track)) {
         hint_reject("SEND"); /* 队列 / 载荷池整组预检没过：草稿还在，稍后再按 */
         return SEQ_BAR_REJECTED;
     }
-    {
-        char text[SEQ_TEXT_LEN];
-        snprintf(text, sizeof(text), "SEND TRACK %u: SENT", (unsigned)track + 1u);
-        hint_store(text, 0);
-    }
-    s_clear_armed = false;
     return SEQ_BAR_OK;
 }
 
@@ -710,7 +751,38 @@ static uint8_t seq_dialog_choose(uint8_t choice, sloop_tap_result_t *out)
         out->a = SLOOP_SEQ_BAR_DIALOG;
         out->b = choice;
     }
+    const seq_dlg_kind_t kind = s_dlg_kind;
+    const uint8_t track = s_dlg_track;
+
     s_dialog = SEQ_DLG_CLOSED;
+    if (kind == SEQ_DLG_KIND_RELOAD_SEND && track < APP_STATE_TRACKS) {
+        /* 单轨 SEND 的重载确认：SEND = 发这一轨（留在 Store）、DISCARD = 只丢这一轨的草稿、CANCEL = 留着 */
+        char text[SEQ_TEXT_LEN];
+
+        if (choice == SEQ_DLG_CANCEL) {
+            hint_store("STORE: DRAFT KEPT", 0);
+            return SEQ_BAR_OK;
+        }
+        if (!sloop_ui_companion()) {
+            hint_store(choice == SEQ_DLG_DISCARD ? "DISCARD NEEDS COMPANION MODE" : "SEND NEEDS COMPANION MODE", 1);
+            return SEQ_BAR_LOCAL;
+        }
+        if (choice == SEQ_DLG_DISCARD) {
+            cmd = (edit_cmd_t){.type = CMD_SEQ_SEND, .a = APP_STATE_SEQ_DISCARD | track};
+            if (!state_apply(&cmd)) {
+                hint_reject("DISCARD");
+                return SEQ_BAR_REJECTED;
+            }
+            snprintf(text, sizeof text, "DRAFT TRACK %u: DISCARDED", (unsigned)track + 1u);
+            hint_store(text, 0);
+            return SEQ_BAR_OK;
+        }
+        if (!seq_send_track(track)) {
+            hint_reject("SEND");
+            return SEQ_BAR_REJECTED;
+        }
+        return SEQ_BAR_OK;
+    }
     if (choice == SEQ_DLG_CANCEL) {
         hint_store("STORE: DRAFTS KEPT", 0);
         return SEQ_BAR_OK;
@@ -1001,14 +1073,22 @@ static void seq_draw_dialog(lv_layer_t *layer, const lv_area_t *v)
         draw_rect(layer, x + SEQ_DLG_W + i, y - 2 + i, 2, SEQ_DLG_H + 4 - 2 * i, UI_ACCENT, 0);
     }
     draw_rect(layer, x, y, SEQ_DLG_W, SEQ_DLG_H, UI_PANEL, 8);
-    draw_text(layer, SEQ_FONT_BAR, x, y + 16, SEQ_DLG_W, 32, UI_TEXT, LV_TEXT_ALIGN_CENTER, "UNSENT STORE DRAFTS");
+    if (s_dlg_kind == SEQ_DLG_KIND_RELOAD_SEND) {
+        /* 标题 + 说明两行（几何不变：标题行让出一半给 14px 的说明）*/
+        draw_text(layer, SEQ_FONT_BAR, x, y + 14, SEQ_DLG_W, 24, UI_TEXT, LV_TEXT_ALIGN_CENTER,
+                  "DEVICE RELOADED SINCE THE DRAFT");
+        draw_text(layer, SEQ_FONT_GRID, x, y + 40, SEQ_DLG_W, 26, UI_TEXT, LV_TEXT_ALIGN_CENTER,
+                  s_dlg_track < APP_STATE_TRACKS ? "SEND OVERWRITES THE RELOADED PATTERN" : "SEND ALL OVERWRITES THE RELOADED PATTERNS");
+    } else {
+        draw_text(layer, SEQ_FONT_BAR, x, y + 16, SEQ_DLG_W, 32, UI_TEXT, LV_TEXT_ALIGN_CENTER, "UNSENT STORE DRAFTS");
+    }
     for (int i = 0; i < 3; i++) {
         const bool focus = s_key.dialog == (uint8_t)(i + 1);
         const int32_t bx = v->x1 + SEQ_DLG_BTN_X(i);
         const int32_t by = v->y1 + (SEQ_DLG_BTN_Y - SEQ_VIEW_Y);
         draw_rect(layer, bx, by, SEQ_DLG_BTN_W, SEQ_DLG_BTN_H, focus ? UI_ACCENT : UI_PANEL_HI, SEQ_BAR_RADIUS);
         draw_text(layer, SEQ_FONT_BAR, bx, by, SEQ_DLG_BTN_W, SEQ_DLG_BTN_H, focus ? UI_BG : UI_TEXT,
-                  LV_TEXT_ALIGN_CENTER, k_dlg_text[i]);
+                  LV_TEXT_ALIGN_CENTER, dlg_text(i));
     }
 }
 
@@ -1647,7 +1727,7 @@ void sloop_ui_seq_dialog_move(int8_t delta)
     s_dialog = (uint8_t)(SEQ_DLG_SEND_ALL + (s_dialog - SEQ_DLG_SEND_ALL + 3u + delta % 3) % 3u);
     {
         char text[SEQ_TEXT_LEN];
-        snprintf(text, sizeof(text), "%s%s", k_dlg_text[s_dialog - 1u], s_dialog == SEQ_DLG_CANCEL ? "" : " ?");
+        snprintf(text, sizeof(text), "%s%s", dlg_text(s_dialog - 1u), s_dialog == SEQ_DLG_CANCEL ? "" : " ?");
         hint_store(text, 0);
     }
 }

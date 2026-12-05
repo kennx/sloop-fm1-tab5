@@ -317,14 +317,19 @@ typedef enum {
     SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4）：a=按钮（SLOOP_SEQ_BTN_*：0 LIVE/STORE
                               * 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12）或 SLOOP_SEQ_BAR_DIALOG；
                               * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
-                              * 不可用；b / v / d 按 按钮 见 console 回显 */
+                              * 不可用；b / v / d 按 按钮 见 console 回显；5D-1b：LIVE 芯片 / SEND 弹的是重载确认时
+                              * err=0 且 d = SLOOP_SEQ_BAR_DLG_RELOAD_*（对话框开着，见 sloop_ui_seq_dialog_open）*/
     SLOOP_TAP_SEQ_ROLL,      /* SEQUENCER 页合成轨卷帘的空格 / 音符（5D-1b Task 4）：a=pitch b=绝对步号
                               * （音符 = 它的起点步）v=1 音符 / 0 空格 d=edge（−1 左缘把手区 / +1 右缘 / 0）；
                               * 只回显，不写步 */
     SLOOP_TAP_SEQ_KEYS,      /* SEQUENCER 页卷帘的粘性键列（5D-1b Task 4）：a=该行的音高（落页内音高光标，不写步） */
 } sloop_tap_kind_t;
 
-#define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL / 2 DISCARD / 3 CANCEL */
+#define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL（重载确认的单轨变体 = SEND）/ 2 DISCARD / 3 CANCEL；
+                                    * d=1 该变体 */
+/* SLOOP_TAP_SEQ_BAR 的 d（控制条）：LIVE 芯片弹对话框时 d = 2 = 重载确认（全部草稿）；SEND 弹对话框时 d = 1（b = 轨号）*/
+#define SLOOP_SEQ_BAR_DLG_RELOAD_ALL 2u
+#define SLOOP_SEQ_BAR_DLG_RELOAD_TRACK 1u
 /* SLOOP_TAP_SEQ_BAR 的 a：控制条按钮下标（page_seq.c 的按钮表；数值是 console 回显的接口）*/
 enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SEQ_BTN_FIT,
        SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT };
@@ -527,8 +532,12 @@ void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光�
  * `UI LANE [<n>]`、TRANSPORT 页鼓轨 LVL/RAT/MIC 写入的目标 lane 与网格光标共用。set 越界忽略；不取 LVGL 锁。 */
 uint8_t sloop_ui_seq_lane_get(void);
 void sloop_ui_seq_lane_set(uint8_t lane);
-/* 「未发送的 Store 草稿」对话框（Store → Live 且有草稿时弹出：SEND ALL / DISCARD / CANCEL，页内局部态）：
- * 打开时 ←/→ 移动焦点、ENTER 选中、esc = CANCEL；网格手势、控制条按钮与其余键盘动作（SEL 选轨 / 空格 /
+/* Sequencer 页的模态对话框（页内局部态；两种来路，同一套几何与规则）：
+ *  - 「未发送的 Store 草稿」（Store → Live 且有草稿）：SEND ALL / DISCARD / CANCEL；
+ *  - 重载确认 `SEQ_DLG_RELOAD_SEND`（5D-1b Task 5）：要发的草稿基底已变（草稿之后设备重载过——外源 RELOAD，或 op 8 改了
+ *    这条轨），SEND 会盖掉设备上的新图案。单轨 SEND 弹的是 SEND / DISCARD / CANCEL（发完留在 Store；DISCARD 只丢这一轨），
+ *    Store → Live 时全部草稿只问一次（SEND ALL / DISCARD / CANCEL，同上一种）。
+ * 打开时焦点在 CANCEL；←/→ 移动焦点、ENTER 选中、esc = CANCEL；网格手势、控制条按钮与其余键盘动作（SEL 选轨 / 空格 /
  * Sym+enter / 录音……，input.c 的模态闸）都不响应；↑/↓ 无动作。与 TAP 同一动作函数。
  * 前提是 COMPANION 的 Late：切回 Now / 断线 / 换到 LOCAL ⇒ page_seq_update 关闭它。 */
 bool sloop_ui_seq_dialog_open(void);
@@ -540,6 +549,9 @@ void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store） 
  * micro / fill / 锁两种模式都立即发送、不进草稿。LOCAL 恒为 Now、无草稿。 */
 bool sloop_ui_seq_late(void);      /* Late = true（COMPANION 才可能为 true）*/
 uint8_t sloop_ui_seq_drafts(void); /* 位 t = 轨 t 有草稿（Sloop Go 的 drafts 1,3）*/
+/* 位 t = 轨 t 有草稿**且基底已变**（5D-1b Task 5：草稿之后设备重载过——外源 RELOAD，或 op 8 改了这条轨的图案）；
+ * 对这类轨 SEND 会盖掉设备上的新图案 ⇒ Sequencer 页先弹重载确认对话框（SEQ_DLG_RELOAD_SEND）。 */
+uint8_t sloop_ui_seq_draft_reload(void);
 /* 状态行当前提示（屏幕同源：`STEP n <lane> <ON|OFF|力度>` / `STEP EDIT: NOT SENT` / …）；
  * *seq = 提示序号（每条 +1，可 NULL）。返回指针指向组件内静态缓冲（下一次调用覆盖），没有提示
  * = NULL。不取 LVGL 锁。 */
