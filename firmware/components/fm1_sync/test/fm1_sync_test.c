@@ -1502,6 +1502,16 @@ static void case_executor_model_late_then_send(void)
 
 /* ---- 5D-1b Task 2：整步写（CMD_STEP_WRITE）——钢琴卷帘手势的整批结果，每条一条 TRACK_STEP 写请求，一组入队 ---- */
 
+/* 被拒的调用不碰 out / payloads：整个缓冲仍是调用前的填充字节 */
+static bool all_bytes(const void *buf, size_t n, uint8_t v)
+{
+    const uint8_t *p = buf;
+    for (size_t i = 0; i < n; i++) {
+        if (p[i] != v) return false;
+    }
+    return true;
+}
+
 static sloop_step_batch_t entry(uint8_t idx, uint8_t n, uint8_t n0, uint8_t n1, uint8_t time, uint8_t flags,
                                 uint8_t vel, uint8_t lvl, uint8_t rat)
 {
@@ -1566,10 +1576,17 @@ static void case_step_write_requests(void)
     CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
     b[0] = entry(5, 1, 60, 128, EDP_ST_NOTE, 0, 96, 0, 0); /* n 之外的槽也不带非法音高 */
     CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 1, 60, 0, EDP_ST_NOTE, 0, 128, 0, 0); /* vel 越界：与 LOCAL 执行端同一份校验 */
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
     b[0] = entry(5, 1, 60, 0, EDP_ST_NOTE, 0, 96, 0, 0);
     c.n = 3;
     CHECK(fm1_sync_step_write_requests(&c, r, pl, 2) == 0); /* 容量 < n：整批拒 */
+    CHECK(all_bytes(r, sizeof r, 0x55) && all_bytes(pl, sizeof pl, 0x55)); /* 以上每一次拒绝：out / payloads 一字节没写 */
+    memset(pl, 0x55, sizeof pl);
+    memset(r, 0x55, sizeof r);
     CHECK(fm1_sync_step_write_requests(&c, r, pl, 3) == 3);
+    memset(pl, 0x55, sizeof pl);
+    memset(r, 0x55, sizeof r);
     c.n = 2;
     b[1] = b[0]; /* idx 重复 */
     CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
@@ -1580,6 +1597,7 @@ static void case_step_write_requests(void)
     CHECK(fm1_sync_step_write_requests(&c, NULL, pl, 4) == 0);
     CHECK(fm1_sync_step_write_requests(&c, r, NULL, 4) == 0);
     CHECK(fm1_sync_step_write_requests(NULL, r, pl, 4) == 0);
+    CHECK(all_bytes(r, sizeof r, 0x55) && all_bytes(pl, sizeof pl, 0x55));
 }
 
 /* 整步写的执行端模型（main.c 的 exec_step_edit 同构）：不读设备步；Now ⇒ 整批**一组**入队 + 逐条乐观；Late ⇒ 逐条进草稿 */
