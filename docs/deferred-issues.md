@@ -7,6 +7,18 @@
 
 ---
 
+## DI-92: 卷帘选择态没有「群组拉长」——拖选中音的把手区做的是群移
+
+| 项 | 内容 |
+|---|---|
+| **背景** | Sloop Go 的 roll handler（`SequencerScreen.kt:1164-1172`、`NoteModel.kt:25-64` `resizeDeltaBounds`）在选择态下拖选中音的边缘 = `GroupResize`：选中的音一起改时值（左缘 / 右缘各有钳位）。5D-1b Task 6b 只移植了群移 / 拷贝拖 / 框选 / 删除 / 量化：选择态下**无论按在音身还是把手区**，拖动一律群移（`page_seq_roll_gesture_move` 不看 `edge`）。纯函数 `seq_notes_resize_group`（`seq_notes.h`，host 单测已覆盖）在固件里没有调用方。 |
+| **影响面** | 卷帘选择态：想同时拉长几个音的用户办不到（只能逐个在非选择态拉）。单音时值、群移、拷贝、框选、量化、±12 都不受影响；鼓轨无关。 |
+| **为何可延迟** | 不丢数据、不破坏状态，只是少一种批量编辑；有逐个拉长的替代路径。 |
+| **解决方向** | `page_seq_roll_gesture_move` 起手时按 `edge` 分流：`edge == 0` ⇒ GROUP，`edge != 0` ⇒ 新的 `ROLL_G_GRESIZE`；预览与提交走 `seq_notes_resize_group(选中 key, delta, plen)`（delta = 列差，左缘取负），复用 `roll_apply` 的提交仪式；预览表对选中音改 `len`。若要对齐 Sloop Go 的「不越过下一个起音」钳位（`resizeDeltaBounds`），须先确认 `seq_notes_resize_group` 的钳位口径（现在只钳 1 ≤ len 且 start + len ≤ plen）。 |
+| **触发条件** | 用户反馈「选了几个音拉不长」；或 5D-1b 后续任务要求卷帘与 Sloop Go 的选择态手势逐项对齐（`docs/design/012-feature-parity-checklist.md` 的 Sequencer 条目收口）之前。 |
+| **参考** | `third_party/sloop-fm1-go/android/app/src/main/kotlin/com/sloop/go/ui/SequencerScreen.kt:1164-1268`、`device/NoteModel.kt:25-64`；`firmware/components/sloop_ui/src/page_seq_roll.c`（`page_seq_roll_gesture_move` / `roll_apply` / `roll_op_*`）、`seq_notes.h`（`seq_notes_resize_group`）；`scripts/seq-notes-test.sh`。 |
+| **登记** | 2026-12-05（5D-1b Task 6 评审） |
+
 ## DI-2: sdkconfig.defaults 变更不生效（旧生成物 sdkconfig 掩盖）
 
 | 项 | 内容 |
