@@ -730,7 +730,7 @@ static uint8_t seq_send_action(sloop_tap_result_t *out)
     }
     if ((sloop_ui_seq_draft_reload() & (1u << track)) != 0u) {
         seq_dialog_open(SEQ_DLG_KIND_RELOAD_SEND, track);
-        hint_store("DEVICE RELOADED SINCE THE DRAFT: SEND OVERWRITES IT", 1);
+        hint_store("FM-1 RELOADED: SEND WILL OVERWRITE", 1);
         if (out != NULL) out->d = 1; /* d = 1：弹的是重载确认 */
         return SEQ_BAR_OK;
     }

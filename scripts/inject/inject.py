@@ -12508,7 +12508,7 @@ def sync_live_mapping(s: Session) -> None:
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑩i UI seq")
         time.sleep(0.3) # 首拍 update 把页面的 Now/Late 镜像对齐真值（SEND 按钮随 Store 占位）
-        seq_tap(s, seq_bar_xy(True, SEQ_SEND), r'TAP .* page=20 -> SEQ send track=1 confirm hint="DEVICE RELOADED',
+        seq_tap(s, seq_bar_xy(True, SEQ_SEND), r'TAP .* page=20 -> SEQ send track=1 confirm hint="FM-1 RELOADED: SEND WILL OVERWRITE"',
                 "⑩i TAP SEND ⇒ 重载确认对话框（不发）")
         s.capture("reload-dialog")
         seq_tap(s, seq_dlg_xy(SEQ_DLG_CANCEL), r'TAP .* page=20 -> SEQ dialog cancel hint="STORE: DRAFT KEPT"',
@@ -16456,9 +16456,7 @@ def run_step_edit(s: Session) -> None:
                     f"⑥b SEND 后设备 == 草稿（FM1 TRACKSTEP 10 n={d['n']} note={d['note']}；步 4 n={d3['n']} note={d3['note']}）")
                 seq_notes_is(s, f"SEQ NOTES n=2 (3,1,{p1}) (9,1,{p0})", "⑥b SEND 后 SEQ NOTES == 设备")
                 # ⑥c 重载确认：SIMRELOAD（外源 RELOAD 钩子）⇒ 步数据区整轨重读、有草稿的轨置位 ⇒ SEND 要确认
-                # 提示邮箱是 SEQ_TEXT_LEN(48) 的缓冲：固件存下的就是这条被截断的 48 字节文本（屏幕与回显同源；seq ④ 的
-                # 对话框用前缀匹配）——这里按实际落下的整条比对，暴露截断本身
-                send_hint = "DEVICE RELOADED SINCE THE DRAFT: SEND OVERWRITE"
+                send_hint = "FM-1 RELOADED: SEND WILL OVERWRITE"
 
                 def loads() -> int:
                     s.cmd("SYNC STEPS")
