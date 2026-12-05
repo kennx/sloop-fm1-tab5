@@ -265,14 +265,15 @@ static void dispatch(const key_binding_t *b, bool down)
      * 松开是空操作。 */
     /* 步编辑对话框（5D-1b Task 8）开着：合成步对话框上基础层的演奏键 = 在该步切换这个音高（toggle，长度 1；
      * 音高 = 基音 + 偏移 + 八度×12，与 note-on 同一算式），**不发 NOTE_ON**——松开沿没置 s_note_on ⇒ act_note
-     * 空操作。放在模态闸之前；层键 / 方向键 / esc 照旧走下面的规则。 */
+     * 空操作。放在模态闸之前；层键 / 方向键 / esc 照旧走下面的规则，八度键（del·backspace）由模态闸放行。 */
     if (down && b->action == ACT_NOTE && b->layer == 0 && sloop_ui_seq_step_dialog_active()) {
         const int32_t pitch = (int32_t)INPUT_BASE_NOTE + b->param + (int32_t)s_oct * 12;
         if (pitch >= 0 && pitch <= (int32_t)INPUT_NOTE_MAX) sloop_ui_seq_step_note_toggle((uint8_t)pitch);
         return;
     }
+    /* 八度键放行（Task 8 裁决）：对话框里的实体琴键用来切音，八度要可调——del / backspace 不在吞掉之列。 */
     if (down && sloop_ui_seq_dialog_open() && b->action != ACT_LAYER && b->action != ACT_FOCUS_STEP &&
-        b->action != ACT_FILE_LOAD && b->action != ACT_PAGE_NEXT) {
+        b->action != ACT_FILE_LOAD && b->action != ACT_PAGE_NEXT && b->action != ACT_OCT_DOWN && b->action != ACT_OCT_UP) {
         if (b->action == ACT_PAGE_PLAY) sloop_ui_seq_dialog_cancel();
         return;
     }

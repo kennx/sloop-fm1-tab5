@@ -134,6 +134,9 @@
 static const uint8_t k_lvl_order[4] = {1, 2, 0, 3};
 static const uint8_t k_lvl_rank[4] = {2, 0, 1, 3};
 static const char *const k_lvl_name[4] = {"GHOST", "SOFT", "NORM", "HARD"};
+/* 力度码的名字（view.h：0 NORM / 1 GHOST / 2 SOFT / 3 HARD）——鼓步对话框的 LVL 芯片与提示按**码**取；上面的
+ * k_lvl_name 是长按拖动的档序表（k_lvl_order 的下标），两者下标含义不同。 */
+static const char *const k_lvl_code[4] = {"NORM", "GHOST", "SOFT", "HARD"};
 /* 鼓格写的结果码（页内提示与 sloop_tap_result_t.err 同值）：0 成功；1..7 = app_seq_status_t；
  * 9 执行端拒绝（没下发、本地也没写：设备快照不可用 / 入队或载荷池整组预检没过）；10 步数据不可读 */
 #define SEQ_ERR_REJECTED SLOOP_SEQ_ERR_REJECTED
@@ -1326,7 +1329,7 @@ static uint8_t seq_stepdlg_action(const seq_hit_t *h, sloop_tap_result_t *out)
         r.err = seq_lane_edit(step, lane, -1, lvl ? (int8_t)k : -1, lvl ? -1 : (int8_t)k, NULL, NULL);
         if (r.err == 0u) {
             r.v = k;
-            if (lvl) hint_cell(step, lane, k_lvl_name[k]);
+            if (lvl) hint_cell(step, lane, k_lvl_code[k]);
             else {
                 snprintf(text, sizeof(text), "STEP %u %s RAT x%u", (unsigned)step + 1u, sloop_ui_seq_lane_name(lane),
                          (unsigned)k + 1u);
@@ -1741,7 +1744,7 @@ static void sd_draw_drum(lv_layer_t *layer, int32_t cx, int32_t cy)
         seq_draw_text(layer, SEQ_FONT_BAR, cx + 264, ry, 44, SEQ_SD_DRUM_ROW_HGT, UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT, "LVL");
         for (int k = 0; k < 4; k++) {
             sd_rect(SLOOP_SEQ_SD_DRUM_LVL, lane * 4 + k, &x, &y, &w, &h);
-            sd_chip(layer, cx + x, cy + y, w, h, k_lvl_name[k], on && seq_get2(s->drum.lvl, (uint8_t)lane) == (uint8_t)k, on);
+            sd_chip(layer, cx + x, cy + y, w, h, k_lvl_code[k], on && seq_get2(s->drum.lvl, (uint8_t)lane) == (uint8_t)k, on);
         }
         seq_draw_text(layer, SEQ_FONT_BAR, cx + 700, ry, 44, SEQ_SD_DRUM_ROW_HGT, UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT, "RAT");
         for (int k = 0; k < 4; k++) {
