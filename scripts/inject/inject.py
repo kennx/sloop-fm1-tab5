@@ -16086,7 +16086,7 @@ def run_step_edit(s: Session) -> None:
         pattern_clear(s, SEQ_TRACK, "② 清轨 0（LEN 8 的末步音不进 LEN 32 段）")
         seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 32, "② 轨 0 LEN 32")
         time.sleep(UI_TICK_S * 3)
-        max_sx = SEQ_LANE_W + 32 * SEQ_CW - 1280      # 网格宽 = 键列 + 列数×格宽（> 页宽）；滚量上限 = 网格宽 − 页宽
+        max_sx = SEQ_LANE_W + 32 * SEQ_CW - UI_INJECT_W   # 网格宽 = 键列 + 列数×格宽（> 页宽）；滚量上限 = 网格宽 − 页宽
         ui_scroll(s, 4000, R["sy"], "② LEN 32：UI SCROLL 横向到头")
         R = ui_roll(s)
         (s.ok if R["sx"] == max_sx else s.fail)(f"② LEN 32：横滚上限 {R['sx']}（期望 键列 64 + 32×64 − 页宽 1280 = {max_sx}）")
