@@ -8858,12 +8858,14 @@ def run_synth(s: Session) -> None:
     # ---------- ①b 键盘八度移转（DI-53；轨 0 = SAMPLE，USR1 已上传）----------
     s.ser.note("①b 八度移转：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3 不回绕 / 按住中换八度不留挂音 / "
                "FX 层透明 / 卷帘键列括号随八度移动 + 状态行 OCT")
-    # 入口八度未知（RAM 态：上一轮中途退出可能非 0）：两键同按 = 复位 0
-    s.cmd(f"KEY 0x{KEY_DEL:02X} down")
-    s.expect(rf"^KEY 0x{KEY_DEL:02X} down del elapsed_us=\d+ oct=-?\d+\r?$", "①b 归一：del 按下（读入口八度）")
+    # 入口八度未知（RAM 态：上一轮中途退出可能非 0）：先由一次无动作的松开沿读出，再两键同按 = 复位 0
+    s.cmd(f"KEY 0x{KEY_BSP:02X} up")
+    s.expect(rf"^KEY 0x{KEY_BSP:02X} up backspace elapsed_us=\d+ oct=-?\d+\r?$", "①b 入口：未按下的 backspace 松开（无动作）")
     entry_oct = int(re.search(r"oct=(-?\d+)", s.last).group(1))
     if entry_oct != 0:
         s.ser.note(f"①b 入口八度 {entry_oct:+d}（非 0）：两键同按归零后继续")
+    s.cmd(f"KEY 0x{KEY_DEL:02X} down")
+    s.expect(rf"^KEY 0x{KEY_DEL:02X} down del elapsed_us=\d+ oct=-?\d+\r?$", "①b 归一：del 按下")
     oct_edge(s, KEY_BSP, True, 0, "①b 归一：del + backspace 同按 ⇒ oct=0")
     oct_edge(s, KEY_DEL, False, 0, "①b 归一：del 松开 ⇒ 仍 0")
     oct_edge(s, KEY_BSP, False, 0, "①b 归一：backspace 松开 ⇒ 仍 0")
@@ -8893,8 +8895,8 @@ def run_synth(s: Session) -> None:
     oct_tap(s, KEY_DEL, -3, "①b −3 再 del")
     oct_note(s, OCT_KEY_Z, 12, "①b −3：z ⇒ 音高 12（下钳位，不回绕）", sound=False)
     oct_note(s, OCT_KEY_I, 36, "①b −3：i ⇒ 音高 36", sound=False)
-    for n, want in enumerate((0, 1, 2, 3, 3, 3), 1):
-        oct_tap(s, KEY_BSP, want, f"①b backspace ×{n}（回到 0 → +3 → 上钳位）")
+    for n, want in enumerate((-2, -1, 0, 1, 2, 3, 3), 1):
+        oct_tap(s, KEY_BSP, want, f"①b backspace ×{n}（−3 → +3 → 上钳位）")
     oct_note(s, OCT_KEY_I, 108, "①b +3：i ⇒ 音高 108（上钳位，不回绕）", sound=False)
     oct_note(s, OCT_KEY_Z, 84, "①b +3：z ⇒ 音高 84", sound=False)
 
@@ -8922,7 +8924,7 @@ def run_synth(s: Session) -> None:
     s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 0, "①b Sym 松开：layer_held=0")
     oct_tap(s, KEY_BSP, 2, "①b FX 层之后 backspace")
     oct_tap(s, KEY_DEL, 1, "①b FX 层之后 del ×1")
-    oct_tap(s, KEY_DEL, 0, "①b FX 层之后 del ×2 ⇒ 0")
+    oct_tap(s, KEY_DEL, 0, "①b FX 层之后 del ×2")
 
     # Sequencer 卷帘：键列音域括号随八度移动（像素），状态行八度 ≠ 0 时多一段 OCT（右贴文本向左长）
     s.cmd("UI seq")
