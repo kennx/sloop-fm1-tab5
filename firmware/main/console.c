@@ -2476,6 +2476,39 @@ static int ui_command(int argc, char **argv)
                (unsigned)w.window_start, (unsigned)w.window_len);
         return 0;
     }
+    if (argc >= 2 && argc <= 4 && strcasecmp(argv[1], "stepdlg") == 0) {
+        /* UI STEPDLG [open [step=0..63] | close]：Sequencer 页的步编辑对话框（5D-1b Task 8）。无参只读打印当前状态；
+         * open = 打开**选中轨**的光标步（给 step = 该步，0 起、须 < LEN），与第二行 `STEP n` 按钮同一入口
+         * （步数据不可读 / 已有别的对话框 / 不在 SEQ 页 ⇒ 回 closed、退出码 1）；close = esc 的同一动作函数
+         * （锁选择器 ⇒ 回步对话框）。回显 `UI STEPDLG <kind> step=<1 起>`（kind = closed / step_synth / step_drum /
+         * lock_pick；草稿对话框开着 = send_all / discard / cancel）。打开后的压暗 / 滚动锁由下一拍 update 落地。 */
+        const char *kind;
+        uint8_t step;
+        int rc = 0;
+        if (argc >= 3) {
+            if (strcasecmp(argv[2], "open") == 0) {
+                step = SLOOP_SEQ_STEP_CURSOR; /* 不给 step = 页内光标步 */
+                if (argc == 4) {
+                    uint32_t v;
+                    if (!eng_uint(argv[3], 63, &v)) {
+                        printf("UI ERR step\n");
+                        return 1;
+                    }
+                    step = (uint8_t)v;
+                }
+                if (!sloop_ui_seq_step_dialog_open(step)) rc = 1;
+            } else if (argc == 3 && strcasecmp(argv[2], "close") == 0) {
+                if (sloop_ui_seq_step_dialog_active()) sloop_ui_seq_dialog_cancel();
+                else rc = 1; /* 没有步对话框可关（草稿对话框不由这里关）*/
+            } else {
+                printf("用法: UI STEPDLG [open [step=0..63] | close]（Sequencer 页的步编辑对话框；无参打印当前状态）\n");
+                return 1;
+            }
+        }
+        sloop_ui_seq_step_dialog_state(&kind, &step);
+        printf("UI STEPDLG %s step=%u\n", kind, (unsigned)step + 1u);
+        return rc;
+    }
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "lane") == 0) {
         /* UI LANE [<n>]：Sequencer 页选中的鼓 lane（页内局部态，0..15；无参打印当前值；5D-1b 起
          * 原 STEP 页的选中 lane 由 Sequencer 页承接）。与网格光标（键盘 ↑/↓、点格 / 点 lane 名）、
@@ -2839,7 +2872,8 @@ static int ui_command(int argc, char **argv)
     }
     printf("用法: UI <play|mixer|seq|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
            "UI MIXER LEVEL <track=0..3> | "
-           "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
+           "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI STEPDLG [open [step] | close]（步编辑对话框） | "
+           "UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
            "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]] | "
@@ -3474,6 +3508,8 @@ static int tap_command(int argc, char **argv)
             case SLOOP_SEQ_BTN_TIE: snprintf(what, sizeof(what), "SEQ tool tie %s", r.b ? "on" : "off"); break;
             case SLOOP_SEQ_BTN_RH_DOWN:
             case SLOOP_SEQ_BTN_RH_UP: snprintf(what, sizeof(what), "SEQ tool rh %u", (unsigned)r.b); break;
+            /* 第二行 `STEP n`（5D-1b Task 8）：b = 打开的步对话框步（1 起）；没开成 = ERR disabled（步数据不可读）*/
+            case SLOOP_SEQ_BTN_STEP: snprintf(what, sizeof(what), "SEQ step button step=%u", (unsigned)r.b + 1u); break;
             default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
             }
         }
@@ -3523,6 +3559,21 @@ static int tap_command(int argc, char **argv)
         /* SEQUENCER 页卷帘的粘性键列：note = 该行音高（落页内音高光标，不写步） */
         printf("TAP %ld,%ld page=%u -> SEQ keys note=%u\n", x, y, page, (unsigned)r.a);
         break;
+    case SLOOP_TAP_SEQ_STEPDLG: {
+        /* Sequencer 页的步编辑对话框（5D-1b Task 8）：控件 / 步（1 起）/ 按控件的值由 sloop_ui_seq_stepdlg_desc
+         * 给出（与动作同一处）；err ≠ 0 追加 ERR 令牌；禁用态控件 = `ignored (disabled)`（没发命令）；
+         * 提示与屏幕同源。 */
+        char what[96];
+        const char *hint = sloop_ui_seq_hint_text(NULL);
+        const char *tok = r.err == SLOOP_SEQ_ERR_REJECTED ? "rejected"
+                          : r.err == SLOOP_SEQ_ERR_UNAVAILABLE ? "unavailable"
+                          : r.err == SLOOP_SEQ_ERR_MAX4 ? "max4" : r.err != 0u ? seq_status_token(r.err) : NULL;
+        printf("TAP %ld,%ld page=%u -> %s", x, y, page, sloop_ui_seq_stepdlg_desc(&r, what, sizeof what));
+        if (tok != NULL) printf(" ERR %s", tok);
+        if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
+        break;
+    }
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
         break;
