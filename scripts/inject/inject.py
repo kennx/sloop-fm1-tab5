@@ -15229,7 +15229,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑩a 锁选择器开着：合成卡片被盖住（A 行 ACCENT 原位是选择器的面板底）",
                 sd_rect_xy(SD_ACCENT)[0] - 40, sd_rect_xy(SD_ACCENT)[1], C_PANEL)
         s.cmd("PARAM 1")
-        atk = s.snap_int(r" value=(\d+) applied=\d+")
+        atk = s.snap_int(r"^PARAM track=0 id=1 value=(-?\d+) ")  # 只读形态：不带 applied
         sd_tap(s, sd_pick_xy(1), rf"lock step={s10 + 1} param=1 value={atk}", "⑩a 选 ATK ⇒ 以当前值加锁", "LOCKED ATK")
         ui_stepdlg(s, "step_synth", s10, "⑩a 选完回步对话框")
         cnt, lk = seq_locks(s, SEQ_TRACK)
