@@ -1164,6 +1164,12 @@ static uint8_t seq_stepdlg_action(const seq_hit_t *h, sloop_tap_result_t *out)
     char text[SEQ_TEXT_LEN], label[16];
     edit_cmd_t cmd = {0};
 
+    if (track != sloop_ui_selected_track()) {
+        r.err = SEQ_ERR_UNAVAILABLE; /* 起手后换轨：旧对话框的任何控件都不得写新轨 */
+        if (out != NULL) *out = r;
+        return r.err;
+    }
+
     switch (h->btn) {
     case SLOOP_SEQ_SD_CLOSE: s_dialog = SEQ_DLG_CLOSED; break;
     case SLOOP_SEQ_SD_PREV:
@@ -1521,14 +1527,14 @@ static void gesture_move(void)
 
 /* 松手 / 丢失按压：结束手势、把横滚还给容器。moved / used 留给紧随的点击事件（拖过的松手 s_g_moved 为真 ⇒
  * 不算点击；长按框选 s_g_used 为真 ⇒ 同）。卷帘的拖动在这里提交（commit；丢失按压只取消）——未起手的按压
- * 仍是点击，交给紧随的 CLICKED。 */
+ * 仍是点击，交给紧随的 CLICKED。换轨后的松手只取消，不提交到当前轨。 */
 static void gesture_end(bool commit)
 {
     if (s_g_kind != SEQ_G_NONE) {
         s_g_kind = SEQ_G_NONE;
         if (s_grid != NULL) lv_obj_invalidate(s_grid);
     }
-    if (!s_key.drum) page_seq_roll_gesture_end(commit);
+    if (!s_key.drum) page_seq_roll_gesture_end(commit && s_g_track == sloop_ui_selected_track());
     s_g_hold = false;
     if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
     s_g_active = false;
@@ -1546,8 +1552,8 @@ static void gesture_click(void)
     if (!click) return;
     if (h.kind == SEQ_HIT_DIALOG) {
         (void)seq_dialog_choose(h.btn, NULL); /* 模态：对话框开着时网格只把点击交给它 */
-    } else if (h.kind == SEQ_HIT_STEPDLG) {
-        (void)seq_stepdlg_action(&h, NULL); /* 步编辑对话框：卡片上的控件（按按下点命中）*/
+    } else if (h.kind == SEQ_HIT_STEPDLG && s_g_track == sloop_ui_selected_track()) {
+        (void)seq_stepdlg_action(&h, NULL); /* 步编辑对话框：按按下点命中；换轨后的松手不再派发 */
     } else if (h.kind == SEQ_HIT_HEADER) seq_select_step(h.step);
     else if (h.kind == SEQ_HIT_KEYS) page_seq_roll_pitch_set(h.pitch);
     else if (h.kind == SEQ_HIT_CELL && s_key.drum && s_g_track == sloop_ui_selected_track())
