@@ -58,54 +58,15 @@ bash scripts/inject/synth.sh         # exit 0
 bash scripts/inject/seq.sh           # KEY 回显格式回归，exit 0
 ```
 
-## 步编辑对话框（Task 8；未完成设备门禁）
+## 步编辑对话框（Task 8）
 
-来源：`bash scripts/inject/seq.sh` 的 ⑩a 段（运行 `inject-seq-20261205-205932.log`，到锁选择器截屏为止的 ⑩a 断言全部 PASS，
-随后因脚本读 `PARAM 1` 的回显形态写错而中断——已修，见提交 `test(scripts): ⑩a 的只读 PARAM 回显没有 applied 字段`）。
-**`stepdlg-synth` / `stepdlg-drum` 两帧尚未在场景里产出**（中断点在它们之前）；三次运行里只有这一次走到 ⑩，
-另两次分别停在脚本缺陷（`SEQ_TOOL_W` 缺第 8 项）与 ⑨ 段的 FM-1 请求超时（同一 boot 第三次运行）。⇒ **⑩b（COMPANION）
-与 ⑩a 的后半段在设备上尚未验证**，`seq.sh` ×2 未通过。
+来源：`bash scripts/inject/seq.sh` 的 ⑩ 段，每次硬复位后各跑一遍、共两遍 exit 0（见 `docs/dev/verification-log.md`
+的 Task 8 行：PASS 数与 transcript）。SHA256 见 `SHA256SUMS`。**视觉结论：未目检**（实现会话没有读图能力），只有脚本
+的像素探针（ACCENT 选中 / C4 键轨色 / C#4 黑键底 / 卡片面板底 / 锁行 × / 鼓步 ON·SOFT 选中 / BELL 行 / 锁选择器
+标题与首条 / 选择器盖住合成卡片）。
 
 | 文件 | 应看到 | 目检要点 |
 |---|---|---|
-| `inject-seq-20261205-205932-stepdlg-lockpick.png` | 合成步对话框（步 5：`STEP 5` 标题、LENGTH 1、ACCENT 选中、NUDGE 0、FILL ALWAYS、钢琴 C3..B4）之上盖着锁选择器卡片：`LOCK PARAM` 标题、右对齐说明、3 列 × 14 行的「参数名 值」，ATK 一行强调色（该步已锁） | 卡片落在视口内（上下各留 30）、底下的整页压暗、控制条第二行右侧的提示仍可读、选择器不超出合成卡片 |
-
-## 键盘八度移转：评审修复（Task 7 复审）
-
-固件 `a78ef13`（设备所烧）+ 脚本 `18e28d7`，在 `dd304c3`（含 Task 8）之上；硬复位（`esptool … flash_id` + 35 s）
-后烧录再跑。**视觉结论：未目检**（无读图能力，只有脚本像素探针）。
-
-- `task-7-rev-synth.log` + `task-7-rev-synth-stdout.txt`：`bash scripts/inject/synth.sh` **951 PASS / 0 FAIL / 0 WARN**、
-  rc 0、`LIVEHASH 入口 D30D28C6 == 出口 D30D28C6`。
-- `task-7-rev-synth-oct-{0,m2,p2}.png`：同上一节三张（括号与状态行），这一轮重拍。
-- `task-7-rev-synth-oct-drum0.png` / `-drum-p2.png`：**鼓轨**页 oct 0 / +2——状态行墨迹左缘 1055 → 987
-  （` | OCT +2`），键列不画括号。
-- 挂音子步改在低八度（评审 Important 1），transcript 节选（原始回显；两条 `ENG SNAP` 请求行略）：
-
-```
-KEY 0x42 down z elapsed_us=142 oct=-3
-STATE SNAP … last_note=12 …
-KEY 0x2D down
-KEY 0x2D down backspace elapsed_us=19 oct=-2
-KEY 0x2D up
-KEY 0x2D up backspace elapsed_us=19 oct=-2
-ENG SNAP trk k=0 … voices=1
-KEY 0x42 up
-KEY 0x42 up z elapsed_us=76 oct=-2
-ENG SNAP trk k=0 … voices=0
-ENG SNAP trk k=0 … voices=0
-KEY 0x2D down
-KEY 0x2D down backspace elapsed_us=27 oct=-1
-KEY 0x2D up
-KEY 0x2D up backspace elapsed_us=19 oct=-1
-KEY 0x2D down
-KEY 0x2D down backspace elapsed_us=19 oct=0
-KEY 0x2D up
-```
-
-- `task-7-rev-seq-task8-seg10-fail.log` + `-stdout.txt`：`bash scripts/inject/seq.sh` **1090 PASS / 11 FAIL**、rc 1、
-  LIVEHASH 入口==出口。11 条全在 Task 8 的 ⑩a 后半 / ⑩b：① `SEQ NOTES` 期望按加入顺序 `(48)(60)(64)`，设备按
-  音高序回 `(60)(64)(48)`；② `KEY 0x2D down … oct=0`——步编辑对话框开着时八度键被模态闸吞掉（Task 7 的既有
-  行为，Task 8 的脚本期望它照常生效）；③ ACCENT 芯片选中的像素探针 `(512,258)` 实测 `UI_PANEL_HI`；
-  ④ ⑩b（COMPANION）鼓步对话框 / 锁表满 / FM1 DRUMSTEP。`dispatch` 的放行名单在 `dd304c3` 与本次修复之后
-  逐字相同（`git diff dd304c3 HEAD -- …/input.c` 只改了 `act_octave` 与 panic）。
+| `inject-seq-20261205-223834-stepdlg-synth.png` | 合成步对话框（步 5：`STEP 5` 标题 + `<` `>` `X`；LENGTH 1；ACCENT 选中；NUDGE 0；FILL ALWAYS 选中；钢琴 C3..B4，C4 轨色；`LOCKS` + `+ LOCK`），整页压暗，控制条第二行右侧提示 `ACCENT ON` | 卡片落在视口内（上下各留 30）、芯片里的字**靠上**（`seq_draw_text` 的既有行为：16pt 字形占 32px 芯片的上 ~14 行，下半空）——是否接受或改为垂直居中，由目检决定 |
+| `inject-seq-20261205-223834-stepdlg-lockpick.png` | 合成卡片之上盖着锁选择器：`LOCK PARAM` 标题、右对齐说明、3 列 × 14 行「参数名 值」，ATK 一行强调色（该步已锁） | 选择器不超出合成卡片、底下的合成卡片被盖住 |
+| `inject-seq-20261205-223834-stepdlg-drum.png` | 鼓步对话框（步 5）：16 行 lane × `ON` / `NORM GHOST SOFT HARD` / `x1..x4`，KICK 行 ON 与 SOFT 选中 | 第 16 行（BELL）在卡片内；未开 lane 的 LVL / RAT 是暗字 |
