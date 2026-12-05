@@ -10,6 +10,22 @@
  *  - CMD_LOCK_FOCUS：联动下 state_apply 把焦点轨 / 聚焦步 / last_param 展开进命令（a=轨 b=绝对步 n=param，
  *    v=1 加锁 / 0 解锁，见 sloop_state.h）；加锁的值取设备快照里**该轨**该参数的现值（上游 LOCK 旋钮从现值起），
  *    解锁不看锁表直接发删锁（设备对不存在的锁回 rc 0 / has 0）⇒ 联动下没有「NO LOCK」这个结果。
+ *
+ * 5D-1b Task 5 的联动映射（ADR-014 附录 A.9；字节依据 third_party/sloop-fm1/web/EDITOR_PROTOCOL.md「v12: LIVE」
+ * 与上游 firmware/src/editor_live.c、ui_layers.c layer_key 的 LY_SONG / LY_MIX 分支）：
+ *  - 层键一律 LIVE op 2「layer, 白键 0..15, down 1 / up 0」，白键号 = 协议键号 − 1；按下 + 松开两条一组、NO_RETRY
+ *    （协议：切换型请求超时不重发）。section A..D：LOAD / REQUEST = SAVE 层键 1..4 = 白键 0..3（播放中 = 下一小节、停止 = 立即
+ *    装载，与本地 REQUEST / LOAD 的分工同义）、STORE = 键 5..8 = 白键 4..7。**设备上 STORE 到已用过的 section 只武装**
+ *    （上游 ui_layers.c：`AGAIN: B`，3 s 内再按一次才存）——一个命令 = 面板上按一次；已用槽要真正存入须在 3 s 内
+ *    再发一次。武装态不在 LIVE 状态的 50 字节里，Tab5 侧无从得知，ADR-014 附录 A.9 记为已知差异。
+ *    SECTION_ERASE 协议没有等价动作 ⇒ 不翻译（拒绝）；
+ *  - SONG / LOOP 模式 = SAVE 层键 13、SONG REC = 键 14（都是翻转键）；REC = LIVE op 4；FILL = GLO 层键 9 按住
+ *    （a = 保持电平，按下 / 松开各一条）、键 10 = 下一小节（b = 1 的脉冲；键 10 松开在设备上是空操作，不发）；
+ *  - pattern：ROTATE / LENGTH = LIVE op 8 tool 0 / 1，一条、方向取 arg 的符号；TRANSPOSE = tool 2，|arg| 条每半音
+ *    一条（Sloop Go 同此）；UNDO / REDO = LIVE op 5。全部 NO_RETRY；op 8 每条各是一次撤销，设备随后推自源 RELOAD
+ *    ⇒ 执行端入队成功后 fm1_state_task_mark_self_reload()。CLEAR 仍由执行端用步数据另建空步写；
+ *  - chain：LIVE op 9「n, n × section」（参数最多 9 个 ⇒ 载荷，fm1_sync_chain_xlate）；CHAIN_BEGIN / CANCEL 只动
+ *    本地态、不发请求；CHAIN_COMMIT n = 0 亦然（fm1_sync_accepted_silent）。
  */
 #include "fm1_sync.h"
 
@@ -19,7 +35,18 @@
 #define FM1_SYNC_G_ENGSEL 20u
 #define FM1_SYNC_BPM_MIN 40
 #define FM1_SYNC_BPM_MAX 240
+#define FM1_SYNC_SECTIONS 4u
 #define FM1_SYNC_LIVE_PLAY 1u /* LIVE op 1：0 stop / 1 play / 2 同面板 PLAY 键 */
+#define FM1_SYNC_LIVE_REC 4u
+#define FM1_SYNC_LIVE_UNDO 5u
+#define FM1_SYNC_LIVE_PATTERN 8u
+#define FM1_SYNC_LIVE_CHAIN 9u
+#define FM1_SYNC_LAYER_GLO 6u /* LIVE op 2 的层号（ui_layers.c LY_SCALE=5 SEL / LY_MIX=6 GLO / LY_SONG=7 SAVE）*/
+#define FM1_SYNC_LAYER_SAVE 7u
+#define FM1_SYNC_SAVE_KEY_LOOP_SONG 12u /* SAVE 层白键 0..15：0..3 = A..D、4..7 = 存入、12 loop / song、13 SONG REC */
+#define FM1_SYNC_SAVE_KEY_SONG_REC 13u
+#define FM1_SYNC_GLO_KEY_FILL_HELD 8u /* GLO 层白键：8 fill while held、9 fill the next bar */
+#define FM1_SYNC_GLO_KEY_FILL_NEXT 9u
 
 static bool track_ok(uint32_t track)
 {
@@ -37,6 +64,16 @@ static size_t one(sync_req_t out[], size_t cap, uint8_t kind, uint8_t scope, uin
     if (cap == 0) return 0;
     out[0] = (sync_req_t){.kind = kind, .scope = scope, .id = id, .value = value, .flags = flags};
     return 1;
+}
+
+/* 一个层键 = 按下 + 松开两条（NO_RETRY；协议：切换型请求超时不重发）。放不下一对 ⇒ 0 */
+static size_t layer_key(sync_req_t out[], size_t cap, uint8_t layer, uint8_t key)
+{
+    if (cap < 2) return 0;
+    out[0] = (sync_req_t){.kind = SYNC_REQ_LIVE, .scope = layer, .id = key, .value = 1, .flags = SYNC_REQ_NO_RETRY};
+    out[1] = out[0];
+    out[1].value = 0;
+    return 2;
 }
 
 size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t out[], size_t cap)
@@ -136,9 +173,88 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
         if (one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_PLAY, 1, 0, SYNC_REQ_NO_RETRY) == 0) return 0;
         out[0].arg[0] = cmd->type == CMD_PLAY ? 1u : cmd->type == CMD_STOP ? 0u : 2u;
         return 1;
-    default:
+    case CMD_SECTION_LOAD:
+    case CMD_SECTION_REQUEST:
+        if (cmd->a >= FM1_SYNC_SECTIONS) return 0;
+        return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, (uint8_t)cmd->a); /* 协议键 1..4 = 白键 0..3 */
+    case CMD_SECTION_STORE:
+        if (cmd->a >= FM1_SYNC_SECTIONS) return 0;
+        return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, (uint8_t)(4u + cmd->a)); /* 协议键 5..8 = 白键 4..7 */
+    case CMD_SONG_MODE: /* 与设备现行模式相同 ⇒ 不出请求（执行端先问 fm1_sync_accepted_silent；这里再挡一次：键 13 是翻转键）*/
+        if (cmd->a > 1u || fm1_sync_accepted_silent(cmd, snap)) return 0;
+        return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, FM1_SYNC_SAVE_KEY_LOOP_SONG);
+    case CMD_SONG_REC:
+        return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, FM1_SYNC_SAVE_KEY_SONG_REC);
+    case CMD_REC_TOGGLE:
+        return one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_REC, 0, 0, SYNC_REQ_NO_RETRY);
+    case CMD_FILL_CONTROL:
+        if (cmd->b > 1u || cmd->a > 1u) return 0;
+        if (cmd->b != 0u) return one(out, cap, SYNC_REQ_LIVE, FM1_SYNC_LAYER_GLO, FM1_SYNC_GLO_KEY_FILL_NEXT, 1,
+                                    SYNC_REQ_NO_RETRY);
+        return one(out, cap, SYNC_REQ_LIVE, FM1_SYNC_LAYER_GLO, FM1_SYNC_GLO_KEY_FILL_HELD, (int16_t)cmd->a,
+                   SYNC_REQ_NO_RETRY);
+    case CMD_PATTERN: {
+        const int16_t arg = (int16_t)cmd->v;
+        size_t n, i;
+
+        if ((int32_t)cmd->b < SEQ_PATTERN_ROTATE || (int32_t)cmd->b > SEQ_PATTERN_REDO) return 0;
+        if (cmd->b == SEQ_PATTERN_UNDO || cmd->b == SEQ_PATTERN_REDO) {
+            if (one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_UNDO, 1, 0, SYNC_REQ_NO_RETRY) == 0) return 0;
+            out[0].arg[0] = cmd->b == SEQ_PATTERN_REDO;
+            return 1;
+        }
+        /* CLEAR：执行端用步数据另建空步写（fm1_sync_clear_requests），这里不出请求 */
+        if (cmd->b == SEQ_PATTERN_CLEAR || !track_ok(cmd->a) || arg == 0) return 0;
+        if (cmd->b == SEQ_PATTERN_TRANSPOSE) {
+            if (cmd->a == FM1_STATE_TRK_DRUM) return 0; /* 鼓轨没有音高（本地同拒）*/
+            n = (size_t)(arg < 0 ? -arg : arg); /* 每半音一条（Sloop Go 同此）*/
+        } else {
+            n = 1; /* ROTATE / LENGTH：一步一条，方向 = arg 的符号 */
+        }
+        if (n > cap) return 0;
+        for (i = 0; i < n; i++) {
+            out[i] = (sync_req_t){.kind = SYNC_REQ_LIVE_OP, .scope = FM1_SYNC_LIVE_PATTERN, .id = 3,
+                                  .flags = SYNC_REQ_NO_RETRY};
+            out[i].arg[0] = (uint8_t)cmd->a;
+            out[i].arg[1] = cmd->b == SEQ_PATTERN_ROTATE ? 0u : cmd->b == SEQ_PATTERN_LENGTH ? 1u : 2u;
+            out[i].arg[2] = arg > 0;
+        }
+        return n;
+    }
+    default: /* SECTION_ERASE（协议无等价动作）、CHAIN_BEGIN / CANCEL / COMMIT（本地态 / fm1_sync_chain_xlate）… */
         return 0;
     }
+}
+
+bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap)
+{
+    if (cmd == NULL || snap == NULL) return false;
+    switch (cmd->type) {
+    case CMD_CHAIN_BEGIN: return cmd->a < FM1_SYNC_SECTIONS;
+    case CMD_CHAIN_CANCEL: return true;
+    case CMD_CHAIN_COMMIT: return cmd->n == 0u; /* 清 chain、保留已排队的 section：设备上就是「不建 chain」*/
+    case CMD_SONG_MODE:
+        return cmd->a <= 1u && (((snap->live.flags & EDP_LIVE_F_SONG_MODE) != 0u) == (cmd->a != 0u));
+    default: return false;
+    }
+}
+
+bool fm1_sync_chain_xlate(const edit_cmd_t *cmd, sync_req_t *out, uint8_t args[FM1_SYNC_CHAIN_ARGS_MAX])
+{
+    if (cmd == NULL || out == NULL || args == NULL || cmd->type != CMD_CHAIN_COMMIT || cmd->n == 0u ||
+        cmd->n > FM1_SYNC_CHAIN_MAX || cmd->p == NULL) {
+        return false;
+    }
+    const uint8_t *scenes = cmd->p;
+
+    args[0] = (uint8_t)cmd->n;
+    for (unsigned i = 0; i < cmd->n; i++) {
+        if (scenes[i] > 3u) return false; /* 任一 section 非法：整份不建（本地 COMMIT 同为原子拒绝）*/
+        args[1u + i] = scenes[i];
+    }
+    *out = (sync_req_t){.kind = SYNC_REQ_LIVE_OP, .scope = FM1_SYNC_LIVE_CHAIN, .id = 0,
+                        .value = (int16_t)(1u + cmd->n), .flags = SYNC_REQ_NO_RETRY, .payload = args};
+    return true; /* 参数 = 1 + n 个，放不进 arg[3] ⇒ 载荷（id = 0、value = 参数个数；入队即拷进块池）*/
 }
 
 static void write_begin(fm1_state_t *snap)

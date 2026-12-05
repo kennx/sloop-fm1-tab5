@@ -25,8 +25,23 @@ extern "C" {
  * 联动下由 state_apply 把焦点展开进命令）、LOCK_SET / DEL / LOCK_FOCUS（见 fm1_sync.c 文件头）、PLAY / STOP /
  * PLAY_BUTTON（LIVE op 1：PLAY = 1、STOP = 0、PLAY_BUTTON 按下 = 2「同面板 PLAY 键」；松开沿由执行端直接
  * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate，
- * 整步写（STEP_WRITE）走 fm1_sync_step_write_requests。 */
+ * 整步写（STEP_WRITE）走 fm1_sync_step_write_requests。
+ * 5D-1b Task 5：section / song / REC / FILL / pattern 在这里翻译（按下 + 松开两条、TRANSPOSE 每半音一条）；chain 走
+ * fm1_sync_chain_xlate，本地态与同模式 SONG_MODE 走 fm1_sync_accepted_silent。 */
 size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t out[], size_t cap);
+/* ---- 5D-1b Task 5：transport / section / chain / song / pattern（ADR-014 附录 A.9；语义与依据见 fm1_sync.c 文件头）---- */
+#define FM1_SYNC_CHAIN_MAX 8u       /* 上游 CHAIN_MAX：chain 的 section 数上限 */
+#define FM1_SYNC_CHAIN_ARGS_MAX 9u  /* LIVE op 9 的参数：n + n × section */
+
+/* 受理但**不发请求**的命令（执行端在 fm1_sync_xlate 之前先问；回 true 即已应用）：CHAIN_BEGIN / CHAIN_CANCEL 只动
+ * 本地态；CHAIN_COMMIT n = 0（取消 chain）同理；CMD_SONG_MODE 的请求模式 = 设备现行模式（LIVE 状态位 2）⇒ 无操作
+ * ——键 13 是翻转键，发出去反而切错。 */
+bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap);
+/* CMD_CHAIN_COMMIT ⇒ LIVE op 9「n, n × section 0..3」（n = 1..8；只建 chain 的那一次，n = 0 见上）。参数最多 9 个、
+ * 放不进 sync_req_t 的 arg[3] ⇒ 放进调用方的 args[FM1_SYNC_CHAIN_ARGS_MAX]，请求带载荷（kind LIVE_OP、scope 9、
+ * id = 0、value = 参数个数、NO_RETRY）。cmd 不是 COMMIT、n == 0 / > 8、p 为空、任一 section > 3 ⇒ false、不写。 */
+bool fm1_sync_chain_xlate(const edit_cmd_t *cmd, sync_req_t *out, uint8_t args[FM1_SYNC_CHAIN_ARGS_MAX]);
+
 /* 入队成功后同步更新设备快照；设备 push / 重载的真值随后覆盖。引擎/预置只更新选择字段并置
  * need_reload，不伪造整份新参数集。调用方负责用 fm1_state_task 的互斥发布这次更新。 */
 void fm1_sync_optimistic(fm1_state_t *snap, const edit_cmd_t *cmd);
