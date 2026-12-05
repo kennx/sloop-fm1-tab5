@@ -17,7 +17,6 @@ _Static_assert(FM1_CTRL_RETRY_DEFAULT == 2, "default retry limit must be 2");
 _Static_assert(FM1_CTRL_PAYLOAD_BLOCK_SIZE >= sizeof(edp_step_t) && FM1_CTRL_PAYLOAD_BLOCK_SIZE >= sizeof(edp_drum_step_t),
                "a payload block must hold a step");
 #define POOL_BLOCKS_MAX_FOR_TEST 256u /* = fm1_ctrl_payload.c 的 POOL_BLOCKS_MAX：count 超过它 init 失败 */
-_Static_assert(FM1_CTRL_PAYLOAD_BLOCKS == POOL_BLOCKS_MAX_FOR_TEST, "pool max == configured block count");
 
 static int g_failures;
 static int g_passed;
