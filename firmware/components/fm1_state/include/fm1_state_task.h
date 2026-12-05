@@ -98,8 +98,8 @@ void fm1_state_task_drafts_discard(void);               /* 丢弃全部草稿并
  * 给那一条轨置位。SEND 成功（draft_drop）/ drafts_discard / draft_discard 把草稿连同标记清掉。页面经 view.c 读掩码。 */
 uint8_t fm1_state_task_draft_reload_mask(void);         /* 位 t = 轨 t 有草稿且基底已变 */
 void fm1_state_task_draft_mark_stale(uint8_t track);    /* op 8 作用在 track 上：有草稿才置位 */
-/* 重载确认对话框的 DISCARD：只丢这一轨的草稿（留在 Late）。**与 drafts_discard 不同**：不置 s_trig.full——步数据区
- * 在草稿期间忽略过这一轨的 STEP_CHANGED push，这里不做整轨重读对齐（下一条 push / RELOAD / 对账自然对齐）。 */
+/* 重载确认对话框的 DISCARD：只丢这一轨的草稿（留在 Late）；与 drafts_discard 一样置 s_trig.full——草稿期间忽略过
+ * 这一轨的 STEP_CHANGED push，丢弃后整轨重读对齐设备。 */
 void fm1_state_task_draft_discard(uint8_t track);
 /* 测试钩子（console `SYNC SIMRELOAD <track>`）：喂一条外源 RELOAD push 给 push 的同一条路径（不带选中轨字节：
  * 设备选中轨与快照 live.sel 都不动）；不发帧。track ≥ NTRK 无操作。 */

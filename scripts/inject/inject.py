@@ -16545,9 +16545,12 @@ def run_step_edit(s: Session) -> None:
                 (s.ok if dr["mask"] == 0x03 else s.fail)(f"⑥c 两条轨都有草稿：{dr}")
                 simreload("⑥c DISCARD 用例", 0x03)   # 两条轨都有草稿 ⇒ 都置位
                 confirm_open("⑥c DISCARD 用例")
+                discard_loads = loads()
                 seq_tap(s, dxy, rf'TAP {dxy[0]},{dxy[1]} page=20 -> SEQ dialog discard hint="DRAFT TRACK 1: DISCARDED"',
                          "⑥c TAP DISCARD")
                 dr = sync_wait(lambda: sync_draft(s), lambda q: (q["mask"] & 1) == 0, 2.0)
+                sync_wait(loads, lambda v: v > discard_loads, SYNC_RELOAD_S)
+                (s.ok if loads() > discard_loads else s.fail)("⑥c 单轨 DISCARD 后置整轨重读（草稿期间忽略的步 push 要对齐）")
                 (s.ok if dr["mask"] == 0x02 and dr["reload"] == 0x02 and dr["late"] == 1 and enq() == base else s.fail)(
                     f"⑥c DISCARD：只丢轨 0 的草稿与它的重载位、轨 1 的草稿还在、留在 Store、没发（{dr}；enqueued {enq()} == {base}）")
                 (s.ok if dev(15)["n"] == 0 else s.fail)("⑥c DISCARD 后 FM-1 上没有草稿的音")

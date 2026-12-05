@@ -932,6 +932,7 @@ void fm1_state_task_draft_discard(uint8_t track)
 {
     if (!lock_started()) return;
     (void)fm1_draft_drop(&s_draft, track);
+    s_trig.full = true; /* 草稿期间忽略过这一轨的步 push：丢弃后整轨重读对齐设备 */
     xSemaphoreGive(s_mux);
 }
 
