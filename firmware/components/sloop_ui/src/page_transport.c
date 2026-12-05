@@ -60,7 +60,6 @@
  * 文本，脏检查避免每拍重设。工具动作的结果复用走带状态 label（不新增状态行对象），
  * 页面净增 18 个单对象 chip + 1 个自绘的 REC 配置行（实测见 ADR-008 的 TRANSPORT 行；est 仍为 9,216）。
  */
-#include "page_seq.h"
 #include "theme.h"
 
 #include <stdbool.h>
