@@ -272,7 +272,7 @@ void page_seq_roll_draw_keys(lv_layer_t *layer, const lv_area_t *v, int32_t cy0,
             seq_draw_rect(layer, v->x1, y + rh - 1, SEQ_LANE_W, 1, c ? UI_TEXT_DIM : UI_PANEL_HI, 0);
             if (c && rh >= SEQ_ROLL_LABEL_MIN_RH) {
                 char label[8];
-                snprintf(label, sizeof(label), "%s%u", k_note_name[note % 12u], (unsigned)(note / 12u - 1u));
+                snprintf(label, sizeof(label), "%s%d", k_note_name[note % 12u], (int)(note / 12u) - 1);
                 seq_draw_text(layer, &lv_font_montserrat_14, v->x1 + 6, y, SEQ_LANE_W - 8, rh, UI_TEXT,
                               LV_TEXT_ALIGN_LEFT, label);
             }
@@ -371,7 +371,7 @@ void page_seq_roll_fit(bool valid, int32_t *sx, int32_t *sy)
 static const char *roll_note_name(uint8_t pitch, char buf[6])
 {
     static const char *const k_name[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-    snprintf(buf, 6, "%s%u", k_name[pitch % 12u], (unsigned)(pitch / 12u - 1u));
+    snprintf(buf, 6, "%s%d", k_name[pitch % 12u], (int)(pitch / 12u) - 1); /* C−1..G9（八度号带符号）*/
     return buf;
 }
 
