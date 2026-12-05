@@ -589,7 +589,8 @@ void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store）*
  * 入口 = 第二行 `STEP n`（两种轨型；n = 页内选中步）或 sloop_ui_seq_step_dialog_open；合成轨 = 步对话框、鼓轨 = 鼓步
  * 对话框，`+ LOCK` 之上再叠一层锁选择器。每一下即时提交（没有 OK / Cancel）。前提：选中轨的步数据可读；换轨 /
  * 换模式 / 断线（步数据不可读）⇒ page_seq_update 关闭它。不取 LVGL 锁；非 SEQUENCER 页 / 步不可读 / 已有别的
- * 对话框 ⇒ 不开（返回 false）。 */
+ * 对话框 ⇒ 不开（返回 false）。离页（含同组子页签）⇒ SEQ 页的下一拍 update 关闭；`_active` 自带页检查，
+ * 隐藏页上的琴键分流不会命中。 */
 #define SLOOP_SEQ_STEP_CURSOR 0xFFu /* sloop_ui_seq_step_dialog_open 的 step：页内光标步（`STEP n` 按钮同值）*/
 bool sloop_ui_seq_step_dialog_open(uint8_t step);
 bool sloop_ui_seq_step_dialog_active(void); /* 步对话框（合成 / 鼓）或其上的锁选择器开着 */

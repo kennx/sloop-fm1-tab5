@@ -2044,10 +2044,12 @@ void page_seq_update(const app_state_t *st)
     /* 整轨步数据一次取进暂存（每拍 1 次整轨读，不是 64 次单步读）；不可读 = COMPANION 初载中 /
      * 快照不可用 / 非设备选中轨 / LEN 0，此时格不画。 */
     key.valid = len != 0u && sloop_ui_steps(track, s_steps_buf);
-    /* 步编辑对话框（5D-1b Task 8）的前提：同一选中轨、同一执行端、步数据可读、步在 LEN 内——换轨 / 换模式 /
-     * 断线 ⇒ 关闭（与草稿对话框同一拍判定）*/
+    /* 步编辑对话框（5D-1b Task 8）的前提：还在 Sequencer 页、同一选中轨、同一执行端、步数据可读、步在 LEN 内——
+     * 离页（含同组子页签：本页只是被隐藏，update 照跑）/ 换轨 / 换模式 / 断线 ⇒ 关闭。轨比较用**打开时的轨**
+     * （s_dlg_track）对当前选中轨：拿上一拍的 s_key.track 比，会让「同一拍内换轨再开」的对话框被立即关掉。 */
     if (s_dialog >= SEQ_DLG_STEP_SYNTH &&
-        (s_key.track != key.track || s_dlg_mode != sloop_ui_companion() || !key.valid || s_dlg_step >= len)) {
+        (!sloop_ui_seq_page_active() || s_dlg_track != key.track || s_dlg_mode != sloop_ui_companion() ||
+         !key.valid || s_dlg_step >= len)) {
         s_dialog = SEQ_DLG_CLOSED;
     }
     const bool stepdlg = s_dialog >= SEQ_DLG_STEP_SYNTH;
@@ -2060,11 +2062,11 @@ void page_seq_update(const app_state_t *st)
         const uint8_t n = sloop_ui_locks(track, locks);
         bool has = false;
         for (uint8_t i = 0; i < n; i++) has = has || (locks[i].step == s_dlg_step && locks[i].param == s_lock_param);
-        const uint8_t st = state_read_seq_status();
+        const uint8_t lock_status = state_read_seq_status(); /* 不与参数 st（AppState 副本）同名 */
         if (has) {
             s_lock_wait = 0;
-        } else if (st == SEQ_STATUS_FULL || st == SEQ_STATUS_INVALID) {
-            hint_store(st == SEQ_STATUS_FULL ? "LOCK TABLE FULL" : "NOT LOCKABLE", 1);
+        } else if (lock_status == SEQ_STATUS_FULL || lock_status == SEQ_STATUS_INVALID) {
+            hint_store(lock_status == SEQ_STATUS_FULL ? "LOCK TABLE FULL" : "NOT LOCKABLE", 1);
             s_lock_wait = 0;
         } else {
             s_lock_wait--;
@@ -2413,7 +2415,9 @@ static void sd_refresh(uint8_t track, uint8_t step)
 
 bool sloop_ui_seq_step_dialog_active(void)
 {
-    return s_dialog >= SEQ_DLG_STEP_SYNTH;
+    /* 带页检查：同组子页签切换只是隐藏页面（ui.c 对每个已建页都跑 update），关闭要等 SEQ 页的下一拍 update——
+     * 这一拍里模态闸不再挡（闸看的是当前页），琴键分流必须自己判「不在 Sequencer 页就不算开着」。 */
+    return sloop_ui_seq_page_active() && s_dialog >= SEQ_DLG_STEP_SYNTH;
 }
 
 bool sloop_ui_seq_step_dialog_open(uint8_t step)
