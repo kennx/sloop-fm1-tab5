@@ -12218,6 +12218,8 @@ def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
             s.cmd("SYNC MODE companion")
             s.expect(r"^SYNC MODE mode=companion", f"{label}：还原前进入 COMPANION")
         sync_device_select(s, 0)
+        if "dump" in orig:
+            fm1_restore_all_tracks(s, orig, f"{label} 步级")
         want = orig["td"][0]
         for _ in range(3):
             if fm1_trackdump(s, 0)["engine"] == want["engine"]:
@@ -12320,23 +12322,24 @@ def sync_drag_atk(s: Session, sl: dict, d: dict, cur: int, used: set, label: str
     return want
 
 
-def sync_live_mapping(s: Session) -> None:
+def sync_live_mapping(s: Session, cap: dict) -> None:
     """sync 场景 ⑩（5D-1b Task 5，ADR-014 附录 A.9）：transport / section / chain / song / pattern 的联动映射在真机上往返。
     前提 COMPANION、Now。全部写经 `SEQ APPLY`（执行端）或页面 TAP；每个开关切回去并断言；全程 `SYNC STATS` 无超时无丢弃。
 
     - **section LOAD / STORE：无人值守下不对 FM-1 做**（控制器裁决：装载会改写四轨工作图案与 undo 栈，脚本没有保真的
       还原路径——合成步整步写把 lvl / rat 写 0）；真机确认待操作员在场（点 SONG 页卡片）。做得下的：`SECTION 2 0`
       （ERASE：协议无等价动作）⇒ applied=0、不入队。
-    - chain：`CHAIN BEGIN` / 设备无链时的 `CHAIN CANCEL` / `CHAIN COMMIT`（n = 0）⇒ applied=1、不入队（本地态）。**停链
-      （LIVE op 9 [9, 0]）只在设备有链时发**：本设备入口 `chain=0/0` ⇒ 不发，链的线上验证列入待办（建链要播放中装载
+    - chain：`CHAIN BEGIN` / 设备无链时的 `CHAIN CANCEL` 为本地态；`CHAIN COMMIT` 先核对 loop 走带前提，停止 / SONG
+      播放中 applied=0、不入队。**停链（LIVE op 9 [9, 0]）只在设备有链时发**：本设备入口 `chain=0/0` ⇒ 不发，链的线上验证列入待办（建链要播放中装载
       section，不是无人值守能做的）；入口就有链时同样 SKIP（停链会改动 FM-1 的编排）。
     - SONG 模式开 → 关、SONG REC 开 → 关：经 `SYNC LIVE` 读回，切回后与入口一致；与设备现行模式相同的 `SONGMODE`
       受理但不入队。
     - REC（op 4）：只断言线上事实（入队 + 回执 + 往返后 rec_wait 位 == 入口），并把每次 op 4 回执里的 `flags2` 记进
       transcript；停止态应 arm 而 2026-12-05 实测本机不 arm（原因未定位，DI-91）⇒ armed 位**待操作员在 FM-1 面板对照**，
       不计 FAIL。
-    - undo / redo（`PATTERN 1 4` / `PATTERN 1 5`，LIVE op 5）：设备有可撤销项才做，redo 后轨 1 `FM1 STEPDUMP` == 入口。
-    - `PATTERN 1 2 12` 再 `-12`（每半音一条 op 8）：轨 1 的音高全部 ≤ 115 才做，前后 `FM1 STEPDUMP 1` 逐项一致；
+    - undo / redo（`PATTERN 1 4` / `PATTERN 1 5`，LIVE op 5）：四轨步级捕获可保真还原且设备有可撤销项才做；redo 在
+      finally 配对，段尾四轨步 + extras 按捕获还原，异常也不把全局 undo 留在 FM-1。
+    - `PATTERN 1 2 12` 再 `-12`（每半音一条 op 8）：轨 1 的音高全部 ≤ 115 才做，−12 在 finally 配对，前后 `FM1 STEPDUMP 1` 逐项一致；
       op 8 的 RELOAD 按自源处理（`SYNC SNAP loads` 不增）。
     - 基底已变：`SYNC SIMRELOAD 1` + Store 草稿 ⇒ `SYNC DRAFT reload=0x02`；TAP SEND ⇒ 重载确认对话框；CANCEL 留着草稿；
       SEND 确认 ⇒ 正好 64 条、草稿清空。
@@ -12391,7 +12394,10 @@ def sync_live_mapping(s: Session) -> None:
     apply("CHAIN BEGIN 0", "⑩c CHAIN BEGIN（本地态，受理）")
     if not chained:
         apply("CHAIN CANCEL", "⑩c CHAIN CANCEL（设备无链：本地态，受理）")
-        apply("CHAIN COMMIT", "⑩c CHAIN COMMIT n=0（设备无链：本地态，受理）")
+        commit_ok = bool(play0) and (live0["flags"] & 0x08) == 0
+        apply("CHAIN COMMIT", "⑩c CHAIN COMMIT n=0（loop 走带中才受理）", applied=1 if commit_ok else 0)
+        if not commit_ok:
+            apply("CHAIN COMMIT 0", "⑩c 非 loop 走带：带 section 的 CHAIN COMMIT 同样拒绝", applied=0)
         st1 = sync_stats(s)
         (s.ok if st1["enqueued"] == st0["enqueued"] else s.fail)(
             f"⑩c CHAIN BEGIN / CANCEL / COMMIT n=0 不入队（enqueued {st0['enqueued']}→{st1['enqueued']}）")
@@ -12453,44 +12459,57 @@ def sync_live_mapping(s: Session) -> None:
         wait_live(lambda lv: lv["song_mode"], "f", "SONG 模式回入口")
     st1 = clean("f", st1)
 
-    # ---- undo / redo：设备有可撤销项才做 ----
-    if sync_live(s)["flags2"] & 2:
-        apply("PATTERN 1 4", "⑩g undo（LIVE op 5）")
-        wait_live(lambda lv: (lv["flags2"] & 4) != 0, "g undo", "redo 可用")
-        apply("PATTERN 1 5", "⑩g redo（LIVE op 5）")
-        sync_wait_queue(s)
-        bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
-        (s.ok if not bad else s.fail)(f"⑩g undo / redo 后轨 1 步数据 == 入口" if not bad else f"⑩g 轨 1 != 入口：{bad[:4]}")
-    else:
-        s.warn("⑩g undo / redo：设备没有可撤销项（flags2 bit1 = 0）——SKIP")
-    st1 = clean("g", st1)
+    # ---- undo / redo 与 TRANSPOSE：op 5 不是轨级动作；只有四轨步级捕获可逐字还原才许 unattended ----
+    capture_ok = sync_pattern_capture_restorable(cap)
+    try:
+        if not capture_ok:
+            s.warn("⑩g/h undo / redo / TRANSPOSE：步级捕获含 STEPWRITE 写不回的 synth flags，无法保真还原——SKIP（不写 FM-1）")
+            st1 = clean("g/h", st1)
+        else:
+            if sync_live(s)["flags2"] & 2:
+                try:
+                    apply("PATTERN 1 4", "⑩g undo（LIVE op 5）")
+                    wait_live(lambda lv: (lv["flags2"] & 4) != 0, "g undo", "redo 可用")
+                finally:
+                    apply("PATTERN 1 5", "⑩g redo（finally：undo 已尝试就必须配对）")
+                    sync_wait_queue(s)
+                bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
+                (s.ok if not bad else s.fail)(f"⑩g undo / redo 后轨 1 步数据 == 入口" if not bad else f"⑩g 轨 1 != 入口：{bad[:4]}")
+            else:
+                s.warn("⑩g undo / redo：设备没有可撤销项（flags2 bit1 = 0）——SKIP")
+            st1 = clean("g", st1)
 
-    # ---- TRANSPOSE +12 / −12：每半音一条 op 8；自源 RELOAD 只重读步 ----
-    max_note = max((n for st in dump1["steps"] for n in st["note"][:st["n"]]), default=0)
-    if max_note > 115:
-        s.warn(f"⑩h TRANSPOSE ±12：轨 1 有音高 {max_note} > 115（+12 会在 127 钳位、−12 回不来）——SKIP")
-    else:
-        loads0 = sync_snap(s)["loads"]
-        apply("PATTERN 1 2 12", "⑩h TRANSPOSE +12（12 条 op 8）")
-        st2 = clean("h", st1)
-        (s.ok if st2["enqueued"] == st1["enqueued"] + 12 else s.fail)(
-            f"⑩h +12 ⇒ 正好 12 条（enqueued {st1['enqueued']}→{st2['enqueued']}）")
-        # 读步之前等 op 8 组发完：STEPDUMP 的直接读与队列共用请求互斥，中途读到的是半截状态
-        sync_wait_queue(s)
-        up = fm1_stepdump(s, 1)
-        want = [(i, n) for i, st in enumerate(dump1["steps"]) for n in st["note"][:st["n"]]]
-        got = [(i, n) for i, st in enumerate(up["steps"]) for n in st["note"][:st["n"]]]
-        (s.ok if got == [(i, min(n + 12, 127)) for i, n in want] else s.fail)("⑩h +12 后轨 1 每个音高 +12（钳 127）")
-        apply("PATTERN 1 2 -12", "⑩h TRANSPOSE −12")
-        st3 = clean("h", st2)
-        (s.ok if st3["enqueued"] == st2["enqueued"] + 12 else s.fail)("⑩h −12 ⇒ 正好 12 条")
-        sync_wait_queue(s)
-        bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
-        (s.ok if not bad else s.fail)(f"⑩h ±12 后轨 1 步数据 == 入口" if not bad else f"⑩h ±12 后轨 1 != 入口：{bad[:4]}")
-        loads1 = sync_snap(s)["loads"]
-        (s.ok if loads1 - loads0 <= 2 else s.fail)(
-            f"⑩h op 8 的 RELOAD 按自源处理（SYNC SNAP loads {loads0}→{loads1}，≤ 2：24 条 push 不重做初载）")
-        st1 = st3
+            max_note = max((n for st in dump1["steps"] for n in st["note"][:st["n"]]), default=0)
+            if max_note > 115:
+                s.warn(f"⑩h TRANSPOSE ±12：轨 1 有音高 {max_note} > 115（+12 会在 127 钳位、−12 回不来）——SKIP")
+            else:
+                loads0 = sync_snap(s)["loads"]
+                st2 = st1
+                try:
+                    apply("PATTERN 1 2 12", "⑩h TRANSPOSE +12（12 条 op 8）")
+                    st2 = clean("h", st1)
+                    (s.ok if st2["enqueued"] == st1["enqueued"] + 12 else s.fail)(
+                        f"⑩h +12 ⇒ 正好 12 条（enqueued {st1['enqueued']}→{st2['enqueued']}）")
+                    # 读步之前等 op 8 组发完：STEPDUMP 的直接读与队列共用请求互斥，中途读到的是半截状态
+                    sync_wait_queue(s)
+                    up = fm1_stepdump(s, 1)
+                    want = [(i, n) for i, st in enumerate(dump1["steps"]) for n in st["note"][:st["n"]]]
+                    got = [(i, n) for i, st in enumerate(up["steps"]) for n in st["note"][:st["n"]]]
+                    (s.ok if got == [(i, min(n + 12, 127)) for i, n in want] else s.fail)("⑩h +12 后轨 1 每个音高 +12（钳 127）")
+                finally:
+                    apply("PATTERN 1 2 -12", "⑩h TRANSPOSE −12（finally：+12 已尝试就必须配对）")
+                    st3 = clean("h", st2)
+                    (s.ok if st3["enqueued"] == st2["enqueued"] + 12 else s.fail)("⑩h −12 ⇒ 正好 12 条")
+                    sync_wait_queue(s)
+                bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
+                (s.ok if not bad else s.fail)(f"⑩h ±12 后轨 1 步数据 == 入口" if not bad else f"⑩h ±12 后轨 1 != 入口：{bad[:4]}")
+                loads1 = sync_snap(s)["loads"]
+                (s.ok if loads1 - loads0 <= 2 else s.fail)(
+                    f"⑩h op 8 的 RELOAD 按自源处理（SYNC SNAP loads {loads0}→{loads1}，≤ 2：24 条 push 不重做初载）")
+                st1 = st3
+    finally:
+        if capture_ok:
+            fm1_restore_all_tracks(s, cap, "⑩g/h finally")
 
     # ---- 基底已变：SIMRELOAD + Store 草稿 ⇒ SEND 出确认对话框 ----
     rest = next((i for i, st in enumerate(dump1["steps"]) if st["n"] == 0 and st["time"] == 2), None)
@@ -12541,6 +12560,7 @@ def sync_live_mapping(s: Session) -> None:
         apply("MODE 1", "⑩k 进 Store")
         apply(f"TOGGLE 0 {rest0}", f"⑩k 轨 0 步 {rest0} 只进草稿")
         sync_device_select(s, 1) # 草稿第一次从**设备选中轨**的步数据区播种：轨 1 的草稿要先把 FM-1 选到轨 1
+        seq_wait_steps(s, 1, "⑩k 轨 1 草稿播种")
         apply(f"TOGGLE 1 {rest}", f"⑩k 轨 1 步 {rest} 只进草稿")
         st2 = sync_stats(s) # 基线取在选轨（一条 TRACK 请求）之后：SEND ALL 的增量才是纯 128
         s.cmd("SYNC DRAFT")
@@ -12681,7 +12701,7 @@ def run_sync(s: Session) -> None:
         local_atk_entry = s.snap_int(r"PARAM track=\d+ id=1 value=(-?\d+)")   # 入口选中轨的 ATK（仅记录）
         local_bpm = param_global(s, SYNC_G_BPM)
         local_swing = param_global(s, SYNC_G_SWING)
-        orig = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt")
+        orig = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=True)
         st["orig"] = orig
         s.ser.note(f"⓪ 入口快照：页 {entry_page[0]}、本地选中轨 {entry_sel}、autosave={auto0}、LIVEHASH={st['h0']:08X}、"
                    f"本地 ATK(轨 {entry_sel}) {local_atk_entry} / BPM {local_bpm}；FM-1 sel={orig['sel']} T0 engine={orig['td'][0]['engine']} "
@@ -12993,7 +13013,7 @@ def run_sync(s: Session) -> None:
             f"⑥ Sound 页提示行 'NOT AVAILABLE IN COMPANION'（UI_ERROR 像素 {n_err} ≥ 20）")
         (s.ok if re.search(r"^ENG SNAP playing=0 ", nav_eng_snapshot(s)[0]) else s.fail)("⑥ 本地引擎仍停止")
         try:
-            sync_live_mapping(s)
+            sync_live_mapping(s, orig)
         finally:
             s.cmd("UI sound")
 
@@ -13745,6 +13765,15 @@ def fm1_dump_locked(dump: dict) -> bool:
     带 STEPWRITE 写不回的标志、或带 micro / fill / 锁的轨不清、不做 COMPANION 步写。"""
     ex = fm1_dump_extras(dump)
     return bool([x for x in dump["steps"] if x["flags"] & ~3]) or bool(ex[0]) or bool(ex[1]) or ex[2] != 0
+
+
+def sync_pattern_capture_restorable(cap: dict, track: int = None) -> bool:
+    """sync ⑩ 的 pattern 对能否无人值守执行：步级四轨捕获必须齐全；还原会触碰的合成轨不得带 STEPWRITE 写不回的 flags。
+    undo / redo 不是轨级动作 ⇒ track=None 检查三条合成轨；TRANSPOSE 只传它实际改的轨。"""
+    if not cap or not isinstance(cap.get("dump"), dict) or any(k not in cap["dump"] for k in range(4)):
+        return False
+    tracks = range(3) if track is None else (track,)
+    return all(not any(st["flags"] & ~3 for st in cap["dump"][k]["steps"]) for k in tracks)
 
 
 def fm1_restore_all_tracks(s: Session, cap: dict, tag: str) -> None:

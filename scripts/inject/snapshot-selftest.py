@@ -413,7 +413,20 @@ def check_ui_gesture_helpers() -> None:
         inject.time.sleep = saved_sleep
 
 
+def check_sync_pattern_capture_gate() -> None:
+    helper = getattr(inject, "sync_pattern_capture_restorable", None)
+    assert helper is not None, "sync pattern pairs need a fail-closed capture predicate"
+    cap = {"dump": {k: {"steps": [{"flags": 0} for _ in range(64)]} for k in range(4)}}
+    assert helper(cap) and helper(cap, 1)
+    cap["dump"][1]["steps"][4]["flags"] = 4
+    assert not helper(cap) and not helper(cap, 1)
+    assert helper(cap, 0) and helper(cap, 2)
+    assert not helper({}) and not helper(None)
+    print("[PASS] sync undo/redo capture gate rejects unwritable synth flags and missing steps")
+
+
 def main() -> None:
+    check_sync_pattern_capture_gate()
     check_close_mismatch()
     check_exception_bracket()
     check_nav_control_tap()
