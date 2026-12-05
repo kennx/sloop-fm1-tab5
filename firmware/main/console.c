@@ -2403,6 +2403,26 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    if (argc == 2 && strcasecmp(argv[1], "roll") == 0) {
+        /* UI ROLL：Sequencer 页卷帘的页内局部态读口（5D-1b Task 6a）：行高档、滚动容器的滚量、键盘音高光标与
+         * 选中步、SEL / 选择音数、♪、Q、TIE。行高与滚量不依赖 SEQ NOTES——R−/R+ 与 ↑/↓ 的「滚进视口」据此断言。 */
+        sloop_ui_roll_t r;
+        esp_err_t ret = sloop_ui_test_roll(&r);
+        if (ret == ESP_OK) {
+            printf("UI ROLL rh=%u scroll=%d,%d sel_mode=%u sel=%u new_len=%u quant=%u tie=%u step=%u pitch=%u\n",
+                   (unsigned)r.rh, (int)r.scroll_x, (int)r.scroll_y, (unsigned)r.sel_mode, (unsigned)r.sel_count,
+                   (unsigned)r.new_len, (unsigned)r.quant, (unsigned)r.show_tie, (unsigned)r.step, (unsigned)r.pitch);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_NOT_ALLOWED) {
+            printf("UI ERR page %u\n", (unsigned)sloop_ui_current_page());
+        } else {
+            printf("UI ERR not_started\n");
+        }
+        return 1;
+    }
     if (argc == 4 && strcasecmp(argv[1], "scroll") == 0) {
         /* UI SCROLL x y：Sequencer 页的滚动容器滚到内容坐标 (x, y)（5D-1b Task 4；合成轨卷帘两轴，鼓轨只横滚 ⇒
          * y 恒 0；越界由 LVGL 钳位）。回显只有参数，落点用 `TAP` 的卷帘命中回显 / 截屏断言。 */
@@ -2817,7 +2837,7 @@ static int ui_command(int argc, char **argv)
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
            "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold]] | "
-           "UI LPRESS <x> <y> [ms] | UI SCROLL <x> <y>（Sequencer 页滚动容器） | "
+           "UI LPRESS <x> <y> [ms] | UI SCROLL <x> <y>（Sequencer 页滚动容器） | UI ROLL（Sequencer 页卷帘读口） | "
            "UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
@@ -3439,6 +3459,14 @@ static int tap_command(int argc, char **argv)
                 snprintf(what, sizeof(what), "SEQ clear track=%u%s", (unsigned)r.b, r.d == 1 ? " cleared" : "");
                 break;
             case SLOOP_SEQ_BTN_FIT: snprintf(what, sizeof(what), "SEQ fit"); break;
+            /* 第二行工具条（5D-1b Task 6a）：b = 新状态 / 新档 / 删掉的音数 */
+            case SLOOP_SEQ_BTN_SEL: snprintf(what, sizeof(what), "SEQ tool sel %s", r.b ? "on" : "off"); break;
+            case SLOOP_SEQ_BTN_DEL: snprintf(what, sizeof(what), "SEQ tool del n=%u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_LEN: snprintf(what, sizeof(what), "SEQ tool len %u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_QUANT: snprintf(what, sizeof(what), "SEQ tool quant %u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_TIE: snprintf(what, sizeof(what), "SEQ tool tie %s", r.b ? "on" : "off"); break;
+            case SLOOP_SEQ_BTN_RH_DOWN:
+            case SLOOP_SEQ_BTN_RH_UP: snprintf(what, sizeof(what), "SEQ tool rh %u", (unsigned)r.b); break;
             default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
             }
         }
@@ -3466,12 +3494,24 @@ static int tap_command(int argc, char **argv)
         printf("\n");
         break;
     }
-    case SLOOP_TAP_SEQ_ROLL:
-        /* SEQUENCER 页合成轨卷帘的空格 / 音符（5D-1b Task 4）：step 回显 1 起（音符 = 起点步）、note = MIDI 音高、
-         * hit=note|empty、edge = −1 左缘把手区 / +1 右缘 / 0 音身；只回显，不写步 */
-        printf("TAP %ld,%ld page=%u -> SEQ roll step=%u note=%u hit=%s edge=%d\n", x, y, page,
-               (unsigned)r.b + 1u, (unsigned)r.a, r.v ? "note" : "empty", (int)r.d);
+    case SLOOP_TAP_SEQ_ROLL: {
+        /* SEQUENCER 页合成轨卷帘的点按（5D-1b Task 4 / 6a）：step 回显 1 起（音符 = 起点步）、note = MIDI 音高、
+         * op = add|remove（非选择态：一条 CMD_STEP_WRITE 写成的结果）| select|deselect|clear（选择态，不写步）|
+         * none（没写成：拒绝 / 不可读 / MAX 4 / 冻结…）、sel = 写后的选择音数、edge = 命中的把手区；
+         * err ≠ 0 时追加 ERR 令牌；提示与屏幕同源。 */
+        static const char *const k_op[6] = {"none", "add", "remove", "select", "deselect", "clear"};
+        const char *hint = sloop_ui_seq_hint_text(NULL);
+        const char *what = r.err == SLOOP_SEQ_ERR_REJECTED ? "rejected"
+                           : r.err == SLOOP_SEQ_ERR_UNAVAILABLE ? "unavailable"
+                           : r.err == SLOOP_SEQ_ERR_MAX4 ? "max4"
+                           : r.err != 0u ? seq_status_token(r.err) : NULL;
+        printf("TAP %ld,%ld page=%u -> SEQ roll step=%u note=%u op=%s sel=%u edge=%d", x, y, page,
+               (unsigned)r.b + 1u, (unsigned)r.a, k_op[r.v < 0 || r.v > 5 ? 0 : r.v], (unsigned)r.sel, (int)r.d);
+        if (what != NULL) printf(" ERR %s", what);
+        if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
         break;
+    }
     case SLOOP_TAP_SEQ_KEYS:
         /* SEQUENCER 页卷帘的粘性键列：note = 该行音高（落页内音高光标，不写步） */
         printf("TAP %ld,%ld page=%u -> SEQ keys note=%u\n", x, y, page, (unsigned)r.a);
