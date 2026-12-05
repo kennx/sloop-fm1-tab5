@@ -1092,6 +1092,41 @@ static void test_stats_consistency(void)
            s.dropped_on_disconnect, s.queue_len_max);
 }
 
+/* LIVE op 9（chain，5D-1b Task 5）的长参数表：载荷 = 全部参数、value = 个数（1..15）、id = 0。入队拷进块池
+ * （源随后被改写不影响队列里的副本）、离队归还；id ≠ 0 或个数越界 ⇒ 字段不合法、整组不入队 */
+static void test_live_op_long_args_payload(void)
+{
+    static uint8_t args[9] = {3, 0, 2, 1};
+    const sync_req_t *r;
+    sync_req_t q = {.kind = SYNC_REQ_LIVE_OP, .scope = 9, .id = 0, .value = 4, .flags = SYNC_REQ_NO_RETRY,
+                    .payload = args};
+    size_t size = 0;
+
+    setup_pool(CAP, 2, 2);
+    CHECK(fm1_ctrl_payload_size(&q, &size) && size == 4);
+    CHECK(enq_p(q));
+    CHECK(FREE_BLOCKS() == 1);
+    args[1] = 3;
+    r = fm1_ctrl_peek();
+    CHECK(r != NULL && r->payload != NULL && r->payload != args);
+    CHECK(r != NULL && memcmp(r->payload, "\x03\x00\x02\x01", 4) == 0);
+    fm1_ctrl_ack();
+    CHECK(FREE_BLOCKS() == 2);
+
+    q.id = 1;
+    CHECK(!fm1_ctrl_payload_size(&q, &size));
+    CHECK(!enq_p(q));
+    q.id = 0;
+    q.value = 0;
+    CHECK(!fm1_ctrl_payload_size(&q, &size));
+    q.value = 16;
+    CHECK(!fm1_ctrl_payload_size(&q, &size));
+    CHECK(!enq_p(q));
+    q.value = 15;
+    CHECK(fm1_ctrl_payload_size(&q, &size) && size == 15);
+    CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 0);
+}
+
 int main(void)
 {
     run("uninitialized", test_uninitialized);
@@ -1113,6 +1148,7 @@ int main(void)
     run("set_still_coalesces_with_payload_kinds_around", test_set_still_coalesces_with_payload_kinds_around);
     run("result_order_matches_send_order", test_result_order_matches_send_order);
     run("payload_size_table", test_payload_size_table);
+    run("live_op_long_args_payload", test_live_op_long_args_payload);
     printf("%s: %d passed, %d failed\n", g_failures ? "FM1 CTRL TEST FAILED" : "fm1_ctrl test", g_passed, g_failures);
     return g_failures ? 1 : 0;
 }

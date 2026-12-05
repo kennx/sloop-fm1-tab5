@@ -93,7 +93,12 @@ bool fm1_ctrl_payload_size(const sync_req_t *req, size_t *size)
         }
         break;
     case SYNC_REQ_LIVE_OP:
-        ok = req->id <= 3; /* 多出的参数放不进 arg[3] */
+        if (req->payload != NULL) { /* 长参数表（LIVE op 9 的 chain：n + n × section，最多 9 个）：载荷 = 全部参数 */
+            ok = req->id == 0 && req->value >= 1 && req->value <= 15;
+            if (ok) n = (size_t)req->value;
+        } else {
+            ok = req->id <= 3; /* 多出的参数放不进 arg[3] */
+        }
         break;
     default:
         break;
