@@ -160,17 +160,22 @@ SOUND / MOD / SCALE / VOICE / GLOBAL / FX 六页（chip 页与 SOUND 引擎页�
   （`page_song.c` 静态字节），控件描边由 30ms UI 定时器落地；SAVE/ERASE/CHAIN/REC
   与 16 项/bars/loop 配置只走触摸 + console（避免为 16 个歌曲项各设专用键，spec §4.4）。
 
-### SEQUENCER 页（5D-1a Task 3）
+### SEQUENCER 页（5D-1a Task 3；5D-1b Task 6 起合成轨 = 钢琴卷帘）
 
-- ←/→ 移选中步（0..LEN−1 环绕）、↑/↓ 移选中鼓 lane（0..15 环绕，与方向同义：↑ = lane 号减 1）、
-  ENTER = 切换光标格的 lane 位（`sloop_ui_seq_cursor_toggle()` → `CMD_DRUM_STEP_WRITE` 读-改-写，
-  与点格同一动作函数）。光标 = 选中步 × 选中 lane 是页内局部态（`page_seq.c`；点表头 / 点格 /
-  点 lane 名也落在它上面），画成表头列高亮 + 格的 2px 白描边，选中步被带出视口时横滚容器跟着滚。
-- 不新增键位：三组键仍是基础层同码绑定，只在页路由上分流（`input.c` 的 ACT_FOCUS_STEP /
-  ACT_FOCUS_TRACK / ACT_FILE_LOAD），`knob-test` 的键表不受影响。
-- 状态行提示（`STEP n <lane> <ON|OFF|力度>` / 拒绝原因）与屏幕同源，`KEY` 注入有新提示时在
-  行尾追加 `seq="…"`（console `TAP` 回显同源的 `hint="…"`）。合成轨上 ↑/↓ 与 ENTER 无动作
-  （卷帘 5D-1b）；联动模式下 ENTER 被拒、不改任何状态（步编辑映射 5D-1a Task 4）。
+- ←/→ 移选中步（0..LEN−1 环绕，鼓轨与合成轨相同），选中步被带出视口时横滚容器跟着滚。
+- **鼓轨**：↑/↓ 移选中鼓 lane（0..15 环绕，与方向同义：↑ = lane 号减 1）、ENTER = 切换光标格的 lane 位
+  （`sloop_ui_seq_cursor_toggle()` → `CMD_DRUM_STEP_WRITE` 读-改-写，与点格同一动作函数）。光标 = 选中步 × 选中 lane，
+  画成表头列高亮 + 格的 2px 白描边。
+- **合成轨（卷帘，5D-1b Task 6a/6b）**：↑/↓ 移**音高光标**（0..127 环绕，↑ = 音高 +1——视觉行位移与鼓 lane 同号、
+  含义相反），光标行被带出视口时竖滚；ENTER = 在光标处 `seq_notes_toggle(step, 音高, ♪ 时值)`（有音删整音、无音加
+  ♪ 时值的音，与卷帘点按同一条整步写路径；COMPANION 下由执行端下发或进 Store 草稿）。卷帘键列点选也设音高光标。
+  音高光标 = 页内局部态（`page_seq_roll.c`，默认 60）；卷帘拖动移动 / 起点改的落点也落在这里。
+- 提示：鼓轨 ←/→/↑/↓ 与 ENTER 的提示是 `STEP n <lane> <ON|OFF|力度>`；**合成轨 ←/→/↑/↓ 的提示是
+  `STEP n <音名>`**（如 `STEP 3 C4`，MIDI 60 = C4），ENTER 是 `STEP n <音名> ADD|DEL`。提示与屏幕同源，`KEY` 注入
+  有新提示时在行尾追加 `seq="…"`（console `TAP` 回显的 `hint="…"` 同一邮箱）。
+- 不新增键位：三组键仍是基础层同码绑定，只在页路由上分流（`input.c` 的 ACT_FOCUS_STEP / ACT_FOCUS_TRACK /
+  ACT_FILE_LOAD），`knob-test` 的键表不受影响。联动模式下鼓轨 ENTER 被执行端接管、被拒时不改任何状态
+  （步编辑映射 5D-1a Task 4）。
 
 ### TRANSPORT 工具区（P4-C Task 10）
 
