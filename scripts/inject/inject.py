@@ -3501,7 +3501,8 @@ def param_step_keys(s: Session) -> None:
     s.cmd("KEY 0x%02X down" % KEY_K)
     s.cmd("KEY 0x%02X up" % KEY_K)
     img = s.capture("task6-step-locked")
-    s.probe_region(img, "⑪ SEQ 状态行显示结果（正常字）", SEQ_STATUS_BOX, C_TEXT, 16, 30)
+    s.probe_region(img, "⑪ SEQ 第二行右侧的提示区显示结果（正常字；5D-1b Task 6a 起提示不再顶替第一行状态行）",
+                   SEQ_HINT_BOX, C_TEXT, 16, 30)
     s.cmd("KEY 0x%02X down" % KEY_L)
     s.expect(rf'KEY 0x{KEY_L:02X} down l elapsed_us=\d+ seq="UNLOCKED"', "⑪ Aa+l ⇒ UNLOCKED")
     s.cmd("KEY 0x%02X up" % KEY_L)
@@ -12884,6 +12885,43 @@ def roll_xy(step: int, pitch: int, rh: int, sx: int = 0, sy: int = 0, dx: int = 
             ROLL_TAB_Y + (127 - pitch) * rh + rh // 2 - sy + dy)
 
 
+# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*；合成轨）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 64 /
+# R− 56 / R+ 56，x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。提示文案区 = 第二行右侧 x ≥ 960。
+SEQ_BAR_ROW1_H = 68
+SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56)
+SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP = range(7)
+SEQ_TOOL_X0 = 16
+SEQ_HINT_X = 960
+SEQ_HINT_BOX = (SEQ_HINT_X, SEQ_TAB_Y + SEQ_BAR_ROW1_H, 1264, SEQ_TAB_Y + SEQ_BAR_H)
+
+
+def seq_tool_xy(tool: int) -> tuple:
+    x = SEQ_TOOL_X0 + sum(w + SEQ_BAR_GAP for w in SEQ_TOOL_W[:tool])
+    return (x + SEQ_TOOL_W[tool] // 2, SEQ_TAB_Y + SEQ_BAR_ROW1_H + 4 + 16)
+
+
+def ui_roll(s: Session) -> dict:
+    """`UI ROLL`（5D-1b Task 6a）→ dict(rh, sx, sy, sel_mode, sel, new_len, quant, tie, step, pitch)。行高与滚量
+    不依赖 `SEQ NOTES`——R−/R+ 与 ↑/↓「滚进视口」的断言据此。"""
+    s.cmd("UI ROLL")
+    m = re.search(r"UI ROLL rh=(\d+) scroll=(-?\d+),(-?\d+) sel_mode=(\d) sel=(\d+) new_len=(\d+) quant=(\d+) "
+                  r"tie=(\d) step=(\d+) pitch=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"UI ROLL 回显异常：{s.last.strip()[-160:]!r}")
+    g = [int(v) for v in m.groups()]
+    return {"rh": g[0], "sx": g[1], "sy": g[2], "sel_mode": g[3], "sel": g[4], "new_len": g[5], "quant": g[6],
+            "tie": g[7], "step": g[8], "pitch": g[9]}
+
+
+def roll_cell_xy(R: dict, step: int, pitch: int) -> tuple:
+    """按 `UI ROLL` 读数的几何（行高 + 滚量）算卷帘格 (step, pitch) 的屏幕中心。"""
+    return roll_xy(step, pitch, R["rh"], R["sx"], R["sy"])
+
+
+def darker(p: tuple, q: tuple, margin: int = 60) -> bool:
+    return sum(p) < sum(q) - margin
+
+
 def seq_cell_xy(step: int, lane: int, dy: int = 0) -> tuple:
     return (SEQ_LANE_W + SEQ_CW * step + SEQ_CW // 2,
             SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H + SEQ_ROW_H // 2 + SEQ_ROW_H * lane + dy)
@@ -13157,9 +13195,16 @@ def run_seq(s: Session) -> None:
        SEQ（两页全建）→ FILE（PRESETS，最紧的一对）的构建日志 `池剩余 ≥ 4,096`；热身后 SEQ↔PRESETS 10 次往返
        pool_free 首末差 ≤128B 且单次最大下降 ≤128B。
     ⓪b 卷帘渲染（5D-1b Task 4；合成轨 0，LOCAL，工作工程快照从本段开括号）：清轨 0 + LEN 32 + `SEQ APPLY STEPWRITE` 种子
-       （重音长音 / 和弦 / 单音）⇒ `SEQ NOTES` 逐条 ⇒ TAP FIT ⇒ 行高 / 滚量与 `roll_fit` 镜像一致 ⇒ 点音符（音身 / 左右把手区 /
-       单步音）、空格、键列、粘性表头的回显 ⇒ 追加一音（脏检查）⇒ `roll` 截屏 + 像素探针（音符条轨色 / 重音亮条 / 把手 / C 行粗线
+       （重音长音 / 和弦 / 单音）⇒ `SEQ NOTES` 逐条 ⇒ TAP FIT ⇒ 行高 / 滚量与 `roll_fit` 镜像一致 ⇒ **选择态**下点音符（音身 /
+       左右把手区 / 单步音；6a 起点按会写步，选择态只切选择位、点空格清选择）、键列、粘性表头的回显 ⇒ 追加一音（脏检查）⇒ `roll` 截屏 + 像素探针（音符条轨色 / 重音亮条 / 把手 / C 行粗线
        与音名 / 黑白键行底 / 4 步粗线）⇒ 走带中 `roll-play` 截屏的播放头列着色 ⇒ `UI SCROLL` 往返 ⇒ 回 FIT。
+    ⑧ LOCAL 卷帘点按 / 工具条 / 键盘（5D-1b Task 6a；合成轨 0；真值 `ENG STEP` NOTE+TIE 与 `SEQ NOTES`，页内态读 `UI ROLL`）：
+       FIT ⇒ `UI ROLL` == `roll_fit` 镜像、工具态初值 ⇒ ♪ / Q / TIE 循环 ⇒ 点空格加 4 步音（`roll-tap` 截屏：音符条 / TIE 线 /
+       光标描边 / 工具条按钮；TIE 关后线消失）⇒ 点音符任意处删整音、♪ 跟着被点中的音长走 ⇒ ↑/↓ 音高光标（`STEP n <音名>`）、
+       ENTER 加 / 删、←/→、127↔0 环绕并把该行滚进视口 ⇒ R−/R+ 逐档换行高（两端钳位、光标行居中、命中跟随新几何）⇒ SEL
+       选择态（点音入选择 / 点空格清选择、`roll-sel` 截屏的选中描边、DEL 删选中 / 无选择禁用）⇒ 物理触摸路径（`UI CLICK`
+       加删；从音符上拖、长按音符 / 空格都不算点击、容器不滚）⇒ 第 5 个音高 ⇒ `MAX 4 NOTES PER STEP`、整轨不改。
+       拖动 / 框选 / 量化 / ±12 / COMPANION 下的卷帘编辑留 6b。
     ② LOCAL（选中鼓轨）：`seq default`（合成轨）截屏；表头 / lane 名选择、键盘 ←/→ 步环绕（1→LEN）、↑/↓ lane 环绕
        （16→1）；点格 / 拖画 / 力度四档 / ENTER（`seq_grid_edits`，真值 `SEQ DSTEP`）；`drum-grid` 截屏；LEN 64 ⇒
        普通拖动横滚后 x=96 的表头 / 格命中同一列 ⇒ FIT 归零；CLEAR 两段式（第一次武装不改、点格作废、再点才清
@@ -13370,25 +13415,49 @@ def run_seq(s: Session) -> None:
         seq_tap(s, fit, rf'TAP {fit[0]},{fit[1]} page=20 -> SEQ fit hint="FIT"', "⓪b TAP FIT")
         time.sleep(UI_TICK_S * 3)
 
-        def roll_tap(x: int, y: int, step: int, note: int, hit: str, edge: int, label: str) -> None:
-            seq_tap(s, (x, y), rf"TAP {x},{y} page=20 -> SEQ roll step={step} note={note} hit={hit} edge={edge}\r?$", label)
+        # 点按回显（5D-1b Task 6a 起点按会写步）⇒ 命中探针在**选择态**下做：点音只切选择位、点空格清选择，
+        # 不动步。回显 `-> SEQ roll step=<1 起> note=<p> op=select|deselect|clear sel=<选择音数> edge=<e>`；
+        # hint= 是邮箱里的**最后一条**提示（TAP 回显的既有口径：选择态点按不产生新提示 ⇒ 仍是上一条）
+        sel_btn = seq_tool_xy(SEQ_SEL)
+        hint_now = ["SEL MODE ON"]
+
+        def roll_tap(xy: tuple, step: int, note: int, op: str, sel: int, edge: int, label: str, err: str = None) -> None:
+            pat = rf"TAP {xy[0]},{xy[1]} page=20 -> SEQ roll step={step} note={note} op={op} sel={sel} edge={edge}"
+            if err:
+                pat += rf" ERR {err}"
+            if hint_now[0] is not None:
+                pat += rf' hint="{re.escape(hint_now[0])}"'
+            seq_tap(s, xy, pat + r"\r?$", label)
+
+        seq_tap(s, sel_btn, rf'TAP {sel_btn[0]},{sel_btn[1]} page=20 -> SEQ tool sel on hint="SEL MODE ON"', "⓪b SEL 开（选择态）")
 
         y60 = ROLL_TAB_Y + (127 - 60) * rh + rh // 2 - sy
         y64 = ROLL_TAB_Y + (127 - 64) * rh + rh // 2 - sy
         col0 = SEQ_LANE_W  # sx = 0：列 c 的左缘
-        roll_tap(col0 + 32, y60, 1, 60, "note", 0, "⓪b 点音符音身 ⇒ hit=note edge=0（起点步 1）")
-        roll_tap(col0 + 2, y60, 1, 60, "note", -1, "⓪b 长音左缘把手区 ⇒ edge=-1")
-        roll_tap(col0 + 3 * SEQ_CW - 3, y60, 1, 60, "note", 1, "⓪b 右缘把手区 ⇒ edge=1")
-        roll_tap(col0 + 4 * SEQ_CW + 2, y64, 5, 64, "note", 0, "⓪b 单步音的左缘不算把手（len = 1）⇒ edge=0")
-        roll_tap(col0 + 5 * SEQ_CW - 3, y64, 5, 64, "note", 1, "⓪b 单步音右缘 ⇒ edge=1")
-        roll_tap(*roll_xy(12, 60, rh, sx, sy), 13, 60, "empty", 0, "⓪b 点空格 ⇒ hit=empty")
+        roll_tap((col0 + 32, y60), 1, 60, "select", 1, 0, "⓪b 点音符音身 ⇒ 起点步 1、edge=0（选择态：切入选择）")
+        roll_tap((col0 + 2, y60), 1, 60, "deselect", 0, -1, "⓪b 长音左缘把手区 ⇒ edge=-1（切出选择）")
+        roll_tap((col0 + 3 * SEQ_CW - 3, y60), 1, 60, "select", 1, 1, "⓪b 右缘把手区 ⇒ edge=1")
+        roll_tap((col0 + 4 * SEQ_CW + 2, y64), 5, 64, "select", 2, 0, "⓪b 单步音的左缘不算把手（len = 1）⇒ edge=0")
+        roll_tap((col0 + 5 * SEQ_CW - 3, y64), 5, 64, "deselect", 1, 1, "⓪b 单步音右缘 ⇒ edge=1")
+        roll_tap(roll_xy(12, 60, rh, sx, sy), 13, 60, "clear", 0, 0, "⓪b 选择态点空格 ⇒ 清选择（不加音）")
         s.cmd(f"TAP 32 {y60}")
         s.expect(rf"^TAP 32,{y60} page=20 -> SEQ keys note=60\r?$", "⓪b 粘性键列 ⇒ SEQ keys note=60")
         seq_tap(s, seq_hdr_xy(7), rf"TAP {seq_hdr_xy(7)[0]},{seq_hdr_xy(7)[1]} page=20 -> SEQ header step=8\r?$",
                 "⓪b 粘性表头 ⇒ 选中步 8")
+        hint_now[0] = None  # 表头点按写了新提示（鼓 lane 口径）；之后的回显不再比对 hint
+        seq_tap(s, sel_btn, rf'TAP {sel_btn[0]},{sel_btn[1]} page=20 -> SEQ tool sel off hint="SEL MODE OFF"', "⓪b SEL 关")
+        def sel_probe(xy: tuple, step: int, note: int, op: str, sel: int, edge: int, label: str) -> None:
+            """非选择态的点按会写步 ⇒ 空格 / 音符的纯命中探针都包在「SEL 开 → 点按 → SEL 关」里。"""
+            seq_tap(s, sel_btn, rf'TAP {sel_btn[0]},{sel_btn[1]} page=20 -> SEQ tool sel on hint="SEL MODE ON"', f"{label}：SEL 开")
+            roll_tap(xy, step, note, op, sel, edge, label)
+            seq_tap(s, sel_btn, rf'TAP {sel_btn[0]},{sel_btn[1]} page=20 -> SEQ tool sel off hint="SEL MODE OFF"', f"{label}：SEL 关")
+
         s.cmd("SEQ NOTES")
         (s.ok if s.last.strip() == notes0 else s.fail)(
-            "⓪b 点音符 / 空格 / 键列 / 表头都不写步（SEQ NOTES 前后一致）" + ("" if s.last.strip() == notes0 else f"：{s.last.strip()[-80:]!r}"))
+            "⓪b 点音符 / 空格 / 键列 / 表头 / SEL 都不写步（SEQ NOTES 前后一致）" + ("" if s.last.strip() == notes0 else f"：{s.last.strip()[-80:]!r}"))
+        R = ui_roll(s)
+        (s.ok if R["sel_mode"] == 0 and R["sel"] == 0 and R["pitch"] == 60 else s.fail)(
+            f"⓪b UI ROLL：SEL 关、选择清空、音高光标 = 键列点选的 60（{R}）")
 
         # 脏检查：新增一个音 ⇒ 不动滚量也重画（音符表重解码）
         seq_apply(s, "STEPWRITE 0 12 1 65 0 0 0 0 1 100", "⓪b 追加重音 NOTE{65}（视口内的空行）")
@@ -13400,6 +13469,7 @@ def run_seq(s: Session) -> None:
         top60 = ROLL_TAB_Y + (127 - 60) * rh - sy + (rh - bar_h) // 2   # 音符条顶
         s.probe(img, "⓪b 卷帘：音符条 = 轨色（轨 0 蓝）", col0 + 32, y60, C_BLUE)
         s.probe(img, "⓪b 卷帘：重音 = 顶部亮条（UI_TEXT）", col0 + 32, top60 + 1, C_TEXT)
+        s.probe(img, "⓪b 卷帘：亮条之下紧贴左缘的第 1 列是轨色（重音条下没有 1px 亮脚）", col0 + 1, top60 + 3, C_BLUE)
         s.probe(img, "⓪b 卷帘：非重音顶部仍是轨色", col0 + 4 * SEQ_CW + 40, y64 - bar_h // 2 + 1, C_BLUE)
         s.probe(img, "⓪b 卷帘：右端 3px 把手（背景色）", col0 + 3 * SEQ_CW - 3 - 5, top60 + bar_h // 2, C_BG)
         s.probe(img, "⓪b 卷帘：长音左端把手（背景色）", col0 + 5, top60 + bar_h // 2, C_BG)
@@ -13431,7 +13501,9 @@ def run_seq(s: Session) -> None:
 
         # UI SCROLL 往返：同一屏幕点 ⇒ 内容上移 8 行、左移 4 列；粘性表头 / 键列照常命中
         ui_scroll(s, 256, sy + 8 * rh, "⓪b UI SCROLL（内容坐标：右 4 列、下 8 行）")
-        roll_tap(col0 + 32, y60, 5, 52, "empty", 0, "⓪b 滚后同一点 ⇒ 步 5 / 音高 52（命中减去的滚量 = 绘制加上的）")
+        hint_now[0] = "SEL MODE ON"
+        sel_probe((col0 + 32, y60), 5, 52, "clear", 0, 0, "⓪b 滚后同一点 ⇒ 步 5 / 音高 52（命中减去的滚量 = 绘制加上的）")
+        hint_now[0] = None
         s.cmd(f"TAP 32 {y60}")
         s.expect(rf"^TAP 32,{y60} page=20 -> SEQ keys note=52\r?$", "⓪b 滚后键列 ⇒ 音高 52")
         seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=5\r?$",
@@ -13443,7 +13515,9 @@ def run_seq(s: Session) -> None:
         time.sleep(UI_TICK_S * 3)
         rh2, sx2, sy2 = roll_fit(seed + [(12, 1, 65)])   # 再 FIT：音高范围不变 ⇒ 几何回到原位
         (s.ok if (rh2, sx2, sy2) == (rh, sx, sy) else s.fail)(f"⓪b 再 FIT 的期望几何 {(rh2, sx2, sy2)} == 首次 {(rh, sx, sy)}")
-        roll_tap(*roll_xy(1, 60, rh2, sx2, sy2), 1, 60, "note", 0, "⓪b FIT 后音符回原位")
+        hint_now[0] = "SEL MODE ON"
+        sel_probe(roll_xy(1, 60, rh2, sx2, sy2), 1, 60, "select", 1, 0, "⓪b FIT 后音符回原位")
+        hint_now[0] = None
 
         # FIT 的横向目标不被「光标列滚进视口」覆盖：轨 0 只留步 12 的一个音、光标在步 1 ⇒ 离开 SEQ 组再回来
         # （页面重建 = 首拍）⇒ 首音列贴视口左缘（x=96 的表头 = 步 13；单音 ±12 ⇒ 行高 16）；换到另一条合成轨同理
@@ -13455,12 +13529,16 @@ def run_seq(s: Session) -> None:
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⓪b 回 SEQ（页面重建）")
         time.sleep(UI_TICK_S * 3)
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=1 \(12,1,60\)\r?$", "⓪b 重建后音符表是轨 0 的（旧轨音符不残留）")
         rh1, sx1, sy1 = roll_fit([(12, 1, 60)])
         (s.ok if (rh1, sx1, sy1) == (16, 768, 823) else s.fail)(
             f"⓪b 单音 FIT 期望几何：rh={rh1} scroll=({sx1},{sy1})（单音 60 ⇒ 48..72 ⇒ 跨度 25 ⇒ 行高 16、sy 135×16/2−257；首音列 12）")
         seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=13\r?$",
                 "⓪b 重建后 FIT 横向到首音（光标在步 1 也不被滚回）")
-        roll_tap(*roll_xy(12, 60, rh1, sx1, sy1), 13, 60, "note", 0, "⓪b 首音条落在预期位置（绘制与命中同一滚量）")
+        hint_now[0] = "SEL MODE ON"
+        sel_probe(roll_xy(12, 60, rh1, sx1, sy1), 13, 60, "select", 1, 0, "⓪b 首音条落在预期位置（绘制与命中同一滚量）")
+        hint_now[0] = None
         s.cmd("UI presets")
         s.expect(r"UI page=presets \(10\)", "⓪b 再离开 SEQ 组")
         select_track(s, 1)   # PARAM 只写选中轨：先选轨 1 再归一 LEN
@@ -13483,6 +13561,308 @@ def run_seq(s: Session) -> None:
         ui_scroll(s, 0, sy1, "⓪b 横滚归零（② 的表头探针假定步 1 在视口左缘）")
         seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=1\r?$", "⓪b 归零后表头 ⇒ 步 1")
 
+        # ---------- ⑧ LOCAL 卷帘点按 / 工具条 / 键盘音高光标（5D-1b Task 6a；合成轨 0；真值 ENG STEP + SEQ NOTES）----------
+        # 前提：⓪b 收尾 = 轨 0 只剩步 12 的一个音、光标步 1。页内态（行高 / ♪ / Q / TIE / SEL / 选择 / 音高光标 / 滚量）
+        # 用 `UI ROLL` 读回；点按与 ENTER 的真值 = `ENG STEP 0 <idx>`（NOTE + TIE）与 `SEQ NOTES`。拖动 / 框选 /
+        # 量化 / ±12 / COMPANION 下的卷帘编辑留 6b。
+        hint_now[0] = None
+
+        def tool_tap(tool: int, echo: str, hint: str, label: str) -> None:
+            hint_now[0] = hint
+            xy = seq_tool_xy(tool)
+            seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
+
+        def expect_step(idx: int, n: int, note0: int, time: int, label: str) -> None:
+            e = eng_step(s, SEQ_TRACK, idx)
+            (s.ok if e["n"] == n and e["time"] == time and e["note0"] == note0 else s.fail)(
+                f"{label}：ENG STEP 0 {idx} n={e['n']} note0={e['note0']} time={e['time']}（期望 n={n} note0={note0} time={time}）")
+
+        def expect_len(start: int, ln: int, pitch: int, label: str) -> None:
+            """长音 start..start+ln−1 = NOTE + (ln−1)×TIE，其后一步无发声音。"""
+            for k in range(ln):
+                expect_step(start + k, 1 if k == 0 else 0, pitch if k == 0 else 0, 0 if k == 0 else 1,
+                            f"{label}（步 {start + k + 1}）")
+            e = eng_step(s, SEQ_TRACK, start + ln)
+            (s.ok if e["n"] == 0 else s.fail)(f"{label}：音后一步（{start + ln + 1}）无发声音（n={e['n']}）")
+
+        def op_tap(step: int, pitch: int, n1: int, op: str, hint: str, label: str, dx: int = 0, edge: int = 0) -> None:
+            xy = roll_cell_xy(R, step, pitch)
+            hint_now[0] = hint
+            roll_tap((xy[0] + dx, xy[1]), n1, pitch, op, 0, edge, label)
+
+        def roll_expect(label: str, **want) -> None:
+            got = ui_roll(s)
+            bad = [f"{k}={got[k]}（期望 {v}）" for k, v in want.items() if got[k] != v]
+            (s.ok if not bad else s.fail)(f"{label}：UI ROLL {got}" + ("" if not bad else f" 不符 {bad}"))
+
+        NAME = {55: "G3", 57: "A3", 59: "B3", 60: "C4", 62: "D4", 112: "E8"}
+        # 工具态是页内静态、跨页面重建（与场景重跑）保留：先循环归一到默认档（♪ 1 / Q 关 / TIE 关 / SEL 关）
+        def cycle_to(tool: int, key: str, table: tuple, fmt, label: str) -> None:
+            for _ in range(len(table)):
+                cur = ui_roll(s)[key]
+                if cur == table[0]:
+                    return
+                nxt = next((v for v in table if v > cur), table[0])
+                tool_tap(tool, fmt(nxt), f"{label}（{cur} → {nxt}）")
+            raise InjectError(f"{label}：循环一周没回到 {table[0]}")
+
+        fit = seq_bar_xy(False, SEQ_FIT)
+        pattern_clear(s, SEQ_TRACK, "⑧ 清轨 0（点按段从空轨开始）")
+        s.cmd("UI presets")
+        s.expect(r"UI page=presets \(10\)", "⑧ 清轨 0 后离开 SEQ 组")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑧ 回 SEQ（页面重建）")
+        time.sleep(UI_TICK_S * 3)
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=0\r?$", "⑧ 清轨 0 → 离开 SEQ 组 → 回来：SEQ NOTES n=0（换轨 / 重建不留上一条轨的音符）")
+        if ui_roll(s)["sel_mode"]:
+            tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧ 归一：SEL 关")
+        if ui_roll(s)["tie"]:
+            tool_tap(SEQ_TIE, "SEQ tool tie off", "TIE LINES OFF", "⑧ 归一：TIE 关")
+        cycle_to(SEQ_LEN, "new_len", (1, 2, 3, 4, 6, 8, 16), lambda v: f"SEQ tool len {v}", "⑧ 归一：♪ 循环回 1")
+        cycle_to(SEQ_QUANT, "quant", (0, 2, 4, 8, 16), lambda v: f"SEQ tool quant {v}", "⑧ 归一：Q 循环回关")
+        seq_tap(s, fit, rf'TAP {fit[0]},{fit[1]} page=20 -> SEQ fit hint="FIT"', "⑧ TAP FIT（空轨）")
+        time.sleep(UI_TICK_S * 3)
+        R = ui_roll(s)
+        rh8, sx8, sy8 = roll_fit([])
+        (s.ok if (R["rh"], R["sx"], R["sy"]) == (rh8, sx8, sy8) else s.fail)(
+            f"⑧ UI ROLL 行高 / 滚量 == roll_fit 镜像：{R}（期望 rh={rh8} scroll=({sx8},{sy8})）")
+        kx, ky = 32, ROLL_TAB_Y + (127 - 60) * R["rh"] + R["rh"] // 2 - R["sy"]
+        s.cmd(f"TAP {kx} {ky}")
+        s.expect(rf"^TAP {kx},{ky} page=20 -> SEQ keys note=60\r?$", "⑧ 键列点选 ⇒ 音高光标 60")
+        s.cmd(f"TAP {seq_hdr_xy(0)[0]} {seq_hdr_xy(0)[1]}")
+        s.expect(rf"^TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=1\r?$", "⑧ 光标步 1")
+        roll_expect("⑧ 归一后的工具态：SEL 关、选择 0、♪ 1、Q 0、TIE 0、音高光标 60、光标步 0",
+                    sel_mode=0, sel=0, new_len=1, quant=0, tie=0, pitch=60, step=0)
+
+        # ⑧a 工具条循环 + 点空格加音（♪ = 4 ⇒ NOTE + 3×TIE）
+        for v in (2, 3, 4):
+            tool_tap(SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"⑧a ♪ 循环 ⇒ 新音长 {v}")
+        for q, h in ((2, "QUANT 2"), (4, "QUANT 4"), (8, "QUANT 8"), (16, "QUANT 16"), (0, "QUANT OFF")):
+            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", h, f"⑧a Q 循环 ⇒ {q}（只循环档位，施加留 6b）")
+        tool_tap(SEQ_TIE, "SEQ tool tie on", "TIE LINES ON", "⑧a TIE 开")
+        roll_expect("⑧a UI ROLL：♪ 4 / Q 0 / TIE 1", new_len=4, quant=0, tie=1)
+        op_tap(2, 60, 3, "add", "STEP 3 C4 ADD", "⑧a 点空格 ⇒ 加音（♪ = 4）")
+        expect_len(2, 4, 60, "⑧a 加音")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=1 \(2,4,60\)\r?$", "⑧a SEQ NOTES == (2,4,60)")
+        roll_expect("⑧a 光标落到点按处", step=2, pitch=60)
+        bx = SEQ_LANE_W + 2 * SEQ_CW + 1                      # 音符条左缘 = 列左缘 + 1
+        row = ROLL_TAB_Y + (127 - 60) * R["rh"] - R["sy"]     # 音高 60 的行顶
+        btop = row + 2                                        # 音符条顶 = 行顶 + (rh − h) / 2
+        bar_h = R["rh"] - 4
+        yb = min(btop + bar_h * 8 // 10, btop + bar_h - 3)    # TIE 线（下移后的一行；固件同式）
+        ya = yb - 2
+        tool_y = SEQ_TAB_Y + SEQ_BAR_ROW1_H + 8               # 工具条按钮顶 + 4（避开文字）
+        img = s.capture("roll-tap")
+        s.probe(img, "⑧a 音符条 = 轨色（轨 0 蓝）", bx + 30, btop + 5, C_BLUE)
+        s.probe(img, "⑧a 音符条跨 4 步（第 4 步仍是轨色）", bx + 3 * SEQ_CW + 20, btop + 5, C_BLUE)
+        p_a, p_b = img.getpixel((bx + 20, ya)), img.getpixel((bx + SEQ_CW + 20, yb))
+        (s.ok if darker(p_a, C_BLUE) and darker(p_b, C_BLUE) else s.fail)(
+            f"⑧a TIE 显示线：第一段 {p_a} / 其后 {p_b} 比轨色 {C_BLUE} 深")
+        s.probe(img, "⑧a TIE 线过步界下移 2px：第一段那一行、步界之后是轨色", bx + SEQ_CW + 20, ya, C_BLUE)
+        s.probe(img, "⑧a TIE 线过步界下移 2px：下移后那一行、步界之前是轨色", bx + 20, yb, C_BLUE)
+        s.probe(img, "⑧a 键盘光标 = 选中步 3 × 音高 60 的格（2px UI_TEXT，格顶）", bx + 30, row, C_TEXT)
+        s.probe(img, "⑧a 工具条：SEL（关）= UI_PANEL_HI", SEQ_TOOL_X0 + 4, tool_y, C_PANEL_HI)
+        s.probe(img, "⑧a 工具条：DEL（无选择 = 禁用）= UI_BG", SEQ_TOOL_X0 + SEQ_TOOL_W[0] + SEQ_BAR_GAP + 4, tool_y, C_BG)
+        s.probe(img, "⑧a 工具条：TIE（开）= UI_ACCENT",
+                seq_tool_xy(SEQ_TIE)[0] - SEQ_TOOL_W[SEQ_TIE] // 2 + 4, tool_y, C_YELLOW)
+        s.probe(img, "⑧a 工具条：R+ = UI_PANEL_HI",
+                seq_tool_xy(SEQ_RH_UP)[0] - SEQ_TOOL_W[SEQ_RH_UP] // 2 + 4, tool_y, C_PANEL_HI)
+        tool_tap(SEQ_TIE, "SEQ tool tie off", "TIE LINES OFF", "⑧a TIE 关")
+        img = s.capture("roll-tie-off")
+        s.probe(img, "⑧a TIE 关：同一像素回到轨色（线不再画）", bx + 20, ya, C_BLUE)
+
+        # ⑧b 点音符（音身任意处）⇒ 删整音；♪ 跟着被点中的音的长度走
+        op_tap(4, 60, 3, "remove", "STEP 3 C4 DEL", "⑧b 点音符条第 3 步 ⇒ 删整音（回显起点步 3）")
+        for k in range(4):
+            expect_step(2 + k, 0, 0, 2, f"⑧b 删后（步 {3 + k}）")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=0\r?$", "⑧b SEQ NOTES n=0")
+        roll_expect("⑧b 光标 = 音符起点步 3、♪ 记住被点中音的长度 4", step=2, new_len=4)
+        for v in (6, 8, 16, 1):
+            tool_tap(SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"⑧b ♪ 循环到 {v}")
+        op_tap(2, 61, 3, "add", "STEP 3 C#4 ADD", "⑧b ♪ = 1 ⇒ 加 1 步的音")
+        expect_step(2, 1, 61, 0, "⑧b 1 步的音")
+        expect_step(3, 0, 0, 2, "⑧b 其后一步无音")
+        for v in (2, 3, 4):
+            tool_tap(SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"⑧b ♪ 循环到 {v}")
+        op_tap(8, 64, 9, "add", "STEP 9 E4 ADD", "⑧b ♪ = 4 ⇒ 加 4 步的音")
+        expect_len(8, 4, 64, "⑧b 4 步的音")
+        op_tap(10, 64, 9, "remove", "STEP 9 E4 DEL", "⑧b 点 4 步音的第 3 步 ⇒ 删整音")
+        expect_step(8, 0, 0, 2, "⑧b 删后（步 9）")
+        op_tap(2, 61, 3, "remove", "STEP 3 C#4 DEL", "⑧b 删 1 步的音")
+        roll_expect("⑧b 删掉 1 步的音之后 ♪ = 1（跟着被点中的音走）", new_len=1)
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=0\r?$", "⑧b SEQ NOTES n=0")
+
+        # ⑧c 键盘：↑/↓ 音高光标（提示 `STEP n <音名>`）+ ENTER 在光标处 toggle(步, 音高, ♪) + ←/→
+        def pitch_key(code: int, name: str, pitch: int, label: str) -> None:
+            key(s, code, "down", f"STEP 3 {name}", label)
+            key(s, code, "up")
+            roll_expect(label, pitch=pitch)
+
+        pitch_key(SOUND_KEY_UP, "D4", 62, "⑧c ↑ ⇒ 音高光标 61→62（提示 STEP 3 D4）")
+        pitch_key(SOUND_KEY_UP, "D#4", 63, "⑧c ↑ ⇒ 63（D#4）")
+        pitch_key(SOUND_KEY_DOWN, "D4", 62, "⑧c ↓ ⇒ 62（D4）")
+        key(s, SEQ_KEY_ENTER, "down", "STEP 3 D4 ADD", "⑧c ENTER ⇒ 光标处加音（♪ = 1）")
+        key(s, SEQ_KEY_ENTER, "up")
+        expect_step(2, 1, 62, 0, "⑧c ENTER 加的音")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=1 \(2,1,62\)\r?$", "⑧c SEQ NOTES == (2,1,62)")
+        key(s, SEQ_KEY_ENTER, "down", "STEP 3 D4 DEL", "⑧c 再 ENTER ⇒ 删")
+        key(s, SEQ_KEY_ENTER, "up")
+        expect_step(2, 0, 0, 2, "⑧c ENTER 删后")
+        key(s, SOUND_KEY_LEFT, "down", "STEP 2 D4", "⑧c ← ⇒ 步 2（合成轨的提示同样是音名）")
+        key(s, SOUND_KEY_LEFT, "up")
+        key(s, SOUND_KEY_RIGHT, "down", "STEP 3 D4", "⑧c → ⇒ 步 3")
+        key(s, SOUND_KEY_RIGHT, "up")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=0\r?$", "⑧c 方向键与 ENTER 往返后 SEQ NOTES n=0")
+        # 环绕 + 带出视口：滚到顶（音高 127 的行可见）⇒ 键列点选 127 ⇒ ↑ 环绕到 0 并把第 0 行滚进视口 ⇒ ↓ 回 127
+        ui_scroll(s, R["sx"], 0, "⑧c UI SCROLL 到顶（音高 127 的行可见）")
+        s.cmd(f"TAP 32 {ROLL_TAB_Y + R['rh'] // 2}")
+        s.expect(rf"^TAP 32,{ROLL_TAB_Y + R['rh'] // 2} page=20 -> SEQ keys note=127\r?$", "⑧c 键列点选 ⇒ 音高光标 127")
+        key(s, SOUND_KEY_UP, "down", "STEP 3 C-1", "⑧c ↑ 在 127 上环绕到 0（提示 STEP 3 C-1）")
+        key(s, SOUND_KEY_UP, "up")
+        R2 = ui_roll(s)
+        # 行 r 的内容 y = 表头 26 + r×行高；可见 ⇔ 行顶 ≥ sy + 26 且行底 ≤ sy + 视口高
+        def row_visible(pitch: int, Rd: dict) -> bool:
+            top = SEQ_HDR_H + (127 - pitch) * Rd["rh"]
+            return top >= Rd["sy"] + SEQ_HDR_H and top + Rd["rh"] <= Rd["sy"] + SEQ_VIEW_H
+        (s.ok if R2["pitch"] == 0 and R2["sy"] > 0 and row_visible(0, R2) else s.fail)(
+            f"⑧c 光标 0 且第 0 行被滚进视口（{R2}；滚前 sy=0）")
+        key(s, SOUND_KEY_DOWN, "down", "STEP 3 G9", "⑧c ↓ 在 0 上环绕回 127（提示 STEP 3 G9）")
+        key(s, SOUND_KEY_DOWN, "up")
+        R2 = ui_roll(s)
+        (s.ok if R2["pitch"] == 127 and row_visible(127, R2) else s.fail)(f"⑧c 光标回 127 且该行可见（{R2}）")
+
+        # ⑧d R−/R+：行高逐档换（两端钳位），光标的音高行竖向居中；网格命中跟随新行高 / 滚量
+        def rh_key(tool: int, want: int, label: str) -> None:
+            tool_tap(tool, f"SEQ tool rh {want}", f"ROW HEIGHT {want}", label)
+            roll_expect(label, rh=want)
+
+        def centre_sy(pitch: int, rh: int) -> int:
+            sy = SEQ_HDR_H + (127 - pitch) * rh + rh // 2 - SEQ_VIEW_H // 2
+            return max(0, min(sy, SEQ_HDR_H + 128 * rh - SEQ_VIEW_H))
+
+        rh_key(SEQ_RH_UP, 22, "⑧d R+ ⇒ 行高 22")
+        roll_expect("⑧d 音高 127 的行居中 ⇒ 钳在内容顶（sy = 0）", sy=0)
+        rh_key(SEQ_RH_UP, 32, "⑧d R+ ⇒ 行高 32")
+        rh_key(SEQ_RH_DOWN, 22, "⑧d R− ⇒ 行高 22")
+        R = ui_roll(s)
+        s.cmd(f"TAP 32 {ROLL_TAB_Y + 17 * R['rh'] + R['rh'] // 2 - R['sy']}")
+        s.expect(rf"^TAP 32,{ROLL_TAB_Y + 17 * R['rh'] + R['rh'] // 2 - R['sy']} page=20 -> SEQ keys note=110\r?$",
+                 "⑧d 键列点选 ⇒ 音高光标 110（第 17 行）")
+        rh_key(SEQ_RH_DOWN, 16, "⑧d R− ⇒ 行高 16")
+        roll_expect("⑧d 换档后光标的音高行竖向居中（音高 110、行高 16）", sy=centre_sy(110, 16))
+        rh_key(SEQ_RH_DOWN, 12, "⑧d R− ⇒ 行高 12")
+        roll_expect("⑧d 居中目标越界 ⇒ 钳在内容顶", sy=0)
+        rh_key(SEQ_RH_DOWN, 8, "⑧d R− ⇒ 行高 8")
+        rh_key(SEQ_RH_DOWN, 8, "⑧d 最小档再 R− ⇒ 仍 8（钳位）")
+        for want in (12, 16, 22, 32, 44):
+            rh_key(SEQ_RH_UP, want, f"⑧d R+ ⇒ 行高 {want}")
+            roll_expect(f"⑧d 行高 {want}：光标音高行竖向居中", sy=centre_sy(110, want))
+        rh_key(SEQ_RH_UP, 44, "⑧d 最大档再 R+ ⇒ 仍 44（钳位）")
+        R = ui_roll(s)
+        op_tap(16, 112, 17, "add", "STEP 17 E8 ADD", "⑧d 行高 44 下的点按：命中跟随新行高 / 滚量")
+        expect_step(16, 1, 112, 0, "⑧d 行高 44 下加的音")
+        op_tap(16, 112, 17, "remove", "STEP 17 E8 DEL", "⑧d 行高 44 下删")
+        for want in (32, 22, 16):
+            rh_key(SEQ_RH_DOWN, want, f"⑧d R− ⇒ 行高 {want}")
+        seq_tap(s, fit, rf'TAP {fit[0]},{fit[1]} page=20 -> SEQ fit hint="FIT"', "⑧d 回 FIT（空轨几何）")
+        time.sleep(UI_TICK_S * 3)
+        R = ui_roll(s)
+        (s.ok if (R["rh"], R["sx"], R["sy"]) == (rh8, sx8, sy8) else s.fail)(
+            f"⑧d 回 FIT：UI ROLL {R} == 空轨几何 rh={rh8} scroll=({sx8},{sy8})")
+        s.cmd(f"TAP 32 {ROLL_TAB_Y + (127 - 60) * R['rh'] + R['rh'] // 2 - R['sy']}")
+        s.expect(rf"^TAP 32,{ROLL_TAB_Y + (127 - 60) * R['rh'] + R['rh'] // 2 - R['sy']} page=20 -> SEQ keys note=60\r?$",
+                 "⑧d 键列点选 ⇒ 音高光标回 60")
+
+        # ⑧e 选择态：点音切选择位（回显 sel = 选择音数）、点空格清选择；DEL 删选中的音；选中描边
+        op_tap(8, 60, 9, "add", "STEP 9 C4 ADD", "⑧e 加音 A（步 9）")
+        op_tap(12, 55, 13, "add", "STEP 13 G3 ADD", "⑧e 加音 B（步 13）")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=2 \(8,1,60\) \(12,1,55\)\r?$", "⑧e SEQ NOTES == A + B")
+        tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑧e SEL 开")
+        hint_now[0] = "SEL MODE ON"
+        roll_tap(roll_cell_xy(R, 8, 60), 9, 60, "select", 1, 0, "⑧e 选择态点音符 A ⇒ 入选（sel=1）")
+        roll_tap(roll_cell_xy(R, 16, 60), 17, 60, "clear", 0, 0, "⑧e 选择态点空格 ⇒ 清选择（不加音）")
+        xy = roll_cell_xy(R, 12, 55)
+        roll_tap((xy[0] + 12, xy[1]), 13, 55, "select", 1, 1, "⑧e 选择态点音符 B 的右缘把手区 ⇒ 仍只是入选（edge=1）")
+        roll_expect("⑧e UI ROLL：选择态、选择 1", sel_mode=1, sel=1)
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=2 \(8,1,60\) \(12,1,55\)\r?$", "⑧e 选择态的三次点按不写步（SEQ NOTES 不变）")
+        key(s, SOUND_KEY_LEFT, "down", "STEP 12 G3", "⑧e 光标挪到 B 左边一格（它的描边与选中描边同色）")
+        key(s, SOUND_KEY_LEFT, "up")
+        time.sleep(UI_TICK_S * 2)
+        R = ui_roll(s)
+        bx = SEQ_LANE_W + 12 * SEQ_CW + 1
+        row = ROLL_TAB_Y + (127 - 55) * R["rh"] - R["sy"]
+        img = s.capture("roll-sel")
+        s.probe(img, "⑧e 选中的音：2px UI_TEXT 描边（上缘）", bx + 30, row + 2, C_TEXT)
+        s.probe(img, "⑧e 选中的音：描边下缘", bx + 30, row + 2 + R["rh"] - 4 - 1, C_TEXT)
+        s.probe(img, "⑧e 选中的音：音身仍是轨色", bx + 30, row + 2 + (R["rh"] - 4) // 2, C_BLUE)
+        s.probe(img, "⑧e 描边在音身内侧：音身上方两行不是 UI_TEXT（光标已挪开）", bx + 30, row - 1, C_PANEL)
+        s.probe(img, "⑧e 工具条：SEL（开）= UI_ACCENT", SEQ_TOOL_X0 + 4, tool_y, C_YELLOW)
+        s.probe(img, "⑧e 工具条：DEL（有选择 = 可用）= UI_PANEL_HI", SEQ_TOOL_X0 + SEQ_TOOL_W[0] + SEQ_BAR_GAP + 4,
+                tool_y, C_PANEL_HI)
+        tool_tap(SEQ_DEL, "SEQ tool del n=1", "DELETED 1 NOTE", "⑧e DEL ⇒ 删选中的音 B")
+        expect_step(12, 0, 0, 2, "⑧e DEL 后（步 13）")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=1 \(8,1,60\)\r?$", "⑧e DEL 后 SEQ NOTES == A")
+        roll_expect("⑧e DEL 后选择清空", sel=0)
+        hint_now[0] = "NOTHING SELECTED"
+        xy = seq_tool_xy(SEQ_DEL)
+        seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> SEQ tool del n=0 ERR disabled hint="NOTHING SELECTED"\r?$',
+                "⑧e 没有选择时 DEL = 禁用态（不写步）")
+        expect_step(8, 1, 60, 0, "⑧e 禁用的 DEL 不动 A")
+        tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧e SEL 关")
+
+        # ⑧f 物理触摸路径（UI CLICK / DRAG / LPRESS → LVGL 回调 → gesture_*）：点 = 加 / 删；拖过或长按过的松手不算点击
+        ui_scroll(s, 0, sy8, "⑧f 滚量归位（空轨 FIT 的几何）")
+        R = ui_roll(s)
+        cx, cy = roll_cell_xy(R, 16, 60)
+        s.cmd(f"UI CLICK {cx} {cy}")
+        s.expect(rf"^UI CLICK x={cx} y={cy}\r?$", "⑧f UI CLICK 空格（物理触摸路径）")
+        expect_step(16, 1, 60, 0, "⑧f UI CLICK 空格 ⇒ 加音")
+        s.cmd(f"UI CLICK {cx} {cy}")
+        s.expect(rf"^UI CLICK x={cx} y={cy}\r?$", "⑧f 再 UI CLICK 同一格")
+        expect_step(16, 0, 0, 2, "⑧f 再 CLICK ⇒ 删音")
+        op_tap(16, 60, 17, "add", "STEP 17 C4 ADD", "⑧f 加一个音（下面从它身上起手）")
+        R2 = ui_roll(s)
+        ui_drag(s, cx, cy, cx + 40, cy, 4, label="⑧f 从音符身上拖 40px")
+        expect_step(16, 1, 60, 0, "⑧f 拖动后的松手不算点击（音还在）")
+        roll_expect("⑧f 按在音符上 ⇒ 容器本次按压不滚（滚量不变）", sx=R2["sx"], sy=R2["sy"])
+        ui_lpress(s, cx, cy, 450, label="⑧f 长按音符 450ms")
+        expect_step(16, 1, 60, 0, "⑧f 长按后的松手不算点击（音还在）")
+        ex, ey = roll_cell_xy(R, 14, 60)
+        ui_lpress(s, ex, ey, 450, label="⑧f 长按空格 450ms")
+        expect_step(14, 0, 0, 2, "⑧f 长按空格不加音")
+        op_tap(16, 60, 17, "remove", "STEP 17 C4 DEL", "⑧f 删掉它")
+
+        # ⑧g MAX 4：同一格加第 5 个音高 ⇒ 提示、整轨不改
+        for i, p in enumerate((55, 57, 59, 60)):
+            op_tap(4, p, 5, "add", f"STEP 5 {NAME[p]} ADD", f"⑧g 步 5 加第 {i + 1} 个音高 {p}（{NAME[p]}）")
+        s.cmd("SEQ NOTES")
+        notes4 = s.last.strip()
+        e = eng_step(s, SEQ_TRACK, 4)
+        (s.ok if e["n"] == 4 else s.fail)(f"⑧g 和弦步：ENG STEP 0 4 n={e['n']}（期望 4）")
+        xy = roll_cell_xy(R, 4, 62)
+        hint_now[0] = "MAX 4 NOTES PER STEP"
+        roll_tap(xy, 5, 62, "none", 0, 0, "⑧g 第 5 个音高 ⇒ op=none ERR max4", err="max4")
+        e = eng_step(s, SEQ_TRACK, 4)
+        (s.ok if e["n"] == 4 and e["note3"] == 60 else s.fail)(
+            f"⑧g 被拒后 ENG STEP 0 4 n={e['n']} note3={e['note3']}（期望 4 / 60）")
+        s.cmd("SEQ NOTES")
+        (s.ok if s.last.strip() == notes4 else s.fail)("⑧g 被拒后 SEQ NOTES 不变")
+        img = s.capture("roll-max4")
+        s.probe_region(img, "⑧g 第二行右侧的提示区 'MAX 4 NOTES PER STEP'（UI_ERROR）", SEQ_HINT_BOX, C_ERROR, 16, 20)
+        pattern_clear(s, SEQ_TRACK, "⑧g 清轨 0")
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=0\r?$", "⑧g SEQ NOTES n=0")
+        time.sleep(UI_TICK_S * 3)
+
         # ---------- ② LOCAL 鼓格（真值 SEQ DSTEP）----------
         ensure_stopped(s)
         s.cmd("UI seq")
@@ -13499,7 +13879,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑥ seq default：步号表头第 1 组底 UI_PANEL（步 1）", SEQ_LANE_W + 6, SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL)
         s.probe(img, "⑥ seq default：步号表头第 2 组底 UI_PANEL_HI", SEQ_LANE_W + 4 * SEQ_CW + 6,
                 SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL_HI)
-        s.probe(img, "⑥ seq default：控制条第二行（工具行占位）底 UI_PANEL", 640, SEQ_TAB_Y + 68 + 20, C_PANEL)
+        s.probe(img, "⑥ seq default：控制条第二行 R+ 之后（提示区之前）的面板底 UI_PANEL", 640, SEQ_TAB_Y + 68 + 20, C_PANEL)
         s.probe(img, "⑥ seq default：卷帘键列角格 UI_PANEL", 8, SEQ_TAB_Y + SEQ_BAR_H + 4, C_PANEL)
         s.probe(img, "⑥ seq default：网格视口顶 = 表头（步号表头第 1 组底）", SEQ_LANE_W + 6, SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL)
         select_track(s, SEQ_DRUM_TRACK)
@@ -13517,6 +13897,13 @@ def run_seq(s: Session) -> None:
         lane15 = 15
         seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=1\r?$", "② 点表头 ⇒ 选中步 1")
         seq_tap(s, seq_lane_xy(lane15), rf"TAP {seq_lane_xy(lane15)[0]},{seq_lane_xy(lane15)[1]} page=20 -> SEQ lane=16\r?$", "② 点 lane 名 ⇒ 选中 lane 16（BELL）")
+        # 物理触摸路径（UI CLICK → LVGL 命中 → names_event_cb → 同一动作函数）：点 lane 15 的名字 ⇒ `UI LANE` = 15
+        lx, ly = seq_lane_xy(lane15 - 1)
+        s.cmd(f"UI CLICK {lx} {ly}")
+        s.expect(rf"^UI CLICK x={lx} y={ly}\r?$", "② UI CLICK 物理触摸路径：点 lane 15 的名字")
+        s.cmd("UI LANE")
+        s.expect(r"^UI LANE lane=14\r?$", "② UI LANE ⇒ 14（第 15 条 lane RIM）：触摸回调与 TAP 同一动作函数")
+        seq_tap(s, seq_lane_xy(lane15), rf"TAP {seq_lane_xy(lane15)[0]},{seq_lane_xy(lane15)[1]} page=20 -> SEQ lane=16\r?$", "② 点回 lane 16（BELL）")
         hint = f"{SEQ_LANES[lane15]} {'ON' if (model['steps'][0]['on'] >> lane15) & 1 else 'OFF'}"
         key(s, SOUND_KEY_LEFT, "down", f"STEP {len0} {hint}", "② ← 在步 1 上环绕到 LEN")
         key(s, SOUND_KEY_LEFT, "up")
@@ -13541,7 +13928,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑥ drum grid：光标格描边（UI_TEXT，2px，格左缘）", SEQ_LANE_W + SEQ_CW * cur, seq_cell_xy(cur, cur_lane)[1],
                 C_TEXT)
         s.probe_region(img, "⑥ drum grid：lane 名列可见（16 个 lane 名的灰字墨量；列须盖在整页宽的网格之上）",
-                       (2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H, SEQ_LANE_W - 2, 712), C_TEXT_DIM, 16, 800)
+                       (2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H, SEQ_LANE_W - 2, 712), C_TEXT_DIM, 16, 1200)
 
         # LEN 64 ⇒ 普通拖动横滚；x=96 的表头与格命中同一列；FIT 归零
         s.cmd(f"PARAM {P_SLEN} 64")

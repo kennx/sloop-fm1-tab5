@@ -6,7 +6,13 @@
 #   ① 页结构与池：`UI MEM page id=20 title=SEQ est=1536`、delta ≤ est、build_ms ≤100；SYNTH→SEQ 与 SEQ→FILE（最紧）
 #      的构建日志 `池剩余 ≥ 4,096`；热身后 SEQ↔PRESETS 10 次往返 pool_free 首末差 ≤128B
 #   ⓪b 卷帘渲染（5D-1b Task 4；合成轨 0，LOCAL；工作工程快照 `STORE PROJ SAVE 3` 从本段开括号）：`SEQ APPLY STEPWRITE` 种子 ⇒
-#      `SEQ NOTES` ⇒ TAP FIT（行高 / 滚量）⇒ 音符 / 空格 / 键列 / 表头的 TAP 回显 ⇒ `roll` / `roll-play` 截屏 + 像素探针 ⇒ `UI SCROLL` 往返
+#      `SEQ NOTES` ⇒ TAP FIT（行高 / 滚量）⇒ **选择态**下音符 / 把手区 / 空格的 TAP 回显（6a 起非选择态的点按会写步）、键列 / 表头 ⇒
+#      `roll` / `roll-play` 截屏 + 像素探针 ⇒ `UI SCROLL` 往返
+#   ⑧ LOCAL 卷帘点按 / 工具条 / 键盘（5D-1b Task 6a；合成轨 0；真值 `ENG STEP` NOTE+TIE 与 `SEQ NOTES`，页内态读 `UI ROLL`）：
+#      清轨 → 离开 SEQ 组 → 回来 `SEQ NOTES n=0` ⇒ FIT ⇒ 工具态归一 ⇒ ♪ / Q / TIE 循环 ⇒ 点空格加 4 步音（`roll-tap` 截屏：音符条 / TIE 线 /
+#      光标描边 / 工具条按钮）⇒ 点音符删整音、♪ 跟着音长走 ⇒ ↑/↓ 音高光标 + ENTER 加删 + 127↔0 环绕带出视口 ⇒ R−/R+ 换行高（居中、
+#      钳位、命中跟随）⇒ SEL 选择态 / 选中描边（`roll-sel`）/ DEL ⇒ `UI CLICK` 加删、拖动与长按不算点击 ⇒ 第 5 个音高 `MAX 4`
+#      （`roll-max4`）。拖动 / 框选 / 量化 / ±12 / COMPANION 下的卷帘编辑留 6b
 #   ② LOCAL 鼓格（真值 `SEQ DSTEP`）：表头 / lane 名 / 键盘 ←→↑↓ 环绕、点格、拖画（`UI DRAG … hold=450`）、力度四档、
 #      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
 #   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、
