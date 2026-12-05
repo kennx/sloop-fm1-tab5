@@ -83,7 +83,7 @@ sloop_ui（**运行时色表与 ZOOM 大读数**（P4-E Task 5，spec D3/D8）�
 - **console**：`SEQ APPLY …`（经 `state_apply` 的音序编辑入口 + 事后经执行端还原的工具）、`FM1 STEPDUMP <t>` / `TRACKSTEP` / `DRUMSTEP`（只读直接读数）、`SYNC DRAFT [t [idx]]`（格式见 `console-and-injection.md`）。
 - **设备读数**（Task 4，`task-4-device.py` run7 166 PASS / 0 FAIL）：Now 下点格 ⇒ 1 条 `DRUM_STEP` 入队并回执、`FM1 DRUMSTEP` 直接读 == 期望；拖画 3 格 ⇒ 3 条（coalesced +0）；**SEND ⇒ 正好 64 条**；对话框三选项；CLEAR Now **+16**（= LEN 内非空步数）；收口 FM-1 四轨步 / extras + 参数 / 电平 == 捕获。
 
-**5D-1a Task 5 注入场景**：`scripts/inject/seq.sh`（`inject.py` 的 `run_seq`，十三条场景之一；**会经执行端写 FM-1 的鼓轨步数据**，写前 `fm1_capture(steps=True)` 捕获、收尾 `fm1_restore_steps` 逐项核对）+ 截屏矩阵 `seq drum` 条目；判据与读数见 `verification-gates.md` 的「Sequencer 页两模式映射」行与 `docs/dev/verify/5-pd1a-2026-12-05/readme.md` §Task 5。 **5D-1b Task 6a 卷帘点按段（⑧）**：`UI ROLL` 读口 + `ENG STEP` / `SEQ NOTES` 真值，逐项见 `scripts.md` 的 seq 行与 `verification-gates.md` 的「卷帘点按 / 第二行工具条」行；6a 起纯命中探针在选择态下做（非选择态的点按会写步）。开发中确认的脚本侧事实：`CLEAR`（`steps_clear`）连清鼓轨的锁与 fill，LOCAL 还原须经工程快照 LOAD（没有鼓轨 fill 的 console 读口）；页内光标（选中步 / lane）跨页面重建保留，截屏前先点表头定住；console 回显行尾 `
+**5D-1a Task 5 注入场景**：`scripts/inject/seq.sh`（`inject.py` 的 `run_seq`，十四条场景之一；**会经执行端写 FM-1 的鼓轨步数据**，写前 `fm1_capture(steps=True)` 捕获、收尾 `fm1_restore_steps` 逐项核对）+ 截屏矩阵 `seq drum` 条目；判据与读数见 `verification-gates.md` 的「Sequencer 页两模式映射」行与 `docs/dev/verify/5-pd1a-2026-12-05/readme.md` §Task 5。 **5D-1b Task 6a 卷帘点按段（⑧）**：`UI ROLL` 读口 + `ENG STEP` / `SEQ NOTES` 真值，逐项见 `scripts.md` 的 seq 行与 `verification-gates.md` 的「卷帘点按 / 第二行工具条」行；6a 起纯命中探针在选择态下做（非选择态的点按会写步）。开发中确认的脚本侧事实：`CLEAR`（`steps_clear`）连清鼓轨的锁与 fill，LOCAL 还原须经工程快照 LOAD（没有鼓轨 fill 的 console 读口）；页内光标（选中步 / lane）跨页面重建保留，截屏前先点表头定住；console 回显行尾 `
 `、行末没有多余空格——按前缀取行、`$` 写 `\r?$`。
 
 

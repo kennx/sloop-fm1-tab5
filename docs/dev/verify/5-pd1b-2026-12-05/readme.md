@@ -140,3 +140,34 @@ KEY 0x2D up
   Task 8 续做按控制器裁决把八度键 `del` / `backspace` 加进了模态闸的放行名单（② 由此转绿）。① 的设备回显是
   **槽位序**（旧槽在前、新音追加），不是音高序；③ 是探针落在字的抗锯齿边上；三条与 ④ 都在 Task 8 续做里改脚本期望后转绿，
   最终 `seq.sh` 1102 PASS / 0 FAIL（见 verification-log 的 Task 8 行）。本节的 11 FAIL 记录保留为当时的证据。
+
+## Task 9b：卷帘版 `step_edit.sh`（2026-12-06，`d893a23`）
+
+- `task-9b-step-edit-run1.log` / `-stdout.txt`：硬复位 + 35 s 后 `bash scripts/inject/step_edit.sh /dev/ttyACM0`
+  **355 PASS / 0 FAIL / 0 WARN**、rc 0、`LIVEHASH D30D28C6 == D30D28C6`，末行
+  `1 段操作员待办未执行（WAITING_OPERATOR…）` = ⑦ STEP_CHANGED 刷新（console 没有绕过执行端直写 FM-1 步的命令；
+  待操作员在 FM-1 面板上改一步后核对，不是通过）。
+- `task-9b-step-edit-run2.log` / `-stdout.txt`：再次硬复位后的第二遍，**355 PASS / 0 FAIL / 0 WARN**、rc 0、`LIVEHASH` 入口==出口。
+- `task-9b-seq-run1-flake.log` / `-stdout.txt`：硬复位后首轮 `bash scripts/inject/seq.sh` **1117 PASS / 1 FAIL**、rc 1——`⑦ 收口：全场景无窗外回执超时 / 丢弃（timed_out +1 …）`：④ SEND 的 64 条排空期间一条请求回执超时后重试成功（`retried=1`、`results_ok` 齐全），DI-96 ② 的又一次复现；同轮四轨 STEPDUMP == 捕获、`LIVEHASH` 入口==出口。
+- `task-9b-seq.log` / `task-9b-seq-stdout.txt`：再次硬复位后复跑 `bash scripts/inject/seq.sh` **1119 PASS / 0 FAIL**、rc 0、`LIVEHASH D30D28C6 == D30D28C6`——共用件重构（`roll_tap_echo` / `seq_tool_tap` / `roll_cycle_tool` / `roll_expect_*` / `seq_notes_is` / `roll_playhead_round` / `fm1_dump_locked`）没有改变 `seq` 的行为。
+- 两遍的 transcript 里 `Guru` / `abort()` / `Backtrace` / `assert failed` 命中 0；FM-1 四轨步 + extras 与参数 / 电平 / 选中轨在
+  ⑧ 收口逐项 == 写前捕获（`fm1-orig-<时间戳>.txt` 留在 `firmware/build/verify/`，未入库）。
+- 段落读数摘录（run1）：⑤b 擦一根音 ⇒ `enqueued +1 results_fail +0`、无匹配 ⇒ `enqueued 10 → 10`；⑥b SEND ⇒ `enqueued +64`；
+  ⑥c `SYNC SIMRELOAD track=0 reload=0x01` 后 TAP SEND 回 `SEQ send track=0 confirm hint="DEVICE RELOADED SINCE THE
+  DRAFT: SEND OVERWRITE"`——提示被 `SEQ_TEXT_LEN`(48) 的邮箱缓冲截掉词尾（屏幕状态行同源；固件既有行为，本场景按实际
+  落下的整条比对，未改固件）。
+- **PNG 未目检**（实现会话无读图能力，只有像素探针）。逐图应看的内容：
+
+| 文件（run1 的帧） | 应有的画面 | 目检关注点 |
+|---|---|---|
+| `task-9b-step-edit-run1-roll-add.png` | ① 合成轨 0 卷帘（LEN 16，行高 16，可见 C3..G4）：步 3–6 一条 4 步的 C4 音（蓝、圆角、两端细把手），其后第 7 步起行底；光标描边在步 11 × C4；键列 C 行音名；第二行工具条 `♪ 4` | 音符条两端把手与圆角是否自然；光标描边是否压住行线 |
+| `task-9b-step-edit-run1-roll-len8.png` | ② LEN 8：表头只有 8 列，第 9 列起没有表头底；步 8 一个 1 步的 C4 音；键列 + 8 列之外的整片是页面底 | LEN < 一屏时右侧留白的观感（卷帘只画到 LEN） |
+| `task-9b-step-edit-run1-roll-len32.png` | ② LEN 32 滚到右端（滚量 832，行高 44）：x=96 的表头 = 步 14，步 31 上 C4 + D4 两根 2 步的音 | 粗行高下和弦两行之间的分隔、末两列贴右缘 |
+| `task-9b-step-edit-run1-roll-span.png` | ③ 步 1–4 一条带白色重音亮条的 C4 长条（TIE 链）；步 5 的 E4 + G4 和弦；步 9 的 C5 单音；步 13–14 的 G3 滑音条（无亮条） | 长条跨步界处是否连续、亮条只在顶部一行 |
+| `task-9b-step-edit-run1-stepdlg-slide.png` | ③ 步 13 的步对话框：`LENGTH 2`、SLIDE 与 `FILL`（FILL ONLY）芯片强调色、ACCENT 未选、NUDGE −3、G3 键轨色、整页压暗 | 芯片里的字靠上（既有行为）；NUDGE 数值是否可读 |
+| `task-9b-step-edit-run1-roll-play.png` | ④ 走带中：表头播放头列强调色，该列整列 20% 着色压在音符与行底上 | 着色是否盖住音符颜色 |
+| `task-9b-step-edit-run1-roll-erase.png` | ⑤a LOCAL：步 5 只剩 C4（F4 行回黑键底），步 7 仍是 D4 + D5 | 被擦的行没有残留 |
+| `task-9b-step-edit-run1-roll-erase-fm1.png` | ⑤b COMPANION（FM-1 选中 T0，行高 44）：步 5 只剩 C4；控制条第一行 `T1 …`、LIVE 芯片 | 与 LOCAL 同一画法；第一行轨名 / 模式芯片 |
+| `task-9b-step-edit-run1-roll-store.png` | ⑥b Store（Late）：控制条多出 SEND 芯片、LIVE 芯片强调色；步 4 的 E4（设备）与步 10 的 C4（草稿）都画成轨色 | 草稿音与设备音是否应区分（目前同色） |
+| `task-9b-step-edit-run1-reload-confirm.png` | ⑥c 重载确认对话框：标题 `DEVICE RELOADED SINCE THE DRAFT` + 说明，三个选项 `SEND` / `DISCARD` / `CANCEL`，焦点在 CANCEL | 标题与说明两行是否完整不被截断 |
+| `task-9b-step-edit-run1-roll-reload.png` | ⑥c DISCARD 后：设备上的四个音（步 4 E4、步 10 C4、步 13 E4、步 14 C4），步 16 无音，光标描边在步 16 × C4，仍在 Store | 被丢弃的草稿位没有残影 |
