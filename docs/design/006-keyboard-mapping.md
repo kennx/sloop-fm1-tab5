@@ -190,7 +190,8 @@ SOUND / MOD / SCALE / VOICE / GLOBAL / FX 六页（chip 页与 SOUND 引擎页�
 - **键盘音域括号与八度（5D-1b Task 7，DI-53）**：`del` / `backspace` 换八度后，合成轨键列右缘的括号落到新的 25 行（`page_seq_roll_draw_keys(…, oct)`），八度 ≠ 0 时控制条第一行状态串追加 ` | OCT +n`；八度是 `seq_key_t.oct` 脏检查键的一部分，变了才重画（不逐拍重画）。括号只标音域、不响应点按，滚出视口的部分不画。
 - **步编辑对话框（5D-1b Task 8）开着时**（第二行 `STEP n` 打开；模态规则同「未发送草稿」对话框）：←/→ = 上一步 / 下一步
   （0..LEN−1 环绕，提示 `STEP n`，页内光标跟着走；锁选择器开着无动作）、`esc` = 关闭（锁选择器 ⇒ 回步对话框；不切页）；
-  ENTER / ↑/↓ / SEL 1–4 / 空格 / `0` / Sym+enter 被 `input.c` 的模态闸吞掉（Sym+enter 的模式切换会在下一拍由
+  ENTER / ↑/↓ / SEL 1–4 / 空格 / `0` / Sym+enter 被 `input.c` 的模态闸吞掉（**八度键 `del` / `backspace` 放行**：对话框里的
+  琴键切音要能换八度；Sym+enter 的模式切换会在下一拍由
   `page_seq_update` 关闭对话框，所以闸内直接吞）。**合成步对话框上基础层的演奏键 = 在该步切换音高**：音高 = 基音 + 键偏移 +
   八度×12（与 note-on 同一算式，八度键照常生效），走与屏上钢琴相同的整步写（`seq_notes_toggle(step, 音高, 1)`，提示
   `STEP n <音名> ADD|DEL`）；**不发 NOTE_ON**（`last_note` 不变），松开沿是空操作。鼓步对话框 / 锁选择器开着时琴键无动作。
