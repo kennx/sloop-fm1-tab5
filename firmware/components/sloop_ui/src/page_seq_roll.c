@@ -215,11 +215,12 @@ void page_seq_roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32
         const int32_t y = cy0 + r * rh + (rh - h) / 2;
         if ((steps[n->start].synth.flags & 1u) != 0u) {
             /* 重音：整条先画成亮色（圆角在上沿），轨色主体从亮条之下起——亮条不盖圆角。
-             * 主体 = 圆角矩形 + 其顶角内侧的一小块方角补底（内缩 1px，不出轮廓；圆角矩形自己切出的顶角露出同一轨色）。*/
+             * 主体 = 方角补底 + 圆角矩形：补底**不内缩**——圆角矩形在自己顶角切出的缺口由它补成轨色
+             * （内缩时缺口只补上一半，亮条正下方两端各露出 1px 亮色）。*/
             const int32_t sh = stripe < h ? stripe : h;
             seq_draw_rect(layer, x, y, w, h, UI_TEXT, radius);
             if (h - sh > 0) {
-                seq_draw_rect(layer, x + 1, y + sh, w - 2, h - sh < radius ? h - sh : radius, color, 0);
+                seq_draw_rect(layer, x, y + sh, w, h - sh < radius ? h - sh : radius, color, 0);
                 seq_draw_rect(layer, x, y + sh, w, h - sh, color, radius);
             }
         } else {
