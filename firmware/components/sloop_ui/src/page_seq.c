@@ -170,6 +170,7 @@ static EXT_RAM_BSS_ATTR bool s_fit_req;
 typedef struct {
     uint8_t track, len, queue, playhead, sel_step, sel_lane, hint, drafts, dialog, rh, pitch, rev;
     uint8_t sdstep; /* 步编辑对话框的步（换了 = 标题 / 读数 / 选中列跟着换）*/
+    uint32_t hint_seq; /* 正在显示的提示序号：同类的新文案也须让控制条重画一次 */
     bool valid, playing, late, drum;
     int8_t oct;
 } seq_key_t;
@@ -2037,6 +2038,7 @@ void page_seq_update(const app_state_t *st)
     key.hint = s_hint_shown.seq != 0u && lv_tick_elaps(s_hint_tick) < SEQ_HINT_MS
                    ? (s_hint_shown.error != 0u ? 2u : 1u)
                    : 0u;
+    key.hint_seq = key.hint != 0u ? s_hint_shown.seq : 0u;
     if (key.playing && len != 0u) {
         const uint8_t pos = st->core.step_pos[key.track];
         key.playhead = pos < SLOOP_UI_NSTEP ? (uint8_t)(pos % len) : 0xFF;
@@ -2124,7 +2126,8 @@ void page_seq_update(const app_state_t *st)
     key.rh = drum ? (uint8_t)SEQ_ROW_H : page_seq_roll_rh();
 
     const bool bar_changed = first || s_key.track != key.track || s_key.drum != key.drum || s_key.rev != key.rev ||
-                             s_key.late != key.late || s_key.hint != key.hint || s_key.drafts != key.drafts ||
+                             s_key.late != key.late || s_key.hint != key.hint || s_key.hint_seq != key.hint_seq ||
+                             s_key.drafts != key.drafts ||
                              (s_key.dialog >= SEQ_DLG_STEP_SYNTH) != stepdlg || /* 控制条的压暗随步对话框开关 */
                              strcmp(track_text, s_track_shown) != 0 ||
                              strcmp(voice_text, s_voice_shown) != 0 ||
