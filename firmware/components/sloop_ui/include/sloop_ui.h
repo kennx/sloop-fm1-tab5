@@ -333,6 +333,9 @@ typedef enum {
                               * 点空格清选择，不写步 */
     SLOOP_TAP_SEQ_KEYS,      /* SEQUENCER 页卷帘的粘性键列（5D-1b Task 4 / 6a）：a=该行的音高（落页内音高光标 = 键盘
                               * ↑/↓ / ENTER 的音高光标，不写步） */
+    SLOOP_TAP_SEQ_STEPDLG,   /* SEQUENCER 页的步编辑对话框（5D-1b Task 8）：a=控件 sloop_seq_sd_ctl_t b=对话框步（0 起）
+                              * v / d / sel 按控件（见 sloop_seq_sd_ctl_t）err=0 成功 / 1..7 app_seq_status_t / 9 拒绝 /
+                              * 10 步不可读 / 11 MAX 4；禁用态控件被点 = err 0、v 为写前真值（desc 里写 ignored）*/
 } sloop_tap_kind_t;
 
 #define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL（重载确认的单轨变体 = SEND）/ 2 DISCARD / 3 CANCEL；
@@ -345,15 +348,33 @@ typedef enum {
 enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SEQ_BTN_FIT,
        SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT,
        SLOOP_SEQ_BTN_SEL = SLOOP_SEQ_BTN_COUNT, SLOOP_SEQ_BTN_DEL, SLOOP_SEQ_BTN_LEN, SLOOP_SEQ_BTN_QUANT,
-       SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP };
+       SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP,
+       SLOOP_SEQ_BTN_STEP }; /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
+/* 步编辑对话框（5D-1b Task 8）的 TAP 种类（SLOOP_TAP_SEQ_STEPDLG）：a = 控件（sloop_seq_sd_ctl_t）、b = 对话框步
+ * （0 起）、v / d / sel 按控件（文案由 sloop_ui_seq_stepdlg_desc 给出）、err = 结果码。 */
+typedef enum {
+    SLOOP_SEQ_SD_CLOSE = 0, SLOOP_SEQ_SD_PREV, SLOOP_SEQ_SD_NEXT,
+    SLOOP_SEQ_SD_LEN_DN, SLOOP_SEQ_SD_LEN_UP,       /* v = 写后音长（0 = 该步不是起音步）*/
+    SLOOP_SEQ_SD_REST, SLOOP_SEQ_SD_TIE,            /* v = 写后 time */
+    SLOOP_SEQ_SD_ACCENT, SLOOP_SEQ_SD_SLIDE,        /* v = 写后 flags */
+    SLOOP_SEQ_SD_KEY,                               /* d = 音高 0..127，v = 1 加 / 0 删 */
+    SLOOP_SEQ_SD_NUDGE_DN, SLOOP_SEQ_SD_NUDGE_UP,   /* v = 写后 micro */
+    SLOOP_SEQ_SD_FILL_0, SLOOP_SEQ_SD_FILL_1, SLOOP_SEQ_SD_FILL_2, /* v = 写后 fill */
+    SLOOP_SEQ_SD_LOCK_DEL,                          /* d = 参数 id，v = 被删的锁值 */
+    SLOOP_SEQ_SD_LOCK_ADD,                          /* 打开锁选择器（v = 可锁参数条数）*/
+    SLOOP_SEQ_SD_PICK_ITEM,                         /* d = 参数 id，v = 锁值 */
+    SLOOP_SEQ_SD_DRUM_ON,                           /* d = lane，v = 写后 bit，sel = 写后 16 lane 位图 */
+    SLOOP_SEQ_SD_DRUM_LVL, SLOOP_SEQ_SD_DRUM_RAT,   /* d = lane，v = 写后 2-bit 值 */
+} sloop_seq_sd_ctl_t;
 
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
-                   SLOOP_TAP_SEQ_KEYS == 50,
+                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
-               "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50（5D-1b）");
+               "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
+               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -561,7 +582,26 @@ void sloop_ui_seq_lane_set(uint8_t lane);
 bool sloop_ui_seq_dialog_open(void);
 void sloop_ui_seq_dialog_move(int8_t delta);  /* ±1，环绕 */
 void sloop_ui_seq_dialog_confirm(void);       /* ENTER = 选中焦点项 */
-void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store） */
+void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store）*/
+/* 5D-1b Task 8：步编辑对话框（Sloop Go 的 StepDialog / StepEditor / DrumStepEditor）开着时同一组入口改走它——move =
+ * 上一步 / 下一步（0..LEN−1 环绕，页内光标跟着走；锁选择器开着无动作）、confirm 无动作、cancel = 关闭（锁选择器 ⇒
+ * 回步对话框）；sloop_ui_seq_dialog_open 对两种对话框都为 true（input.c 的模态闸据此）。
+ * 入口 = 第二行 `STEP n`（两种轨型；n = 页内选中步）或 sloop_ui_seq_step_dialog_open；合成轨 = 步对话框、鼓轨 = 鼓步
+ * 对话框，`+ LOCK` 之上再叠一层锁选择器。每一下即时提交（没有 OK / Cancel）。前提：选中轨的步数据可读；换轨 /
+ * 换模式 / 断线（步数据不可读）⇒ page_seq_update 关闭它。不取 LVGL 锁；非 SEQUENCER 页 / 步不可读 / 已有别的
+ * 对话框 ⇒ 不开（返回 false）。 */
+#define SLOOP_SEQ_STEP_CURSOR 0xFFu /* sloop_ui_seq_step_dialog_open 的 step：页内光标步（`STEP n` 按钮同值）*/
+bool sloop_ui_seq_step_dialog_open(uint8_t step);
+bool sloop_ui_seq_step_dialog_active(void); /* 步对话框（合成 / 鼓）或其上的锁选择器开着 */
+/* 实体琴键（input.c 的模态闸之前分流；仅合成步对话框、锁选择器没开时）：在该步 toggle(音高, 长度 1)，
+ * 不发 NOTE_ON / NOTE_OFF（键松开是空操作）。同一状态层命令路径（一条 CMD_STEP_WRITE），结果进提示邮箱。 */
+void sloop_ui_seq_step_note_toggle(uint8_t pitch);
+/* 对话框的当前状态（console `UI STEPDLG`）：kind = closed / send_all / discard / cancel（焦点）/ step_synth /
+ * step_drum / lock_pick，step = 对话框步（0 起；closed 时为页内选中步）。 */
+void sloop_ui_seq_step_dialog_state(const char **kind, uint8_t *step);
+/* TAP 回显文案（console `TAP` 的 SLOOP_TAP_SEQ_STEPDLG）：`SEQ stepdlg <控件> step=<n>[ …]`（不含 hint / ERR 令牌）。
+ * 返回指针指向 buf。 */
+const char *sloop_ui_seq_stepdlg_desc(const sloop_tap_result_t *r, char *buf, size_t n);
 /* Now / Late 与草稿（5D-1a Task 4；规格 §3.5；实现在 view.c，只读内存）：
  * Late（控制条 STORE）下该轨的步编辑只进 fm1_state 的 RAM 草稿、不下发，步读口对有草稿的轨返回草稿；
  * micro / fill / 锁两种模式都立即发送、不进草稿。LOCAL 恒为 Now、无草稿。 */

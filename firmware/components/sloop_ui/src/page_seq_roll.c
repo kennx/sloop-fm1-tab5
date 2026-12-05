@@ -6,7 +6,7 @@
  * 点按写成功后用编码结果就地刷新（同一拍内的下一次点按不读到旧表）。行高 s_rh 是页内局部态（不持久化；跨页面
  * 重建保留），FIT 选档、R−/R+ 逐档换。
  *
- * 写路径（点空格 / 点音符 / ENTER / DEL / 拖动松手 / Q 的量化 / 有选择的 ±12 / Store 下的全轨 ±12）：现读整轨 64 步 →
+ * 写路径（点空格 / 点音符 / ENTER / DEL / 拖动松手 / Q 的量化 / 有选择的 ±12 / Store 下的全轨 ±12 / 步编辑对话框）：现读整轨 64 步 →
  * seq_notes 纯表操作 → seq_notes_encode → 变化步按 idx 升序打包成一条 CMD_STEP_WRITE（a = 轨，n = 变化数，
  * p = sloop_step_batch_t 数组，state_apply 返回前有效）。拖动的预览表 = 音符表 + 同一个纯表操作的结果（预览即落点）。
  * 编码返回 SEQ_NOTES_ERR_MAX4（某步发声音 > 4）⇒ 提示 `MAX 4 NOTES PER STEP`，什么都不改；执行端拒绝（载荷池
@@ -85,6 +85,18 @@ void seq_draw_outline(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_
     dsc.border_color = lv_color_hex(color);
     dsc.border_width = 2;
     dsc.border_opa = LV_OPA_COVER;
+    lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
+    lv_draw_rect(layer, &dsc, &a);
+}
+
+/* 半透明压暗（步编辑对话框的整页模态底；page_seq.c 的控制条 / 网格两层各画自己那一片）*/
+void seq_draw_dim(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    lv_draw_rect_dsc_t dsc;
+    lv_draw_rect_dsc_init(&dsc);
+    dsc.base.layer = layer;
+    dsc.bg_color = lv_color_black();
+    dsc.bg_opa = LV_OPA_50;
     lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
     lv_draw_rect(layer, &dsc, &a);
 }
@@ -512,6 +524,12 @@ static void roll_hint_result(uint8_t err, uint8_t step, uint8_t pitch, bool add)
     case SEQ_STATUS_BLOCKED: page_seq_hint("STOP FIRST", 1); return;
     default: page_seq_hint("SEQ ERROR", 1); return;
     }
+}
+
+/* 编辑结果 ⇒ 提示的对外包装（步编辑对话框的加 / 删音与卷帘点按同一套文案）*/
+void page_seq_roll_hint_note(uint8_t err, uint8_t step, uint8_t pitch, bool added)
+{
+    roll_hint_result(err, step, pitch, added);
 }
 
 /* ---- 写路径 ------------------------------------------------------------------------------------------ */
@@ -1138,9 +1156,9 @@ uint8_t page_seq_roll_cursor_toggle(uint8_t step)
 }
 
 /* ---- 第二行工具条 ------------------------------------------------------------------------------------ */
-/* 按钮宽与固定文字（♪ / Q 的文字随档位变）。下标 = SLOOP_SEQ_BTN_* − SLOOP_SEQ_BTN_SEL */
-static const int32_t k_tool_w[7] = {64, 64, 72, 64, 64, 56, 56};
-static const char *const k_tool_text[7] = {"SEL", "DEL", NULL, NULL, "TIE", "R-", "R+"};
+/* 按钮宽与固定文字（♪ / Q / STEP 的文字随状态变）。下标 = SLOOP_SEQ_BTN_* − SLOOP_SEQ_BTN_SEL */
+static const int32_t k_tool_w[SEQ_TOOL_COUNT] = {64, 64, 72, 64, 64, 56, 56, 96};
+static const char *const k_tool_text[SEQ_TOOL_COUNT] = {"SEL", "DEL", NULL, NULL, "TIE", "R-", "R+", NULL};
 
 static int32_t tool_x(uint32_t t)
 {
@@ -1149,36 +1167,48 @@ static int32_t tool_x(uint32_t t)
     return x;
 }
 
-int32_t page_seq_roll_tool_hit(int32_t x)
+int32_t page_seq_roll_tool_hit(int32_t x, bool drum)
 {
-    for (uint32_t t = 0; t < 7u; t++) {
+    for (uint32_t t = drum ? SEQ_TOOL_COUNT - 1u : 0u; t < SEQ_TOOL_COUNT; t++) {
         if (x >= tool_x(t) && x < tool_x(t) + k_tool_w[t]) return (int32_t)(SLOOP_SEQ_BTN_SEL + t);
     }
     return -1;
 }
 
-void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool drum)
+static void tool_button(lv_layer_t *layer, int32_t x0, int32_t y, uint32_t t, const char *label, bool on, bool enabled)
+{
+    const bool toggle = t == 0u || t == 4u;
+    seq_draw_rect(layer, x0, y, k_tool_w[t], SEQ_TOOL_H, toggle && on ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_BG,
+                  SEQ_BAR_TOOL_RADIUS);
+    seq_draw_text(layer, SEQ_FONT_TOOL, x0, y, k_tool_w[t], SEQ_TOOL_H,
+                  toggle && on ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, label);
+}
+
+void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool drum, uint8_t step)
 {
     seq_draw_rect(layer, x0, y0, SEQ_W, SEQ_BAR_ROW2_H, UI_PANEL, 0);
-    if (drum) return;
     const int32_t y = y0 + SEQ_TOOL_Y - SEQ_BAR_ROW1_H;
-    for (uint32_t t = 0; t < 7u; t++) {
+    if (drum) { /* 鼓轨第二行只有 `STEP n`（步编辑对话框的入口）*/
+        char text[12];
+        snprintf(text, sizeof(text), "STEP %u", (unsigned)step + 1u);
+        tool_button(layer, x0 + tool_x(SEQ_TOOL_COUNT - 1u), y, SEQ_TOOL_COUNT - 1u, text, false, true);
+        return;
+    }
+    for (uint32_t t = 0; t < SEQ_TOOL_COUNT; t++) {
         char text[10];
         const char *label = k_tool_text[t];
-        const bool toggle = t == 0u || t == 4u;
-        const bool on = t == 0u ? s_sel_mode != 0u : s_show_tie != 0u;
+        const bool on = t == 0u ? s_sel_mode != 0u : t == 4u ? s_show_tie != 0u : false;
         const bool enabled = t != 1u || s_sel_count != 0u; /* DEL：有选择才可用 */
-        const int32_t x = x0 + tool_x(t);
         if (t == 2u) {
             snprintf(text, sizeof(text), "LEN %u", (unsigned)s_new_len); /* ♪ 不在内置字形集里 */
             label = text;
         } else if (t == 3u) {
             label = s_quant != 0u ? (snprintf(text, sizeof(text), "Q %u", (unsigned)s_quant), text) : "Q";
+        } else if (t == SEQ_TOOL_COUNT - 1u) {
+            snprintf(text, sizeof(text), "STEP %u", (unsigned)step + 1u);
+            label = text;
         }
-        seq_draw_rect(layer, x, y, k_tool_w[t], SEQ_TOOL_H, toggle && on ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_BG,
-                      SEQ_BAR_TOOL_RADIUS);
-        seq_draw_text(layer, SEQ_FONT_TOOL, x, y, k_tool_w[t], SEQ_TOOL_H,
-                      toggle && on ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, label);
+        tool_button(layer, x0 + tool_x(t), y, t, label, on, enabled);
     }
 }
 
@@ -1249,6 +1279,116 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
     page_seq_hint(text, 0);
     s_rev++;
     return SEQ_BAR_OK;
+}
+
+/* ---- 步编辑对话框的合成轨编辑（5D-1b Task 8）----------------------------------------------------------- */
+/* 工作区：触摸 / TAP 用 s_ws_ui，键盘（输入任务）用 s_ws_key */
+static roll_ws_t *step_ws(bool key_ctx) { return key_ctx ? &s_ws_key : &s_ws_ui; }
+
+/* 单步整步写：ws->steps（写前整轨）里只有 step 换成 *s ⇒ 一条单条批的 CMD_STEP_WRITE。LVGL 上下文下成功后就地刷新
+ * 音符表（out = 整轨）。返回结果码。 */
+static uint8_t roll_step_commit(roll_ws_t *ws, uint8_t track, uint8_t plen, uint8_t step, bool key_ctx)
+{
+    memcpy(ws->out, ws->steps, sizeof(ws->out[0]) * SLOOP_UI_NSTEP);
+    ws->batch[0] = roll_batch_entry(step, &ws->out[step]);
+    const edit_cmd_t cmd = {.type = CMD_STEP_WRITE, .a = track, .n = 1, .p = ws->batch};
+    if (!state_apply(&cmd)) return SLOOP_SEQ_ERR_REJECTED;
+    const uint8_t status = state_read_seq_status();
+    if (status != SEQ_STATUS_OK) return status;
+    if (!key_ctx) page_seq_roll_refresh(ws->out, plen);
+    return 0;
+}
+
+/* 现读整轨 + 步在 LEN 内。失败 ⇒ 结果码（UNAVAILABLE / NOT_FOUND） */
+static bool roll_step_load(roll_ws_t *ws, uint8_t step, uint8_t *track, uint8_t *plen)
+{
+    if (!roll_load(ws, track, plen)) return false;
+    return step < *plen;
+}
+
+/* 该步的音长：起点在该步的音里最短的那个；没有 ⇒ 0 */
+static uint8_t step_len_in(const seq_notes_t *ns, uint8_t step)
+{
+    uint8_t len = 0;
+    for (uint16_t i = 0; i < ns->count && i < SEQ_NOTE_MAX; i++) {
+        if (ns->n[i].start == step && (len == 0u || ns->n[i].len < len)) len = ns->n[i].len;
+    }
+    return len;
+}
+
+int8_t page_seq_roll_step_len(uint8_t step)
+{
+    if (step >= SLOOP_UI_NSTEP) return -1;
+    return (int8_t)step_len_in(&s_notes, step);
+}
+
+bool page_seq_roll_step_has_pitch(uint8_t step, uint8_t pitch)
+{
+    return step < SLOOP_UI_NSTEP && pitch <= SEQ_ROLL_MAX_PITCH && seq_notes_find(&s_notes, step, pitch) >= 0;
+}
+
+static uint8_t roll_step_edit(uint8_t step, bool key_ctx, uint8_t *out_len, uint8_t *out_flags,
+                              uint8_t rest, uint8_t flag_xor, int8_t len_delta)
+{
+    roll_ws_t *const ws = step_ws(key_ctx);
+    uint8_t track, plen;
+
+    if (out_len != NULL) *out_len = 0;
+    if (!roll_step_load(ws, step, &track, &plen)) return SLOOP_SEQ_ERR_UNAVAILABLE;
+    uint8_t err;
+    if (len_delta != 0) {
+        const int32_t cur = step_len_in(&ws->ns, step);
+        if (cur == 0u) return SEQ_STATUS_NOT_FOUND;
+        if (len_delta < 0 && cur == 1u) return 0; /* 已经最短：空操作（按钮本应禁用）*/
+        (void)seq_notes_set_length(&ws->ns, step, (uint8_t)(cur + len_delta), plen);
+        if (out_len != NULL) *out_len = (uint8_t)(cur + len_delta);
+        err = roll_commit(track, plen, &ws->ns, ws);
+        if (err == 0u && !key_ctx) {
+            page_seq_roll_refresh(ws->out, plen);
+            if (out_len != NULL) *out_len = step_len_in(&s_notes, step);
+        }
+        return err;
+    }
+    ws->out[step] = ws->steps[step];
+    if (rest != 0u) {
+        ws->out[step].synth.n = 0;
+        ws->out[step].synth.time = 2; /* REST */
+    } else if (flag_xor == 0xFFu) {
+        ws->out[step].synth.time = 1; /* TIE：其余字段不动（Sloop Go 的 tie）*/
+    } else {
+        ws->out[step].synth.flags = (uint8_t)(ws->out[step].synth.flags ^ flag_xor);
+    }
+    if (out_flags != NULL) *out_flags = ws->out[step].synth.flags;
+    return roll_step_commit(ws, track, plen, step, key_ctx);
+}
+
+uint8_t page_seq_roll_step_length(uint8_t step, int8_t delta, bool key_ctx, uint8_t *len_now)
+{
+    return roll_step_edit(step, key_ctx, len_now, NULL, 0, 0, delta);
+}
+
+uint8_t page_seq_roll_step_rest(uint8_t step, bool key_ctx)
+{
+    return roll_step_edit(step, key_ctx, NULL, NULL, 1, 0, 0);
+}
+
+uint8_t page_seq_roll_step_tie(uint8_t step, bool key_ctx)
+{
+    return roll_step_edit(step, key_ctx, NULL, NULL, 0, 0xFFu, 0);
+}
+
+uint8_t page_seq_roll_step_flags(uint8_t step, uint8_t flag_xor, bool key_ctx, uint8_t *flags_now)
+{
+    return roll_step_edit(step, key_ctx, NULL, flags_now, 0, flag_xor, 0);
+}
+
+uint8_t page_seq_roll_step_toggle(uint8_t step, uint8_t pitch, bool key_ctx, bool *added)
+{
+    uint8_t len_hit = 0;
+    roll_ws_t *const ws = step_ws(key_ctx);
+    const uint8_t err = roll_toggle(ws, step, pitch, 1, added, &len_hit);
+    if (err == 0u && !key_ctx) page_seq_roll_refresh(ws->out, sloop_ui_seq_len(sloop_ui_selected_track()));
+    return err;
 }
 
 /* ---- 页面节拍 --------------------------------------------------------------------------------------- */

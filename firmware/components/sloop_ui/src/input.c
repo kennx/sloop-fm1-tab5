@@ -53,6 +53,8 @@
  * SEQUENCER 页路由（5D-1a Task 3）：←/→ 选中步（0..LEN−1 环绕）、↑/↓ 选中鼓 lane（0..15 环绕）、
  * ENTER = 切换光标格的 lane 位（CMD_DRUM_STEP_WRITE，与点格同一动作函数；联动下被拒并提示）。
  * 都经 page_seq.c 的 sloop_ui_seq_*，不取 LVGL 锁；描边 / 滚进视口 / 状态行由 30ms 拍落地。
+ * 步编辑对话框（5D-1b Task 8）开着时同一组键改走它：←/→ 上一步 / 下一步、esc 关闭、ENTER / ↑/↓ 无动作；
+ * 合成步对话框上基础层的演奏键 = 在该步切换音高（不发 NOTE_ON，见 dispatch）。
  *
  * 键码 / 动作枚举 / 绑定表 k_bindings / 查表 input_map_find_binding 在 input_map.h（P4-F Task 6 起：
  * 纯数据，host 单测 scripts/knob-test.sh 同源编译，校验「同层同键至多一条」与 EDIT 层
@@ -264,6 +266,14 @@ static void dispatch(const key_binding_t *b, bool down)
      * （= CANCEL，不切页）与页签（离页即关）有动作，其余（SEL 选轨 / 空格 / Sym+enter / 录音 / 演奏键……）
      * 一律吞掉。层键与松开沿放行：层键不得挂住；两沿动作（PLAY / FILL 保持 / 演奏键）对没有对应按下的
      * 松开是空操作。 */
+    /* 步编辑对话框（5D-1b Task 8）开着：合成步对话框上基础层的演奏键 = 在该步切换这个音高（toggle，长度 1；
+     * 音高 = 基音 + 偏移 + 八度×12，与 note-on 同一算式），**不发 NOTE_ON**——松开沿没置 s_note_on ⇒ act_note
+     * 空操作。放在模态闸之前；层键 / 方向键 / esc 照旧走下面的规则。 */
+    if (down && b->action == ACT_NOTE && b->layer == 0 && sloop_ui_seq_step_dialog_active()) {
+        const int32_t pitch = (int32_t)INPUT_BASE_NOTE + b->param + (int32_t)s_oct * 12;
+        if (pitch >= 0 && pitch <= (int32_t)INPUT_NOTE_MAX) sloop_ui_seq_step_note_toggle((uint8_t)pitch);
+        return;
+    }
     if (down && sloop_ui_seq_dialog_open() && b->action != ACT_LAYER && b->action != ACT_FOCUS_STEP &&
         b->action != ACT_FILE_LOAD && b->action != ACT_PAGE_NEXT) {
         if (b->action == ACT_PAGE_PLAY) sloop_ui_seq_dialog_cancel();
@@ -306,7 +316,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     }
     case ACT_PAGE_PLAY:
-        /* esc：回 PLAY（组随页复位）。Sound 选择器打开时只关选择器，不切页（5B-1 Task 6）。 */
+        /* esc：回 PLAY（组随页复位）。Sound 选择器打开时只关选择器，不切页（5B-1 Task 6）；Sequencer 的步编辑
+         * 对话框开着时只关它（锁选择器 ⇒ 回步对话框），留在本页。 */
         if (sloop_ui_sound_picker_active()) {
             sloop_ui_sound_picker_cancel();
             break;
@@ -328,7 +339,7 @@ static void dispatch(const key_binding_t *b, bool down)
         /* SYSTEM 页：←/→ 调焦点行的值；FILE 页：←/→ 选槽（PROJECTS 卡 / PRESETS 格）；
          * 参数页：←/→ 在 8 槽间移动焦点（不再驱动 STEP 焦点列）；TRANSPORT 页：←/→
          * 移动工具焦点字段；SONG 页：←/→ 移动歌曲条目；MIXER 页：←/→ 选轨（环绕、留页）；
-         * SEQUENCER 页：←/→ 选中步 */
+         * SEQUENCER 页：←/→ 选中步（对话框开着：草稿对话框移焦点 / 步编辑对话框上一步·下一步）*/
         if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
         } else if (sloop_ui_file_page_active()) {
