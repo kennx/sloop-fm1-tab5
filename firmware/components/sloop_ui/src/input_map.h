@@ -54,6 +54,18 @@ static inline int8_t input_map_oct_clamp(int8_t oct)
     return oct;
 }
 
+/* 八度键的一沿（input.c 的 act_octave 与 host 单测共用）：held[2] = del / backspace 的按住态（按下沿置位、
+ * 松开沿清位），oct = 当前八度，返回新的八度。松开沿只清位、不改值；按下沿：另一键还按着 ⇒ 0（两键同按 =
+ * 复位，只要另一键没松开再按也仍是 0），否则 ±1 后钳位。 */
+static inline int8_t input_map_oct_edge(bool held[2], bool up, bool down, int8_t oct)
+{
+    const unsigned self = up ? 1u : 0u, other = up ? 0u : 1u;
+    held[self] = down;
+    if (!down) return oct;
+    if (held[other]) return 0;
+    return input_map_oct_clamp((int8_t)(oct + (up ? 1 : -1)));
+}
+
 static inline int input_map_key_route(uint8_t selected_track, uint8_t code, bool down)
 {
     if (!down) return INPUT_ROUTE_NOTE;

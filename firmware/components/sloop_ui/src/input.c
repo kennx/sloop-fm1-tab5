@@ -200,10 +200,7 @@ static void act_note(uint8_t code, int8_t offset, bool down)
  * （两键都按住期间再按也只会是 0）。松开沿只清按住态、不改八度。 */
 static void act_octave(bool up, bool down)
 {
-    const uint8_t self = up ? 1u : 0u, other = up ? 0u : 1u;
-    s_oct_held[self] = down;
-    if (!down) return;
-    s_oct = s_oct_held[other] ? 0 : input_map_oct_clamp((int8_t)(s_oct + (up ? 1 : -1)));
+    s_oct = input_map_oct_edge(s_oct_held, up, down, s_oct);
     ESP_LOGD(TAG, "octave %d", (int)s_oct);
 }
 
@@ -509,6 +506,8 @@ void sloop_ui_input_panic(void)
 {
     input_lock();
     unsigned released = 0;
+    s_oct_held[0] = false; /* 八度键的按住态也是输入层追踪的：清掉，否则下一次按另一键会被当成同按 */
+    s_oct_held[1] = false;
     for (unsigned code = 0; code < 128u; code++) {
         if (!s_note_on[code]) continue;
         s_note_on[code] = false;

@@ -2097,8 +2097,8 @@ void page_seq_update(const app_state_t *st)
     seq_drafts_text(key.drafts, drafts, sizeof drafts);
     snprintf(status_text, sizeof(status_text), "LEN %u | drafts %s | queue %u", (unsigned)key.len, drafts,
              (unsigned)key.queue);
-    /* 键盘八度 ≠ 0 时追加（只对合成轨有意义：鼓键的音高不随八度）*/
-    if (!drum && key.oct != 0) {
+    /* 键盘八度 ≠ 0 时追加（鼓轨同样显示：八度键在任何页都生效，当前八度要看得见）*/
+    if (key.oct != 0) {
         const int n = (int)strlen(status_text);
         snprintf(status_text + n, sizeof(status_text) - (size_t)n, " | OCT %+d", (int)key.oct);
     }

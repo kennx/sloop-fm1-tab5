@@ -833,6 +833,61 @@ static void case_step_tool_keys(void)
           K_SEMI == 0x2B);
 }
 
+/* 八度键的状态机（input_map.h 的 input_map_oct_edge，input.c 的 act_octave 只剩调用）：held = {del, backspace}。
+ * 设备注入（synth ①b）走的是同一条路径，这里把它钉成 host 回归。 */
+static void case_octave_edge(void)
+{
+    bool held[2] = {false, false};
+    int8_t oct = 0;
+
+    /* 单键步进 + 松开不改值；没按下的键松开是空操作 */
+    oct = input_map_oct_edge(held, false, true, oct);
+    CHECK(oct == -1 && held[0] && !held[1]);
+    oct = input_map_oct_edge(held, false, false, oct);
+    CHECK(oct == -1 && !held[0]);
+    oct = input_map_oct_edge(held, true, false, oct);
+    CHECK(oct == -1);
+    oct = input_map_oct_edge(held, true, true, oct);
+    oct = input_map_oct_edge(held, true, false, oct);
+    oct = input_map_oct_edge(held, true, true, oct);
+    oct = input_map_oct_edge(held, true, false, oct);
+    CHECK(oct == 1);
+
+    /* 两键同按 = 0：从 +2 起，del 按下先 −1，backspace 再按下 ⇒ 0；del 松开仍 0；backspace 按着时再按 del
+     * 仍是 0（不是 −1）；全部松开后停在 0 */
+    oct = 2;
+    oct = input_map_oct_edge(held, false, true, oct);
+    CHECK(oct == 1);
+    oct = input_map_oct_edge(held, true, true, oct);
+    CHECK(oct == 0 && held[0] && held[1]);
+    oct = input_map_oct_edge(held, false, false, oct);
+    CHECK(oct == 0);
+    oct = input_map_oct_edge(held, false, true, oct);
+    CHECK(oct == 0);
+    oct = input_map_oct_edge(held, true, false, oct);
+    oct = input_map_oct_edge(held, false, false, oct);
+    CHECK(oct == 0 && !held[0] && !held[1]);
+
+    /* 反过来先按 backspace 再按 del 也是 0 */
+    oct = input_map_oct_edge(held, true, true, oct);
+    oct = input_map_oct_edge(held, false, true, oct);
+    CHECK(oct == 0);
+    oct = input_map_oct_edge(held, true, false, oct);
+    oct = input_map_oct_edge(held, false, true, oct);   /* backspace 已松开：这一下是步进 */
+    CHECK(oct == -1);
+    oct = input_map_oct_edge(held, false, false, oct);
+
+    /* 钳位：两端再按不变 */
+    oct = INPUT_OCT_MAX;
+    oct = input_map_oct_edge(held, true, true, oct);
+    CHECK(oct == INPUT_OCT_MAX);
+    oct = input_map_oct_edge(held, true, false, oct);
+    oct = INPUT_OCT_MIN;
+    oct = input_map_oct_edge(held, false, true, oct);
+    CHECK(oct == INPUT_OCT_MIN);
+    oct = input_map_oct_edge(held, false, false, oct);
+}
+
 /* 八度移转键（DI-53，ADR-006）：del 0x0D = −1、backspace 0x2D = +1。键表是 input_map.h 的纯数据，这里证明：
  *  - 两个键码在表里各只有一条、在基础层、动作正确（任何层下都查得到：find_binding 两遍查表的第二遍）；
  *  - 都不是鼓键；
@@ -892,6 +947,7 @@ int main(void)
     run("九组导航：组表顺序/成员/14 页扁平轮转/104px 组签", case_nav_groups);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
+    run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
