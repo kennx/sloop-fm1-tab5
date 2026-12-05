@@ -492,6 +492,8 @@ void page_seq_roll_fit(bool valid, int32_t *sx, int32_t *sy)
     *sy = y;
 }
 
+#define SEQ_ROLL_ERR_NO_ROOM 0xFDu /* roll_apply 的 op 拒绝（页内结果码：提示 NO ROOM IN NOTE TABLE；不与 SEQ_STATUS_FULL 混用）*/
+
 /* ---- 提示 -------------------------------------------------------------------------------------------- */
 /* `STEP n <音名> ADD|DEL`：n 0 起；音名与键列的 C 行同源（MIDI 60 = C4）*/
 static const char *roll_note_name(uint8_t pitch, char buf[6])
@@ -522,6 +524,7 @@ static void roll_hint_result(uint8_t err, uint8_t step, uint8_t pitch, bool add)
     case SLOOP_SEQ_ERR_UNAVAILABLE: page_seq_hint("STEP NOT AVAILABLE", 1); return;
     case SEQ_STATUS_FROZEN: page_seq_hint("FROZEN", 1); return;
     case SEQ_STATUS_BLOCKED: page_seq_hint("STOP FIRST", 1); return;
+    case SEQ_ROLL_ERR_NO_ROOM: page_seq_hint("NO ROOM IN NOTE TABLE", 1); return;
     default: page_seq_hint("SEQ ERROR", 1); return;
     }
 }
@@ -682,7 +685,7 @@ static void roll_sel_follow(const seq_notes_t *ns, const bool *mark, uint16_t ba
 /* op 对现读整轨的音符表做**原位**变换（拷贝的副本接在表尾：op 先把 s_follow_base 设成变换前的表长，其余留 0）；
  * 返回 false = 请求被拒（表满等），什么都不改。流程：现读整轨 → 记选中音下标 → 变换 → 与变换前（s_cmp）逐条比较，
  * 有变化才提交一条整步写 → 选择跟着音走 → 就地刷新。*moved = 变化条数（空操作 = 0，不写步）。
- * 返回结果码（0 成功含空操作 / SEQ_STATUS_FULL = op 拒绝 / SLOOP_SEQ_ERR_* / app_seq_status_t）。 */
+ * 返回结果码（0 成功含空操作 / SEQ_ROLL_ERR_NO_ROOM = op 拒绝 / SLOOP_SEQ_ERR_* / app_seq_status_t）。 */
 typedef bool (*roll_op_t)(seq_notes_t *ns, uint8_t plen);
 static EXT_RAM_BSS_ATTR uint16_t s_follow_base;
 static EXT_RAM_BSS_ATTR int8_t s_op_semis;
@@ -698,7 +701,7 @@ static uint8_t roll_apply(roll_op_t op, uint16_t *moved)
     roll_sel_mark(&ws->ns, s_sel_mark);
     s_cmp = ws->ns;
     s_follow_base = 0;
-    if (!op(&ws->ns, plen)) return SEQ_STATUS_FULL;
+    if (!op(&ws->ns, plen)) return SEQ_ROLL_ERR_NO_ROOM; /* op 拒绝（不是状态层的 SEQ_STATUS_FULL）*/
     const uint16_t base = s_follow_base; /* op（拷贝）刚设的变换前表长：选择跟到表尾的副本上 */
     for (uint16_t i = 0; i < ws->ns.count && i < SEQ_NOTE_MAX; i++) {
         const seq_note_t *a = &ws->ns.n[i], *b = &s_cmp.n[i];
@@ -1080,8 +1083,8 @@ static void roll_drag_commit(void)
                         : kind == ROLL_G_RESIZE ? roll_op_resize : roll_op_start;
     uint16_t moved;
     const uint8_t err = roll_apply(op, &moved);
-    if (err == SEQ_STATUS_FULL) {
-        page_seq_hint("NOTE TABLE FULL", 1);
+    if (err == SEQ_ROLL_ERR_NO_ROOM) { /* op 自己拒绝（拷贝放不进 256 条的音符表等）：与状态层的 NO_MEM 分开 */
+        page_seq_hint("NO ROOM IN NOTE TABLE", 1);
         return;
     }
     if (err != 0u) {
