@@ -16534,6 +16534,7 @@ def run_step_edit(s: Session) -> None:
                     "⑥c 轨 1 的草稿没下发（FM1 TRACKSTEP 1 1 == 写前捕获）")
                 sync_device_select(s, 0)
                 seq_wait_steps(s, 0, "⑥c 回轨 0")
+                base = enq()  # 为轨 1 播种的两次 sync_device_select 各入队一条 TRACK；DISCARD 的零写入从选回轨 0 后起算
                 s.cmd("UI seq")
                 s.expect(r"UI page=seq \(20\)", "⑥c UI seq（回设备选中轨 0）")
                 fit_tap("⑥c 回轨 0", late=True)
