@@ -7277,6 +7277,15 @@ def run_song(s: Session) -> None:
     s.expect(r"-> SONG card=C select", "⑦ 链中 tap C（空）")
     song_action(s, song_top_xy(1), "CHAIN", "⑦ commit 空 scene → ERR not_found",
                 "CHAIN: EMPTY", err="not_found")
+    # 拒绝须保留 pending 列表：停止后再点仍是 COMMIT 的被拒路径，不能退化成重新 begin 或假成功
+    seq_apply(s, "STOP", "⑦ 空链被拒后 STOP（保留页面与 pending 列表）")
+    song_action(s, song_top_xy(1), "CHAIN", "⑦ 停止态提交 pending 链 → 拒绝且列表保留",
+                "CHAIN: BLOCKED", err="blocked")
+    time.sleep(UI_TICK_S * 3)
+    img = s.capture("song-chain-rejected")
+    s.probe(img, "⑦ 拒绝后仍显示 COMMIT 采集态（强调底）",
+            song_top_xy(1)[0] - SONG_CHIP_W // 2 + 4, song_top_xy(1)[1], C_YELLOW)
+    song_action(s, song_top_xy(2), "CANCEL", "⑦ 清理被拒的 pending 列表", "CHAIN: BLOCKED", err="blocked")
     chain = song_chain(s)
     (s.ok if chain["count"] == 0 else s.fail)(
         f"⑦ 空 scene 整份拒绝后 SEQ CHAIN count={chain['count']}（期望 0，不装半条）")
