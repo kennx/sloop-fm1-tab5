@@ -8742,6 +8742,10 @@ def run_synth(s: Session) -> None:
     ① 采样：INFO 空 → 上传 2s 正弦 → INFO USED → 按住键 voices≥1 → ERASE → 静音；
        BEGIN 无 END（镜像失效 ⇒ 静音）；CRC 坏数据 ⇒ `SMP ERR crc` 且槽仍空；
        走带中 BEGIN/ERASE ⇒ `SMP ERR playing`
+    ①b 键盘八度移转（DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108 不回绕）/
+       按住中换八度松开不留挂音 / FX 层透明（`KEY` 回显 `oct=` + `STATE SNAP last_note`）；
+       Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次（像素：括号占的行 = 该八度的 25 个
+       键盘可达音高；状态行右贴文本多出 ` | OCT n`）
     ② DSYN：GET 22B → SET 四字段 + CRUSH → INFO 回读 → AUDITION → STORE（dirty=0）→
        硬复位 GET 逐字节相同（DSU 从 PER3 恢复）→ 单例 SELFTEST 后仍相同（DSU reload）
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
@@ -8850,6 +8854,117 @@ def run_synth(s: Session) -> None:
 
     # 为 UI 证据再上传一次（SAMPLE 页槽行显示 USED）
     smp_upload_sine(s)
+
+    # ---------- ①b 键盘八度移转（DI-53；轨 0 = SAMPLE，USR1 已上传）----------
+    s.ser.note("①b 八度移转：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3 不回绕 / 按住中换八度不留挂音 / "
+               "FX 层透明 / 卷帘键列括号随八度移动 + 状态行 OCT")
+    # 入口八度未知（RAM 态：上一轮中途退出可能非 0）：两键同按 = 复位 0
+    s.cmd(f"KEY 0x{KEY_DEL:02X} down")
+    s.expect(rf"^KEY 0x{KEY_DEL:02X} down del elapsed_us=\d+ oct=-?\d+\r?$", "①b 归一：del 按下（读入口八度）")
+    entry_oct = int(re.search(r"oct=(-?\d+)", s.last).group(1))
+    if entry_oct != 0:
+        s.ser.note(f"①b 入口八度 {entry_oct:+d}（非 0）：两键同按归零后继续")
+    oct_edge(s, KEY_BSP, True, 0, "①b 归一：del + backspace 同按 ⇒ oct=0")
+    oct_edge(s, KEY_DEL, False, 0, "①b 归一：del 松开 ⇒ 仍 0")
+    oct_edge(s, KEY_BSP, False, 0, "①b 归一：backspace 松开 ⇒ 仍 0")
+    oct_note(s, OCT_KEY_Z, 48, "①b 八度 0：z ⇒ 音高 48")
+
+    # 单键步进
+    oct_tap(s, KEY_DEL, -1, "①b del")
+    oct_note(s, OCT_KEY_Z, 36, "①b del 之后：z ⇒ 音高 36")
+    oct_tap(s, KEY_BSP, 0, "①b backspace ×1")
+    oct_tap(s, KEY_BSP, 1, "①b backspace ×2")
+    oct_note(s, OCT_KEY_Z, 60, "①b 两次 backspace 之后：z ⇒ 音高 60")
+
+    # 两键同按 = 0：从 +2 起步；另一键还按着时再按仍是 0；全部松开后停在 0
+    oct_tap(s, KEY_BSP, 2, "①b 同按前：backspace")
+    oct_edge(s, KEY_DEL, True, 1, "①b del 按下 ⇒ +1（backspace 未按）")
+    oct_edge(s, KEY_BSP, True, 0, "①b backspace 也按下 ⇒ 同按 = 0")
+    oct_edge(s, KEY_DEL, False, 0, "①b del 松开（backspace 仍按着）⇒ 0")
+    oct_edge(s, KEY_DEL, True, 0, "①b backspace 按着时再按 del ⇒ 仍 0")
+    oct_edge(s, KEY_BSP, False, 0, "①b backspace 松开（del 仍按着）⇒ 0")
+    oct_edge(s, KEY_DEL, False, 0, "①b del 松开 ⇒ 0")
+    oct_note(s, OCT_KEY_Z, 48, "①b del + backspace 同按后松开：z ⇒ 音高 48")
+
+    # 钳位 ±3（不回绕）
+    oct_tap(s, KEY_DEL, -1, "①b 钳位 del ×1")
+    oct_tap(s, KEY_DEL, -2, "①b 钳位 del ×2")
+    oct_tap(s, KEY_DEL, -3, "①b 钳位 del ×3")
+    oct_tap(s, KEY_DEL, -3, "①b −3 再 del")
+    oct_note(s, OCT_KEY_Z, 12, "①b −3：z ⇒ 音高 12（下钳位，不回绕）", sound=False)
+    oct_note(s, OCT_KEY_I, 36, "①b −3：i ⇒ 音高 36", sound=False)
+    for n, want in enumerate((0, 1, 2, 3, 3, 3), 1):
+        oct_tap(s, KEY_BSP, want, f"①b backspace ×{n}（回到 0 → +3 → 上钳位）")
+    oct_note(s, OCT_KEY_I, 108, "①b +3：i ⇒ 音高 108（上钳位，不回绕）", sound=False)
+    oct_note(s, OCT_KEY_Z, 84, "①b +3：z ⇒ 音高 84", sound=False)
+
+    # 按住 z 后换八度再松开：松开用按下时的音高（s_note_val，不重算）⇒ 不留挂音
+    synth_key(s, OCT_KEY_Z, True)
+    s.cmd("STATE SNAP")
+    s.expect_int(r"last_note=(\d+)", 84, "①b 按住中换八度前：z ⇒ 84（oct +3）")
+    v = eng_voices_max(s, 0, 0.4)
+    (s.ok if v >= 1 else s.fail)(f"①b z 按住时轨 0 voices 峰值 {v}（≥1 = 挂音判别的前提）")
+    oct_tap(s, KEY_DEL, 2, "①b z 按住时 del")
+    synth_key(s, OCT_KEY_Z, False)
+    (s.ok if eng_voices_poll(s, 0, 0, 1.0) == 0 else s.fail)(
+        "①b 按住 z 换八度后松开：轨 0 voices 回 0（无挂音）")
+
+    # FX 层（Sym 按住）演奏透明：层位自证，演奏键与八度键照常
+    synth_key(s, KEY_SYM, True)
+    s.cmd("STATE SNAP")
+    s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 1, "①b Sym 按住：layer_held=0x01（FX）")
+    oct_note(s, OCT_KEY_Z, 72, "①b FX 层：z ⇒ 音高 72（oct +2）", sound=False)
+    oct_edge(s, KEY_DEL, True, 1, "①b FX 层：del")
+    oct_edge(s, KEY_DEL, False, 1, "①b FX 层：del 松开")
+    oct_note(s, OCT_KEY_Z, 60, "①b FX 层 del 之后：z ⇒ 音高 60", sound=False)
+    synth_key(s, KEY_SYM, False)
+    s.cmd("STATE SNAP")
+    s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 0, "①b Sym 松开：layer_held=0")
+    oct_tap(s, KEY_BSP, 2, "①b FX 层之后 backspace")
+    oct_tap(s, KEY_DEL, 1, "①b FX 层之后 del ×1")
+    oct_tap(s, KEY_DEL, 0, "①b FX 层之后 del ×2 ⇒ 0")
+
+    # Sequencer 卷帘：键列音域括号随八度移动（像素），状态行八度 ≠ 0 时多一段 OCT（右贴文本向左长）
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "①b UI seq（合成轨 = 卷帘）")
+    time.sleep(UI_TICK_S)   # 首拍 FIT 落地后再读行高 / 滚量
+    R = ui_roll(s)
+    img0 = s.capture("synth-oct-0")
+    left0 = oct_status_left(img0)
+    s.ser.note(f"①b 状态行墨迹左缘（oct 0）：x={left0}；卷帘 rh={R['rh']} scroll=({R['sx']},{R['sy']})")
+    bands, sys_ = {}, {}
+    for oct, tag in ((-2, "m2"), (2, "p2")):
+        taps = [(KEY_DEL, -1), (KEY_DEL, -2)] if oct < 0 else \
+               [(KEY_BSP, -1), (KEY_BSP, 0), (KEY_BSP, 1), (KEY_BSP, 2)]
+        for code, want in taps:
+            oct_tap(s, code, want, f"①b 截屏前（目标 {oct:+d}）")
+        # 把括号的 25 行滚到视口中间（行 = 127 − 音高；内容坐标 = 表头 + 行×行高）
+        r_mid = 127 - (OCT_BASE_NOTE + oct * 12) - OCT_NOTE_SPAN // 2
+        ui_scroll(s, 0, SEQ_HDR_H + r_mid * R["rh"] - ROLL_BODY_H // 2, f"①b UI SCROLL（括号居中，oct {oct:+d}）")
+        Rs = ui_roll(s)
+        img = s.capture(f"synth-oct-{tag}")
+        band = oct_range_band(img)
+        exp = oct_range_expect(Rs["sy"], Rs["rh"], oct)
+        if band is None:
+            s.fail(f"①b oct {oct:+d}：键列 x∈{OCT_RANGE_X} 没有音域括号（期望 y {exp[0]}..{exp[1]}）")
+        else:
+            (s.ok if abs(band[0] - exp[0]) <= 1 and abs(band[1] - exp[1]) <= 1 else s.fail)(
+                f"①b oct {oct:+d}：括号占 y {band[0]}..{band[1]}（期望 {exp[0]}..{exp[1]} = 音高 "
+                f"{48 + oct * 12}..{72 + oct * 12} 的行；rh={Rs['rh']} scroll_y={Rs['sy']}）")
+            bands[oct] = band
+        sys_[oct] = Rs["sy"]
+        left = oct_status_left(img)
+        (s.ok if left <= left0 - 40 else s.fail)(
+            f"①b oct {oct:+d}：状态行墨迹左缘 x={left}（oct 0 时 {left0}；右贴文本多出 ` | OCT {oct:+d}` ⇒ 左移 ≥40）")
+    # 两张截图括号都居中（屏上 y 几乎相同），把它带回中间所需的滚量差 = 括号换过的行数：4 个八度 = 48 行
+    if -2 in sys_ and 2 in sys_ and -2 in bands and 2 in bands:
+        moved = sys_[-2] - sys_[2]
+        (s.ok if abs(moved - 48 * R["rh"]) <= R["rh"] else s.fail)(
+            f"①b 括号随八度移动：−2 → +2 的居中滚量差 {moved}px = {moved // R['rh']} 行（期望 48 行 × rh {R['rh']}）")
+    for code, want in ((KEY_DEL, 1), (KEY_DEL, 0)):
+        oct_tap(s, code, want, "①b 收口")
+    s.cmd("UI play")
+    s.expect(r"UI page=play \(0\)", "①b 回 PLAY")
 
     # ---------- ② DSYN：编辑 → STORE → 硬复位 / SELFTEST 后逐字节一致 ----------
     s.ser.note("② DSYN：GET 22B → 四字段 + CRUSH → AUDITION → STORE → 硬复位/SELFTEST")
@@ -13004,6 +13119,70 @@ def roll_cell_xy(R: dict, step: int, pitch: int) -> tuple:
     return roll_xy(step, pitch, R["rh"], R["sx"], R["sy"])
 
 
+# ---- 键盘八度移转（DI-53；ADR-006）：input_map.h K_DEL / K_BSP = ACT_OCT_DOWN / ACT_OCT_UP（基础层）----
+KEY_DEL, KEY_BSP = 0x0D, 0x2D                 # 0x2D = 第 3 行第 14 列（row<<4|col，col 从 0 起）
+OCT_KEY_Z, OCT_KEY_I = 0x42, 0x28                 # input_map.h K_Z / K_I：24 音矩阵的最低（偏移 0）/ 最高（偏移 24）键
+OCT_BASE_NOTE, OCT_NOTE_SPAN = 48, 24            # input_map.h INPUT_BASE_NOTE / INPUT_NOTE_SPAN
+# 键列音域括号的竖线在帧里的 x 带（page_seq_roll.h SEQ_ROLL_RANGE_GAP / _W：宽 3，右端离键列右边界 6）
+SEQ_ROLL_RANGE_GAP = 6
+OCT_RANGE_X = (SEQ_LANE_W - SEQ_ROLL_RANGE_GAP - 3, SEQ_LANE_W - SEQ_ROLL_RANGE_GAP)   # 55..57
+
+
+def oct_edge(s: Session, code: int, down: bool, want: int, label: str) -> None:
+    """八度键的一沿：断言 `KEY` 回显行尾的 `oct=<n>`（console 的 KEY 回显带当前八度，不发声即可读）。"""
+    ev = "down" if down else "up"
+    s.cmd(f"KEY 0x{code:02X} {ev}")
+    s.expect(rf"^KEY 0x{code:02X} {ev} \S+ elapsed_us=\d+( seq=\"[^\"]*\")? oct={want}\r?$", label)
+
+
+def oct_tap(s: Session, code: int, want: int, label: str) -> None:
+    """八度键点按：按下 ⇒ oct=want，松开不改。"""
+    oct_edge(s, code, True, want, f"{label} ⇒ oct={want}")
+    oct_edge(s, code, False, want, f"{label}：松开不改八度")
+
+
+def oct_note(s: Session, code: int, want_note: int, label: str, sound: bool = True) -> None:
+    """按住一个演奏键：音高 = `STATE SNAP last_note`（note-on 下发的值；`ENG SNAP` 没有音高字段）。sound 时
+    另断言 `ENG SNAP voices≥1`（确实在发声），松开后 voices 回 0。"""
+    synth_key(s, code, True)
+    s.cmd("STATE SNAP")
+    s.expect_int(r"last_note=(\d+)", want_note, label)
+    if sound:
+        vmax = eng_voices_max(s, 0, 0.4)
+        (s.ok if vmax >= 1 else s.fail)(f"{label}：按住时轨 0 voices 峰值 {vmax}（≥1 = 在发声）")
+    synth_key(s, code, False)
+    if sound:
+        (s.ok if eng_voices_poll(s, 0, 0, 1.0) == 0 else s.fail)(f"{label}：松开后 voices 回 0")
+
+
+def oct_range_band(img):
+    """键列音域括号在帧里的行范围：x ∈ OCT_RANGE_X 内与 UI_ACCENT 同色的像素 ⇒ (y_min, y_max)；没有 ⇒ None。"""
+    x0, x1 = OCT_RANGE_X
+    ys = [y for y in range(ROLL_TAB_Y, 720)
+          if any(max(abs(p[0] - C_YELLOW[0]), abs(p[1] - C_YELLOW[1]), abs(p[2] - C_YELLOW[2])) <= 16
+                 for p in (img.getpixel((x, y)) for x in range(x0, x1)))]
+    return (ys[0], ys[-1]) if ys else None
+
+
+def oct_range_expect(sy: int, rh: int, oct: int) -> tuple:
+    """滚量 sy 下八度 oct 的括号应占的屏幕 y 范围（闭区间）：音高 48+oct×12 … 72+oct×12 共 25 行，裁到卷帘主体。"""
+    r_hi = 127 - (OCT_BASE_NOTE + OCT_NOTE_SPAN + oct * 12)
+    y_top = ROLL_TAB_Y + r_hi * rh - sy
+    y_bot = ROLL_TAB_Y + (r_hi + OCT_NOTE_SPAN + 1) * rh - sy - 1
+    return (max(y_top, ROLL_TAB_Y), min(y_bot, ROLL_TAB_Y + ROLL_BODY_H - 1))
+
+
+def oct_status_left(img) -> int:
+    """控制条状态行（右贴、UI_TEXT_DIM）最左的墨迹 x（SEQ_STATUS_BOX 内没有字 ⇒ 盒子右缘）。"""
+    x0, y0, x1, y1 = SEQ_STATUS_BOX
+    for x in range(x0, x1):
+        for y in range(y0, y1):
+            p = img.getpixel((x, y))
+            if max(abs(p[0] - C_TEXT_DIM[0]), abs(p[1] - C_TEXT_DIM[1]), abs(p[2] - C_TEXT_DIM[2])) <= 16:
+                return x
+    return x1
+
+
 def darker(p: tuple, q: tuple, margin: int = 60) -> bool:
     return sum(p) < sum(q) - margin
 
@@ -13037,14 +13216,15 @@ def seq_dlg_xy(choice: int) -> tuple:
 
 
 def key(s: Session, code: int, ev: str, seq: str = None, label: str = "") -> None:
-    """KEY 注入并断言回显（`KEY 0x<code> <ev> <键名> elapsed_us=<n>[ seq="<提示>"]`）。seq = 期望的提示文本
+    """KEY 注入并断言回显（`KEY 0x<code> <ev> <键名> elapsed_us=<n>[ seq="<提示>"] oct=<八度>`）。seq = 期望的提示文本
     （字面量，自动转义；与屏幕状态行同源）；按下沿产生新提示、松开沿不产生——松开沿不给 seq（行尾锚定：
-    松开沿多出一段 seq= 也算 FAIL）。
+    松开沿多出一段 seq= 也算 FAIL）。行尾 `oct=`（DI-53）是当前键盘八度，这里不断言其值。
     读窗口截断（5D-1a Task 4 实测偶发）：`read_response` 以提示符为界，行尾偶尔落在下一个读窗口 ⇒ `s.last`
     里还没有期望文本；这里有界再读 ≤KEY_REREAD_S（追加进 `s.last`，transcript 仍是逐字节原始回显），仍未匹配
     才 FAIL，并把 `s.last` 尾部带进 FAIL 行。"""
     s.cmd(f"KEY 0x{code:02X} {ev}")
-    tail = rf"KEY 0x{code:02X} {ev} \S+ elapsed_us=\d+" + (f' seq="{re.escape(seq)}"' if seq else "") + r"\r?$"
+    tail = (rf"KEY 0x{code:02X} {ev} \S+ elapsed_us=\d+" + (f' seq="{re.escape(seq)}"' if seq else "")
+            + r" oct=-?\d+\r?$")
     name = label or f"KEY 0x{code:02X} {ev}" + (f' seq="{seq}"' if seq else "")
     if not re.search(tail, s.last, re.M):
         deadline = time.monotonic() + KEY_REREAD_S
