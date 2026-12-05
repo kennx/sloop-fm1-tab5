@@ -15845,6 +15845,26 @@ def run_step_edit(s: Session) -> None:
             seq_apply(s, "MODE 0", "⑧ 收口：Now/Late 回 Now")
             (s.ok if sync_draft(s)["late"] == 0 else s.fail)("⑧ 收口：Now/Late = Now")
 
+        def device_sel():
+            """本轮没有写过 FM-1 的步（⑤b/⑥ 被跳过，或在决定写入之前异常终止），但 ⑤b 入口归一可能已经把设备选中轨改到
+            轨 0：链路可用时放回捕获值；Late 下遗留的草稿一并丢弃（丢弃全部 = 回 Now，不发请求）。"""
+            m_ = sync_wait(lambda: sync_mode(s), lambda x: x["valid"] == 1 and x["stale"] == 0, SYNC_LINK_S)
+            if not (m_["valid"] == 1 and m_["stale"] == 0):
+                s.ser.note("⑧ 收口：FM-1 链路/快照不可用——设备选中轨未核对，先按捕获文件手动核对")
+                return
+            if m_["mode"] != "companion":
+                s.cmd("SYNC MODE companion")
+                s.expect(r"^SYNC MODE mode=companion", "⑧ 收口：进入 COMPANION（核对设备选中轨）")
+            if sync_live(s)["playing"] == 1:
+                seq_apply(s, "STOP", "⑧ 收口：FM-1 停走带")
+            if sync_live(s)["sel"] != st["cap"]["sel"]:
+                sync_device_select(s, st["cap"]["sel"])
+            (s.ok if sync_live(s)["sel"] == st["cap"]["sel"] else s.fail)(
+                f"⑧ 收口：FM-1 选中轨 == 写前捕获（本轮未写 FM-1 的步；sel={sync_live(s)['sel']}）")
+            if sync_draft(s)["late"]:
+                seq_apply(s, "MODE 2", "⑧ 收口：丢弃遗留草稿回 Now")
+            (s.ok if sync_draft(s)["late"] == 0 else s.fail)("⑧ 收口：Now/Late = Now")
+
         def queue_window():
             base = st.get("stats0")
             if base is None or s.resets != resets0:
@@ -15857,9 +15877,11 @@ def run_step_edit(s: Session) -> None:
 
         if st["cap"] is not None:
             step("场景级队列计数窗口", queue_window)
-            if st["fm1"]:   # 只在 ⑤b/⑥ 真的写过 FM-1 时才还原（SKIP 分支没写过）
+            if st["fm1"]:   # 只在 ⑤b/⑥ 真的写过 FM-1 时才还原四轨（SKIP 分支 / 写入决策之前异常终止时没写过）
                 step("释放执行端（FLUSH + HOLD off）", release)
                 step("FM-1 还原与核对", fm1_side)
+            else:
+                step("设备选中轨核对（本轮未写 FM-1 的步）", device_sel)
             step("捕获文件留存", lambda: s.ser.note(f"写前捕获 {st['cap']['path'].name}"))
         if s.resets != resets0:
             s.ser.note("⑧ 收口：本轮发生截屏复位（Tab5 已从 flash 恢复）——跳过本地工程 / 入口还原与 LIVEHASH 自证")
@@ -16274,10 +16296,6 @@ def run_step_edit(s: Session) -> None:
                    f"{len(cap['dump'][0]['locks'])} 条）——fail-closed：本轮不写 T0")
         elif dlen < 8:
             s.warn(f"⑤b/⑥ COMPANION 段 SKIP：FM-1 T0 LEN={dlen} < 8（擦音用例需要步 1..8）——本轮不写 T0")
-        if not t0_dirty:
-            # 本轮没有写过 FM-1：把入口归一时动过的设备选中轨放回捕获值（收口的 FM-1 还原段不跑）
-            if sync_live(s)["sel"] != cap["sel"]:
-                sync_device_select(s, cap["sel"])
         else:
             t0_dirty = True
             st["fm1"] = True  # 从这一刻起才会写 FM-1（第一条写 = 下面的 CLEAR）；SKIP 分支不触发收口的 FM-1 还原
