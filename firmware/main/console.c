@@ -615,7 +615,7 @@ static int fm1_command(int argc, char **argv)
 
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>";
 
 /* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -813,7 +813,9 @@ static int sync_draft_command(int argc, char **argv)
         printf("SYNC ERR not_started\n");
         return 1;
     }
-    printf("SYNC DRAFT late=%d mask=0x%02X sel=%u\n", late ? 1 : 0, (unsigned)mask, (unsigned)s_sync_snap.live.sel);
+    /* reload = 位 t：轨 t 有草稿且基底已变（5D-1b Task 5；SEND 前弹重载确认的轨）*/
+    printf("SYNC DRAFT late=%d mask=0x%02X sel=%u reload=0x%02X\n", late ? 1 : 0, (unsigned)mask,
+           (unsigned)s_sync_snap.live.sel, (unsigned)fm1_state_task_draft_reload_mask());
     for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
         int active = 0, first = -1, last = -1;
         if ((mask & (1u << t)) == 0u || !fm1_state_task_draft_copy(t, &draft)) continue;
@@ -937,6 +939,9 @@ static int sync_state_command(int argc, char **argv)
     return -1;
 }
 
+static bool eng_uint(const char *text, uint32_t max, uint32_t *value);
+
+
 static int sync_command(int argc, char **argv)
 {
     fm1_ctrl_stats_t s;
@@ -980,6 +985,16 @@ static int sync_command(int argc, char **argv)
         size_t cleared = fm1_ctrl_task_flush();
         sync_print_stats("FLUSH");
         printf("SYNC FLUSH cleared=%u\n", (unsigned)cleared);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "simreload") == 0) {
+        /* 5D-1b Task 5 测试钩子：给状态任务喂一条外源 RELOAD push（5D-1b；不发帧，见 fm1_state_task.h）*/
+        uint32_t track;
+        if (!eng_uint(argv[2], FM1_STATE_NTRK - 1u, &track)) return sync_invalid();
+        fm1_state_task_sim_reload((uint8_t)track);
+        const uint8_t reload = fm1_state_task_draft_reload_mask();
+        printf("SYNC SIMRELOAD track=%lu reload=0x%02X%s\n", (unsigned long)track, (unsigned)reload,
+               fm1_state_task_late() ? "" : " late=0");
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "hold") == 0) {
@@ -3406,14 +3421,20 @@ static int tap_command(int argc, char **argv)
         const bool err = r.err != 0u;
         char what[48];
         if (r.a == SLOOP_SEQ_BAR_DIALOG) {
-            snprintf(what, sizeof(what), "SEQ dialog %s", k_dlg[r.b & 3u]);
+            snprintf(what, sizeof(what), "SEQ dialog %s", r.d == SLOOP_SEQ_BAR_DLG_RELOAD_TRACK && r.b == 1u ? "send"
+                                                                                                        : k_dlg[r.b & 3u]);
         } else {
             switch (r.a) {
             case SLOOP_SEQ_BTN_LIVE:
                 /* b：0 live / 1 store / 2 弹对话框 */
-                snprintf(what, sizeof(what), "SEQ mode %s", r.b == 1u ? "store" : r.b == 2u ? "dialog" : "live");
+                snprintf(what, sizeof(what), "SEQ mode %s%s", r.b == 1u ? "store" : r.b == 2u ? "dialog" : "live",
+                         r.b == 2u && r.d == SLOOP_SEQ_BAR_DLG_RELOAD_ALL ? " reload" : "");
                 break;
-            case SLOOP_SEQ_BTN_SEND: snprintf(what, sizeof(what), "SEQ send track=%u", (unsigned)r.b); break;
+            /* d = 1：这一轨的草稿基底已变，弹的是重载确认（SEND / DISCARD / CANCEL）*/
+            case SLOOP_SEQ_BTN_SEND:
+                snprintf(what, sizeof(what), "SEQ send track=%u%s", (unsigned)r.b,
+                         r.d == SLOOP_SEQ_BAR_DLG_RELOAD_TRACK ? " confirm" : "");
+                break;
             case SLOOP_SEQ_BTN_CLEAR: /* b=轨；d=1 已清（0 = 第一次点：武装，等再点一次）*/
                 snprintf(what, sizeof(what), "SEQ clear track=%u%s", (unsigned)r.b, r.d == 1 ? " cleared" : "");
                 break;
@@ -4315,6 +4336,24 @@ static void seq_section_print(void)
            seq_scene_name(s.live, live), (unsigned)s.dirty, (unsigned)s.index, (unsigned)s.bar);
 }
 
+/* SEQ APPLY 的用法（seq_apply_usage 与 SEQ 的总用法共用）*/
+static const char SEQ_APPLY_USAGE[] =
+        "用法: SEQ APPLY TOGGLE <track=0..2> <step> | ERASE <track=0..2> <step> <note=1..127> | "
+        "STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | "
+        "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
+        "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
+        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
+        "PATTERN <track=0..3> <op=0..5> <arg> | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
+        "CHAIN COMMIT <s1=0..3> [s2 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
+        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>";
+
+static int seq_apply_usage(void)
+{
+    printf("%s\n", SEQ_APPLY_USAGE);
+    return 1;
+}
+
+
 /* SEQ APPLY（5D-1a）：经**状态层**（state_apply）下发一条音序编辑——LOCAL 写本地引擎，COMPANION 交执行端
  * （Now 入队 / Late 进草稿）。SEQ 的其它子命令直调引擎 / 适配器，是本地诊断；这里是页面 / 键盘走的同一条链路，
  * 供脚本驱动还没有 UI 入口的命令（micro / fill / lock / 合成步 / 整步鼓写 / Now·Late·SEND / 走带），以及事后
@@ -4323,16 +4362,13 @@ static void seq_section_print(void)
  * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
  * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。
  * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 写 0，micro / fill 不动）；
- * 解析范围就是单条载荷的合法域（n=0 是休止写），越界打印用法并返回 1——一条载荷走不到状态层的整批校验。 */
+ * 解析范围就是单条载荷的合法域（n=0 是休止写），越界打印用法并返回 1——一条载荷走不到状态层的整批校验。
+ * 5D-1b Task 5：PATTERN / SECTION / CHAIN / SONGMODE / SONGREC / RECTOGGLE / FILLCTRL（TRANSPORT 页与 SONG 页发出的同一批
+ * EditCmd；LOCAL 写本地引擎，COMPANION 经执行端映射成 LIVE op，ADR-014 附录 A.9）。SECTION_ERASE 联动下恒被拒
+ * （applied=0：协议没有等价动作）；CHAIN BEGIN / CANCEL 与 n = 0 的 COMMIT、与设备现行模式相同的 SONGMODE 联动下
+ * 受理但**不发请求**。 */
 static int seq_apply_command(int argc, char **argv)
 {
-    static const char SEQ_APPLY_USAGE[] =
-        "用法: SEQ APPLY TOGGLE <track=0..2> <step> | ERASE <track=0..2> <step> <note=1..127> | "
-        "STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | "
-        "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
-        "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
-        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
-        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>";
     static sloop_dstep_t dstep; /* state_apply 返回后不再被引用；静态免占 REPL 栈 */
     static sloop_step_batch_t stepw;
     edit_cmd_t cmd = {0};
@@ -4391,6 +4427,38 @@ static int seq_apply_command(int argc, char **argv)
         cmd.type = CMD_STOP;
     } else if (argc == 4 && strcasecmp(what, "PLAYBUTTON") == 0 && eng_uint(argv[3], 1, &u[0])) {
         cmd = (edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = u[0]};
+    } else if (argc == 6 && strcasecmp(what, "PATTERN") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], (uint32_t)SEQ_PATTERN_REDO, &u[1]) && seq_int(argv[5], -32768, 32767, &s)) {
+        /* op = sloop_pattern_op_t：0 ROTATE / 1 LENGTH / 2 TRANSPOSE / 3 CLEAR / 4 UNDO / 5 REDO（TRANSPORT 页同一命令）*/
+        cmd = (edit_cmd_t){.type = CMD_PATTERN, .a = u[0], .b = u[1], .v = (uint16_t)(int16_t)s};
+    } else if (argc == 5 && strcasecmp(what, "SECTION") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 3, &u[1])) {
+        /* op：0 STORE / 1 LOAD / 2 ERASE / 3 REQUEST（edit_cmd_type_t 的 CMD_SECTION_* 序）；slot = A..D */
+        static const edit_cmd_type_t k_section[4] = {CMD_SECTION_STORE, CMD_SECTION_LOAD, CMD_SECTION_ERASE,
+                                                     CMD_SECTION_REQUEST};
+        cmd = (edit_cmd_t){.type = k_section[u[0]], .a = u[1]};
+    } else if (argc == 4 && strcasecmp(what, "CHAIN") == 0 && strcasecmp(argv[3], "CANCEL") == 0) {
+        cmd.type = CMD_CHAIN_CANCEL;
+    } else if (argc == 5 && strcasecmp(what, "CHAIN") == 0 && strcasecmp(argv[3], "BEGIN") == 0 &&
+               eng_uint(argv[4], 3, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = u[0]};
+    } else if (argc >= 4 && argc <= 11 && strcasecmp(what, "CHAIN") == 0 && strcasecmp(argv[3], "COMMIT") == 0) {
+        /* 1..8 个 section；不带 section（argc == 4）= n 0：清 chain、保留已排队的 section */
+        static uint8_t chain[8]; /* state_apply 返回后不再被引用；静态免占 REPL 栈 */
+        for (int i = 4; i < argc; i++) {
+            if (!eng_uint(argv[i], 3, &u[i - 4])) return seq_apply_usage();
+            chain[i - 4] = (uint8_t)u[i - 4];
+        }
+        cmd = (edit_cmd_t){.type = CMD_CHAIN_COMMIT, .p = chain, .n = (uint32_t)(argc - 4)};
+    } else if (argc == 4 && strcasecmp(what, "SONGMODE") == 0 && eng_uint(argv[3], 1, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_SONG_MODE, .a = u[0]};
+    } else if (argc == 3 && strcasecmp(what, "SONGREC") == 0) {
+        cmd.type = CMD_SONG_REC;
+    } else if (argc == 3 && strcasecmp(what, "RECTOGGLE") == 0) {
+        cmd.type = CMD_REC_TOGGLE;
+    } else if (argc == 5 && strcasecmp(what, "FILLCTRL") == 0 && eng_uint(argv[3], 1, &u[0]) &&
+               eng_uint(argv[4], 1, &u[1])) {
+        cmd = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = u[0], .b = u[1]};
     } else if (argc == 13 && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
                eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 4, &u[2]) && eng_uint(argv[6], 127, &u[3]) &&
                eng_uint(argv[7], 127, &u[4]) && eng_uint(argv[8], 127, &u[5]) && eng_uint(argv[9], 127, &u[6]) &&
@@ -4404,8 +4472,7 @@ static int seq_apply_command(int argc, char **argv)
                      .vel = (uint8_t)u[9]}};
         cmd = (edit_cmd_t){.type = CMD_STEP_WRITE, .a = u[0], .n = 1, .p = &stepw};
     } else {
-        printf("%s\n", SEQ_APPLY_USAGE);
-        return 1;
+        return seq_apply_usage();
     }
     const bool applied = state_apply(&cmd);
     for (size_t i = 0; i < sizeof name - 1u && what[i] != '\0'; i++) {
@@ -4746,7 +4813,7 @@ static int seq_command(int argc, char **argv)
         return seq_err_print(ESP_ERR_INVALID_ARG);
     }
     printf("用法: SEQ APPLY <TOGGLE|ERASE|STEPEDIT|DSTEP|MICRO|FILL|LOCK|LOCKDEL|LOCKFOCUS|FILLSTEP|MODE|SEND|PLAY|STOP|"
-           "PLAYBUTTON|STEPWRITE> …（经状态层；详见 SEQ APPLY） | "
+           "PLAYBUTTON|PATTERN|SECTION|CHAIN|SONGMODE|SONGREC|RECTOGGLE|FILLCTRL|STEPWRITE> …（经状态层；详见 SEQ APPLY） | "
            "SEQ DSTEP [step=0..63] | SEQ NOTES（选中合成轨的卷帘音符表） | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
            "SEQ FILL <track=0..3> <step=0..63> <v=0..3> | SEQ LOCK LIST <track=0..3> | "
            "SEQ LOCK SET <track> <step> <param=0..%u> <value> | "

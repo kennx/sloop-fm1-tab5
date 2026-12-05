@@ -272,6 +272,10 @@ static bool exec_send_cmd(uint32_t a)
 {
     const uint8_t mask = fm1_state_task_draft_mask();
 
+    if ((a & APP_STATE_SEQ_DISCARD) != 0u) { /* 重载确认对话框的 DISCARD：只丢这一轨的草稿，留在 Late */
+        fm1_state_task_draft_discard((uint8_t)(a & ~APP_STATE_SEQ_DISCARD));
+        return true;
+    }
     if (a == APP_STATE_SEQ_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿
                                         * （回 false；页面按草稿位图的前后对比点名剩余的轨） */
         for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
@@ -333,6 +337,15 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (cmd->type == CMD_SEQ_SEND) return exec_send_cmd(cmd->a);
     if (fm1_sync_is_step_cmd(cmd->type)) return exec_step_edit(cmd);
     if (cmd->type == CMD_PATTERN && cmd->b == SEQ_PATTERN_CLEAR) return exec_pattern_clear(cmd);
+    /* 本地态 / 无操作（CHAIN_BEGIN·CANCEL、n = 0 的 COMMIT、与设备现行模式相同的 SONG_MODE）：不发请求、即受理 */
+    if (fm1_sync_accepted_silent(cmd, &s_exec_snap)) return true;
+    if (cmd->type == CMD_CHAIN_COMMIT) { /* LIVE op 9：参数放不进 arg[3] ⇒ 载荷（入队即拷走）*/
+        static EXT_RAM_BSS_ATTR uint8_t chain_args[FM1_SYNC_CHAIN_ARGS_MAX];
+        sync_req_t req;
+
+        if (!fm1_sync_chain_xlate(cmd, &req, chain_args)) return false;
+        return fm1_ctrl_task_enqueue_group(&req, 1);
+    }
     n = fm1_sync_xlate(cmd, &s_exec_snap, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
     if (n == 0) return false;
     /* 一条命令可能翻成多条请求（非选中轨的换引擎/预置 = TRACK + SET）：整组预检、整组入队，
@@ -341,6 +354,13 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
     if (n == 1) (void)fm1_state_task_steps_mutate(feedback_optimistic, s_exec_reqs); /* micro / fill：钳位前的请求值 */
     if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
+    if (cmd->type == CMD_PATTERN && (cmd->b == SEQ_PATTERN_ROTATE || cmd->b == SEQ_PATTERN_LENGTH ||
+                                     cmd->b == SEQ_PATTERN_TRANSPOSE)) {
+        /* op 8 每条各改一次图案 ⇒ 设备每条推一条自源 RELOAD（ADR-014 A.9）：标记按条数立起，RELOAD 只重读步；
+         * 请求的 LIVE 回复本就带整份状态，不需要重做初载 */
+        for (size_t i = 0; i < n; i++) fm1_state_task_mark_self_reload();
+        fm1_state_task_draft_mark_stale((uint8_t)cmd->a); /* 该轨有草稿：草稿还是旧图案 ⇒ SEND 前要确认 */
+    }
     return true;
 }
 
