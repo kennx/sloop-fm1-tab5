@@ -199,7 +199,7 @@ static EXT_RAM_BSS_ATTR seq_notes_t s_notes;
 static EXT_RAM_BSS_ATTR uint8_t s_rh;
 /* 页内选中（键盘光标；点表头 / 点格 / 点 lane 名也落在这里）：输入任务写、LVGL 任务读，字节写 */
 static EXT_RAM_BSS_ATTR uint8_t s_sel_step, s_sel_lane;
-static EXT_RAM_BSS_ATTR uint8_t s_pitch_cursor; /* 卷帘键列的点选音高（键盘光标由后续任务接）*/
+static EXT_RAM_BSS_ATTR uint8_t s_pitch_cursor; /* 卷帘键列的点选音高：本任务只写，由后续任务读取（加 getter、接键盘光标）*/
 
 /* 状态行提示邮箱：生产者 = LVGL 回调（触摸/TAP）或输入任务（键盘），消费者 = update。
  * text 是已格式化的整行；seq 每条 +1。 */
@@ -1069,9 +1069,17 @@ static void roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32_t
         const int32_t x = seq_col_x(cx0, n->start) + 1;
         const int32_t w = (int32_t)n->len * cw - 3;
         const int32_t y = cy0 + r * rh + (rh - h) / 2;
-        draw_rect(layer, x, y, w, h, color, radius);
         if ((s_steps[n->start].synth.flags & 1u) != 0u) {
-            draw_rect(layer, x, y, w, stripe < h ? stripe : h, UI_TEXT, 0);
+            /* 重音：整条先画成亮色（圆角在上沿），轨色主体从亮条之下起——亮条不盖圆角。
+             * 主体 = 圆角矩形 + 其顶角内侧的一小块方角补底（内缩 1px，不出轮廓；圆角矩形自己切出的顶角露出同一轨色）。*/
+            const int32_t sh = stripe < h ? stripe : h;
+            draw_rect(layer, x, y, w, h, UI_TEXT, radius);
+            if (h - sh > 0) {
+                draw_rect(layer, x + 1, y + sh, w - 2, h - sh < radius ? h - sh : radius, color, 0);
+                draw_rect(layer, x, y + sh, w, h - sh, color, radius);
+            }
+        } else {
+            draw_rect(layer, x, y, w, h, color, radius);
         }
         if (rh >= SEQ_ROLL_GRIP_MIN_RH) {
             const int32_t gy = y + rh * 28 / 100 - 2;
@@ -1288,6 +1296,9 @@ lv_obj_t *page_seq_build(lv_obj_t *parent)
     lv_obj_add_event_cb(s_grid, grid_event_cb, LV_EVENT_PRESS_LOST, NULL);
     lv_obj_add_event_cb(s_grid, grid_event_cb, LV_EVENT_SHORT_CLICKED, NULL);
     lv_obj_add_event_cb(s_grid, grid_event_cb, LV_EVENT_CLICKED, NULL);
+    /* 滚动容器（及其子对象网格）横跨整页：lane 名列要盖在它上面——鼓轨的 lane 名画在网格的键列底之上，
+     * 触摸按 z 序先落到 s_names（点 lane 名的回调才有人接）。合成轨由 update 隐藏它。*/
+    lv_obj_move_foreground(s_names);
     return parent;
 }
 
@@ -1353,8 +1364,9 @@ void page_seq_update(const app_state_t *st)
         if (memcmp(&s, &s_steps_prev[i], sizeof(s)) != 0) steps_changed = true;
         s_steps[i] = s;
     }
-    /* 卷帘音符表：步数据变了才重新解码（绘制与 seq_hit 共用这一份；鼓轨不用）*/
-    if (!drum && (steps_changed || s_key.drum)) seq_notes_decode(s_steps, len, &s_notes);
+    /* 卷帘音符表：步数据变了、从鼓轨切来、或页面刚重建（build 清了 s_steps_prev，全零合成轨的步数据
+     * 等于清零的 prev ⇒ steps_changed 为假，不清会留着上一条轨的音符）才重新解码；绘制与 seq_hit 共用这一份 */
+    if (!drum && (steps_changed || s_key.drum || !s_key_valid)) seq_notes_decode(s_steps, len, &s_notes);
 
     /* 控制条文案（每拍重排，与已画文本比较；名字/计数变了才失效控制条） */
     char track_text[SEQ_TEXT_LEN], voice_text[SEQ_TEXT_LEN], status_text[SEQ_TEXT_LEN];
@@ -1435,8 +1447,10 @@ void page_seq_update(const app_state_t *st)
         scrolled = seq_ensure_visible(0);
     }
     /* 光标列滚进视口（键盘 ←/→ 把它带出视口时；滚了网格就整格重画） */
-    scrolled = scrolled || (first || s_key.sel_step != key.sel_step ? seq_ensure_visible(key.sel_step)
-                                                                      : false);
+    /* 光标列滚进视口——卷帘 FIT 的那一拍除外（否则首音在光标列右侧时会被滚回去，违背「横向到第一个音」）*/
+    scrolled = scrolled || (!fit_roll && (first || s_key.sel_step != key.sel_step)
+                                ? seq_ensure_visible(key.sel_step)
+                                : false);
     memcpy(s_steps_prev, s_steps, sizeof(s_steps_prev));
     s_key = key;
     s_key_valid = true;
