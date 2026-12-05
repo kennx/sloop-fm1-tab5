@@ -2842,7 +2842,7 @@ static int ui_command(int argc, char **argv)
            "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold]] | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]] | "
            "UI LPRESS <x> <y> [ms] | UI SCROLL <x> <y>（Sequencer 页滚动容器） | UI ROLL（Sequencer 页卷帘读口） | "
            "UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
