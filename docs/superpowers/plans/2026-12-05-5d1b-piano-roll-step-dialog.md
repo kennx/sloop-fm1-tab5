@@ -170,10 +170,10 @@ bool seq_notes_transpose(seq_notes_t *ns, const uint16_t *keys, uint16_t nkeys, 
 
 ### Task 7：键盘八度移转（DI-53）
 
-**Files:** `sloop_ui/src/input.c`（`s_oct`、`act_note` 加 `oct*12`）、`sloop_ui/src/input_map.h`（基础层 `del 0x0D` / `backspace 0x2E`）、`sloop_ui.h`（`int8_t sloop_ui_input_octave(void)`）、`page_seq.c`（键列画出当前 25 键音域的括号；八度 ≠ 0 时状态区显示 `OCT n`）、`docs/design/006-keyboard-mapping.md:46-48`、`docs/deferred-issues.md`（删 DI-53）、`inject.py`（`synth.sh` 新段）。
+**Files:** `sloop_ui/src/input.c`（`s_oct`、`act_note` 加 `oct*12`）、`sloop_ui/src/input_map.h`（基础层 `del 0x0D` / `backspace 0x2D`）、`sloop_ui.h`（`int8_t sloop_ui_input_octave(void)`）、`page_seq.c`（键列画出当前 25 键音域的括号；八度 ≠ 0 时状态区显示 `OCT n`）、`docs/design/006-keyboard-mapping.md:46-48`、`docs/deferred-issues.md`（删 DI-53）、`inject.py`（`synth.sh` 新段）。
 
 - [ ] 规则：`del` −1、`backspace` +1，钳位 −3…+3；两键同按 ⇒ 0；松开用按下时的音高（沿用 `s_note_val`，不重新计算）；鼓轨不受影响；联动下音符命令仍被拒（5D-2 前不变）。
-- [ ] 设备断言：`KEY 0x1C down`（z）⇒ `ENG SNAP` 音高 48；`del` 后 ⇒ 36；两次 `backspace` ⇒ 60；`del`+`backspace` 同按后 ⇒ 48；到 −3 后再 `del` 不变；按下 z 后换八度再松开 ⇒ 不留挂音（voices 回 0）。
+- [ ] 设备断言：`KEY 0x42 down`（z）⇒ `STATE SNAP last_note` 音高 48；`del` 后 ⇒ 36；两次 `backspace` ⇒ 60；`del`+`backspace` 同按后 ⇒ 48；到 −3 后再 `del` 不变；按下 z 后换八度再松开 ⇒ 不留挂音（voices 回 0）。
 - [ ] Verify: 构建 0 警告；`knob-test`（键表用例若覆盖基础层则更新）；`synth` 0 FAIL；截屏看键列括号随八度移动。
 - [ ] Commit: `feat(components/sloop_ui): 键盘八度移转`、`docs(design): ADR-006 键表补八度键`、`docs(deferred-issues): 关闭 DI-53`、`test(scripts): synth 场景补八度段`。
 
