@@ -3559,17 +3559,20 @@ static void case_local_seq_commands_never_call_executor(void)
     eng_view(&now);
     CHECK(eng_view_equal(&now, &base)); /* 联动专用：LOCAL 下不碰引擎 */
 
+    sloop_step_batch_t step_w = { .idx = 4, .step = { .n = 1, .note = {60}, .time = 0, .vel = 96 } };
     const edit_cmd_t cmds[] = {
         { .type = CMD_PLAY },
         { .type = CMD_STOP },
         { .type = CMD_PLAY_BUTTON, .a = 1 },
         { .type = CMD_SET_FILL, .a = 2, .b = 3, .v = 1 },
         { .type = CMD_LOCK_FOCUS, .a = 1 },
+        { .type = CMD_STEP_WRITE, .a = 2, .n = 1, .p = &step_w },
     };
     for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) CHECK(state_apply(&cmds[i]));
     check_ll("LOCAL 不调执行端", g_exec.calls, 0);
     check_ll("PLAY/STOP/PLAY_BUTTON 落本地", g_stub.play_calls + g_stub.play_button_calls, 3);
     check_ll("fill 落本地", g_stub.seq_fill_calls, 1);
+    check_ll("整步写落本地", g_stub.write_step_calls, 1);
 }
 
 /* ⑫ 5D-1b Task 2：CMD_STEP_WRITE 整步写（钢琴卷帘手势的结果按**整批**提交）：a=合成轨、n=条数、p=sloop_step_batch_t[n]。
@@ -3664,6 +3667,15 @@ static void case_step_write_rejects_whole_batch(void)
     state_apply(&w);
     state_get_copy(&s);
     check_ll("idx 重复 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    /* 音高 / 力度越界（与 fm1_sync 映射同一份 sloop_step_batch_valid） */
+    batch[2] = (sloop_step_batch_t){ .idx = 7, .step = { .n = 1, .note = {128}, .time = 0, .vel = 96 } };
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("note=128 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
+    batch[2] = (sloop_step_batch_t){ .idx = 7, .step = { .n = 1, .note = {60}, .time = 0, .vel = 128 } };
+    state_apply(&w);
+    state_get_copy(&s);
+    check_ll("vel=128 ⇒ INVALID", s.seq_status, SEQ_STATUS_INVALID);
     /* 鼓轨 / 空载荷 / 条数 0 或超 64 */
     w.a = 3;
     state_apply(&w);
