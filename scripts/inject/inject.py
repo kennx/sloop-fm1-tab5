@@ -517,7 +517,7 @@ def toggle_step(s: Session, track: int, step: int, label: str) -> None:
     """经 console `SEQ APPLY TOGGLE` 切换合成轨的一步（CMD_TOGGLE_STEP，state_apply：空 → 开成
     last_note，开 → 清）。5D-1b 旧 STEP 页退役后，原来用格 TAP 建音/清音的用例都走这里。"""
     s.cmd(f"SEQ APPLY TOGGLE {track} {step}")
-    s.expect(r"SEQ APPLY TOGGLE applied=1 seq=\d+ mode=\w+ late=\d drafts=0x[0-9A-F]{{2}}", label)
+    s.expect(r"SEQ APPLY TOGGLE applied=1 seq=\d+ mode=\w+ late=\d drafts=0x[0-9A-F]{2}", label)
 
 
 # 注入坐标（屏幕绝对坐标 = 页内坐标 + 页签条 UI_TAB_BAR_H，各点取控件矩形中心）。
@@ -12923,15 +12923,15 @@ def run_seq(s: Session) -> None:
         m = re.search(r"UI MEM GROUP SEQ built=(\d+) sum_est=(\d+) sum_delta=(-?\d+) build_ms=(\d+)", s.last)
         if m is None:
             raise InjectError(f"UI MEM 缺少 GROUP SEQ 行：{s.last.strip()[-200:]!r}")
-        (s.ok if int(m.group(1)) == 3 and int(m.group(2)) == SEQ_SUM_EST else s.fail)(
-            f"① GROUP SEQ built={m.group(1)} sum_est={int(m.group(2)):,}（期望 3 / {SEQ_SUM_EST:,}）")
+        (s.ok if int(m.group(1)) == 2 and int(m.group(2)) == SEQ_SUM_EST else s.fail)(
+            f"① GROUP SEQ built={m.group(1)} sum_est={int(m.group(2)):,}（期望 2 / {SEQ_SUM_EST:,}）")
         s.cmd("UI presets")
         s.expect(r"UI page=presets \(10\)", "① SEQ 组全建 → UI presets（FILE 组首建）")
         m = re.search(r"页面构建 page=PRESETS\(10\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(-?\d+)B", s.last)
         if m is None:
             raise InjectError(f"SEQ→FILE 的构建日志缺失：{s.last.strip()[-200:]!r}")
         (s.ok if int(m.group(3)) >= NAV_POOL_FLOOR else s.fail)(
-            f"① 有序对 SEQ（SEQ+STEP+TRANSPORT 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
+            f"① 有序对 SEQ（SEQ+TRANSPORT 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
         # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与单次最大下降都 ≤128B（池历史敏感，DI-71/72 口径）
         for _ in range(2):
             for _ in range(5):
