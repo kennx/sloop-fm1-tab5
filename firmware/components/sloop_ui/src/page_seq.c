@@ -673,6 +673,7 @@ static uint8_t seq_send_action(sloop_tap_result_t *out)
     }
     if ((sloop_ui_seq_draft_reload() & (1u << track)) != 0u) {
         seq_dialog_open(SEQ_DLG_KIND_RELOAD_SEND, track);
+        hint_store("DEVICE RELOADED SINCE THE DRAFT: SEND OVERWRITES IT", 1);
         if (out != NULL) out->d = 1; /* d = 1：弹的是重载确认 */
         return SEQ_BAR_OK;
     }
@@ -750,6 +751,8 @@ static uint8_t seq_dialog_choose(uint8_t choice, sloop_tap_result_t *out)
         out->kind = SLOOP_TAP_SEQ_BAR;
         out->a = SLOOP_SEQ_BAR_DIALOG;
         out->b = choice;
+        out->d = s_dlg_kind == SEQ_DLG_KIND_RELOAD_SEND && s_dlg_track < APP_STATE_TRACKS ? SLOOP_SEQ_BAR_DLG_RELOAD_TRACK
+                                                                                          : 0u;
     }
     const seq_dlg_kind_t kind = s_dlg_kind;
     const uint8_t track = s_dlg_track;
