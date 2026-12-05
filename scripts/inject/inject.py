@@ -8744,7 +8744,7 @@ def run_synth(s: Session) -> None:
        走带中 BEGIN/ERASE ⇒ `SMP ERR playing`
     ①b 键盘八度移转（DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108 不回绕）/
        按住中换八度松开不留挂音（oct −3 的 z = 12：释放沿之前 voices≥1、释放后 0）/ PANIC 清按住态不动八度（del 按着时
-       PANIC 后 backspace 仍 +1、不是同按的 0）/ FX 层透明
+       PANIC 后 backspace ⇒ 2（oct 1 起），不是同按的 0）/ FX 层透明
        （`KEY` 回显 `oct=` + `STATE SNAP last_note`）；Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次
        （像素：括号占的行 = 该八度的 25 个键盘可达音高；状态行右贴文本多出 ` | OCT n`，鼓轨同样显示）
     ② DSYN：GET 22B → SET 四字段 + CRUSH → INFO 回读 → AUDITION → STORE（dirty=0）→
@@ -8934,15 +8934,18 @@ def run_synth(s: Session) -> None:
     oct_tap(s, KEY_DEL, 0, "①b FX 层之后 del ×2")
 
     # PANIC 清八度键的按住态、不动八度值（a78ef13）：del 物理上还按着时 PANIC，再按 backspace 必须 +1——
-    # 按住态没被清的话会被当成两键同按而复位成 0。del 要一直按到 backspace 按下之后（先松开 del 的话两边结果相同，断言是空的）
+    # 按住态没被清的话会被当成两键同按而复位成 0。del 要一直按到 backspace 按下之后（先松开 del 的话两边结果相同，断言是空的）。
+    # 起点抬到 oct 2 ⇒ del 按住时是 1：PANIC 若动了八度值（回 0）或没清按住态（同按回 0），backspace 之后都读不到 2
     oct_tap(s, KEY_BSP, 1, "①b PANIC 用例前：backspace（oct +1）")
-    oct_edge(s, KEY_DEL, True, 0, "①b PANIC 用例：del 按下 ⇒ oct 0（按住不放）")
+    oct_tap(s, KEY_BSP, 2, "①b PANIC 用例前：backspace ×2（oct 2）")
+    oct_edge(s, KEY_DEL, True, 1, "①b PANIC 用例：del 按下 ⇒ oct 1（按住不放）")
     s.cmd("KEY PANIC")
     s.expect(r"^KEY PANIC OK", "①b del 仍按着时 KEY PANIC")
-    oct_edge(s, KEY_BSP, True, 1, "①b PANIC 之后按 backspace ⇒ oct +1（不是同按的 0）")
-    oct_edge(s, KEY_DEL, False, 1, "①b PANIC 用例：del 松开（按住态已被 PANIC 清掉）")
-    oct_edge(s, KEY_BSP, False, 1, "①b PANIC 用例：backspace 松开")
-    oct_tap(s, KEY_DEL, 0, "①b PANIC 用例后 del ×1（回 0）")
+    oct_edge(s, KEY_BSP, True, 2, "①b PANIC 之后 backspace ⇒ oct 2（八度值仍是 del 按下时的 1、按住态已清：否则读到 1 或 0）")
+    oct_edge(s, KEY_DEL, False, 2, "①b PANIC 用例：del 松开（按住态已被 PANIC 清掉）")
+    oct_edge(s, KEY_BSP, False, 2, "①b PANIC 用例：backspace 松开")
+    oct_tap(s, KEY_DEL, 1, "①b PANIC 用例后 del ×1")
+    oct_tap(s, KEY_DEL, 0, "①b PANIC 用例后 del ×2（回 0）")
 
     # Sequencer 卷帘：键列音域括号随八度移动（像素），状态行八度 ≠ 0 时多一段 OCT（右贴文本向左长）
     s.cmd("UI seq")
@@ -16213,18 +16216,22 @@ def run_step_edit(s: Session) -> None:
         roll_expect_step(s, SEQ_TRACK, 4, 0, 0, 2, "⑤a Aa+c 摘掉剩下的 C4")
         seq_notes_is(s, "SEQ NOTES n=0", "⑤a SEQ NOTES n=0")
         aa_up("⑤a")
-        # 鼓轨（本地选中轨 3）：合成轨专用 ⇒ 空操作
+        # 鼓轨（本地选中轨 3）：合成轨专用 ⇒ 空操作。对照：合成轨 0 的**光标步**（步 5）播种一个 C4——c 键的音级正对得上，
+        # 擦除若错误地落到合成轨，这一步一定会变
+        seq_apply(s, "STEPWRITE 0 4 1 60 0 0 0 0 0 100", "⑤a 鼓轨对照：合成轨 0 的步 5 播种 C4")
         select_track(s, SEQ_DRUM_TRACK)
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑤a UI seq（本地鼓轨）")
         d0 = seq_dstep(s, 4)
-        e0 = eng_step(s, SEQ_TRACK, 6)
+        e0 = eng_step(s, SEQ_TRACK, 4)
+        (s.ok if e0["n"] == 1 and e0["note0"] == 60 and e0["time"] == 0 else s.fail)(
+            f"⑤a 鼓轨对照的前提：合成轨 0 步 5 = C4（n={e0['n']} note0={e0['note0']}）")
         seq_cursor_to(s, 4, "⑤a 鼓轨光标到步 5")
         aa_down("⑤a 鼓轨")
         erase_key("c", "⑤a 鼓轨")
         aa_up("⑤a 鼓轨")
-        (s.ok if seq_dstep(s, 4) == d0 and eng_step(s, SEQ_TRACK, 6) == e0 else s.fail)(
-            "⑤a 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的步都不变）")
+        (s.ok if seq_dstep(s, 4) == d0 and eng_step(s, SEQ_TRACK, 4) == e0 else s.fail)(
+            "⑤a 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的光标步都逐字段不变）")
         select_track(s, SEQ_TRACK)
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑤a 回合成轨 0")
@@ -16430,10 +16437,11 @@ def run_step_edit(s: Session) -> None:
                     (s.ok if dr_["late"] == 1 and dr_["mask"] & 1 and dr_["reload"] == 0 else s.fail)(
                         f"{tag} 草稿在、基底未变（reload 位 0）：{dr_}")
 
-                def simreload(tag: str) -> None:
+                def simreload(tag: str, want: int = 0x01) -> None:
+                    """外源 RELOAD 钩子；want = 期望被置位的轨位图（有草稿的轨全部置位）。"""
                     l0 = loads()
                     s.cmd("SYNC SIMRELOAD 0")
-                    s.expect(r"^SYNC SIMRELOAD track=0 reload=0x01", f"{tag} SYNC SIMRELOAD 0")
+                    s.expect(rf"^SYNC SIMRELOAD track=0 reload=0x{want:02X}", f"{tag} SYNC SIMRELOAD 0")
                     sync_wait(loads, lambda v: v > l0, SYNC_RELOAD_S)
                     (s.ok if loads() > l0 else s.fail)(f"{tag} 步数据区按重载整轨重读一次（loads {l0}→{loads()}）")
                     dr_ = sync_draft(s)
@@ -16478,14 +16486,23 @@ def run_step_edit(s: Session) -> None:
                 (s.ok if enq() - base == 64 and dev(13)["n"] == 1 and dev(13)["note"][0] == p0 else s.fail)(
                     f"⑥c 直接 SEND ⇒ 64 条、设备 == 草稿（enqueued +{enq() - base}；FM1 TRACKSTEP 14 n={dev(13)['n']}）")
                 base = enq()
+                # 轨 1 也放一份 Late 草稿（console 的 STEPWRITE 在 Late 下同样只进草稿）：DISCARD 轨 0 之后轨 1 的必须还在——
+                # 这样才分得清「只丢这一轨」与「丢弃全部」
+                seq_apply(s, "STEPWRITE 1 0 1 60 0 0 0 0 0 100", "⑥c DISCARD 用例：轨 1 也放一份 Late 草稿")
+                dr = sync_draft(s)
+                (s.ok if dr["late"] == 1 and dr["mask"] == 0x02 else s.fail)(f"⑥c 轨 1 的草稿在位图里（T0 还没有）：{dr}")
+                (s.ok if fm1_trackstep(s, 1, 0) == cap["dump"][1]["steps"][0] else s.fail)(
+                    "⑥c 轨 1 的草稿没下发（FM1 TRACKSTEP 1 1 == 写前捕获）")
                 redraft(15, p0, "⑥c DISCARD 用例")
-                simreload("⑥c DISCARD 用例")
+                dr = sync_draft(s)
+                (s.ok if dr["mask"] == 0x03 else s.fail)(f"⑥c 两条轨都有草稿：{dr}")
+                simreload("⑥c DISCARD 用例", 0x03)   # 两条轨都有草稿 ⇒ 都置位
                 confirm_open("⑥c DISCARD 用例")
                 seq_tap(s, dxy, rf'TAP {dxy[0]},{dxy[1]} page=20 -> SEQ dialog discard hint="DRAFT TRACK 1: DISCARDED"',
                          "⑥c TAP DISCARD")
                 dr = sync_wait(lambda: sync_draft(s), lambda q: (q["mask"] & 1) == 0, 2.0)
-                (s.ok if dr["mask"] == 0 and dr["reload"] == 0 and dr["late"] == 1 and enq() == base else s.fail)(
-                    f"⑥c DISCARD：只丢这一轨的草稿、留在 Store、没发（{dr}；enqueued {enq()} == {base}）")
+                (s.ok if dr["mask"] == 0x02 and dr["reload"] == 0x02 and dr["late"] == 1 and enq() == base else s.fail)(
+                    f"⑥c DISCARD：只丢轨 0 的草稿与它的重载位、轨 1 的草稿还在、留在 Store、没发（{dr}；enqueued {enq()} == {base}）")
                 (s.ok if dev(15)["n"] == 0 else s.fail)("⑥c DISCARD 后 FM-1 上没有草稿的音")
                 seq_notes_is(s, f"SEQ NOTES n=4 (3,1,{p1}) (9,1,{p0}) (12,1,{p1}) (13,1,{p0})",
                              "⑥c DISCARD 后卷帘的音符表 = 设备上的四个音（步 13 的音是上面确认 SEND 发下去的；草稿位步 16 的音不见）")
@@ -16493,6 +16510,19 @@ def run_step_edit(s: Session) -> None:
                 img = s.capture("roll-reload")
                 s.probe(img, "⑥c 卷帘：被丢弃的草稿位（步 16 / C4）回到行底", *roll_cell_xy(R, 15, p0), C_PANEL)
                 s.probe(img, "⑥c 卷帘：设备上的音（步 10 / C4）= 轨色", *roll_cell_xy(R, 9, p0), C_BLUE)
+                # 清掉轨 1 的草稿：丢弃全部并回 Now（不发请求），再回 Store 继续
+                seq_apply(s, "MODE 2", "⑥c 丢弃轨 1 的草稿（丢弃全部并回 Now）")
+                sync_wait_queue(s, timeout=10.0)
+                dr = sync_wait(lambda: sync_draft(s), lambda q: q["late"] == 0 and q["mask"] == 0, 2.0)
+                (s.ok if dr["late"] == 0 and dr["mask"] == 0 and enq() == base else s.fail)(
+                    f"⑥c 丢弃全部草稿 ⇒ 回 Now、位图清空、没发（{dr}；enqueued {enq()} == {base}）")
+                (s.ok if fm1_trackstep(s, 1, 0) == cap["dump"][1]["steps"][0] else s.fail)(
+                    "⑥c 轨 1 自始至终没被写（FM1 TRACKSTEP 1 1 == 写前捕获）")
+                chip = seq_bar_xy(False, SEQ_LIVE)
+                seq_tap(s, chip, rf'TAP {chip[0]},{chip[1]} page=20 -> SEQ mode store hint="STORE: EDITS WAIT FOR SEND"',
+                        "⑥c 再回 Store")
+                sync_wait(lambda: sync_draft(s), lambda q: q["late"] == 1, 2.0)
+                base = enq()
                 redraft(15, p0, "⑥c DISCARD 之后")
                 seq_tap(s, send, rf'TAP {send[0]},{send[1]} page=20 -> SEQ send track=0 hint="SEND TRACK 1: SENT"',
                         "⑥c DISCARD 清掉重载位 ⇒ 新草稿的 SEND 不再确认")
