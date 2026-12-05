@@ -8743,9 +8743,9 @@ def run_synth(s: Session) -> None:
        BEGIN 无 END（镜像失效 ⇒ 静音）；CRC 坏数据 ⇒ `SMP ERR crc` 且槽仍空；
        走带中 BEGIN/ERASE ⇒ `SMP ERR playing`
     ①b 键盘八度移转（DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108 不回绕）/
-       按住中换八度松开不留挂音 / FX 层透明（`KEY` 回显 `oct=` + `STATE SNAP last_note`）；
-       Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次（像素：括号占的行 = 该八度的 25 个
-       键盘可达音高；状态行右贴文本多出 ` | OCT n`）
+       按住中换八度松开不留挂音（oct −3 的 z = 12：释放沿之前 voices≥1、释放后 0）/ FX 层透明
+       （`KEY` 回显 `oct=` + `STATE SNAP last_note`）；Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次
+       （像素：括号占的行 = 该八度的 25 个键盘可达音高；状态行右贴文本多出 ` | OCT n`，鼓轨同样显示）
     ② DSYN：GET 22B → SET 四字段 + CRUSH → INFO 回读 → AUDITION → STORE（dirty=0）→
        硬复位 GET 逐字节相同（DSU 从 PER3 恢复）→ 单例 SELFTEST 后仍相同（DSU reload）
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
@@ -8895,34 +8895,40 @@ def run_synth(s: Session) -> None:
     oct_tap(s, KEY_DEL, -3, "①b −3 再 del")
     oct_note(s, OCT_KEY_Z, 12, "①b −3：z ⇒ 音高 12（下钳位，不回绕）", sound=False)
     oct_note(s, OCT_KEY_I, 36, "①b −3：i ⇒ 音高 36", sound=False)
-    for n, want in enumerate((-2, -1, 0, 1, 2, 3, 3), 1):
-        oct_tap(s, KEY_BSP, want, f"①b backspace ×{n}（−3 → +3 → 上钳位）")
-    oct_note(s, OCT_KEY_I, 108, "①b +3：i ⇒ 音高 108（上钳位，不回绕）", sound=False)
-    oct_note(s, OCT_KEY_Z, 84, "①b +3：z ⇒ 音高 84", sound=False)
 
-    # 按住 z 后换八度再松开：松开用按下时的音高（s_note_val，不重算）⇒ 不留挂音
+    # 按住 z 后换八度再松开：松开用按下时的音高（s_note_val，不重算）⇒ 不留挂音。**在低八度做**：USR1 是 2s
+    # 采样，oct +3 时音高 84 放得比原速快、按键期间就自己收尾（voices 在释放前已经是 0），释放后回 0 证明不了
+    # 任何东西；oct −3 的 z = 12 比原速慢 8 倍（≈16s），**释放沿之前**必须还在发声。
     synth_key(s, OCT_KEY_Z, True)
     s.cmd("STATE SNAP")
-    s.expect_int(r"last_note=(\d+)", 84, "①b 按住中换八度前：z ⇒ 84（oct +3）")
-    v = eng_voices_max(s, 0, 0.4)
-    (s.ok if v >= 1 else s.fail)(f"①b z 按住时轨 0 voices 峰值 {v}（≥1 = 挂音判别的前提）")
-    oct_tap(s, KEY_DEL, 2, "①b z 按住时 del")
+    s.expect_int(r"last_note=(\d+)", 12, "①b 按住中换八度前：z ⇒ 12（oct −3）")
+    oct_tap(s, KEY_BSP, -2, "①b z 按住时 backspace")   # −3 上按 del 被钳位不动，换八度要用 +1
+    time.sleep(0.5)   # 换八度后再过一小段：证明这一声仍在响，不是刚按下的瞬态
+    v = eng_voices(s, 0)
+    (s.ok if v >= 1 else s.fail)(
+        f"①b 释放沿之前（已换八度）轨 0 voices={v}（≥1 = 12 的那一声还在响）")
     synth_key(s, OCT_KEY_Z, False)
     (s.ok if eng_voices_poll(s, 0, 0, 1.0) == 0 else s.fail)(
         "①b 按住 z 换八度后松开：轨 0 voices 回 0（无挂音）")
+    v = eng_voices(s, 0)
+    (s.ok if v == 0 else s.fail)(f"①b 松开后再读一次 voices={v}（仍 0 = 没有残留话音）")
+
+    for n, want in enumerate((-1, 0, 1, 2, 3, 3), 1):
+        oct_tap(s, KEY_BSP, want, f"①b backspace ×{n}（−2 → +3 → 上钳位）")
+    oct_note(s, OCT_KEY_I, 108, "①b +3：i ⇒ 音高 108（上钳位，不回绕）", sound=False)
+    oct_note(s, OCT_KEY_Z, 84, "①b +3：z ⇒ 音高 84", sound=False)
 
     # FX 层（Sym 按住）演奏透明：层位自证，演奏键与八度键照常
     synth_key(s, KEY_SYM, True)
     s.cmd("STATE SNAP")
     s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 1, "①b Sym 按住：layer_held=0x01（FX）")
-    oct_note(s, OCT_KEY_Z, 72, "①b FX 层：z ⇒ 音高 72（oct +2）", sound=False)
-    oct_edge(s, KEY_DEL, True, 1, "①b FX 层：del")
-    oct_edge(s, KEY_DEL, False, 1, "①b FX 层：del 松开")
-    oct_note(s, OCT_KEY_Z, 60, "①b FX 层 del 之后：z ⇒ 音高 60", sound=False)
+    oct_note(s, OCT_KEY_Z, 84, "①b FX 层：z ⇒ 音高 84（oct +3）", sound=False)
+    oct_edge(s, KEY_DEL, True, 2, "①b FX 层：del")
+    oct_edge(s, KEY_DEL, False, 2, "①b FX 层：del 松开")
+    oct_note(s, OCT_KEY_Z, 72, "①b FX 层 del 之后：z ⇒ 音高 72", sound=False)
     synth_key(s, KEY_SYM, False)
     s.cmd("STATE SNAP")
     s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 0, "①b Sym 松开：layer_held=0")
-    oct_tap(s, KEY_BSP, 2, "①b FX 层之后 backspace")
     oct_tap(s, KEY_DEL, 1, "①b FX 层之后 del ×1")
     oct_tap(s, KEY_DEL, 0, "①b FX 层之后 del ×2")
 
@@ -8965,6 +8971,24 @@ def run_synth(s: Session) -> None:
             f"①b 括号随八度移动：−2 → +2 的居中滚量差 {moved}px = {moved // R['rh']} 行（期望 48 行 × rh {R['rh']}）")
     for code, want in ((KEY_DEL, 1), (KEY_DEL, 0)):
         oct_tap(s, code, want, "①b 收口")
+
+    # 鼓轨同样显示 OCT（评审裁决：八度键在任何页都生效）：同一鼓轨页 oct 0 与 +2 各截屏一次，状态行墨迹左缘左移
+    select_track(s, SEQ_DRUM_TRACK)
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "①b UI seq（鼓轨 = 鼓格）")
+    time.sleep(UI_TICK_S)
+    imgd = s.capture("synth-oct-drum0")
+    left_d0 = oct_status_left(imgd)
+    oct_tap(s, KEY_BSP, 1, "①b 鼓轨：backspace")
+    oct_tap(s, KEY_BSP, 2, "①b 鼓轨：backspace")
+    imgd = s.capture("synth-oct-drum-p2")
+    left_d2 = oct_status_left(imgd)
+    (s.ok if left_d2 <= left_d0 - 40 else s.fail)(
+        f"①b 鼓轨 oct +2：状态行墨迹左缘 x={left_d2}（同页 oct 0 时 {left_d0}；` | OCT +2` ⇒ 左移 ≥40）")
+    for code, want in ((KEY_DEL, 1), (KEY_DEL, 0)):
+        oct_tap(s, code, want, "①b 鼓轨收口")
+    s.ser.note(f"①b 鼓轨状态行墨迹左缘：oct 0 x={left_d0}，oct +2 x={left_d2}")
+    select_track(s, 0)
     s.cmd("UI play")
     s.expect(r"UI page=play \(0\)", "①b 回 PLAY")
 
