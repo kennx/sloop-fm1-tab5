@@ -4443,7 +4443,7 @@ static const char SEQ_APPLY_USAGE[] =
         "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
         "PATTERN <track=0..3> <op=0..5> [arg：UNDO / REDO 可省] | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
         "CHAIN COMMIT [s1=0..3 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
-        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127> [lvl rat]（lvl / rat = 每音符 2bit 打包 0..255）";
+        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags=0..3> <vel=0..127> [lvl rat]（lvl / rat = 每音符 2bit 打包 0..255）";
 
 static int seq_apply_usage(void)
 {
@@ -4531,8 +4531,8 @@ static int seq_apply_command(int argc, char **argv)
                (argc == 5 ? u[1] >= (uint32_t)SEQ_PATTERN_UNDO : seq_int(argv[5], -32768, 32767, &s))) {
         /* op = sloop_pattern_op_t：0 ROTATE / 1 LENGTH / 2 TRANSPOSE / 3 CLEAR / 4 UNDO / 5 REDO（TRANSPORT 页同一命令）；
          * UNDO / REDO 没有 arg（argc == 5），其余必须给 */
+        if (argc == 5) s = 0; /* UNDO / REDO 没有 arg */
         cmd = (edit_cmd_t){.type = CMD_PATTERN, .a = u[0], .b = u[1], .v = (uint16_t)(int16_t)s};
-        if (argc == 5) s = 0;
     } else if (argc == 5 && strcasecmp(what, "SECTION") == 0 && eng_uint(argv[3], 3, &u[0]) &&
                eng_uint(argv[4], 3, &u[1])) {
         /* op：0 STORE / 1 LOAD / 2 ERASE / 3 REQUEST（edit_cmd_type_t 的 CMD_SECTION_* 序）；slot = A..D */
@@ -4564,7 +4564,7 @@ static int seq_apply_command(int argc, char **argv)
     } else if ((argc == 13 || argc == 15) && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
                eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 4, &u[2]) && eng_uint(argv[6], 127, &u[3]) &&
                eng_uint(argv[7], 127, &u[4]) && eng_uint(argv[8], 127, &u[5]) && eng_uint(argv[9], 127, &u[6]) &&
-               eng_uint(argv[10], 2, &u[7]) && eng_uint(argv[11], 255, &u[8]) && eng_uint(argv[12], 127, &u[9]) &&
+               eng_uint(argv[10], 2, &u[7]) && eng_uint(argv[11], 3, &u[8]) && eng_uint(argv[12], 127, &u[9]) &&
                (argc == 13 || (eng_uint(argv[13], 255, &u[10]) && eng_uint(argv[14], 255, &u[11])))) {
         /* 末尾两个可选参数 lvl / rat（5D-1b Task 6b）：每音符 2bit 打包（槽 k 在位 2k..2k+1，与 `FM1 STEPDUMP`
          * 合成轨步的 lvl= / rat= 同值）；不给 = 0。 */
