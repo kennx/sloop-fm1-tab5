@@ -1261,6 +1261,7 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
     case SLOOP_SEQ_BTN_QUANT:
         if (s_quant != 0u && s_quant_armed) {
             s_quant_armed = false; /* 同一非 0 档只施加一次；再点恢复循环 */
+            if (out != NULL) out->b = s_quant;
             s_rev++;
             const uint8_t rc = roll_quantize();
             if (rc == 0u) return SEQ_BAR_OK;
