@@ -2658,8 +2658,8 @@ def run_nav(s: Session) -> None:
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
      and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 3)) else s.fail)(
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 2, 3))
-        + "（期望 0 / unbuilt ×3）")
+        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 3))
+        + "（期望 0 / unbuilt ×2）")
     # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
     # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
     # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
@@ -3193,7 +3193,6 @@ def knob_locked(s: Session, slot: int, op: str, dx: int, dy: int) -> None:
 # P_SLEN = 图案长度（引擎快照 trk.len）、P_SDIV = 时钟分频
 # （trk.div，各轨播放头是否同步）。
 P_SLEN_ID, P_SDIV_ID = 29, 30
-P_VOICE_ID = 37  # P_VOICE（POLY/MONO/LEGATO/UNISON）：②e CONT 用例要求 POLY
 PATTERN_LEN_DEF, PATTERN_DIV_DEF = 16, 2
 
 
@@ -3309,6 +3308,9 @@ TR_CFG_TOKEN = ("quant", "mode", "start")
 TR_UNDO = (1048 + 42, 72 + 360 + 28)    # UNDO chip（84 宽）
 # EDIT 层步工具键（input_map.h / ADR-006；5D-1b 起作用于 Sequencer 页）：Aa 0x31 按住 + k 0x39 / l 0x3A / 9 0x09
 KEY_AA, KEY_K, KEY_L, KEY_9 = 0x31, 0x39, 0x3A, 0x09
+# EDIT 层音名擦除键（input_map.h 的 ACT_ERASE 行）：键 → 音级。Aa 按住时 a–g 不是演奏键。
+KEY_ERASE = {"c": (0x44, 0), "d": (0x34, 2), "e": (0x23, 4), "f": (0x35, 5), "g": (0x36, 7),
+             "a": (0x32, 9), "b": (0x46, 11)}
 INPUT_STACK_FLOOR = 2048         # 输入任务栈（8,192B）的最小余量门禁（R13）
 P_SLEN = 29                      # 上游 P_SLEN：LEN 之外的聚焦步不可锁/不可设条件（R12）
 
@@ -3359,7 +3361,7 @@ def ensure_step_on(s: Session, track: int, col: int) -> dict:
                     f"开步 ({track},{col})（残留 n={e['n']} time={e['time']} 算空）")
         e = eng_step(s, track, col)
     (s.ok if e["n"] > 0 and e["time"] == 0 else s.fail)(
-        f"轨 {track} 绝对步 col 是开的 NOTE（n={e['n']} note={e['note0']},{e['note1']}）".replace("col", str(col)))
+        f"轨 {track} 绝对步 {col} 是开的 NOTE（n={e['n']} note={e['note0']},{e['note1']}）")
     return e
 
 
@@ -3438,8 +3440,9 @@ def param_rec_config(s: Session) -> None:
 def param_step_keys(s: Session) -> None:
     """Sequencer 页 EDIT 层步工具（5D-1b 起作用于光标步）：SOUND 仪表盘的焦点槽经键盘改参数 ⇒
     last_param；Aa+k 锁到光标步、Aa+l 解锁、Aa+9 循环 fill 条件；不可锁参数 ⇒ NOT LOCKABLE；只有 TIE
-    的步同样可锁（R12）；诊断冻结下加锁/解锁都回 FROZEN（锁保持）。本段新建的音符在收尾撤掉
-    （只撤销自己建的）。"""
+    的步同样可锁（R12）；诊断冻结下加锁/解锁都回 FROZEN（锁保持）；Aa+a–g 按音级擦除光标步的音
+    （两音只摘一根、无匹配不变、跨八度、鼓轨 / 非 SEQ 页空操作、冻结不写）。本段新建的音符在收尾
+    撤掉（只撤销自己建的）。"""
     s.ser.note("⑪ SEQ 页键盘参数锁 / fill 条件（Aa+k / Aa+l / Aa+9）")
     select_track(s, 0)
     ensure_window(s, 0, 16)
@@ -3492,6 +3495,11 @@ def param_step_keys(s: Session) -> None:
     s.cmd("SEQ LOCK LIST 0")
     s.expect(rf"SEQ LOCK step=5 param={pid} value={lock_v}", "⑪ SEQ LOCK LIST：聚焦步 × last_param")
     s.expect(r"SEQ LOCK LIST track=0 count=1", "⑪ 轨 0 恰一把锁")
+    # 提示在状态行只顶替 ≈2.4s，而 capture 起帧前可能要等 settings 延迟写落盘（≤3s，DI-74 口径）——
+    # 先把延迟写排空，再按一次 Aa+k（同一把锁、同一条 LOCKED 提示）后立刻截屏，帧才落在提示窗口内。
+    s.scr_wait_clean("task6-step-locked 预排空")
+    s.cmd("KEY 0x%02X down" % KEY_K)
+    s.cmd("KEY 0x%02X up" % KEY_K)
     img = s.capture("task6-step-locked")
     s.probe_region(img, "⑪ SEQ 状态行显示结果（正常字）", SEQ_STATUS_BOX, C_TEXT, 16, 30)
     s.cmd("KEY 0x%02X down" % KEY_L)
@@ -3584,9 +3592,78 @@ def param_step_keys(s: Session) -> None:
     # R12 的另一半（LEN 之外的步 ⇒ NO STEP）在 Sequencer 页不再有 UI 入口：光标恒在 0..LEN−1 内
     # （page_seq_update 每拍钳位、←/→ 在 LEN 内环绕），该分支由状态层单测覆盖。
 
+    # ---------- EDIT 层 Aa+a–g：按音级擦除光标步的音（sloop_ui_step_erase → CMD_ERASE_NOTE）----------
+    # 旧 step_edit ②g 的替代：作用于 Sequencer 页「选中轨 × 光标步」，只擦与音级匹配的音（跨八度）。
+    # 步 10..12 由本段写满再擦空（三步收尾都是 n=0）；入口内容若非空由 params.entry 快照在场景收尾还原。
+    e1, e2, e3 = 10, 11, 12
+    s.cmd("STATE SNAP")
+    s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 2, "⑪ 擦音前提：Aa 仍按住（EDIT 层）")
+
+    def erase_key(name):
+        key, _cls = KEY_ERASE[name]
+        s.cmd("KEY 0x%02X down" % key)
+        s.cmd("KEY 0x%02X up" % key)
+
+    def step_write(step, notes):
+        """整步写（CMD_STEP_WRITE）：n 条音、NOTE、无 flags、vel 100；micro / fill 不动。"""
+        pad = list(notes) + [0] * (4 - len(notes))
+        s.cmd(f"SEQ APPLY STEPWRITE 0 {step} {len(notes)} " + " ".join(str(v) for v in pad) + " 0 0 100")
+        s.expect(r"SEQ APPLY STEPWRITE applied=1 seq=\d+ ", f"⑪ 步 {step} 整步写 {list(notes)}")
+
+    def erase_check(step, want_n, notes, label):
+        got = eng_step(s, 0, step)
+        ok = got["n"] == want_n and [got[f"note{k}"] for k in range(want_n)] == list(notes)
+        (s.ok if ok else s.fail)(
+            f"{label}: n={got['n']} note={got['note0']},{got['note1']}（期望 n={want_n} note={list(notes)}）")
+
+    ensure_step_on(s, 0, e1)            # toggle 路径先播种（空 → 开）
+    step_write(e1, (60, 65))            # C4 + F4
+    seq_cursor_to(s, e1, "⑪ 光标到步 10（擦音）")
+    erase_check(e1, 2, (60, 65), "⑪ 前提：步 10 = C4 + F4")
+    erase_key("f")                      # 音级 5：只摘 F4
+    erase_check(e1, 1, (60,), "⑪ 两音步只摘一根（Aa+f 摘 F4、留 C4）")
+    before = eng_step(s, 0, e1)
+    erase_key("d")                      # 音级 2：无匹配
+    (s.ok if eng_step(s, 0, e1) == before else s.fail)("⑪ 无匹配音高 ⇒ 步逐字段不变")
+    erase_key("c")
+    erase_check(e1, 0, (), "⑪ Aa+c 摘掉剩下的 C4")
+
+    step_write(e2, (62, 74))            # D4 + D5
+    seq_cursor_to(s, e2, "⑪ 光标到步 11（跨八度）")
+    erase_check(e2, 2, (62, 74), "⑪ 前提：步 11 = D4 + D5")
+    erase_key("d")
+    erase_check(e2, 0, (), "⑪ 跨八度：Aa+d 把 D4 与 D5 一起摘掉")
+
+    step_write(e3, (60,))               # C4：下面三个判据的「不变」对象
+    seq_cursor_to(s, e3, "⑪ 光标到步 12（鼓轨 / 非 SEQ 页 / 冻结）")
+    st3 = eng_step(s, 0, e3)
+    d3 = seq_dstep(s, e3)
+    select_track(s, 3)                  # 光标步是页内局部态：切轨后仍是 12（LEN 内）
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑪ UI seq（鼓轨上按擦音键）")
+    erase_key("c")
+    (s.ok if seq_dstep(s, e3) == d3 and eng_step(s, 0, e3) == st3 else s.fail)(
+        "⑪ 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的音都不变）")
+    select_track(s, 0)
+    s.cmd("UI play")
+    s.expect(r"UI page=play \(0\)", "⑪ UI play（非 Sequencer 页按擦音键）")
+    erase_key("c")
+    (s.ok if eng_step(s, 0, e3) == st3 else s.fail)("⑪ 非 SEQUENCER 页 Aa+c 是空操作")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑪ UI seq（冻结段）")
+    seq_cursor_to(s, e3, "⑪ 光标回步 12")
+    s.cmd("ENG FREEZE ON")
+    s.expect(r"ENG FREEZE on", "⑪ ENG FREEZE ON（擦音）")
+    erase_key("c")
+    # 冻结期间 ENG STEP 读回全零（诊断冻结的读口径），不能拿它判「有没有写」；解冻后再读：音还在 = 没写。
+    s.cmd("ENG FREEZE OFF")
+    s.expect(r"ENG FREEZE off", "⑪ ENG FREEZE OFF")
+    (s.ok if eng_step(s, 0, e3) == st3 else s.fail)("⑪ 冻结时 Aa+c 不写（解冻后步逐字段不变）")
+    erase_key("c")
+    erase_check(e3, 0, (), "⑪ 解冻后 Aa+c 摘掉 C4（同一键、同一光标）")
+
     s.cmd("SEQ LOCK LIST 0")
     s.expect(r"SEQ LOCK LIST track=0 count=0", "⑪ 本段收尾：轨 0 无锁")
-    # 空步：先找一个没音的列并把焦点移过去
     s.cmd("KEY 0x%02X up" % KEY_AA)
     s.cmd("STATE SNAP")
     s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 0, "⑪ Aa 松开后 layer_held=0")
@@ -11147,7 +11224,7 @@ def run_device(s: Session) -> None:
        条件断言已接（info_valid=1、version 前缀 `FELUCCA SLOOP 2.`、proto=12、watch_on=1）或
        未接（info_valid=0、`-` 行、协议字段全 0）；`FM1 STATUS need_upgrade` 与升级行只共享
        协议项（前者另查版本前缀 `FELUCCA SLOOP 2.8`，`state_link_t` 未带该位——5C 对齐）；
-    ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 124,928、
+    ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 103,424、
        registered=14（5D-1b 页表）、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI seq ↔ UI device`
        往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
        越限按「记录不隐藏 + 同顺序复跑一次」留档，阈值不放宽）；
@@ -12776,7 +12853,7 @@ def run_seq(s: Session) -> None:
        LEN 内全部）；真值全程 `SEQ DSTEP`。本段改动的 64 步 + LEN 在 ⑦ 逐字写回。
     ③ COMPANION（FM-1 选鼓轨）：`seq_grid_edits` ⇒ `SYNC STATS enqueued` +N 且 `coalesced +0`、`FM1 DRUMSTEP`
        直接读 == 模型；micro / fill 经 `SEQ APPLY` 立即下发（Now 下不入草稿）；PLAY / STOP ⇒ `SYNC LIVE playing`
-       跟随（LIVE op 1）；旧 STEP 页 TAP 仍被拒（`sync` ⑥ 不变量：不入队、本地 ENG STEP 不变、FM-1 四轨不变）。
+       跟随（LIVE op 1）。（旧 STEP 页 TAP 被拒的检查随页面在 5D-1b 删除；同类拒绝见 `sync` ⑥。）
     ④ Store：点格只进草稿（enqueued 不变、FM-1 不变、`SYNC DRAFT` = 新值）⇒ SEND ⇒ 正好 64 条（不合并、全部
        回执）⇒ FM-1 == 草稿；Store→Live 对话框：模态、CANCEL（触摸 + 键盘 ←/→ 环绕 + ENTER）、DISCARD（整轨重读、
        FM-1 不变）、SEND ALL（+64）。
