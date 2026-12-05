@@ -192,7 +192,8 @@ SOUND / MOD / SCALE / VOICE / GLOBAL / FX 六页（chip 页与 SOUND 引擎页�
   （0..LEN−1 环绕，提示 `STEP n`，页内光标跟着走；锁选择器开着无动作）、`esc` = 关闭（锁选择器 ⇒ 回步对话框；不切页）；
   ENTER / ↑/↓ / SEL 1–4 / 空格 / `0` / Sym+enter 被 `input.c` 的模态闸吞掉（**八度键 `del` / `backspace` 放行**：对话框里的
   琴键切音要能换八度；Sym+enter 的模式切换会在下一拍由
-  `page_seq_update` 关闭对话框，所以闸内直接吞）。**合成步对话框上基础层的演奏键 = 在该步切换音高**：音高 = 基音 + 键偏移 +
+  `page_seq_update` 关闭对话框，所以闸内直接吞）。`tab` 照旧放行：切页（**含同组子页签**——SEQ 页只是被隐藏）后对话框由
+  SEQ 页的下一拍 update 关闭；`sloop_ui_seq_step_dialog_active()` 自带页检查，新页上的琴键是普通演奏键，不会改到隐藏的 SEQ 步。**合成步对话框上基础层的演奏键 = 在该步切换音高**：音高 = 基音 + 键偏移 +
   八度×12（与 note-on 同一算式，八度键照常生效），走与屏上钢琴相同的整步写（`seq_notes_toggle(step, 音高, 1)`，提示
   `STEP n <音名> ADD|DEL`）；**不发 NOTE_ON**（`last_note` 不变），松开沿是空操作。鼓步对话框 / 锁选择器开着时琴键无动作。
   对话框里没有键盘焦点环：LENGTH / 芯片 / 钢琴 / 锁只认触摸。
