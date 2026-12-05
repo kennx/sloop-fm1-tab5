@@ -15311,7 +15311,7 @@ def run_seq(s: Session) -> None:
         # 同组子页签（Task 8 评审 Important）：对话框开着按 tab ⇒ 切到 TRANSPORT，对话框由**被隐藏的** SEQ 页的下一拍 update
         # 关闭；在 TRANSPORT 上琴键是普通演奏键（不挂音、不改隐藏的 SEQ 步）；回 SEQ 对话框已关、容器滚动没被锁
         sd_open(s, s10, "step_synth", "⑩a 离页前再开")
-        key(s, 0x20, "down", None, "⑩a 对话框开着按 tab（模态闸放行）")
+        key(s, 0x20, "down", f"STEP {s10 + 1}", "⑩a 对话框开着按 tab（模态闸放行；回显带的是上一条 `STEP 5` 提示）")
         key(s, 0x20, "up", None, "⑩a tab 松开")
         s.cmd("UI transport")
         s.expect(r"UI page=transport \(3\)", "⑩a 已切到 TRANSPORT（同组子页签）")
@@ -15329,6 +15329,7 @@ def run_seq(s: Session) -> None:
         # 实体琴键 = 切换该步的音高（不发 NOTE_ON：last_note 不变）；八度键照常生效
         sd_open(s, s10, "step_synth", "⑩a console 打开")
         sd_tap(s, sd_key_xy(64), rf"note step={s10 + 1} note=64 op=add", "⑩a 屏上钢琴 E4 ⇒ 加音（给琴键删）", f"STEP {s10 + 1} E4 ADD")
+        ln0 = last_note(s)  # 上一段在 TRANSPORT 页按过普通演奏键（NOTE_ON 已更新 last_note）：基线在这里重读
         key(s, 0x42, "down", f"STEP {s10 + 1} C3 ADD", "⑩a 实体琴键 z（C3）⇒ 步 5 加音")
         key(s, 0x42, "up", None, "⑩a 实体琴键 z 松开（空操作）")
         (s.ok if last_note(s) == ln0 else s.fail)(f"⑩a 琴键没有发 NOTE_ON（last_note 仍 {ln0}）")
