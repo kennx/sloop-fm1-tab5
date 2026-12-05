@@ -524,7 +524,7 @@ def toggle_step(s: Session, track: int, step: int, label: str) -> None:
 # 每个数字对应固件里的布局宏——页面布局改动时按同名宏同步这里：
 #   UI_TAB_BAR_H  = 72   （ui.c）
 #   TRANSPORT_*   = page_transport.c 建按钮的 TRANSPORT_{PLAY,STOP,BPM}_{X,Y,W,H}
-#   GRID_*/CELL_*/ROW_PITCH = page_step.c 步网格宏（见上）
+#   SEQ_BAR_H/SEQ_HDR_H/SEQ_LANE_W/SEQ_CW/SEQ_ROW_H = page_seq_roll.h 的 Sequencer 页布局宏（见下；旧 STEP 页的步网格宏随页面在 5D-1b 退役）
 #   MIXER_*       = page_mixer.c 通道条宏（见下）
 TRANSPORT_PLAY = (208, 210)       # TRANSPORT_PLAY 中心：x=48+320/2，y=72+48+180/2
 TRANSPORT_STOP = (560, 210)       # TRANSPORT_STOP 中心：x=400+320/2，y 同 PLAY
@@ -8743,7 +8743,8 @@ def run_synth(s: Session) -> None:
        BEGIN 无 END（镜像失效 ⇒ 静音）；CRC 坏数据 ⇒ `SMP ERR crc` 且槽仍空；
        走带中 BEGIN/ERASE ⇒ `SMP ERR playing`
     ①b 键盘八度移转（DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108 不回绕）/
-       按住中换八度松开不留挂音（oct −3 的 z = 12：释放沿之前 voices≥1、释放后 0）/ FX 层透明
+       按住中换八度松开不留挂音（oct −3 的 z = 12：释放沿之前 voices≥1、释放后 0）/ PANIC 清按住态不动八度（del 按着时
+       PANIC 后 backspace 仍 +1、不是同按的 0）/ FX 层透明
        （`KEY` 回显 `oct=` + `STATE SNAP last_note`）；Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次
        （像素：括号占的行 = 该八度的 25 个键盘可达音高；状态行右贴文本多出 ` | OCT n`，鼓轨同样显示）
     ② DSYN：GET 22B → SET 四字段 + CRUSH → INFO 回读 → AUDITION → STORE（dirty=0）→
@@ -8931,6 +8932,17 @@ def run_synth(s: Session) -> None:
     s.expect_int(r"layer_held=0x([0-9A-Fa-f]+)", 0, "①b Sym 松开：layer_held=0")
     oct_tap(s, KEY_DEL, 1, "①b FX 层之后 del ×1")
     oct_tap(s, KEY_DEL, 0, "①b FX 层之后 del ×2")
+
+    # PANIC 清八度键的按住态、不动八度值（a78ef13）：del 物理上还按着时 PANIC，再按 backspace 必须 +1——
+    # 按住态没被清的话会被当成两键同按而复位成 0。del 要一直按到 backspace 按下之后（先松开 del 的话两边结果相同，断言是空的）
+    oct_tap(s, KEY_BSP, 1, "①b PANIC 用例前：backspace（oct +1）")
+    oct_edge(s, KEY_DEL, True, 0, "①b PANIC 用例：del 按下 ⇒ oct 0（按住不放）")
+    s.cmd("KEY PANIC")
+    s.expect(r"^KEY PANIC OK", "①b del 仍按着时 KEY PANIC")
+    oct_edge(s, KEY_BSP, True, 1, "①b PANIC 之后按 backspace ⇒ oct +1（不是同按的 0）")
+    oct_edge(s, KEY_DEL, False, 1, "①b PANIC 用例：del 松开（按住态已被 PANIC 清掉）")
+    oct_edge(s, KEY_BSP, False, 1, "①b PANIC 用例：backspace 松开")
+    oct_tap(s, KEY_DEL, 0, "①b PANIC 用例后 del ×1（回 0）")
 
     # Sequencer 卷帘：键列音域括号随八度移动（像素），状态行八度 ≠ 0 时多一段 OCT（右贴文本向左长）
     s.cmd("UI seq")
@@ -11902,7 +11914,7 @@ def fm1_capture(s: Session, path: Path, steps: bool = False) -> dict:
                 except InjectError as e:
                     s.ser.note(f"写前捕获：FM1 STEPDUMP {k} 回显不全（第 {attempt + 1} 次）：{str(e)[:100]}——重读")
             else:
-                raise InjectError(f"写前捕获：FM1 STEPDUMP {k} 三次都没读全（不得在捕获不完整时写 FM-1")
+                raise InjectError(f"写前捕获：FM1 STEPDUMP {k} 三次都没读全（不得在捕获不完整时写 FM-1）")
         for i in range(64):
             cmd(f"SYNC STEPS {i}")
         cmd("SYNC MICRO")
@@ -13620,7 +13632,7 @@ def run_seq(s: Session) -> None:
     ⓪ 前提：FM-1 已接（link=ready proto=12）；入口模式归一 LOCAL、停走带；Tab5 入口快照（页 / 选中轨 / autosave /
        `LIVEHASH`）；**写前捕获** `fm1-orig-<时间戳>.txt`（fm1_capture(steps=True)：FM1 STEPDUMP 0..3 四轨 64 步 +
        micro / fill / 锁 + TRACKDUMP·TRACKMIX ×4 + GET scope1×50 · scope0×71 + SYNC LIVE / STEPS / MICRO / FILL /
-       LOCKS / DRAFT）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0 后**重拍基线**（选中轨在 LIVEHASH 里）。
+       LOCKS / DRAFT）——第一条写之前落盘；`STORE AUTO OFF`；场景级队列计数基线（timed_out / dropped，⑦ 收口核）；本地选中轨归 0 后**重拍基线**（选中轨在 LIVEHASH 里）。
     ① 页结构：`UI MEM page id=20 title=SEQ est=1536`、delta ≤ est、build_ms ≤100；有序对 SYNTH（三页全建）→ SEQ 与
        SEQ（两页全建）→ FILE（PRESETS，最紧的一对）的构建日志 `池剩余 ≥ 4,096`；热身后 SEQ↔PRESETS 10 次往返
        pool_free 首末差 ≤128B 且单次最大下降 ≤128B。
@@ -13666,7 +13678,7 @@ def run_seq(s: Session) -> None:
     ⑦ 还原：FM-1 经 `fm1_restore_steps` 还原鼓轨并对捕获逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、
        Now/Late 回 Now；本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；
        选中轨 / 页 / autosave 回
-       入口、`LIVEHASH` 入口==出口。`try/finally`：断言未过 / InjectError / 截屏复位重跑都先还原（复位后 Tab5 部分
+       入口、`LIVEHASH` 入口==出口；场景级队列计数（③→⑨ 之间无自己的窗口：对 ⓪ 的基线 timed_out +0、dropped 只许 ⑨c 的 FLUSH 批）。
        跳过，主循环重拍入口快照）。"""
     s.cmd("UI")
     m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
@@ -13725,7 +13737,22 @@ def run_seq(s: Session) -> None:
             seq_apply(s, "MODE 0", "⑦ 收口：Now/Late 回 Now")
             (s.ok if sync_draft(s)["late"] == 0 else s.fail)("⑦ 收口：Now/Late = Now（LOCAL 下 Store 芯片不可用）")
 
+        def queue_window():
+            """场景级队列计数窗口：③ / ⑨ / ⑩ 各有自己的增量断言，③→⑨ 之间（④–⑥）没有——这里对 ⓪ 的基线核一次：
+            无新增回执超时；丢弃只允许 ⑨c 的 SYNC FLUSH 那一批（实测增量）。截屏复位后计数归零 ⇒ 不比。"""
+            base = st.get("stats0")
+            if base is None or s.resets != resets0:
+                return
+            s.cmd("SYNC STATS")
+            now = {k: int(re.search(rf"{k}=(\d+)", s.last).group(1)) for k in base}
+            flush = st.get("flush_dropped", 0)
+            extra_dropped = now["dropped"] - base["dropped"] - flush
+            (s.ok if now["timed_out"] - base["timed_out"] == 0 and extra_dropped == 0 else s.fail)(
+                f"⑦ 收口：全场景无窗外回执超时 / 丢弃（timed_out +{now['timed_out'] - base['timed_out']}、"
+                f"dropped +{now['dropped'] - base['dropped']} − ⑨c FLUSH {flush} = {extra_dropped}）")
+
         if st["cap"] is not None:
+            step("场景级队列计数窗口（③→⑨ 之间）", queue_window)
             step("释放执行端（FLUSH + HOLD off）", release)
             step("FM-1 还原与核对", fm1_side) if st["fm1"] else s.ser.note(
                 "⑦ 收口：本轮未进入 COMPANION（FM-1 未被写）——只读核对省略")
@@ -13790,6 +13817,10 @@ def run_seq(s: Session) -> None:
         if base_hash != entry_hash:
             s.ser.note(f"⓪ 入口选中轨 {entry_sel} ≠ 0：归一后重拍基线（入口 {entry_hash:08X} → 基线 {base_hash:08X}）")
         s.ser.note(f"⓪ 入口快照：页 {entry_page[0]}、选中轨 {entry_sel}、autosave={auto0}、LIVEHASH={entry_hash:08X}")
+        # 场景级队列计数基线：③→⑨ 之间（④–⑥）等没有自己计数窗口的段，由 ⑦ 收口对这里核一次（计数只增不减，不必等队列）
+        s.cmd("SYNC STATS")
+        st["stats0"] = {k: int(re.search(rf"{k}=(\d+)", s.last).group(1)) for k in ("timed_out", "dropped")}
+        s.ok(f"⓪ 场景级队列计数基线：{st['stats0']}（⑦ 收口核对；⑨c 的 SYNC FLUSH 丢弃另计）")
 
         # ---------- ① 页结构与池 ----------
         for page in ("sample", "dsyn", "fm6p"):   # SYNTH 组三页全建 → SEQ 首建
@@ -14877,18 +14908,22 @@ def run_seq(s: Session) -> None:
         seq_wait_steps(s, 0, "⑨")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑨ UI seq（FM-1 选中合成轨 0）")
-        t0 = cap["dump"][0]["steps"]
+        t0 = cap["dump"][0]
         s.cmd("SYNC LIVE")
         ml = re.search(r"^SYNC LIVE T0 step=\d+ len=(\d+)", s.last, re.M)
         if ml is None:
             raise InjectError(f"⑨ SYNC LIVE 缺 T0 的 LEN：{s.last.strip()[-160:]!r}")
         dlen = int(ml.group(1))
         nm = lambda p: ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")[p % 12] + str(p // 12 - 1)  # noqa: E731
-        # 先判 T0 的锁（STEPWRITE 写不回 accent / slide 之外的标志 ⇒ 不能保证逐字还原 ⇒ 不清 T0，fail-closed），再判 LEN
-        t0_locked = bool([x["idx"] + 1 for x in t0 if x["flags"] & ~3])
+        # 先判 T0 能不能逐字还原（fail-closed），再判 LEN。本段只还原步（fm1_restore_synth；micro / fill / 锁不写回），
+        # 而 STEPWRITE 写不回 accent / slide 之外的标志、入口的 PATTERN CLEAR 可能连带清掉 micro / fill / 锁 ⇒
+        # 捕获里带这些的 T0 不清。
+        cont = [x["idx"] + 1 for x in t0["steps"] if x["flags"] & ~3]
+        t0_extras = ([i + 1 for i, v in enumerate(t0["micro"]) if v], [i + 1 for i, v in enumerate(t0["fill"]) if v],
+                     len(t0["locks"]))
+        t0_locked = bool(cont) or bool(t0_extras[0]) or bool(t0_extras[1]) or t0_extras[2] != 0
         if dlen < 16:
             raise InjectError(f"⑨ FM-1 T0 LEN={dlen} < 16：卷帘手势段需要 ≥16 步的窗口")
-        cont = [x["idx"] + 1 for x in t0 if x["flags"] & ~3]
         st["t0"] = not t0_locked
         if not t0_locked:
             # T0 的既有图案每 3 步一个 4 音和弦（步 0..15），没有可加音的 13 步空窗：先经执行端 CLEAR（64 条空步写，
@@ -15048,10 +15083,14 @@ def run_seq(s: Session) -> None:
             tr_tap(-12, "TRANSPOSE -12: 3 NOTES", "⑨a2 选择态 -12 回去")
             settled("⑨a2")
             dev_is(s0 + 4, 1, pA, 0, "⑨a2 -12 后副本回原音高")
+            # 零位移的拷贝拖不复制：前后 `FM1 STEPDUMP 0` 逐项一致（64 步 + micro / fill / 锁），不只看步 16
+            before = fm1_stepdump(s, 0)
             ui_drag(s, a[0], a[1], a[0], a[1], 1, hold=UI_DRAG_HOLD_MS, label="⑨a2 长按选中的音不移动就松手（零位移拷贝拖）")
             time.sleep(UI_TICK_S * 3)
-            dev_is(s0 + 15, 0, 0, 2, "⑨a2 零位移的拷贝拖不复制（步 16 仍休止）")
             sync_wait_queue(s, timeout=10.0)
+            bad = fm1_stepdump_diff(before, fm1_stepdump(s, 0))
+            (s.ok if not bad else s.fail)("⑨a2 零位移的拷贝拖不复制（前后 FM1 STEPDUMP 0 逐项一致）"
+                                          + ("" if not bad else f" 不符 {bad[:6]}"))
             # 收尾：清选择、SEL 关、清轨——⑨b 从空窗开始
             hint_now[0] = "TRANSPOSE -12: 3 NOTES"
             roll_tap(roll_cell_xy(R, s0, p0), s0 + 1, p0, "clear", 0, 0, "⑨a2 清选择")
@@ -15121,6 +15160,7 @@ def run_seq(s: Session) -> None:
             s.cmd("SYNC STATS")
             q0 = int(re.search(r"queue=(\d+)", s.last).group(1))
             (s.ok if q0 == 256 else s.fail)(f"⑨c 队列里扣着 256 条带载荷的请求（queue={q0} = 载荷池 256 块全占）")
+            dr0 = int(re.search(r"dropped=(\d+)", s.last).group(1))  # ⑦ 收口的场景级窗口按实测扣除紧随的 FLUSH 这一批
             s.cmd("SEQ NOTES")
             notes0 = s.last.strip()
             a = roll_cell_xy(R, s0 + 11, p0)
@@ -15144,6 +15184,8 @@ def run_seq(s: Session) -> None:
             s.expect(r"^SYNC HOLD off", "⑨c SYNC HOLD off")
             time.sleep(2.0)
             sync_wait_queue(s, timeout=10.0)
+            s.cmd("SYNC STATS")
+            st["flush_dropped"] = int(re.search(r"dropped=(\d+)", s.last).group(1)) - dr0
             fm1_steps_equal_source(s, 0, fm1_stepdump(s, 0), "⑨c 池释放后", s.ok, s.fail)
             for t in (1, 2):
                 bad = fm1_stepdump_diff(cap["dump"][t], fm1_stepdump(s, t))
@@ -15160,7 +15202,8 @@ def run_seq(s: Session) -> None:
             st9 = seq_stats(s)
             (s.ok if st9["timed_out"] - to0 == 0 else s.fail)(f"⑨ 全段无新增回执超时（timed_out +{st9['timed_out'] - to0}）")
         else:
-            s.warn(f"⑨ 整段 SKIP：FM-1 T0 的写前捕获里有 STEPWRITE 写不回的标志（步 {cont} 的 flags 含 accent / slide 之外的位）"
+            s.warn(f"⑨ 整段 SKIP：FM-1 T0 的写前捕获里有还原不回的内容（STEPWRITE 写不回的标志：步 {cont}；micro 非零 "
+                   f"{t0_extras[0]}；fill 非零 {t0_extras[1]}；锁 {t0_extras[2]} 条）"
                    "——fail-closed：不清 T0、不做 COMPANION 卷帘手势；本轮不写 T0")
 
         # ---------- ⑩ 步编辑对话框（5D-1b Task 8；Sloop Go 的 StepEditor / DrumStepEditor）----------
@@ -15323,8 +15366,14 @@ def run_seq(s: Session) -> None:
         s.expect(r"UI page=seq \(20\)", "⑩a 回 SEQ")
         ui_stepdlg(s, "closed", s10, "⑩a 回 SEQ 后对话框仍是关的")
         R = ui_roll(s)
-        ui_scroll(s, R["sx"] + 64, R["sy"], "⑩a 回 SEQ 后滚动容器可用")
-        (s.ok if ui_roll(s)["sx"] == R["sx"] + 64 else s.fail)("⑩a 对话框关闭后滚动锁已解除（UI SCROLL 生效）")
+        # 滚动锁已解除：`UI SCROLL` 走 lv_obj_scroll_to、不受 scroll_dir 限制（锁着也能滚）⇒ 用 `UI DRAG`（indev，受方向限制）
+        # 在空格上竖拖（非选择态空格不起手、容器照常滚；LEN 16 没有横滚余量）断言滚量真的动了、步数据没被写
+        pan = roll_cell_xy(R, s10 + 4, 60)
+        ui_drag(s, pan[0], pan[1], pan[0], pan[1] + 64, 8, label="⑩a 对话框关闭后在空格上竖拖 4 行")
+        R1 = ui_roll(s)
+        (s.ok if R1["sy"] < R["sy"] and R1["sx"] == R["sx"] and R1["drag"] == 0 else s.fail)(
+            f"⑩a 对话框关闭后滚动锁已解除（indev 竖拖生效：sy {R['sy']} → {R1['sy']}、sx 不变、无拖动手势；{R1}）")
+        notes_expect(r"n=1 \(4,1,60\)", "⑩a 容器竖拖不写步（SEQ NOTES 仍是 1 步）")
         ui_scroll(s, R["sx"], R["sy"], "⑩a 滚量回原位")
         # 实体琴键 = 切换该步的音高（不发 NOTE_ON：last_note 不变）；八度键照常生效
         sd_open(s, s10, "step_synth", "⑩a console 打开")
