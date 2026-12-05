@@ -27,6 +27,7 @@
  * 手势（Sloop Go SequencerScreen.kt:695-816 的语义；状态机见「手势」段）：
  * - 点格 = 切换该 lane（读-改-写一条 CMD_DRUM_STEP_WRITE；开 ⇒ 该 lane lvl=NORM、rat=x1）；
  *   点表头 = 选中步（列高亮）；点 lane 名 = 选中 lane；
+ *   选中步落在步窗内时同步状态层焦点（page_seq_update）——TRANSPORT 页的聚焦步字段由此定位（旧 STEP 页退役）；
  * - 长按（LVGL 阈值 400ms）亮格 + 上下拖 = 力度 4 档（每档 30px；档序 GHOST→SOFT→NORM→HARD，
  *   上拖加档），每换一档写一步、格即时按新力度透明；
  * - 长按空格 = 拖画：首格立即置 on，手指进入新格（不插值）即置 on；
@@ -1171,6 +1172,16 @@ void page_seq_update(const app_state_t *st)
     };
     /* 光标留在 LEN 内（切到短轨 / 换工程）；提示邮箱有新条目就取走并重新计时 */
     if (len != 0u && s_sel_step >= len) s_sel_step = (uint8_t)(len - 1u);
+    /* 焦点跟随光标：旧 STEP 页退役后 TRANSPORT 页的聚焦步字段仍读状态层焦点（窗口列），由本页的光标
+     * 承接——光标步落在步窗内才同步（窗口外的列不可聚焦），不同才写（state_set_focus 记一次面板活动，
+     * 不能每拍调用）。 */
+    if (len != 0u && track < APP_STATE_TRACKS) {
+        const int16_t col = (int16_t)s_sel_step - (int16_t)st->window.window_start;
+        if (col >= 0 && col < (int16_t)st->window.window_len &&
+            (st->focus_track != track || st->focus_step != (uint8_t)col)) {
+            state_set_focus(track, (uint8_t)col);
+        }
+    }
     key.sel_step = s_sel_step;
     key.sel_lane = s_sel_lane;
     seq_hint_t hint;
