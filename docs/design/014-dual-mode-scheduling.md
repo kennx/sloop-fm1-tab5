@@ -211,7 +211,6 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   未映射命令，`seq.sh` ⑤）或 `FM-1 NOT CONNECTED`（快照 stale）。**5D-1b 补充**：Sequencer 页自己的写路径另有页内提示
   （控制条第二行右侧，`UI_ERROR`：`STEP EDIT: NOT SENT` / `…: FM-1 NOT CONNECTED` / `STOP FIRST` /
   `NO ROOM IN NOTE TABLE`……，`page_seq_hint_reject`）；TRANSPORT / SONG 等其余页仍没有页面级提示——留给 5D-2。
-  已知瑕疵：提示邮箱是 48 字节缓冲，重载确认提示被截词尾（DI-102）。
 - **编辑器发起的选轨不触发 RELOAD**（A.1）：快照四轨的参数在初载时都已 TRACK_DUMP 过，之后由 push 维护，所以 Tab5 不在选轨后
   重载；设备侧改变参数的事件都推 RELOAD/CHANGED。
 
@@ -253,7 +252,7 @@ TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照
 - **Late**（控制条 STORE）：步编辑只写**该轨的 RAM 草稿**（每轨 64 步，PSRAM；第一次写从步数据源播种），不入队；view 的步读口
   对有草稿的轨返回草稿；Late 且该轨有草稿 ⇒ `STEP_CHANGED` 不触发重读（丢弃草稿时整轨重读一次）。
   播种要求步数据区**正是该轨**的（`fm1_draft.c` 的 `seed()`；步数据区只装载设备选中轨）⇒ 对非设备选中轨的 Late 写
-  须先让该轨成为设备选中轨，否则执行端拒绝（`applied=0`）——`sync.sh` ④ 的 SEND 与 `step_edit.sh` ⑥c 的轨 1 草稿都先选轨。micro / fill / lock 立即发送。
+  须先让该轨成为设备选中轨，否则执行端拒绝（`applied=0`）——`sync.sh` ⑩k 的 SEND ALL 与 `step_edit.sh` ⑥c 的轨 1 草稿都先选轨。micro / fill / lock 立即发送。
 - **SEND**（Store 下出现）：选中轨的草稿整份 **nstep 条按步号**一组入队——整组预检（容量 + 载荷池）、一条不合并；成功 ⇒ 步数据区
   按草稿乐观回灌、丢弃草稿；预检没过 ⇒ 草稿原样保留（池被别的带载荷请求占满时会被拒，再按即可）。**载荷池 = 四轨 × NSTEP = 256 块**（PSRAM 64 KB；
   2026-12-05 Task 5 评审 Critical 起：原 64 块只够一组，SEND ALL 发了第一轨、第二组必被整组拒而停在 Store——DI-86 按其
@@ -264,7 +263,7 @@ TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照
   的 Late：断线 / 切回 Now / 换到 LOCAL ⇒ 下一拍关闭，选项函数在 COMPANION 之外回 `local_only`（5D-1a 评审 M4）。
   SEND ALL 部分失败（前面的轨已发出、后面某一轨被载荷池拒）⇒ 页面点名剩余的轨（评审 M5）。
   DISCARD = 丢弃草稿回 Now + 步数据区整轨重读（`SEQ APPLY MODE 2` 同一动作）。**单轨重载确认里的 DISCARD 不同**（A.9 末段）：
-  只丢那一轨的草稿、留在 Late、不置整轨重读。**断链 ⇒ 草稿全丢、回 Now。** Late 下对本来就空的图案 CLEAR 不留
+  只丢那一轨的草稿、留在 Late，并置整轨重读以补上草稿期间忽略的步 push。**断链 ⇒ 草稿全丢、回 Now。** Late 下对本来就空的图案 CLEAR 不留
   幻影草稿（评审 M2）。
 
 **自源 RELOAD**：本片用到的 `LIVE op 1` 不置 `sync_reload`（editor_live.c：只有 op 8 置），步写 / 锁写也不推 push ⇒
@@ -297,7 +296,7 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `SECTION_ERASE` | 拒绝（xlate 回 0；协议无等价动作） | — |
 | `CHAIN_BEGIN` | 本地态、无请求，受理（`fm1_sync_accepted_silent`） | — |
 | `CHAIN_CANCEL` / `CHAIN_COMMIT` n == 0 | 设备**有链**（LIVE `chain_n > 0`）⇒ 一条 `LIVE_OP`（op 9）`[9, 0]`；没有链 ⇒ 无请求、受理。**控制器裁决（Task 5 评审，覆盖 brief 的「n == 0 ⇒ 无请求」）**：上游 `editor_live.c` case 9 对 n = 0 就是 `if (a[1] == 0u) { chain_n = 0; }`——不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；不发的话 Tab5 起的链在 Tab5 侧停不掉 | `NO_RETRY` |
-| `CHAIN_COMMIT` p, n ≥ 1 | `LIVE_OP`（op 9）`[9, n, s1..sn]`，参数最多 9 个放不进 `arg[3]` ⇒ 载荷（`fm1_ctrl` 的 LIVE_OP 长参数表：id 0、value = 参数个数）；任一 section > 3 / n > 8 / p 空 ⇒ 拒绝 | `NO_RETRY` |
+| `CHAIN_COMMIT`（任意 n） | **先过 `fm1_sync_chain_commit_allowed`**：LIVE `PLAYING=1` 且 `SONG_PLAYS=0`（同 LOCAL 的 `!song.playing || arrangement_clock.running ⇒ NOT_ALLOWED`），否则拒绝、不入队，页面保留链并显示拒绝提示。受理后 n ≥ 1 = `LIVE_OP`（op 9）`[9, n, s1..sn]`，参数最多 9 个放不进 `arg[3]` ⇒ 载荷；任一 section > 3 / n > 8 / p 空 ⇒ 拒绝 | `NO_RETRY` |
 | `CMD_SONG_MODE` a | 请求模式 ≠ 设备现行模式（LIVE 状态位 2）⇒ `[7, 12, 1]` + 松开（协议键 13，翻转键）；相同 ⇒ 无请求、受理 | `NO_RETRY` |
 | `CMD_SONG_REC` | `[7, 13, 1]` + 松开（协议键 14） | `NO_RETRY` |
 | `CMD_REC_TOGGLE` | `LIVE_OP` op 4、无参 | `NO_RETRY` |
@@ -307,8 +306,8 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
 | `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 留给 Song 页切片 | — |
 
-受理的命令（含 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、`SECTION_STORE/LOAD/REQUEST`）同 A.8 写
-`seq_status = OK`。
+实际受理的命令（含通过走带前提的 `CHAIN_COMMIT`、其余 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、
+`SECTION_STORE/LOAD/REQUEST`）同 A.8 写 `seq_status = OK`；执行端拒绝仍映射为 BLOCKED。
 
 **自源 RELOAD（两级窗，纯函数 `fm1_state_self_reload_take_ext`）**：op 8 组入队成功后执行端**每条请求调一次**
 `fm1_state_task_mark_self_reload()`——一条 op 8 至多推一条 RELOAD（上游 `ed_sync` 一个 5 ms tick 只推一条，两条 op 8 可能
@@ -334,11 +333,11 @@ SEND / DISCARD / CANCEL；同一套几何、焦点在 CANCEL、esc = CANCEL、�
 草稿只问一次（标题换成重载说明，选项同 SEND ALL / DISCARD / CANCEL）。`SYNC DRAFT … reload=0x<mask>`、`SYNC SIMRELOAD <track>`
 （喂一条外源 RELOAD push；不带选中轨字节，不改设备选中轨与快照 `live.sel`）是设备观测口。设备核对另见 `step_edit.sh` ⑥c
 （2026-12-06，`d893a23`：合成轨草稿 ⇒ 步数据区 `loads` +1、`reload=0x01`；CANCEL 留草稿、确认 SEND 发完清位、
-DISCARD 只丢本轨；提示邮箱的截词尾见 DI-102）。**待门禁确认**：评审加强后的「轨 1 另有一份草稿时 DISCARD 轨 0，轨 1 的草稿与
+DISCARD 只丢本轨并触发整轨重读；提示使用完整的 `FM-1 RELOADED: SEND WILL OVERWRITE`）。**待门禁确认**：评审加强后的「轨 1 另有一份草稿时 DISCARD 轨 0，轨 1 的草稿与
 重载位原样保留（掩码 / 重载位 `0x02`）」尚未在设备上跑过——门禁通过后由收口改成本行口径。
 
 **设备核对（`sync.sh` ⑩，2026-12-05；门禁行见 `verification-gates.md`）**：op 8 ±12（各 12 条）往返后步数据逐项一致、
-`loads` 不增（自源成立）；SONG 模式 / SONG REC 开关读回；`SECTION ERASE` 被拒不入队；CHAIN 本地态不入队；SIMRELOAD ⇒
+`loads` 不增（自源成立）；SONG 模式 / SONG REC 开关读回；`SECTION ERASE` 与非 loop 走带的 CHAIN COMMIT 被拒不入队；SIMRELOAD ⇒
 重载确认对话框（CANCEL / SEND）；SEND ALL（两轨草稿 ⇒ 正好 128 条、`FM1 TRACKSTEP` 直读 == 草稿）。
 **待办（不是通过）**：
 - section LOAD / STORE——控制器裁决：无人值守下不对 FM-1 做（装载会改写四轨工作图案与 undo 栈），真机确认待操作员在场

@@ -856,14 +856,38 @@
 | **参考** | `third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 4 / 9）、`ui_studio.c`（`rec_toggle`）、`ui_layers.c`（`layer_key` LY_SONG）；`firmware/components/fm1_sync/src/fm1_sync.c`；`scripts/inject/inject.py`（`sync_live_mapping`）；ADR-014 附录 A.9 |
 | **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销） |
 
-## DI-102: Sequencer 页的提示邮箱是 48 字节缓冲，超长提示被截掉词尾（重载确认提示显示为「…SEND OVERWRITE」）
+## DI-103: 卷帘拖动没有边缘自动滚动
 
 | 项 | 内容 |
 |---|---|
-| **背景** | `page_seq.c` 的 `hint_store()` 把提示 `snprintf` 进 `s_hint.text`（`SEQ_TEXT_LEN` = 48 ⇒ 最多 47 字节 + NUL），屏幕第二行右侧的提示区与 console `KEY` / `TAP` 回显的 `hint="…"` 同源。5D-1b Task 9b 的设备轮次实测：SEND 前重载确认的提示 `"DEVICE RELOADED SINCE THE DRAFT: SEND OVERWRITES IT"`（51 字节，`page_seq.c` 的 `seq_send_action`）落进邮箱时被截成 `…SEND OVERWRITE`（`step_edit.sh` ⑥c 的 TAP 回显；`sync.sh` ④ 一直用前缀 `hint="DEVICE RELOADED` 匹配，所以此前没暴露）。对话框本体不受影响——标题 `DEVICE RELOADED SINCE THE DRAFT` 与说明 `SEND OVERWRITES THE RELOADED PATTERN` 是另两组字面量、分别绘制。`page_seq.c` 里经 `char text[SEQ_TEXT_LEN]` 拼出来的提示按构造就不会超；**唯一超长的是这一条字面量**。 |
-| **影响面** | 仅观感：这一条提示的状态行 / 回显丢最后 4 个字符（语义仍可读：`SEND OVERWRITE`）。功能、重载确认的判定与 DISCARD / SEND / CANCEL 的行为都不受影响。 |
-| **为何可延迟** | 只有一条提示、且截断后仍可读；提示区宽度本身也有限（`SEQ_W − SEQ_BAR_PAD − SEQ_HINT_X` = 304px），51 字符是否放得下要目检。 |
-| **解决方向** | 二选一：(a) 加一条编译期断言（`static_assert(sizeof "…" <= SEQ_TEXT_LEN)` 对 `hint_store` 的字面量实参）并把这一条缩短（如 `DEVICE RELOADED: SEND OVERWRITES IT`），`sync.sh` / `step_edit.sh` 改成整条匹配；(b) 提示邮箱与提示区按最长提示重定尺寸。做 (a) 时顺手复核 `page_seq_roll.c` 的 `page_seq_hint("…")` 字面量（现均 ≤ 47 字节）。 |
-| **触发条件** | 再出现第二条超长提示；或用户 / 目检反馈这条提示读不通；或 5D-2 调 Live / Store 提示文案时。 |
-| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`SEQ_TEXT_LEN`、`hint_store`、`seq_send_action`、`seq_dialog_open` 的绘制）；`scripts/inject/inject.py`（`run_step_edit` ⑥c 的 `send_hint`、`run_sync` ④ 的前缀匹配）；`docs/dev/verify/5-pd1b-2026-12-05/task-9b-step-edit-run1.log`。 |
-| **登记** | 2026-12-06（5D-1b Task 9 评审） |
+| **背景** | 5D-1b 计划明确不做边缘自动滚动；当前手指拖到视口边缘时只更新预览，不继续滚动容器。 |
+| **影响面** | LOCAL / COMPANION 合成轨的长距离移动、时值与群移；一次手势不能越过当前视口，鼓轨无关。 |
+| **为何可延迟** | 有先 `UI SCROLL` / 触摸平移再拖的替代路径；不写错步、不丢数据。 |
+| **解决方向** | 在 `page_seq_roll_gesture_move` 接近视口左右 / 上下边沿时按速率滚容器，并用同一滚量重算内容坐标与预览；补设备手势与边界钳位用例。 |
+| **触发条件** | 用户反馈长距离拖动难用，或 5D-2 卷帘交互完善时。 |
+| **参考** | `docs/superpowers/plans/2026-12-05-5d1b-piano-roll-step-dialog.md`；`firmware/components/sloop_ui/src/page_seq_roll.c`。 |
+| **登记** | 2026-12-06（5D-1b 全分支评审修复波，补计划要求的条目） |
+
+## DI-104: 卷帘工具状态不持久化
+
+| 项 | 内容 |
+|---|---|
+| **背景** | SEL、♪、Q、TIE、行高与选择位图都是页内静态 RAM；计划明确不持久化。它们可跨同固件的页面重建保留，但复位后回默认值。 |
+| **影响面** | Sequencer 合成轨的编辑偏好；步数据、工程与 COMPANION 设备内容不受影响。 |
+| **为何可延迟** | 只是每次开机重设工具，不影响已保存图案；持久化还会引入 Q 两段式 armed 态是否保存的新契约。 |
+| **解决方向** | 先决定哪些偏好应入 settings / NVS（选择位图不应持久化），再定义版本与默认值；Q 只持久化档位，不持久化待确认态。 |
+| **触发条件** | 用户要求跨重启保留卷帘偏好，或设置页新增编辑器偏好切片时。 |
+| **参考** | `docs/superpowers/plans/2026-12-05-5d1b-piano-roll-step-dialog.md` Task 6；`page_seq_roll.c` 的工具态。 |
+| **登记** | 2026-12-06（5D-1b 全分支评审修复波，补计划要求的条目） |
+
+## DI-105: `page_seq.c` 仍同时承载鼓格、对话框、键盘与页面节拍
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 卷帘已拆到 `page_seq_roll.c`，但 `page_seq.c` 仍约 2.7k 行，继续承载鼓格手势、两类对话框、EDIT 层工具与 update 脏检查。评审裁决本轮不拆分，避免修复波混入重构。 |
+| **影响面** | 后续 Sequencer 改动的审查与冲突面；无运行时功能或性能影响。 |
+| **为何可延迟** | 当前构建与 host / 设备门禁可覆盖；纯拆分不改变行为，可在独立重构窗口完成。 |
+| **解决方向** | 按既有边界拆出对话框与 EDIT 层步工具，保留共享布局 / 提示邮箱的唯一所有者；逐次小拆并跑 `knob` / `seq-notes` / `seq` / `step_edit`。 |
+| **触发条件** | **5D-2 开工前**必须评估并完成必要拆分；不得把新功能继续堆进本文件来绕过本条。 |
+| **参考** | `firmware/components/sloop_ui/src/page_seq.c`、`page_seq_roll.c`；5D-1b 全分支评审修复波裁决。 |
+| **登记** | 2026-12-06 |
