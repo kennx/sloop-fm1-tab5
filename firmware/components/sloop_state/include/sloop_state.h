@@ -367,6 +367,7 @@ typedef struct {
  * 判定须一致：命令类型、数组非空、条数 1..64，且每条 idx < 64、n ≤ 4、time ≤ REST(2)、note[k] ≤ 127、vel ≤ 127、
  * idx 不重复。只看载荷：轨、冻结与调用方的 out 容量由各执行端自查；flags 高位不判（两执行端都只取低两位）。 */
 #define SLOOP_STEP_BATCH_NMAX 64u /* = 引擎步数（上游 NSTEP；editor_proto 的 EDP_NSTEP_MAX 同值） */
+#define SLOOP_STEP_TIME_REST 2u  /* 步 time 的最大值 = 休止（上游 core.h 的 ST_NOTE 0 / ST_TIE 1 / ST_REST 2；editor_proto 的 EDP_ST_REST 同值） */
 static inline bool sloop_step_batch_valid(const edit_cmd_t *cmd)
 {
     if (cmd->type != CMD_STEP_WRITE || cmd->p == NULL || cmd->n == 0u || cmd->n > SLOOP_STEP_BATCH_NMAX) {
@@ -376,7 +377,7 @@ static inline bool sloop_step_batch_valid(const edit_cmd_t *cmd)
     uint64_t seen = 0;
     for (uint32_t i = 0; i < cmd->n; i++) {
         const sloop_step_t *st = &batch[i].step;
-        if (batch[i].idx >= SLOOP_STEP_BATCH_NMAX || st->n > 4u || st->time > 2u || st->vel > 127u ||
+        if (batch[i].idx >= SLOOP_STEP_BATCH_NMAX || st->n > 4u || st->time > SLOOP_STEP_TIME_REST || st->vel > 127u ||
             (seen & (1ull << batch[i].idx)) != 0u) {
             return false;
         }
