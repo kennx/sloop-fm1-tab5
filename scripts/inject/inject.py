@@ -12111,6 +12111,49 @@ def fm1_restore_synth(s: Session, k: int, want: dict, label: str) -> list:
     return fm1_stepdump_diff(want, cur())
 
 
+def fm1_restore_extras(s: Session, k: int, want: dict, label: str) -> list:
+    """经 companion 执行端把 FM-1 轨 k 的 micro / fill / 锁表还原成写前捕获 want（fm1_stepdump 的结果；5D-1b Task 8 的 ⑩
+    改合成轨的 extras）：须已在 COMPANION、Now、FM-1 选中轨 = k（extras 读写只收本轨的）。只发有差异的项
+    （`SEQ APPLY MICRO / FILL / LOCK / LOCKDEL`），再 `FM1 STEPDUMP k` 与捕获逐项比对。返回不符项（空 = 已一致）。"""
+    def cur() -> dict:
+        return fm1_stepdump(s, k)
+
+    d = cur()
+    bad = [x for x in fm1_stepdump_diff(want, d) if not x.startswith(f"T{k} step ")]
+    if not bad:
+        return []
+    s.ser.note(f"{label}: FM-1 T{k} micro / fill / 锁还原开始（与捕获不符 {len(bad)} 项：{bad[:4]}…）")
+    if sync_draft(s)["late"]:
+        s.cmd("SEQ APPLY MODE 2")
+        s.expect(r"^SEQ APPLY MODE applied=1 ", f"{label}：丢弃草稿回 Now")
+    if sync_live(s)["sel"] != k:
+        sync_device_select(s, k)
+
+    def apply(line: str) -> bool:
+        s.cmd(line)
+        return re.search(r"^SEQ APPLY \S+ applied=1 ", s.last, re.M) is not None
+
+    n = 0
+    for i, (x, y) in enumerate(zip(want["micro"], d["micro"])):
+        if x != y:
+            apply(f"SEQ APPLY MICRO {k} {i} {x}")
+            n += 1
+    for i, (x, y) in enumerate(zip(want["fill"], d["fill"])):
+        if x != y:
+            apply(f"SEQ APPLY FILL {k} {i} {x}")
+            n += 1
+    for lock in sorted(set(map(tuple, d["locks"])) - set(map(tuple, want["locks"]))):
+        apply(f"SEQ APPLY LOCKDEL {k} {lock[0]} {lock[1]}")
+        n += 1
+    for lock in sorted(set(map(tuple, want["locks"])) - set(map(tuple, d["locks"]))):
+        apply(f"SEQ APPLY LOCK {k} {lock[0]} {lock[1]} {lock[2]}")
+        n += 1
+    sync_wait_queue(s, timeout=30.0)
+    time.sleep(0.5)
+    s.ser.note(f"{label}: 已发 {n} 条 extras 还原写请求")
+    return [x for x in fm1_stepdump_diff(want, cur()) if not x.startswith(f"T{k} step ")]
+
+
 def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
     """经 companion 执行端把 FM-1 还原到写前捕获并逐项核对（spec §5 硬规则；不用 `FM1 SET`）：引擎/预置经
     Sound 选择器、kit 经 KIT 选择器、参数经 `PARAM RAW`（本地选中轨须为 0）、电平经 Mixer 推子 / `PARAM GLOBAL 25`、
@@ -13091,11 +13134,106 @@ def roll_xy(step: int, pitch: int, rh: int, sx: int = 0, sy: int = 0, dx: int = 
 # 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*；合成轨）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 64 /
 # R− 56 / R+ 56，x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。提示文案区 = 第二行右侧 x ≥ 960。
 SEQ_BAR_ROW1_H = 68
-SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56)
-SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP = range(7)
+SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56, 96)   # 第 8 个 = `STEP n`（5D-1b Task 8；两种轨型都有）
+SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP, SEQ_STEP_BTN = range(8)
 SEQ_TOOL_X0 = 16
 SEQ_HINT_X = 960
 SEQ_HINT_BOX = (SEQ_HINT_X, SEQ_TAB_Y + SEQ_BAR_ROW1_H, 1264, SEQ_TAB_Y + SEQ_BAR_H)
+SD_KEY_BASE = 48                                # 屏上钢琴 C3..B4（page_seq.c SEQ_SD_KEY_BASE）
+
+# 步编辑对话框（5D-1b Task 8；page_seq.c SEQ_SD_* 的镜像）：卡片页面区 (26,138) 1228×480 ⇒ 屏幕左上 (26,210)。
+# 下面的矩形都是**卡片内**坐标 (x, y, w, h)；绘制与命中共用同一组数。
+SEQ_SD_X0, SEQ_SD_Y0 = 26, SEQ_TAB_Y + SEQ_BAR_H + (SEQ_VIEW_H - 480) // 2
+SD_ROW_A, SD_ROW_B, SD_CHIP_H = 44, 84, 32      # LENGTH·REST·TIE·ACCENT·SLIDE 行 / NUDGE·FILL 行
+SD_LEN_DN, SD_LEN_UP = (120, SD_ROW_A, 40, SD_CHIP_H), (224, SD_ROW_A, 40, SD_CHIP_H)
+SD_REST, SD_TIE, SD_ACCENT, SD_SLIDE = ((290 + i * 96, SD_ROW_A, 88, SD_CHIP_H) for i in range(4))
+SD_NUDGE_DN, SD_NUDGE_UP = (120, SD_ROW_B, 40, SD_CHIP_H), (240, SD_ROW_B, 40, SD_CHIP_H)
+SD_FILL = ((330, SD_ROW_B, 110, SD_CHIP_H), (448, SD_ROW_B, 90, SD_CHIP_H), (546, SD_ROW_B, 130, SD_CHIP_H))
+SD_PREV, SD_NEXT, SD_CLOSE = ((SEQ_SD_W0 := 1228) - 152, 4, 40, 32), (1228 - 104, 4, 40, 32), (1228 - 56, 4, 40, 32)
+SD_LOCK_ADD = (1228 - 152, 236, 136, 24)        # LOCKS 标签行右侧的 `+ LOCK`
+SD_LOCK_ROW_H = 24
+SD_DRUM_ROW_H, SD_DRUM_ROW_HGT = 26, 24         # 鼓步对话框：16 行 lane（y = 40 + lane×26）
+SD_PICK_X0, SD_PICK_Y0 = 140, 138 + 26          # 锁选择器卡片（页面区）⇒ 屏幕 (140, 236+72)
+SD_PICK_ROWS, SD_PICK_COL_PITCH = 14, 328       # 3 列 × 14 行；条目 (16 + 列×328, 52 + 行×26, 316, 24)
+KEY_LEFT, KEY_RIGHT = 0x4A, 0x4C                # input_map.h K_LEFT / K_RIGHT
+KEY_OCT_UP, KEY_OCT_DOWN = 0x2D, 0x0D           # 八度键（DI-53；同下方 KEY_BSP / KEY_DEL）：backspace +1 / del −1
+SD_NAME = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+
+def sd_rect_xy(rect: tuple, dy: int = 0) -> tuple:
+    """卡片内矩形 → 屏幕中心。"""
+    x, y, w, h = rect
+    return (SEQ_SD_X0 + x + w // 2, SEQ_SD_Y0 + y + h // 2 + dy)
+
+
+def sd_key_xy(pitch: int) -> tuple:
+    """屏上钢琴键（48..71）的中心：行 = 八度（C3..B3 在上）、列 = 半音。"""
+    k = pitch - SD_KEY_BASE
+    assert 0 <= k < 24
+    return sd_rect_xy((16 + (k % 12) * 100, 126 + (k // 12) * 52, 96, 48))
+
+
+def sd_lock_del_xy(row: int) -> tuple:
+    return sd_rect_xy((1228 - 56, 268 + row * SD_LOCK_ROW_H, 40, 24))
+
+
+def sd_drum_xy(what: str, lane: int, k: int = 0) -> tuple:
+    """鼓步对话框一行：what = on / lvl / rat（lvl / rat 的 k = 第几个芯片）。"""
+    y = 40 + lane * SD_DRUM_ROW_H
+    return sd_rect_xy({"on": (180, y, 64, 24), "lvl": (312 + k * 96, y, 88, 24), "rat": (752 + k * 64, y, 56, 24)}[what])
+
+
+def sd_pick_xy(i: int) -> tuple:
+    """锁选择器第 i 条（列优先：每列 14 行）的中心。"""
+    return (SD_PICK_X0 + 16 + (i // SD_PICK_ROWS) * SD_PICK_COL_PITCH + 158, SD_PICK_Y0 + SEQ_TAB_Y + 52 + (i % SD_PICK_ROWS) * 26 + 12)
+
+
+def sd_tap(s: Session, xy: tuple, desc: str, label: str, hint: str = None, err: str = None) -> None:
+    """步对话框里的 TAP：回显 `TAP x,y page=20 -> SEQ stepdlg <desc>`（desc = 正则片段）+ 可选 ` ERR <tok>` +
+    ` hint="<字面量>"`（hint = 邮箱里的最后一条提示，与屏幕同源）。"""
+    pat = rf"TAP {xy[0]},{xy[1]} page=20 -> SEQ stepdlg {desc}"
+    if err:
+        pat += rf" ERR {err}"
+    if hint is not None:
+        pat += rf' hint="{re.escape(hint)}"'
+    seq_tap(s, xy, pat, label)
+
+
+def ui_stepdlg(s: Session, kind: str, step: int, label: str) -> None:
+    """`UI STEPDLG`（只读）== 期望的 kind / step（1 起）。"""
+    s.cmd("UI STEPDLG")
+    s.expect(rf"^UI STEPDLG {kind} step={step + 1}\r?$", label)
+
+
+def sd_open(s: Session, step: int, kind: str, label: str) -> None:
+    """`UI STEPDLG open <step>` ⇒ 回显与一拍后的状态都是 kind / step+1。"""
+    s.cmd(f"UI STEPDLG open {step}")
+    s.expect(rf"^UI STEPDLG {kind} step={step + 1}\r?$", f"{label}：UI STEPDLG open {step}")
+    time.sleep(UI_TICK_S * 2)
+    ui_stepdlg(s, kind, step, f"{label}：对话框保持打开")
+
+
+def sync_extras_at(s: Session, idx: int, what: str) -> int:
+    """`SYNC MICRO` / `SYNC FILL`（Tab5 步数据区 = 设备 extras 的副本）第 idx 步的值。"""
+    s.cmd(f"SYNC {what.upper()}")
+    m = re.search(rf"^SYNC {what.upper()} valid=1 current=1 track=\d+ sel=\d+ ((?:-?\d+,)*-?\d+)\r?$", s.last, re.M)
+    if m is None:
+        raise InjectError(f"SYNC {what.upper()} 回显异常：{s.last.strip()[-160:]!r}")
+    return [int(v) for v in m.group(1).split(",")][idx]
+
+
+def sync_lock_list(s: Session) -> list:
+    """`SYNC LOCKS` → [(step, param, val)]（Tab5 步数据区的锁表 = 设备 LOCK_GET 的副本）。"""
+    s.cmd("SYNC LOCKS")
+    if not re.search(r"^SYNC LOCKS valid=1 current=1 ", s.last, re.M):
+        raise InjectError(f"SYNC LOCKS 回显异常：{s.last.strip()[-160:]!r}")
+    return [(int(a), int(b), int(c)) for a, b, c in
+            re.findall(r"^SYNC LOCKS \d+ step=(\d+) param=(\d+) val=(-?\d+)\r?$", s.last, re.M)]
+
+
+def last_note(s: Session) -> int:
+    s.cmd("STATE SNAP")
+    return s.snap_int(r"last_note=(\d+)")
 
 
 def seq_tool_xy(tool: int) -> tuple:
@@ -13488,6 +13626,12 @@ def run_seq(s: Session) -> None:
        FM-1 不变）、SEND ALL（+64）。
     ⑤ 拒绝：FM-1 选合成轨后 `SEQ APPLY STEPEDIT … SPAN …`（未映射）⇒ applied=0、不入队、Sound 提示行
        `NOT AVAILABLE IN COMPANION`（edit_rejected，UI_ERROR）。
+    ⑩ 步编辑对话框（5D-1b Task 8；Sloop Go 的 StepEditor / DrumStepEditor）：⑩a LOCAL 合成轨 0——第二行 `STEP n` 打开光标步，
+       LENGTH / ACCENT·SLIDE / 屏上钢琴 / NUDGE·FILL / 加锁·删锁（锁选择器截屏 `stepdlg-lockpick`）/ REST·TIE / 截屏
+       `stepdlg-synth` + 像素探针 / 键盘 ←/→·空格·ENTER·esc / 实体琴键 = 切换音高（不发 NOTE_ON，八度键生效）/ 鼓轨的
+       鼓步对话框 ON·LVL·RAT（截屏 `stepdlg-drum`）；⑩b COMPANION（FM-1 选 T0；真值 `FM1 TRACKSTEP` / `SYNC MICRO`·`FILL`·
+       `LOCKS` + 入队·回执计数）——CLEAR T0 后同一串编辑即时下发、console 预置锁表到 24 条 ⇒ `LOCK TABLE FULL`、
+       鼓步对话框（`FM1 DRUMSTEP`），收尾 T0 步 + extras 按捕获还原。
     ⑨ COMPANION 卷帘（5D-1b Task 6b；FM-1 选中合成轨 0；真值 `FM1 TRACKSTEP` 直读 + `SYNC STEPS`）：⑨a Now——点加 / 拖右缘 /
        拖音身 / 拖左缘（全部成功回执）⇒ ±12 有选择（整步写）/ 无选择（12 条 LIVE op；T0 有 CONT 标志或最高音 > 114 时降级
        WARN）⇒ ⑨b Store 点按与拖动只进草稿（FM-1 不变、不入队）⇒ SEND ⇒ 设备 == 草稿 ⇒ Store ±12 进草稿后 `MODE 2` 丢弃 ⇒
@@ -14716,10 +14860,11 @@ def run_seq(s: Session) -> None:
             raise InjectError(f"⑨ SYNC LIVE 缺 T0 的 LEN：{s.last.strip()[-160:]!r}")
         dlen = int(ml.group(1))
         nm = lambda p: ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")[p % 12] + str(p // 12 - 1)  # noqa: E731
+        # 先判 T0 的锁（STEPWRITE 写不回 accent / slide 之外的标志 ⇒ 不能保证逐字还原 ⇒ 不清 T0，fail-closed），再判 LEN
+        t0_locked = bool([x["idx"] + 1 for x in t0 if x["flags"] & ~3])
+        if dlen < 16:
+            raise InjectError(f"⑨ FM-1 T0 LEN={dlen} < 16：卷帘手势段需要 ≥16 步的窗口")
         cont = [x["idx"] + 1 for x in t0 if x["flags"] & ~3]
-        if dlen < 13:
-            raise InjectError(f"⑨ FM-1 T0 LEN={dlen} < 13：卷帘手势段需要 ≥13 步的窗口")
-        t0_locked = bool(cont)  # STEPWRITE 写不回 accent / slide 之外的标志 ⇒ 不能保证逐字还原 ⇒ 不清 T0（fail-closed）
         st["t0"] = not t0_locked
         if not t0_locked:
             # T0 的既有图案每 3 步一个 4 音和弦（步 0..15），没有可加音的 13 步空窗：先经执行端 CLEAR（64 条空步写，
@@ -14993,6 +15138,379 @@ def run_seq(s: Session) -> None:
         else:
             s.warn(f"⑨ 整段 SKIP：FM-1 T0 的写前捕获里有 STEPWRITE 写不回的标志（步 {cont} 的 flags 含 accent / slide 之外的位）"
                    "——fail-closed：不清 T0、不做 COMPANION 卷帘手势；本轮不写 T0")
+
+        # ---------- ⑩ 步编辑对话框（5D-1b Task 8；Sloop Go 的 StepEditor / DrumStepEditor）----------
+        # ⑩a LOCAL（合成轨 0；真值 `ENG STEP` / `SEQ NOTES` / `SEQ LOCK LIST`）：`STEP n` 按钮打开（光标步）⇒ LENGTH +/− 与最短时
+        # 的禁用态 ⇒ ACCENT / SLIDE 翻转 ⇒ 屏上钢琴加音 ⇒ NUDGE / FILL（选中态芯片 = 禁用态）⇒ `+ LOCK` ⇒ 锁选择器截屏
+        # `stepdlg-lockpick` ⇒ 选参数加锁（值 = 该轨当前参数）⇒ × 删锁 ⇒ REST（非起音步的 ACCENT 禁用）⇒ TIE ⇒ 钢琴在 TIE 步
+        # 加音 ⇒ 截屏 `stepdlg-synth` + 像素探针 ⇒ 键盘 ←/→ 步进、空格被吞、esc 关闭 ⇒ 实体琴键 = 切换音高（不发 NOTE_ON；
+        # 八度键生效）⇒ 鼓轨的 `STEP n` ⇒ 鼓步对话框 ON / LVL / RAT（`SEQ DSTEP`；未开 lane 的 LVL 禁用）⇒ 截屏 `stepdlg-drum`。
+        # ⑩b COMPANION（FM-1 选 T0；真值 `FM1 TRACKSTEP` 直读 + `SYNC MICRO` / `FILL` / `LOCKS`、`SYNC STATS` 的入队与回执计数）：
+        # 先经执行端 CLEAR T0，同一串编辑 ⇒ 每一下即时下发 ⇒ 锁表从 console 预置到 24 条 ⇒ 再加锁 = `LOCK TABLE FULL`
+        # （页内预检：不发、不入队）⇒ 清掉预置 ⇒ ←/→ / esc ⇒ 实体琴键 ⇒ 鼓步对话框改 RAT（`FM1 DRUMSTEP`）⇒ T0 步与
+        # micro / fill / 锁按写前捕获还原。LOCAL 段的改动由 ⓪b 的 `seq-local` 快照在 ⑦ 还原。
+        st10 = seq_stats(s)  # 开机累计：⑩ 只断言增量
+        to10, fail10 = st10["timed_out"], st10["fail"]
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⑩a 回 LOCAL")
+        ensure_stopped(s)
+        select_track(s, 0)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑩a UI seq（LOCAL，合成轨 0）")
+        pattern_clear(s, SEQ_TRACK, "⑩a 清轨 0")
+        if local_len(s, SEQ_TRACK) < 8:
+            seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 16, "⑩a 轨 0 LEN 16（对话框的步 5..6 在 LEN 内）")
+        s10 = 4  # 0 起：屏显 `STEP 5`
+        seq_apply(s, "STEPWRITE 0 4 1 60 0 0 0 0 0 96", "⑩a 种子：步 5 NOTE{60}")
+        for line in ("MICRO 0 4 0", "FILL 0 4 0"):
+            seq_apply(s, line, f"⑩a 归一：{line}")
+        n_lock, locks10 = seq_locks(s, SEQ_TRACK)
+        if (s10, 1) in [(a, b) for a, b, _ in locks10]:
+            s.cmd(f"SEQ LOCK DEL {SEQ_TRACK} {s10} 1")
+            s.expect(r"^SEQ LOCK DEL ", "⑩a 归一：删步 5 的 P_ATK 旧锁")
+            n_lock, locks10 = seq_locks(s, SEQ_TRACK)
+        seq_tap(s, seq_hdr_xy(s10), rf"TAP {seq_hdr_xy(s10)[0]},{seq_hdr_xy(s10)[1]} page=20 -> SEQ header step={s10 + 1}\r?$",
+                "⑩a 表头 ⇒ 选中步 5")
+        step_btn = seq_tool_xy(SEQ_STEP_BTN)
+        seq_tap(s, step_btn, rf'TAP {step_btn[0]},{step_btn[1]} page=20 -> SEQ step button step={s10 + 1} hint="STEP {s10 + 1}"',
+                "⑩a 第二行 `STEP 5` 按钮 ⇒ 打开步编辑对话框")
+        time.sleep(UI_TICK_S * 2)
+        ui_stepdlg(s, "step_synth", s10, "⑩a UI STEPDLG = step_synth step=5")
+        s.cmd("UI ROLL")
+        (s.ok if re.search(r"step=4 ", s.last) else s.fail)("⑩a 打开后页内光标 = 对话框步（UI ROLL step=4）")
+
+        def es(i: int) -> dict:
+            return eng_step(s, SEQ_TRACK, i)
+
+        def notes_expect(pat: str, label: str) -> None:
+            s.cmd("SEQ NOTES")
+            s.expect(rf"^SEQ NOTES {pat}\r?$", label)
+
+        # LENGTH：+ ⇒ 2 步（步 6 = TIE）；− ⇒ 1；最短时 − = 禁用态（ignored、不写）
+        sd_tap(s, sd_rect_xy(SD_LEN_UP), rf"len up step={s10 + 1} value=2", "⑩a LENGTH + ⇒ 2 步", "LEN 2")
+        d = es(s10 + 1)
+        (s.ok if d["n"] == 0 and d["time"] == 1 else s.fail)(f"⑩a LENGTH + 后步 6 = TIE（n={d['n']} time={d['time']}）")
+        notes_expect(r"n=1 \(4,2,60\)", "⑩a SEQ NOTES == (4,2,60)")
+        sd_tap(s, sd_rect_xy(SD_LEN_DN), rf"len dn step={s10 + 1} value=1", "⑩a LENGTH − ⇒ 1 步", "LEN 1")
+        d = es(s10 + 1)
+        (s.ok if d["n"] == 0 and d["time"] == 2 else s.fail)(f"⑩a LENGTH − 后步 6 = 休止（n={d['n']} time={d['time']}）")
+        sd_tap(s, sd_rect_xy(SD_LEN_DN), rf"len dn step={s10 + 1} value=1 ignored \(disabled\)", "⑩a 最短时 LENGTH − = 禁用态", "LEN 1")
+        notes_expect(r"n=1 \(4,1,60\)", "⑩a 禁用态的 − 不写步（SEQ NOTES 仍是 1 步）")
+        # ACCENT / SLIDE：翻转（整步写，音不动）
+        for ctl, name, bit in ((SD_ACCENT, "accent", 1), (SD_SLIDE, "slide", 2)):
+            sd_tap(s, sd_rect_xy(ctl), rf"{name} step={s10 + 1} flags={bit}", f"⑩a {name.upper()} ⇒ 开", f"{name.upper()} ON")
+            (s.ok if es(s10)["flags"] == bit else s.fail)(f"⑩a ENG STEP flags == {bit}")
+            sd_tap(s, sd_rect_xy(ctl), rf"{name} step={s10 + 1} flags=0", f"⑩a {name.upper()} ⇒ 关", f"{name.upper()} OFF")
+            (s.ok if es(s10)["flags"] == 0 else s.fail)("⑩a ENG STEP flags == 0")
+        sd_tap(s, sd_rect_xy(SD_ACCENT), rf"accent step={s10 + 1} flags=1", "⑩a ACCENT 再开（留给截屏）", "ACCENT ON")
+        # 屏上钢琴：E4 加音 / 再点删音
+        sd_tap(s, sd_key_xy(64), rf"note step={s10 + 1} note=64 op=add", "⑩a 屏上钢琴 E4 ⇒ 加音", f"STEP {s10 + 1} E4 ADD")
+        notes_expect(r"n=2 \(4,1,60\) \(4,1,64\)", "⑩a SEQ NOTES == 和弦 {60,64}")
+        (s.ok if es(s10)["flags"] == 1 else s.fail)("⑩a 加音不动重音位（整步写的 flags 取旧 NOTE 步）")
+        sd_tap(s, sd_key_xy(64), rf"note step={s10 + 1} note=64 op=remove", "⑩a 屏上钢琴 E4 ⇒ 删音", f"STEP {s10 + 1} E4 DEL")
+        notes_expect(r"n=1 \(4,1,60\)", "⑩a SEQ NOTES 回到 {60}")
+        # NUDGE / FILL：即时写；两端 / 已选中 = 禁用态
+        sd_tap(s, sd_rect_xy(SD_NUDGE_UP), rf"nudge up step={s10 + 1} value=1", "⑩a NUDGE +", "NUDGE +1")
+        (s.ok if es(s10)["micro"] == 1 else s.fail)(f"⑩a ENG STEP micro == 1（{es(s10)['micro']}）")
+        sd_tap(s, sd_rect_xy(SD_NUDGE_DN), rf"nudge dn step={s10 + 1} value=0", "⑩a NUDGE −", "NUDGE 0")
+        (s.ok if es(s10)["micro"] == 0 else s.fail)("⑩a ENG STEP micro == 0")
+        sd_tap(s, sd_rect_xy(SD_FILL[1]), rf"fill fill step={s10 + 1} value=1", "⑩a FILL ⇒ FILL ONLY", "FILL ONLY")
+        (s.ok if es(s10)["fill"] == 1 else s.fail)(f"⑩a ENG STEP fill == 1（{es(s10)['fill']}）")
+        sd_tap(s, sd_rect_xy(SD_FILL[2]), rf"fill no fill step={s10 + 1} value=2", "⑩a FILL ⇒ NO FILL", "FILL NO FILL")
+        sd_tap(s, sd_rect_xy(SD_FILL[0]), rf"fill always step={s10 + 1} value=0", "⑩a FILL ⇒ ALWAYS", "FILL NORMAL")
+        (s.ok if es(s10)["fill"] in (0, 3) else s.fail)(f"⑩a ENG STEP fill 回 NORMAL（{es(s10)['fill']}）")
+        sd_tap(s, sd_rect_xy(SD_FILL[0]), rf"fill always step={s10 + 1} value=0 ignored \(disabled\)", "⑩a 已选中的 FILL 芯片 = 禁用态", "FILL NORMAL")
+        # 锁：`+ LOCK` ⇒ 锁选择器（截屏）⇒ 选 P_ATK（列表按 id 升序：TP 0..16 ⇒ 条目下标 = id）⇒ 锁值 = 该轨当前参数
+        sd_tap(s, sd_rect_xy(SD_LOCK_ADD), rf"lock add step={s10 + 1} items=\d+", "⑩a `+ LOCK` ⇒ 锁选择器")
+        ui_stepdlg(s, "lock_pick", s10, "⑩a UI STEPDLG = lock_pick")
+        img = s.capture("stepdlg-lockpick")
+        s.probe(img, "⑩a 锁选择器：标题行右侧的说明是面板底", SD_PICK_X0 + 600, SD_PICK_Y0 + SEQ_TAB_Y + 20, C_PANEL)
+        s.probe(img, "⑩a 锁选择器：第一条（LVL）是次级按钮底", SD_PICK_X0 + 24, SD_PICK_Y0 + SEQ_TAB_Y + 60, C_PANEL_HI)
+        s.probe(img, "⑩a 锁选择器开着：合成卡片被盖住（A 行 ACCENT 原位是选择器的面板底）",
+                sd_rect_xy(SD_ACCENT)[0] - 40, sd_rect_xy(SD_ACCENT)[1], C_PANEL)
+        s.cmd("PARAM 1")
+        atk = s.snap_int(r" value=(\d+) applied=\d+")
+        sd_tap(s, sd_pick_xy(1), rf"lock step={s10 + 1} param=1 value={atk}", "⑩a 选 ATK ⇒ 以当前值加锁", "LOCKED ATK")
+        ui_stepdlg(s, "step_synth", s10, "⑩a 选完回步对话框")
+        cnt, lk = seq_locks(s, SEQ_TRACK)
+        (s.ok if cnt == n_lock + 1 and (s10, 1, atk) in lk else s.fail)(
+            f"⑩a SEQ LOCK LIST 多了（步 5, P_ATK, {atk}）：{lk[-3:]}")
+        # REST：n = 0、time = REST（非起音步的 ACCENT = 禁用态）；TIE；钢琴在 TIE 步加音
+        sd_tap(s, sd_rect_xy(SD_REST), rf"rest step={s10 + 1} time=2", "⑩a REST", "REST")
+        d = es(s10)
+        (s.ok if d["n"] == 0 and d["time"] == 2 else s.fail)(f"⑩a REST 后 ENG STEP n={d['n']} time={d['time']}")
+        sd_tap(s, sd_rect_xy(SD_ACCENT), rf"accent step={s10 + 1} flags=\d+ ignored \(disabled\)", "⑩a 非起音步的 ACCENT = 禁用态", "REST")
+        (s.ok if es(s10)["n"] == 0 else s.fail)("⑩a 禁用态的 ACCENT 不写步")
+        sd_tap(s, sd_rect_xy(SD_TIE), rf"tie step={s10 + 1} time=1", "⑩a TIE", "TIE")
+        (s.ok if es(s10)["time"] == 1 else s.fail)("⑩a TIE 后 ENG STEP time == 1")
+        sd_tap(s, sd_key_xy(60), rf"note step={s10 + 1} note=60 op=add", "⑩a 屏上钢琴 C4（TIE 步）⇒ 加音", f"STEP {s10 + 1} C4 ADD")
+        notes_expect(r"n=1 \(4,1,60\)", "⑩a SEQ NOTES == {60}（TIE 步成了起音步）")
+        img = s.capture("stepdlg-synth")
+        s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（左上内缩，避开字）",
+                sd_rect_xy(SD_ACCENT)[0] - 40, sd_rect_xy(SD_ACCENT)[1] - 12, C_YELLOW)
+        s.probe(img, "⑩a 步对话框：C4 键有音 = 轨色（轨 0 蓝）", sd_key_xy(60)[0] - 42, sd_key_xy(60)[1] - 18, C_BLUE)
+        s.probe(img, "⑩a 步对话框：C#4 键无音 = 黑键底", sd_key_xy(61)[0] - 42, sd_key_xy(61)[1] - 18, C_BG)
+        s.probe(img, "⑩a 步对话框：卡片是面板底（标题右侧空白）", SEQ_SD_X0 + 400, SEQ_SD_Y0 + 20, C_PANEL)
+        # 锁的 × ⇒ 删锁
+        s.probe(img, "⑩a 步对话框：锁行的 × 是次级按钮底", sd_lock_del_xy(0)[0] - 14, sd_lock_del_xy(0)[1] - 6, C_PANEL_HI)
+        sd_tap(s, sd_lock_del_xy(0), rf"lock del step={s10 + 1} param=1 value={atk}", "⑩a × ⇒ 删锁", "UNLOCKED")
+        cnt, lk = seq_locks(s, SEQ_TRACK)
+        (s.ok if cnt == n_lock and (s10, 1, atk) not in lk else s.fail)("⑩a SEQ LOCK LIST 回到入口条数")
+        # 键盘：←/→ 步进（光标跟随）、空格被吞、esc 关闭
+        key(s, KEY_RIGHT, "down", f"STEP {s10 + 2}", "⑩a 键盘 → ⇒ 下一步")
+        key(s, KEY_RIGHT, "up", None, "⑩a 键盘 → 松开")
+        ui_stepdlg(s, "step_synth", s10 + 1, "⑩a → 后对话框 = step_synth step=6")
+        s.cmd("UI ROLL")
+        (s.ok if re.search(rf"step={s10 + 1} ", s.last) else s.fail)("⑩a → 后页内光标 = 步 6")
+        key(s, KEY_LEFT, "down", f"STEP {s10 + 1}", "⑩a 键盘 ← ⇒ 上一步")
+        key(s, KEY_LEFT, "up", None, "⑩a 键盘 ← 松开")
+        ui_stepdlg(s, "step_synth", s10, "⑩a ← 后对话框 = step_synth step=5")
+        ln0 = last_note(s)
+        key(s, KEY_SPACE, "down", None, "⑩a 空格被模态闸吞掉（不发声、不提示）")
+        key(s, KEY_SPACE, "up", None, "⑩a 空格松开")
+        s.cmd("STATE SNAP")
+        (s.ok if s.snap_int(r"playing=(\d)") == 0 else s.fail)("⑩a 对话框开着时空格不是 PLAY（playing 仍 0）")
+        key(s, SEQ_KEY_ENTER, "down", None, "⑩a ENTER 在步对话框里无动作")
+        key(s, SEQ_KEY_ENTER, "up", None, "⑩a ENTER 松开")
+        ui_stepdlg(s, "step_synth", s10, "⑩a ENTER 后对话框仍开着")
+        key(s, 0x00, "down", None, "⑩a esc ⇒ 关闭")
+        key(s, 0x00, "up", None, "⑩a esc 松开")
+        ui_stepdlg(s, "closed", s10, "⑩a esc 后 UI STEPDLG = closed")
+        s.cmd("UI")
+        (s.ok if re.search(r"UI page=seq \(20\)", s.last) else s.fail)("⑩a esc 关对话框不切页（仍在 SEQ）")
+        # 实体琴键 = 切换该步的音高（不发 NOTE_ON：last_note 不变）；八度键照常生效
+        sd_open(s, s10, "step_synth", "⑩a console 打开")
+        sd_tap(s, sd_key_xy(64), rf"note step={s10 + 1} note=64 op=add", "⑩a 屏上钢琴 E4 ⇒ 加音（给琴键删）", f"STEP {s10 + 1} E4 ADD")
+        key(s, 0x42, "down", f"STEP {s10 + 1} C3 ADD", "⑩a 实体琴键 z（C3）⇒ 步 5 加音")
+        key(s, 0x42, "up", None, "⑩a 实体琴键 z 松开（空操作）")
+        (s.ok if last_note(s) == ln0 else s.fail)(f"⑩a 琴键没有发 NOTE_ON（last_note 仍 {ln0}）")
+        notes_expect(r"n=3 \(4,1,48\) \(4,1,60\) \(4,1,64\)", "⑩a SEQ NOTES == {C3, C4, E4}")
+        key(s, KEY_OCT_UP, "down", None, "⑩a 八度 +1")
+        key(s, KEY_OCT_UP, "up", None, "⑩a 八度键松开")
+        key(s, 0x42, "down", f"STEP {s10 + 1} C4 DEL", "⑩a 八度 +1 下实体琴键 z（C4）⇒ 删音")
+        key(s, 0x42, "up", None, "⑩a 实体琴键 z 松开")
+        key(s, KEY_OCT_DOWN, "down", None, "⑩a 八度 −1（回 0）")
+        key(s, KEY_OCT_DOWN, "up", None, "⑩a 八度键松开")
+        notes_expect(r"n=2 \(4,1,48\) \(4,1,64\)", "⑩a SEQ NOTES == {C3, E4}")
+        s.cmd("UI STEPDLG close")
+        s.expect(r"^UI STEPDLG closed", "⑩a UI STEPDLG close")
+        # 鼓轨：第二行只有 `STEP n`；鼓步对话框 ON / LVL / RAT（未开 lane 的 LVL = 禁用态）
+        select_track(s, SEQ_DRUM_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑩a UI seq（LOCAL，鼓轨）")
+        s.cmd(f"SEQ APPLY DSTEP {s10} 0 0 0")
+        s.expect(r"^SEQ APPLY DSTEP applied=1 ", "⑩a 归一：鼓步 5 清空")
+        seq_tap(s, seq_hdr_xy(s10), rf"TAP {seq_hdr_xy(s10)[0]},{seq_hdr_xy(s10)[1]} page=20 -> SEQ header step={s10 + 1}\r?$",
+                "⑩a 鼓轨表头 ⇒ 选中步 5")
+        step_btn = seq_tool_xy(SEQ_STEP_BTN)
+        seq_tap(s, step_btn, rf'TAP {step_btn[0]},{step_btn[1]} page=20 -> SEQ step button step={s10 + 1} hint="STEP {s10 + 1}"',
+                "⑩a 鼓轨的 `STEP 5` 按钮 ⇒ 鼓步对话框")
+        time.sleep(UI_TICK_S * 2)
+        ui_stepdlg(s, "step_drum", s10, "⑩a UI STEPDLG = step_drum step=5")
+        sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit=1 mask=0x0001",
+               "⑩a KICK ON", f"STEP {s10 + 1} KICK ON")
+        d = seq_dstep(s, s10)
+        (s.ok if d["on"] == 1 and d["lvl"][SEQ_KICK] == 0 and d["rat"][SEQ_KICK] == 0 else s.fail)(
+            f"⑩a SEQ DSTEP：KICK 开（NORM、x1）on=0x{d['on']:04X} lvl={d['lvl'][SEQ_KICK]} rat={d['rat'][SEQ_KICK]}")
+        sd_tap(s, sd_drum_xy("lvl", SEQ_KICK, 2), rf"drum lvl step={s10 + 1} lane={SEQ_KICK + 1} value=2", "⑩a KICK LVL ⇒ SOFT",
+               f"STEP {s10 + 1} KICK SOFT")
+        sd_tap(s, sd_drum_xy("rat", SEQ_KICK, 2), rf"drum rat step={s10 + 1} lane={SEQ_KICK + 1} value=2", "⑩a KICK RAT ⇒ x3",
+               f"STEP {s10 + 1} KICK RAT x3")
+        d = seq_dstep(s, s10)
+        (s.ok if d["on"] == 1 and d["lvl"][SEQ_KICK] == 2 and d["rat"][SEQ_KICK] == 2 else s.fail)(
+            f"⑩a SEQ DSTEP：KICK SOFT x3（lvl={d['lvl'][SEQ_KICK]} rat={d['rat'][SEQ_KICK]}）")
+        sd_tap(s, sd_drum_xy("lvl", SEQ_HAT, 1), rf"drum lvl step={s10 + 1} lane={SEQ_HAT + 1} value=0 ignored \(disabled\)",
+               "⑩a 未开 lane（HAT）的 LVL = 禁用态", f"STEP {s10 + 1} KICK RAT x3")
+        d = seq_dstep(s, s10)
+        (s.ok if d["on"] == 1 else s.fail)("⑩a 禁用态的 LVL 不开 lane（SEQ DSTEP on 仍 0x0001）")
+        img = s.capture("stepdlg-drum")
+        s.probe(img, "⑩a 鼓步对话框：KICK 行的 ON 选中 = 强调色", sd_drum_xy("on", SEQ_KICK)[0] - 26, sd_drum_xy("on", SEQ_KICK)[1] - 6,
+                C_YELLOW)
+        s.probe(img, "⑩a 鼓步对话框：KICK 行的 SOFT 选中 = 强调色", sd_drum_xy("lvl", SEQ_KICK, 2)[0] - 38,
+                sd_drum_xy("lvl", SEQ_KICK, 2)[1] - 6, C_YELLOW)
+        s.probe(img, "⑩a 鼓步对话框：第 16 行（BELL）在卡片内、行名是次级字", SEQ_SD_X0 + 30, SEQ_SD_Y0 + 40 + 15 * 26 + 12, C_TEXT_DIM)
+        sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit=0 mask=0x0000", "⑩a KICK ON ⇒ 关",
+               f"STEP {s10 + 1} KICK OFF")
+        (s.ok if seq_dstep(s, s10)["on"] == 0 else s.fail)("⑩a SEQ DSTEP：KICK 关")
+
+        # ⑩b COMPANION：同一串编辑经执行端即时下发；锁表满 = 页内预检的 LOCK TABLE FULL；收尾按捕获还原
+        t0_locked = bool([x for x in cap["dump"][0]["steps"] if x["flags"] & ~3])
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑩b 换 COMPANION")
+        time.sleep(UI_TICK_S * 4)
+        ui_stepdlg(s, "closed", s10, "⑩b 换执行端 ⇒ 打开着的鼓步对话框关闭")
+        if sync_live(s)["sel"] != 0:
+            sync_device_select(s, 0)
+        seq_wait_steps(s, 0, "⑩b")
+        if sync_draft(s)["late"]:
+            seq_apply(s, "MODE 2", "⑩b 丢弃草稿回 Now")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑩b UI seq（FM-1 选中合成轨 0）")
+        if t0_locked:
+            s.warn("⑩b COMPANION 段 SKIP：FM-1 T0 的写前捕获里有 STEPWRITE 写不回的标志（同 ⑨ 的 fail-closed）——本轮不写 T0")
+        else:
+            st["t0"] = True  # ⑦ 收口按捕获还原 T0（本段改它的步与 extras）
+            seq_apply(s, "PATTERN 0 3 0", "⑩b 经执行端清 FM-1 T0（既有图案没有空窗；收尾按捕获还原）")
+            sync_wait_queue(s, timeout=30.0)
+            time.sleep(0.5)
+
+            def settled10(tag: str) -> None:
+                sync_wait_queue(s, timeout=15.0)
+                time.sleep(UI_TICK_S * 3)
+
+            def enq10() -> dict:
+                sync_wait_queue(s, timeout=15.0)
+                return seq_stats(s)
+
+            base = enq10()
+            sd_open(s, s10, "step_synth", "⑩b console 打开（设备选中轨 0）")
+            sd_tap(s, sd_key_xy(60), rf"note step={s10 + 1} note=60 op=add", "⑩b 屏上钢琴 C4 ⇒ 加音", f"STEP {s10 + 1} C4 ADD")
+            settled10("⑩b")
+            d = fm1_trackstep(s, 0, s10)
+            src = sync_step(s, s10)
+            (s.ok if d["n"] == 1 and d["note"][0] == 60 and d["time"] == 0 else s.fail)(
+                f"⑩b FM1 TRACKSTEP {s10 + 1} == 加的音（n={d['n']} note0={d['note'][0]}）")
+            (s.ok if src["n"] == 1 and src["note"][0] == 60 else s.fail)("⑩b Tab5 步数据区 SYNC STEPS == 设备")
+            e1 = enq10()
+            (s.ok if e1["enqueued"] - base["enqueued"] == 1 else s.fail)(
+                f"⑩b 加音 ⇒ 正好 1 条步写入队（+{e1['enqueued'] - base['enqueued']}）")
+            sd_tap(s, sd_rect_xy(SD_LEN_UP), rf"len up step={s10 + 1} value=2", "⑩b LENGTH + ⇒ 2 步", "LEN 2")
+            settled10("⑩b")
+            d = fm1_trackstep(s, 0, s10 + 1)
+            (s.ok if d["n"] == 0 and d["time"] == 1 else s.fail)(f"⑩b FM-1 步 {s10 + 2} = TIE（n={d['n']} time={d['time']}）")
+            sd_tap(s, sd_rect_xy(SD_LEN_DN), rf"len dn step={s10 + 1} value=1", "⑩b LENGTH − ⇒ 1 步", "LEN 1")
+            settled10("⑩b")
+            d = fm1_trackstep(s, 0, s10 + 1)
+            (s.ok if d["n"] == 0 and d["time"] == 2 else s.fail)(f"⑩b FM-1 步 {s10 + 2} 回休止（n={d['n']} time={d['time']}）")
+            sd_tap(s, sd_rect_xy(SD_REST), rf"rest step={s10 + 1} time=2", "⑩b REST", "REST")
+            settled10("⑩b")
+            (s.ok if fm1_trackstep(s, 0, s10)["n"] == 0 else s.fail)("⑩b FM-1 REST 后 n == 0")
+            sd_tap(s, sd_key_xy(60), rf"note step={s10 + 1} note=60 op=add", "⑩b 屏上钢琴 C4 ⇒ 加音", f"STEP {s10 + 1} C4 ADD")
+            sd_tap(s, sd_rect_xy(SD_ACCENT), rf"accent step={s10 + 1} flags=1", "⑩b ACCENT", "ACCENT ON")
+            settled10("⑩b")
+            d = fm1_trackstep(s, 0, s10)
+            (s.ok if d["n"] == 1 and d["flags"] == 1 else s.fail)(f"⑩b FM-1 重音位（n={d['n']} flags={d['flags']}）")
+            sd_tap(s, sd_rect_xy(SD_NUDGE_UP), rf"nudge up step={s10 + 1} value=1", "⑩b NUDGE +", "NUDGE +1")
+            settled10("⑩b")
+            (s.ok if sync_extras_at(s, s10, "micro") == 1 else s.fail)("⑩b Tab5 步数据区 micro == 1")
+            sd_tap(s, sd_rect_xy(SD_NUDGE_DN), rf"nudge dn step={s10 + 1} value=0", "⑩b NUDGE −", "NUDGE 0")
+            sd_tap(s, sd_rect_xy(SD_FILL[2]), rf"fill no fill step={s10 + 1} value=2", "⑩b FILL ⇒ NO FILL", "FILL NO FILL")
+            settled10("⑩b")
+            (s.ok if sync_extras_at(s, s10, "fill") == 2 else s.fail)("⑩b Tab5 步数据区 fill == 2")
+            sd_tap(s, sd_rect_xy(SD_FILL[0]), rf"fill always step={s10 + 1} value=0", "⑩b FILL ⇒ ALWAYS", "FILL NORMAL")
+            e1 = enq10()
+            (s.ok if e1["enqueued"] - base["enqueued"] >= 8 else s.fail)(
+                f"⑩b 加音 / 时值×2 / REST / 加音 / 重音 / nudge×2 / fill×2 全部入队（+{e1['enqueued'] - base['enqueued']} ≥ 8）")
+            # 锁：选 P_ATK ⇒ LOCK_SET（值 = 设备 TRACK_DUMP 的线上值）⇒ SYNC LOCKS 与 FM-1 直读 ⇒ × ⇒ LOCK_DEL
+            locks0 = sync_lock_list(s)
+            sd_tap(s, sd_rect_xy(SD_LOCK_ADD), rf"lock add step={s10 + 1} items=\d+", "⑩b `+ LOCK` ⇒ 锁选择器")
+            ui_stepdlg(s, "lock_pick", s10, "⑩b UI STEPDLG = lock_pick")
+            atk = fm1_get(s, 0, 1)  # scope 0 = FM-1 选中轨（T0）的参数：锁值 = 设备 TRACK_DUMP 的线上值
+            sd_tap(s, sd_pick_xy(1), rf"lock step={s10 + 1} param=1 value={atk}", "⑩b 选 ATK ⇒ 加锁", "LOCKED ATK")
+            settled10("⑩b")
+            lk = sync_lock_list(s)
+            (s.ok if (s10, 1, atk) in lk and len(lk) == len(locks0) + 1 else s.fail)(f"⑩b SYNC LOCKS 多了（步 5, P_ATK, {atk}）")
+            d0 = fm1_stepdump(s, 0)
+            (s.ok if (s10, 1, atk) in [tuple(x) for x in d0["locks"]] else s.fail)("⑩b FM-1 直读：锁表里有这条锁")
+            sd_tap(s, sd_lock_del_xy(0), rf"lock del step={s10 + 1} param=1 value={atk}", "⑩b × ⇒ 删锁", "UNLOCKED")
+            settled10("⑩b")
+            lk = sync_lock_list(s)
+            (s.ok if sorted(lk) == sorted(locks0) else s.fail)("⑩b SYNC LOCKS 回到加锁前")
+            # 锁表满：console 把 T0 的锁表预置到 24 条（上游 NLOCK；经执行端 LOCK_SET）⇒ 再加锁 = 页内预检 ⇒
+            # `LOCK TABLE FULL`、不发不入队（设备侧 rc 3 走同一条 seq_status 路径，见 firmware-map）
+            have = {(a, b) for a, b, _ in lk}
+            added = []
+            j = 0
+            while len(lk) + len(added) < SEQ_LOCK_MAX and j < 64:
+                key_ = (24 + j // 17, j % 17)
+                j += 1
+                if key_ in have:
+                    continue
+                seq_apply(s, f"LOCK 0 {key_[0]} {key_[1]} 7", f"⑩b 预置锁表（步 {key_[0] + 1} 参数 {key_[1]}）")
+                added.append(key_)
+            settled10("⑩b")
+            lk = sync_lock_list(s)
+            (s.ok if len(lk) == SEQ_LOCK_MAX else s.fail)(f"⑩b T0 锁表已满：SYNC LOCKS n={len(lk)}（期望 {SEQ_LOCK_MAX}）")
+            sd_tap(s, sd_rect_xy(SD_LOCK_ADD), rf"lock add step={s10 + 1} items=\d+", "⑩b 锁表满时 `+ LOCK` 仍可开选择器")
+            ui_stepdlg(s, "lock_pick", s10, "⑩b UI STEPDLG = lock_pick")
+            e1 = enq10()
+            sd_tap(s, sd_pick_xy(2), rf"lock step={s10 + 1} param=2 value=-?\d+ ERR full", "⑩b 锁表满 ⇒ 加锁被拒", "LOCK TABLE FULL", err="full")
+            ui_stepdlg(s, "step_synth", s10, "⑩b 被拒后回步对话框")
+            e2 = enq10()
+            (s.ok if e2["enqueued"] == e1["enqueued"] else s.fail)(
+                f"⑩b 锁表满的加锁没有入队（enqueued {e1['enqueued']} → {e2['enqueued']}）")
+            settled10("⑩b")
+            lk = sync_lock_list(s)
+            (s.ok if len(lk) == SEQ_LOCK_MAX and not any(a == s10 and b == 2 for a, b, _ in lk) else s.fail)(
+                "⑩b 锁表满的加锁在设备上也没发生（SYNC LOCKS 仍 24 条、无步 5 的 P_DEC）")
+            for a, b in added:
+                seq_apply(s, f"LOCKDEL 0 {a} {b}", f"⑩b 清掉预置锁（步 {a + 1} 参数 {b}）")
+            settled10("⑩b")
+            (s.ok if sorted(sync_lock_list(s)) == sorted(locks0) else s.fail)("⑩b 预置锁清空：SYNC LOCKS == 预置前")
+            # 键盘 ←/→ / esc 与实体琴键（COMPANION：同一条整步写路径，立即下发）
+            key(s, KEY_RIGHT, "down", f"STEP {s10 + 2}", "⑩b 键盘 → ⇒ 下一步")
+            key(s, KEY_RIGHT, "up", None, "⑩b 键盘 → 松开")
+            ui_stepdlg(s, "step_synth", s10 + 1, "⑩b → 后对话框 = step_synth step=6")
+            key(s, KEY_LEFT, "down", f"STEP {s10 + 1}", "⑩b 键盘 ← ⇒ 上一步")
+            key(s, KEY_LEFT, "up", None, "⑩b 键盘 ← 松开")
+            ln0 = last_note(s)
+            key(s, 0x42, "down", f"STEP {s10 + 1} C3 ADD", "⑩b 实体琴键 z（C3）⇒ 步 5 加音")
+            key(s, 0x42, "up", None, "⑩b 实体琴键 z 松开")
+            settled10("⑩b")
+            d = fm1_trackstep(s, 0, s10)
+            (s.ok if d["n"] == 2 and 48 in d["note"] and 60 in d["note"] else s.fail)(
+                f"⑩b FM1 TRACKSTEP {s10 + 1} == {d['note']}（C3 + C4）")
+            (s.ok if last_note(s) == ln0 else s.fail)(f"⑩b 琴键没有发 NOTE_ON（last_note 仍 {ln0}）")
+            key(s, 0x00, "down", None, "⑩b esc ⇒ 关闭")
+            key(s, 0x00, "up", None, "⑩b esc 松开")
+            ui_stepdlg(s, "closed", s10, "⑩b esc 后 UI STEPDLG = closed")
+            # 鼓步对话框（FM-1 选鼓轨）：换轨 ⇒ 对话框关闭；RAT / LVL 经执行端（`FM1 DRUMSTEP` 直读）
+            sd_open(s, s10, "step_synth", "⑩b 再开（验证换轨关闭）")
+            sync_device_select(s, SEQ_DRUM_TRACK)
+            seq_wait_steps(s, SEQ_DRUM_TRACK, "⑩b")
+            time.sleep(UI_TICK_S * 3)
+            ui_stepdlg(s, "closed", s10, "⑩b FM-1 换选中轨 ⇒ 对话框关闭")
+            s.cmd("UI seq")
+            s.expect(r"UI page=seq \(20\)", "⑩b UI seq（FM-1 选中鼓轨）")
+            sd_open(s, s10, "step_drum", "⑩b 鼓步对话框（设备选中轨 = 鼓轨）")
+            f0 = fm1_drum_step(s, s10)
+            on0 = f0["on"] & 1
+            sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit={1 - on0} mask=0x[0-9A-F]{{4}}",
+                   "⑩b KICK ON ⇒ 翻转", f"STEP {s10 + 1} KICK {'OFF' if on0 else 'ON'}")
+            sd_tap(s, sd_drum_xy("lvl", SEQ_KICK, 2), rf"drum lvl step={s10 + 1} lane={SEQ_KICK + 1} value=2", "⑩b KICK LVL ⇒ SOFT",
+                   f"STEP {s10 + 1} KICK SOFT")
+            sd_tap(s, sd_drum_xy("rat", SEQ_KICK, 2), rf"drum rat step={s10 + 1} lane={SEQ_KICK + 1} value=2", "⑩b KICK RAT ⇒ x3",
+                   f"STEP {s10 + 1} KICK RAT x3")
+            settled10("⑩b")
+            d = fm1_drum_step(s, s10)
+            want_on = (f0["on"] & ~1) | (0 if on0 else 1)
+            (s.ok if d["on"] == want_on and d["lvl"][SEQ_KICK] == 2 and d["rat"][SEQ_KICK] == 2 else s.fail)(
+                f"⑩b FM1 DRUMSTEP {s10 + 1} == 对话框的三下（on=0x{d['on']:04X} 期望 0x{want_on:04X} lvl={d['lvl'][SEQ_KICK]} rat={d['rat'][SEQ_KICK]}）")
+            # 还原鼓步：ON 翻回、LVL / RAT 回原档（⑦ 收口还会按捕获整体核对）
+            if (d["on"] & 1) != on0:
+                sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit={on0} mask=0x[0-9A-F]{{4}}",
+                       "⑩b KICK ON 翻回", f"STEP {s10 + 1} KICK {'ON' if on0 else 'OFF'}")
+            sd_tap(s, sd_drum_xy("lvl", SEQ_KICK, f0["lvl"][SEQ_KICK]), rf"drum lvl step={s10 + 1} lane={SEQ_KICK + 1} value={f0['lvl'][SEQ_KICK]}",
+                   "⑩b KICK LVL 回原档", f"STEP {s10 + 1} KICK {SEQ_LVL_NAME[f0['lvl'][SEQ_KICK]]}")
+            sd_tap(s, sd_drum_xy("rat", SEQ_KICK, f0["rat"][SEQ_KICK]), rf"drum rat step={s10 + 1} lane={SEQ_KICK + 1} value={f0['rat'][SEQ_KICK]}",
+                   "⑩b KICK RAT 回原档", f"STEP {s10 + 1} KICK RAT x{f0['rat'][SEQ_KICK] + 1}")
+            s.cmd("UI STEPDLG close")
+            s.expect(r"^UI STEPDLG closed", "⑩b UI STEPDLG close")
+            settled10("⑩b")
+            f1 = fm1_drum_step(s, s10)
+            (s.ok if f1 == f0 else s.fail)(
+                "⑩b 鼓步按对话框翻回原值（FM1 DRUMSTEP == 写前）" + ("" if f1 == f0 else f"：{f1} ≠ {f0}"))
+            # T0 还原：64 步（fm1_restore_synth）+ micro / fill / 锁（fm1_restore_extras），与写前捕获逐项比对
+            if sync_live(s)["sel"] != 0:
+                sync_device_select(s, 0)
+                seq_wait_steps(s, 0, "⑩b")
+            bad = fm1_restore_synth(s, 0, cap["dump"][0], "⑩b")
+            (s.ok if not bad else s.fail)("⑩b FM-1 T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+            bad = fm1_restore_extras(s, 0, cap["dump"][0], "⑩b")
+            (s.ok if not bad else s.fail)("⑩b FM-1 T0 micro / fill / 锁 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+            st10b = seq_stats(s)
+            (s.ok if st10b["fail"] - fail10 == 0 and st10b["timed_out"] - to10 == 0 else s.fail)(
+                f"⑩ 全段无新增回执失败 / 超时（results_fail +{st10b['fail'] - fail10}、timed_out +{st10b['timed_out'] - to10}）")
     except InjectError as e:
         s.fail(f"场景中断：{e}")
     finally:

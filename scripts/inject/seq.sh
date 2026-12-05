@@ -24,6 +24,12 @@
 #   ⑤ 拒绝：`SEQ APPLY STEPEDIT … SPAN`（执行端未映射）⇒ applied=0、不入队、Sound 提示行 `NOT AVAILABLE IN COMPANION`
 #   ⑨ COMPANION 卷帘（FM-1 选合成轨 0；真值 `FM1 TRACKSTEP` + `SYNC STEPS`）：Now 下同一串手势、±12、Store 只进草稿 ⇒ SEND ⇒
 #      设备 == 草稿、载荷池被占满（`SYNC HOLD` + 256 条别轨步写）时手势整组被拒（`roll-rejected`）⇒ FLUSH；T0 按捕获还原
+#   ⑩ 步编辑对话框（5D-1b Task 8；Sloop Go 的 StepEditor / DrumStepEditor）：⑩a LOCAL 合成轨 0——第二行 `STEP n` 打开光标步 ⇒
+#      LENGTH / ACCENT·SLIDE / 屏上钢琴 C3..B4 / NUDGE·FILL / `+ LOCK` ⇒ 锁选择器（截屏 `stepdlg-lockpick`）⇒ 加锁·删锁 ⇒
+#      REST·TIE ⇒ 截屏 `stepdlg-synth` + 像素探针 ⇒ 键盘 ←/→ / 空格被吞 / esc ⇒ 实体琴键 = 切换音高（不发 NOTE_ON）⇒ 鼓轨的
+#      鼓步对话框 ON·LVL·RAT（`SEQ DSTEP`，截屏 `stepdlg-drum`）；⑩b COMPANION（FM-1 选 T0）——CLEAR 后同一串编辑即时下发
+#      （`FM1 TRACKSTEP` / `SYNC MICRO`·`FILL`·`LOCKS`）、console 预置锁表到 24 条 ⇒ `LOCK TABLE FULL`、鼓步对话框
+#      （`FM1 DRUMSTEP`），收尾 T0 步 + micro / fill / 锁按写前捕获还原
 #   ⑥ 截屏：seq default / drum-grid / store-draft / dialog / sound-rejected + 像素探针
 #   ⑦ 还原：FM-1 鼓轨经执行端 `fm1_restore_steps` 逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、Now/Late 回 Now；
 #      本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；选中轨 / 页 /
