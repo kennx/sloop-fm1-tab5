@@ -15959,8 +15959,8 @@ def run_step_edit(s: Session) -> None:
         s.ok(f"⓪ 场景级队列计数基线：{st['stats0']}（⑧ 收口核对）")
         proj_snapshot_open(s, "step_edit.local", 3, "⓪")
 
-        def fit_tap(tag: str) -> None:
-            xy = seq_bar_xy(False, SEQ_FIT)
+        def fit_tap(tag: str, late: bool = False) -> None:
+            xy = seq_bar_xy(late, SEQ_FIT)   # Store（Late）下 SEND 芯片占位，其后的按钮右移一格
             seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> SEQ fit hint="FIT"', f"{tag} TAP FIT")
             time.sleep(UI_TICK_S * 3)
 
@@ -16504,13 +16504,24 @@ def run_step_edit(s: Session) -> None:
                 (s.ok if enq() - base == 64 and dev(13)["n"] == 1 and dev(13)["note"][0] == p0 else s.fail)(
                     f"⑥c 直接 SEND ⇒ 64 条、设备 == 草稿（enqueued +{enq() - base}；FM1 TRACKSTEP 14 n={dev(13)['n']}）")
                 base = enq()
-                # 轨 1 也放一份 Late 草稿（console 的 STEPWRITE 在 Late 下同样只进草稿）：DISCARD 轨 0 之后轨 1 的必须还在——
-                # 这样才分得清「只丢这一轨」与「丢弃全部」
-                seq_apply(s, "STEPWRITE 1 0 1 60 0 0 0 0 0 100", "⑥c DISCARD 用例：轨 1 也放一份 Late 草稿")
+                # 轨 1 也放一份 Late 草稿：DISCARD 轨 0 之后轨 1 的必须还在——这样才分得清「只丢这一轨」与「丢弃全部」。
+                # 草稿第一次写入时从**设备选中轨**的步数据区播种（fm1_draft.c 的 seed()：步数据区不是该轨的 ⇒ 拒绝、
+                # 执行端回 applied=0）⇒ 先让轨 1 成为设备选中轨、等步数据区装载，再发 console STEPWRITE（Late 下只进草稿）
+                sync_device_select(s, 1)
+                seq_wait_steps(s, 1, "⑥c 轨 1 的草稿")
+                seq_apply(s, "STEPWRITE 1 0 1 60 0 0 0 0 0 100", "⑥c DISCARD 用例：轨 1 也放一份 Late 草稿（设备选中轨 1）")
+                time.sleep(UI_TICK_S * 3)
                 dr = sync_draft(s)
                 (s.ok if dr["late"] == 1 and dr["mask"] == 0x02 else s.fail)(f"⑥c 轨 1 的草稿在位图里（T0 还没有）：{dr}")
                 (s.ok if fm1_trackstep(s, 1, 0) == cap["dump"][1]["steps"][0] else s.fail)(
                     "⑥c 轨 1 的草稿没下发（FM1 TRACKSTEP 1 1 == 写前捕获）")
+                sync_device_select(s, 0)
+                seq_wait_steps(s, 0, "⑥c 回轨 0")
+                s.cmd("UI seq")
+                s.expect(r"UI page=seq \(20\)", "⑥c UI seq（回设备选中轨 0）")
+                fit_tap("⑥c 回轨 0", late=True)
+                R = roll_fit_expect([(3, 1, p1), (9, 1, p0), (12, 1, p1), (13, 1, p0)], dlen,
+                                    "⑥c 回轨 0 后的卷帘几何 == 设备上四个音的 FIT 镜像（轨 0 此刻无草稿）")
                 redraft(15, p0, "⑥c DISCARD 用例")
                 dr = sync_draft(s)
                 (s.ok if dr["mask"] == 0x03 else s.fail)(f"⑥c 两条轨都有草稿：{dr}")
