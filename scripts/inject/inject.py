@@ -13690,6 +13690,9 @@ def roll_cycle_tool(s: Session, tool: int, key: str, table: tuple, fmt, label: s
         hint = {"new_len": f"NEW NOTE LEN {nxt}",
                 "quant": "QUANT OFF" if nxt == 0 else f"QUANT {nxt}: TAP AGAIN TO APPLY"}[key]
         seq_tool_tap(s, tool, fmt(nxt), hint, f"{label}：{cur} → {nxt}")
+        if key == "quant" and nxt != 0:
+            # 调用方须在空轨归一：同档第二下只是 0 MOVED 的确认，第三下才继续循环
+            seq_tool_tap(s, tool, fmt(nxt), f"QUANT {nxt}", f"{label}：Q {nxt} 空轨确认（不挪音）")
         last = hint
     raise InjectError(f"{label}：循环一周没回到 {table[0]}")
 
@@ -14270,7 +14273,9 @@ def run_seq(s: Session) -> None:
             tool_tap(SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"⑧a ♪ 循环 ⇒ 新音长 {v}")
         for q in (2, 4, 8, 16, 0):
             h = "QUANT OFF" if q == 0 else f"QUANT {q}: TAP AGAIN TO APPLY"
-            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", h, f"⑧a Q 循环 ⇒ {q}（只换标签，施加留 6b）")
+            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", h, f"⑧a Q 循环 ⇒ {q}（换标签）")
+            if q != 0:
+                tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", f"QUANT {q}", f"⑧a Q {q} 同档空轨确认（0 MOVED）")
         tool_tap(SEQ_TIE, "SEQ tool tie on", "TIE LINES ON", "⑧a TIE 开")
         roll_expect("⑧a UI ROLL：♪ 4 / Q 0 / TIE 1", new_len=4, quant=0, tie=1)
         op_tap(2, 60, 3, "add", "STEP 3 C4 ADD", "⑧a 点空格 ⇒ 加音（♪ = 4）")
@@ -14583,6 +14588,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑧h-4 预览：音符画在落点 (16,60)、80% 亮度", *roll_cell_xy(R2, 16, 60), C_DIM, tol=16)
         s.probe(img, "⑧h-4 预览：原位 (14,62) 不再画音符（行底）", *roll_cell_xy(R2, 14, 62), C_PANEL, tol=12)
         # Review Focus #2（LOCAL）：latch 预览尚在就换轨 ⇒ update 作废手势与选择；新轨第一次点按正常写自己的步
+        R_latched = R
         select_track(s, 1)
         pattern_clear(s, 1, "⑧h-4 换轨测试：清 LOCAL 轨 1（工程快照收口还原）")
         s.cmd("UI seq")
@@ -14599,6 +14605,7 @@ def run_seq(s: Session) -> None:
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑧h-4 回轨 0")
         time.sleep(UI_TICK_S * 3)
+        ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑧h-4 回轨 0 后恢复 latch 前的视口")
         R = ui_roll(s)
         notes_is("SEQ NOTES n=1 (13,6,62)", "⑧h-4 换轨往返未提交 latch 预览")
         # ⑧h-5 长按空格 ⇒ 框选立即起手（矩形与音条相交即选）；latch 的框选截屏后再做一次真框选 ⇒ DEL
