@@ -2375,7 +2375,7 @@ void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane)
     }
 }
 
-/* ENTER：鼓轨 = 切换光标格的 lane 位；合成轨非选择态 = 在光标处 toggle(步, 音高, ♪)，选择态 = 切换光标音的选择位。 */
+/* ENTER：鼓轨 = 切换光标格的 lane 位；合成轨非选择态 = 在光标处 toggle(步, 音高, ♪)，选择态 = no-op + 提示。 */
 void sloop_ui_seq_cursor_toggle(void)
 {
     if (!sloop_ui_seq_page_active()) return;
