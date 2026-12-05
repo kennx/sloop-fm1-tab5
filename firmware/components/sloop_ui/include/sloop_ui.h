@@ -594,6 +594,7 @@ void sloop_ui_seq_dialog_cancel(void);        /* esc = CANCEL（留在 Store）*
 #define SLOOP_SEQ_STEP_CURSOR 0xFFu /* sloop_ui_seq_step_dialog_open 的 step：页内光标步（`STEP n` 按钮同值）*/
 bool sloop_ui_seq_step_dialog_open(uint8_t step);
 bool sloop_ui_seq_step_dialog_active(void); /* 步对话框（合成 / 鼓）或其上的锁选择器开着 */
+bool sloop_ui_seq_step_synth_active(void);  /* 仅合成步对话框本身（不含鼓步 / 锁选择器） */
 /* 实体琴键（input.c 的模态闸之前分流；仅合成步对话框、锁选择器没开时）：在该步 toggle(音高, 长度 1)，
  * 不发 NOTE_ON / NOTE_OFF（键松开是空操作）。同一状态层命令路径（一条 CMD_STEP_WRITE），结果进提示邮箱。 */
 void sloop_ui_seq_step_note_toggle(uint8_t pitch);

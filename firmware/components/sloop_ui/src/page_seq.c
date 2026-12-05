@@ -2425,6 +2425,11 @@ bool sloop_ui_seq_step_dialog_active(void)
     return sloop_ui_seq_page_active() && s_dialog >= SEQ_DLG_STEP_SYNTH;
 }
 
+bool sloop_ui_seq_step_synth_active(void)
+{
+    return sloop_ui_seq_page_active() && s_dialog == SEQ_DLG_STEP_SYNTH;
+}
+
 bool sloop_ui_seq_step_dialog_open(uint8_t step)
 {
     const uint8_t track = sloop_ui_selected_track();
