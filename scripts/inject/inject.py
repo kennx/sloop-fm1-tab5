@@ -15247,6 +15247,7 @@ def run_seq(s: Session) -> None:
         # 锁：`+ LOCK` ⇒ 锁选择器（截屏）⇒ 选 P_ATK（列表按 id 升序：TP 0..16 ⇒ 条目下标 = id）⇒ 锁值 = 该轨当前参数
         sd_tap(s, sd_rect_xy(SD_LOCK_ADD), rf"lock add step={s10 + 1} items=\d+", "⑩a `+ LOCK` ⇒ 锁选择器")
         ui_stepdlg(s, "lock_pick", s10, "⑩a UI STEPDLG = lock_pick")
+        time.sleep(UI_TICK_S * 4)  # 等一拍：对话框的重画在 update 之后（TAP 返回时帧还是旧的）
         img = s.capture("stepdlg-lockpick")
         s.probe(img, "⑩a 锁选择器：标题行右侧的说明是面板底", SD_PICK_X0 + 600, SD_PICK_Y0 + SEQ_TAB_Y + 20, C_PANEL)
         s.probe(img, "⑩a 锁选择器：第一条（LVL）是次级按钮底", SD_PICK_X0 + 24, SD_PICK_Y0 + SEQ_TAB_Y + 56, C_PANEL_HI)
@@ -15271,6 +15272,7 @@ def run_seq(s: Session) -> None:
         notes_expect(r"n=1 \(4,1,60\)", "⑩a SEQ NOTES == {60}（TIE 步成了起音步）")
         (s.ok if es(s10)["flags"] == 0 else s.fail)("⑩a TIE 步上加音 = 新起音步，重音位不带过来（flags 0）")
         sd_tap(s, sd_rect_xy(SD_ACCENT), rf"accent step={s10 + 1} flags=1", "⑩a 截屏前再开 ACCENT", "ACCENT ON")
+        time.sleep(UI_TICK_S * 4)
         img = s.capture("stepdlg-synth")
         s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（上沿内 4px，避开圆角与字）",
                 SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 4, C_YELLOW)
@@ -15350,6 +15352,7 @@ def run_seq(s: Session) -> None:
                "⑩a 未开 lane（HAT）的 LVL = 禁用态", f"STEP {s10 + 1} KICK RAT x3")
         d = seq_dstep(s, s10)
         (s.ok if d["on"] == 1 else s.fail)("⑩a 禁用态的 LVL 不开 lane（SEQ DSTEP on 仍 0x0001）")
+        time.sleep(UI_TICK_S * 4)
         img = s.capture("stepdlg-drum")
         s.probe(img, "⑩a 鼓步对话框：KICK 行的 ON 选中 = 强调色（上沿内 4px）", sd_drum_xy("on", SEQ_KICK)[0],
                 sd_drum_xy("on", SEQ_KICK)[1] - 8, C_YELLOW)
