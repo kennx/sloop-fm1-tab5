@@ -57,3 +57,15 @@ bash scripts/build.sh && bash scripts/flash.sh
 bash scripts/inject/synth.sh         # exit 0
 bash scripts/inject/seq.sh           # KEY 回显格式回归，exit 0
 ```
+
+## 步编辑对话框（Task 8；未完成设备门禁）
+
+来源：`bash scripts/inject/seq.sh` 的 ⑩a 段（运行 `inject-seq-20261205-205932.log`，到锁选择器截屏为止的 ⑩a 断言全部 PASS，
+随后因脚本读 `PARAM 1` 的回显形态写错而中断——已修，见提交 `test(scripts): ⑩a 的只读 PARAM 回显没有 applied 字段`）。
+**`stepdlg-synth` / `stepdlg-drum` 两帧尚未在场景里产出**（中断点在它们之前）；三次运行里只有这一次走到 ⑩，
+另两次分别停在脚本缺陷（`SEQ_TOOL_W` 缺第 8 项）与 ⑨ 段的 FM-1 请求超时（同一 boot 第三次运行）。⇒ **⑩b（COMPANION）
+与 ⑩a 的后半段在设备上尚未验证**，`seq.sh` ×2 未通过。
+
+| 文件 | 应看到 | 目检要点 |
+|---|---|---|
+| `inject-seq-20261205-205932-stepdlg-lockpick.png` | 合成步对话框（步 5：`STEP 5` 标题、LENGTH 1、ACCENT 选中、NUDGE 0、FILL ALWAYS、钢琴 C3..B4）之上盖着锁选择器卡片：`LOCK PARAM` 标题、右对齐说明、3 列 × 14 行的「参数名 值」，ATK 一行强调色（该步已锁） | 卡片落在视口内（上下各留 30）、底下的整页压暗、控制条第二行右侧的提示仍可读、选择器不超出合成卡片 |
