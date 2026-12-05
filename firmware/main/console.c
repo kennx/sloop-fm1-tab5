@@ -25,7 +25,7 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <play|mixer|seq|transport|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`））；CLICK <x> <y> 走 LVGL 真实点击路径；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <play|mixer|seq|transport|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
@@ -2388,6 +2388,28 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    if (argc == 4 && strcasecmp(argv[1], "scroll") == 0) {
+        /* UI SCROLL x y：Sequencer 页的滚动容器滚到内容坐标 (x, y)（5D-1b Task 4；合成轨卷帘两轴，鼓轨只横滚 ⇒
+         * y 恒 0；越界由 LVGL 钳位）。回显只有参数，落点用 `TAP` 的卷帘命中回显 / 截屏断言。 */
+        uint32_t x = 0, y = 0;
+        if (!eng_uint(argv[2], 8191, &x) || !eng_uint(argv[3], 8191, &y)) {
+            printf("用法: UI SCROLL <x=0..8191> <y=0..8191>（Sequencer 页滚动容器的内容坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_test_scroll((int32_t)x, (int32_t)y);
+        if (ret == ESP_OK) {
+            printf("UI SCROLL %u %u ok\n", (unsigned)x, (unsigned)y);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_NOT_ALLOWED) {
+            printf("UI ERR page %u\n", (unsigned)sloop_ui_current_page());
+        } else {
+            printf("UI ERR not_started\n");
+        }
+        return 1;
+    }
     if ((argc == 2 || argc == 4) && strcasecmp(argv[1], "window") == 0) {
         if (argc == 2) {
             step_window_t w;
@@ -2780,7 +2802,8 @@ static int ui_command(int argc, char **argv)
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
            "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold]] | "
-           "UI LPRESS <x> <y> [ms] | UI TAB <group> | UI SUB <index=0..4> | "
+           "UI LPRESS <x> <y> [ms] | UI SCROLL <x> <y>（Sequencer 页滚动容器） | "
+           "UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
            "LANE: Sequencer 页选中的鼓 lane（0..15，页内局部态）；无参打印当前值\n"
@@ -3422,6 +3445,16 @@ static int tap_command(int argc, char **argv)
         printf("\n");
         break;
     }
+    case SLOOP_TAP_SEQ_ROLL:
+        /* SEQUENCER 页合成轨卷帘的空格 / 音符（5D-1b Task 4）：step 回显 1 起（音符 = 起点步）、note = MIDI 音高、
+         * hit=note|empty、edge = −1 左缘把手区 / +1 右缘 / 0 音身；只回显，不写步 */
+        printf("TAP %ld,%ld page=%u -> SEQ roll step=%u note=%u hit=%s edge=%d\n", x, y, page,
+               (unsigned)r.b + 1u, (unsigned)r.a, r.v ? "note" : "empty", (int)r.d);
+        break;
+    case SLOOP_TAP_SEQ_KEYS:
+        /* SEQUENCER 页卷帘的粘性键列：note = 该行音高（落页内音高光标，不写步） */
+        printf("TAP %ld,%ld page=%u -> SEQ keys note=%u\n", x, y, page, (unsigned)r.a);
+        break;
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
         break;
@@ -4388,6 +4421,23 @@ static int seq_apply_command(int argc, char **argv)
 static int seq_command(int argc, char **argv)
 {
     if (argc >= 3 && strcasecmp(argv[1], "APPLY") == 0) return seq_apply_command(argc, argv);
+    if (argc == 2 && strcasecmp(argv[1], "NOTES") == 0) {
+        /* SEQ NOTES：选中**合成轨**的卷帘音符表（5D-1b Task 4）——view 步读口 + seq_notes_decode，与 Sequencer 页
+         * 绘制同一模型：`SEQ NOTES n=<k> (start,len,pitch) …`（start 0 起、len 步数、MIDI 音高，按步序 / 槽序）。
+         * 鼓轨或步数据不可读 ⇒ unavailable（只读诊断，不写任何状态）。 */
+        static EXT_RAM_BSS_ATTR sloop_ui_note_t notes[SLOOP_UI_NOTE_MAX]; /* 768B：静态在 PSRAM，不占 REPL 栈 */
+        const int n = sloop_ui_seq_notes(notes, SLOOP_UI_NOTE_MAX);
+        if (n < 0) {
+            printf("SEQ NOTES unavailable\n");
+            return 1;
+        }
+        printf("SEQ NOTES n=%d", n);
+        for (int i = 0; i < n && i < SLOOP_UI_NOTE_MAX; i++) {
+            printf(" (%u,%u,%u)", (unsigned)notes[i].start, (unsigned)notes[i].len, (unsigned)notes[i].pitch);
+        }
+        printf("\n");
+        return 0;
+    }
     if (argc >= 2 && strcasecmp(argv[1], "DSTEP") == 0) {
         uint32_t step;
         if (argc == 2) {
@@ -4697,7 +4747,7 @@ static int seq_command(int argc, char **argv)
     }
     printf("用法: SEQ APPLY <TOGGLE|ERASE|STEPEDIT|DSTEP|MICRO|FILL|LOCK|LOCKDEL|LOCKFOCUS|FILLSTEP|MODE|SEND|PLAY|STOP|"
            "PLAYBUTTON|STEPWRITE> …（经状态层；详见 SEQ APPLY） | "
-           "SEQ DSTEP [step=0..63] | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
+           "SEQ DSTEP [step=0..63] | SEQ NOTES（选中合成轨的卷帘音符表） | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
            "SEQ FILL <track=0..3> <step=0..63> <v=0..3> | SEQ LOCK LIST <track=0..3> | "
            "SEQ LOCK SET <track> <step> <param=0..%u> <value> | "
            "SEQ LOCK DEL <track> <step> <param=0..%u；%u=整步清除> | "
