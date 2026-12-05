@@ -57,6 +57,7 @@
  * 时网格画提示行、格不画。
  */
 #include "page_seq.h"
+#include "page_seq_roll.h"
 
 #include <esp_attr.h>
 #include <stdio.h>
@@ -70,13 +71,8 @@
 #include "theme.h"
 #include "view.h"
 
-/* ---- 布局宏（绘制与命中判定 seq_hit 共用这一组；页面区相对坐标） ---- */
-#define SEQ_W UI_W
-#define SEQ_H (UI_H - UI_TAB_BAR_H)
-
+/* ---- 布局宏（网格 / 卷帘的视口、表头、格宽在 page_seq_roll.h；这里只剩控制条；页面区相对坐标） ---- */
 /* 控制条 */
-#define SEQ_BAR_H 108            /* 两行 */
-#define SEQ_BAR_ROW1_H 68        /* 第一行（按钮 / 状态行）；第二行 = 工具行占位 */
 #define SEQ_BAR_PAD 16
 #define SEQ_BAR_BTN_Y 18
 #define SEQ_BAR_BTN_H 32
@@ -107,38 +103,11 @@
 #define SEQ_DLG_BTN_X(i) \
     (SEQ_DLG_X + (SEQ_DLG_W - (3 * SEQ_DLG_BTN_W + 2 * SEQ_DLG_BTN_GAP)) / 2 + (i) * (SEQ_DLG_BTN_W + SEQ_DLG_BTN_GAP))
 
-/* 网格视口：滚动容器横跨整页 (0, VIEW_Y, SEQ_W, VIEW_H)；键列 / lane 名列占它最左 SEQ_LANE_W——内容列的
- * 页面区 x = SEQ_VIEW_X + col×格宽 − scroll_x（绘制与命中同一算式） */
-#define SEQ_LANE_W 64
-#define SEQ_VIEW_Y SEQ_BAR_H
-#define SEQ_VIEW_H (SEQ_H - SEQ_VIEW_Y)
-#define SEQ_VIEW_X SEQ_LANE_W
-#define SEQ_VIEW_W (SEQ_W - SEQ_LANE_W)
-
-/* 网格内容（滚动容器的子对象；网格对象宽 = max(SEQ_LANE_W + 列数×格宽, SEQ_W)，高见表头 / 行） */
-#define SEQ_HDR_H 26
-#define SEQ_FIT_STEPS 16 /* Fit：一屏 16 步 */
-#define SEQ_CW_MIN 4
-#define SEQ_CW_MAX 64
-#define SEQ_CW_FIT ((SEQ_W - SEQ_LANE_W) / SEQ_FIT_STEPS)
 #define SEQ_ROWS SLOOP_UI_LANES
 #define SEQ_ROW_H ((SEQ_VIEW_H - SEQ_HDR_H) / SEQ_ROWS) /* 鼓轨：32 */
 #define SEQ_CELL_INSET 1
 #define SEQ_CELL_RADIUS 4
 #define SEQ_CELL_PAD 4 /* ratchet 线与格上下缘的距离 */
-
-/* 钢琴卷帘（合成轨）：128 行、音高 127 在顶。行高档表 k_roll_rh 由 FIT 选（不超过 (VIEW_H−HDR)/span 的最大档，
- * 至少 8）；音符条 = len×cw−3 × rh−4（圆角与把手只在 rh ≥ 12）*/
-#define SEQ_ROLL_ROWS 128
-#define SEQ_ROLL_MAX_PITCH 127
-#define SEQ_ROLL_BODY_H (SEQ_VIEW_H - SEQ_HDR_H)
-#define SEQ_ROLL_RH_DEFAULT 16  /* FIT 之前的起始档（页内局部态，首拍合成轨即 FIT）*/
-#define SEQ_ROLL_H(rh) (SEQ_HDR_H + SEQ_ROLL_ROWS * (rh))
-#define SEQ_ROLL_RADIUS 4
-#define SEQ_ROLL_GRIP_MIN_RH 12
-#define SEQ_ROLL_LABEL_MIN_RH 16 /* C 行音名要放得下 14pt 字 */
-#define SEQ_EDGE_ZONE_MAX 24     /* 音符两端把手区 = min(0.4×格宽, 24) */
-static const uint8_t k_roll_rh[] = {8, 12, 16, 22, 32, 44};
 
 #define SEQ_FONT_BAR (&lv_font_montserrat_16)
 #define SEQ_FONT_GRID (&lv_font_montserrat_14)
@@ -193,10 +162,6 @@ static EXT_RAM_BSS_ATTR int32_t s_grid_h;     /* 网格对象当前的高（卷�
 static EXT_RAM_BSS_ATTR char s_track_shown[SEQ_TEXT_LEN];
 static EXT_RAM_BSS_ATTR char s_voice_shown[SEQ_TEXT_LEN];
 static EXT_RAM_BSS_ATTR char s_status_shown[SEQ_TEXT_LEN];
-/* 卷帘：音符表（update 在步数据变化时解码；绘制与 seq_hit 共用）+ 行高（FIT 选档，页内局部态；0 = 未定，
- * build 取默认档）*/
-static EXT_RAM_BSS_ATTR seq_notes_t s_notes;
-static EXT_RAM_BSS_ATTR uint8_t s_rh;
 /* 页内选中（键盘光标；点表头 / 点格 / 点 lane 名也落在这里）：输入任务写、LVGL 任务读，字节写 */
 static EXT_RAM_BSS_ATTR uint8_t s_sel_step, s_sel_lane;
 static EXT_RAM_BSS_ATTR uint8_t s_pitch_cursor; /* 卷帘键列的点选音高：本任务只写，由后续任务读取（加 getter、接键盘光标）*/
@@ -213,14 +178,8 @@ static portMUX_TYPE s_hint_mux = portMUX_INITIALIZER_UNLOCKED;
 static EXT_RAM_BSS_ATTR seq_hint_t s_hint_shown;
 static EXT_RAM_BSS_ATTR uint32_t s_hint_tick;
 
-static inline int32_t seq_fit_cw(void)
-{
-    return SEQ_CW_FIT > SEQ_CW_MAX ? SEQ_CW_MAX : (SEQ_CW_FIT < SEQ_CW_MIN ? SEQ_CW_MIN : SEQ_CW_FIT);
-}
-/* 格矩形（绘制 / 命中反算 / 光标描边同一组算式）：origin = 网格对象的左上角 */
-static inline int32_t seq_col_x(int32_t origin, int32_t col) { return origin + col * seq_fit_cw(); }
+/* 鼓格的格矩形与 2 bit 打包字段（lane 在字节 lane/4 的位 2(lane%4)..+1）；卷帘的 seq_fit_cw / seq_col_x 在 page_seq_roll.h */
 static inline int32_t seq_row_y(int32_t origin, int32_t lane) { return origin + SEQ_HDR_H + lane * SEQ_ROW_H; }
-/* 2 bit 打包字段（lane 在字节 lane/4 的位 2(lane%4)..+1） */
 static inline uint8_t seq_get2(const uint8_t *packed, uint8_t lane)
 {
     return (uint8_t)((packed[lane / 4u] >> (2u * (lane % 4u))) & 3u);
@@ -312,15 +271,32 @@ static seq_hit_t seq_hit(int32_t x, int32_t y)
     }
     const int32_t body = y - (SEQ_VIEW_Y + SEQ_HDR_H);
     /* 卷帘的命中要行高与音符表：首拍渲染（s_key）之前按鼓轨的规则走 */
-    const bool roll = s_scroll != NULL && !s_key.drum && s_key.valid && s_rh >= k_roll_rh[0];
-    if (x < SEQ_VIEW_X) {
-        if (roll) {
-            const int32_t row = (body + lv_obj_get_scroll_y(s_scroll)) / s_rh;
-            if (body >= 0 && row < SEQ_ROLL_ROWS) {
-                h.kind = SEQ_HIT_KEYS;
-                h.pitch = (uint8_t)(SEQ_ROLL_MAX_PITCH - row);
+    const bool roll = s_scroll != NULL && !s_key.drum && s_key.valid && page_seq_roll_ready();
+    if (roll) { /* 合成轨：键列 / 音符 / 空格都由卷帘判定（表头除外）*/
+        if (y >= SEQ_VIEW_Y && y < SEQ_VIEW_Y + SEQ_HDR_H && x >= SEQ_VIEW_X) {
+            const int32_t col = (x - SEQ_VIEW_X + lv_obj_get_scroll_x(s_scroll)) / seq_fit_cw();
+            if (col >= 0 && col < s_cols_shown) {
+                h.kind = SEQ_HIT_HEADER;
+                h.step = (uint8_t)col;
             }
-        } else if (s_key.drum && body >= 0 && body < (int32_t)SEQ_ROWS * SEQ_ROW_H) {
+            return h;
+        }
+        seq_roll_hit_t r;
+        switch (page_seq_roll_hit(x, y, s_cols_shown, &r)) {
+        case SEQ_ROLL_HIT_KEYS: h.kind = SEQ_HIT_KEYS; h.pitch = r.pitch; break;
+        case SEQ_ROLL_HIT_NOTE:
+            h.kind = SEQ_HIT_NOTE;
+            h.step = r.step;
+            h.pitch = r.pitch;
+            h.edge = r.edge;
+            break;
+        case SEQ_ROLL_HIT_CELL: h.kind = SEQ_HIT_CELL; h.step = r.step; h.pitch = r.pitch; break;
+        default: break;
+        }
+        return h;
+    }
+    if (x < SEQ_VIEW_X) {
+        if (s_key.drum && body >= 0 && body < (int32_t)SEQ_ROWS * SEQ_ROW_H) {
             h.kind = SEQ_HIT_LANE;
             h.lane = (uint8_t)(body / SEQ_ROW_H);
         }
@@ -333,24 +309,6 @@ static seq_hit_t seq_hit(int32_t x, int32_t y)
     h.step = (uint8_t)col;
     if (y < SEQ_VIEW_Y + SEQ_HDR_H) {
         h.kind = SEQ_HIT_HEADER;
-        return h;
-    }
-    if (roll) {
-        const int32_t row = (body + lv_obj_get_scroll_y(s_scroll)) / s_rh;
-        if (row < 0 || row >= SEQ_ROLL_ROWS) return h;
-        h.pitch = (uint8_t)(SEQ_ROLL_MAX_PITCH - row);
-        const int32_t i = seq_notes_find(&s_notes, h.step, h.pitch);
-        h.kind = SEQ_HIT_CELL;
-        if (i >= 0) {
-            const seq_note_t *n = &s_notes.n[i];
-            const int32_t cw = seq_fit_cw();
-            const int32_t zone = cw * 4 / 10 > SEQ_EDGE_ZONE_MAX ? SEQ_EDGE_ZONE_MAX : cw * 4 / 10;
-            const int32_t left = SEQ_VIEW_X + (int32_t)n->start * cw; /* 音符两端（未滚的内容坐标）*/
-            const int32_t px = x + sx;                                 /* 按下点（同一坐标系）*/
-            h.kind = SEQ_HIT_NOTE;
-            h.step = n->start;
-            h.edge = n->len > 1 && px <= left + zone ? -1 : px >= left + (int32_t)n->len * cw - zone ? 1 : 0;
-        }
         return h;
     }
     if (s_key.drum && body >= 0 && body < (int32_t)SEQ_ROWS * SEQ_ROW_H) {
@@ -371,34 +329,6 @@ static int32_t bar_btn_x(uint8_t btn)
     return x;
 }
 
-static void draw_rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color,
-                      int32_t radius)
-{
-    lv_draw_rect_dsc_t dsc;
-    lv_draw_rect_dsc_init(&dsc);
-    dsc.base.layer = layer;
-    dsc.bg_color = lv_color_hex(color);
-    dsc.bg_opa = LV_OPA_COVER;
-    dsc.radius = radius;
-    lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
-    lv_draw_rect(layer, &dsc, &a);
-}
-
-/* 文案指向本文件的静态缓冲或字符串字面量（text_local = 0） */
-static void draw_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w,
-                      int32_t h, uint32_t color, lv_text_align_t align, const char *text)
-{
-    lv_draw_label_dsc_t dsc;
-    lv_draw_label_dsc_init(&dsc);
-    dsc.base.layer = layer;
-    dsc.font = font;
-    dsc.color = lv_color_hex(color);
-    dsc.align = align;
-    dsc.text = text;
-    lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
-    lv_draw_label(layer, &dsc, &a);
-}
-
 static void bar_draw(lv_event_t *e)
 {
     lv_layer_t *layer = lv_event_get_layer(e);
@@ -407,11 +337,11 @@ static void bar_draw(lv_event_t *e)
     const int32_t y = a.y1 + SEQ_BAR_BTN_Y;
 
     /* 轨色块 + 轨名 + 引擎·预置 / kit 名 */
-    draw_rect(layer, a.x1 + SEQ_BAR_PAD, y, SEQ_TRACK_SW, SEQ_BAR_BTN_H,
+    seq_draw_rect(layer, a.x1 + SEQ_BAR_PAD, y, SEQ_TRACK_SW, SEQ_BAR_BTN_H,
               ui_track_color(s_key.track), 3);
-    draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_TRACK_X, y, SEQ_TRACK_W, SEQ_BAR_BTN_H,
+    seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_TRACK_X, y, SEQ_TRACK_W, SEQ_BAR_BTN_H,
               ui_track_color(s_key.track), LV_TEXT_ALIGN_LEFT, s_track_shown);
-    draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_VOICE_X, y, SEQ_VOICE_W, SEQ_BAR_BTN_H, UI_TEXT,
+    seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_VOICE_X, y, SEQ_VOICE_W, SEQ_BAR_BTN_H, UI_TEXT,
               LV_TEXT_ALIGN_LEFT, s_voice_shown);
 
     /* 按钮：LIVE = 强调色底 + 背景色字（页签/模式按钮同一约定）；-12/+12 禁用态 = 页面底 + 次级字 */
@@ -420,19 +350,19 @@ static void bar_draw(lv_event_t *e)
         const bool selected = btn == SLOOP_SEQ_BTN_LIVE;
         const bool enabled = btn != SLOOP_SEQ_BTN_TR_DOWN && btn != SLOOP_SEQ_BTN_TR_UP;
         const int32_t x = a.x1 + bar_btn_x(btn);
-        draw_rect(layer, x, y, k_btn_w[btn], SEQ_BAR_BTN_H,
+        seq_draw_rect(layer, x, y, k_btn_w[btn], SEQ_BAR_BTN_H,
                   selected ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_BG, SEQ_BAR_RADIUS);
-        draw_text(layer, SEQ_FONT_BAR, x, y, k_btn_w[btn], SEQ_BAR_BTN_H,
+        seq_draw_text(layer, SEQ_FONT_BAR, x, y, k_btn_w[btn], SEQ_BAR_BTN_H,
                   selected ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER,
                   btn == SLOOP_SEQ_BTN_LIVE ? (s_key.late ? "STORE" : "LIVE") : k_btn_text[btn]);
     }
     /* 状态行：平时次级字；提示顶替时正常字，拒绝/失败用错误色 */
-    draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_STATUS_X, y, SEQ_STATUS_W, SEQ_BAR_BTN_H,
+    seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_STATUS_X, y, SEQ_STATUS_W, SEQ_BAR_BTN_H,
               s_key.hint == 2u ? UI_ERROR : s_key.hint == 1u ? UI_TEXT : UI_TEXT_DIM,
               LV_TEXT_ALIGN_RIGHT, s_status_shown);
     /* 第二行：工具行占位（面板底；按钮由后续任务接）+ 控制条底线 */
-    draw_rect(layer, a.x1, a.y1 + SEQ_BAR_ROW1_H, SEQ_W, SEQ_BAR_H - SEQ_BAR_ROW1_H, UI_PANEL, 0);
-    draw_rect(layer, a.x1, a.y1 + SEQ_BAR_H - 1, SEQ_W, 1, UI_PANEL_HI, 0);
+    seq_draw_rect(layer, a.x1, a.y1 + SEQ_BAR_ROW1_H, SEQ_W, SEQ_BAR_H - SEQ_BAR_ROW1_H, UI_PANEL, 0);
+    seq_draw_rect(layer, a.x1, a.y1 + SEQ_BAR_H - 1, SEQ_W, 1, UI_PANEL_HI, 0);
 }
 
 static void names_draw(lv_event_t *e)
@@ -443,7 +373,7 @@ static void names_draw(lv_event_t *e)
     lv_obj_get_coords(lv_event_get_target_obj(e), &a);
     for (uint32_t lane = 0; lane < SEQ_ROWS; lane++) {
         const int32_t y = seq_row_y(a.y1, (int32_t)lane);
-        draw_text(layer, SEQ_FONT_GRID, a.x1 + 6, y, SEQ_LANE_W - 8, SEQ_ROW_H, UI_TEXT_DIM,
+        seq_draw_text(layer, SEQ_FONT_GRID, a.x1 + 6, y, SEQ_LANE_W - 8, SEQ_ROW_H, UI_TEXT_DIM,
                   LV_TEXT_ALIGN_LEFT, sloop_ui_seq_lane_name((uint8_t)lane));
     }
 }
@@ -488,7 +418,7 @@ static void draw_cell(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_
     w -= 2 * SEQ_CELL_INSET;
     h -= 2 * SEQ_CELL_INSET;
     if (!on) {
-        draw_rect(layer, x, y, w, h, group_bg(col), SEQ_CELL_RADIUS);
+        seq_draw_rect(layer, x, y, w, h, group_bg(col), SEQ_CELL_RADIUS);
         return;
     }
     lv_draw_rect_dsc_t dsc;
@@ -500,24 +430,9 @@ static void draw_cell(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_
     lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
     lv_draw_rect(layer, &dsc, &a);
     for (uint32_t k = 1; k <= (rat & 3u); k++) {
-        draw_rect(layer, x + (int32_t)k * w / ((rat & 3u) + 1u), y + SEQ_CELL_PAD, 2,
+        seq_draw_rect(layer, x + (int32_t)k * w / ((rat & 3u) + 1u), y + SEQ_CELL_PAD, 2,
                   h - 2 * SEQ_CELL_PAD, UI_BG, 0);
     }
-}
-
-/* 格描边（画在格矩形内侧 2px；bg 透明） */
-static void draw_outline(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color)
-{
-    lv_draw_rect_dsc_t dsc;
-    lv_draw_rect_dsc_init(&dsc);
-    dsc.base.layer = layer;
-    dsc.bg_opa = LV_OPA_TRANSP;
-    dsc.radius = SEQ_CELL_RADIUS + 1;
-    dsc.border_color = lv_color_hex(color);
-    dsc.border_width = 2;
-    dsc.border_opa = LV_OPA_COVER;
-    lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
-    lv_draw_rect(layer, &dsc, &a);
 }
 
 /* ------------------------------------------------------------ 动作（触摸 / TAP / 键盘共用） --- */
@@ -902,7 +817,6 @@ static void seq_select_lane(uint8_t lane)
 /* ------------------------------------------------------------ 手势 --- */
 
 static void grid_draw(lv_event_t *e);
-static void roll_fit(bool valid, int32_t *sx, int32_t *sy);
 
 typedef enum { SEQ_G_NONE = 0, SEQ_G_LEVEL = 1, SEQ_G_PAINT = 2 } seq_gesture_t;
 /* 手势状态只在 LVGL 任务（网格事件回调）里读写 */
@@ -1070,27 +984,27 @@ static void seq_draw_dialog(lv_layer_t *layer, const lv_area_t *v)
     const int32_t y = v->y1 + (SEQ_VIEW_H - SEQ_DLG_H) / 2;
 
     for (int i = 0; i < 2; i++) { /* 2px 强调色边框 */
-        draw_rect(layer, x - 2 + i, y - 2 + i, SEQ_DLG_W + 4 - 2 * i, 2, UI_ACCENT, 0);
-        draw_rect(layer, x - 2 + i, y + SEQ_DLG_H + i, SEQ_DLG_W + 4 - 2 * i, 2, UI_ACCENT, 0);
-        draw_rect(layer, x - 2 + i, y - 2 + i, 2, SEQ_DLG_H + 4 - 2 * i, UI_ACCENT, 0);
-        draw_rect(layer, x + SEQ_DLG_W + i, y - 2 + i, 2, SEQ_DLG_H + 4 - 2 * i, UI_ACCENT, 0);
+        seq_draw_rect(layer, x - 2 + i, y - 2 + i, SEQ_DLG_W + 4 - 2 * i, 2, UI_ACCENT, 0);
+        seq_draw_rect(layer, x - 2 + i, y + SEQ_DLG_H + i, SEQ_DLG_W + 4 - 2 * i, 2, UI_ACCENT, 0);
+        seq_draw_rect(layer, x - 2 + i, y - 2 + i, 2, SEQ_DLG_H + 4 - 2 * i, UI_ACCENT, 0);
+        seq_draw_rect(layer, x + SEQ_DLG_W + i, y - 2 + i, 2, SEQ_DLG_H + 4 - 2 * i, UI_ACCENT, 0);
     }
-    draw_rect(layer, x, y, SEQ_DLG_W, SEQ_DLG_H, UI_PANEL, 8);
+    seq_draw_rect(layer, x, y, SEQ_DLG_W, SEQ_DLG_H, UI_PANEL, 8);
     if (s_dlg_kind == SEQ_DLG_KIND_RELOAD_SEND) {
         /* 标题 + 说明两行（几何不变：标题行让出一半给 14px 的说明）*/
-        draw_text(layer, SEQ_FONT_BAR, x, y + 14, SEQ_DLG_W, 24, UI_TEXT, LV_TEXT_ALIGN_CENTER,
+        seq_draw_text(layer, SEQ_FONT_BAR, x, y + 14, SEQ_DLG_W, 24, UI_TEXT, LV_TEXT_ALIGN_CENTER,
                   "DEVICE RELOADED SINCE THE DRAFT");
-        draw_text(layer, SEQ_FONT_GRID, x, y + 40, SEQ_DLG_W, 26, UI_TEXT, LV_TEXT_ALIGN_CENTER,
+        seq_draw_text(layer, SEQ_FONT_GRID, x, y + 40, SEQ_DLG_W, 26, UI_TEXT, LV_TEXT_ALIGN_CENTER,
                   s_dlg_track < APP_STATE_TRACKS ? "SEND OVERWRITES THE RELOADED PATTERN" : "SEND ALL OVERWRITES THE RELOADED PATTERNS");
     } else {
-        draw_text(layer, SEQ_FONT_BAR, x, y + 16, SEQ_DLG_W, 32, UI_TEXT, LV_TEXT_ALIGN_CENTER, "UNSENT STORE DRAFTS");
+        seq_draw_text(layer, SEQ_FONT_BAR, x, y + 16, SEQ_DLG_W, 32, UI_TEXT, LV_TEXT_ALIGN_CENTER, "UNSENT STORE DRAFTS");
     }
     for (int i = 0; i < 3; i++) {
         const bool focus = s_key.dialog == (uint8_t)(i + 1);
         const int32_t bx = v->x1 + SEQ_DLG_BTN_X(i);
         const int32_t by = v->y1 + (SEQ_DLG_BTN_Y - SEQ_VIEW_Y);
-        draw_rect(layer, bx, by, SEQ_DLG_BTN_W, SEQ_DLG_BTN_H, focus ? UI_ACCENT : UI_PANEL_HI, SEQ_BAR_RADIUS);
-        draw_text(layer, SEQ_FONT_BAR, bx, by, SEQ_DLG_BTN_W, SEQ_DLG_BTN_H, focus ? UI_BG : UI_TEXT,
+        seq_draw_rect(layer, bx, by, SEQ_DLG_BTN_W, SEQ_DLG_BTN_H, focus ? UI_ACCENT : UI_PANEL_HI, SEQ_BAR_RADIUS);
+        seq_draw_text(layer, SEQ_FONT_BAR, bx, by, SEQ_DLG_BTN_W, SEQ_DLG_BTN_H, focus ? UI_BG : UI_TEXT,
                   LV_TEXT_ALIGN_CENTER, dlg_text(i));
     }
 }
@@ -1108,102 +1022,6 @@ static void seq_drafts_text(uint8_t mask, char *out, size_t cap)
     if (n == 0u) snprintf(out, cap, "0");
 }
 
-/* 黑键行（note % 12 ∈ {1,3,6,8,10}）底色更深 */
-static bool roll_black_key(uint8_t pitch)
-{
-    static const bool k_black[12] = {false, true, false, true, false, false, true, false, true, false, true, false};
-    return k_black[pitch % 12u];
-}
-
-/* 卷帘主体（表头下、LEN 列内）：行底（黑键行更深）+ 每行底线（C 行粗线）+ 每 4 步一粗的竖线。
- * cx0 / cy0 = 内容原点（已含滚量：cx0 = a.x1 + SEQ_LANE_W = 视口左缘 + 键列宽 − scroll_x）；r0..r1 = 可见行 */
-static void roll_draw_body(lv_layer_t *layer, const lv_area_t *v, int32_t cx0, int32_t cy0, int32_t cw,
-                           int32_t cols, int32_t rh, int32_t r0, int32_t r1, int32_t c0, int32_t c1)
-{
-    const int32_t right = cx0 + cols * cw < v->x2 + 1 ? cx0 + cols * cw : v->x2 + 1;
-    const int32_t w = right - cx0;
-    if (w <= 0) return;
-    for (int32_t r = r0; r <= r1; r++) {
-        const int32_t y = cy0 + r * rh;
-        const uint8_t note = (uint8_t)(SEQ_ROLL_MAX_PITCH - r);
-        const bool c = note % 12u == 0u;
-        draw_rect(layer, cx0, y, w, rh, roll_black_key(note) ? UI_BG : UI_PANEL, 0);
-        draw_rect(layer, cx0, y + rh - 1, w, 1, c ? UI_TEXT_DIM : UI_PANEL_HI, 0);
-    }
-    const int32_t body_h = v->y2 - (v->y1 + SEQ_HDR_H) + 1;
-    for (int32_t c = c0; c <= c1 + 1 && c <= cols; c++) {
-        draw_rect(layer, cx0 + c * cw, v->y1 + SEQ_HDR_H, 1, body_h, c % 4 == 0 ? UI_TEXT_DIM : UI_PANEL_HI, 0);
-    }
-}
-
-/* 音符条（Sloop Go 的 note 段）：len×cw−3 × rh−4（最低 1px）居中于行，轨色 = 鼓格「有音」的同一色；圆角与
- * 两端 3px 把手（背景色）只在 rh ≥ 12（左把手仅长音）；重音（起点步 flags bit0）= 顶部亮条（rh < 12 时 1px）。 */
-static void roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32_t cw, int32_t rh, int32_t r0,
-                            int32_t r1, uint32_t color)
-{
-    const int32_t h = rh - 4 >= 1 ? rh - 4 : 1;
-    const int32_t radius = rh >= SEQ_ROLL_GRIP_MIN_RH ? SEQ_ROLL_RADIUS : 0;
-    const int32_t stripe = rh >= SEQ_ROLL_GRIP_MIN_RH ? 2 : 1;
-
-    for (uint16_t i = 0; i < s_notes.count && i < SEQ_NOTE_MAX; i++) {
-        const seq_note_t *n = &s_notes.n[i];
-        const int32_t r = SEQ_ROLL_MAX_PITCH - n->pitch;
-        if (r < r0 || r > r1) continue;
-        const int32_t x = seq_col_x(cx0, n->start) + 1;
-        const int32_t w = (int32_t)n->len * cw - 3;
-        const int32_t y = cy0 + r * rh + (rh - h) / 2;
-        if ((s_steps[n->start].synth.flags & 1u) != 0u) {
-            /* 重音：整条先画成亮色（圆角在上沿），轨色主体从亮条之下起——亮条不盖圆角。
-             * 主体 = 圆角矩形 + 其顶角内侧的一小块方角补底（内缩 1px，不出轮廓；圆角矩形自己切出的顶角露出同一轨色）。*/
-            const int32_t sh = stripe < h ? stripe : h;
-            draw_rect(layer, x, y, w, h, UI_TEXT, radius);
-            if (h - sh > 0) {
-                draw_rect(layer, x + 1, y + sh, w - 2, h - sh < radius ? h - sh : radius, color, 0);
-                draw_rect(layer, x, y + sh, w, h - sh, color, radius);
-            }
-        } else {
-            draw_rect(layer, x, y, w, h, color, radius);
-        }
-        if (rh >= SEQ_ROLL_GRIP_MIN_RH) {
-            const int32_t gy = y + rh * 28 / 100 - 2;
-            const int32_t gh = rh * 44 / 100;
-            draw_rect(layer, x + w - 6, gy, 3, gh, UI_BG, 0);
-            if (n->len > 1) draw_rect(layer, x + 3, gy, 3, gh, UI_BG, 0);
-        }
-        /* 选中描边 / 拖动预览（后续任务）画在这里：音符之后、播放头着色与粘性键列之前 */
-    }
-}
-
-/* 粘性键列（视口最左 SEQ_LANE_W，不透明盖住滚到底下的内容）：卷帘 = 行底 + 行线与主体同色、C 行音名
- * （MIDI 60 = C4，ValueFormat.kt noteName）；鼓轨 = 页面底（lane 名由上层的 s_names 画）。角格最后画，
- * 盖住半截在表头下的行。 */
-static void roll_draw_keys(lv_layer_t *layer, const lv_area_t *v, int32_t cy0, int32_t rh, int32_t r0, int32_t r1)
-{
-    static const char *const k_note_name[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-
-    if (!s_key.drum) {
-        for (int32_t r = r0; r <= r1; r++) {
-            const int32_t y = cy0 + r * rh;
-            const uint8_t note = (uint8_t)(SEQ_ROLL_MAX_PITCH - r);
-            const bool c = note % 12u == 0u;
-            draw_rect(layer, v->x1, y, SEQ_LANE_W, rh, roll_black_key(note) ? UI_BG : UI_PANEL, 0);
-            draw_rect(layer, v->x1, y + rh - 1, SEQ_LANE_W, 1, c ? UI_TEXT_DIM : UI_PANEL_HI, 0);
-            if (c && rh >= SEQ_ROLL_LABEL_MIN_RH) {
-                char label[8];
-                snprintf(label, sizeof(label), "%s%u", k_note_name[note % 12u], (unsigned)(note / 12u - 1u));
-                draw_text(layer, SEQ_FONT_GRID, v->x1 + 6, y, SEQ_LANE_W - 8, rh, UI_TEXT,
-                          LV_TEXT_ALIGN_LEFT, label);
-            }
-        }
-        /* 键列右缘的分隔线 */
-        draw_rect(layer, v->x1 + SEQ_LANE_W - 1, v->y1 + SEQ_HDR_H, 1, v->y2 - (v->y1 + SEQ_HDR_H) + 1,
-                  UI_TEXT_DIM, 0);
-    } else {
-        draw_rect(layer, v->x1, v->y1, SEQ_LANE_W, v->y2 - v->y1 + 1, UI_BG, 0);
-    }
-    draw_rect(layer, v->x1, v->y1, SEQ_LANE_W, SEQ_HDR_H, s_key.drum ? UI_BG : UI_PANEL, 0);
-}
-
 static void grid_draw(lv_event_t *e)
 {
     lv_layer_t *layer = lv_event_get_layer(e);
@@ -1211,7 +1029,7 @@ static void grid_draw(lv_event_t *e)
     lv_obj_get_coords(lv_event_get_target_obj(e), &a);
     lv_obj_get_coords(s_scroll, &v);
     const int32_t cw = seq_fit_cw();
-    const int32_t rh = s_key.drum ? SEQ_ROW_H : (int32_t)(s_rh >= k_roll_rh[0] ? s_rh : SEQ_ROLL_RH_DEFAULT);
+    const int32_t rh = s_key.drum ? SEQ_ROW_H : (int32_t)page_seq_roll_rh();
     const int32_t cols = s_cols_shown;
     /* 粘性原点：网格对象随容器滚走（a = 对象坐标），视口 v 固定。内容列 x = a.x1 + 键列宽 + col×cw
      * （= v.x1 + 键列宽 + col×cw − scroll_x）、行 y = a.y1 + 表头 + row×rh——seq_hit 反算时减去的就是这对滚量 */
@@ -1230,7 +1048,7 @@ static void grid_draw(lv_event_t *e)
     const int32_t ph = s_key.playhead; /* 0xFF = 无播放头 */
 
     if (!s_key.valid) {
-        draw_text(layer, SEQ_FONT_BAR, v.x1 + SEQ_LANE_W + 8, v.y1 + SEQ_HDR_H,
+        seq_draw_text(layer, SEQ_FONT_BAR, v.x1 + SEQ_LANE_W + 8, v.y1 + SEQ_HDR_H,
                   v.x2 - v.x1 - SEQ_LANE_W - 16, SEQ_ROW_H, UI_ERROR, LV_TEXT_ALIGN_LEFT,
                   sloop_ui_view_stale() ? "FM-1 NOT CONNECTED" : "LOADING");
     } else if (s_key.drum) {
@@ -1245,8 +1063,8 @@ static void grid_draw(lv_event_t *e)
             }
         }
     } else {
-        roll_draw_body(layer, &v, cx0, cy0, cw, cols, rh, r0, r1, c0, c1);
-        roll_draw_notes(layer, cx0, cy0, cw, rh, r0, r1, ui_track_color(s_key.track));
+        page_seq_roll_draw_body(layer, &v, cx0, cy0, cw, cols, rh, r0, r1, c0, c1);
+        page_seq_roll_draw_notes(layer, cx0, cy0, cw, rh, r0, r1, ui_track_color(s_key.track), s_steps);
     }
 
     /* 播放头：表头下整列强调色 20%（压在格 / 音符上，Sloop Go 同）*/
@@ -1268,23 +1086,23 @@ static void grid_draw(lv_event_t *e)
         const bool sel = c == s_key.sel_step; /* 选中步：选中态底 + 正常字（播放头优先） */
         char num[12];
         snprintf(num, sizeof(num), "%u", (unsigned)(c + 1));
-        draw_rect(layer, x, v.y1, cw, SEQ_HDR_H, on ? UI_ACCENT : sel ? UI_PANEL_SEL : group_bg(c), 0);
-        draw_text(layer, SEQ_FONT_GRID, x, v.y1, cw, SEQ_HDR_H,
+        seq_draw_rect(layer, x, v.y1, cw, SEQ_HDR_H, on ? UI_ACCENT : sel ? UI_PANEL_SEL : group_bg(c), 0);
+        seq_draw_text(layer, SEQ_FONT_GRID, x, v.y1, cw, SEQ_HDR_H,
                   on ? UI_BG : c % 4 == 0 ? UI_ACCENT : sel ? UI_TEXT : UI_TEXT_DIM,
                   LV_TEXT_ALIGN_CENTER, num);
     }
     /* 键列（粘在视口左；鼓轨 = 页面底，lane 名在上层）*/
-    if (s_key.drum || s_key.valid) roll_draw_keys(layer, &v, cy0, rh, r0, r1);
+    if (s_key.drum || s_key.valid) page_seq_roll_draw_keys(layer, &v, cy0, rh, r0, r1, s_key.drum);
 
     /* 键盘光标（选中步 × 选中 lane）白描边；长按手势正在操作的格用强调色描边（力度拖 / 拖画跟随手指）*/
     if (s_key.drum) {
         if (s_g_kind != SEQ_G_NONE) {
-            draw_outline(layer, seq_col_x(cx0, s_g_step), cy0 + (int32_t)s_g_lane * SEQ_ROW_H, cw, SEQ_ROW_H,
+            seq_draw_outline(layer, seq_col_x(cx0, s_g_step), cy0 + (int32_t)s_g_lane * SEQ_ROW_H, cw, SEQ_ROW_H, SEQ_CELL_RADIUS,
                          UI_ACCENT);
         }
         if (s_key.valid) {
-            draw_outline(layer, seq_col_x(cx0, s_key.sel_step), cy0 + (int32_t)s_key.sel_lane * SEQ_ROW_H, cw,
-                         SEQ_ROW_H, UI_TEXT);
+            seq_draw_outline(layer, seq_col_x(cx0, s_key.sel_step), cy0 + (int32_t)s_key.sel_lane * SEQ_ROW_H, cw,
+                         SEQ_ROW_H, SEQ_CELL_RADIUS, UI_TEXT);
         }
     }
     if (s_key.dialog != SEQ_DLG_CLOSED) seq_draw_dialog(layer, &v);
@@ -1319,7 +1137,7 @@ lv_obj_t *page_seq_build(lv_obj_t *parent)
     s_key_valid = false;
     s_cols_shown = SEQ_FIT_STEPS;
     s_grid_h = SEQ_VIEW_H;
-    if (s_rh < k_roll_rh[0]) s_rh = SEQ_ROLL_RH_DEFAULT;
+    page_seq_roll_build();
     memset(s_steps_prev, 0, sizeof s_steps_prev);
     s_g_active = false;
     s_g_kind = SEQ_G_NONE;
@@ -1449,7 +1267,7 @@ void page_seq_update(const app_state_t *st)
     }
     /* 卷帘音符表：步数据变了、从鼓轨切来、或页面刚重建（build 清了 s_steps_prev，全零合成轨的步数据
      * 等于清零的 prev ⇒ steps_changed 为假，不清会留着上一条轨的音符）才重新解码；绘制与 seq_hit 共用这一份 */
-    if (!drum && (steps_changed || s_key.drum || !s_key_valid)) seq_notes_decode(s_steps, len, &s_notes);
+    if (!drum && (steps_changed || s_key.drum || !s_key_valid)) page_seq_roll_refresh(s_steps, len);
 
     /* 控制条文案（每拍重排，与已画文本比较；名字/计数变了才失效控制条） */
     char track_text[SEQ_TEXT_LEN], voice_text[SEQ_TEXT_LEN], status_text[SEQ_TEXT_LEN];
@@ -1476,8 +1294,8 @@ void page_seq_update(const app_state_t *st)
     s_fit_req = false;
     int32_t fit_x = 0, fit_y = 0;
     const bool fit_roll = !drum && (fit_req || first || s_key.track != key.track || s_key.drum);
-    if (fit_roll) roll_fit(key.valid, &fit_x, &fit_y);
-    key.rh = drum ? (uint8_t)SEQ_ROW_H : s_rh;
+    if (fit_roll) page_seq_roll_fit(key.valid, &fit_x, &fit_y);
+    key.rh = drum ? (uint8_t)SEQ_ROW_H : page_seq_roll_rh();
 
     const bool bar_changed = first || s_key.track != key.track || s_key.drum != key.drum ||
                              s_key.late != key.late || s_key.hint != key.hint || s_key.drafts != key.drafts ||
@@ -1500,7 +1318,7 @@ void page_seq_update(const app_state_t *st)
         lv_obj_set_width(s_grid, w > SEQ_W ? w : SEQ_W);
     }
     const int32_t gh = drum ? SEQ_VIEW_H
-                            : (SEQ_ROLL_H(s_rh) > SEQ_VIEW_H ? SEQ_ROLL_H(s_rh) : SEQ_VIEW_H);
+                            : (SEQ_ROLL_H(key.rh) > SEQ_VIEW_H ? SEQ_ROLL_H(key.rh) : SEQ_VIEW_H);
     if (gh != s_grid_h) {
         s_grid_h = gh;
         lv_obj_set_height(s_grid, gh);
@@ -1558,48 +1376,6 @@ void page_seq_update(const app_state_t *st)
     }
 }
 
-/* 卷帘 FIT（Sloop Go PianoRoll 的 fit 段）：音符表（[0,LEN) 内解码）的最低 / 最高音高——无音 36..60、
- * 单音 ±12、再各留 2 行（钳进 0..127）⇒ 取不超过 (VIEW_H−HDR)/span 的最大档行高（至少 8）；改 s_rh；
- * sx / sy = 目标滚量：竖向让范围居中、横向到第一个音的列（越界由 lv_obj_scroll_to 钳位）。 */
-static void roll_fit(bool valid, int32_t *sx, int32_t *sy)
-{
-    int32_t lo = SEQ_ROLL_MAX_PITCH + 1, hi = -1, first = -1;
-
-    if (valid) {
-        for (uint16_t i = 0; i < s_notes.count && i < SEQ_NOTE_MAX; i++) {
-            const seq_note_t *n = &s_notes.n[i];
-            if (n->pitch < lo) lo = n->pitch;
-            if (n->pitch > hi) hi = n->pitch;
-            if (first < 0 || n->start < first) first = n->start;
-        }
-    }
-    if (lo > hi) {
-        lo = 36;
-        hi = 60;
-    } else if (lo == hi) {
-        lo -= 12;
-        hi += 12;
-    }
-    lo -= 2;
-    hi += 2;
-    if (lo < 0) lo = 0;
-    if (hi > SEQ_ROLL_MAX_PITCH) hi = SEQ_ROLL_MAX_PITCH;
-
-    const int32_t span = hi - lo + 1;
-    uint8_t rh = k_roll_rh[0];
-    for (size_t k = 0; k < sizeof(k_roll_rh); k++) {
-        if ((int32_t)k_roll_rh[k] * span <= SEQ_ROLL_BODY_H) rh = k_roll_rh[k];
-    }
-    s_rh = rh;
-
-    const int32_t content = SEQ_ROLL_H(rh);
-    int32_t y = (2 * SEQ_ROLL_MAX_PITCH - hi - lo + 1) * rh / 2 - SEQ_ROLL_BODY_H / 2;
-    if (y > content - SEQ_VIEW_H) y = content - SEQ_VIEW_H;
-    if (y < 0) y = 0;
-    *sx = first >= 0 ? first * seq_fit_cw() : 0;
-    *sy = y;
-}
-
 /* 诊断注入（console `UI SCROLL x y`）：滚动容器滚到 (x, y)（LVGL 钳位；鼓轨竖向恒 0）。 */
 void page_seq_scroll_to(int32_t x, int32_t y)
 {
@@ -1622,6 +1398,12 @@ int sloop_ui_seq_notes(sloop_ui_note_t *out, uint16_t cap)
     const uint16_t n = notes.count < cap ? notes.count : cap;
     for (uint16_t i = 0; i < n; i++) out[i] = ((const sloop_ui_note_t *)notes.n)[i];
     return notes.count;
+}
+
+/* 滚动容器（page_seq_roll 的命中读滚量；页面不在时 NULL）*/
+lv_obj_t *page_seq_scroll_obj(void)
+{
+    return s_scroll;
 }
 
 void page_seq_forget(void)
