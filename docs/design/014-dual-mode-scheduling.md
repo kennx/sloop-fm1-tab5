@@ -141,10 +141,10 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 
 ### A.3 `state_apply` 与调用方
 
-**5D-1a 补充**：以**本地引擎快照**为底做读-改-写的入口（旧 STEP 页 `drum_toggle` / `step_activate` / 步工具、TRANSPORT 页的
-LVL / RAT / MICRO / SPAN / SLIDE、EDIT 层擦音）走 `state_apply_local_based()`——它们读的是联动下冻结的本地步，拿去下发会用本地
+**5D-1a 补充**：以**本地引擎快照**为底做读-改-写的入口（TRANSPORT 页的
+LVL / RAT / MICRO / SPAN / SLIDE）走 `state_apply_local_based()`——它们读的是联动下冻结的本地步，拿去下发会用本地
 数据覆盖设备，所以联动下恒拒绝（与「没有映射」同一出口），LOCAL 下就是 `state_apply`。以设备步为底的 Sequencer 页（读 view 步读口）
-与 console `SEQ APPLY` 走普通 `state_apply`。这两页退役（5D-1b / 5D-2）时一并去掉。
+与 console `SEQ APPLY` 走普通 `state_apply`。**5D-1b 修订**：旧 STEP 页及其步工具 / EDIT 层擦音已退役（两者改走 view 读口 + `state_apply`），只剩 TRANSPORT 页——5D-2 退役时一并去掉。
 
 `state_apply`（`sloop_state/src/cmd.c`）= `state_lock` → `switch (cmd->type)`（每个 handler 直接调
 `sloop_core_*` / `sloop_store_*` / HAL）→ `sloop_store_note_activity` → `state_unlock`。调用方三类，没有函数指针
@@ -197,7 +197,7 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   用 `fm1_state` 快照覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
   快照不可用（未连接 / 初载失败）⇒ 副本原样：页面显示冻结的本地会话值而不是陈旧设备值（第 6 条），提示行给出「未连接」。
 - **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——TRANSPORT 页的
-  `PLAYING/STOPPED` 因此显示 FM-1 的状态，不写任何状态。步位置不在快照里（STEP_CHANGED 只计数），STEP 页的播放头
+  `PLAYING/STOPPED` 因此显示 FM-1 的状态，不写任何状态。步位置不在快照里（STEP_CHANGED 只计数），页面的播放头（旧 STEP 页 5D-1b 退役，现取 Sequencer 页）
   仍取本地冻结值；5D 接音序时随步数据一起做。
 - **窄读**（点击 / 键盘路径不持整份副本）：`sloop_ui_param_value / global_value / selected_track / selected_engine /
   track_level / read_sound / desc_track`，LOCAL 转调状态层窄读（行为不变），COMPANION 取快照副本。
@@ -233,7 +233,7 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
 **命令副本**（调用方的命令不改）——`TOGGLE_STEP.v = last_note`、`FILL_STEP.a/b = 焦点轨/绝对步`、`LOCK_FOCUS.a/b/n/v =
 焦点轨/绝对步/last_param/加锁或解锁`；不成立 ⇒ 轨号 `0xFF`，按越界拒绝。被接管的音序命令把 `seq_status` 写成 OK（= 已受理）。
 新增 `CMD_SEQ_STORE{a=0 Now | 1 Late | 2 丢弃全部草稿并回 Now}` 与 `CMD_SEQ_SEND{a=轨 | APP_STATE_SEQ_SEND_ALL}`（LOCAL 下无动作）。
-旧 STEP / TRANSPORT 页的步编辑以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝，并把音序命令的 `seq_status` 写成 BLOCKED（5D-1a 评审 M6：上一次 SEQ 编辑的 OK 不得留给这次回显）。
+TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝，并把音序命令的 `seq_status` 写成 BLOCKED（5D-1a 评审 M6：上一次 SEQ 编辑的 OK 不得留给这次回显）。
 
 **Now / Late / SEND**（规格 §3.5；真值在 `fm1_state` 的 `fm1_draft_t`，页面只留绘制镜像）：
 - **Now**（控制条 LIVE）：步编辑一条写请求入队 + 步数据区乐观更新（请求值当回显回灌；回执的读回值覆盖；失败回执 ⇒ `fm1_state_task_step_refresh` 重读该步，乐观值不留作下一次整步写的底——5D-1a 评审 M1）。
