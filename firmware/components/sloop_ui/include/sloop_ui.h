@@ -185,6 +185,11 @@ void sloop_ui_input_key(uint8_t code, bool down);
  * 清 layer_held、撤销待执行切页。可从任意任务调用，不取 LVGL 锁。 */
 void sloop_ui_input_panic(void);
 
+/* 键盘八度移转（DI-53；del = −1 / backspace = +1，钳位 −3…+3，两键同按 = 0）：当前八度，只加在
+ * note-on 的音高上（基音 48 + 键偏移 0..24 + 八度×12）。UI 局部态、不持久化；无锁读（单字节写），
+ * 可在 UI 任务调用。 */
+int8_t sloop_ui_input_octave(void);
+
 /* 撤销待执行切页（清空异步切页邮箱）。console 同步切页（`UI`）与 `KEY PANIC`
  * 共用：避免「读当前页→请求同页」在切页中途读到旧值而漏撤销。不取 LVGL 锁。 */
 void sloop_ui_cancel_pending_page(void);

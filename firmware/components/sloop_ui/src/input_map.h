@@ -39,6 +39,21 @@ static inline int8_t input_map_drum_lane(uint8_t code)
  *    鼓分支吞掉（否则音符挂住）。 */
 enum { INPUT_ROUTE_NOTE = 0, INPUT_ROUTE_DRUM, INPUT_ROUTE_IGNORE };
 
+/* 键盘演奏音域（input.c 的 act_note 与 Sequencer 卷帘键列的音域括号共用）：低八度行（z 排）= 基音
+ * 48（C3），高八度行 +12，i 为半音 24。八度移转（DI-53）只加在 note-on 的音高上：
+ * note = 基音 + 偏移 + 八度×12，八度钳位 ±INPUT_OCT_MAX ⇒ 可达音高恒在 12..108（不回绕）。 */
+#define INPUT_BASE_NOTE  48u
+#define INPUT_NOTE_SPAN  24u
+#define INPUT_OCT_MAX    3
+#define INPUT_OCT_MIN    (-INPUT_OCT_MAX)
+
+static inline int8_t input_map_oct_clamp(int8_t oct)
+{
+    if (oct > INPUT_OCT_MAX) return INPUT_OCT_MAX;
+    if (oct < INPUT_OCT_MIN) return INPUT_OCT_MIN;
+    return oct;
+}
+
 static inline int input_map_key_route(uint8_t selected_track, uint8_t code, bool down)
 {
     if (!down) return INPUT_ROUTE_NOTE;
@@ -98,6 +113,8 @@ static inline int input_map_key_route(uint8_t selected_track, uint8_t code, bool
 #define K_ENTER 0x3D /* 键名表第 3 行第 13 列（"enter"）：FILE 页 = LOAD */
 #define K_9     0x09
 #define K_SEMI  0x2B /* 键名表第 2 行第 12 列（";"） */
+#define K_DEL   0x0D /* 键名表第 1 行第 14 列（"del"）：八度 −1 */
+#define K_BSP   0x2D /* 键名表第 3 行第 14 列（"backspace"，col 13）：八度 +1 */
 
 typedef enum {
     ACT_LAYER,       /* param=APP_LAYER_*，按住置位/松开清位 */
@@ -122,6 +139,10 @@ typedef enum {
     /* 执行端模式切换（5C-3，ADR-014 A.5）：Sym(FX) + enter，任意页；DEVICE 页裸 ENTER 走
      * ACT_FILE_LOAD 的页路由分流到同一动作函数（sloop_ui_mode_toggle） */
     ACT_MODE_TOGGLE,
+    /* 八度移转（DI-53）：del = −1、backspace = +1，钳位 −3…+3，两键同按 = 复位 0（input.c 的 act_octave）；
+     * 按下 / 松开两沿都下发（按住态决定同按）；param 未用 */
+    ACT_OCT_DOWN,
+    ACT_OCT_UP,
 } input_action_t;
 
 typedef struct {
@@ -186,6 +207,8 @@ static const key_binding_t k_bindings[] = {
     {K_UP, 0, ACT_FOCUS_TRACK, -1},
     {K_DOWN, 0, ACT_FOCUS_TRACK, 1},
     {K_ENTER, 0, ACT_FILE_LOAD, 0},
+    {K_DEL, 0, ACT_OCT_DOWN, 0},
+    {K_BSP, 0, ACT_OCT_UP, 0},
 };
 
 #define INPUT_MAP_BINDING_COUNT (sizeof(k_bindings) / sizeof(k_bindings[0]))

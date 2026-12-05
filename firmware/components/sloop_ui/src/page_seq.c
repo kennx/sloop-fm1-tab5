@@ -158,10 +158,12 @@ static EXT_RAM_BSS_ATTR uint32_t s_clear_tick;
 static EXT_RAM_BSS_ATTR bool s_fit_req;
 /* 最近一拍渲染用的键（draw 只读它）；playhead = 播放头列，0xFF = 无；hint 0 无 / 1 提示 / 2 错误；
  * rh = 本拍的行高（鼓轨 = SEQ_ROW_H；卷帘 = s_rh）——行高档变了整格重画；pitch = 卷帘的键盘音高光标；
- * rev = 卷帘工具态 / 选择的版本号（page_seq_roll_rev：工具条按钮态、选中描边、TIE 线、音高光标描边）*/
+ * rev = 卷帘工具态 / 选择的版本号（page_seq_roll_rev：工具条按钮态、选中描边、TIE 线、音高光标描边）；
+ * oct = 键盘八度（sloop_ui_input_octave：变了 ⇒ 键列的音域括号换行、状态行多一段 OCT）*/
 typedef struct {
     uint8_t track, len, queue, playhead, sel_step, sel_lane, hint, drafts, dialog, rh, pitch, rev;
     bool valid, playing, late, drum;
+    int8_t oct;
 } seq_key_t;
 static EXT_RAM_BSS_ATTR seq_key_t s_key;
 static EXT_RAM_BSS_ATTR bool s_key_valid;
@@ -1168,8 +1170,8 @@ static void grid_draw(lv_event_t *e)
                   on ? UI_BG : c % 4 == 0 ? UI_ACCENT : sel ? UI_TEXT : UI_TEXT_DIM,
                   LV_TEXT_ALIGN_CENTER, num);
     }
-    /* 键列（粘在视口左；鼓轨 = 页面底，lane 名在上层）*/
-    if (s_key.drum || s_key.valid) page_seq_roll_draw_keys(layer, &v, cy0, rh, r0, r1, s_key.drum);
+    /* 键列（粘在视口左；鼓轨 = 页面底，lane 名在上层）——合成轨带键盘八度（音域括号）*/
+    if (s_key.drum || s_key.valid) page_seq_roll_draw_keys(layer, &v, cy0, rh, r0, r1, s_key.drum, s_key.oct);
 
     /* 键盘光标（选中步 × 选中 lane）白描边；长按手势正在操作的格用强调色描边（力度拖 / 拖画跟随手指）*/
     if (!s_key.drum && s_key.valid && s_key.rh != 0u) {
@@ -1322,6 +1324,7 @@ void page_seq_update(const app_state_t *st)
     key.sel_lane = s_sel_lane;
     key.pitch = page_seq_roll_pitch();
     key.rev = page_seq_roll_rev();
+    key.oct = sloop_ui_input_octave();
     seq_hint_t hint;
     portENTER_CRITICAL(&s_hint_mux);
     hint = s_hint;
@@ -1372,6 +1375,11 @@ void page_seq_update(const app_state_t *st)
     seq_drafts_text(key.drafts, drafts, sizeof drafts);
     snprintf(status_text, sizeof(status_text), "LEN %u | drafts %s | queue %u", (unsigned)key.len, drafts,
              (unsigned)key.queue);
+    /* 键盘八度 ≠ 0 时追加（只对合成轨有意义：鼓键的音高不随八度）*/
+    if (!drum && key.oct != 0) {
+        const int n = (int)strlen(status_text);
+        snprintf(status_text + n, sizeof(status_text) - (size_t)n, " | OCT %+d", (int)key.oct);
+    }
     const bool first = !s_key_valid;
     /* FIT：卷帘 = FIT 按钮的请求，或选中轨落到合成轨（含首拍）⇒ 按音符范围选行高、竖向居中、横向到第一个音；
      * 行高先于网格尺寸落地。鼓轨的 FIT（横滚归零）在列数落地之后 */
@@ -1394,7 +1402,7 @@ void page_seq_update(const app_state_t *st)
                               s_key.valid != key.valid || s_key.playing != key.playing ||
                               s_key.sel_step != key.sel_step || s_key.sel_lane != key.sel_lane ||
                               s_key.dialog != key.dialog || s_key.rh != key.rh ||
-                              s_key.pitch != key.pitch || s_key.rev != key.rev;
+                              s_key.pitch != key.pitch || s_key.rev != key.rev || s_key.oct != key.oct;
     const uint8_t old_ph = s_key.playhead;
 
     const uint8_t cols = len != 0u ? len : SEQ_FIT_STEPS;

@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "theme.h"
+#include "input_map.h"
 
 #define SEQ_FONT_TOOL (&lv_font_montserrat_16)
 #define SEQ_ROLL_TEXT_LEN 40
@@ -348,11 +349,30 @@ void page_seq_roll_draw_marquee(lv_layer_t *layer, int32_t cx0, int32_t cy0)
     lv_draw_rect(layer, &dsc, &a);
 }
 
+/* 键盘音域括号（DI-53）：当前 25 个键盘可达音高（基音 + oct×12 … +24）的行，在键列右缘画一条强调色竖线，
+ * 两端各一小段向左的横线；端行滚出视口时那一端的横线不画，竖线只画视口内的部分。 */
+static void roll_draw_range(lv_layer_t *layer, const lv_area_t *v, int32_t cy0, int32_t rh, int8_t oct)
+{
+    const int32_t r_hi = SEQ_ROLL_MAX_PITCH - (int32_t)(INPUT_BASE_NOTE + INPUT_NOTE_SPAN) - (int32_t)oct * 12;
+    const int32_t r_lo = r_hi + (int32_t)INPUT_NOTE_SPAN;
+    const int32_t y_top = cy0 + r_hi * rh, y_bot = cy0 + (r_lo + 1) * rh;
+    const int32_t vy0 = v->y1 + SEQ_HDR_H, vy1 = v->y2 + 1;
+    if (y_bot <= vy0 || y_top >= vy1) return;
+    const int32_t x = v->x1 + SEQ_LANE_W - SEQ_ROLL_RANGE_GAP - SEQ_ROLL_RANGE_W;
+    const int32_t y0 = y_top > vy0 ? y_top : vy0;
+    const int32_t y1 = y_bot < vy1 ? y_bot : vy1;
+    seq_draw_rect(layer, x, y0, SEQ_ROLL_RANGE_W, y1 - y0, UI_ACCENT, 0);
+    if (y_top >= vy0) seq_draw_rect(layer, x + SEQ_ROLL_RANGE_W - SEQ_ROLL_RANGE_CAP, cy0 + r_hi * rh + rh / 2 - 1,
+                                    SEQ_ROLL_RANGE_CAP, 2, UI_ACCENT, 0);
+    if (y_bot <= vy1) seq_draw_rect(layer, x + SEQ_ROLL_RANGE_W - SEQ_ROLL_RANGE_CAP, cy0 + r_lo * rh + rh / 2 - 1,
+                                    SEQ_ROLL_RANGE_CAP, 2, UI_ACCENT, 0);
+}
+
 /* 粘性键列（视口最左 SEQ_LANE_W，不透明盖住滚到底下的内容）：卷帘 = 行底 + 行线与主体同色、C 行音名
- * （MIDI 60 = C4，ValueFormat.kt noteName）；鼓轨 = 页面底（lane 名由上层的 s_names 画）。角格最后画，
- * 盖住半截在表头下的行。 */
+ * （MIDI 60 = C4，ValueFormat.kt noteName）+ 键盘音域括号（oct = 当前键盘八度）；鼓轨 = 页面底
+ * （lane 名由上层的 s_names 画）。角格最后画，盖住半截在表头下的行。 */
 void page_seq_roll_draw_keys(lv_layer_t *layer, const lv_area_t *v, int32_t cy0, int32_t rh, int32_t r0, int32_t r1,
-                             bool drum)
+                             bool drum, int8_t oct)
 {
     static const char *const k_note_name[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
@@ -372,6 +392,7 @@ void page_seq_roll_draw_keys(lv_layer_t *layer, const lv_area_t *v, int32_t cy0,
         }
         /* 键列右缘的分隔线 */
         seq_draw_rect(layer, v->x1 + SEQ_LANE_W - 1, v->y1 + SEQ_HDR_H, 1, v->y2 - (v->y1 + SEQ_HDR_H) + 1, UI_TEXT_DIM, 0);
+        roll_draw_range(layer, v, cy0, rh, oct);
     } else {
         seq_draw_rect(layer, v->x1, v->y1, SEQ_LANE_W, v->y2 - v->y1 + 1, UI_BG, 0);
     }

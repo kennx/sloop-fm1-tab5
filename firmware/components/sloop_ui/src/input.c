@@ -23,6 +23,9 @@
  * （不回落合成轨 0）。space 是**物理 PLAY 键**（`CMD_PLAY_BUTTON`，free take drop），
  * `0` = REC 切换，`-` 按住 = FILL，`+` 点按 = FILL NEXT（ADR-006）。
  *
+ * 八度移转（DI-53）：del = −1、backspace = +1（基础层，任何层下可用），钳位 ±3，两键同按 = 0。
+ * 只改 note-on 的音高（基音 + 键偏移 + 八度×12）；松开用按下时记下的音高，鼓轨不受影响。
+ *
  * 参数页路由（ADR-008 §8）：当前页是参数页（GLOBAL/FX/ANALOG…）时，←/→ 在槽位间
  * 移动焦点、↑/↓ 调焦点槽的值（经 sloop_ui_param_*，只写状态层；控件由 30ms UI
  * 定时器刷新），不再驱动 STEP 焦点列/轨焦点。
@@ -97,13 +100,16 @@ static const char *TAG = "sloop_input";
 #define INPUT_POLL_TICKS (pdMS_TO_TICKS(INPUT_POLL_MS) > 0 ? pdMS_TO_TICKS(INPUT_POLL_MS) : 1)
 #define INPUT_BATCH      8
 
-/* 演奏基音：低八度行（z 排）= C3，高八度行（q 排）= +12 半音（C4=60） */
-#define INPUT_BASE_NOTE 48u
 #define INPUT_NOTE_MAX  127u
 
 static SemaphoreHandle_t s_mutex;
 static TaskHandle_t s_task;
 static bool s_started;
+
+/* 八度移转的当前值（input_map.h 的 INPUT_OCT_MIN..MAX）：input 互斥内写；UI 任务经
+ * sloop_ui_input_octave 无锁读（单字节写）。页内不持久化。 */
+static volatile int8_t s_oct;
+static bool s_oct_held[2]; /* [0] = del、[1] = backspace 正按着（两键同按 = 复位 0 的判据）*/
 
 /* 诊断期静默（sloop_ui_quiesce）：标志置位后 input 任务只排空事件队列并计数，
  * 不再派发（因此不碰 state/引擎锁）；console 注入经 sloop_ui_input_key 也被拦下。
@@ -174,18 +180,29 @@ static void act_note(uint8_t code, int8_t offset, bool down)
         return;
     }
 
-    uint8_t note = (uint8_t)(INPUT_BASE_NOTE + offset);
-    if (note > INPUT_NOTE_MAX) return;
+    const int note = (int)INPUT_BASE_NOTE + offset + (int)s_oct * 12;
+    if (note < 0 || note > (int)INPUT_NOTE_MAX) return; /* 八度已钳位 ⇒ 恒在 12..108，防御不回绕 */
     if (s_note_on[code]) return; /* 键盘不自动重复，防御重复 down */
     uint8_t track = st.core.selected_track;
-    const edit_cmd_t cmd = { .type = CMD_NOTE_ON, .a = track, .v = note };
+    const edit_cmd_t cmd = { .type = CMD_NOTE_ON, .a = track, .v = (uint8_t)note };
     state_apply(&cmd);
     s_note_on[code] = true;
-    s_note_val[code] = note;
+    s_note_val[code] = (uint8_t)note;
     s_note_track[code] = track;
     /* state_apply 已返回：此刻不持 state/引擎锁（sloop_ui.h 的契约） */
-    sloop_ui_flash_note(note);
+    sloop_ui_flash_note((uint8_t)note);
     ESP_LOGD(TAG, "note on track=%u note=%u", (unsigned)track, (unsigned)note);
+}
+
+/* 八度移转（DI-53）：按下沿 −1（del）/ +1（backspace），钳位 ±3；另一键还按着 ⇒ 复位 0
+ * （两键都按住期间再按也只会是 0）。松开沿只清按住态、不改八度。 */
+static void act_octave(bool up, bool down)
+{
+    const uint8_t self = up ? 1u : 0u, other = up ? 0u : 1u;
+    s_oct_held[self] = down;
+    if (!down) return;
+    s_oct = s_oct_held[other] ? 0 : input_map_oct_clamp((int8_t)(s_oct + (up ? 1 : -1)));
+    ESP_LOGD(TAG, "octave %d", (int)s_oct);
 }
 
 /* 鼓键松开：velocity 0 结束自由录音里的鼓音符段（上游 KS_DRUM 的 key-up）；不在
@@ -258,6 +275,10 @@ static void dispatch(const key_binding_t *b, bool down)
         return;
     case ACT_NOTE:
         act_note(b->code, b->param, down);
+        return;
+    case ACT_OCT_DOWN:
+    case ACT_OCT_UP: /* 八度移转：按下沿改八度，松开沿清按住态（两沿都下发） */
+        act_octave(b->action == ACT_OCT_UP, down);
         return;
     case ACT_PLAY_TOGGLE: /* 物理 PLAY：两沿都下发（按钮电平，free take 的 drop 需要） */
         act_play_button(down);
@@ -466,6 +487,11 @@ void sloop_ui_input_key(uint8_t code, bool down)
         ESP_LOGD(TAG, "未映射键 0x%02X (%s)", (unsigned)code, tab5_kb_key_name(code));
     }
     input_unlock();
+}
+
+int8_t sloop_ui_input_octave(void)
+{
+    return s_oct;
 }
 
 void sloop_ui_input_panic(void)

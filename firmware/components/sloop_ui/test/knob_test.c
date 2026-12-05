@@ -833,6 +833,46 @@ static void case_step_tool_keys(void)
           K_SEMI == 0x2B);
 }
 
+/* 八度移转键（DI-53，ADR-006）：del 0x0D = −1、backspace 0x2D = +1。键表是 input_map.h 的纯数据，这里证明：
+ *  - 两个键码在表里各只有一条、在基础层、动作正确（任何层下都查得到：find_binding 两遍查表的第二遍）；
+ *  - 都不是鼓键；
+ *  - 钳位 ±3；基音 + 偏移 0..24 + 八度×12 在钳位内恒落在 12..108（不回绕）。
+ * 八度的状态机（同按 = 0、按下后松开用原音高）在 input.c，由设备注入（synth 场景 ①b）断言。 */
+static void case_octave_keys(void)
+{
+    static const uint8_t layers[] = {0, APP_LAYER_FX, APP_LAYER_EDIT, APP_LAYER_SEL, APP_LAYER_GLO,
+                                     APP_LAYER_FX | APP_LAYER_EDIT | APP_LAYER_SEL | APP_LAYER_GLO};
+    const struct {
+        uint8_t code;
+        uint8_t action;
+    } exp[] = {
+        {K_DEL, ACT_OCT_DOWN}, {K_BSP, ACT_OCT_UP},
+    };
+    CHECK(K_DEL == 0x0D && K_BSP == 0x2D);   /* tab5_keyboard.c k_key_names：col 从 0 起数，col 14 起是非法码（"??"）*/
+    for (size_t k = 0; k < sizeof(exp) / sizeof(exp[0]); k++) {
+        uint32_t n = 0;
+        for (size_t i = 0; i < INPUT_MAP_BINDING_COUNT; i++) n += k_bindings[i].code == exp[k].code;
+        check_ll("八度键在表里恰一条", n, 1);
+        for (size_t i = 0; i < sizeof(layers) / sizeof(layers[0]); i++) {
+            const key_binding_t *b = input_map_find_binding(exp[k].code, layers[i]);
+            CHECK(b != NULL && b->layer == 0 && b->action == exp[k].action);
+        }
+        CHECK(input_map_drum_lane(exp[k].code) < 0);
+    }
+    CHECK(input_map_oct_clamp(-3) == -3 && input_map_oct_clamp(0) == 0 && input_map_oct_clamp(3) == 3);
+    CHECK(input_map_oct_clamp(-4) == INPUT_OCT_MIN && input_map_oct_clamp(4) == INPUT_OCT_MAX);
+    int lo = 128, hi = -1;
+    for (int oct = INPUT_OCT_MIN; oct <= INPUT_OCT_MAX; oct++) {
+        for (int off = 0; off <= (int)INPUT_NOTE_SPAN; off++) {
+            const int note = (int)INPUT_BASE_NOTE + off + oct * 12;
+            if (note < lo) lo = note;
+            if (note > hi) hi = note;
+        }
+    }
+    check_ll("八度 ±3 内键盘音域下界 = 12", lo, 12);
+    check_ll("八度 ±3 内键盘音域上界 = 108", hi, 108);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -851,6 +891,7 @@ int main(void)
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
     run("九组导航：组表顺序/成员/14 页扁平轮转/104px 组签", case_nav_groups);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
+    run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

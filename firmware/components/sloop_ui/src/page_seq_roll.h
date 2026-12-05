@@ -90,9 +90,16 @@ void page_seq_roll_draw_body(lv_layer_t *layer, const lv_area_t *v, int32_t cx0,
 /* 音符条：steps = 本轨步数据（重音 flags），color = 轨色 */
 void page_seq_roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32_t cw, int32_t rh, int32_t r0, int32_t r1,
                               uint32_t color, const sloop_ui_step_t *steps);
-/* 粘性键列（视口最左 SEQ_LANE_W，不透明盖住滚到底下的内容）+ 键列的角格；drum = 只画页面底与角格 */
+/* 粘性键列（视口最左 SEQ_LANE_W，不透明盖住滚到底下的内容）+ 键列的角格；drum = 只画页面底与角格。
+ * 合成轨另有键盘音域括号（oct = 当前键盘八度，sloop_ui_input_octave）：25 个键盘可达音高的行在键列右缘
+ * 的一段强调色竖线 + 两端横线（见 SEQ_ROLL_RANGE_*）。 */
 void page_seq_roll_draw_keys(lv_layer_t *layer, const lv_area_t *v, int32_t cy0, int32_t rh, int32_t r0, int32_t r1,
-                             bool drum);
+                             bool drum, int8_t oct);
+/* 键盘音域括号的几何：竖线宽 3，与键列右缘的分隔线之间留 5px（不压分隔线，也不碰 C 行音名）；
+ * 两端横线向左伸到 6 宽、高 2 */
+#define SEQ_ROLL_RANGE_W    3
+#define SEQ_ROLL_RANGE_GAP  6
+#define SEQ_ROLL_RANGE_CAP  6
 
 /* ---- 命中 / FIT ------------------------------------------------------------------------------------ */
 typedef enum { SEQ_ROLL_HIT_NONE = 0, SEQ_ROLL_HIT_KEYS, SEQ_ROLL_HIT_NOTE, SEQ_ROLL_HIT_CELL } seq_roll_hit_kind_t;
