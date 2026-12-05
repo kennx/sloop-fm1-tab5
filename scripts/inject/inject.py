@@ -13686,6 +13686,18 @@ def seq_tool_tap(s: Session, tool: int, echo: str, hint: str, label: str) -> Non
     seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
 
 
+def roll_rh_to(s: Session, want: int, label: str) -> None:
+    """卷帘行高归一到表内指定档；只走 R−/R+ 的真实按钮路径。"""
+    for _ in range(len(ROLL_RH)):
+        cur = ui_roll(s)["rh"]
+        if cur == want:
+            return
+        nxt = ROLL_RH[ROLL_RH.index(cur) + (1 if cur < want else -1)]
+        seq_tool_tap(s, SEQ_RH_UP if cur < want else SEQ_RH_DOWN,
+                     f"SEQ tool rh {nxt}", f"ROW HEIGHT {nxt}", f"{label}：{cur} → {nxt}")
+    raise InjectError(f"{label}：行高循环一周没到 {want}")
+
+
 def roll_cycle_tool(s: Session, tool: int, key: str, table: tuple, fmt, label: str) -> str:
     """把工具态 key（`UI ROLL` 的 new_len / quant / …）循环回 table[0]：每一跳到下一个更大的档（到顶回 table[0]）。
     fmt(nxt) → 按钮回显片段 / 提示文本（同一个值：♪ = `NEW NOTE LEN n`；Q 换非 0 档 = `QUANT n: TAP AGAIN TO APPLY`，
@@ -14626,6 +14638,7 @@ def run_seq(s: Session) -> None:
         key(s, SEQ_KEY_ENTER, "up")
         roll_expect("⑧h-5b 再 ENTER 后选择仍 = 2", sel=2, sel_mode=1)
         # Review Focus #2（LOCAL）：两个选择 + latch 群移尚在就换轨 ⇒ 手势 / 选择取消；新轨第一次点按正常
+        R_latched = R
         ui_drag_latch(s, *roll_cell_xy(R, 4, 60), *roll_cell_xy(R, 6, 62), 6, label="⑧h-5b 两个选择的 latch 群移")
         roll_expect("⑧h-5b 换轨前选择非空且拖动在", sel=2)
         (s.ok if ui_roll(s)["drag"] != 0 else s.fail)("⑧h-5b 换轨前 latch 群移确实留着")
@@ -14646,7 +14659,9 @@ def run_seq(s: Session) -> None:
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑧h-5b 回轨 0")
         time.sleep(UI_TICK_S * 3)
-        R = ui_roll(s)  # 换轨后的 FIT 可能换行高；后续坐标只用当前几何
+        roll_rh_to(s, R_latched["rh"], "⑧h-5b 回轨后恢复行高")
+        ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑧h-5b 回轨后恢复进入时的视口")
+        R = ui_roll(s)
         notes_is("SEQ NOTES n=2 (4,2,60) (10,2,55)", "⑧h-5b 换轨往返未提交 latch 群移")
         tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑧h-5b 回轨后重开 SEL")
         hint_now[0] = None
@@ -15238,6 +15253,7 @@ def run_seq(s: Session) -> None:
             roll_tap(roll_cell_xy(R, s0 + 4, p1), s0 + 5, p1, "select", 1, 0, "⑨a2 点音 N ⇒ 入选")
             roll_tap(roll_cell_xy(R, s0 + 12, pM), s0 + 13, pM, "select", 2, 0, "⑨a2 点音 M ⇒ 入选（sel=2）")
             # Review Focus #2（COMPANION）：两个选择 + latch 群移尚在就改设备选中轨 ⇒ 取消；新轨点按正常
+            R_latched = R
             ui_drag_latch(s, *roll_cell_xy(R, s0 + 4, p1), *roll_cell_xy(R, s0 + 3, pA), 6,
                           label="⑨a2 两个选择的 latch 群移（随后换设备选中轨）")
             R2 = ui_roll(s)
@@ -15271,7 +15287,9 @@ def run_seq(s: Session) -> None:
             s.cmd("UI seq")
             s.expect(r"UI page=seq \(20\)", "⑨a2 回设备选中轨 0")
             time.sleep(UI_TICK_S * 3)
-            R = ui_roll(s)  # 以回轨后 FIT 的当前行高 / 滚量计算重选与后续拖动
+            roll_rh_to(s, R_latched["rh"], "⑨a2 回轨后恢复行高")
+            ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑨a2 回轨后恢复进入时的视口")
+            R = ui_roll(s)
             dev_note(s0 + 4, 3, p1, "⑨a2 换轨往返未提交 latch 群移")
             tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑨a2 回轨后重开 SEL")
             hint_now[0] = None
