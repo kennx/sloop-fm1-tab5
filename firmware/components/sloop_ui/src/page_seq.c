@@ -6,6 +6,9 @@
  *    （不下发）——页面不分叉，读的都是 view 步读口（Late 下它返回草稿）；
  *  - 控制条：LIVE/STORE 芯片切模式（TAP 回显 `-> SEQ mode live|store|dialog`）、SEND（Store 下出现：把选中轨的
  *    草稿整份发出）、CLEAR（两段式确认：再点一次才清）、FIT（横滚归零）、-12/+12 禁用态（5D-1b）；
+ *  - 步编辑对话框（5D-1b Task 8；文末「步编辑对话框」）：第二行 `STEP n` 打开选中步——合成轨 = LENGTH / REST·TIE·
+ *    ACCENT·SLIDE / 屏上钢琴 C3..B4 / NUDGE / FILL / 锁列表 + 锁选择器，鼓轨 = 16 lane × ON·LVL·RAT；整页压暗 +
+ *    一张自绘卡片（≈视口 96%×90%，没有 LVGL 对象），模态规则同下（←/→ = 上一步·下一步、esc 关闭）。
  *  - Store → Live 且还有草稿 ⇒ 页内模态对话框 SEND ALL / DISCARD / CANCEL（画在网格层上；←/→ + ENTER 可操作）。
  *    模态对键盘同样成立（input.c：层键与 ←/→/ENTER 之外的全局键一律吞掉；esc = CANCEL）；对话框的前提是 Late——
  *    切回 Now / 断线 / Sym+enter 去 LOCAL（sloop_ui_seq_late 变 false）⇒ 下一拍自动关闭，选项函数在 COMPANION 之外回 LOCAL。
@@ -243,14 +246,16 @@ static void seq_dialog_open(seq_dlg_kind_t kind, uint8_t track)
 }
 
 /* ---- 步编辑对话框（5D-1b Task 8）：几何与命中 ----------------------------------------------------------------
- * 一张自绘卡片盖在网格视口上（视口 × 96% × 90%），底下的整页（控制条 + 视口）半透明压暗；没有 LVGL 对象。
+ * 一张自绘卡片盖在网格视口上（宽 = 页宽 × 96%、高 480，视口 540 上下各留 30；裁在滚动容器里），底下的整页
+ * （控制条 + 视口）半透明压暗；没有 LVGL 对象。
  * 合成轨（Sloop Go StepEditor）：标题行 `STEP n` + ◀ ▶ ×；A 行 LENGTH − N + | REST TIE ACCENT SLIDE；
  * B 行 NUDGE − v + | FILL ALWAYS / FILL / NO FILL；两排屏上钢琴 C3..B3 / C4..B4（24 键，间隔 4）；
  * LOCKS 标签行（右侧 `+ LOCK`）+ 最多 8 行「参数名 = 值 ×」。鼓轨（DrumStepEditor）：16 行 lane ×
  * ON | LVL NORM GHOST SOFT HARD | RAT x1..x4。锁选择器 = 合成卡片之上的第二张卡片（3 列 × 14 行）。
  * 以下都是**卡片内**坐标；seq_hit 换算。*/
 #define SEQ_SD_W 1228
-#define SEQ_SD_H 550
+#define SEQ_SD_H 480
+_Static_assert(SEQ_SD_H + 24 <= SEQ_VIEW_H, "步对话框卡片须落在网格视口内（上下各留 12）");
 #define SEQ_SD_X ((SEQ_W - SEQ_SD_W) / 2)
 #define SEQ_SD_Y (SEQ_VIEW_Y + (SEQ_VIEW_H - SEQ_SD_H) / 2)
 #define SEQ_SD_BTN_W 40
@@ -258,22 +263,22 @@ static void seq_dialog_open(seq_dlg_kind_t kind, uint8_t track)
 #define SEQ_SD_CHIP_H 32
 #define SEQ_SD_ROW_A_Y 44
 #define SEQ_SD_ROW_B_Y 84
-#define SEQ_SD_KEY_Y0 128
+#define SEQ_SD_KEY_Y0 126
 #define SEQ_SD_KEY_PITCH 100 /* 键距 = 键宽 96 + 间隔 4 */
-#define SEQ_SD_KEY_H 56
-#define SEQ_SD_KEY_ROW_PITCH 60
+#define SEQ_SD_KEY_H 48
+#define SEQ_SD_KEY_ROW_PITCH 52
 #define SEQ_SD_KEY_BASE 48   /* C3 */
-#define SEQ_SD_LOCK_LABEL_Y 252
-#define SEQ_SD_LOCK_Y 288
-#define SEQ_SD_LOCK_ROW_H 30
+#define SEQ_SD_LOCK_LABEL_Y 236
+#define SEQ_SD_LOCK_Y 268
+#define SEQ_SD_LOCK_ROW_H 24
 #define SEQ_SD_LOCK_ROWS 8
-#define SEQ_SD_DRUM_Y0 44
-#define SEQ_SD_DRUM_ROW_H 30
-#define SEQ_SD_DRUM_ROW_HGT 28
+#define SEQ_SD_DRUM_Y0 40
+#define SEQ_SD_DRUM_ROW_H 26
+#define SEQ_SD_DRUM_ROW_HGT 24
 #define SEQ_SD_PICK_W 1000
 #define SEQ_SD_PICK_ROWS 14
 #define SEQ_SD_PICK_COLS 3
-#define SEQ_SD_PICK_H (52 + SEQ_SD_PICK_ROWS * SEQ_SD_DRUM_ROW_H + 12)
+#define SEQ_SD_PICK_H (52 + SEQ_SD_PICK_ROWS * SEQ_SD_DRUM_ROW_H + 12) /* 428 */
 #define SEQ_SD_PICK_X (SEQ_SD_X + (SEQ_SD_W - SEQ_SD_PICK_W) / 2)
 #define SEQ_SD_PICK_Y (SEQ_SD_Y + (SEQ_SD_H - SEQ_SD_PICK_H) / 2)
 #define SEQ_SD_PICK_COL_PITCH 328
@@ -285,6 +290,7 @@ static void seq_dialog_open(seq_dlg_kind_t kind, uint8_t track)
  * 鼓步对话框的 ON（row = lane）、LVL / RAT（row = lane×4 + 档）*/
 static void sd_rect(uint8_t ctl, int32_t row, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
 {
+    *w = SEQ_SD_BTN_W; /* 缺省 = 方按钮（CLOSE / PREV / NEXT 只给 x）*/
     *h = SEQ_SD_CHIP_H;
     switch (ctl) {
     case SLOOP_SEQ_SD_LEN_DN: *x = 120; *y = SEQ_SD_ROW_A_Y; *w = SEQ_SD_BTN_W; break;
@@ -1248,7 +1254,8 @@ static uint8_t seq_stepdlg_action(const seq_hit_t *h, sloop_tap_result_t *out)
             break;
         }
         r.err = state_read_seq_status();
-        if (r.err == SEQ_STATUS_OK) hint_store("UNLOCKED", 0);
+        if (r.err == SEQ_STATUS_OK) r.err = 0;
+        if (r.err == 0u) hint_store("UNLOCKED", 0);
         else sd_hint_lock_status(r.err, "UNLOCK");
         break;
     }
@@ -1282,7 +1289,8 @@ static uint8_t seq_stepdlg_action(const seq_hit_t *h, sloop_tap_result_t *out)
             break;
         }
         r.err = state_read_seq_status();
-        if (r.err == SEQ_STATUS_OK) {
+        if (r.err == SEQ_STATUS_OK) r.err = 0;
+        if (r.err == 0u) {
             sd_param_label(track, param, label, sizeof label);
             snprintf(text, sizeof(text), "LOCKED %s", label);
             hint_store(text, 0);
@@ -1977,9 +1985,10 @@ void page_seq_update(const app_state_t *st)
     const uint8_t len = sloop_ui_seq_len(track);
     const bool drum = track == APP_STATE_TRACKS - 1u;
     /* Now/Late 的镜像每拍与真值对齐（断线会让 fm1_state 回 Now；动作函数已即时改写过的不变）。
-     * 对话框的前提是 Late：切回 Now / 断线 / 换到 LOCAL ⇒ 关闭（Sym+enter 之后选项不得再可点）*/
+     * 草稿对话框的前提是 Late：切回 Now / 断线 / 换到 LOCAL ⇒ 关闭（Sym+enter 之后选项不得再可点）。
+     * 步编辑对话框（5D-1b Task 8）不依赖 Late：Now / Late / LOCAL 都能开，前提见下方步数据判定 */
     s_store = sloop_ui_seq_late() ? SEQ_LATE : SEQ_NOW;
-    if (s_store != SEQ_LATE) s_dialog = SEQ_DLG_CLOSED;
+    if (s_store != SEQ_LATE && s_dialog <= SEQ_DLG_CANCEL) s_dialog = SEQ_DLG_CLOSED;
     seq_key_t key = {
         .track = track < APP_STATE_TRACKS ? track : 0u,
         .len = len,

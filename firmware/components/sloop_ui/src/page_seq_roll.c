@@ -1288,11 +1288,13 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
 /* 工作区：触摸 / TAP 用 s_ws_ui，键盘（输入任务）用 s_ws_key */
 static roll_ws_t *step_ws(bool key_ctx) { return key_ctx ? &s_ws_key : &s_ws_ui; }
 
-/* 单步整步写：ws->steps（写前整轨）里只有 step 换成 *s ⇒ 一条单条批的 CMD_STEP_WRITE。LVGL 上下文下成功后就地刷新
- * 音符表（out = 整轨）。返回结果码。 */
-static uint8_t roll_step_commit(roll_ws_t *ws, uint8_t track, uint8_t plen, uint8_t step, bool key_ctx)
+/* 单步整步写：ws->steps（写前整轨）里只有 step 换成 mod ⇒ 一条单条批的 CMD_STEP_WRITE。LVGL 上下文下成功后就地
+ * 刷新音符表（out = 整轨）。返回结果码。 */
+static uint8_t roll_step_commit(roll_ws_t *ws, uint8_t track, uint8_t plen, uint8_t step, bool key_ctx,
+                                const sloop_ui_step_t *mod)
 {
     memcpy(ws->out, ws->steps, sizeof(ws->out[0]) * SLOOP_UI_NSTEP);
+    ws->out[step] = *mod;
     ws->batch[0] = roll_batch_entry(step, &ws->out[step]);
     const edit_cmd_t cmd = {.type = CMD_STEP_WRITE, .a = track, .n = 1, .p = ws->batch};
     if (!state_apply(&cmd)) return SLOOP_SEQ_ERR_REJECTED;
@@ -1352,17 +1354,17 @@ static uint8_t roll_step_edit(uint8_t step, bool key_ctx, uint8_t *out_len, uint
         }
         return err;
     }
-    ws->out[step] = ws->steps[step];
+    sloop_ui_step_t mod = ws->steps[step];
     if (rest != 0u) {
-        ws->out[step].synth.n = 0;
-        ws->out[step].synth.time = 2; /* REST */
+        mod.synth.n = 0;
+        mod.synth.time = 2; /* REST */
     } else if (flag_xor == 0xFFu) {
-        ws->out[step].synth.time = 1; /* TIE：其余字段不动（Sloop Go 的 tie）*/
+        mod.synth.time = 1; /* TIE：其余字段不动（Sloop Go 的 tie）*/
     } else {
-        ws->out[step].synth.flags = (uint8_t)(ws->out[step].synth.flags ^ flag_xor);
+        mod.synth.flags = (uint8_t)(mod.synth.flags ^ flag_xor);
     }
-    if (out_flags != NULL) *out_flags = ws->out[step].synth.flags;
-    return roll_step_commit(ws, track, plen, step, key_ctx);
+    if (out_flags != NULL) *out_flags = mod.synth.flags;
+    return roll_step_commit(ws, track, plen, step, key_ctx, &mod);
 }
 
 uint8_t page_seq_roll_step_length(uint8_t step, int8_t delta, bool key_ctx, uint8_t *len_now)
