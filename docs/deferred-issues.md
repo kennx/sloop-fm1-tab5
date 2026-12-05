@@ -59,7 +59,7 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次）——**Task 9a 起 `seq.sh` ⑦ 收口的场景级窗口会把它记成 `timed_out +1`**。 |
+| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次；Task 9b 同日硬复位后的首轮在 ④ SEND 的 64 条排空期间又出现一次——`timed_out=1 retried=1`、重试成功、回执齐全，硬复位后复跑 1119/0）——**Task 9a 起 `seq.sh` ⑦ 收口的场景级窗口会把它记成 `timed_out +1`**。 |
 | **影响面** | `seq.sh` 偶发中断 / 单条 FAIL，需要硬复位后重跑；FM-1 数据与 Tab5 状态最终一致（收口核对通过）。不影响用户功能。 |
 | **为何可延迟** | 都是一次性、重跑即过，且收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致；定位需要在抖动复现的那一轮保留完整串口日志。 |
 | **解决方向** | ① 给 `dev_note` 的不符加现场快照（`SYNC STATS`、`fm1_state_step_trig_t` 的 pending/full、`FM1 STEPDUMP` 整轨）后再判，复现时保留日志；② 统计 `FM1 STEPDUMP` 的超时率（`FM1 STATUS` 的 drops/rx 与请求序号），确认是 USB-MIDI 入端偶发丢包还是 400 ms 预算偏紧；必要时只读请求加一次重试。 |
@@ -769,7 +769,7 @@
 | **为何可延迟** | 三项都需要操作员；快照目前没有生产消费方。 |
 | **解决方向** | 操作员在场时按 `docs/dev/reference/verification-gates.md` 的 DeviceState 行补做：① 在 FM-1 上拧一个旋钮 ⇒ `SYNC SNAP PUSH changed ≥ 1` 且对应参数变化；② 在 FM-1 上按 PLAY（代理不得发 LIVE op ≠ 0）⇒ `SYNC LIVE` 的 `polls` ≈ 8 Hz、`playing=1`，PING 毫秒数不抬升、`timeouts` 不增；③ 拔线 ⇒ `SYNC SNAP valid=0 stale=1`（现在由 on_link 事件立刻标记，不必等 1s 轮询），重插 ⇒ `valid=1 stale=0` 且 `loads` 递增；④ 拧旋钮时紧跟着发一次 `SYNC LOAD`（初载进行中被 push 打断）⇒ 随后 `reload=1` → 一次自动重载后新值与 `FM1 GET` 一致；`no_info` / 需升级门两条需要断链或旧固件，没有条件就保持「未验证」。可与 DI-76 放在同一次操作员会话。 |
 | **实测进展（2026-12-04）** | 用户在设备旁试用（固件 `0496caa` 的提示行修复版）：**① push 上行已确认**——`FM1 EVENTS total=45 changed=26 reload=19`、`SYNC SNAP PUSH changed=26`、快照 `loads=20`，用户确认 Tab5 页面随 FM-1 旋钮变化；同时 `SYNC STATS enqueued=19 acked=19`（下行也确认）。② 8 Hz 播放态轮询、③ 拔线·重插、④ 初载期间 push、⑤ `no_info`/需升级门**仍待操作员**。 |
-| **触发条件** | `sync.sh` 已落地（5C-3 Task 4，与 DI-76 同批）：① push 上行与 ③ 拔线/重插由 `sync.sh` ⑦a/⑦b/⑦c 覆盖，无人执行时打印 `[操作员待办]`；闭合 = 操作员在场跑一次 `sync.sh`（⑦ 三段 PASS）并补 ② 的 8 Hz 播放态读数（FM-1 上按 PLAY 后看 `SYNC LIVE polls`、PING 毫秒数与 `timeouts`）。 |
+| **触发条件** | `sync.sh` 已落地（5C-3 Task 4，与 DI-76 同批）：① push 上行与 ③ 拔线/重插由 `sync.sh` ⑦a/⑦b/⑦c 覆盖，无人执行时打印 `[操作员待办]`；闭合 = 操作员在场跑一次 `sync.sh`（⑦ 三段 PASS）并补 ② 的 8 Hz 播放态读数（FM-1 上按 PLAY 后看 `SYNC LIVE polls`、PING 毫秒数与 `timeouts`）。5D-1b Task 9b 起卷帘侧的 **STEP_CHANGED 单步刷新**同属本条：console 没有绕过执行端直写 FM-1 步的命令，`step_edit.sh` 的 ⑦ 无人执行时打印 `[操作员待办]`——操作员在 FM-1 面板上给 T0 改一步（如步 3 加音）⇒ `FM1 EVENTS step_changed` +1、`SYNC STEPS refresh` +1、`SEQ NOTES` 与卷帘出现 / 消失这一步（Now 下；Late 下该轨的步 push 被草稿忽略是既定行为）；可与本条同一次操作员会话补做。 |
 | **参考** | `docs/dev/verify/5-pc2-2026-12-04/readme.md`「待办」；`docs/dev/verification-log.md` 5C-2 Task 3 设备核对行。 |
 | **登记** | 2026-12-03（5C-2 Task 4 文档登记） |
 
