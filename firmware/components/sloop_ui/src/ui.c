@@ -1632,12 +1632,14 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
     return ESP_OK;
 }
 
-esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms)
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms, bool latch)
 {
     if (steps == 0) return ESP_ERR_INVALID_ARG;
     lv_indev_t *indev;
     esp_err_t ret = inj_open(&indev);
     if (ret != ESP_OK) return ret;
+    /* latch（5D-1b Task 6b 的截屏钩子）：Sequencer 页卷帘的这次拖动松手不提交、预览留着给 SCR；喂完即关（一次性）*/
+    if (latch && s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) page_seq_roll_latch(true);
     inj_feed(indev, x1, y1, true);
     if (hold_ms != 0u) {
         /* 长按起手：等满 hold_ms 后同点再读一次按下（与 LPRESS 同法，LVGL 在这一读发 LONG_PRESSED） */
@@ -1651,6 +1653,7 @@ esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uin
                  (int16_t)(y1 + (int32_t)(y2 - y1) * i / steps), true);
     }
     inj_feed(indev, x2, y2, false);
+    page_seq_roll_latch(false);
     inj_close(indev);
     return ESP_OK;
 }
@@ -1695,7 +1698,7 @@ esp_err_t sloop_ui_test_roll(sloop_ui_roll_t *out)
         page_seq_roll_readout(page_seq_cursor_step(), &d);
         *out = (sloop_ui_roll_t){.rh = d.rh, .pitch = d.pitch, .step = d.step, .sel_mode = d.sel_mode,
                                  .sel_count = d.sel_count, .new_len = d.new_len, .quant = d.quant, .show_tie = d.show_tie,
-                                 .scroll_x = d.scroll_x, .scroll_y = d.scroll_y};
+                                 .drag = d.drag, .scroll_x = d.scroll_x, .scroll_y = d.scroll_y};
         ret = ESP_OK;
     }
     bsp_display_unlock();

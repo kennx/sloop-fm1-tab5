@@ -24,7 +24,8 @@
  *   （FIT 选档、R−/R+ 逐档换，页内局部态不持久化），容器两轴滚（`LV_DIR_ALL`）。`s_names` 隐藏，键列
  *   （黑键行更深、C 行粗线 + 音名）与步号表头在 grid_draw 里按视口**粘性**绘制（不透明，盖住滚到底下的内容）。
  *   点空格加音 / 点音符删整音（一条 CMD_STEP_WRITE）、选择态点音切选择位，走同一命中模型与 gesture_click；
- *   拖动 / 框选 / 量化 / ±12 留 6b。
+ *   拖动（移动 / 时值 / 起点 / 选择态群移与拷贝拖 / 框选）、Q 的量化与 ±12 是 page_seq_roll 的手势状态机
+ *   （5D-1b Task 6b）：这里只管按压生命周期与「本次按压容器滚不滚」。
  *
  * 命中模型：seq_hit() 由布局宏 + 容器当前横滚量反算 (step, lane)——绘制用同一组宏正算格矩形，
  * 没有第二份坐标。console `TAP`、网格/lane 名对象的触摸回调、键盘光标共用下面的动作函数。
@@ -38,8 +39,10 @@
  * - 长按空格 = 拖画：首格立即置 on，手指进入新格（不插值）即置 on；
  * - 长按手势起手后横滚容器在本次按压内不滚（scroll_dir 置 NONE，松手恢复）；长按前的普通拖动
  *   （>16px）仍是容器的横滚，之后的松手不算点击；
- * - 卷帘（合成轨）：按在音符上 ⇒ 容器本次按压不滚（后面的拖动归音符，6b）；长按不算点击；
- *   点击与 TAP 共用 page_seq_roll_tap（非选择态加 / 删、选择态切选择位 / 清选择）；
+ * - 卷帘（合成轨）：按在音符上（任意缘）/ 选择态的空格 ⇒ 容器本次按压不滚——越阈即起手：非选择态音身 = 移动、
+ *   右缘 = 时值、len>1 左缘 = 起点；选择态音符 = 群移（未选中的先入选择）、空格 = 框选；长按空格 = 框选立即
+ *   起手、选择态长按音符 = 拷贝拖；松手提交一条 CMD_STEP_WRITE，丢失按压 / 换轨只取消。非选择态空格的拖动
+ *   仍是容器滚动。长按不算点击；点击与 TAP 共用 page_seq_roll_tap（非选择态加 / 删、选择态切选择位 / 清选择）；
  * - 整 lane 拖动（Sloop Go 的长按 lane 名）留 5D-1b：它要读/写整条 lane 的 64 步与预览。
  *
  * 数据：全部经 view.h 的步读口（sloop_ui_selected_track / _seq_len / _steps_valid / _step，绝对步
@@ -356,11 +359,12 @@ static void bar_draw(lv_event_t *e)
     seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_VOICE_X, y, SEQ_VOICE_W, SEQ_BAR_BTN_H, UI_TEXT,
               LV_TEXT_ALIGN_LEFT, s_voice_shown);
 
-    /* 按钮：LIVE = 强调色底 + 背景色字（页签/模式按钮同一约定）；-12/+12 禁用态 = 页面底 + 次级字 */
+    /* 按钮：LIVE = 强调色底 + 背景色字（页签/模式按钮同一约定）；-12/+12 鼓轨禁用态 = 页面底 + 次级字（合成轨：
+     * 卷帘移调，page_seq_roll_transpose）*/
     for (int btn = 0; btn < SLOOP_SEQ_BTN_COUNT; btn++) {
         if (btn == SLOOP_SEQ_BTN_SEND && s_store != SEQ_LATE) continue;
         const bool selected = btn == SLOOP_SEQ_BTN_LIVE;
-        const bool enabled = btn != SLOOP_SEQ_BTN_TR_DOWN && btn != SLOOP_SEQ_BTN_TR_UP;
+        const bool enabled = (btn != SLOOP_SEQ_BTN_TR_DOWN && btn != SLOOP_SEQ_BTN_TR_UP) || !s_key.drum;
         const int32_t x = a.x1 + bar_btn_x(btn);
         seq_draw_rect(layer, x, y, k_btn_w[btn], SEQ_BAR_BTN_H,
                   selected ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_BG, SEQ_BAR_RADIUS);
@@ -659,8 +663,14 @@ static uint8_t seq_bar_action(uint8_t btn, sloop_tap_result_t *out)
         s_fit_req = true;
         hint_store("FIT", 0);
         return SEQ_BAR_OK;
-    default:
-        /* 第二行工具条（合成轨）⇒ 卷帘；其余 = 第一行的 -12 / +12 禁用态（5D-1b 6b 接 transpose）*/
+    case SLOOP_SEQ_BTN_TR_DOWN:
+    case SLOOP_SEQ_BTN_TR_UP: /* 合成轨的 ±12（卷帘）；鼓轨没有音高 ⇒ 禁用态 */
+        if (sloop_ui_selected_track() == SEQ_DRUM) {
+            hint_store("TRANSPOSE: INVALID", 1);
+            return SEQ_BAR_DISABLED;
+        }
+        return page_seq_roll_transpose(btn == SLOOP_SEQ_BTN_TR_UP ? 12 : -12, out);
+    default: /* 第二行工具条（合成轨）⇒ 卷帘 */
         if (btn >= SLOOP_SEQ_BTN_SEL && btn <= SLOOP_SEQ_BTN_RH_UP) return page_seq_roll_tool_action(btn, out);
         return SEQ_BAR_DISABLED;
     }
@@ -864,9 +874,17 @@ static void gesture_press(void)
     s_g_y0 = p.y;
     s_g_track = sloop_ui_selected_track();
     s_g_hit = seq_hit(p.x, p.y - UI_TAB_BAR_H);
-    /* 卷帘：按在音符上（任意缘）⇒ 容器本次按压不滚——后面的拖动归音符（5D-1b Task 6b 在 gesture_move 接
-     * 移动 / 拉长 / 群移的预览、在 gesture_end 提交），不能先被容器滚走。空格上的按压照常是容器的滚动。 */
-    s_g_hold = !s_key.drum && s_g_hit.kind == SEQ_HIT_NOTE && s_scroll != NULL;
+    /* 卷帘：按在音符上（任意缘）⇒ 容器本次按压不滚——后面的拖动归音符（移动 / 拉长 / 群移在 page_seq_roll 的
+     * 手势状态机：gesture_move 起手与预览、gesture_end 提交），不能先被容器滚走。选择态的空格同样不滚（拖动 =
+     * 框选）。非选择态的空格照常是容器的滚动（框选要长按）。 */
+    const bool roll = !s_key.drum && s_scroll != NULL;
+    s_g_hold = roll && s_g_active &&
+               (s_g_hit.kind == SEQ_HIT_NOTE || (s_g_hit.kind == SEQ_HIT_CELL && page_seq_roll_sel_mode()));
+    if (roll) {
+        const uint8_t press = s_g_hit.kind == SEQ_HIT_NOTE ? SEQ_ROLL_PRESS_NOTE
+                           : s_g_hit.kind == SEQ_HIT_CELL ? SEQ_ROLL_PRESS_CELL : SEQ_ROLL_PRESS_NONE;
+        page_seq_roll_gesture_press(p.x, p.y - UI_TAB_BAR_H, press, s_g_hit.step, s_g_hit.pitch, s_g_hit.edge);
+    }
     if (s_g_hold) lv_obj_set_scroll_dir(s_scroll, LV_DIR_NONE);
 }
 
@@ -882,14 +900,17 @@ static bool gesture_point(lv_point_t *p)
 static lv_dir_t seq_scroll_dir(void) { return s_key.drum ? LV_DIR_HOR : LV_DIR_ALL; }
 
 /* 长按起手：亮格 ⇒ 力度拖动；空格 ⇒ 拖画（首格立即置 on）。手势接管指针，容器本次按压不滚。
- * 卷帘（合成轨）的长按 6a 不接手势，但同样把本次按压标记为已消费——长按后的松手不算点击（不会误删 / 误加
- * 音）。5D-1b Task 6b 的长按框选（空格）/ 长按选中的音（拷贝拖）从这里起手：按下点在 s_g_hit（page_seq_roll_hit
- * 另有 len / edge），选中的音与工具态在 page_seq_roll。 */
+ * 卷帘（合成轨）：长按空格 ⇒ 框选立即起手；选择态长按音符 ⇒ 选中音的拷贝拖（page_seq_roll_gesture_long）；
+ * 非选择态长按音符不起手。无论起没起手，本次按压都算已消费——长按后的松手不算点击（不会误删 / 误加音）。 */
 static void gesture_begin(void)
 {
     if (!s_g_active || s_g_moved || s_g_used || s_dialog != SEQ_DLG_CLOSED) return;
     if (!s_key.drum) {
-        if (s_g_hit.kind == SEQ_HIT_CELL || s_g_hit.kind == SEQ_HIT_NOTE) s_g_used = true;
+        if (s_g_hit.kind != SEQ_HIT_CELL && s_g_hit.kind != SEQ_HIT_NOTE) return;
+        s_g_used = true;
+        if (s_g_track == sloop_ui_selected_track() && page_seq_roll_gesture_long()) {
+            lv_obj_set_scroll_dir(s_scroll, LV_DIR_NONE);
+        }
         return;
     }
     if (s_g_hit.kind != SEQ_HIT_CELL) return;
@@ -922,8 +943,23 @@ static void gesture_move(void)
         s_g_moved = true;
     }
     if (s_g_kind == SEQ_G_NONE) {
-        /* 长按前：横滚归容器，点击归松手。卷帘按在音符上的拖动（6b：移动 / 拉长 / 群移的预览）在这里接——
-         * 起手条件 s_g_hold（按下点在音符上）与移动阈 s_g_moved 已就绪，命中用 seq_hit。 */
+        /* 长按前：横滚归容器，点击归松手。卷帘的拖动（移动 / 拉长 / 起点 / 群移 / 框选的预览）在这里：
+         * 越过移动阈（非选择态空格除外——它不起手，容器照常滚）或长按起手之后，手势在 page_seq_roll 的状态机。 */
+        if (!s_key.drum && page_seq_roll_gesture_active()) {
+            if (sloop_ui_selected_track() != s_g_track) {
+                page_seq_roll_gesture_cancel(); /* 中途换轨：放弃，把滚动还给容器 */
+                if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
+                return;
+            }
+            (void)page_seq_roll_gesture_move(p.x, p.y - UI_TAB_BAR_H, true);
+            return;
+        }
+        if (!s_key.drum && s_g_active && s_g_track == sloop_ui_selected_track() &&
+            page_seq_roll_gesture_move(p.x, p.y - UI_TAB_BAR_H, s_g_moved)) {
+            s_g_hold = true; /* 起手（音符的移动 / 拉长 / 起点、选择态的框选 / 群移）：容器本次按压不滚 */
+            if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, LV_DIR_NONE);
+            return;
+        }
         if (s_g_hold && s_g_moved && sloop_ui_selected_track() != s_g_track) {
             s_g_hold = false; /* 中途换轨：放弃，把滚动还给容器 */
             if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
@@ -966,19 +1002,18 @@ static void gesture_move(void)
     lv_obj_invalidate(s_grid);
 }
 
-/* 松手 / 丢失按压：结束手势、把横滚还给容器。moved / used 留给紧随的点击事件 */
-static void gesture_end(void)
+/* 松手 / 丢失按压：结束手势、把横滚还给容器。moved / used 留给紧随的点击事件（拖过的松手 s_g_moved 为真 ⇒
+ * 不算点击；长按框选 s_g_used 为真 ⇒ 同）。卷帘的拖动在这里提交（commit；丢失按压只取消）——未起手的按压
+ * 仍是点击，交给紧随的 CLICKED。 */
+static void gesture_end(bool commit)
 {
     if (s_g_kind != SEQ_G_NONE) {
         s_g_kind = SEQ_G_NONE;
-        if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
         if (s_grid != NULL) lv_obj_invalidate(s_grid);
     }
-    /* 卷帘：按在音符上的按压结束——6b 的拖动在这里提交（未移动 = 点击，交给紧随的 CLICKED），滚动还给容器 */
-    if (s_g_hold) {
-        s_g_hold = false;
-        if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
-    }
+    if (!s_key.drum) page_seq_roll_gesture_end(commit);
+    s_g_hold = false;
+    if (s_scroll != NULL) lv_obj_set_scroll_dir(s_scroll, seq_scroll_dir());
     s_g_active = false;
 }
 
@@ -1007,10 +1042,10 @@ static void grid_event_cb(lv_event_t *e)
     case LV_EVENT_PRESSED: gesture_press(); break;
     case LV_EVENT_PRESSING: gesture_move(); break;
     case LV_EVENT_LONG_PRESSED: gesture_begin(); break;
-    case LV_EVENT_RELEASED: gesture_end(); break;
+    case LV_EVENT_RELEASED: gesture_end(true); break;
     case LV_EVENT_PRESS_LOST:
         s_g_moved = true; /* 不会再有 CLICKED：也别让残留的标志吞掉下一次点击 */
-        gesture_end();
+        gesture_end(false);
         break;
     case LV_EVENT_SHORT_CLICKED:
     case LV_EVENT_CLICKED: gesture_click(); break;
@@ -1106,6 +1141,7 @@ static void grid_draw(lv_event_t *e)
     } else {
         page_seq_roll_draw_body(layer, &v, cx0, cy0, cw, cols, rh, r0, r1, c0, c1);
         page_seq_roll_draw_notes(layer, cx0, cy0, cw, rh, r0, r1, ui_track_color(s_key.track), s_steps);
+        page_seq_roll_draw_marquee(layer, cx0, cy0);
     }
 
     /* 播放头：表头下整列强调色 20%（压在格 / 音符上，Sloop Go 同）*/
@@ -1185,7 +1221,9 @@ lv_obj_t *page_seq_build(lv_obj_t *parent)
     memset(s_steps_prev, 0, sizeof s_steps_prev);
     s_g_active = false;
     s_g_kind = SEQ_G_NONE;
+    s_g_hold = false;
     s_g_hit = (seq_hit_t){.kind = SEQ_HIT_NONE};
+    page_seq_roll_gesture_cancel(); /* 页面重建：上一次的拖动 / 预览作废 */
     s_dialog = SEQ_DLG_CLOSED;
     s_clear_armed = false;
     s_fit_req = false;
@@ -1314,8 +1352,10 @@ void page_seq_update(const app_state_t *st)
     /* 卷帘音符表：步数据变了、从鼓轨切来、或页面刚重建（build 清了 s_steps_prev，全零合成轨的步数据
      * 等于清零的 prev ⇒ steps_changed 为假，不清会留着上一条轨的音符）才重新解码；绘制与 seq_hit 共用这一份 */
     if (!drum && (steps_changed || s_key.drum || !s_key_valid)) page_seq_roll_refresh(s_steps, len);
-    /* 换轨 / 页面重建 ⇒ 清选择（位图的 key 是 (音高, 起点)，对另一条轨没有意义）；换轨后的 FIT 见下 */
+    /* 换轨 / 页面重建 ⇒ 清选择（位图的 key 是 (音高, 起点)，对另一条轨没有意义）；换轨 / 换轨型 / 步数据不可读
+     * （断线、初载中）⇒ 进行中的卷帘拖动与预览作废（不提交）；换轨后的 FIT 见下 */
     if (!drum && (!s_key_valid || s_key.track != key.track || s_key.drum)) page_seq_roll_sel_clear();
+    if (!s_key_valid || s_key.track != key.track || s_key.drum != key.drum || !key.valid) page_seq_roll_gesture_cancel();
     key.rev = page_seq_roll_rev();
 
     /* 控制条文案（每拍重排，与已画文本比较；名字/计数变了才失效控制条） */
@@ -1478,6 +1518,8 @@ void page_seq_forget(void)
     s_key_valid = false;
     s_g_active = false;
     s_g_kind = SEQ_G_NONE;
+    s_g_hold = false;
+    page_seq_roll_gesture_cancel(); /* 页没了：拖动不提交 */
     s_dialog = SEQ_DLG_CLOSED; /* 对话框画在网格对象上：页没了就关掉 */
     s_clear_armed = false;
     s_fit_req = false;

@@ -3,13 +3,13 @@
  * 键盘派发与页面节拍（update），合成轨的卷帘视图、命中、音符表、第二行工具条与选择模型在这里——网格与卷帘的
  * 布局常量也归本文件：绘制与命中只用这一组宏，没有第二份坐标。
  *
- * 工具态（页内静态，不持久化）：SEL 开关、选择位图（key = 音高×64 + 起点）、♪ 新音长、Q 量化档（只循环，
- * 施加在 6b）、TIE 显示线、行高档、键盘音高光标。写路径只有一条：现读整轨 → seq_notes 纯表操作 →
+ * 工具态（页内静态，不持久化）：SEL 开关、选择位图（key = 音高×64 + 起点）、♪ 新音长、Q 量化档（循环到非 0 档的
+ * 那一下施加：有选择量化选中音、否则全轨）、TIE 显示线、行高档、键盘音高光标。写路径只有一条：现读整轨 → seq_notes 纯表操作 →
  * seq_notes_encode → 变化步打包成**一条** CMD_STEP_WRITE（state_apply）；编码不出或提交被拒 ⇒ 什么都不改、只提示。
  *
- * 手势接缝（5D-1b Task 6b 的拖动 / 拉长 / 框选）：按压的生命周期在 page_seq.c 的 gesture_*（按下 / PRESSING /
- * LONG_PRESSED / 松手）。6a 只接了点击（gesture_click → page_seq_roll_tap）与「按在音符上 ⇒ 本次按压容器不滚」；
- * 拖动应从 gesture_move 起手、松手在 gesture_end 提交，命中用 page_seq_roll_hit（带 len / edge）。
+ * 手势：按压的生命周期在 page_seq.c 的 gesture_*（按下 / PRESSING / LONG_PRESSED / 松手）。点击走 page_seq_roll_tap；
+ * 拖动（移动 / 时值 / 起点、选择态的群移与拷贝拖、框选）在这里的状态机（page_seq_roll_gesture_*，见文末），
+ * 命中用 page_seq_roll_hit（带 len / edge）；±12 与 Q 的施加也在这里。
  */
 #pragma once
 
@@ -139,8 +139,13 @@ int32_t page_seq_roll_tool_hit(int32_t x);
 /* 画第二行：面板底 + 合成轨的按钮（drum = 只画底）。x0 / y0 = 控制条第二行的页面区左上角 */
 void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool drum);
 /* 工具按钮的唯一动作入口（触摸回调与 TAP 共用；btn = SLOOP_SEQ_BTN_SEL..R-H_UP）。返回控制条结果码；
- * out->b：SEL / TIE = 新状态，DEL = 删掉的音数，♪ = 新音长，Q = 新档（0 = 关），R−/R+ = 新行高。 */
+ * out->b：SEL / TIE = 新状态，DEL = 删掉的音数，♪ = 新音长，Q = 新档（0 = 关；非 0 时同一下施加量化：有选择量
+ * 化选中音、否则全轨；b = 挪动的音数另见 hint）、R−/R+ = 新行高。 */
 uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out);
+/* 控制条 ±12（合成轨）：有选择、或 COMPANION 的 Store（Late）⇒ 选中音 / 全轨 seq_notes_transpose 走整步写（out->b =
+ * 挪动的音数）；没有选择的 LOCAL / COMPANION-Now ⇒ CMD_PATTERN{TRANSPOSE, ±12}（LOCAL 写本地引擎，COMPANION 展开成
+ * 12 条每半音的 LIVE op 8）。返回控制条结果码。 */
+uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out);
 
 /* ---- 光标 / 点按 / 键盘 ------------------------------------------------------------------------------ */
 /* 键盘音高光标（页内局部态，默认 60；键列点选、卷帘点按、↑/↓ 都落在这里）。step 光标在 page_seq.c。 */
@@ -162,8 +167,35 @@ uint8_t page_seq_roll_cursor_toggle(uint8_t step);
 enum { SEQ_ROLL_OP_NONE = 0, SEQ_ROLL_OP_ADD, SEQ_ROLL_OP_REMOVE, SEQ_ROLL_OP_SELECT, SEQ_ROLL_OP_DESELECT, SEQ_ROLL_OP_CLEAR };
 uint8_t page_seq_roll_tap(bool on_note, uint8_t step, uint8_t pitch, int8_t edge, sloop_tap_result_t *out);
 
+/* ---- 拖动手势（5D-1b Task 6b；page_seq.c 的 gesture_* 驱动，全部 LVGL 上下文、合成轨才调）------------------ */
+/* 按下的生命周期：press → move（每个 PRESSING）→ [long] → end。page_seq.c 只管「本次按压容器滚不滚」（scroll_dir）：
+ * 起手返回 true 时它把容器置 NONE、松手恢复。按下点用 page_seq.c 的 seq_hit 结果（kind = seq_hit_kind_t 的
+ * SEQ_HIT_NOTE / SEQ_HIT_CELL；音符带起点步 / 音高 / 把手区）。x / y = 页面区相对坐标。
+ *  - press：记下按下点（x / y = 按下的页面区坐标 = 抓取点 / 框选的第一个角；hit_kind = SEQ_ROLL_PRESS_*）；
+ *    上一次的拖动 / 预览（含 latched 预览）作废。
+ *  - move（moved = 已越过移动阈）：没有手势时按按下点起手——非选择态：音身 ⇒ MOVE、右缘 ⇒ RESIZE、len>1 左缘 ⇒ START；
+ *    选择态：音符 ⇒ GROUP（未选中的先入选择）、空格 ⇒ MARQUEE；已有手势 ⇒ 更新预览。返回 true = 手势进行中。
+ *    非选择态的空格不起手（容器照常滚）。
+ *  - long（LONG_PRESSED）：空格 ⇒ MARQUEE 立即起手；选择态的音符 ⇒ GROUP 的拷贝拖（未选中的选择先换成它）；
+ *    其余（非选择态的音符、已有手势）不起手。返回 true = 起手。
+ *  - end：松手（commit）提交；丢失按压（commit = false）只取消。清预览。调试锁存（latch）开着时松手不提交、
+ *    预览留着给截屏（一次性，下一次 press 作废）。
+ * 换轨 / 页面重建 / 步数据不可读 ⇒ cancel（page_seq_update 调）：预览清、不提交。 */
+enum { SEQ_ROLL_PRESS_NONE = 0, SEQ_ROLL_PRESS_NOTE = 1, SEQ_ROLL_PRESS_CELL = 2 };
+bool page_seq_roll_sel_mode(void);
+void page_seq_roll_gesture_press(int32_t x, int32_t y, uint8_t hit_kind, uint8_t step, uint8_t pitch, int8_t edge);
+bool page_seq_roll_gesture_move(int32_t x, int32_t y, bool moved);
+bool page_seq_roll_gesture_long(void);
+void page_seq_roll_gesture_end(bool commit);
+bool page_seq_roll_gesture_active(void);
+void page_seq_roll_gesture_cancel(void);
+/* 调试：下一次松手不提交、预览留着（console `UI DRAG … latch`；调用方手势喂完即关）。 */
+void page_seq_roll_latch(bool on);
+/* 框选矩形（进行中的 MARQUEE：强调色 15% 底 + 2px 描边；cx0 / cy0 = 内容原点，同 draw_notes）。 */
+void page_seq_roll_draw_marquee(lv_layer_t *layer, int32_t cx0, int32_t cy0);
+
 /* ---- 页面节拍（page_seq_update，LVGL 上下文）---------------------------------------------------------- */
-/* 工具态 / 选择 / 音高光标的版本号（任一变了 +1）：page_seq 把它记进脏检查键，变了就重画控制条与网格。 */
+/* 工具态 / 选择 / 音高光标 / 拖动预览的版本号（任一变了 +1）：page_seq 把它记进脏检查键，变了就重画控制条与网格。 */
 uint8_t page_seq_roll_rev(void);
 /* 声音数据变了（换轨 / 页面重建）⇒ 清选择：位图的 key 是 (音高, 起点)，对另一条轨没有意义。 */
 void page_seq_roll_sel_clear(void);
@@ -176,6 +208,7 @@ void page_seq_roll_draw_cursor(lv_layer_t *layer, int32_t cx0, int32_t cy0, int3
 /* 调试读口（console `UI ROLL`；LVGL 上下文）*/
 typedef struct {
     uint8_t rh, pitch, step, sel_mode, sel_count, new_len, quant, show_tie;
+    uint8_t drag; /* 进行中的拖动：0 无 / 1 MOVE / 2 RESIZE / 3 START / 4 GROUP / 5 MARQUEE */
     int32_t scroll_x, scroll_y;
 } page_seq_roll_dbg_t;
 void page_seq_roll_readout(uint8_t step, page_seq_roll_dbg_t *out);

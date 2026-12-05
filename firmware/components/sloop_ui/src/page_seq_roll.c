@@ -6,8 +6,9 @@
  * 点按写成功后用编码结果就地刷新（同一拍内的下一次点按不读到旧表）。行高 s_rh 是页内局部态（不持久化；跨页面
  * 重建保留），FIT 选档、R−/R+ 逐档换。
  *
- * 写路径（点空格 / 点音符 / ENTER / DEL）：现读整轨 64 步 → seq_notes 纯表操作 → seq_notes_encode → 变化步按 idx
- * 升序打包成一条 CMD_STEP_WRITE（a = 轨，n = 变化数，p = sloop_step_batch_t 数组，state_apply 返回前有效）。
+ * 写路径（点空格 / 点音符 / ENTER / DEL / 拖动松手 / Q 的量化 / 有选择的 ±12 / Store 下的全轨 ±12）：现读整轨 64 步 →
+ * seq_notes 纯表操作 → seq_notes_encode → 变化步按 idx 升序打包成一条 CMD_STEP_WRITE（a = 轨，n = 变化数，
+ * p = sloop_step_batch_t 数组，state_apply 返回前有效）。拖动的预览表 = 音符表 + 同一个纯表操作的结果（预览即落点）。
  * 编码返回 SEQ_NOTES_ERR_MAX4（某步发声音 > 4）⇒ 提示 `MAX 4 NOTES PER STEP`，什么都不改；执行端拒绝（载荷池
  * 被占满时 64 条的批会被整组拒）⇒ 提示、同样什么都不改——编码是纯函数，提交成功之前没有任何状态被写下。
  * micro / fill 不在本结构里（LOCAL 由状态层保留现值）。选择位图在步数据变化时修剪（被别处删掉的音不再选中）。
@@ -140,12 +141,33 @@ static void sel_put(uint8_t pitch, uint8_t start, bool on)
 
 void page_seq_roll_sel_clear(void)
 {
+    page_seq_roll_gesture_cancel();
     memset(s_sel, 0, sizeof s_sel);
     if (s_sel_count != 0u) {
         s_sel_count = 0;
         s_rev++;
     }
 }
+
+/* ---- 拖动手势的状态与几何（实现见文末「拖动手势」；绘制要读它们）------------------------------------- */
+/* 列 / 行号 = 内容坐标（含容器滚量，与 page_seq_roll_hit 同一算式）；MARQUEE 的两角是内容像素（相对内容原点）*/
+typedef enum { ROLL_G_NONE = 0, ROLL_G_MOVE, ROLL_G_RESIZE, ROLL_G_START, ROLL_G_GROUP, ROLL_G_MARQUEE } roll_g_kind_t;
+static EXT_RAM_BSS_ATTR struct {
+    uint8_t kind;      /* roll_g_kind_t */
+    uint8_t press_kind; /* 按下点：1 = 音符 / 2 = 空格（seq_hit_kind_t 的 NOTE / CELL）*/
+    uint8_t step, pitch, len, plen; /* 抓取的音（起点步 / 音高 / 长度）与起手时的 LEN */
+    int8_t edge;       /* 按下点的把手区 */
+    uint8_t copy;      /* GROUP：拷贝拖（长按选中的音）*/
+    int32_t grab_col, grab_row; /* 抓取点的列 / 行 */
+    int32_t px, py;    /* 按下点的页面区坐标（抓取点 / 框选的第一个角）*/
+    int32_t x, y;      /* 手指当前的页面区坐标 */
+    int32_t mx0, my0, mx1, my1; /* MARQUEE 的两角（内容像素）*/
+} s_drag;
+static EXT_RAM_BSS_ATTR seq_notes_t s_prev;      /* 预览表（s_prev_on 时 draw_notes 画它）*/
+static EXT_RAM_BSS_ATTR uint16_t s_prev_keys[SEQ_NOTE_MAX]; /* 群移预览的选中音 key 表 */
+static EXT_RAM_BSS_ATTR bool s_prev_on;
+static EXT_RAM_BSS_ATTR bool s_latch; /* 调试：下一次松手不提交（console `UI DRAG … latch`）*/
+static EXT_RAM_BSS_ATTR bool s_sel_mark[SEQ_NOTE_MAX]; /* 选择音在表里的下标（选择跟着音走）*/
 
 /* 音符表重新解码 + 选择修剪：位图里 (音高, 起点) 在新表里没有对应音的位清掉（音被删除 / 被规范化截断 /
  * CLEAR / 录音……）。重建进 scratch 再整份拷回：中途不留半新半旧的位图。 */
@@ -165,7 +187,36 @@ void page_seq_roll_refresh(const sloop_ui_step_t steps[SLOOP_UI_NSTEP], uint8_t 
         s_sel_count = count;
         s_rev++;
     }
+    /* 正在拖的音没了（草稿丢弃 / 重载 / 别处删掉）⇒ 手势作废（预览不再指向任何音，松手也没有可提交的）*/
+    if (s_drag.kind >= ROLL_G_MOVE && s_drag.kind <= ROLL_G_GROUP && seq_notes_find(&s_notes, s_drag.step, s_drag.pitch) < 0) {
+        page_seq_roll_gesture_cancel();
+    }
 }
+
+static int32_t roll_floor(int32_t a, int32_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+
+/* 页面区坐标 ⇒ 列 / 行（内容坐标，可为负 / 越界）*/
+static void roll_pos(int32_t x, int32_t y, int32_t *col, int32_t *row)
+{
+    lv_obj_t *sc = page_seq_scroll_obj();
+    const int32_t sx = sc != NULL ? lv_obj_get_scroll_x(sc) : 0;
+    const int32_t sy = sc != NULL ? lv_obj_get_scroll_y(sc) : 0;
+    *col = roll_floor(x - SEQ_VIEW_X + sx, seq_fit_cw());
+    *row = roll_floor(y - (SEQ_VIEW_Y + SEQ_HDR_H) + sy, page_seq_roll_rh());
+}
+
+/* 框选矩形碰到音条吗（Sloop Go Marquee.hits：条与矩形相交即选；矩形两角换算成步 / 行，千分位定点）*/
+static bool roll_marquee_hits(const seq_note_t *n)
+{
+    const int32_t rh = page_seq_roll_rh() * 1000;
+    const int32_t xa = s_drag.mx0 * 1000, xb = s_drag.mx1 * 1000, ya = s_drag.my0 * 1000, yb = s_drag.my1 * 1000;
+    const int32_t xmin = (xa < xb ? xa : xb), xmax = xa < xb ? xb : xa;
+    const int32_t ymin = ya < yb ? ya : yb, ymax = ya < yb ? yb : ya;
+    return n->start * 1000 < xmax / seq_fit_cw() && (int32_t)(n->start + n->len) * 1000 > xmin / seq_fit_cw() &&
+           (SEQ_ROLL_MAX_PITCH - n->pitch) * rh < ymax && (SEQ_ROLL_ROWS - n->pitch) * rh > ymin;
+}
+
+static EXT_RAM_BSS_ATTR seq_notes_t s_cmp; /* 移调 / 量化的「变换前」比较缓冲 */
 
 /* 黑键行（note % 12 ∈ {1,3,6,8,10}）底色更深 */
 static bool roll_black_key(uint8_t pitch)
@@ -196,8 +247,25 @@ void page_seq_roll_draw_body(lv_layer_t *layer, const lv_area_t *v, int32_t cx0,
     }
 }
 
+/* 拖动预览里的一个音是不是「被改动的」（音符表里没有同音高·同起点·同长度的音）：按 80% 亮度画，其余照常 */
+static bool roll_preview_edited(const seq_note_t *n)
+{
+    if (!s_prev_on) return false;
+    for (uint16_t i = 0; i < s_notes.count && i < SEQ_NOTE_MAX; i++) {
+        const seq_note_t *o = &s_notes.n[i];
+        if (o->pitch == n->pitch && o->start == n->start && o->len == n->len) return false;
+    }
+    return true;
+}
+
+static uint32_t roll_dim(uint32_t color)
+{
+    return ((color >> 16 & 0xFFu) * 4 / 5 << 16) | ((color >> 8 & 0xFFu) * 4 / 5 << 8) | (color & 0xFFu) * 4 / 5;
+}
+
 /* 音符条（Sloop Go 的 note 段）：len×cw−3 × rh−4（最低 1px）居中于行，轨色 = 鼓格「有音」的同一色；圆角与
  * 两端 3px 把手（背景色）只在 rh ≥ 12（左把手仅长音）；重音（起点步 flags bit0）= 顶部亮条（rh < 12 时 1px）。
+ * 拖动中（MOVE / RESIZE / START / GROUP）画的是预览表 s_prev：被改动的音按 80% 亮度、不画重音亮条。
  * 画序：音身 → TIE 显示线 → 选中描边（2px UI_TEXT）→ 把手。 */
 void page_seq_roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32_t cw, int32_t rh, int32_t r0, int32_t r1,
                               uint32_t color, const sloop_ui_step_t *steps)
@@ -205,15 +273,18 @@ void page_seq_roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32
     const int32_t h = rh - 4 >= 1 ? rh - 4 : 1;
     const int32_t radius = rh >= SEQ_ROLL_GRIP_MIN_RH ? SEQ_ROLL_RADIUS : 0;
     const int32_t stripe = rh >= SEQ_ROLL_GRIP_MIN_RH ? 2 : 1;
+    const seq_notes_t *const tbl = s_prev_on ? &s_prev : &s_notes;
 
-    for (uint16_t i = 0; i < s_notes.count && i < SEQ_NOTE_MAX; i++) {
-        const seq_note_t *n = &s_notes.n[i];
+    for (uint16_t i = 0; i < tbl->count && i < SEQ_NOTE_MAX; i++) {
+        const seq_note_t *n = &tbl->n[i];
         const int32_t r = SEQ_ROLL_MAX_PITCH - n->pitch;
         if (r < r0 || r > r1) continue;
         const int32_t x = seq_col_x(cx0, n->start) + 1;
         const int32_t w = (int32_t)n->len * cw - 3;
         const int32_t y = cy0 + r * rh + (rh - h) / 2;
-        if ((steps[n->start].synth.flags & 1u) != 0u) {
+        const bool edited = roll_preview_edited(n);
+        if (edited) seq_draw_rect(layer, x, y, w, h, roll_dim(color), radius);
+        else if ((steps[n->start].synth.flags & 1u) != 0u) {
             /* 重音：整条先画成亮色（圆角在上沿），轨色主体从亮条之下起——亮条不盖圆角。
              * 主体 = 方角补底 + 圆角矩形：补底**不内缩**——圆角矩形在自己顶角切出的缺口由它补成轨色
              * （内缩时缺口只补上一半，亮条正下方两端各露出 1px 亮色）。*/
@@ -245,8 +316,9 @@ void page_seq_roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32
             lv_draw_rect(layer, &dsc, &a1);
             lv_draw_rect(layer, &dsc, &a2);
         }
-        /* 选中的音：2px UI_TEXT 描边（Sloop Go 换填充色 + 描边；这里只描边）*/
-        if (sel_get(n->pitch, n->start)) seq_draw_outline(layer, x, y, w, h, radius, UI_TEXT);
+        /* 选中的音：2px UI_TEXT 描边（Sloop Go 换填充色 + 描边；这里只描边）；框选进行中 ⇒ 矩形碰到的音也描 */
+        if (sel_get(n->pitch, n->start) || (s_drag.kind == ROLL_G_MARQUEE && roll_marquee_hits(n)))
+            seq_draw_outline(layer, x, y, w, h, radius, UI_TEXT);
         if (rh >= SEQ_ROLL_GRIP_MIN_RH) {
             const int32_t gy = y + rh * 28 / 100 - 2;
             const int32_t gh = rh * 44 / 100;
@@ -254,6 +326,27 @@ void page_seq_roll_draw_notes(lv_layer_t *layer, int32_t cx0, int32_t cy0, int32
             if (n->len > 1) seq_draw_rect(layer, x + 3, gy, 3, gh, UI_BG, 0);
         }
     }
+}
+
+/* 框选矩形（Sloop Go 的 marquee 段的简化）：强调色 15% 底 + 2px 描边；两角是内容像素坐标（相对内容原点）*/
+void page_seq_roll_draw_marquee(lv_layer_t *layer, int32_t cx0, int32_t cy0)
+{
+    if (s_drag.kind != ROLL_G_MARQUEE) return;
+    const int32_t x0 = s_drag.mx0 < s_drag.mx1 ? s_drag.mx0 : s_drag.mx1;
+    const int32_t y0 = s_drag.my0 < s_drag.my1 ? s_drag.my0 : s_drag.my1;
+    const int32_t w = (s_drag.mx0 < s_drag.mx1 ? s_drag.mx1 - s_drag.mx0 : s_drag.mx0 - s_drag.mx1);
+    const int32_t h = (s_drag.my0 < s_drag.my1 ? s_drag.my1 - s_drag.my0 : s_drag.my0 - s_drag.my1);
+    if (w < 2 || h < 2) return;
+    lv_draw_rect_dsc_t dsc;
+    lv_draw_rect_dsc_init(&dsc);
+    dsc.base.layer = layer;
+    dsc.bg_color = lv_color_hex(UI_ACCENT);
+    dsc.bg_opa = LV_OPA_20;
+    dsc.border_color = lv_color_hex(UI_ACCENT);
+    dsc.border_width = 2;
+    dsc.border_opa = LV_OPA_COVER;
+    lv_area_t a = {.x1 = cx0 + x0, .y1 = cy0 + y0, .x2 = cx0 + x0 + w - 1, .y2 = cy0 + y0 + h - 1};
+    lv_draw_rect(layer, &dsc, &a);
 }
 
 /* 粘性键列（视口最左 SEQ_LANE_W，不透明盖住滚到底下的内容）：卷帘 = 行底 + 行线与主体同色、C 行音名
@@ -505,6 +598,138 @@ uint8_t page_seq_roll_tap(bool on_note, uint8_t step, uint8_t pitch, int8_t edge
     return err;
 }
 
+/* 选中音的 key 表（表里实际存在的选中音，按表序）；返回条数 */
+static uint16_t roll_keys_of(const seq_notes_t *ns, uint16_t *keys)
+{
+    uint16_t n = 0;
+    for (uint16_t i = 0; i < ns->count && i < SEQ_NOTE_MAX; i++) {
+        if (sel_get(ns->n[i].pitch, ns->n[i].start) && n < SEQ_NOTE_MAX) keys[n++] = SEQ_NOTE_KEY(ns->n[i].pitch, ns->n[i].start);
+    }
+    return n;
+}
+
+/* 选中音在表里的下标记进 mark（变换前）*/
+static void roll_sel_mark(const seq_notes_t *ns, bool *mark)
+{
+    memset(mark, 0, SEQ_NOTE_MAX);
+    for (uint16_t i = 0; i < ns->count && i < SEQ_NOTE_MAX; i++) {
+        mark[i] = sel_get(ns->n[i].pitch, ns->n[i].start);
+    }
+}
+
+/* 原位变换（place 不拷贝 / quantize / transpose：下标不变）或拷贝（副本接在表尾、按选中下标序）之后：选择跟着
+ * 音走——同一下标（拷贝 = base + 第几个选中）的新 (音高, 起点) 重建位图。 */
+static void roll_sel_follow(const seq_notes_t *ns, const bool *mark, uint16_t base)
+{
+    uint16_t k = 0, count = 0;
+
+    memset(s_sel, 0, sizeof s_sel);
+    for (uint16_t i = 0; i < ns->count && i < SEQ_NOTE_MAX; i++) {
+        if (!mark[i]) continue;
+        const uint16_t idx = base != 0u ? (uint16_t)(base + k++) : i;
+        if (idx >= ns->count || idx >= SEQ_NOTE_MAX) break;
+        const seq_note_t *n = &ns->n[idx];
+        if (n->pitch >= SEQ_ROLL_ROWS || n->start >= SLOOP_UI_NSTEP) continue;
+        const uint8_t m = (uint8_t)(1u << (n->start & 7u));
+        if ((s_sel[n->pitch][n->start >> 3] & m) == 0u) count++;
+        s_sel[n->pitch][n->start >> 3] |= m;
+    }
+    if (count != s_sel_count) {
+        s_sel_count = count;
+        s_rev++;
+    }
+}
+
+/* Q 施加（循环到非 0 档的那一下）：选中音的起点取最近格；没有选择 ⇒ 全轨。选择跟着音走。返回结果码；提示由这里发 */
+static uint8_t roll_quantize(void)
+{
+    roll_ws_t *const ws = &s_ws_ui;
+    uint8_t track, plen;
+
+    if (!roll_load(ws, &track, &plen)) {
+        page_seq_hint("STEP NOT AVAILABLE", 1);
+        return SLOOP_SEQ_ERR_UNAVAILABLE;
+    }
+    roll_sel_mark(&ws->ns, s_sel_mark);
+    const uint16_t nkeys = roll_keys_of(&ws->ns, ws->keys);
+    s_cmp = ws->ns;
+    (void)seq_notes_quantize(&ws->ns, ws->keys, nkeys, s_quant, plen);
+    uint16_t moved = 0;
+    for (uint16_t i = 0; i < ws->ns.count && i < SEQ_NOTE_MAX; i++) {
+        if (ws->ns.n[i].start != s_cmp.n[i].start) moved++;
+    }
+    char text[SEQ_ROLL_TEXT_LEN];
+    if (nkeys == 0u) {
+        snprintf(text, sizeof(text), "QUANT %u", (unsigned)s_quant);
+    } else {
+        snprintf(text, sizeof(text), "QUANT %u: %u MOVED", (unsigned)s_quant, (unsigned)moved);
+    }
+    if (moved != 0u) {
+        const uint8_t err = roll_commit(track, plen, &ws->ns, ws);
+        if (err != 0u) {
+            roll_hint_result(err, 0, 0, false);
+            return err;
+        }
+        if (nkeys != 0u) roll_sel_follow(&ws->ns, s_sel_mark, 0u);
+        page_seq_roll_refresh(ws->out, plen);
+    }
+    page_seq_hint(text, 0);
+    return 0u;
+}
+
+uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out)
+{
+    roll_ws_t *const ws = &s_ws_ui;
+    char text[SEQ_ROLL_TEXT_LEN];
+
+    if (out != NULL) out->b = 0;
+    if (s_sel_count == 0u && !sloop_ui_seq_late()) {
+        /* 没有选择的 LOCAL / COMPANION-Now：图案级移调（LOCAL 写本地引擎；COMPANION 展开成每半音一条 LIVE op 8）*/
+        const edit_cmd_t cmd = {.type = CMD_PATTERN, .a = sloop_ui_selected_track(), .b = SEQ_PATTERN_TRANSPOSE,
+                                .v = (uint16_t)(int16_t)semis};
+        if (!state_apply(&cmd)) {
+            page_seq_hint("TRANSPOSE: NOT SENT", 1);
+            return SEQ_BAR_REJECTED;
+        }
+        const uint8_t status = state_read_seq_status();
+        if (status != SEQ_STATUS_OK) {
+            roll_hint_result(status, 0, 0, false);
+            return status;
+        }
+        snprintf(text, sizeof(text), "TRANSPOSE %s%d", semis > 0 ? "+" : "", (int)semis);
+        page_seq_hint(text, 0);
+        return SEQ_BAR_OK;
+    }
+    /* 有选择（两模式）/ Store 的全轨：音符表移调，一条整步写（Store 下进草稿）*/
+    uint8_t track, plen;
+    if (!roll_load(ws, &track, &plen)) {
+        roll_hint_result(SLOOP_SEQ_ERR_UNAVAILABLE, 0, 0, false);
+        return SLOOP_SEQ_ERR_UNAVAILABLE;
+    }
+    roll_sel_mark(&ws->ns, s_sel_mark);
+    const uint16_t nkeys = roll_keys_of(&ws->ns, ws->keys);
+    s_cmp = ws->ns;
+    (void)seq_notes_transpose(&ws->ns, ws->keys, nkeys, semis, plen);
+    uint16_t moved = 0;
+    for (uint16_t i = 0; i < ws->ns.count && i < SEQ_NOTE_MAX; i++) {
+        if (ws->ns.n[i].pitch != s_cmp.n[i].pitch) moved++;
+    }
+    if (moved != 0u) {
+        const uint8_t err = roll_commit(track, plen, &ws->ns, ws);
+        if (err != 0u) {
+            roll_hint_result(err, 0, 0, false);
+            return err;
+        }
+        if (nkeys != 0u) roll_sel_follow(&ws->ns, s_sel_mark, 0u);
+        page_seq_roll_refresh(ws->out, plen);
+    }
+    snprintf(text, sizeof(text), "TRANSPOSE %s%d: %u NOTE%s", semis > 0 ? "+" : "", (int)semis, (unsigned)moved,
+             moved == 1u ? "" : "S");
+    page_seq_hint(text, 0);
+    if (out != NULL) out->b = (uint8_t)(moved > 255u ? 255u : moved);
+    return SEQ_BAR_OK;
+}
+
 /* DEL：删全部选中的音（一条整步写）。没有选择 ⇒ 禁用态。 */
 static uint8_t roll_delete(sloop_tap_result_t *out)
 {
@@ -536,6 +761,320 @@ static uint8_t roll_delete(sloop_tap_result_t *out)
         if (out != NULL) out->b = 0;
     }
     return err == 0u ? SEQ_BAR_OK : err == SLOOP_SEQ_ERR_REJECTED ? SEQ_BAR_REJECTED : err;
+}
+
+/* ---- 拖动手势（5D-1b Task 6b；Sloop Go SequencerScreen.kt:1096-1268 的 roll handler）--------------------- */
+/* 状态机见 page_seq_roll.h。预览与提交用同一个纯表操作：预览表 s_prev = 音符表 + 对抓取音 / 选中音的结果，
+ * 松手对现读的整轨做同一件事再 roll_commit——预览即落点（中途数据变了由 refresh 作废手势）。 */
+
+bool page_seq_roll_sel_mode(void)
+{
+    return s_sel_mode != 0u;
+}
+
+bool page_seq_roll_gesture_active(void)
+{
+    return s_drag.kind != ROLL_G_NONE;
+}
+
+void page_seq_roll_gesture_cancel(void)
+{
+    const bool on = s_prev_on || s_drag.kind != ROLL_G_NONE;
+
+    s_drag.kind = ROLL_G_NONE;
+    s_prev_on = false;
+    s_latch = false;
+    if (on) s_rev++;
+}
+
+void page_seq_roll_latch(bool on)
+{
+    s_latch = on;
+}
+
+void page_seq_roll_gesture_press(int32_t x, int32_t y, uint8_t hit_kind, uint8_t step, uint8_t pitch, int8_t edge)
+{
+    const bool had = s_prev_on || s_drag.kind != ROLL_G_NONE;
+
+    s_drag.kind = ROLL_G_NONE;
+    s_prev_on = false;
+    s_drag.press_kind = hit_kind;
+    s_drag.step = step;
+    s_drag.pitch = pitch;
+    s_drag.edge = edge;
+    s_drag.px = x;
+    s_drag.py = y;
+    s_drag.x = x;
+    s_drag.y = y;
+    roll_pos(x, y, &s_drag.grab_col, &s_drag.grab_row);
+    if (had) s_rev++;
+}
+
+static void roll_content_px(int32_t x, int32_t y, int32_t *px, int32_t *py)
+{
+    lv_obj_t *sc = page_seq_scroll_obj();
+    const int32_t sx = sc != NULL ? lv_obj_get_scroll_x(sc) : 0;
+    const int32_t sy = sc != NULL ? lv_obj_get_scroll_y(sc) : 0;
+    *px = x - SEQ_VIEW_X + sx;
+    *py = y - (SEQ_VIEW_Y + SEQ_HDR_H) + sy;
+}
+
+/* 起手：抓取点 = 按下点（MOVE / RESIZE / START / GROUP）；框选的第一个角 = 按下点 */
+static void roll_drag_begin(roll_g_kind_t kind)
+{
+    int32_t col, row;
+
+    s_drag.kind = (uint8_t)kind;
+    s_drag.copy = 0u;
+    if (kind == ROLL_G_MARQUEE) {
+        roll_content_px(s_drag.px, s_drag.py, &s_drag.mx0, &s_drag.my0);
+        s_drag.mx1 = s_drag.mx0;
+        s_drag.my1 = s_drag.my0;
+    } else {
+        const int i = seq_notes_find(&s_notes, s_drag.step, s_drag.pitch);
+        s_drag.len = i >= 0 ? s_notes.n[i].len : 1u;
+        s_drag.plen = sloop_ui_seq_len(sloop_ui_selected_track());
+        roll_pos(s_drag.px, s_drag.py, &col, &row); /* 抓取点 = 按下点（不是越阈时的手指位置）*/
+        s_drag.grab_col = col;
+        s_drag.grab_row = row;
+    }
+}
+
+/* 单音手势的落点（抓取音的起点 / 音高 / 长度；钳位与 seq_notes_place / set_length / toggle 的加音一致）*/
+static void roll_drag_targets(const seq_notes_t *ns, int32_t *start, int32_t *pitch, int32_t *len)
+{
+    int32_t col, row;
+
+    roll_pos(s_drag.x, s_drag.y, &col, &row);
+    const int i = seq_notes_find(ns, s_drag.step, s_drag.pitch);
+    *start = s_drag.step;
+    *pitch = s_drag.pitch;
+    *len = i >= 0 ? ns->n[i].len : (int32_t)s_drag.len;
+    if (i < 0) return;
+    if (s_drag.kind == ROLL_G_MOVE) {
+        *start += col - s_drag.grab_col;
+        if (*start < 0) *start = 0;
+        if (*start > s_drag.plen - *len) *start = s_drag.plen - *len;
+        *pitch = row < 0 ? SEQ_ROLL_MAX_PITCH : row > SEQ_ROLL_MAX_PITCH ? 0 : SEQ_ROLL_MAX_PITCH - row;
+    } else if (s_drag.kind == ROLL_G_RESIZE) {
+        int32_t end = s_drag.step + *len - 1 + col - s_drag.grab_col;
+        if (end < s_drag.step) end = s_drag.step;
+        if (end > s_drag.plen - 1) end = s_drag.plen - 1;
+        *len = end - s_drag.step + 1;
+    } else { /* START：起点改、终点不变 */
+        *start += col - s_drag.grab_col;
+        if (*start < 0) *start = 0;
+        if (*start > s_drag.step + *len - 1) *start = s_drag.step + *len - 1;
+    }
+}
+
+/* GROUP 的位移：抓取点到手指的列 / 行差（行向下 = 音高降），钳进 int8_t；钳位其余交给 seq_notes_place */
+static void roll_group_delta(int8_t *dstep, int8_t *dpitch)
+{
+    int32_t col, row;
+
+    roll_pos(s_drag.x, s_drag.y, &col, &row);
+    *dstep = (int8_t)(col - s_drag.grab_col < -64 ? -64 : col - s_drag.grab_col > 64 ? 64 : col - s_drag.grab_col);
+    *dpitch = (int8_t)(row - s_drag.grab_row < -64 ? 64 : row - s_drag.grab_row > 64 ? -64 : s_drag.grab_row - row);
+}
+
+/* 更新预览表（每个 PRESSING）*/
+static void roll_drag_update(void)
+{
+    s_prev = s_notes;
+    if (s_drag.kind == ROLL_G_MARQUEE) {
+        roll_content_px(s_drag.x, s_drag.y, &s_drag.mx1, &s_drag.my1);
+    } else if (seq_notes_find(&s_prev, s_drag.step, s_drag.pitch) >= 0) {
+        if (s_drag.kind == ROLL_G_GROUP) {
+            int8_t ds, dp;
+            const uint16_t nkeys = roll_keys_of(&s_prev, s_prev_keys);
+            roll_group_delta(&ds, &dp);
+            (void)seq_notes_place(&s_prev, s_prev_keys, nkeys, ds, dp, s_drag.copy != 0u, s_drag.plen);
+        } else {
+            int32_t start, pitch, len;
+            roll_drag_targets(&s_prev, &start, &pitch, &len);
+            if (s_drag.kind == ROLL_G_RESIZE) { /* 与 seq_notes_set_length 同：这一步上响的每个音 */
+                for (uint16_t i = 0; i < s_prev.count; i++) {
+                    if (s_drag.step >= s_prev.n[i].start && s_drag.step < s_prev.n[i].start + s_prev.n[i].len) s_prev.n[i].len = (uint8_t)len;
+                }
+            } else {
+                const int i = seq_notes_find(&s_prev, s_drag.step, s_drag.pitch);
+                s_prev.n[i].start = (uint8_t)start;
+                s_prev.n[i].pitch = (uint8_t)pitch;
+            }
+        }
+        s_prev_on = true;
+    }
+    s_rev++;
+}
+
+bool page_seq_roll_gesture_move(int32_t x, int32_t y, bool moved)
+{
+    s_drag.x = x;
+    s_drag.y = y;
+    if (s_drag.kind != ROLL_G_NONE) {
+        roll_drag_update();
+        return true;
+    }
+    if (!moved || s_drag.press_kind == SEQ_ROLL_PRESS_NONE || page_seq_scroll_obj() == NULL) return false;
+    const int i = seq_notes_find(&s_notes, s_drag.step, s_drag.pitch);
+    if (s_drag.press_kind == SEQ_ROLL_PRESS_CELL) {
+        if (!s_sel_mode) return false; /* 非选择态的空格：拖动归容器滚动；框选要长按 */
+        roll_drag_begin(ROLL_G_MARQUEE);
+    } else if (i < 0) {
+        return false; /* 按下之后这个音没了 */
+    } else if (s_sel_mode) {
+        if (!sel_get(s_drag.step, s_drag.pitch)) { /* 未选中的音：先加入选择再群移 */
+            sel_put(s_drag.step, s_drag.pitch, true);
+            s_rev++;
+        }
+        roll_drag_begin(ROLL_G_GROUP);
+    } else if (s_drag.edge == 0) {
+        roll_drag_begin(ROLL_G_MOVE);
+    } else if (s_drag.edge > 0) {
+        roll_drag_begin(ROLL_G_RESIZE);
+    } else if (s_notes.n[i].len > 1) {
+        roll_drag_begin(ROLL_G_START);
+    } else {
+        return false;
+    }
+    roll_drag_update();
+    return true;
+}
+
+bool page_seq_roll_gesture_long(void)
+{
+    if (s_drag.kind != ROLL_G_NONE || s_drag.press_kind == SEQ_ROLL_PRESS_NONE || page_seq_scroll_obj() == NULL) {
+        return false;
+    }
+    if (s_drag.press_kind == SEQ_ROLL_PRESS_CELL) {
+        roll_drag_begin(ROLL_G_MARQUEE); /* 长按空格：立即框选 */
+    } else if (s_sel_mode && seq_notes_find(&s_notes, s_drag.step, s_drag.pitch) >= 0) {
+        /* 长按音符（选择态）：带着选择拷贝拖；抓的不是选中的音 ⇒ 选择先换成它（Sloop Go 同）*/
+        if (!sel_get(s_drag.step, s_drag.pitch)) {
+            memset(s_sel, 0, sizeof s_sel);
+            s_sel_count = 0;
+            sel_put(s_drag.step, s_drag.pitch, true);
+        }
+        roll_drag_begin(ROLL_G_GROUP);
+        s_drag.copy = 1u;
+    } else {
+        return false; /* 非选择态长按音符：不起手（松手也不算点击）*/
+    }
+    roll_drag_update();
+    return true;
+}
+
+/* 松手提交（Sloop Go release）：按手势种类对现读的整轨做与预览同一个纯表操作，一条整步写 */
+static void roll_drag_commit(void)
+{
+    roll_ws_t *const ws = &s_ws_ui;
+    uint8_t track, plen, err = 0;
+
+    const roll_g_kind_t kind = (roll_g_kind_t)s_drag.kind;
+    if (kind == ROLL_G_MARQUEE) {
+        uint16_t n = 0;
+        for (uint16_t i = 0; i < s_notes.count && i < SEQ_NOTE_MAX; i++) { /* 矩形碰到的音 = 新选择（替换）*/
+            if (roll_marquee_hits(&s_notes.n[i])) ws->keys[n++] = SEQ_NOTE_KEY(s_notes.n[i].pitch, s_notes.n[i].start);
+        }
+        memset(s_sel, 0, sizeof s_sel);
+        s_sel_count = 0;
+        for (uint16_t i = 0; i < n; i++) {
+            const uint8_t pitch = (uint8_t)(ws->keys[i] >> 6), start = (uint8_t)(ws->keys[i] & 0x3Fu);
+            sel_put(pitch, start, true);
+        }
+        s_rev++;
+        char text[SEQ_ROLL_TEXT_LEN];
+        snprintf(text, sizeof(text), "SELECTED %u NOTE%s", (unsigned)n, n == 1u ? "" : "S");
+        page_seq_hint(text, 0);
+        return;
+    }
+
+    if (!roll_load(ws, &track, &plen)) {
+        roll_hint_result(SLOOP_SEQ_ERR_UNAVAILABLE, 0, 0, false);
+        return;
+    }
+    if (kind == ROLL_G_GROUP) {
+        int8_t ds, dp;
+        roll_sel_mark(&ws->ns, s_sel_mark);
+        const uint16_t nkeys = roll_keys_of(&ws->ns, ws->keys);
+        const uint16_t base = ws->ns.count;
+        roll_group_delta(&ds, &dp);
+        if (nkeys != 0u) {
+            if (!seq_notes_place(&ws->ns, ws->keys, nkeys, ds, dp, s_drag.copy != 0u, plen)) {
+                page_seq_hint("NOTE TABLE FULL", 1);
+            } else {
+                err = roll_commit(track, plen, &ws->ns, ws);
+                if (err == 0u) {
+                    roll_sel_follow(&ws->ns, s_sel_mark, s_drag.copy != 0u ? base : 0u);
+                    page_seq_roll_refresh(ws->out, plen);
+                    char text[SEQ_ROLL_TEXT_LEN];
+                    snprintf(text, sizeof(text), "%s %u NOTE%s", s_drag.copy != 0u ? "COPIED" : "MOVED", (unsigned)nkeys,
+                             nkeys == 1u ? "" : "S");
+                    page_seq_hint(text, 0);
+                } else {
+                    roll_hint_result(err, 0, 0, false);
+                }
+            }
+        }
+        return;
+    }
+
+    if (seq_notes_find(&ws->ns, s_drag.step, s_drag.pitch) < 0) return; /* 音没了：没有可提交的 */
+    int32_t start, pitch, len;
+    bool wrote = false;
+    roll_drag_targets(&ws->ns, &start, &pitch, &len);
+    if (kind == ROLL_G_MOVE) {
+        if (start != s_drag.step || pitch != s_drag.pitch) {
+            const uint16_t key = SEQ_NOTE_KEY(s_drag.pitch, s_drag.step);
+            (void)seq_notes_place(&ws->ns, &key, 1, (int8_t)(start - s_drag.step), (int8_t)(pitch - s_drag.pitch), false, plen);
+            err = roll_commit(track, plen, &ws->ns, ws);
+            wrote = err == 0u;
+            if (wrote) { /* 键盘音高光标跟着落点（与点按落光标同规矩）*/
+                s_pitch = (uint8_t)pitch;
+                s_pitch_set = true;
+            }
+        }
+    } else if (kind == ROLL_G_RESIZE) {
+        if (len != s_drag.len) {
+            (void)seq_notes_set_length(&ws->ns, s_drag.step, (uint8_t)len, plen);
+            err = roll_commit(track, plen, &ws->ns, ws);
+            wrote = err == 0u;
+            if (wrote) {
+                s_new_len = (uint8_t)len; /* ♪ 记住拉出来的长度（与点音符删音同规矩）*/
+                char text[SEQ_ROLL_TEXT_LEN];
+                snprintf(text, sizeof(text), "LEN %u", (unsigned)len);
+                page_seq_hint(text, 0);
+            }
+        }
+    } else { /* START：删旧起点、以新起点加同长度同音高的音 */
+        if (start != s_drag.step) {
+            (void)seq_notes_toggle(&ws->ns, s_drag.step, s_drag.pitch, (uint8_t)s_drag.len, plen);
+            (void)seq_notes_toggle(&ws->ns, (uint8_t)start, s_drag.pitch, (uint8_t)s_drag.len, plen);
+            err = roll_commit(track, plen, &ws->ns, ws);
+            wrote = err == 0u;
+        }
+    }
+    if (err != 0u) {
+        roll_hint_result(err, 0, 0, false);
+        return;
+    }
+    if (wrote) page_seq_roll_refresh(ws->out, plen);
+    if (kind != ROLL_G_RESIZE) page_seq_roll_hint_cursor((uint8_t)start); /* 移动 / 起点改：`STEP n <音名>` */
+}
+
+void page_seq_roll_gesture_end(bool commit)
+{
+    if (s_drag.kind == ROLL_G_NONE) return;
+    if (commit && s_latch) { /* 调试锁存：不提交，预览留给截屏；下一次 press 作废 */
+        s_latch = false;
+        return;
+    }
+    if (commit) roll_drag_commit(); /* 提交里读 s_drag 的抓取音与手指位置；成功后 refresh 就地刷新音符表 */
+    s_drag.kind = ROLL_G_NONE;
+    s_prev_on = false;
+    s_latch = false;
+    s_rev++;
 }
 
 /* ---- 键盘（输入任务 / console KEY；不取 LVGL 锁，不碰音符表与选择位图）---------------------------------- */
@@ -649,10 +1188,17 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
         break;
     case SLOOP_SEQ_BTN_QUANT:
         s_quant = cycle_up(k_quant, sizeof k_quant, s_quant);
-        if (s_quant != 0u) snprintf(text, sizeof(text), "QUANT %u", (unsigned)s_quant);
-        else snprintf(text, sizeof(text), "QUANT OFF");
         if (out != NULL) out->b = s_quant;
-        break;
+        if (s_quant == 0u) {
+            snprintf(text, sizeof(text), "QUANT OFF");
+            break;
+        }
+        s_rev++; /* 按钮文案变了；施加的结果码 / 提示由 roll_quantize 给（与 DEL 同一套映射）*/
+        {
+            const uint8_t rc = roll_quantize();
+            if (rc == 0u) return SEQ_BAR_OK;
+            return rc == SLOOP_SEQ_ERR_REJECTED ? SEQ_BAR_REJECTED : rc;
+        }
     case SLOOP_SEQ_BTN_TIE:
         s_show_tie = !s_show_tie;
         snprintf(text, sizeof(text), "TIE LINES %s", s_show_tie ? "ON" : "OFF");
@@ -715,7 +1261,7 @@ void page_seq_roll_readout(uint8_t step, page_seq_roll_dbg_t *out)
     lv_obj_t *sc = page_seq_scroll_obj();
     *out = (page_seq_roll_dbg_t){.rh = page_seq_roll_rh(), .pitch = s_pitch, .sel_mode = s_sel_mode,
                                  .sel_count = s_sel_count, .new_len = s_new_len, .quant = s_quant, .show_tie = s_show_tie,
-                                 .step = step};
+                                 .step = step, .drag = s_drag.kind};
     out->scroll_x = sc != NULL ? lv_obj_get_scroll_x(sc) : -1;
     out->scroll_y = sc != NULL ? lv_obj_get_scroll_y(sc) : -1;
 }

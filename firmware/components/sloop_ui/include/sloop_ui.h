@@ -773,7 +773,10 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
  * 超时）/ ESP_ERR_NO_MEM / ESP_ERR_INVALID_ARG（见上）。 */
 /* hold_ms > 0：按下后先停 hold_ms（≥400 = LVGL 长按阈）并同点再读一次（LVGL 在这一读发
  * LONG_PRESSED），再开始移动——长按起手的手势（5D-1a Task 3）。 */
-esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms);
+/* latch（5D-1b Task 6b）：Sequencer 页卷帘上这一次拖动**松手不提交**——移动 / 时值 / 起点的预览留在屏幕上，
+ * 供紧随的截屏与像素探针证明「拖动中音符画在落点」；喂完手势即解除（一次性），下一次按压起手时预览作废。
+ * 只对卷帘的单音拖动有意义；其余页面 / 手势忽略。 */
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms, bool latch);
 esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms);
 
 /* 调试注入（console `UI SCROLL x y`，5D-1b Task 4）：Sequencer 页的滚动容器滚到内容坐标 (x, y)
@@ -784,9 +787,9 @@ esp_err_t sloop_ui_test_scroll(int32_t x, int32_t y);
 
 /* 调试读口（console `UI ROLL`，5D-1b Task 6a）：Sequencer 页卷帘的页内局部态。rh = 行高档、scroll = 滚动容器的
  * 滚量（−1 = 页面不在）、pitch = 键盘音高光标、step = 选中步（0 起）、sel_mode / sel_count = SEL 开关与选择音数、
- * new_len = ♪、quant = Q（0 = 关）、show_tie = TIE 显示线。内部取 LVGL 锁；返回值同 sloop_ui_test_scroll。 */
+ * new_len = ♪、quant = Q（0 = 关）、show_tie = TIE 显示线、drag = 进行中的拖动（0 无 / 1 移动 / 2 时值 / 3 起点 / 4 群移·拷贝 / 5 框选）。内部取 LVGL 锁；返回值同 sloop_ui_test_scroll。 */
 typedef struct {
-    uint8_t rh, pitch, step, sel_mode, sel_count, new_len, quant, show_tie;
+    uint8_t rh, pitch, step, sel_mode, sel_count, new_len, quant, show_tie, drag;
     int32_t scroll_x, scroll_y;
 } sloop_ui_roll_t;
 esp_err_t sloop_ui_test_roll(sloop_ui_roll_t *out);
