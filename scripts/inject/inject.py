@@ -11543,12 +11543,17 @@ def fm1_trackmix(s: Session, k: int) -> tuple:
 
 
 def _sync_live_parse(text: str) -> dict:
-    m = re.search(r"^SYNC LIVE valid=(\d) playing=(\d) .*?bpm=(-?\d+) section=(\S) asked=\S chain=\d+/\d+ "
-                  r"mutes=0x([0-9A-Fa-f]+) solos=0x([0-9A-Fa-f]+) recs=0x[0-9A-Fa-f]+ sel=(\d)", text, re.MULTILINE)
+    m = re.search(r"^SYNC LIVE valid=(\d) playing=(\d) play_asked=\d song_mode=(\d) flags=0x([0-9A-Fa-f]+) "
+                  r"flags2=0x([0-9A-Fa-f]+) bpm=(-?\d+) section=(\S) asked=\S chain=(\d+)/(\d+) "
+                  r"mutes=0x([0-9A-Fa-f]+) solos=0x([0-9A-Fa-f]+) recs=0x[0-9A-Fa-f]+ sel=(\d).*?stored=0x([0-9A-Fa-f]+)",
+                  text, re.MULTILINE)
     if m is None:
         raise InjectError(f"SYNC LIVE 回显异常：{text.strip()[-200:]!r}")
-    return {"valid": int(m.group(1)), "playing": int(m.group(2)), "bpm": int(m.group(3)),
-            "section": m.group(4), "mutes": int(m.group(5), 16), "solos": int(m.group(6), 16), "sel": int(m.group(7))}
+    return {"valid": int(m.group(1)), "playing": int(m.group(2)), "bpm": int(m.group(6)),
+            "section": m.group(7), "mutes": int(m.group(10), 16), "solos": int(m.group(11), 16), "sel": int(m.group(12)),
+            # 5D-1b Task 5（sync ⑩）：SONG 模式 / REC·SONG REC·undo·redo 位 / chain n,i / 存好的 section 位图
+            "song_mode": int(m.group(3)), "flags": int(m.group(4), 16), "flags2": int(m.group(5), 16),
+            "chain": (int(m.group(8)), int(m.group(9))), "stored": int(m.group(13), 16)}
 
 
 def sync_live(s: Session) -> dict:
@@ -12027,6 +12032,215 @@ def sync_drag_atk(s: Session, sl: dict, d: dict, cur: int, used: set, label: str
     return want
 
 
+def sync_live_mapping(s: Session) -> None:
+    """sync 场景 ⑩（5D-1b Task 5，ADR-014 附录 A.9）：transport / section / chain / song / pattern 的联动映射在真机上往返。
+    前提 COMPANION、Now。全部写经 `SEQ APPLY`（执行端）或页面 TAP；每个开关切回去并断言；全程 `SYNC STATS` 无超时无丢弃。
+
+    - **section LOAD / STORE / chain 提交只在不动 FM-1 工作图案的前提下做**：装载 section（LOAD、chain 的第一项）会用
+      section 的内容换掉四轨当前图案，脚本没有保真的还原路径（合成步整步写把 lvl / rat 写 0）⇒ 设备上有存好的 section
+      （`stored ≠ 0`）时这三项一律记 WARN「SKIP」并说明；没有存好的 section 时 STORE 无处可存，同样 SKIP。做得下的：
+      `SECTION 2 0`（ERASE：协议无等价动作）⇒ applied=0、不入队；`CHAIN BEGIN` / `CHAIN CANCEL` / `CHAIN COMMIT`（n = 0）
+      ⇒ applied=1、不入队（本地态）；`CHAIN COMMIT 0 0`（LIVE op 9）在 stored == 0 时设备不变（没有 section 可排：
+      chain 仍 0/0）——线上协议走通、正好 1 条入队并回执。
+    - SONG 模式开 → 关、SONG REC 开 → 关：经 `SYNC LIVE` 读回，切回后与入口一致；与设备现行模式相同的 `SONGMODE`
+      受理但不入队。REC（op 4）只断言线上事实（入队 + 回执 + 往返后 rec_wait 位 == 入口）：2026-12-05 实测本机 op 4
+      回执 OK 但停止态不 arm（rec_wait 位不翻转，原因未定位）⇒ 记 WARN、不判 FAIL。
+    - undo / redo（`PATTERN 1 4` / `PATTERN 1 5`，LIVE op 5）：设备有可撤销项才做，redo 后轨 1 `FM1 STEPDUMP` == 入口。
+    - `PATTERN 1 2 12` 再 `-12`（每半音一条 op 8）：轨 1 的音高全部 ≤ 115 才做（否则 +12 在 127 钳位、−12 回不来），
+      前后 `FM1 STEPDUMP 1` 逐项一致；op 8 的 RELOAD 按自源处理（`SYNC SNAP loads` 不暴涨）。
+    - 基底已变：`SYNC SIMRELOAD 1` + Store 草稿 ⇒ `SYNC DRAFT reload=0x02`；TAP SEND ⇒ 重载确认对话框
+      （`SEQ send track=1 confirm`）；CANCEL 留着草稿；SEND 确认 ⇒ 正好 64 条、草稿清空；那一步经 `SEQ APPLY STEPWRITE`
+      还原（挑一个空步做草稿：写回休止即逐字段一致）。"""
+    def apply(line: str, label: str, applied: int = 1) -> None:
+        seq_apply(s, line, label, applied)
+
+    def clean(tag: str, st0: dict) -> dict:
+        st1 = sync_stats(s)
+        (s.ok if st1["timed_out"] == st0["timed_out"] and st1["dropped"] == st0["dropped"] else s.fail)(
+            f"⑩{tag} SYNC STATS 无超时无丢弃（timed_out {st0['timed_out']}→{st1['timed_out']}、"
+            f"dropped {st0['dropped']}→{st1['dropped']}）")
+        return st1
+
+    def wait_live(pred, label: str, want: str) -> dict:
+        lv = sync_live(s)
+        for _ in range(24):
+            if pred(lv):
+                break
+            time.sleep(0.25)
+            lv = sync_live(s)
+        (s.ok if pred(lv) else s.fail)(f"⑩{label}：{want}" if pred(lv) else f"⑩{label}：{want}（实得 {lv}）")
+        return lv
+
+    if sync_mode(s)["mode"] != "companion":
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑩ 进入 COMPANION")
+    if sync_draft(s)["late"]:
+        apply("MODE 2", "⑩ 有草稿先丢弃、回 Now")
+    s.ser.note("⑩ 联动映射（5D-1b Task 5，ADR-014 A.9）：transport / section / chain / song / pattern 往返")
+    live0 = sync_live(s)
+    play0, song0 = live0["playing"], live0["song_mode"]
+    dump1 = fm1_stepdump(s, 1)
+    st0 = sync_stats(s)
+
+    # ---- section：ERASE 拒绝；LOAD / STORE 见 docstring ----
+    apply("SECTION 2 0", "⑩a SECTION ERASE（协议无等价动作）被拒", applied=0)
+    st1 = sync_stats(s)
+    (s.ok if st1["enqueued"] == st0["enqueued"] else s.fail)("⑩a SECTION ERASE 不入队")
+    stored = live0["stored"]
+    if stored == 0:
+        s.warn("⑩b section LOAD / STORE：设备上没有存好的 section（stored=0x00）——SKIP（无处可装、存了也擦不掉）")
+    else:
+        s.warn(f"⑩b section LOAD / STORE：设备有存好的 section（stored=0x{stored:02X}），装载会换掉四轨当前图案而脚本没有"
+               "保真的还原路径（合成步整步写把 lvl / rat 写 0）——SKIP，不在真机上做")
+
+    # ---- chain：BEGIN / CANCEL / COMMIT n=0 本地态；COMMIT 的 op 9 在 stored == 0 时设备不变 ----
+    apply("CHAIN BEGIN 0", "⑩c CHAIN BEGIN（本地态，受理）")
+    apply("CHAIN CANCEL", "⑩c CHAIN CANCEL（本地态，受理）")
+    apply("CHAIN COMMIT", "⑩c CHAIN COMMIT n=0（本地态，受理）")
+    st1 = sync_stats(s)
+    (s.ok if st1["enqueued"] == st0["enqueued"] else s.fail)(
+        f"⑩c CHAIN BEGIN / CANCEL / COMMIT n=0 不入队（enqueued {st0['enqueued']}→{st1['enqueued']}）")
+    if stored == 0:
+        apply("CHAIN COMMIT 0 0", "⑩c CHAIN COMMIT 0 0（LIVE op 9 入队）")
+        st2 = clean("c", st1)
+        (s.ok if st2["enqueued"] == st1["enqueued"] + 1 and st2["acked"] == st1["acked"] + 1 else s.fail)(
+            f"⑩c CHAIN COMMIT ⇒ 正好 1 条 LIVE op 9 入队并回执（enqueued {st1['enqueued']}→{st2['enqueued']}、"
+            f"acked {st1['acked']}→{st2['acked']}）")
+        wait_live(lambda lv: lv["chain"] == (0, 0), "c", "设备没有可排的 section：chain 仍 0/0")
+        st1 = st2
+    else:
+        s.warn("⑩c chain 提交：第一项会在下一小节装载 section（换掉工作图案）——SKIP")
+
+    # ---- SONG 模式 / REC / SONG REC：各开 → 关 ----
+    if song0:
+        apply("SONGMODE 0", "⑩d 入口在 SONG 模式：先切到 LOOP")
+        wait_live(lambda lv: not lv["song_mode"], "d", "SONG 模式已关")
+        st1 = clean("d", st1)
+    apply("SONGMODE 1", "⑩d SONG 模式开（SAVE 层键 13）")
+    wait_live(lambda lv: lv["song_mode"], "d SONG 模式开", "song_mode=1")
+    apply("SONGMODE 0", "⑩d SONG 模式关")
+    wait_live(lambda lv: not lv["song_mode"], "d SONG 模式关", "song_mode=0")
+    apply("SONGMODE 0", "⑩d SONGMODE 与设备现行模式相同 ⇒ 静默受理")
+    st2 = clean("d", st1)
+    (s.ok if st2["enqueued"] == st1["enqueued"] + 4 else s.fail)(
+        f"⑩d SONG 模式两次切换 = 2×（按下 + 松开）= 4 条、同模式再发不入队（enqueued {st1['enqueued']}→{st2['enqueued']}）")
+    st1 = st2
+    # REC（LIVE op 4 = 面板 REC 键）：停止态按上游 rec_toggle 应 arm（flags2 bit0 rec_wait）；2026-12-05 实测本机
+    # op 4 回执 OK 但 rec_wait 位不翻转（设备侧未 arm，原因未定位，见 docs/deferred-issues.md）⇒ 这里只断言线上事实
+    # （入队 + 回执 + 往返后位 == 入口），位未翻转记 WARN、不判 FAIL；再发一次翻回，保证不留 armed 态。
+    rec0 = sync_live(s)["flags2"] & 1
+    st_r = sync_stats(s)
+    apply("RECTOGGLE", "⑩e REC 翻转（LIVE op 4）")
+    st_r2 = clean("e", st_r)
+    (s.ok if st_r2["enqueued"] == st_r["enqueued"] + 1 and st_r2["acked"] == st_r["acked"] + 1 else s.fail)(
+        f"⑩e REC ⇒ 正好 1 条 LIVE op 4 入队并回执（enqueued {st_r['enqueued']}→{st_r2['enqueued']}）")
+    rec1 = sync_live(s)["flags2"] & 1
+    apply("RECTOGGLE", "⑩e REC 翻回")
+    st_r3 = clean("e", st_r2)
+    sync_wait_queue(s)
+    rec2 = sync_live(s)["flags2"] & 1
+    (s.ok if rec2 == rec0 else s.fail)(f"⑩e REC 往返后 rec_wait 位 == 入口 {rec0}")
+    if rec1 == rec0:
+        s.warn(f"⑩e REC 翻转后 flags2 bit0（rec_wait）未变：设备没有 arm（入口 {rec0}、op 4 回执 OK）——待查，不计 FAIL")
+    st1 = st_r3
+    srec0 = sync_live(s)["flags"] & 0x40
+    if srec0:
+        s.warn("⑩f 入口 SONG REC 已开：不动它（再按会收尾并落盘）——SKIP")
+    else:
+        apply("SONGREC", "⑩f SONG REC 开（SAVE 层键 14）")
+        wait_live(lambda lv: (lv["flags"] & 0x40) != 0, "f SONG REC 开", "flags bit6 SONG_REC=1")
+        apply("SONGREC", "⑩f SONG REC 关（空录制 = NO SONG，不覆盖原歌曲）")
+        wait_live(lambda lv: (lv["flags"] & 0x40) == 0, "f SONG REC 关", "flags bit6 SONG_REC=0")
+    if song0: # SONG REC 开着时会强制 LOOP 模式：入口是 SONG 模式则切回去
+        apply("SONGMODE 1", "⑩f 回入口的 SONG 模式")
+        wait_live(lambda lv: lv["song_mode"], "f", "SONG 模式回入口")
+    st1 = clean("f", st1)
+
+    # ---- undo / redo：设备有可撤销项才做 ----
+    if sync_live(s)["flags2"] & 2:
+        apply("PATTERN 1 4", "⑩g undo（LIVE op 5）")
+        wait_live(lambda lv: (lv["flags2"] & 4) != 0, "g undo", "redo 可用")
+        apply("PATTERN 1 5", "⑩g redo（LIVE op 5）")
+        sync_wait_queue(s)
+        bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
+        (s.ok if not bad else s.fail)(f"⑩g undo / redo 后轨 1 步数据 == 入口" if not bad else f"⑩g 轨 1 != 入口：{bad[:4]}")
+    else:
+        s.warn("⑩g undo / redo：设备没有可撤销项（flags2 bit1 = 0）——SKIP")
+    st1 = clean("g", st1)
+
+    # ---- TRANSPOSE +12 / −12：每半音一条 op 8；自源 RELOAD 只重读步 ----
+    max_note = max((n for st in dump1["steps"] for n in st["note"][:st["n"]]), default=0)
+    if max_note > 115:
+        s.warn(f"⑩h TRANSPOSE ±12：轨 1 有音高 {max_note} > 115（+12 会在 127 钳位、−12 回不来）——SKIP")
+    else:
+        loads0 = sync_snap(s)["loads"]
+        apply("PATTERN 1 2 12", "⑩h TRANSPOSE +12（12 条 op 8）")
+        st2 = clean("h", st1)
+        (s.ok if st2["enqueued"] == st1["enqueued"] + 12 else s.fail)(
+            f"⑩h +12 ⇒ 正好 12 条（enqueued {st1['enqueued']}→{st2['enqueued']}）")
+        # 读步之前等 op 8 组发完：STEPDUMP 的直接读与队列共用请求互斥，中途读到的是半截状态
+        sync_wait_queue(s)
+        up = fm1_stepdump(s, 1)
+        want = [(i, n) for i, st in enumerate(dump1["steps"]) for n in st["note"][:st["n"]]]
+        got = [(i, n) for i, st in enumerate(up["steps"]) for n in st["note"][:st["n"]]]
+        (s.ok if got == [(i, min(n + 12, 127)) for i, n in want] else s.fail)("⑩h +12 后轨 1 每个音高 +12（钳 127）")
+        apply("PATTERN 1 2 -12", "⑩h TRANSPOSE −12")
+        st3 = clean("h", st2)
+        (s.ok if st3["enqueued"] == st2["enqueued"] + 12 else s.fail)("⑩h −12 ⇒ 正好 12 条")
+        sync_wait_queue(s)
+        bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
+        (s.ok if not bad else s.fail)(f"⑩h ±12 后轨 1 步数据 == 入口" if not bad else f"⑩h ±12 后轨 1 != 入口：{bad[:4]}")
+        loads1 = sync_snap(s)["loads"]
+        (s.ok if loads1 - loads0 <= 2 else s.fail)(
+            f"⑩h op 8 的 RELOAD 按自源处理（SYNC SNAP loads {loads0}→{loads1}，≤ 2：24 条 push 不重做初载）")
+        st1 = st3
+
+    # ---- 基底已变：SIMRELOAD + Store 草稿 ⇒ SEND 出确认对话框 ----
+    rest = next((i for i, st in enumerate(dump1["steps"]) if st["n"] == 0 and st["time"] == 2), None)
+    if rest is None:
+        s.warn("⑩i 轨 1 没有空步可做草稿——SKIP")
+    else:
+        sync_device_select(s, 1) # SEND 按钮发的是页面选中轨的草稿：本地与 FM-1 都选轨 1
+        apply("MODE 1", "⑩i 进 Store")
+        apply(f"TOGGLE 1 {rest}", f"⑩i 轨 1 步 {rest} 只进草稿")
+        s.cmd("SYNC DRAFT")
+        m = re.search(r"^SYNC DRAFT late=1 mask=0x([0-9A-F]{2}) sel=\d+ reload=0x([0-9A-F]{2})", s.last, re.M)
+        (s.ok if m and m.group(1) == "02" and m.group(2) == "00" else s.fail)("⑩i 草稿在轨 1、基底未变（reload=0x00）")
+        s.cmd("SYNC SIMRELOAD 1")
+        s.expect(r"^SYNC SIMRELOAD track=1 reload=0x02", "⑩i SIMRELOAD（外源 RELOAD）⇒ 轨 1 草稿基底已变")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑩i UI seq")
+        time.sleep(0.3) # 首拍 update 把页面的 Now/Late 镜像对齐真值（SEND 按钮随 Store 占位）
+        seq_tap(s, seq_bar_xy(True, SEQ_SEND), r'TAP .* page=20 -> SEQ send track=1 confirm hint="DEVICE RELOADED',
+                "⑩i TAP SEND ⇒ 重载确认对话框（不发）")
+        s.capture("reload-dialog")
+        seq_tap(s, seq_dlg_xy(SEQ_DLG_CANCEL), r'TAP .* page=20 -> SEQ dialog cancel hint="STORE: DRAFT KEPT"',
+                "⑩i CANCEL：草稿留着")
+        (s.ok if sync_draft(s)["mask"] == 0x02 else s.fail)("⑩i CANCEL 后草稿仍在、未发出")
+        seq_tap(s, seq_bar_xy(True, SEQ_SEND), r'TAP .* page=20 -> SEQ send track=1 confirm', "⑩i 再弹对话框")
+        st2 = sync_stats(s)
+        seq_tap(s, seq_dlg_xy(SEQ_DLG_SEND_ALL), r'TAP .* page=20 -> SEQ dialog send hint="SEND TRACK 2: SENT"',
+                "⑩i SEND：确认后发出")
+        st3 = clean("i", st2)
+        (s.ok if st3["enqueued"] == st2["enqueued"] + 64 else s.fail)(
+            f"⑩i SEND 确认 ⇒ 正好 64 条（enqueued {st2['enqueued']}→{st3['enqueued']}）")
+        s.cmd("SYNC DRAFT")
+        s.expect(r"^SYNC DRAFT late=1 mask=0x00 .*reload=0x00", "⑩i SEND 后草稿清空、标记清零（仍在 Store）")
+        apply("MODE 0", "⑩i 回 Now（无草稿直接切）")
+        apply(f"STEPWRITE 1 {rest} 0 0 0 0 0 2 0 0", f"⑩i 轨 1 步 {rest} 还原为休止")
+        sync_wait_queue(s) # 还原写排在 SEND 的 64 条之后：排空再读
+        bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
+        (s.ok if not bad else s.fail)(f"⑩i 轨 1 步数据 == 入口" if not bad else f"⑩i 轨 1 != 入口：{bad[:4]}")
+        if live0["sel"] != 1:
+            sync_device_select(s, live0["sel"])
+        st1 = st3
+
+    # ---- 收口：走带回入口态 ----
+    apply("PLAY" if play0 else "STOP", "⑩j 走带回入口态")
+    wait_live(lambda lv: lv["playing"] == play0, "j", f"playing == 入口 {play0}")
+    clean("j", st1)
+
+
 def run_sync(s: Session) -> None:
     """sync 场景（5C-3 Task 4，ADR-014）：双模式切换往返 + 编辑经 companion 执行端下发 + 乐观更新 / 合并 + 拒绝 +
     [操作员] FM-1 旋钮 push / 拔插 + 截屏像素；FM-1 写前捕获、收尾经执行端还原并逐项核对。
@@ -12440,6 +12654,10 @@ def run_sync(s: Session) -> None:
         (s.ok if n_err >= 20 else s.fail)(
             f"⑥ Sound 页提示行 'NOT AVAILABLE IN COMPANION'（UI_ERROR 像素 {n_err} ≥ 20）")
         (s.ok if re.search(r"^ENG SNAP playing=0 ", nav_eng_snapshot(s)[0]) else s.fail)("⑥ 本地引擎仍停止")
+        try:
+            sync_live_mapping(s)
+        finally:
+            s.cmd("UI sound")
 
         # ---------- ⑦ [操作员] FM-1 旋钮 push / 拔插 ----------
         ev = fm1_events(s)

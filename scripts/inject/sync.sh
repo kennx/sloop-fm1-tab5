@@ -18,6 +18,12 @@
 #      SYNC SNAP stale=1、模式保持、队列清空（dropped_on_disconnect 计入被扣住的待发项）、Device 页
 #      `FM-1 NOT CONNECTED`（UI_ERROR）、断线期间编辑被拒（轮询 60s）；重插 ⇒ valid=1 重载、新编辑到达（轮询 120s）。
 #      无操作员时每段打印 `[操作员待办]`（stdout 醒目框 + transcript 注记），**不计入 PASS/FAIL**，末行单列 pending 数
+#   ⑩ 联动映射（5D-1b Task 5，ADR-014 A.9；跑在 ⑥ 之后、⑦ 之前）：`SEQ APPLY` 经执行端发出 section / chain / SONG 模式 /
+#      REC / SONG REC / undo·redo / TRANSPOSE ±12——SECTION ERASE 被拒不入队、CHAIN BEGIN·CANCEL·COMMIT n=0 本地态不入队、
+#      `CHAIN COMMIT 0 0` = 正好 1 条 LIVE op 9；SONG 模式 / REC / SONG REC 各开 → 关并读回；±12 前后 `FM1 STEPDUMP 1`
+#      逐项一致；`SYNC SIMRELOAD 1` + Store 草稿 ⇒ TAP SEND 出重载确认对话框（CANCEL 留草稿、SEND 确认 ⇒ 64 条）。
+#      **section LOAD / STORE 与有 section 时的 chain 提交会换掉 FM-1 的工作图案**（脚本没有保真的还原路径）⇒ 一律记 WARN
+#      「SKIP」并说明；全程 `SYNC STATS` 无超时无丢弃，走带 / 选中轨 / 模式回入口
 #   ⑧ 截屏（COMPANION）：Device 页（MODE 行强调色、按钮文案变为 LOCAL、无 SWITCH? 提示）+ Sound 页（BPM 槽 = FM-1 值）
 #   ⑨ 还原：引擎/预置/kit 经选择器、参数经 PARAM RAW、电平 / mute / solo / 选中轨经 Mixer / PARAM GLOBAL（全部经执行端）
 #      ⇒ SYNC LOAD 后对捕获逐项核对（4×TRACKDUMP 71 参数 + TRACKMIX×4 + LIVE + GET scope1×50 + GET scope0×71）；
