@@ -521,20 +521,12 @@ static void worker_task(void *arg)
     }
 }
 
-/* 持 s_mux：这条 RELOAD 是不是自源的。第一条由 fm1_state_self_reload_take 判（窗口内取走即清）；同一组 op 8 的
- * 后续各条（上游 ed_sync 每 5 ms 至多推一条 RELOAD：一条请求至多一条 push）由 s_self_extra 计数接住——否则它们会被
- * 当成外源：重做初载、还给有草稿的轨误标「基底已变」。计数随窗口一起作废（见 mark_self_reload）。*/
+/* 持 s_mux：这条 RELOAD 是不是自源的（判定是纯函数 fm1_state_self_reload_take_ext）。同一组 op 8 每条请求推一条
+ * RELOAD：主标记接第一条、s_self_extra 的信用接后续各条（信用只在 FM1_STATE_SELF_EXTRA_MS 短窗内有效，不吞外部重载）。
+ * SIMRELOAD（foreign）恒按外源。*/
 static bool self_reload_take(uint32_t now, bool foreign)
 {
-    if (foreign || !s_self_reload) return false;
-
-    if ((uint32_t)(now - s_self_reload_ms) >= FM1_STATE_SELF_RELOAD_MS) {
-        s_self_extra = 0;
-    } else if (s_self_extra != 0u) {
-        s_self_extra--;
-        return true;
-    }
-    return fm1_state_self_reload_take(&s_self_reload, s_self_reload_ms, now);
+    return !foreign && fm1_state_self_reload_take_ext(&s_self_reload, s_self_reload_ms, &s_self_extra, now);
 }
 
 /* 持 s_mux：应用一条 push（真 push 与 SIMRELOAD 测试钩子共用）。foreign = 强制按外源 RELOAD 处理（不看自源窗口）*/
@@ -555,7 +547,7 @@ static void push_apply(const edp_push_t *push, uint32_t now, bool foreign)
             fm1_draft_reload(&s_draft, false); /* 外源：设备整份重载过，有草稿的轨基底已变（SEND 前要确认）*/
         }
         fm1_state_steps_trig_reload(&s_trig);
-        if (push->has_track && push->track < FM1_STATE_NTRK) s_dev_sel = push->track;
+        if (!foreign && push->has_track && push->track < FM1_STATE_NTRK) s_dev_sel = push->track; /* SIMRELOAD 不改选中轨 */
     }
 }
 
@@ -943,13 +935,14 @@ void fm1_state_task_draft_discard(uint8_t track)
     xSemaphoreGive(s_mux);
 }
 
-/* 测试钩子（console `SYNC SIMRELOAD <track>`）：把一条**外源** RELOAD push（带 track 为选中轨字节）喂给与真 push
- * 同一条路径——有草稿的轨标基底已变、need_reload、整轨重读。不看自源窗口（要的就是「外源」的确定结果）；
- * 不发帧、不碰 FM-1。随后工作壳的初载只是读。track ≥ NTRK ⇒ 无操作。 */
+/* 测试钩子（console `SYNC SIMRELOAD <track>`）：把一条**外源** RELOAD push 喂给与真 push 同一条路径——有草稿的轨
+ * 标基底已变、need_reload、整轨重读。push **不带选中轨字节**：s_dev_sel 与快照的 live.sel 都不动（选中轨取快照），
+ * track 只是回显里的标签。不看自源窗口（要的就是「外源」的确定结果）；不发帧、不碰 FM-1。随后工作壳的初载只是读。
+ * track ≥ NTRK ⇒ 无操作。 */
 void fm1_state_task_sim_reload(uint8_t track)
 {
     TaskHandle_t task;
-    const edp_push_t push = {.cmd = EDP_CMD_RELOAD, .track = track, .has_track = true};
+    const edp_push_t push = {.cmd = EDP_CMD_RELOAD, .track = track, .has_track = false};
 
     if (track >= FM1_STATE_NTRK || !lock_started()) return;
     push_apply(&push, now_ms(), true);

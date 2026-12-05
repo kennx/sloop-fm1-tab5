@@ -45,9 +45,10 @@ void fm1_state_task_clear_reload(void);
  * 不发请求、不阻塞、不打日志。 */
 void fm1_state_task_on_link(bool present);
 /* 自源 RELOAD 标记（5D-1b Task 5：执行端在 LIVE op 8 组入队成功后调用，**组内每条请求调一次**——上游 ed_sync 每 5 ms
- * 至多推一条 RELOAD，一条请求至多一条 push；多标的计数随窗口一起作废）：此后 FM1_STATE_SELF_RELOAD_MS（5 s）内到的那
- * 几条 RELOAD push 只重读步、不重做 10 请求初载（参数已由回执回灌）、不给草稿标「基底已变」；多出来的 / 超窗的 RELOAD
- * 按外源处理。 */
+ * 至多推一条 RELOAD，一条请求至多一条 push）：第一条由主标记接（FM1_STATE_SELF_RELOAD_MS 5 s 窗、单发），同组后续
+ * 各条由信用计数接、**只在 FM1_STATE_SELF_EXTRA_MS（300 ms）短窗内有效**（fm1_state_self_reload_take_ext）——合并的 push /
+ * 超时丢弃的 op 8 留下的信用过了短窗就作废，不吞 5 s 内真实的外部重载。自源的 RELOAD 只重读步、不重做 10 请求初载
+ * （参数已由回执回灌）、不给草稿标「基底已变」。 */
 void fm1_state_task_mark_self_reload(void);
 
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
@@ -97,9 +98,11 @@ void fm1_state_task_drafts_discard(void);               /* 丢弃全部草稿并
  * 给那一条轨置位。SEND 成功（draft_drop）/ drafts_discard / draft_discard 把草稿连同标记清掉。页面经 view.c 读掩码。 */
 uint8_t fm1_state_task_draft_reload_mask(void);         /* 位 t = 轨 t 有草稿且基底已变 */
 void fm1_state_task_draft_mark_stale(uint8_t track);    /* op 8 作用在 track 上：有草稿才置位 */
-void fm1_state_task_draft_discard(uint8_t track);       /* 重载确认对话框的 DISCARD：只丢这一轨的草稿（留在 Late）*/
-/* 测试钩子（console `SYNC SIMRELOAD <track>`）：喂一条外源 RELOAD push（track = 选中轨字节）给 push 的同一条路径；
- * 不发帧。track ≥ NTRK 无操作。 */
+/* 重载确认对话框的 DISCARD：只丢这一轨的草稿（留在 Late）。**与 drafts_discard 不同**：不置 s_trig.full——步数据区
+ * 在草稿期间忽略过这一轨的 STEP_CHANGED push，这里不做整轨重读对齐（下一条 push / RELOAD / 对账自然对齐）。 */
+void fm1_state_task_draft_discard(uint8_t track);
+/* 测试钩子（console `SYNC SIMRELOAD <track>`）：喂一条外源 RELOAD push 给 push 的同一条路径（不带选中轨字节：
+ * 设备选中轨与快照 live.sel 都不动）；不发帧。track ≥ NTRK 无操作。 */
 void fm1_state_task_sim_reload(uint8_t track);
 
 #ifdef __cplusplus
