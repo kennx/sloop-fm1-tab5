@@ -15269,6 +15269,8 @@ def run_seq(s: Session) -> None:
         (s.ok if es(s10)["time"] == 1 else s.fail)("⑩a TIE 后 ENG STEP time == 1")
         sd_tap(s, sd_key_xy(60), rf"note step={s10 + 1} note=60 op=add", "⑩a 屏上钢琴 C4（TIE 步）⇒ 加音", f"STEP {s10 + 1} C4 ADD")
         notes_expect(r"n=1 \(4,1,60\)", "⑩a SEQ NOTES == {60}（TIE 步成了起音步）")
+        (s.ok if es(s10)["flags"] == 0 else s.fail)("⑩a TIE 步上加音 = 新起音步，重音位不带过来（flags 0）")
+        sd_tap(s, sd_rect_xy(SD_ACCENT), rf"accent step={s10 + 1} flags=1", "⑩a 截屏前再开 ACCENT", "ACCENT ON")
         img = s.capture("stepdlg-synth")
         s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（上沿内 4px，避开圆角与字）",
                 SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 4, C_YELLOW)
@@ -15464,7 +15466,7 @@ def run_seq(s: Session) -> None:
             sd_tap(s, sd_rect_xy(SD_LOCK_ADD), rf"lock add step={s10 + 1} items=\d+", "⑩b 锁表满时 `+ LOCK` 仍可开选择器")
             ui_stepdlg(s, "lock_pick", s10, "⑩b UI STEPDLG = lock_pick")
             e1 = enq10()
-            sd_tap(s, sd_pick_xy(2), rf"lock step={s10 + 1} param=2 value=-?\d+ ERR full", "⑩b 锁表满 ⇒ 加锁被拒", "LOCK TABLE FULL", err="full")
+            sd_tap(s, sd_pick_xy(2), rf"lock step={s10 + 1} param=2 value=-?\d+ ERR full", "⑩b 锁表满 ⇒ 加锁被拒（页内预检：没发）", "LOCK TABLE FULL")
             ui_stepdlg(s, "step_synth", s10, "⑩b 被拒后回步对话框")
             e2 = enq10()
             (s.ok if e2["enqueued"] == e1["enqueued"] else s.fail)(
@@ -15504,26 +15506,27 @@ def run_seq(s: Session) -> None:
             s.expect(r"UI page=seq \(20\)", "⑩b UI seq（FM-1 选中鼓轨）")
             sd_open(s, s10, "step_drum", "⑩b 鼓步对话框（设备选中轨 = 鼓轨）")
             f0 = fm1_drum_step(s, s10)
-            on0 = f0["on"] & 1
-            sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit={1 - on0} mask=0x[0-9A-F]{{4}}",
-                   "⑩b KICK ON ⇒ 翻转", f"STEP {s10 + 1} KICK {'OFF' if on0 else 'ON'}")
+            on0 = f0["on"] & 1  # 写前 KICK 是否开着：没开先点 ON（开了不动——LVL / RAT 只对开着的 lane 可用）
+            if not on0:
+                sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit=1 mask=0x[0-9A-F]{{4}}",
+                       "⑩b KICK ON", f"STEP {s10 + 1} KICK ON")
             sd_tap(s, sd_drum_xy("lvl", SEQ_KICK, 2), rf"drum lvl step={s10 + 1} lane={SEQ_KICK + 1} value=2", "⑩b KICK LVL ⇒ SOFT",
                    f"STEP {s10 + 1} KICK SOFT")
             sd_tap(s, sd_drum_xy("rat", SEQ_KICK, 2), rf"drum rat step={s10 + 1} lane={SEQ_KICK + 1} value=2", "⑩b KICK RAT ⇒ x3",
                    f"STEP {s10 + 1} KICK RAT x3")
             settled10("⑩b")
             d = fm1_drum_step(s, s10)
-            want_on = (f0["on"] & ~1) | (0 if on0 else 1)
+            want_on = f0["on"] | 1
             (s.ok if d["on"] == want_on and d["lvl"][SEQ_KICK] == 2 and d["rat"][SEQ_KICK] == 2 else s.fail)(
-                f"⑩b FM1 DRUMSTEP {s10 + 1} == 对话框的三下（on=0x{d['on']:04X} 期望 0x{want_on:04X} lvl={d['lvl'][SEQ_KICK]} rat={d['rat'][SEQ_KICK]}）")
-            # 还原鼓步：ON 翻回、LVL / RAT 回原档（⑦ 收口还会按捕获整体核对）
-            if (d["on"] & 1) != on0:
-                sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit={on0} mask=0x[0-9A-F]{{4}}",
-                       "⑩b KICK ON 翻回", f"STEP {s10 + 1} KICK {'ON' if on0 else 'OFF'}")
+                f"⑩b FM1 DRUMSTEP {s10 + 1} == 对话框的编辑（on=0x{d['on']:04X} 期望 0x{want_on:04X} lvl={d['lvl'][SEQ_KICK]} rat={d['rat'][SEQ_KICK]}）")
+            # 还原鼓步：LVL / RAT 回原档（lane 须开着）、刚才点开的 ON 再关掉（⑦ 收口还会按捕获整体核对）
             sd_tap(s, sd_drum_xy("lvl", SEQ_KICK, f0["lvl"][SEQ_KICK]), rf"drum lvl step={s10 + 1} lane={SEQ_KICK + 1} value={f0['lvl'][SEQ_KICK]}",
                    "⑩b KICK LVL 回原档", f"STEP {s10 + 1} KICK {SEQ_LVL_NAME[f0['lvl'][SEQ_KICK]]}")
             sd_tap(s, sd_drum_xy("rat", SEQ_KICK, f0["rat"][SEQ_KICK]), rf"drum rat step={s10 + 1} lane={SEQ_KICK + 1} value={f0['rat'][SEQ_KICK]}",
                    "⑩b KICK RAT 回原档", f"STEP {s10 + 1} KICK RAT x{f0['rat'][SEQ_KICK] + 1}")
+            if not on0:
+                sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit=0 mask=0x[0-9A-F]{{4}}",
+                       "⑩b KICK ON ⇒ 关（回写前）", f"STEP {s10 + 1} KICK OFF")
             s.cmd("UI STEPDLG close")
             s.expect(r"^UI STEPDLG closed", "⑩b UI STEPDLG close")
             settled10("⑩b")
