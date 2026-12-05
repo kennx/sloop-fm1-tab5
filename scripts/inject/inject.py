@@ -16663,6 +16663,16 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
         s.fail(f"LIVEHASH 入口 {entry_hash:08X} != 出口 {exit_hash:08X}（工作工程未逐位还原）")
 
 
+def scenario_summary(s: Session) -> tuple:
+    """成功末行与降级提示分离：WARN 即使为 0 也显式计数；有降级时另起一行，不能藏在 PASS 里。"""
+    summary = (f"[PASS] {s.scenario}: 全部断言与像素抽检通过；WARN={s.warnings}"
+               + (f"；截屏复位重试 {s.resets} 次" if s.resets else "")
+               + (f"；{s.pending} 段操作员待办未执行（WAITING_OPERATOR，不计入 PASS/FAIL，见 [操作员待办] 行）"
+                  if s.pending else ""))
+    warning = f"[WARN] {s.warnings} 条降级为跳过（见上）——门禁须人工确认" if s.warnings else None
+    return summary, warning
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
@@ -16730,11 +16740,10 @@ def main() -> None:
 
     if s.failures:
         sys.exit(f"[FAIL] {args.scenario}: {s.failures} 项断言/抽检未通过（见上）")
-    print(f"[PASS] {args.scenario}: 全部断言与像素抽检通过"
-          + (f"（截屏复位重试 {s.resets} 次）" if s.resets else "")
-          + (f"；{s.warnings} 项警告" if s.warnings else "")
-          + (f"；{s.pending} 段操作员待办未执行（WAITING_OPERATOR，不计入 PASS/FAIL，见 [操作员待办] 行）"
-             if s.pending else ""))
+    summary, warning = scenario_summary(s)
+    print(summary)
+    if warning:
+        print(warning)
 
 
 if __name__ == "__main__":

@@ -425,8 +425,29 @@ def check_sync_pattern_capture_gate() -> None:
     print("[PASS] sync undo/redo capture gate rejects unwritable synth flags and missing steps")
 
 
+def check_warn_summary() -> None:
+    helper = getattr(inject, "scenario_summary", None)
+    assert helper is not None, "runner needs a testable WARN summary"
+
+    class Result:
+        scenario = "seq"
+        resets = 0
+        pending = 0
+        warnings = 0
+
+    result = Result()
+    summary, warning = helper(result)
+    assert "WARN=0" in summary and warning is None
+    result.warnings = 3
+    summary, warning = helper(result)
+    assert "WARN=3" in summary
+    assert warning == "[WARN] 3 条降级为跳过（见上）——门禁须人工确认"
+    print("[PASS] runner summary always reports WARN count and surfaces degraded skips")
+
+
 def main() -> None:
     check_sync_pattern_capture_gate()
+    check_warn_summary()
     check_close_mismatch()
     check_exception_bracket()
     check_nav_control_tap()
