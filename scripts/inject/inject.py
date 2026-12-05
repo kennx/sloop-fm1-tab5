@@ -12250,10 +12250,11 @@ def sync_live_mapping(s: Session) -> None:
     if rest0 is None or rest is None:
         s.warn("⑩k SEND ALL：轨 0 / 轨 1 没有可做草稿的空步——SKIP")
     else:
-        st2 = sync_stats(s)
         apply("MODE 1", "⑩k 进 Store")
         apply(f"TOGGLE 0 {rest0}", f"⑩k 轨 0 步 {rest0} 只进草稿")
+        sync_device_select(s, 1) # 草稿第一次从**设备选中轨**的步数据区播种：轨 1 的草稿要先把 FM-1 选到轨 1
         apply(f"TOGGLE 1 {rest}", f"⑩k 轨 1 步 {rest} 只进草稿")
+        st2 = sync_stats(s) # 基线取在选轨（一条 TRACK 请求）之后：SEND ALL 的增量才是纯 128
         s.cmd("SYNC DRAFT")
         s.expect(r"^SYNC DRAFT late=1 mask=0x03 ", "⑩k 两条轨各有一份草稿")
         s.cmd("UI seq")
@@ -12280,6 +12281,8 @@ def sync_live_mapping(s: Session) -> None:
         (s.ok if not bad1 else s.fail)(f"⑩k 轨 1 步数据 == 入口" if not bad1 else f"⑩k 轨 1 != 入口：{bad1[:4]}")
         if sync_draft(s)["late"]:
             apply("MODE 2", "⑩k 收口：丢弃残留草稿回 Now")
+        if live0["sel"] != 1:
+            sync_device_select(s, live0["sel"])
         st1 = st3
 
     # ---- 收口：走带回入口态 ----
