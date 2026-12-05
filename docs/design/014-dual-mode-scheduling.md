@@ -278,20 +278,30 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `SECTION_LOAD` / `SECTION_REQUEST` a=slot | `LIVE`（op 2）`[7, slot, 1]` 按下 + `[7, slot, 0]` 松开（协议键 1..4）：播放中 = 下一小节、停止 = 立即装载——与本地 REQUEST / LOAD 的分工同义 | `NO_RETRY` |
 | `SECTION_STORE` a=slot | 同上，白键 `4 + slot`（协议键 5..8） | `NO_RETRY` |
 | `SECTION_ERASE` | 拒绝（xlate 回 0；协议无等价动作） | — |
-| `CHAIN_BEGIN` / `CHAIN_CANCEL` | 本地态、无请求，受理（`fm1_sync_accepted_silent`） | — |
-| `CHAIN_COMMIT` p, n | n == 0 ⇒ 无请求（取消 chain 的本地语义）；否则 `LIVE_OP`（op 9）`[9, n, s1..sn]`，参数最多 9 个放不进 `arg[3]` ⇒ 载荷（`fm1_ctrl` 的 LIVE_OP 长参数表：id 0、value = 参数个数）；任一 section > 3 / n > 8 / p 空 ⇒ 拒绝 | `NO_RETRY` |
+| `CHAIN_BEGIN` | 本地态、无请求，受理（`fm1_sync_accepted_silent`） | — |
+| `CHAIN_CANCEL` / `CHAIN_COMMIT` n == 0 | 设备**有链**（LIVE `chain_n > 0`）⇒ 一条 `LIVE_OP`（op 9）`[9, 0]`；没有链 ⇒ 无请求、受理。**控制器裁决（Task 5 评审，覆盖 brief 的「n == 0 ⇒ 无请求」）**：上游 `editor_live.c` case 9 对 n = 0 就是 `if (a[1] == 0u) { chain_n = 0; }`——不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；不发的话 Tab5 起的链在 Tab5 侧停不掉 | `NO_RETRY` |
+| `CHAIN_COMMIT` p, n ≥ 1 | `LIVE_OP`（op 9）`[9, n, s1..sn]`，参数最多 9 个放不进 `arg[3]` ⇒ 载荷（`fm1_ctrl` 的 LIVE_OP 长参数表：id 0、value = 参数个数）；任一 section > 3 / n > 8 / p 空 ⇒ 拒绝 | `NO_RETRY` |
 | `CMD_SONG_MODE` a | 请求模式 ≠ 设备现行模式（LIVE 状态位 2）⇒ `[7, 12, 1]` + 松开（协议键 13，翻转键）；相同 ⇒ 无请求、受理 | `NO_RETRY` |
 | `CMD_SONG_REC` | `[7, 13, 1]` + 松开（协议键 14） | `NO_RETRY` |
 | `CMD_REC_TOGGLE` | `LIVE_OP` op 4、无参 | `NO_RETRY` |
-| `CMD_FILL_CONTROL` a, b | b = 1 ⇒ `[6, 9, 1]`（协议键 10：翻转 `fill_arm`；键 10 松开在设备上是空操作，不发）；b = 0 ⇒ `[6, 8, a]`（协议键 9：保持电平，按下 / 松开各一条）；a / b > 1 拒绝 | `NO_RETRY` |
+| `CMD_FILL_CONTROL` a, b | b = 1 ⇒ `[6, 9, 1]`（协议键 10：翻转 `fill_arm`；键 10 松开在设备上是空操作，不发）；b = 0 ⇒ `[6, 8, a]`（协议键 9：保持电平，按下 / 松开各一条）；a / b > 1 拒绝 | 键 10：`NO_RETRY`；**键 9 可重试**（松开幂等，丢了会让设备的 `fill_held` 锁死） |
 | `CMD_PATTERN` ROTATE / LENGTH | 各一条 `LIVE_OP` op 8 `[t, 0|1, arg > 0]`；arg == 0 拒绝 | `NO_RETRY` |
 | `CMD_PATTERN` TRANSPOSE v | 鼓轨拒绝；否则 |v| 条 `[t, 2, v > 0]`（每半音一条，Sloop Go 同此） | `NO_RETRY` |
 | `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
 | `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 留给 Song 页切片 | — |
 
 受理的命令（含 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、`SECTION_STORE/LOAD/REQUEST`）同 A.8 写
-`seq_status = OK`。op 8 组入队成功后执行端**每条请求调一次** `fm1_state_task_mark_self_reload()`：一条 op 8 至多推一条 RELOAD，
-标记按条数立起 ⇒ 这些 RELOAD 只重读步、不重做 10 请求初载；多出的 / 5 s 之外的 RELOAD 仍按外源处理。
+`seq_status = OK`。
+
+**自源 RELOAD（两级窗，纯函数 `fm1_state_self_reload_take_ext`）**：op 8 组入队成功后执行端**每条请求调一次**
+`fm1_state_task_mark_self_reload()`——一条 op 8 至多推一条 RELOAD（上游 `ed_sync` 一个 5 ms tick 只推一条，两条 op 8 可能
+合并成一条 push）。第一条 RELOAD 由主标记接（单发、`FM1_STATE_SELF_RELOAD_MS` 5 s），同组后续各条由信用计数接、
+**只在 `FM1_STATE_SELF_EXTRA_MS`（300 ms）短窗内有效**：请求毫秒级完成，合并的 push 或超时丢弃的 op 8 留下的信用过了短窗
+就作废，不会吞掉 5 s 内真实的外部 RELOAD（那会漏置 `base_changed`、漏做参数重载）。自源的 RELOAD 只重读步、不重做
+10 请求初载；其余按外源处理。
+
+**SEND 的 a**（`fm1_sync_send_action`，纯判定）：0..3 单轨、`0xFF` SEND ALL、`0x80 | 轨` 丢弃单轨——`0xFF` 先于标签位匹配
+（Task 5 评审 Critical：曾先判 `a & 0x80`，SEND ALL 被当成「丢弃轨 0x7F」而一条都没发）。
 
 **STORE 到已用过的 section（已知差异）**：面板上按一次只武装（`AGAIN: B`），3 s 内再按一次才存入——协议没有「确认」
 写法，不发明 ⇒ 一个 `SECTION_STORE` 命令 = 按一次；已用槽要真正存入须 3 s 内再发一次（新槽一次即存）。武装态不在 LIVE
@@ -305,9 +315,15 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 `SEQ_DLG_RELOAD_SEND`（`DEVICE RELOADED SINCE THE DRAFT` + `SEND OVERWRITES THE RELOADED PATTERN`，选项
 SEND / DISCARD / CANCEL；同一套几何、焦点在 CANCEL、esc = CANCEL、切回 Now / 断线 / LOCAL 关闭）；Store → Live 时带标记的
 草稿只问一次（标题换成重载说明，选项同 SEND ALL / DISCARD / CANCEL）。`SYNC DRAFT … reload=0x<mask>`、`SYNC SIMRELOAD <track>`
-（喂一条外源 RELOAD push）是设备观测口。
+（喂一条外源 RELOAD push；不带选中轨字节，不改设备选中轨与快照 `live.sel`）是设备观测口。
 
-**设备核对（`sync.sh` ⑩，2026-12-05）**：op 8 ±12（各 12 条）往返后步数据逐项一致、`loads` 不增（自源成立）；SONG 模式 /
-SONG REC 开关读回；`CHAIN COMMIT 0 0` 入队并回执；`SECTION ERASE` 被拒不入队；SIMRELOAD ⇒ 重载确认对话框（CANCEL / SEND）。
-未在真机上做的：section LOAD / STORE 与带 section 的 chain 提交——装载会换掉 FM-1 四轨当前图案，脚本没有保真的还原路径。
-实测疑点：停止态 op 4 回执 OK 但 `rec_wait` 位不翻转（见 `docs/deferred-issues.md`）。
+**设备核对（`sync.sh` ⑩，2026-12-05；门禁行见 `verification-gates.md`）**：op 8 ±12（各 12 条）往返后步数据逐项一致、
+`loads` 不增（自源成立）；SONG 模式 / SONG REC 开关读回；`SECTION ERASE` 被拒不入队；CHAIN 本地态不入队；SIMRELOAD ⇒
+重载确认对话框（CANCEL / SEND）；SEND ALL（两轨草稿 ⇒ 正好 128 条、`FM1 TRACKSTEP` 直读 == 草稿）。
+**待办（不是通过）**：
+- section LOAD / STORE——控制器裁决：无人值守下不对 FM-1 做（装载会改写四轨工作图案与 undo 栈），真机确认待操作员在场
+  （点 SONG 页卡片）；
+- 链的线上验证（op 9 `[9, n, …]` 与 `[9, 0]`）——停链只在设备有链时发，本机 `chain=0/0` 未发；建链要播放中装载 section；
+- REC（op 4）停止态——回执 OK 但 `rec_wait` 位不翻转（原因未定位，DI-91）：场景只断言线上事实并把回执的 `flags2` 记进
+  transcript，armed 位待操作员在 FM-1 面板对照；
+- `reload-dialog.png` 的视觉检查待用户目检（Task 5 的实施会话没有图像输入，只做了像素探针）。

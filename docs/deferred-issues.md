@@ -761,14 +761,14 @@
 | **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step` / `cmd_lock_focus`）；`firmware/components/fm1_state/src/fm1_draft.c` / `fm1_state_task.c`（草稿与 RELOAD push）；规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md` §3.5；`third_party/sloop-fm1-go/.../DeviceController.kt`（`toggleNote` / `clearPattern`）；ADR-014 附录 A.8 |
 | **登记** | 2026-12-05（5D-1a Task 4）；2026-12-05 切片评审追加 RELOAD 裁决 |
 
-## DI-91: 联动下 REC（LIVE op 4）停止态不 arm；chain 起了停不掉；section STORE 已用槽要按两次
+## DI-91: 联动下 REC（LIVE op 4）停止态不 arm；section STORE 已用槽要按两次；链与 section 的真机核对待操作员
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 5 把 `CMD_REC_TOGGLE` / `CMD_CHAIN_*` / `CMD_SECTION_STORE` 映射到协议 v12 的 LIVE（ADR-014 附录 A.9），真机（2026-12-05，SLOOP 2.8.5 / proto 12）核对留下三处与上游源码读法不一致或协议本身不够用的地方：① 停止态发 op 4 回执 OK、无超时，但 LIVE 状态的 `flags2` bit0（`rec_wait`）不翻转（`ui_studio.c rec_toggle` 停止态应 `rec_wait = 1`；疑点是 `ft_owns_press()` 在本机返回真或状态在 5 ms 内被别的路径清掉，未定位）；② `CHAIN_COMMIT n = 0` 按裁定**不发** op 9（本地语义 = 取消 chain、保留已排队的 section），而设备上的 chain 一旦建起就循环播放，协议停 chain 的唯一写法正是 `op 9 n = 0`——Tab5 侧现在只能靠播放中的 section 请求（层键 1..4，`chain_n = 0` 且要求该 section 非空）间接打断；③ STORE 到已用过的 section 设备只武装（`AGAIN: B`，3 s 内再按一次才存），一个命令 = 按一次，武装态不在 LIVE 状态里。 |
-| **影响面** | COMPANION：TRANSPORT 页 REC 键停止态无可见效果（走带中照常立即开录）；SONG 页 CANCEL 不能停已在播的 chain；Sequencer / SONG 页往已用槽 STORE 第一次只武装。LOCAL 不受影响。 |
-| **为何可延迟** | 三者都不丢数据、不破坏状态：REC 走带中可用，chain 可用 section 请求打断，STORE 再按一次即存（3 s 窗口）。设备核对里这三项都只断言线上事实（入队 / 回执 / 往返后位 == 入口），位未翻转记 WARN 不判 FAIL。 |
-| **解决方向** | ① 在 FM-1 上直接按面板 REC 对照，读 `ft_on` / `ft_closed` 与 `rec_wait` 的清除点（`seq.c` 2591 / 3305、`ui_studio.c` 138），定位后决定是映射缺前置（如先 PLAY）还是上游行为；② 评审「CHAIN_CANCEL / COMMIT n = 0 发 `op 9 [9, 0]`」：设备语义是「停 chain」而本地语义是「清 chain、保留已排队的 section」——两者不等价，要么接受差异并给 Tab5 一个显式「停 chain」入口，要么在 CANCEL 时同时发 n = 0 并说明已排队的 section 也会被取消；③ ADR-014 A.9 已记为已知差异；若要「一次即存」，只能在执行端对已用槽连发两次（3 s 内），需先确认这是想要的产品行为。另：section LOAD / STORE 与带 section 的 chain 提交尚无真机核对（装载会换掉 FM-1 工作图案，脚本没有保真还原路径——合成步整步写把 lvl / rat 写 0），需要一个带 lvl / rat / micro / fill / 锁的四轨还原器，或经 FM-1 自己的工程重载来还原。 |
-| **触发条件** | 5D-2 做 Song 页 / 录音切片时（① ②）；首次有用户反馈「STORE 没存上」（③）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（真机 LOAD / STORE 核对）。 |
-| **参考** | `third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 4 / 9）、`ui_studio.c`（`rec_toggle`）、`ui_layers.c`（`layer_key` LY_SONG、`chain_release`）、`editor.c`（`ed_sync`）；`firmware/components/fm1_sync/src/fm1_sync.c`；`scripts/inject/inject.py`（`sync_live_mapping`）；ADR-014 附录 A.9 |
-| **登记** | 2026-12-05（5D-1b Task 5） |
+| **背景** | 5D-1b Task 5 把 `CMD_REC_TOGGLE` / `CMD_CHAIN_*` / `CMD_SECTION_STORE` 映射到协议 v12 的 LIVE（ADR-014 附录 A.9），真机（2026-12-05，SLOOP 2.8.5 / proto 12）核对留下三处尾巴：① 停止态发 op 4 回执 OK、无超时，但 LIVE 状态的 `flags2` bit0（`rec_wait`）不翻转（`ui_studio.c rec_toggle` 停止态应 `rec_wait = 1`；疑点是 `ft_owns_press()` 在本机返回真或状态在 5 ms 内被别的路径清掉，未定位）；② STORE 到已用过的 section 设备只武装（`ui_layers.c layer_key` LY_SONG：`AGAIN: B`，3 s 内再按一次才 `section_store`），一个命令 = 面板按一次，武装态不在 LIVE 状态里；③ section LOAD / STORE 与 chain（op 9）的**线上字节**没有在真机上走过：无人值守脚本不做 LOAD / STORE（控制器裁决：装载会改写四轨工作图案与 undo 栈，且没有保真的还原路径——合成步整步写把 lvl / rat 写 0），停链 `[9, 0]` 又只在设备有链时发（本机 `chain=0/0`）。**已撤销的一条**：原 ②「chain 起了停不掉」的前提错了——上游 `editor_live.c` case 9 就是 `if (a[1] == 0u) { chain_n = 0; }`，不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；按控制器裁决 `CHAIN_CANCEL` 与 `CHAIN_COMMIT` n = 0 在设备有链时发一条 `[9, 0]`（`fm1_sync_xlate`，host `case_xlate_chain_stop`），没有链时静默受理。 |
+| **影响面** | COMPANION：TRANSPORT 页 REC 键停止态无可见效果（走带中照常立即开录）；往已用槽 STORE 第一次只武装；停链的线上路径未在真机上验证（字节与语义有 host 用例与上游源码为据）。LOCAL 不受影响。 |
+| **为何可延迟** | 都不丢数据、不破坏状态：REC 走带中可用，STORE 再按一次即存（3 s 窗口），停链只在设备已有链时才发。 |
+| **解决方向** | ① 操作员在 FM-1 面板按一次 REC 对照（面板是否 arm），再读 `ft_on` / `ft_closed` 与 `rec_wait` 的清除点（`seq.c` 2591 / 3305、`ui_studio.c` 138），定位后决定是映射缺前置（如先 PLAY）还是上游行为；② ADR-014 A.9 已记为已知差异，若要「一次即存」只能在执行端对已用槽连发两次（3 s 内），需先确认这是想要的产品行为；③ 操作员在场时点 SONG 页卡片做 LOAD / STORE 与 chain 的真机确认，或给脚本写一个带 lvl / rat / micro / fill / 锁的四轨还原器。 |
+| **触发条件** | 5D-2 做 Song 页 / 录音切片时（①）；首次有用户反馈「STORE 没存上」（②）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（③）。 |
+| **参考** | `third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 4 / 9）、`ui_studio.c`（`rec_toggle`）、`ui_layers.c`（`layer_key` LY_SONG）；`firmware/components/fm1_sync/src/fm1_sync.c`；`scripts/inject/inject.py`（`sync_live_mapping`）；ADR-014 附录 A.9 |
+| **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销） |
