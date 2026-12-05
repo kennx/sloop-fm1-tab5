@@ -12602,7 +12602,8 @@ def roll_fit(notes: list) -> tuple:
         lo, hi = lo - 12, hi + 12
     lo, hi = max(lo - 2, 0), min(hi + 2, 127)
     span = hi - lo + 1
-    rh = max(k for k in ROLL_RH if k * span <= ROLL_BODY_H)   # 至少 8：最小档恒 ≤ 514/128
+    rh = ROLL_RH[0]   # 至少 8：跨度 > 64 行时 8×span 也放不下，固件同样回退到最小档
+    rh = max([k for k in ROLL_RH if k * span <= ROLL_BODY_H] or [rh])
     content = SEQ_HDR_H + 128 * rh
     sy = (2 * 127 - hi - lo + 1) * rh // 2 - ROLL_BODY_H // 2
     sy = min(max(sy, 0), content - SEQ_VIEW_H)
@@ -13093,6 +13094,7 @@ def run_seq(s: Session) -> None:
         s.cmd("SEQ NOTES")
         s.expect(r"^SEQ NOTES n=4 \(0,3,60\) \(4,1,64\) \(4,1,67\) \(8,1,72\)\r?$",
                  "⓪b SEQ NOTES == 种子（TIE 并成长度、和弦逐音、步序 / 槽序）")
+        notes0 = s.last.strip()
         rh, sx, sy = roll_fit(seed)
         (s.ok if rh == 22 and sx == 0 and sy == 1096 else s.fail)(
             f"⓪b FIT 期望几何：rh={rh} scroll=({sx},{sy})（音高 58..74 ⇒ 跨度 17 ⇒ 行高 22、首音列 0、范围居中 ⇒ sy 123×22/2−257）")
@@ -13116,7 +13118,9 @@ def run_seq(s: Session) -> None:
         s.expect(rf"^TAP 32,{y60} page=20 -> SEQ keys note=60\r?$", "⓪b 粘性键列 ⇒ SEQ keys note=60")
         seq_tap(s, seq_hdr_xy(7), rf"TAP {seq_hdr_xy(7)[0]},{seq_hdr_xy(7)[1]} page=20 -> SEQ header step=8\r?$",
                 "⓪b 粘性表头 ⇒ 选中步 8")
-        (s.ok if local_len(s, SEQ_TRACK) == 32 else s.fail)("⓪b TAP 卷帘不写步（LEN 仍 32）")
+        s.cmd("SEQ NOTES")
+        (s.ok if s.last.strip() == notes0 else s.fail)(
+            "⓪b 点音符 / 空格 / 键列 / 表头都不写步（SEQ NOTES 前后一致）" + ("" if s.last.strip() == notes0 else f"：{s.last.strip()[-80:]!r}"))
 
         # 脏检查：新增一个音 ⇒ 不动滚量也重画（音符表重解码）
         seq_apply(s, "STEPWRITE 0 12 1 65 0 0 0 0 1 100", "⓪b 追加重音 NOTE{65}（视口内的空行）")
@@ -13172,6 +13176,44 @@ def run_seq(s: Session) -> None:
         rh2, sx2, sy2 = roll_fit(seed + [(12, 1, 65)])   # 再 FIT：音高范围不变 ⇒ 几何回到原位
         (s.ok if (rh2, sx2, sy2) == (rh, sx, sy) else s.fail)(f"⓪b 再 FIT 的期望几何 {(rh2, sx2, sy2)} == 首次 {(rh, sx, sy)}")
         roll_tap(*roll_xy(1, 60, rh2, sx2, sy2), 1, 60, "note", 0, "⓪b FIT 后音符回原位")
+
+        # FIT 的横向目标不被「光标列滚进视口」覆盖：轨 0 只留步 12 的一个音、光标在步 1 ⇒ 离开 SEQ 组再回来
+        # （页面重建 = 首拍）⇒ 首音列贴视口左缘（x=96 的表头 = 步 13；单音 ±12 ⇒ 行高 16）；换到另一条合成轨同理
+        pattern_clear(s, SEQ_TRACK, "⓪b FIT 横向：清轨 0")
+        seq_apply(s, "STEPWRITE 0 12 1 60 0 0 0 0 0 90", "⓪b FIT 横向：只留步 12 的一个音")
+        seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=1\r?$", "⓪b 光标到步 1")
+        s.cmd("UI presets")
+        s.expect(r"UI page=presets \(10\)", "⓪b 离开 SEQ 组")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⓪b 回 SEQ（页面重建）")
+        time.sleep(UI_TICK_S * 3)
+        rh1, sx1, sy1 = roll_fit([(12, 1, 60)])
+        (s.ok if (rh1, sx1, sy1) == (16, 768, 823) else s.fail)(
+            f"⓪b 单音 FIT 期望几何：rh={rh1} scroll=({sx1},{sy1})（单音 60 ⇒ 48..72 ⇒ 跨度 25 ⇒ 行高 16、sy 135×16/2−257；首音列 12）")
+        seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=13\r?$",
+                "⓪b 重建后 FIT 横向到首音（光标在步 1 也不被滚回）")
+        roll_tap(*roll_xy(12, 60, rh1, sx1, sy1), 13, 60, "note", 0, "⓪b 首音条落在预期位置（绘制与命中同一滚量）")
+        s.cmd("UI presets")
+        s.expect(r"UI page=presets \(10\)", "⓪b 再离开 SEQ 组")
+        select_track(s, 1)   # PARAM 只写选中轨：先选轨 1 再归一 LEN
+        pattern_clear(s, 1, "⓪b 换轨：清轨 1")
+        seq_set_track_param(s, 1, SEQ_LEN_ID, 32, "⓪b 轨 1 LEN 32")
+        seq_apply(s, "STEPWRITE 1 8 1 55 0 0 0 0 0 90", "⓪b 换轨：轨 1 步 8 一个音")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⓪b 回 SEQ（轨 1：选中轨落到合成轨 ⇒ FIT）")
+        time.sleep(UI_TICK_S * 3)
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=1 \(8,1,55\)\r?$", "⓪b 换轨后音符表是轨 1 的（旧轨音符不残留）")
+        seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=9\r?$",
+                "⓪b 换轨后 FIT 横向到轨 1 的首音（步 8 ⇒ x=96 的表头 = 步 9）")
+        select_track(s, SEQ_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⓪b 回轨 0")
+        time.sleep(UI_TICK_S * 3)
+        s.cmd("SEQ NOTES")
+        s.expect(r"^SEQ NOTES n=1 \(12,1,60\)\r?$", "⓪b 回轨 0：音符表随轨刷新")
+        ui_scroll(s, 0, sy1, "⓪b 横滚归零（② 的表头探针假定步 1 在视口左缘）")
+        seq_tap(s, seq_hdr_xy(0), rf"TAP {seq_hdr_xy(0)[0]},{seq_hdr_xy(0)[1]} page=20 -> SEQ header step=1\r?$", "⓪b 归零后表头 ⇒ 步 1")
 
         # ---------- ② LOCAL 鼓格（真值 SEQ DSTEP）----------
         ensure_stopped(s)
@@ -13230,6 +13272,8 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑥ drum grid：空格 = 组交替底（第 1 组 UI_PANEL）", *seq_cell_xy(*off), C_PANEL)
         s.probe(img, "⑥ drum grid：光标格描边（UI_TEXT，2px，格左缘）", SEQ_LANE_W + SEQ_CW * cur, seq_cell_xy(cur, cur_lane)[1],
                 C_TEXT)
+        s.probe_region(img, "⑥ drum grid：lane 名列可见（16 个 lane 名的灰字墨量；列须盖在整页宽的网格之上）",
+                       (2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H, SEQ_LANE_W - 2, 712), C_TEXT_DIM, 16, 800)
 
         # LEN 64 ⇒ 普通拖动横滚；x=96 的表头与格命中同一列；FIT 归零
         s.cmd(f"PARAM {P_SLEN} 64")
