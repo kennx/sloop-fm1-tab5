@@ -12,7 +12,9 @@
 #      清轨 → 离开 SEQ 组 → 回来 `SEQ NOTES n=0` ⇒ FIT ⇒ 工具态归一 ⇒ ♪ / Q / TIE 循环 ⇒ 点空格加 4 步音（`roll-tap` 截屏：音符条 / TIE 线 /
 #      光标描边 / 工具条按钮）⇒ 点音符删整音、♪ 跟着音长走 ⇒ ↑/↓ 音高光标 + ENTER 加删 + 127↔0 环绕带出视口 ⇒ R−/R+ 换行高（居中、
 #      钳位、命中跟随）⇒ SEL 选择态 / 选中描边（`roll-sel`）/ DEL ⇒ `UI CLICK` 加删、拖动与长按不算点击 ⇒ 第 5 个音高 `MAX 4`
-#      （`roll-max4`）。拖动 / 框选 / 量化 / ±12 / COMPANION 下的卷帘编辑留 6b
+#      （`roll-max4`）
+#   ⑧h LOCAL 卷帘拖动（5D-1b Task 6b）：拖右缘时值 / 拖音身移动 / 拖左缘起点（`ENG STEP` + `SEQ NOTES`）、`UI DRAG … latch` 的
+#      预览截屏 `roll-drag`、长按框选截屏 `roll-marquee` + DEL、Q 的施加、±12（有选择 / 无选择）、空格拖动 = 容器横滚
 #   ② LOCAL 鼓格（真值 `SEQ DSTEP`）：表头 / lane 名 / 键盘 ←→↑↓ 环绕、点格、拖画（`UI DRAG … hold=450`）、力度四档、
 #      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
 #   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、
@@ -20,6 +22,8 @@
 #   ④ Store：点格只进草稿（不入队、FM-1 不变、`SYNC DRAFT` = 新值）⇒ SEND ⇒ 正好 64 条 ⇒ FM-1 == 草稿；
 #      Store→Live 对话框：模态（触摸 + 键盘：SEL 1 / 空格 / Sym+enter 被吞）、CANCEL（触摸 + 键盘）、DISCARD、SEND ALL
 #   ⑤ 拒绝：`SEQ APPLY STEPEDIT … SPAN`（执行端未映射）⇒ applied=0、不入队、Sound 提示行 `NOT AVAILABLE IN COMPANION`
+#   ⑨ COMPANION 卷帘（FM-1 选合成轨 0；真值 `FM1 TRACKSTEP` + `SYNC STEPS`）：Now 下同一串手势、±12、Store 只进草稿 ⇒ SEND ⇒
+#      设备 == 草稿、载荷池被占满（`SYNC HOLD` + 256 条别轨步写）时手势整组被拒（`roll-rejected`）⇒ FLUSH；T0 按捕获还原
 #   ⑥ 截屏：seq default / drum-grid / store-draft / dialog / sound-rejected + 像素探针
 #   ⑦ 还原：FM-1 鼓轨经执行端 `fm1_restore_steps` 逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、Now/Late 回 Now；
 #      本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；选中轨 / 页 /
