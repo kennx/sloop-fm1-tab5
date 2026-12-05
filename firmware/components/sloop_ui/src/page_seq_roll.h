@@ -188,7 +188,7 @@ void page_seq_roll_hint_cursor(uint8_t step);
 /* ↑/↓：音高光标 0..127 环绕并把该行滚进视口（输入任务上下文，不取 LVGL 锁；滚动由下一拍 update 落地）。
  * drow = 视觉行位移，与鼓 lane 的 ↑/↓ 同号（input.c 给 ↑ 传 −1）⇒ ↑ = 音高 +1。 */
 void page_seq_roll_cursor_pitch_move(int8_t drow, uint8_t step);
-/* ENTER：在光标处 toggle(step, 音高, ♪)（输入任务 / console KEY；走 input 互斥串行的工作区）。返回结果码。 */
+/* ENTER：非选择态在光标处 toggle(step, 音高, ♪)；选择态切换光标音的选择位，空格清选择（不写步）。返回结果码。 */
 uint8_t page_seq_roll_cursor_toggle(uint8_t step);
 /* 卷帘点按的唯一实现（触摸 CLICKED 与 TAP 共用；LVGL 上下文）：on_note = 按在音符上（step = 它的起点步）。
  *  - 非选择态：点空格 ⇒ 加 (step, pitch, 上次命中音长或 ♪)，光标落到该格；点音符 ⇒ 删整音、♪ 记住它的长度；

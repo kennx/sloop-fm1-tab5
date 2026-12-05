@@ -14,8 +14,8 @@
  * micro / fill 不在本结构里（LOCAL 由状态层保留现值）。选择位图在步数据变化时修剪（被别处删掉的音不再选中）。
  *
  * 并发：点按与 DEL 只在 LVGL 上下文（触摸回调 / console TAP 持 LVGL 锁）运行，写音符表与选择位图；ENTER 在输入
- * 任务（与 console KEY 注入由 input 互斥串行）运行，**不碰**音符表与选择位图（下一拍 update 刷新），各用各的
- * PSRAM 工作区。工具态 / 音高光标是字节写。
+ * 任务（与 console KEY 注入由 input 互斥串行）运行，非选择态用独立 PSRAM 工作区写步、不碰音符表；选择态只翻转
+ * 光标音的选择位（不写步）。工具态 / 音高光标是字节写。
  *
  * 内存（账本 §0.5）：文字全部在 DRAW_MAIN 里直画，不建 label；音符表、选择位图、两份工作区在 PSRAM 静态区。
  */
@@ -1153,6 +1153,17 @@ uint8_t page_seq_roll_cursor_toggle(uint8_t step)
 {
     bool added = true;
     uint8_t len_hit = 0;
+
+    if (s_sel_mode) {
+        if (seq_notes_find(&s_notes, step, s_pitch) >= 0) sel_put(s_pitch, step, !sel_get(s_pitch, step));
+        else {
+            memset(s_sel, 0, sizeof s_sel);
+            s_sel_count = 0;
+        }
+        s_rev++;
+        page_seq_roll_hint_cursor(step);
+        return 0;
+    }
     const uint8_t err = roll_toggle(&s_ws_key, step, s_pitch, s_new_len, &added, &len_hit);
 
     roll_hint_result(err, step, s_pitch, added);
