@@ -3365,6 +3365,9 @@ def ensure_step_on(s: Session, track: int, col: int) -> dict:
 
 def ensure_step_on2(s: Session, track: int, col: int):
     """ensure_step_on 的变体：返回 (ENG STEP 全字段, 是否由本次切换新建)。"""
+    before = eng_step(s, track, col)
+    e = ensure_step_on(s, track, col)
+    return e, not (before["n"] > 0 and before["time"] == 0)
 
 
 def param_input_stack(s: Session) -> None:
