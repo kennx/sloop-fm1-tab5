@@ -251,7 +251,9 @@ TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照
 **Now / Late / SEND**（规格 §3.5；真值在 `fm1_state` 的 `fm1_draft_t`，页面只留绘制镜像）：
 - **Now**（控制条 LIVE）：步编辑一条写请求入队 + 步数据区乐观更新（请求值当回显回灌；回执的读回值覆盖；失败回执 ⇒ `fm1_state_task_step_refresh` 重读该步，乐观值不留作下一次整步写的底——5D-1a 评审 M1）。
 - **Late**（控制条 STORE）：步编辑只写**该轨的 RAM 草稿**（每轨 64 步，PSRAM；第一次写从步数据源播种），不入队；view 的步读口
-  对有草稿的轨返回草稿；Late 且该轨有草稿 ⇒ `STEP_CHANGED` 不触发重读（丢弃草稿时整轨重读一次）。micro / fill / lock 立即发送。
+  对有草稿的轨返回草稿；Late 且该轨有草稿 ⇒ `STEP_CHANGED` 不触发重读（丢弃草稿时整轨重读一次）。
+  播种要求步数据区**正是该轨**的（`fm1_draft.c` 的 `seed()`；步数据区只装载设备选中轨）⇒ 对非设备选中轨的 Late 写
+  须先让该轨成为设备选中轨，否则执行端拒绝（`applied=0`）——`sync.sh` ④ 的 SEND 与 `step_edit.sh` ⑥c 的轨 1 草稿都先选轨。micro / fill / lock 立即发送。
 - **SEND**（Store 下出现）：选中轨的草稿整份 **nstep 条按步号**一组入队——整组预检（容量 + 载荷池）、一条不合并；成功 ⇒ 步数据区
   按草稿乐观回灌、丢弃草稿；预检没过 ⇒ 草稿原样保留（池被别的带载荷请求占满时会被拒，再按即可）。**载荷池 = 四轨 × NSTEP = 256 块**（PSRAM 64 KB；
   2026-12-05 Task 5 评审 Critical 起：原 64 块只够一组，SEND ALL 发了第一轨、第二组必被整组拒而停在 Store——DI-86 按其
@@ -331,8 +333,9 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 SEND / DISCARD / CANCEL；同一套几何、焦点在 CANCEL、esc = CANCEL、切回 Now / 断线 / LOCAL 关闭）；Store → Live 时带标记的
 草稿只问一次（标题换成重载说明，选项同 SEND ALL / DISCARD / CANCEL）。`SYNC DRAFT … reload=0x<mask>`、`SYNC SIMRELOAD <track>`
 （喂一条外源 RELOAD push；不带选中轨字节，不改设备选中轨与快照 `live.sel`）是设备观测口。设备核对另见 `step_edit.sh` ⑥c
-（2026-12-06：合成轨草稿 ⇒ 步数据区 `loads` +1、`reload=0x01`；CANCEL 留草稿、确认 SEND 发完清位、DISCARD 只丢本轨——
-另一条轨的草稿与重载位原样保留；提示邮箱的截词尾见 DI-102）。
+（2026-12-06，`d893a23`：合成轨草稿 ⇒ 步数据区 `loads` +1、`reload=0x01`；CANCEL 留草稿、确认 SEND 发完清位、
+DISCARD 只丢本轨；提示邮箱的截词尾见 DI-102）。**待门禁确认**：评审加强后的「轨 1 另有一份草稿时 DISCARD 轨 0，轨 1 的草稿与
+重载位原样保留（掩码 / 重载位 `0x02`）」尚未在设备上跑过——门禁通过后由收口改成本行口径。
 
 **设备核对（`sync.sh` ⑩，2026-12-05；门禁行见 `verification-gates.md`）**：op 8 ±12（各 12 条）往返后步数据逐项一致、
 `loads` 不增（自源成立）；SONG 模式 / SONG REC 开关读回；`SECTION ERASE` 被拒不入队；CHAIN 本地态不入队；SIMRELOAD ⇒
