@@ -1563,7 +1563,7 @@ bool page_seq_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
         s_pitch_cursor = h.pitch;
         return true;
     }
-    if (h.kind == SEQ_HIT_CELL || h.kind == SEQ_HIT_NOTE) { /* 卷帘空格 / 音符：只回显，不改步 */
+    if (h.kind == SEQ_HIT_NOTE || (h.kind == SEQ_HIT_CELL && !s_key.drum)) { /* 卷帘空格 / 音符：只回显，不改步 */
         if (out != NULL) {
             *out = (sloop_tap_result_t){.kind = SLOOP_TAP_SEQ_ROLL, .a = h.pitch, .b = h.step,
                                         .v = h.kind == SEQ_HIT_NOTE ? 1 : 0, .d = h.edge};
