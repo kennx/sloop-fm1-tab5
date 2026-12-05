@@ -9,7 +9,7 @@
 
 #include "fm1_ctrl.h"
 
-#define POOL_BLOCKS_MAX 64u
+#define POOL_BLOCKS_MAX FM1_CTRL_PAYLOAD_BLOCKS
 
 static uint8_t *s_blocks;
 static size_t s_block_size;

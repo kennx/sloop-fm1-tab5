@@ -279,8 +279,9 @@ static bool exec_send_cmd(uint32_t a)
         fm1_state_task_draft_discard(track);
         return true;
     }
-    if (action == FM1_SYNC_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿
-                                        * （回 false；页面按草稿位图的前后对比点名剩余的轨） */
+    if (action == FM1_SYNC_SEND_ALL) { /* 按轨号依次各发一组：载荷池 = 四轨 × 64 块，全部轨的草稿同时装得下（池被别的
+                                        * 带载荷请求占着时后面某一轨仍可能被拒 ⇒ 留着它的草稿、回 false；页面按草稿位图
+                                        * 的前后对比点名剩余的轨） */
         for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
             if ((mask & (1u << t)) != 0 && !exec_send(t)) break;
         }

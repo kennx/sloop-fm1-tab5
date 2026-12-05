@@ -54,7 +54,8 @@ extern "C" {
 #define FM1_CTRL_CAPACITY_DEFAULT 16384u
 #define FM1_CTRL_RETRY_DEFAULT 2u
 #define FM1_CTRL_PAYLOAD_BLOCK_SIZE EDP_BK_CHUNK_MAX /* 载荷块大小：BK data 一块的上限，也放得下 edp_step_t / edp_lock_t */
-#define FM1_CTRL_PAYLOAD_BLOCKS 64u                  /* 载荷块数（固件：PSRAM 16 KB） */
+#define FM1_CTRL_PAYLOAD_BLOCKS 256u                 /* 载荷块数 = 四轨 × NSTEP（固件：PSRAM 64 KB）——SEND ALL 把每条轨的 64 步
+                                                        * 各成一组同时入队，池须装得下全部轨（原 64 块只够一组：SEND ALL 的第二组必被整组拒） */
 
 typedef enum {
     SYNC_REQ_SET = 0,

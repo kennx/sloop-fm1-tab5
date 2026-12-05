@@ -1227,9 +1227,12 @@ static void case_optimistic_steps(void)
     CHECK(sp.d.drum[2].on == 0x0040); /* 失败：乐观值留着 */
 }
 
-/* SEND / CLEAR 经真实 fm1_ctrl 队列 + 64 块载荷池（固件同款）*/
+/* SEND / CLEAR 经真实 fm1_ctrl 队列 + 载荷池。这批复用例用 **64 块**的池（一组 SEND 刚好占满）钉住「池被占 ⇒ 整组拒、
+ * 不半组」的语义；固件的池是 FM1_CTRL_PAYLOAD_BLOCKS = 4 × 64（四轨草稿的 SEND ALL 一组装得下，见
+ * case_send_all_pool_fits_every_track）。 */
+#define BULK_POOL_BLOCKS 64u
 static sync_req_t s_bulk_slots[80];
-static uint32_t s_bulk_pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
+static uint32_t s_bulk_pool[BULK_POOL_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
 
 static void bulk_reset(void)
 {
@@ -1239,7 +1242,7 @@ static void bulk_reset(void)
                                           .payload_free = fm1_ctrl_payload_free}));
     CHECK(fm1_ctrl_payload_init(&(fm1_ctrl_pool_cfg_t){.blocks = s_bulk_pool,
                                                         .block_size = FM1_CTRL_PAYLOAD_BLOCK_SIZE,
-                                                        .count = FM1_CTRL_PAYLOAD_BLOCKS}));
+                                                        .count = BULK_POOL_BLOCKS}));
     fm1_ctrl_set_result_cb(result_cb, NULL);
     g_snap = snap();
     memset(&g_steps, 0, sizeof g_steps);
@@ -1290,7 +1293,7 @@ static void case_send_requests_64_in_order(void)
     }
     fm1_ctrl_stats(&st);
     CHECK(fm1_ctrl_queue_len() == 0 && st.acked == EDP_NSTEP_MAX && st.coalesced == 0 && st.dropped == 0);
-    CHECK(g_nfail == 0 && fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS);
+    CHECK(g_nfail == 0 && fm1_ctrl_payload_free_count() == BULK_POOL_BLOCKS);
     CHECK(g_steps.d.drum[63].lvl == 1u << 6u);
 
     /* 合成轨草稿：64 条 TRACK_STEP 写（scope = 轨号）*/
@@ -1480,7 +1483,7 @@ static void case_executor_model_late_then_send(void)
     {
         sync_req_t held = r; /* 一条在飞 / 待发的步写占一块载荷 */
         held.id = 30;
-        CHECK(fm1_ctrl_enqueue_group(&held, 1) && fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS - 1);
+        CHECK(fm1_ctrl_enqueue_group(&held, 1) && fm1_ctrl_payload_free_count() == BULK_POOL_BLOCKS - 1);
         CHECK(model_send(&dr, FM1_STATE_TRK_DRUM) == 0);
         CHECK(fm1_draft_mask(&dr) == 0x08 && fm1_ctrl_queue_len() == 1);
         fm1_ctrl_flush();
@@ -1637,16 +1640,16 @@ static void case_executor_model_step_write(void)
 
     /* ---- 整组被拒（载荷池只余 2 块、批有 3 条）：一条都不入队，步数据区不动 ---- */
     {
-        static sync_req_t held[FM1_CTRL_PAYLOAD_BLOCKS - 2];
+        static sync_req_t held[BULK_POOL_BLOCKS - 2];
         const fm1_state_steps_data_t before = g_steps.d;
 
-        for (unsigned i = 0; i < FM1_CTRL_PAYLOAD_BLOCKS - 2u; i++) {
+        for (unsigned i = 0; i < BULK_POOL_BLOCKS - 2u; i++) {
             held[i] = (sync_req_t){.kind = SYNC_REQ_STEP, .scope = 2, .id = (uint8_t)i, .flags = SYNC_REQ_WRITE,
                                    .payload = &synth.synth[i]};
         }
-        CHECK(fm1_ctrl_enqueue_group(held, FM1_CTRL_PAYLOAD_BLOCKS - 2u) && fm1_ctrl_payload_free_count() == 2);
+        CHECK(fm1_ctrl_enqueue_group(held, BULK_POOL_BLOCKS - 2u) && fm1_ctrl_payload_free_count() == 2);
         CHECK(!model_step_write(&dr, &g_steps, &c, reqs, pl));
-        CHECK(fm1_ctrl_queue_len() == FM1_CTRL_PAYLOAD_BLOCKS - 2u && fm1_ctrl_payload_free_count() == 2);
+        CHECK(fm1_ctrl_queue_len() == BULK_POOL_BLOCKS - 2u && fm1_ctrl_payload_free_count() == 2);
         CHECK(memcmp(&g_steps.d, &before, sizeof before) == 0);
         fm1_ctrl_flush();
     }
@@ -1656,7 +1659,7 @@ static void case_executor_model_step_write(void)
     CHECK(model_step_write(&dr, &g_steps, &c, reqs, pl));
     CHECK(fm1_ctrl_queue_len() == 0);
     fm1_ctrl_stats(&st);
-    CHECK(st.enqueued == 3 + FM1_CTRL_PAYLOAD_BLOCKS - 2u); /* 只有 Now 那一组与占池的 62 条 */
+    CHECK(st.enqueued == 3 + BULK_POOL_BLOCKS - 2u); /* 只有 Now 那一组与占池的 62 条 */
     CHECK(g_steps.d.synth[9].n == 2 && g_steps.d.synth[10].n == 0); /* 设备侧 = 上一次 Now 的结果 */
     CHECK(fm1_draft_mask(&dr) == 0x04 && fm1_draft_ignores_step_push(&dr, 2));
     CHECK(fm1_draft_get(&dr, 2, &copy));
@@ -1715,6 +1718,36 @@ static void case_executor_model_pattern(void)
     CHECK(!fm1_ctrl_enqueue_group(reqs, n));
 }
 
+/* SEND ALL 与载荷池（Task 5 评审 Critical 的后半）：固件的池 = 四轨 × NSTEP，四条轨各 64 条写请求一组同时入队都装得下
+ * （原 64 块只够一组：第二组必被整组拒，SEND ALL 发了第一轨就停在 Store）；第五组（超出四轨）才被拒。 */
+static void case_send_all_pool_fits_every_track(void)
+{
+    static sync_req_t slots[FM1_CTRL_CAPACITY_DEFAULT >= 512u ? 512u : FM1_CTRL_CAPACITY_DEFAULT];
+    static uint32_t pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
+    static edp_step_t payload[FM1_CTRL_PAYLOAD_BLOCKS];
+    sync_req_t reqs[EDP_NSTEP_MAX];
+    fm1_state_steps_data_t synth = synth_data();
+
+    CHECK(fm1_ctrl_init(&(fm1_ctrl_cfg_t){.slots = slots, .capacity = 512, .retry_limit = 2,
+                                          .payload_free = fm1_ctrl_payload_free}));
+    CHECK(fm1_ctrl_payload_init(&(fm1_ctrl_pool_cfg_t){.blocks = pool, .block_size = FM1_CTRL_PAYLOAD_BLOCK_SIZE,
+                                                        .count = FM1_CTRL_PAYLOAD_BLOCKS}));
+    CHECK(FM1_CTRL_PAYLOAD_BLOCKS == FM1_STATE_NTRK * EDP_NSTEP_MAX);
+    for (unsigned g = 0; g < FM1_STATE_NTRK; g++) {
+        for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) {
+            payload[g * EDP_NSTEP_MAX + i] = synth.synth[i];
+            reqs[i] = (sync_req_t){.kind = SYNC_REQ_STEP, .scope = g, .id = i, .flags = SYNC_REQ_WRITE,
+                                   .payload = &payload[g * EDP_NSTEP_MAX + i]};
+        }
+        CHECK(fm1_ctrl_enqueue_group(reqs, EDP_NSTEP_MAX)); /* 第 g + 1 轨的一组 */
+        CHECK(fm1_ctrl_queue_len() == (g + 1u) * EDP_NSTEP_MAX);
+        CHECK(fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS - (g + 1u) * EDP_NSTEP_MAX);
+    }
+    CHECK(!fm1_ctrl_enqueue_group(reqs, EDP_NSTEP_MAX)); /* 第五组：池满，整组拒、不占块 */
+    CHECK(fm1_ctrl_queue_len() == FM1_CTRL_PAYLOAD_BLOCKS && fm1_ctrl_payload_free_count() == 0);
+    CHECK(fm1_ctrl_flush() == FM1_CTRL_PAYLOAD_BLOCKS && fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS);
+}
+
 int main(void)
 {
     run("参数/全局/BPM 请求字段", case_param_global_bpm);
@@ -1745,6 +1778,7 @@ int main(void)
     run("步读-改-写：合成步 TOGGLE / ERASE / STEP_EDIT 在设备步上改", case_step_xlate_synth);
     run("乐观步写：步 / micro / fill 回灌请求值、锁不乐观、回执覆盖", case_optimistic_steps);
     run("SEND：正好 64 条按序写请求、一条不合并、池满整组拒", case_send_requests_64_in_order);
+    run("SEND ALL：四轨 × 64 条同时入队都装得下、第五组整组拒（载荷池 = 四轨 × NSTEP）", case_send_all_pool_fits_every_track);
     run("CLEAR：LEN 内非空步各一条空步写", case_clear_requests);
     run("锁写回执码 → seq_status（0 OK / 2 INVALID / 3 FULL / 其余 ERROR）", case_lock_rc_status);
     run("执行端模型：Now 入队 + 乐观 / Late 只进草稿 / extras 立即 / SEND 后草稿清 / 断线丢草稿",

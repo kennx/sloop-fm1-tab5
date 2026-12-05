@@ -6,7 +6,7 @@
  *    flags/vel/lvl/rat 清 0），该步的锁 / 微调 / 填充不动（协议没有「连锁一起清」的命令：LOCK_SET 的 param ≥ P_COUNT
  *    设备回 rc 1）——与 LOCAL 的 SEQ_STEP_CLEAR（连清 lock/micro/fill）不同，卷帘（5D-1b）定稿；
  *  - CMD_STEP_EDIT 只接单步的 op（NOTE_DEL 按下标 / LVL / RAT / SLIDE / CLEAR）；SPAN 与 NOTE_MOVE / COPY 要改一串
- *    TIE 步（载荷池 64 块放不下、也没有 UI 入口）⇒ 仍拒绝，留 5D-1b；
+ *    TIE 步（载荷池占不下这么多条、也没有 UI 入口）⇒ 仍拒绝，留 5D-1b；
  *  - CMD_LOCK_FOCUS：联动下 state_apply 把焦点轨 / 聚焦步 / last_param 展开进命令（a=轨 b=绝对步 n=param，
  *    v=1 加锁 / 0 解锁，见 sloop_state.h）；加锁的值取设备快照里**该轨**该参数的现值（上游 LOCK 旋钮从现值起），
  *    解锁不看锁表直接发删锁（设备对不存在的锁回 rc 0 / has 0）⇒ 联动下没有「NO LOCK」这个结果。

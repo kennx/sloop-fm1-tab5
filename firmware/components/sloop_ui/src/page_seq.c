@@ -805,7 +805,7 @@ static uint8_t seq_dialog_choose(uint8_t choice, sloop_tap_result_t *out)
     mask0 = sloop_ui_seq_drafts();
     if (!state_apply(&cmd)) {
         const uint8_t left = sloop_ui_seq_drafts();
-        if (choice == SEQ_DLG_SEND_ALL && left != mask0) { /* 前面的轨已发出、后面某一轨被整组拒（载荷池 64 块） */
+        if (choice == SEQ_DLG_SEND_ALL && left != mask0) { /* 前面的轨已发出、后面某一轨被整组拒（载荷池被别的带载荷请求占着） */
             char tracks[12], partial[SEQ_TEXT_LEN];
             seq_drafts_text(left, tracks, sizeof tracks);
             snprintf(partial, sizeof partial, "SEND ALL: TRACK %s NOT SENT", tracks);
