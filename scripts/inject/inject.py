@@ -13656,15 +13656,16 @@ def seq_tool_tap(s: Session, tool: int, echo: str, hint: str, label: str) -> Non
 
 def roll_cycle_tool(s: Session, tool: int, key: str, table: tuple, fmt, label: str) -> str:
     """把工具态 key（`UI ROLL` 的 new_len / quant / …）循环回 table[0]：每一跳到下一个更大的档（到顶回 table[0]）。
-    fmt(nxt) → 按钮回显片段 / 提示文本（同一个值：♪ = `NEW NOTE LEN n`、Q = `QUANT n`——空轨上 Q 的施加不改提示；
-    非空轨请先自行归一）。返回最后一下的提示（没点 = None）。"""
+    fmt(nxt) → 按钮回显片段 / 提示文本（同一个值：♪ = `NEW NOTE LEN n`；Q 换非 0 档 = `QUANT n: TAP AGAIN TO APPLY`，
+    只换标签、不施加）。返回最后一下的提示（没点 = None）。"""
     last = None
     for _ in range(len(table)):
         cur = ui_roll(s)[key]
         if cur == table[0]:
             return last
         nxt = next((v for v in table if v > cur), table[0])
-        hint = {"new_len": f"NEW NOTE LEN {nxt}", "quant": "QUANT OFF" if nxt == 0 else f"QUANT {nxt}"}[key]
+        hint = {"new_len": f"NEW NOTE LEN {nxt}",
+                "quant": "QUANT OFF" if nxt == 0 else f"QUANT {nxt}: TAP AGAIN TO APPLY"}[key]
         seq_tool_tap(s, tool, fmt(nxt), hint, f"{label}：{cur} → {nxt}")
         last = hint
     raise InjectError(f"{label}：循环一周没回到 {table[0]}")
@@ -14235,8 +14236,9 @@ def run_seq(s: Session) -> None:
         # ⑧a 工具条循环 + 点空格加音（♪ = 4 ⇒ NOTE + 3×TIE）
         for v in (2, 3, 4):
             tool_tap(SEQ_LEN, f"SEQ tool len {v}", f"NEW NOTE LEN {v}", f"⑧a ♪ 循环 ⇒ 新音长 {v}")
-        for q, h in ((2, "QUANT 2"), (4, "QUANT 4"), (8, "QUANT 8"), (16, "QUANT 16"), (0, "QUANT OFF")):
-            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", h, f"⑧a Q 循环 ⇒ {q}（只循环档位，施加留 6b）")
+        for q in (2, 4, 8, 16, 0):
+            h = "QUANT OFF" if q == 0 else f"QUANT {q}: TAP AGAIN TO APPLY"
+            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", h, f"⑧a Q 循环 ⇒ {q}（只换标签，施加留 6b）")
         tool_tap(SEQ_TIE, "SEQ tool tie on", "TIE LINES ON", "⑧a TIE 开")
         roll_expect("⑧a UI ROLL：♪ 4 / Q 0 / TIE 1", new_len=4, quant=0, tie=1)
         op_tap(2, 60, 3, "add", "STEP 3 C4 ADD", "⑧a 点空格 ⇒ 加音（♪ = 4）")
@@ -14494,10 +14496,18 @@ def run_seq(s: Session) -> None:
                               rf'hint="{re.escape(hint)}"\r?$', label)
 
         def quant_tap(q: int, hint: str, label: str) -> None:
-            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", hint, label)
+            if q == 0:
+                tool_tap(SEQ_QUANT, "SEQ tool quant 0", "QUANT OFF", label)
+                return
+            s.cmd("SEQ NOTES")
+            before = s.last.strip()
+            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", f"QUANT {q}: TAP AGAIN TO APPLY", f"{label}（第一下只换标签）")
+            s.cmd("SEQ NOTES")
+            (s.ok if s.last.strip() == before else s.fail)(f"{label}：第一下不写步")
+            tool_tap(SEQ_QUANT, f"SEQ tool quant {q}", hint, f"{label}（同档再点施加一次）")
 
         def quant_off(label: str) -> None:
-            """Q 循环回关（每一跳到非 0 档都会施加：调用方保证此刻全轨在格上或空轨）。"""
+            """Q 循环回关；换非 0 档只改标签，绝不施加。"""
             for _ in range(5):
                 cur = ui_roll(s)["quant"]
                 if cur == 0:
@@ -14507,8 +14517,8 @@ def run_seq(s: Session) -> None:
                     quant_tap(0, "QUANT OFF", f"{label}：Q {cur} → 关")
                 else:
                     xy = seq_tool_xy(SEQ_QUANT)
-                    seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> SEQ tool quant {nxt} hint="QUANT {nxt}[":0-9 ]*'
-                                    r'(MOVED)?"\r?$', f"{label}：Q {cur} → {nxt}（归零途中）")
+                    seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> SEQ tool quant {nxt} '
+                                    rf'hint="QUANT {nxt}: TAP AGAIN TO APPLY"\r?$', f"{label}：Q {cur} → {nxt}（归零途中）")
             raise InjectError(f"{label}：Q 循环一周没回到关")
 
         # ⑧h-1 拖右缘 ⇒ 时值：加 4 步的音 (4,4,60)，从第 4 步的右缘把手区拖 2 格 ⇒ (4,6,60)；♪ 记住 6
@@ -14590,7 +14600,7 @@ def run_seq(s: Session) -> None:
         tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧h-5b SEL 关")
         pattern_clear(s, SEQ_TRACK, "⑧h-5b 清轨 0")
         notes_is("SEQ NOTES n=0", "⑧h-5b SEQ NOTES n=0")
-        # ⑧h-6 Q：循环到非 0 档即施加——无选择全轨、有选择只动选中音；选择跟着音走
+        # ⑧h-6 Q：换档只改标签，同档再点才施加一次——无选择全轨、有选择只动选中音；选择跟着音走
         len_to(6, "⑧h-6")  # ⑧h-5b 把 ♪ 归到 2；本段的期望按 6 步的音写
         op_tap(5, 60, 6, "add", "STEP 6 C4 ADD", "⑧h-6 加奇数步的音 A (5,6,60)")
         op_tap(17, 55, 18, "add", "STEP 18 G3 ADD", "⑧h-6 加奇数步的音 B (17,6,55)（与 A 不重叠：规范化不截断）")

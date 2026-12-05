@@ -108,6 +108,7 @@ static EXT_RAM_BSS_ATTR uint8_t s_rh; /* 0 = 未定（build 取默认档）*/
 static EXT_RAM_BSS_ATTR uint8_t s_sel[SEQ_ROLL_ROWS][SLOOP_UI_NSTEP / 8];
 static EXT_RAM_BSS_ATTR uint8_t s_sel_scratch[SEQ_ROLL_ROWS][SLOOP_UI_NSTEP / 8]; /* 修剪时的重建缓冲 */
 static EXT_RAM_BSS_ATTR uint8_t s_sel_count, s_sel_mode, s_new_len, s_quant, s_show_tie;
+static EXT_RAM_BSS_ATTR bool s_quant_armed; /* 非 0 档刚换上：同档再点才施加；施加后下一下继续循环 */
 static EXT_RAM_BSS_ATTR uint8_t s_pitch; /* 键盘音高光标（默认 60；s_pitch_set = 已落过）*/
 static EXT_RAM_BSS_ATTR bool s_pitch_set;
 static EXT_RAM_BSS_ATTR uint8_t s_rev;   /* 工具态 / 选择 / 音高光标的版本号 */
@@ -1247,18 +1248,22 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
         if (out != NULL) out->b = s_new_len;
         break;
     case SLOOP_SEQ_BTN_QUANT:
+        if (s_quant != 0u && s_quant_armed) {
+            s_quant_armed = false; /* 同一非 0 档只施加一次；再点恢复循环 */
+            s_rev++;
+            const uint8_t rc = roll_quantize();
+            if (rc == 0u) return SEQ_BAR_OK;
+            return rc == SLOOP_SEQ_ERR_REJECTED ? SEQ_BAR_REJECTED : rc;
+        }
         s_quant = cycle_up(k_quant, sizeof k_quant, s_quant);
+        s_quant_armed = s_quant != 0u;
         if (out != NULL) out->b = s_quant;
         if (s_quant == 0u) {
             snprintf(text, sizeof(text), "QUANT OFF");
             break;
         }
-        s_rev++; /* 按钮文案变了；施加的结果码 / 提示由 roll_quantize 给（与 DEL 同一套映射）*/
-        {
-            const uint8_t rc = roll_quantize();
-            if (rc == 0u) return SEQ_BAR_OK;
-            return rc == SLOOP_SEQ_ERR_REJECTED ? SEQ_BAR_REJECTED : rc;
-        }
+        snprintf(text, sizeof(text), "QUANT %u: TAP AGAIN TO APPLY", (unsigned)s_quant);
+        break;
     case SLOOP_SEQ_BTN_TIE:
         s_show_tie = !s_show_tie;
         snprintf(text, sizeof(text), "TIE LINES %s", s_show_tie ? "ON" : "OFF");
