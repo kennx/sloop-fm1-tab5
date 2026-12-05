@@ -892,7 +892,8 @@ static void case_octave_edge(void)
  *  - 两个键码在表里各只有一条、在基础层、动作正确（任何层下都查得到：find_binding 两遍查表的第二遍）；
  *  - 都不是鼓键；
  *  - 钳位 ±3；基音 + 偏移 0..24 + 八度×12 在钳位内恒落在 12..108（不回绕）。
- * 八度的状态机（同按 = 0、按下后松开用原音高）在 input.c，由设备注入（synth 场景 ①b）断言。 */
+ * 八度的状态机（同按 = 0、按下后松开用原音高）是 input_map.h 的 input_map_oct_edge 纯函数（本文件 case_octave_edge），
+ * 接线后的行为由设备注入（synth 场景 ①b）断言。 */
 static void case_octave_keys(void)
 {
     static const uint8_t layers[] = {0, APP_LAYER_FX, APP_LAYER_EDIT, APP_LAYER_SEL, APP_LAYER_GLO,
