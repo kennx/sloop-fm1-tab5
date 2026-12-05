@@ -1041,7 +1041,9 @@ static bool cmd_local_only(edit_cmd_type_t type)
     }
 }
 
-/* 联动下被执行端接管的音序命令（ADR-014 附录 A.8）：受理即 seq_status = OK（字段约定见 sloop_state.h） */
+/* 联动下被执行端接管的音序命令（ADR-014 附录 A.8 / A.9）：受理即 seq_status = OK（字段约定见 sloop_state.h）。
+ * 5D-1b Task 5 起含 transport / section / chain / song：受理 = 已下发或本地态已动；被拒（SECTION_ERASE、播放外的
+ * chain 提交…）时 seq_status 不动，页面看 edit_rejected。 */
 static bool cmd_seq_taken_over(edit_cmd_type_t type)
 {
     switch (type) {
@@ -1056,7 +1058,17 @@ static bool cmd_seq_taken_over(edit_cmd_type_t type)
     case CMD_STEP_WRITE:
     case CMD_LOCK_FOCUS:
     case CMD_FILL_STEP:
-    case CMD_PATTERN: return true;
+    case CMD_PATTERN:
+    case CMD_REC_TOGGLE:
+    case CMD_FILL_CONTROL:
+    case CMD_SECTION_STORE:
+    case CMD_SECTION_LOAD:
+    case CMD_SECTION_REQUEST:
+    case CMD_CHAIN_BEGIN:
+    case CMD_CHAIN_COMMIT:
+    case CMD_CHAIN_CANCEL:
+    case CMD_SONG_MODE:
+    case CMD_SONG_REC: return true;
     default: return false;
     }
 }

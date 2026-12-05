@@ -56,6 +56,9 @@
 #define APP_STATE_PARAM_BATCH_MAX 128u
 /* CMD_SEQ_SEND 的 a：全部有草稿的轨（5D-1a；否则 a = 轨号 0..3）*/
 #define APP_STATE_SEQ_SEND_ALL 0xFFu
+/* CMD_SEQ_SEND 的 a = APP_STATE_SEQ_DISCARD | 轨：只丢这一轨的草稿、留在 Late（5D-1b Task 5：Sequencer 页重载确认
+ * 对话框的 DISCARD）。LOCAL 下无动作。 */
+#define APP_STATE_SEQ_DISCARD 0x80u
 
 /* CMD_SET_PARAM_BATCH 的载荷元素：小 POD，字段即引擎批量 API 的 (id, value)。
  * 自然对齐布局，sizeof == 4（id 1B + 1B 填充 + int16 2B；host/xtensa 一致，静态
@@ -324,14 +327,20 @@ typedef enum {
  *  5D-1a Task 4：音序命令在联动模式下由执行端接管（ADR-014 附录 A.8；LOCAL 行为不变）：
  *  CMD_SEQ_STORE    a=0 Now（控制条 LIVE）/ 1 Late（控制条 STORE）/ 2 丢弃全部草稿并回 Now。只对执行端有意义：
  *                    LOCAL 下无动作（Late 草稿是「晚点才发给设备」，本地引擎没有这个概念）。
- *  CMD_SEQ_SEND     a=轨（发这一轨的草稿）/ APP_STATE_SEQ_SEND_ALL = 全部有草稿的轨。LOCAL 下无动作。
+ *  CMD_SEQ_SEND     a=轨（发这一轨的草稿）/ APP_STATE_SEQ_SEND_ALL = 全部有草稿的轨 / APP_STATE_SEQ_DISCARD | 轨 =
+ *                    只丢这一轨的草稿。LOCAL 下无动作。
+ *  5D-1b Task 5（ADR-014 附录 A.9）：transport / section / chain / song / pattern 工具同样由执行端接管——
+ *  CMD_REC_TOGGLE（LIVE op 4）、CMD_FILL_CONTROL（GLO 层键 9 / 10）、CMD_SECTION_STORE / LOAD / REQUEST（SAVE 层键
+ *  5..8 / 1..4）、CMD_CHAIN_COMMIT（LIVE op 9；BEGIN / CANCEL 与 n = 0 的 COMMIT 只动本地态）、CMD_SONG_MODE（SAVE 层
+ *  键 13；与设备现行模式相同 ⇒ 无操作）、CMD_SONG_REC（键 14）、CMD_PATTERN 的 ROTATE / LENGTH / TRANSPOSE（LIVE op 8）/
+ *  UNDO / REDO（op 5）；受理即 seq_status = OK。CMD_SECTION_ERASE 协议没有等价动作 ⇒ 拒绝。
  *  执行端读不到状态层的页内上下文，所以 state_apply 在联动模式下把它们展开进**交给执行端的命令副本**
  *  （调用方给的命令不改）：
  *   - CMD_TOGGLE_STEP  v = last_note（空步「开」时用的音高；0 = 还没弹过）；
  *   - CMD_FILL_STEP    a = 焦点轨、b = 聚焦步的绝对步号（焦点不在窗口内 ⇒ a = 0xFF，执行端拒绝）；
  *   - CMD_LOCK_FOCUS   a = 焦点轨、b = 绝对步号、n = last_param.id、v = 1 加锁 / 0 解锁（没有可锁的参数 ⇒ a = 0xFF）。
  *  被接管的音序命令（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE / STEP_WRITE / SET_MICRO / SET_FILL /
- *  FILL_STEP / LOCK_* / PATTERN）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
+ *  FILL_STEP / LOCK_* / PATTERN / REC_TOGGLE / FILL_CONTROL / SECTION_* / CHAIN_* / SONG_MODE / SONG_REC）把 seq_status 写成 OK（= 已受理下发；锁的设备侧结果由回执改写：rc 3 ⇒ FULL、2 ⇒ INVALID——
  *  回执回调经 state_link_t.seq_status_rc 在下一拍 sync 交付，见该字段）。
  *  5D-1b Task 2：CMD_STEP_WRITE a=合成轨(0..2) n=条数(1..64) p=sloop_step_batch_t[n]：一个手势改过的所有步**整批**
  *  一次提交（条目按 idx 升序、idx 不重复）。整批先校验——n ≤ 4、time ≤ 2、idx < 64 且不重复；flags 取低两位
