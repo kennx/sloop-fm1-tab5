@@ -15854,11 +15854,9 @@ def run_step_edit(s: Session) -> None:
 
         if st["cap"] is not None:
             step("场景级队列计数窗口", queue_window)
-            if st["fm1"]:
+            if st["fm1"]:   # 只在 ⑤b/⑥ 真的写过 FM-1 时才还原（SKIP 分支没写过）
                 step("释放执行端（FLUSH + HOLD off）", release)
                 step("FM-1 还原与核对", fm1_side)
-            else:
-                s.ser.note("⑧ 收口：本轮未进入 COMPANION（FM-1 未被写）——只读核对省略")
             step("捕获文件留存", lambda: s.ser.note(f"写前捕获 {st['cap']['path'].name}"))
         if s.resets != resets0:
             s.ser.note("⑧ 收口：本轮发生截屏复位（Tab5 已从 flash 恢复）——跳过本地工程 / 入口还原与 LIVEHASH 自证")
@@ -16233,7 +16231,6 @@ def run_step_edit(s: Session) -> None:
         tools_reset("⑤a 收尾")
 
         # ---------- ⑤b Aa + a–g 擦除（COMPANION；FM-1 选中 T0；真值 FM1 TRACKSTEP 直读）----------
-        st["fm1"] = True
         s.cmd("SYNC MODE companion")
         s.expect(r"^SYNC MODE mode=companion", "⑤b SYNC MODE companion")
         if sync_draft(s)["late"]:
@@ -16270,8 +16267,13 @@ def run_step_edit(s: Session) -> None:
                    f"{len(cap['dump'][0]['locks'])} 条）——fail-closed：本轮不写 T0")
         elif dlen < 8:
             s.warn(f"⑤b/⑥ COMPANION 段 SKIP：FM-1 T0 LEN={dlen} < 8（擦音用例需要步 1..8）——本轮不写 T0")
+        if not t0_dirty:
+            # 本轮没有写过 FM-1：把入口归一时动过的设备选中轨放回捕获值（收口的 FM-1 还原段不跑）
+            if sync_live(s)["sel"] != cap["sel"]:
+                sync_device_select(s, cap["sel"])
         else:
             t0_dirty = True
+            st["fm1"] = True  # 从这一刻起才会写 FM-1（第一条写 = 下面的 CLEAR）；SKIP 分支不触发收口的 FM-1 还原
             seq_apply(s, "PATTERN 0 3 0", "⑤b 经执行端清 FM-1 T0（既有图案没有空步；收尾按捕获还原）")
             sync_wait_queue(s, timeout=30.0)
             time.sleep(0.5)
