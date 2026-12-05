@@ -1794,9 +1794,12 @@ static int param_command(int argc, char **argv)
  * 到下一次构建；off 只撤销未消费的注入。
  * UI WINDOW [<start> <len>]：步窗（AppState 的 UI 局部态）——start 为引擎绝对步号
  * （向下对齐 16、钳位 0..48，bank = start/16），len 1..16；无参打印当前窗口。
- * 状态层经 CMD_SET_WINDOW 落地并立即重取窗口列投影，STEP 页下一拍刷新。 */
+ * 状态层经 CMD_SET_WINDOW 落地并立即重取窗口列投影，TRANSPORT 页下一拍刷新。 */
 static const char *const k_page_names[APP_STATE_PAGES] = {
-    "play", "mixer", "step", "transport", "global", "fx", "sound", "unused", "sample",
+    "play", "mixer",
+    /* STEP（id 2）：5D-1b 退役的旧 STEP 页（Sequencer 页取代）——不注册，`UI step` / `UI 2` 回
+     * not_registered；页名保留让 id 与日志照旧 */
+    "step", "transport", "global", "fx", "sound", "unused", "sample",
     "projects", "presets", "song",
     /* SYNTH 组（P4-D Task 8：SAMPLE 随组表移入；DSYN 是 Task 9 的实体页，
      * FM6P 由 Task 10 换成实体页） */
@@ -2411,10 +2414,11 @@ static int ui_command(int argc, char **argv)
         return 0;
     }
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "lane") == 0) {
-        /* UI LANE [<n>]：STEP 页选中的鼓 lane（UI 局部态，0..15；无参打印当前值）。
-         * 与键盘 ↑/↓（sloop_ui_step_focus_vertical）和触摸点 dot 共用同一状态。 */
+        /* UI LANE [<n>]：Sequencer 页选中的鼓 lane（页内局部态，0..15；无参打印当前值；5D-1b 起
+         * 原 STEP 页的选中 lane 由 Sequencer 页承接）。与网格光标（键盘 ↑/↓、点格 / 点 lane 名）、
+         * TRANSPORT 页鼓轨 LVL/RAT/MIC 写入的 lane 共用同一状态。 */
         if (argc == 2) {
-            printf("UI LANE lane=%u\n", (unsigned)sloop_ui_step_lane_get());
+            printf("UI LANE lane=%u\n", (unsigned)sloop_ui_seq_lane_get());
             return 0;
         }
         uint32_t lane = 0;
@@ -2424,8 +2428,8 @@ static int ui_command(int argc, char **argv)
             printf("UI ERR lane\n");
             return 1;
         }
-        sloop_ui_step_lane_set((uint8_t)lane);
-        printf("UI LANE lane=%u\n", (unsigned)sloop_ui_step_lane_get());
+        sloop_ui_seq_lane_set((uint8_t)lane);
+        printf("UI LANE lane=%u\n", (unsigned)sloop_ui_seq_lane_get());
         return 0;
     }
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "tool") == 0) {
@@ -2770,9 +2774,9 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    printf("用法: UI <play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <play|mixer|seq|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
            "UI MIXER LEVEL <track=0..3> | "
-           "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
+           "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
            "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold]] | "
@@ -2796,7 +2800,6 @@ static int ui_command(int argc, char **argv)
 static uint32_t s_key_calls;
 static uint64_t s_key_us_sum;
 static uint32_t s_key_us_max;
-static uint32_t s_key_step_seq; /* 上一次已回显的 STEP 步工具结果代号（0 = 无） */
 static uint32_t s_key_seq_seq;  /* 上一次已回显的 SEQUENCER 页提示序号（0 = 无） */
 
 static int key_command(int argc, char **argv)
@@ -2842,19 +2845,8 @@ static int key_command(int argc, char **argv)
             s_key_calls++;
             s_key_us_sum += us;
             if (us > s_key_us_max) s_key_us_max = us;
-            /* EDIT 层步工具（Aa+k / Aa+l / Aa+9，STEP 页）：有新结果时在行尾追加结果文本
-             * （与屏幕状态行同源：sloop_ui_step_tool_text）。 */
-            uint32_t step_seq = 0;
-            const char *step_txt = sloop_ui_step_tool_text(&step_seq);
-            if (step_txt != NULL && step_seq != s_key_step_seq) {
-                s_key_step_seq = step_seq;
-                printf("KEY 0x%02lX %s %s elapsed_us=%u step=\"%s\"\n", code,
-                       down ? "down" : "up", tab5_kb_key_name((uint8_t)code), (unsigned)us,
-                       step_txt);
-                return 0;
-            }
-            /* SEQUENCER 页光标 / ENTER（5D-1a Task 3）：有新提示时在行尾追加（与屏幕状态行同源：
-             * sloop_ui_seq_hint_text）。*/
+            /* SEQUENCER 页光标 / ENTER / EDIT 层步工具（Aa+k / Aa+l / Aa+9；5D-1b 随旧 STEP 页迁入）：
+             * 有新提示时在行尾追加（与屏幕状态行同源：sloop_ui_seq_hint_text）。*/
             uint32_t seq_seq = 0;
             const char *seq_txt = sloop_ui_seq_hint_text(&seq_seq);
             if (seq_txt != NULL && seq_seq != s_key_seq_seq) {
@@ -2993,25 +2985,6 @@ static int tap_command(int argc, char **argv)
         return 1;
     }
     switch (r.kind) {
-    case SLOOP_TAP_STEP_CELL:
-        printf("TAP %ld,%ld page=%u -> STEP track=%u step=%u CMD_TOGGLE_STEP\n", x, y, page,
-               (unsigned)r.a, (unsigned)r.b);
-        break;
-    case SLOOP_TAP_STEP_DRUM: {
-        /* 鼓格 lane 位：a=lane b=步号 d=写后回读的 bit v=写后回读的 16 lane 位图
-         * err=0 成功；否则是 app_seq_status_t（冻结等——echo 不伪造本地翻转结果）。 */
-        if (r.err != 0u) {
-            printf("TAP %ld,%ld page=%u -> STEP drum step=%u lane=%u ERR %s mask=0x%04X\n",
-                   x, y, page, (unsigned)r.b, (unsigned)r.a, seq_status_token(r.err),
-                   (unsigned)(uint16_t)r.v);
-            break;
-        }
-        printf("TAP %ld,%ld page=%u -> STEP drum step=%u lane=%u bit=%u "
-               "CMD_DRUM_STEP_WRITE mask=0x%04X\n",
-               x, y, page, (unsigned)r.b, (unsigned)r.a, (unsigned)(r.d & 1),
-               (unsigned)(uint16_t)r.v);
-        break;
-    }
     case SLOOP_TAP_TRACK_CARD:
         printf("TAP %ld,%ld page=%u -> TRACKS select track=%u CMD_SELECT_TRACK\n", x, y, page,
                (unsigned)r.a);
