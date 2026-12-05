@@ -26,6 +26,34 @@ bash scripts/flash.sh
 bash scripts/inject/seq.sh && bash scripts/inject/seq.sh   # 同一 boot 连跑两次，均须 exit 0
 ```
 
+## 整步写命令（Task 2）：设备核对 transcript
+
+`task-2-stepwrite-device-transcript.txt`（SHA256 见 `SHA256SUMS`）是 Task 2 的 LOCAL 设备核对——2026-12-06（Task 9a 清单 20）从
+`.superpowers/sdd/2026-12-05-5d1b-piano-roll-step-dialog/task-2-report.md` §3 原样晋升（该目录不入库；当时的原始串口日志落在
+`/tmp`、未留存，这里保留的是报告里逐字节粘贴的回显摘录，省略项见文件首段）。内容：`ENG STEP 1 5` 休止空步 → 放 micro / fill
+探针 → `SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 0 96` ⇒ 读回 `n=1 note=60 … vel=96 time=0`、micro=-5 / fill=2 保留；`SYNC STATS`
+整行前后逐字节相同（LOCAL 下没有请求入队）；解析层拒绝 5 例（鼓轨 / 步号越界 / n=5 / time=3 / 音高 128）；还原后 11 字段与
+写前存值相等，`STEPWRITE DEVICE CHECK: PASS`。固件 `c053bc1` 与最终 HEAD `e7dab6c` 各烧一次、结果相同。**2026-12-06 起的差别**：
+整批校验由 `sloop_step_batch_valid` 共用（LOCAL 也拒 note / vel > 127），console 的 flags 只收 0..3（见 `docs/dev/reference/verification-gates.md`
+的整步写行）。
+
+## Task 9a：评审延迟小项的设备复验（2026-12-06）
+
+固件 `b09a690..048ad00`（功能提交至 `c2bf9fc`，其后只有注释与用例；设备所烧 = `048ad00`）+ 脚本（`inject.py` 的
+Task 9a 改动，随本目录同批提交）。Tab5 `/dev/ttyACM0`，FM-1 已接；每条场景前硬复位（`esptool … flash_id` + 35 s）。SHA256 见 `SHA256SUMS`。
+
+| 文件 | 内容 | 结果 |
+|---|---|---|
+| `task-9a-host-summary.txt` | `state` / `fm1-sync` / `fm1-state` / `fm1-ctrl` / `knob` / `seq-notes` 六套 host 单测 | 全部 rc 0（state 65/65、fm1-sync 42/42） |
+| `task-9a-build-1.log` | 全部固件改动后的构建 | exit 0，0 警告 |
+| `task-9a-build-2.log` / `task-9a-build-3.log` | 最终树（含 `console.c` 文件头注释）再构建两遍 | 均 exit 0，0 警告 |
+| `task-9a-synth.log` + `-stdout.txt` | `bash scripts/inject/synth.sh`：①b 新增 PANIC 用例（del 按着时 PANIC，再按 backspace ⇒ `oct=1`） | **960 PASS / 0 FAIL / 0 WARN**，rc 0，`LIVEHASH` 入口==出口 |
+| `task-9a-seq-run1-flake.log` + `-stdout.txt` | `seq.sh` 首轮：⑨c 释放池之后一次 `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，DI-96 ②）⇒ 场景中断；**⑦ 收口新增的场景级窗口如实记到 `timed_out +1`**；收口还原全部通过 | 855 PASS / 2 FAIL，rc 1（失败证据，按 §5.4 晋升） |
+| `task-9a-seq.log` + `-stdout.txt` | 硬复位后重跑：⑨a2 零位移拷贝拖（前后 `FM1 STEPDUMP 0` 逐项一致）、⓪ 计数基线 + ⑦ 场景级窗口（`timed_out +0`、`dropped +256 − ⑨c FLUSH 256 = 0`）、⑩a 滚动锁改用 `UI DRAG` 竖拖（`sy 1015 → 959`、sx 不变、不写步） | **1119 PASS / 0 FAIL / 0 WARN**，rc 0，`LIVEHASH D30D28C6 == D30D28C6` |
+
+本轮 `seq.sh` 产生的 PNG（`roll-*` / `stepdlg-*` / `drum-grid` 等）与 Task 8 的同名截图是同一画面（本轮没有渲染改动），未重复入库；
+**视觉结论仍为未目检**（无读图能力）。
+
 ## 键盘八度移转（Task 7，DI-53）
 
 来源：`bash scripts/inject/synth.sh` 的 ①b 段，最终一轮 `task-7-synth-octave.log`（原始串口回显，

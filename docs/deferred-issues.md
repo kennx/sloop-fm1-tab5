@@ -19,6 +19,114 @@
 | **参考** | `third_party/sloop-fm1-go/android/app/src/main/kotlin/com/sloop/go/ui/SequencerScreen.kt:1164-1268`、`device/NoteModel.kt:25-64`；`firmware/components/sloop_ui/src/page_seq_roll.c`（`page_seq_roll_gesture_move` / `roll_apply` / `roll_op_*`）、`seq_notes.h`（`seq_notes_resize_group`）；`scripts/seq-notes-test.sh`。 |
 | **登记** | 2026-12-05（5D-1b Task 6 评审） |
 
+## DI-93: 联动下合成轨 `STEP_EDIT` 的多步 op 与「清整步锁」仍未映射；连锁清锁只剩 console 诊断路径的 LOCAL 语义
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 原 DI-87 的三处「合成步编辑两模式出入」里，UI 可达的部分已由钢琴卷帘的音符模型关闭（5D-1b：加删音 / 移动 / 时值 / ±12 一律解码成音符表再**整步写** （`CMD_STEP_WRITE`），关音 / 删音只把该步写成休止、不动锁·微调·填充，两模式一致；步编辑对话框的删锁走显式步号的 `CMD_LOCK_DEL`；整批校验两执行端共用 `sloop_step_batch_valid`）。DI-87 据此删除，**仍开着的是三处**：① `SEQ_STEP_SPAN` / `NOTE_MOVE` / `NOTE_COPY` 要改一串 TIE 步，COMPANION 下仍拒绝（`fm1_sync.c` 文件头、`synth_edit` 的 default 分支）——入口是 TRANSPORT 页工具区的 SPAN 与 console `SEQ APPLY STEPEDIT`；② `LOCK_DEL` 的 `param == P_COUNT`（本地 = 清该步全部锁）不翻译（拒绝）；③ console `SEQ APPLY TOGGLE`（关步）/ `STEPEDIT … CLEAR` 在 LOCAL 仍走 `sloop_seq_step_edit` 的 `SEQ_STEP_CLEAR`，连锁清该步的锁·微调·填充，而 COMPANION 只写休止步——页面已无入口，只剩诊断路径的语义差。 |
+| **影响面** | COMPANION：合成轨的 SPAN 工具不可用（提示 `NOT AVAILABLE IN COMPANION`，`seq.sh` ⑤ 有拒绝用例）；「一步清全部锁」只能逐条删。LOCAL：console 的 TOGGLE / STEPEDIT CLEAR 与卷帘的点删语义不同（前者连锁清）。卷帘点按 / 手势 / 步编辑对话框不受影响。 |
+| **为何可延迟** | 都不丢数据、不破坏状态：SPAN 可用卷帘的拖右缘 / 拉长替代，清锁可逐条删；console 路径只用于诊断。 |
+| **解决方向** | ① 多步 op 二选一：由调用方（TRANSPORT 工具）改用音符模型算出受影响步后发整步写，或给 `fm1_sync` 加「整组 ≤ 64 条步写」的翻译（注意载荷池上限与整组预检）；② `LOCK_DEL param == P_COUNT` 翻成按步数据源锁表逐条 `LOCK_SET(param, 0)`；③ console 的 TOGGLE / STEPEDIT CLEAR 改走整步写（保留 micro / fill），或明文登记为「诊断路径只保证 LOCAL」。 |
+| **触发条件** | 5D-2 及之后给 TRANSPORT 页合成轨补 SPAN 工具时（①）；用户或脚本需要「清整步锁」时（②）；有人依赖 console TOGGLE 复现卷帘语义时（③）。 |
+| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step`、`cmd_step_write`）、`include/sloop_state.h`（`sloop_step_batch_valid`）；`firmware/components/sloop_ui/src/page_seq.c`（`sloop_ui_step_erase`）；`third_party/sloop-fm1/firmware/src/seq.c:1156`（`p_lockable`）；ADR-014 附录 A.8 / A.9；原 DI-87（2026-12-05 登记，2026-12-06 删除） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-94: `CHAIN_BEGIN` 的本地语义（清链 + 立即请求 section）在联动下达不了设备
+
+| 项 | 内容 |
+|---|---|
+| **背景** | LOCAL 的 `CHAIN_BEGIN(first)` = `sloop_seq_chain_begin`：`chain_n = 0` + `live_req = first`（单 section tap：停掉正在走的链、下一小节装载 first）；随后的 `CHAIN_CANCEL`（`sloop_seq_chain_commit(NULL, 0)`）只清 `chain_n`、**保留 `live_req`**——BEGIN → CANCEL 本地的净效果是「请求了 first、没有链」。COMPANION 下 `CHAIN_BEGIN` 由 `fm1_sync_accepted_silent` 受理、**不发请求**（5D-1b Task 5 裁决：CHAIN_BEGIN/CANCEL 为本地态），本地引擎也不写：设备上正在走的链照旧、first 没有被请求；CANCEL 只在设备有链（LIVE `chain_n > 0`）时发一条 op 9 `[9, 0]`，而上游 case 9 对 n = 0 只清 `chain_n`、不动设备的 `live_req`——面板上排队的 section 仍会装载。协议里与本地 BEGIN 同义的是 op 2 的 section 装载键（`[7, slot, 1]` + 松开：首个 tap 停链并置 `live_req`），即 `SECTION_LOAD / REQUEST` 已用的那条。 |
+| **影响面** | COMPANION：SONG 页 / TRANSPORT 页 / console `SEQ APPLY CHAIN BEGIN n` 的「单 section tap」对设备无效（只有受理回显 OK）；设备面板起的链停不掉、面板排队的 section 也取消不了。LOCAL 不受影响；`SECTION_LOAD / REQUEST` 与带 section 的 `CHAIN_COMMIT` 照常下发。 |
+| **为何可延迟** | 同一目的已有可用路径：单 section tap 走 `SECTION_LOAD / REQUEST`（op 2）即可到达设备；BEGIN 目前只有 console 与本地 SONG 页逻辑在用，没有用户可见的「按了没反应」入口被报告。 |
+| **解决方向** | 二选一并记入 ADR-014 A.9：① 把 `CHAIN_BEGIN` 映射成与 `SECTION_REQUEST` 同一条 op 2 装载键（语义等价：停链 + 请求 first），CANCEL 维持现状；② 保持本地态，但把 `cmd_chain_begin` 在 COMPANION 下的受理改为「页面提示不可用」。需先确认 SONG 页的 tap 发的是 `SECTION_REQUEST` 还是 `CHAIN_BEGIN`。 |
+| **触发条件** | 5D-2 做 Song 页 / 链编排切片时；或用户反馈「联动下点 section 停不掉设备上的链」。 |
+| **参考** | `firmware/components/sloop_core/src/seq_tab5.c:839-902`（`sloop_seq_chain_begin` / `sloop_seq_chain_commit`）；`firmware/components/fm1_sync/src/fm1_sync.c`（`fm1_sync_accepted_silent`、`CMD_CHAIN_*` 翻译）；`firmware/main/main.c:346`；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 2 / case 9）；ADR-014 附录 A.9 映射表 |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-95: 自源 RELOAD 的 extra 信用窗以**入队时刻**为锚：长组尾部的 RELOAD 可能被判为外部（失败方向安全）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 一组 op 8（ROTATE / LENGTH / TRANSPOSE）每条请求各推一条自源 RELOAD，执行端按条数立信用：`fm1_state_task_mark_self_reload()` 在**入队**时置位主标记（5 s 窗）并 `s_self_extra++`；取信用时 `fm1_state_self_reload_take_ext` 要求「距标记时刻 < `FM1_STATE_SELF_EXTRA_MS`（300 ms）」。入队到设备回 RELOAD 之间隔着队列排队与 MIDI 往返：组很长（尾部的请求要等前面的发完）或链路慢时，尾部 RELOAD 到达已超过 300 ms ⇒ 信用失效、按**外源**处理（`fm1_state_steps_trig_reload` 的 full 重读、有草稿的轨标「基底已变」）。 |
+| **影响面** | COMPANION、Now 下长组 pattern 操作（如无选择的 ±12 = 一组多条 op 8）之后：多一次整轨重读；Store 下同轨草稿被标基底已变，SEND 前多一次重载确认。数据不错、不丢。 |
+| **为何可延迟** | 失败方向安全：把自源误判为外源只是多做一次重读 / 多问一次确认，反过来（把外源判成自源）才会漏掉设备上的真实重载；设备侧结果与 UI 提示都不受影响。 |
+| **解决方向** | 把信用窗的锚从「入队时刻」改成「每条请求的回执 / 下一条 RELOAD 到达时刻」顺延（即取到信用时把 `armed_ms` 刷新为 now），或让执行端按请求的回执计数而不是入队计数立信用；先在 `seq.sh` ⑨a 的 ±12 段量一次「入队 → 最后一条 RELOAD」的实际间隔再定窗长。 |
+| **触发条件** | 长组 op 8 之后观察到多余的整轨重读 / SEND 前多出重载确认（`SYNC DRAFT` 的 `reload=` 置位）时；5D-2 调 Link 性能时。 |
+| **参考** | `firmware/components/fm1_state/src/fm1_state_task.c`（`fm1_state_task_mark_self_reload`、`self_reload` 判定）、`fm1_state.c`（`fm1_state_self_reload_take_ext`）、`include/fm1_state_task.h` / `fm1_state.h` 的窗口注释；`firmware/main/main.c:362-368`；`firmware/components/fm1_state/test/fm1_state_test.c`（`_take_ext` 用例） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-96: 两条一次性设备抖动未定位：`seq.sh` ⑨a 的「`SYNC STEPS` == 设备」瞬时不符、`FM1 STEPDUMP 0` 请求超时
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次）——**Task 9a 起 `seq.sh` ⑦ 收口的场景级窗口会把它记成 `timed_out +1`**。 |
+| **影响面** | `seq.sh` 偶发中断 / 单条 FAIL，需要硬复位后重跑；FM-1 数据与 Tab5 状态最终一致（收口核对通过）。不影响用户功能。 |
+| **为何可延迟** | 都是一次性、重跑即过，且收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致；定位需要在抖动复现的那一轮保留完整串口日志。 |
+| **解决方向** | ① 给 `dev_note` 的不符加现场快照（`SYNC STATS`、`fm1_state_step_trig_t` 的 pending/full、`FM1 STEPDUMP` 整轨）后再判，复现时保留日志；② 统计 `FM1 STEPDUMP` 的超时率（`FM1 STATUS` 的 drops/rx 与请求序号），确认是 USB-MIDI 入端偶发丢包还是 400 ms 预算偏紧；必要时只读请求加一次重试。 |
+| **触发条件** | 同一抖动在两轮以上复现、或 `seq.sh` 因此连续失败两轮时；5D-2 调 Link 稳定性时。 |
+| **参考** | `scripts/inject/inject.py`（`run_seq` 的 `dev_note` / `settled`、`fm1_stepdump`、`fm1_capture` 的三次重读、`restore()` 的 `queue_window`）；`docs/dev/verify/5-pd1b-2026-12-05/`（Task 8 的轮次日志）；`firmware/components/fm1_state/src/fm1_state_task.c`（步 push / 单步刷新）；`firmware/components/usb_fm1/`（`request()` 的超时，另见 DI-61） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-97: 锁表满的**异步** rc 3 路径无设备用例（需在 FM-1 面板加锁制造）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 步编辑对话框加锁的「锁表满」有两道：页内预检（`sloop_ui_locks` ≥ 24 且该键无锁 ⇒ `LOCK TABLE FULL`，不发）与设备侧回执 rc 3 / 2 稍后经 `s_lock_wait` 改写提示。`seq.sh` ⑩b 用 console 预置锁表再走执行端加锁 ⇒ Tab5 锁表同步 ⇒ 命中的是**页内预检**；设备独自满表（锁在 FM-1 面板上加、Tab5 侧计数没跟上）时才走的异步路径只有 host 用例（回执回灌：rc 3 ⇒ `seq_status = FULL`）。 |
+| **影响面** | COMPANION：设备面板加了 24 条锁之后，Tab5 对话框再加锁依赖回执改写提示（`LOCK TABLE FULL` 延后到达）； host 已覆盖状态层映射，真机未验证。 |
+| **为何可延迟** | 页内预检已挡住绝大多数情况；异步路径只是提示晚到一步，不丢数据、不误发。 |
+| **解决方向** | 操作员在场时：FM-1 面板把某步锁表加满 → Tab5 对话框对该步加锁 → 断言 `SYNC STATS` 的回执与提示 `LOCK TABLE FULL`、`seq_status`；或给 `sync` 场景加一条操作员待办段。 |
+| **触发条件** | 5D-1b 收口要求 `sync` 场景无 SKIP 之前；或用户报告「设备上锁满了，Tab5 没提示」。 |
+| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`s_lock_wait`、加锁动作）；`firmware/components/sloop_state/include/sloop_state.h`（`seq_status_rc` 回执约定）；`firmware/components/fm1_sync/test/fm1_sync_test.c`（步类回执 rc 1–3）；`scripts/inject/inject.py`（`run_seq` ⑩b）；DI-91 ③（同类操作员项） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-98: 对话框芯片 / 按钮内的文字靠上（`seq_draw_text` 既有行为）——待目检后决定是否居中
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 步编辑对话框的 32px 芯片（LENGTH / REST / TIE / ACCENT… / 鼓步的 ON·LVL·RAT、锁选择器条目）与第二行工具条按钮里，16pt 字形落在芯片**上半**（约上 14 行，下半是空的）。这是 `seq_draw_text`（控制条 / 表头共用的绘制原语）一直以来的行为，Task 8 没有动它；像素探针为此取芯片下半。三张对话框 PNG 未目检。 |
+| **影响面** | 仅视觉：Sequencer 页控制条、第二行工具条与步编辑对话框的文字垂直位置；功能与命中不受影响。 |
+| **为何可延迟** | 纯观感，且「靠上」从 5D-1a 起就是现状；是否要改取决于目检。 |
+| **解决方向** | 目检 `docs/dev/verify/5-pd1b-2026-12-05/inject-seq-20261205-223834-stepdlg-*.png`（及 Task 8 修复轮的同名截图）后裁决：接受则在 ADR-006 / UI 说明里记一笔；要居中则改 `seq_draw_text` 的 y 偏移并同步 `seq.sh` / 矩阵里取芯片下半的像素探针。 |
+| **触发条件** | 用户目检对话框截图后。 |
+| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`seq_draw_text`、`sd_draw*`）；`docs/dev/verify/5-pd1b-2026-12-05/readme.md`（步编辑对话框小节）；`scripts/inject/inject.py`（`run_seq` ⑩a 的像素探针） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-99: 可锁参数未按 Sloop Go 的 `pe0 ≥ 63` 门控 INSERT 的 54..57
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 步编辑对话框锁选择器的可锁集合 `sd_lockable()` 与 vendored 2.8.5 固件的 `p_lockable` 同表（含 INSERT 的 `P_IA..P_IMIX`，id 54..57，不门控）。Sloop Go 的 `isLockableParam(id, pe0)` 对 54..57 多一个条件 `pe0 >= 63`（`state.info?.pe0 ?: 53`）：协议 INFO 报的 `pe0` < 63 时这四个 id 不进可锁列表。 |
+| **影响面** | 联动下若设备固件的 `pe0` < 63（老于引入 INSERT 参数的版本），Tab5 锁选择器会多列出 4 个设备回 rc 1 / rc 2 的条目；当前对接的 2.8.5（`pe0` = 63）两者一致。LOCAL 不受影响。 |
+| **为何可延迟** | 本仓库只对接 SLOOP 2.8.5 / 协议 12，实测行为一致；差异只在未来换固件版本时出现，且失败方向是被设备拒绝。 |
+| **解决方向** | `sd_lockable` 增加轨上下文：COMPANION 下按 `SYNC INFO` 的 `pe0` 门控 54..57（`pe0 >= 63`），LOCAL 按 2.8.5 常量；同步锁选择器容量断言（`SEQ_SD_LOCKABLE_IDS`）与 `seq.sh` ⑩a 的 `lock add items=` 期望。 |
+| **触发条件** | 上游跟进到 `pe0` 语义变化 / 多版本固件并存时；或 5D-1b 后续按 Sloop Go 逐项对齐锁选择器时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`sd_lockable`、`SEQ_SD_LOCKABLE_IDS`）；`third_party/sloop-fm1/firmware/src/seq.c:1156`（`p_lockable`）；`third_party/sloop-fm1-go/android/app/src/main/kotlin/com/sloop/go/ui/SequencerScreen.kt:1437`（`isLockableParam`）；`docs/research/editor-protocol.md`（INFO 的 `pe0`） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-100: 池往返泄漏检测改用 SEQ 页（est 1,536B）后敏感度下降（原 STEP 页 23,040B）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5D-1b Task 3 退役旧 STEP 页后，`sound` ⑪ / `mixer` ⑧ / `nav` ⑩ 的「跨组往返 N 次不泄漏」把往返对象从 STEP 页（est 23,040B）换成 SEQ 页（est 1,536B）。判据仍是「首末差 ≤ 128B 且单次最大下降 ≤ 128B」：一个与页面体量成比例的小泄漏（例如每次构建丢页面池的 0.5%）在 23KB 页上一次就是 ~115B、看得见；在 1.5KB 页上只有 ~8B，淹没在噪声里。 |
+| **影响面** | 页面池泄漏门禁对 SEQ / TRANSPORT 一类小页的逐次泄漏不再敏感；大页（SOUND / FILE 组）与有序对全矩阵的峰值判据不受影响。当前无已知泄漏。 |
+| **为何可延迟** | 没有观察到泄漏；大页的往返仍覆盖同一套页面构建 / 销毁代码路径。 |
+| **解决方向** | 给往返段加「按 est 归一」的敏感度说明，或往返对象换成组内最大的页（如 SYNTH→SEQ 之后用 FM6P 页）、把次数提高到使预期泄漏量超过噪声；收口文档（closeout）注明这一处敏感度下降。 |
+| **触发条件** | 阶段收口文档（closeout-phase5d）成文时；或出现「页面池缓慢下降」的用户报告时。 |
+| **参考** | `scripts/inject/inject.py`（`run_sound` ⑪、`run_mixer` ⑧、`run_nav` ⑩ 的往返段）；DI-71 / DI-72（同类判据对池历史敏感）；`docs/dev/reference/firmware-map.md`（SEQ est 1,536） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
+## DI-101: Sequencer 控制条状态行的最坏情况（两位 LEN、四轨草稿、三位队列 + `OCT`）可能超出 364px
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 第一行状态串 `LEN %u | drafts %s | queue %u`，八度 ≠ 0 时追加 ` | OCT %+d`，画在 x = 900 起、宽 `SEQ_STATUS_W` = 1280 − 16 − 900 = **364px** 的框里。最坏情况 `LEN 64 | drafts 1,2,3,4 | queue 999 | OCT +3`（COMPANION、Late、四轨都有草稿、队列三位数、八度非零）没有实测过宽度；Task 7 复审只验了 ` | OCT -2` / `+2` 在两位数 drafts 之外的常规组合（墨迹左缘 x ≈ 990，离框左沿还有余量）。 |
+| **影响面** | 仅视觉：极端组合下状态行可能换行或被裁（取决于 `seq_draw_text` 对超宽文本的处理）；提示文案区（第二行右侧）与功能不受影响。 |
+| **为何可延迟** | 组合罕见（四轨草稿 + 三位数队列 + 非零八度同时出现），且只是观感；常规组合已实测。 |
+| **解决方向** | 用 console 制造最坏组合（Store 下四轨各点一步、`SYNC HOLD on` 后入队 ≥ 100 条、`KEY 0x2D` 把八度调到 +3）截屏量状态行右缘；超出则缩短格式（如 `drafts` 用位掩码 `0x0F`、`queue` 只在非零时显示）或让出第二行。 |
+| **触发条件** | 用户看到状态行折行 / 被裁；或 5D-2 调 Live / Store 提示文案时。 |
+| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`SEQ_STATUS_X` / `SEQ_STATUS_W`、`seq_drafts_text`、状态串拼接）；`scripts/inject/inject.py`（`run_synth` ①b 的 `oct_status_left` 像素读数）；`docs/design/006-keyboard-mapping.md`（`OCT` 段） |
+| **登记** | 2026-12-06（5D-1b Task 9a） |
+
 ## DI-2: sdkconfig.defaults 变更不生效（旧生成物 sdkconfig 掩盖）
 
 | 项 | 内容 |
@@ -735,19 +843,6 @@
 | **触发条件** | 5D-1b 给鼓格加 ratchet / 整 lane 编辑时顺带做；或用户报告「录音时点格丢击打」。 |
 | **参考** | `firmware/components/sloop_state/src/cmd.c`（`cmd_drum_step`）；`firmware/components/sloop_ui/src/page_seq.c`（`seq_dstep_write` 注释）；`firmware/components/sloop_core/src/seq_tab5.c:302`（`sloop_seq_write_dstep`）；`docs/design/010-sequencer-arranger.md` §8/§9 |
 | **登记** | 2026-12-04（5D-1a Task 3） |
-
-## DI-87: 联动下合成步编辑与本地语义的三处出入；多步 op（SPAN / MOVE / COPY）未映射
-
-| 项 | 内容 |
-|---|---|
-| **背景** | COMPANION 的合成步命令（`TOGGLE_STEP` / `ERASE_NOTE` / `STEP_EDIT`）在 `edp_step_t` 上按 **Sloop Go 的线上语义**改（`fm1_sync.c` 文件头）：① 开着的步关掉 / `SEQ_STEP_CLEAR` = 写一个休止步（n=0、REST），**不动该步的锁·微调·填充**——LOCAL 的 `SEQ_STEP_CLEAR` 连清 lock/micro/fill（协议没有「连锁一起清」的命令：`LOCK_SET` 的 `param ≥ P_COUNT` 设备回 rc 1）；② `ERASE_NOTE` 没有匹配音高、`LOCK_FOCUS` 解锁时无锁 ⇒ 没有本地的 `NOT_FOUND`（前者按拒绝处理 = `edit_rejected`；后者设备回 rc 0 / has 0，按成功处理）；③ `LOCK_DEL` 的 `param == P_COUNT`（本地 = 清该步全部锁）不翻译（拒绝）。`STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY 要改一串 TIE 步（最多 64 条带载荷写）⇒ 仍拒绝。 |
-| **影响面** | 5D-1a **没有合成步编辑的 UI**（卷帘 5D-1b）：只有 console `SEQ APPLY TOGGLE/ERASE/STEPEDIT` 与旧 STEP 页（联动下经 `state_apply_local_based` 恒拒）能到这些路径。鼓轨（本片唯一的步编辑 UI）走 `DRUM_STEP` 整步替换，不受影响。 |
-| **为何可延迟** | 等卷帘定稿时一并决定——Sloop Go 用钢琴卷帘的音符模型（`encodeNotes`）直接产出受影响步的整步，Tab5 的卷帘若也按「音符模型 → 整步」生成，就不必逐 op 复刻本地语义。 |
-| **解决方向** | 卷帘实现时定：① 关步 / CLEAR 是否连锁·微调·填充（要的话 = 步写 + 按步数据源锁表逐条 `LOCK_SET` 删锁 + `MICRO_SET 0` + `FILL_SET 0`，注意载荷池上限（四轨 × NSTEP 块））；② 多步 op 走 `LIVE op 8`（shift / length / transpose，要自源 RELOAD）或由卷帘模型产出整步写；③ 给「无匹配音高 / 无锁可解」一个明确结果（执行端回 true 但把 `seq_status` 置 `NOT_FOUND`，或把结果码并进执行端返回值）。 |
-| **裁决追加（5D-1a 切片评审，2026-12-05）** | **草稿不随设备 RELOAD 消失；SEND 整份覆盖设备刚重载的图案。** `fm1_draft` 只在断链 / DISCARD / SEND 成功时丢弃，设备侧的 RELOAD push 只重读步数据（Late 且该轨有草稿时连 `STEP_CHANGED` 也忽略）⇒ Store 下放久的草稿可能与设备当前图案不再是同一个基底。裁决：5D-1a 不拦（SEND 本就是「以草稿为准」）；**5D-1b 给「该轨自上次 SEND 后经历过 RELOAD」加 SEND 前确认**——RELOAD push 落在该轨时给草稿记一个「基底已变」标记，SEND / SEND ALL 遇到带标记的轨先弹确认。规格 §3.5 同步记录。 |
-| **触发条件** | 5D-1b 卷帘 + 步编辑对话框（合成步语义）；SEND 前确认随 5D-1b 一并做。 |
-| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step` / `cmd_lock_focus`）；`firmware/components/fm1_state/src/fm1_draft.c` / `fm1_state_task.c`（草稿与 RELOAD push）；规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md` §3.5；`third_party/sloop-fm1-go/.../DeviceController.kt`（`toggleNote` / `clearPattern`）；ADR-014 附录 A.8 |
-| **登记** | 2026-12-05（5D-1a Task 4）；2026-12-05 切片评审追加 RELOAD 裁决 |
 
 ## DI-91: 联动下 REC（LIVE op 4）停止态不 arm；section STORE 已用槽要按两次；链与 section 的真机核对待操作员
 

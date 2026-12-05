@@ -1,0 +1,143 @@
+# Task 2（CMD_STEP_WRITE 整步写，5D-1b）设备核对 transcript —— 晋升自任务报告
+# 来源：.superpowers/sdd/2026-12-05-5d1b-piano-roll-step-dialog/task-2-report.md §3（原样摘出，未改动正文）。
+# 说明：当时的原始串口日志落在 /tmp、未留存；这里是任务报告里逐字节粘贴的回显摘录（报告自述的省略项见正文首段）。
+# 设备：Tab5 /dev/ttyACM0，FM-1 已接；LOCAL、未切模式。固件：c053bc1（功能提交）与最终 HEAD e7dab6c 各烧一次、结果相同，
+# 下面是最终 HEAD 上的运行。登记：2026-12-06（Task 9a 清单 20）。
+
+## 3. 设备 transcript（LOCAL，未切模式；Tab5 `/dev/ttyACM0`，FM-1 已接）
+
+烧录：`scripts/flash.sh` 退出码 0，`Hash of data verified` ×3（`c053bc1` 构建与最终 HEAD `e7dab6c` 各烧一次，脚本两次结果相同）。下面是最终 HEAD 上的运行；省略：19 行 `ENG SNAP trk/dstep` 明细、第 2 条起逐字节相同的用法行、空提示符行。
+
+```text
+== 0. preconditions (read-only)
+> SYNC MODE
+  SYNC MODE
+  SYNC MODE mode=local valid=1 stale=0 queue=0
+  sloop>  
+> ENG SNAP
+  ENG SNAP
+  ENG SNAP playing=0 bpm=130 sel=0 pos=0,0,0,0
+  sloop>  
+== 1. save step + counters
+> ENG STEP 1 5
+  ENG STEP 1 5
+  ENG STEP k=1 i=5 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+  sloop>  
+> SYNC STATS
+  SYNC STATS
+  SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+  sloop>  
+> FM1 STATUS
+  FM1 STATUS
+  FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=80 tx=80 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+  sloop>  
+== 1b. put non-zero micro/fill on the step (STEPWRITE must keep them; restored in 6)
+> SEQ MICRO 1 5 -5
+  SEQ MICRO 1 5 -5
+  SEQ MICRO track=1 step=5 value=-5 OK
+  sloop>  
+> SEQ FILL 1 5 2
+  SEQ FILL 1 5 2
+  SEQ FILL track=1 step=5 value=2 OK
+  sloop>  
+> ENG STEP 1 5
+  ENG STEP 1 5
+  ENG STEP k=1 i=5 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=-5 fill=2
+  sloop>  
+[PASS] probe micro=-5 fill=2 in place
+== 2. write
+> SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+  sloop>  
+[PASS] echo applied=1 seq=1 mode=local
+== 3. read back
+> ENG STEP 1 5
+  ENG STEP 1 5
+  ENG STEP k=1 i=5 n=1 note=60,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=-5 fill=2
+  sloop>  
+[PASS] written step == expected (n=1 note=60 time=NOTE vel=96; micro/fill kept -5/2)
+== 4. nothing sent to the FM-1
+> SYNC STATS
+  SYNC STATS
+  SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+  sloop>  
+[PASS] SYNC STATS line identical before/after
+> FM1 STATUS
+  FM1 STATUS
+  FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=82 tx=82 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+  sloop>  
+[NOTE] FM1 STATUS differs (live counters such as pings may tick; see transcript)
+== 5. parser rejections (console limits) -- step must stay unchanged
+> SEQ APPLY STEPWRITE 3 5 1 60 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE 3 5 1 60 0 0 0 0 0 96
+  用法: SEQ APPLY TOGGLE <track=0..2> <step> | ERASE <track=0..2> <step> <note=1..127> | STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags> <vel=0..127>
+  Command returned non-zero error code: 0x1 (ERROR)
+  sloop>  
+[PASS] drum track -> usage (not applied)
+> SEQ APPLY STEPWRITE 1 64 1 60 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE 1 64 1 60 0 0 0 0 0 96
+  用法: SEQ APPLY TOGGLE … <同上，逐字节相同>
+  Command returned non-zero error code: 0x1 (ERROR)
+  sloop>  
+[PASS] idx 64 -> usage (not applied)
+> SEQ APPLY STEPWRITE 1 5 5 60 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE 1 5 5 60 0 0 0 0 0 96
+  用法: SEQ APPLY TOGGLE … <同上，逐字节相同>
+  Command returned non-zero error code: 0x1 (ERROR)
+  sloop>  
+[PASS] n=5 -> usage (not applied)
+> SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 3 0 96
+  SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 3 0 96
+  用法: SEQ APPLY TOGGLE … <同上，逐字节相同>
+  Command returned non-zero error code: 0x1 (ERROR)
+  sloop>  
+[PASS] time=3 -> usage (not applied)
+> SEQ APPLY STEPWRITE 1 5 1 128 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE 1 5 1 128 0 0 0 0 0 96
+  用法: SEQ APPLY TOGGLE … <同上，逐字节相同>
+  Command returned non-zero error code: 0x1 (ERROR)
+  sloop>  
+[PASS] pitch 128 -> usage (not applied)
+> SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 0 0 96
+  SEQ APPLY STEPWRITE 1 5 1 60 0 0 0 0 0 0 96
+  用法: SEQ APPLY TOGGLE … <同上，逐字节相同>
+  Command returned non-zero error code: 0x1 (ERROR)
+  sloop>  
+[PASS] task's literal 11-arg example -> usage (not applied)
+> ENG STEP 1 5
+  ENG STEP 1 5
+  ENG STEP k=1 i=5 n=1 note=60,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=-5 fill=2
+  sloop>  
+[PASS] rejections left the written step unchanged: all 11 fields equal
+== 6. restore original step
+> SEQ APPLY STEPWRITE 1 5 0 0 0 0 0 2 0 0
+  SEQ APPLY STEPWRITE 1 5 0 0 0 0 0 2 0 0
+  SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+  sloop>  
+> SEQ MICRO 1 5 0
+  SEQ MICRO 1 5 0
+  SEQ MICRO track=1 step=5 value=0 OK
+  sloop>  
+> SEQ FILL 1 5 0
+  SEQ FILL 1 5 0
+  SEQ FILL track=1 step=5 value=0 OK
+  sloop>  
+> ENG STEP 1 5
+  ENG STEP 1 5
+  ENG STEP k=1 i=5 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+  sloop>  
+[PASS] restored step == saved step (all fields incl. micro/fill): all 11 fields equal
+> SYNC STATS
+  SYNC STATS
+  SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+  sloop>  
+[PASS] SYNC STATS still identical
+
+STEPWRITE DEVICE CHECK: PASS
+```
+
+- 写入读回：`ENG STEP k=1 i=5 n=1 note=60,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=-5 fill=2`（micro / fill 是写前放的探针，保持不动）。
+- `SYNC STATS` 整行前后逐字节相同（`enqueued=0 … sent=0 … queue=0/16384`）：LOCAL 下没有任何请求入队。
+- `FM1 STATUS` 的 `rx/tx` 计数会随保活 PING 自增（240 → 241），不是本次写入产生的；队列计数不变才是判据。
+- 还原后 11 个字段与写前存值逐项相等（micro / fill 经 `SEQ MICRO` / `SEQ FILL` 还原）。设备留在 LOCAL，未发任何 `SYNC MODE`。
