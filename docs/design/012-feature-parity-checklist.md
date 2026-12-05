@@ -111,7 +111,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 | SEL 层 参数（KEY/CHORD/SCALE/KEYS/TRANSPOSE） | SEL 层 | 参数 = Sound 页 · Scale 卡（ROOT/SCALE/QUANT/CHORD、TRANS/STRUM/VLEAD）；键盘「按音阶走」（KEYS SNAP/WHITE）无 | ◐ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | 参数已由 P4-F Task 4 交付；键盘行为见 DI-49 |
 | SAVE 层：section 播放 / chain / loop / song / SONG REC | SAVE 层 | SONG 页 | ✅ | `song.sh`、`sequence.sh` | — |
 | 选轨（ALGORITHM） | 面板 | MIXER 标题行 / 推子（TAP 同时选中该轨）/ 键盘 SEL 层 1–4 | ✅ | `mixer.sh`（5B-2 收口 `7f8e854`：308/0；标题 TAP 与推子 TAP 的 `STATE SNAP selected_track`）；SEL 层 `KEY` 注入（P4-F Task 7 原 `tracks.sh`，5B-2 迁入 `mixer.sh`：Ctrl+1..4 ⇒ `selected_track`/`focus_track`、重复按幂等、不改混音、松开 Ctrl 后数字键不选轨、选中通道条像素） | — |
-| 八度（OCT−/+，合成轨） | 面板 | **无**：Tab5 键盘音高固定，无八度移位 | ○ | — | DI-53 |
+| 八度（OCT−/+，合成轨） | 面板 | 键盘 del 0x0D = −1 / backspace 0x2D = +1（基础层；钳位 ±3、同按回 0；只改 note-on 音高；Sequencer 键列音域括号 + 状态行 `OCT +n`；ADR-006） | ✅ | `knob-test.sh`（键表 + 音域）；设备 → `synth.sh` ①b | 5D-1b Task 7 关闭 DI-53 |
 | 鼓轨 16 lane 网格、ghost/hard（力度） | DRUMS 屏 | STEP 鼓格 / 键盘 lane | ✅ | `step_edit.sh`、`sequence.sh` | — |
 | SONG 模式 / loop 恢复 | SONG 屏 | SONG 页 | ✅ | `song.sh`、`sequence.sh` | warm reset 见 DI-33 |
 | 开机画面 / 开机音 | — | 无 | ○ | — | DI-50 |
@@ -207,7 +207,6 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 | 非目标（阶段 5） | SYSTEM 页的 MIDI/SYNC/ROUTE（清单 §2.2） |
 | 文档化（显式试听等效） | SEQ > DRUM PREVIEW |
 | DI-44 | PRESETS 收藏（fav 16） |
-| DI-53 | 八度移位（OCT−/+） |
 | DI-45 | EDIT 层实时擦除（走带中 MPC 式） |
 | DI-46 | 鼓轨 MUTE mode（`drum_mute` 位掩码，`ui_layers.c:787`） |
 | DI-47 | ARP roll（note repeat 层） |
