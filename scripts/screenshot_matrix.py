@@ -407,7 +407,7 @@ MATRIX = [
     # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
     # （accent）、CLEAR 芯片内角（panel_hi）、-12 启用态（panel_hi；合成轨的卷帘移调，Task 8 起按现状）、
     # 步号表头两组的交替底（panel / panel_hi）、粘性键列角格（panel）、第二行工具行底（panel，x=640 在 `STEP n`
-    # 按钮 512..608 之外；鼓轨第二行也只有这一个按钮，seq drum 的锚点不落在它上）。
+    # 按钮 512..608 之外）；`STEP n` 的内角 (538,148) 两张条目各取一个锚点（启用未选中 = panel_hi）。
     # seq drum（Task 5，LOCAL）：选中鼓轨、步 1 KICK = HARD（轨色不透明）、步 2 SNARE / 步 3 HAT 亮（SOFT，不取锚点：
     # 透明度混色不在主题色表里）、空格 = 组交替底、光标在步 3 ⇒ 表头选中底（panel_sel）、lane 名列灰字。
     E("seq", "drum", ["@seq_drum"], [
@@ -415,15 +415,18 @@ MATRIX = [
         (*inject.seq_cell_xy(3, inject.SEQ_KICK), "panel"),
         (inject.SEQ_LANE_W + 2 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_sel"),
         (inject.SEQ_BTN_X0 + 10, TABCAT + 18 + 8, "accent"),
+        (inject.SEQ_TOOL_X0 + 512 + 10, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 4, "panel_hi"),  # 第二行 `STEP n`（鼓轨唯一按钮；启用未选中）
         (2, TABCAT + inject.SEQ_BAR_H + inject.SEQ_HDR_H, 58, TABCAT + 720 - TABCAT - 8, "text_dim", 60)]),
     E("seq", "default", ["@track0", _page_cmd("seq")], [
         (368 + 10, TABCAT + 18 + 8, "accent"),
         (368 + 88 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),
-        (368 + 88 + 8 + 96 + 8 + 72 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),   # -12：合成轨的卷帘移调，5D-1b 起启用
+        # (658,98) 原为 "bg"（-12 禁用态）：5D-1b 起 ±12 在合成轨 = 卷帘移调，已启用 ⇒ 次级按钮底（原写 bg 时该点是禁用态底）
+        (368 + 88 + 8 + 96 + 8 + 72 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),
         (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
         (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
-        (640, TABCAT + 68 + 20, "panel")]),
+        (640, TABCAT + 68 + 20, "panel"),
+        (inject.SEQ_TOOL_X0 + 512 + 10, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 4, "panel_hi")]),  # 第二行 `STEP n`（启用未选中）
     E("transport", "default", [_page_cmd("transport")], [
         (inject.TRANSPORT_PLAY[0], inject.TRANSPORT_PLAY[1], "track1"),
         (inject.TRANSPORT_STOP[0], inject.TRANSPORT_STOP[1], "track3"), (*TR_STATUS, "text_dim", 30),
