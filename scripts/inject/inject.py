@@ -14579,6 +14579,25 @@ def run_seq(s: Session) -> None:
         img = s.capture("roll-drag")
         s.probe(img, "⑧h-4 预览：音符画在落点 (16,60)、80% 亮度", *roll_cell_xy(R2, 16, 60), C_DIM, tol=16)
         s.probe(img, "⑧h-4 预览：原位 (14,62) 不再画音符（行底）", *roll_cell_xy(R2, 14, 62), C_PANEL, tol=12)
+        # Review Focus #2（LOCAL）：latch 预览尚在就换轨 ⇒ update 作废手势与选择；新轨第一次点按正常写自己的步
+        select_track(s, 1)
+        pattern_clear(s, 1, "⑧h-4 换轨测试：清 LOCAL 轨 1（工程快照收口还原）")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑧h-4 UI seq（换到轨 1）")
+        time.sleep(UI_TICK_S * 3)
+        roll_expect("⑧h-4 换轨后 latch 拖动与选择均清空", drag=0, sel=0)
+        R1 = ui_roll(s)
+        xy1 = roll_cell_xy(R1, 0, 60)
+        roll_tap_echo(s, xy1, 1, 60, "add", 0, 0, "⑧h-4 新轨点空格正常加音", hint="STEP 1 C4 ADD")
+        roll_expect_step(s, 1, 0, 1, 60, 0, "⑧h-4 新轨加音落在轨 1")
+        roll_tap_echo(s, xy1, 1, 60, "remove", 0, 0, "⑧h-4 新轨再点正常删音", hint="STEP 1 C4 DEL")
+        roll_expect_step(s, 1, 0, 0, 0, 2, "⑧h-4 新轨删音后休止")
+        select_track(s, SEQ_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑧h-4 回轨 0")
+        time.sleep(UI_TICK_S * 3)
+        R = ui_roll(s)
+        notes_is("SEQ NOTES n=1 (13,6,62)", "⑧h-4 换轨往返未提交 latch 预览")
         # ⑧h-5 长按空格 ⇒ 框选立即起手（矩形与音条相交即选）；latch 的框选截屏后再做一次真框选 ⇒ DEL
         tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑧h-5 SEL 开")
         ma, mb = roll_cell_xy(R, 10, 56), roll_cell_xy(R, 14, 62)
@@ -15135,6 +15154,40 @@ def run_seq(s: Session) -> None:
             settled("⑨a")
             dev_note(s0, 2, p0, "⑨a 加音")
             (s.ok if enq() - e0 >= 2 else s.fail)(f"⑨a 加音 ⇒ 下发 ≥2 条步写（enqueued +{enq() - e0}）")
+            # Review Focus #2（COMPANION）：latch 拖动中改设备选中轨 ⇒ 手势 / 选择取消；新轨点按独立正常工作
+            ui_drag_latch(s, *roll_cell_xy(R, s0, p0), *roll_cell_xy(R, s0 + 2, p1), 6,
+                          label="⑨a latch 移动预览（随后换设备选中轨）")
+            (s.ok if ui_roll(s)["drag"] != 0 else s.fail)("⑨a 换轨前 latch 拖动确实留着")
+            sync_device_select(s, 1)
+            seq_wait_steps(s, 1, "⑨a latch 换轨")
+            s.cmd("UI seq")
+            s.expect(r"UI page=seq \(20\)", "⑨a UI seq（设备选中轨 1）")
+            time.sleep(UI_TICK_S * 3)
+            roll_expect("⑨a 设备选中轨变化后 drag=0 sel=0", drag=0, sel=0)
+            rest1 = next((i for i, st in enumerate(cap["dump"][1]["steps"]) if st["n"] == 0 and st["time"] == 2), None)
+            if rest1 is None:
+                s.warn("⑨a 新轨点按：轨 1 没有空步——SKIP")
+            else:
+                R1 = ui_roll(s)
+                ui_scroll(s, R1["sx"], (127 - 64) * R1["rh"], "⑨a 轨 1 滚到 C4 可见")
+                R1 = ui_roll(s)
+                xy1 = roll_cell_xy(R1, rest1, 60)
+                roll_tap_echo(s, xy1, rest1 + 1, 60, "add", 0, 0, "⑨a 新设备轨点按正常加音",
+                              hint=f"STEP {rest1 + 1} C4 ADD")
+                settled("⑨a 新轨加音")
+                (s.ok if fm1_trackstep(s, 1, rest1)["n"] == 1 else s.fail)("⑨a 新轨加音到达 FM-1 轨 1")
+                roll_tap_echo(s, xy1, rest1 + 1, 60, "remove", 0, 0, "⑨a 新轨再点正常删音",
+                              hint=f"STEP {rest1 + 1} C4 DEL")
+                settled("⑨a 新轨删音")
+                (s.ok if fm1_trackstep(s, 1, rest1) == cap["dump"][1]["steps"][rest1] else s.fail)(
+                    "⑨a 新轨删音后回到捕获步")
+            sync_device_select(s, 0)
+            seq_wait_steps(s, 0, "⑨a latch 测试后回轨 0")
+            s.cmd("UI seq")
+            s.expect(r"UI page=seq \(20\)", "⑨a 回设备选中轨 0")
+            time.sleep(UI_TICK_S * 3)
+            R = ui_roll(s)
+            dev_note(s0, 2, p0, "⑨a latch 换轨没有提交预览")
             a = roll_cell_xy(R, s0 + 1, p0)
             ui_drag(s, a[0] + 20, a[1], *roll_cell_xy(R, s0 + 2, p0), 6, label="⑨a 拖右缘 1 格 ⇒ 时值 2 → 3")
             settled("⑨a")
@@ -15288,10 +15341,14 @@ def run_seq(s: Session) -> None:
             d = dev(s0 + 10)
             (s.ok if d["n"] == 1 and d["note"][0] == p0 and enq() == e0 else s.fail)(
                 f"⑨b 草稿的移调没下发：FM1 TRACKSTEP {s0 + 11} note0={d['note'][0]}（期望 {p0}）、enqueued {enq()}（期望 {e0}）")
-            seq_apply(s, "MODE 2", "⑨b 丢弃草稿回 Now")
+            ui_drag_latch(s, *roll_cell_xy(R, s0 + 10, p0 + 12), *roll_cell_xy(R, s0 + 11, p0 + 12), 6,
+                          label="⑨b 草稿音 latch 拖动（随后 DISCARD）")
+            (s.ok if ui_roll(s)["drag"] != 0 else s.fail)("⑨b 丢弃前草稿拖动预览确实留着")
+            seq_apply(s, "MODE 2", "⑨b 丢弃草稿回 Now（同时作废 latch 拖动）")
             sync_wait_queue(s, timeout=10.0)
             time.sleep(0.5)
             dev_note(s0 + 10, 3, p0, "⑨b 丢弃草稿后步数据区 == 设备")
+            roll_expect("⑨b 草稿丢弃后 latch 拖动与选择均清空", drag=0, sel=0)
             # ⑨c 载荷池被占满：HOLD 扣住 256 条别的轨的步写（每条一块载荷 = 整池）⇒ 卷帘手势整组被拒——SEQ NOTES / SYNC STEPS /
             # FM-1 都不变、不入队，提示是 REJECTED 类（UI_ERROR）；FLUSH 丢弃占位请求（不下发）
             s.cmd("SYNC HOLD on")
