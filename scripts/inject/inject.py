@@ -12605,7 +12605,7 @@ def run_sync(s: Session) -> None:
 
     ⓪ 前提（只读）：FM-1 已接（link=ready proto=12）；入口模式归一 LOCAL、停走带；Tab5 入口快照（页 / 选中轨 /
        autosave / `ENG SNAP` / `LIVEHASH`）；**写前捕获** `build/verify/fm1-orig-<时间戳>.txt`（FM1 INFO / TRACKDUMP ×4 /
-       TRACKMIX ×4 / GET 1 0..49 / GET 0 0..70，逐条带时间戳）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0
+       TRACKMIX ×4 / GET 1 0..49 / GET 0 0..70 / 四轨 STEPDUMP 步 + micro/fill/锁，逐条带时间戳）——第一条写之前落盘；`STORE AUTO OFF`；本地选中轨归 0
        （console `PARAM` 家族的轨号取本地选中轨，联动下本地冻结）。
     ① `SYNC MODE companion` ⇒ `ENG OUT muted=1`、本地 `ENG SNAP` 逐行冻结且 playing=0；`SYNC MODE local` ⇒ muted=0、
        `ENG SNAP` == 入口、`LIVEHASH` == 入口；Device 页 LOCAL 截屏（⑧ 的一半：按钮 / MODE 行 / `FM-1 CONNECTED - SWITCH?`）。
@@ -12624,6 +12624,9 @@ def run_sync(s: Session) -> None:
        stale=1`、模式保持、队列清空（`dropped_on_disconnect` 计入被扣住的待发项）、Device 页 `FM-1 NOT CONNECTED`
        （UI_ERROR）、断线期间编辑被拒；重插 ⇒ `valid=1` 重载、新编辑到达 FM-1。无操作员时每段打印 `[操作员待办]`
        并**不计入 PASS/FAIL**（pending 计数；旋钮轮询 60s；拔插段只在旋钮已被观察到时才轮询）。
+    ⑩ 联动映射（`sync_live_mapping`）：section ERASE 拒绝；CHAIN BEGIN / CANCEL 与 COMMIT 的走带门；SONG 模式、REC、
+       SONG REC 往返；四轨步级捕获可保真时才做 undo/redo 与轨 1 TRANSPOSE ±12（后半对在 finally、段尾四轨还原）；
+       SIMRELOAD + Store 草稿的 SEND 重载确认（CANCEL / SEND）；两轨草稿 SEND ALL（正好 128 条）并还原。
     ⑨ 还原：`sync_restore_fm1`（引擎/预置/kit 经选择器、参数经 `PARAM RAW`、电平 / mute / solo / 选中轨经 Mixer /
        `PARAM GLOBAL`）⇒ `SYNC LOAD` 后对捕获逐项核对；`SYNC MODE local` ⇒ `ENG SNAP` / `LIVEHASH` == 入口、本地选中轨 /
        页 / autosave 回入口。`try/finally`：断言未过、InjectError、截屏复位重跑都先还原 FM-1（Tab5 部分在复位后跳过，

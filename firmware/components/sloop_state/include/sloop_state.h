@@ -332,7 +332,7 @@ typedef enum {
  *                    只丢这一轨的草稿。LOCAL 下无动作。
  *  5D-1b Task 5（ADR-014 附录 A.9）：transport / section / chain / song / pattern 工具同样由执行端接管——
  *  CMD_REC_TOGGLE（LIVE op 4）、CMD_FILL_CONTROL（GLO 层键 9 / 10）、CMD_SECTION_STORE / LOAD / REQUEST（SAVE 层键
- *  5..8 / 1..4）、CMD_CHAIN_COMMIT（n ≥ 1：LIVE op 9）、CMD_CHAIN_CANCEL 与 n = 0 的 COMMIT（设备有链 ⇒ 一条 op 9 [9, 0] 停链，
+ *  5..8 / 1..4）、CMD_CHAIN_COMMIT（先核对 loop 走带中且 SONG 未播放，否则拒绝；受理后 n ≥ 1 = LIVE op 9）、CMD_CHAIN_CANCEL 与 n = 0 的 COMMIT（设备有链 ⇒ 一条 op 9 [9, 0] 停链，
  *  上游只清 chain_n、排队的 section 保留；无链 ⇒ 只动本地态）、CHAIN_BEGIN（只动本地态）、CMD_SONG_MODE（SAVE 层
  *  键 13；与设备现行模式相同 ⇒ 无操作）、CMD_SONG_REC（键 14）、CMD_PATTERN 的 ROTATE / LENGTH / TRANSPOSE（LIVE op 8）/
  *  UNDO / REDO（op 5）；受理即 seq_status = OK。CMD_SECTION_ERASE 协议没有等价动作 ⇒ 拒绝。
