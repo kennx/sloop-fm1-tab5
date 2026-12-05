@@ -991,7 +991,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
-    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚） */
+    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚）；5D-1b：合成轨卷帘的键列 / 空格 / 音符 */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1667,6 +1667,20 @@ esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms)
     inj_feed(indev, x, y, false);
     inj_close(indev);
     return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_scroll(int32_t x, int32_t y)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = ESP_ERR_NOT_ALLOWED;
+    if (s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
+        page_seq_scroll_to(x, y);
+        ret = ESP_OK;
+    }
+    bsp_display_unlock();
+    return ret;
 }
 
 esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, int16_t *value)

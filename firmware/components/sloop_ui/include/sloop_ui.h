@@ -318,6 +318,10 @@ typedef enum {
                               * 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12）或 SLOOP_SEQ_BAR_DIALOG；
                               * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
                               * 不可用；b / v / d 按 按钮 见 console 回显 */
+    SLOOP_TAP_SEQ_ROLL,      /* SEQUENCER 页合成轨卷帘的空格 / 音符（5D-1b Task 4）：a=pitch b=绝对步号
+                              * （音符 = 它的起点步）v=1 音符 / 0 空格 d=edge（−1 左缘把手区 / +1 右缘 / 0）；
+                              * 只回显，不写步 */
+    SLOOP_TAP_SEQ_KEYS,      /* SEQUENCER 页卷帘的粘性键列（5D-1b Task 4）：a=该行的音高（落页内音高光标，不写步） */
 } sloop_tap_kind_t;
 
 #define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL / 2 DISCARD / 3 CANCEL */
@@ -328,9 +332,10 @@ enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SE
 /* 5B-2：新 tap 种类从 40 起追加（追加前最后一项 SOUND_PICK = 39），只增不重排——
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
-                   SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48,
+                   SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
+                   SLOOP_TAP_SEQ_KEYS == 50,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
-               "SLOOP_TAP_SEQ_BAR = 48（5D-1a）");
+               "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50（5D-1b）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -745,6 +750,20 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
  * LONG_PRESSED），再开始移动——长按起手的手势（5D-1a Task 3）。 */
 esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms);
 esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms);
+
+/* 调试注入（console `UI SCROLL x y`，5D-1b Task 4）：Sequencer 页的滚动容器滚到内容坐标 (x, y)
+ * （lv_obj_scroll_to，LVGL 钳位；鼓轨只横滚 ⇒ y 恒 0，合成轨卷帘两轴）。回显只有参数，落点由
+ * `TAP` 的卷帘命中回显 / 截屏证明。内部取 LVGL 锁。返回 ESP_OK / ESP_ERR_INVALID_STATE（UI 未启动或
+ * 诊断期静默）/ ESP_ERR_NOT_ALLOWED（当前页不是 SEQUENCER 或未建）/ ESP_ERR_TIMEOUT（LVGL 锁超时）。 */
+esp_err_t sloop_ui_test_scroll(int32_t x, int32_t y);
+
+/* 卷帘音符表的一条（start / len / 音高；与 sloop_ui 内部的 seq_note_t 同形）*/
+typedef struct { uint8_t start, len, pitch; } sloop_ui_note_t;
+#define SLOOP_UI_NOTE_MAX 256 /* 64 步 × 4 音 */
+/* 选中**合成轨**的音符表（console `SEQ NOTES`；5D-1b Task 4）：现读 view 步读口 + 页面绘制同一份纯解码
+ * （seq_notes_decode，len = 该轨 LEN）。返回表内条数，至多 cap 条拷进 out；鼓轨或步数据不可读 = −1。
+ * 不取 LVGL 锁（只读），可在 console 任务调用。 */
+int sloop_ui_seq_notes(sloop_ui_note_t *out, uint16_t cap);
 
 /* 输入任务栈余量（高水位，字节；未启动返回 0）：input 任务在自己的轮询循环里采样的
  * 历史最小值（R13）。它只在**物理按键**派发过深路径后才会下降——console 的 `KEY` 注入跑在

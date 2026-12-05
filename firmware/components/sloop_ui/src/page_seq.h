@@ -17,3 +17,5 @@ void page_seq_forget(void);
 /* 鼓 lane 短名（上游 drums.c 的 LANE_SHORT）：Sequencer 页 lane 名列 / 状态行提示与 TRANSPORT 页的 lane 标签同源。 */
 const char *sloop_ui_seq_lane_name(uint8_t lane);
 bool page_seq_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
+/* 诊断注入（console `UI SCROLL x y`；sloop_ui_test_scroll 持 LVGL 锁后调用）：滚动容器滚到 (x, y)。 */
+void page_seq_scroll_to(int32_t x, int32_t y);
