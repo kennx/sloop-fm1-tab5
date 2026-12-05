@@ -339,7 +339,7 @@ typedef enum {
  *  micro / fill**、其余字段整份覆盖后 sloop_core_write_step，成功 ⇒ seq_status = OK 并同拍重取窗口投影；
  *  诊断冻结 ⇒ FROZEN（越界先于冻结，与 TOGGLE_STEP 同序）。COMPANION：整批原样交给执行端（载荷指针不拆条），
  *  受理即 seq_status = OK。它以整步为底、不读本地快照，联动下 state_apply 把它交给执行端（不走 local_based）。
- *  以**本地引擎快照**为底做读-改-写的入口（旧 STEP / TRANSPORT 页与 STEP 页键盘，5D-1b 退役前）须走
+ *  以**本地引擎快照**为底做读-改-写的入口（TRANSPORT 页；旧 STEP 页及其键盘 5D-1b 已退役）须走
  *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备；联动下恒拒绝并把
  *  seq_status 写成 BLOCKED（= 没下发——上一次编辑留下的 OK 不得被当成这次的结果回显）。
  */
@@ -493,7 +493,7 @@ typedef struct {
     int16_t p[SLOOP_CORE_P_COUNT]; /* 选中轨参数投影（引擎真值，sync/参数命令回读） */
     int16_t g[SLOOP_CORE_G_COUNT]; /* 全局参数投影（上一次 sync 的 song.g[]） */
     uint8_t page;               /* 当前页（app_page_t） */
-    uint8_t focus_step;         /* STEP 页焦点列（0..window_len-1） */
+    uint8_t focus_step;         /* 焦点列 = 步窗列（0..window_len-1）；TRANSPORT 页读，Sequencer 页的选中步同步 */
     uint8_t focus_track;        /* 焦点轨（0..3） */
     uint8_t last_note;          /* 最近演奏音；0 = 还没弹过（note 0 不记忆） */
     uint8_t layer_held;         /* 层键位掩码（APP_LAYER_*，InputManager 写、UI 读） */
@@ -611,7 +611,7 @@ void state_init(void);
  * 没有执行端映射、被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下恒 true
  * （与旧行为一致：越界参数由各命令自行忽略）。cmd == NULL 回 false、不改任何状态。 */
 bool state_apply(const edit_cmd_t *cmd);
-/* 以本地引擎快照为底的读-改-写入口（5D-1a；旧 STEP / TRANSPORT 页与 STEP 页键盘的步编辑，5D-1b 退役前）：
+/* 以本地引擎快照为底的读-改-写入口（5D-1a；现存调用方 = TRANSPORT 页的步编辑，旧 STEP 页与其键盘 5D-1b 已退役）：
  * 这些页先读 state_get_copy 的本地步再改再写，联动下读到的是冻结的本地步——拿去下发就会用本地数据覆盖设备。
  * 所以联动模式下恒拒绝（与执行端无映射同一出口：edit_rejected 置位、本地不写、回 false）；音序命令另把
  * seq_status 写成 BLOCKED（被接管的命令才有「结果」：上一次编辑的 OK 不能留给这次回显），其余命令不动它；

@@ -66,7 +66,7 @@ void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out);
 
 /* ---- 步数据读口（5D-1a Task 1）----------------------------------------------------------------------------------------
- * 音序页按**绝对步号 0..63** 读（不用 sloop_state 的 16 列步窗；旧 STEP 页的窗口投影不受影响）。
+ * 音序页按**绝对步号 0..63** 读（不用 sloop_state 的 16 列步窗）。
  *  - LOCAL：本地引擎真值（合成轨 0..2 / 鼓轨 3，四轨都可读；诊断冻结期间读到全零 / 0 条锁）。
  *  - COMPANION：fm1_state 的步数据区——**只有设备选中轨**（= sloop_ui_selected_track()）有数据：
  *    其它轨一律回 false / 0；选轨后约 80–240 ms 的装载期内选中轨同样回 false（sloop_ui_steps_valid

@@ -28,8 +28,8 @@
  *  - UI：切页（UI <play|mixer|seq|step|transport|global|fx|analog|fm6|sound|sample|dsyn|fm6p|projects|presets|song|system|tools>，退役/未匹配页名回 `UI ERR page`）；CLICK <x> <y> 走 LVGL 真实点击路径；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
- *    无参打印当前窗口）；LANE [<0..15>] 读/写 STEP 页选中的鼓 lane（UI 局部态，
- *    P4-C Task 9；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>] 读/写
+ *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
+ *    5D-1b 起承接旧 STEP 页；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>] 读/写
  *    DSYN 页的 kit/lane（状态层 UI 局部态，与页面 chip 共用）与字段页（页面静态量，
  *    P4-D Task 9）；TOOL [<0..7>] 读/写 TRANSPORT 页的键盘工具焦点
  *    （P4-C Task 10；0 lvl/1 rat/2 mic/3 span/4 slide/5 rot/6 len/7 trans）；FORCEFAIL
@@ -2783,7 +2783,7 @@ static int ui_command(int argc, char **argv)
            "UI LPRESS <x> <y> [ms] | UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
-           "LANE: STEP 页选中的鼓 lane（0..15，UI 局部态）；无参打印当前值\n"
+           "LANE: Sequencer 页选中的鼓 lane（0..15，页内局部态）；无参打印当前值\n"
            "TOOL: TRANSPORT 页的键盘工具焦点（0 lvl / 1 rat / 2 mic / 3 span / 4 slide / 5 rot / "
            "6 len / 7 trans）；无参打印当前字段\n"
            "TAB/SUB: 与物理组签/子签点击同一路径（TAP 不路由页签；TAB 进上次子页，SUB 切当前组子签）\n"

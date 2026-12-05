@@ -31,10 +31,8 @@
  * （经 sloop_ui_file_*，同样只写状态层/页内局部态；SAVE/ERASE 只走触摸按钮与 console，
  * 避免与演奏键冲突——spec §4.5）。
  *
- * STEP 页路由（P4-C Task 9）：↑/↓ 走焦点环 T1,T2,T3,DRM L1..L16（sloop_ui_step_*，
- * lane 是 UI 局部态）；ENTER 切换聚焦步的选中 drum lane 位（CMD_DRUM_STEP_WRITE）。
- * 鼓轨不是只读行：触摸点 lane dot = 选中该 lane 并切换，点格内其它位置 = 切换当前
- * 选中 lane（与控件回调同一动作函数）。
+ * 旧 STEP 页的路由（P4-C Task 9 的焦点环 / ENTER / 选中 lane）已随页面在 5D-1b 退役；
+ * 鼓格的触摸编辑与键盘光标都在 Sequencer 页（page_seq.c）。
  *
  * TRANSPORT 页路由（P4-C Task 10）：←/→ 移动工具焦点字段（LVL,RAT,MIC,SPAN,SLIDE,
  * ROT,LEN,TRANS），↑/↓ 调焦点字段（LVL/RAT/MIC/SPAN ±1、SLIDE/ROT/LEN/TRANS 见
@@ -296,8 +294,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_PAGE_NEXT: {
         /* 只记目标页：切页在 30ms UI 定时器（LVGL 上下文）执行，输入路径不等锁。
-         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4 的 14 页顺序，5B-3 起：
-         * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→SONG→PROJECTS→
+         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4 的 14 页顺序，5D-1b 起：
+         * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→TRANSPORT→SONG→PROJECTS→
          * PRESETS→SYSTEM→DEVICE→PLAY，跳过未注册页）。
          * 「一拍一页」：目标页按**当前页**计算、邮箱只保留最后请求——同一 tick 内
          * 连按 N 次 tab 只前进一页（不是 N 页），多页跳转请用 console `UI`。 */
@@ -334,7 +332,7 @@ static void dispatch(const key_binding_t *b, bool down)
         }
         break;
     case ACT_FILE_LOAD:
-        /* enter：SYSTEM 页 = 焦点行 +1/切换；STEP 页 = 切换聚焦步的选中 drum lane 位；
+        /* enter：SYSTEM 页 = 焦点行 +1/切换；SEQUENCER 页 = 切换光标格的鼓 lane 位；
          * FILE 页 = LOAD 选中槽；TRANSPORT 页 = 焦点字段 +1（SLIDE 为切换）；
          * DEVICE 页 = 切换执行端模式（本页主动作，与 Sym+enter / 模式按钮同一动作函数）；
          * SONG 页 = LOAD 选中 section；MIXER 页 = EDIT（选中轨 + 进 SOUND）；
@@ -366,8 +364,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_FOCUS_TRACK:
         /* SYSTEM 页：↑/↓ 在八个设置行间移动焦点；参数页：↑/↓ 调整焦点槽的值
-         * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；STEP 页：焦点环
-         * T1,T2,T3,DRM L1..L16（鼓轨上逐 lane，ENTER 切位）；TRANSPORT 页：↑/↓
+         * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；SEQUENCER 页：选中鼓 lane
+         * （0..15 环绕，ENTER 切位）；TRANSPORT 页：↑/↓
          * 调焦点工具字段（与参数页同一「焦点 + 调值」模型）；SONG 页：↑/↓ 在
          * A–D section 卡间移动；MIXER 页：↑/↓ 选中轨电平 ±1（up=+1）；
          * SEQUENCER 页：↑/↓ 选中鼓 lane */
