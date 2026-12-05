@@ -8,8 +8,7 @@
 #   ② LOCAL 鼓格（真值 `SEQ DSTEP`）：表头 / lane 名 / 键盘 ←→↑↓ 环绕、点格、拖画（`UI DRAG … hold=450`）、力度四档、
 #      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
 #   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、
-#      coalesced +0；micro / fill 经 `SEQ APPLY` 立即下发；PLAY/STOP ⇒ `SYNC LIVE playing` 跟随（LIVE op 1）；旧 STEP 页 TAP 仍被拒
-#      （鼓格回显 `ERR blocked`）
+#      coalesced +0；micro / fill 经 `SEQ APPLY` 立即下发；PLAY/STOP ⇒ `SYNC LIVE playing` 跟随（LIVE op 1）
 #   ④ Store：点格只进草稿（不入队、FM-1 不变、`SYNC DRAFT` = 新值）⇒ SEND ⇒ 正好 64 条 ⇒ FM-1 == 草稿；
 #      Store→Live 对话框：模态（触摸 + 键盘：SEL 1 / 空格 / Sym+enter 被吞）、CANCEL（触摸 + 键盘）、DISCARD、SEND ALL
 #   ⑤ 拒绝：`SEQ APPLY STEPEDIT … SPAN`（执行端未映射）⇒ applied=0、不入队、Sound 提示行 `NOT AVAILABLE IN COMPANION`

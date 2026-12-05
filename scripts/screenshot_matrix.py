@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """screenshot_matrix.py — 全页面截屏矩阵 + 联系表（spec 2026-11-24 §A4）
 
-矩阵 = 15 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
+矩阵 = 14 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
 定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、3–5 个像素锚点
 （类别名 → 主题色，随 `STATE SNAP set_palette=` 选档，palette 4 = MONO = 当前观感）。
 
@@ -34,9 +34,7 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
                                               空行 0 与真实文字行 ≥415 都不命中，带取 inject.DEV_DASH_INK）
 类别: accent panel panel_hi panel_sel bg text text_dim error track0..track3
 
-播放态条目必须有能区分「播放中」与「停止」的锚点（静态家具不算）：STEP 页没有播放字样，
-用**播放头存在性**——page_step.c 给播放头所在列的格画 5px accent 框（停止时不画），取每个轨行
-顶边 4px 带内 accent 像素「播放 ≥ N / 停止 == 0」；TRANSPORT 的状态行在播放时是 UI_TEXT、
+播放态条目必须有能区分「播放中」与「停止」的锚点（静态家具不算）：TRANSPORT 的状态行在播放时是 UI_TEXT、
 停止时是 UI_TEXT_DIM（无工具结果时），取其 text 像素「播放 ≥ N / 停止 == 0」。
 
 幂等（可重复运行；**工作工程不写 flash，但不是「全程不写 flash」**）:
@@ -328,78 +326,6 @@ TOOLS_FILL = lambda i: (inject.TOOLS_CHIP[i][0] - 150, inject.TOOLS_CHIP[i][1] -
 TR_STATUS = (48, TABCAT + 264, 808, TABCAT + 264 + 40)   # TRANSPORT 状态行 label (48,264) 28pt
 
 
-def _step_focus_frame(ctx: dict):
-    """焦点格左描边（UI_TEXT 3px）；焦点步不在窗口内时不可见 ⇒ 不适用。
-    只用于停止态：播放头的 5px 框会盖过它（播放态见 `_step_playing_stable`）。"""
-    col = ctx["focus_step"] - ctx["window_start"]
-    if not 0 <= col < ctx["window_len"]:
-        return None
-    return (inject.STEP_GRID_X0 + col * inject.STEP_CELL_PITCH + 1,
-            inject.STEP_GRID_Y0 + ctx["focus_track"] * inject.STEP_ROW_PITCH + 52, "text", 10)
-
-
-def _step_playing_stable(ctx: dict) -> list:
-    """播放态只取播放头扫不到的区域（网格之外）：顶栏（焦点轨色）、行标签 T1（轨色）、
-    网格下方的列号与底部提示（UI_TEXT_DIM）。网格内的格/格框不取——焦点格描边是 3px，
-    播放头落到该列时 5px accent 框盖过它（page_step.c），而播放头位置随焦点轨的
-    LEN/DIV 与截屏时刻变化，len=64 的工程下起播后约 1s 都停在列 0。"""
-    g = inject.STEP_GRID_Y0
-    return [(24, TABCAT + 14, 560, TABCAT + 14 + 30, f"track{ctx['focus_track']}", 300),
-            (24, g + 42 - 4, inject.STEP_GRID_X0 - 4, g + 42 + 26, "track0", 20),
-            (inject.STEP_GRID_X0 + 24, TABCAT + 568 - 2, inject.STEP_GRID_X0 + 64,
-             TABCAT + 568 + 22, "text_dim", 6),
-            (24, TABCAT + 590 + 20, 900, TABCAT + 590 + 44, "text_dim", 600)]
-
-
-def _step_ph_header(ctx: dict):
-    return _step_playing_stable(ctx)[0]
-
-
-def _step_ph_row_label(ctx: dict):
-    return _step_playing_stable(ctx)[1]
-
-
-def _step_ph_colnum(ctx: dict):
-    return _step_playing_stable(ctx)[2]
-
-
-def _step_ph_hint(ctx: dict):
-    return _step_playing_stable(ctx)[3]
-
-
-def _step_status_row(ctx: dict):
-    """STEP 右上状态行文本 = 焦点轨色。"""
-    return (*inject.NAV_STATUS_BOX, f"track{ctx['focus_track']}", 30)
-
-
-# 播放头存在性（STEP 页没有播放字样，这是播放态唯一的「状态」证据）。page_step.c：播放时给
-# 每个轨行里 step_pos 所在列的格换 5px UI_ACCENT 边框（格矩形内、圆角 10），停止时不画
-# （playhead = -1）。取**每个轨行顶边 4px 带、整行网格宽**：有播放头 ⇒ 带内 accent 像素
-# ≈ 4 行 × 56px = 224（设备帧实测）；停止 ⇒ 0（四轮矩阵的 step-default.png 逐行都是 0）。
-#   - 只取顶边 4px（不是 5px）：格内标记字形自 TOP_Y = 4 起，第 5 行起可能是 accent 色的
-#     「A」（accent 标记）；
-#   - 不取轨 2：MONO 的 accent 与 track2 同色（theme_derive.h），轨 2 亮格的底色会冒充
-#     播放头；轨 0/1/3 的空格/亮格底色（panel_hi、蓝、绿）都离 accent 很远；
-#   - 焦点格描边是 UI_TEXT 3px（白），不在 accent 容差内，停止帧不会误中。
-PLAYHEAD_BAND_H = 4
-STEP_COLS = 16                  # 矩阵归一 UI WINDOW 0 16 ⇒ 网格满 16 列（带取整行宽，与播放头列无关）
-PLAYHEAD_ROWS = (0, 1, 3)
-PLAYHEAD_MIN_PX = 100            # 一个播放头格 ≈224；取不到一半，容忍位扩展/抗锯齿差异
-
-
-def _step_playhead_band(r: int) -> tuple:
-    """轨行 r 的顶边带（绝对坐标）：inject.STEP_GRID_Y0 已含页签条。"""
-    y = inject.STEP_GRID_Y0 + r * inject.STEP_ROW_PITCH
-    return (inject.STEP_GRID_X0, y,
-            inject.STEP_GRID_X0 + (STEP_COLS - 1) * inject.STEP_CELL_PITCH + inject.STEP_CELL_W,
-            y + PLAYHEAD_BAND_H)
-
-
-def _step_playhead(r: int, sense: str):
-    return ClassCount(_step_playhead_band(r), "accent", sense,
-                      PLAYHEAD_MIN_PX if sense == PRESENT else 1)
-
-
 def _transport_status_text(sense: str):
     """TRANSPORT 状态行：播放中 = UI_TEXT；停止且无工具结果 = UI_TEXT_DIM（page_transport.c）。
     有工具动作/结果时停止态也是 UI_TEXT——矩阵的 default 条目不发工具动作。"""
@@ -495,12 +421,6 @@ MATRIX = [
         (64 + 6, TABCAT + 68 + 8, "panel"),
         (64 + 4 * 64 + 6, TABCAT + 68 + 8, "panel_hi"),
         (480, TABCAT + 68 + 26 + 34 + 48, 880, TABCAT + 68 + 26 + 34 + 48 + 44, "text_dim", 60, 16)]),
-    E("step", "default", ["@track0", _page_cmd("step")],
-      [_step_focus_frame, _step_status_row] + [_step_playhead(r, ABSENT) for r in PLAYHEAD_ROWS]),
-    E("step", "playing", ["@track0", _page_cmd("step"), "@play", _page_cmd("step"), "@playing"],
-      [_step_playhead(r, PRESENT) for r in PLAYHEAD_ROWS]
-      + [_step_ph_header, _step_ph_row_label, _step_ph_colnum, _step_ph_hint, _step_status_row],
-      post=("@stop",)),
     E("transport", "default", [_page_cmd("transport")], [
         (inject.TRANSPORT_PLAY[0], inject.TRANSPORT_PLAY[1], "track1"),
         (inject.TRANSPORT_STOP[0], inject.TRANSPORT_STOP[1], "track3"), (*TR_STATUS, "text_dim", 30),
@@ -1476,7 +1396,7 @@ def _check_matrix() -> None:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
             assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
-    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 15 页"
+    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 14 页"
     for page in PAGES:
         if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
             assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
@@ -1485,7 +1405,7 @@ def _check_matrix() -> None:
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
-    assert len(MATRIX) == 30, (f"5D-1a Task 5 起 30 条目（5B-3 的 28 + seq 2）：{len(MATRIX)}")
+    assert len(MATRIX) == 28, (f"5D-1b 旧 STEP 页退役后 28 条目（5D-1a 的 30 − step 2）：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1496,7 +1416,7 @@ def _check_matrix() -> None:
                 "device 条目的第一项必须是链路条件宏（先于切页）"
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
-                | {("step", "playing"), ("transport", "playing"), ("tools", "armed"), ("seq", "drum")}
+                | {("transport", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
     assert required <= have, f"MATRIX 缺少派单要求的状态：{sorted(required - have)}"
@@ -1589,43 +1509,9 @@ def _check_state_contrast() -> None:
             assert any(b(SAMPLE_CTX) == box and b.cls == cls for b in absent), \
                 f"{page}: PRESENT {box} {cls} 在 default 条目里没有同框同类的 ABSENT 对照"
             n_pairs += 1
-    assert n_pairs >= 2, "状态对照不足（STEP 播放头 + TRANSPORT 状态行至少各一组）"
-    # STEP：轨 2 不取——MONO 的 accent 与 track2 同色，轨 2 亮格底色会冒充播放头
-    assert 2 not in PLAYHEAD_ROWS and PLAYHEAD_ROWS == (0, 1, 3)
-    assert theme_pixels(4)["accent"] == theme_pixels(4)["track2"], "前提变了：accent ≠ track2 时可重评轨 2"
-    assert theme_pixels(4)["accent"] != theme_pixels(4)["text"], "焦点格描边（UI_TEXT）不得落在 accent 容差内"
-    assert max(abs(a - b) for a, b in zip(theme_pixels(4)["accent"], theme_pixels(4)["text"])) > TOL
-
-    from PIL import Image, ImageDraw
+    assert n_pairs >= 1, "状态对照不足（TRANSPORT 状态行至少一组）"
     px = theme_pixels(4)
-    x0, y0, pitch, rp, cw, ch = (inject.STEP_GRID_X0, inject.STEP_GRID_Y0, inject.STEP_CELL_PITCH,
-                                 inject.STEP_ROW_PITCH, inject.STEP_CELL_W, inject.STEP_CELL_H)
-    # 合成帧 1：停止态，轨 2 有亮格（底色 = accent 色）、轨 0 的焦点格 3px 白描边、格内有 accent「A」标记
-    img = Image.new("RGB", (W, H), px["bg"])
-    d = ImageDraw.Draw(img)
-    for r in range(4):
-        for c in range(STEP_COLS):
-            cell = (x0 + c * pitch, y0 + r * rp, x0 + c * pitch + cw - 1, y0 + r * rp + ch - 1)
-            on = (r == 2 and c in (2, 3)) or (r == 1 and c == 5)
-            d.rounded_rectangle(cell, 10, fill=px["track2"] if on and r == 2 else
-                                (px["track1"] if on else px["panel_hi"]))
-    d.rounded_rectangle((x0 + 5 * pitch, y0 + 4, x0 + 5 * pitch + cw - 1, y0 + 3 + 12), 2, fill=px["accent"])  # 标记
-    d.rounded_rectangle((x0 + 5 * pitch, y0, x0 + 5 * pitch + cw - 1, y0 + ch - 1), 10,
-                        outline=px["text"], width=3)                                              # 焦点描边
-    for r in PLAYHEAD_ROWS:
-        ok, msg = check_anchor(img, _step_playhead(r, ABSENT), px, SAMPLE_CTX)
-        assert ok is True, f"合成停止帧：轨 {r} 顶边带应无播放头像素：{msg}"
-        ok, _ = check_anchor(img, _step_playhead(r, PRESENT), px, SAMPLE_CTX)
-        assert ok is False, f"合成停止帧：轨 {r} 不应判为播放中"
-    # 合成帧 2：播放中——轨 0 的播放头在列 0、其余轨在列 5（与设备帧同形）
-    for r, c in ((0, 0), (1, 5), (2, 5), (3, 5)):
-        d.rounded_rectangle((x0 + c * pitch, y0 + r * rp, x0 + c * pitch + cw - 1, y0 + r * rp + ch - 1),
-                            10, outline=px["accent"], width=5)
-    for r in PLAYHEAD_ROWS:
-        ok, msg = check_anchor(img, _step_playhead(r, PRESENT), px, SAMPLE_CTX)
-        assert ok is True, f"合成播放帧：轨 {r} 顶边带应命中播放头：{msg}"
-        ok, _ = check_anchor(img, _step_playhead(r, ABSENT), px, SAMPLE_CTX)
-        assert ok is False, f"合成播放帧：轨 {r} 不应判为停止"
+    from PIL import Image, ImageDraw
     # TRANSPORT 状态行：播放 = text，停止且无工具结果 = text_dim
     img = Image.new("RGB", (W, H), px["bg"])
     d = ImageDraw.Draw(img)
@@ -1635,24 +1521,7 @@ def _check_state_contrast() -> None:
     d.rectangle((TR_STATUS[0], TR_STATUS[1], TR_STATUS[0] + 300, TR_STATUS[1] + 30), fill=px["text"])
     ok, msg = check_anchor(img, _transport_status_text(PRESENT), px, SAMPLE_CTX)
     assert ok is True, f"播放的状态行（text）应命中：{msg}"
-    # 已晋升的设备帧（若在工作树里）：用真实帧复判两组对照——这是离线复判，不是设备运行
-    base = Path(__file__).resolve().parent.parent / "docs/dev/verify/4-pf-2026-11-24"
-    replayed = 0
-    for sub in sorted(base.glob("task-*-matrix*/step-*.png")):
-        name = sub.name
-        state = "default" if name == "step-default.png" else "playing" if name == "step-playing.png" else None
-        if state is None:
-            continue
-        im = Image.open(sub).convert("RGB")
-        sense = PRESENT if state == "playing" else ABSENT
-        other = ABSENT if sense == PRESENT else PRESENT
-        for r in PLAYHEAD_ROWS:
-            ok, msg = check_anchor(im, _step_playhead(r, sense), px, SAMPLE_CTX)
-            assert ok is True, f"设备帧复判失败 {sub.relative_to(base)} 轨 {r}：{msg}"
-            ok, msg = check_anchor(im, _step_playhead(r, other), px, SAMPLE_CTX)
-            assert ok is False, f"设备帧复判无判别力 {sub.relative_to(base)} 轨 {r}（反向也命中）：{msg}"
-        replayed += 1
-    print(f"  [selftest] 状态对照 {n_pairs} 组；设备帧离线复判 step-*.png × {replayed}（正向命中 + 反向不命中）")
+    print(f"  [selftest] 状态对照 {n_pairs} 组")
 
 
 def _placeholder(entry: dict, path: Path) -> None:

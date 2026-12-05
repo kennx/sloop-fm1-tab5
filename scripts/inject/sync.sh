@@ -11,8 +11,9 @@
 #   ③ 乐观更新：`SYNC HOLD on` 扣住队列 ⇒ 拖动后 SYNC SNAP 立即显示新值而 FM1 GET 仍旧值 ⇒ HOLD off ⇒ 到达
 #   ④ 选择器换引擎 / 预置 ⇒ FM1 EVENTS reload 递增、SYNC SNAP 跟随（RELOAD push + loads）
 #   ⑤ 合并：HOLD 下 5 条同参数编辑（`PARAM GLOBAL 1` G_SWING——fm1_ctrl 只对瞬时 SET 合并，TRACK_PARAM 保序）⇒ coalesced ≥ 1、队列只剩合并后一条、FM-1 终值 == 最后一次编辑
-#   ⑥ 拒绝：STEP 格 TAP（CMD_TOGGLE_STEP，联动下无映射）⇒ Tab5 ENG SNAP / ENG STEP / LIVEHASH 不变、不入队、FM-1
-#      四轨不变；Sound 页提示行 `NOT AVAILABLE IN COMPANION`（UI_ERROR）
+#   ⑥ 拒绝：TOOLS 页 INIT SOUND 两段式确认后的执行（CMD_TOOLS，联动下无执行端映射；5D-1b 旧 STEP 页
+#      退役后接替原「STEP 格 TAP」不变量）⇒ Tab5 ENG SNAP / LIVEHASH 不变、不入队、FM-1 四轨不变；
+#      Sound 页提示行 `NOT AVAILABLE IN COMPANION`（UI_ERROR = edit_rejected）
 #   ⑦ **[操作员]** FM-1 拧旋钮 ⇒ FM1 EVENTS changed ≥ 1 + SYNC SNAP PUSH last 与 FM1 GET 一致（轮询 60s）；拔线 ⇒
 #      SYNC SNAP stale=1、模式保持、队列清空（dropped_on_disconnect 计入被扣住的待发项）、Device 页
 #      `FM-1 NOT CONNECTED`（UI_ERROR）、断线期间编辑被拒（轮询 60s）；重插 ⇒ valid=1 重载、新编辑到达（轮询 120s）。

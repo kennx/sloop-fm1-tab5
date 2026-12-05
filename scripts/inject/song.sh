@@ -2,7 +2,7 @@
 # song.sh — SONG 编排页注入（P4-C Task 11）：SONG 独立组 / A–D section 卡 /
 # 16 项顺序 / bars·loop 配置（全部经 CMD_SONG_SET）/ SONG·CHAIN·REC·STORE·ERASE·
 # LOAD·JUMP 控件、空 scene 的可见拒绝、project erase 后歌曲项消失、SONG REC 的
-# NO SONG、SONG↔PLAY 与 SEQ↔SONG 的池往返、FILE→STEP 过渡峰值。
+# NO SONG、SONG↔PLAY 与 SEQ↔SONG 的池往返、FILE→TRANSPORT 过渡峰值（旧 STEP 页 5D-1b 退役）。
 # 用法: bash scripts/inject/song.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
 #
 # 断言与截屏都在 scripts/inject/inject.py 的 run_song 里；本脚本只是入口。

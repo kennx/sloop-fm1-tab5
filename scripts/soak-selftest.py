@@ -272,9 +272,9 @@ def test_tables() -> None:
     check(len(fw_groups) == 9 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
           "九组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
     check(soak_groups == fw, "组成员与页 id 逐一一致（ui_nav.h UI_GROUP_LIST = GROUP_PAGES）")
-    retired = {4, 5, 7, 15, 16, 17}
-    check(len(soak.PAGES) == 15 and set(soak.PAGES.values()) == set(flat_fw) == set(range(21)) - retired,
-          "15 页：PAGES 的 id 集合 = 组表平铺 = 0..20 去掉空位 7 与退役页 4/5/15/16/17（5B-3 追加 DEVICE=19、5D-1a 追加 SEQ=20）")
+    retired = {4, 5, 7, 15, 16, 17, 2}
+    check(len(soak.PAGES) == 14 and set(soak.PAGES.values()) == set(flat_fw) == set(range(21)) - retired,
+          "14 页：PAGES 的 id 集合 = 组表平铺 = 0..20 去掉空位 7 与退役页 4/5/15/16/17/2（5B-3 追加 DEVICE=19、5D-1a 追加 SEQ=20、5D-1b 退役 STEP=2）")
     check([pid for pid, _ in soak.NAV_ORDER] == flat_fw,
           "NAV_ORDER 的页 id 序列 = 组表平铺（TAB 扁平轮转顺序）")
     check({name: pid for pid, name in soak.NAV_ORDER} == soak.PAGES,
