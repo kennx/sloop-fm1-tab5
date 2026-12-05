@@ -15249,7 +15249,7 @@ def run_seq(s: Session) -> None:
         ui_stepdlg(s, "lock_pick", s10, "⑩a UI STEPDLG = lock_pick")
         img = s.capture("stepdlg-lockpick")
         s.probe(img, "⑩a 锁选择器：标题行右侧的说明是面板底", SD_PICK_X0 + 600, SD_PICK_Y0 + SEQ_TAB_Y + 20, C_PANEL)
-        s.probe(img, "⑩a 锁选择器：第一条（LVL）是次级按钮底", SD_PICK_X0 + 24, SD_PICK_Y0 + SEQ_TAB_Y + 60, C_PANEL_HI)
+        s.probe(img, "⑩a 锁选择器：第一条（LVL）是次级按钮底", SD_PICK_X0 + 24, SD_PICK_Y0 + SEQ_TAB_Y + 56, C_PANEL_HI)
         s.probe(img, "⑩a 锁选择器开着：合成卡片被盖住（A 行 ACCENT 原位是选择器的面板底）",
                 sd_rect_xy(SD_ACCENT)[0] - 40, sd_rect_xy(SD_ACCENT)[1], C_PANEL)
         s.cmd("PARAM 1")
@@ -15270,14 +15270,15 @@ def run_seq(s: Session) -> None:
         sd_tap(s, sd_key_xy(60), rf"note step={s10 + 1} note=60 op=add", "⑩a 屏上钢琴 C4（TIE 步）⇒ 加音", f"STEP {s10 + 1} C4 ADD")
         notes_expect(r"n=1 \(4,1,60\)", "⑩a SEQ NOTES == {60}（TIE 步成了起音步）")
         img = s.capture("stepdlg-synth")
-        s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（左上内缩，避开字）",
-                sd_rect_xy(SD_ACCENT)[0] - 40, sd_rect_xy(SD_ACCENT)[1] - 12, C_YELLOW)
-        s.probe(img, "⑩a 步对话框：C4 键有音 = 轨色（轨 0 蓝）", sd_key_xy(60)[0] - 42, sd_key_xy(60)[1] - 18, C_BLUE)
-        s.probe(img, "⑩a 步对话框：C#4 键无音 = 黑键底", sd_key_xy(61)[0] - 42, sd_key_xy(61)[1] - 18, C_BG)
+        s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（上沿内 4px，避开圆角与字）",
+                SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 4, C_YELLOW)
+        s.probe(img, "⑩a 步对话框：C4 键有音 = 轨色（轨 0 蓝）", sd_key_xy(60)[0] - 40, sd_key_xy(60)[1] - 16, C_BLUE)
+        s.probe(img, "⑩a 步对话框：C#4 键无音 = 黑键底", sd_key_xy(61)[0] - 40, sd_key_xy(61)[1] - 16, C_BG)
         s.probe(img, "⑩a 步对话框：卡片是面板底（标题右侧空白）", SEQ_SD_X0 + 400, SEQ_SD_Y0 + 20, C_PANEL)
-        # 锁的 × ⇒ 删锁
-        s.probe(img, "⑩a 步对话框：锁行的 × 是次级按钮底", sd_lock_del_xy(0)[0] - 14, sd_lock_del_xy(0)[1] - 6, C_PANEL_HI)
-        sd_tap(s, sd_lock_del_xy(0), rf"lock del step={s10 + 1} param=1 value={atk}", "⑩a × ⇒ 删锁", "UNLOCKED")
+        # 锁的 × ⇒ 删锁（行 = 该步的锁按参数 id 升序后的位置；入口若在步 5 还有别的锁，ATK 不一定是第 0 行）
+        row10 = sorted(b for a, b, _ in locks10 + [(s10, 1, atk)] if a == s10).index(1)
+        s.probe(img, "⑩a 步对话框：锁行的 × 是次级按钮底", sd_lock_del_xy(row10)[0] - 12, sd_lock_del_xy(row10)[1] - 4, C_PANEL_HI)
+        sd_tap(s, sd_lock_del_xy(row10), rf"lock del step={s10 + 1} param=1 value={atk}", "⑩a × ⇒ 删锁", "UNLOCKED")
         cnt, lk = seq_locks(s, SEQ_TRACK)
         (s.ok if cnt == n_lock and (s10, 1, atk) not in lk else s.fail)("⑩a SEQ LOCK LIST 回到入口条数")
         # 键盘：←/→ 步进（光标跟随）、空格被吞、esc 关闭
@@ -15308,14 +15309,14 @@ def run_seq(s: Session) -> None:
         key(s, 0x42, "down", f"STEP {s10 + 1} C3 ADD", "⑩a 实体琴键 z（C3）⇒ 步 5 加音")
         key(s, 0x42, "up", None, "⑩a 实体琴键 z 松开（空操作）")
         (s.ok if last_note(s) == ln0 else s.fail)(f"⑩a 琴键没有发 NOTE_ON（last_note 仍 {ln0}）")
-        notes_expect(r"n=3 \(4,1,48\) \(4,1,60\) \(4,1,64\)", "⑩a SEQ NOTES == {C3, C4, E4}")
+        notes_expect(r"n=3 \(4,1,60\) \(4,1,64\) \(4,1,48\)", "⑩a SEQ NOTES == {C4, E4, C3}（槽位序：旧槽在前、新音追加）")
         key(s, KEY_OCT_UP, "down", None, "⑩a 八度 +1")
         key(s, KEY_OCT_UP, "up", None, "⑩a 八度键松开")
         key(s, 0x42, "down", f"STEP {s10 + 1} C4 DEL", "⑩a 八度 +1 下实体琴键 z（C4）⇒ 删音")
         key(s, 0x42, "up", None, "⑩a 实体琴键 z 松开")
         key(s, KEY_OCT_DOWN, "down", None, "⑩a 八度 −1（回 0）")
         key(s, KEY_OCT_DOWN, "up", None, "⑩a 八度键松开")
-        notes_expect(r"n=2 \(4,1,48\) \(4,1,64\)", "⑩a SEQ NOTES == {C3, E4}")
+        notes_expect(r"n=2 \(4,1,64\) \(4,1,48\)", "⑩a SEQ NOTES == {E4, C3}")
         s.cmd("UI STEPDLG close")
         s.expect(r"^UI STEPDLG closed", "⑩a UI STEPDLG close")
         # 鼓轨：第二行只有 `STEP n`；鼓步对话框 ON / LVL / RAT（未开 lane 的 LVL = 禁用态）
@@ -15348,11 +15349,12 @@ def run_seq(s: Session) -> None:
         d = seq_dstep(s, s10)
         (s.ok if d["on"] == 1 else s.fail)("⑩a 禁用态的 LVL 不开 lane（SEQ DSTEP on 仍 0x0001）")
         img = s.capture("stepdlg-drum")
-        s.probe(img, "⑩a 鼓步对话框：KICK 行的 ON 选中 = 强调色", sd_drum_xy("on", SEQ_KICK)[0] - 26, sd_drum_xy("on", SEQ_KICK)[1] - 6,
-                C_YELLOW)
-        s.probe(img, "⑩a 鼓步对话框：KICK 行的 SOFT 选中 = 强调色", sd_drum_xy("lvl", SEQ_KICK, 2)[0] - 38,
-                sd_drum_xy("lvl", SEQ_KICK, 2)[1] - 6, C_YELLOW)
-        s.probe(img, "⑩a 鼓步对话框：第 16 行（BELL）在卡片内、行名是次级字", SEQ_SD_X0 + 30, SEQ_SD_Y0 + 40 + 15 * 26 + 12, C_TEXT_DIM)
+        s.probe(img, "⑩a 鼓步对话框：KICK 行的 ON 选中 = 强调色（上沿内 4px）", sd_drum_xy("on", SEQ_KICK)[0],
+                sd_drum_xy("on", SEQ_KICK)[1] - 8, C_YELLOW)
+        s.probe(img, "⑩a 鼓步对话框：KICK 行的 SOFT 选中 = 强调色（上沿内 4px）", sd_drum_xy("lvl", SEQ_KICK, 2)[0],
+                sd_drum_xy("lvl", SEQ_KICK, 2)[1] - 8, C_YELLOW)
+        s.probe(img, "⑩a 鼓步对话框：第 16 行（BELL）在卡片内——ON 芯片未选中的次级按钮底", sd_drum_xy("on", 15)[0],
+                sd_drum_xy("on", 15)[1] - 8, C_PANEL_HI)
         sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit=0 mask=0x0000", "⑩a KICK ON ⇒ 关",
                f"STEP {s10 + 1} KICK OFF")
         (s.ok if seq_dstep(s, s10)["on"] == 0 else s.fail)("⑩a SEQ DSTEP：KICK 关")
@@ -15361,8 +15363,9 @@ def run_seq(s: Session) -> None:
         t0_locked = bool([x for x in cap["dump"][0]["steps"] if x["flags"] & ~3])
         s.cmd("SYNC MODE companion")
         s.expect(r"^SYNC MODE mode=companion", "⑩b 换 COMPANION")
-        time.sleep(UI_TICK_S * 4)
-        ui_stepdlg(s, "closed", s10, "⑩b 换执行端 ⇒ 打开着的鼓步对话框关闭")
+        got = sync_wait(lambda: (s.cmd("UI STEPDLG"), s.last)[1], lambda t: re.search(r"^UI STEPDLG closed ", t, re.M) is not None, 3.0)
+        (s.ok if re.search(r"^UI STEPDLG closed ", got, re.M) else s.fail)(
+            f"⑩b 换执行端 ⇒ 打开着的鼓步对话框关闭（{got.strip().splitlines()[-2] if got.strip() else got!r}）")
         if sync_live(s)["sel"] != 0:
             sync_device_select(s, 0)
         seq_wait_steps(s, 0, "⑩b")
@@ -15436,7 +15439,8 @@ def run_seq(s: Session) -> None:
             (s.ok if (s10, 1, atk) in lk and len(lk) == len(locks0) + 1 else s.fail)(f"⑩b SYNC LOCKS 多了（步 5, P_ATK, {atk}）")
             d0 = fm1_stepdump(s, 0)
             (s.ok if (s10, 1, atk) in [tuple(x) for x in d0["locks"]] else s.fail)("⑩b FM-1 直读：锁表里有这条锁")
-            sd_tap(s, sd_lock_del_xy(0), rf"lock del step={s10 + 1} param=1 value={atk}", "⑩b × ⇒ 删锁", "UNLOCKED")
+            row = sorted(b for a, b, _ in lk if a == s10).index(1)  # 该步的锁按参数 id 升序后的行
+            sd_tap(s, sd_lock_del_xy(row), rf"lock del step={s10 + 1} param=1 value={atk}", "⑩b × ⇒ 删锁", "UNLOCKED")
             settled10("⑩b")
             lk = sync_lock_list(s)
             (s.ok if sorted(lk) == sorted(locks0) else s.fail)("⑩b SYNC LOCKS 回到加锁前")
@@ -15446,8 +15450,10 @@ def run_seq(s: Session) -> None:
             added = []
             j = 0
             while len(lk) + len(added) < SEQ_LOCK_MAX and j < 64:
-                key_ = (24 + j // 17, j % 17)
+                key_ = (j % 16, 3 + j // 16)  # 步 0..15（T0 LEN 内）× 参数 3..；避开正在编辑的步 5
                 j += 1
+                if key_[0] == s10:
+                    continue
                 if key_ in have:
                     continue
                 seq_apply(s, f"LOCK 0 {key_[0]} {key_[1]} 7", f"⑩b 预置锁表（步 {key_[0] + 1} 参数 {key_[1]}）")

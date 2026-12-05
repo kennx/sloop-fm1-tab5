@@ -405,8 +405,9 @@ MATRIX = [
     # SEQ（5D-1a Task 2 骨架；5D-1b Task 4 起）：default = 选轨 0（合成轨）⇒ 钢琴卷帘（行高 / 滚量随轨内音符
     # 变，不取音符条与键列音名作锚点——那些由 seq 场景 ⓪b 的受控种子覆盖）。锚点几何与 page_seq.c 的宏同源
     # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
-    # （accent）、CLEAR 芯片内角（panel_hi）、-12 禁用态（bg）、步号表头两组的交替底（panel / panel_hi）、
-    # 粘性键列角格（panel）、第二行工具行底（panel）。
+    # （accent）、CLEAR 芯片内角（panel_hi）、-12 启用态（panel_hi；合成轨的卷帘移调，Task 8 起按现状）、
+    # 步号表头两组的交替底（panel / panel_hi）、粘性键列角格（panel）、第二行工具行底（panel，x=640 在 `STEP n`
+    # 按钮 512..608 之外；鼓轨第二行也只有这一个按钮，seq drum 的锚点不落在它上）。
     # seq drum（Task 5，LOCAL）：选中鼓轨、步 1 KICK = HARD（轨色不透明）、步 2 SNARE / 步 3 HAT 亮（SOFT，不取锚点：
     # 透明度混色不在主题色表里）、空格 = 组交替底、光标在步 3 ⇒ 表头选中底（panel_sel）、lane 名列灰字。
     E("seq", "drum", ["@seq_drum"], [
@@ -418,7 +419,7 @@ MATRIX = [
     E("seq", "default", ["@track0", _page_cmd("seq")], [
         (368 + 10, TABCAT + 18 + 8, "accent"),
         (368 + 88 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),
-        (368 + 88 + 8 + 96 + 8 + 72 + 8 + 10, TABCAT + 18 + 8, "bg"),
+        (368 + 88 + 8 + 96 + 8 + 72 + 8 + 10, TABCAT + 18 + 8, "panel_hi"),   # -12：合成轨的卷帘移调，5D-1b 起启用
         (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
         (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
