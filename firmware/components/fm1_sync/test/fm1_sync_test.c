@@ -841,6 +841,21 @@ static void case_xlate_sections(void)
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_ERASE, .a = 1}, &s, r, 8) == 0); /* 拒绝：协议无擦除 */
 }
 
+static void case_chain_commit_playback_gate(void)
+{
+    fm1_state_t s = snap();
+
+    s.live.flags = 0;
+    CHECK(!fm1_sync_chain_commit_allowed(&s));
+    s.live.flags = EDP_LIVE_F_PLAYING;
+    CHECK(fm1_sync_chain_commit_allowed(&s));
+    s.live.flags |= EDP_LIVE_F_SONG_PLAYS;
+    CHECK(!fm1_sync_chain_commit_allowed(&s));
+    s.live.flags = EDP_LIVE_F_SONG_PLAYS;
+    CHECK(!fm1_sync_chain_commit_allowed(&s));
+    CHECK(!fm1_sync_chain_commit_allowed(NULL));
+}
+
 static void case_xlate_chain(void)
 {
     fm1_state_t s = snap();
@@ -1804,6 +1819,7 @@ int main(void)
     run("整步写：每条一条 TRACK_STEP 写请求、载荷逐字段、flags & 3、非法整批拒", case_step_write_requests);
     run("执行端模型：整步写 Now 整组入队保序 + 乐观 / 整组被拒不写 / Late 只进草稿", case_executor_model_step_write);
     run("映射：section LOAD / REQUEST = SAVE 键 1..4、STORE = 键 5..8（按下 + 松开）、ERASE 拒绝", case_xlate_sections);
+    run("chain commit 只在 loop 走带中受理（与 LOCAL 同条件）", case_chain_commit_playback_gate);
     run("映射：chain = LIVE op 9（n + n 个 section 载荷）、n = 0 不出请求", case_xlate_chain);
     run("映射：CHAIN_BEGIN 本地态、无链时 CANCEL / COMMIT n=0 静默、SONG_MODE 同模式静默受理", case_xlate_silent);
     run("映射：有链时 CHAIN_CANCEL / COMMIT n=0 = 一条 LIVE op 9 [9, 0]（停链，NO_RETRY）", case_xlate_chain_stop);

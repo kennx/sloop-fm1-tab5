@@ -38,6 +38,8 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
  * LIVE op 9 [9, 0] 停链（控制器裁决，覆盖「n = 0 ⇒ 无请求」）；CMD_SONG_MODE 的请求模式 = 设备现行模式（LIVE 状态位 2）
  * ⇒ 无操作——键 13 是翻转键，发出去反而切错。 */
 bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap);
+/* CHAIN_COMMIT 的走带前提与 LOCAL 相同：loop 正在播放且 SONG 未在播放；否则执行端拒绝，不得把设备忽略的 op 9 当成功。 */
+bool fm1_sync_chain_commit_allowed(const fm1_state_t *snap);
 /* CMD_SEQ_SEND 的 a → 执行端动作（纯判定，main.c 的 exec_send_cmd 据此分派）：0..3 单轨发送、APP_STATE_SEQ_SEND_ALL
  * （0xFF）全部、APP_STATE_SEQ_DISCARD | 轨 丢弃单轨；其余 ⇒ INVALID。track 可空；非单轨 / 丢弃时不动。 */
 typedef enum { FM1_SYNC_SEND_INVALID = 0, FM1_SYNC_SEND_TRACK, FM1_SYNC_SEND_ALL, FM1_SYNC_SEND_DISCARD } fm1_sync_send_t;

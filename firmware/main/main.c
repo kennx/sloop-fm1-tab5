@@ -341,6 +341,8 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (cmd->type == CMD_SEQ_SEND) return exec_send_cmd(cmd->a);
     if (fm1_sync_is_step_cmd(cmd->type)) return exec_step_edit(cmd);
     if (cmd->type == CMD_PATTERN && cmd->b == SEQ_PATTERN_CLEAR) return exec_pattern_clear(cmd);
+    /* CHAIN_COMMIT 与 LOCAL 同一条走带前提：停止 / SONG 播放中拒绝；不能让设备忽略的 op 9 变成页面的假成功。 */
+    if (cmd->type == CMD_CHAIN_COMMIT && !fm1_sync_chain_commit_allowed(&s_exec_snap)) return false;
     /* 本地态 / 无操作（CHAIN_BEGIN、设备没有链时 CANCEL 与 n = 0 的 COMMIT、与设备现行模式相同的 SONG_MODE）：不发请求、
      * 即受理；有链时 CANCEL / n = 0 的 COMMIT 由下面的 xlate 发一条 op 9 [9, 0] 停链 */
     if (fm1_sync_accepted_silent(cmd, &s_exec_snap)) return true;

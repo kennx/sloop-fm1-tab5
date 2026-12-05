@@ -238,6 +238,12 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
     }
 }
 
+bool fm1_sync_chain_commit_allowed(const fm1_state_t *snap)
+{
+    return snap != NULL && (snap->live.flags & EDP_LIVE_F_PLAYING) != 0u &&
+           (snap->live.flags & EDP_LIVE_F_SONG_PLAYS) == 0u;
+}
+
 bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap)
 {
     if (cmd == NULL || snap == NULL) return false;
