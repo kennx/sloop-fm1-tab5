@@ -241,7 +241,9 @@ TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照
 - **Late**（控制条 STORE）：步编辑只写**该轨的 RAM 草稿**（每轨 64 步，PSRAM；第一次写从步数据源播种），不入队；view 的步读口
   对有草稿的轨返回草稿；Late 且该轨有草稿 ⇒ `STEP_CHANGED` 不触发重读（丢弃草稿时整轨重读一次）。micro / fill / lock 立即发送。
 - **SEND**（Store 下出现）：选中轨的草稿整份 **nstep 条按步号**一组入队——整组预检（容量 + 载荷池）、一条不合并；成功 ⇒ 步数据区
-  按草稿乐观回灌、丢弃草稿；预检没过 ⇒ 草稿原样保留（DI-86：池 64 块，队列里还有别的带载荷请求时会被拒，再按即可）。
+  按草稿乐观回灌、丢弃草稿；预检没过 ⇒ 草稿原样保留（池被别的带载荷请求占满时会被拒，再按即可）。**载荷池 = 四轨 × NSTEP = 256 块**（PSRAM 64 KB；
+  2026-12-05 Task 5 评审 Critical 起：原 64 块只够一组，SEND ALL 发了第一轨、第二组必被整组拒而停在 Store——DI-86 按其
+  方案 (b) 扩到覆盖全部四轨后删除）。
   `SEND ALL` = 有草稿的轨按轨号依次各发一组。
 - Store → Live 且有草稿 ⇒ 页内模态对话框 `SEND ALL / DISCARD / CANCEL`（焦点默认 CANCEL；←/→ + ENTER 可操作；
   对键盘同样模态——`input.c` 的 `dispatch` 闸吞掉 SEL / 空格 / Sym+enter 等，esc = CANCEL）。对话框的前提是 COMPANION

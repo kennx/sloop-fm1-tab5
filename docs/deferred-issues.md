@@ -736,18 +736,6 @@
 | **参考** | `firmware/components/sloop_state/src/cmd.c`（`cmd_drum_step`）；`firmware/components/sloop_ui/src/page_seq.c`（`seq_dstep_write` 注释）；`firmware/components/sloop_core/src/seq_tab5.c:302`（`sloop_seq_write_dstep`）；`docs/design/010-sequencer-arranger.md` §8/§9 |
 | **登记** | 2026-12-04（5D-1a Task 3） |
 
-## DI-86: 载荷池 64 块 = SEND 一组：队列里还有别的带载荷请求时 SEND / SEND ALL 被整组拒
-
-| 项 | 内容 |
-|---|---|
-| **背景** | fm1_ctrl 的载荷块池是 `FM1_CTRL_PAYLOAD_BLOCKS = 64`（5D-0，PSRAM 16KB），每条带载荷的请求（步写 / BK data）占一块。SEND 把一条轨的草稿整份入队 = nstep（64）条 `TRACK_STEP` / `DRUM_STEP` 写，`fm1_ctrl_enqueue_group` 整组预检要求 64 块**全空**（ADR-014 A.8）。 |
-| **影响面** | ① 队列里还有任何一条带载荷的请求时按 SEND ⇒ 整组被拒：页面提示 `SEND: NOT SENT`，草稿保留，再按即可。窗口极小（Now 下点格 / 拖画 / 力度写单条在飞 ≈1–2 ms），但 `SYNC HOLD on` 扣住队列时必现。② `SEND ALL`（Store→Live 对话框）有两轨以上草稿时，第一组还在队里 ⇒ 第二组必被拒 ⇒ 留在 Store、剩余草稿还在（提示 `SEND ALL: NOT SENT`）。5D-1a 只有鼓轨有步编辑 UI，多轨草稿只能经 console `SEQ APPLY TOGGLE` 造出来。 |
-| **为何可延迟** | 人手跟不上 1–2 ms 的窗口；单轨 SEND（本片的全部 UI 路径）在队列空时 64 块刚好够。host 用例（`fm1-sync-test`「SEND：正好 64 条…池满整组拒」）已钉住「不半组」的语义。 |
-| **解决方向** | 二选一：(a) SEND 分批——每批 ≤ 32 条、上一批排空后再入队（执行端不得阻塞，需要在 `fm1_state_task` 工作壳挂一个「待发草稿」状态机，按 `fm1_ctrl_task_stats().queue == 0` 推进）；(b) 把池扩到 2 × nstep 块（PSRAM 充裕；`fm1-ctrl-test` 的池用例与 `fm1_ctrl_task.c` 的静态数组同步改）。(b) 只解决 ① 与两轨 SEND ALL，三轨以上仍要 (a)。 |
-| **触发条件** | 5D-1b 卷帘上线（合成轨也能有草稿 ⇒ 多轨 SEND ALL 成为常态），或用户报告「SEND 没反应 / SEND ALL 后仍在 Store」。 |
-| **参考** | `firmware/components/fm1_ctrl/include/fm1_ctrl.h`（`FM1_CTRL_PAYLOAD_BLOCKS`、`fm1_ctrl_enqueue_group` 的整组预检）；`firmware/main/main.c`（`exec_send` / `exec_send_cmd`）；ADR-014 附录 A.8 |
-| **登记** | 2026-12-05（5D-1a Task 4） |
-
 ## DI-87: 联动下合成步编辑与本地语义的三处出入；多步 op（SPAN / MOVE / COPY）未映射
 
 | 项 | 内容 |
@@ -755,7 +743,7 @@
 | **背景** | COMPANION 的合成步命令（`TOGGLE_STEP` / `ERASE_NOTE` / `STEP_EDIT`）在 `edp_step_t` 上按 **Sloop Go 的线上语义**改（`fm1_sync.c` 文件头）：① 开着的步关掉 / `SEQ_STEP_CLEAR` = 写一个休止步（n=0、REST），**不动该步的锁·微调·填充**——LOCAL 的 `SEQ_STEP_CLEAR` 连清 lock/micro/fill（协议没有「连锁一起清」的命令：`LOCK_SET` 的 `param ≥ P_COUNT` 设备回 rc 1）；② `ERASE_NOTE` 没有匹配音高、`LOCK_FOCUS` 解锁时无锁 ⇒ 没有本地的 `NOT_FOUND`（前者按拒绝处理 = `edit_rejected`；后者设备回 rc 0 / has 0，按成功处理）；③ `LOCK_DEL` 的 `param == P_COUNT`（本地 = 清该步全部锁）不翻译（拒绝）。`STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY 要改一串 TIE 步（最多 64 条带载荷写）⇒ 仍拒绝。 |
 | **影响面** | 5D-1a **没有合成步编辑的 UI**（卷帘 5D-1b）：只有 console `SEQ APPLY TOGGLE/ERASE/STEPEDIT` 与旧 STEP 页（联动下经 `state_apply_local_based` 恒拒）能到这些路径。鼓轨（本片唯一的步编辑 UI）走 `DRUM_STEP` 整步替换，不受影响。 |
 | **为何可延迟** | 等卷帘定稿时一并决定——Sloop Go 用钢琴卷帘的音符模型（`encodeNotes`）直接产出受影响步的整步，Tab5 的卷帘若也按「音符模型 → 整步」生成，就不必逐 op 复刻本地语义。 |
-| **解决方向** | 卷帘实现时定：① 关步 / CLEAR 是否连锁·微调·填充（要的话 = 步写 + 按步数据源锁表逐条 `LOCK_SET` 删锁 + `MICRO_SET 0` + `FILL_SET 0`，注意 DI-86 的池上限）；② 多步 op 走 `LIVE op 8`（shift / length / transpose，要自源 RELOAD）或由卷帘模型产出整步写；③ 给「无匹配音高 / 无锁可解」一个明确结果（执行端回 true 但把 `seq_status` 置 `NOT_FOUND`，或把结果码并进执行端返回值）。 |
+| **解决方向** | 卷帘实现时定：① 关步 / CLEAR 是否连锁·微调·填充（要的话 = 步写 + 按步数据源锁表逐条 `LOCK_SET` 删锁 + `MICRO_SET 0` + `FILL_SET 0`，注意载荷池上限（四轨 × NSTEP 块））；② 多步 op 走 `LIVE op 8`（shift / length / transpose，要自源 RELOAD）或由卷帘模型产出整步写；③ 给「无匹配音高 / 无锁可解」一个明确结果（执行端回 true 但把 `seq_status` 置 `NOT_FOUND`，或把结果码并进执行端返回值）。 |
 | **裁决追加（5D-1a 切片评审，2026-12-05）** | **草稿不随设备 RELOAD 消失；SEND 整份覆盖设备刚重载的图案。** `fm1_draft` 只在断链 / DISCARD / SEND 成功时丢弃，设备侧的 RELOAD push 只重读步数据（Late 且该轨有草稿时连 `STEP_CHANGED` 也忽略）⇒ Store 下放久的草稿可能与设备当前图案不再是同一个基底。裁决：5D-1a 不拦（SEND 本就是「以草稿为准」）；**5D-1b 给「该轨自上次 SEND 后经历过 RELOAD」加 SEND 前确认**——RELOAD push 落在该轨时给草稿记一个「基底已变」标记，SEND / SEND ALL 遇到带标记的轨先弹确认。规格 §3.5 同步记录。 |
 | **触发条件** | 5D-1b 卷帘 + 步编辑对话框（合成步语义）；SEND 前确认随 5D-1b 一并做。 |
 | **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（文件头、`synth_edit`）；`firmware/components/sloop_state/src/cmd.c`（`cmd_toggle_step` / `cmd_lock_focus`）；`firmware/components/fm1_state/src/fm1_draft.c` / `fm1_state_task.c`（草稿与 RELOAD push）；规格 `docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md` §3.5；`third_party/sloop-fm1-go/.../DeviceController.kt`（`toggleNote` / `clearPattern`）；ADR-014 附录 A.8 |
