@@ -392,7 +392,6 @@ enum {
  * （九组组签、18 页注册表、ZOOM label），文档取 14,000 记账（ADR-005 §5.5「base 重测」、
  * DI-56）。终审 B 之前这里还是 P4-C 的 11,624。 */
 #define UI_BASE_BYTES 14000      /* ADR-005 §5.5：非页面基础占用（P4-F 重测，取整记账） */
-#define UI_STEP_ID 2             /* 旧 STEP 页（5D-1b 退役）：空位 id，不注册、不进组表 */
 #define UI_TRANSPORT_EST 9216    /* SEQ Σ est = SEQUENCER + TRANSPORT = 10,752（5D-1b 旧 STEP 页退役后） */
 #define UI_SEQ_PAGE_EST 1536      /* ui.c k_builtin_pages 的 SEQUENCER est（5D-1a：四个自绘对象，实测 916–1,024 +10% 上取整） */
 #define UI_SEQ_SUM_EST (UI_SEQ_PAGE_EST + UI_TRANSPORT_EST)
@@ -421,7 +420,7 @@ static void case_layout_pages(void)
     check_ll("SAMPLE id 不移位", APP_PAGE_SAMPLE, 8);
     check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 21);
     check_ll("DEVICE 页 id", APP_PAGE_DEVICE, 19);
-    check_ll("STEP 页 id 保留为空位（5D-1b 退役）", UI_STEP_ID, 2);
+    check_ll("STEP 页 id 保留为空位（5D-1b 退役，后续页 id 不移位）", APP_PAGE_STEP, 2);
     check_ll("SEQUENCER 页 id（追加在末尾）", APP_PAGE_SEQUENCER, 20);
     check_ll("末页 id + 1 = 页数", APP_PAGE_SEQUENCER + 1, APP_STATE_PAGES);
     check_ll("SOUND est（实测校准）", page_layout_est(0), 8704u);
