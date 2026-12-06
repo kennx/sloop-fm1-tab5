@@ -3378,7 +3378,6 @@ TOOLS_STATUS_BOX = (24, 92, 700, 130)   # 状态行 label (24,20) 28pt
 # 标题行 40 高 + 三格 x=24+i*192、y=316+40、180×56；格间 12px 缝是页面背景）。格顺序 = QNT / MODE / START。
 TOOLS_REC = tuple((24 + i * 192 + 90, 72 + 316 + 40 + 28) for i in range(3))
 TOOLS_REC_GAP = (24 + 180 + 6, 72 + 316 + 40 + 28)
-TOOLS_REC_TITLE = (90, 72 + 316 + 20)          # 标题行中心（16pt）
 TR_CFG_TOKEN = ("quant", "mode", "start")
 TR_UNDO = (1048 + 42, 72 + 360 + 28)    # UNDO chip（84 宽）
 # EDIT 层步工具键（input_map.h / ADR-006；5D-1b 起作用于 Sequencer 页）：Aa 0x31 按住 + k 0x39 / l 0x3A / 9 0x09
@@ -3479,7 +3478,7 @@ def param_rec_config(s: Session) -> None:
         s.probe(img, f"⑪ REC 配置 {name} 格底 = UI_PANEL_HI", cx - 40, cy - 22, C_PANEL_HI)
         s.probe_region(img, f"⑪ REC 配置 {name} 格内有白字", (cx - 80, cy - 10, cx + 80, cy + 12),
                        C_TEXT, 16, 30)
-    s.probe(img, "⑪ REC 配置标题行 = 次级文本", *TOOLS_REC_TITLE, C_TEXT_DIM)
+    s.probe_region(img, "⑪ REC 配置标题行 = 次级文本", (26, 396, 240, 420), C_TEXT_DIM, 20, 120)
     s.probe(img, "⑪ REC 配置格间缝 = 页面背景", *TOOLS_REC_GAP, C_BG)
     # 索引 = 写后回读的原始值：quant_off 0 ON / 1 OFF；tempo_mode 0 FREE / 1 TEMPO；
     # count_mode 0 NOTE / 1 COUNT（上游 seq.c 的 REC 屏变量）
