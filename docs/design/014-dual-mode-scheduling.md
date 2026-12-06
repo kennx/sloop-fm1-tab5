@@ -133,7 +133,7 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 | 类 | 命令 | 为什么不映射 |
 |---|---|---|
 | 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发（音符走原始 USB-MIDI，5D-2）。联动模式本地引擎不得出声（ADR 第 1 条）。（`CMD_PLAY/STOP/PLAY_BUTTON` 已接管：A.8） |
-| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG` / `CMD_SONG_SET`：Song 页与录音配置留给后续切片（5D-2）。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
+| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG`：5D-2 Task 5 起在 TOOLS 页有控件（COMPANION 画禁用底 + `LOCAL ONLY`），执行端仍无映射；`CMD_SONG_SET`：Song 页已落地（5D-1b），但配置 chip 在 COMPANION 下仍被状态层拒绝（5D-2 未补映射）。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
 
@@ -304,7 +304,7 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `CMD_PATTERN` ROTATE / LENGTH | 各一条 `LIVE_OP` op 8 `[t, 0|1, arg > 0]`；arg == 0 拒绝 | `NO_RETRY` |
 | `CMD_PATTERN` TRANSPOSE v | 鼓轨拒绝；否则 |v| 条 `[t, 2, v > 0]`（每半音一条，Sloop Go 同此） | `NO_RETRY` |
 | `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
-| `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 留给 Song 页切片 | — |
+| `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 仍无映射（Song 页配置 chip 在 COMPANION 下被拒绝） | — |
 
 **5D-2 Task 5（UI 归置，不改映射）**：pattern 工具 ROT / LEN ×2÷2 / UNDO / REDO 的控件从 TRANSPORT 并入 Sequencer
 第二行（`SLOOP_SEQ_BTN_ROT..REDO`，两轨型都有；一条 `CMD_PATTERN`，A.9 上表照旧）。REC 配置 QNT / MODE / START
@@ -313,6 +313,14 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 
 实际受理的命令（含通过走带前提的 `CHAIN_COMMIT`、其余 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、
 `SECTION_STORE/LOAD/REQUEST`）同 A.8 写 `seq_status = OK`；执行端拒绝仍映射为 BLOCKED。
+
+**5D-2 完成（2026-12-07）**：LIVE op 1–12 全部有映射——op 1（`CMD_PLAY/STOP/PLAY_BUTTON`）、op 2 层键（A.9 上表的
+section/song/rec/fill/mute/solo）、op 3 `CMD_LIVE_FX`、op 4 `CMD_REC_TOGGLE`、op 5 `CMD_PATTERN` undo/redo、op 6
+`CMD_LIVE_ROLL`、op 7 `CMD_LIVE_ERASE`、op 8 `CMD_PATTERN` 其余、op 9 `CHAIN_*`、op 10 `CMD_LIVE_THROW`、op 11
+`CMD_MASTER`、op 12 `CMD_DRUM_TUNE/DECAY`（op 6/7/12 无 UI，上游 Live 也没有）。演奏音符走 **原始 MIDI**、不经 SysEx：
+`SYNC_REQ_NOTE`（无回复、fire-and-forget、队满丢新计 `note_dropped`）由 `fm1_ctrl` 工作线程发 `usb_fm1_send_note`。
+punch 三层编码：线上（协议）效果 + 1、0 = 无；解码字段（`ENG LIVE`/`SYNC LIVE`）−1 = 无、0..26；页接口
+`sloop_ui_live_punch()` 0 = 无、1..27。演奏的通道/DR MAP 取上游默认、不读设备（DI-107）；丢 note-off 的风险见 DI-108。
 
 **自源 RELOAD（两级窗，纯函数 `fm1_state_self_reload_take_ext`）**：op 8 组入队成功后执行端**每条请求调一次**
 `fm1_state_task_mark_self_reload()`——一条 op 8 至多推一条 RELOAD（上游 `ed_sync` 一个 5 ms tick 只推一条，两条 op 8 可能
