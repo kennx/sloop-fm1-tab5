@@ -1458,6 +1458,18 @@ static int eng_command(int argc, char **argv)
         }
         return 0;
     }
+    if (argc == 2 && strcasecmp(argv[1], "live") == 0) {
+        /* Live 页的本地读口（5D-2 Task 3）：punch/THROW/master/REC 掩码/电平表。编码与设备
+         * LIVE 回复同源（punch = 效果 + 1、master = 0 或页面电平 + 1、meter = 8 log2|peak|）。
+         * 电平表**读即消费**峰值（每拍状态层同步已经读一次，这里是诊断的第二读者）。 */
+        sloop_live_t live;
+        sloop_seq_live_read(&live);
+        printf("ENG LIVE punch=%d throws=%u master=%u recs=0x%02X meter=%u,%u,%u,%u\n",
+               (int)live.punch, (unsigned)live.throws, (unsigned)live.master, (unsigned)live.recs,
+               (unsigned)live.meter[0], (unsigned)live.meter[1], (unsigned)live.meter[2],
+               (unsigned)live.meter[3]);
+        return 0;
+    }
     if (argc == 4 && strcasecmp(argv[1], "step") == 0) {
         uint32_t k, idx;
         if (!eng_uint(argv[2], 2, &k) || !eng_uint(argv[3], 63, &idx)) {
@@ -4471,6 +4483,8 @@ static const char SEQ_APPLY_USAGE[] =
         "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
         "PATTERN <track=0..3> <op=0..5> [arg：UNDO / REDO 可省] | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
         "CHAIN COMMIT [s1=0..3 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
+        "FX <fx=0..26> <on=0|1> | THROW <bits=0..3> | MASTER <v=0..127> | ROLL <track=0..3> <note=0..127> <level=0..3> <down=0|1> | "
+        "LIVEERASE <track=0..3> <note=0..127> <down=0|1> | DRUMTUNE <lane=0..15> <TUNE+8=0..15> | DRUMDECAY <lane> <DECAY+4=0..7> | "
         "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags=0..3> <vel=0..127> [lvl rat]（lvl / rat = 每音符 2bit 打包 0..255）";
 
 static int seq_apply_usage(void)
@@ -4485,7 +4499,11 @@ static int seq_apply_usage(void)
  * 供脚本驱动还没有 UI 入口的命令（micro / fill / lock / 合成步 / 整步鼓写 / Now·Late·SEND / 走带），以及事后
  * **经执行端**把 FM-1 的步数据还原成写前捕获。
  * 回显：SEQ APPLY <WHAT> applied=0|1 seq=<seq_status> mode=<local|companion> late=0|1 drafts=0x<mask>
- * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
+ * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下只有
+ * 参数越界与诊断冻结会回 0）。
+ * 5D-2 Task 3：FX / THROW / MASTER / ROLL / LIVEERASE / DRUMTUNE / DRUMDECAY = Live 页的
+ * CMD_LIVE_* 七条（LIVE op 3 / 10 / 11 / 6 / 7 / 12）。LOCAL 下查引擎侧效果用 `ENG LIVE`
+ * （punch/throws/master/recs/meter 的读口），听感仍由用户确认。
  * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。
  * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 不给时写 0——
  * 给了就按每音符 2bit 打包写入〔`FM1 STEPDUMP` 合成轨步的同值，5D-1b Task 6b 的 FM-1 合成轨还原用〕；micro / fill 不动）；
@@ -4589,6 +4607,30 @@ static int seq_apply_command(int argc, char **argv)
     } else if (argc == 5 && strcasecmp(what, "FILLCTRL") == 0 && eng_uint(argv[3], 1, &u[0]) &&
                eng_uint(argv[4], 1, &u[1])) {
         cmd = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = u[0], .b = u[1]};
+    } else if (argc == 5 && strcasecmp(what, "FX") == 0 && eng_uint(argv[3], SLOOP_LIVE_NFX - 1u, &u[0]) &&
+               eng_uint(argv[4], 1, &u[1])) {
+        /* 5D-2 Task 3：Live 页的 27 个 punch 垫（LIVE op 3）——LOCAL 走 midi_fx 的同一路径 */
+        cmd = (edit_cmd_t){.type = CMD_LIVE_FX, .a = u[0], .v = (uint16_t)u[1]};
+    } else if (argc == 4 && strcasecmp(what, "THROW") == 0 && eng_uint(argv[3], 3, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_LIVE_THROW, .a = u[0]};
+    } else if (argc == 4 && strcasecmp(what, "MASTER") == 0 && eng_uint(argv[3], 127, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_MASTER, .a = u[0]};
+    } else if (argc == 7 && strcasecmp(what, "ROLL") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 127, &u[1]) && eng_uint(argv[5], 3, &u[2]) && eng_uint(argv[6], 1, &u[3])) {
+        /* LIVE op 6（无 UI）：track / 音高（鼓轨 = lane）/ level / down */
+        cmd = (edit_cmd_t){.type = CMD_LIVE_ROLL, .a = u[0], .b = u[1], .v = (uint16_t)u[2], .n = u[3]};
+    } else if (argc == 6 && strcasecmp(what, "LIVEERASE") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 127, &u[1]) && eng_uint(argv[5], 1, &u[2])) {
+        /* LIVE op 7（无 UI）：ERASE 已被 CMD_ERASE_NOTE 占用，这里叫 LIVEERASE */
+        cmd = (edit_cmd_t){.type = CMD_LIVE_ERASE, .a = u[0], .b = u[1], .n = u[2]};
+    } else if (argc == 5 && strcasecmp(what, "DRUMTUNE") == 0 && eng_uint(argv[3], 15, &u[0]) &&
+               eng_uint(argv[4], 15, &u[1])) {
+        /* LIVE op 12 的 TUNE 半边（值 = TUNE + 8） */
+        cmd = (edit_cmd_t){.type = CMD_DRUM_TUNE, .a = u[0], .v = (uint16_t)u[1]};
+    } else if (argc == 5 && strcasecmp(what, "DRUMDECAY") == 0 && eng_uint(argv[3], 15, &u[0]) &&
+               eng_uint(argv[4], 7, &u[1])) {
+        /* LIVE op 12 的 DECAY 半边（值 = DECAY + 4） */
+        cmd = (edit_cmd_t){.type = CMD_DRUM_DECAY, .a = u[0], .v = (uint16_t)u[1]};
     } else if ((argc == 13 || argc == 15) && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
                eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 4, &u[2]) && eng_uint(argv[6], 127, &u[3]) &&
                eng_uint(argv[7], 127, &u[4]) && eng_uint(argv[8], 127, &u[5]) && eng_uint(argv[9], 127, &u[6]) &&
@@ -5654,8 +5696,8 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t eng_cmd = {
         .command = "ENG",
-        .help = "SLOOP 引擎诊断：INFO/SMOKE/SELFTEST/TRACK/TRIG/DESC/PERF/POWER/MEM/AUDIO",
-        .hint = "INFO|SMOKE|SELFTEST [case]|TRACK <k> <engine> <preset>|TRIG <synth|drum> <a> <b>|DESC <track|global|engine> <engine> <id>|DESC live <track> <id>|PERF|POWER|MEM|AUDIO [ON|OFF]",
+        .help = "SLOOP 引擎诊断：INFO/SMOKE/SELFTEST/TRACK/TRIG/DESC/PERF/POWER/MEM/AUDIO/SNAP/LIVE",
+        .hint = "INFO|SMOKE|SELFTEST [case]|TRACK <k> <engine> <preset>|TRIG <synth|drum> <a> <b>|DESC <track|global|engine> <engine> <id>|DESC live <track> <id>|PERF|POWER|MEM|AUDIO [ON|OFF]|SNAP|LIVE",
         .func = &eng_command,
     };
     ret = esp_console_cmd_register(&eng_cmd);
