@@ -14,7 +14,8 @@
 #      钳位、命中跟随）⇒ SEL 选择态 / 选中描边（`roll-sel`）/ DEL ⇒ `UI CLICK` 加删、拖动与长按不算点击 ⇒ 第 5 个音高 `MAX 4`
 #      （`roll-max4`）
 #   ⑧h LOCAL 卷帘拖动（5D-1b Task 6b）：拖右缘时值 / 拖音身移动 / 拖左缘起点（`ENG STEP` + `SEQ NOTES`）、`UI DRAG … latch` 的
-#      预览截屏 `roll-drag`、长按框选截屏 `roll-marquee` + DEL、Q 的施加、±12（有选择 / 无选择）、空格拖动 = 容器横滚
+#      预览截屏 `roll-drag`、长按框选截屏 `roll-marquee` + DEL、保持按下群移后经 Ctrl+2 换轨再 UI UP 的释放守卫、
+#      Q 的施加、±12（有选择 / 无选择）、空格拖动 = 容器横滚
 #   ② LOCAL 鼓格（真值 `SEQ DSTEP`）：表头 / lane 名 / 键盘 ←→↑↓ 环绕、点格、拖画（`UI DRAG … hold=450`）、力度四档、
 #      ENTER；LEN 64 横滚后 x=96 的表头与格命中同一列 ⇒ FIT；CLEAR 两段式；截屏 seq default / drum-grid
 #   ③ COMPANION 鼓轨（真值 `FM1 DRUMSTEP` / `FM1 STEPDUMP` + `SYNC STEPS`）：同一套手势 ⇒ `SYNC STATS enqueued` +N、

@@ -1585,6 +1585,26 @@ def ui_drag(s: Session, x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG
     time.sleep(UI_TICK_S)  # 页面重画由下一拍 update 落地
 
 
+def ui_down(s: Session, x: int, y: int, label: str = "") -> None:
+    """`UI DOWN`：物理触摸路径按下但不松手，供换轨等其它输入插在手势中间。"""
+    _ui_inject_point(x, y)
+    s.cmd(f"UI DOWN {x} {y}")
+    s.expect(rf"UI DOWN x={x} y={y} ok\b", label or f"UI DOWN ({x},{y})")
+
+
+def ui_move(s: Session, x: int, y: int, label: str = "") -> None:
+    """`UI MOVE`：把尚未松开的注入指针移到新坐标。"""
+    _ui_inject_point(x, y)
+    s.cmd(f"UI MOVE {x} {y}")
+    s.expect(rf"UI MOVE x={x} y={y} ok\b", label or f"UI MOVE ({x},{y})")
+
+
+def ui_up(s: Session, label: str = "") -> None:
+    """`UI UP`：松开并销毁 `UI DOWN` 留下的注入指针。"""
+    s.cmd("UI UP")
+    s.expect(r"UI UP ok\b", label or "UI UP")
+
+
 def ui_drag_latch(s: Session, x1: int, y1: int, x2: int, y2: int, steps: int = UI_DRAG_DEFAULT_STEPS,
                   hold: int = 0, label: str = "") -> None:
     """`UI DRAG … latch`（5D-1b Task 6b）：Sequencer 页卷帘上的一次拖动**松手不提交**——预览留在屏幕上，紧随的截屏 /
@@ -7289,6 +7309,8 @@ def run_song(s: Session) -> None:
     chain = song_chain(s)
     (s.ok if chain["count"] == 0 else s.fail)(
         f"⑦ 空 scene 整份拒绝后 SEQ CHAIN count={chain['count']}（期望 0，不装半条）")
+    seq_apply(s, "PLAY", "⑦ 拒绝断言后恢复 loop 走带（后续 begin/CANCEL 前提）")
+    (s.ok if seq_wait_playing(s, 1) else s.fail)("⑦ 恢复 loop 走带：playing=1")
     # CANCEL：begin 后取消，chain 清空、已排队的 section 保留（单 tap 语义）
     s.cmd("TAP %d %d" % song_card_xy(1))
     s.expect(r"-> SONG card=B select", "⑦ 取消用例：选 B")
@@ -14637,17 +14659,26 @@ def run_seq(s: Session) -> None:
         key(s, SEQ_KEY_ENTER, "down", "SEL MODE: TAP TO SELECT", "⑧h-5b 再 ENTER 仍 no-op + 提示")
         key(s, SEQ_KEY_ENTER, "up")
         roll_expect("⑧h-5b 再 ENTER 后选择仍 = 2", sel=2, sel_mode=1)
-        # Review Focus #2（LOCAL）：两个选择 + latch 群移尚在就换轨 ⇒ 手势 / 选择取消；新轨第一次点按正常
+        # Review Focus #2（LOCAL）：两个选择的群移**保持按下**，用键盘 SEL 层换轨后才松手；release-time 轨守卫不得写新轨。
         R_latched = R
-        ui_drag_latch(s, *roll_cell_xy(R, 4, 60), *roll_cell_xy(R, 6, 62), 6, label="⑧h-5b 两个选择的 latch 群移")
-        roll_expect("⑧h-5b 换轨前选择非空且拖动在", sel=2)
-        (s.ok if ui_roll(s)["drag"] != 0 else s.fail)("⑧h-5b 换轨前 latch 群移确实留着")
-        select_track(s, 1)
         pattern_clear(s, 1, "⑧h-5b 换轨测试：清 LOCAL 轨 1（工程快照收口还原）")
-        s.cmd("UI seq")
-        s.expect(r"UI page=seq \(20\)", "⑧h-5b UI seq（换到轨 1）")
+        ui_down(s, *roll_cell_xy(R, 4, 60), label="⑧h-5b 在选中音 A 上按下（不松手）")
+        ui_move(s, *roll_cell_xy(R, 6, 62), label="⑧h-5b 保持按下拖两个选择 2 格、上 2 行")
+        R2 = ui_roll(s)
+        (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑧h-5b 换轨前群移进行中且选择非空：{R2}")
+        # 同批完成换轨与松手，避免 30ms update 先把拖动取消；批内 UI ROLL 证明松手前手势仍在。
+        s.cmd_batch(["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
+                     "STATE SNAP", "UI ROLL", "SEQ NOTES", "UI UP"])
+        s.expect_int(r"selected_track=(\d+)", 1, "⑧h-5b Ctrl+2 在松手前换到轨 1")
+        m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
+        (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
+            "⑧h-5b UI UP 之前拖动仍在（排除 update-time 取消造成的假通过）")
+        notes1 = re.findall(r"^SEQ NOTES n=.*", s.last, re.M)
+        (s.ok if len(notes1) == 1 else s.fail)("⑧h-5b 松手前取到轨 1 的 SEQ NOTES")
+        s.expect(r"UI UP ok\b", "⑧h-5b 换轨后才松手")
+        notes_is(notes1[0].strip() if notes1 else "SEQ NOTES n=missing", "⑧h-5b 松手未写轨 1")
+        roll_expect("⑧h-5b 松手后拖动与两个选择均清空", drag=0, sel=0)
         time.sleep(UI_TICK_S * 3)
-        roll_expect("⑧h-5b 换轨后 latch 拖动与两个选择均清空", drag=0, sel=0)
         tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧h-5b 新轨加删前关 SEL")
         R1 = ui_roll(s)
         xy1 = roll_cell_xy(R1, 0, 60)
@@ -14662,7 +14693,7 @@ def run_seq(s: Session) -> None:
         roll_rh_to(s, R_latched["rh"], "⑧h-5b 回轨后恢复行高")
         ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑧h-5b 回轨后恢复进入时的视口")
         R = ui_roll(s)
-        notes_is("SEQ NOTES n=2 (4,2,60) (10,2,55)", "⑧h-5b 换轨往返未提交 latch 群移")
+        notes_is("SEQ NOTES n=2 (4,2,60) (10,2,55)", "⑧h-5b 换轨往返未提交群移")
         tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑧h-5b 回轨后重开 SEL")
         hint_now[0] = None
         roll_tap(roll_cell_xy(R, 4, 60), 5, 60, "select", 1, 0, "⑧h-5b 回轨后重选 A")

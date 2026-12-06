@@ -377,6 +377,20 @@ def check_ui_gesture_helpers() -> None:
         assert s.events[0][0] == "fail", s.events
         print("[PASS] UI DRAG/LPRESS: usage line / ERR token fail the assertion")
 
+        s = GestureSession("UI DOWN x=1108 y=611 ok\nsloop> ")
+        inject.ui_down(s, 1108, 611, label="press without release")
+        assert s.cmds == ["UI DOWN 1108 611"] and s.events == [("ok", "press without release")]
+        s = GestureSession("UI MOVE x=300 y=400 ok\nsloop> ")
+        inject.ui_move(s, 300, 400, label="move while pressed")
+        assert s.cmds == ["UI MOVE 300 400"] and s.events == [("ok", "move while pressed")]
+        s = GestureSession("UI UP ok\nsloop> ")
+        inject.ui_up(s, label="release after track change")
+        assert s.cmds == ["UI UP"] and s.events == [("ok", "release after track change")]
+        s = GestureSession("UI ERR no_press\nsloop> ")
+        inject.ui_up(s)
+        assert s.events[0][0] == "fail", s.events
+        print("[PASS] UI DOWN/MOVE/UP: split gestures keep press and release under script control")
+
         s = GestureSession("never read")
         for bad in ((1280, 611, 300, 400), (1108, 720, 300, 400), (1108, 611, -1, 400), (1108, 611, 300, -1)):
             try:
