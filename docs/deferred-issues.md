@@ -844,17 +844,17 @@
 | **参考** | `firmware/components/sloop_state/src/cmd.c`（`cmd_drum_step`）；`firmware/components/sloop_ui/src/page_seq.c`（`seq_dstep_write` 注释）；`firmware/components/sloop_core/src/seq_tab5.c:302`（`sloop_seq_write_dstep`）；`docs/design/010-sequencer-arranger.md` §8/§9 |
 | **登记** | 2026-12-04（5D-1a Task 3） |
 
-## DI-91: 联动下 REC（LIVE op 4）停止态不 arm；section STORE 已用槽要按两次；链与 section 的真机核对待操作员
+## DI-91: section STORE 已用槽要按两次；链与 section 的真机核对待操作员
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 5 把 `CMD_REC_TOGGLE` / `CMD_CHAIN_*` / `CMD_SECTION_STORE` 映射到协议 v12 的 LIVE（ADR-014 附录 A.9），真机（2026-12-05，SLOOP 2.8.5 / proto 12）核对留下三处尾巴：① 停止态发 op 4 回执 OK、无超时，但 LIVE 状态的 `flags2` bit0（`rec_wait`）不翻转（`ui_studio.c rec_toggle` 停止态应 `rec_wait = 1`；疑点是 `ft_owns_press()` 在本机返回真或状态在 5 ms 内被别的路径清掉，未定位）；② STORE 到已用过的 section 设备只武装（`ui_layers.c layer_key` LY_SONG：`AGAIN: B`，3 s 内再按一次才 `section_store`），一个命令 = 面板按一次，武装态不在 LIVE 状态里；③ section LOAD / STORE 与 chain（op 9）的**线上字节**没有在真机上走过：无人值守脚本不做 LOAD / STORE（控制器裁决：装载会改写四轨工作图案与 undo 栈，且没有保真的还原路径——合成步整步写把 lvl / rat 写 0），停链 `[9, 0]` 又只在设备有链时发（本机 `chain=0/0`）。**已撤销的一条**：原 ②「chain 起了停不掉」的前提错了——上游 `editor_live.c` case 9 就是 `if (a[1] == 0u) { chain_n = 0; }`，不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；按控制器裁决 `CHAIN_CANCEL` 与 `CHAIN_COMMIT` n = 0 在设备有链时发一条 `[9, 0]`（`fm1_sync_xlate`，host `case_xlate_chain_stop`），没有链时静默受理。 |
-| **影响面** | COMPANION：TRANSPORT 页 REC 键停止态无可见效果（走带中照常立即开录）；往已用槽 STORE 第一次只武装；停链的线上路径未在真机上验证（字节与语义有 host 用例与上游源码为据）。LOCAL 不受影响。 |
-| **为何可延迟** | 都不丢数据、不破坏状态：REC 走带中可用，STORE 再按一次即存（3 s 窗口），停链只在设备已有链时才发。 |
-| **解决方向** | ① 操作员在 FM-1 面板按一次 REC 对照（面板是否 arm），再读 `ft_on` / `ft_closed` 与 `rec_wait` 的清除点（`seq.c` 2591 / 3305、`ui_studio.c` 138），定位后决定是映射缺前置（如先 PLAY）还是上游行为；② ADR-014 A.9 已记为已知差异，若要「一次即存」只能在执行端对已用槽连发两次（3 s 内），需先确认这是想要的产品行为；③ 操作员在场时点 SONG 页卡片做 LOAD / STORE 与 chain 的真机确认，或给脚本写一个带 lvl / rat / micro / fill / 锁的四轨还原器。 |
-| **触发条件** | 5D-2 做 Song 页 / 录音切片时（①）；首次有用户反馈「STORE 没存上」（②）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（③）。 |
+| **背景** | 5D-1b Task 5 把 `CMD_REC_TOGGLE` / `CMD_CHAIN_*` / `CMD_SECTION_STORE` 映射到协议 v12 的 LIVE（ADR-014 附录 A.9），真机（2026-12-05，SLOOP 2.8.5 / proto 12）核对留下三处尾巴：① **已解决（5D-2 Task 2 评审修复）**：停止态发 op 4 回执 OK 但 `flags2` bit0（`rec_wait`）不翻转——根因是 `[4]` 只有 1 字节，设备 `editor_live.c` 的 `if (na >= 2u)` 把整条请求跳过；改为 `[4, 0]`（哑参数，上游 `Requests.live` 同此）后 2026-12-06 真机 `flags2` 0x02→0x03、首音起录（`recs=0x8`），`fm1_sync_test` 的 REC 断言同步更新；② STORE 到已用过的 section 设备只武装（`ui_layers.c layer_key` LY_SONG：`AGAIN: B`，3 s 内再按一次才 `section_store`），一个命令 = 面板按一次，武装态不在 LIVE 状态里；③ section LOAD / STORE 与 chain（op 9）的**线上字节**没有在真机上走过：无人值守脚本不做 LOAD / STORE（控制器裁决：装载会改写四轨工作图案与 undo 栈，且没有保真的还原路径——合成步整步写把 lvl / rat 写 0），停链 `[9, 0]` 又只在设备有链时发（本机 `chain=0/0`）。**已撤销的一条**：原 ②「chain 起了停不掉」的前提错了——上游 `editor_live.c` case 9 就是 `if (a[1] == 0u) { chain_n = 0; }`，不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；按控制器裁决 `CHAIN_CANCEL` 与 `CHAIN_COMMIT` n = 0 在设备有链时发一条 `[9, 0]`（`fm1_sync_xlate`，host `case_xlate_chain_stop`），没有链时静默受理。 |
+| **影响面** | COMPANION：往已用槽 STORE 第一次只武装；停链的线上路径未在真机上验证（字节与语义有 host 用例与上游源码为据）。LOCAL 不受影响。 |
+| **为何可延迟** | 都不丢数据、不破坏状态：STORE 再按一次即存（3 s 窗口），停链只在设备已有链时才发。 |
+| **解决方向** | ② ADR-014 A.9 已记为已知差异，若要「一次即存」只能在执行端对已用槽连发两次（3 s 内），需先确认这是想要的产品行为；③ 操作员在场时点 SONG 页卡片做 LOAD / STORE 与 chain 的真机确认，或给脚本写一个带 lvl / rat / micro / fill / 锁的四轨还原器。 |
+| **触发条件** | 首次有用户反馈「STORE 没存上」（②）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（③）。 |
 | **参考** | `third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 4 / 9）、`ui_studio.c`（`rec_toggle`）、`ui_layers.c`（`layer_key` LY_SONG）；`firmware/components/fm1_sync/src/fm1_sync.c`；`scripts/inject/inject.py`（`sync_live_mapping`）；ADR-014 附录 A.9 |
-| **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销） |
+| **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销）；2026-12-06 5D-2 Task 2 评审修复（① 解决，REC op 4 补哑参数） |
 
 ## DI-103: 卷帘拖动没有边缘自动滚动
 
