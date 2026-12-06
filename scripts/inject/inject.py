@@ -709,12 +709,12 @@ def run_live(s: Session) -> None:
       （`ENG LIVE master`）、CPU 显示 N/A（文字像素）；混音卡 STU（46/48/45 推满→还原）、DST（33）、鼓轨
       REV/DLY（全局 26/32）、MUTE/SOLO（`ENG SNAP`）、FILL 按住（`SEQ REC fill_held`）/下一小节、REV/ECHO THROW
       （`ENG LIVE throws`）；
-    ③ LOCAL 27 垫：逐个按下（`ENG LIVE punch = fx+1`）松开（=0）+ 控制台 TAP 回显；四组色相像素探针（绿/橙/
+    ③ LOCAL 27 垫：逐个按下（`ENG LIVE punch = <效果号 0..26>`）松开（`-1`）+ 控制台 TAP 回显；四组色相像素探针（绿/橙/
       蓝/紫）与按下实色；截屏 `live-default` / `live-pressed`；
     ④ 释放路径：垫按住时 `KEY tab` 离页 ⇒ up 已发（本地 punch 回 0）；STU 按住时切 COMPANION ⇒ 在 **旧执行端**
       还原（本地 46/48/45 回原值、FM-1 的同一参数未变）；
     ⑤ COMPANION 工具条/混音卡：BPM tap ⇒ `SYNC LIVE bpm`、MST 标签/滑条 ⇒ `SYNC LIVE master`、CPU 设备百分比、
-      MUTE/SOLO ⇒ `SYNC LIVE mutes/solos`、FILL ⇒ `flags` 的 FILL_NOW、THROW ⇒ `throws`、27 垫 ⇒ `punch=效果+1`
+      MUTE/SOLO ⇒ `SYNC LIVE mutes/solos`、FILL ⇒ `flags` 的 FILL_NOW、THROW ⇒ `throws`、27 垫 ⇒ `punch=<效果号 0..26>`
       按住 / `-1` 松开、离页 ⇒ `punch=-1`；
     ⑥ COMPANION 原始 MIDI 录音：播放中 REC（op 4）+ `KEY q`（C4=60）⇒ STOP ⇒ `FM1 TRACKSTEP` 出现 C4（写前
       捕获可保真才做；不可保真 fail-closed SKIP + WARN）；
@@ -1023,7 +1023,7 @@ def run_live(s: Session) -> None:
         sync_wait(lambda: live_live(s)["throws"], lambda v: v == 0, 2.0)
         (s.ok if live_live(s)["throws"] == 0 else s.fail)("⑤ THROW 松开：throws=0")
 
-        # 27 垫：按住 ⇒ punch = 效果 + 1；松开 ⇒ -1（播放中 8Hz 轮询）
+        # 27 垫：按住 ⇒ punch = 解码后的效果号 0..26；松开 ⇒ -1（播放中 8Hz 轮询）
         for gi, (name, _rgb, _grid, pads) in enumerate(LIVE_FX):
             for fx, col, row in pads:
                 x, y = live_pad_xy(gi, col, row)
@@ -11244,8 +11244,8 @@ def run_device(s: Session) -> None:
        条件断言已接（info_valid=1、version 前缀 `FELUCCA SLOOP 2.`、proto=12、watch_on=1）或
        未接（info_valid=0、`-` 行、协议字段全 0）；`FM1 STATUS need_upgrade` 与升级行只共享
        协议项（前者另查版本前缀 `FELUCCA SLOOP 2.8`，`state_link_t` 未带该位——5C 对齐）；
-    ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 103,424、
-       registered=14（5D-1b 页表）、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI seq ↔ UI device`
+    ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 92,160、
+       registered=13（5D-2 Task 6 页表：13 页 / 8 组）、构建日志；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI seq ↔ UI device`
        往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
        越限按「记录不隐藏 + 同顺序复跑一次」留档，阈值不放宽）；
     ③ TAP 若干点 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影（除计数器）不变；`UI device` /
