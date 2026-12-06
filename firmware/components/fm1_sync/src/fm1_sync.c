@@ -49,6 +49,23 @@
 #define FM1_SYNC_SAVE_KEY_SONG_REC 13u
 #define FM1_SYNC_GLO_KEY_FILL_HELD 8u /* GLO 层白键：8 fill while held、9 fill the next bar */
 #define FM1_SYNC_GLO_KEY_FILL_NEXT 9u
+/* 5D-2：LIVE op 3 / 6 / 7 / 10 / 11 / 12 与原始 MIDI 演奏（协议「v12: LIVE」；字节依据 editor_live.c） */
+#define FM1_SYNC_LIVE_FX 3u
+#define FM1_SYNC_LIVE_ROLL 6u
+#define FM1_SYNC_LIVE_ERASE 7u
+#define FM1_SYNC_LIVE_THROW 10u
+#define FM1_SYNC_LIVE_MASTER 11u
+#define FM1_SYNC_LIVE_DRUM 12u
+#define FM1_SYNC_LIVE_FX_MAX 27u  /* 上游 PUNCH_NFX：punch_key_of_fx 的 0..26 */
+#define FM1_SYNC_CHANNEL_DRUM 10u /* 上游 GLO > MIDI 默认通道：合成 1/2/3、鼓 10（设备配置不读，DI-106） */
+
+/* 鼓 lane → GM canonical 音高（上游 drums.c 的 DRUMS[] 表序；lane 0 = 36 kick） */
+static const uint8_t k_gm_note[16] = {36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56};
+
+/* LIVE op 6 的参数是 4 个（track, note/lane, level, down），放不进 arg[3] ⇒ 长参数表（id = 0、value = 4、
+ * 载荷 = 4 字节）。这块缓冲只由本文件的 xlate 写：调用方（state 锁内的执行端）在返回后立刻整组入队，
+ * fm1_ctrl 把载荷拷进块池，指针之后失效也无妨；xlate 本身被状态锁串行化。 */
+static uint8_t s_roll_args[4];
 
 static bool track_ok(uint32_t track)
 {
@@ -58,6 +75,32 @@ static bool track_ok(uint32_t track)
 static bool step_ok(uint32_t step)
 {
     return step < EDP_NSTEP_MAX;
+}
+
+/* 轨号 → MIDI 通道（合成 0..2 = 1..3、鼓轨 = 10；不读设备的 GLO > MIDI 配置，DI-106） */
+static uint8_t track_channel(uint32_t track)
+{
+    return track == FM1_STATE_TRK_DRUM ? FM1_SYNC_CHANNEL_DRUM : (uint8_t)(1u + track);
+}
+
+/* 一条原始音符请求（5D-2）：无回复、NO_RETRY；scope = 通道、id = 音高、value = 力度、arg[0] = on/off */
+static size_t note_req(sync_req_t out[], size_t cap, uint8_t channel, uint8_t note, uint8_t velocity, bool on)
+{
+    if (cap == 0) return 0;
+    out[0] = (sync_req_t){.kind = SYNC_REQ_NOTE, .scope = channel, .id = note,
+                          .value = (int16_t)velocity, .flags = SYNC_REQ_NO_RETRY};
+    out[0].arg[0] = on ? 1u : 0u;
+    return 1;
+}
+
+/* 一条 LIVE op 请求（≤ 3 个参数放 arg[]；更多参数见 s_roll_args 的长参数表）。全部 NO_RETRY：LIVE op 是
+ * 与面板同一动作的状态/手势命令，协议要求切换型只发一次，重复发送可能重触发（op 3 接管、op 6 重起 roll） */
+static size_t live_op(sync_req_t out[], size_t cap, uint8_t op, const uint8_t args[], size_t n)
+{
+    if (cap == 0 || n > 3u) return 0;
+    out[0] = (sync_req_t){.kind = SYNC_REQ_LIVE_OP, .scope = op, .id = (uint8_t)n, .flags = SYNC_REQ_NO_RETRY};
+    for (size_t i = 0; i < n; i++) out[0].arg[i] = args[i];
+    return 1;
 }
 
 static size_t one(sync_req_t out[], size_t cap, uint8_t kind, uint8_t scope, uint8_t id, int16_t value,
@@ -199,6 +242,75 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
         return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, FM1_SYNC_SAVE_KEY_SONG_REC);
     case CMD_REC_TOGGLE:
         return one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_REC, 0, 0, SYNC_REQ_NO_RETRY);
+    case CMD_NOTE_ON:
+    case CMD_NOTE_OFF: {
+        /* 演奏：原始 MIDI 消息（协议「The notes are not SysEx」）。力度 = 命令没有力度字段 ⇒ 默认 100；
+         * 松开沿由输入层带回按下时的轨与音高（CMD_NOTE_OFF.a/v），通道仍由轨号决定 */
+        const bool on = cmd->type == CMD_NOTE_ON;
+        if (!track_ok(cmd->a) || cmd->v > 127u) return 0;
+        return note_req(out, cap, track_channel(cmd->a), (uint8_t)cmd->v,
+                        on ? (uint8_t)APP_STATE_VEL_DEFAULT : 0u, on);
+    }
+    case CMD_DRUM_HIT:
+        /* 鼓 lane → GM canonical 音高、通道 10；v = 0 是松开 ⇒ note-off（记录自由录音的鼓音符段在这里结束）*/
+        if (cmd->a >= 16u || cmd->v > 127u) return 0;
+        return note_req(out, cap, FM1_SYNC_CHANNEL_DRUM, k_gm_note[cmd->a], (uint8_t)cmd->v, cmd->v != 0u);
+    case CMD_LIVE_FX: {
+        /* op 3 punch FX：effect 0..26、on；一次一个（设备自己保证），切换型 ⇒ NO_RETRY */
+        const uint8_t args[2] = {(uint8_t)cmd->a, (uint8_t)cmd->v};
+        if (cmd->a >= FM1_SYNC_LIVE_FX_MAX || cmd->v > 1u) return 0;
+        return live_op(out, cap, FM1_SYNC_LIVE_FX, args, 2);
+    }
+    case CMD_LIVE_THROW: {
+        /* op 10 THROW：bits 1 reverb / 2 echo，0 松 */
+        const uint8_t args[1] = {(uint8_t)cmd->a};
+        if (cmd->a > 3u) return 0;
+        return live_op(out, cap, FM1_SYNC_LIVE_THROW, args, 1);
+    }
+    case CMD_MASTER: {
+        /* op 11 master：0..126 页面电平、127 = 交还 MASTER 旋钮 */
+        const uint8_t args[1] = {(uint8_t)cmd->a};
+        if (cmd->a > 127u) return 0;
+        return live_op(out, cap, FM1_SYNC_LIVE_MASTER, args, 1);
+    }
+    case CMD_LIVE_ROLL: {
+        /* op 6 ROLL：track, note（鼓 lane 0..15）, level 0..3, down；4 个参数 ⇒ 长参数表（见 s_roll_args）*/
+        const bool drum = cmd->a == FM1_STATE_TRK_DRUM;
+        if (!track_ok(cmd->a) || cmd->v > 3u || cmd->n > 1u || (drum ? cmd->b >= 16u : cmd->b > 127u)) return 0;
+        s_roll_args[0] = (uint8_t)cmd->a;
+        s_roll_args[1] = (uint8_t)cmd->b;
+        s_roll_args[2] = (uint8_t)cmd->v;
+        s_roll_args[3] = (uint8_t)cmd->n;
+        if (cap == 0) return 0;
+        out[0] = (sync_req_t){.kind = SYNC_REQ_LIVE_OP, .scope = FM1_SYNC_LIVE_ROLL, .id = 0,
+                              .value = 4, .flags = SYNC_REQ_NO_RETRY, .payload = s_roll_args};
+        return 1;
+    }
+    case CMD_LIVE_ERASE: {
+        /* op 7 ERASE：track, note（鼓 lane）, down */
+        const uint8_t args[3] = {(uint8_t)cmd->a, (uint8_t)cmd->b, (uint8_t)cmd->n};
+        const bool drum = cmd->a == FM1_STATE_TRK_DRUM;
+        if (!track_ok(cmd->a) || cmd->n > 1u || (drum ? cmd->b >= 16u : cmd->b > 127u)) return 0;
+        return live_op(out, cap, FM1_SYNC_LIVE_ERASE, args, 3);
+    }
+    case CMD_DRUM_TUNE:
+    case CMD_DRUM_DECAY: {
+        /* op 12：lane, TUNE + 8 (0..15), DECAY + 4 (0..7)。命令只带一项 ⇒ 另一项取设备 live 状态的解码值 */
+        const uint8_t lane = (uint8_t)cmd->a;
+        uint8_t args[3];
+        if (cmd->a >= 16u) return 0;
+        args[0] = lane;
+        if (cmd->type == CMD_DRUM_TUNE) {
+            if (cmd->v > 15u) return 0;
+            args[1] = (uint8_t)cmd->v;
+            args[2] = (uint8_t)(snap->live.drum_decay[lane] + 4);
+        } else {
+            if (cmd->v > 7u) return 0;
+            args[1] = (uint8_t)(snap->live.drum_tune[lane] + 8);
+            args[2] = (uint8_t)cmd->v;
+        }
+        return live_op(out, cap, FM1_SYNC_LIVE_DRUM, args, 3);
+    }
     case CMD_FILL_CONTROL:
         if (cmd->b > 1u || cmd->a > 1u) return 0;
         if (cmd->b != 0u) return one(out, cap, SYNC_REQ_LIVE, FM1_SYNC_LAYER_GLO, FM1_SYNC_GLO_KEY_FILL_NEXT, 1,
