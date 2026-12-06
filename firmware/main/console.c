@@ -25,7 +25,7 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <play|mixer|seq|transport|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <play|mixer|seq|transport|live|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
@@ -2911,7 +2911,7 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    printf("用法: UI <play|mixer|seq|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <play|mixer|seq|transport|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device> | UI MEM | UI WINDOW [<start> <len>] | "
            "UI MIXER LEVEL <track=0..3> | "
            "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI STEPDLG [open [step] | close]（步编辑对话框） | "
            "UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
@@ -5795,7 +5795,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<play|mixer|seq|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<play|mixer|seq|step|transport|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);
