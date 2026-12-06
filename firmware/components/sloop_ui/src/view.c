@@ -214,6 +214,73 @@ uint8_t sloop_ui_track_level(uint8_t track)
     return level;
 }
 
+/* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 回 0（尚无本地等价量，Task 3 补） ---- */
+uint8_t sloop_ui_live_cpu(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.cpu;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_master(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.master;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_throws(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.throws;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_recs(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.recs;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_punch(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.punch;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_meter(uint8_t track)
+{
+    uint8_t v = 0;
+    if (track >= APP_STATE_TRACKS || !sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.meter[track];
+        unlock();
+    }
+    return v;
+}
+
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out)
 {
     if (out == NULL) return;
