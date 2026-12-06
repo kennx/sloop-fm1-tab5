@@ -2351,6 +2351,31 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    const bool inj_down = argc == 4 && strcasecmp(argv[1], "down") == 0;
+    const bool inj_move = argc == 4 && strcasecmp(argv[1], "move") == 0;
+    const bool inj_up = argc == 2 && strcasecmp(argv[1], "up") == 0;
+    if (inj_down || inj_move || inj_up) {
+        uint32_t x = 0, y = 0;
+        if (!inj_up && (!eng_uint(argv[2], 1279, &x) || !eng_uint(argv[3], 719, &y))) {
+            printf("用法: UI DOWN|MOVE <x=0..1279> <y=0..719> | UI UP（屏幕绝对坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = inj_down ? sloop_ui_test_down((int16_t)x, (int16_t)y)
+                                 : inj_move ? sloop_ui_test_move((int16_t)x, (int16_t)y) : sloop_ui_test_up();
+        if (ret == ESP_OK) {
+            if (inj_up) printf("UI UP ok\n");
+            else printf("UI %s x=%u y=%u ok\n", inj_down ? "DOWN" : "MOVE", (unsigned)x, (unsigned)y);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_INVALID_STATE) {
+            printf(inj_down ? "UI ERR not_started\n" : "UI ERR no_press\n");
+        } else {
+            printf("UI ERR %s (%s)\n", inj_down ? "down" : inj_move ? "move" : "up", esp_err_to_name(ret));
+        }
+        return 1;
+    }
     if ((argc == 6 || argc == 7 || argc == 8 || argc == 9) && strcasecmp(argv[1], "drag") == 0) {
         /* UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]]：物理触摸路径的拖动注入（5D-1a Task 1；Task 3 加
          * hold）——按下 →（hold ms ≥ 400 时同点再读一次 = LONG_PRESSED）→ 分 steps 段移动 → 松手，
@@ -2876,8 +2901,9 @@ static int ui_command(int argc, char **argv)
            "UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]] | "
-           "UI LPRESS <x> <y> [ms] | UI SCROLL <x> <y>（Sequencer 页滚动容器） | UI ROLL（Sequencer 页卷帘读口） | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DOWN <x> <y> | UI MOVE <x> <y> | UI UP | "
+           "UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]] | UI LPRESS <x> <y> [ms] | "
+           "UI SCROLL <x> <y>（Sequencer 页滚动容器） | UI ROLL（Sequencer 页卷帘读口） | "
            "UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"

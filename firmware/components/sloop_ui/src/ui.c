@@ -1549,9 +1549,11 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
 /* 合成的物理触摸（console `UI CLICK / UI DRAG / UI LPRESS`，终审 C2；5D-1a Task 1 扩成
  * 三种手势）：临时建一个 pointer indev，把「按下 / 移动 / 松手」读数喂给 LVGL——命中测试、
  * CLICKED / LONG_PRESSED / PRESSING 派发、控件回调全是真触摸那条链（`TAP`/`UI KNOB` 都绕过
- * LVGL 回调）。indev 用完即删，不留常驻设备；只在诊断里用，生产路径不受影响。 */
+ * LVGL 回调）。CLICK / DRAG / LPRESS 的 indev 用完即删；DOWN 的 indev 留到 UP。只在诊断里用，
+ * 生产路径不受影响。 */
 static lv_point_t s_inj_pt;
 static bool s_inj_pressed;
+static lv_indev_t *s_inj_held;
 
 static void inj_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
@@ -1619,6 +1621,38 @@ static void inj_feed(lv_indev_t *indev, int16_t x, int16_t y, bool pressed)
     s_inj_pt = inj_native_point(lv_indev_get_display(indev), x, y);
     s_inj_pressed = pressed;
     lv_indev_read(indev);
+}
+
+esp_err_t sloop_ui_test_down(int16_t x, int16_t y)
+{
+    if (s_inj_held != NULL) return ESP_ERR_INVALID_STATE;
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x, y, true);
+    s_inj_held = indev;
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_move(int16_t x, int16_t y)
+{
+    if (s_inj_held == NULL) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    inj_feed(s_inj_held, x, y, true);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_up(void)
+{
+    if (s_inj_held == NULL) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    s_inj_pressed = false;
+    lv_indev_read(s_inj_held);
+    inj_close(s_inj_held);
+    s_inj_held = NULL;
+    return ESP_OK;
 }
 
 esp_err_t sloop_ui_test_click(int16_t x, int16_t y)

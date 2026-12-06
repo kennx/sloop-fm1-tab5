@@ -807,6 +807,13 @@ esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, i
  * （UI 未启动或诊断期静默）/ ESP_ERR_TIMEOUT（LVGL 锁超时）/ ESP_ERR_NO_MEM。 */
 esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
 
+/* 调试注入（console `UI DOWN x y` / `UI MOVE x y` / `UI UP`，5D-1b 收尾）：与 CLICK 同一 pointer
+ * indev 路径，但 DOWN 后不松手，允许脚本在 MOVE 与 UP 之间注入键盘等其它输入。每次调用各自取放
+ * LVGL 锁；UP 复用 DRAG 的惯性动画清理。MOVE / UP 没有活动按压时返回 ESP_ERR_INVALID_STATE。 */
+esp_err_t sloop_ui_test_down(int16_t x, int16_t y);
+esp_err_t sloop_ui_test_move(int16_t x, int16_t y);
+esp_err_t sloop_ui_test_up(void);
+
 /* 调试注入（console `UI DRAG x1 y1 x2 y2 [steps]` / `UI LPRESS x y [ms]`，5D-1a Task 1）：
  * 与 `UI CLICK` 同一个临时 pointer indev、同一套坐标反算（屏幕绝对逻辑坐标，含页签条）。
  *  - drag：在 (x1,y1) 按下 → 沿直线分 steps 段移动（每段 1 个 FreeRTOS 拍 = 10ms）→ 在
