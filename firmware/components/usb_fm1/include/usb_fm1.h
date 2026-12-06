@@ -45,6 +45,15 @@ void usb_fm1_get_status(usb_fm1_status_t *out);
  * 不得在 on_frame/on_link 里调用：它们与完成 Bulk OUT 的是同一个任务，会自锁到超时。 */
 esp_err_t usb_fm1_send_frame(const uint8_t *frame, size_t len, TickType_t timeout);
 
+/* 同步发送一条原始 USB-MIDI 音符（5D-2：演奏/录音走普通 MIDI 消息，不包 SysEx——协议「The notes are not
+ * SysEx」）。channel 1..16（Tab5 取上游默认：合成 1/2/3、鼓 10），note / velocity 0..127；on = note-on
+ * （CIN 9、90|ch），否则 note-off（CIN 8、80|ch、力度 0）。与 usb_fm1_send_frame 共用同一条 Bulk OUT、
+ * 同一个「单在飞」纪律与 s_tx_mux：SysEx 在飞时排队，不并发提交。
+ * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数越界）；ESP_ERR_INVALID_STATE（链路不在，什么都没发）；
+ * 其余同 usb_fm1_send_frame（ESP_ERR_NOT_FINISHED / ESP_ERR_TIMEOUT / 库错误码 / ESP_ERR_INVALID_RESPONSE）。
+ * 不得在 on_frame/on_link 里调用（自锁）。 */
+esp_err_t usb_fm1_send_note(uint8_t channel, uint8_t note, uint8_t velocity, bool on, TickType_t timeout);
+
 #ifdef __cplusplus
 }
 #endif

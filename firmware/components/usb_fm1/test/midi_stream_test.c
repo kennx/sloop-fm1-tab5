@@ -114,6 +114,30 @@ static void test_encode(void) {
     ASSERT(midi_stream_encode_sysex(PING7 + 1, 6, out, sizeof out) == 0);   /* 不以 F0 开头 */
     ASSERT(midi_stream_encode_sysex(req, 5, out, sizeof out) == 0);         /* 不以 F7 结尾 */
 }
+/* 原始音符包（5D-2 Task 2）：cable 0、CIN 9 note-on / 8 note-off、状态 90|(ch−1) / 80|(ch−1) */
+static void test_note_packet(void) {
+    uint8_t pk[4] = {0xFF,0xFF,0xFF,0xFF};
+    ASSERT(midi_stream_note_packet(1, 60, 100, true, pk));
+    ASSERT(pk[0] == 0x09 && pk[1] == 0x90 && pk[2] == 60 && pk[3] == 100);
+    ASSERT(midi_stream_note_packet(3, 127, 1, true, pk));
+    ASSERT(pk[0] == 0x09 && pk[1] == 0x92 && pk[2] == 127 && pk[3] == 1);
+    ASSERT(midi_stream_note_packet(10, 36, 100, true, pk));   /* 鼓通道 = 10 ⇒ 0x99 */
+    ASSERT(pk[0] == 0x09 && pk[1] == 0x99 && pk[2] == 36 && pk[3] == 100);
+    ASSERT(midi_stream_note_packet(16, 64, 0, true, pk));     /* note-on 力度 0 也照发（ch 16 ⇒ 0x9F） */
+    ASSERT(pk[1] == 0x9F && pk[3] == 0);
+    ASSERT(midi_stream_note_packet(1, 60, 0, false, pk));     /* note-off：CIN 8、80|ch、力度 0 */
+    ASSERT(pk[0] == 0x08 && pk[1] == 0x80 && pk[2] == 60 && pk[3] == 0);
+    ASSERT(midi_stream_note_packet(10, 38, 0, false, pk));
+    ASSERT(pk[0] == 0x08 && pk[1] == 0x89 && pk[2] == 38 && pk[3] == 0);
+    /* 越界：不写 out */
+    uint8_t keep[4] = {0xAA,0xAA,0xAA,0xAA};
+    ASSERT(!midi_stream_note_packet(0, 60, 100, true, keep));
+    ASSERT(!midi_stream_note_packet(17, 60, 100, true, keep));
+    ASSERT(!midi_stream_note_packet(1, 128, 100, true, keep));
+    ASSERT(!midi_stream_note_packet(1, 60, 128, true, keep));
+    ASSERT(!midi_stream_note_packet(1, 60, 100, true, NULL));
+    ASSERT(memcmp(keep, (uint8_t[]){0xAA,0xAA,0xAA,0xAA}, 4) == 0);
+}
 static void test_roundtrip(void) {
     uint8_t frame[MIDI_STREAM_SYSEX_MAX], pk[MIDI_STREAM_SYSEX_MAX * 4 / 3 + 8];
     frame[0] = 0xF0; for (size_t i = 1; i < sizeof frame - 1; i++) frame[i] = (uint8_t)(i & 0x7F);
@@ -130,6 +154,7 @@ int main(void)
     run("assemble", test_assemble);
     run("assemble_edge", test_assemble_edge);
     run("encode", test_encode);
+    run("note_packet", test_note_packet);
     run("roundtrip", test_roundtrip);
 
     printf("USB FM1 TEST PASSED (%d/%d)\n", g_total, g_total);

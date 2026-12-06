@@ -523,9 +523,11 @@ void usb_fm1_get_status(usb_fm1_status_t *out)
     portEXIT_CRITICAL(&s_mux);
 }
 
-esp_err_t usb_fm1_send_frame(const uint8_t *frame, size_t len, TickType_t timeout)
+/* Bulk OUT 的公共提交与等待：sysex = true 时把 frame 编码成事件包，false 时把已经成型的事件包（4 字节音符）
+ * 原样写进 DMA 缓冲。两条通路共用 s_tx_mux 与唯一的在飞位——SysEx 帧与演奏音符不会并发提交。 */
+static esp_err_t tx_out(bool sysex, const uint8_t *data, size_t len, TickType_t timeout)
 {
-    if (frame == NULL || !s_status.link) return ESP_ERR_INVALID_STATE;
+    if (data == NULL || len == 0 || !s_status.link) return ESP_ERR_INVALID_STATE;
 
     /* ≥2^31 tick（含 portMAX_DELAY）视为一直等：直接拿它做截止时刻会溢出成立即超时 */
     const bool forever = (int32_t)timeout < 0;
@@ -550,7 +552,13 @@ esp_err_t usb_fm1_send_frame(const uint8_t *frame, size_t len, TickType_t timeou
 
     /* 编码直接写进 transfer 的 DMA 缓冲（tx 互斥串行化，且此时它不在途） */
     esp_err_t ret = ESP_ERR_INVALID_ARG;
-    size_t n = midi_stream_encode_sysex(frame, len, out->data_buffer, out->data_buffer_size);
+    size_t n = 0;
+    if (sysex) {
+        n = midi_stream_encode_sysex(data, len, out->data_buffer, out->data_buffer_size);
+    } else if (len <= out->data_buffer_size) {
+        memcpy(out->data_buffer, data, len);
+        n = len;
+    }
     if (n > 0) {
         out->num_bytes = (int)n;
         out->context = (void *)(uintptr_t)seq;
@@ -592,4 +600,17 @@ esp_err_t usb_fm1_send_frame(const uint8_t *frame, size_t len, TickType_t timeou
     }
     xSemaphoreGive(s_tx_mux);
     return ret;
+}
+
+esp_err_t usb_fm1_send_frame(const uint8_t *frame, size_t len, TickType_t timeout)
+{
+    return tx_out(true, frame, len, timeout);
+}
+
+esp_err_t usb_fm1_send_note(uint8_t channel, uint8_t note, uint8_t velocity, bool on, TickType_t timeout)
+{
+    uint8_t pkt[4];
+
+    if (!midi_stream_note_packet(channel, note, velocity, on, pkt)) return ESP_ERR_INVALID_ARG;
+    return tx_out(false, pkt, sizeof pkt, timeout);
 }
