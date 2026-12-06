@@ -671,8 +671,8 @@ static uint8_t seq_bar_action(uint8_t btn, sloop_tap_result_t *out)
         if (!sloop_ui_seq_step_dialog_open(s_sel_step)) return SEQ_BAR_DISABLED;
         if (out != NULL) out->b = page_seq_stepdlg_step();
         return SEQ_BAR_OK;
-    default: /* 第二行工具条（合成轨）⇒ 卷帘 */
-        if (btn >= SLOOP_SEQ_BTN_SEL && btn <= SLOOP_SEQ_BTN_RH_UP) return page_seq_roll_tool_action(btn, out);
+    default: /* 第二行工具条（合成轨的编辑工具 + 两种轨型的 pattern 工具）⇒ 卷帘 */
+        if (btn >= SLOOP_SEQ_BTN_SEL && btn < SLOOP_SEQ_BTN_MAX) return page_seq_roll_tool_action(btn, out);
         return SEQ_BAR_DISABLED;
     }
 }
@@ -1338,6 +1338,12 @@ void page_seq_update(const app_state_t *st)
     key.sel_step = s_sel_step;
     key.sel_lane = s_sel_lane;
     key.pitch = page_seq_roll_pitch();
+    /* UNDO / REDO 的可用态（5D-2 Task 5）：COMPANION 取设备 LIVE 的 flags2 位；LOCAL 引擎没有可用性读口 ⇒ 恒可用 */
+    {
+        uint8_t undo = 1, redo = 1;
+        if (sloop_ui_companion()) sloop_ui_live_undo_avail(&undo, &redo);
+        page_seq_roll_undo_avail(undo, redo);
+    }
     key.rev = page_seq_roll_rev();
     key.oct = sloop_ui_input_octave();
     seq_hint_t hint;

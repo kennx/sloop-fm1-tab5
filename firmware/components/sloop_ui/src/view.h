@@ -99,6 +99,10 @@ int16_t sloop_ui_track_param(uint8_t track, uint8_t id);
 uint8_t sloop_ui_live_fill(void);
 /* LOCAL 没有音频负载计量（DI-110）⇒ false：页面把 CPU 显示成 N/A 且不可点，不显示假的 0%。 */
 bool sloop_ui_live_cpu_available(void);
+/* UNDO / REDO 可用态（5D-2 Task 5）：COMPANION = 设备 LIVE 的 flags2（EDP_LIVE_F2_UNDO / REDO 位；
+ * 快照不可用或模式为 LOCAL 时两项都是 1——本地引擎没有可用性读口，按钮恒可用）。只用于按钮的禁用底色；
+ * 动作仍照常下发，拒绝 / NOT_FOUND 由结果码回显。out 允许 NULL。 */
+void sloop_ui_live_undo_avail(uint8_t *undo, uint8_t *redo);
 /* 轨道参数描述符（文件头）。out 为 NULL 时只判有无。 */
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out);
 

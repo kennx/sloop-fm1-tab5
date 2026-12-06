@@ -3399,9 +3399,19 @@ static int tap_command(int argc, char **argv)
          * 1.5s 内再点同一 chip 才执行）；v=0 = 已执行（一条 CMD_TOOLS）。status 与屏幕状态行
          * 同源（ui_tools_status_text）：`AGAIN TO CONFIRM` / `PATTERN CLEARED` /
          * `SOUND INIT` / `NEW LOOP, A-D KEPT` / `STOP THE SONG FIRST` /
-         * `DRUM TRACK: NO SOUND` / `FROZEN`。 */
+         * `DRUM TRACK: NO SOUND` / `FROZEN`。
+         * 5D-2 Task 5：a=3..5 = REC 配置行（3 QNT / 4 MODE / 5 START；从 TRANSPORT 归置过来）——
+         * v = **写后回读**的原始值（quant_off / tempo_mode / count_mode），err 非 0 = 未成（执行端拒绝
+         * 或 app_seq_status_t；COMPANION 无 REC_CONFIG 映射 ⇒ ERR rejected）。 */
         static const char *const acts[] = {"CLRSEQ", "INITSOUND", "NEWPRJ"};
+        static const char *const rec[] = {"quant", "mode", "start"};
         const char *text = sloop_ui_tools_status_text();
+        if (r.a >= 3u && r.a < 6u) {
+            printf("TAP %ld,%ld page=%u -> TOOLS REC %s value=%u", x, y, page, rec[r.a - 3u], (unsigned)r.v);
+            if (r.err != 0u) printf(" ERR %s", seq_status_token(r.err));
+            printf("\n");
+            break;
+        }
         const char *name = r.a < 3u ? acts[r.a] : "?";
         if (r.v != 0u) {
             printf("TAP %ld,%ld page=%u -> TOOLS %s armed status=\"%s\"\n", x, y, page, name,
@@ -3552,12 +3562,20 @@ static int tap_command(int argc, char **argv)
             case SLOOP_SEQ_BTN_RH_UP: snprintf(what, sizeof(what), "SEQ tool rh %u", (unsigned)r.b); break;
             /* 第二行 `STEP n`（5D-1b Task 8）：b = 打开的步对话框步（1 起）；没开成 = ERR disabled（步数据不可读）*/
             case SLOOP_SEQ_BTN_STEP: snprintf(what, sizeof(what), "SEQ step button step=%u", (unsigned)r.b + 1u); break;
+            /* pattern 工具（5D-2 Task 5，两种轨型）：ROT = 轮转一步；×2/÷2 的 b = 写后回读轨 LEN；UNDO/REDO 各一步 */
+            case SLOOP_SEQ_BTN_ROT: snprintf(what, sizeof(what), "SEQ tool rot"); break;
+            case SLOOP_SEQ_BTN_LEN_X2: snprintf(what, sizeof(what), "SEQ tool lenx2 len=%u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_LEN_D2: snprintf(what, sizeof(what), "SEQ tool lend2 len=%u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_UNDO: snprintf(what, sizeof(what), "SEQ tool undo"); break;
+            case SLOOP_SEQ_BTN_REDO: snprintf(what, sizeof(what), "SEQ tool redo"); break;
             default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
             }
         }
         printf("TAP %ld,%ld page=%u -> %s", x, y, page, what);
         if (err) {
-            printf(" ERR %s", r.err == 1u ? "rejected" : r.err == 2u ? "no_draft" : r.err == 3u ? "disabled"
+            /* 2 = SEND 没有草稿；pattern 工具的 2 是 app_seq_status_t 的 NOT_FOUND（无 undo / 无 redo） */
+            const bool pattern = r.a >= SLOOP_SEQ_BTN_ROT && r.a < SLOOP_SEQ_BTN_MAX;
+            printf(" ERR %s", r.err == 1u ? "rejected" : r.err == 2u && !pattern ? "no_draft" : r.err == 3u ? "disabled"
                                                    : r.err == 4u ? "local_only" : seq_status_token(r.err));
         }
         if (hint != NULL) printf(" hint=\"%s\"", hint);

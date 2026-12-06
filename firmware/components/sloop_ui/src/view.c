@@ -354,6 +354,20 @@ bool sloop_ui_live_cpu_available(void)
     return ok;
 }
 
+void sloop_ui_live_undo_avail(uint8_t *undo, uint8_t *redo)
+{
+    uint8_t u = 1, r = 1;
+    if (sloop_ui_companion() && lock()) {
+        if (snap_usable()) {
+            u = (s_snap.live.flags2 & EDP_LIVE_F2_UNDO) != 0u ? 1u : 0u;
+            r = (s_snap.live.flags2 & EDP_LIVE_F2_REDO) != 0u ? 1u : 0u;
+        }
+        unlock();
+    }
+    if (undo != NULL) *undo = u;
+    if (redo != NULL) *redo = r;
+}
+
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out)
 {
     if (out == NULL) return;

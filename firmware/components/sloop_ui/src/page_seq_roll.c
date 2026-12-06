@@ -1167,9 +1167,22 @@ uint8_t page_seq_roll_cursor_toggle(uint8_t step)
 }
 
 /* ---- 第二行工具条 ------------------------------------------------------------------------------------ */
-/* 按钮宽与固定文字（♪ / Q / STEP 的文字随状态变）。下标 = SLOOP_SEQ_BTN_* − SLOOP_SEQ_BTN_SEL */
-static const int32_t k_tool_w[SEQ_TOOL_COUNT] = {64, 64, 72, 64, 64, 56, 56, 96};
-static const char *const k_tool_text[SEQ_TOOL_COUNT] = {"SEL", "DEL", NULL, NULL, "TIE", "R-", "R+", NULL};
+/* 按钮宽与固定文字（♪ / Q / STEP 的文字随状态变）。下标 = SLOOP_SEQ_BTN_* − SLOOP_SEQ_BTN_SEL。
+ * 5D-2 Task 5：末尾 5 个 = TRANSPORT 的 pattern 工具（ROT / LEN ×2 / LEN ÷2 / UNDO / REDO）。`x2` / `/2` 用 ASCII
+ * ——内置 Montserrat 子集没有 × / ÷ 字形（与 ♪ 同一取舍）。 */
+static const int32_t k_tool_w[SEQ_TOOL_COUNT] = {64, 64, 72, 64, 64, 56, 56, 96, 56, 48, 48, 64, 64};
+static const char *const k_tool_text[SEQ_TOOL_COUNT] = {"SEL", "DEL", NULL, NULL, "TIE", "R-", "R+", NULL,
+                                                        "ROT", "x2", "/2", "UNDO", "REDO"};
+/* UNDO / REDO 的可用态（page_seq_update 每拍写；LOCAL 恒 1）*/
+static uint8_t s_undo_avail = 1, s_redo_avail = 1;
+
+void page_seq_roll_undo_avail(uint8_t undo, uint8_t redo)
+{
+    if (undo == s_undo_avail && redo == s_redo_avail) return;
+    s_undo_avail = undo;
+    s_redo_avail = redo;
+    s_rev++; /* 按钮的可用底色变了：控制条重画 */
+}
 
 static int32_t tool_x(uint32_t t)
 {
@@ -1180,7 +1193,7 @@ static int32_t tool_x(uint32_t t)
 
 int32_t page_seq_roll_tool_hit(int32_t x, bool drum)
 {
-    for (uint32_t t = drum ? SEQ_TOOL_COUNT - 1u : 0u; t < SEQ_TOOL_COUNT; t++) {
+    for (uint32_t t = drum ? SEQ_TOOL_STEP_IDX : 0u; t < SEQ_TOOL_COUNT; t++) {
         if (x >= tool_x(t) && x < tool_x(t) + k_tool_w[t]) return (int32_t)(SLOOP_SEQ_BTN_SEL + t);
     }
     return -1;
@@ -1199,23 +1212,21 @@ void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool dru
 {
     seq_draw_rect(layer, x0, y0, SEQ_W, SEQ_BAR_ROW2_H, UI_PANEL, 0);
     const int32_t y = y0 + SEQ_TOOL_Y - SEQ_BAR_ROW1_H;
-    if (drum) { /* 鼓轨第二行只有 `STEP n`（步编辑对话框的入口）*/
-        char text[12];
-        snprintf(text, sizeof(text), "STEP %u", (unsigned)step + 1u);
-        tool_button(layer, x0 + tool_x(SEQ_TOOL_COUNT - 1u), y, SEQ_TOOL_COUNT - 1u, text, false, true);
-        return;
-    }
-    for (uint32_t t = 0; t < SEQ_TOOL_COUNT; t++) {
+    /* 鼓轨：`STEP n` 起的 6 个按钮（pattern 工具两种轨型都有；SEL..R+ 只属于合成轨）*/
+    const uint32_t first = drum ? SEQ_TOOL_STEP_IDX : 0u;
+    for (uint32_t t = first; t < SEQ_TOOL_COUNT; t++) {
         char text[10];
         const char *label = k_tool_text[t];
         const bool on = t == 0u ? s_sel_mode != 0u : t == 4u ? s_show_tie != 0u : false;
-        const bool enabled = t != 1u || s_sel_count != 0u; /* DEL：有选择才可用 */
+        const bool enabled = (t != 1u || s_sel_count != 0u) && /* DEL：有选择才可用 */
+                             (t != (uint32_t)(SLOOP_SEQ_BTN_UNDO - SLOOP_SEQ_BTN_SEL) || s_undo_avail != 0u) &&
+                             (t != (uint32_t)(SLOOP_SEQ_BTN_REDO - SLOOP_SEQ_BTN_SEL) || s_redo_avail != 0u);
         if (t == 2u) {
             snprintf(text, sizeof(text), "LEN %u", (unsigned)s_new_len); /* ♪ 不在内置字形集里 */
             label = text;
         } else if (t == 3u) {
             label = s_quant != 0u ? (snprintf(text, sizeof(text), "Q %u", (unsigned)s_quant), text) : "Q";
-        } else if (t == SEQ_TOOL_COUNT - 1u) {
+        } else if (t == SEQ_TOOL_STEP_IDX) {
             snprintf(text, sizeof(text), "STEP %u", (unsigned)step + 1u);
             label = text;
         }
@@ -1288,6 +1299,51 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
         s_rh = k_roll_rh[idx];
         snprintf(text, sizeof(text), "ROW HEIGHT %u", (unsigned)s_rh);
         if (out != NULL) out->b = s_rh;
+        break;
+    }
+    /* 5D-2 Task 5：TRANSPORT 的 pattern 工具（同一条 CMD_PATTERN；两种轨型）。ROT 一下 = 轮转一步（+1）；LEN ×2 / ÷2
+     * = arg ±1（LOCAL pattern_length / COMPANION 的 op 8 都按符号解释）；UNDO / REDO 各一步（全局栈）。
+     * 写后按状态层回读：×2/÷2 报轨 LEN，其余报 0；拒绝 / NOT_FOUND 由调用方按结果码提示。 */
+    case SLOOP_SEQ_BTN_ROT:
+    case SLOOP_SEQ_BTN_LEN_X2:
+    case SLOOP_SEQ_BTN_LEN_D2:
+    case SLOOP_SEQ_BTN_UNDO:
+    case SLOOP_SEQ_BTN_REDO: {
+        uint8_t op = (uint8_t)SEQ_PATTERN_ROTATE;
+        int16_t arg = 1;
+        const char *what = "ROTATED";
+        if (btn == SLOOP_SEQ_BTN_LEN_X2 || btn == SLOOP_SEQ_BTN_LEN_D2) {
+            op = (uint8_t)SEQ_PATTERN_LENGTH;
+            arg = btn == SLOOP_SEQ_BTN_LEN_X2 ? 1 : -1;
+            what = "LEN";
+        } else if (btn == SLOOP_SEQ_BTN_UNDO || btn == SLOOP_SEQ_BTN_REDO) {
+            op = (uint8_t)(btn == SLOOP_SEQ_BTN_UNDO ? SEQ_PATTERN_UNDO : SEQ_PATTERN_REDO);
+            arg = 0;
+            what = btn == SLOOP_SEQ_BTN_UNDO ? "UNDONE" : "REDONE";
+        }
+        const uint8_t track = sloop_ui_selected_track();
+        const edit_cmd_t cmd = {.type = CMD_PATTERN, .a = track, .b = op, .v = (uint16_t)arg};
+        if (!state_apply(&cmd)) return SEQ_BAR_REJECTED;
+        const uint8_t status = state_read_seq_status();
+        if (status != SEQ_STATUS_OK && status != SEQ_STATUS_IDLE) {
+            if (status == SEQ_STATUS_NOT_FOUND && arg == 0)
+                page_seq_hint(op == (uint8_t)SEQ_PATTERN_UNDO ? "NOTHING TO UNDO" : "NOTHING TO REDO", 1);
+            return status;
+        }
+        if (arg != 0) {
+            if (btn == SLOOP_SEQ_BTN_ROT) {
+                snprintf(text, sizeof(text), "%s", what);
+            } else if (sloop_ui_companion()) {
+                /* 设备 LEN 由 RELOAD / LIVE 回复更新：本拍读到的是写前值，不往屏幕上写旧数字 */
+                snprintf(text, sizeof(text), "%s SENT", what);
+            } else {
+                const uint8_t len = sloop_ui_seq_len(track);
+                snprintf(text, sizeof(text), "%s %u", what, (unsigned)len);
+                if (out != NULL) out->b = len;
+            }
+        } else {
+            snprintf(text, sizeof(text), "%s", what);
+        }
         break;
     }
     default: return SEQ_BAR_DISABLED;

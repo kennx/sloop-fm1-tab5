@@ -286,7 +286,11 @@ typedef enum {
                              * 2 NEWPRJ = sloop_tool_t）v=1 本次点按**只进入/保持预备态**
                              * （未执行，1.5s 内再点同一 chip 才执行）/ 0 已执行（一条
                              * CMD_TOOLS）。结果文本由 `ui_tools_status_text` 与屏幕同源给出
-                             * （`AGAIN TO CONFIRM` / `PATTERN CLEARED` / `STOP THE SONG FIRST`…）。 */
+                             * （`AGAIN TO CONFIRM` / `PATTERN CLEARED` / `STOP THE SONG FIRST`…）。
+                             * 5D-2 Task 5：a=3 QNT / 4 MODE / 5 START = REC 配置行（从 TRANSPORT
+                             * 归置；3 起接在 chip 后）——v=**写后回读**的原始值（quant_off /
+                             * tempo_mode / count_mode），err=0 / 1 执行端拒绝（COMPANION 无映射）/
+                             * 2..7 app_seq_status_t。 */
     SLOOP_TAP_SOUND_FOCUS,   /* SOUND 仪表盘的槽（5B-1）：a=卡片 b=卡内槽 v=成员表扁平下标
                              * （sound_layout_slot_index）。命中**存在**槽的矩形：只设焦点、不改值
                              * （作用域与锁定态由 console 经 sloop_ui_sound_slot_info 取）。 */
@@ -321,7 +325,8 @@ typedef enum {
     SLOOP_TAP_SEQ_LANE,      /* SEQUENCER 页 lane 名：a=lane(0..15)（页内选中 lane；不写引擎） */
     SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4；第二行工具条 5D-1b Task 6a）：a=按钮（SLOOP_SEQ_BTN_*：
                               * 0 LIVE/STORE 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12 / 6 SEL / 7 DEL / 8 ♪ / 9 Q /
-                              * 10 TIE / 11 R− / 12 R+））或 SLOOP_SEQ_BAR_DIALOG；
+                              * 10 TIE / 11 R− / 12 R+ / 13 STEP n / 14 ROT / 15 LEN×2 / 16 LEN÷2 / 17 UNDO / 18 REDO）或
+                              * SLOOP_SEQ_BAR_DIALOG；
                               * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
                               * 不可用；b / v / d 按 按钮 见 console 回显；5D-1b：LIVE 芯片 / SEND 弹的是重载确认时
                               * err=0 且 d = SLOOP_SEQ_BAR_DLG_RELOAD_*（对话框开着，见 sloop_ui_seq_dialog_open）*/
@@ -371,7 +376,11 @@ enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SE
        SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT,
        SLOOP_SEQ_BTN_SEL = SLOOP_SEQ_BTN_COUNT, SLOOP_SEQ_BTN_DEL, SLOOP_SEQ_BTN_LEN, SLOOP_SEQ_BTN_QUANT,
        SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP,
-       SLOOP_SEQ_BTN_STEP }; /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
+       SLOOP_SEQ_BTN_STEP, /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
+       /* 5D-2 Task 5：TRANSPORT 的 pattern 工具并入第二行（两种轨型都有；ROT = 轮转一步，LEN 的 ×2 / ÷2 一对，
+        * UNDO / REDO 各一步）。b = 写后回读值：ROT = 0、×2/÷2 = 轨 LEN、UNDO/REDO = 0 */
+       SLOOP_SEQ_BTN_ROT, SLOOP_SEQ_BTN_LEN_X2, SLOOP_SEQ_BTN_LEN_D2, SLOOP_SEQ_BTN_UNDO, SLOOP_SEQ_BTN_REDO,
+       SLOOP_SEQ_BTN_MAX };
 /* 步编辑对话框（5D-1b Task 8）的 TAP 种类（SLOOP_TAP_SEQ_STEPDLG）：a = 控件（sloop_seq_sd_ctl_t）、b = 对话框步
  * （0 起）、v / d / sel 按控件（文案由 sloop_ui_seq_stepdlg_desc 给出）、err = 结果码。 */
 typedef enum {
