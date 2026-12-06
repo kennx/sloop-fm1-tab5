@@ -356,6 +356,7 @@ DISCARD 只丢本轨并触发整轨重读；提示使用完整的 `FM-1 RELOADED
 - section LOAD / STORE——控制器裁决：无人值守下不对 FM-1 做（装载会改写四轨工作图案与 undo 栈），真机确认待操作员在场
   （点 SONG 页卡片）；
 - 链的线上验证（op 9 `[9, n, …]` 与 `[9, 0]`）——停链只在设备有链时发，本机 `chain=0/0` 未发；建链要播放中装载 section；
-- REC（op 4）停止态——回执 OK 但 `rec_wait` 位不翻转（原因未定位，DI-91）：场景只断言线上事实并把回执的 `flags2` 记进
-  transcript，armed 位待操作员在 FM-1 面板对照；
+- REC（op 4）停止态——**已解决**（5D-2 Task 2 评审修复）：根因是 op 4 请求只带 1 字节，设备 `editor_live.c` 的
+  `if (na >= 2u)` 把整条跳过；改为 `[4, 0]`（哑参数，上游 `Requests.live` 同此）后真机 `flags2` 由 `0x02` 翻到
+  `0x03`、首音起录。场景仍把回执的 `flags2` 记进 transcript，面板 armed 位显示待操作员对照（DI-91 ① 已关闭）；
 - `reload-dialog.png` 的视觉检查待用户目检（Task 5 的实施会话没有图像输入，只做了像素探针）。

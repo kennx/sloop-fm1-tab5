@@ -908,12 +908,12 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 演奏音符与编辑共用 `fm1_ctrl` 的 FIFO（`SYNC_REQ_NOTE`）。队满时丢**新**项（`note_dropped++`），链路断开时整队清空（`dropped_on_disconnect`）；两者都可能丢掉一条 note-off。`KEY PANIC` 也只是清本地按住态、不补发 note-off。FM-1 对丢掉的 note-off 没有任何清音机制（协议没有 all-notes-off / sustain 命令）。 |
+| **背景** | 演奏音符与编辑共用 `fm1_ctrl` 的 FIFO（`SYNC_REQ_NOTE`）。队满时丢**新**项（`note_dropped++`），链路断开时整队清空（`dropped_on_disconnect`）；两者都可能丢掉一条 note-off。`KEY PANIC` 会逐条补发 note-off（与模式切换前的释放同走 `state_apply`），但它们与编辑共用同一条可丢队列——队满 / 断链时同样会丢。FM-1 对丢掉的 note-off 没有任何清音机制（协议没有 all-notes-off / sustain 命令）。 |
 | **影响面** | 只在队列打满（16,384 条，正常演奏到不了）或拔线/链路重置时：FM-1 上可能留一个挂音，直到它的自然释放/下一个预置或 STOP。断线时设备本来就掉了，重插后 FM-1 的报告是全新会话。 |
 | **为何可延迟** | 队满需要极端注入才能触发（host 用例覆盖计数）；断线时挂音随设备断连无意义。补发 all-notes-off 需要新协议或逐通道 128 条 note-off 洪泛，代价远大于收益。 |
 | **解决方向** | 若上游出现 CONTROL/panic 命令，在 `fm1_ctrl_disconnect()` 与 `KEY PANIC` 的 COMPANION 路径上补一条设备侧清音；队列侧可给 NOTE 保留一个小配额（丢编辑而不丢音符）——两条都待协议/产品裁量。 |
 | **触发条件** | 用户报告「拔线/狂按后 FM-1 有挂音」；或上游协议加清音命令。 |
-| **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl.c`（队满丢新、`note_dropped`）、`src/fm1_ctrl_task.c`（NOTE 分支）、`firmware/components/sloop_ui/src/input.c`（`KEY PANIC` 只清本地按住态）；5D-2 Task 2 评审（Important 1 的副作用登记）。 |
+| **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl.c`（队满丢新、`note_dropped`）、`src/fm1_ctrl_task.c`（NOTE 分支）、`firmware/components/sloop_ui/src/input.c`（`KEY PANIC` 逐条 note-off 经同一可丢队列）；5D-2 Task 2 评审（Important 1 的副作用登记）。 |
 | **登记** | 2026-12-06 |
 
 ## DI-110: LOCAL 下 Live 页的 CPU 读口没有本地计量

@@ -74,7 +74,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 
 | 上游特性 | 上游入口 | Tab5 落点 | 状态 | 证据 | 处置 |
 |---|---|---|---|---|---|
-| GLOBAL（BPM/SWING/CLOCK/TUNE）+ DLY | GLOBAL/DLY 页 | Sound 页 · Global 卡（BPM/SWING/CLOCK/TUNE）+ FX 卡（DLY 4 槽） | ✅ | `transport.sh`；`sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | — |
+| GLOBAL（BPM/SWING/CLOCK/TUNE）+ DLY | GLOBAL/DLY 页 | Sound 页 · Global 卡（BPM/SWING/CLOCK/TUNE）+ FX 卡（DLY 4 槽） | ✅ | `live.sh`（BPM tap ②/⑤）；`sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | — |
 | REV/CHO（RSIZE/RDAMP/CRATE/CDEPTH）+ MASTER（DUST/DUCK/FILT/ROLL） | REV/CHO、MASTER 页 | Sound 页 · Master 卡（DUST/DUCK/FILT/ROLL）+ FX 卡（RSIZE/RDAMP/CRATE/CDEPTH） | ✅ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | P4-F Task 5；5B-1 起卡片 |
 | DRUMS（DRCH/DRLVL/DRREV/DRDLY） | DRUMS 页 | Sound 页 · Drums 卡 | ✅ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | P4-F Task 5（DRCH 属 MIDI 通道，联动阶段生效）；5B-1 起卡片 |
 | TEXTURE / TEXTURE 2（7 参数） | 两页 | Sound 页 · Texture 卡 | ✅ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | P4-F Task 5；5B-1 起卡片 |
@@ -96,16 +96,16 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 
 | 上游特性 | 上游入口 | Tab5 落点 | 状态 | 证据 | 处置 |
 |---|---|---|---|---|---|
-| PLAY/STOP；REC arm/record/free take | PLAY/REC、REC 屏 | TRANSPORT 页 | ✅ | `transport.sh`、`sequence.sh` | — |
-| REC 配置：QUANT / MODE(FREE·TEMPO) / START(NOTE·COUNT)（count-in） | REC 屏 | TRANSPORT 页录音/fill 行右侧的 QNT / MODE / START 三格（每格翻转一项、整份 `CMD_REC_CONFIG`；单对象自绘） | ✅ | `params.sh` ⑪ REC 配置行；`state-test.sh`；`sys.sh`（持久化） | P4-F Task 6：TRANSPORT 的 QNT/MODE/START 三格（走已有 `CMD_REC_CONFIG`） |
-| hold REC 清选中轨（~2s 环） | REC 长按 | TRANSPORT `CLEAR T<n>`（即时，无长按） | ✅ | `transport.sh` | 口径差异：Tab5 即时清，文档化 |
-| SEQ steps 1–64 分四页；步 LEVEL/RATCHET/NUDGE/TIE/SLIDE | SEQ 层 | Sequencer 页钢琴卷帘（横滚到 64 步；LEN / TIE / 重音在卷帘上，NUDGE / SLIDE / FILL / 锁在步编辑对话框）+ TRANSPORT 页步窗 | ✅ | `seq.sh`（⑧ 卷帘 + ⑩ 步对话框）、`step_edit.sh`（② LEN 截断 / ③ 深步态 / ⑤ 擦除）、`transport.sh`（工具区）、`sequence.sh` | — |
-| EDIT 层旋钮 SHIFT(rotate)/LENGTH ×2÷/TRANSPOSE/UNDO/REDO | EDIT 层 | TRANSPORT 工具区 | ✅ | `transport.sh` | undo 粒度：每次调用一次（上游一次 hold 算一次） |
+| PLAY/STOP；REC arm/record/free take | PLAY/REC、REC 屏 | LIVE 页工具条（PLAY/STOP）；REC arm 走 LIVE / 物理键（5D-2 Task 6 起 TRANSPORT 页退役） | ✅ | `live.sh`（②/⑤ PLAY/STOP、⑥ REC）、`sequence.sh` | — |
+| REC 配置：QUANT / MODE(FREE·TEMPO) / START(NOTE·COUNT)（count-in） | REC 屏 | TOOLS 页的 REC 配置行 QNT / MODE / START 三格（5D-2 Task 5 从 TRANSPORT 归置；每格翻转一项、整份 `CMD_REC_CONFIG`；单对象自绘） | ✅ | `params.sh` ⑪ REC 配置行；`state-test.sh`；`sys.sh`（持久化） | P4-F Task 6 的 QNT/MODE/START 三格（走已有 `CMD_REC_CONFIG`）；5D-2 Task 5 归置到 TOOLS |
+| hold REC 清选中轨（~2s 环） | REC 长按 | TOOLS `CLRSEQ`（两步确认、即时清选中轨，无长按；5D-2 Task 5 起原 TRANSPORT `CLEAR T<n>` 退役） | ✅ | `seq-test.sh`（`test_tools_clrseq`，host） | 口径差异：Tab5 即时清（含两步确认），文档化 |
+| SEQ steps 1–64 分四页；步 LEVEL/RATCHET/NUDGE/TIE/SLIDE | SEQ 层 | Sequencer 页钢琴卷帘（横滚到 64 步；LEN / TIE / 重音在卷帘上，NUDGE / SLIDE / FILL / 锁在步编辑对话框）| ✅ | `seq.sh`（⑧ 卷帘 + ⑩ 步对话框）、`step_edit.sh`（② LEN 截断 / ③ 深步态 / ⑤ 擦除）、`sequence.sh` | — |
+| EDIT 层旋钮 SHIFT(rotate)/LENGTH ×2÷/TRANSPOSE/UNDO/REDO | EDIT 层 | Sequencer 第二行 pattern 工具（ROT / LEN x2÷2 / UNDO / REDO；5D-2 Task 5 从 TRANSPORT 并入） | ✅ | `seq.sh` ⑪ | undo 粒度：每次调用一次（上游一次 hold 算一次） |
 | EDIT 层 **erase**（按住 EDIT + 键，走带中 MPC 式擦除该音符/鼓声） | EDIT 层 | 键盘 EDIT 层 a–g 擦除 **Sequencer 页光标步**（选中合成轨）里的同名音（`page_seq.c` 的 `sloop_ui_step_erase`；5D-1b 起旧 STEP 页退役，鼓轨 / 其它页空操作）；非走带中逐拍 | ◐ | `step_edit.sh` ⑤（5D-1b Task 9b：⑤a LOCAL 真值 `ENG STEP`——两音步只摘一根、无匹配逐字段不变、跨八度、鼓轨空操作；⑤b COMPANION 真值 `FM1 TRACKSTEP` 直读——正好 1 条步写、无匹配不入队、设备选中鼓轨空操作）与 `params.sh` ⑪ 的擦音段（5D-1b Task 3 起；另含非 SEQ 页空操作与冻结不写）。P4-F Task 7 的原始证据（已随旧 STEP 页退役）：Aa+c/e/d 擦除聚焦步的同名音——单音步清空、两音步（NOTE+CONT）只摘一根、跨八度（C3 也被 Aa+c 擦）、无匹配音级不变、不按 Aa 时 c 是演奏键（聚焦 C4 步按住即发声 `voices≥1`、步表不变）、鼓轨无擦除语义（位图不变）、诊断冻结时同一个会擦的键（Aa+f 对准 F4 步）不写引擎（解冻后同键会擦——RED 已验证）；真值 `ENG STEP`；本段包在 `STORE PROJ SAVE 3`/`LOAD 3` 里，工作工程逐位还原 | DI-45（live 变体） |
 | 参数锁（步 held + PRESETS 旋钮锁最近编辑的参数）/ fill 条件（步 held + OCT+） | SEQ 层 | 键盘 EDIT 层 **Aa+k 锁 / Aa+l 解锁 / Aa+9（或 `;`）fill 条件**，只在 Sequencer 页，作用于选中轨 × 页内光标步（`sloop_ui_step_tool` → `CMD_LOCK_SET` / `CMD_LOCK_DEL` / `CMD_SET_FILL`）；锁的对象 = 选中轨上**最后一次能生效的参数写**（`last_param`，参数页旋钮/±/console `PARAM` 都算；FM6P 页的 155B patch 字段不是参数、不计入——上游同样只有 HOME 宏旋钮记 `lock_par`，ADR-010 §11）；范围 = 光标步在本轨 LEN 之内（R12，空步与 TIE 步也可） | ✅ | `params.sh` ⑪ 键盘锁段（Aa+k/l/9 的 `SEQ LOCK LIST`/`ENG STEP` 真值、`NOT LOCKABLE`、LEN 之外的 `NO STEP`、冻结下 `FROZEN` 且锁保持）；`state-test.sh`（65 例）；`seq-test.sh`（`test_lock_del_canonical`）；`sequence.sh`（console） | P4-F Task 6 + 评审修复轮；5D-1b 随旧 STEP 页退役迁入 Sequencer 页（ADR-006；零新增 LVGL 对象） |
 | 鼓轨 MUTE mode（EDIT + 黑键：静音 Sequencer 里的某个鼓声） | EDIT 层 | — | ○ | — | DI-46 |
 | ARP 层 **roll**（按住 ARP + 键 = note repeat，RATE 1/8…1/64） | ARP 层 | — | ○ | — | DI-47 |
-| GLO 层 mute/solo 键；fill 保持 / fill next bar | GLO 层 | 键盘 GLO 层 1–8 键（`input.c:159-162`）；MIXER 页 MUTE/SOLO 按钮只显示状态；TRANSPORT FILL | ✅ | `state-test.sh`（mute/solo 命令路径，host）、`transport.sh`（fill）、`mixer.sh`（5B-2 收口 `7f8e854`：308/0）的 GLO 层 `KEY` 注入（P4-F Task 7 原 `tracks.sh`，5B-2 迁入：Alt+1..4 逐轨 mute 翻转、Alt+5..8 solo 翻转，`ENG SNAP trk` 真值 + MIXER `MUTE`/`SOLO` 按钮像素区；Alt+Ctrl 同按同键取 GLO；不按层键时数字键不是混音键；收口还原） | — |
+| GLO 层 mute/solo 键；fill 保持 / fill next bar | GLO 层 | 键盘 GLO 层 1–8 键（`input.c:159-162`）；MIXER 页 MUTE/SOLO 按钮只显示状态；LIVE 页 FILL / NEXT BAR | ✅ | `state-test.sh`（mute/solo 命令路径，host）、`live.sh`（fill ②/⑤）、`mixer.sh`（5B-2 收口 `7f8e854`：308/0）的 GLO 层 `KEY` 注入（P4-F Task 7 原 `tracks.sh`，5B-2 迁入：Alt+1..4 逐轨 mute 翻转、Alt+5..8 solo 翻转，`ENG SNAP trk` 真值 + MIXER `MUTE`/`SOLO` 按钮像素区；Alt+Ctrl 同按同键取 GLO；不按层键时数字键不是混音键；收口还原） | — |
 | GLO 层 track levels ×4 | GLO 层 KNOB | Sound 页 · Voice 卡（LEVEL 槽，逐轨） | ✅ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | — |
 | GLO 层 **tap tempo** | GLO 层白键 16 | 仅 BPM± | ○ | — | DI-48 |
 | SEL 层 参数（KEY/CHORD/SCALE/KEYS/TRANSPOSE） | SEL 层 | 参数 = Sound 页 · Scale 卡（ROOT/SCALE/QUANT/CHORD、TRANS/STRUM/VLEAD）；键盘「按音阶走」（KEYS SNAP/WHITE）无 | ◐ | `sound-test.sh`（卡片成员表逐槽）；设备 → `sound` 场景（Task 8） | 参数已由 P4-F Task 4 交付；键盘行为见 DI-49 |
@@ -190,7 +190,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 
 | 动作 | 上游行为 | Tab5 要求 |
 |---|---|---|
-| CLEAR SEQ（`G_CLRSEQ`） | `undo_mark(TSEL, (undo_sess+=4)\|3)` → `track_defaults_steps(TSEL)`，提示 `PATTERN CLEARED`（**只清选中轨**的步表，可 undo） | `sloop_core_tools(0)`：同序（先 undo_mark 再清步表，引擎锁内）；效果经 TRANSPORT UNDO 可撤销 |
+| CLEAR SEQ（`G_CLRSEQ`） | `undo_mark(TSEL, (undo_sess+=4)\|3)` → `track_defaults_steps(TSEL)`，提示 `PATTERN CLEARED`（**只清选中轨**的步表，可 undo） | `sloop_core_tools(0)`：同序（先 undo_mark 再清步表，引擎锁内）；效果经 Sequencer 第二行 UNDO 可撤销 |
 | INIT SOUND（`G_INITSND`） | `set_engine(TSEL->eng_req)`（引擎默认 + 预置 0），提示 `SOUND INIT` | `sloop_core_tools(1)`：等价 `sloop_core_set_engine(选中轨, 当前引擎)`；鼓轨上游不可用（`page_desc` 排除）⇒ 拒绝 |
 | NEW（`G_NEWPRJ`） | 唯一守卫：SONG 播放中且 arrangement_enabled ⇒ `STOP THE SONG FIRST`；否则 `project_new()`（`ui_input.c:462-490`，**static、不在 sloop_core TU**）：停走带、panic、每轨 undo_mark、全部轨参数回默认并套 TRK_DEF 默认声音、鼓 kit/tune/decay/mute 复位、除 MIDI 类外全部全局回默认（BPM/DLY/REV/TEXTURE 都不留）、清 solo/octave；A–D 段与 settings 对象保留，提示 `NEW LOOP, A-D KEPT` | `sloop_core_tools(2)`：同一条守卫；`project_new` **逐行镜像**进适配层（引用 `ui_input.c:462-490`，同 `SONG_PANEL_DEF` 先例） |
 | 预备 | 第一次拧到 = `ui.arm = id`（~1.5s，`ui.arm_t = 90`），提示 `AGAIN: <label>`；窗口内第二次才执行 | 页面：第一次点 chip = 预备（1.5s 窗口），再点才执行；超时取消 |
@@ -201,7 +201,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 |---|---|
 | P4-F Task 4（已落地，✅） | ENV/ENV DEST/LFO×3、SEL×2、ARP×2、VOICE×2、PATTERN、FILTER(ANALOG) 的参数页（MOD/SCALE/VOICE chip 页） |
 | P4-F Task 5（已落地，✅） | SOUND（12 引擎 + 页眉 ENGINE/PRESET 选择）、鼓轨 kit 选择行、SLICER/INSERT×2、REV/MASTER、DRUMS、TEXTURE |
-| P4-F Task 6（已落地，✅） | TOOLS 三动作；TRANSPORT REC 配置 chip（QUANT/MODE/START）；键盘参数锁 lock/unlock 与 fill 条件 |
+| P4-F Task 6（已落地，✅） | TOOLS 三动作；REC 配置 chip（QUANT/MODE/START，5D-2 Task 5 从 TRANSPORT 归置到 TOOLS）；键盘参数锁 lock/unlock 与 fill 条件 |
 | 5B-1 Task 6（已落地，✅） | 按名浏览全部工厂预置（SOUND 页眉选择器；原 DI-54 已删除） |
 | P4-F Task 7（证据） | 既有 ✅ 行的设备证据补齐：GLO mute/solo、SEL 选轨、EDIT 层擦除、ABOUT 版本行；导航与有序对全矩阵 |
 | 非目标（阶段 5） | SYSTEM 页的 MIDI/SYNC/ROUTE（清单 §2.2） |
