@@ -152,6 +152,8 @@ void state_init(void)
     sloop_core_read_params(s_state.core.selected_track, s_state.p, s_state.g);
     /* 录音投影同拍初化（一次性 take 结果在开机时必为空） */
     sloop_seq_rec_read(&s_state.rec);
+    /* Live 读口投影（5D-2 Task 3；LOCAL 的 punch/THROW/master/REC/电平） */
+    sloop_seq_live_read(&s_state.live);
     /* arranger 只读投影（SONG 页/TRANSPORT 状态行） */
     sloop_seq_song_read(&s_state.song);
     /* DSYN / FM6 patch 投影（选择从 0/0 开始；dirty 取存储层记账） */
@@ -189,6 +191,11 @@ void step_window(step_window_t *out)
 
 void state_sync_from_engine(void)
 {
+    /* 5D-2 Task 3：Live 读口（LOCAL 的 punch/THROW/master/REC/电平）。电平表**读即消费**峰值，
+     * 所以每拍只取一次（放在重试循环外：循环内的两次 attempt 不该把同一段的峰值读两遍）。
+     * 与下面几次引擎读一样在状态锁外取——不让引擎锁排队挡住输入任务。 */
+    sloop_live_t live;
+    sloop_seq_live_read(&live);
     /* 步窗与 DSYN 选择都是 UI 局部态（state 所有）。sync 在状态锁外读引擎（避免把输入
      * 任务堵在音频块的引擎锁后面），因此取快照与写回之间可能插入一次 CMD_SET_WINDOW /
      * state_set_dsyn_select：写回前复核两者，变了就按新值重取一次（最多两次）——否则会把
@@ -261,6 +268,7 @@ void state_sync_from_engine(void)
             state_refresh_settings_locked();
             state_refresh_sys_locked();
             state_refresh_link_locked();
+            s_state.live = live;
             state_unlock();
             return;
         }
@@ -352,6 +360,15 @@ void state_read_sound(sloop_sound_snapshot_t *out)
     if (out == NULL) return;
     state_lock();
     *out = s_state.sound;
+    state_unlock();
+}
+
+/* 5D-2 Task 3：Live 读口投影（LOCAL）。取的是每拍 sync 拍好的那一份，不在这里取引擎锁。 */
+void state_read_live(sloop_live_t *out)
+{
+    if (out == NULL) return;
+    state_lock();
+    *out = s_state.live;
     state_unlock();
 }
 

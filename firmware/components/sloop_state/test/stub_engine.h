@@ -130,6 +130,19 @@ typedef struct {
     /* P4-F Task 6：TOOLS 三动作替身（返回 tools_ret 并记录动作）。 */
     uint32_t tools_calls, last_tools_action;
     esp_err_t tools_ret;
+    /* 5D-2 Task 3：Live 页七条命令的本地动作替身（返回 live_ret 并记录最后一次入参）与
+     * live 读口替身（sloop_seq_live_read 返回 live_snap）。 */
+    sloop_live_t live_snap;
+    uint32_t live_read_calls;
+    uint32_t live_fx_calls, live_throw_calls, master_calls, live_roll_calls;
+    uint32_t live_erase_calls, drum_tune_calls, drum_decay_calls;
+    uint32_t live_last_fx, live_last_throw, live_last_master;
+    uint32_t live_last_roll_track, live_last_roll_note, live_last_roll_level, live_last_roll_down;
+    uint32_t live_last_erase_track, live_last_erase_note, live_last_erase_down;
+    uint32_t live_last_tune_lane, live_last_tune_value;
+    uint32_t live_last_decay_lane, live_last_decay_value;
+    bool live_last_fx_on;
+    esp_err_t live_ret;
     uint32_t no_desc_id;            /* sloop_core_desc_track_live 替身：该 id 在任何轨上都「无描述符」；
                                        0xFFFFFFFF = 全部有（默认） */
 } stub_engine_t;

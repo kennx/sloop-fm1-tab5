@@ -365,9 +365,13 @@ typedef enum {
  *  CMD_LIVE_ERASE  a=track b=音高（鼓轨 = lane） n=down：ERASE（op 7；**无 UI**，仅映射）
  *  CMD_DRUM_TUNE   a=lane(0..15) v=TUNE+8(0..15)：鼓音色 TUNE（op 12；另一项取设备 live 状态的解码值）
  *  CMD_DRUM_DECAY  a=lane v=DECAY+4(0..7)：同上
- *  LOCAL 下这七条**还没有本地适配**（Task 3 补）：state_apply 回 false、置 edit_rejected，本地引擎一个字节
- *  不动——页面据此标 N/A，不得静默假装已应用。演奏（CMD_NOTE_ON/OFF、CMD_DRUM_HIT）两模式都可用：
- *  COMPANION 下执行端把它们翻成原始 MIDI 音符（不是 SysEx），LOCAL 行为不变。
+ *  5D-2 Task 3：LOCAL 侧这七条全部有本地动作（sloop_seq_live_fx/throw/master/roll/erase/drum_tune/
+ *  drum_decay，见 sloop_seq.h）。参数越界（fx > 26、bits > 3、master > 127、track ≥ 4、lane ≥ 16、
+ *  超出协议值域）⇒ 不调引擎、state_apply 回 false、置 edit_rejected（页面据此标 N/A）；诊断冻结 ⇒
+ *  上游回 ESP_ERR_INVALID_STATE，同样回 false。没有「协议有、本地无」的命令级 N/A 了——仅有的
+ *  本地缺口是**读口**的 CPU（本地没有音频负载计量，sloop_ui_live_cpu() 恒 0），见 DI-110。
+ *  演奏（CMD_NOTE_ON/OFF、CMD_DRUM_HIT）两模式都可用：COMPANION 下执行端把它们翻成原始 MIDI
+ *  音符（不是 SysEx），LOCAL 行为不变。
  */
 typedef struct {
     edit_cmd_type_t type;
@@ -598,6 +602,12 @@ typedef struct {
     app_mode_t mode;
     state_local_session_t local;
     uint8_t edit_rejected, edit_rejected_type; /* type = edit_cmd_type_t */
+    /* 5D-2 Task 3：LOCAL 的 Live 读口投影（sloop_seq_live_read；init 与每拍 sync 各取一次）。
+     * COMPANION 下页面读设备快照（fm1_state 的 live 块），本块不被使用——它照旧是本地引擎的
+     * 值（本地引擎在联动期间冻结/静音，值不变）。字段编码与 edp_live_t 的对应项相同
+     * （punch = 效果 + 1 的 −1 基、throws = 1/2 位、master = 0/电平+1、recs = 轨位掩码、
+     * meter = 8 log2|peak|）。本地没有 CPU 计量 ⇒ 这里没有 cpu 字段（读口恒 0 = N/A）。 */
+    sloop_live_t live;
 } app_state_t;
 
 /* layer_held 的位义（ADR-006 层键）：InputManager 维护，UI 显示提示用。 */
@@ -661,8 +671,8 @@ void state_init(void);
  * 的编辑写（本函数）与 UI 任务的局部态写（state_set_*），都由内部互斥串行化。
  * 返回 true = 已应用（LOCAL：本地引擎；COMPANION：被执行端接管）；false = 没有映射、
  * 被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下几乎恒 true：越界参数
- * 由各命令自行忽略；例外是 5D-2 的 Live 页命令（CMD_LIVE_FX … CMD_DRUM_DECAY），它们
- * 在 LOCAL 适配（Task 3）之前明确回 false。cmd == NULL 回 false、不改任何状态。 */
+ * 由各命令自行忽略；5D-2 的 Live 页命令（CMD_LIVE_FX … CMD_DRUM_DECAY）在 LOCAL 下受理并写
+ * 本地引擎，参数越界与诊断冻结才回 false。cmd == NULL 回 false、不改任何状态。 */
 bool state_apply(const edit_cmd_t *cmd);
 /* 以本地引擎快照为底的读-改-写入口（5D-1a；现存调用方 = TRANSPORT 页的步编辑，旧 STEP 页与其键盘 5D-1b 已退役）：
  * 这些页先读 state_get_copy 的本地步再改再写，联动下读到的是冻结的本地步——拿去下发就会用本地数据覆盖设备。
@@ -719,6 +729,9 @@ uint8_t state_read_layer_held(void);
 int16_t state_read_p(uint8_t id);
 int16_t state_read_g(uint8_t id);
 void state_read_sound(sloop_sound_snapshot_t *out);
+/* 5D-2 Task 3：Live 读口投影的窄读（LOCAL；COMPANION 的页面读设备快照，不用这里）。取值与
+ * state_get_copy 的 live 块同源——投影在每拍 sync 里取好，本函数只拷一行；out == NULL 无操作。 */
+void state_read_live(sloop_live_t *out);
 uint8_t state_sound_status(void);
 /* 最近一次音序命令的结果（app_seq_status_t）；5D-1a Task 3：Sequencer 页鼓格编辑在 LVGL 回调与
  * 输入任务里都要回读它，不为此放整份副本。 */

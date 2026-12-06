@@ -63,16 +63,18 @@ uint8_t sloop_ui_track_level(uint8_t track);
 /* 选中轨的 sound 块（引擎 / 预置 / kit 下标与名字；COMPANION 下标取快照、名字取本地静态表）。 */
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 
-/* ---- Live 页读口（5D-2 Task 2）-----------------------------------------------------------------------------------
- * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 本地状态。页面不为这些字段写模式判断。
- * LOCAL 侧目前没有等价量的字段一律回 0（本地没有 CPU 计量 / master / THROW / punch 状态；REC 掩码与电平表由
- * Task 3 的本地适配补）——Live 页据此按 N/A / 空表显示，不得把 0 当成「设备说是 0」。
- *  - cpu：设备 CPU %（0..127，上游 clamp 后的值；> 85 才变错误色由页面判）。
+/* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
+ * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影
+ * （state_read_live ← sloop_seq_live_read 每拍一次）。页面不为这些字段写模式判断。
+ * 唯一的 LOCAL 缺口是 **cpu**：本地没有音频负载计量（上游 audio.c 的 song.cpu_q8 不在 sloop_core
+ * 的 TU 里），恒回 0，页面按 N/A 显示（DI-110）。其余字段 LOCAL 与 COMPANION 同编码：
+ *  - cpu：设备 CPU %（0..127，上游 clamp 后的值；> 85 才变错误色由页面判）。LOCAL 恒 0。
  *  - master：0 = 交还 MASTER 旋钮，否则页面电平 + 1（协议 op 11 的编码）。
  *  - throws：EDP_LIVE_THR_* 位（1 reverb / 2 echo）。
  *  - recs：REC 轨位掩码（bit per track）。
  *  - punch：punch-in 效果 + 1（0 = 无）。
- *  - meter：该轨电平（8 log2|peak|：48 = −54 dB、128 = +6 dB、0 = 静音）；track 越界回 0。 */
+ *  - meter：该轨电平（8 log2|peak|：48 = −54 dB、128 = +6 dB、0 = 静音）；track 越界回 0。
+ *    LOCAL 下是「上一次读以来的峰值」（每拍 sync 消费一次），与设备快照同义。 */
 uint8_t sloop_ui_live_cpu(void);
 uint8_t sloop_ui_live_master(void);
 uint8_t sloop_ui_live_throws(void);

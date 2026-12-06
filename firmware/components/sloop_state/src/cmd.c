@@ -29,6 +29,7 @@ _Static_assert(STATE_STEPS_MAX == SLOOP_STEP_BATCH_NMAX, "整步写的条数 / �
 #define STATE_WINDOW_START_MAX (STATE_STEPS_MAX - STATE_WINDOW_STEP) /* 48 */
 #define STATE_SYNTH_TRACKS 3u /* 兼容 toggle/erase 命令只覆盖合成轨 */
 #define STATE_NOTE_MAX 127u
+#define STATE_DRUM_LANES 16u /* 上游 DRUM_LANES（鼓轨 16 个音色，Live 的鼓 TUNE/DECAY 按 lane） */
 /* P4-E 设置/平台值域（store/HAL 内部再钳一次，纵深防御）：lights word bits0..3 的档位、
  * MIDI 尾段 byte38 bits2..5 的 flt_reso、HAL 的亮度/音量范围（sloop_hal.h）。palette 用
  * sloop_store.h 的 SLOOP_SETTINGS_PALETTES。 */
@@ -934,6 +935,52 @@ static void cmd_bank(app_state_t *s, edit_cmd_type_t type, uint32_t slot)
 
 /* 本地执行端的分发（调用方持 state_lock；mode == LOCAL，或两模式都本地处理的命令）。返回 false = 这条命令在
  * LOCAL 下没有实现（5D-2 的 Live 页命令，Task 3 适配）：调用方报拒绝，不静默假装已应用。 */
+/* 5D-2 Task 3：Live 页七条命令的**本地**动作（LOCAL 侧；COMPANION 由 fm1_sync 翻成 LIVE op）。
+ * 值域在调引擎前判一次（越界 = 命令无效，不碰引擎、回 false ⇒ edit_rejected，页面标 N/A），
+ * 上游适配器再判一次并回 ESP_ERR_INVALID_STATE（诊断冻结）——两者都回 false。
+ * 这些不是音序命令（Task 2 的 COMPANION 口径）：seq_status 不动，页面看 state_apply 的返回值。
+ * 动作本身见 sloop_seq.h 的 Live 段（同 TU 调上游 punch/thr_ed/ed_master/roll/erase/drum_tune）。 */
+static bool cmd_live(const edit_cmd_t *cmd)
+{
+    esp_err_t ret;
+    switch (cmd->type) {
+    case CMD_LIVE_FX:
+        if (cmd->a >= SLOOP_LIVE_NFX || cmd->v > 1u) return false;
+        ret = sloop_seq_live_fx(cmd->a, cmd->v != 0u);
+        break;
+    case CMD_LIVE_THROW:
+        if (cmd->a > (SLOOP_LIVE_THR_REVERB | SLOOP_LIVE_THR_ECHO)) return false;
+        ret = sloop_seq_live_throw((uint8_t)cmd->a);
+        break;
+    case CMD_MASTER:
+        if (cmd->a > 127u) return false;
+        ret = sloop_seq_master((uint8_t)cmd->a);
+        break;
+    case CMD_LIVE_ROLL:
+        if (cmd->a >= APP_STATE_TRACKS || cmd->b > STATE_NOTE_MAX || cmd->v > 3u || cmd->n > 1u) return false;
+        ret = sloop_seq_live_roll(cmd->a, cmd->b, cmd->v, cmd->n != 0u);
+        break;
+    case CMD_LIVE_ERASE:
+        if (cmd->a >= APP_STATE_TRACKS || cmd->b > STATE_NOTE_MAX || cmd->n > 1u) return false;
+        ret = sloop_seq_live_erase(cmd->a, cmd->b, cmd->n != 0u);
+        break;
+    case CMD_DRUM_TUNE:
+        if (cmd->a >= STATE_DRUM_LANES || cmd->v > 15u) return false;
+        ret = sloop_seq_drum_tune(cmd->a, cmd->v);
+        break;
+    case CMD_DRUM_DECAY:
+        if (cmd->a >= STATE_DRUM_LANES || cmd->v > 7u) return false;
+        ret = sloop_seq_drum_decay(cmd->a, cmd->v);
+        break;
+    default: return false;
+    }
+    if (ret != ESP_OK) {
+        state_warn("LIVE 本地动作失败: type=%u ret=0x%x", (unsigned)cmd->type, (unsigned)ret);
+        return false;
+    }
+    return true;
+}
+
 static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
 {
     switch (cmd->type) {
@@ -1020,11 +1067,7 @@ static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_LIVE_ROLL:
     case CMD_LIVE_ERASE:
     case CMD_DRUM_TUNE:
-    case CMD_DRUM_DECAY:
-        /* 本地还没有 punch FX / THROW / master / roll / erase / 鼓 TUNE·DECAY 的适配（5D-2 Task 3）：
-         * 明确拒绝，绝不发明引擎调用；页面按 state_apply 的返回值标 N/A */
-        state_warn("LIVE 命令在 LOCAL 下尚无本地适配: type=%u", (unsigned)cmd->type);
-        return false;
+    case CMD_DRUM_DECAY: return cmd_live(cmd);
     default: break;
     }
     return true;

@@ -214,7 +214,8 @@ uint8_t sloop_ui_track_level(uint8_t track)
     return level;
 }
 
-/* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 回 0（尚无本地等价量，Task 3 补） ---- */
+/* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
+ * （sloop_seq_live_read 每拍一次；Task 3）。CPU 在 LOCAL 下没有本地计量 ⇒ 恒 0（N/A）。 ---- */
 uint8_t sloop_ui_live_cpu(void)
 {
     uint8_t v = 0;
@@ -229,7 +230,11 @@ uint8_t sloop_ui_live_cpu(void)
 uint8_t sloop_ui_live_master(void)
 {
     uint8_t v = 0;
-    if (!sloop_ui_companion()) return 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.master;
+    }
     if (lock()) {
         if (snap_usable()) v = s_snap.live.master;
         unlock();
@@ -240,7 +245,11 @@ uint8_t sloop_ui_live_master(void)
 uint8_t sloop_ui_live_throws(void)
 {
     uint8_t v = 0;
-    if (!sloop_ui_companion()) return 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.throws;
+    }
     if (lock()) {
         if (snap_usable()) v = s_snap.live.throws;
         unlock();
@@ -251,7 +260,11 @@ uint8_t sloop_ui_live_throws(void)
 uint8_t sloop_ui_live_recs(void)
 {
     uint8_t v = 0;
-    if (!sloop_ui_companion()) return 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.recs;
+    }
     if (lock()) {
         if (snap_usable()) v = s_snap.live.recs;
         unlock();
@@ -262,7 +275,11 @@ uint8_t sloop_ui_live_recs(void)
 uint8_t sloop_ui_live_punch(void)
 {
     uint8_t v = 0;
-    if (!sloop_ui_companion()) return 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return sloop_ui_live_punch_code(live.punch);
+    }
     if (lock()) {
         if (snap_usable()) v = sloop_ui_live_punch_code(s_snap.live.punch);
         unlock();
@@ -273,7 +290,12 @@ uint8_t sloop_ui_live_punch(void)
 uint8_t sloop_ui_live_meter(uint8_t track)
 {
     uint8_t v = 0;
-    if (track >= APP_STATE_TRACKS || !sloop_ui_companion()) return 0;
+    if (track >= APP_STATE_TRACKS) return 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.meter[track];
+    }
     if (lock()) {
         if (snap_usable()) v = s_snap.live.meter[track];
         unlock();

@@ -3426,43 +3426,141 @@ static void case_companion_expands_step_context(void)
              (0u << 16) | (9u << 8) | 11u);
 }
 
-/* 5D-2 Task 2：LIVE 新命令在 LOCAL 下没有适配（Task 3 补）⇒ 明确拒绝：state_apply 回 false、置
- * edit_rejected（页面据此标 N/A，不静默假装已应用），本地引擎一个字节不动。演奏 / 既有命令不受影响。 */
-static void case_live_cmd_local_rejected(void)
+/* 5D-2 Task 3：LIVE 七条命令在 LOCAL 下有本地动作（sloop_seq_live_*，同 TU 调上游
+ * punch/thr_ed/ed_master/roll/erase/drum_tune）⇒ state_apply 回 true、按命令字段原样调适配器、
+ * 不置 edit_rejected。值域越界（命令无效）与诊断冻结 ⇒ 回 false + edit_rejected（页面标 N/A
+ * 的唯一来源）；不是音序命令 ⇒ seq_status 不动。演奏 / 既有命令不受影响。 */
+static void case_live_cmd_local_applied(void)
 {
     stub_engine_reset();
     state_init();
     app_state_t s;
+    state_get_copy(&s);
+    const uint8_t seq_before = s.seq_status;
 
     apply(CMD_SET_PARAM, 0, 10, 50);
     state_sync_from_engine();
     eng_view_t base, now;
     eng_view(&base);
 
-    const edit_cmd_t cmds[] = {
-        { .type = CMD_LIVE_FX, .a = 0, .v = 1 },
-        { .type = CMD_LIVE_THROW, .a = 1 },
-        { .type = CMD_MASTER, .a = 64 },
-        { .type = CMD_LIVE_ROLL, .a = 0, .b = 60, .v = 1, .n = 1 },
-        { .type = CMD_LIVE_ERASE, .a = 0, .b = 60, .n = 1 },
-        { .type = CMD_DRUM_TUNE, .a = 0, .v = 8 },
-        { .type = CMD_DRUM_DECAY, .a = 0, .v = 4 },
-    };
-    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) CHECK(!state_apply(&cmds[i]));
+    edit_cmd_t fx = { .type = CMD_LIVE_FX, .a = 7, .v = 1 };
+    CHECK(state_apply(&fx));
+    check_ll("FX：效果号原样", g_stub.live_last_fx, 7);
+    check_ll("FX：on", g_stub.live_last_fx_on ? 1 : 0, 1);
+    fx.v = 0;
+    CHECK(state_apply(&fx));
+    check_ll("FX：off", g_stub.live_last_fx_on ? 1 : 0, 0);
+
+    edit_cmd_t thr = { .type = CMD_LIVE_THROW, .a = 3 };
+    CHECK(state_apply(&thr));
+    check_ll("THROW：bits 原样", g_stub.live_last_throw, 3);
+
+    edit_cmd_t mst = { .type = CMD_MASTER, .a = 127 };
+    CHECK(state_apply(&mst));
+    check_ll("MASTER：127（交还旋钮）原样", g_stub.live_last_master, 127);
+
+    edit_cmd_t roll = { .type = CMD_LIVE_ROLL, .a = 2, .b = 60, .v = 3, .n = 1 };
+    CHECK(state_apply(&roll));
+    check_ll("ROLL：轨", g_stub.live_last_roll_track, 2);
+    check_ll("ROLL：音高", g_stub.live_last_roll_note, 60);
+    check_ll("ROLL：level", g_stub.live_last_roll_level, 3);
+    check_ll("ROLL：down", g_stub.live_last_roll_down, 1);
+
+    edit_cmd_t ers = { .type = CMD_LIVE_ERASE, .a = 3, .b = 16, .n = 0 };
+    CHECK(state_apply(&ers));
+    check_ll("ERASE：鼓轨 lane 原样", (g_stub.live_last_erase_track << 8) | g_stub.live_last_erase_note,
+             (3u << 8) | 16u);
+    check_ll("ERASE：up", g_stub.live_last_erase_down, 0);
+
+    edit_cmd_t tune = { .type = CMD_DRUM_TUNE, .a = 5, .v = 9 };
+    CHECK(state_apply(&tune));
+    check_ll("DRUM_TUNE：lane", g_stub.live_last_tune_lane, 5);
+    check_ll("DRUM_TUNE：TUNE+8", g_stub.live_last_tune_value, 9);
+    edit_cmd_t decay = { .type = CMD_DRUM_DECAY, .a = 5, .v = 6 };
+    CHECK(state_apply(&decay));
+    check_ll("DRUM_DECAY：DECAY+4", g_stub.live_last_decay_value, 6);
+
+    check_ll("七条各自调一次适配器", (g_stub.live_fx_calls << 16) | (g_stub.live_throw_calls << 12) |
+                                          (g_stub.master_calls << 8) | (g_stub.live_roll_calls << 4) |
+                                          g_stub.live_erase_calls,
+             (2u << 16) | (1u << 12) | (1u << 8) | (1u << 4) | 1u);
+    check_ll("鼓 TUNE/DECAY 各一次", (g_stub.drum_tune_calls << 8) | g_stub.drum_decay_calls, (1u << 8) | 1u);
     state_get_copy(&s);
-    check_ll("LOCAL 拒绝：edit_rejected=1", s.edit_rejected, 1);
-    check_ll("LOCAL 拒绝：类型", s.edit_rejected_type, CMD_DRUM_DECAY);
+    check_ll("受理的命令无拒绝标志", s.edit_rejected, 0);
+    check_ll("seq_status 不动", s.seq_status, seq_before);
+    /* 本地能力都在引擎里，不在步表/参数里：ENG SNAP 视图不变 */
     state_sync_from_engine();
     eng_view(&now);
     CHECK(eng_view_equal(&now, &base));
+
+    /* 值域越界 = 命令无效：不调适配器、回 false、置 edit_rejected（页面按返回值为唯一判据） */
+    const uint32_t calls = g_stub.live_fx_calls + g_stub.live_throw_calls + g_stub.master_calls +
+                           g_stub.live_roll_calls + g_stub.live_erase_calls + g_stub.drum_tune_calls +
+                           g_stub.drum_decay_calls;
+    const edit_cmd_t bad[] = {
+        { .type = CMD_LIVE_FX, .a = SLOOP_LIVE_NFX, .v = 1 },   /* fx 27 越界 */
+        { .type = CMD_LIVE_FX, .a = 0, .v = 2 },                /* on 只有 0/1 */
+        { .type = CMD_LIVE_THROW, .a = 4 },                     /* bits 只有两位 */
+        { .type = CMD_MASTER, .a = 128 },
+        { .type = CMD_LIVE_ROLL, .a = 4, .b = 60, .n = 1 },     /* 轨越界 */
+        { .type = CMD_LIVE_ROLL, .a = 0, .b = 60, .v = 4, .n = 1 }, /* level 0..3 */
+        { .type = CMD_LIVE_ROLL, .a = 0, .b = 128, .n = 1 },    /* 音高 > 127 */
+        { .type = CMD_LIVE_ROLL, .a = 0, .b = 60, .n = 2 },     /* down 只有 0/1 */
+        { .type = CMD_LIVE_ERASE, .a = 4, .b = 60, .n = 1 },
+        { .type = CMD_LIVE_ERASE, .a = 0, .b = 128, .n = 1 },
+        { .type = CMD_DRUM_TUNE, .a = 16, .v = 8 },             /* lane 16 越界 */
+        { .type = CMD_DRUM_TUNE, .a = 0, .v = 16 },
+        { .type = CMD_DRUM_DECAY, .a = 0, .v = 8 },
+    };
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        CHECK(!state_apply(&bad[i]));
+        state_get_copy(&s);
+        check_ll("越界：edit_rejected=1", s.edit_rejected, 1);
+        check_ll("越界：拒绝类型 = 本条", s.edit_rejected_type, bad[i].type);
+    }
+    check_ll("越界不调适配器", g_stub.live_fx_calls + g_stub.live_throw_calls + g_stub.master_calls +
+                                  g_stub.live_roll_calls + g_stub.live_erase_calls + g_stub.drum_tune_calls +
+                                  g_stub.drum_decay_calls,
+             calls);
+
+    /* 诊断冻结：上游回 ESP_ERR_INVALID_STATE ⇒ 回 false（edit_rejected），状态层不假装已应用 */
+    g_stub.live_ret = ESP_ERR_INVALID_STATE;
+    CHECK(!state_apply(&fx));
+    state_get_copy(&s);
+    check_ll("冻结：edit_rejected=1", s.edit_rejected, 1);
+    check_ll("冻结：拒绝类型", s.edit_rejected_type, CMD_LIVE_FX);
+    g_stub.live_ret = ESP_OK;
 
     /* LOCAL 演奏不变（音符仍落本地引擎），并清掉拒绝标志 */
     apply(CMD_NOTE_ON, 0, 0, 64);
     check_ll("LOCAL note-on 仍落引擎", g_stub.last_note.note, 64);
     state_get_copy(&s);
     check_ll("应用的命令清拒绝标志", s.edit_rejected, 0);
-    edit_cmd_t bpm = { .type = CMD_SET_BPM, .v = 120 };
-    CHECK(state_apply(&bpm)); /* 既有 LOCAL 命令照旧回 true */
+}
+
+/* 5D-2 Task 3：Live 读口投影在 sync 里从适配器取一次（LOCAL），窄读取的是同一份。 */
+static void case_live_read_projection(void)
+{
+    stub_engine_reset();
+    state_init();
+    g_stub.live_snap.punch = 4;      /* 效果 + 1 的 −1 基：punch 4 = 第 5 个垫 */
+    g_stub.live_snap.throws = SLOOP_LIVE_THR_REVERB | SLOOP_LIVE_THR_ECHO;
+    g_stub.live_snap.master = 65;
+    g_stub.live_snap.recs = 0x5;
+    g_stub.live_snap.meter[0] = 48;
+    g_stub.live_snap.meter[3] = 128;
+    const uint32_t before = g_stub.live_read_calls;
+    state_sync_from_engine();
+    check_ll("sync 每拍读一次 live", g_stub.live_read_calls, before + 1);
+    sloop_live_t live = {0};
+    state_read_live(&live);
+    check_ll("punch 原样", live.punch, 4);
+    check_ll("throws 原样", live.throws, 3);
+    check_ll("master 原样", live.master, 65);
+    check_ll("recs 原样", live.recs, 0x5);
+    check_ll("meter 0", live.meter[0], 48);
+    check_ll("meter 3", live.meter[3], 128);
+    state_read_live(NULL); /* 空指针安全 */
 }
 
 /* 5D-2 Task 2：COMPANION 下新命令与演奏都交给执行端（回 true = 已接管），本地引擎不写；不是音序命令
@@ -3921,7 +4019,8 @@ int main(void)
     run("STEP_WRITE：任一条非法整批不写、冻结 FROZEN、越界先于冻结", case_step_write_rejects_whole_batch);
     run("5D-1b：COMPANION 下 STEP_WRITE 整批交给执行端 ⇒ seq_status=OK、本地不写；回 false 即拒绝",
         case_companion_step_write_taken_over);
-    run("5D-2：LIVE 新命令在 LOCAL 下明确拒绝（回 false、edit_rejected、引擎不动）", case_live_cmd_local_rejected);
+    run("5D-2：LIVE 七条命令在 LOCAL 下写信道适配器、越界/冻结才拒绝", case_live_cmd_local_applied);
+    run("5D-2：LOCAL 的 Live 读口投影（sync 每拍一次、窄读同源）", case_live_read_projection);
     run("5D-2：COMPANION 下演奏与 LIVE 新命令交给执行端、本地不写", case_live_cmd_companion_taken_over);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
