@@ -1270,8 +1270,9 @@ def run_transport_tools(s: Session) -> None:
     (s.ok if state == "built" and 0 < delta <= est else s.fail)(
         f"⑩ UI MEM TRANSPORT state={state} delta={delta} est={est}（0 < delta ≤ est）")
     seq_est = mem["groups"]["SEQ"]["sum_est"]
-    (s.ok if seq_est == est + SEQ_PAGE_EST else s.fail)(
-        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 TRANSPORT {est} + SEQ {SEQ_PAGE_EST:,}）")
+    (s.ok if seq_est == est + SEQ_PAGE_EST + LIVE_PAGE_EST else s.fail)(
+        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 TRANSPORT {est} + SEQ {SEQ_PAGE_EST:,} + "
+        f"LIVE {LIVE_PAGE_EST:,}）")
     pair = UI_BASE_BYTES + seq_est + 12800 + 4096
     s.ser.note(f"⑩ TRANSPORT 预算：est={est} delta={delta}（余量 "
                f"{(est - delta) * 100.0 / max(delta, 1):.1f}%）；SEQ Σest={seq_est} ⇒ "
@@ -2165,20 +2166,23 @@ NAV_BUILD_BUDGET_MS = 100
 # 退役、APP_PAGE_STEP=2 是空位 id 不注册，TRANSPORT 暂留）
 # ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
 NAV_ORDER = ((0, "play"), (1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
-             (13, "fm6p"), (20, "seq"), (3, "transport"), (11, "song"), (9, "projects"),
+             (13, "fm6p"), (20, "seq"), (3, "transport"), (21, "live"), (11, "song"), (9, "projects"),
              (10, "presets"), (14, "system"), (19, "device"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与九组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"PLAY": ("play",), "MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
-                   "SEQ": ("seq", "transport"), "SONG": ("song",),
+                   "SEQ": ("seq", "transport", "live"), "SONG": ("song",),
                    "FILE": ("projects", "presets"), "SYS": ("system", "device")}
 # SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
 SEQ_PAGE_EST = 1536
-# SEQ 组 Σ est（5D-1b 旧 STEP 页退役后两页：SEQUENCER + TRANSPORT 9,216）；页面 est 改了这里必须同步
-SEQ_SUM_EST = 9216 + SEQ_PAGE_EST
-NAV_SUM_EST = 121856 + 3072 + SEQ_PAGE_EST - 23040   # 14 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
+# LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测校准）
+LIVE_PAGE_EST = 2048
+# SEQ 组 Σ est（5D-2 Task 4 起三页：SEQUENCER + TRANSPORT 9,216 + LIVE；Task 6 退役 TRANSPORT）；
+# 页面 est 改了这里必须同步
+SEQ_SUM_EST = 9216 + SEQ_PAGE_EST + LIVE_PAGE_EST
+NAV_SUM_EST = 121856 + 3072 + SEQ_PAGE_EST - 23040 + LIVE_PAGE_EST   # 15 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2714,17 +2718,22 @@ def run_nav(s: Session) -> None:
         f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
         f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 2 / {SEQ_SUM_EST:,}）")
     s.cmd("UI SUB 2")
-    s.expect(r"UI ERR sub 2", "⑥ SEQ 组只有 2 张子签：UI SUB 2 越界")
+    s.expect(r"UI SUB 2 page=live \(21\)", "⑥ UI SUB 2 切 LIVE（5D-2：SEQ 组第 3 张子签）")
+    mem_seq = param_mem(s)
+    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 3 else s.fail)(
+        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']}（期望 3 = SEQUENCER + TRANSPORT + LIVE）")
+    s.cmd("UI SUB 3")
+    s.expect(r"UI ERR sub 3", "⑥ SEQ 组只有 3 张子签：UI SUB 3 越界")
     s.cmd("UI")
-    s.expect(r"UI page=transport \(3\)", "⑥ 越界注入不改页（仍 TRANSPORT）")
+    s.expect(r"UI page=live \(21\)", "⑥ 越界注入不改页（仍 LIVE）")
     s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 两页销毁）")
+    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 三页销毁）")
     mem_seq = param_mem(s)
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
-     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 3)) else s.fail)(
+     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 3, 21)) else s.fail)(
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 3))
-        + "（期望 0 / unbuilt ×2）")
+        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 3, 21))
+        + "（期望 0 / unbuilt ×3）")
     # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
     # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
     # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
