@@ -12705,11 +12705,10 @@ def run_sync(s: Session) -> None:
         lv = sync_wait(lambda: sync_live(s), lambda l: l["solos"] == 0b10, SYNC_RELOAD_S)
         (s.ok if lv["solos"] == 0b10 else s.fail)(
             f"② solo：FM-1 LIVE solos=0x{lv['solos']:X}（期望 0x2：LIVE op6 key5 按下/松开两条）")
-        s.cmd("TAP %d %d" % mixer_fader_xy(3, MIXER_TRACK_TOP + 40))
-        m = re.search(r"-> MIXER level track=3 value=(\d+)", s.last)
-        dv = int(m.group(1)) if m else -1
-        (s.ok if m else s.fail)(f"② 鼓轨推子 TAP → MIXER level track=3 value={dv}")
-        sync_wait_queue(s)
+        # 入口 G_DRLVL 可能就在 y=TOP+40 的落点（实测 114）：改用会改变值的落点（±4px 搜索到精确值）
+        want_g = 64 if orig["g"][SYNC_G_DRLVL] != 64 else 80
+        (s.ok if sync_fader_set(s, 3, want_g) else s.fail)(f"② 鼓轨推子 TAP ⇒ G_DRLVL={want_g}")
+        dv = want_g
         g = fm1_get(s, 1, SYNC_G_DRLVL)
         (s.ok if g == dv and g != orig["g"][SYNC_G_DRLVL] else s.fail)(
             f"② 鼓轨电平：FM1 GET 1 25 = {g}（期望 {dv} = 推子值；原值 {orig['g'][SYNC_G_DRLVL]}）")
