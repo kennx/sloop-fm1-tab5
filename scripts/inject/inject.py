@@ -12456,9 +12456,10 @@ def sync_live_mapping(s: Session, cap: dict) -> None:
     (s.ok if st2["enqueued"] == st1["enqueued"] + 4 else s.fail)(
         f"⑩d SONG 模式两次切换 = 2×（按下 + 松开）= 4 条、同模式再发不入队（enqueued {st1['enqueued']}→{st2['enqueued']}）")
     st1 = st2
-    # REC（LIVE op 4 = 面板 REC 键）：停止态按上游 rec_toggle 应 arm（flags2 bit0 rec_wait）；2026-12-05 实测本机
-    # op 4 回执 OK 但 rec_wait 位不翻转（设备侧未 arm，原因未定位，见 docs/deferred-issues.md）⇒ 这里只断言线上事实
-    # （入队 + 回执 + 往返后位 == 入口），位未翻转记 WARN、不判 FAIL；再发一次翻回，保证不留 armed 态。
+    # REC（LIVE op 4 = 面板 REC 键）：停止态按上游 rec_toggle 应 arm（flags2 bit0 rec_wait）。2026-12-05 曾实测
+    # 位不翻转（当时 op 4 只发了 1 字节、被设备 `na >= 2u` 跳过）；5D-2 Task 2 评审修复（补哑参数 0）后已 arm。
+    # 断言写的是「往返后位 == 入口」与「恰好 1 条入队并回执」；位仍未翻转（异常）记 WARN、不判 FAIL；再发一次翻回，
+    # 保证不留 armed 态。
     f2_entry = sync_live(s)["flags2"]
     rec0 = f2_entry & 1
     st_r = sync_stats(s)
