@@ -15325,7 +15325,8 @@ def run_seq(s: Session) -> None:
             s.expect(r"UI page=seq \(20\)", "⑨a2 UI seq（设备选中轨 1）")
             time.sleep(UI_TICK_S * 3)
             tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑨a2 新轨加删前关 SEL")
-            rest1 = next((i for i, st in enumerate(cap["dump"][1]["steps"]) if st["n"] == 0 and st["time"] == 2), None)
+            rest1 = next((i for i, st in enumerate(cap["dump"][1]["steps"])
+                          if i != s0 + 4 and st["n"] == 0 and st["time"] == 2), None)
             if rest1 is None:
                 s.warn("⑨a2 新轨点按：轨 1 没有空步——SKIP")
             else:
