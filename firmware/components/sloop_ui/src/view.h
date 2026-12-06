@@ -79,6 +79,8 @@ void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 uint8_t sloop_ui_live_cpu(void);
 uint8_t sloop_ui_live_master(void);
 uint8_t sloop_ui_live_throws(void);
+/* recs / punch / meter：本板固件当前没有消费者（规格要求的读口 / seam；console 与注入脚本直接读
+ * `ENG LIVE` / `SYNC LIVE` 的原始字段）。API 保留供后续页面与 host 用例使用。 */
 uint8_t sloop_ui_live_recs(void);
 /* punch 的三层编码：线上（协议）= 效果 + 1、0 = 无；解码后的快照字段（edp_live_t /
  * sloop_live_t，console 的 ENG LIVE / SYNC LIVE 直接打印）= −1 = 无、0..26 = 效果号；
