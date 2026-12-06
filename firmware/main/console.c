@@ -3408,7 +3408,8 @@ static int tap_command(int argc, char **argv)
         const char *text = sloop_ui_tools_status_text();
         if (r.a >= 3u && r.a < 6u) {
             printf("TAP %ld,%ld page=%u -> TOOLS REC %s value=%u", x, y, page, rec[r.a - 3u], (unsigned)r.v);
-            if (r.err != 0u) printf(" ERR %s", seq_status_token(r.err));
+            /* err 1 = 页面结果码（执行端拒绝），不是 app_seq_status_t 的 OK */
+            if (r.err != 0u) printf(" ERR %s", r.err == 1u ? "rejected" : seq_status_token(r.err));
             printf("\n");
             break;
         }

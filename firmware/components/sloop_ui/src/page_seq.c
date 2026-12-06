@@ -17,7 +17,8 @@
  * - 控制条 y∈[0,108)：第一行 y∈[0,68) 不变——轨色块 + `T1`/`DRM` + 引擎·预置 / kit 名、`LIVE` 芯片
  *   （Store 下换成 `STORE` 并在右侧出现 `SEND`）、`CLEAR`、`FIT`、`-12`/`+12`（禁用态），右贴状态行
  *   `LEN n | drafts a,b | queue n`（草稿轨号，无草稿 = 0）；第二行 y∈[68,108)：合成轨是卷帘的工具条
- *   （`SEL` `DEL` `♪` `Q` `TIE` `R−` `R+`，page_seq_roll.c；鼓轨只画底），右侧 x ≥ 960 是提示文案区——有提示时
+ *   （编辑工具 `SEL` `DEL` `♪` `Q` `TIE` `R−` `R+` + 两种轨型的 `STEP n` / `ROT` / `x2` / `/2` / `UNDO` /
+ *   `REDO`，page_seq_roll.c；鼓轨从 `STEP n` 起画），右侧 x ≥ 960 是提示文案区——有提示时
  *   顶替 ≈2.4s（`STEP n <lane> <ON|OFF|力度>`、`STEP n <音名> ADD|DEL`、模式 / 发送 / 清空 / 工具条的结果）；
  * - 网格视口 y∈[108,648)、x∈[0,1280)：滚动容器横跨整页；内容区 x∈[64,1280)——左 64px 是键列 / lane 名列
  *   （固定不滚），右侧是网格：26px 步号表头 + 16 行 × 该轨 LEN 列。格宽 Fit = clamp((1280−64)/16, 4, 64) = 64；
@@ -250,7 +251,7 @@ static seq_hit_t seq_hit(int32_t x, int32_t y)
         }
         return h;
     }
-    /* 控制条按钮：只在按钮矩形内（画出来的按钮与命中同源）；第二行工具条合成轨 8 个按钮、鼓轨只有 `STEP n` */
+    /* 控制条按钮：只在按钮矩形内（画出来的按钮与命中同源）；第二行合成轨 13 个按钮、鼓轨从 `STEP n` 起的 6 个 */
     if (y < SEQ_BAR_H) {
         if (y >= SEQ_TOOL_Y && y < SEQ_TOOL_Y + SEQ_TOOL_H) {
             const int32_t tool = page_seq_roll_tool_hit(x, s_key.drum);
@@ -363,7 +364,7 @@ static void bar_draw(lv_event_t *e)
     /* 状态行：`LEN n | drafts … | queue n`（次级字；5D-1b 起不再被提示顶替）*/
     seq_draw_text(layer, SEQ_FONT_BAR, a.x1 + SEQ_STATUS_X, y, SEQ_STATUS_W, SEQ_BAR_BTN_H, UI_TEXT_DIM,
               LV_TEXT_ALIGN_RIGHT, s_status_shown);
-    /* 第二行：面板底 + 合成轨的工具条（SEL / DEL / ♪ / Q / TIE / R−/R+；鼓轨只画底）+ 提示文案区（右侧，
+    /* 第二行：面板底 + 工具条（合成轨 13 个；鼓轨 STEP + 5 个 pattern 工具）+ 提示文案区（右侧，
      * 顶替 ≈2.4s：`STEP n <音名> ADD|DEL`、`MAX 4 NOTES PER STEP`、工具条按钮的结果……）+ 控制条底线 */
     page_seq_roll_tool_draw(layer, a.x1, a.y1 + SEQ_BAR_ROW1_H, s_key.drum, s_key.sel_step);
     if (s_key.hint != 0u) {

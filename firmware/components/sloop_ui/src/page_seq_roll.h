@@ -26,7 +26,8 @@
 #define SEQ_W UI_W
 #define SEQ_H (UI_H - UI_TAB_BAR_H)
 
-/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨：SEL / DEL / … / R+；鼓轨只画底）。
+/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨 13 个：SEL..R+ / STEP n / pattern
+ * 工具；鼓轨从 STEP n 起 6 个）。
  * 行高档表 {8,12,16,22,32,44}：FIT 选档、R−/R+ 逐档换。*/
 #define SEQ_BAR_H 108
 #define SEQ_BAR_ROW1_H 68

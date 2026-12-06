@@ -24,7 +24,7 @@
  * 预备态/超时是页内 UI 局部态（跨组页面重建时复位——离开 MIX 组页面即销毁）。
  * 时钟用 esp_timer 毫秒（上游 ui.arm_t 由 fm1_ms 每帧递减；本页在 30ms UI 拍里比较）。
  *
- * 内存：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象 label，样式为静态共享 lv_style_t
+ * 内存：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象 label + REC 配置行（1 个自绘对象），样式为静态共享 lv_style_t
  * （styles_init 只初始化一次——组作用域下页面会被销毁重建，重跑 lv_style_init 会漏掉
  * props 数组）。
  */
@@ -199,7 +199,12 @@ static uint8_t rec_press(uint8_t cell, uint8_t *out_value)
         *out_value = cell == 0u ? (st.rec.quant_off ? 1u : 0u)
                      : cell == 1u ? (st.rec.tempo_mode ? 1u : 0u)
                                   : (st.rec.count_mode ? 1u : 0u);
-    if (err != 0u) s_rec_err_until = tools_now_ms() + TOOLS_REC_ERR_MS;
+    if (err != 0u) {
+        s_rec_err_until = tools_now_ms() + TOOLS_REC_ERR_MS;
+        /* 对象 remove_style_all 后 LVGL 不会自己失效：窗口起点的这次重绘必须显式请求，否则标题的
+         * `REC CONFIG: REJECTED` 要等下一次文本/模式变化才出现（恒错过 2.4s 窗口）。 */
+        if (s_rec_row != NULL) lv_obj_invalidate(s_rec_row);
+    }
     return err;
 }
 
@@ -213,7 +218,7 @@ static void rec_row_draw(lv_event_t *e)
     const bool companion = sloop_ui_companion();
     const bool err = s_rec_err_until != 0u && tools_now_ms() < s_rec_err_until;
     const char *title = err ? "REC CONFIG: REJECTED"
-                       : companion ? "REC CONFIG  ·  LOCAL ONLY"
+                       : companion ? "REC CONFIG  LOCAL ONLY"
                                    : "REC CONFIG";
     lv_draw_label_dsc_t label;
     lv_draw_label_dsc_init(&label);
