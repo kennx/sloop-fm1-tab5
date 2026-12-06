@@ -815,9 +815,14 @@ def run_live(s: Session) -> None:
 
         s.cmd("STATE SNAP")
         b0 = s.snap_int(r"bpm=(\d+)")
+        # tap 的间隔 ≈ 0.3s + 命令往返；起点 BPM=120 时间隔 ≈0.5s 正好也算出 120（曾因此假红）。先把 BPM
+        # 放到这个节奏下 tap 算不出的值（≈150），判据才不依赖往返延迟。
+        s.cmd("PARAM GLOBAL 0 40")
+        s.expect(r"PARAM GLOBAL id=0 value=40 applied=", "② 归一 BPM=40（tap 的判据不依赖往返延迟）")
+        b0 = 40
         tap_v = b0
         for _ in range(5):
-            time.sleep(0.40)
+            time.sleep(0.30)
             s.cmd("TAP %d %d" % LIVE_BPM_XY)
             m = re.search(r"-> LIVE bpm value=(\d+)", s.last)
             (s.ok if m else s.fail)(f"② TAP BPM → {m.group(0) if m else '无回显'}")
@@ -985,19 +990,23 @@ def run_live(s: Session) -> None:
         (s.ok if live_live(s)["playing"] == 1 else s.fail)("⑤ SYNC LIVE playing=1")
 
         cb0 = live_live(s)["bpm"]
-        tap_v = cb0
+        s.cmd("PARAM GLOBAL 0 40")
+        s.expect(r"PARAM GLOBAL id=0 value=40 applied=", "⑤ 归一 BPM=40（tap 的判据不依赖往返延迟）")
+        sync_wait(lambda: live_live(s)["bpm"], lambda v: v == 40, 2.0)
+        cb_start = 40
+        tap_v = cb_start
         for _ in range(5):
-            time.sleep(0.40)
+            time.sleep(0.30)
             s.cmd("TAP %d %d" % LIVE_BPM_XY)
             m = re.search(r"-> LIVE bpm value=(\d+)", s.last)
             (s.ok if m else s.fail)(f"⑤ TAP BPM（COMPANION）→ {m.group(0) if m else '无回显'}")
             if m is None:
                 break
             tap_v = int(m.group(1))
-            if tap_v != cb0:
+            if tap_v != cb_start:
                 break
         got = sync_wait(lambda: live_live(s)["bpm"], lambda v: v == tap_v, 2.0)
-        (s.ok if got == tap_v else s.fail)(f"⑤ SYNC LIVE bpm {cb0} → {got}（期望 {tap_v}）")
+        (s.ok if got == tap_v else s.fail)(f"⑤ SYNC LIVE bpm {cb_start} → {got}（期望 {tap_v}）")
         s.cmd(f"PARAM GLOBAL 0 {cb0}")
         s.expect(rf"PARAM GLOBAL id=0 value={cb0} applied=", "⑤ 还原 BPM")
 
