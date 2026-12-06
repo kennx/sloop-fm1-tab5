@@ -54,7 +54,8 @@ extern "C" {
 #define FM1_CTRL_CAPACITY_DEFAULT 16384u
 #define FM1_CTRL_RETRY_DEFAULT 2u
 #define FM1_CTRL_PAYLOAD_BLOCK_SIZE EDP_BK_CHUNK_MAX /* 载荷块大小：BK data 一块的上限，也放得下 edp_step_t / edp_lock_t */
-#define FM1_CTRL_PAYLOAD_BLOCKS 64u                  /* 载荷块数（固件：PSRAM 16 KB） */
+#define FM1_CTRL_PAYLOAD_BLOCKS 256u                 /* 载荷块数 = 四轨 × NSTEP（固件：PSRAM 64 KB）——SEND ALL 把每条轨的 64 步
+                                                        * 各成一组同时入队，池须装得下全部轨（原 64 块只够一组：SEND ALL 的第二组必被整组拒） */
 
 typedef enum {
     SYNC_REQ_SET = 0,
@@ -101,6 +102,7 @@ typedef struct { uint32_t len, crc; } sync_bk_begin_t; /* SYNC_BK_PUT_BEGIN 的 
  *   LOCK       轨号            写：步号        写：v14                                  [0] 写：param           —
  *                                                                        [1] 写：has_value（0 = 删锁）
  *   LIVE_OP    op              参数个数 0..3   —                                        [0..n-1] 参数           —
+ *              （长参数表：id = 0、value = 参数个数 1..15、载荷 = 全部参数——LIVE op 9 的 chain，5D-1b Task 5）
  *   BK         阶段 SYNC_BK_*  对象号          GET：字节数 1..256                        [0..2] 偏移（7 位大端）  PUT_BEGIN：sync_bk_begin_t
  *                                            PUT_DATA：数据字节数 1..256                                      PUT_DATA：数据
  *                                            PUT_END：SYNC_BK_COMMIT / SYNC_BK_ABORT

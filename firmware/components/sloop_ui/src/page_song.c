@@ -32,9 +32,8 @@
  * 临时列表（≤8，空 scene 也在列表里，commit 时整份拒绝）；**再按 = commit**（一次原子
  * 安装，`sloop_seq_chain_commit` 首项自行请求）；CANCEL = 清临时列表与运行 chain。
  * 播放中按 CHAIN/未播放时 commit 由适配层回 blocked，页面显示 `CHAIN: BLOCKED`。
- * **临时链的丢弃**：commit 失败（空 scene/走带中）与页面被组作用域销毁/重建都会清空
- * 采集态与临时列表——不自动重试、不跨页保留（与上游「SAVE 松开即提交一次」一致；
- * 失败时用户须重新 CHAIN 起链）。
+ * **临时链的丢弃**：commit 失败（空 scene / 停止或 SONG 播放中）保留采集态与临时列表，可修正或 CANCEL；
+ * 只有被接受的 commit、CANCEL 与页面被组作用域销毁/重建才清空，不把拒绝显示成 `CHAIN: A B` 成功。
  *
  * 键盘（InputManager）：←/→ 在 count 内的条目间移动、↑/↓ 在 A–D card 间移动、
  * ENTER = LOAD 选中 section（SAVE/ERASE/CHAIN 只走触摸 + console，避免与演奏键冲突）。
@@ -525,13 +524,13 @@ static song_result_t song_action(uint8_t act)
             edit_cmd_t cmd = {.type = CMD_CHAIN_COMMIT, .p = s_chain_list, .n = s_chain_n};
             uint8_t n = s_chain_n;
             state_apply(&cmd);
-            s_collect = false;
-            s_chain_n = 0;
             state_get_copy(&st);
             r.err = seq_rc(st.seq_status);
             if (r.err != 0u) {
-                status_seq(r.err, "CHAIN");
+                status_seq(r.err, "CHAIN"); /* 拒绝：pending 列表与采集态保留，可修正或 CANCEL */
             } else {
+                s_collect = false;
+                s_chain_n = 0;
                 char b[64];
                 snprintf(b, sizeof(b), "CHAIN:");
                 size_t len = strlen(b);

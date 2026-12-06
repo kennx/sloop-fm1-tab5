@@ -125,6 +125,8 @@ static esp_err_t send(const sync_req_t *req)
         s_result.byte = rc;
         return ret;
     case SYNC_REQ_LIVE_OP:
+        if (req->payload != NULL) /* 长参数表（chain）：载荷是全部参数，个数在 value */
+            return fm1_session_live(req->scope, req->payload, (size_t)req->value, &s_result.u.live, REQUEST_TIMEOUT);
         return fm1_session_live(req->scope, req->arg, req->id, &s_result.u.live, REQUEST_TIMEOUT);
     case SYNC_REQ_BK:
         switch (req->scope) {

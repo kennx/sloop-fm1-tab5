@@ -383,6 +383,23 @@ bool fm1_state_self_reload_take(bool *armed, uint32_t armed_ms, uint32_t now_ms)
     return (uint32_t)(now_ms - armed_ms) < FM1_STATE_SELF_RELOAD_MS;
 }
 
+bool fm1_state_self_reload_take_ext(bool *armed, uint32_t armed_ms, uint8_t *extra, uint32_t now_ms)
+{
+    if (!armed || !*armed || extra == NULL) return false;
+    if ((uint32_t)(now_ms - armed_ms) >= FM1_STATE_SELF_RELOAD_MS) {
+        *armed = false; /* 主窗口已过：标记与残留信用一并作废 */
+        *extra = 0;
+        return false;
+    }
+    if (*extra != 0u && (uint32_t)(now_ms - armed_ms) < FM1_STATE_SELF_EXTRA_MS) {
+        (*extra)--;
+        return true;
+    }
+    *armed = false;
+    *extra = 0;
+    return true;
+}
+
 bool fm1_state_steps_trig_quiet(const fm1_state_step_trig_t *t, uint32_t now_ms)
 {
     return t != NULL && t->quiet && (uint32_t)(now_ms - t->last_ms) >= FM1_STATE_STEP_QUIET_MS;

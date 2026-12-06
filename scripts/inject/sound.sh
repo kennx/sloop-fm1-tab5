@@ -3,7 +3,7 @@
 #   `ENG DESC`、每卡首槽 `UI SOUND KNOB` 拖动改值 / 拖回还原、环带外与无锚点忽略、键盘焦点 ±1 与环绕 /
 #   ↑↓ / ENTER / 页级 ±、折叠跳过与全折叠拒绝（R12）、滚动钳位 / 折叠重排 / 焦点自动滚入、选轨条、
 #   引擎 / 预置 / kit 选择器（R16）、鼓轨逐槽锁定、INSERT 标签随 ITYPE、编辑跨页保值、12 引擎轮换、
-#   SEQ→SOUND 过渡峰值与 SOUND↔STEP ×10 往返、6 张截屏像素抽检（场景逻辑 = inject.py 的 run_sound）
+#   SEQ→SOUND 过渡峰值与 SOUND↔SEQ ×10 往返、6 张截屏像素抽检（场景逻辑 = inject.py 的 run_sound）
 # 用法: bash scripts/inject/sound.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
 #
 # 改动面：轨 0 的引擎·预置（12 引擎轮换 / 选择器）、轨 0 的 71 个参数与 50 个全局参数（拖动改值后拖回）、

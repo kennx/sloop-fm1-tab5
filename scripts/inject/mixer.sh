@@ -3,7 +3,7 @@
 #   四轨推子顶/中/底与边距钳位（`TAP` + `UI MIXER LEVEL` 直读 + `ENG SNAP trk`）、MUTE/SOLO
 #   翻转（`TAP`，console 无 MUTE/SOLO 命令）、标题行选轨留页、EDIT/ENTER 进 SOUND（已选中轨的
 #   EDIT 回 miss）、键盘 ←/→ 环绕与 ↑/↓ ±1 钳位、GLO/SEL 层键（Alt+1..4 / Alt+5..8 / Ctrl+1..4）、
-#   `SEQ → MIXER` 过渡峰值与 `STEP ↔ MIXER` 往返（热身 2 组）、3 张截屏像素抽检
+#   `SEQ → MIXER` 过渡峰值与 `SEQ ↔ MIXER` 往返（热身 2 组）、3 张截屏像素抽检
 #   （场景逻辑 = inject.py 的 run_mixer）
 # 用法: bash scripts/inject/mixer.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
 #

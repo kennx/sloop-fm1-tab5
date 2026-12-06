@@ -791,24 +791,269 @@ static void case_xlate_transport_and_still_unmapped(void)
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = 1}, &s, &r, 1) == 1 && r.arg[0] == 2);
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = 0}, &s, &r, 1) == 0); /* 松开沿：执行端直接接管 */
 
-    /* 仍未映射：pattern 工具（rotate/length/transpose/undo/redo——CLEAR 由执行端用步数据另建请求）、录音、sections、
-     * chain、song、发声、声音设计、本地存储、Now/Late 与 SEND 本身 */
+    /* 仍未映射（5D-1b Task 5 之后）：pattern CLEAR（执行端用步数据另建请求）、录音配置、CHAIN_*（本地态 /
+     * 另走 fm1_sync_chain_xlate）、SECTION_ERASE（协议无等价动作）、发声、声音设计、本地存储、Now/Late 与 SEND 本身 */
     static const edit_cmd_type_t unmapped[] = {
-        CMD_NOTE_ON, CMD_DRUM_HIT, CMD_REC_TOGGLE, CMD_REC_CONFIG, CMD_FILL_CONTROL, CMD_SECTION_LOAD,
-        CMD_CHAIN_BEGIN, CMD_SONG_MODE, CMD_DSYN_SET, CMD_FM6_SET, CMD_PROJECT_LOAD, CMD_TOOLS,
+        CMD_NOTE_ON, CMD_DRUM_HIT, CMD_REC_CONFIG, CMD_SECTION_ERASE, CMD_CHAIN_BEGIN, CMD_CHAIN_COMMIT,
+        CMD_CHAIN_CANCEL, CMD_SONG_SET, CMD_DSYN_SET, CMD_FM6_SET, CMD_PROJECT_LOAD, CMD_TOOLS,
         CMD_SEQ_STORE, CMD_SEQ_SEND,
     };
     for (size_t i = 0; i < sizeof unmapped / sizeof unmapped[0]; i++) {
         edit_cmd_t c = cmd(unmapped[i], 0, 0, 1);
         CHECK(fm1_sync_xlate(&c, &s, &r, 2) == 0);
     }
-    for (int op = SEQ_PATTERN_ROTATE; op <= SEQ_PATTERN_REDO; op++) {
-        edit_cmd_t c = cmd(CMD_PATTERN, 0, (uint32_t)op, 1);
-        CHECK(fm1_sync_xlate(&c, &s, &r, 2) == 0); /* STEP 数据在 xlate 之外：全部不在这里翻译 */
-    }
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_PATTERN, .a = 0, .b = SEQ_PATTERN_CLEAR}, &s, &r, 2) == 0);
     CHECK(!fm1_sync_is_step_cmd(CMD_SET_MICRO) && !fm1_sync_is_step_cmd(CMD_DRUM_HIT));
     CHECK(fm1_sync_is_step_cmd(CMD_TOGGLE_STEP) && fm1_sync_is_step_cmd(CMD_ERASE_NOTE) &&
           fm1_sync_is_step_cmd(CMD_STEP_EDIT) && fm1_sync_is_step_cmd(CMD_DRUM_STEP_WRITE));
+}
+
+/* ---- 5D-1b Task 5：transport / section / chain / song / pattern 的联动映射（ADR-014 附录 A.9）---- */
+
+/* 层键请求：LIVE（op 2）层号 / 白键 0..15 / 按下 1 松开 0、无载荷（flags 另判：翻转键 NO_RETRY、保持电平可重试）*/
+static bool is_key(const sync_req_t *r, uint8_t layer, uint8_t key, uint8_t down)
+{
+    return r->kind == SYNC_REQ_LIVE && r->scope == layer && r->id == key && r->value == down && r->payload == NULL;
+}
+
+static void case_xlate_sections(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r[8] = {0};
+    /* 协议 v12 LIVE op 2：SAVE 层键 1..4 = A..D（播放中下一小节，停止立即装载）、5..8 = 存入（白键 = 键号 − 1）*/
+    static const edit_cmd_type_t types[] = {CMD_SECTION_LOAD, CMD_SECTION_REQUEST, CMD_SECTION_STORE};
+
+    for (uint32_t slot = 0; slot < 4u; slot++) {
+        for (unsigned k = 0; k < 3; k++) {
+            const uint8_t key = (uint8_t)((k == 2 ? 4u : 0u) + slot); /* 线上白键 0..3 / 4..7（协议键号 − 1）*/
+            edit_cmd_t c = cmd(types[k], slot, 0, 0);
+
+            memset(r, 0, sizeof r);
+            CHECK(fm1_sync_xlate(&c, &s, r, 8) == 2);
+            CHECK(is_key(&r[0], 7, key, 1) && r[0].flags == SYNC_REQ_NO_RETRY);
+            CHECK(is_key(&r[1], 7, key, 0) && r[1].flags == SYNC_REQ_NO_RETRY);
+        }
+    }
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_LOAD, .a = 2}, &s, r, 1) == 0); /* 放不下按下 + 松开 */
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_LOAD, .a = 4}, &s, r, 8) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_STORE, .a = 9}, &s, r, 8) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_REQUEST, .a = 4}, &s, r, 8) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SECTION_ERASE, .a = 1}, &s, r, 8) == 0); /* 拒绝：协议无擦除 */
+}
+
+static void case_chain_commit_playback_gate(void)
+{
+    fm1_state_t s = snap();
+
+    s.live.flags = 0;
+    CHECK(!fm1_sync_chain_commit_allowed(&s));
+    s.live.flags = EDP_LIVE_F_PLAYING;
+    CHECK(fm1_sync_chain_commit_allowed(&s));
+    s.live.flags |= EDP_LIVE_F_SONG_PLAYS;
+    CHECK(!fm1_sync_chain_commit_allowed(&s));
+    s.live.flags = EDP_LIVE_F_SONG_PLAYS;
+    CHECK(!fm1_sync_chain_commit_allowed(&s));
+    CHECK(!fm1_sync_chain_commit_allowed(NULL));
+}
+
+static void case_xlate_chain(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r[8] = {0};
+    uint8_t args[FM1_SYNC_CHAIN_ARGS_MAX] = {0};
+    uint8_t list[8] = {0, 2, 1, 3, 3, 0, 1, 2};
+    edit_cmd_t c = {.type = CMD_CHAIN_COMMIT, .p = list, .n = 8};
+    size_t size = 0;
+
+    /* 协议 v12 LIVE op 9：n，随后 n 个 section 0..3（n ≤ 8；0 = chain 停）。参数最多 9 个、放不进 arg[3] ⇒ 载荷 */
+    CHECK(fm1_sync_chain_xlate(&c, r, args));
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 9 && r[0].id == 0 && r[0].value == 9);
+    CHECK(r[0].flags == SYNC_REQ_NO_RETRY && r[0].payload == args);
+    CHECK(args[0] == 8);
+    for (unsigned i = 0; i < 8; i++) CHECK(args[1 + i] == list[i]);
+    CHECK(fm1_ctrl_payload_size(r, &size) && size == 9);
+
+    c.n = 2;
+    CHECK(fm1_sync_chain_xlate(&c, r, args));
+    CHECK(r[0].value == 3 && args[0] == 2 && args[1] == 0 && args[2] == 2 && r[0].payload == args);
+    CHECK(fm1_ctrl_payload_size(r, &size) && size == 3);
+    c.n = 1;
+    CHECK(fm1_sync_chain_xlate(&c, r, args) && r[0].value == 2 && args[0] == 1 && args[1] == 0);
+
+    c.n = 0; /* 取消 chain（保留已排队的 section）：无请求 */
+    CHECK(!fm1_sync_chain_xlate(&c, r, args));
+    c.n = 9; /* 上游 CHAIN_MAX = 8 */
+    CHECK(!fm1_sync_chain_xlate(&c, r, args));
+    c.n = 3;
+    list[1] = 4;
+    CHECK(!fm1_sync_chain_xlate(&c, r, args));
+    list[1] = 2;
+    c.p = NULL;
+    CHECK(!fm1_sync_chain_xlate(&c, r, args));
+    (void)s;
+}
+
+/* 受理但不发请求的命令：CHAIN_BEGIN 只动本地态；CHAIN_CANCEL / COMMIT n=0 在**设备没有链**时无请求（有链 ⇒ 发一条
+ * op 9 n=0 停链，见 case_xlate_chain_stop）；SONG_MODE 与设备当前模式相同 ⇒ 键 13 是翻转键，不能发 */
+static void case_xlate_silent(void)
+{
+    fm1_state_t s = snap();
+
+    CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 0}, &s));
+    CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 3}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 4}, &s));
+    CHECK(s.live.chain_n == 0); /* 设备没有链：取消 / n = 0 的提交都是本地态 */
+    CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s));
+    CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 1}, &s));
+    s.live.chain_n = 2; /* 设备有链在播：取消 / n = 0 的提交要下发停链，不能静默 */
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0, .p = &(uint8_t){0}}, &s));
+    for (unsigned k = 0; k < 2; k++) { /* 请求的模式 = 设备现行模式（LIVE 状态位 2）⇒ 键 13 是翻转键，不能发 */
+        s.live.flags = k != 0 ? EDP_LIVE_F_SONG_MODE : 0;
+        CHECK(fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = k}, &s));
+        CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 1u - k}, &s));
+    }
+    /* 其余命令从不静默 */
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_PLAY}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_SECTION_LOAD, .a = 0}, &s));
+    CHECK(!fm1_sync_accepted_silent(&(edit_cmd_t){.type = CMD_SECTION_ERASE, .a = 0}, &s));
+}
+
+/* 链的停发（控制器裁决，覆盖「n = 0 ⇒ 无请求」）：设备有链（LIVE chain_n > 0）时 CHAIN_CANCEL 与 CHAIN_COMMIT n = 0
+ * 各发**一条** LIVE op 9 `[9, 0]`（NO_RETRY）——上游 editor_live.c case 9 `if (a[1] == 0u) chain_n = 0;`，不动 live_req，
+ * 排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；n ≥ 1 的 COMMIT 仍走 fm1_sync_chain_xlate */
+static void case_xlate_chain_stop(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r[4] = {0};
+
+    s.live.chain_n = 3;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s, r, 4) == 1);
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 9 && r[0].id == 1 && r[0].arg[0] == 0);
+    CHECK(r[0].flags == SYNC_REQ_NO_RETRY && r[0].payload == NULL && r[0].value == 0);
+    memset(r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s, r, 4) == 1);
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 9 && r[0].id == 1 && r[0].arg[0] == 0 &&
+          r[0].flags == SYNC_REQ_NO_RETRY);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s, r, 0) == 0); /* 容量 0 */
+    /* 没有链：两条都不出请求（静默受理见 case_xlate_silent）；n ≥ 1 的 COMMIT 不在 xlate 里 */
+    s.live.chain_n = 0;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_CANCEL}, &s, r, 4) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 0}, &s, r, 4) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_COMMIT, .n = 2, .p = &(uint8_t){0}}, &s, r, 4) == 0);
+    /* CHAIN_BEGIN 永远只在本地 */
+    s.live.chain_n = 1;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = 1}, &s, r, 4) == 0);
+}
+
+/* CMD_SEQ_SEND 的 a → 执行端动作（纯判定）：SEND ALL = 0xFF 必须先于「0x80 | 轨」的 DISCARD 匹配（Task 5 评审 Critical：
+ * 曾被当成 DISCARD 0x7F，SEND ALL 一条都没发） */
+static void case_send_action(void)
+{
+    uint8_t track = 0xAA;
+
+    CHECK(fm1_sync_send_action(APP_STATE_SEQ_SEND_ALL, &track) == FM1_SYNC_SEND_ALL && track == 0xAA);
+    track = 0xAA;
+    CHECK(fm1_sync_send_action(APP_STATE_SEQ_SEND_ALL, NULL) == FM1_SYNC_SEND_ALL);
+    for (uint32_t t = 0; t < FM1_STATE_NTRK; t++) {
+        CHECK(fm1_sync_send_action(t, &track) == FM1_SYNC_SEND_TRACK && track == t);
+        CHECK(fm1_sync_send_action(APP_STATE_SEQ_DISCARD | t, &track) == FM1_SYNC_SEND_DISCARD && track == t);
+    }
+    /* 0x80 单独 = DISCARD 轨 0（标签位与轨号重合，是编码本身）；其余越界 ⇒ INVALID */
+    static const uint32_t bad[] = {FM1_STATE_NTRK, 0x7F, APP_STATE_SEQ_DISCARD | FM1_STATE_NTRK, 0x84, 0xFE};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        CHECK(fm1_sync_send_action(bad[i], &track) == FM1_SYNC_SEND_INVALID);
+    }
+    CHECK(fm1_sync_send_action(1, NULL) == FM1_SYNC_SEND_TRACK); /* track 可空 */
+}
+
+static void case_xlate_song_rec_fill(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r[8] = {0};
+    edit_cmd_t c = {.type = CMD_FILL_CONTROL};
+
+    /* SONG / LOOP 模式 = SAVE 层键 13 = 白键 12（翻转键：只在请求的模式 ≠ 设备现行模式时发，见 case_xlate_silent）*/
+    s.live.flags = 0;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 1}, &s, r, 8) == 2);
+    CHECK(is_key(&r[0], 7, 12, 1) && is_key(&r[1], 7, 12, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
+    s.live.flags = EDP_LIVE_F_SONG_MODE;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 0}, &s, r, 8) == 2);
+    CHECK(is_key(&r[0], 7, 12, 1) && is_key(&r[1], 7, 12, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
+    s.live.flags = EDP_LIVE_F_SONG_MODE;
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 1}, &s, r, 8) == 0); /* 已在该模式：静默受理 */
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_MODE, .a = 2}, &s, r, 8) == 0);
+    /* SONG REC = SAVE 层键 14；REC = LIVE op 4（同面板 REC 键）*/
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_SONG_REC}, &s, r, 8) == 2);
+    CHECK(is_key(&r[0], 7, 13, 1) && is_key(&r[1], 7, 13, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
+    memset(r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_REC_TOGGLE}, &s, r, 8) == 1);
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 4 && r[0].id == 0 && r[0].flags == SYNC_REQ_NO_RETRY);
+    CHECK(r[0].payload == NULL);
+    /* FILL：GLO 层键 9（白键 8）按住 = 保持电平（a：1 按下 / 0 松开，各一条）；键 10（白键 9）= 下一小节翻转（b=1 脉冲）*/
+    /* 保持电平（键 9）按下 / 松开各一条、**可重试**：松开是幂等的，丢了会让设备的 fill_held 锁死（评审 Minor）*/
+    c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 1, .b = 0};
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 8, 1));
+    CHECK(r[0].flags == 0);
+    c.a = 0;
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 8, 0) && r[0].flags == 0);
+    /* 下一小节（键 10）是翻转：只发一次 */
+    c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 0, .b = 1};
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 9, 1) && r[0].flags == SYNC_REQ_NO_RETRY);
+    c.a = 1;
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 1 && is_key(&r[0], 6, 9, 1) && r[0].flags == SYNC_REQ_NO_RETRY);
+    c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 2, .b = 0};
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 0);
+    c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 0, .b = 2};
+    CHECK(fm1_sync_xlate(&c, &s, r, 8) == 0);
+}
+
+static void case_xlate_pattern(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r[APP_STATE_PARAM_BATCH_MAX];
+    edit_cmd_t c = cmd(CMD_PATTERN, 1, SEQ_PATTERN_TRANSPOSE, (uint16_t)(int16_t)12);
+
+    /* 协议 v12 LIVE op 8：track, tool（0 shift / 1 length / 2 transpose）, 1 up / 0 down——每个工具一步一条撤销；
+     * TRANSPOSE ±n = |n| 条每半音一条（Sloop Go 同此），全部 NO_RETRY */
+    memset(r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 12);
+    for (unsigned i = 0; i < 12; i++) {
+        CHECK(r[i].kind == SYNC_REQ_LIVE_OP && r[i].scope == 8 && r[i].id == 3 && r[i].flags == SYNC_REQ_NO_RETRY);
+        CHECK(r[i].arg[0] == 1 && r[i].arg[1] == 2 && r[i].arg[2] == 1 && r[i].payload == NULL);
+    }
+    c.v = (uint16_t)(int16_t)-12;
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 12 && r[11].arg[2] == 0);
+    CHECK(fm1_sync_xlate(&c, &s, r, 11) == 0); /* 容量放不下整条命令：整条拒绝 */
+    c.v = 0;
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 0);
+    c = cmd(CMD_PATTERN, 3, SEQ_PATTERN_TRANSPOSE, 1); /* 鼓轨没有音高（本地同拒）*/
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 0);
+    c = cmd(CMD_PATTERN, 4, SEQ_PATTERN_TRANSPOSE, 1);
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 0);
+
+    /* ROTATE / LENGTH：一条（tool 0 / 1，方向 = arg 的符号；本地 ±1 一步）*/
+    static const struct { uint32_t op; uint8_t tool; } tools[] = {{SEQ_PATTERN_ROTATE, 0}, {SEQ_PATTERN_LENGTH, 1}};
+    for (unsigned k = 0; k < 2; k++) {
+        for (int dir = -1; dir <= 1; dir += 2) {
+            c = cmd(CMD_PATTERN, 2, tools[k].op, (uint16_t)(int16_t)dir);
+            memset(r, 0, sizeof r);
+            CHECK(fm1_sync_xlate(&c, &s, r, 16) == 1);
+            CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 8 && r[0].id == 3 && r[0].flags == SYNC_REQ_NO_RETRY);
+            CHECK(r[0].arg[0] == 2 && r[0].arg[1] == tools[k].tool && r[0].arg[2] == (dir > 0));
+        }
+        c = cmd(CMD_PATTERN, 2, tools[k].op, 0);
+        CHECK(fm1_sync_xlate(&c, &s, r, 16) == 0);
+    }
+    /* UNDO / REDO = LIVE op 5：0 undo / 1 redo */
+    c = cmd(CMD_PATTERN, 0, SEQ_PATTERN_UNDO, 0);
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 1);
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 5 && r[0].id == 1 && r[0].arg[0] == 0);
+    CHECK(r[0].flags == SYNC_REQ_NO_RETRY && r[0].payload == NULL);
+    c = cmd(CMD_PATTERN, 0, SEQ_PATTERN_REDO, 0);
+    CHECK(fm1_sync_xlate(&c, &s, r, 16) == 1 && r[0].scope == 5 && r[0].arg[0] == 1);
 }
 
 static void case_step_xlate_drum(void)
@@ -997,9 +1242,12 @@ static void case_optimistic_steps(void)
     CHECK(sp.d.drum[2].on == 0x0040); /* 失败：乐观值留着 */
 }
 
-/* SEND / CLEAR 经真实 fm1_ctrl 队列 + 64 块载荷池（固件同款）*/
+/* SEND / CLEAR 经真实 fm1_ctrl 队列 + 载荷池。这批复用例用 **64 块**的池（一组 SEND 刚好占满）钉住「池被占 ⇒ 整组拒、
+ * 不半组」的语义；固件的池是 FM1_CTRL_PAYLOAD_BLOCKS = 4 × 64（四轨草稿的 SEND ALL 一组装得下，见
+ * case_send_all_pool_fits_every_track）。 */
+#define BULK_POOL_BLOCKS 64u
 static sync_req_t s_bulk_slots[80];
-static uint32_t s_bulk_pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
+static uint32_t s_bulk_pool[BULK_POOL_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
 
 static void bulk_reset(void)
 {
@@ -1009,7 +1257,7 @@ static void bulk_reset(void)
                                           .payload_free = fm1_ctrl_payload_free}));
     CHECK(fm1_ctrl_payload_init(&(fm1_ctrl_pool_cfg_t){.blocks = s_bulk_pool,
                                                         .block_size = FM1_CTRL_PAYLOAD_BLOCK_SIZE,
-                                                        .count = FM1_CTRL_PAYLOAD_BLOCKS}));
+                                                        .count = BULK_POOL_BLOCKS}));
     fm1_ctrl_set_result_cb(result_cb, NULL);
     g_snap = snap();
     memset(&g_steps, 0, sizeof g_steps);
@@ -1060,7 +1308,7 @@ static void case_send_requests_64_in_order(void)
     }
     fm1_ctrl_stats(&st);
     CHECK(fm1_ctrl_queue_len() == 0 && st.acked == EDP_NSTEP_MAX && st.coalesced == 0 && st.dropped == 0);
-    CHECK(g_nfail == 0 && fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS);
+    CHECK(g_nfail == 0 && fm1_ctrl_payload_free_count() == BULK_POOL_BLOCKS);
     CHECK(g_steps.d.drum[63].lvl == 1u << 6u);
 
     /* 合成轨草稿：64 条 TRACK_STEP 写（scope = 轨号）*/
@@ -1250,7 +1498,7 @@ static void case_executor_model_late_then_send(void)
     {
         sync_req_t held = r; /* 一条在飞 / 待发的步写占一块载荷 */
         held.id = 30;
-        CHECK(fm1_ctrl_enqueue_group(&held, 1) && fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS - 1);
+        CHECK(fm1_ctrl_enqueue_group(&held, 1) && fm1_ctrl_payload_free_count() == BULK_POOL_BLOCKS - 1);
         CHECK(model_send(&dr, FM1_STATE_TRK_DRUM) == 0);
         CHECK(fm1_draft_mask(&dr) == 0x08 && fm1_ctrl_queue_len() == 1);
         fm1_ctrl_flush();
@@ -1265,6 +1513,272 @@ static void case_executor_model_late_then_send(void)
     fm1_draft_init(&dr);
     CHECK(!dr.late && fm1_draft_mask(&dr) == 0 && fm1_ctrl_queue_len() == 0);
     CHECK(!fm1_draft_put(&dr, src, FM1_STATE_TRK_DRUM, 0, NULL, &pl.drum)); /* 回到 Now：不再产生草稿 */
+}
+
+/* ---- 5D-1b Task 2：整步写（CMD_STEP_WRITE）——钢琴卷帘手势的整批结果，每条一条 TRACK_STEP 写请求，一组入队 ---- */
+
+/* 被拒的调用不碰 out / payloads：整个缓冲仍是调用前的填充字节 */
+static bool all_bytes(const void *buf, size_t n, uint8_t v)
+{
+    const uint8_t *p = buf;
+    for (size_t i = 0; i < n; i++) {
+        if (p[i] != v) return false;
+    }
+    return true;
+}
+
+static sloop_step_batch_t entry(uint8_t idx, uint8_t n, uint8_t n0, uint8_t n1, uint8_t time, uint8_t flags,
+                                uint8_t vel, uint8_t lvl, uint8_t rat)
+{
+    return (sloop_step_batch_t){ .idx = idx, .step = { .n = n, .note = {n0, n1, 0, 0}, .time = time, .flags = flags,
+                                                       .vel = vel, .lvl = lvl, .rat = rat } };
+}
+
+static void case_step_write_requests(void)
+{
+    sloop_step_batch_t b[4];
+    edp_step_t pl[4];
+    sync_req_t r[4];
+    edit_cmd_t c = {.type = CMD_STEP_WRITE, .a = 1, .n = 3, .p = b};
+    const sloop_step_batch_t gold[3] = {
+        entry(9, 2, 60, 64, EDP_ST_NOTE, EDP_SF_ACCENT, 96, 0x09, 0x06),
+        entry(2, 1, 67, 0, EDP_ST_TIE, 0, 100, 0, 0),
+        entry(40, 0, 0, 0, EDP_ST_REST, EDP_SF_SLIDE, 0, 0, 0),
+    };
+
+    memcpy(b, gold, sizeof gold);
+    b[0].step.flags = 0xFA | EDP_SF_ACCENT; /* 线上只有 ACCENT / SLIDE 两位：掩成 & 3 */
+    b[0].step.micro = -9;                   /* micro / fill 是另一组命令：整步写不带 */
+    b[0].step.fill = 3;
+    memset(pl, 0xAA, sizeof pl);
+    memset(r, 0xAA, sizeof r);
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 3);
+    for (unsigned i = 0; i < 3; i++) {
+        const edp_step_t *p = &pl[i];
+        CHECK(r[i].kind == SYNC_REQ_STEP && r[i].flags == SYNC_REQ_WRITE);
+        CHECK(r[i].scope == 1 && r[i].id == gold[i].idx && r[i].value == 0 && r[i].payload == &pl[i]);
+        CHECK(p->cmd == 0 && p->idx == gold[i].idx && p->track == 0 && !p->has_track);
+        CHECK(p->n == gold[i].step.n && p->note[0] == gold[i].step.note[0] && p->note[1] == gold[i].step.note[1]);
+        CHECK(p->note[2] == 0 && p->note[3] == 0);
+        CHECK(p->time == gold[i].step.time && p->vel == gold[i].step.vel);
+        CHECK(p->lvl == gold[i].step.lvl && p->rat == gold[i].step.rat);
+    }
+    CHECK(pl[0].flags == 3u); /* (0xFA | ACCENT) & 3：只留线上的两位 */
+    CHECK(memcmp(&gold[1], &b[1], sizeof gold[1]) == 0); /* 条目本身不被改写 */
+    CHECK(fm1_sync_is_step_cmd(CMD_STEP_WRITE));
+
+    /* 非法 ⇒ 0，且 out / payloads 一个字节都不写（整批预检，不部分翻译） */
+    memset(pl, 0x55, sizeof pl);
+    memset(r, 0x55, sizeof r);
+    c.p = NULL;
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    c.p = b;
+    c.n = 0;
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    c.n = 65u;
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    c.n = 1;
+    c.a = FM1_STATE_TRK_DRUM; /* 鼓轨没有合成步 */
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    c.a = 1;
+    b[0] = entry(EDP_NSTEP_MAX, 1, 60, 0, EDP_ST_NOTE, 0, 96, 0, 0);
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 5, 60, 0, EDP_ST_NOTE, 0, 96, 0, 0);
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 1, 60, 0, EDP_ST_REST + 1u, 0, 96, 0, 0);
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 1, 128, 0, EDP_ST_NOTE, 0, 96, 0, 0);
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 1, 60, 128, EDP_ST_NOTE, 0, 96, 0, 0); /* n 之外的槽也不带非法音高 */
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 1, 60, 0, EDP_ST_NOTE, 0, 128, 0, 0); /* vel 越界：与 LOCAL 执行端同一份校验 */
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    b[0] = entry(5, 1, 60, 0, EDP_ST_NOTE, 0, 96, 0, 0);
+    c.n = 3;
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 2) == 0); /* 容量 < n：整批拒 */
+    CHECK(all_bytes(r, sizeof r, 0x55) && all_bytes(pl, sizeof pl, 0x55)); /* 以上每一次拒绝：out / payloads 一字节没写 */
+    memset(pl, 0x55, sizeof pl);
+    memset(r, 0x55, sizeof r);
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 3) == 3);
+    memset(pl, 0x55, sizeof pl);
+    memset(r, 0x55, sizeof r);
+    c.n = 2;
+    b[1] = b[0]; /* idx 重复 */
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    c.n = 3;
+    c.type = CMD_SET_PARAM_BATCH; /* 不是整步写：不得把别的载荷当步批解读 */
+    CHECK(fm1_sync_step_write_requests(&c, r, pl, 4) == 0);
+    c.type = CMD_STEP_WRITE;
+    CHECK(fm1_sync_step_write_requests(&c, NULL, pl, 4) == 0);
+    CHECK(fm1_sync_step_write_requests(&c, r, NULL, 4) == 0);
+    CHECK(fm1_sync_step_write_requests(NULL, r, pl, 4) == 0);
+    CHECK(all_bytes(r, sizeof r, 0x55) && all_bytes(pl, sizeof pl, 0x55));
+}
+
+/* 整步写的执行端模型（main.c 的 exec_step_edit 同构）：不读设备步；Now ⇒ 整批**一组**入队 + 逐条乐观；Late ⇒ 逐条进草稿 */
+static bool model_step_write(fm1_draft_t *dr, const fm1_state_steps_t *src, const edit_cmd_t *c, sync_req_t *reqs,
+                             edp_step_t *pl)
+{
+    size_t n = fm1_sync_step_write_requests(c, reqs, pl, EDP_NSTEP_MAX);
+
+    if (n == 0) return false;
+    if (dr->late) {
+        for (size_t i = 0; i < n; i++) {
+            if (!fm1_draft_put(dr, src, (uint8_t)c->a, reqs[i].id, &pl[i], NULL)) return false;
+        }
+        return true;
+    }
+    if (!fm1_ctrl_enqueue_group(reqs, n)) return false;
+    for (size_t i = 0; i < n; i++) (void)fm1_sync_optimistic_steps(&g_steps, &reqs[i]);
+    return true;
+}
+
+static void case_executor_model_step_write(void)
+{
+    fm1_draft_t dr;
+    fm1_state_steps_data_t synth = synth_data(), copy;
+    sync_req_t reqs[4];
+    edp_step_t pl[4];
+    fm1_ctrl_stats_t st;
+    sloop_step_batch_t b[4] = {
+        entry(9, 2, 60, 64, EDP_ST_NOTE, 0, 96, EDP_LV_HARD, 1),
+        entry(2, 1, 67, 0, EDP_ST_NOTE, 0, 100, 0, 0),
+        entry(10, 0, 0, 0, EDP_ST_REST, 0, 0, 0, 0), /* 关掉原先有的步 10 */
+        entry(9, 1, 60, 0, EDP_ST_NOTE, 0, 96, 0, 0), /* idx 重复：只在末尾的非法用例里进批 */
+    };
+    edit_cmd_t c = {.type = CMD_STEP_WRITE, .a = 2, .n = 3, .p = b};
+
+    bulk_reset();
+    fm1_state_steps_commit(&g_steps, &synth); /* 区里是合成轨 2（bulk_reset 提交的是鼓轨）*/
+    fm1_draft_init(&dr);
+
+    /* ---- Now：3 条整步写 = 一组 3 条，顺序与条数不变、不合并；步数据区按载荷乐观回灌 ---- */
+    CHECK(g_steps.d.synth[10].n == 2); /* 前提：步 10 原有音 */
+    CHECK(model_step_write(&dr, &g_steps, &c, reqs, pl));
+    CHECK(fm1_ctrl_queue_len() == 3);
+    fm1_ctrl_stats(&st);
+    CHECK(st.enqueued == 3 && st.coalesced == 0);
+    const uint8_t order[3] = {9, 2, 10};
+    for (unsigned i = 0; i < 3; i++) {
+        const sync_req_t *head = fm1_ctrl_peek();
+        CHECK(head != NULL && head->kind == SYNC_REQ_STEP && head->scope == 2 && head->id == order[i]);
+        CHECK(head->flags == SYNC_REQ_WRITE && ((const edp_step_t *)head->payload)->note[0] == pl[i].note[0]);
+        fm1_result_t res = {.ok = true}; /* 设备读回 = 写进去的那一步 */
+        res.u.step = pl[i];
+        fm1_ctrl_ack_result(&res);
+    }
+    CHECK(fm1_ctrl_queue_len() == 0 && fm1_draft_mask(&dr) == 0 && g_nfail == 0);
+    CHECK(g_steps.d.synth[9].n == 2 && g_steps.d.synth[9].note[1] == 64 && g_steps.d.synth[9].lvl == EDP_LV_HARD);
+    CHECK(g_steps.d.synth[2].note[0] == 67 && g_steps.d.synth[10].n == 0 && g_steps.d.synth[10].time == EDP_ST_REST);
+
+    /* ---- 整组被拒（载荷池只余 2 块、批有 3 条）：一条都不入队，步数据区不动 ---- */
+    {
+        static sync_req_t held[BULK_POOL_BLOCKS - 2];
+        const fm1_state_steps_data_t before = g_steps.d;
+
+        for (unsigned i = 0; i < BULK_POOL_BLOCKS - 2u; i++) {
+            held[i] = (sync_req_t){.kind = SYNC_REQ_STEP, .scope = 2, .id = (uint8_t)i, .flags = SYNC_REQ_WRITE,
+                                   .payload = &synth.synth[i]};
+        }
+        CHECK(fm1_ctrl_enqueue_group(held, BULK_POOL_BLOCKS - 2u) && fm1_ctrl_payload_free_count() == 2);
+        CHECK(!model_step_write(&dr, &g_steps, &c, reqs, pl));
+        CHECK(fm1_ctrl_queue_len() == BULK_POOL_BLOCKS - 2u && fm1_ctrl_payload_free_count() == 2);
+        CHECK(memcmp(&g_steps.d, &before, sizeof before) == 0);
+        fm1_ctrl_flush();
+    }
+
+    /* ---- Late：只进草稿——不入队、步数据区（= 设备）不动；草稿里 3 步已改、播种来的其余步原样 ---- */
+    fm1_draft_set_late(&dr, true);
+    CHECK(model_step_write(&dr, &g_steps, &c, reqs, pl));
+    CHECK(fm1_ctrl_queue_len() == 0);
+    fm1_ctrl_stats(&st);
+    CHECK(st.enqueued == 3 + BULK_POOL_BLOCKS - 2u); /* 只有 Now 那一组与占池的 62 条 */
+    CHECK(g_steps.d.synth[9].n == 2 && g_steps.d.synth[10].n == 0); /* 设备侧 = 上一次 Now 的结果 */
+    CHECK(fm1_draft_mask(&dr) == 0x04 && fm1_draft_ignores_step_push(&dr, 2));
+    CHECK(fm1_draft_get(&dr, 2, &copy));
+    CHECK(copy.synth[9].n == 2 && copy.synth[9].lvl == EDP_LV_HARD && copy.synth[2].note[0] == 67);
+    CHECK(copy.synth[10].n == 0 && copy.synth[10].time == EDP_ST_REST);
+    CHECK(copy.synth[40].time == EDP_ST_REST); /* 播种 */
+    /* 非法载荷：Late 下也不留草稿 */
+    c.n = 4;
+    CHECK(!model_step_write(&dr, &g_steps, &c, reqs, pl) && fm1_draft_mask(&dr) == 0x04);
+}
+
+/* 执行端模型（main.c 的 companion_executor 同序）：op 8 组入队成功 ⇒ 自源 RELOAD 标记立起（设备随后的 RELOAD push
+ * 只重读步、不当成外部重载）；该轨有草稿 ⇒ 草稿基底已变（SEND 前要确认）；入队被拒 ⇒ 都不动 */
+static void case_executor_model_pattern(void)
+{
+    fm1_state_t s = snap();
+    fm1_draft_t dr;
+    fm1_state_steps_data_t synth = synth_data();
+    sync_req_t reqs[APP_STATE_PARAM_BATCH_MAX];
+    bool armed = false;
+    uint8_t extra = 0;
+    uint32_t armed_ms = 0;
+    edit_cmd_t c = cmd(CMD_PATTERN, 2, SEQ_PATTERN_TRANSPOSE, (uint16_t)(int16_t)2); /* 步数据区是合成轨 2 */
+
+    bulk_reset();
+    fm1_state_steps_commit(&g_steps, &synth);
+    fm1_draft_init(&dr);
+    fm1_draft_set_late(&dr, true);
+    CHECK(fm1_draft_put(&dr, &g_steps, 2, 3, &synth.synth[3], NULL));
+    CHECK(!fm1_draft_mark_stale(&dr, 7)); /* 没有草稿的轨：无草稿可标 */
+    s.need_reload = false;
+
+    fm1_ctrl_cfg_t cfg = {.slots = g_slots, .capacity = 16, .retry_limit = 2};
+    CHECK(fm1_ctrl_init(&cfg));
+    size_t n = fm1_sync_xlate(&c, &s, reqs, APP_STATE_PARAM_BATCH_MAX);
+    CHECK(n == 2 && fm1_ctrl_enqueue_group(reqs, n));
+    armed = true; /* fm1_state_task_mark_self_reload() × n：主标记 + (n − 1) 个信用 */
+    armed_ms = 100;
+    extra = 1;
+    CHECK(fm1_draft_mark_stale(&dr, c.a));
+    CHECK(fm1_draft_reload_mask(&dr) == (1u << 2));
+
+    /* 设备的 RELOAD push：一条请求至多一条、上游 ed_sync 可能合并（两条 op 8 落在同一 5 ms tick 只推一条）⇒ 本组的
+     * 第二条由短窗的 extra 信用接住（fm1_state_self_reload_take_ext，fm1_state_test 有逐项用例）*/
+    CHECK(fm1_state_self_reload_take_ext(&armed, armed_ms, &extra, 100 + FM1_STATE_SELF_EXTRA_MS - 1));
+    CHECK(armed && extra == 0); /* 信用用掉一个，主标记还立着（等本组最后一条）*/
+    CHECK(fm1_state_self_reload_take_ext(&armed, armed_ms, &extra, 150));
+    CHECK(!armed);
+    /* 窗口内再来一条（真外部重载）：没有信用也没有标记 ⇒ 按外部处理 */
+    CHECK(!fm1_state_self_reload_take_ext(&armed, armed_ms, &extra, 200));
+
+    /* 被拒的组（队列放不下）不立标记：执行端在入队成功之后才标 */
+    cfg.capacity = 1;
+    CHECK(fm1_ctrl_init(&cfg));
+    n = fm1_sync_xlate(&c, &s, reqs, APP_STATE_PARAM_BATCH_MAX);
+    CHECK(!fm1_ctrl_enqueue_group(reqs, n));
+}
+
+/* SEND ALL 与载荷池（Task 5 评审 Critical 的后半）：固件的池 = 四轨 × NSTEP，四条轨各 64 条写请求一组同时入队都装得下
+ * （原 64 块只够一组：第二组必被整组拒，SEND ALL 发了第一轨就停在 Store）；第五组（超出四轨）才被拒。 */
+static void case_send_all_pool_fits_every_track(void)
+{
+    static sync_req_t slots[FM1_CTRL_CAPACITY_DEFAULT >= 512u ? 512u : FM1_CTRL_CAPACITY_DEFAULT];
+    static uint32_t pool[FM1_CTRL_PAYLOAD_BLOCKS][FM1_CTRL_PAYLOAD_BLOCK_SIZE / sizeof(uint32_t)];
+    static edp_step_t payload[FM1_CTRL_PAYLOAD_BLOCKS];
+    sync_req_t reqs[EDP_NSTEP_MAX];
+    fm1_state_steps_data_t synth = synth_data();
+
+    CHECK(fm1_ctrl_init(&(fm1_ctrl_cfg_t){.slots = slots, .capacity = 512, .retry_limit = 2,
+                                          .payload_free = fm1_ctrl_payload_free}));
+    CHECK(fm1_ctrl_payload_init(&(fm1_ctrl_pool_cfg_t){.blocks = pool, .block_size = FM1_CTRL_PAYLOAD_BLOCK_SIZE,
+                                                        .count = FM1_CTRL_PAYLOAD_BLOCKS}));
+    CHECK(FM1_CTRL_PAYLOAD_BLOCKS == FM1_STATE_NTRK * EDP_NSTEP_MAX);
+    for (unsigned g = 0; g < FM1_STATE_NTRK; g++) {
+        for (unsigned i = 0; i < EDP_NSTEP_MAX; i++) {
+            payload[g * EDP_NSTEP_MAX + i] = synth.synth[i];
+            reqs[i] = (sync_req_t){.kind = SYNC_REQ_STEP, .scope = g, .id = i, .flags = SYNC_REQ_WRITE,
+                                   .payload = &payload[g * EDP_NSTEP_MAX + i]};
+        }
+        CHECK(fm1_ctrl_enqueue_group(reqs, EDP_NSTEP_MAX)); /* 第 g + 1 轨的一组 */
+        CHECK(fm1_ctrl_queue_len() == (g + 1u) * EDP_NSTEP_MAX);
+        CHECK(fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS - (g + 1u) * EDP_NSTEP_MAX);
+    }
+    CHECK(!fm1_ctrl_enqueue_group(reqs, EDP_NSTEP_MAX)); /* 第五组：池满，整组拒、不占块 */
+    CHECK(fm1_ctrl_queue_len() == FM1_CTRL_PAYLOAD_BLOCKS && fm1_ctrl_payload_free_count() == 0);
+    CHECK(fm1_ctrl_flush() == FM1_CTRL_PAYLOAD_BLOCKS && fm1_ctrl_payload_free_count() == FM1_CTRL_PAYLOAD_BLOCKS);
 }
 
 int main(void)
@@ -1297,10 +1811,22 @@ int main(void)
     run("步读-改-写：合成步 TOGGLE / ERASE / STEP_EDIT 在设备步上改", case_step_xlate_synth);
     run("乐观步写：步 / micro / fill 回灌请求值、锁不乐观、回执覆盖", case_optimistic_steps);
     run("SEND：正好 64 条按序写请求、一条不合并、池满整组拒", case_send_requests_64_in_order);
+    run("SEND ALL：四轨 × 64 条同时入队都装得下、第五组整组拒（载荷池 = 四轨 × NSTEP）", case_send_all_pool_fits_every_track);
     run("CLEAR：LEN 内非空步各一条空步写", case_clear_requests);
     run("锁写回执码 → seq_status（0 OK / 2 INVALID / 3 FULL / 其余 ERROR）", case_lock_rc_status);
     run("执行端模型：Now 入队 + 乐观 / Late 只进草稿 / extras 立即 / SEND 后草稿清 / 断线丢草稿",
         case_executor_model_late_then_send);
+    run("整步写：每条一条 TRACK_STEP 写请求、载荷逐字段、flags & 3、非法整批拒", case_step_write_requests);
+    run("执行端模型：整步写 Now 整组入队保序 + 乐观 / 整组被拒不写 / Late 只进草稿", case_executor_model_step_write);
+    run("映射：section LOAD / REQUEST = SAVE 键 1..4、STORE = 键 5..8（按下 + 松开）、ERASE 拒绝", case_xlate_sections);
+    run("chain commit 只在 loop 走带中受理（与 LOCAL 同条件）", case_chain_commit_playback_gate);
+    run("映射：chain = LIVE op 9（n + n 个 section 载荷）、n = 0 不出请求", case_xlate_chain);
+    run("映射：CHAIN_BEGIN 本地态、无链时 CANCEL / COMMIT n=0 静默、SONG_MODE 同模式静默受理", case_xlate_silent);
+    run("映射：有链时 CHAIN_CANCEL / COMMIT n=0 = 一条 LIVE op 9 [9, 0]（停链，NO_RETRY）", case_xlate_chain_stop);
+    run("SEND 的 a → 单轨 / SEND ALL / DISCARD（0xFF 不被 0x80 掩码吃掉）", case_send_action);
+    run("映射：SONG 模式键 13 / SONG REC 键 14 / REC op 4 / FILL GLO 键 9·10", case_xlate_song_rec_fill);
+    run("映射：pattern ROTATE / LENGTH / TRANSPOSE = LIVE op 8、UNDO / REDO = op 5（NO_RETRY）", case_xlate_pattern);
+    run("执行端模型：op 8 入队后自源标记立起、有草稿的轨标基底已变", case_executor_model_pattern);
     printf("fm1_sync tests: %d total, %d failed\n", g_total, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -24,8 +24,31 @@ extern "C" {
  * 5D-1a：音序命令里**不需要当前步数据**的在这里翻译——SET_MICRO / SET_FILL / FILL_STEP（a=轨 b=绝对步，
  * 联动下由 state_apply 把焦点展开进命令）、LOCK_SET / DEL / LOCK_FOCUS（见 fm1_sync.c 文件头）、PLAY / STOP /
  * PLAY_BUTTON（LIVE op 1：PLAY = 1、STOP = 0、PLAY_BUTTON 按下 = 2「同面板 PLAY 键」；松开沿由执行端直接
- * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate。 */
+ * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate，
+ * 整步写（STEP_WRITE）走 fm1_sync_step_write_requests。
+ * 5D-1b Task 5：section / song / REC / FILL / pattern 在这里翻译（按下 + 松开两条、TRANSPOSE 每半音一条）；chain 走
+ * fm1_sync_chain_xlate，本地态与同模式 SONG_MODE 走 fm1_sync_accepted_silent。 */
 size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t out[], size_t cap);
+/* ---- 5D-1b Task 5：transport / section / chain / song / pattern（ADR-014 附录 A.9；语义与依据见 fm1_sync.c 文件头）---- */
+#define FM1_SYNC_CHAIN_MAX 8u       /* 上游 CHAIN_MAX：chain 的 section 数上限 */
+#define FM1_SYNC_CHAIN_ARGS_MAX 9u  /* LIVE op 9 的参数：n + n × section */
+
+/* 受理但**不发请求**的命令（执行端在 fm1_sync_xlate 之前先问；回 true 即已应用）：CHAIN_BEGIN 只动本地态；
+ * CHAIN_CANCEL 与 CHAIN_COMMIT n = 0 在设备**没有链**（LIVE chain_n == 0）时同理——有链则由 fm1_sync_xlate 发一条
+ * LIVE op 9 [9, 0] 停链（控制器裁决，覆盖「n = 0 ⇒ 无请求」）；CMD_SONG_MODE 的请求模式 = 设备现行模式（LIVE 状态位 2）
+ * ⇒ 无操作——键 13 是翻转键，发出去反而切错。 */
+bool fm1_sync_accepted_silent(const edit_cmd_t *cmd, const fm1_state_t *snap);
+/* CHAIN_COMMIT 的走带前提与 LOCAL 相同：loop 正在播放且 SONG 未在播放；否则执行端拒绝，不得把设备忽略的 op 9 当成功。 */
+bool fm1_sync_chain_commit_allowed(const fm1_state_t *snap);
+/* CMD_SEQ_SEND 的 a → 执行端动作（纯判定，main.c 的 exec_send_cmd 据此分派）：0..3 单轨发送、APP_STATE_SEQ_SEND_ALL
+ * （0xFF）全部、APP_STATE_SEQ_DISCARD | 轨 丢弃单轨；其余 ⇒ INVALID。track 可空；非单轨 / 丢弃时不动。 */
+typedef enum { FM1_SYNC_SEND_INVALID = 0, FM1_SYNC_SEND_TRACK, FM1_SYNC_SEND_ALL, FM1_SYNC_SEND_DISCARD } fm1_sync_send_t;
+fm1_sync_send_t fm1_sync_send_action(uint32_t a, uint8_t *track);
+/* CMD_CHAIN_COMMIT（n = 1..8）⇒ LIVE op 9「n, n × section 0..3」（n = 1..8；只建 chain 的那一次，n = 0 见上）。参数最多 9 个、
+ * 放不进 sync_req_t 的 arg[3] ⇒ 放进调用方的 args[FM1_SYNC_CHAIN_ARGS_MAX]，请求带载荷（kind LIVE_OP、scope 9、
+ * id = 0、value = 参数个数、NO_RETRY）。cmd 不是 COMMIT、n == 0 / > 8、p 为空、任一 section > 3 ⇒ false、不写。 */
+bool fm1_sync_chain_xlate(const edit_cmd_t *cmd, sync_req_t *out, uint8_t args[FM1_SYNC_CHAIN_ARGS_MAX]);
+
 /* 入队成功后同步更新设备快照；设备 push / 重载的真值随后覆盖。引擎/预置只更新选择字段并置
  * need_reload，不伪造整份新参数集。调用方负责用 fm1_state_task 的互斥发布这次更新。 */
 void fm1_sync_optimistic(fm1_state_t *snap, const edit_cmd_t *cmd);
@@ -53,7 +76,8 @@ uint8_t fm1_sync_lock_rc_status(uint8_t rc);
 
 /* ---- 5D-1a Task 4：音序映射（ADR-014 附录 A.8）---- */
 
-/* 读-改-写的步命令：要读该轨当前步才能构造写请求 */
+/* 走步命令路径的 edit_cmd_type（执行端据此进 exec_step_edit）：读-改-写的四种要读该轨当前步才能构造写请求；
+ * CMD_STEP_WRITE 不读——整步已在命令里。纯判定，不校验参数 */
 bool fm1_sync_is_step_cmd(edit_cmd_type_t type);
 
 typedef struct {
@@ -82,6 +106,16 @@ size_t fm1_sync_send_requests(const fm1_state_steps_data_t *draft, sync_req_t ou
 /* 清空（CLEAR，Sloop Go clearPattern 的口径）：LEN（len）之内**非空**的步各一条空步写（合成：休止步 n=0 time=REST；
  * 鼓：无 lane）；LEN 之外与已空的步不发。载荷是模块内的常量空步。返回条数（0 = 没有可清的）。 */
 size_t fm1_sync_clear_requests(const fm1_state_steps_data_t *cur, uint8_t len, sync_req_t out[], size_t cap);
+
+/* ---- 5D-1b Task 2：整步写 ---- */
+
+/* 整步写（CMD_STEP_WRITE：钢琴卷帘手势改过的所有步整批提交，载荷契约见 sloop_state.h）：每条一条 TRACK_STEP 写请求
+ * {scope=轨, id=idx, flags=SYNC_REQ_WRITE, payload=&payloads[i]}，**不读设备步**（整步在命令里）、不改条目顺序，
+ * 返回条数 = cmd->n。载荷逐字段取自条目：idx / n / note[4] / time / flags & 3（线上只有 ACCENT / SLIDE）/ vel / lvl / rat；
+ * cmd / track / has_track 为 0 / false（TRACK_STEP 的轨号在 scope）；条目的 micro / fill 忽略（另一组命令）。
+ * 非法 ⇒ 0 且 out / payloads 一个字节不写（整批预检，调用方据此整组拒绝）：cmd 不是 STEP_WRITE、p 为空、n == 0 或 > 64、
+ * 轨号 ≥ 3（鼓轨没有合成步）、idx ≥ 64 或重复、单步 n > 4、time > 2、任一 note > 127、max < n。 */
+size_t fm1_sync_step_write_requests(const edit_cmd_t *cmd, sync_req_t *out, edp_step_t *payloads, size_t max);
 
 #ifdef __cplusplus
 }

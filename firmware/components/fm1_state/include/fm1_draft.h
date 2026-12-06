@@ -22,6 +22,10 @@ extern "C" {
 
 typedef struct {
     bool used;
+    /* 基底已变（5D-1b Task 5）：草稿播种之后设备重载过（非自源 RELOAD push，或自源的 op 8 恰好改了这条轨）——
+     * 设备上的图案已不是草稿的底，SEND 会把它盖掉 ⇒ 页面先问（Sequencer 页 SEQ_DLG_RELOAD_SEND）。
+     * 置位：fm1_draft_reload（非自源）/ fm1_draft_mark_stale；清除：drop / init（整条草稿清零）。 */
+    bool base_changed;
     fm1_state_steps_data_t d; /* 只有 track / nstep / 步有意义（见文件头）*/
 } fm1_draft_track_t;
 
@@ -51,6 +55,16 @@ bool fm1_draft_put(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t track,
  * 返回被清掉的非空步数（0 = 本来就空或失败）。 */
 uint8_t fm1_draft_clear(fm1_draft_t *dr, const fm1_state_steps_t *src, uint8_t track, uint8_t len);
 bool fm1_draft_drop(fm1_draft_t *dr, uint8_t track); /* 丢弃一条轨的草稿；无草稿 ⇒ false */
+
+/* ---- 基底已变（5D-1b Task 5；ADR-014 附录 A.9）---- */
+/* 有草稿且基底已变的轨（位 t）；NULL ⇒ 0 */
+uint8_t fm1_draft_reload_mask(const fm1_draft_t *dr);
+/* RELOAD push 落下时调用：self = 自源（op 8 / 换预置之后 5 s 窗口内，fm1_state_self_reload_take_ext 取走标记）⇒ 不动；
+ * 非自源 ⇒ 每条有草稿的轨置位——RELOAD 是设备整份状态重载（载入 section / 面板上换了预置），改的是全部轨的
+ * 图案，不只是 push 里带着的那个选中轨。 */
+void fm1_draft_reload(fm1_draft_t *dr, bool self);
+/* 自源的 op 8 作用在 track 上：该轨有草稿 ⇒ 置位并回 true；没草稿 / 越界 / NULL ⇒ false、不写。 */
+bool fm1_draft_mark_stale(fm1_draft_t *dr, uint8_t track);
 
 #ifdef __cplusplus
 }

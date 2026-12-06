@@ -1,0 +1,34 @@
+# 阶段 5D 收口（累计）
+
+> 切片：5D-0（同步层地基）、5D-1a（Sequencer 骨架 + 鼓格 + Now/Late/SEND）、5D-1b（钢琴卷帘 + 步编辑对话框 + 八度移转 + 退役旧 STEP 页）。规格：`docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md`。
+> 5D-2（Live 页）、5D-3（Song 重做 + 收口）未开工。
+
+## 5D-1b（2026-12-05/06，分支 `feat/phase5d1b`，140+ 提交）
+
+**交付**：
+- 音符模型 `seq_notes.{h,c}`（纯函数、19 例 host）：平面模型（无 CONT），NOTE + 连续 TIE = 一个音、新起音截断、孤立 TIE ⇒ REST、每步 ≤ 4 音、未变步逐字节保留。
+- `CMD_STEP_WRITE` 整批整步写：一个手势一条命令，LOCAL 保留 micro/fill，COMPANION 一组入队（整组预检，被拒不留半截）。
+- 钢琴卷帘（`page_seq_roll.{h,c}`）：点加删、拖身移动、右缘时值、左缘起音、长按框选、选择态群移 / 复制拖 / DEL / Q / ±12、键盘音高光标 + ENTER、行高 R±、FIT、粘性键列与表头、播放头列、TIE 显示。
+- 步编辑对话框：合成（LENGTH / REST / TIE / ACCENT / SLIDE / 屏上钢琴 / NUDGE / FILL / 锁列表 + 锁选择器）与鼓（16 lane × ON/LVL/RAT）；对话框内实体琴键切音、八度键放行、离页即关。
+- 键盘八度移转：`del` − / `backspace` +，−3…+3，同按回 0，松开用按下时的音高（DI-53 关闭）；键列音域括号 + 状态行 `OCT ±n`。
+- 联动映射（LIVE op 1/4/5/8/9、op 2 层 6/7）：走带 / REC / fill / section A–D / chain（含停链）/ song 模式与 REC / pattern 工具（undo/redo、rotate/length/transpose）；op 8 自源 RELOAD（主窗 5s + 短窗 300ms 信用）；草稿 `base_changed` 与 SEND 前重载确认对话框；载荷池 64 → 256 块（SEND ALL 四轨同批，DI-86 关闭）。
+- 旧 STEP 页退役（页数 15 → 14；SEQ 组 = {SEQUENCER, TRANSPORT}）；`step_edit.sh` 以卷帘重写；新增 `UI DOWN/MOVE/UP` 拆分注入原语。
+
+**门禁（机器侧）**：
+- host：seq-notes 19/19、knob 18/18、state 65/65、fm1-sync 43/43、fm1-state 28/28、fm1-ctrl 20/20、snapshot-selftest、matrix/soak `--selftest` 全 rc 0。
+- 全门禁三轮 + 末轮修补：第一轮（固件 048ad00）13/14 场景 + 矩阵 27 条目/144 锚点 + heap 182/182 ×2；第二轮的 song/seq 失败为「脚本领先固件」；第三轮（6c939b0）13/14 + 矩阵 + heap，song 红为脚本缺陷；收尾修正后 song / seq / step_edit 在 1a34fe4 上 exit 0（WARN=0）、矩阵 exit 0。逐条日志与固件版本见 `verification-log.md`。
+- 已知抖动：DI-96（FM-1 回执超时，重试即过，复跑清）与 DI-71/72（池往返历史敏感，硬复位后过）。
+
+**评审**：每任务评审 + 修复轮全闭合；整分支终审「With fixes」→ 修复波（C1 用户 FM-1 图案的非原子成对写、I1 提示行不刷新、I2 Q 逐档量化、I3 换轨清理无测试、I4 停止态 chain 误报成功 + 小项）→ 复审闭合；M4 末轮后残余一项（控制台断开不清注入按住态）封顶裁决为 DI-106。
+
+**未闭合（都不是「通过」）**：
+- 视觉目检：`docs/dev/verify/5-pd1b-2026-12-05/` 的全部 PNG（卷帘点按/选择/拖动/框选/被拒、步对话框三种、八度、重载确认）——本会话无读图能力，待用户。
+- 操作员：DI-78（FM-1 面板改一步 ⇒ STEP_CHANGED 刷新）、DI-91（REC armed、section 切段/STORE、链的真机核对）、`fm1-smoke` 5–7、实体琴键路径（输入任务栈 phys=0 未测）。
+- 观感待定：对话框芯片文字靠上（`seq_draw_text` 既有）；Store 下草稿音与设备音同色。
+
+**设备状态事故（已告知用户）**：
+- Tab5 工作工程轨 0 的步 2/8/12 被写成空休止（原为场景残留字节；写前该轨无发声的音，步 0/1 已还原）；autosave 落盘无回滚。基线 LIVEHASH 现为 88F73284 系。
+- 轨 0 的参数向量为预置 0 默认（一次被中断的 synth 运行所致）。
+- FM-1 两次被中断的运行留在脏状态，均按当日捕获经执行端还原并四轨核对；最终核对：引擎 0 / 预置 15、BPM 82、静音/独奏 0、链 0/0、stored 0x01（与当日基线一致）。
+
+**流程教训**：长场景不得由有 2h 时限的实施者直接跑（数次被时限打断导致还原缺口）；固件与脚本必须同版验证；跨任务新增的全局状态（选择位图）要先想清楚属哪个任务的所有权。

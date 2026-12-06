@@ -163,6 +163,7 @@ bool fm1_state_steps_fill(const fm1_state_steps_t *sp, uint8_t idx, uint8_t *con
 /* 步数据刷新的触发簿记（壳在快照互斥内调用；只做内存判定，请求由壳发）。时间一律毫秒（TickType 换算后传入）*/
 #define FM1_STATE_STEP_QUIET_MS 1200u    /* 步 push 静默这么久 ⇒ 整轨对账（Sloop Go 同）*/
 #define FM1_STATE_SELF_RELOAD_MS 5000u   /* 自源标记的有效窗：超窗才到的 RELOAD 按外源处理（整载，偏安全）*/
+#define FM1_STATE_SELF_EXTRA_MS 300u     /* 同一组 op 8 的后续 RELOAD 的信用窗：请求毫秒级完成，残留信用不得活到 5 s 吞掉外部重载 */
 typedef struct {
     uint64_t pending;                         /* 待单步重读的步（bit i = STEP_CHANGED(i)）*/
     bool full;                                /* 待整轨重读：RELOAD / 选轨变化 / 他轨或越界的 STEP_CHANGED */
@@ -177,6 +178,14 @@ void fm1_state_steps_trig_reload(fm1_state_step_trig_t *t);
 /* 自源标记（fm1_state_task_mark_self_reload 置位）：下一条 RELOAD 到来时调用——有效窗内 ⇒ true；超窗 ⇒ false。
  * 两种都清 *armed（标记只对一条 RELOAD 有效） */
 bool fm1_state_self_reload_take(bool *armed, uint32_t armed_ms, uint32_t now_ms);
+/* 带信用计数的自源 RELOAD 判定（5D-1b Task 5：一组 op 8 每条请求推一条 RELOAD，执行端每条标一次）。*armed = 主标记
+ * （单发、SELF_RELOAD_MS 窗），*extra = 同组后续条数。回 true = 这条是自源：
+ *  - 主窗口已过 ⇒ 标记与信用一并作废、回 false（外源）；
+ *  - 信用 > 0 且距标记时刻 < SELF_EXTRA_MS ⇒ 信用 −1、回 true（标记留着给本组最后一条）；
+ *  - 否则取走主标记（*armed = false、信用清零）、回 true。
+ *  信用只在短窗内有效：合并的 push（上游 ed_sync 一个 tick 只推一条）或超时丢弃的 op 8 留下的计数，过了短窗就
+ *  只剩主标记那一次，之后的外部重载照常按外源处理。NULL ⇒ false。 */
+bool fm1_state_self_reload_take_ext(bool *armed, uint32_t armed_ms, uint8_t *extra, uint32_t now_ms);
 bool fm1_state_steps_trig_quiet(const fm1_state_step_trig_t *t, uint32_t now_ms);
 /* 一次重读完成：full = 整轨读——清 full 标记与 started（开始读时的 pending 快照）里的位，装载期间没有新 push 才清对账
  * 标记（新到的位留着：那次读可能早于设备的修改）；否则只清已重读的位（done_steps）。单步刷新期间同一步再推一次

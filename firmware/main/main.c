@@ -189,6 +189,7 @@ static EXT_RAM_BSS_ATTR sync_req_t s_exec_reqs[APP_STATE_PARAM_BATCH_MAX];
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_exec_steps; /* 该轨「当前步数据」的副本（步数据区，或 Late 草稿）*/
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_exec_draft; /* SEND 的草稿副本：64 条写请求的载荷指向它（入队即拷走）*/
 static EXT_RAM_BSS_ATTR fm1_sync_step_t s_exec_step;         /* 单条步写的载荷 */
+static EXT_RAM_BSS_ATTR edp_step_t s_exec_step_batch[EDP_NSTEP_MAX]; /* 整步写：每条变化步一个载荷 */
 
 static void executor_optimistic(fm1_state_t *snap, void *user)
 {
@@ -220,12 +221,30 @@ static uint8_t step_cmd_track(const edit_cmd_t *cmd)
 }
 
 /* 步编辑（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）：读-改-写以**设备步**为底（步数据区，或 Late
- * 草稿——view 给页面的也是它）。Now：一条写请求入队 + 乐观；Late：只写草稿、不入队（ADR-014 A.8）。 */
+ * 草稿——view 给页面的也是它）。Now：一条写请求入队 + 乐观；Late：只写草稿、不入队（ADR-014 A.8）。
+ * STEP_WRITE（5D-1b）是整步：整步已在命令里，**不读设备步**（下面的越界 / step_current 守卫对它不适用）。 */
 static bool exec_step_edit(const edit_cmd_t *cmd)
 {
     const uint8_t track = step_cmd_track(cmd);
     sync_req_t req = {0};
 
+    if (cmd->type == CMD_STEP_WRITE) {
+        /* 一个手势的变化步整批**一组**入队：fm1_ctrl_task_enqueue_group 先对整组预检（容量 + 载荷池）再入队，被拒 ⇒
+         * 一条都不下发、步数据区不动（只下发半批，设备上的步数据就不是这一次手势的结果）；入队后才按载荷乐观回灌。
+         * Late：逐条写草稿、不入队（同其余步编辑）。 */
+        size_t n = fm1_sync_step_write_requests(cmd, s_exec_reqs, s_exec_step_batch, APP_STATE_PARAM_BATCH_MAX);
+
+        if (n == 0) return false;
+        if (fm1_state_task_late()) {
+            for (size_t i = 0; i < n; i++) {
+                if (!fm1_state_task_draft_put(track, s_exec_reqs[i].id, &s_exec_step_batch[i], NULL)) return false;
+            }
+            return true;
+        }
+        if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
+        (void)fm1_state_task_steps_mutate(feedback_bulk, &n);
+        return true;
+    }
     if (track >= FM1_STATE_NTRK || !fm1_state_task_step_current(track, &s_exec_steps) ||
         !fm1_sync_step_xlate(cmd, &s_exec_steps, &s_exec_step, &req)) return false;
     if (fm1_state_task_late()) {
@@ -252,16 +271,24 @@ static bool exec_send(uint8_t track)
 
 static bool exec_send_cmd(uint32_t a)
 {
+    uint8_t track = 0;
+    const fm1_sync_send_t action = fm1_sync_send_action(a, &track); /* 0xFF（SEND ALL）先于 0x80 标签位匹配 */
     const uint8_t mask = fm1_state_task_draft_mask();
 
-    if (a == APP_STATE_SEQ_SEND_ALL) { /* 按轨号依次各发一组：载荷池 64 块，两组不能同时在队——后面某一轨被拒就留着它的草稿
-                                        * （回 false；页面按草稿位图的前后对比点名剩余的轨） */
+    if (action == FM1_SYNC_SEND_INVALID) return false;
+    if (action == FM1_SYNC_SEND_DISCARD) { /* 重载确认对话框的 DISCARD：只丢这一轨的草稿，留在 Late */
+        fm1_state_task_draft_discard(track);
+        return true;
+    }
+    if (action == FM1_SYNC_SEND_ALL) { /* 按轨号依次各发一组：载荷池 = 四轨 × 64 块，全部轨的草稿同时装得下（池被别的
+                                        * 带载荷请求占着时后面某一轨仍可能被拒 ⇒ 留着它的草稿、回 false；页面按草稿位图
+                                        * 的前后对比点名剩余的轨） */
         for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
             if ((mask & (1u << t)) != 0 && !exec_send(t)) break;
         }
         return fm1_state_task_draft_mask() == 0;
     }
-    return a < FM1_STATE_NTRK && (mask & (1u << a)) != 0 && exec_send((uint8_t)a);
+    return (mask & (1u << track)) != 0 && exec_send(track);
 }
 
 /* Now / Late（控制条 LIVE / STORE）：0 Now（有草稿时不许直接切——页面先问、带草稿走对话框）、1 Late、
@@ -315,6 +342,18 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (cmd->type == CMD_SEQ_SEND) return exec_send_cmd(cmd->a);
     if (fm1_sync_is_step_cmd(cmd->type)) return exec_step_edit(cmd);
     if (cmd->type == CMD_PATTERN && cmd->b == SEQ_PATTERN_CLEAR) return exec_pattern_clear(cmd);
+    /* CHAIN_COMMIT 与 LOCAL 同一条走带前提：停止 / SONG 播放中拒绝；不能让设备忽略的 op 9 变成页面的假成功。 */
+    if (cmd->type == CMD_CHAIN_COMMIT && !fm1_sync_chain_commit_allowed(&s_exec_snap)) return false;
+    /* 本地态 / 无操作（CHAIN_BEGIN、设备没有链时 CANCEL 与 n = 0 的 COMMIT、与设备现行模式相同的 SONG_MODE）：不发请求、
+     * 即受理；有链时 CANCEL / n = 0 的 COMMIT 由下面的 xlate 发一条 op 9 [9, 0] 停链 */
+    if (fm1_sync_accepted_silent(cmd, &s_exec_snap)) return true;
+    if (cmd->type == CMD_CHAIN_COMMIT && cmd->n != 0u) { /* LIVE op 9：参数放不进 arg[3] ⇒ 载荷（入队即拷走）*/
+        static EXT_RAM_BSS_ATTR uint8_t chain_args[FM1_SYNC_CHAIN_ARGS_MAX];
+        sync_req_t req;
+
+        if (!fm1_sync_chain_xlate(cmd, &req, chain_args)) return false;
+        return fm1_ctrl_task_enqueue_group(&req, 1);
+    }
     n = fm1_sync_xlate(cmd, &s_exec_snap, s_exec_reqs, APP_STATE_PARAM_BATCH_MAX);
     if (n == 0) return false;
     /* 一条命令可能翻成多条请求（非选中轨的换引擎/预置 = TRACK + SET）：整组预检、整组入队，
@@ -323,6 +362,13 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
     if (n == 1) (void)fm1_state_task_steps_mutate(feedback_optimistic, s_exec_reqs); /* micro / fill：钳位前的请求值 */
     if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
+    if (cmd->type == CMD_PATTERN && (cmd->b == SEQ_PATTERN_ROTATE || cmd->b == SEQ_PATTERN_LENGTH ||
+                                     cmd->b == SEQ_PATTERN_TRANSPOSE)) {
+        /* op 8 每条各改一次图案 ⇒ 设备每条推一条自源 RELOAD（ADR-014 A.9）：标记按条数立起，RELOAD 只重读步；
+         * 请求的 LIVE 回复本就带整份状态，不需要重做初载 */
+        for (size_t i = 0; i < n; i++) fm1_state_task_mark_self_reload();
+        fm1_state_task_draft_mark_stale((uint8_t)cmd->a); /* 该轨有草稿：草稿还是旧图案 ⇒ SEND 前要确认 */
+    }
     return true;
 }
 

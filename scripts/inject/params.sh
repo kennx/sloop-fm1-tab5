@@ -3,7 +3,7 @@
 #   引擎页：ANALOG 编辑、鼓轨 KIT 行、ENGINE/PRESET 页眉、12 引擎轮换、FM6 宏与 bank 行）、
 #   SAMPLE 槽管理行、DSYN、FM6P 锁定态、EDIT 组 chip 页 MOD/SCALE/VOICE（逐槽 label ==
 #   描述符、chip 行 TAP、20 次切 chip 零分配、FILTER 条件 chip、鼓轨逐槽锁定）、TOOLS 页
-#   （两段式确认、走带守卫、NEW 的副作用）、TRANSPORT 的 REC 配置行、STEP 页键盘参数锁
+#   （两段式确认、走带守卫、NEW 的副作用）、TRANSPORT 的 REC 配置行、Sequencer 页键盘参数锁
 #   （Aa+k/l/9）；组作用域池水位（ADR-005 §5）、截屏
 # 用法: bash scripts/inject/params.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
 #

@@ -96,6 +96,7 @@ static uint8_t s_dev_sel;         /* 设备选中轨（真值来源见文件头�
 static uint32_t s_sel_seq;        /* s_dev_sel 被 TRACK 回执改过的次数：在飞的 LIVE 回复带着旧选中轨，不拿它回退 */
 static bool s_self_reload;        /* 自源 RELOAD 标记 */
 static uint32_t s_self_reload_ms;
+static uint8_t s_self_extra;      /* 同一组 op 8 里尚未到的自源 RELOAD 条数（见 self_reload_take）*/
 static bool s_steps_retry;
 static TickType_t s_steps_retry_at;
 static esp_err_t s_steps_fail_err; /* 上一次打过 WARN 的步装载错误码（退避期间不重复打）*/
@@ -520,27 +521,45 @@ static void worker_task(void *arg)
     }
 }
 
-/* fm1_cli 任务上下文（fm1_session_on_frame）：只应用一条 push 并唤醒工作壳，不阻塞、不打日志 */
-static void on_push(const edp_push_t *push, void *user)
+/* 持 s_mux：这条 RELOAD 是不是自源的（判定是纯函数 fm1_state_self_reload_take_ext）。同一组 op 8 每条请求推一条
+ * RELOAD：主标记接第一条、s_self_extra 的信用接后续各条（信用只在 FM1_STATE_SELF_EXTRA_MS 短窗内有效，不吞外部重载）。
+ * SIMRELOAD（foreign）恒按外源。*/
+static bool self_reload_take(uint32_t now, bool foreign)
 {
-    TaskHandle_t task = NULL;
+    return !foreign && fm1_state_self_reload_take_ext(&s_self_reload, s_self_reload_ms, &s_self_extra, now);
+}
 
-    (void)user;
-    if (s_mux == NULL) return;
-    xSemaphoreTake(s_mux, portMAX_DELAY);
+/* 持 s_mux：应用一条 push（真 push 与 SIMRELOAD 测试钩子共用）。foreign = 强制按外源 RELOAD 处理（不看自源窗口）*/
+static void push_apply(const edp_push_t *push, uint32_t now, bool foreign)
+{
     fm1_state_apply_push(&s_state, push);
     if (push->cmd == EDP_CMD_STEP_CHANGED) {
         /* Late 且这一轨有草稿：忽略（屏幕是草稿；丢弃草稿时整轨重读）*/
         if (!fm1_draft_ignores_step_push(&s_draft, s_steps.d.track)) {
-            fm1_state_steps_trig_step(&s_trig, &s_steps, push, now_ms());
+            fm1_state_steps_trig_step(&s_trig, &s_steps, push, now);
         }
     } else if (push->cmd == EDP_CMD_RELOAD) {
-        if (fm1_state_self_reload_take(&s_self_reload, s_self_reload_ms, now_ms())) {
+        const bool self = self_reload_take(now, foreign);
+
+        if (self) {
             fm1_state_clear_reload(&s_state); /* 自源：参数不动，只重读步 */
+        } else {
+            fm1_draft_reload(&s_draft, false); /* 外源：设备整份重载过，有草稿的轨基底已变（SEND 前要确认）*/
         }
         fm1_state_steps_trig_reload(&s_trig);
-        if (push->has_track && push->track < FM1_STATE_NTRK) s_dev_sel = push->track;
+        if (!foreign && push->has_track && push->track < FM1_STATE_NTRK) s_dev_sel = push->track; /* SIMRELOAD 不改选中轨 */
     }
+}
+
+/* fm1_cli 任务上下文（fm1_session_on_frame）：只应用一条 push 并唤醒工作壳，不阻塞、不打日志 */
+static void on_push(const edp_push_t *push, void *user)
+{
+    TaskHandle_t task;
+
+    (void)user;
+    if (s_mux == NULL) return;
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    push_apply(push, now_ms(), false);
     task = s_task;
     xSemaphoreGive(s_mux);
     if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
@@ -675,9 +694,17 @@ static TaskHandle_t lock_started_task(void)
 
 void fm1_state_task_mark_self_reload(void)
 {
+    uint32_t now;
+
     if (!lock_started()) return;
+    now = now_ms();
+    if (s_self_reload && (uint32_t)(now - s_self_reload_ms) < FM1_STATE_SELF_RELOAD_MS) {
+        if (s_self_extra != UINT8_MAX) s_self_extra++; /* 同一组里又一第条 op 8：多接一条自源 RELOAD */
+    } else {
+        s_self_extra = 0; /* 上一组的窗口已过：残留的计数作废（之后到的 RELOAD 一律按外源）*/
+    }
     s_self_reload = true;
-    s_self_reload_ms = now_ms();
+    s_self_reload_ms = now;
     xSemaphoreGive(s_mux);
 }
 
@@ -878,4 +905,49 @@ void fm1_state_task_drafts_discard(void)
     s_trig.full = true; /* 草稿期间忽略过这一轨的步 push：整轨重读一次对齐设备 */
     xSemaphoreGive(s_mux);
     xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+/* ---- 5D-1b Task 5：基底已变（ADR-014 附录 A.9）---- */
+
+uint8_t fm1_state_task_draft_reload_mask(void)
+{
+    uint8_t mask;
+
+    if (!lock_started()) return 0;
+    mask = fm1_draft_reload_mask(&s_draft);
+    xSemaphoreGive(s_mux);
+    return mask;
+}
+
+/* 自源的 op 8 刚入队、将要改 track 的图案：该轨有草稿 ⇒ 标基底已变（设备图案变了、草稿还是旧的）*/
+void fm1_state_task_draft_mark_stale(uint8_t track)
+{
+    if (!lock_started()) return;
+    (void)fm1_draft_mark_stale(&s_draft, track);
+    xSemaphoreGive(s_mux);
+}
+
+/* 重载确认对话框的 DISCARD：只丢这一轨的草稿（留在 Late；其余轨的草稿不动）*/
+void fm1_state_task_draft_discard(uint8_t track)
+{
+    if (!lock_started()) return;
+    (void)fm1_draft_drop(&s_draft, track);
+    s_trig.full = true; /* 草稿期间忽略过这一轨的步 push：丢弃后整轨重读对齐设备 */
+    xSemaphoreGive(s_mux);
+}
+
+/* 测试钩子（console `SYNC SIMRELOAD <track>`）：把一条**外源** RELOAD push 喂给与真 push 同一条路径——有草稿的轨
+ * 标基底已变、need_reload、整轨重读。push **不带选中轨字节**：s_dev_sel 与快照的 live.sel 都不动（选中轨取快照），
+ * track 只是回显里的标签。不看自源窗口（要的就是「外源」的确定结果）；不发帧、不碰 FM-1。随后工作壳的初载只是读。
+ * track ≥ NTRK ⇒ 无操作。 */
+void fm1_state_task_sim_reload(uint8_t track)
+{
+    TaskHandle_t task;
+    const edp_push_t push = {.cmd = EDP_CMD_RELOAD, .track = track, .has_track = false};
+
+    if (track >= FM1_STATE_NTRK || !lock_started()) return;
+    push_apply(&push, now_ms(), true);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
 }

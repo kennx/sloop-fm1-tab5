@@ -65,19 +65,19 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 sys.path.insert(0, str(SCRIPTS_DIR / "inject"))
 import inject  # noqa: E402
 
-PAGES = {"play": 0, "mixer": 1, "step": 2, "transport": 3,
+PAGES = {"play": 0, "mixer": 1, "transport": 3,          # id 2 = 空位（旧 STEP 页 5D-1b 退役）
          "sound": 6, "sample": 8,                                    # id 7 = 空位（FM6 页已删）
          "projects": 9, "presets": 10, "song": 11,
          "dsyn": 12, "fm6p": 13, "system": 14,
-         "tools": 18, "device": 19, "seq": 20}   # 15 页：5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE（id 4/5/15/16/17 不注册）；
-                                                # 5B-3 追加 DEVICE；5D-1a 追加 SEQUENCER（页名 seq）
+         "tools": 18, "device": 19, "seq": 20}   # 14 页：5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE（id 4/5/15/16/17 不注册）；
+                                                # 5B-3 追加 DEVICE；5D-1a 追加 SEQUENCER（页名 seq）；5D-1b 退役 STEP（id 2）
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
 # 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
 # soak-selftest.py 对源码校验。
 GROUP_PAGES = {"play": (0,), "mixer": (1,), "edit": (6,), "mix": (18,),
-               "synth": (8, 12, 13), "seq": (20, 2, 3), "song": (11,), "file": (9, 10), "sys": (14, 19)}
-NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，15 页
+               "synth": (8, 12, 13), "seq": (20, 3), "song": (11,), "file": (9, 10), "sys": (14, 19)}
+NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，14 页
 TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
 TAB_SUB_W, TAB_SUB_SLOTS = inject.UI_SUB_W, inject.UI_GROUP_SLOTS                            # 176 / 5
 if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid, _ in NAV_ORDER]
@@ -407,15 +407,13 @@ def sequence_cycle(s, n: int, section_capture: bool) -> None:
 
 
 def cycle(s, n: int, section_capture: bool = False) -> None:
-    """一轮：保持播放 → STEP 翻一格 → 音序动作（micro/fill/lock + SONG 页）→ MIXER 选通道条
-    → PLAY 弹一个音 → 回 TRANSPORT。"""
+    """一轮：保持播放 → SEQ 页翻一格（console `SEQ APPLY TOGGLE`）→ 音序动作（micro/fill/lock + SONG 页）
+    → MIXER 选通道条 → PLAY 弹一个音 → 回 TRANSPORT。"""
     ensure_playing(s)
 
-    switch(s, "step")
-    cells = (inject.STEP_CELL_A, inject.STEP_CELL_B)
+    switch(s, "seq")
     track, step = ((0, 2), (1, 5))[n % 2]
-    s.cmd("TAP %d %d" % cells[n % 2])
-    s.expect(rf"-> STEP track={track} step={step} CMD_TOGGLE_STEP", f"TAP STEP {track}/{step}")
+    inject.toggle_step(s, track, step, f"TOGGLE {track}/{step}")
 
     sequence_cycle(s, n, section_capture)
 
@@ -567,10 +565,10 @@ def main() -> None:
         s.ser.note(f"soak 开始 duration={args.duration:.0f}s interval={args.interval:.0f}s")
         s.cmd("ENG AUDIO")
         s.expect(r"ENG AUDIO streaming=1", "soak 前置：音频流已开")
-        # 步窗是持久的 UI 局部态：soak 的 STEP 注入几何按默认窗口派生，先归一到 0/16
+        # 步窗是持久的 UI 局部态（TRANSPORT 页的聚焦步读它）：先归一到 0/16
         s.cmd("UI WINDOW 0 16")
         s.expect(r"UI WINDOW bank=0 start=0 len=16", "soak 前置：步窗归一 0/16")
-        visit_all_pages(s)  # 15 页各访问一次后采样（组作用域：只驻留 SEQ 组）
+        visit_all_pages(s)  # 14 页各访问一次后采样（组作用域：只驻留 SEQ 组）
         ensure_playing(s)
         pool = pool_round_trip(s)  # 跨组往返的池水位（组作用域不变量）
 

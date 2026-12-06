@@ -26,26 +26,40 @@ A。InputManager 为表驱动（`{code, layer, action, param}`），查表两遍
 
 | 区域 | 键（code） | 功能 |
 |---|---|---|
-| 低八度演奏 | z 0x42、s 0x33、x 0x43、d 0x34、c 0x44、v 0x45、g 0x36、b 0x46、h 0x37、n 0x47、j 0x38、m 0x48、`.`(句点，键名表印 `"."`) 0x49 | C3..C4（基音 48，note-on/off 发 `CMD_NOTE_ON/OFF`，更新 `last_note`）。合成轨不变；**选中鼓轨时改走 16 lane 鼓表**（见下），不回退 track 0 |
-| 高八度演奏 | q 0x21、2 0x02、w 0x22、3 0x03、e 0x23、r 0x24、5 0x05、t 0x25、6 0x06、y 0x26、7 0x07、u 0x27、i 0x28 | C4..C5（基音 +12，i 为半音 24）；鼓轨时 q w e r t y u i 是 lane 8..15 的鼓键，2/3/5/6/7 忽略。**i 0x28 的绑定是 Task 12 补的**：`input_map.h` 的 16 lane 表一直含 0x28，但 `input.c` 的绑定表此前止于 u ⇒ 物理按 i 既不发声也不触发 lane 15（只经 `SEQ HIT 15` 可达） |
+| 低八度演奏 | z 0x42、s 0x33、x 0x43、d 0x34、c 0x44、v 0x45、g 0x36、b 0x46、h 0x37、n 0x47、j 0x38、m 0x48、`.`(句点，键名表印 `"."`) 0x49 | C3..C4（基音 48 + 八度×12，note-on/off 发 `CMD_NOTE_ON/OFF`，更新 `last_note`）。合成轨不变；**选中鼓轨时改走 16 lane 鼓表**（见下），不回退 track 0 |
+| 高八度演奏 | q 0x21、2 0x02、w 0x22、3 0x03、e 0x23、r 0x24、5 0x05、t 0x25、6 0x06、y 0x26、7 0x07、u 0x27、i 0x28 | C4..C5（基音 +12 + 八度×12，i 为半音 24）；鼓轨时 q w e r t y u i 是 lane 8..15 的鼓键，2/3/5/6/7 忽略。**i 0x28 的绑定是 Task 12 补的**：`input_map.h` 的 16 lane 表一直含 0x28，但 `input.c` 的绑定表此前止于 u ⇒ 物理按 i 既不发声也不触发 lane 15（只经 `SEQ HIT 15` 可达） |
 | **鼓 lane（选中鼓轨，P4-C Task 6）** | 低行白键 z 0x42、x 0x43、c 0x44、v 0x45、b 0x46、n 0x47、m 0x48、`.` 0x49 → lane 0..7；高行白键 q 0x21、w 0x22、e 0x23、r 0x24、t 0x25、y 0x26、u 0x27、i 0x28 → lane 8..15 | down = `CMD_DRUM_HIT{a=lane,v=100}`（上游 `drum_input()/rec_hit()` 同一路径，实时录音写入鼓步）；up = `CMD_DRUM_HIT{a=lane,v=0}`（velocity 0 = 松开，结束自由录音的鼓音符段，上游 `KS_DRUM` key-up 口径）。其它演奏键在鼓轨**忽略**（不回落合成轨 0）；键表见 `src/input_map.h`，host 单测覆盖 16 lane |
 | 层（按住） | Sym 0x30=FX；Aa 0x31=EDIT；Ctrl 0x40=SEL；Alt 0x41=GLO | 层键 down/up 置/清 `layer_held` 位（`APP_LAYER_*`） |
 | FX 层 | Sym + 任意键 | MVP 无功能（只置位 + 页签条提示），阶段 4 接 27 垫；**5C-3 Task 3 起唯一的键位 `Sym + enter 0x3D` = 切换 LOCAL ⇄ COMPANION**（`{K_ENTER, APP_LAYER_FX, ACT_MODE_TOGGLE}`，任意页；与 DEVICE 页按钮 / 裸 ENTER / `SYNC MODE` 同一动作函数 `sloop_ui_set_mode`，ADR-014 §7 / A.5） |
-| EDIT 层 | Aa + a 0x32 / b 0x46 / c 0x44 / d 0x34 / e 0x23 / f 0x35 / g 0x36 | 音名 A/B/C/D/E/F/G：按**音级**擦除聚焦步里的同名音（跨八度；命令 `CMD_ERASE_NOTE` 按精确音符，逐音符发；音高→index 的查找+删除现在由 seq adapter 在**同一把引擎锁**内完成，实时录音并发改步不会让 index 失效） |
-| **EDIT 层步工具（P4-F Task 6）** | Aa + k 0x39 / l 0x3A / 9 0x09 / ; 0x2B | **只在 STEP 页生效**，作用于聚焦步（`sloop_ui_step_tool()`，见下「STEP 页步工具」小节）：k = 把「焦点轨上最后碰过的参数」（状态层 `last_param`）以该轨当前值锁到聚焦步（`CMD_LOCK_FOCUS{a=1}`）；l = 删除该键的锁（`CMD_LOCK_FOCUS{a=0}`）；9 与 ; 同义 = 聚焦步的 fill 条件循环 NORMAL → FILL ONLY → NO FILL（`CMD_FILL_STEP`）。四个键码在基础层/GLO/SEL/FX 都没有绑定（`scripts/knob-test.sh` 的键表门禁）；结果文本顶替 STEP 页状态行 ≈2.4s，`KEY` 注入在行尾追加 `step="…"` |
+| EDIT 层 | Aa + a 0x32 / b 0x46 / c 0x44 / d 0x34 / e 0x23 / f 0x35 / g 0x36 | 音名 A/B/C/D/E/F/G：按**音级**擦除 **Sequencer 页光标步**（选中合成轨；5D-1b 起旧 STEP 页的聚焦步已退役）里的同名音（跨八度；命令 `CMD_ERASE_NOTE` 按精确音符、显式带绝对步号，逐音符经 `state_apply` 发——LOCAL 写本地引擎、COMPANION 由执行端下发；鼓轨与其它页为空操作，`sloop_ui_step_erase`；音高→index 的查找+删除现在由 seq adapter 在**同一把引擎锁**内完成，实时录音并发改步不会让 index 失效） |
+| **EDIT 层步工具（P4-F Task 6）** | Aa + k 0x39 / l 0x3A / 9 0x09 / ; 0x2B | **只在 SEQUENCER 页生效**（5D-1b 起随旧 STEP 页迁入），作用于选中轨 × 页内光标步（`sloop_ui_step_tool()`，见下「步工具」小节）：k = 把「本轨最后碰过的参数」（状态层 `last_param`）以该轨当前值锁到光标步（`CMD_LOCK_SET`）；l = 删除该键的锁（`CMD_LOCK_DEL`）；9 与 ; 同义 = 光标步的 fill 条件循环 NORMAL → FILL ONLY → NO FILL（`CMD_SET_FILL`）。四个键码在基础层/GLO/SEL/FX 都没有绑定（`scripts/knob-test.sh` 的键表门禁）；结果文本顶替 Sequencer 页状态行 ≈2.4s，`KEY` 注入在行尾追加 `seq="…"`（COMPANION 下经执行端下发） |
 | SEL 层 | Ctrl + 1..4（0x01..0x04） | 选轨 0..3（`CMD_SELECT_TRACK`，同时设焦点轨；armed/recording 的 rec 位跟随选中轨，上游 `rec_follow`） |
 | GLO 层 | Alt + 1..4 / 5..8（0x01..0x04 / 0x05..0x08） | 静音 / 独奏轨 0..3（`CMD_MUTE`/`CMD_SOLO`；引擎写入口 `sloop_core_set_mute/set_solo`，`STATE SNAP`/`ENG SNAP` 同源） |
 | 走带 | space 0x4D | **物理 PLAY 键**（P4-C Task 6）：down/up 两沿发 `CMD_PLAY_BUTTON`，与上游面板按钮同一路径——自由录音（free take）进行中按下 = **drop**（丢弃，工程不变），其它情况请求走带（playing 时 stop）。API PLAY（`CMD_PLAY`/console `SEQ REC BUTTON` 之外的 `ENG`/LIVE 入口）仍走 `sloop_core_play`，对自由录音是 **close**（收成 loop）。两个入口不得混用 |
 | REC | `0` 0x0A | `CMD_REC_TOGGLE`（上游 `rec_toggle`）：停止态 arm（首个音符或 PLAY 启动）；走带中立即录选中轨；再按一次关录音**不停播放**；自由录音进行中 = 关闭它（收成 loop，与上游 editor 的 REC 同一 `transport_req=1` 路径；PLAY 才是 drop） |
 | FILL 保持 | `-` 0x0B（按住） | down/up 发 `CMD_FILL_CONTROL{a=1/0,b=0}` → 上游 `fill_held`：按住期间 fill 步条件成立（fill-only 步演奏、no-fill 步静音） |
 | FILL NEXT | `+` 0x0C（点按） | down 发 `CMD_FILL_CONTROL{a=0,b=1}` → **脉冲**：只翻转上游 `fill_arm`（下一小节 fill），**不读不写 `fill_held`**（按住 `-` 时点 `+` 不会清掉保持电平）；再按一次取消。STOP 清 held/armed |
-| ENTER 动作 | enter 0x3D | **STEP 页 = 切换聚焦步的选中 drum lane 位**（`sloop_ui_step_drum_toggle()` → `CMD_DRUM_STEP_WRITE`，P4-C Task 9）；**FILE 页（PROJECTS/PRESETS）= LOAD 选中槽**（`sloop_ui_file_load()` → `CMD_PROJECT_LOAD`/`CMD_PRESET_LOAD`）；**TRANSPORT 页 = 焦点工具字段 +1/切换**（`sloop_ui_transport_adjust(1)`，P4-C Task 10：LVL/RAT 循环、MIC/SPAN ±1、SLIDE 切换、ROT/LEN/TRANS 前进）；**SONG 页 = LOAD 选中 section**（`sloop_ui_song_load()` → `CMD_SECTION_LOAD`，P4-C Task 11）；**SEQUENCER 页 = 切换光标格的鼓 lane 位**（`sloop_ui_seq_cursor_toggle()` → `CMD_DRUM_STEP_WRITE`，5D-1a Task 3；合成轨无动作，联动模式下被拒并提示）；**参数页（SOUND / MOD / SCALE / VOICE / GLOBAL / FX）= 焦点槽 +1**（P4-F Task 4，裁决 R8：与 DSYN/FM6P 页一致；此前参数页的 ENTER 无动作；锁定槽无动作、不发命令，见下「参数页键盘」）；其它页无动作（不抢演奏键）。FILE 的 SAVE/ERASE 只走触摸按钮与 console（spec §4.5，避免与演奏键冲突） |
+| ENTER 动作 | enter 0x3D | **FILE 页（PROJECTS/PRESETS）= LOAD 选中槽**（`sloop_ui_file_load()` → `CMD_PROJECT_LOAD`/`CMD_PRESET_LOAD`）；**TRANSPORT 页 = 焦点工具字段 +1/切换**（`sloop_ui_transport_adjust(1)`，P4-C Task 10：LVL/RAT 循环、MIC/SPAN ±1、SLIDE 切换、ROT/LEN/TRANS 前进）；**SONG 页 = LOAD 选中 section**（`sloop_ui_song_load()` → `CMD_SECTION_LOAD`，P4-C Task 11）；**SEQUENCER 页：鼓轨 = 切换光标格 lane 位；合成轨非选择态 = 加删光标音，选择态 = no-op + `SEL MODE: TAP TO SELECT`（选择位与步不变）**（`sloop_ui_seq_cursor_toggle()`）；**参数页（SOUND / MOD / SCALE / VOICE / GLOBAL / FX）= 焦点槽 +1**（P4-F Task 4，裁决 R8：与 DSYN/FM6P 页一致；此前参数页的 ENTER 无动作；锁定槽无动作、不发命令，见下「参数页键盘」）；其它页无动作（不抢演奏键）。FILE 的 SAVE/ERASE 只走触摸按钮与 console（spec §4.5，避免与演奏键冲突） |
 | 页面 | esc 0x00=PLAY；tab 0x20=组顺序扁平轮转的下一张 | `sloop_ui_request_page()`：只记目标页，30ms UI 定时器在 LVGL 上下文切页（输入路径不等锁，派发 22–72µs）；顺序 = **最终 12 页**（P4-C Task 11 起 SONG 已注册）PLAY→TRACKS→GLOBAL→FX→ANALOG→FM6→SAMPLE→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→PLAY（ADR-005 §4；跳过未注册页）。**P4-F Task 6 起 = 18 页**：PLAY→TRACKS→SOUND→MOD→SCALE→VOICE→GLOBAL→FX→**TOOLS**→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→PLAY |
-| 焦点 | ← 0x4A / → 0x4C：**STEP 等普通页**移焦点步（0..15 环绕）；**FILE 页（PROJECTS/PRESETS）选槽**（`sloop_ui_file_slot_move()`，无选中时 → 落 A、← 落 D，之后环绕）；**TRANSPORT 页**在 8 个工具字段环上移动（`sloop_ui_transport_focus_move()`：LVL,RAT,MIC,SPAN,SLIDE,ROT,LEN,TRANS 环绕）；**SONG 页**在 count 内的 16 个歌曲条目间移动（`sloop_ui_song_entry_move()`，环绕）；**SEQUENCER 页**移选中步（0..LEN−1 环绕，`sloop_ui_seq_cursor_move(±1, 0)`，5D-1a Task 3）；↑ 0x3B / ↓ 0x4B：普通页移焦点轨（三条合成轨环绕）；**STEP 页**走焦点环 `T1,T2,T3,DRM L1..L16`（`sloop_ui_step_focus_vertical()`：T3↓→L1、T1↑→L16、L1↑→T3、L16↓→T1，鼓轨上逐 lane）；**TRANSPORT 页**调焦点工具字段（`sloop_ui_transport_adjust(±1)`）；**SONG 页**在 A–D section 卡间移动（`sloop_ui_song_section_move()`，环绕）；**SEQUENCER 页**移选中鼓 lane（0..15 环绕，`sloop_ui_seq_cursor_move(0, ±1)`；合成轨无动作） | `state_set_focus()` / `sloop_ui_step_focus_vertical()` / `sloop_ui_file_slot_move()` / `sloop_ui_transport_focus_move()` / `sloop_ui_transport_adjust()`（参数页的 ←/→/↑/↓ 见下「参数页键盘」与 ADR-008 §8.9） |
+| 焦点 | ← 0x4A / → 0x4C：**普通页（PLAY / TOOLS / DEVICE 等）**移焦点步（步窗列内环绕）；**FILE 页（PROJECTS/PRESETS）选槽**（`sloop_ui_file_slot_move()`，无选中时 → 落 A、← 落 D，之后环绕）；**TRANSPORT 页**在 8 个工具字段环上移动（`sloop_ui_transport_focus_move()`：LVL,RAT,MIC,SPAN,SLIDE,ROT,LEN,TRANS 环绕）；**SONG 页**在 count 内的 16 个歌曲条目间移动（`sloop_ui_song_entry_move()`，环绕）；**SEQUENCER 页**移选中步（0..LEN−1 环绕，`sloop_ui_seq_cursor_move(±1, 0)`，5D-1a Task 3）；↑ 0x3B / ↓ 0x4B：普通页（PLAY / TOOLS / DEVICE 等）移焦点轨（三条合成轨环绕）；**TRANSPORT 页**调焦点工具字段（`sloop_ui_transport_adjust(±1)`）；**SONG 页**在 A–D section 卡间移动（`sloop_ui_song_section_move()`，环绕）；**SEQUENCER 页**鼓轨移选中 lane；合成轨移音高光标（0..127 环绕） | `state_set_focus()` / `sloop_ui_file_slot_move()` / `sloop_ui_transport_focus_move()` / `sloop_ui_transport_adjust()`（参数页的 ←/→/↑/↓ 见下「参数页键盘」与 ADR-008 §8.9） |
+| **八度移转（DI-53）** | del 0x0D = −1、backspace 0x2D = +1（基础层；`K_DEL` / `K_BSP` → `ACT_OCT_DOWN` / `ACT_OCT_UP`，任何层下可用，两沿都下发） | 键盘演奏音域上下移八度：钳位 −3…+3，**两键同按 = 回 0**（另一键还按着时再按仍是 0），松开沿只清按住态。只改 note-on 的音高（`INPUT_BASE_NOTE` 48 + 键偏移 + 八度×12；`input_map.h`），松开沿用按下时的 `s_note_val`；鼓键不受影响；RAM 态不持久化（`KEY PANIC` 同时清两键的按住态）。读口 `sloop_ui_input_octave()`（Sequencer 键列括号 + 状态行 `OCT +n`）、console `KEY` 回显 `oct=<n>`。⇒ 码 0x2E 不是键（矩阵每行 14 列，col 从 0 起数；`tab5_kb_key_name` 回 `??`）|
 
-八度切换（原计划的 OCT±）**未实现**：`-` 0x0B / `+` 0x0C 已在 P4-C 分配给 FILL 保持 /
-FILL NEXT、`0` 0x0A 分配给 REC（见键表）；八度切换仍留给阶段 4 的完整层键位子集
-（可换用 `del`/`backspace` 等空闲键）。MVP 演奏音域 C3..B4 共 24 音。
+**八度移转**（原计划的 OCT±；DI-53，5D-1b Task 7 落地）：`-` 0x0B / `+` 0x0C / `0` 0x0A 已在 P4-C
+分配给 FILL 保持 / FILL NEXT / REC（见键表），改用空闲的 `del` 0x0D（−1）/ `backspace` 0x2D（+1），
+键位见上表「八度移转」行。规则与上游 OCT−/+ 一致：钳位 −3…+3，**两键同按 = 回 0**（另一键还按着时再按
+也只停在 0）。八度只加在 note-on 的音高上（`note = 基音 48 + 键偏移 + 八度×12`），松开用按下时记下的
+音高（`s_note_val`，不重算）——按住演奏键期间换八度不留挂音；鼓轨的鼓键路由不经过音高计算，不受影响。
+两键在基础层、任何层下可用（EDIT/SEL/GLO 按住期间演奏键本就不发声）。八度是 `input.c` 的 RAM 态
+（`s_oct`，读口 `sloop_ui_input_octave()`），不持久化、复位回 0；步进 / 同按的纯逻辑是 `input_map.h` 的
+`input_map_oct_edge`（`knob-test` 的 `case_octave_edge` 钉住）；±3 内键盘可达音高恒在 12..108（不回绕）。
+默认演奏音域 C3..C5 共 25 音（z 排 + q 排，i = 半音 24）。COMPANION 下 note 命令仍与 5D-2 之前一样被拒。
+
+**呈现**：Sequencer 页合成轨的键列右缘画当前 25 个键盘可达音高的**括号**（强调色竖线 + 两端横线，
+滚出视口的部分不画），八度 ≠ 0 时控制条第一行状态串追加 ` | OCT +n`（右贴文本；**鼓轨同样显示**——八度键
+在任何页都生效，当前八度要看得见；括号只属于卷帘）；八度进
+`seq_key_t` 的脏检查键——变了才重画控制条与网格，不逐拍重画。console `KEY` 回显行尾带 `oct=<n>`
+（不发声即可读）。验证：`knob-test.sh` 的 `case_octave_keys`（基础层绑定 + 任何层可查 + 钳位 + 音域
+12..108）；设备 `synth.sh` ①b（步进 / 同按复位 / 上下钳位 / 按住中换八度无挂音 / FX 层 / 括号与状态行截屏）。
 
 ### 录音 / fill / 鼓演奏（P4-C Task 6）
 
@@ -84,7 +98,9 @@ Task 6 Step 1 要求真机按 `Sym+字母`/`Ctrl+Alt+字母`/`Sym+Aa+字母` 记
 映射表与架构不变）。注：按住 Aa 在本键盘内部还会改大小写状态（`aa_flag`，只影响 HID/字符
 模式），普通模式下对事件流无影响。
 
-### STEP 页步工具（P4-F Task 6）
+### 步工具（P4-F Task 6；5D-1b 起在 Sequencer 页）
+
+> **5D-1b 修订**：旧 STEP 页退役后，本节四条工具键与 Aa+a–g 擦音的作用对象改为 **Sequencer 页的选中轨 × 页内光标步**（绝对步 0..LEN−1，不经 16 列步窗），实现迁入 `page_seq.c`：读 view 步读口（COMPANION = 设备真值）、经 `state_apply` 发显式步号的 `CMD_LOCK_SET`/`CMD_LOCK_DEL`/`CMD_SET_FILL`/`CMD_ERASE_NOTE`（COMPANION 由执行端下发，不再走 `state_apply_local_based`）。下文关于 `CMD_LOCK_FOCUS`/`CMD_FILL_STEP`/「窗口列 → 绝对步」/「STEP 页状态行」的描述是 5D-1b 之前的历史口径，状态层接口保留给 console 与单测。
 
 上游 SEQ 层的 LOCK 旋钮把「最后碰过的参数」（`ui.lock_par`）锁到步上，步的 fill 条件另有
 条件键（`ui_layers.c`）。Tab5 上两者都只经键盘、**零新增 LVGL 对象**：
@@ -125,10 +141,10 @@ Task 6 Step 1 要求真机按 `Sym+字母`/`Ctrl+Alt+字母`/`Sym+Aa+字母` 记
   `input_stack_free`（input 任务自己在轮询循环里采样的最小值）报告——**它只在物理按键走过
   深路径后才下降**：console 的 `KEY` 注入跑在 console 任务上，量不到输入任务的栈；
   `phys=<n>` 给出物理事件数，`phys=0` 时场景必须显式跳过该断言而不是当作通过。
-- **结果呈现**：`LOCKED <参数名>` / `UNLOCKED` / `FILL <模式>` / 上述拒绝文案进页内邮箱，STEP
-  页右上状态行顶替显示 ≈2.4s（焦点移走即恢复聚焦步派生文本）；console `KEY` 注入在同一行
-  尾部追加 `step="…"`（`sloop_ui_step_tool_text`，与屏幕同源）。参数名取
-  `sloop_core_desc_track_live` 的 label。
+- **结果呈现**：`LOCKED <参数名>` / `UNLOCKED` / `FILL <模式>` / 上述拒绝文案进页内提示邮箱，
+  Sequencer 页控制条的状态行顶替显示 ≈2.4s；console `KEY` 注入在同一行尾部追加
+  `seq="…"`（`sloop_ui_seq_hint_text`，与屏幕同源）。参数名取 `sloop_ui_desc_track` 的 label
+  （COMPANION 下按设备该轨的引擎）。
 
 ### 参数页键盘（P4-F Task 4；裁决 R8）
 
@@ -158,17 +174,33 @@ SOUND / MOD / SCALE / VOICE / GLOBAL / FX 六页（chip 页与 SOUND 引擎页�
   （`page_song.c` 静态字节），控件描边由 30ms UI 定时器落地；SAVE/ERASE/CHAIN/REC
   与 16 项/bars/loop 配置只走触摸 + console（避免为 16 个歌曲项各设专用键，spec §4.4）。
 
-### SEQUENCER 页（5D-1a Task 3）
+### SEQUENCER 页（5D-1a Task 3；5D-1b Task 6 起合成轨 = 钢琴卷帘）
 
-- ←/→ 移选中步（0..LEN−1 环绕）、↑/↓ 移选中鼓 lane（0..15 环绕，与方向同义：↑ = lane 号减 1）、
-  ENTER = 切换光标格的 lane 位（`sloop_ui_seq_cursor_toggle()` → `CMD_DRUM_STEP_WRITE` 读-改-写，
-  与点格同一动作函数）。光标 = 选中步 × 选中 lane 是页内局部态（`page_seq.c`；点表头 / 点格 /
-  点 lane 名也落在它上面），画成表头列高亮 + 格的 2px 白描边，选中步被带出视口时横滚容器跟着滚。
-- 不新增键位：三组键仍是基础层同码绑定，只在页路由上分流（`input.c` 的 ACT_FOCUS_STEP /
-  ACT_FOCUS_TRACK / ACT_FILE_LOAD），`knob-test` 的键表不受影响。
-- 状态行提示（`STEP n <lane> <ON|OFF|力度>` / 拒绝原因）与屏幕同源，`KEY` 注入有新提示时在
-  行尾追加 `seq="…"`（console `TAP` 回显同源的 `hint="…"`）。合成轨上 ↑/↓ 与 ENTER 无动作
-  （卷帘 5D-1b）；联动模式下 ENTER 被拒、不改任何状态（步编辑映射 5D-1a Task 4）。
+- ←/→ 移选中步（0..LEN−1 环绕，鼓轨与合成轨相同），选中步被带出视口时横滚容器跟着滚。
+- **鼓轨**：↑/↓ 移选中鼓 lane（0..15 环绕，与方向同义：↑ = lane 号减 1）、ENTER = 切换光标格的 lane 位
+  （`sloop_ui_seq_cursor_toggle()` → `CMD_DRUM_STEP_WRITE` 读-改-写，与点格同一动作函数）。光标 = 选中步 × 选中 lane，
+  画成表头列高亮 + 格的 2px 白描边。
+- **合成轨（卷帘，5D-1b Task 6a/6b）**：↑/↓ 移**音高光标**（0..127 环绕，↑ = 音高 +1——视觉行位移与鼓 lane 同号、
+  含义相反），光标行被带出视口时竖滚；非选择态 ENTER = 在光标处 `seq_notes_toggle(step, 音高, ♪ 时值)`（有音删整音、
+  无音加 ♪ 时值的音，与卷帘点按同一条整步写路径；COMPANION 下由执行端下发或进 Store 草稿）；**选择态 ENTER = no-op，
+  只提示 `SEL MODE: TAP TO SELECT`，选择位与步不变**（输入任务不触碰 LVGL 侧选择态）。卷帘键列点选也设音高光标。
+  音高光标 = 页内局部态（`page_seq_roll.c`，默认 60）；卷帘拖动移动 / 起点改的落点也落在这里。
+- 提示：鼓轨 ←/→/↑/↓ 与 ENTER 的提示是 `STEP n <lane> <ON|OFF|力度>`；**合成轨 ←/→/↑/↓ 的提示是
+  `STEP n <音名>`**（如 `STEP 3 C4`，MIDI 60 = C4），非选择态 ENTER 是 `STEP n <音名> ADD|DEL`，选择态是 `SEL MODE: TAP TO SELECT`。提示与屏幕同源，`KEY` 注入
+  有新提示时在行尾追加 `seq="…"`（console `TAP` 回显的 `hint="…"` 同一邮箱）。
+- **键盘音域括号与八度（5D-1b Task 7，DI-53）**：`del` / `backspace` 换八度后，合成轨键列右缘的括号落到新的 25 行（`page_seq_roll_draw_keys(…, oct)`），八度 ≠ 0 时控制条第一行状态串追加 ` | OCT +n`；八度是 `seq_key_t.oct` 脏检查键的一部分，变了才重画（不逐拍重画）。括号只标音域、不响应点按，滚出视口的部分不画。
+- **步编辑对话框（5D-1b Task 8）开着时**（第二行 `STEP n` 打开；模态规则同「未发送草稿」对话框）：←/→ = 上一步 / 下一步
+  （0..LEN−1 环绕，提示 `STEP n`，页内光标跟着走；锁选择器开着无动作）、`esc` = 关闭（锁选择器 ⇒ 回步对话框；不切页）；
+  ENTER / ↑/↓ / SEL 1–4 / 空格 / `0` / Sym+enter 被 `input.c` 的模态闸吞掉（**八度键只在合成步对话框本身放行**；
+  草稿确认 / 鼓步 / 锁选择器里仍吞掉。Sym+enter 的模式切换会在下一拍由
+  `page_seq_update` 关闭对话框，所以闸内直接吞）。`tab` 照旧放行：切页（**含同组子页签**——SEQ 页只是被隐藏）后对话框由
+  SEQ 页的下一拍 update 关闭；`sloop_ui_seq_step_dialog_active()` 自带页检查，新页上的琴键是普通演奏键，不会改到隐藏的 SEQ 步。**合成步对话框上基础层的演奏键 = 在该步切换音高**：音高 = 基音 + 键偏移 +
+  八度×12（与 note-on 同一算式，八度键照常生效），走与屏上钢琴相同的整步写（`seq_notes_toggle(step, 音高, 1)`，提示
+  `STEP n <音名> ADD|DEL`）；**不发 NOTE_ON**（`last_note` 不变），松开沿是空操作。鼓步对话框 / 锁选择器开着时琴键无动作。
+  对话框里没有键盘焦点环：LENGTH / 芯片 / 钢琴 / 锁只认触摸。
+- 不新增键位：三组键仍是基础层同码绑定，只在页路由上分流（`input.c` 的 ACT_FOCUS_STEP / ACT_FOCUS_TRACK /
+  ACT_FILE_LOAD），`knob-test` 的键表不受影响。联动模式下鼓轨 ENTER 被执行端接管、被拒时不改任何状态
+  （步编辑映射 5D-1a Task 4）。
 
 ### TRANSPORT 工具区（P4-C Task 10）
 
@@ -179,7 +211,7 @@ SOUND / MOD / SCALE / VOICE / GLOBAL / FX 六页（chip 页与 SOUND 引擎页�
 - **↑/↓ 的字段语义**：LVL 循环（GHOST<SOFT<NORM<HARD）、RAT 循环（x1..x4）、MIC ±1（-32..31）、
   SPAN ±1（1..LEN，越界回另一端）、SLIDE 切换（两向同义）、ROT ±1、LEN ×2/÷2、TRANS ±1；
   每条都是**一条 EditCmd**（`page_transport.c` 的 `tr_action`，与 TAP/触摸同一个函数）。
-- **与 STEP 页的关系**：焦点步（轨×窗口列）在 STEP 页设、在 TRANSPORT 页改字段；鼓轨时
+- **焦点的来源**：焦点步（轨 × 窗口列）在旧 STEP 页设（5D-1b 退役），现在由 Sequencer 页的选中步同步（落在步窗内时，`page_seq_update` → `state_set_focus`）或 PLAY 页的方向键设、在 TRANSPORT 页改字段；鼓轨时
   LVL/RAT 作用于 `UI LANE` 选中 lane 的原始 2-bit 字段（`CMD_DRUM_STEP_WRITE` 整份 POD），
   SPAN/SLIDE 不适用（不发命令）。LVL/RAT 只改聚焦步第 1 个音符（无音符光标，DI-30）。
 
@@ -189,7 +221,7 @@ SOUND / MOD / SCALE / VOICE / GLOBAL / FX 六页（chip 页与 SOUND 引擎页�
 `0x` 十六进制，取值 0..0x7F（tab5_keyboard 事件码）。`KEY` 每条打印 `elapsed_us`（命令入口
 → 派发返回，含 state_apply 与 PLAY 指示），`KEY STATS [RESET]` 打印累计均值/最大。
 InputManager 任务：优先级 4（低于音频 5），栈 **8,192B**（P4-F Task 6 评审 R13：原 4KB，
-键盘路径上 `app_state_t` 快照与动作局部叠加会压穿；见「STEP 页步工具」的栈一条），
+键盘路径上 `app_state_t` 快照与动作局部叠加会压穿；见「步工具」的栈一条），
 `tab5_kb_poll()` 每批 8 条。
 
 **轮询周期 = tick 地板**（阶段 4 P4-0 Task 2）：周期写成 5ms 意图（`INPUT_POLL_MS`），
@@ -238,7 +270,7 @@ InputManager 任务：优先级 4（低于音频 5），栈 **8,192B**（P4-F Ta
   同步取 LVGL 锁的旧实现让每条 note-on 的派发被帧等待拖到 ≈21ms（state_apply 本身
   仅 183–187µs）；邮箱化后 100 次 note-on 派发均值 ≈0.51ms、p95 ≈0.68ms、max ≈1.37ms（note-off max 1.32ms）。
   层提示与键盘操作共用状态层，联动模式（阶段 5）可复用。
-- 阶段 4 需在层内补齐完整键位子集（FX 27 垫、SEQ 步进、八度切换等）。
+- 阶段 4 需在层内补齐完整键位子集（FX 27 垫、SEQ 步进等；八度切换已由 `del`/`backspace` 落地，DI-53 关闭）。
 - 轮询周期随 tick 频率变化（`INPUT_POLL_TICKS`）：若将来把 `CONFIG_FREERTOS_HZ` 提到
   1000，生效周期自动回到 5ms；启动日志与本节口径需按实测值复核。
 - 演奏手感/延迟的人测项覆盖**端到端**（键→轮询→派发→音频块），不只 console 入口的

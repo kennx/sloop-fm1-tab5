@@ -10,7 +10,7 @@
  * LV_OBJ_FLAG_HIDDEN；**离开组时销毁源组全部已建页**（含原当前页），于是跨组
  * 切换的峰值 = 源组已建 Σ + 目标页 est（瞬态，由 ADR-005 §5 的不变量覆盖），
  * 稳态只保留一个组的页面。PLAY（page_play.c）/ MIXER（page_mixer.c，页 id 沿用
- * APP_PAGE_TRACKS）/ STEP（page_step.c）/ TRANSPORT（page_transport.c）/ 参数页 SOUND（EDIT 组；
+ * APP_PAGE_TRACKS）/ TRANSPORT（page_transport.c）/ SEQUENCER（page_seq.c）/ 参数页 SOUND（EDIT 组；
  * page_params.c + knob.c + 5B-1 的卡片仪表盘 page_sound.c，布局表 page_layout.c——原
  * MOD/SCALE/VOICE/GLOBAL/FX 五张族页的参数都在仪表盘卡片里）/
  * SONG（page_song.c，P4-C Task 11）/ DSYN（page_dsyn.c，P4-D Task 9）/ FM6P
@@ -72,6 +72,7 @@
 #include "page_mixer.h"
 #include "page_params.h"
 #include "page_seq.h"
+#include "page_seq_roll.h"
 #include "page_sound.h"
 #include "page_sound_picker.h"
 #include "page_system.h"
@@ -88,11 +89,8 @@ static const char *TAG = "sloop_ui";
 
 /* 内置页面注册表（ADR-008）：注册顺序 = 组内子签顺序。est_bytes 为构建前预算门槛
  * （池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 + 10–26% 余量、512 对齐
- * （ADR-008 预算表；STEP 因 9 页末页自由量见下的例外取 +5.4%）；预算门槛的
- * 真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」（ADR-008 §5）。
- * STEP 9 页口径：est = 23,040（实测 delta 21,484–21,864B，+5.4%）——「其它八页
- * 建完、STEP 最后建」时 free 实测 24,044–24,272B（P4-A 终审修复轮：params 场景
- * 顺序下 24,044B），delta+10% 的 24,064 会差 20B 被预算误拒（实际 delta 装得下）。
+ * （ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」
+ * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役，SEQ 组只剩 SEQUENCER + TRANSPORT。
  * 组作用域（ADR-005）之后同时已建页 ≤ 单组成员（EDIT 4 页 Σest 16,896B；SYNTH 3 页
  * Σest 20,480B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；FM6 自 Task 13 起
  * 带 bank 存取行、est 6,144B），九页平铺的容量天花板不再是约束。
@@ -105,7 +103,6 @@ static const ui_page_t k_builtin_pages[] = {
      * est = 计划上限 **10,240B**（规格 §5）：24 个对象 = 4×（标题 + 电平读数 + 自绘推子 +
      * 三按钮单对象 label）；实测 delta 必须 ≤ est，超限先并按钮、不抬 est。 */
     {APP_PAGE_TRACKS, "MIXER", page_mixer_build, page_mixer_update, 10240},
-    {APP_PAGE_STEP, "STEP", page_step_build, page_step_update, 23040},
     {APP_PAGE_TRANSPORT, "TRANSPORT", page_transport_build, page_transport_update, 9216},
     /* FILE 组（P4-B Task 12）：est = 实测首次构建 delta + 5.5%/4.4%、512 对齐
      * （PROJECTS 7,764B → 8,192；PRESETS 12,260B → 12,800；ADR-008 §3 表）。两页都
@@ -133,7 +130,7 @@ static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_DEVICE, "DEVICE", page_device_build, page_device_update, 3072},
     /* SEQUENCER（5D-1a Task 2）：四个无样式自绘 lv_obj（控制条 / lane 名列 / 横滚容器 / 网格），
      * 文字全部 DRAW_MAIN 直画。est = 实测 delta 916–1,024B（八个源组全建 → 首建，取上沿 +10% 上
-     * 取整到 512）= **1,536**。STEP/TRANSPORT 留在 SEQ 组期间 SEQ→FILE / SEQ→SONG 的实测过渡余量
+     * 取整到 512）= **1,536**。TRANSPORT 留在 SEQ 组期间 SEQ→FILE / SEQ→SONG 的实测过渡余量
      * 只有 5–6KB，本页实测池增量须 ≤≈2KB（账本 §0.5；读数见 docs/dev/verify/5-pd1a-2026-12-05/）。 */
     {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 1536},
 };
@@ -217,6 +214,7 @@ static uint8_t s_page_pending = 0xFF;
 static uint8_t s_page;
 static bool s_started;
 static bool s_quiesced;
+static void inj_cancel_locked(void);
 static bool s_indev_disabled; /* 诊断期是否由本函数整体禁用了 indev */
 
 /* 无主题装饰的容器（root/页面/页签条共用） */
@@ -944,7 +942,7 @@ esp_err_t sloop_ui_start(void)
     sloop_core_diag_quiesce_hook(sloop_ui_quiesce);
 
     /* LVGL 对象走内置 TLSF 池（CONFIG_LV_USE_STDLIB_MALLOC=0），池耗尽会静默
-     * 建不出对象——STEP 网格 64 格是这个池的最大用户，就绪行打注册/已建页数与
+     * 建不出对象，就绪行打注册/已建页数与
      * 池占用（懒建另在每页构建时打增量）。池遍历必须持 LVGL 锁：30ms 定时器已
      * 创建，LVGL 任务随时会分配文本/样式，无锁遍历会读到撕裂的池结构。 */
     lv_mem_monitor_t mon;
@@ -985,7 +983,6 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     if (y < UI_TAB_BAR_H) return false;
     int16_t py = (int16_t)(y - UI_TAB_BAR_H);
     switch (page) {
-    case APP_PAGE_STEP: return page_step_tap(x, py, out);
     case APP_PAGE_TRACKS: return page_mixer_tap(x, py, out);
     case APP_PAGE_TRANSPORT: return page_transport_tap(x, py, out);
     case APP_PAGE_PROJECTS: return page_projects_tap(x, py, out);
@@ -996,7 +993,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
-    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚） */
+    case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚）；5D-1b：合成轨卷帘的键列 / 空格 / 音符 */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1068,12 +1065,13 @@ bool sloop_ui_quiesce(bool on)
         if (!bsp_display_lock(1000)) {
             /* 定时器还在跑：UI 实际是活的，不能对外声称已静默。回滚输入静默，
              * 让自检（sloop_core_selftest）按 FAIL reason=quiesce 拒绝运行——
-             * 否则冻结引擎期间定时器会读 base-0 步窗快照，STEP 列显示错位。 */
+             * 否则冻结引擎期间定时器会读到错位的步窗快照。 */
             ESP_LOGE(TAG, "诊断期静默 ON 失败：LVGL 锁超时（输入静默已回滚，UI 仍在运行）");
             (void)input_quiesce_end();
             return false;
         }
         s_quiesced = true;
+        inj_cancel_locked(); /* 拆分注入的按住态不得带进静默，更不能在恢复后补一个 RELEASED */
         sloop_ui_cancel_pending_page();
         if (s_timer != NULL) lv_timer_pause(s_timer);
         /* 光停自己的 30ms 定时器还不够：LVGL 任务仍会跑 indev 读（触摸 I2C）与
@@ -1553,9 +1551,11 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
 /* 合成的物理触摸（console `UI CLICK / UI DRAG / UI LPRESS`，终审 C2；5D-1a Task 1 扩成
  * 三种手势）：临时建一个 pointer indev，把「按下 / 移动 / 松手」读数喂给 LVGL——命中测试、
  * CLICKED / LONG_PRESSED / PRESSING 派发、控件回调全是真触摸那条链（`TAP`/`UI KNOB` 都绕过
- * LVGL 回调）。indev 用完即删，不留常驻设备；只在诊断里用，生产路径不受影响。 */
+ * LVGL 回调）。CLICK / DRAG / LPRESS 的 indev 用完即删；DOWN 的 indev 留到 UP。只在诊断里用，
+ * 生产路径不受影响。 */
 static lv_point_t s_inj_pt;
 static bool s_inj_pressed;
+static lv_indev_t *s_inj_held;
 
 static void inj_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
@@ -1589,6 +1589,7 @@ static esp_err_t inj_open(lv_indev_t **out)
     if (!s_started) return ESP_ERR_INVALID_STATE;
     if (s_quiesced) return ESP_ERR_INVALID_STATE;
     if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    inj_cancel_locked(); /* 新的注入手势接替旧按压：只 reset，不喂可能提交编辑的 release */
     lv_display_t *disp = lv_display_get_default();
     lv_indev_t *indev = disp != NULL ? lv_indev_create() : NULL;
     if (indev == NULL) {
@@ -1617,12 +1618,74 @@ static void inj_close(lv_indev_t *indev)
     bsp_display_unlock();
 }
 
+/* 调用方持 LVGL 锁。reset 清 LVGL 的按压对象并只发 INDEV_RESET（SEQ 按 PRESS_LOST 取消），
+ * 不调 lv_indev_read，故不会产生会提交编辑的 RELEASED / CLICKED。 */
+static void inj_cancel_locked(void)
+{
+    s_inj_pressed = false;
+    if (s_inj_held == NULL) return;
+    lv_indev_reset(s_inj_held, NULL);
+    lv_anim_delete(s_inj_held, NULL);
+    lv_indev_delete(s_inj_held);
+    s_inj_held = NULL;
+}
+
+esp_err_t sloop_ui_test_inject_reset(void)
+{
+    if (s_inj_held == NULL) {
+        s_inj_pressed = false;
+        return ESP_OK;
+    }
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    inj_cancel_locked();
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
 /* 喂一次读数（逻辑坐标 → 面板原生坐标） */
 static void inj_feed(lv_indev_t *indev, int16_t x, int16_t y, bool pressed)
 {
     s_inj_pt = inj_native_point(lv_indev_get_display(indev), x, y);
     s_inj_pressed = pressed;
     lv_indev_read(indev);
+}
+
+esp_err_t sloop_ui_test_down(int16_t x, int16_t y)
+{
+    lv_indev_t *indev;
+    esp_err_t ret = inj_open(&indev);
+    if (ret != ESP_OK) return ret;
+    inj_feed(indev, x, y, true);
+    s_inj_held = indev;
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_move(int16_t x, int16_t y)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) return ESP_ERR_INVALID_STATE;
+    if (s_inj_held == NULL) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    inj_feed(s_inj_held, x, y, true);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_up(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) {
+        (void)sloop_ui_test_inject_reset(); /* 静默期只允许安全取消，不许喂正常 release */
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (s_inj_held == NULL) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    s_inj_pressed = false;
+    lv_indev_read(s_inj_held);
+    inj_close(s_inj_held);
+    s_inj_held = NULL;
+    return ESP_OK;
 }
 
 esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
@@ -1636,12 +1699,14 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y)
     return ESP_OK;
 }
 
-esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms)
+esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t steps, uint32_t hold_ms, bool latch)
 {
     if (steps == 0) return ESP_ERR_INVALID_ARG;
     lv_indev_t *indev;
     esp_err_t ret = inj_open(&indev);
     if (ret != ESP_OK) return ret;
+    /* latch（5D-1b Task 6b 的截屏钩子）：Sequencer 页卷帘的这次拖动松手不提交、预览留着给 SCR；喂完即关（一次性）*/
+    if (latch && s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) page_seq_roll_latch(true);
     inj_feed(indev, x1, y1, true);
     if (hold_ms != 0u) {
         /* 长按起手：等满 hold_ms 后同点再读一次按下（与 LPRESS 同法，LVGL 在这一读发 LONG_PRESSED） */
@@ -1655,6 +1720,7 @@ esp_err_t sloop_ui_test_drag(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uin
                  (int16_t)(y1 + (int32_t)(y2 - y1) * i / steps), true);
     }
     inj_feed(indev, x2, y2, false);
+    page_seq_roll_latch(false);
     inj_close(indev);
     return ESP_OK;
 }
@@ -1672,6 +1738,38 @@ esp_err_t sloop_ui_test_lpress(int16_t x, int16_t y, uint32_t ms)
     inj_feed(indev, x, y, false);
     inj_close(indev);
     return ESP_OK;
+}
+
+esp_err_t sloop_ui_test_scroll(int32_t x, int32_t y)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = ESP_ERR_NOT_ALLOWED;
+    if (s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
+        page_seq_scroll_to(x, y);
+        ret = ESP_OK;
+    }
+    bsp_display_unlock();
+    return ret;
+}
+
+esp_err_t sloop_ui_test_roll(sloop_ui_roll_t *out)
+{
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = ESP_ERR_NOT_ALLOWED;
+    if (s_page == APP_PAGE_SEQUENCER && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
+        page_seq_roll_dbg_t d;
+        page_seq_roll_readout(page_seq_cursor_step(), &d);
+        *out = (sloop_ui_roll_t){.rh = d.rh, .pitch = d.pitch, .step = d.step, .sel_mode = d.sel_mode,
+                                 .sel_count = d.sel_count, .new_len = d.new_len, .quant = d.quant, .show_tie = d.show_tie,
+                                 .drag = d.drag, .scroll_x = d.scroll_x, .scroll_y = d.scroll_y};
+        ret = ESP_OK;
+    }
+    bsp_display_unlock();
+    return ret;
 }
 
 esp_err_t sloop_ui_test_knob(uint8_t slot, int32_t dx, int32_t dy, bool press, int16_t *value)

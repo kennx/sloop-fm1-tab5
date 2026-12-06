@@ -1,0 +1,402 @@
+  [fw] SCR
+  [fw] I (60802) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (84842) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (103782) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (122252) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (140592) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (157172) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (177652) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (213452) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (242272) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (264022) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+  [fw] SCR
+  [fw] I (289672) sloop_console: SCR: 传输前 PSRAM 剩余 27815044 字节
+== inject step_edit @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700.log
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0；已等初载）
+  [PASS] ⓪ 写前捕获已落盘 fm1-orig-20261206-020700.txt（第一条写之前；sel=3 T0 非空步 [1, 2, 4, 7, 10, 13, 16] micro 非零 [] fill 非零 [] 锁 0 条）
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⓪ 场景级队列计数基线：{'timed_out': 0, 'dropped': 0}（⑧ 收口核对）
+  [PASS] ⓪ 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] ① UI seq（合成轨 0）
+  [PASS] ① 清轨 0（加删段从空轨开始）
+  [PASS] ① 轨 0 LEN 16（默认窗口）
+  [PASS] ① 离开 SEQ 组
+  [PASS] ① 回 SEQ（页面重建 ⇒ 首拍 FIT）
+  [PASS] ① 清轨 0 → 离开 SEQ 组 → 回来：SEQ NOTES n=0（期望 SEQ NOTES n=0）
+  [PASS] ① TAP FIT
+  [PASS] ① 空轨 FIT 几何 == roll_fit 镜像：UI ROLL {'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 0, 'pitch': 60, 'drag': 0}（期望 rh=16 scroll=(0,1015)）
+  [PASS] ① 归一：工具态归一（SEL 关 / 选择 0 / ♪ 1 / Q 关 / TIE 关）{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 0, 'pitch': 60, 'drag': 0}
+  [PASS] ① 键列点选 ⇒ 音高光标 C4
+  [PASS] ① 表头点选 ⇒ 选中步 3
+  [PASS] ① UI ROLL 光标 = (步 3, C4)：{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 2, 'pitch': 60, 'drag': 0}
+  [PASS] ① ♪ 循环 ⇒ 新音长 2
+  [PASS] ① ♪ 循环 ⇒ 新音长 3
+  [PASS] ① ♪ 循环 ⇒ 新音长 4
+  [PASS] ① 点空格 ⇒ 加音（♪ = 4）
+  [PASS] ① 加音（步 3）：ENG STEP 0 2 n=1 note0=60 time=0（期望 n=1 note0=60 time=0）
+  [PASS] ① 加音（步 4）：ENG STEP 0 3 n=0 note0=0 time=1（期望 n=0 note0=0 time=1）
+  [PASS] ① 加音（步 5）：ENG STEP 0 4 n=0 note0=0 time=1（期望 n=0 note0=0 time=1）
+  [PASS] ① 加音（步 6）：ENG STEP 0 5 n=0 note0=0 time=1（期望 n=0 note0=0 time=1）
+  [PASS] ① 加音：音后一步（7）无发声音（n=0）
+  [PASS] ① SEQ NOTES == (2,4,60)：SEQ NOTES n=1 (2,4,60)（期望 SEQ NOTES n=1 (2,4,60)）
+  [PASS] ① 光标挪到步 11（截屏的像素量尺不压光标描边）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-add.png  (1280x720 rgb565)
+  [PASS] ① 音符条 = 轨色（轨 0 蓝）: (223,270) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ① 音符条跨 4 步（第 4 步仍是轨色）: (405,270) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ① 音符条第 5 步回到行底（音长 4：第 5 步没有音）: (469,270) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ① 键盘光标 = 选中步 11 × 音高 60 的格（2px UI_TEXT，格顶）: (705,263) 实测 (240,244,248) ≈ 期望 (240,244,248)（容差 16）
+  [PASS] ① 音符条的像素范围（行中线上的连续轨色段）：(199, 439)（左端 193 起留 ≤10px 把手；右端 ≈ 448= 4 格 = 256 宽）
+  [PASS] ① 点音符条第 3 步 ⇒ 删整音（回显起点步 3）
+  [PASS] ① 删后（步 3）：ENG STEP 0 2 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ① 删后（步 4）：ENG STEP 0 3 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ① 删后（步 5）：ENG STEP 0 4 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ① 删后（步 6）：ENG STEP 0 5 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ① 删后 SEQ NOTES n=0：SEQ NOTES n=0（期望 SEQ NOTES n=0）
+  [PASS] ① 删后光标 = 音符起点步 3、♪ 记住被点中音的长度 4：{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 4, 'quant': 0, 'tie': 0, 'step': 2, 'pitch': 60, 'drag': 0}
+  [PASS] ① ♪ 循环回 1：4 → 6
+  [PASS] ① ♪ 循环回 1：6 → 8
+  [PASS] ① ♪ 循环回 1：8 → 16
+  [PASS] ① ♪ 循环回 1：16 → 1
+  [PASS] ① → ⇒ 步 4（提示 STEP 4 C4）
+  [PASS] KEY 0x4C up
+  [PASS] ① ↑ ⇒ 音高光标 61（提示 STEP 4 C#4）
+  [PASS] KEY 0x3B up
+  [PASS] ① ENTER ⇒ 光标处加音
+  [PASS] KEY 0x3D up
+  [PASS] ① ENTER 加的音：ENG STEP 0 3 n=1 note0=61 time=0（期望 n=1 note0=61 time=0）
+  [PASS] ① 其后一步休止：ENG STEP 0 4 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ① SEQ NOTES == (3,1,61)：SEQ NOTES n=1 (3,1,61)（期望 SEQ NOTES n=1 (3,1,61)）
+  [PASS] ① UI ROLL 光标 = (步 4, C#4)：{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 3, 'pitch': 61, 'drag': 0}
+  [PASS] ① ↓ ⇒ 音高光标 60
+  [PASS] KEY 0x4B up
+  [PASS] ① ENTER ⇒ 同一步再加一个音高
+  [PASS] KEY 0x3D up
+  [PASS] ① 两音步：ENG STEP 0 3 n=2 note=61,60（期望 n=2 (60, 61)）
+  [PASS] ① SEQ NOTES == {(3,1,61) (3,1,60)}（与 ENG STEP 同源）
+  [PASS] ① 再 ENTER ⇒ 删掉光标音高（C4）
+  [PASS] KEY 0x3D up
+  [PASS] ① 和弦只摘一根（留 C#4）：ENG STEP 0 3 n=1 note0=61 time=0（期望 n=1 note0=61 time=0）
+  [PASS] ① ↑ ⇒ 回 C#4
+  [PASS] KEY 0x3B up
+  [PASS] ① ENTER ⇒ 删掉最后一根
+  [PASS] KEY 0x3D up
+  [PASS] ① 删后（步 4）：ENG STEP 0 3 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ① ← ⇒ 步 3
+  [PASS] KEY 0x4A up
+  [PASS] ① 方向键与 ENTER 往返后 SEQ NOTES n=0：SEQ NOTES n=0（期望 SEQ NOTES n=0）
+  [PASS] ① UI ROLL 光标 = (步 3, C#4)：{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 2, 'pitch': 61, 'drag': 0}
+  [PASS] ① 表头点选 ⇒ 选中步 6
+  [PASS] ① UI ROLL：表头点选落页内光标 = 步 6
+  [PASS] ① 第二行 `STEP 6` 按钮 ⇒ 打开步编辑对话框
+  [PASS] ① UI STEPDLG = step_synth step=6
+  [PASS] ① UI STEPDLG close
+  [PASS] ① 收尾清轨 0
+  [PASS] ② 轨 0 LEN 8
+  [PASS] ② LEN 8 TAP FIT
+  [PASS] ② LEN 8：空轨 FIT 几何：UI ROLL {'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 5, 'pitch': 61, 'drag': 0}（期望 rh=16 scroll=(0,1015)）
+  [PASS] ② ♪ 循环 ⇒ 新音长 2
+  [PASS] ② ♪ 循环 ⇒ 新音长 3
+  [PASS] ② ♪ 循环 ⇒ 新音长 4
+  [PASS] ② LEN 8：♪ = 4 在末步（步 8）点空格
+  [PASS] ② 末步的音：ENG STEP 0 7 n=1 note0=60 time=0（期望 n=1 note0=60 time=0）
+  [PASS] ② LEN 之外（步 9）无 TIE：♪ 4 被截断成 1 步：ENG STEP 0 8 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ② SEQ NOTES == (7,1,60)（截断成 1 步）：SEQ NOTES n=1 (7,1,60)（期望 SEQ NOTES n=1 (7,1,60)）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-len8.png  (1280x720 rgb565)
+  [PASS] ② LEN 8：第 8 列表头 = 第 2 组底（UI_PANEL_HI）: (518,188) 实测 (40,52,64) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ② LEN 8：第 9 列起不画表头（x=582 实测 (16, 20, 24)，不是表头底色）
+  [PASS] ② LEN 8：末步的音 = 轨色（1 步长）: (544,271) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ② LEN 8：末步音符条的像素宽度 (514, 567)（≈ 1 格，不跨列）
+  [PASS] ② LEN 8：UI SCROLL 横向到头
+  [PASS] ② LEN 8：8 列放得下一屏 ⇒ 横滚钳在 0
+  [PASS] ② 清轨 0（LEN 8 的末步音不进 LEN 32 段）
+  [PASS] ② 轨 0 LEN 32
+  [PASS] ② LEN 32：UI SCROLL 横向到头
+  [PASS] ② LEN 32：横滚上限 832（期望 键列 64 + 32×64 − 页宽 1280 = 832）
+  [PASS] ② LEN 32：滚到头后 x=96 的表头
+  [PASS] ② LEN 32：UI SCROLL 到步 31（同被钳在上限）
+  [PASS] ② LEN 32：♪ = 4 在步 31 点空格
+  [PASS] ② 截断成 2 步（到 LEN）（步 31）：ENG STEP 0 30 n=1 note0=60 time=0（期望 n=1 note0=60 time=0）
+  [PASS] ② 截断成 2 步（到 LEN）（步 32）：ENG STEP 0 31 n=0 note0=0 time=1（期望 n=0 note0=0 time=1）
+  [PASS] ② 截断成 2 步（到 LEN）：音后一步（33）无发声音（n=0）
+  [PASS] ② LEN 32：步 31 再加 D4
+  [PASS] ② LEN 32：步 31 = C4 + D4：ENG STEP 0 30 n=2 note0=60 time=0（期望 n=2 note0=60 time=0）
+  [PASS] ② LEN 32：步 32 = TIE：ENG STEP 0 31 n=0 note0=0 time=1（期望 n=0 note0=0 time=1）
+  [PASS] ② LEN 32：LEN 之外（步 33）休止：ENG STEP 0 32 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ② SEQ NOTES == 两根都截断成 2 步：[(30, 2, 60), (30, 2, 62)]
+  [PASS] ② LEN 32：改 LEN 后 TAP FIT
+  [PASS] ② LEN 32：FIT 几何 == 镜像（横向目标步 31 钳在滚量上限）：UI ROLL {'rh': 44, 'sx': 832, 'sy': 2669, 'sel_mode': 0, 'sel': 0, 'new_len': 4, 'quant': 0, 'tie': 0, 'step': 30, 'pitch': 62, 'drag': 0}（期望 rh=44 scroll=(832,2669)）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-len32.png  (1280x720 rgb565)
+  [PASS] ② LEN 32：滚到步 31 附近的音符条（轨色）: (1184,507) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ② LEN 32：同一步的第二个音高 D4（轨色）: (1184,419) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ② 横滚归零
+  [PASS] ② 归零后 x=96 的表头 = 步 1
+  [PASS] ② 收尾清轨 0
+  [PASS] ② 轨 0 LEN 回 16
+  [PASS] ③ 清轨后 FIT TAP FIT
+  [PASS] ③ 种子：重音 NOTE{60} 4 步（NOTE + TIE×2 + 第 4 步）
+  [PASS] ③ 种子：TIE 2
+  [PASS] ③ 种子：TIE 3
+  [PASS] ③ 种子：TIE 4
+  [PASS] ③ 种子：和弦 NOTE{64,67}
+  [PASS] ③ 种子：单音 NOTE{72}
+  [PASS] ③ 种子：滑音 NOTE{55}（flags = SLIDE）
+  [PASS] ③ 种子：TIE（滑音的第 2 步）
+  [PASS] ③ 种子：MICRO 0 12 -3（NUDGE / FILL 不画在卷帘上）
+  [PASS] ③ 种子：FILL 0 12 1（NUDGE / FILL 不画在卷帘上）
+  [PASS] ③ SEQ NOTES == 种子（TIE 并成长度、和弦逐音）：[(0, 4, 60), (4, 1, 64), (4, 1, 67), (8, 1, 72), (12, 2, 55)]
+  [PASS] ③ TAP FIT
+  [PASS] ③ FIT 几何 == roll_fit 镜像：UI ROLL {'rh': 22, 'sx': 0, 'sy': 1151, 'sel_mode': 0, 'sel': 0, 'new_len': 4, 'quant': 0, 'tie': 0, 'step': 0, 'pitch': 62, 'drag': 0}（期望 rh=22 scroll=(0,1151)）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-span.png  (1280x720 rgb565)
+  [PASS] ③ TIE 链画成一条长条：像素段 (71, 311)（左端 65 起留 ≤10px 把手、右端 ≈ 319= 4 格 = 256 宽；步界处不断开）
+  [PASS] ③ TIE 链：步界（第 1/2 步之间）的中线仍是轨色: (128,540) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ TIE 链：第 4 步仍是轨色: (276,540) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ 重音 = 顶部亮条（UI_TEXT）: (96,532) 实测 (240,244,248) ≈ 期望 (240,244,248)（容差 16）
+  [PASS] ③ 重音亮条之下是轨色: (65,534) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ 和弦：同一列的 E4 行 = 轨色: (360,452) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ 和弦：同一列的 G4 行 = 轨色: (360,386) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ 和弦：两音之间的 F4 白键行仍是行底（UI_PANEL）: (360,430) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ③ 滑音条顶部仍是轨色（SLIDE 不在卷帘上画亮条）: (872,642) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ 滑音条音身 = 轨色（与普通音一样）: (872,650) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ 滑音步的深步态真值：ENG STEP 0 12 flags=2 micro=-3 fill=1（期望 2 / -3 / 1）
+  [PASS] ③ 步对话框（滑音步）：UI STEPDLG open 12
+  [PASS] ③ 步对话框（滑音步）：对话框保持打开
+  [PASS] ③ 对话框读数：SLIDE 开着 ⇒ 点一下关（flags 2 → 0）
+  [PASS] ③ 对话框：SLIDE 开回
+  [PASS] ③ 对话框读数：NUDGE = −3 ⇒ −1 格到 −4
+  [PASS] ③ 对话框：NUDGE 回 −3
+  [PASS] ③ 对话框读数：FILL = FILL ONLY ⇒ 点 NO FILL
+  [PASS] ③ 对话框：FILL 回 FILL ONLY
+  [PASS] ③ 读数往返后深步态不变：ENG STEP 0 12 flags=2 micro=-3 fill=1
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-stepdlg-slide.png  (1280x720 rgb565)
+  [PASS] ③ 步对话框：SLIDE 芯片选中 = 强调色（下半、避开圆角与字）: (648,278) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ③ 步对话框：FILL ONLY 芯片选中 = 强调色: (519,318) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ③ 步对话框：ACCENT 芯片未选中 = 次级按钮底（UI_PANEL_HI）: (552,278) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ③ 步对话框：G3 键有音 = 轨色（轨 0 蓝）: (750,344) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ③ UI STEPDLG close
+  [PASS] ④ 播放头探针的前提：横滚 = 0（UI ROLL sx=0）
+  [PASS] ④ PLAY（卷帘播放头）
+  [PASS] ④ 走带中
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-play.png  (1280x720 rgb565)
+  [PASS] ④ 播放头列表头 = UI_ACCENT：col=1
+  [PASS] ④ 播放头列着色：列 2 实测 (56, 56, 32) 比邻列 (24, 32, 32) 更接近强调色
+  [PASS] ④ STOP
+  [PASS] ④ 已停走带
+  [PASS] ④ 收尾清轨 0
+  [PASS] ⑤a 种子：步 5 = C4 + F4
+  [PASS] ⑤a 种子：步 7 = D4 + D5
+  [PASS] ⑤a TAP FIT
+  [PASS] ⑤a FIT 几何 == 镜像（横向目标步 5：LEN 16 无横滚余量 ⇒ 0）：UI ROLL {'rh': 22, 'sx': 0, 'sy': 1074, 'sel_mode': 0, 'sel': 0, 'new_len': 4, 'quant': 0, 'tie': 0, 'step': 12, 'pitch': 62, 'drag': 0}（期望 rh=22 scroll=(0,1074)）
+  [PASS] ⑤a Aa 按下
+  [PASS] ⑤a Aa 按住（EDIT 层） = 2
+  [PASS] ⑤a Aa+f
+  [PASS] ⑤a f 松开
+  [PASS] ⑤a 两音步只摘一根（Aa+f 摘 F4、留 C4）：n=1 note0=60
+  [PASS] ⑤a SEQ NOTES：其余音不变：SEQ NOTES n=3 (4,1,60) (6,1,62) (6,1,74)（期望 SEQ NOTES n=3 (4,1,60) (6,1,62) (6,1,74)）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-erase.png  (1280x720 rgb565)
+  [PASS] ⑤a 卷帘：留下的 C4 仍是轨色: (360,617) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ⑤a 卷帘：被摘的 F4 行回到黑键行底（UI_BG）: (360,507) 实测 (24,32,32) ≈ 期望 (16,20,24)（容差 16）
+  [PASS] ⑤a Aa+d
+  [PASS] ⑤a d 松开
+  [PASS] ⑤a 无匹配音级 ⇒ 步逐字段不变
+  [PASS] ⑤a 无匹配后 SEQ NOTES 不变：SEQ NOTES n=3 (4,1,60) (6,1,62) (6,1,74)（期望 SEQ NOTES n=3 (4,1,60) (6,1,62) (6,1,74)）
+  [PASS] ⑤a Aa+d
+  [PASS] ⑤a d 松开
+  [PASS] ⑤a 跨八度：Aa+d 把 D4 与 D5 一起摘掉：ENG STEP 0 6 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ⑤a Aa+c
+  [PASS] ⑤a c 松开
+  [PASS] ⑤a Aa+c 摘掉剩下的 C4：ENG STEP 0 4 n=0 note0=0 time=2（期望 n=0 note0=0 time=2）
+  [PASS] ⑤a SEQ NOTES n=0：SEQ NOTES n=0（期望 SEQ NOTES n=0）
+  [PASS] ⑤a Aa 松开
+  [PASS] ⑤a Aa 松开后 layer_held=0 = 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] ⑤a UI seq（本地鼓轨）
+  [PASS] ⑤a 鼓轨 Aa 按下
+  [PASS] ⑤a 鼓轨 Aa 按住（EDIT 层） = 2
+  [PASS] ⑤a 鼓轨 Aa+c
+  [PASS] ⑤a 鼓轨 c 松开
+  [PASS] ⑤a 鼓轨 Aa 松开
+  [PASS] ⑤a 鼓轨 Aa 松开后 layer_held=0 = 0
+  [PASS] ⑤a 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的步都不变）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑤a 回合成轨 0
+  [PASS] ⑤a 收尾：♪ 循环回 1：4 → 6
+  [PASS] ⑤a 收尾：♪ 循环回 1：6 → 8
+  [PASS] ⑤a 收尾：♪ 循环回 1：8 → 16
+  [PASS] ⑤a 收尾：♪ 循环回 1：16 → 1
+  [PASS] ⑤a 收尾：工具态归一（SEL 关 / 选择 0 / ♪ 1 / Q 关 / TIE 关）{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 4, 'pitch': 62, 'drag': 0}
+  [PASS] ⑤b SYNC MODE companion
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⑤b：步数据区 = 轨 0 的有效数据
+  [PASS] ⑤b UI seq（FM-1 选中合成轨 0）
+  [PASS] ⑤b 经执行端清 FM-1 T0（既有图案没有空步；收尾按捕获还原）
+  [PASS] ⑤b CLEAR 后 FM-1 T0 全部休止（非空步 []）
+  [PASS] ⑤b 种子：FM-1 T0 步 5 = C4 + F4
+  [PASS] ⑤b FM1 TRACKSTEP 5 == 种子（n=2 note=[60, 65, 0, 0]）
+  [PASS] ⑤b TAP FIT
+  [PASS] ⑤b 卷帘几何 == 镜像（步数据区 == 设备）：UI ROLL {'rh': 44, 'sx': 0, 'sy': 2603, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 4, 'pitch': 62, 'drag': 0}（期望 rh=44 scroll=(0,2603)）
+  [PASS] ⑤b Aa 按下
+  [PASS] ⑤b Aa 按住（EDIT 层） = 2
+  [PASS] ⑤b Aa+f
+  [PASS] ⑤b f 松开
+  [PASS] ⑤b 两音步只摘一根（FM1 TRACKSTEP 5：n=1 note=[60, 0, 0, 0]）
+  [PASS] ⑤b Tab5 步数据区（SYNC STEPS 4）== 设备：src n=1 note=[60, 0, 0, 0]
+  [PASS] ⑤b 擦一根音 = 正好 1 条步写入队、无失败回执（enqueued +1 results_fail +0）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-erase-fm1.png  (1280x720 rgb565)
+  [PASS] ⑤b 卷帘（设备步）：留下的 C4 = 轨色: (360,573) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ⑤b 卷帘（设备步）：被摘的 F4 行回黑键行底: (360,353) 实测 (24,32,32) ≈ 期望 (16,20,24)（容差 16）
+  [PASS] ⑤b Aa+d
+  [PASS] ⑤b d 松开
+  [PASS] ⑤b 无匹配音级 ⇒ FM-1 步逐字段不变（FM1 TRACKSTEP 5）
+  [PASS] ⑤b 无匹配音级不入队（enqueued 10 → 10）
+  [PASS] ⑤b Aa+c
+  [PASS] ⑤b c 松开
+  [PASS] ⑤b Aa+c 摘掉剩下的 C4
+  [PASS] ⑤b Aa 松开
+  [PASS] ⑤b Aa 松开后 layer_held=0 = 0
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=3
+  [PASS] ⑤b：步数据区 = 轨 3 的有效数据
+  [PASS] ⑤b UI seq（FM-1 选中鼓轨）
+  [PASS] ⑤b 鼓轨 Aa 按下
+  [PASS] ⑤b 鼓轨 Aa 按住（EDIT 层） = 2
+  [PASS] ⑤b 鼓轨 Aa+c
+  [PASS] ⑤b 鼓轨 c 松开
+  [PASS] ⑤b 鼓轨 Aa 松开
+  [PASS] ⑤b 鼓轨 Aa 松开后 layer_held=0 = 0
+  [PASS] ⑤b 设备选中鼓轨时 Aa+c 是空操作（FM1 DRUMSTEP 5 不变、enqueued 12 → 12）
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⑥：步数据区 = 轨 0 的有效数据
+  [PASS] ⑥ UI seq（FM-1 选中合成轨 0）
+  [PASS] ⑥ TAP FIT
+  [PASS] ⑥ T0 清空后的 FIT 几何 == 空轨镜像：UI ROLL {'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 4, 'pitch': 62, 'drag': 0}（期望 rh=16 scroll=(0,1015)）
+  [PASS] ⑥：工具态归一（SEL 关 / 选择 0 / ♪ 1 / Q 关 / TIE 关）{'rh': 16, 'sx': 0, 'sy': 1015, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 4, 'pitch': 62, 'drag': 0}
+  [PASS] ⑥a Now 点空格 ⇒ 加音
+  [PASS] ⑥a FM1 TRACKSTEP 1 == 加的音（n=1 note=[60, 0, 0, 0] time=0）
+  [PASS] ⑥a 加音已下发（enqueued +1）
+  [PASS] ⑥a Now 拖音身 3 格、上 4 行
+  [PASS] ⑥a 拖动已下发：FM1 TRACKSTEP 4 n=1 note=[64, 0, 0, 0]（期望 E4）、步 1 n=0
+  [PASS] ⑥a SEQ NOTES == 设备：SEQ NOTES n=1 (3,1,64)（期望 SEQ NOTES n=1 (3,1,64)）
+  [PASS] ⑥b LIVE 芯片 ⇒ Store（Late）
+  [PASS] ⑥b Now/Late = Late、尚无草稿 {'late': 1, 'mask': 0, 'sel': 0, 'reload': 0, 'tracks': []}
+  [PASS] ⑥b Late 点空格 ⇒ 只进草稿
+  [PASS] ⑥b SYNC DRAFT 0 8 = 草稿里的音（n=1 note0=60）
+  [PASS] ⑥b 草稿位图含轨 1（T0）{'late': 1, 'mask': 1, 'sel': 0, 'reload': 0, 'tracks': [0]}
+  [PASS] ⑥b 草稿的音没下发：FM1 TRACKSTEP 9 n=0、enqueued 16（期望 16）
+  [PASS] ⑥b Late 拖音身 1 格 ⇒ 只进草稿
+  [PASS] ⑥b 拖动后草稿的音在步 10（SYNC DRAFT 0 9 n=1 note0=60、步 9 n=0）
+  [PASS] ⑥b 拖动没下发：FM1 TRACKSTEP 9/10 n=0/0、enqueued 16（期望 16）
+  [PASS] ⑥b SEQ NOTES = 设备的音 + 草稿的音（卷帘画的是草稿）：SEQ NOTES n=2 (3,1,64) (9,1,60)（期望 SEQ NOTES n=2 (3,1,64) (9,1,60)）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-store.png  (1280x720 rgb565)
+  [PASS] ⑥b 卷帘：草稿的音画在步 10 / C4（实测 (56, 120, 216)，不是行底）
+  [PASS] ⑥b 卷帘：设备上的音（步 4 / E4）= 轨色: (288,214) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ⑥b SEND
+  [PASS] ⑥b SEND ⇒ 正好 64 条、全部成功回执、草稿清空、仍在 Store（enqueued +64 results_ok +64 results_fail +0 {'late': 1, 'mask': 0, 'sel': 0, 'reload': 0, 'tracks': []}）
+  [PASS] ⑥b SEND 后设备 == 草稿（FM1 TRACKSTEP 10 n=1 note=[60, 0, 0, 0]；步 4 n=1 note=[64, 0, 0, 0]）
+  [PASS] ⑥b SEND 后 SEQ NOTES == 设备：SEQ NOTES n=2 (3,1,64) (9,1,60)（期望 SEQ NOTES n=2 (3,1,64) (9,1,60)）
+  [PASS] ⑥c Store 点空格 ⇒ 进草稿
+  [PASS] ⑥c 草稿在、基底未变（reload 位 0）：{'late': 1, 'mask': 1, 'sel': 0, 'reload': 0, 'tracks': [0]}
+  [PASS] ⑥c SYNC SIMRELOAD 0
+  [PASS] ⑥c 步数据区按重载整轨重读一次（loads 4→5）
+  [PASS] ⑥c 重载位图含轨 1（T0 的草稿基底已变）：{'late': 1, 'mask': 1, 'sel': 0, 'reload': 1, 'tracks': [0]}
+  [PASS] ⑥c TAP SEND ⇒ 弹重载确认
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-reload-confirm.png  (1280x720 rgb565)
+  [PASS] ⑥c 重载确认对话框：面板（UI_PANEL）: (400,513) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 8）
+  [PASS] ⑥c 重载确认对话框：焦点在 CANCEL（强调色 7625 ≥300）、SEND 无焦点（UI_PANEL_HI 7790 ≥300）
+  [PASS] ⑥c TAP CANCEL
+  [PASS] ⑥c CANCEL：草稿留着、没发（{'late': 1, 'mask': 1, 'sel': 0, 'reload': 1, 'tracks': [0]}；enqueued 80 == 80）
+  [PASS] ⑥c CANCEL 后 FM-1 没有草稿的音
+  [PASS] ⑥c 再 TAP SEND TAP SEND ⇒ 弹重载确认
+  [PASS] ⑥c TAP SEND（确认）
+  [PASS] ⑥c 确认后 SEND ⇒ 正好 64 条、草稿与重载位一起清掉、仍在 Store（enqueued +64 {'late': 1, 'mask': 0, 'sel': 0, 'reload': 0, 'tracks': []}）
+  [PASS] ⑥c 确认后 SEND：FM-1 == 草稿
+  [PASS] ⑥c 发过之后 Store 点空格 ⇒ 进草稿
+  [PASS] ⑥c 发过之后 草稿在、基底未变（reload 位 0）：{'late': 1, 'mask': 1, 'sel': 0, 'reload': 0, 'tracks': [0]}
+  [PASS] ⑥c 新草稿 + 没有新的重载 ⇒ SEND 直接发（不再确认）
+  [PASS] ⑥c 直接 SEND ⇒ 64 条、设备 == 草稿（enqueued +64；FM1 TRACKSTEP 14 n=1）
+  [PASS] ⑥c DISCARD 用例 Store 点空格 ⇒ 进草稿
+  [PASS] ⑥c DISCARD 用例 草稿在、基底未变（reload 位 0）：{'late': 1, 'mask': 1, 'sel': 0, 'reload': 0, 'tracks': [0]}
+  [PASS] ⑥c DISCARD 用例 SYNC SIMRELOAD 0
+  [PASS] ⑥c DISCARD 用例 步数据区按重载整轨重读一次（loads 5→6）
+  [PASS] ⑥c DISCARD 用例 重载位图含轨 1（T0 的草稿基底已变）：{'late': 1, 'mask': 1, 'sel': 0, 'reload': 1, 'tracks': [0]}
+  [PASS] ⑥c DISCARD 用例 TAP SEND ⇒ 弹重载确认
+  [PASS] ⑥c TAP DISCARD
+  [PASS] ⑥c DISCARD：只丢这一轨的草稿、留在 Store、没发（{'late': 1, 'mask': 0, 'sel': 0, 'reload': 0, 'tracks': []}；enqueued 208 == 208）
+  [PASS] ⑥c DISCARD 后 FM-1 上没有草稿的音
+  [PASS] ⑥c DISCARD 后卷帘的音符表 = 设备上的四个音（步 13 的音是上面确认 SEND 发下去的；草稿位步 16 的音不见）：SEQ NOTES n=4 (3,1,64) (9,1,60) (12,1,64) (13,1,60)（期望 SEQ NOTES n=4 (3,1,64) (9,1,60) (12,1,64) (13,1,60)）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-step_edit-20261206-020700-roll-reload.png  (1280x720 rgb565)
+  [PASS] ⑥c 卷帘：被丢弃的草稿位（步 16 / C4）回到行底: (1056,278) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ⑥c 卷帘：设备上的音（步 10 / C4）= 轨色: (672,278) 实测 (56,120,216) ≈ 期望 (56,120,216)（容差 16）
+  [PASS] ⑥c DISCARD 之后 Store 点空格 ⇒ 进草稿
+  [PASS] ⑥c DISCARD 之后 草稿在、基底未变（reload 位 0）：{'late': 1, 'mask': 1, 'sel': 0, 'reload': 0, 'tracks': [0]}
+  [PASS] ⑥c DISCARD 清掉重载位 ⇒ 新草稿的 SEND 不再确认
+  [PASS] ⑥c DISCARD 之后的 SEND ⇒ 64 条、设备 == 草稿、草稿清空（enqueued +64）
+  [PASS] ⑥c 回 Now
+  [PASS] ⑥c 出口：Now/Late = Now
+  [PASS] ⑥ 全段无失败回执（results_fail +0）
+  [PASS] ⑤b/⑥ 收尾：FM-1 T0 步已按捕获还原
+  [PASS] ⑤b/⑥ 收尾：FM-1 T0 micro / fill / 锁已按捕获还原
+  [PASS] ⑤b/⑥ 收尾：FM-1 T1 步已按捕获还原
+  [PASS] ⑤b/⑥ 收尾：FM-1 T1 micro / fill / 锁已按捕获还原
+  [PASS] ⑤b/⑥ 收尾：FM-1 T2 步已按捕获还原
+  [PASS] ⑤b/⑥ 收尾：FM-1 T2 micro / fill / 锁已按捕获还原
+  [PASS] ⑤b/⑥ 收尾：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原
+  [操作员待办] ⑦ STEP_CHANGED 刷新：console 没有绕过执行端直写 FM-1 步的命令，无人值守下造不出设备端的步修改——须由操作员在 FM-1 面板上改一步（如 T0 步 3 加音），再核对 `FM1 EVENTS step_changed` +1、`SYNC STEPS refresh` +1 且 `SEQ NOTES` / 卷帘出现这一步；本轮未执行
+  [PASS] ⑧ 收口：全场景无回执超时 / 丢弃（timed_out +0、dropped +0）
+  [PASS] ⑧ 收口：解除 HOLD
+  [PASS] ⑧ 收口：进入 COMPANION
+  [PASS] ⑧ 收口：FM-1 T0 步已按捕获还原
+  [PASS] ⑧ 收口：FM-1 T0 micro / fill / 锁已按捕获还原
+  [PASS] ⑧ 收口：FM-1 T1 步已按捕获还原
+  [PASS] ⑧ 收口：FM-1 T1 micro / fill / 锁已按捕获还原
+  [PASS] ⑧ 收口：FM-1 T2 步已按捕获还原
+  [PASS] ⑧ 收口：FM-1 T2 micro / fill / 锁已按捕获还原
+  [PASS] ⑧ 收口：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原
+  [PASS] ⑧ 收口：FM-1 T0 步 / extras == 写前捕获
+  [PASS] ⑧ 收口：FM-1 T1 步 / extras == 写前捕获
+  [PASS] ⑧ 收口：FM-1 T2 步 / extras == 写前捕获
+  [PASS] ⑧ 收口：FM-1 T3 步 / extras == 写前捕获
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=3
+  [PASS] ⑧ 收口：FM-1 参数 / 电平 / mute·solo / 选中轨 == 写前捕获
+  [PASS] ⑧ 收口：Now/Late 回 Now
+  [PASS] ⑧ 收口：Now/Late = Now
+  [PASS] ⑧ 收口：回 LOCAL
+  [PASS] ⑧ 收口 收口 LOAD 3（工作工程快照）
+  [PASS] ⑧ 收口 收口后 LIVEHASH D30D28C6 == 入口 D30D28C6（工作工程逐位还原）
+  [PASS] ⑧ 收口：回入口页
+  [PASS] ⑧ 收口：步窗 == 入口（UI WINDOW）
+  [PASS] ⑧ 收口：LIVEHASH 入口 D30D28C6 == 出口 D30D28C6
+  [PASS] ⑧ 收口：autosave 回入口开关
+  [PASS] LIVEHASH 入口 D30D28C6 == 出口 D30D28C6
+[PASS] step_edit: 全部断言与像素抽检通过；1 段操作员待办未执行（WAITING_OPERATOR，不计入 PASS/FAIL，见 [操作员待办] 行）

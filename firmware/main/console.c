@@ -25,11 +25,11 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <play|mixer|seq|step|transport|global|fx|analog|fm6|sound|sample|dsyn|fm6p|projects|presets|song|system|tools>，退役/未匹配页名回 `UI ERR page`）；CLICK <x> <y> 走 LVGL 真实点击路径；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <play|mixer|seq|transport|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
- *    无参打印当前窗口）；LANE [<0..15>] 读/写 STEP 页选中的鼓 lane（UI 局部态，
- *    P4-C Task 9；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>] 读/写
+ *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
+ *    5D-1b 起承接旧 STEP 页；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>] 读/写
  *    DSYN 页的 kit/lane（状态层 UI 局部态，与页面 chip 共用）与字段页（页面静态量，
  *    P4-D Task 9）；TOOL [<0..7>] 读/写 TRANSPORT 页的键盘工具焦点
  *    （P4-C Task 10；0 lvl/1 rat/2 mic/3 span/4 slide/5 rot/6 len/7 trans）；FORCEFAIL
@@ -52,10 +52,10 @@
  *    "TAP ERR quiesced"（都返回非零，令牌不同，脚本不得互相误判）。FILE 页
  *    （PROJECTS/PRESETS）回显 "-> FILE <page> slot=k select" 或
  *    "-> FILE <page> slot=k action=save|load|erase status=\"…\""——后者带页面状态行
- *    文本（与屏幕同源），播放中拒绝/鼓轨/NO STORAGE 可被脚本按文本断言。STEP 鼓格
- *    回显 "-> STEP drum step=k lane=n bit=b CMD_DRUM_STEP_WRITE mask=0x…"（P4-C
- *    Task 9：写的是该步的原始 16 lane 位图；mask/bit 是**写后回读**）。写入被拒
- *    （诊断冻结等）改回 "-> STEP drum step=k lane=n ERR <frozen|invalid|…> mask=0x…"，
+ *    文本（与屏幕同源），播放中拒绝/鼓轨/NO STORAGE 可被脚本按文本断言。Sequencer 页鼓格
+ *    回显 "-> SEQ drum step=<1 起> lane=<1 起> bit=b CMD_DRUM_STEP_WRITE mask=0x…"（5D-1a
+ *    Task 3：写的是该步的原始 16 lane 位图；mask/bit 是**写后回读**）。写入被拒
+ *    （联动拒绝 / 步不可读 / 诊断冻结等）改回 "-> SEQ drum step=… lane=… ERR <rejected|unavailable|frozen|invalid|…> mask=0x…"，
  *    mask 是未变的真值（不按本地翻转结果伪造）。TRANSPORT 工具回显
  *    "-> TRANSPORT <CMD> <op> value=<写后回读值> status=\"<屏幕状态行>\""（P4-C Task 10：
  *    REC/fill/聚焦步字段/pattern 工具；失败回 "ERR <token> value=<写前真值>"，鼓轨上的
@@ -615,7 +615,7 @@ static int fm1_command(int argc, char **argv)
 
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>";
 
 /* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -813,7 +813,9 @@ static int sync_draft_command(int argc, char **argv)
         printf("SYNC ERR not_started\n");
         return 1;
     }
-    printf("SYNC DRAFT late=%d mask=0x%02X sel=%u\n", late ? 1 : 0, (unsigned)mask, (unsigned)s_sync_snap.live.sel);
+    /* reload = 位 t：轨 t 有草稿且基底已变（5D-1b Task 5；SEND 前弹重载确认的轨）*/
+    printf("SYNC DRAFT late=%d mask=0x%02X sel=%u reload=0x%02X\n", late ? 1 : 0, (unsigned)mask,
+           (unsigned)s_sync_snap.live.sel, (unsigned)fm1_state_task_draft_reload_mask());
     for (uint8_t t = 0; t < FM1_STATE_NTRK; t++) {
         int active = 0, first = -1, last = -1;
         if ((mask & (1u << t)) == 0u || !fm1_state_task_draft_copy(t, &draft)) continue;
@@ -937,6 +939,9 @@ static int sync_state_command(int argc, char **argv)
     return -1;
 }
 
+static bool eng_uint(const char *text, uint32_t max, uint32_t *value);
+
+
 static int sync_command(int argc, char **argv)
 {
     fm1_ctrl_stats_t s;
@@ -980,6 +985,16 @@ static int sync_command(int argc, char **argv)
         size_t cleared = fm1_ctrl_task_flush();
         sync_print_stats("FLUSH");
         printf("SYNC FLUSH cleared=%u\n", (unsigned)cleared);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "simreload") == 0) {
+        /* 5D-1b Task 5 测试钩子：给状态任务喂一条外源 RELOAD push（5D-1b；不发帧，见 fm1_state_task.h）*/
+        uint32_t track;
+        if (!eng_uint(argv[2], FM1_STATE_NTRK - 1u, &track)) return sync_invalid();
+        fm1_state_task_sim_reload((uint8_t)track);
+        const uint8_t reload = fm1_state_task_draft_reload_mask();
+        printf("SYNC SIMRELOAD track=%lu reload=0x%02X%s\n", (unsigned long)track, (unsigned)reload,
+               fm1_state_task_late() ? "" : " late=0");
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "hold") == 0) {
@@ -1794,9 +1809,12 @@ static int param_command(int argc, char **argv)
  * 到下一次构建；off 只撤销未消费的注入。
  * UI WINDOW [<start> <len>]：步窗（AppState 的 UI 局部态）——start 为引擎绝对步号
  * （向下对齐 16、钳位 0..48，bank = start/16），len 1..16；无参打印当前窗口。
- * 状态层经 CMD_SET_WINDOW 落地并立即重取窗口列投影，STEP 页下一拍刷新。 */
+ * 状态层经 CMD_SET_WINDOW 落地并立即重取窗口列投影，TRANSPORT 页下一拍刷新。 */
 static const char *const k_page_names[APP_STATE_PAGES] = {
-    "play", "mixer", "step", "transport", "global", "fx", "sound", "unused", "sample",
+    "play", "mixer",
+    /* STEP（id 2）：5D-1b 退役的旧 STEP 页（Sequencer 页取代）——不注册，`UI step` / `UI 2` 回
+     * not_registered；页名保留让 id 与日志照旧 */
+    "step", "transport", "global", "fx", "sound", "unused", "sample",
     "projects", "presets", "song",
     /* SYNTH 组（P4-D Task 8：SAMPLE 随组表移入；DSYN 是 Task 9 的实体页，
      * FM6P 由 Task 10 换成实体页） */
@@ -2333,24 +2351,53 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    if ((argc == 6 || argc == 7 || argc == 8) && strcasecmp(argv[1], "drag") == 0) {
-        /* UI DRAG <x1> <y1> <x2> <y2> [steps [hold]]：物理触摸路径的拖动注入（5D-1a Task 1；Task 3 加
+    const bool inj_down = argc == 4 && strcasecmp(argv[1], "down") == 0;
+    const bool inj_move = argc == 4 && strcasecmp(argv[1], "move") == 0;
+    const bool inj_up = argc == 2 && strcasecmp(argv[1], "up") == 0;
+    if (inj_down || inj_move || inj_up) {
+        uint32_t x = 0, y = 0;
+        if (!inj_up && (!eng_uint(argv[2], 1279, &x) || !eng_uint(argv[3], 719, &y))) {
+            printf("用法: UI DOWN|MOVE <x=0..1279> <y=0..719> | UI UP（屏幕绝对坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = inj_down ? sloop_ui_test_down((int16_t)x, (int16_t)y)
+                                 : inj_move ? sloop_ui_test_move((int16_t)x, (int16_t)y) : sloop_ui_test_up();
+        if (ret == ESP_OK) {
+            if (inj_up) printf("UI UP ok\n");
+            else printf("UI %s x=%u y=%u ok\n", inj_down ? "DOWN" : "MOVE", (unsigned)x, (unsigned)y);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_INVALID_STATE) {
+            if (sloop_ui_quiesced()) printf("UI ERR quiesced\n");
+            else printf(inj_down ? "UI ERR not_started\n" : "UI ERR no_press\n");
+        } else {
+            printf("UI ERR %s (%s)\n", inj_down ? "down" : inj_move ? "move" : "up", esp_err_to_name(ret));
+        }
+        return 1;
+    }
+    if ((argc == 6 || argc == 7 || argc == 8 || argc == 9) && strcasecmp(argv[1], "drag") == 0) {
+        /* UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]]：物理触摸路径的拖动注入（5D-1a Task 1；Task 3 加
          * hold）——按下 →（hold ms ≥ 400 时同点再读一次 = LONG_PRESSED）→ 分 steps 段移动 → 松手，
          * 走与 `UI CLICK` 同一个临时 pointer indev。回显只有参数；拖动了什么用
-         * `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。 */
+         * `STATE SNAP`/`ENG STEP`/`SEQ DSTEP`/截屏断言。第 9 个参数 `latch`（5D-1b Task 6b）：Sequencer 页卷帘的
+         * 这次拖动松手不提交、预览留在屏幕上给紧随的 `SCR`（一次性；`UI ROLL` 的 drag 读数 ≠ 0）。 */
         uint32_t x1, y1, x2, y2, steps = 8, hold = 0;
-        if (!eng_uint(argv[2], 1279, &x1) || !eng_uint(argv[3], 719, &y1) ||
+        const bool latch = argc == 9;
+        if ((argc == 9 && strcasecmp(argv[8], "latch") != 0) ||
+            !eng_uint(argv[2], 1279, &x1) || !eng_uint(argv[3], 719, &y1) ||
             !eng_uint(argv[4], 1279, &x2) || !eng_uint(argv[5], 719, &y2) ||
             (argc >= 7 && !eng_uint(argv[6], 64, &steps)) || steps == 0 ||
-            (argc == 8 && !eng_uint(argv[7], 3000, &hold))) {
-            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64] [hold=0..3000]（屏幕绝对坐标）\n");
+            (argc >= 8 && !eng_uint(argv[7], 3000, &hold))) {
+            printf("用法: UI DRAG <x1=0..1279> <y1=0..719> <x2=0..1279> <y2=0..719> [steps=1..64] [hold=0..3000] [latch]（屏幕绝对坐标）\n");
             return 1;
         }
         esp_err_t ret = sloop_ui_test_drag((int16_t)x1, (int16_t)y1, (int16_t)x2, (int16_t)y2, (uint8_t)steps,
-                                           hold);
+                                           hold, latch);
         if (ret == ESP_OK) {
-            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u hold=%u ok\n", (unsigned)x1, (unsigned)y1,
-                   (unsigned)x2, (unsigned)y2, (unsigned)steps, (unsigned)hold);
+            printf("UI DRAG x1=%u y1=%u x2=%u y2=%u steps=%u hold=%u%s ok\n", (unsigned)x1, (unsigned)y1,
+                   (unsigned)x2, (unsigned)y2, (unsigned)steps, (unsigned)hold, latch ? " latch" : "");
             return 0;
         }
         if (ret == ESP_ERR_TIMEOUT) {
@@ -2385,6 +2432,51 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
+    if (argc == 2 && strcasecmp(argv[1], "roll") == 0) {
+        /* UI ROLL：Sequencer 页卷帘的页内局部态读口（5D-1b Task 6a）：行高档、滚动容器的滚量、键盘音高光标与
+         * 选中步、SEL / 选择音数、♪、Q、TIE。行高与滚量不依赖 SEQ NOTES——R−/R+ 与 ↑/↓ 的「滚进视口」据此断言。 */
+        /* drag（5D-1b Task 6b）：进行中的卷帘拖动（0 无 / 1 移动 / 2 时值 / 3 起点 / 4 群移·拷贝 / 5 框选）——
+         * `UI DRAG … latch` 之后 ≠ 0，预览留在屏幕上；下一次按压 / 换轨 / 离开页面清零。 */
+        sloop_ui_roll_t r;
+        esp_err_t ret = sloop_ui_test_roll(&r);
+        if (ret == ESP_OK) {
+            printf("UI ROLL rh=%u scroll=%d,%d sel_mode=%u sel=%u new_len=%u quant=%u tie=%u step=%u pitch=%u drag=%u\n",
+                   (unsigned)r.rh, (int)r.scroll_x, (int)r.scroll_y, (unsigned)r.sel_mode, (unsigned)r.sel_count,
+                   (unsigned)r.new_len, (unsigned)r.quant, (unsigned)r.show_tie, (unsigned)r.step, (unsigned)r.pitch,
+                   (unsigned)r.drag);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_NOT_ALLOWED) {
+            printf("UI ERR page %u\n", (unsigned)sloop_ui_current_page());
+        } else {
+            printf("UI ERR not_started\n");
+        }
+        return 1;
+    }
+    if (argc == 4 && strcasecmp(argv[1], "scroll") == 0) {
+        /* UI SCROLL x y：Sequencer 页的滚动容器滚到内容坐标 (x, y)（5D-1b Task 4；合成轨卷帘两轴，鼓轨只横滚 ⇒
+         * y 恒 0；越界由 LVGL 钳位）。回显只有参数，落点用 `TAP` 的卷帘命中回显 / 截屏断言。 */
+        uint32_t x = 0, y = 0;
+        if (!eng_uint(argv[2], 8191, &x) || !eng_uint(argv[3], 8191, &y)) {
+            printf("用法: UI SCROLL <x=0..8191> <y=0..8191>（Sequencer 页滚动容器的内容坐标）\n");
+            return 1;
+        }
+        esp_err_t ret = sloop_ui_test_scroll((int32_t)x, (int32_t)y);
+        if (ret == ESP_OK) {
+            printf("UI SCROLL %u %u ok\n", (unsigned)x, (unsigned)y);
+            return 0;
+        }
+        if (ret == ESP_ERR_TIMEOUT) {
+            printf("UI ERR lock_timeout\n");
+        } else if (ret == ESP_ERR_NOT_ALLOWED) {
+            printf("UI ERR page %u\n", (unsigned)sloop_ui_current_page());
+        } else {
+            printf("UI ERR not_started\n");
+        }
+        return 1;
+    }
     if ((argc == 2 || argc == 4) && strcasecmp(argv[1], "window") == 0) {
         if (argc == 2) {
             step_window_t w;
@@ -2410,11 +2502,45 @@ static int ui_command(int argc, char **argv)
                (unsigned)w.window_start, (unsigned)w.window_len);
         return 0;
     }
+    if (argc >= 2 && argc <= 4 && strcasecmp(argv[1], "stepdlg") == 0) {
+        /* UI STEPDLG [open [step=0..63] | close]：Sequencer 页的步编辑对话框（5D-1b Task 8）。无参只读打印当前状态；
+         * open = 打开**选中轨**的光标步（给 step = 该步，0 起、须 < LEN），与第二行 `STEP n` 按钮同一入口
+         * （步数据不可读 / 已有别的对话框 / 不在 SEQ 页 ⇒ 回 closed、退出码 1）；close = esc 的同一动作函数
+         * （锁选择器 ⇒ 回步对话框）。回显 `UI STEPDLG <kind> step=<1 起>`（kind = closed / step_synth / step_drum /
+         * lock_pick；草稿对话框开着 = send_all / discard / cancel）。打开后的压暗 / 滚动锁由下一拍 update 落地。 */
+        const char *kind;
+        uint8_t step;
+        int rc = 0;
+        if (argc >= 3) {
+            if (strcasecmp(argv[2], "open") == 0) {
+                step = SLOOP_SEQ_STEP_CURSOR; /* 不给 step = 页内光标步 */
+                if (argc == 4) {
+                    uint32_t v;
+                    if (!eng_uint(argv[3], 63, &v)) {
+                        printf("UI ERR step\n");
+                        return 1;
+                    }
+                    step = (uint8_t)v;
+                }
+                if (!sloop_ui_seq_step_dialog_open(step)) rc = 1;
+            } else if (argc == 3 && strcasecmp(argv[2], "close") == 0) {
+                if (sloop_ui_seq_step_dialog_active()) sloop_ui_seq_dialog_cancel();
+                else rc = 1; /* 没有步对话框可关（草稿对话框不由这里关）*/
+            } else {
+                printf("用法: UI STEPDLG [open [step=0..63] | close]（Sequencer 页的步编辑对话框；无参打印当前状态）\n");
+                return 1;
+            }
+        }
+        sloop_ui_seq_step_dialog_state(&kind, &step);
+        printf("UI STEPDLG %s step=%u\n", kind, (unsigned)step + 1u);
+        return rc;
+    }
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "lane") == 0) {
-        /* UI LANE [<n>]：STEP 页选中的鼓 lane（UI 局部态，0..15；无参打印当前值）。
-         * 与键盘 ↑/↓（sloop_ui_step_focus_vertical）和触摸点 dot 共用同一状态。 */
+        /* UI LANE [<n>]：Sequencer 页选中的鼓 lane（页内局部态，0..15；无参打印当前值；5D-1b 起
+         * 原 STEP 页的选中 lane 由 Sequencer 页承接）。与网格光标（键盘 ↑/↓、点格 / 点 lane 名）、
+         * TRANSPORT 页鼓轨 LVL/RAT/MIC 写入的 lane 共用同一状态。 */
         if (argc == 2) {
-            printf("UI LANE lane=%u\n", (unsigned)sloop_ui_step_lane_get());
+            printf("UI LANE lane=%u\n", (unsigned)sloop_ui_seq_lane_get());
             return 0;
         }
         uint32_t lane = 0;
@@ -2424,8 +2550,8 @@ static int ui_command(int argc, char **argv)
             printf("UI ERR lane\n");
             return 1;
         }
-        sloop_ui_step_lane_set((uint8_t)lane);
-        printf("UI LANE lane=%u\n", (unsigned)sloop_ui_step_lane_get());
+        sloop_ui_seq_lane_set((uint8_t)lane);
+        printf("UI LANE lane=%u\n", (unsigned)sloop_ui_seq_lane_get());
         return 0;
     }
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "tool") == 0) {
@@ -2770,16 +2896,19 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    printf("用法: UI <play|mixer|step|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <play|mixer|seq|transport|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools> | UI MEM | UI WINDOW [<start> <len>] | "
            "UI MIXER LEVEL <track=0..3> | "
-           "UI LANE [<lane=0..15>] | UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
+           "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI STEPDLG [open [step] | close]（步编辑对话框） | "
+           "UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
            "UI FM6P [OP <0..5> | PAGE <0..5>] | UI SOUND|SAMPLE CHIP [<n>] | "
            "UI TOOL [<field=0..7>] | "
-           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DRAG <x1> <y1> <x2> <y2> [steps [hold]] | "
-           "UI LPRESS <x> <y> [ms] | UI TAB <group> | UI SUB <index=0..4> | "
+           "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DOWN <x> <y> | UI MOVE <x> <y> | UI UP | "
+           "UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]] | UI LPRESS <x> <y> [ms] | "
+           "UI SCROLL <x> <y>（Sequencer 页滚动容器） | UI ROLL（Sequencer 页卷帘读口） | "
+           "UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
-           "LANE: STEP 页选中的鼓 lane（0..15，UI 局部态）；无参打印当前值\n"
+           "LANE: Sequencer 页选中的鼓 lane（0..15，页内局部态）；无参打印当前值\n"
            "TOOL: TRANSPORT 页的键盘工具焦点（0 lvl / 1 rat / 2 mic / 3 span / 4 slide / 5 rot / "
            "6 len / 7 trans）；无参打印当前字段\n"
            "TAB/SUB: 与物理组签/子签点击同一路径（TAP 不路由页签；TAB 进上次子页，SUB 切当前组子签）\n"
@@ -2796,7 +2925,6 @@ static int ui_command(int argc, char **argv)
 static uint32_t s_key_calls;
 static uint64_t s_key_us_sum;
 static uint32_t s_key_us_max;
-static uint32_t s_key_step_seq; /* 上一次已回显的 STEP 步工具结果代号（0 = 无） */
 static uint32_t s_key_seq_seq;  /* 上一次已回显的 SEQUENCER 页提示序号（0 = 无） */
 
 static int key_command(int argc, char **argv)
@@ -2842,30 +2970,20 @@ static int key_command(int argc, char **argv)
             s_key_calls++;
             s_key_us_sum += us;
             if (us > s_key_us_max) s_key_us_max = us;
-            /* EDIT 层步工具（Aa+k / Aa+l / Aa+9，STEP 页）：有新结果时在行尾追加结果文本
-             * （与屏幕状态行同源：sloop_ui_step_tool_text）。 */
-            uint32_t step_seq = 0;
-            const char *step_txt = sloop_ui_step_tool_text(&step_seq);
-            if (step_txt != NULL && step_seq != s_key_step_seq) {
-                s_key_step_seq = step_seq;
-                printf("KEY 0x%02lX %s %s elapsed_us=%u step=\"%s\"\n", code,
-                       down ? "down" : "up", tab5_kb_key_name((uint8_t)code), (unsigned)us,
-                       step_txt);
-                return 0;
-            }
-            /* SEQUENCER 页光标 / ENTER（5D-1a Task 3）：有新提示时在行尾追加（与屏幕状态行同源：
-             * sloop_ui_seq_hint_text）。*/
+            /* SEQUENCER 页光标 / ENTER / EDIT 层步工具（Aa+k / Aa+l / Aa+9；5D-1b 随旧 STEP 页迁入）：
+             * 有新提示时在行尾追加（与屏幕状态行同源：sloop_ui_seq_hint_text）。行尾 `oct=` = 当前键盘
+             * 八度（DI-53；任何键的注入都带，不发声即可读）。*/
             uint32_t seq_seq = 0;
             const char *seq_txt = sloop_ui_seq_hint_text(&seq_seq);
             if (seq_txt != NULL && seq_seq != s_key_seq_seq) {
                 s_key_seq_seq = seq_seq;
-                printf("KEY 0x%02lX %s %s elapsed_us=%u seq=\"%s\"\n", code,
+                printf("KEY 0x%02lX %s %s elapsed_us=%u seq=\"%s\" oct=%d\n", code,
                        down ? "down" : "up", tab5_kb_key_name((uint8_t)code), (unsigned)us,
-                       seq_txt);
+                       seq_txt, (int)sloop_ui_input_octave());
                 return 0;
             }
-            printf("KEY 0x%02lX %s %s elapsed_us=%u\n", code, down ? "down" : "up",
-                   tab5_kb_key_name((uint8_t)code), (unsigned)us);
+            printf("KEY 0x%02lX %s %s elapsed_us=%u oct=%d\n", code, down ? "down" : "up",
+                   tab5_kb_key_name((uint8_t)code), (unsigned)us, (int)sloop_ui_input_octave());
             return 0;
         }
     }
@@ -2993,25 +3111,6 @@ static int tap_command(int argc, char **argv)
         return 1;
     }
     switch (r.kind) {
-    case SLOOP_TAP_STEP_CELL:
-        printf("TAP %ld,%ld page=%u -> STEP track=%u step=%u CMD_TOGGLE_STEP\n", x, y, page,
-               (unsigned)r.a, (unsigned)r.b);
-        break;
-    case SLOOP_TAP_STEP_DRUM: {
-        /* 鼓格 lane 位：a=lane b=步号 d=写后回读的 bit v=写后回读的 16 lane 位图
-         * err=0 成功；否则是 app_seq_status_t（冻结等——echo 不伪造本地翻转结果）。 */
-        if (r.err != 0u) {
-            printf("TAP %ld,%ld page=%u -> STEP drum step=%u lane=%u ERR %s mask=0x%04X\n",
-                   x, y, page, (unsigned)r.b, (unsigned)r.a, seq_status_token(r.err),
-                   (unsigned)(uint16_t)r.v);
-            break;
-        }
-        printf("TAP %ld,%ld page=%u -> STEP drum step=%u lane=%u bit=%u "
-               "CMD_DRUM_STEP_WRITE mask=0x%04X\n",
-               x, y, page, (unsigned)r.b, (unsigned)r.a, (unsigned)(r.d & 1),
-               (unsigned)(uint16_t)r.v);
-        break;
-    }
     case SLOOP_TAP_TRACK_CARD:
         printf("TAP %ld,%ld page=%u -> TRACKS select track=%u CMD_SELECT_TRACK\n", x, y, page,
                (unsigned)r.a);
@@ -3410,18 +3509,34 @@ static int tap_command(int argc, char **argv)
         const bool err = r.err != 0u;
         char what[48];
         if (r.a == SLOOP_SEQ_BAR_DIALOG) {
-            snprintf(what, sizeof(what), "SEQ dialog %s", k_dlg[r.b & 3u]);
+            snprintf(what, sizeof(what), "SEQ dialog %s", r.d == SLOOP_SEQ_BAR_DLG_RELOAD_TRACK && r.b == 1u ? "send"
+                                                                                                        : k_dlg[r.b & 3u]);
         } else {
             switch (r.a) {
             case SLOOP_SEQ_BTN_LIVE:
                 /* b：0 live / 1 store / 2 弹对话框 */
-                snprintf(what, sizeof(what), "SEQ mode %s", r.b == 1u ? "store" : r.b == 2u ? "dialog" : "live");
+                snprintf(what, sizeof(what), "SEQ mode %s%s", r.b == 1u ? "store" : r.b == 2u ? "dialog" : "live",
+                         r.b == 2u && r.d == SLOOP_SEQ_BAR_DLG_RELOAD_ALL ? " reload" : "");
                 break;
-            case SLOOP_SEQ_BTN_SEND: snprintf(what, sizeof(what), "SEQ send track=%u", (unsigned)r.b); break;
+            /* d = 1：这一轨的草稿基底已变，弹的是重载确认（SEND / DISCARD / CANCEL）*/
+            case SLOOP_SEQ_BTN_SEND:
+                snprintf(what, sizeof(what), "SEQ send track=%u%s", (unsigned)r.b,
+                         r.d == SLOOP_SEQ_BAR_DLG_RELOAD_TRACK ? " confirm" : "");
+                break;
             case SLOOP_SEQ_BTN_CLEAR: /* b=轨；d=1 已清（0 = 第一次点：武装，等再点一次）*/
                 snprintf(what, sizeof(what), "SEQ clear track=%u%s", (unsigned)r.b, r.d == 1 ? " cleared" : "");
                 break;
             case SLOOP_SEQ_BTN_FIT: snprintf(what, sizeof(what), "SEQ fit"); break;
+            /* 第二行工具条（5D-1b Task 6a）：b = 新状态 / 新档 / 删掉的音数 */
+            case SLOOP_SEQ_BTN_SEL: snprintf(what, sizeof(what), "SEQ tool sel %s", r.b ? "on" : "off"); break;
+            case SLOOP_SEQ_BTN_DEL: snprintf(what, sizeof(what), "SEQ tool del n=%u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_LEN: snprintf(what, sizeof(what), "SEQ tool len %u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_QUANT: snprintf(what, sizeof(what), "SEQ tool quant %u", (unsigned)r.b); break;
+            case SLOOP_SEQ_BTN_TIE: snprintf(what, sizeof(what), "SEQ tool tie %s", r.b ? "on" : "off"); break;
+            case SLOOP_SEQ_BTN_RH_DOWN:
+            case SLOOP_SEQ_BTN_RH_UP: snprintf(what, sizeof(what), "SEQ tool rh %u", (unsigned)r.b); break;
+            /* 第二行 `STEP n`（5D-1b Task 8）：b = 打开的步对话框步（1 起）；没开成 = ERR disabled（步数据不可读）*/
+            case SLOOP_SEQ_BTN_STEP: snprintf(what, sizeof(what), "SEQ step button step=%u", (unsigned)r.b + 1u); break;
             default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
             }
         }
@@ -3445,6 +3560,43 @@ static int tap_command(int argc, char **argv)
                (unsigned)r.b + 1u, (unsigned)r.a + 1u, (unsigned)(r.d & 1),
                what != NULL ? "" : "CMD_DRUM_STEP_WRITE", (unsigned)(uint16_t)r.v);
         if (what != NULL) printf(" ERR %s", what);
+        if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
+        break;
+    }
+    case SLOOP_TAP_SEQ_ROLL: {
+        /* SEQUENCER 页合成轨卷帘的点按（5D-1b Task 4 / 6a）：step 回显 1 起（音符 = 起点步）、note = MIDI 音高、
+         * op = add|remove（非选择态：一条 CMD_STEP_WRITE 写成的结果）| select|deselect|clear（选择态，不写步）|
+         * none（没写成：拒绝 / 不可读 / MAX 4 / 冻结…）、sel = 写后的选择音数、edge = 命中的把手区；
+         * err ≠ 0 时追加 ERR 令牌；提示与屏幕同源。 */
+        static const char *const k_op[6] = {"none", "add", "remove", "select", "deselect", "clear"};
+        const char *hint = sloop_ui_seq_hint_text(NULL);
+        const char *what = r.err == SLOOP_SEQ_ERR_REJECTED ? "rejected"
+                           : r.err == SLOOP_SEQ_ERR_UNAVAILABLE ? "unavailable"
+                           : r.err == SLOOP_SEQ_ERR_MAX4 ? "max4"
+                           : r.err != 0u ? seq_status_token(r.err) : NULL;
+        printf("TAP %ld,%ld page=%u -> SEQ roll step=%u note=%u op=%s sel=%u edge=%d", x, y, page,
+               (unsigned)r.b + 1u, (unsigned)r.a, k_op[r.v < 0 || r.v > 5 ? 0 : r.v], (unsigned)r.sel, (int)r.d);
+        if (what != NULL) printf(" ERR %s", what);
+        if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
+        break;
+    }
+    case SLOOP_TAP_SEQ_KEYS:
+        /* SEQUENCER 页卷帘的粘性键列：note = 该行音高（落页内音高光标，不写步） */
+        printf("TAP %ld,%ld page=%u -> SEQ keys note=%u\n", x, y, page, (unsigned)r.a);
+        break;
+    case SLOOP_TAP_SEQ_STEPDLG: {
+        /* Sequencer 页的步编辑对话框（5D-1b Task 8）：控件 / 步（1 起）/ 按控件的值由 sloop_ui_seq_stepdlg_desc
+         * 给出（与动作同一处）；err ≠ 0 追加 ERR 令牌；禁用态控件 = `ignored (disabled)`（没发命令）；
+         * 提示与屏幕同源。 */
+        char what[96];
+        const char *hint = sloop_ui_seq_hint_text(NULL);
+        const char *tok = r.err == SLOOP_SEQ_ERR_REJECTED ? "rejected"
+                          : r.err == SLOOP_SEQ_ERR_UNAVAILABLE ? "unavailable"
+                          : r.err == SLOOP_SEQ_ERR_MAX4 ? "max4" : r.err != 0u ? seq_status_token(r.err) : NULL;
+        printf("TAP %ld,%ld page=%u -> %s", x, y, page, sloop_ui_seq_stepdlg_desc(&r, what, sizeof what));
+        if (tok != NULL) printf(" ERR %s", tok);
         if (hint != NULL) printf(" hint=\"%s\"", hint);
         printf("\n");
         break;
@@ -4309,25 +4461,45 @@ static void seq_section_print(void)
            seq_scene_name(s.live, live), (unsigned)s.dirty, (unsigned)s.index, (unsigned)s.bar);
 }
 
+/* SEQ APPLY 的用法（seq_apply_usage 与 SEQ 的总用法共用）*/
+static const char SEQ_APPLY_USAGE[] =
+        "用法: SEQ APPLY TOGGLE <track=0..2> <step> | ERASE <track=0..2> <step> <note=1..127> | "
+        "STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | "
+        "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
+        "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
+        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1> | "
+        "PATTERN <track=0..3> <op=0..5> [arg：UNDO / REDO 可省] | SECTION <op=0..3> <slot=0..3> | CHAIN BEGIN <first=0..3> | CHAIN CANCEL | "
+        "CHAIN COMMIT [s1=0..3 … s8] | SONGMODE <0|1> | SONGREC | RECTOGGLE | FILLCTRL <held=0|1> <next=0|1> | "
+        "STEPWRITE <track=0..2> <step> <n=0..4> <n1> <n2> <n3> <n4> <time=0..2> <flags=0..3> <vel=0..127> [lvl rat]（lvl / rat = 每音符 2bit 打包 0..255）";
+
+static int seq_apply_usage(void)
+{
+    printf("%s\n", SEQ_APPLY_USAGE);
+    return 1;
+}
+
+
 /* SEQ APPLY（5D-1a）：经**状态层**（state_apply）下发一条音序编辑——LOCAL 写本地引擎，COMPANION 交执行端
  * （Now 入队 / Late 进草稿）。SEQ 的其它子命令直调引擎 / 适配器，是本地诊断；这里是页面 / 键盘走的同一条链路，
  * 供脚本驱动还没有 UI 入口的命令（micro / fill / lock / 合成步 / 整步鼓写 / Now·Late·SEND / 走带），以及事后
  * **经执行端**把 FM-1 的步数据还原成写前捕获。
  * 回显：SEQ APPLY <WHAT> applied=0|1 seq=<seq_status> mode=<local|companion> late=0|1 drafts=0x<mask>
  * （applied=0：COMPANION 下被拒——设备快照不可用 / 越界 / 没有草稿 / 整组预检没过；LOCAL 下恒 1）。
- * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。 */
+ * DSTEP：on = 16 位位图，lvl32 / rat32 = 32 位打包值（lane l 在位 2l..2l+1），与 `FM1 DRUMSTEP` 的逐 lane 读数对应。
+ * STEPWRITE：合成轨整步写（CMD_STEP_WRITE）的一条载荷（n 与音高、time、flags、vel；lvl / rat 不给时写 0——
+ * 给了就按每音符 2bit 打包写入〔`FM1 STEPDUMP` 合成轨步的同值，5D-1b Task 6b 的 FM-1 合成轨还原用〕；micro / fill 不动）；
+ * 解析范围就是单条载荷的合法域（n=0 是休止写），越界打印用法并返回 1——一条载荷走不到状态层的整批校验。
+ * 5D-1b Task 5：PATTERN / SECTION / CHAIN / SONGMODE / SONGREC / RECTOGGLE / FILLCTRL（TRANSPORT 页与 SONG 页发出的同一批
+ * EditCmd；LOCAL 写本地引擎，COMPANION 经执行端映射成 LIVE op，ADR-014 附录 A.9）。SECTION_ERASE 联动下恒被拒
+ * （applied=0：协议没有等价动作）；CHAIN BEGIN / CANCEL 与 n = 0 的 COMMIT、与设备现行模式相同的 SONGMODE 联动下
+ * 受理但**不发请求**。 */
 static int seq_apply_command(int argc, char **argv)
 {
-    static const char SEQ_APPLY_USAGE[] =
-        "用法: SEQ APPLY TOGGLE <track=0..2> <step> | ERASE <track=0..2> <step> <note=1..127> | "
-        "STEPEDIT <track=0..3> <step> <op=0..7> <index> <target> <value> | DSTEP <step> <on=0..65535> <lvl32> <rat32> | "
-        "MICRO <track=0..3> <step> <v=-32..31> | FILL <track=0..3> <step> <v=0..3> | "
-        "LOCK <track> <step> <param=0..70> <value> | LOCKDEL <track> <step> <param=0..70> | "
-        "LOCKFOCUS <0|1> | FILLSTEP <v=0..3> | MODE <0|1|2> | SEND <track|255=全部> | PLAY | STOP | PLAYBUTTON <0|1>";
     static sloop_dstep_t dstep; /* state_apply 返回后不再被引用；静态免占 REPL 栈 */
+    static sloop_step_batch_t stepw;
     edit_cmd_t cmd = {0};
     sloop_step_edit_t edit = {0};
-    uint32_t u[5];
+    uint32_t u[10];
     int32_t s;
     const char *what = argc >= 3 ? argv[2] : "";
     char name[12];
@@ -4381,9 +4553,60 @@ static int seq_apply_command(int argc, char **argv)
         cmd.type = CMD_STOP;
     } else if (argc == 4 && strcasecmp(what, "PLAYBUTTON") == 0 && eng_uint(argv[3], 1, &u[0])) {
         cmd = (edit_cmd_t){.type = CMD_PLAY_BUTTON, .a = u[0]};
+    } else if ((argc == 5 || argc == 6) && strcasecmp(what, "PATTERN") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], (uint32_t)SEQ_PATTERN_REDO, &u[1]) &&
+               (argc == 5 ? u[1] >= (uint32_t)SEQ_PATTERN_UNDO : seq_int(argv[5], -32768, 32767, &s))) {
+        /* op = sloop_pattern_op_t：0 ROTATE / 1 LENGTH / 2 TRANSPOSE / 3 CLEAR / 4 UNDO / 5 REDO（TRANSPORT 页同一命令）；
+         * UNDO / REDO 没有 arg（argc == 5），其余必须给 */
+        if (argc == 5) s = 0; /* UNDO / REDO 没有 arg */
+        cmd = (edit_cmd_t){.type = CMD_PATTERN, .a = u[0], .b = u[1], .v = (uint16_t)(int16_t)s};
+    } else if (argc == 5 && strcasecmp(what, "SECTION") == 0 && eng_uint(argv[3], 3, &u[0]) &&
+               eng_uint(argv[4], 3, &u[1])) {
+        /* op：0 STORE / 1 LOAD / 2 ERASE / 3 REQUEST（edit_cmd_type_t 的 CMD_SECTION_* 序）；slot = A..D */
+        static const edit_cmd_type_t k_section[4] = {CMD_SECTION_STORE, CMD_SECTION_LOAD, CMD_SECTION_ERASE,
+                                                     CMD_SECTION_REQUEST};
+        cmd = (edit_cmd_t){.type = k_section[u[0]], .a = u[1]};
+    } else if (argc == 4 && strcasecmp(what, "CHAIN") == 0 && strcasecmp(argv[3], "CANCEL") == 0) {
+        cmd.type = CMD_CHAIN_CANCEL;
+    } else if (argc == 5 && strcasecmp(what, "CHAIN") == 0 && strcasecmp(argv[3], "BEGIN") == 0 &&
+               eng_uint(argv[4], 3, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = u[0]};
+    } else if (argc >= 4 && argc <= 11 && strcasecmp(what, "CHAIN") == 0 && strcasecmp(argv[3], "COMMIT") == 0) {
+        /* 1..8 个 section；不带 section（argc == 4）= n 0：清 chain、保留已排队的 section */
+        static uint8_t chain[8]; /* state_apply 返回后不再被引用；静态免占 REPL 栈 */
+        for (int i = 4; i < argc; i++) {
+            if (!eng_uint(argv[i], 3, &u[i - 4])) return seq_apply_usage();
+            chain[i - 4] = (uint8_t)u[i - 4];
+        }
+        cmd = (edit_cmd_t){.type = CMD_CHAIN_COMMIT, .p = chain, .n = (uint32_t)(argc - 4)};
+    } else if (argc == 4 && strcasecmp(what, "SONGMODE") == 0 && eng_uint(argv[3], 1, &u[0])) {
+        cmd = (edit_cmd_t){.type = CMD_SONG_MODE, .a = u[0]};
+    } else if (argc == 3 && strcasecmp(what, "SONGREC") == 0) {
+        cmd.type = CMD_SONG_REC;
+    } else if (argc == 3 && strcasecmp(what, "RECTOGGLE") == 0) {
+        cmd.type = CMD_REC_TOGGLE;
+    } else if (argc == 5 && strcasecmp(what, "FILLCTRL") == 0 && eng_uint(argv[3], 1, &u[0]) &&
+               eng_uint(argv[4], 1, &u[1])) {
+        cmd = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = u[0], .b = u[1]};
+    } else if ((argc == 13 || argc == 15) && strcasecmp(what, "STEPWRITE") == 0 && eng_uint(argv[3], 2, &u[0]) &&
+               eng_uint(argv[4], 63, &u[1]) && eng_uint(argv[5], 4, &u[2]) && eng_uint(argv[6], 127, &u[3]) &&
+               eng_uint(argv[7], 127, &u[4]) && eng_uint(argv[8], 127, &u[5]) && eng_uint(argv[9], 127, &u[6]) &&
+               eng_uint(argv[10], 2, &u[7]) && eng_uint(argv[11], 3, &u[8]) && eng_uint(argv[12], 127, &u[9]) &&
+               (argc == 13 || (eng_uint(argv[13], 255, &u[10]) && eng_uint(argv[14], 255, &u[11])))) {
+        /* 末尾两个可选参数 lvl / rat（5D-1b Task 6b）：每音符 2bit 打包（槽 k 在位 2k..2k+1，与 `FM1 STEPDUMP`
+         * 合成轨步的 lvl= / rat= 同值）；不给 = 0。 */
+        stepw = (sloop_step_batch_t){
+            .idx = (uint8_t)u[1],
+            .step = {.n = (uint8_t)u[2],
+                     .note = {(uint8_t)u[3], (uint8_t)u[4], (uint8_t)u[5], (uint8_t)u[6]},
+                     .time = (uint8_t)u[7],
+                     .flags = (uint8_t)u[8],
+                     .vel = (uint8_t)u[9],
+                     .lvl = (uint8_t)(argc == 15 ? u[10] : 0u),
+                     .rat = (uint8_t)(argc == 15 ? u[11] : 0u)}};
+        cmd = (edit_cmd_t){.type = CMD_STEP_WRITE, .a = u[0], .n = 1, .p = &stepw};
     } else {
-        printf("%s\n", SEQ_APPLY_USAGE);
-        return 1;
+        return seq_apply_usage();
     }
     const bool applied = state_apply(&cmd);
     for (size_t i = 0; i < sizeof name - 1u && what[i] != '\0'; i++) {
@@ -4399,6 +4622,23 @@ static int seq_apply_command(int argc, char **argv)
 static int seq_command(int argc, char **argv)
 {
     if (argc >= 3 && strcasecmp(argv[1], "APPLY") == 0) return seq_apply_command(argc, argv);
+    if (argc == 2 && strcasecmp(argv[1], "NOTES") == 0) {
+        /* SEQ NOTES：选中**合成轨**的卷帘音符表（5D-1b Task 4）——view 步读口 + seq_notes_decode，与 Sequencer 页
+         * 绘制同一模型：`SEQ NOTES n=<k> (start,len,pitch) …`（start 0 起、len 步数、MIDI 音高，按步序 / 槽序）。
+         * 鼓轨或步数据不可读 ⇒ unavailable（只读诊断，不写任何状态）。 */
+        static EXT_RAM_BSS_ATTR sloop_ui_note_t notes[SLOOP_UI_NOTE_MAX]; /* 768B：静态在 PSRAM，不占 REPL 栈 */
+        const int n = sloop_ui_seq_notes(notes, SLOOP_UI_NOTE_MAX);
+        if (n < 0) {
+            printf("SEQ NOTES unavailable\n");
+            return 1;
+        }
+        printf("SEQ NOTES n=%d", n);
+        for (int i = 0; i < n && i < SLOOP_UI_NOTE_MAX; i++) {
+            printf(" (%u,%u,%u)", (unsigned)notes[i].start, (unsigned)notes[i].len, (unsigned)notes[i].pitch);
+        }
+        printf("\n");
+        return 0;
+    }
     if (argc >= 2 && strcasecmp(argv[1], "DSTEP") == 0) {
         uint32_t step;
         if (argc == 2) {
@@ -4707,8 +4947,8 @@ static int seq_command(int argc, char **argv)
         return seq_err_print(ESP_ERR_INVALID_ARG);
     }
     printf("用法: SEQ APPLY <TOGGLE|ERASE|STEPEDIT|DSTEP|MICRO|FILL|LOCK|LOCKDEL|LOCKFOCUS|FILLSTEP|MODE|SEND|PLAY|STOP|"
-           "PLAYBUTTON> …（经状态层；详见 SEQ APPLY） | "
-           "SEQ DSTEP [step=0..63] | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
+           "PLAYBUTTON|PATTERN|SECTION|CHAIN|SONGMODE|SONGREC|RECTOGGLE|FILLCTRL|STEPWRITE> …（经状态层；详见 SEQ APPLY） | "
+           "SEQ DSTEP [step=0..63] | SEQ NOTES（选中合成轨的卷帘音符表） | SEQ MICRO <track=0..3> <step=0..63> <v=-32..31> | "
            "SEQ FILL <track=0..3> <step=0..63> <v=0..3> | SEQ LOCK LIST <track=0..3> | "
            "SEQ LOCK SET <track> <step> <param=0..%u> <value> | "
            "SEQ LOCK DEL <track> <step> <param=0..%u；%u=整步清除> | "
@@ -5292,6 +5532,7 @@ usage:
 
 esp_err_t app_console_init(void)
 {
+    (void)sloop_ui_test_inject_reset();
     /* 存储后端在 sloop_core_init → sloop_store_init 里初始化（ADR-009 §5 启动顺序：
      * 工厂态快照之后才 fetch）；REPL 任务虽先起，但 STORE 命令经 sloop_store_* 的
      * 「未初始化 → no_storage」门控，不会碰到未映射的分区。 */

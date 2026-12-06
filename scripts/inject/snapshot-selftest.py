@@ -76,16 +76,19 @@ def check_exception_bracket() -> None:
 
 
 def check_nav_control_tap() -> None:
+    """nav 对照组（5D-1b 起：Sequencer 页鼓格 TAP 两次，旧 STEP 页的合成轨格退役）：必须用整份工程
+    快照包住往返（鼓位点亮会改 lane 的 lvl/rat）、同一格点两次、LIVEHASH 前后各读一次、恢复入口选中轨。"""
     helper = getattr(inject, "nav_control_tap", None)
-    assert helper is not None, "nav must select a verified empty cell or bracket a non-empty cell"
+    assert helper is not None, "nav needs a TAP control group bracketed by a project snapshot"
 
     class NavSession(FakeSession):
-        def __init__(self, states):
+        def __init__(self):
             super().__init__()
-            self.states = states
             self.cmds = []
             self.snapshots = {}
-            self.locks = []
+            self.last = "STATE SNAP selected_track=3"
+            self.notes = []
+            self.ser = type("Ser", (), {"note": staticmethod(self.notes.append)})()
 
         def cmd(self, line):
             self.cmds.append(line)
@@ -93,60 +96,33 @@ def check_nav_control_tap() -> None:
         def expect(self, *args):
             pass
 
-    def canonical(step):
-        return {"k": 0, "i": step, "n": 0, "note0": 0, "note1": 0, "note2": 0, "note3": 0,
-                "vel": 0, "time": 2, "flags": 0, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
+        def snap_int(self, pattern):
+            return 3
 
-    saved = (inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close,
-             inject.seq_locks, inject.live_hash)
-    hash_calls = []
+    session = NavSession()
+    calls, masks, selected, hash_calls = [], [0, 1, 0, 0], [], []
+    saved = (inject.proj_snapshot_open, inject.proj_snapshot_close, inject.seq_dstep_mask,
+             inject.live_hash, inject.select_track, inject.time.sleep)
     try:
-        inject.seq_locks = lambda s, _track: (len(s.locks), s.locks)
+        inject.proj_snapshot_open = lambda s, *args: (s.snapshots.__setitem__("nav.seqcell", (1, True)), calls.append("open"))
+        inject.proj_snapshot_close = lambda s, *args: (s.snapshots.pop("nav.seqcell"), calls.append("close"))
+        inject.seq_dstep_mask = lambda _s, _step: masks.pop(0) if len(masks) > 1 else 0
         inject.live_hash = lambda _s: hash_calls.append(0x1234) or 0x1234
-        session = NavSession({2: {"n": 2, "time": 1}, 4: canonical(4)})
-        inject.eng_step = lambda s, _track, step: dict(s.states.get(step, {"n": 1, "time": 0}))
-        inject.proj_snapshot_open = lambda *args: (_ for _ in ()).throw(AssertionError("empty cell used snapshot"))
-        inject.proj_snapshot_close = lambda *args: None
+        inject.select_track = lambda _s, track: selected.append(track)
+        inject.time.sleep = lambda _s: None
         helper(session)
-        assert [c for c in session.cmds if c.startswith("TAP ")] == [
-            f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
-            f"TAP {inject.step_cell_xy(4, 0)[0]} {inject.step_cell_xy(4, 0)[1]}",
-        ]
+        x, y = inject.seq_cell_xy(0, 0)
+        assert [c for c in session.cmds if c.startswith("TAP ")] == [f"TAP {x} {y}"] * 2, session.cmds
+        assert "UI seq" in session.cmds and not any(c == "UI step" for c in session.cmds)
+        assert calls == ["open", "close"] and session.snapshots == {}
+        assert selected == [inject.SEQ_DRUM, 3], selected
         assert hash_calls == [0x1234, 0x1234]
-        print("[PASS] nav TAP skips tied cell, chooses step 4, checks LIVEHASH")
-
-        session = NavSession({4: canonical(4), 5: canonical(5)})
-        session.locks = [(4, 1, 100)]
-        helper(session)
-        taps = [c for c in session.cmds if c.startswith("TAP ")]
-        assert taps == [f"TAP {inject.step_cell_xy(5, 0)[0]} {inject.step_cell_xy(5, 0)[1]}"] * 2
-        print("[PASS] nav TAP excludes locked empty step 4 and uses visible step 5")
-
-        tied = {"k": 0, "i": 2, "n": 2, "note0": 38, "note1": 40, "note2": 0, "note3": 0,
-                "vel": 64, "time": 1, "flags": 2, "lvl": 0, "rat": 0, "micro": 0, "fill": 0}
-        session = NavSession({step: dict(tied, i=step) for step in range(64)})
-        session.states[20] = canonical(20)       # 可见窗口 0..15 之外：不能成为 TAP 目标
-        calls = []
-        inject.proj_snapshot_open = lambda s, *args: (s.snapshots.__setitem__("nav.step", (1, True)), calls.append("open"))
-        inject.proj_snapshot_close = lambda s, *args: (s.snapshots.pop("nav.step"), calls.append("close"))
-        helper(session)
-        assert calls == ["open", "close"] and len([c for c in session.cmds if c.startswith("TAP ")]) == 2
-        assert hash_calls == [0x1234] * 6
-        print("[PASS] nav TAP ignores out-of-window empty step 20 and restores fallback")
+        assert [k for k, _ in session.events] == ["ok"] * 3, session.events
+        assert not session.notes, session.notes   # 两次 TAP 位图回入口 ⇒ LIVEHASH 一致，不记漂移注记
+        print("[PASS] nav control: SEQ drum cell TAP x2 bracketed by snapshot, selection restored")
     finally:
-        (inject.eng_step, inject.proj_snapshot_open, inject.proj_snapshot_close,
-         inject.seq_locks, inject.live_hash) = saved
-
-
-def check_step_edit_entry_order() -> None:
-    source = Path(inject.__file__).read_text(encoding="utf-8")
-    body = source[source.index("def run_step_edit("):source.index("def erase_clear(")]
-    i_stop = body.index("ensure_stopped(s)")
-    i_open = body.index('proj_snapshot_open(s, "step_edit.erase"')
-    i_select = body.index("select_track(s, 0)")
-    assert i_stop < i_open < i_select, \
-        "step_edit must stop a playing entry, snapshot the real project, then select track 0"
-    print("[PASS] step_edit orders stop -> whole-project snapshot -> select track 0")
+        (inject.proj_snapshot_open, inject.proj_snapshot_close, inject.seq_dstep_mask,
+         inject.live_hash, inject.select_track, inject.time.sleep) = saved
 
 
 def check_guarded_snapshot_load() -> None:
@@ -401,6 +377,21 @@ def check_ui_gesture_helpers() -> None:
         assert s.events[0][0] == "fail", s.events
         print("[PASS] UI DRAG/LPRESS: usage line / ERR token fail the assertion")
 
+        s = GestureSession("UI DOWN x=1108 y=611 ok\nsloop> ")
+        inject.ui_down(s, 1108, 611, label="press without release")
+        assert s.cmds == ["UI DOWN 1108 611"] and s.events == [("ok", "press without release")]
+        s = GestureSession("UI MOVE x=300 y=400 ok\nsloop> ")
+        inject.ui_move(s, 300, 400, label="move while pressed")
+        assert s.cmds == ["UI MOVE 300 400"] and s.events == [("ok", "move while pressed")]
+        s = GestureSession("UI UP ok\nsloop> ")
+        inject.ui_up(s, label="release after track change")
+        assert s.cmds == ["UI UP"] and s.events == [("ok", "release after track change")]
+        for reply in ("UI ERR no_press\nsloop> ", "UI ERR quiesced\nsloop> "):
+            s = GestureSession(reply)
+            inject.ui_up(s)
+            assert s.events[0][0] == "fail", s.events
+        print("[PASS] UI DOWN/MOVE/UP: split gestures keep press and release under script control")
+
         s = GestureSession("never read")
         for bad in ((1280, 611, 300, 400), (1108, 720, 300, 400), (1108, 611, -1, 400), (1108, 611, 300, -1)):
             try:
@@ -437,16 +428,69 @@ def check_ui_gesture_helpers() -> None:
         inject.time.sleep = saved_sleep
 
 
+def check_sync_pattern_capture_gate() -> None:
+    helper = getattr(inject, "sync_pattern_capture_restorable", None)
+    assert helper is not None, "sync pattern pairs need a fail-closed capture predicate"
+    cap = {"dump": {k: {"steps": [{"flags": 0} for _ in range(64)]} for k in range(4)}}
+    assert helper(cap) and helper(cap, 1)
+    cap["dump"][1]["steps"][4]["flags"] = 4
+    assert not helper(cap) and not helper(cap, 1)
+    assert helper(cap, 0) and helper(cap, 2)
+    assert not helper({}) and not helper(None)
+    print("[PASS] sync undo/redo capture gate rejects unwritable synth flags and missing steps")
+
+
+def check_warn_summary() -> None:
+    helper = getattr(inject, "scenario_summary", None)
+    assert helper is not None, "runner needs a testable WARN summary"
+
+    class Result:
+        scenario = "seq"
+        resets = 0
+        pending = 0
+        warnings = 0
+
+    result = Result()
+    summary, warning = helper(result)
+    assert "WARN=0" in summary and warning is None
+    result.warnings = 3
+    summary, warning = helper(result)
+    assert "WARN=3" in summary
+    assert warning == "[WARN] 3 条降级为跳过（见上）——门禁须人工确认"
+    print("[PASS] runner summary always reports WARN count and surfaces degraded skips")
+
+
+def check_ui_injection_lifecycle_contract() -> None:
+    """拆分 indev 安全取消的源码契约；LVGL 回调行为另由代码审查与设备 seq 覆盖。"""
+    root = Path(inject.__file__).resolve().parents[2]
+    ui = (root / "firmware/components/sloop_ui/src/ui.c").read_text(encoding="utf-8")
+    console = (root / "firmware/main/console.c").read_text(encoding="utf-8")
+    page_seq = (root / "firmware/components/sloop_ui/src/page_seq.c").read_text(encoding="utf-8")
+    assert "lv_indev_reset(s_inj_held, NULL);" in ui
+    assert "esp_err_t sloop_ui_test_inject_reset(void)" in ui
+    assert ui.count("inj_cancel_locked();") >= 3  # inj_open / 公共复位 / quiesce ON
+    for name in ("sloop_ui_test_move", "sloop_ui_test_up"):
+        body = re.search(rf"esp_err_t {name}\([^)]*\)\n\{{.*?\n\}}", ui, re.S)
+        assert body is not None and "if (!s_started)" in body.group(0) and "if (s_quiesced)" in body.group(0), name
+    up = re.search(r"esp_err_t sloop_ui_test_up\(void\)\n\{.*?\n\}", ui, re.S)
+    assert up is not None and "sloop_ui_test_inject_reset()" in up.group(0)
+    assert "case LV_EVENT_INDEV_RESET:" in page_seq
+    assert "(void)sloop_ui_test_inject_reset();" in console
+    print("[PASS] UI injection lifecycle: reset-not-release, quiesce guards, console/session cleanup contracts")
+
+
 def main() -> None:
+    check_sync_pattern_capture_gate()
+    check_warn_summary()
     check_close_mismatch()
     check_exception_bracket()
     check_nav_control_tap()
-    check_step_edit_entry_order()
     check_guarded_snapshot_load()
     check_runner_livehash_gate()
     check_device_projection()
     check_scr_wait_clean()
     check_ui_gesture_helpers()
+    check_ui_injection_lifecycle_contract()
     print("snapshot selftest OK")
 
 

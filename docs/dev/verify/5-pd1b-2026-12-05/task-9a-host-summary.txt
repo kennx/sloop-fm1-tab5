@@ -1,0 +1,6 @@
+state-test.sh rc=0 :: STATE TEST PASSED
+fm1-sync-test.sh rc=0 :: FM1 SYNC TEST PASSED
+fm1-state-test.sh rc=0 :: FM1 STATE TEST PASSED
+fm1-ctrl-test.sh rc=0 :: FM1 CTRL TEST PASSED
+knob-test.sh rc=0 :: KNOB TEST PASSED
+seq-notes-test.sh rc=0 :: SEQ NOTES TEST PASSED

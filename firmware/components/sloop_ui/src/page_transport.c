@@ -11,7 +11,7 @@
  *     `TRACK n   STEP pos / len`                        ← 选中轨的播放头 / LEN
  *     `T<ft+1> S<abs>  LVL N  RAT x1  MIC +0  SPAN 1  SLD -`
  *   第二行是**工具的目标**：`T<ft+1>` = 焦点轨、`S<abs+1>` = 引擎绝对步（1 起，与
- *   STEP 页列号同口径；第一行的 `STEP pos / len` 是引擎 step_pos 原值 = 0 起），其后
+ *   步窗列同口径；第一行的 `STEP pos / len` 是引擎 step_pos 原值 = 0 起），其后
  *   是字段真值（鼓轨：`T4 S<n>  DRM L<lane>  LVL .. RAT .. MIC ..`）。label 颜色取
  *   **焦点轨色**（工具写的那条轨）——第一行的 TRACK 号仍是选中轨（走带），两者可以
  *   不同（←/→/↑/↓ 只动焦点、不动选中轨）；
@@ -41,11 +41,11 @@
  *   CMD_DRUM_STEP_WRITE，pattern 走 CMD_PATTERN）；绝不直接碰引擎/上游全局。
  * - 值取自快照、写后**回读**真值（TAP 回显与屏幕状态行都报回读值，失败时报写前
  *   真值 + seq_status），不按本地计算结果伪造成功。
- * - LVL/RAT 作用在聚焦步的第 1 个音符（index 0）：STEP 页没有音符光标（扩音符光标
+ * - LVL/RAT 作用在聚焦步的第 1 个音符（index 0）：页面没有音符光标（扩音符光标
  *   是后续 UI 工作，见 docs/deferred-issues.md DI-30）。
  * - SPAN 以**聚焦步可见的 TIE 链长度**为基准（+1 / 到 LEN 回 1）：POLY 音符长到后续
  *   和弦下方（CONT）时快照里没有精确 span（同 DI-30）。
- * - 鼓轨：LVL/RAT 改**选中 lane**（STEP 页 `UI LANE`/↑↓/点 dot 的同一字节），
+ * - 鼓轨：LVL/RAT 改**选中 lane**（Sequencer 页的选中 lane：`UI LANE`/↑↓/点格 / 点 lane 名同一状态），
  *   MIC 是整步 nudge；SPAN/SLIDE 不适用（不发命令，回 `N/A (DRUM)`）。
  * - pattern 工具作用于**选中轨**（引擎真值，非焦点轨）；TRANSPOSE 在鼓轨由上游拒绝
  *   （`TRANSPOSE: INVALID`）。
@@ -127,7 +127,7 @@
 #define TR_PAT_W_WIDE 432 /* CLEAR：单独一行 */
 
 /* 上游 core.h 的步编码（不引入 vendored 头）：time = ST_NOTE/ST_TIE；flags 的
- * SF_SLIDE 位。与 page_step.c 的同名局部常量同义。 */
+ * SF_SLIDE 位。 */
 #define STEP_TIME_TIE   1u
 #define STEP_FLAG_SLIDE 0x02u
 #define TR_STEPS_MAX    (APP_STATE_STEPS * 4u)
@@ -376,7 +376,7 @@ static uint8_t span_base(const app_state_t *st, uint8_t ft, uint8_t fs)
 
 static uint8_t drum_lane(void)
 {
-    const uint8_t lane = sloop_ui_step_lane_get();
+    const uint8_t lane = sloop_ui_seq_lane_get();
     return lane > 15u ? 0u : lane;
 }
 

@@ -23,6 +23,9 @@
  * （不回落合成轨 0）。space 是**物理 PLAY 键**（`CMD_PLAY_BUTTON`，free take drop），
  * `0` = REC 切换，`-` 按住 = FILL，`+` 点按 = FILL NEXT（ADR-006）。
  *
+ * 八度移转（DI-53）：del = −1、backspace = +1（基础层，任何层下可用），钳位 ±3，两键同按 = 0。
+ * 只改 note-on 的音高（基音 + 键偏移 + 八度×12）；松开用按下时记下的音高，鼓轨不受影响。
+ *
  * 参数页路由（ADR-008 §8）：当前页是参数页（GLOBAL/FX/ANALOG…）时，←/→ 在槽位间
  * 移动焦点、↑/↓ 调焦点槽的值（经 sloop_ui_param_*，只写状态层；控件由 30ms UI
  * 定时器刷新），不再驱动 STEP 焦点列/轨焦点。
@@ -31,10 +34,8 @@
  * （经 sloop_ui_file_*，同样只写状态层/页内局部态；SAVE/ERASE 只走触摸按钮与 console，
  * 避免与演奏键冲突——spec §4.5）。
  *
- * STEP 页路由（P4-C Task 9）：↑/↓ 走焦点环 T1,T2,T3,DRM L1..L16（sloop_ui_step_*，
- * lane 是 UI 局部态）；ENTER 切换聚焦步的选中 drum lane 位（CMD_DRUM_STEP_WRITE）。
- * 鼓轨不是只读行：触摸点 lane dot = 选中该 lane 并切换，点格内其它位置 = 切换当前
- * 选中 lane（与控件回调同一动作函数）。
+ * 旧 STEP 页的路由（P4-C Task 9 的焦点环 / ENTER / 选中 lane）已随页面在 5D-1b 退役；
+ * 鼓格的触摸编辑与键盘光标都在 Sequencer 页（page_seq.c）。
  *
  * TRANSPORT 页路由（P4-C Task 10）：←/→ 移动工具焦点字段（LVL,RAT,MIC,SPAN,SLIDE,
  * ROT,LEN,TRANS），↑/↓ 调焦点字段（LVL/RAT/MIC/SPAN ±1、SLIDE/ROT/LEN/TRANS 见
@@ -52,14 +53,17 @@
  * SEQUENCER 页路由（5D-1a Task 3）：←/→ 选中步（0..LEN−1 环绕）、↑/↓ 选中鼓 lane（0..15 环绕）、
  * ENTER = 切换光标格的 lane 位（CMD_DRUM_STEP_WRITE，与点格同一动作函数；联动下被拒并提示）。
  * 都经 page_seq.c 的 sloop_ui_seq_*，不取 LVGL 锁；描边 / 滚进视口 / 状态行由 30ms 拍落地。
+ * 步编辑对话框（5D-1b Task 8）开着时同一组键改走它：←/→ 上一步 / 下一步、esc 关闭、ENTER / ↑/↓ 无动作；
+ * 合成步对话框上基础层的演奏键 = 在该步切换音高（不发 NOTE_ON，见 dispatch）；八度键只在这种对话框放行。
  *
  * 键码 / 动作枚举 / 绑定表 k_bindings / 查表 input_map_find_binding 在 input_map.h（P4-F Task 6 起：
  * 纯数据，host 单测 scripts/knob-test.sh 同源编译，校验「同层同键至多一条」与 EDIT 层
  * 步工具键的独占性）；本文件只留任务、层状态与派发。
  *
- * EDIT 层步工具（P4-F Task 6，ADR-006）：Aa+k / Aa+l 把「焦点轨上最后碰过的参数」锁到
- * STEP 页聚焦步 / 解锁，Aa+9（或 Aa+;）循环该步的 fill 条件——都经 sloop_ui_step_tool
- * → CMD_LOCK_FOCUS / CMD_FILL_STEP；结果文本显示在 STEP 页状态行（零新增 LVGL 对象）。
+ * EDIT 层步工具（P4-F Task 6，ADR-006；5D-1b 随旧 STEP 页退役迁到 Sequencer 页）：Aa+k / Aa+l 把
+ * 「本轨最后碰过的参数」锁到 Sequencer 页光标步 / 解锁，Aa+9（或 Aa+;）循环该步的 fill 条件，Aa+a–g 按音级
+ * 擦除光标步的音——都经 page_seq.c 的 sloop_ui_step_tool / sloop_ui_step_erase → state_apply
+ * （CMD_LOCK_SET / CMD_LOCK_DEL / CMD_SET_FILL / CMD_ERASE_NOTE）；结果文本显示在 Sequencer 页状态行。
  *
  * 锁纪律：输入路径不调用任何 LVGL 入口（音符指示与切页都是无锁邮箱，由 30ms
  * UI 定时器消费），只取 input 互斥 → state 互斥 → 引擎互斥；console 注入与
@@ -98,13 +102,16 @@ static const char *TAG = "sloop_input";
 #define INPUT_POLL_TICKS (pdMS_TO_TICKS(INPUT_POLL_MS) > 0 ? pdMS_TO_TICKS(INPUT_POLL_MS) : 1)
 #define INPUT_BATCH      8
 
-/* 演奏基音：低八度行（z 排）= C3，高八度行（q 排）= +12 半音（C4=60） */
-#define INPUT_BASE_NOTE 48u
 #define INPUT_NOTE_MAX  127u
 
 static SemaphoreHandle_t s_mutex;
 static TaskHandle_t s_task;
 static bool s_started;
+
+/* 八度移转的当前值（input_map.h 的 INPUT_OCT_MIN..MAX）：input 互斥内写；UI 任务经
+ * sloop_ui_input_octave 无锁读（单字节写）。页内不持久化。 */
+static volatile int8_t s_oct;
+static bool s_oct_held[2]; /* [0] = del、[1] = backspace 正按着（两键同按 = 复位 0 的判据）*/
 
 /* 诊断期静默（sloop_ui_quiesce）：标志置位后 input 任务只排空事件队列并计数，
  * 不再派发（因此不碰 state/引擎锁）；console 注入经 sloop_ui_input_key 也被拦下。
@@ -175,18 +182,26 @@ static void act_note(uint8_t code, int8_t offset, bool down)
         return;
     }
 
-    uint8_t note = (uint8_t)(INPUT_BASE_NOTE + offset);
-    if (note > INPUT_NOTE_MAX) return;
+    const int note = (int)INPUT_BASE_NOTE + offset + (int)s_oct * 12;
+    if (note < 0 || note > (int)INPUT_NOTE_MAX) return; /* 八度已钳位 ⇒ 恒在 12..108，防御不回绕 */
     if (s_note_on[code]) return; /* 键盘不自动重复，防御重复 down */
     uint8_t track = st.core.selected_track;
-    const edit_cmd_t cmd = { .type = CMD_NOTE_ON, .a = track, .v = note };
+    const edit_cmd_t cmd = { .type = CMD_NOTE_ON, .a = track, .v = (uint8_t)note };
     state_apply(&cmd);
     s_note_on[code] = true;
-    s_note_val[code] = note;
+    s_note_val[code] = (uint8_t)note;
     s_note_track[code] = track;
     /* state_apply 已返回：此刻不持 state/引擎锁（sloop_ui.h 的契约） */
-    sloop_ui_flash_note(note);
+    sloop_ui_flash_note((uint8_t)note);
     ESP_LOGD(TAG, "note on track=%u note=%u", (unsigned)track, (unsigned)note);
+}
+
+/* 八度移转（DI-53）：按下沿 −1（del）/ +1（backspace），钳位 ±3；另一键还按着 ⇒ 复位 0
+ * （两键都按住期间再按也只会是 0）。松开沿只清按住态、不改八度。 */
+static void act_octave(bool up, bool down)
+{
+    s_oct = input_map_oct_edge(s_oct_held, up, down, s_oct);
+    ESP_LOGD(TAG, "octave %d", (int)s_oct);
 }
 
 /* 鼓键松开：velocity 0 结束自由录音里的鼓音符段（上游 KS_DRUM 的 key-up）；不在
@@ -233,31 +248,6 @@ static void act_focus(bool step_axis, int8_t delta)
     state_set_focus(track, step);
 }
 
-/* EDIT 层：删除聚焦步里所有该音级的音符（按音级匹配，跨八度；命令按精确音符）。
- * 步号在派发时解析（命令显式携带绝对步号，状态层不读焦点）：焦点是**窗口列**，
- * 绝对步 = step_window_abs()。 */
-static void act_erase(int8_t pitch_class)
-{
-    app_state_t st;
-    state_get_copy(&st);
-    uint8_t k = st.focus_track;
-    uint8_t i = st.focus_step;
-    if (k >= 3u || i >= st.window.window_len) return;
-
-    const uint8_t abs = step_window_abs(&st.window, i);
-    const uint8_t n = st.core.step[k][i].n > 4u ? 4u : st.core.step[k][i].n;
-    if (!state_step_is_on(n, st.core.step[k][i].time)) return;
-    for (uint8_t j = 0; j < n; j++) {
-        uint8_t note = st.core.step[k][i].note[j];
-        if (note == 0 || (int8_t)(note % 12u) != pitch_class) continue;
-        const edit_cmd_t cmd = { .type = CMD_ERASE_NOTE, .a = k, .b = abs, .v = note };
-        /* 音符是从本地快照的步里找的：联动下不拿去删设备的音（5D-1a）⇒ state_apply_local_based */
-        state_apply_local_based(&cmd);
-        ESP_LOGD(TAG, "erase track=%u step=%u note=%u", (unsigned)k, (unsigned)abs,
-                 (unsigned)note);
-    }
-}
-
 static void act_layer(uint8_t bit, bool down)
 {
     const uint8_t held = state_read_layer_held();
@@ -269,12 +259,23 @@ static void act_layer(uint8_t bit, bool down)
 
 static void dispatch(const key_binding_t *b, bool down)
 {
-    /* SEQUENCER 的「未发送草稿」对话框是模态的（page_seq.c）：按下沿只有 ←/→（焦点）、ENTER（确认）、esc
-     * （= CANCEL，不切页）与页签（离页即关）有动作，其余（SEL 选轨 / 空格 / Sym+enter / 录音 / 演奏键……）
-     * 一律吞掉。层键与松开沿放行：层键不得挂住；两沿动作（PLAY / FILL 保持 / 演奏键）对没有对应按下的
-     * 松开是空操作。 */
+    /* SEQUENCER 的对话框（未发送草稿 / 步编辑 / 锁选择器，page_seq.c）是模态的：按下沿只有 ←/→（焦点 / 上一步·下一步）、
+     * ENTER（确认）、esc（关闭或 = CANCEL，不切页）与页签有动作，其余（SEL 选轨 / 空格 / Sym+enter / 录音 / 演奏键……）
+     * 一律吞掉。页签照常切页（含同组子页签：SEQ 页只是被隐藏）——草稿对话框离页不关、回到本页还在；步编辑对话框
+     * 离页即关（被隐藏的 SEQ 页下一拍 update 关，page_seq.c）。层键与松开沿放行：层键不得挂住；两沿动作
+     * （PLAY / FILL 保持 / 演奏键）对没有对应按下的松开是空操作。 */
+    /* 步编辑对话框（5D-1b Task 8）开着：合成步对话框上基础层的演奏键 = 在该步切换这个音高（toggle，长度 1；
+     * 音高 = 基音 + 偏移 + 八度×12，与 note-on 同一算式），**不发 NOTE_ON**——松开沿没置 s_note_on ⇒ act_note
+     * 空操作。放在模态闸之前；层键 / 方向键 / esc 照旧走下面的规则，八度键只在合成步对话框由模态闸放行。 */
+    if (down && b->action == ACT_NOTE && b->layer == 0 && sloop_ui_seq_step_synth_active()) {
+        const int32_t pitch = (int32_t)INPUT_BASE_NOTE + b->param + (int32_t)s_oct * 12;
+        if (pitch >= 0 && pitch <= (int32_t)INPUT_NOTE_MAX) sloop_ui_seq_step_note_toggle((uint8_t)pitch);
+        return;
+    }
+    /* 只有合成步对话框放行八度键（实体琴键在那里切音）；草稿 / 鼓步 / 锁选择器仍按模态吞掉。 */
+    const bool step_oct = (b->action == ACT_OCT_DOWN || b->action == ACT_OCT_UP) && sloop_ui_seq_step_synth_active();
     if (down && sloop_ui_seq_dialog_open() && b->action != ACT_LAYER && b->action != ACT_FOCUS_STEP &&
-        b->action != ACT_FILE_LOAD && b->action != ACT_PAGE_NEXT) {
+        b->action != ACT_FILE_LOAD && b->action != ACT_PAGE_NEXT && !step_oct) {
         if (b->action == ACT_PAGE_PLAY) sloop_ui_seq_dialog_cancel();
         return;
     }
@@ -284,6 +285,10 @@ static void dispatch(const key_binding_t *b, bool down)
         return;
     case ACT_NOTE:
         act_note(b->code, b->param, down);
+        return;
+    case ACT_OCT_DOWN:
+    case ACT_OCT_UP: /* 八度移转：按下沿改八度，松开沿清按住态（两沿都下发） */
+        act_octave(b->action == ACT_OCT_UP, down);
         return;
     case ACT_PLAY_TOGGLE: /* 物理 PLAY：两沿都下发（按钮电平，free take 的 drop 需要） */
         act_play_button(down);
@@ -311,7 +316,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     }
     case ACT_PAGE_PLAY:
-        /* esc：回 PLAY（组随页复位）。Sound 选择器打开时只关选择器，不切页（5B-1 Task 6）。 */
+        /* esc：回 PLAY（组随页复位）。Sound 选择器打开时只关选择器，不切页（5B-1 Task 6）。SEQUENCER 的对话框开着时
+         * esc 被上面的模态闸接走（只关对话框、留在本页），走不到这里。 */
         if (sloop_ui_sound_picker_active()) {
             sloop_ui_sound_picker_cancel();
             break;
@@ -320,8 +326,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_PAGE_NEXT: {
         /* 只记目标页：切页在 30ms UI 定时器（LVGL 上下文）执行，输入路径不等锁。
-         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4 的 14 页顺序，5B-3 起：
-         * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→STEP→TRANSPORT→SONG→PROJECTS→
+         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4 的 14 页顺序，5D-1b 起：
+         * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→TRANSPORT→SONG→PROJECTS→
          * PRESETS→SYSTEM→DEVICE→PLAY，跳过未注册页）。
          * 「一拍一页」：目标页按**当前页**计算、邮箱只保留最后请求——同一 tick 内
          * 连按 N 次 tab 只前进一页（不是 N 页），多页跳转请用 console `UI`。 */
@@ -333,7 +339,7 @@ static void dispatch(const key_binding_t *b, bool down)
         /* SYSTEM 页：←/→ 调焦点行的值；FILE 页：←/→ 选槽（PROJECTS 卡 / PRESETS 格）；
          * 参数页：←/→ 在 8 槽间移动焦点（不再驱动 STEP 焦点列）；TRANSPORT 页：←/→
          * 移动工具焦点字段；SONG 页：←/→ 移动歌曲条目；MIXER 页：←/→ 选轨（环绕、留页）；
-         * SEQUENCER 页：←/→ 选中步 */
+         * SEQUENCER 页：←/→ 选中步（对话框开着：草稿对话框移焦点 / 步编辑对话框上一步·下一步）*/
         if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
         } else if (sloop_ui_file_page_active()) {
@@ -358,7 +364,7 @@ static void dispatch(const key_binding_t *b, bool down)
         }
         break;
     case ACT_FILE_LOAD:
-        /* enter：SYSTEM 页 = 焦点行 +1/切换；STEP 页 = 切换聚焦步的选中 drum lane 位；
+        /* enter：SYSTEM 页 = 焦点行 +1/切换；SEQUENCER 页 = 切换光标格的鼓 lane 位；
          * FILE 页 = LOAD 选中槽；TRANSPORT 页 = 焦点字段 +1（SLIDE 为切换）；
          * DEVICE 页 = 切换执行端模式（本页主动作，与 Sym+enter / 模式按钮同一动作函数）；
          * SONG 页 = LOAD 选中 section；MIXER 页 = EDIT（选中轨 + 进 SOUND）；
@@ -371,8 +377,6 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_sound_picker_confirm();
         } else if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
-        } else if (sloop_ui_step_page_active()) {
-            sloop_ui_step_drum_toggle();
         } else if (sloop_ui_file_page_active()) {
             sloop_ui_file_load();
         } else if (sloop_ui_transport_page_active()) {
@@ -392,8 +396,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_FOCUS_TRACK:
         /* SYSTEM 页：↑/↓ 在八个设置行间移动焦点；参数页：↑/↓ 调整焦点槽的值
-         * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；STEP 页：焦点环
-         * T1,T2,T3,DRM L1..L16（鼓轨上逐 lane，ENTER 切位）；TRANSPORT 页：↑/↓
+         * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；SEQUENCER 页：选中鼓 lane
+         * （0..15 环绕，ENTER 切位）；TRANSPORT 页：↑/↓
          * 调焦点工具字段（与参数页同一「焦点 + 调值」模型）；SONG 页：↑/↓ 在
          * A–D section 卡间移动；MIXER 页：↑/↓ 选中轨电平 ±1（up=+1）；
          * SEQUENCER 页：↑/↓ 选中鼓 lane */
@@ -407,8 +411,6 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_fm6p_adjust((int8_t)-b->param);
         } else if (sloop_ui_transport_page_active()) {
             sloop_ui_transport_adjust((int8_t)-b->param);
-        } else if (sloop_ui_step_page_active()) {
-            sloop_ui_step_focus_vertical(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_section_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
@@ -432,8 +434,8 @@ static void dispatch(const key_binding_t *b, bool down)
         state_apply(&cmd);
         break;
     }
-    case ACT_ERASE: act_erase(b->param); break;
-    /* EDIT 层步工具（STEP 页聚焦步的参数锁 / fill 条件；非 STEP 页为空操作） */
+    case ACT_ERASE: sloop_ui_step_erase((uint8_t)b->param); break;
+    /* EDIT 层步工具（Sequencer 页光标步的参数锁 / fill 条件；非 SEQUENCER 页为空操作） */
     case ACT_STEP_LOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_LOCK); break;
     case ACT_STEP_UNLOCK: sloop_ui_step_tool(SLOOP_STEP_TOOL_UNLOCK); break;
     case ACT_STEP_FILL: sloop_ui_step_tool(SLOOP_STEP_TOOL_FILL); break;
@@ -498,10 +500,17 @@ void sloop_ui_input_key(uint8_t code, bool down)
     input_unlock();
 }
 
+int8_t sloop_ui_input_octave(void)
+{
+    return s_oct;
+}
+
 void sloop_ui_input_panic(void)
 {
     input_lock();
     unsigned released = 0;
+    s_oct_held[0] = false; /* 八度键的按住态也是输入层追踪的：清掉，否则下一次按另一键会被当成同按 */
+    s_oct_held[1] = false;
     for (unsigned code = 0; code < 128u; code++) {
         if (!s_note_on[code]) continue;
         s_note_on[code] = false;

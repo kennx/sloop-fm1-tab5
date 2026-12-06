@@ -1083,6 +1083,115 @@ static void test_draft_clear_empty_no_phantom(void)
     ASSERT(fm1_draft_mask(&dr) == 0);
 }
 
+/* 5D-1b Task 5：草稿的「基底已变」标记（base_changed）——非自源 RELOAD push 落下时给**每条有草稿的轨**置位
+ * （RELOAD = 设备整份状态重载过：载入 section / 换预置都改全部轨的图案，不只是 push 里那个选中轨）；
+ * 自源 RELOAD（op 8 之后）不置位。清除三条路：SEND 成功后的 drop、fm1_drafts_discard（= init）、重新播种；
+ * op 8 作用在有草稿的轨上 ⇒ 该轨草稿同样标基底已变（设备图案已改、草稿还是旧的）。 */
+static void test_draft_base_changed(void)
+{
+    fm1_draft_t dr;
+    fm1_state_steps_t src;
+    fm1_state_steps_data_t copy;
+    const edp_drum_step_t hit4 = {.on = 0x0004}, hit8 = {.on = 0x0008};
+    const edp_step_t note = {.n = 1, .time = EDP_ST_NOTE, .note = {60, 0, 0, 0}};
+
+    fm1_draft_init(&dr);
+    ASSERT(fm1_draft_reload_mask(&dr) == 0 && fm1_draft_reload_mask(NULL) == 0);
+    ASSERT(!fm1_draft_mark_stale(NULL, 0));
+    fm1_draft_reload(NULL, false); /* NULL 无操作 */
+
+    /* 轨 3（鼓）与轨 0（合成）各一条草稿 */
+    memset(&src, 0, sizeof src);
+    steps_load(FM1_STATE_TRK_DRUM, 0);
+    src = s_sp;
+    fm1_draft_set_late(&dr, true);
+    ASSERT(fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 5, NULL, &hit4));
+    steps_load(0, 0);
+    src = s_sp;
+    ASSERT(fm1_draft_put(&dr, &src, 0, 5, &note, NULL));
+    ASSERT(fm1_draft_mask(&dr) == 0x09);
+    ASSERT(fm1_draft_reload_mask(&dr) == 0);
+
+    /* 自源 RELOAD（op 8 之后）：不置位；非自源：有草稿的轨**全部**置位，没草稿的轨 1 / 2 不置 */
+    fm1_draft_reload(&dr, true);
+    ASSERT(fm1_draft_reload_mask(&dr) == 0);
+    fm1_draft_reload(&dr, false);
+    ASSERT(fm1_draft_reload_mask(&dr) == 0x09);
+    ASSERT(dr.t[0].base_changed && dr.t[3].base_changed && !dr.t[1].base_changed && !dr.t[2].base_changed);
+    /* 草稿内容与读口不受标记影响 */
+    ASSERT(fm1_draft_get(&dr, 3, &copy) && copy.drum[5].on == 0x0004);
+    ASSERT(fm1_draft_get(&dr, 0, &copy) && copy.synth[5].note[0] == 60);
+    /* 置位幂等；没草稿的轨无可标 */
+    ASSERT(fm1_draft_reload_mask(&dr) == 0x09);
+    ASSERT(!fm1_draft_mark_stale(&dr, 1) && !fm1_draft_mark_stale(&dr, 9));
+
+    /* op 8 作用在有草稿的轨上：只给这一轨置位（设备图案已改、草稿还是旧的）*/
+    fm1_draft_init(&dr);
+    fm1_draft_set_late(&dr, true);
+    steps_load(FM1_STATE_TRK_DRUM, 0);
+    src = s_sp;
+    ASSERT(fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 5, NULL, &hit4));
+    ASSERT(fm1_draft_mark_stale(&dr, FM1_STATE_TRK_DRUM));
+    ASSERT(fm1_draft_mark_stale(&dr, FM1_STATE_TRK_DRUM));
+    ASSERT(fm1_draft_reload_mask(&dr) == 0x08);
+
+    /* 清除 1：SEND 成功后的 drop ⇒ 草稿连同标记一起没；重新播种出来的草稿标记是清的 */
+    ASSERT(fm1_draft_drop(&dr, 3));
+    ASSERT(fm1_draft_reload_mask(&dr) == 0);
+    ASSERT(fm1_draft_put(&dr, &src, FM1_STATE_TRK_DRUM, 5, NULL, &hit8));
+    ASSERT(fm1_draft_reload_mask(&dr) == 0);
+    fm1_draft_reload(&dr, false);
+    ASSERT(fm1_draft_reload_mask(&dr) == 0x08);
+
+    /* 清除 2：fm1_drafts_discard（= fm1_draft_init）⇒ 回 Now、无草稿、无标记 */
+    fm1_draft_init(&dr);
+    ASSERT(fm1_draft_reload_mask(&dr) == 0 && !dr.t[3].base_changed && !dr.late && fm1_draft_mask(&dr) == 0);
+}
+
+/* 自源 RELOAD 的 extra 信用窗（Task 5 评审 Important 2）：同一组 op 8 的后续 RELOAD 由计数接住，但信用只在
+ * FM1_STATE_SELF_EXTRA_MS（请求毫秒级完成）内有效——超时的短窗 + 残留计数不得吞掉 5 s 内真实的外部 RELOAD；
+ * 主标记本身仍是单发、5 s 窗（fm1_state_self_reload_take 的既有语义）。 */
+static void test_self_reload_extra_window(void)
+{
+    bool armed;
+    uint8_t extra;
+
+    ASSERT(!fm1_state_self_reload_take_ext(NULL, 0, &extra, 10));
+    ASSERT(!fm1_state_self_reload_take_ext(&armed, 0, NULL, 10));
+
+    /* 组里 3 条 op 8 ⇒ 标 3 次 = 主标记 + 2 个信用：三条 push 都自源，第四条外源 */
+    armed = true, extra = 2;
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1010) && armed && extra == 1);
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1020) && armed && extra == 0);
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1030) && !armed && extra == 0);
+    ASSERT(!fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1040));
+
+    /* 信用过期（合并的 push / 超时丢弃的 op 8 留下的）：下一条 push 只拿到主标记那一次，再下一条就是外源——
+     * 外部重载照样置 need_reload / base_changed（调用方按返回 false 处理）*/
+    armed = true, extra = 1;
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1000 + FM1_STATE_SELF_EXTRA_MS) && !armed && extra == 0);
+    ASSERT(!fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1400));
+    armed = true, extra = 3;
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1100) && armed && extra == 2); /* 短窗内 */
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1100 + FM1_STATE_SELF_EXTRA_MS) && !armed && extra == 0);
+    ASSERT(!fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1500));
+    /* 残留信用不跨组：下一次 mark 把它清零（窗口内再次 mark 的路径在 fm1_state_task，这里只验判定的输入形态）*/
+    armed = true, extra = 5;
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1010) && armed && extra == 4);
+
+    /* 主窗口过期：信用再多也一律作废 */
+    armed = true, extra = 2;
+    ASSERT(!fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1000 + FM1_STATE_SELF_RELOAD_MS) && !armed && extra == 0);
+    /* 毫秒回绕 */
+    armed = true, extra = 1;
+    ASSERT(fm1_state_self_reload_take_ext(&armed, UINT32_MAX - 100u, &extra, 50) && armed && extra == 0);
+    ASSERT(fm1_state_self_reload_take_ext(&armed, UINT32_MAX - 100u, &extra, 60) && !armed);
+    /* 没有信用 = 既有单发语义 */
+    armed = true, extra = 0;
+    ASSERT(fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1001) && !armed);
+    ASSERT(!fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1002));
+}
+
 int main(void)
 {
     run("load_sequence", test_load_sequence);
@@ -1107,10 +1216,12 @@ int main(void)
     run("steps_track_change_and_reconcile", test_steps_track_change_and_reconcile);
     run("steps_trig_push_classification", test_steps_trig_push_classification);
     run("self_reload_window", test_self_reload_window);
+    run("self_reload_extra_window", test_self_reload_extra_window);
     run("steps_copy_consistency", test_steps_copy_consistency);
     run("steps_copy_under_concurrent_writer", test_steps_copy_under_concurrent_writer);
     run("draft_store_late_seed_clear_drop", test_draft_store);
     run("draft_clear_empty_leaves_no_phantom", test_draft_clear_empty_no_phantom);
+    run("draft_base_changed_set_on_foreign_reload_and_cleared", test_draft_base_changed);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

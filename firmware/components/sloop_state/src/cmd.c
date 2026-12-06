@@ -24,6 +24,7 @@ static const char *TAG = "sloop_state";
 #define STATE_BPM_MAX 240
 #define STATE_ST_NOTE 0u
 #define STATE_STEPS_MAX 64u
+_Static_assert(STATE_STEPS_MAX == SLOOP_STEP_BATCH_NMAX, "整步写的条数 / 步号上限 = 引擎步数");
 #define STATE_WINDOW_STEP 16u   /* 一 bank 的步数 = window_start 对齐粒度 */
 #define STATE_WINDOW_START_MAX (STATE_STEPS_MAX - STATE_WINDOW_STEP) /* 48 */
 #define STATE_SYNTH_TRACKS 3u /* 兼容 toggle/erase 命令只覆盖合成轨 */
@@ -122,6 +123,38 @@ static void cmd_toggle_step(app_state_t *s, uint32_t track, uint32_t idx)
         .track = (uint8_t)track, .step = (uint8_t)idx, .op = SEQ_STEP_CLEAR,
     };
     state_seq_result(s, sloop_seq_step_edit(&edit));
+}
+
+/* 整步写（契约见 sloop_state.h 的 CMD_STEP_WRITE）：守卫次序同 cmd_toggle_step——轨 / 载荷越界 ⇒ INVALID，冻结 ⇒
+ * FROZEN，都在读步之前。整批校验（sloop_step_batch_valid）通过才动引擎；写入时逐条读当前步、只换 n / note / time /
+ * flags / vel / lvl / rat——micro / fill 留引擎里的现值（条目自带的忽略，调用方不必先读）。 */
+static void cmd_step_write(app_state_t *s, const edit_cmd_t *cmd)
+{
+    const sloop_step_batch_t *batch = cmd->p;
+
+    if (cmd->a >= STATE_SYNTH_TRACKS || !sloop_step_batch_valid(cmd)) {
+        s->seq_status = SEQ_STATUS_INVALID;
+        return;
+    }
+    if (sloop_seq_frozen()) {
+        s->seq_status = SEQ_STATUS_FROZEN;
+        return;
+    }
+
+    for (uint32_t i = 0; i < cmd->n; i++) {
+        const sloop_step_batch_t *e = &batch[i];
+        sloop_step_t cur;
+        sloop_core_read_step(cmd->a, e->idx, &cur);
+        cur.n = e->step.n;
+        memcpy(cur.note, e->step.note, sizeof(cur.note));
+        cur.time = e->step.time;
+        cur.flags = (uint8_t)(e->step.flags & 3u);
+        cur.vel = e->step.vel;
+        cur.lvl = e->step.lvl;
+        cur.rat = e->step.rat;
+        sloop_core_write_step(cmd->a, e->idx, &cur);
+    }
+    state_seq_result(s, ESP_OK);
 }
 
 static void cmd_erase_note(app_state_t *s, uint32_t track, uint32_t idx, uint16_t note)
@@ -979,6 +1012,7 @@ static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_TOOLS: cmd_tools(s, cmd->a); break;
     case CMD_LOCK_FOCUS: cmd_lock_focus(s, cmd->a); break;
     case CMD_FILL_STEP: cmd_fill_step(s, cmd->v); break;
+    case CMD_STEP_WRITE: cmd_step_write(s, cmd); break;
     default: break;
     }
 }
@@ -997,7 +1031,9 @@ static bool cmd_local_only(edit_cmd_type_t type)
     }
 }
 
-/* 联动下被执行端接管的音序命令（ADR-014 附录 A.8）：受理即 seq_status = OK（字段约定见 sloop_state.h） */
+/* 联动下被执行端接管的音序命令（ADR-014 附录 A.8 / A.9）：受理即 seq_status = OK（字段约定见 sloop_state.h）。
+ * 5D-1b Task 5 起含 transport / section / chain / song：受理 = 已下发或本地态已动；被拒（SECTION_ERASE、播放外的
+ * chain 提交…）时 seq_status 不动，页面看 edit_rejected。 */
 static bool cmd_seq_taken_over(edit_cmd_type_t type)
 {
     switch (type) {
@@ -1009,9 +1045,20 @@ static bool cmd_seq_taken_over(edit_cmd_type_t type)
     case CMD_LOCK_SET:
     case CMD_LOCK_DEL:
     case CMD_DRUM_STEP_WRITE:
+    case CMD_STEP_WRITE:
     case CMD_LOCK_FOCUS:
     case CMD_FILL_STEP:
-    case CMD_PATTERN: return true;
+    case CMD_PATTERN:
+    case CMD_REC_TOGGLE:
+    case CMD_FILL_CONTROL:
+    case CMD_SECTION_STORE:
+    case CMD_SECTION_LOAD:
+    case CMD_SECTION_REQUEST:
+    case CMD_CHAIN_BEGIN:
+    case CMD_CHAIN_COMMIT:
+    case CMD_CHAIN_CANCEL:
+    case CMD_SONG_MODE:
+    case CMD_SONG_REC: return true;
     default: return false;
     }
 }
