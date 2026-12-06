@@ -602,7 +602,9 @@ def ensure_stopped(s: Session) -> None:
     """走带中的播放头会让截图判读不确定：先停走带。
 
     5D-2 Task 6 起 TRANSPORT 页退役，STOP 走 LIVE 工具条（page_live.c 的 LIVE_STOP，
-    回显 `-> LIVE stop`）。两模式下同一条 CMD_STOP（COMPANION 映射 LIVE op 1 值 0）。"""
+    回显 `-> LIVE stop`）。两模式下同一条 CMD_STOP（COMPANION 映射 LIVE op 1 值 0）。
+    COMPANION 下 `STATE SNAP playing` 是切换时冻结的**本地**值（设备可能正在走带）⇒ 另读 `SYNC LIVE`
+    的 playing，经执行端发 op 1 值 0（`SEQ APPLY STOP`）。"""
     s.cmd("STATE SNAP")
     if s.snap_int(r"playing=(\d)") != 0:
         s.cmd("UI live")
@@ -611,6 +613,9 @@ def ensure_stopped(s: Session) -> None:
         s.expect(r"-> LIVE stop", "TAP STOP（LIVE 工具条）")
         s.cmd("STATE SNAP")
         s.expect_int(r"playing=(\d)", 0, "STATE SNAP playing")
+    if sync_mode(s)["mode"] == "companion" and sync_live(s)["playing"] != 0:
+        seq_apply(s, "STOP", "COMPANION：执行端停走带")
+        sync_wait_queue(s, 30.0)
 
 
 # ---- LIVE 场景（5D-2 Task 6b）：工具条 / 混音卡 / 27 垫 / 释放路径 / 原始 MIDI 录音 ----
@@ -712,12 +717,12 @@ def run_live(s: Session) -> None:
     ③ LOCAL 27 垫：逐个按下（`ENG LIVE punch = <效果号 0..26>`）松开（`-1`）+ 控制台 TAP 回显；四组色相像素探针（绿/橙/
       蓝/紫）与按下实色；截屏 `live-default` / `live-pressed`；
     ④ 释放路径：垫按住时 `KEY tab` 离页 ⇒ up 已发（本地 punch 回 0）；STU 按住时切 COMPANION ⇒ 在 **旧执行端**
-      还原（本地 46/48/45 回原值、FM-1 的同一参数未变）；
+      还原（本地 46/48/45 回原值、FM-1 轨 0 的 46 未变）；
     ⑤ COMPANION 工具条/混音卡：BPM tap ⇒ `SYNC LIVE bpm`、MST 标签/滑条 ⇒ `SYNC LIVE master`、CPU 设备百分比、
       MUTE/SOLO ⇒ `SYNC LIVE mutes/solos`、FILL ⇒ `flags` 的 FILL_NOW、THROW ⇒ `throws`、27 垫 ⇒ `punch=<效果号 0..26>`
       按住 / `-1` 松开、离页 ⇒ `punch=-1`；
-    ⑥ COMPANION 原始 MIDI 录音：播放中 REC（op 4）+ `KEY q`（C4=60）⇒ STOP ⇒ `FM1 TRACKSTEP` 出现 C4（写前
-      捕获可保真才做；不可保真 fail-closed SKIP + WARN）；
+    ⑥ COMPANION 原始 MIDI 录音：FM-1 选中轨归 0（录音落到 T0）后播放中 REC（op 4）+ `KEY q`（C4=60）⇒ STOP ⇒
+      `FM1 TRACKSTEP` 出现 C4（写前捕获可保真才做；不可保真 fail-closed SKIP + WARN）；
     ⑦ 收口：FM-1 按捕获逐项还原（`sync_restore_fm1` + `fm1_restore_synth`）、LOCAL 工作工程 LOAD（LIVEHASH
       逐位）、模式/页/选中轨/autosave 回入口。"""
     s.cmd("UI")
@@ -749,10 +754,6 @@ def run_live(s: Session) -> None:
 
     def restore() -> None:
         try:
-            if s.resets != resets0:
-                s.ser.note("live 收口：本轮截屏复位（Tab5 已从 flash 恢复）——FM-1 已还原，跳过 Tab5 还原；"
-                           "主循环重跑会重拍入口快照")
-                return
             if st["fm1"]:
                 ok = sync_restore_fm1(s, cap, "⓪ 收口")
                 (s.ok if ok else s.fail)("⓪ 收口：FM-1 参数/引擎/电平/选中轨 == 写前捕获")
@@ -763,6 +764,10 @@ def run_live(s: Session) -> None:
                     bad = fm1_restore_synth(s, 0, t0, "⓪ 收口")
                     (s.ok if not bad else s.fail)(
                         f"⓪ 收口：FM-1 T0 步数据 == 写前捕获（不符 {len(bad)} 项）")
+            if s.resets != resets0:
+                s.ser.note("live 收口：本轮截屏复位（Tab5 已从 flash 恢复）——FM-1 已按捕获还原，跳过 Tab5 还原；"
+                           "主循环重跑会重拍入口快照")
+                return
             s.cmd("SYNC MODE local")
             s.expect(r"^SYNC MODE mode=local", "⓪ 收口 SYNC MODE local")
             proj_snapshot_close(s, "live.work", 3, "⓪")
@@ -786,12 +791,14 @@ def run_live(s: Session) -> None:
         s.cmd("UI live")
         s.expect(r"UI page=live \(21\)", "① UI live（页 id 21）")
         s.cmd("UI MEM")
-        m = re.search(r"UI MEM page id=21 title=LIVE state=(\w+) est=(\d+) delta=(-?\d+)", s.last)
+        m = re.search(r"UI MEM page id=21 title=LIVE state=(\w+) est=(\d+) delta=(-?\d+) build_ms=(\d+)", s.last)
         if m is None:
             raise InjectError(f"UI MEM 缺少 LIVE 页行：{s.last.strip()[-200:]!r}")
-        s.ok(f"① UI MEM LIVE state={m.group(1)} est={int(m.group(2)):,} delta={m.group(3)}")
+        s.ok(f"① UI MEM LIVE state={m.group(1)} est={int(m.group(2)):,} delta={m.group(3)} build_ms={m.group(4)}")
         (s.ok if m.group(1) == "built" and int(m.group(2)) == LIVE_PAGE_EST and 0 < int(m.group(3)) <= LIVE_PAGE_EST
-         else s.fail)(f"① LIVE est={m.group(2)}（期望 {LIVE_PAGE_EST:,}）delta={m.group(3)}（0 < delta ≤ est）")
+         and 0 < int(m.group(4)) <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"① LIVE est={m.group(2)}（期望 {LIVE_PAGE_EST:,}）delta={m.group(3)}（0 < delta ≤ est）"
+            f"build_ms={m.group(4)}（0 < x ≤ {NAV_BUILD_BUDGET_MS}）")
         (s.ok if re.search(rf"UI MEM GROUP SEQ built=2 sum_est={SEQ_SUM_EST} ", s.last) else s.fail)(
             f"① GROUP SEQ built=2 sum_est={SEQ_SUM_EST:,}")
 
@@ -950,12 +957,15 @@ def run_live(s: Session) -> None:
         s.expect(r"UI page=live \(21\)", "④ 回 LIVE")
 
         p46 = live_param(s, 46)
+        fm46 = fm1_trackdump(s, 0)["p"].get(46)
         ui_down(s, *live_mix_xy(0, 0), label="④ 按住 STU 后切模式")
         (s.ok if live_param(s, 46) == 16 else s.fail)(f"④ STU 按住：本地 46={live_param(s, 46)}（期望 16）")
         s.cmd("SYNC MODE companion")
         s.expect(r"^SYNC MODE mode=companion", "④ STU 按住时切 COMPANION")
         (s.ok if live_param(s, 46) == p46 else s.fail)(
             f"④ 切模式时在旧执行端还原：本地 46={live_param(s, 46)}（期望 {p46}）")
+        got46 = fm1_trackdump(s, 0)["p"].get(46)
+        (s.ok if got46 == fm46 else s.fail)(f"④ 切模式后 FM-1 轨 0 的 46 未变：{got46}（期望 {fm46}）")
         s.cmd("SYNC MODE local")
         s.expect(r"^SYNC MODE mode=local", "④ 回 LOCAL")
         ui_up(s, "④ 清理注入指针")
@@ -1056,6 +1066,9 @@ def run_live(s: Session) -> None:
                    f"（不可写标志 {unwritable or '无'}；micro/fill/锁有值={extras}）——fail-closed 不写 T0")
         else:
             st["fm1"] = True
+            if sync_live(s)["sel"] != 0:
+                sync_device_select(s, 0)   # 原始 MIDI 录音落到设备选中轨：先归 0（T0）
+            seq_wait_steps(s, 0, "⑥")
             s.cmd("SEQ APPLY PATTERN 0 3 0")
             s.expect(r"SEQ APPLY PATTERN applied=1 ", "⑥ 经执行端清 FM-1 T0（写前已捕获）")
             sync_wait_queue(s, 30.0)
@@ -1065,7 +1078,7 @@ def run_live(s: Session) -> None:
             s.cmd("SEQ APPLY RECTOGGLE")
             s.expect(r"SEQ APPLY RECTOGGLE applied=1 ", "⑥ REC（LIVE op 4）")
             time.sleep(0.5)
-            for code, pos in ((0x21, 60), (0x21, 60), (0x23, 64)):
+            for code in (0x21, 0x21, 0x23):
                 s.cmd(f"KEY 0x{code:02X} down")
                 s.cmd(f"KEY 0x{code:02X} up")
                 time.sleep(0.45)
@@ -7125,7 +7138,7 @@ def run_song(s: Session) -> None:
     (s.ok if not (sec["ready"] & 0x04) else s.fail)(
         f"⑧ READY 行可见 C 为空：ready=0x{sec['ready']:02X}（bit2 = 0）")
     s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "⑧ 去 TRANSPORT 按 PLAY")
+    s.expect(r"UI page=live \(21\)", "⑧ 去 LIVE 按 PLAY")
     s.cmd("TAP %d %d" % LIVE_PLAY)
     s.expect(r"-> LIVE play value=1", "⑧ TAP PLAY（缺 scene 的 SONG）")
     time.sleep(1.0)  # 渲染循环消费 transport_req；拒绝路径不得进入播放
@@ -7201,12 +7214,12 @@ def run_song(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑩ 单次 SONG↔PLAY 的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # SEQ（SEQUENCER+TRANSPORT）两页建满 → SONG → 回 PLAY，×10（泄漏用例）。测量点在**每组都销毁后的
-    # PLAY 稳态**（与 ⑧ 的 R34 泄漏口径一致：跨组往返的净变化，排除 TRANSPORT 重建
+    # SEQ（SEQUENCER+LIVE）两页建满 → SONG → 回 SEQ，×10（泄漏用例）。测量点在**每组都销毁后的
+    # SEQ 稳态**（与 ⑧ 的 R34 泄漏口径一致：跨组往返的净变化，排除 LIVE 重建
     # 的 TLSF 碎片涨落——SEQ 两页建满时的 pool_free 本身有 ±200B 的分配序噪声）。
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑩ SEQ↔SONG 起点 PLAY")
-    # 预热一轮：首次把 SONG/SEQ/TRANSPORT 三页的**新状态串**（STOP FIRST / RECORDING /
+    # 预热一轮：首次把 SONG/SEQ/LIVE 三页的**新状态串**（STOP FIRST / RECORDING /
     # CHAIN …）交给 LVGL 会做一次性文本/字形缓存（实测 ~400B，之后逐轮稳定）；它不是
     # 逐次泄漏，不计入 10 轮判据。10 个测量轮仍从同一 PLAY 稳态出发。
     s.cmd("UI seq")
@@ -7239,7 +7252,7 @@ def run_song(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑩ 单次 SEQ↔SONG 的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # 最坏有序对仍应是 SEQ→PRESETS；FILE 全建 → 首建 TRANSPORT（SEQ 组次重的页）的过渡峰值必须 ≥4KB
+    # 最坏有序对仍应是 SEQ→PRESETS；FILE 全建 → 首建 LIVE（SEQ 组的 LIVE 子签）的过渡峰值必须 ≥4KB
     s.cmd("UI TAB FILE")
     s.expect(r"UI TAB FILE page=", "⑩ UI TAB FILE")
     s.cmd("UI SUB 0")
@@ -7250,18 +7263,18 @@ def run_song(s: Session) -> None:
     (s.ok if mem["groups"]["FILE"]["built"] == 2 else s.fail)(
         f"⑩ FILE 两页全建 built={mem['groups']['FILE']['built']}")
     s.cmd("UI live", timeout=5.0)
-    s.expect(r"UI page=live \(21\)", "⑩ FILE 全建 → 首建 TRANSPORT")
-    m = re.search(r"页面构建 page=TRANSPORT\(3\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
+    s.expect(r"UI page=live \(21\)", "⑩ FILE 全建 → 首建 LIVE")
+    m = re.search(r"页面构建 page=LIVE\(21\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
     if m is None:
-        s.fail("⑩ 过渡构建日志缺少 TRANSPORT 行（池剩余不可测）")
+        s.fail("⑩ 过渡构建日志缺少 LIVE 行（池剩余不可测）")
     else:
         delta, est, free_after = (int(g) for g in m.groups())
         (s.ok if free_after >= 4096 else s.fail)(
-            f"⑩ FILE→TRANSPORT 过渡峰值 pool_free={free_after}B ≥4,096"
-            f"（TRANSPORT delta={delta} 预算={est}）")
-        s.ser.note(f"⑩ FILE→TRANSPORT 过渡实测：TRANSPORT delta={delta}B、构建后 pool_free={free_after}B"
-                   f"（账面 {UI_BASE_BYTES} + 20,992 + 9,216 + 4,096 = "
-                   f"{UI_BASE_BYTES + 20992 + 9216 + 4096}B）")
+            f"⑩ FILE→LIVE 过渡峰值 pool_free={free_after}B ≥4,096"
+            f"（LIVE delta={delta} 预算={est}）")
+        s.ser.note(f"⑩ FILE→LIVE 过渡实测：LIVE delta={delta}B、构建后 pool_free={free_after}B"
+                   f"（账面 {UI_BASE_BYTES} + 20,992 + 1,024 + 4,096 = "
+                   f"{UI_BASE_BYTES + 20992 + 1024 + 4096}B）")
 
     # ---------- ⑩b 九组页签与子签截图（EDIT / SEQ 两组） ----------
     # 9 个组签（104px）+ 当前组子签（176px、5 槽复用）——页签单对象化后的视觉归档。
@@ -7305,7 +7318,7 @@ def run_song(s: Session) -> None:
 
 
 # ---- sequence 场景（P4-C Task 12）：步/锁/工具 → 录音 → sections → chain → SONG ---
-# 这是第八条设备场景，把 P4-C 的公共 API 与页面 UI（SEQ/TRANSPORT/SONG）串成一条
+# 这是第八条设备场景，把 P4-C 的公共 API 与页面 UI（SEQ/LIVE/SONG）串成一条
 # 端到端矩阵。段与段之间显式归一（AUTO / 走带 / 选中轨 / 步窗 / 诊断槽 D / 工程槽
 # A–C / 四条轨的图案与 LEN / BPM / 歌曲顺序），因此可重复运行。
 #
@@ -8054,7 +8067,7 @@ def _run_sequence_body(s: Session) -> None:
     (s.ok if l0 == SEQ_LEVEL_A and l1 == SEQ_LEVEL_A else s.fail)(
         f"⑤ SONG 播放中应用 section A：轨 0/1 level={l0}/{l1}（期望 {SEQ_LEVEL_A}/{SEQ_LEVEL_A}）")
     s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "⑤ 回 TRANSPORT 等自然结束")
+    s.expect(r"UI page=live \(21\)", "⑤ 回 LIVE 等自然结束")
     if seq_wait_playing(s, 0, 18.0):
         s.ok("⑤ A2+B3 自然结束：playing=0")
     else:
@@ -8099,7 +8112,7 @@ def _run_sequence_body(s: Session) -> None:
     s.probe_region(img, "⑤ 条目行文本（16 项）", (24, 72 + 300, 1240, 72 + 440),
                    C_TEXT_DIM, 14, 40)
     s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "⑤ 回 TRANSPORT")
+    s.expect(r"UI page=live \(21\)", "⑤ 回 LIVE")
     time.sleep(0.2)
     seq_stop(s, "⑤ loop=1 中途 STOP")
     h_stop = live_hash(s)
@@ -8405,7 +8418,7 @@ def run_sequence(s: Session) -> None:
 #
 # 覆盖 spec §5「设备」段：采样上传/擦除/BEGIN 中断/CRC 负例/走带拒绝、DSYN 编辑 → STORE →
 # 硬复位 → SELFTEST 后仍逐字节一致、FM6P 编辑/ALG 清宏/锁定拒绝/银行往返与复位保持、
-# 三页截屏与像素抽检、SYNTH 组 Σ/delta、SYNTH 全建 → TRANSPORT 首建 ≥4KB、跨组往返 ≤128B。
+# 三页截屏与像素抽检、SYNTH 组 Σ/delta、SYNTH 全建 → LIVE 首建 ≥4KB、跨组往返 ≤128B。
 #
 # 采样上传复用 scripts/sample_upload.py 的编码器与切块器（与上游 web 编辑器逐字节同一
 # 实现）：本文件只把每行经 Session.cmd 发给 `SMP` console（同一串口会话，不重开端口）。
@@ -8571,7 +8584,7 @@ def run_synth(s: Session) -> None:
        SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 槽行/DSYN 字段页/FM6P 锁定 `--`）、
        `UI MEM` SYNTH Σ 20,480 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
-    ⑤ 池：SYNTH 三页全建 → TRANSPORT 首建 `pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
+    ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
     ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
        随后恢复入口轨 0/1 的引擎/预置与参数向量，最后恢复入口选轨。
 
@@ -9071,8 +9084,8 @@ def run_synth(s: Session) -> None:
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"④ UI MEM SYNTH build_ms={gs['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
-    # ---------- ⑤ 池：SYNTH 全建 → SEQ 组次重的 TRANSPORT 首建（旧 STEP 页 5D-1b 退役）；跨组往返 ----------
-    s.ser.note("⑤ 池：SYNTH 三页全建 → TRANSPORT 首建 ≥4KB；SYNTH/PLAY/SONG/FILE 往返 ≤128B")
+    # ---------- ⑤ 池：SYNTH 全建 → SEQ 组的 LIVE 首建（TRANSPORT 页 5D-2 退役）；跨组往返 ----------
+    s.ser.note("⑤ 池：SYNTH 三页全建 → LIVE 首建 ≥4KB；SYNTH/PLAY/SONG/FILE 往返 ≤128B")
     s.cmd("UI live")
     s.expect(r"UI page=live \(21\)", "⑤ SYNTH → LIVE（跨组销毁 SYNTH）")
     free_step = nav_pool_free(s)
@@ -9728,7 +9741,7 @@ def run_sys(s: Session) -> None:
     sys_key(s, 0x4A)  # ←：回 3
     settings_expect(s, {"reso": 3}, "③ 键盘 ENTER/← 往返")
 
-    s.ser.note("③ 走带中平台写：TRANSPORT PLAY + 20 次亮度交替，xrun 增量必须为 0")
+    s.ser.note("③ 走带中平台写：LIVE PLAY + 20 次亮度交替，xrun 增量必须为 0")
     s.cmd("UI live")
     s.cmd("TAP %d %d" % LIVE_PLAY)
     s.expect(r"-> LIVE play value=1", "③ PLAY")
@@ -11077,7 +11090,7 @@ def sound_segments(s: Session, kit0: int) -> None:
         raise InjectError(f"SEQ → SOUND 的构建日志缺失：{s.last.strip()[-200:]!r}")
     inc, budget, free, ms = (int(v) for v in m.groups())
     (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-        f"⑪ 有序对 SEQ（SEQ + TRANSPORT 全建）→ SOUND：构建日志 池剩余={free}B（≥{NAV_POOL_FLOOR}）")
+        f"⑪ 有序对 SEQ（SEQ + LIVE 全建）→ SOUND：构建日志 池剩余={free}B（≥{NAV_POOL_FLOOR}）")
     (s.ok if 0 < inc <= budget == SOUND_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑪ SOUND 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms（期望 0 < 增量 ≤ 8,704、≤100ms）")
     # 12 引擎扫描给 LVGL 文本缓存留下多批新标签；一轮预热不足（首轮实测其后 5 轮才稳），先往返 5 轮。
@@ -11568,15 +11581,16 @@ def fm1_trackmix(s: Session, k: int) -> tuple:
 def _sync_live_parse(text: str) -> dict:
     m = re.search(r"^SYNC LIVE valid=(\d) playing=(\d) play_asked=\d song_mode=(\d) flags=0x([0-9A-Fa-f]+) "
                   r"flags2=0x([0-9A-Fa-f]+) bpm=(-?\d+) section=(\S) asked=\S chain=(\d+)/(\d+) "
-                  r"mutes=0x([0-9A-Fa-f]+) solos=0x([0-9A-Fa-f]+) recs=0x[0-9A-Fa-f]+ sel=(\d).*?stored=0x([0-9A-Fa-f]+)",
+                  r"mutes=0x([0-9A-Fa-f]+) solos=0x([0-9A-Fa-f]+) recs=0x([0-9A-Fa-f]+) sel=(\d).*?stored=0x([0-9A-Fa-f]+)",
                   text, re.MULTILINE)
     if m is None:
         raise InjectError(f"SYNC LIVE 回显异常：{text.strip()[-200:]!r}")
     return {"valid": int(m.group(1)), "playing": int(m.group(2)), "bpm": int(m.group(6)),
-            "section": m.group(7), "mutes": int(m.group(10), 16), "solos": int(m.group(11), 16), "sel": int(m.group(12)),
+            "section": m.group(7), "mutes": int(m.group(10), 16), "solos": int(m.group(11), 16),
+            "recs": int(m.group(12), 16), "sel": int(m.group(13)),
             # 5D-1b Task 5（sync ⑩）：SONG 模式 / REC·SONG REC·undo·redo 位 / chain n,i / 存好的 section 位图
             "song_mode": int(m.group(3)), "flags": int(m.group(4), 16), "flags2": int(m.group(5), 16),
-            "chain": (int(m.group(8)), int(m.group(9))), "stored": int(m.group(13), 16)}
+            "chain": (int(m.group(8)), int(m.group(9))), "stored": int(m.group(14), 16)}
 
 
 def sync_live(s: Session) -> dict:
@@ -12020,7 +12034,8 @@ def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
     """经 companion 执行端把 FM-1 还原到写前捕获并逐项核对（spec §5 硬规则；不用 `FM1 SET`）：引擎/预置经
     Sound 选择器、kit 经 KIT 选择器、参数经 `PARAM RAW`（本地选中轨须为 0）、电平经 Mixer 推子 / `PARAM GLOBAL 25`、
     mute/solo/选中轨经 Mixer / 选轨条；`SYNC LOAD` 后 `fm1_diff` 对捕获逐项比对。幂等；可跨截屏复位重入
-    （Tab5 复位后 LOCAL 先把本地选中轨归 0 再进联动）。链路不可用 ⇒ 还原无法进行：记 FAIL 并高声提示按捕获文件
+    （Tab5 复位后 LOCAL 先把本地选中轨归 0 再进联动）。入口先按 `SYNC LIVE` 停走带、关 REC（场景在 REC 开着 /
+    走带中异常中断时留下的演奏态）。链路不可用 ⇒ 还原无法进行：记 FAIL 并高声提示按捕获文件
     手动还原。返回 True = 已核对无差异。"""
     path = orig["path"].name
     s.ser.note(f"{label}: FM-1 还原开始（捕获 {path}）")
@@ -12039,6 +12054,17 @@ def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
             s.cmd("SYNC MODE companion")
             s.expect(r"^SYNC MODE mode=companion", f"{label}：还原前进入 COMPANION")
         sync_device_select(s, 0)
+        # 场景可能在 REC 开着 / 走带中异常中断：恢复步数据之前先经执行端停走带、关 REC（op 1 / op 4），
+        # 否则 FM-1 留在演奏态，还原写也会与录音赛跑。
+        lv = sync_live(s)
+        if lv["playing"]:
+            seq_apply(s, "STOP", f"{label}：还原前停走带")
+            sync_wait_queue(s, 30.0)
+            if sync_wait(lambda: sync_live(s)["playing"], lambda v: v == 0, 2.0) != 0:
+                s.fail(f"{label}: FM-1 未停下（SYNC LIVE playing=1）——还原写会与走带赛跑")
+        if (lv["flags2"] & 1) or lv["recs"]:
+            seq_apply(s, "RECTOGGLE", f"{label}：还原前关 REC")
+            sync_wait_queue(s, 30.0)
         if "dump" in orig:
             fm1_restore_all_tracks(s, orig, f"{label} 步级")
         want = orig["td"][0]
@@ -13873,7 +13899,7 @@ def run_seq(s: Session) -> None:
         if m is None:
             raise InjectError(f"SEQ→FILE 的构建日志缺失：{s.last.strip()[-200:]!r}")
         (s.ok if int(m.group(3)) >= NAV_POOL_FLOOR else s.fail)(
-            f"① 有序对 SEQ（SEQ+TRANSPORT 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
+            f"① 有序对 SEQ（SEQ+LIVE 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
         # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与单次最大下降都 ≤128B（池历史敏感，DI-71/72 口径）
         for _ in range(2):
             for _ in range(5):
@@ -15505,7 +15531,7 @@ def run_seq(s: Session) -> None:
         # 实体琴键 = 切换该步的音高（不发 NOTE_ON：last_note 不变）；八度键照常生效
         sd_open(s, s10, "step_synth", "⑩a console 打开")
         sd_tap(s, sd_key_xy(64), rf"note step={s10 + 1} note=64 op=add", "⑩a 屏上钢琴 E4 ⇒ 加音（给琴键删）", f"STEP {s10 + 1} E4 ADD")
-        ln0 = last_note(s)  # 上一段在 TRANSPORT 页按过普通演奏键（NOTE_ON 已更新 last_note）：基线在这里重读
+        ln0 = last_note(s)  # 上一段在 LIVE 页按过普通演奏键（NOTE_ON 已更新 last_note）：基线在这里重读
         key(s, 0x42, "down", f"STEP {s10 + 1} C3 ADD", "⑩a 实体琴键 z（C3）⇒ 步 5 加音")
         key(s, 0x42, "up", None, "⑩a 实体琴键 z 松开（空操作）")
         (s.ok if last_note(s) == ln0 else s.fail)(f"⑩a 琴键没有发 NOTE_ON（last_note 仍 {ln0}）")
@@ -15744,11 +15770,13 @@ def run_seq(s: Session) -> None:
             (s.ok if st10b["fail"] - fail10 == 0 and st10b["timed_out"] - to10 == 0 else s.fail)(
                 f"⑩ 全段无新增回执失败 / 超时（results_fail +{st10b['fail'] - fail10}、timed_out +{st10b['timed_out'] - to10}）")
 
-        # ---------- ⑪ pattern 工具并入第二行（5D-2 Task 5；TRANSPORT 的 ROT / LEN ×2÷2 / UNDO / REDO）----------
+        # ---------- ⑪ pattern 工具并入第二行（5D-2 Task 5；原 TRANSPORT 的 ROT / LEN ×2÷2 / UNDO / REDO）----------
         # 两种轨型第二行都有这 5 个按钮（同一 CMD_PATTERN）。COMPANION（FM-1 选中 T0，Now）：清 T0 + 三音种子 ⇒
         # ROT（`FM1 TRACKSTEP` 直读）⇒ ×2 / ÷2（`SYNC LIVE` 的轨 LEN）⇒ UNDO / REDO 往返（步内容 == 写前 / 转后）
-        # ⇒ T0 按捕获还原（⑦ 再核）。LOCAL（合成轨 0）：同一串（真值 `ENG STEP` + `ENG SNAP` len）；鼓轨再点 ROT
-        # （真值 `SEQ DSTEP`）。另截屏两种轨型的第二行 + 像素探针。
+        # ⇒ T0 按捕获还原（⑦ 再核）。与 ⑨ / ⑩b 同一条 fail-closed：写前捕获带 STEPWRITE 写不回的内容
+        # （`fm1_dump_locked`）⇒ SKIP + WARN、不写 T0；T0 LEN 不在 6..32 ⇒ 段内 FAIL、不写。LOCAL（合成轨 0）：
+        # 同一串（真值 `ENG STEP` + `ENG SNAP` len）；鼓轨再点 ROT（真值 `SEQ DSTEP`）。另截屏两种轨型的第二行 +
+        # 像素探针。
         def pattern_tap(tool: int, echo: str, hint: str, label: str) -> None:
             xy = seq_tool_xy(tool)
             seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
@@ -15775,47 +15803,55 @@ def run_seq(s: Session) -> None:
             sync_device_select(s, 0)
         seq_wait_steps(s, 0, "⑪")
         len0 = sync_wait(lambda: device_len(0), lambda v: 6 <= v <= 32, 5.0)
-        (s.ok if 6 <= len0 <= 32 else s.fail)(f"⑪ COMPANION T0 LEN={len0}（×2/÷2 的期望依赖它；要求 6..32）")
-        seq_apply(s, "PATTERN 0 3 0", "⑪ 经执行端清 FM-1 T0（pattern 工具的起点）")
-        for idx, note in ((0, 60), (2, 64), (4, 67)):
-            seq_apply(s, f"STEPWRITE 0 {idx} 1 {note} 0 0 0 0 0 100", f"⑪ T0 步 {idx + 1} 种音符 {note}")
-        sig_pre = sync_wait(lambda: fm1_sig(), lambda t: t[4] == (1, 67) and t[0] == (1, 60), 8.0)
-        (s.ok if sig_pre[0] == (1, 60) and sig_pre[4] == (1, 67) else s.fail)(
-            f"⑪ COMPANION 种子：FM1 TRACKSTEP 步 1/3/5 = {sig_pre[0][1]}/{sig_pre[2][1]}/{sig_pre[4][1]}")
-        last_pre = (fm1_trackstep(s, 0, len0 - 1)["n"], fm1_trackstep(s, 0, len0 - 1)["note"][0])
-        sig_rot = (last_pre,) + sig_pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步
-        pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ COMPANION ROT")
-        got = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
-        (s.ok if got == sig_rot else s.fail)(f"⑪ COMPANION ROT：步内容右移一步 {got}（期望 {sig_rot}）")
-        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ COMPANION UNDO（撤 ROT）")
-        back = sync_wait(lambda: fm1_sig(), lambda t: t == sig_pre, 8.0)
-        (s.ok if back == sig_pre else s.fail)(f"⑪ COMPANION UNDO 往返：步内容 == 写前 {back}")
-        pattern_tap(SEQ_REDO, "SEQ tool redo", "REDONE", "⑪ COMPANION REDO（重做 ROT）")
-        again = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
-        (s.ok if again == sig_rot else s.fail)(f"⑪ COMPANION REDO：步内容 == 转后 {again}")
-        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ COMPANION UNDO（回写前）")
-        (s.ok if sync_wait(lambda: fm1_sig(), lambda t: t == sig_pre, 8.0) == sig_pre else s.fail)(
-            "⑪ COMPANION 收尾：步内容回到写前")
-        pattern_tap(SEQ_LEN_X2, r"SEQ tool lenx2 len=\d+", "LEN SENT", "⑪ COMPANION LEN x2")
-        lx2 = sync_wait(lambda: device_len(0), lambda v: v == len0 * 2, 8.0)
-        (s.ok if lx2 == len0 * 2 else s.fail)(f"⑪ COMPANION LEN x2：SYNC LIVE T0 len={lx2}（期望 {len0 * 2}）")
-        def step_sig(i: int) -> tuple:
-            e = fm1_trackstep(s, 0, i)
-            return (e["n"], e["note"][0], e["time"])
-        copied = sync_wait(lambda: tuple(step_sig(16 + i) for i in range(len0)),
-                           lambda t: t[0] == step_sig(0), 8.0)
-        orig = tuple(step_sig(i) for i in range(len0))
-        (s.ok if copied == orig else s.fail)(
-            f"⑪ COMPANION LEN x2：FM1 TRACKSTEP 步 17..{16 + len0} == 步 1..{len0}（复制语义）"
-            + ("" if copied == orig else f"：{copied} ≠ {orig}"))
-        pattern_tap(SEQ_LEN_D2, r"SEQ tool lend2 len=\d+", "LEN SENT", "⑪ COMPANION LEN ÷2")
-        ld2 = sync_wait(lambda: device_len(0), lambda v: v == len0, 8.0)
-        (s.ok if ld2 == len0 else s.fail)(f"⑪ COMPANION LEN ÷2：SYNC LIVE T0 len={ld2}（期望 {len0}）")
-        bad = fm1_restore_synth(s, 0, cap["dump"][0], "⑪")
-        (s.ok if not bad else s.fail)("⑪ COMPANION T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
-        bad = fm1_restore_extras(s, 0, cap["dump"][0], "⑪")
-        (s.ok if not bad else s.fail)("⑪ COMPANION T0 micro / fill / 锁 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
-        st["t0"] = True  # ⑦ 收口再逐项核对
+        t0_locked = fm1_dump_locked(cap["dump"][0])
+        if t0_locked:
+            ex = fm1_dump_extras(cap["dump"][0])
+            s.warn(f"⑪ COMPANION 段 SKIP：FM-1 T0 的写前捕获里有 STEPWRITE 写不回的内容（不可写标志 "
+                   f"{[x['idx'] + 1 for x in cap['dump'][0]['steps'] if x['flags'] & ~3] or '无'}；micro {ex[0]} / "
+                   f"fill {ex[1]} / 锁 {ex[2]} 条）——fail-closed：本轮不写 T0")
+        elif not 6 <= len0 <= 32:
+            s.fail(f"⑪ COMPANION T0 LEN={len0}（×2/÷2 的期望依赖它；要求 6..32）")
+        else:
+            st["t0"] = True  # ⑦ 收口按捕获还原 T0（本段改它的步与 LEN）
+            seq_apply(s, "PATTERN 0 3 0", "⑪ 经执行端清 FM-1 T0（pattern 工具的起点）")
+            for idx, note in ((0, 60), (2, 64), (4, 67)):
+                seq_apply(s, f"STEPWRITE 0 {idx} 1 {note} 0 0 0 0 0 100", f"⑪ T0 步 {idx + 1} 种音符 {note}")
+            sig_pre = sync_wait(lambda: fm1_sig(), lambda t: t[4] == (1, 67) and t[0] == (1, 60), 8.0)
+            (s.ok if sig_pre[0] == (1, 60) and sig_pre[4] == (1, 67) else s.fail)(
+                f"⑪ COMPANION 种子：FM1 TRACKSTEP 步 1/3/5 = {sig_pre[0][1]}/{sig_pre[2][1]}/{sig_pre[4][1]}")
+            last_pre = (fm1_trackstep(s, 0, len0 - 1)["n"], fm1_trackstep(s, 0, len0 - 1)["note"][0])
+            sig_rot = (last_pre,) + sig_pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步
+            pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ COMPANION ROT")
+            got = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
+            (s.ok if got == sig_rot else s.fail)(f"⑪ COMPANION ROT：步内容右移一步 {got}（期望 {sig_rot}）")
+            pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ COMPANION UNDO（撤 ROT）")
+            back = sync_wait(lambda: fm1_sig(), lambda t: t == sig_pre, 8.0)
+            (s.ok if back == sig_pre else s.fail)(f"⑪ COMPANION UNDO 往返：步内容 == 写前 {back}")
+            pattern_tap(SEQ_REDO, "SEQ tool redo", "REDONE", "⑪ COMPANION REDO（重做 ROT）")
+            again = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
+            (s.ok if again == sig_rot else s.fail)(f"⑪ COMPANION REDO：步内容 == 转后 {again}")
+            pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ COMPANION UNDO（回写前）")
+            (s.ok if sync_wait(lambda: fm1_sig(), lambda t: t == sig_pre, 8.0) == sig_pre else s.fail)(
+                "⑪ COMPANION 收尾：步内容回到写前")
+            pattern_tap(SEQ_LEN_X2, r"SEQ tool lenx2 len=\d+", "LEN SENT", "⑪ COMPANION LEN x2")
+            lx2 = sync_wait(lambda: device_len(0), lambda v: v == len0 * 2, 8.0)
+            (s.ok if lx2 == len0 * 2 else s.fail)(f"⑪ COMPANION LEN x2：SYNC LIVE T0 len={lx2}（期望 {len0 * 2}）")
+            def step_sig(i: int) -> tuple:
+                e = fm1_trackstep(s, 0, i)
+                return (e["n"], e["note"][0], e["time"])
+            copied = sync_wait(lambda: tuple(step_sig(16 + i) for i in range(len0)),
+                               lambda t: t[0] == step_sig(0), 8.0)
+            orig = tuple(step_sig(i) for i in range(len0))
+            (s.ok if copied == orig else s.fail)(
+                f"⑪ COMPANION LEN x2：FM1 TRACKSTEP 步 17..{16 + len0} == 步 1..{len0}（复制语义）"
+                + ("" if copied == orig else f"：{copied} ≠ {orig}"))
+            pattern_tap(SEQ_LEN_D2, r"SEQ tool lend2 len=\d+", "LEN SENT", "⑪ COMPANION LEN ÷2")
+            ld2 = sync_wait(lambda: device_len(0), lambda v: v == len0, 8.0)
+            (s.ok if ld2 == len0 else s.fail)(f"⑪ COMPANION LEN ÷2：SYNC LIVE T0 len={ld2}（期望 {len0}）")
+            bad = fm1_restore_synth(s, 0, cap["dump"][0], "⑪")
+            (s.ok if not bad else s.fail)("⑪ COMPANION T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+            bad = fm1_restore_extras(s, 0, cap["dump"][0], "⑪")
+            (s.ok if not bad else s.fail)("⑪ COMPANION T0 micro / fill / 锁 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
 
         # --- LOCAL：合成轨 0 ---
         s.cmd("SYNC MODE")
