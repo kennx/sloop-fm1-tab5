@@ -14689,6 +14689,8 @@ def run_seq(s: Session) -> None:
         time.sleep(UI_TICK_S * 3)
         tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧h-5b 新轨加删前关 SEL")
         R1 = ui_roll(s)
+        ui_scroll(s, 0, R1["sy"], "⑧h-5b 种子触发 FIT 横滚，点按前滚回步 1")
+        R1 = ui_roll(s)
         xy1 = roll_cell_xy(R1, 0, 60)
         roll_tap_echo(s, xy1, 1, 60, "add", 0, 0, "⑧h-5b 新轨点空格正常加音", hint="STEP 1 C4 ADD")
         roll_expect_step(s, 1, 0, 1, 60, 0, "⑧h-5b 新轨加音落在轨 1")
