@@ -93,7 +93,7 @@ sloop_ui（**运行时色表与 ZOOM 大读数**（P4-E Task 5，spec D3/D8）�
 `、行末没有多余空格——按前缀取行、`$` 写 `\r?$`。
 
 
-**5D-2 Task 2 Live 读口**：`view.h/view.c` 增窄读 `sloop_ui_live_cpu/master/throws/recs/punch/meter(track)`（COMPANION = `fm1_state` 的 `live` 块：CPU %、master 0=旋钮/否则电平+1、EDP_LIVE_THR_* 位、REC 轨掩码、punch 效果+1、每轨电平 8 log2|peak|；LOCAL 读状态层的 live 投影——见本节末「5D-2 Task 3 LOCAL 侧」）。与既有窄读同形状：view 互斥 → `snap_usable()`，轨道越界回 0。`punch` 统一成 0 = 无、1..27 = 效果 + 1（`sloop_ui_live_punch_code`，快照的 −1 映射成 0）；**`CMD_DRUM_TUNE` / `CMD_DRUM_DECAY` 的命令字段携带的是线上编码值**（`TUNE+8` 0..15 / `DECAY+4` 0..7），页面用解码值（`snap.live.drum_tune/drum_decay` 或 `sloop_ui_live_*` 读口）与常量换算，不把命令的 `v` 当解码值用。
+**5D-2 Task 2 Live 读口**：`view.h/view.c` 增窄读 `sloop_ui_live_cpu/master/throws/recs/punch/meter(track)`（COMPANION = `fm1_state` 的 `live` 块：CPU %、master 0=旋钮/否则电平+1、EDP_LIVE_THR_* 位、REC 轨掩码、punch（解码后的效果号，−1 = 无）、每轨电平 8 log2|peak|；LOCAL 读状态层的 live 投影——见本节末「5D-2 Task 3 LOCAL 侧」）。与既有窄读同形状：view 互斥 → `snap_usable()`，轨道越界回 0。`punch` **三层编码**：线上（协议）效果 + 1、0 = 无；解码后的快照字段（`edp_live_t` / `sloop_live_t`，`ENG LIVE` / `SYNC LIVE` 打印）−1 = 无、0..26 = 效果号；页接口 `sloop_ui_live_punch()` 统一成 0 = 无、1..27 = 效果 + 1（`sloop_ui_live_punch_code` 把快照的 −1 映射成 0）；**`CMD_DRUM_TUNE` / `CMD_DRUM_DECAY` 的命令字段携带的是线上编码值**（`TUNE+8` 0..15 / `DECAY+4` 0..7），页面用解码值（`snap.live.drum_tune/drum_decay` 或 `sloop_ui_live_*` 读口）与常量换算，不把命令的 `v` 当解码值用。
 
 **5D-2 Task 3 LOCAL 侧**：`sloop_ui_live_master/throws/recs/punch/meter()` 的 LOCAL 分支改读 `state_read_live()`（状态层的每拍投影，不取引擎锁）；`sloop_ui_live_cpu()` 的 LOCAL 分支仍是 0 并标注 N/A（本地无音频负载计量，DI-110）。COMPANION 分支不变。
 
