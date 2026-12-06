@@ -450,8 +450,11 @@ static live_hit_t live_hit(int32_t x, int32_t y)
                         if (row == 0) {
                             h.kind = LIVE_HIT_STU;
                         } else if (row >= 1 && row <= 4) {
-                            h.kind = LIVE_HIT_SEND;
-                            h.id = send_id(track, (uint8_t)row);
+                            const uint8_t id = send_id(track, (uint8_t)row);
+                            if (id != 0xFFu) { /* 鼓轨的 DST / CHO 空位：miss（不发明控件） */
+                                h.kind = LIVE_HIT_SEND;
+                                h.id = id;
+                            }
                         } else {
                             h.kind = row == 5 ? LIVE_HIT_MUTE : LIVE_HIT_SOLO;
                         }
@@ -539,11 +542,14 @@ static void live_tap_action(const live_hit_t *h, sloop_tap_result_t *out)
         out->a = SLOOP_LIVE_CTL_BPM;
         out->v = (int16_t)live_tap_tempo();
         break;
-    case LIVE_HIT_MST:
+    case LIVE_HIT_MST: {
         out->a = SLOOP_LIVE_CTL_MST;
-        live_result(live_cmd(CMD_MASTER, 127, 0, 0));
-        out->v = live_master_now(); /* 0 = 已交还旋钮 */
+        const bool applied = live_cmd(CMD_MASTER, 127, 0, 0);
+        live_result(applied);
+        /* 127 成功即交还旋钮（master = 0）；被拒时回读现状，不假装成功 */
+        out->v = applied ? 0 : live_master_now();
         break;
+    }
     case LIVE_HIT_SLIDER: {
         out->a = SLOOP_LIVE_CTL_MASTER;
         out->v = h->track; /* 命中阶段把坐标折成 0..126 */
@@ -958,8 +964,10 @@ void page_live_update(const app_state_t *st)
 
 void page_live_forget(void)
 {
-    page_live_release_all(); /* 页面销毁前补齐 up（离页 / 组作用域切换 / 构建失败重试） */
+    /* 调用方（ui.c 的 destroy_group_pages / 构建失败回收）已先 lv_obj_delete 本页对象：先清指针再补 up，
+     * 否则 release_all 会对已释放对象调 lv_obj_invalidate（实测 Load access fault）。 */
     s_obj = NULL;
+    page_live_release_all(); /* 页面销毁前补齐 up（离页 / 组作用域切换 / 构建失败重试） */
     s_key_valid = false;
     s_pressed = LIVE_HIT_NONE;
     s_press_kind = LIVE_HIT_NONE;
