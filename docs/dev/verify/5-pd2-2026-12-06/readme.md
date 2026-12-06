@@ -99,11 +99,26 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 反方向（COMPANION 按住 STU → 切 LOCAL）：按住中 `FM1 TRACKDUMP 0` 的 `P46=16`，切换后 `P46=1`（设备侧还原；
 `SYNC STATS` 只含按住/还原的 6 条请求，切换本身不产生新请求）。
 
-**被拒还原不跨执行端（Important 2）**：`page_live_release_all` 在写回前比较 `h.companion` 与当前
-执行端，不同就只丢弃。设备复现（与评审给的 COMPANION→LOCAL 方向镜像，因为无法无人值守拔掉 FM-1）：
-`ENG FREEZE ON` → LOCAL 按住 STU（写被冻结拒绝、按住保留）→ `SYNC MODE companion`（还原仍被拒，
-记录保留）→ `ENG FREEZE OFF` → `UI UP` ⇒ `SYNC STATS enqueued/acked` 仍 0→0、`FM1 TRACKDUMP 0`
-的 `P46/P48/P45` 不变（1/127/0）、切回 LOCAL 后 `PARAM 46/48/45` = 1/127/0。
+**被拒还原不跨执行端（Important 2，可区分复现）**：`page_live_release_all` 在写回前比较
+`h.companion` 与当前执行端，不同就只丢弃。设备复现用「队列占满」让还原在切换时被拒，再把
+「按住 + 切 LOCAL + 松手」压进**同一个 `cmd_batch`**（4 行，行间无主机延迟，远小于 30ms tick）：
+
+1. 在 COMPANION 把 FM-1 的 P46 种子成 `7`（`PARAM 46 7` → `PARAM track=0 id=46 value=7 applied=1 … mode=companion`，
+   `FM1 TRACKDUMP 0` 的 `P46=7`）；
+2. `SYNC HOLD on` 后以 10 行/批灌满队列（交替 BPM/SWING，值都是现值，即使漏发也无害）：
+   `SYNC ENQUE … queue=…` 递增到 `queue=16384/16384`，之后回 `SYNC ENQUE ERR full`；
+3. ×5 批：`SYNC MODE companion` / `UI DOWN 84 224`（持有 STU 读存 = FM-1 的 7/…；3 条写被队满拒绝）/
+   `SYNC MODE local`（`SYNC MODE mode=local … queue=16384`，还原 3 条被队满拒绝、按住保留）/
+   `UI UP`（`UI UP ok`——上一轮的 `no_press` 不再出现）；
+4. 每批后读本地 `PARAM 46/48/45` = **1/127/0**（不是 7）：无守卫时这里会变成 FM-1 侧捕获的 7/…
+   （本地 STU 值 1/127/0 在冻结/队满路径上从未被改写，所以「不变」有区分力）；
+5. `SYNC STATS` 在灌满后与 5 批之后**逐字相同**（`enqueued=18436 … queue=16384/16384`），
+   `sent/acked` 未变（27/27）——序列本身没有新增请求；
+6. 收口：`SYNC FLUSH` → `queue=0`，`PARAM 46/48/45` 写回 FM-1 原值（`P46=1`），本地仍 1/127/0。
+
+若注入恰好落在 tick 空隙（按住先被丢弃），该批同样读 1/127/0；5 批都要落在空隙里才会假绿
+（单批空隙是亚毫秒级），且 `SYNC MODE … queue=16384` 证明还原确实被拒。原始回显见
+`live-transcript.log` 本轮追加段（含 36 条 `SYNC ENQUE ERR full` 与 5 段 `UI UP ok`）。
 
 ## 已知差异 / 未验证
 
