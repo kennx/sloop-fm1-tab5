@@ -1,0 +1,548 @@
+SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI live
+UI page=live (21)
+sloop>  UI MEM
+UI MEM pool_used=12944 pool_free=50004 pool_total=62948 registered=15 built=1 failed=0 sum_est=104448 reserve=-41500 group=SEQ lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=5
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=1 sum_est=11776 sum_delta=432 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=built est=1024 delta=432 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI mixer
+I (30985) sloop_ui: 页面构建 page=MIXER(1) 池增量=7408B 预算=10240B 池剩余=42596B 耗时=11ms
+Guru Meditation Error: Core  0 panic'ed (Load access fault). Exception was unhandled.
+
+Core  0 register dump:
+MEPC    : 0x4009aa18  RA      : 0x4009aa2e  SP      : 0x4ff2bcc0  GP      : 0x4ff17980  
+TP      : 0x4ff2c580  T0      : 0x4fc0a9f8  T1      : 0x4ff2b13c  T2      : 0xffffffff  
+S0/FP   : 0x00000039  S1      : 0x00000002  A0      : 0x00000039  A1      : 0x00000000  
+A2      : 0x00000000  A3      : 0x00010003  A4      : 0x00000007  A5      : 0x4ff45ba0  
+A6      : 0x00000006  A7      : 0x0000000a  S2      : 0x00000005  S3      : 0x00000001  
+S4      : 0x00000000  S5      : 0x00000001  S6      : 0x00000005  S7      : 0x00007340  
+S8      : 0x00000000  S9      : 0x00000000  S10     : 0x00000000  S11     : 0x00000000  
+T3      : 0x00000000  T4      : 0x00007097  T5      : 0x4ff3f3f0  T6      : 0x4ff3f184  
+MSTATUS : 0x00011880  MTVEC   : 0x4ff00003  MCAUSE  : 0x00000005  MTVAL   : 0x0000003d  
+MHARTID : 0x00000000  
+
+Stack memory:
+4ff2bcc0: 0x00000005 0x00000001 0x4ff43a74 0x4009aa50 0x00000000 0x4ff2bce4 0x4ff43a74 0x40096170
+4ff2bce0: 0x00000000 0x4ff41cac 0x4ff431e8 0x00000033 0x00000000 0x00000000 0x00000015 0x400471ec
+4ff2bd00: 0x00000000 0x00010003 0x0000007f 0x40090000 0x00000420 0x0000f5e4 0x00000015 0x400478de
+4ff2bd20: 0x00000005 0x00000002 0x00000015 0x40021cc8 0xfffffff9 0x00000001 0x4ff45ba8 0x00000001
+4ff2bd40: 0x00000001 0x00000001 0x00000016 0x4002326a 0x00000000 0x00000064 0x4ff9d8f4 0x4ff0b7ee
+4ff2bd60: 0x00000000 0x00000000 0xffffffff 0x00000000 0x00000000 0x00000000 0xffffffff 0x00000001
+4ff2bd80: 0xfffffff9 0x483b0a88 0x00000001 0x40023b54 0x00000054 0x483b0a88 0x00000002 0x40018764
+4ff2bda0: 0xffffffff 0x00000003 0xfa000000 0x80c00000 0x4ff2bdbc 0x00000000 0x00000000 0x4013b834
+4ff2bdc0: 0x00000000 0x4ff2be5f 0x00000001 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0x401425ac
+4ff2bde0: 0x00000000 0x0000a508 0x00000002 0x4015c360 0xa5a5a503 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff2be00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff2be20: 0xffffffff 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+4ff2be40: 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0x00000000 0x4ff09bd2 0x4ff2bed0 0x30f17980
+4ff2be60: 0xffffffff 0x4ff0edf0 0x4ff2bee0 0x4ff17980 0x00000000 0x4ff0b1d4 0x4ff2bef0 0x4ff17980
+4ff2be80: 0x00000000 0x4fc0a9a6 0x4000aa6a 0x00000009 0x00000000 0x4ff9e5cc 0x1f000000 0x00000000
+4ff2bea0: 0x7f000000 0x00000000 0x00000000 0x1f000000 0x4013e3f2 0x4ff17a90 0x00000000 0x00000000
+4ff2bec0: 0x00000000 0x00000000 0x4ff9e7a4 0x4ff0f2c0 0x4013e3f2 0x00000000 0x4ff28254 0x4ff0ac42
+4ff2bee0: 0x40135fdc 0x4ff282a0 0x4ff28254 0x4ff0b1d4 0x00000001 0x75746572 0x4ff2bf5f 0x00000000
+4ff2bf00: 0x00000000 0x4ff17a90 0x4ff50000 0x00000000 0x00000000 0x00000001 0x4ff281d0 0x00000000
+4ff2bf20: 0x00000032 0x4ff9e7a4 0x4ff28254 0x4ff0b358 0x40009cf4 0x00000004 0x4ff17a98 0x4ff01564
+4ff2bf40: 0x00000032 0x0000000a 0x00000031 0x40009f80 0x00000002 0x0000000a 0x00000032 0x4ff0162a
+4ff2bf60: 0x6e6f6e20 0x72657a2d 0x7265206f 0x40009d72 0x7f000000 0x4ff2c180 0x4ff2c194 0x4ff9e800
+4ff2bf80: 0x00000032 0x4ff281d0 0x4ff23744 0x4ff0b310 0x00000000 0x4013e3f4 0x00000000 0x00000000
+4ff2bfa0: 0x00000000 0x00000000 0x4ff9e7a4 0x4ff0f2c0 0x00000000 0x00000000 0x4ff23744 0x4ff0ac42
+4ff2bfc0: 0x00000000 0x4ff23790 0x4ff23744 0x4ff0b1d4 0x00000032 0x4ff9e800 0x4ff235ac 0x00000000
+4ff2bfe0: 0x00000001 0x00000000 0x4ff235ac 0x4fc0aa06 0x00000002 0x00000000 0x00000005 0x00000000
+4ff2c000: 0x00000000 0x4ff9e7a4 0x4ff23744 0x4ff0b358 0x0000004d 0x00000004 0x4ff2c05c 0x4ff01564
+4ff2c020: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff2c040: 0x00000000 0x00000000 0x482b66c4 0x482b66c4 0x483b0a88 0x00000002 0x4013ad64 0x4011bdfa
+4ff2c060: 0x00000000 0x00010002 0x00000002 0x4ff2c084 0x00000000 0x4ff235ac 0x00000000 0x40019b54
+4ff2c080: 0x4ff52000 0xffffffff 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ff2c0a0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x4ff9e7a4 0x4ff0f2c0
+
+
+
+ELF file SHA256: b2357d134
+
+Rebooting...
+ESP-ROM:esp32p4-eco2-20240710
+Build:Jul 10 2024
+rst:0xc (SW_CPU_RESET),boot:0x20c (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff03b90
+Core1 Saved PC:0x4ff03cd8
+SPI mode:DIO, clock div:1
+load:0x4ff33ce0,len:0x1664
+load:0x4ff29ed0,len:0xe24
+load:0x4ff2cbd0,len:0x3548
+entry 0x4ff29eda
+I (20) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (20) boot: compile time Dec  3 2026 21:48:13
+I (21) boot: Multicore bootloader
+I (22) boot: chip revision: v1.3
+I (22) boot: efuse block revision: v0.3
+I (22) boot.esp32p4: SPI Speed      : 80MHz
+I (22) boot.esp32p4: SPI Mode       : DIO
+I (23) boot.esp32p4: SPI Flash Size : 16MB
+I (23) boot: Enabling RNG early entropy source...
+I (23) boot: Partition Table:
+I (24) boot: ## Label            Usage          Type ST Offset   Length
+I (24) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (25) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (25) boot:  2 factory          factory app      00 00 00010000 00800000
+I (26) boot:  3 sloopstore       Unknown data     01 99 00810000 00068000
+I (26) boot:  4 storage          Unknown data     01 81 00878000 00788000
+I (27) boot: End of partition table
+I (28) esp_image: segment 0: paddr=00010020 vaddr=40130020 size=9b590h (636304) map
+I (118) esp_image: segment 1: paddr=000ab5b8 vaddr=30100000 size=0007ch (   124) load
+I (119) esp_image: segment 2: paddr=000ab63c vaddr=4ff00000 size=049dch ( 18908) load
+I (123) esp_image: segment 3: paddr=000b0020 vaddr=40000020 size=12e2d0h (1237712) map
+I (297) esp_image: segment 4: paddr=001de2f8 vaddr=4ff049dc size=12740h ( 75584) load
+I (310) esp_image: segment 5: paddr=001f0a40 vaddr=4ff17180 size=04938h ( 18744) load
+I (315) esp_image: segment 6: paddr=001f5380 vaddr=50108080 size=00020h (    32) load
+I (321) boot: Loaded app from partition at offset 0x10000
+I (321) boot: Disabling RNG early entropy source...
+I (327) hex_psram: vendor id    : 0x0d (AP)
+I (327) hex_psram: Latency      : 0x01 (Fixed)
+I (327) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (328) hex_psram: dev id       : 0x03 (generation 4)
+I (328) hex_psram: density      : 0x07 (256 Mbit)
+I (328) hex_psram: good-die     : 0x06 (Pass)
+I (329) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (329) hex_psram: BurstType    : 0x00 ( Wrap)
+I (329) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (329) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (330) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (330) hex_psram: DriveStrength: 0x00 (1/1)
+I (330) MSPI Timing: Enter psram timing tuning
+I (504) esp_psram: Found 32MB PSRAM device
+I (504) esp_psram: Speed: 200MHz
+I (505) hex_psram: psram CS IO is dedicated
+I (505) cpu_start: Multicore app
+I (1455) esp_psram: SPI SRAM memory test OK
+I (1478) cpu_start: Pro cpu start user code
+I (1478) cpu_start: cpu freq: 360000000 Hz
+I (1478) app_init: Application information:
+I (1478) app_init: Project name:     sloop_fm1_tab5
+I (1478) app_init: App version:      3af6899
+I (1478) app_init: Compile time:     Dec  6 2026 21:19:49
+I (1479) app_init: ELF file SHA256:  b2357d134...
+I (1479) app_init: ESP-IDF:          v5.5.5
+I (1479) efuse_init: Min chip rev:     v1.0
+I (1479) efuse_init: Max chip rev:     v1.99 
+I (1479) efuse_init: Chip rev:         v1.3
+I (1480) heap_init: Initializing. RAM available for dynamic allocation:
+I (1480) heap_init: At 4FF22F90 len 00018030 (96 KiB): RETENT_RAM
+I (1480) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1481) heap_init: At 4FF9CDE0 len 00003220 (12 KiB): RAM
+I (1481) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1481) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1482) esp_psram: Adding pool of 31923K of PSRAM memory to heap allocator
+I (1483) spi_flash: detected chip: generic
+I (1483) spi_flash: flash io: dio
+I (1483) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1484) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1485) main_task: Started on CPU0
+I (1485) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1485) main_task: Calling app_main()
+I (1485) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1485) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1485) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1505) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1505) LVGL: Starting LVGL task
+I (1505) M5Stack Tab5: MIPI DSI PHY Powered on
+I (2015) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (2015) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (2015) st7123: version: 1.0.2
+I (3035) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3035) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3035) ST7123: Touch panel create success, version: 1.0.2
+I (3035) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3185) M5Stack Tab5: Setting LCD backlight: 100%
+I (3185) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3185) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5nSYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI live
+I (8454) sloop_ui: 页面构建 page=LIVE(21) 池增量=436B 预算=1024B 池剩余=47856B 耗时=1ms
+I (8454) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  UI MEM
+UI MEM pool_used=12836 pool_free=50192 pool_total=63028 registered=15 built=1 failed=0 sum_est=104448 reserve=-41420 group=SEQ lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=5
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=1 sum_est=11776 sum_delta=436 build_ms=5
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=built est=1024 delta=436 build_ms=1
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI mixer
+I (9274) sloop_ui: 页面构建 page=MIXER(1) 池增量=7560B 预算=10240B 池剩余=42632B 耗时=11ms
+I (9284) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  TAP 100 130
+TAP 100,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  UI live
+I (9674) sloop_ui: 页面构建 page=LIVE(21) 池增量=424B 预算=1024B 池剩余=42920B 耗时=2ms
+I (9674) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  UI DOWN 84 298
+UI DOWN x=84 y=298 ok
+sloop>  PARAM 33
+PARAM track=0 id=33 value=127 min=0 max=127
+sloop>  UI UP
+UI UP ok
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  UI DOWN 84 224
+UI DOWN x=84 y=224 ok
+sloop>  PARAM 46
+PARAM track=0 id=46 value=16 min=1 max=16
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=2 min=0 max=2
+sloop>  UI UP
+UI UP ok
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  UI DOWN 592 224
+UI DOWN x=592 y=224 ok
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=1 fill_arm=0
+sloop>  UI UP
+UI UP ok
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  UI DOWN 592 372
+UI DOWN x=592 y=372 ok
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=1 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI DOWN 728 509
+UI DOWN x=728 y=509 ok
+sloop>  ENG LIVE
+ENG LIVE punch=4 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  TAP 84 594
+TAP 84,594 page=21 -> LIVE mute track=1 value=1
+sloop>  TAP 84 594
+TAP 84,594 page=21 -> LIVE mute track=1 value=0
+sloop>  TAP 84 668
+TAP 84,668 page=21 -> LIVE solo track=1 value=1
+sloop>  TAP 84 668
+TAP 84,668 page=21 -> LIVE solo track=1 value=0
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  TAP 281 106
+TAP 281,106 page=21 -> LIVE bpm value=76
+sloop>  TAP 281 106
+TAP 281,106 page=21 -> LIVE bpm value=82
+sloop>  TAP 558 106
+TAP 558,106 page=21 -> LIVE master value=63
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=64 recs=0x00 meter=0,0,0,0
+sloop>  TAP 415 106
+TAP 415,106 page=21 -> LIVE mst knob
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  TAP 465 298
+TAP miss 465,298 page=21
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 465 372
+TAP miss 465,372 page=21
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 465 594
+TAP 465,594 page=21 -> LIVE mute track=4 value=1
+sloop>  TAP 465 594
+TAP 465,594 page=21 -> LIVE mute track=4 value=0
+sloop>  TAP 592 446
+TAP 592,446 page=21 -> LIVE throw_echo pulse
+sloop>  TAP 728 237
+TAP 728,237 page=21 -> LIVE pad fx=0 label="LOOP 4" pulse
+sloop>  TAP 823 237
+TAP 823,237 page=21 -> LIVE pad fx=1 label="LOOP 8" pulse
+sloop>  TAP 918 237
+TAP 918,237 page=21 -> LIVE pad fx=2 label="LOOP 16" pulse
+sloop>  TAP 728 361
+TAP 728,361 page=21 -> LIVE pad fx=3 label="LOOP 32" pulse
+sloop>  TAP 823 361
+TAP 823,361 page=21 -> LIVE pad fx=24 label="LOOP 8T" pulse
+sloop>  TAP 728 509
+TAP 728,509 page=21 -> LIVE pad fx=4 label="STUTTER" pulse
+sloop>  TAP 823 509
+TAP 823,509 page=21 -> LIVE pad fx=5 label="REVERSE" pulse
+sloop>  TAP 918 509
+TAP 918,509 page=21 -> LIVE pad fx=6 label="STOP" pulse
+sloop>  TAP 728 633
+TAP 728,633 page=21 -> LIVE pad fx=7 label="HALF" pulse
+sloop>  TAP 823 633
+TAP 823,633 page=21 -> LIVE pad fx=19 label="REWIND" pulse
+sloop>  TAP 918 633
+TAP 918,633 page=21 -> LIVE pad fx=23 label="FREEZE" pulse
+sloop>  TAP 1007 225
+TAP 1007,225 page=21 -> LIVE pad fx=8 label="LOW" pulse
+sloop>  TAP 1078 225
+TAP 1078,225 page=21 -> LIVE pad fx=9 label="HIGH" pulse
+sloop>  TAP 1149 225
+TAP 1149,225 page=21 -> LIVE pad fx=10 label="PHONE" pulse
+sloop>  TAP 1220 225
+TAP 1220,225 page=21 -> LIVE pad fx=16 label="KILL LOW" pulse
+sloop>  TAP 1007 325
+TAP 1007,325 page=21 -> LIVE pad fx=17 label="KILL MID" pulse
+sloop>  TAP 1078 325
+TAP 1078,325 page=21 -> LIVE pad fx=18 label="KILL HIGH" pulse
+sloop>  TAP 1007 449
+TAP 1007,449 page=21 -> LIVE pad fx=11 label="CRUSH" pulse
+sloop>  TAP 1078 449
+TAP 1078,449 page=21 -> LIVE pad fx=12 label="ALIAS" pulse
+sloop>  TAP 1149 449
+TAP 1149,449 page=21 -> LIVE pad fx=13 label="GATE" pulse
+sloop>  TAP 1220 449
+TAP 1220,449 page=21 -> LIVE pad fx=14 label="ECHO" pulse
+sloop>  TAP 1007 549
+TAP 1007,549 page=21 -> LIVE pad fx=15 label="WOBBLE" pulse
+sloop>  TAP 1078 549
+TAP 1078,549 page=21 -> LIVE pad fx=20 label="OCT UP" pulse
+sloop>  TAP 1149 549
+TAP 1149,549 page=21 -> LIVE pad fx=21 label="FLANGER" pulse
+sloop>  TAP 1220 549
+TAP 1220,549 page=21 -> LIVE pad fx=22 label="AUTO-PAN" pulse
+sloop>  TAP 1007 649
+TAP 1007,649 page=21 -> LIVE pad fx=25 label="MONO" pulse
+sloop>  TAP 1078 649
+TAP 1078,649 page=21 -> LIVE pad fx=26 label="FADE OUT" pulse
+sloop>  UI DOWN 84 298
+UI DOWN x=84 y=298 ok
+sloop>  PARAM 33
+PARAM track=0 id=33 value=127 min=0 max=127
+sloop>  UI play
+I (30064) sloop_ui: 页面构建 page=PLAY(0) 池增量=2464B 预算=3072B 池剩余=47176B 耗时=4ms
+I (30064) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+UI page=play (0)
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  UI live
+I (30764) sloop_ui: 页面构建 page=LIVE(21) 池增量=440B 预算=1024B 池剩余=47308B 耗时=2ms
+I (30764) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  UI DOWN 728 509
+UI DOWN x=728 y=509 ok
+sloop>  UI mixer
+I (31424) sloop_ui: 页面构建 page=MIXER(1) 池增量=7424B 预算=10240B 池剩余=42212B 耗时=10ms
+I (31424) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI live
+I (32114) sloop_ui: 页面构建 page=LIVE(21) 池增量=424B 预算=1024B 池剩余=42524B 耗时=2ms
+I (32124) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=6ms
+UI page=live (21)
+sloop>  UI CLICK 728 509
+UI CLICK x=728 y=509
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  STATE SNAP
+STATE SNAP page=21 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=82 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=82 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-live-212334-live-default.png
+SCR
+I (33294) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI DOWN 728 509
+UI DOWN x=728 y=509 ok
+sloop>  STATE SNAP
+STATE SNAP page=21 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=82 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=82 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-live-212334-live-pressed.png
+SCR
+I (50424) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI UP
+UI UP ok
+sloop>  PARAM GLOBAL 0 120
+PARAM GLOBAL id=0 value=120 applied=120 min=40 max=240
+sloop>  UI play
+I (66144) sloop_ui: 页面构建 page=PLAY(0) 池增量=2464B 预算=3072B 池剩余=47560B 耗时=5ms
+I (66154) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
+UI page=play (0)
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  UI live
+I (67194) sloop_ui: 页面构建 page=LIVE(21) 池增量=448B 预算=1024B 池剩余=47708B 耗时=2ms
+I (67194) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+sloop>  TAP 728 509
+TAP 728,509 page=21 -> LIVE pad fx=4 label="STUTTER" pulse
+sloop>  SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  TAP 84 594
+TAP 84,594 page=21 -> LIVE mute track=1 value=1
+sloop>  SYNC STATS
+SYNC STATS enqueued=3 coalesced=0 sent=3 acked=3 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=3 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=3 coalesced=0 sent=3 acked=3 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=3 results_fail=0
+sloop>  TAP 84 594
+TAP 84,594 page=21 -> LIVE mute track=1 value=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=4 coalesced=0 sent=4 acked=4 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=4 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=4 coalesced=0 sent=4 acked=4 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=4 results_fail=0
+sloop>  TAP 211 668
+TAP 211,668 page=21 -> LIVE solo track=2 value=1
+sloop>  SYNC STATS
+SYNC STATS enqueued=6 coalesced=0 sent=6 acked=6 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=6 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=6 coalesced=0 sent=6 acked=6 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=6 results_fail=0
+sloop>  TAP 211 668
+TAP 211,668 page=21 -> LIVE solo track=2 value=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=8 coalesced=0 sent=8 acked=8 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=8 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=8 coalesced=0 sent=8 acked=8 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=8 results_fail=0
+sloop>  TAP 558 106
+TAP 558,106 page=21 -> LIVE master value=63
+sloop>  SYNC STATS
+SYNC STATS enqueued=9 coalesced=0 sent=9 acked=9 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=9 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x02 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=page(64) throws=0x00 polls=70
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC STATS
+SYNC STATS enqueued=9 coalesced=0 sent=9 acked=9 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=9 results_fail=0
+sloop>  TAP 415 106
+TAP 415,106 page=21 -> LIVE mst knob
+sloop>  SYNC STATS
+SYNC STATS enqueued=10 coalesced=0 sent=10 acked=10 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=10 results_fail=0
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x02 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=72
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI DOWN 592 372
+UI DOWN x=592 y=372 ok
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x02 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x01 polls=74
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  UI DOWN 592 224
+UI DOWN x=592 y=224 ok
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x10 flags2=0x02 bpm=82 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=77
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=3 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=3 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  SYNC STATS
+SYNC STATS enqueued=14 coalesced=0 sent=14 acked=14 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=14 results_fail=0
+sloop>  TAP 728 237
+TAP 728,237 page=21 -> LIVE pad fx=0 label="LOOP 4" pulse
+sloop>  SYNC STATS
+SYNC STATS enqueued=16 coalesced=0 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=16 results_fail=0
+sloop>  SYNC STATS
+SYNC STATS enqueued=16 coalesced=0 sent=16 acked=16 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=16 results_fail=0
+sloop>  STATE SNAP
+STATE SNAP page=21 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-live-212334-live-companion.png
+SCR
+I (84714) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  
