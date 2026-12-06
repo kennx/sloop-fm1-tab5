@@ -32,3 +32,27 @@
 - FM-1 两次被中断的运行留在脏状态，均按当日捕获经执行端还原并四轨核对；最终核对：引擎 0 / 预置 15、BPM 82、静音/独奏 0、链 0/0、stored 0x01（与当日基线一致）。
 
 **流程教训**：长场景不得由有 2h 时限的实施者直接跑（数次被时限打断导致还原缺口）；固件与脚本必须同版验证；跨任务新增的全局状态（选择位图）要先想清楚属哪个任务的所有权。
+
+## 5D-2（2026-12-06/07，分支 `feat/phase5d2`）
+
+**交付**：
+- **Live 页**（`page_live.{h,c}`，页 id `APP_PAGE_LIVE`=21，SEQ 组第 2 张子签，est 1,024 = 单对象自绘）：工具条（PLAY/STOP、BPM tap tempo、MST 标签 + 滑条、CPU）；混音卡 5 列 × 7 行（T1..T4 + PERF：STU、DST/CHO/DLY/REV 按住推满、MUTE/SOLO、FILL / NEXT BAR / REV·ECHO THROW）；27 个 punch-in 垫（LOOP/GLITCH/FILTER/MOD，四组固定色）。瞬时控件的 PRESSED/RELEASED 路径（按住滑出、离页、诊断静默都发 up/还原），LOCAL 与 COMPANION 同一套读口。
+- **LIVE op 1–12 映射**（`fm1_sync`）：op 1 play/stop/按钮、op 2 层键（section/song/rec/fill/mute/solo）、op 3 punch FX、op 4 REC、op 5 undo/redo、op 6 ROLL、op 7 ERASE、op 8 pattern、op 9 chain、op 10 THROW、op 11 master、op 12 鼓 TUNE/DECAY（op 6/7/12 只有映射与 host 用例，无 UI——上游 Live 也没有）；切换型一律 `NO_RETRY`。
+- **原始 MIDI 演奏/录音**：`SYNC_REQ_NOTE`（无回复、fire-and-forget、队满丢新并计 `note_dropped`），`fm1_ctrl` 工作线程翻成 `usb_fm1_send_note` 4 字节包（cable 0、CIN 9/8）；通道取上游默认（合成 1/2/3、鼓 10）与 GM lane 表（DI-107）；REC + 播放中演奏 ⇒ FM-1 步落位（`live.sh` ⑥ 实测 T0 步 1/6/11 = C4/E4）。
+- **退役 PLAY 与 TRANSPORT**：13 页 / 8 组、SEQ = {SEQUENCER, LIVE}、启动页与 ESC = SEQUENCER、`APP_PAGE_PLAY`=0 / `APP_PAGE_TRANSPORT`=3 保留空位；TRANSPORT 的 pattern 工具并入 Sequencer 第二行（Task 5）、REC 配置归置 TOOLS（Task 5）、走带在 Live 工具条；`transport.sh` → `live.sh`（仍 14 条场景）。
+- 矩阵 28 → **27 条目 / 13 页**（删 play 1 + transport 2，增 live default/playing）。
+
+**门禁（机器侧）**：
+- 构建 `scripts/build.sh` ×2 第二遍 **0 警告**；host 全套 rc 0（host-test / knob 19 / state 68 / seq / synth / sound / seq-notes 19 / editor-proto 25 / usb-fm1 12 / fm1-ctrl 21 / fm1-state 28 / fm1-sync 45）；scripts 自测 rc 0（screenshot / sample_upload / gen_settings / matrix / soak / snapshot）。
+- 设备：`device-selftest.py` **182/182**、`selftest-heap.py` PASS（−36B）、`desc-check.py` **10/10 + 2/2 + 7/7**；`live.sh` **390 PASS / 0 FAIL / WARN=0**（`LIVEHASH D9290428` 入口==出口，含 COMPANION 原始 MIDI 录音段与 FM-1 四轨逐项还原）；`nav.sh` **485 PASS / 0 FAIL**（13 页 / 8 组 / 8×7 有序对）；截屏矩阵 **26/27 条目**（`device-no-link` 按链路条件 SKIP）、139 锚点、每条目后 LIVEHASH 不变。
+- 证据：`docs/dev/verify/5-pd2-2026-12-06/`（Task 3/4）、`docs/dev/verify/5-pd2-2026-12-07/`（6b + 评审修复复跑，`SHA256SUMS` 自校验）。
+
+**未闭合（都不是「通过」）**：
+- **视觉目检**：Live 页两态 PNG（`task-6b-live-default/pressed.png`）与矩阵 27 帧——本会话无读图能力，待用户按规格 §3.2 版式与分组色确认。
+- **操作员**：DI-91（section STORE 已用槽需两次、链/section 真机核对）、`fm1-smoke` 步骤 5–7、`step_edit.sh` ⑦ STEP_CHANGED（FM-1 面板改一步）。
+- **LOCAL CPU N/A**（DI-110）：本地无音频负载计量，Live 工具条按 N/A 画。
+- **通道 / DR MAP 不读**（DI-107）：FM-1 改过 MIDI 通道/鼓映射时演奏落点可能不符（与 Sloop Go 一致）。
+- **ROLL / ERASE 无 UI**：op 6/7 只有映射与 host 用例；鼓 MUTE mode、可视化在 DI-45/46/47/51。
+- **丢弃 note-off 风险**（DI-108）：队满丢新/断链清空可能留挂音，`KEY PANIC` 只清本地按住态。
+- `seq.sh` / `sync.sh` / `step_edit.sh` 未在本片重跑（6b 时间预算），交全量门禁；`state_apply_local_based()` 暂无产品调用方（保留接口 + host 用例）。
+- 合回 `dev` 与 dev→main 不在本片范围。
