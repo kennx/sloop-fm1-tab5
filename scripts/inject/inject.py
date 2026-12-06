@@ -434,7 +434,7 @@ C_TEXT = (240, 244, 248)  # UI_TEXT 描边（3px 焦点框）/ 焦点旋钮的�
 C_TEXT_DIM = (144, 148, 160)  # UI_TEXT_DIM 0x8A949E → rgb565 (144,148,160)：非焦点旋钮文本
 # 页签条几何（ADR-005「导航决策」两行页签；ui_nav.h UI_GROUP_*/UI_SUB_* 同源）：
 # 上行组签 y∈[4,36)、**104px** 宽、间距 8（9×104+8×8=1,000，右端 1,016 ≤ 1,280−216；
-# P4-F Task 4 起 9 组（新增 MIX），122→104 见 ADR-005 §2 注）；下行子签 y∈[38,68)、
+# P4-F Task 4 起 9 组（新增 MIX）→ 5D-2 Task 6 起 8 组，122→104 见 ADR-005 §2 注）；下行子签 y∈[38,68)、
 # 176px，只显示当前组已注册页（固定 5 槽复用，右端 928）。页面区起点仍是 y=72，
 # 页内几何全部不变。
 # 探针取页签**左上内缘**（x = 签左 + 20，y = 行顶 + 4）：避开 10px 圆角与 16pt
@@ -444,7 +444,7 @@ UI_TAB_X0, UI_TAB_GAP = 16, 8
 UI_GROUP_W, UI_GROUP_H, UI_GROUP_Y = 104, 32, 4
 UI_SUB_W, UI_SUB_H, UI_SUB_Y = 176, 30, 38
 UI_GROUP_SLOTS = 5                # 下行子签固定 5 槽（ui_nav.h UI_GROUP_MAX）
-UI_GROUP_NAMES = ("PLAY", "MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS")
+UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS")
 
 
 def group_tab_xy(i: int) -> tuple:
@@ -463,21 +463,20 @@ def sub_tab_probe(i: int) -> tuple:
     return (UI_TAB_X0 + i * (UI_SUB_W + UI_TAB_GAP) + 20, UI_SUB_Y + 4)
 
 
-# 单页组（PLAY/MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
+# 单页组（MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
 # 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
-# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-1b 起 SEQ 组
-# 三页 = SEQ/TRANSPORT/LIVE（子签 0/1/2；5D-2 Task 4 起；TRANSPORT 在 Task 6 退役）。
-C_TAB_PLAY = group_tab_probe(0)
-C_TAB_MIXER = group_tab_probe(1)
-C_TAB_EDIT = group_tab_probe(2)
-C_TAB_MIX = group_tab_probe(3)     # 5B-1 起 MIX 只有 TOOLS
-C_TAB_SYNTH = group_tab_probe(4)   # P4-D Task 8：SAMPLE/DSYN/FM6P 组
-C_TAB_SEQ = group_tab_probe(5)
-C_TAB_SONG = group_tab_probe(6)
-C_TAB_FILE = group_tab_probe(7)
-C_TAB_SYS = group_tab_probe(8)
-C_TAB_SEQ_PAGE = sub_tab_probe(0)   # SEQ 组子签 0 = SEQUENCER（5D-1a）
-C_TAB_TRANSPORT = sub_tab_probe(1)   # SEQ 组子签 1 = TRANSPORT（5D-1b 旧 STEP 页退役后）
+# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-2 Task 6 起
+# 8 组 / 13 页，SEQ 组两页 = SEQ/LIVE（子签 0/1；TRANSPORT 与 PLAY 组已退役）。
+C_TAB_MIXER = group_tab_probe(0)
+C_TAB_EDIT = group_tab_probe(1)
+C_TAB_MIX = group_tab_probe(2)     # 5B-1 起 MIX 只有 TOOLS
+C_TAB_SYNTH = group_tab_probe(3)   # P4-D Task 8：SAMPLE/DSYN/FM6P 组
+C_TAB_SEQ = group_tab_probe(4)
+C_TAB_SONG = group_tab_probe(5)
+C_TAB_FILE = group_tab_probe(6)
+C_TAB_SYS = group_tab_probe(7)
+C_TAB_SEQ_PAGE = sub_tab_probe(0)   # SEQ 组子签 0 = SEQUENCER（5D-1a；启动页）
+C_TAB_LIVE = sub_tab_probe(1)       # SEQ 组子签 1 = LIVE（5D-2 Task 4；Task 6 起第二张子签）
 C_TAB_SUB_EMPTY = sub_tab_probe(0)  # 单页组的子签槽 0：页签条底色（子行为空）
 C_TAB_SAMPLE = sub_tab_probe(0)
 C_TAB_DSYN = sub_tab_probe(1)
@@ -525,49 +524,15 @@ def toggle_step(s: Session, track: int, step: int, label: str) -> None:
 # 注入坐标（屏幕绝对坐标 = 页内坐标 + 页签条 UI_TAB_BAR_H，各点取控件矩形中心）。
 # 每个数字对应固件里的布局宏——页面布局改动时按同名宏同步这里：
 #   UI_TAB_BAR_H  = 72   （ui.c）
-#   TRANSPORT_*   = page_transport.c 建按钮的 TRANSPORT_{PLAY,STOP,BPM}_{X,Y,W,H}
+#   LIVE_PLAY/STOP = page_live.c 工具条的 LIVE_PLAY_X / LIVE_STOP_X、LIVE_TB_BTN_Y/H（5D-2）
 #   SEQ_BAR_H/SEQ_HDR_H/SEQ_LANE_W/SEQ_CW/SEQ_ROW_H = page_seq_roll.h 的 Sequencer 页布局宏（见下；旧 STEP 页的步网格宏随页面在 5D-1b 退役）
 #   MIXER_*       = page_mixer.c 通道条宏（见下）
-TRANSPORT_PLAY = (208, 210)       # TRANSPORT_PLAY 中心：x=48+320/2，y=72+48+180/2
-TRANSPORT_STOP = (560, 210)       # TRANSPORT_STOP 中心：x=400+320/2，y 同 PLAY
-TRANSPORT_BPM_PLUS = (1050, 262)  # TRANSPORT_BPM_PLUS 中心：x=1000+100/2，y=72+140+100/2
-TRANSPORT_BPM_MINUS = (910, 262)  # TRANSPORT_BPM_MINUS 中心：x=860+100/2，y 同 "+"
+# PLAY / TRANSPORT 两页 5D-2 Task 6 退役：原 TRANSPORT_*（PLAY/STOP/BPM）与 TR_*（REC/fill/
+# 聚焦步字段/pattern）坐标随页删除；走带改由 LIVE 工具条（下），pattern 工具在 Sequencer
+# 第二行、REC 配置在 TOOLS 页（场景体的迁移见 Task 6b）。
+LIVE_PLAY = (16 + 88 // 2, 72 + 14 + 40 // 2)    # LIVE_PLAY 中心：x=16+88/2，y=72+14+40/2
+LIVE_STOP = (112 + 88 // 2, 72 + 14 + 40 // 2)   # LIVE_STOP 中心：x=112+88/2，y 同 PLAY
 
-# TRANSPORT 工具区（P4-C Task 10；page_transport.c 的 TR_* 宏同名同值）。
-# 录音/fill 行 y=384（页内）+56 高；聚焦步字段行 y=464、88 宽、间距 96（6 个
-# 单对象 chip：LVL / RAT / MIC- / MIC+ / SPAN / SLIDE）；pattern 区 x=792 起：
-# y=292 行 4×100（间距 8）、y=360 行 120/120/84/84、y=428 行 CLEAR 432 宽。
-# TAP 坐标 = 页内坐标 + 页签条 72。
-TR_REC = (48 + 70, 72 + 384 + 28)
-TR_FILL = (200 + 60, 72 + 384 + 28)
-TR_NEXT = (328 + 60, 72 + 384 + 28)
-TR_REC_W, TR_REC_H = 140, 56
-TR_FILL_W, TR_FILL_H = 120, 56
-TR_PAT_H = 56
-TR_STEP_X0, TR_STEP_Y, TR_STEP_W, TR_STEP_H, TR_STEP_PITCH = 24, 464, 88, 56, 96
-
-
-def tr_step_chip(i: int) -> tuple:
-    """聚焦步字段 chip i 的屏幕绝对中心（0 LVL / 1 RAT / 2 MIC- / 3 MIC+ /
-    4 SPAN / 5 SLIDE）。"""
-    return (TR_STEP_X0 + i * TR_STEP_PITCH + TR_STEP_W // 2,
-            72 + TR_STEP_Y + TR_STEP_H // 2)
-
-
-TR_LVL, TR_RAT = tr_step_chip(0), tr_step_chip(1)
-TR_MIC_DN, TR_MIC_UP = tr_step_chip(2), tr_step_chip(3)
-TR_SPAN, TR_SLIDE = tr_step_chip(4), tr_step_chip(5)
-
-TR_PAT_ROW0, TR_PAT_ROW1, TR_PAT_ROW2 = 72 + 292 + 28, 72 + 360 + 28, 72 + 428 + 28
-TR_ROT_DN = (842, TR_PAT_ROW0)
-TR_ROT_UP = (950, TR_PAT_ROW0)
-TR_LEN_X2 = (1058, TR_PAT_ROW0)
-TR_LEN_D2 = (1166, TR_PAT_ROW0)
-TR_TRANS_DN = (852, TR_PAT_ROW1)
-TR_TRANS_UP = (980, TR_PAT_ROW1)
-TR_UNDO = (1090, TR_PAT_ROW1)
-TR_REDO = (1182, TR_PAT_ROW1)
-TR_CLEAR = (1008, TR_PAT_ROW2)
 # MIXER（page_mixer.c；5B-2）：通道条 k 的 x = 24 + k*312（宽 296），页内 y 见下；
 # 屏幕绝对 y = 页内 + 页签条 72。推子映射按**可见轨道**（页内 166..466）：顶 = 127、
 # 底 = 0、中点 ∈ {63,64}；轨道上下的 54px 边距钳位到端点。
@@ -634,13 +599,16 @@ def ensure_window(s: Session, start: int, window_len: int) -> int:
 
 
 def ensure_stopped(s: Session) -> None:
-    """走带中的播放头会让截图判读不确定：先停走带。"""
+    """走带中的播放头会让截图判读不确定：先停走带。
+
+    5D-2 Task 6 起 TRANSPORT 页退役，STOP 走 LIVE 工具条（page_live.c 的 LIVE_STOP，
+    回显 `-> LIVE stop`）。两模式下同一条 CMD_STOP（COMPANION 映射 LIVE op 1 值 0）。"""
     s.cmd("STATE SNAP")
     if s.snap_int(r"playing=(\d)") != 0:
-        s.cmd("UI transport")
-        s.expect(r"UI page=transport \(3\)", "UI transport")
-        s.cmd("TAP %d %d" % TRANSPORT_STOP)
-        s.expect(r"-> TRANSPORT CMD_STOP", "TAP 停止")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "UI live")
+        s.cmd("TAP %d %d" % LIVE_STOP)
+        s.expect(r"-> LIVE stop", "TAP STOP（LIVE 工具条）")
         s.cmd("STATE SNAP")
         s.expect_int(r"playing=(\d)", 0, "STATE SNAP playing")
 
@@ -2163,29 +2131,30 @@ NAV_SETTLE_S = 1.0  # ≈33 个 30ms 拍；实测拍迟滞可达 ~270ms，观察
 NAV_ATTEMPTS = 5
 # 跨组切换 / 组内首次构建兄弟页的延迟预算（ADR-005 §3；UI MEM 的 GROUP build_ms）
 NAV_BUILD_BUDGET_MS = 100
-# TAB 扁平整轮顺序（5D-1b 起 14 页 / 9 组：SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
+# TAB 扁平整轮顺序（5D-2 Task 6 起 13 页 / 8 组：PLAY 组与 TRANSPORT 页退役——APP_PAGE_PLAY=0
+# 与 APP_PAGE_TRANSPORT=3 是空位 id、不注册；SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
 # APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
-# 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签；5D-1b 旧 STEP 页
-# 退役、APP_PAGE_STEP=2 是空位 id 不注册，TRANSPORT 暂留）
+# 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签（启动页/ESC 落点）；
+# 5D-2 追加 LIVE=21 为 SEQ 组第二张子签；5D-1b 旧 STEP 页退役、APP_PAGE_STEP=2 是空位 id）
 # ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
-NAV_ORDER = ((0, "play"), (1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
-             (13, "fm6p"), (20, "seq"), (3, "transport"), (21, "live"), (11, "song"), (9, "projects"),
+NAV_ORDER = ((1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
+             (13, "fm6p"), (20, "seq"), (21, "live"), (11, "song"), (9, "projects"),
              (10, "presets"), (14, "system"), (19, "device"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
-# 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与九组签逐组像素（⑨）由它驱动。
-NAV_GROUP_PAGES = {"PLAY": ("play",), "MIXER": ("mixer",),
+# 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与八组签逐组像素（⑨）由它驱动。
+NAV_GROUP_PAGES = {"MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
-                   "SEQ": ("seq", "transport", "live"), "SONG": ("song",),
+                   "SEQ": ("seq", "live"), "SONG": ("song",),
                    "FILE": ("projects", "presets"), "SYS": ("system", "device")}
 # SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
 SEQ_PAGE_EST = 1536
 # LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测 delta 436B + 余量、512 对齐）
 LIVE_PAGE_EST = 1024
-# SEQ 组 Σ est（5D-2 Task 4 起三页：SEQUENCER + TRANSPORT 9,216 + LIVE；Task 6 退役 TRANSPORT）；
+# SEQ 组 Σ est（5D-2 Task 6 起两页：SEQUENCER + LIVE；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
-SEQ_SUM_EST = 9216 + SEQ_PAGE_EST + LIVE_PAGE_EST
-NAV_SUM_EST = 121856 + 3072 + SEQ_PAGE_EST - 23040 + LIVE_PAGE_EST   # 15 页 est 之和（`UI MEM` 首行 sum_est；DEVICE 3,072 见 DEVICE_EST）
+SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST
+NAV_SUM_EST = 92160   # 13 页 est 之和（`UI MEM` 首行 sum_est）= 旧 15 页 104,448 − PLAY 3,072 − TRANSPORT 9,216
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2193,7 +2162,7 @@ NAV_POOL_FLOOR = 4096
 NAV_LEAK_TRIPS = 10
 NAV_LEAK_NOISE = 128
 # 非页面基础占用（`pool_used − Σdelta(已建页)`，只建 PLAY 的稳态）：P4-C Task 11 时点
-# 11,624B，P4-F 重测 13,950–14,250B（九组组签、当时的 18 页注册表、ZOOM label），文档取 14,000
+# 11,624B，P4-F 重测 13,950–14,250B（当时九组组签、18 页注册表、ZOOM label），文档取 14,000
 # 记账（ADR-005 §5.5「base 重测」）。旧 STEP 页退役前按它记最坏对 SEQ→PRESETS 纸面超 1,568B
 # （DI-56）；退役后回到池内——真门禁仍是实测（构建日志池剩余 ≥4,096）。只用于 transcript 注记。
 UI_BASE_BYTES = 14000
@@ -7666,27 +7635,29 @@ def seq_wait_playing(s: Session, want: int, timeout: float = 3.0) -> bool:
 
 
 def seq_play_raw(s: Session, label: str) -> None:
-    """只发 PLAY 的 TAP（负例用：缺 scene 的 PLAY 必须被拒，不能断言 playing=1）。"""
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", f"{label} UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", f"{label} TAP PLAY")
+    """只发 PLAY 的 TAP（负例用：缺 scene 的 PLAY 必须被拒，不能断言 playing=1）。
+
+    5D-2 Task 6：PLAY/STOP 走 LIVE 工具条（回显 `-> LIVE play` / `-> LIVE stop`）。"""
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", f"{label} UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play", f"{label} TAP PLAY")
 
 
 def seq_play(s: Session, label: str) -> None:
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", f"{label} UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", f"{label} TAP PLAY")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", f"{label} UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play", f"{label} TAP PLAY")
     (s.ok if seq_wait_playing(s, 1) else s.fail)(
         f"{label} playing=1（渲染循环消费走带请求）")
 
 
 def seq_stop(s: Session, label: str) -> None:
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", f"{label} UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", f"{label} TAP STOP")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", f"{label} UI live")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", f"{label} TAP STOP")
     (s.ok if seq_wait_playing(s, 0) else s.fail)(f"{label} playing=0")
 
 

@@ -49,6 +49,7 @@ class FakeSession:
         self.cmds = []
         self.ser = FakeSer()
         self.playing = True
+        self.page = 20
         self.dirty_sec = 0
         self.dirty_song = 0
         self._stopped_polls = 0
@@ -80,18 +81,24 @@ class FakeSession:
             self.last = (f"STORE SONG count=1 loop=0 dirty={self.dirty_song}\n"
                          "SONG 0 scene=0 bars=4\nsloop>")
         elif line == "STATE SNAP":
-            self.last = (f"STATE SNAP page=3 focus_track=0 focus_step=0 layer_held=0x00 "
+            self.last = (f"STATE SNAP page={self.page} focus_track=0 focus_step=0 layer_held=0x00 "
                          f"selected_track=0 last_note=0 bpm=120 playing={1 if self.playing else 0} "
                          "window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off\n"
                          "sloop>")
-        elif line.startswith("TAP 560 210"):
+        elif line.startswith(f"TAP {soak.inject.LIVE_STOP[0]} {soak.inject.LIVE_STOP[1]}"):
             self.playing = False
-            self.last = "TAP 560,210 page=3 -> TRANSPORT CMD_STOP\nsloop>"
-        elif line.startswith("TAP 208 210"):
+            self.last = (f"TAP {soak.inject.LIVE_STOP[0]},{soak.inject.LIVE_STOP[1]} page=21 "
+                         "-> LIVE stop\nsloop>")
+        elif line.startswith(f"TAP {soak.inject.LIVE_PLAY[0]} {soak.inject.LIVE_PLAY[1]}"):
             self.playing = True
-            self.last = "TAP 208,210 page=3 -> TRANSPORT CMD_PLAY\nsloop>"
-        elif line == "UI transport":
-            self.last = "UI page=transport (3)\nsloop>"
+            self.last = (f"TAP {soak.inject.LIVE_PLAY[0]},{soak.inject.LIVE_PLAY[1]} page=21 "
+                         "-> LIVE play\nsloop>")
+        elif line == "UI live":
+            self.page = 21
+            self.last = "UI page=live (21)\nsloop>"
+        elif line == "UI seq":
+            self.page = 20
+            self.last = "UI page=seq (20)\nsloop>"
         elif line == "STORE PROJ SAVE 0":
             self.last = "PROJ 0 SAVED hash=DEADBEEF\nsloop>"
         elif line == "STORE PROJ LOAD 0":
@@ -153,7 +160,7 @@ def test_save_window_order(section_capture: bool) -> None:
     finally:
         soak.time.sleep = real_sleep
     cmds = s.cmds
-    stop_i = cmds.index("TAP 560 210")
+    stop_i = cmds.index(f"TAP {soak.inject.LIVE_STOP[0]} {soak.inject.LIVE_STOP[1]}")
     dirty_i = next(i for i, c in enumerate(cmds) if c == "SEQ SECTION" and i > stop_i)
     save_i = cmds.index("STORE PROJ SAVE 0")
     tag = "--section-capture" if section_capture else "默认"
@@ -269,12 +276,12 @@ def test_tables() -> None:
           for name, pages in fw_groups}
     flat_fw = [pid for members in fw.values() for pid in members]
     soak_groups = {g.upper(): v for g, v in soak.GROUP_PAGES.items()}
-    check(len(fw_groups) == 9 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
-          "九组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
+    check(len(fw_groups) == 8 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
+          "八组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
     check(soak_groups == fw, "组成员与页 id 逐一一致（ui_nav.h UI_GROUP_LIST = GROUP_PAGES）")
-    retired = {4, 5, 7, 15, 16, 17, 2}
-    check(len(soak.PAGES) == 14 and set(soak.PAGES.values()) == set(flat_fw) == set(range(21)) - retired,
-          "14 页：PAGES 的 id 集合 = 组表平铺 = 0..20 去掉空位 7 与退役页 4/5/15/16/17/2（5B-3 追加 DEVICE=19、5D-1a 追加 SEQ=20、5D-1b 退役 STEP=2）")
+    retired = {0, 2, 3, 4, 5, 7, 15, 16, 17}
+    check(len(soak.PAGES) == 13 and set(soak.PAGES.values()) == set(flat_fw) == set(range(22)) - retired,
+          "13 页：PAGES 的 id 集合 = 组表平铺 = 0..21 去掉空位 7 与退役页 0/2/3/4/5/15/16/17（5D-2 Task 6：PLAY=0 + TRANSPORT=3 退役、LIVE=21 进 SEQ 组）")
     check([pid for pid, _ in soak.NAV_ORDER] == flat_fw,
           "NAV_ORDER 的页 id 序列 = 组表平铺（TAB 扁平轮转顺序）")
     check({name: pid for pid, name in soak.NAV_ORDER} == soak.PAGES,
@@ -286,10 +293,10 @@ def test_tables() -> None:
               defs["UI_GROUP_MAX"]) == (16, 104, 8, 176, 5),
           "页签几何与 ui_nav.h 一致且为 16/104/8/176/5（组签 104px）")
     reps = {g: (p if isinstance(p, tuple) else (p,)) for g, p in soak.POOL_RT_REP.items()}
-    check(set(reps) == set(soak.GROUP_PAGES) - {"play"} and len(soak.pool_rt_pages(0)) == 8
+    check(set(reps) == set(soak.GROUP_PAGES) and len(soak.pool_rt_pages(0)) == 8
           and len(soak.pool_rt_pages(1)) == 8
           and all(soak.PAGES[page] in soak.GROUP_PAGES[g] for g, pages in reps.items() for page in pages),
-          "POOL_RT_REP = 八个非 PLAY 组，每轮 8 张代表页，各页属于所代表的组")
+          "POOL_RT_REP = 八个组，每轮 8 张代表页，各页属于所代表的组")
     check(soak.POOL_RT_GROUPS == soak.pool_rt_pages(0) and "tools" in soak.pool_rt_pages(0),
           "MIX 代表页 = tools（5B-1 起 MIX 只有 TOOLS，不再按轮交替）")
     check(all(soak.pool_rt_pages(r) == soak.POOL_RT_GROUPS for r in range(soak.POOL_RT_ROUNDS)),
