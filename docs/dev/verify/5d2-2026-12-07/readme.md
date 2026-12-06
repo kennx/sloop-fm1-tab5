@@ -14,6 +14,9 @@
 | 烧录 | `scripts/flash.sh` | ✅ `Hash of data verified` |
 | 设备页表/导航/走带冒烟 | `/tmp/smoke6a.py`（临时脚本；命令与断言见正文） | ✅ 启动页 seq(20)、`UI play`/`UI transport`/`UI 0`/`UI 3` → `UI ERR page`、13 页 / 8 组、SEQ built=2 sum_est=2,560、LIVE 的 PLAY/STOP 起停、TAB 13 页轮转、esc → seq、`STORE LIVEHASH` = D9290428 |
 | 截屏矩阵子集 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0 --pages live,seq` | ✅ 4 条目（seq default/drum、live default/playing）/ 29 锚点，每条目后 LIVEHASH 不变、起点还原（`matrix-live-seq.log`） |
+| 设备全量自检 | `python3 scripts/device-selftest.py /dev/ttyACM0` | ✅ 182/182 identical、`result=PASS`、rc 0（`selftest-182.log`） |
+| 自检堆泄漏 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | ✅ 两次 182/182，第二次前后 internal_free 差 **36B**（≤1,024），收尾 78,487B（≥61,440），rc 0（`selftest-heap.log`） |
+| DESC 抽样 | `python3 scripts/desc-check.py /dev/ttyACM0` | ✅ `passed=10/10 live=2/2 negative=7/7 result=PASS`（`desc-check.log`） |
 | 截屏（视觉） | `scripts/screenshot.py` → `6a-seq.png` / `6a-live.png` | ⚠️ PNG 已入库但**未目检**（本执行体无读图能力）；版式由矩阵锚点（PLAY 实色/停止非实色、STOP 底、两卡内边距、卡间缝）代替 |
 | 注入场景 `nav.sh` | `bash scripts/inject/nav.sh` | ❌ 退出码 1：① 组签探针引用已删除的 `C_TAB_PLAY`（NameError）。场景体迁移属 Task 6b |
 
