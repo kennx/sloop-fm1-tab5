@@ -136,6 +136,31 @@ def _prompt_at(buf: bytearray) -> bool:
     return buf.rfind(b"sloop>") >= 0
 
 
+# esp_log 整行（`I (1234) tag: msg`）：console 与日志任务共写一个 stdio，字节级交错时
+# 日志会插进命令回显的**一行中间**（synth ② 的 `DSYN GET`：`sound=` 后的 44 hex 被
+# USB 枚举日志切成四段）。日志段自带 CRLF，摘掉后两侧的回显字节正好拼回原文；
+# 独立成行的日志不动（构建日志是断言的数据源，见 strip_log_lines）。
+_LOG_LINE = re.compile(r"[IWEVD] \(\d+\) [\w.-]+: [^\r\n]*\r?\n")
+
+
+def strip_log_lines(text: str) -> str:
+    """摘掉**插进行中间**的 esp_log 段（使其两侧的回显字节重新拼接）。
+
+    两种日志一律保留：独立成行的（`页面构建 … 池剩余` 这类构建日志本身就是断言的数据源）
+    与提示符**之后**的（超出 response 边界，既有行为怎么给就怎么给）。
+    transcript 日志仍是原始字节。"""
+    limit = text.rfind("sloop>") + len("sloop>")   # response 边界；其后不再处理
+    out, pos, changed = [], 0, False
+    for m in _LOG_LINE.finditer(text):
+        if m.start() >= limit or m.start() == 0 or text[m.start() - 1] == "\n":
+            continue        # 边界外 / 独立成行：保留
+        out.append(text[pos:m.start()])
+        pos = m.end()
+        changed = True
+    out.append(text[pos:])
+    return "".join(out) if changed else text
+
+
 def read_response(ser, timeout: float) -> str:
     """读到 console 提示符（sloop>）为止；超时抛 TimeoutError。"""
     buf = bytearray()
@@ -159,6 +184,8 @@ class Session:
     """
 
     SCR_WAIT_S = 3.0   # SCR 起帧前等 settings 延迟写落盘的上限（scr_wait_clean，DI-74 排查口径）
+    BOOT_QUIET_S = 1.0       # 复位/上电：提示符出现后再要求的串口静默窗口
+    BOOT_QUIET_MAX_S = 6.0   # 静默窗口的最长等待（USB 枚举/驱动日志实测 ~0.5s 打完）
 
     def __init__(self, port: str, log_path: Path, out_dir: Path, stamp: str, scenario: str,
                  timeout: float = 3.0, retries: int = shot.DEFAULT_RETRIES):
@@ -216,17 +243,50 @@ class Session:
             self.ser.flush()
             try:
                 read_response(self.ser, 1.0)  # 提示符由 _prompt_at 判定（允许尾随日志）
-                return
+                break
             except TimeoutError:
                 continue
-        raise InjectError("等待 console 提示符超时（设备未启动或串口被占用？）")
+        else:
+            raise InjectError("等待 console 提示符超时（设备未启动或串口被占用？）")
+        self.wait_boot_quiet()
+
+    def wait_boot_quiet(self, quiet: float = None, max_wait: float = None) -> None:
+        """提示符就绪后再等一段串口静默（复位/上电路径的额外前提）。
+
+        console 提示符先于 USB 枚举/驱动日志出现（esptool 复位实测 ~4.3s 提示符、
+        ~4.7s 才打完 `usb_fm1: 新设备 …` 一组日志）；提示符一到就发命令，异步日志会
+        插进回显中间（synth ② 的 `DSYN GET` 被切成四段、解析缺字段）。判据：连续
+        quiet 秒没有新字节到达；最多等 max_wait 秒，不静默也放行（cmd() 的日志行
+        过滤兜底），不抛异常。`self.last` 保持调用前的值。"""
+        quiet = self.BOOT_QUIET_S if quiet is None else quiet
+        end = time.monotonic() + (self.BOOT_QUIET_MAX_S if max_wait is None else max_wait)
+        last = time.monotonic()
+        keep = self.last
+        self.ser.timeout = 0.05
+        try:
+            while time.monotonic() < end:
+                if self.ser.read(256):
+                    last = time.monotonic()
+                elif time.monotonic() - last >= quiet:
+                    return
+        finally:
+            self.last = keep
+
+    def _parse_view(self, buf: str) -> str:
+        """解析视图：摘掉插进回显的异步 esp_log 段（transcript 仍是原始字节）。"""
+        clean = strip_log_lines(buf)
+        if clean != buf:
+            self.ser.note("回显混入异步 esp_log（已从解析视图摘除 %d 段；transcript 保留原样）"
+                          % (buf.count("\n") - clean.count("\n")))
+        return clean
 
     def cmd(self, line: str, timeout: float = None) -> str:
         self.ser.reset_input_buffer()
         self.ser.write((line + "\n").encode())
         self.ser.flush()
         try:
-            self.last = read_response(self.ser, self.timeout if timeout is None else timeout)
+            self.last = self._parse_view(
+                read_response(self.ser, self.timeout if timeout is None else timeout))
         except TimeoutError as e:
             raise InjectError(f"命令 {line!r} 无响应：{e}") from None
         return self.last
@@ -278,7 +338,7 @@ class Session:
         self.ser.write((line + "\n").encode())
         self.ser.flush()
         try:
-            self.last = self._read_prompts(1, timeout)
+            self.last = self._parse_view(self._read_prompts(1, timeout))
         except TimeoutError as e:
             raise InjectError(f"命令 {line!r} 无响应：{e}") from None
 
@@ -291,7 +351,7 @@ class Session:
         self.ser.write(("\n".join(lines) + "\n").encode())
         self.ser.flush()
         try:
-            self.last = self._read_prompts(len(lines), timeout)
+            self.last = self._parse_view(self._read_prompts(len(lines), timeout))
         except TimeoutError as e:
             raise InjectError(f"批量命令 {lines!r} 无响应：{e}") from None
         return (time.monotonic() - t0) * 1000.0
@@ -456,6 +516,12 @@ def group_tab_xy(i: int) -> tuple:
 def group_tab_probe(i: int) -> tuple:
     """上行组签 i 的左缘内探针（避开圆角/文本）。"""
     return (UI_TAB_X0 + i * (UI_GROUP_W + UI_TAB_GAP) + 20, UI_GROUP_Y + 4)
+
+
+def group_tab_box(i: int) -> tuple:
+    """上行组签 i 的整块矩形（屏幕绝对坐标；区域像素抽检用，与 group_tab_probe 同源几何）。"""
+    x = UI_TAB_X0 + i * (UI_GROUP_W + UI_TAB_GAP)
+    return (x, UI_GROUP_Y, x + UI_GROUP_W, UI_GROUP_Y + UI_GROUP_H)
 
 
 def sub_tab_probe(i: int) -> tuple:
@@ -9481,7 +9547,7 @@ def run_sys(s: Session) -> None:
        INFO/SONG INFO 报上传的字节；RAM 的 `STORE SONG` 也是上传的歌（R15：歌曲/DSU/生效
        副本按新对象重载）且随后一次 `STORE SONG SAVE` 不把它写回旧值；**工程槽 A 的 RAM
        缓存逐位不变**（`STORE PROJ HASH 0` 前后相同——settings 与 project 的 slot 都是 0）
-    ② SYSTEM/SYS 注册、10,240B 预算、两页组导航（5B-3：SYSTEM + DEVICE）、第 9 组签像素与 ABOUT 版本行（P4-F Task 7：
+    ② SYSTEM/SYS 注册、10,240B 预算、两页组导航（5B-3：SYSTEM + DEVICE）、SYS 组签像素与 ABOUT 版本行（P4-F Task 7：
        两行暗色文字的像素探针；① 另断言启动日志 `App version`，transcript 含启动日志回显）；
     ③ 全部设置行 + THEME 第 6 档 + 键盘 + 播放中 20 次平台写（xrun 不增）；
     ④ settings/NVS/REC 三项的延迟写与硬复位保持；⑤ lowcut=1/reso=6 下 182 例 golden；
@@ -9613,7 +9679,7 @@ def run_sys(s: Session) -> None:
         scene, bars = song0["entry"][i]
         s.expect(rf"^SONG {i} scene={scene} bars={bars}\r?$", f"收口后 SONG {i}")
 
-    # ---------- ② SYSTEM 页 / SYS 两页组 / 9 组签（P4-F Task 4 起 SYS 是第 9 张；5B-3 起组内多了 DEVICE） ----------
+    # ---------- ② SYSTEM 页 / SYS 两页组 / 8 组签（SYS = 第 8 张，组表派生；5B-3 起组内多了 DEVICE） ----------
     s.ser.note("② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏")
     settings_set(s, "palette", 4, label="② 归一 MONO（组签像素锚点）")
     settings_save(s, "② 归一 SAVE")
@@ -9635,7 +9701,8 @@ def run_sys(s: Session) -> None:
     s.cmd("UI SUB 2")
     s.expect(r"^UI ERR sub 2\r?$", "② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）")
     img = s.capture("system")
-    s.probe_region(img, "② 第 9 个组签（SYS）高亮", (926, 4, 1048, 36), C_YELLOW, 16, 500)
+    sys_gi = UI_GROUP_NAMES.index("SYS")
+    s.probe_region(img, f"② 第 {sys_gi + 1} 张组签（SYS）高亮", group_tab_box(sys_gi), C_YELLOW, 16, 500)
     # ABOUT：SYSTEM 节下的版本行（page_system.c：label (24,454) 700×48、UI_TEXT_DIM 16pt，
     # 两行 "APP <esp_app_desc.version>" / "SLOOP 2.8.5 (bac9c05)"）。屏幕绝对 y = 72+454=526。
     # 像素只能证明「两行都渲染出暗色文字、文字不越过 label 盒」；与启动日志版本号同源
