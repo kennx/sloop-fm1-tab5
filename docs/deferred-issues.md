@@ -916,14 +916,14 @@
 | **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl.c`（队满丢新、`note_dropped`）、`src/fm1_ctrl_task.c`（NOTE 分支）、`firmware/components/sloop_ui/src/input.c`（`KEY PANIC` 只清本地按住态）；5D-2 Task 2 评审（Important 1 的副作用登记）。 |
 | **登记** | 2026-12-06 |
 
-## DI-109: LOCAL 下 Live 读口恒 0、Live 页的本地能力未接
+## DI-110: LOCAL 下 Live 页的 CPU 读口没有本地计量
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-2 Task 2 加了 `sloop_ui_live_cpu/master/throws/recs/punch/meter()`：COMPANION 取设备快照，LOCAL 目前一律回 0（本地没有 CPU 计量、master/THROW/punch 状态，REC 掩码与电平表也没有窄读）。同时七条 Live 命令（`CMD_LIVE_FX/THROW/MASTER/LIVE_ROLL/LIVE_ERASE/DRUM_TUNE/DECAY`）在 LOCAL 下由 `state_apply_local` 明确拒绝（回 false + `edit_rejected`）。 |
-| **影响面** | LOCAL 模式下 Live 页（5D-2 Task 4）的 MST/CPU/THROW/电平表/REC 高亮没有数据、punch/THROW/master 控件不可用；页面必须按「LOCAL + 0/拒绝」画 N/A，不能把 0 当成设备真值。演奏与其它页面不受影响。 |
-| **为何可延迟** | Task 3 专门做 LOCAL 适配（punch FX = 上游 `midi_fx(53+punch_key_of_fx(fx), on)`、THROW、master、电平表等，都在同 TU 可调）；本任务把接口与拒绝语义先钉住，避免 Task 4 反向改契约。 |
-| **解决方向** | 5D-2 Task 3：在 `sloop_core`/适配层补 live 读口与 punch/THROW/master 的本地调用，`state_apply_local` 的分支改为真动作；确实没有本地等价物的（如 CPU）在页面上标 N/A 并保留本 DI。 |
-| **触发条件** | 5D-2 Task 3 完成时删除本 DI（N/A 项转入具体的 deferred 条目）。 |
-| **参考** | `firmware/components/sloop_ui/src/view.{h,c}`（`sloop_ui_live_*`）、`firmware/components/sloop_state/src/cmd.c`（`state_apply_local` 的七条拒绝分支）；规格 `docs/superpowers/specs/2026-12-06-phase5d2-live-page-design.md` §3.3 / Task 3。 |
-| **登记** | 2026-12-06 |
+| **背景** | 5D-2 Task 3 把 Live 读口（punch / THROW / master / REC 掩码 / 电平表）接到本地引擎，七条 Live 命令（`CMD_LIVE_FX/THROW/MASTER/LIVE_ROLL/LIVE_ERASE/DRUM_TUNE/DECAY`）在 LOCAL 下全部有真动作。唯一剩下的缺口是 **CPU**：上游的 `song.cpu_q8` 由 `audio.c` 的音频 ISR 写（本板音频走 `sloop_hal_tab5` 的 I2S 任务，`audio.c` 不在 `sloop_core` 的 TU 里），本地没有等价的负载计量。`sloop_ui_live_cpu()` 在 LOCAL 下恒回 0。 |
+| **影响面** | LOCAL 模式的 Live 页工具条 CPU 读数恒显示 0（页面按 N/A 画）。不影响任何编辑、演奏或 COMPANION 模式（那里读设备 LIVE 回复的 CPU）。 |
+| **为何可延迟** | 需要一条新的音频负载埋点（在 `sloop_hal_tab5` 的渲染任务里按块计时，向上暴露一个窄读口），与 Live 页的交互无关；0 也不会被误当成「设备说 0」（页面按模式标 N/A）。 |
+| **解决方向** | 在 `sloop_hal_tab5` 的音频任务里按块取 `esp_timer` 差值，做与上游同口径的 IIR 平滑（`(old*15+new)/16`），经 `sloop_core` 暴露 `sloop_core_cpu_q8()`（或直接放进 `sloop_live_t`，与 `sloop_seq_live_read` 同口），`view.c` 的 LOCAL 分支改读它。 |
+| **触发条件** | 用户要求 LOCAL 下也看到 CPU；或 5E 的 Recorder/UAC1 需要同一份负载数据。 |
+| **参考** | `third_party/sloop-fm1/firmware/src/audio.c:87`（`song.cpu_q8` 的算式）、`editor_live.c:167`（上报口径 `clamp(cpu_q8*100>>8, 0, 127)`）；`firmware/components/sloop_ui/src/view.{h,c}`（`sloop_ui_live_cpu`）；5D-2 Task 3。 |
+| **登记** | 2026-12-06（由 DI-109 拆分：DI-109 的其余部分已在 Task 3 解决） |

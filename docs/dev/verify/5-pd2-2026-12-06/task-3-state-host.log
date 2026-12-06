@@ -1,0 +1,74 @@
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2709:1: warning: ‘/*’ within comment [-Wcomment]
+ 2709 | /* last_param 不被 sync 覆盖（UI 局部态同类），选轨/整份刷新也不清。 */
+== state layer host test
+PASS k=1 SET_BPM 钳位 40..240 并落引擎
+PASS k=2 TOGGLE_STEP 空步↔关（last_note/默认 60）
+PASS k=3 TOGGLE_STEP 开步保留字段/关步完整 CLEAR
+PASS k=4 TOGGLE_STEP 关步折叠 TIE 连缀
+PASS k=5 MUTE/SOLO 引擎写入口与 sync 真值
+PASS k=6 ERASE_NOTE 委托 NOTE_DEL（字段随移/CONT）
+PASS k=7 步窗抽象：默认/映射/投影/钳位
+PASS k=8 步窗 sync 与 SET_WINDOW 交错按新基重取
+PASS k=9 参数命令：单 SET 钳位/越界忽略
+PASS k=10 参数批量：一次引擎调用/截断/空载荷
+PASS k=11 参数投影：sync 采纳引擎真值/跟随选轨
+PASS k=12 选轨即刷参数投影（不等 sync）
+PASS k=13 state_get_copy 反映 cmd 与 sync
+PASS k=14 全局参数 CMD_SET_GLOBAL 与投影
+PASS k=15 越界参数忽略
+PASS k=16 工程存储命令：返回码映射/刷新/越界
+PASS k=17 用户预置命令：鼓轨区分/轨号透传/越界
+PASS k=18 FM6 银行命令：选中轨 patch/鼓轨/越界
+PASS k=19 页 id 扩容（20 页）
+PASS k=20 STEP_EDIT 完整 POD 与详细窗口同拍投影
+PASS k=21 PATTERN/micro/fill 标量透传与投影
+PASS k=22 LOCK 命令与 seq_status 全返回码
+PASS k=23 DRUM_STEP_WRITE 原始 POD 与合成步隔离
+PASS k=24 REC/fill/鼓演奏/物理 PLAY 命令透传
+PASS k=25 sync 拷贝录音快照投影
+PASS k=26 外部选轨同步 focus_track
+PASS k=27 冻结 toggle/erase 与 micro/fill 超宽拒绝
+PASS k=28 sections/chain/SONG 命令与歌曲投影
+PASS k=29 DSYN 命令：越界不调引擎/写后回读/STORE/试听/CRUSH
+PASS k=30 FM6 patch 与采样擦除命令：锁定/回读/错误映射
+PASS k=31 SETTINGS_SET 六字段路由与同拍投影
+PASS k=32 SETTINGS_SET 状态层钳位与字段越界
+PASS k=33 SETTINGS_SET 拒绝映射：blocked/invalid/error
+PASS k=34 SYS 亮度/音量/输出：钳位/HAL 失败/headphone/投影
+PASS k=35 REC CONFIG 成功置 settings dirty
+PASS k=36 SELFTEST_RUN 请求深度 1 与结果投影
+PASS k=37 SELFTEST worker 不可用立即 FAIL
+PASS k=38 SET_ENGINE：换引擎调用/同拍投影/越界·鼓轨·冻结不调引擎
+PASS k=39 SET_PRESET：换预置调用/npresets 按轨引擎/越界·鼓轨·冻结不调引擎
+PASS k=40 sound 投影：init/sync/选轨/整份刷新各一次、鼓轨 kit 名
+PASS k=41 窄读访问器：选中轨/引擎/p/g/sound 与副本同源、越界回 0
+PASS k=42 SOUND：用户预置投影 user / USER nn / 换预置·换引擎清 user
+PASS k=43 TOOLS：action 越界不调引擎/返回码映射/成功整份刷新
+PASS k=44 LOCK_FOCUS/FILL_STEP：焦点步×焦点轨×last_param、R12 范围（LEN 内含 TIE/空步）、UNLOCK 无锁、冻结、错误码映射
+PASS k=45 last_param 跨 sync/选轨保持
+PASS k=46 last_param 只记生效写（冻结/无描述符不记）
+PASS k=47 LINK 投影：未注册 provider 全零且 valid=0
+PASS k=48 LINK 投影：注册后每拍 sync 整份拷贝/valid 置位/副本可见/跟随变化
+PASS k=49 LINK 投影：注销即清零且之后 sync 不调 provider
+PASS k=50 LINK 投影：回执状态经 seq_status_rc 只在 sync 交付、交付后清零
+PASS k=51 MODE：默认 LOCAL，执行端已注册也永不被调用
+PASS k=52 MODE：COMPANION 把参数/全局/选轨/mute/solo/引擎/预置交给执行端且 ENG SNAP 不变
+PASS k=53 MODE：COMPANION 拒绝音序/走带/发声/声音设计/存储/设置命令（不落本地、置 edit_rejected）
+PASS k=54 MODE：COMPANION 下步窗/平台设置/SELFTEST 请求照常本地处理
+PASS k=55 MODE：COMPANION 本地类命令不清掉拒绝标记（M1）
+PASS k=56 MODE：COMPANION 无执行端 ⇒ 每条编辑都拒绝、不落本地
+PASS k=57 MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变
+PASS k=58 MODE：停止态切换（仍发 stop、不自动续播）
+PASS k=59 5D-1a：COMPANION 把页内上下文展开进交给执行端的命令副本（调用方命令不改）
+PASS k=60 5D-1a：被接管的音序命令 seq_status=OK、参数类不动；回执状态经 link provider 交付
+PASS k=61 5D-1a：state_apply_local_based 联动下恒拒绝（执行端不咨询、本地不写）、LOCAL 同 state_apply
+PASS k=62 5D-1a：LOCAL 下 SEQ_STORE/SEQ_SEND 无动作且音序命令永不调执行端
+PASS k=63 STEP_WRITE 整步写：整批落引擎、保留 micro/fill、同拍投影
+PASS k=64 STEP_WRITE：任一条非法整批不写、冻结 FROZEN、越界先于冻结
+PASS k=65 5D-1b：COMPANION 下 STEP_WRITE 整批交给执行端 ⇒ seq_status=OK、本地不写；回 false 即拒绝
+PASS k=66 5D-2：LIVE 七条命令在 LOCAL 下写信道适配器、越界/冻结才拒绝
+PASS k=67 5D-2：LOCAL 的 Live 读口投影（sync 每拍一次、窄读同源）
+PASS k=68 5D-2：COMPANION 下演奏与 LIVE 新命令交给执行端、本地不写
+
+68 passed, 0 failed
+STATE TEST PASSED
