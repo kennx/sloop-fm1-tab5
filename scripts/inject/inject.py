@@ -820,6 +820,9 @@ def run_live(s: Session) -> None:
 
     def restore() -> None:
         try:
+            # ⑤ 的 COMPANION PLAY 之后中断时 FM-1 会一直播着：停走带/关 REC **不随 st["fm1"] 门控**
+            # （只写过 LIVE 页控件、没走 ⑥ 写步数据的轮次也要收）；sync_restore_fm1 内部还会再调一次（幂等）。
+            fm1_quiesce(s, "⓪ 收口")
             if st["fm1"]:
                 ok = sync_restore_fm1(s, cap, "⓪ 收口")
                 (s.ok if ok else s.fail)("⓪ 收口：FM-1 参数/引擎/电平/选中轨 == 写前捕获")
@@ -1180,8 +1183,9 @@ def run_live(s: Session) -> None:
                 "⑥ 原始 MIDI 录音：FM-1 T0 出现 C4（60）")
             (s.ok if any(64 in notes for _i, notes in hits) else s.fail)(
                 "⑥ 原始 MIDI 录音：FM-1 T0 出现 E4（64）")
-            s.cmd("SEQ APPLY RECTOGGLE")
-            s.expect(r"SEQ APPLY RECTOGGLE applied=1 ", "⑥ 关 REC")
+            lv = fm1_rec_off(s, "⑥ 收口")
+            (s.ok if lv["recs"] == 0 and (lv["flags2"] & 1) == 0 else s.fail)(
+                f"⑥ 收口 REC 已关：recs=0x{lv['recs']:02X} flags2&1={lv['flags2'] & 1}")
 
         # 操作员在环的其余部分不做：本场景不再写 FM-1
     finally:
@@ -12117,12 +12121,57 @@ def fm1_restore_extras(s: Session, k: int, want: dict, label: str) -> list:
     return [x for x in fm1_stepdump_diff(want, cur()) if not x.startswith(f"T{k} step ")]
 
 
+def fm1_rec_off(s: Session, label: str) -> dict:
+    """REC 确实开着 / armed 才经执行端 toggle 关掉（上游 `rec_toggle`：置位时按一次即全清
+    `song.rec/rec_wait`），发完重读并断言 REC 已关。已关时**不发** op 4——发一次反而会把 REC
+    重新 armed（真机 repro 的 `flags2=0x03`）。返回最终 `SYNC LIVE` 快照。前提 COMPANION。"""
+    lv = sync_live(s)
+    if not (lv["recs"] or (lv["flags2"] & 1)):
+        return lv
+    seq_apply(s, "RECTOGGLE", f"{label}：关 REC")
+    sync_wait_queue(s, 30.0)
+    lv = sync_wait(lambda: sync_live(s), lambda d: d["recs"] == 0 and (d["flags2"] & 1) == 0, 2.0)
+    if lv["recs"] or (lv["flags2"] & 1):
+        s.fail(f"{label}: FM-1 REC 未关（recs=0x{lv['recs']:02X} flags2=0x{lv['flags2']:02X}）")
+    return lv
+
+
+def fm1_quiesce(s: Session, label: str) -> None:
+    """经执行端把 FM-1 停走带、关 REC（收口/还原前的公共前置）。
+
+    判据一律用 STOP **之后的重读**：上游 STOP 自己会清 `song.rec/rec_wait`
+    （`third_party/sloop-fm1/firmware/src/seq.c:3301-3305`），STOP 之前的 `flags2&1 || recs`
+    不能拿来决定是否发 op 4——那样会把 REC 重新 armed。链路不可用（或快照 stale）时记注记并
+    跳过：调用方自己的链路断言负责报红。"""
+    m = sync_wait(lambda: sync_mode(s), lambda d: d["valid"] == 1 and d["stale"] == 0, 5.0)
+    if not (m["valid"] == 1 and m["stale"] == 0):
+        s.ser.note(f"{label}: FM-1 链路不可用（{m}），跳过停走带/关 REC")
+        return
+    lv = sync_live(s)
+    need = lv["playing"] != 0 or lv["recs"] != 0 or (lv["flags2"] & 1) != 0
+    if need and m["mode"] != "companion":
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", f"{label}：停走带前进 COMPANION")
+        lv = sync_live(s)
+    if lv["playing"]:
+        seq_apply(s, "STOP", f"{label}：停走带")
+        sync_wait_queue(s, 30.0)
+        lv = sync_wait(lambda: sync_live(s), lambda d: d["playing"] == 0, 2.0)
+        if lv["playing"] != 0:
+            s.fail(f"{label}: FM-1 未停下（SYNC LIVE playing=1）——还原写会与走带赛跑")
+            return
+    lv = fm1_rec_off(s, label)
+    (s.ok if lv["playing"] == 0 and lv["recs"] == 0 and (lv["flags2"] & 1) == 0 else s.fail)(
+        f"{label}: SYNC LIVE playing={lv['playing']} recs=0x{lv['recs']:02X} "
+        f"flags2=0x{lv['flags2']:02X}（走带停、REC 关）")
+
+
 def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
     """经 companion 执行端把 FM-1 还原到写前捕获并逐项核对（spec §5 硬规则；不用 `FM1 SET`）：引擎/预置经
     Sound 选择器、kit 经 KIT 选择器、参数经 `PARAM RAW`（本地选中轨须为 0）、电平经 Mixer 推子 / `PARAM GLOBAL 25`、
     mute/solo/选中轨经 Mixer / 选轨条；`SYNC LOAD` 后 `fm1_diff` 对捕获逐项比对。幂等；可跨截屏复位重入
-    （Tab5 复位后 LOCAL 先把本地选中轨归 0 再进联动）。入口先按 `SYNC LIVE` 停走带、关 REC（场景在 REC 开着 /
-    走带中异常中断时留下的演奏态）。链路不可用 ⇒ 还原无法进行：记 FAIL 并高声提示按捕获文件
+    （Tab5 复位后 LOCAL 先把本地选中轨归 0 再进联动）。入口先 `fm1_quiesce` 停走带、关 REC（场景在 REC 开着 /
+    走带中异常中断时留下的演奏态；判据用 STOP 之后的重读）。链路不可用 ⇒ 还原无法进行：记 FAIL 并高声提示按捕获文件
     手动还原。返回 True = 已核对无差异。"""
     path = orig["path"].name
     s.ser.note(f"{label}: FM-1 还原开始（捕获 {path}）")
@@ -12141,17 +12190,9 @@ def sync_restore_fm1(s: Session, orig: dict, label: str) -> bool:
             s.cmd("SYNC MODE companion")
             s.expect(r"^SYNC MODE mode=companion", f"{label}：还原前进入 COMPANION")
         sync_device_select(s, 0)
-        # 场景可能在 REC 开着 / 走带中异常中断：恢复步数据之前先经执行端停走带、关 REC（op 1 / op 4），
-        # 否则 FM-1 留在演奏态，还原写也会与录音赛跑。
-        lv = sync_live(s)
-        if lv["playing"]:
-            seq_apply(s, "STOP", f"{label}：还原前停走带")
-            sync_wait_queue(s, 30.0)
-            if sync_wait(lambda: sync_live(s)["playing"], lambda v: v == 0, 2.0) != 0:
-                s.fail(f"{label}: FM-1 未停下（SYNC LIVE playing=1）——还原写会与走带赛跑")
-        if (lv["flags2"] & 1) or lv["recs"]:
-            seq_apply(s, "RECTOGGLE", f"{label}：还原前关 REC")
-            sync_wait_queue(s, 30.0)
+        # 场景可能在 REC 开着 / 走带中异常中断：恢复步数据之前先停走带、关 REC（`fm1_quiesce`：
+        # STOP 之后重读，仍在录音/armed 才 toggle），否则 FM-1 留在演奏态，还原写也会与录音赛跑。
+        fm1_quiesce(s, f"{label}（还原前）")
         if "dump" in orig:
             fm1_restore_all_tracks(s, orig, f"{label} 步级")
         want = orig["td"][0]
