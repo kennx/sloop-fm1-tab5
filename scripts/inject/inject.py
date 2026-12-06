@@ -13934,10 +13934,14 @@ def run_seq(s: Session) -> None:
             bad = fm1_restore_steps(s, st["cap"]["dump"][SEQ_DRUM_TRACK], "⑦ 收口")
             (s.ok if not bad else s.fail)("⑦ 收口：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原并逐项核对"
                                           + ("" if not bad else f" 不符 {bad[:6]}"))
-            if st.get("t0"):
-                bad = fm1_restore_synth(s, 0, st["cap"]["dump"][0], "⑦ 收口")
-                (s.ok if not bad else s.fail)("⑦ 收口：FM-1 合成轨 T0 步（⑨ 的卷帘编辑）已按捕获还原"
-                                              + ("" if not bad else f" 不符 {bad[:6]}"))
+            for k in (0, 1):
+                if st.get(f"t{k}"):
+                    bad = fm1_restore_synth(s, k, st["cap"]["dump"][k], "⑦ 收口")
+                    (s.ok if not bad else s.fail)(f"⑦ 收口：FM-1 合成轨 T{k} 步（⑨ 的卷帘编辑）已按捕获还原"
+                                                  + ("" if not bad else f" 不符 {bad[:6]}"))
+                    bad = fm1_restore_extras(s, k, st["cap"]["dump"][k], "⑦ 收口")
+                    (s.ok if not bad else s.fail)(f"⑦ 收口：FM-1 合成轨 T{k} extras 已按捕获还原"
+                                                  + ("" if not bad else f" 不符 {bad[:6]}"))
             for k in range(4):
                 bad = fm1_stepdump_diff(st["cap"]["dump"][k], fm1_stepdump(s, k))
                 (s.ok if not bad else s.fail)(f"⑦ 收口：FM-1 T{k} 步 / extras == 写前捕获"
@@ -14662,6 +14666,9 @@ def run_seq(s: Session) -> None:
         # Review Focus #2（LOCAL）：两个选择的群移**保持按下**，用键盘 SEL 层换轨后才松手；release-time 轨守卫不得写新轨。
         R_latched = R
         pattern_clear(s, 1, "⑧h-5b 换轨测试：清 LOCAL 轨 1（工程快照收口还原）")
+        # 轨 B 必须有同 (起点, 音高) 的音：无守卫时选择位图会在轨 B 上产生真实群移，而不是空轨零变化。
+        seq_apply(s, "STEPWRITE 1 4 1 60 0 0 0 0 0 100", "⑧h-5b 轨 1 预置同坐标音 (4,1,60)（无守卫则松手会移动它）")
+        b1 = eng_step(s, 1, 4)
         ui_down(s, *roll_cell_xy(R, 4, 60), label="⑧h-5b 在选中音 A 上按下（不松手）")
         ui_move(s, *roll_cell_xy(R, 6, 62), label="⑧h-5b 保持按下拖两个选择 2 格、上 2 行")
         R2 = ui_roll(s)
@@ -14677,6 +14684,7 @@ def run_seq(s: Session) -> None:
         (s.ok if len(notes1) == 1 else s.fail)("⑧h-5b 松手前取到轨 1 的 SEQ NOTES")
         s.expect(r"UI UP ok\b", "⑧h-5b 换轨后才松手")
         notes_is(notes1[0].strip() if notes1 else "SEQ NOTES n=missing", "⑧h-5b 松手未写轨 1")
+        (s.ok if eng_step(s, 1, 4) == b1 else s.fail)("⑧h-5b 轨 1 的同坐标音逐字段不变（删掉 gesture_end 轨守卫则此条变红）")
         roll_expect("⑧h-5b 松手后拖动与两个选择均清空", drag=0, sel=0)
         time.sleep(UI_TICK_S * 3)
         tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑧h-5b 新轨加删前关 SEL")
@@ -15283,18 +15291,39 @@ def run_seq(s: Session) -> None:
             hint_now[0] = "SEL MODE ON"  # 邮箱里是上一条工具条的提示：回显照带
             roll_tap(roll_cell_xy(R, s0 + 4, p1), s0 + 5, p1, "select", 1, 0, "⑨a2 点音 N ⇒ 入选")
             roll_tap(roll_cell_xy(R, s0 + 12, pM), s0 + 13, pM, "select", 2, 0, "⑨a2 点音 M ⇒ 入选（sel=2）")
-            # Review Focus #2（COMPANION）：两个选择 + latch 群移尚在就改设备选中轨 ⇒ 取消；新轨点按正常
+            # Review Focus #2（COMPANION）：轨 1 预置与 N 同 (起点, 音高) 的音，保持按下换轨后才松手；
+            # 无守卫时全局选择位图会在轨 1 上产生真实群移。轨 1 的步与 extras 在下方及 finally 都按捕获还原。
             R_latched = R
-            ui_drag_latch(s, *roll_cell_xy(R, s0 + 4, p1), *roll_cell_xy(R, s0 + 3, pA), 6,
-                          label="⑨a2 两个选择的 latch 群移（随后换设备选中轨）")
+            s.cmd("SYNC LIVE")
+            len1 = re.search(r"^SYNC LIVE T1 step=\d+ len=(\d+)", s.last, re.M)
+            if len1 is None or int(len1.group(1)) <= s0 + 4:
+                raise InjectError(f"⑨a2 轨 1 LEN 不能容纳同坐标种子步 {s0 + 5}：{s.last.strip()[-160:]!r}")
+            st["t1"] = True
+            seq_apply(s, f"STEPWRITE 1 {s0 + 4} 1 {p1} 0 0 0 0 0 100",
+                      "⑨a2 轨 1 预置与 N 同坐标音（无守卫则松手会移动它）")
+            sync_wait_queue(s, timeout=15.0)
+            b1 = fm1_trackstep(s, 1, s0 + 4)
+            (s.ok if b1["n"] == 1 and b1["note"][0] == p1 and b1["time"] == 0 else s.fail)(
+                f"⑨a2 轨 1 种子已落到 FM-1（n={b1['n']} note0={b1['note'][0]} time={b1['time']}）")
+            ui_down(s, *roll_cell_xy(R, s0 + 4, p1), label="⑨a2 在选中音 N 上按下（不松手）")
+            ui_move(s, *roll_cell_xy(R, s0 + 3, pA), label="⑨a2 保持按下群移 1 步、下 1 行")
             R2 = ui_roll(s)
-            (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑨a2 换轨前 latch 群移 + 两个选择确实在：{R2}")
-            sync_device_select(s, 1)
-            seq_wait_steps(s, 1, "⑨a2 latch 换轨")
+            (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑨a2 换轨前群移 + 两个选择确实在：{R2}")
+            # 选轨的乐观更新立即改 live.sel；同批自证并在 update 取消前松手。
+            s.cmd_batch(["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
+                         "SYNC LIVE", "UI ROLL", "UI UP"])
+            s.expect_int(r"^SYNC LIVE .*? sel=(\d+)", 1, "⑨a2 Ctrl+2 在松手前换到设备轨 1")
+            m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
+            (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
+                "⑨a2 UI UP 之前拖动仍在（排除 update-time 取消造成的假通过）")
+            s.expect(r"UI UP ok\b", "⑨a2 换轨后才松手")
+            (s.ok if fm1_trackstep(s, 1, s0 + 4) == b1 else s.fail)(
+                "⑨a2 轨 1 的同坐标音逐字段不变（删掉 gesture_end 轨守卫则此条变红）")
+            roll_expect("⑨a2 松手后 drag=0 sel=0", drag=0, sel=0)
+            seq_wait_steps(s, 1, "⑨a2 换轨后装载")
             s.cmd("UI seq")
             s.expect(r"UI page=seq \(20\)", "⑨a2 UI seq（设备选中轨 1）")
             time.sleep(UI_TICK_S * 3)
-            roll_expect("⑨a2 设备选中轨变化后 drag=0 sel=0", drag=0, sel=0)
             tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑨a2 新轨加删前关 SEL")
             rest1 = next((i for i, st in enumerate(cap["dump"][1]["steps"]) if st["n"] == 0 and st["time"] == 2), None)
             if rest1 is None:
@@ -15313,15 +15342,19 @@ def run_seq(s: Session) -> None:
                 settled("⑨a2 新轨删音")
                 (s.ok if fm1_trackstep(s, 1, rest1) == cap["dump"][1]["steps"][rest1] else s.fail)(
                     "⑨a2 新轨删音后回到捕获步")
+            bad1 = fm1_restore_synth(s, 1, cap["dump"][1], "⑨a2")
+            (s.ok if not bad1 else s.fail)("⑨a2 FM-1 轨 1 步 == 写前捕获" + ("" if not bad1 else f" 不符 {bad1[:6]}"))
+            bad1 = fm1_restore_extras(s, 1, cap["dump"][1], "⑨a2")
+            (s.ok if not bad1 else s.fail)("⑨a2 FM-1 轨 1 extras == 写前捕获" + ("" if not bad1 else f" 不符 {bad1[:6]}"))
             sync_device_select(s, 0)
-            seq_wait_steps(s, 0, "⑨a2 latch 测试后回轨 0")
+            seq_wait_steps(s, 0, "⑨a2 release 测试后回轨 0")
             s.cmd("UI seq")
             s.expect(r"UI page=seq \(20\)", "⑨a2 回设备选中轨 0")
             time.sleep(UI_TICK_S * 3)
             roll_rh_to(s, R_latched["rh"], "⑨a2 回轨后恢复行高")
             ui_scroll(s, R_latched["sx"], R_latched["sy"], "⑨a2 回轨后恢复进入时的视口")
             R = ui_roll(s)
-            dev_note(s0 + 4, 3, p1, "⑨a2 换轨往返未提交 latch 群移")
+            dev_note(s0 + 4, 3, p1, "⑨a2 换轨往返未提交群移")
             tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑨a2 回轨后重开 SEL")
             hint_now[0] = None
             roll_tap(roll_cell_xy(R, s0 + 4, p1), s0 + 5, p1, "select", 1, 0, "⑨a2 回轨后重选 N")

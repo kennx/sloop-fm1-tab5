@@ -386,9 +386,10 @@ def check_ui_gesture_helpers() -> None:
         s = GestureSession("UI UP ok\nsloop> ")
         inject.ui_up(s, label="release after track change")
         assert s.cmds == ["UI UP"] and s.events == [("ok", "release after track change")]
-        s = GestureSession("UI ERR no_press\nsloop> ")
-        inject.ui_up(s)
-        assert s.events[0][0] == "fail", s.events
+        for reply in ("UI ERR no_press\nsloop> ", "UI ERR quiesced\nsloop> "):
+            s = GestureSession(reply)
+            inject.ui_up(s)
+            assert s.events[0][0] == "fail", s.events
         print("[PASS] UI DOWN/MOVE/UP: split gestures keep press and release under script control")
 
         s = GestureSession("never read")
@@ -459,6 +460,25 @@ def check_warn_summary() -> None:
     print("[PASS] runner summary always reports WARN count and surfaces degraded skips")
 
 
+def check_ui_injection_lifecycle_contract() -> None:
+    """拆分 indev 安全取消的源码契约；LVGL 回调行为另由代码审查与设备 seq 覆盖。"""
+    root = Path(inject.__file__).resolve().parents[2]
+    ui = (root / "firmware/components/sloop_ui/src/ui.c").read_text(encoding="utf-8")
+    console = (root / "firmware/main/console.c").read_text(encoding="utf-8")
+    page_seq = (root / "firmware/components/sloop_ui/src/page_seq.c").read_text(encoding="utf-8")
+    assert "lv_indev_reset(s_inj_held, NULL);" in ui
+    assert "esp_err_t sloop_ui_test_inject_reset(void)" in ui
+    assert ui.count("inj_cancel_locked();") >= 3  # inj_open / 公共复位 / quiesce ON
+    for name in ("sloop_ui_test_move", "sloop_ui_test_up"):
+        body = re.search(rf"esp_err_t {name}\([^)]*\)\n\{{.*?\n\}}", ui, re.S)
+        assert body is not None and "if (!s_started)" in body.group(0) and "if (s_quiesced)" in body.group(0), name
+    up = re.search(r"esp_err_t sloop_ui_test_up\(void\)\n\{.*?\n\}", ui, re.S)
+    assert up is not None and "sloop_ui_test_inject_reset()" in up.group(0)
+    assert "case LV_EVENT_INDEV_RESET:" in page_seq
+    assert "(void)sloop_ui_test_inject_reset();" in console
+    print("[PASS] UI injection lifecycle: reset-not-release, quiesce guards, console/session cleanup contracts")
+
+
 def main() -> None:
     check_sync_pattern_capture_gate()
     check_warn_summary()
@@ -470,6 +490,7 @@ def main() -> None:
     check_device_projection()
     check_scr_wait_clean()
     check_ui_gesture_helpers()
+    check_ui_injection_lifecycle_contract()
     print("snapshot selftest OK")
 
 
