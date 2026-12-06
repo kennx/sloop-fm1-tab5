@@ -1808,8 +1808,9 @@ static int param_command(int argc, char **argv)
 }
 
 /* UI 切页（注入用）：UI <mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>
- * （PLAY/TRANSPORT/STEP/GLOBAL/FX/MOD/SCALE/VOICE 是退役空位：`UI play` / `UI transport` 等页名回 UI ERR page，
- * `UI FORCEFAIL 0` / `UI FORCEFAIL 3` 仍可按 id 定位空位）；无参打印当前页。
+ * （PLAY/TRANSPORT/STEP/GLOBAL/FX/MOD/SCALE/VOICE 是退役空位：`UI play` / `UI transport` / `UI tracks` 回
+ * `UI ERR page`，`UI step` 等保留的页名回 `UI ERR not_registered <id>`；`UI FORCEFAIL 0/3` 也**不行**——
+ * 未注册页的回显是 `UI ERR forcefail (ESP_ERR_INVALID_ARG)`）；无参打印当前页。
  * `analog` / `fm6` 是 SOUND 的别名（P4-F Task 5：独立 FM6 页删除、ANALOG 页改为通用引擎页）。
  * 切页本身在 sloop_ui 内部加 LVGL 锁；这里只做参数解析与回显。
  * UI QUIESCE <on|off>：手动复验诊断期静默（`ENG SELFTEST` 内部同一入口）——
@@ -1827,8 +1828,8 @@ static int param_command(int argc, char **argv)
 static const char *const k_page_names[APP_STATE_PAGES] = {
     /* PLAY（id 0）/ TRANSPORT（id 3）5D-2 Task 6 退役：`UI play` / `UI transport` 不再匹配
      * ⇒ `UI ERR page`（与 `UI tracks` 同一口径）。槽位放**占位名** `retired0`/`retired3`——它们
-     * 可被 `UI retired0` 匹配（回 `UI ERR not_registered 0/3`），只用于打印与 `UI FORCEFAIL <id>`
-     * 的回显；不是页名，脚本与用户都不应使用。STEP（id 2）5D-1b 退役后页名保留
+     * 可被 `UI retired0` 匹配（回 `UI ERR not_registered 0/3`），只用于页名查找与打印；不是页名，
+     * 脚本与用户都不应使用（`UI FORCEFAIL 0/3` 因页未注册回 `UI ERR forcefail …`）。STEP（id 2）5D-1b 退役后页名保留
      * （`UI step` → not_registered），是另一种先例。 */
     "retired0", "mixer",
     /* STEP（id 2）：5D-1b 退役的旧 STEP 页（Sequencer 页取代）——不注册，`UI step` / `UI 2` 回
