@@ -1409,7 +1409,7 @@ def _check_matrix() -> None:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
             assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
-    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 14 页"
+    assert {e["page"] for e in MATRIX} == set(PAGES), f"MATRIX 没有覆盖全部 {len(PAGES)} 页（{len({e['page'] for e in MATRIX})} 页有条目）"
     for page in PAGES:
         if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
             assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
