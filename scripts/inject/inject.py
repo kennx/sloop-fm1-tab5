@@ -11729,8 +11729,11 @@ DEV_SYNC_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 2) * DEV_ROW_H, 1280, 72 + (DEV
 DEV_SNAP_BOX = (DEV_TEXT_X, 72 + (DEV_MODE_ROW + 3) * DEV_ROW_H, 900, 72 + (DEV_MODE_ROW + 4) * DEV_ROW_H)
 DEV_HINT_LOCAL, DEV_HINT_STALE = "FM-1 CONNECTED - TAP TO SWITCH", "FM-1 NOT CONNECTED"
 SOUND_HINT_BOX = (16, SOUND_TAB + 46, 1088, SOUND_TAB + 72)   # Sound 页提示/读数行（拒绝提示顶替 ZOOM 读数）
+# 5D-2 Task 2 起行内多一个 note_dropped=（位于 dropped_on_disconnect 与 queue 之间）；固件与脚本同批
+# 交付，这里要求新格式（旧固件的 STATS 行不再匹配——跨版本混跑不在门禁口径内）
 RE_SYNC_STATS = re.compile(r"SYNC STATS enqueued=(\d+) coalesced=(\d+) sent=(\d+) acked=(\d+) timed_out=(\d+) "
-                           r"retried=(\d+) dropped=(\d+) dropped_on_disconnect=(\d+) queue=(\d+)/(\d+) retries=(\d+)")
+                           r"retried=(\d+) dropped=(\d+) dropped_on_disconnect=(\d+) note_dropped=(\d+) "
+                           r"queue=(\d+)/(\d+) retries=(\d+)")
 
 
 def _fm1_get_parse(text: str, scope: int, pid: int) -> int:
@@ -11839,7 +11842,7 @@ def sync_stats(s: Session) -> dict:
     if m is None:
         raise InjectError(f"SYNC STATS 回显异常：{s.last.strip()[-160:]!r}")
     keys = ("enqueued", "coalesced", "sent", "acked", "timed_out", "retried", "dropped", "dropped_on_disconnect",
-            "queue", "cap", "retries")
+            "note_dropped", "queue", "cap", "retries")
     return dict(zip(keys, (int(v) for v in m.groups())))
 
 
