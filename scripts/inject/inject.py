@@ -3374,10 +3374,11 @@ LVGL_STACK_FLOOR = 2048         # LVGL 任务栈最小余量门禁（字节；�
 TOOLS_CHIP = tuple((24 + i * 384 + 180, 72 + 120 + 70) for i in range(3))
 TOOLS_NAMES = ("CLRSEQ", "INITSOUND", "NEWPRJ")
 TOOLS_STATUS_BOX = (24, 92, 700, 130)   # 状态行 label (24,20) 28pt
-# TRANSPORT 的 REC 配置行（page_transport.c 的 TR_CFG_*：一个自绘对象、三格 x=456+i*108、
-# y=384、100×56；格间 8px 缝是页面背景）。格顺序 = SLOOP_TR_REC_QNT / MODE / START。
-TR_CFG = tuple((456 + i * 108 + 50, 72 + 384 + 28) for i in range(3))
-TR_CFG_GAP = (456 + 104, 72 + 384 + 28)
+# REC 配置行（5D-2 Task 5 从 TRANSPORT 归置到 TOOLS；page_tools.c 的 TOOLS_REC_*：一个自绘对象，
+# 标题行 40 高 + 三格 x=24+i*192、y=316+40、180×56；格间 12px 缝是页面背景）。格顺序 = QNT / MODE / START。
+TOOLS_REC = tuple((24 + i * 192 + 90, 72 + 316 + 40 + 28) for i in range(3))
+TOOLS_REC_GAP = (24 + 180 + 6, 72 + 316 + 40 + 28)
+TOOLS_REC_TITLE = (90, 72 + 316 + 20)          # 标题行中心（16pt）
 TR_CFG_TOKEN = ("quant", "mode", "start")
 TR_UNDO = (1048 + 42, 72 + 360 + 28)    # UNDO chip（84 宽）
 # EDIT 层步工具键（input_map.h / ADR-006；5D-1b 起作用于 Sequencer 页）：Aa 0x31 按住 + k 0x39 / l 0x3A / 9 0x09
@@ -3466,44 +3467,41 @@ def param_input_stack(s: Session) -> None:
 
 
 def param_rec_config(s: Session) -> None:
-    """TRANSPORT 的 REC 配置行：三格 TAP = 整份 CMD_REC_CONFIG（只翻转自己那一项）、
-    文本/底色像素、格间缝 TAP miss、诊断冻结拒绝。三项在结束时回到起始值。"""
-    s.ser.note("⑪ TRANSPORT REC 配置行（QUANT / MODE / START）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑪ UI transport")
+    """TOOLS 的 REC 配置行（5D-2 Task 5 从 TRANSPORT 归置）：三格 TAP = 整份 CMD_REC_CONFIG（只翻转自己
+    那一项）、文本/底色像素、格间缝 TAP miss、诊断冻结拒绝。三项在结束时回到起始值。"""
+    s.ser.note("⑪ TOOLS REC 配置行（QUANT / MODE / START）")
+    s.cmd("UI tools")
+    s.expect(r"UI page=tools \(18\)", "⑪ UI tools")
     cfg0 = rec_cfg_read(s)
-    img = s.capture("task6-transport-rec-config")
+    img = s.capture("task5-tools-rec-config")
     for i, name in enumerate(("QNT", "MODE", "START")):
-        cx, cy = TR_CFG[i]
+        cx, cy = TOOLS_REC[i]
         s.probe(img, f"⑪ REC 配置 {name} 格底 = UI_PANEL_HI", cx - 40, cy - 22, C_PANEL_HI)
-        s.probe_region(img, f"⑪ REC 配置 {name} 格内有白字", (cx - 46, cy - 10, cx + 46, cy + 12),
+        s.probe_region(img, f"⑪ REC 配置 {name} 格内有白字", (cx - 80, cy - 10, cx + 80, cy + 12),
                        C_TEXT, 16, 30)
-    s.probe(img, "⑪ REC 配置格间缝 = 页面背景", *TR_CFG_GAP, C_BG)
+    s.probe(img, "⑪ REC 配置标题行 = 次级文本", *TOOLS_REC_TITLE, C_TEXT_DIM)
+    s.probe(img, "⑪ REC 配置格间缝 = 页面背景", *TOOLS_REC_GAP, C_BG)
     # 索引 = 写后回读的原始值：quant_off 0 ON / 1 OFF；tempo_mode 0 FREE / 1 TEMPO；
     # count_mode 0 NOTE / 1 COUNT（上游 seq.c 的 REC 屏变量）
-    status_of = (("QNT: ON", "QNT: OFF"), ("MODE: FREE", "MODE: TEMPO"),
-                 ("START: NOTE", "START: COUNT"))
     for i in range(3):
         for flip in (1, 0):   # 翻转一次、再翻回来
             before = rec_cfg_read(s)
             want = list(before)
             want[i] ^= True
-            s.cmd("TAP %d %d" % TR_CFG[i])
-            s.expect(rf"-> TRANSPORT CMD_REC_CONFIG {TR_CFG_TOKEN[i]} value={int(want[i])} "
-                     rf'status="{re.escape(status_of[i][int(want[i])])}"',
+            s.cmd("TAP %d %d" % TOOLS_REC[i])
+            s.expect(rf"-> TOOLS REC {TR_CFG_TOKEN[i]} value={int(want[i])}",
                      f"⑪ TAP {TR_CFG_TOKEN[i].upper()}（第 {2 - flip} 次）")
             got = rec_cfg_read(s)
             (s.ok if got == tuple(want) else s.fail)(
                 f"⑪ SEQ REC 三项 = {got}（期望 {tuple(want)}：只翻转 {TR_CFG_TOKEN[i]}）")
-    s.cmd("TAP %d %d" % TR_CFG_GAP)
+    s.cmd("TAP %d %d" % TOOLS_REC_GAP)
     s.expect(r"TAP miss", "⑪ REC 配置格间缝 TAP miss")
     cfg1 = rec_cfg_read(s)
     (s.ok if cfg1 == cfg0 else s.fail)(f"⑪ REC 配置回到起始值 {cfg1}")
-    # 诊断冻结：命令被拒、配置不变
+    # 诊断冻结：命令被拒、配置不变（值字段是冻结快照，不比；ERR 令牌 = app_seq_status_t 的 FROZEN）
     s.cmd("ENG FREEZE ON")
-    s.cmd("TAP %d %d" % TR_CFG[0])
-    s.expect(r'-> TRANSPORT CMD_REC_CONFIG quant ERR frozen .*status="QNT: FROZEN"',
-             "⑪ 冻结：REC 配置 TAP → ERR frozen")
+    s.cmd("TAP %d %d" % TOOLS_REC[0])
+    s.expect(r"-> TOOLS REC quant value=\d+ ERR frozen", "⑪ 冻结：REC 配置 TAP → ERR frozen")
     s.cmd("ENG FREEZE OFF")
     s.expect(r"ENG FREEZE off", "⑪ 解除冻结")
     # 冻结期间 `SEQ REC` 读到的是零快照（sloop_seq_rec_read 的冻结契约），配置是否不变
@@ -7554,6 +7552,7 @@ SEQ_LOCK_MAX = 24           # 上游 NLOCK
 SEQ_LOCK_PARAM = 1          # P_ATK：p_lockable（id ≤ P_LD_AMP）
 SEQ_LOCK_BAD = 29           # P_SLEN：console 接受（0..70），adapter 判非声音参数 → invalid
 SEQ_LEN_ID, SEQ_DIV_ID, SEQ_MUTE_ID, SEQ_AMODE_ID, SEQ_AHOLD_ID, SEQ_VOICE_ID = 29, 30, 40, 17, 23, 37
+SEQ_SIG_IDX = (0, 1, 2, 3, 4, 5)   # pattern 工具段的步内容签名（种子 0/2/4，右移一步后的对位可逐项写出）
 SEQ_KEY_NOTE = 0x42         # 低行白键 z：合成轨 = 音符，鼓轨 = lane 0
 SEQ_DRUM_LOW = (0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49)
 SEQ_DRUM_HIGH = (0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28)
@@ -13239,11 +13238,13 @@ def roll_xy(step: int, pitch: int, rh: int, sx: int = 0, sy: int = 0, dx: int = 
             ROLL_TAB_Y + (127 - pitch) * rh + rh // 2 - sy + dy)
 
 
-# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*；合成轨）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 64 /
-# R− 56 / R+ 56，x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。提示文案区 = 第二行右侧 x ≥ 960。
+# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 64 /
+# R− 56 / R+ 56 / STEP n 96（x 512..608），5D-2 Task 5 起再接 pattern 工具 ROT 56 / x2 48 / /2 48 / UNDO 64 /
+# REDO 64（x 616..928，右端 < 提示区 960）。x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。
 SEQ_BAR_ROW1_H = 68
-SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56, 96)   # 第 8 个 = `STEP n`（5D-1b Task 8；两种轨型都有）
-SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP, SEQ_STEP_BTN = range(8)
+SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56, 96, 56, 48, 48, 64, 64)   # 第 8 个 = `STEP n`；后 5 个 = pattern 工具
+(SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP, SEQ_STEP_BTN,
+ SEQ_ROT, SEQ_LEN_X2, SEQ_LEN_D2, SEQ_UNDO, SEQ_REDO) = range(13)
 SEQ_TOOL_X0 = 16
 SEQ_HINT_X = 960
 SEQ_HINT_BOX = (SEQ_HINT_X, SEQ_TAB_Y + SEQ_BAR_ROW1_H, 1264, SEQ_TAB_Y + SEQ_BAR_H)
@@ -13900,6 +13901,10 @@ def run_seq(s: Session) -> None:
        ⑨c 载荷池被占满（`SYNC HOLD on` + 256 条别轨 `SEQ APPLY STEPWRITE`）：卷帘手势整组被拒、截屏 `roll-rejected` ⇒
        `SYNC FLUSH` ⇒ ⑨d T0 按写前捕获还原（`fm1_restore_synth`；⑦ 收口再核）。入口先经执行端 CLEAR T0（既有图案没有
        13 步的空窗；CMD_PATTERN CLEAR = 64 条空步写），手势在空轨的步 1..13、音高 C3 / E3 上做。
+    ⑪ pattern 工具并入（5D-2 Task 5）：两种轨型第二行的 ROT / LEN x2·÷2 / UNDO / REDO。COMPANION（FM-1 T0：清轨 +
+       三音种子 ⇒ ROT 一步、LEN 32/16、UNDO/REDO 往返 == 写前 / 转后；真值 `FM1 TRACKSTEP` + `SYNC LIVE` 的轨 LEN；
+       收尾按写前捕获还原并置 st["t0"] 供 ⑦ 再核）与 LOCAL（合成轨 0：`ENG STEP` + `ENG SNAP` len、UNDO/REDO 往返；
+       鼓轨 ROT 真值 `SEQ DSTEP`）+ 两种轨型的第二行截屏 `seq-row2-synth` / `seq-row2-drum` 与像素探针。
     ⑥ 截屏：seq default（合成轨）/ drum-grid（LOCAL）/ store-draft / dialog / sound-rejected + 像素探针。
     ⑦ 还原：FM-1 经 `fm1_restore_steps` 还原鼓轨并对捕获逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、
        Now/Late 回 Now；本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；
@@ -15959,6 +15964,140 @@ def run_seq(s: Session) -> None:
             st10b = seq_stats(s)
             (s.ok if st10b["fail"] - fail10 == 0 and st10b["timed_out"] - to10 == 0 else s.fail)(
                 f"⑩ 全段无新增回执失败 / 超时（results_fail +{st10b['fail'] - fail10}、timed_out +{st10b['timed_out'] - to10}）")
+
+        # ---------- ⑪ pattern 工具并入第二行（5D-2 Task 5；TRANSPORT 的 ROT / LEN ×2÷2 / UNDO / REDO）----------
+        # 两种轨型第二行都有这 5 个按钮（同一 CMD_PATTERN）。COMPANION（FM-1 选中 T0，Now）：清 T0 + 三音种子 ⇒
+        # ROT（`FM1 TRACKSTEP` 直读）⇒ ×2 / ÷2（`SYNC LIVE` 的轨 LEN）⇒ UNDO / REDO 往返（步内容 == 写前 / 转后）
+        # ⇒ T0 按捕获还原（⑦ 再核）。LOCAL（合成轨 0）：同一串（真值 `ENG STEP` + `ENG SNAP` len）；鼓轨再点 ROT
+        # （真值 `SEQ DSTEP`）。另截屏两种轨型的第二行 + 像素探针。
+        def pattern_tap(tool: int, echo: str, hint: str, label: str) -> None:
+            xy = seq_tool_xy(tool)
+            seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
+
+        def fm1_sig(idxs=SEQ_SIG_IDX) -> tuple:
+            return tuple((fm1_trackstep(s, 0, i)["n"], fm1_trackstep(s, 0, i)["note"][0]) for i in idxs)
+
+        def local_sig(idxs=SEQ_SIG_IDX) -> tuple:
+            out = []
+            for i in idxs:
+                e = eng_step(s, 0, i)
+                out.append((e["n"], e["note0"], e["time"]))
+            return tuple(out)
+
+        def device_len(k: int) -> int:
+            s.cmd("SYNC LIVE")
+            m = re.search(rf"^SYNC LIVE T{k} step=\d+ len=(\d+)", s.last, re.M)
+            return int(m.group(1)) if m else -1
+
+        # --- COMPANION：FM-1 选中 T0（⑩b 收尾已选 0），Now ---
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑪ COMPANION UI seq")
+        if sync_live(s)["sel"] != 0:
+            sync_device_select(s, 0)
+        seq_wait_steps(s, 0, "⑪")
+        len0 = sync_wait(lambda: device_len(0), lambda v: 6 <= v <= 32, 5.0)
+        (s.ok if 6 <= len0 <= 32 else s.fail)(f"⑪ COMPANION T0 LEN={len0}（×2/÷2 的期望依赖它；要求 6..32）")
+        seq_apply(s, "PATTERN 0 3 0", "⑪ 经执行端清 FM-1 T0（pattern 工具的起点）")
+        for idx, note in ((0, 60), (2, 64), (4, 67)):
+            seq_apply(s, f"STEPWRITE 0 {idx} 1 {note} 0 0 0 0 0 100", f"⑪ T0 步 {idx + 1} 种音符 {note}")
+        sig_pre = sync_wait(lambda: fm1_sig(), lambda t: t[4] == (1, 67) and t[0] == (1, 60), 8.0)
+        (s.ok if sig_pre[0] == (1, 60) and sig_pre[4] == (1, 67) else s.fail)(
+            f"⑪ COMPANION 种子：FM1 TRACKSTEP 步 1/3/5 = {sig_pre[0][1]}/{sig_pre[2][1]}/{sig_pre[4][1]}")
+        last_pre = (fm1_trackstep(s, 0, len0 - 1)["n"], fm1_trackstep(s, 0, len0 - 1)["note"][0])
+        sig_rot = (last_pre,) + sig_pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步
+        pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ COMPANION ROT")
+        got = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
+        (s.ok if got == sig_rot else s.fail)(f"⑪ COMPANION ROT：步内容右移一步 {got}（期望 {sig_rot}）")
+        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ COMPANION UNDO（撤 ROT）")
+        back = sync_wait(lambda: fm1_sig(), lambda t: t == sig_pre, 8.0)
+        (s.ok if back == sig_pre else s.fail)(f"⑪ COMPANION UNDO 往返：步内容 == 写前 {back}")
+        pattern_tap(SEQ_REDO, "SEQ tool redo", "REDONE", "⑪ COMPANION REDO（重做 ROT）")
+        again = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
+        (s.ok if again == sig_rot else s.fail)(f"⑪ COMPANION REDO：步内容 == 转后 {again}")
+        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ COMPANION UNDO（回写前）")
+        (s.ok if sync_wait(lambda: fm1_sig(), lambda t: t == sig_pre, 8.0) == sig_pre else s.fail)(
+            "⑪ COMPANION 收尾：步内容回到写前")
+        pattern_tap(SEQ_LEN_X2, r"SEQ tool lenx2 len=\d+", "LEN SENT", "⑪ COMPANION LEN x2")
+        lx2 = sync_wait(lambda: device_len(0), lambda v: v == len0 * 2, 8.0)
+        (s.ok if lx2 == len0 * 2 else s.fail)(f"⑪ COMPANION LEN x2：SYNC LIVE T0 len={lx2}（期望 {len0 * 2}）")
+        pattern_tap(SEQ_LEN_D2, r"SEQ tool lend2 len=\d+", "LEN SENT", "⑪ COMPANION LEN ÷2")
+        ld2 = sync_wait(lambda: device_len(0), lambda v: v == len0, 8.0)
+        (s.ok if ld2 == len0 else s.fail)(f"⑪ COMPANION LEN ÷2：SYNC LIVE T0 len={ld2}（期望 {len0}）")
+        bad = fm1_restore_synth(s, 0, cap["dump"][0], "⑪")
+        (s.ok if not bad else s.fail)("⑪ COMPANION T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+        bad = fm1_restore_extras(s, 0, cap["dump"][0], "⑪")
+        (s.ok if not bad else s.fail)("⑪ COMPANION T0 micro / fill / 锁 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+        st["t0"] = True  # ⑦ 收口再逐项核对
+
+        # --- LOCAL：合成轨 0 ---
+        s.cmd("SYNC MODE")
+        if "mode=local" not in s.last:
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "⑪ 回 LOCAL")
+        select_track(s, SEQ_TRACK)   # MIXER 页的选轨条路径（会把页面切到 MIXER）
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑪ LOCAL UI seq")
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 16, "⑪ 轨 0 LEN 16")
+        pattern_clear(s, SEQ_TRACK, "⑪ LOCAL 清轨 0")
+        for idx, note in ((0, 60), (2, 64), (4, 67)):
+            seq_apply(s, f"STEPWRITE 0 {idx} 1 {note} 0 0 0 0 0 100", f"⑪ 本地步 {idx + 1} 种音符 {note}")
+        pre = local_sig()
+        (s.ok if pre[0] == (1, 60, 0) and pre[4] == (1, 67, 0) else s.fail)(
+            f"⑪ LOCAL 种子：ENG STEP 步 1/3/5 = {pre[0]}/{pre[2]}/{pre[4]}")
+        img = s.capture("seq-row2-synth")
+        row_y = seq_tool_xy(SEQ_ROT)[1]
+        for t, name in ((SEQ_ROT, "ROT"), (SEQ_LEN_X2, "x2"), (SEQ_LEN_D2, "/2"), (SEQ_UNDO, "UNDO"),
+                        (SEQ_REDO, "REDO")):
+            cx, cy = seq_tool_xy(t)
+            s.probe(img, f"⑪ 第二行 {name}（合成轨）= UI_PANEL_HI",
+                    cx - SEQ_TOOL_W[t] // 2 + 4, cy, C_PANEL_HI)
+        s.probe_region(img, "⑪ 第二行 ROT 有白字", (seq_tool_xy(SEQ_ROT)[0] - 20, row_y - 10,
+                                                  seq_tool_xy(SEQ_ROT)[0] + 20, row_y + 10), C_TEXT, 8, 20)
+        e_last = eng_step(s, SEQ_TRACK, 15)
+        last_local = (e_last["n"], e_last["note0"], e_last["time"])
+        rot_expect = (last_local,) + pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步（LEN 16 的末步 = REST）
+        pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ LOCAL ROT")
+        rot = local_sig()
+        (s.ok if rot == rot_expect else s.fail)(f"⑪ LOCAL ROT：步内容右移一步 {rot}（期望 {rot_expect}）")
+        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ LOCAL UNDO")
+        (s.ok if local_sig() == pre else s.fail)("⑪ LOCAL UNDO：ENG STEP == 写前")
+        pattern_tap(SEQ_REDO, "SEQ tool redo", "REDONE", "⑪ LOCAL REDO")
+        (s.ok if local_sig() == rot else s.fail)("⑪ LOCAL REDO：ENG STEP == 转后")
+        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ LOCAL UNDO（回写前）")
+        (s.ok if local_sig() == pre else s.fail)("⑪ LOCAL UNDO 往返：ENG STEP == 写前")
+        pattern_tap(SEQ_LEN_X2, "SEQ tool lenx2 len=32", "LEN 32", "⑪ LOCAL LEN x2")
+        lx = local_len(s, SEQ_TRACK)
+        (s.ok if lx == 32 else s.fail)(f"⑪ LOCAL LEN x2：ENG SNAP len={lx}（期望 32）")
+        e = eng_step(s, SEQ_TRACK, 16)
+        (s.ok if e["n"] == 1 and e["note0"] == 60 else s.fail)(
+            f"⑪ LOCAL LEN x2：步 17 是图案的复制（n={e['n']} note0={e['note0']}，期望 1/60）")
+        pattern_tap(SEQ_LEN_D2, "SEQ tool lend2 len=16", "LEN 16", "⑪ LOCAL LEN ÷2")
+        lx = local_len(s, SEQ_TRACK)
+        (s.ok if lx == 16 else s.fail)(f"⑪ LOCAL LEN ÷2：ENG SNAP len={lx}（期望 16）")
+
+        # --- LOCAL：鼓轨（5 个 pattern 工具同样可用；ROT 用 `SEQ DSTEP` 真值）---
+        select_track(s, SEQ_DRUM_TRACK)
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑪ LOCAL UI seq（鼓轨）")
+        seq_apply(s, "DSTEP 0 1 0 0", "⑪ 鼓轨步 1 KICK ON")
+        d0 = seq_dstep(s, 0)["on"]
+        dlen = local_len(s, SEQ_DRUM_TRACK)
+        dlast = seq_dstep(s, dlen - 1)["on"]   # 旋转一步：步 1 ← 步 0、步 0 ← 步 LEN−1
+        img = s.capture("seq-row2-drum")
+        for t, name in ((SEQ_ROT, "ROT"), (SEQ_LEN_X2, "x2"), (SEQ_LEN_D2, "/2"), (SEQ_UNDO, "UNDO"),
+                        (SEQ_REDO, "REDO")):
+            cx, cy = seq_tool_xy(t)
+            s.probe(img, f"⑪ 第二行 {name}（鼓轨）= UI_PANEL_HI",
+                    cx - SEQ_TOOL_W[t] // 2 + 4, cy, C_PANEL_HI)
+        s.probe(img, "⑪ 鼓轨第二行 SEL 位 = UI_PANEL（合成轨专有按钮不画）",
+                SEQ_TOOL_X0 + 20, seq_tool_xy(SEQ_SEL)[1], C_PANEL)
+        (s.ok if d0 & 1 else s.fail)(f"⑪ 鼓轨种子：SEQ DSTEP 步 1 KICK 开（on=0x{d0:04X}）")
+        pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ 鼓轨 ROT")
+        (s.ok if seq_dstep(s, 1)["on"] == d0 and seq_dstep(s, 0)["on"] == dlast else s.fail)(
+            f"⑪ 鼓轨 ROT：步 2 = 原步 1（0x{d0:04X}）、步 1 = 原末步（0x{dlast:04X}；len={dlen}）")
+        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ 鼓轨 UNDO")
+        (s.ok if seq_dstep(s, 0)["on"] & 1 else s.fail)("⑪ 鼓轨 UNDO：步 1 KICK 回开")
+        select_track(s, SEQ_TRACK)
     except InjectError as e:
         s.fail(f"场景中断：{e}")
     finally:
