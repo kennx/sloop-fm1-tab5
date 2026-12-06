@@ -131,8 +131,8 @@ static lv_style_t s_st_chip;
 static lv_style_t s_st_chip_accent;
 static lv_style_t s_st_chip_sel;
 
-/* UI 局部态：选中项/链采集由输入任务或 LVGL 任务单写、LVGL 任务读（与 FILE/
- * TRANSPORT 页的单字节纪律一致）；**状态文本**跨任务读写，用临界区保护。 */
+/* UI 局部态：选中项/链采集由输入任务或 LVGL 任务单写、LVGL 任务读（与 FILE 页的单字节纪律一致）；
+ * **状态文本**跨任务读写，用临界区保护。 */
 static portMUX_TYPE s_ui_mux = portMUX_INITIALIZER_UNLOCKED;
 static uint8_t s_sec;    /* 选中 section（A–D） */
 static uint8_t s_entry;  /* 选中歌曲条目 0..15 */

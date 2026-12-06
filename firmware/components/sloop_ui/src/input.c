@@ -38,10 +38,9 @@
  * 旧 STEP 页的路由（P4-C Task 9 的焦点环 / ENTER / 选中 lane）已随页面在 5D-1b 退役；
  * 鼓格的触摸编辑与键盘光标都在 Sequencer 页（page_seq.c）。
  *
- * TRANSPORT 页路由（P4-C Task 10）：←/→ 移动工具焦点字段（LVL,RAT,MIC,SPAN,SLIDE,
- * ROT,LEN,TRANS），↑/↓ 调焦点字段（LVL/RAT/MIC/SPAN ±1、SLIDE/ROT/LEN/TRANS 见
- * page_transport.c），ENTER = +1/切换——与参数页「焦点 + ↑/↓ 调值」同一模型。
- * 动作仍是状态层命令（CMD_REC_TOGGLE/CMD_FILL_CONTROL/CMD_STEP_EDIT/…）。
+ * TRANSPORT 页的键盘路由（工具焦点环、LVL/RAT/MIC/SPAN/SLIDE/ROT/LEN/TRANS 调值）
+ * 已随页面在 5D-2 Task 6 退役：走带/录音在 Live 页与物理键，pattern 工具在 Sequencer
+ * 第二行，步字段编辑在步对话框/EDIT 层。
  *
  * SONG 页路由（P4-C Task 11）：←/→ 在歌曲条目间移动选中项、↑/↓ 在 A–D section 卡
  * 间移动、ENTER = LOAD 选中 section（与页面 LOAD chip 同一条 CMD_SECTION_LOAD）。
@@ -320,19 +319,20 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     }
     case ACT_PAGE_PLAY:
-        /* esc：回 PLAY（组随页复位）。Sound 选择器打开时只关选择器，不切页（5B-1 Task 6）。SEQUENCER 的对话框开着时
-         * esc 被上面的模态闸接走（只关对话框、留在本页），走不到这里。 */
+        /* esc：回启动页 SEQUENCER（组随页复位；PLAY 页 5D-2 Task 6 退役）。Sound 选择器打开时只关选择器，
+         * 不切页（5B-1 Task 6）。SEQUENCER 的对话框开着时 esc 被上面的模态闸接走（只关对话框、留在本页），
+         * 走不到这里。 */
         if (sloop_ui_sound_picker_active()) {
             sloop_ui_sound_picker_cancel();
             break;
         }
-        sloop_ui_request_page(APP_PAGE_PLAY);
+        sloop_ui_request_page(APP_PAGE_SEQUENCER);
         break;
     case ACT_PAGE_NEXT: {
         /* 只记目标页：切页在 30ms UI 定时器（LVGL 上下文）执行，输入路径不等锁。
-         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4 的 14 页顺序，5D-1b 起：
-         * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→TRANSPORT→SONG→PROJECTS→
-         * PRESETS→SYSTEM→DEVICE→PLAY，跳过未注册页）。
+         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4；5D-2 Task 6 起 13 页：
+         * MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→SONG→PROJECTS→
+         * PRESETS→SYSTEM→DEVICE→MIXER，跳过未注册页）。
          * 「一拍一页」：目标页按**当前页**计算、邮箱只保留最后请求——同一 tick 内
          * 连按 N 次 tab 只前进一页（不是 N 页），多页跳转请用 console `UI`。 */
         uint8_t next = sloop_ui_page_order_next(sloop_ui_current_page());
@@ -341,8 +341,8 @@ static void dispatch(const key_binding_t *b, bool down)
     }
     case ACT_FOCUS_STEP:
         /* SYSTEM 页：←/→ 调焦点行的值；FILE 页：←/→ 选槽（PROJECTS 卡 / PRESETS 格）；
-         * 参数页：←/→ 在 8 槽间移动焦点（不再驱动 STEP 焦点列）；TRANSPORT 页：←/→
-         * 移动工具焦点字段；SONG 页：←/→ 移动歌曲条目；MIXER 页：←/→ 选轨（环绕、留页）；
+         * 参数页：←/→ 在 8 槽间移动焦点（不再驱动 STEP 焦点列）；SONG 页：←/→ 移动歌曲条目；
+         * MIXER 页：←/→ 选轨（环绕、留页）；
          * SEQUENCER 页：←/→ 选中步（对话框开着：草稿对话框移焦点 / 步编辑对话框上一步·下一步）*/
         if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
@@ -354,8 +354,6 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_dsyn_focus_move(b->param);
         } else if (sloop_ui_fm6p_page_active()) {
             sloop_ui_fm6p_focus_move(b->param);
-        } else if (sloop_ui_transport_page_active()) {
-            sloop_ui_transport_focus_move(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_entry_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
@@ -369,8 +367,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_FILE_LOAD:
         /* enter：SYSTEM 页 = 焦点行 +1/切换；SEQUENCER 页 = 切换光标格的鼓 lane 位；
-         * FILE 页 = LOAD 选中槽；TRANSPORT 页 = 焦点字段 +1（SLIDE 为切换）；
-         * DEVICE 页 = 切换执行端模式（本页主动作，与 Sym+enter / 模式按钮同一动作函数）；
+         * FILE 页 = LOAD 选中槽；DEVICE 页 = 切换执行端模式（本页主动作，与 Sym+enter /
+         * 模式按钮同一动作函数）；
          * SONG 页 = LOAD 选中 section；MIXER 页 = EDIT（选中轨 + 进 SOUND）；
          * SEQUENCER 页 = 切换光标格的 lane 位（CMD_DRUM_STEP_WRITE）；
          * 参数页 = 焦点槽 +1（P4-F Task 4；锁定槽无动作）；
@@ -383,8 +381,6 @@ static void dispatch(const key_binding_t *b, bool down)
             (void)sloop_ui_system_key(b->code);
         } else if (sloop_ui_file_page_active()) {
             sloop_ui_file_load();
-        } else if (sloop_ui_transport_page_active()) {
-            sloop_ui_transport_adjust(1);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_load();
         } else if (sloop_ui_mixer_page_active()) {
@@ -400,11 +396,9 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_FOCUS_TRACK:
         /* SYSTEM 页：↑/↓ 在八个设置行间移动焦点；参数页：↑/↓ 调整焦点槽的值
-         * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；SEQUENCER 页：选中鼓 lane
-         * （0..15 环绕，ENTER 切位）；TRANSPORT 页：↑/↓
-         * 调焦点工具字段（与参数页同一「焦点 + 调值」模型）；SONG 页：↑/↓ 在
+         * （up=+1；输入层只写状态层，控件由 UI 定时器刷新）；SONG 页：↑/↓ 在
          * A–D section 卡间移动；MIXER 页：↑/↓ 选中轨电平 ±1（up=+1）；
-         * SEQUENCER 页：↑/↓ 选中鼓 lane */
+         * SEQUENCER 页：↑/↓ 选中鼓 lane（合成轨 = 音高光标） */
         if (sloop_ui_system_page_active()) {
             (void)sloop_ui_system_key(b->code);
         } else if (sloop_ui_param_page_active()) {
@@ -413,8 +407,6 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_dsyn_adjust((int8_t)-b->param);
         } else if (sloop_ui_fm6p_page_active()) {
             sloop_ui_fm6p_adjust((int8_t)-b->param);
-        } else if (sloop_ui_transport_page_active()) {
-            sloop_ui_transport_adjust((int8_t)-b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_section_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {

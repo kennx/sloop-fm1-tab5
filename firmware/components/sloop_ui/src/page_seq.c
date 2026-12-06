@@ -37,7 +37,8 @@
  * 手势（Sloop Go SequencerScreen.kt:695-816 的语义；状态机见「手势」段）：
  * - 点格 = 切换该 lane（读-改-写一条 CMD_DRUM_STEP_WRITE；开 ⇒ 该 lane lvl=NORM、rat=x1）；
  *   点表头 = 选中步（列高亮）；点 lane 名 = 选中 lane；
- *   选中步落在步窗内时同步状态层焦点（page_seq_update）——TRANSPORT 页的聚焦步字段由此定位（旧 STEP 页退役）；
+ *   选中步落在步窗内时同步状态层焦点（page_seq_update）——状态层的 focus_step 由此定位（原 TRANSPORT 页的
+ *   聚焦步字段已随页在 5D-2 Task 6 退役）；
  * - 长按（LVGL 阈值 400ms）亮格 + 上下拖 = 力度 4 档（每档 30px；档序 GHOST→SOFT→NORM→HARD，
  *   上拖加档），每换一档写一步、格即时按新力度透明；
  * - 长按空格 = 拖画：首格立即置 on，手指进入新格（不插值）即置 on；
@@ -771,7 +772,7 @@ static uint8_t seq_dialog_choose(uint8_t choice, sloop_tap_result_t *out)
 
 /* 整步写回（读-改-写的「写」，ADR-010 §8：POD 只在 state_apply 返回前有效）。返回 false = 联动模式
  * 被拒（本地未写）。读与写之间不持引擎锁：实时录音恰好在这一瞬写同一步的 lane 会被整步替换盖掉
- * （与 TRANSPORT 页鼓 lvl/rat 写同一窗口）。 */
+ * （与原 TRANSPORT 页鼓 lvl/rat 写同一窗口）。 */
 static bool seq_dstep_write(uint8_t step, const sloop_ui_step_t *s)
 {
     sloop_dstep_t d;
@@ -1326,8 +1327,7 @@ void page_seq_update(const app_state_t *st)
     };
     /* 光标留在 LEN 内（切到短轨 / 换工程）；提示邮箱有新条目就取走并重新计时 */
     if (len != 0u && s_sel_step >= len) s_sel_step = (uint8_t)(len - 1u);
-    /* 焦点跟随光标：旧 STEP 页退役后 TRANSPORT 页的聚焦步字段仍读状态层焦点（窗口列），由本页的光标
-     * 承接——光标步落在步窗内才同步（窗口外的列不可聚焦），不同才写（state_set_focus 记一次面板活动，
+    /* 焦点跟随光标：状态层的 focus_step（窗口列）由本页的光标承接（原 TRANSPORT 页的聚焦步字段已退役）——光标步落在步窗内才同步（窗口外的列不可聚焦），不同才写（state_set_focus 记一次面板活动，
      * 不能每拍调用）。 */
     if (len != 0u && track < APP_STATE_TRACKS) {
         const int16_t col = (int16_t)s_sel_step - (int16_t)st->window.window_start;

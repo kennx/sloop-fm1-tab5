@@ -3,14 +3,14 @@
  *            + 30ms 状态同步/页面刷新
  *
  * 布局：页签条 y∈[0,72) 内两行（ADR-005「导航决策」）——上行组签
- * PLAY|MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（y∈[4,36)，无已注册页的组不显示；组表
- * = ui_nav.h 的 UI_GROUP_LIST，P4-F Task 4 起 9 组 104px），下行当前组的子签
+ * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（y∈[4,36)，无已注册页的组不显示；组表
+ * = ui_nav.h 的 UI_GROUP_LIST，5D-2 Task 6 起 8 组 104px；PLAY 组随页删除），下行当前组的子签
  * （y∈[38,68)，固定 5 槽复用）；页面区仍是 y∈[72,720)。每页控件在**首次
- * 进入时构建**（PLAY 在 start 内构建，保证开机首帧非空白），同组内之后只改
+ * 进入时构建**（SEQUENCER 在 start 内构建，保证开机首帧非空白），同组内之后只改
  * LV_OBJ_FLAG_HIDDEN；**离开组时销毁源组全部已建页**（含原当前页），于是跨组
  * 切换的峰值 = 源组已建 Σ + 目标页 est（瞬态，由 ADR-005 §5 的不变量覆盖），
- * 稳态只保留一个组的页面。PLAY（page_play.c）/ MIXER（page_mixer.c，页 id 沿用
- * APP_PAGE_TRACKS）/ TRANSPORT（page_transport.c）/ SEQUENCER（page_seq.c）/ 参数页 SOUND（EDIT 组；
+ * 稳态只保留一个组的页面。PLAY（page_play.c，5D-2 Task 6 删除）/ MIXER（page_mixer.c，页 id 沿用
+ * APP_PAGE_TRACKS）/ TRANSPORT（page_transport.c，同任务删除）/ SEQUENCER（page_seq.c）/ 参数页 SOUND（EDIT 组；
  * page_params.c + knob.c + 5B-1 的卡片仪表盘 page_sound.c，布局表 page_layout.c——原
  * MOD/SCALE/VOICE/GLOBAL/FX 五张族页的参数都在仪表盘卡片里）/
  * SONG（page_song.c，P4-C Task 11）/ DSYN（page_dsyn.c，P4-D Task 9）/ FM6P
@@ -91,20 +91,16 @@ static const char *TAG = "sloop_ui";
 /* 内置页面注册表（ADR-008）：注册顺序 = 组内子签顺序。est_bytes 为构建前预算门槛
  * （池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 + 10–26% 余量、512 对齐
  * （ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」
- * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役，SEQ 组只剩 SEQUENCER + TRANSPORT。
- * 组作用域（ADR-005）之后同时已建页 ≤ 单组成员（EDIT 4 页 Σest 16,896B；SYNTH 3 页
+ * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY（est 3,072）与 TRANSPORT
+ * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2）。组作用域（ADR-005）之后
+ * 同时已建页 ≤ 单组成员（EDIT 单页 SOUND Σest 8,704B；SYNTH 3 页
  * Σest 20,480B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；FM6 自 Task 13 起
- * 带 bank 存取行、est 6,144B），九页平铺的容量天花板不再是约束。
- * TRANSPORT（P4-C Task 10）：est = **计划上限 9,216B**（SEQ→PRESETS 有序对把上限
- * 锁死，见 ADR-005 §5）；实测 delta 8,248–8,716B（对最大 +5.7%，低于常态 +10–23%
- * ——与 FILE 两页同类例外，理由是把 est 抬到实测 +10% 会顶破 63,120B；ADR-008 §3 注）。 */
+ * 带 bank 存取行、est 6,144B），九页平铺的容量天花板不再是约束。 */
 static const ui_page_t k_builtin_pages[] = {
-    {APP_PAGE_PLAY, "PLAY", page_play_build, page_play_update, 3072},
     /* MIXER（5B-2）：页 id 沿用 APP_PAGE_TRACKS(1)、页名 mixer（`tracks` 别名已删）。
      * est = 计划上限 **10,240B**（规格 §5）：24 个对象 = 4×（标题 + 电平读数 + 自绘推子 +
      * 三按钮单对象 label）；实测 delta 必须 ≤ est，超限先并按钮、不抬 est。 */
     {APP_PAGE_TRACKS, "MIXER", page_mixer_build, page_mixer_update, 10240},
-    {APP_PAGE_TRANSPORT, "TRANSPORT", page_transport_build, page_transport_update, 9216},
     /* FILE 组（P4-B Task 12）：est = 实测首次构建 delta + 5.5%/4.4%、512 对齐
      * （PROJECTS 7,764B → 8,192；PRESETS 12,260B → 12,800；ADR-008 §3 表）。两页都
      * 不含 lv_button 的子 label——按钮/格子用单对象（见各页头部的内存注），组预算下
@@ -131,8 +127,8 @@ static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_DEVICE, "DEVICE", page_device_build, page_device_update, 3072},
     /* SEQUENCER（5D-1a Task 2）：四个无样式自绘 lv_obj（控制条 / lane 名列 / 横滚容器 / 网格），
      * 文字全部 DRAW_MAIN 直画。est = 实测 delta 916–1,024B（八个源组全建 → 首建，取上沿 +10% 上
-     * 取整到 512）= **1,536**。TRANSPORT 留在 SEQ 组期间 SEQ→FILE / SEQ→SONG 的实测过渡余量
-     * 只有 5–6KB，本页实测池增量须 ≤≈2KB（账本 §0.5；读数见 docs/dev/verify/5-pd1a-2026-12-05/）。 */
+     * 取整到 512）= **1,536**。本页实测池增量须 ≤≈2KB（账本 §0.5；读数见
+     * docs/dev/verify/5-pd1a-2026-12-05/）；5D-2 Task 6 起它是启动页与 SEQ 组首张子签。 */
     {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 1536},
     /* LIVE（5D-2 Task 4）：一个无样式全页自绘 lv_obj（工具条 + 混音卡 + 27 垫全部 DRAW_MAIN 直画），
      * est = 实测 delta **436B** + 余量、512 对齐 = **1,024**（规格上限 16,384 以内；与 DEVICE 同型）。 */
@@ -312,7 +308,7 @@ static void refresh_tabs(void)
         vis++;
     }
 
-    /* 子行只显示当前组的**多页**成员：单页组（PLAY/MIXER）下行留空（ADR-005 §2），
+    /* 子行只显示当前组的**多页**成员：单页组（MIXER/SONG）下行留空（ADR-005 §2），
      * 选中态由上行组签承担。 */
     uint8_t n = cur >= 0 ? sub_tab_count((uint8_t)cur) : 0;
     for (uint8_t i = 0; i < UI_GROUP_MAX; i++) {
@@ -506,7 +502,9 @@ void sloop_ui_rebuild_all(void)
 {
     if (!s_started || s_root == NULL) return;
     uint8_t current = s_page;
-    uint8_t temporary = current == APP_PAGE_PLAY ? APP_PAGE_TRACKS : APP_PAGE_PLAY;
+    /* 临时目标必须与当前页**不同组**（逼出一次完整的跨组销毁/重建）；当前页是 MIXER 时用
+     * 启动页 SEQUENCER（SEQ 组），否则用 MIXER（MIXER 组）。 */
+    uint8_t temporary = current == APP_PAGE_TRACKS ? APP_PAGE_SEQUENCER : APP_PAGE_TRACKS;
     /* 与跨组切换完全同序：临时目标先建成活页，再销毁原组；返回时同理。 */
     (void)show_page(temporary);
     (void)show_page(current);
@@ -587,7 +585,7 @@ static void sub_clicked_cb(lv_event_t *e)
 
 /* 页签用**单对象可点击 label**（P4-C Task 11）：`lv_button + 子 label` 每个签两个
  * 对象（8 组签 + 5 子签 = 13 个多余对象，实测基础占用 +900B 量级）；label 自己当
- * 按钮省掉子 label，仍用共享样式表达选中态（与 FILE/TRANSPORT/SONG 页同一纪律）。
+ * 按钮省掉子 label，仍用共享样式表达选中态（与 FILE/SONG 页同一纪律）。
  * 文本 16pt 单行：pad_top 把行高 (~20px) 压到签高中心。 */
 static lv_obj_t *make_tab_button(lv_obj_t *bar, int32_t w, int32_t h,
                                  lv_event_cb_t cb, void *user)
@@ -843,8 +841,10 @@ static void ui_timer_cb(lv_timer_t *timer)
     note = s_flash_note_pending;
     s_flash_has_pending = false;
     portEXIT_CRITICAL(&s_flash_mux);
-    /* 未建/构建失败的 PLAY 页没有指示控件可点亮（失败页下次访问重试） */
-    if (flash && s_page_state[APP_PAGE_PLAY] == SLOOP_UI_PAGE_BUILT) page_play_flash(note);
+    /* 音符闪现暂无消费者（PLAY 页 5D-2 Task 6 退役）：邮箱仍按契约在定时器侧清空，
+     * 后续落到 Live 工具条时在这里接上（规格 §4 裁决）。 */
+    (void)flash;
+    (void)note;
 
     /* 待执行切页（输入/console 只记目标页，切页与渲染都在本任务上下文） */
     uint8_t page = 0xFF;
@@ -885,8 +885,8 @@ esp_err_t sloop_ui_start(void)
     memset(s_page_fail_reason, 0, sizeof(s_page_fail_reason));
     memset(s_group_build_ms, 0, sizeof(s_group_build_ms));
     for (uint8_t g = 0; g < GROUP_COUNT; g++) s_group_last_sub[g] = 0xFF;
-    s_group = (uint8_t)group_of(APP_PAGE_PLAY);
-    s_page = APP_PAGE_PLAY;
+    s_group = (uint8_t)group_of(APP_PAGE_SEQUENCER);
+    s_page = APP_PAGE_SEQUENCER;
     s_page_error = NULL;
     s_layer_hint = NULL;
     s_tab_bar = NULL;
@@ -913,11 +913,11 @@ esp_err_t sloop_ui_start(void)
     }
 
     if (ok) {
-        /* PLAY 启动即建：保证开机首帧非空白；其余页首次访问时懒建（ADR-008）。
+        /* SEQUENCER 启动即建：保证开机首帧非空白；其余页首次访问时懒建（ADR-008）。
          * 单页构建失败不算框架失败——错误状态条已显示，UI 仍可用。 */
-        esp_err_t page_ret = show_page(APP_PAGE_PLAY);
+        esp_err_t page_ret = show_page(APP_PAGE_SEQUENCER);
         if (page_ret != ESP_OK) {
-            ESP_LOGE(TAG, "PLAY 页启动构建失败（错误状态条已显示）: %s",
+            ESP_LOGE(TAG, "SEQUENCER 页启动构建失败（错误状态条已显示）: %s",
                      esp_err_to_name(page_ret));
         }
         s_timer = lv_timer_create(ui_timer_cb, 30, NULL);
@@ -981,7 +981,7 @@ void sloop_ui_request_page(uint8_t page)
     sloop_store_note_activity((uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS));
 }
 
-/* TAP 注入的页级派发：坐标为页面区相对坐标；PLAY 页无可点控件（纯呈现）。
+/* TAP 注入的页级派发：坐标为页面区相对坐标。
  * 调用方已持 LVGL 锁（动作函数会改控件文本并立即刷新本页）。参数页（布局表）
  * 统一走 page_params_tap（弧线/± 按钮/数值文本）。 */
 static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out)
@@ -990,7 +990,6 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     int16_t py = (int16_t)(y - UI_TAB_BAR_H);
     switch (page) {
     case APP_PAGE_TRACKS: return page_mixer_tap(x, py, out);
-    case APP_PAGE_TRANSPORT: return page_transport_tap(x, py, out);
     case APP_PAGE_PROJECTS: return page_projects_tap(x, py, out);
     case APP_PAGE_PRESETS: return page_presets_tap(x, py, out);
     case APP_PAGE_SONG: return page_song_tap(x, py, out);

@@ -1090,7 +1090,8 @@ static void case_store_bank(void)
 /* ⑮ 页 id 扩容：FILE/SONG/SYNTH 之后，P4-E Task 6 再追加 SYSTEM（14）；P4-F Task 4
  * 把 EDIT 组的 chip 页 MOD/SCALE/VOICE 追加在末尾（15..17），TOOLS（18），5B-3 的 DEVICE
  * （19），5D-1a 的 SEQUENCER（20），5D-2 的 LIVE（21），容量 22——新 id 都排在最后，既有页 id 不变；参数页 id 段
- * （GLOBAL..SAMPLE）仍连续（越界写被拒的口径不变）。 */
+ * （GLOBAL..SAMPLE）仍连续（越界写被拒的口径不变）。5D-2 Task 6 退役 PLAY（0）与 TRANSPORT（3）：
+ * 枚举值保留为空位 id（不注册任何页面），页数字节仍是 22。 */
 static void case_page_ids(void)
 {
     stub_engine_reset();
@@ -1112,6 +1113,9 @@ static void case_page_ids(void)
     check_ll("SEQUENCER id（5D-1a，追加在末尾）", APP_PAGE_SEQUENCER, 20);
     check_ll("LIVE id（5D-2，追加在末尾）", APP_PAGE_LIVE, 21);
     check_ll("末页 id + 1 = 页数", APP_PAGE_LIVE + 1, APP_STATE_PAGES);
+    check_ll("PLAY 页 id 保留为空位（5D-2 Task 6 退役，后续页 id 不移位）", APP_PAGE_PLAY, 0);
+    check_ll("TRANSPORT 页 id 保留为空位（5D-2 Task 6 退役，后续页 id 不移位）", APP_PAGE_TRANSPORT, 3);
+    check_ll("STEP 页 id 保留为空位（5D-1b 退役）", APP_PAGE_STEP, 2);
     check_ll("SOUND 页沿用 ANALOG 的 id", APP_PAGE_ANALOG, 6);
     check_ll("FM6 页 id 保留为空位（不注册；既有 id 不移位）", APP_PAGE_FM6, 7);
     check_ll("APP_PAGE_FM6 不是任何已注册页（≠ SOUND）", APP_PAGE_FM6 != APP_PAGE_ANALOG, 1);
