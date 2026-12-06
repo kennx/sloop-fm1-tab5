@@ -1,0 +1,61 @@
+I (107) esp_image: segment 1: paddr=000ab730 vaddr=30100000 sizeI (2047) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (2047) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (2047) st7123: version: 1.0.2
+I (3067) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3067) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3067) ST7123: Touch panel create success, version: 1.0.2
+I (3067) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3217) M5Stack Tab5: Setting LCD backlight: 100%
+I (3217) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3217) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  I (4217) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4217) sloop_tab5: keyboard: OK (0x6D)
+W (4217) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+W (4227) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4237) I2S_IF: Paired data: 0x4ff3fa04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+I (4237) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4237) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4247) ES8388: Start on mode:2
+I (4247) Adev_Codec: Open codec device OK
+I (4247) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4267) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x401d0000 handle=1341782628 base=0x97000 span=0x68000
+I (4297) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4297) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4297) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4297) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+I (4307) sloop_store: ready: slots=0x483a0860(15264B) stage=0x483a4464 v3=0x4839fe1c(2584B) auto=0x483a646c(3816B) base=0x97000 span=0x68000
+I (4307) sloop_store: autosave 恢复：hash=9B7C5B4E sel=2 bpm=120
+I (4307) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4307) sloop_audio_stream: stream started, half=256 frames stack=0x4ff2ea80
+I (4347) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 88731 -> 86503 字节
+I (4347) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 86503 -> 86147 字节
+I (4347) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条 + 载荷池 256×256 字节在 PSRAM）: internal_free 86147 -> 85791 字节
+I (4347) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 + 步数据 1120 + 暂存 1096 字节在 PSRAM）: internal_free 85791 -> 85435 字节
+I (4347) sloop_tab5: UI 启动前内部堆剩余 85435 字节
+I (4367) sloop_ui: 页面构建 page=PLAY(0) 池增量=2480B 预算=3072B 池剩余=47932B 耗时=4ms
+I (4367) sloop_ui: 切页 page=PLAY(0) 组=PLAY 组内首建耗时=6ms
+I (4367) sloop_ui: UI 就绪: 15 页注册/1 已建 @1280x720, LVGL 池已用 14964/62856 字节, 内部堆剩余 85339 字节
+I (4387) sloop_input: InputManager 就绪：67 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+I (4567) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4567) sys_selftest: stack=0x4ff30468 size=5632
+I (4567) sloop_tab5: main stack hwm=564 bytes
+I (4727) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4727) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4727) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4727) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4737) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4737) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 78723 -> 78355
+I (4737) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4737) fm1_session: WATCH 完成: on=3
+I (5837) fm1_state: 步数据装载: track=0 nstep=64 synth 用时 80 ms
+I (5837) fm1_state: 初载完成: sel=0 engine=0 preset=15 bpm=58 playing=0
