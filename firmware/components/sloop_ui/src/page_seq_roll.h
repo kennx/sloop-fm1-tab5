@@ -1,6 +1,6 @@
 /*
- * Sequencer 页的钢琴卷帘（sloop_ui 内部接口；5D-1b Task 4 / 6a）。page_seq.c 持有控制条第一行 / 鼓格 / 对话框 /
- * 键盘派发与页面节拍（update），合成轨的卷帘视图、命中、音符表、第二行工具条与选择模型在这里——网格与卷帘的
+ * Sequencer 页的钢琴卷帘（sloop_ui 内部接口；5D-1b Task 4 / 6a）。page_seq.c 持有控制条第一行 / 鼓格 / 草稿对话框 /
+ * 键盘派发与页面节拍（update），步编辑对话框在 page_seq_stepdlg.c；合成轨的卷帘视图、命中、音符表、第二行工具条与选择模型在这里——网格与卷帘的
  * 布局常量也归本文件：绘制与命中只用这一组宏，没有第二份坐标。
  *
  * 工具态（页内静态，不持久化）：SEL 开关、选择位图（key = 音高×64 + 起点）、♪ 新音长、Q 量化档（循环到非 0 档的
@@ -159,7 +159,7 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out);
  * CMD_PATTERN 一次只动一个半音）。out->b = 挪动的音数。返回控制条结果码。 */
 uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out);
 
-/* ---- 步编辑对话框的合成轨编辑（5D-1b Task 8；对话框本体 / 命中 / 提示在 page_seq.c）------------------------- */
+/* ---- 步编辑对话框的合成轨编辑（5D-1b Task 8；对话框本体 / 命中在 page_seq_stepdlg.c，提示邮箱在 page_seq.c）------ */
 /* 都走卷帘的写路径：现读整轨 → 纯表操作 / 整步改 → **一条** CMD_STEP_WRITE（state_apply；COMPANION 由执行端下发）。
  * key_ctx = true 用输入任务的工作区（console KEY / 实体琴键，与 input 互斥串行、不碰音符表）；false 用 LVGL 上下文的
  * 工作区（触摸 / TAP），成功后就地刷新音符表。返回结果码（0 / SLOOP_SEQ_ERR_* / app_seq_status_t），提示由调用方发。 */

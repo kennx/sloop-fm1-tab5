@@ -1,6 +1,7 @@
 /*
  * Sequencer 页的钢琴卷帘（5D-1b Task 4；Sloop Go SequencerScreen.kt:1022 `PianoRoll`）：合成轨的 128 行 × LEN 列
- * 视图。布局常量、接口与不变量见 page_seq_roll.h；页面节拍（update / 脏检查）、控制条、鼓格与对话框在 page_seq.c。
+ * 视图。布局常量、接口与不变量见 page_seq_roll.h；页面节拍（update / 脏检查）、控制条、鼓格与草稿对话框在 page_seq.c，
+ * 步编辑对话框在 page_seq_stepdlg.c。
  *
  * 数据：音符表 s_notes 由 page_seq_update 在步数据变化时解码（view 步读口的整轨 64 步）；绘制与命中共用这一份；
  * 点按写成功后用编码结果就地刷新（同一拍内的下一次点按不读到旧表）。行高 s_rh 是页内局部态（不持久化；跨页面

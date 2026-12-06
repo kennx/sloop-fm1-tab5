@@ -62,7 +62,7 @@
  *
  * EDIT 层步工具（P4-F Task 6，ADR-006；5D-1b 随旧 STEP 页退役迁到 Sequencer 页）：Aa+k / Aa+l 把
  * 「本轨最后碰过的参数」锁到 Sequencer 页光标步 / 解锁，Aa+9（或 Aa+;）循环该步的 fill 条件，Aa+a–g 按音级
- * 擦除光标步的音——都经 page_seq.c 的 sloop_ui_step_tool / sloop_ui_step_erase → state_apply
+ * 擦除光标步的音——都经 page_seq_tools.c 的 sloop_ui_step_tool / sloop_ui_step_erase → state_apply
  * （CMD_LOCK_SET / CMD_LOCK_DEL / CMD_SET_FILL / CMD_ERASE_NOTE）；结果文本显示在 Sequencer 页状态行。
  *
  * 锁纪律：输入路径不调用任何 LVGL 入口（音符指示与切页都是无锁邮箱，由 30ms
