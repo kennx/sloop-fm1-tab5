@@ -1,0 +1,547 @@
+  [fw] SCR
+  [fw] I (40113) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (58713) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (77023) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (93863) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (113133) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (137913) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (162313) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (186303) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (203243) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (220153) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (236753) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (253453) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (270083) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (286893) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+  [fw] SCR
+  [fw] I (303833) sloop_console: SCR: 传输前 PSRAM 剩余 27814924 字节
+== inject nav @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438.log
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] 基线鼓格 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] 基线：UI seq（鼓格对照组）
+  [PASS] 基线：鼓格 TAP（对照组）
+  [PASS] 基线：鼓步 0 on 位图 0x0000 -> 0x0001（只翻 lane 0）
+  [PASS] 基线：鼓格再 TAP（位图落回原值）
+  [PASS] 基线：两次 TAP 后鼓步 0 位图 = 0x0000
+  [PASS] 基线鼓格 收口 LOAD 3（工作工程快照）
+  [PASS] 基线鼓格 收口后 LIVEHASH D9290428 == 入口 D9290428（工作工程逐位还原）
+  [PASS] 基线鼓格 收口擦诊断槽 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 基线：回 SEQ（对照组之后）
+  [PASS] ① 组签缝 TAP miss
+  [PASS] ① 组签矩形内 TAP miss
+  [PASS] ① STATE SNAP 前后一致
+  [PASS] ① ENG SNAP 前后一致
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-01-tabbar.png  (1280x720 rgb565)
+  [PASS] ① 组签缝底（页签条 UI_PANEL）: (124,20) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ① 子签选中（SEQ）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 组签选中（SEQ）: (484,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 组签未选中（MIXER）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① 组签选中（SEQ）左内缘: (484,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 组签选中（SEQ）右内缘（104px）: (560,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 组签缝（SEQ|SONG 8px）: (572,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ① 第 8 张组签（SYS）填充: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① SYS 右内缘（右端 904）: (896,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ① 组签行右端之外是页签条底色: (908,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ① MIX 组签（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ③ 起点 MIXER（对齐 1/5）
+  [PASS] ③ 锚点单按 tab 前进一页（对齐 1）
+  [PASS] ③ 前提成立：PANIC 执行时 tab 请求尚未被拍消费（批内 UI 仍 SOUND）
+  [PASS] ③ 6 拍后仍 SOUND（撤销待切页、无回跳）
+  [PASS] ③ 再 6 拍后仍 SOUND
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-04-panic-final.png  (1280x720 rgb565)
+  [PASS] ③ 页签选中（EDIT）: (148,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ③ MIX 页签未选中: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ④ 起点 MIXER（对齐 1/5）
+  [PASS] ④ 锚点单按 tab 前进一页（对齐 1）
+  [PASS] ④ 前提成立：批内 UI 仍 SOUND，3 次按下之间无拍执行（时序下界余量 -9.5ms，仅作参考）
+  [PASS] ④ 3 次 tab 只前进一页（SOUND→TOOLS，MIX 组唯一页）
+  [PASS] ④ 再 6 拍无第二次前进
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-05-tab3-final.png  (1280x720 rgb565)
+  [PASS] ④ 组签选中（MIX，单页组）: (260,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 子签槽 0 为空（MIX 单页组的子行留空）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ④ 组签未选中（EDIT）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑤ 起点 MIX 组 TOOLS
+  [PASS] ⑤ 进入前 MIX built=1 / SEQ built=0（期望 1 / 0）
+  [PASS] ⑤ 跨组 MIX→SEQ
+  [PASS] ⑤ 离开 MIX 后 built=0 sum_delta=0（期望 0 / 0，源组页面含原当前页全部销毁）
+  [PASS] ⑤ 原当前页 TOOLS state=unbuilt（期望 unbuilt）
+  [PASS] ⑤ SEQ built=1（期望 1 = 只建 SEQUENCER）
+  [PASS] ⑤ 跨组进入 SEQ build_ms=7ms（0 < x ≤100）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-06-groupscope.png  (1280x720 rgb565)
+  [PASS] ⑤ 组签选中（SEQ）: (484,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑤ 组签未选中（MIX）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑤ 子签选中（SEQ）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑤ 子签未选中（LIVE）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑤ 同组 SEQ→LIVE
+  [PASS] ⑤ 同组切换后 SEQ built=2 SEQ=built（期望 2 / built：同组切换只改显隐、不重建）
+  [PASS] ⑤ 回 MIXER（SEQ 组销毁）
+  [PASS] ⑤ 离开 SEQ 后 SEQ built=0 总 built=1（期望 0 / 1 = 仅 MIXER）
+  [PASS] ⑥ 起点 MIXER
+  [PASS] ⑥ UI TAB edit（→ SOUND，EDIT 唯一页）
+  [PASS] ⑥ 点组只建 SOUND：EDIT built=1 sum_est=8704 SOUND=built（期望 1 / 8,704 / built）
+  [PASS] ⑥ 点组点击 SOUND build_ms=16ms（0 < x ≤100）
+  [PASS] ⑥ EDIT 单页组子行为空：UI SUB 0 → UI ERR sub
+  [PASS] ⑥ EDIT 单页组：UI SUB 4 越界
+  [PASS] ⑥ UI SUB 5 超出下行槽位（0..4）→ 用法错误（不是组内越界的 UI ERR sub）
+  [PASS] ⑥ 越界注入不改页（仍 SOUND）
+  [PASS] ⑥ 跨组 UI TAB mixer（目标首个子页）
+  [PASS] ⑥ 跨组点击后 EDIT built=0 SOUND=unbuilt / MIXER built=1 sum_est=10240（期望 0 / unbuilt / 1 / 10,240）
+  [PASS] ⑥ 跨组点击 MIXER build_ms=15ms（0 < x ≤100）
+  [PASS] ⑥ 回 EDIT（仍落 SOUND）
+  [PASS] ⑥ 回 MIXER
+  [PASS] ⑥ UI TAB MIX（→ TOOLS，MIX 唯一页）
+  [PASS] ⑥ MIX built=1 sum_est=3584（期望 1 / 3,584）
+  [PASS] ⑥ MIX 单页组子行为空：UI SUB 0 → UI ERR sub
+  [PASS] ⑥ MIX 单页组：UI SUB 1 越界
+  [PASS] ⑥ 越界注入不改页（仍 TOOLS）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-06b-mix.png  (1280x720 rgb565)
+  [PASS] ⑥ MIX 组签选中: (260,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑥ MIX 子签槽 0 为空（单页组）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑥ 回 MIXER（MIX 的 TOOLS 销毁）
+  [PASS] ⑥ 离开 MIX 后 built=0 18=unbuilt（期望 0 / unbuilt）
+  [PASS] ⑥ 单页组子行为空：UI SUB 0 → UI ERR sub
+  [PASS] ⑥ 单页组 SUB 注入不改页
+  [PASS] ⑥ UI projects（FILE 组页面已注册）
+  [PASS] ⑥ 离开 FILE 组（源组销毁）
+  [PASS] ⑥ 离开 FILE 后 built=0 PROJECTS=unbuilt PRESETS=unbuilt（期望 0 / unbuilt / unbuilt）
+  [PASS] ⑥ UI TAB FILE → 上次子页 PROJECTS
+  [PASS] ⑥ 点组只建目标页：FILE built=1（期望 1）
+  [PASS] ⑥ FILE sum_est=20992（两页 est 之和 > 0）
+  [PASS] ⑥ UI SUB 1 切 PRESETS（同组不重建 PROJECTS）
+  [PASS] ⑥ FILE built=2 PROJECTS=built（期望 2 / built）
+  [PASS] ⑥ FILE 组只有 2 张子签：UI SUB 2 越界
+  [PASS] ⑥ 回 MIXER（FILE 两页销毁）
+  [PASS] ⑥ UI TAB song（SONG 独立组）
+  [PASS] ⑥ SONG built=1 sum_est=12288 page=built（期望 1 / 12288 / built）
+  [PASS] ⑥ SONG build_ms=22ms（0 < x ≤100）
+  [PASS] ⑥ SONG 单页组：UI SUB 0 → UI ERR sub
+  [PASS] ⑥ 回 MIXER（SONG 页销毁）
+  [PASS] ⑥ 离开 SONG 后 built=0 page=unbuilt（期望 0 / unbuilt）
+  [PASS] ⑥ 归一 SYNTH 上次子页 = SAMPLE
+  [PASS] ⑥ 离开 SYNTH（归一）
+  [PASS] ⑥ UI TAB synth（SYNTH 组首个/上次子页）
+  [PASS] ⑥ SYNTH built=1 sum_est=20480 SAMPLE=built（期望 1 / 20480 / built）
+  [PASS] ⑥ SYNTH build_ms=10ms（0 < x ≤100）
+  [PASS] ⑥ UI SUB 1 切 DSYN（同组不重建 SAMPLE）
+  [PASS] ⑥ SYNTH built=2 SAMPLE=built（期望 2 / built）
+  [PASS] ⑥ UI SUB 2 切 FM6P
+  [PASS] ⑥ SYNTH 三页已建：built=3（期望 3）
+  [PASS] ⑥ SYNTH 组只有 3 张子签：UI SUB 3 越界
+  [PASS] ⑥ 越界注入不改页（仍 FM6P）
+  [PASS] ⑥ 点组回到上次子页（FM6P，记忆跨往返）
+  [PASS] ⑥ 回 MIXER（SYNTH 三页销毁）
+  [PASS] ⑥ 离开 SYNTH 后 built=0 8=unbuilt 12=unbuilt 13=unbuilt（期望 0 / unbuilt ×3）
+  [PASS] ⑥ UI TAB seq（→ 上次子页）
+  [PASS] ⑥ UI SUB 0 切 SEQ
+  [PASS] ⑥ UI SUB 1 切 LIVE
+  [PASS] ⑥ SEQ built=2 sum_est=2560（期望 2 / 2,560）
+  [PASS] ⑥ SEQ 组只有 2 张子签：UI SUB 2 越界
+  [PASS] ⑥ 越界注入不改页（仍 LIVE）
+  [PASS] ⑥ 回 MIXER（SEQ 组销毁）
+  [PASS] ⑥ 离开 SEQ 后 built=0 20=unbuilt 21=unbuilt（期望 0 / unbuilt ×2）
+  [PASS] ⑥ 归一 SYS 上次子页 = SYSTEM
+  [PASS] ⑥ 离开 SYS（归一）
+  [PASS] ⑥ UI TAB sys（→ 上次子页 SYSTEM）
+  [PASS] ⑥ SYS built=1 sum_est=13312 SYSTEM=built（期望 1 / 13312 / built）
+  [PASS] ⑥ SYS build_ms=14ms（0 < x ≤100）
+  [PASS] ⑥ UI SUB 1 切 DEVICE（同组不重建 SYSTEM）
+  [PASS] ⑥ SYS built=2 SYSTEM=built（期望 2 / built）
+  [PASS] ⑥ UI SUB 0 切回 SYSTEM
+  [PASS] ⑥ SYS 组只有 2 张子签：UI SUB 2 越界
+  [PASS] ⑥ 越界注入不改页（仍 SYSTEM）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-06c-sys.png  (1280x720 rgb565)
+  [PASS] ⑥ SYS 组签选中: (820,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑥ 子签选中（SYSTEM）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑥ 子签未选中（DEVICE）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑥ 子签槽 2 为空（SYS 两页）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑥ 回 MIXER（SYS 两页销毁）
+  [PASS] ⑥ 离开 SYS 后 built=0 14=unbuilt 19=unbuilt（期望 0 / unbuilt ×2）
+  [PASS] ⑥ 未知组名 → UI ERR group
+  [PASS] ⑥d 起点 MIXER（对齐 1/5）
+  [PASS] ⑥d 批内点击后页=11（期望 11 = SONG；UI TAB 立即生效）
+  [PASS] ⑥d 同拍点击胜出：1s 后仍 SONG（待切页已丢弃，R30）
+  [PASS] ⑥d 再 6 拍仍 SONG（无 SOUND 回跳）
+  [PASS] ⑦ 起点 SEQ
+  [PASS] ⑦ TAB → live (21)
+  [PASS] ⑦ TAB → song (11)
+  [PASS] ⑦ TAB → projects (9)
+  [PASS] ⑦ TAB → presets (10)
+  [PASS] ⑦ TAB → system (14)
+  [PASS] ⑦ TAB → device (19)
+  [PASS] ⑦ TAB → mixer (1)
+  [PASS] ⑦ TAB → sound (6)
+  [PASS] ⑦ TAB → tools (18)
+  [PASS] ⑦ TAB → sample (8)
+  [PASS] ⑦ TAB → dsyn (12)
+  [PASS] ⑦ TAB → fm6p (13)
+  [PASS] ⑦ TAB → seq (20)
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-07-tab-cycle.png  (1280x720 rgb565)
+  [PASS] ⑦ 回卷到 SEQ（组签选中）: (484,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑦ 子签选中（SEQUENCER）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑦ UI MEM registered=13 sum_est=92160 页行=13（期望 13 / 92,160 / 13）
+  [PASS] ⑧ 起点 SEQ
+  [PASS] ⑧ 预热：UI mixer
+  [PASS] ⑧ 预热：UI seq
+  [PASS] ⑧ 往返 1/10：UI mixer
+  [PASS] ⑧ 往返 1/10：UI seq
+  [PASS] ⑧ 往返 2/10：UI mixer
+  [PASS] ⑧ 往返 2/10：UI seq
+  [PASS] ⑧ 往返 3/10：UI mixer
+  [PASS] ⑧ 往返 3/10：UI seq
+  [PASS] ⑧ 往返 4/10：UI mixer
+  [PASS] ⑧ 往返 4/10：UI seq
+  [PASS] ⑧ 往返 5/10：UI mixer
+  [PASS] ⑧ 往返 5/10：UI seq
+  [PASS] ⑧ 往返 6/10：UI mixer
+  [PASS] ⑧ 往返 6/10：UI seq
+  [PASS] ⑧ 往返 7/10：UI mixer
+  [PASS] ⑧ 往返 7/10：UI seq
+  [PASS] ⑧ 往返 8/10：UI mixer
+  [PASS] ⑧ 往返 8/10：UI seq
+  [PASS] ⑧ 往返 9/10：UI mixer
+  [PASS] ⑧ 往返 9/10：UI seq
+  [PASS] ⑧ 往返 10/10：UI mixer
+  [PASS] ⑧ 往返 10/10：UI seq
+  [PASS] ⑧ 10 次 SEQ↔MIXER 往返后 pool_free 变化 48224 → 48260（Δ=+36B，允许 |Δ| ≤ 128B：styles_init 只跑一次）
+  [PASS] ⑧ 单次往返的最大池下降 20B ≤ 128B（无逐次增长）
+  [PASS] ⑨ UI TAB MIXER → mixer（1）是本组成员
+  [PASS] ⑨ MIXER 为当前组：已建组 ['MIXER']、总 built=1（期望仅 MIXER / 1 = 点组只建落地页）
+  [PASS] ⑨ MIXER 的成员页状态：mixer built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-mixer.png  (1280x720 rgb565)
+  [PASS] ⑨ MIXER：组签 MIXER（选中）: (36,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ MIXER：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIXER 组签右内缘（签宽 104px）: (112,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ MIXER 组签右缘之外（签缝/行尾）: (124,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIXER：子签槽 0（空）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIXER：子签槽 1（空）: (220,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIXER：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIXER：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIXER：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB EDIT → sound（6）是本组成员
+  [PASS] ⑨ EDIT 为当前组：已建组 ['EDIT']、总 built=1（期望仅 EDIT / 1 = 点组只建落地页）
+  [PASS] ⑨ EDIT 的成员页状态：sound built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-edit.png  (1280x720 rgb565)
+  [PASS] ⑨ EDIT：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT：组签 EDIT（选中）: (148,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ EDIT：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ EDIT 组签右内缘（签宽 104px）: (224,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ EDIT 组签右缘之外（签缝/行尾）: (236,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ EDIT：子签槽 0（空）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ EDIT：子签槽 1（空）: (220,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ EDIT：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ EDIT：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ EDIT：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB MIX → tools（18）是本组成员
+  [PASS] ⑨ MIX 为当前组：已建组 ['MIX']、总 built=1（期望仅 MIX / 1 = 点组只建落地页）
+  [PASS] ⑨ MIX 的成员页状态：tools built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-mix.png  (1280x720 rgb565)
+  [PASS] ⑨ MIX：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX：组签 MIX（选中）: (260,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ MIX：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ MIX 组签右内缘（签宽 104px）: (336,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ MIX 组签右缘之外（签缝/行尾）: (348,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIX：子签槽 0（空）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIX：子签槽 1（空）: (220,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIX：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIX：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ MIX：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB SYNTH → fm6p（13）是本组成员
+  [PASS] ⑨ SYNTH 为当前组：已建组 ['SYNTH']、总 built=1（期望仅 SYNTH / 1 = 点组只建落地页）
+  [PASS] ⑨ SYNTH 的成员页状态：fm6p built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-synth.png  (1280x720 rgb565)
+  [PASS] ⑨ SYNTH：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：组签 SYNTH（选中）: (372,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SYNTH：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH 组签右内缘（签宽 104px）: (448,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ SYNTH 组签右缘之外（签缝/行尾）: (460,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SYNTH：子签槽 0（未选中）: (36,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：子签槽 1（未选中）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYNTH：子签槽 2（选中）: (404,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SYNTH：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SYNTH：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB SEQ → seq（20）是本组成员
+  [PASS] ⑨ SEQ 为当前组：已建组 ['SEQ']、总 built=1（期望仅 SEQ / 1 = 点组只建落地页）
+  [PASS] ⑨ SEQ 的成员页状态：seq built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-seq.png  (1280x720 rgb565)
+  [PASS] ⑨ SEQ：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：组签 SEQ（选中）: (484,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SEQ：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ 组签右内缘（签宽 104px）: (560,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ SEQ 组签右缘之外（签缝/行尾）: (572,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SEQ：子签槽 0（选中）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SEQ：子签槽 1（未选中）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SEQ：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SEQ：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SEQ：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB SONG → song（11）是本组成员
+  [PASS] ⑨ SONG 为当前组：已建组 ['SONG']、总 built=1（期望仅 SONG / 1 = 点组只建落地页）
+  [PASS] ⑨ SONG 的成员页状态：song built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-song.png  (1280x720 rgb565)
+  [PASS] ⑨ SONG：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG：组签 SONG（选中）: (596,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SONG：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SONG 组签右内缘（签宽 104px）: (672,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ SONG 组签右缘之外（签缝/行尾）: (684,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SONG：子签槽 0（空）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SONG：子签槽 1（空）: (220,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SONG：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SONG：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SONG：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB FILE → presets（10）是本组成员
+  [PASS] ⑨ FILE 为当前组：已建组 ['FILE']、总 built=1（期望仅 FILE / 1 = 点组只建落地页）
+  [PASS] ⑨ FILE 的成员页状态：presets built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-file.png  (1280x720 rgb565)
+  [PASS] ⑨ FILE：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：组签 FILE（选中）: (708,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ FILE：组签 SYS（未选中）: (820,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE 组签右内缘（签宽 104px）: (784,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ FILE 组签右缘之外（签缝/行尾）: (796,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ FILE：子签槽 0（未选中）: (36,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ FILE：子签槽 1（选中）: (220,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ FILE：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ FILE：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ FILE：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ UI TAB SYS → device（19）是本组成员
+  [PASS] ⑨ SYS 为当前组：已建组 ['SYS']、总 built=1（期望仅 SYS / 1 = 点组只建落地页）
+  [PASS] ⑨ SYS 的成员页状态：device built、其余 unbuilt
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-012438-nav-09-tab-sys.png  (1280x720 rgb565)
+  [PASS] ⑨ SYS：组签 MIXER（未选中）: (36,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 EDIT（未选中）: (148,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 MIX（未选中）: (260,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 SYNTH（未选中）: (372,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 SEQ（未选中）: (484,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 SONG（未选中）: (596,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 FILE（未选中）: (708,8) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：组签 SYS（选中）: (820,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SYS 组签右内缘（签宽 104px）: (896,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑨ SYS 组签右缘之外（签缝/行尾）: (908,16) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SYS：子签槽 0（未选中）: (36,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ⑨ SYS：子签槽 1（选中）: (220,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑨ SYS：子签槽 2（空）: (404,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SYS：子签槽 3（空）: (588,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑨ SYS：子签槽 4（空）: (772,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑩ MIXER 全建 → sound（EDIT）：池剩余=35356B（≥4,096）
+  [PASS] 有序对 MIXER→EDIT：1/1 个目标页，最小池剩余 35356B（sound）
+  [PASS] ⑩ MIXER 全建 → tools（MIX）：池剩余=39612B（≥4,096）
+  [PASS] 有序对 MIXER→MIX：1/1 个目标页，最小池剩余 39612B（tools）
+  [PASS] ⑩ MIXER 全建 → sample（SYNTH）：池剩余=37956B（≥4,096）
+  [PASS] ⑩ MIXER 全建 → dsyn（SYNTH）：池剩余=36024B（≥4,096）
+  [PASS] ⑩ MIXER 全建 → fm6p（SYNTH）：池剩余=35272B（≥4,096）
+  [PASS] 有序对 MIXER→SYNTH：3/3 个目标页，最小池剩余 35272B（fm6p）
+  [PASS] ⑩ MIXER 全建 → seq（SEQ）：池剩余=41000B（≥4,096）
+  [PASS] ⑩ MIXER 全建 → live（SEQ）：池剩余=41848B（≥4,096）
+  [PASS] 有序对 MIXER→SEQ：2/2 个目标页，最小池剩余 41000B（seq）
+  [PASS] ⑩ MIXER 全建 → song（SONG）：池剩余=31152B（≥4,096）
+  [PASS] 有序对 MIXER→SONG：1/1 个目标页，最小池剩余 31152B（song）
+  [PASS] ⑩ MIXER 全建 → projects（FILE）：池剩余=34780B（≥4,096）
+  [PASS] ⑩ MIXER 全建 → presets（FILE）：池剩余=30348B（≥4,096）
+  [PASS] 有序对 MIXER→FILE：2/2 个目标页，最小池剩余 30348B（presets）
+  [PASS] ⑩ MIXER 全建 → system（SYS）：池剩余=36964B（≥4,096）
+  [PASS] ⑩ MIXER 全建 → device（SYS）：池剩余=41832B（≥4,096）
+  [PASS] 有序对 MIXER→SYS：2/2 个目标页，最小池剩余 36964B（system）
+  [PASS] ⑩ EDIT 全建 → mixer（MIXER）：池剩余=35116B（≥4,096）
+  [PASS] 有序对 EDIT→MIXER：1/1 个目标页，最小池剩余 35116B（mixer）
+  [PASS] ⑩ EDIT 全建 → tools（MIX）：池剩余=39564B（≥4,096）
+  [PASS] 有序对 EDIT→MIX：1/1 个目标页，最小池剩余 39564B（tools）
+  [PASS] ⑩ EDIT 全建 → sample（SYNTH）：池剩余=38020B（≥4,096）
+  [PASS] ⑩ EDIT 全建 → dsyn（SYNTH）：池剩余=36064B（≥4,096）
+  [PASS] ⑩ EDIT 全建 → fm6p（SYNTH）：池剩余=35284B（≥4,096）
+  [PASS] 有序对 EDIT→SYNTH：3/3 个目标页，最小池剩余 35284B（fm6p）
+  [PASS] ⑩ EDIT 全建 → seq（SEQ）：池剩余=41040B（≥4,096）
+  [PASS] ⑩ EDIT 全建 → live（SEQ）：池剩余=41872B（≥4,096）
+  [PASS] 有序对 EDIT→SEQ：2/2 个目标页，最小池剩余 41040B（seq）
+  [PASS] ⑩ EDIT 全建 → song（SONG）：池剩余=31088B（≥4,096）
+  [PASS] 有序对 EDIT→SONG：1/1 个目标页，最小池剩余 31088B（song）
+  [PASS] ⑩ EDIT 全建 → projects（FILE）：池剩余=34652B（≥4,096）
+  [PASS] ⑩ EDIT 全建 → presets（FILE）：池剩余=30232B（≥4,096）
+  [PASS] 有序对 EDIT→FILE：2/2 个目标页，最小池剩余 30232B（presets）
+  [PASS] ⑩ EDIT 全建 → system（SYS）：池剩余=36888B（≥4,096）
+  [PASS] ⑩ EDIT 全建 → device（SYS）：池剩余=41788B（≥4,096）
+  [PASS] 有序对 EDIT→SYS：2/2 个目标页，最小池剩余 36888B（system）
+  [PASS] ⑩ MIX 全建 → mixer（MIXER）：池剩余=39440B（≥4,096）
+  [PASS] 有序对 MIX→MIXER：1/1 个目标页，最小池剩余 39440B（mixer）
+  [PASS] ⑩ MIX 全建 → sound（EDIT）：池剩余=39604B（≥4,096）
+  [PASS] 有序对 MIX→EDIT：1/1 个目标页，最小池剩余 39604B（sound）
+  [PASS] ⑩ MIX 全建 → sample（SYNTH）：池剩余=42296B（≥4,096）
+  [PASS] ⑩ MIX 全建 → dsyn（SYNTH）：池剩余=40348B（≥4,096）
+  [PASS] ⑩ MIX 全建 → fm6p（SYNTH）：池剩余=39684B（≥4,096）
+  [PASS] 有序对 MIX→SYNTH：3/3 个目标页，最小池剩余 39684B（fm6p）
+  [PASS] ⑩ MIX 全建 → seq（SEQ）：池剩余=45488B（≥4,096）
+  [PASS] ⑩ MIX 全建 → live（SEQ）：池剩余=46264B（≥4,096）
+  [PASS] 有序对 MIX→SEQ：2/2 个目标页，最小池剩余 45488B（seq）
+  [PASS] ⑩ MIX 全建 → song（SONG）：池剩余=35408B（≥4,096）
+  [PASS] 有序对 MIX→SONG：1/1 个目标页，最小池剩余 35408B（song）
+  [PASS] ⑩ MIX 全建 → projects（FILE）：池剩余=39068B（≥4,096）
+  [PASS] ⑩ MIX 全建 → presets（FILE）：池剩余=34636B（≥4,096）
+  [PASS] 有序对 MIX→FILE：2/2 个目标页，最小池剩余 34636B（presets）
+  [PASS] ⑩ MIX 全建 → system（SYS）：池剩余=41360B（≥4,096）
+  [PASS] ⑩ MIX 全建 → device（SYS）：池剩余=46340B（≥4,096）
+  [PASS] 有序对 MIX→SYS：2/2 个目标页，最小池剩余 41360B（system）
+  [PASS] ⑩ SYNTH 全建 → mixer（MIXER）：池剩余=25132B（≥4,096）
+  [PASS] 有序对 SYNTH→MIXER：1/1 个目标页，最小池剩余 25132B（mixer）
+  [PASS] ⑩ SYNTH 全建 → sound（EDIT）：池剩余=25088B（≥4,096）
+  [PASS] 有序对 SYNTH→EDIT：1/1 个目标页，最小池剩余 25088B（sound）
+  [PASS] ⑩ SYNTH 全建 → tools（MIX）：池剩余=29512B（≥4,096）
+  [PASS] 有序对 SYNTH→MIX：1/1 个目标页，最小池剩余 29512B（tools）
+  [PASS] ⑩ SYNTH 全建 → seq（SEQ）：池剩余=31184B（≥4,096）
+  [PASS] ⑩ SYNTH 全建 → live（SEQ）：池剩余=31860B（≥4,096）
+  [PASS] 有序对 SYNTH→SEQ：2/2 个目标页，最小池剩余 31184B（seq）
+  [PASS] ⑩ SYNTH 全建 → song（SONG）：池剩余=20976B（≥4,096）
+  [PASS] 有序对 SYNTH→SONG：1/1 个目标页，最小池剩余 20976B（song）
+  [PASS] ⑩ SYNTH 全建 → projects（FILE）：池剩余=24636B（≥4,096）
+  [PASS] ⑩ SYNTH 全建 → presets（FILE）：池剩余=20272B（≥4,096）
+  [PASS] 有序对 SYNTH→FILE：2/2 个目标页，最小池剩余 20272B（presets）
+  [PASS] ⑩ SYNTH 全建 → system（SYS）：池剩余=27032B（≥4,096）
+  [PASS] ⑩ SYNTH 全建 → device（SYS）：池剩余=31940B（≥4,096）
+  [PASS] 有序对 SYNTH→SYS：2/2 个目标页，最小池剩余 27032B（system）
+  [PASS] ⑩ SEQ 全建 → mixer（MIXER）：池剩余=40400B（≥4,096）
+  [PASS] 有序对 SEQ→MIXER：1/1 个目标页，最小池剩余 40400B（mixer）
+  [PASS] ⑩ SEQ 全建 → sound（EDIT）：池剩余=40448B（≥4,096）
+  [PASS] 有序对 SEQ→EDIT：1/1 个目标页，最小池剩余 40448B（sound）
+  [PASS] ⑩ SEQ 全建 → tools（MIX）：池剩余=44952B（≥4,096）
+  [PASS] 有序对 SEQ→MIX：1/1 个目标页，最小池剩余 44952B（tools）
+  [PASS] ⑩ SEQ 全建 → sample（SYNTH）：池剩余=43368B（≥4,096）
+  [PASS] ⑩ SEQ 全建 → dsyn（SYNTH）：池剩余=41452B（≥4,096）
+  [PASS] ⑩ SEQ 全建 → fm6p（SYNTH）：池剩余=40840B（≥4,096）
+  [PASS] 有序对 SEQ→SYNTH：3/3 个目标页，最小池剩余 40840B（fm6p）
+  [PASS] ⑩ SEQ 全建 → song（SONG）：池剩余=36324B（≥4,096）
+  [PASS] 有序对 SEQ→SONG：1/1 个目标页，最小池剩余 36324B（song）
+  [PASS] ⑩ SEQ 全建 → projects（FILE）：池剩余=40192B（≥4,096）
+  [PASS] ⑩ SEQ 全建 → presets（FILE）：池剩余=35604B（≥4,096）
+  [PASS] 有序对 SEQ→FILE：2/2 个目标页，最小池剩余 35604B（presets）
+  [PASS] ⑩ SEQ 全建 → system（SYS）：池剩余=42400B（≥4,096）
+  [PASS] ⑩ SEQ 全建 → device（SYS）：池剩余=47388B（≥4,096）
+  [PASS] 有序对 SEQ→SYS：2/2 个目标页，最小池剩余 42400B（system）
+  [PASS] ⑩ SONG 全建 → mixer（MIXER）：池剩余=31204B（≥4,096）
+  [PASS] 有序对 SONG→MIXER：1/1 个目标页，最小池剩余 31204B（mixer）
+  [PASS] ⑩ SONG 全建 → sound（EDIT）：池剩余=31188B（≥4,096）
+  [PASS] 有序对 SONG→EDIT：1/1 个目标页，最小池剩余 31188B（sound）
+  [PASS] ⑩ SONG 全建 → tools（MIX）：池剩余=35488B（≥4,096）
+  [PASS] 有序对 SONG→MIX：1/1 个目标页，最小池剩余 35488B（tools）
+  [PASS] ⑩ SONG 全建 → sample（SYNTH）：池剩余=34016B（≥4,096）
+  [PASS] ⑩ SONG 全建 → dsyn（SYNTH）：池剩余=31936B（≥4,096）
+  [PASS] ⑩ SONG 全建 → fm6p（SYNTH）：池剩余=31148B（≥4,096）
+  [PASS] 有序对 SONG→SYNTH：3/3 个目标页，最小池剩余 31148B（fm6p）
+  [PASS] ⑩ SONG 全建 → seq（SEQ）：池剩余=36904B（≥4,096）
+  [PASS] ⑩ SONG 全建 → live（SEQ）：池剩余=37848B（≥4,096）
+  [PASS] 有序对 SONG→SEQ：2/2 个目标页，最小池剩余 36904B（seq）
+  [PASS] ⑩ SONG 全建 → projects（FILE）：池剩余=31012B（≥4,096）
+  [PASS] ⑩ SONG 全建 → presets（FILE）：池剩余=26216B（≥4,096）
+  [PASS] 有序对 SONG→FILE：2/2 个目标页，最小池剩余 26216B（presets）
+  [PASS] ⑩ SONG 全建 → system（SYS）：池剩余=32900B（≥4,096）
+  [PASS] ⑩ SONG 全建 → device（SYS）：池剩余=37692B（≥4,096）
+  [PASS] 有序对 SONG→SYS：2/2 个目标页，最小池剩余 32900B（system）
+  [PASS] ⑩ FILE 全建 → mixer（MIXER）：池剩余=23544B（≥4,096）
+  [PASS] 有序对 FILE→MIXER：1/1 个目标页，最小池剩余 23544B（mixer）
+  [PASS] ⑩ FILE 全建 → sound（EDIT）：池剩余=23468B（≥4,096）
+  [PASS] 有序对 FILE→EDIT：1/1 个目标页，最小池剩余 23468B（sound）
+  [PASS] ⑩ FILE 全建 → tools（MIX）：池剩余=28036B（≥4,096）
+  [PASS] 有序对 FILE→MIX：1/1 个目标页，最小池剩余 28036B（tools）
+  [PASS] ⑩ FILE 全建 → sample（SYNTH）：池剩余=26476B（≥4,096）
+  [PASS] ⑩ FILE 全建 → dsyn（SYNTH）：池剩余=24520B（≥4,096）
+  [PASS] ⑩ FILE 全建 → fm6p（SYNTH）：池剩余=23816B（≥4,096）
+  [PASS] 有序对 FILE→SYNTH：3/3 个目标页，最小池剩余 23816B（fm6p）
+  [PASS] ⑩ FILE 全建 → seq（SEQ）：池剩余=29544B（≥4,096）
+  [PASS] ⑩ FILE 全建 → live（SEQ）：池剩余=30304B（≥4,096）
+  [PASS] 有序对 FILE→SEQ：2/2 个目标页，最小池剩余 29544B（seq）
+  [PASS] ⑩ FILE 全建 → song（SONG）：池剩余=19548B（≥4,096）
+  [PASS] 有序对 FILE→SONG：1/1 个目标页，最小池剩余 19548B（song）
+  [PASS] ⑩ FILE 全建 → system（SYS）：池剩余=25348B（≥4,096）
+  [PASS] ⑩ FILE 全建 → device（SYS）：池剩余=30316B（≥4,096）
+  [PASS] 有序对 FILE→SYS：2/2 个目标页，最小池剩余 25348B（system）
+  [PASS] ⑩ SYS 全建 → mixer（MIXER）：池剩余=36600B（≥4,096）
+  [PASS] 有序对 SYS→MIXER：1/1 个目标页，最小池剩余 36600B（mixer）
+  [PASS] ⑩ SYS 全建 → sound（EDIT）：池剩余=36588B（≥4,096）
+  [PASS] 有序对 SYS→EDIT：1/1 个目标页，最小池剩余 36588B（sound）
+  [PASS] ⑩ SYS 全建 → tools（MIX）：池剩余=41120B（≥4,096）
+  [PASS] 有序对 SYS→MIX：1/1 个目标页，最小池剩余 41120B（tools）
+  [PASS] ⑩ SYS 全建 → sample（SYNTH）：池剩余=39524B（≥4,096）
+  [PASS] ⑩ SYS 全建 → dsyn（SYNTH）：池剩余=37504B（≥4,096）
+  [PASS] ⑩ SYS 全建 → fm6p（SYNTH）：池剩余=36924B（≥4,096）
+  [PASS] 有序对 SYS→SYNTH：3/3 个目标页，最小池剩余 36924B（fm6p）
+  [PASS] ⑩ SYS 全建 → seq（SEQ）：池剩余=42600B（≥4,096）
+  [PASS] ⑩ SYS 全建 → live（SEQ）：池剩余=43456B（≥4,096）
+  [PASS] 有序对 SYS→SEQ：2/2 个目标页，最小池剩余 42600B（seq）
+  [PASS] ⑩ SYS 全建 → song（SONG）：池剩余=32544B（≥4,096）
+  [PASS] 有序对 SYS→SONG：1/1 个目标页，最小池剩余 32544B（song）
+  [PASS] ⑩ SYS 全建 → projects（FILE）：池剩余=36260B（≥4,096）
+  [PASS] ⑩ SYS 全建 → presets（FILE）：池剩余=31712B（≥4,096）
+  [PASS] 有序对 SYS→FILE：2/2 个目标页，最小池剩余 31712B（presets）
+  [PASS] LVGL 任务栈最小余量（nav 全场景）lvgl_stack_free=4780B（≥2048）
+  [PASS] 复位 UI seq
+  [PASS] LIVEHASH 入口 D9290428 == 出口 D9290428
+[PASS] nav: 全部断言与像素抽检通过；WARN=0
