@@ -15391,6 +15391,10 @@ def run_seq(s: Session) -> None:
             (s.ok if d["n"] == 1 and d["note"][0] == p0 and enq() == e0 else s.fail)(
                 f"⑨b 草稿的移调没下发：FM1 TRACKSTEP {s0 + 11} note0={d['note'][0]}（期望 {p0}）、enqueued {enq()}（期望 {e0}）")
             op_tap(s0 + 2, p0, s0 + 3, "add", f"STEP {s0 + 3} {nm(p0)} ADD", "⑨b 再加一个草稿音（选择清理用例）")
+            R = ui_roll(s)
+            ui_scroll(s, R["sx"], (2 * 127 - (p0 + 12) - p0 + 1) * R["rh"] // 2 - ROLL_BODY_H // 2,
+                      "⑨b 两个草稿音都居进视口")
+            R = ui_roll(s)
             tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑨b SEL 开（造非空选择）")
             hint_now[0] = None
             roll_tap(roll_cell_xy(R, s0 + 10, p0 + 12), s0 + 11, p0 + 12, "select", 1, 0, "⑨b 选草稿音 A")
