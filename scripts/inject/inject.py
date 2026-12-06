@@ -892,6 +892,11 @@ def run_live(s: Session) -> None:
         s.cmd("TAP %d %d" % live_mix_xy(0, 6))
         s.expect(rf"-> LIVE solo track=1 value={s_solo}", "②b TAP SOLO（还原）")
 
+        # fill_arm 由引擎在每个小节起点清零（上游 seq.c 的 ISR）；走带中读它是在和小节边界赛跑 ⇒ 先停走带
+        s.cmd("TAP %d %d" % LIVE_STOP)
+        s.expect(r"-> LIVE stop", "② 停走带（fill_next 的判据不与小节边界赛跑）")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"playing=(\d)", 0, "② STATE SNAP playing=0（FILL 段）")
         s.cmd("SEQ REC")
         held0, arm0 = s.snap_int(r"fill_held=(\d)"), s.snap_int(r"fill_arm=(\d)")
         ui_down(s, *live_mix_xy(4, 0), label="②b 按住 FILL")
@@ -952,7 +957,13 @@ def run_live(s: Session) -> None:
         ui_down(s, *live_pad_xy(2, 0, 0), label="④ 按住 FILTER LOW 后离页")
         s.cmd("KEY 0x20 down")
         s.cmd("KEY 0x20 up")
-        time.sleep(UI_TICK_S * 3)
+
+        def page_now() -> int:
+            s.cmd("STATE SNAP")
+            return s.snap_int(r"page=(\d+)")
+
+        # 待执行的切页由 UI 拍消费；同步 `UI` 会作废它 ⇒ 用只读的 STATE SNAP 等页面真的换过去
+        sync_wait(page_now, lambda p: p == 11, 3.0)
         s.cmd("UI")
         s.expect(r"UI page=song \(11\)", "④ tab 离页 ⇒ 下一页（LIVE → SONG）")
         (s.ok if eng_live(s)["punch"] == -1 else s.fail)(
