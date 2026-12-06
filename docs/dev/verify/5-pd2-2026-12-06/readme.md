@@ -131,7 +131,9 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 
 # 5D-2 Task 5：Sequencer 并入 pattern 工具 + REC 配置归置 TOOLS — 证据包
 
-2026-12-06。分支 `feat/phase5d2`（`41dc1c3` 固件 / `0650eb9` 脚本，设备烧的就是 `41dc1c3`）。设备 `/dev/ttyACM0`（FM-1 已接）。
+2026-12-06。分支 `feat/phase5d2`。提交分三轮：首轮 `41dc1c3`（固件）/ `0650eb9` + `9c1c701`（脚本）；
+复审修复 `301b377`（固件）/ `601e914`（脚本）；**本证据包里的设备读数来自 `301b377`（复审修复后的固件）**，
+更早的 1290/408 读数来自 `41dc1c3`，已由下文新读数取代。设备 `/dev/ttyACM0`（FM-1 已接）。
 
 ## 门禁 → 命令 → 结论
 
@@ -143,8 +145,8 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 | 注入场景 · params | `bash scripts/inject/params.sh /dev/ttyACM0` | **415 PASS / 0 FAIL / WARN=0**，`LIVEHASH 9B7C5B4E` 入口==出口（`task-5-params.log`） |
 | 注入场景 · step_edit | `bash scripts/inject/step_edit.sh /dev/ttyACM0` | **379 PASS / 0 FAIL / WARN=0**，入口==出口；1 段操作员待办未执行（`task-5-step-edit.log`） |
 | 脚本自测 | `snapshot-selftest.py` / `screenshot_matrix.py --selftest` | rc 0（`task-5-snapshot-selftest.log`、`task-5-matrix-selftest.log`；复审补 `live default` 后 29 条目 / 15 页） |
-| 设备 · 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | rc 0：**28 条目通过 + 1 SKIP**（`device-no-link`，FM-1 已接）、150 锚点、10 张联系表、`LIVEHASH 9B7C5B4E` 不变（`task-5-matrix.log` / `task-5-matrix.csv` / `task-5-matrix-stdout.log`） |
-| 烧录 / 启动 | `scripts/flash.sh` + 硬复位后 20s 串口 | 3 × `Hash of data verified`；无 fatal/abort/backtrace，`main stack hwm=596`（`task-5-flash.log`、`task-5-boot.log`） |
+| 设备 · 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0` | rc 0：**28 条目通过 + 1 SKIP**（`device-no-link`，FM-1 已接）、150 锚点（静态 160，跳过的条目 10 个不执行）、10 张联系表、`LIVEHASH 9B7C5B4E` 不变（`task-5-matrix.log` / `task-5-matrix.csv` / `task-5-matrix-stdout.log`） |
+| 烧录 / 启动 | `scripts/flash.sh` + 硬复位后 20s 串口 | 3 × `Hash of data verified`；无 fatal/abort/backtrace，`main stack hwm=564`（`task-5-flash.log`、`task-5-boot.log`） |
 
 ## ⑪ 段读数（`task-5-seq.log` 中 `⑪` 段）
 
@@ -161,7 +163,7 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 
 ## REC 配置行（`task-5-params.log` ⑪ 段）
 
-- `UI MEM` TOOLS delta ≤ est 3,584（params 场景三次读数 2,728 / 2,788 / 2,876B）。
+- `UI MEM` TOOLS delta ≤ est 3,584（`task-5-params.log` 的三次构建：首次 2,952B（行 1425）/ 第二次 2,780B（行 1505）/ 末次 2,740B（行 2562），均 ≤ est）。
 - 三格 TAP 回显 `-> TOOLS REC quant|mode|start value=<写后回读>`，`SEQ REC` 三项只翻转被点项并回起始值；
   格间缝 `TAP miss`；`ENG FREEZE ON` ⇒ `ERR frozen` 且解除后配置不变。
 - 截屏 `task-5-tools-rec.png` + 像素探针（三格 `UI_PANEL_HI`、格内白字、标题行次级文本、格间缝页面底）。
@@ -173,8 +175,8 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 
 - `task-5-build-1.log` / `task-5-build-2.log` / `.rc` — 构建两遍
 - `task-5-{knob,state,seq,seq-notes}-test.log` — host 门禁
-- `task-5-seq.log` — seq 场景原始转录（1290 PASS；含 ⑪ 段）
-- `task-5-params.log` — params 场景原始转录（408 PASS；含 TOOLS REC 配置行）
+- `task-5-seq.log` — seq 场景**串口转录**（含 ⑪ 段；PASS 数见 stdout 汇总 `[PASS] seq: 全部断言…` = **1299**；转录末尾 `failures=0`）
+- `task-5-params.log` — params 场景**串口转录**（含 TOOLS REC 配置行；PASS 数见 stdout 汇总 415；转录末尾 `failures=0`）
 - `task-5-seq-row2-synth.png` / `task-5-seq-row2-drum.png` — 第二行新按钮（合成轨 / 鼓轨）
 - `task-5-tools-rec.png` — TOOLS 页 REC 配置行
 - `task-5-tools-rec-companion.png` / `task-5-tools-rec-rejected.png` — COMPANION 禁用态与拒绝红字标题
@@ -185,3 +187,7 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 - `SHA256SUMS` — 包内全部文件（含本行之前 Task 3/4 的文件）
 
 **视觉**：`task-5-*.png` 只经像素探针核对，**未目检**（本会话无图像查看能力）。
+
+**过渡口径**：`AGENTS.md:131` 的「14 页 × 状态 = 28 条目」是矩阵旧口径；本轮补 `live default` 后为
+29 条目 / 15 页（静态锚点 160），设备按 FM-1 条件跳过 `device-no-link` 后执行 28 条 / 150 锚点。
+Task 6 退役 PLAY/TRANSPORT 后统一为 27 条目 / 14 页；`AGENTS.md` 本轮不动。
