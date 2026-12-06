@@ -891,3 +891,15 @@
 | **触发条件** | 出现「上一会话 DOWN 后断开、下一会话手势错乱」的报告。 |
 | **参考** | `firmware/components/sloop_ui/src/ui.c`（`sloop_ui_test_*`、`inj_open`）；5D-1b 修复波封顶裁决（残余项，评审 NOT ADDRESSED，主控裁决收口）。 |
 | **登记** | 2026-12-06 |
+
+## DI-107: 演奏音符的通道 / DR MAP 取上游默认，不读设备配置
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 联动演奏走原始 MIDI：通道固定为合成 1/2/3、鼓 10，鼓 lane → GM canonical 音高（`36,35,38,39,42,46,44,37,40,43,48,49,51,70,63,56`）。FM-1 的 GLO > MIDI（CH1/2/3、CH OTH、DR MAP，0 = OFF）是可配置的，但 INFO / TRACK_DUMP / LIVE 都不带这些值——读它要新增协议（当前 v12 没有）。 |
+| **影响面** | 只在用户改过 FM-1 的 MIDI 通道 / 鼓映射时：音符会落到别的通道或鼓映射按 GM 而不是设备的 DR MAP 发声（与 Sloop Go 的行为一致——它也不读）。默认设备完全正确。 |
+| **为何可延迟** | 上游默认就是本任务用的值；协议没有读口，猜测（例如从 DUMP 推）会造出错误的源。5D-2 的 Live 页不依赖设备配置可见。 |
+| **解决方向** | 上游协议加一条读 MIDI 配置的请求后，在 `fm1_state` 快照里存 CH1/2/3、CH OTH、DR MAP，`fm1_sync` 的 `track_channel()` 与 `k_gm_note[]` 改为按快照查表（默认值不变）；同时给 Live 页一个只读提示。 |
+| **触发条件** | 用户报告「FM-1 上改了 MIDI 通道后 Tab5 演奏不响 / 落到错误的鼓」；或上游协议出现配置读口。 |
+| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（`FM1_SYNC_CHANNEL_DRUM`、`k_gm_note`）；`third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」（notes / DR MAP）；`third_party/sloop-fm1/firmware/src/drums.c`（canonical lane 表）；5D-2 裁决（规格 §3.1 / §4）。 |
+| **登记** | 2026-12-06 |
