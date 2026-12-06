@@ -464,7 +464,7 @@ def sub_tab_probe(i: int) -> tuple:
 # 单页组（PLAY/MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
 # 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
 # 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-1b 起 SEQ 组
-# 两页 = SEQ/TRANSPORT（SEQUENCER 子签 0、TRANSPORT 子签 1；旧 STEP 页退役）。
+# 三页 = SEQ/TRANSPORT/LIVE（子签 0/1/2；5D-2 Task 4 起；TRANSPORT 在 Task 6 退役）。
 C_TAB_PLAY = group_tab_probe(0)
 C_TAB_MIXER = group_tab_probe(1)
 C_TAB_EDIT = group_tab_probe(2)
@@ -1281,10 +1281,10 @@ def run_transport_tools(s: Session) -> None:
 
     # ---------- ⑩j 跨组过渡峰值：SEQ 全建（SEQ+TRANSPORT）→ 首建 PRESETS ------------
     # ADR-005 §5 的最坏有序对 `SEQ Σ est + 12,800`（5D-1b 旧 STEP 页退役后账面 SEQ Σ 10,752，
-    # 回到池内）此前只有账面值，没有实测。这里把 SEQ 两页建满，再从 SEQ 直接切 PRESETS（跨组：
+    # 回到池内）此前只有账面值，没有实测。这里把 SEQ 三页建满，再从 SEQ 直接切 PRESETS（跨组：
     # 目标页构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
     s.cmd("UI seq")
-    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 两页全建）")
+    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 三页全建）")
     mem = param_mem(s)
     seq = mem["groups"]["SEQ"]
     (s.ok if seq["built"] == 2 and seq["sum_est"] == SEQ_SUM_EST else s.fail)(
@@ -2008,7 +2008,7 @@ def run_mixer(s: Session) -> None:
         s.cmd("UI transport")
         s.expect(r"UI page=transport \(3\)", "⑧ UI transport（SEQ 组全建）")
         s.cmd("UI seq")
-        s.expect(r"UI page=seq \(20\)", "⑧ UI seq（SEQ 组两页全建）")
+        s.expect(r"UI page=seq \(20\)", "⑧ UI seq（SEQ 组三页全建）")
         s.cmd("UI mixer")
         s.expect(r"UI page=mixer \(1\)", "⑧ SEQ → UI mixer")
         m = RE_MIXER_BUILD.search(s.last)

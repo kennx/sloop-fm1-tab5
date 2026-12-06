@@ -958,7 +958,7 @@ int main(void)
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
-    run("九组导航：组表顺序/成员/14 页扁平轮转/104px 组签", case_nav_groups);
+    run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
