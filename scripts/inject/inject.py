@@ -12681,6 +12681,17 @@ def run_sync(s: Session) -> None:
             f"② 批量：FM1 GET 0 2/0 3 = {got}（期望 ({v_dec}, {v_sus})；两条 TRACK_PARAM 保序）")
         s.cmd("UI mixer")
         s.expect(r"UI page=mixer \(1\)", "② UI mixer（mute/solo/鼓轨）")
+        # FM-1 的 mute/solo 是用户状态（入口可能已置位）：先把轨 1 的 MUTE/SOLO 归一到 0，
+        # 判据才不依赖入口；收口按写前捕获还原。
+        tm1 = fm1_trackmix(s, 1)
+        if tm1[1]:
+            s.cmd("TAP %d %d" % mixer_btn_xy(1, 0))
+            s.expect(r"-> MIXER mute track=1 value=0", "② 归一：MUTE 轨 1 回 0（入口已置位）")
+            sync_wait_queue(s)
+        if sync_live(s)["solos"] & 0b10:
+            s.cmd("TAP %d %d" % mixer_btn_xy(1, 1))
+            s.expect(r"-> MIXER solo track=1 value=0", "② 归一：SOLO 轨 1 回 0（入口已置位）")
+            sync_wait_queue(s)
         tm1 = fm1_trackmix(s, 1)
         s.cmd("TAP %d %d" % mixer_btn_xy(1, 0))
         s.expect(r"-> MIXER mute track=1 value=1", "② MUTE TAP track=1")
