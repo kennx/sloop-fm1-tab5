@@ -137,14 +137,24 @@ static bool s_play_down;
 static volatile uint32_t s_phys_events;
 static volatile uint32_t s_stack_free = 0xFFFFFFFFu;
 
+/* 互斥的持有者任务：`sloop_ui_input_release_held` 在 Sym+enter 的 dispatch 内被调用时已持锁，
+ * 以持有者判定走不锁路径（普通 FreeRTOS 互斥不可重入）。 */
+static TaskHandle_t s_lock_owner;
+
 static void input_lock(void)
 {
-    if (s_mutex != NULL) xSemaphoreTake(s_mutex, portMAX_DELAY);
+    if (s_mutex != NULL) {
+        xSemaphoreTake(s_mutex, portMAX_DELAY);
+        s_lock_owner = xTaskGetCurrentTaskHandle();
+    }
 }
 
 static void input_unlock(void)
 {
-    if (s_mutex != NULL) xSemaphoreGive(s_mutex);
+    if (s_mutex != NULL) {
+        s_lock_owner = NULL;
+        xSemaphoreGive(s_mutex);
+    }
 }
 
 /* 演奏键：选中合成轨 = 24 音半音矩阵；选中鼓轨 = 16 lane 鼓键表（ADR-006），其它
@@ -501,12 +511,11 @@ int8_t sloop_ui_input_octave(void)
     return s_oct;
 }
 
-void sloop_ui_input_panic(void)
+/* 释放输入层按住的全部按键（音符 / 鼓键 / PLAY 位），经**当前**执行端写 note-off / drum-up。
+ * 不重排八度、不清层键与待切页（PANIC 的职责）。调用方持输入互斥。返回释放的音符数。 */
+static unsigned input_release_held_locked(void)
 {
-    input_lock();
     unsigned released = 0;
-    s_oct_held[0] = false; /* 八度键的按住态也是输入层追踪的：清掉，否则下一次按另一键会被当成同按 */
-    s_oct_held[1] = false;
     for (unsigned code = 0; code < 128u; code++) {
         if (!s_note_on[code]) continue;
         s_note_on[code] = false;
@@ -520,10 +529,28 @@ void sloop_ui_input_panic(void)
         act_drum_release((uint8_t)code); /* 自由录音里的鼓音符段也收口 */
     }
     if (s_play_down) act_play_button(false); /* 物理 PLAY 位不得挂住（否则下次 take 没有 drop 沿） */
+    return released;
+}
+
+void sloop_ui_input_panic(void)
+{
+    input_lock();
+    s_oct_held[0] = false; /* 八度键的按住态也是输入层追踪的：清掉，否则下一次按另一键会被当成同按 */
+    s_oct_held[1] = false;
+    const unsigned released = input_release_held_locked();
     state_set_layer(0);
     sloop_ui_cancel_pending_page(); /* 撤销待执行切页（专用清空，无读当前页竞态） */
     input_unlock();
     ESP_LOGW(TAG, "PANIC 释放 %u 个音符，层键/待切页已清", released);
+}
+
+void sloop_ui_input_release_held(void)
+{
+    /* Sym+enter 的 dispatch 内已持输入互斥：以持有者判定走不锁路径，避免自死锁 */
+    const bool own = s_mutex != NULL && s_lock_owner == xTaskGetCurrentTaskHandle();
+    if (!own) input_lock();
+    (void)input_release_held_locked();
+    if (!own) input_unlock();
 }
 
 static void input_task(void *arg)

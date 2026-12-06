@@ -190,6 +190,11 @@ void sloop_ui_input_key(uint8_t code, bool down);
  * 清 layer_held、撤销待执行切页。可从任意任务调用，不取 LVGL 锁。 */
 void sloop_ui_input_panic(void);
 
+/* 释放输入层按住的音符 / 鼓键 / PLAY 位（经**当前**执行端写 note-off 等），不改八度、不清层键 /
+ * 待切页。`sloop_ui_set_mode` 在切换分派前调用：否则按住音符的松开沿会被派到新执行端，旧端的
+ * FM-1 音挂住。可从任意任务调用；调用方已持输入互斥（Sym+enter 的 dispatch 内）也安全。 */
+void sloop_ui_input_release_held(void);
+
 /* 键盘八度移转（DI-53；del = −1 / backspace = +1，钳位 −3…+3，两键同按 = 0）：当前八度，只加在
  * note-on 的音高上（基音 48 + 键偏移 0..24 + 八度×12）。UI 局部态、不持久化；无锁读（单字节写），
  * 可在 UI 任务调用。 */
@@ -344,7 +349,8 @@ typedef enum {
                               * 10 步不可读 / 11 MAX 4；禁用态控件被点 = err 0、v 为写前真值（desc 里写 ignored）*/
     SLOOP_TAP_LIVE,          /* LIVE 页（5D-2 Task 4）：a = 控件（sloop_live_ctl_t）、b = 轨（0..3）/ punch 效果
                               * （0..26）、v = 主值（BPM / master 电平 / mute·solo 位 / 发送参数 id 在 b）、
-                              * d = 相位（0 点按 / 1 按下 / 2 松开 / 3 脉冲 = 按下+松开）；err 不用 */
+                              * d = 相位（0 单动作 / 3 脉冲 = console TAP 的按下+松开；物理按压走 LVGL 事件，
+                              * 不产生 TAP 结果）、err = 0 受理 / 1 执行端拒绝（SLOOP_LIVE_ERR_REJECTED） */
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
