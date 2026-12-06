@@ -13,7 +13,11 @@ void page_live_update(const app_state_t *st);
 void page_live_forget(void);
 /* 命中与动作（console TAP 与物理触摸共用；页面区相对坐标）。瞬时控件的一次 TAP = 一次按下+松开。 */
 bool page_live_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
-/* 释放按住态（离页 / 换模式 / 断链 / 静默 / 模态打开）——所有路径的唯一出口，可重复调用。 */
+/* 释放按住态（离页 / 断链 / 静默 / console TAP 前）——LVGL 上下文的唯一出口，可重复调用。 */
 void page_live_release_all(void);
+/* 模式切换**前**调用（`sloop_ui_set_mode` → `state_set_mode` 之前）：在**旧**执行端补 up，
+ * 不碰 LVGL 对象（可在 REPL / 输入任务调用）。不调用它就会把旧端读到的原值当新端的
+ * TRACK_PARAM 写出去。 */
+void page_live_release_before_mode_switch(void);
 /* punch 效果的短标签（27 项；console TAP 回显与屏幕同源，越界回 "?"）——公共声明在 sloop_ui.h。 */
 const char *sloop_ui_live_fx_label(uint8_t fx);

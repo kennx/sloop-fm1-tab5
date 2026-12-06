@@ -324,8 +324,10 @@ uint8_t sloop_ui_live_fill(void)
 {
     uint8_t v = 0;
     if (!sloop_ui_companion()) {
+        /* 读状态层每拍缓存（state_read_rec）：**不**在这里再调 sloop_seq_rec_read——那会消费
+         * 一次性 ft_bars / rec_go（每 30ms 页刷新一次 = 把 take 结果吃掉）。 */
         sloop_rec_snapshot_t rec;
-        sloop_seq_rec_read(&rec);
+        state_read_rec(&rec);
         if (rec.fill_held != 0u) v |= SLOOP_UI_LIVE_FILL_NOW;
         if (rec.fill_arm != 0u) v |= SLOOP_UI_LIVE_FILL_NEXT;
         return v;
@@ -342,7 +344,14 @@ uint8_t sloop_ui_live_fill(void)
 
 bool sloop_ui_live_cpu_available(void)
 {
-    return sloop_ui_companion();
+    /* CPU 是协议 v12 的 LIVE 字段：LOCAL（无本地计量，DI-110）与 proto < 12 的设备都 N/A。 */
+    if (!sloop_ui_companion()) return false;
+    bool ok = false;
+    if (lock()) {
+        if (snap_usable()) ok = s_snap.info.proto >= 12u;
+        unlock();
+    }
+    return ok;
 }
 
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out)

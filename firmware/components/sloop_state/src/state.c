@@ -372,6 +372,14 @@ void state_read_live(sloop_live_t *out)
     state_unlock();
 }
 
+void state_read_rec(sloop_rec_snapshot_t *out)
+{
+    if (out == NULL) return;
+    state_lock();
+    *out = s_state.rec;
+    state_unlock();
+}
+
 uint8_t state_sound_status(void)
 {
     state_lock();

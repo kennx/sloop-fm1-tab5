@@ -736,6 +736,10 @@ void state_read_sound(sloop_sound_snapshot_t *out);
 /* 5D-2 Task 3：Live 读口投影的窄读（LOCAL；COMPANION 的页面读设备快照，不用这里）。取值与
  * state_get_copy 的 live 块同源——投影在每拍 sync 里取好，本函数只拷一行；out == NULL 无操作。 */
 void state_read_live(sloop_live_t *out);
+/* 录音/fill 投影的窄读（5D-2 Task 4）：fill_held / fill_arm 是 Live 页 PERF 列的显示位。读的是
+ * state_sync_from_engine 每拍拍好的那份——**不**另外调 sloop_seq_rec_read（那会消费一次性
+ * ft_bars / rec_go）。out == NULL 无操作。 */
+void state_read_rec(sloop_rec_snapshot_t *out);
 uint8_t state_sound_status(void);
 /* 最近一次音序命令的结果（app_seq_status_t）；5D-1a Task 3：Sequencer 页鼓格编辑在 LVGL 回调与
  * 输入任务里都要回读它，不为此放整份副本。 */

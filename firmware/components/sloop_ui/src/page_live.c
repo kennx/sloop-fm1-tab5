@@ -20,10 +20,13 @@
  *  - STU：按住先读存 (46,48,45)，按上游顺序写 (46,16) (48,127) (45,2)，松开写回原值；
  *  - 发送（DST/CHO/DLY/REV 或鼓轨的全局 REV/DLY）：按住读存原值、写描述符最大值，松开写回；
  *  - MUTE/SOLO/FILL NEXT BAR = 点按（CMD_MUTE / CMD_SOLO / CMD_FILL_CONTROL{b=1}），PLAY/STOP = CMD_PLAY/STOP；
- *  - 滑条：按下/拖动 = CMD_MASTER{值 = floor(x×126/(160−1))}（0..126）；`MST` 标签点按 = 127（交还旋钮）。
+ *  - 滑条：按下/拖动 = CMD_MASTER{值 = floor(x×126/159)}（0..126；brief 的 /160 取不到 126——见
+ *    live_slider_value 的注释）；`MST` 标签点按 = 127（交还旋钮）。
  *  **松开必须也发生在**：按住滑出（PRESS_LOST）、离页（update 发现当前页变了 / 页面销毁的 forget）、
- *  换模式（按下时的执行端 ≠ 现在）、断链（快照 stale）、诊断静默（inj 取消 ⇒ PRESS_LOST）——全部走
- *  `page_live_release_all()` 一个出口。本页没有对话框；模态打开时由调用方调它。
+ *  断链（快照 stale）、诊断静默（inj 取消 ⇒ PRESS_LOST）——走 `page_live_release_all()`。
+ *  **换模式在切换前还原**：`sloop_ui_set_mode` 先调 `page_live_release_before_mode_switch()` 再
+ *  `state_set_mode`，写在旧执行端完成；切完才补的写会被 `cmd.c` 按新模式分派、串到新执行端
+ *  （已复现并修复）。切完仍残留（还原被拒）的记录只丢弃、不跨执行端写。本页没有对话框。
  *
  * 读口（两模式同一套，view.h）：CPU / master / throws / FILL 位走 Live 窄口；BPM / 播放 / MUTE / SOLO 走
  * 执行端视图副本（COMPANION 下即设备 LIVE 快照）。LOCAL 没有音频负载计量（DI-110）⇒ CPU 显示 `CPU N/A`
@@ -45,6 +48,7 @@
 #include <string.h>
 
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "lvgl.h"
 #include "page_seq_roll.h"
 #include "param_ids.h"
@@ -208,6 +212,10 @@ static EXT_RAM_BSS_ATTR uint8_t s_press_kind; /* 本次按压命中的控件 kin
 static EXT_RAM_BSS_ATTR int16_t s_press_x, s_press_y;
 static EXT_RAM_BSS_ATTR bool s_press_moved;
 static EXT_RAM_BSS_ATTR bool s_rejected; /* 最近一条命令被拒（TAP 回显的 err） */
+/* 按住态与还原写的串行化：按下/松开在 LVGL 任务，console `TAP` 在 REPL 任务，模式切换在
+ * REPL/输入任务。**还原写在锁内完成**，所以「切模式」与「补 up」不会交错到两个执行端
+ * （`page_live_release_before_mode_switch` 先还原、`sloop_ui_set_mode` 再切；见文件头）。 */
+static SemaphoreHandle_t s_hold_mux;
 
 /* 按住态（同一时刻至多一个瞬时控件；单指对象） */
 typedef struct {
@@ -318,89 +326,184 @@ static bool live_cmd(uint8_t type, uint8_t a, uint8_t b, int16_t v)
     return state_apply(&cmd);
 }
 
-static void live_result(bool applied)
+/* 只记提示（不碰 LVGL 对象）：模式切换前补 up 可能在 REPL/输入任务里跑，不能 invalidate。 */
+static void live_hint_set(const char *text)
+{
+    s_rejected = true;
+    snprintf(s_hint, sizeof(s_hint), "%s", text);
+    s_hint_tick = lv_tick_get();
+}
+
+static void live_result_ui(bool applied)
 {
     if (applied) return;
-    s_rejected = true;
-    snprintf(s_hint, sizeof(s_hint), "EDIT REJECTED");
-    s_hint_tick = lv_tick_get();
+    live_hint_set("EDIT REJECTED");
     if (s_obj != NULL) lv_obj_invalidate(s_obj);
 }
 
-/* ---- 瞬时控件的 down / up ---- */
-static void live_hold_begin(uint8_t kind)
+/* = live_result_ui：带控件失效的版本（LVGL 上下文 / console TAP 都会来，s_obj 为空时同 hint-only） */
+static void live_result(bool applied)
 {
-    s_hold = (live_hold_t){.kind = kind, .companion = sloop_ui_companion()};
+    live_result_ui(applied);
 }
 
-/* 按下：读存原值、写目标值（STU / 发送）或发 down 命令（垫 / THROW / FILL） */
+static void hold_lock(void)
+{
+    if (s_hold_mux != NULL) xSemaphoreTake(s_hold_mux, portMAX_DELAY);
+}
+
+static void hold_unlock(void)
+{
+    if (s_hold_mux != NULL) xSemaphoreGive(s_hold_mux);
+}
+
+/* 补 up 的写集合：返回 false = 有写被拒（执行端不可用 / 队满 / 诊断冻结）。 */
+static bool live_restore(const live_hold_t *h)
+{
+    bool ok = true;
+    switch (h->kind) {
+    case LIVE_HIT_STU: {
+        static const uint8_t ids[3] = {L_P_SLPAT, L_P_SLDEPTH, L_P_SLCR};
+        for (uint8_t i = 0; i < 3u; i++) ok = live_set_param(h->track, ids[i], h->val[i]) && ok;
+        break;
+    }
+    case LIVE_HIT_SEND: ok = live_send_write(h->track, h->id, h->val[0]); break;
+    case LIVE_HIT_FILL: ok = live_cmd(CMD_FILL_CONTROL, 0, 0, 0); break;
+    case LIVE_HIT_THROW_REV:
+    case LIVE_HIT_THROW_ECHO: ok = live_cmd(CMD_LIVE_THROW, 0, 0, 0); break;
+    case LIVE_HIT_PAD: ok = live_cmd(CMD_LIVE_FX, h->fx, 0, 0); break;
+    default: break;
+    }
+    return ok;
+}
+
+/* 按下：读存原值、写目标值（STU / 发送）或发 down 命令（垫 / THROW / FILL）。
+ * 读存 + 记 hold + 写都在这把锁内：切模式的「先还原再切」与它互斥，不会出现「按下还
+ * 没写完就被切走」；执行端不可用（COMPANION 快照 stale / 诊断冻结）**不捕获、不写**——
+ * 否则会把读不到的值（0）当成原值，松开时覆盖真值。 */
 static void live_down(const live_hit_t *h)
 {
+    live_hold_t cand = {.kind = h->kind, .companion = sloop_ui_companion()};
+    if (cand.companion && sloop_ui_view_stale()) {
+        live_hint_set("NO LINK"); /* 不按「已捕获」处理 */
+        s_pressed = LIVE_HIT_NONE;
+        if (s_obj != NULL) lv_obj_invalidate(s_obj);
+        return;
+    }
+    hold_lock();
+    if (s_hold.kind != LIVE_HIT_NONE) { /* 上一次还原没写成的残留按住：不许两笔叠加 */
+        hold_unlock();
+        live_hint_set("RELEASE TO RETRY");
+        s_pressed = LIVE_HIT_NONE;
+        if (s_obj != NULL) lv_obj_invalidate(s_obj);
+        return;
+    }
+    bool ok = true;
     switch (h->kind) {
     case LIVE_HIT_STU: {
         /* 上游 stutterParams = (SLPAT 16, SLDEPTH 127, SLCR 2)：先读存三项，再按序写 */
         static const uint8_t ids[3] = {L_P_SLPAT, L_P_SLDEPTH, L_P_SLCR};
         static const int16_t vals[3] = {16, 127, 2};
-        s_hold = (live_hold_t){.kind = LIVE_HIT_STU, .track = h->track, .nval = 3,
-                               .companion = sloop_ui_companion()};
-        for (uint8_t i = 0; i < 3u; i++) s_hold.val[i] = sloop_ui_track_param(h->track, ids[i]);
-        for (uint8_t i = 0; i < 3u; i++) live_result(live_set_param(h->track, ids[i], vals[i]));
+        cand.track = h->track;
+        cand.nval = 3;
+        for (uint8_t i = 0; i < 3u; i++) cand.val[i] = sloop_ui_track_param(h->track, ids[i]);
+        s_hold = cand;
+        for (uint8_t i = 0; i < 3u; i++) ok = live_set_param(h->track, ids[i], vals[i]) && ok;
         break;
     }
     case LIVE_HIT_SEND: {
-        s_hold = (live_hold_t){.kind = LIVE_HIT_SEND, .track = h->track, .id = h->id, .nval = 1,
-                               .companion = sloop_ui_companion()};
-        s_hold.val[0] = send_is_global(h->track, h->id) ? sloop_ui_global_value(h->id)
-                                                        : sloop_ui_track_param(h->track, h->id);
-        live_result(live_send_write(h->track, h->id, send_max(h->track, h->id)));
+        cand.track = h->track;
+        cand.id = h->id;
+        cand.nval = 1;
+        cand.val[0] = send_is_global(h->track, h->id) ? sloop_ui_global_value(h->id)
+                                                      : sloop_ui_track_param(h->track, h->id);
+        s_hold = cand;
+        ok = live_send_write(h->track, h->id, send_max(h->track, h->id));
         break;
     }
     case LIVE_HIT_FILL:
-        live_hold_begin(LIVE_HIT_FILL);
-        live_result(live_cmd(CMD_FILL_CONTROL, 1, 0, 0));
-        break;
     case LIVE_HIT_THROW_REV:
-        live_hold_begin(LIVE_HIT_THROW_REV);
-        live_result(live_cmd(CMD_LIVE_THROW, (uint8_t)SLOOP_LIVE_THR_REVERB, 0, 0));
-        break;
     case LIVE_HIT_THROW_ECHO:
-        live_hold_begin(LIVE_HIT_THROW_ECHO);
-        live_result(live_cmd(CMD_LIVE_THROW, (uint8_t)SLOOP_LIVE_THR_ECHO, 0, 0));
-        break;
     case LIVE_HIT_PAD:
-        live_hold_begin(LIVE_HIT_PAD);
-        s_hold.fx = h->fx;
-        live_result(live_cmd(CMD_LIVE_FX, h->fx, 0, 1));
+        if (h->kind == LIVE_HIT_PAD) cand.fx = h->fx;
+        s_hold = cand;
+        if (h->kind == LIVE_HIT_FILL) {
+            ok = live_cmd(CMD_FILL_CONTROL, 1, 0, 0);
+        } else if (h->kind == LIVE_HIT_PAD) {
+            ok = live_cmd(CMD_LIVE_FX, h->fx, 0, 1);
+        } else {
+            ok = live_cmd(CMD_LIVE_THROW,
+                          (uint8_t)(h->kind == LIVE_HIT_THROW_REV ? SLOOP_LIVE_THR_REVERB : SLOOP_LIVE_THR_ECHO), 0, 0);
+        }
         break;
     default:
+        hold_unlock();
         return;
     }
     s_pressed = h->kind;
+    hold_unlock();
+    live_result(ok);
     if (s_obj != NULL) lv_obj_invalidate(s_obj);
 }
 
-/* 松开：写回原值 / 发 up 命令；重复调用是空操作。所有「补 up」路径的唯一出口。 */
+/* 松开：写回原值 / 发 up 命令；重复调用是空操作。所有「补 up」路径的唯一出口。
+ * 还原写被拒（队满 / 执行端不可用 / 冻结）⇒ **保留按住记录**并提示「松开重试」：下一次
+ * 松开 / 下一次按压的开头 / update 的兜底会再试一次（上游 STU restore 的语义同此：再松一次重试）。 */
 void page_live_release_all(void)
 {
+    hold_lock();
+    if (s_hold.kind == LIVE_HIT_NONE) {
+        s_pressed = LIVE_HIT_NONE;
+        s_press_kind = LIVE_HIT_NONE;
+        s_press_moved = false;
+        hold_unlock();
+        if (s_obj != NULL) lv_obj_invalidate(s_obj);
+        return;
+    }
     const live_hold_t h = s_hold;
     s_hold.kind = LIVE_HIT_NONE;
     s_pressed = LIVE_HIT_NONE;
     s_press_kind = LIVE_HIT_NONE;
     s_press_moved = false;
-    switch (h.kind) {
-    case LIVE_HIT_STU: {
-        static const uint8_t ids[3] = {L_P_SLPAT, L_P_SLDEPTH, L_P_SLCR};
-        for (uint8_t i = 0; i < 3u; i++) live_result(live_set_param(h.track, ids[i], h.val[i]));
-        break;
-    }
-    case LIVE_HIT_SEND: live_result(live_send_write(h.track, h.id, h.val[0])); break;
-    case LIVE_HIT_FILL: live_result(live_cmd(CMD_FILL_CONTROL, 0, 0, 0)); break;
-    case LIVE_HIT_THROW_REV:
-    case LIVE_HIT_THROW_ECHO: live_result(live_cmd(CMD_LIVE_THROW, 0, 0, 0)); break;
-    case LIVE_HIT_PAD: live_result(live_cmd(CMD_LIVE_FX, h.fx, 0, 0)); break;
-    default: break;
-    }
+    const bool ok = live_restore(&h);
+    if (!ok) s_hold = h; /* 保留：再松一次 / 下一拍兜底重试 */
+    hold_unlock();
+    if (!ok) live_hint_set("RELEASE TO RETRY");
+    /* 成功时不把 s_rejected 清掉：console TAP 的「按下失败、松开成功」仍要回 ERR（page_live_tap 开头清）。 */
     if (s_obj != NULL) lv_obj_invalidate(s_obj);
+}
+
+/* 模式切换**前**的补 up（`sloop_ui_set_mode` 在 state_set_mode 之前调用）：还原写在旧执行端完成。
+ * 不碰 LVGL 对象（可能跑在 REPL / 输入任务）：控件由下一拍 update 按键变化失效。 */
+void page_live_release_before_mode_switch(void)
+{
+    hold_lock();
+    if (s_hold.kind != LIVE_HIT_NONE) {
+        const live_hold_t h = s_hold;
+        s_hold.kind = LIVE_HIT_NONE;
+        s_pressed = LIVE_HIT_NONE;
+        s_press_kind = LIVE_HIT_NONE;
+        s_press_moved = false;
+        if (!live_restore(&h)) {
+            /* 旧执行端还留着 max：保留记录，下一拍 update 的 stale/mode 兜底只丢弃（不跨执行端写） */
+            s_hold = h;
+            live_hint_set("RELEASE TO RETRY");
+        }
+    }
+    hold_unlock();
+}
+
+/* 丢弃按住记录、不写（换执行端后 / 快照 stale 的兜底：绝不把旧执行端的值写到新执行端）。 */
+static void live_discard_hold(void)
+{
+    hold_lock();
+    const bool had = s_hold.kind != LIVE_HIT_NONE;
+    s_hold.kind = LIVE_HIT_NONE;
+    s_pressed = LIVE_HIT_NONE;
+    s_press_kind = LIVE_HIT_NONE;
+    s_press_moved = false;
+    hold_unlock();
+    if (had && s_obj != NULL) lv_obj_invalidate(s_obj);
 }
 
 /* ---- 命中模型（与绘制同一组布局宏） ---- */
@@ -409,7 +512,9 @@ static bool in_rect(int32_t x, int32_t y, int32_t rx, int32_t ry, int32_t rw, in
     return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
 }
 
-/* 滑条坐标 → 页面电平 0..126（右端 = 126；上游 floor(x×126)，此处用 W−1 作分母让最右一像素也到 126） */
+/* 滑条坐标 → 页面电平 0..126。brief / 上游写 floor(x×126/160)：160 宽时最右一像素只到 125，
+ * 126（页面电平最大值）永远取不到；这里用 W−1 = 159 作分母，右端一像素 = 126。除最右一列外
+ * 两者只差 ≤1 级（映射宽度 160 vs 159，最大偏差 0.8 级）。 */
 static uint8_t live_slider_value(int32_t x)
 {
     int32_t rel = x - LIVE_SLIDER_X;
@@ -629,6 +734,7 @@ static void live_point(lv_obj_t *obj, int32_t *x, int32_t *y)
 
 static void live_gesture_press(lv_obj_t *obj)
 {
+    if (s_hold.kind != LIVE_HIT_NONE) page_live_release_all(); /* 上一次还原没写成的按住：先重试 */
     int32_t x, y;
     live_point(obj, &x, &y);
     s_press_x = (int16_t)x;
@@ -822,8 +928,8 @@ static void live_draw_mix(lv_layer_t *layer, const live_key_t *k)
             const int32_t y = LIVE_ROW_Y0 + (int32_t)row * LIVE_ROW_PITCH;
             if (t < LIVE_PERF_COL) {
                 if (row == 0u) {
-                    live_pad(layer, x, y, LIVE_COL_W, LIVE_ROW_H, LIVE_C_SEND, s_pressed == LIVE_HIT_STU, false,
-                             "STU");
+                    const bool pressed = s_pressed == LIVE_HIT_STU && s_hold.track == t;
+                    live_pad(layer, x, y, LIVE_COL_W, LIVE_ROW_H, LIVE_C_SEND, pressed, false, "STU");
                 } else if (row >= 1u && row <= 4u) {
                     const uint8_t id = send_id(t, row);
                     if (id == 0xFFu) continue; /* 鼓轨的 DST / CHO 空位 */
@@ -902,6 +1008,8 @@ static void live_event_cb(lv_event_t *e)
 /* ---- 构建 / 刷新 / 释放 ---- */
 lv_obj_t *page_live_build(lv_obj_t *parent)
 {
+    if (s_hold_mux == NULL) s_hold_mux = xSemaphoreCreateMutex();
+    if (s_hold_mux == NULL) return NULL;
     s_obj = lv_obj_create(parent);
     UI_BUILD_CHECK(s_obj);
     lv_obj_remove_style_all(s_obj);
@@ -928,11 +1036,16 @@ lv_obj_t *page_live_build(lv_obj_t *parent)
 
 void page_live_update(const app_state_t *st)
 {
-    /* 按住态的兜底释放：离页（同组子页签也会隐藏本页）/ 换模式 / 断链（快照不可用） */
+    /* 按住态的兜底：离页（同组子页签也会隐藏本页）⇒ 在**同一执行端**补 up；
+     * 换模式 / 断链 ⇒ 只丢弃记录、不再写（正常路径已在 sloop_ui_set_mode 之前还原）。 */
     if (s_hold.kind != LIVE_HIT_NONE) {
         const bool off = sloop_ui_current_page() != APP_PAGE_LIVE;
         const bool mode = (st->mode == APP_MODE_COMPANION) != s_hold.companion;
-        if (off || mode || sloop_ui_view_stale()) page_live_release_all();
+        if (off) {
+            page_live_release_all();
+        } else if (mode || sloop_ui_view_stale()) {
+            live_discard_hold();
+        }
     }
     if (s_obj == NULL) return;
     live_key_t k = {

@@ -353,11 +353,10 @@ typedef enum {
     SLOOP_LIVE_CTL_SOLO, SLOOP_LIVE_CTL_FILL, SLOOP_LIVE_CTL_FILL_NEXT, SLOOP_LIVE_CTL_THROW_REV,
     SLOOP_LIVE_CTL_THROW_ECHO, SLOOP_LIVE_CTL_PAD, SLOOP_LIVE_CTL_COUNT
 } sloop_live_ctl_t;
-/* SLOOP_TAP_LIVE 的 d（相位） */
+/* SLOOP_TAP_LIVE 的 d（相位）：console TAP 只有两种——单动作与瞬时控件的「按下+松开」一对。
+ * 物理按压走 LVGL 事件、不产生 TAP 结果，所以没有 down / up 两个相位（不复用输入路径）。 */
 #define SLOOP_LIVE_TAP    0u /* 单动作（PLAY/STOP/BPM/MST/MUTE/SOLO/FILL NEXT/滑条） */
-#define SLOOP_LIVE_DOWN   1u /* 瞬时控件的按下（物理按住） */
-#define SLOOP_LIVE_UP     2u /* 瞬时控件的松开 */
-#define SLOOP_LIVE_PULSE  3u /* console TAP：按下+松开一对 */
+#define SLOOP_LIVE_PULSE  3u /* console TAP：按下+松开一对（数值 1/2 曾用作 down/up，已删、不重排） */
 /* SLOOP_TAP_LIVE 的 err：0 = 命令已受理；1 = 执行端拒绝（快照不可用 / 诊断冻结，未下发） */
 #define SLOOP_LIVE_ERR_REJECTED 1u
 
