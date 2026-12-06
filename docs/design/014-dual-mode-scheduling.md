@@ -306,6 +306,11 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
 | `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 留给 Song 页切片 | — |
 
+**5D-2 Task 5（UI 归置，不改映射）**：pattern 工具 ROT / LEN ×2÷2 / UNDO / REDO 的控件从 TRANSPORT 并入 Sequencer
+第二行（`SLOOP_SEQ_BTN_ROT..REDO`，两轨型都有；一条 `CMD_PATTERN`，A.9 上表照旧）。REC 配置 QNT / MODE / START
+的控件归置 TOOLS（`CMD_REC_CONFIG` 仍是 `LOCAL only`：A.2 的拒绝规则不变，页面在 COMPANION 下画禁用底 + `LOCAL ONLY`
+标题，点按回 `ERR rejected`）。
+
 实际受理的命令（含通过走带前提的 `CHAIN_COMMIT`、其余 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、
 `SECTION_STORE/LOAD/REQUEST`）同 A.8 写 `seq_status = OK`；执行端拒绝仍映射为 BLOCKED。
 

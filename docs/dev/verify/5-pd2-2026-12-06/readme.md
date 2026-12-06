@@ -107,3 +107,53 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 - 截图**未目检**，只做像素探针。
 - MUTE 走绝对 `TRACK_MIX` 写（现有 `CMD_MUTE` 映射），不是 GLO 层键 0..3 的按下/松开对；SOLO 是 GLO 键对。
 - 页内没有键盘入口（规格未要求）；演奏/层键仍走全局输入层。
+
+# 5D-2 Task 5：Sequencer 并入 pattern 工具 + REC 配置归置 TOOLS — 证据包
+
+2026-12-06。分支 `feat/phase5d2`（`41dc1c3` 固件 / `0650eb9` 脚本，设备烧的就是 `41dc1c3`）。设备 `/dev/ttyACM0`（FM-1 已接）。
+
+## 门禁 → 命令 → 结论
+
+| 门禁 | 命令 | 结论 |
+|---|---|---|
+| 构建（两遍） | `scripts/build.sh` ×2 | rc 0 / 0，`warning:` 0 / 0（`task-5-build-{1,2}.log` + `.rc`） |
+| host | `knob-test` / `state-test` / `seq-test` / `seq-notes-test` | 19/19、68/68、SEQ HOST + persist 两项 PASS、19/19（`task-5-*-test.log`） |
+| 注入场景 · seq | `bash scripts/inject/seq.sh /dev/ttyACM0`（硬复位后） | **1290 PASS / 0 FAIL / WARN=0**，`LIVEHASH D9290428` 入口==出口（`task-5-seq.log`） |
+| 注入场景 · params | `bash scripts/inject/params.sh /dev/ttyACM0` | **408 PASS / 0 FAIL / WARN=0**，`LIVEHASH D9290428` 入口==出口（`task-5-params.log`） |
+| 注入场景 · step_edit | `bash scripts/inject/step_edit.sh /dev/ttyACM0` | **379 PASS / 0 FAIL / WARN=0**，入口==出口；1 段操作员待办未执行（`task-5-step-edit.log`） |
+| 脚本自测 | `snapshot-selftest.py` | rc 0（`task-5-snapshot-selftest.log`） |
+| 已知红（非本任务） | `screenshot_matrix.py --selftest` | **FAIL**：`MATRIX 没有覆盖全部 14 页`——Task 4 注册了 `live` 页但矩阵还没加它的条目（Task 6 的退役/矩阵口径），`scripts/screenshot_matrix.py` 本轮未改 |
+
+## ⑪ 段读数（`task-5-seq.log` 中 `⑪` 段）
+
+- COMPANION（FM-1 T0，Now）：清轨 + 步 1/3/5 种 60/64/67 ⇒ TAP `ROT`（`SEQ tool rot` / `ROTATED`）后
+  `FM1 TRACKSTEP 0 0..5` = 末步内容 + 原 0..4（步 2 = 60、步 4 = 64、步 6 = 67）⇒ `UNDO` 回到写前 ⇒ `REDO`
+  回到转后 ⇒ 再 `UNDO` 回写前 ⇒ `x2`（`SYNC LIVE T0 len=32`）⇒ `/2`（`len=16`）⇒ T0 按写前捕获还原、⑦ 四轨再核。
+- LOCAL（合成轨 0，LEN 16）：同一串以 `ENG STEP` 为真值（`ROT` 后步 2 = 60、步 6 = 67、步 1 = 末步 REST；
+  `UNDO`/`REDO` 往返 == 写前/转后；`x2` 后 `ENG SNAP len=32` 且步 17 = 复制音 60、`/2` 后 `len=16`）。
+- LOCAL 鼓轨：`SEQ DSTEP` 步 1 KICK 开 ⇒ `ROT` 后步 2 == 原步 1、步 1 == 原末步 ⇒ `UNDO` 回位。
+- 截屏 `seq-row2-synth` / `seq-row2-drum` + 像素探针：5 个新按钮格底 = `UI_PANEL_HI`、ROT 有白字、
+  鼓轨 SEL 位（x=36,y=160）= `UI_PANEL`（合成轨专有按钮不画）。
+
+## REC 配置行（`task-5-params.log` ⑪ 段）
+
+- `UI MEM` TOOLS delta ≤ est 3,584（本任务实测 2,952B）。
+- 三格 TAP 回显 `-> TOOLS REC quant|mode|start value=<写后回读>`，`SEQ REC` 三项只翻转被点项并回起始值；
+  格间缝 / 标题行 `TAP miss`；`ENG FREEZE ON` ⇒ `ERR frozen` 且解除后配置不变。
+- 截屏 `task-5-tools-rec.png` + 像素探针（三格 `UI_PANEL_HI`、格内白字、标题行次级文本、格间缝页面底）。
+- **COMPANION 拒绝路径未在设备上逐项重跑**（`state-test` 的 COMPANION 拒绝表覆盖 `CMD_REC_CONFIG`；
+  页面按 `state_apply == false` 画 `ERR rejected` + 标题转错误色，走查代码确认）。
+
+## 文件
+
+- `task-5-build-1.log` / `task-5-build-2.log` / `.rc` — 构建两遍
+- `task-5-{knob,state,seq,seq-notes}-test.log` — host 门禁
+- `task-5-seq.log` — seq 场景原始转录（1290 PASS；含 ⑪ 段）
+- `task-5-params.log` — params 场景原始转录（408 PASS；含 TOOLS REC 配置行）
+- `task-5-seq-row2-synth.png` / `task-5-seq-row2-drum.png` — 第二行新按钮（合成轨 / 鼓轨）
+- `task-5-tools-rec.png` — TOOLS 页 REC 配置行
+- `task-5-step-edit.log` — 第二行布局改动的回归场景（379 PASS / 0 FAIL，1 段操作员待办）
+- `task-5-snapshot-selftest.log` / `task-5-matrix-selftest.log` — 脚本自测（后者为已知红）
+- `SHA256SUMS` — 包内全部文件（含本行之前 Task 3/4 的文件）
+
+**视觉**：`task-5-*.png` 只经像素探针核对，**未目检**（本会话无图像查看能力）。
