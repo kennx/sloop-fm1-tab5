@@ -135,9 +135,8 @@ static const ui_page_t k_builtin_pages[] = {
      * 只有 5–6KB，本页实测池增量须 ≤≈2KB（账本 §0.5；读数见 docs/dev/verify/5-pd1a-2026-12-05/）。 */
     {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 1536},
     /* LIVE（5D-2 Task 4）：一个无样式全页自绘 lv_obj（工具条 + 混音卡 + 27 垫全部 DRAW_MAIN 直画），
-     * est = 规格上限 **16,384B**以内按实测校准（Task 4 实测 delta 见任务报告；与 DEVICE 同型，一个对象
-     * 的实测增量在几百字节量级）。 */
-    {APP_PAGE_LIVE, "LIVE", page_live_build, page_live_update, 2048},
+     * est = 实测 delta **436B** + 余量、512 对齐 = **1,024**（规格上限 16,384 以内；与 DEVICE 同型）。 */
+    {APP_PAGE_LIVE, "LIVE", page_live_build, page_live_update, 1024},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；

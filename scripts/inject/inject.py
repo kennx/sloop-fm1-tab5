@@ -2177,8 +2177,8 @@ NAV_GROUP_PAGES = {"PLAY": ("play",), "MIXER": ("mixer",),
                    "FILE": ("projects", "presets"), "SYS": ("system", "device")}
 # SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
 SEQ_PAGE_EST = 1536
-# LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测校准）
-LIVE_PAGE_EST = 2048
+# LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测 delta 436B + 余量、512 对齐）
+LIVE_PAGE_EST = 1024
 # SEQ 组 Σ est（5D-2 Task 4 起三页：SEQUENCER + TRANSPORT 9,216 + LIVE；Task 6 退役 TRANSPORT）；
 # 页面 est 改了这里必须同步
 SEQ_SUM_EST = 9216 + SEQ_PAGE_EST + LIVE_PAGE_EST

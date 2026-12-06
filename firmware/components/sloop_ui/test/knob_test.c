@@ -400,13 +400,13 @@ enum {
 #define UI_MIXER_EST 10240       /* ui.c k_builtin_pages 的 MIXER est（5B-2 规格 §5，不得上抬） */
 #define UI_DEVICE_EST 3072        /* ui.c k_builtin_pages 的 DEVICE est（5B-3 规格 §3.3，不得上抬） */
 #define UI_PLAY_EST 3072
-#define UI_LIVE_EST 2048 /* ui.c k_builtin_pages 的 LIVE est（5D-2 Task 4：单对象自绘，实测校准） */
+#define UI_LIVE_EST 1024 /* ui.c k_builtin_pages 的 LIVE est（5D-2 Task 4：单对象自绘，实测 delta 436B + 余量、512 对齐） */
 #define UI_PROJECTS_EST 8192
 #define UI_SONG_EST 12288
 #define UI_DSYN_EST 7168
 #define UI_FM6P_EST 7168
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 105472    /* 15 张已注册页的 est 之和（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面） */
+#define UI_SUM_EST_ALL 104448    /* 15 张已注册页的 est 之和（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -472,7 +472,7 @@ static void case_layout_pages(void)
     /* SEQUENCER（5D-1a，规格 §3.6 / 账本 §0.5）：SYNTH 组的目标页上限 24,544；进了 SEQ 组之后真正的
      * 约束是 SEQ→FILE / SEQ→SONG（DI-56，实测门禁）与 SYNTH→SEQ、SEQ→SAMPLE/DSYN/FM6P（账面成立）。 */
     check_ll("SEQUENCER est ≤ SYNTH 组目标页上限 24,544", UI_SEQ_PAGE_EST <= 24544u, 1);
-    check_ll("SEQ Σ est", UI_SEQ_SUM_EST, 12800u);
+    check_ll("SEQ Σ est", UI_SEQ_SUM_EST, 11776u);
     CHECK((long long)UI_BASE_BYTES + (6144 + UI_DSYN_EST + UI_FM6P_EST) + UI_SEQ_PAGE_EST + 4096 <=
           UI_POOL_AVAIL); /* SYNTH→SEQ */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + page_layout_est(1) + 4096 <= UI_POOL_AVAIL); /* SEQ→SAMPLE */
