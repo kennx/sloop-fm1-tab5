@@ -395,17 +395,18 @@ enum {
 #define UI_BASE_BYTES 14000      /* ADR-005 §5.5：非页面基础占用（P4-F 重测，取整记账） */
 #define UI_TRANSPORT_EST 9216    /* SEQ Σ est = SEQUENCER + TRANSPORT = 10,752（5D-1b 旧 STEP 页退役后） */
 #define UI_SEQ_PAGE_EST 1536      /* ui.c k_builtin_pages 的 SEQUENCER est（5D-1a：四个自绘对象，实测 916–1,024 +10% 上取整） */
-#define UI_SEQ_SUM_EST (UI_SEQ_PAGE_EST + UI_TRANSPORT_EST)
+#define UI_SEQ_SUM_EST (UI_SEQ_PAGE_EST + UI_TRANSPORT_EST + UI_LIVE_EST) /* 5D-2 Task 4 起 SEQ 三页 */
 #define UI_TOOLS_EST 3584        /* ui.c k_builtin_pages 的 TOOLS est（MIX 组唯一页） */
 #define UI_MIXER_EST 10240       /* ui.c k_builtin_pages 的 MIXER est（5B-2 规格 §5，不得上抬） */
 #define UI_DEVICE_EST 3072        /* ui.c k_builtin_pages 的 DEVICE est（5B-3 规格 §3.3，不得上抬） */
 #define UI_PLAY_EST 3072
+#define UI_LIVE_EST 2048 /* ui.c k_builtin_pages 的 LIVE est（5D-2 Task 4：单对象自绘，实测校准） */
 #define UI_PROJECTS_EST 8192
 #define UI_SONG_EST 12288
 #define UI_DSYN_EST 7168
 #define UI_FM6P_EST 7168
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 103424    /* 14 张已注册页的 est 之和（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面） */
+#define UI_SUM_EST_ALL 105472    /* 15 张已注册页的 est 之和（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -419,11 +420,12 @@ static void case_layout_pages(void)
     check_ll("SOUND 页沿用 ANALOG 的 id", APP_PAGE_ANALOG, 6);
     check_ll("FM6 页 id 保留为空位", APP_PAGE_FM6, 7);
     check_ll("SAMPLE id 不移位", APP_PAGE_SAMPLE, 8);
-    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 21);
+    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 22);
     check_ll("DEVICE 页 id", APP_PAGE_DEVICE, 19);
     check_ll("STEP 页 id 保留为空位（5D-1b 退役，后续页 id 不移位）", APP_PAGE_STEP, 2);
     check_ll("SEQUENCER 页 id（追加在末尾）", APP_PAGE_SEQUENCER, 20);
-    check_ll("末页 id + 1 = 页数", APP_PAGE_SEQUENCER + 1, APP_STATE_PAGES);
+    check_ll("LIVE 页 id（5D-2，追加在末尾）", APP_PAGE_LIVE, 21);
+    check_ll("末页 id + 1 = 页数", APP_PAGE_LIVE + 1, APP_STATE_PAGES);
     check_ll("SOUND est（实测校准）", page_layout_est(0), 8704u);
     /* 卡片仪表盘（5B-1：滚动容器 + 13 张自绘卡片）+ 页眉两行 + ± + 条件 bank 行；est 8,704 =
      * 实测 6,816B 上沿 + Task 4 预留的两个对象 + 10%、512 对齐（开工估算 12,288 是上限，5B
@@ -470,7 +472,7 @@ static void case_layout_pages(void)
     /* SEQUENCER（5D-1a，规格 §3.6 / 账本 §0.5）：SYNTH 组的目标页上限 24,544；进了 SEQ 组之后真正的
      * 约束是 SEQ→FILE / SEQ→SONG（DI-56，实测门禁）与 SYNTH→SEQ、SEQ→SAMPLE/DSYN/FM6P（账面成立）。 */
     check_ll("SEQUENCER est ≤ SYNTH 组目标页上限 24,544", UI_SEQ_PAGE_EST <= 24544u, 1);
-    check_ll("SEQ Σ est", UI_SEQ_SUM_EST, 10752u);
+    check_ll("SEQ Σ est", UI_SEQ_SUM_EST, 12800u);
     CHECK((long long)UI_BASE_BYTES + (6144 + UI_DSYN_EST + UI_FM6P_EST) + UI_SEQ_PAGE_EST + 4096 <=
           UI_POOL_AVAIL); /* SYNTH→SEQ */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + page_layout_est(1) + 4096 <= UI_POOL_AVAIL); /* SEQ→SAMPLE */
@@ -480,9 +482,9 @@ static void case_layout_pages(void)
     {
         const long long sum = (long long)UI_PLAY_EST + UI_MIXER_EST + edit_est + UI_TOOLS_EST +
                                page_layout_est(1) + UI_DSYN_EST + UI_FM6P_EST + UI_SEQ_PAGE_EST +
-                               UI_TRANSPORT_EST + UI_SONG_EST + UI_PROJECTS_EST +
+                               UI_TRANSPORT_EST + UI_LIVE_EST + UI_SONG_EST + UI_PROJECTS_EST +
                                UI_PRESETS_EST + UI_SYSTEM_EST + UI_DEVICE_EST;
-        check_ll("14 页 Σ est", sum, UI_SUM_EST_ALL);
+        check_ll("15 页 Σ est", sum, UI_SUM_EST_ALL);
     }
     /* SEQ→PRESETS：旧 STEP 页退役前是 DI-56 的账面超池对（−1,568B），退役后回到池内 */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_PRESETS_EST + 4096 <= (long long)UI_POOL_AVAIL);
@@ -727,13 +729,13 @@ static void case_nav_groups(void)
     check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 9);
     static const char *const names[9] = {"PLAY", "MIXER", "EDIT", "MIX",
                                          "SYNTH", "SEQ",   "SONG", "FILE", "SYS"};
-    static const uint8_t counts[9] = {1, 1, 1, 1, 3, 2, 1, 2, 2};
+    static const uint8_t counts[9] = {1, 1, 1, 1, 3, 3, 1, 2, 2};
     static const uint8_t flat[] = {
         APP_PAGE_PLAY, APP_PAGE_TRACKS,
         APP_PAGE_ANALOG,
         APP_PAGE_TOOLS,
         APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P,
-        APP_PAGE_SEQUENCER, APP_PAGE_TRANSPORT,
+        APP_PAGE_SEQUENCER, APP_PAGE_TRANSPORT, APP_PAGE_LIVE,
         APP_PAGE_SONG, APP_PAGE_PROJECTS, APP_PAGE_PRESETS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE,
     };
     uint8_t seen[APP_STATE_PAGES] = {0};
@@ -750,7 +752,7 @@ static void case_nav_groups(void)
             if (pid < APP_STATE_PAGES) seen[pid]++;
         }
     }
-    check_ll("扁平页数 = 14", fi, 14);
+    check_ll("扁平页数 = 15", fi, 15);
     /* APP_STATE_PAGES 是 21：FM6 空位、5B-1 退役的 GLOBAL/FX/MOD/SCALE/VOICE 与 5D-1b 退役的 STEP 不在任何组里 */
     for (uint8_t p = 0; p < APP_STATE_PAGES; p++) {
         bool retired = p == APP_PAGE_GLOBAL || p == APP_PAGE_FX || p == APP_PAGE_MOD ||
@@ -768,10 +770,11 @@ static void case_nav_groups(void)
              k_exp_groups[8].pages[0] == APP_PAGE_SYSTEM && k_exp_groups[8].pages[1] == APP_PAGE_DEVICE &&
              APP_PAGE_DEVICE == 19, 1);
     check_ll("组表里没有 FM6 页 id", seen[APP_PAGE_FM6], 0);
-    /* SEQ 两成员 = SEQUENCER（id 20）, TRANSPORT（TRANSPORT 5D-2 退役前暂留；旧 STEP 页 5D-1b 退役） */
-    check_ll("SEQ 两成员 = SEQUENCER, TRANSPORT（SEQUENCER id 20）",
-             k_exp_groups[5].n == 2 && k_exp_groups[5].pages[0] == APP_PAGE_SEQUENCER &&
-                 k_exp_groups[5].pages[1] == APP_PAGE_TRANSPORT && APP_PAGE_SEQUENCER == 20, 1);
+    /* SEQ 三成员 = SEQUENCER（id 20）, TRANSPORT（5D-2 Task 6 退役）, LIVE（id 21；旧 STEP 页 5D-1b 退役）*/
+    check_ll("SEQ 三成员 = SEQUENCER, TRANSPORT, LIVE（SEQUENCER id 20 / LIVE id 21）",
+             k_exp_groups[5].n == 3 && k_exp_groups[5].pages[0] == APP_PAGE_SEQUENCER &&
+                 k_exp_groups[5].pages[1] == APP_PAGE_TRANSPORT && k_exp_groups[5].pages[2] == APP_PAGE_LIVE &&
+                 APP_PAGE_SEQUENCER == 20 && APP_PAGE_LIVE == 21, 1);
     check_ll("UI_GROUP_W", UI_GROUP_W, 104);
     check_ll("UI_SUB_W", UI_SUB_W, 176);
     check_ll("UI_GROUP_MAX", UI_GROUP_MAX, 5);

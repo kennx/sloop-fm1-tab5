@@ -1842,6 +1842,8 @@ static const char *const k_page_names[APP_STATE_PAGES] = {
     "device",
     /* SEQUENCER（5D-1a）：SEQ 组第 1 张子签（鼓格 + 控制条） */
     "seq",
+    /* LIVE（5D-2 Task 4）：SEQ 组第 3 张子签（工具条 + 混音卡 + 27 个 punch 垫；TRANSPORT 退役前暂留） */
+    "live",
 };
 _Static_assert(sizeof(k_page_names) / sizeof(k_page_names[0]) == APP_STATE_PAGES,
                "console 页名表与 app_page_t/APP_STATE_PAGES 不同步");
@@ -3593,6 +3595,66 @@ static int tap_command(int argc, char **argv)
         if (what != NULL) printf(" ERR %s", what);
         if (hint != NULL) printf(" hint=\"%s\"", hint);
         printf("\n");
+        break;
+    }
+    case SLOOP_TAP_LIVE: {
+        /* LIVE 页（5D-2 Task 4）：a = 控件（sloop_live_ctl_t）、b = 轨 / punch 效果、v = 主值、d = 相位
+         * （0 点按 / 3 脉冲 = console TAP 的按下+松开）。瞬时控件（垫 / THROW / FILL / STU / 发送）的 TAP 会
+         * 发一对 down+up，回显 pulse；err=1 = 命令被执行端拒绝（快照不可用 / 诊断冻结）。 */
+        static const char *const k_phase[] = {"tap", "down", "up", "pulse"};
+        const char *phase = r.d < 4 ? k_phase[r.d] : "?";
+        const char *tail = r.err != 0u ? " ERR rejected" : "";
+        switch (r.a) {
+        case SLOOP_LIVE_CTL_PLAY:
+            printf("TAP %ld,%ld page=%u -> LIVE play value=%d%s\n", x, y, page, (int)r.v, tail);
+            break;
+        case SLOOP_LIVE_CTL_STOP: printf("TAP %ld,%ld page=%u -> LIVE stop%s\n", x, y, page, tail); break;
+        case SLOOP_LIVE_CTL_BPM:
+            printf("TAP %ld,%ld page=%u -> LIVE bpm value=%d%s\n", x, y, page, (int)r.v, tail);
+            break;
+        case SLOOP_LIVE_CTL_MST:
+            if (r.v == 0) {
+                printf("TAP %ld,%ld page=%u -> LIVE mst knob%s\n", x, y, page, tail);
+            } else {
+                printf("TAP %ld,%ld page=%u -> LIVE mst value=%d%s\n", x, y, page, (int)r.v - 1, tail);
+            }
+            break;
+        case SLOOP_LIVE_CTL_MASTER:
+            printf("TAP %ld,%ld page=%u -> LIVE master value=%d%s\n", x, y, page, (int)r.v, tail);
+            break;
+        case SLOOP_LIVE_CTL_STU:
+            printf("TAP %ld,%ld page=%u -> LIVE stu track=%u %s%s\n", x, y, page, (unsigned)r.b + 1u, phase, tail);
+            break;
+        case SLOOP_LIVE_CTL_SEND:
+            printf("TAP %ld,%ld page=%u -> LIVE send track=%u id=%u %s%s\n", x, y, page, (unsigned)r.b + 1u,
+                   (unsigned)r.v, phase, tail);
+            break;
+        case SLOOP_LIVE_CTL_MUTE:
+            printf("TAP %ld,%ld page=%u -> LIVE mute track=%u value=%d%s\n", x, y, page, (unsigned)r.b + 1u,
+                   (int)r.v, tail);
+            break;
+        case SLOOP_LIVE_CTL_SOLO:
+            printf("TAP %ld,%ld page=%u -> LIVE solo track=%u value=%d%s\n", x, y, page, (unsigned)r.b + 1u,
+                   (int)r.v, tail);
+            break;
+        case SLOOP_LIVE_CTL_FILL:
+            printf("TAP %ld,%ld page=%u -> LIVE fill %s%s\n", x, y, page, phase, tail);
+            break;
+        case SLOOP_LIVE_CTL_FILL_NEXT:
+            printf("TAP %ld,%ld page=%u -> LIVE fill_next pulse%s\n", x, y, page, tail);
+            break;
+        case SLOOP_LIVE_CTL_THROW_REV:
+            printf("TAP %ld,%ld page=%u -> LIVE throw_rev %s%s\n", x, y, page, phase, tail);
+            break;
+        case SLOOP_LIVE_CTL_THROW_ECHO:
+            printf("TAP %ld,%ld page=%u -> LIVE throw_echo %s%s\n", x, y, page, phase, tail);
+            break;
+        case SLOOP_LIVE_CTL_PAD:
+            printf("TAP %ld,%ld page=%u -> LIVE pad fx=%u label=\"%s\" %s%s\n", x, y, page, (unsigned)r.b,
+                   sloop_ui_live_fx_label((uint8_t)r.b), phase, tail);
+            break;
+        default: printf("TAP %ld,%ld page=%u -> LIVE ?%s\n", x, y, page, tail); break;
+        }
         break;
     }
     case SLOOP_TAP_SEQ_KEYS:

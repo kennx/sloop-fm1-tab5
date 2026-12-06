@@ -69,6 +69,7 @@
 #include "page_dsyn.h"
 #include "page_fm6p.h"
 #include "page_layout.h"
+#include "page_live.h"
 #include "page_mixer.h"
 #include "page_params.h"
 #include "page_seq.h"
@@ -133,6 +134,10 @@ static const ui_page_t k_builtin_pages[] = {
      * 取整到 512）= **1,536**。TRANSPORT 留在 SEQ 组期间 SEQ→FILE / SEQ→SONG 的实测过渡余量
      * 只有 5–6KB，本页实测池增量须 ≤≈2KB（账本 §0.5；读数见 docs/dev/verify/5-pd1a-2026-12-05/）。 */
     {APP_PAGE_SEQUENCER, "SEQ", page_seq_build, page_seq_update, 1536},
+    /* LIVE（5D-2 Task 4）：一个无样式全页自绘 lv_obj（工具条 + 混音卡 + 27 垫全部 DRAW_MAIN 直画），
+     * est = 规格上限 **16,384B**以内按实测校准（Task 4 实测 delta 见任务报告；与 DEVICE 同型，一个对象
+     * 的实测增量在几百字节量级）。 */
+    {APP_PAGE_LIVE, "LIVE", page_live_build, page_live_update, 2048},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
@@ -387,6 +392,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (page == APP_PAGE_DEVICE) page_device_forget();
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
+        if (page == APP_PAGE_LIVE) page_live_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -441,6 +447,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_TRACKS) page_mixer_forget();
         if (pid == APP_PAGE_DEVICE) page_device_forget();
         if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
+        if (pid == APP_PAGE_LIVE) page_live_forget();
     }
 }
 
@@ -994,6 +1001,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_TOOLS: return page_tools_tap(x, py, out);
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
     case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚）；5D-1b：合成轨卷帘的键列 / 空格 / 音符 */
+    case APP_PAGE_LIVE: return page_live_tap(x, py, out); /* 5D-2 Task 4：工具条 / 混音卡 / 27 垫（瞬时控件的 TAP = 按下+松开） */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1810,6 +1818,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
         if (page == APP_PAGE_DEVICE) page_device_forget();
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
+        if (page == APP_PAGE_LIVE) page_live_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

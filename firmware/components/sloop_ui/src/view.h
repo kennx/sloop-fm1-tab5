@@ -87,6 +87,18 @@ static inline uint8_t sloop_ui_live_punch_code(int8_t punch)
 }
 uint8_t sloop_ui_live_punch(void);
 uint8_t sloop_ui_live_meter(uint8_t track);
+/* 任意轨的单个轨道参数（5D-2 Task 4：Live 页「按住推满」的读存）。LOCAL = 本地引擎真值（状态层只投影
+ * 选中轨，读别的轨要走引擎：一次引擎锁 + 该轨整份参数副本）；COMPANION = 设备快照该轨的 TRACK_DUMP 参数。
+ * 越界（track ≥ 4、id ≥ P_COUNT）回 0。 */
+int16_t sloop_ui_track_param(uint8_t track, uint8_t id);
+/* FILL 表演态（Live 页混音卡的 PERF 列）：bit0 = FILL 保持中（fill_held）、bit1 = NEXT BAR 待命（fill_arm）。
+ * LOCAL = 状态层 rec 投影（sloop_seq_rec_read；窄读，不拷整份状态）；COMPANION = 设备 LIVE 的
+ * EDP_LIVE_F_FILL_NOW / FILL_NEXT 位。快照不可用 ⇒ 0。 */
+#define SLOOP_UI_LIVE_FILL_NOW  0x01u
+#define SLOOP_UI_LIVE_FILL_NEXT 0x02u
+uint8_t sloop_ui_live_fill(void);
+/* LOCAL 没有音频负载计量（DI-110）⇒ false：页面把 CPU 显示成 N/A 且不可点，不显示假的 0%。 */
+bool sloop_ui_live_cpu_available(void);
 /* 轨道参数描述符（文件头）。out 为 NULL 时只判有无。 */
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out);
 

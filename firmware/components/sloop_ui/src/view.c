@@ -303,6 +303,48 @@ uint8_t sloop_ui_live_meter(uint8_t track)
     return v;
 }
 
+int16_t sloop_ui_track_param(uint8_t track, uint8_t id)
+{
+    if (track >= APP_STATE_TRACKS || id >= SLOOP_CORE_P_COUNT) return 0;
+    if (!sloop_ui_companion()) {
+        /* 状态层只投影选中轨的 p[]；任意轨要读引擎（一次引擎锁 + 该轨整份参数副本）。*/
+        int16_t p[SLOOP_CORE_P_COUNT];
+        sloop_core_read_params(track, p, NULL);
+        return p[id];
+    }
+    int16_t v = 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.tracks[track].params[id];
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_fill(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) {
+        sloop_rec_snapshot_t rec;
+        sloop_seq_rec_read(&rec);
+        if (rec.fill_held != 0u) v |= SLOOP_UI_LIVE_FILL_NOW;
+        if (rec.fill_arm != 0u) v |= SLOOP_UI_LIVE_FILL_NEXT;
+        return v;
+    }
+    if (lock()) {
+        if (snap_usable()) {
+            if ((s_snap.live.flags & EDP_LIVE_F_FILL_NOW) != 0u) v |= SLOOP_UI_LIVE_FILL_NOW;
+            if ((s_snap.live.flags & EDP_LIVE_F_FILL_NEXT) != 0u) v |= SLOOP_UI_LIVE_FILL_NEXT;
+        }
+        unlock();
+    }
+    return v;
+}
+
+bool sloop_ui_live_cpu_available(void)
+{
+    return sloop_ui_companion();
+}
+
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out)
 {
     if (out == NULL) return;

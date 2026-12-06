@@ -336,7 +336,30 @@ typedef enum {
     SLOOP_TAP_SEQ_STEPDLG,   /* SEQUENCER 页的步编辑对话框（5D-1b Task 8）：a=控件 sloop_seq_sd_ctl_t b=对话框步（0 起）
                               * v / d / sel 按控件（见 sloop_seq_sd_ctl_t）err=0 成功 / 1..7 app_seq_status_t / 9 拒绝 /
                               * 10 步不可读 / 11 MAX 4；禁用态控件被点 = err 0、v 为写前真值（desc 里写 ignored）*/
+    SLOOP_TAP_LIVE,          /* LIVE 页（5D-2 Task 4）：a = 控件（sloop_live_ctl_t）、b = 轨（0..3）/ punch 效果
+                              * （0..26）、v = 主值（BPM / master 电平 / mute·solo 位 / 发送参数 id 在 b）、
+                              * d = 相位（0 点按 / 1 按下 / 2 松开 / 3 脉冲 = 按下+松开）；err 不用 */
 } sloop_tap_kind_t;
+
+/* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
+ * 的 TAP 会发一对按下+松开（d = 3）；物理按住时由 PRESSED/RELEASED 产生 d = 1 / 2。
+ *  - BPM：tap tempo（本地按节奏算 BPM 后写 G_BPM；见 page_live.c 文件头）
+ *  - MST：工具条标签（v = 0 交还旋钮 = op 11 值 127；否则 v = 页面电平 + 1 的回读）
+ *  - MASTER：工具条滑条（v = 页面电平 0..126）
+ *  - SEND：b = 轨、v = 参数 id（合成轨 33..36；鼓轨 = 全局 REV 26 / DLY 32——见 page_live.c）*/
+typedef enum {
+    SLOOP_LIVE_CTL_PLAY = 0, SLOOP_LIVE_CTL_STOP, SLOOP_LIVE_CTL_BPM, SLOOP_LIVE_CTL_MST,
+    SLOOP_LIVE_CTL_MASTER, SLOOP_LIVE_CTL_STU, SLOOP_LIVE_CTL_SEND, SLOOP_LIVE_CTL_MUTE,
+    SLOOP_LIVE_CTL_SOLO, SLOOP_LIVE_CTL_FILL, SLOOP_LIVE_CTL_FILL_NEXT, SLOOP_LIVE_CTL_THROW_REV,
+    SLOOP_LIVE_CTL_THROW_ECHO, SLOOP_LIVE_CTL_PAD, SLOOP_LIVE_CTL_COUNT
+} sloop_live_ctl_t;
+/* SLOOP_TAP_LIVE 的 d（相位） */
+#define SLOOP_LIVE_TAP    0u /* 单动作（PLAY/STOP/BPM/MST/MUTE/SOLO/FILL NEXT/滑条） */
+#define SLOOP_LIVE_DOWN   1u /* 瞬时控件的按下（物理按住） */
+#define SLOOP_LIVE_UP     2u /* 瞬时控件的松开 */
+#define SLOOP_LIVE_PULSE  3u /* console TAP：按下+松开一对 */
+/* SLOOP_TAP_LIVE 的 err：0 = 命令已受理；1 = 执行端拒绝（快照不可用 / 诊断冻结，未下发） */
+#define SLOOP_LIVE_ERR_REJECTED 1u
 
 #define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL（重载确认的单轨变体 = SEND）/ 2 DISCARD / 3 CANCEL；
                                     * d=1 该变体 */
@@ -371,10 +394,10 @@ typedef enum {
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
-                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51,
+                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
-               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）");
+               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -750,6 +773,9 @@ void sloop_ui_song_entry_move(int8_t delta);    /* ←/→：±1 条目（在 co
 void sloop_ui_song_section_move(int8_t delta);  /* ↑/↓：±1 section（A–D 环绕） */
 void sloop_ui_song_load(void);                  /* ENTER：LOAD 选中 section */
 const char *sloop_ui_song_status_text(void);
+
+/* LIVE 页的 punch 效果短标签（27 项；console `TAP` 回显与屏幕同源；越界回 "?"）。 */
+const char *sloop_ui_live_fx_label(uint8_t fx);
 
 /* MIXER 页上下文（InputManager 路由，5B-2）：当前页是 MIXER（页 id 沿用 APP_PAGE_TRACKS）时
  *  - ←/→ 选轨（4 轨环绕，停留本页）；

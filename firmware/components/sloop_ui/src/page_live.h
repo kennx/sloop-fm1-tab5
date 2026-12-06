@@ -1,0 +1,19 @@
+/* Live 页（sloop_ui 内部接口；5D-2 Task 4，规格 docs/superpowers/specs/2026-12-06-phase5d2-live-page-design.md §2/§3.2）。 */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lvgl.h"
+#include "sloop_state.h"
+#include "sloop_ui.h"
+
+lv_obj_t *page_live_build(lv_obj_t *parent);
+void page_live_update(const app_state_t *st);
+void page_live_forget(void);
+/* 命中与动作（console TAP 与物理触摸共用；页面区相对坐标）。瞬时控件的一次 TAP = 一次按下+松开。 */
+bool page_live_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
+/* 释放按住态（离页 / 换模式 / 断链 / 静默 / 模态打开）——所有路径的唯一出口，可重复调用。 */
+void page_live_release_all(void);
+/* punch 效果的短标签（27 项；console TAP 回显与屏幕同源，越界回 "?"）——公共声明在 sloop_ui.h。 */
+const char *sloop_ui_live_fx_label(uint8_t fx);
