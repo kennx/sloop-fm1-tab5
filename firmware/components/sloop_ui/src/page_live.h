@@ -13,7 +13,8 @@ void page_live_update(const app_state_t *st);
 void page_live_forget(void);
 /* 命中与动作（console TAP 与物理触摸共用；页面区相对坐标）。瞬时控件的一次 TAP = 一次按下+松开。 */
 bool page_live_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
-/* 释放按住态（离页 / 断链 / 静默 / console TAP 前）——LVGL 上下文的唯一出口，可重复调用。 */
+/* 释放按住态（按住滑出 / 测试 indev 取消与诊断静默的 INDEV_RESET / 离页 / console TAP 前）——
+ * LVGL 上下文的唯一出口，可重复调用。断链（快照 stale）不在这里：update 只丢弃记录、不写。 */
 void page_live_release_all(void);
 /* 模式切换的唯一入口（`sloop_ui_set_mode` 调它）：hold 互斥内先在有按住的**旧**执行端补 up、
  * 再 `state_set_mode`（互斥覆盖到切换返回），不碰 LVGL 对象（可在 REPL / 输入任务调用）。

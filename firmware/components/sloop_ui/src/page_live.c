@@ -22,9 +22,10 @@
  *  - MUTE/SOLO/FILL NEXT BAR = 点按（CMD_MUTE / CMD_SOLO / CMD_FILL_CONTROL{b=1}），PLAY/STOP = CMD_PLAY/STOP；
  *  - 滑条：按下/拖动 = CMD_MASTER{值 = floor(x×126/159)}（0..126；brief 的 /160 取不到 126——见
  *    live_slider_value 的注释）；`MST` 标签点按 = 127（交还旋钮）。
- *  **松开必须也发生在**：按住滑出（PRESS_LOST）、离页（update 发现当前页变了 / 页面销毁的 forget）、
- *  诊断静默（inj 取消 ⇒ PRESS_LOST）——走 `page_live_release_all()`。**断链（快照 stale）不写**：
- *  update 只丢弃按住记录（不能让读不到的 0 / 旧值覆盖真值）。
+ *  **松开必须也发生在**：按住滑出（PRESS_LOST）、测试 indev 取消 / 诊断静默（`LV_EVENT_INDEV_RESET`，
+ *  与 PRESS_LOST 同一处理）、离页（update 发现当前页变了 / 页面销毁的 forget）——走
+ *  `page_live_release_all()`。**断链（快照 stale）不写**：update 只丢弃按住记录（不能让读不到的
+ *  0 / 旧值覆盖真值）。
  *  **换模式在切换前还原**：`sloop_ui_set_mode` → `page_live_set_mode()`（hold 互斥覆盖
  *  「还原 + state_set_mode 返回」），写在旧执行端完成；切完才补的写会被 `cmd.c` 按新模式分派、
  *  串到新执行端（已复现并修复）。还原被拒而残留的记录只由 update 丢弃；`page_live_release_all`
@@ -385,14 +386,17 @@ static bool live_restore(const live_hold_t *h)
  * 否则会把读不到的值（0）当成原值，松开时覆盖真值。 */
 static void live_down(const live_hit_t *h)
 {
-    live_hold_t cand = {.kind = h->kind, .companion = sloop_ui_companion()};
+    live_hold_t cand = {.kind = h->kind};
+    hold_lock();
+    /* 执行端在锁内取：模式切换也持这把锁，取到的一定是「此刻（并持续到写）」的执行端。 */
+    cand.companion = sloop_ui_companion();
     if (cand.companion && sloop_ui_view_stale()) {
+        hold_unlock();
         live_hint_set("NO LINK"); /* 不按「已捕获」处理 */
         s_pressed = LIVE_HIT_NONE;
         if (s_obj != NULL) lv_obj_invalidate(s_obj);
         return;
     }
-    hold_lock();
     if (s_hold.kind != LIVE_HIT_NONE) { /* 上一次还原没写成的残留按住：不许两笔叠加 */
         hold_unlock();
         live_hint_set("RELEASE TO RETRY");
@@ -1010,6 +1014,7 @@ static void live_event_cb(lv_event_t *e)
     case LV_EVENT_PRESSING: live_gesture_move(obj); break;
     case LV_EVENT_RELEASED: live_gesture_release(obj, false); break;
     case LV_EVENT_PRESS_LOST: live_gesture_release(obj, true); break;
+    case LV_EVENT_INDEV_RESET: live_gesture_release(obj, true); break; /* 测试 indev / 静默取消：只补 up */
     default: break;
     }
 }
@@ -1031,6 +1036,7 @@ lv_obj_t *page_live_build(lv_obj_t *parent)
     lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_PRESS_LOST, NULL);
+    lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_INDEV_RESET, NULL);
     hold_lock();
     s_hold = (live_hold_t){0};
     s_pressed = LIVE_HIT_NONE;
