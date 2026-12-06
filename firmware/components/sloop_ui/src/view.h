@@ -72,15 +72,18 @@ void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
  *  - master：0 = 交还 MASTER 旋钮，否则页面电平 + 1（协议 op 11 的编码）。
  *  - throws：EDP_LIVE_THR_* 位（1 reverb / 2 echo）。
  *  - recs：REC 轨位掩码（bit per track）。
- *  - punch：punch-in 效果 + 1（0 = 无）。
+ *  - punch：punch-in 页接口编码——0 = 无、1..27 = 效果 + 1（见下方 sloop_ui_live_punch_code；
+ *    解码后的快照/投影字段是 −1 = 无、0..26 = 效果号，线上是效果 + 1 且 0 = 无）。
  *  - meter：该轨电平（8 log2|peak|：48 = −54 dB、128 = +6 dB、0 = 静音）；track 越界回 0。
  *    LOCAL 下是「上一次读以来的峰值」（每拍 sync 消费一次），与设备快照同义。 */
 uint8_t sloop_ui_live_cpu(void);
 uint8_t sloop_ui_live_master(void);
 uint8_t sloop_ui_live_throws(void);
 uint8_t sloop_ui_live_recs(void);
-/* punch 的线上 / 快照编码是「效果 + 1，−1 = 无」：本读口统一成 0 = 无、1..27 = 效果 + 1
- * （页面只判 0 / 非 0 就能画出「哪个垫在生效」；host 由 knob-test 的 case_live_punch_code 钉住）。 */
+/* punch 的三层编码：线上（协议）= 效果 + 1、0 = 无；解码后的快照字段（edp_live_t /
+ * sloop_live_t，console 的 ENG LIVE / SYNC LIVE 直接打印）= −1 = 无、0..26 = 效果号；
+ * 本读口（页接口）统一成 0 = 无、1..27 = 效果 + 1（页面只判 0 / 非 0 就能画出「哪个垫在生效」；
+ * host 由 knob-test 的 case_live_punch_code 钉住）。 */
 static inline uint8_t sloop_ui_live_punch_code(int8_t punch)
 {
     return punch < 0 ? 0u : (uint8_t)(punch + 1);

@@ -1457,8 +1457,9 @@ static int eng_command(int argc, char **argv)
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "live") == 0) {
-        /* Live 页的本地读口（5D-2 Task 3）：punch/THROW/master/REC 掩码/电平表。编码与设备
-         * LIVE 回复同源（punch = 效果 + 1、master = 0 或页面电平 + 1、meter = 8 log2|peak|）。
+        /* Live 页的本地读口（5D-2 Task 3）：punch/THROW/master/REC 掩码/电平表。编码 = 解码后的
+         * 快照字段（**不是**线上 +1：punch 效果号 0..26、−1 = 无；master 0 = 旋钮 / 否则电平 + 1；
+         * meter = 8 log2|peak|）。页接口 `sloop_ui_live_punch()` 另以 0 = 无、1..27 = 效果 + 1 编码。
          * 电平表**读即消费**峰值（每拍状态层同步已经读一次，这里是诊断的第二读者）。 */
         sloop_live_t live;
         sloop_seq_live_read(&live);
@@ -1824,9 +1825,11 @@ static int param_command(int argc, char **argv)
  * （向下对齐 16、钳位 0..48，bank = start/16），len 1..16；无参打印当前窗口。
  * 状态层经 CMD_SET_WINDOW 落地并立即重取窗口列投影，Sequencer 页下一拍刷新。 */
 static const char *const k_page_names[APP_STATE_PAGES] = {
-    /* PLAY（id 0）/ TRANSPORT（id 3）5D-2 Task 6 退役：页名**不再匹配**（`UI play` / `UI transport` 回
-     * `UI ERR page`，与 `UI tracks` 同一口径），槽位只放占位名（打印/`UI FORCEFAIL <id>` 用）。
-     * STEP（id 2）5D-1b 退役后页名保留（`UI step` → not_registered），是另一种先例。 */
+    /* PLAY（id 0）/ TRANSPORT（id 3）5D-2 Task 6 退役：`UI play` / `UI transport` 不再匹配
+     * ⇒ `UI ERR page`（与 `UI tracks` 同一口径）。槽位放**占位名** `retired0`/`retired3`——它们
+     * 可被 `UI retired0` 匹配（回 `UI ERR not_registered 0/3`），只用于打印与 `UI FORCEFAIL <id>`
+     * 的回显；不是页名，脚本与用户都不应使用。STEP（id 2）5D-1b 退役后页名保留
+     * （`UI step` → not_registered），是另一种先例。 */
     "retired0", "mixer",
     /* STEP（id 2）：5D-1b 退役的旧 STEP 页（Sequencer 页取代）——不注册，`UI step` / `UI 2` 回
      * not_registered；页名保留让 id 与日志照旧 */

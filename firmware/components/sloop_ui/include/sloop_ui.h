@@ -175,7 +175,7 @@ void sloop_ui_request_page(uint8_t page);
 uint8_t sloop_ui_current_page(void);
 
 /* 音符触发指示（原 PLAY 页大号指示）：API 保留（输入任务的调用点不动），**邮箱仍在**；
- * PLAY 页 5D-2 Task 6 退役后暂无消费者（30ms 定时器只清空邮箱），闪现可后续落到 Live
+ * PLAY 页 5D-2 Task 6 退役后暂无消费者（30ms 定时器只清空邮箱，不点亮），闪现可后续落到 Live
  * 工具条（规格 §4 裁决）。契约：不取 LVGL/state/引擎锁——可从任意任务调用；
  * 只保留最新一个音符（无队列、无阻塞）。 */
 void sloop_ui_flash_note(uint8_t note);

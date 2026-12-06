@@ -939,7 +939,7 @@ static void case_octave_keys(void)
     check_ll("八度 ±3 内键盘音域上界 = 108", hi, 108);
 }
 
-/* 5D-2 Task 2：Live 读口的 punch 编码（快照是「效果 + 1，−1 = 无」；读口 0 = 无） */
+/* 5D-2 Task 2：Live 读口的 punch 编码（快照/投影的字段是解码后的效果号，−1 = 无；读口 0 = 无、1..27 = 效果 + 1） */
 static void case_live_punch_code(void)
 {
     CHECK(sloop_ui_live_punch_code(-1) == 0);

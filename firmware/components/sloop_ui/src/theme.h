@@ -434,7 +434,6 @@ static inline uint32_t ui_fm6p_status_color(uint8_t act, uint8_t synth_status,
  * 未命中返回 false。调用方（ui.c）已持 bsp_display_lock。矩形几何与建控件用同一组
  * 布局宏，不得另抄一份数字。各页的 `*_tap` 声明与它的 build/update 放在一起。 */
 
-
 /* InputManager 任务（input.c）：建互斥并启动轮询任务（周期取 tick 地板，
  * 100Hz 下 10ms）；由 sloop_ui_start() 在 LVGL 锁外调用（键盘驱动须已初始化）。 */
 esp_err_t input_start(void);

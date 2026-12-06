@@ -608,7 +608,8 @@ typedef struct {
     /* 5D-2 Task 3：LOCAL 的 Live 读口投影（sloop_seq_live_read；init 与每拍 sync 各取一次）。
      * COMPANION 下页面读设备快照（fm1_state 的 live 块），本块不被使用——它照旧是本地引擎的
      * 值（本地引擎在联动期间冻结/静音，值不变）。字段编码与 edp_live_t 的对应项相同
-     * （punch = 效果 + 1 的 −1 基、throws = 1/2 位、master = 0/电平+1、recs = 轨位掩码、
+     * （punch = 解码后的效果号，−1 = 无、0..26 = 效果；线上是效果 + 1 且 0 = 无、throws = 1/2 位、
+     * master = 0/电平+1、recs = 轨位掩码、
      * meter = 8 log2|peak|）。本地没有 CPU 计量 ⇒ 这里没有 cpu 字段（读口恒 0 = N/A）。 */
     sloop_live_t live;
 } app_state_t;

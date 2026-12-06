@@ -834,17 +834,11 @@ static void ui_timer_cb(lv_timer_t *timer)
         sloop_ui_theme_apply(settings);
     }
 
-    bool flash = false;
-    uint8_t note = 0;
+    /* 音符闪现暂无消费者（PLAY 页 5D-2 Task 6 退役）：邮箱在定时器侧清空；
+     * 后续落到 Live 工具条时在这里接上（规格 §4 裁决）。 */
     portENTER_CRITICAL(&s_flash_mux);
-    flash = s_flash_has_pending;
-    note = s_flash_note_pending;
     s_flash_has_pending = false;
     portEXIT_CRITICAL(&s_flash_mux);
-    /* 音符闪现暂无消费者（PLAY 页 5D-2 Task 6 退役）：邮箱仍按契约在定时器侧清空，
-     * 后续落到 Live 工具条时在这里接上（规格 §4 裁决）。 */
-    (void)flash;
-    (void)note;
 
     /* 待执行切页（输入/console 只记目标页，切页与渲染都在本任务上下文） */
     uint8_t page = 0xFF;
@@ -1495,7 +1489,8 @@ void sloop_ui_flash_note(uint8_t note)
 {
     if (!s_started) return;
     /* 只入邮箱，不取任何锁（CRITICAL 区仅两条赋值）：输入任务/console 调用不会
-     * 被 LVGL 渲染的帧等待拖住；定时器下一拍（≤30ms）点亮，连续触发保留最新一个。 */
+     * 被 LVGL 渲染的帧等待拖住；连续触发保留最新一个。PLAY 页退役后暂无消费者——
+     * 30ms 定时器只清空邮箱（见 ui_timer_cb）。 */
     portENTER_CRITICAL(&s_flash_mux);
     s_flash_note_pending = note;
     s_flash_has_pending = true;

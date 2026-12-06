@@ -3078,7 +3078,8 @@ def seq_dstep(s: Session, step: int) -> dict:
 
 
 def dstep_bits(arr, lane: int) -> int:
-    """鼓步打包字段（lvl/rat）的 lane 2-bit 值（page_transport.c 的 dstep_bits 同源）。"""
+    """鼓步打包字段（lvl/rat）的 lane 2-bit 值（`CMD_DRUM_STEP_WRITE` 载荷与 `sloop_core` 的
+    16 lane × 2-bit 打包同式；页侧由 `page_seq.c` 的 `seq_lane_edit` 维护）。"""
     return (arr[lane // 4] >> (2 * (lane % 4))) & 3
 
 
