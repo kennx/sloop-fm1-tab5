@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """inject.py — Tab5 固件串口注入序列（AGENTS.md §5.4 注入约定）
 
-场景脚本（transport.sh / mixer.sh / nav.sh / params.sh / store.sh / song.sh / sequence.sh /
-synth.sh / sys.sh / sound.sh / device.sh / sync.sh / seq.sh）是本文的薄封装。每个场景：
+场景脚本（live.sh / mixer.sh / nav.sh / params.sh / store.sh / song.sh / sequence.sh /
+synth.sh / sys.sh / sound.sh / device.sh / sync.sh / seq.sh / step_edit.sh）是本文的薄封装。每个场景：
   1. `UI <page>` 同步切页（步窗场景用 `UI WINDOW <start> <len>` 落窗口）；
   2. 若干 `TAP <x> <y>`（或 `KEY`）注入，逐条断言固件回显；Sequencer 页的注入坐标由
      页面布局宏派生（seq_hdr_xy / seq_cell_xy）；合成步的建音/清音走 console
@@ -19,7 +19,7 @@ esptool 硬复位 → 等 console 提示符 → 重开串口 → 场景从头重
 状态清回基线，重跑才能让断言与截图同源），默认最多 3 次。
 
 用法（一般经各场景脚本调用）：
-    python3 scripts/inject/inject.py --scenario transport --port /dev/ttyACM0 [--retry 3]
+    python3 scripts/inject/inject.py --scenario live --port /dev/ttyACM0 [--retry 3]
 产物（默认 $SLOOP_TAB5_PROJECT/build/verify/，可用 --out-dir 覆盖）：
     inject-<scenario>-<时间戳>.log        串口原始回显 + 工具注记
     inject-<scenario>-<时间戳>-<标签>.png 截屏
@@ -613,696 +613,477 @@ def ensure_stopped(s: Session) -> None:
         s.expect_int(r"playing=(\d)", 0, "STATE SNAP playing")
 
 
-def run_transport(s: Session) -> None:
-    """① TRANSPORT：播放 + BPM 步进 → 截屏；再切 SEQ 截播放头（选中轨表头）；最后复位为停止。
+# ---- LIVE 场景（5D-2 Task 6b）：工具条 / 混音卡 / 27 垫 / 释放路径 / 原始 MIDI 录音 ----
+# 几何与 page_live.c 的宏同源（屏幕绝对坐标 = 页内坐标 + 页签条 72）：
+#   LIVE_BPM/MST/SLIDER = LIVE_TB_BTN_Y/H + LIVE_BPM_X/…；混音卡 = LIVE_MIX_X0/LIVE_COL_*/LIVE_ROW_*；
+#   27 垫 = LIVE_FX_* 的组布局（左列两列宽垫、右列四列窄垫）。
+LIVE_BPM_XY = (281, 106)          # 页内 (216..346, 14..54)
+LIVE_MST_XY = (415, 106)          # 页内 (360..470, 14..54)
+LIVE_SLIDER_XY = (558, 106)       # 页内 x=558：rel=80 ⇒ 80×126/159 = 63
+LIVE_CPU_BOX = (1140, 88, 1256, 124)
+LIVE_MIX_X0 = 24                  # LIVE_MIX_X + LIVE_CARD_PAD
+LIVE_MIX_COL_PITCH = 127          # LIVE_COL_W 121 + LIVE_COL_GAP 6
+LIVE_MIX_ROW_Y0 = 72 + 118 + 34   # 行 0 中心（页内 y=118 起，行高 68 ⇒ 中心 34）
+LIVE_MIX_ROW_PITCH = 74           # LIVE_ROW_H 68 + LIVE_ROW_GAP 6
+LIVE_FX = (
+    ("LOOP", (0x1E, 0xCC, 0x70), (89, 118, 124, 684, 106),
+     ((0, 0, 0), (1, 1, 0), (2, 2, 0), (3, 0, 1), (24, 1, 1))),
+    ("GLITCH", (0xFF, 0x62, 0x1A), (89, 118, 124, 684, 378),
+     ((4, 0, 0), (5, 1, 0), (6, 2, 0), (7, 0, 1), (19, 1, 1), (23, 2, 1))),
+    ("FILTER", (0x28, 0x7C, 0xFF), (65, 94, 100, 975, 106),
+     ((8, 0, 0), (9, 1, 0), (10, 2, 0), (16, 3, 0), (17, 0, 1), (18, 1, 1))),
+    ("MOD", (0xB0, 0x7C, 0xFF), (65, 94, 100, 975, 330),
+     ((11, 0, 0), (12, 1, 0), (13, 2, 0), (14, 3, 0), (15, 0, 1), (20, 1, 1), (21, 2, 1), (22, 3, 1),
+      (25, 0, 2), (26, 1, 2))),
+)
+LIVE_FX_LABELS = ("LOOP 4", "LOOP 8", "LOOP 16", "LOOP 32", "STUTTER", "REVERSE", "STOP", "HALF",
+                  "LOW", "HIGH", "PHONE", "CRUSH", "ALIAS", "GATE", "ECHO", "WOBBLE", "KILL LOW",
+                  "KILL MID", "KILL HIGH", "REWIND", "OCT UP", "FLANGER", "AUTO-PAN", "FREEZE",
+                  "LOOP 8T", "MONO", "FADE OUT")
 
-    前置：`normalize_pattern()`（LEN=16/DIV=2）——播放头「各轨同列」的判据依赖它，
-    设备上的 autosave 可能带着别的工程的 LEN/DIV。诊断槽 3 的快照包住整个场景，
-    末尾 LOAD + LIVEHASH 核对后恢复入口选轨。"""
+
+def live_mix_xy(col: int, row: int) -> tuple:
+    """混音卡列 col（0..4；4 = PERF）行 row（0..6）中心（屏幕绝对坐标）。"""
+    return (LIVE_MIX_X0 + col * LIVE_MIX_COL_PITCH + 60,
+            LIVE_MIX_ROW_Y0 + row * LIVE_MIX_ROW_PITCH)
+
+
+def live_pad_xy(group: int, col: int, row: int) -> tuple:
+    """27 垫里分组 group（0 LOOP / 1 GLITCH / 2 FILTER / 3 MOD）的格 (col,row) 中心。"""
+    _, _, (w, h, pitch, x0, y0), _ = LIVE_FX[group]
+    return (x0 + col * (w + LIVE_FX_PAD_GAP) + w // 2, 72 + y0 + row * pitch + h // 2)
+
+
+LIVE_FX_PAD_GAP = 6
+
+
+def eng_live(s: Session) -> dict:
+    """`ENG LIVE`（只读本地引擎侧 punch/throws/master/recs）。"""
+    s.cmd("ENG LIVE")
+    m = re.search(r"ENG LIVE punch=(-?\d+) throws=(\d+) master=(\d+) recs=0x([0-9A-Fa-f]+)", s.last)
+    if m is None:
+        raise InjectError(f"ENG LIVE 回显异常：{s.last.strip()[-160:]!r}")
+    return {"punch": int(m.group(1)), "throws": int(m.group(2)), "master": int(m.group(3)),
+            "recs": int(m.group(4), 16)}
+
+
+def live_live(s: Session) -> dict:
+    """`SYNC LIVE` + 原始行里的 punch / cpu / master / throws 字段。"""
+    d = sync_live(s)
+    m = re.search(r"punch=(-?\d+) cpu=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"SYNC LIVE 缺 punch/cpu：{s.last.strip()[-160:]!r}")
+    d["punch"], d["cpu"] = int(m.group(1)), int(m.group(2))
+    m = re.search(r"master=(knob|page)\((\d+)\) throws=0x([0-9A-Fa-f]+)", s.last)
+    if m is None:
+        raise InjectError(f"SYNC LIVE 缺 master/throws：{s.last.strip()[-160:]!r}")
+    d["master_knob"] = m.group(1) == "knob"
+    d["master"] = int(m.group(2))
+    d["throws"] = int(m.group(3), 16)
+    return d
+
+
+def live_wait_live(s: Session, pred, timeout: float, label: str) -> dict:
+    return sync_wait(lambda: live_live(s), pred, timeout)
+
+
+def live_param(s: Session, pid: int) -> int:
+    s.cmd(f"PARAM {pid}")
+    return param_value(s)
+
+
+def run_live(s: Session) -> None:
+    """live 场景（5D-2 Task 6b；需要 FM-1 已接）：LIVE 页两模式等价面。
+
+    ⓪ 前提：FM-1 link=ready proto=12；停走带；模式归 LOCAL；`STORE AUTO OFF`；工作工程快照（诊断槽 3）+
+      **FM-1 写前捕获**（`fm1_capture steps=True`，四轨 STEPDUMP + 参数/电平/live）——第一条写之前落盘。
+    ① LOCAL 结构：`UI live`（id 21）、页 est 1,024（delta ≤ est、build_ms ≤100）、SEQ 组 built=2 / Σ est；
+    ② LOCAL 工具条：STOP/PLAY（`STATE SNAP playing`）、BPM tap（`STATE SNAP bpm`）、MST 标签（交还旋钮）+ 滑条
+      （`ENG LIVE master`）、CPU 显示 N/A（文字像素）；混音卡 STU（46/48/45 推满→还原）、DST（33）、鼓轨
+      REV/DLY（全局 26/32）、MUTE/SOLO（`ENG SNAP`）、FILL 按住（`SEQ REC fill_held`）/下一小节、REV/ECHO THROW
+      （`ENG LIVE throws`）；
+    ③ LOCAL 27 垫：逐个按下（`ENG LIVE punch = fx+1`）松开（=0）+ 控制台 TAP 回显；四组色相像素探针（绿/橙/
+      蓝/紫）与按下实色；截屏 `live-default` / `live-pressed`；
+    ④ 释放路径：垫按住时 `KEY tab` 离页 ⇒ up 已发（本地 punch 回 0）；STU 按住时切 COMPANION ⇒ 在 **旧执行端**
+      还原（本地 46/48/45 回原值、FM-1 的同一参数未变）；
+    ⑤ COMPANION 工具条/混音卡：BPM tap ⇒ `SYNC LIVE bpm`、MST 标签/滑条 ⇒ `SYNC LIVE master`、CPU 设备百分比、
+      MUTE/SOLO ⇒ `SYNC LIVE mutes/solos`、FILL ⇒ `flags` 的 FILL_NOW、THROW ⇒ `throws`、27 垫 ⇒ `punch=效果+1`
+      按住 / `-1` 松开、离页 ⇒ `punch=-1`；
+    ⑥ COMPANION 原始 MIDI 录音：播放中 REC（op 4）+ `KEY q`（C4=60）⇒ STOP ⇒ `FM1 TRACKSTEP` 出现 C4（写前
+      捕获可保真才做；不可保真 fail-closed SKIP + WARN）；
+    ⑦ 收口：FM-1 按捕获逐项还原（`sync_restore_fm1` + `fm1_restore_synth`）、LOCAL 工作工程 LOAD（LIVEHASH
+      逐位）、模式/页/选中轨/autosave 回入口。"""
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2)) if m else ("seq", "20")
     s.cmd("STATE SNAP")
     entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    s.cmd("FM1 STATUS")
+    if not re.search(r"^FM1 STATUS link=ready .*proto=12 .*need_upgrade=0", s.last, re.MULTILINE):
+        raise InjectError(f"live 场景要求 FM-1 已接且协议 12：{s.last.strip()[-200:]!r}")
+    s.ok("⓪ FM-1 已接：link=ready proto=12 need_upgrade=0")
     ensure_stopped(s)
-    # 快照覆盖整个 transport：入口归一与⑩g 之前的工具用例也会改工程，不能只保存⑩g 的中途态。
-    proj_snapshot_open(s, "transport.pattern", 3, "⑩g")
-    normalize_pattern(s)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "UI transport")
-    s.cmd("STATE SNAP")
-    bpm0 = s.snap_int(r"bpm=(\d+)")
+    if sync_mode(s)["mode"] != "local":
+        s.ser.note("⓪ 入口模式非 LOCAL（上一轮未收口）→ 先切回 LOCAL 拍快照")
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⓪ SYNC MODE local")
+    store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF（本场景免自动存档）")
+    proj_snapshot_open(s, "live.work", 3, "⓪")
+    cap = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=True)
+    t0 = cap["dump"][0]
+    unwritable = [x["idx"] + 1 for x in t0["steps"] if x["flags"] & ~3]
+    extras = ((any(t0["micro"]), any(t0["fill"]), len(t0["locks"])))
+    s.ok(f"⓪ 写前捕获已落盘 {cap['path'].name}（sel={cap['sel']} T0 len={len(t0['steps'])} "
+         f"不可写标志={unwritable or '无'} micro/fill/锁有值={extras}）")
+    st = {"fm1": False}
+    resets0 = s.resets
 
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)  # 幂等停止：无论起始是否在播放
-    s.expect(r"-> TRANSPORT CMD_STOP", "TAP STOP")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"playing=(\d)", 0, "STATE SNAP playing")
+    def restore() -> None:
+        try:
+            if s.resets != resets0:
+                s.ser.note("live 收口：本轮截屏复位（Tab5 已从 flash 恢复）——FM-1 已还原，跳过 Tab5 还原；"
+                           "主循环重跑会重拍入口快照")
+                return
+            if st["fm1"]:
+                ok = sync_restore_fm1(s, cap, "⓪ 收口")
+                (s.ok if ok else s.fail)("⓪ 收口：FM-1 参数/引擎/电平/选中轨 == 写前捕获")
+                if unwritable or extras[0] or extras[1] or extras[2]:
+                    s.warn("⓪ 收口：T0 步数据含 STEPWRITE 写不回的内容（CONT/ micro / fill / 锁）——"
+                           "步数据不自动还原，按 fm1-orig 捕获文件人工核对")
+                else:
+                    bad = fm1_restore_synth(s, 0, t0, "⓪ 收口")
+                    (s.ok if not bad else s.fail)(
+                        f"⓪ 收口：FM-1 T0 步数据 == 写前捕获（不符 {len(bad)} 项）")
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "⓪ 收口 SYNC MODE local")
+            proj_snapshot_close(s, "live.work", 3, "⓪")
+            select_track(s, entry_sel)
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⓪ 收口：回入口页")
+        except InjectError as e:
+            s.ser.note(f"live 收口未完成：{e}")
+            s.fail(f"⓪ 收口未完成：{e}")
+        finally:
+            try:
+                store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF",
+                          r"^STORE AUTO (?:on|off)\r?$", "⓪ 收口：autosave 回入口开关")
+            except InjectError as e:
+                s.ser.note(f"live 收口：autosave 未恢复：{e}")
 
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "TAP PLAY")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"playing=(\d)", 1, "STATE SNAP playing")
+    try:
+        # ---------- ① LOCAL 结构 ----------
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "① UI seq")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "① UI live（页 id 21）")
+        s.cmd("UI MEM")
+        m = re.search(r"UI MEM page id=21 title=LIVE state=(\w+) est=(\d+) delta=(-?\d+)", s.last)
+        if m is None:
+            raise InjectError(f"UI MEM 缺少 LIVE 页行：{s.last.strip()[-200:]!r}")
+        s.ok(f"① UI MEM LIVE state={m.group(1)} est={int(m.group(2)):,} delta={m.group(3)}")
+        (s.ok if m.group(1) == "built" and int(m.group(2)) == LIVE_PAGE_EST and 0 < int(m.group(3)) <= LIVE_PAGE_EST
+         else s.fail)(f"① LIVE est={m.group(2)}（期望 {LIVE_PAGE_EST:,}）delta={m.group(3)}（0 < delta ≤ est）")
+        (s.ok if re.search(rf"UI MEM GROUP SEQ built=2 sum_est={SEQ_SUM_EST} ", s.last) else s.fail)(
+            f"① GROUP SEQ built=2 sum_est={SEQ_SUM_EST:,}")
 
-    if bpm0 < 240:  # 240 时 + 被钳位，改走 −/+ 分支
-        s.cmd("TAP %d %d" % TRANSPORT_BPM_PLUS)
-        s.expect(r"-> TRANSPORT CMD_SET_BPM delta=\+1", "TAP BPM +")
+        # ---------- ② LOCAL 工具条 ----------
+        s.cmd("TAP %d %d" % LIVE_STOP)
+        s.expect(r"-> LIVE stop", "② TAP STOP")
         s.cmd("STATE SNAP")
-        s.expect_int(r"bpm=(\d+)", bpm0 + 1, "STATE SNAP bpm（+1）")
-        s.cmd("TAP %d %d" % TRANSPORT_BPM_MINUS)
-        s.expect(r"-> TRANSPORT CMD_SET_BPM delta=-1", "TAP BPM -")
-        s.cmd("STATE SNAP")
-        s.expect_int(r"bpm=(\d+)", bpm0, "STATE SNAP bpm（回到基值）")
-    else:
-        s.cmd("TAP %d %d" % TRANSPORT_BPM_MINUS)
-        s.expect(r"-> TRANSPORT CMD_SET_BPM delta=-1", "TAP BPM -")
-        s.cmd("STATE SNAP")
-        s.expect_int(r"bpm=(\d+)", bpm0 - 1, "STATE SNAP bpm（-1，240 钳位态）")
-        s.cmd("TAP %d %d" % TRANSPORT_BPM_PLUS)
-        s.expect(r"-> TRANSPORT CMD_SET_BPM delta=\+1", "TAP BPM +")
-        s.cmd("STATE SNAP")
-        s.expect_int(r"bpm=(\d+)", bpm0, "STATE SNAP bpm（回到 240）")
-
-    img = s.capture("transport")
-    s.probe(img, "PLAY 按钮底", 108, 210, C_GREEN)
-    s.probe(img, "STOP 按钮底", 460, 210, C_ORANGE)
-    s.probe(img, "页签选中（TRANSPORT）", *C_TAB_TRANSPORT, C_YELLOW)
-    s.probe(img, "页面背景", 640, 690, C_BG)
-
-    # 停止态跑工具区（P4-C Task 10）：REC/fill 的状态机、聚焦步字段与 pattern
-    # 工具都需要确定性的停止态；结束复位为停止（下面的播放头用例再自行起播）。
-    run_transport_tools(s)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport（回到走带用例）")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑩ 工具区收口：停止")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"playing=(\d)", 0, "⑩ 工具区收口：playing=0")
-
-    # 播放中切 SEQ：先归一窗口。播放头 = 选中轨的 `pos % LEN` 落在步号表头（强调色底）；
-    # SCR 抓的是"上一已刷新帧"（≤30ms 旧），所以帧的播放头列应落在抓屏前 ENG SNAP 的
-    # pos（或紧邻 1–2 列）内；两帧的 pos 不同即证明播放推进。
-    wlen = ensure_window(s, 0, 16)
-    select_track(s, 0)
-    s.cmd("UI seq")
-    s.expect(r"UI page=seq \(20\)", "UI seq")
-    time.sleep(0.4)  # ≥10 个 30ms tick，播放头与步位置同步稳定
-
-    def ensure_playing(label):
-        """起播前提自愈：幽灵按键（DI-10 同类）或前序中断可能把走带停掉；
-        重新 KEY space 起播并记注记（不是放宽断言——播放头判据仍以引擎 pos 为锚）。"""
-        s.cmd("STATE SNAP")
-        if s.snap_int(r"playing=(\d)") == 1:
-            return
-        s.ser.note(f"{label}：引擎不在播放（幽灵按键/前序中断？）→ KEY space 重新起播")
-        s.cmd("KEY 0x4D down")
-        s.cmd("KEY 0x4D up")
-        s.cmd("STATE SNAP")
-        s.expect_int(r"playing=(\d)", 1, f"{label}：重新起播")
-        time.sleep(0.4)
-
-    def shot_with_pos(label):
-        ensure_playing(label)
+        s.expect_int(r"playing=(\d)", 0, "② STATE SNAP playing=0")
+        s.cmd("TAP %d %d" % LIVE_PLAY)
+        s.expect(r"-> LIVE play value=1", "② TAP PLAY")
+        wait_playing(s, 1, "② PLAY 落地")
         s.cmd("ENG SNAP")
-        pre = s.snap_int(r"pos=(\d+)")
-        img = s.capture(label)
-        return pre, seq_playhead_column(img), img
+        s.expect(r"ENG SNAP playing=1 ", "② ENG SNAP playing=1")
 
-    pre_a, col_a, _ = shot_with_pos("seq-playhead-a")
-    # 不按固定 sleep 赌相位：先等引擎离开首样本 pos，再抓第二帧；最终 advanced 断言不变。
-    deadline = time.monotonic() + 2.0
-    while True:
-        s.cmd("ENG SNAP")
-        if s.snap_int(r"pos=(\d+)") != pre_a:
-            break
-        if time.monotonic() >= deadline:
-            raise InjectError(f"播放头第二样本等待超时：pos 一直={pre_a}")
-        time.sleep(0.05)
-    pre_b, col_b, img_b = shot_with_pos("seq-playhead-b")
-
-    s.probe(img_b, "页签选中（SEQ）", *C_TAB_SEQ_PAGE, C_YELLOW)
-
-    for tag, pre, col in (("A", pre_a, col_a), ("B", pre_b, col_b)):
-        want = {(pre + k) % wlen for k in (0, 1, 2)}
-        s.ok(f"帧 {tag}: 表头播放头列 {col}（pos={pre}）")
-        if col is None or col not in want:
-            s.fail(f"帧 {tag} 播放头列与引擎 step_pos 不符（列 {col}，允许 {sorted(want)}）")
-    # 播放推进的判据：引擎 pos 读数或**两帧的播放头列**任一变化即可（帧列是独立观测，
-    # 不是放宽断言——两帧的列仍必须落在各自 pos 的 ±2 窗口内）。
-    advanced = pre_a != pre_b or col_a != col_b
-    (s.ok if advanced else s.fail)(
-        f"播放推进：引擎 pos {pre_a} -> {pre_b}，帧列 {col_a} -> {col_b}"
-        if advanced else f"两帧均未推进（pos={pre_a} 列={col_a}）")
-
-    # 复位：停止，LOAD 全场景入口快照并逐位核对，再恢复入口选轨与 PLAY 页。
-    s.cmd("UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "TAP STOP（复位）")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"playing=(\d)", 0, "STATE SNAP playing（复位）")
-    proj_snapshot_close(s, "transport.pattern", 3, "⑩g")
-    select_track(s, entry_sel)
-    s.cmd("UI play")
-
-
-# LVL 的响度序（page_transport.c 的 lvl_step 同源）：raw 1 GHOST < 2 SOFT < 0 NORM < 3 HARD
-TR_LVL_ORDER = (1, 2, 0, 3)
-
-
-def tr_lvl_step(raw: int, up: bool) -> int:
-    i = TR_LVL_ORDER.index(raw & 3)
-    return TR_LVL_ORDER[(i + (1 if up else 3)) % 4]
-
-
-def tr_focus_step(s: Session, track: int, step: int) -> None:
-    """把状态层焦点归一到 (track, step)（step = **窗口列**；只写 UI 局部态、不发引擎写），
-    再回 TRANSPORT 页。5D-1b 旧 STEP 页退役后走 PLAY 页的方向键：↑/↓ = 焦点轨（三条合成轨
-    间环绕；从鼓轨出来 ↑ → T3、↓ → T1）、←/→ = 焦点列（窗口列内环绕）。鼓轨（track 3）
-    进不了轨轴环：由选轨带入（CMD_SELECT_TRACK 同时设焦点轨）。"""
-    if track >= 3:
-        select_track(s, track)
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑩ UI play（焦点归一）")
-    s.cmd("STATE SNAP")
-    t0, s0 = s.snap_int(r"focus_track=(\d+)"), s.snap_int(r"focus_step=(\d+)")
-    wlen = s.snap_int(r"window_len=(\d+)")
-    if t0 >= 3 and track < 3:
-        key = 0x3B if track == 2 else 0x4B
-        s.cmd(f"KEY 0x{key:02X} down")
-        s.cmd(f"KEY 0x{key:02X} up")
         s.cmd("STATE SNAP")
-        t0 = s.snap_int(r"focus_track=(\d+)")
-    key = 0x4B if track > t0 else 0x3B
-    for _ in range(abs(track - t0)):
-        s.cmd(f"KEY 0x{key:02X} down")
-        s.cmd(f"KEY 0x{key:02X} up")
-    for _ in range((step - s0) % wlen):
-        s.cmd("KEY 0x4C down")
-        s.cmd("KEY 0x4C up")
-    s.cmd("STATE SNAP")
-    s.expect_int(r"focus_track=(\d+)", track, f"⑩ 焦点轨 = {track}")
-    s.expect_int(r"focus_step=(\d+)", step, f"⑩ 焦点列 = {step}")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport（焦点已归一）")
-
-
-def run_transport_tools(s: Session) -> None:
-    """⑩ TRANSPORT 工具区（P4-C Task 10）：REC 五态、fill held/next、聚焦步字段
-    （LVL/RAT/MIC/SPAN/SLIDE）与 pattern 工具（ROT/LEN/TRANS/CLEAR/UNDO/REDO）。
-
-    判据：每个 TAP 回显一条对应 EditCmd（`-> TRANSPORT <CMD> <op> value=<写后回读>`），
-    引擎真值随之变化；非法动作（空步 LVL、鼓轨 SPAN/SLIDE、鼓轨 TRANSPOSE）回
-    ERR/ignored 且**不改状态**。pattern 工具会整轨改写（CLEAR 连 lock/micro/fill
-    一起清、UNDO 不含它们），所以先用诊断槽 3 快照工程、结束时 LOAD 还原，用 `STORE
-    LIVEHASH` 逐位证明还原。**破坏性**：占用诊断槽 3——入口非空则其原内容被工作工程快照
-    覆盖（之后留着快照）；入口为空则收口擦回空。快照基线跨截屏复位重跑保持（终审 C-I1）。
-    结束时焦点/选轨/走带都归一，脚本可重复。"""
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑩ 停止（工具区的确定性前提）")
-    normalize_pattern(s, "⑩ 归一 LEN/DIV")
-    ensure_window(s, 0, 16)
-    select_track(s, 0)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport（回页）")
-
-    # 聚焦步 = 轨 0 / 窗口列 2（绝对步 2）：清空后经 `SEQ APPLY TOGGLE` 开一步（C4=60，脚本可重复）。
-    # 先「开一步再清」：孤立 TIE 步（上一轮中断留下的 span 尾巴）对 `SEQ EDIT CLEAR`
-    # 是 no-op（适配层的 STEP_CLEAR 只删 note，不把 time 写回 REST；上游 `step_clear`
-    # 会 memset+REST——DI-31），直接 CLEAR 清不掉，会让 SPAN 基点从 1 变成 2+。
-    for step in (1, 2, 3, 4, 5):
-        toggle_step(s, 0, step, f"⑩ 归一轨 0 步 {step}：TAP 等价切换（NOTE→清；TIE/REST→开成 NOTE）")
-        s.cmd(f"SEQ EDIT CLEAR 0 {step}")             # NOTE→REST
-        s.expect(rf"SEQ EDIT CLEAR track=0 step={step} OK", f"⑩ 归一轨 0 步 {step} 为 REST")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport（归一后）")
-    for step in (1, 2, 3, 4, 5):
-        s.cmd(f"SEQ EDIT CLEAR 0 {step}")
-        s.expect(rf"SEQ EDIT CLEAR track=0 step={step} OK", f"⑩ 清空轨 0 步 {step}")
-    s.cmd("KEY 0x21 down")  # q = C4（设 last_note，开空步用它）
-    s.cmd("KEY 0x21 up")
-    toggle_step(s, 0, 2, "⑩ 开轨 0 步 2")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport")
-    tr_focus_step(s, 0, 2)
-    base = eng_step(s, 0, 2)
-    (s.ok if base["n"] == 1 else s.fail)(f"⑩ 聚焦步基线 n={base['n']}（期望 1）")
-
-    # ---------- ⑩a REC 五态（arm/off；先归一，脚本可重复） ----------
-    s.cmd("STATE SNAP")
-    if re.search(r"\brec=armed\b", s.last):
-        s.ser.note("⑩ 基线：REC 已 ARMED（上一轮中断留下的状态）→ 先归一到 OFF")
-        s.cmd("TAP %d %d" % TR_REC)
-        s.expect(r"-> TRANSPORT CMD_REC_TOGGLE value=0", "⑩ TAP REC（归一到 OFF）")
+        b0 = s.snap_int(r"bpm=(\d+)")
+        tap_v = b0
+        for _ in range(5):
+            time.sleep(0.40)
+            s.cmd("TAP %d %d" % LIVE_BPM_XY)
+            m = re.search(r"-> LIVE bpm value=(\d+)", s.last)
+            (s.ok if m else s.fail)(f"② TAP BPM → {m.group(0) if m else '无回显'}")
+            if m is None:
+                break
+            tap_v = int(m.group(1))
+            if tap_v != b0:
+                break
         s.cmd("STATE SNAP")
-        s.expect(r"\brec=off\b", "⑩ REC 五态：OFF（归一）")
-    s.cmd("TAP %d %d" % TR_REC)
-    s.expect(r"-> TRANSPORT CMD_REC_TOGGLE value=0", "⑩ TAP REC → CMD_REC_TOGGLE")
-    s.cmd("STATE SNAP")
-    s.expect(r"\brec=armed\b", "⑩ REC 五态：ARMED")
-    s.cmd("TAP %d %d" % TR_REC)
-    s.expect(r"-> TRANSPORT CMD_REC_TOGGLE value=0", "⑩ TAP REC（再切换）")
-    s.cmd("STATE SNAP")
-    s.expect(r"\brec=off\b", "⑩ REC 五态：OFF")
+        s.expect_int(r"bpm=(\d+)", tap_v, f"② BPM tap 落地（{b0} → {tap_v}）")
+        (s.ok if tap_v != b0 else s.fail)(f"② BPM tap 改变了本地 BPM（{b0} → {tap_v}）")
 
-    # ---------- ⑩b fill：HOLD 电平 / NEXT 脉冲（两个独立变量） ----------
-    # FILL chip 是切换：先读基线，再断言「写入的电平 = 1 - 基线」且引擎跟随；
-    # 两次切换回到基线（脚本可重复，不依赖上一轮留下的 fill 状态）。
-    s.cmd("SEQ REC")
-    held0 = s.snap_int(r"fill_held=(\d)")
-    s.cmd("TAP %d %d" % TR_FILL)
-    s.expect(rf"-> TRANSPORT CMD_FILL_CONTROL hold value={1 - held0}",
-             f"⑩ TAP FILL → held={1 - held0}")
-    s.cmd("SEQ REC")
-    s.expect_int(r"fill_held=(\d)", 1 - held0, "⑩ FILL 保持电平跟随")
-    s.cmd("TAP %d %d" % TR_FILL)
-    s.expect(rf"-> TRANSPORT CMD_FILL_CONTROL hold value={held0}", "⑩ TAP FILL（回到基线）")
-    s.cmd("SEQ REC")
-    s.expect_int(r"fill_held=(\d)", held0, "⑩ FILL 保持电平回基线")
-    arm0 = s.snap_int(r"fill_arm=(\d)")
-    s.cmd("TAP %d %d" % TR_NEXT)
-    s.expect(r"-> TRANSPORT CMD_FILL_CONTROL next value=1", "⑩ TAP NEXT → 脉冲")
-    s.cmd("SEQ REC")
-    s.expect_int(r"fill_arm=(\d)", 1 - arm0, "⑩ FILL 下一小节待命翻转（脉冲只翻转 arm）")
-    s.cmd("TAP %d %d" % TR_NEXT)
-    s.expect(r"-> TRANSPORT CMD_FILL_CONTROL next value=1", "⑩ TAP NEXT（再翻转）")
-    s.cmd("SEQ REC")
-    s.expect_int(r"fill_arm=(\d)", arm0, "⑩ FILL 下一小节待命回基线")
-    s.expect_int(r"fill_held=(\d)", held0, "⑩ NEXT 脉冲不读写保持电平")
+        eng = eng_live(s)
+        m0 = eng["master"]
+        s.cmd("TAP %d %d" % LIVE_MST_XY)
+        s.expect(r"-> LIVE mst knob", "② TAP MST 标签 ⇒ 交还旋钮（op 11 值 127）")
+        (s.ok if eng_live(s)["master"] == 0 else s.fail)("② ENG LIVE master=0（knob）")
+        s.cmd("TAP %d %d" % LIVE_SLIDER_XY)
+        s.expect(r"-> LIVE master value=63", "② TAP 滑条 x=558 ⇒ 页面电平 63")
+        (s.ok if eng_live(s)["master"] == 64 else s.fail)("② ENG LIVE master=64（页面电平 + 1）")
 
-    # ---------- ⑩c 聚焦步字段：LVL / RAT 循环、MIC ±（含边界） ----------
-    # LVL chip = 循环前进（响度序 GHOST<SOFT<NORM<HARD）：从 NORM(0) 起
-    # HARD(3) → GHOST(1) → SOFT(2) → NORM(0)，四拍回到基线。
-    for want in (3, 1, 2, 0):
-        s.cmd("TAP %d %d" % TR_LVL)
-        s.expect(rf"-> TRANSPORT CMD_STEP_EDIT lvl value={want}", f"⑩ TAP LVL → {want}")
-        got = eng_step(s, 0, 2)
-        (s.ok if (got["lvl"] & 3) == want else s.fail)(
-            f"⑩ 引擎 lvl={got['lvl'] & 3}（期望 {want}）")
-    s.cmd("UI TOOL")
-    s.expect(r"UI TOOL field=0 name=lvl", "⑩ TAP LVL chip 同时落键盘焦点（lvl）")
-    # RAT chip = x1→x2→x3→x4→x1（raw 0..3 循环）
-    for want in (1, 2, 3, 0):
-        s.cmd("TAP %d %d" % TR_RAT)
-        s.expect(rf"-> TRANSPORT CMD_STEP_EDIT rat value={want}", f"⑩ TAP RAT → {want}")
-        got = eng_step(s, 0, 2)
-        (s.ok if (got["rat"] & 3) == want else s.fail)(
-            f"⑩ 引擎 rat={got['rat'] & 3}（期望 {want}）")
-
-    s.cmd("TAP %d %d" % TR_MIC_UP)
-    s.expect(r"-> TRANSPORT CMD_SET_MICRO micro value=1", "⑩ TAP MIC+ → +1")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["micro"] == 1 else s.fail)(f"⑩ 引擎 micro={got['micro']}（期望 1）")
-    s.cmd("TAP %d %d" % TR_MIC_DN)
-    s.expect(r"-> TRANSPORT CMD_SET_MICRO micro value=0", "⑩ TAP MIC- → 0")
-    # 上界 31：UI 侧钳位后下发（值不变、不产生 invalid）
-    s.cmd("SEQ MICRO 0 2 31")
-    s.expect(r"SEQ MICRO track=0 step=2 value=31 OK", "⑩ micro 置 31（上界）")
-    s.cmd("TAP %d %d" % TR_MIC_UP)
-    s.expect(r"-> TRANSPORT CMD_SET_MICRO micro value=31", "⑩ TAP MIC+ 在 31 钳位")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["micro"] == 31 else s.fail)(f"⑩ 引擎 micro={got['micro']}（期望 31）")
-    s.cmd("SEQ MICRO 0 2 0")
-    s.expect(r"SEQ MICRO track=0 step=2 value=0 OK", "⑩ micro 归零")
-
-    # ---------- ⑩d SPAN / SLIDE（合成轨；鼓轨不适用在 ⑩f 覆盖） ----------
-    s.cmd("TAP %d %d" % TR_SPAN)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT span value=2", "⑩ TAP SPAN → 2")
-    s.cmd("UI TOOL")
-    s.expect(r"UI TOOL field=3 name=span", "⑩ TAP SPAN chip 落焦点 = span")
-    t3 = eng_step(s, 0, 3)
-    (s.ok if t3["time"] == 1 and t3["n"] == 0 else s.fail)(
-        f"⑩ 步 3 = TIE（time={t3['time']} n={t3['n']}，期望 time=1 n=0）")
-    # 焦点已在 span：键盘 ↓ = SPAN-（触摸 chip 只有循环前进，双向由键盘补）
-    s.cmd("KEY 0x4B down")
-    s.cmd("KEY 0x4B up")
-    t3 = eng_step(s, 0, 3)
-    (s.ok if t3["time"] == 2 and t3["n"] == 0 else s.fail)(
-        f"⑩ 键盘 ↓：SPAN 回到 1（time={t3['time']} n={t3['n']}，期望 time=2 n=0）")
-    s.cmd("TAP %d %d" % TR_SLIDE)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT slide value=1", "⑩ TAP SLIDE → ON")
-    got = eng_step(s, 0, 2)
-    (s.ok if (got["flags"] & 0x02) != 0 else s.fail)(
-        f"⑩ 引擎 flags=0x{got['flags']:02X}（期望 SLIDE 位）")
-    s.cmd("TAP %d %d" % TR_SLIDE)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT slide value=0", "⑩ TAP SLIDE → OFF")
-    got = eng_step(s, 0, 2)
-    (s.ok if (got["flags"] & 0x02) == 0 else s.fail)(
-        f"⑩ 引擎 flags=0x{got['flags']:02X}（SLIDE 已清）")
-
-    # ---------- ⑩e 非法动作不改状态：空步 LVL ----------
-    tr_focus_step(s, 0, 5)  # 步 5 已清空（聚焦步基线）
-    empty_before = eng_step(s, 0, 5)
-    s.cmd("TAP %d %d" % TR_LVL)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT lvl ERR not_found value=0",
-             "⑩ 空步 LVL → ERR not_found")
-    empty_after = eng_step(s, 0, 5)
-    (s.ok if empty_after == empty_before else s.fail)(
-        "⑩ 非法动作不改状态（空步逐字段不变）")
-
-    # ---------- ⑩e2 空步 SPAN（NOT_FOUND）与 freeze chip（FROZEN，不改状态） ----------
-    s.cmd("TAP %d %d" % TR_SPAN)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT span ERR not_found value=1 status=\"SPAN: EMPTY\"",
-             "⑩ 空步 SPAN → ERR not_found + 屏幕状态")
-    (s.ok if eng_step(s, 0, 5) == empty_before else s.fail)("⑩ 空步 SPAN 不改状态")
-
-    tr_focus_step(s, 0, 2)
-    frozen_before = eng_step(s, 0, 2)
-    s.cmd("ENG FREEZE ON")
-    s.expect(r"ENG FREEZE on", "⑩ ENG FREEZE ON（chip 拒绝路径）")
-    s.cmd("TAP %d %d" % TR_LVL)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT lvl ERR frozen value=\d+ status=\"LVL: FROZEN\"",
-             "⑩ 冻结时 TAP LVL → ERR frozen + 屏幕状态")
-    s.cmd("ENG FREEZE OFF")
-    s.expect(r"ENG FREEZE off", "⑩ ENG FREEZE OFF")
-    (s.ok if eng_step(s, 0, 2) == frozen_before else s.fail)("⑩ 冻结期间的 chip 动作不改状态")
-
-    # ---------- ⑩e3 隐藏 bank（窗口 16..23）：目标 / 写入都用绝对步号 ----------------
-    ensure_window(s, 16, 8)
-    tr_focus_step(s, 0, 2)  # 窗口列 2 = 绝对步 18
-    s.cmd("ENG STEP 0 18")
-    n18 = s.snap_int(r"\bn=(\d+)")
-    if n18 == 0:
-        s.ser.note("⑩ 绝对步 18 为空：先造一个音（本用例不额外清；⑩g 的工程快照"
-                    "会把它一并保存/还原，下一次运行看到非空即跳过）")
-        toggle_step(s, 0, 18, "⑩ 开窗口列 2 = 绝对步 18")
-    lvl18 = eng_step(s, 0, 18)["lvl"] & 3
-    want = tr_lvl_step(lvl18, True)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport（bank1）")
-    s.cmd("TAP %d %d" % TR_LVL)
-    s.expect(rf"-> TRANSPORT CMD_STEP_EDIT lvl value={want} status=\"LVL: ",
-             "⑩ bank1 窗口：TAP LVL 写到绝对步")
-    got = eng_step(s, 0, 18)
-    (s.ok if (got["lvl"] & 3) == want else s.fail)(
-        f"⑩ 绝对步 18 lvl={got['lvl'] & 3}（期望 {want}，不是窗口列号 2）")
-    s.cmd("KEY 0x4B down")  # 焦点已落到 lvl：↓ 还原
-    s.cmd("KEY 0x4B up")
-    (s.ok if (eng_step(s, 0, 18)["lvl"] & 3) == lvl18 else s.fail)("⑩ bank1 lvl 还原")
-    ensure_window(s, 0, 16)
-    tr_focus_step(s, 0, 2)
-
-    # ---------- ⑩f 鼓轨：选中 lane 的 LVL/RAT 读改写；SPAN/SLIDE 不适用 ----------
-    select_track(s, 3)
-    tr_focus_step(s, 3, 5)  # 焦点步 = 5：下面的引擎断言按绝对步 5 读（窗口 0..15）
-    s.cmd("UI LANE 5")
-    s.expect(r"UI LANE lane=5", "⑩ 选中鼓 lane 5")
-    d0 = seq_dstep(s, 5)
-    lvl0 = dstep_bits(d0["lvl"], 5)
-    s.cmd("TAP %d %d" % TR_LVL)
-    want_lvl = tr_lvl_step(lvl0, True)
-    s.expect(rf"-> TRANSPORT CMD_DRUM_STEP_WRITE lvl value={want_lvl}",
-             "⑩ 鼓轨 TAP LVL → CMD_DRUM_STEP_WRITE")
-    d1 = seq_dstep(s, 5)
-    (s.ok if dstep_bits(d1["lvl"], 5) == want_lvl and d1["on"] == d0["on"] else s.fail)(
-        f"⑩ 鼓 lane 5 lvl={dstep_bits(d1['lvl'], 5)}（期望 {want_lvl}），on 位图不变")
-    s.cmd("KEY 0x4B down")  # 焦点 = lvl（TAP 已设）→ LVL_DN 还原
-    s.cmd("KEY 0x4B up")
-    d2 = seq_dstep(s, 5)
-    (s.ok if dstep_bits(d2["lvl"], 5) == lvl0 else s.fail)(
-        f"⑩ 键盘 ↓：鼓 lane 5 lvl 回到 {lvl0}")
-
-    rat0 = dstep_bits(d2["rat"], 5)
-    if rat0 < 3:
-        s.cmd("TAP %d %d" % TR_RAT)
-        s.expect(rf"-> TRANSPORT CMD_DRUM_STEP_WRITE rat value={rat0 + 1}",
-                 "⑩ 鼓轨 TAP RAT → CMD_DRUM_STEP_WRITE")
-        d3 = seq_dstep(s, 5)
-        (s.ok if dstep_bits(d3["rat"], 5) == rat0 + 1 else s.fail)(
-            f"⑩ 鼓 lane 5 rat={dstep_bits(d3['rat'], 5)}（期望 {rat0 + 1}）")
-        s.cmd("KEY 0x4B down")  # 焦点 = rat → RAT_DN 还原
-        s.cmd("KEY 0x4B up")
-    else:
-        s.ser.note(f"⑩ 鼓 lane 5 rat 已在 x4（raw 3）：键盘 ↓/↑ 往返验证双向")
-        s.cmd("UI TOOL 1")
-        s.expect(r"UI TOOL field=1 name=rat", "⑩ UI TOOL 1 → rat")
-        s.cmd("KEY 0x4B down")
-        s.cmd("KEY 0x4B up")
-        s.cmd("KEY 0x3B down")
-        s.cmd("KEY 0x3B up")
-    d4 = seq_dstep(s, 5)
-    (s.ok if dstep_bits(d4["rat"], 5) == rat0 else s.fail)(
-        f"⑩ 鼓 lane 5 rat 回到 {rat0}（实得 {dstep_bits(d4['rat'], 5)}）")
-
-    s.cmd("TAP %d %d" % TR_SPAN)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT span ignored \(not_synth\) value=0",
-             "⑩ 鼓轨 SPAN → ignored (not_synth)")
-    s.cmd("TAP %d %d" % TR_SLIDE)
-    s.expect(r"-> TRANSPORT CMD_STEP_EDIT slide ignored \(not_synth\) value=0",
-             "⑩ 鼓轨 SLIDE → ignored (not_synth)")
-    (s.ok if seq_dstep(s, 5) == d4 else s.fail)("⑩ 不适用动作不改鼓步（逐字节不变）")
-
-    # ---------- ⑩g pattern 工具（外层已快照：CLEAR 会清 lock/micro/fill，UNDO 不含它们） ----------
-    # 诊断槽 3 的入口快照由 run_transport 持有，覆盖入口归一与⑩g 之前的全部工程改动。
-    select_track(s, 0)
-    tr_focus_step(s, 0, 2)
-
-    s.cmd("TAP %d %d" % TR_ROT_UP)
-    s.expect(r"-> TRANSPORT CMD_PATTERN rotate value=1", "⑩ TAP ROT+ → rotate +1")
-    moved = eng_step(s, 0, 2)
-    got3 = eng_step(s, 0, 3)
-    (s.ok if moved["n"] == 0 and got3["note0"] == 60 else s.fail)(
-        f"⑩ 旋转后：步 2 n={moved['n']}、步 3 note0={got3['note0']}（期望 0 / 60）")
-    s.cmd("TAP %d %d" % TR_ROT_DN)
-    s.expect(r"-> TRANSPORT CMD_PATTERN rotate value=-1", "⑩ TAP ROT- → rotate -1")
-    back = eng_step(s, 0, 2)
-    (s.ok if back["note0"] == 60 else s.fail)(f"⑩ 反向旋转回位：步 2 note0={back['note0']}")
-
-    s.cmd("TAP %d %d" % TR_LEN_X2)
-    s.expect(r"-> TRANSPORT CMD_PATTERN length value=32", "⑩ TAP LEN x2 → LEN 32")
-    s.cmd("ENG SNAP")
-    s.expect_int(r"trk k=0 .*?\blen=(\d+)", 32, "⑩ ENG SNAP 轨 0 len（×2）")
-    s.cmd("TAP %d %d" % TR_LEN_D2)
-    s.expect(r"-> TRANSPORT CMD_PATTERN length value=16", "⑩ TAP LEN /2 → LEN 16")
-    s.cmd("ENG SNAP")
-    s.expect_int(r"trk k=0 .*?\blen=(\d+)", 16, "⑩ ENG SNAP 轨 0 len（÷2）")
-
-    s.cmd("TAP %d %d" % TR_TRANS_UP)
-    s.expect(r"-> TRANSPORT CMD_PATTERN transpose value=1", "⑩ TAP TRANS+ → +1")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["note0"] == 61 else s.fail)(f"⑩ 移调后 note0={got['note0']}（期望 61）")
-    s.cmd("TAP %d %d" % TR_TRANS_DN)
-    s.expect(r"-> TRANSPORT CMD_PATTERN transpose value=-1", "⑩ TAP TRANS- → -1")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["note0"] == 60 else s.fail)(f"⑩ 移调回位 note0={got['note0']}（期望 60）")
-
-    s.cmd("TAP %d %d" % TR_CLEAR)
-    s.expect(r"-> TRANSPORT CMD_PATTERN clear value=0", "⑩ TAP CLEAR → clear")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["n"] == 0 else s.fail)(f"⑩ CLEAR 后步 2 n={got['n']}（期望 0）")
-    s.cmd("TAP %d %d" % TR_UNDO)
-    s.expect(r"-> TRANSPORT CMD_PATTERN undo value=0", "⑩ TAP UNDO → undo")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["n"] == 1 and got["note0"] == 60 else s.fail)(
-        f"⑩ UNDO 恢复步 2（n={got['n']} note0={got['note0']}）")
-    s.cmd("TAP %d %d" % TR_REDO)
-    s.expect(r"-> TRANSPORT CMD_PATTERN redo value=0", "⑩ TAP REDO → redo")
-    got = eng_step(s, 0, 2)
-    (s.ok if got["n"] == 0 else s.fail)(f"⑩ REDO 后步 2 n={got['n']}（期望 0）")
-
-    # 鼓轨上的 TRANSPOSE 由上游拒绝（invalid），图案不变
-    select_track(s, 3)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport（鼓轨 TRANSPOSE）")
-    d_before = seq_dstep(s, 5)
-    s.cmd("TAP %d %d" % TR_TRANS_UP)
-    s.expect(r"-> TRANSPORT CMD_PATTERN transpose ERR invalid value=1",
-             "⑩ 鼓轨 TRANSPOSE → ERR invalid")
-    (s.ok if seq_dstep(s, 5) == d_before else s.fail)("⑩ 被拒的 TRANSPOSE 不改鼓步")
-
-    # ⑩h 依赖 CLEAR/UNDO/REDO 之前的步内容：中途 LOAD 入口快照，但不关闭/擦除外层括号；
-    # 全场景末尾再由 proj_snapshot_close 做最终 LOAD 与槽收口。
-    hash0 = proj_snapshot_load(s, "transport.pattern", 3, "⑩g 中途（保留外层快照）")
-    hash1 = live_hash(s)
-    (s.ok if hash1 == hash0 else s.fail)(f"⑩g 中途 LIVEHASH {hash1:08X} == 入口 {hash0:08X}")
-    if hash1 != hash0:
-        raise InjectError(f"⑩g 中途 LIVEHASH {hash1:08X} != 入口 {hash0:08X}；快照保留在槽 3")
-    # 原⑩g 快照是在 normalize_pattern 之后拍的；中途 LOAD 后恢复同样的测试几何，
-    # 否则入口的非默认 LEN/DIV 会泄漏到⑩h 与播放头用例。最终外层 close 仍恢复真实入口。
-    normalize_pattern(s, "⑩g 中途后恢复测试 LEN/DIV")
-    # 原⑩g 快照还包含工具区入口造的「轨 0 步 2 = C4」；外层入口 LOAD 不带这个测试态，
-    # 用同一 KEY/TAP 路径补回，供⑩h 的 LVL/RAT/SLIDE 用例。最终 close 仍恢复真实入口。
-    ensure_window(s, 0, 16)
-    select_track(s, 0)
-    s.cmd("KEY 0x21 down")
-    s.cmd("KEY 0x21 up")
-    ensure_step_on(s, 0, 2)
-    s.cmd("UI transport")
-
-    # ---------- ⑩h 键盘：←/→ 移工具焦点、↑/↓ 调焦点字段、ENTER 切换 ----------
-    select_track(s, 0)
-    tr_focus_step(s, 0, 2)
-    s.cmd("UI TOOL 0")
-    s.expect(r"UI TOOL field=0 name=lvl", "⑩ UI TOOL 0 → lvl")
-    s.cmd("UI TOOL 8")
-    s.expect(r"UI ERR tool", "⑩ UI TOOL 越界 → UI ERR tool")
-    s.cmd("UI TOOL")
-    s.expect(r"UI TOOL field=0 name=lvl", "⑩ 越界不改焦点（仍 lvl）")
-
-    lvl0 = eng_step(s, 0, 2)["lvl"] & 3
-    s.cmd("KEY 0x3B down")  # ↑ = 焦点字段 +1
-    s.cmd("KEY 0x3B up")
-    got = eng_step(s, 0, 2)
-    want = tr_lvl_step(lvl0, True)
-    (s.ok if (got["lvl"] & 3) == want else s.fail)(
-        f"⑩ 键盘 ↑：lvl {lvl0} -> {got['lvl'] & 3}（期望 {want}）")
-    s.cmd("KEY 0x4B down")  # ↓ = -1
-    s.cmd("KEY 0x4B up")
-    got = eng_step(s, 0, 2)
-    (s.ok if (got["lvl"] & 3) == lvl0 else s.fail)(
-        f"⑩ 键盘 ↓：lvl 回到 {lvl0}（实得 {got['lvl'] & 3}）")
-
-    s.cmd("KEY 0x4C down")  # → = 焦点字段 +1（lvl -> rat）
-    s.cmd("KEY 0x4C up")
-    s.cmd("UI TOOL")
-    s.expect(r"UI TOOL field=1 name=rat", "⑩ 键盘 →：焦点 = rat")
-    rat0 = eng_step(s, 0, 2)["rat"] & 3
-    s.cmd("KEY 0x3B down")
-    s.cmd("KEY 0x3B up")
-    got = eng_step(s, 0, 2)
-    want = (rat0 + 1) & 3  # RAT 是 x1..x4 的循环（x4 再前进回 x1）
-    (s.ok if (got["rat"] & 3) == want else s.fail)(
-        f"⑩ 键盘 ↑：rat {rat0} -> {got['rat'] & 3}（期望 {want}）")
-    s.cmd("KEY 0x4B down")
-    s.cmd("KEY 0x4B up")
-    got = eng_step(s, 0, 2)
-    (s.ok if (got["rat"] & 3) == rat0 else s.fail)(
-        f"⑩ 键盘 ↓：rat 回到 {rat0}（实得 {got['rat'] & 3}）")
-
-    s.cmd("UI TOOL 4")  # slide
-    s.expect(r"UI TOOL field=4 name=slide", "⑩ UI TOOL 4 → slide")
-    slide0 = 1 if (eng_step(s, 0, 2)["flags"] & 0x02) else 0
-    s.cmd("KEY 0x3D down")  # ENTER = 切换
-    s.cmd("KEY 0x3D up")
-    got = eng_step(s, 0, 2)
-    (s.ok if ((got["flags"] & 0x02) != 0) != bool(slide0) else s.fail)(
-        f"⑩ 键盘 ENTER：SLIDE {slide0} -> {(got['flags'] & 0x02) != 0}")
-    s.cmd("KEY 0x3D down")
-    s.cmd("KEY 0x3D up")
-    got = eng_step(s, 0, 2)
-    (s.ok if ((got["flags"] & 0x02) != 0) == bool(slide0) else s.fail)(
-        f"⑩ 键盘 ENTER（再按）：SLIDE 回到 {slide0}")
-
-    s.cmd("UI TOOL 7")
-    s.expect(r"UI TOOL field=7 name=trans", "⑩ UI TOOL 7 → trans")
-    s.cmd("KEY 0x4C down")  # 7 → 0 环绕
-    s.cmd("KEY 0x4C up")
-    s.cmd("UI TOOL")
-    s.expect(r"UI TOOL field=0 name=lvl", "⑩ 键盘 → 在字段环上环绕（trans -> lvl）")
-
-    # ---------- ⑩h2 焦点轨 ≠ 选中轨：屏幕上报的目标 = 引擎实际写入的轨 ----------
-    # 选中轨 0（走带/播放头），焦点轨 2：第二行必须以 `T3 S<abs>` 开头、颜色 = 轨 2
-    # （黄），工具也只写轨 2。轨 2 的步 2 先造一个音（结束清回），保证 LVL 不是 NOT_FOUND。
-    select_track(s, 0)  # 上面的 LOAD 还原带回快照里的选中轨（SAVE 时是鼓轨）
-    s.cmd("SEQ EDIT CLEAR 2 2")
-    s.expect(r"SEQ EDIT CLEAR track=2 step=2 OK", "⑩ 清空轨 2 步 2（焦点轨目标用例）")
-    s.cmd("KEY 0x21 down")  # q = C4（last_note）
-    s.cmd("KEY 0x21 up")
-    toggle_step(s, 2, 2, "⑩ 轨 2 步 2 开音")
-    tr_focus_step(s, 2, 2)  # 焦点轨与选中轨无关（PLAY 页方向键只写焦点）
-    s.cmd("STATE SNAP")
-    s.expect_int(r"focus_track=(\d)", 2, "⑩ 焦点轨 = 2（选中轨仍是 0）")
-    s.expect_int(r"selected_track=(\d)", 0, "⑩ 选中轨仍 = 0")
-    t0_lvl = eng_step(s, 0, 2)["lvl"] & 3
-    t2_lvl = eng_step(s, 2, 2)["lvl"] & 3
-    want = tr_lvl_step(t2_lvl, True)
-    s.cmd("TAP %d %d" % TR_LVL)
-    s.expect(rf"-> TRANSPORT CMD_STEP_EDIT lvl value={want} status=\"LVL: ",
-             "⑩ 焦点轨 TAP LVL（回显带屏幕状态）")
-    got2 = eng_step(s, 2, 2)
-    got0 = eng_step(s, 0, 2)
-    (s.ok if (got2["lvl"] & 3) == want else s.fail)(
-        f"⑩ 引擎写入轨 2：lvl={got2['lvl'] & 3}（期望 {want}）")
-    (s.ok if (got0["lvl"] & 3) == t0_lvl else s.fail)(
-        f"⑩ 选中轨 0 未被写：lvl={got0['lvl'] & 3}（期望 {t0_lvl}）")
-    img = s.capture("transport-focus")
-    # 第二行（工具目标）与第一行同标签：文本颜色 = **焦点轨 2**（黄），不含轨 0 蓝。
-    detail_box = (48, 72 + 320, 760, 72 + 320 + 50)
-    yellow = count_region(img, detail_box, C_YELLOW, 16)
-    blue = count_region(img, detail_box, C_BLUE, 16)
-    (s.ok if yellow >= 100 and blue == 0 else s.fail)(
-        f"⑩ 步摘要文本颜色 = 焦点轨黄 {yellow} / 选中轨蓝 {blue}（期望黄 ≥100、蓝 0）")
-    # 收口：LVL 回原值（键盘 ↓ 作用在同一焦点）→ 清轨 2 步 2 → 焦点回轨 0 步 2
-    s.cmd("KEY 0x4B down")
-    s.cmd("KEY 0x4B up")
-    got2 = eng_step(s, 2, 2)
-    (s.ok if (got2["lvl"] & 3) == t2_lvl else s.fail)(
-        f"⑩ 焦点轨 2 lvl 回到 {t2_lvl}（实得 {got2['lvl'] & 3}）")
-    s.cmd("SEQ EDIT CLEAR 2 2")
-    s.expect(r"SEQ EDIT CLEAR track=2 step=2 OK", "⑩ 清回轨 2 步 2")
-    tr_focus_step(s, 0, 2)
-
-    # ---------- ⑩i 截屏：REC ARMED + FILL 保持 + 状态行的视觉证据 ----------
-    s.cmd("STATE SNAP")
-    if not re.search(r"\brec=armed\b", s.last):
-        s.cmd("TAP %d %d" % TR_REC)
-        s.expect(r"-> TRANSPORT CMD_REC_TOGGLE value=0", "⑩ 截屏前提：REC → ARMED")
+        # ---------- ②b LOCAL 混音卡 ----------
+        select_track(s, 0)
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "②b UI live（选轨 0 后回页）")
+        p46, p48, p45 = live_param(s, 46), live_param(s, 48), live_param(s, 45)
+        p33 = live_param(s, 33)
+        ui_down(s, *live_mix_xy(0, 0), label="②b 按住 STU（T1）")
         s.cmd("STATE SNAP")
-        s.expect(r"\brec=armed\b", "⑩ 截屏前提：REC 已 ARMED")
-    s.cmd("SEQ REC")
-    if s.snap_int(r"fill_held=(\d)") == 0:
-        s.cmd("TAP %d %d" % TR_FILL)
-        s.expect(r"-> TRANSPORT CMD_FILL_CONTROL hold value=1", "⑩ 截屏前提：FILL 保持")
+        (s.ok if (live_param(s, 46), live_param(s, 48), live_param(s, 45)) == (16, 127, 2) else s.fail)(
+            f"②b STU 按下：46/48/45 = {live_param(s, 46)}/{live_param(s, 48)}/{live_param(s, 45)}（期望 16/127/2）")
+        ui_up(s, "②b 松开 STU")
+        (s.ok if (live_param(s, 46), live_param(s, 48), live_param(s, 45)) == (p46, p48, p45) else s.fail)(
+            f"②b STU 松开还原 46/48/45 = {p46}/{p48}/{p45}")
+        ui_down(s, *live_mix_xy(0, 1), label="②b 按住 DST（T1）")
+        got33 = live_param(s, 33)
+        (s.ok if got33 > p33 else s.fail)(f"②b DST 按下：33 {p33} → {got33}（推满）")
+        ui_up(s, "②b 松开 DST")
+        (s.ok if live_param(s, 33) == p33 else s.fail)(f"②b DST 松开还原 33 = {p33}")
+
+        g26, g32 = param_global(s, 26), param_global(s, 32)
+        ui_down(s, *live_mix_xy(3, 3), label="②b 按住 T4 REV（全局 26）")
+        (s.ok if param_global(s, 26) > g26 else s.fail)(
+            f"②b 鼓轨 REV 按下：G26 {g26} → {param_global(s, 26)}")
+        ui_up(s, "②b 松开 T4 REV")
+        (s.ok if param_global(s, 26) == g26 else s.fail)(f"②b 鼓轨 REV 松开还原 G26 = {g26}")
+        ui_down(s, *live_mix_xy(3, 4), label="②b 按住 T4 DLY（全局 32）")
+        (s.ok if param_global(s, 32) > g32 else s.fail)(
+            f"②b 鼓轨 DLY 按下：G32 {g32} → {param_global(s, 32)}")
+        ui_up(s, "②b 松开 T4 DLY")
+        (s.ok if param_global(s, 32) == g32 else s.fail)(f"②b 鼓轨 DLY 松开还原 G32 = {g32}")
+
+        def eng_flag(k: int, what: str) -> int:
+            s.cmd("ENG SNAP")
+            m2 = re.search(rf"ENG SNAP trk k={k} \S+ \S+ .*? {what}=(\d)", s.last)
+            return int(m2.group(1)) if m2 else -1
+
+        m_mute, s_solo = eng_flag(0, "mute"), eng_flag(0, "solo")
+        s.cmd("TAP %d %d" % live_mix_xy(0, 5))
+        s.expect(r"-> LIVE mute track=1 value=1", "②b TAP MUTE（轨 1）")
+        (s.ok if eng_flag(0, "mute") == 1 - m_mute else s.fail)(f"②b ENG SNAP mute={eng_flag(0, 'mute')}")
+        s.cmd("TAP %d %d" % live_mix_xy(0, 5))
+        s.expect(r"-> LIVE mute track=1 value=0", "②b TAP MUTE（还原）")
+        s.cmd("TAP %d %d" % live_mix_xy(0, 6))
+        s.expect(rf"-> LIVE solo track=1 value={1 - s_solo}", "②b TAP SOLO（轨 1）")
+        (s.ok if eng_flag(0, "solo") == 1 - s_solo else s.fail)(f"②b ENG SNAP solo={eng_flag(0, 'solo')}")
+        s.cmd("TAP %d %d" % live_mix_xy(0, 6))
+        s.expect(rf"-> LIVE solo track=1 value={s_solo}", "②b TAP SOLO（还原）")
+
         s.cmd("SEQ REC")
-        s.expect_int(r"fill_held=(\d)", 1, "⑩ 截屏前提：FILL 保持已建立")
-    img = s.capture("transport-tools")
-    # 探针取 chip 的**内缘**（左上/左下 14px）：避开 16pt 文本行与 12px 圆角。
-    rec_bg = (TR_REC[0] - TR_REC_W // 2 + 14, TR_REC[1] - TR_REC_H // 2 + 14)
-    fill_bg = (TR_FILL[0] - TR_FILL_W // 2 + 14, TR_FILL[1] - TR_FILL_H // 2 + 14)
-    lvl_bg = (TR_LVL[0] - TR_STEP_W // 2 + 14, TR_LVL[1] + TR_STEP_H // 2 - 14)
-    clear_bg = (TR_CLEAR[0] - 432 // 2 + 14, TR_CLEAR[1] + TR_PAT_H // 2 - 14)
-    s.probe(img, "REC chip 底（ARMED = UI_ACCENT）", *rec_bg, C_YELLOW)
-    s.probe(img, "FILL chip 底（held = UI_ACCENT）", *fill_bg, C_YELLOW)
-    s.probe(img, "聚焦步字段 chip 底（UI_PANEL_HI）", *lvl_bg, C_PANEL_HI)
-    s.probe(img, "pattern chip 底（UI_PANEL_HI）", *clear_bg, C_PANEL_HI)
-    s.probe_region(img, "状态行文本（STOPPED + 动作结果）",
-                   (48, 72 + 264, 808, 72 + 264 + 40), C_TEXT, 16, 30)
+        held0, arm0 = s.snap_int(r"fill_held=(\d)"), s.snap_int(r"fill_arm=(\d)")
+        ui_down(s, *live_mix_xy(4, 0), label="②b 按住 FILL")
+        s.cmd("SEQ REC")
+        (s.ok if s.snap_int(r"fill_held=(\d)") == 1 - held0 else s.fail)(
+            f"②b FILL 按住：fill_held={s.snap_int(r'fill_held=(\d)')}（基线 {held0}）")
+        ui_up(s, "②b 松开 FILL")
+        s.cmd("SEQ REC")
+        s.expect_int(r"fill_held=(\d)", held0, "②b FILL 松开回基线")
+        s.cmd("TAP %d %d" % live_mix_xy(4, 1))
+        s.expect(r"-> LIVE fill_next pulse", "②b TAP FILL NEXT")
+        s.cmd("SEQ REC")
+        s.expect_int(r"fill_arm=(\d)", 1 - arm0, "②b FILL NEXT 翻转 fill_arm")
+        s.cmd("TAP %d %d" % live_mix_xy(4, 1))
+        s.expect(r"-> LIVE fill_next pulse", "②b TAP FILL NEXT（还原）")
+        ui_down(s, *live_mix_xy(4, 2), label="②b 按住 THROW REV")
+        (s.ok if eng_live(s)["throws"] & 1 else s.fail)(
+            f"②b THROW REV 按住：ENG LIVE throws=0x{eng_live(s)['throws']:02X}")
+        ui_up(s, "②b 松开 THROW REV")
+        (s.ok if eng_live(s)["throws"] == 0 else s.fail)("②b THROW REV 松开：throws=0")
+        ui_down(s, *live_mix_xy(4, 3), label="②b 按住 THROW ECHO")
+        (s.ok if eng_live(s)["throws"] & 2 else s.fail)(
+            f"②b THROW ECHO 按住：ENG LIVE throws=0x{eng_live(s)['throws']:02X}")
+        ui_up(s, "②b 松开 THROW ECHO")
+        (s.ok if eng_live(s)["throws"] == 0 else s.fail)("②b THROW ECHO 松开：throws=0")
 
-    mem = param_mem(s)
-    state, est, delta = mem["pages"].get(3, ("?", 0, 0))
-    (s.ok if state == "built" and 0 < delta <= est else s.fail)(
-        f"⑩ UI MEM TRANSPORT state={state} delta={delta} est={est}（0 < delta ≤ est）")
-    seq_est = mem["groups"]["SEQ"]["sum_est"]
-    (s.ok if seq_est == est + SEQ_PAGE_EST + LIVE_PAGE_EST else s.fail)(
-        f"⑩ UI MEM GROUP SEQ sum_est={seq_est}（期望 TRANSPORT {est} + SEQ {SEQ_PAGE_EST:,} + "
-        f"LIVE {LIVE_PAGE_EST:,}）")
-    pair = UI_BASE_BYTES + seq_est + 12800 + 4096
-    s.ser.note(f"⑩ TRANSPORT 预算：est={est} delta={delta}（余量 "
-               f"{(est - delta) * 100.0 / max(delta, 1):.1f}%）；SEQ Σest={seq_est} ⇒ "
-               f"SEQ→PRESETS 有序对 = {UI_BASE_BYTES} + {seq_est} + 12800 + 4096 = {pair}B"
-               f"（纸面账；旧 STEP 页退役后回到池内——门禁仍是下面的实测池剩余）")
+        # ---------- ③ LOCAL 27 垫 + 四组色相 + 按下实色 ----------
+        img = s.capture("live-default")
+        for gi, (name, rgb, _grid, pads) in enumerate(LIVE_FX):
+            xy = live_pad_xy(gi, pads[0][1], pads[0][2])
+            px = img.getpixel(xy)
+            dom = max(range(3), key=lambda i: px[i])
+            want_dom = max(range(3), key=lambda i: rgb[i])
+            (s.ok if dom == want_dom and px[dom] - min(px) >= 8 else s.fail)(
+                f"③ {name} 组垫底色 {px}（主色道 {dom}，期望 {want_dom}：{name}）")
+        s.probe_region(img, "③ CPU 位 LOCAL 显示 N/A（文字像素）", LIVE_CPU_BOX, C_TEXT_DIM, 16, 8)
+        ui_down(s, *live_pad_xy(0, 0, 0), label="③ 按住 LOOP 4（实色探针）")
+        img2 = s.capture("live-pressed")
+        px = img2.getpixel(live_pad_xy(0, 0, 0))
+        (s.ok if max(abs(a - b) for a, b in zip(px, C_GREEN)) <= 40 else s.fail)(
+            f"③ 按住态实色：LOOP 4 垫 {px}（期望 ≈ 绿 {C_GREEN}）")
+        ui_up(s, "③ 松开 LOOP 4")
 
-    # ---------- ⑩j 跨组过渡峰值：SEQ 全建（SEQ+TRANSPORT）→ 首建 PRESETS ------------
-    # ADR-005 §5 的最坏有序对 `SEQ Σ est + 12,800`（5D-1b 旧 STEP 页退役后账面 SEQ Σ 10,752，
-    # 回到池内）此前只有账面值，没有实测。这里把 SEQ 组当前页 + SEQUENCER 两页建满（LIVE 不在
-    # 该序列里；本段在 TRANSPORT 页上执行 `UI seq`，同组只加建 SEQUENCER），再从 SEQ 直接切 PRESETS（跨组：
-    # 目标页构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
-    s.cmd("UI seq")
-    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 已建 TRANSPORT + SEQUENCER 两页）")
-    mem = param_mem(s)
-    seq = mem["groups"]["SEQ"]
-    (s.ok if seq["built"] == 2 and seq["sum_est"] == SEQ_SUM_EST else s.fail)(
-        f"⑩ 过渡前 GROUP SEQ built={seq['built']} sum_est={seq['sum_est']}（期望 2 / {SEQ_SUM_EST:,}）")
-    s.cmd("UI presets", timeout=5.0)
-    s.expect(r"UI page=presets \(10\)", "⑩ UI presets（SEQ 全建时首建 PRESETS）")
-    m = re.search(r"页面构建 page=PRESETS\(10\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
-    if m is None:
-        s.fail("⑩ 过渡构建日志缺少 PRESETS 行（池剩余不可测）")
-    else:
-        delta, est, free_after = (int(g) for g in m.groups())
-        (s.ok if free_after >= 4096 else s.fail)(
-            f"⑩ 过渡峰值 pool_free={free_after}B（≥4,096；PRESETS delta={delta} 预算={est}）")
-        s.ser.note(f"⑩ SEQ→PRESETS 过渡实测：PRESETS delta={delta}B、构建后 pool_free={free_after}B"
-                   f"（ADR-005 账面：base {UI_BASE_BYTES} + {SEQ_SUM_EST:,} + 12,800 + 4,096 = "
-                   f"{UI_BASE_BYTES + SEQ_SUM_EST + 12800 + 4096}B）")
-    mem = param_mem(s)
-    (s.ok if mem["groups"]["SEQ"]["built"] == 0 and mem["groups"]["FILE"]["built"] == 1 else s.fail)(
-        f"⑩ 过渡后组作用域：SEQ built={mem['groups']['SEQ']['built']}、"
-        f"FILE built={mem['groups']['FILE']['built']}（期望 0 / 1）")
-    # 同组两页都建出来（PROJECTS）+ 手指导航往返，最后回 SEQ（调用方继续走带用例）
-    s.cmd("UI TAB FILE")
-    s.expect(r"UI TAB FILE page=", "⑩ UI TAB FILE")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=projects \(9\)", "⑩ UI SUB 0 → PROJECTS")
-    s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=presets \(10\)", "⑩ UI SUB 1 → PRESETS")
-    mem = param_mem(s)
-    (s.ok if mem["groups"]["FILE"]["built"] == 2 else s.fail)(
-        f"⑩ FILE 两页已建（built={mem['groups']['FILE']['built']}）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ 回 SEQ（重建 TRANSPORT）")
+        for gi, (name, _rgb, _grid, pads) in enumerate(LIVE_FX):
+            for fx, col, row in pads:
+                x, y = live_pad_xy(gi, col, row)
+                s.cmd(f"TAP {x} {y}")
+                s.expect(rf'-> LIVE pad fx={fx} label="{re.escape(LIVE_FX_LABELS[fx])}" pulse',
+                         f"③ TAP 垫 {fx} {LIVE_FX_LABELS[fx]}")
+                ui_down(s, x, y, label=f"③ 按住垫 {fx}")
+                (s.ok if eng_live(s)["punch"] == fx + 1 else s.fail)(
+                    f"③ 垫 {fx} 按住：ENG LIVE punch={eng_live(s)['punch']}（期望 {fx + 1}）")
+                ui_up(s, f"③ 松开垫 {fx}")
+                (s.ok if eng_live(s)["punch"] == 0 else s.fail)(
+                    f"③ 垫 {fx} 松开：ENG LIVE punch={eng_live(s)['punch']}（期望 0）")
 
-    # 收口：REC OFF + FILL 释放 + 默认焦点；走带仍停止（调用方再断言一次）
-    s.cmd("STATE SNAP")
-    if re.search(r"\brec=armed\b", s.last):
-        s.cmd("TAP %d %d" % TR_REC)
-        s.expect(r"-> TRANSPORT CMD_REC_TOGGLE value=0", "⑩ 收口：REC OFF")
-    s.cmd("SEQ REC")
-    if s.snap_int(r"fill_held=(\d)") == 1:
-        s.cmd("TAP %d %d" % TR_FILL)
-        s.expect(r"-> TRANSPORT CMD_FILL_CONTROL hold value=0", "⑩ 收口：FILL 释放")
-    s.cmd("UI TOOL 0")
-    s.expect(r"UI TOOL field=0 name=lvl", "⑩ 收口：工具焦点 = lvl")
-    s.cmd("STATE SNAP")
-    s.expect(r"\brec=off\b", "⑩ 收口：rec=off")
-    s.expect_int(r"playing=(\d)", 0, "⑩ 收口：playing=0")
+        # ---------- ④ 释放路径 ----------
+        ui_down(s, *live_pad_xy(2, 0, 0), label="④ 按住 FILTER LOW 后离页")
+        s.cmd("KEY 0x20 down")
+        s.cmd("KEY 0x20 up")
+        time.sleep(UI_TICK_S * 3)
+        s.cmd("UI")
+        s.expect(r"UI page=song \(11\)", "④ tab 离页 ⇒ 下一页（LIVE → SONG）")
+        (s.ok if eng_live(s)["punch"] == 0 else s.fail)(
+            f"④ 离页释放：ENG LIVE punch={eng_live(s)['punch']}（期望 0）")
+        ui_up(s, "④ 清理注入指针")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "④ 回 LIVE")
+
+        p46 = live_param(s, 46)
+        ui_down(s, *live_mix_xy(0, 0), label="④ 按住 STU 后切模式")
+        (s.ok if live_param(s, 46) == 16 else s.fail)(f"④ STU 按住：本地 46={live_param(s, 46)}（期望 16）")
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "④ STU 按住时切 COMPANION")
+        (s.ok if live_param(s, 46) == p46 else s.fail)(
+            f"④ 切模式时在旧执行端还原：本地 46={live_param(s, 46)}（期望 {p46}）")
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "④ 回 LOCAL")
+        ui_up(s, "④ 清理注入指针")
+
+        # ---------- ⑤ COMPANION 工具条 / 混音卡 ----------
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑤ SYNC MODE companion")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "⑤ UI live（COMPANION）")
+        lv = live_live(s)
+        s.ok(f"⑤ 入口 SYNC LIVE playing={lv['playing']} bpm={lv['bpm']} master="
+             f"{'knob' if lv['master_knob'] else 'page(%d)' % lv['master']} cpu={lv['cpu']}")
+        (s.ok if 0 <= lv["cpu"] <= 100 else s.fail)(f"⑤ CPU 设备百分比 cpu={lv['cpu']}（0..100）")
+        s.cmd("TAP %d %d" % LIVE_PLAY)
+        s.expect(r"-> LIVE play value=1", "⑤ TAP PLAY（COMPANION）")
+        live_wait_live(s, lambda d: d["playing"] == 1, 2.0, "⑤ COMPANION")
+        (s.ok if live_live(s)["playing"] == 1 else s.fail)("⑤ SYNC LIVE playing=1")
+
+        cb0 = live_live(s)["bpm"]
+        tap_v = cb0
+        for _ in range(5):
+            time.sleep(0.40)
+            s.cmd("TAP %d %d" % LIVE_BPM_XY)
+            m = re.search(r"-> LIVE bpm value=(\d+)", s.last)
+            (s.ok if m else s.fail)(f"⑤ TAP BPM（COMPANION）→ {m.group(0) if m else '无回显'}")
+            if m is None:
+                break
+            tap_v = int(m.group(1))
+            if tap_v != cb0:
+                break
+        got = sync_wait(lambda: live_live(s)["bpm"], lambda v: v == tap_v, 2.0)
+        (s.ok if got == tap_v else s.fail)(f"⑤ SYNC LIVE bpm {cb0} → {got}（期望 {tap_v}）")
+        s.cmd(f"PARAM GLOBAL 0 {cb0}")
+        s.expect(rf"PARAM GLOBAL id=0 value={cb0} applied={cb0} ", "⑤ 还原 BPM")
+
+        s.cmd("TAP %d %d" % LIVE_MST_XY)
+        s.expect(r"-> LIVE mst knob", "⑤ TAP MST 标签（COMPANION）")
+        s.cmd("TAP %d %d" % LIVE_SLIDER_XY)
+        s.expect(r"-> LIVE master value=63", "⑤ TAP 滑条（COMPANION）")
+        got = sync_wait(lambda: live_live(s)["master"], lambda v: v == 64, 2.0)
+        (s.ok if got == 64 else s.fail)(f"⑤ SYNC LIVE master=page({got})（期望 page(64)）")
+        s.cmd("SEQ APPLY MASTER 127")
+        s.expect(r"SEQ APPLY MASTER applied=1 ", "⑤ 还原 master（交还旋钮）")
+
+        lv = live_live(s)
+        for row, name, key in ((5, "MUTE", "mutes"), (6, "SOLO", "solos")):
+            bit = 1 << 0
+            before = (lv[key] & bit) != 0
+            s.cmd("TAP %d %d" % live_mix_xy(0, row))
+            s.expect(rf"-> LIVE {name.lower()} track=1 value={0 if before else 1}", f"⑤ TAP {name}")
+            got = sync_wait(lambda: (live_live()[key] & bit) != 0, lambda v: v != before, 2.0)
+            (s.ok if got != before else s.fail)(f"⑤ SYNC LIVE {key} bit0 翻转（{before} → {got}）")
+            s.cmd("TAP %d %d" % live_mix_xy(0, row))
+            sync_wait(lambda: (live_live()[key] & bit) != 0, lambda v: v == before, 2.0)
+
+        ui_down(s, *live_mix_xy(4, 0), label="⑤ 按住 FILL（COMPANION）")
+        got = sync_wait(lambda: live_live()["flags"] & 0x10, lambda v: v != 0, 2.0)
+        (s.ok if got else s.fail)(f"⑤ SYNC LIVE flags FILL_NOW=0x{live_live()['flags']:02X}")
+        ui_up(s, "⑤ 松开 FILL")
+        sync_wait(lambda: live_live()["flags"] & 0x10, lambda v: v == 0, 2.0)
+        ui_down(s, *live_mix_xy(4, 2), label="⑤ 按住 THROW REV（COMPANION）")
+        got = sync_wait(lambda: live_live()["throws"] & 1, lambda v: v != 0, 2.0)
+        (s.ok if got else s.fail)(f"⑤ SYNC LIVE throws=0x{live_live()['throws']:02X}（REV 位）")
+        ui_up(s, "⑤ 松开 THROW REV")
+        sync_wait(lambda: live_live()["throws"], lambda v: v == 0, 2.0)
+        (s.ok if live_live()["throws"] == 0 else s.fail)("⑤ THROW 松开：throws=0")
+
+        # 27 垫：按住 ⇒ punch = 效果 + 1；松开 ⇒ -1（播放中 8Hz 轮询）
+        for gi, (name, _rgb, _grid, pads) in enumerate(LIVE_FX):
+            for fx, col, row in pads:
+                x, y = live_pad_xy(gi, col, row)
+                ui_down(s, x, y, label=f"⑤ 按住垫 {fx}")
+                got = sync_wait(lambda: live_live()["punch"], lambda v: v == fx + 1, 2.0)
+                (s.ok if got == fx + 1 else s.fail)(
+                    f"⑤ COMPANION 垫 {fx} 按住：SYNC LIVE punch={got}（期望 {fx + 1}）")
+                ui_up(s, f"⑤ 松开垫 {fx}")
+                got = sync_wait(lambda: live_live()["punch"], lambda v: v == -1, 2.0)
+                (s.ok if got == -1 else s.fail)(f"⑤ COMPANION 垫 {fx} 松开：punch={got}（期望 -1）")
+
+        ui_down(s, *live_pad_xy(2, 1, 0), label="⑤ 按住 FILTER HIGH 后离页")
+        s.cmd("KEY 0x20 down")
+        s.cmd("KEY 0x20 up")
+        time.sleep(UI_TICK_S * 3)
+        s.cmd("UI")
+        got = sync_wait(lambda: live_live()["punch"], lambda v: v == -1, 2.0)
+        (s.ok if got == -1 else s.fail)(f"⑤ COMPANION 离页释放：SYNC LIVE punch={got}（期望 -1）")
+        ui_up(s, "⑤ 清理注入指针")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "⑤ 回 LIVE")
+
+        # ---------- ⑥ COMPANION 原始 MIDI 录音 ----------
+        s.cmd("SEQ APPLY STOP")
+        s.expect(r"SEQ APPLY STOP applied=1 ", "⑥ 停走带")
+        sync_wait_queue(s)
+        rec_ok = not unwritable and not extras[0] and not extras[1] and not extras[2]
+        if not rec_ok:
+            s.warn(f"⑥ 原始 MIDI 录音 SKIP：FM-1 T0 写前捕获不可保真还原"
+                   f"（不可写标志 {unwritable or '无'}；micro/fill/锁有值={extras}）——fail-closed 不写 T0")
+        else:
+            st["fm1"] = True
+            s.cmd("SEQ APPLY PATTERN 0 3 0")
+            s.expect(r"SEQ APPLY PATTERN applied=1 ", "⑥ 经执行端清 FM-1 T0（写前已捕获）")
+            sync_wait_queue(s, 30.0)
+            s.cmd("SEQ APPLY PLAY")
+            s.expect(r"SEQ APPLY PLAY applied=1 ", "⑥ 起播")
+            live_wait_live(s, lambda d: d["playing"] == 1, 2.0, "⑥ 播放")
+            s.cmd("SEQ APPLY RECTOGGLE")
+            s.expect(r"SEQ APPLY RECTOGGLE applied=1 ", "⑥ REC（LIVE op 4）")
+            time.sleep(0.5)
+            for code, pos in ((0x21, 60), (0x21, 60), (0x23, 64)):
+                s.cmd(f"KEY 0x{code:02X} down")
+                s.cmd(f"KEY 0x{code:02X} up")
+                time.sleep(0.45)
+            s.cmd("SEQ APPLY STOP")
+            s.expect(r"SEQ APPLY STOP applied=1 ", "⑥ STOP")
+            sync_wait_queue(s, 30.0)
+            time.sleep(0.5)
+            d = fm1_stepdump(s, 0)
+            hits = [(x["idx"] + 1, [n for n in x["note"] if n])
+                    for x in d["steps"] if x["n"]]
+            s.ok(f"⑥ 录音后 FM-1 T0 非空步：{hits[:8]}（共 {len(hits)}）")
+            (s.ok if any(60 in notes for _i, notes in hits) else s.fail)(
+                "⑥ 原始 MIDI 录音：FM-1 T0 出现 C4（60）")
+            (s.ok if any(64 in notes for _i, notes in hits) else s.fail)(
+                "⑥ 原始 MIDI 录音：FM-1 T0 出现 E4（64）")
+            s.cmd("SEQ APPLY RECTOGGLE")
+            s.expect(r"SEQ APPLY RECTOGGLE applied=1 ", "⑥ 关 REC")
+
+        # 操作员在环的其余部分不做：本场景不再写 FM-1
+    finally:
+        try:
+            restore()
+        except InjectError as e:
+            s.ser.note(f"live finally：收口未完成：{e}")
+            raise
 
 
 # ---------------------------------------------------------------- MIXER（5B-2）---
@@ -1976,8 +1757,8 @@ def run_mixer(s: Session) -> None:
         (s.ok if got == 64 else s.fail)(f"⑦ 鼓轨 ↓ ⇒ G_DRLVL 回 {got}（期望 64）")
 
         # ---------- ⑧ 池：SEQ → MIXER 过渡峰值；SEQ ↔ MIXER 往返（热身 2 组） ----------
-        s.cmd("UI transport")
-        s.expect(r"UI page=transport \(3\)", "⑧ UI transport（SEQ 组全建）")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "⑧ UI live（SEQ 组全建）")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑧ UI seq（SEQ 组三页全建）")
         s.cmd("UI mixer")
@@ -1987,7 +1768,7 @@ def run_mixer(s: Session) -> None:
             raise InjectError(f"SEQ → MIXER 的构建日志缺失：{s.last.strip()[-200:]!r}")
         inc, budget, free, ms = (int(v) for v in m.groups())
         (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-            f"⑧ 有序对 SEQ（SEQ+TRANSPORT 全建）→ MIXER：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+            f"⑧ 有序对 SEQ（SEQ+LIVE 全建）→ MIXER：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
         (s.ok if 0 < inc <= budget == MIXER_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"⑧ MIXER 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms"
             f"（期望 0 < 增量 ≤ {MIXER_EST:,}、≤{NAV_BUILD_BUDGET_MS}ms）")
@@ -2315,7 +2096,7 @@ def run_nav(s: Session) -> None:
        1s（≈33 个 30ms 拍）仍停在原页（撤销待切页，无回跳）；
     ④ 同一 30ms 拍内 3 组 KEY tab 按下/释放：1s 后只前进一页（ADR-006「一拍
        一页」），再 1s 无第二次前进；`TAB` 顺序 = 组顺序扁平轮转
-       PLAY→MIXER→SOUND→…（全序列见 ⑦）；
+       MIXER→SOUND→…（全序列见 ⑦）；
     ⑤ 组作用域生命周期：MIX→SEQ 后 MIX 组 built=0（含原当前页 TOOLS），同组切换只改
        显隐（SEQUENCER 不重建），build_ms 0 < x ≤100ms（ADR-005 §3/§5）；
     ⑥ 手指导航（`UI TAB`/`UI SUB` 与物理组签/子签同一动作函数，R32）：点组进上次
@@ -2324,15 +2105,15 @@ def run_nav(s: Session) -> None:
        5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
        两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
        离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
-    ⑦ `TAB` 全 14 页轮转（5D-1b：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→
-       TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY），异步切页用 STATE SNAP 轮询等
-       落地、回卷到 PLAY；
-    ⑧ 跨组往返不泄漏（R34）：PLAY↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
+    ⑦ `TAB` 全 13 页轮转（从 SEQUENCER 起：SEQ→LIVE→SONG→PROJECTS→PRESETS→SYSTEM→
+       DEVICE→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ），异步切页用 STATE SNAP 轮询等
+       落地、回卷到 SEQ；
+    ⑧ 跨组往返不泄漏（R34）：SEQ↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
        且无逐次递增（每页 `styles_init` 只跑一次）；
-    ⑨ 九组签逐组像素（P4-F Task 7 定稿）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
+    ⑨ 八组签逐组像素（P4-F Task 7 定稿）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
        内缘）、其余未选中、子签数 = 成员数、只有本组已建；
     ⑩ 有序对全矩阵（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志 `池剩余 ≥ 4,096`
-       （9×8 组对、逐目标页；含 EDIT→SEQ / MIX→SEQ / SEQ→MIX / MIX→FILE），
+       （8×7 组对、逐目标页；含 EDIT→SEQ / MIX→SEQ / SEQ→MIX / MIX→FILE），
        收尾断言 `lvgl_stack_free ≥ 2,048`。
     """
     if [n for members in NAV_GROUP_PAGES.values() for n in members] != [n for _, n in NAV_ORDER]:
@@ -2348,7 +2129,7 @@ def run_nav(s: Session) -> None:
     # 组签矩形内部（PLAY 组签中心）。后者钉住「页签矩形被接进 TAP 路由」的回归——
     # 两行页签的切换走 LVGL 回调/`UI`/`KEY tab`，TAP 只派发页面区控件（y≥72）。
     gap_xy = tab_gap_xy(0)
-    tab_xy = group_tab_xy(0)  # PLAY 组签中心
+    tab_xy = group_tab_xy(0)  # MIXER 组签中心（首组）
     s.ser.note(f"用例①：TAP 组签缝 {gap_xy[0]},{gap_xy[1]} 与组签矩形内 "
                f"{tab_xy[0]},{tab_xy[1]}（均须 miss）")
     st1 = nav_state_fields(s)
@@ -2363,30 +2144,29 @@ def run_nav(s: Session) -> None:
     s.probe(img_step, "① 组签缝底（页签条 UI_PANEL）", *gap_xy, C_PANEL, 10)
     s.probe(img_step, "① 子签选中（SEQ）", *C_TAB_SEQ_PAGE, C_YELLOW)
     s.probe(img_step, "① 组签选中（SEQ）", *C_TAB_SEQ, C_YELLOW)
-    s.probe(img_step, "① 组签未选中（PLAY）", *C_TAB_PLAY, C_PANEL_HI, 10)
-    # 104px 组签（P4-F Task 4：9×104+8×8=1,000，右端 1,016）：选中签的左右内缘都是
-    # 强调色（签宽确实 104，不是旧的 122）、签间 8px 缝与第 9 张（SYS）右缘之外是
-    # 页签条底色、新组签 MIX 存在且未选中。
+    s.probe(img_step, "① 组签未选中（MIXER）", *C_TAB_MIXER, C_PANEL_HI, 10)
+    # 104px 组签（8×104+7×8=888，右端 904）：选中签的左右内缘都是强调色（签宽确实 104，
+    # 不是旧的 122）、签间 8px 缝与最后一张（SYS）右缘之外是页签条底色、MIX 组签未选中。
     g5 = UI_TAB_X0 + 5 * (UI_GROUP_W + UI_TAB_GAP)
-    g8 = UI_TAB_X0 + 8 * (UI_GROUP_W + UI_TAB_GAP)
+    g7 = UI_TAB_X0 + 7 * (UI_GROUP_W + UI_TAB_GAP)
     s.probe(img_step, "① 组签选中（SEQ）左内缘", g5 + 20, UI_GROUP_Y + 4, C_YELLOW)
     s.probe(img_step, "① 组签选中（SEQ）右内缘（104px）", g5 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
             C_YELLOW)
     s.probe(img_step, "① 组签缝（SEQ|SONG 8px）", g5 + UI_GROUP_W + 4, UI_GROUP_Y + 12, C_PANEL, 10)
-    s.probe(img_step, "① 第 9 张组签（SYS）填充", *C_TAB_SYS, C_PANEL_HI, 10)
-    s.probe(img_step, "① SYS 右内缘（右端 1,016）", g8 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
+    s.probe(img_step, "① 第 8 张组签（SYS）填充", *C_TAB_SYS, C_PANEL_HI, 10)
+    s.probe(img_step, "① SYS 右内缘（右端 904）", g7 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
             C_PANEL_HI, 10)
-    s.probe(img_step, "① 组签行右端之外是页签条底色", g8 + UI_GROUP_W + 4, UI_GROUP_Y + 12,
+    s.probe(img_step, "① 组签行右端之外是页签条底色", g7 + UI_GROUP_W + 4, UI_GROUP_Y + 12,
             C_PANEL, 10)
     s.probe(img_step, "① MIX 组签（未选中）", *C_TAB_MIX, C_PANEL_HI, 10)
 
     # ---------- ③ 同一拍：KEY tab + KEY PANIC ----------
     premise = False
     for attempt in range(1, NAV_ATTEMPTS + 1):
-        s.cmd_fast("UI play")
-        s.expect(r"UI page=play \(0\)", f"③ 起点 PLAY（对齐 {attempt}/{NAV_ATTEMPTS}）")
-        anchor = nav_anchor(s, 0)
-        s.expect(r"UI page=mixer \(1\)", f"③ 锚点单按 tab 前进一页（对齐 {attempt}）")
+        s.cmd_fast("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", f"③ 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
+        anchor = nav_anchor(s, 1)
+        s.expect(r"UI page=sound \(6\)", f"③ 锚点单按 tab 前进一页（对齐 {attempt}）")
         span = s.cmd_batch(["KEY 0x20 down", "KEY PANIC", "UI"])
         t_end = time.monotonic()
         mid = nav_last_page(s)
@@ -2412,17 +2192,17 @@ def run_nav(s: Session) -> None:
         s.expect(r"UI page=mixer \(1\)", "③ 再 6 拍后仍 MIXER")
         img = s.capture("nav-04-panic-final")
         s.probe(img, "③ 页签选中（MIXER）", *C_TAB_MIXER, C_YELLOW)
-        s.probe(img, "③ PLAY 页签未选中", *C_TAB_PLAY, C_PANEL_HI, 10)
+        s.probe(img, "③ EDIT 页签未选中", *C_TAB_EDIT, C_PANEL_HI, 10)
     else:
         s.fail(f"③ {NAV_ATTEMPTS} 次对齐都未能把 tab/PANIC 压进同一拍（测试前提不成立）")
 
     # ---------- ④ 同一拍内 3 次 KEY tab：只前进一页 ----------
     premise = False
     for attempt in range(1, NAV_ATTEMPTS + 1):
-        s.cmd_fast("UI play")
-        s.expect(r"UI page=play \(0\)", f"④ 起点 PLAY（对齐 {attempt}/{NAV_ATTEMPTS}）")
-        anchor = nav_anchor(s, 0)
-        s.expect(r"UI page=mixer \(1\)", f"④ 锚点单按 tab 前进一页（对齐 {attempt}）")
+        s.cmd_fast("UI mixer")
+        s.expect(r"UI page=mixer \(1\)", f"④ 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
+        anchor = nav_anchor(s, 1)
+        s.expect(r"UI page=sound \(6\)", f"④ 锚点单按 tab 前进一页（对齐 {attempt}）")
         # down/up 配对：若输入层将来对「重复按下沿」去抖，连续 3 个 down 会被合并成
         # 1 次请求而假通过；3 组真实按下/释放仍须只前进一页。
         span = s.cmd_batch(["KEY 0x20 down", "KEY 0x20 up"] * 3 + ["UI"])
@@ -2451,13 +2231,13 @@ def run_nav(s: Session) -> None:
         img = s.capture("nav-05-tab3-final")
         s.probe(img, "④ 组签选中（EDIT，单页组）", *C_TAB_EDIT, C_YELLOW)
         s.probe(img, "④ 子签槽 0 为空（EDIT 单页组的子行留空）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
-        s.probe(img, "④ 组签未选中（PLAY）", *C_TAB_PLAY, C_PANEL_HI, 10)
+        s.probe(img, "④ 组签未选中（MIXER）", *C_TAB_MIXER, C_PANEL_HI, 10)
     else:
         s.fail(f"④ {NAV_ATTEMPTS} 次对齐都未能把 3 次 tab 压进同一拍（测试前提不成立）")
 
     # ---------- ⑤ 组作用域生命周期：离开组即销毁（ADR-005 §3/§5，DI-19） ----------
     # 先落到 MIX 组的 TOOLS（5B-1 起 MIX 的唯一页）。MIX→SEQ 后 MIX built 必须回 0（含原
-    # 当前页），SEQ 首次进入只建 SEQUENCER；再从 SEQ 切 TRANSPORT（同组）只改显隐、SEQ 不重建。
+    # 当前页），SEQ 首次进入只建 SEQUENCER；再从 SEQ 切 LIVE（同组）只改显隐、SEQ 不重建。
     s.cmd("UI tools")
     s.expect(r"UI page=tools \(18\)", "⑤ 起点 MIX 组 TOOLS")
     mem_a = param_mem(s)
@@ -2482,28 +2262,28 @@ def run_nav(s: Session) -> None:
     s.probe(img, "⑤ 组签选中（SEQ）", *C_TAB_SEQ, C_YELLOW)
     s.probe(img, "⑤ 组签未选中（MIX）", *C_TAB_MIX, C_PANEL_HI, 10)
     s.probe(img, "⑤ 子签选中（SEQ）", *C_TAB_SEQ_PAGE, C_YELLOW)
-    s.probe(img, "⑤ 子签未选中（TRANSPORT）", *C_TAB_TRANSPORT, C_PANEL_HI, 10)
+    s.probe(img, "⑤ 子签未选中（LIVE）", *C_TAB_LIVE, C_PANEL_HI, 10)
 
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑤ 同组 SEQ→TRANSPORT")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑤ 同组 SEQ→LIVE")
     mem_c = param_mem(s)
     gc = mem_c["groups"]
     (s.ok if gc["SEQ"]["built"] == 2 and mem_c["pages"].get(20, ("?",))[0] == "built" else s.fail)(
         f"⑤ 同组切换后 SEQ built={gc['SEQ']['built']} SEQ={mem_c['pages'].get(20, ('?',))[0]}"
         f"（期望 2 / built：同组切换只改显隐、不重建）")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑤ 回 PLAY（SEQ 组销毁）")
+    s.cmd("UI mixer")
+    s.expect(r"UI page=mixer \(1\)", "⑤ 回 MIXER（SEQ 组销毁）")
     mem_d = param_mem(s)
     (s.ok if mem_d["groups"]["SEQ"]["built"] == 0 and mem_d["head"]["built"] == 1 else s.fail)(
         f"⑤ 离开 SEQ 后 SEQ built={mem_d['groups']['SEQ']['built']} 总 built="
-        f"{mem_d['head']['built']}（期望 0 / 1 = 仅 PLAY）")
+        f"{mem_d['head']['built']}（期望 0 / 1 = 仅 MIXER）")
 
     # ---------- ⑥ 手指路径（R32）：组签/子签点击与 R30 同拍取消 ----------
     # TAP 对 y<72 一律 miss，页签只能经 LVGL 回调；`UI TAB`/`UI SUB` 与回调共用同一
     # 动作函数，故这三段覆盖：①点组进「上次子页」且记忆跨往返；②跨组点组销毁源组
     # 并建目标首个子页；③同拍 `KEY tab` 排队时 `UI TAB` 胜出且待切页被丢弃（R30）。
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑥ 起点 PLAY")
+    s.cmd("UI mixer")
+    s.expect(r"UI page=mixer \(1\)", "⑥ 起点 MIXER")
     # ⑥a EDIT 单页组（5B-1：族页退役后只剩 SOUND）：点组落 SOUND、只建这一页、Σ est =
     # SOUND 的 est；单页组的子行为空 ⇒ `UI SUB` 任意下标都是组内越界（不是用法错误），
     # 注入不改页。停在 SOUND 作为 ⑥b 的源组。
@@ -2548,8 +2328,8 @@ def run_nav(s: Session) -> None:
     # est、`UI SUB` 越界、子行为空（像素：子签槽是页签条底色）；离开组两页各自销毁。
     s.cmd("UI tab edit")
     s.expect(r"UI TAB EDIT page=sound \(6\)", "⑥ 回 EDIT（仍落 SOUND）")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER")
     s.cmd("UI TAB MIX")
     s.expect(r"UI TAB MIX page=tools \(18\)", "⑥ UI TAB MIX（→ TOOLS，MIX 唯一页）")
     mem_mix = param_mem(s)
@@ -2566,8 +2346,8 @@ def run_nav(s: Session) -> None:
     img_mix = s.capture("nav-06b-mix")
     s.probe(img_mix, "⑥ MIX 组签选中", *C_TAB_MIX, C_YELLOW)
     s.probe(img_mix, "⑥ MIX 子签槽 0 为空（单页组）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（MIX 的 TOOLS 销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（MIX 的 TOOLS 销毁）")
     mem_mix = param_mem(s)
     (s.ok if mem_mix["groups"]["MIX"]["built"] == 0
      and mem_mix["pages"].get(18, ("?",))[0] == "unbuilt" else s.fail)(
@@ -2576,13 +2356,13 @@ def run_nav(s: Session) -> None:
     s.cmd("UI SUB 0")
     s.expect(r"UI ERR sub 0", "⑥ 单页组子行为空：UI SUB 0 → UI ERR sub")
     s.cmd("UI")
-    s.expect(r"UI page=play \(0\)", "⑥ 单页组 SUB 注入不改页")
+    s.expect(r"UI page=mixer \(1\)", "⑥ 单页组 SUB 注入不改页")
     # FILE 组（P4-B Task 12 注册两页）：点组进上次子页、组内子签切换、离开组销毁两页。
     # 先把「上次子页」归一成 PROJECTS（先直达再离开），⑥ 在重复运行/⑦ 之后也确定。
     s.cmd("UI projects")
     s.expect(r"UI page=projects \(9\)", "⑥ UI projects（FILE 组页面已注册）")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 离开 FILE 组（源组销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 离开 FILE 组（源组销毁）")
     mem_file = param_mem(s)
     (s.ok if mem_file["groups"]["FILE"]["built"] == 0
      and mem_file["pages"].get(9, ("?",))[0] == "unbuilt"
@@ -2606,8 +2386,8 @@ def run_nav(s: Session) -> None:
         f"PROJECTS={mem_file['pages'].get(9, ('?',))[0]}（期望 2 / built）")
     s.cmd("UI SUB 2")
     s.expect(r"UI ERR sub 2", "⑥ FILE 组只有 2 张子签：UI SUB 2 越界")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（FILE 两页销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（FILE 两页销毁）")
     # SONG 独立组（P4-C Task 11）：单页组——点组进 SONG、离开后 built=0、子行为空。
     s.cmd("UI TAB song")
     s.expect(r"UI TAB SONG page=song \(11\)", "⑥ UI TAB song（SONG 独立组）")
@@ -2623,8 +2403,8 @@ def run_nav(s: Session) -> None:
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
     s.cmd("UI SUB 0")
     s.expect(r"UI ERR sub 0", "⑥ SONG 单页组：UI SUB 0 → UI ERR sub")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SONG 页销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SONG 页销毁）")
     mem_song = param_mem(s)
     (s.ok if mem_song["groups"]["SONG"]["built"] == 0
      and mem_song["pages"].get(11, ("?",))[0] == "unbuilt" else s.fail)(
@@ -2635,8 +2415,8 @@ def run_nav(s: Session) -> None:
     # 「上次子页」先归一成 SAMPLE（先直达再离开；同 FILE 块）——上一轮可能停在 FM6P。
     s.cmd("UI sample")
     s.expect(r"UI page=sample \(8\)", "⑥ 归一 SYNTH 上次子页 = SAMPLE")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 离开 SYNTH（归一）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 离开 SYNTH（归一）")
     s.cmd("UI TAB synth")
     s.expect(r"UI TAB SYNTH page=sample \(8\)", "⑥ UI TAB synth（SYNTH 组首个/上次子页）")
     mem_synth = param_mem(s)
@@ -2667,8 +2447,8 @@ def run_nav(s: Session) -> None:
     s.expect(r"UI page=fm6p \(13\)", "⑥ 越界注入不改页（仍 FM6P）")
     s.cmd("UI tab synth")
     s.expect(r"UI TAB SYNTH page=fm6p \(13\)", "⑥ 点组回到上次子页（FM6P，记忆跨往返）")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SYNTH 三页销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SYNTH 三页销毁）")
     mem_synth = param_mem(s)
     (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 0
      and all(mem_synth["pages"].get(p, ("?",))[0] == "unbuilt" for p in (8, 12, 13))
@@ -2676,43 +2456,38 @@ def run_nav(s: Session) -> None:
         f"⑥ 离开 SYNTH 后 built={mem_synth['groups']['SYNTH']['built']} "
         + " ".join(f"{p}={mem_synth['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
         + "（期望 0 / unbuilt ×3）")
-    # SEQ 组两页（5D-1b：SEQ/TRANSPORT，旧 STEP 页退役）：子签 0..1、`UI SUB 2` 越界、同组不重建、
+    # SEQ 组两页（5D-2 Task 6：SEQ/LIVE，TRANSPORT 退役）：子签 0..1、`UI SUB 2` 越界、同组不重建、
     # 离开组两页销毁
     s.cmd("UI TAB seq")
-    s.expect(r"UI TAB SEQ page=\w+ \((20|3)\)", "⑥ UI TAB seq（→ 上次子页）")
+    s.expect(r"UI TAB SEQ page=\w+ \((20|21)\)", "⑥ UI TAB seq（→ 上次子页）")
     s.cmd("UI SUB 0")
     s.expect(r"UI SUB 0 page=seq \(20\)", "⑥ UI SUB 0 切 SEQ")
     s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=transport \(3\)", "⑥ UI SUB 1 切 TRANSPORT")
+    s.expect(r"UI SUB 1 page=live \(21\)", "⑥ UI SUB 1 切 LIVE")
     mem_seq = param_mem(s)
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 2
      and mem_seq["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
         f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
         f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 2 / {SEQ_SUM_EST:,}）")
     s.cmd("UI SUB 2")
-    s.expect(r"UI SUB 2 page=live \(21\)", "⑥ UI SUB 2 切 LIVE（5D-2：SEQ 组第 3 张子签）")
-    mem_seq = param_mem(s)
-    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 3 else s.fail)(
-        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']}（期望 3 = SEQUENCER + TRANSPORT + LIVE）")
-    s.cmd("UI SUB 3")
-    s.expect(r"UI ERR sub 3", "⑥ SEQ 组只有 3 张子签：UI SUB 3 越界")
+    s.expect(r"UI ERR sub 2", "⑥ SEQ 组只有 2 张子签：UI SUB 2 越界")
     s.cmd("UI")
     s.expect(r"UI page=live \(21\)", "⑥ 越界注入不改页（仍 LIVE）")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SEQ 三页销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SEQ 组销毁）")
     mem_seq = param_mem(s)
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
-     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 3, 21)) else s.fail)(
+     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 21)) else s.fail)(
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 3, 21))
-        + "（期望 0 / unbuilt ×3）")
+        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 21))
+        + "（期望 0 / unbuilt ×2）")
     # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
     # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
     # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
     s.cmd("UI system")
     s.expect(r"UI page=system \(14\)", "⑥ 归一 SYS 上次子页 = SYSTEM")
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 离开 SYS（归一）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 离开 SYS（归一）")
     s.cmd("UI TAB sys")
     s.expect(r"UI TAB SYS page=system \(14\)", "⑥ UI TAB sys（→ 上次子页 SYSTEM）")
     mem_sys = param_mem(s)
@@ -2742,8 +2517,8 @@ def run_nav(s: Session) -> None:
     s.probe(img_sys, "⑥ 子签选中（SYSTEM）", *C_TAB_SYSTEM, C_YELLOW)
     s.probe(img_sys, "⑥ 子签未选中（DEVICE）", *C_TAB_DEVICE, C_PANEL_HI, 10)
     s.probe(img_sys, "⑥ 子签槽 2 为空（SYS 两页）", *sub_tab_probe(2), C_PANEL, 10)
-    s.cmd("UI tab play")
-    s.expect(r"UI TAB PLAY page=play \(0\)", "⑥ 回 PLAY（SYS 两页销毁）")
+    s.cmd("UI tab mixer")
+    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SYS 两页销毁）")
     mem_sys = param_mem(s)
     (s.ok if mem_sys["groups"]["SYS"]["built"] == 0
      and all(mem_sys["pages"].get(p, ("?",))[0] == "unbuilt" for p in (14, 19)) else s.fail)(
@@ -2759,7 +2534,7 @@ def run_nav(s: Session) -> None:
     for attempt in range(1, NAV_ATTEMPTS + 1):
         s.cmd_fast("UI mixer")
         s.expect(r"UI page=mixer \(1\)", f"⑥d 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
-        span = s.cmd_batch(["KEY 0x20 down", "KEY 0x20 up", "UI", "UI TAB play", "UI"])
+        span = s.cmd_batch(["KEY 0x20 down", "KEY 0x20 up", "UI", "UI TAB song", "UI"])
         pages = re.findall(r"UI page=\w+ \((\d+)\)", s.last)
         if len(pages) < 2:
             raise InjectError(f"⑥d 批内缺少 UI 页回显：{s.last!r}")
@@ -2772,63 +2547,64 @@ def run_nav(s: Session) -> None:
         premise = True
         break
     if premise:
-        (s.ok if after == 0 else s.fail)(
-            f"⑥d 批内点击后页={after}（期望 0 = PLAY；UI TAB 立即生效）")
+        (s.ok if after == 11 else s.fail)(
+            f"⑥d 批内点击后页={after}（期望 11 = SONG；UI TAB 立即生效）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=play \(0\)", "⑥d 同拍点击胜出：1s 后仍 PLAY（待切页已丢弃，R30）")
+        s.expect(r"UI page=song \(11\)", "⑥d 同拍点击胜出：1s 后仍 SONG（待切页已丢弃，R30）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=play \(0\)", "⑥d 再 6 拍仍 PLAY（无 SOUND 回跳）")
+        s.expect(r"UI page=song \(11\)", "⑥d 再 6 拍仍 SONG（无 SOUND 回跳）")
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 14 页轮转（5B-3：末项 DEVICE，SYS 组第 2 页；5D-1a：SEQ 进 SEQ 组首；5D-1b：旧 STEP 页退役） ----------
-    # 一拍一页从 PLAY 走完 14 页并回卷到 PLAY：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 13 页轮转（5D-2 Task 6：13 页 / 8 组，SEQ 组 = SEQ/LIVE） ----------
+    # 一拍一页从 SEQUENCER 走完 13 页并回卷到 SEQUENCER：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→TRANSPORT→"
-               "SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑦ 起点 PLAY")
-    for pid, name in NAV_ORDER[1:] + NAV_ORDER[:1]:
+    s.ser.note("⑦ TAB 扁平整轮：SEQ→LIVE→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER→SOUND→"
+               "TOOLS→SAMPLE→DSYN→FM6P→SEQ")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑦ 起点 SEQ")
+    for pid, name in NAV_ORDER[7:] + NAV_ORDER[:7]:
         s.cmd("KEY 0x20 down")
         s.cmd("KEY 0x20 up")
         nav_wait_page(s, name, pid, f"⑦ TAB → {name} ({pid})")
     img = s.capture("nav-07-tab-cycle")
-    s.probe(img, "⑦ 回卷到 PLAY（组签选中）", *C_TAB_PLAY, C_YELLOW)
+    s.probe(img, "⑦ 回卷到 SEQ（组签选中）", *C_TAB_SEQ, C_YELLOW)
+    s.probe(img, "⑦ 子签选中（SEQUENCER）", *C_TAB_SEQ_PAGE, C_YELLOW)
     mem = param_mem(s)
     (s.ok if mem["head"]["registered"] == len(NAV_ORDER)
      and mem["head"]["sum_est"] == NAV_SUM_EST and len(mem["pages"]) == len(NAV_ORDER) else s.fail)(
         f"⑦ UI MEM registered={mem['head']['registered']} sum_est={mem['head']['sum_est']} "
         f"页行={len(mem['pages'])}（期望 {len(NAV_ORDER)} / {NAV_SUM_EST:,} / {len(NAV_ORDER)}）")
 
-    # ---------- ⑧ 跨组往返不泄漏（R34 / ADR-008 §3）：PLAY↔MIXER ×10 ----------
+    # ---------- ⑧ 跨组往返不泄漏（R34 / ADR-008 §3）：SEQ↔MIXER ×10 ----------
     # 组作用域生命周期会反复销毁/重建页面；`styles_init()` 若每次重跑 `lv_style_init`
     # 会丢掉静态样式已分配的 props 数组（实测修复前每往返 ~300B）。本用例在修复后要求
     # 首末 `pool_free` 差 ≤ 噪声、且逐次往返无单调下降。
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑧ 起点 PLAY")
-    # 预热一次：PLAY/MIXER 的全部状态串首次显示会触发一次性文本/字形缓存（~100B 量级，
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑧ 起点 SEQ")
+    # 预热一次：SEQ/MIXER 的全部状态串首次显示会触发一次性文本/字形缓存（~100B 量级，
     # 不是逐次泄漏；R34 的回归是每往返 ~268B）。之后 10 个测量轮从同一稳态出发，
     # 判据仍是首末差 ≤128B 与单次下降 ≤128B。
     s.cmd("UI mixer")
     s.expect(r"UI page=mixer \(1\)", "⑧ 预热：UI mixer")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑧ 预热：UI play")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑧ 预热：UI seq")
     free0 = nav_pool_free(s)
     per_trip = []
     for trip in range(1, NAV_LEAK_TRIPS + 1):
         s.cmd("UI mixer")
         s.expect(r"UI page=mixer \(1\)", f"⑧ 往返 {trip}/{NAV_LEAK_TRIPS}：UI mixer")
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", f"⑧ 往返 {trip}/{NAV_LEAK_TRIPS}：UI play")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", f"⑧ 往返 {trip}/{NAV_LEAK_TRIPS}：UI seq")
         per_trip.append(nav_pool_free(s))
     free1 = per_trip[-1]
     drop = free0 - free1
     s.ser.note(f"⑧ pool_free：起点 {free0} → 逐次 {per_trip}（{NAV_LEAK_TRIPS} 次往返）")
     (s.ok if abs(drop) <= NAV_LEAK_NOISE else s.fail)(
-        f"⑧ {NAV_LEAK_TRIPS} 次 PLAY↔MIXER 往返后 pool_free 变化 {free0} → {free1}"
+        f"⑧ {NAV_LEAK_TRIPS} 次 SEQ↔MIXER 往返后 pool_free 变化 {free0} → {free1}"
         f"（Δ={-drop:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B：styles_init 只跑一次）")
     # 「无逐次增长」：任一单次往返的池下降都不超过噪声（否则是逐次泄漏而非一次性漂移）
     steps = [free0] + per_trip
@@ -2836,11 +2612,11 @@ def run_nav(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑧ 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # ---------- ⑨ 九组签逐组像素（104px）+ 组作用域通用断言 ----------
-    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 8 张
+    # ---------- ⑨ 八组签逐组像素（104px）+ 组作用域通用断言 ----------
+    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 7 张
     # 未选中、签间缝是页签条底色；下行子签数 = 组成员数（第 n 槽起是页签条底色）、选中
     # 子签 = 当前页在组内的下标；`UI MEM` 只有本组已建（built = 成员数）。
-    s.ser.note("⑨ 九组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
+    s.ser.note("⑨ 八组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
     for gi, (gname, members) in enumerate(NAV_GROUP_PAGES.items()):
         s.cmd(f"UI TAB {gname.lower()}")
         m = re.search(rf"UI TAB {gname} page=(\w+) \((\d+)\)", s.last)
@@ -2923,8 +2699,8 @@ def run_nav(s: Session) -> None:
         f"LVGL 任务栈最小余量（nav 全场景）lvgl_stack_free={lv}B（≥{LVGL_STACK_FLOOR}）")
 
     # 复位：PLAY 页（脚本可重复运行）
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "复位 UI play")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "复位 UI seq")
 
 
 # ---- params 场景（参数页框架）：8 槽旋钮 + ± 细调 + 键盘 ↑/↓ ----
@@ -3351,7 +3127,6 @@ TOOLS_STATUS_BOX = (24, 92, 700, 130)   # 状态行 label (24,20) 28pt
 TOOLS_REC = tuple((24 + i * 192 + 90, 72 + 316 + 40 + 28) for i in range(3))
 TOOLS_REC_GAP = (24 + 180 + 6, 72 + 316 + 40 + 28)
 TR_CFG_TOKEN = ("quant", "mode", "start")
-TR_UNDO = (1048 + 42, 72 + 360 + 28)    # UNDO chip（84 宽）
 # EDIT 层步工具键（input_map.h / ADR-006；5D-1b 起作用于 Sequencer 页）：Aa 0x31 按住 + k 0x39 / l 0x3A / 9 0x09
 KEY_AA, KEY_K, KEY_L, KEY_9 = 0x31, 0x39, 0x3A, 0x09
 # EDIT 层音名擦除键（input_map.h 的 ACT_ERASE 行）：键 → 音级。Aa 按住时 a–g 不是演奏键。
@@ -3710,8 +3485,8 @@ def param_step_keys(s: Session) -> None:
     (s.ok if seq_dstep(s, e3) == d3 and eng_step(s, 0, e3) == st3 else s.fail)(
         "⑪ 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的音都不变）")
     select_track(s, 0)
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑪ UI play（非 Sequencer 页按擦音键）")
+    s.cmd("UI mixer")
+    s.expect(r"UI page=mixer \(1\)", "⑪ UI mixer（非 Sequencer 页按擦音键）")
     erase_key("c")
     (s.ok if eng_step(s, 0, e3) == st3 else s.fail)("⑪ 非 SEQUENCER 页 Aa+c 是空操作")
     s.cmd("UI seq")
@@ -3823,8 +3598,10 @@ def param_tools(s: Session) -> None:
     s.probe(img, "⑪ 执行后 chip 回普通底", TOOLS_CHIP[0][0] - 150, TOOLS_CHIP[0][1] - 52, C_PANEL_HI)
     s.probe_region(img, "⑪ 状态行 PATTERN CLEARED（成功绿）", TOOLS_STATUS_BOX, C_GREEN, 16, 40)
     ensure_stopped(s)
-    s.cmd("TAP %d %d" % TR_UNDO)
-    s.expect(r'-> TRANSPORT CMD_PATTERN undo value=0 status="UNDO: OK"', "⑪ TRANSPORT UNDO")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑪ UI seq（pattern 工具 UNDO）")
+    s.cmd("TAP %d %d" % seq_tool_xy(SEQ_UNDO))
+    s.expect(r'-> SEQ tool undo hint="UNDONE"', "⑪ SEQ 第二行 UNDO")
     (s.ok if eng_step(s, 0, 5) == st5 else s.fail)("⑪ UNDO 撤销 CLEAR SEQ（全字段）")
 
     # 鼓轨的 INIT SOUND：上游 page_desc 不给鼓轨这一项
@@ -3925,7 +3702,7 @@ def run_params(s: Session) -> None:
     5B-1 起 SOUND 是卡片仪表盘、原 GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（EDIT = SOUND、
     MIX = TOOLS，页表 14 页：5B-3 起 SYS 组多了 DEVICE、5D-1a 起 SEQ 组多了 SEQ、5D-1b 旧 STEP 页退役）。本场景只留与 8 槽旋钮网格无关的部分：SOUND 的 console 别名与
     退役页的 not_registered、页眉 ENGINE/PRESET ±（鼓轨 KIT 行）、FM6 引擎才出现的 bank 行；
-    SAMPLE/DSYN/FM6P（SYNTH 组）；TOOLS / TRANSPORT 的 REC 配置行 / STEP 键盘参数锁。"""
+    SAMPLE/DSYN/FM6P（SYNTH 组）；TOOLS 的 REC 配置行 / STEP 键盘参数锁。"""
     # 族页（GLOBAL/FX/MOD/SCALE/VOICE）与 SOUND 8 槽旋钮段的断言由 sound 场景接管（Task 8）。
     # 归一前逐轨选中并拍三条合成轨的完整声音、全局与入口选中轨；PARAM 只读当前选中轨。
     s.cmd("STATE SNAP")
@@ -3968,12 +3745,12 @@ def run_params(s: Session) -> None:
         f"sum_est={mem_sound['groups']['EDIT']['sum_est']}（期望 1 / {PARAM_EDIT_SUM_EST:,}：5B-1 起 "
         f"EDIT 只有 SOUND）")
     # 切页保值：经 `UI analog` / `UI fm6` 两个别名切回都是 SOUND
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "切 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "切 SEQ")
     s.cmd("UI analog")
     s.expect(r"UI page=sound \(6\)", "切回 SOUND（`UI analog` 是 SOUND 的 console 别名）")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "切 PLAY（别名对照）")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "切 SEQ（别名对照）")
     s.cmd("UI fm6")
     s.expect(r"UI page=sound \(6\)", "切回 SOUND（`UI fm6` 是 SOUND 的 console 别名）")
     for name, pid in (("global", 4), ("fx", 5), ("mod", 15), ("scale", 16), ("voice", 17)):
@@ -4316,15 +4093,15 @@ def run_params(s: Session) -> None:
         + "（期望 0 / unbuilt ×3）")
 
     # 逐组访问：同一时刻只保留**当前组**的页面（组作用域生命周期）。
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "池水位：UI play")
-    mem_play = param_mem(s)
-    (s.ok if mem_play["head"]["built"] == 1 and mem_play["groups"]["PLAY"]["built"] == 1
-     else s.fail)(
-        f"UI MEM PLAY 组 built={mem_play['groups']['PLAY']['built']} 总 built="
-        f"{mem_play['head']['built']}（期望 1 / 1）")
-    s.cmd("UI transport")
     s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "池水位：UI seq")
+    mem_seq = param_mem(s)
+    (s.ok if mem_seq["head"]["built"] == 1 and mem_seq["groups"]["SEQ"]["built"] == 1
+     else s.fail)(
+        f"UI MEM SEQ 组 built={mem_seq['groups']['SEQ']['built']} 总 built="
+        f"{mem_seq['head']['built']}（期望 1 / 1：只建 SEQUENCER）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "池水位：同组 UI live（同组切换只改显隐）")
     s.cmd("UI tools")
     mem_mix = param_mem(s)
     gm = mem_mix["groups"]
@@ -4332,17 +4109,17 @@ def run_params(s: Session) -> None:
      and gm["MIX"]["sum_est"] == PARAM_MIX_SUM_EST else s.fail)(
         f"UI MEM built={mem_mix['head']['built']} / MIX built={gm['MIX']['built']} "
         f"sum_est={gm['MIX']['sum_est']}（期望 1 / 1 / {PARAM_MIX_SUM_EST:,}：5B-1 起 MIX 只有 "
-        f"TOOLS；PLAY/SEQ 已随跨组销毁）")
+        f"TOOLS；SEQ 已随跨组销毁）")
     s.cmd("UI sound")
     mem3 = param_mem(s)
     g3 = mem3["groups"]
     (s.ok if mem3["head"]["built"] == 1 and g3["EDIT"]["built"] == 1 else s.fail)(
         f"UI MEM built={mem3['head']['built']} / EDIT built={g3['EDIT']['built']}"
         f"（期望 1 / 1：5B-1 起只有当前组 EDIT 的 SOUND 常驻）")
-    (s.ok if all(g3[g]["built"] == 0 for g in ("PLAY", "MIXER", "MIX", "SYNTH", "SEQ", "SONG",
+    (s.ok if all(g3[g]["built"] == 0 for g in ("MIXER", "MIX", "SYNTH", "SEQ", "SONG",
                                                "FILE")) else s.fail)(
         "UI MEM 非当前组 built=0（"
-        + " ".join(f"{g}={g3[g]['built']}" for g in ("PLAY", "MIXER", "MIX", "SYNTH", "SEQ", "SONG",
+        + " ".join(f"{g}={g3[g]['built']}" for g in ("MIXER", "MIX", "SYNTH", "SEQ", "SONG",
                                                     "FILE")) + "）")
     # 组作用域后的池余量必须显著高于九页平铺的 2.2–2.7KB（DI-19 的池悬崖），
     # 取 ≥20KB 作为回归下界：base 重测后见证据文件。
@@ -4358,7 +4135,7 @@ def run_params(s: Session) -> None:
     # （EDIT/MIX 自 5B-1 起是单页组；全矩阵见 nav ⑩）。
     for label, src, dst in (("EDIT 全建 → SEQ", ("sound",), "seq"),
                             ("MIX 全建 → SEQ", ("tools",), "seq"),
-                            ("SEQ 全建 → MIX（TOOLS）", ("seq", "transport"), "tools")):
+                            ("SEQ 全建 → MIX（TOOLS）", ("seq", "live"), "tools")):
         for p in src:
             s.cmd(f"UI {p}")
         s.cmd(f"UI {dst}")
@@ -4373,7 +4150,7 @@ def run_params(s: Session) -> None:
     (s.ok if lv >= LVGL_STACK_FLOOR else s.fail)(
         f"LVGL 任务栈最小余量 lvgl_stack_free={lv}B（≥{LVGL_STACK_FLOOR}）")
 
-    # P4-F Task 6：TOOLS 页 / TRANSPORT 的 REC 配置行 / STEP 页键盘参数锁与 fill 条件
+    # P4-F Task 6：TOOLS 页的 REC 配置行 / STEP 页键盘参数锁与 fill 条件
     param_rec_config(s)
     param_step_keys(s)
     proj_snapshot_close(s, "params.entry", 3, "入口")
@@ -4403,7 +4180,7 @@ def run_params(s: Session) -> None:
     (s.ok if lv_end >= LVGL_STACK_FLOOR else s.fail)(
         f"LVGL 任务栈最小余量（全场景）lvgl_stack_free={lv_end}B（≥{LVGL_STACK_FLOOR}）")
 
-    # 复位：三条合成轨的完整声音、全局与入口选中轨，再回 PLAY 页（入口 hash 不因场景改变）
+    # 复位：三条合成轨的完整声音、全局与入口选中轨，再回 SEQ 页（入口 hash 不因场景改变）
     for track in range(3):
         select_track(s, track)
         if sound_eng(s, track) != eng0[track]:
@@ -4417,8 +4194,8 @@ def run_params(s: Session) -> None:
             s.cmd(f"PARAM GLOBAL {gid} {glob0[gid]}")
     (s.ok if sound_read_globals(s) == glob0 else s.fail)("收口：全局参数读回与入口一致")
     select_track(s, entry_sel)
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "复位 UI play")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "复位 UI seq")
 
 
 # ---------------------------------------------------------------- STORE ---
@@ -5157,7 +4934,7 @@ def run_store(s: Session) -> None:
        都回 `STOP BEFORE <ACT>` 且 LIST 逐槽不变（project LOAD 会整份替换引擎，上游也要求
        先停走带）；`UI presets` 32 槽 + TAP SAVE/LOAD（换引擎后回到预置引擎）/ERASE +
        鼓轨 `DRUM TRACK: NO SOUND` + 播放中 **LOAD 允许**而 SAVE 拒绝（`up_load_to` 只
-       读不写 flash）+ `UI MEM` 的 FILE 组水位；跨组 `UI transport` 量过渡峰值（≥4KB）；离开组
+       读不写 flash）+ `UI MEM` 的 FILE 组水位；跨组 `UI live` 量过渡峰值（≥4KB）；离开组
        两页回 `unbuilt`；收口全空 + 轨 0 回 ANALOG。
     ⓰ SOUND 页的 bank 存取行（run_store_ui_bank，最后跑；Task 13 / P4-F Task 5 A10）：**行
        缺席**（轨 0 = ANALOG / 轨 3 = 鼓轨：bank 带没有 SAVE/ERASE 按钮色——5B-1 仪表盘页上
@@ -5334,8 +5111,8 @@ def run_store(s: Session) -> None:
             s.cmd(f"PARAM GLOBAL {gid} {glob0[gid]}")
     (s.ok if sound_read_globals(s) == glob0 else s.fail)("收口：全局参数读回与入口一致")
     select_track(s, entry_sel)
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "收口 UI play")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "收口 UI seq")
 
 
 def run_store_presets(s: Session) -> None:
@@ -5512,10 +5289,10 @@ def run_store_presets(s: Session) -> None:
             f"⑨ 复位后 LOAD id={pid} value={back[pid]} == 保存时 {saved[pid]}")
 
     s.ser.note("⑨h 播放守卫：SAVE/ERASE ⇒ STORE ERR playing；播放中鼓轨 SAVE ⇒ drum（上游顺序）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑨ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑨ TAP PLAY")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑨ UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑨ TAP PLAY")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 1, "⑨ STATE SNAP playing=1")
     store_cmd(s, "STORE PRESET SAVE 0", r"^STORE ERR playing\r?$", "⑨ 播放中 SAVE → playing")
@@ -5525,10 +5302,10 @@ def run_store_presets(s: Session) -> None:
               "⑨ 播放中鼓轨 SAVE → drum（鼓轨检查先于播放守卫）")
     store_expect(s, r"^DRUM TRACK: NO SOUND\r?$", "⑨ 播放中鼓轨 SAVE 的 DRUM TRACK: NO SOUND")
     select_track(s, 0)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑨ UI transport（收口）")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑨ TAP STOP")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑨ UI live（收口）")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "⑨ TAP STOP")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑨ STATE SNAP playing=0（收口）")
     used, _, _ = preset_list(s)
@@ -5630,10 +5407,10 @@ def run_store_autosave(s: Session) -> None:
 
     s.ser.note("⑪d 播放门（R23）：先让播放无声，再 PLAY 中改 BPM ⇒ 只有 song.playing 能拦")
     mutes = ensure_silent_tracks(s)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑪ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑪ TAP PLAY")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑪ UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑪ TAP PLAY")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 1, "⑪ STATE SNAP playing=1")
     # 只停走带不改值的话，hash 与上次写相同 ⇒ **hash 门**也会拦住写入，删掉 playing 门
@@ -5659,8 +5436,8 @@ def run_store_autosave(s: Session) -> None:
     voices_play2 = [int(v) for v in re.findall(r"ENG SNAP trk k=\d+ .*voices=(\d+)", s.last)]
     (s.ok if voices_play2 and max(voices_play2) == 0 else s.fail)(
         f"⑪d 窗口后前提：仍无发声 voices={voices_play2}（整个窗口 audio_quiet 都成立）")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑪ TAP STOP")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "⑪ TAP STOP")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑪ STATE SNAP playing=0")
     # 收尾（必须在 STOP 之后：select_track 会把当前页切到 MIXER，STOP 的 TAP 就命不中了）：
@@ -5962,18 +5739,18 @@ def run_store_bank(s: Session) -> None:
     store_cmd(s, "STORE BANK ERASE 27", r"^STORE ERR invalid\r?$", "⑫ 槽号越界 ERASE 27 → invalid")
 
     s.ser.note("⑫i 播放守卫：PLAY 中 PUT/ERASE ⇒ STORE ERR playing，存储不变")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑫ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑫ TAP PLAY")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑫ UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑫ TAP PLAY")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 1, "⑫ STATE SNAP playing=1")
     store_cmd(s, "STORE BANK PUT 3", r"^STORE ERR playing\r?$", "⑫ 播放中 PUT → playing")
     store_cmd(s, "STORE BANK ERASE 3", r"^STORE ERR playing\r?$", "⑫ 播放中 ERASE → playing")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑫ UI transport（收口）")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑫ TAP STOP")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑫ UI live（收口）")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "⑫ TAP STOP")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑫ STATE SNAP playing=0")
     used, count = bank_list(s)
@@ -6064,15 +5841,15 @@ def run_store_torn(s: Session) -> None:
     store_cmd(s, "STORE TEST", r"^STORE TEST PASS 6/6\r?$", "⑬c STORE TEST 第二轮 PASS 6/6")
 
     s.ser.note("⑬d 播放守卫：PLAY 中 STORE TEST ⇒ playing；停止后仍 PASS 6/6")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑬d UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑬d TAP PLAY")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑬d UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑬d TAP PLAY")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 1, "⑬d STATE SNAP playing=1")
     store_cmd(s, "STORE TEST", r"^STORE ERR playing\r?$", "⑬d 播放中 STORE TEST → STORE ERR playing")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑬d TAP STOP")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "⑬d TAP STOP")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑬d STATE SNAP playing=0")
     store_cmd(s, "STORE TEST", r"^STORE TEST PASS 6/6\r?$",
@@ -6171,10 +5948,10 @@ def store_raw_grammar(s: Session) -> None:
     proj_erase(s, 3, "⑭a2 收口 ERASE 3")
 
     s.ser.note("⑭a3 R28：播放中 STORE RAW END 拒绝（写 API 的走带守卫）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑭a3 UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑭a3 TAP PLAY")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑭a3 UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑭a3 TAP PLAY")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 1, "⑭a3 STATE SNAP playing=1")
     store_cmd(s, "STORE RAW BEGIN 4", r"^STORE RAW BEGIN len=4\r?$",
@@ -6184,8 +5961,8 @@ def store_raw_grammar(s: Session) -> None:
               "⑭a3 播放中 END → STORE ERR playing（未写 flash、上传态保持）")
     s.cmd("STORE PROJ LIST")
     store_expect(s, r"^PROJ 3 EMPTY\r?$", "⑭a3 播放中的 END 没落盘（槽 3 仍 EMPTY）")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑭a3 TAP STOP")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "⑭a3 TAP STOP")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑭a3 STATE SNAP playing=0")
     store_cmd(s, "STORE RAW ABORT", r"^STORE RAW ABORTED\r?$", "⑭a3 收口 ABORT")
@@ -6463,8 +6240,8 @@ def run_store_file(s: Session) -> None:
     # ⇒ LIVEHASH 停在改后的值（判别力来自「选中槽必须移动」）。
     file_action(s, "projects", proj_btn_xy(3, 0), 3, 0, "SAVE OK", "⓯ TAP SAVE（卡 3）→ SAVE OK")
     live3 = store_hash(s, "STORE LIVEHASH", r"^LIVEHASH " + STORE_HASH8, "⓯ 槽 3 的 LIVEHASH")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⓯ 离开 FILE（重建后选中态复位）")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⓯ 离开 FILE（重建后选中态复位）")
     s.cmd("UI projects")
     s.expect(r"UI page=projects \(9\)", "⓯ 重进 PROJECTS（无选中槽）")
     store_cmd(s, f"PARAM GLOBAL 0 {other}", rf"^PARAM GLOBAL id=0 value={other} applied={other} ",
@@ -6619,17 +6396,17 @@ def run_store_file(s: Session) -> None:
     s.expect_int(r"playing=(\d)", 0, "⓯ PRESETS：再按 space → playing=0（收口）")
 
     # ---------- 过渡峰值（ADR-005 §5）与组作用域 ----------
-    # FILE 两页全建 → 跨组首建 TRANSPORT（旧 STEP 页 5D-1b 退役后 SEQ 组次重的页）：构建日志里
-    # 「池剩余」是销毁 FILE 之前的 free（峰值），必须 ≥ 4KB 的弧线 mask 余量（ADR-005 §5 的不变量口径）。
-    s.ser.note("⓯ 过渡峰值：FILE 两页全建 → 跨组首建 TRANSPORT（销毁源组之前的 free）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⓯ 跨组 FILE→SEQ 首建 TRANSPORT")
-    m = re.search(r"页面构建 page=TRANSPORT\(3\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
+    # FILE 两页全建 → 跨组首建 LIVE（SEQ 组次重的页）：构建日志里「池剩余」是销毁 FILE
+    # 之前的 free（峰值），必须 ≥ 4KB 的弧线 mask 余量（ADR-005 §5 的不变量口径）。
+    s.ser.note("⓯ 过渡峰值：FILE 两页全建 → 跨组首建 LIVE（销毁源组之前的 free）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⓯ 跨组 FILE→SEQ 首建 LIVE")
+    m = re.search(r"页面构建 page=LIVE\(21\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
     if m is None:
-        raise InjectError(f"⓯ 缺少 TRANSPORT 构建日志行（无法量过渡峰值）：{s.last[-400:]!r}")
+        raise InjectError(f"⓯ 缺少 LIVE 构建日志行（无法量过渡峰值）：{s.last[-400:]!r}")
     peak_delta, step_est, peak_free = (int(g) for g in m.groups())
     (s.ok if peak_free >= 4096 else s.fail)(
-        f"⓯ 过渡峰值 free={peak_free}B ≥4096B（TRANSPORT 首建增量 {peak_delta}B / est {step_est}B；"
+        f"⓯ 过渡峰值 free={peak_free}B ≥4096B（LIVE 首建增量 {peak_delta}B / est {step_est}B；"
         f"销毁 FILE 之前）")
     mem = param_mem(s)
     gr = mem["groups"]["FILE"]
@@ -6639,8 +6416,8 @@ def run_store_file(s: Session) -> None:
      and mem["pages"].get(10, ("?",))[0] == "unbuilt" else s.fail)(
         f"⓯ 离开 FILE 后 PROJECTS={mem['pages'].get(9, ('?',))[0]} "
         f"PRESETS={mem['pages'].get(10, ('?',))[0]}（期望 unbuilt / unbuilt）")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⓯ 复位 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⓯ 复位 PLAY")
 
     # 收口：四槽 + 预置槽全空、轨 0 回 ANALOG（脚本可重复、下一段/下一轮起点确定）
     for i in range(4):
@@ -6833,8 +6610,8 @@ def run_store_ui_bank(s: Session) -> None:
         select_track(s, 0)
         s.cmd("ENG TRACK 0 0 0")
         s.expect(r"ENG TRACK k=0 engine=0 preset=0 OK", "⓰ 收口轨 0 = ANALOG 预置 0")
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", "⓰ 复位 UI play")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⓰ 复位 UI seq")
         # 自动存档恢复默认 ON（store.sh 其余段为了确定性把它关掉；后续场景/下一轮按默认跑）
         store_cmd(s, "STORE AUTO ON", r"^STORE AUTO on\r?$", "⓰ 收口 STORE AUTO ON（恢复默认）")
         restored = True
@@ -7227,10 +7004,10 @@ def run_song(s: Session) -> None:
     s.expect(r"-> SONG card=A select", "⑤b 收口回 section A")
 
     # ---------- ⑥ live 播放 + JUMP scene B + 空 scene 可见拒绝 ----------
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑥ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑥ TAP PLAY（live loop）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑥ UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑥ TAP PLAY（live loop）")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 1, "⑥ STATE SNAP playing")
     s.cmd("UI song")
@@ -7318,10 +7095,10 @@ def run_song(s: Session) -> None:
     (s.ok if song_chain(s)["count"] == 0 else s.fail)("⑦ CANCEL 后 chain count=0")
 
     # ---------- ⑧ SONG 模式 + 缺 scene 整首拒播 ----------
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑧ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑧ STOP（停止 live loop）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑧ UI live")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "⑧ STOP（停止 live loop）")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑧ STATE SNAP playing=0")
     s.cmd("UI song")
@@ -7339,10 +7116,10 @@ def run_song(s: Session) -> None:
     sec = song_section(s)
     (s.ok if not (sec["ready"] & 0x04) else s.fail)(
         f"⑧ READY 行可见 C 为空：ready=0x{sec['ready']:02X}（bit2 = 0）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑧ 去 TRANSPORT 按 PLAY")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑧ TAP PLAY（缺 scene 的 SONG）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑧ 去 TRANSPORT 按 PLAY")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑧ TAP PLAY（缺 scene 的 SONG）")
     time.sleep(1.0)  # 渲染循环消费 transport_req；拒绝路径不得进入播放
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑧ 缺 scene 拒播：playing 仍 0")
@@ -7374,14 +7151,14 @@ def run_song(s: Session) -> None:
     song_action(s, song_top_xy(3), "REC", "⑨ REC arm", "REC: ARMED")
     s.cmd("SEQ SREC")
     s.expect(r"SEQ SREC srec=armed", "⑨ SEQ SREC srec=armed")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑨ UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "⑨ PLAY（SONG REC 从下一小节起）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑨ UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "⑨ PLAY（SONG REC 从下一小节起）")
     (s.ok if song_wait_srec(s, "recording", 4.0) else s.fail)(
         "⑨ SONG REC 进入 recording（下一个小节）")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)  # 小节内立即 STOP：srec_n=0 ⇒ NO SONG
-    s.expect(r"-> TRANSPORT CMD_STOP", "⑨ STOP 收尾空 take")
+    s.cmd("TAP %d %d" % LIVE_STOP)  # 小节内立即 STOP：srec_n=0 ⇒ NO SONG
+    s.expect(r"-> LIVE stop", "⑨ STOP 收尾空 take")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⑨ STOP 后 playing=0")
     s.cmd("SEQ SREC")
@@ -7396,15 +7173,15 @@ def run_song(s: Session) -> None:
                    C_TEXT_DIM, 16, 40)
 
     # ---------- ⑩ 组预算：往返池差与最坏有序对 ----------
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑩ 起点 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑩ 起点 SEQ")
     free0 = song_pool_free(s)
     per_trip = []
     for trip in range(1, NAV_LEAK_TRIPS + 1):
         s.cmd("UI song")
         s.expect(r"UI page=song \(11\)", f"⑩ SONG↔PLAY {trip}/{NAV_LEAK_TRIPS}：UI song")
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", f"⑩ SONG↔PLAY {trip}/{NAV_LEAK_TRIPS}：UI play")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", f"⑩ SONG↔SEQ {trip}/{NAV_LEAK_TRIPS}：UI seq")
         per_trip.append(song_pool_free(s))
     drop = free0 - per_trip[-1]
     s.ser.note(f"⑩ SONG↔PLAY pool_free：{free0} → 逐次 {per_trip}")
@@ -7419,30 +7196,30 @@ def run_song(s: Session) -> None:
     # SEQ（SEQUENCER+TRANSPORT）两页建满 → SONG → 回 PLAY，×10（泄漏用例）。测量点在**每组都销毁后的
     # PLAY 稳态**（与 ⑧ 的 R34 泄漏口径一致：跨组往返的净变化，排除 TRANSPORT 重建
     # 的 TLSF 碎片涨落——SEQ 两页建满时的 pool_free 本身有 ±200B 的分配序噪声）。
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑩ SEQ↔SONG 起点 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑩ SEQ↔SONG 起点 PLAY")
     # 预热一轮：首次把 SONG/SEQ/TRANSPORT 三页的**新状态串**（STOP FIRST / RECORDING /
     # CHAIN …）交给 LVGL 会做一次性文本/字形缓存（实测 ~400B，之后逐轮稳定）；它不是
     # 逐次泄漏，不计入 10 轮判据。10 个测量轮仍从同一 PLAY 稳态出发。
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑩ SEQ↔SONG 预热：UI seq")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ SEQ↔SONG 预热：UI transport")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑩ SEQ↔SONG 预热：UI live")
     s.cmd("UI song")
     s.expect(r"UI page=song \(11\)", "⑩ SEQ↔SONG 预热：UI song")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑩ SEQ↔SONG 预热：回 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑩ SEQ↔SONG 预热：回 PLAY")
     free0 = song_pool_free(s)
     per_trip = []
     for trip in range(1, NAV_LEAK_TRIPS + 1):
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", f"⑩ SEQ↔SONG {trip}/{NAV_LEAK_TRIPS}：UI seq")
-        s.cmd("UI transport")
-        s.expect(r"UI page=transport \(3\)", f"⑩ SEQ↔SONG {trip}/{NAV_LEAK_TRIPS}：UI transport")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", f"⑩ SEQ↔SONG {trip}/{NAV_LEAK_TRIPS}：UI live")
         s.cmd("UI song")
         s.expect(r"UI page=song \(11\)", f"⑩ SEQ↔SONG {trip}/{NAV_LEAK_TRIPS}：UI song")
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", f"⑩ SEQ↔SONG {trip}/{NAV_LEAK_TRIPS}：UI play")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", f"⑩ SEQ↔SONG {trip}/{NAV_LEAK_TRIPS}：UI seq")
         per_trip.append(song_pool_free(s))
     drop = free0 - per_trip[-1]
     s.ser.note(f"⑩ SEQ↔SONG pool_free：{free0} → 逐次 {per_trip}")
@@ -7464,8 +7241,8 @@ def run_song(s: Session) -> None:
     mem = param_mem(s)
     (s.ok if mem["groups"]["FILE"]["built"] == 2 else s.fail)(
         f"⑩ FILE 两页全建 built={mem['groups']['FILE']['built']}")
-    s.cmd("UI transport", timeout=5.0)
-    s.expect(r"UI page=transport \(3\)", "⑩ FILE 全建 → 首建 TRANSPORT")
+    s.cmd("UI live", timeout=5.0)
+    s.expect(r"UI page=live \(21\)", "⑩ FILE 全建 → 首建 TRANSPORT")
     m = re.search(r"页面构建 page=TRANSPORT\(3\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
     if m is None:
         s.fail("⑩ 过渡构建日志缺少 TRANSPORT 行（池剩余不可测）")
@@ -7491,31 +7268,31 @@ def run_song(s: Session) -> None:
     s.cmd("UI SUB 0")
     s.expect(r"UI SUB 0 page=seq \(20\)", "⑩b SEQ 子签 0 = SEQUENCER（5D-1a 起组内第 1 张）")
     s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=transport \(3\)", "⑩b SEQ 子签 1 = TRANSPORT")
+    s.expect(r"UI SUB 1 page=live \(21\)", "⑩b SEQ 子签 1 = LIVE")
     s.cmd("UI SUB 0")
     s.expect(r"UI SUB 0 page=seq \(20\)", "⑩b 回 SEQ 子签 0")
     img = s.capture("task-11-tabs-seq")
     s.probe(img, "⑩b 组签选中（SEQ）", *C_TAB_SEQ, C_YELLOW)
     s.probe(img, "⑩b 子签选中（SEQ）", *C_TAB_SEQ_PAGE, C_YELLOW)
-    s.probe(img, "⑩b 子签未选中（TRANSPORT）", *C_TAB_TRANSPORT, C_PANEL_HI, 10)
+    s.probe(img, "⑩b 子签未选中（LIVE）", *C_TAB_LIVE, C_PANEL_HI, 10)
 
     # ---------- ⑪ 收口 ----------
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑪ 回 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑪ 回 PLAY")
     s.cmd("STATE SNAP")
     if s.snap_int(r"playing=(\d)") != 0:
-        s.cmd("UI transport")
-        s.expect(r"UI page=transport \(3\)", "⑪ UI transport")
-        s.cmd("TAP %d %d" % TRANSPORT_STOP)
-        s.expect(r"-> TRANSPORT CMD_STOP", "⑪ STOP")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "⑪ UI live")
+        s.cmd("TAP %d %d" % LIVE_STOP)
+        s.expect(r"-> LIVE stop", "⑪ STOP")
     for k in (0, 1):
         proj_erase(s, k, f"⑪ 收口擦 section {'ABCD'[k]}")
     store_cmd(s, "STORE SONG SET 4 0 0:4 1:4 2:4 3:4",
               r"^STORE SONG SET count=4 loop=0", "⑪ 收口默认歌曲 A4 B4 C4 D4")
     s.cmd("SEQ SONG MODE loop")
     s.expect(r"SEQ SONG mode=loop", "⑪ 收口 loop 模式")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑪ 复位 UI play")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑪ 复位 UI seq")
     store_cmd(s, "STORE AUTO ON", r"^STORE AUTO on\r?$", "⑪ 收口 STORE AUTO ON（恢复默认）")
 
 
@@ -8268,8 +8045,8 @@ def _run_sequence_body(s: Session) -> None:
     l0, l1 = eng_track_level(s, SEQ_TRACK), eng_track_level(s, 1)
     (s.ok if l0 == SEQ_LEVEL_A and l1 == SEQ_LEVEL_A else s.fail)(
         f"⑤ SONG 播放中应用 section A：轨 0/1 level={l0}/{l1}（期望 {SEQ_LEVEL_A}/{SEQ_LEVEL_A}）")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑤ 回 TRANSPORT 等自然结束")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑤ 回 TRANSPORT 等自然结束")
     if seq_wait_playing(s, 0, 18.0):
         s.ok("⑤ A2+B3 自然结束：playing=0")
     else:
@@ -8313,8 +8090,8 @@ def _run_sequence_body(s: Session) -> None:
                    C_TEXT_DIM, 14, 80)
     s.probe_region(img, "⑤ 条目行文本（16 项）", (24, 72 + 300, 1240, 72 + 440),
                    C_TEXT_DIM, 14, 40)
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑤ 回 TRANSPORT")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑤ 回 TRANSPORT")
     time.sleep(0.2)
     seq_stop(s, "⑤ loop=1 中途 STOP")
     h_stop = live_hash(s)
@@ -8535,8 +8312,8 @@ def _run_sequence_body(s: Session) -> None:
     del s.snapshots["sequence.song"]
     del s.snapshots["sequence.rec"]
     del s.snapshots["sequence.autosave"]
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑨ 回 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑨ 回 SEQ")
     store_cmd(s, "STORE AUTO ON", r"^STORE AUTO on\r?$", "⑨ STORE AUTO ON（恢复默认）")
 
 
@@ -9037,8 +8814,8 @@ def run_synth(s: Session) -> None:
         oct_tap(s, code, want, "①b 鼓轨收口")
     s.ser.note(f"①b 鼓轨状态行墨迹左缘：oct 0 x={left_d0}，oct +2 x={left_d2}")
     select_track(s, 0)
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "①b 回 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "①b 回 SEQ")
 
     # ---------- ② DSYN：编辑 → STORE → 硬复位 / SELFTEST 后逐字节一致 ----------
     s.ser.note("② DSYN：GET 22B → 四字段 + CRUSH → AUDITION → STORE → 硬复位/SELFTEST")
@@ -9288,33 +9065,33 @@ def run_synth(s: Session) -> None:
 
     # ---------- ⑤ 池：SYNTH 全建 → SEQ 组次重的 TRANSPORT 首建（旧 STEP 页 5D-1b 退役）；跨组往返 ----------
     s.ser.note("⑤ 池：SYNTH 三页全建 → TRANSPORT 首建 ≥4KB；SYNTH/PLAY/SONG/FILE 往返 ≤128B")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑤ SYNTH → TRANSPORT（跨组销毁 SYNTH）")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑤ SYNTH → LIVE（跨组销毁 SYNTH）")
     free_step = nav_pool_free(s)
     (s.ok if free_step >= 4096 else s.fail)(
-        f"⑤ SYNTH 全建 → TRANSPORT 首建后 pool_free={free_step}B（期望 ≥4,096B）")
+        f"⑤ SYNTH 全建 → LIVE 首建后 pool_free={free_step}B（期望 ≥4,096B）")
     mem = param_mem(s)
     (s.ok if mem["groups"]["SYNTH"]["built"] == 0 else s.fail)(
         f"⑤ 离开 SYNTH 后 built={mem['groups']['SYNTH']['built']}（期望 0）")
 
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑤ 池往返起点 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑤ 池往返起点 SEQ")
     # 预热**两轮**：跨组首次重建有一次文本/字形缓存（DSYN 的 KIT 名/状态行、SAMPLE 的
     # 槽行文本），一轮后仍有 ~776B 的一次性落账（实测第一轮 −776B、之后 ±60B）。
     # SYNTH 的代表页**每轮轮换**（DSYN→SAMPLE→FM6P）：只固定一个代表会让另两页的
     # 重建泄漏永远不被测到。
     synth_reps = ("dsyn", "sample", "fm6p")
     for _ in range(2):
-        for group in ("transport", "song", "projects") + synth_reps:
+        for group in ("live", "song", "projects") + synth_reps:
             s.cmd(f"UI {group}")
-        s.cmd("UI play")
+        s.cmd("UI seq")
     free0 = nav_pool_free(s)
     per_trip = []
     for trip in range(1, NAV_LEAK_TRIPS + 1):
         rep = synth_reps[(trip - 1) % len(synth_reps)]
-        for group in ("transport", "song", "projects", rep):
+        for group in ("live", "song", "projects", rep):
             s.cmd(f"UI {group}")
-        s.cmd("UI play")
+        s.cmd("UI seq")
         per_trip.append(nav_pool_free(s))
     drop = free0 - per_trip[-1]
     s.ser.note(f"⑤ pool_free：起点 {free0} → 逐次 {per_trip}（{NAV_LEAK_TRIPS} 次 "
@@ -9355,8 +9132,8 @@ def run_synth(s: Session) -> None:
              f"⑥ P_MUTE 还原 {mute0}")
     s.cmd("PARAM 63 0")
     s.expect(r"PARAM track=0 id=63 value=0 applied=0", "⑥ PARAM 63 = 0")
-    s.cmd("UI play")
-    s.expect(r"UI page=play \(0\)", "⑥ 回 PLAY")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑥ 回 PLAY")
     s.cmd("STORE AUTO ON")
     s.expect(r"^STORE AUTO on", "⑥ STORE AUTO ON（恢复默认）")
     # 收口的机读证据：AUTO ON 之后读一次引擎真值——轨 0 与轨 1 都必须回 ANALOG
@@ -9944,9 +9721,9 @@ def run_sys(s: Session) -> None:
     settings_expect(s, {"reso": 3}, "③ 键盘 ENTER/← 往返")
 
     s.ser.note("③ 走带中平台写：TRANSPORT PLAY + 20 次亮度交替，xrun 增量必须为 0")
-    s.cmd("UI transport")
-    s.cmd("TAP %d %d" % TRANSPORT_PLAY)
-    s.expect(r"-> TRANSPORT CMD_PLAY", "③ PLAY")
+    s.cmd("UI live")
+    s.cmd("TAP %d %d" % LIVE_PLAY)
+    s.expect(r"-> LIVE play value=1", "③ PLAY")
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d+)", 1, "③ 走带中 playing=1")
     s.cmd("ENG PERF")
@@ -9959,8 +9736,8 @@ def run_sys(s: Session) -> None:
     s.expect_int(r"xrun=(\d+)", xrun0, "③ 20 次播放中亮度写 xrun 增量 0")
     s.cmd("STATE SNAP")
     s.expect_int(r"set_nvs=(\d+)", 1, "③ 播放中 NVS dirty 持续置位")
-    s.cmd("TAP %d %d" % TRANSPORT_STOP)
-    s.expect(r"-> TRANSPORT CMD_STOP", "③ STOP")
+    s.cmd("TAP %d %d" % LIVE_STOP)
+    s.expect(r"-> LIVE stop", "③ STOP")
     sys_wait_nvs(s, 0, "③ 停止后静默窗口提交 NVS")
     s.cmd("UI system")
 
@@ -10007,9 +9784,9 @@ def run_sys(s: Session) -> None:
     # 已修，复位只为干净基线）。
 
     # ---------- ⑥ SEQ↔SYS 有序对过渡峰值 ----------
-    s.ser.note("⑥ 有序对：SEQ 两页全建（SEQ+TRANSPORT）→SYS、SYS→TRANSPORT，构建后池剩余 ≥4,096")
-    s.cmd("UI transport")
-    s.expect(r"^UI page=transport \(3\)\r?$", "⑥ UI transport（SEQ 全建）")
+    s.ser.note("⑥ 有序对：SEQ 两页全建（SEQ+LIVE）→SYS、SYS→LIVE，构建后池剩余 ≥4,096")
+    s.cmd("UI live")
+    s.expect(r"^UI page=live \(21\)\r?$", "⑥ UI live（SEQ 全建）")
     s.cmd("UI seq")
     s.expect(r"^UI page=seq \(20\)\r?$", "⑥ UI seq（SEQ 两页全建）")
     s.cmd("UI system")
@@ -10023,14 +9800,14 @@ def run_sys(s: Session) -> None:
     mem = param_mem(s)
     (s.ok if mem["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
         f"⑥ GROUP SEQ sum_est={mem['groups']['SEQ']['sum_est']}（期望 {SEQ_SUM_EST:,}）")
-    s.cmd("UI transport")
-    s.expect(r"^UI page=transport \(3\)\r?$", "⑥ SYS→TRANSPORT")
-    m = re.search(r"页面构建 page=TRANSPORT\(3\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
+    s.cmd("UI live")
+    s.expect(r"^UI page=live \(21\)\r?$", "⑥ SYS→LIVE")
+    m = re.search(r"页面构建 page=LIVE\(21\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
     if m is None:
-        s.fail("⑥ SYS→TRANSPORT 构建日志缺 TRANSPORT 池剩余")
+        s.fail("⑥ SYS→LIVE 构建日志缺 LIVE 池剩余")
     else:
         (s.ok if int(m.group(3)) >= 4096 else s.fail)(
-            f"⑥ SYS→TRANSPORT 过渡池剩余={m.group(3)}B（≥4,096）")
+            f"⑥ SYS→LIVE 过渡池剩余={m.group(3)}B（≥4,096）")
 
     # ---------- ⑦ 收口 ----------
     s.ser.note("⑦ 收口：palette 4 / zoom 0 / lights 0 / lowcut 0 / reso 0 / bright 100 / vol 70")
@@ -10142,8 +9919,8 @@ def run_sys(s: Session) -> None:
     else:
         s.fail("⑧ ARM 之后 chip 仍回 RESET FIRST：worker 全路径未执行")
     # 离开/重返不得再次清 R8 标记；PASS 或此前的 PASS 缓存都在重建后显示。
-    s.cmd("UI play")
-    s.expect(r"^UI page=play \(0\)\r?$", "⑧ 自检后离开 SYSTEM")
+    s.cmd("UI seq")
+    s.expect(r"^UI page=seq \(20\)\r?$", "⑧ 自检后离开 SYSTEM")
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "⑧ 自检后重返 SYSTEM")
     img = s.capture("selftest-pass")
@@ -11250,8 +11027,8 @@ def sound_segments(s: Session, kit0: int) -> None:
     atk = sound_flat(s, SOUND_SLOT_ATK)
     va, _, _ = sound_truth(s, SOUND_SCOPE_TRACK, atk["id"])
     want = sound_drag_change(s, atk, "⑩ ATK 经 KNOB 改值")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑩ UI transport")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑩ UI live")
     s.cmd("UI sound")
     s.expect(r"UI page=sound \(6\)", "⑩ UI sound")
     y = sound_flat(s, SOUND_SLOT_ATK)
@@ -11284,8 +11061,8 @@ def sound_segments(s: Session, kit0: int) -> None:
     # ---------- ⑪ 有序对 SEQ→SOUND 过渡峰值；SOUND↔SEQ ×10 往返不泄漏 ----------
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑪ UI seq")
-    s.cmd("UI transport")
-    s.expect(r"UI page=transport \(3\)", "⑪ UI transport")
+    s.cmd("UI live")
+    s.expect(r"UI page=live \(21\)", "⑪ UI live")
     s.cmd("UI sound")
     m = RE_SOUND_BUILD.search(s.last)
     if m is None:
@@ -11542,8 +11319,8 @@ def run_device(s: Session) -> None:
                 f"upgrade={int(upgrade)} == FM1 STATUS need_upgrade={hi['status'].get('need_upgrade')}")
 
         # ---------- ② 结构 / 池：UI MEM、构建日志、有序对、往返 ----------
-        s.cmd("UI play")
-        s.expect(r"UI page=play \(0\)", "② 起点 PLAY（只建 PLAY）")
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "② 起点 SEQ（只建 SEQUENCER）")
         s.cmd("UI device")
         m = re.search(r"页面构建 page=DEVICE\(19\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B 耗时=(\d+)ms",
                       s.last)
@@ -11575,8 +11352,8 @@ def run_device(s: Session) -> None:
             f"② UI MEM group={mem['head']['group']}（期望 SYS：DEVICE 是 SYS 组成员）")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "② UI seq")
-        s.cmd("UI transport")
-        s.expect(r"UI page=transport \(3\)", "② UI transport（SEQ 两页全建）")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "② UI live（SEQ 两页全建）")
         s.cmd("UI device")
         m = re.search(r"页面构建 page=DEVICE\(19\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B 耗时=(\d+)ms",
                       s.last)
@@ -11584,7 +11361,7 @@ def run_device(s: Session) -> None:
             raise InjectError(f"② SEQ → DEVICE 的构建日志缺失：{s.last.strip()[-200:]!r}")
         inc, budget, free, ms = (int(v) for v in m.groups())
         (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-            f"② 有序对 SEQ（SEQ+TRANSPORT 全建）→ DEVICE：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+            f"② 有序对 SEQ（SEQ+LIVE 全建）→ DEVICE：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
         (s.ok if 0 < inc <= budget == DEVICE_EST and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"② SEQ → DEVICE 构建日志 池增量={inc}B 预算={budget}B 耗时={ms}ms")
         # 往返泄漏（R34 口径）：冷态首组有一次性的文本缓存，先热身 2 组（每组 5 轮）再取 10 轮首末差。
@@ -14073,7 +13850,7 @@ def run_seq(s: Session) -> None:
             f"① SEQ delta={delta}B（0 < delta ≤ est；构建日志 池增量={inc}B 预算={budget}B）")
         (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"① SEQ build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}；构建日志 耗时={ms}ms）")
-        for page in ("transport", "seq"):   # SEQ 组两页全建 → FILE（PRESETS：账面最紧的一对）
+        for page in ("live", "seq"):   # SEQ 组两页全建 → FILE（PRESETS：账面最紧的一对）
             s.cmd(f"UI {page}")
         s.expect(r"UI page=seq \(20\)", "① SEQ 组两页全建 → UI seq")
         s.cmd("UI MEM")
@@ -15693,17 +15470,17 @@ def run_seq(s: Session) -> None:
         ui_stepdlg(s, "closed", s10, "⑩a esc 后 UI STEPDLG = closed")
         s.cmd("UI")
         (s.ok if re.search(r"UI page=seq \(20\)", s.last) else s.fail)("⑩a esc 关对话框不切页（仍在 SEQ）")
-        # 同组子页签（Task 8 评审 Important）：对话框开着按 tab ⇒ 切到 TRANSPORT，对话框由**被隐藏的** SEQ 页的下一拍 update
-        # 关闭；在 TRANSPORT 上琴键是普通演奏键（不挂音、不改隐藏的 SEQ 步）；回 SEQ 对话框已关、容器滚动没被锁
+        # 同组子页签（Task 8 评审 Important）：对话框开着按 tab ⇒ 切到 LIVE，对话框由**被隐藏的** SEQ 页的下一拍 update
+        # 关闭；在 LIVE 上琴键是普通演奏键（不挂音、不改隐藏的 SEQ 步）；回 SEQ 对话框已关、容器滚动没被锁
         sd_open(s, s10, "step_synth", "⑩a 离页前再开")
         key(s, 0x20, "down", f"STEP {s10 + 1}", "⑩a 对话框开着按 tab（模态闸放行；回显带的是上一条 `STEP 5` 提示）")
         key(s, 0x20, "up", None, "⑩a tab 松开")
-        s.cmd("UI transport")
-        s.expect(r"UI page=transport \(3\)", "⑩a 已切到 TRANSPORT（同组子页签）")
+        s.cmd("UI live")
+        s.expect(r"UI page=live \(21\)", "⑩a 已切到 LIVE（同组子页签）")
         ui_stepdlg(s, "closed", s10, "⑩a 离页后 UI STEPDLG = closed")
-        key(s, 0x42, "down", None, "⑩a TRANSPORT 页按 z = 普通演奏键（不被隐藏的对话框截走）")
+        key(s, 0x42, "down", None, "⑩a LIVE 页按 z = 普通演奏键（不被隐藏的对话框截走）")
         key(s, 0x42, "up", None, "⑩a z 松开")
-        notes_expect(r"n=1 \(4,1,60\)", "⑩a TRANSPORT 上的琴键没有改隐藏的 SEQ 步")
+        notes_expect(r"n=1 \(4,1,60\)", "⑩a LIVE 上的琴键没有改隐藏的 SEQ 步")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑩a 回 SEQ")
         ui_stepdlg(s, "closed", s10, "⑩a 回 SEQ 后对话框仍是关的")
@@ -16978,7 +16755,7 @@ def run_step_edit(s: Session) -> None:
 
 
 SCENARIOS = {
-    "transport": run_transport,
+    "live": run_live,
     "params": run_params,
     "mixer": run_mixer,
     "nav": run_nav,
