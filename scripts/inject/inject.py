@@ -1281,10 +1281,11 @@ def run_transport_tools(s: Session) -> None:
 
     # ---------- ⑩j 跨组过渡峰值：SEQ 全建（SEQ+TRANSPORT）→ 首建 PRESETS ------------
     # ADR-005 §5 的最坏有序对 `SEQ Σ est + 12,800`（5D-1b 旧 STEP 页退役后账面 SEQ Σ 10,752，
-    # 回到池内）此前只有账面值，没有实测。这里把 SEQ 三页建满，再从 SEQ 直接切 PRESETS（跨组：
+    # 回到池内）此前只有账面值，没有实测。这里把 SEQ 组当前页 + SEQUENCER 两页建满（LIVE 不在
+    # 该序列里；本段在 TRANSPORT 页上执行 `UI seq`，同组只加建 SEQUENCER），再从 SEQ 直接切 PRESETS（跨组：
     # 目标页构建期间源组仍存活），从构建日志读**构建后的 pool_free** —— 它就是过渡峰值点。
     s.cmd("UI seq")
-    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 三页全建）")
+    s.expect(r"UI page=seq \(20\)", "⑩ UI seq（SEQ 已建 TRANSPORT + SEQUENCER 两页）")
     mem = param_mem(s)
     seq = mem["groups"]["SEQ"]
     (s.ok if seq["built"] == 2 and seq["sum_est"] == SEQ_SUM_EST else s.fail)(
