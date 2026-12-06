@@ -57,7 +57,7 @@
 #define FM1_SYNC_LIVE_MASTER 11u
 #define FM1_SYNC_LIVE_DRUM 12u
 #define FM1_SYNC_LIVE_FX_MAX 27u  /* 上游 PUNCH_NFX：punch_key_of_fx 的 0..26 */
-#define FM1_SYNC_CHANNEL_DRUM 10u /* 上游 GLO > MIDI 默认通道：合成 1/2/3、鼓 10（设备配置不读，DI-106） */
+#define FM1_SYNC_CHANNEL_DRUM 10u /* 上游 GLO > MIDI 默认通道：合成 1/2/3、鼓 10（设备配置不读，DI-107） */
 
 /* 鼓 lane → GM canonical 音高（上游 drums.c 的 DRUMS[] 表序；lane 0 = 36 kick） */
 static const uint8_t k_gm_note[16] = {36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56};
@@ -77,7 +77,7 @@ static bool step_ok(uint32_t step)
     return step < EDP_NSTEP_MAX;
 }
 
-/* 轨号 → MIDI 通道（合成 0..2 = 1..3、鼓轨 = 10；不读设备的 GLO > MIDI 配置，DI-106） */
+/* 轨号 → MIDI 通道（合成 0..2 = 1..3、鼓轨 = 10；不读设备的 GLO > MIDI 配置，DI-107） */
 static uint8_t track_channel(uint32_t track)
 {
     return track == FM1_STATE_TRK_DRUM ? FM1_SYNC_CHANNEL_DRUM : (uint8_t)(1u + track);
@@ -241,7 +241,12 @@ size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t
     case CMD_SONG_REC:
         return layer_key(out, cap, FM1_SYNC_LAYER_SAVE, FM1_SYNC_SAVE_KEY_SONG_REC);
     case CMD_REC_TOGGLE:
-        return one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_REC, 0, 0, SYNC_REQ_NO_RETRY);
+        /* LIVE op 4 没有参数，但设备只处理 ≥2 字节的 LIVE 请求（editor_live.c 开头是 `if (na >= 2u)`）且读第一个
+         * 参数前不校验个数——上游 web 编辑器与 Sloop Go 都给无参 op 补一个哑参数（`Requests.live`：`it + 0`）。
+         * 只发 [4] 时整条请求被设备跳过（REC 不 arm、不开始/停止录音）。 */
+        if (one(out, cap, SYNC_REQ_LIVE_OP, FM1_SYNC_LIVE_REC, 1, 0, SYNC_REQ_NO_RETRY) == 0) return 0;
+        out[0].arg[0] = 0;
+        return 1;
     case CMD_NOTE_ON:
     case CMD_NOTE_OFF: {
         /* 演奏：原始 MIDI 消息（协议「The notes are not SysEx」）。力度 = 命令没有力度字段 ⇒ 默认 100；

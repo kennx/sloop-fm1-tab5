@@ -1111,8 +1111,9 @@ static void case_xlate_song_rec_fill(void)
     CHECK(is_key(&r[0], 7, 13, 1) && is_key(&r[1], 7, 13, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
     memset(r, 0, sizeof r);
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_REC_TOGGLE}, &s, r, 8) == 1);
-    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 4 && r[0].id == 0 && r[0].flags == SYNC_REQ_NO_RETRY);
-    CHECK(r[0].payload == NULL);
+    /* 设备只处理 ≥2 字节的 LIVE：op 4 也要带一个哑参数（上游 Requests.live 的 `it + 0`） */
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 4 && r[0].id == 1 && r[0].arg[0] == 0);
+    CHECK(r[0].flags == SYNC_REQ_NO_RETRY && r[0].payload == NULL);
     /* FILL：GLO 层键 9（白键 8）按住 = 保持电平（a：1 按下 / 0 松开，各一条）；键 10（白键 9）= 下一小节翻转（b=1 脉冲）*/
     /* 保持电平（键 9）按下 / 松开各一条、**可重试**：松开是幂等的，丢了会让设备的 fill_held 锁死（评审 Minor）*/
     c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 1, .b = 0};
