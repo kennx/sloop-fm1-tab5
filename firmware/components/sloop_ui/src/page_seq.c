@@ -1570,6 +1570,7 @@ static void grid_event_cb(lv_event_t *e)
     case LV_EVENT_PRESSING: gesture_move(); break;
     case LV_EVENT_LONG_PRESSED: gesture_begin(); break;
     case LV_EVENT_RELEASED: gesture_end(true); break;
+    case LV_EVENT_INDEV_RESET: /* 测试 indev 安全取消：与丢失按压一样，只取消、不提交 */
     case LV_EVENT_PRESS_LOST:
         s_g_moved = true; /* 不会再有 CLICKED：也别让残留的标志吞掉下一次点击 */
         gesture_end(false);

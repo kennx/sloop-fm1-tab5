@@ -2370,7 +2370,8 @@ static int ui_command(int argc, char **argv)
         if (ret == ESP_ERR_TIMEOUT) {
             printf("UI ERR lock_timeout\n");
         } else if (ret == ESP_ERR_INVALID_STATE) {
-            printf(inj_down ? "UI ERR not_started\n" : "UI ERR no_press\n");
+            if (sloop_ui_quiesced()) printf("UI ERR quiesced\n");
+            else printf(inj_down ? "UI ERR not_started\n" : "UI ERR no_press\n");
         } else {
             printf("UI ERR %s (%s)\n", inj_down ? "down" : inj_move ? "move" : "up", esp_err_to_name(ret));
         }
@@ -5531,6 +5532,7 @@ usage:
 
 esp_err_t app_console_init(void)
 {
+    (void)sloop_ui_test_inject_reset();
     /* 存储后端在 sloop_core_init → sloop_store_init 里初始化（ADR-009 §5 启动顺序：
      * 工厂态快照之后才 fetch）；REPL 任务虽先起，但 STORE 命令经 sloop_store_* 的
      * 「未初始化 → no_storage」门控，不会碰到未映射的分区。 */

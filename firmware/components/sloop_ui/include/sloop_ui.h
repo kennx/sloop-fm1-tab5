@@ -813,6 +813,9 @@ esp_err_t sloop_ui_test_click(int16_t x, int16_t y);
 esp_err_t sloop_ui_test_down(int16_t x, int16_t y);
 esp_err_t sloop_ui_test_move(int16_t x, int16_t y);
 esp_err_t sloop_ui_test_up(void);
+/* 安全取消拆分按压：reset indev 后直接销毁，不喂 RELEASED；quiesce ON 与新注入也走同一清理。
+ * 控制台会话（重）建时调用。无活动按压为空操作；锁超时返回 ESP_ERR_TIMEOUT。 */
+esp_err_t sloop_ui_test_inject_reset(void);
 
 /* 调试注入（console `UI DRAG x1 y1 x2 y2 [steps]` / `UI LPRESS x y [ms]`，5D-1a Task 1）：
  * 与 `UI CLICK` 同一个临时 pointer indev、同一套坐标反算（屏幕绝对逻辑坐标，含页签条）。

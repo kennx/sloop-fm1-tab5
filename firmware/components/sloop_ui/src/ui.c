@@ -214,6 +214,7 @@ static uint8_t s_page_pending = 0xFF;
 static uint8_t s_page;
 static bool s_started;
 static bool s_quiesced;
+static void inj_cancel_locked(void);
 static bool s_indev_disabled; /* 诊断期是否由本函数整体禁用了 indev */
 
 /* 无主题装饰的容器（root/页面/页签条共用） */
@@ -1070,6 +1071,7 @@ bool sloop_ui_quiesce(bool on)
             return false;
         }
         s_quiesced = true;
+        inj_cancel_locked(); /* 拆分注入的按住态不得带进静默，更不能在恢复后补一个 RELEASED */
         sloop_ui_cancel_pending_page();
         if (s_timer != NULL) lv_timer_pause(s_timer);
         /* 光停自己的 30ms 定时器还不够：LVGL 任务仍会跑 indev 读（触摸 I2C）与
@@ -1587,6 +1589,7 @@ static esp_err_t inj_open(lv_indev_t **out)
     if (!s_started) return ESP_ERR_INVALID_STATE;
     if (s_quiesced) return ESP_ERR_INVALID_STATE;
     if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    inj_cancel_locked(); /* 新的注入手势接替旧按压：只 reset，不喂可能提交编辑的 release */
     lv_display_t *disp = lv_display_get_default();
     lv_indev_t *indev = disp != NULL ? lv_indev_create() : NULL;
     if (indev == NULL) {
@@ -1615,6 +1618,30 @@ static void inj_close(lv_indev_t *indev)
     bsp_display_unlock();
 }
 
+/* 调用方持 LVGL 锁。reset 清 LVGL 的按压对象并只发 INDEV_RESET（SEQ 按 PRESS_LOST 取消），
+ * 不调 lv_indev_read，故不会产生会提交编辑的 RELEASED / CLICKED。 */
+static void inj_cancel_locked(void)
+{
+    s_inj_pressed = false;
+    if (s_inj_held == NULL) return;
+    lv_indev_reset(s_inj_held, NULL);
+    lv_anim_delete(s_inj_held, NULL);
+    lv_indev_delete(s_inj_held);
+    s_inj_held = NULL;
+}
+
+esp_err_t sloop_ui_test_inject_reset(void)
+{
+    if (s_inj_held == NULL) {
+        s_inj_pressed = false;
+        return ESP_OK;
+    }
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    inj_cancel_locked();
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
 /* 喂一次读数（逻辑坐标 → 面板原生坐标） */
 static void inj_feed(lv_indev_t *indev, int16_t x, int16_t y, bool pressed)
 {
@@ -1625,7 +1652,6 @@ static void inj_feed(lv_indev_t *indev, int16_t x, int16_t y, bool pressed)
 
 esp_err_t sloop_ui_test_down(int16_t x, int16_t y)
 {
-    if (s_inj_held != NULL) return ESP_ERR_INVALID_STATE;
     lv_indev_t *indev;
     esp_err_t ret = inj_open(&indev);
     if (ret != ESP_OK) return ret;
@@ -1637,6 +1663,8 @@ esp_err_t sloop_ui_test_down(int16_t x, int16_t y)
 
 esp_err_t sloop_ui_test_move(int16_t x, int16_t y)
 {
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) return ESP_ERR_INVALID_STATE;
     if (s_inj_held == NULL) return ESP_ERR_INVALID_STATE;
     if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
     inj_feed(s_inj_held, x, y, true);
@@ -1646,6 +1674,11 @@ esp_err_t sloop_ui_test_move(int16_t x, int16_t y)
 
 esp_err_t sloop_ui_test_up(void)
 {
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (s_quiesced) {
+        (void)sloop_ui_test_inject_reset(); /* 静默期只允许安全取消，不许喂正常 release */
+        return ESP_ERR_INVALID_STATE;
+    }
     if (s_inj_held == NULL) return ESP_ERR_INVALID_STATE;
     if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
     s_inj_pressed = false;
