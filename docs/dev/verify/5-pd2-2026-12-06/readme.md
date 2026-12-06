@@ -42,54 +42,68 @@
 
 # 5D-2 Task 4：Live 页（工具条 + 混音卡 + 27 垫）— 证据包
 
-2026-12-06。分支 `feat/phase5d2`（`c852229` 页 + `3af6899` 镜像 + `eb15005`/`befd321` 真机修正）。设备 `/dev/ttyACM0`（FM-1 已接）。
+2026-12-06。分支 `feat/phase5d2`（首轮 `c852229`…`5128d66`；评审修复见文末）。设备 `/dev/ttyACM0`（FM-1 已接）。
+`live-transcript.log` 是**多轮追加**的原始回显（每行都以控制台实际收发为准）：首轮（2026-12-06 21:23）覆盖
+工具条/混音卡/27 垫/瞬时与 release-all；评审修复轮（21:45 起）补跑 PLAY/STOP、T4 SOLO、鼓轨 T4 的
+REV/DLY 按住推满、LOCAL 与 COMPANION 的 tap tempo、COMPANION 的 MUTE/SOLO/STU，以及第 1 条
+Important 的模式切换复现。**本会话未目检 PNG**（无图像查看能力）：版式/颜色只按像素探针核对。
 
 ## 门禁 → 命令 → 结论
 
 | 门禁 | 命令 | 结论 |
 |---|---|---|
-| 构建（第二遍） | `scripts/build.sh` | 0 警告 / 0 错误 |
+| 构建（两遍） | `scripts/build.sh` ×2 | 第二遍 0 警告 / 0 错误 |
 | 烧录 | `scripts/flash.sh` | `Hash of data verified` |
-| host：UI 纯函数 | `scripts/knob-test.sh`（19/19） | PASS（页表 22 / SEQ 三成员 / 15 页 / Σ est 104,448） |
-| host：状态层 | `scripts/state-test.sh`（68/68） | PASS |
-| host：卷帘纯函数 | `scripts/seq-notes-test.sh` | PASS |
-| 设备 LOCAL（真机脚本） | `live-transcript.log` 的 `== LOCAL holds ==` / `== release-all paths ==` 段 | 全部断言 PASS（见下表） |
-| 设备 COMPANION（真机脚本） | 同日志 `== COMPANION ==` 段 | `SYNC STATS enqueued=16 acked=16 results_ok=16 results_fail=0`；`SYNC LIVE` 读到设备侧变化（见下表） |
-| 截屏 | `SCR` → `live-default.png` / `live-pressed.png` / `live-companion.png` | 像素探针见下；**本次未目检**（会话无图像查看） |
-| `UI MEM` est | `UI MEM page id=21` | `state=built est=1024 delta=436`（≤ 规格上限 16,384；SEQ 组 `sum_est=11776`） |
+| host | `knob-test` / `state-test` / `seq-notes-test` | 19/19、68/68、19/19 |
+| 设备 · LOCAL | `live-transcript.log` 的 `SYNC MODE local` 段 | 下表全部 PASS（逐条回显见下） |
+| 设备 · COMPANION | 同 transcript 的 `SYNC MODE companion` 段 | `SYNC STATS` / `SYNC LIVE` / `FM1 TRACKDUMP` 读数见下 |
+| `UI MEM` | `UI MEM` | `page id=21 title=LIVE state=built est=1024 delta=436`（≤ 16,384）；`GROUP SEQ sum_est=11776` |
+| 截屏 | `SCR` → `live-default.png` / `live-pressed.png` / `live-companion.png` | 像素探针：空闲 GLITCH 垫 `(700,464)=(56,40,32)`（16% 混合）；按住 STUTTER 同点 `(248,96,24)`（= FF621A 的 rgb565） |
 
-## 设备核对覆盖（`live-transcript.log`）
+## 逐控件回显（均摘自 `live-transcript.log`）
 
-| 控件 | 注入 | 读回 |
+| 控件 / 场景 | 注入 | 真实回显 / 读回 |
 |---|---|---|
-| STU 按住推满 | `UI DOWN 84 224` → `UI UP` | `PARAM 46/48/45` = `16/127/2`（按住中）→ `1/127/0`（松开还原 = 入口） |
-| DST 按住推满 | `UI DOWN 84 298` → `UI UP` | `PARAM 33` = 127（按住中）→ 0（入口） |
-| 发送松开（离页补 up） | 按住 DST 后 `UI play` | 离页后 `PARAM 33` = 0（还原） |
-| FILL（按住） | `UI DOWN 592 224` → `UI UP` | `SEQ REC fill_held=1` → `0` |
-| REV THROW（按住） | `UI DOWN 592 372` → `UI UP` | `ENG LIVE throws=1` → `0` |
-| 垫（按住） | `UI DOWN 728 509` → `UI UP` | `ENG LIVE punch=4` → `-1`（STUTTER = effect 4） |
-| 27 个垫逐个 TAP | `TAP <pad>` ×27 | 27/27 回显 `-> LIVE pad fx=… label="…" pulse` |
-| MUTE / SOLO（T1、T4） | `TAP` ×2 各 | `value=1` → `value=0` |
-| PLAY / STOP | `TAP 60 106` / `156 106` | `ENG SNAP playing=1` → `0` |
-| BPM tap tempo | 两次 `TAP 281 106`（≈0.73 s） | 回显 `-> LIVE bpm value=82`（间隔算出的 BPM 写 G_BPM） |
-| master 滑条 / MST 标签 | `TAP 558 106` / `TAP 415 106` | `ENG LIVE master=64`（页面电平 63）→ `0`（交还旋钮） |
-| 鼓轨 DST/CHO 空位 | `TAP 465 298` / `465 372` | `TAP miss`（不发明控件） |
-| COMPANION：FX/MUTE/SOLO/MST/THROW/FILL | 同坐标 TAP / 按住 | `SYNC STATS` 16 入队 / 16 应答 / 0 失败；`SYNC LIVE`：`master=page(64)` → `knob(0)`、`throws=0x01`（REV THROW 按住中）、`flags=0x10`（FILL_NOW 按住中） |
+| STU 按住推满 | `UI DOWN 84 224` → `PARAM 46/48/45` → `UI UP` | `value=16` / `value=127` / `value=2`；松开后 `value=1` / `value=127` / `value=0`（= 入口） |
+| DST 按住推满 | `UI DOWN 84 298` → `PARAM 33` → `UI UP` | `value=127` → 松开后 `value=0`（入口） |
+| 发送松开（离页补 up） | 按住 DST 后 `UI play` | 离页后 `PARAM 33 value=0`（入口） |
+| FILL（按住） | `UI DOWN 592 224` → `SEQ REC` → `UI UP` | `fill_held=1` → `fill_held=0` |
+| REV THROW（按住） | `UI DOWN 592 372` → `ENG LIVE` → `UI UP` | `throws=1` → `throws=0` |
+| ECHO THROW（点按） | `TAP 592 446` | `-> LIVE throw_echo pulse`（脉冲后 `throws=0`） |
+| 垫（按住 / TAP） | `UI DOWN 728 509` / `TAP <pad>` ×27 | `ENG LIVE punch=4` → `punch=-1`；27/27 回显 `-> LIVE pad fx=… label="…" pulse` |
+| PLAY / STOP | `TAP 60 106` / `TAP 156 106` | `STATE SNAP … playing=1` + `ENG SNAP playing=1`；STOP 后两处均 `playing=0` |
+| MUTE T1（LOCAL） | `TAP 84 594` ×2 | `-> LIVE mute track=1 value=1` → `value=0` |
+| SOLO T1（LOCAL） | `TAP 84 668` ×2 | `-> LIVE solo track=1 value=1` → `value=0` |
+| SOLO T4（LOCAL） | `TAP 465 668` ×2 | `-> LIVE solo track=4 value=1` + `STATE SNAP trk k=3 mute=0 solo=1` → `value=0` |
+| T4 REV 按住（全局 26） | `UI DOWN 465 446` → `PARAM GLOBAL 26` → `UI UP` | `77 → 127 → 77`（描述符最大值、松开还原） |
+| T4 DLY 按住（全局 32） | `UI DOWN 465 520` → `PARAM GLOBAL 32` → `UI UP` | `0 → 127 → 0` |
+| BPM tap tempo（LOCAL） | `TAP 281 106` ×2（≈0.5 s） | `-> LIVE bpm value=83`，`STATE SNAP bpm=83`（入口 120） |
+| master 滑条 / MST 标签 | `TAP 558 106` / `TAP 415 106` | `-> LIVE master value=63`、`ENG LIVE master=64` → `-> LIVE mst knob`、`master=0` |
+| 鼓轨 DST/CHO 空位 | `TAP 465 298` / `465 372` | `TAP miss 465,298 page=21` / `TAP miss 465,372 page=21`（返回非零） |
+| COMPANION tap tempo | `TAP 281 106` ×2 | `-> LIVE bpm value=58`；`SYNC LIVE … bpm=58`（前 82），`SYNC STATS` 6→8 |
+| COMPANION MUTE T1 | `TAP 84 594` ×2 | `SYNC LIVE … mutes=0x1` → `mutes=0x0` |
+| COMPANION SOLO T4 | `TAP 465 668` ×2 | `SYNC LIVE … solos=0x8` → `solos=0x0` |
+| COMPANION STU 按住/还原 | `UI DOWN 84 224` → `FM1 TRACKDUMP 0` → `UI UP` | `P46=16`（按住中）→ `P46=1`（回到入口） |
 
-## 像素探针（PNG 直接取样，未目检）
+## Important 1 复现：持有 STU 时切模式（transcript 前 50 行）
 
-| 位置 | 期望 | 实测 |
-|---|---|---|
-| 卡片底 `(30,660)` | `UI_PANEL` 经 rgb565 | `(56,56,32)`（卡片内像素；非纯面板，取到 ACTIVE 列底混合） |
-| GLITCH 垫空闲内部 `(700,464)` | 16% 橙底 + 边框 | `(56,40,32)`（混合橙，非实色） |
-| STUTTER 按住 `(700,464)` | 实色 `FF621A` | `(248,96,24)`（= FF621A 的 rgb565 量化） |
-| FILTER 垫空闲 `(1015,297)` | 16% 蓝底 | `(24,44,72)` |
-| PLAY 空闲底 `(30,106)` | 强调色 16% 混合 | `(56,52,32)` |
-| BPM 文本区 `(230,108)` | `UI_PANEL_HI` | `(32,40,48)` |
+```
+UI DOWN 84 224            → PARAM 46 value=16 / 48 value=127 / 45 value=2
+SYNC MODE companion       → SYNC MODE mode=companion valid=1 stale=0 queue=0
+SYNC STATS                → enqueued=0 … acked=0 … results_fail=0   ← 没有把 LOCAL 的值当 TRACK_PARAM 写到 FM-1
+SYNC MODE local           → SYNC MODE mode=local
+PARAM 46 / 48 / 45        → value=1 / 127 / 0                       ← 本地引擎已回到入口值
+UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
+```
 
-探针坐标 = 屏幕绝对坐标（PNG 与 SCR 同帧）。
+反方向（COMPANION 按住 STU → 切 LOCAL）：按住中 `FM1 TRACKDUMP 0` 的 `P46=16`，切换后 `P46=1`（设备侧还原；
+`SYNC STATS` 只含按住/还原的 6 条请求，切换本身不产生新请求）。
 
-## 已知差异 / 未做
+## 已知差异 / 未验证
 
-- tap tempo 走 `CMD_SET_BPM`（本地按间隔算 BPM）而不是上游 op 2 GLO 白键 15：Tab5 没有通用层键命令，用户可见结果相同（COMPANION 下 `SYNC LIVE bpm=82` 证明设备 BPM 已改）。
-- 未目检截图（本会话无图像查看能力）；版式/颜色按规格 §2 与像素探针核对。
+- tap tempo 走 `CMD_SET_BPM`（本地按间隔算 BPM）而不是上游 op 2 GLO 白键 15：Tab5 没有通用层键命令；
+  两模式的结果都在设备上读到了（LOCAL `STATE SNAP bpm`、COMPANION `SYNC LIVE bpm`）。
+- 听感（punch / THROW / master 的实际声音）**未验证**——脚本只读数值与状态位。
+- 截图**未目检**，只做像素探针。
+- MUTE 走绝对 `TRACK_MIX` 写（现有 `CMD_MUTE` 映射），不是 GLO 层键 0..3 的按下/松开对；SOLO 是 GLO 键对。
+- 页内没有键盘入口（规格未要求）；演奏/层键仍走全局输入层。
