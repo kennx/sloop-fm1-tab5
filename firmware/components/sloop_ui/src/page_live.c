@@ -23,10 +23,12 @@
  *  - 滑条：按下/拖动 = CMD_MASTER{值 = floor(x×126/159)}（0..126；brief 的 /160 取不到 126——见
  *    live_slider_value 的注释）；`MST` 标签点按 = 127（交还旋钮）。
  *  **松开必须也发生在**：按住滑出（PRESS_LOST）、离页（update 发现当前页变了 / 页面销毁的 forget）、
- *  断链（快照 stale）、诊断静默（inj 取消 ⇒ PRESS_LOST）——走 `page_live_release_all()`。
- *  **换模式在切换前还原**：`sloop_ui_set_mode` 先调 `page_live_release_before_mode_switch()` 再
- *  `state_set_mode`，写在旧执行端完成；切完才补的写会被 `cmd.c` 按新模式分派、串到新执行端
- *  （已复现并修复）。切完仍残留（还原被拒）的记录只丢弃、不跨执行端写。本页没有对话框。
+ *  诊断静默（inj 取消 ⇒ PRESS_LOST）——走 `page_live_release_all()`。**断链（快照 stale）不写**：
+ *  update 只丢弃按住记录（不能让读不到的 0 / 旧值覆盖真值）。
+ *  **换模式在切换前还原**：`sloop_ui_set_mode` → `page_live_set_mode()`（hold 互斥覆盖
+ *  「还原 + state_set_mode 返回」），写在旧执行端完成；切完才补的写会被 `cmd.c` 按新模式分派、
+ *  串到新执行端（已复现并修复）。还原被拒而残留的记录只由 update 丢弃；`page_live_release_all`
+ *  另对「按住时的执行端 ≠ 现在」直接丢弃（跨执行端绝不写）。本页没有对话框。
  *
  * 读口（两模式同一套，view.h）：CPU / master / throws / FILL 位走 Live 窄口；BPM / 播放 / MUTE / SOLO 走
  * 执行端视图副本（COMPANION 下即设备 LIVE 快照）。LOCAL 没有音频负载计量（DI-110）⇒ CPU 显示 `CPU N/A`
@@ -465,7 +467,10 @@ void page_live_release_all(void)
     s_pressed = LIVE_HIT_NONE;
     s_press_kind = LIVE_HIT_NONE;
     s_press_moved = false;
-    const bool ok = live_restore(&h);
+    /* 按住时的执行端 ≠ 现在（还原被拒后跨过了一次模式切换）：丢弃，**绝不**把旧执行端的
+     * 读存值写到新执行端（真机复现：COMPANION 的 STU 值写进本地参数）。 */
+    const bool cross = h.companion != sloop_ui_companion();
+    const bool ok = cross ? true : live_restore(&h);
     if (!ok) s_hold = h; /* 保留：再松一次 / 下一拍兜底重试 */
     hold_unlock();
     if (!ok) live_hint_set("RELEASE TO RETRY");
@@ -473,9 +478,10 @@ void page_live_release_all(void)
     if (s_obj != NULL) lv_obj_invalidate(s_obj);
 }
 
-/* 模式切换**前**的补 up（`sloop_ui_set_mode` 在 state_set_mode 之前调用）：还原写在旧执行端完成。
- * 不碰 LVGL 对象（可能跑在 REPL / 输入任务）：控件由下一拍 update 按键变化失效。 */
-void page_live_release_before_mode_switch(void)
+/* 模式切换的唯一入口（`sloop_ui_set_mode` 调它）：hold 互斥覆盖「还原 + state_set_mode 返回」，
+ * 所以 REPL/输入任务的抢按不能插在还原与切换之间（否则按下会捕获旧端、写到新端）。不碰 LVGL
+ * 对象（可能跑在 REPL / 输入任务）：控件由下一拍 update 按键变化失效。 */
+void page_live_set_mode(app_mode_t mode)
 {
     hold_lock();
     if (s_hold.kind != LIVE_HIT_NONE) {
@@ -484,12 +490,15 @@ void page_live_release_before_mode_switch(void)
         s_pressed = LIVE_HIT_NONE;
         s_press_kind = LIVE_HIT_NONE;
         s_press_moved = false;
-        if (!live_restore(&h)) {
+        if (h.companion != sloop_ui_companion()) {
+            /* 更早一次切换的残留（不属于当前执行端）：丢弃，不跨执行端写 */
+        } else if (!live_restore(&h)) {
             /* 旧执行端还留着 max：保留记录，下一拍 update 的 stale/mode 兜底只丢弃（不跨执行端写） */
             s_hold = h;
             live_hint_set("RELEASE TO RETRY");
         }
     }
+    state_set_mode(mode);
     hold_unlock();
 }
 
@@ -1022,10 +1031,12 @@ lv_obj_t *page_live_build(lv_obj_t *parent)
     lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(s_obj, live_event_cb, LV_EVENT_PRESS_LOST, NULL);
+    hold_lock();
     s_hold = (live_hold_t){0};
     s_pressed = LIVE_HIT_NONE;
     s_press_kind = LIVE_HIT_NONE;
     s_press_moved = false;
+    hold_unlock();
     s_rejected = false;
     s_key_valid = false;
     s_hint[0] = '\0';

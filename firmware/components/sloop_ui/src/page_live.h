@@ -15,9 +15,9 @@ void page_live_forget(void);
 bool page_live_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 /* 释放按住态（离页 / 断链 / 静默 / console TAP 前）——LVGL 上下文的唯一出口，可重复调用。 */
 void page_live_release_all(void);
-/* 模式切换**前**调用（`sloop_ui_set_mode` → `state_set_mode` 之前）：在**旧**执行端补 up，
- * 不碰 LVGL 对象（可在 REPL / 输入任务调用）。不调用它就会把旧端读到的原值当新端的
- * TRACK_PARAM 写出去。 */
-void page_live_release_before_mode_switch(void);
+/* 模式切换的唯一入口（`sloop_ui_set_mode` 调它）：hold 互斥内先在有按住的**旧**执行端补 up、
+ * 再 `state_set_mode`（互斥覆盖到切换返回），不碰 LVGL 对象（可在 REPL / 输入任务调用）。
+ * 不这样做就会把旧端读到的原值当新端的 TRACK_PARAM 写出去。 */
+void page_live_set_mode(app_mode_t mode);
 /* punch 效果的短标签（27 项；console TAP 回显与屏幕同源，越界回 "?"）——公共声明在 sloop_ui.h。 */
 const char *sloop_ui_live_fx_label(uint8_t fx);
