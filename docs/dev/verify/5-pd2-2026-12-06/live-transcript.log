@@ -942,4 +942,607 @@ I (131365) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=8ms
 UI page=play (0)
 sloop>  PARAM GLOBAL 0 120
 PARAM GLOBAL id=0 value=120 applied=120 min=40 max=240
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI live
+I (13137) sloop_ui: 页面构建 page=LIVE(21) 池增量=436B 预算=1024B 池剩余=47856B 耗时=1ms
+I (13137) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  UI mixer
+I (13487) sloop_ui: 页面构建 page=MIXER(1) 池增量=7560B 预算=10240B 池剩余=42632B 耗时=11ms
+I (13497) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  TAP 100 130
+TAP 100,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  UI live
+I (13977) sloop_ui: 页面构建 page=LIVE(21) 池增量=424B 预算=1024B 池剩余=42920B 耗时=2ms
+I (13977) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=6ms
+UI page=live (21)
+sloop>  UI MEM
+UI MEM pool_used=12932 pool_free=50032 pool_total=62964 registered=15 built=1 failed=0 sum_est=104448 reserve=-41484 group=SEQ lvgl_stack_free=6024
+UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=5
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=1 sum_est=11776 sum_delta=424 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=12288 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=0 title=PLAY state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=3 title=TRANSPORT state=unbuilt est=9216 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=12288 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=built est=1024 delta=424 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI DOWN 592 224
+UI DOWN x=592 y=224 ok
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=1 fill_arm=0
+sloop>  UI UP
+UI UP ok
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  UI DOWN 592 372
+UI DOWN x=592 y=372 ok
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=1 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI DOWN 728 509
+UI DOWN x=728 y=509 ok
+sloop>  ENG LIVE
+ENG LIVE punch=4 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  ENG LIVE
+ENG LIVE punch=-1 throws=0 master=0 recs=0x00 meter=0,0,0,0
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  ENG FREEZE ON
+ENG FREEZE on
+sloop>  UI DOWN 84 224
+UI DOWN x=84 y=224 ok
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  ENG FREEZE OFF
+ENG FREEZE off
+sloop>  SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  UI UP
+UI UP ok
+sloop>  SYNC STATS
+SYNC STATS enqueued=0 coalesced=0 sent=0 acked=0 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=0 results_fail=0
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=0 preset=15 p_count=71
+P0=64
+P1=90
+P2=100
+P3=120
+P4=100
+P5=0
+P6=0
+P7=0
+P8=-9
+P9=18
+P10=0
+P11=0
+P12=0
+P13=1
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=16
+P30=2
+P31=0
+P32=101
+P33=0
+P34=60
+P35=30
+P36=75
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=25
+P65=64
+P66=20
+P67=60
+P68=15
+P69=0
+P70=32
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  UI UP
+UI ERR no_press
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  UI DOWN 592 372
+UI DOWN x=592 y=372 ok
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x02 bpm=58 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x01 polls=20
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=2 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=2 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  UI DOWN 592 224
+UI DOWN x=592 y=224 ok
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x10 flags2=0x02 bpm=58 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=22
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=2 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=2 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  UI UP
+UI UP ok
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI play
+I (28747) sloop_ui: 页面构建 page=PLAY(0) 池增量=2468B 预算=3072B 池剩余=47564B 耗时=5ms
+I (28747) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=7ms
+UI page=play (0)
+sloop>  PARAM GLOBAL 0 120
+PARAM GLOBAL id=0 value=120 applied=120 min=40 max=240
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  SYNC MODE
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  UI live
+I (428447) sloop_ui: 页面构建 page=LIVE(21) 池增量=444B 预算=1024B 池剩余=46188B 耗时=2ms
+I (428457) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 558 106
+TAP 558,106 page=21 -> LIVE master value=63
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x02 bpm=58 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=page(64) throws=0x00 polls=425
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=2 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=2 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  TAP 415 106
+TAP 415,106 page=21 -> LIVE mst knob
+sloop>  SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=0 song_mode=0 flags=0x00 flags2=0x02 bpm=58 section=- asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=17 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=426
+SYNC LIVE T0 step=3 len=16 meter=89
+SYNC LIVE T1 step=2 len=16 meter=127
+SYNC LIVE T2 step=3 len=16 meter=103
+SYNC LIVE T3 step=2 len=16 meter=115
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI play
+I (432867) sloop_ui: 页面构建 page=PLAY(0) 池增量=2516B 预算=3072B 池剩余=46088B 耗时=5ms
+I (432867) sloop_ui: 切页 page=PLAY(0) 组=PLAY 跨组耗时=9ms
+UI page=play (0)
+sloop>  PARAM GLOBAL 0 120
+PARAM GLOBAL id=0 value=120 applied=120 min=40 max=240
 sloop>  

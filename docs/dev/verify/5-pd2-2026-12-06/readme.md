@@ -57,7 +57,7 @@ Important 的模式切换复现。**本会话未目检 PNG**（无图像查看�
 | host | `knob-test` / `state-test` / `seq-notes-test` | 19/19、68/68、19/19 |
 | 设备 · LOCAL | `live-transcript.log` 的 `SYNC MODE local` 段 | 下表全部 PASS（逐条回显见下） |
 | 设备 · COMPANION | 同 transcript 的 `SYNC MODE companion` 段 | `SYNC STATS` / `SYNC LIVE` / `FM1 TRACKDUMP` 读数见下 |
-| `UI MEM` | `UI MEM` | `page id=21 title=LIVE state=built est=1024 delta=436`（≤ 16,384）；`GROUP SEQ sum_est=11776` |
+| `UI MEM` | `UI MEM` | `page id=21 title=LIVE state=built est=1024 delta=424`（本轮；首轮 436；≤ 16,384）；`UI MEM GROUP SEQ built=1 sum_est=11776` |
 | 截屏 | `SCR` → `live-default.png` / `live-pressed.png` / `live-companion.png` | 像素探针：空闲 GLITCH 垫 `(700,464)=(56,40,32)`（16% 混合）；按住 STUTTER 同点 `(248,96,24)`（= FF621A 的 rgb565） |
 
 ## 逐控件回显（均摘自 `live-transcript.log`）
@@ -77,7 +77,7 @@ Important 的模式切换复现。**本会话未目检 PNG**（无图像查看�
 | SOLO T4（LOCAL） | `TAP 465 668` ×2 | `-> LIVE solo track=4 value=1` + `STATE SNAP trk k=3 mute=0 solo=1` → `value=0` |
 | T4 REV 按住（全局 26） | `UI DOWN 465 446` → `PARAM GLOBAL 26` → `UI UP` | `77 → 127 → 77`（描述符最大值、松开还原） |
 | T4 DLY 按住（全局 32） | `UI DOWN 465 520` → `PARAM GLOBAL 32` → `UI UP` | `0 → 127 → 0` |
-| BPM tap tempo（LOCAL） | `TAP 281 106` ×2（≈0.5 s） | `-> LIVE bpm value=83`，`STATE SNAP bpm=83`（入口 120） |
+| BPM tap tempo（LOCAL） | `TAP 281 106` ×2（≈0.5 s） | `-> LIVE bpm value=83`，`STATE SNAP` 的 `bpm=83`（入口 120） |
 | master 滑条 / MST 标签 | `TAP 558 106` / `TAP 415 106` | `-> LIVE master value=63`、`ENG LIVE master=64` → `-> LIVE mst knob`、`master=0` |
 | 鼓轨 DST/CHO 空位 | `TAP 465 298` / `465 372` | `TAP miss 465,298 page=21` / `TAP miss 465,372 page=21`（返回非零） |
 | COMPANION tap tempo | `TAP 281 106` ×2 | `-> LIVE bpm value=58`；`SYNC LIVE … bpm=58`（前 82），`SYNC STATS` 6→8 |
@@ -98,6 +98,12 @@ UI UP                     → SYNC STATS 仍 enqueued=0 acked=0
 
 反方向（COMPANION 按住 STU → 切 LOCAL）：按住中 `FM1 TRACKDUMP 0` 的 `P46=16`，切换后 `P46=1`（设备侧还原；
 `SYNC STATS` 只含按住/还原的 6 条请求，切换本身不产生新请求）。
+
+**被拒还原不跨执行端（Important 2）**：`page_live_release_all` 在写回前比较 `h.companion` 与当前
+执行端，不同就只丢弃。设备复现（与评审给的 COMPANION→LOCAL 方向镜像，因为无法无人值守拔掉 FM-1）：
+`ENG FREEZE ON` → LOCAL 按住 STU（写被冻结拒绝、按住保留）→ `SYNC MODE companion`（还原仍被拒，
+记录保留）→ `ENG FREEZE OFF` → `UI UP` ⇒ `SYNC STATS enqueued/acked` 仍 0→0、`FM1 TRACKDUMP 0`
+的 `P46/P48/P45` 不变（1/127/0）、切回 LOCAL 后 `PARAM 46/48/45` = 1/127/0。
 
 ## 已知差异 / 未验证
 
