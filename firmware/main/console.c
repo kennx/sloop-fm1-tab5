@@ -727,11 +727,12 @@ static void sync_print_stats(const char *sub)
     fm1_ctrl_task_stats(&s, &len);
     app_fm1_feedback_stats(&results_ok, &results_fail);
     printf("SYNC %s enqueued=%u coalesced=%u sent=%u acked=%u timed_out=%u retried=%u dropped=%u "
-           "dropped_on_disconnect=%u queue=%u/%u retries=%u results_ok=%lu results_fail=%lu\n",
+           "dropped_on_disconnect=%u note_dropped=%u queue=%u/%u retries=%u results_ok=%lu results_fail=%lu\n",
            sub, (unsigned)s.enqueued, (unsigned)s.coalesced, (unsigned)s.sent, (unsigned)s.acked,
            (unsigned)s.timed_out, (unsigned)s.retried, (unsigned)s.dropped,
-           (unsigned)s.dropped_on_disconnect, (unsigned)len, (unsigned)FM1_CTRL_CAPACITY_DEFAULT,
-           (unsigned)FM1_CTRL_RETRY_DEFAULT, (unsigned long)results_ok, (unsigned long)results_fail);
+           (unsigned)s.dropped_on_disconnect, (unsigned)s.note_dropped, (unsigned)len,
+           (unsigned)FM1_CTRL_CAPACITY_DEFAULT, (unsigned)FM1_CTRL_RETRY_DEFAULT, (unsigned long)results_ok,
+           (unsigned long)results_fail);
 }
 
 /* SYNC STEPS / LOCKS / MICRO / FILL（5D-0 Task 5，只读、不发帧）：步数据区（sync_take_snap 取的整区副本）。

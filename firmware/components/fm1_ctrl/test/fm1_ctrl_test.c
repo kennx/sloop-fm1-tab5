@@ -1127,6 +1127,51 @@ static void test_live_op_long_args_payload(void)
     CHECK(FREE_BLOCKS() == 2 && fm1_ctrl_queue_len() == 0);
 }
 
+/* ---- 5D-2 Task 2：SYNC_REQ_NOTE（原始 MIDI，fire-and-forget）-------------------------------------------------- */
+
+static void test_note_fire_and_forget(void)
+{
+    fm1_ctrl_stats_t st;
+    sync_req_t n = {.kind = SYNC_REQ_NOTE, .scope = 3, .id = 64, .value = 100, .flags = SYNC_REQ_NO_RETRY};
+
+    n.arg[0] = 1;
+    setup(CAP, 2);
+    CHECK(enq(n));
+    /* 无回复：工作线程取队头、发原始包、立刻 ack_result（成功回执不来自设备）*/
+    const sync_req_t *h = fm1_ctrl_peek();
+    CHECK(h != NULL && h->kind == SYNC_REQ_NOTE && h->scope == 3 && h->id == 64 && h->value == 100 &&
+          h->arg[0] == 1 && h->flags == SYNC_REQ_NO_RETRY);
+    fm1_ctrl_ack_result(&(fm1_result_t){.ok = true});
+    CHECK(fm1_ctrl_queue_len() == 0 && fm1_ctrl_peek() == NULL);
+    fm1_ctrl_stats(&st);
+    CHECK(st.enqueued == 1 && st.sent == 1 && st.acked == 1 && st.retried == 0 && st.timed_out == 0);
+    CHECK(st.note_dropped == 0);
+
+    /* 队满丢新：计数 note_dropped（另计 dropped，与内核既有口径一致），队列不动 */
+    setup(CAP, 2);
+    for (unsigned i = 0; i < CAP; i++) CHECK(enq(SET(0, (unsigned)i, (int)i)));
+    n.arg[0] = 0;
+    n.value = 0;
+    CHECK(!enq(n));
+    fm1_ctrl_stats(&st);
+    CHECK(st.dropped == 1 && st.note_dropped == 1 && fm1_ctrl_queue_len() == CAP);
+
+    /* 断链清空：排队的音符随队列一起丢，计 dropped_on_disconnect（不是 note_dropped） */
+    setup(CAP, 2);
+    CHECK(enq(n));
+    CHECK(fm1_ctrl_queue_len() == 1);
+    fm1_ctrl_disconnect();
+    CHECK(fm1_ctrl_peek() == NULL && fm1_ctrl_queue_len() == 0);
+    fm1_ctrl_stats(&st);
+    CHECK(st.dropped_on_disconnect == 1 && st.note_dropped == 0);
+
+    /* 与 SET 不合并（保序类） */
+    setup(CAP, 2);
+    CHECK(enq(SET(0, 5, 10)));
+    CHECK(enq(n));
+    CHECK(fm1_ctrl_queue_len() == 2);
+}
+
 int main(void)
 {
     run("uninitialized", test_uninitialized);
@@ -1149,6 +1194,7 @@ int main(void)
     run("result_order_matches_send_order", test_result_order_matches_send_order);
     run("payload_size_table", test_payload_size_table);
     run("live_op_long_args_payload", test_live_op_long_args_payload);
+    run("note_fire_and_forget", test_note_fire_and_forget);
     printf("%s: %d passed, %d failed\n", g_failures ? "FM1 CTRL TEST FAILED" : "fm1_ctrl test", g_passed, g_failures);
     return g_failures ? 1 : 0;
 }

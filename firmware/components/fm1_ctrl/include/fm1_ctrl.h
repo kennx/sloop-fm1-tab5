@@ -73,6 +73,8 @@ typedef enum {
     SYNC_REQ_LOCK = 11,
     SYNC_REQ_LIVE_OP = 12,
     SYNC_REQ_BK = 13,
+    /* 5D-2：原始 USB-MIDI 音符（演奏 / 录音录入）。无回复、工作壳发完即完成 */
+    SYNC_REQ_NOTE = 14,
 } sync_req_kind_t;
 
 enum {
@@ -148,6 +150,7 @@ typedef struct {
     uint32_t dropped;
     uint32_t dropped_on_disconnect;
     uint32_t queue_len_max;
+    uint32_t note_dropped;   /* 5D-2：SYNC_REQ_NOTE 因队满被丢的条数（演奏事件，可丢；也计入 dropped） */
 } fm1_ctrl_stats_t;
 
 typedef struct {

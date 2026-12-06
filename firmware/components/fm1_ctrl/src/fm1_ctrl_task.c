@@ -128,6 +128,10 @@ static esp_err_t send(const sync_req_t *req)
         if (req->payload != NULL) /* 长参数表（chain）：载荷是全部参数，个数在 value */
             return fm1_session_live(req->scope, req->payload, (size_t)req->value, &s_result.u.live, REQUEST_TIMEOUT);
         return fm1_session_live(req->scope, req->arg, req->id, &s_result.u.live, REQUEST_TIMEOUT);
+    case SYNC_REQ_NOTE:
+        /* 5D-2：演奏音符走原始 USB-MIDI 包（不是 SysEx），设备不回回复——发完就是完成，由调用方
+         * ack_result 立刻弹出。channel 1..16 在 scope、音高在 id、力度在 value、arg[0] = on/off */
+        return usb_fm1_send_note(req->scope, req->id, (uint8_t)req->value, req->arg[0] != 0, REQUEST_TIMEOUT);
     case SYNC_REQ_BK:
         switch (req->scope) {
         case SYNC_BK_LIST: /* rc：LIST / GET 在 byte 与 u.bk 里各有一份；PUT 各段只在 byte（u.bk 不填） */
