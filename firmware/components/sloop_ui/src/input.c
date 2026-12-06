@@ -18,7 +18,8 @@
  * docs/design/006-keyboard-mapping.md）。layer_held 写 AppState（state_set_layer）。
  * 演奏键只在「无层或仅 FX」时发声：EDIT/SEL/GLO 按住期间演奏键不弹音符。
  *
- * 演奏路由（P4-C Task 6）：选中合成轨走 24 音矩阵（`CMD_NOTE_ON/OFF`）；选中鼓轨
+ * 演奏路由（P4-C Task 6；5D-2 起选中轨取 `sloop_ui_selected_track()`——两模式同源，COMPANION 下
+ * 跟随设备选中轨而不是冻结的本地副本）：选中合成轨走 24 音矩阵（`CMD_NOTE_ON/OFF`）；选中鼓轨
  * 走 `input_map.h` 的 16 lane 表（`CMD_DRUM_HIT`，松开 v=0），其它演奏键在鼓轨忽略
  * （不回落合成轨 0）。space 是**物理 PLAY 键**（`CMD_PLAY_BUTTON`，free take drop），
  * `0` = REC 切换，`-` 按住 = FILL，`+` 点按 = FILL NEXT（ADR-006）。
@@ -84,6 +85,7 @@
 #include "sloop_store.h"
 #include "sloop_ui.h"
 #include "tab5_keyboard.h"
+#include "view.h"
 
 static const char *TAG = "sloop_input";
 
@@ -166,9 +168,11 @@ static void act_note(uint8_t code, int8_t offset, bool down)
         return;
     }
 
-    app_state_t st;
-    state_get_copy(&st);
-    const int route = input_map_key_route(st.core.selected_track, code, true);
+    /* 选中轨取执行端视图（5D-2）：COMPANION 下状态层的选中轨被冻结在切换时刻，页面显示的是设备
+     * 选中轨；路由若读本地副本，鼓轨演奏会落到合成轨 0 上。sloop_ui_selected_track 两模式同源
+     * （LOCAL = 状态层、COMPANION = 设备快照），view.h 的窄读本就允许输入任务调用。 */
+    const uint8_t selected = sloop_ui_selected_track();
+    const int route = input_map_key_route(selected, code, true);
     if (route == INPUT_ROUTE_IGNORE) return;
 
     if (route == INPUT_ROUTE_DRUM) {
@@ -185,7 +189,7 @@ static void act_note(uint8_t code, int8_t offset, bool down)
     const int note = (int)INPUT_BASE_NOTE + offset + (int)s_oct * 12;
     if (note < 0 || note > (int)INPUT_NOTE_MAX) return; /* 八度已钳位 ⇒ 恒在 12..108，防御不回绕 */
     if (s_note_on[code]) return; /* 键盘不自动重复，防御重复 down */
-    uint8_t track = st.core.selected_track;
+    const uint8_t track = selected;
     const edit_cmd_t cmd = { .type = CMD_NOTE_ON, .a = track, .v = (uint8_t)note };
     state_apply(&cmd);
     s_note_on[code] = true;
