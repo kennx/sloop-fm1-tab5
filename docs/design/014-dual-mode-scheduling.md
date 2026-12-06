@@ -145,7 +145,7 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 **5D-1a 补充**：以**本地引擎快照**为底做读-改-写的入口（TRANSPORT 页的
 LVL / RAT / MICRO / SPAN / SLIDE）走 `state_apply_local_based()`——它们读的是联动下冻结的本地步，拿去下发会用本地
 数据覆盖设备，所以联动下恒拒绝（与「没有映射」同一出口），LOCAL 下就是 `state_apply`。以设备步为底的 Sequencer 页（读 view 步读口）
-与 console `SEQ APPLY` 走普通 `state_apply`。**5D-1b 修订**：旧 STEP 页及其步工具 / EDIT 层擦音已退役（两者改走 view 读口 + `state_apply`），只剩 TRANSPORT 页——5D-2 退役时一并去掉。
+与 console `SEQ APPLY` 走普通 `state_apply`。**5D-1b 修订**：旧 STEP 页及其步工具 / EDIT 层擦音已退役（两者改走 view 读口 + `state_apply`），只剩 TRANSPORT 页；**5D-2 Task 6 修订**：TRANSPORT 页也退役，`state_apply_local_based()` 暂无产品调用方（接口与 host 用例保留）。
 
 `state_apply`（`sloop_state/src/cmd.c`）= `state_lock` → `switch (cmd->type)`（每个 handler 直接调
 `sloop_core_*` / `sloop_store_*` / HAL）→ `sloop_store_note_activity` → `state_unlock`。调用方三类，没有函数指针
@@ -197,8 +197,8 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   可用时把 A.4 列出的全部字段（选中轨、四轨 engine/preset/level/mute/solo、`p[]`、`g[]`、BPM、sound 块、走带 `playing`）
   用 `fm1_state` 快照覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
   快照不可用（未连接 / 初载失败）⇒ 副本原样：页面显示冻结的本地会话值而不是陈旧设备值（第 6 条），提示行给出「未连接」。
-- **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——TRANSPORT 页的
-  `PLAYING/STOPPED` 因此显示 FM-1 的状态，不写任何状态。**5D-1a 订正**：播放头取 LIVE 快照里每轨的实时步号（`sloop_ui_view_copy` 把 `live.step[]` 覆盖进
+- **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——Live 页工具条 PLAY 的实色
+  因此显示 FM-1 的状态（原 TRANSPORT 页的 `PLAYING/STOPPED`，5D-2 Task 6 随页退役），不写任何状态。**5D-1a 订正**：播放头取 LIVE 快照里每轨的实时步号（`sloop_ui_view_copy` 把 `live.step[]` 覆盖进
   `core.step_pos[]`，Sequencer 页据此画播放头列；粒度受 LIVE 轮询限制，DI-78 的 8 Hz 播放态读数仍是操作员项）。
   `STEP_CHANGED` 仍只计数，不带步内容（单步刷新在步数据区）。
 - **窄读**（点击 / 键盘路径不持整份副本）：`sloop_ui_param_value / global_value / selected_track / selected_engine /
@@ -207,10 +207,10 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   锁定规则与标签都要跟设备），鼓轨 `P_E0` = kit。**已知近似**：TP[]/INSERT/ENV SYNC 与引擎 `desc` 钩子的动态标签仍取本地轨的
   ITYPE/ESYNC/引擎槽值（上游 `track_desc()` 读 `track_t`，Tab5 侧没有设备轨的结构体）——设备的 ITYPE/ESYNC 与本地不同时，
   P_IA..P_IC / ATK·DEC·REL 的标签可能不符；可锁性与引擎槽不受影响。
-- **拒绝提示**：SOUND 提示/读数行显示 `NOT AVAILABLE IN COMPANION`（A.2 的命令被拒——含 TRANSPORT 页工具区与 console 的
+- **拒绝提示**：SOUND 提示/读数行显示 `NOT AVAILABLE IN COMPANION`（A.2 的命令被拒——含原 TRANSPORT 页工具区（5D-2 Task 6 退役）与 console 的
   未映射命令，`seq.sh` ⑤）或 `FM-1 NOT CONNECTED`（快照 stale）。**5D-1b 补充**：Sequencer 页自己的写路径另有页内提示
   （控制条第二行右侧，`UI_ERROR`：`STEP EDIT: NOT SENT` / `…: FM-1 NOT CONNECTED` / `STOP FIRST` /
-  `NO ROOM IN NOTE TABLE`……，`page_seq_hint_reject`）；TRANSPORT / SONG 等其余页仍没有页面级提示——留给 5D-2。
+  `NO ROOM IN NOTE TABLE`……，`page_seq_hint_reject`）；SONG 等其余页仍没有页面级提示——留给 5D-2。
 - **编辑器发起的选轨不触发 RELOAD**（A.1）：快照四轨的参数在初载时都已 TRACK_DUMP 过，之后由 push 维护，所以 Tab5 不在选轨后
   重载；设备侧改变参数的事件都推 RELOAD/CHANGED。
 
@@ -245,7 +245,7 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
 **命令副本**（调用方的命令不改）——`TOGGLE_STEP.v = last_note`、`FILL_STEP.a/b = 焦点轨/绝对步`、`LOCK_FOCUS.a/b/n/v =
 焦点轨/绝对步/last_param/加锁或解锁`；不成立 ⇒ 轨号 `0xFF`，按越界拒绝。被接管的音序命令把 `seq_status` 写成 OK（= 已受理）。
 新增 `CMD_SEQ_STORE{a=0 Now | 1 Late | 2 丢弃全部草稿并回 Now}` 与 `CMD_SEQ_SEND{a=轨 | APP_STATE_SEQ_SEND_ALL}`（LOCAL 下无动作）。
-TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝，并把音序命令的 `seq_status` 写成 BLOCKED（5D-1a 评审 M6：上一次 SEQ 编辑的 OK 不得留给这次回显）。
+原 TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役；该页 5D-2 Task 6 退役）以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝，并把音序命令的 `seq_status` 写成 BLOCKED（5D-1a 评审 M6：上一次 SEQ 编辑的 OK 不得留给这次回显）。
 
 **Now / Late / SEND**（规格 §3.5；真值在 `fm1_state` 的 `fm1_draft_t`，页面只留绘制镜像）：
 - **Now**（控制条 LIVE）：步编辑一条写请求入队 + 步数据区乐观更新（请求值当回显回灌；回执的读回值覆盖；失败回执 ⇒ `fm1_state_task_step_refresh` 重读该步，乐观值不留作下一次整步写的底——5D-1a 评审 M1）。
