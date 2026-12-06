@@ -932,8 +932,9 @@ static void cmd_bank(app_state_t *s, edit_cmd_type_t type, uint32_t slot)
     state_store_result(s, sloop_store_bank_put(slot, packed), false);
 }
 
-/* 本地执行端的分发（调用方持 state_lock；mode == LOCAL，或两模式都本地处理的命令）。 */
-static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
+/* 本地执行端的分发（调用方持 state_lock；mode == LOCAL，或两模式都本地处理的命令）。返回 false = 这条命令在
+ * LOCAL 下没有实现（5D-2 的 Live 页命令，Task 3 适配）：调用方报拒绝，不静默假装已应用。 */
+static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
 {
     switch (cmd->type) {
     case CMD_NOTE_ON: cmd_note(s, cmd->a, cmd->v, true); break;
@@ -1013,8 +1014,20 @@ static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_LOCK_FOCUS: cmd_lock_focus(s, cmd->a); break;
     case CMD_FILL_STEP: cmd_fill_step(s, cmd->v); break;
     case CMD_STEP_WRITE: cmd_step_write(s, cmd); break;
+    case CMD_LIVE_FX:
+    case CMD_LIVE_THROW:
+    case CMD_MASTER:
+    case CMD_LIVE_ROLL:
+    case CMD_LIVE_ERASE:
+    case CMD_DRUM_TUNE:
+    case CMD_DRUM_DECAY:
+        /* 本地还没有 punch FX / THROW / master / roll / erase / 鼓 TUNE·DECAY 的适配（5D-2 Task 3）：
+         * 明确拒绝，绝不发明引擎调用；页面按 state_apply 的返回值标 N/A */
+        state_warn("LIVE 命令在 LOCAL 下尚无本地适配: type=%u", (unsigned)cmd->type);
+        return false;
     default: break;
     }
+    return true;
 }
 
 /* 不经执行端、两模式都照常本地处理的命令：Tab5 设置/UI 局部态/诊断，不是 FM-1 会话编辑。 */
@@ -1132,7 +1145,13 @@ static bool state_apply_impl(const edit_cmd_t *cmd, bool local_based)
          * 不是 FM-1 编辑，不能把上一次「不可用」的提示抹掉。 */
         s->edit_rejected = 0u;
     }
-    if (to_local) state_apply_local(s, cmd);
+    if (to_local) {
+        applied = state_apply_local(s, cmd);
+        if (!applied) {
+            s->edit_rejected = 1u;
+            s->edit_rejected_type = (uint8_t)cmd->type;
+        }
+    }
     /* 自动存档的「无输入 ≥2.5s」计时（上游 ui_input_ms）：任何一次编辑命令都算活动，
      * 与键盘/TAP 同一时间戳（state_now_ms）。只写时间戳，不取其它锁。 */
     sloop_store_note_activity(state_now_ms());

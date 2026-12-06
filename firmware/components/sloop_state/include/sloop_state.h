@@ -135,6 +135,8 @@ typedef enum {
     CMD_SEQ_STORE, CMD_SEQ_SEND,
     /* 5D-1b Task 2：合成轨整步写（钢琴卷帘手势的结果，整批提交）。同样追加在末尾。 */
     CMD_STEP_WRITE,
+    /* 5D-2 Task 2：Live 页的 LIVE op（COMPANION 经执行端下发；LOCAL 适配在 Task 3）。同样追加在末尾。 */
+    CMD_LIVE_FX, CMD_LIVE_THROW, CMD_MASTER, CMD_LIVE_ROLL, CMD_LIVE_ERASE, CMD_DRUM_TUNE, CMD_DRUM_DECAY,
 } edit_cmd_type_t;
 
 /* 字段约定（未列出的字段忽略；越界参数不调引擎；音序命令另写 SEQ_STATUS_INVALID）：
@@ -354,6 +356,18 @@ typedef enum {
  *  以**本地引擎快照**为底做读-改-写的入口（TRANSPORT 页；旧 STEP 页及其键盘 5D-1b 已退役）须走
  *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备；联动下恒拒绝并把
  *  seq_status 写成 BLOCKED（= 没下发——上一次编辑留下的 OK 不得被当成这次的结果回显）。
+ *
+ *  5D-2 Task 2（Live 页；COMPANION 的字节映射见 fm1_sync，LOCAL 适配由 Task 3 补）：
+ *  CMD_LIVE_FX     a=effect(0..26) v=on(0/1)：punch-in FX（LIVE op 3）
+ *  CMD_LIVE_THROW  a=bits(0..3，1 reverb / 2 echo，0 松)：THROW（op 10）
+ *  CMD_MASTER      a=0..127（127 = 交还 MASTER 旋钮）：页面 master 电平（op 11）
+ *  CMD_LIVE_ROLL   a=track b=音高（鼓轨 = lane 0..15） v=level(0..3) n=down：ROLL（op 6；**无 UI**，仅映射）
+ *  CMD_LIVE_ERASE  a=track b=音高（鼓轨 = lane） n=down：ERASE（op 7；**无 UI**，仅映射）
+ *  CMD_DRUM_TUNE   a=lane(0..15) v=TUNE+8(0..15)：鼓音色 TUNE（op 12；另一项取设备 live 状态的解码值）
+ *  CMD_DRUM_DECAY  a=lane v=DECAY+4(0..7)：同上
+ *  LOCAL 下这七条**还没有本地适配**（Task 3 补）：state_apply 回 false、置 edit_rejected，本地引擎一个字节
+ *  不动——页面据此标 N/A，不得静默假装已应用。演奏（CMD_NOTE_ON/OFF、CMD_DRUM_HIT）两模式都可用：
+ *  COMPANION 下执行端把它们翻成原始 MIDI 音符（不是 SysEx），LOCAL 行为不变。
  */
 typedef struct {
     edit_cmd_type_t type;
@@ -645,9 +659,10 @@ static inline bool state_step_is_on(uint8_t n, uint8_t time)
 void state_init(void);
 /* 执行一条编辑命令：引擎调用 + AppState 投影同步更新。写路径有两条——input 任务
  * 的编辑写（本函数）与 UI 任务的局部态写（state_set_*），都由内部互斥串行化。
- * 返回 true = 已应用（LOCAL：本地引擎；COMPANION：被执行端接管）；false = 联动模式下
- * 没有执行端映射、被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下恒 true
- * （与旧行为一致：越界参数由各命令自行忽略）。cmd == NULL 回 false、不改任何状态。 */
+ * 返回 true = 已应用（LOCAL：本地引擎；COMPANION：被执行端接管）；false = 没有映射、
+ * 被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下几乎恒 true：越界参数
+ * 由各命令自行忽略；例外是 5D-2 的 Live 页命令（CMD_LIVE_FX … CMD_DRUM_DECAY），它们
+ * 在 LOCAL 适配（Task 3）之前明确回 false。cmd == NULL 回 false、不改任何状态。 */
 bool state_apply(const edit_cmd_t *cmd);
 /* 以本地引擎快照为底的读-改-写入口（5D-1a；现存调用方 = TRANSPORT 页的步编辑，旧 STEP 页与其键盘 5D-1b 已退役）：
  * 这些页先读 state_get_copy 的本地步再改再写，联动下读到的是冻结的本地步——拿去下发就会用本地数据覆盖设备。

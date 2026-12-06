@@ -3135,6 +3135,13 @@ static void case_companion_rejects_unmapped(void)
         { .type = CMD_FM6_SET, .a = 0, .b = 0, .n = 0, .v = 1 },
         { .type = CMD_PROJECT_LOAD, .a = 1 },
         { .type = CMD_TOOLS, .a = 0 },
+        { .type = CMD_LIVE_FX, .a = 0, .v = 1 },
+        { .type = CMD_LIVE_THROW, .a = 1 },
+        { .type = CMD_MASTER, .a = 64 },
+        { .type = CMD_LIVE_ROLL, .a = 0, .b = 60, .n = 1 },
+        { .type = CMD_LIVE_ERASE, .a = 0, .b = 60, .n = 1 },
+        { .type = CMD_DRUM_TUNE, .a = 0, .v = 8 },
+        { .type = CMD_DRUM_DECAY, .a = 0, .v = 4 },
     };
     const size_t n = sizeof cmds / sizeof cmds[0];
     for (size_t i = 0; i < n; i++) {
@@ -3167,7 +3174,7 @@ static void case_companion_rejects_unmapped(void)
     CHECK(eng_view_equal(&now, &base));
     state_get_copy(&s);
     check_ll("edit_rejected=1", s.edit_rejected, 1);
-    check_ll("拒绝类型 = 最后一条", s.edit_rejected_type, CMD_TOOLS);
+    check_ll("拒绝类型 = 最后一条", s.edit_rejected_type, CMD_DRUM_DECAY);
 
     edit_cmd_t ok = { .type = CMD_SET_PARAM, .a = 0, .b = 10, .v = 99 };
     CHECK(state_apply(&ok));
@@ -3417,6 +3424,92 @@ static void case_companion_expands_step_context(void)
     CHECK(state_apply(&param));
     check_ll("SET_PARAM：字段原样", (g_exec.last.a << 16) | (g_exec.last.b << 8) | g_exec.last.v,
              (0u << 16) | (9u << 8) | 11u);
+}
+
+/* 5D-2 Task 2：LIVE 新命令在 LOCAL 下没有适配（Task 3 补）⇒ 明确拒绝：state_apply 回 false、置
+ * edit_rejected（页面据此标 N/A，不静默假装已应用），本地引擎一个字节不动。演奏 / 既有命令不受影响。 */
+static void case_live_cmd_local_rejected(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    apply(CMD_SET_PARAM, 0, 10, 50);
+    state_sync_from_engine();
+    eng_view_t base, now;
+    eng_view(&base);
+
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_LIVE_FX, .a = 0, .v = 1 },
+        { .type = CMD_LIVE_THROW, .a = 1 },
+        { .type = CMD_MASTER, .a = 64 },
+        { .type = CMD_LIVE_ROLL, .a = 0, .b = 60, .v = 1, .n = 1 },
+        { .type = CMD_LIVE_ERASE, .a = 0, .b = 60, .n = 1 },
+        { .type = CMD_DRUM_TUNE, .a = 0, .v = 8 },
+        { .type = CMD_DRUM_DECAY, .a = 0, .v = 4 },
+    };
+    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) CHECK(!state_apply(&cmds[i]));
+    state_get_copy(&s);
+    check_ll("LOCAL 拒绝：edit_rejected=1", s.edit_rejected, 1);
+    check_ll("LOCAL 拒绝：类型", s.edit_rejected_type, CMD_DRUM_DECAY);
+    state_sync_from_engine();
+    eng_view(&now);
+    CHECK(eng_view_equal(&now, &base));
+
+    /* LOCAL 演奏不变（音符仍落本地引擎），并清掉拒绝标志 */
+    apply(CMD_NOTE_ON, 0, 0, 64);
+    check_ll("LOCAL note-on 仍落引擎", g_stub.last_note.note, 64);
+    state_get_copy(&s);
+    check_ll("应用的命令清拒绝标志", s.edit_rejected, 0);
+    edit_cmd_t bpm = { .type = CMD_SET_BPM, .v = 120 };
+    CHECK(state_apply(&bpm)); /* 既有 LOCAL 命令照旧回 true */
+}
+
+/* 5D-2 Task 2：COMPANION 下新命令与演奏都交给执行端（回 true = 已接管），本地引擎不写；不是音序命令
+ * ⇒ seq_status 不动，也不是参数类 ⇒ 无 status 副作用。 */
+static void case_live_cmd_companion_taken_over(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    apply(CMD_SET_PARAM, 0, 10, 50);
+    state_sync_from_engine();
+    eng_view_t base, now;
+    eng_view(&base);
+    state_set_executor(exec_stub, NULL);
+    g_exec.accept = true;
+    g_exec.calls = 0;
+    state_set_mode(APP_MODE_COMPANION);
+    state_get_copy(&s);
+    const uint8_t seq_before = s.seq_status;
+
+    const edit_cmd_t cmds[] = {
+        { .type = CMD_NOTE_ON, .a = 1, .v = 60 },
+        { .type = CMD_NOTE_OFF, .a = 1, .v = 60 },
+        { .type = CMD_DRUM_HIT, .a = 3, .v = 100 },
+        { .type = CMD_DRUM_HIT, .a = 3, .v = 0 },
+        { .type = CMD_LIVE_FX, .a = 7, .v = 1 },
+        { .type = CMD_LIVE_THROW, .a = 2 },
+        { .type = CMD_MASTER, .a = 127 },
+        { .type = CMD_LIVE_ROLL, .a = 2, .b = 64, .v = 1, .n = 1 },
+        { .type = CMD_LIVE_ERASE, .a = 2, .b = 64, .n = 1 },
+        { .type = CMD_DRUM_TUNE, .a = 5, .v = 9 },
+        { .type = CMD_DRUM_DECAY, .a = 5, .v = 6 },
+    };
+    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) {
+        CHECK(state_apply(&cmds[i]));
+        check_ll("执行端看到的 type", g_exec.last.type, cmds[i].type);
+    }
+    check_ll("执行端被咨询的次数", g_exec.calls, sizeof cmds / sizeof cmds[0]);
+    check_ll("演奏不落本地", g_stub.note_calls, 0);
+    check_ll("鼓 hit 不落本地", g_stub.drum_hit_calls, 0);
+    state_sync_from_engine();
+    eng_view(&now);
+    CHECK(eng_view_equal(&now, &base));
+    state_get_copy(&s);
+    check_ll("受理后无拒绝标志", s.edit_rejected, 0);
+    check_ll("seq_status 不动", s.seq_status, seq_before);
 }
 
 /* ⑨ 5D-1a：被接管的音序命令把 seq_status 写成 OK（= 已受理下发）；参数类被接管不动它；
@@ -3828,6 +3921,8 @@ int main(void)
     run("STEP_WRITE：任一条非法整批不写、冻结 FROZEN、越界先于冻结", case_step_write_rejects_whole_batch);
     run("5D-1b：COMPANION 下 STEP_WRITE 整批交给执行端 ⇒ seq_status=OK、本地不写；回 false 即拒绝",
         case_companion_step_write_taken_over);
+    run("5D-2：LIVE 新命令在 LOCAL 下明确拒绝（回 false、edit_rejected、引擎不动）", case_live_cmd_local_rejected);
+    run("5D-2：COMPANION 下演奏与 LIVE 新命令交给执行端、本地不写", case_live_cmd_companion_taken_over);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
