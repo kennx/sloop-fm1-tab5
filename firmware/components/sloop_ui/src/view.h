@@ -77,6 +77,12 @@ uint8_t sloop_ui_live_cpu(void);
 uint8_t sloop_ui_live_master(void);
 uint8_t sloop_ui_live_throws(void);
 uint8_t sloop_ui_live_recs(void);
+/* punch 的线上 / 快照编码是「效果 + 1，−1 = 无」：本读口统一成 0 = 无、1..27 = 效果 + 1
+ * （页面只判 0 / 非 0 就能画出「哪个垫在生效」；host 由 knob-test 的 case_live_punch_code 钉住）。 */
+static inline uint8_t sloop_ui_live_punch_code(int8_t punch)
+{
+    return punch < 0 ? 0u : (uint8_t)(punch + 1);
+}
 uint8_t sloop_ui_live_punch(void);
 uint8_t sloop_ui_live_meter(uint8_t track);
 /* 轨道参数描述符（文件头）。out 为 NULL 时只判有无。 */

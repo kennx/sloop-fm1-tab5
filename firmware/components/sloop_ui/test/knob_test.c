@@ -26,6 +26,7 @@
 #include "page_layout.h"
 #include "theme_derive.h"
 #include "ui_nav.h"
+#include "view.h"
 
 static int g_failures;
 static int g_passed;
@@ -929,6 +930,15 @@ static void case_octave_keys(void)
     check_ll("八度 ±3 内键盘音域上界 = 108", hi, 108);
 }
 
+/* 5D-2 Task 2：Live 读口的 punch 编码（快照是「效果 + 1，−1 = 无」；读口 0 = 无） */
+static void case_live_punch_code(void)
+{
+    CHECK(sloop_ui_live_punch_code(-1) == 0);
+    CHECK(sloop_ui_live_punch_code(0) == 1);   /* 效果 0 不能与「无」混为一谈 */
+    CHECK(sloop_ui_live_punch_code(26) == 27);
+    for (int p = -128; p < 0; p++) CHECK(sloop_ui_live_punch_code((int8_t)p) == 0);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -949,6 +959,7 @@ int main(void)
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
+    run("Live 读口：punch 编码（−1 ⇒ 0、0 ⇒ 1、26 ⇒ 27）", case_live_punch_code);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

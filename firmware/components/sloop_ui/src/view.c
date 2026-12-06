@@ -264,7 +264,7 @@ uint8_t sloop_ui_live_punch(void)
     uint8_t v = 0;
     if (!sloop_ui_companion()) return 0;
     if (lock()) {
-        if (snap_usable()) v = s_snap.live.punch;
+        if (snap_usable()) v = sloop_ui_live_punch_code(s_snap.live.punch);
         unlock();
     }
     return v;
