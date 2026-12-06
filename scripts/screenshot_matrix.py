@@ -425,8 +425,15 @@ MATRIX = [
         (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
         (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
-        (640, TABCAT + 68 + 20, "panel"),
+        (612, TABCAT + 68 + 20, "panel"),   # STEP（止于 608）与 ROT（起于 616）之间的 8px 缝；640 会落进 ROT
         (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi")]),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
+    # LIVE（5D-2 Task 4 注册的页；本条目是矩阵的最小补齐——完整两态/退役重排属 Task 6）。
+    # 坐标取 page_live.c 的宏：STOP 按钮 (112,14,88,40)、MIX 卡 (16,76,648,564)、FX 卡 (676,76,588,564)、卡间缝 664..676。
+    E("live", "default", [_page_cmd("live")], [
+        (112 + 20, TABCAT + 14 + 20, "panel_hi"),                                  # STOP 按钮底
+        (16 + 4, TABCAT + 76 + 200, "panel"),                                      # MIX 卡左侧内边距
+        (676 + 4, TABCAT + 76 + 200, "panel"),                                     # FX 卡左侧内边距
+        (16 + 648 + 6, TABCAT + 76 + 200, "bg")]),                                 # 两卡之间的页面底
     E("transport", "default", [_page_cmd("transport")], [
         (inject.TRANSPORT_PLAY[0], inject.TRANSPORT_PLAY[1], "track1"),
         (inject.TRANSPORT_STOP[0], inject.TRANSPORT_STOP[1], "track3"), (*TR_STATUS, "text_dim", 30),
@@ -1411,7 +1418,9 @@ def _check_matrix() -> None:
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
-    assert len(MATRIX) == 28, (f"5D-1b 旧 STEP 页退役后 28 条目（5D-1a 的 30 − step 2）：{len(MATRIX)}")
+    # 5D-1b 旧 STEP 页退役后 28；5D-2 Task 4 注册 LIVE 后补最小 `live default` = 29
+    # （Task 6 退役 PLAY + TRANSPORT 两页、补 LIVE 第二态后回到 27）。
+    assert len(MATRIX) == 29, (f"5D-1b 28 + LIVE default 1 = 29（Task 6 后 27）：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None

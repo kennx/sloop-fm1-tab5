@@ -370,11 +370,13 @@ class Session:
         finally:
             self.last = keep
 
-    def capture(self, label: str, timeout: float = 30.0):
+    def capture(self, label: str, timeout: float = 30.0, clean: bool = True):
         """截屏并落 PNG。timeout 是单阶段等待上限，与 `screenshot.py --timeout` 默认一致
-        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。起帧前先 `scr_wait_clean`（DI-74 排查口径）。"""
+        （实测整帧 16.4–17.8s，20s 仅约 12% 余量）。起帧前先 `scr_wait_clean`（DI-74 排查口径）；
+        clean=False 跳过它——用于 2.4s 级的瞬态画面（拒绝底色），SCR 必须紧跟动作发出。"""
         out = self.out_dir / f"inject-{self.scenario}-{self.stamp}-{label}.png"
-        self.scr_wait_clean(label)
+        if clean:
+            self.scr_wait_clean(label)
         self.ser.note(f"SCR 截屏 -> {out.name}")
         self.ser.write(b"SCR\n")
         self.ser.flush()
@@ -3507,6 +3509,27 @@ def param_rec_config(s: Session) -> None:
     # 冻结期间 `SEQ REC` 读到的是零快照（sloop_seq_rec_read 的冻结契约），配置是否不变
     # 只能在解除冻结之后判。
     (s.ok if rec_cfg_read(s) == cfg0 else s.fail)("⑪ 冻结：REC 配置不变（解除冻结后读）")
+    # 5D-2 Task 5 修复：COMPANION 下三格 = 禁用底 + 标题 `LOCAL ONLY`；点一格 = 执行端拒绝，
+    # 标题转 `REC CONFIG: REJECTED`（2.4s 窗口：截屏跳过 scr_wait_clean，SCR 紧跟 TAP 发出）
+    time.sleep(2.7)   # 等冻结用例留下的 2.4s 拒绝底色过期，否则 COMPANION 的标题捕获会带红
+    s.cmd("FM1 STATUS")
+    if re.search(r"^FM1 STATUS link=ready .*proto=12", s.last, re.M):
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑪ REC 配置：COMPANION")
+        time.sleep(UI_TICK_S * 3)
+        cx, cy = TOOLS_REC[0]
+        img = s.capture("task5-tools-rec-companion")
+        s.probe(img, "⑪ COMPANION REC 格底 = UI_PANEL（禁用底）", cx - 40, cy - 22, C_PANEL)
+        s.probe_region(img, "⑪ COMPANION 标题 = LOCAL ONLY（次级文本）", (26, 396, 300, 420), C_TEXT_DIM, 20, 200)
+        s.cmd("TAP %d %d" % TOOLS_REC[0])
+        s.expect(r"-> TOOLS REC quant value=\d+ ERR rejected", "⑪ COMPANION REC 配置 TAP → ERR rejected")
+        img = s.capture("task5-tools-rec-rejected", clean=False)
+        s.probe_region(img, "⑪ 拒绝后标题 = UI_ERROR（红字）", (26, 396, 320, 420), C_ERROR, 20, 200)
+        (s.ok if rec_cfg_read(s) == cfg0 else s.fail)("⑪ COMPANION 拒绝后配置不变")
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⑪ REC 配置：回 LOCAL")
+    else:
+        s.ser.note("⑪ COMPANION REC 拒绝路径跳过（FM-1 未接）")
 
 
 def param_step_keys(s: Session) -> None:
@@ -16020,6 +16043,15 @@ def run_seq(s: Session) -> None:
         pattern_tap(SEQ_LEN_X2, r"SEQ tool lenx2 len=\d+", "LEN SENT", "⑪ COMPANION LEN x2")
         lx2 = sync_wait(lambda: device_len(0), lambda v: v == len0 * 2, 8.0)
         (s.ok if lx2 == len0 * 2 else s.fail)(f"⑪ COMPANION LEN x2：SYNC LIVE T0 len={lx2}（期望 {len0 * 2}）")
+        def step_sig(i: int) -> tuple:
+            e = fm1_trackstep(s, 0, i)
+            return (e["n"], e["note"][0], e["time"])
+        copied = sync_wait(lambda: tuple(step_sig(16 + i) for i in range(len0)),
+                           lambda t: t[0] == step_sig(0), 8.0)
+        orig = tuple(step_sig(i) for i in range(len0))
+        (s.ok if copied == orig else s.fail)(
+            f"⑪ COMPANION LEN x2：FM1 TRACKSTEP 步 17..{16 + len0} == 步 1..{len0}（复制语义）"
+            + ("" if copied == orig else f"：{copied} ≠ {orig}"))
         pattern_tap(SEQ_LEN_D2, r"SEQ tool lend2 len=\d+", "LEN SENT", "⑪ COMPANION LEN ÷2")
         ld2 = sync_wait(lambda: device_len(0), lambda v: v == len0, 8.0)
         (s.ok if ld2 == len0 else s.fail)(f"⑪ COMPANION LEN ÷2：SYNC LIVE T0 len={ld2}（期望 {len0}）")
@@ -16097,6 +16129,14 @@ def run_seq(s: Session) -> None:
             f"⑪ 鼓轨 ROT：步 2 = 原步 1（0x{d0:04X}）、步 1 = 原末步（0x{dlast:04X}；len={dlen}）")
         pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ 鼓轨 UNDO")
         (s.ok if seq_dstep(s, 0)["on"] & 1 else s.fail)("⑪ 鼓轨 UNDO：步 1 KICK 回开")
+        pattern_tap(SEQ_LEN_X2, "SEQ tool lenx2 len=32", "LEN 32", "⑪ 鼓轨 LEN x2")
+        (s.ok if local_len(s, SEQ_DRUM_TRACK) == 2 * dlen else s.fail)(
+            f"⑪ 鼓轨 LEN x2：ENG SNAP len={local_len(s, SEQ_DRUM_TRACK)}（期望 {2 * dlen}）")
+        (s.ok if seq_dstep(s, dlen)["on"] == d0 else s.fail)(
+            f"⑪ 鼓轨 LEN x2：SEQ DSTEP 步 {dlen + 1} 的 on=0x{seq_dstep(s, dlen)['on']:04X} == 步 1（0x{d0:04X}）")
+        pattern_tap(SEQ_UNDO, "SEQ tool undo", "UNDONE", "⑪ 鼓轨 UNDO（撤 LEN x2）")
+        (s.ok if local_len(s, SEQ_DRUM_TRACK) == dlen and seq_dstep(s, 0)["on"] == d0 else s.fail)(
+            "⑪ 鼓轨 UNDO：LEN 与步 1 回写前")
         select_track(s, SEQ_TRACK)
     except InjectError as e:
         s.fail(f"场景中断：{e}")
