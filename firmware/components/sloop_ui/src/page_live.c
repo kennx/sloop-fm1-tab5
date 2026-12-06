@@ -24,8 +24,8 @@
  *    live_slider_value 的注释）；`MST` 标签点按 = 127（交还旋钮）。
  *  **松开必须也发生在**：按住滑出（PRESS_LOST）、测试 indev 取消 / 诊断静默（`LV_EVENT_INDEV_RESET`，
  *  与 PRESS_LOST 同一处理）、离页（update 发现当前页变了 / 页面销毁的 forget）——走
- *  `page_live_release_all()`。**断链（快照 stale）不写**：update 只丢弃按住记录（不能让读不到的
- *  0 / 旧值覆盖真值）。
+ *  `page_live_release_all()`。**断链（快照 stale）不写也不丢**：update 标记「链路可用后补 up」，
+ *  恢复后补发一次 `live_restore`（幂等；不能让读不到的 0 / 旧值覆盖真值），跨执行端才丢弃记录。
  *  **换模式在切换前还原**：`sloop_ui_set_mode` → `page_live_set_mode()`（hold 互斥覆盖
  *  「还原 + state_set_mode 返回」），写在旧执行端完成；切完才补的写会被 `cmd.c` 按新模式分派、
  *  串到新执行端（已复现并修复）。还原被拒而残留的记录只由 update 丢弃；`page_live_release_all`
@@ -227,6 +227,7 @@ typedef struct {
     uint8_t nval;
     int16_t val[3];
     bool companion; /* 按下时的执行端（换模式 ⇒ 补 up） */
+    bool pend;      /* 断链期间到的 up：链路可用后补发（live_restore 幂等），不等用户重松 */
 } live_hold_t;
 static EXT_RAM_BSS_ATTR live_hold_t s_hold;
 
@@ -337,17 +338,13 @@ static void live_hint_set(const char *text)
     s_hint_tick = lv_tick_get();
 }
 
-static void live_result_ui(bool applied)
+/* 写被拒（执行端不可用 / 队满 / 诊断冻结）的可见提示 + 控件失效；s_obj 为空时同 hint-only
+ * （模式切换前的补 up 可能在 REPL / 输入任务里跑，不能 invalidate）。 */
+static void live_result(bool applied)
 {
     if (applied) return;
     live_hint_set("EDIT REJECTED");
     if (s_obj != NULL) lv_obj_invalidate(s_obj);
-}
-
-/* = live_result_ui：带控件失效的版本（LVGL 上下文 / console TAP 都会来，s_obj 为空时同 hint-only） */
-static void live_result(bool applied)
-{
-    live_result_ui(applied);
 }
 
 static void hold_lock(void)
@@ -475,7 +472,10 @@ void page_live_release_all(void)
      * 读存值写到新执行端（真机复现：COMPANION 的 STU 值写进本地参数）。 */
     const bool cross = h.companion != sloop_ui_companion();
     const bool ok = cross ? true : live_restore(&h);
-    if (!ok) s_hold = h; /* 保留：再松一次 / 下一拍兜底重试 */
+    if (!ok) {
+        s_hold = h; /* 保留：再松一次 / 下一拍兜底重试 */
+        if (sloop_ui_companion() && sloop_ui_view_stale()) s_hold.pend = true; /* 断链期间到的 up：链路可用后补发 */
+    }
     hold_unlock();
     if (!ok) live_hint_set("RELEASE TO RETRY");
     /* 成功时不把 s_rejected 清掉：console TAP 的「按下失败、松开成功」仍要回 ERR（page_live_tap 开头清）。 */
@@ -506,7 +506,8 @@ void page_live_set_mode(app_mode_t mode)
     hold_unlock();
 }
 
-/* 丢弃按住记录、不写（换执行端后 / 快照 stale 的兜底：绝不把旧执行端的值写到新执行端）。 */
+/* 丢弃按住记录、不写（仅用于**换执行端**：绝不把旧执行端的值写到新执行端）。断链不丢弃——
+ * update 标记 `pend`，链路可用后由 `page_live_release_all` 补发。 */
 static void live_discard_hold(void)
 {
     hold_lock();
@@ -786,7 +787,8 @@ static void live_gesture_move(lv_obj_t *obj)
     }
     if (s_press_kind == LIVE_HIT_SLIDER) {
         const uint8_t v = live_slider_value(x);
-        if (v != live_master_now()) {
+        /* 页面电平 = v + 1（live_master_now 的 0 = 旋钮）——两边同一编码才比得对 */
+        if (v + 1u != live_master_now()) {
             live_result(live_cmd(CMD_MASTER, v, 0, 0));
             if (s_obj != NULL) lv_obj_invalidate(s_obj);
         }
@@ -1053,15 +1055,22 @@ lv_obj_t *page_live_build(lv_obj_t *parent)
 
 void page_live_update(const app_state_t *st)
 {
-    /* 按住态的兜底：离页（同组子页签也会隐藏本页）⇒ 在**同一执行端**补 up；
-     * 换模式 / 断链 ⇒ 只丢弃记录、不再写（正常路径已在 sloop_ui_set_mode 之前还原）。 */
+    /* 按住态的兜底：离页（同组子页签也会隐藏本页）⇒ 在**同一执行端**补 up；换执行端 ⇒ 丢弃记录、
+     * 绝不跨端写；断链（快照 stale）⇒ 不写也不丢，标记「链路可用后补 up」，恢复后由下一拍补发
+     * （live_restore 幂等；正常路径已在 sloop_ui_set_mode 之前还原）。 */
     if (s_hold.kind != LIVE_HIT_NONE) {
         const bool off = sloop_ui_current_page() != APP_PAGE_LIVE;
         const bool mode = (st->mode == APP_MODE_COMPANION) != s_hold.companion;
         if (off) {
             page_live_release_all();
-        } else if (mode || sloop_ui_view_stale()) {
+        } else if (mode) {
             live_discard_hold();
+        } else if (sloop_ui_view_stale()) {
+            hold_lock();
+            if (s_hold.kind != LIVE_HIT_NONE) s_hold.pend = true;
+            hold_unlock();
+        } else if (s_hold.pend) {
+            page_live_release_all(); /* 被拒（队满等）时记录保留，下一拍再试 */
         }
     }
     if (s_obj == NULL) return;
