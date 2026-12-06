@@ -116,7 +116,7 @@ sloop-fm1-tab5/
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
 | `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
-| `scripts/inject/{transport,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit}.sh [PORT]` | 十四条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
+| `scripts/inject/{live,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit}.sh [PORT]` | 十四条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG` 断言→`SCR`；破坏性、自归一；**逐场景覆盖见参考**） |
 | `scripts/inject/song.sh [PORT]` | SONG 编排页注入矩阵（破坏性、自归一） |
 | `scripts/inject/sequence.sh [PORT]` | sequence 端到端矩阵：深度步/锁/录音/sections/chain/SONG/SONG REC（破坏性、自归一） |
 | `scripts/inject/synth.sh [PORT]` | SYNTH 组矩阵：采样上传 / DSYN / FM6P（破坏性、自归一） |
