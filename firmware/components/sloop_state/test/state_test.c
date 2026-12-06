@@ -3551,7 +3551,7 @@ static void case_live_read_projection(void)
 {
     stub_engine_reset();
     state_init();
-    g_stub.live_snap.punch = 4;      /* 效果 + 1 的 −1 基：punch 4 = 第 5 个垫 */
+    g_stub.live_snap.punch = 4;      /* 解码字段的效果号 4 = 第 5 个垫（线上 +1 = 5；页接口 5） */
     g_stub.live_snap.throws = SLOOP_LIVE_THR_REVERB | SLOOP_LIVE_THR_ECHO;
     g_stub.live_snap.master = 65;
     g_stub.live_snap.recs = 0x5;
