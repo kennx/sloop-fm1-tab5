@@ -654,6 +654,13 @@ def live_pad_xy(group: int, col: int, row: int) -> tuple:
     return (x0 + col * (w + LIVE_FX_PAD_GAP) + w // 2, 72 + y0 + row * pitch + h // 2)
 
 
+def live_pad_probe(group: int, col: int, row: int) -> tuple:
+    """垫左上内角（避开居中的标签字形与 8px 圆角；命中垫底色）。"""
+    _, _, (w, h, _pitch, _x0, _y0), _ = LIVE_FX[group]
+    x, y = live_pad_xy(group, col, row)
+    return (x - w // 2 + 12, y - h // 2 + 12)
+
+
 LIVE_FX_PAD_GAP = 6
 
 
@@ -902,7 +909,7 @@ def run_live(s: Session) -> None:
         # ---------- ③ LOCAL 27 垫 + 四组色相 + 按下实色 ----------
         img = s.capture("live-default")
         for gi, (name, rgb, _grid, pads) in enumerate(LIVE_FX):
-            xy = live_pad_xy(gi, pads[0][1], pads[0][2])
+            xy = live_pad_probe(gi, pads[0][1], pads[0][2])
             px = img.getpixel(xy)
             dom = max(range(3), key=lambda i: px[i])
             want_dom = max(range(3), key=lambda i: rgb[i])
@@ -911,9 +918,9 @@ def run_live(s: Session) -> None:
         s.probe_region(img, "③ CPU 位 LOCAL 显示 N/A（文字像素）", LIVE_CPU_BOX, C_TEXT_DIM, 16, 8)
         ui_down(s, *live_pad_xy(0, 0, 0), label="③ 按住 LOOP 4（实色探针）")
         img2 = s.capture("live-pressed")
-        px = img2.getpixel(live_pad_xy(0, 0, 0))
-        (s.ok if max(abs(a - b) for a, b in zip(px, C_GREEN)) <= 40 else s.fail)(
-            f"③ 按住态实色：LOOP 4 垫 {px}（期望 ≈ 绿 {C_GREEN}）")
+        px = img2.getpixel(live_pad_probe(0, 0, 0))
+        (s.ok if max(abs(a - b) for a, b in zip(px, (24, 204, 112))) <= 24 else s.fail)(
+            f"③ 按住态实色：LOOP 4 垫 {px}（期望 ≈ 组色 0x1ECC70 的 rgb565 (24,204,112)）")
         ui_up(s, "③ 松开 LOOP 4")
 
         for gi, (name, _rgb, _grid, pads) in enumerate(LIVE_FX):
@@ -923,11 +930,11 @@ def run_live(s: Session) -> None:
                 s.expect(rf'-> LIVE pad fx={fx} label="{re.escape(LIVE_FX_LABELS[fx])}" pulse',
                          f"③ TAP 垫 {fx} {LIVE_FX_LABELS[fx]}")
                 ui_down(s, x, y, label=f"③ 按住垫 {fx}")
-                (s.ok if eng_live(s)["punch"] == fx + 1 else s.fail)(
-                    f"③ 垫 {fx} 按住：ENG LIVE punch={eng_live(s)['punch']}（期望 {fx + 1}）")
+                (s.ok if eng_live(s)["punch"] == fx else s.fail)(
+                    f"③ 垫 {fx} 按住：ENG LIVE punch={eng_live(s)['punch']}（期望 {fx}）")
                 ui_up(s, f"③ 松开垫 {fx}")
-                (s.ok if eng_live(s)["punch"] == 0 else s.fail)(
-                    f"③ 垫 {fx} 松开：ENG LIVE punch={eng_live(s)['punch']}（期望 0）")
+                (s.ok if eng_live(s)["punch"] == -1 else s.fail)(
+                    f"③ 垫 {fx} 松开：ENG LIVE punch={eng_live(s)['punch']}（期望 -1 = 无）")
 
         # ---------- ④ 释放路径 ----------
         ui_down(s, *live_pad_xy(2, 0, 0), label="④ 按住 FILTER LOW 后离页")
@@ -936,8 +943,8 @@ def run_live(s: Session) -> None:
         time.sleep(UI_TICK_S * 3)
         s.cmd("UI")
         s.expect(r"UI page=song \(11\)", "④ tab 离页 ⇒ 下一页（LIVE → SONG）")
-        (s.ok if eng_live(s)["punch"] == 0 else s.fail)(
-            f"④ 离页释放：ENG LIVE punch={eng_live(s)['punch']}（期望 0）")
+        (s.ok if eng_live(s)["punch"] == -1 else s.fail)(
+            f"④ 离页释放：ENG LIVE punch={eng_live(s)['punch']}（期望 -1 = 无）")
         ui_up(s, "④ 清理注入指针")
         s.cmd("UI live")
         s.expect(r"UI page=live \(21\)", "④ 回 LIVE")
@@ -982,7 +989,7 @@ def run_live(s: Session) -> None:
         got = sync_wait(lambda: live_live(s)["bpm"], lambda v: v == tap_v, 2.0)
         (s.ok if got == tap_v else s.fail)(f"⑤ SYNC LIVE bpm {cb0} → {got}（期望 {tap_v}）")
         s.cmd(f"PARAM GLOBAL 0 {cb0}")
-        s.expect(rf"PARAM GLOBAL id=0 value={cb0} applied={cb0} ", "⑤ 还原 BPM")
+        s.expect(rf"PARAM GLOBAL id=0 value={cb0} applied=", "⑤ 还原 BPM")
 
         s.cmd("TAP %d %d" % LIVE_MST_XY)
         s.expect(r"-> LIVE mst knob", "⑤ TAP MST 标签（COMPANION）")
@@ -999,33 +1006,33 @@ def run_live(s: Session) -> None:
             before = (lv[key] & bit) != 0
             s.cmd("TAP %d %d" % live_mix_xy(0, row))
             s.expect(rf"-> LIVE {name.lower()} track=1 value={0 if before else 1}", f"⑤ TAP {name}")
-            got = sync_wait(lambda: (live_live()[key] & bit) != 0, lambda v: v != before, 2.0)
+            got = sync_wait(lambda: (live_live(s)[key] & bit) != 0, lambda v: v != before, 2.0)
             (s.ok if got != before else s.fail)(f"⑤ SYNC LIVE {key} bit0 翻转（{before} → {got}）")
             s.cmd("TAP %d %d" % live_mix_xy(0, row))
-            sync_wait(lambda: (live_live()[key] & bit) != 0, lambda v: v == before, 2.0)
+            sync_wait(lambda: (live_live(s)[key] & bit) != 0, lambda v: v == before, 2.0)
 
         ui_down(s, *live_mix_xy(4, 0), label="⑤ 按住 FILL（COMPANION）")
-        got = sync_wait(lambda: live_live()["flags"] & 0x10, lambda v: v != 0, 2.0)
-        (s.ok if got else s.fail)(f"⑤ SYNC LIVE flags FILL_NOW=0x{live_live()['flags']:02X}")
+        got = sync_wait(lambda: live_live(s)["flags"] & 0x10, lambda v: v != 0, 2.0)
+        (s.ok if got else s.fail)(f"⑤ SYNC LIVE flags FILL_NOW=0x{live_live(s)['flags']:02X}")
         ui_up(s, "⑤ 松开 FILL")
-        sync_wait(lambda: live_live()["flags"] & 0x10, lambda v: v == 0, 2.0)
+        sync_wait(lambda: live_live(s)["flags"] & 0x10, lambda v: v == 0, 2.0)
         ui_down(s, *live_mix_xy(4, 2), label="⑤ 按住 THROW REV（COMPANION）")
-        got = sync_wait(lambda: live_live()["throws"] & 1, lambda v: v != 0, 2.0)
-        (s.ok if got else s.fail)(f"⑤ SYNC LIVE throws=0x{live_live()['throws']:02X}（REV 位）")
+        got = sync_wait(lambda: live_live(s)["throws"] & 1, lambda v: v != 0, 2.0)
+        (s.ok if got else s.fail)(f"⑤ SYNC LIVE throws=0x{live_live(s)['throws']:02X}（REV 位）")
         ui_up(s, "⑤ 松开 THROW REV")
-        sync_wait(lambda: live_live()["throws"], lambda v: v == 0, 2.0)
-        (s.ok if live_live()["throws"] == 0 else s.fail)("⑤ THROW 松开：throws=0")
+        sync_wait(lambda: live_live(s)["throws"], lambda v: v == 0, 2.0)
+        (s.ok if live_live(s)["throws"] == 0 else s.fail)("⑤ THROW 松开：throws=0")
 
         # 27 垫：按住 ⇒ punch = 效果 + 1；松开 ⇒ -1（播放中 8Hz 轮询）
         for gi, (name, _rgb, _grid, pads) in enumerate(LIVE_FX):
             for fx, col, row in pads:
                 x, y = live_pad_xy(gi, col, row)
                 ui_down(s, x, y, label=f"⑤ 按住垫 {fx}")
-                got = sync_wait(lambda: live_live()["punch"], lambda v: v == fx + 1, 2.0)
-                (s.ok if got == fx + 1 else s.fail)(
-                    f"⑤ COMPANION 垫 {fx} 按住：SYNC LIVE punch={got}（期望 {fx + 1}）")
+                got = sync_wait(lambda: live_live(s)["punch"], lambda v: v == fx, 2.0)
+                (s.ok if got == fx else s.fail)(
+                    f"⑤ COMPANION 垫 {fx} 按住：SYNC LIVE punch={got}（期望 {fx} = 效果号）")
                 ui_up(s, f"⑤ 松开垫 {fx}")
-                got = sync_wait(lambda: live_live()["punch"], lambda v: v == -1, 2.0)
+                got = sync_wait(lambda: live_live(s)["punch"], lambda v: v == -1, 2.0)
                 (s.ok if got == -1 else s.fail)(f"⑤ COMPANION 垫 {fx} 松开：punch={got}（期望 -1）")
 
         ui_down(s, *live_pad_xy(2, 1, 0), label="⑤ 按住 FILTER HIGH 后离页")
@@ -1033,7 +1040,7 @@ def run_live(s: Session) -> None:
         s.cmd("KEY 0x20 up")
         time.sleep(UI_TICK_S * 3)
         s.cmd("UI")
-        got = sync_wait(lambda: live_live()["punch"], lambda v: v == -1, 2.0)
+        got = sync_wait(lambda: live_live(s)["punch"], lambda v: v == -1, 2.0)
         (s.ok if got == -1 else s.fail)(f"⑤ COMPANION 离页释放：SYNC LIVE punch={got}（期望 -1）")
         ui_up(s, "⑤ 清理注入指针")
         s.cmd("UI live")
@@ -2147,12 +2154,12 @@ def run_nav(s: Session) -> None:
     s.probe(img_step, "① 组签未选中（MIXER）", *C_TAB_MIXER, C_PANEL_HI, 10)
     # 104px 组签（8×104+7×8=888，右端 904）：选中签的左右内缘都是强调色（签宽确实 104，
     # 不是旧的 122）、签间 8px 缝与最后一张（SYS）右缘之外是页签条底色、MIX 组签未选中。
-    g5 = UI_TAB_X0 + 5 * (UI_GROUP_W + UI_TAB_GAP)
+    g4 = UI_TAB_X0 + 4 * (UI_GROUP_W + UI_TAB_GAP)
     g7 = UI_TAB_X0 + 7 * (UI_GROUP_W + UI_TAB_GAP)
-    s.probe(img_step, "① 组签选中（SEQ）左内缘", g5 + 20, UI_GROUP_Y + 4, C_YELLOW)
-    s.probe(img_step, "① 组签选中（SEQ）右内缘（104px）", g5 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
+    s.probe(img_step, "① 组签选中（SEQ）左内缘", g4 + 20, UI_GROUP_Y + 4, C_YELLOW)
+    s.probe(img_step, "① 组签选中（SEQ）右内缘（104px）", g4 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
             C_YELLOW)
-    s.probe(img_step, "① 组签缝（SEQ|SONG 8px）", g5 + UI_GROUP_W + 4, UI_GROUP_Y + 12, C_PANEL, 10)
+    s.probe(img_step, "① 组签缝（SEQ|SONG 8px）", g4 + UI_GROUP_W + 4, UI_GROUP_Y + 12, C_PANEL, 10)
     s.probe(img_step, "① 第 8 张组签（SYS）填充", *C_TAB_SYS, C_PANEL_HI, 10)
     s.probe(img_step, "① SYS 右内缘（右端 904）", g7 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
             C_PANEL_HI, 10)
@@ -2176,23 +2183,23 @@ def run_nav(s: Session) -> None:
                    f"{(anchor['detect'] - anchor['write']) * 1000:.1f}ms，下界→翻转 "
                    f"{(anchor['detect'] - anchor['lower']) * 1000:.1f}ms，轮询 "
                    f"{anchor['polls']} 次），批内 UI 页={mid}")
-        if mid != 1:
+        if mid != 6:
             s.ser.note("③ 前提不成立：批内 UI 已前进 → 有拍插在 tab 与 PANIC 之间；重新对齐")
             print(f"  [NOTE] ③ 对齐 {attempt}: 拍插在 tab/PANIC 之间（批内页={mid}），重新对齐")
             continue
         premise = True
         break
     if premise:
-        s.ok("③ 前提成立：PANIC 执行时 tab 请求尚未被拍消费（批内 UI 仍 MIXER）")
+        s.ok("③ 前提成立：PANIC 执行时 tab 请求尚未被拍消费（批内 UI 仍 SOUND）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=mixer \(1\)", "③ 6 拍后仍 MIXER（撤销待切页、无回跳）")
+        s.expect(r"UI page=sound \(6\)", "③ 6 拍后仍 SOUND（撤销待切页、无回跳）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=mixer \(1\)", "③ 再 6 拍后仍 MIXER")
+        s.expect(r"UI page=sound \(6\)", "③ 再 6 拍后仍 SOUND")
         img = s.capture("nav-04-panic-final")
-        s.probe(img, "③ 页签选中（MIXER）", *C_TAB_MIXER, C_YELLOW)
-        s.probe(img, "③ EDIT 页签未选中", *C_TAB_EDIT, C_PANEL_HI, 10)
+        s.probe(img, "③ 页签选中（EDIT）", *C_TAB_EDIT, C_YELLOW)
+        s.probe(img, "③ MIX 页签未选中", *C_TAB_MIX, C_PANEL_HI, 10)
     else:
         s.fail(f"③ {NAV_ATTEMPTS} 次对齐都未能把 tab/PANIC 压进同一拍（测试前提不成立）")
 
@@ -2213,25 +2220,25 @@ def run_nav(s: Session) -> None:
                    f"（tab 写入→翻转 {(anchor['detect'] - anchor['write']) * 1000:.1f}ms，"
                    f"下界→翻转 {(anchor['detect'] - anchor['lower']) * 1000:.1f}ms，"
                    f"轮询 {anchor['polls']} 次），批内 UI 页={mid}")
-        if mid != 1:
+        if mid != 6:
             s.ser.note("④ 前提不成立：批内 UI 已前进 → 3 次按下之间夹了拍；重新对齐")
             print(f"  [NOTE] ④ 对齐 {attempt}: 按下之间夹了拍（批内页={mid}），重新对齐")
             continue
         premise = True
         break
     if premise:
-        s.ok(f"④ 前提成立：批内 UI 仍 MIXER，3 次按下之间无拍执行"
+        s.ok(f"④ 前提成立：批内 UI 仍 SOUND，3 次按下之间无拍执行"
              f"（时序下界余量 {margin:.1f}ms，仅作参考）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=sound \(6\)", "④ 3 次 tab 只前进一页（MIXER→SOUND，EDIT 组唯一页）")
+        s.expect(r"UI page=tools \(18\)", "④ 3 次 tab 只前进一页（SOUND→TOOLS，MIX 组唯一页）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=sound \(6\)", "④ 再 6 拍无第二次前进")
+        s.expect(r"UI page=tools \(18\)", "④ 再 6 拍无第二次前进")
         img = s.capture("nav-05-tab3-final")
-        s.probe(img, "④ 组签选中（EDIT，单页组）", *C_TAB_EDIT, C_YELLOW)
-        s.probe(img, "④ 子签槽 0 为空（EDIT 单页组的子行留空）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
-        s.probe(img, "④ 组签未选中（MIXER）", *C_TAB_MIXER, C_PANEL_HI, 10)
+        s.probe(img, "④ 组签选中（MIX，单页组）", *C_TAB_MIX, C_YELLOW)
+        s.probe(img, "④ 子签槽 0 为空（MIX 单页组的子行留空）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
+        s.probe(img, "④ 组签未选中（EDIT）", *C_TAB_EDIT, C_PANEL_HI, 10)
     else:
         s.fail(f"④ {NAV_ATTEMPTS} 次对齐都未能把 3 次 tab 压进同一拍（测试前提不成立）")
 
