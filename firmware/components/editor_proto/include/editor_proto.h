@@ -17,7 +17,12 @@
 extern "C" {
 #endif
 
-#define EDP_ARGS_MAX 384
+/* 帧参数上限（edp_frame_t.args[] 的大小）。5E 起 384 → 600（DI-59）：
+ *  - 549 = 480B SMP_END 头（采样槽头）经 pack7 后的上界（480 = 68 组 × 7 + 4，pack7 每组多 1 字节）；
+ *  - 600 = 上游 firmware/src/editor.c:39 的发送缓冲 ed_out[600]（设备侧整帧容量的权威值）；
+ *  - 416 = DSYN_GET 回复的参数个数字节数（name + crush + src + 16×22B + 头字段）。
+ * 解析侧（edp_frame_parse）与发送侧的 EDP_ARGS_MAX + 6 缓冲都跟随本宏，无独立的 384 假定。 */
+#define EDP_ARGS_MAX 600
 enum { EDP_CMD_INFO = 1, EDP_CMD_GET, EDP_CMD_SET, EDP_CMD_DUMP, EDP_CMD_DESC, EDP_CMD_STEP_GET, EDP_CMD_STEP_SET,
        EDP_CMD_PRESET = 8, EDP_CMD_WATCH = 22, EDP_CMD_CHANGED = 23, EDP_CMD_RELOAD = 24,
        EDP_CMD_PING = 25, EDP_CMD_STEP_CHANGED = 26, EDP_CMD_TRACK = 27, EDP_CMD_TRACK_MIX = 28,

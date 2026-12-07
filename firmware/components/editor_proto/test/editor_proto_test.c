@@ -75,6 +75,30 @@ static void test_frame_parse(void)
     ASSERT(edp_frame_parse(NULL, sizeof get, &f) == false);                    /* 入参为空 */
 }
 
+/* EDP_ARGS_MAX = 600（DI-59）：416（DSYN_GET 回复）/ 549（SMP_END 的 480B 头 pack7）/ 600 接受，601 拒绝；
+ * 390（旧上限 384 下的实际最大整帧）仍须通过。末尾字节落在 args[] 内，验证 argc/数组边界同步扩容。 */
+static void test_frame_limits(void)
+{
+    static uint8_t args[EDP_ARGS_MAX + 1], raw[6 + EDP_ARGS_MAX + 1];
+    edp_frame_t f;
+    static const size_t accept[] = {390, 416, 549, 600};
+
+    _Static_assert(EDP_ARGS_MAX == 600, "EDP_ARGS_MAX 应与上游 ed_out[600] 对齐");
+    _Static_assert(sizeof f.args == EDP_ARGS_MAX, "args 维数须等于 EDP_ARGS_MAX");
+
+    for (size_t i = 0; i < sizeof args; i++) {
+        args[i] = (uint8_t)(i & 0x7Fu);
+    }
+    for (size_t i = 0; i < sizeof accept / sizeof accept[0]; i++) {
+        size_t n = edp_frame_build(EDP_CMD_SET, args, accept[i], raw, sizeof raw);
+        ASSERT(n == accept[i] + 6);
+        ASSERT(edp_frame_parse(raw, n, &f) && f.cmd == EDP_CMD_SET && f.argc == accept[i]);
+        ASSERT(f.args[accept[i] - 1] == args[accept[i] - 1]);
+    }
+    size_t n = edp_frame_build(EDP_CMD_SET, args, EDP_ARGS_MAX + 1, raw, sizeof raw);
+    ASSERT(n == EDP_ARGS_MAX + 7 && !edp_frame_parse(raw, n, &f));   /* 601 参数 ⇒ 拒绝 */
+}
+
 static void test_push(void)
 {
     ASSERT(edp_cmd_is_push(23) && edp_cmd_is_push(24) && edp_cmd_is_push(26) && edp_cmd_is_push(32));
@@ -812,6 +836,7 @@ int main(void)
     run("v14", test_v14);
     run("frame_build", test_frame_build);
     run("frame_parse", test_frame_parse);
+    run("frame_limits", test_frame_limits);
     run("push", test_push);
     run("info", test_info);
     run("pack7_u35", test_pack7_u35);

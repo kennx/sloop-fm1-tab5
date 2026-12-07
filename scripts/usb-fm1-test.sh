@@ -20,6 +20,7 @@ mkdir -p "$BUILD_DIR"
 read -r -a CC_CMD <<< "${CC:-gcc}"
 "${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra \
     -I "$COMPONENT_DIR/src" \
+    -I "$PROTO_DIR/include" \
     "$COMPONENT_DIR/test/midi_stream_test.c" \
     "$COMPONENT_DIR/src/midi_stream.c" \
     -o "$BUILD_DIR/midi_stream_test"
