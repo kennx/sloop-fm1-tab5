@@ -34,6 +34,7 @@
 #include "sloop_ui.h"
 #include "sys_selftest.h"
 #include "tab5_keyboard.h"
+#include "uac_probe.h"
 #include "usb_fm1.h"
 
 #include <stdatomic.h>
@@ -498,6 +499,15 @@ void app_main(void)
             fm1_ctrl_set_result_cb(on_sync_result, NULL);
         }
     }
+    /* 5E-1 Task 5：FM-1 UAC1 采集首验。USB Host Library 已由 usb_fm1 安装，这里只装 UAC 类驱动
+     * （事件任务栈在 PSRAM）；不自动开流，FM1 UAC INFO|READ 按需打开/关闭。失败不阻断启动。 */
+    if (usb_ret == ESP_OK) {
+        esp_err_t uac_ret = app_uac_probe_init();
+        if (uac_ret != ESP_OK) {
+            ESP_LOGW(TAG, "UAC 首验驱动不可用: %s（FM1 UAC 命令回 no_dev）", esp_err_to_name(uac_ret));
+        }
+    }
+
     state_set_executor(companion_executor, NULL);
 
     /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link

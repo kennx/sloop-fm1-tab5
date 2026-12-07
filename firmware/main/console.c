@@ -178,6 +178,7 @@
  */
 #include "console.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -211,6 +212,7 @@
 #include "fm1_ctrl_task.h"
 #include "fm1_session.h"
 #include "fm1_state_task.h"
+#include "uac_probe.h"
 #include "usb_fm1.h"
 
 static const char *TAG = "sloop_console";
@@ -367,7 +369,7 @@ static int disp_command(int argc, char **argv)
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
                                "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>"
-                               "|BKGET <obj> [off] [count]";
+                               "|BKGET <obj> [off] [count]|UAC INFO|UAC READ <ms>";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -512,10 +514,56 @@ static int fm1_bkget_command(int argc, char **argv)
     return got.get.rc == 0 ? 0 : 1;
 }
 
+static const char *uac_probe_err_name(app_uac_probe_err_t err)
+{
+    switch (err) {
+    case APP_UAC_PROBE_ERR_NO_DEV: return "no_dev";
+    case APP_UAC_PROBE_ERR_OPEN: return "open";
+    case APP_UAC_PROBE_ERR_ALT: return "alt";
+    case APP_UAC_PROBE_ERR_START: return "start";
+    case APP_UAC_PROBE_ERR_READ: return "read";
+    default: return "read";
+    }
+}
+
+/* FM1 UAC INFO|READ <ms>（5E-1 Task 5，只读首验）：INFO 只打开接口枚举 alt（不起流）；
+ * READ start → 读 ms → stop。失败令牌固定 no_dev|open|alt|start|read。 */
+static int fm1_uac_command(int argc, char **argv)
+{
+    if (argc == 3 && strcasecmp(argv[2], "info") == 0) {
+        uint8_t alts = 0;
+        app_uac_probe_err_t err = app_uac_probe_info(&alts);
+        if (err != APP_UAC_PROBE_OK) {
+            printf("FM1 UAC ERR %s\n", uac_probe_err_name(err));
+            return 1;
+        }
+        return 0;
+    }
+    if (argc == 4 && strcasecmp(argv[2], "read") == 0) {
+        int32_t ms = 0;
+        if (!seq_int(argv[3], 1, 60000, &ms)) {
+            printf("FM1 UAC ERR invalid\n");
+            return 1;
+        }
+        app_uac_probe_read_t st;
+        app_uac_probe_err_t err = app_uac_probe_read((uint32_t)ms, &st);
+        if (err != APP_UAC_PROBE_OK) {
+            printf("FM1 UAC ERR %s\n", uac_probe_err_name(err));
+            return 1;
+        }
+        printf("FM1 UAC read frames=%" PRIu32 " bytes=%" PRIu32 " peak=%" PRIu32 " under=%" PRIu32
+               " over=%" PRIu32 "\n",
+               st.frames, st.bytes, st.peak, st.under, st.over);
+        return 0;
+    }
+    return fm1_invalid();
+}
+
 static int fm1_command(int argc, char **argv)
 {
     const TickType_t timeout = pdMS_TO_TICKS(400);
 
+    if (argc >= 3 && strcasecmp(argv[1], "uac") == 0) return fm1_uac_command(argc, argv);
     if (argc >= 3 && strcasecmp(argv[1], "bkget") == 0) return fm1_bkget_command(argc, argv);
     if (argc == 2 && strcasecmp(argv[1], "status") == 0) {
         usb_fm1_status_t st;
