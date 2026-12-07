@@ -80,6 +80,9 @@
 - 复审修复波（Task 1 八条 Minor + Task 2 三条 Important / 七条 Minor）：`song.sh` **436 PASS / 0 FAIL / WARN=0**、`nav.sh` 485/0（证据 `docs/dev/verify/5-pd3-2026-12-07/fix-wave/`）；新增断言：停止态 chain commit ⇒ `CHAIN: BLOCKED` 且采集列表保留、SEND 在飞编辑锁 + `FM1 BKGET ERR busy`、COMPANION dirty 活切 LOCAL 后缓冲重播种。
 - **最终门禁**：见 `verification-log.md` 的收尾行（全 14 场景 / 全矩阵 / heap / 构建由控制器收口时回填）。
 
+
+**验收（控制器，2026-12-07/08）**：构建 ×2 第二遍 0 警告、烧录 3× 哈希校验；14 条场景首轮 11 绿，`song`/`sync`/`seq` 的三处验收发现（⑤b 抓帧滞后、⑩h 计数窗、FM-1 LEN 未还原）经修复后重跑 `song`/`sync`/`seq` 与 `song→seq` 同 boot 均 exit 0；矩阵 26/27（`device-no-link` SKIP）、heap 182/182；**soak 1800 s PASS**（xrun 0、`duty_window` 最大 15.27%）。带 `--save-window 900` 的变体 duty_window 20–24% 超 18.88%——DI-63 记录的 flash 写窗口敏感，单独记录，不作为 5D-3 回归。
+
 **未闭合（都不是「通过」）**：
 - **视觉目检**：`5-pd3-2026-12-07/` 与 `fix-wave/` 的全部 PNG——本会话无读图能力，待用户。
 - **操作员**：DI-76 / DI-78（拔插、8 Hz 播放态、`STEP_CHANGED` 单步刷新）、DI-91 ②③（section STORE 已用槽两次、section LOAD/STORE 真机）、DI-97（设备侧锁表满的异步路径）、`step_edit.sh` ⑦、`fm1-smoke` 5–7。
