@@ -439,10 +439,13 @@ MATRIX = [
         (112 + 20, TABCAT + 14 + 20, "panel_hi"),                                  # STOP 按钮底（不随播放变）
         live_play_accent(PRESENT)],                                                # 播放：PLAY 实色
        post=("@stop",)),
+    # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
+    # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [
-        (24 + 20, TABCAT + inject.SONG_CARD_Y + 12, "panel_sel", 14),          # 卡 A 选中底
-        (24 + 20, TABCAT + inject.SONG_SEC_Y + 6, "panel_hi", 14),             # STORE chip
-        (24, TABCAT + 20, 1000, TABCAT + 80, "text_dim", 40)]),
+        (inject.SONG_CARD_X0 + 20, TABCAT + inject.SONG_CARD_Y + 12, "panel_sel", 14),
+        (inject.SONG_SEC_X0 + 20, TABCAT + inject.SONG_SEC_Y + 6, "panel_hi", 14),
+        (inject.SONG_ENTRY_X0 + 20, TABCAT + inject.SONG_EDITOR_Y + 20, "panel_sel", 14),
+        (16, TABCAT + 8, 1260, TABCAT + 56, "text", 40)]),
     E("projects", "default", [_page_cmd("projects")], [
         (inject.PROJ_CARD_X0 + 40, TABCAT + inject.PROJ_CARD_Y + 200, "panel", 8),
         (*inject.proj_btn_probe(0, 0), "track1"), (*inject.FILE_STATUS_BOX, "text_dim", 20)]),
