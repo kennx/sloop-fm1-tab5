@@ -1,7 +1,7 @@
 # 阶段 5D 收口（累计）
 
 > 切片：5D-0（同步层地基）、5D-1a（Sequencer 骨架 + 鼓格 + Now/Late/SEND）、5D-1b（钢琴卷帘 + 步编辑对话框 + 八度移转 + 退役旧 STEP 页）。规格：`docs/superpowers/specs/2026-12-04-phase5d-sequencer-live-song-design.md`。
-> 5D-2（Live 页）、5D-3（Song 重做 + 收口）未开工。
+> 5D-2（Live 页）✅ 2026-12-07、5D-3（Song 重做 + 收口）✅ 机器侧 2026-12-07；5E / 5F 未开工。
 
 ## 5D-1b（2026-12-05/06，分支 `feat/phase5d1b`，140+ 提交）
 
@@ -65,3 +65,34 @@
 **最终门禁（最终固件 4272ff7+修复，`gate-5d2-final` + 定向重跑）**：
 - 16 项全绿：构建 ×2 0 警告、烧录哈希校验；14 条场景（nav/mixer/params/store/song/sequence/synth/sys/sound/device/live/sync/seq/step_edit）各 exit 0（`nav`/`device`/`seq` 首轮因 SCR 帧读超时与卷帘几何各红一次，硬复位重跑 0；`seq` 1297/0 两遍、`live` 396/0）；截屏矩阵 26/27（`device-no-link` SKIP）；`selftest-heap` 182/182 ×2。
 - 逐轮日志与固件版本见 `docs/dev/verification-log.md`。
+
+## 5D-3（2026-12-07，分支 `feat/phase5d3`）
+
+**交付**：
+- **Song 页重做为编排编辑器**（`page_song.{h,c}`，页 id 11 / 页名 `song`，est **1,024** = 单对象自绘，绘制与命中同一组布局宏）：section 卡 A–D（`STORED|EMPTY`、`LIVE`、选中 `>`）+ STORE/LOAD/ERASE/JUMP、SONG/CHAIN/REC、CANCEL；编排卡 1..16（SELECT / ◀ / ▶ / X / section / BARS 1..64 / TIMES 1..16 / LOOP / ADD），折叠卡的 TIMES2 在 SEND 前不改引擎、SEND 时展开为 1..16 个独立条目；底栏 READ / SEND。**状态行两行**：`SONG|LOOP PLAY|STOP ENTRY n BAR n LIVE x READY ----` 与 `REC … CHAIN n/n LAST … | status`——COMPANION 下 ENTRY / BAR / LIVE 跟随 8 Hz LIVE 轮询（播放中；停止 1 Hz），快照 stale ⇒ `SONG N/A LINK/STALE`。READ 直接从 view 重读并丢弃未提交修改（COMPANION 另登记一次 BK_GET）；dirty / SEND 中不接纳 update/RELOAD 的新配置；SEND 期间锁编辑（`SEND IN PROGRESS`），刷新/写进行中回 `SONG BUSY`；动作结果只取 `state_apply` 的布尔值（执行端拒绝 ⇒ `BLOCKED`，不再沿用上一次 `seq_status=OK`）。
+- **`CMD_SONG_SET` 的 BK 路径**（`fm1_song.{h,c}` + `fm1_state_task` 工作壳）：`LIST`（整对象 CRC32）→ `GET`（≤256B/块；读完先核对 `BK_LIST` 的 CRC 再解码/读-改-写，fail closed）→ 改 48..83 → `PUT begin / data / commit` → 重读后发布生效副本；同一时刻至多一个会话，busy = `phase != IDLE`（读刷新与写都算）。预算：LIST / commit **`NO_RETRY` + 5 s**，GET / begin / data / abort **1.5 s**（begin/data 单次重试）。commit 已发出或提交后重读时让它完成；未提交写可取消（rc `0xFE`），断链 / 离开 COMPANION 丢弃未提交写；rc 3 = 走带中（页面 `STOP FIRST`，对象不变、缓冲保留）；`FM1 BKGET` 在会话进行中回 `ERR busy`（BK_LIST 会重置设备暂存）。LOCAL 的 `sloop_store_song_set` 不变。
+- **套件迁移**：`song.sh` 重写为 LOCAL + COMPANION 两模式（Task 3 412 断言；复审修复后 436），`sequence.sh` / `soak.py` / `screenshot_matrix.py` 对齐新页几何；新增只读读口 `SYNC SONG`（生效副本 + busy/rc）与 `FM1 BKGET`（对象原始字节）。
+
+**门禁（机器侧）**：
+- host：`knob-test` **20/20**（+ `view_test` 2/2）、`state-test` **68/68**、`fm1-state-test` **34/34**、`fm1-ctrl-test` **22/22**、`fm1-sync-test` **45/45**、`usb-fm1-test` **6+12**、`seq`/persist 全 rc 0；构建两遍第二遍 **0 警告**；烧录 `Hash of data verified` ×3、启动无 fatal/abort/backtrace。
+- 设备（每次硬复位 + 35 s，无人值守）：`song.sh` 两遍各 **412 PASS / 0 FAIL / WARN=0**、`LIVEHASH 9B397099` 入口==出口。COMPANION：`SYNC SONG` == `FM1 BKGET 1` 的 48..83 逐项；编辑 → SEND 后 48..83 等于编辑且 **48 之前 / 84 之后逐字节等于写前**；`SYNC HOLD` 排序下停走带登记写、同队列 PLAY 先到设备 ⇒ 设备 **rc=3**、对象不变、页面 `STOP FIRST` 且缓冲/脏保留（停后 SEND 成功）；FM-1 播放中页面 SEND 回 `STOP FIRST` 且不入队；chain 2/0 → `[9,0]` 清 0、SONG 模式 / REC 位往返、ERASE 拒绝；`finally` 按逆编辑恢复入口编排，不写默认 A4/B4/C4/D4。
+- 关联套件：`sequence.sh` **537 PASS / 0 FAIL**、`nav.sh` **485 PASS / 0 FAIL**、截屏矩阵 `--pages song` 1 条目 / 6 锚点 / LIVEHASH 不变。
+- 复审修复波（Task 1 八条 Minor + Task 2 三条 Important / 七条 Minor）：`song.sh` **436 PASS / 0 FAIL / WARN=0**、`nav.sh` 485/0（证据 `docs/dev/verify/5-pd3-2026-12-07/fix-wave/`）；新增断言：停止态 chain commit ⇒ `CHAIN: BLOCKED` 且采集列表保留、SEND 在飞编辑锁 + `FM1 BKGET ERR busy`、COMPANION dirty 活切 LOCAL 后缓冲重播种。
+- **最终门禁**：见 `verification-log.md` 的收尾行（全 14 场景 / 全矩阵 / heap / 构建由控制器收口时回填）。
+
+**未闭合（都不是「通过」）**：
+- **视觉目检**：`5-pd3-2026-12-07/` 与 `fix-wave/` 的全部 PNG——本会话无读图能力，待用户。
+- **操作员**：DI-76 / DI-78（拔插、8 Hz 播放态、`STEP_CHANGED` 单步刷新）、DI-91 ②③（section STORE 已用槽两次、section LOAD/STORE 真机）、DI-97（设备侧锁表满的异步路径）、`step_edit.sh` ⑦、`fm1-smoke` 5–7。
+- **chain commit 的下一小节装载窗口**（DI-111）：无人值守脚本在刚过小节边界提交并立即 `[9,0]` 清链，两次未触发装载，但这是时间窗口（BPM 82 约 3 s）而非协议保证。
+- 合回 `dev` 与 dev→main 不在本片范围。
+
+## 阶段 5D 收口
+
+**切片**：5D-0 ✅（同步层地基）、5D-1a ✅（Sequencer 骨架 + 鼓格 + Now/Late/SEND）、5D-1b ✅（钢琴卷帘 + 步编辑对话框 + 八度移转）、5D-2 ✅（Live 页 + LIVE op 1–12 + 原始 MIDI 演奏/录音）、5D-3 ✅ **机器侧**（Song 编排编辑器 + `SONG_SET` 走 BK）。五个切片均未合 `dev`；dev→main 由用户决定。
+
+**累计机器门禁**（各片读数与证据见上文各节）：
+- 页表：**13 页 / 8 组**；SEQ = {SEQUENCER, LIVE}；SONG est 1,024；全表 Σ est **80,896**；截屏矩阵 **27 条目 / 13 页**。
+- host：`host-test` 182 golden、`seq` / `state` 68 / `knob` 20 / `sound` / `seq-notes` 19 / `synth` / `editor-proto` 25 / `usb-fm1` 6+12 / `fm1-ctrl` 22 / `fm1-state` 34 / `fm1-sync` 45 全 rc 0；脚本自测（screenshot / sample_upload / gen_settings / matrix / soak / snapshot）全 rc 0。
+- 设备：14 条注入场景（`song` 两模式）各 exit 0；`device-selftest` **182/182**；`selftest-heap` PASS；`desc-check` PASS；最终全矩阵 / heap / 场景复跑以控制器的收尾行为准。
+
+**开放项**：各片 PNG 的人眼目检；操作员项（DI-76 / DI-78 / DI-91 / DI-97、`fm1-smoke` 5–7）；DI-107（演奏通道 / DR MAP）、DI-108（丢 note-off）、DI-110（LOCAL CPU N/A）、DI-111（chain 下一小节窗口）；5D-2 的 I3（断链延迟释放）待物理拔插。**5E**（声音设计页 + Pattern 库 + Recorder）与 **5F**（新壳 / 主题 / 字体）未开工。
