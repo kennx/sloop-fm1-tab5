@@ -3654,6 +3654,15 @@ static void case_companion_taken_over_sets_seq_status(void)
     edit_cmd_t lock = { .type = CMD_LOCK_SET, .a = 1, .b = 4, .n = 7, .v = 9 };
     CHECK(state_apply(&lock));
     check_ll("LOCK_SET 被接管 ⇒ OK", state_read_seq_status(), SEQ_STATUS_OK);
+    g_link_src.seq_status_rc = SEQ_STATUS_FROZEN;
+    state_sync_from_engine();
+    g_link_src.seq_status_rc = 0;
+    check_ll("SONG_SET 前提：非 OK", state_read_seq_status(), SEQ_STATUS_FROZEN);
+    static const sloop_song_config_t song = {.count = 1, .entry = {{0, 4}}};
+    edit_cmd_t song_set = {.type = CMD_SONG_SET, .p = &song};
+    CHECK(state_apply(&song_set));
+    check_ll("SONG_SET 被接管 ⇒ OK", state_read_seq_status(), SEQ_STATUS_OK);
+    check_ll("SONG_SET 不落本地", g_stub.song_set_calls, 0);
 
     /* 回执的设备侧结果经 provider 交付：没有回执的拍不动 seq_status；有 ⇒ 写进去、投影里清零 */
     state_sync_from_engine();
