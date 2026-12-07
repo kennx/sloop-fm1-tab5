@@ -133,7 +133,7 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 | 类 | 命令 | 为什么不映射 |
 |---|---|---|
 | 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发（音符走原始 USB-MIDI，5D-2）。联动模式本地引擎不得出声（ADR 第 1 条）。（`CMD_PLAY/STOP/PLAY_BUTTON` 已接管：A.8） |
-| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG`：5D-2 Task 5 起在 TOOLS 页有控件（COMPANION 画禁用底 + `LOCAL ONLY`），执行端仍无映射；`CMD_SONG_SET` 自 5D-3 Task 1 起由执行端走 BK_GET(1)→改 48..83→CRC32→BK_PUT(1)，不再拒绝。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
+| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG`：5D-2 Task 5 起在 TOOLS 页有控件（COMPANION 画禁用底 + `LOCAL ONLY`），执行端仍无映射；`CMD_SONG_SET` 自 5D-3 Task 1 起由执行端走 BK_LIST(1)（整对象 CRC）→ BK_GET(1) → 改 48..83 → CRC32 → BK_PUT(1) → 重读，不再拒绝。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
 
@@ -305,7 +305,7 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `CMD_PATTERN` TRANSPOSE v | 鼓轨拒绝；否则 |v| 条 `[t, 2, v > 0]`（每半音一条，Sloop Go 同此） | `NO_RETRY` |
 | `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
 | `CMD_PATTERN` CLEAR | 不变：CLEAR 由执行端用步数据另建空步写（A.8） | — |
-| `CMD_SONG_SET` | 5D-3 起：`fm1_state_task_song_request_write` 登记 BK_GET(1) → 改 48..83 → CRC32 → BK_PUT(1) → 重读；同一时刻至多一个 outstanding，忙/链路失败拒绝，rc3 提示 STOP FIRST | commit NO_RETRY + 5s；begin/data 1.5s |
+| `CMD_SONG_SET` | 5D-3 起：`fm1_state_task_song_request_write` 登记到 `fm1_song` 的异步状态机（`fm1_state_task` 工作壳串行执行）：BK_LIST(1)（取整对象 CRC32）→ BK_GET(1)（≤256B/块，读完先核 CRC 再解码/读-改-写，fail closed）→ 改 48..83 → BK_PUT(1) 的 begin/data/commit → 重读后发布生效副本。同一时刻至多一个会话，**busy = phase ≠ IDLE**（读刷新与写都算，刷新期间 `start_write` 同样拒绝）；忙 / 链路失败拒绝，rc 3 = 走带中（页面 `STOP FIRST`）。未提交写可取消（rc `0xFE`；commit 已发出或提交后重读时让它完成），断链 / 离开 COMPANION 丢弃未提交写 | LIST 与 commit `NO_RETRY` + 5 s；GET / begin / data / abort 1.5 s（begin/data 单次重试） |
 
 **5D-2 Task 5（UI 归置，不改映射）**：pattern 工具 ROT / LEN ×2÷2 / UNDO / REDO 的控件从 TRANSPORT 并入 Sequencer
 第二行（`SLOOP_SEQ_BTN_ROT..REDO`，两轨型都有；一条 `CMD_PATTERN`，A.9 上表照旧）。REC 配置 QNT / MODE / START
