@@ -214,6 +214,29 @@ uint8_t sloop_ui_track_level(uint8_t track)
     return level;
 }
 
+bool sloop_ui_song_config(sloop_song_config_t *out)
+{
+    if (out == NULL) return false;
+    if (!sloop_ui_companion()) return sloop_store_song_get(out) == ESP_OK;
+    return fm1_state_task_song_copy(out);
+}
+
+bool sloop_ui_song_valid(void)
+{
+    sloop_song_config_t cfg;
+    return sloop_ui_song_config(&cfg);
+}
+
+bool sloop_ui_song_busy(void)
+{
+    return sloop_ui_companion() && fm1_state_task_song_busy();
+}
+
+uint8_t sloop_ui_song_rc(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_song_rc() : 0u;
+}
+
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
  * （sloop_seq_live_read 每拍一次；Task 3）。CPU 在 LOCAL 下没有本地计量 ⇒ 恒 0（N/A）。 ---- */
 uint8_t sloop_ui_live_cpu(void)

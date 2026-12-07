@@ -63,6 +63,12 @@ uint8_t sloop_ui_track_level(uint8_t track);
 /* 选中轨的 sound 块（引擎 / 预置 / kit 下标与名字；COMPANION 下标取快照、名字取本地静态表）。 */
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 
+/* 编排配置：LOCAL = 本地引擎真值；COMPANION = fm1_state 的 BK 生效副本。 */
+bool sloop_ui_song_config(sloop_song_config_t *out);
+bool sloop_ui_song_valid(void);
+bool sloop_ui_song_busy(void); /* LOCAL 恒 false（同步 RAM 写）*/
+uint8_t sloop_ui_song_rc(void); /* LOCAL 恒 0；COMPANION 同 BK rc，0xFF = 传输失败 */
+
 /* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
  * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影
  * （state_read_live ← sloop_seq_live_read 每拍一次）。页面不为这些字段写模式判断。
