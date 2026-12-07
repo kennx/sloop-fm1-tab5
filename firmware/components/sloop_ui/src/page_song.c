@@ -395,7 +395,7 @@ static bool song_edit_action(uint8_t ctl, uint8_t row, int16_t value, uint8_t *e
 static uint8_t song_action(uint8_t act, int16_t *value)
 {
     app_state_t st;
-    state_get_copy(&st);
+    sloop_ui_view_copy(&st);
     *value = 0;
     if (!sloop_ui_companion() && !sloop_store_ready()) {
         status_store("NO STORAGE", 2);
@@ -515,6 +515,7 @@ static song_hit_t song_hit(int16_t x, int16_t y)
     const int cx = SONG_ENTRY_X0 + col * SONG_ENTRY_PITCH;
     const int rx = x - cx;
     const int ry = y - SONG_EDITOR_Y;
+    if (rx < 0 || rx >= SONG_ENTRY_W) return (song_hit_t){.ctl = 0xFFu, .row = 0xFFu};
     h.row = (uint8_t)row;
     h.ctl = SLOOP_SONG_EDIT_SELECT;
     if (ry >= 8 && ry < 46) {
