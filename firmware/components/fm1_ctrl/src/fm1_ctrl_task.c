@@ -8,9 +8,11 @@
  *  2. HOLD 置位或队列空 ⇒ 继续等。
  *  3. peek() 取队头：按 kind 经 fm1_session 的对应请求发出（5D-0：参数类之外还有步 / 锁 / 微调 / 填充 /
  *     LIVE op / BK），回复值写进回执后 ack_result()——回执经内核的 result_cb 交给上层（5D-0 Task 4 的 DI-80
- *     回灌；没登记回调就只是弹出）。单请求预算 500ms，不小于 fm1_session / 控制台的 400ms——request() 的
+ *     回灌；没登记回调就只是弹出）。单请求预算由 fm1_ctrl_request_timeout_ms() 给出：普通请求 500ms，BK LIST/commit
+ *     5s、其余 BK 段 1.5s，不小于 fm1_session / 控制台的 400ms——request() 的
  *     timeout 是「等锁 + 发送 + 等回复」的总预算，排在一个 PING 或控制台请求后面时，等锁那一段
- *     不能把预算吃光。载荷在锁内拷进任务私有的 s_payload 再发：发送期间不持锁，fm1_ctrl_task_flush() 可以把在飞项
+ *     不能把预算吃光。BK commit 由编排工作流显式带 NO_RETRY，5s 超时也绝不重发一次可能已经生效的提交。
+ *     载荷在锁内拷进任务私有的 s_payload 再发：发送期间不持锁，fm1_ctrl_task_flush() 可以把在飞项
  *     弹出并归还那块。
  *  4. ESP_OK ⇒ ack_result()（带回执）；TIMEOUT / INVALID_RESPONSE 及其余失败 ⇒ nack()（内核按重试上限重发或丢弃，两次
  *     重发之间隔 100ms）；INVALID_STATE / NOT_ALLOWED（链路已断）⇒ disconnect()。
@@ -39,7 +41,6 @@ static const char *TAG = "fm1_ctrl";
 #define CTRL_TASK_PRIO 3 /* 低于音频（5）与 fm1_session / 输入任务（4），高于 autosave（1） */
 #define LINK_POLL_MS 200       /* 没有通知时的最长等待：链路断开最迟这么久被发现 */
 #define RETRY_DELAY_MS 100     /* nack 之后到下一次 peek 的间隔（期间有入队会提前唤醒） */
-#define REQUEST_TIMEOUT pdMS_TO_TICKS(500)
 #define BIT_WAKE (1u << 0)
 
 static EXT_RAM_BSS_ATTR sync_req_t s_slots[FM1_CTRL_CAPACITY_DEFAULT];
@@ -69,10 +70,15 @@ static bool link_up(void)
     return st.link;
 }
 
-/* BK 的偏移：arg[0..2]，7 位大端（≤ 2 MiB−1；上游 BK 对象最大是 80 KiB 的采样槽） */
+/* BK 的偏移：arg[0..2]，7 位、LSB 先（≤ 2 MiB−1；上游 BK 对象最大是 80 KiB 的采样槽） */
 static uint32_t bk_off(const sync_req_t *req)
 {
     return (uint32_t)req->arg[0] | (uint32_t)req->arg[1] << 7 | (uint32_t)req->arg[2] << 14;
+}
+
+static TickType_t request_timeout(const sync_req_t *req)
+{
+    return pdMS_TO_TICKS(fm1_ctrl_request_timeout_ms(req));
 }
 
 /* 按 kind 发送队头；成功时回执写进 s_result。失败时上层不看 s_result，但会话函数失败时不出参不一定写过，
@@ -89,68 +95,68 @@ static esp_err_t send(const sync_req_t *req)
     s_result.ok = true;
     switch (req->kind) {
     case SYNC_REQ_GET:
-        return fm1_session_get(req->scope, req->id, &s_result.value, REQUEST_TIMEOUT);
+        return fm1_session_get(req->scope, req->id, &s_result.value, request_timeout(req));
     case SYNC_REQ_SET:
-        return fm1_session_set(req->scope, req->id, req->value, &s_result.value, REQUEST_TIMEOUT);
+        return fm1_session_set(req->scope, req->id, req->value, &s_result.value, request_timeout(req));
     case SYNC_REQ_TRACK_PARAM:
-        return fm1_session_track_param(req->scope, req->id, req->value, &s_result.value, REQUEST_TIMEOUT);
+        return fm1_session_track_param(req->scope, req->id, req->value, &s_result.value, request_timeout(req));
     case SYNC_REQ_TRACK:
-        return fm1_session_track(req->scope, &s_result.byte, REQUEST_TIMEOUT);
+        return fm1_session_track(req->scope, &s_result.byte, request_timeout(req));
     case SYNC_REQ_TRACK_MIX:
-        return fm1_session_track_mix_set(req->scope, req->value, req->id, &s_result.u.mix, REQUEST_TIMEOUT);
+        return fm1_session_track_mix_set(req->scope, req->value, req->id, &s_result.u.mix, request_timeout(req));
     case SYNC_REQ_PRESET:
-        return fm1_session_preset(req->scope, req->id, &replied_engine, &s_result.byte, REQUEST_TIMEOUT);
+        return fm1_session_preset(req->scope, req->id, &replied_engine, &s_result.byte, request_timeout(req));
     case SYNC_REQ_LIVE:
-        return fm1_session_live_key(req->scope, req->id, (uint8_t)req->value, &s_result.u.live, REQUEST_TIMEOUT);
+        return fm1_session_live_key(req->scope, req->id, (uint8_t)req->value, &s_result.u.live, request_timeout(req));
     case SYNC_REQ_STEP:
-        return write ? fm1_session_track_step_set(req->scope, req->id, req->payload, &s_result.u.step, REQUEST_TIMEOUT)
-                     : fm1_session_track_step_get(req->scope, req->id, &s_result.u.step, REQUEST_TIMEOUT);
+        return write ? fm1_session_track_step_set(req->scope, req->id, req->payload, &s_result.u.step, request_timeout(req))
+                     : fm1_session_track_step_get(req->scope, req->id, &s_result.u.step, request_timeout(req));
     case SYNC_REQ_DRUM_STEP:
-        return write ? fm1_session_drum_step_set(req->id, req->payload, &s_result.u.drum, REQUEST_TIMEOUT)
-                     : fm1_session_drum_step_get(req->id, &s_result.u.drum, REQUEST_TIMEOUT);
+        return write ? fm1_session_drum_step_set(req->id, req->payload, &s_result.u.drum, request_timeout(req))
+                     : fm1_session_drum_step_get(req->id, &s_result.u.drum, request_timeout(req));
     case SYNC_REQ_MICRO:
-        if (!write) return fm1_session_micro_get(req->scope, &s_result.u.micro, REQUEST_TIMEOUT);
-        ret = fm1_session_micro_set(req->scope, req->id, (int8_t)req->value, &nudge, REQUEST_TIMEOUT);
+        if (!write) return fm1_session_micro_get(req->scope, &s_result.u.micro, request_timeout(req));
+        ret = fm1_session_micro_set(req->scope, req->id, (int8_t)req->value, &nudge, request_timeout(req));
         s_result.value = nudge;
         return ret;
     case SYNC_REQ_FILL:
-        if (!write) return fm1_session_fill_get(req->scope, &s_result.u.fill, REQUEST_TIMEOUT);
-        ret = fm1_session_fill_set(req->scope, req->id, (uint8_t)req->value, &cond, REQUEST_TIMEOUT);
+        if (!write) return fm1_session_fill_get(req->scope, &s_result.u.fill, request_timeout(req));
+        ret = fm1_session_fill_set(req->scope, req->id, (uint8_t)req->value, &cond, request_timeout(req));
         s_result.value = cond;
         return ret;
     case SYNC_REQ_LOCK:
-        if (!write) return fm1_session_lock_get(req->scope, &s_result.u.lock, REQUEST_TIMEOUT);
+        if (!write) return fm1_session_lock_get(req->scope, &s_result.u.lock, request_timeout(req));
         ret = fm1_session_lock_set(req->scope, req->id, req->arg[0], req->arg[1] != 0, req->value, &rc,
-                                   &s_result.u.lock, REQUEST_TIMEOUT);
+                                   &s_result.u.lock, request_timeout(req));
         s_result.byte = rc;
         return ret;
     case SYNC_REQ_LIVE_OP:
         if (req->payload != NULL) /* 长参数表（chain）：载荷是全部参数，个数在 value */
-            return fm1_session_live(req->scope, req->payload, (size_t)req->value, &s_result.u.live, REQUEST_TIMEOUT);
-        return fm1_session_live(req->scope, req->arg, req->id, &s_result.u.live, REQUEST_TIMEOUT);
+            return fm1_session_live(req->scope, req->payload, (size_t)req->value, &s_result.u.live, request_timeout(req));
+        return fm1_session_live(req->scope, req->arg, req->id, &s_result.u.live, request_timeout(req));
     case SYNC_REQ_NOTE:
         /* 5D-2：演奏音符走原始 USB-MIDI 包（不是 SysEx），设备不回回复——发完就是完成，由调用方
          * ack_result 立刻弹出。channel 1..16 在 scope、音高在 id、力度在 value、arg[0] = on/off */
-        return usb_fm1_send_note(req->scope, req->id, (uint8_t)req->value, req->arg[0] != 0, REQUEST_TIMEOUT);
+        return usb_fm1_send_note(req->scope, req->id, (uint8_t)req->value, req->arg[0] != 0, request_timeout(req));
     case SYNC_REQ_BK:
         switch (req->scope) {
         case SYNC_BK_LIST: /* rc：LIST / GET 在 byte 与 u.bk 里各有一份；PUT 各段只在 byte（u.bk 不填） */
-            ret = fm1_session_bk_list(&s_result.u.bk, REQUEST_TIMEOUT);
+            ret = fm1_session_bk_list(&s_result.u.bk, request_timeout(req));
             s_result.byte = s_result.u.bk.list.rc;
             return ret;
         case SYNC_BK_GET:
-            ret = fm1_session_bk_get(req->id, bk_off(req), (uint16_t)req->value, &s_result.u.bk, REQUEST_TIMEOUT);
+            ret = fm1_session_bk_get(req->id, bk_off(req), (uint16_t)req->value, &s_result.u.bk, request_timeout(req));
             s_result.byte = s_result.u.bk.get.rc;
             return ret;
         case SYNC_BK_PUT_BEGIN: {
             const sync_bk_begin_t *begin = req->payload;
-            return fm1_session_bk_put_begin(req->id, begin->len, begin->crc, &s_result.byte, REQUEST_TIMEOUT);
+            return fm1_session_bk_put_begin(req->id, begin->len, begin->crc, &s_result.byte, request_timeout(req));
         }
         case SYNC_BK_PUT_DATA:
             return fm1_session_bk_put_data(req->id, bk_off(req), req->payload, (size_t)req->value, &s_result.byte,
-                                           REQUEST_TIMEOUT);
+                                           request_timeout(req));
         default: /* SYNC_BK_PUT_END */
-            return fm1_session_bk_put_end(req->id, req->value == SYNC_BK_COMMIT, &s_result.byte, REQUEST_TIMEOUT);
+            return fm1_session_bk_put_end(req->id, req->value == SYNC_BK_COMMIT, &s_result.byte, request_timeout(req));
         }
     default:
         return ESP_ERR_NOT_SUPPORTED;

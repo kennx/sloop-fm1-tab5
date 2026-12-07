@@ -180,6 +180,16 @@ void fm1_ctrl_stats(fm1_ctrl_stats_t *out)
     *out = s_stats;
 }
 
+uint32_t fm1_ctrl_request_timeout_ms(const sync_req_t *req)
+{
+    if (req != NULL && req->kind == SYNC_REQ_BK) {
+        if (req->scope == SYNC_BK_LIST) return 5000;
+        if (req->scope == SYNC_BK_PUT_END && req->value == SYNC_BK_COMMIT) return 5000;
+        return 1500;
+    }
+    return 500;
+}
+
 bool fm1_ctrl_enqueue_group(const sync_req_t *reqs, size_t n)
 {
     size_t size, npay = 0;
