@@ -1172,9 +1172,29 @@ static void test_note_fire_and_forget(void)
     CHECK(fm1_ctrl_queue_len() == 2);
 }
 
+static void test_bk_request_timeouts(void)
+{
+    sync_req_t r = SET(0, 1, 2);
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 500);
+    r.kind = SYNC_REQ_BK;
+    r.scope = SYNC_BK_LIST;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 5000);
+    r.scope = SYNC_BK_GET;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+    r.scope = SYNC_BK_PUT_BEGIN;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+    r.scope = SYNC_BK_PUT_DATA;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+    r.scope = SYNC_BK_PUT_END;
+    r.value = SYNC_BK_COMMIT;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 5000);
+    r.value = SYNC_BK_ABORT;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+}
+
 int main(void)
 {
-    run("uninitialized", test_uninitialized);
+    run("bk_request_timeouts", test_bk_request_timeouts);    run("uninitialized", test_uninitialized);
     run("ordering", test_ordering);
     run("coalesce_same_key", test_coalesce_same_key);
     run("no_coalesce_different_key", test_no_coalesce_different_key);
