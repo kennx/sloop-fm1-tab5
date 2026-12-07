@@ -12438,6 +12438,48 @@ def sync_wait_queue(s: Session, timeout: float = SYNC_QUEUE_S) -> dict:
     return sync_wait(lambda: sync_stats(s), lambda st: st["queue"] == 0, timeout)
 
 
+def sync_wait_quiet(s: Session, settle: float = 0.4, timeout: float = SYNC_QUEUE_S) -> dict:
+    """等队列排空且 `enqueued` 在 settle 秒内不再变化，返回最后一次统计。
+
+    计数窗口的基线不能只等 `queue=0`：RELOAD push 会让 fm1_state 的 SONG 刷新另起一组
+    **设备读**（BK LIST + 分块 GET），它与场景编辑共用 fm1_ctrl 队列。队列刚空的瞬间刷新组
+    可能还没入队，窗口里就会混进它的条数（sync ⑩h 的 `+12` 实测 13：多出的是刷新 LIST）。
+    这里等到「队列空 + 无新入队」的静默期再取基线；返回值的 enqueued 才是窗口起点。"""
+    deadline = time.monotonic() + timeout
+    last = sync_stats(s)
+    last_enq = last["enqueued"]
+    stable_since = time.monotonic()
+    while time.monotonic() < deadline:
+        if last["queue"] != 0 or last["enqueued"] != last_enq:
+            last_enq = last["enqueued"]
+            stable_since = time.monotonic()
+        elif time.monotonic() - stable_since >= settle:
+            return last
+        time.sleep(0.1)
+        last = sync_stats(s)
+    return last
+
+
+def sync_hold_count(s: Session, command: str, echo: str, label: str,
+                    timeout: float = 15.0) -> tuple:
+    """在一次批写里 `SYNC HOLD on → command → SYNC STATS → SYNC HOLD off`，返回 (基线统计, 窗口终值 enqueued)。
+
+    基线先 `sync_wait_quiet`（队列空 + enqueued 静默）——RELOAD push 触发的 SONG 刷新组是另一路
+    生产者，只等 `queue=0` 会把它的 LIST/GET 算进窗口（sync ⑩h 实测 +13、seq ⑨a +16）。HOLD 期间
+    队列不发送 ⇒ 窗口里没有本组的 RELOAD push、也就没有新刷新组；四条命令在同一个批写里处理，
+    HOLD 只持续几条命令的处理时间，不会让组内后续 op 8 的 RELOAD 越过 300ms 自源信用窗（拖久了会
+    被当外源做整份重载，`SYNC SNAP loads` 上升）。`echo` 是 command 的回显断言（不含提示符）。"""
+    base = sync_wait_quiet(s, settle=0.6)
+    s.cmd_batch(["SYNC HOLD on", command, "SYNC STATS", "SYNC HOLD off"], timeout=timeout)
+    s.expect(r"^SYNC HOLD on", f"{label}：SYNC HOLD on（计数窗口）")
+    s.expect(echo, label)
+    m = re.search(r"^SYNC STATS enqueued=(\d+) ", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"{label}：批写里缺少 SYNC STATS 行：{s.last.strip()[-200:]!r}")
+    s.expect(r"^SYNC HOLD off", f"{label}：SYNC HOLD off")
+    return base, int(m.group(1))
+
+
 def sync_device_select(s: Session, track: int) -> None:
     """经 Sound 页选轨条 TAP（`CMD_SELECT_TRACK` → TRACK 27）改 **FM-1** 选中轨并等 LIVE 落地。"""
     s.cmd("UI sound")
@@ -13125,12 +13167,24 @@ def sync_live_mapping(s: Session, cap: dict) -> None:
                 s.warn(f"⑩h TRANSPOSE ±12：轨 1 有音高 {max_note} > 115（+12 会在 127 钳位、−12 回不来）——SKIP")
             else:
                 loads0 = sync_snap(s)["loads"]
-                st2 = st1
+
+                def transpose_measured(line: str, label: str) -> dict:
+                    """在隔离窗口里发 TRANSPOSE（+12 / −12 各一次），返回窗口终值。
+
+                    op 8 每条会推一条 RELOAD，fm1_state 随即另起一组 SONG 刷新**设备读**（BK LIST +
+                    分块 GET）——它与编辑共用 `SYNC STATS` 的 enqueued。基线只等 queue=0 不够：实测
+                    +12 窗口里混进刷新 LIST/GET。`sync_hold_count` 把 `HOLD on → apply → STATS →
+                    HOLD off` 压进一次批写：窗口里组内 12 条一条都不发（无 RELOAD push ⇒ 无刷新组），
+                    且 HOLD 只持续几毫秒，组内后续 op 8 的自源 RELOAD 信用（300ms）不会被拖过期。"""
+                    base, got = sync_hold_count(s, f"SEQ APPLY {line}", r"^SEQ APPLY \S+ applied=1 ",
+                                                label)
+                    clean("h", base)   # 只核超时/丢弃；enqueued 用批内读数（窗口后的刷新组不计）
+                    return {"base": base, "got": got}
+
                 try:
-                    apply("PATTERN 1 2 12", "⑩h TRANSPOSE +12（12 条 op 8）")
-                    st2 = clean("h", st1)
-                    (s.ok if st2["enqueued"] == st1["enqueued"] + 12 else s.fail)(
-                        f"⑩h +12 ⇒ 正好 12 条（enqueued {st1['enqueued']}→{st2['enqueued']}）")
+                    m = transpose_measured("PATTERN 1 2 12", "⑩h TRANSPOSE +12（12 条 op 8）")
+                    (s.ok if m["got"] == m["base"]["enqueued"] + 12 else s.fail)(
+                        f"⑩h +12 ⇒ 正好 12 条（enqueued {m['base']['enqueued']}→{m['got']}）")
                     # 读步之前等 op 8 组发完：STEPDUMP 的直接读与队列共用请求互斥，中途读到的是半截状态
                     sync_wait_queue(s)
                     up = fm1_stepdump(s, 1)
@@ -13138,16 +13192,15 @@ def sync_live_mapping(s: Session, cap: dict) -> None:
                     got = [(i, n) for i, st in enumerate(up["steps"]) for n in st["note"][:st["n"]]]
                     (s.ok if got == [(i, min(n + 12, 127)) for i, n in want] else s.fail)("⑩h +12 后轨 1 每个音高 +12（钳 127）")
                 finally:
-                    apply("PATTERN 1 2 -12", "⑩h TRANSPOSE −12（finally：+12 已尝试就必须配对）")
-                    st3 = clean("h", st2)
-                    (s.ok if st3["enqueued"] == st2["enqueued"] + 12 else s.fail)("⑩h −12 ⇒ 正好 12 条")
+                    m = transpose_measured("PATTERN 1 2 -12", "⑩h TRANSPOSE −12（finally：+12 已尝试就必须配对）")
+                    (s.ok if m["got"] == m["base"]["enqueued"] + 12 else s.fail)(
+                        f"⑩h −12 ⇒ 正好 12 条（enqueued {m['base']['enqueued']}→{m['got']}）")
                     sync_wait_queue(s)
                 bad = fm1_stepdump_diff(dump1, fm1_stepdump(s, 1))
                 (s.ok if not bad else s.fail)(f"⑩h ±12 后轨 1 步数据 == 入口" if not bad else f"⑩h ±12 后轨 1 != 入口：{bad[:4]}")
                 loads1 = sync_snap(s)["loads"]
                 (s.ok if loads1 - loads0 <= 2 else s.fail)(
                     f"⑩h op 8 的 RELOAD 按自源处理（SYNC SNAP loads {loads0}→{loads1}，≤ 2：24 条 push 不重做初载）")
-                st1 = st3
     finally:
         if capture_ok:
             fm1_restore_all_tracks(s, cap, "⑩g/h finally")
@@ -15902,10 +15955,20 @@ def run_seq(s: Session) -> None:
             roll_tap(roll_cell_xy(R, s0, p0), s0 + 1, p0, "clear", 0, 0, "⑨a 选择态点空格 ⇒ 清选择")
             tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑨a SEL 关")
             if not cont and hi_note <= 114:
-                e0 = enq()
-                tr_tap(12, "TRANSPOSE +12", "⑨a 无选择 +12 ⇒ CMD_PATTERN TRANSPOSE")
+                # 计数窗口隔离同 sync ⑩h：op 8 的 RELOAD 会驱动一组 SONG 刷新设备读，基线只等
+                # 队列空不够（实测 +16 = 12 条 + 刷新组 LIST/GET）。`sync_hold_count` 把
+                # `HOLD on → TAP → STATS → HOLD off` 压进一次批写：窗口只含本组，且 HOLD 只持续
+                # 几毫秒，组内后续 op 8 的 RELOAD 仍在 300ms 自源信用窗内（不会被当外源整载）。
+                xy12 = seq_bar_xy(False, SEQ_FIT + 2)
+                hint12 = "TRANSPOSE +12"
+                hint_now[0] = hint12
+                base, got = sync_hold_count(
+                    s, f"TAP {xy12[0]} {xy12[1]}",
+                    rf'TAP {xy12[0]},{xy12[1]} page=20 -> SEQ [+]12 hint="{re.escape(hint12)}"\r?$',
+                    "⑨a 无选择 +12 ⇒ CMD_PATTERN TRANSPOSE")
+                (s.ok if got - base["enqueued"] == 12 else s.fail)(
+                    f"⑨a 无选择 +12 ⇒ 正好 12 条 LIVE op（enqueued {base['enqueued']}→{got}）")
                 settled("⑨a")
-                (s.ok if enq() - e0 == 12 else s.fail)(f"⑨a 无选择 +12 ⇒ 正好 12 条 LIVE op（enqueued +{enq() - e0}）")
                 dev_note(s0 + 4, 3, p1 + 12, "⑨a 设备全轨上移八度")
                 tr_tap(-12, "TRANSPOSE -12", "⑨a 无选择 -12 ⇒ 全轨回去")
                 settled("⑨a")
