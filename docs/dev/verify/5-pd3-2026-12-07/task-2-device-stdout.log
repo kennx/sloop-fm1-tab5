@@ -9,8 +9,8 @@ STORE AUTO off
 sloop>
 CMD UI live
 UI live
-I (104156) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
-I (104166) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+I (23576) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (23586) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
 UI page=live (21)
 sloop>
 CMD TAP 156 106
@@ -20,8 +20,8 @@ sloop>
   [PASS] TAP 156 106
 CMD UI song
 UI song
-I (104766) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=3ms
-I (104766) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+I (24186) sloop_ui: 页面构建 page=SONG(11) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (24186) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
 UI page=song (11)
 sloop>
 CMD SEQ SONG MODE loop
@@ -88,43 +88,43 @@ SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
 sloop>
 CMD KEY 0x4C down
 KEY 0x4C down
-KEY 0x4C down right elapsed_us=226 oct=0
+KEY 0x4C down right elapsed_us=286 oct=0
 sloop>
 CMD KEY 0x4C up
 KEY 0x4C up
-KEY 0x4C up right elapsed_us=121 oct=0
+KEY 0x4C up right elapsed_us=142 oct=0
 sloop>
 CMD KEY 0x4A down
 KEY 0x4A down
-KEY 0x4A down left elapsed_us=254 oct=0
+KEY 0x4A down left elapsed_us=285 oct=0
 sloop>
 CMD KEY 0x4A up
 KEY 0x4A up
-KEY 0x4A up left elapsed_us=169 oct=0
+KEY 0x4A up left elapsed_us=125 oct=0
 sloop>
 CMD KEY 0x4B down
 KEY 0x4B down
-KEY 0x4B down down elapsed_us=245 oct=0
+KEY 0x4B down down elapsed_us=1931 oct=0
 sloop>
 CMD KEY 0x4B up
 KEY 0x4B up
-KEY 0x4B up down elapsed_us=125 oct=0
+KEY 0x4B up down elapsed_us=131 oct=0
 sloop>
 CMD KEY 0x3B down
 KEY 0x3B down
-KEY 0x3B down up elapsed_us=229 oct=0
+KEY 0x3B down up elapsed_us=198 oct=0
 sloop>
 CMD KEY 0x3B up
 KEY 0x3B up
-KEY 0x3B up up elapsed_us=102 oct=0
+KEY 0x3B up up elapsed_us=103 oct=0
 sloop>
 CMD KEY 0x3D down
 KEY 0x3D down
-KEY 0x3D down enter elapsed_us=1743 oct=0
+KEY 0x3D down enter elapsed_us=857 oct=0
 sloop>
 CMD KEY 0x3D up
 KEY 0x3D up
-KEY 0x3D up enter elapsed_us=35 oct=0
+KEY 0x3D up enter elapsed_us=27 oct=0
 sloop>
 CMD SEQ SECTION
 SEQ SECTION
@@ -166,8 +166,8 @@ sloop>
   [PASS] TAP 1154 226
 CMD UI live
 UI live
-I (109436) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=1ms
-I (109446) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+I (28906) sloop_ui: 页面构建 page=LIVE(21) 池增量=516B 预算=1024B 池剩余=50024B 耗时=1ms
+I (28916) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
 UI page=live (21)
 sloop>
 CMD TAP 60 106
@@ -177,8 +177,8 @@ sloop>
   [PASS] TAP 60 106
 CMD UI song
 UI song
-I (110156) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
-I (110156) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+I (29626) sloop_ui: 页面构建 page=SONG(11) 池增量=460B 预算=1024B 池剩余=50024B 耗时=3ms
+I (29626) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
 UI page=song (11)
 sloop>
 CMD TAP 132 449
@@ -249,8 +249,8 @@ sloop>
   [PASS] TAP 558 226
 CMD UI live
 UI live
-I (113706) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
-I (113706) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+I (33226) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (33226) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
 UI page=live (21)
 sloop>
 CMD TAP 156 106
@@ -260,8 +260,8 @@ sloop>
   [PASS] TAP 156 106
 CMD UI song
 UI song
-I (114416) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
-I (114426) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+I (33956) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=1024B 池剩余=50024B 耗时=2ms
+I (33956) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
 UI page=song (11)
 sloop>
 CMD STORE SONG SET 2 0 0:2 1:3
@@ -384,11 +384,11 @@ SONG 1 scene=0 bars=2
 SONG 2 scene=1 bars=3
 sloop>
   [fw] SCR
-  [fw] I (120016) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+  [fw] I (39626) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
   [PASS] SEND 将 TIMES 展开为独立条目
   帧缓冲: 1280x720 rgb565 (1843200 字节)
   [SHOT] /home/kenn/projects/sloop-fm1-tab5/.superpowers/sdd/2026-12-07-5d3-song-page/inject-song-editor-task2-task2-song-sent.png  (1280x720 rgb565)
-CAPTURE <PIL.Image.Image image mode=RGB size=1280x720 at 0x74B55D7AB4D0>
+CAPTURE <PIL.Image.Image image mode=RGB size=1280x720 at 0x7CD6274BB4D0>
 CMD TAP 630 642
 TAP 630 642
 TAP 630,642 page=11 -> SONG ADD value=4 status="ADD: 4 STEPS"
@@ -396,8 +396,8 @@ sloop>
   [PASS] TAP 630 642
 CMD UI live
 UI live
-I (136236) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
-I (136236) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+I (56316) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=1ms
+I (56316) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
 UI page=live (21)
 sloop>
 CMD TAP 60 106
@@ -407,8 +407,8 @@ sloop>
   [PASS] TAP 60 106
 CMD UI song
 UI song
-I (136926) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=3ms
-I (136926) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+I (56996) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=1024B 池剩余=50024B 耗时=1ms
+I (56996) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
 UI page=song (11)
 sloop>
 CMD TAP 1050 642
@@ -418,8 +418,8 @@ sloop>
   [PASS] TAP 1050 642
 CMD UI live
 UI live
-I (137506) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=1ms
-I (137516) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+I (57596) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=1ms
+I (57596) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
 UI page=live (21)
 sloop>
 CMD TAP 156 106
@@ -429,8 +429,8 @@ sloop>
   [PASS] TAP 156 106
 CMD UI song
 UI song
-I (138176) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=1ms
-I (138186) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=3ms
+I (58296) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=1024B 池剩余=50024B 耗时=1ms
+I (58296) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
 UI page=song (11)
 sloop>
 CMD TAP 830 642
@@ -450,103 +450,7 @@ sloop>
   [PASS] TAP 830 642
 CMD KEY 0x4C down
 KEY 0x4C down
-KEY 0x4C down right elapsed_us=231 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=106 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=215 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=103 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=269 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=112 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=203 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=315 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=349 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=111 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=246 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=2275 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=212 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=120 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=338 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=114 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=252 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=99 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=210 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=151 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=205 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=108 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=336 oct=0
-sloop>
-CMD KEY 0x4C up
-KEY 0x4C up
-KEY 0x4C up right elapsed_us=176 oct=0
-sloop>
-CMD KEY 0x4C down
-KEY 0x4C down
-KEY 0x4C down right elapsed_us=358 oct=0
+KEY 0x4C down right elapsed_us=414 oct=0
 sloop>
 CMD KEY 0x4C up
 KEY 0x4C up
@@ -554,144 +458,240 @@ KEY 0x4C up right elapsed_us=115 oct=0
 sloop>
 CMD KEY 0x4C down
 KEY 0x4C down
-KEY 0x4C down right elapsed_us=5253 oct=0
+KEY 0x4C down right elapsed_us=217 oct=0
 sloop>
 CMD KEY 0x4C up
 KEY 0x4C up
-KEY 0x4C up right elapsed_us=162 oct=0
+KEY 0x4C up right elapsed_us=139 oct=0
 sloop>
 CMD KEY 0x4C down
 KEY 0x4C down
-KEY 0x4C down right elapsed_us=405 oct=0
+KEY 0x4C down right elapsed_us=236 oct=0
 sloop>
 CMD KEY 0x4C up
 KEY 0x4C up
 KEY 0x4C up right elapsed_us=129 oct=0
 sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=491 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=122 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=334 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=145 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=237 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=119 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=218 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=136 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=248 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=358 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=282 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=126 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=234 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=126 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=228 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=1089 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=218 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=190 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=288 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=112 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=237 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=104 oct=0
+sloop>
+CMD KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=228 oct=0
+sloop>
+CMD KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=2131 oct=0
+sloop>
   [fw] SCR
-  [fw] I (142316) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+  [fw] I (62506) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
   帧缓冲: 1280x720 rgb565 (1843200 字节)
   [SHOT] /home/kenn/projects/sloop-fm1-tab5/.superpowers/sdd/2026-12-07-5d3-song-page/inject-song-editor-task2-task2-song-scrolled.png  (1280x720 rgb565)
-CAPTURE <PIL.Image.Image image mode=RGB size=1280x720 at 0x74B55C97A9E0>
+CAPTURE <PIL.Image.Image image mode=RGB size=1280x720 at 0x7CD62668E2C0>
 CMD KEY 0x4A down
 KEY 0x4A down
-KEY 0x4A down left elapsed_us=202 oct=0
+KEY 0x4A down left elapsed_us=221 oct=0
 sloop>
 CMD KEY 0x4A up
 KEY 0x4A up
-KEY 0x4A up left elapsed_us=148 oct=0
+KEY 0x4A up left elapsed_us=122 oct=0
 sloop>
 CMD KEY 0x4A down
 KEY 0x4A down
-KEY 0x4A down left elapsed_us=238 oct=0
+KEY 0x4A down left elapsed_us=397 oct=0
 sloop>
 CMD KEY 0x4A up
 KEY 0x4A up
-KEY 0x4A up left elapsed_us=114 oct=0
+KEY 0x4A up left elapsed_us=119 oct=0
 sloop>
 CMD KEY 0x4A down
 KEY 0x4A down
-KEY 0x4A down left elapsed_us=328 oct=0
+KEY 0x4A down left elapsed_us=239 oct=0
 sloop>
 CMD KEY 0x4A up
 KEY 0x4A up
-KEY 0x4A up left elapsed_us=113 oct=0
+KEY 0x4A up left elapsed_us=421 oct=0
 sloop>
 CMD KEY 0x4A down
 KEY 0x4A down
-KEY 0x4A down left elapsed_us=1544 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=2227 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=214 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=199 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=218 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=201 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=329 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=152 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=291 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=109 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=359 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=243 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=206 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=103 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=209 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=109 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=277 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=124 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=200 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=103 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=228 oct=0
-sloop>
-CMD KEY 0x4A up
-KEY 0x4A up
-KEY 0x4A up left elapsed_us=169 oct=0
-sloop>
-CMD KEY 0x4A down
-KEY 0x4A down
-KEY 0x4A down left elapsed_us=218 oct=0
+KEY 0x4A down left elapsed_us=233 oct=0
 sloop>
 CMD KEY 0x4A up
 KEY 0x4A up
 KEY 0x4A up left elapsed_us=117 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=322 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=108 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=220 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=108 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=227 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=106 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=307 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=123 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=234 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=118 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=227 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=116 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=264 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=127 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=234 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=233 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=224 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=235 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=221 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=185 oct=0
+sloop>
+CMD KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=313 oct=0
+sloop>
+CMD KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=123 oct=0
 sloop>
 CMD TAP 382 226
 TAP 382 226
@@ -740,19 +740,19 @@ sloop>
   [PASS] STATE SNAP
 CMD UI MEM
 UI MEM
-UI MEM pool_used=12580 pool_free=50484 pool_total=63064 registered=13 built=1 failed=0 sum_est=80896 reserve=-17832 group=SONG lvgl_stack_free=5628
+UI MEM pool_used=12564 pool_free=50544 pool_total=63108 registered=13 built=1 failed=0 sum_est=80896 reserve=-17788 group=SONG lvgl_stack_free=5548
 UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
 UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
 UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
 UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
 UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
-UI MEM GROUP SONG built=1 sum_est=1024 sum_delta=516 build_ms=3
+UI MEM GROUP SONG built=1 sum_est=1024 sum_delta=456 build_ms=4
 UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
 UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
 UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
 UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
 UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
-UI MEM page id=11 title=SONG state=built est=1024 delta=516 build_ms=1
+UI MEM page id=11 title=SONG state=built est=1024 delta=456 build_ms=1
 UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
 UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
 UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
@@ -766,8 +766,8 @@ sloop>
   [PASS] UI MEM
 CMD UI live
 UI live
-I (162726) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
-I (162726) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=3ms
+I (82586) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=1ms
+I (82586) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
 UI page=live (21)
 sloop>
 CMD TAP 156 106
@@ -777,8 +777,8 @@ sloop>
   [PASS] TAP 156 106
 CMD UI song
 UI song
-I (163336) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
-I (163336) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+I (83236) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=1024B 池剩余=50024B 耗时=2ms
+I (83246) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
 UI page=song (11)
 sloop>
 CMD STORE SONG SET 2 0 0:2 1:3
