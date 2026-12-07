@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# song.sh — SONG 编排页注入（P4-C Task 11）：SONG 独立组 / A–D section 卡 /
-# 16 项顺序 / bars·loop 配置（全部经 CMD_SONG_SET）/ SONG·CHAIN·REC·STORE·ERASE·
-# LOAD·JUMP 控件、空 scene 的可见拒绝、project erase 后歌曲项消失、SONG REC 的
-# NO SONG、SONG↔PLAY 与 SEQ↔SONG 的池往返、FILE→TRANSPORT 过渡峰值（旧 STEP 页 5D-1b 退役）。
-# 用法: bash scripts/inject/song.sh [PORT]   （PORT 缺省自动探测 ttyACM*）
+# song.sh — SONG 编排编辑器注入（5D-3 Task 3 起两模式）：LOCAL 段落卡 STORE/LOAD/JUMP/ERASE、
+# 编排编辑（SELECT/◀/▶/X/section/BARS/TIMES/LOOP/ADD + 钳位）、折叠/展开与 READ/SEND、
+# 走带守卫、chain、SONG 模式/REC、SONG↔SEQ/SEQ↔SONG 池往返；COMPANION 用 FM-1 真值覆盖
+# `SYNC SONG` == `FM1 BKGET 1` 的 48..83、编辑→SEND（48..83 等于编辑、其余字节逐字节不变）、
+# READ 还原、播放中 SEND 的 rc 3 与缓冲保留、chain/SONG 模式/SONG REC 往返。
+# 用法: bash scripts/inject/song.sh [PORT]   （PORT 缺省自动探测 ttyACM*；需接 FM-1）
 #
 # 断言与截屏都在 scripts/inject/inject.py 的 run_song 里；本脚本只是入口。
-# 本场景**破坏性**：占用 section A/B 与歌曲顺序（收口擦 A/B、恢复默认歌曲），
-# 自带归一、可重复运行。产物：$SLOOP_TAB5_PROJECT/build/verify/inject-song-<时间戳>.log + PNG。
+# 本场景**破坏性**：临时占用入口为空的一个 section 槽与歌曲顺序；⓪ 捕获入口编排，
+# 收尾（含异常）恢复入口编排——不写默认 A4/B4/C4/D4。可重复运行。
+# 产物：$SLOOP_TAB5_PROJECT/build/verify/inject-song-<时间戳>.log + PNG。
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../env.sh
