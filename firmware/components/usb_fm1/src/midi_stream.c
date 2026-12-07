@@ -57,3 +57,15 @@ size_t midi_stream_encode_sysex(const uint8_t *frame, size_t len, uint8_t *out, 
     }
     return n;
 }
+
+bool midi_stream_note_packet(uint8_t channel, uint8_t note, uint8_t velocity, bool on, uint8_t out[4])
+{
+    if (channel < 1u || channel > 16u || note > 127u || velocity > 127u || out == NULL) return false;
+
+    /* note-off 按协议发 80|ch note 0（不是 90|ch note 0）；CIN 9 = note-on、8 = note-off */
+    out[0] = on ? 0x09 : 0x08;
+    out[1] = (uint8_t)((on ? 0x90 : 0x80) | (channel - 1u));
+    out[2] = note;
+    out[3] = on ? velocity : 0;
+    return true;
+}

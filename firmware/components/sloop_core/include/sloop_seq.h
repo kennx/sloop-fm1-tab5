@@ -79,6 +79,55 @@ esp_err_t sloop_seq_drum_hit(uint32_t lane, uint32_t velocity);
  * 其它情况与按钮一样请求走带。API PLAY（sloop_core_play / CMD_PLAY）仍是 close。 */
 esp_err_t sloop_seq_play_button(bool down);
 
+/* ---- Live 页的本地能力（5D-2 Task 3）----------------------------------------
+ * 与 editors 的 LIVE op 1..12 一一对应的**本地**动作（COMPANION 侧由 fm1_sync 翻译成 SysEx）。
+ * 全部一次引擎锁；诊断冻结时写回 ESP_ERR_INVALID_STATE（锁外/锁内各查一次，与 Task 3 的
+ * seq 写入口同口径），越界回 ESP_ERR_INVALID_ARG 且不写。
+ *  punch  fx 0..26（上游 PUNCH_NFX）：与 FM-1 的 GLO > MIDI 3 > FX CH 同一路径
+ *         （seq.c 的 midi_fx(53 + punch_key_of_fx(fx), on)）——一次只有一个 punch 生效，
+ *         物理键（上游 keybit）优先于这里的请求、它的释放也不会打断物理键。
+ *  throw  bits 0..3（1 reverb / 2 echo，0 = 松开）：写上游 thr_ed，fx.c 的 mix_block 与
+ *         面板 THROW（thr_req）取或后同样处理（~12 ms 滑入滑出）。
+ *  master 0..126 = 页面电平，127 = 交还旋钮（协议 op 11 的编码）。本地没有 MASTER 旋钮，
+ *         适配层直接写引擎的 master 增益 song.master_q12（上游 main.c 的 ADC 旋钮回路不在
+ *         Tab5 的 TU 里，这一步由本层代做），曲线与上游一致：(k10*k10)>>8，
+ *         k10 = v*1023/126；127 只把编码归 0（电平保持当前值——没有旋钮可交还）。
+ *  roll   ARP + 键（上游 roll_start/roll_end）：track 0..3，鼓轨的 note 是 lane 0..15，
+ *         合成轨是音高 0..127；level 0..3；down = 按下 / 松开。
+ *  erase  EDIT + 键（上游 erase_now）：同 roll 的轨/音高约定；down = 按下 / 松开。
+ *         roll/erase **本切片没有 UI**（规格 §4 裁决），只供协议映射与诊断注入。
+ *  drum_tune / drum_decay  lane 0..15，值就是协议值（TUNE+8 = 0..15 / DECAY+4 = 0..7）：
+ *         与上游 editor_live.c op 12 同样去掉偏置后按 DRUM_TUNE_MIN..MAX / DRUM_DEC_MIN..MAX
+ *         钳位，写 drums.c 的 drum_tune/drum_dec（DRUMS > SOUND 页与工程/段落捕获读同一对数组）。 */
+#define SLOOP_LIVE_NFX 27u
+#define SLOOP_LIVE_THR_REVERB 1u /* = editor_proto 的 EDP_LIVE_THR_REVERB */
+#define SLOOP_LIVE_THR_ECHO   2u
+esp_err_t sloop_seq_live_fx(uint32_t fx, bool on);
+esp_err_t sloop_seq_live_throw(uint8_t bits);
+esp_err_t sloop_seq_master(uint8_t value);
+esp_err_t sloop_seq_live_roll(uint32_t track, uint32_t note, uint32_t level, bool down);
+esp_err_t sloop_seq_live_erase(uint32_t track, uint32_t note, bool down);
+esp_err_t sloop_seq_drum_tune(uint32_t lane, uint16_t tune_plus8);
+esp_err_t sloop_seq_drum_decay(uint32_t lane, uint16_t decay_plus4);
+
+/* live 读口（一次引擎锁；诊断冻结/out == NULL 时全零、punch = -1）。字段编码与设备 LIVE
+ * 回复（editor_live.c / edp_live_t）逐项相同，页面不为模式写第二套解码：
+ *   punch  生效的 punch-in 效果，-1 = 无（线上编码 = punch + 1）
+ *   throws 1 reverb / 2 echo（thr_req | thr_ed）
+ *   master 0 = 未由页面设置（= 旋钮/默认），否则页面电平 + 1
+ *   recs   REC 轨位掩码（bit per track，song.rec & 15）
+ *   meter  每轨 8 log2|peak|（48 = −54 dB、128 = +6 dB、0 = 静音），按上游 editor_live/TRACKS
+ *          表同一算式；**读即消费**该轨的峰值（上游 ui_vis.c 每帧取一次的做法，本 TU 没有
+ *          UI 视觉层，消费点就在这里），因此每拍读一次正好是「上一次看以来的峰值」。
+ * 本地没有音频负载计量（上游 audio.c 的 song.cpu_q8 不在本 TU）：CPU 不是本结构体的字段，
+ * 读口 `sloop_ui_live_cpu()` 在 LOCAL 下恒 0 并标注 N/A。 */
+typedef struct {
+    int8_t punch;
+    uint8_t throws, master, recs;
+    uint8_t meter[4];
+} sloop_live_t;
+void sloop_seq_live_read(sloop_live_t *out);
+
 /* quick chain 上限（上游 CHAIN_MAX）：UI/快照共用，不各自写 8。 */
 #define SLOOP_SONG_CHAIN_MAX 8u
 

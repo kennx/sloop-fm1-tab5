@@ -1,0 +1,18 @@
+[PASS] sync undo/redo capture gate rejects unwritable synth flags and missing steps
+[PASS] runner summary always reports WARN count and surfaces degraded skips
+[PASS] LOAD hash mismatch raises, preserves D, names recovery command
+[PASS] ScenarioRestart skips exception cleanup
+[PASS] exception cleanup runs and original InjectError re-raises
+[PASS] nav control: SEQ drum cell TAP x2 bracketed by snapshot, selection restored
+[PASS] guarded intermediate LOAD rejects unknown content before store_cmd
+[PASS] runner LIVEHASH gate: match, non-store drift failure, DI-68 warning, stable baseline
+[PASS] device projection: truth -> UI DEVICE -> truth bracket, all fields match, rx/tx in [lo,hi]
+[PASS] device projection: wrong proto and out-of-bracket rx are reported as FAIL
+[PASS] scr-wait: clean no-note, dirty polled with scr-wait notes, timeout bounded, last preserved
+[PASS] UI DRAG/LPRESS: command lines explicit, echoes pinned to firmware text
+[PASS] UI DRAG/LPRESS: helpers send one command, assert echo, widen timeout
+[PASS] UI DRAG/LPRESS: usage line / ERR token fail the assertion
+[PASS] UI DOWN/MOVE/UP: split gestures keep press and release under script control
+[PASS] UI DRAG/LPRESS: out-of-range args rejected on the host, nothing sent
+[PASS] UI injection lifecycle: reset-not-release, quiesce guards, console/session cleanup contracts
+snapshot selftest OK

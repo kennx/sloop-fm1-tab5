@@ -2064,6 +2064,135 @@ static void test_lock_del_canonical(void)
     check(p.sum == sum0, "SAVE -> LOAD after clearing a locked step keeps the live hash");
 }
 
+
+/* ------------------------------------- 5D-2 Task 3: Live 页的本地适配 ---
+ * sloop_seq_live_*（seq_tab5.c）逐条对上游字段的效果：punch.req（midi_fx 同一路径）、
+ * thr_ed、ed_master + song.master_q12、drum_tune/drum_dec、roll[]、擦除。 */
+
+static void test_live_fx(void)
+{
+    reset();
+    uint32_t locks = engine_lock_calls, unlocks = engine_unlock_calls;
+    check(sloop_seq_live_fx(0, true) == ESP_OK && engine_lock_calls == locks + 1u &&
+              engine_unlock_calls == unlocks + 1u,
+          "LIVE FX takes the engine lock exactly once");
+    check(punch.req == PX_LOOP4, "LIVE FX 0 on maps to the first punch-in effect (midi_fx)");
+    check(punch.keybit == 0, "LIVE FX leaves no physical key holding it");
+    check(sloop_seq_live_fx(4, true) == ESP_OK && punch.req == PX_STUT,
+          "one punch at a time: the second effect replaces the first");
+    check(sloop_seq_live_fx(4, false) == ESP_OK && punch.req == -1, "LIVE FX off releases the effect");
+    check(sloop_seq_live_fx(0, true) == ESP_OK && punch.req == PX_LOOP4, "fixture: effect held again");
+    punch.keybit = 1u << 3; /* an FM-1 key (FX + key) took it over */
+    check(sloop_seq_live_fx(0, false) == ESP_OK && punch.req == PX_LOOP4,
+          "a physical key that took the effect over ends it, not the editor's release");
+    punch.keybit = 0;
+    punch.req = -1;
+    check(sloop_seq_live_fx(PUNCH_NFX, true) == ESP_ERR_INVALID_ARG && punch.req == -1,
+          "LIVE FX 27 is out of range and writes nothing");
+}
+
+static void test_live_throw_master(void)
+{
+    reset();
+    check(sloop_seq_live_throw(3) == ESP_OK && thr_ed == 3, "THROW writes thr_ed (reverb | echo)");
+    check(sloop_seq_live_throw(0) == ESP_OK && thr_ed == 0, "THROW 0 lets both go");
+    check(sloop_seq_live_throw(4) == ESP_ERR_INVALID_ARG && thr_ed == 0, "THROW bits > 3 is rejected");
+
+    check(sloop_seq_master(0) == ESP_OK && ed_master == 1 && song.master_q12 == 0,
+          "MASTER 0 = page level 1 (the bottom of the knob's curve)");
+    check(sloop_seq_master(126) == ESP_OK && ed_master == 127 && song.master_q12 == (1023u * 1023u >> 8),
+          "MASTER 126 maps through the knob's square curve (k10 = 1023)");
+    check(sloop_seq_master(64) == ESP_OK && ed_master == 65 &&
+              song.master_q12 == ((64u * 1023u / 126u) * (64u * 1023u / 126u) >> 8),
+          "MASTER 64 uses the same curve as the FM-1's knob");
+    {
+        uint32_t held = song.master_q12;
+        check(sloop_seq_master(127) == ESP_OK && ed_master == 0 && song.master_q12 == held,
+              "MASTER 127 hands the encoding back (0) and keeps the level: no knob to hand it to");
+    }
+    check(sloop_seq_master(128) == ESP_ERR_INVALID_ARG, "MASTER 128 is rejected");
+}
+
+static void test_live_drum_sound(void)
+{
+    reset();
+    check(sloop_seq_drum_tune(5, 9) == ESP_OK && drum_tune[5] == 1, "DRUM TUNE 9 = +1 semitone");
+    check(sloop_seq_drum_tune(5, 0) == ESP_OK && drum_tune[5] == DRUM_TUNE_MIN, "DRUM TUNE 0 = -8");
+    check(sloop_seq_drum_tune(5, 15) == ESP_OK && drum_tune[5] == DRUM_TUNE_MAX, "DRUM TUNE 15 = +7");
+    check(sloop_seq_drum_decay(6, 0) == ESP_OK && drum_dec[6] == DRUM_DEC_MIN, "DRUM DECAY 0 = -4");
+    check(sloop_seq_drum_decay(6, 7) == ESP_OK && drum_dec[6] == DRUM_DEC_MAX, "DRUM DECAY 7 = +3");
+    check(sloop_seq_drum_tune(DRUM_LANES, 8) == ESP_ERR_INVALID_ARG, "DRUM TUNE lane 16 is rejected");
+    check(sloop_seq_drum_tune(0, 16) == ESP_ERR_INVALID_ARG, "DRUM TUNE 16 is rejected");
+    check(sloop_seq_drum_decay(0, 8) == ESP_ERR_INVALID_ARG, "DRUM DECAY 8 is rejected");
+}
+
+static void test_live_roll(void)
+{
+    uint32_t i, found = 0;
+    reset();
+    check(sloop_seq_live_roll(0, 60, 2, true) == ESP_OK, "ROLL down starts");
+    for (i = 0; i < NROLL; i++)
+        if (roll[i].on && roll[i].key == (0x80u | 60u) && roll[i].trk == 0 && roll[i].lvl == 2) found++;
+    check(found == 1, "ROLL holds one entry for the key (note | 0x80, track, level)");
+    check(sloop_seq_live_roll(0, 60, 2, true) == ESP_OK, "ROLL down again is idempotent");
+    found = 0;
+    for (i = 0; i < NROLL; i++)
+        if (roll[i].on && roll[i].key == (0x80u | 60u)) found++;
+    check(found == 1, "a second press restarts the same roll instead of stacking");
+    check(sloop_seq_live_roll(0, 60, 2, false) == ESP_OK && !roll_has(&trk[0], 60), "ROLL up ends it");
+    check(sloop_seq_live_roll(0, 60, 4, true) == ESP_ERR_INVALID_ARG, "ROLL level > 3 is rejected");
+    check(sloop_seq_live_roll(NTRK, 60, 1, true) == ESP_ERR_INVALID_ARG, "ROLL track >= 4 is rejected");
+}
+
+static void test_live_erase(void)
+{
+    reset();
+    put_note(&trk[0], 3, 60, 0);
+    put_note(&trk[0], 4, 64, 0);
+    check(sloop_seq_live_erase(0, 60, true) == ESP_OK, "ERASE down on a synth note");
+    check(!has_note(&trk[0].step[3], 60, 0) && trk[0].step[3].n == 0,
+          "ERASE while stopped removes the note from every step");
+    check(has_note(&trk[0].step[4], 64, 0), "ERASE leaves the other notes alone");
+    check(sloop_seq_live_erase(0, 60, false) == ESP_OK && !er_has(60),
+          "ERASE up drops the held note");
+    memset(&trk[3].dstep[0], 0, sizeof(dstep_t));
+    trk[3].dstep[0].on[0] = 0x03; /* lanes 0 and 1 */
+    check(sloop_seq_live_erase(3, 0, true) == ESP_OK && (dstep_mask(&trk[3].dstep[0]) & 1u) == 0 &&
+              (dstep_mask(&trk[3].dstep[0]) & 2u) != 0,
+          "ERASE on the drum track clears exactly the held lane");
+    check(sloop_seq_live_erase(3, 0, false) == ESP_OK && er_lanes == 0, "ERASE up clears the drum lane mask");
+    check(sloop_seq_live_erase(NTRK, 0, true) == ESP_ERR_INVALID_ARG, "ERASE track >= 4 is rejected");
+}
+
+static void test_live_read(void)
+{
+    reset();
+    punch.req = 6;
+    thr_ed = 2;
+    ed_master = 65;
+    song.rec = 0x5;
+    trk[0].peak = 1000;
+    trk[3].peak = 0;
+    drums.peak = 0;
+    sloop_live_t live;
+    uint32_t locks = engine_lock_calls, unlocks = engine_unlock_calls;
+    sloop_seq_live_read(&live);
+    check(engine_lock_calls == locks + 1u && engine_unlock_calls == unlocks + 1u,
+          "the live read takes the engine lock exactly once");
+    check(live.punch == 6, "live read: punch = the effect (protocol + 1)");
+    check(live.throws == 2, "live read: throws = thr_ed (thr_req is 0 here)");
+    check(live.master == 65, "live read: master = the page level + 1");
+    check(live.recs == 0x5, "live read: recs = the REC track mask");
+    check(live.meter[0] == 79, "live read: meter uses the TRACKS table's 8 log2|peak| formula");
+    check(trk[0].peak == 0, "live read consumes the track's peak (peak since the last look)");
+    check(live.meter[3] == 0, "live read: a silent drum track reads 0");
+    s_frozen = true;
+    sloop_seq_live_read(&live);
+    check(live.punch == -1 && live.master == 0 && live.recs == 0, "frozen: the live read reports an empty state");
+    s_frozen = false;
+    sloop_seq_live_read(NULL);
+}
+
 int main(void)
 {
     _Static_assert(sizeof(sloop_dstep_t) == sizeof(dstep_t), "public drum step has the upstream packed layout");
@@ -2115,6 +2244,12 @@ int main(void)
     test_tools_new_guards();
     test_user_preset_cleared();
     test_lock_del_canonical();
+    test_live_fx();
+    test_live_throw_master();
+    test_live_drum_sound();
+    test_live_roll();
+    test_live_erase();
+    test_live_read();
     printf("SEQ HOST TEST %s (%d failure%s)\n", fails ? "FAILED" : "PASSED", fails, fails == 1 ? "" : "s");
     return fails ? 1 : 0;
 }

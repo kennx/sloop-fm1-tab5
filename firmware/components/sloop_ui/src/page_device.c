@@ -33,6 +33,8 @@
  */
 #include "page_device.h"
 
+#include "page_live.h"
+
 #include <esp_attr.h>
 #include <stdio.h>
 #include <string.h>
@@ -325,7 +327,13 @@ bool page_device_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 /* ------------------------------------------------- 模式切换（唯一动作函数） --- */
 void sloop_ui_set_mode(app_mode_t mode)
 {
-    state_set_mode(mode);
+    /* 按住音符 / 鼓键 / PLAY 位先经**旧**执行端收尾：state_apply 按调用时的模式分派，切完再松
+     * note-off 会被派到新执行端，旧端的 FM-1 音就挂住（原始 MIDI 路径）。 */
+    sloop_ui_input_release_held();
+    /* 再让 Live 页在**旧**执行端补 up（按住推满 / STU / 垫的瞬时态）：切完再补就会把旧端读到的
+     * 原值当新端的写发出去（真机复现：LOCAL 的 STU 值 1/127/0 被当 TRACK_PARAM 写到 FM-1，
+     * 本地引擎留在 16/…/2）。不取 LVGL 锁。 */
+    page_live_set_mode(mode);
 }
 
 app_mode_t sloop_ui_mode_toggle(void)

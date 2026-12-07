@@ -91,6 +91,7 @@ bool fm1_ctrl_enqueue(const sync_req_t *req)
     /* 队满丢新项：丢最旧会让已排队的编辑出现空洞，最新一次操作失配更可预期 */
     if (s_len == s_cap) {
         s_stats.dropped++;
+        if (req->kind == SYNC_REQ_NOTE) s_stats.note_dropped++;
         return false;
     }
     *slot(s_len) = *req;
@@ -184,7 +185,15 @@ bool fm1_ctrl_enqueue_group(const sync_req_t *reqs, size_t n)
     size_t size, npay = 0;
 
     if (s_slots == NULL || reqs == NULL || n == 0) return false;
-    if (s_len + n > s_cap) return false; /* 按不合并的最坏情况：合并只会让实际占用更少 */
+    if (s_len + n > s_cap) {
+        /* 按不合并的最坏情况：合并只会让实际占用更少。单条 NOTE 的队满在这里被拒（没进 fm1_ctrl_enqueue），
+         * 计数口径与 enqueue 的队满路径一致 */
+        if (n == 1 && reqs[0].kind == SYNC_REQ_NOTE) {
+            s_stats.dropped++;
+            s_stats.note_dropped++;
+        }
+        return false;
+    }
     for (size_t i = 0; i < n; i++) {
         if (!fm1_ctrl_payload_size(&reqs[i], &size)) return false;
         if (size != 0) npay++;

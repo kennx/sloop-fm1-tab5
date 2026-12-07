@@ -39,6 +39,11 @@ size_t sysex_feed(sysex_asm_t *a, const uint8_t *bytes, size_t n, sysex_result_t
    2 字节 CIN 6、1 字节 CIN 5（与 FM-1 固件 usb.c 的发送端一致）。
    返回写入的字节数；out_cap 不足或帧不是 F0 开头 F7 结尾返回 0。 */
 size_t midi_stream_encode_sysex(const uint8_t *frame, size_t len, uint8_t *out, size_t out_cap);
+/* 一条原始三字节通道消息 → 一个事件包（调度器不需要单条音符的 SysEx 包装：协议把演奏音符
+   当普通 MIDI 消息发）。cable 0、CIN = 9（note-on）/ 8（note-off）、状态 0x90|(ch−1) / 0x80|(ch−1)，
+   note-on 带力度、note-off 力度 0（USB-MIDI 1.0 表 B-1 的 CIN 编码；上游 ota_wire_send 同一写法）。
+   channel 1..16、note / velocity 0..127；越界或 out 为空返回 false 且不写 out。 */
+bool midi_stream_note_packet(uint8_t channel, uint8_t note, uint8_t velocity, bool on, uint8_t out[4]);
 
 #ifdef __cplusplus
 }

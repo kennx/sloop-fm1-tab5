@@ -27,7 +27,11 @@ extern "C" {
  * 接管、不发请求）。要读当前步的（TOGGLE_STEP / ERASE_NOTE / STEP_EDIT / DRUM_STEP_WRITE）走 fm1_sync_step_xlate，
  * 整步写（STEP_WRITE）走 fm1_sync_step_write_requests。
  * 5D-1b Task 5：section / song / REC / FILL / pattern 在这里翻译（按下 + 松开两条、TRANSPOSE 每半音一条）；chain 走
- * fm1_sync_chain_xlate，本地态与同模式 SONG_MODE 走 fm1_sync_accepted_silent。 */
+ * fm1_sync_chain_xlate，本地态与同模式 SONG_MODE 走 fm1_sync_accepted_silent。
+ * 5D-2 Task 2：演奏音符（CMD_NOTE_ON/OFF、CMD_DRUM_HIT）翻成 SYNC_REQ_NOTE；LIVE op 3/6/7/10/11/12 按规格 §3.1
+ * 映射。**op 6（ROLL）有 4 个参数、放不进 arg[3] ⇒ 请求带 payload，指向 fm1_sync.c 内的静态 4 字节缓冲**：
+ * 调用方必须在**下一次调用 fm1_sync_xlate 之前**把这条请求整组入队（入队即把载荷拷进 fm1_ctrl 的块池），
+ * 不得缓存请求或跨调用使用它的 payload。xlate 本身由状态锁串行化（唯一生产调用方是 main.c 的执行端）。 */
 size_t fm1_sync_xlate(const edit_cmd_t *cmd, const fm1_state_t *snap, sync_req_t out[], size_t cap);
 /* ---- 5D-1b Task 5：transport / section / chain / song / pattern（ADR-014 附录 A.9；语义与依据见 fm1_sync.c 文件头）---- */
 #define FM1_SYNC_CHAIN_MAX 8u       /* 上游 CHAIN_MAX：chain 的 section 数上限 */

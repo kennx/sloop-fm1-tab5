@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """screenshot_matrix.py — 全页面截屏矩阵 + 联系表（spec 2026-11-24 §A4）
 
-矩阵 = 14 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
+矩阵 = 13 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
 定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、3–5 个像素锚点
 （类别名 → 主题色，随 `STATE SNAP set_palette=` 选档，palette 4 = MONO = 当前观感）。
 
@@ -323,13 +323,14 @@ def sound_ring_anchor(card: int, slot: int, cls: str, collapsed: int = 0, scroll
 
 SAMPLE_HEADER_ERR = (24, SOUND_ROW_Y + 4, 600, SOUND_ROW_Y + 32, "error", 40)
 TOOLS_FILL = lambda i: (inject.TOOLS_CHIP[i][0] - 150, inject.TOOLS_CHIP[i][1] - 52)  # noqa: E731
-TR_STATUS = (48, TABCAT + 264, 808, TABCAT + 264 + 40)   # TRANSPORT 状态行 label (48,264) 28pt
+# LIVE 工具条 PLAY 按钮（page_live.c 的 LIVE_PLAY_X=16 / LIVE_TB_BTN_Y=14 / 88×40）：播放 =
+# UI_ACCENT 实色（文字 UI_BG）、停止 = accent 41% 混 panel 的底色（page_live.c live_draw_toolbar）。
+# 播放态条目 = 该框的 accent 计数 PRESENT，default 同框 ABSENT（状态对照锚点，见 _check_state_contrast）。
+LIVE_PLAY_BOX = (16, TABCAT + 14, 16 + 88, TABCAT + 14 + 40)
 
 
-def _transport_status_text(sense: str):
-    """TRANSPORT 状态行：播放中 = UI_TEXT；停止且无工具结果 = UI_TEXT_DIM（page_transport.c）。
-    有工具动作/结果时停止态也是 UI_TEXT——矩阵的 default 条目不发工具动作。"""
-    return ClassCount(TR_STATUS, "text", sense, 300 if sense == PRESENT else 1)
+def live_play_accent(sense: str):
+    return ClassCount(LIVE_PLAY_BOX, "accent", sense, 400 if sense == PRESENT else 1)
 
 
 def E(page: str, state: str, setup: list, specific: list, post: tuple = ()) -> dict:
@@ -348,9 +349,6 @@ DEV_PAGE_BOX = (0, TABCAT, W, TABCAT + len(inject.DEV_ROW) * inject.DEV_ROW_H)  
 # setup / post 的每一项: "console 命令" | ("console 命令", 期望正则) | "@宏"（见 MACROS）。
 # 顺序即执行顺序（页按 NAV_ORDER）；SYSTEM 的 selftest 放最后——worker 收尾把 AUTO 打开。
 MATRIX = [
-    E("play", "default", [_page_cmd("play")], [
-        (940 + 20, TABCAT + 48 + 20, "panel"),                                  # NOTE 闪现框底
-        (48, TABCAT + 24, 48 + 180, TABCAT + 54, "track0", 10, 24)]),           # `TRACK n` 标签
     # MIXER（5B-2）：默认 / 静音 / 编辑中三态。default = 归一选轨 0（标题轨色 + EDITING）；
     # muted = 轨 1 MUTE（UI_ERROR 底 + MUTED 深色文案）且轨 2 SOLO（UI_ACCENT 底）；
     # editing = 选轨 3（标题橙 + EDITING 移到第 3 条）。条带几何与 inject.mixer_* 同源
@@ -425,16 +423,21 @@ MATRIX = [
         (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
         (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
-        (640, TABCAT + 68 + 20, "panel"),
+        (612, TABCAT + 68 + 20, "panel"),   # STEP（止于 608）与 ROT（起于 616）之间的 8px 缝；640 会落进 ROT
         (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi")]),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
-    E("transport", "default", [_page_cmd("transport")], [
-        (inject.TRANSPORT_PLAY[0], inject.TRANSPORT_PLAY[1], "track1"),
-        (inject.TRANSPORT_STOP[0], inject.TRANSPORT_STOP[1], "track3"), (*TR_STATUS, "text_dim", 30),
-        _transport_status_text(ABSENT)]),
-    E("transport", "playing", ["@play", "@playing"], [
-        (inject.TRANSPORT_PLAY[0], inject.TRANSPORT_PLAY[1], "track1"),
-        (inject.TRANSPORT_STOP[0], inject.TRANSPORT_STOP[1], "track3"), (*TR_STATUS, "text", 30),
-        _transport_status_text(PRESENT)],
+    # LIVE（5D-2 Task 4 注册的页；Task 6 退役 PLAY/TRANSPORT 后由它承接走带两态）。
+    # 坐标取 page_live.c 的宏：PLAY (16,14,88,40)、STOP (112,14,88,40)、MIX 卡 (16,76,648,564)、
+    # FX 卡 (676,76,588,564)、卡间缝 664..676。播放态 = 工具条 PLAY 实色（accent）对 default 的
+    # 同框 ABSENT 对照；post @stop 把播放收口（条目之后的 LIVEHASH 核对要求状态可复现）。
+    E("live", "default", [_page_cmd("live")], [
+        (112 + 20, TABCAT + 14 + 20, "panel_hi"),                                  # STOP 按钮底
+        (16 + 4, TABCAT + 76 + 200, "panel"),                                      # MIX 卡左侧内边距
+        (676 + 4, TABCAT + 76 + 200, "panel"),                                     # FX 卡左侧内边距
+        (16 + 648 + 6, TABCAT + 76 + 200, "bg"),                                   # 两卡之间的页面底
+        live_play_accent(ABSENT)]),                                                # 停止：PLAY 不是实色
+    E("live", "playing", ["@play", "@playing"], [
+        (112 + 20, TABCAT + 14 + 20, "panel_hi"),                                  # STOP 按钮底（不随播放变）
+        live_play_accent(PRESENT)],                                                # 播放：PLAY 实色
        post=("@stop",)),
     E("song", "default", [_page_cmd("song")], [
         (24 + 20, TABCAT + inject.SONG_CARD_Y + 12, "panel_sel", 14),          # 卡 A 选中底
@@ -742,8 +745,8 @@ def macro_sample(r: Runner) -> None:
 
 
 def macro_play(r: Runner) -> None:
-    r.run("UI transport", r"UI page=transport \(3\)")
-    r.run("TAP %d %d" % inject.TRANSPORT_PLAY, r"-> TRANSPORT CMD_PLAY")
+    r.run("UI live", r"UI page=live \(21\)")
+    r.run("TAP %d %d" % inject.LIVE_PLAY, r"-> LIVE play")
     inject.wait_playing(r.s, 1, "起播")
 
 
@@ -754,7 +757,7 @@ def macro_playing(r: Runner) -> None:
 
 def macro_stop(r: Runner) -> None:
     inject.ensure_stopped(r.s)
-    r.trace.append("ensure_stopped（UI transport + TAP STOP）")
+    r.trace.append("ensure_stopped（UI live + TAP STOP）")
 
 
 def macro_armed(r: Runner) -> None:
@@ -1402,7 +1405,7 @@ def _check_matrix() -> None:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
             assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
-    assert {e["page"] for e in MATRIX} == set(PAGES), "MATRIX 没有覆盖全部 14 页"
+    assert {e["page"] for e in MATRIX} == set(PAGES), f"MATRIX 没有覆盖全部 {len(PAGES)} 页（{len({e['page'] for e in MATRIX})} 页有条目）"
     for page in PAGES:
         if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
             assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
@@ -1411,7 +1414,9 @@ def _check_matrix() -> None:
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
-    assert len(MATRIX) == 28, (f"5D-1b 旧 STEP 页退役后 28 条目（5D-1a 的 30 − step 2）：{len(MATRIX)}")
+    # 5D-1b 旧 STEP 页退役后 28；5D-2 Task 4 注册 LIVE 后补 `live default` = 29；
+    # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页。
+    assert len(MATRIX) == 27, (f"Task 6 后 27 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1422,7 +1427,7 @@ def _check_matrix() -> None:
                 "device 条目的第一项必须是链路条件宏（先于切页）"
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
-                | {("transport", "playing"), ("tools", "armed"), ("seq", "drum")}
+                | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
     assert required <= have, f"MATRIX 缺少派单要求的状态：{sorted(required - have)}"
@@ -1515,18 +1520,18 @@ def _check_state_contrast() -> None:
             assert any(b(SAMPLE_CTX) == box and b.cls == cls for b in absent), \
                 f"{page}: PRESENT {box} {cls} 在 default 条目里没有同框同类的 ABSENT 对照"
             n_pairs += 1
-    assert n_pairs >= 1, "状态对照不足（TRANSPORT 状态行至少一组）"
+    assert n_pairs >= 1, "状态对照不足（LIVE 的 PLAY 实色至少一组）"
     px = theme_pixels(4)
     from PIL import Image, ImageDraw
-    # TRANSPORT 状态行：播放 = text，停止且无工具结果 = text_dim
+    # LIVE 工具条 PLAY：播放 = accent 实色；停止 = accent 41% 混 panel（非 accent）
     img = Image.new("RGB", (W, H), px["bg"])
     d = ImageDraw.Draw(img)
-    d.rectangle((TR_STATUS[0], TR_STATUS[1], TR_STATUS[0] + 300, TR_STATUS[1] + 30), fill=px["text_dim"])
-    ok, _ = check_anchor(img, _transport_status_text(ABSENT), px, SAMPLE_CTX)
-    assert ok is True, "停止的状态行（text_dim）应判 text 缺席"
-    d.rectangle((TR_STATUS[0], TR_STATUS[1], TR_STATUS[0] + 300, TR_STATUS[1] + 30), fill=px["text"])
-    ok, msg = check_anchor(img, _transport_status_text(PRESENT), px, SAMPLE_CTX)
-    assert ok is True, f"播放的状态行（text）应命中：{msg}"
+    d.rectangle(LIVE_PLAY_BOX, fill=px["panel_hi"])
+    ok, _ = check_anchor(img, live_play_accent(ABSENT), px, SAMPLE_CTX)
+    assert ok is True, "停止的 PLAY（非实色）应判 accent 缺席"
+    d.rectangle(LIVE_PLAY_BOX, fill=px["accent"])
+    ok, msg = check_anchor(img, live_play_accent(PRESENT), px, SAMPLE_CTX)
+    assert ok is True, f"播放的 PLAY（accent 实色）应命中：{msg}"
     print(f"  [selftest] 状态对照 {n_pairs} 组")
 
 

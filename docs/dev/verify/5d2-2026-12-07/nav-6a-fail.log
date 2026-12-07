@@ -1,0 +1,45 @@
+  [fw] SCR
+  [fw] I (130399) sloop_console: SCR: 传输前 PSRAM 剩余 27814936 字节
+== inject nav @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-004645.log
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] 基线鼓格 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] 基线：UI seq（鼓格对照组）
+  [PASS] 基线：鼓格 TAP（对照组）
+  [PASS] 基线：鼓步 0 on 位图 0x0000 -> 0x0001（只翻 lane 0）
+  [PASS] 基线：鼓格再 TAP（位图落回原值）
+  [PASS] 基线：两次 TAP 后鼓步 0 位图 = 0x0000
+  [PASS] 基线鼓格 收口 LOAD 3（工作工程快照）
+  [PASS] 基线鼓格 收口后 LIVEHASH D9290428 == 入口 D9290428（工作工程逐位还原）
+  [PASS] 基线鼓格 收口擦诊断槽 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 基线：回 SEQ（对照组之后）
+  [PASS] ① 组签缝 TAP miss
+  [PASS] ① 组签矩形内 TAP miss
+  [PASS] ① STATE SNAP 前后一致
+  [PASS] ① ENG SNAP 前后一致
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261207-004645-nav-01-tabbar.png  (1280x720 rgb565)
+  [PASS] ① 组签缝底（页签条 UI_PANEL）: (124,20) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ① 子签选中（SEQ）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ① 组签选中（SEQ）: (484,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] LIVEHASH 入口 D9290428 == 出口 D9290428
+Traceback (most recent call last):
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 17097, in <module>
+    main()
+    ~~~~^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 17066, in main
+    SCENARIOS[args.scenario](s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/kenn/projects/sloop-fm1-tab5/scripts/inject/inject.py", line 2366, in run_nav
+    s.probe(img_step, "① 组签未选中（PLAY）", *C_TAB_PLAY, C_PANEL_HI, 10)
+                                               ^^^^^^^^^^
+NameError: name 'C_TAB_PLAY' is not defined

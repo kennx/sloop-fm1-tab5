@@ -32,6 +32,9 @@
 #      鼓步对话框 ON·LVL·RAT（`SEQ DSTEP`，截屏 `stepdlg-drum`）；⑩b COMPANION（FM-1 选 T0）——CLEAR 后同一串编辑即时下发
 #      （`FM1 TRACKSTEP` / `SYNC MICRO`·`FILL`·`LOCKS`）、console 预置锁表到 24 条 ⇒ `LOCK TABLE FULL`、鼓步对话框
 #      （`FM1 DRUMSTEP`），收尾 T0 步 + micro / fill / 锁按写前捕获还原
+#   ⑪ pattern 工具并入第二行（5D-2 Task 5；TRANSPORT 的 ROT / LEN x2·÷2 / UNDO / REDO）：COMPANION（FM-1 T0——清轨 +
+#      三音种子 ⇒ ROT（`FM1 TRACKSTEP` 直读）、LEN ×2/÷2（`SYNC LIVE` 轨 LEN）、UNDO/REDO 往返 == 写前 / 转后；收尾按
+#      捕获还原）+ LOCAL（合成轨 0：`ENG STEP` + `ENG SNAP` len；鼓轨 ROT = `SEQ DSTEP`）+ 第二行两轨型截屏 / 像素探针
 #   ⑥ 截屏：seq default / drum-grid / store-draft / dialog / sound-rejected + 像素探针
 #   ⑦ 还原：FM-1 鼓轨经执行端 `fm1_restore_steps` 逐项核对（四轨 STEPDUMP + 参数 / 电平 / mute·solo / 选中轨）、Now/Late 回 Now；
 #      本地鼓轨（64 步 + LEN）经入口工程快照 `STORE PROJ LOAD 3` 还原（LIVEHASH 逐位 == 快照、鼓步 == 入口）；选中轨 / 页 /

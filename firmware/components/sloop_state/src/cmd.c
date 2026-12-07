@@ -29,6 +29,7 @@ _Static_assert(STATE_STEPS_MAX == SLOOP_STEP_BATCH_NMAX, "整步写的条数 / �
 #define STATE_WINDOW_START_MAX (STATE_STEPS_MAX - STATE_WINDOW_STEP) /* 48 */
 #define STATE_SYNTH_TRACKS 3u /* 兼容 toggle/erase 命令只覆盖合成轨 */
 #define STATE_NOTE_MAX 127u
+#define STATE_DRUM_LANES 16u /* 上游 DRUM_LANES（鼓轨 16 个音色，Live 的鼓 TUNE/DECAY 按 lane） */
 /* P4-E 设置/平台值域（store/HAL 内部再钳一次，纵深防御）：lights word bits0..3 的档位、
  * MIDI 尾段 byte38 bits2..5 的 flt_reso、HAL 的亮度/音量范围（sloop_hal.h）。palette 用
  * sloop_store.h 的 SLOOP_SETTINGS_PALETTES。 */
@@ -932,8 +933,55 @@ static void cmd_bank(app_state_t *s, edit_cmd_type_t type, uint32_t slot)
     state_store_result(s, sloop_store_bank_put(slot, packed), false);
 }
 
-/* 本地执行端的分发（调用方持 state_lock；mode == LOCAL，或两模式都本地处理的命令）。 */
-static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
+/* 本地执行端的分发（调用方持 state_lock；mode == LOCAL，或两模式都本地处理的命令）。返回 false = 这条命令在
+ * LOCAL 下没有实现（5D-2 的 Live 页命令，Task 3 适配）：调用方报拒绝，不静默假装已应用。 */
+/* 5D-2 Task 3：Live 页七条命令的**本地**动作（LOCAL 侧；COMPANION 由 fm1_sync 翻成 LIVE op）。
+ * 值域在调引擎前判一次（越界 = 命令无效，不碰引擎、回 false ⇒ edit_rejected，页面标 N/A），
+ * 上游适配器再判一次并回 ESP_ERR_INVALID_STATE（诊断冻结）——两者都回 false。
+ * 这些不是音序命令（Task 2 的 COMPANION 口径）：seq_status 不动，页面看 state_apply 的返回值。
+ * 动作本身见 sloop_seq.h 的 Live 段（同 TU 调上游 punch/thr_ed/ed_master/roll/erase/drum_tune）。 */
+static bool cmd_live(const edit_cmd_t *cmd)
+{
+    esp_err_t ret;
+    switch (cmd->type) {
+    case CMD_LIVE_FX:
+        if (cmd->a >= SLOOP_LIVE_NFX || cmd->v > 1u) return false;
+        ret = sloop_seq_live_fx(cmd->a, cmd->v != 0u);
+        break;
+    case CMD_LIVE_THROW:
+        if (cmd->a > (SLOOP_LIVE_THR_REVERB | SLOOP_LIVE_THR_ECHO)) return false;
+        ret = sloop_seq_live_throw((uint8_t)cmd->a);
+        break;
+    case CMD_MASTER:
+        if (cmd->a > 127u) return false;
+        ret = sloop_seq_master((uint8_t)cmd->a);
+        break;
+    case CMD_LIVE_ROLL:
+        if (cmd->a >= APP_STATE_TRACKS || cmd->b > STATE_NOTE_MAX || cmd->v > 3u || cmd->n > 1u) return false;
+        ret = sloop_seq_live_roll(cmd->a, cmd->b, cmd->v, cmd->n != 0u);
+        break;
+    case CMD_LIVE_ERASE:
+        if (cmd->a >= APP_STATE_TRACKS || cmd->b > STATE_NOTE_MAX || cmd->n > 1u) return false;
+        ret = sloop_seq_live_erase(cmd->a, cmd->b, cmd->n != 0u);
+        break;
+    case CMD_DRUM_TUNE:
+        if (cmd->a >= STATE_DRUM_LANES || cmd->v > 15u) return false;
+        ret = sloop_seq_drum_tune(cmd->a, cmd->v);
+        break;
+    case CMD_DRUM_DECAY:
+        if (cmd->a >= STATE_DRUM_LANES || cmd->v > 7u) return false;
+        ret = sloop_seq_drum_decay(cmd->a, cmd->v);
+        break;
+    default: return false;
+    }
+    if (ret != ESP_OK) {
+        state_warn("LIVE 本地动作失败: type=%u ret=0x%x", (unsigned)cmd->type, (unsigned)ret);
+        return false;
+    }
+    return true;
+}
+
+static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
 {
     switch (cmd->type) {
     case CMD_NOTE_ON: cmd_note(s, cmd->a, cmd->v, true); break;
@@ -1013,8 +1061,16 @@ static void state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_LOCK_FOCUS: cmd_lock_focus(s, cmd->a); break;
     case CMD_FILL_STEP: cmd_fill_step(s, cmd->v); break;
     case CMD_STEP_WRITE: cmd_step_write(s, cmd); break;
+    case CMD_LIVE_FX:
+    case CMD_LIVE_THROW:
+    case CMD_MASTER:
+    case CMD_LIVE_ROLL:
+    case CMD_LIVE_ERASE:
+    case CMD_DRUM_TUNE:
+    case CMD_DRUM_DECAY: return cmd_live(cmd);
     default: break;
     }
+    return true;
 }
 
 /* 不经执行端、两模式都照常本地处理的命令：Tab5 设置/UI 局部态/诊断，不是 FM-1 会话编辑。 */
@@ -1132,7 +1188,13 @@ static bool state_apply_impl(const edit_cmd_t *cmd, bool local_based)
          * 不是 FM-1 编辑，不能把上一次「不可用」的提示抹掉。 */
         s->edit_rejected = 0u;
     }
-    if (to_local) state_apply_local(s, cmd);
+    if (to_local) {
+        applied = state_apply_local(s, cmd);
+        if (!applied) {
+            s->edit_rejected = 1u;
+            s->edit_rejected_type = (uint8_t)cmd->type;
+        }
+    }
     /* 自动存档的「无输入 ≥2.5s」计时（上游 ui_input_ms）：任何一次编辑命令都算活动，
      * 与键盘/TAP 同一时间戳（state_now_ms）。只写时间戳，不取其它锁。 */
     sloop_store_note_activity(state_now_ms());

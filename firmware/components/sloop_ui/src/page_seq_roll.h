@@ -1,6 +1,6 @@
 /*
- * Sequencer 页的钢琴卷帘（sloop_ui 内部接口；5D-1b Task 4 / 6a）。page_seq.c 持有控制条第一行 / 鼓格 / 对话框 /
- * 键盘派发与页面节拍（update），合成轨的卷帘视图、命中、音符表、第二行工具条与选择模型在这里——网格与卷帘的
+ * Sequencer 页的钢琴卷帘（sloop_ui 内部接口；5D-1b Task 4 / 6a）。page_seq.c 持有控制条第一行 / 鼓格 / 草稿对话框 /
+ * 键盘派发与页面节拍（update），步编辑对话框在 page_seq_stepdlg.c；合成轨的卷帘视图、命中、音符表、第二行工具条与选择模型在这里——网格与卷帘的
  * 布局常量也归本文件：绘制与命中只用这一组宏，没有第二份坐标。
  *
  * 工具态（页内静态，不持久化）：SEL 开关、选择位图（key = 音高×64 + 起点）、♪ 新音长、Q 量化档（循环到非 0 档的
@@ -26,7 +26,8 @@
 #define SEQ_W UI_W
 #define SEQ_H (UI_H - UI_TAB_BAR_H)
 
-/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨：SEL / DEL / … / R+；鼓轨只画底）。
+/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨 13 个：SEL..R+ / STEP n / pattern
+ * 工具；鼓轨从 STEP n 起 6 个）。
  * 行高档表 {8,12,16,22,32,44}：FIT 选档、R−/R+ 逐档换。*/
 #define SEQ_BAR_H 108
 #define SEQ_BAR_ROW1_H 68
@@ -135,31 +136,38 @@ void page_seq_hint_reject(const char *what);
  * 3 禁用态按钮；4 LOCAL 下没有这个功能 */
 enum { SEQ_BAR_OK = 0, SEQ_BAR_REJECTED = 1, SEQ_BAR_NO_DRAFT = 2, SEQ_BAR_DISABLED = 3, SEQ_BAR_LOCAL = 4 };
 
-/* ---- 第二行工具条（合成轨；5D-1b Task 6a；`STEP n` 两种轨型都有，Task 8）-------------------------------- */
-/* 合成轨按钮 y∈[SEQ_TOOL_Y, +32)；从左到右 SEL(64) DEL(64) ♪(72) Q(64) TIE(64) R−(56) R+(56) STEP n(96)，间隔 8——
- * `STEP n` 从 x=512 起（n = 页内选中步 + 1），鼓轨第二行只有它这一个按钮。提示文案区在第二行右侧 x ≥ SEQ_HINT_X
- * （第一行的状态行从此不再被顶替）。按钮下标 = sloop_ui.h 的 SLOOP_SEQ_BTN_SEL..SLOOP_SEQ_BTN_STEP（console 回显的接口）。*/
+/* ---- 第二行工具条（合成轨；5D-1b Task 6a；`STEP n` 两种轨型都有，Task 8；5D-2 Task 5 并入 pattern 工具）-------- */
+/* 合成轨按钮 y∈[SEQ_TOOL_Y, +32)；从左到右 SEL(64) DEL(64) ♪(72) Q(64) TIE(64) R−(56) R+(56) STEP n(96)
+ * ROT(56) x2(48) /2(48) UNDO(64) REDO(64)，间隔 8——`STEP n` 从 x=512 起（n = 页内选中步 + 1），pattern 工具
+ * 从 x=616 起（右端 928 < 提示区 SEQ_HINT_X）。鼓轨第二行 = `STEP n` + ROT / x2 / /2 / UNDO / REDO（pattern
+ * 工具两种轨型都有；SEL..R+ 只属于合成轨）。提示文案区在第二行右侧 x ≥ SEQ_HINT_X（第一行的状态行从此不再
+ * 被顶替）。按钮下标 = sloop_ui.h 的 SLOOP_SEQ_BTN_*（console 回显的接口）。*/
 #define SEQ_TOOL_X0 16
 #define SEQ_TOOL_Y (SEQ_BAR_ROW1_H + 4)
 #define SEQ_TOOL_H 32
 #define SEQ_TOOL_GAP 8
-#define SEQ_TOOL_COUNT 8u
+#define SEQ_TOOL_COUNT 13u
+#define SEQ_TOOL_STEP_IDX 7u /* = SLOOP_SEQ_BTN_STEP − SLOOP_SEQ_BTN_SEL（鼓轨从这里起画）*/
 #define SEQ_HINT_X 960
-/* x 落在哪个工具按钮上（页面区坐标；y 已在按钮行内）：SLOOP_SEQ_BTN_* 或 −1。合成轨全部 8 个、鼓轨只有 STEP */
+/* x 落在哪个工具按钮上（页面区坐标；y 已在按钮行内）：SLOOP_SEQ_BTN_* 或 −1。合成轨全部 13 个、鼓轨从 STEP 起 */
 int32_t page_seq_roll_tool_hit(int32_t x, bool drum);
-/* 画第二行：面板底 + 合成轨的 8 个按钮 / 鼓轨的 `STEP n`（step = 页内选中步）。x0 / y0 = 控制条第二行的页面区左上角 */
+/* 画第二行：面板底 + 合成轨的 13 个按钮 / 鼓轨的 `STEP n` + 5 个 pattern 工具（step = 页内选中步）。
+ * x0 / y0 = 控制条第二行的页面区左上角 */
 void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool drum, uint8_t step);
-/* 工具按钮的唯一动作入口（触摸回调与 TAP 共用；btn = SLOOP_SEQ_BTN_SEL..RH_UP；STEP 按钮由 page_seq.c 的
- * seq_bar_action 先行分流）。返回控制条结果码；
+/* UNDO / REDO 的可用态（只影响画法；LOCAL 恒可用 = 引擎没有可用性读口）。page_seq_update 每拍写一次
+ * （COMPANION 取设备 LIVE flags2 的 UNDO/REDO 位）。 */
+void page_seq_roll_undo_avail(uint8_t undo, uint8_t redo);
+/* 工具按钮的唯一动作入口（触摸回调与 TAP 共用；btn = SLOOP_SEQ_BTN_SEL..RH_UP 与 pattern 工具
+ * ROT/LEN_X2/LEN_D2/UNDO/REDO；STEP 按钮由 page_seq.c 的 seq_bar_action 先行分流）。返回控制条结果码；
  * out->b：SEL / TIE = 新状态，DEL = 删掉的音数，♪ = 新音长，Q = 新档（0 = 关；非 0 时同一下施加量化：有选择量
- * 化选中音、否则全轨；b = 挪动的音数另见 hint）、R−/R+ = 新行高。 */
+ * 化选中音、否则全轨；b = 挪动的音数另见 hint）、R−/R+ = 新行高、×2/÷2 = 写后轨 LEN、其余 0。 */
 uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out);
 /* 控制条 ±12（合成轨）：没有选择的 COMPANION-Now ⇒ CMD_PATTERN{TRANSPOSE, ±12}（执行端展开成 12 条每半音的 LIVE
  * op 8）；其余（有选择 / Store 的全轨 / LOCAL 的全轨）⇒ 选中音 / 全轨 seq_notes_transpose 走整步写（LOCAL 的
  * CMD_PATTERN 一次只动一个半音）。out->b = 挪动的音数。返回控制条结果码。 */
 uint8_t page_seq_roll_transpose(int8_t semis, sloop_tap_result_t *out);
 
-/* ---- 步编辑对话框的合成轨编辑（5D-1b Task 8；对话框本体 / 命中 / 提示在 page_seq.c）------------------------- */
+/* ---- 步编辑对话框的合成轨编辑（5D-1b Task 8；对话框本体 / 命中在 page_seq_stepdlg.c，提示邮箱在 page_seq.c）------ */
 /* 都走卷帘的写路径：现读整轨 → 纯表操作 / 整步改 → **一条** CMD_STEP_WRITE（state_apply；COMPANION 由执行端下发）。
  * key_ctx = true 用输入任务的工作区（console KEY / 实体琴键，与 input 互斥串行、不碰音符表）；false 用 LVGL 上下文的
  * 工作区（触摸 / TAP），成功后就地刷新音符表。返回结果码（0 / SLOOP_SEQ_ERR_* / app_seq_status_t），提示由调用方发。 */

@@ -38,16 +38,18 @@
  * cmd_select_track 在引擎选轨落地后立即回读，不等下一拍 sync；参数页按此显示）。
  */
 
-/* 页数：4 基础页 id（PLAY/MIXER/STEP/TRANSPORT；STEP = 2 自 5D-1b 起是空位；MIXER 自 5B-2 起沿用 TRACKS 的 id 1、页名
- * `mixer`）+ 5 参数页（GLOBAL/FX/ANALOG/FM6/
+/* 页数：4 基础页 id（PLAY/MIXER/STEP/TRANSPORT；MIXER 自 5B-2 起沿用 TRACKS 的 id 1、页名
+ * `mixer`；PLAY(0) / TRANSPORT(3) 自 5D-2 Task 6 起与 STEP(2) 一样是空位 id、不注册任何页面）
+ * + 5 参数页（GLOBAL/FX/ANALOG/FM6/
  * SAMPLE，由 sloop_ui 的策展布局表加入，见 ADR-008）+ 2 FILE 页（PROJECTS/PRESETS，
  * P4-B Task 10 扩 id、Task 12 注册页面并接 TAP/键盘）+ SONG 编排页（P4-C Task 11，
  * 独立顶层组）+ 2 SYNTH 页（DSYN/FM6P，P4-D Task 8 扩 id；SAMPLE 参数页随组表移入
  * SYNTH 组）+ SYSTEM 设置页（P4-E Task 6，独立 SYS 组）+ MOD/SCALE/VOICE（P4-F Task 4）
  * + TOOLS（P4-F Task 6，MIX 组）+ DEVICE 链路状态页（5B-3，SYS 组第二页）+ SEQUENCER 音序页
- * （5D-1a，SEQ 组；TRANSPORT 暂留）。新页 id 一律排在最后以保持既有页 id 不变；加页时同步
+ * （5D-1a，SEQ 组首张子签）+ LIVE 演奏页（5D-2，SEQ 组第二张子签）。
+ * 新页 id 一律排在最后以保持既有页 id 不变；加页时同步
  * app_page_t、本宏与 console 的页名表（后者有静态断言兜底）。 */
-#define APP_STATE_PAGES 21u
+#define APP_STATE_PAGES 22u
 #define APP_STATE_TRACKS 4u     /* 三条合成轨 + 鼓轨 */
 #define APP_STATE_STEPS 16u     /* 步窗列数 = 一 bank 的步数（引擎共 64 步 = 4 bank） */
 #define APP_STATE_NOTE_DEFAULT 60u
@@ -80,7 +82,7 @@ typedef struct {
     sloop_step_t step;
 } sloop_step_batch_t;
 
-/* 步窗（UI 局部态，非引擎真值；5D-1b 旧 STEP 页退役后由 TRANSPORT 页的聚焦步字段使用）：引擎步号恒为绝对索引 0..63；窗口列 c
+/* 步窗（UI 局部态，非引擎真值；5D-1b 旧 STEP 页退役后由聚焦步字段使用，5D-2 Task 6 起写入方 = Sequencer 页）：引擎步号恒为绝对索引 0..63；窗口列 c
  * 显示/编辑引擎步 window_start + c。window_start 16 对齐（0/16/32/48），
  * bank = window_start/16，window_len = 1..16（窗口可窄于一个 bank）。
  * 默认 {0, 0, APP_STATE_STEPS}。由 CMD_SET_WINDOW 写、step_window() 读。 */
@@ -88,7 +90,7 @@ typedef struct {
     uint8_t bank, window_start, window_len;
 } step_window_t;
 
-/* 窗口列 → 引擎绝对步号。TRANSPORT 页的聚焦步字段、TAP 命中与输入层派发共用本函数，
+/* 窗口列 → 引擎绝对步号。Sequencer 页的选中步（focus_step）、TAP 命中与输入层派发共用本函数，
  * 不得另算一份（窗口列与绝对步号的映射只此一处）。 */
 static inline uint8_t step_window_abs(const step_window_t *win, uint8_t col)
 {
@@ -135,6 +137,8 @@ typedef enum {
     CMD_SEQ_STORE, CMD_SEQ_SEND,
     /* 5D-1b Task 2：合成轨整步写（钢琴卷帘手势的结果，整批提交）。同样追加在末尾。 */
     CMD_STEP_WRITE,
+    /* 5D-2 Task 2：Live 页的 LIVE op（COMPANION 经执行端下发；LOCAL 适配在 Task 3）。同样追加在末尾。 */
+    CMD_LIVE_FX, CMD_LIVE_THROW, CMD_MASTER, CMD_LIVE_ROLL, CMD_LIVE_ERASE, CMD_DRUM_TUNE, CMD_DRUM_DECAY,
 } edit_cmd_type_t;
 
 /* 字段约定（未列出的字段忽略；越界参数不调引擎；音序命令另写 SEQ_STATUS_INVALID）：
@@ -172,7 +176,7 @@ typedef enum {
  *                    sloop_core_set_global 按 GP[id] 钳位后写引擎；v 按 16 位补码
  *                    解读（双极全局如 G_FILT 用 (uint16_t)(int16_t)x）。写后立即回读
  *                    g[]（投影 = 钳位后的引擎真值）；id == G_BPM 时同拍更新 core.bpm
- *                    （与 CMD_SET_BPM 同一真值，TRANSPORT/STATE SNAP 不落后一拍）。
+ *                    （与 CMD_SET_BPM 同一真值，STATE SNAP 不落后一拍）。
  *                    只用于**值参数**——动作类全局（G_LOAD/G_SAVE/G_CLRSEQ…）不得
  *                    经本命令下发（那只会改 song.g[]，不执行动作）。
  *  CMD_STEP_EDIT     p=sloop_step_edit_t：完整 POD（含 op）同步透传
@@ -351,9 +355,26 @@ typedef enum {
  *  micro / fill**、其余字段整份覆盖后 sloop_core_write_step，成功 ⇒ seq_status = OK 并同拍重取窗口投影；
  *  诊断冻结 ⇒ FROZEN（越界先于冻结，与 TOGGLE_STEP 同序）。COMPANION：整批原样交给执行端（载荷指针不拆条），
  *  受理即 seq_status = OK。它以整步为底、不读本地快照，联动下 state_apply 把它交给执行端（不走 local_based）。
- *  以**本地引擎快照**为底做读-改-写的入口（TRANSPORT 页；旧 STEP 页及其键盘 5D-1b 已退役）须走
+ *  以**本地引擎快照**为底做读-改-写的入口（原 TRANSPORT 页；旧 STEP 页及其键盘 5D-1b 已退役；
+ *  5D-2 Task 6 退役 TRANSPORT 后暂无产品调用方）须走
  *  state_apply_local_based()：它们的「读」取的是联动下冻结的本地步，不能拿去改写设备；联动下恒拒绝并把
  *  seq_status 写成 BLOCKED（= 没下发——上一次编辑留下的 OK 不得被当成这次的结果回显）。
+ *
+ *  5D-2 Task 2（Live 页；COMPANION 的字节映射见 fm1_sync，LOCAL 适配由 Task 3 补）：
+ *  CMD_LIVE_FX     a=effect(0..26) v=on(0/1)：punch-in FX（LIVE op 3）
+ *  CMD_LIVE_THROW  a=bits(0..3，1 reverb / 2 echo，0 松)：THROW（op 10）
+ *  CMD_MASTER      a=0..127（127 = 交还 MASTER 旋钮）：页面 master 电平（op 11）
+ *  CMD_LIVE_ROLL   a=track b=音高（鼓轨 = lane 0..15） v=level(0..3) n=down：ROLL（op 6；**无 UI**，仅映射）
+ *  CMD_LIVE_ERASE  a=track b=音高（鼓轨 = lane） n=down：ERASE（op 7；**无 UI**，仅映射）
+ *  CMD_DRUM_TUNE   a=lane(0..15) v=TUNE+8(0..15)：鼓音色 TUNE（op 12；另一项取设备 live 状态的解码值）
+ *  CMD_DRUM_DECAY  a=lane v=DECAY+4(0..7)：同上
+ *  5D-2 Task 3：LOCAL 侧这七条全部有本地动作（sloop_seq_live_fx/throw/master/roll/erase/drum_tune/
+ *  drum_decay，见 sloop_seq.h）。参数越界（fx > 26、bits > 3、master > 127、track ≥ 4、lane ≥ 16、
+ *  超出协议值域）⇒ 不调引擎、state_apply 回 false、置 edit_rejected（页面据此标 N/A）；诊断冻结 ⇒
+ *  上游回 ESP_ERR_INVALID_STATE，同样回 false。没有「协议有、本地无」的命令级 N/A 了——仅有的
+ *  本地缺口是**读口**的 CPU（本地没有音频负载计量，sloop_ui_live_cpu() 恒 0），见 DI-110。
+ *  演奏（CMD_NOTE_ON/OFF、CMD_DRUM_HIT）两模式都可用：COMPANION 下执行端把它们翻成原始 MIDI
+ *  音符（不是 SysEx），LOCAL 行为不变。
  */
 typedef struct {
     edit_cmd_type_t type;
@@ -531,7 +552,7 @@ typedef struct {
     int16_t p[SLOOP_CORE_P_COUNT]; /* 选中轨参数投影（引擎真值，sync/参数命令回读） */
     int16_t g[SLOOP_CORE_G_COUNT]; /* 全局参数投影（上一次 sync 的 song.g[]） */
     uint8_t page;               /* 当前页（app_page_t） */
-    uint8_t focus_step;         /* 焦点列 = 步窗列（0..window_len-1）；TRANSPORT 页读，Sequencer 页的选中步同步 */
+    uint8_t focus_step;         /* 焦点列 = 步窗列（0..window_len-1）；Sequencer 页的选中步（TRANSPORT 页 5D-2 退役） */
     uint8_t focus_track;        /* 焦点轨（0..3） */
     uint8_t last_note;          /* 最近演奏音；0 = 还没弹过（note 0 不记忆） */
     uint8_t layer_held;         /* 层键位掩码（APP_LAYER_*，InputManager 写、UI 读） */
@@ -540,8 +561,8 @@ typedef struct {
     sloop_rec_snapshot_t rec;   /* 录音状态投影（sloop_seq_rec_read；一次性 take 结果
                                  * 在 sync/命令重取时被消费，见 sloop_seq.h） */
     sloop_song_snapshot_t song; /* arranger 只读投影（enabled/running/index/bar/ready/live/
-                                 * dirty/chain/srec + 16 项顺序）：SONG 页与 TRANSPORT 的
-                                 * 状态行都读这里，不直接碰上游全局（Task 8） */
+                                 * dirty/chain/srec + 16 项顺序）：SONG 页的状态行读这里，
+                                 * 不直接碰上游全局（Task 8） */
     uint8_t synth_status;       /* 最近一次合成编辑命令的结果（app_synth_status_t） */
     sloop_dsyn_snapshot_t dsyn; /* DSYN 投影（按 kit/lane 选择；dirty = DSU 记账） */
     sloop_fm6_patch_snapshot_t fm6p; /* FM6 live patch 投影（选中轨；engine_ok=0 即锁定） */
@@ -584,6 +605,13 @@ typedef struct {
     app_mode_t mode;
     state_local_session_t local;
     uint8_t edit_rejected, edit_rejected_type; /* type = edit_cmd_type_t */
+    /* 5D-2 Task 3：LOCAL 的 Live 读口投影（sloop_seq_live_read；init 与每拍 sync 各取一次）。
+     * COMPANION 下页面读设备快照（fm1_state 的 live 块），本块不被使用——它照旧是本地引擎的
+     * 值（本地引擎在联动期间冻结/静音，值不变）。字段编码与 edp_live_t 的对应项相同
+     * （punch = 解码后的效果号，−1 = 无、0..26 = 效果；线上是效果 + 1 且 0 = 无、throws = 1/2 位、
+     * master = 0/电平+1、recs = 轨位掩码、
+     * meter = 8 log2|peak|）。本地没有 CPU 计量 ⇒ 这里没有 cpu 字段（读口恒 0 = N/A）。 */
+    sloop_live_t live;
 } app_state_t;
 
 /* layer_held 的位义（ADR-006 层键）：InputManager 维护，UI 显示提示用。 */
@@ -593,11 +621,16 @@ typedef struct {
 #define APP_LAYER_GLO  0x08u /* Alt：1–4 静音 / 5–8 独奏 */
 
 typedef enum {
+    /* APP_PAGE_PLAY（= 0）是**空位常量**（5D-2 Task 6 退役 PLAY 页：启动页/ESC 落点改为
+     * SEQUENCER，信息与音符闪现框随页删除）：不注册任何页面、不进组表，console `UI play` /
+     * `UI 0` 回 `UI ERR page`；保留枚举值是为了让其后既有页 id 不移位。 */
     APP_PAGE_PLAY, APP_PAGE_TRACKS,
     /* APP_PAGE_STEP（= 2）是**空位常量**（5D-1b 退役旧 STEP 页：Sequencer 页取代）：不注册任何页面、
      * 不进组表，console `UI step` / `UI 2` 回 not_registered；保留枚举值是为了让其后既有页 id 不移位
      * （工程/脚本/日志里的页号照旧）。 */
     APP_PAGE_STEP,
+    /* APP_PAGE_TRANSPORT（= 3）是**空位常量**（5D-2 Task 6 退役 TRANSPORT 页：走带/pattern 工具并入
+     * Sequencer 与 Live 页）：不注册任何页面、不进组表，console `UI transport` / `UI 3` 回 `UI ERR page`。 */
     APP_PAGE_TRANSPORT,
     /* 参数页（sloop_ui 的策展布局表注册；id 与页签顺序一致）。
      * APP_PAGE_ANALOG 自 P4-F Task 5 起是 **SOUND** 页（通用引擎页，取代原 ANALOG 与
@@ -627,8 +660,11 @@ typedef enum {
     APP_PAGE_DEVICE,
     /* SEQUENCER 页（5D-1a）：Sloop Go 式鼓格 + 控制条，SEQ 组首张子签；id 追加在最后。 */
     APP_PAGE_SEQUENCER,
+    /* LIVE 演奏页（5D-2 Task 4）：工具条 + 混音卡 + 27 punch 垫，SEQ 组的第二张子签（5D-2 Task 6
+     * 起 SEQ = {SEQUENCER, LIVE}）；id 追加在最后。 */
+    APP_PAGE_LIVE,
 } app_page_t;
-_Static_assert(APP_PAGE_SEQUENCER + 1 == APP_STATE_PAGES,
+_Static_assert(APP_PAGE_LIVE + 1 == APP_STATE_PAGES,
                "app_page_t 与 APP_STATE_PAGES 不同步（加页须同时更新两者）");
 _Static_assert(APP_PAGE_SAMPLE - APP_PAGE_GLOBAL + 1 == 5u,
                "既有参数页 id 段（GLOBAL..SAMPLE）连续；MOD/SCALE/VOICE 追加在段外末尾");
@@ -645,11 +681,13 @@ static inline bool state_step_is_on(uint8_t n, uint8_t time)
 void state_init(void);
 /* 执行一条编辑命令：引擎调用 + AppState 投影同步更新。写路径有两条——input 任务
  * 的编辑写（本函数）与 UI 任务的局部态写（state_set_*），都由内部互斥串行化。
- * 返回 true = 已应用（LOCAL：本地引擎；COMPANION：被执行端接管）；false = 联动模式下
- * 没有执行端映射、被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下恒 true
- * （与旧行为一致：越界参数由各命令自行忽略）。cmd == NULL 回 false、不改任何状态。 */
+ * 返回 true = 已应用（LOCAL：本地引擎；COMPANION：被执行端接管）；false = 没有映射、
+ * 被拒绝（本地引擎也未写，app_state_t.edit_rejected=1）。LOCAL 下几乎恒 true：越界参数
+ * 由各命令自行忽略；5D-2 的 Live 页命令（CMD_LIVE_FX … CMD_DRUM_DECAY）在 LOCAL 下受理并写
+ * 本地引擎，参数越界与诊断冻结才回 false。cmd == NULL 回 false、不改任何状态。 */
 bool state_apply(const edit_cmd_t *cmd);
-/* 以本地引擎快照为底的读-改-写入口（5D-1a；现存调用方 = TRANSPORT 页的步编辑，旧 STEP 页与其键盘 5D-1b 已退役）：
+/* 以本地引擎快照为底的读-改-写入口（5D-1a；原调用方 = TRANSPORT 页的步编辑——该页 5D-2 Task 6 退役后
+ * 暂无产品调用方，接口与 host 用例保留；旧 STEP 页与其键盘 5D-1b 已退役）：
  * 这些页先读 state_get_copy 的本地步再改再写，联动下读到的是冻结的本地步——拿去下发就会用本地数据覆盖设备。
  * 所以联动模式下恒拒绝（与执行端无映射同一出口：edit_rejected 置位、本地不写、回 false）；音序命令另把
  * seq_status 写成 BLOCKED（被接管的命令才有「结果」：上一次编辑的 OK 不能留给这次回显），其余命令不动它；
@@ -704,6 +742,13 @@ uint8_t state_read_layer_held(void);
 int16_t state_read_p(uint8_t id);
 int16_t state_read_g(uint8_t id);
 void state_read_sound(sloop_sound_snapshot_t *out);
+/* 5D-2 Task 3：Live 读口投影的窄读（LOCAL；COMPANION 的页面读设备快照，不用这里）。取值与
+ * state_get_copy 的 live 块同源——投影在每拍 sync 里取好，本函数只拷一行；out == NULL 无操作。 */
+void state_read_live(sloop_live_t *out);
+/* 录音/fill 投影的窄读（5D-2 Task 4）：fill_held / fill_arm 是 Live 页 PERF 列的显示位。读的是
+ * state_sync_from_engine 每拍拍好的那份——**不**另外调 sloop_seq_rec_read（那会消费一次性
+ * ft_bars / rec_go）。out == NULL 无操作。 */
+void state_read_rec(sloop_rec_snapshot_t *out);
 uint8_t state_sound_status(void);
 /* 最近一次音序命令的结果（app_seq_status_t）；5D-1a Task 3：Sequencer 页鼓格编辑在 LVGL 回调与
  * 输入任务里都要回读它，不为此放整份副本。 */

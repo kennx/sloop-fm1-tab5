@@ -62,6 +62,52 @@ uint8_t sloop_ui_selected_engine(void);
 uint8_t sloop_ui_track_level(uint8_t track);
 /* 选中轨的 sound 块（引擎 / 预置 / kit 下标与名字；COMPANION 下标取快照、名字取本地静态表）。 */
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
+
+/* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
+ * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影
+ * （state_read_live ← sloop_seq_live_read 每拍一次）。页面不为这些字段写模式判断。
+ * 唯一的 LOCAL 缺口是 **cpu**：本地没有音频负载计量（上游 audio.c 的 song.cpu_q8 不在 sloop_core
+ * 的 TU 里），恒回 0，页面按 N/A 显示（DI-110）。其余字段 LOCAL 与 COMPANION 同编码：
+ *  - cpu：设备 CPU %（0..127，上游 clamp 后的值；> 85 才变错误色由页面判）。LOCAL 恒 0。
+ *  - master：0 = 交还 MASTER 旋钮，否则页面电平 + 1（协议 op 11 的编码）。
+ *  - throws：EDP_LIVE_THR_* 位（1 reverb / 2 echo）。
+ *  - recs：REC 轨位掩码（bit per track）。
+ *  - punch：punch-in 页接口编码——0 = 无、1..27 = 效果 + 1（见下方 sloop_ui_live_punch_code；
+ *    解码后的快照/投影字段是 −1 = 无、0..26 = 效果号，线上是效果 + 1 且 0 = 无）。
+ *  - meter：该轨电平（8 log2|peak|：48 = −54 dB、128 = +6 dB、0 = 静音）；track 越界回 0。
+ *    LOCAL 下是「上一次读以来的峰值」（每拍 sync 消费一次），与设备快照同义。 */
+uint8_t sloop_ui_live_cpu(void);
+uint8_t sloop_ui_live_master(void);
+uint8_t sloop_ui_live_throws(void);
+/* recs / punch / meter：本板固件当前没有消费者（规格要求的读口 / seam；console 与注入脚本直接读
+ * `ENG LIVE` / `SYNC LIVE` 的原始字段）。API 保留供后续页面与 host 用例使用。 */
+uint8_t sloop_ui_live_recs(void);
+/* punch 的三层编码：线上（协议）= 效果 + 1、0 = 无；解码后的快照字段（edp_live_t /
+ * sloop_live_t，console 的 ENG LIVE / SYNC LIVE 直接打印）= −1 = 无、0..26 = 效果号；
+ * 本读口（页接口）统一成 0 = 无、1..27 = 效果 + 1（页面只判 0 / 非 0 就能画出「哪个垫在生效」；
+ * host 由 knob-test 的 case_live_punch_code 钉住）。 */
+static inline uint8_t sloop_ui_live_punch_code(int8_t punch)
+{
+    return punch < 0 ? 0u : (uint8_t)(punch + 1);
+}
+uint8_t sloop_ui_live_punch(void);
+uint8_t sloop_ui_live_meter(uint8_t track);
+/* 任意轨的单个轨道参数（5D-2 Task 4：Live 页「按住推满」的读存）。LOCAL = 本地引擎真值（状态层只投影
+ * 选中轨，读别的轨要走引擎：一次引擎锁 + 该轨整份参数副本）；COMPANION = 设备快照该轨的 TRACK_DUMP 参数。
+ * 越界（track ≥ 4、id ≥ P_COUNT）回 0。 */
+int16_t sloop_ui_track_param(uint8_t track, uint8_t id);
+/* FILL 表演态（Live 页混音卡的 PERF 列）：bit0 = FILL 保持中（fill_held）、bit1 = NEXT BAR 待命（fill_arm）。
+ * LOCAL = 状态层 rec 投影（sloop_seq_rec_read；窄读，不拷整份状态）；COMPANION = 设备 LIVE 的
+ * EDP_LIVE_F_FILL_NOW / FILL_NEXT 位。快照不可用 ⇒ 0。 */
+#define SLOOP_UI_LIVE_FILL_NOW  0x01u
+#define SLOOP_UI_LIVE_FILL_NEXT 0x02u
+uint8_t sloop_ui_live_fill(void);
+/* LOCAL 没有音频负载计量（DI-110）⇒ false：页面把 CPU 显示成 N/A 且不可点，不显示假的 0%。 */
+bool sloop_ui_live_cpu_available(void);
+/* UNDO / REDO 可用态（5D-2 Task 5）：COMPANION = 设备 LIVE 的 flags2（EDP_LIVE_F2_UNDO / REDO 位；
+ * 快照不可用或模式为 LOCAL 时两项都是 1——本地引擎没有可用性读口，按钮恒可用）。只用于按钮的禁用底色；
+ * 动作仍照常下发，拒绝 / NOT_FOUND 由结果码回显。out 允许 NULL。 */
+void sloop_ui_live_undo_avail(uint8_t *undo, uint8_t *redo);
 /* 轨道参数描述符（文件头）。out 为 NULL 时只判有无。 */
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out);
 

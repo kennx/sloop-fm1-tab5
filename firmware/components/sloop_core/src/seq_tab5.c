@@ -1034,3 +1034,188 @@ esp_err_t sloop_core_tools(uint32_t action)
     engine_unlock();
     return ret;
 }
+
+/* ------------------------------------------- 5D-2 Task 3: Live 页的本地能力 ---
+ * 上游 editor_live.c 的 LIVE op 3 / 10 / 11 / 12 / 6 / 7 在**本地引擎**上的对应动作。
+ * editor_live.c 本身不在本 TU（它是 editor.c 的 UI 段），但它的每个动作都落在同一 TU 的
+ * 上游字段/函数上：punch（punch.c，经 fx.c 包含）、thr_ed/thr_req 与 ed_master（core.h）、
+ * drum_tune/drum_dec（drums.c）、roll_start/roll_end/erase_now（seq.c）。这里逐条镜像
+ * editor_live.c 的 case 体（行号见各函数），改上游那一段时同步这里。 */
+
+esp_err_t sloop_seq_live_fx(uint32_t fx, bool on)
+{
+    if (fx >= PUNCH_NFX) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* editor_live.c:45-50：同一个 midi_fx 入口（不是另写一份 punch.req 赋值）——
+     * 一次一个 punch、物理键（keybit）优先于请求的语义都留在上游那一个函数里。 */
+    fm1_irq_off();
+    midi_fx(53u + punch_key_of_fx(fx), on ? 1 : 0);
+    fm1_irq_on();
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_seq_live_throw(uint8_t bits)
+{
+    if (bits > (SLOOP_LIVE_THR_REVERB | SLOOP_LIVE_THR_ECHO)) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    thr_ed = (uint8_t)(bits & 3u);              /* editor_live.c:133（fx.c:1186 取 thr_req | thr_ed） */
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_seq_master(uint8_t value)
+{
+    if (value > 127u) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    ed_master_k = 0xFFFFu;                      /* editor_live.c:136-137 的编码（0 = 旋钮，否则电平 + 1） */
+    ed_master = (uint8_t)(value >= 127u ? 0u : value + 1u);
+    if (ed_master) {
+        /* 上游由 main.c:275-283 的 ADC 旋钮回路把 ed_master 换成 song.master_q12；那段不在本 TU
+         * （Tab5 没有 MASTER 旋钮），这里代做同一条曲线：(k10*k10)>>8，k10 = v*1023/126。
+         * 127（交还旋钮）不动增益：本地没有旋钮可交还，保持当前电平。 */
+        uint32_t k10 = (uint32_t)(ed_master - 1u) * 1023u / 126u;
+        song.master_q12 = (k10 * k10) >> 8;
+    }
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_seq_live_roll(uint32_t track, uint32_t note, uint32_t level, bool down)
+{
+    if (track >= NTRK || level > 3u) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    {
+        track_t *t = &trk[track];
+        uint32_t nt = is_drum(t) ? note & 15u : note & 127u, i;
+        fm1_irq_off();
+        for (i = 0; i < NROLL; i++)
+            if (roll[i].on && roll[i].key == (0x80u | nt) && roll[i].trk == track)
+                roll_end(i);
+        if (down)
+            roll_start(0x80u | nt, t, nt, level);
+        fm1_irq_on();
+    }
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_seq_live_erase(uint32_t track, uint32_t note, bool down)
+{
+    if (track >= NTRK) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    {
+        track_t *t = &trk[track];
+        uint32_t nt = is_drum(t) ? note & 15u : note & 127u;
+        fm1_irq_off();
+        if (down) {
+            if (!erasing(t) || er_trk != track)
+                undo_erase_sess = (undo_sess += 4u) | 2u;
+            if (er_trk != track) {
+                er_lanes = 0;
+                er_notes[0] = er_notes[1] = er_notes[2] = er_notes[3] = 0;
+                er_trk = (uint8_t)track;
+            }
+            if (is_drum(t))
+                er_lanes |= (uint16_t)(1u << nt);
+            else
+                er_notes[nt >> 5] |= 1u << (nt & 31u);
+            erase_now(t);
+        } else if (er_trk == track) {
+            if (is_drum(t))
+                er_lanes &= (uint16_t)~(1u << nt);
+            else
+                er_notes[nt >> 5] &= ~(1u << (nt & 31u));
+        }
+        fm1_irq_on();
+    }
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_seq_drum_tune(uint32_t lane, uint16_t tune_plus8)
+{
+    if (lane >= DRUM_LANES || tune_plus8 > 15u) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    drum_tune[lane] = (int8_t)clamp((int32_t)tune_plus8 - 8, DRUM_TUNE_MIN, DRUM_TUNE_MAX);
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_seq_drum_decay(uint32_t lane, uint16_t decay_plus4)
+{
+    if (lane >= DRUM_LANES || decay_plus4 > 7u) return ESP_ERR_INVALID_ARG;
+    if (s_frozen) return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    drum_dec[lane] = (int8_t)clamp((int32_t)decay_plus4 - 4, DRUM_DEC_MIN, DRUM_DEC_MAX);
+    engine_unlock();
+    return ESP_OK;
+}
+
+void sloop_seq_live_read(sloop_live_t *out)
+{
+    uint32_t i;
+    if (out == NULL) return;
+    memset(out, 0, sizeof *out);
+    out->punch = -1;
+    if (s_frozen) return;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return;
+    }
+    out->punch = punch.req;
+    out->throws = (uint8_t)(thr_req | thr_ed);
+    out->master = ed_master;
+    out->recs = (uint8_t)(song.rec & 15u);
+    for (i = 0; i < NTRK; i++) {
+        /* editor_live.c:169-180 的同一算式（TRACKS 电平表：48 = −54 dB .. 128 = +6 dB）。 */
+        int32_t pk = i == TRK_DRUM ? drums.peak : trk[i].peak, lg = 0;
+        uint32_t s = 0;
+        if (pk >= 64) {
+            while ((pk >> lg) > 1)
+                lg++;
+            s = (uint32_t)(lg * 8 + (((pk << 3) >> lg) & 7));
+        }
+        out->meter[i] = (uint8_t)(s > 127u ? 127u : s);
+        if (i == TRK_DRUM)
+            drums.peak = 0;                 /* 读即消费（上游 ui_vis.c:224-228 的取法） */
+        else
+            trk[i].peak = 0;
+    }
+    engine_unlock();
+}

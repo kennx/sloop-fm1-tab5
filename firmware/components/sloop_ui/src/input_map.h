@@ -144,7 +144,7 @@ typedef enum {
     ACT_MUTE,        /* GLO 层 1–4：param=轨号 */
     ACT_SOLO,        /* GLO 层 5–8：param=轨号 */
     ACT_ERASE,       /* EDIT 层 a–g：param=音级（0..11） */
-    /* EDIT 层步工具（P4-F Task 6）：param 未用；动作在 page_seq.c 的 sloop_ui_step_tool */
+    /* EDIT 层步工具（P4-F Task 6）：param 未用；动作在 page_seq_tools.c 的 sloop_ui_step_tool */
     ACT_STEP_LOCK,
     ACT_STEP_UNLOCK,
     ACT_STEP_FILL,

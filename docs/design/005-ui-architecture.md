@@ -187,20 +187,19 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 
 #### 1. 组与子页
 
-顶层 **9 组**（5B-1 Task 7 起 13 个注册页；组表的一处定义在纯数据头 `ui_nav.h` 的
+顶层 **8 组**（5D-2 Task 6 起 13 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
 `UI_GROUP_LIST`，ui.c 生成 `k_groups[]`，`scripts/knob-test.sh` 校验顺序/成员/每页可达）：
 
 | 组 | 子页 | Σ est（B） |
 |---|---|---|
-| PLAY | PLAY | 3,072 |
-| TRACKS | TRACKS | 7,168 |
+| MIXER | MIXER（页 id 沿用 TRACKS） | 10,240 |
 | EDIT | SOUND（5B-1 起卡片仪表盘，单页） | 8,704 |
 | MIX | TOOLS（5B-1 起单页） | 3,584 |
 | SYNTH | SAMPLE / DSYN / FM6P | 20,480 |
-| SEQ | STEP / TRANSPORT | 32,256 |
+| SEQ | SEQUENCER / LIVE（5D-2 Task 6 起） | 2,560 |
 | SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 12,288 |
 | FILE | PROJECTS / PRESETS | 20,992 |
-| SYS | SYSTEM（P4-E Task 6：独立组单页） | 10,240 |
+| SYS | SYSTEM / DEVICE（5B-3 起两页） | 13,312 |
 
 > **组表重组记录（P4-F 三次，2026-11-24/25；5B-1 一次）**：此前是 8 组（PLAY/TRACKS/EDIT/SYNTH/SEQ/SONG/FILE/
 > SYS，EDIT = GLOBAL/FX/ANALOG/FM6）。① **Task 4（裁决 R1）**：参数页 chip 框架给 EDIT 加
@@ -218,7 +217,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
   `APP_PAGE_SONG`，P4-D Task 8 追加 `APP_PAGE_DSYN, APP_PAGE_FM6P`，P4-E Task 6 追加
   `APP_PAGE_SYSTEM`，P4-F Task 4 在**末尾**追加 `APP_PAGE_MOD=15/SCALE=16/VOICE=17`、Task 6
   追加 `APP_PAGE_TOOLS=18`（`APP_PAGE_FM6`=7 自 Task 5 起是不注册的空位常量，既有 id 全部不变）；
-  `APP_STATE_PAGES` 9→11→12→14→15→**19**（P4-F：18 个注册页 + 空位 id 7；5B-1 起同是 19 = 13 个注册页 + 空位 7 + 退役的 GLOBAL/FX/MOD/SCALE/VOICE）。SONG/SYNTH/SYSTEM 的 id 排在最后（既有页 id 不变），页签顺序由组表决定
+  `APP_STATE_PAGES` 9→11→12→14→15→**19**（P4-F：18 个注册页 + 空位 id 7；5B-1 起同是 19 = 13 个注册页 + 空位 7 + 退役的 GLOBAL/FX/MOD/SCALE/VOICE）；5B-3/5D-1a/5D-2 追加 DEVICE/SEQUENCER/LIVE 后为 **22**（13 个注册页 + 空位 2/7 + 退役 0/3/4/5/15/16/17）。SONG/SYNTH/SYSTEM 的 id 排在最后（既有页 id 不变），页签顺序由组表决定
   （SYNTH 在 EDIT 与 SEQ 之间）。console `UI` 页名表、`UI MEM` 的组字段、注册表顺序同源。
 - 页签 = 组签（上行）+ 组内子签（下行）；注册顺序 = 组顺序，组内顺序 = 子页顺序。
 
@@ -247,7 +246,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
   `built=0`。顺序不可交换：先销毁会在切页时出现**空白帧**，且跨组切换期间输入路径必须
   始终有可派发的活页；代价是切换瞬间的峰值 = 源组已建 Σ + 目标页 est（由 §5 的峰值
   不变量覆盖，源组页面在切换后才释放，峰值是瞬态）。
-- 组内首次访问兄弟页时构建它；同组后续切换只改显隐（零重建）。PLAY 单页仍在启动时构建。
+- 组内首次访问兄弟页时构建它；同组后续切换只改显隐（零重建）。SEQUENCER（启动页）仍在启动时构建。
 - 销毁在 LVGL 锁内执行，先作废待执行的异步切页；同拍输入（`KEY tab` + `KEY PANIC` 等）
   不得访问已销毁对象（`nav.sh` 四用例按新语义覆盖）。
 - 构建延迟预算 ≤100ms 适用于**跨组切换**（目标组首建）与**组内首次构建兄弟页**；同组
@@ -259,17 +258,16 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 `TAB` = 按组顺序的扁平轮转，组内最后一页的下一张 = 下一组第一页：
 
 ```
-PLAY → TRACKS → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG
-     → PROJECTS → PRESETS → SYSTEM → PLAY
+MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → SEQ → LIVE → SONG
+      → PROJECTS → PRESETS → SYSTEM → DEVICE → MIXER
 ```
-（5B-1 Task 7 起 13 页 / 9 组；SOUND 的页 id 沿用 6、不按 id 数值排序，SYSTEM 属最后的 SYS
-单页组。P4-F Task 6 的 18 页序列 `PLAY → TRACKS → SOUND → MOD → SCALE → VOICE → GLOBAL →
-FX → TOOLS → …` 与 P4-E 的 15 页序列已随族页退役作废。）
+（5D-2 Task 6 起 13 页 / 8 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
+组。P4-F Task 6 的 18 页序列、P4-E 的 15 页序列与 5D-1b 的 PLAY/TRANSPORT 序列都已随页面退役作废。）
 
 - 保留现有「tab 轮转」心智与 `nav.sh` 用例形态，只更新期望序列；未注册的页（实施中途）
-  轮转到最后一个已注册页即回 PLAY。
+  轮转到最后一个已注册页即回 MIXER（首个组页；启动页 SEQUENCER 只在开机/ESC 落地）。
 - 点顶层页签进入该组并**记住组内上次子页**；点子页签直接切换。
-- `ESC` = 回 PLAY（组与子页同时复位）；弹奏/走带键语义不变。FILE 页的槽选择与 LOAD 见
+- `ESC` = 回 SEQUENCER（启动页，5D-2 Task 6 起；组与子页同时复位）；弹奏/走带键语义不变。FILE 页的槽选择与 LOAD 见
   P4-B spec §4.5（`←/→` 选槽、`ENTER` = LOAD；SAVE/ERASE 仅触摸按钮 + console）。
 
 #### 5. 容量不变量（取代「九页平铺」口径）
@@ -765,7 +763,7 @@ TAP 与键盘走同一投影。
 - 未覆盖：CONT 的**演奏时序**（是否真的持续发声）属 host `seq` 门禁与听感项，本页只
   呈现标记；鼓 lane 的 vel（lvl/rat 编辑）留给 TRANSPORT 聚焦步工具（Task 10）。
 
-## TRANSPORT 录音、fill 与 pattern 工具区（P4-C Task 10，2026-11-22）
+## TRANSPORT 录音、fill 与 pattern 工具区（P4-C Task 10，2026-11-22；**页面 5D-2 Task 6 已退役**，以下为历史设计——走带在 LIVE 工具条、pattern 工具在 Sequencer 第二行、REC 配置在 TOOLS）
 
 走带三件套（PLAY/STOP/BPM±）保持；**4 个走带按钮也收敛为单对象可点击 label**，新增区全部是**单对象可点击 label**
 （18 个 chip：3 录音/fill + 6 聚焦步字段 + 9 pattern 工具），不引入

@@ -844,17 +844,17 @@
 | **参考** | `firmware/components/sloop_state/src/cmd.c`（`cmd_drum_step`）；`firmware/components/sloop_ui/src/page_seq.c`（`seq_dstep_write` 注释）；`firmware/components/sloop_core/src/seq_tab5.c:302`（`sloop_seq_write_dstep`）；`docs/design/010-sequencer-arranger.md` §8/§9 |
 | **登记** | 2026-12-04（5D-1a Task 3） |
 
-## DI-91: 联动下 REC（LIVE op 4）停止态不 arm；section STORE 已用槽要按两次；链与 section 的真机核对待操作员
+## DI-91: section STORE 已用槽要按两次；链与 section 的真机核对待操作员
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 5 把 `CMD_REC_TOGGLE` / `CMD_CHAIN_*` / `CMD_SECTION_STORE` 映射到协议 v12 的 LIVE（ADR-014 附录 A.9），真机（2026-12-05，SLOOP 2.8.5 / proto 12）核对留下三处尾巴：① 停止态发 op 4 回执 OK、无超时，但 LIVE 状态的 `flags2` bit0（`rec_wait`）不翻转（`ui_studio.c rec_toggle` 停止态应 `rec_wait = 1`；疑点是 `ft_owns_press()` 在本机返回真或状态在 5 ms 内被别的路径清掉，未定位）；② STORE 到已用过的 section 设备只武装（`ui_layers.c layer_key` LY_SONG：`AGAIN: B`，3 s 内再按一次才 `section_store`），一个命令 = 面板按一次，武装态不在 LIVE 状态里；③ section LOAD / STORE 与 chain（op 9）的**线上字节**没有在真机上走过：无人值守脚本不做 LOAD / STORE（控制器裁决：装载会改写四轨工作图案与 undo 栈，且没有保真的还原路径——合成步整步写把 lvl / rat 写 0），停链 `[9, 0]` 又只在设备有链时发（本机 `chain=0/0`）。**已撤销的一条**：原 ②「chain 起了停不掉」的前提错了——上游 `editor_live.c` case 9 就是 `if (a[1] == 0u) { chain_n = 0; }`，不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；按控制器裁决 `CHAIN_CANCEL` 与 `CHAIN_COMMIT` n = 0 在设备有链时发一条 `[9, 0]`（`fm1_sync_xlate`，host `case_xlate_chain_stop`），没有链时静默受理。 |
-| **影响面** | COMPANION：TRANSPORT 页 REC 键停止态无可见效果（走带中照常立即开录）；往已用槽 STORE 第一次只武装；停链的线上路径未在真机上验证（字节与语义有 host 用例与上游源码为据）。LOCAL 不受影响。 |
-| **为何可延迟** | 都不丢数据、不破坏状态：REC 走带中可用，STORE 再按一次即存（3 s 窗口），停链只在设备已有链时才发。 |
-| **解决方向** | ① 操作员在 FM-1 面板按一次 REC 对照（面板是否 arm），再读 `ft_on` / `ft_closed` 与 `rec_wait` 的清除点（`seq.c` 2591 / 3305、`ui_studio.c` 138），定位后决定是映射缺前置（如先 PLAY）还是上游行为；② ADR-014 A.9 已记为已知差异，若要「一次即存」只能在执行端对已用槽连发两次（3 s 内），需先确认这是想要的产品行为；③ 操作员在场时点 SONG 页卡片做 LOAD / STORE 与 chain 的真机确认，或给脚本写一个带 lvl / rat / micro / fill / 锁的四轨还原器。 |
-| **触发条件** | 5D-2 做 Song 页 / 录音切片时（①）；首次有用户反馈「STORE 没存上」（②）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（③）。 |
+| **背景** | 5D-1b Task 5 把 `CMD_REC_TOGGLE` / `CMD_CHAIN_*` / `CMD_SECTION_STORE` 映射到协议 v12 的 LIVE（ADR-014 附录 A.9），真机（2026-12-05，SLOOP 2.8.5 / proto 12）核对留下三处尾巴：① **已解决（5D-2 Task 2 评审修复）**：停止态发 op 4 回执 OK 但 `flags2` bit0（`rec_wait`）不翻转——根因是 `[4]` 只有 1 字节，设备 `editor_live.c` 的 `if (na >= 2u)` 把整条请求跳过；改为 `[4, 0]`（哑参数，上游 `Requests.live` 同此）后 2026-12-06 真机 `flags2` 0x02→0x03、首音起录（`recs=0x8`），`fm1_sync_test` 的 REC 断言同步更新；② STORE 到已用过的 section 设备只武装（`ui_layers.c layer_key` LY_SONG：`AGAIN: B`，3 s 内再按一次才 `section_store`），一个命令 = 面板按一次，武装态不在 LIVE 状态里；③ section LOAD / STORE 与 chain（op 9）的**线上字节**没有在真机上走过：无人值守脚本不做 LOAD / STORE（控制器裁决：装载会改写四轨工作图案与 undo 栈，且没有保真的还原路径——合成步整步写把 lvl / rat 写 0），停链 `[9, 0]` 又只在设备有链时发（本机 `chain=0/0`）。**已撤销的一条**：原 ②「chain 起了停不掉」的前提错了——上游 `editor_live.c` case 9 就是 `if (a[1] == 0u) { chain_n = 0; }`，不动 `live_req`，排队的 section 保留，正是本地「清 chain、保留已排队 section」的语义；按控制器裁决 `CHAIN_CANCEL` 与 `CHAIN_COMMIT` n = 0 在设备有链时发一条 `[9, 0]`（`fm1_sync_xlate`，host `case_xlate_chain_stop`），没有链时静默受理。 |
+| **影响面** | COMPANION：往已用槽 STORE 第一次只武装；停链的线上路径未在真机上验证（字节与语义有 host 用例与上游源码为据）。LOCAL 不受影响。 |
+| **为何可延迟** | 都不丢数据、不破坏状态：STORE 再按一次即存（3 s 窗口），停链只在设备已有链时才发。 |
+| **解决方向** | ② ADR-014 A.9 已记为已知差异，若要「一次即存」只能在执行端对已用槽连发两次（3 s 内），需先确认这是想要的产品行为；③ 操作员在场时点 SONG 页卡片做 LOAD / STORE 与 chain 的真机确认，或给脚本写一个带 lvl / rat / micro / fill / 锁的四轨还原器。 |
+| **触发条件** | 首次有用户反馈「STORE 没存上」（②）；阶段收口全矩阵要求 sync 场景无 SKIP 之前（③）。 |
 | **参考** | `third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 4 / 9）、`ui_studio.c`（`rec_toggle`）、`ui_layers.c`（`layer_key` LY_SONG）；`firmware/components/fm1_sync/src/fm1_sync.c`；`scripts/inject/inject.py`（`sync_live_mapping`）；ADR-014 附录 A.9 |
-| **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销） |
+| **登记** | 2026-12-05（5D-1b Task 5）；2026-12-05 Task 5 评审改写（原 ② 撤销）；2026-12-06 5D-2 Task 2 评审修复（① 解决，REC op 4 补哑参数） |
 
 ## DI-103: 卷帘拖动没有边缘自动滚动
 
@@ -880,18 +880,6 @@
 | **参考** | `docs/superpowers/plans/2026-12-05-5d1b-piano-roll-step-dialog.md` Task 6；`page_seq_roll.c` 的工具态。 |
 | **登记** | 2026-12-06（5D-1b 全分支评审修复波，补计划要求的条目） |
 
-## DI-105: `page_seq.c` 仍同时承载鼓格、对话框、键盘与页面节拍
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 卷帘已拆到 `page_seq_roll.c`，但 `page_seq.c` 仍约 2.7k 行，继续承载鼓格手势、两类对话框、EDIT 层工具与 update 脏检查。评审裁决本轮不拆分，避免修复波混入重构。 |
-| **影响面** | 后续 Sequencer 改动的审查与冲突面；无运行时功能或性能影响。 |
-| **为何可延迟** | 当前构建与 host / 设备门禁可覆盖；纯拆分不改变行为，可在独立重构窗口完成。 |
-| **解决方向** | 按既有边界拆出对话框与 EDIT 层步工具，保留共享布局 / 提示邮箱的唯一所有者；逐次小拆并跑 `knob` / `seq-notes` / `seq` / `step_edit`。 |
-| **触发条件** | **5D-2 开工前**必须评估并完成必要拆分；不得把新功能继续堆进本文件来绕过本条。 |
-| **参考** | `firmware/components/sloop_ui/src/page_seq.c`、`page_seq_roll.c`；5D-1b 全分支评审修复波裁决。 |
-| **登记** | 2026-12-06 |
-
 ## DI-106: 注入拆分原语（UI DOWN/MOVE/UP）的按住态在控制台断开时不清除
 
 | 项 | 内容 |
@@ -903,3 +891,39 @@
 | **触发条件** | 出现「上一会话 DOWN 后断开、下一会话手势错乱」的报告。 |
 | **参考** | `firmware/components/sloop_ui/src/ui.c`（`sloop_ui_test_*`、`inj_open`）；5D-1b 修复波封顶裁决（残余项，评审 NOT ADDRESSED，主控裁决收口）。 |
 | **登记** | 2026-12-06 |
+
+## DI-107: 演奏音符的通道 / DR MAP 取上游默认，不读设备配置
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 联动演奏走原始 MIDI：通道固定为合成 1/2/3、鼓 10，鼓 lane → GM canonical 音高（`36,35,38,39,42,46,44,37,40,43,48,49,51,70,63,56`）。FM-1 的 GLO > MIDI（CH1/2/3、CH OTH、DR MAP，0 = OFF）是可配置的，但 INFO / TRACK_DUMP / LIVE 都不带这些值——读它要新增协议（当前 v12 没有）。 |
+| **影响面** | 只在用户改过 FM-1 的 MIDI 通道 / 鼓映射时：音符会落到别的通道或鼓映射按 GM 而不是设备的 DR MAP 发声（与 Sloop Go 的行为一致——它也不读）。默认设备完全正确。 |
+| **为何可延迟** | 上游默认就是本任务用的值；协议没有读口，猜测（例如从 DUMP 推）会造出错误的源。5D-2 的 Live 页不依赖设备配置可见。 |
+| **解决方向** | 上游协议加一条读 MIDI 配置的请求后，在 `fm1_state` 快照里存 CH1/2/3、CH OTH、DR MAP，`fm1_sync` 的 `track_channel()` 与 `k_gm_note[]` 改为按快照查表（默认值不变）；同时给 Live 页一个只读提示。 |
+| **触发条件** | 用户报告「FM-1 上改了 MIDI 通道后 Tab5 演奏不响 / 落到错误的鼓」；或上游协议出现配置读口。 |
+| **参考** | `firmware/components/fm1_sync/src/fm1_sync.c`（`FM1_SYNC_CHANNEL_DRUM`、`k_gm_note`）；`third_party/sloop-fm1/web/EDITOR_PROTOCOL.md`「v12: LIVE」（notes / DR MAP）；`third_party/sloop-fm1/firmware/src/drums.c`（canonical lane 表）；5D-2 裁决（规格 §3.1 / §4）。 |
+| **登记** | 2026-12-06 |
+
+## DI-108: 队满丢新 / 断链清空会丢 note-off（含 KEY PANIC 走的同一可丢队列）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 演奏音符与编辑共用 `fm1_ctrl` 的 FIFO（`SYNC_REQ_NOTE`）。队满时丢**新**项（`note_dropped++`），链路断开时整队清空（`dropped_on_disconnect`）；两者都可能丢掉一条 note-off。`KEY PANIC` 会逐条补发 note-off（与模式切换前的释放同走 `state_apply`），但它们与编辑共用同一条可丢队列——队满 / 断链时同样会丢。FM-1 对丢掉的 note-off 没有任何清音机制（协议没有 all-notes-off / sustain 命令）。 |
+| **影响面** | 只在队列打满（16,384 条，正常演奏到不了）或拔线/链路重置时：FM-1 上可能留一个挂音，直到它的自然释放/下一个预置或 STOP。断线时设备本来就掉了，重插后 FM-1 的报告是全新会话。 |
+| **为何可延迟** | 队满需要极端注入才能触发（host 用例覆盖计数）；断线时挂音随设备断连无意义。补发 all-notes-off 需要新协议或逐通道 128 条 note-off 洪泛，代价远大于收益。 |
+| **解决方向** | 若上游出现 CONTROL/panic 命令，在 `fm1_ctrl_disconnect()` 与 `KEY PANIC` 的 COMPANION 路径上补一条设备侧清音；队列侧可给 NOTE 保留一个小配额（丢编辑而不丢音符）——两条都待协议/产品裁量。 |
+| **触发条件** | 用户报告「拔线/狂按后 FM-1 有挂音」；或上游协议加清音命令。 |
+| **参考** | `firmware/components/fm1_ctrl/src/fm1_ctrl.c`（队满丢新、`note_dropped`）、`src/fm1_ctrl_task.c`（NOTE 分支）、`firmware/components/sloop_ui/src/input.c`（`KEY PANIC` 逐条 note-off 经同一可丢队列）；5D-2 Task 2 评审（Important 1 的副作用登记）。 |
+| **登记** | 2026-12-06 |
+
+## DI-110: LOCAL 下 Live 页的 CPU 读口没有本地计量
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5D-2 Task 3 把 Live 读口（punch / THROW / master / REC 掩码 / 电平表）接到本地引擎，七条 Live 命令（`CMD_LIVE_FX/THROW/MASTER/LIVE_ROLL/LIVE_ERASE/DRUM_TUNE/DECAY`）在 LOCAL 下全部有真动作。唯一剩下的缺口是 **CPU**：上游的 `song.cpu_q8` 由 `audio.c` 的音频 ISR 写（本板音频走 `sloop_hal_tab5` 的 I2S 任务，`audio.c` 不在 `sloop_core` 的 TU 里），本地没有等价的负载计量。`sloop_ui_live_cpu()` 在 LOCAL 下恒回 0。 |
+| **影响面** | LOCAL 模式的 Live 页工具条 CPU 读数恒显示 0（页面按 N/A 画）。不影响任何编辑、演奏或 COMPANION 模式（那里读设备 LIVE 回复的 CPU）。 |
+| **为何可延迟** | 需要一条新的音频负载埋点（在 `sloop_hal_tab5` 的渲染任务里按块计时，向上暴露一个窄读口），与 Live 页的交互无关；0 也不会被误当成「设备说 0」（页面按模式标 N/A）。 |
+| **解决方向** | 在 `sloop_hal_tab5` 的音频任务里按块取 `esp_timer` 差值，做与上游同口径的 IIR 平滑（`(old*15+new)/16`），经 `sloop_core` 暴露 `sloop_core_cpu_q8()`（或直接放进 `sloop_live_t`，与 `sloop_seq_live_read` 同口），`view.c` 的 LOCAL 分支改读它。 |
+| **触发条件** | 用户要求 LOCAL 下也看到 CPU；或 5E 的 Recorder/UAC1 需要同一份负载数据。 |
+| **参考** | `third_party/sloop-fm1/firmware/src/audio.c:87`（`song.cpu_q8` 的算式）、`editor_live.c:167`（上报口径 `clamp(cpu_q8*100>>8, 0, 127)`）；`firmware/components/sloop_ui/src/view.{h,c}`（`sloop_ui_live_cpu`）；5D-2 Task 3。 |
+| **登记** | 2026-12-06（由 DI-109 拆分：DI-109 的其余部分已在 Task 3 解决） |

@@ -533,6 +533,73 @@ esp_err_t sloop_seq_song_rec(void)
     return g_stub.song_ret;
 }
 
+/* ---- 5D-2 Task 3：Live 页七条命令的本地动作替身 -------------------------------
+ * 返回 g_stub.live_ret（默认 ESP_OK；INVALID_STATE 模拟诊断冻结）并记录入参。状态层
+ * 自己判值域（越界不调这些函数），所以这里不重复判。 */
+esp_err_t sloop_seq_live_fx(uint32_t fx, bool on)
+{
+    g_stub.live_fx_calls++;
+    g_stub.live_last_fx = fx;
+    g_stub.live_last_fx_on = on;
+    return g_stub.live_ret;
+}
+
+esp_err_t sloop_seq_live_throw(uint8_t bits)
+{
+    g_stub.live_throw_calls++;
+    g_stub.live_last_throw = bits;
+    return g_stub.live_ret;
+}
+
+esp_err_t sloop_seq_master(uint8_t value)
+{
+    g_stub.master_calls++;
+    g_stub.live_last_master = value;
+    return g_stub.live_ret;
+}
+
+esp_err_t sloop_seq_live_roll(uint32_t track, uint32_t note, uint32_t level, bool down)
+{
+    g_stub.live_roll_calls++;
+    g_stub.live_last_roll_track = track;
+    g_stub.live_last_roll_note = note;
+    g_stub.live_last_roll_level = level;
+    g_stub.live_last_roll_down = down ? 1u : 0u;
+    return g_stub.live_ret;
+}
+
+esp_err_t sloop_seq_live_erase(uint32_t track, uint32_t note, bool down)
+{
+    g_stub.live_erase_calls++;
+    g_stub.live_last_erase_track = track;
+    g_stub.live_last_erase_note = note;
+    g_stub.live_last_erase_down = down ? 1u : 0u;
+    return g_stub.live_ret;
+}
+
+esp_err_t sloop_seq_drum_tune(uint32_t lane, uint16_t tune_plus8)
+{
+    g_stub.drum_tune_calls++;
+    g_stub.live_last_tune_lane = lane;
+    g_stub.live_last_tune_value = tune_plus8;
+    return g_stub.live_ret;
+}
+
+esp_err_t sloop_seq_drum_decay(uint32_t lane, uint16_t decay_plus4)
+{
+    g_stub.drum_decay_calls++;
+    g_stub.live_last_decay_lane = lane;
+    g_stub.live_last_decay_value = decay_plus4;
+    return g_stub.live_ret;
+}
+
+void sloop_seq_live_read(sloop_live_t *out)
+{
+    g_stub.live_read_calls++;
+    if (out == NULL) return;
+    *out = g_stub.live_snap;
+}
+
 /* 歌曲顺序落盘入口（CMD_SONG_SET）：状态层只做透传与结果映射。 */
 esp_err_t sloop_store_song_set(const sloop_song_config_t *cfg)
 {

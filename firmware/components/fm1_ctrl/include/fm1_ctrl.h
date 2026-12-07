@@ -17,7 +17,8 @@
  *    的 ack/nack 没有在飞项可对应，一律忽略（无幽灵重试、不误伤重连后入队的新项）。重连不续发。
  *  - flush()：诊断清空（SYNC FLUSH）——丢掉全部条目（含在飞项）并按条数计 dropped；与 disconnect()
  *    的区别只在计到哪个计数器（操作员主动放弃 ≠ 链路断开）。
- *  - 保序类（5D-0：STEP / DRUM_STEP / MICRO / FILL / LOCK / LIVE_OP / BK）一律不合并——同一步连写两次也各占一条；
+ *  - 保序类（5D-0：STEP / DRUM_STEP / MICRO / FILL / LOCK / LIVE_OP / BK；5D-2：NOTE）一律不合并——同一步
+ *    连写两次也各占一条；
  *    合并仍然只发生在 SET 与队尾待发的同 key SET 之间。
  *  - 回执（5D-0）：工作壳对发送成功的队头调 ack_result(res)，内核在弹出前回调 result_cb(req, res)；重试耗尽 /
  *    断连 / flush 丢掉的条目各回调一次 ok = false 的回执。于是**进过队列的每条请求恰好一次回执**，被合并掉的
@@ -73,6 +74,8 @@ typedef enum {
     SYNC_REQ_LOCK = 11,
     SYNC_REQ_LIVE_OP = 12,
     SYNC_REQ_BK = 13,
+    /* 5D-2：原始 USB-MIDI 音符（演奏 / 录音录入）。无回复、工作壳发完即完成 */
+    SYNC_REQ_NOTE = 14,
 } sync_req_kind_t;
 
 enum {
@@ -106,6 +109,9 @@ typedef struct { uint32_t len, crc; } sync_bk_begin_t; /* SYNC_BK_PUT_BEGIN 的 
  *   BK         阶段 SYNC_BK_*  对象号          GET：字节数 1..256                        [0..2] 偏移（7 位大端）  PUT_BEGIN：sync_bk_begin_t
  *                                            PUT_DATA：数据字节数 1..256                                      PUT_DATA：数据
  *                                            PUT_END：SYNC_BK_COMMIT / SYNC_BK_ABORT
+ *   NOTE       通道 1..16      音高 0..127     力度 0..127                              [0] 1 note-on / 0 note-off  —
+ *              （5D-2：合成 1/2/3、鼓 10；NO_RETRY、无回复——工作壳发原始 USB-MIDI 包后立即完成；
+ *              队满丢新并计 note_dropped，断链清空）
  */
 typedef struct {
     uint8_t kind;        /* sync_req_kind_t */
@@ -148,6 +154,7 @@ typedef struct {
     uint32_t dropped;
     uint32_t dropped_on_disconnect;
     uint32_t queue_len_max;
+    uint32_t note_dropped;   /* 5D-2：SYNC_REQ_NOTE 因队满被丢的条数（演奏事件，可丢；也计入 dropped） */
 } fm1_ctrl_stats_t;
 
 typedef struct {

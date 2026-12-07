@@ -133,7 +133,7 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 | 类 | 命令 | 为什么不映射 |
 |---|---|---|
 | 本地发声 | `CMD_NOTE_ON/OFF`、`CMD_DRUM_HIT`、`CMD_DSYN_AUDITION` | 编辑器协议没有音符下发（音符走原始 USB-MIDI，5D-2）。联动模式本地引擎不得出声（ADR 第 1 条）。（`CMD_PLAY/STOP/PLAY_BUTTON` 已接管：A.8） |
-| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG` / `CMD_SONG_SET`：Song 页与录音配置留给后续切片（5D-2）。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
+| 音序 | `CMD_SECTION_ERASE`、`CMD_REC_CONFIG`、`CMD_SONG_SET`、`CMD_STEP_EDIT` 的 SPAN / NOTE_MOVE / NOTE_COPY、`CMD_TOOLS` | `SECTION_ERASE`：协议 v12 的 LIVE 没有「擦除 section」动作（SAVE 层只有装载 1..4 / 存入 5..8），不发明协议写 ⇒ 拒绝。`REC_CONFIG`：5D-2 Task 5 起在 TOOLS 页有控件（COMPANION 画禁用底 + `LOCAL ONLY`），执行端仍无映射；`CMD_SONG_SET`：Song 页已落地（5D-1b），但配置 chip 在 COMPANION 下仍被状态层拒绝（5D-2 未补映射）。多步的 STEP_EDIT 改一串 TIE 步，仍拒绝——卷帘的点按 / 手势 5D-1b 起走音符模型 + 整步写（`CMD_STEP_WRITE`），SPAN / NOTE_MOVE / NOTE_COPY 这三个 op 本身没有映射（DI-93）。`CMD_PATTERN`（全部六个 op）、`CMD_REC_TOGGLE`、`CMD_FILL_CONTROL`、section LOAD / STORE / REQUEST、`CMD_CHAIN_*`、`CMD_SONG_MODE` / `CMD_SONG_REC` 已接管：A.9；其余音序命令：A.8 |
 | 声音设计面 | `CMD_DSYN_*`、`CMD_FM6_SET`、`CMD_SAMPLE_ERASE` | 协议有 `DSYN_*`/`FM6_*`/`SMP_*`，不在本阶段范围（ADR-011 的对象与设备侧不同步） |
 | 本地存储 | `CMD_PROJECT_*`、`CMD_PRESET_STORE/LOAD/ERASE`、`CMD_BANK_*` | 作用对象是 Tab5 的 flash；`PROJECT`/`UP_*`/`BK_*` 作用于设备 flash，不在本片 |
 
@@ -145,7 +145,7 @@ BK commit（editor.c:642）、undo/redo（ui.c:283）、**设备侧**选轨。
 **5D-1a 补充**：以**本地引擎快照**为底做读-改-写的入口（TRANSPORT 页的
 LVL / RAT / MICRO / SPAN / SLIDE）走 `state_apply_local_based()`——它们读的是联动下冻结的本地步，拿去下发会用本地
 数据覆盖设备，所以联动下恒拒绝（与「没有映射」同一出口），LOCAL 下就是 `state_apply`。以设备步为底的 Sequencer 页（读 view 步读口）
-与 console `SEQ APPLY` 走普通 `state_apply`。**5D-1b 修订**：旧 STEP 页及其步工具 / EDIT 层擦音已退役（两者改走 view 读口 + `state_apply`），只剩 TRANSPORT 页——5D-2 退役时一并去掉。
+与 console `SEQ APPLY` 走普通 `state_apply`。**5D-1b 修订**：旧 STEP 页及其步工具 / EDIT 层擦音已退役（两者改走 view 读口 + `state_apply`），只剩 TRANSPORT 页；**5D-2 Task 6 修订**：TRANSPORT 页也退役，`state_apply_local_based()` 暂无产品调用方（接口与 host 用例保留）。
 
 `state_apply`（`sloop_state/src/cmd.c`）= `state_lock` → `switch (cmd->type)`（每个 handler 直接调
 `sloop_core_*` / `sloop_store_*` / HAL）→ `sloop_store_note_activity` → `state_unlock`。调用方三类，没有函数指针
@@ -197,8 +197,8 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   可用时把 A.4 列出的全部字段（选中轨、四轨 engine/preset/level/mute/solo、`p[]`、`g[]`、BPM、sound 块、走带 `playing`）
   用 `fm1_state` 快照覆盖进副本，页面代码不出现 mode 判断；`ui.c` 每拍与各页的 refresh 都走它，所以快照的 push / 重载 / 乐观更新自然驱动重画。
   快照不可用（未连接 / 初载失败）⇒ 副本原样：页面显示冻结的本地会话值而不是陈旧设备值（第 6 条），提示行给出「未连接」。
-- **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——TRANSPORT 页的
-  `PLAYING/STOPPED` 因此显示 FM-1 的状态，不写任何状态。**5D-1a 订正**：播放头取 LIVE 快照里每轨的实时步号（`sloop_ui_view_copy` 把 `live.step[]` 覆盖进
+- **走带**：`playing` 只读覆盖自 LIVE flags 的 bit0（playing）/ bit1（play asked）——Live 页工具条 PLAY 的实色
+  因此显示 FM-1 的状态（原 TRANSPORT 页的 `PLAYING/STOPPED`，5D-2 Task 6 随页退役），不写任何状态。**5D-1a 订正**：播放头取 LIVE 快照里每轨的实时步号（`sloop_ui_view_copy` 把 `live.step[]` 覆盖进
   `core.step_pos[]`，Sequencer 页据此画播放头列；粒度受 LIVE 轮询限制，DI-78 的 8 Hz 播放态读数仍是操作员项）。
   `STEP_CHANGED` 仍只计数，不带步内容（单步刷新在步数据区）。
 - **窄读**（点击 / 键盘路径不持整份副本）：`sloop_ui_param_value / global_value / selected_track / selected_engine /
@@ -207,10 +207,10 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
   锁定规则与标签都要跟设备），鼓轨 `P_E0` = kit。**已知近似**：TP[]/INSERT/ENV SYNC 与引擎 `desc` 钩子的动态标签仍取本地轨的
   ITYPE/ESYNC/引擎槽值（上游 `track_desc()` 读 `track_t`，Tab5 侧没有设备轨的结构体）——设备的 ITYPE/ESYNC 与本地不同时，
   P_IA..P_IC / ATK·DEC·REL 的标签可能不符；可锁性与引擎槽不受影响。
-- **拒绝提示**：SOUND 提示/读数行显示 `NOT AVAILABLE IN COMPANION`（A.2 的命令被拒——含 TRANSPORT 页工具区与 console 的
+- **拒绝提示**：SOUND 提示/读数行显示 `NOT AVAILABLE IN COMPANION`（A.2 的命令被拒——含原 TRANSPORT 页工具区（5D-2 Task 6 退役）与 console 的
   未映射命令，`seq.sh` ⑤）或 `FM-1 NOT CONNECTED`（快照 stale）。**5D-1b 补充**：Sequencer 页自己的写路径另有页内提示
   （控制条第二行右侧，`UI_ERROR`：`STEP EDIT: NOT SENT` / `…: FM-1 NOT CONNECTED` / `STOP FIRST` /
-  `NO ROOM IN NOTE TABLE`……，`page_seq_hint_reject`）；TRANSPORT / SONG 等其余页仍没有页面级提示——留给 5D-2。
+  `NO ROOM IN NOTE TABLE`……，`page_seq_hint_reject`）；SONG 等其余页仍没有页面级提示——留给 5D-2。
 - **编辑器发起的选轨不触发 RELOAD**（A.1）：快照四轨的参数在初载时都已 TRACK_DUMP 过，之后由 push 维护，所以 Tab5 不在选轨后
   重载；设备侧改变参数的事件都推 RELOAD/CHANGED。
 
@@ -245,7 +245,7 @@ flash、`ENG` 会动本地引擎，切回 LOCAL 时**以切换那一刻的恢复
 **命令副本**（调用方的命令不改）——`TOGGLE_STEP.v = last_note`、`FILL_STEP.a/b = 焦点轨/绝对步`、`LOCK_FOCUS.a/b/n/v =
 焦点轨/绝对步/last_param/加锁或解锁`；不成立 ⇒ 轨号 `0xFF`，按越界拒绝。被接管的音序命令把 `seq_status` 写成 OK（= 已受理）。
 新增 `CMD_SEQ_STORE{a=0 Now | 1 Late | 2 丢弃全部草稿并回 Now}` 与 `CMD_SEQ_SEND{a=轨 | APP_STATE_SEQ_SEND_ALL}`（LOCAL 下无动作）。
-TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役）以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝，并把音序命令的 `seq_status` 写成 BLOCKED（5D-1a 评审 M6：上一次 SEQ 编辑的 OK 不得留给这次回显）。
+原 TRANSPORT 页的步编辑（旧 STEP 页 5D-1b 已退役；该页 5D-2 Task 6 退役）以本地冻结快照为底 ⇒ `state_apply_local_based()`（A.3），联动下恒拒绝，并把音序命令的 `seq_status` 写成 BLOCKED（5D-1a 评审 M6：上一次 SEQ 编辑的 OK 不得留给这次回显）。
 
 **Now / Late / SEND**（规格 §3.5；真值在 `fm1_state` 的 `fm1_draft_t`，页面只留绘制镜像）：
 - **Now**（控制条 LIVE）：步编辑一条写请求入队 + 步数据区乐观更新（请求值当回显回灌；回执的读回值覆盖；失败回执 ⇒ `fm1_state_task_step_refresh` 重读该步，乐观值不留作下一次整步写的底——5D-1a 评审 M1）。
@@ -304,10 +304,23 @@ chain、首项 `live_req`，否则 `ui_message("EMPTY SECTION")`。`editor.c ed_
 | `CMD_PATTERN` ROTATE / LENGTH | 各一条 `LIVE_OP` op 8 `[t, 0|1, arg > 0]`；arg == 0 拒绝 | `NO_RETRY` |
 | `CMD_PATTERN` TRANSPOSE v | 鼓轨拒绝；否则 |v| 条 `[t, 2, v > 0]`（每半音一条，Sloop Go 同此） | `NO_RETRY` |
 | `CMD_PATTERN` UNDO / REDO | `LIVE_OP` op 5 `[0]` / `[1]` | `NO_RETRY` |
-| `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 留给 Song 页切片 | — |
+| `CMD_PATTERN` CLEAR / `CMD_SONG_SET` | 不变：CLEAR 由执行端用步数据另建空步写（A.8）；SONG_SET 仍无映射（Song 页配置 chip 在 COMPANION 下被拒绝） | — |
+
+**5D-2 Task 5（UI 归置，不改映射）**：pattern 工具 ROT / LEN ×2÷2 / UNDO / REDO 的控件从 TRANSPORT 并入 Sequencer
+第二行（`SLOOP_SEQ_BTN_ROT..REDO`，两轨型都有；一条 `CMD_PATTERN`，A.9 上表照旧）。REC 配置 QNT / MODE / START
+的控件归置 TOOLS（`CMD_REC_CONFIG` 仍是 `LOCAL only`：A.2 的拒绝规则不变，页面在 COMPANION 下画禁用底 + `LOCAL ONLY`
+标题，点按回 `ERR rejected`）。
 
 实际受理的命令（含通过走带前提的 `CHAIN_COMMIT`、其余 `CHAIN_*`、`SONG_MODE`、`SONG_REC`、`REC_TOGGLE`、`FILL_CONTROL`、
 `SECTION_STORE/LOAD/REQUEST`）同 A.8 写 `seq_status = OK`；执行端拒绝仍映射为 BLOCKED。
+
+**5D-2 完成（2026-12-07）**：LIVE op 1–12 全部有映射——op 1（`CMD_PLAY/STOP/PLAY_BUTTON`）、op 2 层键（A.9 上表的
+section/song/rec/fill/mute/solo）、op 3 `CMD_LIVE_FX`、op 4 `CMD_REC_TOGGLE`、op 5 `CMD_PATTERN` undo/redo、op 6
+`CMD_LIVE_ROLL`、op 7 `CMD_LIVE_ERASE`、op 8 `CMD_PATTERN` 其余、op 9 `CHAIN_*`、op 10 `CMD_LIVE_THROW`、op 11
+`CMD_MASTER`、op 12 `CMD_DRUM_TUNE/DECAY`（op 6/7/12 无 UI，上游 Live 也没有）。演奏音符走 **原始 MIDI**、不经 SysEx：
+`SYNC_REQ_NOTE`（无回复、fire-and-forget、队满丢新计 `note_dropped`）由 `fm1_ctrl` 工作线程发 `usb_fm1_send_note`。
+punch 三层编码：线上（协议）效果 + 1、0 = 无；解码字段（`ENG LIVE`/`SYNC LIVE`）−1 = 无、0..26；页接口
+`sloop_ui_live_punch()` 0 = 无、1..27。演奏的通道/DR MAP 取上游默认、不读设备（DI-107）；丢 note-off 的风险见 DI-108。
 
 **自源 RELOAD（两级窗，纯函数 `fm1_state_self_reload_take_ext`）**：op 8 组入队成功后执行端**每条请求调一次**
 `fm1_state_task_mark_self_reload()`——一条 op 8 至多推一条 RELOAD（上游 `ed_sync` 一个 5 ms tick 只推一条，两条 op 8 可能
@@ -343,6 +356,7 @@ DISCARD 只丢本轨并触发整轨重读；提示使用完整的 `FM-1 RELOADED
 - section LOAD / STORE——控制器裁决：无人值守下不对 FM-1 做（装载会改写四轨工作图案与 undo 栈），真机确认待操作员在场
   （点 SONG 页卡片）；
 - 链的线上验证（op 9 `[9, n, …]` 与 `[9, 0]`）——停链只在设备有链时发，本机 `chain=0/0` 未发；建链要播放中装载 section；
-- REC（op 4）停止态——回执 OK 但 `rec_wait` 位不翻转（原因未定位，DI-91）：场景只断言线上事实并把回执的 `flags2` 记进
-  transcript，armed 位待操作员在 FM-1 面板对照；
+- REC（op 4）停止态——**已解决**（5D-2 Task 2 评审修复）：根因是 op 4 请求只带 1 字节，设备 `editor_live.c` 的
+  `if (na >= 2u)` 把整条跳过；改为 `[4, 0]`（哑参数，上游 `Requests.live` 同此）后真机 `flags2` 由 `0x02` 翻到
+  `0x03`、首音起录。场景仍把回执的 `flags2` 记进 transcript，面板 armed 位显示待操作员对照（DI-91 ① 已关闭）；
 - `reload-dialog.png` 的视觉检查待用户目检（Task 5 的实施会话没有图像输入，只做了像素探针）。

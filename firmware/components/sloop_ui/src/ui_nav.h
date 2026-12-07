@@ -20,15 +20,16 @@
  * GLOBAL/FX 五张族页的全部参数 ⇒ 这五页退役，EDIT 与 MIX 各收成单页（MIX 只余 TOOLS；
  * P4-F Task 6 它是 MIX 的第 3 张子签）。子签行对单页组不画（ui.c）。5B-3：SYS 组收
  * 第二张子签 DEVICE（FM-1 链路状态页，排在 SYSTEM 之后）。5D-1a：SEQ 组首张子签是 SEQUENCER
- * （Sloop Go 式鼓格 + 控制条）；旧 STEP 页 5D-1b 退役（APP_PAGE_STEP = 2 是空位 id、不进组表），
- * TRANSPORT 暂留、5D-2 退役后 SEQ 组收成 {SEQUENCER, LIVE}（规格 §3.6）。 */
+ * （Sloop Go 式鼓格 + 控制条）；旧 STEP 页 5D-1b 退役（APP_PAGE_STEP = 2 是空位 id、不进组表）。
+ * 5D-2 Task 6：PLAY 与 TRANSPORT 两页退役（APP_PAGE_PLAY = 0 / APP_PAGE_TRANSPORT = 3 是空位 id、
+ * 不进组表）——PLAY 组删除、SEQ 组收成 {SEQUENCER, LIVE}，共 **8 组 / 13 页**（规格 §3.2）；
+ * 启动页与 ESC 落点 = SEQUENCER。 */
 #define UI_GROUP_LIST(X)                                                                         \
-    X(PLAY, APP_PAGE_PLAY)                                                                       \
     X(MIXER, APP_PAGE_TRACKS)                                                                    \
     X(EDIT, APP_PAGE_ANALOG)                                                                     \
     X(MIX, APP_PAGE_TOOLS)                                                                       \
     X(SYNTH, APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P)                                     \
-    X(SEQ, APP_PAGE_SEQUENCER, APP_PAGE_TRANSPORT)                                              \
+    X(SEQ, APP_PAGE_SEQUENCER, APP_PAGE_LIVE)                                                    \
     X(SONG, APP_PAGE_SONG)                                                                       \
     X(FILE, APP_PAGE_PROJECTS, APP_PAGE_PRESETS)                                                \
     X(SYS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE)

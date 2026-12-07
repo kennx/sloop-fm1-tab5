@@ -214,6 +214,160 @@ uint8_t sloop_ui_track_level(uint8_t track)
     return level;
 }
 
+/* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
+ * （sloop_seq_live_read 每拍一次；Task 3）。CPU 在 LOCAL 下没有本地计量 ⇒ 恒 0（N/A）。 ---- */
+uint8_t sloop_ui_live_cpu(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) return 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.cpu;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_master(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.master;
+    }
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.master;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_throws(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.throws;
+    }
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.throws;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_recs(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.recs;
+    }
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.recs;
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_punch(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return sloop_ui_live_punch_code(live.punch);
+    }
+    if (lock()) {
+        if (snap_usable()) v = sloop_ui_live_punch_code(s_snap.live.punch);
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_meter(uint8_t track)
+{
+    uint8_t v = 0;
+    if (track >= APP_STATE_TRACKS) return 0;
+    if (!sloop_ui_companion()) {
+        sloop_live_t live;
+        state_read_live(&live);
+        return live.meter[track];
+    }
+    if (lock()) {
+        if (snap_usable()) v = s_snap.live.meter[track];
+        unlock();
+    }
+    return v;
+}
+
+int16_t sloop_ui_track_param(uint8_t track, uint8_t id)
+{
+    if (track >= APP_STATE_TRACKS || id >= SLOOP_CORE_P_COUNT) return 0;
+    if (!sloop_ui_companion()) {
+        /* 状态层只投影选中轨的 p[]；任意轨要读引擎（一次引擎锁 + 该轨整份参数副本）。*/
+        int16_t p[SLOOP_CORE_P_COUNT];
+        sloop_core_read_params(track, p, NULL);
+        return p[id];
+    }
+    int16_t v = 0;
+    if (lock()) {
+        if (snap_usable()) v = s_snap.tracks[track].params[id];
+        unlock();
+    }
+    return v;
+}
+
+uint8_t sloop_ui_live_fill(void)
+{
+    uint8_t v = 0;
+    if (!sloop_ui_companion()) {
+        /* 读状态层每拍缓存（state_read_rec）：**不**在这里再调 sloop_seq_rec_read——那会消费
+         * 一次性 ft_bars / rec_go（每 30ms 页刷新一次 = 把 take 结果吃掉）。 */
+        sloop_rec_snapshot_t rec;
+        state_read_rec(&rec);
+        if (rec.fill_held != 0u) v |= SLOOP_UI_LIVE_FILL_NOW;
+        if (rec.fill_arm != 0u) v |= SLOOP_UI_LIVE_FILL_NEXT;
+        return v;
+    }
+    if (lock()) {
+        if (snap_usable()) {
+            if ((s_snap.live.flags & EDP_LIVE_F_FILL_NOW) != 0u) v |= SLOOP_UI_LIVE_FILL_NOW;
+            if ((s_snap.live.flags & EDP_LIVE_F_FILL_NEXT) != 0u) v |= SLOOP_UI_LIVE_FILL_NEXT;
+        }
+        unlock();
+    }
+    return v;
+}
+
+bool sloop_ui_live_cpu_available(void)
+{
+    /* CPU 是协议 v12 的 LIVE 字段：LOCAL（无本地计量，DI-110）与 proto < 12 的设备都 N/A。 */
+    if (!sloop_ui_companion()) return false;
+    bool ok = false;
+    if (lock()) {
+        if (snap_usable()) ok = s_snap.info.proto >= 12u;
+        unlock();
+    }
+    return ok;
+}
+
+void sloop_ui_live_undo_avail(uint8_t *undo, uint8_t *redo)
+{
+    uint8_t u = 1, r = 1;
+    if (sloop_ui_companion() && lock()) {
+        if (snap_usable()) {
+            u = (s_snap.live.flags2 & EDP_LIVE_F2_UNDO) != 0u ? 1u : 0u;
+            r = (s_snap.live.flags2 & EDP_LIVE_F2_REDO) != 0u ? 1u : 0u;
+        }
+        unlock();
+    }
+    if (undo != NULL) *undo = u;
+    if (redo != NULL) *redo = r;
+}
+
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out)
 {
     if (out == NULL) return;

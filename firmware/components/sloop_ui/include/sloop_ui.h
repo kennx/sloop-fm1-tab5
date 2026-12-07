@@ -1,13 +1,15 @@
 /*
  * sloop-fm1-tab5 — sloop_ui 公共接口（LVGL 页面框架：分组页签 + 页面注册表）
  *
- * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 9 个组签
- * PLAY|MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
+ * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 8 个组签
+ * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→TRANSPORT→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY；5D-1b 起 14 页，MIXER 沿用 APP_PAGE_TRACKS 的 id）。
+ * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→
+ * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER；5D-2 Task 6 起 13 页 / 8 组，
+ * MIXER 沿用 APP_PAGE_TRACKS 的 id）。PLAY 与 TRANSPORT 两页同任务退役
+ * （APP_PAGE_PLAY=0 / APP_PAGE_TRANSPORT=3 留给 console 页名表做空位）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
- * 切换峰值 = 源组已建 Σ + 目标页 est，见 ADR-005 §3/§5）；PLAY 在
+ * 切换峰值 = 源组已建 Σ + 目标页 est，见 ADR-005 §3/§5）；SEQUENCER（启动页）在
  * sloop_ui_start() 内立即构建，保证开机首帧非空白。SYSTEM 为最后的 SYS 单页组。
  * 池增量与构建耗时记入
  * 日志/`UI MEM`（按页与按组两种口径）。
@@ -27,9 +29,10 @@
 #include "sloop_state.h"
 #include "sloop_store.h"
 
-/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：PLAY / MIXER / EDIT / MIX / SYNTH /
- * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2） */
-#define SLOOP_UI_GROUPS 9
+/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：MIXER / EDIT / MIX / SYNTH /
+ * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
+ * PLAY 组 5D-2 Task 6 删除） */
+#define SLOOP_UI_GROUPS 8
 
 /* 页面注册表条目（ADR-008）。注册顺序 = 子签顺序（组内），组顺序见
  * sloop_ui_page_order_next()。id 为 app_page_t（< APP_STATE_PAGES）。
@@ -46,7 +49,7 @@ typedef struct {
     uint32_t est_bytes;
 } ui_page_t;
 
-/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 14 页 / 9 组）。
+/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 13 页 / 8 组）。
  * 注册表只增不删：先注册的外部页在内置页注册之后仍保留（内置注册幂等）。
  * 注册表只保存指针：ui_page_t 与 title 必须是静态生命周期（不得指向栈/临时内存）。
  * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数/页 id 非法或重复）；ESP_ERR_NO_MEM
@@ -58,20 +61,21 @@ esp_err_t ui_page_register(const ui_page_t *page);
 uint8_t sloop_ui_page_count(void);
 
 /* `TAB` 的下一张页（ADR-005 §4）：按组顺序扁平轮转
- * PLAY→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→
- * TRANSPORT→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→PLAY，**跳过未注册页**（APP_PAGE_FM6 与 APP_PAGE_STEP 是空位）。page 未注册/非法时返回
+ * MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→
+ * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER，**跳过未注册页**（APP_PAGE_PLAY /
+ * APP_PAGE_STEP / APP_PAGE_TRANSPORT / APP_PAGE_FM6 是空位）。page 未注册/非法时返回
  * 第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖注册表（start 前可调用）。 */
 uint8_t sloop_ui_page_order_next(uint8_t page);
 
 /* 组签/子签的程序化入口（console `UI TAB <group>` / `UI SUB <index>`，R32）：与物理
  * 页签点击走**同一**动作函数（`group_select_locked`/`sub_select_locked`），因此覆盖
  * 「点组进上次子页 / 点子签切页」的导航路径（TAP 对 y<72 一律 miss，无法覆盖它）。
- * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（PLAY/MIXER/EDIT/MIX/SYNTH/SEQ/
+ * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（MIXER/EDIT/MIX/SYNTH/SEQ/
  *   SONG/FILE/SYS），名字为静态生命周期；越界 name 返回 NULL。
  * - group_select(group)：进入该组上次的子页（未记录/已未注册则首个已注册成员）；
  *   空组（没有已注册页的组）返回 ESP_ERR_INVALID_ARG。
- * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（PLAY/MIXER/
- *   SONG/SYS）子行为空 ⇒ 任何 index 都返回 ESP_ERR_INVALID_ARG（与视觉/命中一致），
+ * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（MIXER/SONG）
+ *   子行为空 ⇒ 任何 index 都返回 ESP_ERR_INVALID_ARG（与视觉/命中一致），
  *   index ≥ 5（下行固定 5 个子签槽位，组内最多 5 页）同样。
  * 两者：ESP_ERR_INVALID_STATE（UI 未启动）、ESP_ERR_TIMEOUT（LVGL 锁超时，未派发）、
  * ESP_ERR_NO_MEM（目标页构建失败，页面已切到错误状态条）。切页内部分别经 show_page，
@@ -134,7 +138,7 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out);
  * 返回 ESP_ERR_INVALID_ARG / ESP_ERR_INVALID_STATE / ESP_ERR_TIMEOUT。 */
 esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on);
 
-/* 创建页签 + 页面注册表并注册 30ms UI 定时器；PLAY 页立即构建（开机非空白），
+/* 创建页签 + 页面注册表并注册 30ms UI 定时器；SEQUENCER（启动页）立即构建（开机非空白），
  * 其余页首次访问时构建（ADR-008）。须在 state_init() 与显示初始化之后调用。
  * 成功时接管控件树（清掉 bring-up 测试图）；框架级失败（根容器/页签/定时器建不出）
  * 返回错误，调用方回退 app_display_draw_test_pattern()。单页构建失败不算框架失败：
@@ -148,7 +152,7 @@ void sloop_ui_theme_apply(const sloop_settings_t *s);
 void sloop_ui_rebuild_all(void);
 void sloop_ui_zoom_knob(const struct knob *k);
 
-/* 切页：0=PLAY 1=MIXER 2=STEP 3=TRANSPORT 4=GLOBAL(退役) 5=FX(退役) 6=SOUND
+/* 切页：0=PLAY(退役) 1=MIXER 2=STEP(退役) 3=TRANSPORT(退役) 4=GLOBAL(退役) 5=FX(退役) 6=SOUND
  * 7=(空位，未注册) 8=SAMPLE 9=PROJECTS 10=PRESETS 11=SONG 12=DSYN 13=FM6P 14=SYSTEM
  * 15=MOD(退役) 16=SCALE(退役) 17=VOICE(退役) 18=TOOLS（同 app_page_t；退役页 id 不
  * 重编号、也不再注册）；首次进入时构建该页。
@@ -170,9 +174,10 @@ void sloop_ui_request_page(uint8_t page);
 /* 当前页；UI 未启动返回 0xFF。 */
 uint8_t sloop_ui_current_page(void);
 
-/* 音符触发指示（PLAY 页大号指示）：把音符交给 30ms UI 定时器点亮，120ms 后熄灭。
- * 契约：不取 LVGL/state/引擎锁——可从任意任务调用（输入任务、console 注入）；
- * 只保留最新一个音符（无队列、无阻塞），点亮最多延迟一拍 UI（30ms）。 */
+/* 音符触发指示（原 PLAY 页大号指示）：API 保留（输入任务的调用点不动），**邮箱仍在**；
+ * PLAY 页 5D-2 Task 6 退役后暂无消费者（30ms 定时器只清空邮箱，不点亮），闪现可后续落到 Live
+ * 工具条（规格 §4 裁决）。契约：不取 LVGL/state/引擎锁——可从任意任务调用；
+ * 只保留最新一个音符（无队列、无阻塞）。 */
 void sloop_ui_flash_note(uint8_t note);
 
 /* InputManager 入口（input.c）：code = tab5_keyboard 事件码（row<<4|col），
@@ -184,6 +189,11 @@ void sloop_ui_input_key(uint8_t code, bool down);
 /* 全停（console `KEY PANIC`）：释放输入层跟踪的所有已按下音符（逐条 note-off）、
  * 清 layer_held、撤销待执行切页。可从任意任务调用，不取 LVGL 锁。 */
 void sloop_ui_input_panic(void);
+
+/* 释放输入层按住的音符 / 鼓键 / PLAY 位（经**当前**执行端写 note-off 等），不改八度、不清层键 /
+ * 待切页。`sloop_ui_set_mode` 在切换分派前调用：否则按住音符的松开沿会被派到新执行端，旧端的
+ * FM-1 音挂住。可从任意任务调用；调用方已持输入互斥（Sym+enter 的 dispatch 内）也安全。 */
+void sloop_ui_input_release_held(void);
 
 /* 键盘八度移转（DI-53；del = −1 / backspace = +1，钳位 −3…+3，两键同按 = 0）：当前八度，只加在
  * note-on 的音高上（基音 48 + 键偏移 0..24 + 八度×12）。UI 局部态、不持久化；无锁读（单字节写），
@@ -207,16 +217,12 @@ typedef enum {
     SLOOP_TAP_STEP_CELL,     /* 空位（旧 STEP 页，5D-1b 退役）：数值是脚本与日志的接口，只增不重排 */
     SLOOP_TAP_STEP_DRUM,     /* 空位（同上）；没有页面再产生这两个种类 */
     SLOOP_TAP_TRACK_CARD,    /* a=track：CMD_SELECT_TRACK */
-    SLOOP_TAP_TRANSPORT_PLAY,
-    SLOOP_TAP_TRANSPORT_STOP,
-    SLOOP_TAP_TRANSPORT_BPM, /* v=±1：CMD_SET_BPM */
-    SLOOP_TAP_TRANSPORT_TOOL, /* TRANSPORT 工具/聚焦步字段/pattern 动作（P4-C Task 10）：
-                               * a=sloop_transport_act_t b=LVL/RAT 的落点（0 合成轨
-                               * CMD_STEP_EDIT / 1 鼓轨 CMD_DRUM_STEP_WRITE），其余 0
-                               * v=**写后回读**值（lvl/rat 原始 2-bit、micro、span 目标、
-                               * slide 0/1、record hold 电平、pattern arg、len 结果）d=±1 方向
-                               * err=0 成功 / 1..7 = app_seq_status_t / 8 = 不适用
-                               * （鼓轨上的 span/slide：**未下发命令**，v 为写前真值） */
+    /* 4..7 = 空位（TRANSPORT 页，5D-2 Task 6 退役）：没有页面再产生这四个种类，
+     * 数值是脚本与日志的接口，只增不重排（与上面的 STEP 空位同一先例）。 */
+    SLOOP_TAP_TRANSPORT_PLAY, /* 空位（退役） */
+    SLOOP_TAP_TRANSPORT_STOP, /* 空位（退役） */
+    SLOOP_TAP_TRANSPORT_BPM,  /* 空位（退役） */
+    SLOOP_TAP_TRANSPORT_TOOL, /* 空位（退役） */
     SLOOP_TAP_PARAM_STEP,    /* 参数页 ± ：a=槽位 b=参数绝对 id v=落地后的值 d=±1（console 回显） */
     SLOOP_TAP_PARAM_FOCUS,   /* 参数页弧线/数值文本：a=槽位（只设焦点，不改值） */
     SLOOP_TAP_PARAM_LOCKED,  /* 参数页槽位不可编辑（引擎页不适用/鼓轨逐槽规则）：a=槽位 */
@@ -286,7 +292,11 @@ typedef enum {
                              * 2 NEWPRJ = sloop_tool_t）v=1 本次点按**只进入/保持预备态**
                              * （未执行，1.5s 内再点同一 chip 才执行）/ 0 已执行（一条
                              * CMD_TOOLS）。结果文本由 `ui_tools_status_text` 与屏幕同源给出
-                             * （`AGAIN TO CONFIRM` / `PATTERN CLEARED` / `STOP THE SONG FIRST`…）。 */
+                             * （`AGAIN TO CONFIRM` / `PATTERN CLEARED` / `STOP THE SONG FIRST`…）。
+                             * 5D-2 Task 5：a=3 QNT / 4 MODE / 5 START = REC 配置行（原 TRANSPORT
+                             * 页，该页 5D-2 Task 6 退役；3 起接在 chip 后）——v=**写后回读**的原始值（quant_off /
+                             * tempo_mode / count_mode），err=0 / 1 执行端拒绝（COMPANION 无映射）/
+                             * 2..7 app_seq_status_t。 */
     SLOOP_TAP_SOUND_FOCUS,   /* SOUND 仪表盘的槽（5B-1）：a=卡片 b=卡内槽 v=成员表扁平下标
                              * （sound_layout_slot_index）。命中**存在**槽的矩形：只设焦点、不改值
                              * （作用域与锁定态由 console 经 sloop_ui_sound_slot_info 取）。 */
@@ -321,7 +331,8 @@ typedef enum {
     SLOOP_TAP_SEQ_LANE,      /* SEQUENCER 页 lane 名：a=lane(0..15)（页内选中 lane；不写引擎） */
     SLOOP_TAP_SEQ_BAR,       /* SEQUENCER 页控制条（5D-1a Task 4；第二行工具条 5D-1b Task 6a）：a=按钮（SLOOP_SEQ_BTN_*：
                               * 0 LIVE/STORE 芯片 / 1 SEND / 2 CLEAR / 3 FIT / 4 −12 / 5 +12 / 6 SEL / 7 DEL / 8 ♪ / 9 Q /
-                              * 10 TIE / 11 R− / 12 R+））或 SLOOP_SEQ_BAR_DIALOG；
+                              * 10 TIE / 11 R− / 12 R+ / 13 STEP n / 14 ROT / 15 LEN×2 / 16 LEN÷2 / 17 UNDO / 18 REDO）或
+                              * SLOOP_SEQ_BAR_DIALOG；
                               * err=0 成功 / 1 拒绝（执行端回 false）/ 2 SEND 没有草稿 / 3 禁用态按钮 / 4 LOCAL 下
                               * 不可用；b / v / d 按 按钮 见 console 回显；5D-1b：LIVE 芯片 / SEND 弹的是重载确认时
                               * err=0 且 d = SLOOP_SEQ_BAR_DLG_RELOAD_*（对话框开着，见 sloop_ui_seq_dialog_open）*/
@@ -336,7 +347,30 @@ typedef enum {
     SLOOP_TAP_SEQ_STEPDLG,   /* SEQUENCER 页的步编辑对话框（5D-1b Task 8）：a=控件 sloop_seq_sd_ctl_t b=对话框步（0 起）
                               * v / d / sel 按控件（见 sloop_seq_sd_ctl_t）err=0 成功 / 1..7 app_seq_status_t / 9 拒绝 /
                               * 10 步不可读 / 11 MAX 4；禁用态控件被点 = err 0、v 为写前真值（desc 里写 ignored）*/
+    SLOOP_TAP_LIVE,          /* LIVE 页（5D-2 Task 4）：a = 控件（sloop_live_ctl_t）、b = 轨（0..3）/ punch 效果
+                              * （0..26）、v = 主值（BPM / master 电平 / mute·solo 位 / 发送参数 id 在 b）、
+                              * d = 相位（0 单动作 / 3 脉冲 = console TAP 的按下+松开；物理按压走 LVGL 事件，
+                              * 不产生 TAP 结果）、err = 0 受理 / 1 执行端拒绝（SLOOP_LIVE_ERR_REJECTED） */
 } sloop_tap_kind_t;
+
+/* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
+ * 的 TAP 会发一对按下+松开（d = 3）；物理按住时由 PRESSED/RELEASED 产生 d = 1 / 2。
+ *  - BPM：tap tempo（本地按节奏算 BPM 后写 G_BPM；见 page_live.c 文件头）
+ *  - MST：工具条标签（v = 0 交还旋钮 = op 11 值 127；否则 v = 页面电平 + 1 的回读）
+ *  - MASTER：工具条滑条（v = 页面电平 0..126）
+ *  - SEND：b = 轨、v = 参数 id（合成轨 33..36；鼓轨 = 全局 REV 26 / DLY 32——见 page_live.c）*/
+typedef enum {
+    SLOOP_LIVE_CTL_PLAY = 0, SLOOP_LIVE_CTL_STOP, SLOOP_LIVE_CTL_BPM, SLOOP_LIVE_CTL_MST,
+    SLOOP_LIVE_CTL_MASTER, SLOOP_LIVE_CTL_STU, SLOOP_LIVE_CTL_SEND, SLOOP_LIVE_CTL_MUTE,
+    SLOOP_LIVE_CTL_SOLO, SLOOP_LIVE_CTL_FILL, SLOOP_LIVE_CTL_FILL_NEXT, SLOOP_LIVE_CTL_THROW_REV,
+    SLOOP_LIVE_CTL_THROW_ECHO, SLOOP_LIVE_CTL_PAD, SLOOP_LIVE_CTL_COUNT
+} sloop_live_ctl_t;
+/* SLOOP_TAP_LIVE 的 d（相位）：console TAP 只有两种——单动作与瞬时控件的「按下+松开」一对。
+ * 物理按压走 LVGL 事件、不产生 TAP 结果，所以没有 down / up 两个相位（不复用输入路径）。 */
+#define SLOOP_LIVE_TAP    0u /* 单动作（PLAY/STOP/BPM/MST/MUTE/SOLO/FILL NEXT/滑条） */
+#define SLOOP_LIVE_PULSE  3u /* console TAP：按下+松开一对（数值 1/2 曾用作 down/up，已删、不重排） */
+/* SLOOP_TAP_LIVE 的 err：0 = 命令已受理；1 = 执行端拒绝（快照不可用 / 诊断冻结，未下发） */
+#define SLOOP_LIVE_ERR_REJECTED 1u
 
 #define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL（重载确认的单轨变体 = SEND）/ 2 DISCARD / 3 CANCEL；
                                     * d=1 该变体 */
@@ -349,7 +383,11 @@ enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SE
        SLOOP_SEQ_BTN_TR_DOWN, SLOOP_SEQ_BTN_TR_UP, SLOOP_SEQ_BTN_COUNT,
        SLOOP_SEQ_BTN_SEL = SLOOP_SEQ_BTN_COUNT, SLOOP_SEQ_BTN_DEL, SLOOP_SEQ_BTN_LEN, SLOOP_SEQ_BTN_QUANT,
        SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP,
-       SLOOP_SEQ_BTN_STEP }; /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
+       SLOOP_SEQ_BTN_STEP, /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
+       /* 5D-2 Task 5：原 TRANSPORT 页的 pattern 工具并入第二行（两种轨型都有；ROT = 轮转一步，LEN 的 ×2 / ÷2 一对，
+        * UNDO / REDO 各一步）。b = 写后回读值：ROT = 0、×2/÷2 = 轨 LEN、UNDO/REDO = 0 */
+       SLOOP_SEQ_BTN_ROT, SLOOP_SEQ_BTN_LEN_X2, SLOOP_SEQ_BTN_LEN_D2, SLOOP_SEQ_BTN_UNDO, SLOOP_SEQ_BTN_REDO,
+       SLOOP_SEQ_BTN_MAX };
 /* 步编辑对话框（5D-1b Task 8）的 TAP 种类（SLOOP_TAP_SEQ_STEPDLG）：a = 控件（sloop_seq_sd_ctl_t）、b = 对话框步
  * （0 起）、v / d / sel 按控件（文案由 sloop_ui_seq_stepdlg_desc 给出）、err = 结果码。 */
 typedef enum {
@@ -371,10 +409,10 @@ typedef enum {
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
-                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51,
+                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
-               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）");
+               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -406,43 +444,14 @@ typedef enum {
     SLOOP_SONG_ACT_COUNT,
 } sloop_song_act_t;
 
-/* TRANSPORT 页的工具动作（P4-C Task 10）：控件回调与 console `TAP` 共用同一编号与
- * 同一动作函数；一个动作 = 一条 EditCmd（REC / fill / 聚焦步字段 / pattern 工具）。
- * console 回显按本编号给出命令名（见 console.c 的 tap 回显表）。 */
-typedef enum {
-    SLOOP_TR_REC = 0,    /* CMD_REC_TOGGLE（arm/off/record/close，状态机在上游） */
-    SLOOP_TR_FILL_HOLD,  /* CMD_FILL_CONTROL：a=翻转后的保持电平（点按 = 切换） */
-    SLOOP_TR_FILL_NEXT,  /* CMD_FILL_CONTROL：b=1 脉冲（只翻转 fill_arm） */
-    SLOOP_TR_LVL_DN, SLOOP_TR_LVL_UP,   /* CMD_STEP_EDIT lvl（鼓轨 = CMD_DRUM_STEP_WRITE） */
-    SLOOP_TR_RAT_DN, SLOOP_TR_RAT_UP,   /* CMD_STEP_EDIT rat（鼓轨 = CMD_DRUM_STEP_WRITE） */
-    SLOOP_TR_MIC_DN, SLOOP_TR_MIC_UP,   /* CMD_SET_MICRO（-32..31，UI 侧钳位） */
-    SLOOP_TR_SPAN_DN, SLOOP_TR_SPAN_UP, /* CMD_STEP_EDIT span（鼓轨不适用） */
-    SLOOP_TR_SLIDE,                     /* CMD_STEP_EDIT slide（toggle；鼓轨不适用） */
-    SLOOP_TR_ROT_DN, SLOOP_TR_ROT_UP,   /* CMD_PATTERN rotate（选中轨） */
-    SLOOP_TR_LEN_X2, SLOOP_TR_LEN_D2,   /* CMD_PATTERN length（×2 / ÷2） */
-    SLOOP_TR_TRANS_DN, SLOOP_TR_TRANS_UP, /* CMD_PATTERN transpose */
-    SLOOP_TR_CLEAR, SLOOP_TR_UNDO, SLOOP_TR_REDO, /* CMD_PATTERN clear/undo/redo */
-    /* REC 配置三 chip（P4-F Task 6；上游 REC 屏的 QUANT / MODE / START）：每条 = 一条
-     * CMD_REC_CONFIG（整份三元组下发，只翻转自己那一项；其余两项取 rec 投影）。 */
-    SLOOP_TR_REC_QNT,     /* quant_off 取反 */
-    SLOOP_TR_REC_MODE,    /* tempo_mode 取反（FREE / TEMPO） */
-    SLOOP_TR_REC_START,   /* count_mode 取反（NOTE / COUNT） */
-    SLOOP_TR_ACT_COUNT,
-} sloop_transport_act_t;
-
-/* TRANSPORT 工具动作的 err 值（sloop_tap_result_t.err）：0 成功；1..7 =
- * app_seq_status_t；8 = 不适用（鼓轨上的 span/slide，未下发命令）。 */
-#define SLOOP_TR_ERR_NA 8u
-
 typedef struct {
     sloop_tap_kind_t kind;
     uint8_t a, b;
     int16_t v;
     int8_t d;  /* SLOOP_TAP_PARAM_STEP / SLOOP_TAP_BANK_SLOT：±1 步进/选槽方向 */
-    uint8_t err; /* SLOOP_TAP_TRANSPORT_TOOL：0 = 成功；否则是
-                  * app_seq_status_t（6 frozen / 5 blocked / 4 full / 3 invalid /
-                  * 2 not_found / 7 error）；TRANSPORT 另有 8 = 不适用（未下发）。
-                  * TRANSPORT 的 v 是写后回读值、d 是动作方向（不参与回读），console 打 ERR 令牌。 */
+    uint8_t err; /* 结果码（按 kind）：0 = 成功；否则多为 app_seq_status_t（6 frozen /
+                  * 5 blocked / 4 full / 3 invalid / 2 not_found / 7 error）；
+                  * SLOOP_TAP_SEQ_* 的专用码见各自的 SLOOP_SEQ_ERR_* 。 */
     uint8_t sel; /* SLOOP_TAP_SEQ_ROLL：写后 / 切换后的选择音数（5D-1b Task 6a；其余种类 0）*/
 } sloop_tap_result_t;
 
@@ -568,7 +577,8 @@ bool sloop_ui_seq_page_active(void);
 void sloop_ui_seq_cursor_move(int8_t dstep, int8_t dlane); /* ←/→ = ±1 步；↑/↓ = ±1 lane（只给一个） */
 void sloop_ui_seq_cursor_toggle(void);                     /* ENTER：切换光标格 */
 /* Sequencer 页选中的鼓 lane（页内局部态 0..15，跨组页面重建保留；= 上面的选中 lane 的读写口）：console
- * `UI LANE [<n>]`、TRANSPORT 页鼓轨 LVL/RAT/MIC 写入的目标 lane 与网格光标共用。set 越界忽略；不取 LVGL 锁。 */
+ * `UI LANE [<n>]` 与网格光标共用（原 TRANSPORT 页鼓轨 LVL/RAT/MIC 的写入目标已随页退役）。set 越界忽略；
+ * 不取 LVGL 锁。 */
 uint8_t sloop_ui_seq_lane_get(void);
 void sloop_ui_seq_lane_set(uint8_t lane);
 /* Sequencer 页的模态对话框（页内局部态；两种来路，同一套几何与规则）：
@@ -637,29 +647,6 @@ void sloop_ui_step_tool(uint8_t tool);
 /* EDIT 层 Aa+a–g（pitch_class 0..11）：删除 SEQUENCER 页光标步里所有该音级的音符（合成轨；
  * CMD_ERASE_NOTE 显式带绝对步号，经 state_apply；非 SEQUENCER 页为空操作）。不取 LVGL 锁。 */
 void sloop_ui_step_erase(uint8_t pitch_class);
-
-/* TRANSPORT 页工具焦点（P4-C Task 10；InputManager 与 console `UI TOOL` 共用）：
- *  - 焦点字段 = LVL,RAT,MIC,SPAN,SLIDE,ROT,LEN,TRANS（0..7）：←/→ 在环上移动、
- *    ↑/↓ 调焦点字段（LVL/RAT/SLIDE/ROT/TRANS 走 ±1 或切换，MIC ±1，LEN ×2/÷2，
- *    SPAN ±1 步）——与参数页的「焦点 + ↑/↓ 调值」同一模型（ADR-008 §8）。
- *  - 动作仍走 page_transport.c 的唯一动作函数（一条动作 = 一条 EditCmd）；触摸点
- *    任一字段 chip 也会把焦点落到该字段。
- *  - 焦点是 UI 局部态（page_transport.c 的静态字节，跨组页面重建保留），不写引擎；
- *    描边由 30ms UI 定时器落地。这些入口都不取 LVGL 锁（输入任务/console 可调用）。
- *    只有调值入口按页面门控（`..._active()` 为假时静默忽略）；焦点读写/移动不受
- *    页面限制（console `UI TOOL` 可在任意页预置，供脚本走查）。
- *  - tool_set 越界返回 false（`UI ERR tool`，不改焦点）。 */
-#define SLOOP_UI_TRANSPORT_FIELDS 8u
-bool sloop_ui_transport_page_active(void);
-uint8_t sloop_ui_transport_tool_get(void);
-bool sloop_ui_transport_tool_set(uint8_t field);
-void sloop_ui_transport_focus_move(int8_t delta); /* ←/→：±1 字段（环绕） */
-void sloop_ui_transport_adjust(int8_t delta);     /* ↑/↓：+1 / -1 步进焦点字段 */
-
-/* 当前 TRANSPORT 页状态行文本（console `TAP` 工具回显的 `status="…"` 与屏幕**同源**：
- * 两处都读 page_transport.c 的同一缓冲，不各写一份词表）。非 TRANSPORT 页/UI 未启动
- * 返回 NULL；返回指针指向组件内静态缓冲（下一次调用覆盖），调用方负责当次使用。 */
-const char *sloop_ui_transport_status_text(void);
 
 /* TOOLS 页状态行文本（console `TAP` 回显与屏幕同源；P4-F Task 6）：预备态给出
  * `AGAIN TO CONFIRM`，否则是最近一次执行动作的结果（theme.h 的 ui_tools_status_text
@@ -750,6 +737,9 @@ void sloop_ui_song_entry_move(int8_t delta);    /* ←/→：±1 条目（在 co
 void sloop_ui_song_section_move(int8_t delta);  /* ↑/↓：±1 section（A–D 环绕） */
 void sloop_ui_song_load(void);                  /* ENTER：LOAD 选中 section */
 const char *sloop_ui_song_status_text(void);
+
+/* LIVE 页的 punch 效果短标签（27 项；console `TAP` 回显与屏幕同源；越界回 "?"）。 */
+const char *sloop_ui_live_fx_label(uint8_t fx);
 
 /* MIXER 页上下文（InputManager 路由，5B-2）：当前页是 MIXER（页 id 沿用 APP_PAGE_TRACKS）时
  *  - ←/→ 选轨（4 轨环绕，停留本页）；

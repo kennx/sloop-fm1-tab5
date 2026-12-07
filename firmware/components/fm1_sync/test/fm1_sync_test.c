@@ -794,7 +794,7 @@ static void case_xlate_transport_and_still_unmapped(void)
     /* 仍未映射（5D-1b Task 5 之后）：pattern CLEAR（执行端用步数据另建请求）、录音配置、CHAIN_*（本地态 /
      * 另走 fm1_sync_chain_xlate）、SECTION_ERASE（协议无等价动作）、发声、声音设计、本地存储、Now/Late 与 SEND 本身 */
     static const edit_cmd_type_t unmapped[] = {
-        CMD_NOTE_ON, CMD_DRUM_HIT, CMD_REC_CONFIG, CMD_SECTION_ERASE, CMD_CHAIN_BEGIN, CMD_CHAIN_COMMIT,
+        CMD_REC_CONFIG, CMD_SECTION_ERASE, CMD_CHAIN_BEGIN, CMD_CHAIN_COMMIT,
         CMD_CHAIN_CANCEL, CMD_SONG_SET, CMD_DSYN_SET, CMD_FM6_SET, CMD_PROJECT_LOAD, CMD_TOOLS,
         CMD_SEQ_STORE, CMD_SEQ_SEND,
     };
@@ -806,6 +806,127 @@ static void case_xlate_transport_and_still_unmapped(void)
     CHECK(!fm1_sync_is_step_cmd(CMD_SET_MICRO) && !fm1_sync_is_step_cmd(CMD_DRUM_HIT));
     CHECK(fm1_sync_is_step_cmd(CMD_TOGGLE_STEP) && fm1_sync_is_step_cmd(CMD_ERASE_NOTE) &&
           fm1_sync_is_step_cmd(CMD_STEP_EDIT) && fm1_sync_is_step_cmd(CMD_DRUM_STEP_WRITE));
+}
+
+/* ---- 5D-2 Task 2：原始 MIDI 演奏 + LIVE op 3/6/7/10/11/12（规格 §3.1）-------------------------------------- */
+
+/* 通道取上游默认（GLO > MIDI 不读，DI）：合成轨 0..2 = 1/2/3、鼓轨 3 = 10 */
+static void case_xlate_notes(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r = {0};
+    static const uint8_t ch[4] = {1, 2, 3, 10};
+
+    for (uint32_t t = 0; t < 4; t++) {
+        memset(&r, 0, sizeof r);
+        CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_NOTE_ON, .a = t, .v = 60}, &s, &r, 1) == 1);
+        CHECK(r.kind == SYNC_REQ_NOTE && r.scope == ch[t] && r.id == 60 &&
+              r.value == APP_STATE_VEL_DEFAULT && r.arg[0] == 1 && r.flags == SYNC_REQ_NO_RETRY &&
+              r.payload == NULL);
+        memset(&r, 0, sizeof r);
+        CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_NOTE_OFF, .a = t, .v = 64}, &s, &r, 1) == 1);
+        CHECK(r.kind == SYNC_REQ_NOTE && r.scope == ch[t] && r.id == 64 && r.value == 0 &&
+              r.arg[0] == 0 && r.flags == SYNC_REQ_NO_RETRY);
+    }
+    /* 音高 / 轨号越界、容量 0：不翻译 */
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_NOTE_ON, .a = 0, .v = 128}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_NOTE_OFF, .a = 4, .v = 60}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_NOTE_ON, .a = 0, .v = 60}, &s, &r, 0) == 0);
+
+    /* 鼓 lane → GM canonical 音高（上游 drums.c）；松开（v = 0）= note-off */
+    static const uint8_t gm[16] = {36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56};
+    for (uint32_t lane = 0; lane < 16; lane++) {
+        memset(&r, 0, sizeof r);
+        CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_HIT, .a = lane, .v = 100}, &s, &r, 1) == 1);
+        CHECK(r.kind == SYNC_REQ_NOTE && r.scope == 10 && r.id == gm[lane] && r.value == 100 &&
+              r.arg[0] == 1 && r.flags == SYNC_REQ_NO_RETRY);
+        memset(&r, 0, sizeof r);
+        CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_HIT, .a = lane, .v = 0}, &s, &r, 1) == 1);
+        CHECK(r.kind == SYNC_REQ_NOTE && r.scope == 10 && r.id == gm[lane] && r.value == 0 && r.arg[0] == 0);
+    }
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_HIT, .a = 16, .v = 100}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_HIT, .a = 0, .v = 128}, &s, &r, 1) == 0);
+}
+
+/* LIVE_OP 的形状：scope = op、id = 参数个数、arg[] = 参数、NO_RETRY、无载荷 */
+static bool is_op(const sync_req_t *r, uint8_t op, uint8_t n, uint8_t a0, uint8_t a1)
+{
+    return r->kind == SYNC_REQ_LIVE_OP && r->scope == op && r->id == n && r->arg[0] == a0 &&
+           (n < 2 || r->arg[1] == a1) && r->flags == SYNC_REQ_NO_RETRY && r->payload == NULL;
+}
+
+static void case_xlate_live_ops(void)
+{
+    fm1_state_t s = snap();
+    sync_req_t r = {0};
+
+    /* op 3 punch FX：effect 0..26, on；切换型 ⇒ NO_RETRY */
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_FX, .a = 0, .v = 1}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 3, 2, 0, 1));
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_FX, .a = 26, .v = 0}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 3, 2, 26, 0));
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_FX, .a = 27, .v = 1}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_FX, .a = 3, .v = 2}, &s, &r, 1) == 0);
+
+    /* op 10 THROW：bits 1 reverb / 2 echo，0 松 */
+    for (uint32_t bits = 0; bits < 4; bits++) {
+        memset(&r, 0, sizeof r);
+        CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_THROW, .a = bits}, &s, &r, 1) == 1);
+        CHECK(is_op(&r, 10, 1, (uint8_t)bits, 0));
+    }
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_THROW, .a = 4}, &s, &r, 1) == 0);
+
+    /* op 11 master：0..126，127 = 交还 MASTER 旋钮 */
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_MASTER, .a = 0}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 11, 1, 0, 0));
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_MASTER, .a = 127}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 11, 1, 127, 0));
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_MASTER, .a = 128}, &s, &r, 1) == 0);
+
+    /* op 6 ROLL：track, note（鼓 lane）, level 0..3, down——4 个参数放不进 arg[3] ⇒ 长参数表（id = 0、
+     * value = 4、载荷 = 4 字节，与 chain 同一条路径）*/
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ROLL, .a = 1, .b = 60, .v = 2, .n = 1}, &s, &r, 1) == 1);
+    CHECK(r.kind == SYNC_REQ_LIVE_OP && r.scope == 6 && r.id == 0 && r.value == 4 &&
+          r.flags == SYNC_REQ_NO_RETRY && r.payload != NULL);
+    CHECK(((const uint8_t *)r.payload)[0] == 1 && ((const uint8_t *)r.payload)[1] == 60 &&
+          ((const uint8_t *)r.payload)[2] == 2 && ((const uint8_t *)r.payload)[3] == 1);
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ROLL, .a = 3, .b = 15, .v = 3, .n = 0}, &s, &r, 1) == 1);
+    CHECK(r.kind == SYNC_REQ_LIVE_OP && r.scope == 6 && r.id == 0 && r.value == 4 && r.payload != NULL);
+    CHECK(((const uint8_t *)r.payload)[0] == 3 && ((const uint8_t *)r.payload)[1] == 15 &&
+          ((const uint8_t *)r.payload)[2] == 3 && ((const uint8_t *)r.payload)[3] == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ROLL, .a = 3, .b = 16, .v = 0, .n = 1}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ROLL, .a = 0, .b = 128, .v = 0, .n = 1}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ROLL, .a = 0, .b = 60, .v = 4, .n = 1}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ROLL, .a = 0, .b = 60, .v = 0, .n = 2}, &s, &r, 1) == 0);
+
+    /* op 7 ERASE：track, note（鼓 lane）, down */
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ERASE, .a = 2, .b = 64, .n = 1}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 7, 3, 2, 64) && r.arg[2] == 1);
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ERASE, .a = 3, .b = 0, .n = 0}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 7, 3, 3, 0) && r.arg[2] == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ERASE, .a = 4, .b = 0, .n = 1}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_LIVE_ERASE, .a = 3, .b = 16, .n = 1}, &s, &r, 1) == 0);
+
+    /* op 12 鼓 TUNE / DECAY：另一项取设备 live 状态的解码值（tune −8..7、decay −4..3） */
+    s.live.drum_tune[3] = 5;
+    s.live.drum_decay[3] = -2;
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_TUNE, .a = 3, .v = 13}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 12, 3, 3, 13) && r.arg[2] == 2);   /* decay −2 + 4 */
+    memset(&r, 0, sizeof r);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_DECAY, .a = 3, .v = 1}, &s, &r, 1) == 1);
+    CHECK(is_op(&r, 12, 3, 3, 13) && r.arg[2] == 1);   /* tune 5 + 8 */
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_TUNE, .a = 16, .v = 8}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_TUNE, .a = 0, .v = 16}, &s, &r, 1) == 0);
+    CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_DRUM_DECAY, .a = 0, .v = 8}, &s, &r, 1) == 0);
 }
 
 /* ---- 5D-1b Task 5：transport / section / chain / song / pattern 的联动映射（ADR-014 附录 A.9）---- */
@@ -990,8 +1111,9 @@ static void case_xlate_song_rec_fill(void)
     CHECK(is_key(&r[0], 7, 13, 1) && is_key(&r[1], 7, 13, 0) && r[0].flags == SYNC_REQ_NO_RETRY);
     memset(r, 0, sizeof r);
     CHECK(fm1_sync_xlate(&(edit_cmd_t){.type = CMD_REC_TOGGLE}, &s, r, 8) == 1);
-    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 4 && r[0].id == 0 && r[0].flags == SYNC_REQ_NO_RETRY);
-    CHECK(r[0].payload == NULL);
+    /* 设备只处理 ≥2 字节的 LIVE：op 4 也要带一个哑参数（上游 Requests.live 的 `it + 0`） */
+    CHECK(r[0].kind == SYNC_REQ_LIVE_OP && r[0].scope == 4 && r[0].id == 1 && r[0].arg[0] == 0);
+    CHECK(r[0].flags == SYNC_REQ_NO_RETRY && r[0].payload == NULL);
     /* FILL：GLO 层键 9（白键 8）按住 = 保持电平（a：1 按下 / 0 松开，各一条）；键 10（白键 9）= 下一小节翻转（b=1 脉冲）*/
     /* 保持电平（键 9）按下 / 松开各一条、**可重试**：松开是幂等的，丢了会让设备的 fill_held 锁死（评审 Minor）*/
     c = (edit_cmd_t){.type = CMD_FILL_CONTROL, .a = 1, .b = 0};
@@ -1807,6 +1929,8 @@ int main(void)
     run("映射：micro / fill 的请求字段与越界", case_xlate_micro_fill);
     run("映射：lock（写 / 删 / LOCK_FOCUS 取设备现值；param ≥ P_COUNT 不翻译）", case_xlate_lock);
     run("映射：走带 LIVE op 1（NO_RETRY）与仍未映射的命令", case_xlate_transport_and_still_unmapped);
+    run("映射：演奏原始 MIDI（合成 1/2/3、鼓 10、GM lane 表、松开 = note-off）", case_xlate_notes);
+    run("映射：LIVE op 3/6/7/10/11/12 的参数顺序与 NO_RETRY", case_xlate_live_ops);
     run("步读-改-写：DRUM_STEP_WRITE 信任 cmd.p（整步替换）", case_step_xlate_drum);
     run("步读-改-写：合成步 TOGGLE / ERASE / STEP_EDIT 在设备步上改", case_step_xlate_synth);
     run("乐观步写：步 / micro / fill 回灌请求值、锁不乐观、回执覆盖", case_optimistic_steps);

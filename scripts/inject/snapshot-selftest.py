@@ -479,6 +479,69 @@ def check_ui_injection_lifecycle_contract() -> None:
     print("[PASS] UI injection lifecycle: reset-not-release, quiesce guards, console/session cleanup contracts")
 
 
+def check_fm1_quiesce_rec() -> None:
+    """`fm1_quiesce`：STOP 之后重读再判 REC（STOP 前的快照不能把 REC 重新 armed）。
+
+    I1 复审的根因用例：入口 playing=1 + REC 开，上游 STOP 自己清 rec/rec_wait ⇒ 不得再发
+    op 4；REC 真开着（停止态 armed / recording）时才 toggle 一次，已经关了就一条命令都不发。"""
+    class QuiesceSession(FakeSession):
+        def __init__(self, live_state):
+            super().__init__()
+            self.state = live_state
+            self.cmds = []
+
+        def cmd(self, line, timeout=None):
+            self.cmds.append(line)
+            return ""
+
+        def expect(self, pattern, label=""):
+            return None
+
+    saved = {name: getattr(inject, name) for name in
+             ("sync_mode", "sync_live", "seq_apply", "sync_wait_queue", "sync_wait")}
+    mode = {"mode": "companion", "valid": 1, "stale": 0, "queue": 0}
+    try:
+        inject.sync_mode = lambda _s: dict(mode)
+        inject.sync_live = lambda s: dict(s.state)
+        inject.sync_wait = lambda read, pred, timeout: read()
+
+        def fake_queue(_s, timeout=None):
+            return {}
+
+        def fake_apply(_s, line, label, applied=1):
+            _s.cmds.append(f"SEQ APPLY {line}")
+            if line == "STOP":          # 上游 seq.c：STOP 清 song.rec 与 rec_wait
+                _s.state.update(playing=0, recs=0, flags2=_s.state["flags2"] & ~1)
+            elif line == "RECTOGGLE":   # 上游 rec_toggle：置位时按一次全清
+                _s.state.update(recs=0, flags2=_s.state["flags2"] & ~1)
+
+        inject.sync_wait_queue = fake_queue
+        inject.seq_apply = fake_apply
+
+        # A. 走带中 + REC 开：STOP 清 rec ⇒ 只发 STOP，RECTOGGLE 一条都不发
+        s = QuiesceSession({"playing": 1, "recs": 0x01, "flags2": 0x01})
+        inject.fm1_quiesce(s, "A")
+        assert s.cmds == ["SEQ APPLY STOP"], s.cmds
+        assert not [e for e in s.events if e[0] == "fail"], s.events
+        assert any(e[0] == "ok" and "playing=0 recs=0x00" in e[1] for e in s.events), s.events
+
+        # B. 停止态 armed：重读后仍在 ⇒ toggle 一次并断言已关
+        s = QuiesceSession({"playing": 0, "recs": 0x00, "flags2": 0x01})
+        inject.fm1_quiesce(s, "B")
+        assert s.cmds == ["SEQ APPLY RECTOGGLE"], s.cmds
+        assert not [e for e in s.events if e[0] == "fail"], s.events
+
+        # C. 已静默：不发任何命令，只报读数
+        s = QuiesceSession({"playing": 0, "recs": 0x00, "flags2": 0x02})
+        inject.fm1_quiesce(s, "C")
+        assert s.cmds == [], s.cmds
+        assert any(e[0] == "ok" and "flags2=0x02" in e[1] for e in s.events), s.events
+    finally:
+        for name, value in saved.items():
+            setattr(inject, name, value)
+    print("[PASS] fm1_quiesce: STOP-then-reread (no re-arm), toggle only when REC is on, no-op when clean")
+
+
 def main() -> None:
     check_sync_pattern_capture_gate()
     check_warn_summary()
@@ -491,6 +554,7 @@ def main() -> None:
     check_scr_wait_clean()
     check_ui_gesture_helpers()
     check_ui_injection_lifecycle_contract()
+    check_fm1_quiesce_rec()
     print("snapshot selftest OK")
 
 

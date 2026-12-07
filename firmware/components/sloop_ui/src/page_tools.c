@@ -9,6 +9,10 @@
  *   ui_tools_status_text（屏幕与 console `TAP` 回显同源）；
  * - 三张大 chip y=120、360×140、x = 24 + i*384：CLEAR SEQ / INIT SOUND / NEW；chip 下方
  *   (y=280) 一行 20pt 说明（前两项作用于**选中轨**，说明随选轨更新）；
+ * - REC 配置行（5D-2 Task 5，从 TRANSPORT 归置过来）y=316：一个自绘可点击对象画标题 + 三格
+ *   QNT / MODE / START（x = 24 + i*192、180×56）；文本即 rec 投影（`QNT ON` / `MODE FREE` /
+ *   `START NOTE`），点一格翻转该项并发**整份** CMD_REC_CONFIG（另两项取 rec 投影）。COMPANION 下
+ *   没有执行端映射：格子画禁用态、标题写 `LOCAL ONLY`，点按回显 ERR rejected 且标题转错误色 2.4s；
  * - 底部提示 (24,596) 16pt。
  *
  * 两段式确认（上游 ui.arm / ui.arm_t = 90 ≈ 1.5s）：第一次点 chip = **预备**——chip 换
@@ -20,7 +24,7 @@
  * 预备态/超时是页内 UI 局部态（跨组页面重建时复位——离开 MIX 组页面即销毁）。
  * 时钟用 esp_timer 毫秒（上游 ui.arm_t 由 fm1_ms 每帧递减；本页在 30ms UI 拍里比较）。
  *
- * 内存：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象 label，样式为静态共享 lv_style_t
+ * 内存：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象 label + REC 配置行（1 个自绘对象），样式为静态共享 lv_style_t
  * （styles_init 只初始化一次——组作用域下页面会被销毁重建，重跑 lv_style_init 会漏掉
  * props 数组）。
  */
@@ -31,6 +35,7 @@
 
 #include "esp_timer.h"
 #include "theme.h"
+#include "view.h"
 
 /* 布局宏：几何同时用于建控件与 TAP 命中（scripts/inject/inject.py 的 TOOLS_* 同名同值） */
 #define TOOLS_CHIP_X0    24
@@ -41,6 +46,20 @@
 #define TOOLS_DESC_Y     280
 #define TOOLS_HINT_Y     596
 #define TOOLS_ARM_MS     1500u /* 上游 ui.arm_t = 90 帧 ≈ 1.5s */
+
+/* REC 配置行（5D-2 Task 5：从 TRANSPORT 归置过来）：一个自绘可点击对象画标题 + 三格（QNT / MODE / START，
+ * 宽 180、间距 192，右端 588）；行顶 316（说明行 280 之下、底部提示 596 之上）。三格与 TRANSPORT 的行同一
+ * 语义：点一格 = 整份 CMD_REC_CONFIG（另两项取 rec 投影）。COMPANION 下没有执行端映射 ⇒ 格子画禁用态，
+ * 标题注明 LOCAL ONLY；仍可点（回显 ERR + 标题转错误色 2.4s）。 */
+#define TOOLS_REC_X0    24
+#define TOOLS_REC_Y     316
+#define TOOLS_REC_W     180
+#define TOOLS_REC_PITCH 192
+#define TOOLS_REC_H     56
+#define TOOLS_REC_TITLE_H 40
+#define TOOLS_REC_CELLS 3u
+#define TOOLS_REC_ROW_W (2 * TOOLS_REC_PITCH + TOOLS_REC_W)
+#define TOOLS_REC_ERR_MS 2400u
 
 #define TOOLS_NO_ACT 0xFFu
 
@@ -56,6 +75,7 @@ static const char *const k_chip_text[TOOLS_COUNT] = {"CLEAR SEQ", "INIT SOUND", 
 static lv_obj_t *s_status;
 static lv_obj_t *s_chip[TOOLS_COUNT];
 static lv_obj_t *s_desc[TOOLS_COUNT];
+static lv_obj_t *s_rec_row; /* REC 配置行：一个自绘可点击对象画标题 + 三格 */
 
 static lv_style_t s_st_chip;
 static lv_style_t s_st_chip_armed;
@@ -73,6 +93,11 @@ static int8_t s_track_shown = -1;
 static uint32_t s_status_key = 0xFFFFFFFFu;
 static char s_status_buf[48];  /* 状态行文本（LVGL 任务写、喂给 label） */
 static char s_status_echo[48]; /* console TAP 回显专用（另一任务，避免与定时器交错写） */
+
+/* REC 配置行：三格的显示文本（自绘读）与拒绝时刻（LVGL 任务写、回显只报告 err） */
+static char s_rec_text[TOOLS_REC_CELLS][12];
+static uint32_t s_rec_err_until; /* 0 = 无错误提示；否则错误底色持续到这个 esp_timer 毫秒 */
+static int8_t s_rec_companion = -1; /* 已画的模式（-1 = 尚未画）*/
 
 static void styles_init(void)
 {
@@ -151,6 +176,110 @@ static void chip_clicked_cb(lv_event_t *e)
     refresh();
 }
 
+/* ---- REC 配置行（5D-2 Task 5：原 TRANSPORT 的 QNT / MODE / START）-------------------------------
+ * 点一格 = 整份三元组 CMD_REC_CONFIG（另两项取 rec 投影；状态层成功后同拍重取投影）。返回 0 = 已受理，
+ * 1 = 执行端拒绝（COMPANION 无映射 / 队列满），否则 app_seq_status_t。写后回读放 out_value。 */
+static uint8_t rec_press(uint8_t cell, uint8_t *out_value)
+{
+    app_state_t st;
+    state_get_copy(&st);
+    uint8_t v[TOOLS_REC_CELLS] = {st.rec.quant_off ? 1u : 0u, st.rec.tempo_mode ? 1u : 0u,
+                                  st.rec.count_mode ? 1u : 0u};
+    v[cell] ^= 1u;
+    const edit_cmd_t cmd = {.type = CMD_REC_CONFIG, .a = v[0], .b = v[1], .v = v[2]};
+    uint8_t err = 0;
+    if (!state_apply(&cmd)) {
+        err = 1;
+    } else {
+        const uint8_t status = state_read_seq_status();
+        if (status != SEQ_STATUS_OK && status != SEQ_STATUS_IDLE) err = status;
+    }
+    state_get_copy(&st);
+    if (out_value != NULL)
+        *out_value = cell == 0u ? (st.rec.quant_off ? 1u : 0u)
+                     : cell == 1u ? (st.rec.tempo_mode ? 1u : 0u)
+                                  : (st.rec.count_mode ? 1u : 0u);
+    if (err != 0u) {
+        s_rec_err_until = tools_now_ms() + TOOLS_REC_ERR_MS;
+        /* 对象 remove_style_all 后 LVGL 不会自己失效：窗口起点的这次重绘必须显式请求，否则标题的
+         * `REC CONFIG: REJECTED` 要等下一次文本/模式变化才出现（恒错过 2.4s 窗口）。 */
+        if (s_rec_row != NULL) lv_obj_invalidate(s_rec_row);
+    }
+    return err;
+}
+
+/* 绘制：标题（16pt；平时 UI_TEXT_DIM，拒绝后 2.4s 内 UI_ERROR；COMPANION 下写 LOCAL ONLY）+ 三格（圆角底 +
+ * 居中 16pt 文本，格间 12px 缝）。 */
+static void rec_row_draw(lv_event_t *e)
+{
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_area_t row;
+    lv_obj_get_coords(lv_event_get_target_obj(e), &row);
+    const bool companion = sloop_ui_companion();
+    const bool err = s_rec_err_until != 0u && tools_now_ms() < s_rec_err_until;
+    const char *title = err ? "REC CONFIG: REJECTED"
+                       : companion ? "REC CONFIG  LOCAL ONLY"
+                                   : "REC CONFIG";
+    lv_draw_label_dsc_t label;
+    lv_draw_label_dsc_init(&label);
+    label.base.layer = layer;
+    label.font = &lv_font_montserrat_16;
+    label.color = lv_color_hex(err ? UI_ERROR : UI_TEXT_DIM);
+    label.align = LV_TEXT_ALIGN_LEFT;
+    label.text = title;
+    label.text_local = false;
+    lv_area_t ta = {.x1 = row.x1, .y1 = row.y1 + 8, .x2 = row.x1 + TOOLS_REC_ROW_W - 1,
+                    .y2 = row.y1 + TOOLS_REC_TITLE_H};
+    lv_draw_label(layer, &label, &ta);
+    for (uint32_t i = 0; i < TOOLS_REC_CELLS; i++) {
+        const int32_t x = row.x1 + (int32_t)i * TOOLS_REC_PITCH;
+        const int32_t y = row.y1 + TOOLS_REC_TITLE_H;
+        lv_area_t area = {.x1 = x, .y1 = y, .x2 = x + TOOLS_REC_W - 1, .y2 = y + TOOLS_REC_H - 1};
+        lv_draw_rect_dsc_t rect;
+        lv_draw_rect_dsc_init(&rect);
+        rect.base.layer = layer;
+        rect.bg_color = lv_color_hex(companion ? UI_PANEL : UI_PANEL_HI);
+        rect.bg_opa = LV_OPA_COVER;
+        rect.radius = 12;
+        lv_draw_rect(layer, &rect, &area);
+        lv_draw_label_dsc_t cell;
+        lv_draw_label_dsc_init(&cell);
+        cell.base.layer = layer;
+        cell.font = &lv_font_montserrat_16;
+        cell.color = lv_color_hex(companion ? UI_TEXT_DIM : UI_TEXT);
+        cell.align = LV_TEXT_ALIGN_CENTER;
+        cell.text = s_rec_text[i];
+        cell.text_local = false;
+        lv_area_t ca = {.x1 = x, .y1 = y + 18, .x2 = x + TOOLS_REC_W - 1, .y2 = y + TOOLS_REC_H - 1};
+        lv_draw_label(layer, &cell, &ca);
+    }
+}
+
+/* 点击：指针落在哪一格就翻转哪一项（分格与绘制 / TAP 同一组宏）。 */
+static void rec_row_event_cb(lv_event_t *e)
+{
+    switch (lv_event_get_code(e)) {
+    case LV_EVENT_DRAW_MAIN: rec_row_draw(e); break;
+    case LV_EVENT_CLICKED: {
+        lv_indev_t *indev = lv_indev_active();
+        if (indev == NULL) return;
+        lv_point_t p;
+        lv_indev_get_point(indev, &p);
+        lv_area_t a;
+        lv_obj_get_coords(lv_event_get_target_obj(e), &a);
+        const int32_t off = p.x - a.x1;
+        const int32_t cell = off / TOOLS_REC_PITCH;
+        if (cell < 0 || cell >= (int32_t)TOOLS_REC_CELLS || off % TOOLS_REC_PITCH >= TOOLS_REC_W ||
+            p.y < a.y1 + TOOLS_REC_TITLE_H)
+            return;
+        (void)rec_press((uint8_t)cell, NULL);
+        refresh();
+        break;
+    }
+    default: break;
+    }
+}
+
 bool page_tools_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 {
     for (uint8_t i = 0; i < TOOLS_COUNT; i++) {
@@ -167,6 +296,24 @@ bool page_tools_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
         }
         return true;
     }
+    /* REC 配置行：只命中三格（标题行 / 格间缝 miss，与其它 chip 的间距一致） */
+    if (x >= TOOLS_REC_X0 && x < TOOLS_REC_X0 + TOOLS_REC_ROW_W && y >= TOOLS_REC_Y + TOOLS_REC_TITLE_H &&
+        y < TOOLS_REC_Y + TOOLS_REC_TITLE_H + TOOLS_REC_H) {
+        const int32_t off = x - TOOLS_REC_X0;
+        const int32_t cell = off / TOOLS_REC_PITCH;
+        if (cell < (int32_t)TOOLS_REC_CELLS && off % TOOLS_REC_PITCH < TOOLS_REC_W) {
+            uint8_t value = 0;
+            const uint8_t err = rec_press((uint8_t)cell, &value);
+            refresh();
+            if (out != NULL) {
+                out->kind = SLOOP_TAP_TOOLS;
+                out->a = (uint8_t)(TOOLS_COUNT + cell); /* 3 QNT / 4 MODE / 5 START（console 回显的接口）*/
+                out->v = value;                         /* 写后回读（失败 = 写前真值）*/
+                out->err = err;
+            }
+            return true;
+        }
+    }
     return false;
 }
 
@@ -179,6 +326,10 @@ lv_obj_t *page_tools_build(lv_obj_t *parent)
     s_act = TOOLS_NO_ACT;
     memset(s_chip, 0, sizeof(s_chip));
     memset(s_desc, 0, sizeof(s_desc));
+    memset(s_rec_text, 0, sizeof(s_rec_text));
+    s_rec_row = NULL;
+    s_rec_err_until = 0;
+    s_rec_companion = -1;
     s_arm_shown = -1;
     s_track_shown = -1;
     s_status_key = 0xFFFFFFFFu;
@@ -217,6 +368,16 @@ lv_obj_t *page_tools_build(lv_obj_t *parent)
                       "ARE KEPT");
     lv_obj_add_style(hint, &s_st_hint, 0);
     lv_obj_set_pos(hint, 24, TOOLS_HINT_Y);
+
+    /* REC 配置行：一个自绘可点击对象（标题 + 三格）。文本来自 s_rec_text（update 脏检查后改写并失效本对象）。 */
+    s_rec_row = lv_obj_create(parent);
+    UI_BUILD_CHECK(s_rec_row);
+    lv_obj_remove_style_all(s_rec_row);
+    lv_obj_set_scrollable(s_rec_row, false);
+    lv_obj_set_clickable(s_rec_row, true);
+    lv_obj_set_pos(s_rec_row, TOOLS_REC_X0, TOOLS_REC_Y);
+    lv_obj_set_size(s_rec_row, TOOLS_REC_ROW_W, TOOLS_REC_TITLE_H + TOOLS_REC_H);
+    lv_obj_add_event_cb(s_rec_row, rec_row_event_cb, LV_EVENT_ALL, NULL);
     return parent;
 }
 
@@ -240,12 +401,38 @@ void page_tools_update(const app_state_t *st)
     if ((int8_t)track != s_track_shown) {
         s_track_shown = (int8_t)track;
         char buf[72];
-        snprintf(buf, sizeof(buf), "TRACK %u  ·  UNDO IN TRANSPORT", (unsigned)track + 1u);
+        snprintf(buf, sizeof(buf), "TRACK %u  ·  UNDO IN SEQ", (unsigned)track + 1u);
         if (s_desc[TOOLS_CLR] != NULL) lv_label_set_text(s_desc[TOOLS_CLR], buf);
         snprintf(buf, sizeof(buf), "TRACK %u  ·  DEFAULTS, PRESET 1", (unsigned)track + 1u);
         if (s_desc[TOOLS_INIT] != NULL) lv_label_set_text(s_desc[TOOLS_INIT], buf);
         if (s_desc[TOOLS_NEW] != NULL)
             lv_label_set_text(s_desc[TOOLS_NEW], "EVERY TRACK  ·  LOOP MODE");
+    }
+
+    /* REC 配置行：三格文本 = rec 投影（CMD_REC_CONFIG 成功后同拍刷新）。拒绝底色的 2.4s 窗口在这里过期并重画
+     * （COMPANION 的 LOCAL ONLY 标题也随模式重画）。 */
+    {
+        char buf[12];
+        bool changed = false;
+        snprintf(buf, sizeof(buf), "QNT %s", st->rec.quant_off ? "OFF" : "ON");
+        changed |= strcmp(s_rec_text[0], buf) != 0;
+        snprintf(s_rec_text[0], sizeof(s_rec_text[0]), "%s", buf);
+        snprintf(buf, sizeof(buf), "MODE %s", st->rec.tempo_mode ? "TEMPO" : "FREE");
+        changed |= strcmp(s_rec_text[1], buf) != 0;
+        snprintf(s_rec_text[1], sizeof(s_rec_text[1]), "%s", buf);
+        snprintf(buf, sizeof(buf), "START %s", st->rec.count_mode ? "COUNT" : "NOTE");
+        changed |= strcmp(s_rec_text[2], buf) != 0;
+        snprintf(s_rec_text[2], sizeof(s_rec_text[2]), "%s", buf);
+        if (s_rec_err_until != 0u && tools_now_ms() >= s_rec_err_until) {
+            s_rec_err_until = 0;
+            changed = true;
+        }
+        const int8_t companion = sloop_ui_companion() ? 1 : 0;
+        if (companion != s_rec_companion) {
+            s_rec_companion = companion;
+            changed = true;
+        }
+        if (changed && s_rec_row != NULL) lv_obj_invalidate(s_rec_row);
     }
 
     /* 状态行：预备 > 最近一次执行的结果；四要素不变就不动文本。 */

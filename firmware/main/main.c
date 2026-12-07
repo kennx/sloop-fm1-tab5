@@ -359,6 +359,9 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     /* 一条命令可能翻成多条请求（非选中轨的换引擎/预置 = TRACK + SET）：整组预检、整组入队，
      * 不会只下发前半截。 */
     if (!fm1_ctrl_task_enqueue_group(s_exec_reqs, n)) return false;
+    /* 演奏音符（原始 MIDI）没有设备状态要乐观改写：入队即受理，不为每个音符再取 fm1_state 互斥
+     * （输入任务路径；设备不回回复，快照由 LIVE 轮询/回复自行收敛）*/
+    if (cmd->type == CMD_NOTE_ON || cmd->type == CMD_NOTE_OFF || cmd->type == CMD_DRUM_HIT) return true;
     if (!fm1_state_task_mutate(executor_optimistic, (void *)cmd)) return false;
     if (n == 1) (void)fm1_state_task_steps_mutate(feedback_optimistic, s_exec_reqs); /* micro / fill：钳位前的请求值 */
     if (cmd->type == CMD_SET_ENGINE || cmd->type == CMD_SET_PRESET) fm1_state_task_request_reload();
