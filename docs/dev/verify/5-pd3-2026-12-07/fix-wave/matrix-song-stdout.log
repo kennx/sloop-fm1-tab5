@@ -1,0 +1,43 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261207-162354
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] STORE AUTO OFF
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI song
+  [PASS] song-default: 落地页 page=11（期望 11）
+  [fw] SCR
+  [fw] I (8069) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261207-162354/song-default.png  (1280x720 rgb565)
+  [PASS] song-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] song-default.png: (596,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] song-default.png: (708,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] song-default.png: (36,148) panel_sel 实测 (40, 52, 64) 期望 (40, 52, 64)（容差 14）
+  [PASS] song-default.png: (36,212) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 14）
+  [PASS] song-default.png: (36,274) panel_sel 实测 (40, 52, 64) 期望 (40, 52, 64)（容差 14）
+  [PASS] song-default.png: region(16,80,1260,128) text 命中 1213（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] song-default.png: 条目后 LIVEHASH 9B397099 == 归一起点 9B397099
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI seq
+  [PASS] 四轨引擎·预置回到起点：{0: (0, 0), 1: (0, 0), 2: (4, 5), 3: (0, 0)}（期望 {0: (0, 0), 1: (0, 0), 2: (4, 5), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(0, (0, 16), 20, 4, 0)（期望 (0, (0, 16), 20, 4, 0)）
+  [PASS] LIVEHASH 9B397099 == 起点 9B397099
+  [PASS] STORE AUTO on
+[INFO] PNG 1/1 张（SKIP 0 条：无）；锚点 6 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 9B397099）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 1 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原（/home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261207-162354）
+EXIT=0
