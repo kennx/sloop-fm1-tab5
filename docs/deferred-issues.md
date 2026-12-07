@@ -893,3 +893,16 @@
 | **触发条件** | 无人值守 `song.sh` 在链段之后出现 `FM1 STEPDUMP` 与写前捕获不符、或 FM-1 工作 loop 被用户 section 改写；或上游把「chain 首项装载」改成可取消 / 可查询的显式请求时。 |
 | **参考** | `scripts/inject/inject.py` 的 `run_song` ⑩g；`.superpowers/sdd/2026-12-07-5d3-song-page/task-3-report.md` §6.2；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 9）、`ui_layers.c`（`layer_key` LY_SONG）；ADR-014 附录 A.9；DI-91 ③ |
 | **登记** | 2026-12-07（5D-3 Task 3 报告 §6.2） |
+
+## DI-112: SD 已插时首次 FATFS 目录读取有 ~4KB 内部堆瞬态，可把 `internal_min` 压到 61,440 门限下
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5E-1 Task 2（`sloop_fs`）设备验证发现：`FS STAT` 前后 `ENG MEM` 的 `internal_min` 为 65,244 → 65,188（≥61,440，通过）；但随后执行 `FS LS storage /`/`FS LS storage /in` 与 `FS PUT` 的完整序列后，`internal_min` 降到 **60,156–60,244**。逐点测量表明下降发生在 IDF VFS/FatFs 的**首次 `readdir`**（`FS LS`）里，是一次约 4.1KB 的内部堆分配/释放；`internal_free` 基本不变（64.8KB 左右），无泄漏。SD 卡已插时开机内部堆 65.6KB，未插 SD 的临时构建为 77.9KB（SD 挂载/`max_files` FAT 缓冲本身占约 12KB）。 |
+| **影响面** | 仅历史最低值（`internal_min`）读数；`internal_free`、PSRAM、功能与稳定性不受影响。5E-1 Task 6 的阶段收口/soak 若在有 SD 卡且执行了 `FS LS` 的同一 boot 内读 `internal_min`，可能低于 61,440 门限；`FS STAT` 本身的既有判据仍过。 |
+| **为何可延迟** | 不是泄漏（分配在 `readdir` 调用内释放）；`internal_free` 仍高于门限，`ENG MEM` 的 min 是历史快照。消除它要么把 FATFS/WL 扇区改成 512（会增加 flash 擦写次数，需重新格式化 `storage`），要么绕过 VFS 直接走 FatFs 目录 API / 把目录缓冲改到 PSRAM——都属存储后端决策，不宜在 Task 2 临时改。 |
+| **解决方向** | ① 门禁明确「无 SD 卡」或「不执行 `FS LS`」的测量前提（Task 2 的 no-card 临时构建实测 `FS sd ready=0`、`internal_min` 73,208 ≥61,440）；② 若要求有卡也过，评估 `CONFIG_WL_SECTOR_SIZE_512` + 重新格式化 `storage`（性能/磨损换 RAM），或把 `sloop_fs_list` 改为直接 FatFs `f_opendir/f_readdir` 并用 PSRAM 缓冲；③ 或把 61,440 门限的阅读改为「`internal_free` 持续值 + 无净下降」，保留 `internal_min` 作记录。 |
+| **触发条件** | 5E-1 Task 6 或后续 soak 在 SD 已插、且同一 boot 执行过 `FS LS` 后按 `internal_min ≥61,440` 判定失败；或内部堆进一步收紧。 |
+| **参考** | `firmware/components/sloop_fs/src/sloop_fs.c`（`sloop_fs_list` / `warm_volume`）、`firmware/sdkconfig.defaults`（FATFS LFN、WL 默认 4096）；5E-1 Task 2 设备转录（2026-12-08，SD 已插/临时 no-card 两次构建）；ADR-016 §2。 |
+| **登记** | 2026-12-08（5E-1 Task 2 验证） |
+
