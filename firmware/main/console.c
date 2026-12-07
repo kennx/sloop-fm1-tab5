@@ -472,6 +472,12 @@ static int fm1_bkget_command(int argc, char **argv)
         (argc == 5 && !seq_int(argv[4], 1, EDP_BK_CHUNK_MAX, &count))) {
         return fm1_invalid();
     }
+    /* BK_LIST 会重置设备的备份暂存（上游 editor.c 的 ed_bk_put=0）：与编排 BK 会话并发会把
+     * 在飞的写变成 rc 5。诊断读数只在会话空闲时允许（FM1 BKGET 被脚本当只读真值口）。 */
+    if (fm1_state_task_song_busy()) {
+        printf("FM1 BKGET ERR busy\n");
+        return 1;
+    }
     err = fm1_session_bk_list(&list, pdMS_TO_TICKS(5000));
     if (err != ESP_OK) return fm1_fail("BKGET", err);
     if (list.list.rc != 0) {
