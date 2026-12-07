@@ -76,6 +76,8 @@
  *    门限写），LOAD/ERASE 只在停止态，REQUEST 下一小节生效（绝不用 project LOAD 做
  *    播放中切场景）；`SEQ SREC` 打印 srec 状态与最近一次结果（none/no_song/N）。
  *    错误令牌：blocked = 走带中/SONG 播放中/REC IS ON，frozen = 诊断冻结。
+ *  - FS：FATFS storage（/storage）与 SD（/sdcard）诊断（5E-1 Task 2）：STAT 两卷容量/剩余/
+ *    挂载点；LS 列目录（按名排序）；PUT/DATA/END 分块上传（≤4MB，PSRAM 暂存）；RM 删除。
  *  - STORE：存储/工程诊断（P4-B，ADR-009）。STORE STATS 打印后端与对象状态
  *    （ready/base/span/map/objects/faults/armed）；STORE RAWTEST 对空闲逻辑扇区
  *    0xFB000（分区内 0x64000）做 erase → 写 0x5A 模式 → 校验 → 再 erase
@@ -197,6 +199,7 @@
 #include "freertos/task.h"
 #include "power_sensor.h"
 #include "sloop_core.h"
+#include "sloop_fs.h"
 #include "sloop_hal.h"
 #include "sloop_state.h"
 #include "sloop_seq.h"
@@ -3681,12 +3684,14 @@ static int store_stats(void)
     sloop_store_stats_t st;
     sloop_store_stats(&st);
     printf("STORE STATS ready=%u base=0x%X span=0x%X map=0x%lX objects=%u faults=%u armed=%u "
-           "autosave=%u autosave_hash=%08lX autosave_writes=%u last_xrun=%d last_save_ms=%u\n",
+           "autosave=%u autosave_hash=%08lX autosave_writes=%u last_xrun=%d last_save_ms=%u "
+           "fs=0x%X\n",
            st.ready ? 1u : 0u, (unsigned)sloop_hal_storage_base(),
            (unsigned)sloop_hal_storage_span(), (unsigned long)(uintptr_t)sloop_hal_storage_map(),
            (unsigned)st.objects_ok, (unsigned)st.faults_taken, (unsigned)st.faults_armed,
            st.autosave_on ? 1u : 0u, (unsigned long)st.autosave_hash,
-           (unsigned)st.autosave_writes, (int)st.last_save_xrun, (unsigned)st.last_save_ms);
+           (unsigned)st.autosave_writes, (int)st.last_save_xrun, (unsigned)st.last_save_ms,
+           (unsigned)((sloop_fs_ready(FS_STORAGE) ? 1u : 0u) | (sloop_fs_ready(FS_SD) ? 2u : 0u)));
     return 0;
 }
 
@@ -4345,6 +4350,238 @@ static int store_raw(int argc, char **argv)
         return 0;
     }
     return store_raw_usage();
+}
+
+/* FS：FATFS storage / SD 诊断（5E-1 Task 2，ADR-016）。
+ *   FS STAT                         → 两行：`FS storage ready=… total=… free=… mount=/storage`
+ *                                     与 `FS sd ready=… … mount=/sdcard`（无卡 ready=0，不报错）
+ *   FS LS [sd|storage] [<dir>]      → 头行 `FS LS vol=… dir=… count=… shown=…` +
+ *                                     每条 `FS LS name="…" size=… dir=0|1`（按名字排序）
+ *   FS PUT <vol> <path> BEGIN <len> → `FS PUT BEGIN len=<n>`（len 1..4 MB，PSRAM 暂存）
+ *   FS DATA <hex≤240>               → `FS PUT received=<累计字节>`（单行受 USJ RX 环 256B 限制）
+ *   FS END                          → 校验累计 == BEGIN 声明的 len 后整份写盘：
+ *                                     `FS PUT saved vol=… path=… len=<n>`
+ *   FS PUT ABORT                    → `FS PUT ABORTED`
+ *   FS RM <vol> <path>              → `FS RM <vol> <path> removed`
+ * 错误统一 `FS ERR <mount|sd|path|io|size>`（mount = storage 未挂载、sd = SD 未挂载）。
+ * 非 DATA/END/ABORT 的子命令入口会丢弃未完成的上传（会话确定性）。 */
+#define FS_PUT_HEX_MAX 240u
+#define FS_PUT_BUF (FS_PUT_HEX_MAX / 2u)
+#define FS_LS_MAX 64u
+
+typedef struct {
+    uint8_t *buf;
+    size_t len;
+    size_t got;
+    sloop_fs_vol_t vol;
+    char path[SLOOP_FS_PATH_MAX + 1u];
+} fs_put_t;
+
+static fs_put_t s_fs_put;
+
+static void fs_put_abort(void)
+{
+    free(s_fs_put.buf);
+    memset(&s_fs_put, 0, sizeof s_fs_put);
+}
+
+static const char *fs_vol_name(sloop_fs_vol_t vol)
+{
+    return vol == FS_STORAGE ? "storage" : "sd";
+}
+
+static bool fs_parse_vol(const char *text, sloop_fs_vol_t *vol)
+{
+    if (strcasecmp(text, "storage") == 0) {
+        *vol = FS_STORAGE;
+        return true;
+    }
+    if (strcasecmp(text, "sd") == 0) {
+        *vol = FS_SD;
+        return true;
+    }
+    return false;
+}
+
+static int fs_err(sloop_fs_vol_t vol, esp_err_t err)
+{
+    const char *token = err == ESP_ERR_INVALID_STATE ? (vol == FS_STORAGE ? "mount" : "sd")
+                        : err == ESP_ERR_INVALID_SIZE ? "size"
+                        : (err == ESP_ERR_INVALID_ARG || err == ESP_ERR_NOT_FOUND ||
+                           err == ESP_ERR_NOT_ALLOWED) ? "path"
+                                                     : "io";
+    printf("FS ERR %s\n", token);
+    return 1;
+}
+
+static int fs_stat(void)
+{
+    for (int i = 0; i < 2; i++) {
+        const sloop_fs_vol_t vol = (sloop_fs_vol_t)i;
+        sloop_fs_stat_t st = {0};
+        const bool ready = sloop_fs_ready(vol);
+        const esp_err_t err = sloop_fs_stat(vol, &st);
+        printf("FS %s ready=%u total=%llu free=%llu mount=%s\n", fs_vol_name(vol),
+               ready ? 1u : 0u, (unsigned long long)(err == ESP_OK ? st.total_bytes : 0),
+               (unsigned long long)(err == ESP_OK ? st.free_bytes : 0),
+               st.mount != NULL ? st.mount : "-");
+    }
+    return 0;
+}
+
+static int fs_ls_usage(void)
+{
+    printf("用法: FS LS [sd|storage] [<dir>（缺省 /）]\n");
+    return 1;
+}
+
+static int fs_ls(int argc, char **argv)
+{
+    sloop_fs_vol_t vol = FS_STORAGE;
+    int idx = 2;
+    if (argc > 2 && fs_parse_vol(argv[2], &vol)) idx = 3;
+    const char *dir = argc > idx ? argv[idx] : "/";
+    if (argc > idx + 1) return fs_ls_usage();
+
+    sloop_fs_entry_t *entries = heap_caps_malloc(FS_LS_MAX * sizeof *entries, MALLOC_CAP_SPIRAM);
+    if (entries == NULL) return fs_err(vol, ESP_ERR_NO_MEM);
+
+    size_t count = 0;
+    const esp_err_t err = sloop_fs_list(vol, dir, NULL, entries, FS_LS_MAX, &count);
+    if (err != ESP_OK) {
+        free(entries);
+        return fs_err(vol, err);
+    }
+    const size_t shown = count < FS_LS_MAX ? count : FS_LS_MAX;
+    printf("FS LS vol=%s dir=%s count=%u shown=%u\n", fs_vol_name(vol), dir, (unsigned)count,
+           (unsigned)shown);
+    for (size_t i = 0; i < shown; i++) {
+        printf("FS LS name=\"%s\" size=%u dir=%u\n", entries[i].name, (unsigned)entries[i].size,
+               entries[i].is_dir ? 1u : 0u);
+    }
+    free(entries);
+    return 0;
+}
+
+static int fs_rm(int argc, char **argv)
+{
+    sloop_fs_vol_t vol = FS_STORAGE;
+    if (argc != 4 || !fs_parse_vol(argv[2], &vol)) {
+        printf("用法: FS RM <sd|storage> <path>\n");
+        return 1;
+    }
+    const esp_err_t err = sloop_fs_remove(vol, argv[3]);
+    if (err != ESP_OK) return fs_err(vol, err);
+    printf("FS RM %s %s removed\n", fs_vol_name(vol), argv[3]);
+    return 0;
+}
+
+static int fs_put_usage(void)
+{
+    printf("用法: FS PUT <sd|storage> <path> BEGIN <len=1..%u> | FS DATA <hex≤%u> | "
+           "FS END | FS PUT ABORT\n",
+           (unsigned)SLOOP_FS_FILE_MAX, (unsigned)FS_PUT_HEX_MAX);
+    return 1;
+}
+
+static int fs_put_begin(int argc, char **argv)
+{
+    sloop_fs_vol_t vol = FS_STORAGE;
+    uint32_t len = 0;
+    if (argc != 6 || !fs_parse_vol(argv[2], &vol)) return fs_put_usage();
+    if (strlen(argv[3]) > SLOOP_FS_PATH_MAX) return fs_err(vol, ESP_ERR_INVALID_ARG);
+    if (!eng_uint(argv[5], SLOOP_FS_FILE_MAX, &len) || len == 0)
+        return fs_err(vol, ESP_ERR_INVALID_SIZE);
+
+    fs_put_abort();
+    uint8_t *buf = heap_caps_malloc(len, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (buf == NULL) buf = heap_caps_malloc(len, MALLOC_CAP_8BIT);
+    if (buf == NULL) return fs_err(vol, ESP_ERR_NO_MEM);
+
+    s_fs_put.buf = buf;
+    s_fs_put.len = len;
+    s_fs_put.vol = vol;
+    snprintf(s_fs_put.path, sizeof s_fs_put.path, "%s", argv[3]);
+    printf("FS PUT BEGIN len=%u\n", (unsigned)len);
+    return 0;
+}
+
+static int fs_put_data(int argc, char **argv)
+{
+    if (argc != 3) return fs_put_usage();
+    if (s_fs_put.buf == NULL) {
+        printf("FS ERR io\n");
+        return 1;
+    }
+
+    const char *hex = argv[2];
+    const size_t n = strlen(hex);
+    if (n == 0 || (n & 1u) != 0u || n / 2u > FS_PUT_BUF) return fs_err(s_fs_put.vol, ESP_ERR_INVALID_SIZE);
+    if (s_fs_put.got + n / 2u > s_fs_put.len) return fs_err(s_fs_put.vol, ESP_ERR_INVALID_SIZE);
+
+    for (size_t i = 0; i < n; i += 2u) {
+        const int hi = store_hex_nibble(hex[i]);
+        const int lo = store_hex_nibble(hex[i + 1u]);
+        if (hi < 0 || lo < 0) return fs_err(s_fs_put.vol, ESP_ERR_INVALID_ARG);
+        s_fs_put.buf[s_fs_put.got + i / 2u] = (uint8_t)((hi << 4) | lo);
+    }
+    s_fs_put.got += n / 2u;
+    printf("FS PUT received=%u\n", (unsigned)s_fs_put.got);
+    return 0;
+}
+
+static int fs_put_end(void)
+{
+    if (s_fs_put.buf == NULL) {
+        printf("FS ERR io\n");
+        return 1;
+    }
+    if (s_fs_put.got != s_fs_put.len) {
+        fs_put_abort();
+        return fs_err(s_fs_put.vol, ESP_ERR_INVALID_SIZE);
+    }
+
+    const sloop_fs_vol_t vol = s_fs_put.vol;
+    const size_t len = s_fs_put.len;
+    const esp_err_t err = sloop_fs_write_file(vol, s_fs_put.path, s_fs_put.buf, len);
+    if (err != ESP_OK) {
+        fs_put_abort();
+        return fs_err(vol, err);
+    }
+    printf("FS PUT saved vol=%s path=%s len=%u\n", fs_vol_name(vol), s_fs_put.path, (unsigned)len);
+    fs_put_abort();
+    return 0;
+}
+
+static int fs_command(int argc, char **argv)
+{
+    if (argc >= 2 && strcasecmp(argv[1], "data") == 0) return fs_put_data(argc, argv);
+    if (argc >= 2 && strcasecmp(argv[1], "end") == 0) {
+        if (argc != 2) return fs_put_usage();
+        return fs_put_end();
+    }
+    if (argc >= 2 && strcasecmp(argv[1], "put") == 0) {
+        if (argc == 3 && strcasecmp(argv[2], "abort") == 0) {
+            fs_put_abort();
+            printf("FS PUT ABORTED\n");
+            return 0;
+        }
+        if (argc >= 5 && strcasecmp(argv[4], "begin") == 0) return fs_put_begin(argc, argv);
+        return fs_put_usage();
+    }
+
+    /* 其它 FS 子命令与未完成的上传互斥（与 STORE RAW 的会话确定性约定同口径）。 */
+    fs_put_abort();
+
+    if (argc == 2 && strcasecmp(argv[1], "stat") == 0) return fs_stat();
+    if (argc >= 2 && strcasecmp(argv[1], "ls") == 0) return fs_ls(argc, argv);
+    if (argc >= 2 && strcasecmp(argv[1], "rm") == 0) return fs_rm(argc, argv);
+
+    printf("用法: FS STAT | FS LS [sd|storage] [<dir>] | "
+           "FS PUT <sd|storage> <path> BEGIN <len> | FS DATA <hex≤%u> | FS END | "
+           "FS PUT ABORT | FS RM <sd|storage> <path>\n",
+           (unsigned)FS_PUT_HEX_MAX);
+    return 1;
 }
 
 static int store_command(int argc, char **argv)
@@ -5868,6 +6105,18 @@ esp_err_t app_console_init(void)
     ret = esp_console_cmd_register(&fm6p_cmd);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "注册 FM6P 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    const esp_console_cmd_t fs_cmd = {
+        .command = "FS",
+        .help = "FATFS storage/SD 诊断（5E-1）：STAT 容量与挂载；LS 列目录；PUT/DATA/END 分块上传；RM 删除",
+        .hint = "STAT|LS [sd|storage] [dir]|PUT <vol> <path> BEGIN <len>|DATA <hex>|END|RM <vol> <path>",
+        .func = &fs_command,
+    };
+    ret = esp_console_cmd_register(&fs_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 FS 命令失败: %s", esp_err_to_name(ret));
         return ret;
     }
 
