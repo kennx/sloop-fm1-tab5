@@ -47,7 +47,8 @@ static const char *TAG = "sloop_tab5";
  * 为什么按序就够：内核只在队头弹出时回调，被合并掉的 SET 从没进过队列、没有回执 ⇒ 最后一份回执对应最后一次入队的
  * 编辑，快照收敛到设备最新值；中间的回执可能短暂盖掉更晚编辑的乐观值，但那正是设备此刻的值。执行端先入队后写
  * 乐观值（输入任务优先级高于工作壳），所以不存在「回执先于自己的乐观值」。
- * 锁序：只按 fm1_ctrl 互斥量 → fm1_state 互斥量进入，反向没有路径（fm1_state_task 不碰 fm1_ctrl）；对 sloop_state 的
+ * 锁序：只按 fm1_ctrl 互斥量 → fm1_state 互斥量进入，反向没有路径（fm1_state 工作壳会入队 BK，但入队前释放自己的
+ * 互斥量）；对 sloop_state 的
  * 互斥量则**只出不进**——执行端入队按 state → fm1_ctrl 进入，所以回调里取状态锁会成环。回调里不得阻塞、不得再入队、
  * 不得回调 sloop_state 的写入口：锁写的设备侧结果只存进 s_lock_rc_status（原子），由 link_provider 每拍在状态锁内
  * 经 state_link_t.seq_status_rc 交付给状态层。s_results_* 是诊断计数（SYNC STATS 的 results_ok / results_fail）。 */
@@ -79,6 +80,7 @@ static void on_sync_result(const sync_req_t *req, const fm1_result_t *res, void 
     fm1_result_ctx_t ctx = {.req = req, .res = res, .steps = FM1_SYNC_RES_NONE};
 
     (void)user;
+    fm1_state_task_song_result(req, res);
     if (!res->ok) {
         atomic_fetch_add(&s_results_fail, 1);
         /* 步类写没落地（重试耗尽 / 断连 / flush）：重读这一步（顺带 extras），乐观值不得留作下一次整步写的底 */
@@ -338,6 +340,9 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     (void)user;
     if (cmd->type == CMD_PLAY_BUTTON && cmd->a == 0u) return true; /* 松开沿：设备的 PLAY 键是按下触发 */
     if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
+    if (cmd->type == CMD_SONG_SET) {
+        return fm1_state_task_song_request_write((const sloop_song_config_t *)cmd->p);
+    }
     if (cmd->type == CMD_SEQ_STORE) return exec_store(cmd->a);
     if (cmd->type == CMD_SEQ_SEND) return exec_send_cmd(cmd->a);
     if (fm1_sync_is_step_cmd(cmd->type)) return exec_step_edit(cmd);

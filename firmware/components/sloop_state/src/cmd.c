@@ -1114,7 +1114,8 @@ static bool cmd_seq_taken_over(edit_cmd_type_t type)
     case CMD_CHAIN_COMMIT:
     case CMD_CHAIN_CANCEL:
     case CMD_SONG_MODE:
-    case CMD_SONG_REC: return true;
+    case CMD_SONG_REC:
+    case CMD_SONG_SET: return true;
     default: return false;
     }
 }
