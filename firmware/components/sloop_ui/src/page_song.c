@@ -98,6 +98,7 @@ typedef struct {
 static EXT_RAM_BSS_ATTR song_key_t s_key;
 static bool s_key_valid;
 static int32_t s_dx, s_dy;
+static void song_draw(lv_layer_t *layer, const song_key_t *key);
 
 static char scene_letter(uint8_t scene)
 {
@@ -230,7 +231,7 @@ static bool song_read(bool *accepted)
     *accepted = false;
     if (s_sending || sloop_ui_song_busy()) {
         status_store("SONG BUSY", 3);
-        return false;
+        return true;
     }
     sloop_song_config_t cfg;
     if (!sloop_ui_song_config(&cfg) || !song_editor_load(&s_ed, &cfg)) {
@@ -287,7 +288,7 @@ static bool song_send(bool *accepted)
     *accepted = false;
     if (s_sending || sloop_ui_song_busy()) {
         status_store("SONG BUSY", 3);
-        return false;
+        return true;
     }
     if (!song_edit_allowed()) return true;
     sloop_song_config_t cfg;
@@ -333,18 +334,19 @@ static bool song_edit_action(uint8_t ctl, uint8_t row, int16_t value, uint8_t *e
         return hit;
     }
     if (row >= s_ed.count && ctl != SLOOP_SONG_EDIT_ADD && ctl != SLOOP_SONG_EDIT_LOOP) return false;
+    if (ctl == SLOOP_SONG_EDIT_SELECT) {
+        s_entry = row;
+        scroll_to_entry();
+        status_store("ENTRY SELECTED", 1);
+        *result = row + 1;
+        return true;
+    }
     if (!song_edit_allowed()) {
         *err = SEQ_STATUS_BLOCKED;
         return true;
     }
     bool changed = false;
     switch (ctl) {
-    case SLOOP_SONG_EDIT_SELECT:
-        s_entry = row;
-        scroll_to_entry();
-        status_store("ENTRY SELECTED", 1);
-        *result = row + 1;
-        return true;
     case SLOOP_SONG_EDIT_LEFT: changed = song_editor_move(&s_ed, row, -1); break;
     case SLOOP_SONG_EDIT_RIGHT: changed = song_editor_move(&s_ed, row, 1); break;
     case SLOOP_SONG_EDIT_DELETE: changed = song_editor_delete(&s_ed, row); break;
@@ -468,9 +470,9 @@ static uint8_t song_action(uint8_t act, int16_t *value)
             status_seq(seq_rc(st.seq_status), "CHAIN"); /* 拒绝保留采集列表。 */
             return seq_rc(st.seq_status);
         }
+        chain_preview();
         s_collect = false;
         s_chain_n = 0;
-        chain_preview();
         *value = n;
         return 0;
     case SLOOP_SONG_CANCEL:
@@ -614,8 +616,7 @@ static void song_event_cb(lv_event_t *e)
         lv_obj_get_coords(obj, &a);
         s_dx = a.x1;
         s_dy = a.y1;
-        extern void page_song_draw(lv_layer_t *layer, const song_key_t *key);
-        page_song_draw(layer, &s_key);
+        song_draw(layer, &s_key);
         return;
     }
     if (code == LV_EVENT_PRESSED) {
@@ -774,7 +775,7 @@ static void draw_bottom(lv_layer_t *layer, const song_key_t *k)
               k->dirty, k->valid && !k->sending);
 }
 
-void page_song_draw(lv_layer_t *layer, const song_key_t *k)
+static void song_draw(lv_layer_t *layer, const song_key_t *k)
 {
     draw_status(layer, k);
     draw_sections(layer, k);
