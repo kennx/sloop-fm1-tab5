@@ -1,8 +1,9 @@
 /*
  * sloop_fs.c — FATFS storage / SD 挂载与文件访问（5E-1 Task 2，ADR-016）
  *
- * 挂载：storage 用 esp_vfs_fat_spiflash_mount_rw_wl（首次 format_if_mount_failed=true），
- * SD 用 BSP 的 bsp_sdcard_mount()。SD 缺失是正常产品态（录音/导入不可用），只 WARN。
+ * 挂载：storage 用 esp_vfs_fat_spiflash_mount_rw_wl（首次 format_if_mount_failed=true）；
+ * SD 用 BSP 的 bsp_sdcard_mount()，但只在 sloop_fs_ensure(FS_SD) 首次调用时按需挂载
+ * （开机不探测/不挂卡；SD 缺失是正常产品态，只 WARN）。
  * 文件 API 都是同步 POSIX 调用（固定在 console/工作壳上下文），不做并发保护；
  * FATFS 自身按 max_files 串行化多个打开文件。读缓冲一律 PSRAM，调用方 free()。
  */
@@ -10,6 +11,7 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,12 +22,14 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_partition.h"
+#include "esp_timer.h"
 #include "esp_vfs_fat.h"
 
 static const char *TAG = "sloop_fs";
 
 #define FS_STORAGE_LABEL "storage"
 #define FS_FULL_MAX (SLOOP_FS_PATH_MAX + 128u) /* 挂载点 + 卷内路径 + 目录项名 */
+#define FS_SD_PROBE_BACKOFF_US (3 * 1000 * 1000) /* 无卡时 3s 内不再探测 */
 
 static const char *const FS_MOUNTS[] = {
     [FS_STORAGE] = "/storage",
@@ -33,6 +37,8 @@ static const char *const FS_MOUNTS[] = {
 };
 
 static bool s_ready[2];
+static int64_t s_sd_next_try_us; /* esp_timer 时间戳：下次允许探测 SD 的时刻 */
+static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER; /* 按需挂载/卸载互斥 */
 
 static bool vol_valid(sloop_fs_vol_t vol)
 {
@@ -77,8 +83,8 @@ static esp_err_t build_path(sloop_fs_vol_t vol, const char *rel, char *out, size
 }
 
 /* 首次访问卷时 FatFs/VFS 会做一次性的内部缓冲分配（FATFS 扇区窗口等，约 4KB）。
- * 在 init 阶段（UI/引擎未占满内部堆）先触发一次，避免运行期 `FS STAT` 的首次访问
- * 拉低 `ENG MEM` 的 internal_min；失败不影响挂载状态。 */
+ * 在挂载完成的同一处先触发一次，避免之后 `FS STAT` 的首次访问才拉低 `ENG MEM` 的
+ * internal_min；失败不影响挂载状态。 */
 static void warm_volume(sloop_fs_vol_t vol)
 {
     uint64_t total = 0;
@@ -136,19 +142,65 @@ esp_err_t sloop_fs_init(void)
         }
     }
 
-    if (!s_ready[FS_SD]) {
-        const esp_err_t err = bsp_sdcard_mount();
-        if (err == ESP_OK) {
-            s_ready[FS_SD] = true;
-            warm_volume(FS_SD);
-            ESP_LOGI(TAG, "SD 已挂载: %s", FS_MOUNTS[FS_SD]);
-        } else {
-            /* 无卡 = 正常产品态：录音/采样导入不可用，其它功能照常 */
-            ESP_LOGW(TAG, "SD 未挂载（录音/采样导入不可用）: %s", esp_err_to_name(err));
-        }
+    /* SD 不在此挂载：开机、联动监听与 pattern 库都不需要它，挂载的 FAT/VFS 缓冲留到第一次
+     * 真正用到（录音/采样导入/`FS LS sd`/`FS SD MOUNT`）时经 sloop_fs_ensure(FS_SD) 付出。 */
+    return s_ready[FS_STORAGE] ? ESP_OK : storage_err;
+}
+
+/* 调用方须持锁。 */
+static esp_err_t ensure_locked(sloop_fs_vol_t vol)
+{
+    if (s_ready[vol]) return ESP_OK;
+    if (vol == FS_STORAGE) return ESP_ERR_INVALID_STATE; /* 只在 init 挂，运行期不重试 */
+
+    const int64_t now = esp_timer_get_time();
+    if (s_sd_next_try_us != 0 && now < s_sd_next_try_us) return ESP_ERR_INVALID_STATE;
+
+    const esp_err_t err = bsp_sdcard_mount();
+    if (err != ESP_OK) {
+        /* 无卡 = 正常产品态：录音/采样导入不可用；3s 内不再探测，避免每次命令都震一次 SDMMC */
+        s_sd_next_try_us = now + FS_SD_PROBE_BACKOFF_US;
+        ESP_LOGW(TAG, "SD 未挂载（录音/采样导入不可用）: %s", esp_err_to_name(err));
+        return ESP_ERR_INVALID_STATE;
     }
 
-    return s_ready[FS_STORAGE] ? ESP_OK : storage_err;
+    s_sd_next_try_us = 0;
+    s_ready[FS_SD] = true;
+    warm_volume(FS_SD);
+    ESP_LOGI(TAG, "SD 已挂载: %s", FS_MOUNTS[FS_SD]);
+    return ESP_OK;
+}
+
+esp_err_t sloop_fs_ensure(sloop_fs_vol_t vol)
+{
+    if (!vol_valid(vol)) return ESP_ERR_INVALID_ARG;
+
+    pthread_mutex_lock(&s_lock);
+    const esp_err_t err = ensure_locked(vol);
+    pthread_mutex_unlock(&s_lock);
+    return err;
+}
+
+esp_err_t sloop_fs_unmount(sloop_fs_vol_t vol)
+{
+    if (!vol_valid(vol) || vol == FS_STORAGE) return ESP_ERR_INVALID_ARG;
+
+    pthread_mutex_lock(&s_lock);
+    if (!s_ready[FS_SD]) {
+        pthread_mutex_unlock(&s_lock);
+        return ESP_ERR_INVALID_STATE;
+    }
+    const esp_err_t err = bsp_sdcard_unmount();
+    s_ready[FS_SD] = false;
+    s_sd_next_try_us = 0; /* 手动卸载后允许立即重挂 */
+    pthread_mutex_unlock(&s_lock);
+
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "SD 卸载不完整: %s", esp_err_to_name(err));
+        return err;
+    }
+    ESP_LOGI(TAG, "SD 已卸载: %s", FS_MOUNTS[FS_SD]);
+    return ESP_OK;
 }
 
 bool sloop_fs_ready(sloop_fs_vol_t vol)
@@ -242,10 +294,12 @@ esp_err_t sloop_fs_list(sloop_fs_vol_t vol, const char *dir_path, const char *ex
     if (!vol_valid(vol) || count == NULL || (cap > 0 && out == NULL)) return ESP_ERR_INVALID_ARG;
     if (!rel_path_ok(dir_path)) return ESP_ERR_INVALID_ARG;
     *count = 0;
-    if (!s_ready[vol]) return ESP_ERR_INVALID_STATE;
+
+    esp_err_t err = sloop_fs_ensure(vol);
+    if (err != ESP_OK) return err;
 
     char full[FS_FULL_MAX];
-    esp_err_t err = build_path(vol, dir_path, full, sizeof full);
+    err = build_path(vol, dir_path, full, sizeof full);
     if (err != ESP_OK) return err;
 
     size_t total = 0;
@@ -300,10 +354,12 @@ esp_err_t sloop_fs_read_all(sloop_fs_vol_t vol, const char *path, uint8_t **out,
     if (!vol_valid(vol) || out == NULL || len == NULL) return ESP_ERR_INVALID_ARG;
     *out = NULL;
     *len = 0;
-    if (!s_ready[vol]) return ESP_ERR_INVALID_STATE;
+
+    esp_err_t err = sloop_fs_ensure(vol);
+    if (err != ESP_OK) return err;
 
     char full[FS_FULL_MAX];
-    esp_err_t err = build_path(vol, path, full, sizeof full);
+    err = build_path(vol, path, full, sizeof full);
     if (err != ESP_OK) return err;
 
     struct stat st;
@@ -352,10 +408,12 @@ esp_err_t sloop_fs_write_file(sloop_fs_vol_t vol, const char *path, const uint8_
 {
     if (!vol_valid(vol) || (data == NULL && len > 0)) return ESP_ERR_INVALID_ARG;
     if (len > SLOOP_FS_FILE_MAX) return ESP_ERR_INVALID_SIZE;
-    if (!s_ready[vol]) return ESP_ERR_INVALID_STATE;
+
+    esp_err_t err = sloop_fs_ensure(vol);
+    if (err != ESP_OK) return err;
 
     char full[FS_FULL_MAX];
-    esp_err_t err = build_path(vol, path, full, sizeof full);
+    err = build_path(vol, path, full, sizeof full);
     if (err != ESP_OK) return err;
 
     ensure_parent_dirs(full);
@@ -374,10 +432,12 @@ esp_err_t sloop_fs_write_file(sloop_fs_vol_t vol, const char *path, const uint8_
 esp_err_t sloop_fs_remove(sloop_fs_vol_t vol, const char *path)
 {
     if (!vol_valid(vol) || path == NULL) return ESP_ERR_INVALID_ARG;
-    if (!s_ready[vol]) return ESP_ERR_INVALID_STATE;
+
+    esp_err_t err = sloop_fs_ensure(vol);
+    if (err != ESP_OK) return err;
 
     char full[FS_FULL_MAX];
-    esp_err_t err = build_path(vol, path, full, sizeof full);
+    err = build_path(vol, path, full, sizeof full);
     if (err != ESP_OK) return err;
 
     if (remove(full) != 0) return errno_to_esp(errno);

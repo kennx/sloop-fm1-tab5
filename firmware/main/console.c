@@ -4354,9 +4354,11 @@ static int store_raw(int argc, char **argv)
 
 /* FS：FATFS storage / SD 诊断（5E-1 Task 2，ADR-016）。
  *   FS STAT                         → 两行：`FS storage ready=… total=… free=… mount=/storage`
- *                                     与 `FS sd ready=… … mount=/sdcard`（无卡 ready=0，不报错）
+ *                                     与 `FS sd ready=… … mount=/sdcard`（未挂载 ready=0，不报错、不触发挂载）
+ *   FS SD MOUNT                     → 显式按需挂载 SD：`FS SD MOUNT ok mount=/sdcard total=… free=…`
+ *   FS SD UNMOUNT                   → `FS SD UNMOUNT ok`（未挂载回 `FS ERR sd`）
  *   FS LS [sd|storage] [<dir>]      → 头行 `FS LS vol=… dir=… count=… shown=…` +
- *                                     每条 `FS LS name="…" size=… dir=0|1`（按名字排序）
+ *                                     每条 `FS LS name="…" size=… dir=0|1`（按名字排序；sd 先按需挂载）
  *   FS PUT <vol> <path> BEGIN <len> → `FS PUT BEGIN len=<n>`（len 1..4 MB，PSRAM 暂存）
  *   FS DATA <hex≤240>               → `FS PUT received=<累计字节>`（单行受 USJ RX 环 256B 限制）
  *   FS END                          → 校验累计 == BEGIN 声明的 len 后整份写盘：
@@ -4433,6 +4435,26 @@ static int fs_ls_usage(void)
 {
     printf("用法: FS LS [sd|storage] [<dir>（缺省 /）]\n");
     return 1;
+}
+
+static int fs_sd_mount(void)
+{
+    const esp_err_t err = sloop_fs_ensure(FS_SD);
+    if (err != ESP_OK) return fs_err(FS_SD, err);
+
+    sloop_fs_stat_t st = {0};
+    (void)sloop_fs_stat(FS_SD, &st);
+    printf("FS SD MOUNT ok mount=%s total=%llu free=%llu\n", st.mount != NULL ? st.mount : "-",
+           (unsigned long long)st.total_bytes, (unsigned long long)st.free_bytes);
+    return 0;
+}
+
+static int fs_sd_unmount(void)
+{
+    const esp_err_t err = sloop_fs_unmount(FS_SD);
+    if (err != ESP_OK) return fs_err(FS_SD, err);
+    printf("FS SD UNMOUNT ok\n");
+    return 0;
 }
 
 static int fs_ls(int argc, char **argv)
@@ -4574,10 +4596,14 @@ static int fs_command(int argc, char **argv)
     fs_put_abort();
 
     if (argc == 2 && strcasecmp(argv[1], "stat") == 0) return fs_stat();
+    if (argc == 3 && strcasecmp(argv[1], "sd") == 0) {
+        if (strcasecmp(argv[2], "mount") == 0) return fs_sd_mount();
+        if (strcasecmp(argv[2], "unmount") == 0) return fs_sd_unmount();
+    }
     if (argc >= 2 && strcasecmp(argv[1], "ls") == 0) return fs_ls(argc, argv);
     if (argc >= 2 && strcasecmp(argv[1], "rm") == 0) return fs_rm(argc, argv);
 
-    printf("用法: FS STAT | FS LS [sd|storage] [<dir>] | "
+    printf("用法: FS STAT | FS SD MOUNT | FS SD UNMOUNT | FS LS [sd|storage] [<dir>] | "
            "FS PUT <sd|storage> <path> BEGIN <len> | FS DATA <hex≤%u> | FS END | "
            "FS PUT ABORT | FS RM <sd|storage> <path>\n",
            (unsigned)FS_PUT_HEX_MAX);
@@ -6110,7 +6136,7 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t fs_cmd = {
         .command = "FS",
-        .help = "FATFS storage/SD 诊断（5E-1）：STAT 容量与挂载；LS 列目录；PUT/DATA/END 分块上传；RM 删除",
+        .help = "FATFS storage/SD 诊断（5E-1）：STAT 容量与挂载；SD MOUNT/UNMOUNT 按需挂载；LS 列目录；PUT/DATA/END 分块上传；RM 删除",
         .hint = "STAT|LS [sd|storage] [dir]|PUT <vol> <path> BEGIN <len>|DATA <hex>|END|RM <vol> <path>",
         .func = &fs_command,
     };

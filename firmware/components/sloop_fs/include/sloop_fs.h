@@ -5,6 +5,10 @@
  *   FS_STORAGE = 内部 flash 的 FAT 分区 `storage`（挂 /storage；pattern 库与测试导入文件）
  *   FS_SD      = microSD（BSP bsp_sdcard_mount；挂 /sdcard；录音与 WAV 导入）
  *
+ * SD **按需挂载**（5E-1 Task 2 复审）：开机、联动监听与 pattern 库都不需要 SD，而挂载会在
+ * 第一次用到时才付出 FATFS/VFS 的堆分配，因此只有在 `sloop_fs_ensure(FS_SD)` 首次调用时
+ * （`FS LS sd`、录音、采样导入、`FS SD MOUNT`）才真正挂载；`sloop_fs_stat` 不触发挂载。
+ *
  * 这是**服务层**：页面不直接调本组件（经 sloop_patterns / sloop_sample / sloop_rec），
  * console 的 `FS` 命令是唯一的诊断入口。路径一律是**卷内相对路径**（如 `/in/a.wav`），
  * 由本组件拼上挂载点；长度 ≤ SLOOP_FS_PATH_MAX、拒绝含 `..` 的段与反斜杠，文件 ≤ 4 MB
@@ -49,14 +53,24 @@ typedef struct {
     bool is_dir;
 } sloop_fs_entry_t;
 
-/* 挂 storage（首次失败即格式化）与 SD（失败只 WARN，不阻断）。
- * 幂等：已挂载的卷不重复挂。返回值只表示 storage 是否就绪（SD 缺失不影响返回 ESP_OK）；
- * 即使返回错误，SD 仍会尝试挂载。 */
+/* 只挂 storage（首次失败即格式化）；SD 不在开机挂载（见上）。
+ * 幂等。返回值表示 storage 是否就绪。 */
 esp_err_t sloop_fs_init(void);
 
+/* 幂等：保证该卷可用。FS_STORAGE 已在 init 挂载则直接返回（失败不在此重试）；
+ * FS_SD 首次调用才真正挂载（互斥锁串行化），挂载失败后 3s 内不重复探测。
+ * 返回 ESP_ERR_INVALID_STATE 表示该卷不可用（SD：无卡/挂载失败）。 */
+esp_err_t sloop_fs_ensure(sloop_fs_vol_t vol);
+
+/* 显式卸载 FS_SD（结束挂载并释放其内部缓冲，console `FS SD UNMOUNT` 用）。
+ * FS_STORAGE 常驻挂载，不接受卸载（ESP_ERR_INVALID_ARG）。未挂载时回 ESP_ERR_INVALID_STATE。 */
+esp_err_t sloop_fs_unmount(sloop_fs_vol_t vol);
+
+/* 当前是否已挂载（FS_SD 未挂 = 还没按需挂载，不是错误）。 */
 bool sloop_fs_ready(sloop_fs_vol_t vol);
 
-/* 容量/剩余/挂载点。卷未就绪回 ESP_ERR_INVALID_STATE，但 out->mount 仍有效。 */
+/* 容量/剩余/挂载点。卷未就绪回 ESP_ERR_INVALID_STATE，但 out->mount 仍有效。
+ * **不触发挂载**（一次 `FS STAT` 不应触发 SD 挂载/卡探测）。 */
 esp_err_t sloop_fs_stat(sloop_fs_vol_t vol, sloop_fs_stat_t *out);
 
 /* 列目录（dir 为卷内路径，"/" = 根），按文件名排序（strcasecmp，忽略大小写）。

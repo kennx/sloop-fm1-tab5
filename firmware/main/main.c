@@ -460,8 +460,9 @@ void app_main(void)
         }
     }
 
-    /* 5E-1 Task 2：FATFS storage（/storage，pattern 库与测试导入）与 SD（/sdcard，录音/导入）。
-     * 在 sloop_core_init → sloop_store_init 之后调用；失败不阻断启动（日志可见，FS STAT 诊断）。 */
+    /* 5E-1 Task 2：FATFS storage（/storage，pattern 库与测试导入）开机挂载；SD（/sdcard，录音/导入）
+     * **按需**挂载（sloop_fs_ensure，开机不挂卡/不探测）。在 sloop_core_init → sloop_store_init
+     * 之后调用；失败不阻断启动（日志可见，FS STAT 诊断）。 */
     esp_err_t fs_ret = sloop_fs_init();
     if (fs_ret != ESP_OK) {
         ESP_LOGW(TAG, "sloop_fs 初始化未完成: %s（FS STAT 查看卷状态）", esp_err_to_name(fs_ret));
