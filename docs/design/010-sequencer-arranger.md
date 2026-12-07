@@ -140,6 +140,11 @@ SONG est **12,288B**（实测 delta **11,136–11,564B**、构建 15–21ms）�
 8,324B`（`transport` ⑩j）、FILE→STEP `9,744–9,860B`（`song` ⑩）；SONG↔PLAY ×10 与
 SEQ↔SONG ×10 的 `pool_free` 首末差 +16/+84B（≤128B）。
 
+> **沿革（5D-3 Task 2，2026-12-07）**：上表的 SONG `12,288B` / 35 个 label 是 P4-C Task 11 的
+> 历史读数。SONG 页已重做为**单个无样式自绘对象**的编排编辑器：est 降为 **1,024B**（实测 delta
+> 456–516B），13 页 Σest **80,896B**；`SEQ → SONG` 的账面因此更宽。当前预算以
+> `docs/design/008-param-pages.md` 的 est 表与 `UI MEM` 实测为准。
+
 `TAB` 顺序 = `PLAY→TRACKS→GLOBAL→FX→ANALOG→FM6→SAMPLE→STEP→TRANSPORT→SONG→
 PROJECTS→PRESETS→PLAY`；`UI TAB song` 与物理组签共用同一动作函数。
 
