@@ -35,7 +35,7 @@
 
 - **页眉**：`Samples`；槽下拉 `U1 ▾ <name> · <zones>z`（打开 = 列出 USR1–4 + `Erase USRn`）；**名字输入框**（8 字符，`A–Z0–9` 上限 8）；`Send`；`Play on` + 三个按住式轨钮 `1/2/3`（按住 ~0.5 s 才发 `smpUseOn`）。
 - **主体一张 Sound 卡**：`Chop` / `Files` 两个 FilterChip；`Open`（文件多选）/ `Record`（麦克风，含输入下拉与电平）/ 拾音头切换；一行提示；然后是 FILES 面板或 CHOP 面板。
-- **FILES 模式**：用量条 + `<秒> / <上限秒>`；每个文件一行 = 播放、文件名、根音选择器（C1..C7 = MIDI 24..95）、loop 模式（one shot / loop / loop+tail，tail 时出现区间滑条）、该 zone 的键域 `lo–hi`、时长、删除；`Clear list`。键盘分配按根音排序取中点（`Smp.keySplit`）。
+- **FILES 模式**：用量条 + `<秒> / <上限秒>`；每个文件一行 = 播放、文件名、根音选择器（C1..C7 = MIDI 24..95）、loop 模式（one shot / loop / loop+tail，tail 时出现区间滑条）、该 zone 的键域 `lo–hi`、时长、删除；`Clear list`。键盘分配按根音排序取中点（`Smp.keySplit`）。**`ed.files` 是内存中的多文件列表**（≤16 个 `ZoneIn(name, samples, root, lo, hi, loop, ls, le)`；`SamplesScreen.kt:120,171-184,458-519`）：`Open`/`Add files` 依次解码 WAV 进内存并追加 zone，`Chop` 只对**单个**源切分——Tab5 侧对应 §3.2 的 `sample_source` 模型（多行 = 多 zone）。
 - **CHOP 模式**：波形画布（140dp）——点空白 = 加标记（`chopSnap` 吸附到 ±50 ms 内最强的起音）、点标记 = 选中并试听、拖标记 = 移动（受相邻标记钳位）、长按标记 = 删除；标记上画序号 + 将落到的键名；**chop 区间着色**；选中 chop 一块面板：▶ 试听、`Chop n · <note>`、`keep` 开关、删除、`len` 拖带（`‹`/`›`，`Full` 复位）、`pos` 四个微调（−50/−10/+10/+50 ms）；标记工具一行：`Chop on hits` + `sens 1..10`、`Grid` + `BPM` + `div`（1 bar/½/¼/⅛/1/16）、`Equal` + `n`、`key`（36..84）、模式（一 chop 一键 / 选中 chop 覆盖全键盘）、`loop`（one shot/loop）、`max len`（—/0.25/0.5/1/2 s）；用量条 + `Fit`；`All` / `None` / `Clear`。
 - **底部固定**：chop 键垫（最多 16 个，显示 `n <note>`，选中态实色）。
 - **数据事实**：槽 = 480B 头（`FSMP` v1、zone 数 1..16、名字 8B、数据长、CRC32(zlib)、16×28B zone）+ IMA ADPCM 4-bit，**22 050 Hz 单声道**，槽总长 `0x14000`（81 920B）、数据从 **+512** 起、`MAX_DATA = 81 408B`、最多 16 zone；zone 里 `rate = round(RATE/44100*65536)`、`root×16`、loop start/end、predictor/index@loop、lo/hi/looped。（`proto/Smp.kt:17-30`、`docs/research/editor-protocol.md` §6、`third_party/sloop-fm1/tools/sampleio.py:253`）
@@ -76,6 +76,7 @@
 - **四个分析器卡**（各有电源开关，关掉就不分析不绘制）：Spectrum（192 点、20 Hz–20 kHz 对数轴、−90..0 dBFS、3 dB/oct 倾斜、Hann 4096 点 FFT）、Waveform（DJ 式右缘最新、ZOOM 是窗宽 10 ms..60 s、SPEED 5..100%）、Pan（半圆 + 子午线）、Level（双通道 + `clip` 灯 + `GR`）。
 - **语义**：FM-1 的 USB 音频（主输出，等价 DAW 看到的声卡输入）→ 文件；`Test input` 只表头/表图不写盘；FM-1 开始播放时自动进 test（有麦克风权限时）；`Dynamics` 在**计量与写盘之前**（压缩器 feed-forward 峰值 + 软拐点 + dB 攻击/释放；限幅器 2 ms 前视 + 释放平滑，开启时音频晚 2 ms）；录音名重复要确认覆盖。
 - **依赖事实**：FM-1 的 UAC1 = 立体声 16-bit、44.1/48 kHz（由 FM-1 的 `AUDIO > USB RATE` 决定）、`bcdDevice 3.11`（`docs/research/m-wave-fm1-hardware.md` §2.1）；同一 USB 设备上 MIDI 与 UAC1 并存。
+- **采样槽号范围（审核补正 2026-12-08）**：上游协议文档 `web/EDITOR_PROTOCOL.md:65` 写 `SMP_BEGIN | slot 0..2`，是 **USR4 落地之前的陈旧值**；固件 `third_party/sloop-fm1/firmware/src/eng_sample.c:43` `SMP_USER_SLOTS = 4`，`SMP_BEGIN/WRITE/END/ERASE` 实际接受 **0..3**（USR4 从 2.4 起落 `0xE7000..0xFAFFF`）。**实现与页面按 0..3**；Task 9 在 `docs/research/editor-protocol.md` §6 就地订正并注明来源，不改协议理解。
 
 ### 2.6 Tab5 侧既有事实（本阶段必须尊重的）
 
@@ -108,7 +109,7 @@ state_apply ── LOCAL ────────► sloop_core / sloop_store（
 媒体/音频服务（不属于页面）：                          │
   sloop_media（纯函数：WAV/ADPCM/Chop/SMF/压限/频谱）   │
   sloop_fs（FATFS storage + SD）                      │
-  sample_job（异步：解码→组装→本地写 / SMP 上传）──────┘
+  sloop_sample（source 模型 + 异步 job：解码→组装→本地写 / SMP 上传）──┘
   sloop_rec（UAC1 采集环 → 压限 → 监听混音 / WAV / 分析）
   sloop_patterns（pattern 库：SMF 读写 / 列表 / 种子）
 ```
@@ -173,6 +174,18 @@ void sloop_spec_analyze(sloop_spec_t *s, const int16_t *mono, size_t n, float *o
 ```
 
 ```c
+/* components/sloop_core/include/sloop_core.h —— FM6 128B packed ↔ 155B live patch（审核补正 2026-12-08） */
+void sloop_core_fm6_patch_pack(const uint8_t patch[SLOOP_FM6_PATCH_SIZE],
+                               uint8_t packed[SLOOP_STORE_BANK_PACKED]);
+bool sloop_core_fm6_patch_unpack(const uint8_t packed[SLOOP_STORE_BANK_PACKED],
+                                 uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+```
+
+- **出处与语义**：逐行照上游 `third_party/sloop-fm1/firmware/src/eng_fm6.c:82-146` 的 static `fm6_sanitize/fm6_unpack/fm6_pack`；这三个函数**已经在 sloop_core 的编译单元里**（`engines.c → eng_fm6.c`，`store_tab5.c:1185` 的 `sloop_store_bank_current` 就调 `fm6_pack`），本阶段只把入口暴露成公共纯函数，不改语义。
+- `unpack` 保留 sanitize 语义（`i < FP_NAME` 的字段按 `fm6_max()` 钳位、名字段非可打印字符换成空格、`ALG` 掩到 31）；**packed 里一条记录不用的位直接忽略**（如 `b[110]` 的高 3 位），不报错；`pack` 侧对 155B 的越界值同样先掩位。`unpack` 的 `bool` 只表达「入参有效」（NULL ⇒ false），内容异常不返回失败（与上游「越界位忽略」一致）。两个函数都是纯函数（不取引擎锁、无副作用）。
+- **为什么必须在这里**：协议 `FM6_GET/PUT` 传 128B packed（全 7-bit），`sloop_store_bank_*` 只吃/吐 128B（`SLOOP_STORE_BANK_PACKED=128`），不能直接套到任意轨；而页面与 `fm1_state` 的边界只见 **155B live patch**。转换只此一处（§8 第 19 行）。
+
+```c
 /* components/sloop_fs/include/sloop_fs.h —— 挂载与文件（只给服务层用，页面不直接调） */
 esp_err_t sloop_fs_init(void);                 /* 挂 storage（FATFS+WL）与 SD（BSP）；失败可见 */
 bool sloop_fs_ready(sloop_fs_vol_t vol);       /* FS_STORAGE / FS_SD */
@@ -217,6 +230,42 @@ void sloop_patterns_seed(void);          /* 首次运行的内置曲（只播一
 ```
 
 ```c
+/* components/sloop_sample/include/sloop_sample.h —— 采样源模型 + 导入 job（审核补正 2026-12-08）
+ * 放新组件而不是 firmware/main：它带 PSRAM 缓冲与解码/重采样，需要 host 测试；main 只做
+ * console/state 布线（与 sloop_media/sloop_fs/sloop_rec/sloop_patterns 同一分层）。 */
+typedef struct {
+    char name[41];                  /* 显示名：来源文件名（含扩展名）或 "REC"；槽头的 8B 名字另由页名框给 */
+    uint8_t root, lo, hi, loop;     /* 根音 24..95 / 键域 / loop 模式 0 单发 1 循环 2 按住循环松开放尾 */
+    uint32_t frames;                /* 已解码 PCM 帧数（22 050 Hz 单声道） */
+} sample_src_info_t;
+
+/* 解码/重采样到 22 050 Hz 单声道 + 峰值归一 30 000；成功即成为列表末尾的一行（Files 模式 = 一个 zone） */
+bool sample_src_add_path(const char *path, uint8_t root, uint8_t lo, uint8_t hi, uint8_t loop);
+/* Record 桥（Task 30）：把 ≤10 s 的 UAC 采集 PCM 直接加为一行；pcm 在 22 050 Hz 单声道 */
+bool sample_src_add_pcm(const int16_t *pcm, size_t frames, const char name[8], uint8_t root);
+bool sample_src_set(size_t i, uint8_t root, uint8_t lo, uint8_t hi, uint8_t loop);
+void sample_src_remove(size_t i);
+void sample_src_clear(void);
+size_t sample_src_count(void);
+bool sample_src_info(size_t i, sample_src_info_t *out);
+/* CHOP 模式：源 = 单行（add_path 的第一行），本调用只登记标记；列表行数仍为 1 */
+void sample_src_chop_set(const uint32_t *marks, size_t n, uint8_t loop);
+/* 用当前源组装槽字节：slot_kind 0 = FILES（每源一 zone，根音排序取中点得键域）/ 1 = CHOP（每标记一 zone）；
+ * data 缓冲由调用方按 MAX_DATA（81 408B）给，*len 回 ADPCM 字节数 */
+bool sample_src_build(uint8_t slot_kind, uint8_t hdr[480], uint8_t *data, size_t *len);
+
+/* 异步 job（同一时刻一个）：build → LOCAL 写槽 / COMPANION 上传；进度进 AppState */
+bool sample_job_build_slot(uint8_t slot, uint8_t slot_kind);
+void sample_job_status(sloop_sample_job_stat_t *out);
+```
+
+- **槽名**：头的 8B 名字来自页面的名字框（`Send` 时随 `CMD_SAMPLE_IMPORT` 带给 job）；名字为空时取首行文件名的前 8 个白名单字符（对齐上游 `stem.take(8)`）。显示名（41B）只用于列表行，不参与槽格式。
+
+- **缓冲预算**：≤16 源（与 `SMP` 的 zone 上限同口径）；总 PCM 帧数上限 = `MAX_DATA × 2 = 162 816` 帧（`81 408B` ADPCM 4-bit 对应的 PCM，≈7.39 s @22 050 Hz）。22 050 Hz 单声道 int16 ⇒ PCM 缓冲 ≈324 KB + 每源元数据，全部 PSRAM；`media_novelty_t` / `media_chop_t` 的临时缓冲同源。
+- **`slot_kind` 与键域**：Files 模式 `lo/hi` 由页面显式给（`Add` 时按根音排序取中点，删除/重排后重算，等价 `Smp.keySplit`）；Chop 模式 `key0 + j` 一键一个、`lo/hi` 由 `media_chop_pick` 决定，不再单独编辑。
+- **文件来源目录**：5E 只扫 **`/sdcard/WAV/`（优先）与 `/storage/in/`（测试）** 两个固定目录，`Open` = 列出两目录里的 `.wav`，**不做子目录导航**；无 SD 时只列 `/storage/in`（§8 第 20 行）。
+
+```c
 /* sloop_state：媒体面投影（provider 模式，同 state_set_link_provider） */
 void state_set_media_provider(void (*fn)(app_media_t *out, void *arg), void *arg);
 /* app_media_t = { sample_job, rec, patterns_rev } —— 页面只读这一份 */
@@ -232,14 +281,18 @@ bool sloop_ui_text_poll(char *out, size_t cap);   /* true = 刚确认（页面�
 ### 3.3 采样导入的数据流
 
 ```
-SD/Storage WAV ──sloop_fs.read──► sample_job 任务（PSRAM 缓冲）
-   → media_wav_decode_mono → media_resample_to(22050) → media_normalize
-   → [Chop: marks → media_chop_list → zones] 或 [Files: 每文件一个 zone]
-   → media_slot_build（ADPCM + 480B 头 + CRC32）
-   → LOCAL:     sloop_store_sample_begin/write/end（codec 静音；走带中拒绝）
-   → COMPANION: editor_proto SMP_BEGIN/WRITE(off,256B pack7)/END(480B pack7) → fm1_state 会话
+SD/Storage WAV ──sloop_fs.read──► sloop_sample 的 sample_source（PSRAM 缓冲）
+   → media_wav_decode_mono → media_resample_to(22050) → media_normalize(30000) → 一行源
+   → FILES: 每源一个 zone（根音排序取中点得键域）/ CHOP: sample_src_chop_set(marks) → 每标记一个 zone
+   → sample_src_build → media_slot_build（ADPCM + 480B 头 + CRC32）
+   → LOCAL:     sloop_store_sample_begin → hdr_append(480B) → write(data) → end（codec 静音；走带中拒绝）
+   → COMPANION: 只取 hdr/data，**不写本地槽**；editor_proto SMP_BEGIN/WRITE(off,256B pack7)/END(480B pack7)
+                → fm1_state 会话（失败只报错，本地 USR 槽字节不变）
    → AppState.sample_job（pct/state/msg）→ 页面进度条
 ```
+
+- `sloop_store_sample_begin()` 之后必须先 `sloop_store_sample_hdr_append(p, 480)`（`sloop_core/src/sound_tab5.c:583-620`；头可分块），再 `sloop_store_sample_write()`，最后 `sloop_store_sample_end()`（提交点）。顺序颠倒会在 END 时回 `ESP_ERR_INVALID_SIZE`。
+- COMPANION 路径与 LOCAL 共用同一份 `sample_src_build`/`media_slot_build` 输出（逐字节同源），但绝不调用 `sloop_store_sample_*`（§8 第 5 行）；本地 USR 槽只在 LOCAL 导入时改变。
 
 ### 3.4 Recorder 的数据流
 
@@ -356,7 +409,12 @@ FM-1 UAC1 EP（设备率 44.1/48k, 16-bit 立体声）
 | FM6 bank 27 槽 | `sloopstore` 的 FM6 对象**不变** | ADR-011 §6 |
 | Pattern 库（SMF） | **`storage` FAT（新挂载）** `/storage/midi/{piano,drum}/*.mid` | 非 SLOOP 资产，分区文档定位一致；7.53 MiB 够数千个 pattern（单个 SMF 约 0.2–2 KB） |
 | 录音 WAV | **SD** `/sdcard/REC/` | 持续写盘不能碰内部 flash（§6.2） |
-| 采样导入源文件 | SD（优先）/ `storage`（测试） | 只读为主 |
+| 采样导入源文件 | `/sdcard/WAV/`（优先）/ `/storage/in/`（测试） | 只读为主；固定两个目录、不做子目录导航（§8 第 20 行） |
+
+- **FATFS 必须启用 LFN（审核补正 2026-12-08）**：pattern 名最长 40 字符、录音文件名含 `_yyyymmdd-hhmmss`，**8.3 放不下**；当前 `firmware/sdkconfig` 是 `CONFIG_FATFS_LFN_NONE=y`（`CONFIG_FATFS_VOLUME_COUNT=2`）。5E 在 `firmware/sdkconfig.defaults` 增加 **`CONFIG_FATFS_LFN_HEAP=y`** 与 **`CONFIG_FATFS_MAX_LFN=128`**。
+  - 选 HEAP 不选 STACK：`main` 任务栈 4 096B、实测 hwm 仅 **612B**（`docs/dev/closeout-phase5b3.md`）；LFN 栈缓冲会在挂载/首次打开时压在本就紧的栈上。HEAP 模式只在打开文件时从内部堆取路径缓冲，用完即还。
+  - ⚠️ **已有构建树须 `rm firmware/sdkconfig` 后重建**（`build.sh --clean` 不删它）——Kconfig 变更会被旧生成物掩盖（DI-2，与 5B-3 的 `CONFIG_ESP_MAIN_TASK_STACK_SIZE` 同类）。
+  - 记账：LFN 的堆开销进 Task 2 的 Verify（`FS STAT` 前后 `internal_free` 差值 + `internal_min ≥ 61 440`），不留口头承诺。
 
 - FATFS `storage` 用 `esp_vfs_fat_spiflash_mount_rw_wl`（首次 `format_if_mount_failed=true`），掉电语义 = FATFS 的常规语义。pattern 文件无应用层 CRC：完整性判据 = `smf_parse` 成功 + 结构不变量（长度 1..64、每步 ≤4 音、音高 ≤127）；半写/截断文件被**跳过**并在状态行显示 `n BAD FILES`，不阻塞其它文件、不改工作工程。文件大小：16 步钢琴 ≈150–250B、64 步鼓 ≈1–3KB（SMF format 0）。开机只按目录重建列表，RAM 里没有权威副本，所以「掉电恢复」= 重新挂载与重扫，无需额外修复步骤。
 - 种子：首次挂载成功后写一次内置曲（`storage` 里放一个 `.seeded` 标记，或检查目录为空），删除后不重播（对齐 Sloop Go 的 `seeded` 偏好）。
@@ -376,6 +434,7 @@ FM-1 UAC1 EP（设备率 44.1/48k, 16-bit 立体声）
 | `DSYN_GET` | 73 | which(工厂 0..31 / 64+k) → name + crush + src + 16×22B（**≈416 参数**） | kit 载入 |
 | `DSYN_PUT` | 74 | k, part（0..15 lane / 16 head / 17 factory） | 旋钮下发（lane 级脏集） |
 
+- 槽号范围 = **0..3**（4 槽）。上游协议文档 `EDITOR_PROTOCOL.md:65` 仍写 `slot 0..2`，是 USR4 之前的陈旧值（`eng_sample.c:43` `SMP_USER_SLOTS=4`）；以代码为准，Task 9 订正 `docs/research/editor-protocol.md` §6（§2.5 已记）。
 - `EDP_ARGS_MAX` 384 → **600**（DI-59）：回复槽与解析暂存是 PSRAM 静态；`fm1_session` 的三处栈上 `edp_frame_t` 各 +216B，必须复核 console/main 栈（DI-74 后 main 栈 4 096）与 `midi_stream` 的 1 024B 帧上限；`editor-proto-test` 补 416 / 549 / 600 与「恰好超限」用例。
 - 下发节奏（对齐 Sloop Go）：DSYN 拖动中 80 ms 防抖、按 lane 合并、松手立刻 flush；FM6 Live 模式最后一次编辑后 150 ms 下发整 patch，Store 模式只在 `Send` 时下发；SMP 上传串行 256B/请求，超时 1.5 s、失败即 `abort`（无 abort 命令则停止会话并报错）。
 - 一次至多一个 outstanding 写（`fm1_state` 的忙碌位），页面显示 `SENDING…`；播放中设备回 rc 3 ⇒ 页面 `STOP FIRST` 且保留编辑缓冲。
@@ -394,7 +453,7 @@ FM-1 UAC1 EP（设备率 44.1/48k, 16-bit 立体声）
 | 2 | 组数 8→9，`UI_GROUP_W` 不变 | 9 组占 1 016 ≤ 1 064；改宽度会牵动 nav.sh 的 60+ 像素探针 | 若 9 组视觉偏挤，5F 换壳解决 |
 | 3 | 三张声音设计页用**自绘卡内旋钮**（每卡 1 个 LVGL 对象、卡内命中矩形），而不是一旋钮一对象 | 24–27 旋钮/页 × 3 页 × ~300B 会顶穿 SYNTH 有序对；自绘是 SOUND/LIVE/SEQ 的既定做法 | 拖动实现要逐槽做（已有 `UI SOUND KNOB` 先例），卡片内滚动受限 |
 | 4 | FM6 六卡**同屏**（每卡 21 旋钮画在卡内）+ 点算法图/OP chip 选卡，不做「一次只显示一张卡」 | 用户明确要「6 张算子卡（密排旋钮）」；自绘后 est 可容 | 若实测 delta > est，先减少每卡可见旋钮（退化为「卡 + 字段页 chip」） |
-| 5 | 采样导入 **LOCAL 走 sloop_store、COMPANION 走 SMP_\***；两端共用同一份本地编码（C 侧与 `sampleio.py` 逐字节同源） | 最大程度移植；同一编码器两处复用可避免「设备上听到的与脚本上传的不同」 | 多一套 SMP 会话（已在 5E-2 预算内） |
+| 5 | 采样导入 **LOCAL 走 sloop_store、COMPANION 走 SMP_\***；COMPANION 只调 `sample_src_build`/`media_slot_build` 取 hdr/data，**绝不调用 `sloop_store_sample_*`**；两端共用同一份本地编码（C 侧与 `sampleio.py` 逐字节同源） | 最大程度移植；同一编码器两处复用可避免「设备上听到的与脚本上传的不同」；上传失败不得把本地 USR 槽写成半成品 | 多一套 SMP 会话（已在 5E-2 预算内）；本地槽字节有回归用例守护 |
 | 6 | Chop 的**算法权威 = `Smp.kt`**（`web/editor.html` 未 vendored ⚠️），常量逐个照抄 | 仓库内唯一可核对的实现；常量写进 host 测试 | 若上游 HTML 有差异，靠 fixture 对比发现（可修正常量） |
 | 7 | 采样页的 Record 入口**复用 Recorder 的 UAC 环**（5E-6 接通），不接 ES7210 麦克风 | 5E 的目标是 FM-1 的声音；麦克风采集是另一条 I2S 通路（DI-34 的 (b)），成本高 | 少一个「对手机说话」的玩法；用户可用 SD 导 WAV |
 | 8 | pattern 库放 **`storage` FAT**，不放 sloopstore、不放 SD | sloopstore 已完整映射上游无空余；SD 可拔（pattern 是工程资产）；FAT 分区文档就定位给非 SLOOP 资产 | 内部 flash 写 pattern 时有 ~50 ms 级停 cache（仅用户动作、走带中拒绝） |
@@ -408,13 +467,16 @@ FM-1 UAC1 EP（设备率 44.1/48k, 16-bit 立体声）
 | 16 | COMPANION 的「联动下 Tab5 出声」只做**监听**（UAC→ES8388），不做「本地引擎与 FM-1 混合」 | 双声源混合没有产品意义，且会破坏「联动 = 一个执行端」的模型 | 若用户想边录边弹本地引擎，需另开混合路由（新需求） |
 | 17 | 截图编号按**实际目检**（`10.png`=Live、`11.png`=Recorder），对齐规格 §2.2 的标注订正 | 目检证据优先 | 文档一处编号变化 |
 | 18 | 不做「System 设置并入 Device / Settings 重排」 | 5F 换壳会一并做，5E 做会白改一次 | SYSTEM 页维持现状 |
+| 19 | FM6 的 **128B packed ↔ 155B live patch 转换放 `sloop_core` 纯函数**（`sloop_core_fm6_patch_pack/unpack`），不在 `fm1_state` 复制一份 | 上游 `fm6_pack/fm6_unpack/fm6_sanitize` 已在 sloop_core 的编译单元（`engines.c → eng_fm6.c`），只是没暴露；两份实现必然漂移且 host 测不到内部副本 | 若上游改 packed 布局，这里只有一处要跟；若复制两份则漏一处就静默错位 |
+| 20 | 采样文件来源 = **`/sdcard/WAV/`（优先）与 `/storage/in/`（测试）两个固定目录**，不做子目录导航；无 SD 时只列 `/storage/in` | 上游是手机文件选择器（任意目录）；Tab5 没有通用文件浏览器，5E 不做目录树（5F 壳之后再议） | 用户要把 WAV 放进固定目录（文档一行说明）；多一层目录就多一套列表/返回栈 |
+| 21 | `sample_source` 与导入 job 放**新组件 `components/sloop_sample`**（不是 `firmware/main`）；main 只布线 console/state | 带 PSRAM 缓冲、解码/重采样与 slot 组装，需 host 测试；与 `sloop_media`/`sloop_fs`/`sloop_rec`/`sloop_patterns` 分层一致，main 保持平台胶水 | 多一个组件目录；换来 host 可测与依赖方向清晰（sample → media/fs/store，rec 不反向依赖） |
 
 ## 9. 验证策略
 
 | 层 | 内容 | 判据（命令 + 期望） |
 |---|---|---|
 | host 纯函数 | `media-test.sh`（新）：WAV 解析（8/16/24/32/float、多声道）、resample、IMA 编码（与 `third_party/sloop-fm1/tools/sampleio.py` 的 `user_slot` 输出**逐字节**一致）、slot 头/CRC、Chop（novelty/hits/snap/grid/equal/fit）、SMF 往返、压限器（对 `DynamicsTest.kt` 的期望值）、频谱（正弦幅度） | `scripts/media-test.sh` 退出码 0；fixture 由 `scripts/gen_*_fixtures.py` 或新增 `gen_media_fixtures.py` 产出并对齐 |
-| host 组件 | `editor-proto-test.sh`（SMP/DSYN/FM6 帧与 416/549/600 边界）、`fm1-state-test.sh`（脏集/防抖/忙碌/失败 abort）、`state-test.sh`（新命令/投影）、`knob-test.sh`（15 页/9 组/Σest/new ids）、`seq-notes-test.sh`（clip↔step 模型） | 各自退出码 0 |
+| host 组件 | `editor-proto-test.sh`（SMP/DSYN/FM6 帧与 416/549/600 边界）、`synth-test.sh`（FM6 128B packed ↔ 155B patch 四组转换）、`fm1-state-test.sh`（脏集/防抖/忙碌/失败 abort）、`state-test.sh`（新命令/投影）、`knob-test.sh`（15 页/9 组/Σest/new ids）、`seq-notes-test.sh`（clip↔step 模型） | 各自退出码 0 |
 | 设备 LOCAL | `synth.sh`（Samples/DSYN/FM6 三页 + 两模式）、`patterns.sh`（新）、`recorder.sh`（新） | 各 `exit 0`，末行 `[PASS] …`，断言不放宽 |
 | 设备 COMPANION | 同一批场景接 FM-1：写前捕获、写后逐项核对、收尾还原 | 同上，rc 0；写前捕获文件落 `build/verify/` |
 | 视觉 | 截屏矩阵 31 条目 + 新增页的锚点（槽卡/波形/16 lane/算子卡/列表行/分析器） | `screenshot_matrix.py` rc 0；PNG 晋升后**人眼目检**仍为外部门禁 |
@@ -435,7 +497,7 @@ FM-1 UAC1 EP（设备率 44.1/48k, 16-bit 立体声）
 ## 11. 信息来源
 
 - `third_party/sloop-fm1-go` @ `ed941b5`：`ui/{SamplesScreen,SamplesEditor,DrumSynthScreen,Fm6Screen,Fm6Editor,Fm6Diagram,MidiBrowserScreen,ClipUi,RecorderScreen,RecorderEditor}.kt`、`proto/{Smp,Dsyn,Fm6}.kt`、`audio/{UsbRecorder,Wav,WaveStore,Dynamics,Spectrum}.kt`、`store/{PatternStore,DefaultClips}.kt`、`device/DeviceController.kt`（`applyClip`）、`screenshots/{4,5,6,8,9,10,11}.png`（本会话已目检）。
-- `third_party/sloop-fm1`：`web/EDITOR_PROTOCOL.md`（v1 SMP 11–15、v9 FM6 68–71、DSYN 73/74）、`tools/sampleio.py`（slot/ADPCM oracle）、`firmware/src/editor.c:39`（`ed_out[600]`）。
+- `third_party/sloop-fm1`：`web/EDITOR_PROTOCOL.md`（v1 SMP 11–15、v9 FM6 68–71、DSYN 73/74）、`tools/sampleio.py`（slot/ADPCM oracle）、`firmware/src/editor.c:39`（`ed_out[600]`）、`firmware/src/eng_fm6.c:82-146`（`fm6_sanitize/unpack/pack`）、`firmware/src/eng_sample.c:43`（`SMP_USER_SLOTS=4`）。
 - 本仓库：`docs/research/{editor-protocol,sloop-fm1-go,m-wave-fm1-hardware}.md`、`docs/tab5-hardware.md` §3.2/§3.8、
   `docs/design/{002-port-roadmap §7,005-ui-architecture §5,007-audio-lifecycle,008-param-pages §3,009-storage-backend,011-sound-design,013-usb-midi-host,014-dual-mode-scheduling}.md`、
   `docs/deferred-issues.md`（DI-34/36/37/38/39/59/63/71/72/75/78/91/94/96/101/104/107/108/110/111）、
