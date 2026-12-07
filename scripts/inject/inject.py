@@ -6890,7 +6890,11 @@ def song_wait_srec(s: Session, want: str, timeout: float = 4.0) -> bool:
 
 # ---- COMPANION：BK 对象与 SYNC SONG 的设备真值 ---------------------------------------------
 def song_bkget(s: Session, obj: int = 1, label: str = "FM1 BKGET") -> dict:
-    """`FM1 BKGET <obj>`（只读）：返回对象长度与原始字节（默认整份，≤256B）。"""
+    """`FM1 BKGET <obj>`（只读）：返回对象长度与原始字节（默认整份，≤256B）。
+
+    BKGET 的 LIST 会重置设备的备份暂存，固件在编排会话（刷新或写）进行中回 `ERR busy`；
+    脚本把它当真值口，所以先等工作壳回 IDLE。"""
+    song_wait_fm1_busy(s)
     s.cmd(f"FM1 BKGET {obj}")
     m = re.search(r"^FM1 BKGET obj=(\d+) off=(\d+) count=(\d+) rc=(\d+) data=([0-9A-Fa-f-]*)\r?$",
                   s.last, re.MULTILINE)
@@ -6951,6 +6955,12 @@ def song_wait_fm1_busy(s: Session, timeout: float = 8.0) -> dict:
         time.sleep(0.05)
         st = song_fm1(s)
     return st
+
+
+def song_bkget_busy(s: Session, label: str) -> None:
+    """编排会话进行中 `FM1 BKGET` 必须拒绝（LIST 会重置设备暂存 ⇒ 破坏在飞的写）。"""
+    s.cmd("FM1 BKGET 1")
+    s.expect(r"^FM1 BKGET ERR busy\r?$", label)
 
 
 def song_wait_live(s: Session, pred, label: str, timeout: float = 6.0) -> dict:
@@ -7698,6 +7708,10 @@ def run_song(s: Session) -> None:
         s.cmd("SYNC HOLD on")
         s.expect(r"^SYNC HOLD on", "⑩ SYNC HOLD on（先登记写、后起播）")
         song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ 走带前登记 SEND", want="SENDING...")
+        # 写会话在飞：BKGET 拒绝（LIST 会重置设备暂存），编辑器锁住（SEND 成功后的重读不吞编辑）。
+        song_bkget_busy(s, "⑩ SEND 中 FM1 BKGET → ERR busy")
+        song_edit(s, song_sub_xy(0, step_name), step_name, "⑩ SEND 中编辑 → SEND IN PROGRESS",
+                  entry=1, err="blocked", want="SEND IN PROGRESS")
         seq_apply(s, "PLAY", "⑩ 同队列 PLAY（BK commit 前到达设备）")
         s.cmd("SYNC HOLD off")
         s.expect(r"^SYNC HOLD off", "⑩ SYNC HOLD off")
@@ -7789,6 +7803,23 @@ def run_song(s: Session) -> None:
             (s.ok if song_chain(s)["count"] == 0 else s.fail)("⑩ 空设备上 CANCEL 后本地 chain=0")
         seq_apply(s, "STOP", "⑩ 链用例停走带")
         song_wait_live(s, lambda v: not v["playing"], "⑩ 链用例 playing=0")
+        # 停止态 chain commit：执行端拒绝（LOCAL 同一条走带前提），页面必须显示拒绝且保留采集列表。
+        s.cmd("UI song")
+        s.expect(r"UI page=song \(11\)", "⑩ UI song（停止态 chain 拒绝）")
+        time.sleep(UI_TICK_S * 2)
+        s.cmd("TAP %d %d" % song_card_xy(sec_idx))
+        s.expect(rf"-> SONG card={letter} select", "⑩ 停止态链首选卡")
+        song_action(s, song_top_xy(1), "CHAIN", "⑩ 停止态 CHAIN begin", f"CHAIN: {letter}")
+        s.cmd("TAP %d %d" % song_card_xy(sec_idx))
+        s.expect(rf"-> SONG card={letter} select", "⑩ 停止态链中再点同卡")
+        song_action(s, song_top_xy(1), "CHAIN", "⑩ 停止态 commit → 执行端拒绝",
+                    "CHAIN: BLOCKED", err="blocked")
+        (s.ok if sync_live(s)["chain"][0] == 0 else s.fail)(
+            "⑩ 停止态 commit 被拒：设备 chain 仍 0（没有假成功）")
+        # 被拒不清采集列表：CANCEL 仍可命中（未采集中 CANCEL 不可点），并且能清空。
+        song_action(s, song_top_xy(2), "CANCEL", "⑩ 被拒后采集列表保留（CANCEL 可点）",
+                    "CHAIN: CANCEL")
+        (s.ok if song_chain(s)["count"] == 0 else s.fail)("⑩ CANCEL 后本地 list/count=0")
         # SONG 模式往返（设备真值：从当前模式翻到另一侧再翻回）。
         s.cmd("UI song")
         s.expect(r"UI page=song \(11\)", "⑩ UI song（模式往返）")
@@ -7818,6 +7849,30 @@ def run_song(s: Session) -> None:
         time.sleep(UI_TICK_S * 2)
         song_action(s, song_sec_xy(2), "ERASE", "⑩ COMPANION ERASE 拒绝",
                     "ERASE N/A IN COMPANION", section="A", err="blocked")
+        # 模式切换隔离：COMPANION 的 dirty 缓冲不能跟着执行端切到 LOCAL 后被 SEND 出去。
+        s.cmd("UI song")
+        s.expect(r"UI page=song \(11\)", "⑩ UI song（模式切换隔离）")
+        time.sleep(UI_TICK_S * 2)
+        song_wait_fm1_busy(s)  # 活切换前确保没有刷新会话（否则页面先报 SONG BUSY）
+        song_edit(s, song_sub_xy(0, step_name), step_name, "⑩ 切模式前制造 COMPANION dirty",
+                  entry=1, want="EDIT")
+        local_before = song_cfg(s)
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⑩ 活切换 SYNC MODE local")
+        time.sleep(UI_TICK_S * 2)
+        # 缓冲已按新执行端重置并从本地重播种：SEND 不再是脏态（旧 COMPANION 缓冲若留着会是强调色）。
+        img = s.capture("task3-song-mode-switch")
+        s.probe(img, "⑩ 切 LOCAL 后 SEND 非脏（缓冲已重置）", SONG_CTL_XY["SEND"][0],
+                SONG_CTL_XY["SEND"][1], C_PANEL_HI, 14)
+        song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ 切 LOCAL 后 SEND 只发本地基线",
+                  want="SONG SENT")
+        local_after = song_cfg(s)
+        same = (local_after["count"] == local_before["count"] and
+                local_after["loop"] == local_before["loop"] and
+                all(local_after["entry"].get(i) == local_before["entry"].get(i)
+                    for i in range(local_before["count"])))
+        (s.ok if same else s.fail)(
+            f"⑩ 模式切换后旧缓冲没有被 SEND 到本地引擎：{local_after} vs {local_before}")
     finally:
         if companion_started:
             restore_companion()
