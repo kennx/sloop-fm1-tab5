@@ -54,5 +54,14 @@
 - **通道 / DR MAP 不读**（DI-107）：FM-1 改过 MIDI 通道/鼓映射时演奏落点可能不符（与 Sloop Go 一致）。
 - **ROLL / ERASE 无 UI**：op 6/7 只有映射与 host 用例；鼓 MUTE mode、可视化在 DI-45/46/47/51。
 - **丢弃 note-off 风险**（DI-108）：队满丢新/断链清空可能留挂音，`KEY PANIC` 只清本地按住态。
-- `seq.sh` / `sync.sh` / `step_edit.sh` 未在本片重跑（6b 时间预算），交全量门禁；`state_apply_local_based()` 暂无产品调用方（保留接口 + host 用例）。
+- **I3（断链延迟释放）**：逻辑与构建覆盖，真机复现需物理拔插 FM-1（console 无强制 stale 钩子）——待操作员。
+- `state_apply_local_based()` 暂无产品调用方（保留接口 + host 用例）。
 - 合回 `dev` 与 dev→main 不在本片范围。
+
+**终审与修复波（2026-12-07，整分支评审 47bfe92..4272ff7）**：
+- 终审「With fixes」：C1（`seq` ⑪ 写 FM-1 T0 未走 `t0_locked` fail-closed）、I1（`sync_restore_fm1`/`run_live` 收口不停走带、关 REC 写反）、I2（切换执行端时按住的音符 note-off 发到新执行端 ⇒ FM-1 挂音）、I3（断链丢弃按住）全部修复；I1/I2 有真机复现（`repro-postfix.out`：I1-d `recs=0x00 flags2&1=0`、I2 双向 PASS），I3 待物理拔插。
+- 测试架同步修：`sys` 组签探针按组表派生（8 组）、复位后等 1 s 串口静默 + 解析视图剔除插入行中的 log 段、`seq` ⑨a2 以实读 `SEQ NOTES` + FIT 后 `UI ROLL` 推导手势坐标。
+
+**最终门禁（最终固件 4272ff7+修复，`gate-5d2-final` + 定向重跑）**：
+- 16 项全绿：构建 ×2 0 警告、烧录哈希校验；14 条场景（nav/mixer/params/store/song/sequence/synth/sys/sound/device/live/sync/seq/step_edit）各 exit 0（`nav`/`device`/`seq` 首轮因 SCR 帧读超时与卷帘几何各红一次，硬复位重跑 0；`seq` 1297/0 两遍、`live` 396/0）；截屏矩阵 26/27（`device-no-link` SKIP）；`selftest-heap` 182/182 ×2。
+- 逐轮日志与固件版本见 `docs/dev/verification-log.md`。
