@@ -40,6 +40,7 @@
 #include <string.h>
 
 #include "esp_app_desc.h"
+#include "fm1_state_task.h"
 #include "lvgl.h"
 #include "sloop_ui.h"
 #include "theme.h"
@@ -327,6 +328,8 @@ bool page_device_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 /* ------------------------------------------------- 模式切换（唯一动作函数） --- */
 void sloop_ui_set_mode(app_mode_t mode)
 {
+    /* 离开 COMPANION：登记中的编排 BK 写随执行端一起丢弃（已发 commit / 提交后重读让它完成）。 */
+    if (mode != state_mode() && state_mode() == APP_MODE_COMPANION) fm1_state_task_song_cancel();
     /* 按住音符 / 鼓键 / PLAY 位先经**旧**执行端收尾：state_apply 按调用时的模式分派，切完再松
      * note-off 会被派到新执行端，旧端的 FM-1 音就挂住（原始 MIDI 路径）。 */
     sloop_ui_input_release_held();

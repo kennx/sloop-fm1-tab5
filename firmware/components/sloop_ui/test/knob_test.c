@@ -970,6 +970,7 @@ static void case_song_editor(void)
     CHECK(song_editor_move(&ed, 1, -1));
     check_ll("前移交换整卡", ed.row[0].scene == 1 && ed.row[0].times == 3, 1);
     CHECK(!song_editor_move(&ed, 0, -1));
+    CHECK(!song_editor_scene(&ed, 1, 0)); /* 同一 section：不改缓冲、不置 dirty */
     CHECK(song_editor_scene(&ed, 1, 3));
     CHECK(song_editor_bars_step(&ed, 1, 1));
     check_ll("section/bars 编辑", ed.row[1].scene == 3 && ed.row[1].bars == 5, 1);

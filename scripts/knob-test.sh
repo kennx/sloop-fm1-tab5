@@ -12,6 +12,7 @@ COMPONENT_DIR="$REPO_ROOT/firmware/components/sloop_ui"
 PROJECT_DIR="${SLOOP_TAB5_PROJECT:-$REPO_ROOT/firmware}"
 BUILD_DIR="${SLOOP_TAB5_BUILD:-$PROJECT_DIR/build}/knob-test"
 BIN="$BUILD_DIR/knob_test"
+VIEW_BIN="$BUILD_DIR/view_test"
 TABLES_DIR="$REPO_ROOT/third_party/sloop-fm1/build/gen"
 
 if [ ! -f "$TABLES_DIR/felucca_tables.h" ]; then
@@ -39,5 +40,29 @@ if "$BIN"; then
     echo "KNOB TEST PASSED"
 else
     echo "KNOB TEST FAILED"
+    exit 1
+fi
+
+# SONG 读口的执行端分叉（LOCAL 存储 / COMPANION fm1_state）：view.c 以 HOST_TEST 编译，
+# --gc-sections 丢掉与这几个 getter 无关的页读函数，替身只提供它们碰到的符号。
+"${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra -DHOST_TEST -ffunction-sections -fdata-sections \
+    -Wl,--gc-sections \
+    -I "$COMPONENT_DIR/src" \
+    -I "$COMPONENT_DIR/../sloop_core/include" \
+    -I "$COMPONENT_DIR/../sloop_state/include" \
+    -I "$COMPONENT_DIR/../fm1_state/include" \
+    -I "$COMPONENT_DIR/../fm1_ctrl/include" \
+    -I "$COMPONENT_DIR/../editor_proto/include" \
+    -I "$COMPONENT_DIR/test/stub" \
+    -I "$TABLES_DIR" \
+    "$COMPONENT_DIR/test/view_test.c" \
+    "$COMPONENT_DIR/src/view.c" \
+    -o "$VIEW_BIN"
+
+echo "== sloop_ui SONG view host test"
+if "$VIEW_BIN"; then
+    echo "VIEW TEST PASSED"
+else
+    echo "VIEW TEST FAILED"
     exit 1
 fi

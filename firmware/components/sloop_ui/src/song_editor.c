@@ -99,7 +99,7 @@ bool song_editor_move(song_editor_t *ed, uint8_t row, int8_t delta)
 
 bool song_editor_scene(song_editor_t *ed, uint8_t row, uint8_t scene)
 {
-    if (ed == NULL || row >= ed->count || scene > 3u) return false;
+    if (ed == NULL || row >= ed->count || scene > 3u || ed->row[row].scene == scene) return false;
     ed->row[row].scene = scene;
     return true;
 }

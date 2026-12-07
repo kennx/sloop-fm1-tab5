@@ -6,9 +6,11 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#ifndef HOST_TEST
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
+#endif
 #include "editor_proto.h"
 #include "fm1_state_task.h"
 #include "param_ids.h"
@@ -33,9 +35,12 @@ static EXT_RAM_BSS_ATTR sloop_core_snapshot_t s_local_win; /* LOCAL 的 16 列�
 static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps_copy;    /* COMPANION 的步区整份副本（fill 位图） */
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_draft_copy; /* COMPANION 的 Late 草稿副本（有草稿的轨优先） */
 static EXT_RAM_BSS_ATTR sloop_ui_step_t s_steps_bulk[SLOOP_UI_NSTEP]; /* sloop_ui_steps 的解码暂存（持 view 互斥） */
+#ifndef HOST_TEST
 static SemaphoreHandle_t s_mux;
+#endif
 static volatile bool s_stale; /* 最近一次视图：联动模式下设备快照不可用 */
 
+#ifndef HOST_TEST
 void sloop_ui_view_init(void)
 {
     if (s_mux == NULL) s_mux = xSemaphoreCreateMutex();
@@ -50,6 +55,17 @@ static void unlock(void)
 {
     xSemaphoreGive(s_mux);
 }
+#else
+/* host 单测单线程：互斥为空实现（与 sloop_state 的 HOST_TEST 同口径）。 */
+void sloop_ui_view_init(void) {}
+
+static bool lock(void)
+{
+    return true;
+}
+
+static void unlock(void) {}
+#endif
 
 /* 持锁调用：设备快照可用 = 副本取到、初载完成且链路未断 */
 static bool snap_usable(void)
