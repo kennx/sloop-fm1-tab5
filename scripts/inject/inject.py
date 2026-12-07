@@ -13720,6 +13720,17 @@ def seq_notes_is(s: Session, text: str, label: str) -> None:
     (s.ok if line == text else s.fail)(f"{label}：{line}（期望 {text}）")
 
 
+def seq_notes_list(s: Session) -> list:
+    """`SEQ NOTES` → [(start, len, pitch), …]（n= 与条目数必须一致；不一致抛 InjectError）。"""
+    s.cmd("SEQ NOTES")
+    line = next((l for l in s.last.splitlines() if l.startswith("SEQ NOTES n=")), "").strip()
+    m = re.match(r"SEQ NOTES n=(\d+)\b", line)
+    notes = [(int(a), int(b), int(c)) for a, b, c in re.findall(r"\((\d+),(\d+),(\d+)\)", line)]
+    if m is None or int(m.group(1)) != len(notes):
+        raise InjectError(f"SEQ NOTES 回显异常：{line[-160:]!r}")
+    return notes
+
+
 def roll_playhead_round(s: Session, tag: str, y_free: int) -> None:
     """PLAY → `roll-play` 截屏 → 表头播放头列 = UI_ACCENT 且该列着色比邻列更接近强调色 → STOP。前提：滚量 sx = 0（列 c 的
     表头格在 x = SEQ_LANE_W + c×SEQ_CW）、LEN ≥ 16；y_free = 一个无音符的白键行的屏幕 y（列着色的取色行）。"""
@@ -15250,6 +15261,19 @@ def run_seq(s: Session) -> None:
             op_tap(s0 + 12, pM, s0 + 13, "add", f"STEP {s0 + 13} {nm(pM)} ADD", "⑨a2 加音 M")
             settled("⑨a2")
             dev_note(s0 + 12, 3, pM, "⑨a2 加音 M")
+            # 几何按设备实读重算（不能拿种子常量反推）：⑨ 的滚动窗口只保证 p1+3..p1−7 可见，pM = p0−4 的底边在视口外
+            # 半行 ⇒ 点它会触发「音高光标行滚进视口」（sy 3168→3652），此后用旧 R 算的坐标全部落空。种音后 `SEQ NOTES`
+            # 就是固件的音符表，FIT 的 rh / 滚量只能由它决定；镜像与设备不一致照样 FAIL（不绕过）。
+            notes_dev = seq_notes_list(s)
+            (s.ok if sorted(notes_dev) == sorted([(s0 + 4, 3, p1), (s0 + 12, 3, pM)]) else s.fail)(
+                f"⑨a2 播种后 SEQ NOTES == N/M（设备读回 {notes_dev}）")
+            seq_tap(s, fit, rf'TAP {fit[0]},{fit[1]} page=20 -> SEQ fit hint="FIT"', "⑨a2 TAP FIT（按设备读回的音符表）")
+            time.sleep(UI_TICK_S * 3)
+            rh_f, sx_f, sy_f = roll_fit(notes_dev)
+            sx_f = min(sx_f, max(0, SEQ_LANE_W + dlen * SEQ_CW - UI_INJECT_W))
+            R = ui_roll(s)
+            (s.ok if (R["rh"], R["sx"], R["sy"]) == (rh_f, sx_f, sy_f) else s.fail)(
+                f"⑨a2 FIT 几何 == roll_fit 镜像（设备音符表 {notes_dev}）：UI ROLL {R}（期望 rh={rh_f} scroll=({sx_f},{sy_f})）")
             tool_tap(SEQ_SEL, "SEQ tool sel on", "SEL MODE ON", "⑨a2 SEL 开")
             hint_now[0] = "SEL MODE ON"  # 邮箱里是上一条工具条的提示：回显照带
             roll_tap(roll_cell_xy(R, s0 + 4, p1), s0 + 5, p1, "select", 1, 0, "⑨a2 点音 N ⇒ 入选")
