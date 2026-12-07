@@ -39,6 +39,8 @@
  *    不重建已失败页。CLICK <x> <y> 是**物理触摸路径**注入（5B-2 终审 C2：临时
  *    pointer indev 喂按下+松手，走 LVGL 命中测试 → CLICKED → 控件回调）；MIXER
  *    LEVEL <k> 读逐轨电平（鼓轨读全局 G_DRLVL）。
+ *  - TEXT：共享文本输入模态诊断（5E-1 Task 4）：OPEN/TYPE/OK/CANCEL/STAT，与键盘注入同一
+ *    纯模型（字符集/上限/确认/取消）；STAT 逐字 `TEXT active=<0|1> len=<n> text="…"`。
  *  - KEY：键盘注入（KEY <code> <down|up>），与物理键盘同入口
  *    sloop_ui_input_key()；KEY STATS [RESET] 打印注入路径延迟（入口→派发返回，
  *    均值/最大，µs）、输入任务栈余量与诊断期丢弃计数；KEY PANIC 全停（释放已按下
@@ -2985,6 +2987,131 @@ static int ui_command(int argc, char **argv)
     return 1;
 }
 
+/* TEXT（5E-1 Task 4）：共享文本输入模态的诊断入口。字符串参数可带引号——esp_console 的分词
+ * 只按空白切、引号原样留在 token 里：OPEN 的 title / initial 各取一个 token（标题不含空格），
+ * TYPE 把剩余 token 用空格拼回一行再剥引号（`TEXT TYPE "AB CDE"` ⇒ `AB CDE`）。字符过滤与
+ * 上限在 sloop_ui 的纯模型里（text_input.h），本命令只做分词与回显。
+ * 回显：OPEN `TEXT OPEN active=1 title="…" max=<n> charset=<n> len=<n> text="…"`；
+ * TYPE `TEXT TYPE len=<n> text="…"`；OK `TEXT OK active=0 len=<n> text="…" pending=1`；
+ * CANCEL `TEXT CANCEL active=0`；STAT `TEXT active=<0|1> len=<n> text="…"`（逐字固定）。 */
+static void text_strip_quotes(char *s)
+{
+    const size_t n = strlen(s);
+    if (n == 0) return;
+    if (n >= 2 && s[0] == '"' && s[n - 1] == '"') {
+        memmove(s, s + 1, n - 2);
+        s[n - 2] = '\0';
+    } else if (s[0] == '"') {
+        memmove(s, s + 1, n);
+    } else if (s[n - 1] == '"') {
+        s[n - 1] = '\0';
+    }
+}
+
+static int text_command(int argc, char **argv)
+{
+    if (argc >= 2 && strcasecmp(argv[1], "open") == 0) {
+        if (argc != 5 && argc != 6) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        char targ[SLOOP_UI_TEXT_TITLE_MAX * 2 + 1];
+        char iarg[64];
+        snprintf(targ, sizeof(targ), "%s", argv[2]);
+        text_strip_quotes(targ);
+        /* 标题不静默截断：超 24 字节直接拒绝（屏幕与 STAT 都显示完整标题） */
+        if (strlen(targ) > SLOOP_UI_TEXT_TITLE_MAX) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        size_t in = strlen(argv[3]);
+        if (in >= sizeof(iarg)) in = sizeof(iarg) - 1u;
+        memcpy(iarg, argv[3], in);
+        iarg[in] = '\0';
+        text_strip_quotes(iarg);
+        char *end = NULL;
+        unsigned long max = strtoul(argv[4], &end, 0);
+        if (end == argv[4] || *end != '\0' || max == 0 || max > 255) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        unsigned long charset = 0;
+        if (argc == 6) {
+            charset = strtoul(argv[5], &end, 0);
+            if (end == argv[5] || *end != '\0') {
+                printf("TEXT ERR invalid\n");
+                return 1;
+            }
+        }
+        if (!sloop_ui_text_open(targ, iarg, (uint8_t)max, (uint8_t)charset)) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT OPEN active=1 title=\"%s\" max=%u charset=%u len=%u text=\"%s\"\n", st.title,
+               (unsigned)st.max_len, (unsigned)st.charset, (unsigned)st.len, st.text);
+        return 0;
+    }
+    if (argc >= 3 && strcasecmp(argv[1], "type") == 0) {
+        if (!sloop_ui_text_active()) {
+            printf("TEXT ERR not_active\n");
+            return 1;
+        }
+        /* 把剩余 token 拼回一行（引号内空格在分词后丢了或变成了分词边界，拼回一致） */
+        char text[SLOOP_UI_TEXT_MAX * 2 + 1] = "";
+        size_t used = 0;
+        for (int i = 2; i < argc && used + 1 < sizeof(text); i++) {
+            const size_t n = strlen(argv[i]);
+            if (i > 2 && used + 1 < sizeof(text)) text[used++] = ' ';
+            const size_t take = n < sizeof(text) - 1 - used ? n : sizeof(text) - 1 - used;
+            memcpy(text + used, argv[i], take);
+            used += take;
+        }
+        text[used] = '\0';
+        text_strip_quotes(text);
+        /* 逐字符喂同一个纯模型（console TYPE 与键盘路由同源：字符集与上限一致） */
+        for (const char *p = text; *p != '\0'; p++) (void)sloop_ui_text_type(*p);
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT TYPE len=%u text=\"%s\"\n", (unsigned)st.len, st.text);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "ok") == 0) {
+        if (!sloop_ui_text_active()) {
+            printf("TEXT ERR not_active\n");
+            return 1;
+        }
+        sloop_ui_text_confirm();
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT OK active=0 len=%u text=\"%s\" pending=%u\n", (unsigned)st.len, st.text,
+               st.pending ? 1u : 0u);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "cancel") == 0) {
+        if (!sloop_ui_text_active()) {
+            printf("TEXT ERR not_active\n");
+            return 1;
+        }
+        sloop_ui_text_cancel();
+        printf("TEXT CANCEL active=0\n");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "stat") == 0) {
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT active=%u len=%u text=\"%s\"\n", st.active ? 1u : 0u, (unsigned)st.len,
+               st.text);
+        return 0;
+    }
+    printf("用法: TEXT OPEN <title> <initial> <max=1..32> [charset=0|1|2] | TEXT TYPE <text> | "
+           "TEXT OK | TEXT CANCEL | TEXT STAT\n"
+           "字符串可带引号；charset 0 = A-Z 0-9 space - _ . # + ( ) &（默认），1 = 名字集，"
+           "2 = 可打印 ASCII\n");
+    return 1;
+}
+
 /* KEY（InputManager 注入）：与物理键盘同一入口 sloop_ui_input_key()。
  * 延迟口径 = 命令入口 → 该调用返回（含 state_apply 的状态互斥与引擎写），
  * 每条命令打印 elapsed_us，KEY STATS 给出累计均值/最大。 */
@@ -3152,6 +3279,14 @@ static int tap_command(int argc, char **argv)
         printf("TAP %ld,%ld page=%u -> FILE %s slot=%u action=%s status=\"%s\"\n", x, y, page,
                page < APP_STATE_PAGES ? k_page_names[page] : "?", (unsigned)r.b,
                (unsigned)r.v < 3 ? acts[r.v] : "?", text != NULL ? text : "?");
+        break;
+    }
+    case SLOOP_TAP_TEXT: {
+        /* 共享文本输入模态（5E-1 Task 4）：DEL / OK / CANCEL（b = 操作后长度、v = active）*/
+        static const char *const acts[] = {"del", "ok", "cancel"};
+        printf("TAP %ld,%ld page=%u -> TEXT %s len=%u active=%u\n", x, y, page,
+               r.a < sizeof(acts) / sizeof(acts[0]) ? acts[r.a] : "?", (unsigned)r.b,
+               (unsigned)r.v);
         break;
     }
     case SLOOP_TAP_SOUND_ENGINE:
@@ -6074,6 +6209,18 @@ esp_err_t app_console_init(void)
     ret = esp_console_cmd_register(&tap_cmd);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "注册 TAP 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    const esp_console_cmd_t text_cmd = {
+        .command = "TEXT",
+        .help = "共享文本输入模态诊断：OPEN/TYPE/OK/CANCEL/STAT（与键盘注入同一纯模型）",
+        .hint = "OPEN <title> <initial> <max=1..32> [charset=0|1|2] | TYPE <text> | OK | CANCEL | STAT",
+        .func = &text_command,
+    };
+    ret = esp_console_cmd_register(&text_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 TEXT 命令失败: %s", esp_err_to_name(ret));
         return ret;
     }
 

@@ -83,6 +83,7 @@
 #include "sloop_hal.h"
 #include "sloop_state.h"
 #include "sloop_store.h"
+#include "text_input.h"
 #include "theme.h"
 #include "view.h"
 
@@ -848,6 +849,10 @@ static void ui_timer_cb(lv_timer_t *timer)
     portEXIT_CRITICAL(&s_page_mux);
     if (page < APP_STATE_PAGES && page != s_page) (void)show_page(page);
 
+    /* 共享文本输入模态（5E-1 Task 4）：顶层 layer 上的卡片按模型建/刷/拆（不占页面 est，
+     * 页面切换/组销毁都不影响它）*/
+    sloop_ui_text_tick();
+
     /* 状态副本与切页/构建分属两个帧（见 ui_refresh_built 的注） */
     ui_refresh_built();
 }
@@ -1012,7 +1017,10 @@ sloop_tap_result_status_t sloop_ui_input_tap(int16_t x, int16_t y, sloop_tap_res
     }
     /* 未建/构建失败的页没有控件可派发：一律 miss，不碰页内静态控件指针 */
     bool hit = false;
-    if (s_page < APP_STATE_PAGES && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
+    /* 文本输入模态（顶层 layer）打开时先于页面命中：DEL/OK/CANCEL 的矩形与卡片同源 */
+    if (sloop_ui_text_tap(x, y, out)) {
+        hit = true;
+    } else if (s_page < APP_STATE_PAGES && s_page_state[s_page] == SLOOP_UI_PAGE_BUILT) {
         hit = page_tap(s_page, x, y, out);
     }
     bsp_display_unlock();

@@ -353,6 +353,9 @@ typedef enum {
                               * 不产生 TAP 结果）、err = 0 受理 / 1 执行端拒绝（SLOOP_LIVE_ERR_REJECTED） */
     SLOOP_TAP_SONG_EDIT,     /* SONG 编排编辑器：a=sloop_song_edit_ctl_t、b=折叠卡 0 起（底栏 0xFF）、
                               * v=操作后的值、err=0 成功/受理，否则 app_seq_status_t；提示与屏幕同源。 */
+    SLOOP_TAP_TEXT,          /* 共享文本输入模态（5E-1 Task 4；挂顶层 layer）：a=控件
+                              * （0 DEL / 1 OK / 2 CANCEL）、b=操作后的长度、v=操作后 active。
+                              * 模态打开时先于页面 hit-test 命中（矩形见 page 文件头）*/
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
@@ -453,7 +456,7 @@ typedef enum {
     SLOOP_SONG_ACT_COUNT,
 } sloop_song_act_t;
 
-typedef struct {
+typedef struct sloop_tap_result {
     sloop_tap_kind_t kind;
     uint8_t a, b;
     int16_t v;
@@ -473,6 +476,37 @@ typedef enum {
 } sloop_tap_result_status_t;
 
 sloop_tap_result_status_t sloop_ui_input_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
+
+/* 共享文本输入模态（5E-1 Task 4，关 DI-37 的 UI 部分）：标题 + 输入框 + DEL / OK / CANCEL，
+ * 挂在**顶层 layer**（不新增 LVGL 页、不占页面 est；页面切换不销毁模态）。字符输入走键盘
+ * （输入任务在演奏/层路由之前吞掉 A–Z / 0–9 / space / del / backspace / enter / esc；
+ * `tab` 透传并关闭模态），页面用 poll 在 update 里接走确认结果。
+ * - open：title 可 NULL；initial 过字符集与 max_len（0 或 >32 钳到 32）；charset 见
+ *   `docs/dev/reference/console-and-injection.md` 的 TEXT 行（0 默认 / 1 名字 / 2 全可打印）。
+ *   返回 false = 参数非法（title 超过 24 字节或含非可打印字符）。
+ * - active：模态是否打开（任意任务，不取 LVGL 锁）。
+ * - poll：true = **刚**确认；把文本拷进 out（cap 不够则截断）并清一次性 pending。
+ * - stat：console `TEXT STAT` 用的只读快照（active/pending/len/max/charset/title/text）。
+ * 线程：open/poll/stat 可从任意任务调用；控件在下一个 30ms UI 拍落地。 */
+#define SLOOP_UI_TEXT_MAX 32      /* 输入缓冲上限（调用方的 8/10/40 由它钳住）*/
+#define SLOOP_UI_TEXT_TITLE_MAX 24 /* 标题上限（ASCII）*/
+typedef struct {
+    bool active;  /* 模态打开 */
+    bool pending; /* 已确认、还未被 poll 接走 */
+    uint8_t len, max_len, charset;
+    char title[SLOOP_UI_TEXT_TITLE_MAX + 1];
+    char text[SLOOP_UI_TEXT_MAX + 1];
+} sloop_ui_text_stat_t;
+
+bool sloop_ui_text_open(const char *title, const char *initial, uint8_t max_len, uint8_t charset);
+bool sloop_ui_text_active(void);
+bool sloop_ui_text_poll(char *out, size_t cap);
+bool sloop_ui_text_stat(sloop_ui_text_stat_t *out);
+/* console `TEXT TYPE|OK|CANCEL` 与页面动作的模型入口（与键盘路由走同一份纯模型：字符集与
+ * 上限同源）。type 返回 false = 字符被字符集/上限拒绝；confirm/cancel 与 enter/esc 同义。 */
+bool sloop_ui_text_type(char c);
+void sloop_ui_text_confirm(void);
+void sloop_ui_text_cancel(void);
 
 /* FILE 页上下文（InputManager 路由，P4-B Task 12）：当前页是 PROJECTS/PRESETS 时
  * ←/→ 在槽位间移动选中槽、ENTER = LOAD（SAVE/ERASE 只走触摸按钮与 console，避免与

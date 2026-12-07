@@ -26,6 +26,7 @@
 #include "knob_math.h"
 #include "page_layout.h"
 #include "song_editor.h"
+#include "text_input.h"
 #include "theme_derive.h"
 #include "ui_nav.h"
 #include "view.h"
@@ -989,6 +990,145 @@ static void case_song_editor(void)
     CHECK(!song_editor_load(&ed, &cfg));
 }
 
+/* 共享文本输入模态（5E-1 Task 4）：纯模型在 text_input.h（无 LVGL/FreeRTOS），页面、console 与
+ * 输入任务共用同一份规则。上限 8/10/40 由调用方给；默认字符集 = 大写 A–Z、0–9、space、
+ * `- _ . # + ( ) &`（DI-37 的名字输入口径）。期望值硬编码，不从被测函数反推。 */
+static void case_text_model_edit(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "AB", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    CHECK(m.active && !m.pending);
+    check_ll("初始长度", m.len, 2);
+    CHECK(strcmp(m.buf, "AB") == 0);
+    CHECK(sloop_text_model_insert(&m, 'C'));
+    CHECK(sloop_text_model_insert(&m, 'D'));
+    CHECK(sloop_text_model_insert(&m, 'E'));
+    check_ll("插入后长度", m.len, 5);
+    CHECK(strcmp(m.buf, "ABCDE") == 0); /* 追加在尾部（模态无光标移动） */
+    CHECK(sloop_text_model_backspace(&m));
+    check_ll("退格后长度", m.len, 4);
+    CHECK(strcmp(m.buf, "ABCD") == 0);
+    CHECK(sloop_text_model_insert(&m, 'E'));
+    CHECK(strcmp(m.buf, "ABCDE") == 0);
+}
+
+static void case_text_model_filter(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    CHECK(sloop_text_model_insert(&m, 'A'));
+    CHECK(sloop_text_model_insert(&m, ' '));
+    CHECK(sloop_text_model_insert(&m, '-'));
+    CHECK(sloop_text_model_insert(&m, '_'));
+    CHECK(sloop_text_model_insert(&m, '.'));
+    CHECK(sloop_text_model_insert(&m, '#'));
+    CHECK(sloop_text_model_insert(&m, '+'));
+    CHECK(sloop_text_model_insert(&m, '(')); /* 默认集里可输入的 8 个字符恰好放满 max=8 */
+    check_ll("默认集合法字符的长度", m.len, 8);
+    CHECK(!sloop_text_model_insert(&m, 'a'));  /* 默认集只有大写 */
+    CHECK(!sloop_text_model_insert(&m, '%'));  /* 默认集不含 % */
+    check_ll("过滤后长度", m.len, 8);
+    /* 初值同样过字符集 */
+    sloop_text_model_init(&m, "a%b", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("初值过滤（小写/百分号）", m.len, 0);
+    /* FULL = 可打印 ASCII 0x20..0x7E */
+    sloop_text_model_init(&m, "ab%", 8, SLOOP_TEXT_CHARSET_FULL);
+    check_ll("FULL 初值长度", m.len, 3);
+    CHECK(strcmp(m.buf, "ab%") == 0);
+    CHECK(sloop_text_model_insert(&m, '#'));
+    CHECK(!sloop_text_model_insert(&m, '\t'));
+    CHECK(!sloop_text_model_insert(&m, (char)0x7F));
+}
+
+static void case_text_model_cap(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "ABCDEFGH", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("满 8", m.len, 8);
+    CHECK(!sloop_text_model_insert(&m, 'I')); /* 上限：拒绝且不改 */
+    check_ll("满后长度", m.len, 8);
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(sloop_text_model_insert(&m, 'I'));
+    CHECK(strcmp(m.buf, "ABCDEFGI") == 0);
+    /* 初值超 max 截断；max_len 0 / 超模型上限都钳到 32 */
+    sloop_text_model_init(&m, "ABCDEFGHIJ", 5, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("初值截断", m.len, 5);
+    CHECK(strcmp(m.buf, "ABCDE") == 0);
+    sloop_text_model_init(&m, "AB", 0, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("max_len 0 钳到模型上限", m.max_len, SLOOP_TEXT_MAX);
+    sloop_text_model_init(&m, "AB", 200, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("max_len 200 钳到模型上限", m.max_len, SLOOP_TEXT_MAX);
+}
+
+static void case_text_model_confirm(void)
+{
+    sloop_text_model_t m;
+    char out[8];
+    sloop_text_model_init(&m, "AB", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    (void)sloop_text_model_insert(&m, 'C');
+    CHECK(!sloop_text_model_take(&m, out, sizeof(out))); /* 未确认：接不走 */
+    sloop_text_model_confirm(&m);
+    CHECK(!m.active && m.pending);
+    CHECK(sloop_text_model_take(&m, out, sizeof(out)));
+    CHECK(strcmp(out, "ABC") == 0);
+    CHECK(!m.pending);
+    CHECK(!sloop_text_model_take(&m, out, sizeof(out))); /* 只接一次 */
+    /* cap 不够：截断但仍算接走（NUL 终止）*/
+    sloop_text_model_init(&m, "ABCDEF", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    sloop_text_model_confirm(&m);
+    CHECK(sloop_text_model_take(&m, out, 4));
+    CHECK(strcmp(out, "ABC") == 0);
+    CHECK(!sloop_text_model_take(&m, out, sizeof(out)));
+}
+
+static void case_text_model_cancel(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "AB", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    sloop_text_model_confirm(&m);
+    sloop_text_model_cancel(&m); /* 取消：清待取与缓冲（没有结果）*/
+    CHECK(!m.active && !m.pending);
+    check_ll("取消后长度", m.len, 0);
+    CHECK(m.buf[0] == '\0');
+    /* 再开：初值重新装入 */
+    sloop_text_model_init(&m, "XYZ", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    CHECK(m.active && m.len == 3 && strcmp(m.buf, "XYZ") == 0);
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(!sloop_text_model_backspace(&m)); /* 空缓冲：退格无动作 */
+    check_ll("退到空", m.len, 0);
+}
+
+/* 键码 → 字符：A–Z / 0–9 / space / - / + / . 只由物理键位决定；enter/esc/del/backspace
+ * 是模态的控制键（返回 0），tab 不在这里处理（input.c 透传并关模态）。 */
+static void case_text_key_char(void)
+{
+    CHECK(sloop_text_key_char(K_A) == 'A');
+    CHECK(sloop_text_key_char(K_Z) == 'Z');
+    CHECK(sloop_text_key_char(K_Q) == 'Q');
+    CHECK(sloop_text_key_char(K_M) == 'M');
+    CHECK(sloop_text_key_char(K_1) == '1');
+    CHECK(sloop_text_key_char(K_9) == '9');
+    CHECK(sloop_text_key_char(K_0) == '0');
+    CHECK(sloop_text_key_char(K_SPACE) == ' ');
+    CHECK(sloop_text_key_char(K_MINUS) == '-');
+    CHECK(sloop_text_key_char(K_PLUS) == '+');
+    CHECK(sloop_text_key_char(K_COMMA) == '.');
+    CHECK(sloop_text_key_char(K_ENTER) == '\0');
+    CHECK(sloop_text_key_char(K_ESC) == '\0');
+    CHECK(sloop_text_key_char(K_DEL) == '\0');
+    CHECK(sloop_text_key_char(K_BSP) == '\0');
+    CHECK(sloop_text_key_char(K_TAB) == '\0');
+    CHECK(sloop_text_key_char(K_SYM) == '\0');
+    CHECK(sloop_text_key_char(0x7F) == '\0');
+    /* 26 个字母键：物理键位 → 自身字母（两两不同；顺序不同——键盘是 QWERTY，不是字母序） */
+    static const uint8_t codes[26] = {K_Q, K_W, K_E, K_R, K_T, K_Y, K_U, K_I, K_A, K_S, K_D, K_F,
+                                      K_G, K_H, K_J, K_K, K_L, K_Z, K_X, K_C, K_V, K_B, K_N, K_M};
+    static const char letters[26] = "QWERTYUIASDFGHJKLZXCVBNM";
+    for (int i = 0; i < 26; i++) CHECK(sloop_text_key_char(codes[i]) == letters[i]);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -1011,6 +1151,12 @@ int main(void)
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
     run("Live 读口：punch 编码（−1 ⇒ 0、0 ⇒ 1、26 ⇒ 27）", case_live_punch_code);
     run("Song 编辑器：折叠/展开/容量/移动/删除/ADD", case_song_editor);
+    run("文本输入模型：插入/退格", case_text_model_edit);
+    run("文本输入模型：字符集过滤（默认大集 / FULL）", case_text_model_filter);
+    run("文本输入模型：上限（8/32 钳位）与初值截断", case_text_model_cap);
+    run("文本输入模型：确认接走且只接一次", case_text_model_confirm);
+    run("文本输入模型：取消清空与重开", case_text_model_cancel);
+    run("文本输入键码 → 字符（控制键返回 0）", case_text_key_char);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
