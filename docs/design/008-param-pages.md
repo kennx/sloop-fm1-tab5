@@ -3,7 +3,7 @@
 > 状态：已接受（阶段 4，P4-0 Task 4；Task 9 补 §7 参数写/读接口与状态层投影；
 > **Task 10 定稿**：§8 参数页框架（knob/布局表/格式化/编辑路径/预算）；**Task 11 收口**：
 > 五参数页（+FM6/SAMPLE）、格式化截断口径、`UI KNOB` locked 令牌、九页预算表；**P4-C
-> Task 11**：SONG 页 est 12,288B 与六组页签（§3 的 SONG 行、§5 的 12 页有序对））｜
+> Task 11**：SONG 页 est 12,288B 与六组页签（§3 的 SONG 行、§5 的 12 页有序对）；**5D-3 Task 2**：SONG 改单对象自绘，est 按实测降为 1,024B）｜
 > 日期：2026-11-21（P4-C 更新 2026-11-23）
 > 关联：ADR-005「阶段 4 容量决策」；AGENTS §5.4.1（console 注入约定）、§5.5（门禁）；
 > 代码：`firmware/components/sloop_ui/src/{ui.c,knob.c,page_layout.c,page_params.c,page_*.c}`、
@@ -135,7 +135,7 @@ esp_err_t ui_page_register(const ui_page_t *page);  /* start 之前注册；id �
 | PROJECTS | 7,572–7,764 B（四次运行） | 8,192 B | +5.5% | 4 卡（字母/详情 2 label + 3 个单对象按钮）+ 状态行 = 26 对象；静态样式只 init 一次 |
 | PRESETS | 12,008–12,276 B（多次运行；Task 10 归档读数 12,008/12,044/12,276，见 `inject-nav-20261122-234244.log` 与 `task-10fix-transport-green.log`） | 12,800 B | +4.4% | 32 格（单对象可点击 label，两行文本）+ 3 按钮 + 状态行 = 36 对象 |
 | **FILE 组 Σ** | **19.8–20.0 KB** | **20,992 B** | — | 两页同时已建（组内切页只改显隐）；过渡峰值见 ADR-005 §5（free 7,308–7,840B） |
-| SONG | 11,136–11,564 B（P4-C Task 11，`song` 场景多次首建；`UI MEM` 读数 11,136/11,228/11,384/11,548/11,564） | 12,288 B | +6.3%–10.3% | 35 个单对象可点击 label（状态 1 + A–D 卡 4 + 动作 chip 8（CANCEL 常建、按态隐藏）+ 16 条目 + 配置 chip 6）+ 页容器；组预算下 FILE→STEP 不受影响，est 保持 spec 的计划上限 |
+| SONG | 456–516 B（5D-3 Task 2；多次首建，首测 472B） | 1,024 B | 常规余量 + 512 对齐 | 单个无样式全页自绘对象；编辑缓冲与绘制键在 PSRAM；原 35-label 版（11,136–11,564B / est 12,288）由本任务取代 |
 
 **SYNTH 组三页（P4-D Task 8 落位、Task 9/10 单页实测、Task 11 组口径收口）**：
 

@@ -1,0 +1,1327 @@
+
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (283986) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (283996) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (284646) sloop_ui: 页面构建 page=SONG(11) 池增量=460B 预算=12288B 池剩余=50024B 耗时=2ms
+I (284646) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=0
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=0 index=0 bar=0
+sloop>  UI song
+UI page=song (11)
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 790 167
+TAP 790,167 page=11 -> SONG card=C select
+sloop>  TAP 1102 167
+TAP 1102,167 page=11 -> SONG card=D select
+sloop>  TAP 86 226
+TAP 86,226 page=11 -> SONG STORE section=D value=0 status="STORE D: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x08 live=D dirty=1 index=0 bar=0
+sloop>  UI live
+I (286496) sloop_ui: 页面构建 page=LIVE(21) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (286496) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (287166) sloop_ui: 页面构建 page=SONG(11) 池增量=460B 预算=12288B 池剩余=50024B 耗时=2ms
+I (287166) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (339756) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (339756) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (340356) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=12288B 池剩余=50024B 耗时=1ms
+I (340356) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=0
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=0 index=0 bar=0
+sloop>  UI song
+UI page=song (11)
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 790 167
+TAP 790,167 page=11 -> SONG card=C select
+sloop>  TAP 1102 167
+TAP 1102,167 page=11 -> SONG card=D select
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 86 226
+TAP 86,226 page=11 -> SONG STORE section=A value=0 status="STORE A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  TAP 234 226
+TAP 234,226 page=11 -> SONG LOAD section=A value=0 status="LOAD A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=230 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=106 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=242 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=122 oct=0
+sloop>  KEY 0x4B down
+KEY 0x4B down down elapsed_us=205 oct=0
+sloop>  KEY 0x4B up
+KEY 0x4B up down elapsed_us=127 oct=0
+sloop>  KEY 0x3B down
+KEY 0x3B down up elapsed_us=229 oct=0
+sloop>  KEY 0x3B up
+KEY 0x3B up up elapsed_us=110 oct=0
+sloop>  KEY 0x3D down
+KEY 0x3D down enter elapsed_us=869 oct=0
+sloop>  KEY 0x3D up
+KEY 0x3D up enter elapsed_us=15 oct=0
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  TAP 710 226
+TAP 710,226 page=11 -> SONG SONG value=1 status="MODE: SONG"
+sloop>  SEQ SONG
+SEQ SONG mode=song running=0 index=0 bar=0 ready=0x01 live=A dirty=1 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  TAP 710 226
+TAP 710,226 page=11 -> SONG SONG value=0 status="MODE: LOOP"
+sloop>  SEQ SONG
+SEQ SONG mode=loop running=0 index=0 bar=0 ready=0x01 live=A dirty=1 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  TAP 1154 226
+TAP 1154,226 page=11 -> SONG REC value=1 status="REC: ARMED"
+sloop>  SEQ SREC
+SEQ SREC srec=armed last=none
+sloop>  TAP 1154 226
+TAP 1154,226 page=11 -> SONG REC value=0 status="REC: OFF"
+sloop>  SEQ SREC
+SEQ SREC srec=off last=none
+sloop>  UI live
+I (345096) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=1ms
+I (345096) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI song
+I (345856) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=12288B 池剩余=50024B 耗时=3ms
+I (345856) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  TAP 132 449
+TAP 132,449 page=11 -> SONG BARS+ entry=1 value=0 ERR blocked status="STOP FIRST"
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 ERR blocked status="STOP FIRST"
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN ERR not_found value=0 status="CHAIN: EMPTY"
+sloop>  TAP 1006 226
+TAP 1006,226 page=11 -> SONG CANCEL value=0 status="CHAIN: CANCEL"
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN:"
+sloop>  SEQ CHAIN
+SEQ CHAIN count=1 index=0 bars=1
+SEQ CHAIN 0 scene=0
+sloop>  TAP 1006 226
+TAP miss 1006,226 page=11
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 558 226
+TAP 558,226 page=11 -> SONG JUMP section=A value=0 status="JUMP A: OK"
+sloop>  UI live
+I (349026) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (349026) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=6ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (349706) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=12288B 池剩余=50024B 耗时=2ms
+I (349716) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  TAP 250 274
+TAP 250,274 page=11 -> SONG RIGHT entry=2 value=0 ERR invalid status="LIMIT"
+sloop>  TAP 132 449
+TAP 132,449 page=11 -> SONG BARS+ entry=1 value=3 status="ENTRY 1 EDIT *"
+sloop>  TAP 40 449
+TAP 40,449 page=11 -> SONG BARS- entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 132 521
+TAP 132,521 page=11 -> SONG TIMES+ entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 40 521
+TAP 40,521 page=11 -> SONG TIMES- entry=1 value=1 status="ENTRY 1 EDIT *"
+sloop>  TAP 121 335
+TAP 121,335 page=11 -> SONG SECTION entry=1 value=1 status="ENTRY 1 EDIT *"
+sloop>  TAP 53 385
+TAP 53,385 page=11 -> SONG SECTION entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 121 385
+TAP 121,385 page=11 -> SONG SECTION entry=1 value=3 status="ENTRY 1 EDIT *"
+sloop>  TAP 53 335
+TAP 53,335 page=11 -> SONG SECTION entry=1 value=0 status="ENTRY 1 EDIT *"
+sloop>  TAP 101 274
+TAP 101,274 page=11 -> SONG RIGHT entry=1 value=1 status="ENTRY 2 EDIT *"
+sloop>  TAP 217 274
+TAP 217,274 page=11 -> SONG LEFT entry=2 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 630 642
+TAP 630,642 page=11 -> SONG ADD value=3 status="ADD: 3 STEPS"
+sloop>  TAP 429 274
+TAP 429,274 page=11 -> SONG DELETE entry=3 value=2 status="ENTRY 2 EDIT *"
+sloop>  TAP 430 642
+TAP 430,642 page=11 -> SONG LOOP value=1 status="LOOP ON"
+sloop>  TAP 430 642
+TAP 430,642 page=11 -> SONG LOOP value=0 status="LOOP OFF"
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  TAP 132 521
+TAP 132,521 page=11 -> SONG TIMES+ entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=0 bars=2
+SONG 2 scene=1 bars=3
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-song-editor-task2-task2-song-sent.png
+SCR
+I (355366) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 630 642
+TAP 630,642 page=11 -> SONG ADD value=4 status="ADD: 4 STEPS"
+sloop>  UI live
+I (371746) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=3ms
+I (371746) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI song
+I (372476) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=12288B 池剩余=50024B 耗时=1ms
+I (372476) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 ERR blocked status="STOP FIRST"
+sloop>  UI live
+I (373076) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=1ms
+I (373076) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (373766) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=12288B 池剩余=50024B 耗时=1ms
+I (373766) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=226 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=204 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=364 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=354 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=319 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=172 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=264 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=137 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=222 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=116 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=210 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=114 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=215 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=113 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=222 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=109 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=361 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=160 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=385 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=387 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=305 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=115 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=551 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=119 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=227 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=121 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=222 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=116 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=245 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=112 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-song-editor-task2-task2-song-scrolled.png
+SCR
+I (378026) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=213 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=341 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=222 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=117 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=494 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=238 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=305 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=128 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=226 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=173 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=217 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=194 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=648 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=153 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=309 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=118 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=238 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=108 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=219 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=104 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=218 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=161 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=223 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=116 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=222 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=116 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=221 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=111 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=236 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=222 oct=0
+sloop>  TAP 382 226
+TAP 382,226 page=11 -> SONG ERASE section=A value=0 status="ERASE A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=1 index=0 bar=0
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI MEM
+UI MEM pool_used=12564 pool_free=50544 pool_total=63108 registered=13 built=1 failed=0 sum_est=92160 reserve=-29052 group=SONG lvgl_stack_free=5612
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=5
+UI MEM GROUP SONG built=1 sum_est=12288 sum_delta=456 build_ms=4
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=built est=12288 delta=456 build_ms=1
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI live
+I (398056) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=3ms
+I (398056) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (398706) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=12288B 池剩余=50024B 耗时=2ms
+I (398706) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  does not support escape sequences.
+
+Line editing and history f
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (13476) sloop_ui: 页面构建 page=LIVE(21) 池增量=472B 预算=1024B 池剩余=49324B 耗时=3ms
+I (13476) sloop_ui: 切页 page=LIVE(21) 组=SEQ 组内首建耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (14076) sloop_ui: 页面构建 page=SONG(11) 池增量=524B 预算=1024B 池剩余=48796B 耗时=2ms
+I (14076) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=0
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=0 index=0 bar=0
+sloop>  UI song
+UI page=song (11)
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 790 167
+TAP 790,167 page=11 -> SONG card=C select
+sloop>  TAP 1102 167
+TAP 1102,167 page=11 -> SONG card=D select
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 86 226
+TAP 86,226 page=11 -> SONG STORE section=A value=0 status="STORE A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  TAP 234 226
+TAP 234,226 page=11 -> SONG LOAD section=A value=0 status="LOAD A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=1830 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=122 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=260 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=164 oct=0
+sloop>  KEY 0x4B down
+KEY 0x4B down down elapsed_us=220 oct=0
+sloop>  KEY 0x4B up
+KEY 0x4B up down elapsed_us=135 oct=0
+sloop>  KEY 0x3B down
+KEY 0x3B down up elapsed_us=2695 oct=0
+sloop>  KEY 0x3B up
+KEY 0x3B up up elapsed_us=105 oct=0
+sloop>  KEY 0x3D down
+KEY 0x3D down enter elapsed_us=869 oct=0
+sloop>  KEY 0x3D up
+KEY 0x3D up enter elapsed_us=20 oct=0
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  TAP 710 226
+TAP 710,226 page=11 -> SONG SONG value=1 status="MODE: SONG"
+sloop>  SEQ SONG
+SEQ SONG mode=song running=0 index=0 bar=0 ready=0x01 live=A dirty=1 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  TAP 710 226
+TAP 710,226 page=11 -> SONG SONG value=0 status="MODE: LOOP"
+sloop>  SEQ SONG
+SEQ SONG mode=loop running=0 index=0 bar=0 ready=0x01 live=A dirty=1 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  TAP 1154 226
+TAP 1154,226 page=11 -> SONG REC value=1 status="REC: ARMED"
+sloop>  SEQ SREC
+SEQ SREC srec=armed last=none
+sloop>  TAP 1154 226
+TAP 1154,226 page=11 -> SONG REC value=0 status="REC: OFF"
+sloop>  SEQ SREC
+SEQ SREC srec=off last=none
+sloop>  UI live
+I (18816) sloop_ui: 页面构建 page=LIVE(21) 池增量=456B 预算=1024B 池剩余=50016B 耗时=1ms
+I (18816) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI song
+I (19576) sloop_ui: 页面构建 page=SONG(11) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (19576) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  TAP 132 449
+TAP 132,449 page=11 -> SONG BARS+ entry=1 value=0 ERR blocked status="STOP FIRST"
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 ERR blocked status="STOP FIRST"
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN ERR not_found value=0 status="CHAIN: EMPTY"
+sloop>  TAP 1006 226
+TAP 1006,226 page=11 -> SONG CANCEL value=0 status="CHAIN: CANCEL"
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  SEQ CHAIN
+SEQ CHAIN count=1 index=0 bars=1
+SEQ CHAIN 0 scene=0
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 1006 226
+TAP 1006,226 page=11 -> SONG CANCEL value=0 status="CHAIN: CANCEL"
+sloop>  TAP 558 226
+TAP 558,226 page=11 -> SONG JUMP section=A value=0 status="JUMP A: OK"
+sloop>  UI live
+I (23116) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (23126) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (23826) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=1ms
+I (23836) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=3ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  TAP 184 274
+TAP 184,274 page=11 -> SONG SELECT entry=2 value=2 status="ENTRY SELECTED"
+sloop>  TAP 132 449
+TAP 132,449 page=11 -> SONG BARS+ entry=1 value=3 status="ENTRY 1 EDIT *"
+sloop>  TAP 40 449
+TAP 40,449 page=11 -> SONG BARS- entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 132 521
+TAP 132,521 page=11 -> SONG TIMES+ entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 40 521
+TAP 40,521 page=11 -> SONG TIMES- entry=1 value=1 status="ENTRY 1 EDIT *"
+sloop>  TAP 121 335
+TAP 121,335 page=11 -> SONG SECTION entry=1 value=1 status="ENTRY 1 EDIT *"
+sloop>  TAP 53 385
+TAP 53,385 page=11 -> SONG SECTION entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 121 385
+TAP 121,385 page=11 -> SONG SECTION entry=1 value=3 status="ENTRY 1 EDIT *"
+sloop>  TAP 53 335
+TAP 53,335 page=11 -> SONG SECTION entry=1 value=0 status="ENTRY 1 EDIT *"
+sloop>  TAP 101 274
+TAP 101,274 page=11 -> SONG RIGHT entry=1 value=1 status="ENTRY 2 EDIT *"
+sloop>  TAP 217 274
+TAP 217,274 page=11 -> SONG LEFT entry=2 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 630 642
+TAP 630,642 page=11 -> SONG ADD value=3 status="ADD: 3 STEPS"
+sloop>  TAP 429 274
+TAP 429,274 page=11 -> SONG DELETE entry=3 value=2 status="ENTRY 2 EDIT *"
+sloop>  TAP 430 642
+TAP 430,642 page=11 -> SONG LOOP value=1 status="LOOP ON"
+sloop>  TAP 430 642
+TAP 430,642 page=11 -> SONG LOOP value=0 status="LOOP OFF"
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  TAP 132 521
+TAP 132,521 page=11 -> SONG TIMES+ entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=0 bars=2
+SONG 2 scene=1 bars=3
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-song-editor-task2-task2-song-sent.png
+SCR
+I (29416) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 630 642
+TAP 630,642 page=11 -> SONG ADD value=4 status="ADD: 4 STEPS"
+sloop>  UI live
+I (45746) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (45746) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI song
+I (46436) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (46436) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 ERR blocked status="STOP FIRST"
+sloop>  UI live
+I (47036) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (47036) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (47726) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (47726) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=6ms
+UI page=song (11)
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=206 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=119 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=215 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=153 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=1998 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=107 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=202 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=109 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=1880 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=159 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=217 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=110 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=1743 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=113 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=224 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=112 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=213 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=173 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=224 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=172 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=231 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=105 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=217 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=140 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=207 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=126 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=227 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=118 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=219 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=151 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-song-editor-task2-task2-song-scrolled.png
+SCR
+I (51886) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=202 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=111 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=358 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=115 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=208 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=113 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=374 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=161 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=218 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=111 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=256 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=126 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=305 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=117 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=590 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=116 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=1000 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=113 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=202 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=118 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=218 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=108 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=210 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=157 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=263 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=110 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=224 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=162 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=1435 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=133 oct=0
+sloop>  TAP 382 226
+TAP 382,226 page=11 -> SONG ERASE section=A value=0 status="ERASE A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=1 index=0 bar=0
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI MEM
+UI MEM pool_used=12580 pool_free=50484 pool_total=63064 registered=13 built=1 failed=0 sum_est=80896 reserve=-17832 group=SONG lvgl_stack_free=5628
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=1 sum_est=1024 sum_delta=516 build_ms=6
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=built est=1024 delta=516 build_ms=2
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI live
+I (72086) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=3ms
+I (72086) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (72736) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=3ms
+I (72746) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (104156) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (104166) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (104766) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=3ms
+I (104766) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=0
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=0 index=0 bar=0
+sloop>  UI song
+UI page=song (11)
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 790 167
+TAP 790,167 page=11 -> SONG card=C select
+sloop>  TAP 1102 167
+TAP 1102,167 page=11 -> SONG card=D select
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 86 226
+TAP 86,226 page=11 -> SONG STORE section=A value=0 status="STORE A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  TAP 234 226
+TAP 234,226 page=11 -> SONG LOAD section=A value=0 status="LOAD A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=226 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=121 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=254 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=169 oct=0
+sloop>  KEY 0x4B down
+KEY 0x4B down down elapsed_us=245 oct=0
+sloop>  KEY 0x4B up
+KEY 0x4B up down elapsed_us=125 oct=0
+sloop>  KEY 0x3B down
+KEY 0x3B down up elapsed_us=229 oct=0
+sloop>  KEY 0x3B up
+KEY 0x3B up up elapsed_us=102 oct=0
+sloop>  KEY 0x3D down
+KEY 0x3D down enter elapsed_us=1743 oct=0
+sloop>  KEY 0x3D up
+KEY 0x3D up enter elapsed_us=35 oct=0
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x01 live=A dirty=1 index=0 bar=0
+sloop>  TAP 710 226
+TAP 710,226 page=11 -> SONG SONG value=1 status="MODE: SONG"
+sloop>  SEQ SONG
+SEQ SONG mode=song running=0 index=0 bar=0 ready=0x01 live=A dirty=1 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  TAP 710 226
+TAP 710,226 page=11 -> SONG SONG value=0 status="MODE: LOOP"
+sloop>  SEQ SONG
+SEQ SONG mode=loop running=0 index=0 bar=0 ready=0x01 live=A dirty=1 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  TAP 1154 226
+TAP 1154,226 page=11 -> SONG REC value=1 status="REC: ARMED"
+sloop>  SEQ SREC
+SEQ SREC srec=armed last=none
+sloop>  TAP 1154 226
+TAP 1154,226 page=11 -> SONG REC value=0 status="REC: OFF"
+sloop>  SEQ SREC
+SEQ SREC srec=off last=none
+sloop>  UI live
+I (109436) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=1ms
+I (109446) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI song
+I (110156) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (110156) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  TAP 132 449
+TAP 132,449 page=11 -> SONG BARS+ entry=1 value=0 ERR blocked status="STOP FIRST"
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 ERR blocked status="STOP FIRST"
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 478 167
+TAP 478,167 page=11 -> SONG card=B select
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN ERR not_found value=0 status="CHAIN: EMPTY"
+sloop>  TAP 1006 226
+TAP 1006,226 page=11 -> SONG CANCEL value=0 status="CHAIN: CANCEL"
+sloop>  TAP 166 167
+TAP 166,167 page=11 -> SONG card=A select
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  SEQ CHAIN
+SEQ CHAIN count=1 index=0 bars=1
+SEQ CHAIN 0 scene=0
+sloop>  TAP 858 226
+TAP 858,226 page=11 -> SONG CHAIN value=1 status="CHAIN: A"
+sloop>  TAP 1006 226
+TAP 1006,226 page=11 -> SONG CANCEL value=0 status="CHAIN: CANCEL"
+sloop>  TAP 558 226
+TAP 558,226 page=11 -> SONG JUMP section=A value=0 status="JUMP A: OK"
+sloop>  UI live
+I (113706) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (113706) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (114416) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (114426) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  TAP 184 274
+TAP 184,274 page=11 -> SONG SELECT entry=2 value=2 status="ENTRY SELECTED"
+sloop>  TAP 132 449
+TAP 132,449 page=11 -> SONG BARS+ entry=1 value=3 status="ENTRY 1 EDIT *"
+sloop>  TAP 40 449
+TAP 40,449 page=11 -> SONG BARS- entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 132 521
+TAP 132,521 page=11 -> SONG TIMES+ entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 40 521
+TAP 40,521 page=11 -> SONG TIMES- entry=1 value=1 status="ENTRY 1 EDIT *"
+sloop>  TAP 121 335
+TAP 121,335 page=11 -> SONG SECTION entry=1 value=1 status="ENTRY 1 EDIT *"
+sloop>  TAP 53 385
+TAP 53,385 page=11 -> SONG SECTION entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 121 385
+TAP 121,385 page=11 -> SONG SECTION entry=1 value=3 status="ENTRY 1 EDIT *"
+sloop>  TAP 53 335
+TAP 53,335 page=11 -> SONG SECTION entry=1 value=0 status="ENTRY 1 EDIT *"
+sloop>  TAP 101 274
+TAP 101,274 page=11 -> SONG RIGHT entry=1 value=1 status="ENTRY 2 EDIT *"
+sloop>  TAP 217 274
+TAP 217,274 page=11 -> SONG LEFT entry=2 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 630 642
+TAP 630,642 page=11 -> SONG ADD value=3 status="ADD: 3 STEPS"
+sloop>  TAP 429 274
+TAP 429,274 page=11 -> SONG DELETE entry=3 value=2 status="ENTRY 2 EDIT *"
+sloop>  TAP 430 642
+TAP 430,642 page=11 -> SONG LOOP value=1 status="LOOP ON"
+sloop>  TAP 430 642
+TAP 430,642 page=11 -> SONG LOOP value=0 status="LOOP OFF"
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  TAP 132 521
+TAP 132,521 page=11 -> SONG TIMES+ entry=1 value=2 status="ENTRY 1 EDIT *"
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=0 bars=2
+SONG 2 scene=1 bars=3
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-song-editor-task2-task2-song-sent.png
+SCR
+I (120016) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 630 642
+TAP 630,642 page=11 -> SONG ADD value=4 status="ADD: 4 STEPS"
+sloop>  UI live
+I (136236) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (136236) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI song
+I (136926) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=3ms
+I (136926) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 ERR blocked status="STOP FIRST"
+sloop>  UI live
+I (137506) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=1ms
+I (137516) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (138176) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=1ms
+I (138186) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=3ms
+UI page=song (11)
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=231 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=106 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=215 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=103 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=269 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=112 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=203 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=315 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=349 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=111 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=246 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=2275 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=212 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=120 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=338 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=114 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=252 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=99 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=210 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=151 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=205 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=108 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=336 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=176 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=358 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=115 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5253 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=162 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=405 oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=129 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-song-editor-task2-task2-song-scrolled.png
+SCR
+I (142316) sloop_console: SCR: 传输前 PSRAM 剩余 27814340 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=202 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=148 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=238 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=114 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=328 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=113 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=1544 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=2227 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=214 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=199 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=218 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=201 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=329 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=152 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=291 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=109 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=359 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=243 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=206 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=103 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=209 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=109 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=277 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=124 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=200 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=103 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=228 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=169 oct=0
+sloop>  KEY 0x4A down
+KEY 0x4A down left elapsed_us=218 oct=0
+sloop>  KEY 0x4A up
+KEY 0x4A up left elapsed_us=117 oct=0
+sloop>  TAP 382 226
+TAP 382,226 page=11 -> SONG ERASE section=A value=0 status="ERASE A: OK"
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x00 live=- dirty=1 index=0 bar=0
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=2
+SONG 1 scene=1 bars=3
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  STATE SNAP
+STATE SNAP page=11 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=127 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI MEM
+UI MEM pool_used=12580 pool_free=50484 pool_total=63064 registered=13 built=1 failed=0 sum_est=80896 reserve=-17832 group=SONG lvgl_stack_free=5628
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=20480 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=1 sum_est=1024 sum_delta=516 build_ms=3
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=built est=1024 delta=516 build_ms=1
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=6144 delta=0 build_ms=0
+sloop>  UI live
+I (162726) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (162726) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=3ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (163336) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (163336) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
