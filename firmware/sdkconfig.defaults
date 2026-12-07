@@ -33,6 +33,13 @@ CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
 
+# FATFS 长文件名（5E-1 Task 2，ADR-016）：pattern 名最长 40 字符、录音名带
+# `_yyyymmdd-hhmmss`，8.3 放不下。选 HEAP 不选 STACK：main 任务栈 4,096B、实测
+# hwm ~612B，LFN 路径缓冲只在打开文件时从内部堆取、用完即还。
+# ⚠️ 改本项后须 `rm firmware/sdkconfig` 再构建（旧生成物会掩盖 Kconfig 变更，DI-2）。
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=128
+
 # USB host 常驻（5A，ADR-002）后内部堆门线吃紧：claim FM-1 的 MIDI 接口本身占约 4.1KB 内部 RAM
 # （接口对象/HCD pipe/transfer 缓冲），把 USB-DWC 的 DMA 内存（transfer 缓冲、描述符表）改到 PSRAM
 CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y
