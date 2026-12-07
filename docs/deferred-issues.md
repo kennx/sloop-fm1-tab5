@@ -334,6 +334,7 @@
 | **为何可延迟** | P4-D spec §1 明确列为非目标；WAV 解析/ADPCM 编码在 PC 脚本侧已有逐字节同一的编码器，设备侧缺的是文件 I/O + UI，属独立功能面（FATFS 已在分区表里，SD 为独立硬件）。 |
 | **解决方向** | (a) SD 卡：FATFS 挂载 + 简单文件列表页（复用 FILE 组模式），选中后流式读入 `sloop_store_sample_*`（走带中拒绝的纪律不变）；(b) 麦克风/线路录音：需要 I2S 输入路径与 ADPCM 编码器进固件，工作量更大；(c) 文件解析放设备侧时须保留 header/CRC 校验（复用 `smp_zone_ok` + `st_crc32`）。优先 (a)。 |
 | **触发条件** | 用户要求「不接电脑也能换采样」；或 P4-F 全页面验收把采样导入列进闭环。 |
+| **5E 注记** | 5E 计划内：SD WAV 导入与 UAC 录音入口（麦克风 (b) 仍不在范围），见 spec §3.3、§6。 |
 | **参考** | `firmware/components/sloop_core/src/sound_tab5.c`（采样槽实现）、`scripts/sample_upload.py`、`third_party/sloop-fm1/tools/sampleio.py`、ADR-011 §4、P4-D spec §1 非目标 |
 | **登记** | 2026-11-23（P4-D Task 12 收口审计） |
 
@@ -358,6 +359,7 @@
 | **为何可延迟** | P4-D spec §1/§7 明确列为非目标（屏幕软键盘 + 文本输入焦点模型是独立 UI 面）；现有名字在画面上可读，足以区分槽位。 |
 | **解决方向** | (a) 复用 Tab5 Keyboard 的字符键做一个小型文本输入模态（8/10 字符 + 退格/确认），页面上把名字区域变成可点击入口；(b) 写路径分别落到 `smp_user_hdr_t.name`（须重算 header CRC 并走 `sloop_store_sample_*` 的提交路径）、`dsu.k[k].name`（置 `dsu_dirty`）、`fm6_patch[FP_NAME]`（`fm6_set_patch` 不 sanitize 名字，需保留哨兵语义）；(c) console 加 `SMP NAME`/`DSYN NAME`/`FM6P NAME` 诊断面并用 host/设备用例覆盖。优先 (a)+(c)。 |
 | **触发条件** | 用户要求给采样/音色命名；或 P4-F 全页面验收把「命名」列进功能对齐清单。 |
+| **5E 注记** | 5E 计划内：屏上文本模态让采样/DSYN/FM6 可改名，见 spec §7.3。 |
 | **参考** | `firmware/components/sloop_core/include/sloop_core.h`（`SLOOP_DSYN_NAME`/`SLOOP_FM6_PATCH_SIZE`）、`sound_tab5.c` 的 FM6 名字只读哨兵与采样 header、`third_party/sloop-fm1/firmware/src/eng_sample.c`、ADR-011 §2/§6、P4-D spec §1 非目标 |
 | **登记** | 2026-11-23（P4-D Task 12 收口审计） |
 
@@ -538,6 +540,7 @@
 | **为何可延迟** | 属 5E（Drum synth 页）的入口条件：在 Tab5 开始经 FM-1 读写 DSYN 之前不会触发；扩容会连带改 `edp_frame_t` 的大小（回复槽/解析暂存随之上调），需要单独量一次占用。 |
 | **解决方向** | 5E 开工前把 `EDP_ARGS_MAX` 提到 ≥ 416（5A Task 2 裁决记的备选值是 512；上游 `ed_out` 为 600，是否直接对齐 600 届时定）。扩容后必须复核：**栈占用**——`fm1_session.c` 的三个请求函数把 `edp_frame_t reply` 放在栈上（`:229/:256/:284`，当前 387B，上限每加 1 字节栈帧同步加 1），它们跑在调用方任务的栈上（console 等），而解析暂存 `f` 与回复槽 `s_reply` 是 PSRAM 里的静态对象（随 `edp_frame_t` 变大，不占内部堆）；`midi_stream` 的 1,024 字节帧上限是否仍够；`scripts/editor-proto-test.sh` 补一条 416+ 参数的往返与「恰在上限内/外」用例。另记 host 测试缺口（`scripts/usb-fm1-test.sh` 现有用例未覆盖）：CIN 2/3/8/A–E 的解码长度、`out_cap` 恰好等于所需、同一次调用内溢出后接完整短帧、`len=390` 恰好上限。 |
 | **触发条件** | 5E（Drum synth 页）开工前必须处理。 |
+| **5E 注记** | 5E 计划内：Task 1 把 `EDP_ARGS_MAX` 扩到 600 并关闭本条目，见 spec §2.6、§3.2。 |
 | **参考** | `firmware/components/editor_proto/include/editor_proto.h`（`EDP_ARGS_MAX`）、`firmware/components/editor_proto/src/editor_proto.c`（`edp_frame_parse`）、`third_party/sloop-fm1/firmware/src/editor.c:39`（`ed_out`） |
 | **登记** | 2026-11-26（5A Task 2 终评遗留，Task 6 登记） |
 
