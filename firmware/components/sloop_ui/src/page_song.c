@@ -426,26 +426,36 @@ static uint8_t song_action(uint8_t act, int16_t *value)
             status_store("STOP FIRST", 2);
             return SEQ_STATUS_BLOCKED;
         }
-        cmd = (edit_cmd_t){.type = CMD_SONG_MODE, .a = st.song.enabled ? 0u : 1u};
-        state_apply(&cmd);
-        state_get_copy(&st);
-        if (seq_rc(st.seq_status) == 0u) {
-            status_store(st.song.enabled ? "MODE: SONG" : "MODE: LOOP", 1);
-            *value = st.song.enabled;
-        } else status_seq(seq_rc(st.seq_status), "MODE");
-        return seq_rc(st.seq_status);
+        {
+            /* 目标模式取**输入**副本（COMPANION 下是设备 overlay，Task 2 的 view 修复）；写后的
+             * `state_get_copy` 在 COMPANION 只反映本地 arranger，异步回执前读不到设备新值，
+             * 不能拿它决定状态文本（否则 FM-1 已切 SONG 而页面仍显示 MODE: LOOP）。 */
+            const bool want_song = !st.song.enabled;
+            cmd = (edit_cmd_t){.type = CMD_SONG_MODE, .a = want_song ? 1u : 0u};
+            state_apply(&cmd);
+            state_get_copy(&st);
+            if (seq_rc(st.seq_status) == 0u) {
+                status_store(want_song ? "MODE: SONG" : "MODE: LOOP", 1);
+                *value = (int16_t)(want_song ? 1 : 0);
+            } else status_seq(seq_rc(st.seq_status), "MODE");
+            return seq_rc(st.seq_status);
+        }
     case SLOOP_SONG_REC:
-        cmd = (edit_cmd_t){.type = CMD_SONG_REC};
-        state_apply(&cmd);
-        state_get_copy(&st);
-        if (seq_rc(st.seq_status) == 0u) {
-            const uint8_t rec = st.song.srec <= 2u ? st.song.srec : 0u;
-            char b[24];
-            snprintf(b, sizeof(b), "REC: %s", k_rec_text[rec]);
-            status_store(b, rec ? 3u : 1u);
-            *value = rec;
-        } else status_seq(seq_rc(st.seq_status), "REC");
-        return seq_rc(st.seq_status);
+        {
+            /* 同 MODE：取输入副本的 REC 位算翻到哪一侧（0 ⇔ 1）；写后回读在 COMPANION 是本地旧值。 */
+            const uint8_t rec_now = st.song.srec <= 2u ? st.song.srec : 0u;
+            const uint8_t rec_want = rec_now == 0u ? 1u : 0u;
+            cmd = (edit_cmd_t){.type = CMD_SONG_REC};
+            state_apply(&cmd);
+            state_get_copy(&st);
+            if (seq_rc(st.seq_status) == 0u) {
+                char b[24];
+                snprintf(b, sizeof(b), "REC: %s", k_rec_text[rec_want]);
+                status_store(b, rec_want ? 3u : 1u);
+                *value = rec_want;
+            } else status_seq(seq_rc(st.seq_status), "REC");
+            return seq_rc(st.seq_status);
+        }
     case SLOOP_SONG_CHAIN:
         if (!s_collect) {
             cmd = (edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = s_sec};
