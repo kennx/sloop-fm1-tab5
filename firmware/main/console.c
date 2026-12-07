@@ -361,7 +361,8 @@ static int disp_command(int argc, char **argv)
 }
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
-                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>";
+                               "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>"
+                               "|BKGET <obj> [off] [count]";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -459,10 +460,52 @@ static int fm1_fail(const char *sub, esp_err_t err)
     return 1;
 }
 
+static int fm1_bkget_command(int argc, char **argv)
+{
+    edp_bk_t list, got;
+    const edp_bk_obj_t *object = NULL;
+    int32_t id, off = 0, count = -1;
+    esp_err_t err;
+
+    if (argc < 3 || argc > 5 || !seq_int(argv[2], 0, 127, &id) ||
+        (argc >= 4 && !seq_int(argv[3], 0, 0x1FFFFF, &off)) ||
+        (argc == 5 && !seq_int(argv[4], 1, EDP_BK_CHUNK_MAX, &count))) {
+        return fm1_invalid();
+    }
+    err = fm1_session_bk_list(&list, pdMS_TO_TICKS(5000));
+    if (err != ESP_OK) return fm1_fail("BKGET", err);
+    if (list.list.rc != 0) {
+        printf("FM1 BKGET ERR rc=%u\n", (unsigned)list.list.rc);
+        return 1;
+    }
+    for (uint8_t i = 0; i < list.list.count; i++) {
+        if (list.list.obj[i].id == (uint8_t)id) object = &list.list.obj[i];
+    }
+    if (object == NULL || (uint32_t)off >= object->len) {
+        printf("FM1 BKGET ERR object=%ld off=%ld\n", (long)id, (long)off);
+        return 1;
+    }
+    if (count < 0) count = (int32_t)(object->len - (uint32_t)off > EDP_BK_CHUNK_MAX ? EDP_BK_CHUNK_MAX
+                                                                                    : object->len - (uint32_t)off);
+    if ((uint32_t)count > object->len - (uint32_t)off) return fm1_invalid();
+    err = fm1_session_bk_get((uint8_t)id, (uint32_t)off, (uint16_t)count, &got, pdMS_TO_TICKS(1500));
+    if (err != ESP_OK) return fm1_fail("BKGET", err);
+    printf("FM1 BKGET obj=%ld off=%ld count=%ld rc=%u data=", (long)id, (long)off, (long)count,
+           (unsigned)got.get.rc);
+    if (got.get.rc == 0) {
+        for (size_t i = 0; i < got.get.data_len; i++) printf("%02X", got.get.data[i]);
+    } else {
+        printf("-");
+    }
+    printf("\n");
+    return got.get.rc == 0 ? 0 : 1;
+}
+
 static int fm1_command(int argc, char **argv)
 {
     const TickType_t timeout = pdMS_TO_TICKS(400);
 
+    if (argc >= 3 && strcasecmp(argv[1], "bkget") == 0) return fm1_bkget_command(argc, argv);
     if (argc == 2 && strcasecmp(argv[1], "status") == 0) {
         usb_fm1_status_t st;
         usb_fm1_get_status(&st);
@@ -613,7 +656,7 @@ static int fm1_command(int argc, char **argv)
 
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG";
 
 /* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -885,6 +928,22 @@ static int sync_invalid(void)
  * 同步做一次初载（只发 DUMP / TRACK_DUMP / TRACK_MIX 读 / LIVE op 0），打印结果与失败步。 */
 static int sync_state_command(int argc, char **argv)
 {
+    if (argc == 2 && strcasecmp(argv[1], "song") == 0) {
+        sloop_song_config_t cfg;
+        const bool valid = fm1_state_task_song_copy(&cfg);
+        printf("SYNC SONG valid=%d busy=%d rc=%u count=%u loop=%u entries=", valid ? 1 : 0,
+               fm1_state_task_song_busy() ? 1 : 0, (unsigned)fm1_state_task_song_rc(), valid ? cfg.count : 0u,
+               valid ? cfg.loop : 0u);
+        if (valid) {
+            for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
+                printf("%s%u:%u", i ? "," : "", (unsigned)cfg.entry[i].scene, (unsigned)cfg.entry[i].bars);
+            }
+        } else {
+            printf("-");
+        }
+        printf("\n");
+        return 0;
+    }
     if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "steps") == 0) {
         return sync_steps_command(argc, argv);
     }
