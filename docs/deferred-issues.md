@@ -531,19 +531,6 @@
 | **参考** | `.superpowers/sdd/2026-11-26-5a-fm1-connect/task-4-report.md`（原始记录）；`firmware/managed_components/espressif__m5stack_tab5/src/bsp_io_expander.c:23` |
 | **登记** | 2026-11-26（5A Task 4 探针发现，Task 6 文档收口登记） |
 
-## DI-59: `EDP_ARGS_MAX = 384` 小于上游 `DSYN_GET` 回复（约 416 个参数字节）
-
-| 项 | 内容 |
-|---|---|
-| **背景** | `editor_proto` 的帧参数上限 `EDP_ARGS_MAX` = 384（`editor_proto.h:20`，`edp_frame_t.args[]` 的大小）；上游 `firmware/src/editor.c` 的发送缓冲 `ed_out[600]`，`DSYN_GET` 的回复约 416 个参数字节。`edp_frame_parse` 对超过 `EDP_ARGS_MAX` 的帧返回 false ⇒ 该回复被判为无效。5A 用到的 INFO/GET/SET/WATCH/PING 回复都远小于 384，且 **5A 不发该命令**。 |
-| **影响面** | 任何参数多于 384 的回复，当前已知只有 `DSYN_GET`（Drum synth 页）。5A 的联动协议面不受影响；Tab5 的 DSYN 页目前走本地引擎（`sloop_core_dsyn_*`），不经 FM-1。 |
-| **为何可延迟** | 属 5E（Drum synth 页）的入口条件：在 Tab5 开始经 FM-1 读写 DSYN 之前不会触发；扩容会连带改 `edp_frame_t` 的大小（回复槽/解析暂存随之上调），需要单独量一次占用。 |
-| **解决方向** | 5E 开工前把 `EDP_ARGS_MAX` 提到 ≥ 416（5A Task 2 裁决记的备选值是 512；上游 `ed_out` 为 600，是否直接对齐 600 届时定）。扩容后必须复核：**栈占用**——`fm1_session.c` 的三个请求函数把 `edp_frame_t reply` 放在栈上（`:229/:256/:284`，当前 387B，上限每加 1 字节栈帧同步加 1），它们跑在调用方任务的栈上（console 等），而解析暂存 `f` 与回复槽 `s_reply` 是 PSRAM 里的静态对象（随 `edp_frame_t` 变大，不占内部堆）；`midi_stream` 的 1,024 字节帧上限是否仍够；`scripts/editor-proto-test.sh` 补一条 416+ 参数的往返与「恰在上限内/外」用例。另记 host 测试缺口（`scripts/usb-fm1-test.sh` 现有用例未覆盖）：CIN 2/3/8/A–E 的解码长度、`out_cap` 恰好等于所需、同一次调用内溢出后接完整短帧、`len=390` 恰好上限。 |
-| **触发条件** | 5E（Drum synth 页）开工前必须处理。 |
-| **5E 注记** | 5E 计划内：Task 1 把 `EDP_ARGS_MAX` 扩到 600 并关闭本条目，见 spec §2.6、§3.2。 |
-| **参考** | `firmware/components/editor_proto/include/editor_proto.h`（`EDP_ARGS_MAX`）、`firmware/components/editor_proto/src/editor_proto.c`（`edp_frame_parse`）、`third_party/sloop-fm1/firmware/src/editor.c:39`（`ed_out`） |
-| **登记** | 2026-11-26（5A Task 2 终评遗留，Task 6 登记） |
-
 ## DI-60: `usb_fm1` 的两处异常路径待加固（OUT transfer 永不完成 / `NEW_DEV` 时旧句柄尚在）
 
 | 项 | 内容 |
