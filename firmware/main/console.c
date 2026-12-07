@@ -3342,6 +3342,19 @@ static int tap_command(int argc, char **argv)
         }
         break;
     }
+    case SLOOP_TAP_SONG_EDIT: {
+        static const char *const names[] = {"SELECT", "LEFT", "RIGHT", "DELETE", "SECTION",
+                                            "BARS-", "BARS+", "TIMES-", "TIMES+",
+                                            "LOOP", "ADD", "READ", "SEND"};
+        const char *name = r.a < sizeof(names) / sizeof(names[0]) ? names[r.a] : "?";
+        const char *text = sloop_ui_song_status_text();
+        printf("TAP %ld,%ld page=%u -> SONG %s", x, y, page, name);
+        if (r.b != 0xFFu) printf(" entry=%u", (unsigned)r.b + 1u);
+        printf(" value=%d", (int)r.v);
+        if (r.err != 0u) printf(" ERR %s", seq_status_token(r.err));
+        printf(" status=\"%s\"\n", text != NULL ? text : "");
+        break;
+    }
     case SLOOP_TAP_TOOLS: {
         /* TOOLS 页三张 chip（P4-F Task 6）：v=1 = 本次点按只进入/保持**预备态**（未执行，
          * 1.5s 内再点同一 chip 才执行）；v=0 = 已执行（一条 CMD_TOOLS）。status 与屏幕状态行

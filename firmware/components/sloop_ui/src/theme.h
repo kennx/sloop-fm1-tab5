@@ -80,6 +80,7 @@ const char *page_presets_status_text(void);
  * update 渲染）。song_status_text 是 console `TAP` 回显的 `status="…"`（与屏幕同源）。 */
 lv_obj_t *page_song_build(lv_obj_t *parent);
 void page_song_update(const app_state_t *st);
+void page_song_forget(void);
 bool page_song_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 const char *page_song_status_text(void); /* console TAP 回显（状态行文本，同源） */
 

@@ -108,6 +108,17 @@ static void overlay(app_state_t *st, const fm1_state_t *s)
     /* 走带与播放头只读：设备的 playing / 已请求播放（bit0/bit1），以及每轨实时步号（LIVE 快照）。
      * STEP_CHANGED 不带步内容，但 LIVE 的 step[] 就是播放头；页面不据此写任何状态。 */
     st->core.playing = (s->live.flags & (EDP_LIVE_F_PLAYING | EDP_LIVE_F_PLAY_ASKED)) != 0;
+    st->song.enabled = (s->live.flags & EDP_LIVE_F_SONG_MODE) != 0u;
+    st->song.running = (s->live.flags & EDP_LIVE_F_SONG_PLAYS) != 0u;
+    st->song.index = s->live.song_entry;
+    st->song.bar = s->live.song_bar;
+    st->song.ready = s->live.stored;
+    st->song.live = s->live.section >= 0 && s->live.section < 4 ? (uint8_t)s->live.section : 0xFFu;
+    st->song.chain_count = s->live.chain_n;
+    st->song.chain_index = s->live.chain_i;
+    st->song.srec = (s->live.flags & EDP_LIVE_F_SONG_REC) == 0u ? 0u
+                    : (s->live.flags2 & EDP_LIVE_F2_REC_WAIT) != 0u ? 1u : 2u;
+    st->song.srec_done = 0u; /* LIVE 没有最近一次录音结果：Song 页显示 N/A，不回放本地旧值。 */
     for (uint8_t k = 0; k < APP_STATE_TRACKS; k++) st->core.step_pos[k] = s->live.step[k];
     for (uint8_t id = 0; id < SLOOP_CORE_P_COUNT; id++) st->p[id] = s->tracks[sel].params[id];
     for (uint8_t id = 0; id < SLOOP_CORE_G_COUNT; id++) st->g[id] = s->globals[id];
@@ -235,6 +246,11 @@ bool sloop_ui_song_busy(void)
 uint8_t sloop_ui_song_rc(void)
 {
     return sloop_ui_companion() ? fm1_state_task_song_rc() : 0u;
+}
+
+void sloop_ui_song_refresh(void)
+{
+    if (sloop_ui_companion()) fm1_state_task_song_refresh();
 }
 
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影

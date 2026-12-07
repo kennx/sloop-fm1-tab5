@@ -351,6 +351,8 @@ typedef enum {
                               * （0..26）、v = 主值（BPM / master 电平 / mute·solo 位 / 发送参数 id 在 b）、
                               * d = 相位（0 单动作 / 3 脉冲 = console TAP 的按下+松开；物理按压走 LVGL 事件，
                               * 不产生 TAP 结果）、err = 0 受理 / 1 执行端拒绝（SLOOP_LIVE_ERR_REJECTED） */
+    SLOOP_TAP_SONG_EDIT,     /* SONG 编排编辑器：a=sloop_song_edit_ctl_t、b=折叠卡 0 起（底栏 0xFF）、
+                              * v=操作后的值、err=0 成功/受理，否则 app_seq_status_t；提示与屏幕同源。 */
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
@@ -371,6 +373,13 @@ typedef enum {
 #define SLOOP_LIVE_PULSE  3u /* console TAP：按下+松开一对（数值 1/2 曾用作 down/up，已删、不重排） */
 /* SLOOP_TAP_LIVE 的 err：0 = 命令已受理；1 = 执行端拒绝（快照不可用 / 诊断冻结，未下发） */
 #define SLOOP_LIVE_ERR_REJECTED 1u
+
+typedef enum {
+    SLOOP_SONG_EDIT_SELECT = 0, SLOOP_SONG_EDIT_LEFT, SLOOP_SONG_EDIT_RIGHT, SLOOP_SONG_EDIT_DELETE,
+    SLOOP_SONG_EDIT_SECTION, SLOOP_SONG_EDIT_BARS_DN, SLOOP_SONG_EDIT_BARS_UP,
+    SLOOP_SONG_EDIT_TIMES_DN, SLOOP_SONG_EDIT_TIMES_UP,
+    SLOOP_SONG_EDIT_LOOP, SLOOP_SONG_EDIT_ADD, SLOOP_SONG_EDIT_READ, SLOOP_SONG_EDIT_SEND,
+} sloop_song_edit_ctl_t;
 
 #define SLOOP_SEQ_BAR_DIALOG 0xFFu /* SLOOP_TAP_SEQ_BAR 的 a：对话框按钮，b=1 SEND ALL（重载确认的单轨变体 = SEND）/ 2 DISCARD / 3 CANCEL；
                                     * d=1 该变体 */
@@ -409,7 +418,7 @@ typedef enum {
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
-                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52,
+                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52 && SLOOP_TAP_SONG_EDIT == 53,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
                "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）");

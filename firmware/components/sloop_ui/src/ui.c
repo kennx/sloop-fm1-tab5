@@ -388,6 +388,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_DEVICE) page_device_forget();
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (page == APP_PAGE_LIVE) page_live_forget();
+        if (page == APP_PAGE_SONG) page_song_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -443,6 +444,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_DEVICE) page_device_forget();
         if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
         if (pid == APP_PAGE_LIVE) page_live_forget();
+        if (pid == APP_PAGE_SONG) page_song_forget();
     }
 }
 
@@ -1812,6 +1814,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_DEVICE) page_device_forget();
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (page == APP_PAGE_LIVE) page_live_forget();
+        if (page == APP_PAGE_SONG) page_song_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

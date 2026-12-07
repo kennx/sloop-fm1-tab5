@@ -68,6 +68,7 @@ bool sloop_ui_song_config(sloop_song_config_t *out);
 bool sloop_ui_song_valid(void);
 bool sloop_ui_song_busy(void); /* LOCAL 恒 false（同步 RAM 写）*/
 uint8_t sloop_ui_song_rc(void); /* LOCAL 恒 0；COMPANION 同 BK rc，0xFF = 传输失败 */
+void sloop_ui_song_refresh(void); /* READ：LOCAL 无操作（下次 view 直读）；COMPANION 登记 BK_GET */
 
 /* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
  * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影
