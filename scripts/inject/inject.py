@@ -2045,7 +2045,7 @@ LIVE_PAGE_EST = 1024
 # SEQ 组 Σ est（5D-2 Task 6 起两页：SEQUENCER + LIVE；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
 SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST
-NAV_SUM_EST = 92160   # 13 页 est 之和（`UI MEM` 首行 sum_est）= 旧 15 页 104,448 − PLAY 3,072 − TRANSPORT 9,216
+NAV_SUM_EST = 80896   # 13 页 est 之和；5D-3 Song 单对象自绘：92,160 − 12,288 + 1,024
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2503,11 +2503,11 @@ def run_nav(s: Session) -> None:
     s.expect(r"UI TAB SONG page=song \(11\)", "⑥ UI TAB song（SONG 独立组）")
     mem_song = param_mem(s)
     (s.ok if mem_song["groups"]["SONG"]["built"] == 1
-     and mem_song["groups"]["SONG"]["sum_est"] == 12288
+     and mem_song["groups"]["SONG"]["sum_est"] == 1024
      and mem_song["pages"].get(11, ("?",))[0] == "built" else s.fail)(
         f"⑥ SONG built={mem_song['groups']['SONG']['built']} "
         f"sum_est={mem_song['groups']['SONG']['sum_est']} "
-        f"page={mem_song['pages'].get(11, ('?',))[0]}（期望 1 / 12288 / built）")
+        f"page={mem_song['pages'].get(11, ('?',))[0]}（期望 1 / 1024 / built）")
     (s.ok if 0 < mem_song["groups"]["SONG"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑥ SONG build_ms={mem_song['groups']['SONG']['build_ms']}ms"
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
@@ -6752,7 +6752,7 @@ SONG_CFG_PITCH, SONG_CFG_W, SONG_CFG_H = 148, 140, 52
 SONG_SEC_ACTS = ("STORE", "LOAD", "ERASE", "JUMP")
 SONG_TOP_ACTS = ("SONG", "CHAIN", "CANCEL", "REC")
 SONG_CFG_NAMES = ("SCENE", "BARS-", "BARS+", "COUNT-", "COUNT+", "LOOP")
-SONG_EST = 12288  # 计划上限（spec §4.4）；实测 delta 必须 ≤ 它，不得反向抬 est
+SONG_EST = 1024  # 5D-3 Task 2：单对象自绘，实测 delta 472B + 余量、512 对齐
 
 
 def song_card_xy(k: int) -> tuple:
