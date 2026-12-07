@@ -6989,10 +6989,14 @@ def song_set_local(s: Session, count: int, loop: int, entries, label: str) -> No
 
 
 def song_restore_companion_arrangement(s: Session, entry: dict, edited, tag: str) -> bool:
-    """把 FM-1 编排还原成入口（只在「唯一差异 = 编排卡 1 的 BARS 被 ±1」时自动做）。
+    """把 FM-1 编排还原成入口（只在「当前对象 == 本场景最后一次写的编排」时自动做）。
 
-    返回 True = 设备 48..83 已等于入口；False = 无法安全推导（调用方记 FAIL）。
-    读对象 → 判差异 → 页面 READ → 逐档 BARS 步进 → SEND（停走带前提）→ 重读核对。"""
+    `edited` 是场景最近一次 SEND 的完整编排（`{count,loop,entry[]}`）——必须在发起
+    SEND **之前**登记，这样 commit 已发生而随后的读回失败/异常时，`finally` 仍能识别
+    并逆编辑。可逆差异仅限编排卡 1 的 BARS（逐档步进）与 LOOP 位（页面开关）；count /
+    其它条目的差异拒绝还原（不猜）。
+    读对象 → 判差异 → 页面 READ（要求 READ 结果就绪且 busy=0）→ 逐档 BARS / LOOP
+    → SEND（停走带前提）→ 重读核对。返回 True = 设备 48..83 已等于入口。"""
     try:
         cur = song_arr_from_bk(song_bkget(s, 1, tag)["raw"])
     except InjectError as e:
@@ -7001,20 +7005,41 @@ def song_restore_companion_arrangement(s: Session, entry: dict, edited, tag: str
     if cur == entry:
         s.ok(f"{tag}：FM-1 编排已是入口（48..83 一致）")
         return True
-    if edited is None or edited[1] != cur["entry"][0][1] or cur["count"] != entry["count"] or \
-            cur["loop"] != entry["loop"] or any(
-                cur["entry"][i] != entry["entry"][i] for i in range(1, entry["count"])):
-        s.fail(f"{tag}：FM-1 编排与入口的差异不是本场景写入的（无法自动还原）：{cur}")
+    if edited is None:
+        s.fail(f"{tag}：FM-1 编排与入口不同且没有本场景的写回记录（无法自动还原）：{cur}")
+        return False
+    if cur != edited:
+        s.fail(f"{tag}：FM-1 编排不是本场景最后一次写入的内容（无法自动还原）："
+               f"实得 {cur} 期望 {edited}")
+        return False
+    if cur["count"] != entry["count"] or any(
+            cur["entry"][i] != entry["entry"][i] for i in range(1, entry["count"])):
+        s.fail(f"{tag}：差异涉及 count/非首项条目（无法用页面步进安全还原）：{cur}")
         return False
     delta = entry["entry"][0][1] - cur["entry"][0][1]
-    if not delta:
+    loop_diff = cur["loop"] != entry["loop"]
+    if not delta and not loop_diff:
         return False
     s.cmd("UI song")
     s.expect(r"UI page=song \(11\)", f"{tag}：UI song")
     time.sleep(UI_TICK_S * 2)
-    song_edit(s, SONG_CTL_XY["READ"], "READ", f"{tag}：READ（载入当前设备编排）")
-    song_wait_fm1_busy(s)
+    song_edit(s, SONG_CTL_XY["READ"], "READ", f"{tag}：READ（载入当前设备编排）",
+              want="READ REQUESTED")
+    if "READ REQUESTED" not in s.last:
+        s.fail(f"{tag}：READ 未被受理（页面回显 {s.last.strip()[-80:]!r}），拒绝步进")
+        return False
+    st = song_wait_fm1_busy(s)
+    if st["busy"] or st["valid"] != 1:
+        s.fail(f"{tag}：READ 未完成（busy={st['busy']} valid={st['valid']}）")
+        return False
     time.sleep(UI_TICK_S * 2)
+    now = song_arr_from_bk(song_bkget(s, 1, f"{tag}：READ 后复核")["raw"])
+    if now != cur:
+        s.fail(f"{tag}：READ 后设备编排已变化（{cur} → {now}），拒绝步进")
+        return False
+    if loop_diff:
+        want = "LOOP ON" if entry["loop"] else "LOOP OFF"
+        song_edit(s, SONG_CTL_XY["LOOP"], "LOOP", f"{tag}：LOOP → {want}", want=want)
     steps = "BARS+" if delta > 0 else "BARS-"
     for k in range(abs(delta)):
         song_edit(s, song_sub_xy(0, steps), steps, f"{tag}：{steps} {k + 1}/{abs(delta)}", entry=1)
@@ -7058,8 +7083,6 @@ def run_song(s: Session) -> None:
     s.cmd("UI")
     m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
     entry_page = (m.group(1), m.group(2)) if m else ("seq", "20")
-    s.cmd("STATE SNAP")
-    entry_sel = s.snap_int(r"selected_track=(\d+)")
 
     def capture_entry() -> dict:
         """入口快照（命令会改变状态，但跨 ScenarioRestart 只求值一次）。"""
@@ -7076,7 +7099,7 @@ def run_song(s: Session) -> None:
         song = seq_song(s)
         live = sync_live(s) if link_ok else None
         bk = song_bkget(s, 1, "⓪ 入口 FM-1 设置对象") if link_ok else None
-        return {"mode": mode, "page": entry_page, "sel": entry_sel, "auto": auto,
+        return {"mode": mode, "page": entry_page, "auto": auto,
                 "playing": playing, "cfg": cfg, "sec": sec, "song": song,
                 "live": live, "bk": bk, "link": link_ok}
 
@@ -7347,7 +7370,7 @@ def run_song(s: Session) -> None:
         song_set_local(s, 4, 0, [(0, 4), (1, 4), (2, 4), (3, 4)], "⑤ 恢复基线（折叠用例）")
         song_edit(s, SONG_CTL_XY["READ"], "READ", "⑤ READ（折叠用例）", want="READ LOCAL")
         time.sleep(UI_TICK_S)
-        song_edit(s, song_sub_xy(0, "TIMES+"), "TIMES+", "⑤ 卡 1 TIMES 4→2", entry=1,
+        song_edit(s, song_sub_xy(0, "TIMES+"), "TIMES+", "⑤ 卡 1 TIMES 1→2", entry=1,
                   want="EDIT")
         (s.ok if song_cfg(s)["count"] == 4 else s.fail)(
             "⑤ 折叠：TIMES2 在 SEND 前不改变引擎顺序（count 仍 4）")
@@ -7368,6 +7391,81 @@ def run_song(s: Session) -> None:
         song_edit(s, SONG_CTL_XY["READ"], "READ", "⑤ READ 清脏", want="READ LOCAL")
         time.sleep(UI_TICK_S)
         song_set_local(s, 4, 0, [(0, 4), (1, 4), (2, 4), (3, 4)], "⑤ 恢复基线")
+
+        # ---------- ⑤b 键盘路由（新页）：←/→ 条目焦点、↑/↓ section、ENTER = LOAD ----------
+        # 键盘只改页内焦点（s_entry/s_sec），选中卡以 UI_PANEL_SEL 底的像素为真值；
+        # section 移动后回到本场景的临时槽做 ENTER=LOAD（绝不 LOAD 用户 section）。
+        song_edit(s, song_sel_xy(0), "SELECT", "⑤b 归一到 entry 1", entry=1, want="ENTRY SELECTED")
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("task3-song-key-entry0")
+        s.probe(img, "⑤b ←/→ 起点：卡 1 选中", SONG_ENTRY_X0 + 20,
+                72 + SONG_EDITOR_Y + 20, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ←/→ 起点：卡 2 未选中", SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20,
+                72 + SONG_EDITOR_Y + 20, C_PANEL, 14)
+        s.cmd("KEY 0x4C down")  # →
+        s.cmd("KEY 0x4C up")
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("task3-song-key-entry1")
+        s.probe(img, "⑤b → 后卡 1 未选中", SONG_ENTRY_X0 + 20,
+                72 + SONG_EDITOR_Y + 20, C_PANEL, 14)
+        s.probe(img, "⑤b → 后卡 2 选中", SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20,
+                72 + SONG_EDITOR_Y + 20, C_PANEL_SEL, 14)
+        s.cmd("KEY 0x4A down")  # ←
+        s.cmd("KEY 0x4A up")
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("task3-song-key-entry0-back")
+        s.probe(img, "⑤b ← 后卡 1 选中", SONG_ENTRY_X0 + 20,
+                72 + SONG_EDITOR_Y + 20, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ← 后卡 2 未选中", SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20,
+                72 + SONG_EDITOR_Y + 20, C_PANEL, 14)
+        # ↑/↓：卡 A 选中 → ↓ 到 B（B 选中底、A 失选）→ ↑ 回 A。
+        s.cmd("TAP %d %d" % song_card_xy(0))
+        s.expect(r"-> SONG card=A select", "⑤b 归一到 section A")
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("task3-song-key-secA")
+        s.probe(img, "⑤b ↑/↓ 起点：卡 A 选中", SONG_CARD_X0 + 20,
+                72 + SONG_CARD_Y + 12, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ↑/↓ 起点：卡 B 未选中", SONG_CARD_X0 + SONG_CARD_PITCH + 20,
+                72 + SONG_CARD_Y + 12, C_PANEL, 14)
+        s.cmd("KEY 0x4B down")  # ↓
+        s.cmd("KEY 0x4B up")
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("task3-song-key-secB")
+        s.probe(img, "⑤b ↓ 后卡 A 未选中", SONG_CARD_X0 + 20,
+                72 + SONG_CARD_Y + 12, C_PANEL, 14)
+        s.probe(img, "⑤b ↓ 后卡 B 选中", SONG_CARD_X0 + SONG_CARD_PITCH + 20,
+                72 + SONG_CARD_Y + 12, C_PANEL_SEL, 14)
+        s.cmd("KEY 0x3B down")  # ↑
+        s.cmd("KEY 0x3B up")
+        time.sleep(UI_TICK_S * 2)
+        img = s.capture("task3-song-key-secA-back")
+        s.probe(img, "⑤b ↑ 后卡 A 选中", SONG_CARD_X0 + 20,
+                72 + SONG_CARD_Y + 12, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ↑ 后卡 B 未选中", SONG_CARD_X0 + SONG_CARD_PITCH + 20,
+                72 + SONG_CARD_Y + 12, C_PANEL, 14)
+        ready_now = song_section(s)["ready"]
+        temp_ready = stored_slot is not None and (ready_now & (1 << stored_slot))
+        if temp_ready:
+            letter = "ABCD"[stored_slot]
+            s.cmd("TAP %d %d" % song_card_xy(stored_slot))
+            s.expect(rf"-> SONG card={letter} select", f"⑤b 选中临时 {letter}（ENTER=LOAD）")
+            s.cmd("KEY 0x3D down")
+            s.cmd("KEY 0x3D up")
+            deadline = time.monotonic() + 1.0
+            live = None
+            while time.monotonic() < deadline:
+                live = song_section(s)["live"]
+                if live == letter:
+                    break
+                time.sleep(0.05)
+            (s.ok if live == letter else s.fail)(f"⑤b ENTER → LOAD {letter}：live={live}")
+        else:
+            s.warn("⑤b ENTER=LOAD：没有本场景的临时 section（入口无空槽）——"
+                   "不 LOAD 用户 section，SKIP")
+        # ENTER 载入的是 ③ 存下的同一内容；回基线并清脏。
+        song_set_local(s, 4, 0, [(0, 4), (1, 4), (2, 4), (3, 4)], "⑤b 恢复基线（键盘路由收口）")
+        song_edit(s, SONG_CTL_XY["READ"], "READ", "⑤b READ（键盘路由收口）", want="READ LOCAL")
+        time.sleep(UI_TICK_S)
 
         # ---------- ⑥ LOCAL 走带守卫 ----------
         s.cmd("UI live")
@@ -7499,19 +7597,30 @@ def run_song(s: Session) -> None:
         else:
             s.warn("⑦ SONG 模式 / 缺 scene：没有已存 section——SKIP")
 
-        # ---------- ⑧ SONG REC 空 take（不覆盖歌曲） ----------
+        # ---------- ⑧ SONG REC 空 take（不覆盖歌曲；只 LOAD 本场景 ③ 存的临时 section） ----------
         ready = song_section(s)["ready"]
+        temp_ready = stored_slot is not None and bool(ready & (1 << stored_slot))
         if ready:
-            first_ready = next(i for i in range(4) if ready & (1 << i))
-            letter = "ABCD"[first_ready]
+            hash0 = live_hash(s)
             s.cmd("UI song")
             s.expect(r"UI page=song \(11\)", "⑧ UI song")
             time.sleep(UI_TICK_S * 2)
-            s.cmd("TAP %d %d" % song_card_xy(first_ready))
-            s.expect(rf"-> SONG card={letter} select", f"⑧ 选中 {letter}")
-            song_action(s, song_sec_xy(1), "LOAD", f"⑧ LOAD {letter}", f"LOAD {letter}: OK",
-                        section=letter)
-            (s.ok if song_section(s)["live"] == letter else s.fail)("⑧ live=已存 section")
+            if temp_ready:
+                letter = "ABCD"[stored_slot]
+                (s.ok if stored_slot in touched else s.fail)(
+                    f"⑧ LOAD 目标是本场景 ③ 存的临时 section {letter}（touched 记录）")
+                s.cmd("TAP %d %d" % song_card_xy(stored_slot))
+                s.expect(rf"-> SONG card={letter} select", f"⑧ 选中临时 {letter}")
+                sec = song_section(s)
+                (s.ok if sec["ready"] & (1 << stored_slot) else s.fail)(
+                    f"⑧ 临时 {letter} 仍就绪：ready=0x{sec['ready']:02X}（bit{stored_slot}）")
+                song_action(s, song_sec_xy(1), "LOAD", f"⑧ LOAD 临时 {letter}",
+                            f"LOAD {letter}: OK", section=letter)
+                (s.ok if song_section(s)["live"] == letter else s.fail)(
+                    f"⑧ live={letter}（本场景临时 section，不碰用户 section）")
+            else:
+                s.warn("⑧ 本场景临时 section 未就绪：不 LOAD 任何已存 section（无人值守），"
+                       "SONG REC 空 take 改在入口工作 loop 上测")
             song_action(s, song_top_xy(3), "REC", "⑧ REC arm", "REC: ARMED")
             s.cmd("SEQ SREC")
             s.expect(r"SEQ SREC srec=armed", "⑧ SEQ SREC srec=armed")
@@ -7533,6 +7642,10 @@ def run_song(s: Session) -> None:
              all(cfg["entry"].get(i) == cfg_before["entry"].get(i)
                  for i in range(cfg_before["count"])) else s.fail)(
                 f"⑧ NO SONG 不覆盖原歌曲：count={cfg['count']} entry={cfg['entry']}")
+            hash1 = live_hash(s)
+            (s.ok if hash1 == hash0 else s.fail)(
+                f"⑧ 临时 section LOAD/空 take 收尾后工作工程 LIVEHASH {hash1:08X} == "
+                f"起点 {hash0:08X}（未被 section LOAD 改写）")
         else:
             s.warn("⑧ SONG REC：没有已存 section——SKIP")
         song_set_local(s, 4, 0, [(0, 4), (1, 4), (2, 4), (3, 4)], "⑧ 恢复基线")
@@ -7682,22 +7795,24 @@ def run_song(s: Session) -> None:
         # 编辑 → SEND：48..83 == 编辑；其余字节逐字节相同。
         song_edit(s, song_sub_xy(0, step_name), step_name, "⑩ 编辑卡 1 BARS（SEND 用例）",
                   entry=1, want="EDIT")
+        # 先把「本场景将写入的完整编排」登记为快照（DI-96：读回失败/异常也要能逆编辑），
+        # 再发 SEND——commit 一旦发生，finally 的还原必须覆盖这次尝试。
+        edited = {"count": arr_pre["count"], "loop": arr_pre["loop"],
+                  "entry": list(arr_pre["entry"])}
+        edited["entry"][0] = (edited["entry"][0][0], want_edit)
+        s.snapshots["song.fm1.edited"] = edited
         song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ SEND 编排", want="SENDING...")
         st = song_wait_fm1_busy(s, 10.0)
         s.ser.note(f"⑩ SEND 结果：busy={st['busy']} rc={st['rc']}")
         (s.ok if st["rc"] == 0 else s.fail)(f"⑩ SEND rc=0（实得 {st['rc']}）")
         post = song_bkget(s, 1, "⑩ SEND 后 BKGET")
         arr_post = song_arr_from_bk(post["raw"])
-        want_arr = {"count": arr_pre["count"], "loop": arr_pre["loop"],
-                    "entry": list(arr_pre["entry"])}
-        want_arr["entry"][0] = (want_arr["entry"][0][0], want_edit)
+        want_arr = edited
         (s.ok if arr_post == want_arr else s.fail)(
             f"⑩ SEND 后 48..83 == 编辑（实得 {arr_post} 期望 {want_arr}）")
         (s.ok if post["raw"][:48] == pre["raw"][:48] and
          post["raw"][84:] == pre["raw"][84:] else s.fail)(
             "⑩ SEND 只改 48..83：之前/之后的字节与写前逐字节相同")
-        s.snapshots["song.fm1.edited"] = (bar0, want_edit)
-        edited = (bar0, want_edit)
         time.sleep(UI_TICK_S * 2)
         st = song_fm1(s)
         (s.ok if st["count"] == want_arr["count"] and st["entry"] == want_arr["entry"] else s.fail)(
@@ -7723,6 +7838,12 @@ def run_song(s: Session) -> None:
         (s.ok if arr_after == arr_post else s.fail)(
             f"⑩ rc 3 不写对象：48..83 仍是写前编辑 {arr_after}")
         time.sleep(UI_TICK_S * 2)
+        # rc 3 后页面自身也要留下正确反馈：状态行 STOP FIRST（红字）+ SEND 仍是脏态。
+        img = s.capture("task3-song-rc3-done")
+        s.probe_region(img, "⑩ rc 3 后页面状态行 STOP FIRST（UI_ERROR 红字）",
+                       (16, 72 + 8, 1260, 72 + 56), C_ERROR, 14, 20)
+        s.probe(img, "⑩ rc 3 后 SEND* 脏态（缓冲保留）", SONG_CTL_XY["SEND"][0],
+                SONG_CTL_XY["SEND"][1], C_YELLOW, 14)
         # 页面守卫：FM-1 播放中 SEND ⇒ STOP FIRST（overlay 的 playing 生效），不再登记写。
         enq0 = sync_stats(s)["enqueued"]
         song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ 播放中页面 SEND → STOP FIRST", err="blocked",
@@ -7752,6 +7873,35 @@ def run_song(s: Session) -> None:
         (s.ok if post2["raw"][:48] == pre["raw"][:48] and
          post2["raw"][84:] == pre["raw"][84:] else s.fail)(
             "⑩ 还原后 48..83 之外的字节与写前逐字节相同")
+        time.sleep(UI_TICK_S * 2)
+        s.snapshots.pop("song.fm1.edited", None)
+        edited = None
+        # LOOP 映射（不只 BARS）：翻 LOOP → SEND ⇒ 设备 loop 位实际变化、count/条目不变；
+        # 随后翻回并 SEND ⇒ 对象逐项回入口。快照仍先登记再发 SEND。
+        want_loop = 0 if entry_arr_fm1["loop"] else 1
+        loop_arr = {"count": entry_arr_fm1["count"], "loop": want_loop,
+                    "entry": list(entry_arr_fm1["entry"])}
+        edited = loop_arr
+        s.snapshots["song.fm1.edited"] = edited
+        song_edit(s, SONG_CTL_XY["LOOP"], "LOOP", "⑩ LOOP 翻转（loop 映射用例）",
+                  want="LOOP ON" if want_loop else "LOOP OFF")
+        song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ SEND LOOP 翻转", want="SENDING...")
+        st = song_wait_fm1_busy(s, 10.0)
+        (s.ok if st["rc"] == 0 else s.fail)(f"⑩ LOOP SEND rc=0（实得 {st['rc']}）")
+        post3 = song_bkget(s, 1, "⑩ LOOP SEND 后 BKGET")
+        (s.ok if song_arr_from_bk(post3["raw"]) == loop_arr else s.fail)(
+            f"⑩ LOOP SEND 后 48..83 == 翻转后的编排（loop={want_loop}）")
+        (s.ok if post3["raw"][:48] == pre["raw"][:48] and
+         post3["raw"][84:] == pre["raw"][84:] else s.fail)(
+            "⑩ LOOP SEND 只改 48..83：之前/之后的字节与写前逐字节相同")
+        time.sleep(UI_TICK_S * 2)
+        song_edit(s, SONG_CTL_XY["LOOP"], "LOOP", "⑩ LOOP 还原",
+                  want="LOOP ON" if entry_arr_fm1["loop"] else "LOOP OFF")
+        song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ SEND LOOP 还原", want="SENDING...")
+        st = song_wait_fm1_busy(s, 10.0)
+        (s.ok if st["rc"] == 0 else s.fail)(f"⑩ LOOP 还原 SEND rc=0（实得 {st['rc']}）")
+        (s.ok if song_arr_from_bk(song_bkget(s, 1, "⑩ LOOP 还原后 BKGET")["raw"])
+         == entry_arr_fm1 else s.fail)("⑩ LOOP 还原后 48..83 == 入口编排")
         s.snapshots.pop("song.fm1.edited", None)
         edited = None
         # 链：需要 loop 走带与已存 section；提交后立即 op 9 [9,0] 清链。
@@ -7764,6 +7914,7 @@ def run_song(s: Session) -> None:
         song_wait_live(s, lambda lv: not lv["song_mode"], "⑩ LOOP 模式（链前提）")
         lv = sync_live(s)
         ready_bits = lv["stored"]
+        live_before = lv["section"]
         if not ready_bits:
             s.warn("⑩ chain：设备没有存好的 section（stored=0x00）——提交是设备侧空操作，改测 begin/CANCEL 往返")
         seq_apply(s, "PLAY", "⑩ 链用例起播（loop）")
@@ -7793,6 +7944,9 @@ def run_song(s: Session) -> None:
             seq_apply(s, "CHAIN COMMIT", "⑩ 清链（op 9 [9,0]）")
             sync_wait_queue(s, 30.0)
             song_wait_live(s, lambda v: v["chain"][0] == 0, "⑩ 清链后 chain=0/0")
+            after_sec = sync_live(s)["section"]
+            (s.ok if after_sec == live_before else s.fail)(
+                f"⑩ 链提交+清零后设备 section 仍 {live_before}（实得 {after_sec}；DI-111 窗口内未装载）")
         else:
             sec_idx = 0
             letter = "A"
@@ -7846,7 +8000,10 @@ def run_song(s: Session) -> None:
         (s.ok if (sync_live(s)["flags"] & 0x40) == (f0 & 0x40) else s.fail)(
             "⑩ SONG REC 往返后 flags bit6 == 入口")
         # 编排已还原，补充检查页面在 COMPANION 的 ERASE 拒绝（无人值守不覆盖 FM-1 section）。
+        # 先把页面的 section 落点显式归到卡 A（链路测试可能停在别的字母），回显即期望值。
         time.sleep(UI_TICK_S * 2)
+        s.cmd("TAP %d %d" % song_card_xy(0))
+        s.expect(r"-> SONG card=A select", "⑩ COMPANION ERASE：选卡 A 定落点")
         song_action(s, song_sec_xy(2), "ERASE", "⑩ COMPANION ERASE 拒绝",
                     "ERASE N/A IN COMPANION", section="A", err="blocked")
         # 模式切换隔离：COMPANION 的 dirty 缓冲不能跟着执行端切到 LOCAL 后被 SEND 出去。
