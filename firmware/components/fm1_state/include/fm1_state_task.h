@@ -56,13 +56,15 @@ void fm1_state_task_on_link(bool present);
 void fm1_state_task_mark_self_reload(void);
 
 /* ---- 编排配置（5D-3 Task 1）：设置 BK 对象 1 的 48..83，生效副本 / 忙碌 / 最近 BK rc ----
- * copy 只读内存；refresh 与 write 都只登记并唤醒工作壳。同一时刻至多一个 BK 会话；写忙碌或非法 ⇒ false。
- * rc 0 = 无错误/进行中，1..5 同上游 BK，0xFF = 传输/队列失败。 */
+ * copy 只读内存；refresh 与 write 都只登记并唤醒工作壳。同一时刻至多一个 BK 会话；刷新或写进行中 ⇒ false。
+ * rc 0 = 无错误/进行中，1..5 同上游 BK，0xFE = 模式切换丢弃了未提交的写，0xFF = 传输/队列失败。 */
 bool fm1_state_task_song_copy(sloop_song_config_t *out);
 bool fm1_state_task_song_busy(void);
 uint8_t fm1_state_task_song_rc(void);
 bool fm1_state_task_song_request_write(const sloop_song_config_t *cfg);
 void fm1_state_task_song_refresh(void);
+/* 离开 COMPANION 时丢弃尚未提交的写（已发出的 commit / 提交后的重读让它完成）。未启动无效果。 */
+void fm1_state_task_song_cancel(void);
 /* fm1_ctrl 回执入口（main.c 调用）：只让纯状态机前进一步并唤醒工作壳，不在回调里入队。 */
 void fm1_state_task_song_result(const sync_req_t *req, const fm1_result_t *res);
 

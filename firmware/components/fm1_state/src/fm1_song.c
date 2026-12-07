@@ -92,6 +92,7 @@ static bool start(fm1_song_t *song, bool write)
     song->rc = 0;
     song->len = 0;
     song->off = 0;
+    song->crc = 0;
     song->phase = FM1_SONG_LIST;
     return true;
 }
@@ -108,9 +109,39 @@ bool fm1_song_start_write(fm1_song_t *song, const sloop_song_config_t *cfg)
     return start(song, true);
 }
 
+static void finish(fm1_song_t *song);
+
 bool fm1_song_busy(const fm1_song_t *song)
 {
-    return song != NULL && song->writing && song->phase != FM1_SONG_IDLE;
+    /* 读刷新也算忙：start_write 在刷新期间同样拒绝（phase != IDLE）。 */
+    return song != NULL && song->phase != FM1_SONG_IDLE;
+}
+
+void fm1_song_cancel(fm1_song_t *song)
+{
+    if (song == NULL || !song->writing || song->phase == FM1_SONG_IDLE) return;
+    /* abort 已在飞（重复取消）或 commit 已发出 / 已提交后重读：不撤回，让它完成。 */
+    if (song->phase == FM1_SONG_PUT_ABORT || song->reread ||
+        (song->phase == FM1_SONG_PUT_COMMIT && song->awaiting)) {
+        return;
+    }
+    song->rc = FM1_SONG_RC_CANCELLED;
+    song->awaiting = false; /* 在飞请求的回执按 phase+scope 不会再被认领 */
+    if (song->begun) {
+        song->phase = FM1_SONG_PUT_ABORT;
+    } else {
+        finish(song);
+    }
+}
+
+void fm1_song_link_down(fm1_song_t *song)
+{
+    if (song == NULL) return;
+    if (song->phase == FM1_SONG_IDLE) {
+        song->rc = 0; /* 上一次会话的结果不跨链路 */
+        return;
+    }
+    fm1_song_cancel(song);
 }
 
 static void set_offset(sync_req_t *req, uint32_t off)
@@ -236,6 +267,7 @@ bool fm1_song_result(fm1_song_t *song, const sync_req_t *req, const fm1_result_t
         }
         song->len = object->len;
         song->off = 0;
+        song->crc = object->crc;
         song->phase = FM1_SONG_GET;
         return true;
     }
@@ -250,7 +282,9 @@ bool fm1_song_result(fm1_song_t *song, const sync_req_t *req, const fm1_result_t
         memcpy(song->object + off, res->u.bk.get.data, (size_t)req->value);
         song->off += (uint32_t)req->value;
         if (song->off < song->len) return true;
-        if (!fm1_song_decode(song->object, song->len, &decoded)) {
+        /* fail closed：先核对 BK_LIST 的整对象 CRC，再解码/读-改-写。 */
+        if (fm1_song_crc32(song->object, song->len) != song->crc ||
+            !fm1_song_decode(song->object, song->len, &decoded)) {
             fail(song, 2);
             return true;
         }

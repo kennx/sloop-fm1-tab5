@@ -1211,12 +1211,13 @@ static void song_object(uint8_t *object, size_t len, const sloop_song_config_t *
     ASSERT(fm1_song_encode(object, len, cfg));
 }
 
-static fm1_result_t song_list_result(uint32_t len)
+static fm1_result_t song_list_result(const uint8_t *object, uint32_t len)
 {
     fm1_result_t res = {.ok = true};
     res.u.bk.cmd = EDP_CMD_BK_LIST;
     res.u.bk.list.count = 1;
-    res.u.bk.list.obj[0] = (edp_bk_obj_t){.id = FM1_SONG_SETTINGS_ID, .len = len};
+    res.u.bk.list.obj[0] = (edp_bk_obj_t){.id = FM1_SONG_SETTINGS_ID, .len = len,
+                                         .crc = object != NULL ? fm1_song_crc32(object, len) : 0u};
     return res;
 }
 
@@ -1305,21 +1306,23 @@ static void test_song_refresh_requests(void)
     uint8_t object[FM1_SONG_SETTINGS_LEN];
     sloop_song_config_t cfg = song_fixture();
 
-    fm1_song_init(&song);
-    ASSERT(song.phase == FM1_SONG_IDLE && !song.valid && !fm1_song_request(&song, &req));
-    ASSERT(fm1_song_start_refresh(&song) && !fm1_song_start_refresh(&song));
-    ASSERT(fm1_song_request(&song, &req) && song.awaiting);
-    ASSERT(req.kind == SYNC_REQ_BK && req.scope == SYNC_BK_LIST && req.flags == SYNC_REQ_NO_RETRY);
-    ASSERT(!fm1_song_request(&song, &req)); /* one outstanding request */
-    res = song_list_result(sizeof object);
-    song_reply(&song, &req, &res);
-    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET && req.id == 1 && req.value == 88);
-    ASSERT(req.arg[0] == 0 && req.arg[1] == 0 && req.arg[2] == 0 && req.payload == NULL);
     song_object(object, sizeof object, &cfg);
     for (uint8_t i = cfg.count; i < SLOOP_SONG_ENTRIES; i++) {
         cfg.entry[i].scene = (uint8_t)(i % 4u);
         cfg.entry[i].bars = 4;
     }
+    fm1_song_init(&song);
+    ASSERT(song.phase == FM1_SONG_IDLE && !song.valid && !fm1_song_request(&song, &req));
+    ASSERT(fm1_song_start_refresh(&song) && !fm1_song_start_refresh(&song));
+    ASSERT(fm1_song_busy(&song)); /* 刷新也算忙：写入口同一条件拒绝 */
+    ASSERT(!fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req) && song.awaiting);
+    ASSERT(req.kind == SYNC_REQ_BK && req.scope == SYNC_BK_LIST && req.flags == SYNC_REQ_NO_RETRY);
+    ASSERT(!fm1_song_request(&song, &req)); /* one outstanding request */
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET && req.id == 1 && req.value == 88);
+    ASSERT(req.arg[0] == 0 && req.arg[1] == 0 && req.arg[2] == 0 && req.payload == NULL);
     res = song_get_result(&req, object, sizeof object);
     song_reply(&song, &req, &res);
     ASSERT(song.phase == FM1_SONG_IDLE && song.valid && song.rc == 0 && memcmp(&song.config, &cfg, sizeof cfg) == 0);
@@ -1328,9 +1331,22 @@ static void test_song_refresh_requests(void)
     cfg.count = 0; /* const-cast free local check below uses a separate invalid request */
     ASSERT(fm1_song_start_refresh(&song));
     ASSERT(fm1_song_request(&song, &req));
-    res = song_list_result(85);
+    res = song_list_result(NULL, 85);
     song_reply(&song, &req, &res);
     ASSERT(song.phase == FM1_SONG_IDLE && song.rc == 2 && song.valid);
+
+    /* CRC 与 BK_LIST 不符：解码前 fail closed（不当作有效对象发布） */
+    ASSERT(fm1_song_start_refresh(&song));
+    ASSERT(fm1_song_request(&song, &req));
+    cfg.count = 3;
+    song_object(object, sizeof object, &cfg);
+    res = song_list_result(object, sizeof object);
+    res.u.bk.list.obj[0].crc ^= 1u;
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == 2);
 }
 
 static void test_song_write_sequence(void)
@@ -1355,7 +1371,7 @@ static void test_song_write_sequence(void)
     ASSERT(!fm1_song_start_write(&song, &next) && !fm1_song_start_refresh(&song));
 
     ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_LIST);
-    res = song_list_result(sizeof object);
+    res = song_list_result(original, sizeof original);
     song_reply(&song, &req, &res);
     ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
     res = song_get_result(&req, original, sizeof original);
@@ -1373,7 +1389,7 @@ static void test_song_write_sequence(void)
     ASSERT(req.value == SYNC_BK_COMMIT && req.flags == SYNC_REQ_NO_RETRY);
     song_reply(&song, &req, &res);
     ASSERT(song.reread && fm1_song_request(&song, &req) && req.scope == SYNC_BK_LIST);
-    res = song_list_result(sizeof object);
+    res = song_list_result(song.object, sizeof object);
     song_reply(&song, &req, &res);
     ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
     res = song_get_result(&req, song.object, sizeof object);
@@ -1398,7 +1414,7 @@ static void test_song_abort_and_reject(void)
     song_object(object, sizeof object, &cfg);
     ASSERT(fm1_song_start_write(&song, &cfg));
     ASSERT(fm1_song_request(&song, &req));
-    res = song_list_result(sizeof object);
+    res = song_list_result(object, sizeof object);
     song_reply(&song, &req, &res);
     ASSERT(fm1_song_request(&song, &req));
     res = song_get_result(&req, object, sizeof object);
@@ -1418,7 +1434,7 @@ static void test_song_abort_and_reject(void)
     /* Transport failure also aborts after begin; rc=0xFF distinguishes it from a device BK rc. */
     ASSERT(fm1_song_start_write(&song, &cfg));
     ASSERT(fm1_song_request(&song, &req));
-    res = song_list_result(sizeof object);
+    res = song_list_result(object, sizeof object);
     song_reply(&song, &req, &res);
     ASSERT(fm1_song_request(&song, &req));
     res = song_get_result(&req, object, sizeof object);
@@ -1434,6 +1450,76 @@ static void test_song_abort_and_reject(void)
     ASSERT(song.phase == FM1_SONG_IDLE && song.rc == FM1_SONG_RC_TRANSPORT);
 }
 
+static void test_song_cancel_and_link_down(void)
+{
+    fm1_song_t song;
+    sync_req_t req;
+    fm1_result_t res;
+    uint8_t object[FM1_SONG_SETTINGS_LEN];
+    const sloop_song_config_t cfg = song_fixture();
+
+    song_object(object, sizeof object, &cfg);
+    fm1_song_init(&song);
+    /* 未提交（LIST）：丢弃即回 IDLE，已入队的回执不再被认领 */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_busy(&song));
+    fm1_song_cancel(&song);
+    ASSERT(song.phase == FM1_SONG_IDLE && !fm1_song_busy(&song) && song.rc == FM1_SONG_RC_CANCELLED);
+
+    /* 已 begin：改为 ABORT，abort 回执后回 IDLE */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    fm1_song_cancel(&song);
+    ASSERT(song.phase == FM1_SONG_PUT_ABORT && song.rc == FM1_SONG_RC_CANCELLED);
+    fm1_song_cancel(&song); /* 重复取消：abort 已登记，不再清 awaiting */
+    ASSERT(song.phase == FM1_SONG_PUT_ABORT);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_END &&
+           req.value == SYNC_BK_ABORT && (req.flags & SYNC_REQ_NO_RETRY));
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == FM1_SONG_RC_CANCELLED);
+
+    /* commit 已在飞：不能撤回，取消不动状态 */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_DATA);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_END && req.value == SYNC_BK_COMMIT);
+    fm1_song_cancel(&song);
+    ASSERT(song.phase == FM1_SONG_PUT_COMMIT && song.awaiting);
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(song.reread && song.phase == FM1_SONG_LIST);
+    fm1_song_cancel(&song); /* 已提交、正在重读：同样不撤回 */
+    ASSERT(song.phase == FM1_SONG_LIST);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_LIST);
+    res = song_list_result(song.object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
+    res = song_get_result(&req, song.object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.valid && song.rc == 0);
+
+    /* 断链：空闲时清上一次会话的 rc，不让它跨链路回显 */
+    song.rc = 4;
+    fm1_song_link_down(&song);
+    ASSERT(song.rc == 0);
+}
+
 int main(void)
 {
     run("song_crc32", test_song_crc32);
@@ -1441,6 +1527,7 @@ int main(void)
     run("song_refresh_requests", test_song_refresh_requests);
     run("song_write_sequence", test_song_write_sequence);
     run("song_abort_and_reject", test_song_abort_and_reject);
+    run("song_cancel_and_link_down", test_song_cancel_and_link_down);
     run("load_sequence", test_load_sequence);
     run("dump_selected_track_only", test_dump_selected_track_only);
     run("track_dump_out_of_range", test_track_dump_out_of_range);

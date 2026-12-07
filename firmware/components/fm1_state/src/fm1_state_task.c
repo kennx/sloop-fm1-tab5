@@ -616,6 +616,7 @@ void fm1_state_task_on_link(bool present)
         fm1_draft_init(&s_draft); /* 断线：草稿只属于这一段链路，全丢并回 Now */
         s_song.valid = false;
         s_song_refresh = false;
+        fm1_song_link_down(&s_song); /* 上一次会话的 rc 不跨链路；未提交的写丢弃 */
     } else {
         s_fail_warned = false;
         s_retry_pending = false;
@@ -771,6 +772,21 @@ void fm1_state_task_song_refresh(void)
 
     if (!lock_started()) return;
     s_song_refresh = true;
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+void fm1_state_task_song_cancel(void)
+{
+    TaskHandle_t task;
+
+    if (!lock_started()) return;
+    if (!s_song.writing) {
+        xSemaphoreGive(s_mux);
+        return;
+    }
+    fm1_song_cancel(&s_song);
     task = s_task;
     xSemaphoreGive(s_mux);
     if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
