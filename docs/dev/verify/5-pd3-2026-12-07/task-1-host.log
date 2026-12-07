@@ -15,7 +15,7 @@ PASS failed_load
 PASS mark_stale_and_info
 PASS version_monotonic
 PASS copy_consistency
-  copies ok=686 busy=19314 torn=0
+  copies ok=660 busy=19340 torn=0
 PASS copy_under_concurrent_writer
 PASS param_accessor
 PASS live_mute_sync
@@ -29,7 +29,7 @@ PASS steps_trig_push_classification
 PASS self_reload_window
 PASS self_reload_extra_window
 PASS steps_copy_consistency
-  step copies ok=4694 busy=13483 torn=0
+  step copies ok=6537 busy=11626 torn=0
 PASS steps_copy_under_concurrent_writer
 PASS draft_store_late_seed_clear_drop
 PASS draft_clear_empty_leaves_no_phantom
@@ -85,29 +85,29 @@ PASS 执行端模型：op 8 入队后自源标记立起、有草稿的轨标基�
 fm1_sync tests: 45 total, 0 failed
 FM1 SYNC TEST PASSED
 == fm1_ctrl queue host test
-PASS k=1 bk_request_timeouts
-PASS k=2 uninitialized
-PASS k=3 ordering
-PASS k=4 coalesce_same_key
-PASS k=5 no_coalesce_different_key
-PASS k=6 no_coalesce_with_ordered_item_between
-PASS k=7 retry_to_limit_then_drop_continue
-PASS k=8 no_retry_flag
-PASS k=9 disconnect_clears_counts_ignores_late_nack
-PASS k=10 queue_len_and_flush
-PASS k=11 capacity_limit_full_policy
-PASS k=12 default_capacity_16384
-PASS k=13 init_invalid_keeps_state
+PASS k=1 uninitialized
+PASS k=2 ordering
+PASS k=3 coalesce_same_key
+PASS k=4 no_coalesce_different_key
+PASS k=5 no_coalesce_with_ordered_item_between
+PASS k=6 retry_to_limit_then_drop_continue
+PASS k=7 no_retry_flag
+PASS k=8 disconnect_clears_counts_ignores_late_nack
+PASS k=9 queue_len_and_flush
+PASS k=10 capacity_limit_full_policy
+PASS k=11 default_capacity_16384
+PASS k=12 init_invalid_keeps_state
   model totals: enq=44 coal=7 sent=15 ack=11 to=15 retry=11 drop=10 disc=22 max=8
-PASS k=14 stats_consistency
-PASS k=15 payload_ordering_never_coalesces
-PASS k=16 payload_release_paths
-PASS k=17 pool_exhaustion_rejects_whole_group
-PASS k=18 set_still_coalesces_with_payload_kinds_around
-PASS k=19 result_order_matches_send_order
-PASS k=20 payload_size_table
-PASS k=21 live_op_long_args_payload
-PASS k=22 note_fire_and_forget
+PASS k=13 stats_consistency
+PASS k=14 payload_ordering_never_coalesces
+PASS k=15 payload_release_paths
+PASS k=16 pool_exhaustion_rejects_whole_group
+PASS k=17 set_still_coalesces_with_payload_kinds_around
+PASS k=18 result_order_matches_send_order
+PASS k=19 payload_size_table
+PASS k=20 live_op_long_args_payload
+PASS k=21 note_fire_and_forget
+PASS k=22 bk_request_timeouts
 fm1_ctrl test: 22 passed, 0 failed
 FM1 CTRL TEST PASSED
 PASS decode

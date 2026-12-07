@@ -109,7 +109,7 @@ fm1_ctrl（FM-1 同步请求队列的**纯 C 内核**，5C-1 Task 1，spec `docs
 
 **5D-2 Task 2 原始音符请求**：新增 `SYNC_REQ_NOTE`（kind 14）——`scope` = 通道 1..16、`id` = 音高 0..127、`value` = 力度、`arg[0]` = 1 note-on / 0 note-off、`SYNC_REQ_NO_RETRY`、无载荷。工作壳 `send()` 的 NOTE 分支直接调 `usb_fm1_send_note(scope, id, value, arg[0], REQUEST_TIMEOUT)`——不走 `fm1_session`、不等回复，发完即 `ack_result`（设备对音符不回任何帧；也不占用会话请求锁）。**队满丢新**：`fm1_ctrl_enqueue` 与 `fm1_ctrl_enqueue_group` 的容量预检在丢 NOTE 时同时 `note_dropped++`（并照常计 `dropped`）；`fm1_ctrl_stats_t` 末尾追加 `note_dropped`，`SYNC STATS` 行**中**打印（`dropped_on_disconnect` 与 `queue` 之间）。断链清空照常（`dropped_on_disconnect`，不算 note_dropped）。host：`fm1-ctrl-test.sh` 的 `note_fire_and_forget`。
 
-**5D-3 Task 1 BK 预算**：`fm1_ctrl_request_timeout_ms(req)` 集中给出工作壳预算：普通请求 500ms；BK LIST 与 commit 5000ms，GET / begin / data / abort 1500ms。编排状态机给 LIST 与 commit 显式 `NO_RETRY`，其中 commit 的 5s + 不重试关闭 DI-82，避免重发已生效的 flash 提交。host `bk_request_timeouts` 钉住全部阶段。
+**5D-3 Task 1 BK 预算**：`fm1_ctrl_request_timeout_ms(req)` 集中给出工作壳预算：普通请求 500ms；BK LIST 与 commit 5000ms，GET / begin / data / abort 1500ms。begin/data 在内核 `nack()` 中最多重试一次（GET 仍默认两次）；编排状态机给 LIST 与 commit 显式 `NO_RETRY`，其中 commit 的 5s + 不重试关闭 DI-82，避免重发已生效的 flash 提交。host `bk_request_timeouts` 钉住全部阶段。
 
 ## fm1_state
 

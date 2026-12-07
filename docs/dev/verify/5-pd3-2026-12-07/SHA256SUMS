@@ -1,5 +1,6 @@
-4b3acc3e33bb16110113812ef56f68ff1cf448a3a3b6ec7d90c3e01b043547f7  docs/dev/verify/5-pd3-2026-12-07/task-1-build-1.log
-f02ad9cec261ad78981b84ac61e588a2a5a80d49951667df2c08e19badcde0c1  docs/dev/verify/5-pd3-2026-12-07/task-1-build-2.log
+ae2a646a35b0b86eb7ed05aed2631205a0b110d708e7020d93593e46e03d35fe  docs/dev/verify/5-pd3-2026-12-07/task-1-boot.log
+7d8c256458783d18ce711d3b48bf75a2598fcebd1fdd54e4d9eb7d02809e4171  docs/dev/verify/5-pd3-2026-12-07/task-1-build-1.log
+962d06631d50fc2b88e58af93449df8a237aa934204a63edebe4de193c25b970  docs/dev/verify/5-pd3-2026-12-07/task-1-build-2.log
 12dc7b9b492f4484c6fb16c6360575383742aa69d0bebfed6089f566241ffdd3  docs/dev/verify/5-pd3-2026-12-07/task-1-device.log
-bf58a83857e729a7200e7694d953729df7579d498a21d30bc159f674ca89eb8d  docs/dev/verify/5-pd3-2026-12-07/task-1-flash.log
-2e39c6c9607ec0bc8922301383727d066d49162777204b6c51e9440acb3004f5  docs/dev/verify/5-pd3-2026-12-07/task-1-host.log
+8cf5cb668e4904cac308dd599b98026e7e603934ccbb0b82b06c98e1489f663a  docs/dev/verify/5-pd3-2026-12-07/task-1-flash.log
+53e6ef62dfcd6c600a5fa04ea4b8dd28a3647d8bd0f31a9f64ab18e802ba7260  docs/dev/verify/5-pd3-2026-12-07/task-1-host.log
