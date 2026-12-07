@@ -7110,13 +7110,16 @@ def run_song(s: Session) -> None:
         auto = s.snap_int(r"autosave=(\d)")
         s.cmd("STATE SNAP")
         playing = s.snap_int(r"playing=(\d)")
+        sel = s.snap_int(r"selected_track=(\d)")   # 选中轨在 LIVEHASH 里：收口必须回入口值
         cfg = song_cfg(s)
         sec = song_section(s)
         song = seq_song(s)
-        live = sync_live(s) if link_ok else None
+        live = sync_live(s) if link_ok else None   # 含每轨 LEN：收口按轨写回（song 不写 LEN，但 section 装载会）
+        if live is not None and sorted(live["len"]) != [0, 1, 2, 3]:
+            raise InjectError(f"⓪ SYNC LIVE 缺每轨 LEN（{sorted(live['len'])}）：{s.last.strip()[-200:]!r}")
         bk = song_bkget(s, 1, "⓪ 入口 FM-1 设置对象") if link_ok else None
         return {"mode": mode, "page": entry_page, "auto": auto,
-                "playing": playing, "cfg": cfg, "sec": sec, "song": song,
+                "playing": playing, "sel": sel, "cfg": cfg, "sec": sec, "song": song,
                 "live": live, "bk": bk, "link": link_ok}
 
     entry = session_once(s, "song.entry", capture_entry, "⓪ 入口快照")
@@ -7155,6 +7158,11 @@ def run_song(s: Session) -> None:
                 s.expect(rf"SEQ SECTION {want_live} LOAD OK", "收口：live section 回入口")
                 (s.ok if song_section(s)["live"] == want_live else s.fail)(
                     f"收口：live={song_section(s)['live']}（入口 {want_live}）")
+            s.cmd("STATE SNAP")
+            if s.snap_int(r"selected_track=(\d)") != entry["sel"]:
+                # 选中轨在 LIVEHASH 里（`proj_capture` 的 p->sel）：FM-1 LEN 还原要经 LOCAL 选轨，
+                # 会改本地选中轨，收口必须放回入口值，否则 runner 的 LIVEHASH 门禁假红。
+                select_track(s, entry["sel"])
             if entry["playing"] and seq_playing(s) == 0:
                 seq_apply(s, "PLAY", "收口：恢复入口本地走带")
             store_cmd(s, "STORE AUTO ON" if entry["auto"] else "STORE AUTO OFF",
@@ -7187,6 +7195,24 @@ def run_song(s: Session) -> None:
                 (s.ok if after[:48] == entry["bk"]["raw"][:48] and
                  after[84:] == entry["bk"]["raw"][84:] else s.fail)(
                     "收口：FM-1 对象 48..83 之外的字节与入口逐字节相同")
+            # LEN 属于 FM-1 的工作程序（section 装载 / op 8 组会改它），48..83 的编排逆编辑不覆盖它：
+            # ⓪ 捕获的四轨 LEN 在收口逐项写回，并断言与入口一致（跨场景污染会让 seq ⑨ 的手势窗口不足）。
+            want_len = (entry["live"] or {}).get("len", {})
+            if want_len:
+                for t in sorted(want_len):
+                    cur = fm1_trackdump(s, t)["p"].get(SEQ_LEN_ID)
+                    if cur == want_len[t]:
+                        continue
+                    if not fm1_track_len_set(s, t, want_len[t],
+                                             f"收口：FM-1 T{t} LEN {cur}→{want_len[t]}"):
+                        s.fail(f"收口：FM-1 T{t} LEN 未落到入口 {want_len[t]}")
+                got_len = {t: fm1_trackdump(s, t)["p"].get(SEQ_LEN_ID) for t in sorted(want_len)}
+                bad = {t: (want_len[t], got_len.get(t)) for t in want_len
+                       if got_len.get(t) != want_len[t]}
+                (s.ok if not bad else s.fail)(
+                    f"收口：FM-1 四轨 LEN == 入口 {want_len}" + ("" if not bad else f" 不符 {bad}"))
+                if entry["live"]["sel"] != sync_live(s)["sel"]:
+                    sync_device_select(s, entry["live"]["sel"])
             live = sync_live(s)
             want_song = bool(entry["live"]["song_mode"]) if entry["live"] else False
             if bool(live["song_mode"]) != want_song:
@@ -12346,11 +12372,15 @@ def _sync_live_parse(text: str) -> dict:
             "recs": int(m.group(12), 16), "sel": int(m.group(13)),
             # 5D-1b Task 5（sync ⑩）：SONG 模式 / REC·SONG REC·undo·redo 位 / chain n,i / 存好的 section 位图
             "song_mode": int(m.group(3)), "flags": int(m.group(4), 16), "flags2": int(m.group(5), 16),
-            "chain": (int(m.group(8)), int(m.group(9))), "stored": int(m.group(14), 16)}
+            "chain": (int(m.group(8)), int(m.group(9))), "stored": int(m.group(14), 16),
+            # 每轨 LEN（`SYNC LIVE T<t> step=… len=…` 行）：FM-1 工作程序的一部分（section 装载 / op 8 组会改它），
+            # 跨场景还原（song 的 ⓪ 捕获、seq ⑨ 的手势窗口）必须按轨逐项对齐，不能只看步数据。
+            "len": {int(t): int(n) for t, n in re.findall(
+                r"^SYNC LIVE T(\d+) step=\d+ len=(\d+)", text, re.MULTILINE)}}
 
 
 def sync_live(s: Session) -> dict:
-    """`SYNC LIVE`（只读）：LIVE 快照里场景用到的字段。"""
+    """`SYNC LIVE`（只读）：LIVE 快照里场景用到的字段（含每轨 `len`，见 `_sync_live_parse`）。"""
     s.cmd("SYNC LIVE")
     return _sync_live_parse(s.last)
 
@@ -12490,6 +12520,31 @@ def sync_device_select(s: Session, track: int) -> None:
     lv = sync_wait(lambda: sync_live(s), lambda l: l["sel"] == track, SYNC_RELOAD_S)
     if lv["sel"] != track:
         raise InjectError(f"FM-1 选中轨未落到 {track}（SYNC LIVE sel={lv['sel']}）")
+
+
+def fm1_track_len_set(s: Session, track: int, value: int, label: str,
+                      timeout: float = 30.0) -> bool:
+    """经 console `PARAM 29`（执行端 SET）把 FM-1 **指定轨**的 LEN 写成 value，返回是否落地。
+
+    console PARAM 家族的轨号取**本地**选中轨（联动下本地冻结，见 sync_restore_fm1）：写非当前本地
+    选中轨时先回 LOCAL、`select_track` 选中目标轨、再进 COMPANION 发写。写后等队列排空并用
+    `FM1 TRACKDUMP` 的 P_SLEN 读回设备真值（联动的 `applied=` 是本地冻结引擎的回读，不作判据）。
+    调用方的页会停在 MIXER（选轨路径）——需要 SEQ 页的段自己重新 `UI seq`。"""
+    mode = sync_mode(s)["mode"]
+    if mode != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", f"{label}：回 LOCAL（console PARAM 取本地选中轨）")
+    select_track(s, track)
+    if mode != "local":
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", f"{label}：回 COMPANION 写 FM-1")
+    s.cmd(f"PARAM {SEQ_LEN_ID} {value}")
+    s.expect(rf"PARAM track={track} id={SEQ_LEN_ID} value={value} applied=\d+ ", label)
+    sync_wait_queue(s, timeout)
+    # 读回走 TRACKDUMP（直接读、立即）；SYNC LIVE 的 len 依赖 LIVE 轮询/回执，可能晚于写回执。
+    got = sync_wait(lambda: fm1_trackdump(s, track)["p"].get(SEQ_LEN_ID),
+                    lambda v: v == value, SYNC_RELOAD_S)
+    return got == value
 
 
 def sync_fader_set(s: Session, k: int, want: int) -> bool:
@@ -14632,6 +14687,14 @@ def run_seq(s: Session) -> None:
                     bad = fm1_restore_extras(s, k, st["cap"]["dump"][k], "⑦ 收口")
                     (s.ok if not bad else s.fail)(f"⑦ 收口：FM-1 合成轨 T{k} extras 已按捕获还原"
                                                   + ("" if not bad else f" 不符 {bad[:6]}"))
+            if st.get("t0_len_bumped"):
+                # ⑨ 为手势窗口把 T0 LEN 提到 16：步还原不覆盖 LEN（工作程序字段），这里兜底写回入口值。
+                want_len = st["t0_len0"]
+                ok_len = fm1_track_len_set(s, 0, want_len, f"⑦ 收口：FM-1 T0 LEN 回入口 {want_len}")
+                got_len = fm1_trackdump(s, 0)["p"].get(SEQ_LEN_ID)
+                (s.ok if ok_len and got_len == want_len else s.fail)(
+                    f"⑦ 收口：FM-1 T0 LEN == 入口 {want_len}（实得 {got_len}）")
+                st["t0_len_bumped"] = False
             for k in range(4):
                 bad = fm1_stepdump_diff(st["cap"]["dump"][k], fm1_stepdump(s, k))
                 (s.ok if not bad else s.fail)(f"⑦ 收口：FM-1 T{k} 步 / extras == 写前捕获"
@@ -15858,10 +15921,36 @@ def run_seq(s: Session) -> None:
         cont = [x["idx"] + 1 for x in t0["steps"] if x["flags"] & ~3]
         t0_extras = fm1_dump_extras(t0)
         t0_locked = fm1_dump_locked(t0)
-        if dlen < 16:
-            raise InjectError(f"⑨ FM-1 T0 LEN={dlen} < 16：卷帘手势段需要 ≥16 步的窗口")
-        st["t0"] = not t0_locked
-        if not t0_locked:
+        # LEN 是 FM-1 工作程序的一部分（song 的 section 装载等会把它留在 8）：手势窗口需要步 0..15，
+        # 不足 16 时经 console PARAM（执行端 SET）把 T0 LEN 提到 16，记下入口值在 ⑨d / ⑦ 收口写回；
+        # 设不上去只 WARN + SKIP 本段（不再 abort 整个 seq 场景）。
+        len_need = 16
+        len_bumped = False
+        if not t0_locked and dlen < len_need:
+            if fm1_track_len_set(s, 0, len_need, f"⑨ FM-1 T0 LEN {dlen}→{len_need}"):
+                len_bumped = True
+                st["t0_len0"] = dlen
+                st["t0_len_bumped"] = True
+                s.ok(f"⑨ FM-1 T0 LEN {dlen}→{len_need}（卷帘手势窗口；收尾按入口值写回）")
+            else:
+                s.warn(f"⑨ FM-1 T0 LEN={dlen} 设不到 {len_need}（SYNC LIVE {sync_live(s)['len']}）："
+                       "卷帘手势段需要 ≥16 步的窗口——SKIP（不 abort 场景）")
+        len_shadow = True
+        if len_bumped:
+            # 执行端 CLEAR 取影子快照的 `live.len`（不是刚刚 SET 的参数表）：LIVE 是 1 Hz 轮询，
+            # 写回执只覆盖 tracks[].params。等 SYNC LIVE 跟上，否则 CLEAR 只清旧 LEN 的步。
+            lv_len = sync_wait(lambda: sync_live(s)["len"].get(0), lambda v: v == len_need, 6.0)
+            if lv_len != len_need:
+                len_shadow = False
+                s.warn(f"⑨ FM-1 T0 LEN 设备已是 {len_need}，但 SYNC LIVE 影子仍 {lv_len}（LIVE 轮询未跟上）："
+                       "CLEAR 会按影子 LEN 清步——手势段 SKIP（LEN 由 ⑨d / ⑦ 收口写回）")
+        st["t0"] = not t0_locked and (dlen >= len_need or len_bumped) and len_shadow
+        if st["t0"] or (not t0_locked and dlen < len_need):
+            # LEN 写要回 LOCAL 选轨（console PARAM 取本地选中轨），会把页切到 MIXER；下面的手势段用
+            # `UI ROLL` / `UI SCROLL` / 工具条都要求 SEQ 页在台前。
+            s.cmd("UI seq")
+            s.expect(r"UI page=seq \(20\)", "⑨ 回 SEQ 页（LEN 写在 LOCAL 选轨后）")
+        if st["t0"]:
             # T0 的既有图案每 3 步一个 4 音和弦（步 0..15），没有可加音的 13 步空窗：先经执行端 CLEAR（64 条空步写，
             # 与页面 CLEAR 同一条命令），手势在空轨上做，收尾 fm1_restore_synth 按写前捕获逐字写回（⑦ 收口再核）。
             seq_apply(s, "PATTERN 0 3 0", "⑨ 经执行端清 FM-1 T0（CMD_PATTERN CLEAR；收尾按捕获还原）")
@@ -15872,8 +15961,9 @@ def run_seq(s: Session) -> None:
                 f"⑨ CLEAR 后 FM-1 T0 全部休止（非空步 {[x['idx'] + 1 for x in d0['steps'] if x['n']]}）")
             hi_note = 0  # 空轨：无选择的 ±12（设备全轨移调）没有 clamp 风险
             s0, p0, p1 = 0, 48, 52
-            s.ser.note(f"⑨ T0 LEN={dlen}：先 CLEAR，手势窗口 步 {s0 + 1}..{s0 + 13}、音高 {nm(p0)} / {nm(p1)}；"
-                       f"带 CONT 标志的步 {cont or '无'}")
+            s.ser.note(f"⑨ T0 LEN={len_need if len_bumped else dlen}"
+                       f"{f'（入口 {dlen}，收尾写回）' if len_bumped else ''}：先 CLEAR，"
+                       f"手势窗口 步 {s0 + 1}..{s0 + 13}、音高 {nm(p0)} / {nm(p1)}；带 CONT 标志的步 {cont or '无'}")
             # 几何：让 p1+3 .. p1−7 可见（行高档最粗 44 时一屏 11 行），滚量落定后按 UI ROLL 算格中心
             R0 = ui_roll(s)
             ui_scroll(s, R0["sx"], (127 - (p1 + 3)) * R0["rh"], "⑨ 竖滚到手势窗口")
@@ -16242,12 +16332,24 @@ def run_seq(s: Session) -> None:
                 tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑨d 归一：SEL 关")
             bad = fm1_restore_synth(s, 0, cap["dump"][0], "⑨d")
             (s.ok if not bad else s.fail)("⑨d FM-1 T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+            if st.get("t0_len_bumped"):
+                want = st["t0_len0"]
+                if fm1_track_len_set(s, 0, want, f"⑨d FM-1 T0 LEN 回入口 {want}"):
+                    st["t0_len_bumped"] = False
+                got_len = fm1_trackdump(s, 0)["p"].get(SEQ_LEN_ID)
+                (s.ok if got_len == want else s.fail)(
+                    f"⑨d FM-1 T0 LEN == 入口 {want}（实得 {got_len}）")
             st9 = seq_stats(s)
             (s.ok if st9["timed_out"] - to0 == 0 else s.fail)(f"⑨ 全段无新增回执超时（timed_out +{st9['timed_out'] - to0}）")
-        else:
+        elif t0_locked:
             s.warn(f"⑨ 整段 SKIP：FM-1 T0 的写前捕获里有还原不回的内容（STEPWRITE 写不回的标志：步 {cont}；micro 非零 "
                    f"{t0_extras[0]}；fill 非零 {t0_extras[1]}；锁 {t0_extras[2]} 条）"
                    "——fail-closed：不清 T0、不做 COMPANION 卷帘手势；本轮不写 T0")
+        elif len_bumped:
+            s.warn(f"⑨ 整段 SKIP：FM-1 T0 LEN 已写到 {len_need}，但 SYNC LIVE 影子快照未跟上（CLEAR 会按旧 LEN 清步）"
+                   "——本轮不写 T0；LEN 由收口写回入口值")
+        else:
+            s.warn(f"⑨ 整段 SKIP：FM-1 T0 LEN={dlen} 设不到 {len_need}——卷帘手势段需要 ≥16 步的窗口；本轮不写 T0")
 
         # ---------- ⑩ 步编辑对话框（5D-1b Task 8；Sloop Go 的 StepEditor / DrumStepEditor）----------
         # ⑩a LOCAL（合成轨 0；真值 `ENG STEP` / `SEQ NOTES` / `SEQ LOCK LIST`）：`STEP n` 按钮打开（光标步）⇒ LENGTH +/− 与最短时
@@ -16729,11 +16831,13 @@ def run_seq(s: Session) -> None:
             def step_sig(i: int) -> tuple:
                 e = fm1_trackstep(s, 0, i)
                 return (e["n"], e["note"][0], e["time"])
-            copied = sync_wait(lambda: tuple(step_sig(16 + i) for i in range(len0)),
+            # ×2 把 0..len0−1 复制到 len0..2·len0−1（复制偏移是**入口 LEN**，不是固定的 16：⑨ 收口
+            # 会把入口 LEN 写回（本机 8），硬编码 16 只在入口 LEN=16 时成立）。
+            copied = sync_wait(lambda: tuple(step_sig(len0 + i) for i in range(len0)),
                                lambda t: t[0] == step_sig(0), 8.0)
             orig = tuple(step_sig(i) for i in range(len0))
             (s.ok if copied == orig else s.fail)(
-                f"⑪ COMPANION LEN x2：FM1 TRACKSTEP 步 17..{16 + len0} == 步 1..{len0}（复制语义）"
+                f"⑪ COMPANION LEN x2：FM1 TRACKSTEP 步 {len0 + 1}..{len0 * 2} == 步 1..{len0}（复制语义）"
                 + ("" if copied == orig else f"：{copied} ≠ {orig}"))
             pattern_tap(SEQ_LEN_D2, r"SEQ tool lend2 len=\d+", "LEN SENT", "⑪ COMPANION LEN ÷2")
             ld2 = sync_wait(lambda: device_len(0), lambda v: v == len0, 8.0)
