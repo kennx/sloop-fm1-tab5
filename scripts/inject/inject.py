@@ -466,6 +466,22 @@ class Session:
         print(f"  [SHOT] {out}  ({w}x{h} {fmt})")
         return img
 
+    def capture_until(self, label: str, pred, tries: int = 3, settle: float = 0.3):
+        """截屏到 `pred(img)` 为真（有界重抓），返回最后一张。
+
+        只用于「状态已生效、但帧缓冲可能还在落定」的抽检：SCR 取 DPI 帧缓冲（单块）前会拿
+        LVGL 锁并停 40ms——若页面重绘/分块 flush 还没收尾，第一张会是上一帧（DI 里的
+        song ⑤b 卡选中色滞后）。`settle` 给渲染拍留出时间；重抓次数有界，状态真没生效时
+        最后一张仍由调用方 `probe` 判 FAIL。"""
+        img = self.capture(label)
+        for i in range(1, tries):
+            if pred(img):
+                break
+            self.ser.note(f"截屏 {label}：帧未落定（第 {i} 张），{settle:g}s 后重抓")
+            time.sleep(settle)
+            img = self.capture(f"{label}-settle{i}")
+        return img
+
     def probe(self, img, label: str, x: int, y: int, rgb: tuple, tol: int = 16) -> None:
         good, msg = shot.check_pixel(img, x, y, *rgb, tol)
         (self.ok if good else self.fail)(f"{label}: {msg}")
@@ -7397,52 +7413,57 @@ def run_song(s: Session) -> None:
         # section 移动后回到本场景的临时槽做 ENTER=LOAD（绝不 LOAD 用户 section）。
         song_edit(s, song_sel_xy(0), "SELECT", "⑤b 归一到 entry 1", entry=1, want="ENTRY SELECTED")
         time.sleep(UI_TICK_S * 2)
-        img = s.capture("task3-song-key-entry0")
-        s.probe(img, "⑤b ←/→ 起点：卡 1 选中", SONG_ENTRY_X0 + 20,
-                72 + SONG_EDITOR_Y + 20, C_PANEL_SEL, 14)
-        s.probe(img, "⑤b ←/→ 起点：卡 2 未选中", SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20,
-                72 + SONG_EDITOR_Y + 20, C_PANEL, 14)
+
+        # 抽检点（与下面的 probe 同源）：选中底 C_PANEL_SEL / 未选中底 C_PANEL。
+        ex1 = (SONG_ENTRY_X0 + 20, 72 + SONG_EDITOR_Y + 20)
+        ex2 = (SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20, 72 + SONG_EDITOR_Y + 20)
+        ca = (SONG_CARD_X0 + 20, 72 + SONG_CARD_Y + 12)
+        cb = (SONG_CARD_X0 + SONG_CARD_PITCH + 20, 72 + SONG_CARD_Y + 12)
+
+        def want_colors(img, *pts) -> bool:
+            """(x, y, rgb) 全对（容差 14）——给 capture_until 判「本帧已落定」。"""
+            return all(shot.check_pixel(img, x, y, *rgb, 14)[0] for x, y, rgb in pts)
+
+        img = s.capture_until("task3-song-key-entry0",
+                              lambda im: want_colors(im, (*ex1, C_PANEL_SEL), (*ex2, C_PANEL)))
+        s.probe(img, "⑤b ←/→ 起点：卡 1 选中", *ex1, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ←/→ 起点：卡 2 未选中", *ex2, C_PANEL, 14)
         s.cmd("KEY 0x4C down")  # →
         s.cmd("KEY 0x4C up")
         time.sleep(UI_TICK_S * 2)
-        img = s.capture("task3-song-key-entry1")
-        s.probe(img, "⑤b → 后卡 1 未选中", SONG_ENTRY_X0 + 20,
-                72 + SONG_EDITOR_Y + 20, C_PANEL, 14)
-        s.probe(img, "⑤b → 后卡 2 选中", SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20,
-                72 + SONG_EDITOR_Y + 20, C_PANEL_SEL, 14)
+        img = s.capture_until("task3-song-key-entry1",
+                              lambda im: want_colors(im, (*ex1, C_PANEL), (*ex2, C_PANEL_SEL)))
+        s.probe(img, "⑤b → 后卡 1 未选中", *ex1, C_PANEL, 14)
+        s.probe(img, "⑤b → 后卡 2 选中", *ex2, C_PANEL_SEL, 14)
         s.cmd("KEY 0x4A down")  # ←
         s.cmd("KEY 0x4A up")
         time.sleep(UI_TICK_S * 2)
-        img = s.capture("task3-song-key-entry0-back")
-        s.probe(img, "⑤b ← 后卡 1 选中", SONG_ENTRY_X0 + 20,
-                72 + SONG_EDITOR_Y + 20, C_PANEL_SEL, 14)
-        s.probe(img, "⑤b ← 后卡 2 未选中", SONG_ENTRY_X0 + SONG_ENTRY_PITCH + 20,
-                72 + SONG_EDITOR_Y + 20, C_PANEL, 14)
+        img = s.capture_until("task3-song-key-entry0-back",
+                              lambda im: want_colors(im, (*ex1, C_PANEL_SEL), (*ex2, C_PANEL)))
+        s.probe(img, "⑤b ← 后卡 1 选中", *ex1, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ← 后卡 2 未选中", *ex2, C_PANEL, 14)
         # ↑/↓：卡 A 选中 → ↓ 到 B（B 选中底、A 失选）→ ↑ 回 A。
         s.cmd("TAP %d %d" % song_card_xy(0))
         s.expect(r"-> SONG card=A select", "⑤b 归一到 section A")
         time.sleep(UI_TICK_S * 2)
-        img = s.capture("task3-song-key-secA")
-        s.probe(img, "⑤b ↑/↓ 起点：卡 A 选中", SONG_CARD_X0 + 20,
-                72 + SONG_CARD_Y + 12, C_PANEL_SEL, 14)
-        s.probe(img, "⑤b ↑/↓ 起点：卡 B 未选中", SONG_CARD_X0 + SONG_CARD_PITCH + 20,
-                72 + SONG_CARD_Y + 12, C_PANEL, 14)
+        img = s.capture_until("task3-song-key-secA",
+                              lambda im: want_colors(im, (*ca, C_PANEL_SEL), (*cb, C_PANEL)))
+        s.probe(img, "⑤b ↑/↓ 起点：卡 A 选中", *ca, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ↑/↓ 起点：卡 B 未选中", *cb, C_PANEL, 14)
         s.cmd("KEY 0x4B down")  # ↓
         s.cmd("KEY 0x4B up")
         time.sleep(UI_TICK_S * 2)
-        img = s.capture("task3-song-key-secB")
-        s.probe(img, "⑤b ↓ 后卡 A 未选中", SONG_CARD_X0 + 20,
-                72 + SONG_CARD_Y + 12, C_PANEL, 14)
-        s.probe(img, "⑤b ↓ 后卡 B 选中", SONG_CARD_X0 + SONG_CARD_PITCH + 20,
-                72 + SONG_CARD_Y + 12, C_PANEL_SEL, 14)
+        img = s.capture_until("task3-song-key-secB",
+                              lambda im: want_colors(im, (*ca, C_PANEL), (*cb, C_PANEL_SEL)))
+        s.probe(img, "⑤b ↓ 后卡 A 未选中", *ca, C_PANEL, 14)
+        s.probe(img, "⑤b ↓ 后卡 B 选中", *cb, C_PANEL_SEL, 14)
         s.cmd("KEY 0x3B down")  # ↑
         s.cmd("KEY 0x3B up")
         time.sleep(UI_TICK_S * 2)
-        img = s.capture("task3-song-key-secA-back")
-        s.probe(img, "⑤b ↑ 后卡 A 选中", SONG_CARD_X0 + 20,
-                72 + SONG_CARD_Y + 12, C_PANEL_SEL, 14)
-        s.probe(img, "⑤b ↑ 后卡 B 未选中", SONG_CARD_X0 + SONG_CARD_PITCH + 20,
-                72 + SONG_CARD_Y + 12, C_PANEL, 14)
+        img = s.capture_until("task3-song-key-secA-back",
+                              lambda im: want_colors(im, (*ca, C_PANEL_SEL), (*cb, C_PANEL)))
+        s.probe(img, "⑤b ↑ 后卡 A 选中", *ca, C_PANEL_SEL, 14)
+        s.probe(img, "⑤b ↑ 后卡 B 未选中", *cb, C_PANEL, 14)
         ready_now = song_section(s)["ready"]
         temp_ready = stored_slot is not None and (ready_now & (1 << stored_slot))
         if temp_ready:
