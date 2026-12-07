@@ -8,6 +8,7 @@
  * 语义（spec docs/superpowers/specs/2026-12-03-phase5c-sync-dual-mode-design.md §3.2）：
  *  - FIFO 保序。工作壳 peek() 取队头 → 发送 → ack()/nack()。ack 弹出队头；nack（超时/回复不符）
  *    计一次超时：若该项未到重试上限且不带 NO_RETRY，留在队头等下一次 peek 重发；否则丢弃并继续。
+ *    BK PUT begin/data 镜像 Sloop Go，只重试一次；其余请求用 cfg.retry_limit。
  *  - 瞬时 SET 合并：入队的 SET 与**队尾待发项**同为 SET 且 scope+id 相同 ⇒ 只覆盖值（flags 取或），
  *    不占新槽。队尾已经发过（在飞或超时待重发）时不算待发项——新值必须排在其后。非 SET 或不同 key
  *    都不合并，所以队列里任意两项之间不存在「被合并掉的保序项」。

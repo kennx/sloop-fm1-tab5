@@ -135,11 +135,16 @@ void fm1_ctrl_set_result_cb(fm1_result_cb_t cb, void *user)
 void fm1_ctrl_nack(void)
 {
     const sync_req_t *head;
+    uint8_t retry_limit = s_retry_limit;
 
     if (!s_inflight) return;
     s_stats.timed_out++;
     head = slot(0);
-    if (s_retries < s_retry_limit && (head->flags & SYNC_REQ_NO_RETRY) == 0) {
+    if (head->kind == SYNC_REQ_BK &&
+        (head->scope == SYNC_BK_PUT_BEGIN || head->scope == SYNC_BK_PUT_DATA) && retry_limit > 1u) {
+        retry_limit = 1u;
+    }
+    if (s_retries < retry_limit && (head->flags & SYNC_REQ_NO_RETRY) == 0) {
         s_retries++;
         s_stats.retried++;
         s_inflight = false;
