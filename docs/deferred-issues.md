@@ -796,18 +796,6 @@
 | **参考** | `firmware/components/sloop_ui/src/page_device.c`（模式块）、`page_sound.c` 提示行、`docs/design/014-dual-mode-scheduling.md` §7 |
 | **登记** | 2026-12-04（用户试用反馈） |
 
-## DI-82: 5D-0 请求层的两个遗留（LIVE_OP 只放得下 3 个参数、BK PUT 沿用单请求 500ms 预算）
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 5D-0 Task 1–3 扩请求层时留下的两处（原第三处 `edp_step_args` 出参声明多一字节已在 5D-0 评审修复波改成 `out[12]`）：① `sync_req_t.arg[3]` 只放得下 3 个 LIVE 参数，上游 op 6（4 参）与 op 9（n + ≤8 段）暂时入不了队（会话层 `fm1_session_live` 本身支持 15 个）；② `fm1_ctrl_task.c` 对 BK PUT 各段沿用单请求 500ms 预算，Sloop Go 对 commit 给 5s 且不重试（flash 写入可能超过 500ms ⇒ nack 后重发一条已经生效过的 commit）。 |
-| **影响面** | 5D-2 的 Live 页（op 6 / op 9 映射）与 5D-3 的 SONG_SET（BK_PUT 写设置对象）；5D-1 不受影响（步 / micro / fill / lock / op 8 都在现有范围内）。写形态在真机上未执行过（5D-0 只读）。 |
-| **为何可延迟** | 5D-0 没有调用方；两处都是加宽（载荷 / 预算），不动已有的保序与合并语义。 |
-| **解决方向** | ① `arg` 扩到 8 字节或让 LIVE_OP 的参数走载荷块池（`fm1_ctrl_payload_size` 加一条长度规则）；② BK 的 `PUT_END`（commit）给独立预算（≥5s）且带 `NO_RETRY` 语义由调用方显式给。改①时同跑 `fm1-ctrl-test.sh`（载荷长度表用例）与 `usb-fm1-test.sh`。 |
-| **触发条件** | 5D-2 接 LIVE op 6 / op 9 之前；5D-3 接 BK PUT 写之前。 |
-| **参考** | `firmware/components/fm1_ctrl/include/fm1_ctrl.h` 字段表、`src/fm1_ctrl_task.c` 的 `send()` |
-| **登记** | 2026-12-04（5D-0 Task 4/5 文档登记，来自 Task 2/3 的账本遗留） |
-
 ## DI-83: 步数据源的三处已知限制（自源 RELOAD 标记的 5 s 窗、单步刷新的同一步竞态、UI 重绘时整轨装载变慢）
 
 | 项 | 内容 |
