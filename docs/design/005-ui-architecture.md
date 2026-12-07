@@ -201,6 +201,11 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | FILE | PROJECTS / PRESETS | 20,992 |
 | SYS | SYSTEM / DEVICE（5B-3 起两页） | 13,312 |
 
+> **沿革（5D-3 Task 2，2026-12-07）**：本表与 §5.5 里的 SONG `12,288B` / 35 个 label 是 P4-C
+> Task 11 的历史读数。SONG 页已改为**单个无样式自绘对象**：est **1,024B**（实测 456–516B），
+> 13 页 Σest **80,896B**；`SEQ → SONG` 的账面随之变宽。现行预算见 ADR-008 的 est 表与
+> `UI MEM` 实测。
+
 > **组表重组记录（P4-F 三次，2026-11-24/25；5B-1 一次）**：此前是 8 组（PLAY/TRACKS/EDIT/SYNTH/SEQ/SONG/FILE/
 > SYS，EDIT = GLOBAL/FX/ANALOG/FM6）。① **Task 4（裁决 R1）**：参数页 chip 框架给 EDIT 加
 > MOD/SCALE/VOICE 后 EDIT 将有 7 个子签，超过 `UI_GROUP_MAX` 5 ⇒ 新增 MIX 组承接 GLOBAL/FX，

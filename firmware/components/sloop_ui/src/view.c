@@ -6,9 +6,11 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#ifndef HOST_TEST
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
+#endif
 #include "editor_proto.h"
 #include "fm1_state_task.h"
 #include "param_ids.h"
@@ -33,9 +35,12 @@ static EXT_RAM_BSS_ATTR sloop_core_snapshot_t s_local_win; /* LOCAL 的 16 列�
 static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps_copy;    /* COMPANION 的步区整份副本（fill 位图） */
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_draft_copy; /* COMPANION 的 Late 草稿副本（有草稿的轨优先） */
 static EXT_RAM_BSS_ATTR sloop_ui_step_t s_steps_bulk[SLOOP_UI_NSTEP]; /* sloop_ui_steps 的解码暂存（持 view 互斥） */
+#ifndef HOST_TEST
 static SemaphoreHandle_t s_mux;
+#endif
 static volatile bool s_stale; /* 最近一次视图：联动模式下设备快照不可用 */
 
+#ifndef HOST_TEST
 void sloop_ui_view_init(void)
 {
     if (s_mux == NULL) s_mux = xSemaphoreCreateMutex();
@@ -50,6 +55,17 @@ static void unlock(void)
 {
     xSemaphoreGive(s_mux);
 }
+#else
+/* host 单测单线程：互斥为空实现（与 sloop_state 的 HOST_TEST 同口径）。 */
+void sloop_ui_view_init(void) {}
+
+static bool lock(void)
+{
+    return true;
+}
+
+static void unlock(void) {}
+#endif
 
 /* 持锁调用：设备快照可用 = 副本取到、初载完成且链路未断 */
 static bool snap_usable(void)
@@ -108,6 +124,17 @@ static void overlay(app_state_t *st, const fm1_state_t *s)
     /* 走带与播放头只读：设备的 playing / 已请求播放（bit0/bit1），以及每轨实时步号（LIVE 快照）。
      * STEP_CHANGED 不带步内容，但 LIVE 的 step[] 就是播放头；页面不据此写任何状态。 */
     st->core.playing = (s->live.flags & (EDP_LIVE_F_PLAYING | EDP_LIVE_F_PLAY_ASKED)) != 0;
+    st->song.enabled = (s->live.flags & EDP_LIVE_F_SONG_MODE) != 0u;
+    st->song.running = (s->live.flags & EDP_LIVE_F_SONG_PLAYS) != 0u;
+    st->song.index = s->live.song_entry;
+    st->song.bar = s->live.song_bar;
+    st->song.ready = s->live.stored;
+    st->song.live = s->live.section >= 0 && s->live.section < 4 ? (uint8_t)s->live.section : 0xFFu;
+    st->song.chain_count = s->live.chain_n;
+    st->song.chain_index = s->live.chain_i;
+    st->song.srec = (s->live.flags & EDP_LIVE_F_SONG_REC) == 0u ? 0u
+                    : (s->live.flags2 & EDP_LIVE_F2_REC_WAIT) != 0u ? 1u : 2u;
+    st->song.srec_done = 0u; /* LIVE 没有最近一次录音结果：Song 页显示 N/A，不回放本地旧值。 */
     for (uint8_t k = 0; k < APP_STATE_TRACKS; k++) st->core.step_pos[k] = s->live.step[k];
     for (uint8_t id = 0; id < SLOOP_CORE_P_COUNT; id++) st->p[id] = s->tracks[sel].params[id];
     for (uint8_t id = 0; id < SLOOP_CORE_G_COUNT; id++) st->g[id] = s->globals[id];
@@ -212,6 +239,34 @@ uint8_t sloop_ui_track_level(uint8_t track)
         unlock();
     }
     return level;
+}
+
+bool sloop_ui_song_config(sloop_song_config_t *out)
+{
+    if (out == NULL) return false;
+    if (!sloop_ui_companion()) return sloop_store_song_get(out) == ESP_OK;
+    return fm1_state_task_song_copy(out);
+}
+
+bool sloop_ui_song_valid(void)
+{
+    sloop_song_config_t cfg;
+    return sloop_ui_song_config(&cfg);
+}
+
+bool sloop_ui_song_busy(void)
+{
+    return sloop_ui_companion() && fm1_state_task_song_busy();
+}
+
+uint8_t sloop_ui_song_rc(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_song_rc() : 0u;
+}
+
+void sloop_ui_song_refresh(void)
+{
+    if (sloop_ui_companion()) fm1_state_task_song_refresh();
 }
 
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影

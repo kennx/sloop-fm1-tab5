@@ -25,6 +25,7 @@
 #include "input_map.h"
 #include "knob_math.h"
 #include "page_layout.h"
+#include "song_editor.h"
 #include "theme_derive.h"
 #include "ui_nav.h"
 #include "view.h"
@@ -402,11 +403,11 @@ enum {
 #define UI_DEVICE_EST 3072        /* ui.c k_builtin_pages 的 DEVICE est（5B-3 规格 §3.3，不得上抬） */
 #define UI_LIVE_EST 1024 /* ui.c k_builtin_pages 的 LIVE est（5D-2 Task 4：单对象自绘，实测 delta 436B + 余量、512 对齐） */
 #define UI_PROJECTS_EST 8192
-#define UI_SONG_EST 12288
+#define UI_SONG_EST 1024
 #define UI_DSYN_EST 7168
 #define UI_FM6P_EST 7168
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 92160     /* 13 张已注册页的 est 之和（MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面：104,448 − PLAY 3,072 − TRANSPORT 9,216） */
+#define UI_SUM_EST_ALL 80896     /* 13 张已注册页的 est 之和（MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面：104,448 − PLAY 3,072 − TRANSPORT 9,216） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -948,6 +949,46 @@ static void case_live_punch_code(void)
     for (int p = -128; p < 0; p++) CHECK(sloop_ui_live_punch_code((int8_t)p) == 0);
 }
 
+static void case_song_editor(void)
+{
+    song_editor_t ed;
+    sloop_song_config_t cfg = {.count = 5, .loop = 1, .entry = {{0, 4}, {0, 4}, {1, 8}, {1, 8}, {1, 8}}};
+    CHECK(song_editor_load(&ed, &cfg));
+    check_ll("相邻同 section+bars 折叠", ed.count, 2);
+    check_ll("首卡 TIMES", ed.row[0].times, 2);
+    check_ll("次卡 TIMES", ed.row[1].times, 3);
+    check_ll("展开步数", song_editor_steps(&ed), 5);
+    check_ll("总小节", song_editor_bars(&ed), 32);
+    check_ll("TIMES 剩余容量", song_editor_max_times(&ed, 0), 13);
+    CHECK(song_editor_times_step(&ed, 0, 1));
+    check_ll("TIMES +1", ed.row[0].times, 3);
+    check_ll("展开后仍合法", song_editor_steps(&ed), 6);
+    CHECK(song_editor_expand(&ed, &cfg));
+    check_ll("SEND 展开 count", cfg.count, 6);
+    check_ll("展开保留 loop", cfg.loop, 1);
+    check_ll("展开顺序", cfg.entry[2].scene == 0 && cfg.entry[3].scene == 1, 1);
+    CHECK(song_editor_move(&ed, 1, -1));
+    check_ll("前移交换整卡", ed.row[0].scene == 1 && ed.row[0].times == 3, 1);
+    CHECK(!song_editor_move(&ed, 0, -1));
+    CHECK(!song_editor_scene(&ed, 1, 0)); /* 同一 section：不改缓冲、不置 dirty */
+    CHECK(song_editor_scene(&ed, 1, 3));
+    CHECK(song_editor_bars_step(&ed, 1, 1));
+    check_ll("section/bars 编辑", ed.row[1].scene == 3 && ed.row[1].bars == 5, 1);
+    CHECK(song_editor_delete(&ed, 0));
+    check_ll("删除折叠卡", ed.count, 1);
+    CHECK(!song_editor_delete(&ed, 0));
+    CHECK(song_editor_add(&ed));
+    check_ll("ADD section 轮转且继承 bars", ed.row[1].scene == 0 && ed.row[1].bars == 5, 1);
+    check_ll("ADD 初始 TIMES", ed.row[1].times, 1);
+    for (int i = 0; i < 20; i++) (void)song_editor_add(&ed);
+    check_ll("ADD 不超过 16 展开项", song_editor_steps(&ed), 16);
+    check_ll("ADD 满后拒绝", song_editor_add(&ed), 0);
+    CHECK(!song_editor_times_step(&ed, 1, 1));
+    check_ll("满容量 TIMES+ 拒绝且不变", ed.row[1].times, 1);
+    cfg.count = 0;
+    CHECK(!song_editor_load(&ed, &cfg));
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -969,6 +1010,7 @@ int main(void)
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
     run("Live 读口：punch 编码（−1 ⇒ 0、0 ⇒ 1、26 ⇒ 27）", case_live_punch_code);
+    run("Song 编辑器：折叠/展开/容量/移动/删除/ADD", case_song_editor);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

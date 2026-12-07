@@ -1172,6 +1172,41 @@ static void test_note_fire_and_forget(void)
     CHECK(fm1_ctrl_queue_len() == 2);
 }
 
+static void test_bk_request_timeouts(void)
+{
+    sync_req_t r = SET(0, 1, 2);
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 500);
+    r.kind = SYNC_REQ_BK;
+    r.scope = SYNC_BK_LIST;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 5000);
+    r.scope = SYNC_BK_GET;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+    r.scope = SYNC_BK_PUT_BEGIN;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+    r.scope = SYNC_BK_PUT_DATA;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+    r.scope = SYNC_BK_PUT_END;
+    r.value = SYNC_BK_COMMIT;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 5000);
+    r.value = SYNC_BK_ABORT;
+    CHECK(fm1_ctrl_request_timeout_ms(&r) == 1500);
+
+    /* Sloop Go：begin/data 只重试一次（GET 沿用默认两次，commit 由 NO_RETRY 保证零次）。 */
+    setup_pool(CAP, 2, 4);
+    sync_bk_begin_t begin = {.len = 88, .crc = 0x12345678};
+    sync_req_t b = {.kind = SYNC_REQ_BK, .scope = SYNC_BK_PUT_BEGIN, .id = 1, .payload = &begin};
+    CHECK(enq_p(b));
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();
+    CHECK(fm1_ctrl_queue_len() == 1);
+    CHECK(fm1_ctrl_peek() != NULL);
+    fm1_ctrl_nack();
+    CHECK(fm1_ctrl_queue_len() == 0);
+    fm1_ctrl_stats_t st;
+    fm1_ctrl_stats(&st);
+    CHECK(st.retried == 1 && st.dropped == 1 && st.timed_out == 2);
+}
+
 int main(void)
 {
     run("uninitialized", test_uninitialized);
@@ -1195,6 +1230,7 @@ int main(void)
     run("payload_size_table", test_payload_size_table);
     run("live_op_long_args_payload", test_live_op_long_args_payload);
     run("note_fire_and_forget", test_note_fire_and_forget);
+    run("bk_request_timeouts", test_bk_request_timeouts);
     printf("%s: %d passed, %d failed\n", g_failures ? "FM1 CTRL TEST FAILED" : "fm1_ctrl test", g_passed, g_failures);
     return g_failures ? 1 : 0;
 }

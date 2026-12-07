@@ -2,8 +2,10 @@
  * sloop-fm1-tab5 — fm1_state 工作壳接口（5C-2 Task 3）
  *
  * 把快照纯函数（fm1_state.h）接到 fm1_session 传输的一个 FreeRTOS 任务：链路就绪后初载、RELOAD 重载、
- * LIVE 轮询、push 应用；读取一律取副本。本壳对 FM-1 的**链路**只读：只发 DUMP / TRACK_DUMP / TRACK_MIX 读 /
- * LIVE op 0 与步类读（TRACK_STEP / DRUM_STEP 读、MICRO / FILL / LOCK_GET），不发任何会改变 FM-1 状态的帧。快照本身有两个写入者：初载 / push（真值），以及
+ * LIVE 轮询、push 应用；读取一律取副本。除 5D-3 的编排 BK 工作流外，本壳对 FM-1 的**链路**只读：
+ * 只发 DUMP / TRACK_DUMP / TRACK_MIX 读 /
+ * LIVE op 0 与步类读（TRACK_STEP / DRUM_STEP 读、MICRO / FILL / LOCK_GET）。编排工作流只经 BK_PUT 写设置对象 1 的
+ * 48..83，其余字节先读原样写回。快照本身有两个写入者：初载 / push（真值），以及
  * fm1_state_task_mutate() 的乐观更新（只写内存、不发请求，随后被真值覆盖）。链路事件经
  * fm1_state_task_on_link() 送进来（main.c 把 usb_fm1 的 on_link 同时接到 fm1_session_on_link 与这里）。
  * 5D-0 起本壳还维护**步数据区**（fm1_state_steps_t：设备选中轨的 64 步 + micro / fill / 锁表，同为只读请求），
@@ -15,7 +17,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
+#include "fm1_ctrl.h"
 #include "fm1_state.h"
+#include "sloop_store.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -50,6 +54,19 @@ void fm1_state_task_on_link(bool present);
  * 超时丢弃的 op 8 留下的信用过了短窗就作废，不吞 5 s 内真实的外部重载。自源的 RELOAD 只重读步、不重做 10 请求初载
  * （参数已由回执回灌）、不给草稿标「基底已变」。 */
 void fm1_state_task_mark_self_reload(void);
+
+/* ---- 编排配置（5D-3 Task 1）：设置 BK 对象 1 的 48..83，生效副本 / 忙碌 / 最近 BK rc ----
+ * copy 只读内存；refresh 与 write 都只登记并唤醒工作壳。同一时刻至多一个 BK 会话；刷新或写进行中 ⇒ false。
+ * rc 0 = 无错误/进行中，1..5 同上游 BK，0xFE = 模式切换丢弃了未提交的写，0xFF = 传输/队列失败。 */
+bool fm1_state_task_song_copy(sloop_song_config_t *out);
+bool fm1_state_task_song_busy(void);
+uint8_t fm1_state_task_song_rc(void);
+bool fm1_state_task_song_request_write(const sloop_song_config_t *cfg);
+void fm1_state_task_song_refresh(void);
+/* 离开 COMPANION 时丢弃尚未提交的写（已发出的 commit / 提交后的重读让它完成）。未启动无效果。 */
+void fm1_state_task_song_cancel(void);
+/* fm1_ctrl 回执入口（main.c 调用）：只让纯状态机前进一步并唤醒工作壳，不在回调里入队。 */
+void fm1_state_task_song_result(const sync_req_t *req, const fm1_result_t *res);
 
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */

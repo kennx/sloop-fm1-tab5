@@ -1,222 +1,126 @@
 /*
- * SONG 编排页（P4-C Task 11，独立顶层组 SONG；等价上游 ui_song.c）
+ * SONG 编排编辑器（5D-3 Task 2）：保留 section / chain / SONG REC，主体与 Sloop Go
+ * SongScreen 一致。一个无样式全页对象自绘，绘制与 TAP/触摸命中只使用本文件的布局宏。
  *
- * 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H=72）：
- * - 状态行 (24,20) 宽 1232、20pt **两行**：第一行 `SONG <SONG|LOOP> <STOP|PLAY> BAR n
- *   LIVE <A-D|-> READY <ABCD 位掩码>`，第二行 `REC <OFF|ARMED|RECORDING> CHAIN <n/i|->
- *   LAST <none|NO SONG|N> | <本页最后一次动作的结果>`（状态行文本是 TAP 回显的同一
- *   缓冲，见 page_song_status_text）。失败/空 scene 用红字（UI_ERROR），空闲灰。
- *   存储未就绪时第一行是 `SONG  NO STORAGE`（动作回显若也是它则不重复），所有动作
- *   只回状态、不发命令；走带中（live loop/SONG）的 MODE 与 16 项配置编辑由页面守卫
- *   回 `STOP FIRST`（上游 SONG 屏语义），section/chain 的播放语义不受影响。
- * - A–D section 卡：x = 24 + k*304，y = 96，288×104；单对象可点击 label（两/三行
- *   `A\nUSED[\nLIVE]`），选中 = 6px UI_ACCENT outline + UI_PANEL_SEL 底。
- * - section 动作行 y=216（4 个 140×48 chip，x = 24 + i*148）：STORE / LOAD / ERASE /
- *   JUMP（JUMP = live loop 播放中的下一小节 section 请求；**绝不用 project LOAD**）。
- * - 歌曲动作行 y=216（x = 640 起，同样 4 槽）：SONG（模式切换）/ CHAIN（begin→commit）/
- *   CANCEL（链中可见）/ REC（SONG REC）。
- * - 16 项歌曲顺序：2 行 × 8 列，x = 24 + c*153，y = 300 + r*70，148×60 单对象
- *   `01 A 4`（序号 **1 起** + section 字母 + bars）；count 之外的槽显示 `01 --`（暗色），
- *   选中 = 4px UI_ACCENT outline。**索引口径**：屏幕/状态文本/测试断言用 **1 起**
- *   （`01`、`ENTRY 2`），console `TAP` 回显的 `entry=` 与 `STORE SONG` 一样用 **0 起**
- *   （page_song_tap 填 0..15），两者相差 1 是刻意的（与既有诊断面同口径）。
- * - 配置行 y=456（6 个 140×52 chip，x = 24 + i*148）：SCENE（循环 A→D）、BARS-/+、
- *   COUNT-/+、LOOP。每条动作 = **一条 CMD_SONG_SET**（整份 cfg 随命令下发），
- *   不直接写上游全局；COUNT+ 只把**结构非法**的槽 seed 成 `A4`（合法 tail 原样保留，
- *   COUNT- 后再 COUNT+ 不会覆盖已持久化项），count/bars 的钳位由状态层/引擎做。
- *
- * 动作（控件回调、TAP 注入与键盘路由共用同一 `song_action`）：STORE/LOAD/ERASE/JUMP =
- * CMD_SECTION_*，SONG = CMD_SONG_MODE，REC = CMD_SONG_REC，CHAIN/CANCEL = CMD_CHAIN_*，
- * 六个配置 chip = CMD_SONG_SET。CHAIN 的触摸语义 = 上游 SAVE 层：**第一次按 = begin**
- * （立即把选中 section 作为普通 live_req 排队、清旧 chain）；链中 tap A–D 卡只进 UI
- * 临时列表（≤8，空 scene 也在列表里，commit 时整份拒绝）；**再按 = commit**（一次原子
- * 安装，`sloop_seq_chain_commit` 首项自行请求）；CANCEL = 清临时列表与运行 chain。
- * 播放中按 CHAIN/未播放时 commit 由适配层回 blocked，页面显示 `CHAIN: BLOCKED`。
- * **临时链的丢弃**：commit 失败（空 scene / 停止或 SONG 播放中）保留采集态与临时列表，可修正或 CANCEL；
- * 只有被接受的 commit、CANCEL 与页面被组作用域销毁/重建才清空，不把拒绝显示成 `CHAIN: A B` 成功。
- *
- * 键盘（InputManager）：←/→ 在 count 内的条目间移动、↑/↓ 在 A–D card 间移动、
- * ENTER = LOAD 选中 section（SAVE/ERASE/CHAIN 只走触摸 + console，避免与演奏键冲突）。
- *
- * 上限来源：条目/count = `SLOOP_SONG_ENTRIES`、bars = `SLOOP_SONG_BARS_MAX`、chain =
- * `SLOOP_SONG_CHAIN_MAX`、section 数 = `SLOOP_STORE_PROJECTS`（不各写一份数字）。
- *
- * 内存：全部控件是**单对象可点击 label**（35 个对象；est 12,288B 是 spec §4.4 的
- * 计划上限，实测 delta 必须 ≤ 它——超了先改对象设计，不抬 est/不扩池）。样式是静态
- * 共享 lv_style_t，`styles_init` 每次开机只跑一次（组作用域会反复销毁/重建本页；
- * 重跑 lv_style_init 会丢掉 props 数组，见 ADR-008 §3 R34）。
+ * READ 会直接从 view 重读并丢弃未提交修改（与 Sloop Go 一致，不另加确认框）；COMPANION
+ * 同时登记一次 BK_GET。普通 update/RELOAD 只在缓冲干净时接纳新配置，dirty 或 SEND 中
+ * 绝不覆盖编辑。SEND 展开折叠卡为 1..16 个独立条目；LOCAL 同步完成，COMPANION 等 BK
+ * 工作流结束后按 rc 决定重读清 dirty 或保留编辑并显示原因。READ/SEND 在忙碌时拒绝。
  */
 #include "theme.h"
 
+#include <esp_attr.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "freertos/FreeRTOS.h"
 #include "lvgl.h"
+#include "page_seq_roll.h"
+#include "song_editor.h"
 #include "sloop_state.h"
 #include "sloop_store.h"
+#include "view.h"
 
-/* 布局宏：几何同时用于建控件与 TAP 命中（scripts/inject/inject.py 的 SONG_* 同名同值） */
-#define SONG_STATUS_X 24
-#define SONG_STATUS_Y 20
-#define SONG_STATUS_W 1232
-#define SONG_STATUS_H 60
+#define SONG_W UI_W
+#define SONG_H (UI_H - UI_TAB_BAR_H)
+#define SONG_SECTIONS SLOOP_STORE_PROJECTS
+#define SONG_VISIBLE_CARDS 8u
+#define SONG_REPEAT_FIRST_MS 450u
+#define SONG_REPEAT_NEXT_MS 90u
 
-#define SONG_CARD_X0    24
-#define SONG_CARD_Y     96
-#define SONG_CARD_W     288
-#define SONG_CARD_H     104
-#define SONG_CARD_PITCH 304
+#define SONG_STATUS_Y 8
+#define SONG_CARD_Y 64
+#define SONG_CARD_H 62
+#define SONG_CARD_X0 16
+#define SONG_CARD_W 300
+#define SONG_CARD_PITCH 312
+#define SONG_ACT_Y 134
+#define SONG_ACT_H 40
+#define SONG_SEC_X0 16
+#define SONG_MODE_X0 640
+#define SONG_ACT_PITCH 148
+#define SONG_ACT_W 140
+#define SONG_EDITOR_Y 182
+#define SONG_EDITOR_H 330
+#define SONG_ENTRY_X0 16
+#define SONG_ENTRY_W 140
+#define SONG_ENTRY_PITCH 148
+#define SONG_ENTRY_H 314
+#define SONG_BOTTOM_Y 520
+#define SONG_BOTTOM_H 112
+#define SONG_CTL_Y 570
+#define SONG_CTL_H 44
+#define SONG_LOOP_X 360
+#define SONG_LOOP_W 140
+#define SONG_ADD_X 540
+#define SONG_READ_X 740
+#define SONG_SEND_X 940
+#define SONG_CTL_W 180
+#define SONG_SEND_W 220
+/* 编排卡内几何：绘制与命中必须取同一组宏（卡内坐标，相对卡左上）。 */
+#define SONG_ENTRY_BTN_Y 8
+#define SONG_ENTRY_BTN_H 38
+#define SONG_ENTRY_BTN_W 30
+#define SONG_ENTRY_LEFT_X 38
+#define SONG_ENTRY_RIGHT_X 70
+#define SONG_ENTRY_DELETE_X 102
+#define SONG_ENTRY_SEC_X 8
+#define SONG_ENTRY_SEC_Y 58
+#define SONG_ENTRY_SEC_W 58
+#define SONG_ENTRY_SEC_H 46
+#define SONG_ENTRY_SEC_PITCH_X 68
+#define SONG_ENTRY_SEC_PITCH_Y 50
+#define SONG_ENTRY_STEP_W 36
+#define SONG_ENTRY_STEP_H 42
+#define SONG_ENTRY_STEP_MINUS_X 6
+#define SONG_ENTRY_STEP_PLUS_X 98
+#define SONG_ENTRY_STEP_LABEL_X 42
+#define SONG_ENTRY_STEP_LABEL_W 56
+#define SONG_ENTRY_STEP_LABEL_DY (-10)
+#define SONG_ENTRY_BARS_Y 174
+#define SONG_ENTRY_TIMES_Y 246
 
-#define SONG_SEC_Y      216
-#define SONG_SEC_X0     24
-#define SONG_MODE_X0    640
-#define SONG_SEC_PITCH  148
-#define SONG_CHIP_W     140
-#define SONG_CHIP_H     48
-
-#define SONG_ENTRY_X0       24
-#define SONG_ENTRY_Y0       300
-#define SONG_ENTRY_W        148
-#define SONG_ENTRY_H        60
-#define SONG_ENTRY_PITCH_X  153
-#define SONG_ENTRY_PITCH_Y  70
-
-#define SONG_CFG_X0     24
-#define SONG_CFG_Y      456
-#define SONG_CFG_PITCH  148
-#define SONG_CFG_W      140
-#define SONG_CFG_H      52
-
-/* 共享上限（不各写一份）：条目/count 见 sloop_store.h，chain 见 sloop_seq.h。
- * section 数复用工程槽数（A–D）。 */
-#define SONG_SECTIONS   SLOOP_STORE_PROJECTS
-
-/* 控件下标（顺序 = 建控件顺序 = TAP 命中表顺序） */
-enum {
-    SONG_SEC_STORE = 0, SONG_SEC_LOAD, SONG_SEC_ERASE, SONG_SEC_JUMP,
-    SONG_TOP_MODE = 0, SONG_TOP_CHAIN, SONG_TOP_CANCEL, SONG_TOP_REC,
-    SONG_CFG_SCENE = 0, SONG_CFG_BARS_DN, SONG_CFG_BARS_UP,
-    SONG_CFG_COUNT_DN, SONG_CFG_COUNT_UP, SONG_CFG_LOOP,
-    SONG_SEC_COUNT = 4, SONG_TOP_COUNT = 4, SONG_CFG_COUNT = 6,
-};
-
-static const char *const k_sec_text[SONG_SEC_COUNT] = {"STORE", "LOAD", "ERASE", "JUMP"};
-static const char *const k_top_text[SONG_TOP_COUNT] = {"SONG", "CHAIN", "CANCEL", "REC"};
-static const char *const k_cfg_text[SONG_CFG_COUNT] = {"SCENE", "BARS-", "BARS+",
-                                                       "COUNT-", "COUNT+", "LOOP"};
-/* 配置 chip → 动作（sloop_song_act_t）；section/top 行按下标映射 */
-static const uint8_t k_cfg_act[SONG_CFG_COUNT] = {
-    SLOOP_SONG_SCENE, SLOOP_SONG_BARS_DN, SLOOP_SONG_BARS_UP,
-    SLOOP_SONG_COUNT_DN, SLOOP_SONG_COUNT_UP, SLOOP_SONG_LOOP,
-};
-static const uint8_t k_sec_act[SONG_SEC_COUNT] = {
+static const char *const k_sec_text[4] = {"STORE", "LOAD", "ERASE", "JUMP"};
+static const char *const k_top_text[4] = {"SONG", "CHAIN", "CANCEL", "REC"};
+static const uint8_t k_sec_act[4] = {
     SLOOP_SONG_STORE, SLOOP_SONG_LOAD, SLOOP_SONG_ERASE, SLOOP_SONG_JUMP,
 };
-static const uint8_t k_top_act[SONG_TOP_COUNT] = {
+static const uint8_t k_top_act[4] = {
     SLOOP_SONG_MODE, SLOOP_SONG_CHAIN, SLOOP_SONG_CANCEL, SLOOP_SONG_REC,
 };
-
-static lv_obj_t *s_status;
-static lv_obj_t *s_card[4];
-static lv_obj_t *s_sec_chip[SONG_SEC_COUNT];
-static lv_obj_t *s_top_chip[SONG_TOP_COUNT];
-static lv_obj_t *s_entry_chip[SLOOP_SONG_ENTRIES];
-static lv_obj_t *s_cfg[SONG_CFG_COUNT];
-
-static lv_style_t s_st_card;
-static lv_style_t s_st_card_sel;
-static lv_style_t s_st_chip;
-static lv_style_t s_st_chip_accent;
-static lv_style_t s_st_chip_sel;
-
-/* UI 局部态：选中项/链采集由输入任务或 LVGL 任务单写、LVGL 任务读（与 FILE 页的单字节纪律一致）；
- * **状态文本**跨任务读写，用临界区保护。 */
-static portMUX_TYPE s_ui_mux = portMUX_INITIALIZER_UNLOCKED;
-static uint8_t s_sec;    /* 选中 section（A–D） */
-static uint8_t s_entry;  /* 选中歌曲条目 0..15 */
-static bool s_collect;   /* chain 采集中（SAVE 层按下） */
-static uint8_t s_chain_list[SLOOP_SONG_CHAIN_MAX];
-static uint8_t s_chain_n;
-static char s_status_text[64];
-static uint8_t s_status_color; /* 0 灰 / 1 主文本 / 2 失败红 / 3 强调黄 */
-static char s_status_echo[64]; /* console TAP 回显专用（另一任务） */
-
-/* 脏检查缓存（0xFF/空 = 尚未刷新） */
-static uint8_t s_card_shown[4];
-static uint8_t s_card_sel_shown;
-static char s_entry_cache[SLOOP_SONG_ENTRIES][10];
-static uint8_t s_entry_sel_shown;
-static int8_t s_collect_shown = -1;
-static uint8_t s_mode_shown = 0xFF;
-static uint8_t s_rec_shown = 0xFF;
-static uint8_t s_loop_shown = 0xFF;
-static char s_status_cache[192];
-static uint32_t s_status_color_shown = 0xFFFFFFFFu;
-
 static const char *const k_seq_token[8] = {"IDLE", "OK", "EMPTY", "INVALID",
                                            "FULL", "BLOCKED", "FROZEN", "ERROR"};
+static const char *const k_rec_text[3] = {"OFF", "ARMED", "RECORDING"};
 
-static void styles_init(void)
-{
-    /* 只初始化一次：组作用域会反复销毁/重建本页（ADR-008 §3 R34） */
-    static bool done;
-    if (done) {
-        lv_style_set_bg_color(&s_st_card, lv_color_hex(UI_PANEL));
-        lv_style_set_outline_color(&s_st_card, lv_color_hex(UI_PANEL_HI));
-        lv_style_set_bg_color(&s_st_card_sel, lv_color_hex(UI_PANEL_SEL));
-        lv_style_set_outline_color(&s_st_card_sel, lv_color_hex(UI_ACCENT));
-        lv_style_set_bg_color(&s_st_chip, lv_color_hex(UI_PANEL_HI));
-        lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
-        lv_style_set_bg_color(&s_st_chip_accent, lv_color_hex(UI_ACCENT));
-        lv_style_set_text_color(&s_st_chip_accent, lv_color_hex(UI_BG));
-        lv_style_set_bg_color(&s_st_chip_sel, lv_color_hex(UI_PANEL_SEL));
-        lv_style_set_outline_color(&s_st_chip_sel, lv_color_hex(UI_ACCENT));
-        return;
-    }
-    done = true;
+static lv_obj_t *s_obj;
+static EXT_RAM_BSS_ATTR song_editor_t s_ed;
+static EXT_RAM_BSS_ATTR sloop_song_config_t s_source;
+static EXT_RAM_BSS_ATTR char s_status_text[64];
+static EXT_RAM_BSS_ATTR char s_status_echo[64];
+static bool s_ed_valid, s_dirty, s_sending, s_source_valid;
+static bool s_buffer_companion;
+static uint8_t s_status_color;
+static uint8_t s_sec, s_entry, s_first;
+static bool s_collect;
+static uint8_t s_chain_list[SLOOP_SONG_CHAIN_MAX], s_chain_n;
+static portMUX_TYPE s_ui_mux = portMUX_INITIALIZER_UNLOCKED;
 
-    lv_style_init(&s_st_card);
-    lv_style_set_radius(&s_st_card, 16);
-    lv_style_set_bg_opa(&s_st_card, LV_OPA_COVER);
-    lv_style_set_bg_color(&s_st_card, lv_color_hex(UI_PANEL));
-    lv_style_set_border_width(&s_st_card, 0);
-    lv_style_set_outline_color(&s_st_card, lv_color_hex(UI_PANEL_HI));
-    lv_style_set_outline_opa(&s_st_card, LV_OPA_COVER);
-    lv_style_set_outline_pad(&s_st_card, 0);
-    lv_style_set_outline_width(&s_st_card, 3);
-    lv_style_set_text_font(&s_st_card, &lv_font_montserrat_20);
-    lv_style_set_text_align(&s_st_card, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_pad_top(&s_st_card, 26); /* 两/三行 20pt ≈ 26..72px */
+static uint8_t s_press_ctl = 0xFFu, s_press_row;
+static int16_t s_press_x;
+static uint32_t s_repeat_at;
 
-    lv_style_init(&s_st_card_sel);
-    lv_style_set_bg_color(&s_st_card_sel, lv_color_hex(UI_PANEL_SEL));
-    lv_style_set_outline_color(&s_st_card_sel, lv_color_hex(UI_ACCENT));
-    lv_style_set_outline_width(&s_st_card_sel, 6);
-
-    lv_style_init(&s_st_chip);
-    lv_style_set_radius(&s_st_chip, 10);
-    lv_style_set_bg_opa(&s_st_chip, LV_OPA_COVER);
-    lv_style_set_bg_color(&s_st_chip, lv_color_hex(UI_PANEL_HI));
-    lv_style_set_text_font(&s_st_chip, &lv_font_montserrat_16);
-    lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
-    lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_pad_top(&s_st_chip, 14); /* 48 高、16pt 行高 ~20 */
-
-    lv_style_init(&s_st_chip_accent);
-    lv_style_set_bg_color(&s_st_chip_accent, lv_color_hex(UI_ACCENT));
-    lv_style_set_text_color(&s_st_chip_accent, lv_color_hex(UI_BG));
-
-    lv_style_init(&s_st_chip_sel);
-    lv_style_set_bg_color(&s_st_chip_sel, lv_color_hex(UI_PANEL_SEL));
-    lv_style_set_outline_color(&s_st_chip_sel, lv_color_hex(UI_ACCENT));
-    lv_style_set_outline_opa(&s_st_chip_sel, LV_OPA_COVER);
-    lv_style_set_outline_pad(&s_st_chip_sel, 0);
-    lv_style_set_outline_width(&s_st_chip_sel, 4);
-}
-
-/* ------------------------------------------------------------ 小工具 --- */
+typedef struct {
+    sloop_song_snapshot_t song;
+    song_editor_t ed;
+    char status[64];
+    uint8_t sec, entry, first, collect, status_color;
+    uint8_t valid, dirty, sending, stale, companion;
+} song_key_t;
+static EXT_RAM_BSS_ATTR song_key_t s_key;
+static bool s_key_valid;
+static int32_t s_dx, s_dy;
+static void song_draw(lv_layer_t *layer, const song_key_t *key);
 
 static char scene_letter(uint8_t scene)
 {
@@ -231,20 +135,6 @@ static void status_store(const char *text, uint8_t color)
     portEXIT_CRITICAL(&s_ui_mux);
 }
 
-static uint8_t count_of(const app_state_t *st)
-{
-    uint8_t count = st->song.config.count;
-    if (count < 1u) count = 1u;
-    if (count > SLOOP_SONG_ENTRIES) count = SLOOP_SONG_ENTRIES;
-    return count;
-}
-
-static bool storage_ok(void)
-{
-    return sloop_store_ready();
-}
-
-/* 最近一次动作的状态文本（TAP 回显与屏幕同源）。调用方负责缓冲生命周期。 */
 const char *page_song_status_text(void)
 {
     portENTER_CRITICAL(&s_ui_mux);
@@ -253,12 +143,46 @@ const char *page_song_status_text(void)
     return s_status_echo;
 }
 
-/* ---------------------------------------------------------------- 动作 --- */
+static void invalidate(void)
+{
+    if (s_obj != NULL) lv_obj_invalidate(s_obj);
+}
 
-typedef struct {
-    uint8_t err;   /* 0 成功；否则 app_seq_status_t（页面守卫回 BLOCKED，未下发命令） */
-    int16_t value; /* 写后回读值（失败时 = 写前真值） */
-} song_result_t;
+static void song_rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h,
+                      uint32_t color, int32_t radius)
+{
+    seq_draw_rect(layer, x + s_dx, y + s_dy, w, h, color, radius);
+}
+
+static void song_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w,
+                      int32_t h, uint32_t color, lv_text_align_t align, const char *text)
+{
+    const int32_t line = (int32_t)lv_font_get_line_height(font);
+    if (strchr(text, '\n') != NULL) seq_draw_text(layer, font, x + s_dx, y + s_dy, w, h, color, align, text);
+    else seq_draw_text(layer, font, x + s_dx, y + s_dy + (h - line) / 2, w, line, color, align, text);
+}
+
+static void song_chip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h,
+                      const char *text, bool active, bool enabled)
+{
+    const uint32_t bg = active ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_PANEL;
+    const uint32_t fg = active ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM;
+    song_rect(layer, x, y, w, h, bg, 7);
+    song_text(layer, &lv_font_montserrat_16, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
+}
+
+static uint8_t seq_rc(uint8_t status)
+{
+    return status == SEQ_STATUS_OK ? 0u : status;
+}
+
+/* 一次动作的结果只看 state_apply 的布尔值：COMPANION 下执行端拒绝时状态层**不刷新**
+ * seq_status（上一次编辑的 OK/BLOCKED 会留在那里），读它会把没发生的写显示成成功。 */
+static uint8_t song_apply_result(const edit_cmd_t *cmd)
+{
+    if (!state_apply(cmd)) return SEQ_STATUS_BLOCKED;
+    return seq_rc(state_read_seq_status());
+}
 
 static void status_seq(uint8_t err, const char *what)
 {
@@ -267,20 +191,17 @@ static void status_seq(uint8_t err, const char *what)
     status_store(b, err == SEQ_STATUS_IDLE ? 0u : 2u);
 }
 
-/* 把选中 section 的字母拼进状态（`STORE B: EMPTY`） */
 static void status_section(uint8_t act, uint8_t sec, uint8_t err)
 {
-    static const char *const k_names[4] = {"STORE", "LOAD", "ERASE", "JUMP"};
     char b[64];
-    snprintf(b, sizeof(b), "%s %c: %s", k_names[act & 3u], scene_letter(sec),
-             err == 0u ? "OK" : (err < 8u ? k_seq_token[err] : "ERROR"));
+    snprintf(b, sizeof(b), "%s %c: %s", k_sec_text[act & 3u], scene_letter(sec),
+             err == 0u ? "OK" : err < 8u ? k_seq_token[err] : "ERROR");
     status_store(b, err == 0u ? 1u : 2u);
 }
 
 static void chain_preview(void)
 {
-    char b[64];
-    snprintf(b, sizeof(b), "CHAIN:");
+    char b[64] = "CHAIN:";
     size_t n = strlen(b);
     for (uint8_t i = 0; i < s_chain_n && n + 3u < sizeof(b); i++) {
         b[n++] = ' ';
@@ -290,603 +211,753 @@ static void chain_preview(void)
     status_store(b, 3);
 }
 
-static song_result_t song_action(uint8_t act);
-
-static void refresh(void)
-{
-    app_state_t st;
-    state_get_copy(&st);
-    page_song_update(&st);
-}
-
-/* 选中 section（触摸/TAP/键盘共用；链采集时 tap 卡 = 进临时列表） */
 static void song_select_section(uint8_t sec)
 {
     if (sec >= SONG_SECTIONS) return;
     s_sec = sec;
     if (s_collect) {
-        if (s_chain_n >= SLOOP_SONG_CHAIN_MAX) {
-            status_store("CHAIN: FULL", 2);
-        } else {
+        if (s_chain_n >= SLOOP_SONG_CHAIN_MAX) status_store("CHAIN: FULL", 2);
+        else {
             s_chain_list[s_chain_n++] = sec;
             chain_preview();
         }
     }
 }
 
-static void song_select_entry(uint8_t entry)
+static void scroll_to_entry(void)
 {
-    if (entry >= SLOOP_SONG_ENTRIES) return;
-    s_entry = entry;
+    if (s_entry < s_first) s_first = s_entry;
+    if (s_entry >= s_first + SONG_VISIBLE_CARDS) s_first = s_entry - SONG_VISIBLE_CARDS + 1u;
+    if (s_ed.count <= SONG_VISIBLE_CARDS) s_first = 0;
+    else if (s_first > s_ed.count - SONG_VISIBLE_CARDS) s_first = s_ed.count - SONG_VISIBLE_CARDS;
 }
 
-/* 状态层的 seq_status：成功是 SEQ_STATUS_OK(1)，0 = 尚无命令——统一折算成
- * 「0 = 成功 / 其它 = app_seq_status_t」的动作结果口径（TAP 回显的 err 字段）。 */
-static uint8_t seq_rc(uint8_t status)
+static bool song_transport_active(void)
 {
-    return status == SEQ_STATUS_OK ? 0u : status;
-}
-
-/* 一条 CMD_SONG_SET：整份 cfg 随命令下发（配置编辑不直接写上游全局） */
-static song_result_t song_apply_cfg(const sloop_song_config_t *cfg, uint8_t act, uint8_t entry,
-                                    int16_t value)
-{
-    song_result_t r = {0, value};
-    edit_cmd_t cmd = {.type = CMD_SONG_SET, .p = cfg};
-    state_apply(&cmd);
     app_state_t st;
-    state_get_copy(&st);
-    r.err = seq_rc(st.seq_status);
-    if (r.err != 0u) {
-        status_seq(r.err, k_cfg_text[act - SLOOP_SONG_SCENE]);
-        return r;
-    }
-    /* 写后回读真值（引擎/状态层钳位后），不按本地计算结果伪造 */
-    const sloop_song_config_t *c = &st.song.config;
-    switch (act) {
-    case SLOOP_SONG_SCENE: r.value = c->entry[entry].scene; break;
-    case SLOOP_SONG_BARS_DN:
-    case SLOOP_SONG_BARS_UP: r.value = c->entry[entry].bars; break;
-    case SLOOP_SONG_COUNT_DN:
-    case SLOOP_SONG_COUNT_UP: r.value = c->count; break;
-    default: r.value = c->loop; break;
-    }
-    char b[64];
-    switch (act) {
-    case SLOOP_SONG_SCENE:
-        snprintf(b, sizeof(b), "ENTRY %u SCENE %c", (unsigned)entry + 1u,
-                 scene_letter((uint8_t)r.value));
-        break;
-    case SLOOP_SONG_BARS_DN:
-    case SLOOP_SONG_BARS_UP:
-        snprintf(b, sizeof(b), "ENTRY %u BARS %d", (unsigned)entry + 1u, (int)r.value);
-        break;
-    case SLOOP_SONG_COUNT_DN:
-    case SLOOP_SONG_COUNT_UP: snprintf(b, sizeof(b), "COUNT %d", (int)r.value); break;
-    default: snprintf(b, sizeof(b), "LOOP %s", r.value ? "ON" : "OFF"); break;
-    }
-    status_store(b, 1);
-    return r;
+    sloop_ui_view_copy(&st);
+    return st.core.playing || st.song.running;
 }
 
-static song_result_t song_action_cfg(uint8_t act)
+static bool song_edit_allowed(void)
 {
-    song_result_t r = {0, 0};
-    app_state_t st;
-    state_get_copy(&st);
-    if (st.core.playing || st.song.running) {
-        /* 上游 SONG 屏：歌曲顺序编辑要求停止走带（STOP FIRST），页面守卫不发命令 */
-        status_store("STOP FIRST", 2);
-        r.err = SEQ_STATUS_BLOCKED;
-        return r;
+    if (s_sending || sloop_ui_song_busy()) {
+        /* SEND 成功后会整份重读并清 dirty；期间放行编辑会被那次重读静默覆盖。 */
+        status_store(s_sending ? "SEND IN PROGRESS" : "SONG BUSY", 3);
+        return false;
     }
-    uint8_t count = count_of(&st);
-    sloop_song_config_t cfg = st.song.config;
-    cfg.count = count;
-    uint8_t entry = s_entry < SLOOP_SONG_ENTRIES ? s_entry : 0u;
-    if (act == SLOOP_SONG_SCENE || act == SLOOP_SONG_BARS_DN || act == SLOOP_SONG_BARS_UP) {
-        if (entry >= cfg.count) {
-            /* count 之外的槽是可见但不可编辑的（与屏幕上 `01 --` 同义） */
-            char b[64];
-            snprintf(b, sizeof(b), "ENTRY %u: EMPTY", (unsigned)entry + 1u);
-            status_store(b, 3);
-            return r;
-        }
+    if (!s_ed_valid) {
+        status_store("SONG N/A - READ", 2);
+        return false;
     }
-    switch (act) {
-    case SLOOP_SONG_SCENE:
-        cfg.entry[entry].scene = (uint8_t)((cfg.entry[entry].scene + 1u) & 3u);
-        return song_apply_cfg(&cfg, act, entry, 0);
-    case SLOOP_SONG_BARS_DN:
-    case SLOOP_SONG_BARS_UP: {
-        int32_t bars = (int32_t)cfg.entry[entry].bars + (act == SLOOP_SONG_BARS_UP ? 1 : -1);
-        if (bars < 1) bars = 1;
-        if (bars > (int32_t)SLOOP_SONG_BARS_MAX) bars = (int32_t)SLOOP_SONG_BARS_MAX;
-        cfg.entry[entry].bars = (uint8_t)bars;
-        return song_apply_cfg(&cfg, act, entry, 0);
-    }
-    case SLOOP_SONG_COUNT_DN:
-    case SLOOP_SONG_COUNT_UP: {
-        int32_t n = (int32_t)cfg.count + (act == SLOOP_SONG_COUNT_UP ? 1 : -1);
-        if (n < 1) n = 1;
-        if (n > (int32_t)SLOOP_SONG_ENTRIES) n = (int32_t)SLOOP_SONG_ENTRIES;
-        if (n > (int32_t)cfg.count) {
-            /* 只 seed **结构非法**的槽（scene>3 / bars==0 / bars>max）为 A4；合法 tail
-             * 原样保留——COUNT- 不抹掉 arrangement 里的项，COUNT+ 再把它们放回来时
-             * 不得覆盖已持久化的编辑（否则 8 项 → COUNT-4 → COUNT+5 会丢掉第 5 项）。
-             * A4 是上游 arr_defaults 的条目口径（A、4 小节），只用于从未初始化/损坏的槽。 */
-            for (uint32_t i = cfg.count; i < (uint32_t)n; i++) {
-                sloop_song_entry_t *e = &cfg.entry[i];
-                if (e->scene >= SONG_SECTIONS || e->bars == 0u ||
-                    e->bars > SLOOP_SONG_BARS_MAX) {
-                    e->scene = 0u;
-                    e->bars = 4u;
-                }
-            }
-        }
-        cfg.count = (uint8_t)n;
-        return song_apply_cfg(&cfg, act, entry, 0);
-    }
-    default:
-        cfg.loop = cfg.loop ? 0u : 1u;
-        return song_apply_cfg(&cfg, act, entry, 0);
-    }
-}
-
-static song_result_t song_action(uint8_t act)
-{
-    song_result_t r = {0, 0};
-    app_state_t st;
-    state_get_copy(&st);
-
-    if (!storage_ok()) {
+    if (!sloop_ui_companion() && !sloop_store_ready()) {
         status_store("NO STORAGE", 2);
-        r.err = SEQ_STATUS_ERROR;
-        return r;
+        return false;
     }
+    if (song_transport_active()) {
+        status_store("STOP FIRST", 2);
+        return false;
+    }
+    return true;
+}
 
-    /* 页面输入守卫（上游 SONG 屏：所有歌曲顺序/模式改动要求停止走带）：
-     * 走带中（live loop 或 SONG）拒绝 MODE 与 16 项配置编辑；不发命令、回 BLOCKED。
-     * section/chain 动作有自己的播放语义（STORE/JUMP/CHAIN 允许播放中），不在此拦。 */
+static bool song_read(bool *accepted)
+{
+    *accepted = false;
+    if (s_sending || sloop_ui_song_busy()) {
+        status_store("SONG BUSY", 3);
+        return true;
+    }
+    sloop_song_config_t cfg;
+    if (!sloop_ui_song_config(&cfg) || !song_editor_load(&s_ed, &cfg)) {
+        /* 读不到时保留现有缓冲（含 dirty）：丢弃编辑却留下 SEND* 更糟。 */
+        status_store("READ N/A", 2);
+        return true;
+    }
+    s_source = cfg;
+    s_source_valid = true;
+    s_ed_valid = true;
+    s_dirty = false;
+    s_entry = 0;
+    s_first = 0;
+    if (sloop_ui_companion()) {
+        sloop_ui_song_refresh();
+        status_store("READ REQUESTED", 3);
+    } else {
+        status_store("READ LOCAL", 1);
+    }
+    *accepted = true;
+    invalidate();
+    return true;
+}
+
+static void song_send_done(void)
+{
+    const uint8_t rc = sloop_ui_song_rc();
+    s_sending = false;
+    if (rc == 0u) {
+        sloop_song_config_t cfg;
+        if (sloop_ui_song_config(&cfg) && song_editor_load(&s_ed, &cfg)) {
+            s_source = cfg;
+            s_source_valid = true;
+            s_ed_valid = true;
+            s_dirty = false;
+            if (s_entry >= s_ed.count) s_entry = s_ed.count - 1u;
+            scroll_to_entry();
+            status_store("SONG SENT", 1);
+            return;
+        }
+    }
+    if (rc == 3u) status_store("STOP FIRST", 2);
+    else if (rc == 0xFFu) status_store("SEND LINK ERROR", 2);
+    else {
+        char b[40];
+        snprintf(b, sizeof(b), "SEND ERROR rc=%u", (unsigned)rc);
+        status_store(b, 2);
+    }
+}
+
+static bool song_send(bool *accepted)
+{
+    *accepted = false;
+    if (s_sending || sloop_ui_song_busy()) {
+        status_store("SONG BUSY", 3);
+        return true;
+    }
+    if (!song_edit_allowed()) return true;
+    sloop_song_config_t cfg;
+    if (!song_editor_expand(&s_ed, &cfg)) {
+        status_store("INVALID SONG", 2);
+        return true;
+    }
+    edit_cmd_t cmd = {.type = CMD_SONG_SET, .p = &cfg};
+    const uint8_t err = song_apply_result(&cmd);
+    if (err != 0u) {
+        if (err == SEQ_STATUS_BLOCKED) status_store("STOP FIRST", 2);
+        else status_seq(err, "SEND");
+        return true;
+    }
+    if (sloop_ui_companion()) {
+        s_sending = true; /* state_apply 已同步登记 BK 写，busy 位在返回前已置。 */
+        status_store("SENDING...", 3);
+    } else if (sloop_ui_song_config(&cfg) && song_editor_load(&s_ed, &cfg)) {
+        s_source = cfg;
+        s_source_valid = true;
+        s_dirty = false;
+        if (s_entry >= s_ed.count) s_entry = s_ed.count - 1u;
+        scroll_to_entry();
+        status_store("SONG SENT", 1);
+    }
+    *accepted = true;
+    invalidate();
+    return true;
+}
+
+static bool song_edit_action(uint8_t ctl, uint8_t row, int16_t value, uint8_t *err, int16_t *result)
+{
+    bool accepted = false;
+    *err = 0;
+    *result = 0;
+    if (ctl == SLOOP_SONG_EDIT_READ) {
+        const bool hit = song_read(&accepted);
+        *err = accepted ? 0u : SEQ_STATUS_BLOCKED;
+        return hit;
+    }
+    if (ctl == SLOOP_SONG_EDIT_SEND) {
+        const bool hit = song_send(&accepted);
+        *err = accepted ? 0u : SEQ_STATUS_BLOCKED;
+        return hit;
+    }
+    if (row >= s_ed.count && ctl != SLOOP_SONG_EDIT_ADD && ctl != SLOOP_SONG_EDIT_LOOP) return false;
+    if (ctl == SLOOP_SONG_EDIT_SELECT) {
+        s_entry = row;
+        scroll_to_entry();
+        status_store("ENTRY SELECTED", 1);
+        *result = row + 1;
+        return true;
+    }
+    if (!song_edit_allowed()) {
+        *err = SEQ_STATUS_BLOCKED;
+        return true;
+    }
+    bool changed = false;
+    switch (ctl) {
+    case SLOOP_SONG_EDIT_LEFT: changed = song_editor_move(&s_ed, row, -1); break;
+    case SLOOP_SONG_EDIT_RIGHT: changed = song_editor_move(&s_ed, row, 1); break;
+    case SLOOP_SONG_EDIT_DELETE: changed = song_editor_delete(&s_ed, row); break;
+    case SLOOP_SONG_EDIT_SECTION: changed = song_editor_scene(&s_ed, row, (uint8_t)value); break;
+    case SLOOP_SONG_EDIT_BARS_DN: changed = song_editor_bars_step(&s_ed, row, -1); break;
+    case SLOOP_SONG_EDIT_BARS_UP: changed = song_editor_bars_step(&s_ed, row, 1); break;
+    case SLOOP_SONG_EDIT_TIMES_DN: changed = song_editor_times_step(&s_ed, row, -1); break;
+    case SLOOP_SONG_EDIT_TIMES_UP: changed = song_editor_times_step(&s_ed, row, 1); break;
+    case SLOOP_SONG_EDIT_LOOP:
+        s_ed.loop = s_ed.loop ? 0u : 1u;
+        changed = true;
+        break;
+    case SLOOP_SONG_EDIT_ADD: changed = song_editor_add(&s_ed); break;
+    default: return false;
+    }
+    if (!changed) {
+        status_store("LIMIT", 3);
+        *err = SEQ_STATUS_INVALID;
+        return true;
+    }
+    switch (ctl) {
+    case SLOOP_SONG_EDIT_LEFT: s_entry = row - 1u; break;
+    case SLOOP_SONG_EDIT_RIGHT: s_entry = row + 1u; break;
+    case SLOOP_SONG_EDIT_ADD: s_entry = s_ed.count - 1u; break;
+    case SLOOP_SONG_EDIT_DELETE: s_entry = row >= s_ed.count ? s_ed.count - 1u : row; break;
+    case SLOOP_SONG_EDIT_SECTION:
+    case SLOOP_SONG_EDIT_BARS_DN:
+    case SLOOP_SONG_EDIT_BARS_UP:
+    case SLOOP_SONG_EDIT_TIMES_DN:
+    case SLOOP_SONG_EDIT_TIMES_UP: s_entry = row; break;
+    default: break; /* LOOP 不是行控件：不能拿 row=0xFF 当选中项。 */
+    }
+    s_dirty = true;
+    scroll_to_entry();
+    if (row < s_ed.count) {
+        *result = ctl == SLOOP_SONG_EDIT_SECTION ? s_ed.row[row].scene
+                  : ctl == SLOOP_SONG_EDIT_TIMES_DN || ctl == SLOOP_SONG_EDIT_TIMES_UP ? s_ed.row[row].times
+                  : ctl == SLOOP_SONG_EDIT_BARS_DN || ctl == SLOOP_SONG_EDIT_BARS_UP ? s_ed.row[row].bars
+                  : row + 1;
+    } else {
+        *result = song_editor_steps(&s_ed);
+    }
+    if (ctl == SLOOP_SONG_EDIT_LOOP) *result = s_ed.loop;
+    char b[64];
+    if (ctl == SLOOP_SONG_EDIT_ADD) snprintf(b, sizeof(b), "ADD: %u STEPS", (unsigned)song_editor_steps(&s_ed));
+    else if (ctl == SLOOP_SONG_EDIT_LOOP) snprintf(b, sizeof(b), "LOOP %s", s_ed.loop ? "ON" : "OFF");
+    else snprintf(b, sizeof(b), "ENTRY %u EDIT *", (unsigned)s_entry + 1u);
+    status_store(b, 3);
+    invalidate();
+    return true;
+}
+
+static uint8_t song_action(uint8_t act, int16_t *value)
+{
+    app_state_t st;
+    sloop_ui_view_copy(&st);
+    *value = 0;
+    if (!sloop_ui_companion() && !sloop_store_ready()) {
+        status_store("NO STORAGE", 2);
+        return SEQ_STATUS_ERROR;
+    }
     const bool transport_active = st.core.playing || st.song.running;
-
+    edit_cmd_t cmd = {0};
+    uint8_t err;
     switch (act) {
     case SLOOP_SONG_STORE:
     case SLOOP_SONG_LOAD:
     case SLOOP_SONG_ERASE:
-    case SLOOP_SONG_JUMP: {
-        edit_cmd_t cmd = {.a = s_sec};
-        cmd.type = act == SLOOP_SONG_STORE   ? CMD_SECTION_STORE
-                   : act == SLOOP_SONG_LOAD  ? CMD_SECTION_LOAD
-                   : act == SLOOP_SONG_ERASE ? CMD_SECTION_ERASE
-                                             : CMD_SECTION_REQUEST;
-        state_apply(&cmd);
-        state_get_copy(&st);
-        r.err = seq_rc(st.seq_status);
-        status_section(act, s_sec, r.err);
-        break;
-    }
-    case SLOOP_SONG_MODE: {
+    case SLOOP_SONG_JUMP:
+        if (act == SLOOP_SONG_ERASE && sloop_ui_companion()) {
+            status_store("ERASE N/A IN COMPANION", 2);
+            return SEQ_STATUS_BLOCKED;
+        }
+        cmd = (edit_cmd_t){.a = s_sec};
+        cmd.type = act == SLOOP_SONG_STORE ? CMD_SECTION_STORE
+                   : act == SLOOP_SONG_LOAD ? CMD_SECTION_LOAD
+                   : act == SLOOP_SONG_ERASE ? CMD_SECTION_ERASE : CMD_SECTION_REQUEST;
+        err = song_apply_result(&cmd);
+        status_section(act, s_sec, err);
+        return err;
+    case SLOOP_SONG_MODE:
         if (transport_active) {
             status_store("STOP FIRST", 2);
-            r.err = SEQ_STATUS_BLOCKED;
-            break;
+            return SEQ_STATUS_BLOCKED;
         }
-        edit_cmd_t cmd = {.type = CMD_SONG_MODE, .a = st.song.enabled ? 0u : 1u};
-        state_apply(&cmd);
-        state_get_copy(&st);
-        r.err = seq_rc(st.seq_status);
-        if (r.err != 0u) {
-            status_seq(r.err, "MODE");
-        } else {
-            char b[16];
-            snprintf(b, sizeof(b), "MODE: %s", st.song.enabled ? "SONG" : "LOOP");
-            status_store(b, 1);
-            r.value = st.song.enabled;
+        {
+            /* 目标模式取**输入**副本（COMPANION 下是设备 overlay）；写后不读本地 arranger 决定
+             * 文本，COMPANION 的异步回执前那里仍是旧值。 */
+            const bool want_song = !st.song.enabled;
+            cmd = (edit_cmd_t){.type = CMD_SONG_MODE, .a = want_song ? 1u : 0u};
+            err = song_apply_result(&cmd);
+            if (err == 0u) {
+                status_store(want_song ? "MODE: SONG" : "MODE: LOOP", 1);
+                *value = (int16_t)(want_song ? 1 : 0);
+            } else status_seq(err, "MODE");
+            return err;
         }
-        break;
-    }
-    case SLOOP_SONG_REC: {
-        edit_cmd_t cmd = {.type = CMD_SONG_REC};
-        state_apply(&cmd);
-        state_get_copy(&st);
-        r.err = seq_rc(st.seq_status);
-        if (r.err != 0u) {
-            status_seq(r.err, "REC");
-        } else {
-            static const char *const k_rec[] = {"OFF", "ARMED", "RECORDING"};
-            char b[24];
-            uint8_t srec = st.song.srec <= 2u ? st.song.srec : 0u;
-            snprintf(b, sizeof(b), "REC: %s", k_rec[srec]);
-            status_store(b, srec ? 3u : 1u);
-            r.value = srec;
+    case SLOOP_SONG_REC:
+        {
+            /* 同 MODE：取输入副本的 REC 位算翻到哪一侧；结果文本只由 state_apply 的返回值决定。 */
+            const uint8_t rec_now = st.song.srec <= 2u ? st.song.srec : 0u;
+            const uint8_t rec_want = rec_now == 0u ? 1u : 0u;
+            cmd = (edit_cmd_t){.type = CMD_SONG_REC};
+            err = song_apply_result(&cmd);
+            if (err == 0u) {
+                char b[24];
+                snprintf(b, sizeof(b), "REC: %s", k_rec_text[rec_want]);
+                status_store(b, rec_want ? 3u : 1u);
+                *value = rec_want;
+            } else status_seq(err, "REC");
+            return err;
         }
-        break;
-    }
     case SLOOP_SONG_CHAIN:
         if (!s_collect) {
-            /* SAVE 层按下：begin() 立即把选中 section 作为普通 live_req 排队 */
-            edit_cmd_t cmd = {.type = CMD_CHAIN_BEGIN, .a = s_sec};
-            state_apply(&cmd);
-            state_get_copy(&st);
-            r.err = seq_rc(st.seq_status);
-            if (r.err != 0u) {
-                status_seq(r.err, "CHAIN");
-            } else {
-                s_chain_list[0] = s_sec;
-                s_chain_n = 1;
-                s_collect = true;
-                chain_preview();
-                r.value = 1;
+            cmd = (edit_cmd_t){.type = CMD_CHAIN_BEGIN, .a = s_sec};
+            err = song_apply_result(&cmd);
+            if (err != 0u) {
+                status_seq(err, "CHAIN");
+                return err;
             }
-        } else {
-            /* SAVE 层松开：一次原子安装（任一 scene 空/非法整份拒绝） */
-            edit_cmd_t cmd = {.type = CMD_CHAIN_COMMIT, .p = s_chain_list, .n = s_chain_n};
-            uint8_t n = s_chain_n;
-            state_apply(&cmd);
-            state_get_copy(&st);
-            r.err = seq_rc(st.seq_status);
-            if (r.err != 0u) {
-                status_seq(r.err, "CHAIN"); /* 拒绝：pending 列表与采集态保留，可修正或 CANCEL */
-            } else {
-                s_collect = false;
-                s_chain_n = 0;
-                char b[64];
-                snprintf(b, sizeof(b), "CHAIN:");
-                size_t len = strlen(b);
-                for (uint8_t i = 0; i < n && len + 3u < sizeof(b); i++) {
-                    b[len++] = ' ';
-                    b[len++] = scene_letter(s_chain_list[i]);
-                }
-                b[len] = '\0';
-                status_store(b, 1);
-                r.value = n;
-            }
+            s_chain_list[0] = s_sec;
+            s_chain_n = 1;
+            s_collect = true;
+            chain_preview();
+            *value = 1;
+            return 0;
         }
-        break;
-    case SLOOP_SONG_CANCEL: {
-        edit_cmd_t cmd = {.type = CMD_CHAIN_CANCEL};
-        state_apply(&cmd);
+        cmd = (edit_cmd_t){.type = CMD_CHAIN_COMMIT, .p = s_chain_list, .n = s_chain_n};
+        const uint8_t n = s_chain_n;
+        err = song_apply_result(&cmd);
+        if (err != 0u) {
+            status_seq(err, "CHAIN"); /* 拒绝保留采集列表。 */
+            return err;
+        }
+        chain_preview();
         s_collect = false;
         s_chain_n = 0;
-        state_get_copy(&st);
-        r.err = seq_rc(st.seq_status);
-        if (r.err != 0u) status_seq(r.err, "CHAIN");
-        else status_store("CHAIN: CANCEL", 1);
-        break;
+        *value = n;
+        return 0;
+    case SLOOP_SONG_CANCEL:
+        cmd = (edit_cmd_t){.type = CMD_CHAIN_CANCEL};
+        err = song_apply_result(&cmd);
+        if (err != 0u) {
+            /* 设备侧没取消：本地采集列表也保留，下一次 CHAIN 仍是 COMMIT。 */
+            status_seq(err, "CHAIN");
+            return err;
+        }
+        s_collect = false;
+        s_chain_n = 0;
+        status_store("CHAIN: CANCEL", 1);
+        return 0;
+    default:
+        return SEQ_STATUS_INVALID;
     }
-    default: r = song_action_cfg(act); break;
+}
+
+static bool inside(int16_t x, int16_t y, int32_t bx, int32_t by, int32_t w, int32_t h)
+{
+    return x >= bx && x < bx + w && y >= by && y < by + h;
+}
+
+typedef struct {
+    uint8_t ctl, row;
+    int16_t value;
+} song_hit_t;
+
+static song_hit_t song_hit(int16_t x, int16_t y)
+{
+    song_hit_t h = {.ctl = 0xFFu, .row = 0xFFu};
+    if (inside(x, y, SONG_LOOP_X, SONG_CTL_Y, SONG_LOOP_W, SONG_CTL_H)) h.ctl = SLOOP_SONG_EDIT_LOOP;
+    else if (inside(x, y, SONG_ADD_X, SONG_CTL_Y, SONG_CTL_W, SONG_CTL_H)) h.ctl = SLOOP_SONG_EDIT_ADD;
+    else if (inside(x, y, SONG_READ_X, SONG_CTL_Y, SONG_CTL_W, SONG_CTL_H)) h.ctl = SLOOP_SONG_EDIT_READ;
+    else if (inside(x, y, SONG_SEND_X, SONG_CTL_Y, SONG_SEND_W, SONG_CTL_H)) h.ctl = SLOOP_SONG_EDIT_SEND;
+    if (h.ctl != 0xFFu) return h;
+    if (y < SONG_EDITOR_Y || y >= SONG_EDITOR_Y + SONG_ENTRY_H) return h;
+    const int col = (x - SONG_ENTRY_X0) / SONG_ENTRY_PITCH;
+    if (col < 0 || col >= (int)SONG_VISIBLE_CARDS) return h;
+    const int row = s_first + col;
+    if (row >= s_ed.count) return h;
+    const int cx = SONG_ENTRY_X0 + col * SONG_ENTRY_PITCH;
+    const int rx = x - cx;
+    const int ry = y - SONG_EDITOR_Y;
+    if (rx < 0 || rx >= SONG_ENTRY_W) return (song_hit_t){.ctl = 0xFFu, .row = 0xFFu};
+    h.row = (uint8_t)row;
+    h.ctl = SLOOP_SONG_EDIT_SELECT;
+    if (ry >= SONG_ENTRY_BTN_Y && ry < SONG_ENTRY_BTN_Y + SONG_ENTRY_BTN_H) {
+        if (inside(rx, ry, SONG_ENTRY_LEFT_X, SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W, SONG_ENTRY_BTN_H)) {
+            h.ctl = SLOOP_SONG_EDIT_LEFT;
+        } else if (inside(rx, ry, SONG_ENTRY_RIGHT_X, SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W, SONG_ENTRY_BTN_H)) {
+            h.ctl = SLOOP_SONG_EDIT_RIGHT;
+        } else if (inside(rx, ry, SONG_ENTRY_DELETE_X, SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W, SONG_ENTRY_BTN_H)) {
+            h.ctl = SLOOP_SONG_EDIT_DELETE;
+        }
+    } else {
+        /* 2×2 section chip：与 draw_editor 的同一组宏（含 chip 之间的 4px 缝）。 */
+        const int sx = (rx - SONG_ENTRY_SEC_X) / SONG_ENTRY_SEC_PITCH_X;
+        const int sy = (ry - SONG_ENTRY_SEC_Y) / SONG_ENTRY_SEC_PITCH_Y;
+        if (sx >= 0 && sx < 2 && sy >= 0 && sy < 2 &&
+            inside(rx, ry, SONG_ENTRY_SEC_X + sx * SONG_ENTRY_SEC_PITCH_X,
+                   SONG_ENTRY_SEC_Y + sy * SONG_ENTRY_SEC_PITCH_Y, SONG_ENTRY_SEC_W, SONG_ENTRY_SEC_H)) {
+            h.ctl = SLOOP_SONG_EDIT_SECTION;
+            h.value = (int16_t)(sy * 2 + sx);
+        } else if (inside(rx, ry, SONG_ENTRY_STEP_MINUS_X, SONG_ENTRY_BARS_Y, SONG_ENTRY_STEP_W,
+                          SONG_ENTRY_STEP_H)) {
+            h.ctl = SLOOP_SONG_EDIT_BARS_DN;
+        } else if (inside(rx, ry, SONG_ENTRY_STEP_PLUS_X, SONG_ENTRY_BARS_Y, SONG_ENTRY_STEP_W,
+                          SONG_ENTRY_STEP_H)) {
+            h.ctl = SLOOP_SONG_EDIT_BARS_UP;
+        } else if (inside(rx, ry, SONG_ENTRY_STEP_MINUS_X, SONG_ENTRY_TIMES_Y, SONG_ENTRY_STEP_W,
+                          SONG_ENTRY_STEP_H)) {
+            h.ctl = SLOOP_SONG_EDIT_TIMES_DN;
+        } else if (inside(rx, ry, SONG_ENTRY_STEP_PLUS_X, SONG_ENTRY_TIMES_Y, SONG_ENTRY_STEP_W,
+                          SONG_ENTRY_STEP_H)) {
+            h.ctl = SLOOP_SONG_EDIT_TIMES_UP;
+        }
     }
-    return r;
+    return h;
 }
 
-/* ------------------------------------------------------------- 事件回调 --- */
-
-static void card_clicked_cb(lv_event_t *e)
+static void song_tap_fill(sloop_tap_result_t *out, const song_hit_t *h, uint8_t err, int16_t value)
 {
-    uint8_t k = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
-    song_select_section(k);
-    refresh();
+    if (out == NULL) return;
+    out->kind = SLOOP_TAP_SONG_EDIT;
+    out->a = h->ctl;
+    out->b = h->row;
+    out->v = value;
+    out->err = err;
 }
 
-static void entry_clicked_cb(lv_event_t *e)
+bool page_song_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 {
-    song_select_entry((uint8_t)(uintptr_t)lv_event_get_user_data(e));
-    refresh();
+    for (uint8_t i = 0; i < 4; i++) {
+        if (inside(x, y, SONG_SEC_X0 + i * SONG_ACT_PITCH, SONG_ACT_Y, SONG_ACT_W, SONG_ACT_H)) {
+            int16_t value;
+            const uint8_t err = song_action(k_sec_act[i], &value);
+            if (out != NULL) *out = (sloop_tap_result_t){.kind = SLOOP_TAP_SONG_ACTION, .a = APP_PAGE_SONG,
+                                                        .b = k_sec_act[i], .v = value, .d = (int8_t)s_sec, .err = err};
+            return true;
+        }
+        if (inside(x, y, SONG_MODE_X0 + i * SONG_ACT_PITCH, SONG_ACT_Y, SONG_ACT_W, SONG_ACT_H)) {
+            if (i == 2u && !s_collect) return false;
+            int16_t value;
+            const uint8_t err = song_action(k_top_act[i], &value);
+            if (out != NULL) *out = (sloop_tap_result_t){.kind = SLOOP_TAP_SONG_ACTION, .a = APP_PAGE_SONG,
+                                                        .b = k_top_act[i], .v = value, .d = (int8_t)s_sec, .err = err};
+            return true;
+        }
+        if (inside(x, y, SONG_CARD_X0 + i * SONG_CARD_PITCH, SONG_CARD_Y, SONG_CARD_W, SONG_CARD_H)) {
+            song_select_section(i);
+            if (out != NULL) *out = (sloop_tap_result_t){.kind = SLOOP_TAP_SONG_SECTION, .a = APP_PAGE_SONG, .b = i};
+            invalidate();
+            return true;
+        }
+    }
+    song_hit_t h = song_hit(x, y);
+    if (h.ctl == 0xFFu) return false;
+    uint8_t err;
+    int16_t value;
+    if (!song_edit_action(h.ctl, h.row, h.value, &err, &value)) return false;
+    song_tap_fill(out, &h, err, value);
+    invalidate();
+    return true;
 }
 
-static void chip_clicked_cb(lv_event_t *e)
+static void song_point(lv_obj_t *obj, int32_t *x, int32_t *y)
 {
-    (void)song_action((uint8_t)(uintptr_t)lv_event_get_user_data(e));
-    refresh();
+    lv_indev_t *indev = lv_indev_active();
+    lv_area_t a;
+    lv_point_t p;
+    *x = *y = -1;
+    if (indev == NULL) return;
+    lv_indev_get_point(indev, &p);
+    lv_obj_get_coords(obj, &a);
+    *x = p.x - a.x1;
+    *y = p.y - a.y1;
 }
 
-/* ---------------------------------------------------------------- 建控件 --- */
-
-static lv_obj_t *make_chip(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h,
-                           const char *text, lv_event_cb_t cb, void *user)
+static void song_press_apply(uint8_t ctl, uint8_t row)
 {
-    lv_obj_t *chip = lv_label_create(parent);
-    if (chip == NULL) return NULL;
-    lv_obj_set_clickable(chip, true);
-    lv_obj_set_pos(chip, x, y);
-    lv_obj_set_size(chip, w, h);
-    lv_obj_add_style(chip, &s_st_chip, 0);
-    lv_label_set_text(chip, text);
-    lv_obj_add_event_cb(chip, cb, LV_EVENT_CLICKED, user);
-    return chip;
+    uint8_t err;
+    int16_t result;
+    (void)song_edit_action(ctl, row, 0, &err, &result);
+}
+
+static bool song_repeatable(uint8_t ctl)
+{
+    return ctl >= SLOOP_SONG_EDIT_BARS_DN && ctl <= SLOOP_SONG_EDIT_TIMES_UP;
+}
+
+static void song_event_cb(lv_event_t *e)
+{
+    lv_obj_t *obj = lv_event_get_target_obj(e);
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_DRAW_MAIN) {
+        lv_layer_t *layer = lv_event_get_layer(e);
+        lv_area_t a;
+        lv_obj_get_coords(obj, &a);
+        s_dx = a.x1;
+        s_dy = a.y1;
+        song_draw(layer, &s_key);
+        return;
+    }
+    if (code == LV_EVENT_PRESSED) {
+        int32_t x, y;
+        song_point(obj, &x, &y);
+        s_press_x = (int16_t)x;
+        if (y < SONG_EDITOR_Y && page_song_tap((int16_t)x, (int16_t)y, NULL)) {
+            s_press_ctl = 0xFFu;
+            invalidate();
+            return;
+        }
+        const song_hit_t h = song_hit((int16_t)x, (int16_t)y);
+        s_press_ctl = h.ctl;
+        s_press_row = h.row;
+        if (h.ctl != 0xFFu) {
+            if (h.ctl == SLOOP_SONG_EDIT_SECTION) {
+                uint8_t err;
+                int16_t result;
+                song_edit_action(h.ctl, h.row, h.value, &err, &result);
+            } else song_press_apply(h.ctl, h.row);
+            s_repeat_at = lv_tick_get() + SONG_REPEAT_FIRST_MS;
+        }
+    } else if (code == LV_EVENT_PRESSING) {
+        int32_t x, y;
+        song_point(obj, &x, &y);
+        if (s_press_ctl == SLOOP_SONG_EDIT_SELECT && s_ed.count > SONG_VISIBLE_CARDS) {
+            const int delta = (int)(x - s_press_x);
+            if (delta <= -SONG_ENTRY_PITCH || delta >= SONG_ENTRY_PITCH) {
+                if (delta < 0 && s_first < s_ed.count - SONG_VISIBLE_CARDS) s_first++;
+                if (delta > 0 && s_first > 0u) s_first--;
+                s_press_x = (int16_t)x;
+                invalidate();
+            }
+        }
+        if (song_repeatable(s_press_ctl) && lv_tick_elaps(s_repeat_at) < 0x80000000u) {
+            song_press_apply(s_press_ctl, s_press_row);
+            s_repeat_at = lv_tick_get() + SONG_REPEAT_NEXT_MS;
+        }
+    } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST || code == LV_EVENT_INDEV_RESET) {
+        s_press_ctl = 0xFFu;
+    }
+    invalidate();
+}
+
+static void draw_status(lv_layer_t *layer, const song_key_t *k)
+{
+    char b[192];
+    char ready[5];
+    for (uint8_t i = 0; i < 4; i++) ready[i] = (k->song.ready & (1u << i)) ? scene_letter(i) : '-';
+    ready[4] = '\0';
+    const uint8_t rec = k->song.srec <= 2u ? k->song.srec : 0u;
+    if (k->stale) {
+        snprintf(b, sizeof(b), "SONG N/A  LINK/STALE\n%s", k->status);
+    } else {
+        char last[8] = "N/A";
+        if (!k->companion) {
+            if (k->song.srec_done == 0xFFu) snprintf(last, sizeof(last), "NO SONG");
+            else if (k->song.srec_done != 0u) snprintf(last, sizeof(last), "%u", (unsigned)k->song.srec_done);
+            else snprintf(last, sizeof(last), "none");
+        }
+        snprintf(b, sizeof(b), "%s  %s  ENTRY %u  BAR %u  LIVE %c  READY %s\nREC %s  CHAIN %u/%u  LAST %s  | %s",
+                 k->song.enabled ? "SONG" : "LOOP", k->song.running ? "PLAY" : "STOP",
+                 (unsigned)k->song.index + 1u, (unsigned)k->song.bar, scene_letter(k->song.live), ready,
+                 k_rec_text[rec], (unsigned)k->song.chain_count, (unsigned)k->song.chain_index, last, k->status);
+    }
+    const uint32_t color = k->status_color == 2u ? UI_ERROR : k->status_color == 3u ? UI_ACCENT : UI_TEXT;
+    song_text(layer, &lv_font_montserrat_16, 16, SONG_STATUS_Y, 1248, 48, color, LV_TEXT_ALIGN_LEFT, b);
+}
+
+static void draw_sections(lv_layer_t *layer, const song_key_t *k)
+{
+    for (uint8_t i = 0; i < 4; i++) {
+        const int x = SONG_CARD_X0 + i * SONG_CARD_PITCH;
+        const bool used = (k->song.ready & (1u << i)) != 0u;
+        char b[32];
+        snprintf(b, sizeof(b), "%c  %s%s%s", scene_letter(i), used ? "STORED" : "EMPTY",
+                 k->song.live == i ? "  LIVE" : "", k->sec == i ? "  >" : "");
+        song_rect(layer, x, SONG_CARD_Y, SONG_CARD_W, SONG_CARD_H,
+                  k->sec == i ? UI_PANEL_SEL : UI_PANEL, 9);
+        if (k->sec == i) seq_draw_outline(layer, x + s_dx, SONG_CARD_Y + s_dy, SONG_CARD_W, SONG_CARD_H, 9, UI_ACCENT);
+        song_text(layer, &lv_font_montserrat_20, x + 8, SONG_CARD_Y, SONG_CARD_W - 16, SONG_CARD_H,
+                  used ? UI_TEXT : UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, b);
+        song_chip(layer, SONG_SEC_X0 + i * SONG_ACT_PITCH, SONG_ACT_Y, SONG_ACT_W, SONG_ACT_H,
+                  k_sec_text[i], false, true);
+        const bool hidden = i == 2u && k->collect == 0u;
+        if (!hidden) song_chip(layer, SONG_MODE_X0 + i * SONG_ACT_PITCH, SONG_ACT_Y, SONG_ACT_W, SONG_ACT_H,
+                               i == 1u && k->collect ? "COMMIT" : k_top_text[i],
+                               (i == 0u && k->song.enabled) || (i == 1u && k->collect) ||
+                                   (i == 3u && k->song.srec != 0u), true);
+    }
+}
+
+static void draw_editor(lv_layer_t *layer, const song_key_t *k)
+{
+    song_rect(layer, 0, SONG_EDITOR_Y - 4, SONG_W, SONG_EDITOR_H + 8, UI_BG, 0);
+    if (!k->valid) {
+        song_text(layer, &lv_font_montserrat_20, 16, SONG_EDITOR_Y, 1248, SONG_ENTRY_H,
+                  UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, "ARRANGEMENT N/A - READ");
+        return;
+    }
+    char b[40];
+    for (uint8_t i = 0; i < SONG_VISIBLE_CARDS; i++) {
+        const uint8_t row = k->first + i;
+        if (row >= k->ed.count) break;
+        const song_editor_row_t *r = &k->ed.row[row];
+        const int x = SONG_ENTRY_X0 + i * SONG_ENTRY_PITCH;
+        const bool sel = row == k->entry;
+        song_rect(layer, x, SONG_EDITOR_Y, SONG_ENTRY_W, SONG_ENTRY_H, sel ? UI_PANEL_SEL : UI_PANEL, 9);
+        if (sel) seq_draw_outline(layer, x + s_dx, SONG_EDITOR_Y + s_dy, SONG_ENTRY_W, SONG_ENTRY_H, 9, UI_ACCENT);
+        snprintf(b, sizeof(b), "%02u", (unsigned)row + 1u);
+        song_text(layer, &lv_font_montserrat_16, x + 4, SONG_EDITOR_Y + 8, 32, 38, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, b);
+        song_chip(layer, x + SONG_ENTRY_LEFT_X, SONG_EDITOR_Y + SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W,
+                  SONG_ENTRY_BTN_H, "<", false, row > 0u);
+        song_chip(layer, x + SONG_ENTRY_RIGHT_X, SONG_EDITOR_Y + SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W,
+                  SONG_ENTRY_BTN_H, ">", false, row + 1u < k->ed.count);
+        song_chip(layer, x + SONG_ENTRY_DELETE_X, SONG_EDITOR_Y + SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W,
+                  SONG_ENTRY_BTN_H, "X", false, k->ed.count > 1u);
+        for (uint8_t sec = 0; sec < 4; sec++) {
+            char name[2] = {(char)('A' + sec), '\0'};
+            song_chip(layer, x + SONG_ENTRY_SEC_X + (sec & 1u) * SONG_ENTRY_SEC_PITCH_X,
+                      SONG_EDITOR_Y + SONG_ENTRY_SEC_Y + (sec >> 1u) * SONG_ENTRY_SEC_PITCH_Y,
+                      SONG_ENTRY_SEC_W, SONG_ENTRY_SEC_H, name, r->scene == sec, true);
+        }
+        song_chip(layer, x + SONG_ENTRY_STEP_MINUS_X, SONG_EDITOR_Y + SONG_ENTRY_BARS_Y,
+                  SONG_ENTRY_STEP_W, SONG_ENTRY_STEP_H, "-", false, r->bars > 1u);
+        snprintf(b, sizeof(b), "BARS\n%u", (unsigned)r->bars);
+        song_text(layer, &lv_font_montserrat_16, x + SONG_ENTRY_STEP_LABEL_X,
+                  SONG_EDITOR_Y + SONG_ENTRY_BARS_Y + SONG_ENTRY_STEP_LABEL_DY, SONG_ENTRY_STEP_LABEL_W, 64,
+                  UI_ACCENT, LV_TEXT_ALIGN_CENTER, b);
+        song_chip(layer, x + SONG_ENTRY_STEP_PLUS_X, SONG_EDITOR_Y + SONG_ENTRY_BARS_Y,
+                  SONG_ENTRY_STEP_W, SONG_ENTRY_STEP_H, "+", false, r->bars < SLOOP_SONG_BARS_MAX);
+        song_chip(layer, x + SONG_ENTRY_STEP_MINUS_X, SONG_EDITOR_Y + SONG_ENTRY_TIMES_Y,
+                  SONG_ENTRY_STEP_W, SONG_ENTRY_STEP_H, "-", false, r->times > 1u);
+        snprintf(b, sizeof(b), "TIMES\n%u", (unsigned)r->times);
+        song_text(layer, &lv_font_montserrat_16, x + SONG_ENTRY_STEP_LABEL_X,
+                  SONG_EDITOR_Y + SONG_ENTRY_TIMES_Y + SONG_ENTRY_STEP_LABEL_DY, SONG_ENTRY_STEP_LABEL_W, 64,
+                  UI_ACCENT, LV_TEXT_ALIGN_CENTER, b);
+        song_chip(layer, x + SONG_ENTRY_STEP_PLUS_X, SONG_EDITOR_Y + SONG_ENTRY_TIMES_Y,
+                  SONG_ENTRY_STEP_W, SONG_ENTRY_STEP_H, "+", false,
+                  r->times < song_editor_max_times(&k->ed, row));
+    }
+    if (k->ed.count > SONG_VISIBLE_CARDS) {
+        song_rect(layer, 16, SONG_EDITOR_Y + SONG_ENTRY_H + 5, 1248, 4, UI_PANEL_HI, 2);
+        const int w = 1248 * SONG_VISIBLE_CARDS / k->ed.count;
+        const int x = 16 + (1248 - w) * k->first / (k->ed.count - SONG_VISIBLE_CARDS);
+        song_rect(layer, x, SONG_EDITOR_Y + SONG_ENTRY_H + 5, w, 4, UI_ACCENT, 2);
+    }
+}
+
+static void draw_bottom(lv_layer_t *layer, const song_key_t *k)
+{
+    char b[80];
+    song_rect(layer, 0, SONG_BOTTOM_Y, SONG_W, SONG_BOTTOM_H, UI_PANEL, 0);
+    if (k->valid) snprintf(b, sizeof(b), "%u of 16 steps  |  %u bars", (unsigned)song_editor_steps(&k->ed),
+                           (unsigned)song_editor_bars(&k->ed));
+    else snprintf(b, sizeof(b), "N/A of 16 steps  |  N/A bars");
+    song_text(layer, &lv_font_montserrat_20, 16, SONG_BOTTOM_Y + 6, 500, 34, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
+    if (k->sending) song_text(layer, &lv_font_montserrat_16, 560, SONG_BOTTOM_Y + 6, 680, 34,
+                              UI_ACCENT, LV_TEXT_ALIGN_RIGHT, "BK WRITE IN PROGRESS");
+    song_chip(layer, SONG_LOOP_X, SONG_CTL_Y, SONG_LOOP_W, SONG_CTL_H, k->ed.loop ? "LOOP ON" : "LOOP OFF",
+              k->valid && k->ed.loop, k->valid);
+    song_chip(layer, SONG_ADD_X, SONG_CTL_Y, SONG_CTL_W, SONG_CTL_H, "ADD", false,
+              k->valid && song_editor_steps(&k->ed) < SLOOP_SONG_ENTRIES);
+    song_chip(layer, SONG_READ_X, SONG_CTL_Y, SONG_CTL_W, SONG_CTL_H, "READ", false, !k->sending);
+    song_chip(layer, SONG_SEND_X, SONG_CTL_Y, SONG_SEND_W, SONG_CTL_H, k->dirty ? "SEND *" : "SEND",
+              k->dirty, k->valid && !k->sending);
+}
+
+static void song_draw(lv_layer_t *layer, const song_key_t *k)
+{
+    draw_status(layer, k);
+    draw_sections(layer, k);
+    draw_editor(layer, k);
+    draw_bottom(layer, k);
 }
 
 lv_obj_t *page_song_build(lv_obj_t *parent)
 {
-    styles_init();
-    /* 重建复位：缓存、链采集态、局部选中 */
-    memset(s_card_shown, 0xFF, sizeof(s_card_shown));
-    s_card_sel_shown = 0xFF;
-    memset(s_entry_cache, 0, sizeof(s_entry_cache));
-    s_entry_sel_shown = 0xFF;
-    s_collect_shown = -1;
-    s_mode_shown = 0xFF;
-    s_rec_shown = 0xFF;
-    s_loop_shown = 0xFF;
-    s_status_cache[0] = '\0';
-    s_status_color_shown = 0xFFFFFFFFu;
-    s_sec = 0;
-    s_entry = 0;
+    const bool companion = sloop_ui_companion();
+    if (!s_ed_valid || s_buffer_companion != companion) {
+        memset(&s_ed, 0, sizeof s_ed);
+        s_ed_valid = false;
+        s_dirty = false;
+        s_sending = false;
+        s_source_valid = false;
+        s_buffer_companion = companion;
+    }
+    s_sec = s_entry = s_first = 0;
     s_collect = false;
     s_chain_n = 0;
+    s_press_ctl = 0xFFu;
+    s_key_valid = false;
     status_store("", 0);
-
-    /* 页名由下行子签承担（SONG 组单页时子行留空、上行组签选中）——页内只留两行状态 */
-    s_status = lv_label_create(parent);
-    UI_BUILD_CHECK(s_status);
-    lv_label_set_text(s_status, "");
-    lv_obj_set_pos(s_status, SONG_STATUS_X, SONG_STATUS_Y);
-    lv_obj_set_size(s_status, SONG_STATUS_W, SONG_STATUS_H);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
-
-    for (uint8_t k = 0; k < SONG_SECTIONS; k++) {
-        lv_obj_t *card = lv_label_create(parent);
-        UI_BUILD_CHECK(card);
-        lv_obj_set_clickable(card, true);
-        lv_obj_set_pos(card, SONG_CARD_X0 + (int32_t)k * SONG_CARD_PITCH, SONG_CARD_Y);
-        lv_obj_set_size(card, SONG_CARD_W, SONG_CARD_H);
-        lv_obj_add_style(card, &s_st_card, 0);
-        lv_label_set_text(card, "A\nEMPTY");
-        lv_obj_add_event_cb(card, card_clicked_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)k);
-        s_card[k] = card;
-    }
-
-    for (uint8_t i = 0; i < SONG_SEC_COUNT; i++) {
-        s_sec_chip[i] = make_chip(parent, SONG_SEC_X0 + (int32_t)i * SONG_SEC_PITCH, SONG_SEC_Y,
-                                  SONG_CHIP_W, SONG_CHIP_H, k_sec_text[i], chip_clicked_cb,
-                                  (void *)(uintptr_t)k_sec_act[i]);
-        UI_BUILD_CHECK(s_sec_chip[i]);
-    }
-    for (uint8_t i = 0; i < SONG_TOP_COUNT; i++) {
-        s_top_chip[i] = make_chip(parent, SONG_MODE_X0 + (int32_t)i * SONG_SEC_PITCH, SONG_SEC_Y,
-                                  SONG_CHIP_W, SONG_CHIP_H, k_top_text[i], chip_clicked_cb,
-                                  (void *)(uintptr_t)k_top_act[i]);
-        UI_BUILD_CHECK(s_top_chip[i]);
-    }
-    lv_obj_set_hidden(s_top_chip[SONG_TOP_CANCEL], true); /* 只在链采集中显示 */
-
-    for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
-        lv_obj_t *chip = make_chip(parent, SONG_ENTRY_X0 + (int32_t)(i % 8u) * SONG_ENTRY_PITCH_X,
-                                   SONG_ENTRY_Y0 + (int32_t)(i / 8u) * SONG_ENTRY_PITCH_Y,
-                                   SONG_ENTRY_W, SONG_ENTRY_H, "01 --", entry_clicked_cb,
-                                   (void *)(uintptr_t)i);
-        UI_BUILD_CHECK(chip);
-        s_entry_chip[i] = chip;
-    }
-    for (uint8_t i = 0; i < SONG_CFG_COUNT; i++) {
-        s_cfg[i] = make_chip(parent, SONG_CFG_X0 + (int32_t)i * SONG_CFG_PITCH, SONG_CFG_Y,
-                             SONG_CFG_W, SONG_CFG_H, k_cfg_text[i], chip_clicked_cb,
-                             (void *)(uintptr_t)k_cfg_act[i]);
-        UI_BUILD_CHECK(s_cfg[i]);
-    }
+    s_obj = lv_obj_create(parent);
+    UI_BUILD_CHECK(s_obj);
+    lv_obj_remove_style_all(s_obj);
+    lv_obj_set_scrollable(s_obj, false);
+    lv_obj_set_clickable(s_obj, true);
+    lv_obj_set_pos(s_obj, 0, 0);
+    lv_obj_set_size(s_obj, SONG_W, SONG_H);
+    lv_obj_add_event_cb(s_obj, song_event_cb, LV_EVENT_DRAW_MAIN, NULL);
+    lv_obj_add_event_cb(s_obj, song_event_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(s_obj, song_event_cb, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(s_obj, song_event_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(s_obj, song_event_cb, LV_EVENT_PRESS_LOST, NULL);
+    lv_obj_add_event_cb(s_obj, song_event_cb, LV_EVENT_INDEV_RESET, NULL);
     return parent;
 }
 
-/* ---------------------------------------------------------------- 刷新 --- */
+void page_song_forget(void)
+{
+    s_obj = NULL;
+    s_key_valid = false;
+    s_press_ctl = 0xFFu;
+}
 
 void page_song_update(const app_state_t *st)
 {
-    const bool ready = storage_ok();
-    const sloop_song_snapshot_t *s = &st->song;
-    uint8_t count = ready ? count_of(st) : 0u; /* 未就绪：16 槽全部显示 `--` */
-    char b[192];
-
-    /* A–D 卡：USED（ready 位）/ LIVE / 选中描边。样式只在选中态变化时 add/remove。 */
-    for (uint8_t k = 0; k < SONG_SECTIONS; k++) {
-        uint8_t key = (uint8_t)((ready && (s->ready & (1u << k)) ? 1u : 0u) |
-                                (s->live == k ? 2u : 0u) | (s_sec == k ? 4u : 0u));
-        if (key == s_card_shown[k]) continue;
-        s_card_shown[k] = key;
-        const bool used = (key & 1u) != 0u;
-        const bool live = (key & 2u) != 0u;
-        if (used && live) snprintf(b, sizeof(b), "%c\nUSED\nLIVE", scene_letter(k));
-        else if (used) snprintf(b, sizeof(b), "%c\nUSED", scene_letter(k));
-        else if (live) snprintf(b, sizeof(b), "%c\n--\nLIVE", scene_letter(k));
-        else snprintf(b, sizeof(b), "%c\nEMPTY", scene_letter(k));
-        lv_label_set_text(s_card[k], b);
-        lv_obj_set_style_text_color(s_card[k],
-                                    lv_color_hex(used ? UI_TEXT : UI_TEXT_DIM), 0);
+    if (s_obj == NULL) return;
+    /* 模式切换是全局的（键盘 / Device 页 / console `SYNC MODE`），页面不会重建：缓冲必须跟
+     * 执行端一起作废，否则旧执行端的 dirty 编排会被 SEND 到另一侧。 */
+    if (s_buffer_companion != sloop_ui_companion()) {
+        memset(&s_ed, 0, sizeof s_ed);
+        s_ed_valid = false;
+        s_dirty = false;
+        s_sending = false;
+        s_source_valid = false;
+        s_buffer_companion = sloop_ui_companion();
+        s_collect = false;
+        s_chain_n = 0;
+        s_entry = 0;
+        s_first = 0;
+        status_store("MODE CHANGED - BUFFER RESET", 2);
+        s_key_valid = false;
     }
-    if (s_card_sel_shown != s_sec) {
-        for (uint8_t k = 0; k < SONG_SECTIONS; k++) {
-            if (k == s_sec) lv_obj_add_style(s_card[k], &s_st_card_sel, 0);
-            else lv_obj_remove_style(s_card[k], &s_st_card_sel, 0);
+    if (s_sending && !sloop_ui_song_busy()) song_send_done();
+    sloop_song_config_t cfg;
+    const bool config_valid = sloop_ui_song_config(&cfg);
+    if (!s_ed_valid && config_valid) {
+        if (song_editor_load(&s_ed, &cfg)) {
+            s_source = cfg;
+            s_source_valid = true;
+            s_ed_valid = true;
         }
-        s_card_sel_shown = s_sec;
-    }
-
-    /* 16 项歌曲顺序：`NN A B`（count 之外 `NN --`）。文字只在变化时重设。 */
-    for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
-        char eb[10];
-        if (i < count) {
-            snprintf(eb, sizeof(eb), "%02u %c %u", (unsigned)i + 1u,
-                     scene_letter(s->config.entry[i].scene), (unsigned)s->config.entry[i].bars);
-        } else {
-            snprintf(eb, sizeof(eb), "%02u --", (unsigned)i + 1u);
-        }
-        if (strcmp(eb, s_entry_cache[i]) != 0) {
-            snprintf(s_entry_cache[i], sizeof(s_entry_cache[i]), "%s", eb);
-            lv_label_set_text(s_entry_chip[i], s_entry_cache[i]);
-            lv_obj_set_style_text_color(s_entry_chip[i],
-                                        lv_color_hex(i < count ? UI_TEXT : UI_TEXT_DIM), 0);
+    } else if (s_ed_valid && !s_dirty && !s_sending && config_valid &&
+               (!s_source_valid || memcmp(&cfg, &s_source, sizeof cfg) != 0)) {
+        if (song_editor_load(&s_ed, &cfg)) {
+            s_source = cfg;
+            s_source_valid = true;
+            if (s_entry >= s_ed.count) s_entry = s_ed.count - 1u;
+            scroll_to_entry();
         }
     }
-    if (s_entry_sel_shown != s_entry) {
-        for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
-            if (i == s_entry) lv_obj_add_style(s_entry_chip[i], &s_st_chip_sel, 0);
-            else lv_obj_remove_style(s_entry_chip[i], &s_st_chip_sel, 0);
-        }
-        s_entry_sel_shown = s_entry;
-    }
-
-    /* 动作/状态 chip 的视觉态：SONG 模式、链采集、REC、LOOP */
-    uint8_t mode = s->enabled ? 1u : 0u;
-    if (mode != s_mode_shown) {
-        s_mode_shown = mode;
-        if (mode) lv_obj_add_style(s_top_chip[SONG_TOP_MODE], &s_st_chip_accent, 0);
-        else lv_obj_remove_style(s_top_chip[SONG_TOP_MODE], &s_st_chip_accent, 0);
-    }
-    uint8_t rec = ready ? (s->srec > 2u ? 0u : s->srec) : 0u;
-    if (rec != s_rec_shown) {
-        s_rec_shown = rec;
-        if (rec) lv_obj_add_style(s_top_chip[SONG_TOP_REC], &s_st_chip_accent, 0);
-        else lv_obj_remove_style(s_top_chip[SONG_TOP_REC], &s_st_chip_accent, 0);
-    }
-    uint8_t loop = ready ? (s->config.loop ? 1u : 0u) : 0u;
-    if (loop != s_loop_shown) {
-        s_loop_shown = loop;
-        lv_label_set_text(s_cfg[SONG_CFG_LOOP], loop ? "LOOP ON" : "LOOP OFF");
-        if (loop) lv_obj_add_style(s_cfg[SONG_CFG_LOOP], &s_st_chip_accent, 0);
-        else lv_obj_remove_style(s_cfg[SONG_CFG_LOOP], &s_st_chip_accent, 0);
-    }
-    int8_t collect = s_collect ? 1 : 0;
-    if (collect != s_collect_shown) {
-        s_collect_shown = collect;
-        lv_label_set_text(s_top_chip[SONG_TOP_CHAIN], collect ? "COMMIT" : "CHAIN");
-        if (collect) {
-            lv_obj_set_hidden(s_top_chip[SONG_TOP_CANCEL], false);
-            lv_obj_add_style(s_top_chip[SONG_TOP_CHAIN], &s_st_chip_accent, 0);
-        } else {
-            lv_obj_set_hidden(s_top_chip[SONG_TOP_CANCEL], true);
-            lv_obj_remove_style(s_top_chip[SONG_TOP_CHAIN], &s_st_chip_accent, 0);
-        }
-    }
-
-    /* 两行状态行：运行态 + 本页最后一次动作结果（同一缓冲） */
-    char action[64];
-    uint8_t color;
+    song_key_t key;
+    memset(&key, 0, sizeof key);
+    key.song = st->song;
+    key.ed = s_ed;
+    key.sec = s_sec;
+    key.entry = s_entry;
+    key.first = s_first;
+    key.collect = s_collect;
+    key.valid = s_ed_valid;
+    key.dirty = s_dirty;
+    key.sending = s_sending;
+    key.stale = sloop_ui_view_stale();
+    key.companion = sloop_ui_companion();
     portENTER_CRITICAL(&s_ui_mux);
-    snprintf(action, sizeof(action), "%s", s_status_text);
-    color = s_status_color;
+    snprintf(key.status, sizeof(key.status), "%s", s_status_text);
+    key.status_color = s_status_color;
     portEXIT_CRITICAL(&s_ui_mux);
-
-    if (!ready) {
-        /* 未就绪：第一行已明确写 NO STORAGE；动作回显若也是它，不再重复一次 */
-        if (action[0] == '\0' || strcmp(action, "NO STORAGE") == 0) {
-            snprintf(b, sizeof(b), "SONG  NO STORAGE");
-        } else {
-            snprintf(b, sizeof(b), "SONG  NO STORAGE\n| %s", action);
-        }
-    } else {
-        char ready_mask[5];
-        for (uint8_t k = 0; k < SONG_SECTIONS; k++)
-            ready_mask[k] = (s->ready & (1u << k)) ? scene_letter(k) : '-';
-        ready_mask[4] = '\0';
-        char last[16] = "none";
-        if (s->srec_done == 0xFFu) snprintf(last, sizeof(last), "NO SONG");
-        else if (s->srec_done != 0u) snprintf(last, sizeof(last), "%u", (unsigned)s->srec_done);
-        static const char *const k_rec[] = {"OFF", "ARMED", "RECORDING"};
-        snprintf(b, sizeof(b),
-                 "SONG %s  %s  BAR %u  LIVE %c  READY %s\n"
-                 "REC %s  CHAIN %u/%u  LAST %s  | %s",
-                 s->enabled ? "SONG" : "LOOP", s->running ? "PLAY" : "STOP",
-                 (unsigned)s->bar, scene_letter(s->live), ready_mask,
-                 k_rec[s->srec <= 2u ? s->srec : 0u], (unsigned)s->chain_count,
-                 (unsigned)s->chain_index, last, action);
-    }
-    if (strcmp(b, s_status_cache) != 0) {
-        snprintf(s_status_cache, sizeof(s_status_cache), "%s", b);
-        lv_label_set_text(s_status, s_status_cache);
-    }
-    uint32_t color_key = action[0] != '\0' ? color : 0u;
-    if (color_key != s_status_color_shown) {
-        s_status_color_shown = color_key;
-        uint32_t rgb = color_key == 2u ? UI_ERROR : color_key == 3u ? UI_ACCENT
-                       : color_key == 1u                       ? UI_TEXT
-                                                               : UI_TEXT_DIM;
-        lv_obj_set_style_text_color(s_status, lv_color_hex(rgb), 0);
+    if (!s_key_valid || memcmp(&key, &s_key, sizeof key) != 0) {
+        s_key = key;
+        s_key_valid = true;
+        invalidate();
     }
 }
-
-/* ------------------------------------------------------------- TAP 命中 --- */
-
-bool page_song_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
-{
-    for (uint8_t i = 0; i < SONG_SEC_COUNT; i++) {
-        const int32_t bx = SONG_SEC_X0 + (int32_t)i * SONG_SEC_PITCH;
-        if (x < bx || x >= bx + SONG_CHIP_W || y < SONG_SEC_Y || y >= SONG_SEC_Y + SONG_CHIP_H) {
-            continue;
-        }
-        song_result_t r = song_action(k_sec_act[i]);
-        if (out != NULL) {
-            out->kind = SLOOP_TAP_SONG_ACTION;
-            out->a = APP_PAGE_SONG;
-            out->b = k_sec_act[i];
-            out->v = r.value;
-            out->d = (int8_t)s_sec;
-            out->err = r.err;
-        }
-        return true;
-    }
-    for (uint8_t i = 0; i < SONG_TOP_COUNT; i++) {
-        const int32_t bx = SONG_MODE_X0 + (int32_t)i * SONG_SEC_PITCH;
-        if (x < bx || x >= bx + SONG_CHIP_W || y < SONG_SEC_Y || y >= SONG_SEC_Y + SONG_CHIP_H) {
-            continue;
-        }
-        if (i == SONG_TOP_CANCEL && !s_collect) return false; /* 隐藏控件不可命中 */
-        song_result_t r = song_action(k_top_act[i]);
-        if (out != NULL) {
-            out->kind = SLOOP_TAP_SONG_ACTION;
-            out->a = APP_PAGE_SONG;
-            out->b = k_top_act[i];
-            out->v = r.value;
-            out->d = (int8_t)s_sec;
-            out->err = r.err;
-        }
-        return true;
-    }
-    for (uint8_t i = 0; i < SONG_CFG_COUNT; i++) {
-        const int32_t bx = SONG_CFG_X0 + (int32_t)i * SONG_CFG_PITCH;
-        if (x < bx || x >= bx + SONG_CFG_W || y < SONG_CFG_Y || y >= SONG_CFG_Y + SONG_CFG_H) {
-            continue;
-        }
-        song_result_t r = song_action(k_cfg_act[i]);
-        if (out != NULL) {
-            out->kind = SLOOP_TAP_SONG_ACTION;
-            out->a = APP_PAGE_SONG;
-            out->b = k_cfg_act[i];
-            out->v = r.value;
-            out->d = (int8_t)s_sec;
-            out->err = r.err;
-        }
-        return true;
-    }
-    for (uint8_t k = 0; k < SONG_SECTIONS; k++) {
-        const int32_t cx = SONG_CARD_X0 + (int32_t)k * SONG_CARD_PITCH;
-        if (x < cx || x >= cx + SONG_CARD_W || y < SONG_CARD_Y || y >= SONG_CARD_Y + SONG_CARD_H) {
-            continue;
-        }
-        song_select_section(k);
-        if (out != NULL) {
-            out->kind = SLOOP_TAP_SONG_SECTION;
-            out->a = APP_PAGE_SONG;
-            out->b = k;
-        }
-        return true;
-    }
-    for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
-        const int32_t cx = SONG_ENTRY_X0 + (int32_t)(i % 8u) * SONG_ENTRY_PITCH_X;
-        const int32_t cy = SONG_ENTRY_Y0 + (int32_t)(i / 8u) * SONG_ENTRY_PITCH_Y;
-        if (x < cx || x >= cx + SONG_ENTRY_W || y < cy || y >= cy + SONG_ENTRY_H) continue;
-        song_select_entry(i);
-        if (out != NULL) {
-            out->kind = SLOOP_TAP_SONG_ENTRY;
-            out->a = APP_PAGE_SONG;
-            out->b = i;
-        }
-        return true;
-    }
-    return false;
-}
-
-/* ------------------------------------------------------- InputManager 路由 --- */
 
 bool sloop_ui_song_page_active(void)
 {
@@ -895,25 +966,24 @@ bool sloop_ui_song_page_active(void)
 
 void sloop_ui_song_entry_move(int8_t delta)
 {
-    app_state_t st;
-    state_get_copy(&st);
-    uint8_t count = count_of(&st);
-    int32_t v = (int32_t)s_entry + delta;
-    while (v < 0) v += count;
-    while (v >= (int32_t)count) v -= (int32_t)count;
-    s_entry = (uint8_t)v; /* 输入任务上下文：不碰控件，描边由下一拍 update 落地 */
+    if (!s_ed_valid || s_ed.count == 0u) return;
+    int v = (int)s_entry + delta;
+    while (v < 0) v += s_ed.count;
+    while (v >= s_ed.count) v -= s_ed.count;
+    s_entry = (uint8_t)v;
+    scroll_to_entry();
 }
 
 void sloop_ui_song_section_move(int8_t delta)
 {
-    int32_t v = (int32_t)s_sec + delta;
+    int v = (int)s_sec + delta;
     while (v < 0) v += SONG_SECTIONS;
-    while (v >= SONG_SECTIONS) v -= SONG_SECTIONS;
+    while (v >= (int)SONG_SECTIONS) v -= SONG_SECTIONS;
     s_sec = (uint8_t)v;
 }
 
 void sloop_ui_song_load(void)
 {
-    song_result_t r = song_action(SLOOP_SONG_LOAD); /* 输入任务上下文：只写状态层/状态文本 */
-    (void)r;
+    int16_t value;
+    (void)song_action(SLOOP_SONG_LOAD, &value);
 }

@@ -8,6 +8,7 @@
  * 语义（spec docs/superpowers/specs/2026-12-03-phase5c-sync-dual-mode-design.md §3.2）：
  *  - FIFO 保序。工作壳 peek() 取队头 → 发送 → ack()/nack()。ack 弹出队头；nack（超时/回复不符）
  *    计一次超时：若该项未到重试上限且不带 NO_RETRY，留在队头等下一次 peek 重发；否则丢弃并继续。
+ *    BK PUT begin/data 镜像 Sloop Go，只重试一次；其余请求用 cfg.retry_limit。
  *  - 瞬时 SET 合并：入队的 SET 与**队尾待发项**同为 SET 且 scope+id 相同 ⇒ 只覆盖值（flags 取或），
  *    不占新槽。队尾已经发过（在飞或超时待重发）时不算待发项——新值必须排在其后。非 SET 或不同 key
  *    都不合并，所以队列里任意两项之间不存在「被合并掉的保序项」。
@@ -106,7 +107,7 @@ typedef struct { uint32_t len, crc; } sync_bk_begin_t; /* SYNC_BK_PUT_BEGIN 的 
  *                                                                        [1] 写：has_value（0 = 删锁）
  *   LIVE_OP    op              参数个数 0..3   —                                        [0..n-1] 参数           —
  *              （长参数表：id = 0、value = 参数个数 1..15、载荷 = 全部参数——LIVE op 9 的 chain，5D-1b Task 5）
- *   BK         阶段 SYNC_BK_*  对象号          GET：字节数 1..256                        [0..2] 偏移（7 位大端）  PUT_BEGIN：sync_bk_begin_t
+ *   BK         阶段 SYNC_BK_*  对象号          GET：字节数 1..256                        [0..2] 偏移（7 位、LSB 先）  PUT_BEGIN：sync_bk_begin_t
  *                                            PUT_DATA：数据字节数 1..256                                      PUT_DATA：数据
  *                                            PUT_END：SYNC_BK_COMMIT / SYNC_BK_ABORT
  *   NOTE       通道 1..16      音高 0..127     力度 0..127                              [0] 1 note-on / 0 note-off  —
@@ -191,6 +192,8 @@ size_t fm1_ctrl_flush(void);
 /* 当前环内条数（含在飞的那条）；未 init 为 0。 */
 size_t fm1_ctrl_queue_len(void);
 void fm1_ctrl_stats(fm1_ctrl_stats_t *out);
+/* 工作壳的单请求预算（毫秒）。BK 镜像 Sloop Go：LIST/commit 5 s，GET/begin/data/abort 1.5 s。 */
+uint32_t fm1_ctrl_request_timeout_ms(const sync_req_t *req);
 
 /* ---- 载荷块池（fm1_ctrl_payload.c）与整组入队 ------------------------------------------------------------------------------ */
 typedef struct {

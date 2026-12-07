@@ -18,6 +18,7 @@
 #pragma GCC diagnostic pop
 #include "editor_proto.h"
 #include "fm1_draft.h"
+#include "fm1_song.h"
 #include "fm1_state.h"
 
 _Static_assert(FM1_STATE_P_COUNT == P_COUNT, "P_COUNT must mirror upstream core.h");
@@ -1192,8 +1193,341 @@ static void test_self_reload_extra_window(void)
     ASSERT(!fm1_state_self_reload_take_ext(&armed, 1000, &extra, 1002));
 }
 
+static sloop_song_config_t song_fixture(void)
+{
+    sloop_song_config_t cfg = {.count = 3, .loop = 1};
+    for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
+        cfg.entry[i].scene = (uint8_t)(i % 4u);
+        cfg.entry[i].bars = (uint8_t)(i + 1u);
+    }
+    return cfg;
+}
+
+static void song_object(uint8_t *object, size_t len, const sloop_song_config_t *cfg)
+{
+    memset(object, 0, len);
+    for (size_t i = 0; i < len; i++) object[i] = (uint8_t)(0x80u + i * 3u);
+    object[0] = 0x33; object[1] = 0x52; object[2] = 0x45; object[3] = 0x50;
+    ASSERT(fm1_song_encode(object, len, cfg));
+}
+
+static fm1_result_t song_list_result(const uint8_t *object, uint32_t len)
+{
+    fm1_result_t res = {.ok = true};
+    res.u.bk.cmd = EDP_CMD_BK_LIST;
+    res.u.bk.list.count = 1;
+    res.u.bk.list.obj[0] = (edp_bk_obj_t){.id = FM1_SONG_SETTINGS_ID, .len = len,
+                                         .crc = object != NULL ? fm1_song_crc32(object, len) : 0u};
+    return res;
+}
+
+static fm1_result_t song_get_result(const sync_req_t *req, const uint8_t *object, uint32_t len)
+{
+    fm1_result_t res = {.ok = true};
+    uint32_t off = (uint32_t)req->arg[0] | (uint32_t)req->arg[1] << 7 | (uint32_t)req->arg[2] << 14;
+    res.u.bk.cmd = EDP_CMD_BK_GET;
+    res.u.bk.get.id = FM1_SONG_SETTINGS_ID;
+    res.u.bk.get.off = off;
+    res.u.bk.get.count = (uint16_t)req->value;
+    res.u.bk.get.data_len = (size_t)req->value;
+    ASSERT(off + (uint32_t)req->value <= len);
+    memcpy(res.u.bk.get.data, object + off, (size_t)req->value);
+    return res;
+}
+
+static void song_reply(fm1_song_t *song, sync_req_t *req, fm1_result_t *res)
+{
+    ASSERT(fm1_song_result(song, req, res));
+}
+
+static void test_song_crc32(void)
+{
+    ASSERT(fm1_song_crc32((const uint8_t *)"123456789", 9) == 0xCBF43926u);
+    ASSERT(fm1_song_crc32((const uint8_t *)"", 0) == 0u);
+    ASSERT(fm1_song_crc32(NULL, 0) == 0u);
+    ASSERT(fm1_song_crc32(NULL, 1) == 0u);
+}
+
+static void test_song_codec(void)
+{
+    uint8_t object[FM1_SONG_SETTINGS_LEN], before[FM1_SONG_SETTINGS_LEN];
+    sloop_song_config_t cfg = song_fixture(), back, expected = cfg;
+    for (uint8_t i = cfg.count; i < SLOOP_SONG_ENTRIES; i++) {
+        expected.entry[i].scene = (uint8_t)(i % 4u);
+        expected.entry[i].bars = 4;
+    }
+    for (uint8_t i = 0; i < SLOOP_SONG_ENTRIES; i++) {
+        object[i] = 0; /* deterministic unused storage before the fixture fills it */
+    }
+    song_object(object, sizeof object, &cfg);
+    ASSERT(fm1_song_decode(object, sizeof object, &back) && memcmp(&expected, &back, sizeof cfg) == 0);
+    ASSERT(fm1_song_decode(object, FM1_SONG_SETTINGS_LEN_V22, &back));
+    back = cfg;
+    back.count = 0;
+    ASSERT(!fm1_song_config_valid(&back) && !fm1_song_decode(object, 83, &back));
+    back = cfg;
+    back.count = 17;
+    ASSERT(!fm1_song_config_valid(&back));
+    back = cfg;
+    back.loop = 2;
+    ASSERT(!fm1_song_config_valid(&back));
+    back = cfg;
+    back.entry[0].scene = 4;
+    ASSERT(!fm1_song_config_valid(&back));
+    back = cfg;
+    back.entry[0].bars = 0;
+    ASSERT(!fm1_song_config_valid(&back));
+    back = cfg;
+    back.entry[0].bars = 65;
+    ASSERT(!fm1_song_config_valid(&back));
+    memcpy(before, object, sizeof object);
+    back = cfg;
+    back.loop = 0;
+    back.count = 2;
+    ASSERT(fm1_song_encode(object, sizeof object, &back));
+    ASSERT(object[48] == 2 && object[49] == 0 && object[50] == 0 && object[51] == 0);
+    for (uint8_t i = 2; i < SLOOP_SONG_ENTRIES; i++) {
+        ASSERT(object[52 + 2 * i] == i % 4 && object[53 + 2 * i] == 4);
+    }
+    ASSERT(memcmp(object, before, 48) == 0 && memcmp(object + 84, before + 84, 4) == 0);
+    object[0] ^= 1;
+    ASSERT(!fm1_song_decode(object, sizeof object, &back));
+    object[0] ^= 1;
+    object[48] = 0;
+    ASSERT(!fm1_song_decode(object, sizeof object, &back));
+    ASSERT(!fm1_song_encode(object, 85, &cfg) && !fm1_song_encode(object, sizeof object, NULL));
+}
+
+static void test_song_refresh_requests(void)
+{
+    fm1_song_t song;
+    sync_req_t req;
+    fm1_result_t res;
+    uint8_t object[FM1_SONG_SETTINGS_LEN];
+    sloop_song_config_t cfg = song_fixture();
+
+    song_object(object, sizeof object, &cfg);
+    for (uint8_t i = cfg.count; i < SLOOP_SONG_ENTRIES; i++) {
+        cfg.entry[i].scene = (uint8_t)(i % 4u);
+        cfg.entry[i].bars = 4;
+    }
+    fm1_song_init(&song);
+    ASSERT(song.phase == FM1_SONG_IDLE && !song.valid && !fm1_song_request(&song, &req));
+    ASSERT(fm1_song_start_refresh(&song) && !fm1_song_start_refresh(&song));
+    ASSERT(fm1_song_busy(&song)); /* 刷新也算忙：写入口同一条件拒绝 */
+    ASSERT(!fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req) && song.awaiting);
+    ASSERT(req.kind == SYNC_REQ_BK && req.scope == SYNC_BK_LIST && req.flags == SYNC_REQ_NO_RETRY);
+    ASSERT(!fm1_song_request(&song, &req)); /* one outstanding request */
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET && req.id == 1 && req.value == 88);
+    ASSERT(req.arg[0] == 0 && req.arg[1] == 0 && req.arg[2] == 0 && req.payload == NULL);
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.valid && song.rc == 0 && memcmp(&song.config, &cfg, sizeof cfg) == 0);
+
+    /* bad object: no write and no abort, previous effective copy stays readable */
+    cfg.count = 0; /* const-cast free local check below uses a separate invalid request */
+    ASSERT(fm1_song_start_refresh(&song));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(NULL, 85);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == 2 && song.valid);
+
+    /* CRC 与 BK_LIST 不符：解码前 fail closed（不当作有效对象发布） */
+    ASSERT(fm1_song_start_refresh(&song));
+    ASSERT(fm1_song_request(&song, &req));
+    cfg.count = 3;
+    song_object(object, sizeof object, &cfg);
+    res = song_list_result(object, sizeof object);
+    res.u.bk.list.obj[0].crc ^= 1u;
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == 2);
+}
+
+static void test_song_write_sequence(void)
+{
+    fm1_song_t song;
+    sync_req_t req;
+    fm1_result_t res;
+    uint8_t object[FM1_SONG_SETTINGS_LEN], original[FM1_SONG_SETTINGS_LEN];
+    sloop_song_config_t old = song_fixture(), next = old;
+
+    next.count = 2;
+    next.loop = 0;
+    next.entry[0].scene = 3;
+    next.entry[0].bars = 64;
+    next.entry[1].scene = 2;
+    next.entry[1].bars = 1;
+    song_object(object, sizeof object, &old);
+    memcpy(original, object, sizeof object);
+    fm1_song_init(&song);
+    ASSERT(fm1_song_start_write(&song, &next));
+    ASSERT(fm1_song_busy(&song));
+    ASSERT(!fm1_song_start_write(&song, &next) && !fm1_song_start_refresh(&song));
+
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_LIST);
+    res = song_list_result(original, sizeof original);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
+    res = song_get_result(&req, original, sizeof original);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    ASSERT(req.payload == &song.begin && song.begin.len == sizeof object);
+    ASSERT(song.begin.crc == fm1_song_crc32(song.object, sizeof object));
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_DATA && req.value == 88);
+    ASSERT(req.payload == song.object && req.flags == 0);
+    ASSERT(memcmp(song.object, original, 48) == 0 && memcmp(song.object + 84, original + 84, 4) == 0);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_END);
+    ASSERT(req.value == SYNC_BK_COMMIT && req.flags == SYNC_REQ_NO_RETRY);
+    song_reply(&song, &req, &res);
+    ASSERT(song.reread && fm1_song_request(&song, &req) && req.scope == SYNC_BK_LIST);
+    res = song_list_result(song.object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
+    res = song_get_result(&req, song.object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.valid && !fm1_song_busy(&song) && song.rc == 0);
+    ASSERT(fm1_song_config_valid(&song.config) && song.config.count == 2 && song.config.entry[0].scene == 3 &&
+           song.config.entry[0].bars == 64);
+}
+
+static void test_song_abort_and_reject(void)
+{
+    fm1_song_t song;
+    sync_req_t req;
+    fm1_result_t res;
+    uint8_t object[FM1_SONG_SETTINGS_LEN];
+    const sloop_song_config_t cfg = song_fixture();
+    sloop_song_config_t bad = cfg;
+
+    bad.count = 0;
+    fm1_song_init(&song);
+    ASSERT(!fm1_song_start_write(&song, &bad) && !fm1_song_start_write(&song, NULL));
+    song_object(object, sizeof object, &cfg);
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_DATA);
+    res = (fm1_result_t){.ok = true, .byte = 4};
+    song_reply(&song, &req, &res);
+    ASSERT(song.rc == 4 && fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_END &&
+           req.value == SYNC_BK_ABORT && (req.flags & SYNC_REQ_NO_RETRY));
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == 4 && !song.valid && !fm1_song_busy(&song));
+
+    /* Transport failure also aborts after begin; rc=0xFF distinguishes it from a device BK rc. */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = (fm1_result_t){.ok = false, .err = FM1_RES_ERR_TIMEOUT};
+    song_reply(&song, &req, &res);
+    ASSERT(song.rc == FM1_SONG_RC_TRANSPORT && fm1_song_request(&song, &req) && req.value == SYNC_BK_ABORT);
+    fm1_song_request_failed(&song);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == FM1_SONG_RC_TRANSPORT);
+}
+
+static void test_song_cancel_and_link_down(void)
+{
+    fm1_song_t song;
+    sync_req_t req;
+    fm1_result_t res;
+    uint8_t object[FM1_SONG_SETTINGS_LEN];
+    const sloop_song_config_t cfg = song_fixture();
+
+    song_object(object, sizeof object, &cfg);
+    fm1_song_init(&song);
+    /* 未提交（LIST）：丢弃即回 IDLE，已入队的回执不再被认领 */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_busy(&song));
+    fm1_song_cancel(&song);
+    ASSERT(song.phase == FM1_SONG_IDLE && !fm1_song_busy(&song) && song.rc == FM1_SONG_RC_CANCELLED);
+
+    /* 已 begin：改为 ABORT，abort 回执后回 IDLE */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    fm1_song_cancel(&song);
+    ASSERT(song.phase == FM1_SONG_PUT_ABORT && song.rc == FM1_SONG_RC_CANCELLED);
+    fm1_song_cancel(&song); /* 重复取消：abort 已登记，不再清 awaiting */
+    ASSERT(song.phase == FM1_SONG_PUT_ABORT);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_END &&
+           req.value == SYNC_BK_ABORT && (req.flags & SYNC_REQ_NO_RETRY));
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.rc == FM1_SONG_RC_CANCELLED);
+
+    /* commit 已在飞：不能撤回，取消不动状态 */
+    ASSERT(fm1_song_start_write(&song, &cfg));
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_list_result(object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req));
+    res = song_get_result(&req, object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_BEGIN);
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_DATA);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_PUT_END && req.value == SYNC_BK_COMMIT);
+    fm1_song_cancel(&song);
+    ASSERT(song.phase == FM1_SONG_PUT_COMMIT && song.awaiting);
+    res = (fm1_result_t){.ok = true};
+    song_reply(&song, &req, &res);
+    ASSERT(song.reread && song.phase == FM1_SONG_LIST);
+    fm1_song_cancel(&song); /* 已提交、正在重读：同样不撤回 */
+    ASSERT(song.phase == FM1_SONG_LIST);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_LIST);
+    res = song_list_result(song.object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(fm1_song_request(&song, &req) && req.scope == SYNC_BK_GET);
+    res = song_get_result(&req, song.object, sizeof object);
+    song_reply(&song, &req, &res);
+    ASSERT(song.phase == FM1_SONG_IDLE && song.valid && song.rc == 0);
+
+    /* 断链：空闲时清上一次会话的 rc，不让它跨链路回显 */
+    song.rc = 4;
+    fm1_song_link_down(&song);
+    ASSERT(song.rc == 0);
+}
+
 int main(void)
 {
+    run("song_crc32", test_song_crc32);
+    run("song_codec", test_song_codec);
+    run("song_refresh_requests", test_song_refresh_requests);
+    run("song_write_sequence", test_song_write_sequence);
+    run("song_abort_and_reject", test_song_abort_and_reject);
+    run("song_cancel_and_link_down", test_song_cancel_and_link_down);
     run("load_sequence", test_load_sequence);
     run("dump_selected_track_only", test_dump_selected_track_only);
     run("track_dump_out_of_range", test_track_dump_out_of_range);

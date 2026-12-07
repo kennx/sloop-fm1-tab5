@@ -1,0 +1,263 @@
+
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (370246) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (370246) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (370646) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=3ms
+I (370656) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DOWN 132 449
+UI DOWN x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI UP
+UI UP ok
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=6
+SONG 1 scene=1 bars=3
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (401646) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (401656) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (402056) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=1ms
+I (402056) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=3ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DOWN 132 449
+UI DOWN x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI UP
+UI UP ok
+sloop>  I (403996) sloop_store: 歌曲已保存 len=1552 来源=1
+TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=6
+SONG 1 scene=1 bars=3
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DRAG 900 300 300 300 12
+UI DRAG x1=900 y1=300 x2=300 y2=300 steps=12 hold=0 ok
+sloop>  TAP 1070 274
+TAP 1070,274 page=11 -> SONG SELECT entry=12 value=12 status="ENTRY SELECTED"
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (430846) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=1ms
+I (430846) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (431246) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (431246) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DOWN 132 449
+UI DOWN x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI UP
+UI UP ok
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=6
+SONG 1 scene=1 bars=3
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DRAG 1240 300 40 300 24
+UI DRAG x1=1240 y1=300 x2=40 y2=300 steps=24 hold=0 ok
+sloop>  TAP 1070 274
+TAP 1070,274 page=11 -> SONG SELECT entry=8 value=8 status="ENTRY SELECTED"
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (462876) sloop_ui: 页面构建 page=LIVE(21) 池增量=460B 预算=1024B 池剩余=50024B 耗时=2ms
+I (462876) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=4ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (463276) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=50024B 耗时=2ms
+I (463276) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DOWN 132 449
+UI DOWN x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI UP
+I (465156) sloop_store: 歌曲已保存 len=1552 来源=1
+UI UP ok
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=6
+SONG 1 scene=1 bars=3
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DRAG 800 300 40 300 16
+UI DRAG x1=800 y1=300 x2=40 y2=300 steps=16 hold=0 ok
+sloop>  UI DRAG 800 300 40 300 16
+UI DRAG x1=800 y1=300 x2=40 y2=300 steps=16 hold=0 ok
+sloop>  TAP 1070 274
+TAP 1070,274 page=11 -> SONG SELECT entry=16 value=16 status="ENTRY SELECTED"
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  UI live
+I (85026) sloop_ui: 页面构建 page=LIVE(21) 池增量=520B 预算=1024B 池剩余=50024B 耗时=2ms
+I (85026) sloop_ui: 切页 page=LIVE(21) 组=SEQ 跨组耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  UI song
+I (85476) sloop_ui: 页面构建 page=SONG(11) 池增量=456B 预算=1024B 池剩余=50024B 耗时=2ms
+I (85476) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DOWN 132 449
+UI DOWN x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI MOVE 132 449
+UI MOVE x=132 y=449 ok
+sloop>  UI UP
+UI UP ok
+sloop>  TAP 1050 642
+TAP 1050,642 page=11 -> SONG SEND value=0 status="SONG SENT"
+sloop>  I (87706) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SONG
+STORE SONG count=2 loop=0 dirty=1
+SONG 0 scene=0 bars=6
+SONG 1 scene=1 bars=3
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE SONG SET 16 0 0:1 1:2 2:3 3:4 0:5 1:6 2:7 3:8 0:9 1:10 2:11 3:12 0:13 1:14 2:15 3:16
+STORE SONG SET count=16 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  UI DRAG 800 300 40 300 16
+UI DRAG x1=800 y1=300 x2=40 y2=300 steps=16 hold=0 ok
+sloop>  UI DRAG 800 300 40 300 16
+UI DRAG x1=800 y1=300 x2=40 y2=300 steps=16 hold=0 ok
+sloop>  TAP 1070 274
+TAP 1070,274 page=11 -> SONG SELECT entry=16 value=16 status="ENTRY SELECTED"
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  STORE SONG SET 2 0 0:2 1:3
+STORE SONG SET count=2 loop=0 dirty=1
+sloop>  TAP 830 642
+TAP 830,642 page=11 -> SONG READ value=0 status="READ LOCAL"
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  

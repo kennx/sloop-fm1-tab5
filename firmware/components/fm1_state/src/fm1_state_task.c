@@ -26,8 +26,8 @@
  * 下一轮重载；初载期间链路事件（s_link_seq 变了）⇒ 数据可能跨了两段链路，直接 mark_stale。
  * 快照的写入（apply_* / begin_load / end_load / push）都在 s_mux 内，请求期间不持锁（最长 400ms）；push 回调
  * 跑在 fm1_cli 任务上下文，只取锁、应用一条 push、唤醒本任务。读取（fm1_state_task_copy）全程持 s_mux
- * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。本壳对 FM-1 链路只读：不发
- * SET、不发 LIVE op≠0；快照的另一个写入者 fm1_state_task_mutate() 也只写内存。
+ * （从确认已启动到拷贝结束；写方持锁期间只做内存写入、不发请求，等待极短）。除 5D-3 编排配置的 BK 写工作流外，
+ * 本壳对 FM-1 链路只读：不发 SET、不发 LIVE op≠0；快照的另一个写入者 fm1_state_task_mutate() 也只写内存。
  *
  * 步数据（5D-0 Task 4）：第二个 PSRAM 区 s_steps（fm1_state_steps_t，接口见 fm1_state.h）放**设备选中轨**的 64 步
  * + micro / fill / 锁表，每次整轨装载读 64 × TRACK_STEP 或 DRUM_STEP 读 + 3 个 extras（实测约 115ms，PING 不被
@@ -60,7 +60,9 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "fm1_draft.h"
+#include "fm1_ctrl_task.h"
 #include "fm1_session.h"
+#include "fm1_song.h"
 #include "usb_fm1.h"
 
 static const char *TAG = "fm1_state";
@@ -78,6 +80,9 @@ static EXT_RAM_BSS_ATTR fm1_state_t s_state;
 static EXT_RAM_BSS_ATTR fm1_state_steps_t s_steps;            /* 步数据区 */
 static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_steps_stage; /* 整轨装载暂存（s_load_mux 内）*/
 static EXT_RAM_BSS_ATTR fm1_draft_t s_draft;                   /* Late 草稿仓（s_mux 内）*/
+static EXT_RAM_BSS_ATTR fm1_song_t s_song;                     /* 编排 BK 会话与生效副本（s_mux 内）*/
+static EXT_RAM_BSS_ATTR sync_req_t s_song_req;                 /* 入队期间的请求副本（仅工作壳）*/
+static bool s_song_refresh;                                    /* 待编排刷新（s_mux 内）*/
 static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
 static SemaphoreHandle_t s_load_mux; /* 初载互斥：工作壳与 SYNC LOAD 同一时刻只跑一份 */
@@ -412,6 +417,35 @@ static void steps_service(void)
     xSemaphoreGive(s_load_mux);
 }
 
+static void song_service(bool link)
+{
+    bool have = false;
+    TaskHandle_t task = NULL;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    if (link && s_song.phase == FM1_SONG_IDLE && s_song_refresh) {
+        s_song_refresh = false;
+        (void)fm1_song_start_refresh(&s_song);
+    }
+    have = fm1_song_request(&s_song, &s_song_req);
+    if (!link && have) {
+        fm1_song_request_failed(&s_song);
+        if (fm1_song_request(&s_song, &s_song_req)) fm1_song_request_failed(&s_song);
+        have = false;
+    }
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (!have) return;
+
+    /* 载荷指向 s_song，但 enqueue_group 在返回前拷进 ctrl 块池；状态锁绝不跨入 ctrl 锁。 */
+    if (!fm1_ctrl_task_enqueue(&s_song_req)) {
+        xSemaphoreTake(s_mux, portMAX_DELAY);
+        fm1_song_request_failed(&s_song);
+        xSemaphoreGive(s_mux);
+        if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    }
+}
+
 static void worker_task(void *arg)
 {
     TickType_t last_live = 0; /* 上一次 LIVE（含初载末尾那次）的时刻 */
@@ -475,6 +509,9 @@ static void worker_task(void *arg)
             valid = ret == ESP_OK;
             last_live = xTaskGetTickCount();
         }
+
+        /* 编排 BK 会话一次只推进一步；回执只唤醒，下一条请求由这里在不持 s_mux 时入队。 */
+        song_service(link && info_ok && !upgrade);
 
         /* 步数据维护（5D-0）：整轨 / 单步 / extras，到点才发请求；在 LIVE 轮询之前 */
         if (link && info_ok && valid && !upgrade) steps_service();
@@ -540,6 +577,7 @@ static void push_apply(const edp_push_t *push, uint32_t now, bool foreign)
         }
     } else if (push->cmd == EDP_CMD_RELOAD) {
         const bool self = self_reload_take(now, foreign);
+        s_song_refresh = true;
 
         if (self) {
             fm1_state_clear_reload(&s_state); /* 自源：参数不动，只重读步 */
@@ -576,9 +614,13 @@ void fm1_state_task_on_link(bool present)
     if (!present) {
         fm1_state_mark_stale(&s_state);
         fm1_draft_init(&s_draft); /* 断线：草稿只属于这一段链路，全丢并回 Now */
+        s_song.valid = false;
+        s_song_refresh = false;
+        fm1_song_link_down(&s_song); /* 上一次会话的 rc 不跨链路；未提交的写丢弃 */
     } else {
         s_fail_warned = false;
         s_retry_pending = false;
+        s_song_refresh = true;
     }
     task = s_task;
     xSemaphoreGive(s_mux);
@@ -598,6 +640,8 @@ esp_err_t fm1_state_task_start(void)
     bool already = s_task != NULL;
     s_dev_sel = SEL_UNKNOWN;
     fm1_draft_init(&s_draft);
+    fm1_song_init(&s_song);
+    s_song_refresh = true;
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
     if (xTaskCreateWithCaps(worker_task, "fm1_state", STATE_TASK_STACK, NULL, STATE_TASK_PRIO, &task,
@@ -675,6 +719,89 @@ void fm1_state_task_clear_reload(void)
     if (!lock_started()) return;
     fm1_state_clear_reload(&s_state);
     xSemaphoreGive(s_mux);
+}
+
+bool fm1_state_task_song_copy(sloop_song_config_t *out)
+{
+    bool ok;
+
+    if (out == NULL || !lock_started()) return false;
+    ok = s_song.valid;
+    if (ok) *out = s_song.config;
+    xSemaphoreGive(s_mux);
+    return ok;
+}
+
+bool fm1_state_task_song_busy(void)
+{
+    bool busy;
+
+    if (!lock_started()) return false;
+    busy = fm1_song_busy(&s_song);
+    xSemaphoreGive(s_mux);
+    return busy;
+}
+
+uint8_t fm1_state_task_song_rc(void)
+{
+    uint8_t rc;
+
+    if (!lock_started()) return 0;
+    rc = s_song.rc;
+    xSemaphoreGive(s_mux);
+    return rc;
+}
+
+bool fm1_state_task_song_request_write(const sloop_song_config_t *cfg)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!fm1_song_config_valid(cfg) || !lock_started()) return false;
+    ok = fm1_song_start_write(&s_song, cfg);
+    if (ok) s_song_refresh = false; /* 写序列末尾已经整份重读 */
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+void fm1_state_task_song_refresh(void)
+{
+    TaskHandle_t task;
+
+    if (!lock_started()) return;
+    s_song_refresh = true;
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+void fm1_state_task_song_cancel(void)
+{
+    TaskHandle_t task;
+
+    if (!lock_started()) return;
+    if (!s_song.writing) {
+        xSemaphoreGive(s_mux);
+        return;
+    }
+    fm1_song_cancel(&s_song);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+void fm1_state_task_song_result(const sync_req_t *req, const fm1_result_t *res)
+{
+    TaskHandle_t task;
+    bool consumed;
+
+    if (req == NULL || req->kind != SYNC_REQ_BK || !lock_started()) return;
+    consumed = fm1_song_result(&s_song, req, res);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (consumed && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
 }
 
 /* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */

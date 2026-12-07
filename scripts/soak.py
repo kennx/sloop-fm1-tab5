@@ -406,7 +406,7 @@ def sequence_cycle(s, n: int, section_capture: bool) -> None:
     s.cmd("TAP %d %d" % inject.song_card_xy(n % 4))
     s.expect(r"-> SONG card=[A-D] select", "TAP SONG card")
     s.cmd("TAP %d %d" % inject.song_entry_xy(0))
-    s.expect(r"-> SONG entry=0 select", "TAP SONG entry 0")
+    s.expect(r"-> SONG SELECT entry=1 value=\d+ status=", "TAP SONG entry 1")
     if section_capture and n % SEQ_ACTION_EVERY == 0:
         s.cmd("SEQ SECTION A STORE")
         s.expect(r"SEQ SECTION A STORE OK", "播放中 section 捕获（live STORE）")

@@ -135,11 +135,16 @@ void fm1_ctrl_set_result_cb(fm1_result_cb_t cb, void *user)
 void fm1_ctrl_nack(void)
 {
     const sync_req_t *head;
+    uint8_t retry_limit = s_retry_limit;
 
     if (!s_inflight) return;
     s_stats.timed_out++;
     head = slot(0);
-    if (s_retries < s_retry_limit && (head->flags & SYNC_REQ_NO_RETRY) == 0) {
+    if (head->kind == SYNC_REQ_BK &&
+        (head->scope == SYNC_BK_PUT_BEGIN || head->scope == SYNC_BK_PUT_DATA) && retry_limit > 1u) {
+        retry_limit = 1u;
+    }
+    if (s_retries < retry_limit && (head->flags & SYNC_REQ_NO_RETRY) == 0) {
         s_retries++;
         s_stats.retried++;
         s_inflight = false;
@@ -178,6 +183,16 @@ size_t fm1_ctrl_queue_len(void)
 void fm1_ctrl_stats(fm1_ctrl_stats_t *out)
 {
     *out = s_stats;
+}
+
+uint32_t fm1_ctrl_request_timeout_ms(const sync_req_t *req)
+{
+    if (req != NULL && req->kind == SYNC_REQ_BK) {
+        if (req->scope == SYNC_BK_LIST) return 5000;
+        if (req->scope == SYNC_BK_PUT_END && req->value == SYNC_BK_COMMIT) return 5000;
+        return 1500;
+    }
+    return 500;
 }
 
 bool fm1_ctrl_enqueue_group(const sync_req_t *reqs, size_t n)

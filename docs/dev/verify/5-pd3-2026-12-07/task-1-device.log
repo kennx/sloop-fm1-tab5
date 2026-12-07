@@ -1,0 +1,38 @@
+
+# [task1] > SYNC MODE local
+SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  
+# [task1] > SEQ SONG
+SEQ SONG
+SEQ SONG mode=loop running=0 index=0 bar=0 ready=0x00 live=- dirty=0 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  
+# [task1] > SYNC MODE companion
+SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  
+# [task1] > SYNC SONG
+SYNC SONG
+SYNC SONG valid=1 busy=0 rc=0 count=4 loop=0 entries=0:4,1:4,2:4,3:4,0:4,1:4,2:4,3:4,0:4,1:4,2:4,3:4,0:4,1:4,2:4,3:4
+sloop>  
+# [task1] > FM1 BKGET 1
+FM1 BKGET 1
+FM1 BKGET obj=1 off=0 count=88 rc=0 data=33524550040000000000000000000000354E415002030405060708090A0B0C0D0001000106020304050101010101010104000000000401040204030400040104020403040004010402040304000401040204030400000000
+sloop>  
+# [task1] > SYNC SONG
+SYNC SONG
+SYNC SONG valid=1 busy=0 rc=0 count=4 loop=0 entries=0:4,1:4,2:4,3:4,0:4,1:4,2:4,3:4,0:4,1:4,2:4,3:4,0:4,1:4,2:4,3:4
+sloop>  
+# [task1] > SYNC MODE local
+SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  
+# [task1] > SEQ SONG
+SEQ SONG
+SEQ SONG mode=loop running=0 index=0 bar=0 ready=0x00 live=- dirty=0 chain=0 srec=off count=2 loop=0
+SEQ SONG 0 scene=0 bars=2
+SEQ SONG 1 scene=1 bars=3
+sloop>  
+# [task1] PASS BK bytes 48..83 match both SYNC SONG replies; LOCAL unchanged; BK len=88

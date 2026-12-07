@@ -107,11 +107,9 @@ static const ui_page_t k_builtin_pages[] = {
      * FILE 与 SEQ 的最坏有序对（ADR-005 §5）才留得住余量。 */
     {APP_PAGE_PROJECTS, "PROJECTS", page_projects_build, page_projects_update, 8192},
     {APP_PAGE_PRESETS, "PRESETS", page_presets_build, page_presets_update, 12800},
-    /* SONG（P4-C Task 11）：独立顶层组，单页。est = spec §4.4 的计划上限
-     * **12,288B**（35 个单对象 label：状态 1 + 4 卡 + 8 动作 chip + 16 条目 +
-     * 6 配置 chip；实测 delta 见 ADR-008 §3 的 SONG 行）。est 是构建前门槛，
-     * 不是精确账本；实测超限先改对象设计，不抬 est/不扩池。 */
-    {APP_PAGE_SONG, "SONG", page_song_build, page_song_update, 12288},
+    /* SONG（5D-3 Task 2）：独立顶层组，单页、单个无样式全页自绘对象。
+     * 实测 delta 472B，按常规余量与 512 对齐取 **1,024B**。 */
+    {APP_PAGE_SONG, "SONG", page_song_build, page_song_update, 1024},
     /* SYNTH 组三页（P4-D Task 8 注册，Task 9 落 DSYN、Task 10 落 FM6P 实体页）：
      * est = spec §4.4 的计划上限 **7,168B/页**（8 旋钮 + 页内选择器 + 状态行，约
      * 20–25 个对象）。DSYN/FM6P 实测 delta 见 ADR-008 §3 与各任务报告（≤ est）。 */
@@ -388,6 +386,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_DEVICE) page_device_forget();
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (page == APP_PAGE_LIVE) page_live_forget();
+        if (page == APP_PAGE_SONG) page_song_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -443,6 +442,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_DEVICE) page_device_forget();
         if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
         if (pid == APP_PAGE_LIVE) page_live_forget();
+        if (pid == APP_PAGE_SONG) page_song_forget();
     }
 }
 
@@ -1812,6 +1812,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_DEVICE) page_device_forget();
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (page == APP_PAGE_LIVE) page_live_forget();
+        if (page == APP_PAGE_SONG) page_song_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

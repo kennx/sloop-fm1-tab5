@@ -110,6 +110,9 @@ class FakeSession:
             self.last = "STORE AUTO on\nsloop>"
         elif line == "ENG POWER":
             self.last = f"{self.power}\nsloop>"
+        elif line == "SYNC MODE":
+            self.last = ("SYNC MODE mode=local valid=1 stale=0 queue=0\n"
+                         "sloop>")
         else:
             self.last = "sloop>"
         return self.last

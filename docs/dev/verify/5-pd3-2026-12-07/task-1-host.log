@@ -1,0 +1,210 @@
+== fm1_state snapshot host test
+PASS song_crc32
+PASS song_codec
+PASS song_refresh_requests
+PASS song_write_sequence
+PASS song_abort_and_reject
+PASS load_sequence
+PASS dump_selected_track_only
+PASS track_dump_out_of_range
+PASS track_mix_drum_uses_drlvl
+PASS push_changed_selected_track
+PASS push_track_changed
+PASS push_reload_and_step
+PASS failed_load
+PASS mark_stale_and_info
+PASS version_monotonic
+PASS copy_consistency
+  copies ok=660 busy=19340 torn=0
+PASS copy_under_concurrent_writer
+PASS param_accessor
+PASS live_mute_sync
+PASS push_during_load
+PASS steps_load_sequence_synth
+PASS steps_load_sequence_drum
+PASS steps_single_refresh
+PASS steps_fail_and_bad_commit
+PASS steps_track_change_and_reconcile
+PASS steps_trig_push_classification
+PASS self_reload_window
+PASS self_reload_extra_window
+PASS steps_copy_consistency
+  step copies ok=6537 busy=11626 torn=0
+PASS steps_copy_under_concurrent_writer
+PASS draft_store_late_seed_clear_drop
+PASS draft_clear_empty_leaves_no_phantom
+PASS draft_base_changed_set_on_foreign_reload_and_cleared
+fm1_state test: 33 passed, 0 failed
+FM1 STATE TEST PASSED
+== fm1_sync host test
+PASS 参数/全局/BPM 请求字段
+PASS 选轨/SET_TRACK 请求
+PASS mute 绝对值与鼓轨 G_DRLVL
+PASS solo 两条 LIVE 均 NO_RETRY
+PASS 选中轨换引擎一条 SET
+PASS 非选中轨换引擎先 TRACK
+PASS 预置请求与目标轨引擎
+PASS 参数批量保序、容量不足整批拒绝
+PASS 非法/未映射/设置不翻译
+PASS 乐观参数/全局/BPM
+PASS 乐观选轨/mute
+PASS 乐观 solo 翻转往返
+PASS 乐观引擎/预置置 reload
+PASS 回执：参数/全局钳位回显与电平静音视图
+PASS 回执：TRACK_MIX / TRACK / PRESET / LIVE
+PASS 回执顺序：真实队列在序回灌（TRACK_PARAM 保序）
+PASS 回执顺序：SET 合并只回执一条、在飞项不参与合并
+PASS 回执失败：重试耗尽/断连/flush 留乐观值
+PASS 回执顺序：TRACK + PRESET 一组
+PASS 回执：步类（步/鼓步/micro/fill/锁）
+PASS 回执：自源 LOCK_SET 经队列 ⇒ 请求重读 extras
+PASS 映射：micro / fill 的请求字段与越界
+PASS 映射：lock（写 / 删 / LOCK_FOCUS 取设备现值；param ≥ P_COUNT 不翻译）
+PASS 映射：走带 LIVE op 1（NO_RETRY）与仍未映射的命令
+PASS 映射：演奏原始 MIDI（合成 1/2/3、鼓 10、GM lane 表、松开 = note-off）
+PASS 映射：LIVE op 3/6/7/10/11/12 的参数顺序与 NO_RETRY
+PASS 步读-改-写：DRUM_STEP_WRITE 信任 cmd.p（整步替换）
+PASS 步读-改-写：合成步 TOGGLE / ERASE / STEP_EDIT 在设备步上改
+PASS 乐观步写：步 / micro / fill 回灌请求值、锁不乐观、回执覆盖
+PASS SEND：正好 64 条按序写请求、一条不合并、池满整组拒
+PASS SEND ALL：四轨 × 64 条同时入队都装得下、第五组整组拒（载荷池 = 四轨 × NSTEP）
+PASS CLEAR：LEN 内非空步各一条空步写
+PASS 锁写回执码 → seq_status（0 OK / 2 INVALID / 3 FULL / 其余 ERROR）
+PASS 执行端模型：Now 入队 + 乐观 / Late 只进草稿 / extras 立即 / SEND 后草稿清 / 断线丢草稿
+PASS 整步写：每条一条 TRACK_STEP 写请求、载荷逐字段、flags & 3、非法整批拒
+PASS 执行端模型：整步写 Now 整组入队保序 + 乐观 / 整组被拒不写 / Late 只进草稿
+PASS 映射：section LOAD / REQUEST = SAVE 键 1..4、STORE = 键 5..8（按下 + 松开）、ERASE 拒绝
+PASS chain commit 只在 loop 走带中受理（与 LOCAL 同条件）
+PASS 映射：chain = LIVE op 9（n + n 个 section 载荷）、n = 0 不出请求
+PASS 映射：CHAIN_BEGIN 本地态、无链时 CANCEL / COMMIT n=0 静默、SONG_MODE 同模式静默受理
+PASS 映射：有链时 CHAIN_CANCEL / COMMIT n=0 = 一条 LIVE op 9 [9, 0]（停链，NO_RETRY）
+PASS SEND 的 a → 单轨 / SEND ALL / DISCARD（0xFF 不被 0x80 掩码吃掉）
+PASS 映射：SONG 模式键 13 / SONG REC 键 14 / REC op 4 / FILL GLO 键 9·10
+PASS 映射：pattern ROTATE / LENGTH / TRANSPOSE = LIVE op 8、UNDO / REDO = op 5（NO_RETRY）
+PASS 执行端模型：op 8 入队后自源标记立起、有草稿的轨标基底已变
+fm1_sync tests: 45 total, 0 failed
+FM1 SYNC TEST PASSED
+== fm1_ctrl queue host test
+PASS k=1 uninitialized
+PASS k=2 ordering
+PASS k=3 coalesce_same_key
+PASS k=4 no_coalesce_different_key
+PASS k=5 no_coalesce_with_ordered_item_between
+PASS k=6 retry_to_limit_then_drop_continue
+PASS k=7 no_retry_flag
+PASS k=8 disconnect_clears_counts_ignores_late_nack
+PASS k=9 queue_len_and_flush
+PASS k=10 capacity_limit_full_policy
+PASS k=11 default_capacity_16384
+PASS k=12 init_invalid_keeps_state
+  model totals: enq=44 coal=7 sent=15 ack=11 to=15 retry=11 drop=10 disc=22 max=8
+PASS k=13 stats_consistency
+PASS k=14 payload_ordering_never_coalesces
+PASS k=15 payload_release_paths
+PASS k=16 pool_exhaustion_rejects_whole_group
+PASS k=17 set_still_coalesces_with_payload_kinds_around
+PASS k=18 result_order_matches_send_order
+PASS k=19 payload_size_table
+PASS k=20 live_op_long_args_payload
+PASS k=21 note_fire_and_forget
+PASS k=22 bk_request_timeouts
+fm1_ctrl test: 22 passed, 0 failed
+FM1 CTRL TEST PASSED
+PASS decode
+PASS assemble
+PASS assemble_edge
+PASS encode
+PASS note_packet
+PASS roundtrip
+USB FM1 TEST PASSED (6/6)
+USB FM1 TEST PASSED
+== fm1_session host test
+I fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 400000 -> 400000 字节
+PASS not_started
+PASS track_step_get
+PASS track_step_echo
+PASS track_step_set
+PASS drum_step
+PASS lock
+PASS micro
+PASS fill
+PASS live
+PASS bk
+PASS legacy_frames
+PASS stats
+fm1_session test: 12 passed, 0 failed
+FM1 SESSION TEST PASSED
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_state/test/state_test.c:2717:1: warning: ‘/*’ within comment [-Wcomment]
+ 2717 | /* last_param 不被 sync 覆盖（UI 局部态同类），选轨/整份刷新也不清。 */
+== state layer host test
+PASS k=1 SET_BPM 钳位 40..240 并落引擎
+PASS k=2 TOGGLE_STEP 空步↔关（last_note/默认 60）
+PASS k=3 TOGGLE_STEP 开步保留字段/关步完整 CLEAR
+PASS k=4 TOGGLE_STEP 关步折叠 TIE 连缀
+PASS k=5 MUTE/SOLO 引擎写入口与 sync 真值
+PASS k=6 ERASE_NOTE 委托 NOTE_DEL（字段随移/CONT）
+PASS k=7 步窗抽象：默认/映射/投影/钳位
+PASS k=8 步窗 sync 与 SET_WINDOW 交错按新基重取
+PASS k=9 参数命令：单 SET 钳位/越界忽略
+PASS k=10 参数批量：一次引擎调用/截断/空载荷
+PASS k=11 参数投影：sync 采纳引擎真值/跟随选轨
+PASS k=12 选轨即刷参数投影（不等 sync）
+PASS k=13 state_get_copy 反映 cmd 与 sync
+PASS k=14 全局参数 CMD_SET_GLOBAL 与投影
+PASS k=15 越界参数忽略
+PASS k=16 工程存储命令：返回码映射/刷新/越界
+PASS k=17 用户预置命令：鼓轨区分/轨号透传/越界
+PASS k=18 FM6 银行命令：选中轨 patch/鼓轨/越界
+PASS k=19 页 id 扩容（20 页）
+PASS k=20 STEP_EDIT 完整 POD 与详细窗口同拍投影
+PASS k=21 PATTERN/micro/fill 标量透传与投影
+PASS k=22 LOCK 命令与 seq_status 全返回码
+PASS k=23 DRUM_STEP_WRITE 原始 POD 与合成步隔离
+PASS k=24 REC/fill/鼓演奏/物理 PLAY 命令透传
+PASS k=25 sync 拷贝录音快照投影
+PASS k=26 外部选轨同步 focus_track
+PASS k=27 冻结 toggle/erase 与 micro/fill 超宽拒绝
+PASS k=28 sections/chain/SONG 命令与歌曲投影
+PASS k=29 DSYN 命令：越界不调引擎/写后回读/STORE/试听/CRUSH
+PASS k=30 FM6 patch 与采样擦除命令：锁定/回读/错误映射
+PASS k=31 SETTINGS_SET 六字段路由与同拍投影
+PASS k=32 SETTINGS_SET 状态层钳位与字段越界
+PASS k=33 SETTINGS_SET 拒绝映射：blocked/invalid/error
+PASS k=34 SYS 亮度/音量/输出：钳位/HAL 失败/headphone/投影
+PASS k=35 REC CONFIG 成功置 settings dirty
+PASS k=36 SELFTEST_RUN 请求深度 1 与结果投影
+PASS k=37 SELFTEST worker 不可用立即 FAIL
+PASS k=38 SET_ENGINE：换引擎调用/同拍投影/越界·鼓轨·冻结不调引擎
+PASS k=39 SET_PRESET：换预置调用/npresets 按轨引擎/越界·鼓轨·冻结不调引擎
+PASS k=40 sound 投影：init/sync/选轨/整份刷新各一次、鼓轨 kit 名
+PASS k=41 窄读访问器：选中轨/引擎/p/g/sound 与副本同源、越界回 0
+PASS k=42 SOUND：用户预置投影 user / USER nn / 换预置·换引擎清 user
+PASS k=43 TOOLS：action 越界不调引擎/返回码映射/成功整份刷新
+PASS k=44 LOCK_FOCUS/FILL_STEP：焦点步×焦点轨×last_param、R12 范围（LEN 内含 TIE/空步）、UNLOCK 无锁、冻结、错误码映射
+PASS k=45 last_param 跨 sync/选轨保持
+PASS k=46 last_param 只记生效写（冻结/无描述符不记）
+PASS k=47 LINK 投影：未注册 provider 全零且 valid=0
+PASS k=48 LINK 投影：注册后每拍 sync 整份拷贝/valid 置位/副本可见/跟随变化
+PASS k=49 LINK 投影：注销即清零且之后 sync 不调 provider
+PASS k=50 LINK 投影：回执状态经 seq_status_rc 只在 sync 交付、交付后清零
+PASS k=51 MODE：默认 LOCAL，执行端已注册也永不被调用
+PASS k=52 MODE：COMPANION 把参数/全局/选轨/mute/solo/引擎/预置交给执行端且 ENG SNAP 不变
+PASS k=53 MODE：COMPANION 拒绝音序/走带/发声/声音设计/存储/设置命令（不落本地、置 edit_rejected）
+PASS k=54 MODE：COMPANION 下步窗/平台设置/SELFTEST 请求照常本地处理
+PASS k=55 MODE：COMPANION 本地类命令不清掉拒绝标记（M1）
+PASS k=56 MODE：COMPANION 无执行端 ⇒ 每条编辑都拒绝、不落本地
+PASS k=57 MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变
+PASS k=58 MODE：停止态切换（仍发 stop、不自动续播）
+PASS k=59 5D-1a：COMPANION 把页内上下文展开进交给执行端的命令副本（调用方命令不改）
+PASS k=60 5D-1a：被接管的音序命令 seq_status=OK、参数类不动；回执状态经 link provider 交付
+PASS k=61 5D-1a：state_apply_local_based 联动下恒拒绝（执行端不咨询、本地不写）、LOCAL 同 state_apply
+PASS k=62 5D-1a：LOCAL 下 SEQ_STORE/SEQ_SEND 无动作且音序命令永不调执行端
+PASS k=63 STEP_WRITE 整步写：整批落引擎、保留 micro/fill、同拍投影
+PASS k=64 STEP_WRITE：任一条非法整批不写、冻结 FROZEN、越界先于冻结
+PASS k=65 5D-1b：COMPANION 下 STEP_WRITE 整批交给执行端 ⇒ seq_status=OK、本地不写；回 false 即拒绝
+PASS k=66 5D-2：LIVE 七条命令在 LOCAL 下写信道适配器、越界/冻结才拒绝
+PASS k=67 5D-2：LOCAL 的 Live 读口投影（sync 每拍一次、窄读同源）
+PASS k=68 5D-2：COMPANION 下演奏与 LIVE 新命令交给执行端、本地不写
+
+68 passed, 0 failed
+STATE TEST PASSED
