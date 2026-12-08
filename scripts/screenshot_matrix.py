@@ -550,7 +550,9 @@ MATRIX = [
     # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
     # （accent）、CLEAR 芯片内角（panel_hi）、-12 启用态（panel_hi；合成轨的卷帘移调，Task 8 起按现状）、
     # 步号表头两组的交替底（panel / panel_hi）、粘性键列角格（panel）、第二行工具行底（panel，x=640 在 `STEP n`
-    # 按钮 512..608 之外）；`STEP n` 的下半 (564,168) 两张条目各取一个锚点（启用未选中 = panel_hi；字靠上，内角压在字形上）。
+    # 按钮 512..600 之外）；`STEP n` 的下半 (564,168) 两张条目各取一个锚点（启用未选中 = panel_hi；字靠上，内角压在字形上）。
+    # 5E-5 Task 25：`SAVE` 按钮（x 904..960）在两种轨型上都有 ⇒ 各加一个 panel_hi 锚点；`STEP n` 与 `ROT`
+    # 之间的缝随宽度收紧变成 600..608。
     # seq drum（Task 5，LOCAL）：选中鼓轨、步 1 KICK = HARD（轨色不透明）、步 2 SNARE / 步 3 HAT 亮（SOFT，不取锚点：
     # 透明度混色不在主题色表里）、空格 = 组交替底、光标在步 3 ⇒ 表头选中底（panel_sel）、lane 名列灰字。
     E("seq", "drum", ["@seq_drum"], [
@@ -559,6 +561,7 @@ MATRIX = [
         (inject.SEQ_LANE_W + 2 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_sel"),
         (inject.SEQ_BTN_X0 + 10, TABCAT + 18 + 8, "accent"),
         (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi"),  # 第二行 `STEP n`（鼓轨唯一按钮；启用未选中；字靠上 ⇒ 取下半）
+        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi"),                        # 5E-5 Task 25：SAVE（两种轨型都有）
         (2, TABCAT + inject.SEQ_BAR_H + inject.SEQ_HDR_H, 58, TABCAT + 720 - TABCAT - 8, "text_dim", 60)]),
     E("seq", "default", ["@track0", _page_cmd("seq")], [
         (368 + 10, TABCAT + 18 + 8, "accent"),
@@ -568,8 +571,9 @@ MATRIX = [
         (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
         (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
-        (612, TABCAT + 68 + 20, "panel"),   # STEP（止于 608）与 ROT（起于 616）之间的 8px 缝；640 会落进 ROT
-        (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi")]),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
+        (604, TABCAT + 68 + 20, "panel"),   # STEP（止于 600）与 ROT（起于 608）之间的 8px 缝；612 会落进 ROT
+        (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi"),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
+        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi")]),                   # 5E-5 Task 25：SAVE（两种轨型都有）
     # LIVE（5D-2 Task 4 注册的页；Task 6 退役 PLAY/TRANSPORT 后由它承接走带两态）。
     # 坐标取 page_live.c 的宏：PLAY (16,14,88,40)、STOP (112,14,88,40)、MIX 卡 (16,76,648,564)、
     # FX 卡 (676,76,588,564)、卡间缝 664..676。播放态 = 工具条 PLAY 实色（accent）对 default 的
@@ -843,10 +847,15 @@ def macro_seq_drum(r: Runner) -> None:
     r.run("UI seq", r"UI page=seq \(20\)")
     orig = inject.local_drum_steps(s)[:3]
     r.trace.append("SEQ DSTEP（步 1..3 原值，供条目后还原）")
+    # 5E-5 Task 25：力度拖动的起点必须是 NORM（上拖一档 = HARD / 下拖一档 = SOFT）。入口 lvl 可能是
+    # 上一轮遗留的任意档；直接 TAP「已亮的格」不会改力度 ⇒ 先把目标 lane 归一到 NORM（其余 lane 原样）。
     for i, lane in enumerate((inject.SEQ_KICK, inject.SEQ_SNARE, inject.SEQ_HAT)):
-        x, y = inject.seq_cell_xy(i, lane)
-        if not (orig[i]["on"] >> lane) & 1:
-            r.run(f"TAP {x} {y}", rf"-> SEQ drum step={i + 1} lane={lane + 1} bit=1 ")
+        st = orig[i]
+        on = st["on"] | (1 << lane)
+        lvl = list(st["lvl"])
+        lvl[lane] = 0
+        r.run(f"SEQ APPLY DSTEP {i} {on} {inject._pack2(lvl)} {inject._pack2(st['rat'])}",
+              r"^SEQ APPLY DSTEP applied=1 ")
         r.undo.append(lambda rr, i=i, st=orig[i]: rr.run(
             f"SEQ APPLY DSTEP {i} {st['on']} {inject._pack2(st['lvl'])} {inject._pack2(st['rat'])}",
             r"^SEQ APPLY DSTEP applied=1 "))
