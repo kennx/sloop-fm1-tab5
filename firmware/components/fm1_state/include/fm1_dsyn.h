@@ -73,6 +73,7 @@ typedef struct {
 typedef struct {
     fm1_dsyn_phase_t phase;
     bool awaiting;                   /* 已交出请求、等 result */
+    bool unsaved;                    /* 最近一次成功 STORE 之后又有编辑（页面横幅） */
     uint8_t retries;
     uint8_t rc;                      /* 最近一次会话的结果；0 = 成功/进行中 */
     uint8_t cur_kind, cur_kit, cur_part;
@@ -115,6 +116,8 @@ bool fm1_dsyn_play(fm1_dsyn_t *d, uint8_t kit, uint8_t lane, uint8_t velocity);
 void fm1_dsyn_flush(fm1_dsyn_t *d);
 bool fm1_dsyn_busy(const fm1_dsyn_t *d);  /* 有请求在飞 / 等重发 */
 uint8_t fm1_dsyn_rc(const fm1_dsyn_t *d);
+/* 「上次成功 STORE 之后又有编辑」（页面横幅；失败/播放中被拒的 STORE 不清它）。 */
+bool fm1_dsyn_unsaved(const fm1_dsyn_t *d);
 /* 距下一次防抖到点的毫秒数；无待发编辑 ⇒ UINT32_MAX，立即有活 ⇒ 0（工作壳用它设唤醒）。 */
 uint32_t fm1_dsyn_due_in(const fm1_dsyn_t *d, uint32_t now_ms);
 /* 取下一条请求；IDLE 且无活 / 已有 outstanding / 防抖未到 ⇒ false。成功后 awaiting = true。 */

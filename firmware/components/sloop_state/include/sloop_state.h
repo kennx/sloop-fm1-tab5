@@ -143,6 +143,9 @@ typedef enum {
      * 下把 hdr/data 交给 SMP 上传会话，不写本地槽——Task 9b 起属「本地处理」集合）。
      * 追加在末尾，既有命令编号不变。 */
     CMD_SAMPLE_IMPORT,
+    /* 5E-3 Task 14：DSYN 页的 kit 级 head（name 8 + crush + src）与「从工厂源还原当前
+     * lane」。同样追加在末尾。 */
+    CMD_DSYN_HEAD, CMD_DSYN_RESET_LANE,
 } edit_cmd_type_t;
 
 /* 字段约定（未列出的字段忽略；越界参数不调引擎；音序命令另写 SEQ_STATUS_INVALID）：
@@ -263,6 +266,13 @@ typedef enum {
  *  CMD_DSYN_CRUSH    a=kit(0..3) v=crush(0..255)：kit 级 bit-crush / sample-and-hold
  *                    （上游 `dkit_t.crush`）。越界 kit 或 v>255 不调 core（INVALID）、
  *                    冻结 → FROZEN；成功同拍重取 dsyn 投影（crush 与 dirty）。
+ *  CMD_DSYN_HEAD     a=kit(0..3) b=crush(0..255) n=src(0..31) p=NUL 结尾 name（≤8 字节）：
+ *                    kit 级 head（上游 DSYN_PUT part 16）。name 取前 8 字节、不足补 0；
+ *                    kit 越界 / name 空 / crush>255 / src 越界不调 core（INVALID）、冻结 →
+ *                    FROZEN；成功同拍重取 dsyn 投影（name/crush/src/dirty）。
+ *  CMD_DSYN_RESET_LANE a=kit(0..3) b=lane(0..15) v=src(0..31)：只把该 lane 还原成工厂
+ *                    kit `src` 的同号 lane（name/crush/src 与其余 lane 不动，置 dsu_dirty）。
+ *                    越界不调 core（INVALID）、冻结 → FROZEN；成功同拍重取 dsyn 投影。
  *  CMD_FM6_SET       a=track(0..3) b=op(0..6，6=全局) n=field v=value：单字段写；
  *                    非 FM6 轨（含鼓轨）→ LOCKED、越界 op/field → INVALID、冻结 → FROZEN；
  *                    成功同拍重取 fm6p 投影（app_state_t.fm6p）。core 对全部拒绝只回

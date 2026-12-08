@@ -310,6 +310,65 @@ esp_err_t sloop_core_dsyn_load_factory(uint32_t kit, uint32_t src)
     return ESP_OK;
 }
 
+esp_err_t sloop_core_dsyn_head(uint32_t kit, const char name[8], uint8_t crush, uint8_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || name == NULL)
+        return ESP_ERR_INVALID_ARG;
+    if (s_frozen)
+        return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    (void)dsu_kit(kit);
+    size_t n = 0;
+    while (n < SLOOP_DSYN_NAME && name[n] != '\0') n++;
+    memset(dsu.k[kit].name, 0, SLOOP_DSYN_NAME);
+    memcpy(dsu.k[kit].name, name, n);
+    dsu.k[kit].crush = crush;
+    dsu.k[kit].src = src;
+    dsu_fix_kit(&dsu.k[kit]);
+    dsu_dirty = 1;
+    engine_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_core_dsyn_reset_lane(uint32_t kit, uint32_t lane, uint32_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || lane >= SLOOP_DSYN_LANES || src >= DS_NKITS)
+        return ESP_ERR_INVALID_ARG;
+    if (s_frozen)
+        return ESP_ERR_INVALID_STATE;
+    engine_lock();
+    if (s_frozen) {
+        engine_unlock();
+        return ESP_ERR_INVALID_STATE;
+    }
+    (void)dsu_kit(kit);
+    dsu.k[kit].s[lane] = DS_KITS[src].s[lane];
+    dsu_fix_sound(&dsu.k[kit].s[lane]);
+    dsu_dirty = 1;
+    engine_unlock();
+    return ESP_OK;
+}
+
+bool sloop_core_dsyn_factory_name(uint32_t src, char *buf, uint32_t n)
+{
+    if (buf == NULL || n == 0u)
+        return false;
+    if (src >= DS_NKITS) {
+        buf[0] = '\0';
+        return false;
+    }
+    uint32_t len = 0;
+    while (len < SLOOP_DSYN_NAME && DS_KITS[src].name[len] != '\0') len++;
+    if (len >= n) len = n - 1u;
+    memcpy(buf, DS_KITS[src].name, len);
+    buf[len] = '\0';
+    return true;
+}
+
 void sloop_core_dsyn_audition(uint32_t kit, uint32_t lane, uint32_t velocity)
 {
     /* 上游 ED_DSYN_PLAY：k/lane 越界或 velocity == 0 都拒绝（0 是「无声」，不是「试听」） */

@@ -1114,6 +1114,16 @@ uint8_t fm1_state_task_dsyn_rc(void)
     return rc;
 }
 
+bool fm1_state_task_dsyn_unsaved(void)
+{
+    bool unsaved;
+
+    if (!lock_started()) return false;
+    unsaved = fm1_dsyn_unsaved(&s_dsyn);
+    xSemaphoreGive(s_mux);
+    return unsaved;
+}
+
 /* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */
 
 /* 调用方持 s_mux：快照有效且步数据就是当前选中轨的 */

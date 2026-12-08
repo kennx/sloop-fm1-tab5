@@ -56,6 +56,7 @@ bool fm1_dsyn_set(fm1_dsyn_t *d, uint8_t kit, uint8_t lane, const uint8_t sound[
     had = has_edits(d);
     memcpy(d->pending[kit][lane], sound, EDP_DSYN_SOUND_LEN);
     d->dirty[kit] |= (uint16_t)(1u << lane);
+    d->unsaved = true;
     d->rc = 0;
     arm_due(d, had, now_ms);
     return true;
@@ -71,6 +72,7 @@ bool fm1_dsyn_head(fm1_dsyn_t *d, uint8_t kit, const char name[8], uint8_t crush
     d->head_crush[kit] = crush;
     d->head_src[kit] = src;
     d->head_req[kit] = true;
+    d->unsaved = true;
     d->rc = 0;
     arm_due(d, had, now_ms);
     return true;
@@ -84,6 +86,7 @@ bool fm1_dsyn_factory(fm1_dsyn_t *d, uint8_t kit, uint8_t src, uint32_t now_ms)
     had = has_edits(d);
     d->factory_req[kit] = true;
     d->factory_src[kit] = src;
+    d->unsaved = true;
     d->rc = 0;
     arm_due(d, had, now_ms);
     return true;
@@ -132,6 +135,11 @@ bool fm1_dsyn_busy(const fm1_dsyn_t *d)
 uint8_t fm1_dsyn_rc(const fm1_dsyn_t *d)
 {
     return d != NULL ? d->rc : 0u;
+}
+
+bool fm1_dsyn_unsaved(const fm1_dsyn_t *d)
+{
+    return d != NULL && d->unsaved;
 }
 
 uint32_t fm1_dsyn_due_in(const fm1_dsyn_t *d, uint32_t now_ms)
@@ -322,14 +330,27 @@ bool fm1_dsyn_result(fm1_dsyn_t *d, const fm1_dsyn_req_t *req, bool ok, const ed
     case FM1_DSYN_PUT:
         if (d->cur_part < FM1_DSYN_LANES) {
             d->dirty[d->cur_kit] &= (uint16_t)~(1u << d->cur_part);
+            /* 设备已受理：缓存跟到刚下发的 22B（页面/诊断读口在 ack 后看到新值）。 */
+            if (d->cache[d->cur_kit].valid) {
+                memcpy(d->cache[d->cur_kit].sound[d->cur_part], d->cur_data, EDP_DSYN_SOUND_LEN);
+            }
         } else if (d->cur_part == EDP_DSYN_PART_HEAD) {
             d->head_req[d->cur_kit] = false;
+            if (d->cache[d->cur_kit].valid) {
+                memcpy(d->cache[d->cur_kit].name, d->head_name[d->cur_kit], EDP_DSYN_NAME_MAX);
+                d->cache[d->cur_kit].name[EDP_DSYN_NAME_MAX] = '\0';
+                d->cache[d->cur_kit].crush = d->head_crush[d->cur_kit];
+                d->cache[d->cur_kit].src = d->head_src[d->cur_kit];
+            }
         } else {
             d->factory_req[d->cur_kit] = false;
+            /* 工厂 kit 的 16 lane 不在缓存里：作废，下一次 copy 触发 DSYN_GET。 */
+            memset(&d->cache[d->cur_kit], 0, sizeof d->cache[d->cur_kit]);
         }
         break;
     case FM1_DSYN_STORE:
         d->store_req = false;
+        d->unsaved = false; /* 只有成功 STORE（rc 0）清「未落盘」 */
         break;
     case FM1_DSYN_PLAY:
         d->play_req = false;

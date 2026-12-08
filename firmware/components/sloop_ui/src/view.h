@@ -85,6 +85,11 @@ void sloop_ui_song_refresh(void); /* READ：LOCAL 无操作（下次 view 直读
 bool sloop_ui_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out);
 bool sloop_ui_dsyn_busy(void);
 uint8_t sloop_ui_dsyn_rc(void);
+/* Store 横幅：LOCAL = `sloop_store_dsu_dirty()`；COMPANION = fm1_state 的 unsaved（成功
+ * STORE 之后又有编辑）。 */
+bool sloop_ui_dsyn_dirty(void);
+/* 松手：LOCAL 无操作；COMPANION = fm1_state_task_dsyn_flush()（80 ms 防抖窗立即到点）。 */
+void sloop_ui_dsyn_flush(void);
 
 /* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
  * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影

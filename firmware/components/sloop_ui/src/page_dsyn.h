@@ -1,22 +1,20 @@
 /*
- * DSYN 鼓合成编辑页（sloop_ui 内部头文件；P4-D Task 9，spec §3.3/§4.4）。
+ * DSYN 鼓合成编辑页（sloop_ui 内部头文件；5E-3 Task 14）。
  *
- * 一页 = 页眉选择行（SYN1..4 四 kit chip、LANE −/01..16/+、字段页 chip
- * SND1/SND2/SND3/KIT、AUDITION、STORE、状态行）+ 8 个旋钮（与参数页同一 4×2 网格
- * 与 touch 语义）+ 底部细调 −/+。字段页是**页内 UI 局部态**（`UI DSYN PAGE` 与页面
- * chip 共用），不新增 app page；kit/lane 是状态层保存的 UI 局部态
- * （`state_set_dsyn_select`），芯片/`UI DSYN KIT/LANE` 共用。
+ * 一页 = 页眉（`Drum synth` / SYNn / kit 名 / Reset / 状态行）+ 动作卡（Store 横幅、
+ * Store / Use on drum track / 名字输入 / From + Copy）+ 四张自绘参数卡（TONE 11 /
+ * NOISE 7 / FILTER 5 / OUTPUT 2 + CRUSH / S&H）+ 底部 16 lane 垫条。几何与组合写规则
+ * 在 dsyn_layout.{h,c}（纯数据/纯函数，host 单测）；卡片/垫条各自只有 1 个 LVGL 对象。
  *
- * 值路径：读 `app_state_t.dsyn`（22B 的纯解码 `sloop_dsyn_field_from_sound`；kit 级
- * crush/src 直取投影），写一条状态层命令：24 个声音字段 = `CMD_DSYN_SET`；KIT 页
- * `CRUSH`（kit 级 0..255）= `CMD_DSYN_CRUSH`；KIT SRC 的值变化 = `CMD_DSYN_LOAD_KIT`
- * （套用工厂 kit、覆盖该 kit）；另有 `CMD_DSYN_AUDITION` / `CMD_DSYN_STORE`。成功即用
- * 命令同拍刷新的投影重绘本页。
- * 格式化只走 `sloop_core_dsyn_text`（ms/Hz/dB/音名），UI 不引入上游表。
+ * 值路径：读 `sloop_ui_dsyn_*`（LOCAL = core 的 4 kit，COMPANION = fm1_state 缓存）；
+ * 写一条状态层命令：单字段 `CMD_DSYN_SET`、CRUSH/S&H `CMD_DSYN_CRUSH`、name
+ * `CMD_DSYN_HEAD`、Copy `CMD_DSYN_LOAD_KIT`、Reset `CMD_DSYN_RESET_LANE`、Store
+ * `CMD_DSYN_STORE`、lane 试听 `CMD_DSYN_AUDITION`、Use = 选鼓轨 + `CMD_SET_PARAM(P_E0)`。
+ * 拖动中的 80 ms 防抖与松手 flush 由执行端 / `sloop_ui_dsyn_flush()` 负责。
  *
- * 线程：build/update/tap/forget 由 ui.c 在 LVGL 锁内调用；`sloop_ui_dsyn_*` 键盘
- * 路由在输入任务上下文（不取 LVGL 锁，只写状态层/页内局部态，控件由 30ms 定时器
- * 刷新）；`page_dsyn_status_text` 可从 console（REPL 任务）调用（内部临界区拷贝）。
+ * 线程：build/update/tap/forget 由 ui.c 在 LVGL 锁内调用；`sloop_ui_dsyn_*` 键盘路由在
+ * 输入任务上下文（不取 LVGL 锁，只写状态层/页内局部态，控件由 30ms 定时器刷新）；
+ * `page_dsyn_status_text` 可从 console（REPL 任务）调用（内部临界区拷贝）。
  */
 #pragma once
 
@@ -38,10 +36,14 @@ void page_dsyn_forget(void);
 bool page_dsyn_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
 
 /* 最近一次动作的状态行文本（console `TAP` 回显与屏幕同源：两处都读本页同一缓冲）。
- * 页未建/已随组作用域销毁返回 NULL（`s_status == NULL`；调用方按「没有可回显的页面
- * 状态」处理，与 BANK/SAMPLE 行同一口径）。 */
+ * 页未建/已随组作用域销毁返回 NULL。 */
 const char *page_dsyn_status_text(void);
 
+/* 调试注入（console `UI DSYN KNOB <flat> press|drag <dx> <dy>`）：合成点 = 旋钮中心 +
+ * dx/dy，走与物理触摸相同的相对拖动换算；drag 结束立即 flush（注入没有松手沿）。
+ * 返回 ESP_OK / INVALID_STATE（无锚点）/ NOT_FOUND（未知控件或点不在环带）。 */
+esp_err_t page_dsyn_test_knob(uint8_t flat, int32_t dx, int32_t dy, bool press, int16_t *value);
+
 /* 字段码 → 显示名（console `TAP` 回显的 `field=`）：0..23 取 core 描述符的 label，
- * KIT 页两个伪字段返回 `CRUSH` / `KIT SRC`。未知码返回 NULL。 */
+ * 0x80 / 0x81 = CRUSH / S&H。未知码返回 NULL。 */
 const char *sloop_ui_dsyn_field_name(uint8_t code);

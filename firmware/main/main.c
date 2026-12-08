@@ -377,6 +377,19 @@ static bool exec_dsyn(const edit_cmd_t *cmd)
     case CMD_DSYN_CRUSH:
         if (k >= SLOOP_DSYN_KITS || !fm1_state_task_dsyn_copy(k, &kit)) return false;
         return fm1_state_task_dsyn_head(k, kit.name, (uint8_t)cmd->v, kit.src);
+    case CMD_DSYN_HEAD:
+        if (k >= SLOOP_DSYN_KITS || cmd->p == NULL) return false;
+        {
+            /* 页面给的是 NUL 结尾串；fm1_dsyn 固定拷 8 字节，先补零避免越界读。 */
+            char nm[8] = {0};
+            size_t len = strnlen((const char *)cmd->p, sizeof nm);
+            memcpy(nm, cmd->p, len);
+            return fm1_state_task_dsyn_head(k, nm, (uint8_t)cmd->b, (uint8_t)cmd->n);
+        }
+    case CMD_DSYN_RESET_LANE:
+        /* 工厂 kit 的 lane 数据不在 COMPANION 的 4-kit 缓存里（Task 13 只缓存
+         * SYN1..4）；本动作是 LOCAL-only，执行端拒绝，页面显示不可用。 */
+        return false;
     case CMD_DSYN_LOAD_KIT:
         if (k >= SLOOP_DSYN_KITS || cmd->b >= SLOOP_DSYN_FACTORY_KITS) return false;
         return fm1_state_task_dsyn_factory(k, (uint8_t)cmd->b);
@@ -396,7 +409,9 @@ static bool exec_dsyn_cmd(edit_cmd_type_t type)
     case CMD_DSYN_LOAD_KIT:
     case CMD_DSYN_STORE:
     case CMD_DSYN_AUDITION:
-    case CMD_DSYN_CRUSH: return true;
+    case CMD_DSYN_CRUSH:
+    case CMD_DSYN_HEAD:
+    case CMD_DSYN_RESET_LANE: return true;
     default: return false;
     }
 }

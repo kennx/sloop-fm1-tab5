@@ -306,6 +306,16 @@ uint8_t sloop_ui_dsyn_rc(void)
     return sloop_ui_companion() ? fm1_state_task_dsyn_rc() : 0u;
 }
 
+bool sloop_ui_dsyn_dirty(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_dsyn_unsaved() : sloop_store_dsu_dirty();
+}
+
+void sloop_ui_dsyn_flush(void)
+{
+    if (sloop_ui_companion()) fm1_state_task_dsyn_flush();
+}
+
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
  * （sloop_seq_live_read 每拍一次；Task 3）。CPU 在 LOCAL 下没有本地计量 ⇒ 恒 0（N/A）。 ---- */
 uint8_t sloop_ui_live_cpu(void)

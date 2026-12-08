@@ -119,7 +119,7 @@ static const ui_page_t k_builtin_pages[] = {
      * SAMPLE 自 5E-2 Task 10 起是独立页（page_sample.c，单对象自绘 + 峰值缓存走 PSRAM，
      * 不占 LVGL 池），est = spec §5.1 的计划上限 **8,192B**（不得上抬）。 */
     {APP_PAGE_SAMPLE, "SAMPLE", page_sample_build, page_sample_update, 8192},
-    {APP_PAGE_DSYN, "DSYN", page_dsyn_build, page_dsyn_update, 7168},
+    {APP_PAGE_DSYN, "DSYN", page_dsyn_build, page_dsyn_update, 8704},
     {APP_PAGE_FM6P, "FM6P", page_fm6p_build, page_fm6p_update, 7168},
     {APP_PAGE_SYSTEM, "SYSTEM", page_system_build, page_system_update, 10240},
     /* TOOLS（P4-F Task 6 进 MIX；5B-1 起是该组唯一页）：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象
@@ -1288,6 +1288,20 @@ esp_err_t sloop_ui_sound_test_knob(uint16_t flat, int32_t dx, int32_t dy, bool p
     esp_err_t ret = page_sound_test_knob(flat, dx, dy, press, value);
     bsp_display_unlock();
     return ret;
+}
+
+esp_err_t sloop_ui_dsyn_test_knob(uint8_t flat, int32_t dx, int32_t dy, bool press, int16_t *value)
+{
+    if (!s_started || s_page != APP_PAGE_DSYN) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t ret = page_dsyn_test_knob(flat, dx, dy, press, value);
+    bsp_display_unlock();
+    return ret;
+}
+
+bool sloop_ui_dsyn_kit(uint8_t kit, sloop_dsyn_kit_t *out)
+{
+    return sloop_ui_dsyn_copy(kit, out);
 }
 
 /* 焦点读（console `UI SOUND FOCUS`，无锁）：悬空的焦点按页面层同一条规则重指后返回。

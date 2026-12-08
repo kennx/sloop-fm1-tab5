@@ -98,6 +98,8 @@ bool fm1_state_task_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity);
 void fm1_state_task_dsyn_flush(void);
 bool fm1_state_task_dsyn_busy(void);
 uint8_t fm1_state_task_dsyn_rc(void);
+/* 页面 Store 横幅：最近一次成功 STORE 之后又有编辑（COMPANION）。 */
+bool fm1_state_task_dsyn_unsaved(void);
 
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */

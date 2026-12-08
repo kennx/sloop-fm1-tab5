@@ -358,6 +358,17 @@ int16_t sloop_core_dsyn_text(uint32_t field, int16_t v, char *out, uint32_t n);
  * src >= SLOOP_DSYN_FACTORY_KITS（= 上游 DS_NKITS，编译期静态断言）回
  * ESP_ERR_INVALID_ARG，冻结回 ESP_ERR_INVALID_STATE。 */
 esp_err_t sloop_core_dsyn_load_factory(uint32_t kit, uint32_t src);
+/* 写 kit 级 head（name 8 + crush + src；5E-3 Task 14 的页面命名 / Reset 共用）：
+ * name 取前 8 字节、不足补 0（不要求 NUL 结尾）；crush/src 原样写入后过 `dsu_fix_kit`；
+ * 置 `dsu_dirty`。kit 越界 / name == NULL / 冻结回对应错误且不改数据。 */
+esp_err_t sloop_core_dsyn_head(uint32_t kit, const char name[8], uint8_t crush, uint8_t src);
+/* 从工厂 kit `src` 还原**一个 lane**（上游 DrumSynthScreen 的 Reset：只覆盖当前 lane，
+ * name/crush/src 与其余 15 lane 不动），置 `dsu_dirty`。kit/lane/src 越界或冻结回对应
+ * 错误且不改数据。 */
+esp_err_t sloop_core_dsyn_reset_lane(uint32_t kit, uint32_t lane, uint32_t src);
+/* 工厂 kit 名（0..SLOOP_DSYN_FACTORY_KITS-1，来自上游 DS_KITS[src].name）。截断到
+ * n-1 且必以 0 结尾；越界 / buf == NULL / n == 0 回 false 并把 buf 置空串。 */
+bool sloop_core_dsyn_factory_name(uint32_t src, char *buf, uint32_t n);
 /* 试听一段该 kit/lane（写上游 dsu_aud_* 队列，由音频路径消费；不改数据）。
  * 越界 kit/lane 与 velocity 0（「无声」）或 > 127 一律拒绝（上游 ED_DSYN_PLAY 同口径）。 */
 void sloop_core_dsyn_audition(uint32_t kit, uint32_t lane, uint32_t velocity);

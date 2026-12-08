@@ -599,6 +599,39 @@ static void cmd_dsyn_crush(app_state_t *s, uint32_t kit, uint16_t value)
     state_refresh_dsyn_locked();
 }
 
+/* kit 级 head（name 8 + crush + src；5E-3 Task 14）：形状错误在状态层先拒，core 的
+ * 哨兵只剩「冻结」；成功后同拍重取 dsyn 投影（name/crush/src/dirty）。 */
+static void cmd_dsyn_head(app_state_t *s, uint32_t kit, const char *name, uint32_t crush, uint32_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || name == NULL || crush > 255u || src >= SLOOP_DSYN_FACTORY_KITS) {
+        s->synth_status = APP_SYNTH_STATUS_INVALID;
+        return;
+    }
+    esp_err_t ret = sloop_core_dsyn_head(kit, name, (uint8_t)crush, (uint8_t)src);
+    switch (ret) {
+    case ESP_OK: s->synth_status = APP_SYNTH_STATUS_OK; break;
+    case ESP_ERR_INVALID_STATE: s->synth_status = APP_SYNTH_STATUS_FROZEN; break;
+    default: s->synth_status = APP_SYNTH_STATUS_INVALID; break;
+    }
+    if (ret == ESP_OK) state_refresh_dsyn_locked();
+}
+
+/* 从工厂源还原当前 lane（5E-3 Task 14；只覆盖一个 lane）。 */
+static void cmd_dsyn_reset_lane(app_state_t *s, uint32_t kit, uint32_t lane, uint32_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || lane >= SLOOP_DSYN_LANES || src >= SLOOP_DSYN_FACTORY_KITS) {
+        s->synth_status = APP_SYNTH_STATUS_INVALID;
+        return;
+    }
+    esp_err_t ret = sloop_core_dsyn_reset_lane(kit, lane, src);
+    switch (ret) {
+    case ESP_OK: s->synth_status = APP_SYNTH_STATUS_OK; break;
+    case ESP_ERR_INVALID_STATE: s->synth_status = APP_SYNTH_STATUS_FROZEN; break;
+    default: s->synth_status = APP_SYNTH_STATUS_INVALID; break;
+    }
+    if (ret == ESP_OK) state_refresh_dsyn_locked();
+}
+
 /* 试听不改数据（上游只写 dsu_aud_* 队列），因此不刷新投影；velocity 0 是「无声」、
  * >127 越界，两者都是命令错误且不调 core（上游 ED_DSYN_PLAY 同口径）。 */
 static void cmd_dsyn_audition(app_state_t *s, uint32_t kit, uint32_t lane, uint32_t velocity)
@@ -1082,6 +1115,8 @@ static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_DSYN_STORE: cmd_dsyn_store(s); break;
     case CMD_DSYN_AUDITION: cmd_dsyn_audition(s, cmd->a, cmd->b, cmd->v); break;
     case CMD_DSYN_CRUSH: cmd_dsyn_crush(s, cmd->a, cmd->v); break;
+    case CMD_DSYN_HEAD: cmd_dsyn_head(s, cmd->a, (const char *)cmd->p, cmd->b, cmd->n); break;
+    case CMD_DSYN_RESET_LANE: cmd_dsyn_reset_lane(s, cmd->a, cmd->b, cmd->v); break;
     case CMD_FM6_SET: cmd_fm6_set(s, cmd->a, cmd->b, cmd->n, cmd->v); break;
     case CMD_SAMPLE_ERASE: cmd_sample_erase(s, cmd->a); break;
     case CMD_SAMPLE_IMPORT: cmd_sample_import(s, cmd); break;

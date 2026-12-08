@@ -29,9 +29,9 @@
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
- *    5D-1b 起承接旧 STEP 页；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>] 读/写
- *    DSYN 页的 kit/lane（状态层 UI 局部态，与页面 chip 共用）与字段页（页面静态量，
- *    P4-D Task 9）；FORCEFAIL
+ *    5D-1b 起承接旧 STEP 页；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>|KNOB <0..26> press|drag <dx> <dy>]
+ *    读/写 DSYN 页的 kit/lane（状态层 UI 局部态，与页面 chip/垫条共用）、选卡片
+ *    （PAGE 0..3）与合成旋钮拖动（5E-3 Task 14）；FORCEFAIL
  *    <page> [on|off] 强制构建失败（验证失败可见性，
  *    ADR-008）：对已建当前页删除控件并立即重建到失败态（注入当场消费，回显
  *    state=failed），对已建非当前页只删除控件回到未建态（回显 state=unbuilt，
@@ -140,10 +140,11 @@
  *    dirty）+ 24 个字段值；GET <kit> <lane> 打印该 lane 的 22B 原始字节；SET/KIT/STORE/
  *    AUDITION 走状态层命令（CMD_DSYN_*，与 DSYN 页同一路径），SET 回显写后回读值。
  *    CRUSH <kit> <0..255> 写 kit 级的 bit-crush/S&H（CMD_DSYN_CRUSH，与 KIT 页同一路径）。
- *    `UI DSYN KIT/LANE/PAGE` 与 DSYN 页的 chip 共用同一状态（kit/lane 进状态层，page
- *    是页面静态量）；`TAP` 在该页回 `-> DSYN kit=.. lane=.. page=.. select` /
- *    `-> DSYN field=<name> value=<写后回读> status="…"` / `-> DSYN STORE status="…"` /
- *    `-> DSYN AUDITION lane=n` / `-> DSYN KIT src=n`（P4-D Task 9）。
+ *    `UI DSYN KIT/LANE/PAGE/KNOB` 与页面的 chip/垫条/卡片/拖动共用同一入口；`TAP` 在
+ *    该页回 `-> DSYN kit=.. lane=.. card=..[ knob=..] select` /
+ *    `-> DSYN kit=.. lane=.. card=.. knob=.. field=<name> value=<写后回读> status="…"` /
+ *    `-> DSYN kit=.. lane=.. action=<STORE|USE|COPY|RESET|NAME|LANE|FROM> … status="…"`
+ *    （5E-3 Task 14）。
  *  - FM6P：选中轨（或显式 track）的 155B live patch。INFO 打印 slot/engine_ok/名字/ALG
  *    与 P_E0 宏；GET 打印 155B hex；SET 走 CMD_FM6_SET（非 FM6 轨 → locked）；ALG
  *    <track> <0..32>：0 = PAT（只清 P_E0，patch ALG 不动），1..32 = patch ALG = value-1
@@ -2744,20 +2745,48 @@ static int ui_command(int argc, char **argv)
                (unsigned)sloop_ui_mixer_level((uint8_t)k));
         return 0;
     }
-    if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "dsyn") == 0) {
-        /* UI DSYN KIT <0..3> | LANE <0..15> | PAGE <0..3>：DSYN 页的三个选择器
-         * （P4-D Task 9）。kit/lane 走状态层的 UI 局部态（与页面 chip 同一入口，
-         * 回显即可读、`STATE SNAP` 的 dsyn_kit/dsyn_lane 是同一真值）；PAGE 只是
-         * 页面静态量（SND1/SND2/SND3/KIT），30ms UI 定时器下一拍重配旋钮。
+    if ((argc >= 3 && argc <= 7) && strcasecmp(argv[1], "dsyn") == 0) {
+        /* UI DSYN KIT <0..3> | LANE <0..15> | PAGE <0..3> | KNOB <flat> press|drag <dx> <dy>：
+         * kit/lane 走状态层的 UI 局部态（与页面 chip 同一入口）；PAGE 选卡片（0..3）；
+         * KNOB 用合成点走与物理触摸相同的相对拖动换算（5E-3 Task 14）。
          * 裸 `UI dsyn` 仍是**切页**（页名表优先，见本函数末尾的 argc==2 循环）。 */
         app_state_t st;
         state_get_copy(&st);
         uint8_t kit = st.dsyn.kit, lane = st.dsyn.lane;
         uint8_t page = sloop_ui_dsyn_page_get();
         if (argc == 3) {
-            printf("用法: UI DSYN <KIT 0..3 | LANE 0..15 | PAGE 0..3>"
+            printf("用法: UI DSYN <KIT 0..3 | LANE 0..15 | PAGE 0..3 | "
+                   "KNOB <flat> press|drag <dx> <dy>>"
                    "（kit/lane 与页面 chip 共用状态层；裸 `UI dsyn` 是切页）\n");
             return 1;
+        }
+        if (strcasecmp(argv[2], "knob") == 0) {
+            uint32_t flat;
+            int32_t dx, dy;
+            if (argc != 7 || !eng_uint(argv[3], 26, &flat) ||
+                (strcasecmp(argv[4], "press") != 0 && strcasecmp(argv[4], "drag") != 0) ||
+                !seq_int(argv[5], -200, 200, &dx) || !seq_int(argv[6], -200, 200, &dy)) {
+                printf("用法: UI DSYN KNOB <0..26> press|drag <dx> <dy>\n");
+                return 1;
+            }
+            bool press = strcasecmp(argv[4], "press") == 0;
+            int16_t value = 0;
+            esp_err_t err = sloop_ui_dsyn_test_knob((uint8_t)flat, dx, dy, press, &value);
+            if (err == ESP_ERR_INVALID_STATE) {
+                printf("UI DSYN ERR not_active\n");
+                return 1;
+            }
+            if (err == ESP_ERR_NOT_FOUND) {
+                printf("UI DSYN KNOB flat=%u ignored\n", (unsigned)flat);
+                return 0;
+            }
+            if (err != ESP_OK) {
+                printf("UI DSYN ERR knob\n");
+                return 1;
+            }
+            printf("UI DSYN KNOB flat=%u %s value=%d\n", (unsigned)flat,
+                   press ? "press" : "drag", (int)value);
+            return 0;
         }
         if (argc == 4) {
             uint32_t v = 0;
@@ -2782,7 +2811,8 @@ static int ui_command(int argc, char **argv)
                 }
                 sloop_ui_dsyn_page_set((uint8_t)v);
             } else {
-                printf("用法: UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>]\n");
+                printf("用法: UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3> | "
+                       "KNOB <flat> press|drag <dx> <dy>]\n");
                 return 1;
             }
             state_get_copy(&st);
@@ -3692,30 +3722,53 @@ static int tap_command(int argc, char **argv)
         break;
     }
     case SLOOP_TAP_DSYN_SEL:
-        /* DSYN 页选择行：kit/lane/字段页（UI 局部态，不写引擎数据）。`d` = 字段页 0..3
-         * （SND1/SND2/SND3/KIT）；旋钮命中只设焦点，也走这一形态。 */
-        printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u page=%u select\n", x, y, page,
-               (unsigned)r.a, (unsigned)r.b, (unsigned)(uint8_t)r.d);
+        /* DSYN 页选择：kit chip / lane 垫（lane 垫见 ACTION） / 卡片旋钮（只设焦点）。
+         * card = 卡片 0..3（TONE/NOISE/FILTER/OUTPUT）；v = 旋钮扁平下标（卡片命中 -1）。 */
+        if (r.v >= 0) {
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u knob=%d select\n", x, y,
+                   page, (unsigned)r.kit, (unsigned)r.lane, (unsigned)(uint8_t)r.d, (int)r.v);
+        } else {
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u select\n", x, y, page,
+                   (unsigned)r.kit, (unsigned)r.lane, (unsigned)(uint8_t)r.d);
+        }
         break;
     case SLOOP_TAP_DSYN_FIELD: {
-        /* DSYN 单字段写（± chip；TAP 不能拖拽）：字段名来自页面模块（0x80/0x81 是 KIT
-         * 页的 CRUSH / KIT SRC 伪字段），value 是写后回读，status 与屏幕状态行同源。
-         * err=2 = 命令失败（synth_status != OK）。 */
+        /* 单字段写（拖动 / 键盘 / UI DSYN KNOB）：字段名来自页面模块（0x80/0x81 是
+         * CRUSH / S&H 伪控件），value 是写后回读，status 与屏幕状态行同源。 */
         const char *name = sloop_ui_dsyn_field_name(r.a);
         const char *text = sloop_ui_dsyn_status_text();
         if (r.err != 0u) {
-            printf("TAP %ld,%ld page=%u -> DSYN field=%s value=%d ERR %s status=\"%s\"\n", x, y,
-                   page, name != NULL ? name : "?", (int)r.v, "error",
-                   text != NULL ? text : "");
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u knob=%d field=%s "
+                   "value=%d ERR error status=\"%s\"\n", x, y, page, (unsigned)r.kit,
+                   (unsigned)r.lane, (unsigned)r.b, (int)r.d, name != NULL ? name : "?",
+                   (int)r.v, text != NULL ? text : "");
         } else {
-            printf("TAP %ld,%ld page=%u -> DSYN field=%s value=%d status=\"%s\"\n", x, y, page,
-                   name != NULL ? name : "?", (int)r.v, text != NULL ? text : "");
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u knob=%d field=%s "
+                   "value=%d status=\"%s\"\n", x, y, page, (unsigned)r.kit, (unsigned)r.lane,
+                   (unsigned)r.b, (int)r.d, name != NULL ? name : "?", (int)r.v,
+                   text != NULL ? text : "");
         }
         break;
     }
+    case SLOOP_TAP_DSYN_ACTION: {
+        /* 动作卡 / lane 垫（5E-3 Task 14）：a=sloop_dsyn_act_t、b=kit、d=lane、
+         * v=结果（STORE=rc / LANE=velocity / 其它 0/1）、err=0 成功 / 1 被拒。 */
+        static const char *const act_names[] = {"STORE", "USE", "COPY", "RESET", "NAME", "LANE",
+                                                "FROM"};
+        const char *act = r.a < sizeof(act_names) / sizeof(act_names[0]) ? act_names[r.a] : "?";
+        const char *text = sloop_ui_dsyn_status_text();
+        char name[24] = "";
+        sloop_dsyn_kit_t kit;
+        if (r.a == SLOOP_DSYN_ACT_NAME && sloop_ui_dsyn_kit(r.b, &kit)) {
+            snprintf(name, sizeof(name), " name=\"%.8s\"", kit.name);
+        }
+        printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u action=%s value=%d%s%s status=\"%s\"\n",
+               x, y, page, (unsigned)r.b, (unsigned)(uint8_t)r.d, act, (int)r.v,
+               r.err != 0u ? " ERR error" : "", name, text != NULL ? text : "");
+        break;
+    }
     case SLOOP_TAP_DSYN_STORE: {
-        /* STORE = CMD_DSYN_STORE：结果文本与屏幕状态行同源（STORE OK / STOP BEFORE STORE /
-         * NO STORAGE / STORE ERROR / FROZEN） */
+        /* 空位（5E-3 Task 14 起 Store 走 ACTION）：保留旧回显给历史日志。 */
         const char *text = sloop_ui_dsyn_status_text();
         printf("TAP %ld,%ld page=%u -> DSYN STORE status=\"%s\"\n", x, y, page,
                text != NULL ? text : "?");
@@ -3725,7 +3778,6 @@ static int tap_command(int argc, char **argv)
         printf("TAP %ld,%ld page=%u -> DSYN AUDITION lane=%u\n", x, y, page, (unsigned)r.b);
         break;
     case SLOOP_TAP_DSYN_KIT: {
-        /* KIT 页 KIT SRC 的 ±：一次工厂套用（CMD_DSYN_LOAD_KIT，覆盖该 kit 的编辑） */
         const char *text = sloop_ui_dsyn_status_text();
         if (r.err != 0u) {
             printf("TAP %ld,%ld page=%u -> DSYN KIT src=%d ERR error status=\"%s\"\n", x, y, page,

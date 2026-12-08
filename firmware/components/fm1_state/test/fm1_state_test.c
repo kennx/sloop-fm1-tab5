@@ -1722,6 +1722,15 @@ static void test_dsyn_cache_get(void)
     ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) && kit.valid);
     ASSERT(strcmp(kit.name, "SYN1    ") == 0 && kit.crush == 0x12 && kit.src == 3);
     ASSERT(memcmp(kit.sound[0], g.sound[0], 22) == 0 && memcmp(kit.sound[15], g.sound[15], 22) == 0);
+    {   /* ack 后缓存跟到刚下发的 22B（页面/诊断在设备受理后看到新值） */
+        uint8_t a[22];
+        dsyn_sound(a, 0x77);
+        ASSERT(fm1_dsyn_set(&s_dsyn, 0, 2, a, 0));
+        fm1_dsyn_flush(&s_dsyn);
+        ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.part == 2);
+        ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+        ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) && memcmp(kit.sound[2], a, 22) == 0);
+    }
     ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
 
     /* GET 回显的 which 不符 / rc 1：缓存保持无效，rc 保留 */
@@ -1755,6 +1764,10 @@ static void test_dsyn_lane_merge_debounce(void)
     ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1081) && s_dreq.part == 3 && memcmp(s_dreq.data, c, 22) == 0);
     ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
     ASSERT(!fm1_dsyn_busy(&s_dsyn) && !fm1_dsyn_request(&s_dsyn, &s_dreq, 1200));
+    {   /* ack 后缓存跟到刚下发的 22B（页面/诊断在设备受理后看到新值） */
+        sloop_dsyn_kit_t kit;
+        ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) == false); /* 未 GET：缓存无效，不更新 */
+    }
 
     /* flush：松手立刻下发（不等 80 ms） */
     fm1_dsyn_init(&s_dsyn);
@@ -1772,7 +1785,9 @@ static void test_dsyn_head_factory_store(void)
 
     dsyn_sound(a, 4);
     fm1_dsyn_init(&s_dsyn);
+    ASSERT(!fm1_dsyn_unsaved(&s_dsyn)); /* 开机 = flash 与 RAM 一致 */
     ASSERT(fm1_dsyn_set(&s_dsyn, 1, 2, a, 0));
+    ASSERT(fm1_dsyn_unsaved(&s_dsyn)); /* 任意编辑 ⇒ 未落盘 */
     ASSERT(fm1_dsyn_head(&s_dsyn, 1, nm, 0x5A, 9, 10)); /* src 由设备按 DS_NKITS 取模 */
     ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 100) && s_dreq.part == 2); /* lane 先于 head */
     ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
@@ -1793,8 +1808,12 @@ static void test_dsyn_head_factory_store(void)
     ASSERT((s_dreq.flags & FM1_DSYN_REQ_NO_RETRY) != 0);
     ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 3));
     ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == 3);
+    ASSERT(fm1_dsyn_unsaved(&s_dsyn)); /* 失败 / 播放中被拒：仍未落盘 */
     ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 400));
     ASSERT(fm1_dsyn_store(&s_dsyn, 401) && fm1_dsyn_rc(&s_dsyn) == 0);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 401) && s_dreq.kind == FM1_DSYN_REQ_STORE);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(!fm1_dsyn_unsaved(&s_dsyn)); /* 成功 STORE（rc 0）才清「未落盘」 */
 }
 
 static void test_dsyn_busy_reject_and_retry(void)

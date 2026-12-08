@@ -255,18 +255,16 @@ typedef enum {
     SLOOP_TAP_SAMPLE_ACTION, /* SAMPLE 页 ERASE chip：a=页 id b=槽号(0..3) v=2（CMD_SAMPLE_ERASE；
                               * 当前 SET 不在 USR1..USR4 时页面本地拒绝、不下发命令）。
                               * 动作结果文本由 `sloop_ui_sample_status_text()` 与屏幕同源给出。 */
-    SLOOP_TAP_DSYN_SEL,      /* DSYN 页选择（P4-D Task 9）：SYN1..4 / LANE ± / 字段页 chip /
-                              * 旋钮（只设焦点）。a=kit(0..3) b=lane(0..15) d=字段页(0..3)
-                              * v=1。`UI DSYN KIT/LANE/PAGE` 与这些 chip 共用同一状态。 */
-    SLOOP_TAP_DSYN_FIELD,    /* DSYN 页单字段写（± chip；TAP 不能拖拽）：a=字段码（0..23 =
-                              * sloop_dsyn_field_t，0x80 CRUSH，0x81 KIT SRC）v=**写后回读**
-                              * err=0 成功 / 2 = 命令失败（synth_status != OK）。字段名由
-                              * `sloop_ui_dsyn_field_name()` 给出。 */
-    SLOOP_TAP_DSYN_STORE,    /* DSYN 页 STORE chip：CMD_DSYN_STORE；结果文本由
-                              * `sloop_ui_dsyn_status_text()` 与屏幕同源给出。 */
-    SLOOP_TAP_DSYN_AUDITION, /* DSYN 页 AUDITION chip：a=kit b=lane v=velocity（固定 100） */
-    SLOOP_TAP_DSYN_KIT,      /* KIT 页 KIT SRC 的 ±：a=kit b=**新的工厂 kit 序号**（0..31）
-                              * v=写后回读的 src（CMD_DSYN_LOAD_KIT；套用即覆盖该 kit）。 */
+    SLOOP_TAP_DSYN_SEL,      /* DSYN 页选择（5E-3 Task 14）：kit chip / lane 垫 / 卡片旋钮
+                              * （只设焦点）。a=kit(0..3) b=lane(0..15) d=卡片(0..3)
+                              * v=旋钮扁平下标（卡片命中为 0xFF）。 */
+    SLOOP_TAP_DSYN_FIELD,    /* DSYN 页单字段写（旋钮拖动 / 键盘 / `UI DSYN KNOB`）：
+                              * a=字段码（0..23）b=卡片(0..3) d=卡内旋钮 v=**写后回读**
+                              * err=0 成功 / 2 = 命令失败（synth_status != OK）。
+                              * 字段名由 `sloop_ui_dsyn_field_name()` 给出。 */
+    SLOOP_TAP_DSYN_STORE,    /* 空位（5E-3 Task 14 起 Store 走 SLOOP_TAP_DSYN_ACTION） */
+    SLOOP_TAP_DSYN_AUDITION, /* 空位（5E-3 Task 14 起 lane 垫走 SLOOP_TAP_DSYN_ACTION） */
+    SLOOP_TAP_DSYN_KIT,      /* 空位（5E-3 Task 14 起 Copy 走 SLOOP_TAP_DSYN_ACTION） */
     SLOOP_TAP_FM6P_SEL,      /* FM6P 页选择（P4-D Task 10）：OP1..OP6 / 字段页 chip / 旋钮
                               * （只设焦点）。a=op(0..5) b=字段页(0..5) v=1。
                               * `UI FM6P OP/PAGE` 与这些 chip 共用同一页内状态。 */
@@ -361,6 +359,9 @@ typedef enum {
                                * b=行/序号、v=写后回读值、d=方向、err=0 成功 / 2 命令失败 /
                                * sloop_sample_ctl.h 的语义。槽选择与 ERASE 仍走
                                * SLOOP_TAP_SAMPLE_SLOT / SAMPLE_ACTION（数值不变）。 */
+    SLOOP_TAP_DSYN_ACTION,   /* DSYN 动作卡 / lane 垫（5E-3 Task 14）：a=sloop_dsyn_act_t、
+                              * b=kit、d=lane、v=动作结果（STORE=rc、USE/COPY/RESET/NAME=1 成功、
+                              * LANE=velocity）、err=0 成功 / 1 被拒 / 2 命令失败。 */
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
@@ -470,6 +471,8 @@ typedef struct sloop_tap_result {
                   * 5 blocked / 4 full / 3 invalid / 2 not_found / 7 error）；
                   * SLOOP_TAP_SEQ_* 的专用码见各自的 SLOOP_SEQ_ERR_* 。 */
     uint8_t sel; /* SLOOP_TAP_SEQ_ROLL：写后 / 切换后的选择音数（5D-1b Task 6a；其余种类 0）*/
+    uint8_t kit; /* SLOOP_TAP_DSYN_*：当前 kit（其它 kind 0） */
+    uint8_t lane; /* SLOOP_TAP_DSYN_*：当前 / 命中的 lane（其它 kind 0） */
 } sloop_tap_result_t;
 
 typedef enum {
@@ -745,27 +748,44 @@ void sloop_ui_sample_slot_move(int8_t delta);
 void sloop_ui_sample_row_move(int8_t delta);
 void sloop_ui_sample_enter(void);
 
-/* DSYN 页（P4-D Task 9；SYNTH 组的鼓合成编辑页）：
- *  - kit/lane 选择是状态层保存的 UI 局部态（`state_set_dsyn_select`）：页面 chip 与
- *    console `UI DSYN KIT/LANE` 共用，TAP 之后 `STATE SNAP` 的 dsyn_kit/dsyn_lane 即
- *    刻反映屏幕；DSYN 与选中轨无关，本页没有锁定态。
- *  - 字段页（SND1/SND2/SND3/KIT）是**页内 UI 局部态**（`sloop_ui_dsyn_page_get/set`
- *    与页面 chip 共用；console `UI DSYN PAGE` 只写这一静态量，30ms UI 定时器下一拍
- *    重配旋钮）。跨组页面重建保留（与 step_window 同类）。
- *  - ←/→ 在 8 槽间移动焦点（跳过当前页的空槽、环绕），↑/↓ 调焦点槽 ±1（经状态层
- *    命令，控件由下一拍刷新）。KIT 页的 CRUSH（0..255）与 24 个声音字段同一路径
- *    （`CMD_DSYN_CRUSH`），KIT SRC 的值变化套用工厂 kit（`CMD_DSYN_LOAD_KIT`）。非 DSYN 页为空操作；都不取 LVGL 锁（输入任务调用）。
- *  - `sloop_ui_dsyn_status_text` 是 console `TAP … status="…"` 的文本源（与屏幕同源，
- *    theme.h 的 ui_dsyn_status_text 单一映射）；页未建（控件已随组作用域销毁）或当前页
- *    不是 DSYN 时返回 NULL（与 BANK/SAMPLE 行同口径）。
- *  - `sloop_ui_dsyn_field_name` 把 TAP 回显的字段码翻译成显示名（0x80/0x81 = KIT 页的
- *    CRUSH / KIT SRC 伪字段），未知码返回 NULL。 */
+/* DSYN 页（5E-3 Task 14；SYNTH 组的鼓合成编辑页，版式对齐 Sloop Go）：
+ *  - kit/lane 选择是状态层保存的 UI 局部态（`state_set_dsyn_select`）：页眉 `SYNn` chip /
+ *    底部 lane 垫与 console `UI DSYN KIT/LANE` 共用，TAP 之后 `STATE SNAP` 的
+ *    dsyn_kit/dsyn_lane 即刻反映屏幕；DSYN 与选中轨无关，本页没有锁定态。
+ *  - 四张卡片（TONE 11 / NOISE 7 / FILTER 5 / OUTPUT 2 + CRUSH / S&H）常驻；`PAGE 0..3`
+ *    只把焦点挪到该卡首旋钮（页内 UI 局部态，跨组重建保留）。
+ *  - ←/→ 在 27 个旋钮的扁平序里移动焦点（环绕），↑/↓ 调焦点旋钮 ±1（经状态层命令，
+ *    控件由下一拍刷新）。CRUSH / S&H 是 kit 级伪控件（`CMD_DSYN_CRUSH`）；FILTER 的
+ *    `ON` 与 `FILTER` 共用 `SLOOP_DSYN_FLT_MODE` 的位；name 走 `CMD_DSYN_HEAD`；
+ *    Copy = `CMD_DSYN_LOAD_KIT`；Reset = `CMD_DSYN_RESET_LANE`（LOCAL；COMPANION 无工厂
+ *    lane 数据，执行端拒绝）。非 DSYN 页为空操作；都不取 LVGL 锁（输入任务调用）。
+ *  - `sloop_ui_dsyn_status_text` 是 console `TAP … status="…"` 的文本源（与屏幕同源）；
+ *    页未建（控件已随组作用域销毁）或当前页不是 DSYN 时返回 NULL。
+ *  - `sloop_ui_dsyn_field_name` 把 TAP 回显的字段码翻译成显示名（0x80/0x81 = CRUSH /
+ *    S&H 伪控件），未知码返回 NULL。 */
 #define SLOOP_UI_DSYN_PAGES 4u
+/* SLOOP_TAP_DSYN_ACTION 的 a（动作编号是脚本与日志的接口，只增不重排）。 */
+typedef enum {
+    SLOOP_DSYN_ACT_STORE = 0,
+    SLOOP_DSYN_ACT_USE,
+    SLOOP_DSYN_ACT_COPY,
+    SLOOP_DSYN_ACT_RESET,
+    SLOOP_DSYN_ACT_NAME,
+    SLOOP_DSYN_ACT_LANE,
+    SLOOP_DSYN_ACT_FROM,
+    SLOOP_DSYN_ACT_COUNT,
+} sloop_dsyn_act_t;
 bool sloop_ui_dsyn_page_active(void);
-void sloop_ui_dsyn_focus_move(int8_t delta); /* ←/→：±1 槽（跳过空槽，环绕） */
-void sloop_ui_dsyn_adjust(int8_t delta);     /* ↑/↓：焦点槽 ±1 原始单位 */
+void sloop_ui_dsyn_focus_move(int8_t delta); /* ←/→：27 个旋钮的扁平序 ±1（环绕） */
+void sloop_ui_dsyn_adjust(int8_t delta);     /* ↑/↓：焦点旋钮 ±1 原始单位 */
 uint8_t sloop_ui_dsyn_page_get(void);
-void sloop_ui_dsyn_page_set(uint8_t page);   /* 0=SND1 1=SND2 2=SND3 3=KIT；越界忽略 */
+void sloop_ui_dsyn_page_set(uint8_t page);   /* 0..3 = 卡片（TONE/NOISE/FILTER/OUTPUT） */
+/* 调试注入（`UI DSYN KNOB <flat> press|drag <dx> <dy>`）：合成点 = 旋钮中心 + dx/dy，
+ * 走与物理触摸相同的相对拖动换算。返回 ESP_OK / INVALID_STATE / NOT_FOUND。 */
+esp_err_t sloop_ui_dsyn_test_knob(uint8_t flat, int32_t dx, int32_t dy, bool press, int16_t *value);
+/* kit 只读副本（console TAP 回显 / 诊断）：LOCAL = core 的 4 kit，COMPANION = fm1_state
+ * 缓存（未读时登记 GET 并返回 false）。 */
+bool sloop_ui_dsyn_kit(uint8_t kit, sloop_dsyn_kit_t *out);
 /* 清掉「最近一次动作」的结果（状态行下一拍回到 DIRTY/空）。console `UI DSYN KIT/LANE`
  * 与页面 chip 同语义：换 kit/lane 是上下文切换，不继续显示旧 lane 的 EDIT OK。 */
 void sloop_ui_dsyn_clear_action(void);

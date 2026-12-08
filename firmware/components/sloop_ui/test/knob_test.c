@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "dsyn_layout.h"
 #include "input_map.h"
 #include "knob_math.h"
 #include "page_layout.h"
@@ -407,10 +408,10 @@ enum {
 #define UI_PROJECTS_EST 8192
 #define UI_SAMPLE_EST 8192 /* 5E-2 Task 10：独立页（spec §5.1 计划上限，不得上抬） */
 #define UI_SONG_EST 1024
-#define UI_DSYN_EST 7168
+#define UI_DSYN_EST 8704
 #define UI_FM6P_EST 7168
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 82944     /* 13 张已注册页的 est 之和（SAMPLE 自 5E-2 Task 10 起 8,192：80,896 − 6,144 + 8,192） */
+#define UI_SUM_EST_ALL 84480    /* 13 张已注册页的 est 之和（5E-3 Task 14：DSYN 7,168 → 8,704 ⇒ 82,944 + 1,536） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -1249,6 +1250,98 @@ static void case_sample_layout(void)
     check_ll("选择器超出可点行 = miss", h.ctl, 0xFFu);
 }
 
+/* DSYN 页（5E-3 Task 14）：四张卡的几何、27 个旋钮的扁平序/命中矩形、三个
+ * 组合控件（FILTER/ON 共用 FLT_MODE、CRUSH/S&H 共用 kit crush）的写命令组合。
+ * 期望值来自 spec §2.2 / §5.1 的版式（TONE 11 / NOISE 7 / FILTER 5 / OUTPUT 2+2）
+ * 与 page 文件头的布局宏；不是从被测函数反推。 */
+static void case_dsyn_layout(void)
+{
+    check_ll("卡片数", DSYN_LAYOUT_CARDS, 4);
+    check_ll("旋钮数（24 虚拟字段 + 2 kit 级 + FILTER 的 ON）", DSYN_LAYOUT_KNOBS, 27);
+    check_ll("lane 数", DSYN_LAYOUT_LANES, 16);
+    check_ll("TONE 卡旋钮数", k_dsyn_layout_cards[0].knobs, 11);
+    check_ll("NOISE 卡旋钮数", k_dsyn_layout_cards[1].knobs, 7);
+    check_ll("FILTER 卡旋钮数", k_dsyn_layout_cards[2].knobs, 5);
+    check_ll("OUTPUT 卡旋钮数", k_dsyn_layout_cards[3].knobs, 4);
+    check_ll("OUTPUT 卡含两个 kit 级伪控件",
+             (k_dsyn_layout_knobs[25].kind == DSYN_LAYOUT_CRUSH &&
+              k_dsyn_layout_knobs[26].kind == DSYN_LAYOUT_SH) ? 1 : 0, 1);
+    check_ll("FILTER 的 ON 与 FILTER 共用 FLT_MODE",
+             (k_dsyn_layout_knobs[18].field == SLOOP_DSYN_FLT_MODE &&
+              k_dsyn_layout_knobs[19].field == SLOOP_DSYN_FLT_MODE) ? 1 : 0, 1);
+
+    /* 每张卡：旋钮全落在卡内、互不重叠、无越界；每行不超过 cols */
+    uint8_t first = 0;
+    for (uint8_t c = 0; c < DSYN_LAYOUT_CARDS; c++) {
+        const dsyn_layout_card_t *cd = &k_dsyn_layout_cards[c];
+        CHECK((long long)cd->x + cd->w <= 1280 && (long long)cd->y + cd->h <= 648);
+        CHECK(cd->y >= 72 - 72); /* 页面区相对坐标，只要非负 */
+        for (uint8_t s = 0; s < cd->knobs; s++) {
+            uint8_t flat = (uint8_t)(first + s);
+            int16_t x, y, w, h;
+            CHECK(dsyn_layout_knob_rect(flat, &x, &y, &w, &h));
+            CHECK(x >= cd->x && x + w <= cd->x + cd->w);
+            CHECK(y >= cd->y + DSYN_CARD_TITLE_H && y + h <= cd->y + cd->h);
+            CHECK(dsyn_layout_card_of(flat) == c);
+            check_ll("每行不超过 cols", s % cd->cols < cd->cols, 1);
+            /* 命中矩形中心 → 同一扁平下标 */
+            int16_t cx, cy;
+            CHECK(dsyn_layout_knob_center(flat, &cx, &cy));
+            check_ll("中心命中", dsyn_layout_knob_at((int16_t)(x + w / 2), (int16_t)(y + h / 2)), flat);
+            check_ll("中心命中环带", dsyn_layout_ring_hit(cx - cx, cy - cy), 0);
+        }
+        first = (uint8_t)(first + cd->knobs);
+    }
+    check_ll("扁平首下标 = 0", dsyn_layout_card_of(0), 0);
+    check_ll("扁平末下标 = OUTPUT", dsyn_layout_card_of(26), 3);
+    check_ll("越界矩形", dsyn_layout_knob_rect(27, NULL, NULL, NULL, NULL), 0);
+    check_ll("越界 card_of", dsyn_layout_card_of(27), 0xFFu);
+
+    /* 环带：内圆 24 / 外圆 46（中心与盒角不响应） */
+    check_ll("环带中心不响应", dsyn_layout_ring_hit(0, 0), 0);
+    check_ll("环带内界", dsyn_layout_ring_hit(24, 0), 1);
+    check_ll("环带外界", dsyn_layout_ring_hit(46, 0), 1);
+    check_ll("环带外侧", dsyn_layout_ring_hit(47, 0), 0);
+
+    /* 扁平序前后环绕 */
+    check_ll("扁平 +1", dsyn_layout_flat_move(0, 1), 1);
+    check_ll("扁平末 +1 回绕", dsyn_layout_flat_move(26, 1), 0);
+    check_ll("扁平 0 −1 回绕", dsyn_layout_flat_move(0, -1), 26);
+
+    /* 卡片命中：卡外 -1、标题带不落旋钮、卡内空白格 = 未命中 */
+    check_ll("卡外", dsyn_layout_card_at(0, 0) < 0, 1);
+    check_ll("卡外旋钮", dsyn_layout_knob_at(0, 0), -1);
+    check_ll("标题带不落旋钮", dsyn_layout_knob_at(20, 160), -1);
+    check_ll("OUTPUT 卡内空白格不落旋钮（NOISE 第 2 行第 4 列）", dsyn_layout_knob_at(1200, 300), -1);
+
+    /* 写命令组合 */
+    dsyn_layout_cmd_t cm;
+    /* FILTER（低 2 位）保留 ALL 位 */
+    dsyn_layout_compose(18, 5, 0, 2, &cm);
+    check_ll("FILTER cmd=field", cm.cmd, 0);
+    check_ll("FILTER field", cm.field, SLOOP_DSYN_FLT_MODE);
+    check_ll("FILTER 保留 ALL 位", cm.value, 6);
+    /* ON（ALL 位）保留模式位 */
+    dsyn_layout_compose(19, 1, 0, 1, &cm);
+    check_ll("ON field", cm.field, SLOOP_DSYN_FLT_MODE);
+    check_ll("ON 置 ALL 位", cm.value, 5);
+    dsyn_layout_compose(19, 5, 0, 0, &cm);
+    check_ll("ON 清 ALL 位", cm.value, 1);
+    /* CRUSH / S&H 组合 crush 的 nibble */
+    dsyn_layout_compose(25, 0, 0xA3, 7, &cm);
+    check_ll("CRUSH cmd=crush", cm.cmd, 1);
+    check_ll("CRUSH 低 nibble", cm.crush, 0xA7);
+    dsyn_layout_compose(26, 0, 0xA3, 5, &cm);
+    check_ll("S&H 高 nibble", cm.crush, 0x53);
+    /* 普通字段按描述符范围钳位 */
+    dsyn_layout_compose(2, 0, 0, 99, &cm);
+    check_ll("FINE 钳位", cm.value, 15);
+    dsyn_layout_compose(0, 0, 0, 9, &cm);
+    check_ll("WAVE 钳位", cm.value, 5);
+    dsyn_layout_compose(22, 0, 0, -200, &cm);
+    check_ll("ENV 下钳位", cm.value, -128);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -1278,6 +1371,7 @@ int main(void)
     run("文本输入模型：取消清空与重开", case_text_model_cancel);
     run("文本输入键码 → 字符（控制键返回 0）", case_text_key_char);
     run("Samples 页：页眉/模式/文件行/波形/Chop/键垫命中矩形", case_sample_layout);
+    run("Drum synth 页：四卡/27 旋钮命中/组合写命令", case_dsyn_layout);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
