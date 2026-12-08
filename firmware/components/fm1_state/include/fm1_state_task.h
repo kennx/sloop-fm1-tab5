@@ -77,6 +77,10 @@ bool fm1_state_task_smp_upload(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN],
 bool fm1_state_task_smp_busy(void);
 uint8_t fm1_state_task_smp_rc(void);
 bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t *out);
+/* 同步 SMP_ERASE（整槽，设备侧 ~1s）：与上传会话互斥（上传忙 ⇒ ESP_ERR_INVALID_STATE，不发帧）；
+ * 链路不在 ⇒ ESP_ERR_NOT_ALLOWED。返回传输结果，*rc = 设备协议层 rc（0 = 成功）。只在显式诊断 /
+ * 页面 ERASE 时调用，不参与快照。 */
+esp_err_t fm1_state_task_smp_erase(uint8_t slot, uint8_t *rc);
 
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */

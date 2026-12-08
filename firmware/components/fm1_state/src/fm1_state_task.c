@@ -901,6 +901,24 @@ bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t *out)
     return fm1_smp_info_fill(&info, slot, out);
 }
 
+/* 同步 SMP_ERASE：一次请求，不占上传会话（上传进行中 ⇒ INVALID_STATE，不发帧）。 */
+esp_err_t fm1_state_task_smp_erase(uint8_t slot, uint8_t *rc)
+{
+    esp_err_t err;
+
+    if (slot >= FM1_SMP_SLOTS || rc == NULL) return ESP_ERR_INVALID_ARG;
+    if (!lock_started()) return ESP_ERR_INVALID_STATE;
+    if (fm1_smp_busy(&s_smp)) {
+        xSemaphoreGive(s_mux);
+        return ESP_ERR_INVALID_STATE;
+    }
+    xSemaphoreGive(s_mux);
+    if (!link_up()) return ESP_ERR_NOT_ALLOWED;
+    *rc = 0;
+    err = fm1_session_smp_erase(slot, rc, SMP_TIMEOUT);
+    return err;
+}
+
 /* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */
 
 /* 调用方持 s_mux：快照有效且步数据就是当前选中轨的 */

@@ -5768,6 +5768,37 @@ static int smp_command(int argc, char **argv)
             printf("用法: SMP ERASE <slot=0..%u>\n", (unsigned)(SLOOP_STORE_SAMPLES - 1u));
             return 1;
         }
+        /* 5E-2 Task 9b：COMPANION 下擦的是 **FM-1** 的槽（SMP_ERASE 请求，不写本地 USR 槽）。
+         * 走带中按 Tab5 的安全口径拒绝——设备的 SMP_* 处理器自己不查播放状态（见
+         * docs/research/editor-protocol.md §7 注 4），擦写会让音频静音 ~50ms。 */
+        if (state_mode() == APP_MODE_COMPANION) {
+            fm1_state_t snap;
+            uint8_t rc = 0;
+            if (fm1_state_task_copy(&snap) && snap.valid && !snap.stale &&
+                (snap.live.flags & (EDP_LIVE_F_PLAYING | EDP_LIVE_F_PLAY_ASKED)) != 0) {
+                printf("SMP ERR playing\n");
+                return 1;
+            }
+            esp_err_t err = fm1_state_task_smp_erase((uint8_t)slot, &rc);
+            if (err == ESP_ERR_NOT_ALLOWED) {
+                printf("SMP INFO FM1 ERR link\n");
+                return 1;
+            }
+            if (err == ESP_ERR_INVALID_STATE) {
+                printf("SMP ERR busy\n");
+                return 1;
+            }
+            if (err != ESP_OK) {
+                printf("SMP ERR timeout\n");
+                return 1;
+            }
+            if (rc != 0) {
+                printf("SMP ERR rc=%u\n", (unsigned)rc);
+                return 1;
+            }
+            printf("SMP ERASE slot=%u OK\n", (unsigned)slot);
+            return 0;
+        }
         /* 与 SAMPLE 页的 ERASE chip 同一条状态层命令（不是直接调存储层）。 */
         edit_cmd_t cmd = {.type = CMD_SAMPLE_ERASE, .a = slot};
         state_apply(&cmd);
