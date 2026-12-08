@@ -25,6 +25,7 @@ mkdir -p "$BUILD_DIR"
 read -r -a CC_CMD <<< "${CC:-gcc}"
 "${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra \
     -I "$COMPONENT_DIR/src" \
+    -I "$COMPONENT_DIR/include" \
     -I "$COMPONENT_DIR/../sloop_core/include" \
     -I "$COMPONENT_DIR/../sloop_state/include" \
     -I "$COMPONENT_DIR/test/stub" \
@@ -48,6 +49,7 @@ fi
 "${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra -DHOST_TEST -ffunction-sections -fdata-sections \
     -Wl,--gc-sections \
     -I "$COMPONENT_DIR/src" \
+    -I "$COMPONENT_DIR/include" \
     -I "$COMPONENT_DIR/../sloop_core/include" \
     -I "$COMPONENT_DIR/../sloop_state/include" \
     -I "$COMPONENT_DIR/../fm1_state/include" \

@@ -2075,7 +2075,7 @@ LIVE_PAGE_EST = 1024
 # SEQ 组 Σ est（5D-2 Task 6 起两页：SEQUENCER + LIVE；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
 SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST
-NAV_SUM_EST = 80896   # 13 页 est 之和；5D-3 Song 单对象自绘：92,160 − 12,288 + 1,024
+NAV_SUM_EST = 82944   # 13 页 est 之和；5D-3 Song 单对象自绘：92,160 − 12,288 + 1,024
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2561,11 +2561,11 @@ def run_nav(s: Session) -> None:
     s.expect(r"UI TAB SYNTH page=sample \(8\)", "⑥ UI TAB synth（SYNTH 组首个/上次子页）")
     mem_synth = param_mem(s)
     (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 1
-     and mem_synth["groups"]["SYNTH"]["sum_est"] == 20480
+     and mem_synth["groups"]["SYNTH"]["sum_est"] == 22528
      and mem_synth["pages"].get(8, ("?",))[0] == "built" else s.fail)(
         f"⑥ SYNTH built={mem_synth['groups']['SYNTH']['built']} "
         f"sum_est={mem_synth['groups']['SYNTH']['sum_est']} "
-        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 20480 / built）")
+        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 22528 / built）")
     (s.ok if 0 < mem_synth["groups"]["SYNTH"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑥ SYNTH build_ms={mem_synth['groups']['SYNTH']['build_ms']}ms"
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
@@ -2857,12 +2857,12 @@ PARAM_BTN_PLUS = (1224, 94)
 
 # 组 Σ est（ADR-008 §3 / ADR-005 §5.1；组表见 NAV_GROUP_PAGES）：EDIT = SOUND 8,704（5B-1
 # 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584（P4-F Task 6：8 个单对象
-# label，实测 2,568–2,732）；SYNTH = SAMPLE 6,144 + DSYN 7,168 + FM6P 7,168 = **20,480**。
+# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 7,168 + FM6P 7,168 = **22,528**。
 # 页面 est 改了这里必须同步（params 场景的组预算断言）。
 PARAM_EDIT_SUM_EST = 8704
 PARAM_MIX_SUM_EST = 3584
 TOOLS_EST = 3584
-PARAM_SYNTH_SUM_EST = 6144 + 7168 + 7168
+PARAM_SYNTH_SUM_EST = 8192 + 7168 + 7168
 # 5B-1 起两组都是单页：EDIT 只有 SOUND，MIX 只有 TOOLS（原 GLOBAL/FX/MOD/SCALE/VOICE 退役）
 PARAM_EDIT_PAGES = ("sound",)
 PARAM_MIX_PAGES = ("tools",)
@@ -4207,14 +4207,14 @@ def run_params(s: Session) -> None:
     s.probe(img, "子签未选中（SAMPLE）", *C_TAB_SAMPLE, C_PANEL_HI, 10)
     s.probe_region(img, "锁定页状态行红字（NOT FM6）", FM6P_STATUS_BOX, C_ERROR, 16, 40)
 
-    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 20,480） ----------
+    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 22,528） ----------
     mem_synth = param_mem(s)
     gs = mem_synth["groups"]["SYNTH"]
     (s.ok if gs["built"] == 3 else s.fail)(
         f"UI MEM SYNTH built={gs['built']}（期望 3 = SAMPLE/DSYN/FM6P）")
     (s.ok if gs["sum_est"] == PARAM_SYNTH_SUM_EST else s.fail)(
         f"UI MEM SYNTH sum_est={gs['sum_est']}"
-        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 6144 + 7168 + 7168）")
+        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 7168 + 7168）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
@@ -9378,7 +9378,7 @@ def run_synth(s: Session) -> None:
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
        SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 槽行/DSYN 字段页/FM6P 锁定 `--`）、
-       `UI MEM` SYNTH Σ 20,480 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
+       `UI MEM` SYNTH Σ 22,528 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
     ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
        随后恢复入口轨 0/1 的引擎/预置与参数向量，最后恢复入口选轨。
@@ -9872,8 +9872,8 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
     gs = mem["groups"]["SYNTH"]
-    (s.ok if gs["built"] == 3 and gs["sum_est"] == 20480 else s.fail)(
-        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 20,480）")
+    (s.ok if gs["built"] == 3 and gs["sum_est"] == 22528 else s.fail)(
+        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 22,528）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"④ UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
