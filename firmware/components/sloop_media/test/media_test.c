@@ -7,10 +7,12 @@
  *
  * 用法：media_test <fixture-dir>（manifest.txt 在其中）。
  */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "sloop_chop.h"
 #include "sloop_media.h"
 
 static int g_pass;
@@ -179,6 +181,266 @@ static void case_resample(const char *dir, const char *in_name, const char *out_
     report("resample", in_name, ok);
 }
 
+static void print_mismatch(const char *what, const uint8_t *got, const uint8_t *want, size_t n)
+{
+    for (size_t i = 0; i < n; i++) {
+        if (got[i] != want[i]) {
+            printf("  %s diff @%u got=%02x want=%02x\n", what, (unsigned)i, got[i], want[i]);
+            return;
+        }
+    }
+}
+
+static void case_slot(const char *dir, const char *bin_name, const char *name, char **args,
+                      size_t nz)
+{
+    size_t elen = 0;
+    uint8_t *expect = load_file(dir, bin_name, &elen);
+    int16_t *pcm[16] = {0};
+    size_t lens[16] = {0};
+    media_zone_t z[16];
+    memset(z, 0, sizeof(z));
+    bool ok = expect && elen >= MEDIA_SLOT_HDR_LEN && nz >= 1 && nz <= 16;
+
+    for (size_t i = 0; ok && i < nz; i++) {
+        char **a = args + i * 7;
+        pcm[i] = load_i16(dir, a[0], &lens[i]);
+        if (!pcm[i]) {
+            ok = false;
+            break;
+        }
+        z[i].s = pcm[i];
+        z[i].n = lens[i];
+        z[i].root = (uint8_t)strtoul(a[1], NULL, 10);
+        z[i].lo = (uint8_t)strtoul(a[2], NULL, 10);
+        z[i].hi = (uint8_t)strtoul(a[3], NULL, 10);
+        z[i].loop = (uint8_t)strtoul(a[4], NULL, 10);
+        z[i].ls = strtof(a[5], NULL);
+        z[i].le = strtof(a[6], NULL);
+    }
+
+    uint8_t hdr[MEDIA_SLOT_HDR_LEN];
+    uint8_t *data = ok ? malloc(MEDIA_SLOT_MAX_DATA) : NULL;
+    size_t len = 0;
+    char nm[8] = {0};
+    size_t nl = 0;
+    while (nl < 8 && name[nl]) {
+        nl++;
+    }
+    memcpy(nm, name, nl);
+    if (ok) {
+        ok = data && media_slot_build(nm, z, nz, hdr, data, MEDIA_SLOT_MAX_DATA, &len);
+    }
+    if (ok) {
+        ok = len == elen - MEDIA_SLOT_HDR_LEN;
+        if (!ok) {
+            printf("  slot data len %u, want %u\n", (unsigned)len,
+                   (unsigned)(elen - MEDIA_SLOT_HDR_LEN));
+        }
+    }
+    if (ok && memcmp(hdr, expect, MEDIA_SLOT_HDR_LEN) != 0) {
+        print_mismatch("hdr", hdr, expect, MEDIA_SLOT_HDR_LEN);
+        ok = false;
+    }
+    if (ok && memcmp(data, expect + MEDIA_SLOT_HDR_LEN, len) != 0) {
+        print_mismatch("data", data, expect + MEDIA_SLOT_HDR_LEN, len);
+        ok = false;
+    }
+
+    free(data);
+    for (size_t i = 0; i < nz && i < 16; i++) {
+        free(pcm[i]);
+    }
+    free(expect);
+    report("slot", bin_name, ok);
+}
+
+typedef struct {
+    size_t n;
+    int16_t *x;
+    float *nov;
+    float *lvl;
+    media_novelty_t nv;
+} chop_sig_t;
+
+static bool chop_load(const char *dir, chop_sig_t *s)
+{
+    memset(s, 0, sizeof(*s));
+    s->x = load_i16(dir, "chop_drum.raw", &s->n);
+    if (!s->x || s->n == 0) {
+        return false;
+    }
+    size_t frames = (s->n + MEDIA_CHOP_HOP - 1) / MEDIA_CHOP_HOP;
+    s->nov = malloc(frames * sizeof(float));
+    s->lvl = malloc(frames * sizeof(float));
+    if (!s->nov || !s->lvl) {
+        return false;
+    }
+    s->nv.nov = s->nov;
+    s->nv.lvl = s->lvl;
+    s->nv.frames = frames;
+    media_chop_novelty(s->x, s->n, &s->nv);
+    return true;
+}
+
+static void chop_free(chop_sig_t *s)
+{
+    free(s->nov);
+    free(s->lvl);
+    free(s->x);
+}
+
+/* 期望值来自 Smp.kt:293-372 的 Python 逐行移植（scripts/gen_media_fixtures.py 的
+ * gen_chop_drum 生成同一份信号）。 */
+static void case_chop_novelty(const char *dir)
+{
+    chop_sig_t s;
+    bool ok = chop_load(dir, &s);
+    size_t peak = 0;
+    if (ok) {
+        for (size_t i = 1; i < s.nv.frames; i++) {
+            if (s.nov[i] > s.nov[peak]) {
+                peak = i;
+            }
+        }
+        ok = s.nv.frames == 345 && peak == 195;
+        if (!ok) {
+            printf("  novelty frames=%u peak=%u (want 345/195)\n", (unsigned)s.nv.frames,
+                   (unsigned)peak);
+        }
+    }
+    report("chop", "novelty frames and peak", ok);
+    if (s.nov) {
+        chop_free(&s);
+    }
+}
+
+static void case_chop_hits(const char *dir)
+{
+    chop_sig_t s;
+    bool ok = chop_load(dir, &s);
+    uint32_t pos[64];
+    size_t n1 = 0, n5 = 0, n10 = 0;
+    if (ok) {
+        n1 = media_chop_hits(s.x, s.n, &s.nv, 1, pos, 64);
+        const uint32_t want1[] = {1468, 6968, 12968};
+        ok = n1 == 3 && memcmp(pos, want1, sizeof(want1)) == 0;
+    }
+    if (ok) {
+        n5 = media_chop_hits(s.x, s.n, &s.nv, 5, pos, 64);
+        ok = n5 == 6;
+    }
+    if (ok) {
+        n10 = media_chop_hits(s.x, s.n, &s.nv, 10, pos, 64);
+        const uint32_t want10[] = {1468, 6968, 12968, 18968, 24968, 30968};
+        ok = n10 == 6 && memcmp(pos, want10, sizeof(want10)) == 0;
+    }
+    if (!ok) {
+        printf("  hits sens1=%u sens5=%u sens10=%u (want 3/6/6)\n", (unsigned)n1,
+               (unsigned)n5, (unsigned)n10);
+    }
+    report("chop", "hits sens 1/5/10", ok);
+    if (s.nov) {
+        chop_free(&s);
+    }
+}
+
+static void case_chop_snap(const char *dir)
+{
+    chop_sig_t s;
+    bool ok = chop_load(dir, &s);
+    if (ok) {
+        ok = media_chop_snap(s.x, s.n, &s.nv, 1500, 0.05f) == 1468 &&
+             media_chop_snap(s.x, s.n, &s.nv, 1800, 0.05f) == 1468 &&
+             media_chop_snap(s.x, s.n, &s.nv, 7300, 0.05f) == 6968 &&
+             media_chop_snap(s.x, s.n, &s.nv, 10000, 0.05f) == 10000;
+    }
+    report("chop", "snap within +-50 ms", ok);
+    if (s.nov) {
+        chop_free(&s);
+    }
+}
+
+static void case_chop_grid_equal_fit(void)
+{
+    uint32_t pos[64];
+    size_t g = media_chop_grid(0, 22050, 120.0f, 1.0f, pos, 64);
+    bool ok = g == 2 && pos[0] == 0 && pos[1] == 11025;
+
+    size_t e = media_chop_equal(0, 100, 4, pos, 64);
+    ok = ok && e == 4 && pos[0] == 0 && pos[1] == 25 && pos[2] == 50 && pos[3] == 75;
+    e = media_chop_equal(0, 10, 3, pos, 2);
+    ok = ok && e == 2 && pos[0] == 0 && pos[1] == 3;
+
+    media_chop_t ch[2];
+    ch[0].start = 0;
+    ch[0].end = 100;
+    ch[1].start = 100;
+    ch[1].end = 300;
+    ok = ok && media_chop_fit(ch, 2, 300) == UINT32_MAX;
+    ok = ok && media_chop_fit(ch, 2, 200) == 100;
+    ok = ok && media_chop_fit(ch, 2, 50) == 25;
+    report("chop", "grid/equal/fit", ok);
+}
+
+static void case_chop_list_pick(void)
+{
+    const uint32_t marks[] = {0, 1000, 3000};
+    media_chop_t ch[8];
+    size_t n = media_chop_list(marks, 3, 5000, 1500, ch, 8);
+    bool ok = n == 3 && ch[0].start == 0 && ch[0].end == 1000 && ch[0].full == 1000 &&
+              ch[1].start == 1000 && ch[1].end == 2500 && ch[1].full == 3000 &&
+              ch[2].start == 3000 && ch[2].end == 4500 && ch[2].full == 5000;
+    n = media_chop_list(marks, 3, 5000, 0, ch, 8);
+    ok = ok && n == 3 && ch[1].end == 3000 && ch[2].end == 5000;
+    ok = ok && media_chop_list(marks, 3, 5000, 0, ch, 2) == 2;
+
+    n = media_chop_list(marks, 3, 5000, 0, ch, 8);
+    media_chop_t pick[8];
+    ok = ok && n == 3 && media_chop_pick(ch, n, 0, 0, pick, 8) == 3;
+    ch[1].off = 1;
+    size_t np = media_chop_pick(ch, n, 0, 0, pick, 8);
+    ok = ok && np == 2 && pick[0].idx == 0 && pick[1].idx == 2;
+    np = media_chop_pick(ch, n, 1, 2, pick, 8);
+    ok = ok && np == 1 && pick[0].idx == 2;
+    np = media_chop_pick(ch, n, 1, 9, pick, 8);
+    ok = ok && np == 1 && pick[0].idx == 2;
+    report("chop", "list/pick", ok);
+}
+
+static void case_chop_zones(void)
+{
+    enum { N = 4096, CH = 1000 };
+    int16_t *x = calloc(N, sizeof(int16_t));
+    int16_t *samples = malloc(2 * CH * sizeof(int16_t));
+    media_zone_t z[4];
+    bool ok = x && samples;
+    if (ok) {
+        for (size_t i = 0; i < CH; i++) {
+            x[100 + i] = 1000;
+            x[2000 + i] = 2000;
+        }
+        media_chop_t ch[2] = {
+            {100, 1100, 1100, 0, 0},
+            {2000, 3000, 3000, 0, 1},
+        };
+        size_t nz = media_chop_zones(x, ch, N, 0, 0, 60, 0, samples, 2 * CH, z, 4);
+        ok = nz == 2 && z[0].n == CH && z[1].n == CH && z[0].root == 60 && z[0].lo == 60 &&
+             z[0].hi == 60 && z[1].root == 61 && z[1].lo == 61 && z[1].hi == 61;
+        ok = ok && z[0].s == samples && z[1].s == samples + CH;
+        ok = ok && samples[0] == 0 && samples[1] == 681 && samples[22] == 15000 &&
+             samples[999] == 113;
+        ok = ok && samples[CH + 22] == 30000 && samples[CH + 999] == 227;
+
+        nz = media_chop_zones(x, ch, N, 1, 1, 72, 0, samples, 2 * CH, z, 4);
+        ok = ok && nz == 1 && z[0].root == 72 && z[0].lo == 0 && z[0].hi == 127 &&
+             z[0].n == CH && z[0].s == samples && samples[22] == 30000;
+    }
+    free(samples);
+    free(x);
+    report("chop", "zones fade/normalize", ok);
+}
+
 static void case_cap_and_invalid(const char *dir)
 {
     /* decode cap 截断：双声道 fixture 只取一半帧 */
@@ -222,17 +484,31 @@ static void case_cap_and_invalid(const char *dir)
     uint8_t enc[2];
     size_t enc_n = media_ima_encode(sig, 8, 0, enc, sizeof(enc));
     report("cap", "ima_encode truncates to cap", enc_n == sizeof(enc));
+
+    /* 槽组装非法输入：0/17 zone、NULL data、cap 不足 */
+    uint8_t hdr[480];
+    uint8_t sdata[8];
+    int16_t one_s = 0;
+    media_zone_t one = {&one_s, 1, 60, 0, 127, 0, 0.0f, 1.0f};
+    media_zone_t many[17];
+    memset(many, 0, sizeof(many));
+    size_t slen = 999;
+    bool slot_inv = !media_slot_build("x", &one, 0, hdr, sdata, sizeof(sdata), &slen) && slen == 0;
+    slot_inv = slot_inv && !media_slot_build("x", many, 17, hdr, sdata, sizeof(sdata), &slen);
+    slot_inv = slot_inv && !media_slot_build("x", &one, 1, hdr, NULL, 0, &slen);
+    slot_inv = slot_inv && !media_slot_build("x", &one, 1, hdr, sdata, 0, &slen);
+    report("invalid", "slot_build rejects bad input", slot_inv);
 }
 
 typedef struct {
-    char *tok[8];
+    char *tok[128];
     int nt;
 } line_t;
 
 static bool parse_line(char *line, line_t *out)
 {
     out->nt = 0;
-    for (char *t = strtok(line, " \t\r"); t && out->nt < 8; t = strtok(NULL, " \t\r")) {
+    for (char *t = strtok(line, " \t\r"); t && out->nt < 128; t = strtok(NULL, " \t\r")) {
         out->tok[out->nt++] = t;
     }
     return out->nt > 0 && out->tok[0][0] != '#';
@@ -278,6 +554,14 @@ int main(int argc, char **argv)
                               (uint32_t)strtoul(L.tok[4], NULL, 10),
                               (size_t)strtoul(L.tok[5], NULL, 10),
                               (size_t)strtoul(L.tok[6], NULL, 10));
+            } else if (!strcmp(kind, "slot") && L.nt >= 4) {
+                size_t nz = (size_t)strtoul(L.tok[3], NULL, 10);
+                if (nz <= 16 && L.nt >= 4 + (int)(nz * 7)) {
+                    case_slot(dir, L.tok[1], L.tok[2], &L.tok[4], nz);
+                } else {
+                    printf("FAIL manifest bad slot case: %s\n", line);
+                    g_fail++;
+                }
             } else {
                 printf("FAIL manifest unknown case: %s\n", line);
                 g_fail++;
@@ -287,6 +571,12 @@ int main(int argc, char **argv)
     }
     free(manifest);
 
+    case_chop_novelty(dir);
+    case_chop_hits(dir);
+    case_chop_snap(dir);
+    case_chop_grid_equal_fit();
+    case_chop_list_pick();
+    case_chop_zones();
     case_cap_and_invalid(dir);
 
     printf("%d passed, %d failed\n", g_pass, g_fail);

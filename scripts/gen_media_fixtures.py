@@ -6,7 +6,9 @@
   - 生成 WAV（PCM 8/16/24/32、float32、单/双声道、EXTENSIBLE、截断 data、压缩拒绝），
     并用 sampleio.read_any_wav 算出 C 侧 decode_mono 的期望 int16；
   - 生成重采样输入/输出向量（sampleio.resample，浮点域口径）；
-  - 生成 3 个 IMA fixture（正弦 / 噪声 / 鼓点）的期望 .adpcm（sampleio.ima_encode）。
+  - 生成 3 个 IMA fixture（正弦 / 噪声 / 鼓点）的期望 .adpcm（sampleio.ima_encode）；
+  - 生成 Chop 合成鼓点 chop_drum.raw（期望值在 media_test.c 里，按 Smp.kt 口径）；
+  - 生成 2 个采样槽期望 slot_*.bin（sampleio.user_slot；loop+tail 的循环字段补丁）。
 
 默认输出 firmware/build/verify/media-fixtures/（不入库；脚本可重复）。manifest.txt 是
 media_test.c 的用例清单，脚本每次覆盖生成。
@@ -185,6 +187,84 @@ def gen_ima_cases(out, manifest):
         manifest.append(f"ima {name}.wav {name}.adpcm {len(samples)} {len(adpcm)}")
 
 
+def gen_chop_drum(out):
+    """Chop 用例的合成鼓点（C 侧只读这份 .raw，期望值由 Smp.kt 口径的 Python 移植得出）。
+
+    改这里会改变 media_test.c 里写死的 novelty 峰值帧（195）与 hits 条数（3/6/6）；
+    改信号时须同步更新那些期望值。
+    """
+    n = 44100
+    x = [0.0] * n
+    amps = [30000, 22000, 14000, 8000, 4000, 2000]
+    onsets = [1500, 7000, 13000, 19000, 25000, 31000]
+    seed = 0x0BADF00D
+    for o, a in zip(onsets, amps):
+        for j in range(4000):
+            v = a * math.exp(-j / 300.0) * math.sin(2 * math.pi * 126 * j / 22050)
+            if j < 48:
+                seed = (1103515245 * seed + 12345) & 0xFFFFFFFF
+                v += ((seed >> 16) & 0x7FFF) - 16384
+            x[o + j] += v
+    pcm = [clamp16(round(v)) for v in x]
+    (out / "chop_drum.raw").write_bytes(struct.pack("<%dh" % n, *pcm))
+
+
+def _slot_expected(name, zones):
+    """user_slot 的字节，再把 loop+tail zone 的循环字段按 Smp.loopRange/imaEncode 补上。
+
+    sampleio.user_slot 只写 one shot（ls=0, le=n-1, looped=0）；loop+tail 的
+    predictor/index 取循环点的 ADPCM 状态，数据本身不变。
+    """
+    base = [(z["s"], z["root"], z["lo"], z["hi"]) for z in zones]
+    hdr, data = sampleio.user_slot(name, base)
+    hdr = bytearray(hdr)
+    order = sorted(range(len(zones)), key=lambda i: zones[i]["root"])
+    for rank, i in enumerate(order):
+        z = zones[i]
+        if z["loop"] != 2:
+            continue
+        n = len(z["s"])
+        assert n >= 128, "loop+tail needs at least 128 samples"
+        a = max(0, min(n - 65, int(z["ls"] * n)))
+        b = max(a + 63, min(n - 1, int(z["le"] * n)))
+        _pred, idx = sampleio.ima_encode(z["s"], a)[1]
+        off = 32 + rank * 28
+        struct.pack_into("<II", hdr, off + 8, a, b)
+        struct.pack_into("<h", hdr, off + 22, _pred)
+        hdr[off + 24] = idx
+        hdr[off + 27] = 2
+    return bytes(hdr), bytes(data)
+
+
+def gen_slot_cases(out, manifest):
+    def sine(n, amp, hz):
+        return [clamp16(round(amp * math.sin(2 * math.pi * hz * i / 22050)))
+                for i in range(n)]
+
+    def decay(n, amp, hz):
+        return [clamp16(round(amp * math.exp(-i / 500.0)
+                              * math.sin(2 * math.pi * hz * i / 22050)))
+                for i in range(n)]
+
+    one = [dict(s=sine(1024, 20000, 441), root=60, lo=48, hi=72, loop=0, ls=0.0, le=1.0)]
+    # 输入顺序故意不按 root 排：数据顺序按输入、zone 头按 root 排序
+    three = [
+        dict(s=decay(1400, 18000, 261.6), root=72, lo=65, hi=127, loop=2, ls=0.25, le=0.75),
+        dict(s=sine(800, 12000, 130.8), root=48, lo=0, hi=54, loop=0, ls=0.0, le=1.0),
+        dict(s=sine(1000, 15000, 196.0), root=60, lo=55, hi=64, loop=0, ls=0.0, le=1.0),
+    ]
+    for tag, name, zones in (("sine", "sine", one), ("keys", "keys", three)):
+        fields = []
+        for j, z in enumerate(zones):
+            raw = f"slot_{tag}_{j}.raw"
+            (out / raw).write_bytes(struct.pack("<%dh" % len(z["s"]), *z["s"]))
+            fields += [raw, str(z["root"]), str(z["lo"]), str(z["hi"]),
+                       str(z["loop"]), str(z["ls"]), str(z["le"])]
+        hdr, data = _slot_expected(name, zones)
+        (out / f"slot_{tag}.bin").write_bytes(hdr + data)
+        manifest.append(f"slot slot_{tag}.bin {name} {len(zones)} " + " ".join(fields))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path,
@@ -197,6 +277,8 @@ def main():
     gen_decode_cases(out, manifest)
     gen_resample_cases(out, manifest)
     gen_ima_cases(out, manifest)
+    gen_chop_drum(out)
+    gen_slot_cases(out, manifest)
     (out / "manifest.txt").write_text("\n".join(manifest) + "\n")
     print(f"media fixtures: {len(manifest) - 1} cases -> {out}")
 

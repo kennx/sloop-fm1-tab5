@@ -56,24 +56,54 @@ static uint8_t ima_nibble(int16_t sample, int32_t *pred, int *idx)
     return code;
 }
 
-size_t media_ima_encode(const int16_t *x, size_t n, size_t loop_start, uint8_t *out, size_t cap)
+size_t media_ima_encode_state(const int16_t *x, size_t n, size_t loop_start, uint8_t *out,
+                              size_t cap, int16_t *loop_pred, uint8_t *loop_idx)
 {
-    (void)loop_start; /* Task 3 的接口不返回 loop 状态；Task 7 组装槽头时另取 */
     if (!x || !out || cap == 0 || n == 0) {
+        if (loop_pred) {
+            *loop_pred = 0;
+        }
+        if (loop_idx) {
+            *loop_idx = 0;
+        }
         return 0;
     }
 
     int32_t pred = 0;
     int idx = 0;
+    int16_t at_pred = 0;
+    uint8_t at_idx = 0;
+    bool got = false;
     size_t i = 0;
     size_t wrote = 0;
     while (i < n && wrote < cap) {
+        if (i == loop_start) {
+            at_pred = (int16_t)pred;
+            at_idx = (uint8_t)idx;
+            got = true;
+        }
         uint8_t lo = ima_nibble(x[i++], &pred, &idx);
         uint8_t hi = 0;
         if (i < n) {
+            if (i == loop_start) {
+                at_pred = (int16_t)pred;
+                at_idx = (uint8_t)idx;
+                got = true;
+            }
             hi = ima_nibble(x[i++], &pred, &idx);
         }
         out[wrote++] = (uint8_t)(lo | (uint8_t)(hi << 4));
     }
+    if (loop_pred) {
+        *loop_pred = got ? at_pred : 0;
+    }
+    if (loop_idx) {
+        *loop_idx = got ? at_idx : 0;
+    }
     return wrote;
+}
+
+size_t media_ima_encode(const int16_t *x, size_t n, size_t loop_start, uint8_t *out, size_t cap)
+{
+    return media_ima_encode_state(x, n, loop_start, out, cap, NULL, NULL);
 }
