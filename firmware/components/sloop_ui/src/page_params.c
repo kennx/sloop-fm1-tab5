@@ -76,23 +76,9 @@
  * 一次整银行擦写窗口（spec §4.3 接受的 ≤150ms 级 UI 停顿）；bank 是 4KB 扇区重写，
  * 与工程/预置保存同一条「擦写期间不持引擎锁」纪律（ADR-009 §3）。
  *
- * 槽管理行（仅 SAMPLE 页，P4-D Task 8）：同一底部行几何（页面区相对 y=552..596）——
- * `U1..U4` 四个单对象 label（`USED name z<n> <KB>K` / `EMPTY`）+ `ERASE` chip + 状态行。
- * 点槽 = 把 SET 宏（P_E0）切到 USR 段的起点 + k（起点由 SAMPLE 的 SET 描述符派生，
- * 本版本 = 8..11，不是工厂槽号 32）经 `CMD_SET_PARAM` 下发；`ERASE` 只在当前 SET 落在
- * USR1..USR4 且页面未锁定时发 `CMD_SAMPLE_ERASE`（槽号 = SET − 起点），否则状态行
- * `NOT USR` 且**不下发命令**。状态行是页面本地结果（theme.h 的 ui_sample_status_text
- * 单一映射：`SET U<n>`/`ERASE OK`/`NOT USR`/`STOP BEFORE ERASE`/`NO STORAGE`/
- * `ERASE ERROR`）。
- * 槽信息读取是**文档化的只读例外**（与 FILE 页同口径）：`sloop_store_sample_info` 会
- * 对每个已用槽算 ≤80KiB 的数据 CRC，因此只在建页、槽动作与键变化时立即读；30ms 拍的
- * 非强制路径**最短 250ms**、key 稳定时 1s——绝不每 30ms 轮询（P4-D Task 4 评审的
- * UI 停顿风险）。
- *
  * 仪表盘页（PARAM_FEAT_DASHBOARD，SOUND；5B-1）：主体的 8 槽旋钮与 chip 行**不建**，换成
  * page_sound.c 的滚动卡片区。页眉行、银行行、± 按钮照建，位置变两处：± 按钮下移到
- * SOUND_BTN_Y 让出页眉行；银行行从页面区底部挪到页眉下方 BANK_ROW_Y_DASH（SAMPLE 页的
- * 槽管理行不动，仍在 SAMPLE_ROW_Y）。本文件里凡是碰 knobs[]/present[]/chip 状态的路径都按
+ * SOUND_BTN_Y 让出页眉行；银行行从页面区底部挪到页眉下方 BANK_ROW_Y_DASH。本文件里凡是碰 knobs[]/present[]/chip 状态的路径都按
  * `page_layout_is_dashboard()` 分流：update 跳过 apply_focus/sound_sync_slots/槽循环/
  * sloop_ui_zoom_knob（ZOOM 大读数画在页面区顶部，会盖住本页可操作的页眉），改调
  * page_sound_update；TAP 先走按钮/页眉行/银行行，未命中再交 page_sound_tap；± 细调与键盘
@@ -154,19 +140,6 @@
 #define BANK_STATUS_X 600
 #define BANK_STATUS_W 664
 
-/* SAMPLE 槽管理行（仅 SAMPLE 页，P4-D Task 8）：与 BANK 行同一底部带（y=552、高 44），
- * 4 个槽 label（200px，2 行 16pt：`U1 USED` / `PIANO z1 12K`）+ ERASE chip + 状态行。
- * 槽位 x = 16 + k×208（k=0..3 ⇒ 16/224/432/640，各宽 200 ⇒ 末槽右端 **840**）、
- * ERASE 856..956、状态行 972..1264。 */
-#define SAMPLE_ROW_Y      552
-#define SAMPLE_ROW_H      44
-#define SAMPLE_SLOT_X0    16
-#define SAMPLE_SLOT_W     200
-#define SAMPLE_SLOT_PITCH 208
-#define SAMPLE_ERASE_X    856
-#define SAMPLE_STATUS_X   972
-#define SAMPLE_STATUS_W   292
-
 /* chip 行（仅 chip 页）：页眉行 y=4..36，与上下文行同一行；一个自绘可点击对象，
  * 每个 chip 宽 = page_layout_chip_width(名字)（11px/字符 + 16），x = 16 起按序排、
  * 间距 8（chip_x_at）。建控件、绘制与 TAP 命中同源。标题（上下文行）挪到行右侧。 */
@@ -174,10 +147,6 @@
 #define CHIP_H   32
 #define CHIP_X0  16
 #define CHIP_GAP 8
-
-/* 页声明引擎号（布局表 L_ENG_SAMPLE，上游 ENGINES[] 的 SAMPLE）：SAMPLE 页整页锁的判据。
- * bank 行的引擎谓词是 page_layout.h 的 PARAM_ENGINE_FM6。 */
-#define PARAM_ENGINE_SAMPLE 4u
 
 /* 引擎槽在 trk[].p[] 里的绝对 id 起点（上游 P_E0 = P_COUNT - 8） */
 #define PARAM_ENGINE_BASE (SLOOP_CORE_P_COUNT - 8u)
@@ -212,10 +181,6 @@ typedef struct {
     uint8_t bank_shown_slot;  /* 已显示的目标槽（0..26）；0xFF = 未显示 */
     uint32_t bank_status_key; /* (act | status<<8 | ready<<16) 脏检查键 */
     int8_t bank_vis_shown;   /* bank 行最近渲染的可见性（SOUND 页随引擎变；-1 = 尚未） */
-    /* 槽管理行（仅 SAMPLE 页；其它页为 NULL） */
-    lv_obj_t *sample_label[SLOOP_STORE_SAMPLES];
-    lv_obj_t *sample_erase;
-    lv_obj_t *sample_status;
     /* SOUND 页眉（仅 SOUND 页；其它页为 NULL）：row 0 = ENGINE（鼓轨 = KIT）、row 1 = PRESET */
     lv_obj_t *sound_row[2];
     sloop_sound_snapshot_t sound_shown; /* 页眉行最近渲染的引擎/预置/kit 名 */
@@ -232,20 +197,6 @@ static EXT_RAM_BSS_ATTR page_ui_t s_ui[PARAM_PAGE_COUNT];
 static uint8_t s_bank_slot;
 static uint8_t s_bank_act = 0xFF;
 static char s_bank_echo[32]; /* console TAP 回显专用（REPL 任务，避开 LVGL 标签缓冲） */
-
-/* 槽管理行（仅 SAMPLE 页）：槽信息缓存 + 状态行（页面本地结果，不写 app_state_t）。
- * s_sample_info_key = (synth_status << 8) | SET：变化即立刻重读（动作结果的可见性）；
- * 其余情况下 update 每 ~1s 至多重读一次（info 的 CRC 成本见文件头）。 */
-static sloop_store_sample_info_t s_sample_info[SLOOP_STORE_SAMPLES];
-static uint16_t s_sample_info_key;
-static uint32_t s_sample_info_ms;
-static bool s_sample_info_valid;
-static uint8_t s_sample_act = 0xFF; /* 0 = 槽选中 / 2 = ERASE / 其它 = 尚无动作 */
-static uint8_t s_sample_sel_slot;   /* 最近一次选中的 USR 槽（0..3；`SET U<n>` 文本用） */
-static uint8_t s_sample_lock_refused; /* 上一次拒绝是「选中轨引擎 ≠ SAMPLE」：解锁时复位状态行 */
-static ui_sample_status_t s_sample_status = UI_SAMPLE_STATUS_NONE;
-static uint32_t s_sample_row_sig = 0xFFFFFFFFu; /* 整行渲染脏检查键 */
-static char s_sample_echo[32];                  /* console TAP 回显专用 */
 
 /* 焦点槽（UI 局部态）：TAP 在 LVGL 上下文写、键盘在输入任务读/写 → 临界区保护。 */
 static portMUX_TYPE s_focus_mux = portMUX_INITIALIZER_UNLOCKED;
@@ -361,12 +312,6 @@ static bool bank_row_visible(const param_page_t *pg, const app_state_t *st)
 static int16_t bank_row_y(const param_page_t *pg)
 {
     return page_layout_is_dashboard(pg) ? BANK_ROW_Y_DASH : BANK_ROW_Y;
-}
-
-/* 槽管理行建在布局表标了 PARAM_FEAT_SAMPLE 的页（SAMPLE）。 */
-static bool sample_row_present(const param_page_t *pg)
-{
-    return pg != NULL && (pg->features & PARAM_FEAT_SAMPLE) != 0u;
 }
 
 /* 旧式引擎页整页不可编辑：选中鼓轨（没有引擎槽）或所选轨引擎与页声明不符 */
@@ -638,202 +583,6 @@ static void bank_cb(lv_event_t *e)
     uint8_t op = (uint8_t)(ctx & 0x0Fu);
     if (op <= 1u) bank_slot_step(index, op == 1u ? 1 : -1);
     else bank_action(index, op == 2u ? 0u : 2u);
-}
-
-/* ---------------------------------------------------------------- 槽管理行 --- */
-/* USR1..USR4 的 SET 宏起点 = 上游 SMP_NSETS（本版本 8）。不写字面量：从 SAMPLE 引擎的
- * SET 描述符派生——SET 是 F_ENUM 0..(SMP_NSETS+USR−1)，故 base = max + 1 − USR 数。
- * 描述符取不到、或值域里放不下 4 个 USR 时返回 0，调用方一律当作「没有 USR 槽」
- * （只读展示、绝不下发命令）——失败方向是安全的，不依赖注释里的 magic number。 */
-static uint8_t sample_usr_set_base(void)
-{
-    static int16_t cached = -1;
-    if (cached < 0) {
-        sloop_desc_t d;
-        int16_t base = 0;
-        if (sloop_core_desc(SLOOP_DESC_ENGINE, PARAM_ENGINE_SAMPLE, 0u, &d) &&
-            (int16_t)(d.max + 1 - d.min) > (int16_t)SLOOP_STORE_SAMPLES) {
-            base = (int16_t)(d.max + 1 - (int16_t)SLOOP_STORE_SAMPLES);
-        }
-        cached = base;
-    }
-    return (uint8_t)cached;
-}
-
-/* 选中轨的 SET 宏（P_E0）→ USR 槽号；不在 USR1..USR4 返回 0xFF。 */
-static uint8_t sample_selected_slot(const app_state_t *st)
-{
-    uint8_t base = sample_usr_set_base();
-    if (base == 0) return 0xFF;
-    int16_t set = st->p[PARAM_ENGINE_BASE];
-    if (set < (int16_t)base || set >= (int16_t)(base + SLOOP_STORE_SAMPLES)) return 0xFF;
-    return (uint8_t)(set - base);
-}
-
-/* 槽信息（文档化只读例外）：force 时立即重读；否则 250ms 内一律跳过，之后 key
- * （synth_status/SET）变过即重读，key 未变则最多 1s 一次。info 会对每个已用槽算
- * ≤80KiB 数据 CRC，是全页最贵的调用，绝不能每拍跑（拖 SET 旋钮时 key 每拍都变）。 */
-static void sample_info_poll(const app_state_t *st, bool force)
-{
-    uint16_t key = (uint16_t)(((uint16_t)st->synth_status << 8) |
-                              (uint8_t)st->p[PARAM_ENGINE_BASE]);
-    uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
-    uint32_t since = (uint32_t)(now - s_sample_info_ms);
-    /* 非强制路径的最小间隔 250ms：拖 SET 旋钮时 key 每拍都变，不能让 4 槽 CRC 扫描
-     * 每帧跑一遍；key 稳定时仍限 1s（info 的 CRC 成本见文件头）。 */
-    if (!force && s_sample_info_valid &&
-        (since < 250u || (key == s_sample_info_key && since < 1000u))) {
-        return;
-    }
-    for (uint32_t k = 0; k < SLOOP_STORE_SAMPLES; k++) {
-        sloop_store_sample_info_t info;
-        memset(&info, 0, sizeof(info));
-        if (sloop_store_sample_info(k, &info) != ESP_OK) memset(&info, 0, sizeof(info));
-        s_sample_info[k] = info;
-    }
-    s_sample_info_key = key;
-    s_sample_info_ms = now;
-    s_sample_info_valid = true;
-}
-
-static uint32_t sig_mix(uint32_t h, uint32_t v)
-{
-    for (unsigned i = 0; i < 4; i++) {
-        h ^= (v >> (i * 8u)) & 0xFFu;
-        h *= 16777619u;
-    }
-    return h;
-}
-
-/* 整行渲染脏检查键：锁定态 + 选择槽 + 动作/状态 + ready + 四个槽的 (used/zones/KB/name)。 */
-static uint32_t sample_row_sig(const app_state_t *st)
-{
-    uint32_t h = 2166136261u;
-    h = sig_mix(h, page_locked(page_layout_get((uint8_t)page_layout_index(APP_PAGE_SAMPLE)), st)
-                     ? 1u
-                     : 0u);
-    h = sig_mix(h, sample_selected_slot(st));
-    h = sig_mix(h, s_sample_act);
-    h = sig_mix(h, (uint32_t)s_sample_status);
-    h = sig_mix(h, sloop_store_ready() ? 1u : 0u);
-    for (uint32_t k = 0; k < SLOOP_STORE_SAMPLES; k++) {
-        const sloop_store_sample_info_t *in = &s_sample_info[k];
-        h = sig_mix(h, in->used);
-        h = sig_mix(h, in->zones);
-        h = sig_mix(h, in->data_kb);
-        for (unsigned i = 0; i < 8u; i++) h = sig_mix(h, (uint8_t)in->name[i]);
-    }
-    return h;
-}
-
-/* 渲染整行（4 槽文本/颜色 + 状态行）。选中槽（SET 指向的 USR）用强调色；锁定页
- * （选中轨引擎 ≠ SAMPLE）**不**高亮：那个 SET 值不是该轨的采样选择，高亮会误导。 */
-static void sample_render(uint8_t index, const app_state_t *st)
-{
-    page_ui_t *ui = &s_ui[index];
-    const param_page_t *pg = page_layout_get(index);
-    uint8_t sel = page_locked(pg, st) ? 0xFFu : sample_selected_slot(st);
-    for (uint32_t k = 0; k < SLOOP_STORE_SAMPLES; k++) {
-        const sloop_store_sample_info_t *in = &s_sample_info[k];
-        char text[48];
-        if (in->used) {
-            snprintf(text, sizeof(text), "U%u USED\n%s z%u %uK", (unsigned)(k + 1u), in->name,
-                     (unsigned)in->zones, (unsigned)in->data_kb);
-        } else {
-            snprintf(text, sizeof(text), "U%u EMPTY", (unsigned)(k + 1u));
-        }
-        lv_label_set_text(ui->sample_label[k], text);
-        lv_obj_set_style_text_color(
-            ui->sample_label[k],
-            lv_color_hex(k == sel ? UI_ACCENT : (in->used ? UI_TEXT : UI_TEXT_DIM)), 0);
-    }
-    char text[32];
-    ui_sample_status_text(text, sizeof(text), (uint8_t)s_sample_status, s_sample_sel_slot);
-    lv_label_set_text(ui->sample_status, text);
-    lv_obj_set_style_text_color(ui->sample_status,
-                                lv_color_hex(ui_sample_status_color((uint8_t)s_sample_status)), 0);
-}
-
-/* 槽选中（控件回调与 TAP 的共同路径）：把 SET 宏切到 SMP_NSETS + k（8..11）经
- * CMD_SET_PARAM 下发。锁定页（选中轨引擎 ≠ SAMPLE，含鼓轨）不下发命令，状态行显示
- * `NOT USR`（页内本地结果，与 `sample_erase` 同一令牌）；描述符取不到（USR 段起点
- * 无法派生）同样落到 `NOT USR` 而不是留下上一次的过期结果。 */
-static bool sample_select(uint8_t index, uint8_t slot)
-{
-    const param_page_t *pg = page_layout_get(index);
-    uint8_t base = sample_usr_set_base();
-    if (slot >= SLOOP_STORE_SAMPLES) return false;
-    app_state_t st;
-    sloop_ui_view_copy(&st);
-    bool locked = page_locked(pg, &st);
-    if (base == 0 || locked || !slot_write(index, 0, 0, (int16_t)(base + slot), NULL)) {
-        s_sample_act = 0u;
-        s_sample_status = UI_SAMPLE_STATUS_NOT_USR;
-        /* 只有「锁定页」的拒绝随解锁复位；描述符缺失（base==0）是环境问题，留着可见 */
-        s_sample_lock_refused = locked ? 1u : 0u;
-        refresh(index);
-        return false;
-    }
-    s_sample_act = 0u;
-    s_sample_lock_refused = 0;
-    s_sample_sel_slot = slot;
-    s_sample_status = UI_SAMPLE_STATUS_SET;
-    sample_info_poll(&st, true);
-    refresh(index);
-    return true;
-}
-
-/* ERASE（控件回调与 TAP 的共同路径）：只在当前 SET ∈ USR1..USR4 时发 CMD_SAMPLE_ERASE
- * （槽号 = SET − 8），否则 `NOT USR` 且不下发命令。结果按 synth_status 映射成状态行
- * （BLOCKED = 走带中；ERROR + 未就绪 = NO STORAGE）。
- * 锁定页（选中轨引擎 ≠ SAMPLE）**必须**先拒绝：否则会把别的引擎的 E0 值（恰好落在
- * 8..11）当成 SET 而擦掉一个用户槽（槽不存在于该轨的声音里，用户意图也无从成立）。 */
-static void sample_erase(uint8_t index)
-{
-    const param_page_t *pg = page_layout_get(index);
-    app_state_t st;
-    sloop_ui_view_copy(&st);
-    s_sample_act = 2u;
-    if (page_locked(pg, &st)) {
-        s_sample_status = UI_SAMPLE_STATUS_NOT_USR;
-        s_sample_lock_refused = 1;
-        refresh(index);
-        return;
-    }
-    uint8_t slot = sample_selected_slot(&st);
-    if (slot == 0xFFu) {
-        s_sample_status = UI_SAMPLE_STATUS_NOT_USR;
-        s_sample_lock_refused = 0;
-        refresh(index);
-        return;
-    }
-    edit_cmd_t cmd = {0};
-    cmd.type = CMD_SAMPLE_ERASE;
-    cmd.a = slot;
-    state_apply(&cmd);
-    s_sample_lock_refused = 0;
-    sloop_ui_view_copy(&st);
-    switch (st.synth_status) {
-    case APP_SYNTH_STATUS_OK: s_sample_status = UI_SAMPLE_STATUS_ERASE_OK; break;
-    case APP_SYNTH_STATUS_BLOCKED: s_sample_status = UI_SAMPLE_STATUS_PLAYING; break;
-    case APP_SYNTH_STATUS_ERROR:
-        s_sample_status =
-            sloop_store_ready() ? UI_SAMPLE_STATUS_ERROR : UI_SAMPLE_STATUS_NO_STORAGE;
-        break;
-    default: s_sample_status = UI_SAMPLE_STATUS_ERROR; break;
-    }
-    sample_info_poll(&st, true);
-    refresh(index);
-}
-
-static void sample_cb(lv_event_t *e)
-{
-    /* user_data = (页下标 << 4 | 操作位)：0..3 = 槽选中、4 = ERASE */
-    uintptr_t ctx = (uintptr_t)lv_event_get_user_data(e);
-    uint8_t index = (uint8_t)(ctx >> 4);
-    uint8_t op = (uint8_t)(ctx & 0x0Fu);
-    if (op < SLOOP_STORE_SAMPLES) (void)sample_select(index, op);
-    else sample_erase(index);
 }
 
 /* ---------------------------------------------------------------- SOUND 页眉 --- */
@@ -1268,56 +1017,6 @@ static lv_obj_t *build_bank_row(uint8_t index, lv_obj_t *parent)
     return parent;
 }
 
-/* 槽 label：单对象可点击（16pt 两行：`U1 USED` / `PIANO z1 12K`；`EMPTY` 一行），
- * 200×44、左对齐、CLIP；选中槽的强调色由 update 的整行渲染落地。 */
-static lv_obj_t *make_sample_slot_label(lv_obj_t *parent, uint8_t k, void *user)
-{
-    lv_obj_t *label = lv_label_create(parent);
-    if (label == NULL) return NULL;
-    lv_obj_set_pos(label, SAMPLE_SLOT_X0 + (int16_t)k * SAMPLE_SLOT_PITCH, SAMPLE_ROW_Y);
-    lv_obj_set_size(label, SAMPLE_SLOT_W, SAMPLE_ROW_H);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(UI_TEXT_DIM), 0);
-    lv_obj_set_style_pad_top(label, 2, 0);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_LEFT, 0);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_CLIP);
-    lv_obj_set_clickable(label, true);
-    lv_obj_add_event_cb(label, sample_cb, LV_EVENT_CLICKED, user);
-    lv_label_set_text(label, "");
-    return label;
-}
-
-/* 槽管理行（仅 SAMPLE 页）：选择状态归零 + 建 4 个槽 label（回调 ctx = index<<4|k）、
- * ERASE chip（ctx = index<<4|4）与状态行；槽信息由建页后的首个 update 读（之后至多 1s
- * 一次）。首帧文本由紧随的 update 渲染（s_sample_row_sig 强制失效）。 */
-static lv_obj_t *build_sample_row(uint8_t index, lv_obj_t *parent)
-{
-    page_ui_t *ui = &s_ui[index];
-    s_sample_act = 0xFF;
-    s_sample_sel_slot = 0;
-    s_sample_lock_refused = 0;
-    s_sample_status = UI_SAMPLE_STATUS_NONE;
-    s_sample_row_sig = 0xFFFFFFFFu;
-    /* 槽信息由紧随的 update 首拍读（s_sample_info_valid=false ⇒ 立即轮询）。这里**不**在栈上
-     * 放 app_state_t：页面构建经 TAB 走 LVGL 任务（栈 10,240B），ui_timer_cb 已持一份状态
-     * 副本，再嵌一份会把该任务栈压穿（P4-F Task 5 的 nav ⑦ 实测：Stack protection fault）。 */
-    s_sample_info_valid = false;
-
-    for (uint8_t k = 0; k < SLOOP_STORE_SAMPLES; k++) {
-        ui->sample_label[k] = make_sample_slot_label(
-            parent, k, (void *)(uintptr_t)(((unsigned)index << 4) | k));
-        UI_BUILD_CHECK(ui->sample_label[k]);
-    }
-    const uintptr_t ctx = (uintptr_t)((unsigned)index << 4);
-    ui->sample_erase = make_row_button(parent, SAMPLE_ERASE_X, SAMPLE_ROW_Y, BANK_ACT_W, "ERASE",
-                                       &s_st_bank_erase, sample_cb, (void *)(ctx | 4u));
-    UI_BUILD_CHECK(ui->sample_erase);
-    ui->sample_status = make_row_label(parent, SAMPLE_STATUS_X, SAMPLE_ROW_Y, SAMPLE_STATUS_W,
-                                       UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT);
-    UI_BUILD_CHECK(ui->sample_status);
-    return parent;
-}
-
 static bool param_chip_select(uint8_t index, uint8_t chip);
 
 /* chip 行几何：第 c 个 chip 的左缘（对象内相对坐标）。隐藏 chip 不占位之外的空间——
@@ -1529,7 +1228,7 @@ lv_obj_t *page_params_build(uint8_t index, lv_obj_t *parent)
     } else if (sound) {
         /* 上下文行在页眉最后一行右侧：先按合成轨的两行放，update 首拍按鼓轨（单行 KIT）
          * 挪位。构建路径不取状态副本——本函数经 TAB 在 LVGL 任务里跑，栈上放不下
-         * app_state_t（见 build_sample_row 的注）。 */
+         * app_state_t。 */
         header_x = page_layout_sound_header_x(false);
         header_w = (int16_t)(BTN_DEC_X - 16 - header_x);
     }
@@ -1597,8 +1296,6 @@ lv_obj_t *page_params_build(uint8_t index, lv_obj_t *parent)
     /* bank 存取行（SOUND 页；仅 FM6 引擎时显示）：旋钮之后建，y 取 bank_row_y(pg)
      * （仪表盘页在页眉下方，其余页在页面区底部） */
     if (bank_row_present(pg) && build_bank_row(index, parent) == NULL) return NULL;
-    /* 槽管理行（仅 SAMPLE 页）：同一底部带，页内唯一 */
-    if (sample_row_present(pg) && build_sample_row(index, parent) == NULL) return NULL;
     return parent;
 }
 
@@ -1611,14 +1308,6 @@ void page_params_update(uint8_t index, const app_state_t *st)
 
     uint8_t track = st->core.selected_track < APP_STATE_TRACKS ? st->core.selected_track : 0;
     bool locked = page_locked(pg, st);
-    /* 槽管理行同一**口径**：锁定页（选中轨引擎 ≠ SAMPLE）的 `NOT USR` 拒绝随解锁复位；
-     * 描述符缺失导致的 `NOT USR` 不是上下文问题，保留到下一次动作。 */
-    if (!locked && s_sample_lock_refused) {
-        s_sample_lock_refused = 0;
-        s_sample_status = UI_SAMPLE_STATUS_NONE;
-        s_sample_act = 0xFF;
-    }
-
     /* chip 页：生效 chip（条件 chip 隐藏时夹到首个可见）变化 ⇒ 零分配重配 8 旋钮 */
     /* 仪表盘页：没有旋钮/chip 行对象，本函数里碰它们的几段都跳过（文件头「仪表盘页」） */
     const bool dash = page_layout_is_dashboard(pg);
@@ -1773,17 +1462,6 @@ void page_params_update(uint8_t index, const app_state_t *st)
         }
     }
 
-    /* 槽管理行（仅 SAMPLE）：槽信息至多 ~1s 读一次（或 synth_status/SET 变化时），
-     * 然后按签名脏检查整行重渲染（30ms 一拍无条件重设 4 段文本会让 LVGL 持续重绘）。 */
-    if (sample_row_present(pg) && ui->sample_label[0] != NULL) {
-        sample_info_poll(st, false);
-        uint32_t sig = sample_row_sig(st);
-        if (sig != s_sample_row_sig) {
-            s_sample_row_sig = sig;
-            sample_render(index, st);
-        }
-    }
-
     /* 卡片区（仅仪表盘页）：在银行行之后——视口顶随银行行的可见性变（上面已落地显隐）。
      * 银行行可见性用本文件的同一谓词（page_sound.c 不另抄一份） */
     if (dash) page_sound_update(st, bank_row_visible(pg, st));
@@ -1852,35 +1530,6 @@ static void bank_tap_action(uint8_t index, uint8_t act, sloop_tap_result_t *out)
         out->a = page_layout_get(index)->page_id;
         out->b = s_bank_slot;
         out->v = act;
-    }
-}
-
-static void sample_tap_slot(uint8_t index, uint8_t slot, sloop_tap_result_t *out)
-{
-    bool ok = sample_select(index, slot);
-    if (out != NULL) {
-        out->kind = SLOOP_TAP_SAMPLE_SLOT;
-        out->a = APP_PAGE_SAMPLE;
-        /* 页面拒绝（锁定页/描述符不可用）不伪造槽号：b=0xFF、v=0，console 回
-         * `slot=- select status="…"`（与 BANK 行的 status 回显同形）。 */
-        out->b = ok ? slot : 0xFFu;
-        out->v = ok ? 1 : 0;
-    }
-}
-
-static void sample_tap_action(uint8_t index, sloop_tap_result_t *out)
-{
-    /* 回显的槽号 = 本次真正作用的槽；锁定页/非 USR 没有槽（console 打 `slot=-`） */
-    const param_page_t *pg = page_layout_get(index);
-    app_state_t st;
-    sloop_ui_view_copy(&st);
-    uint8_t slot = page_locked(pg, &st) ? 0xFFu : sample_selected_slot(&st);
-    sample_erase(index);
-    if (out != NULL) {
-        out->kind = SLOOP_TAP_SAMPLE_ACTION;
-        out->a = APP_PAGE_SAMPLE;
-        out->b = slot;
-        out->v = 2; /* ERASE（与 FILE/BANK 的动作编号一致） */
     }
 }
 
@@ -1956,21 +1605,6 @@ bool page_params_tap(uint8_t index, int16_t x, int16_t y, sloop_tap_result_t *ou
         return true;
     }
 
-    /* 槽管理行（仅 SAMPLE；矩形与建控件同源）：槽 = 选 SET，ERASE = 擦当前 SET 指向的槽 */
-    if (sample_row_present(pg) && ui->sample_label[0] != NULL) {
-        for (uint8_t k = 0; k < SLOOP_STORE_SAMPLES; k++) {
-            if (rect_hit(x, y, SAMPLE_SLOT_X0 + (int16_t)k * SAMPLE_SLOT_PITCH, SAMPLE_ROW_Y,
-                         SAMPLE_SLOT_W, SAMPLE_ROW_H)) {
-                sample_tap_slot(index, k, out);
-                return true;
-            }
-        }
-        if (rect_hit(x, y, SAMPLE_ERASE_X, SAMPLE_ROW_Y, BANK_ACT_W, SAMPLE_ROW_H)) {
-            sample_tap_action(index, out);
-            return true;
-        }
-    }
-
     /* bank 行（SOUND 页且引擎为 FM6 ⇒ 行可见；否则整行隐藏，TAP 落空后由函数末尾的
      * page_sound_tap 接手——仪表盘页上该带是卡片视口）：
      * 槽 ± 只改目标槽，SAVE/ERASE 发状态层命令 */
@@ -2005,11 +1639,6 @@ void page_params_forget(uint8_t index)
     if (index >= PARAM_PAGE_COUNT) return;
     if (page_layout_is_dashboard(page_layout_get(index))) page_sound_forget();
     memset(&s_ui[index], 0, sizeof s_ui[index]);
-    s_sample_act = 0xFF;
-    s_sample_lock_refused = 0;
-    s_sample_status = UI_SAMPLE_STATUS_NONE;
-    s_sample_info_valid = false;
-    s_sample_row_sig = 0xFFFFFFFFu;
 }
 
 const char *page_params_bank_status_text(uint8_t index)
@@ -2022,15 +1651,6 @@ const char *page_params_bank_status_text(uint8_t index)
     sloop_ui_view_copy(&st);
     return ui_file_status_text(s_bank_echo, sizeof(s_bank_echo), s_bank_act, st.store_status,
                                sloop_store_ready());
-}
-
-const char *page_params_sample_status_text(uint8_t index)
-{
-    if (index >= PARAM_PAGE_COUNT || !sample_row_present(page_layout_get(index))) return NULL;
-    /* 行未建（页未构建/已随源组销毁）时没有可回显的页面状态 */
-    if (s_ui[index].sample_label[0] == NULL) return NULL;
-    return ui_sample_status_text(s_sample_echo, sizeof(s_sample_echo), (uint8_t)s_sample_status,
-                                 s_sample_sel_slot);
 }
 
 /* ---------------------------------------------------------------- chip 公共入口 --- */
@@ -2105,8 +1725,8 @@ bool page_params_slot_locked(uint8_t index, uint8_t chip, uint8_t slot)
 /* ---------------------------------------------------------------- 注册表胶水 --- */
 /* 布局表的每页 build/update 包装（下标 0..PARAM_PAGE_COUNT-1）与函数指针表：页 id/
  * 标题/est 不在这里重复，注册时从 page_layout_get() 取。 */
-#define PARAM_PAGE_BUILDERS(X) X(0) X(1)
-_Static_assert(PARAM_PAGE_COUNT == 2, "PARAM_PAGE_BUILDERS 须与 PARAM_PAGE_COUNT 同步（列满 0..N-1）");
+#define PARAM_PAGE_BUILDERS(X) X(0)
+_Static_assert(PARAM_PAGE_COUNT == 1, "PARAM_PAGE_BUILDERS 须与 PARAM_PAGE_COUNT 同步（列满 0..N-1）");
 
 #define X_BUILD(n)                                                                       \
     static lv_obj_t *params_build_##n(lv_obj_t *parent)                                \
