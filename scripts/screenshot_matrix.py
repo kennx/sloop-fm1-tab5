@@ -441,7 +441,7 @@ MATRIX = [
         SAMPLE_CHOP_CHIP, SAMPLE_WAVE_PEAKS, SAMPLE_SELECTED_CHOP, SAMPLE_MARK,
         SAMPLE_PAD(0, "accent"), SAMPLE_PAD(1, "panel_hi")]),
     E("dsyn", "default", [_page_cmd("dsyn")], [
-        (*inject.dsyn_kit_chip_probe(0), "accent"), (*inject.dsyn_page_chip_probe(0), "accent")]),
+        (*inject.dsyn_kit_chip_probe(0), "panel_hi"), (*inject.dsyn_lane_probe(0), "accent")]),
     E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
     E("fm6p", "engine", ["@fm6", _page_cmd("fm6p")], [
         (*inject.fm6p_op_chip_probe(0), "accent"), (*inject.fm6p_page_chip_probe(0), "accent"), KNOB0_VALUE]),

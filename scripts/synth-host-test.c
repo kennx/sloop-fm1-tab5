@@ -452,6 +452,70 @@ static void test_dsyn_fields(void)
  * 布局 oracle 独立于实现表：算子 21 字段就是 `FP_R1..FP_DET` 在 k*FP_OP 块内的偏移，
  * 全局 29 项 = `FP_PR1..FP_TRNSP`（126..144，19 项）+ 名字 10 字节（145..154，只读）。
  * 范围 oracle 用上游 `fm6_max()` 的同一张表（`fm6_sanitize` 的唯一闸门）。 */
+/* 5E-3 Task 14：名字（head part 16）与「从工厂源还原当前 lane」的本地入口，外加工厂
+ * kit 名查询。期望全部来自上游 DS_KITS（不反推被测函数）。 */
+static void test_dsyn_head_reset(void)
+{
+    sloop_dsyn_sound_t s, lane0;
+    char name[9], b[12];
+    uint8_t crush = 0, src = 0xFF;
+    uint8_t before[22], after[22];
+    int ok;
+
+    check(sloop_core_dsyn_load_factory(0, 7) == ESP_OK, "head/reset: load_factory(0, 7)");
+
+    /* 工厂 kit 名（页面 From 行）：0..31 全部非空、逐字节等于 DS_KITS[src].name */
+    ok = 1;
+    for (uint32_t i = 0; i < SLOOP_DSYN_FACTORY_KITS; i++) {
+        memset(b, 'x', sizeof b);
+        ok = ok && sloop_core_dsyn_factory_name(i, b, sizeof b) && b[0] != '\0' &&
+             strncmp(b, DS_KITS[i].name, 8) == 0;
+    }
+    check(ok, "factory name: every src equals DS_KITS[src].name");
+    check(!sloop_core_dsyn_factory_name(SLOOP_DSYN_FACTORY_KITS, b, sizeof b) && b[0] == '\0',
+          "factory name: src 32 rejected, buf emptied");
+    memset(b, 'x', sizeof b);
+    check(sloop_core_dsyn_factory_name(0, b, 4) && strcmp(b, "808") == 0,
+          "factory name: truncation is NUL-terminated");
+    check(!sloop_core_dsyn_factory_name(0, NULL, sizeof b) && !sloop_core_dsyn_factory_name(0, b, 0),
+          "factory name: NULL / n == 0 rejected");
+
+    /* head part 16：name 8 + crush + src，置 dirty；name 逐字节写入（NUL 补齐） */
+    dsu_dirty = 0;
+    check(sloop_core_dsyn_head(0, "ABCDEFGH", 0x5A, 9) == ESP_OK, "head: writes SYN1");
+    memset(&s, 0, sizeof s);
+    check(sloop_core_dsyn_read(0, 0, &s, name, &crush, &src) == ESP_OK && strcmp(name, "ABCDEFGH") == 0 &&
+              crush == 0x5A && src == 9 && dsu_dirty,
+          "head: name/crush/src round-trip, marks dsu_dirty");
+    check(sloop_core_dsyn_head(0, "A", 0x00, 2) == ESP_OK, "head: short name accepted");
+    check(sloop_core_dsyn_read(0, 0, NULL, name, NULL, NULL) == ESP_OK && strcmp(name, "A") == 0 &&
+              name[1] == '\0' && name[7] == '\0',
+          "head: short name NUL-padded to 8");
+    check(sloop_core_dsyn_head(4, "X", 0, 0) == ESP_ERR_INVALID_ARG &&
+              sloop_core_dsyn_head(0, NULL, 0, 0) == ESP_ERR_INVALID_ARG,
+          "head: kit 4 / NULL name rejected");
+
+    /* reset lane：只覆盖目标 lane，其余 lane 与 name/crush/src 不动 */
+    check(raw_sound(0, 1, before) == ESP_OK, "reset: snapshot lane 1");
+    check(sloop_core_dsyn_set(0, 1, SLOOP_DSYN_WAVE, 4) == 4, "reset: edit lane 1 (WAVE=4)");
+    check(raw_sound(0, 1, after) == ESP_OK && memcmp(before, after, 22) != 0,
+          "reset: lane 1 differs from the factory copy (discriminates)");
+    check(raw_sound(0, 0, lane0.sound) == ESP_OK, "reset: snapshot untouched lane 0");
+    dsu_dirty = 0;
+    check(sloop_core_dsyn_reset_lane(0, 1, 7) == ESP_OK, "reset: lane 1 from factory 7");
+    check(raw_sound(0, 1, after) == ESP_OK && memcmp(before, after, 22) == 0, "reset: lane 1 = factory lane");
+    check(raw_sound(0, 0, after) == ESP_OK && memcmp(lane0.sound, after, 22) == 0,
+          "reset: lane 0 untouched");
+    check(sloop_core_dsyn_read(0, 0, NULL, name, &crush, &src) == ESP_OK && strcmp(name, "A") == 0 &&
+              crush == 0x00 && src == 2,
+          "reset: name/crush/src untouched");
+    check(dsu_dirty, "reset: marks dsu_dirty");
+    check(sloop_core_dsyn_reset_lane(4, 0, 0) == ESP_ERR_INVALID_ARG &&
+              sloop_core_dsyn_reset_lane(0, 16, 0) == ESP_ERR_INVALID_ARG &&
+              sloop_core_dsyn_reset_lane(0, 0, SLOOP_DSYN_FACTORY_KITS) == ESP_ERR_INVALID_ARG,
+          "reset: kit/lane/src bounds rejected");
+}
+
 static void test_fm6_fields(void)
 {
     static const char *const want_op[SLOOP_FM6_OP_FIELDS] = {
@@ -1405,6 +1469,7 @@ static void test_sound_names(void)
 int main(void)
 {
     test_dsyn_fields();
+    test_dsyn_head_reset();
     test_fm6_fields();
     test_sample_slot();
     test_desc_live();

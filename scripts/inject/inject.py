@@ -2083,7 +2083,7 @@ LIVE_PAGE_EST = 1024
 # SEQ 组 Σ est（5D-2 Task 6 起两页：SEQUENCER + LIVE；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
 SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST
-NAV_SUM_EST = 82944   # 13 页 est 之和；5D-3 Song 单对象自绘：92,160 − 12,288 + 1,024
+NAV_SUM_EST = 84480   # 13 页 est 之和；5E-3 Task 14：DSYN 7,168 → 8,704（82,944 + 1,536）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2569,11 +2569,11 @@ def run_nav(s: Session) -> None:
     s.expect(r"UI TAB SYNTH page=sample \(8\)", "⑥ UI TAB synth（SYNTH 组首个/上次子页）")
     mem_synth = param_mem(s)
     (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 1
-     and mem_synth["groups"]["SYNTH"]["sum_est"] == 22528
+     and mem_synth["groups"]["SYNTH"]["sum_est"] == 24064
      and mem_synth["pages"].get(8, ("?",))[0] == "built" else s.fail)(
         f"⑥ SYNTH built={mem_synth['groups']['SYNTH']['built']} "
         f"sum_est={mem_synth['groups']['SYNTH']['sum_est']} "
-        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 22528 / built）")
+        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 24064 / built）")
     (s.ok if 0 < mem_synth["groups"]["SYNTH"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑥ SYNTH build_ms={mem_synth['groups']['SYNTH']['build_ms']}ms"
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
@@ -2865,12 +2865,12 @@ PARAM_BTN_PLUS = (1224, 94)
 
 # 组 Σ est（ADR-008 §3 / ADR-005 §5.1；组表见 NAV_GROUP_PAGES）：EDIT = SOUND 8,704（5B-1
 # 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584（P4-F Task 6：8 个单对象
-# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 7,168 + FM6P 7,168 = **22,528**。
+# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 8,704 + FM6P 7,168 = **24,064**。
 # 页面 est 改了这里必须同步（params 场景的组预算断言）。
 PARAM_EDIT_SUM_EST = 8704
 PARAM_MIX_SUM_EST = 3584
 TOOLS_EST = 3584
-PARAM_SYNTH_SUM_EST = 8192 + 7168 + 7168
+PARAM_SYNTH_SUM_EST = 8192 + 8704 + 7168
 # 5B-1 起两组都是单页：EDIT 只有 SOUND，MIX 只有 TOOLS（原 GLOBAL/FX/MOD/SCALE/VOICE 退役）
 PARAM_EDIT_PAGES = ("sound",)
 PARAM_MIX_PAGES = ("tools",)
@@ -2941,15 +2941,26 @@ def sample_erase_xy() -> tuple:
 # DSYN / FM6P 页眉与底部几何：与 page_dsyn.c / page_fm6p.c 的 **同名宏**一一对应
 # （页内坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生，不写死数字；
 # 页面布局改动时先改页面宏、再同步这里（与 seq_hdr_xy / param_knob_xy 同纪律）。
-DSYN_HEAD_Y, DSYN_HEAD_H = 72 + 4, 32          # DSYN_HEAD_Y / DSYN_CHIP_H
-DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 16, 64, 70
-DSYN_LANE_X, DSYN_LANE_W, DSYN_LANE_ZONE = 298, 180, 42
-DSYN_PAGE_X0, DSYN_PAGE_W, DSYN_PAGE_PITCH = 526, 68, 74
-DSYN_AUD_X, DSYN_AUD_W = 828, 116
-DSYN_STORE_X, DSYN_STORE_W = 952, 88
-DSYN_STATUS_X, DSYN_STATUS_W = 1048, 216
-DSYN_ADJ_Y, DSYN_ADJ_H = 72 + 552, 44
-DSYN_ADJ_DEC_X, DSYN_ADJ_INC_X, DSYN_ADJ_W = 16, 104, 80
+DSYN_HEAD_Y, DSYN_HEAD_H = 72 + 4, 32          # DSYN_HEAD_Y / DSYN_HEAD_H
+DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 150, 96, 96
+DSYN_STATUS_X, DSYN_STATUS_W = 524, 740
+DSYN_ACTION_Y, DSYN_ACTION_H = 72 + 44, 104
+DSYN_BTN_Y, DSYN_BTN_H = 72 + 44 + 30, 32
+DSYN_STORE_X, DSYN_STORE_W = 16 + 12, 92
+DSYN_USE_X, DSYN_USE_W = 16 + 112, 180
+DSYN_EDITNAME_X, DSYN_EDITNAME_W = 16 + 300, 180
+DSYN_FROM_X, DSYN_FROM_W = 16 + 488, 170
+DSYN_COPY_X, DSYN_COPY_W = 16 + 666, 76
+DSYN_PADS_X, DSYN_PADS_Y = 16, 72 + 576
+DSYN_PADS_H, DSYN_PAD_W, DSYN_PAD_PITCH = 64, 74, 78
+# 四张卡（页面区相对坐标；屏幕 y = +72）：title, x, y, w, h, cols, knobs（与 dsyn_layout.c 同源）。
+DSYN_CARDS = (
+    ("TONE", 16, 156, 616, 220, 6, 11),
+    ("NOISE", 648, 156, 616, 220, 4, 7),
+    ("FILTER", 16, 384, 616, 124, 5, 5),
+    ("OUTPUT", 648, 384, 616, 124, 4, 4),
+)
+DSYN_CARD_PAD, DSYN_CARD_TITLE_H, DSYN_CELL_H, DSYN_RING_CY = 8, 28, 96, 52
 
 FM6P_HEAD_Y, FM6P_HEAD_H = 72 + 4, 32          # FM6P_HEAD_Y / FM6P_CHIP_H
 FM6P_OP_X0, FM6P_OP_W, FM6P_OP_PITCH = 16, 56, 60
@@ -2970,44 +2981,47 @@ def _chip_probe(x0: int, y: int, index: int = 0, pitch: int = 0) -> tuple:
     return (x0 + index * pitch + 20, y + 4)
 
 
-def dsyn_kit_chip_xy(k: int) -> tuple:
+def dsyn_kit_chip_xy(k: int = 0) -> tuple:
     return _chip_xy(DSYN_KIT_X0, DSYN_KIT_W, DSYN_HEAD_Y, DSYN_HEAD_H, k, DSYN_KIT_PITCH)
 
 
-def dsyn_kit_chip_probe(k: int) -> tuple:
+def dsyn_kit_chip_probe(k: int = 0) -> tuple:
     return _chip_probe(DSYN_KIT_X0, DSYN_HEAD_Y, k, DSYN_KIT_PITCH)
 
 
-def dsyn_lane_zone_xy(delta: int) -> tuple:
-    """LANE 三区对象的 −（delta<0）/ +（delta>0）区中心。"""
-    x = DSYN_LANE_X + (DSYN_LANE_ZONE // 2 if delta < 0 else DSYN_LANE_W - DSYN_LANE_ZONE // 2)
-    return (x, DSYN_HEAD_Y + DSYN_HEAD_H // 2)
+def dsyn_knob_xy(flat: int) -> tuple:
+    """27 个旋钮的屏幕中心（扁平序 = dsyn_layout.c 的表序）。"""
+    first = 0
+    for title, x, y, w, h, cols, n in DSYN_CARDS:
+        if flat < first + n:
+            slot = flat - first
+            cell_w = (w - 2 * DSYN_CARD_PAD) // cols
+            return (x + DSYN_CARD_PAD + (slot % cols) * cell_w + cell_w // 2,
+                    72 + y + DSYN_CARD_TITLE_H + (slot // cols) * DSYN_CELL_H + DSYN_RING_CY)
+        first += n
+    raise InjectError(f"dsyn 旋钮扁平下标越界: {flat}")
 
 
-def dsyn_lane_mid_xy() -> tuple:
-    """LANE 对象的中段（纯标签，TAP 必须 miss）。"""
-    return (DSYN_LANE_X + DSYN_LANE_W // 2, DSYN_HEAD_Y + DSYN_HEAD_H // 2)
+def dsyn_card_title_xy(card: int) -> tuple:
+    title, x, y, w, h, cols, n = DSYN_CARDS[card]
+    return (x + 12, 72 + y + 6)
 
 
-def dsyn_page_chip_xy(p: int) -> tuple:
-    return _chip_xy(DSYN_PAGE_X0, DSYN_PAGE_W, DSYN_HEAD_Y, DSYN_HEAD_H, p, DSYN_PAGE_PITCH)
+def dsyn_lane_xy(lane: int) -> tuple:
+    return (DSYN_PADS_X + lane * DSYN_PAD_PITCH + DSYN_PAD_W // 2, DSYN_PADS_Y + DSYN_PADS_H // 2)
 
 
-def dsyn_page_chip_probe(p: int) -> tuple:
-    return _chip_probe(DSYN_PAGE_X0, DSYN_HEAD_Y, p, DSYN_PAGE_PITCH)
+def dsyn_action_xy(name: str) -> tuple:
+    boxes = {"store": (DSYN_STORE_X, DSYN_STORE_W), "use": (DSYN_USE_X, DSYN_USE_W),
+             "name": (DSYN_EDITNAME_X, DSYN_EDITNAME_W), "from": (DSYN_FROM_X, DSYN_FROM_W),
+             "copy": (DSYN_COPY_X, DSYN_COPY_W)}
+    x, w = boxes[name]
+    return (x + w // 2, DSYN_BTN_Y + DSYN_BTN_H // 2)
 
 
-def dsyn_audition_xy() -> tuple:
-    return _chip_xy(DSYN_AUD_X, DSYN_AUD_W, DSYN_HEAD_Y, DSYN_HEAD_H)
-
-
-def dsyn_store_xy() -> tuple:
-    return _chip_xy(DSYN_STORE_X, DSYN_STORE_W, DSYN_HEAD_Y, DSYN_HEAD_H)
-
-
-def dsyn_adj_xy(inc: bool) -> tuple:
-    x = DSYN_ADJ_INC_X if inc else DSYN_ADJ_DEC_X
-    return (x + DSYN_ADJ_W // 2, DSYN_ADJ_Y + DSYN_ADJ_H // 2)
+def dsyn_lane_probe(lane: int) -> tuple:
+    """选中 lane 垫的左下内缘（避开 8px 圆角与字形）。"""
+    return (DSYN_PADS_X + lane * DSYN_PAD_PITCH + 10, DSYN_PADS_Y + 4)
 
 
 DSYN_STATUS_BOX = (DSYN_STATUS_X, DSYN_HEAD_Y, DSYN_STATUS_X + DSYN_STATUS_W,
@@ -4161,20 +4175,20 @@ def run_params(s: Session) -> None:
     s.cmd("UI DSYN LANE 0")
     s.expect(r"UI DSYN kit=0 lane=0 page=\d+", "UI DSYN LANE 0")
     s.cmd("UI DSYN PAGE 1")
-    s.expect(r"UI DSYN kit=0 lane=0 page=1", "UI DSYN PAGE 1（SND2）")
+    s.expect(r"UI DSYN kit=0 lane=0 page=1", "UI DSYN PAGE 1（NOISE 卡）")
     s.cmd("STATE SNAP")
     s.expect_int(r"dsyn_kit=(\d+)", 0, "STATE SNAP dsyn_kit（与页面选择同源）")
     s.expect_int(r"dsyn_lane=(\d+)", 0, "STATE SNAP dsyn_lane（与页面选择同源）")
-    s.cmd("TAP %d %d" % dsyn_page_chip_xy(2))   # 字段页 chip SND3
-    s.expect(r"-> DSYN kit=0 lane=0 page=2 select", "TAP 字段页 chip SND3 → page=2")
-    lane_mid = dsyn_lane_mid_xy()
-    s.cmd("TAP %d %d" % lane_mid)                # LANE 三区对象的中段（纯标签）
-    s.expect(rf"TAP miss {lane_mid[0]},{lane_mid[1]} page=12",
-             "DSYN LANE 中段（标签）→ TAP miss")
-    s.cmd("TAP %d %d" % dsyn_audition_xy())
-    s.expect(r"-> DSYN AUDITION lane=0", "TAP AUDITION（试听队列）")
+    s.cmd("TAP %d %d" % dsyn_knob_xy(11))       # NOISE 卡首旋钮
+    s.expect(r"-> DSYN kit=0 lane=0 card=1 knob=11 select", "TAP NOISE 旋钮 → 焦点")
+    s.cmd("TAP %d %d" % dsyn_lane_xy(3))
+    s.expect(r"-> DSYN kit=0 lane=3 action=LANE value=100", "TAP lane 垫 HAT → 切 lane + 试听")
+    s.cmd("TAP %d %d" % dsyn_action_xy("from"))
+    s.expect(r"-> DSYN kit=0 lane=3 action=FROM value=\d+", "TAP From → 循环工厂 kit")
+    s.cmd("UI DSYN LANE 0")
+    s.expect(r"UI DSYN kit=0 lane=0 page=\d+", "UI DSYN LANE 0（还原）")
     s.cmd("UI DSYN PAGE 0")
-    s.expect(r"UI DSYN kit=0 lane=0 page=0", "UI DSYN PAGE 0（SND1）")
+    s.expect(r"UI DSYN kit=0 lane=0 page=0", "UI DSYN PAGE 0（TONE 卡）")
 
     # ---------- FM6P 页（SYNTH 第 3 张子签）：锁定页拒绝（选中轨不是 FM6） ----------
     s.cmd("UI fm6p")
@@ -4215,14 +4229,14 @@ def run_params(s: Session) -> None:
     s.probe(img, "子签未选中（SAMPLE）", *C_TAB_SAMPLE, C_PANEL_HI, 10)
     s.probe_region(img, "锁定页状态行红字（NOT FM6）", FM6P_STATUS_BOX, C_ERROR, 16, 40)
 
-    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 22,528） ----------
+    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 24,064） ----------
     mem_synth = param_mem(s)
     gs = mem_synth["groups"]["SYNTH"]
     (s.ok if gs["built"] == 3 else s.fail)(
         f"UI MEM SYNTH built={gs['built']}（期望 3 = SAMPLE/DSYN/FM6P）")
     (s.ok if gs["sum_est"] == PARAM_SYNTH_SUM_EST else s.fail)(
         f"UI MEM SYNTH sum_est={gs['sum_est']}"
-        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 7168 + 7168）")
+        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 8704 + 7168）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
@@ -9657,7 +9671,7 @@ def run_synth(s: Session) -> None:
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
        SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 文件行与用量条/DSYN 字段页/FM6P 锁定 `--`）、
-       `UI MEM` SYNTH Σ 22,528 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
+       `UI MEM` SYNTH Σ 24,064 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
     ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
        随后恢复入口轨 0/1 的引擎/预置与参数向量、入口选轨与入口模式，`LIVEHASH` 入口==出口。
@@ -10247,37 +10261,28 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM SAMPLE state={st} delta={delta} est={est}（0<delta≤est）")
 
-    # DSYN：SND3 字段页 + 选中 SYN1；TAP 底部 + 写一个字段再 − 回原位
+    # DSYN：FILTER 卡 + 选中 SYN1；TAP 旋钮设焦点、键盘 ↑/↓ 写 FCUT
     s.cmd("UI dsyn")
     s.expect(r"UI page=dsyn \(12\)", "④ UI dsyn")
     s.cmd("UI DSYN PAGE 2")
-    s.expect(r"UI DSYN kit=0 lane=0 page=2", "④ UI DSYN PAGE 2（SND3）")
-    # FCUT 归一 100（工厂 kit 0 的默认是 127）：± 各一步才有真值变化
+    s.expect(r"UI DSYN kit=0 lane=0 page=2", "④ UI DSYN PAGE 2（FILTER 卡）")
+    # FCUT 归一 100（工厂 kit 0 的默认是 127）：键盘上/下各一步才有真值变化
     s.cmd(f"DSYN SET {SYNTH_DSYN_KIT} {SYNTH_DSYN_LANE} 18 100")
     s.expect(r"DSYN SET k=0 l=0 f=18 value=100 status=\"ok\"", "④ DSYN SET FCUT = 100")
-    s.cmd("TAP %d %d" % param_knob_xy(2))   # 旋钮 2（FCUT，0..127）设焦点
-    s.expect(r"-> DSYN kit=0 lane=0 page=2 select", "④ TAP DSYN 旋钮 2（FCUT）")
+    s.cmd("TAP %d %d" % dsyn_knob_xy(20))   # FILTER 卡 CUTOFF
+    s.expect(r"-> DSYN kit=0 lane=0 card=2 knob=20 select", "④ TAP DSYN CUTOFF 旋钮")
     img = s.capture("synth-dsyn")
     s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "④ 子签选中（DSYN）", *C_TAB_DSYN, C_YELLOW)
-    s.probe(img, "④ kit chip SYN1（选中）", *dsyn_kit_chip_probe(0), C_YELLOW)
-    s.probe(img, "④ 字段页 SND3（选中 chip 底）", *dsyn_page_chip_probe(2), C_YELLOW)
-    # 非焦点旋钮的名称/数值文本（UI_TEXT_DIM）；环顶会被 FCUT=100 的指示弧盖住，不探
-    s.probe_region(img, "④ 旋钮 0 名称/数值文本", (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
-    s.cmd("TAP %d %d" % dsyn_adj_xy(True))   # 底部 +（焦点槽 FCUT +1）
-    s.expect(r'-> DSYN field=FCUT value=101 status="EDIT OK( DIRTY)?"',
-             "④ DSYN 底部 + → 写后回读 101 + EDIT OK")
-    s.cmd("TAP %d %d" % dsyn_adj_xy(False))  # 底部 −（回 100）
-    s.expect(r'-> DSYN field=FCUT value=100 status="EDIT OK( DIRTY)?"',
-             "④ DSYN 底部 − → 写后回读 100")
-    # 键盘 ↑/↓（sloop_ui_dsyn_adjust → dsyn_step_st → dsyn_write_st：输入任务路径上整条链
-    # 只持一份快照，R13；焦点槽仍是 FCUT）。此前 synth 只走 TAP/旋钮，这条路径没有设备用例。
+    s.probe(img, "④ lane 0 垫（选中）", *dsyn_lane_probe(0), C_YELLOW)
+    s.probe_region(img, "④ 卡标题 TONE", (24, 72 + 156 + 4, 120, 72 + 156 + 26), C_TEXT, 16, 24)
+    # 键盘 ↑/↓（sloop_ui_dsyn_adjust → knob_write：输入任务路径上只写状态层，控件由下一拍刷新）
     def dsyn_fcut() -> int:
         s.cmd("DSYN INFO")
         m = re.search(r"f=([-\d,]+)", s.last)
         if m is None:
             raise InjectError("DSYN INFO 缺少 f= 字段表")
-        return int(m.group(1).split(",")[18])   # FCUT = 第 18 个虚拟字段（SND3）
+        return int(m.group(1).split(",")[18])   # FCUT = 第 18 个虚拟字段
 
     f0 = dsyn_fcut()
     s.cmd("KEY 0x3B down")   # ↑：焦点槽 +1
@@ -10350,8 +10355,8 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
     gs = mem["groups"]["SYNTH"]
-    (s.ok if gs["built"] == 3 and gs["sum_est"] == 22528 else s.fail)(
-        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 22,528）")
+    (s.ok if gs["built"] == 3 and gs["sum_est"] == 24064 else s.fail)(
+        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 24,064）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"④ UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
