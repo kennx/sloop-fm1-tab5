@@ -112,7 +112,8 @@ bool fm1_fm6_copy(const fm1_fm6_t *d, uint8_t track, uint8_t patch[FM1_FM6_PATCH
 bool fm1_fm6_bank_copy(const fm1_fm6_t *d, uint8_t index, uint8_t patch[FM1_FM6_PATCH_LEN]);
 bool fm1_fm6_list_copy(const fm1_fm6_t *d, edp_fm6_list_t *out);
 
-/* 登记一次 GET（target 0 轨 / 1 银行 / 2 工厂）。target/index 越界、已有同一条 GET 在飞/排队 ⇒ false。 */
+/* 登记一次 GET（target 0 轨 / 1 银行 / 2 工厂）。target/index 越界、已有 GET 在飞/排队 ⇒ false
+ * （不同目标也不覆盖：避免每拍轮流读轨与银行时互相饿死）。 */
 bool fm1_fm6_get(fm1_fm6_t *d, uint8_t target, uint8_t index);
 /* Live / Store 发送（见文件头）。返回 false = 轨号越界 / patch 为空。 */
 bool fm1_fm6_send(fm1_fm6_t *d, uint8_t track, const uint8_t patch[FM1_FM6_PATCH_LEN], bool live,

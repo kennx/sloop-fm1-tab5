@@ -50,9 +50,10 @@ bool fm1_fm6_list_copy(const fm1_fm6_t *d, edp_fm6_list_t *out)
 bool fm1_fm6_get(fm1_fm6_t *d, uint8_t target, uint8_t index)
 {
     if (d == NULL || !edp_fm6_target_valid(target, index)) return false;
-    /* 同一条 GET 已在飞 / 已排队：不重复登记（页面下一拍再读缓存即可） */
-    if (d->get_req && d->get_target == target && d->get_index == index) return false;
-    if (d->phase == FM1_FM6_GET && d->cur_target == target && d->cur_index == index) return false;
+    /* 一次一个 outstanding：已有待发 GET 时**不覆盖**（不同目标也不覆盖）——页面每拍轮流
+     * 读轨与银行时，覆盖会让后一个请求把前一个饿死。 */
+    if (d->get_req) return false;
+    if (d->phase == FM1_FM6_GET) return false;
     d->get_req = true;
     d->get_target = target;
     d->get_index = index;

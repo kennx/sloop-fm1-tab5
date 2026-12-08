@@ -1914,6 +1914,7 @@ static void test_fm6_cache_get(void)
     /* 轨 GET：一次一个 outstanding；回执后缓存 = unpack(128B) */
     ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 0));
     ASSERT(!fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 0)); /* 同一条去重 */
+    ASSERT(!fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, 3));  /* 不同目标也不覆盖（防饿死） */
     ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0) && s_freq.kind == FM1_FM6_REQ_GET && s_freq.target == 0 &&
            s_freq.index == 0 && s_freq.len == 0 && s_freq.data == NULL);
     ASSERT(!fm1_fm6_request(&s_fm6, &s_freq, 0));
