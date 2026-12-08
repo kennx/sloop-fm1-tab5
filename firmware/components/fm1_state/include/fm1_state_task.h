@@ -101,6 +101,24 @@ uint8_t fm1_state_task_dsyn_rc(void);
 /* 页面 Store 横幅：最近一次成功 STORE 之后又有编辑（COMPANION）。 */
 bool fm1_state_task_dsyn_unsaved(void);
 
+/* ---- COMPANION FM6 patch / 银行（5E-4 Task 18；纯状态机 fm1_fm6.h）----
+ * copy / bank_get / list：缓存有效才回 true；未读 ⇒ 登记一次 68 GET / 70 LIST 并回 false
+ * （页面下一拍再读）。send：Live = 最后一次编辑后 150 ms 下发整 patch（True），Store 的显式
+ * Send = live=false，立即单发。bank_put / bank_erase 写 flash（NO_RETRY）；成功自动刷新 LIST。
+ * 一次一个 outstanding；本组接口只取 s_mux 做内存读写，不阻塞在协议上。
+ * rc：0 = 成功/进行中，1 = 参数 / 2 = flash（或空槽 / 备份还原占用）/ 3 = 走带中，
+ * 0xFF = 传输/超时/断链。 */
+bool fm1_state_task_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_refresh(uint8_t track);              /* 显式重读该轨（Read from track） */
+bool fm1_state_task_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live);
+bool fm1_state_task_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_bank_erase(uint8_t index);
+bool fm1_state_task_fm6_list(edp_fm6_list_t *out);
+void fm1_state_task_fm6_bank_refresh(void);
+bool fm1_state_task_fm6_busy(void);
+uint8_t fm1_state_task_fm6_rc(void);
+
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */
 void fm1_state_task_sel_echo(uint8_t track);

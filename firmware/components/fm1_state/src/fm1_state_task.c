@@ -62,6 +62,7 @@
 #include "fm1_draft.h"
 #include "fm1_ctrl_task.h"
 #include "fm1_dsyn.h"
+#include "fm1_fm6.h"
 #include "fm1_session.h"
 #include "fm1_smp.h"
 #include "fm1_song.h"
@@ -77,6 +78,7 @@ static const char *TAG = "fm1_state";
 #define REQUEST_TIMEOUT pdMS_TO_TICKS(400)
 #define SMP_TIMEOUT pdMS_TO_TICKS(1500) /* SMP 每请求预算（写 flash / END 校验比普通请求慢） */
 #define DSYN_TIMEOUT pdMS_TO_TICKS(1500) /* DSYN 每请求预算（GET 416 参数 / STORE 写 flash） */
+#define FM6_TIMEOUT pdMS_TO_TICKS(1500)  /* FM6 每请求预算（LIST 35 槽名 / 银行 PUT/ERASE 写 flash） */
 #define BIT_WAKE (1u << 0)
 #define SEL_UNKNOWN 0xFF
 
@@ -88,6 +90,7 @@ static EXT_RAM_BSS_ATTR fm1_song_t s_song;                     /* 编排 BK 会�
 static EXT_RAM_BSS_ATTR sync_req_t s_song_req;                 /* 入队期间的请求副本（仅工作壳）*/
 static EXT_RAM_BSS_ATTR fm1_smp_t s_smp;                       /* COMPANION 采样上传会话（s_mux 内）*/
 static EXT_RAM_BSS_ATTR fm1_dsyn_t s_dsyn;                     /* COMPANION DSYN kit 缓存与编辑会话（s_mux 内）*/
+static EXT_RAM_BSS_ATTR fm1_fm6_t s_fm6;                       /* COMPANION FM6 patch / 银行会话（s_mux 内）*/
 static bool s_song_refresh;                                    /* 待编排刷新（s_mux 内）*/
 static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
@@ -535,6 +538,52 @@ static void dsyn_service(bool link)
     if (more && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
 }
 
+/* FM6 patch / 银行（5E-4 Task 18）：每轮推进一条请求（68 GET / 69 PUT / 70 LIST / 71 ERASE），
+ * Live 防抖与 NO_RETRY 纪律由 fm1_fm6 决定；发请求期间不持 s_mux。传输失败由 fm1_fm6_result
+ * 计重试（track PUT 上限 2；银行写带 NO_RETRY），协议层 rc 原样留给调用方。 */
+static void fm6_service(bool link)
+{
+    fm1_fm6_req_t req;
+    edp_fm6_get_t get;
+    edp_fm6_list_t list;
+    TaskHandle_t task;
+    uint8_t rc = 0;
+    esp_err_t ret;
+    bool have, more;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    if (!link) fm1_fm6_link_down(&s_fm6);
+    have = link && fm1_fm6_request(&s_fm6, &req, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (!have) return;
+
+    switch (req.kind) {
+    case FM1_FM6_REQ_GET:
+        ret = fm1_session_fm6_get(req.target, req.index, &get, FM6_TIMEOUT);
+        if (ret == ESP_OK) rc = get.rc;
+        break;
+    case FM1_FM6_REQ_PUT:
+        ret = fm1_session_fm6_put(req.target, req.index, req.data, &rc, FM6_TIMEOUT);
+        break;
+    case FM1_FM6_REQ_LIST:
+        ret = fm1_session_fm6_list(&list, FM6_TIMEOUT);
+        break;
+    default: /* FM1_FM6_REQ_ERASE */
+        ret = fm1_session_fm6_erase(req.index, &rc, FM6_TIMEOUT);
+        break;
+    }
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    (void)fm1_fm6_result(&s_fm6, &req, ret == ESP_OK,
+                         ret == ESP_OK && req.kind == FM1_FM6_REQ_GET ? &get : NULL,
+                         ret == ESP_OK && req.kind == FM1_FM6_REQ_LIST ? &list : NULL, rc);
+    more = fm1_fm6_busy(&s_fm6) || fm1_fm6_due_in(&s_fm6, now_ms()) == 0u;
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (more && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
 static void worker_task(void *arg)
 {
     TickType_t last_live = 0; /* 上一次 LIVE（含初载末尾那次）的时刻 */
@@ -609,6 +658,9 @@ static void worker_task(void *arg)
         /* COMPANION DSYN kit（5E-3 Task 13）：80 ms 防抖 + 按 lane 合并，一次一条。 */
         dsyn_service(link);
 
+        /* COMPANION FM6 patch / 银行（5E-4 Task 18）：Live 150 ms 防抖，一次一条。 */
+        fm6_service(link);
+
         /* 步数据维护（5D-0）：整轨 / 单步 / extras，到点才发请求；在 LIVE 轮询之前 */
         if (link && info_ok && valid && !upgrade) steps_service();
 
@@ -656,6 +708,7 @@ static void worker_task(void *arg)
             uint32_t due;
             xSemaphoreTake(s_mux, portMAX_DELAY);
             due = fm1_dsyn_due_in(&s_dsyn, now_ms());
+            if (fm1_fm6_due_in(&s_fm6, now_ms()) < due) due = fm1_fm6_due_in(&s_fm6, now_ms());
             xSemaphoreGive(s_mux);
             if (due != UINT32_MAX) {
                 const TickType_t d = due > 0u ? pdMS_TO_TICKS(due) : 1u;
@@ -726,6 +779,7 @@ void fm1_state_task_on_link(bool present)
         fm1_song_link_down(&s_song); /* 上一次会话的 rc 不跨链路；未提交的写丢弃 */
         fm1_smp_link_down(&s_smp);   /* 上传会话结束并置 rc = 0xFF；空闲时保留上一次结果 */
         fm1_dsyn_link_down(&s_dsyn); /* DSYN 缓存与待发编辑清空；在飞 rc = 0xFF */
+        fm1_fm6_link_down(&s_fm6);   /* FM6 缓存与待发编辑清空；在飞 rc = 0xFF */
     } else {
         s_fail_warned = false;
         s_retry_pending = false;
@@ -752,6 +806,7 @@ esp_err_t fm1_state_task_start(void)
     fm1_song_init(&s_song);
     fm1_smp_init(&s_smp);
     fm1_dsyn_init(&s_dsyn);
+    fm1_fm6_init(&s_fm6);
     s_song_refresh = true;
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
@@ -1122,6 +1177,149 @@ bool fm1_state_task_dsyn_unsaved(void)
     unsaved = fm1_dsyn_unsaved(&s_dsyn);
     xSemaphoreGive(s_mux);
     return unsaved;
+}
+
+/* ---- COMPANION FM6 patch / 银行（5E-4 Task 18；接口见 fm1_state_task.h / fm1_fm6.h） ---------------- */
+
+bool fm1_state_task_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = fm1_fm6_copy(&s_fm6, track, patch);
+    if (!ok) (void)fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, track); /* 未读：登记 GET，下一拍再交付 */
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL && !ok) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_fm6_refresh(uint8_t track)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, track);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_fm6_send(&s_fm6, track, patch, live, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = fm1_fm6_bank_copy(&s_fm6, index, patch);
+    if (!ok) (void)fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, index);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL && !ok) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_fm6_bank_put(&s_fm6, index, patch, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_fm6_bank_erase(uint8_t index)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_fm6_bank_erase(&s_fm6, index);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_fm6_list(edp_fm6_list_t *out)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = fm1_fm6_list_copy(&s_fm6, out);
+    if (!ok) (void)fm1_fm6_list_request(&s_fm6);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL && !ok) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+void fm1_state_task_fm6_bank_refresh(void)
+{
+    TaskHandle_t task;
+
+    if (!lock_started()) return;
+    (void)fm1_fm6_list_request(&s_fm6);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+bool fm1_state_task_fm6_busy(void)
+{
+    bool busy;
+
+    if (!lock_started()) return false;
+    busy = fm1_fm6_busy(&s_fm6);
+    xSemaphoreGive(s_mux);
+    return busy;
+}
+
+uint8_t fm1_state_task_fm6_rc(void)
+{
+    uint8_t rc;
+
+    if (!lock_started()) return 0;
+    rc = fm1_fm6_rc(&s_fm6);
+    xSemaphoreGive(s_mux);
+    return rc;
 }
 
 /* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */

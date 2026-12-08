@@ -31,6 +31,8 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/src/fm1_song.c" \
     "$COMPONENT_DIR/src/fm1_smp.c" \
     "$COMPONENT_DIR/src/fm1_dsyn.c" \
+    "$COMPONENT_DIR/src/fm1_fm6.c" \
+    "$COMPONENT_DIR/test/fm6_pack_host.c" \
     "$COMPONENT_DIR/src/fm1_draft.c" \
     "$COMPONENT_DIR/../editor_proto/src/editor_proto.c" \
     -o "$BIN"
