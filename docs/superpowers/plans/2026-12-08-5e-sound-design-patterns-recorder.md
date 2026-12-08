@@ -273,10 +273,10 @@
 
 **Interfaces:** Consumes: `sloop_core_dsyn_*`、`CMD_DSYN_*`、`sloop_ui_text_*`、`fm1_state_task_dsyn_*`（经执行端，不直接调）。Produces: TAP `-> DSYN kit=<k> lane=<n> card=<0..3> knob=<0..n> value=<写后回读> …`、`-> DSYN STORE|USE|RESET|COPY …`。
 
-- [ ] **Step 1:** 版式：kit 行（SYN1–4 + 名字 + Store 横幅）+ 动作行（Store/Use on drum track/Reset/From+Copy/名字）+ 四张卡（TONE 11 / NOISE 7 / FILTER 5 / OUTPUT 2 + CRUSH、S&H）+ 16 lane 垫条。
-- [ ] **Step 2:** 卡内旋钮命中/拖动/键盘焦点（沿用 SOUND 的扁平序与 ±1）；横幅 `Not stored yet …` ↔ `Stored`；视频/磁盘语义不变。
-- [ ] **Step 3:** Verify: `UI MEM page id=12 title=DSYN est=8704 delta ≤ est`；LOCAL 22B 往返 + Store + 硬复位保持；`synth.sh` ② 段通过（Task 15 前先跑 LOCAL 部分）。
-- [ ] **Step 4:** Commit: `feat(components/sloop_ui): Drum synth 页重做为 kit 卡与 16 lane`。
+- [x] **Step 1:** 版式：kit 行（SYN1–4 + 名字 + Store 横幅）+ 动作行（Store/Use on drum track/Reset/From+Copy/名字）+ 四张卡（TONE 11 / NOISE 7 / FILTER 5 / OUTPUT 2 + CRUSH、S&H）+ 16 lane 垫条。
+- [x] **Step 2:** 卡内旋钮命中/拖动/键盘焦点（沿用 SOUND 的扁平序与 ±1）；横幅 `Not stored yet …` ↔ `Stored`；视频/磁盘语义不变。
+- [x] **Step 3:** Verify: `UI MEM page id=12 title=DSYN est=8704 delta ≤ est`；LOCAL 22B 往返 + Store + 硬复位保持；`synth.sh` ② 段通过（Task 15 前先跑 LOCAL 部分）。
+- [x] **Step 4:** Commit: `feat(components/sloop_ui): Drum synth 页重做为 kit 卡与 16 lane`。
 
 ### Task 15：`synth.sh` ② 段 + 文档
 

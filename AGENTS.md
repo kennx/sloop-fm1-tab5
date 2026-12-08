@@ -177,7 +177,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |
 | `UI MIXER LEVEL <track>` | MIXER 逐轨电平读口（轨 0–2 = `P_LEVEL`、**鼓轨 = 全局 `G_DRLVL`**） |
 | `TAP <x> <y>` | 触摸注入：屏幕绝对坐标，`y < 72` 一律 miss；命中后执行与控件回调**同一动作函数**（各页回显格式见参考） |
-| `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3>]` | DSYN 页选择器（KIT / LANE / PAGE） |
+| `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3> \| KNOB <0..26> press\|drag <dx> <dy>]` | DSYN 页选择器（KIT/LANE 写状态层；PAGE 选卡片；KNOB 走与物理触摸同一相对拖动换算） |
 | `UI <参数页名> CHIP [<n>]` | 参数页 chip 框架的选择器 + 逐槽诊断 |
 | `UI FM6P [OP <0..5> \| PAGE <0..5>]` | FM6P 页选择器（OP / PAGE） |
 | `UI SOUND CARD <n> SLOT <m>` / `SCROLL [<y>]` / `STATS` / `KNOB <flat> <press\|drag> <dx> <dy>` / `FOCUS [<flat>]` / `CARDTOGGLE <n>` / `PICK [<n>]` | SOUND 仪表盘：槽定位（扁平下标 + 屏幕矩形）/ 滚动 / 统计 / 槽级旋钮注入 / 焦点读写（恒为可聚焦的槽）/ 卡片折叠 / 引擎·预置·kit 选择器（页眉名字区 TAP 打开；行矩形与文字） |

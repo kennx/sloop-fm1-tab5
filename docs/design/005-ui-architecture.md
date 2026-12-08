@@ -195,7 +195,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | MIXER | MIXER（页 id 沿用 TRACKS） | 10,240 |
 | EDIT | SOUND（5B-1 起卡片仪表盘，单页） | 8,704 |
 | MIX | TOOLS（5B-1 起单页） | 3,584 |
-| SYNTH | SAMPLE / DSYN / FM6P | 22,528（5E-2 Task 10：SAMPLE 独立页 est 8,192） |
+| SYNTH | SAMPLE / DSYN / FM6P | 24,064（5E-3 Task 14：DSYN 重做后 est 8,704；SAMPLE 8,192 + FM6P 7,168） |
 | SEQ | SEQUENCER / LIVE（5D-2 Task 6 起） | 2,560 |
 | SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 12,288 |
 | FILE | PROJECTS / PRESETS | 20,992 |
@@ -203,9 +203,10 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 
 > **5E-2 Task 10（2026-12-08）**：SAMPLE 从参数页框架摘成独立页 `page_sample.c`（槽卡 + 波形 +
 > Chop + Files，SYNTH 组第 1 子签，页 id 8 不变）。`PARAM_PAGE_COUNT` 2→1，`page_params.c`
-> 的 SAMPLE 分支与槽管理行删除；est 6,144→**8,192**（spec §5.1 计划上限），SYNTH Σ est
-> **22,528**、13 页 Σ est **82,944**。`UI MEM` 设备实测 delta 484B（单对象自绘 + 峰值缓存
-> 走 PSRAM，不占 LVGL 池）；`page_layout.c` 只余 SOUND 一页。
+> 的 SAMPLE 分支与槽管理行删除；est 6,144→**8,192**（spec §5.1 计划上限）。
+> **5E-3 Task 14（2026-12-08）**：DSYN 重做为四卡 + 16 lane，est 7,168→**8,704** ⇒ SYNTH Σ est
+> **24,064**、13 页 Σ est **84,480**。`UI MEM` 设备实测 delta：SAMPLE 484B、DSYN 3,068B
+> （单对象自绘 + 峰值缓存走 PSRAM，不占 LVGL 池）；`page_layout.c` 只余 SOUND 一页。
 >
 > **沿革（5D-3 Task 2，2026-12-07）**：本表与 §5.5 里的 SONG `12,288B` / 35 个 label 是 P4-C
 > Task 11 的历史读数。SONG 页已改为**单个无样式自绘对象**：est **1,024B**（实测 456–516B），
@@ -452,7 +453,7 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   33,280 / 19,968 ⇒ 49,000 / 35,688。`free ≥ est`、构建后池剩余 ≥4,096B、跨组往返
   ≤128B 的门禁不变。
 - **实测（P4-F Task 4 设备探针，`firmware/build/verify/p4f-task4-*`）**：MOD **3,032B**、
-  SCALE **3,076B**、VOICE **3,064B**（`UI MEM` delta；跨 boot 另见 3,012–3,088），
+  SCALE **3,068B**、VOICE **3,064B**（`UI MEM` delta；跨 boot 另见 3,012–3,088），
   `build_ms` 5–7ms；EDIT 五页全建 → 首建 STEP 的过渡峰值 **`pool_free 11,160B`**、
   MIX 两页全建 → STEP **22,380B**、SEQ 两页全建 → MIX 首建 GLOBAL **25,624B**（均
   ≥4,096B）；20 次切 chip `pool_free` 首末差 **+0B**（MOD/SCALE/VOICE 各 20 次）。
@@ -581,6 +582,29 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   `UI TAB SEQ` → `UI sound` 的过渡日志：`页面构建 page=SOUND(6) 池增量=7160B 预算=8704B
   池剩余=11428B`；只建 PLAY 的稳态 `UI MEM registered=13`、`sum_est=118784`、
   `GROUP EDIT sum_est=8704`、`GROUP MIX sum_est=3584`。证据 `docs/dev/verify/5-pb1-2026-11-26/task-7-nav-stdout.log、task-7-nav-transcript.log`。
+
+#### 5.7 5E-3 Task 14 DSYN 页重做（2026-12-08；现行口径）
+
+- **版式**：`page_dsyn.c` 重写为「页眉 + 动作卡 + 四张自绘参数卡 + 16 lane 垫条」。
+  四张卡各 1 个 LVGL 对象（卡内 27 个旋钮全部 `DRAW_MAIN` 直画），动作卡与 lane 垫各 1
+  个对象；几何/扁平序/组合写规则抽到纯数据 `dsyn_layout.{h,c}`（`knob-test` 同源编译）。
+- **字段面**：TONE 11 / NOISE 7 / FILTER 5（`ON` 是 `FLT_MODE` 的 ALL 位，与 FILTER 共用
+  该虚拟字段）/ OUTPUT 2 + CRUSH/S&H 两个 kit 级伪控件 = 24 虚拟字段 + 2；与 ADR-011 §2
+  的 24 字段编号一致。
+- **写路径**：单字段 `CMD_DSYN_SET`；CRUSH/S&H `CMD_DSYN_CRUSH`；name `CMD_DSYN_HEAD`
+  （新增，LOCAL 置 `dsu_dirty`，COMPANION 下发 DSYN_PUT part 16）；Copy
+  `CMD_DSYN_LOAD_KIT`；Reset `CMD_DSYN_RESET_LANE`（新增，只覆盖当前 lane；COMPANION 的
+  4-kit 缓存没有工厂 lane，执行端拒绝并显示 `RESET: LOCAL ONLY`）；Store
+  `CMD_DSYN_STORE`；lane 试听 `CMD_DSYN_AUDITION`；Use = 选鼓轨 + `CMD_SET_PARAM(P_E0)`。
+  页面只读 `sloop_ui_dsyn_*`（`sloop_ui_dsyn_dirty/flush` 是 Task 14 新增的 view 读口）。
+- **预算**：est **8,704B**（spec §5.1；原 7,168），设备首建实测 delta **3,068B**、
+  build 6ms、`pool_free` 46,720B；SYNTH Σ est **24,064**、13 页 Σ est **84,480**。
+  COM/COMPANION 的 DSYN kit 缓存由 Task 13 提供；Store 横幅的「未落盘」在 LOCAL 读
+  `sloop_store_dsu_dirty()`、COMPANION 读 `fm1_dsyn` 的 `unsaved`（成功 STORE rc 0 才清）。
+- **TAP 回显**：`-> DSYN kit= lane= card= knob= select` / `-> DSYN kit= lane= card= knob=
+  field= value= status="…"` / `-> DSYN kit= lane= action=<STORE|USE|COPY|RESET|NAME|LANE|FROM>
+  value= … status="…" [name="…"]`；`UI DSYN KNOB <flat> press|drag <dx> <dy>` 走与物理
+  触摸相同的相对拖动换算。`UI DSYN PAGE 0..3` 现在选卡片（TONE/NOISE/FILTER/OUTPUT）。
 
 #### 6. 验证入口
 
