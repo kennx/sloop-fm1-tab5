@@ -749,6 +749,76 @@ esp_err_t fm1_session_smp_info(edp_smp_info_t *out, TickType_t timeout)
     return ESP_OK;
 }
 
+/* FM6 155B voice（5E-4 Task 18）：68 GET / 69 PUT / 70 LIST / 71 ERASE。 */
+esp_err_t fm1_session_fm6_get(uint8_t target, uint8_t index, edp_fm6_get_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_get_t get;
+    uint8_t args[2];
+    esp_err_t ret;
+
+    if (out == NULL || !edp_fm6_target_valid(target, index)) return ESP_ERR_INVALID_ARG;
+    edp_fm6_target_args(target, index, args);
+    ret = request(EDP_CMD_FM6_GET, args, sizeof args, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_get_parse(&reply, &get) || get.target != target || get.index != index) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *out = get;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fm6_put(uint8_t target, uint8_t index, const uint8_t packed[EDP_FM6_PACKED], uint8_t *rc,
+                              TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_put_reply_t parsed;
+    uint8_t args[2u + EDP_FM6_PACKED];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_fm6_put_args(target, index, packed, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_FM6_PUT, args, wire, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_put_reply_parse(&reply, &parsed) || parsed.target != target || parsed.index != index) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fm6_list(edp_fm6_list_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_list_t list;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_FM6_LIST, NULL, 0, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_list_parse(&reply, &list)) return ESP_ERR_INVALID_RESPONSE;
+    *out = list;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fm6_erase(uint8_t index, uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_erase_reply_t parsed;
+    uint8_t args[1];
+    esp_err_t ret;
+
+    if (rc == NULL || index >= EDP_FM6_BANK_SLOTS) return ESP_ERR_INVALID_ARG;
+    edp_fm6_erase_args(index, args);
+    ret = request(EDP_CMD_FM6_ERASE, args, sizeof args, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_erase_reply_parse(&reply, &parsed) || parsed.index != index) return ESP_ERR_INVALID_RESPONSE;
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
 /* DSYN 鼓合成（5E-3 Task 13）：72 LIST / 73 GET / 74 PUT / 75 STORE / 76 PLAY。 */
 esp_err_t fm1_session_dsyn_list(edp_dsyn_list_t *out, TickType_t timeout)
 {

@@ -746,6 +746,97 @@ static void test_smp(void)
     CHECK(fm1_session_smp_info(NULL, T) == ESP_ERR_INVALID_ARG);
 }
 
+static void test_fm6(void)
+{ /* 5E-4 Task 18：68 GET = target,index → target,index,rc,[128B]；69 PUT = target,index,128B；
+   * 70 LIST = 无参；71 ERASE = index。128B 记录原样（全 7-bit、不 pack7）。 */
+    uint8_t packed[EDP_FM6_PACKED], reply[3 + EDP_FM6_PACKED], rc;
+    edp_fm6_get_t get;
+    edp_fm6_list_t list;
+
+    for (size_t i = 0; i < sizeof packed; i++) packed[i] = (uint8_t)((i * 5 + 3) & 0x7F);
+
+    poison(&get, sizeof get);
+    reply[0] = EDP_FM6_TARGET_BANK;
+    reply[1] = 5;
+    reply[2] = 0;
+    memcpy(reply + 3, packed, EDP_FM6_PACKED);
+    reply_n(EDP_CMD_FM6_GET, reply, sizeof reply);
+    CHECK(fm1_session_fm6_get(EDP_FM6_TARGET_BANK, 5, &get, T) == ESP_OK && get.target == 1 && get.index == 5 &&
+          get.rc == 0 && get.has_patch && memcmp(get.patch, packed, EDP_FM6_PACKED) == 0);
+    TX_IS(EDP_CMD_FM6_GET, 1, 5);
+    CHECK(fm1_session_fm6_get(0, 3, &get, T) == ESP_ERR_INVALID_ARG); /* 鼓轨没有 patch */
+    CHECK(fm1_session_fm6_get(3, 0, &get, T) == ESP_ERR_INVALID_ARG && fm1_session_fm6_get(0, 0, NULL, T) == ESP_ERR_INVALID_ARG);
+
+    /* rc ≠ 0：回复只有三项（合法） */
+    poison(&get, sizeof get);
+    REPLY(EDP_CMD_FM6_GET, 1, 4, 2);
+    CHECK(fm1_session_fm6_get(1, 4, &get, T) == ESP_OK && get.rc == 2 && !get.has_patch);
+    /* rc 0 但负载缺失 ⇒ 解析失败（出参不动） */
+    poison(&get, sizeof get);
+    REPLY(EDP_CMD_FM6_GET, 1, 4, 0);
+    CHECK(fm1_session_fm6_get(1, 4, &get, T) == ESP_ERR_INVALID_RESPONSE && untouched(&get, sizeof get));
+
+    poison(&rc, sizeof rc);
+    REPLY(EDP_CMD_FM6_PUT, 1, 4, 0);
+    CHECK(fm1_session_fm6_put(1, 4, packed, &rc, T) == ESP_OK && rc == 0);
+    CHECK(g_tx.cmd == EDP_CMD_FM6_PUT && g_tx.argc == 2u + EDP_FM6_PACKED && g_tx.args[0] == 1 &&
+          g_tx.args[1] == 4 && memcmp(g_tx.args + 2, packed, EDP_FM6_PACKED) == 0);
+    poison(&rc, sizeof rc);
+    REPLY(EDP_CMD_FM6_PUT, 1, 5, 3); /* index 回显不符 */
+    CHECK(fm1_session_fm6_put(1, 4, packed, &rc, T) == ESP_ERR_INVALID_RESPONSE && untouched(&rc, sizeof rc));
+    CHECK(fm1_session_fm6_put(1, 27, packed, &rc, T) == ESP_ERR_INVALID_ARG);
+    packed[0] = 0x80;
+    CHECK(fm1_session_fm6_put(1, 4, packed, &rc, T) == ESP_ERR_INVALID_ARG);
+    packed[0] = 0;
+
+    /* LIST：factory 8 / bank 27，首个工厂名 "F1"、银行 0 空、银行 1 "MINE" */
+    {
+        uint8_t a[2 + EDP_FM6_FACTORY_SLOTS * 4 + EDP_FM6_BANK_SLOTS * 6];
+        size_t n = 0;
+        a[n++] = EDP_FM6_FACTORY_SLOTS;
+        a[n++] = EDP_FM6_BANK_SLOTS;
+        for (unsigned k = 0; k < EDP_FM6_FACTORY_SLOTS; k++) {
+            a[n++] = 1;
+            a[n++] = 'F';
+            a[n++] = (uint8_t)('1' + k);
+            a[n++] = 0;
+        }
+        for (unsigned k = 0; k < EDP_FM6_BANK_SLOTS; k++) {
+            if (k == 0) {
+                a[n++] = 0;
+            } else if (k == 1) {
+                a[n++] = 1;
+                memcpy(a + n, "MINE", 4);
+                n += 4;
+                a[n++] = 0;
+            } else {
+                a[n++] = 1;
+                a[n++] = 'B';
+                a[n++] = 0;
+            }
+        }
+        poison(&list, sizeof list);
+        reply_n(EDP_CMD_FM6_LIST, a, n);
+        CHECK(fm1_session_fm6_list(&list, T) == ESP_OK && list.factory == 8 && list.bank == 27 &&
+              strcmp(list.slot[0].name, "F1") == 0 && !list.slot[EDP_FM6_FACTORY_SLOTS].used &&
+              strcmp(list.slot[EDP_FM6_FACTORY_SLOTS + 1u].name, "MINE") == 0);
+        TX_ARGC(EDP_CMD_FM6_LIST, 0);
+        poison(&list, sizeof list);
+        REPLY(EDP_CMD_FM6_LIST, 8, 27); /* 截断：没有任何槽项 */
+        CHECK(fm1_session_fm6_list(&list, T) == ESP_ERR_INVALID_RESPONSE && untouched(&list, sizeof list));
+        CHECK(fm1_session_fm6_list(NULL, T) == ESP_ERR_INVALID_ARG);
+    }
+
+    poison(&rc, sizeof rc);
+    REPLY(EDP_CMD_FM6_ERASE, 7, 0);
+    CHECK(fm1_session_fm6_erase(7, &rc, T) == ESP_OK && rc == 0);
+    TX_IS(EDP_CMD_FM6_ERASE, 7);
+    poison(&rc, sizeof rc);
+    REPLY(EDP_CMD_FM6_ERASE, 8, 1);
+    CHECK(fm1_session_fm6_erase(7, &rc, T) == ESP_ERR_INVALID_RESPONSE && untouched(&rc, sizeof rc));
+    CHECK(fm1_session_fm6_erase(27, &rc, T) == ESP_ERR_INVALID_ARG && fm1_session_fm6_erase(0, NULL, T) == ESP_ERR_INVALID_ARG);
+}
+
 static void test_legacy_frames(void)
 {
     int16_t v;
@@ -817,6 +908,7 @@ int main(void)
     run("live", test_live);
     run("bk", test_bk);
     run("smp", test_smp);
+    run("fm6", test_fm6);
     run("legacy_frames", test_legacy_frames);
     run("stats", test_stats);
     printf("%s: %d passed, %d failed\n", g_failures ? "FM1 SESSION TEST FAILED" : "fm1_session test", g_passed, g_failures);
