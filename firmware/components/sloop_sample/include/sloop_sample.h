@@ -52,6 +52,25 @@ bool sample_src_info(size_t i, sample_src_info_t *out);
 /* CHOP 模式：源 = 列表第一行；本调用只登记标记（须已按 start 排序）。 */
 void sample_src_chop_set(const uint32_t *marks, size_t n, uint8_t loop);
 
+/* 槽头的 8B 名字（页面名字框；空串 = 用第一行文件名的前 8 个字符）。 */
+void sample_src_set_name(const char *name);
+
+/* CHOP 的公共长度上限（0 = 不截断；单元格见 media_chop_list 的 maxlen）。 */
+void sample_src_chop_maxlen(uint32_t maxlen);
+
+/* 只读波形与 Chop 分析口（5E-2 Task 10；页面不拿 PCM 指针，分析在源互斥内完成）：
+ *  - rev：源列表 / 参数 / 标记任一变化即变（页面据此决定是否重算波形缓存）。
+ *  - peaks：第 src 行按 buckets 均分，out 写 min,max 交错（int16，每桶 2 个）；
+ *    返回实际桶数（0 = 无源/参数非法）。
+ *  - chop_*：对**第一行**跑 media_chop_*（hits/snap/grid/equal/fit）。 */
+uint32_t sample_src_rev(void);
+size_t sample_src_peaks(uint8_t src, int16_t *out, size_t buckets);
+size_t sample_src_chop_hits(uint8_t sens, uint32_t *pos, size_t cap);
+uint32_t sample_src_chop_snap(uint32_t pos, float win_s);
+size_t sample_src_chop_grid(float bpm, float beats, uint32_t *pos, size_t cap);
+size_t sample_src_chop_equal(uint8_t parts, uint32_t *pos, size_t cap);
+uint32_t sample_src_chop_fit(uint32_t room);
+
 /* 用当前源组装槽字节：slot_kind 0 = FILES（每源一 zone）/ 1 = CHOP（每标记一 zone）。
  * data 容量须 ≥ MEDIA_SLOT_MAX_DATA；*len 回 ADPCM 字节数。失败不改输出。 */
 bool sample_src_build(uint8_t slot_kind, uint8_t hdr[480], uint8_t *data, size_t *len);
