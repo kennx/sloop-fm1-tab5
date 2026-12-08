@@ -201,6 +201,19 @@ class ClassCount:
         return self.rect(ctx) if callable(self.rect) else self.rect
 
 
+class AnyInk:
+    """框内**多个类别合计**的像素数 ≥ min_count（DSYN 横幅：dirty = accent、stored = green，
+    两态都算「横幅在」；单类 ClassCount 会把另一态判成缺失）。"""
+
+    def __init__(self, rect, classes: tuple, sense: str, min_count: int, tol: int = TOL):
+        assert sense == PRESENT
+        assert min_count > 0
+        self.rect, self.classes, self.sense, self.min_count, self.tol = rect, tuple(classes), sense, min_count, tol
+
+    def __call__(self, ctx):
+        return self.rect(ctx) if callable(self.rect) else self.rect
+
+
 def check_anchor(img, anchor, pixels: dict, ctx: dict):
     """返回 (ok, 摘要)；anchor 解析为 None 时返回 (None, "n/a")。"""
     if isinstance(anchor, ClassCount):
@@ -218,6 +231,13 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
             want = f"{anchor.min_count}..{anchor.max_count}"
         return ok, (f"count{box} {anchor.cls} {anchor.sense} 命中 {n}（{want}）"
                     f" 最近 {got} 期望 {pixels[anchor.cls]}")
+    if isinstance(anchor, AnyInk):
+        box = anchor(ctx)
+        if box is None:
+            return None, "n/a"
+        n = sum(_count_class(img, box, pixels[c], anchor.tol)[0] for c in anchor.classes)
+        return (n >= anchor.min_count,
+                f"count{box} {'+'.join(anchor.classes)} PRESENT 命中 {n}（≥{anchor.min_count}）")
     a = anchor(ctx) if callable(anchor) else anchor
     if a is None:
         return None, "n/a"
@@ -282,8 +302,22 @@ SOUND_PICK_ENGINE_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
 SOUND_PICK_PRESET_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
                           inject.SOUND_PICK_LIST_X + 500, SOUND_PICK_Y0 + 320, "accent", 20, 24)
 SOUND_STATES = ("default", "scrolled", "picker-engine", "picker-preset", "drum", "collapsed")
+# DSYN 页（5E-3 Task 15）三态锚点：几何取 inject 的 DSYN_* 宏（与 page_dsyn.c / dsyn_layout.c 同源）。
+# 横幅用 AnyInk：dirty = accent、stored = green 两态都算「横幅在」；Swift = 卡片标题墨量。
+def _dsyn_card_title(card: int) -> ClassCount:
+    title, x, y, w, h, cols, n = inject.DSYN_CARDS[card]
+    return ClassCount((x + 8, TABCAT + y + 4, x + 168, TABCAT + y + 26), "text", PRESENT, 40)
+
+
+def _dsyn_focus(flat: int, cls: str):
+    return (*inject.dsyn_focus_probe(flat), cls)
+
+
+DSYN_BANNER = AnyInk(inject.DSYN_BANNER_BOX, ("accent", "track1"), PRESENT, 100)
+DSYN_STORE = ClassCount(inject.DSYN_STORE_BOX, "accent", PRESENT, 500)
 SAMPLE_STATES = ("default", "files", "chop")
 MIXER_STATES = ("default", "muted", "editing")
+DSYN_STATES = ("default", "noise", "lanes")
 MIXER_STRIP_X0 = inject.MIXER_STRIP_X0
 MIXER_STRIP_W = inject.MIXER_STRIP_W
 MIXER_STRIP_PITCH = inject.MIXER_STRIP_PITCH
@@ -440,8 +474,25 @@ MATRIX = [
     E("sample", "chop", ["@track0", _page_cmd("sample"), "@sample_chop"], [
         SAMPLE_CHOP_CHIP, SAMPLE_WAVE_PEAKS, SAMPLE_SELECTED_CHOP, SAMPLE_MARK,
         SAMPLE_PAD(0, "accent"), SAMPLE_PAD(1, "panel_hi")]),
-    E("dsyn", "default", [_page_cmd("dsyn")], [
-        (*inject.dsyn_kit_chip_probe(0), "panel_hi"), (*inject.dsyn_lane_probe(0), "accent")]),
+    # DSYN（5E-3 Task 15）：三态 = 默认（kit 0 / lane 0 / WAVE 焦点）/ NOISE 卡（焦点挪到 NOISE）/
+    # lane 5（LOW TOM）+ OUTPUT 卡焦点。置态只用 `UI DSYN KIT/LANE/PAGE`（纯 UI 选择，不写引擎、
+    # 不分 LOCAL/COMPANION）；锚点覆盖四张卡的标题墨量、16 垫两端（选中 accent / 未选中 panel_hi）、
+    # Store 实色按钮、横幅墨量（dirty accent / stored green 都算在场）与焦点框 accent/panel 对照。
+    E("dsyn", "default", [_page_cmd("dsyn"), "@dsyn_default"], [
+        (*inject.dsyn_kit_chip_probe(0), "panel_hi"),
+        (*inject.dsyn_lane_probe(0), "accent"), (*inject.dsyn_lane_probe(15), "panel_hi"),
+        DSYN_STORE, DSYN_BANNER,
+        _dsyn_card_title(0), _dsyn_card_title(1), _dsyn_card_title(2), _dsyn_card_title(3),
+        _dsyn_focus(0, "accent"), _dsyn_focus(11, "panel")]),
+    E("dsyn", "noise", [_page_cmd("dsyn"), "@dsyn_noise"], [
+        (*inject.dsyn_kit_chip_probe(0), "panel_hi"), (*inject.dsyn_lane_probe(0), "accent"),
+        DSYN_BANNER, _dsyn_card_title(1),
+        _dsyn_focus(11, "accent"), _dsyn_focus(0, "panel")]),
+    E("dsyn", "lanes", [_page_cmd("dsyn"), "@dsyn_lanes"], [
+        (*inject.dsyn_lane_probe(5), "accent"), (*inject.dsyn_lane_probe(0), "panel_hi"),
+        (*inject.dsyn_lane_probe(15), "panel_hi"), DSYN_BANNER, _dsyn_card_title(3),
+        _dsyn_focus(23, "accent"), _dsyn_focus(0, "panel")],
+       post=[("UI DSYN LANE 0", r"UI DSYN kit=0 lane=0")]),
     E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
     E("fm6p", "engine", ["@fm6", _page_cmd("fm6p")], [
         (*inject.fm6p_op_chip_probe(0), "accent"), (*inject.fm6p_page_chip_probe(0), "accent"), KNOB0_VALUE]),
@@ -777,6 +828,25 @@ def macro_sample_clear(r: Runner) -> None:
     r.run("UI SAMPLE MODE files", r"^UI SAMPLE mode=files")
 
 
+def _dsyn_state(r: Runner, kit: int, lane: int, page: int) -> None:
+    """DSYN 三态的共同置态：kit/lane 写状态层、PAGE 把焦点挪到该卡首旋钮（都不写引擎）。"""
+    r.run(f"UI DSYN KIT {kit}", rf"UI DSYN kit={kit} lane=\d+ page=\d+")
+    r.run(f"UI DSYN LANE {lane}", rf"UI DSYN kit={kit} lane={lane} page=\d+")
+    r.run(f"UI DSYN PAGE {page}", rf"UI DSYN kit={kit} lane={lane} page={page}")
+
+
+def macro_dsyn_default(r: Runner) -> None:
+    _dsyn_state(r, 0, 0, 0)
+
+
+def macro_dsyn_noise(r: Runner) -> None:
+    _dsyn_state(r, 0, 0, 1)
+
+
+def macro_dsyn_lanes(r: Runner) -> None:
+    _dsyn_state(r, 0, 5, 3)
+
+
 def macro_sample_files(r: Runner) -> None:
     """3 份 fixture 上传到 /storage/in → CLEAR/MODE files/OPEN/PICK（同一页面动作路径）。"""
     inject.load_sample_sources(r.s)
@@ -1029,6 +1099,7 @@ MACROS = {
     "track0": macro_track0, "fm6": macro_fm6,
     "sample_clear": macro_sample_clear, "sample_files": macro_sample_files,
     "sample_chop": macro_sample_chop,
+    "dsyn_default": macro_dsyn_default, "dsyn_noise": macro_dsyn_noise, "dsyn_lanes": macro_dsyn_lanes,
     "seq_drum": macro_seq_drum,
     "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
     "mixer_editing": macro_mixer_editing,
@@ -1441,6 +1512,12 @@ def _check_matrix() -> None:
         for a in e["anchors"]:
             res = a(SAMPLE_CTX) if callable(a) else a
             assert res is not None, f"{key} 的锚点在样例 ctx 下不适用（自测要求可解析）"
+            if isinstance(a, AnyInk):
+                assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
+                    f"{key} 的 AnyInk 框不合法/越界：{res}"
+                for c in a.classes:
+                    assert c in theme_pixels(4), f"{key} 的 AnyInk 类别未知：{c!r}"
+                continue
             if isinstance(a, ClassCount):
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 ClassCount 框不合法/越界：{res}"
@@ -1467,8 +1544,9 @@ def _check_matrix() -> None:
     assert len(MATRIX) == len(seen)
     # 5D-1b 旧 STEP 页退役后 28；5D-2 Task 4 注册 LIVE 后补 `live default` = 29；
     # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页；
-    # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目。
-    assert len(MATRIX) == 28, (f"5E-2 Task 11 后 28 条目：{len(MATRIX)}")
+    # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目；
+    # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目。
+    assert len(MATRIX) == 30, (f"5E-3 Task 15 后 30 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1480,6 +1558,7 @@ def _check_matrix() -> None:
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
                 | {("sample", state) for state in SAMPLE_STATES}
+                | {("dsyn", state) for state in DSYN_STATES}
                 | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
@@ -1520,6 +1599,17 @@ def _check_anchor_checker() -> None:
     assert ok is True, f"accent 区域计数不足：{msg}"
     ok, msg = check_anchor(img, (100, 100, 200, 150, "error", 1), px, SAMPLE_CTX)
     assert ok is False, "区域内没有 error 像素却判命中"
+    # AnyInk：两个类别的像素合计（DSYN 横幅 accent/green 两态都算在场）
+    img2 = Image.new("RGB", (W, H), px["bg"])
+    d2 = ImageDraw.Draw(img2)
+    d2.rectangle((100, 100, 120, 120), fill=px["accent"])
+    d2.rectangle((140, 100, 160, 120), fill=px["track1"])
+    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "track1"), PRESENT, 800), px,
+                           SAMPLE_CTX)
+    assert ok is True, f"AnyInk 两类合计应命中：{msg}"
+    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "error"), PRESENT, 800), px,
+                           SAMPLE_CTX)
+    assert ok is False, f"AnyInk 只命中一类且不足阈值时应不命中：{msg}"
     ok, msg = check_anchor(img, lambda c: None, px, SAMPLE_CTX)
     assert ok is None and msg == "n/a", "None 锚点应记 n/a"
     ok, msg = check_anchor(img, lambda c: (410, 110, c["cls"]), px, {**SAMPLE_CTX, "cls": "error"})
