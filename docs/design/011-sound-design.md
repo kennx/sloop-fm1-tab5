@@ -182,3 +182,12 @@ ADR-005 §5.1、ADR-008 §3 的表一致；后续改页面必须重跑同一门�
   FM6 live patch 掉电语义（DI-36）、自检堆泄漏（DI-26，已于 P4-F Task 2 修复）。
 - 人耳听感（DSYN 试听、采样出声、FM6 patch 音色）与物理触摸手感仍是外部门禁，不由机器
   证据冒充。
+
+## 修订记录
+
+- **2026-12-08（5E-3 Task 15）**：DI-36（FM6 live patch 掉电语义）与 DI-38（DSYN-only 修改
+  不触发 1s 延迟写）以**可见性**收口（spec §8 第 14 行）——持久化语义**保持上游**（显式 Store，
+  不自动写 flash），用常驻可见的状态代替隐式保存：DSYN 页的 Store 横幅
+  （`Not stored yet: kept in RAM until you press Store` ↔ `Stored on the FM-1`）已随 5E-3 落地；
+  FM6P 页的 `Live`/`Store` 芯片将在 5E-4 的页重做中落地（同一裁决）。两条 DI 已从
+  `docs/deferred-issues.md` 删除。
