@@ -269,6 +269,43 @@ void sloop_ui_song_refresh(void)
     if (sloop_ui_companion()) fm1_state_task_song_refresh();
 }
 
+/* ---- DSYN kit（5E-3 Task 13）：LOCAL 读 core 的 4 kit，COMPANION 读 fm1_state 的 kit 缓存。 ---- */
+
+bool sloop_ui_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out)
+{
+    sloop_dsyn_sound_t snd;
+    char name[SLOOP_DSYN_NAME + 1];
+    uint8_t crush = 0, src = 0;
+
+    if (out == NULL || kit >= SLOOP_DSYN_KITS) return false;
+    if (sloop_ui_companion()) return fm1_state_task_dsyn_copy(kit, out);
+    memset(out, 0, sizeof *out);
+    for (uint8_t lane = 0; lane < SLOOP_DSYN_LANES; lane++) {
+        if (sloop_core_dsyn_read(kit, lane, &snd, lane == 0u ? name : NULL,
+                                 lane == 0u ? &crush : NULL, lane == 0u ? &src : NULL) != ESP_OK) {
+            memset(out, 0, sizeof *out);
+            return false;
+        }
+        memcpy(out->sound[lane], snd.sound, sizeof out->sound[lane]);
+    }
+    out->valid = 1;
+    memcpy(out->name, name, SLOOP_DSYN_NAME);
+    out->name[SLOOP_DSYN_NAME] = '\0';
+    out->crush = crush;
+    out->src = src;
+    return true;
+}
+
+bool sloop_ui_dsyn_busy(void)
+{
+    return sloop_ui_companion() && fm1_state_task_dsyn_busy();
+}
+
+uint8_t sloop_ui_dsyn_rc(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_dsyn_rc() : 0u;
+}
+
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
  * （sloop_seq_live_read 每拍一次；Task 3）。CPU 在 LOCAL 下没有本地计量 ⇒ 恒 0（N/A）。 ---- */
 uint8_t sloop_ui_live_cpu(void)

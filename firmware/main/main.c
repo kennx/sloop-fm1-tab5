@@ -358,6 +358,49 @@ static bool exec_pattern_clear(const edit_cmd_t *cmd)
     return fm1_state_task_steps_mutate(feedback_bulk, &n);
 }
 
+/* DSYN（COMPANION 5E-3 Task 13）：页面命令 → fm1_state 的 kit 缓存 / lane 脏集。
+ * 单字段写是读-改-写：缓存 lane（22B）→ sloop_dsyn_write_field 改一个虚拟字段 → DSYN_PUT。
+ * 缓存未载入（copy=false，已登记 GET）⇒ 受理失败，页面下一拍再试。 */
+static bool exec_dsyn(const edit_cmd_t *cmd)
+{
+    sloop_dsyn_kit_t kit;
+    uint8_t sound[22];
+    const uint8_t k = (uint8_t)cmd->a;
+
+    switch (cmd->type) {
+    case CMD_DSYN_SET:
+        if (k >= SLOOP_DSYN_KITS || cmd->b >= SLOOP_DSYN_LANES || cmd->n >= SLOOP_DSYN_FIELDS) return false;
+        if (!fm1_state_task_dsyn_copy(k, &kit)) return false;
+        memcpy(sound, kit.sound[cmd->b], sizeof sound);
+        (void)sloop_dsyn_write_field(sound, cmd->n, (int16_t)cmd->v);
+        return fm1_state_task_dsyn_set(k, (uint8_t)cmd->b, sound);
+    case CMD_DSYN_CRUSH:
+        if (k >= SLOOP_DSYN_KITS || !fm1_state_task_dsyn_copy(k, &kit)) return false;
+        return fm1_state_task_dsyn_head(k, kit.name, (uint8_t)cmd->v, kit.src);
+    case CMD_DSYN_LOAD_KIT:
+        if (k >= SLOOP_DSYN_KITS || cmd->b >= SLOOP_DSYN_FACTORY_KITS) return false;
+        return fm1_state_task_dsyn_factory(k, (uint8_t)cmd->b);
+    case CMD_DSYN_STORE:
+        return fm1_state_task_dsyn_store();
+    case CMD_DSYN_AUDITION:
+        return fm1_state_task_dsyn_play(k, (uint8_t)cmd->b, (uint8_t)cmd->v);
+    default:
+        return false;
+    }
+}
+
+static bool exec_dsyn_cmd(edit_cmd_type_t type)
+{
+    switch (type) {
+    case CMD_DSYN_SET:
+    case CMD_DSYN_LOAD_KIT:
+    case CMD_DSYN_STORE:
+    case CMD_DSYN_AUDITION:
+    case CMD_DSYN_CRUSH: return true;
+    default: return false;
+    }
+}
+
 /* state_apply 持状态锁调用：快照/请求数组放 PSRAM，避免占用 input/LVGL 栈。 */
 static bool companion_executor(const edit_cmd_t *cmd, void *user)
 {
@@ -365,6 +408,7 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
 
     (void)user;
     if (cmd->type == CMD_PLAY_BUTTON && cmd->a == 0u) return true; /* 松开沿：设备的 PLAY 键是按下触发 */
+    if (exec_dsyn_cmd(cmd->type)) return exec_dsyn(cmd); /* 与快照无关：DSYN 缓存由 fm1_state 自己维护 */
     if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
     if (cmd->type == CMD_SONG_SET) {
         return fm1_state_task_song_request_write((const sloop_song_config_t *)cmd->p);

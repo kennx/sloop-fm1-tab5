@@ -261,6 +261,23 @@ static void test_dsyn_fields(void)
               "field_from_sound decodes bytes (and rejects field 24)");
     }
 
+    /* 纯编码（COMPANION 的 CMD_DSYN_SET：缓存 lane → 改一个虚拟字段 → DSYN_PUT 的 22B） */
+    {
+        uint8_t raw[22] = {0};
+        raw[1] = 0x04;              /* src 4，无 CLAP */
+        raw[15] = (9u << 3) | 2u;   /* BP, res 9 */
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_CLAP, 1) == 1 && (raw[1] & 0x10u) != 0 &&
+                  (raw[1] & 0x0Fu) == 4u,
+              "write_field sets only the CLAP bit");
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_FLT_RES, 3) == 3 && raw[15] == ((3u << 3) | 2u),
+              "write_field keeps FLT_MODE when writing FLT_RES");
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_FENV, 200) == 127 && (int8_t)raw[17] == 127,
+              "write_field clamps FENV");
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_FIELDS, 1) == SLOOP_DSYN_INVALID &&
+                  sloop_dsyn_write_field(NULL, 0, 1) == SLOOP_DSYN_INVALID,
+              "write_field rejects field 24 / NULL");
+    }
+
     /* dirty 记账（上游 ED_DSYN_PUT：任何成功的单字段写都置 dsu_dirty） */
     dsu_dirty = 0;
     check(!sloop_core_dsyn_dirty(), "dsu_dirty can be cleared (test hook)");

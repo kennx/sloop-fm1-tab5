@@ -79,6 +79,13 @@ bool sloop_ui_song_busy(void); /* LOCAL 恒 false（同步 RAM 写）*/
 uint8_t sloop_ui_song_rc(void); /* LOCAL 恒 0；COMPANION 同 BK rc，0xFF = 传输失败 */
 void sloop_ui_song_refresh(void); /* READ：LOCAL 无操作（下次 view 直读）；COMPANION 登记 BK_GET */
 
+/* DSYN kit（5E-3 Task 13）：LOCAL = sloop_core 的 4 kit（16 lane × 22B + name/crush/src）；
+ * COMPANION = fm1_state 的 DSYN kit 缓存（未读 ⇒ false，并登记一次 73 GET，下一拍再读）。
+ * busy / rc 只在 COMPANION 有意义（LOCAL 恒 false / 0）。 */
+bool sloop_ui_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out);
+bool sloop_ui_dsyn_busy(void);
+uint8_t sloop_ui_dsyn_rc(void);
+
 /* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
  * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影
  * （state_read_live ← sloop_seq_live_read 每拍一次）。页面不为这些字段写模式判断。

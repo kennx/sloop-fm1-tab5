@@ -716,7 +716,9 @@ static int fm1_command(int argc, char **argv)
 
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG|DSYN [kit]";
+
+static bool eng_uint(const char *text, uint32_t max, uint32_t *value);
 
 /* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -1022,6 +1024,28 @@ static int sync_state_command(int argc, char **argv)
     if (argc == 2 && strcasecmp(argv[1], "live") == 0) {
         if (!sync_take_snap()) return 1;
         sync_print_live();
+        return 0;
+    }
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "dsyn") == 0) {
+        /* 5E-3 Task 13：只读设备副本（DSYN_GET 缓存）。未读 ⇒ 登记一次 GET 并打印 valid=0；
+         * 不执行 DSYN_PUT / STORE / PLAY。 */
+        uint32_t kit = 0;
+        sloop_dsyn_kit_t k;
+
+        if (argc == 3 && !eng_uint(argv[2], SLOOP_DSYN_KITS - 1u, &kit)) return sync_invalid();
+        if (!fm1_state_task_dsyn_copy((uint8_t)kit, &k)) {
+            printf("SYNC DSYN kit=%u valid=0 busy=%d rc=%u\n", (unsigned)kit,
+                   fm1_state_task_dsyn_busy() ? 1 : 0, (unsigned)fm1_state_task_dsyn_rc());
+            return 1;
+        }
+        printf("SYNC DSYN kit=%u valid=1 busy=%d rc=%u name=%.8s crush=%u src=%u\n", (unsigned)kit,
+               fm1_state_task_dsyn_busy() ? 1 : 0, (unsigned)fm1_state_task_dsyn_rc(), k.name,
+               (unsigned)k.crush, (unsigned)k.src);
+        for (unsigned lane = 0; lane < SLOOP_DSYN_LANES; lane++) {
+            printf("SYNC DSYN lane=%u", lane);
+            for (unsigned b = 0; b < 22; b++) printf(" %02X", (unsigned)k.sound[lane][b]);
+            printf("\n");
+        }
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "load") == 0) {
@@ -6555,8 +6579,8 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t sync_cmd = {
         .command = "SYNC",
-        .help = "FM-1 同步诊断（5C-1/5C-2/5C-3）：MODE [local|companion] 执行端模式；STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
-        .hint = "MODE [local|companion]|STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
+        .help = "FM-1 同步诊断（5C-1/5C-2/5C-3）：MODE [local|companion] 执行端模式；STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记；DSYN [kit] 设备 DSYN kit 副本（只读）",
+        .hint = "MODE [local|companion]|STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|DSYN [kit]",
         .func = &sync_command,
     };
     ret = esp_console_cmd_register(&sync_cmd);

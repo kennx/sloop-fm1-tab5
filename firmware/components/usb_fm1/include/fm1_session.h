@@ -112,6 +112,17 @@ esp_err_t fm1_session_smp_write(uint8_t slot, uint32_t off, const uint8_t *data,
 esp_err_t fm1_session_smp_end(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *rc, TickType_t timeout);
 esp_err_t fm1_session_smp_erase(uint8_t slot, uint8_t *rc, TickType_t timeout);
 esp_err_t fm1_session_smp_info(edp_smp_info_t *out, TickType_t timeout);
+/* DSYN 鼓合成（5E-3 Task 13，协议 72..76；上游 editor_dsyn.c）：与上面的请求共用同一把请求互斥与超时，
+ * 回复里的 which / k+part / k+lane 回显逐项核对，不符 ESP_ERR_INVALID_RESPONSE；kit ≥ 4、part > 17、
+ * 空出参 / 空 rc / 长度不符 ESP_ERR_INVALID_ARG。rc 是设备协议层结果（PUT：0 ok / 1 参数；
+ * STORE：0 ok / 3 先停歌 / 4 flash；PLAY：0 ok / 1 参数）。GET 的 rc 1 = 没有这个 kit（仍是 ESP_OK，
+ * 由调用方读 rc）；STORE/PUT 的写不重试由工作壳的会话负责（fm1_dsyn.h）。 */
+esp_err_t fm1_session_dsyn_list(edp_dsyn_list_t *out, TickType_t timeout);
+esp_err_t fm1_session_dsyn_get(uint8_t which, edp_dsyn_get_t *out, TickType_t timeout);
+esp_err_t fm1_session_dsyn_put(uint8_t kit, uint8_t part, const uint8_t *data, size_t n, uint8_t *rc,
+                               TickType_t timeout);
+esp_err_t fm1_session_dsyn_store(uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity, uint8_t *rc, TickType_t timeout);
 /* push 订阅者：每条解析成功的 push（计入 s_stats 的那些）在 fm1_cli 任务上下文回调一次，带解码后的
  * 参数；回调里不得阻塞、不得发请求。NULL 取消。 */
 typedef void (*fm1_session_push_cb_t)(const edp_push_t *push, void *user);

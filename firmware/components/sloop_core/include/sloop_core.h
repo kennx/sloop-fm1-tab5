@@ -319,6 +319,14 @@ typedef struct {
     uint8_t crush, src, dirty;
     uint8_t sound[22];
 } sloop_dsyn_snapshot_t;
+/* 整 kit 的缓存形状（COMPANION 的 DSYN_GET 回复 / 页面读口）：name 8 + NUL、crush、src、
+ * 16 lane × 22B（与 dsnd_t 同序）。valid = 这份缓存可用（LOCAL 读 core 时恒 1）。 */
+typedef struct {
+    uint8_t valid;
+    char name[SLOOP_DSYN_NAME + 1];
+    uint8_t crush, src;
+    uint8_t sound[SLOOP_DSYN_LANES][22];
+} sloop_dsyn_kit_t;
 /* 24 字段描述符（自定义表，不来自 params.c）：label/fmt/min/max/enums/unit。
  * FLT_MODE 的 enums 有 8 项，索引 4（只有 DF_ALL 位、没有模式）读作 OFF——写 4 也被
  * 归一为 OFF，与上游「单独 4 是无效组合」一致。 */
@@ -338,6 +346,10 @@ int16_t sloop_core_dsyn_set(uint32_t kit, uint32_t lane, uint32_t field, int16_t
 int16_t sloop_core_dsyn_set_crush(uint32_t kit, int16_t v);
 /* 纯解码（UI 投影用，不取锁、无副作用）：field 越界返回 SLOOP_DSYN_INVALID。 */
 int16_t sloop_dsyn_field_from_sound(const uint8_t sound[22], uint32_t field);
+/* 纯编码（COMPANION 的 CMD_DSYN_SET：缓存 lane → 改一个虚拟字段 → DSYN_PUT 的 22B）：
+ * 按描述符范围钳位、只动该字段自己的位，返回写后回读值；sound 为空 / field 越界 ⇒
+ * SLOOP_DSYN_INVALID。不取引擎锁、不做 dsu_fix_sound（设备侧收到 PUT 仍会钳位）。 */
+int16_t sloop_dsyn_write_field(uint8_t sound[22], uint32_t field, int16_t v);
 /* 索引字段的显示文本（DECAY 类 → ms，由 DECAY_K 反解；FCUT/HPF → Hz；LEVEL → dB；
  * FLT_MODE → 名字；CHIP → 音名）。返回写入的字符数；0 = 本函数不覆盖该字段
  * （调用方走通用整数/枚举格式化）。 */

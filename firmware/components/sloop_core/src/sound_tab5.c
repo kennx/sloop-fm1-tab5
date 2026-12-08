@@ -205,6 +205,13 @@ int16_t sloop_dsyn_field_from_sound(const uint8_t sound[22], uint32_t field)
     return dsyn_get(sound, field);
 }
 
+int16_t sloop_dsyn_write_field(uint8_t sound[22], uint32_t field, int16_t v)
+{
+    if (sound == NULL || field >= SLOOP_DSYN_FIELDS)
+        return SLOOP_DSYN_INVALID;
+    return dsyn_put(sound, field, v);
+}
+
 static int16_t text_len(char *out, uint32_t n)
 {
     size_t l = strlen(out);
