@@ -444,6 +444,14 @@ void sloop_ui_sample_job(app_sample_job_t *out)
     state_read_sample_job(out);
 }
 
+bool sloop_ui_sample_info(uint8_t slot, sloop_store_sample_info_t *out)
+{
+    if (out == NULL || slot >= SLOOP_STORE_SAMPLES) return false;
+    memset(out, 0, sizeof *out);
+    if (!sloop_ui_companion()) return sloop_store_sample_info(slot, out) == ESP_OK;
+    return fm1_state_task_smp_info(slot, out);
+}
+
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out)
 {
     /* 鼓轨哨兵（上游 NENGINES）：P_E0 = kit、P_E1..P_E7 无描述符 */

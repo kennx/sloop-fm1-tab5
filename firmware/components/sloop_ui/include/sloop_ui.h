@@ -28,6 +28,7 @@
 #include "lvgl.h"
 #include "sloop_state.h"
 #include "sloop_store.h"
+#include "sloop_sample_ctl.h"
 
 /* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：MIXER / EDIT / MIX / SYNTH /
  * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
@@ -356,6 +357,10 @@ typedef enum {
     SLOOP_TAP_TEXT,          /* 共享文本输入模态（5E-1 Task 4；挂顶层 layer）：a=控件
                               * （0 DEL / 1 OK / 2 CANCEL）、b=操作后的长度、v=操作后 active。
                               * 模态打开时先于页面 hit-test 命中（矩形见 page 文件头）*/
+    SLOOP_TAP_SAMPLE_UI = 56, /* Samples 页的其余控件（5E-2 Task 10）：a=sloop_sample_ctl_t、
+                               * b=行/序号、v=写后回读值、d=方向、err=0 成功 / 2 命令失败 /
+                               * sloop_sample_ctl.h 的语义。槽选择与 ERASE 仍走
+                               * SLOOP_TAP_SAMPLE_SLOT / SAMPLE_ACTION（数值不变）。 */
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
@@ -713,6 +718,32 @@ const char *sloop_ui_bank_status_text(void);
  * `ERASE OK` / `STOP BEFORE ERASE` / `NO STORAGE` / `ERASE ERROR`）。不取 LVGL 锁
  * （只读 UI 局部态 + 状态层快照），可在 console/任意任务调用。 */
 const char *sloop_ui_sample_status_text(void);
+
+/* Samples 页（5E-2 Task 10；独立页，从参数页框架摘出）：
+ *  - 模式 / 选中槽 / 名字是页内 UI 局部态；console `UI SAMPLE ...` 与页面控件共用。
+ *  - open_count/open_pick 只服务注入与无人值守验证：Open 把 `/storage/in` 与
+ *    `/sdcard/WAV` 的 .wav 列进页面缓冲，open_pick(n) 与点文件行同一动作函数
+ *    （sample_src_add_path，只有 Send 才写槽/上传）。
+ *  - mark(op, index, delta)：0 加标记（index 忽略）、1 移动（delta = 采样帧）、
+ *    2 删除、3 按 hits、4 按网格、5 按等分。与页面按钮同一动作函数。
+ *  - send 用当前源列表/标记调 sample_job_build_slot（LOCAL 写槽 / COMPANION 上传）。
+ *  - 键盘：←/→ 选槽、↑/↓ 选行/标记、ENTER 播放/选中。 */
+#define SLOOP_UI_SAMPLE_MODE_FILES 0u
+#define SLOOP_UI_SAMPLE_MODE_CHOP  1u
+uint8_t sloop_ui_sample_slot_get(void);
+const char *sloop_ui_sample_name(void);
+void sloop_ui_sample_slot_set(uint8_t slot);
+uint8_t sloop_ui_sample_mode_get(void);
+void sloop_ui_sample_mode_set(uint8_t mode);
+uint8_t sloop_ui_sample_sens_get(void);
+uint32_t sloop_ui_sample_open_count(void);
+bool sloop_ui_sample_open_pick(uint32_t index);
+bool sloop_ui_sample_send(void);
+bool sloop_ui_sample_mark(uint8_t op, uint8_t index, int32_t delta);
+bool sloop_ui_sample_page_active(void);
+void sloop_ui_sample_slot_move(int8_t delta);
+void sloop_ui_sample_row_move(int8_t delta);
+void sloop_ui_sample_enter(void);
 
 /* DSYN 页（P4-D Task 9；SYNTH 组的鼓合成编辑页）：
  *  - kit/lane 选择是状态层保存的 UI 局部态（`state_set_dsyn_select`）：页面 chip 与

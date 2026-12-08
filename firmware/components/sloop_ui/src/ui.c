@@ -67,6 +67,7 @@
 #include "knob.h"
 #include "page_device.h"
 #include "page_dsyn.h"
+#include "page_sample.h"
 #include "page_fm6p.h"
 #include "page_layout.h"
 #include "page_live.h"
@@ -114,7 +115,10 @@ static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_SONG, "SONG", page_song_build, page_song_update, 1024},
     /* SYNTH 组三页（P4-D Task 8 注册，Task 9 落 DSYN、Task 10 落 FM6P 实体页）：
      * est = spec §4.4 的计划上限 **7,168B/页**（8 旋钮 + 页内选择器 + 状态行，约
-     * 20–25 个对象）。DSYN/FM6P 实测 delta 见 ADR-008 §3 与各任务报告（≤ est）。 */
+     * 20–25 个对象）。DSYN/FM6P 实测 delta 见 ADR-008 §3 与各任务报告（≤ est）。
+     * SAMPLE 自 5E-2 Task 10 起是独立页（page_sample.c，单对象自绘 + 峰值缓存走 PSRAM，
+     * 不占 LVGL 池），est = spec §5.1 的计划上限 **8,192B**（不得上抬）。 */
+    {APP_PAGE_SAMPLE, "SAMPLE", page_sample_build, page_sample_update, 8192},
     {APP_PAGE_DSYN, "DSYN", page_dsyn_build, page_dsyn_update, 7168},
     {APP_PAGE_FM6P, "FM6P", page_fm6p_build, page_fm6p_update, 7168},
     {APP_PAGE_SYSTEM, "SYSTEM", page_system_build, page_system_update, 10240},
@@ -381,6 +385,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         s_page_build_ms[page] = now_ms() - t0;
         int idx = page_layout_index(page);
         if (idx >= 0) page_params_forget((uint8_t)idx); /* 半成品控件已删：本页指针置空 */
+        if (page == APP_PAGE_SAMPLE) page_sample_forget();
         if (page == APP_PAGE_DSYN) page_dsyn_forget();
         if (page == APP_PAGE_FM6P) page_fm6p_forget();
         if (page == APP_PAGE_SYSTEM) page_system_forget();
@@ -437,6 +442,7 @@ static void destroy_group_pages(int g, uint8_t keep)
          * 表示「行未建」（ADR-008 §8.6），否则会对着已删除的控件读状态。 */
         int idx = page_layout_index(pid);
         if (idx >= 0) page_params_forget((uint8_t)idx);
+        if (pid == APP_PAGE_SAMPLE) page_sample_forget();
         if (pid == APP_PAGE_DSYN) page_dsyn_forget();
         if (pid == APP_PAGE_FM6P) page_fm6p_forget();
         if (pid == APP_PAGE_SYSTEM) page_system_forget();
@@ -997,6 +1003,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_PROJECTS: return page_projects_tap(x, py, out);
     case APP_PAGE_PRESETS: return page_presets_tap(x, py, out);
     case APP_PAGE_SONG: return page_song_tap(x, py, out);
+    case APP_PAGE_SAMPLE: return page_sample_tap(x, py, out);
     case APP_PAGE_DSYN: return page_dsyn_tap(x, py, out);
     case APP_PAGE_FM6P: return page_fm6p_tap(x, py, out);
     case APP_PAGE_SYSTEM: return page_system_tap(x, py, out);
@@ -1419,8 +1426,7 @@ const char *sloop_ui_bank_status_text(void)
 const char *sloop_ui_sample_status_text(void)
 {
     if (!s_started || s_page != APP_PAGE_SAMPLE) return NULL;
-    int idx = page_layout_index(s_page);
-    return idx >= 0 ? page_params_sample_status_text((uint8_t)idx) : NULL;
+    return page_sample_status_text();
 }
 
 const char *sloop_ui_tools_status_text(void)
@@ -1818,6 +1824,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         s_page_build_ms[page] = 0;
         /* 控件已删：DSYN/FM6P 的控件指针/状态文本置空（状态行访问器的「未建 → NULL」契约）。
          * 失败态重建由下面的 show_page 负责。 */
+        if (page == APP_PAGE_SAMPLE) page_sample_forget();
         if (page == APP_PAGE_DSYN) page_dsyn_forget();
         if (page == APP_PAGE_FM6P) page_fm6p_forget();
         if (page == APP_PAGE_SYSTEM) page_system_forget();

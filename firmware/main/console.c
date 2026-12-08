@@ -2801,6 +2801,111 @@ static int ui_command(int argc, char **argv)
                (unsigned)sloop_ui_fm6p_page_get());
         return 0;
     }
+    if (argc >= 3 && strcasecmp(argv[1], "sample") == 0) {
+        /* UI SAMPLE ...：Samples 页的注入/验证选择器（5E-2 Task 10）。裸 `UI sample` 仍是切页
+         * （页名表优先，见本函数末尾）。子命令只调页面动作函数（与 TAP/控件同一路径）。 */
+        if (strcasecmp(argv[2], "chip") == 0) {
+            /* SAMPLE 自 5E-2 Task 10 起是独立页，不再有参数页 chip 框架。 */
+            printf("UI ERR not_registered %u\n", (unsigned)APP_PAGE_SAMPLE);
+            return 1;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "state") == 0) {
+            printf("UI SAMPLE slot=%u mode=%s name=\"%s\" sens=%u\n",
+                   (unsigned)sloop_ui_sample_slot_get(),
+                   sloop_ui_sample_mode_get() == 0u ? "files" : "chop",
+                   sloop_ui_sample_name(), (unsigned)sloop_ui_sample_sens_get());
+            return 0;
+        }
+        if (argc == 4 && strcasecmp(argv[2], "slot") == 0) {
+            uint32_t v = 0;
+            if (!eng_uint(argv[3], SLOOP_STORE_SAMPLES - 1u, &v)) {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            sloop_ui_sample_slot_set((uint8_t)v);
+            printf("UI SAMPLE slot=%u\n", (unsigned)sloop_ui_sample_slot_get());
+            return 0;
+        }
+        if (argc == 4 && strcasecmp(argv[2], "mode") == 0) {
+            if (strcasecmp(argv[3], "files") == 0) sloop_ui_sample_mode_set(0u);
+            else if (strcasecmp(argv[3], "chop") == 0) sloop_ui_sample_mode_set(1u);
+            else {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            printf("UI SAMPLE mode=%s\n",
+                   sloop_ui_sample_mode_get() == 0u ? "files" : "chop");
+            return 0;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "open") == 0) {
+            printf("UI SAMPLE open files=%u\n", (unsigned)sloop_ui_sample_open_count());
+            return 0;
+        }
+        if (argc == 4 && strcasecmp(argv[2], "pick") == 0) {
+            uint32_t v = 0;
+            if (!eng_uint(argv[3], SLOOP_SAMPLE_MAX_FILES - 1u, &v)) {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            bool ok = sloop_ui_sample_open_pick(v);
+            printf("UI SAMPLE pick=%u %s\n", (unsigned)v, ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "send") == 0) {
+            bool ok = sloop_ui_sample_send();
+            printf("UI SAMPLE send %s\n", ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "clear") == 0) {
+            bool ok = sloop_ui_sample_mark(0xFEu, 0, 0); /* 0xFE = clear list（页面动作） */
+            printf("UI SAMPLE clear %s\n", ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        if (argc >= 4 && strcasecmp(argv[2], "mark") == 0) {
+            uint8_t op = 0xFFu;
+            uint32_t idx = 0, delta = 0;
+            bool bad = false;
+            if (strcasecmp(argv[3], "add") == 0) {
+                op = 0u;
+                if (argc == 5) {
+                    char *end = NULL;
+                    long p = strtol(argv[4], &end, 0);
+                    bad = end == argv[4] || *end != '\0' || p < -1 || p > 2000000;
+                    delta = p < 0 ? 0xFFFFFFFFu : (uint32_t)p;
+                }
+            } else if (strcasecmp(argv[3], "move") == 0) {
+                op = 1u;
+                if (argc != 6 || !eng_uint(argv[4], SLOOP_SAMPLE_MAX_MARKS - 1u, &idx)) bad = true;
+                else {
+                    char *end = NULL;
+                    long d = strtol(argv[5], &end, 0);
+                    bad = end == argv[5] || *end != '\0' || d < -2000000 || d > 2000000;
+                    delta = (uint32_t)(int32_t)d;
+                }
+            } else if (strcasecmp(argv[3], "del") == 0) {
+                op = 2u;
+                if (argc != 5 || !eng_uint(argv[4], SLOOP_SAMPLE_MAX_MARKS - 1u, &idx)) bad = true;
+            } else if (strcasecmp(argv[3], "hits") == 0) {
+                op = 3u;
+            } else if (strcasecmp(argv[3], "grid") == 0) {
+                op = 4u;
+            } else if (strcasecmp(argv[3], "equal") == 0) {
+                op = 5u;
+            } else {
+                bad = true;
+            }
+            if (bad || op == 0xFFu) {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            bool ok = sloop_ui_sample_mark(op, (uint8_t)idx, (int32_t)delta);
+            printf("UI SAMPLE mark %s %s\n", argv[3], ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        printf("用法: UI SAMPLE [STATE | SLOT <0..3> | MODE files|chop | OPEN | PICK <n> | "
+               "SEND | MARK add <pos>|move <idx> <delta>|del <idx>|hits|grid|equal]\n");
+        return 1;
+    }
     /* UI <参数页名> CHIP [<n>]：参数页 chip 框架的选择器 + 逐槽诊断（P4-F Task 4；5B-1
      * 退役族页后没有 chip 页，入口只剩只读诊断）。与页面 chip 行共用页内 UI 局部态；写
      * 入口在 LVGL 锁内立即重配刷新（零分配）。条件 chip 在当前上下文隐藏（如非 ANALOG 轨上
@@ -3406,6 +3511,159 @@ static int tap_command(int argc, char **argv)
         } else {
             printf("TAP %ld,%ld page=%u -> SAMPLE slot=- action=erase status=\"%s\"\n", x, y,
                    page, text != NULL ? text : "?");
+        }
+        break;
+    }
+    case SLOOP_TAP_SAMPLE_UI: {
+        /* Samples 页其余控件（5E-2 Task 10）：a=sloop_sample_ctl_t、b=行/序号、
+         * v=写后回读值、d=方向（WAVE：1=加标记 / 0=选中标记）、err=2 命令失败。
+         * 状态行文本与屏幕同源（sloop_ui_sample_status_text）。 */
+        const char *text = sloop_ui_sample_status_text();
+        const char *st = text != NULL ? text : "?";
+        const uint8_t ctl = r.a;
+        const uint8_t row = r.b;
+        const int v = (int)r.v;
+        switch (ctl) {
+        case SLOOP_SAMPLE_CTL_SLOT_MENU:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=slot open=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_NAME:
+            printf("TAP %ld,%ld page=%u -> SAMPLE name value=\"%s\" len=%d\n", x, y, page,
+                   sloop_ui_sample_name(), v);
+            break;
+        case SLOOP_SAMPLE_CTL_SEND:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=send slot=%u kind=%s status=\"%s\"\n",
+                   x, y, page, (unsigned)sloop_ui_sample_slot_get(),
+                   sloop_ui_sample_mode_get() == 0u ? "files" : "chop", st);
+            break;
+        case SLOOP_SAMPLE_CTL_PLAYON:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=playon track=%u value=%d status=\"%s\"\n",
+                   x, y, page, (unsigned)(row + 1u), v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_FILES:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=files mode=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_CHOP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=chop mode=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_OPEN:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=open files=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_CLEAR:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=clear files=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_PICK_ROW:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=open pick=%u files=%d status=\"%s\"\n",
+                   x, y, page, (unsigned)row, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_PICK_CLOSE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=open close\n", x, y, page);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_PLAY:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=play row=%u status=\"%s\"\n", x, y, page,
+                   (unsigned)row, st);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_ROOT_DN:
+        case SLOOP_SAMPLE_CTL_FILE_ROOT_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=root row=%u value=%d delta=%+d\n", x, y,
+                   page, (unsigned)row, v,
+                   ctl == SLOOP_SAMPLE_CTL_FILE_ROOT_UP ? 1 : -1);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_LOOP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=loop row=%u value=%d status=\"%s\"\n", x,
+                   y, page, (unsigned)row, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_LO_DN:
+        case SLOOP_SAMPLE_CTL_FILE_LO_UP:
+        case SLOOP_SAMPLE_CTL_FILE_HI_DN:
+        case SLOOP_SAMPLE_CTL_FILE_HI_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=range row=%u value=%d delta=%+d\n", x, y,
+                   page, (unsigned)row, v,
+                   (ctl == SLOOP_SAMPLE_CTL_FILE_LO_UP || ctl == SLOOP_SAMPLE_CTL_FILE_HI_UP) ? 1
+                                                                                               : -1);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_DEL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=delete row=%u files=%d\n", x, y, page,
+                   (unsigned)row, v);
+            break;
+        case SLOOP_SAMPLE_CTL_WAVE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=%s mark=%d d=%+d status=\"%s\"\n", x, y,
+                   page, r.d > 0 ? "add" : "select", v, (int)r.d, st);
+            break;
+        case SLOOP_SAMPLE_CTL_KEEP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=keep value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_LEN_DN:
+        case SLOOP_SAMPLE_CTL_LEN_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=len value=%d delta=%+d\n", x, y, page, v,
+                   ctl == SLOOP_SAMPLE_CTL_LEN_UP ? 1 : -1);
+            break;
+        case SLOOP_SAMPLE_CTL_POS_DN50:
+        case SLOOP_SAMPLE_CTL_POS_DN10:
+        case SLOOP_SAMPLE_CTL_POS_UP10:
+        case SLOOP_SAMPLE_CTL_POS_UP50:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=pos value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_FULL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=full\n", x, y, page);
+            break;
+        case SLOOP_SAMPLE_CTL_CHOP_DEL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=del marks=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_HITS:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=hits marks=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_SENS_DN:
+        case SLOOP_SAMPLE_CTL_SENS_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=sens value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_GRID:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=grid div=%d status=\"%s\"\n", x, y, page,
+                   v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_EQUAL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=equal value=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_KEY_DN:
+        case SLOOP_SAMPLE_CTL_KEY_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=key value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_MODE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=mode value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_LOOP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=loop value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_MAXLEN:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=maxlen value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_FIT:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=fit value=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_ALL:
+        case SLOOP_SAMPLE_CTL_NONE:
+        case SLOOP_SAMPLE_CTL_CLEAR_MARKS:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=%s marks=%d\n", x, y, page,
+                   ctl == SLOOP_SAMPLE_CTL_ALL ? "all"
+                   : ctl == SLOOP_SAMPLE_CTL_NONE ? "none"
+                                                  : "clear",
+                   v);
+            break;
+        case SLOOP_SAMPLE_CTL_PAD:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=pad index=%u note=%d status=\"%s\"\n", x,
+                   y, page, (unsigned)row, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_ENGINE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=engine slot=%u value=%d delta=%+d\n", x,
+                   y, page, (unsigned)row, v, (int)r.d);
+            break;
+        default:
+            printf("TAP %ld,%ld page=%u -> SAMPLE ctl=%u value=%d\n", x, y, page, (unsigned)ctl,
+                   v);
+            break;
         }
         break;
     }

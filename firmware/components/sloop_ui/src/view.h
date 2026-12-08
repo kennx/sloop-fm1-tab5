@@ -33,6 +33,7 @@
 
 #include "sloop_core.h"
 #include "sloop_state.h"
+#include "sloop_store.h"
 
 /* 建互斥（sloop_ui_start 调一次；之前调用窄读 ⇒ COMPANION 视为快照不可用）。 */
 void sloop_ui_view_init(void);
@@ -66,6 +67,10 @@ void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 /* 5E-2 Task 8：采样导入 job 投影（state 的 media provider 每拍填好；本读口只拷一行）。
  * out == NULL 无操作。 */
 void sloop_ui_sample_job(app_sample_job_t *out);
+/* 5E-2 Task 10：USR 槽信息（页面槽卡/下拉用）。LOCAL = sloop_store_sample_info；
+ * COMPANION = fm1_state 的设备槽投影（SMP_INFO 副本）。返回 false = 不可读（未就绪/
+ * 断链）。只读，不触发协议请求。 */
+bool sloop_ui_sample_info(uint8_t slot, sloop_store_sample_info_t *out);
 
 /* 编排配置：LOCAL = 本地引擎真值；COMPANION = fm1_state 的 BK 生效副本。 */
 bool sloop_ui_song_config(sloop_song_config_t *out);

@@ -369,6 +369,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_dsyn_focus_move(b->param);
         } else if (sloop_ui_fm6p_page_active()) {
             sloop_ui_fm6p_focus_move(b->param);
+        } else if (sloop_ui_sample_page_active()) {
+            sloop_ui_sample_slot_move(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_entry_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
@@ -398,6 +400,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_file_load();
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_load();
+        } else if (sloop_ui_sample_page_active()) {
+            sloop_ui_sample_enter();
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_edit(); /* 选中轨 + 异步进 SOUND（与 EDIT 按钮同一动作） */
         } else if (sloop_ui_device_page_active()) {
@@ -422,6 +426,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_dsyn_adjust((int8_t)-b->param);
         } else if (sloop_ui_fm6p_page_active()) {
             sloop_ui_fm6p_adjust((int8_t)-b->param);
+        } else if (sloop_ui_sample_page_active()) {
+            sloop_ui_sample_row_move((int8_t)-b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_section_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {

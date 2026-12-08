@@ -14,11 +14,11 @@ idf_component_register(
          "src/page_params.c" "src/page_projects.c" "src/page_presets.c" "src/page_song.c"
          "src/page_dsyn.c" "src/page_fm6p.c" "src/page_system.c" "src/page_tools.c"
          "src/page_device.c" "src/page_seq.c" "src/page_seq_roll.c" "src/page_seq_stepdlg.c"
-         "src/song_editor.c"
+         "src/song_editor.c" "src/page_sample.c"
          "src/page_seq_tools.c" "src/page_live.c" "src/view.c" "src/seq_notes.c"
          "src/text_input.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core
-                  sloop_hal_tab5 tab5_keyboard freertos fm1_state sloop_sample
+                  sloop_hal_tab5 tab5_keyboard freertos fm1_state sloop_sample sloop_fs
 )
 target_include_directories(${COMPONENT_LIB} PRIVATE "${SLOOP_TABLES_DIR}")
