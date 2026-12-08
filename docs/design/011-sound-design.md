@@ -59,6 +59,13 @@ FLT_MODE FLT_RES FCUT FENV HPF CHIP DRIVE LEVEL
   单独出现是无效的「只过滤音头」，读写都归一为 OFF）；`FLT_RES` 是 bit3..7 的 0..31。
 - 写一个字段只改它自己的位，其余位逐字节不动；读用纯函数
   `sloop_dsyn_field_from_sound()`（UI 投影不取引擎锁）。
+- **COMPANION 的读写落地（5E-3 Task 13，2026-12-08）**：不碰本地引擎。`fm1_dsyn` 缓存
+  4 kit（head + 16×22B），`DSYN_GET` 由 `fm1_state` 工作壳发、未读时页面读口先登记
+  GET 再返回 false；lane 编辑按 80 ms 窗合并、同 lane 只发最后一份、松手 `flush`
+  立即下发；STORE 先发全部待发编辑再发 75（播放中 rc 3 原样留给页面）。单字段写
+  以缓存 lane 为底，纯函数 `sloop_dsyn_write_field()` 按虚拟字段改位，再整条 22B
+  `DSYN_PUT`——设备侧 `dsu_fix_sound` 仍是最终钳位。local 路径（`sloop_core_dsyn_*`）
+  与 24 字段的位规则完全不变。
 - 范围取自 `dsnd_t` 字节宽度与 `dsu_fix_sound` 的钳位方向；`dsu_fix_sound` 不钳的
   `hold/nhold/t2/level/flt/fenv` 由描述符范围无条件钳位，写后回读返回钳位值。
 - 8 个字段/页（SND1/SND2/SND3）+ KIT 页（CRUSH 0..255、KIT SRC 工厂索引，套用即覆盖），

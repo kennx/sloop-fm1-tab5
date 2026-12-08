@@ -194,7 +194,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `DSYN INFO \| GET \| SET \| KIT \| CRUSH \| STORE \| AUDITION` | DSYN 鼓音色诊断 |
 | `FM6P INFO \| GET \| SET \| ALG` | FM6 155B patch 诊断 |
 | `STORE SETTINGS [INFO\|SET <field> <v>\|SAVE]` | settings 对象诊断（INFO / SET / SAVE） |
-| `SYNC MODE [local\|companion]` / `SYNC STATS` / `SYNC ENQUE <scope> <id> <value>` / `SYNC FLUSH` / `SYNC HOLD <on\|off>` / `SYNC SNAP\|LIVE\|LOAD\|RELOAD` | 双模式切换；FM-1 同步请求队列诊断（入队 SET 改的是 **FM-1** 状态；统计/清空/暂停工作壳）；SNAP/LIVE 设备快照（只读）、LOAD 手动初载 |
+| `SYNC MODE [local\|companion]` / `SYNC STATS` / `SYNC ENQUE <scope> <id> <value>` / `SYNC FLUSH` / `SYNC HOLD <on\|off>` / `SYNC SNAP\|LIVE\|LOAD\|RELOAD` / `SYNC DSYN [<kit>]` | 双模式切换；FM-1 同步请求队列诊断（入队 SET 改的是 **FM-1** 状态；统计/清空/暂停工作壳）；SNAP/LIVE 设备快照（只读）、LOAD 手动初载、DSYN kit 缓存（只读，未读时登记 73 GET） |
 | `DISP BRIGHT [v]` / `AUD VOL [v]` / `AUD OUT [speaker\|headphone]` / `KBD RGB [off\|low\|mid\|high]` / `SYS NVS ERASE` / `SYS SELFTEST ARM` | 平台与声音设置诊断（亮度 / 音量 / 输出 / 键盘 RGB / NVS / SELFTEST ARM） |
 | `TEXT OPEN <title> <initial> <max> [charset]` / `TEXT TYPE <text>` / `TEXT OK` / `TEXT CANCEL` / `TEXT STAT` | 共享文本输入模态（顶层 layer；字符集 0 默认 / 1 名字 / 2 全可打印；`STAT` 逐字固定，键路由与矩形见参考） |
 
