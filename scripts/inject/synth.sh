@@ -12,9 +12,14 @@
 #   ①b 键盘八度移转（5D-1b Task 7，DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108
 #      不回绕）/ 按住中换八度不留挂音 / FX 层透明（`KEY` 回显 oct= + STATE SNAP last_note）；
 #      Sequencer 卷帘键列的音域括号在 oct 0 / −2 / +2 各截屏一次 + 状态行 OCT 的像素抽检（鼓轨页同样显示）
-#   ② DSYN：`DSYN GET 0 0` 22B → SET WAVE/PITCH/DECAY/LEVEL + `DSYN CRUSH` → `DSYN INFO`
-#      回读 → `DSYN AUDITION` → `DSYN STORE`（dirty=0）→ 硬复位后 GET 逐字节一致 →
-#      `ENG SELFTEST` 后仍一致（DSU reload）
+#   ② DSYN（5E-3 Task 15）：LOCAL——`UI DSYN KIT 0..3` / `LANE 0..15` / `PAGE 0..3`；四卡各 ≥3 个抽样旋钮
+#      （TAP 焦点 + 键盘 ±1 + `UI DSYN KNOB` 环带拖动）、CRUSH/S&H；Reset（当前 lane 回工厂）、Copy
+#      （工厂 1 → 当前、再工厂 0 复原）、Use on drum track（鼓轨 P_E0 还原）；Store 横幅
+#      `Not stored yet`(accent) → `STORE` → `Stored`(绿)；硬复位与 `ENG SELFTEST` 后 16 lane + `DSYN INFO`
+#      逐字节一致。COMPANION——`SYNC DSYN 0` 读设备 kit → 改 2 lane（页面拖动 + 键盘，80ms 防抖）→ 读回；
+#      播放中 Store ⇒ rc 3 + `STOP BEFORE STORE` + 横幅仍 `Not stored yet`；Reset 回 `RESET: LOCAL ONLY`
+#      且不写设备；Use 的设备侧（sel=鼓轨、P_E0=SYN1=42）与 Copy 的设备侧（仅当设备 kit == 本地工厂 808
+#      时做工厂 1→0 往返，否则跳过不覆盖用户 kit）；收尾还原 lane/P_E0/选轨并对四轨捕获 `fm1_diff`
 #   ③ FM6P：FM6 轨 `FM6P GET` 155B → SET ALG/OP1 R1/OL → 155B 偏移回读 → `FM6P ALG 0`
 #      清 ALG 宏 → 非 FM6 轨 SET ⇒ `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE
 #      → 硬复位后银行槽逐字节保持

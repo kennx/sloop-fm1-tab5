@@ -2943,6 +2943,7 @@ def sample_erase_xy() -> tuple:
 # 页面布局改动时先改页面宏、再同步这里（与 seq_hdr_xy / param_knob_xy 同纪律）。
 DSYN_HEAD_Y, DSYN_HEAD_H = 72 + 4, 32          # DSYN_HEAD_Y / DSYN_HEAD_H
 DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 150, 96, 96
+DSYN_RESET_X, DSYN_RESET_W = 432, 84        # page_dsyn.c DSYN_RESET_X / DSYN_RESET_W
 DSYN_STATUS_X, DSYN_STATUS_W = 524, 740
 DSYN_ACTION_Y, DSYN_ACTION_H = 72 + 44, 104
 DSYN_BTN_Y, DSYN_BTN_H = 72 + 44 + 30, 32
@@ -3026,6 +3027,76 @@ def dsyn_lane_probe(lane: int) -> tuple:
 
 DSYN_STATUS_BOX = (DSYN_STATUS_X, DSYN_HEAD_Y, DSYN_STATUS_X + DSYN_STATUS_W,
                    DSYN_HEAD_Y + DSYN_HEAD_H)
+# 动作卡横幅（page_dsyn.c action_draw：a.y1+8..+26，左右各内缩 12）与 Store 按钮底。
+DSYN_BANNER_BOX = (16 + 12, 72 + 44 + 8, 16 + 1248 - 12, 72 + 44 + 8 + 18)
+DSYN_STORE_BOX = (DSYN_STORE_X, DSYN_BTN_Y, DSYN_STORE_X + DSYN_STORE_W,
+                  DSYN_BTN_Y + DSYN_BTN_H)
+
+
+def dsyn_reset_xy() -> tuple:
+    """页眉 `Reset`（DSYN_RESET_X/W/H 与 page_dsyn.c 同名宏）。"""
+    return (DSYN_RESET_X + DSYN_RESET_W // 2, DSYN_HEAD_Y + DSYN_HEAD_H // 2)
+
+
+def dsyn_focus_probe(flat: int) -> tuple:
+    """卡片内焦点框的上边框（cell 左上圆角之外）：焦点 = accent，非焦点 = 卡底 panel。"""
+    first = 0
+    for title, x, y, w, h, cols, n in DSYN_CARDS:
+        if flat < first + n:
+            slot = flat - first
+            cell_w = (w - 2 * DSYN_CARD_PAD) // cols
+            return (x + DSYN_CARD_PAD + (slot % cols) * cell_w + 12,
+                    72 + y + DSYN_CARD_TITLE_H + (slot // cols) * DSYN_CELL_H + 2)
+        first += n
+    raise InjectError(f"dsyn 旋钮扁平下标越界: {flat}")
+
+
+# 27 个旋钮 → (label, card, field（25/26 = None）, lo, hi, kind)；与 dsyn_layout.c 表序同源。
+# kind：field 普通 / flt = FLT_MODE 的低 2 位 / crush / sh = kit crush 的低·高 nibble。
+DSYN_KNOBS = (
+    ("WAVE", 0, 0, 0, 5, "field"),
+    ("PITCH", 0, 3, 0, 127, "field"),
+    ("FINE", 0, 4, 0, 15, "field"),
+    ("BEND", 0, 5, 0, 96, "field"),
+    ("B.TIME", 0, 6, 0, 127, "field"),
+    ("HOLD", 0, 7, 0, 127, "field"),
+    ("DECAY", 0, 8, 0, 127, "field"),
+    ("LEVEL", 0, 9, 0, 127, "field"),
+    ("2ND", 0, 10, 0, 31, "field"),
+    ("2ND LVL", 0, 11, 0, 127, "field"),
+    ("CLICK", 0, 12, 0, 127, "field"),
+    ("NOISE", 1, 1, 0, 4, "field"),
+    ("CLAP", 1, 2, 0, 1, "field"),
+    ("LEVEL", 1, 13, 0, 127, "field"),
+    ("HOLD", 1, 14, 0, 127, "field"),
+    ("DECAY", 1, 15, 0, 127, "field"),
+    ("HPF", 1, 20, 0, 127, "field"),
+    ("CHIP", 1, 21, 0, 127, "field"),
+    ("FILTER", 2, 16, 0, 3, "flt"),
+    ("ON", 2, 16, 0, 1, "all"),
+    ("CUTOFF", 2, 18, 0, 127, "field"),
+    ("RES", 2, 17, 0, 31, "field"),
+    ("ENV", 2, 19, -128, 127, "field"),
+    ("DRIVE", 3, 22, 0, 127, "field"),
+    ("LEVEL", 3, 23, 0, 255, "field"),
+    ("CRUSH", 3, None, 0, 15, "crush"),
+    ("S&H", 3, None, 0, 15, "sh"),
+)
+
+
+def dsyn_knob_drag(anchor: int, lo: int, hi: int, deg: int = 180) -> int:
+    """与 knob_drag_value 同式（KNOB_DRAG_SPAN_DEG = 270，四舍五入远离零）+ 钳位。"""
+    dv = (deg * (hi - lo) + 135) // 270
+    return max(lo, min(hi, anchor + dv))
+
+
+def region_count(img, box: tuple, rgb: tuple, tol: int = 24) -> int:
+    """框内 ≈ rgb 的像素数（`Session.probe_region` 的「计数」半边，用于断言某色已消失）。"""
+    n = 0
+    for count, px in (img.crop(box).getcolors(1 << 20) or []):
+        if max(abs(px[0] - rgb[0]), abs(px[1] - rgb[1]), abs(px[2] - rgb[2])) <= tol:
+            n += count
+    return n
 
 
 def fm6p_op_chip_xy(k: int) -> tuple:
@@ -9249,6 +9320,7 @@ SYNTH_DSYN_LANE = 0
 SYNTH_FM6_TRACK = 1
 SYNTH_FM6_LOCKED_TRACK = 0
 SYNTH_MUTE_ID = 40     # P_MUTE（param_kept：autosave 恢复后可能仍置位 ⇒ 发声前提先清零）
+SYNTH_KIT_ID = 63      # P_E0（鼓轨 kit 选择；SYN1..SYN4 = 42..45）
 # FM6 155B patch 的绝对偏移（Task 3 冻结：op 0..5 各 21B，全局块 FP_PR1=126）
 FM6P_OFF_ALG = 126 + 8         # 全局字段 8 = FP_ALG − FP_PR1
 FM6P_OFF_R1 = 0                # op0 字段 0
@@ -9628,6 +9700,85 @@ def dsyn_set(s, kit: int, lane: int, field: int, value: int, label: str) -> None
     s.expect(rf"DSYN SET k={kit} l={lane} f={field} value={value} status=\"ok\"", label)
 
 
+def dsyn_set_crush(s, kit: int, value: int, label: str) -> None:
+    s.cmd(f"DSYN CRUSH {kit} {value}")
+    s.expect(rf"DSYN CRUSH k={kit} crush={value} status=\"ok\"", label)
+
+
+def dsyn_knob_value(s, flat: int) -> int:
+    """LOCAL：焦点/抽样旋钮的当前值（24 虚拟字段 + CRUSH/S&H 的 nibble）。"""
+    f = dsyn_fields(s)
+    _, _, field, _, _, kind = DSYN_KNOBS[flat]
+    if kind == "crush":
+        return f["crush"] & 0x0F
+    if kind == "sh":
+        return (f["crush"] >> 4) & 0x0F
+    if kind == "flt":
+        return f["f"][field] & 3
+    if kind == "all":
+        return (f["f"][field] >> 2) & 1
+    return f["f"][field]
+
+
+def dsyn_knob_set(s, flat: int, value: int, label: str) -> None:
+    """把抽样旋钮写到 value：只动它自己的字段/位（FLT 保留 ALL 位、CRUSH/S&H 保留另一半）。"""
+    _, _, field, _, _, kind = DSYN_KNOBS[flat]
+    if kind == "crush":
+        crush = dsyn_fields(s)["crush"]
+        dsyn_set_crush(s, 0, (crush & 0xF0) | (value & 0x0F), label)
+    elif kind == "sh":
+        crush = dsyn_fields(s)["crush"]
+        dsyn_set_crush(s, 0, (crush & 0x0F) | ((value & 0x0F) << 4), label)
+    elif kind == "flt":
+        cur = dsyn_fields(s)["f"][field]
+        dsyn_set(s, 0, 0, field, (cur & 4) | (value & 3), label)
+    elif kind == "all":
+        cur = dsyn_fields(s)["f"][field]
+        dsyn_set(s, 0, 0, field, (cur & 3) | ((value & 1) << 2), label)
+    else:
+        dsyn_set(s, 0, 0, field, value, label)
+    # 页内镜像（s_kit/s_values）由 30ms 拍刷新：直接 DSYN SET 之后要走页面拖动/键盘的用例先等一拍，
+    # 否则 `UI DSYN KNOB press` 的锚点与回显读到旧值。
+    time.sleep(UI_TICK_S)
+
+
+SYNC_DSYN_RE = re.compile(r"^SYNC DSYN kit=(\d+) valid=(\d) busy=(\d) rc=(\d+)", re.MULTILINE)
+
+
+def sync_dsyn(s, kit: int) -> dict:
+    """`SYNC DSYN <kit>`（只读设备副本）：kit/valid/busy/rc/name/crush/src + 16×22B lane hex。"""
+    s.cmd(f"SYNC DSYN {kit}")
+    m = SYNC_DSYN_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"SYNC DSYN 回显缺字段：{s.last.strip()[-200:]!r}")
+    out = {"kit": int(m.group(1)), "valid": int(m.group(2)), "busy": int(m.group(3)),
+           "rc": int(m.group(4)), "name": "", "crush": 0, "src": 0, "lanes": []}
+    if out["valid"]:
+        h = re.search(r"^SYNC DSYN kit=\d+ valid=1 busy=\d+ rc=\d+ name=(\S+) crush=(\d+) src=(\d+)",
+                      s.last, re.MULTILINE)
+        if h is None:
+            raise InjectError(f"SYNC DSYN 有效副本缺 name/crush/src：{s.last.strip()[-200:]!r}")
+        out.update(name=h.group(1), crush=int(h.group(2)), src=int(h.group(3)),
+                   lanes=["".join(v.split()).upper() for v in
+                          re.findall(r"^SYNC DSYN lane=\d+ ((?:[0-9A-Fa-f]{2} ){21}[0-9A-Fa-f]{2})\r?$",
+                                     s.last, re.MULTILINE)])
+        if len(out["lanes"]) != 16:
+            raise InjectError(f"SYNC DSYN lane 行不是 16（{len(out['lanes'])}）")
+    return out
+
+
+def sync_dsyn_wait(s, kit: int, label: str, timeout: float = 10.0) -> dict:
+    """有效副本未读（valid=0，面板刚登记 GET）时轮询；超时抛 InjectError（不静默通过）。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        d = sync_dsyn(s, kit)
+        if d["valid"]:
+            return d
+        if time.monotonic() >= deadline:
+            raise InjectError(f"{label}: SYNC DSYN {kit} 在 {timeout:g}s 内没有有效副本（busy/rc 见日志）")
+        time.sleep(0.1)
+
+
 def fm6p_get(s, track: int) -> dict:
     s.cmd(f"FM6P GET {track}")
     m = re.search(r"FM6P GET track=(\d+) slot=(\d+) engine_ok=(\d+) ([0-9A-Fa-f]{310})", s.last)
@@ -9666,8 +9817,16 @@ def run_synth(s: Session) -> None:
        PANIC 后 backspace ⇒ 2（oct 1 起），不是同按的 0）/ FX 层透明
        （`KEY` 回显 `oct=` + `STATE SNAP last_note`）；Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次
        （像素：括号占的行 = 该八度的 25 个键盘可达音高；状态行右贴文本多出 ` | OCT n`，鼓轨同样显示）
-    ② DSYN：GET 22B → SET 四字段 + CRUSH → INFO 回读 → AUDITION → STORE（dirty=0）→
-       硬复位 GET 逐字节相同（DSU 从 PER3 恢复）→ 单例 SELFTEST 后仍相同（DSU reload）
+    ② DSYN LOCAL：`UI DSYN KIT 0..3` / `LANE 0..15` / `PAGE 0..3`；四卡各 ≥3 个抽样旋钮
+       （TAP 焦点 → 键盘 ±1 → `UI DSYN KNOB` 环带拖动）；CRUSH/S&H；Reset（当前 lane 回工厂）；
+       Copy（工厂 1 → 当前、再工厂 0 复原）；Use on drum track（鼓轨 P_E0 还原）；Store 横幅
+       `Not stored yet`(accent) → `STORE` → `Stored`(绿)；硬复位与单例 SELFTEST 后 16 lane 逐字节
+       与 `DSYN INFO` 逐字段一致（DSU 从 PER3 恢复 / reload）。
+       COMPANION：`SYNC DSYN 0` 读设备 kit → 改 2 个 lane（页面拖动 + 键盘，80ms 防抖）→ 读回 →
+       播放中 Store ⇒ 设备 rc 3 + 状态行 `STOP BEFORE STORE` + 横幅仍 `Not stored yet` → Reset 回
+       `RESET: LOCAL ONLY` 且不写设备 → Use 的设备侧（sel=鼓轨、P_E0=SYN1=42）与 Copy 的
+       设备侧（仅当设备 kit == 本地工厂 808 时做工厂 1→0 往返，否则跳过不覆盖用户 kit）；
+       收尾还原 2 个 lane、P_E0、设备选轨并对四轨写前捕获 `fm1_diff`。
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
        SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 文件行与用量条/DSYN 字段页/FM6P 锁定 `--`）、
@@ -10102,46 +10261,191 @@ def run_synth(s: Session) -> None:
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "①b 回 SEQ")
 
-    # ---------- ② DSYN：编辑 → STORE → 硬复位 / SELFTEST 后逐字节一致 ----------
-    s.ser.note("② DSYN：GET 22B → 四字段 + CRUSH → AUDITION → STORE → 硬复位/SELFTEST")
-    base = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    s.ser.note(f"② DSYN 基线 {base['name']} crush={base['crush']} src={base['src']} "
-               f"sound={base['sound']}")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 0, 2, "② WAVE = 2 (TRI)")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 3, 12, "② PITCH = 12")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 8, 20, "② DECAY = 20")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 23, 180, "② LEVEL = 180")
-    s.cmd("DSYN CRUSH 0 40")
-    s.expect(r"DSYN CRUSH k=0 crush=40 status=\"ok\"", "② DSYN CRUSH 0 = 40")
+    # ---------- ② DSYN：选择器 / 四卡旋钮 / CRUSH·S&H / Reset·Copy·Use / Store 横幅 / 两模式 ----------
+    s.ser.note("② DSYN LOCAL：KIT 0..3 / LANE 0..15 / PAGE 0..3；四卡各 ≥3 个抽样旋钮（TAP 焦点 + 键盘 ±1 + "
+               "UI DSYN KNOB 拖动）；CRUSH/S&H；Reset/Copy/Use；Store 横幅 Not stored→Stored；硬复位与 "
+               "ENG SELFTEST 后逐字节一致；COMPANION：SYNC DSYN 读回 + 80ms 防抖 + 播放中 Store rc3 + "
+               "Reset LOCAL ONLY + Use/Copy 设备侧（收尾还原）")
+    ensure_stopped(s)
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "② UI dsyn")
+    # ⓪ 已把本地 kit 0 置工厂 808：16 lane 基线（Reset/Copy/硬复位对照）。
+    factory = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    base_info = dsyn_fields(s)
+    s.ser.note(f"② LOCAL 工厂基线：name={base_info['name']} crush={base_info['crush']} "
+               f"src={base_info['src']} lane0={factory[0]}")
+
+    # kit chip 0..3（与页面 chip 同一入口；STATE SNAP 的 dsyn_kit 是同一真值）
+    for kit in range(4):
+        s.cmd(f"UI DSYN KIT {kit}")
+        s.expect(rf"UI DSYN kit={kit} lane=\d+ page=\d+", f"② UI DSYN KIT {kit}")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"dsyn_kit=(\d+)", kit, f"② STATE SNAP dsyn_kit={kit}")
     s.cmd(f"UI DSYN KIT {SYNTH_DSYN_KIT}")
-    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② UI DSYN KIT 0")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② 回 kit 0")
+    # lane 0..15 选择器 + 物理垫路径抽一个（TAP 与页面同一动作函数：切 lane + 试听）
+    for lane in range(16):
+        s.cmd(f"UI DSYN LANE {lane}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={lane} page=\d+", f"② UI DSYN LANE {lane}")
+    s.cmd("TAP %d %d" % dsyn_lane_xy(15))
+    s.expect(r'-> DSYN kit=0 lane=15 action=LANE value=100 status="AUDITION( DIRTY)?"',
+             "② TAP lane 15（切 lane + 试听）")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"dsyn_lane=(\d+)", 15, "② STATE SNAP dsyn_lane=15")
     s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
-    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+", "② UI DSYN LANE 0")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+", "② 回 lane 0")
+    for page in range(4):
+        s.cmd(f"UI DSYN PAGE {page}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page={page}",
+                 f"② UI DSYN PAGE {page}（焦点挪到该卡首旋钮）")
+
+    # 四卡抽样旋钮：每卡 ≥3 个（TONE/NOISE/FILTER/OUTPUT），走 TAP 焦点 → 键盘 ±1 → 环带拖动。
+    samples = (0, 1, 6, 11, 12, 13, 18, 20, 21, 23, 24, 26)
+    knob_base = {flat: dsyn_knob_value(s, flat) for flat in samples}
+    for flat in samples:
+        label, card, _field, lo, hi, _kind = DSYN_KNOBS[flat]
+        start = knob_base[flat]
+        mid = start if lo < start < hi else lo + (hi - lo) // 2
+        if dsyn_knob_value(s, flat) != mid:
+            dsyn_knob_set(s, flat, mid, f"② {label} 归一 {mid}")
+        s.cmd("TAP %d %d" % dsyn_knob_xy(flat))
+        s.expect(rf"-> DSYN kit=0 lane=0 card={card} knob={flat} select",
+                 f"② TAP {label}（card {card} 焦点）")
+        s.cmd("KEY 0x3B down")   # ↑
+        s.cmd("KEY 0x3B up")
+        v = dsyn_knob_value(s, flat)
+        (s.ok if v == mid + 1 else s.fail)(f"② {label} 键盘 ↑：{mid} → {v}（期望 {mid + 1}）")
+        s.cmd("KEY 0x4B down")   # ↓
+        s.cmd("KEY 0x4B up")
+        v = dsyn_knob_value(s, flat)
+        (s.ok if v == mid else s.fail)(f"② {label} 键盘 ↓：回 {v}（期望 {mid}）")
+        s.cmd(f"UI DSYN KNOB {flat} press 0 -30")
+        s.expect(rf"UI DSYN KNOB flat={flat} press value={mid}",
+                 f"② {label} KNOB press（环带内、锚点 {mid}）")
+        want = dsyn_knob_drag(mid, lo, hi)
+        s.cmd(f"UI DSYN KNOB {flat} drag 0 30")
+        s.expect(rf"UI DSYN KNOB flat={flat} drag value={want}",
+                 f"② {label} KNOB drag +180° → {want}")
+        v = dsyn_knob_value(s, flat)
+        (s.ok if v == want else s.fail)(f"② {label} 拖动后回读 {v}（期望 {want}）")
+        dsyn_knob_set(s, flat, start, f"② {label} 回基线 {start}")
+
+    # CRUSH（S&H 已在抽样里）：kit 级 crush 的低 nibble；拖到 15，高 nibble 不动
+    crush0 = dsyn_fields(s)["crush"]
+    dsyn_set_crush(s, SYNTH_DSYN_KIT, (crush0 & 0xF0) | 5, "② CRUSH 归一到 5")
+    time.sleep(UI_TICK_S)
+    s.cmd("TAP %d %d" % dsyn_knob_xy(25))
+    s.expect(r"-> DSYN kit=0 lane=0 card=3 knob=25 select", "② TAP CRUSH（card 3 焦点）")
+    s.cmd("UI DSYN KNOB 25 press 0 -30")
+    s.expect(r"UI DSYN KNOB flat=25 press value=5", "② CRUSH KNOB press（锚点 5）")
+    s.cmd("UI DSYN KNOB 25 drag 0 30")
+    s.expect(r"UI DSYN KNOB flat=25 drag value=15", "② CRUSH KNOB drag +180° → 15")
     f = dsyn_fields(s)
-    got = {"WAVE": f["f"][0], "PITCH": f["f"][3], "DECAY": f["f"][8], "LEVEL": f["f"][23]}
-    (s.ok if got == {"WAVE": 2, "PITCH": 12, "DECAY": 20, "LEVEL": 180} else s.fail)(
-        f"② DSYN INFO 字段回读 {got}（期望 WAVE=2 PITCH=12 DECAY=20 LEVEL=180）")
-    (s.ok if f["crush"] == 40 and f["dirty"] == 1 else s.fail)(
-        f"② DSYN INFO crush={f['crush']} dirty={f['dirty']}（期望 40 / 1=待落盘）")
-    s.cmd(f"DSYN AUDITION {SYNTH_DSYN_KIT} {SYNTH_DSYN_LANE}")
-    s.expect(r'DSYN AUDITION k=0 l=0 vel=100 status="ok"', "② DSYN AUDITION（试听队列）")
-    s.cmd("DSYN STORE")
-    s.expect(r'DSYN STORE dirty=0 status="ok"', "② DSYN STORE（DSU 写回 PER3）")
-    edited = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    (s.ok if edited["sound"] != base["sound"] else s.fail)(
-        "② 编辑后 22B 与工厂 808 不同（判别的前提）")
-    (s.ok if edited["dirty"] == 0 else s.fail)(f"② STORE 后 dirty={edited['dirty']}（期望 0）")
+    (s.ok if (f["crush"] & 0x0F) == 15 and ((f["crush"] >> 4) & 0x0F) == ((crush0 >> 4) & 0x0F)
+     else s.fail)(f"② CRUSH 回读 crush=0x{f['crush']:02X}（低 15、高不动 0x{crush0 >> 4:X}）")
+    dsyn_set_crush(s, SYNTH_DSYN_KIT, crush0, "② CRUSH 回基线")
+
+    # Reset：当前 lane 回工厂（lane 1 先造可判别的改动）
+    dsyn_set(s, SYNTH_DSYN_KIT, 1, 0, 2, "② Reset 前置：lane 1 WAVE = 2")
+    dsyn_set(s, SYNTH_DSYN_KIT, 1, 3, 55, "② Reset 前置：lane 1 PITCH = 55")
+    (s.ok if dsyn_get(s, SYNTH_DSYN_KIT, 1)["sound"] != factory[1] else s.fail)(
+        "② Reset 前置：lane 1 22B 已偏离工厂")
+    s.cmd("UI DSYN LANE 1")
+    s.expect(r"UI DSYN kit=0 lane=1 page=\d+", "② UI DSYN LANE 1（Reset 目标）")
+    s.cmd("TAP %d %d" % dsyn_reset_xy())
+    s.expect(r'-> DSYN kit=0 lane=1 action=RESET value=1 status="RESET OK( DIRTY)?"',
+             "② TAP Reset（当前 lane 回工厂）")
+    got = dsyn_get(s, SYNTH_DSYN_KIT, 1)["sound"]
+    (s.ok if got == factory[1] else s.fail)(f"② Reset 后 lane 1 == 工厂（{got}）")
+
+    # Copy：From 工厂 1 → 当前 kit（可判别），再 From 工厂 0 复原（Copy 两端都是工厂装载）
+    def dsyn_copy_from(want: int, tag: str) -> None:
+        for _ in range(33):
+            s.cmd("TAP %d %d" % dsyn_action_xy("from"))
+            m = re.search(r"-> DSYN kit=0 lane=0 action=FROM value=(\d+)", s.last)
+            if m is None:
+                raise InjectError(f"{tag} TAP From 回显异常：{s.last.strip()[-160:]!r}")
+            s.ok(f"{tag} From → {m.group(1)}")
+            if int(m.group(1)) == want:
+                return
+        s.fail(f"{tag} From 循环 32 次没有到 {want}")
+
+    s.cmd("UI DSYN LANE 0")
+    s.expect(r"UI DSYN kit=0 lane=0 page=\d+", "② UI DSYN LANE 0（Copy 目标）")
+    dsyn_copy_from(1, "② Copy 选工厂 1")
+    s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=1 status="COPY OK( DIRTY)?"',
+             "② TAP Copy（工厂 1 → 当前 kit 0）")
+    time.sleep(UI_TICK_S)
+    f = dsyn_fields(s)
+    (s.ok if f["src"] == 1 else s.fail)(f"② Copy 后 src={f['src']}（期望 1）")
+    copied = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if copied != factory else s.fail)("② Copy 工厂 1 后 16 lane 与工厂 808 不同（判别的前提）")
+    dsyn_copy_from(0, "② Copy 复原选工厂 0")
+    s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=0 status="COPY OK( DIRTY)?"',
+             "② TAP Copy（工厂 0 → 复原）")
+    time.sleep(UI_TICK_S)
+    restored = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if restored == factory else s.fail)("② Copy 复原：16 lane 逐字节 == 工厂 808")
+    f = dsyn_fields(s)
+    (s.ok if f["src"] == 0 and f["name"] == base_info["name"] else s.fail)(
+        f"② Copy 复原 name={f['name']} src={f['src']}（期望 {base_info['name']} / 0）")
+
+    # Use on drum track：选鼓轨 + P_E0 = SYN1（42）；收尾还原 kit 与选轨
+    select_track(s, SEQ_DRUM_TRACK)
+    s.cmd(f"PARAM {SYNTH_KIT_ID}")
+    kit0 = param_value(s)
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "② Use 前回 DSYN")
+    s.cmd("TAP %d %d" % dsyn_action_xy("use"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=USE value=1 status="USE OK( DIRTY)?"',
+             "② TAP Use on drum track")
+    time.sleep(UI_TICK_S)
+    s.cmd("STATE SNAP")
+    s.expect_int(r"selected_track=(\d+)", SEQ_DRUM_TRACK, "② Use 选中鼓轨")
+    param_expect_value(s, f"PARAM {SYNTH_KIT_ID}", 42, "② 鼓轨 P_E0 = SYN1（42）")
+    s.cmd(f"PARAM {SYNTH_KIT_ID} {kit0}")
+    s.expect(rf"PARAM track={SEQ_DRUM_TRACK} id={SYNTH_KIT_ID} value={kit0} applied={kit0}",
+             f"② 鼓轨 P_E0 还原 {kit0}")
+    select_track(s, 0)
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "② Use 收尾回 DSYN")
+
+    # Store 横幅：dirty（Not stored yet, accent）→ Store → Stored（绿），硬复位逐字段保持
+    s.cmd(f"UI DSYN KIT {SYNTH_DSYN_KIT}")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② Store 前回 kit 0")
+    s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+", "② Store 前回 lane 0")
+    pre_store = dsyn_fields(s)
+    (s.ok if pre_store["dirty"] == 1 else s.fail)(
+        f"② Store 前 dirty={pre_store['dirty']}（横幅 Not stored yet）")
+    img = s.capture("synth-dsyn-store-dirty")
+    s.probe_region(img, "② 横幅 Not stored yet（accent 字）", DSYN_BANNER_BOX, C_YELLOW, 24, 100)
+    s.probe_region(img, "② Store 按钮底（accent 实色）", DSYN_STORE_BOX, C_YELLOW, 24, 500)
+    s.cmd("TAP %d %d" % dsyn_action_xy("store"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=STORE value=0 status="STORE OK"',
+             "② TAP Store（DSU 写回 PER3）")
+    f = dsyn_fields(s)
+    (s.ok if f["dirty"] == 0 else s.fail)(f"② Store 后 dirty={f['dirty']}（横幅 Stored）")
+    img = s.capture("synth-dsyn-store-stored")
+    s.probe_region(img, "② 横幅 Stored on the FM-1（绿字）", DSYN_BANNER_BOX, C_GREEN, 24, 100)
+    n = region_count(img, DSYN_BANNER_BOX, C_YELLOW)
+    (s.ok if n < 10 else s.fail)(f"② 横幅不再有 accent 字（accent 像素 {n}）")
+    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is not None else s.fail)(
+        "② Store 后 USR1 仍 USED")
 
     s.reboot()
     s.cmd("STORE AUTO OFF")
     s.expect(r"^STORE AUTO off", "② 复位后 STORE AUTO OFF")
-    after = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    (s.ok if after["sound"] == edited["sound"] else s.fail)(
-        f"② 硬复位后 DSYN GET 逐字节一致：{after['sound']}（期望 {edited['sound']}）")
-    (s.ok if after["crush"] == 40 and after["dirty"] == 0 else s.fail)(
-        f"② 硬复位后 crush={after['crush']} dirty={after['dirty']}（期望 40 / 0）")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is not None else s.fail)(
-        "② 硬复位后 USR1 仍 USED（采样槽从 flash 装载）")
+    time.sleep(0.1)
+    after = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if after == factory else s.fail)("② 硬复位后 16 lane 逐字节 == 工厂 808")
+    pf = dsyn_fields(s)
+    same = (pf["f"] == pre_store["f"] and pf["crush"] == pre_store["crush"] and
+            pf["name"] == pre_store["name"] and pf["src"] == pre_store["src"])
+    (s.ok if same and pf["dirty"] == 0 else s.fail)(
+        f"② 硬复位后 DSYN INFO 与 Store 前逐字段一致（dirty={pf['dirty']}）")
     ensure_stopped(s)
     s.cmd("ENG AUDIO OFF")
     s.expect(r"ENG AUDIO streaming=0", "② ENG AUDIO OFF（自检前置）")
@@ -10150,9 +10454,167 @@ def run_synth(s: Session) -> None:
     s.expect(r"result=PASS", "② 单例 SELFTEST PASS")
     s.cmd("ENG AUDIO ON")
     s.expect(r"ENG AUDIO streaming=1", "② ENG AUDIO ON（恢复流式）")
-    post = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    (s.ok if post["sound"] == edited["sound"] else s.fail)(
-        f"② SELFTEST 后 DSYN GET 仍一致（DSU reload）：{post['sound']}")
+    post = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if post == factory else s.fail)(
+        "② SELFTEST 后 16 lane 仍逐字节 == 工厂 808（DSU reload）")
+
+    # ---------- ② COMPANION：设备 kit 读写 / 防抖 / 播放中 Store rc3 / LOCAL ONLY / Use·Copy ----------
+    if fm1_ready:
+        s.ser.note("② COMPANION：SYNC DSYN 0 读设备 kit → 改 2 lane（页面拖动 + 键盘）→ 防抖读回 → "
+                   "播放中 Store rc3（状态行 STOP BEFORE STORE）→ Reset LOCAL ONLY → Use/Copy 设备侧 → 还原")
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "② COMPANION：SYNC MODE companion")
+        s.cmd("UI dsyn")
+        s.expect(r"UI page=dsyn \(12\)", "② COMPANION UI dsyn")
+        s.cmd(f"UI DSYN KIT {SYNTH_DSYN_KIT}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② COMPANION kit 0")
+        s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+",
+                 "② COMPANION lane 0")
+        dev0 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION 入口设备 kit")
+        s.ser.note(f"② COMPANION 设备 kit 0 基线：name={dev0['name']} crush={dev0['crush']} "
+                   f"src={dev0['src']} lane0={dev0['lanes'][0]}")
+        w0 = int(dev0["lanes"][0][0:2], 16)
+        w1 = int(dev0["lanes"][1][0:2], 16)
+        want0 = dsyn_knob_drag(w0, 0, 5)
+        want1 = min(5, w1 + 1)
+        s.cmd("TAP %d %d" % dsyn_knob_xy(0))
+        s.expect(r"-> DSYN kit=0 lane=0 card=0 knob=0 select", "② COMPANION TAP WAVE（焦点）")
+        s.cmd("UI DSYN KNOB 0 press 0 -30")
+        s.expect(rf"UI DSYN KNOB flat=0 press value={w0}", "② COMPANION WAVE press")
+        s.cmd("UI DSYN KNOB 0 drag 0 30")
+        s.expect(rf"UI DSYN KNOB flat=0 drag value={want0}",
+                 "② COMPANION WAVE drag（页面写 → DSYN_PUT）")
+        s.cmd("UI DSYN LANE 1")
+        s.expect(r"UI DSYN kit=0 lane=1 page=\d+", "② COMPANION lane 1")
+        s.cmd("TAP %d %d" % dsyn_knob_xy(0))
+        s.expect(r"-> DSYN kit=0 lane=1 card=0 knob=0 select", "② COMPANION lane 1 TAP WAVE")
+        s.cmd("KEY 0x3B down")   # ↑：焦点 WAVE +1（80ms 防抖后 PUT）
+        s.cmd("KEY 0x3B up")
+        time.sleep(0.25)
+        sync_wait_quiet(s)
+        dev1 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION 防抖后读回")
+        (s.ok if dev1["lanes"][0][:2] == f"{want0:02X}" and
+                 dev1["lanes"][1][:2] == f"{want1:02X}" else s.fail)(
+            f"② COMPANION 2 lane 读回 lane0={dev1['lanes'][0][:2]} lane1={dev1['lanes'][1][:2]}"
+            f"（期望 {want0:02X} / {want1:02X}）")
+        (s.ok if dev1["lanes"][2:] == dev0["lanes"][2:] and
+                 dev1["lanes"][0][2:] == dev0["lanes"][0][2:] and
+                 dev1["lanes"][1][2:] == dev0["lanes"][1][2:] else s.fail)(
+            "② COMPANION 只改了 2 个 WAVE 字节（其余 lane/字节不变）")
+        # 还原走页面键盘路径（焦点 WAVE ±1）：console `DSYN SET` 在 COMPANION 下回显的是本地
+        # 冻结投影的 synth_status（stale ⇒ `DSYN ERR error`），不能作断言；页面路径才是被测对象。
+        cur0 = int(dev1["lanes"][0][:2], 16)
+        cur1 = int(dev1["lanes"][1][:2], 16)
+        for lane, cur, want in ((0, cur0, w0), (1, cur1, w1)):
+            s.cmd(f"UI DSYN LANE {lane}")
+            s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={lane} page=\d+",
+                     f"② COMPANION 还原 lane {lane} 前选择")
+            s.cmd("TAP %d %d" % dsyn_knob_xy(0))
+            s.expect(rf"-> DSYN kit=0 lane={lane} card=0 knob=0 select",
+                     f"② COMPANION 还原 lane {lane}：TAP WAVE")
+            key = 0x4B if want < cur else 0x3B
+            for _ in range(abs(want - cur)):
+                s.cmd(f"KEY 0x{key:02X} down")
+                s.cmd(f"KEY 0x{key:02X} up")
+        time.sleep(0.25)
+        sync_wait_quiet(s)
+        dev2 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION 还原读回")
+        (s.ok if dev2["lanes"] == dev0["lanes"] and dev2["crush"] == dev0["crush"] and
+                 dev2["name"] == dev0["name"] and dev2["src"] == dev0["src"] else s.fail)(
+            "② COMPANION 还原后设备 kit 0 == 写前基线（16 lane + 头）")
+
+        # 播放中 Store：设备回 rc 3 ⇒ 页面状态行 STOP BEFORE STORE；横幅仍 Not stored yet
+        s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+",
+                 "② COMPANION Store 前回 lane 0")
+        seq_apply(s, "PLAY", "② COMPANION 走带")
+        lv = sync_wait(lambda: sync_live(s), lambda v: v["playing"] == 1, 5.0)
+        (s.ok if lv["playing"] == 1 else s.fail)("② COMPANION 设备走带中")
+        s.cmd("TAP %d %d" % dsyn_action_xy("store"))
+        # 点击瞬间 Store 请求刚入队：回显可能是 STORE OK 或 STORING（异步），权威结果是 rc 与截屏状态行
+        s.expect(r'-> DSYN kit=0 lane=0 action=STORE value=\d+ status="(?:STORE OK|STORING)',
+                 "② COMPANION TAP Store（播放中）")
+        sync_wait_quiet(s)
+        dev3 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Store rc")
+        (s.ok if dev3["rc"] == 3 and dev3["busy"] == 0 else s.fail)(
+            f"② COMPANION 播放中 Store rc={dev3['rc']} busy={dev3['busy']}（期望 3/0 = STOP BEFORE STORE）")
+        img = s.capture("synth-dsyn-companion-store-rc3")
+        s.probe_region(img, "② COMPANION 状态行 STOP BEFORE STORE（UI_ERROR 字）",
+                       DSYN_STATUS_BOX, C_ERROR, 24, 100)
+        s.probe_region(img, "② COMPANION Store 被拒后横幅仍 Not stored yet（accent 字）",
+                       DSYN_BANNER_BOX, C_YELLOW, 24, 100)
+        seq_apply(s, "STOP", "② COMPANION 停走带")
+        lv = sync_wait(lambda: sync_live(s), lambda v: v["playing"] == 0, 5.0)
+        (s.ok if lv["playing"] == 0 else s.fail)("② COMPANION 设备停走带")
+
+        # Reset：COMPANION 的缓存没有工厂 kit ⇒ 页面拒绝且不写设备
+        s.cmd("TAP %d %d" % dsyn_reset_xy())
+        s.expect(r'-> DSYN kit=0 lane=0 action=RESET value=0 ERR error status="RESET: LOCAL ONLY( DIRTY)?"',
+                 "② COMPANION TAP Reset（RESET: LOCAL ONLY）")
+        dev4 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Reset 后设备 kit")
+        (s.ok if dev4["lanes"] == dev0["lanes"] else s.fail)("② COMPANION Reset 不写设备 kit")
+
+        # Use on drum track：设备选鼓轨 + P_E0 = SYN1（42）；P_E0 经 SYNC ENQUE 还原、选轨回捕获
+        sync_device_select(s, SEQ_DRUM_TRACK)
+        kit0 = fm1_get(s, 0, SYNTH_KIT_ID)
+        s.cmd("UI dsyn")
+        s.expect(r"UI page=dsyn \(12\)", "② COMPANION Use 前回 DSYN")
+        s.cmd("TAP %d %d" % dsyn_action_xy("use"))
+        s.expect(r'-> DSYN kit=0 lane=0 action=USE value=1 status="USE OK( DIRTY)?"',
+                 "② COMPANION TAP Use on drum track")
+        sync_wait_quiet(s)
+        got = fm1_get(s, 0, SYNTH_KIT_ID)
+        (s.ok if got == 42 else s.fail)(f"② COMPANION Use：设备鼓轨 P_E0={got}（期望 42 = SYN1）")
+        lv = sync_live(s)
+        (s.ok if lv["sel"] == SEQ_DRUM_TRACK else s.fail)(
+            f"② COMPANION Use：设备选中轨 sel={lv['sel']}（期望 {SEQ_DRUM_TRACK}）")
+        s.cmd(f"SYNC ENQUE 0 {SYNTH_KIT_ID} {kit0}")
+        s.expect(rf"^SYNC ENQUE scope=0 id={SYNTH_KIT_ID} value={kit0} queue=\d+",
+                 "② COMPANION 还原鼓轨 P_E0")
+        sync_wait_quiet(s)
+        got = fm1_get(s, 0, SYNTH_KIT_ID)
+        (s.ok if got == kit0 else s.fail)(f"② COMPANION 鼓轨 P_E0 还原 {got}（期望 {kit0}）")
+
+        # Copy：只有设备 kit 完全等于本地工厂 808 才执行（工厂 1 → 0 往返，数据可逆）；
+        # 否则绝不覆盖用户 kit，只记录跳过。
+        dev_factory = (dev0["name"] == base_info["name"] and dev0["crush"] == base_info["crush"] and
+                       dev0["src"] == base_info["src"] and dev0["lanes"] == factory)
+        if dev_factory:
+            s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+            s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+",
+                     "② COMPANION Copy 前回 lane 0")
+            dsyn_copy_from(1, "② COMPANION Copy 选工厂 1")
+            s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+            s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=1 status="COPY OK( DIRTY)?"',
+                     "② COMPANION TAP Copy（工厂 1 → 设备 kit 0）")
+            sync_wait_quiet(s)
+            devc = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Copy 后设备 kit")
+            (s.ok if devc["src"] == 1 and devc["lanes"] != factory else s.fail)(
+                f"② COMPANION Copy 设备侧：src={devc['src']}（期望 1）、16 lane 与工厂 808 不同")
+            dsyn_copy_from(0, "② COMPANION Copy 复原选工厂 0")
+            s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+            s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=0 status="COPY OK( DIRTY)?"',
+                     "② COMPANION TAP Copy（工厂 0 → 复原）")
+            sync_wait_quiet(s)
+            devf = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Copy 复原读回")
+            (s.ok if devf["lanes"] == dev0["lanes"] and devf["name"] == dev0["name"] and
+                     devf["crush"] == dev0["crush"] and devf["src"] == dev0["src"] else s.fail)(
+                "② COMPANION Copy 复原：设备 kit 0 == 写前基线")
+        else:
+            s.ser.note("② COMPANION Copy 跳过：设备 kit 0 不是工厂 808（不覆盖用户 kit）")
+
+        # 选轨回写前捕获，再核对四轨（Use/P_E0 之外不得有漂移）
+        sync_device_select(s, fm1_cap["sel"])
+        bad = fm1_diff(s, fm1_cap)
+        if bad:
+            s.ser.note(f"② COMPANION 四轨漂移 {bad[:6]}：经执行端逐项还原")
+            sync_restore_fm1(s, fm1_cap, "② COMPANION 收尾")
+            bad = fm1_diff(s, fm1_cap)
+        (s.ok if not bad else s.fail)(
+            "② COMPANION FM-1 四轨 == 写前捕获" + ("" if not bad else f"；不符 {bad[:6]}"))
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "② COMPANION 收尾回 LOCAL")
 
     # ---------- ③ FM6P：编辑 / ALG 清宏 / 锁定拒绝 / 银行槽 ----------
     s.ser.note("③ FM6P：FM6 轨编辑 + ALG 清宏 + 非 FM6 锁定 + 银行往返 + 复位保持")
