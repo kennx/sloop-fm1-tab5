@@ -30,6 +30,7 @@
 #include "sloop_core.h"
 #include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_ui.h"
 #include "sys_selftest.h"
@@ -185,6 +186,28 @@ static void link_provider(state_link_t *out)
     }
     /* 锁写回执的设备侧结果：状态层在 provider 返回后写进 seq_status 并清零（每拍一次，回调到交付 ≤ 1 拍） */
     out->seq_status_rc = atomic_exchange(&s_lock_rc_status, 0u);
+}
+
+/* 5E-2 Task 8：媒体投影 provider（状态锁内每拍调用）。只读 sample_job_status 的临界区副本。 */
+static void media_provider(app_media_t *out, void *arg)
+{
+    (void)arg;
+    sloop_sample_job_stat_t st;
+    sample_job_status(&st);
+    memset(out, 0, sizeof *out);
+    out->sample_job.state = st.state;
+    out->sample_job.slot = st.slot;
+    out->sample_job.kind = st.kind;
+    out->sample_job.pct = st.pct;
+    memcpy(out->sample_job.msg, st.msg, sizeof out->sample_job.msg);
+    out->sample_job.msg[sizeof out->sample_job.msg - 1] = '\0';
+}
+
+/* 5E-2 Task 8：LOCAL 采样导入执行端（路径已在状态层拷成栈缓冲；调用任务内同步完成）。 */
+static bool sample_import_exec(uint8_t slot, uint8_t kind, const char *path, void *user)
+{
+    (void)user;
+    return sample_job_import(slot, kind, path);
 }
 
 static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;
@@ -513,6 +536,9 @@ void app_main(void)
     /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link
      * （Device 页只读该投影）。UI 启动前注册，首个 tick 起即有投影；未注册时投影全零。 */
     state_set_link_provider(link_provider);
+    /* 5E-2 Task 8：采样导入 job 的每拍投影与 LOCAL 执行端（导入在命令调用任务内同步完成）。 */
+    state_set_media_provider(media_provider, NULL);
+    state_set_sample_import(sample_import_exec, NULL);
 
     /* 阶段 3 UI：状态层就绪后接管屏幕（单容器屏 + 两行页签：7 组 / 14 页，P4-D Task 8）。
      * 失败回退 bring-up

@@ -438,6 +438,12 @@ void sloop_ui_read_sound(sloop_sound_snapshot_t *out)
     }
 }
 
+void sloop_ui_sample_job(app_sample_job_t *out)
+{
+    if (out == NULL) return;
+    state_read_sample_job(out);
+}
+
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out)
 {
     /* 鼓轨哨兵（上游 NENGINES）：P_E0 = kit、P_E1..P_E7 无描述符 */

@@ -8,7 +8,8 @@
   - 生成重采样输入/输出向量（sampleio.resample，浮点域口径）；
   - 生成 3 个 IMA fixture（正弦 / 噪声 / 鼓点）的期望 .adpcm（sampleio.ima_encode）；
   - 生成 Chop 合成鼓点 chop_drum.raw（期望值在 media_test.c 里，按 Smp.kt 口径）；
-  - 生成 2 个采样槽期望 slot_*.bin（sampleio.user_slot；loop+tail 的循环字段补丁）。
+  - 生成 2 个采样槽期望 slot_*.bin（sampleio.user_slot；loop+tail 的循环字段补丁）；
+  - 生成设备导入用的 tone22050.wav（5E-2 Task 8；不进 manifest）。
 
 默认输出 firmware/build/verify/media-fixtures/（不入库；脚本可重复）。manifest.txt 是
 media_test.c 的用例清单，脚本每次覆盖生成。
@@ -187,6 +188,15 @@ def gen_ima_cases(out, manifest):
         manifest.append(f"ima {name}.wav {name}.adpcm {len(samples)} {len(adpcm)}")
 
 
+def gen_tone_case(out, manifest):
+    """5E-2 Task 8：设备导入用的短单声道 22 050 Hz WAV（2000 帧 440 Hz 正弦）。
+    期望：SMP INFO zones=1；ADPCM 数据 1000B（data_kb=0）；SMP SRC frames=2000。"""
+    n = 2000
+    samples = [clamp16(round(20000 * math.sin(2 * math.pi * 440 * i / 22050))) for i in range(n)]
+    (out / "tone22050.wav").write_bytes(wav_bytes(1, 1, 22050, 16, pack_values(16, samples)))
+    # 不是 media_test.c 的用例（设备导入用），不进 manifest。
+
+
 def gen_chop_drum(out):
     """Chop 用例的合成鼓点（C 侧只读这份 .raw，期望值由 Smp.kt 口径的 Python 移植得出）。
 
@@ -277,6 +287,7 @@ def main():
     gen_decode_cases(out, manifest)
     gen_resample_cases(out, manifest)
     gen_ima_cases(out, manifest)
+    gen_tone_case(out, manifest)
     gen_chop_drum(out)
     gen_slot_cases(out, manifest)
     (out / "manifest.txt").write_text("\n".join(manifest) + "\n")

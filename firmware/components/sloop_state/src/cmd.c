@@ -3,10 +3,12 @@
  * 本地引擎，没有映射的命令被拒绝。AppState 与接口不随模式变。 */
 #include "state_internal.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "sloop_store.h" /* sloop_store_note_activity（自动存档的活动计时） */
-#include "sloop_hal.h"  /* 平台设置（亮度/音量/输出路由；副作用即时、NVS 延迟） */
+#include "sloop_seq.h"   /* sloop_seq_frozen（采样导入的冻结门） */
+#include "sloop_hal.h"   /* 平台设置（亮度/音量/输出路由；副作用即时、NVS 延迟） */
 
 #ifdef HOST_TEST
 #define state_warn(...) ((void)0) /* host 单测无日志后端（告警路径由设备证据覆盖） */
@@ -650,6 +652,51 @@ static void cmd_sample_erase(app_state_t *s, uint32_t slot)
     state_synth_result(s, sloop_store_sample_erase(slot));
 }
 
+/* 5E-2 Task 8：采样导入。状态层不做文件 I/O：路径先拷进栈缓冲，再交给 main 注册的
+ * LOCAL 执行端（在调用任务内同步完成解码与槽写；见 sloop_sample 的注释）。
+ * 校验次序：形状（槽/kind/路径）→ 走带 → 冻结 → 存储就绪 → 执行端。
+ * shape 错 = INVALID（不碰任何外部状态）。 */
+#define STATE_SAMPLE_PATH_MAX 96u
+
+static void cmd_sample_import(app_state_t *s, const edit_cmd_t *cmd)
+{
+    char path[STATE_SAMPLE_PATH_MAX];
+
+    if (cmd->a >= SLOOP_STORE_SAMPLES || cmd->b > 1u || cmd->p == NULL || cmd->n == 0u ||
+        cmd->n >= STATE_SAMPLE_PATH_MAX || memchr(cmd->p, '\0', cmd->n) != NULL) {
+        s->synth_status = APP_SYNTH_STATUS_INVALID;
+        return;
+    }
+    memcpy(path, cmd->p, cmd->n);
+    path[cmd->n] = '\0';
+    if (s->core.playing) {
+        s->synth_status = APP_SYNTH_STATUS_BLOCKED; /* 走带中不改槽（与存储层同一门） */
+        return;
+    }
+    if (sloop_seq_frozen()) {
+        s->synth_status = APP_SYNTH_STATUS_FROZEN;
+        return;
+    }
+    if (!sloop_store_ready()) {
+        s->synth_status = APP_SYNTH_STATUS_ERROR;
+        return;
+    }
+    state_sample_import_t imp = state_sample_import_locked();
+    if (imp.fn == NULL) {
+        s->synth_status = APP_SYNTH_STATUS_ERROR;
+        return;
+    }
+    bool ok = imp.fn((uint8_t)cmd->a, (uint8_t)cmd->b, path, imp.user);
+    s->synth_status = ok ? APP_SYNTH_STATUS_OK : APP_SYNTH_STATUS_ERROR;
+    /* 立即给 UI 一个 build 态；job 的后续状态由 media provider 每拍覆盖。 */
+    memset(&s->sample_job, 0, sizeof s->sample_job);
+    s->sample_job.state = ok ? 1u : 5u; /* sloop_sample.h：1 build / 5 err */
+    s->sample_job.slot = (uint8_t)cmd->a;
+    s->sample_job.kind = (uint8_t)cmd->b;
+    s->sample_job.pct = ok ? 0u : 100u;
+    snprintf(s->sample_job.msg, sizeof s->sample_job.msg, "%s", ok ? "queued" : "import");
+}
+
 /* ------------------------------------ P4-E Task 4: settings / 平台设置 ---------------
  * 状态层只做值域钳位与返回码映射：生效（上游 static）与 dirty 记账在 store，平台副作用
  * （LEDC / codec）与 nvs_dirty 在 HAL。两者都不受走带限制（播放中也可改）：HAL 调用
@@ -1036,6 +1083,7 @@ static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_DSYN_CRUSH: cmd_dsyn_crush(s, cmd->a, cmd->v); break;
     case CMD_FM6_SET: cmd_fm6_set(s, cmd->a, cmd->b, cmd->n, cmd->v); break;
     case CMD_SAMPLE_ERASE: cmd_sample_erase(s, cmd->a); break;
+    case CMD_SAMPLE_IMPORT: cmd_sample_import(s, cmd); break;
     case CMD_SETTINGS_SET: cmd_settings_set(s, cmd->a, cmd->v); break;
     case CMD_SYS_BRIGHT:
     case CMD_SYS_VOLUME:

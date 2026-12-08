@@ -63,6 +63,10 @@ uint8_t sloop_ui_track_level(uint8_t track);
 /* 选中轨的 sound 块（引擎 / 预置 / kit 下标与名字；COMPANION 下标取快照、名字取本地静态表）。 */
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 
+/* 5E-2 Task 8：采样导入 job 投影（state 的 media provider 每拍填好；本读口只拷一行）。
+ * out == NULL 无操作。 */
+void sloop_ui_sample_job(app_sample_job_t *out);
+
 /* 编排配置：LOCAL = 本地引擎真值；COMPANION = fm1_state 的 BK 生效副本。 */
 bool sloop_ui_song_config(sloop_song_config_t *out);
 bool sloop_ui_song_valid(void);

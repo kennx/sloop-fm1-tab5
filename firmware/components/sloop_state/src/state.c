@@ -121,6 +121,13 @@ void state_refresh_sys_locked(void)
  * 调用后写进 seq_status 并清零，投影里不留。 */
 static void (*s_link_provider)(state_link_t *out);
 
+/* 5E-2 Task 8：媒体面（采样导入 job）provider 与 LOCAL 导入执行端。两者都由 main.c 注册；
+ * provider 只在每拍 sync 的写回里调，执行端只在 CMD_SAMPLE_IMPORT 的 LOCAL 分支里调。 */
+static void (*s_media_provider)(app_media_t *out, void *arg);
+static void *s_media_arg;
+static state_sample_import_fn s_sample_import;
+static void *s_sample_import_arg;
+
 static void state_refresh_link_locked(void)
 {
     if (s_link_provider != NULL) {
@@ -132,6 +139,20 @@ static void state_refresh_link_locked(void)
         }
     } else {
         memset(&s_state.link, 0, sizeof s_state.link);
+    }
+}
+
+/* 5E-2 Task 8：媒体投影（调用方持 state_lock）。provider 整份写临时 app_media_t，这里只
+ * 采纳 sample_job（rec / patterns_rev 由后续任务扩展）；未注册 ⇒ 清零。 */
+static void state_refresh_media_locked(void)
+{
+    if (s_media_provider != NULL) {
+        app_media_t media;
+        memset(&media, 0, sizeof media);
+        s_media_provider(&media, s_media_arg);
+        s_state.sample_job = media.sample_job;
+    } else {
+        memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
     }
 }
 
@@ -268,6 +289,7 @@ void state_sync_from_engine(void)
             state_refresh_settings_locked();
             state_refresh_sys_locked();
             state_refresh_link_locked();
+            state_refresh_media_locked();
             s_state.live = live;
             state_unlock();
             return;
@@ -427,6 +449,37 @@ void state_set_link_provider(void (*fn)(state_link_t *out))
     state_lock();
     s_link_provider = fn;
     if (fn == NULL) memset(&s_state.link, 0, sizeof s_state.link);
+    state_unlock();
+}
+
+void state_set_media_provider(void (*fn)(app_media_t *out, void *arg), void *arg)
+{
+    state_lock();
+    s_media_provider = fn;
+    s_media_arg = arg;
+    if (fn == NULL) memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
+    state_unlock();
+}
+
+void state_set_sample_import(state_sample_import_fn fn, void *user)
+{
+    state_lock();
+    s_sample_import = fn;
+    s_sample_import_arg = user;
+    state_unlock();
+}
+
+state_sample_import_t state_sample_import_locked(void)
+{
+    state_sample_import_t reg = { s_sample_import, s_sample_import_arg };
+    return reg;
+}
+
+void state_read_sample_job(app_sample_job_t *out)
+{
+    if (out == NULL) return;
+    state_lock();
+    *out = s_state.sample_job;
     state_unlock();
 }
 

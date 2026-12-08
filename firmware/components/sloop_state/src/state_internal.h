@@ -50,4 +50,11 @@ typedef struct {
 } state_executor_t;
 state_executor_t state_executor_locked(void);
 
+/* 5E-2 Task 8：LOCAL 采样导入执行端注册的只读快照（state.c 持有）。 */
+typedef struct {
+    state_sample_import_fn fn;
+    void *user;
+} state_sample_import_t;
+state_sample_import_t state_sample_import_locked(void);
+
 #endif

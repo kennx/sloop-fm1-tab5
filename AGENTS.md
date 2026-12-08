@@ -56,7 +56,7 @@ sloop-fm1-tab5/
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
 │   ├── main/                      #    应用入口（display / console / keyboard / audio bring-up + sloop_state / sloop_ui 启动；详见 `docs/dev/reference/firmware-map.md`）
-│   ├── components/                #    tab5_keyboard / sloop_core / sloop_hal_tab5 / sloop_state / sloop_ui / usb_fm1 / editor_proto / fm1_ctrl / fm1_state / fm1_sync / sloop_fs（逐组件现状见 `docs/dev/reference/firmware-map.md`）
+│   ├── components/                #    tab5_keyboard / sloop_core / sloop_hal_tab5 / sloop_state / sloop_ui / usb_fm1 / editor_proto / fm1_ctrl / fm1_state / fm1_sync / sloop_fs / sloop_sample（逐组件现状见 `docs/dev/reference/firmware-map.md`）
 │   ├── sdkconfig.defaults         #    含本机批次适配（P4 v1.3 样片，见 docs/dev/device-notes.md）
 │   ├── dependencies.lock          #    组件版本锁（入库，保证 BSP 屏幕批次探测等行为可复现）
 │   └── partitions.csv             #    已落地（单 factory app 8MB + sloopstore 0x810000/0x68000 + FATFS storage 0x878000 + NVS，无 OTA A/B，回滚=重烧；ADR-009 §1）
@@ -190,7 +190,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `PARAM <id> [<value>]` / `PARAM GLOBAL <id> [<value>]` / `PARAM BATCH <id> <value> …` / `PARAM RAW <id> <value>` | 参数读写诊断注入（经状态层；`PARAM` / `PARAM GLOBAL` / `BATCH` / `RAW`） |
 | `SEQ DSTEP [step]` / `SEQ MICRO <track> <step> <v>` / `SEQ FILL <track> <step> <v>` / `SEQ LOCK LIST <track>` / `SEQ LOCK SET <track> <step> <param> <value>` / `SEQ LOCK DEL <track> <step> <param>` / `SEQ EDIT <op> …` / `SEQ PATTERN <op> …` / `SEQ REC [TOGGLE\|CONFIG q t c\|FILL HOLD h\|FILL NEXT\|BUTTON d]` / `SEQ HIT <lane> [velocity]` / `SEQ SECTION [<A-D\|0..3> STORE\|LOAD\|ERASE\|REQUEST]` / `SEQ CHAIN [<A-D\|0..3>…]` / `SEQ SONG [MODE song\|loop\|REC]` / `SEQ SREC [TOGGLE]` | 音序诊断：原始步字段 / 参数锁 / 编辑工具 / 录音 / 鼓 / section / chain / SONG |
 | `STORE STATS` / `STORE PROJ LIST\|SAVE n\|LOAD n\|ERASE n\|HASH n\|FIELDS n` / `STORE PRESET LIST\|SAVE n\|LOAD n [track]\|ERASE n` / `STORE BANK LIST\|PUT n\|GET n\|LIVE\|ERASE n` / `STORE SONG [SET c l s:b…\|SAVE\|LOAD\|INFO]` / `STORE LIVEHASH` / `STORE RAW BEGIN\|hex\|END\|SIDE\|ABORT` / `STORE RAWTEST` / `STORE TEST` / `STORE FAULT <nth> [half]\|CLEAR` | 存储诊断：工程 / 预置 / FM6 银行 / 歌曲设置 / RAW / 故障注入 / torn-write 套件 |
-| `SMP INFO` / `SMP BEGIN \| DATA \| HDR \| END \| ERASE` | 采样槽上传与诊断（`SMP`） |
+| `SMP INFO` / `SMP BEGIN \| DATA \| HDR \| END \| ERASE` / `SMP IMPORT \| JOB \| SRC LIST \| SRC CLEAR` | 采样槽上传、诊断与导入 job（`SMP`） |
 | `DSYN INFO \| GET \| SET \| KIT \| CRUSH \| STORE \| AUDITION` | DSYN 鼓音色诊断 |
 | `FM6P INFO \| GET \| SET \| ALG` | FM6 155B patch 诊断 |
 | `STORE SETTINGS [INFO\|SET <field> <v>\|SAVE]` | settings 对象诊断（INFO / SET / SAVE） |

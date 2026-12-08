@@ -3961,6 +3961,117 @@ static void case_companion_step_write_taken_over(void)
     state_set_mode(APP_MODE_LOCAL);
 }
 
+/* 5E-2 Task 8：CMD_SAMPLE_IMPORT 的校验、路径拷贝与 media 投影 provider。 */
+static uint32_t g_imp_calls;
+static uint8_t g_imp_slot, g_imp_kind;
+static char g_imp_path[96];
+static bool g_imp_ret;
+
+static bool imp_stub(uint8_t slot, uint8_t kind, const char *path, void *user)
+{
+    (void)user;
+    g_imp_calls++;
+    g_imp_slot = slot;
+    g_imp_kind = kind;
+    snprintf(g_imp_path, sizeof g_imp_path, "%s", path ? path : "");
+    return g_imp_ret;
+}
+
+static app_media_t g_media;
+static uint32_t g_media_calls;
+
+static void media_stub(app_media_t *out, void *arg)
+{
+    (void)arg;
+    g_media_calls++;
+    *out = g_media;
+}
+
+static void case_sample_import_cmd(void)
+{
+    app_state_t s;
+    char path[] = "/in/tone.wav";
+
+    stub_engine_reset();
+    state_init();
+    g_imp_calls = 0;
+    g_imp_slot = 0xFF;
+    g_imp_kind = 0xFF;
+    g_imp_path[0] = '\0';
+    g_imp_ret = true;
+    state_set_sample_import(imp_stub, NULL);
+
+    edit_cmd_t cmd = { .type = CMD_SAMPLE_IMPORT, .a = 0, .b = 0, .p = path,
+                       .n = (uint32_t)strlen(path) };
+    CHECK(state_apply(&cmd));
+    check_ll("导入回调 ×1", g_imp_calls, 1);
+    check_ll("槽号透传", g_imp_slot, 0);
+    check_ll("kind 透传", g_imp_kind, 0);
+    CHECK(strcmp(g_imp_path, path) == 0);
+    state_get_copy(&s);
+    check_ll("导入受理 → synth ok", s.synth_status, APP_SYNTH_STATUS_OK);
+
+    cmd.a = SLOOP_STORE_SAMPLES;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("槽号越界不调回调", g_imp_calls, 1);
+    check_ll("槽号越界 → invalid", s.synth_status, APP_SYNTH_STATUS_INVALID);
+
+    cmd.a = 0;
+    cmd.p = NULL;
+    cmd.n = 0;
+    (void)state_apply(&cmd);
+    cmd.p = path;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("空路径不调回调", g_imp_calls, 1);
+    check_ll("空路径 → invalid", s.synth_status, APP_SYNTH_STATUS_INVALID);
+
+    cmd.n = (uint32_t)strlen(path);
+    apply(CMD_PLAY, 0, 0, 0);
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("走带中不调回调", g_imp_calls, 1);
+    check_ll("走带中 → blocked", s.synth_status, APP_SYNTH_STATUS_BLOCKED);
+    apply(CMD_STOP, 0, 0, 0);
+
+    g_stub.seq_frozen = true;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("冻结不调回调", g_imp_calls, 1);
+    check_ll("冻结 → frozen", s.synth_status, APP_SYNTH_STATUS_FROZEN);
+    g_stub.seq_frozen = false;
+
+    g_imp_ret = false;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("回调失败 → error", s.synth_status, APP_SYNTH_STATUS_ERROR);
+
+    /* provider：每拍 sync 整份覆盖 sample_job 投影；注销即清零。 */
+    memset(&g_media, 0, sizeof g_media);
+    g_media.sample_job.state = 2;
+    g_media.sample_job.slot = 3;
+    g_media.sample_job.kind = 1;
+    g_media.sample_job.pct = 77;
+    snprintf(g_media.sample_job.msg, sizeof g_media.sample_job.msg, "writing");
+    g_media_calls = 0;
+    state_set_media_provider(media_stub, NULL);
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("media provider 每拍调用", g_media_calls, 1);
+    check_ll("sample_job state", s.sample_job.state, 2);
+    check_ll("sample_job slot", s.sample_job.slot, 3);
+    check_ll("sample_job kind", s.sample_job.kind, 1);
+    check_ll("sample_job pct", s.sample_job.pct, 77);
+    CHECK(strcmp(s.sample_job.msg, "writing") == 0);
+
+    state_set_media_provider(NULL, NULL);
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("注销后投影清零", s.sample_job.state, 0);
+    check_ll("注销后 msg 为空", s.sample_job.msg[0], 0);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -3993,6 +4104,7 @@ int main(void)
     run("sections/chain/SONG 命令与歌曲投影", case_song_section_chain);
     run("DSYN 命令：越界不调引擎/写后回读/STORE/试听/CRUSH", case_dsyn_commands);
     run("FM6 patch 与采样擦除命令：锁定/回读/错误映射", case_fm6_and_sample);
+    run("SAMPLE_IMPORT：槽/路径/走带/冻结校验与 media 投影", case_sample_import_cmd);
     run("SETTINGS_SET 六字段路由与同拍投影", case_settings_set_routes_each_field);
     run("SETTINGS_SET 状态层钳位与字段越界", case_settings_set_clamps_and_invalid);
     run("SETTINGS_SET 拒绝映射：blocked/invalid/error", case_settings_set_blocked_frozen);

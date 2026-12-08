@@ -139,6 +139,9 @@ typedef enum {
     CMD_STEP_WRITE,
     /* 5D-2 Task 2：Live 页的 LIVE op（COMPANION 经执行端下发；LOCAL 适配在 Task 3）。同样追加在末尾。 */
     CMD_LIVE_FX, CMD_LIVE_THROW, CMD_MASTER, CMD_LIVE_ROLL, CMD_LIVE_ERASE, CMD_DRUM_TUNE, CMD_DRUM_DECAY,
+    /* 5E-2 Task 8：采样导入（LOCAL 调 main 注册的 media-import 回调；COMPANION 由
+     * 后续 Task 9 接管）。追加在末尾，既有命令编号不变。 */
+    CMD_SAMPLE_IMPORT,
 } edit_cmd_type_t;
 
 /* 字段约定（未列出的字段忽略；越界参数不调引擎；音序命令另写 SEQ_STATUS_INVALID）：
@@ -267,6 +270,12 @@ typedef enum {
  *                    LOCKED；其余 → INVALID）。
  *  CMD_SAMPLE_ERASE  a=slot(0..3)：sloop_store_sample_erase；槽号越界不调存储（INVALID）、
  *                    走带中 → BLOCKED、冻结 → FROZEN、未就绪 → ERROR。
+ *  CMD_SAMPLE_IMPORT a=slot(0..3) b=slot_kind(0 FILES / 1 CHOP) p=NUL 结尾路径 n=路径长度
+ *                    （不含 NUL，1..95）：状态层不做文件 I/O；路径先拷进栈缓冲再交给
+ *                    state_set_sample_import 登记的 LOCAL 执行端（main.c，同步执行导入）。
+ *                    槽号/kind 越界或路径空/过长 → INVALID、走带中 → BLOCKED、冻结 → FROZEN、
+ *                    存储未就绪/未注册执行端/执行端拒绝 → ERROR；成功写 synth_status=OK 并
+ *                    立即把 app_state_t.sample_job 置 build（job 的后续状态由 provider 每拍刷新）。
  *  上述命令的返回码写 synth_status（app_synth_status_t）：越界/INVALID_ARG → INVALID、
  *  NOT_ALLOWED → BLOCKED、INVALID_STATE 按 seq_frozen/存储就绪分成 FROZEN/BLOCKED/ERROR、
  *  其它 → ERROR。存储 API 用 INVALID_STATE 同时表示走带/冻结/未就绪，故必须借
@@ -533,6 +542,22 @@ typedef struct {
  * （FM-1），本地会话冻结。互斥：同一时刻只有一个执行端；FM-1 接入不自动切换（只提示）。 */
 typedef enum { APP_MODE_LOCAL = 0, APP_MODE_COMPANION = 1 } app_mode_t;
 
+/* 5E-2 Task 8：采样导入 job 的只读投影（provider 每拍整份覆盖）。state 的数值与
+ * sloop_sample.h 的 sloop_sample_job_state_t 一致（0 idle / 1 build / 2 write /
+ * 3 upload / 4 ok / 5 err）；kind 0 = FILES、1 = CHOP。 */
+typedef struct {
+    uint8_t state;
+    uint8_t slot;
+    uint8_t kind;
+    uint8_t pct; /* 0..100 */
+    char msg[32];
+} app_sample_job_t;
+
+/* 媒体面投影（spec §3.2 的 app_media_t；rec / patterns_rev 由后续任务追加）。 */
+typedef struct {
+    app_sample_job_t sample_job;
+} app_media_t;
+
 /* 切到 COMPANION 那一刻的本地会话记录（ADR-014 §3/§4「冻结保留 / 原样恢复」）：从 AppState
  * 投影捕获，切回 LOCAL 时写回投影并经引擎写入口（set_mute/set_solo/select）落回引擎。
  * 正常情况下联动期间没有任何命令到达本地引擎，写回的值与引擎现值相同（LIVEHASH 不变）；
@@ -599,6 +624,8 @@ typedef struct {
     /* 5B-3：FM-1 链路只读投影（Device 页读这里，不直接读 usb_fm1）。state_sync_from_engine
      * 每拍在状态锁内调用已注册的 provider 整份覆盖；未注册 ⇒ 全零、valid=0。 */
     state_link_t link;
+    /* 5E-2 Task 8：采样导入 job 投影（provider 每拍整份覆盖；未注册 ⇒ 全零）。 */
+    app_sample_job_t sample_job;
     /* 5C-3 Task 1（ADR-014）：执行端模式、本地会话冻结记录与联动模式的拒绝结果。
      * edit_rejected = 最近一次命令在联动模式被拒绝（执行端回 false / 未注册执行端）——本地
      * 引擎也没有写；下一次被应用（本地或被接管）的命令清零。UI/console 据此提示。 */
@@ -765,5 +792,19 @@ void state_set_selftest_available(bool available);
  * 不阻塞（三个只读接口都是 spinlock 保护的结构体拷贝）；valid 由状态层在调用后置 1，fn 写入
  * 的 valid 被覆盖。注册本身不改投影（等下一拍 sync）；fn == NULL 注销并**立即**清零投影。 */
 void state_set_link_provider(void (*fn)(state_link_t *out));
+
+/* 5E-2 Task 8：媒体投影 provider（main.c 是唯一注册方）。state_sync_from_engine 每拍在
+ * 状态锁内调用 fn(&media) 并只采纳 sample_job；fn 必须整份写入、只做内存读、不阻塞
+ * （sample_job_status 的内部临界区）。fn == NULL 注销并立即清零投影。 */
+void state_set_media_provider(void (*fn)(app_media_t *out, void *arg), void *arg);
+
+/* LOCAL 采样导入执行端（main.c 注册 sample_job_import 的包装）：CMD_SAMPLE_IMPORT 通过
+ * 校验后，在状态锁内以**栈上拷贝**的路径同步调用它（文件解码 + 本地槽写；实现不得再取
+ * 状态锁）。fn == NULL ⇒ 命令回 ERROR（没有本地导入通道）。 */
+typedef bool (*state_sample_import_fn)(uint8_t slot, uint8_t kind, const char *path, void *user);
+void state_set_sample_import(state_sample_import_fn fn, void *user);
+
+/* 采样 job 投影的窄读（与 state_get_copy 的 sample_job 同源；out == NULL 无操作）。 */
+void state_read_sample_job(app_sample_job_t *out);
 
 #endif

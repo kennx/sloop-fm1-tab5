@@ -204,6 +204,7 @@
 #include "sloop_core.h"
 #include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_seq.h"
 #include "sloop_store.h"
@@ -5755,8 +5756,71 @@ static int smp_command(int argc, char **argv)
             return 1;
         }
     }
+    if (argc >= 2 && strcasecmp(argv[1], "IMPORT") == 0) {
+        uint32_t slot;
+        app_state_t st;
+        if (argc != 4 || !eng_uint(argv[2], SLOOP_STORE_SAMPLES - 1u, &slot)) {
+            printf("用法: SMP IMPORT <slot=0..%u> <path>\n",
+                   (unsigned)(SLOOP_STORE_SAMPLES - 1u));
+            return 1;
+        }
+        edit_cmd_t cmd = { .type = CMD_SAMPLE_IMPORT, .a = slot, .b = 0u,
+                           .p = argv[3], .n = (uint32_t)strlen(argv[3]) };
+        (void)state_apply(&cmd);
+        state_get_copy(&st);
+        switch (st.synth_status) {
+        case APP_SYNTH_STATUS_OK:
+            printf("SMP IMPORT slot=%u path=%s OK\n", (unsigned)slot, argv[3]);
+            return 0;
+        case APP_SYNTH_STATUS_BLOCKED:
+            printf("SMP ERR playing\n");
+            return 1;
+        case APP_SYNTH_STATUS_FROZEN:
+            printf("SMP ERR frozen\n");
+            return 1;
+        case APP_SYNTH_STATUS_INVALID:
+            printf("SMP ERR state\n");
+            return 1;
+        default:
+            printf("SMP ERR import\n");
+            return 1;
+        }
+    }
+    if (argc == 2 && strcasecmp(argv[1], "JOB") == 0) {
+        static const char *const names[] = {"idle", "build", "write", "upload", "ok", "err"};
+        sloop_sample_job_stat_t job;
+        sample_job_status(&job);
+        const char *name = job.state < sizeof names / sizeof names[0] ? names[job.state] : "?";
+        printf("SMP JOB state=%s slot=%u kind=%s pct=%u msg=\"%s\"\n", name,
+               (unsigned)job.slot, job.kind == 1u ? "chop" : "files", (unsigned)job.pct,
+               job.msg);
+        return 0;
+    }
+    if (argc >= 3 && strcasecmp(argv[1], "SRC") == 0) {
+        if (strcasecmp(argv[2], "LIST") == 0) {
+            size_t n = sample_src_count();
+            if (n == 0u) {
+                printf("SMP SRC EMPTY\n");
+                return 0;
+            }
+            for (size_t i = 0; i < n; i++) {
+                sample_src_info_t info;
+                if (!sample_src_info(i, &info)) continue;
+                printf("SMP SRC %u name=\"%s\" root=%u lo=%u hi=%u loop=%u frames=%u\n",
+                       (unsigned)i, info.name, (unsigned)info.root, (unsigned)info.lo,
+                       (unsigned)info.hi, (unsigned)info.loop, (unsigned)info.frames);
+            }
+            return 0;
+        }
+        if (strcasecmp(argv[2], "CLEAR") == 0) {
+            sample_src_clear();
+            printf("SMP SRC CLEAR OK\n");
+            return 0;
+        }
+    }
     printf("用法: SMP INFO | BEGIN <slot=0..%u> | DATA <slot> <off≥%u> <hex≤%u> | "
-           "HDR <hex≤%u> | END <slot> | ERASE <slot>\n",
+           "HDR <hex≤%u> | END <slot> | ERASE <slot> | IMPORT <slot> <path> | JOB | "
+           "SRC LIST | SRC CLEAR\n",
            (unsigned)(SLOOP_STORE_SAMPLES - 1u), (unsigned)SLOOP_STORE_SAMPLE_DATA,
            (unsigned)SMP_LINE_MAX, (unsigned)SMP_LINE_MAX);
     return 1;
@@ -6291,8 +6355,10 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t smp_cmd = {
         .command = "SMP",
         .help = "采样槽上传/诊断（USR1..USR4）：SMP INFO 槽状态；BEGIN/DATA/HDR/END 分块上传"
-                "（scripts/sample_upload.py 对端）；ERASE 走状态层 CMD_SAMPLE_ERASE",
-        .hint = "INFO|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>",
+                "（scripts/sample_upload.py 对端）；ERASE 走状态层 CMD_SAMPLE_ERASE；"
+                "IMPORT <slot> <path> 异步导入（SMP JOB 轮询）、SRC LIST/CLEAR 源列表",
+        .hint = "INFO|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>|"
+                "IMPORT <slot> <path>|JOB|SRC LIST|SRC CLEAR",
         .func = &smp_command,
     };
     ret = esp_console_cmd_register(&smp_cmd);

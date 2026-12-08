@@ -356,6 +356,20 @@ class Session:
             raise InjectError(f"批量命令 {lines!r} 无响应：{e}") from None
         return (time.monotonic() - t0) * 1000.0
 
+    def put_file(self, vol: str, path: str, data: bytes, chunk: int = 120) -> None:
+        """FS PUT 上传一个文件（FS PUT BEGIN → FS DATA ≤240 hex/行 → FS END）。
+
+        5E-2 Task 8 起用于把 gen_media_fixtures.py 的 WAV 送进 /storage/in/；
+        console 的 USJ RX 环只有 256B，行内 hex 按调用方的 chunk 切（默认 120B =
+        240 hex，与 `FS DATA <hex≤240>` 的上限一致）。任一步非 0 回显由调用方断言。
+        """
+        if not path.startswith("/"):
+            path = "/" + path
+        self.cmd(f"FS PUT {vol} {path} BEGIN {len(data)}")
+        for off in range(0, len(data), chunk):
+            self.cmd(f"FS DATA {data[off:off + chunk].hex().upper()}")
+        self.cmd("FS END")
+
     def page_fast(self) -> int:
         """UI 无参 → 当前页 id（快速路径）。"""
         self.cmd_fast("UI")
