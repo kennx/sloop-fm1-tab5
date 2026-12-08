@@ -679,6 +679,73 @@ static void test_bk(void)
     CHECK(fm1_session_bk_put_end(1, true, &rc, T) == ESP_ERR_TIMEOUT && untouched(&rc, sizeof rc));
 }
 
+static void test_smp(void)
+{ /* 11..15：BEGIN/ERASE = slot→slot,rc；WRITE = slot,off 3×7,pack7→slot,off,rc；END = slot,pack7(480)→slot,rc；INFO */
+    uint8_t rc, data[256], hdr[EDP_SMP_HDR_LEN], back[EDP_SMP_HDR_LEN];
+    edp_smp_info_t info;
+
+    for (size_t i = 0; i < sizeof data; i++) data[i] = (uint8_t)(i * 3 + 0x80);
+    for (size_t i = 0; i < sizeof hdr; i++) hdr[i] = (uint8_t)(i * 5 + 0x81);
+
+    poison(&rc, sizeof rc);
+    REPLY(11, 2, 0);
+    CHECK(fm1_session_smp_begin(2, &rc, T) == ESP_OK && rc == 0);
+    TX_IS(11, 2);
+    poison(&rc, sizeof rc);
+    REPLY(11, 3, 1);                                          /* 槽号回显不符 */
+    CHECK(fm1_session_smp_begin(2, &rc, T) == ESP_ERR_INVALID_RESPONSE && untouched(&rc, sizeof rc));
+    CHECK(fm1_session_smp_begin(4, &rc, T) == ESP_ERR_INVALID_ARG);
+    CHECK(fm1_session_smp_begin(2, NULL, T) == ESP_ERR_INVALID_ARG);
+
+    poison(&rc, sizeof rc);
+    REPLY(12, 2, 0, 4, 0, 3);                                 /* off 512、rc 3 = write */
+    CHECK(fm1_session_smp_write(2, 512, data, sizeof data, &rc, T) == ESP_OK && rc == 3);
+    CHECK(g_tx.cmd == 12 && g_tx.argc == 297 && g_tx.args[0] == 2 && g_tx.args[1] == 0 && g_tx.args[2] == 4 &&
+          g_tx.args[3] == 0);
+    CHECK(edp_pack7_unpack(g_tx.args + 4, 293, back, sizeof back) == sizeof data && memcmp(back, data, sizeof data) == 0);
+    poison(&rc, sizeof rc);
+    REPLY(12, 2, 0, 5, 0, 0);                                 /* 偏移回显不符（640） */
+    CHECK(fm1_session_smp_write(2, 512, data, sizeof data, &rc, T) == ESP_ERR_INVALID_RESPONSE && untouched(&rc, sizeof rc));
+    REPLY(12, 3, 0, 4, 0, 0);                                 /* 槽号回显不符 */
+    CHECK(fm1_session_smp_write(2, 512, data, sizeof data, &rc, T) == ESP_ERR_INVALID_RESPONSE);
+    CHECK(fm1_session_smp_write(4, 512, data, 1, &rc, T) == ESP_ERR_INVALID_ARG);
+    CHECK(fm1_session_smp_write(2, 513, data, 1, &rc, T) == ESP_ERR_INVALID_ARG);
+    CHECK(fm1_session_smp_write(2, 512, data, 257, &rc, T) == ESP_ERR_INVALID_ARG);
+
+    poison(&rc, sizeof rc);
+    REPLY(13, 1, 5);
+    CHECK(fm1_session_smp_end(1, hdr, &rc, T) == ESP_OK && rc == 5);
+    CHECK(g_tx.cmd == 13 && g_tx.argc == 550 && g_tx.args[0] == 1);
+    CHECK(edp_pack7_unpack(g_tx.args + 1, 549, back, sizeof back) == EDP_SMP_HDR_LEN &&
+          memcmp(back, hdr, EDP_SMP_HDR_LEN) == 0);
+    poison(&rc, sizeof rc);
+    REPLY(13, 2, 0);                                          /* 槽号回显不符 */
+    CHECK(fm1_session_smp_end(1, hdr, &rc, T) == ESP_ERR_INVALID_RESPONSE && untouched(&rc, sizeof rc));
+
+    REPLY(14, 0, 1);
+    CHECK(fm1_session_smp_erase(0, &rc, T) == ESP_OK && rc == 1);
+    TX_IS(14, 0);
+
+    /* INFO：4 槽，slot 0 = 3 zones "KICK" 12 KiB，其余空 */
+    {
+        uint8_t a[32];
+        size_t n = 0;
+        a[n++] = 4; a[n++] = 80;
+        a[n++] = 3; memcpy(a + n, "KICK", 4); n += 4; a[n++] = 0; a[n++] = 12;
+        for (int k = 1; k < 4; k++) { a[n++] = 0; a[n++] = 0; a[n++] = 0; }
+        reply_n(15, a, n);
+    }
+    poison(&info, sizeof info);
+    CHECK(fm1_session_smp_info(&info, T) == ESP_OK && info.slots == 4 && info.slot_kib == 80);
+    CHECK(info.slot[0].zones == 3 && strcmp(info.slot[0].name, "KICK") == 0 && info.slot[0].data_kib == 12);
+    CHECK(info.slot[1].zones == 0 && info.slot[1].name[0] == 0);
+    TX_ARGC(15, 0);
+    poison(&info, sizeof info);
+    REPLY(15, 4, 80, 3);                                      /* 截断：slot 0 少了名字与 data KiB */
+    CHECK(fm1_session_smp_info(&info, T) == ESP_ERR_INVALID_RESPONSE && untouched(&info, sizeof info));
+    CHECK(fm1_session_smp_info(NULL, T) == ESP_ERR_INVALID_ARG);
+}
+
 static void test_legacy_frames(void)
 {
     int16_t v;
@@ -749,6 +816,7 @@ int main(void)
     run("fill", test_fill);
     run("live", test_live);
     run("bk", test_bk);
+    run("smp", test_smp);
     run("legacy_frames", test_legacy_frames);
     run("stats", test_stats);
     printf("%s: %d passed, %d failed\n", g_failures ? "FM1 SESSION TEST FAILED" : "fm1_session test", g_passed, g_failures);

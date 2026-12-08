@@ -668,6 +668,87 @@ esp_err_t fm1_session_bk_put_end(uint8_t obj, bool commit, uint8_t *rc, TickType
     return bk_put(args, sizeof args, rc, timeout);
 }
 
+/* SMP_BEGIN / SMP_ERASE：slot -> slot, rc。回显的槽号不符即视为回复内容不符。 */
+static esp_err_t smp_slot_op(uint8_t cmd, uint8_t slot, uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_reply_t parsed;
+    uint8_t args[1];
+    esp_err_t ret;
+
+    if (rc == NULL || slot >= EDP_SMP_SLOTS) return ESP_ERR_INVALID_ARG;
+    edp_smp_slot_args(slot, args);
+    ret = request(cmd, args, sizeof args, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_reply_parse(&reply, &parsed) || parsed.slot != slot) return ESP_ERR_INVALID_RESPONSE;
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_smp_begin(uint8_t slot, uint8_t *rc, TickType_t timeout)
+{
+    return smp_slot_op(EDP_CMD_SMP_BEGIN, slot, rc, timeout);
+}
+
+esp_err_t fm1_session_smp_erase(uint8_t slot, uint8_t *rc, TickType_t timeout)
+{
+    return smp_slot_op(EDP_CMD_SMP_ERASE, slot, rc, timeout);
+}
+
+esp_err_t fm1_session_smp_write(uint8_t slot, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
+                                TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_reply_t parsed;
+    uint8_t args[4u + EDP_SMP_CHUNK_MAX + (EDP_SMP_CHUNK_MAX + 6u) / 7u];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_smp_write_args(slot, off, data, n, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_SMP_WRITE, args, wire, 5u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_reply_parse(&reply, &parsed) || parsed.slot != slot || !parsed.has_offset ||
+        parsed.off != off) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_smp_end(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_reply_t parsed;
+    uint8_t args[1u + EDP_SMP_HDR_LEN + (EDP_SMP_HDR_LEN + 6u) / 7u];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_smp_end_args(slot, hdr, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_SMP_END, args, wire, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_reply_parse(&reply, &parsed) || parsed.slot != slot) return ESP_ERR_INVALID_RESPONSE;
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_smp_info(edp_smp_info_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_info_t info;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_SMP_INFO, NULL, 0, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_info_parse(&reply, &info)) return ESP_ERR_INVALID_RESPONSE;
+    *out = info;
+    return ESP_OK;
+}
+
 void fm1_session_set_push_cb(fm1_session_push_cb_t cb, void *user)
 {
     portENTER_CRITICAL(&s_mux);

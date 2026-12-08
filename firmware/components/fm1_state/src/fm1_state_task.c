@@ -62,6 +62,7 @@
 #include "fm1_draft.h"
 #include "fm1_ctrl_task.h"
 #include "fm1_session.h"
+#include "fm1_smp.h"
 #include "fm1_song.h"
 #include "usb_fm1.h"
 
@@ -73,6 +74,7 @@ static const char *TAG = "fm1_state";
 #define LIVE_PERIOD_IDLE_MS 1000   /* 1 Hz */
 #define LOAD_RETRY_MS 1000         /* 初载失败后到下一次尝试的最短间隔 */
 #define REQUEST_TIMEOUT pdMS_TO_TICKS(400)
+#define SMP_TIMEOUT pdMS_TO_TICKS(1500) /* SMP 每请求预算（写 flash / END 校验比普通请求慢） */
 #define BIT_WAKE (1u << 0)
 #define SEL_UNKNOWN 0xFF
 
@@ -82,6 +84,7 @@ static EXT_RAM_BSS_ATTR fm1_state_steps_data_t s_steps_stage; /* 整轨装载暂
 static EXT_RAM_BSS_ATTR fm1_draft_t s_draft;                   /* Late 草稿仓（s_mux 内）*/
 static EXT_RAM_BSS_ATTR fm1_song_t s_song;                     /* 编排 BK 会话与生效副本（s_mux 内）*/
 static EXT_RAM_BSS_ATTR sync_req_t s_song_req;                 /* 入队期间的请求副本（仅工作壳）*/
+static EXT_RAM_BSS_ATTR fm1_smp_t s_smp;                       /* COMPANION 采样上传会话（s_mux 内）*/
 static bool s_song_refresh;                                    /* 待编排刷新（s_mux 内）*/
 static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
@@ -446,6 +449,45 @@ static void song_service(bool link)
     }
 }
 
+/* SMP 采样上传：每轮推进一条请求（BEGIN → 256B WRITE … → END），发请求期间不持 s_mux。
+ * 失败（协议层 rc ≠ 0 / 超时 / 链路错误）由 fm1_smp_result / request_failed 结束会话并保留 rc，
+ * 不重发任何写。链路事件里的 fm1_smp_link_down 也会结束会话（在飞的回复随后不被认领）。 */
+static void smp_service(bool link)
+{
+    fm1_smp_req_t req;
+    TaskHandle_t task;
+    uint8_t rc = 0;
+    esp_err_t ret;
+    bool have, more;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    if (!link) fm1_smp_link_down(&s_smp);
+    have = link && fm1_smp_request(&s_smp, &req);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (!have) return;
+
+    switch (req.kind) {
+    case FM1_SMP_REQ_BEGIN:
+        ret = fm1_session_smp_begin(req.slot, &rc, SMP_TIMEOUT);
+        break;
+    case FM1_SMP_REQ_WRITE:
+        ret = fm1_session_smp_write(req.slot, req.off, req.data, req.len, &rc, SMP_TIMEOUT);
+        break;
+    default: /* FM1_SMP_REQ_END */
+        ret = fm1_session_smp_end(req.slot, req.data, &rc, SMP_TIMEOUT);
+        break;
+    }
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    (void)fm1_smp_result(&s_smp, &req, ret == ESP_OK, rc);
+    more = fm1_smp_busy(&s_smp);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    /* 下一步（多半是下一块）不占额外的等待周期；LIVE / 步轮询照常在各轮之间进行 */
+    if (more && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
 static void worker_task(void *arg)
 {
     TickType_t last_live = 0; /* 上一次 LIVE（含初载末尾那次）的时刻 */
@@ -512,6 +554,10 @@ static void worker_task(void *arg)
 
         /* 编排 BK 会话一次只推进一步；回执只唤醒，下一条请求由这里在不持 s_mux 时入队。 */
         song_service(link && info_ok && !upgrade);
+
+        /* COMPANION 采样上传（5E-2 Task 9a）：一次一块；失败即停（不重试 flash 写）。不看 INFO 维数
+         * （SMP 自 v1 起就有），只看链路；链路事件另会清会话。 */
+        smp_service(link);
 
         /* 步数据维护（5D-0）：整轨 / 单步 / extras，到点才发请求；在 LIVE 轮询之前 */
         if (link && info_ok && valid && !upgrade) steps_service();
@@ -617,6 +663,7 @@ void fm1_state_task_on_link(bool present)
         s_song.valid = false;
         s_song_refresh = false;
         fm1_song_link_down(&s_song); /* 上一次会话的 rc 不跨链路；未提交的写丢弃 */
+        fm1_smp_link_down(&s_smp);   /* 上传会话结束并置 rc = 0xFF；空闲时保留上一次结果 */
     } else {
         s_fail_warned = false;
         s_retry_pending = false;
@@ -641,6 +688,7 @@ esp_err_t fm1_state_task_start(void)
     s_dev_sel = SEL_UNKNOWN;
     fm1_draft_init(&s_draft);
     fm1_song_init(&s_song);
+    fm1_smp_init(&s_smp);
     s_song_refresh = true;
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
@@ -802,6 +850,55 @@ void fm1_state_task_song_result(const sync_req_t *req, const fm1_result_t *res)
     task = s_task;
     xSemaphoreGive(s_mux);
     if (consumed && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+/* ---- COMPANION 采样上传（5E-2 Task 9a；接口见 fm1_state_task.h） ------------------------------------------------ */
+
+bool fm1_state_task_smp_upload(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], const uint8_t *data, size_t len)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_smp_start_upload(&s_smp, slot, hdr, data, len);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_smp_busy(void)
+{
+    bool busy;
+
+    if (!lock_started()) return false;
+    busy = fm1_smp_busy(&s_smp);
+    xSemaphoreGive(s_mux);
+    return busy;
+}
+
+uint8_t fm1_state_task_smp_rc(void)
+{
+    uint8_t rc;
+
+    if (!lock_started()) return 0;
+    rc = fm1_smp_rc(&s_smp);
+    xSemaphoreGive(s_mux);
+    return rc;
+}
+
+/* 只读的 SMP_INFO：不占上传会话、不写 FM-1。链路不在 / 请求失败 / 槽号越界 ⇒ false。 */
+bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t *out)
+{
+    edp_smp_info_t info;
+
+    if (out == NULL || slot >= FM1_SMP_SLOTS || !link_up()) return false;
+    if (fm1_session_smp_info(&info, SMP_TIMEOUT) != ESP_OK) return false;
+    return fm1_smp_info_fill(&info, slot, out);
 }
 
 /* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */

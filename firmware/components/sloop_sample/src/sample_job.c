@@ -7,6 +7,10 @@
  *     解码 + `media_slot_build`（hdr/data 在 PSRAM），随后同一拍做 WRITE 段
  *     begin → hdr_append → write(256B 块) → end（提交点）。console 在
  *     `SMP IMPORT` 返回后循环 pump；UI 在 LVGL 30ms tick 调同一函数。
+ *   - COMPANION（5E-2 Task 9a）：BUILD 段相同，WRITE 段改为把 hdr/data 交给
+ *     `fm1_state_task_smp_upload`（SMP_BEGIN → 256B WRITE … → SMP_END 由 fm1_state
+ *     工作壳推进），job 停在 UPLOAD 直到会话落下；**绝不调用 sloop_store_sample_***
+ *     （spec §3.3 / §8 第 5 行）。数据在 s_upload 期间由本 job 持有。
  *
  * **必须从内部 RAM 栈的任务调用 pump**：FATFS 读（esp_flash_read）与
  * sloop_store_sample_* 的擦写都会关 cache，IDF 断言当前 SP 在 DRAM
@@ -29,9 +33,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
+#include "fm1_state_task.h"
 #include "sloop_core.h"
 #include "sloop_media.h"
 #include "sloop_seq.h"
+#include "sloop_state.h"
 #include "sloop_store.h"
 
 #define JOB_PATH_MAX 96u
@@ -53,6 +59,7 @@ static uint8_t s_slot;
 static uint8_t s_kind;
 static bool s_have_path;
 static bool s_pending_write;
+static bool s_upload; /* COMPANION：数据归 fm1_state 的 SMP 会话借用，直到 busy 落下 */
 
 static SemaphoreHandle_t job_mux(void)
 {
@@ -155,7 +162,27 @@ static bool job_build_locked(void)
     return true;
 }
 
-/* WRITE 段（调用方持 job 互斥量）：begin → hdr → 256B 块 → end。 */
+/* UPLOAD 段收尾（调用方持 job 互斥量）：会话落下后取 rc，释放数据。rc 0 = OK，否则 ERR
+ * （0xFF = 链路/超时；其它 = 设备 SMP_* 的协议层 rc）。 */
+static void job_upload_locked(void)
+{
+    if (!s_upload) return;
+    if (fm1_state_task_smp_busy()) return;
+    const uint8_t rc = fm1_state_task_smp_rc();
+    free(s_data);
+    s_data = NULL;
+    s_upload = false;
+    if (rc == 0u) {
+        job_stat(SLOOP_SAMPLE_JOB_OK, 100, "ok");
+    } else {
+        char msg[sizeof s_stat.msg];
+        snprintf(msg, sizeof msg, "fm1_rc=%u", (unsigned)rc);
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, msg);
+    }
+}
+
+/* WRITE 段（调用方持 job 互斥量）：LOCAL = begin → hdr → 256B 块 → end；COMPANION = 交给
+ * fm1_state 的 SMP 上传会话（**绝不**调 sloop_store_sample_*，spec §3.3 / §8 第 5 行）。 */
 static bool job_write_locked(void)
 {
     uint8_t *data = s_data;
@@ -176,6 +203,18 @@ static bool job_write_locked(void)
         free(data);
         job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "frozen");
         return false;
+    }
+
+    if (state_mode() == APP_MODE_COMPANION) {
+        if (!fm1_state_task_smp_upload(s_slot, s_hdr, data, len)) {
+            free(data);
+            job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "link");
+            return false;
+        }
+        s_data = data;
+        s_upload = true;
+        job_stat(SLOOP_SAMPLE_JOB_UPLOAD, 40, "upload");
+        return true;
     }
 
     job_stat(SLOOP_SAMPLE_JOB_WRITE, 35, "begin");
@@ -214,6 +253,7 @@ void sample_job_pump(void)
 
     if (job_state() == SLOOP_SAMPLE_JOB_BUILD) (void)job_build_locked();
     if (s_pending_write) (void)job_write_locked();
+    job_upload_locked();
 
     xSemaphoreGive(m);
 }
@@ -223,6 +263,7 @@ void sample_job_service_write(void)
     SemaphoreHandle_t m = job_mux();
     if (m == NULL || xSemaphoreTake(m, 0) != pdTRUE) return;
     if (s_pending_write) (void)job_write_locked();
+    job_upload_locked();
     xSemaphoreGive(m);
 }
 
@@ -268,6 +309,7 @@ static bool job_enqueue(uint8_t slot, uint8_t kind, bool has_path, const char *p
         s_have_path = has_path;
         s_len = 0;
         s_pending_write = false;
+        s_upload = false;
         s_data = NULL;
         if (has_path) {
             size_t n = strlen(path);

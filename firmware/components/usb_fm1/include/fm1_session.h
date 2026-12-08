@@ -101,6 +101,17 @@ esp_err_t fm1_session_bk_put_begin(uint8_t obj, uint32_t len, uint32_t crc, uint
 esp_err_t fm1_session_bk_put_data(uint8_t obj, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
                                   TickType_t timeout);
 esp_err_t fm1_session_bk_put_end(uint8_t obj, bool commit, uint8_t *rc, TickType_t timeout);
+/* SMP 采样槽（5E-2 Task 9，协议 11..15）：与上面的请求共用同一把请求互斥与超时，回复的 slot / offset
+ * 回显逐项核对，不符 ESP_ERR_INVALID_RESPONSE；slot ≥ 4、空 rc / 出参、非法 offset / 长度
+ * ESP_ERR_INVALID_ARG。rc 是设备协议层结果（BEGIN/ERASE：0 ok / 1 flash；WRITE：0 ok / 1 参数 /
+ * 2 erase / 3 write / 4 slot in use；END：0 ok / 1 size / 2 header / 3 CRC / 4 flash / 5 zones）。
+ * 写请求不重试由调用方负责（工作壳的会话一次一块、失败即停）。此时刻只有 SMP_INFO 在设备侧是只读的。 */
+esp_err_t fm1_session_smp_begin(uint8_t slot, uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_smp_write(uint8_t slot, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
+                                TickType_t timeout);
+esp_err_t fm1_session_smp_end(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_smp_erase(uint8_t slot, uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_smp_info(edp_smp_info_t *out, TickType_t timeout);
 /* push 订阅者：每条解析成功的 push（计入 s_stats 的那些）在 fm1_cli 任务上下文回调一次，带解码后的
  * 参数；回调里不得阻塞、不得发请求。NULL 取消。 */
 typedef void (*fm1_session_push_cb_t)(const edp_push_t *push, void *user);

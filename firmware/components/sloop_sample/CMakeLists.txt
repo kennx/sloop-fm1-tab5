@@ -3,6 +3,6 @@
 idf_component_register(
     SRCS "src/sample_source.c" "src/sample_job.c"
     INCLUDE_DIRS "include"
-    REQUIRES sloop_media sloop_fs sloop_core
+    REQUIRES sloop_media sloop_fs sloop_core sloop_state fm1_state
     PRIV_REQUIRES freertos heap log
 )

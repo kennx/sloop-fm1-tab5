@@ -276,7 +276,9 @@ typedef enum {
  *                    槽号/kind 越界或路径空/过长 → INVALID、走带中 → BLOCKED、冻结 → FROZEN、
  *                    存储未就绪/未注册执行端/执行端拒绝 → ERROR；成功入队写 synth_status=OK 并
  *                    立即把 app_state_t.sample_job 置 build（job 的后续状态由 provider 每拍刷新；
- *                    解码/写槽由调用方在 state_apply 返回后 pump）。
+ *                    解码/写槽由调用方在 state_apply 返回后 pump）。COMPANION 下同一 job 的写段改走
+ *                    fm1_state 的 SMP 上传会话、**不写本地 USR 槽**（5E-2 Task 9a；job 状态经
+ *                    upload 前进到 ok/err）。
  *  上述命令的返回码写 synth_status（app_synth_status_t）：越界/INVALID_ARG → INVALID、
  *  NOT_ALLOWED → BLOCKED、INVALID_STATE 按 seq_frozen/存储就绪分成 FROZEN/BLOCKED/ERROR、
  *  其它 → ERROR。存储 API 用 INVALID_STATE 同时表示走带/冻结/未就绪，故必须借

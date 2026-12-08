@@ -61,7 +61,7 @@ typedef enum {
     SLOOP_SAMPLE_JOB_IDLE = 0,
     SLOOP_SAMPLE_JOB_BUILD = 1,
     SLOOP_SAMPLE_JOB_WRITE = 2,
-    SLOOP_SAMPLE_JOB_UPLOAD = 3, /* 预留：COMPANION 上传（Task 9） */
+    SLOOP_SAMPLE_JOB_UPLOAD = 3, /* COMPANION：交 fm1_state 的 SMP 上传会话（5E-2 Task 9a） */
     SLOOP_SAMPLE_JOB_OK = 4,
     SLOOP_SAMPLE_JOB_ERR = 5,
 } sloop_sample_job_state_t;

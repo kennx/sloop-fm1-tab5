@@ -68,6 +68,16 @@ void fm1_state_task_song_cancel(void);
 /* fm1_ctrl 回执入口（main.c 调用）：只让纯状态机前进一步并唤醒工作壳，不在回调里入队。 */
 void fm1_state_task_song_result(const sync_req_t *req, const fm1_result_t *res);
 
+/* ---- COMPANION 采样上传（5E-2 Task 9a；纯状态机 fm1_smp.h）----
+ * 工作壳按 SMP_BEGIN → 256B WRITE … → SMP_END 一次一块推进；同一时刻一个会话与一个 outstanding。
+ * 每请求预算 1.5s；协议层 rc ≠ 0 或传输失败即停止并保留 rc（0xFF = 传输/超时），**绝不重试 flash 写**。
+ * 不写本地 USR 槽、不碰 sloop_store_sample_*：data 由调用方持有到 busy 落下为止（会话只读）。
+ * upload 未启动 / 链路不在 / 会话忙 / 参数非法 ⇒ false；info 是同步只读请求（SMP_INFO），不占会话。 */
+bool fm1_state_task_smp_upload(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], const uint8_t *data, size_t len);
+bool fm1_state_task_smp_busy(void);
+uint8_t fm1_state_task_smp_rc(void);
+bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t *out);
+
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */
 void fm1_state_task_sel_echo(uint8_t track);

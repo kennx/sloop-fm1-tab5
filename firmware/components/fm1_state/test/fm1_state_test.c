@@ -18,6 +18,7 @@
 #pragma GCC diagnostic pop
 #include "editor_proto.h"
 #include "fm1_draft.h"
+#include "fm1_smp.h"
 #include "fm1_song.h"
 #include "fm1_state.h"
 
@@ -1520,6 +1521,166 @@ static void test_song_cancel_and_link_down(void)
     ASSERT(song.rc == 0);
 }
 
+/* ---- 5E-2 Task 9：SMP 上传会话（纯状态机；工作壳的传输不在 host 单测里）------------------------------------------- */
+
+static uint8_t s_smp_hdr[EDP_SMP_HDR_LEN];
+static uint8_t s_smp_data[EDP_SMP_DATA_MAX];
+
+static void smp_fixture(void)
+{
+    for (size_t i = 0; i < sizeof s_smp_hdr; i++) s_smp_hdr[i] = (uint8_t)(i * 7u + 0x80u);
+    for (size_t i = 0; i < 600u; i++) s_smp_data[i] = (uint8_t)(i * 3u + 0x81u);
+}
+
+static void test_smp_upload_sequence(void)
+{
+    fm1_smp_t s;
+    fm1_smp_req_t req, wrong;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 0);
+    ASSERT(!fm1_smp_request(&s, &req));
+    ASSERT(fm1_smp_start_upload(&s, 1, s_smp_hdr, s_smp_data, 600));
+    ASSERT(fm1_smp_busy(&s) && fm1_smp_rc(&s) == 0);
+    ASSERT(!fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 1)); /* 一次一个会话 */
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN && req.slot == 1 && req.len == 0);
+    ASSERT(!fm1_smp_request(&s, &req)); /* 一次一个 outstanding */
+    wrong = req;
+    wrong.kind = FM1_SMP_REQ_WRITE;
+    ASSERT(!fm1_smp_result(&s, &wrong, true, 0)); /* 阶段不符的回复不认领 */
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_WRITE && req.slot == 1);
+    ASSERT(req.off == EDP_SMP_DATA_OFF && req.len == 256);
+    ASSERT(memcmp(req.data, s_smp_data, 256) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.off == EDP_SMP_DATA_OFF + 256 && req.len == 256);
+    ASSERT(memcmp(req.data, s_smp_data + 256, 256) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.off == EDP_SMP_DATA_OFF + 512 && req.len == 88);
+    ASSERT(memcmp(req.data, s_smp_data + 512, 88) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_END && req.slot == 1 && req.len == EDP_SMP_HDR_LEN);
+    ASSERT(memcmp(req.data, s_smp_hdr, EDP_SMP_HDR_LEN) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 0 && !fm1_smp_request(&s, &req));
+
+    /* 正好 512 字节 = 两个 256B 块，没有余块 */
+    ASSERT(fm1_smp_start_upload(&s, 3, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    for (uint32_t k = 0; k < 2u; k++) {
+        ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_WRITE && req.off == EDP_SMP_DATA_OFF + 256u * k &&
+               req.len == 256);
+        ASSERT(fm1_smp_result(&s, &req, true, 0));
+    }
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_END);
+    ASSERT(fm1_smp_result(&s, &req, true, 0) && !fm1_smp_busy(&s));
+}
+
+static void test_smp_rejects(void)
+{
+    fm1_smp_t s;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    ASSERT(!fm1_smp_start_upload(&s, FM1_SMP_SLOTS, s_smp_hdr, s_smp_data, 1));
+    ASSERT(!fm1_smp_start_upload(&s, 0, NULL, s_smp_data, 1));
+    ASSERT(!fm1_smp_start_upload(&s, 0, s_smp_hdr, NULL, 1));
+    ASSERT(!fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, 0));
+    ASSERT(!fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, EDP_SMP_DATA_MAX + 1u));
+    ASSERT(fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, EDP_SMP_DATA_MAX));
+    ASSERT(fm1_smp_busy(&s));
+    fm1_smp_link_down(&s);
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == FM1_SMP_RC_TRANSPORT);
+    ASSERT(!fm1_smp_request(&s, &(fm1_smp_req_t){0}));
+}
+
+static void test_smp_failure_stops(void)
+{
+    fm1_smp_t s;
+    fm1_smp_req_t req;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    /* BEGIN 协议层 rc 1：立即停止，不发 WRITE */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN);
+    ASSERT(fm1_smp_result(&s, &req, true, 1));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 1 && !fm1_smp_request(&s, &req));
+    /* 第二个块 rc 3：停下来，不写 END */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 600));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_WRITE);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.off == EDP_SMP_DATA_OFF + 256);
+    ASSERT(fm1_smp_result(&s, &req, true, 3));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 3 && !fm1_smp_request(&s, &req));
+    /* 传输失败（超时 / 链路错误）⇒ 0xFF，不重试 */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, false, 0));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == FM1_SMP_RC_TRANSPORT);
+    /* END 失败保存 rc；下一次开始清零 */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_END);
+    ASSERT(fm1_smp_result(&s, &req, true, 5));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 5);
+    ASSERT(fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, 1) && fm1_smp_rc(&s) == 0);
+}
+
+static void test_smp_link_down(void)
+{
+    fm1_smp_t s;
+    fm1_smp_req_t req;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    ASSERT(fm1_smp_start_upload(&s, 1, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN);
+    fm1_smp_link_down(&s);
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == FM1_SMP_RC_TRANSPORT);
+    ASSERT(!fm1_smp_result(&s, &req, true, 0)); /* 断链后在飞的回复不再被认领 */
+    /* 空闲时断链保留上一次会话的 rc（sample_job 轮询要在 busy 落下的同一拍读到它） */
+    s.rc = 4;
+    fm1_smp_link_down(&s);
+    ASSERT(s.rc == 4);
+    /* 未开始就断链：rc 仍为 0 */
+    fm1_smp_init(&s);
+    fm1_smp_link_down(&s);
+    ASSERT(s.rc == 0 && !fm1_smp_busy(&s));
+}
+
+static void test_smp_info_fill(void)
+{
+    edp_smp_info_t info;
+    sloop_store_sample_info_t out;
+
+    memset(&info, 0, sizeof info);
+    info.slots = 4;
+    info.slot_kib = 80;
+    info.slot[0].zones = 3;
+    memcpy(info.slot[0].name, "KICK", 4);
+    info.slot[0].data_kib = 12;
+    info.slot[2].zones = 16;
+    memcpy(info.slot[2].name, "ABCDEFGH", 8);
+    info.slot[2].data_kib = 79;
+    memset(&out, 0xAA, sizeof out);
+    ASSERT(fm1_smp_info_fill(&info, 0, &out));
+    ASSERT(out.used == 1 && out.zones == 3 && strcmp(out.name, "KICK") == 0 && out.data_kb == 12);
+    ASSERT(fm1_smp_info_fill(&info, 1, &out));
+    ASSERT(out.used == 0 && out.zones == 0 && out.name[0] == '\0' && out.data_kb == 0);
+    ASSERT(fm1_smp_info_fill(&info, 2, &out));
+    ASSERT(out.used == 1 && out.zones == 16 && strcmp(out.name, "ABCDEFGH") == 0 && out.data_kb == 79);
+    ASSERT(!fm1_smp_info_fill(&info, 4, &out));
+    ASSERT(!fm1_smp_info_fill(&info, 0, NULL) && !fm1_smp_info_fill(NULL, 0, &out));
+    info.slots = 1;
+    ASSERT(!fm1_smp_info_fill(&info, 1, &out));
+}
+
 int main(void)
 {
     run("song_crc32", test_song_crc32);
@@ -1556,6 +1717,11 @@ int main(void)
     run("draft_store_late_seed_clear_drop", test_draft_store);
     run("draft_clear_empty_leaves_no_phantom", test_draft_clear_empty_no_phantom);
     run("draft_base_changed_set_on_foreign_reload_and_cleared", test_draft_base_changed);
+    run("smp_upload_sequence", test_smp_upload_sequence);
+    run("smp_rejects", test_smp_rejects);
+    run("smp_failure_stops", test_smp_failure_stops);
+    run("smp_link_down", test_smp_link_down);
+    run("smp_info_fill", test_smp_info_fill);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

@@ -5657,6 +5657,22 @@ static bool smp_job_run(uint32_t timeout_ms)
 
 static int smp_command(int argc, char **argv)
 {
+    /* 5E-2 Task 9a：只读 FM-1 的四槽（SMP_INFO）。不 BEGIN/WRITE/END，不碰本地 USR 槽。 */
+    if (argc == 3 && strcasecmp(argv[1], "INFO") == 0 && strcasecmp(argv[2], "FM1") == 0) {
+        for (uint32_t k = 0; k < (uint32_t)EDP_SMP_SLOTS; k++) {
+            sloop_store_sample_info_t info;
+            if (!fm1_state_task_smp_info((uint8_t)k, &info)) {
+                printf("SMP INFO FM1 ERR link\n");
+                return 1;
+            }
+            if (!info.used)
+                printf("SMP FM1 %u EMPTY\n", (unsigned)k);
+            else
+                printf("SMP FM1 %u USED name=%s zones=%u kb=%u\n", (unsigned)k, info.name,
+                       (unsigned)info.zones, (unsigned)info.data_kb);
+        }
+        return 0;
+    }
     if (argc >= 2 && strcasecmp(argv[1], "INFO") == 0 && argc == 2) {
         if (!sloop_store_ready()) return smp_err(ESP_ERR_INVALID_STATE, false);
         return smp_info_print();
@@ -5848,7 +5864,7 @@ static int smp_command(int argc, char **argv)
             return 0;
         }
     }
-    printf("用法: SMP INFO | BEGIN <slot=0..%u> | DATA <slot> <off≥%u> <hex≤%u> | "
+    printf("用法: SMP INFO [FM1] | BEGIN <slot=0..%u> | DATA <slot> <off≥%u> <hex≤%u> | "
            "HDR <hex≤%u> | END <slot> | ERASE <slot> | IMPORT <slot> <path> | JOB | "
            "SRC LIST | SRC CLEAR\n",
            (unsigned)(SLOOP_STORE_SAMPLES - 1u), (unsigned)SLOOP_STORE_SAMPLE_DATA,
@@ -6390,7 +6406,7 @@ esp_err_t app_console_init(void)
         .help = "采样槽上传/诊断（USR1..USR4）：SMP INFO 槽状态；BEGIN/DATA/HDR/END 分块上传"
                 "（scripts/sample_upload.py 对端）；ERASE 走状态层 CMD_SAMPLE_ERASE；"
                 "IMPORT <slot> <path> 异步导入（SMP JOB 轮询）、SRC LIST/CLEAR 源列表",
-        .hint = "INFO|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>|"
+        .hint = "INFO [FM1]|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>|"
                 "IMPORT <slot> <path>|JOB|SRC LIST|SRC CLEAR",
         .func = &smp_command,
     };
