@@ -1,0 +1,55 @@
+
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  I (4283) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4283) sloop_tab5: keyboard: OK (0x6D)
+W (4283) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+W (4293) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4303) I2S_IF: Paired data: 0x4ff9ff84, current mode: playback, paired in_enable: 0, paired out_enable: 0
+I (4303) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4303) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4313) ES8388: Start on mode:2
+I (4313) Adev_Codec: Open codec device OK
+I (4313) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4333) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x40210000 handle=1341782308 base=0x97000 span=0x68000
+I (4363) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4363) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4363) sloop_store: SYN kit: settings 88..1551（settings len=1592）
+I (4373) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=7 rec=0/0/0 theme=P4E7
+I (4373) sloop_store: ready: slots=0x483a2768(15264B) stage=0x483a636c v3=0x483a1d24(2584B) auto=0x483a8374(3816B) base=0x97000 span=0x68000
+I (4373) sloop_store: autosave 恢复：hash=EF339BB4 sel=0 bpm=90
+I (4373) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4383) sloop_audio_stream: stream started, half=256 frames stack=0x4ff30440
+I (4383) sloop_fs: storage 已挂载: /storage
+I (4413) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 80467 -> 78243 字节
+I (4413) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 78243 -> 77887 字节
+I (4413) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条 + 载荷池 256×256 字节在 PSRAM）: internal_free 77887 -> 77531 字节
+I (4413) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 + 步数据 1120 + 暂存 1096 字节在 PSRAM）: internal_free 77531 -> 77175 字节
+I (4413) uac-host: Install Succeed, Version: 1.5.1
+I (4413) uac_probe: UAC host 驱动就绪（事件任务栈在 PSRAM）: internal_free 77175 -> 76423 字节
+I (4423) sloop_tab5: UI 启动前内部堆剩余 76423 字节
+I (4433) sloop_ui: 页面构建 page=SEQ(20) 池增量=1224B 预算=1536B 池剩余=49560B 耗时=2ms
+I (4443) sloop_ui: 切页 page=SEQ(20) 组=SEQ 组内首建耗时=10ms
+I (4443) sloop_ui: UI 就绪: 13 页注册/1 已建 @1280x720, LVGL 池已用 13208/62968 字节, 内部堆剩余 76335 字节
+I (4453) sloop_input: InputManager 就绪：67 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+I (4723) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4723) sys_selftest: stack=0x4ff32710 size=5632
+I (4733) sloop_tab5: main stack hwm=516 bytes
+I (4793) uac_probe: UAC RX 流就绪 addr=1 iface=2
+I (4793) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4793) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4793) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4803) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4803) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4803) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 69727 -> 69347
+I (4803) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4803) fm1_session: WATCH 完成: on=3
+I (5893) fm1_state: 步数据装载: track=3 nstep=64 drum 用时 75 ms
+I (5893) fm1_state: 初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0

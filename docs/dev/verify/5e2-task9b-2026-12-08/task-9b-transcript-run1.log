@@ -1,0 +1,118 @@
+
+# [task9b] FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=116 tx=116 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
+# [task9b] SMP INFO
+SMP INFO
+SMP 0 EMPTY
+SMP 1 EMPTY
+SMP 2 USED name=TONE.WAV zones=1 kb=0
+SMP 3 EMPTY
+sloop>  
+# [task9b] SMP INFO FM1
+SMP INFO FM1
+SMP FM1 0 EMPTY
+SMP FM1 1 EMPTY
+SMP FM1 2 EMPTY
+SMP FM1 3 EMPTY
+sloop>  
+# [task9b] SYNC MODE
+SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  
+# [task9b] SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  
+# [task9b] STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH EF339BB4
+sloop>  
+# [task9b] ENG MEM
+ENG MEM
+ENG MEM internal_free=69143 internal_min=68596 psram_free=29628484 psram_min=29628484
+sloop>  
+# [task9b] SEQ APPLY STOP
+SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  
+# [task9b] SYNC MODE companion
+SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  
+# [task9b] SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  
+# [task9b] SMP IMPORT 0 /in/tone.wav
+SMP IMPORT 0 /in/tone.wav
+SMP IMPORT slot=0 path=/in/tone.wav OK
+sloop>  
+# [task9b] SMP JOB
+SMP JOB
+SMP JOB state=ok slot=0 kind=files pct=100 msg="ok"
+sloop>  
+# [task9b] SMP INFO FM1
+SMP INFO FM1
+SMP FM1 0 USED name=TONE.WAV zones=1 kb=1
+SMP FM1 1 EMPTY
+SMP FM1 2 EMPTY
+SMP FM1 3 EMPTY
+sloop>  
+# [task9b] SMP INFO
+SMP INFO
+SMP 0 EMPTY
+SMP 1 EMPTY
+SMP 2 USED name=TONE.WAV zones=1 kb=0
+SMP 3 EMPTY
+sloop>  
+# [task9b] SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  
+# [task9b] FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=266 tx=266 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
+# [task9b] SEQ APPLY PLAY
+SEQ APPLY PLAY
+SEQ APPLY PLAY applied=1 seq=0 mode=companion late=0 drafts=0x00
+sloop>  
+# [task9b] SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=0 play_asked=1 song_mode=0 flags=0x02 flags2=0x02 bpm=82 section=A asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=12 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=93
+SYNC LIVE T0 step=0 len=8 meter=89
+SYNC LIVE T1 step=8 len=16 meter=127
+SYNC LIVE T2 step=8 len=16 meter=103
+SYNC LIVE T3 step=8 len=16 meter=116
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  
+# [task9b] SMP IMPORT 1 /in/tone.wav
+SMP IMPORT 1 /in/tone.wav
+SMP IMPORT slot=1 path=/in/tone.wav OK
+sloop>  
+# [task9b] SMP JOB
+SMP JOB
+SMP JOB state=ok slot=1 kind=files pct=100 msg="ok"
+sloop>  
+# [task9b] SMP INFO FM1
+SMP INFO FM1
+SMP FM1 0 USED name=TONE.WAV zones=1 kb=1
+SMP FM1 1 USED name=TONE.WAV zones=1 kb=1
+SMP FM1 2 EMPTY
+SMP FM1 3 EMPTY
+sloop>  
+# [task9b] SEQ APPLY STOP
+SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=companion late=0 drafts=0x00
+sloop>  
+# [task9b] SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=1 play_asked=1 song_mode=0 flags=0x03 flags2=0x02 bpm=82 section=A asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=3 punch=-1 cpu=18 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=94
+SYNC LIVE T0 step=2 len=8 meter=89
+SYNC LIVE T1 step=2 len=16 meter=127
+SYNC LIVE T2 step=2 len=16 meter=103
+SYNC LIVE T3 step=2 len=16 meter=116
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  

@@ -88,3 +88,11 @@
 - console REPL 栈 16,384 → 8,192 **否决**：`TAP 144 646` 触发 `console_repl` 栈保护故障（Guru Meditation，栈 SP 越界 8B；16,384 是实测安全值）。
 - LVGL 64 KB 池移 PSRAM **否决**：`work_mem_int` 进 `.ext_ram.bss` 后，182 例 `ENG SELFTEST` 从第 2 例起全部渲染为 0（PSRAM 布局与 selftest 快照/分配交互，2026-12-08 实测；不要重试这条路径，除非先定位该交互）。
 - `CONFIG_FATFS_PER_FILE_CACHE=n` **实测无效**：峰值来自 `esp_flash_read` 的冲击缓冲，不是 FATFS 每文件缓存。
+
+### COMPANION 采样上传首验（5E-2 Task 9b）
+
+**前置**：FM-1 已接、`SYNC MODE companion`、走带停止；目标槽必须 `SMP INFO FM1` 为 `zones=0`（或已按 `FM1 BKGET 32+slot <off> 256` 完整捕获），**空槽优先**，收尾 `SMP ERASE <slot>` 后四槽回到起点；全程不物理拔插、不按 FM-1 面板、不做 section LOAD/STORE。
+
+**顺序**（原始回显入证据）：`SMP INFO FM1` 记四槽 → `SYNC STATS` 基线 → `SMP IMPORT <slot> /in/tone.wav`（记录命令耗时 = 上传总时长；job 是同步 pump，`state=upload` 通常来不及在 `SMP JOB` 上被主机看到）→ `SMP JOB state=ok kind=files` → `SMP INFO FM1` 目标槽 `USED name=TONE.WAV zones=1` 且其余槽不变 → 本地 `SMP INFO` 目标槽与 `STORE LIVEHASH` 不变 → `SYNC STATS` 的 `dropped` 增量 0、`timed_out` 增量 0（累计值记差值）、`FM1 STATUS link=ready` → `SEQ APPLY PLAY` 后 `SMP IMPORT` 回 `SMP ERR playing` 且 `SMP JOB state=err msg="playing"`、目标槽不变（FM-1 的 SMP 处理器不查播放态，Tab5 自己拦）→ `SEQ APPLY STOP` → `SMP ERASE <slot>` → `SMP INFO FM1` 全 `EMPTY` → `SYNC MODE local` → `ENG MEM`（导入会触发 FATFS 的 4 KB 冲击，`internal_min` 按 DI-112 口径 ≥61,440）。
+
+**其它门禁**：`scripts/build.sh` ×2 第二遍 0 警告；`state-test.sh`（含 COMPANION 导入本地分派用例）/ `fm1-state-test.sh` / `usb-fm1-test.sh` / `editor-proto-test.sh` 退出码 0；烧录 `Hash of data verified` ×3、启动日志无 fatal/abort。证据：`docs/dev/verify/5e2-task9b-2026-12-08/`（捕获文件若含用户采样只登记 SHA256，不入库）。
