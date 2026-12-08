@@ -1,0 +1,84 @@
+media fixtures: 32 cases -> /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/media-fixtures
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c: In function ‘case_cap_and_invalid’:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:496:22: warning: ‘media_slot_build’ reading 8 bytes from a region of size 2 [-Wstringop-overread]
+  496 |     bool slot_inv = !media_slot_build("x", &one, 0, hdr, sdata, sizeof(sdata), &slen) && slen == 0;
+      |                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:496:22: note: referencing argument 1 of type ‘const char[8]’
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:496:22: note: referencing argument 4 of type ‘uint8_t[480]’ {aka ‘unsigned char[480]’}
+In file included from /home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/include/sloop_chop.h:20,
+                 from /home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:15:
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/include/sloop_media.h:77:6: note: in a call to function ‘media_slot_build’
+   77 | bool media_slot_build(const char name[8], const media_zone_t *z, size_t nz,
+      |      ^~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:497:29: warning: ‘media_slot_build’ reading 8 bytes from a region of size 2 [-Wstringop-overread]
+  497 |     slot_inv = slot_inv && !media_slot_build("x", many, 17, hdr, sdata, sizeof(sdata), &slen);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:497:29: note: referencing argument 1 of type ‘const char[8]’
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:497:29: note: referencing argument 4 of type ‘uint8_t[480]’ {aka ‘unsigned char[480]’}
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/include/sloop_media.h:77:6: note: in a call to function ‘media_slot_build’
+   77 | bool media_slot_build(const char name[8], const media_zone_t *z, size_t nz,
+      |      ^~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:498:29: warning: ‘media_slot_build’ reading 8 bytes from a region of size 2 [-Wstringop-overread]
+  498 |     slot_inv = slot_inv && !media_slot_build("x", &one, 1, hdr, NULL, 0, &slen);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:498:29: note: referencing argument 1 of type ‘const char[8]’
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:498:29: note: referencing argument 4 of type ‘uint8_t[480]’ {aka ‘unsigned char[480]’}
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/include/sloop_media.h:77:6: note: in a call to function ‘media_slot_build’
+   77 | bool media_slot_build(const char name[8], const media_zone_t *z, size_t nz,
+      |      ^~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:499:29: warning: ‘media_slot_build’ reading 8 bytes from a region of size 2 [-Wstringop-overread]
+  499 |     slot_inv = slot_inv && !media_slot_build("x", &one, 1, hdr, sdata, 0, &slen);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:499:29: note: referencing argument 1 of type ‘const char[8]’
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/test/media_test.c:499:29: note: referencing argument 4 of type ‘uint8_t[480]’ {aka ‘unsigned char[480]’}
+/home/kenn/projects/sloop-fm1-tab5/firmware/components/sloop_media/include/sloop_media.h:77:6: note: in a call to function ‘media_slot_build’
+   77 | bool media_slot_build(const char name[8], const media_zone_t *z, size_t nz,
+      |      ^~~~~~~~~~~~~~~~
+== sloop_media host test
+PASS wav pcm8_mono.wav
+PASS decode pcm8_mono.wav
+PASS wav pcm16_mono.wav
+PASS decode pcm16_mono.wav
+PASS wav pcm24_mono.wav
+PASS decode pcm24_mono.wav
+PASS wav pcm32_mono.wav
+PASS decode pcm32_mono.wav
+PASS wav float32_mono.wav
+PASS decode float32_mono.wav
+PASS wav pcm8_stereo.wav
+PASS decode pcm8_stereo.wav
+PASS wav pcm16_stereo.wav
+PASS decode pcm16_stereo.wav
+PASS wav pcm24_stereo.wav
+PASS decode pcm24_stereo.wav
+PASS wav pcm32_stereo.wav
+PASS decode pcm32_stereo.wav
+PASS wav float32_stereo.wav
+PASS decode float32_stereo.wav
+PASS wav pcm16_ext_mono.wav
+PASS decode pcm16_ext_mono.wav
+PASS wav pcm16_trunc.wav
+PASS decode pcm16_trunc.wav
+PASS reject compr_adpcm.wav
+PASS resample res44100_22050.in
+PASS resample res48000_44100.in
+PASS ima sine.wav
+PASS ima noise.wav
+PASS ima drum.wav
+PASS slot slot_sine.bin
+PASS slot slot_keys.bin
+PASS chop novelty frames and peak
+PASS chop hits sens 1/5/10
+PASS chop snap within +-50 ms
+PASS chop grid/equal/fit
+PASS chop list/pick
+PASS chop zones fade/normalize
+PASS cap decode_mono truncates to cap
+PASS invalid parse rejects non-WAV
+PASS normalize peak scale and silent input
+PASS cap ima_encode truncates to cap
+PASS invalid slot_build rejects bad input
+43 passed, 0 failed
+MEDIA TEST PASSED (43/43)
+MEDIA TEST PASSED
+RC=0

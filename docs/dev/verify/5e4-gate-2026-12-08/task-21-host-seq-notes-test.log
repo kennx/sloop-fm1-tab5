@@ -1,0 +1,23 @@
+== sloop_ui seq notes host test
+PASS decode_ties_and_chords
+PASS encode_roundtrip_untouched
+PASS toggle_add_writes_note_plus_ties
+PASS toggle_remove_clears_ties
+PASS add_inside_tie_cuts_held_note
+PASS add_to_chord_step_keeps_vel_flags
+PASS next_attack_cuts
+PASS orphan_tie_cleared_after_new_note
+PASS same_pitches_new_attack_writes_note
+PASS fifth_note_rejected
+PASS len_clamp
+PASS place_clamps_group
+PASS place_skips_stale_keys
+PASS quantize_nearest
+PASS transpose_clamps_and_skips_overlap
+PASS set_length_chord
+PASS encode_slots_keep_dynamics
+PASS delete_selected
+PASS resize_group_right_edge
+19 passed, 0 failed
+SEQ NOTES TEST PASSED
+RC=0
