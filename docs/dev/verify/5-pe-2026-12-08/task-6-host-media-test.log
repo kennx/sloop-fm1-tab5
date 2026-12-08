@@ -1,0 +1,39 @@
+media fixtures: 30 cases -> /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/media-fixtures
+== sloop_media host test
+PASS wav pcm8_mono.wav
+PASS decode pcm8_mono.wav
+PASS wav pcm16_mono.wav
+PASS decode pcm16_mono.wav
+PASS wav pcm24_mono.wav
+PASS decode pcm24_mono.wav
+PASS wav pcm32_mono.wav
+PASS decode pcm32_mono.wav
+PASS wav float32_mono.wav
+PASS decode float32_mono.wav
+PASS wav pcm8_stereo.wav
+PASS decode pcm8_stereo.wav
+PASS wav pcm16_stereo.wav
+PASS decode pcm16_stereo.wav
+PASS wav pcm24_stereo.wav
+PASS decode pcm24_stereo.wav
+PASS wav pcm32_stereo.wav
+PASS decode pcm32_stereo.wav
+PASS wav float32_stereo.wav
+PASS decode float32_stereo.wav
+PASS wav pcm16_ext_mono.wav
+PASS decode pcm16_ext_mono.wav
+PASS wav pcm16_trunc.wav
+PASS decode pcm16_trunc.wav
+PASS reject compr_adpcm.wav
+PASS resample res44100_22050.in
+PASS resample res48000_44100.in
+PASS ima sine.wav
+PASS ima noise.wav
+PASS ima drum.wav
+PASS cap decode_mono truncates to cap
+PASS invalid parse rejects non-WAV
+PASS normalize peak scale and silent input
+PASS cap ima_encode truncates to cap
+34 passed, 0 failed
+MEDIA TEST PASSED (34/34)
+MEDIA TEST PASSED
