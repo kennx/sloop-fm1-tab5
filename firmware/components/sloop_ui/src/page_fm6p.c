@@ -319,6 +319,12 @@ static void try_adopt(const app_state_t *st)
 
 static void refresh_all(void)
 {
+    /* console `UI FM6P TRACK/SLOT/OP/FOCUS/MODE` 在 REPL 任务里调这些选择器；
+     * `lv_obj_invalidate` 会派发 `LV_EVENT_INVALIDATE_AREA`（全局事件链 push 栈事件），
+     * 不持 LVGL 锁跨任务调用会把两个任务的事件链交织成环——真机在后续页切换的
+     * `lv_event_mark_deleted` 里 Load access fault。锁是递归的：UI 定时器 / 触摸 /
+     * TAP 已持锁时这里是空操作（与 page_dsyn.c 的 invalidate_card 同一纪律）。 */
+    if (!bsp_display_lock(1000)) return;
     const lv_obj_t *objs[] = {s_header, s_lib, s_voice, s_lfo, s_peg};
     for (size_t i = 0; i < sizeof(objs) / sizeof(objs[0]); i++) {
         if (objs[i] != NULL) lv_obj_invalidate(objs[i]);
@@ -329,6 +335,7 @@ static void refresh_all(void)
     /* 菜单对象是整页大小的浮层：关闭时不能失效（隐藏对象的整页失效会在模态/顶层
      * 对象销毁前后留下大面积重绘任务，5E-4 Task 19 的 Load access fault 排查）。 */
     if (s_menu != NULL && s_menu_mode != 0u) lv_obj_invalidate(s_menu);
+    bsp_display_unlock();
 }
 
 /* ------------------------------------------------------------ 绘制小工具 --- */
