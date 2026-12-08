@@ -11,7 +11,7 @@
 | host | `scripts/sound-test.sh` | 4 / 0（`host-sound.log`） |
 | host | `scripts/state-test.sh` | 70 / 0（`host-state.log`） |
 | host | `scripts/media-test.sh` | 43 / 0（`host-media.log`；含 `media_chop_zones` 的 `xlen` 修正用例） |
-| 设备 | `UI MEM` | `page id=8 title=SAMPLE est=8192 delta=476`（≤ est）；`GROUP SYNTH sum_est=22528`、Σ 13 页 `sum_est=82944`、`registered=13` |
+| 设备 | `UI MEM` | `page id=8 title=SAMPLE est=8192 delta=484`（≤ est）；`GROUP SYNTH sum_est=22528`、Σ 13 页 `sum_est=82944`、`registered=13` |
 | 设备 | `UI TAB SYNTH` / `UI SUB 0` | `page=sample (8)`；`UI SAMPLE CHIP` → `UI ERR not_registered 8` |
 | 设备 | 键盘 | `KEY 0x4C`（→）⇒ slot 1；`KEY 0x4A`（←）⇒ slot 0（`UI SAMPLE STATE`） |
 | 设备 | Files 导入 | `UI SAMPLE OPEN` → 4 个 `.wav` → `PICK 0/1/2` → `SMP SRC` 根音 41/79/60、键域 `0–50 / 70–127 / 51–69` → `SEND` ⇒ `SMP JOB state=ok kind=files`、`SMP 0 USED name=BASSF2WA zones=3 kb=8` |
@@ -19,6 +19,21 @@
 | 设备 | 出声 | 轨 1 `engine=4`、`PARAM 63 8`；同拍 `KEY 0x42 down` + `ENG SNAP` ⇒ `trk k=1 … voices=1` |
 | 设备 | TAP 全控件 | `transcript-tap-clean.txt`：槽下拉/菜单选槽与擦除、名字、Send、Play on、引擎卡、Files/Chop、Open/Pick/Close、Clear、文件播放/根音 ±/loop/键域 ±/删除、波形加/选标记、keep、len ±/Full、pos ±、Chop hits/sens/Grid/Equal/键垫基音/mode/loop/max len/Fit/All/None/Clear、键垫、删除标记——全部命中并回显 `-> SAMPLE …` |
 | 视觉 | `sample-default.png` / `sample-files.png` / `sample-chop.png` | 已读 PNG 目检：页眉/引擎 6 槽卡/模式 chip/文件行/波形 + 标记 + 键垫无花屏、撕裂、错位；键域显示 `C-1-D3` / `A#4-G9` / `D#3-A4`；Chop 8 标记与 8 个实色键垫一致。对照 `third_party/sloop-fm1-go/screenshots/5.png` 的结构（页眉槽名/Send/Play on、Files/Chop、波形 + 选中 chop 面板、底部键垫）一致 |
+
+## 复审修复（2026-12-08 补测）
+
+- COMPANION 槽信息读口不再做同步 `SMP_INFO`（原实现每 500ms × 4 槽会在 LVGL 锁内阻塞
+  ~1.5s/槽）；COMPANION 显示 EMPTY，上传/擦除仍走命令路径（擦除被拒回
+  `ERASE N/A IN COMPANION`，不再用陈旧 `synth_status` 误报 `ERASE OK`）。
+- 物理触摸波形空白处按下即加标记（`UI CLICK` 走同一 LVGL 路径，`fix-review2.log`）；
+  长按只删除按下时已存在的标记。
+- `key ±` / 选中 chop / `1 chop = 1 key` vs `chop on all keys` 现在通过
+  `sample_src_chop_style()` 进入 build；键芯片改为 `KEY` + 音名两段，不再被 `−` 切掉。
+- 删除文件行 / 清空列表时作废 chop 标记；无源时 `draw_chop` 不再按 `total` 除法，
+  TAP 回 `op=add … ERR`。
+- 复审中一次 `UI CLICK` 在文本模态仍打开时于 `lv_indev_delete` 触发 load access fault
+  （注入器的临时 indev 删除路径，非物理触摸路径）；后续在 `TEXT CANCEL` 后复跑 10 次
+  波形点击 0 崩溃，门禁记录使用无模态的 `fix-review2.log`。
 
 ## 已知差异 / 说明
 
