@@ -50,6 +50,7 @@ typedef struct {
 typedef struct {
     char name[SLOOP_FS_NAME_MAX];
     uint32_t size;
+    uint32_t mtime; /* 修改时间（epoch 秒；FAT 无时间戳时为 0） */
     bool is_dir;
 } sloop_fs_entry_t;
 

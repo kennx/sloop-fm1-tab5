@@ -18,10 +18,14 @@ BIN="$BUILD_DIR/media_test"
 
 python3 "$SCRIPT_DIR/gen_media_fixtures.py" --out "$FIXTURE_DIR"
 
+PATTERN_DIR="$REPO_ROOT/firmware/components/sloop_patterns"
+
 mkdir -p "$BUILD_DIR"
 read -r -a CC_CMD <<< "${CC:-gcc}"
 "${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra \
     -I "$COMPONENT_DIR/include" \
+    -I "$PATTERN_DIR/include" \
+    -I "$PATTERN_DIR/src" \
     "$COMPONENT_DIR/test/media_test.c" \
     "$COMPONENT_DIR/src/wav.c" \
     "$COMPONENT_DIR/src/resample.c" \
@@ -29,6 +33,8 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/src/chop.c" \
     "$COMPONENT_DIR/src/slot.c" \
     "$COMPONENT_DIR/src/smf.c" \
+    "$PATTERN_DIR/src/pattern_name.c" \
+    "$PATTERN_DIR/src/pattern_seed.c" \
     -lm -o "$BIN"
 
 echo "== sloop_media host test"

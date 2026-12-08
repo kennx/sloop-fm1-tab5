@@ -235,15 +235,17 @@ esp_err_t sloop_fs_stat(sloop_fs_vol_t vol, sloop_fs_stat_t *out)
     return ESP_OK;
 }
 
-static uint32_t dir_entry_size(const char *full, bool *is_dir)
+static uint32_t dir_entry_size(const char *full, bool *is_dir, uint32_t *mtime)
 {
     struct stat st;
     *is_dir = false;
+    *mtime = 0;
     if (stat(full, &st) != 0) return 0;
     if (S_ISDIR(st.st_mode)) {
         *is_dir = true;
         return 0;
     }
+    *mtime = st.st_mtime > 0 ? (uint32_t)st.st_mtime : 0;
     return st.st_size > 0 ? (uint32_t)st.st_size : 0;
 }
 
@@ -280,7 +282,8 @@ static esp_err_t count_dir(const char *full_dir, const char *ext, size_t *count)
         const int w = snprintf(child, sizeof child, "%s/%s", full_dir, de->d_name);
         if (w < 0 || (size_t)w >= sizeof child) continue;
         bool is_dir = false;
-        (void)dir_entry_size(child, &is_dir);
+        uint32_t mtime = 0;
+        (void)dir_entry_size(child, &is_dir, &mtime);
         if (ext_matches(de->d_name, ext, is_dir)) n++;
     }
     closedir(dir);
@@ -326,7 +329,8 @@ esp_err_t sloop_fs_list(sloop_fs_vol_t vol, const char *dir_path, const char *ex
         const int w = snprintf(child, sizeof child, "%s/%s", full, de->d_name);
         if (w < 0 || (size_t)w >= sizeof child) continue;
         bool is_dir = false;
-        const uint32_t size = dir_entry_size(child, &is_dir);
+        uint32_t mtime = 0;
+        const uint32_t size = dir_entry_size(child, &is_dir, &mtime);
         if (!ext_matches(de->d_name, ext, is_dir)) continue;
 
         sloop_fs_entry_t *e = &all[n++];
@@ -337,6 +341,7 @@ esp_err_t sloop_fs_list(sloop_fs_vol_t vol, const char *dir_path, const char *ex
         memcpy(e->name, de->d_name, name_len);
         e->name[name_len] = '\0';
         e->size = size;
+        e->mtime = mtime;
         e->is_dir = is_dir;
     }
     closedir(d);

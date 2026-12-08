@@ -1,6 +1,6 @@
 # ADR-016: 媒体资产归属与 Pattern 库 — `storage` FAT（pattern）与 SD（录音/导入）
 
-> 状态：草案（5E 开工骨架，职责与语义已定；**对象细节与数值待 Task 2/22 定稿**）｜ 日期：2026-12-08
+> 状态：**已接受**（2026-12-08 骨架；2026-12-09 Task 2/22 定稿）｜ 日期：2026-12-08（定稿 2026-12-09）
 > 关联：5E 规格 `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md`
 > §2.4（MIDI patterns 上游事实）、§3.2（`sloop_fs`/`sloop_patterns`/`sloop_smf` 签名草案）、
 > §7.1（存储职责划分）、§8 第 8/9/20 行、§10 第 1 项；
@@ -116,16 +116,32 @@
 8. **文本输入**：pattern/采样/音色命名复用 5E 的屏上文本模态（DI-37 在 5E 关闭），名字落
    文件名与对象字段，不改变上游数据布局。
 
-### 待 Task 2/22 定稿
+### Task 2/22 定稿结果
 
-| 项 | 决定点 |
+| 项 | 结论 |
 |---|---|
-| 种子曲目清单与数量 | 与 `DefaultClips.kt` 对照（Task 22） |
-| 种子标记文件名与判定顺序 | `.seeded` 标记 vs 目录为空（Task 2） |
-| pattern 文件名合法字符集与长度上限 | 40 字符显示名 + `.mid`；非法字符替换规则（Task 22） |
-| `CONFIG_FATFS_MAX_LFN=128` 的必要性复核 | 最长路径 = `/storage/midi/piano/<40>.mid`（Task 2） |
-| LFN HEAP 的实测堆开销 | `FS STAT` 前后 `internal_free` 差值（Task 2 Verify） |
-| `storage` 格式化/首次挂载失败的可见性口径 | `FS STAT` 字段与页面提示（Task 2） |
+| 种子曲目清单与数量 | 取上游 `DefaultClips.kt` 的代表子集，**钢琴 4 + 鼓 4 = 8 首**（覆盖 16/32/64 步）：`Octave pulse` / `Funk bass` / `Minor groove` / `Pad progression`；`Four on the floor` / `Breakbeat` / `Trap roll` / `Jungle`。不搬全部 50 首（flash/代码体积无收益），语义仍是普通文件 |
+| 种子标记与判定顺序 | `/storage/midi/.seeded`；有标记即返回。无标记时逐首「同名文件存在就跳过、不存在才写」，全部成功才写标记（任一失败不写，下次开机只补缺失，用户改名/删除不会重播） |
+| pattern 文件名规则 | `sloop_pattern_name_clean()`：只保留 `A-Z 0-9 space - _ . # + ( ) &`（小写折大写），去首尾空格、连续空格折一、截到 **40 字符**；含 `/`、`\`、`..`、控制字符、非 ASCII 直接拒绝（不替换）；空名拒绝。文件名 = `<clean>.mid`，FAT 判重一律折大写 |
+| 列表顺序与坏文件 | 扫 `midi/{piano,drum}` 的 `.mid`，按 mtime **降序**（同刻按名字忽略大小写升序）；`smf_parse` 失败或名字 >40 的文件跳过并计数（`sloop_patterns_bad_count()` → 状态行 `n BAD FILES`） |
+| `CONFIG_FATFS_MAX_LFN=128` 的必要性复核 | 最长路径 `/storage/midi/piano/<40>.mid` = 64 字符（卷内 55），128 足够；8.3 放不下 |
+| LFN HEAP 的实测堆开销 | 已在 5E-1 Task 2 门禁登记（`FS STAT` 前后 `internal_free` 差值 + `internal_min ≥ 61 440`） |
+| `storage` 格式化/首次挂载失败可见性 | `FS STAT` 的 `ready=0` 与 `FS` 错误令牌 `FS ERR mount`；pattern 页在 storage 未就绪时显示空态/`NO STORAGE` |
+
+### SMF 交换格式（`sloop_media/include/sloop_smf.h`）
+
+- 写：format 0，480 PPQ，16 分 = 120 tick；音轨依次是 name meta（标题 US-ASCII）、
+  tempo 500000、4/4 拍号、音符 on/off（同 tick off 先于 on）、End of Track（pattern 末 =
+  `length × 120` tick）。鼓走通道 10、音符固定半拍长；lane → GM 音高
+  `36,35,38,39,42,46,44,37,40,43,48,49,51,70,63,56`。
+- 读：接受 format 0/1（多条 MTrk 合并）与任意正 PPQ（`step = max(1, ppq/4)`），鼓音符按
+  最近的 GM 表项映射回 lane；同一 tick 的 note-on/off 配对与上游 `PatternStore.kt` 一致。
+- 模型不变量：`length 1..64`；**钢琴每步前 4 音**（合成轨 4 个音符槽）、鼓每步同一 lane
+  只留首个命中；超 64 步丢弃；`pitch ≤127`、`vel 1..127`、`len ≤ length-start`。
+  截断属于「按规格处理」，不算坏文件；头/块/事件截断、PPQ=0、SMPTE division、
+  notes 缓冲区不足一律 `false`（坏文件）。
+- **无应用层 CRC**：完整性判据 = `smf_parse` 成功 + 上述不变量；写侧字节再由
+  `smf_parse` 读回、同参数 `smf_write` 逐字节相同（host `media-test.sh` 守护）。
 
 ## 后果
 
@@ -136,5 +152,5 @@
 - **风险**：`smf_parse` 的结构不变量若与上游写出的文件不一致，会把合法文件误判成坏文件——
   用上游 `DefaultClips`/fixture 做往返用例守护；LFN 堆开销若逼近门线，退路是缩短显示名或把
   路径缓冲改为静态复用（不改分区布局）。
-- **后续**：本 ADR 的对象细节在 Task 2/22 完成后回填并改状态为「已接受」；DSYN/FM6 的文件
+- **后续**：ADR-016 的对象细节已在 Task 2/22 回填（状态「已接受」）；DSYN/FM6 的文件
   导入导出与 FLAC 不在本 ADR 范围（规格 §8 第 11/12 行）。

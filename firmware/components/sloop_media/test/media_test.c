@@ -14,7 +14,10 @@
 
 #include "sloop_chop.h"
 #include "sloop_media.h"
+#include "sloop_patterns.h"
 #include "sloop_smf.h"
+
+#include "pattern_seed.h"
 
 static int g_pass;
 static int g_fail;
@@ -827,6 +830,119 @@ static void case_smf_bad(void)
     report("smf", "bad files rejected", ok);
 }
 
+static void case_pattern_name(void)
+{
+    static const struct {
+        const char *in;
+        bool ok;
+        const char *out;
+    } cases[] = {
+        {"Four on the floor", true, "FOUR ON THE FLOOR"},
+        {"  foo   bar  ", true, "FOO BAR"},
+        {"a/b", false, ""},
+        {"a\\b", false, ""},
+        {"..", false, ""},
+        {"a..b", false, ""},
+        {"\x01x", false, ""},
+        {"caf\xC3\xA9", false, ""},
+        {"", false, ""},
+        {"   ", false, ""},
+        {"Hi! There?", true, "HI THERE"},
+        {"A-Z_0.#+()&", true, "A-Z_0.#+()&"},
+        {"foo.mid", true, "FOO.MID"},
+    };
+    bool ok = true;
+    char out[SLOOP_PATTERN_NAME_MAX + 1];
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        memset(out, 0, sizeof(out));
+        const bool got = sloop_pattern_name_clean(cases[i].in, out);
+        const bool match = got == cases[i].ok && (!got || strcmp(out, cases[i].out) == 0);
+        if (!match) {
+            printf("  clean(\"%s\") = %d \"%s\"\n", cases[i].in, (int)got, out);
+        }
+        ok = ok && match;
+    }
+
+    char long_in[60];
+    memset(long_in, 'x', 50);
+    long_in[50] = '\0';
+    char long_out[SLOOP_PATTERN_NAME_MAX + 1];
+    ok = ok && sloop_pattern_name_clean(long_in, long_out) &&
+         strlen(long_out) == SLOOP_PATTERN_NAME_MAX && strspn(long_out, "X") == SLOOP_PATTERN_NAME_MAX;
+
+    ok = ok && sloop_pattern_mtime_cmp(200, "c", 100, "a") < 0 &&
+         sloop_pattern_mtime_cmp(100, "b", 100, "A") > 0 &&
+         sloop_pattern_mtime_cmp(100, "A", 100, "a") < 0 &&
+         sloop_pattern_mtime_cmp(100, "a", 100, "a") == 0;
+    report("pattern", "clean/order rules", ok);
+}
+
+static void case_pattern_seeds(void)
+{
+    bool ok = true;
+    size_t total = 0;
+    for (uint8_t kind = 0; kind < 2; kind++) {
+        const size_t n = sloop_pattern_seed_count(kind);
+        ok = ok && n >= 1;
+        for (size_t i = 0; ok && i < n; i++) {
+            const sloop_pattern_seed_t *s = sloop_pattern_seed_at(kind, i);
+            char cleaned[SLOOP_PATTERN_NAME_MAX + 1];
+            ok = s != NULL && s->name != NULL && s->notes != NULL &&
+                 s->clip.kind == kind && s->clip.length >= 1 &&
+                 s->clip.length <= SLOOP_SMF_MAX_STEPS &&
+                 s->clip.count <= SLOOP_SMF_MAX_NOTES &&
+                 sloop_pattern_name_clean(s->name, cleaned);
+            uint8_t per_step[SLOOP_SMF_MAX_STEPS] = {0};
+            for (size_t j = 0; ok && j < s->clip.count; j++) {
+                const sloop_clip_note_t *note = &s->notes[j];
+                ok = note->vel >= 1 && note->vel <= 127 && note->len >= 1 &&
+                     note->start < s->clip.length &&
+                     (uint16_t)note->start + note->len <= s->clip.length;
+                if (ok && kind == SLOOP_PATTERN_KIND_PIANO) {
+                    ok = ++per_step[note->start] <= SLOOP_SMF_MAX_PIANO_PER_STEP;
+                }
+                if (ok && kind == SLOOP_PATTERN_KIND_DRUM) {
+                    ok = note->pitch < SLOOP_SMF_LANE_COUNT;
+                }
+            }
+            if (!ok) {
+                printf("  seed kind=%u #%u (%s) invalid\n", kind, (unsigned)i,
+                       s && s->name ? s->name : "-");
+                break;
+            }
+
+            uint8_t b[4096], b2[4096];
+            size_t m = smf_write(&s->clip, s->notes, s->name, b, sizeof(b));
+            sloop_clip_t pc;
+            sloop_clip_note_t pn[SLOOP_SMF_MAX_NOTES];
+            memset(&pc, 0, sizeof(pc));
+            ok = m > 0 && smf_parse(b, m, kind, &pc, pn, SLOOP_SMF_MAX_NOTES) &&
+                 clip_notes_same(&s->clip, s->notes, &pc, pn);
+            size_t m2 = ok ? smf_write(&pc, pn, s->name, b2, sizeof(b2)) : 0;
+            ok = ok && m2 == m && memcmp(b, b2, m) == 0;
+            if (!ok) {
+                printf("  seed kind=%u #%u (%s) round-trip failed: write=%u rewrite=%u "
+                       "len=%u/%u count=%u/%u\n",
+                       kind, (unsigned)i, s->name, (unsigned)m, (unsigned)m2, pc.length,
+                       s->clip.length, pc.count, s->clip.count);
+                if (ok && m2 == m) {
+                    print_mismatch("seed", b2, b, m);
+                }
+                if (!clip_notes_same(&s->clip, s->notes, &pc, pn)) {
+                    for (size_t j = 0; j < pc.count; j++) {
+                        printf("    got {%u,%u,%u,%u}\n", pn[j].start, pn[j].len, pn[j].pitch,
+                               pn[j].vel);
+                    }
+                }
+                break;
+            }
+            total++;
+        }
+    }
+    printf("  seeds=%u\n", (unsigned)total);
+    report("pattern", "seed clips valid and round-trip", ok);
+}
+
 typedef struct {
     char *tok[128];
     int nt;
@@ -912,6 +1028,8 @@ int main(int argc, char **argv)
     case_smf_per_step();
     case_smf_roundtrip();
     case_smf_bad();
+    case_pattern_name();
+    case_pattern_seeds();
 
     printf("%d passed, %d failed\n", g_pass, g_fail);
     if (g_fail == 0) {

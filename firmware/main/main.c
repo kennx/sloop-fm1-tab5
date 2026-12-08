@@ -30,6 +30,7 @@
 #include "sloop_core.h"
 #include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_patterns.h"
 #include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_ui.h"
@@ -595,6 +596,10 @@ void app_main(void)
     esp_err_t fs_ret = sloop_fs_init();
     if (fs_ret != ESP_OK) {
         ESP_LOGW(TAG, "sloop_fs 初始化未完成: %s（FS STAT 查看卷状态）", esp_err_to_name(fs_ret));
+    } else {
+        /* 5E-5 Task 22：pattern 库首次挂载后写一次内置曲（`.seeded` 标记；失败只 WARN，
+         * 下次开机只补缺失、不覆盖）。种子表是静态数据，写盘缓冲在 PSRAM。 */
+        sloop_patterns_seed();
     }
 
     /* USB-A host 常驻（5A Task 1，ADR-002）+ 事务层（5A Task 5：链路建立后 INFO + WATCH 3，
