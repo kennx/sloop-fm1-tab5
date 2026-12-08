@@ -858,6 +858,178 @@ static void test_smp_info(void)
     ASSERT(!edp_smp_info_parse(f, &info) && !edp_smp_info_parse(NULL, &info) && !edp_smp_info_parse(f, NULL));
 }
 
+/* ---- 5E-3 Task 13：DSYN 鼓合成（72..76；上游 editor_dsyn.c）---- */
+
+static void test_dsyn_args(void)
+{ /* GET：which；PUT：k, part, pack7(data)；PLAY：k, lane, velocity */
+    uint8_t a[64], back[32], sound[22], head[10];
+    size_t n;
+
+    ASSERT(EDP_CMD_DSYN_LIST == 72 && EDP_CMD_DSYN_GET == 73 && EDP_CMD_DSYN_PUT == 74);
+    ASSERT(EDP_CMD_DSYN_STORE == 75 && EDP_CMD_DSYN_PLAY == 76);
+    ASSERT(EDP_DSYN_USER == 64 && EDP_DSYN_KITS == 4 && EDP_DSYN_LANES == 16 && EDP_DSYN_SOUND_LEN == 22);
+    ASSERT(EDP_DSYN_PART_HEAD == 16 && EDP_DSYN_PART_FACTORY == 17);
+
+    edp_dsyn_which_args(EDP_DSYN_USER + 2, a);
+    ASSERT(a[0] == 66);
+    edp_dsyn_play_args(3, 15, 127, a);
+    ASSERT(a[0] == 3 && a[1] == 15 && a[2] == 127);
+
+    for (int i = 0; i < 22; i++) sound[i] = (uint8_t)(i * 7 + 0x80); /* 借 bit7：pack7 必须还原 */
+    n = edp_dsyn_put_args(2, 5, sound, 22, a, sizeof a);
+    ASSERT(n == 2 + 26 && a[0] == 2 && a[1] == 5);
+    ASSERT(edp_pack7_unpack(a + 2, n - 2, back, sizeof back) == 22 && memcmp(back, sound, 22) == 0);
+
+    for (int i = 0; i < 10; i++) head[i] = (uint8_t)(0x81 + i);
+    n = edp_dsyn_put_args(0, EDP_DSYN_PART_HEAD, head, 10, a, sizeof a);
+    ASSERT(n == 2 + 12 && a[0] == 0 && a[1] == 16);
+    ASSERT(edp_pack7_unpack(a + 2, n - 2, back, sizeof back) == 10 && memcmp(back, head, 10) == 0);
+
+    n = edp_dsyn_put_args(3, EDP_DSYN_PART_FACTORY, head, 1, a, sizeof a);
+    ASSERT(n == 2 + 2 && a[0] == 3 && a[1] == 17);
+    ASSERT(edp_pack7_unpack(a + 2, n - 2, back, sizeof back) == 1 && back[0] == head[0]);
+
+    /* 非法：kit / part / 长度 / 空指针 / 容量 */
+    ASSERT(edp_dsyn_put_args(4, 0, sound, 22, a, sizeof a) == 0);
+    ASSERT(edp_dsyn_put_args(0, 18, head, 1, a, sizeof a) == 0);
+    ASSERT(edp_dsyn_put_args(0, 0, sound, 21, a, sizeof a) == 0);
+    ASSERT(edp_dsyn_put_args(0, EDP_DSYN_PART_HEAD, head, 9, a, sizeof a) == 0);
+    ASSERT(edp_dsyn_put_args(0, EDP_DSYN_PART_FACTORY, head, 2, a, sizeof a) == 0);
+    ASSERT(edp_dsyn_put_args(0, 0, NULL, 22, a, sizeof a) == 0);
+    ASSERT(edp_dsyn_put_args(0, 0, sound, 22, a, 3) == 0);
+}
+
+static void test_dsyn_get_reply(void)
+{ /* 回复：which, rc, name（ASCIZ ≤8）, pack7(crush, src, 16 × 22B)；完整回复 = 416 参数 */
+    uint8_t a[EDP_ARGS_MAX], pack[EDP_DSYN_PACK_LEN];
+    static const char name[8] = {'S', 'Y', 'N', '2', ' ', ' ', ' ', ' '};
+    edp_dsyn_get_t g, keep;
+    edp_frame_t *f;
+    size_t n = 0, wire;
+
+    a[n++] = EDP_DSYN_USER + 1;
+    a[n++] = 0;
+    memcpy(a + n, name, 8); n += 8;
+    a[n++] = 0;
+    pack[0] = 0x35; /* crush */
+    pack[1] = 7;    /* src */
+    for (int i = 0; i < (int)(EDP_DSYN_LANES * EDP_DSYN_SOUND_LEN); i++) pack[2 + i] = (uint8_t)(i * 3 + 0x80);
+    wire = edp_pack7_pack(pack, sizeof pack, a + n, sizeof a - n);
+    ASSERT(wire != 0);
+    n += wire;
+    ASSERT(n == 416);
+    f = mk_frame(EDP_CMD_DSYN_GET, a, n);
+    memset(&g, 0xAA, sizeof g);
+    ASSERT(edp_dsyn_get_parse(f, &g) && g.which == 65 && g.rc == 0);
+    ASSERT(strcmp(g.name, "SYN2    ") == 0 && g.crush == 0x35 && g.src == 7);
+    ASSERT(memcmp(g.sound[0], pack + 2, 22) == 0);
+    ASSERT(g.sound[15][21] == pack[2 + 15 * 22 + 21]);
+
+    /* 工厂 kit 名短（4 字符 + NUL）：仍解析，长度不是固定 9 */
+    n = 0;
+    a[n++] = 3; a[n++] = 0;
+    memcpy(a + n, "KICK", 4); n += 4;
+    a[n++] = 0;
+    wire = edp_pack7_pack(pack, sizeof pack, a + n, sizeof a - n);
+    ASSERT(wire != 0);
+    n += wire;
+    f = mk_frame(EDP_CMD_DSYN_GET, a, n);
+    ASSERT(edp_dsyn_get_parse(f, &g) && g.which == 3 && strcmp(g.name, "KICK") == 0);
+
+    /* rc 1 = 没有这个 kit：回复只有 which, rc */
+    {
+        static const uint8_t bad[2] = {127, 1};
+        f = mk_frame(EDP_CMD_DSYN_GET, bad, sizeof bad);
+        ASSERT(edp_dsyn_get_parse(f, &g) && g.which == 127 && g.rc == 1);
+    }
+    /* 截断的 pack7 / 名称无 NUL / 非法 which 的取值范围由调用方判：解析只认结构 */
+    f = mk_frame(EDP_CMD_DSYN_GET, a, n - 1);
+    keep = g;
+    ASSERT(!edp_dsyn_get_parse(f, &g) && memcmp(&g, &keep, sizeof g) == 0);
+    {
+        uint8_t bad_name[64];
+        size_t bn = 0;
+        bad_name[bn++] = 0; bad_name[bn++] = 0;
+        memset(bad_name + bn, 'A', 9); bn += 9; /* 9 个名称字节都没有 0：名称须在 8 字符内结束 */
+        bn += edp_pack7_pack(pack, sizeof pack, bad_name + bn, sizeof bad_name - bn);
+        f = mk_frame(EDP_CMD_DSYN_GET, bad_name, bn);
+        ASSERT(!edp_dsyn_get_parse(f, &g));
+    }
+    f->cmd = EDP_CMD_DSYN_PUT;
+    ASSERT(!edp_dsyn_get_parse(f, &g) && !edp_dsyn_get_parse(NULL, &g) && !edp_dsyn_get_parse(f, NULL));
+}
+
+static void test_dsyn_list(void)
+{ /* 72：factory count, user count, stored, 32 × 工厂名, 4 ×（用户 kit 名 + src） */
+    uint8_t a[400];
+    edp_dsyn_list_t l, keep;
+    edp_frame_t *f;
+    size_t n = 0;
+
+    a[n++] = 32; a[n++] = 4; a[n++] = 1;
+    for (int i = 0; i < 32; i++) {
+        a[n++] = 'F';
+        a[n++] = (uint8_t)('0' + i / 10);
+        a[n++] = (uint8_t)('0' + i % 10);
+        a[n++] = 0;
+    }
+    for (int i = 0; i < 4; i++) {
+        static const char *const user_names[4] = {"USER1   ", "USER2   ", "USER3   ", "USER4   "};
+        memcpy(a + n, user_names[i], 8); n += 8;
+        a[n++] = 0;
+        a[n++] = (uint8_t)i;
+    }
+    f = mk_frame(EDP_CMD_DSYN_LIST, a, n);
+    memset(&l, 0xAA, sizeof l);
+    ASSERT(edp_dsyn_list_parse(f, &l) && l.factory == 32 && l.user == 4 && l.stored == 1);
+    ASSERT(strcmp(l.factory_name[0], "F00") == 0 && strcmp(l.factory_name[31], "F31") == 0);
+    ASSERT(strcmp(l.user_name[0], "USER1   ") == 0 && l.user_src[0] == 0);
+    ASSERT(strcmp(l.user_name[3], "USER4   ") == 0 && l.user_src[3] == 3);
+    /* 截断 / 工厂数超上限 / 空出参 */
+    keep = l;
+    f = mk_frame(EDP_CMD_DSYN_LIST, a, n - 1);
+    ASSERT(!edp_dsyn_list_parse(f, &l) && memcmp(&l, &keep, sizeof l) == 0);
+    a[0] = EDP_DSYN_FACTORY_KITS + 1;
+    f = mk_frame(EDP_CMD_DSYN_LIST, a, n);
+    ASSERT(!edp_dsyn_list_parse(f, &l));
+    f->cmd = EDP_CMD_DSYN_GET;
+    ASSERT(!edp_dsyn_list_parse(f, &l) && !edp_dsyn_list_parse(NULL, &l) && !edp_dsyn_list_parse(f, NULL));
+}
+
+static void test_dsyn_put_store_play_reply(void)
+{ /* PUT 回复 k, part, rc；STORE 回复 rc；PLAY 回复 k, lane, rc */
+    edp_dsyn_put_reply_t put, put_keep;
+    edp_dsyn_play_reply_t play;
+    edp_frame_t *f;
+    uint8_t rc = 0xFF;
+
+    static const uint8_t pa[3] = {3, 16, 0};
+    f = mk_frame(EDP_CMD_DSYN_PUT, pa, sizeof pa);
+    memset(&put, 0xAA, sizeof put);
+    ASSERT(edp_dsyn_put_reply_parse(f, &put) && put.kit == 3 && put.part == 16 && put.rc == 0);
+    static const uint8_t pe[3] = {2, 17, 1};
+    f = mk_frame(EDP_CMD_DSYN_PUT, pe, sizeof pe);
+    ASSERT(edp_dsyn_put_reply_parse(f, &put) && put.rc == 1);
+    f->argc = 2;
+    put_keep = put;
+    ASSERT(!edp_dsyn_put_reply_parse(f, &put) && memcmp(&put, &put_keep, sizeof put) == 0);
+
+    static const uint8_t st[1] = {3};
+    f = mk_frame(EDP_CMD_DSYN_STORE, st, sizeof st);
+    ASSERT(edp_dsyn_store_parse(f, &rc) && rc == 3);
+    f->argc = 0;
+    ASSERT(!edp_dsyn_store_parse(f, &rc) && rc == 3 && !edp_dsyn_store_parse(f, NULL));
+
+    static const uint8_t pl[3] = {1, 4, 0};
+    f = mk_frame(EDP_CMD_DSYN_PLAY, pl, sizeof pl);
+    memset(&play, 0xAA, sizeof play);
+    ASSERT(edp_dsyn_play_reply_parse(f, &play) && play.kit == 1 && play.lane == 4 && play.rc == 0);
+    f->cmd = EDP_CMD_DSYN_STORE;
+    ASSERT(!edp_dsyn_play_reply_parse(f, &play) && !edp_dsyn_play_reply_parse(NULL, &play) &&
+           !edp_dsyn_play_reply_parse(f, NULL));
+    ASSERT(!edp_dsyn_put_reply_parse(NULL, &put) && !edp_dsyn_put_reply_parse(f, NULL));
+}
+
 static void test_bk_song(void)
 { /* 设置对象（id 1）字节 48..83 = arr_config_t：count, loop, 2 保留, 16 × {section, bars}（project.c _Static_assert） */
     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
@@ -972,6 +1144,10 @@ int main(void)
     run("smp_args", test_smp_args);
     run("smp_reply", test_smp_reply);
     run("smp_info", test_smp_info);
+    run("dsyn_args", test_dsyn_args);
+    run("dsyn_get_reply", test_dsyn_get_reply);
+    run("dsyn_list", test_dsyn_list);
+    run("dsyn_put_store_play_reply", test_dsyn_put_store_play_reply);
     run("device_vectors", test_device_vectors);
 
     printf("EDITOR PROTO TEST %s (%d/%d)\n", g_failed ? "FAILED" : "PASSED", g_total - g_failed, g_total);

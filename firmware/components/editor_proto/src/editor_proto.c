@@ -849,3 +849,126 @@ bool edp_smp_info_parse(const edp_frame_t *reply, edp_smp_info_t *out)
     *out = info;
     return true;
 }
+
+/* ---- 5E-3 Task 13：DSYN 鼓合成（72..76；上游 editor_dsyn.c / drum_synth.c）---- */
+
+void edp_dsyn_which_args(uint8_t which, uint8_t out[1])
+{
+    if (out != NULL) out[0] = (uint8_t)(which & 0x7Fu);
+}
+
+size_t edp_dsyn_put_args(uint8_t kit, uint8_t part, const uint8_t *data, size_t n, uint8_t *out, size_t cap)
+{
+    size_t len, wire;
+
+    if (kit >= EDP_DSYN_KITS || part > EDP_DSYN_PART_FACTORY || data == NULL || out == NULL) return 0;
+    if (part < EDP_DSYN_LANES) {
+        len = EDP_DSYN_SOUND_LEN;
+    } else if (part == EDP_DSYN_PART_HEAD) {
+        len = EDP_DSYN_HEAD_LEN;
+    } else {
+        len = 1u;
+    }
+    if (n != len) return 0;
+    wire = edp_pack7_pack(data, n, out + 2, cap > 2u ? cap - 2u : 0u);
+    if (wire == 0u) return 0;
+    out[0] = kit;
+    out[1] = part;
+    return 2u + wire;
+}
+
+void edp_dsyn_play_args(uint8_t kit, uint8_t lane, uint8_t velocity, uint8_t out[3])
+{
+    if (out == NULL) return;
+    out[0] = (uint8_t)(kit & 0x7Fu);
+    out[1] = (uint8_t)(lane & 0x7Fu);
+    out[2] = (uint8_t)(velocity & 0x7Fu);
+}
+
+/* ASCIZ 名称（上游 ed_str(s, 8)）：最多 8 个字符，之后必有一个 0。 */
+static bool dsyn_name(const uint8_t *a, size_t argc, size_t *i, char out[EDP_DSYN_NAME_MAX + 1])
+{
+    size_t j = 0;
+
+    while (*i < argc && j < EDP_DSYN_NAME_MAX) {
+        const uint8_t c = a[(*i)++];
+        if (c == 0u) {
+            out[j] = '\0';
+            return true;
+        }
+        out[j++] = (char)c;
+    }
+    if (*i >= argc || a[*i] != 0u) return false;
+    (*i)++;
+    out[j] = '\0';
+    return true;
+}
+
+bool edp_dsyn_get_parse(const edp_frame_t *reply, edp_dsyn_get_t *out)
+{ /* which, rc, [name, pack7(crush, src, 16 × 22B)]；rc 1 = 没有这个 kit，回复只有前两项 */
+    edp_dsyn_get_t g;
+    uint8_t pack[EDP_DSYN_PACK_LEN];
+    size_t i = 2;
+
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_DSYN_GET || reply->argc < 2u) return false;
+    memset(&g, 0, sizeof g);
+    g.which = reply->args[0];
+    g.rc = reply->args[1];
+    if (g.rc == 0u) {
+        if (!dsyn_name(reply->args, reply->argc, &i, g.name)) return false;
+        if (edp_pack7_unpack(reply->args + i, reply->argc - i, pack, sizeof pack) != sizeof pack) return false;
+        g.crush = pack[0];
+        g.src = pack[1];
+        memcpy(g.sound, pack + 2, sizeof g.sound);
+    }
+    *out = g;
+    return true;
+}
+
+bool edp_dsyn_list_parse(const edp_frame_t *reply, edp_dsyn_list_t *out)
+{ /* factory count, user count, stored, 32 × 工厂名, 4 ×（用户 kit 名 + src） */
+    edp_dsyn_list_t l;
+    size_t i = 3;
+
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_DSYN_LIST || reply->argc < 3u) return false;
+    memset(&l, 0, sizeof l);
+    l.factory = reply->args[0];
+    l.user = reply->args[1];
+    l.stored = reply->args[2];
+    if (l.factory > EDP_DSYN_FACTORY_KITS || l.user > EDP_DSYN_KITS) return false;
+    for (uint8_t k = 0; k < l.factory; k++) {
+        if (!dsyn_name(reply->args, reply->argc, &i, l.factory_name[k])) return false;
+    }
+    for (uint8_t k = 0; k < l.user; k++) {
+        if (!dsyn_name(reply->args, reply->argc, &i, l.user_name[k])) return false;
+        if (i >= reply->argc) return false;
+        l.user_src[k] = reply->args[i++];
+    }
+    *out = l;
+    return true;
+}
+
+bool edp_dsyn_put_reply_parse(const edp_frame_t *reply, edp_dsyn_put_reply_t *out)
+{
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_DSYN_PUT || reply->argc < 3u) return false;
+    out->kit = reply->args[0];
+    out->part = reply->args[1];
+    out->rc = reply->args[2];
+    return true;
+}
+
+bool edp_dsyn_store_parse(const edp_frame_t *reply, uint8_t *rc)
+{
+    if (reply == NULL || rc == NULL || reply->cmd != EDP_CMD_DSYN_STORE || reply->argc < 1u) return false;
+    *rc = reply->args[0];
+    return true;
+}
+
+bool edp_dsyn_play_reply_parse(const edp_frame_t *reply, edp_dsyn_play_reply_t *out)
+{
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_DSYN_PLAY || reply->argc < 3u) return false;
+    out->kit = reply->args[0];
+    out->lane = reply->args[1];
+    out->rc = reply->args[2];
+    return true;
+}

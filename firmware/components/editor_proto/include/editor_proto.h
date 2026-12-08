@@ -31,7 +31,9 @@ enum { EDP_CMD_INFO = 1, EDP_CMD_GET, EDP_CMD_SET, EDP_CMD_DUMP, EDP_CMD_DESC, E
        EDP_CMD_PING = 25, EDP_CMD_STEP_CHANGED = 26, EDP_CMD_TRACK = 27, EDP_CMD_TRACK_MIX = 28,
        EDP_CMD_TRACK_DUMP = 29, EDP_CMD_TRACK_STEP = 30, EDP_CMD_TRACK_PARAM = 31, EDP_CMD_TRACK_CHANGED = 32,
        EDP_CMD_DRUM_STEP = 33, EDP_CMD_BK_LIST = 34, EDP_CMD_BK_GET, EDP_CMD_BK_PUT, EDP_CMD_LOCK_GET, EDP_CMD_LOCK_SET,
-       EDP_CMD_MICRO_GET, EDP_CMD_MICRO_SET, EDP_CMD_FILL_GET, EDP_CMD_FILL_SET, EDP_CMD_LIVE = 77 };
+       EDP_CMD_MICRO_GET, EDP_CMD_MICRO_SET, EDP_CMD_FILL_GET, EDP_CMD_FILL_SET, EDP_CMD_LIVE = 77,
+       /* 5E-3 Task 13：DSYN 鼓合成（上游 editor_dsyn.c；权威 web/EDITOR_PROTOCOL.md v10 72..76） */
+       EDP_CMD_DSYN_LIST = 72, EDP_CMD_DSYN_GET, EDP_CMD_DSYN_PUT, EDP_CMD_DSYN_STORE, EDP_CMD_DSYN_PLAY };
 #define EDP_NENGINES_MAX 16
 #define EDP_NTRK 4                 /* 轨数（上游 NTRK；LIVE 每轨 3 字节按它排） */
 #define EDP_P_COUNT_MAX 127        /* P_COUNT / G_COUNT 取自 INFO 的 7 位字节 */
@@ -195,6 +197,35 @@ typedef struct {                          /* BEGIN/END/ERASE：slot, rc；WRITE�
     bool has_offset;
 } edp_smp_reply_t;
 
+/* ---- 5E-3 Task 13：DSYN 鼓合成（72..76；上游 editor_dsyn.c / drum_synth.c dsnd_t）----
+ * 一个 lane 的声音 = 22 字节（与 dsnd_t 逐字节一致）；kit = name 8 + crush + src + 16 × 22B。
+ * GET 的 which：工厂 kit 0..31 或 64 + k（SYN k+1）。GET 回复：which, rc, name（ASCIZ ≤8）,
+ * pack7(crush, src, 16 × 22B) —— 完整回复 416 参数。rc 1 = 没有这个 kit（只有 which, rc）。 */
+#define EDP_DSYN_USER 64u                 /* 用户 kit 的 which 基址 */
+#define EDP_DSYN_KITS 4u                  /* SYN1..4 */
+#define EDP_DSYN_LANES 16u
+#define EDP_DSYN_SOUND_LEN 22u
+#define EDP_DSYN_NAME_MAX 8u
+#define EDP_DSYN_FACTORY_KITS 32u         /* 工厂 kit 数（DS_NKITS） */
+#define EDP_DSYN_PACK_LEN (2u + EDP_DSYN_LANES * EDP_DSYN_SOUND_LEN) /* crush + src + sounds = 354 */
+#define EDP_DSYN_HEAD_LEN 10u             /* PUT part 16：name 8 + crush + src */
+#define EDP_DSYN_PART_HEAD EDP_DSYN_LANES /* 16 */
+#define EDP_DSYN_PART_FACTORY (EDP_DSYN_LANES + 1u) /* 17：整 kit 来自一个工厂 kit（1 字节） */
+typedef struct {                          /* 73 DSYN_GET 回复 */
+    uint8_t which, rc;
+    char name[EDP_DSYN_NAME_MAX + 1];
+    uint8_t crush, src;
+    uint8_t sound[EDP_DSYN_LANES][EDP_DSYN_SOUND_LEN];
+} edp_dsyn_get_t;
+typedef struct {                          /* 72 DSYN_LIST 回复 */
+    uint8_t factory, user, stored;        /* stored：0 = 有未落盘的编辑 */
+    char factory_name[EDP_DSYN_FACTORY_KITS][EDP_DSYN_NAME_MAX + 1];
+    char user_name[EDP_DSYN_KITS][EDP_DSYN_NAME_MAX + 1];
+    uint8_t user_src[EDP_DSYN_KITS];      /* 该用户 kit 起始的工厂 kit */
+} edp_dsyn_list_t;
+typedef struct { uint8_t kit, part, rc; } edp_dsyn_put_reply_t;   /* 74 */
+typedef struct { uint8_t kit, lane, rc; } edp_dsyn_play_reply_t;  /* 76 */
+
 void    edp_v14_enc(int16_t v, uint8_t out[2]);          /* 钳位到 −8192..8191 */
 int16_t edp_v14_dec(uint8_t lo, uint8_t hi);
 size_t  edp_frame_build(uint8_t cmd, const uint8_t *args, size_t nargs,
@@ -254,6 +285,18 @@ size_t edp_smp_end_args(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_
         /* 13：slot, pack7(hdr)；容量须 ≥ 550（1 + 549）；slot ≥ 4 / 空指针 / 容量不足 ⇒ 0 */
 bool edp_smp_reply_parse(const edp_frame_t *reply, edp_smp_reply_t *out);  /* 11..14；cmd 不符 / argc 不足 ⇒ false */
 bool edp_smp_info_parse(const edp_frame_t *reply, edp_smp_info_t *out);    /* 15；逐槽 zones / name(ASCIZ) / data KiB */
+
+/* 5E-3 Task 13 请求参数与回复解析（交给 edp_frame_build / 会话层） */
+void edp_dsyn_which_args(uint8_t which, uint8_t out[1]);                  /* 73：which（调用方先验范围） */
+size_t edp_dsyn_put_args(uint8_t kit, uint8_t part, const uint8_t *data, size_t n, uint8_t *out, size_t cap);
+        /* 74：k, part, pack7(data)。part 0..15 ⇒ n == 22；16 ⇒ n == 10；17 ⇒ n == 1；
+         * kit ≥ 4、part > 17、长度不符、空指针或容量不足 ⇒ 0 */
+void edp_dsyn_play_args(uint8_t kit, uint8_t lane, uint8_t velocity, uint8_t out[3]);  /* 76 */
+bool edp_dsyn_get_parse(const edp_frame_t *reply, edp_dsyn_get_t *out);   /* 73；rc 1 = 无此 kit（无后续负载） */
+bool edp_dsyn_list_parse(const edp_frame_t *reply, edp_dsyn_list_t *out); /* 72；名称逐项 ASCIZ（≤8） */
+bool edp_dsyn_put_reply_parse(const edp_frame_t *reply, edp_dsyn_put_reply_t *out);   /* 74：k, part, rc */
+bool edp_dsyn_store_parse(const edp_frame_t *reply, uint8_t *rc);         /* 75：rc（0 ok / 3 播放中 / 4 flash） */
+bool edp_dsyn_play_reply_parse(const edp_frame_t *reply, edp_dsyn_play_reply_t *out); /* 76：k, lane, rc */
 
 #ifdef __cplusplus
 }
