@@ -58,6 +58,10 @@ void sample_src_set_name(const char *name);
 /* CHOP 的公共长度上限（0 = 不截断；单元格见 media_chop_list 的 maxlen）。 */
 void sample_src_chop_maxlen(uint32_t maxlen);
 
+/* CHOP 的键位/模式：mode 0 = 一 chop 一键（key0 + j），1 = 选中 chop 覆盖全键盘；
+ * sel = 选中的 chop（keep 后序号）；key0 0 = 用第一行的 root。 */
+void sample_src_chop_style(uint8_t mode, uint8_t sel, uint8_t key0);
+
 /* 只读波形与 Chop 分析口（5E-2 Task 10；页面不拿 PCM 指针，分析在源互斥内完成）：
  *  - rev：源列表 / 参数 / 标记任一变化即变（页面据此决定是否重算波形缓存）。
  *  - peaks：第 src 行按 buckets 均分，out 写 min,max 交错（int16，每桶 2 个）；

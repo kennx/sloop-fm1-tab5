@@ -93,6 +93,7 @@ static uint32_t s_sig = 0xFFFFFFFFu;
 
 /* 指针手势（物理触摸）：拖动标记 / 引擎卡横向调值 */
 static uint8_t s_drag_mark = 0xFFu;
+static bool s_press_existing; /* 按下时命中的是已有标记（长按才删除，新加的标记不删） */
 static uint8_t s_press_ctl = 0xFFu;
 static uint8_t s_press_row;
 static int16_t s_press_x;
@@ -356,6 +357,7 @@ static void apply_marks(void)
     uint32_t kept[SLOOP_SAMPLE_MAX_MARKS];
     uint8_t n = marks_kept(kept);
     sample_src_chop_set(kept, n, s_chop_loop);
+    sample_src_chop_style(s_chop_mode, s_sel, s_key0);
     sample_src_chop_maxlen(s_maxlen_idx == 0u ? 0u
                           : s_maxlen_idx == 1u ? SAMPLE_RATE / 4u
                           : s_maxlen_idx == 2u ? SAMPLE_RATE / 2u
@@ -478,9 +480,14 @@ static void slot_erase(uint8_t slot)
     edit_cmd_t cmd = {0};
     cmd.type = CMD_SAMPLE_ERASE;
     cmd.a = slot;
-    state_apply(&cmd);
+    const bool accepted = state_apply(&cmd);
     app_state_t st;
     state_get_copy(&st);
+    if (!accepted) {
+        status_store(sloop_ui_companion() ? "ERASE N/A IN COMPANION" : "ERASE ERROR", 2);
+        info_poll(true);
+        return;
+    }
     if (st.synth_status == APP_SYNTH_STATUS_OK) {
         status_store("ERASE OK", 1);
     } else if (st.synth_status == APP_SYNTH_STATUS_BLOCKED) {
@@ -609,6 +616,10 @@ static void file_delete(uint8_t row)
     sample_src_remove(row);
     s_src_rev = 0;
     src_snapshot();
+    /* 源列表已变：旧标记属于旧的第一行，删除行后全部作废（否则 total=0 仍有标记）。 */
+    s_marks_n = 0;
+    s_sel = 0;
+    apply_marks();
     if (s_focus_row >= row && s_focus_row > 0u) s_focus_row--;
     files_resplit();
     status_store("REMOVED", 1);
@@ -1006,15 +1017,17 @@ static void draw_chop(lv_layer_t *layer)
               SAMPLE_WAVE_W - 24, 20, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT,
               "tap the wave to add markers (hits / grid / equal also work)");
     }
-    for (uint8_t i = 0; i < n; i++) {
-        const int32_t x = SAMPLE_WAVE_X + (int32_t)((uint64_t)start[i] * SAMPLE_WAVE_W / total);
-        srect(layer, x, SAMPLE_WAVE_Y, i == s_sel ? 3 : 2, SAMPLE_WAVE_H,
-              i == s_sel ? UI_ACCENT : ui_track_color(2), 0);
-        char b[16], nb[4];
-        note_name((uint8_t)(s_key0 + i), nb);
-        snprintf(b, sizeof b, "%u %s", (unsigned)(i + 1u), nb);
-        stext(layer, &lv_font_montserrat_14, x + 3, SAMPLE_WAVE_Y + 2, 64, 18, UI_TEXT,
-              LV_TEXT_ALIGN_LEFT, b);
+    if (total > 0u) {
+        for (uint8_t i = 0; i < n; i++) {
+            const int32_t x = SAMPLE_WAVE_X + (int32_t)((uint64_t)start[i] * SAMPLE_WAVE_W / total);
+            srect(layer, x, SAMPLE_WAVE_Y, i == s_sel ? 3 : 2, SAMPLE_WAVE_H,
+                  i == s_sel ? UI_ACCENT : ui_track_color(2), 0);
+            char b[16], nb[4];
+            note_name((uint8_t)(s_key0 + i), nb);
+            snprintf(b, sizeof b, "%u %s", (unsigned)(i + 1u), nb);
+            stext(layer, &lv_font_montserrat_14, x + 3, SAMPLE_WAVE_Y + 2, 64, 18, UI_TEXT,
+                  LV_TEXT_ALIGN_LEFT, b);
+        }
     }
 
     /* 选中 chop 面板 */
@@ -1090,9 +1103,10 @@ static void draw_chop(lv_layer_t *layer)
           SAMPLE_TOOL_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
     char kn[4];
     note_name(s_key0, kn);
-    snprintf(b, sizeof b, "key %s", kn);
-    schip(layer, SAMPLE_KEY_X, SAMPLE_TOOL1_Y, SAMPLE_KEY_W + 24, SAMPLE_TOOL_H, b, false,
-          s_src_n > 0u);
+    stext(layer, &lv_font_montserrat_14, SAMPLE_KEY_X, SAMPLE_TOOL1_Y, 28, SAMPLE_TOOL_H,
+          UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, "KEY");
+    stext(layer, &lv_font_montserrat_14, SAMPLE_KEY_X + 28, SAMPLE_TOOL1_Y, 22, SAMPLE_TOOL_H,
+          UI_TEXT, LV_TEXT_ALIGN_LEFT, kn);
     schip(layer, SAMPLE_KEY_DN_X, SAMPLE_TOOL1_Y, SAMPLE_KEY_STEP_W, SAMPLE_TOOL_H, "-", false,
           s_src_n > 0u);
     schip(layer, SAMPLE_KEY_UP_X, SAMPLE_TOOL1_Y, SAMPLE_KEY_STEP_W, SAMPLE_TOOL_H, "+", false,
@@ -1317,6 +1331,7 @@ static bool sample_act(uint8_t ctl, uint8_t row, int16_t value, int8_t d, int16_
         sample_src_clear();
         s_marks_n = 0;
         s_sel = 0;
+        apply_marks();
         s_src_rev = 0;
         status_store("LIST CLEARED", 1);
         break;
@@ -1778,11 +1793,28 @@ static void sample_event_cb(lv_event_t *e)
         s_press_row = h.row;
         s_drag_mark = 0xFFu;
         if (h.ctl == SLOOP_SAMPLE_CTL_WAVE) {
-            uint8_t m = wave_marker_at((int16_t)(x - SAMPLE_WAVE_X));
+            const int16_t off = (int16_t)(x - SAMPLE_WAVE_X);
+            uint8_t m = wave_marker_at(off);
+            s_press_existing = m != 0xFFu;
             if (m != 0xFFu) {
                 s_drag_mark = m;
                 uint8_t ci = chop_index_of_mark(m);
                 if (ci != 0xFFu) s_sel = ci;
+            } else {
+                /* 空白处按下 = 加标记（上游：点波形加标记）；随后仍可拖动。 */
+                const uint32_t total = s_src_n > 0u ? s_src[0].frames : 0u;
+                if (total > 0u && s_marks_n < SLOOP_SAMPLE_MAX_MARKS) {
+                    int64_t pos = (int64_t)off * total / SAMPLE_WAVE_W;
+                    if (pos < 0) pos = 0;
+                    if (pos >= (int64_t)total) pos = total - 1;
+                    m = mark_insert((uint32_t)pos);
+                    if (m != 0xFFu) {
+                        s_drag_mark = m;
+                        char b[32];
+                        snprintf(b, sizeof b, "MARK %u", (unsigned)s_marks[m]);
+                        status_store(b, 1);
+                    }
+                }
             }
         } else if (h.ctl != 0xFFu) {
             (void)page_sample_tap((int16_t)x, (int16_t)y, NULL);
@@ -1816,7 +1848,7 @@ static void sample_event_cb(lv_event_t *e)
         return;
     }
     if (code == LV_EVENT_LONG_PRESSED) {
-        if (s_drag_mark != 0xFFu && s_drag_mark < s_marks_n) {
+        if (s_press_existing && s_drag_mark != 0xFFu && s_drag_mark < s_marks_n) {
             mark_delete(s_drag_mark);
             s_drag_mark = 0xFFu;
             status_store("MARK DEL", 1);
@@ -1827,6 +1859,7 @@ static void sample_event_cb(lv_event_t *e)
     if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST || code == LV_EVENT_INDEV_RESET) {
         s_drag_mark = 0xFFu;
         s_press_ctl = 0xFFu;
+        s_press_existing = false;
         return;
     }
 }

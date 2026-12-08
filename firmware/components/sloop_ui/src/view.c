@@ -449,7 +449,10 @@ bool sloop_ui_sample_info(uint8_t slot, sloop_store_sample_info_t *out)
     if (out == NULL || slot >= SLOOP_STORE_SAMPLES) return false;
     memset(out, 0, sizeof *out);
     if (!sloop_ui_companion()) return sloop_store_sample_info(slot, out) == ESP_OK;
-    return fm1_state_task_smp_info(slot, out);
+    /* COMPANION：fm1_state_task_smp_info() 是同步 SMP_INFO 请求（单次超时 1.5s），
+     * 页面 update 每 500ms × 4 槽会在 LVGL 锁内阻塞数秒并占满编辑器通道。页面读口
+     * 只做投影：设备槽信息显示为不可读（EMPTY），SMP 上传/擦除仍走命令路径。 */
+    return false;
 }
 
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out)

@@ -29,6 +29,9 @@ static uint32_t s_marks[MEDIA_CHOP_MAX];
 static size_t s_marks_n;
 static uint8_t s_chop_loop;
 static uint32_t s_chop_maxlen;
+static uint8_t s_chop_mode;
+static uint8_t s_chop_sel;
+static uint8_t s_chop_key0;
 static char s_build_name[8];
 static uint32_t s_rev = 1u;
 
@@ -211,6 +214,9 @@ void sample_src_clear(void)
     s_frames = 0;
     s_marks_n = 0;
     s_chop_maxlen = 0;
+    s_chop_mode = 0;
+    s_chop_sel = 0;
+    s_chop_key0 = 0;
     src_bump();
     src_unlock();
 }
@@ -272,6 +278,15 @@ void sample_src_chop_maxlen(uint32_t maxlen)
 {
     src_lock();
     s_chop_maxlen = maxlen;
+    src_unlock();
+}
+
+void sample_src_chop_style(uint8_t mode, uint8_t sel, uint8_t key0)
+{
+    src_lock();
+    s_chop_mode = mode != 0u ? 1u : 0u;
+    s_chop_sel = sel;
+    s_chop_key0 = key0;
     src_unlock();
 }
 
@@ -441,8 +456,10 @@ static bool build_chop(uint8_t hdr[480], uint8_t *data, size_t *len)
     if (n == 0u) return false;
     int16_t *tmp = heap_caps_malloc(src->frames * sizeof(int16_t), MALLOC_CAP_SPIRAM);
     if (tmp == NULL) return false;
-    size_t nz = media_chop_zones(s_pcm + src->off, src->frames, picked, n, 0u, 0u, src->root,
-                                 s_chop_loop, tmp, src->frames, zones, MEDIA_CHOP_MAX);
+    const uint8_t key0 = s_chop_key0 != 0u ? s_chop_key0 : src->root;
+    size_t nz = media_chop_zones(s_pcm + src->off, src->frames, picked, n, s_chop_mode,
+                                 s_chop_sel, key0, s_chop_loop, tmp, src->frames, zones,
+                                 MEDIA_CHOP_MAX);
     bool ok = nz > 0u &&
               media_slot_build(s_build_name[0] != '\0' ? s_build_name : src->name, zones, nz, hdr,
                                data, MEDIA_SLOT_MAX_DATA, len);

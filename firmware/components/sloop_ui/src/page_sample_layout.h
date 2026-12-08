@@ -405,10 +405,6 @@ static inline sample_layout_hit_t page_sample_layout_hit(int16_t x, int16_t y,
         h.d = 1;
         return h;
     }
-    if (sample_layout_inside(x, y, SAMPLE_KEY_X, SAMPLE_TOOL1_Y, SAMPLE_KEY_W, SAMPLE_TOOL_H)) {
-        h.ctl = SLOOP_SAMPLE_CTL_KEY_DN;
-        return h;
-    }
     if (sample_layout_inside(x, y, SAMPLE_KEY_DN_X, SAMPLE_TOOL1_Y, SAMPLE_KEY_STEP_W, SAMPLE_TOOL_H)) {
         h.ctl = SLOOP_SAMPLE_CTL_KEY_DN;
         return h;

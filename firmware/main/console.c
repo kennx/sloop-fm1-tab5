@@ -3587,8 +3587,8 @@ static int tap_command(int argc, char **argv)
                    (unsigned)row, v);
             break;
         case SLOOP_SAMPLE_CTL_WAVE:
-            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=%s mark=%d d=%+d status=\"%s\"\n", x, y,
-                   page, r.d > 0 ? "add" : "select", v, (int)r.d, st);
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=%s mark=%d d=%+d%s status=\"%s\"\n", x, y,
+                   page, r.d > 0 ? "add" : "select", v, (int)r.d, r.err != 0u ? " ERR" : "", st);
             break;
         case SLOOP_SAMPLE_CTL_KEEP:
             printf("TAP %ld,%ld page=%u -> SAMPLE chop op=keep value=%d\n", x, y, page, v);
