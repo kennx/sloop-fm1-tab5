@@ -203,7 +203,8 @@ static void media_provider(app_media_t *out, void *arg)
     out->sample_job.msg[sizeof out->sample_job.msg - 1] = '\0';
 }
 
-/* 5E-2 Task 8：LOCAL 采样导入执行端（路径已在状态层拷成栈缓冲；调用任务内同步完成）。 */
+/* 5E-2 Task 8：LOCAL 采样导入执行端（路径已在状态层拷成栈缓冲）。只入队异步 job；
+ * 解码/组装/写槽由调用方在 state_apply 返回后 pump（console / LVGL tick）。 */
 static bool sample_import_exec(uint8_t slot, uint8_t kind, const char *path, void *user)
 {
     (void)user;

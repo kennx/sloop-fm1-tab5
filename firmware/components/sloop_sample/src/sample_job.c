@@ -1,22 +1,33 @@
-/* sloop_sample 的导入 job：build（解码/组装）→ LOCAL 写 USR 槽。
+/* sloop_sample 的导入 job：入队 → build（解码/组装）→ LOCAL 写 USR 槽。
+ *
+ * 异步两段（5E-2 Task 8 复审）：
+ *   - `sample_job_import()` 只校验 + 拷路径 + 置 BUILD(queued) 就返回；**不在
+ *     state_apply 的状态锁内做文件 I/O / 解码 / 写 flash**。
+ *   - `sample_job_pump()` 在调用任务里推进：BUILD 段做 `sloop_fs_read_all` +
+ *     解码 + `media_slot_build`（hdr/data 在 PSRAM），随后同一拍做 WRITE 段
+ *     begin → hdr_append → write(256B 块) → end（提交点）。console 在
+ *     `SMP IMPORT` 返回后循环 pump；UI 在 LVGL 30ms tick 调同一函数。
+ *
+ * **必须从内部 RAM 栈的任务调用 pump**：FATFS 读（esp_flash_read）与
+ * sloop_store_sample_* 的擦写都会关 cache，IDF 断言当前 SP 在 DRAM
+ * （esp_task_stack_is_sane_cache_disabled）。console REPL / LVGL 任务都满足；
+ * PSRAM 栈任务连**读**都会 abort。因此这里不建独立工作线程（新建内部栈任务
+ * 会永久吃掉内部堆，而 8,856B 峰值来自 esp_flash_read 的 4KB 临时 DMA 冲击
+ * 缓冲——见修复提交与 verification-gates 的 DI-112 注记）。
  *
  * LOCAL 顺序必须与 sound_tab5.c 的存储会话一致：
  *   begin → hdr_append(480) → write(off, 256B 块) → end（提交点）。
- * 走带中/冻结/未就绪在启动前拒绝；BEGIN 已擦头 ⇒ 中途失败时槽保持空。
- *
- * 执行上下文：在调用 state_apply 的任务里同步执行（console / 输入任务，内部 RAM 栈）。
- * **不能**把这段放进 PSRAM 栈任务：sloop_store_sample_* 擦写 flash 时 IDF 关闭 cache，
- * 会断言任务栈可访问（esp_task_stack_is_sane_cache_disabled，2026-12-08 设备实测
- * abort）；而新增内部栈任务会让内部堆低水位跌破 61 440 门线（基线仅 63 388）。
- * build 的临时/输出缓冲仍在 PSRAM，状态机与 `sample_job_status` 投影不变。
+ * 走带中/冻结/未就绪在入队与写段各查一次；BEGIN 已擦头 ⇒ 中途失败时槽保持空。
  */
 #include "sloop_sample.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 #include "sloop_core.h"
 #include "sloop_media.h"
@@ -28,6 +39,29 @@
 
 static sloop_sample_job_stat_t s_stat;
 static portMUX_TYPE s_stat_mux = portMUX_INITIALIZER_UNLOCKED;
+
+/* 单实例 job 数据（同一时刻一个 job；pump 的互斥量把 build/write 串行化）。 */
+static StaticSemaphore_t s_job_mux_buf;
+static SemaphoreHandle_t s_job_mux;
+static portMUX_TYPE s_job_mux_init = portMUX_INITIALIZER_UNLOCKED;
+
+static char s_path[JOB_PATH_MAX];
+static EXT_RAM_BSS_ATTR uint8_t s_hdr[MEDIA_SLOT_HDR_LEN]; /* PSRAM：写段只做 memcpy */
+static uint8_t *s_data;                                     /* PSRAM：ADPCM 输出 */
+static size_t s_len;
+static uint8_t s_slot;
+static uint8_t s_kind;
+static bool s_have_path;
+static bool s_pending_write;
+
+static SemaphoreHandle_t job_mux(void)
+{
+    taskENTER_CRITICAL(&s_job_mux_init);
+    if (s_job_mux == NULL) s_job_mux = xSemaphoreCreateMutexStatic(&s_job_mux_buf);
+    SemaphoreHandle_t m = s_job_mux;
+    taskEXIT_CRITICAL(&s_job_mux_init);
+    return m;
+}
 
 static void job_stat(uint8_t state, uint8_t pct, const char *msg)
 {
@@ -48,6 +82,14 @@ static void job_slot_kind(uint8_t slot, uint8_t kind)
     taskEXIT_CRITICAL(&s_stat_mux);
 }
 
+static uint8_t job_state(void)
+{
+    taskENTER_CRITICAL(&s_stat_mux);
+    uint8_t st = s_stat.state;
+    taskEXIT_CRITICAL(&s_stat_mux);
+    return st;
+}
+
 void sample_job_status(sloop_sample_job_stat_t *out)
 {
     if (out == NULL) return;
@@ -58,9 +100,7 @@ void sample_job_status(sloop_sample_job_stat_t *out)
 
 static bool job_busy(void)
 {
-    taskENTER_CRITICAL(&s_stat_mux);
-    uint8_t st = s_stat.state;
-    taskEXIT_CRITICAL(&s_stat_mux);
+    uint8_t st = job_state();
     return st == SLOOP_SAMPLE_JOB_BUILD || st == SLOOP_SAMPLE_JOB_WRITE ||
            st == SLOOP_SAMPLE_JOB_UPLOAD;
 }
@@ -72,20 +112,57 @@ static bool playing_now(void)
     return snap.playing;
 }
 
-/* 组装 + 本地写槽；返回 true = 全部成功。msg 由 job_stat 给出。 */
-static bool job_run(uint8_t slot, uint8_t kind)
+/* BUILD 段（调用方持 job 互斥量）：源已在 s_src；本段只做读/解码/组装，
+ * 不碰 flash 写入口。成功 ⇒ s_data/s_hdr/s_len 就绪、s_pending_write=true。 */
+static bool job_build_locked(void)
 {
-    uint8_t hdr[MEDIA_SLOT_HDR_LEN];
+    job_stat(SLOOP_SAMPLE_JOB_BUILD, 2, "decode");
+    if (s_have_path) {
+        sample_src_clear();
+        if (!sample_src_add_path(s_path, 60u, 0u, 127u, 0u)) {
+            job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "decode");
+            return false;
+        }
+    }
+
     uint8_t *data = heap_caps_malloc(MEDIA_SLOT_MAX_DATA, MALLOC_CAP_SPIRAM);
-    size_t len = 0;
     if (data == NULL) {
         job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "no_mem");
         return false;
     }
-
-    job_stat(SLOOP_SAMPLE_JOB_BUILD, 5, "build");
-    if (!sample_src_build(kind, hdr, data, &len) || len == 0u) {
+    job_stat(SLOOP_SAMPLE_JOB_BUILD, 20, "build");
+    size_t len = 0;
+    if (!sample_src_build(s_kind, s_hdr, data, &len) || len == 0u) {
         free(data);
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "build");
+        return false;
+    }
+    if (playing_now()) {
+        free(data);
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "playing");
+        return false;
+    }
+    if (sloop_seq_frozen()) {
+        free(data);
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "frozen");
+        return false;
+    }
+
+    s_data = data;
+    s_len = len;
+    s_pending_write = true;
+    job_stat(SLOOP_SAMPLE_JOB_WRITE, 35, "pending");
+    return true;
+}
+
+/* WRITE 段（调用方持 job 互斥量）：begin → hdr → 256B 块 → end。 */
+static bool job_write_locked(void)
+{
+    uint8_t *data = s_data;
+    size_t len = s_len;
+    s_data = NULL;
+    s_pending_write = false;
+    if (data == NULL) {
         job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "build");
         return false;
     }
@@ -102,15 +179,15 @@ static bool job_run(uint8_t slot, uint8_t kind)
     }
 
     job_stat(SLOOP_SAMPLE_JOB_WRITE, 35, "begin");
-    esp_err_t err = sloop_store_sample_begin(slot);
+    esp_err_t err = sloop_store_sample_begin(s_slot);
     if (err == ESP_OK) {
-        err = sloop_store_sample_hdr_append(hdr, MEDIA_SLOT_HDR_LEN);
+        err = sloop_store_sample_hdr_append(s_hdr, MEDIA_SLOT_HDR_LEN);
         if (err != ESP_OK) job_stat(SLOOP_SAMPLE_JOB_WRITE, 40, "header");
     }
     for (size_t sent = 0; err == ESP_OK && sent < len; sent += JOB_WRITE_CHUNK) {
         size_t chunk = len - sent;
         if (chunk > JOB_WRITE_CHUNK) chunk = JOB_WRITE_CHUNK;
-        err = sloop_store_sample_write(slot, (uint32_t)(SLOOP_STORE_SAMPLE_DATA + sent),
+        err = sloop_store_sample_write(s_slot, (uint32_t)(SLOOP_STORE_SAMPLE_DATA + sent),
                                        data + sent, (uint32_t)chunk);
         if (err == ESP_OK) {
             uint8_t pct = (uint8_t)(40u + (sent + chunk) * 55u / len);
@@ -119,7 +196,7 @@ static bool job_run(uint8_t slot, uint8_t kind)
             job_stat(SLOOP_SAMPLE_JOB_WRITE, 95, "write");
         }
     }
-    if (err == ESP_OK) err = sloop_store_sample_end(slot);
+    if (err == ESP_OK) err = sloop_store_sample_end(s_slot);
     free(data);
 
     if (err != ESP_OK) {
@@ -130,16 +207,40 @@ static bool job_run(uint8_t slot, uint8_t kind)
     return true;
 }
 
-static bool job_start(uint8_t slot, uint8_t kind, bool has_path, const char *path, uint8_t root,
-                      uint8_t lo, uint8_t hi, uint8_t loop)
+void sample_job_pump(void)
 {
-    job_slot_kind(slot, kind);
+    SemaphoreHandle_t m = job_mux();
+    if (m == NULL || xSemaphoreTake(m, 0) != pdTRUE) return;
+
+    if (job_state() == SLOOP_SAMPLE_JOB_BUILD) (void)job_build_locked();
+    if (s_pending_write) (void)job_write_locked();
+
+    xSemaphoreGive(m);
+}
+
+void sample_job_service_write(void)
+{
+    SemaphoreHandle_t m = job_mux();
+    if (m == NULL || xSemaphoreTake(m, 0) != pdTRUE) return;
+    if (s_pending_write) (void)job_write_locked();
+    xSemaphoreGive(m);
+}
+
+bool sample_job_done(void)
+{
+    uint8_t st = job_state();
+    return st == SLOOP_SAMPLE_JOB_OK || st == SLOOP_SAMPLE_JOB_ERR;
+}
+
+/* 入队：只做形状/门控校验与路径拷贝，不读文件、不写 flash。 */
+static bool job_enqueue(uint8_t slot, uint8_t kind, bool has_path, const char *path)
+{
     if (slot >= SLOOP_STORE_SAMPLES || kind > 1u) {
         job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "arg");
         return false;
     }
-    if (job_busy()) {
-        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "busy");
+    if (has_path && (path == NULL || path[0] == '\0' || strlen(path) >= JOB_PATH_MAX)) {
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "arg");
         return false;
     }
     if (!sloop_store_ready()) {
@@ -154,29 +255,39 @@ static bool job_start(uint8_t slot, uint8_t kind, bool has_path, const char *pat
         job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "frozen");
         return false;
     }
-    if (has_path) {
-        if (path == NULL || path[0] == '\0' || strlen(path) >= JOB_PATH_MAX) {
-            job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "arg");
-            return false;
-        }
-        job_stat(SLOOP_SAMPLE_JOB_BUILD, 2, "decode");
-        sample_src_clear();
-        if (!sample_src_add_path(path, root, lo, hi, loop)) {
-            job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "decode");
-            return false;
-        }
-    } else {
-        job_stat(SLOOP_SAMPLE_JOB_BUILD, 0, "build");
+
+    SemaphoreHandle_t m = job_mux();
+    if (m == NULL || xSemaphoreTake(m, 0) != pdTRUE) {
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "busy");
+        return false;
     }
-    return job_run(slot, kind);
+    bool ok = !job_busy();
+    if (ok) {
+        s_slot = slot;
+        s_kind = kind;
+        s_have_path = has_path;
+        s_len = 0;
+        s_pending_write = false;
+        s_data = NULL;
+        if (has_path) {
+            size_t n = strlen(path);
+            memcpy(s_path, path, n + 1u);
+        }
+        job_slot_kind(slot, kind);
+        job_stat(SLOOP_SAMPLE_JOB_BUILD, 0, has_path ? "decode" : "build");
+    } else {
+        job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "busy");
+    }
+    xSemaphoreGive(m);
+    return ok;
 }
 
 bool sample_job_build_slot(uint8_t slot, uint8_t slot_kind)
 {
-    return job_start(slot, slot_kind, false, NULL, 0, 0, 0, 0);
+    return job_enqueue(slot, slot_kind, false, NULL);
 }
 
 bool sample_job_import(uint8_t slot, uint8_t slot_kind, const char *path)
 {
-    return job_start(slot, slot_kind, true, path, 60u, 0u, 127u, 0u);
+    return job_enqueue(slot, slot_kind, true, path);
 }

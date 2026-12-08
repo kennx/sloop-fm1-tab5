@@ -1308,8 +1308,10 @@ static int sys_command(int argc, char **argv)
 }
 
 #define ENG_SMOKE_FRAMES 256u
-static int32_t eng_smoke_on[ENG_SMOKE_FRAMES * 2u];
-static int32_t eng_smoke_off[ENG_SMOKE_FRAMES * 2u];
+/* 诊断渲染缓冲（5E-2 Task 8 复审）：只被 ENG SMOKE 写/读，不参与 DMA，
+ * 放 PSRAM 以给采样导入的 FATFS 读 4KB 冲击缓冲留内部堆余量。 */
+static EXT_RAM_BSS_ATTR int32_t eng_smoke_on[ENG_SMOKE_FRAMES * 2u];
+static EXT_RAM_BSS_ATTR int32_t eng_smoke_off[ENG_SMOKE_FRAMES * 2u];
 
 static uint64_t eng_smoke_hash(const int32_t *samples)
 {
@@ -5636,6 +5638,23 @@ static int smp_info_print(void)
     return 0;
 }
 
+/* 采样导入 job 的 console 侧泵：state_apply 只入队（状态锁内不做文件 I/O），
+ * 这里在 REPL 任务（内部 RAM 栈）里推进 build+write，直到 OK/ERR 或超时。
+ * 与 LVGL tick 的 sample_job_pump() 同一函数；两边同时调用时由 job 互斥量去重。 */
+static bool smp_job_run(uint32_t timeout_ms)
+{
+    TickType_t deadline = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
+    for (;;) {
+        sample_job_pump();
+        if (sample_job_done()) break;
+        if ((int32_t)(xTaskGetTickCount() - deadline) >= 0) break;
+        vTaskDelay(pdMS_TO_TICKS(2));
+    }
+    sloop_sample_job_stat_t job;
+    sample_job_status(&job);
+    return job.state == SLOOP_SAMPLE_JOB_OK;
+}
+
 static int smp_command(int argc, char **argv)
 {
     if (argc >= 2 && strcasecmp(argv[1], "INFO") == 0 && argc == 2) {
@@ -5769,9 +5788,20 @@ static int smp_command(int argc, char **argv)
         (void)state_apply(&cmd);
         state_get_copy(&st);
         switch (st.synth_status) {
-        case APP_SYNTH_STATUS_OK:
-            printf("SMP IMPORT slot=%u path=%s OK\n", (unsigned)slot, argv[3]);
-            return 0;
+        case APP_SYNTH_STATUS_OK: {
+            /* 入队成功：在 REPL 任务（内部栈）里推进 build+write，完成后再回 OK。 */
+            if (smp_job_run(15000u)) {
+                printf("SMP IMPORT slot=%u path=%s OK\n", (unsigned)slot, argv[3]);
+                return 0;
+            }
+            sloop_sample_job_stat_t job;
+            sample_job_status(&job);
+            if (strcmp(job.msg, "playing") == 0) printf("SMP ERR playing\n");
+            else if (strcmp(job.msg, "frozen") == 0) printf("SMP ERR frozen\n");
+            else if (strcmp(job.msg, "no_storage") == 0) printf("SMP ERR no_storage\n");
+            else printf("SMP ERR import\n");
+            return 1;
+        }
         case APP_SYNTH_STATUS_BLOCKED:
             printf("SMP ERR playing\n");
             return 1;
@@ -6141,6 +6171,9 @@ esp_err_t app_console_init(void)
     esp_console_repl_config_t repl_cfg = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
     repl_cfg.prompt = "sloop> ";
     repl_cfg.max_history_len = 16;
+    /* 16,384：TAP/深命令路径实测可越过 8–10KB（5E-2 Task 8 复审的 8,192 试验在
+     * `TAP 144 646` 上触发 `Stack protection fault`），不可再缩。内部堆门线的
+     * 4KB FATFS 读冲击改由 LVGL 池移 PSRAM 吸收（见 sdkconfig.defaults）。 */
     repl_cfg.task_stack_size = 16384;
 
     esp_console_dev_usb_serial_jtag_config_t dev_cfg = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();

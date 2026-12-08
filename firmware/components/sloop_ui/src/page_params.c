@@ -105,6 +105,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "knob.h"
@@ -221,7 +222,9 @@ typedef struct {
     int8_t sound_rows_shown;            /* 最近渲染的页眉行数（1 鼓轨 / 2 合成轨；-1 = 尚未） */
 } page_ui_t;
 
-static page_ui_t s_ui[PARAM_PAGE_COUNT];
+/* 5E-2 Task 8 复审：页面局部状态（非 DMA、非 cache 关闭期访问）放 PSRAM，
+ * 为采样导入的 FATFS 读 4KB 内部冲击缓冲腾出内部堆。 */
+static EXT_RAM_BSS_ATTR page_ui_t s_ui[PARAM_PAGE_COUNT];
 
 /* bank 目标槽（UI 局部态；TAP/按钮都在 LVGL 上下文读写，页面重建时归零）与本页最后
  * 一次 bank 动作（0 = SAVE / 2 = ERASE / 其它 = 尚无动作）——动作语义下标，与

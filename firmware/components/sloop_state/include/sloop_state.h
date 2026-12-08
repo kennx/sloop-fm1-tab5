@@ -272,10 +272,11 @@ typedef enum {
  *                    走带中 → BLOCKED、冻结 → FROZEN、未就绪 → ERROR。
  *  CMD_SAMPLE_IMPORT a=slot(0..3) b=slot_kind(0 FILES / 1 CHOP) p=NUL 结尾路径 n=路径长度
  *                    （不含 NUL，1..95）：状态层不做文件 I/O；路径先拷进栈缓冲再交给
- *                    state_set_sample_import 登记的 LOCAL 执行端（main.c，同步执行导入）。
+ *                    state_set_sample_import 登记的 LOCAL 执行端（main.c，只**入队**异步 job）。
  *                    槽号/kind 越界或路径空/过长 → INVALID、走带中 → BLOCKED、冻结 → FROZEN、
- *                    存储未就绪/未注册执行端/执行端拒绝 → ERROR；成功写 synth_status=OK 并
- *                    立即把 app_state_t.sample_job 置 build（job 的后续状态由 provider 每拍刷新）。
+ *                    存储未就绪/未注册执行端/执行端拒绝 → ERROR；成功入队写 synth_status=OK 并
+ *                    立即把 app_state_t.sample_job 置 build（job 的后续状态由 provider 每拍刷新；
+ *                    解码/写槽由调用方在 state_apply 返回后 pump）。
  *  上述命令的返回码写 synth_status（app_synth_status_t）：越界/INVALID_ARG → INVALID、
  *  NOT_ALLOWED → BLOCKED、INVALID_STATE 按 seq_frozen/存储就绪分成 FROZEN/BLOCKED/ERROR、
  *  其它 → ERROR。存储 API 用 INVALID_STATE 同时表示走带/冻结/未就绪，故必须借
@@ -799,8 +800,9 @@ void state_set_link_provider(void (*fn)(state_link_t *out));
 void state_set_media_provider(void (*fn)(app_media_t *out, void *arg), void *arg);
 
 /* LOCAL 采样导入执行端（main.c 注册 sample_job_import 的包装）：CMD_SAMPLE_IMPORT 通过
- * 校验后，在状态锁内以**栈上拷贝**的路径同步调用它（文件解码 + 本地槽写；实现不得再取
- * 状态锁）。fn == NULL ⇒ 命令回 ERROR（没有本地导入通道）。 */
+ * 校验后，在状态锁内以**栈上拷贝**的路径调用它。实现只入队（拷路径 + 置 BUILD）并立即
+ * 返回；文件解码/组装/写槽由调用方在 state_apply 返回后 pump（实现不得再取状态锁、
+ * 不得在状态锁内做文件 I/O）。fn == NULL ⇒ 命令回 ERROR（没有本地导入通道）。 */
 typedef bool (*state_sample_import_fn)(uint8_t slot, uint8_t kind, const char *path, void *user);
 void state_set_sample_import(state_sample_import_fn fn, void *user);
 

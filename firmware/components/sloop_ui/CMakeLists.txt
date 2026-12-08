@@ -19,6 +19,6 @@ idf_component_register(
          "src/text_input.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core
-                  sloop_hal_tab5 tab5_keyboard freertos fm1_state
+                  sloop_hal_tab5 tab5_keyboard freertos fm1_state sloop_sample
 )
 target_include_directories(${COMPONENT_LIB} PRIVATE "${SLOOP_TABLES_DIR}")

@@ -653,7 +653,8 @@ static void cmd_sample_erase(app_state_t *s, uint32_t slot)
 }
 
 /* 5E-2 Task 8：采样导入。状态层不做文件 I/O：路径先拷进栈缓冲，再交给 main 注册的
- * LOCAL 执行端（在调用任务内同步完成解码与槽写；见 sloop_sample 的注释）。
+ * LOCAL 执行端。执行端只**入队**（异步 job，5E-2 Task 8 复审）：真正的读/解码/组装/
+ * 写槽由调用方在 `state_apply` 返回后 pump（console / LVGL tick；内部 RAM 栈）。
  * 校验次序：形状（槽/kind/路径）→ 走带 → 冻结 → 存储就绪 → 执行端。
  * shape 错 = INVALID（不碰任何外部状态）。 */
 #define STATE_SAMPLE_PATH_MAX 96u

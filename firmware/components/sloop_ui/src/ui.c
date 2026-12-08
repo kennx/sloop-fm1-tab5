@@ -81,6 +81,7 @@
 #include "sound_layout.h"
 #include "sloop_core.h"
 #include "sloop_hal.h"
+#include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_store.h"
 #include "text_input.h"
@@ -829,6 +830,10 @@ static void ui_timer_cb(lv_timer_t *timer)
      * 第三份就压穿——ADR-008 §8.10。 */
     s_lvgl_stack_free = (uint32_t)uxTaskGetStackHighWaterMark(NULL) * (uint32_t)sizeof(StackType_t);
     state_sync_from_engine();
+    /* 采样导入 job 的 UI 侧写槽泵（console 未在跑时由这里完成 begin/hdr/write/end；
+     * 写入 flash 期间短暂停顿，与 STORE 同类）。读/解码不在这里跑——LVGL 任务栈
+     * 比 console 紧；build 由 console 或后续内部栈 build 任务推进。 */
+    sample_job_service_write();
     const sloop_settings_t *settings = sloop_store_settings();
     if (s_applied_palette != settings->f.palette || s_applied_theme_on != settings->f.theme_on ||
         s_applied_theme_valid != settings->theme_valid) {

@@ -8,9 +8,12 @@
  * 上限（与 spec §3.2 / media_slot_build 同口径）：≤16 源、总 PCM 帧数
  * ≤ MEDIA_SLOT_MAX_DATA × 2 = 162 816 帧（81 408B ADPCM）。
  *
- * 线程：source 的公开入口内部有互斥；job 同一时刻只跑一个，且**在调用任务里同步
- * 执行**（见 sample_job.c 的 flash/cache 约束）。`sample_job_status()` 可在任意任务
- * 调用（内部临界区）。
+ * 线程：source 的公开入口内部有互斥；job 同一时刻只跑一个。`sample_job_import()` /
+ * `sample_job_build_slot()` 只**入队**（拷路径 + 置 BUILD(queued)），真正的读/解码/
+ * 组装/写槽由 `sample_job_pump()` 在调用任务里推进——console 在 `SMP IMPORT` 返回后
+ * 循环 pump，UI 在 LVGL 30ms tick 调同一函数。pump **必须从内部 RAM 栈的任务调用**：
+ * FATFS 读与 `sloop_store_sample_*` 擦写都会关 cache，IDF 断言当前 SP 在 DRAM
+ * （PSRAM 栈任务连读都会 abort）。`sample_job_status()` 可在任意任务调用（内部临界区）。
  */
 #ifndef SLOOP_SAMPLE_H
 #define SLOOP_SAMPLE_H
@@ -71,13 +74,27 @@ typedef struct {
     char msg[32];
 } sloop_sample_job_stat_t;
 
-/* 导入：build → LOCAL 写槽（begin/hdr_append/write/end）。同一时刻一个；
- * 走带中/冻结/未就绪/忙 ⇒ 返回 false 并置 ERR；成功写完槽 ⇒ true（调用期间同步完成）。 */
+/* 入队：build → LOCAL 写槽（begin/hdr_append/write/end）。同一时刻一个；
+ * 走带中/冻结/未就绪/忙 ⇒ 返回 false 并置 ERR；成功入队 ⇒ true（未写槽，等 pump）。
+ * 路径只用调用期间（内部拷到 job 的 96B 缓冲）。 */
 bool sample_job_build_slot(uint8_t slot, uint8_t slot_kind);
 
-/* 单文件导入糖：清空源列表 → add_path（root 60 / lo 0 / hi 127 / loop 0）→ build。
- * 路径只用调用期间；调用返回前完成读取。 */
+/* 单文件导入糖：清空源列表（pump 的 BUILD 段）→ add_path（root 60 / lo 0 / hi 127 /
+ * loop 0）→ build → 写槽。 */
 bool sample_job_import(uint8_t slot, uint8_t slot_kind, const char *path);
+
+/* 推进当前 job：BUILD 段读/解码/组装，WRITE 段 begin/hdr/write/end（同一拍完成）。
+ * 非阻塞（另一个任务正在 pump 就立即返回）；READY/OK/ERR 时是 no-op。
+ * **只能从内部 RAM 栈任务调用**（见上）。 */
+void sample_job_pump(void);
+
+/* 只推进 WRITE 段（pending_write 时 begin/hdr/write/end）。UI tick 用这个：
+ * LVGL 任务栈比 console 紧，不在这里跑 FATFS 读/解码；build 由 console 或后续的
+ * 内部栈 build 任务推进。同样只能从内部 RAM 栈任务调用。 */
+void sample_job_service_write(void);
+
+/* job 已到终态（OK/ERR）。 */
+bool sample_job_done(void);
 
 void sample_job_status(sloop_sample_job_stat_t *out);
 

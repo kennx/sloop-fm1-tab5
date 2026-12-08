@@ -75,3 +75,16 @@
 
 > **已知豁免**：kconfig 重新生成后的首个 configure pass 会出现一对 CMake 提示（`build.cmake:631` 警告 + `Missing kconfig option. Re-run the build process...`），紧接的第二次构建即消失——这是 IDF 已知行为，门禁按第二次构建的输出判定。
 
+### 采样导入内部堆峰值（DI-112，5E-2 Task 8 复审）
+
+**触发条件**：采样导入的第一次 FATFS 文件打开。FATFS 窗口 / 文件缓存落在 PSRAM（`CONFIG_FATFS_MAX_LFN` + `CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`，`FF_MAX_SS=4096`），`esp_flash_read` 对非 DRAM 目标会调用 `get_buffer_malloc()` 临时分配 **4 KB 内部 DMA 冲击缓冲**（`spi_flash_os_func_app.c`），读完后释放。它不是泄漏：`internal_free` 在导入前后只差 −288B（≤512B）；但 `internal_min` 会记录这次 4 KB 瞬态。任何新增的 FATFS 读写也会再触发同一瞬态。
+
+**门禁口径**（Task 8 复审起）：设备硬复位 → `ENG MEM` → `SMP IMPORT 2 /in/tone.wav` → `SMP JOB`（`state=ok`）→ `SMP INFO`（`zones=1`）→ 选轨 TAP + `ENG TRACK 0 4 2` + `KEY 0x42 down`（`ENG SNAP trk k=0 … voices=1`）→ 松键 → `SEQ APPLY PLAY` / `STOP` → `ENG MEM`。**导入前/后/播放/停止四次 `internal_min` 都必须 ≥ 61,440**，且导入后 `internal_free` 回到导入前 ±512B。2026-12-08 最终固件实测：baseline `internal_free=69,279 internal_min=68,732`；导入后 `64,124`；播放后 `63,960`；停止后 `63,880`（`internal_free` 68,991→68,767，−512B）；同轮 `device-selftest` 182/182、`selftest-heap` PASS（收尾 68,891B）。
+
+**架构约束**：`sample_job_pump()`（BUILD+WRITE）必须从**内部 RAM 栈**任务调用——FATFS 读与 `sloop_store_sample_*` 擦写都会关 cache 并断言 SP 在 DRAM；PSRAM 栈任务连读都会 `esp_task_stack_is_sane_cache_disabled` abort。因此没有 PSRAM build 线程；console 在 `state_apply` 返回后 pump，UI tick 只调 `sample_job_service_write()`。
+
+**余量来源与已否决方案**：
+- `eng_smoke_on/off`（console 诊断渲染缓冲，4 KB）与 `page_params.c` 的 `s_ui`（1.3 KB）移 PSRAM —— 当前方案。
+- console REPL 栈 16,384 → 8,192 **否决**：`TAP 144 646` 触发 `console_repl` 栈保护故障（Guru Meditation，栈 SP 越界 8B；16,384 是实测安全值）。
+- LVGL 64 KB 池移 PSRAM **否决**：`work_mem_int` 进 `.ext_ram.bss` 后，182 例 `ENG SELFTEST` 从第 2 例起全部渲染为 0（PSRAM 布局与 selftest 快照/分配交互，2026-12-08 实测；不要重试这条路径，除非先定位该交互）。
+- `CONFIG_FATFS_PER_FILE_CACHE=n` **实测无效**：峰值来自 `esp_flash_read` 的冲击缓冲，不是 FATFS 每文件缓存。
