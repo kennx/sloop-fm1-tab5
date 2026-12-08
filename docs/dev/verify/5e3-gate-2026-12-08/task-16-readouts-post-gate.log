@@ -1,0 +1,749 @@
+
+sloop>  ENG MEM
+ENG MEM internal_free=62667 internal_min=62128 psram_free=29625800 psram_min=29625800
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=150 tx=150 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  UI mixer
+I (40784) sloop_ui: 页面构建 page=MIXER(1) 池增量=7540B 预算=10240B 池剩余=42260B 耗时=11ms
+I (40784) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=18552 pool_free=43764 pool_total=62316 registered=13 built=1 failed=0 sum_est=84480 reserve=-22164 group=MIXER lvgl_stack_free=5740
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7540 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7540 build_ms=11
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI sound
+I (41114) sloop_ui: 页面构建 page=SOUND(6) 池增量=7288B 预算=8704B 池剩余=36476B 耗时=11ms
+I (41114) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=16ms
+UI page=sound (6)
+sloop>  UI MEM
+UI MEM pool_used=18556 pool_free=43632 pool_total=62188 registered=13 built=1 failed=0 sum_est=84480 reserve=-22292 group=EDIT lvgl_stack_free=5740
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=1 sum_est=8704 sum_delta=7288 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=built est=8704 delta=7288 build_ms=11
+sloop>  UI tools
+I (41524) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2904B 预算=3584B 池剩余=40728B 耗时=5ms
+I (41534) sloop_ui: 切页 page=TOOLS(18) 组=MIX 跨组耗时=9ms
+UI page=tools (18)
+sloop>  UI MEM
+UI MEM pool_used=14904 pool_free=47872 pool_total=62776 registered=13 built=1 failed=0 sum_est=84480 reserve=-21704 group=MIX lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=1 sum_est=3584 sum_delta=2904 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=built est=3584 delta=2904 build_ms=5
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI sample
+I (41864) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=512B 预算=8192B 池剩余=47360B 耗时=2ms
+I (41864) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=5ms
+UI page=sample (8)
+sloop>  UI MEM
+UI MEM pool_used=12880 pool_free=50112 pool_total=62992 registered=13 built=1 failed=0 sum_est=84480 reserve=-21488 group=SYNTH lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=1 sum_est=24064 sum_delta=512 build_ms=5
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=built est=8192 delta=512 build_ms=2
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI dsyn
+I (42334) sloop_ui: 页面构建 page=DSYN(12) 池增量=3040B 预算=8704B 池剩余=47072B 耗时=6ms
+I (42344) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 组内首建耗时=8ms
+UI page=dsyn (12)
+sloop>  UI MEM
+UI MEM pool_used=15532 pool_free=47160 pool_total=62692 registered=13 built=2 failed=0 sum_est=84480 reserve=-21788 group=SYNTH lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=2 sum_est=24064 sum_delta=3552 build_ms=8
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=built est=8192 delta=512 build_ms=2
+UI MEM page id=12 title=DSYN state=built est=8704 delta=3040 build_ms=6
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI fm6p
+I (42844) sloop_ui: 页面构建 page=FM6P(13) 池增量=7124B 预算=7168B 池剩余=40036B 耗时=11ms
+I (42854) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 组内首建耗时=14ms
+UI page=fm6p (13)
+sloop>  UI MEM
+UI MEM pool_used=21600 pool_free=40288 pool_total=61888 registered=13 built=3 failed=0 sum_est=84480 reserve=-22592 group=SYNTH lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=3 sum_est=24064 sum_delta=10676 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=built est=8192 delta=512 build_ms=2
+UI MEM page id=12 title=DSYN state=built est=8704 delta=3040 build_ms=6
+UI MEM page id=13 title=FM6P state=built est=7168 delta=7124 build_ms=11
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (43244) sloop_ui: 页面构建 page=SEQ(20) 池增量=1168B 预算=1536B 池剩余=39120B 耗时=3ms
+I (43254) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI MEM
+UI MEM pool_used=13596 pool_free=49204 pool_total=62800 registered=13 built=1 failed=0 sum_est=84480 reserve=-21680 group=SEQ lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=1 sum_est=2560 sum_delta=1168 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=1168 build_ms=3
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI live
+I (43764) sloop_ui: 页面构建 page=LIVE(21) 池增量=512B 预算=1024B 池剩余=48692B 耗时=2ms
+I (43764) sloop_ui: 切页 page=LIVE(21) 组=SEQ 组内首建耗时=4ms
+UI page=live (21)
+sloop>  UI MEM
+UI MEM pool_used=14080 pool_free=48688 pool_total=62768 registered=13 built=2 failed=0 sum_est=84480 reserve=-21712 group=SEQ lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=2 sum_est=2560 sum_delta=1680 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=1168 build_ms=3
+UI MEM page id=21 title=LIVE state=built est=1024 delta=512 build_ms=2
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI song
+I (44284) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=48172B 耗时=2ms
+I (44284) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=5ms
+UI page=song (11)
+sloop>  UI MEM
+UI MEM pool_used=12988 pool_free=49984 pool_total=62972 registered=13 built=1 failed=0 sum_est=84480 reserve=-21508 group=SONG lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=1 sum_est=1024 sum_delta=516 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=built est=1024 delta=516 build_ms=2
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI projects
+I (44774) sloop_ui: 页面构建 page=PROJECTS(9) 池增量=7820B 预算=8192B 池剩余=42164B 耗时=12ms
+I (44774) sloop_ui: 切页 page=PROJECTS(9) 组=FILE 跨组耗时=16ms
+UI page=projects (9)
+sloop>  UI MEM
+UI MEM pool_used=19228 pool_free=42988 pool_total=62216 registered=13 built=1 failed=0 sum_est=84480 reserve=-22264 group=FILE lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=1 sum_est=20992 sum_delta=7820 build_ms=16
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=built est=8192 delta=7820 build_ms=12
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI presets
+I (45184) sloop_ui: 页面构建 page=PRESETS(10) 池增量=12292B 预算=12800B 池剩余=30696B 耗时=20ms
+I (45194) sloop_ui: 切页 page=PRESETS(10) 组=FILE 组内首建耗时=32ms
+UI page=presets (10)
+sloop>  UI MEM
+UI MEM pool_used=29696 pool_free=31316 pool_total=61012 registered=13 built=2 failed=0 sum_est=84480 reserve=-23468 group=FILE lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=2 sum_est=20992 sum_delta=20112 build_ms=32
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=built est=8192 delta=7820 build_ms=12
+UI MEM page id=10 title=PRESETS state=built est=12800 delta=12292 build_ms=20
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI system
+I (45614) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5432B 预算=10240B 池剩余=25884B 耗时=9ms
+I (45614) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=14ms
+UI page=system (14)
+sloop>  UI MEM
+UI MEM pool_used=17668 pool_free=44648 pool_total=62316 registered=13 built=1 failed=0 sum_est=84480 reserve=-22164 group=SYS lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=32
+UI MEM GROUP SYS built=1 sum_est=13312 sum_delta=5432 build_ms=14
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5432 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI device
+I (46004) sloop_ui: 页面构建 page=DEVICE(19) 池增量=392B 预算=3072B 池剩余=44256B 耗时=2ms
+I (46004) sloop_ui: 切页 page=DEVICE(19) 组=SYS 组内首建耗时=4ms
+UI page=device (19)
+sloop>  UI MEM
+UI MEM pool_used=18052 pool_free=44252 pool_total=62304 registered=13 built=2 failed=0 sum_est=84480 reserve=-22176 group=SYS lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=32
+UI MEM GROUP SYS built=2 sum_est=13312 sum_delta=5824 build_ms=4
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5432 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=392 build_ms=2
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI MEM
+UI MEM pool_used=18052 pool_free=44252 pool_total=62304 registered=13 built=2 failed=0 sum_est=84480 reserve=-22176 group=SYS lvgl_stack_free=5420
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=4
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=32
+UI MEM GROUP SYS built=2 sum_est=13312 sum_delta=5824 build_ms=4
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=built est=10240 delta=5432 build_ms=9
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=built est=3072 delta=392 build_ms=2
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI sample
+I (46494) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=500B 预算=8192B 池剩余=43752B 耗时=2ms
+I (46494) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=6ms
+UI page=sample (8)
+sloop>  UI dsyn
+I (46854) sloop_ui: 页面构建 page=DSYN(12) 池增量=3032B 预算=8704B 池剩余=46344B 耗时=6ms
+I (46864) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 组内首建耗时=10ms
+UI page=dsyn (12)
+sloop>  UI fm6p
+I (47254) sloop_ui: 页面构建 page=FM6P(13) 池增量=7056B 预算=7168B 池剩余=39388B 耗时=10ms
+I (47254) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 组内首建耗时=14ms
+UI page=fm6p (13)
+sloop>  UI presets
+I (47544) sloop_ui: 页面构建 page=PRESETS(10) 池增量=12124B 预算=12800B 池剩余=27520B 耗时=19ms
+I (47564) sloop_ui: 切页 page=PRESETS(10) 组=FILE 跨组耗时=35ms
+UI page=presets (10)
+sloop>  UI seq
+I (47864) sloop_ui: 页面构建 page=SEQ(20) 池增量=1104B 预算=1536B 池剩余=37208B 耗时=4ms
+I (47864) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=9ms
+UI page=seq (20)
+sloop>  UI live
+I (48284) sloop_ui: 页面构建 page=LIVE(21) 池增量=504B 预算=1024B 池剩余=48088B 耗时=2ms
+I (48284) sloop_ui: 切页 page=LIVE(21) 组=SEQ 组内首建耗时=6ms
+UI page=live (21)
+sloop>  UI mixer
+I (48694) sloop_ui: 页面构建 page=MIXER(1) 池增量=7468B 预算=10240B 池剩余=40616B 耗时=10ms
+I (48694) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI seq
+I (48934) sloop_ui: 页面构建 page=SEQ(20) 池增量=1088B 预算=1536B 池剩余=41520B 耗时=2ms
+I (48944) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>  UI mixer
+I (49354) sloop_ui: 页面构建 page=MIXER(1) 池增量=7452B 预算=10240B 池剩余=41152B 耗时=13ms
+I (49354) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19484 pool_free=42584 pool_total=62068 registered=13 built=1 failed=0 sum_est=84480 reserve=-22412 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7452 build_ms=16
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7452 build_ms=13
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (49704) sloop_ui: 页面构建 page=SEQ(20) 池增量=1084B 预算=1536B 池剩余=41500B 耗时=3ms
+I (49704) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (50114) sloop_ui: 页面构建 page=MIXER(1) 池增量=7444B 预算=10240B 池剩余=41152B 耗时=11ms
+I (50124) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19492 pool_free=42576 pool_total=62068 registered=13 built=1 failed=0 sum_est=84480 reserve=-22412 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7444 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7444 build_ms=11
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (50474) sloop_ui: 页面构建 page=SEQ(20) 池增量=1072B 预算=1536B 池剩余=41504B 耗时=3ms
+I (50474) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (50894) sloop_ui: 页面构建 page=MIXER(1) 池增量=7388B 预算=10240B 池剩余=41212B 耗时=10ms
+I (50894) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19432 pool_free=42644 pool_total=62076 registered=13 built=1 failed=0 sum_est=84480 reserve=-22404 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7388 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7388 build_ms=10
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (51254) sloop_ui: 页面构建 page=SEQ(20) 池增量=1072B 预算=1536B 池剩余=41572B 耗时=3ms
+I (51254) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (51684) sloop_ui: 页面构建 page=MIXER(1) 池增量=7364B 预算=10240B 池剩余=41236B 耗时=11ms
+I (51684) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19420 pool_free=42636 pool_total=62056 registered=13 built=1 failed=0 sum_est=84480 reserve=-22424 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7364 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7364 build_ms=11
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (52044) sloop_ui: 页面构建 page=SEQ(20) 池增量=1072B 预算=1536B 池剩余=41564B 耗时=3ms
+I (52054) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>  UI mixer
+I (52474) sloop_ui: 页面构建 page=MIXER(1) 池增量=7452B 预算=10240B 池剩余=41140B 耗时=11ms
+I (52474) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19512 pool_free=42548 pool_total=62060 registered=13 built=1 failed=0 sum_est=84480 reserve=-22420 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7452 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7452 build_ms=11
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (52824) sloop_ui: 页面构建 page=SEQ(20) 池增量=1068B 预算=1536B 池剩余=41480B 耗时=3ms
+I (52824) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (53234) sloop_ui: 页面构建 page=MIXER(1) 池增量=7432B 预算=10240B 池剩余=41164B 耗时=10ms
+I (53234) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19476 pool_free=42588 pool_total=62064 registered=13 built=1 failed=0 sum_est=84480 reserve=-22416 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7432 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7432 build_ms=10
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (53584) sloop_ui: 页面构建 page=SEQ(20) 池增量=1064B 预算=1536B 池剩余=41524B 耗时=3ms
+I (53584) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (53994) sloop_ui: 页面构建 page=MIXER(1) 池增量=7460B 预算=10240B 池剩余=41124B 耗时=11ms
+I (54004) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19552 pool_free=42508 pool_total=62060 registered=13 built=1 failed=0 sum_est=84480 reserve=-22420 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7460 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7460 build_ms=11
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (54354) sloop_ui: 页面构建 page=SEQ(20) 池增量=1060B 预算=1536B 池剩余=41448B 耗时=3ms
+I (54354) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (54764) sloop_ui: 页面构建 page=MIXER(1) 池增量=7420B 预算=10240B 池剩余=41188B 耗时=11ms
+I (54774) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19500 pool_free=42556 pool_total=62056 registered=13 built=1 failed=0 sum_est=84480 reserve=-22424 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7420 build_ms=15
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7420 build_ms=11
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (55124) sloop_ui: 页面构建 page=SEQ(20) 池增量=1056B 预算=1536B 池剩余=41500B 耗时=3ms
+I (55124) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (55534) sloop_ui: 页面构建 page=MIXER(1) 池增量=7460B 预算=10240B 池剩余=41120B 耗时=10ms
+I (55534) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19532 pool_free=42512 pool_total=62044 registered=13 built=1 failed=0 sum_est=84480 reserve=-22436 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7460 build_ms=14
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7460 build_ms=10
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (55884) sloop_ui: 页面构建 page=SEQ(20) 池增量=1048B 预算=1536B 池剩余=41464B 耗时=3ms
+I (55894) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  UI mixer
+I (56294) sloop_ui: 页面构建 page=MIXER(1) 池增量=7396B 预算=10240B 池剩余=41176B 耗时=12ms
+I (56304) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19488 pool_free=42548 pool_total=62036 registered=13 built=1 failed=0 sum_est=84480 reserve=-22444 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7396 build_ms=16
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=7
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7396 build_ms=12
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (56654) sloop_ui: 页面构建 page=SEQ(20) 池增量=1056B 预算=1536B 池剩余=41492B 耗时=3ms
+I (56664) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>  UI mixer
+I (57064) sloop_ui: 页面构建 page=MIXER(1) 池增量=7368B 预算=10240B 池剩余=41220B 耗时=10ms
+I (57074) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  UI MEM
+UI MEM pool_used=19448 pool_free=42608 pool_total=62056 registered=13 built=1 failed=0 sum_est=84480 reserve=-22424 group=MIXER lvgl_stack_free=5420
+UI MEM GROUP MIXER built=1 sum_est=10240 sum_delta=7368 build_ms=13
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=16
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=9
+UI MEM GROUP SYNTH built=0 sum_est=24064 sum_delta=0 build_ms=14
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=5
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=35
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7368 build_ms=10
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  

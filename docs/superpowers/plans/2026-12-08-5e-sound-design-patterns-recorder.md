@@ -292,8 +292,8 @@
 
 **Interfaces:** Consumes: 5E-3 全部产出；Produces: 5E-3 证据包与登记行。
 
-- [ ] 构建×2 + 烧录 + `synth.sh`/`nav.sh`/`sound.sh`/`seq.sh` + `UI MEM` 预算 + 证据晋升 + 登记。
-- [ ] Verify: 各 rc 0；DSYN 8 704、SYNTH Σest **24 064**、13 页 Σest **84 480** 与有序对过门禁；Commit: `test(docs/dev): 5E-3 门禁证据`。
+- [x] 构建×2 + 烧录 + `synth.sh`/`nav.sh`/`sound.sh`/`seq.sh` + `UI MEM` 预算 + 证据晋升 + 登记。
+- [x] Verify: 各 rc 0；DSYN 8 704、SYNTH Σest **24 064**、13 页 Σest **84 480** 与有序对过门禁；Commit: `test(docs/dev): 5E-3 门禁证据`。
 
 ---
 

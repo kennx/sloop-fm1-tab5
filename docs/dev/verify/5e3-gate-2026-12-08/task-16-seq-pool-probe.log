@@ -1,0 +1,33 @@
+start 38672
+[38712, 38696, 38668, 38676, 38556, 38732, 38616, 38672, 38684, 38676, 38640, 38604, 38656, 38676, 38716, 38656, 38708, 38624, 38692, 38692, 38692, 38684, 38616, 38700, 38712, 38708, 38756, 38692, 38692, 38656, 38720, 38704, 38684, 38668, 38684, 38652, 38664, 38660, 38716, 38612]
+window  0: start=38672 end=38676 maxdrop=120
+window  1: start=38712 end=38640 maxdrop=120
+window  2: start=38696 end=38604 maxdrop=120
+window  3: start=38668 end=38656 maxdrop=120
+window  4: start=38676 end=38676 maxdrop=120
+window  5: start=38556 end=38716 maxdrop=116
+window  6: start=38732 end=38656 maxdrop=116
+window  7: start=38616 end=38708 maxdrop=60
+window  8: start=38672 end=38624 maxdrop=84
+window  9: start=38684 end=38692 maxdrop=84
+window 10: start=38676 end=38692 maxdrop=84
+window 11: start=38640 end=38692 maxdrop=84
+window 12: start=38604 end=38684 maxdrop=84
+window 13: start=38656 end=38616 maxdrop=84
+window 14: start=38676 end=38700 maxdrop=84
+window 15: start=38716 end=38712 maxdrop=84
+window 16: start=38656 end=38708 maxdrop=84
+window 17: start=38708 end=38756 maxdrop=84
+window 18: start=38624 end=38692 maxdrop=68
+window 19: start=38692 end=38692 maxdrop=68
+window 20: start=38692 end=38656 maxdrop=68
+window 21: start=38692 end=38720 maxdrop=68
+window 22: start=38684 end=38704 maxdrop=68
+window 23: start=38616 end=38684 maxdrop=64
+window 24: start=38700 end=38668 maxdrop=64
+window 25: start=38712 end=38684 maxdrop=64
+window 26: start=38708 end=38652 maxdrop=64
+window 27: start=38756 end=38664 maxdrop=64
+window 28: start=38692 end=38660 maxdrop=36
+window 29: start=38692 end=38716 maxdrop=36
+window 30: start=38656 end=38612 maxdrop=104
