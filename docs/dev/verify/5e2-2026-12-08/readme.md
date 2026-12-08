@@ -33,3 +33,5 @@
 
 - `transcript-task10.txt`：页/预算/键盘/Files 与 Chop 导入/出声。
 - `transcript-tap-clean.txt`：Files 与 Chop 的全控件 TAP 回显 + 文本模态 STAT。
+- `fix-tap-echo.log`：复审修复后的补测——空白波形回 `op=add d=+1`；文件行键域
+  `hi −` / `hi +` 两段都命中（`range value=49 delta=-1` / `value=50 delta=+1`）。
