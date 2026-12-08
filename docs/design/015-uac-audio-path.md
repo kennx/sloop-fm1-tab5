@@ -8,7 +8,7 @@
 > ADR-002/013（USB host 与 MIDI 客户端）、ADR-007（音频流生命周期/任务栈）、
 > ADR-009 §3/§4（内部 flash 擦写停 cache 与 xrun 判据）、ADR-014（双模式调度）、
 > AGENTS.md §1（双模式）、§4（USB host 身份）；
-> `docs/deferred-issues.md` DI-34（采样导入/录音入口）；
+> `docs/deferred-issues.md` DI-113（板载麦克风采集；WAV 文件导入已由 5E-2 落地）；
 > 硬件事实：`docs/research/m-wave-fm1-hardware.md` §2.1、`docs/tab5-hardware.md` §3.2/§3.8
 
 ## 背景
@@ -124,5 +124,5 @@ UAC 采集流」同时服务监听与录音。
   - 拔卡/掉电的写盘中断只保证「保留已写部分 + 头回填」，不保证文件可播；文件有效性由
     `REC SELFTEST` 与真机操作员项覆盖，不伪造通过。
 - **后续**：Task 5 已回填首验数值（状态改「已接受」）；Recorder 侧的 10 min 监听、采集环容量/
-  填充度、SD 吞吐等由 Task 28 回填。麦克风/线路输入（DI-34 的 (b)）与 FLAC 不在本 ADR 范围
+  填充度、SD 吞吐等由 Task 28 回填。板载麦克风/线路输入（DI-113）与 FLAC 不在本 ADR 范围
   （规格 §8 第 7/11 行）。

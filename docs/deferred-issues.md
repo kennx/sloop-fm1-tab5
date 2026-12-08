@@ -325,19 +325,6 @@
 | **参考** | `firmware/components/sloop_core/src/store_tab5.c`（`sloop_store_init` 的槽 fetch、`sloop_store_sections_tick`）、`.superpowers/sdd/2026-11-22-p4c-sequencer-arranger/task-8-report.md` §8.5、ADR-009 §6.1 |
 | **登记** | 2026-11-23（P4-C Task 13 收口审计：Task 8 报告 §8.5 遗留） |
 
-## DI-34: 采样只支持串口分块上传，无 WAV/SD 卡/麦克风导入 UI
-
-| 项 | 内容 |
-|---|---|
-| **背景** | P4-D 把上游 4×80KiB 原始采样槽接进设备（flash 权威 + PSRAM 镜像 + `SMP BEGIN/DATA/HDR/END/ERASE`），但上传通道只有 console 行（`scripts/sample_upload.py` 在 PC 侧用 vendored `sampleio.user_slot` 把 WAV 编成 IMA ADPCM）。屏上没有文件浏览器、没有 WAV 解析、没有录音采集。 |
-| **影响面** | 用户无法脱离 PC 把采样放进设备；SAMPLE/GRAIN/鼓 KIT 的 USR1–4 只能由脚本填充。设备侧擦除（SAMPLE 页 `ERASE` chip）与选择/播放已闭环。 |
-| **为何可延迟** | P4-D spec §1 明确列为非目标；WAV 解析/ADPCM 编码在 PC 脚本侧已有逐字节同一的编码器，设备侧缺的是文件 I/O + UI，属独立功能面（FATFS 已在分区表里，SD 为独立硬件）。 |
-| **解决方向** | (a) SD 卡：FATFS 挂载 + 简单文件列表页（复用 FILE 组模式），选中后流式读入 `sloop_store_sample_*`（走带中拒绝的纪律不变）；(b) 麦克风/线路录音：需要 I2S 输入路径与 ADPCM 编码器进固件，工作量更大；(c) 文件解析放设备侧时须保留 header/CRC 校验（复用 `smp_zone_ok` + `st_crc32`）。优先 (a)。 |
-| **触发条件** | 用户要求「不接电脑也能换采样」；或 P4-F 全页面验收把采样导入列进闭环。 |
-| **5E 注记** | 5E 计划内：SD WAV 导入与 UAC 录音入口（麦克风 (b) 仍不在范围），见 spec §3.3、§6。 |
-| **参考** | `firmware/components/sloop_core/src/sound_tab5.c`（采样槽实现）、`scripts/sample_upload.py`、`third_party/sloop-fm1/tools/sampleio.py`、ADR-011 §4、P4-D spec §1 非目标 |
-| **登记** | 2026-11-23（P4-D Task 12 收口审计） |
-
 ## DI-36: FM6 live patch 掉电不保留（会话状态，必须显式存 bank）
 
 | 项 | 内容 |
@@ -906,3 +893,14 @@
 | **参考** | `firmware/components/sloop_fs/src/sloop_fs.c`（`sloop_fs_ensure` / `sloop_fs_list` / `sloop_fs_read_all`）、`firmware/components/sloop_sample/src/sample_job.c`（异步 job）、`firmware/main/console.c`（`smp_job_run` / `eng_smoke_*`）、`firmware/components/sloop_ui/src/page_params.c`（`s_ui`）、`firmware/sdkconfig.defaults`（FATFS LFN、WL 默认 4096）；IDF `components/spi_flash/spi_flash_os_func_app.c` 的 `get_buffer_malloc`；5E-1 Task 2 设备转录与修复轮读数；5E-2 Task 8 复审读数（2026-12-08）；ADR-016 §2。 |
 | **登记** | 2026-12-08（5E-1 Task 2 验证；同日修复轮更新为按需挂载；5E-2 Task 8 复审补充 4KB 冲击缓冲定位与导入门禁读数） |
 
+## DI-113: ES7210 本机麦克风采集仍未接入（Samples 页的录音走 UAC，不是板载麦克风）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | DI-34 的 SD/`storage` WAV 导入已由 5E-2 落地（`page_sample` 的 Files/Chop、`sloop_sample` 导入 job、`sloop_fs` 的 `/storage/in` 与 `/sdcard/WAV` 列表）；采样页的 Record 入口按 spec §2/§8 第 7 行复用 5E-6 的 FM-1 UAC 采集环，**不接** Tab5 板载 ES7210 麦克风。 |
+| **影响面** | 用户不能对着 Tab5 内置麦克风采样；可用路径是 SD WAV 导入或（5E-6 落地后）从 FM-1 的 USB 音频录音。ES7210 的 I2S 输入通路、通道映射与增益标定都未验证。 |
+| **为何可延迟** | spec §2 非目标明确排除「本机麦克风（ES7210）采集」；5E 的目标是 FM-1 的声音。接 ES7210 需要第二条 I2S 输入通路、时钟/增益标定与新的采集消费者，工作量与 UAC 路径无共享。 |
+| **解决方向** | ① 在 `sloop_hal_tab5` 增加 ES7210 初始化与 I2S RX（与 ES8388 播放共用 MCLK/BCLK 时核对主从与采样率）；② 采集环复用 `sloop_rec` 的 WAV 写盘/分析器接口，源选择加 `mic`；③ Samples 页 Record 的源选择器按 `rec_source_t` 分 UAC / mic，走同一 `sample_src_add_pcm` 入口；④ 标定增益并用 `REC SELFTEST` 类似的已知信号自检。 |
+| **触发条件** | 用户要求「不用 FM-1、只用 Tab5 麦克风采样」；或 5E-6 的 UAC 路径在目标硬件上不可用而需要替代采集源。 |
+| **参考** | spec `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md` §2 非目标 / §8 第 7 行；`firmware/components/sloop_sample`（导入 job）、`sloop_rec`（5E-6）、`docs/tab5-hardware.md` 的 ES7210 接线；ADR-016 |
+| **登记** | 2026-12-08（5E-2 Task 11 关闭 DI-34 时把麦克风边界另立条目） |

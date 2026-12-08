@@ -8,7 +8,7 @@
 > 路线图 `docs/design/002-port-roadmap.md` §7（5E 行）；
 > ADR-009（存储后端：分区、擦写与 xrun 纪律）、ADR-011 §4/§6（采样槽与 FM6 bank 归属）、
 > ADR-015（录音只写 SD 的音频侧理由）；
-> `docs/deferred-issues.md` DI-34（采样导入）、DI-37（文本输入）、DI-59（协议参数上限）；
+> `docs/deferred-issues.md` DI-113（板载麦克风；WAV/SD 导入已由 5E-2 落地）、DI-37（文本输入）、DI-59（协议参数上限）；
 > 分区表 `firmware/partitions.csv`、上游事实 `third_party/sloop-fm1-go/.../store/{PatternStore,DefaultClips}.kt`
 
 ## 背景

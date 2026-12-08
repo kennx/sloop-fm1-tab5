@@ -123,7 +123,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 |---|---|---|---|---|---|
 | FM6 深度 patch（6×21+29）+ DX7 bank 27 槽 | FM6 编辑屏 | FM6P 页 + bank 行 | ✅ | `synth.sh` | live patch 掉电 DI-36 |
 | DSYN kit（4 kit × 16 lane × 22B）+ 工厂 kit | DRUMS/STUDIO 屏 | DSYN 页 | ✅ | `synth.sh` | 命名 DI-37、延迟写 DI-38 |
-| 用户采样 USR1–4 | 采样上传 | SAMPLE 页 + `sample_upload.py` | ✅ | `synth.sh` | 导入 UI DI-34 |
+| 用户采样 USR1–4 | 采样上传 / WAV 导入 / Chop | `page_sample` + `sloop_sample` + `gen_media_fixtures.py` | ✅ | `synth.sh` | 板载麦克风另见 DI-113 |
 
 ### 2.5 设置 / 菜单（HOME 长按菜单）
 
@@ -215,7 +215,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 | DI-50 | 开机画面 / 开机音 |
 | DI-51 | VIS 可视化 |
 | DI-52 | Punch-in effects 层 |
-| 既有 DI | DI-33（warm reset）、DI-34（采样导入）、DI-36、DI-37、DI-38、DI-39（路由）、DI-43 |
+| 既有 DI | DI-33（warm reset）、DI-36、DI-37、DI-38、DI-39（路由）、DI-43、DI-113（板载麦克风） |
 
 ## 6. 审计裁决（对 spec 的修订/确认）
 
