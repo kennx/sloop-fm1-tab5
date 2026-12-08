@@ -39,13 +39,15 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
 
 幂等（可重复运行；**工作工程不写 flash，但不是「全程不写 flash」**）:
     前提：`STATE SNAP rec` 必须是 off（走带会录 take）——否则在改动任何状态之前拒绝运行。
-    前提（不归一，入口须满足）：轨 0 的引擎既不是 SAMPLE 也不是 FM6——`sample-default`（页眉
-    红字的锁定态）与 `fm6p-default`（状态行 `NOT FM6`）断言的就是锁定页；轨 0 已是这两种引擎时
-    这两个条目会红，不是脚本缺陷（`sample-usr` / `fm6p-engine` 自己经宏临时换引擎并还原）。
-    写 flash 的只有三处，都不碰工程对象：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
+    前提（不归一，入口须满足）：轨 0 的引擎不是 FM6——`fm6p-default`（状态行 `NOT FM6`）断言的就是
+    锁定页；轨 0 已是 FM6 时该条目会红，不是脚本缺陷（`fm6p-engine` 自己经宏临时换引擎并还原）。
+    `sample default/files/chop` 不依赖引擎（空源列表 / 文件行 / 波形），引擎值只作可见性区分。
+    写 flash 的只有三处（外加可选的 fixture 上传）：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
     theme——各置一次 settings dirty，1s 存储任务的静默窗口把 `OBJ_SETTINGS` 写一次（收尾还原
-    palette/theme 时至多再一次）；② SELFTEST 条目——chip worker 自检前落盘一次；③ 上述之外的
-    路径不写（`STORE AUTO OFF` 包住全程，palette 已是 4 且 theme 已关的设备上一次都不写）。
+    palette/theme 时至多再一次）；② SELFTEST 条目——chip worker 自检前落盘一次；③ `sample files/chop`
+    首次在 `/storage/in` 缺 fixture 时用 `FS PUT` 写入三份 WAV（大小相同则跳过，只碰测试目录、不碰工程/
+    设置对象）；④ 上述之外的路径不写（`STORE AUTO OFF` 包住全程，palette 已是 4 且 theme 已关的设备上
+    一次都不写）。
     开头记录起点（页 / 选中轨 / 步窗 / palette·theme / autosave 开关 / 四轨引擎·预置 / LIVEHASH）→
     `STORE AUTO OFF` → 停走带 → `UI WINDOW 0 16` + 选轨 0；
     条目内 TAP 改过的参数逐个 `PARAM` 写回，换过引擎的轨 = `ENG TRACK` 回原引擎·预置 + 71 参数
@@ -102,7 +104,7 @@ PAGE_NAME = dict(inject.NAV_ORDER)                   # 页 id → 页名
 PARAMS = 71                   # 上游 P_COUNT（三条合成轨的 p[] 长度）
 BATCH_PAIRS = 14              # PARAM BATCH 每命令的对数：esp_console max_cmdline_args=32 含命令名，
                               # 15 对（32 个词）实测被拒（设备 matrix-20261125-112557 的用法行回显）
-ENGINE_SAMPLE, ENGINE_FM6 = 4, 9
+ENGINE_FM6 = 9
 MATRIX_PNG = "{page}-{state}.png"
 CSV_NAME = "matrix.csv"
 SETTLE_S = 0.25               # 置态后、SCR 前的稳定等待（≥ 若干个 30ms UI 拍）
@@ -280,6 +282,7 @@ SOUND_PICK_ENGINE_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
 SOUND_PICK_PRESET_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
                           inject.SOUND_PICK_LIST_X + 500, SOUND_PICK_Y0 + 320, "accent", 20, 24)
 SOUND_STATES = ("default", "scrolled", "picker-engine", "picker-preset", "drum", "collapsed")
+SAMPLE_STATES = ("default", "files", "chop")
 MIXER_STATES = ("default", "muted", "editing")
 MIXER_STRIP_X0 = inject.MIXER_STRIP_X0
 MIXER_STRIP_W = inject.MIXER_STRIP_W
@@ -321,7 +324,42 @@ def sound_ring_anchor(card: int, slot: int, cls: str, collapsed: int = 0, scroll
     return (cx - 31, cy + 31, cls, 16)
 
 
-SAMPLE_HEADER_ERR = (24, SOUND_ROW_Y + 4, 600, SOUND_ROW_Y + 32, "error", 40)
+# Samples 页（5E-2 Task 10/11）锚点：几何全部取 inject 的 `SAMPLE_*` 宏（与 page_sample_layout.h 同源）。
+SAMPLE_HEADER_SLOT = (inject.SAMPLE_SLOT_X + 8, TABCAT + inject.SAMPLE_HEADER_Y + 4,
+                      inject.SAMPLE_SLOT_X + inject.SAMPLE_SLOT_W - 8,
+                      TABCAT + inject.SAMPLE_HEADER_Y + inject.SAMPLE_HEADER_H - 4, "panel_hi", 200)
+SAMPLE_FILES_CHIP = (inject.SAMPLE_FILES_X + 4, TABCAT + inject.SAMPLE_MODE_Y + 4,
+                     inject.SAMPLE_FILES_X + inject.SAMPLE_MODE_W - 4,
+                     TABCAT + inject.SAMPLE_MODE_Y + inject.SAMPLE_MODE_H - 4, "accent", 500)
+SAMPLE_CHOP_CHIP = (inject.SAMPLE_CHOP_X + 4, TABCAT + inject.SAMPLE_MODE_Y + 4,
+                    inject.SAMPLE_CHOP_X + inject.SAMPLE_MODE_W - 4,
+                    TABCAT + inject.SAMPLE_MODE_Y + inject.SAMPLE_MODE_H - 4, "accent", 500)
+SAMPLE_EMPTY_HINT = (inject.SAMPLE_CARD_X + 40, TABCAT + inject.SAMPLE_FILE_ROW_Y + 20,
+                     inject.SAMPLE_CARD_X + inject.SAMPLE_CARD_W - 40,
+                     TABCAT + inject.SAMPLE_FILE_ROW_Y + 60, "text_dim", 40)
+SAMPLE_CARD_BG = (inject.SAMPLE_CARD_X + 4, TABCAT + inject.SAMPLE_CARD_Y + 8, "panel", 10)
+SAMPLE_FILE_ROW = ClassCount(inject.sample_ui_file_row_box(0), "panel_sel", PRESENT, 100)
+SAMPLE_FILE_NAME = (inject.SAMPLE_COL_NAME_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
+                    inject.SAMPLE_COL_NAME_X + inject.SAMPLE_COL_NAME_W,
+                    TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "text", 30)
+SAMPLE_PLAY_GLYPH = (inject.SAMPLE_COL_PLAY_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
+                     inject.SAMPLE_COL_PLAY_X + inject.SAMPLE_COL_PLAY_W,
+                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "accent", 8)
+SAMPLE_USAGE_BAR = (inject.SAMPLE_USAGE_X, TABCAT + inject.SAMPLE_USAGE_Y,
+                    inject.SAMPLE_USAGE_X + inject.SAMPLE_USAGE_W,
+                    TABCAT + inject.SAMPLE_USAGE_Y + inject.SAMPLE_USAGE_H, "accent", 1000)
+SAMPLE_WAVE_PEAKS = (inject.SAMPLE_WAVE_X, TABCAT + inject.SAMPLE_WAVE_Y,
+                     inject.SAMPLE_WAVE_X + inject.SAMPLE_WAVE_W,
+                     TABCAT + inject.SAMPLE_WAVE_Y + inject.SAMPLE_WAVE_H, "text_dim", 100)
+SAMPLE_SELECTED_CHOP = (inject.SAMPLE_WAVE_X + 6, TABCAT + inject.SAMPLE_WAVE_Y + 12,
+                        inject.SAMPLE_WAVE_X + inject.SAMPLE_WAVE_W // 8,
+                        TABCAT + inject.SAMPLE_WAVE_Y + inject.SAMPLE_WAVE_H - 12, "panel_sel", 100)
+SAMPLE_MARK = (inject.SAMPLE_WAVE_X + 1, TABCAT + inject.SAMPLE_WAVE_Y + 80, "accent", 8)
+SAMPLE_PAD = lambda i, cls: ClassCount(  # noqa: E731
+    (inject.SAMPLE_PAD_X0 + i * inject.SAMPLE_PAD_PITCH + 4,
+     TABCAT + inject.SAMPLE_PAD_Y + 4,
+     inject.SAMPLE_PAD_X0 + i * inject.SAMPLE_PAD_PITCH + inject.SAMPLE_PAD_W - 4,
+     TABCAT + inject.SAMPLE_PAD_Y + inject.SAMPLE_PAD_H - 4), cls, PRESENT, 400)
 TOOLS_FILL = lambda i: (inject.TOOLS_CHIP[i][0] - 150, inject.TOOLS_CHIP[i][1] - 52)  # noqa: E731
 # LIVE 工具条 PLAY 按钮（page_live.c 的 LIVE_PLAY_X=16 / LIVE_TB_BTN_Y=14 / 88×40）：播放 =
 # UI_ACCENT 实色（文字 UI_BG）、停止 = accent 41% 混 panel 的底色（page_live.c live_draw_toolbar）。
@@ -391,10 +429,17 @@ MATRIX = [
     E("tools", "armed", [_page_cmd("tools"), "@armed"], [
         (*TOOLS_FILL(0), "accent"), (*TOOLS_FILL(1), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "accent", 40)],
        post=("@armed_timeout",)),           # 截屏后等窗口过期，再点一次证明「未执行」
-    E("sample", "default", ["@track0", _page_cmd("sample")], [
-        SAMPLE_HEADER_ERR, (482, 454, "bg", 12)]),                              # 空槽 5 不建旋钮
-    E("sample", "usr", ["@sample"], [
-        (*inject.SAMPLE_SLOT_BOX, "accent", 30, 24), (*inject.SAMPLE_STATUS_BOX, "track1", 30, 24)]),
+    # SAMPLE（5E-2 Task 10 独立页 / Task 11 三态）：default = 空源列表 + files 模式；files = Open/Pick 三份
+    # fixture 后的文件行（行选中底 / 文件名 / 用量条）；chop = 同一批源 + Equal 8 标记（波形 / 选中 chop /
+    # 标记线 / 键垫）。状态用 `UI SAMPLE …` 与页面动作同一路径，不写槽、不改引擎。
+    E("sample", "default", ["@track0", _page_cmd("sample"), "@sample_clear"], [
+        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_EMPTY_HINT, SAMPLE_CARD_BG]),
+    E("sample", "files", ["@track0", _page_cmd("sample"), "@sample_files"], [
+        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_FILE_ROW, SAMPLE_FILE_NAME,
+        SAMPLE_PLAY_GLYPH, SAMPLE_USAGE_BAR]),
+    E("sample", "chop", ["@track0", _page_cmd("sample"), "@sample_chop"], [
+        SAMPLE_CHOP_CHIP, SAMPLE_WAVE_PEAKS, SAMPLE_SELECTED_CHOP, SAMPLE_MARK,
+        SAMPLE_PAD(0, "accent"), SAMPLE_PAD(1, "panel_hi")]),
     E("dsyn", "default", [_page_cmd("dsyn")], [
         (*inject.dsyn_kit_chip_probe(0), "accent"), (*inject.dsyn_page_chip_probe(0), "accent")]),
     E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
@@ -726,25 +771,25 @@ def macro_fm6(r: Runner) -> None:
     ensure_engine(r, ENGINE_FM6)
 
 
-def macro_sample(r: Runner) -> None:
-    """SAMPLE 引擎轨 + TAP U1（写该轨的 SET 宏）。命中设备自己的 SAMPLE 轨时没有换引擎，
-    但 SET 仍被改写 ⇒ 读原值并登记还原。"""
-    s = r.s
-    ensure_engine(r, ENGINE_SAMPLE)
-    r.run("UI sample", r"UI page=sample \(8\)")
-    r.run("UI SAMPLE CHIP")
-    m = re.search(r"UI sample slot=0 id=(\d+) ", s.last)
-    if m is None:
-        raise inject.InjectError(f"UI SAMPLE CHIP 回显缺少 slot=0：{s.last.strip()[:200]!r}")
-    pid = int(m.group(1))
-    r.trace.append(f"PARAM {pid}")
-    s.cmd(f"PARAM {pid}")
-    m = re.search(r"value=(-?\d+)", s.last)
-    if m is None:
-        raise inject.InjectError(f"PARAM {pid} 回显缺少 value：{s.last.strip()[:200]!r}")
-    value = int(m.group(1))
-    r.run("TAP %d %d" % inject.sample_slot_xy(0), r"-> SAMPLE slot=0 select")
-    r.undo.append(lambda rr: rr.run(f"PARAM {pid} {value}", rf"applied={value} "))
+def macro_sample_clear(r: Runner) -> None:
+    """Samples 页空态：清源列表 + Files 模式（页面局部态，不在 LIVEHASH 里）。"""
+    r.run("UI SAMPLE CLEAR", r"^UI SAMPLE clear ok")
+    r.run("UI SAMPLE MODE files", r"^UI SAMPLE mode=files")
+
+
+def macro_sample_files(r: Runner) -> None:
+    """3 份 fixture 上传到 /storage/in → CLEAR/MODE files/OPEN/PICK（同一页面动作路径）。"""
+    inject.load_sample_sources(r.s)
+    r.trace.append("ensure_sample_fixtures + UI SAMPLE CLEAR/MODE files/OPEN/PICK ×3")
+
+
+def macro_sample_chop(r: Runner) -> None:
+    """同一批源 + Chop 模式 + Grid/Equal 归一 + Equal（8 等分）⇒ 8 个标记 / 8 个键垫。"""
+    inject.load_sample_sources(r.s)
+    r.run("UI SAMPLE MODE chop", r"^UI SAMPLE mode=chop")
+    inject.sample_normalize_chop(r.s, "sample-chop")
+    r.run("UI SAMPLE MARK equal", r"^UI SAMPLE mark equal ok")
+    r.trace.append("load_sample_sources + MODE chop + Grid/Equal 归一 + MARK equal（8 标记）")
 
 
 def macro_play(r: Runner) -> None:
@@ -981,7 +1026,10 @@ def macro_device_no_link(r: Runner) -> None:
 
 
 MACROS = {
-    "track0": macro_track0, "fm6": macro_fm6, "sample": macro_sample, "seq_drum": macro_seq_drum,
+    "track0": macro_track0, "fm6": macro_fm6,
+    "sample_clear": macro_sample_clear, "sample_files": macro_sample_files,
+    "sample_chop": macro_sample_chop,
+    "seq_drum": macro_seq_drum,
     "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
     "mixer_editing": macro_mixer_editing,
     "device_connected": macro_device_connected, "device_no_link": macro_device_no_link,
@@ -1418,8 +1466,9 @@ def _check_matrix() -> None:
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
     # 5D-1b 旧 STEP 页退役后 28；5D-2 Task 4 注册 LIVE 后补 `live default` = 29；
-    # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页。
-    assert len(MATRIX) == 27, (f"Task 6 后 27 条目：{len(MATRIX)}")
+    # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页；
+    # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目。
+    assert len(MATRIX) == 28, (f"5E-2 Task 11 后 28 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1430,6 +1479,7 @@ def _check_matrix() -> None:
                 "device 条目的第一项必须是链路条件宏（先于切页）"
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
+                | {("sample", state) for state in SAMPLE_STATES}
                 | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
