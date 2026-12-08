@@ -424,7 +424,7 @@ static void case_chop_zones(void)
             {100, 1100, 1100, 0, 0},
             {2000, 3000, 3000, 0, 1},
         };
-        size_t nz = media_chop_zones(x, ch, N, 0, 0, 60, 0, samples, 2 * CH, z, 4);
+        size_t nz = media_chop_zones(x, N, ch, 2, 0, 0, 60, 0, samples, 2 * CH, z, 4);
         ok = nz == 2 && z[0].n == CH && z[1].n == CH && z[0].root == 60 && z[0].lo == 60 &&
              z[0].hi == 60 && z[1].root == 61 && z[1].lo == 61 && z[1].hi == 61;
         ok = ok && z[0].s == samples && z[1].s == samples + CH;
@@ -432,7 +432,7 @@ static void case_chop_zones(void)
              samples[999] == 113;
         ok = ok && samples[CH + 22] == 30000 && samples[CH + 999] == 227;
 
-        nz = media_chop_zones(x, ch, N, 1, 1, 72, 0, samples, 2 * CH, z, 4);
+        nz = media_chop_zones(x, N, ch, 2, 1, 1, 72, 0, samples, 2 * CH, z, 4);
         ok = ok && nz == 1 && z[0].root == 72 && z[0].lo == 0 && z[0].hi == 127 &&
              z[0].n == CH && z[0].s == samples && samples[22] == 30000;
     }

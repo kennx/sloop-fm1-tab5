@@ -69,9 +69,10 @@ uint32_t media_chop_fit(const media_chop_t *ch, size_t n, uint32_t room);
 
 /* chop → 槽 zone：逐 chop 淡入 22 / 淡出 132、整体峰值归一 30 000；
  * mode 0 从 key0 起一键一个（lo=hi=key），mode 1 选中 chop 覆盖全键盘（lo=0,hi=127）。
+ * n = chop 数；xlen = x 的采样数（chop 的 end 以它封顶）。
  * 样本紧挨着写入 samples（容量 samples_cap），out 的 s 指向其中；返回 zone 数。 */
-size_t media_chop_zones(const int16_t *x, const media_chop_t *ch, size_t n, uint8_t mode,
-                        uint8_t sel, uint8_t key0, uint8_t loop, int16_t *samples,
+size_t media_chop_zones(const int16_t *x, size_t xlen, const media_chop_t *ch, size_t n,
+                        uint8_t mode, uint8_t sel, uint8_t key0, uint8_t loop, int16_t *samples,
                         size_t samples_cap, media_zone_t *out, size_t out_cap);
 
 #ifdef __cplusplus

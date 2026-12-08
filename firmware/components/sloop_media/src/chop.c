@@ -306,8 +306,8 @@ uint32_t media_chop_fit(const media_chop_t *ch, size_t n, uint32_t room)
     return lo;
 }
 
-size_t media_chop_zones(const int16_t *x, const media_chop_t *ch, size_t n, uint8_t mode,
-                        uint8_t sel, uint8_t key0, uint8_t loop, int16_t *samples,
+size_t media_chop_zones(const int16_t *x, size_t xlen, const media_chop_t *ch, size_t n,
+                        uint8_t mode, uint8_t sel, uint8_t key0, uint8_t loop, int16_t *samples,
                         size_t samples_cap, media_zone_t *out, size_t out_cap)
 {
     if (!x || !ch || !samples || !out || out_cap == 0) {
@@ -322,7 +322,7 @@ size_t media_chop_zones(const int16_t *x, const media_chop_t *ch, size_t n, uint
     double pk = 1e-9;
     for (size_t j = 0; j < used; j++) {
         size_t s = use[j].start;
-        size_t e = use[j].end < n ? use[j].end : n;
+        size_t e = use[j].end < xlen ? use[j].end : xlen;
         for (size_t i = s; i < e; i++) {
             double v = fabs((double)x[i]);
             if (v > pk) {
@@ -335,8 +335,8 @@ size_t media_chop_zones(const int16_t *x, const media_chop_t *ch, size_t n, uint
     size_t count = 0;
     for (size_t j = 0; j < used && count < out_cap; j++) {
         size_t s = use[j].start;
-        size_t e = use[j].end < n ? use[j].end : n;
-        if (s >= e || s >= n) {
+        size_t e = use[j].end < xlen ? use[j].end : xlen;
+        if (s >= e || s >= xlen) {
             continue;
         }
         size_t len = e - s;
