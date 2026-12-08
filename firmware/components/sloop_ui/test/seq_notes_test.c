@@ -10,10 +10,14 @@
  *    resize_group 右缘钳位、quantize 取最近格、transpose 越界与同高重叠跳过、set_length 和弦同改。
  *
  * 步 time（0 NOTE / 1 TIE / 2 REST）按 view.h 的约定在测试里独立复刻（tNOTE / tTIE / tREST）；
- * 期望值手算，不从被测函数反推。 */
+ * 期望值手算，不从被测函数反推。
+ *
+ * 5E-5 Task 23 追加 clip ⇄ 轨道步（pattern_model.c）：16 步 clip 平铺到 64、clip 长于 LEN 时撑长、
+ * 每步 >4 音取前 4 并计 dropped、鼓力度档与「lvl 不变保留 rat」、空 clip 清轨、钢琴 / 鼓往返。 */
 #include <stdio.h>
 #include <string.h>
 
+#include "pattern_model.h"
 #include "seq_notes.h"
 
 enum { tNOTE = 0, tTIE = 1, tREST = 2 };
@@ -80,6 +84,31 @@ static int step_is(const sloop_ui_step_t *actual, sloop_ui_step_t want)
 static int note_is(const seq_notes_t *ns, unsigned i, unsigned start, unsigned len, unsigned pitch)
 {
     return ns->n[i].start == start && ns->n[i].len == len && ns->n[i].pitch == pitch;
+}
+
+/* 鼓步：on 位图 + 16 lane 的力度档 / 连击档（测试侧独立打包 2 bit 字段）。 */
+static sloop_ui_step_t drum_step(uint16_t on, const uint8_t lvl[16], const uint8_t rat[16])
+{
+    sloop_ui_step_t s;
+
+    memset(&s, 0, sizeof s);
+    s.drum.on = on;
+    for (unsigned lane = 0; lane < 16; lane++) {
+        if ((on & (1u << lane)) == 0u) continue; /* off 的 lane 不带宽高 / 连击（引擎真值同） */
+        s.drum.lvl[lane / 4u] |= (uint8_t)((lvl[lane] & 3u) << (2u * (lane % 4u)));
+        s.drum.rat[lane / 4u] |= (uint8_t)((rat[lane] & 3u) << (2u * (lane % 4u)));
+    }
+    return s;
+}
+
+static unsigned drum_lvl(const sloop_ui_step_t *s, unsigned lane)
+{
+    return (s->drum.lvl[lane / 4u] >> (2u * (lane % 4u))) & 3u;
+}
+
+static unsigned drum_rat(const sloop_ui_step_t *s, unsigned lane)
+{
+    return (s->drum.rat[lane / 4u] >> (2u * (lane % 4u))) & 3u;
 }
 
 /* 基本夹具：步 0 NOTE{60}（accent，vel 100）、1 TIE、2 REST、3 NOTE{64,67}（vel 90；67 = GHOST、连击 x3）、
@@ -661,6 +690,248 @@ static void resize_group_right_edge(void)
     ASSERT(note_is(&ns, 1, 4, 1, 64));
 }
 
+/* ---- clip ⇄ 轨道步（5E-5 Task 23）-------------------------------------------------------------- */
+
+/* 16 步 clip 平铺到 64：base += 16，整轨替换（旧内容被清成休止）。 */
+static void clip_tiles_to_len(void)
+{
+    static const sloop_clip_note_t notes[] = {
+        {.start = 0, .len = 1, .pitch = 60, .vel = 100},
+        {.start = 4, .len = 2, .pitch = 64, .vel = 100},
+        {.start = 8, .len = 1, .pitch = 67, .vel = 100},
+        {.start = 12, .len = 1, .pitch = 72, .vel = 100},
+    };
+    static const uint8_t p60[] = {60};
+    static const uint8_t p64[] = {64};
+    static const uint8_t p67[] = {67};
+    static const uint8_t p72[] = {72};
+    const sloop_clip_t c = {.kind = SLOOP_CLIP_PIANO, .length = 16, .count = 4};
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    uint8_t len = 0;
+    uint16_t dropped = 1;
+
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) {
+        out[i].idx = 0xEE;
+        out[i].step = note_step(p60, 1, 1, 33, 0x0F, 0x0F); /* 垃圾内容：证明整轨先清 */
+    }
+    ASSERT(seq_clip_to_track(&c, notes, 64, out, &len, &dropped) == 64);
+    ASSERT(len == 64);
+    ASSERT(dropped == 0);
+    for (unsigned base = 0; base < 64; base += 16) {
+        ASSERT(out[base + 0].idx == base + 0);
+        ASSERT(step_is(&out[base + 0].step, note_step(p60, 1, 0, 96, 0, 0)));
+        ASSERT(step_is(&out[base + 1].step, blank_step(tREST)));
+        ASSERT(step_is(&out[base + 4].step, note_step(p64, 1, 0, 96, 0, 0)));
+        ASSERT(out[base + 5].step.synth.time == tTIE);
+        ASSERT(step_is(&out[base + 8].step, note_step(p67, 1, 0, 96, 0, 0)));
+        ASSERT(step_is(&out[base + 12].step, note_step(p72, 1, 0, 96, 0, 0)));
+        ASSERT(step_is(&out[base + 13].step, blank_step(tREST)));
+    }
+}
+
+/* clip 长于轨 LEN：LEN 撑到 clip.length（不缩），两个 base 的那一半也要写出来。 */
+static void clip_grows_len(void)
+{
+    static const sloop_clip_note_t notes[] = {
+        {.start = 0, .len = 1, .pitch = 60, .vel = 100},
+        {.start = 24, .len = 1, .pitch = 72, .vel = 100},
+    };
+    static const uint8_t p60[] = {60};
+    static const uint8_t p72[] = {72};
+    const sloop_clip_t c = {.kind = SLOOP_CLIP_PIANO, .length = 32, .count = 2};
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    uint8_t len = 0;
+    uint16_t dropped = 9;
+
+    ASSERT(seq_clip_to_track(&c, notes, 16, out, &len, &dropped) == 32);
+    ASSERT(len == 32);
+    ASSERT(dropped == 0);
+    ASSERT(step_is(&out[0].step, note_step(p60, 1, 0, 96, 0, 0)));
+    ASSERT(step_is(&out[16].step, blank_step(tREST)));
+    ASSERT(step_is(&out[24].step, note_step(p72, 1, 0, 96, 0, 0)));
+    ASSERT(step_is(&out[31].step, blank_step(tREST)));
+
+    /* track_len = 0 ⇒ 视作 clip.length */
+    ASSERT(seq_clip_to_track(&c, notes, 0, out, &len, &dropped) == 32);
+    ASSERT(len == 32);
+}
+
+/* 每步 > 4 音：取前 4（按 clip note 顺序），多出的计入 dropped；编回时音高升序。 */
+static void clip_per_step_limit(void)
+{
+    static const sloop_clip_note_t notes[] = {
+        {.start = 0, .len = 1, .pitch = 67, .vel = 100},
+        {.start = 0, .len = 1, .pitch = 64, .vel = 100},
+        {.start = 0, .len = 1, .pitch = 60, .vel = 100},
+        {.start = 0, .len = 1, .pitch = 62, .vel = 100},
+        {.start = 0, .len = 1, .pitch = 65, .vel = 100}, /* 第 5 个：丢 */
+    };
+    static const uint8_t kept[] = {60, 62, 64, 67};
+    const sloop_clip_t c = {.kind = SLOOP_CLIP_PIANO, .length = 1, .count = 5};
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    uint8_t len = 0;
+    uint16_t dropped = 0;
+
+    ASSERT(seq_clip_to_track(&c, notes, 1, out, &len, &dropped) == 1);
+    ASSERT(len == 1);
+    ASSERT(dropped == 1);
+    ASSERT(step_is(&out[0].step, note_step(kept, 4, 0, 96, 0, 0)));
+}
+
+/* 鼓 clip：lane / 力度档；lvl 不变的 lane 保留旧 rat，lvl 变了或新开 lane 归零；off 的 lane 清掉。 */
+static void drum_clip_keeps_rat_when_lvl_same(void)
+{
+    static const sloop_clip_note_t notes[] = {
+        {.start = 0, .len = 1, .pitch = 0, .vel = 70},  /* lvl 2 = 旧值 ⇒ 保留 rat */
+        {.start = 0, .len = 1, .pitch = 1, .vel = 45},  /* lvl 1 ≠ 旧 3 ⇒ rat 0 */
+        {.start = 0, .len = 1, .pitch = 2, .vel = 127}, /* lvl 3，新开 ⇒ rat 0 */
+    };
+    const sloop_clip_t c = {.kind = SLOOP_CLIP_DRUM, .length = 1, .count = 3};
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    uint8_t lvl[16] = {0}, rat[16] = {0};
+    uint8_t len = 0;
+    uint16_t dropped = 7;
+
+    memset(out, 0, sizeof out);
+    lvl[0] = 2;
+    rat[0] = 3;
+    lvl[1] = 3;
+    rat[1] = 1;
+    lvl[5] = 2; /* clip 不含 lane 5 ⇒ 整步替换后应关掉 */
+    rat[5] = 2;
+    out[0].step = drum_step(0x0023u /* lane 0,1,5 */, lvl, rat);
+
+    ASSERT(seq_clip_to_track(&c, notes, 2, out, &len, &dropped) == 2);
+    ASSERT(len == 2);
+    ASSERT(dropped == 0);
+    ASSERT(out[0].idx == 0 && out[1].idx == 1);
+    ASSERT(out[0].step.drum.on == 0x0007u);
+    ASSERT(drum_lvl(&out[0].step, 0) == 2 && drum_rat(&out[0].step, 0) == 3);
+    ASSERT(drum_lvl(&out[0].step, 1) == 1 && drum_rat(&out[0].step, 1) == 0);
+    ASSERT(drum_lvl(&out[0].step, 2) == 3 && drum_rat(&out[0].step, 2) == 0);
+    ASSERT(drum_lvl(&out[0].step, 5) == 0 && drum_rat(&out[0].step, 5) == 0);
+    /* 平铺出的第二拍旧步全零 ⇒ 同 lvl 也不保留 rat */
+    ASSERT(out[1].step.drum.on == 0x0007u);
+    ASSERT(drum_lvl(&out[1].step, 0) == 2 && drum_rat(&out[1].step, 0) == 0);
+}
+
+/* 空 clip（有长度、无音）：整轨清成休止，LEN 仍撑到 max(轨 LEN, clip.length)。 */
+static void empty_clip_clears_track(void)
+{
+    static const uint8_t p60[] = {60};
+    const sloop_clip_t c = {.kind = SLOOP_CLIP_PIANO, .length = 16, .count = 0};
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    uint8_t len = 0;
+    uint16_t dropped = 9;
+
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) out[i].step = note_step(p60, 1, 1, 33, 0x0F, 0x0F);
+    ASSERT(seq_clip_to_track(&c, NULL, 8, out, &len, &dropped) == 16);
+    ASSERT(len == 16);
+    ASSERT(dropped == 0);
+    for (unsigned i = 0; i < 16; i++) ASSERT(step_is(&out[i].step, blank_step(tREST)));
+
+    ASSERT(seq_clip_to_track(&c, NULL, 64, out, &len, &dropped) == 64);
+    ASSERT(len == 64);
+}
+
+/* 钢琴往返：encode 出的轨 ⇒ 采集 clip ⇒ 平铺回轨，逐字节相同（默认 vel 96 / 无动态）。 */
+static void roundtrip_piano(void)
+{
+    const seq_notes_t src = {.n = {{0, 6, 60}, {6, 1, 64}, {8, 2, 67}, {12, 4, 72}}, .count = 4};
+    sloop_ui_step_t steps[SLOOP_UI_NSTEP];
+    sloop_ui_step_t back[SLOOP_UI_NSTEP];
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    sloop_clip_t c;
+    sloop_clip_note_t notes[64];
+    uint64_t changed = 0;
+    uint8_t len = 0;
+    uint16_t dropped = 9;
+
+    memset(steps, 0, sizeof steps);
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) steps[i].synth.time = tREST;
+    ASSERT(seq_notes_encode(steps, 16, &src, steps, &changed) == 13);
+    ASSERT(seq_track_to_clip(steps, 16, SLOOP_CLIP_PIANO, &c, notes, 64) == 4);
+    ASSERT(c.kind == SLOOP_CLIP_PIANO && c.length == 16 && c.count == 4);
+    ASSERT(notes[0].start == 0 && notes[0].len == 6 && notes[0].pitch == 60 && notes[0].vel == 100);
+    ASSERT(notes[1].start == 6 && notes[1].len == 1 && notes[1].pitch == 64);
+    ASSERT(notes[3].start == 12 && notes[3].len == 4 && notes[3].pitch == 72);
+
+    ASSERT(seq_clip_to_track(&c, notes, 16, out, &len, &dropped) == 16);
+    ASSERT(len == 16 && dropped == 0);
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) back[i] = out[i].step;
+    ASSERT(same_steps(back, steps, 16));
+    ASSERT(seq_track_to_clip(steps, 16, SLOOP_CLIP_PIANO, &c, notes, 2) == 2);
+    ASSERT(c.count == 2);
+}
+
+/* 鼓往返：采集丢掉 rat，但平铺回原轨时 lvl 全不变 ⇒ rat 原样保留，逐字节相同。 */
+static void roundtrip_drum(void)
+{
+    sloop_ui_step_t steps[SLOOP_UI_NSTEP];
+    sloop_ui_step_t back[SLOOP_UI_NSTEP];
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    sloop_clip_t c;
+    sloop_clip_note_t notes[64];
+    uint8_t lvl[16] = {0}, rat[16] = {0};
+    uint8_t len = 0;
+    uint16_t dropped = 9;
+
+    memset(steps, 0, sizeof steps);
+    lvl[0] = 1;
+    rat[0] = 2;
+    lvl[3] = 3;
+    lvl[7] = 2;
+    rat[7] = 1;
+    lvl[12] = 0;
+    rat[12] = 3;
+    steps[0] = drum_step(0x0009u /* lane 0,3 */, lvl, rat);
+    steps[1] = drum_step(0x0080u /* lane 7 */, lvl, rat);
+    steps[2] = drum_step(0x1000u /* lane 12 */, lvl, rat);
+
+    ASSERT(seq_track_to_clip(steps, 16, SLOOP_CLIP_DRUM, &c, notes, 64) == 4);
+    ASSERT(c.kind == SLOOP_CLIP_DRUM && c.length == 16 && c.count == 4);
+    ASSERT(notes[0].start == 0 && notes[0].pitch == 0 && notes[0].vel == 45);  /* lvl 1 */
+    ASSERT(notes[1].start == 0 && notes[1].pitch == 3 && notes[1].vel == 127); /* lvl 3 */
+    ASSERT(notes[2].start == 1 && notes[2].pitch == 7 && notes[2].vel == 70);  /* lvl 2 */
+    ASSERT(notes[3].start == 2 && notes[3].pitch == 12 && notes[3].vel == 100); /* lvl 0 */
+
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) out[i].step = steps[i];
+    ASSERT(seq_clip_to_track(&c, notes, 16, out, &len, &dropped) == 16);
+    ASSERT(len == 16 && dropped == 0);
+    for (unsigned i = 0; i < SLOOP_UI_NSTEP; i++) back[i] = out[i].step;
+    ASSERT(same_steps(back, steps, SLOOP_UI_NSTEP));
+}
+
+/* 非法参数：返回 0 且不改 len_out / dropped / out。 */
+static void api_guards(void)
+{
+    sloop_clip_note_t note = {.start = 0, .len = 1, .pitch = 60, .vel = 100};
+    sloop_clip_t c = {.kind = SLOOP_CLIP_PIANO, .length = 0, .count = 1};
+    sloop_ui_pattern_step_t out[SLOOP_UI_NSTEP];
+    sloop_ui_step_t steps[SLOOP_UI_NSTEP];
+    uint8_t len = 77;
+    uint16_t dropped = 77;
+
+    memset(out, 0xAA, sizeof out);
+    memset(steps, 0, sizeof steps);
+    ASSERT(seq_clip_to_track(&c, &note, 16, out, &len, &dropped) == 0);
+    ASSERT(len == 77 && dropped == 77);
+    ASSERT(((const uint8_t *)out)[0] == 0xAA);
+
+    c.length = 65;
+    ASSERT(seq_clip_to_track(&c, &note, 16, out, &len, &dropped) == 0);
+    ASSERT(len == 77 && dropped == 77);
+
+    c.length = 16;
+    ASSERT(seq_clip_to_track(&c, NULL, 16, out, &len, &dropped) == 0);
+    ASSERT(len == 77 && dropped == 77);
+
+    ASSERT(seq_track_to_clip(NULL, 16, SLOOP_CLIP_PIANO, &c, &note, 1) == 0);
+    ASSERT(seq_track_to_clip(steps, 0, SLOOP_CLIP_PIANO, &c, &note, 1) == 0);
+    ASSERT(seq_track_to_clip(steps, 16, 2, &c, &note, 1) == 0);
+    ASSERT(seq_track_to_clip(steps, 16, SLOOP_CLIP_PIANO, &c, NULL, 1) == 0);
+}
+
 int main(void)
 {
     run("decode_ties_and_chords", decode_ties_and_chords);
@@ -682,6 +953,14 @@ int main(void)
     run("encode_slots_keep_dynamics", encode_slots_keep_dynamics);
     run("delete_selected", delete_selected);
     run("resize_group_right_edge", resize_group_right_edge);
+    run("clip_tiles_to_len", clip_tiles_to_len);
+    run("clip_grows_len", clip_grows_len);
+    run("clip_per_step_limit", clip_per_step_limit);
+    run("drum_clip_keeps_rat_when_lvl_same", drum_clip_keeps_rat_when_lvl_same);
+    run("empty_clip_clears_track", empty_clip_clears_track);
+    run("roundtrip_piano", roundtrip_piano);
+    run("roundtrip_drum", roundtrip_drum);
+    run("api_guards", api_guards);
     printf("%d passed, %d failed\n", g_passed, g_failures);
     return g_failures ? 1 : 0;
 }
