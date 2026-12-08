@@ -1,39 +1,39 @@
 # [selftest-heap] mode=gate port=/dev/ttyACM0
   复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
-  设备已重启，console 就绪（4.3s）
+  设备已重启，console 就绪（4.4s）
 ENG MEM
 ENG MEM internal_free=62667 internal_min=62128 psram_free=29625800 psram_min=29625800
 # [selftest-heap] boot internal_free=62667 psram_free=29625800
 sloop>  STORE AUTO OFF
 STORE AUTO off
 sloop>  ENG AUDIO OFF
-I (9488) sloop_audio_stream: stream stopped, codec 保持打开
+I (9483) sloop_audio_stream: stream stopped, codec 保持打开
 ENG AUDIO streaming=0 xrun=0 OK
 sloop>  ENG MEM
 ENG MEM internal_free=62611 internal_min=62072 psram_free=29625800 psram_min=29625800
 # [selftest-heap] run1 before internal_free=62611 psram_free=29625800
 sloop>  ENG SELFTEST
-I (9498) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
+I (9493) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
 ENG SELFTEST BEGIN
-E (167708) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
-E (167708) task_wdt:  - IDLE1 (CPU 1)
-E (167708) task_wdt: Tasks currently running:
-E (167708) task_wdt: CPU 0: IDLE0
-E (167708) task_wdt: CPU 1: console_repl
-E (167708) task_wdt: Print CPU 1 registers
-Core  1 register dump:
-MEPC    : 0x40088758  RA      : 0x40088666  SP      : 0x4ff2ea10  GP      : 0x4ff1a500  
-TP      : 0x4ff2fa80  T0      : 0x00008000  T1      : 0x000009be  T2      : 0x00001143  
-S0/FP   : 0x4ff51508  S1      : 0x4ff51588  A0      : 0x4ff528c4  A1      : 0x000000ff  
-A2      : 0x00004000  A3      : 0x4ff527f4  A4      : 0x00000000  A5      : 0x000009be  
-A6      : 0x401e1000  A7      : 0xffffc000  S2      : 0x00000020  S3      : 0x00000000  
-S4      : 0x00000000  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00001000  
-S8      : 0x4ff65000  S9      : 0x4ff6521c  S10     : 0x00000000  S11     : 0x000000c8  
-T3      : 0x0000ff2b  T4      : 0x00000000  T5      : 0x00001143  T6      : 0x00000000  
+E (168783) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (168783) task_wdt:  - IDLE0 (CPU 0)
+E (168783) task_wdt: Tasks currently running:
+E (168783) task_wdt: CPU 0: console_repl
+E (168783) task_wdt: CPU 1: IDLE1
+E (168783) task_wdt: Print CPU 0 (current core) registers
+Core  0 register dump:
+MEPC    : 0x4007900a  RA      : 0x4008504e  SP      : 0x4ff2e940  GP      : 0x4ff1a500  
+TP      : 0x4ff2fa80  T0      : 0x00000000  T1      : 0x00000001  T2      : 0x00000000  
+S0/FP   : 0x00000001  S1      : 0x4ff9ad78  A0      : 0x4ff9ad78  A1      : 0x00000f00  
+A2      : 0x00000047  A3      : 0x00000002  A4      : 0x40193484  A5      : 0x401e02b4  
+A6      : 0x00000000  A7      : 0x4ff53004  S2      : 0x00000004  S3      : 0x00000004  
+S4      : 0x4ff53054  S5      : 0x00000f00  S6      : 0x4ff9acfc  S7      : 0x4ff54000  
+S8      : 0x00000010  S9      : 0x045d923d  S10     : 0x4ff54000  S11     : 0x00000004  
+T3      : 0x00000001  T4      : 0x4ff528c4  T5      : 0x00000000  T6      : 0x00000000  
 MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
-MHARTID : 0x00000001  
+MHARTID : 0x00000000  
 Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
-regress: 182 golden renders (0 changed, 0 gone), 0 health failures, 0 voice / routing checks failed, 0 CPU entries over budget (0 notes), 158 crashes; 159.4 s
+regress: 182 golden renders (0 changed, 0 gone), 0 health failures, 0 voice / routing checks failed, 0 CPU entries over budget (0 notes), 158 crashes; 160.5 s
 preset/ANALOG/00_808_BOOM 0b447c66765e1780
 preset/ANALOG/01_808_DIRTY 402ad42574c9a7ac
 preset/ANALOG/02_SUB_BASS e2923181844810dc
@@ -217,10 +217,10 @@ slicer/gate/ANALOG_DARK_STR 254a2e23a4e028bd
 slicer/stut/DIGITAL_RHODES bd7cf0fa9a98ce22
 slicer/song_gate_stut 63b91e6114945bd0
 ENG SELFTEST cases=182 identical=182 mismatch=0 health_fail=0 checks=7 check_fail=0 deterministic=1 expected=182 expected_checks=7 main_rc=1 result=PASS
-I (168938) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
-I (168938) sloop_store: SYN kit: settings 88..1551（settings len=1592）
-I (168938) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=7 rec=0/0/0 theme=P4E7
-I (168968) sloop_ui: 诊断期静默 OFF：UI 定时器恢复、输入处理恢复（丢弃 0 条键盘事件）
+I (170103) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (170103) sloop_store: SYN kit: settings 88..1551（settings len=1592）
+I (170103) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=7 rec=0/0/0 theme=P4E7
+I (170133) sloop_ui: 诊断期静默 OFF：UI 定时器恢复、输入处理恢复（丢弃 0 条键盘事件）
 sloop>  ENG MEM
 ENG MEM internal_free=62355 internal_min=61816 psram_free=29625800 psram_min=28904900
 # [selftest-heap] run1 after internal_free=62355 psram_free=29625800
@@ -228,27 +228,27 @@ sloop>  ENG MEM
 ENG MEM internal_free=62355 internal_min=61816 psram_free=29625800 psram_min=28904900
 # [selftest-heap] run2 before internal_free=62355 psram_free=29625800
 sloop>  ENG SELFTEST
-I (168988) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
+I (170353) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
 ENG SELFTEST BEGIN
-E (327158) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
-E (327158) task_wdt:  - IDLE1 (CPU 1)
-E (327158) task_wdt: Tasks currently running:
-E (327158) task_wdt: CPU 0: IDLE0
-E (327158) task_wdt: CPU 1: console_repl
-E (327158) task_wdt: Print CPU 1 registers
-Core  1 register dump:
-MEPC    : 0x40089da2  RA      : 0x40089d20  SP      : 0x4ff2eb40  GP      : 0x4ff1a500  
-TP      : 0x4ff2fa80  T0      : 0x0000464a  T1      : 0x00000036  T2      : 0x00000000  
-S0/FP   : 0x000af500  S1      : 0x00007530  A0      : 0x00000008  A1      : 0x000001b3  
-A2      : 0x5b23ddc5  A3      : 0x9312ed3a  A4      : 0x00002a38  A5      : 0x23ddc500  
-A6      : 0x00002a38  A7      : 0x00000020  S2      : 0x00000040  S3      : 0x00008000  
-S4      : 0x00000000  S5      : 0x00000000  S6      : 0x4ff53000  S7      : 0x00000000  
-S8      : 0x00000000  S9      : 0x4ff53000  S10     : 0x00000000  S11     : 0xe929198e  
-T3      : 0x00000000  T4      : 0x4ff5289c  T5      : 0x00000000  T6      : 0x00000000  
+E (329633) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (329633) task_wdt:  - IDLE0 (CPU 0)
+E (329633) task_wdt: Tasks currently running:
+E (329633) task_wdt: CPU 0: console_repl
+E (329633) task_wdt: CPU 1: IDLE1
+E (329633) task_wdt: Print CPU 0 (current core) registers
+Core  0 register dump:
+MEPC    : 0x40088572  RA      : 0x40088428  SP      : 0x4ff2ea10  GP      : 0x4ff1a500  
+TP      : 0x4ff2fa80  T0      : 0x4ff515e8  T1      : 0x00000000  T2      : 0x00000fff  
+S0/FP   : 0x4ff514f0  S1      : 0x4ff51570  A0      : 0xffff44ab  A1      : 0x00000078  
+A2      : 0xffae500f  A3      : 0xffc26c4b  A4      : 0xffff09af  A5      : 0xfffeb94f  
+A6      : 0xffff4c5d  A7      : 0x00000000  S2      : 0x00000000  S3      : 0x00000000  
+S4      : 0x00000000  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00001000  
+S8      : 0x4ff65000  S9      : 0x4ff65214  S10     : 0x00000000  S11     : 0xfffffd31  
+T3      : 0x00000000  T4      : 0x00000000  T5      : 0x00000000  T6      : 0x4ff51568  
 MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
-MHARTID : 0x00000001  
+MHARTID : 0x00000000  
 Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
-regress: 182 golden renders (0 changed, 0 gone), 0 health failures, 0 voice / routing checks failed, 0 CPU entries over budget (0 notes), 158 crashes; 159.3 s
+regress: 182 golden renders (0 changed, 0 gone), 0 health failures, 0 voice / routing checks failed, 0 CPU entries over budget (0 notes), 158 crashes; 160.5 s
 preset/ANALOG/00_808_BOOM 0b447c66765e1780
 preset/ANALOG/01_808_DIRTY 402ad42574c9a7ac
 preset/ANALOG/02_SUB_BASS e2923181844810dc
@@ -432,10 +432,10 @@ slicer/gate/ANALOG_DARK_STR 254a2e23a4e028bd
 slicer/stut/DIGITAL_RHODES bd7cf0fa9a98ce22
 slicer/song_gate_stut 63b91e6114945bd0
 ENG SELFTEST cases=182 identical=182 mismatch=0 health_fail=0 checks=7 check_fail=0 deterministic=1 expected=182 expected_checks=7 main_rc=1 result=PASS
-I (328418) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
-I (328418) sloop_store: SYN kit: settings 88..1551（settings len=1592）
-I (328418) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=7 rec=0/0/0 theme=P4E7
-I (328648) sloop_ui: 诊断期静默 OFF：UI 定时器恢复、输入处理恢复（丢弃 0 条键盘事件）
+I (330953) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (330953) sloop_store: SYN kit: settings 88..1551（settings len=1592）
+I (330953) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=7 rec=0/0/0 theme=P4E7
+I (330983) sloop_ui: 诊断期静默 OFF：UI 定时器恢复、输入处理恢复（丢弃 0 条键盘事件）
 sloop>  ENG MEM
 ENG MEM internal_free=62319 internal_min=61780 psram_free=29625800 psram_min=28904900
 # [selftest-heap] run2 after internal_free=62319 psram_free=29625800
@@ -443,6 +443,6 @@ ENG MEM internal_free=62319 internal_min=61780 psram_free=29625800 psram_min=289
 # [selftest-heap] run2: before=62355 after=62319 delta=36 result=PASS cases=182/182 identical=182
 # [selftest-heap] 第二次自检前后 internal_free 差 = 36B（门限 ≤1024），收尾 62319B（门限 ≥61440）
 sloop>  ENG AUDIO ON
-I (328668) sloop_audio_stream: stream started, half=256 frames stack=0x4ff31d80
+I (330993) sloop_audio_stream: stream started, half=256 frames stack=0x4ff31d80
 ENG AUDIO streaming=1 xrun=0 OK
-# [selftest-heap] PASS log=firmware/build/verify/selftest-heap-20261208-175656.log
+# [selftest-heap] PASS log=firmware/build/verify/selftest-heap-20261208-181239.log

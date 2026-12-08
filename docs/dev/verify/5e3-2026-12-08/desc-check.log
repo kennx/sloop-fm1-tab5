@@ -20,4 +20,4 @@
   [PASS] live ENV SYNC on track=0 P_ATK: label=ATK fmt=0 min=0 max=127 def=10 unit=- enums=25 first=0 last=4BAR
   [PASS] live: P_ITYPE/P_ESYNC 写回原值，P_IA 描述符回到 INS A
 DESC CHECK passed=10/10 live=2/2 negative=7/7 result=PASS
-transcript: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/desc-20261208-180225.log
+transcript: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/desc-20261208-181811.log

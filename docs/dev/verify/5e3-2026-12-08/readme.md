@@ -10,14 +10,17 @@ FM-1（SLOOP 2.8.5 / proto 12，USB 已接）。
 | 构建 ×2 | rc 0 / 0，第二遍 `warning:` **0**（`build-1.log` / `build-2.log`） |
 | 烧录 | 3× `Hash of data verified`（`flash.log`） |
 | host | `knob-test` 28 例 + view 2、`sound-test` 4、`synth-test`、`state-test` 70、`fm1-state-test` 44，全部 rc 0 |
-| 设备自检 | `device-selftest.py` **182/182** PASS、`selftest-heap.py` PASS（Δ36B，收尾 62,319B）、`desc-check.py` 10/10 + live 2/2 + negative 7/7 |
+| 设备自检 | `device-selftest.py` **182/182** PASS、`selftest-heap.py` PASS、`desc-check.py` 10/10 + live 2/2 + negative 7/7（最终固件含 `d4c234a`） |
 | 页面预算 | `UI MEM page id=12 title=DSYN state=built est=8704 delta=3068 build_ms=6`（≤ est） |
 | SYNTH / 全表 | SYNTH Σ est **24,064**、13 页 Σ est **84,480**（`inject.py`/`knob_test.c` 镜像） |
 
 ## 设备行为（LOCAL）
 
 `dsyn-tap-coverage.log`：kit chip / Use / Reset / From / Copy / Name（模态）/ lane 垫 /
-NOISE 旋钮 / `UI DSYN KNOB` 字段写 / Store 全部命中并有 `-> DSYN …` 回显；Use 把鼓轨
+NOISE 旋钮 / `UI DSYN KNOB` 字段写 / Store 全部命中并有 `-> DSYN …` 回显；
+`dsyn-all-taps.log`：16/16 lane 垫与 27/27 旋钮逐个 TAP，全部回 `action=LANE` /
+`card=… knob=… select`（首轮 24/27 暴露 `sloop_ui_text_tap` 在模态关闭时仍吞
+DEL/OK 矩形的问题，已由 `d4c234a` 修复后复跑）。Use 把鼓轨
 `P_E0` 写到 43（SYN2）后已还原 42，Store 后 dirty=0。
 
 `dsyn-roundtrip.log`：lane 1 写 WAVE=2/PITCH=12/DECAY=20/LEVEL=180 + CRUSH 85 ⇒

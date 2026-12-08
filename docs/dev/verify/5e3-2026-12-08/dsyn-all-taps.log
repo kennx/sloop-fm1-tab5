@@ -1,0 +1,113 @@
+I (4809) uac_probe: UAC RX 流就绪 addr=1 iface=2
+I (4809) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4809) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4809) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4819) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4819) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4819) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 69135 -> 68767
+I (4819) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4829) fm1_session: WATCH 完成: on=3
+I (4829) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4829) sys_selftest: stack=0x4ff34170 size=5632
+I (4829) sloop_tab5: main stack hwm=1028 bytes
+I (5909) fm1_state: 步数据装载: track=3 nstep=64 drum 用时 76 ms
+I (5909) fm1_state: 初载完成: sel=3 engine=12 preset=0 bpm=82 playing=0
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI dsyn
+I (7169) sloop_ui: 页面构建 page=DSYN(12) 池增量=3068B 预算=8704B 池剩余=46732B 耗时=6ms
+I (7169) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 跨组耗时=9ms
+UI page=dsyn (12)
+sloop>  UI DSYN KIT 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  UI DSYN LANE 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  TAP 53 680
+TAP 53,680 page=12 -> DSYN kit=0 lane=0 action=LANE value=100 status="AUDITION"
+sloop>  TAP 131 680
+TAP 131,680 page=12 -> DSYN kit=0 lane=1 action=LANE value=100 status="AUDITION"
+sloop>  TAP 209 680
+TAP 209,680 page=12 -> DSYN kit=0 lane=2 action=LANE value=100 status="AUDITION"
+sloop>  TAP 287 680
+TAP 287,680 page=12 -> DSYN kit=0 lane=3 action=LANE value=100 status="AUDITION"
+sloop>  TAP 365 680
+TAP 365,680 page=12 -> DSYN kit=0 lane=4 action=LANE value=100 status="AUDITION"
+sloop>  TAP 443 680
+TAP 443,680 page=12 -> DSYN kit=0 lane=5 action=LANE value=100 status="AUDITION"
+sloop>  TAP 521 680
+TAP 521,680 page=12 -> DSYN kit=0 lane=6 action=LANE value=100 status="AUDITION"
+sloop>  TAP 599 680
+TAP 599,680 page=12 -> DSYN kit=0 lane=7 action=LANE value=100 status="AUDITION"
+sloop>  TAP 677 680
+TAP 677,680 page=12 -> DSYN kit=0 lane=8 action=LANE value=100 status="AUDITION"
+sloop>  TAP 755 680
+TAP 755,680 page=12 -> DSYN kit=0 lane=9 action=LANE value=100 status="AUDITION"
+sloop>  TAP 833 680
+TAP 833,680 page=12 -> DSYN kit=0 lane=10 action=LANE value=100 status="AUDITION"
+sloop>  TAP 911 680
+TAP 911,680 page=12 -> DSYN kit=0 lane=11 action=LANE value=100 status="AUDITION"
+sloop>  TAP 989 680
+TAP 989,680 page=12 -> DSYN kit=0 lane=12 action=LANE value=100 status="AUDITION"
+sloop>  TAP 1067 680
+TAP 1067,680 page=12 -> DSYN kit=0 lane=13 action=LANE value=100 status="AUDITION"
+sloop>  TAP 1145 680
+TAP 1145,680 page=12 -> DSYN kit=0 lane=14 action=LANE value=100 status="AUDITION"
+sloop>  TAP 1223 680
+TAP 1223,680 page=12 -> DSYN kit=0 lane=15 action=LANE value=100 status="AUDITION"
+sloop>  TAP 74 308
+TAP 74,308 page=12 -> DSYN kit=0 lane=15 card=0 knob=0 select
+sloop>  TAP 174 308
+TAP 174,308 page=12 -> DSYN kit=0 lane=15 card=0 knob=1 select
+sloop>  TAP 274 308
+TAP 274,308 page=12 -> DSYN kit=0 lane=15 card=0 knob=2 select
+sloop>  TAP 374 308
+TAP 374,308 page=12 -> DSYN kit=0 lane=15 card=0 knob=3 select
+sloop>  TAP 474 308
+TAP 474,308 page=12 -> DSYN kit=0 lane=15 card=0 knob=4 select
+sloop>  TAP 574 308
+TAP 574,308 page=12 -> DSYN kit=0 lane=15 card=0 knob=5 select
+sloop>  TAP 74 404
+TAP 74,404 page=12 -> DSYN kit=0 lane=15 card=0 knob=6 select
+sloop>  TAP 174 404
+TAP 174,404 page=12 -> DSYN kit=0 lane=15 card=0 knob=7 select
+sloop>  TAP 274 404
+TAP 274,404 page=12 -> DSYN kit=0 lane=15 card=0 knob=8 select
+sloop>  TAP 374 404
+TAP 374,404 page=12 -> DSYN kit=0 lane=15 card=0 knob=9 select
+sloop>  TAP 474 404
+TAP 474,404 page=12 -> DSYN kit=0 lane=15 card=0 knob=10 select
+sloop>  TAP 731 308
+TAP 731,308 page=12 -> DSYN kit=0 lane=15 card=1 knob=11 select
+sloop>  TAP 881 308
+TAP 881,308 page=12 -> DSYN kit=0 lane=15 card=1 knob=12 select
+sloop>  TAP 1031 308
+TAP 1031,308 page=12 -> DSYN kit=0 lane=15 card=1 knob=13 select
+sloop>  TAP 1181 308
+TAP 1181,308 page=12 -> DSYN kit=0 lane=15 card=1 knob=14 select
+sloop>  TAP 731 404
+TAP 731,404 page=12 -> DSYN kit=0 lane=15 card=1 knob=15 select
+sloop>  TAP 881 404
+TAP 881,404 page=12 -> DSYN kit=0 lane=15 card=1 knob=16 select
+sloop>  TAP 1031 404
+TAP 1031,404 page=12 -> DSYN kit=0 lane=15 card=1 knob=17 select
+sloop>  TAP 84 536
+TAP 84,536 page=12 -> DSYN kit=0 lane=15 card=2 knob=18 select
+sloop>  TAP 204 536
+TAP 204,536 page=12 -> DSYN kit=0 lane=15 card=2 knob=19 select
+sloop>  TAP 324 536
+TAP 324,536 page=12 -> DSYN kit=0 lane=15 card=2 knob=20 select
+sloop>  TAP 444 536
+TAP 444,536 page=12 -> DSYN kit=0 lane=15 card=2 knob=21 select
+sloop>  TAP 564 536
+TAP 564,536 page=12 -> DSYN kit=0 lane=15 card=2 knob=22 select
+sloop>  TAP 731 536
+TAP 731,536 page=12 -> DSYN kit=0 lane=15 card=3 knob=23 select
+sloop>  TAP 881 536
+TAP 881,536 page=12 -> DSYN kit=0 lane=15 card=3 knob=24 select
+sloop>  TAP 1031 536
+TAP 1031,536 page=12 -> DSYN kit=0 lane=15 card=3 knob=25 select
+sloop>  TAP 1181 536
+TAP 1181,536 page=12 -> DSYN kit=0 lane=15 card=3 knob=26 select
+sloop>  
+# lanes=16 knobs=27
