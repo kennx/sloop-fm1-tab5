@@ -14,6 +14,7 @@
 
 #include "sloop_chop.h"
 #include "sloop_media.h"
+#include "sloop_smf.h"
 
 static int g_pass;
 static int g_fail;
@@ -500,6 +501,332 @@ static void case_cap_and_invalid(const char *dir)
     report("invalid", "slot_build rejects bad input", slot_inv);
 }
 
+/* ---- SMF / pattern（5E-5 Task 22） ---- */
+
+typedef struct {
+    uint32_t tick;
+    uint8_t status, d1, d2;
+} raw_ev_t;
+
+static size_t smf_raw_header(uint8_t *out, uint16_t format, uint16_t ntrk, uint16_t ppq)
+{
+    memcpy(out, "MThd", 4);
+    out[4] = 0;
+    out[5] = 0;
+    out[6] = 0;
+    out[7] = 6;
+    out[8] = (uint8_t)(format >> 8);
+    out[9] = (uint8_t)format;
+    out[10] = (uint8_t)(ntrk >> 8);
+    out[11] = (uint8_t)ntrk;
+    out[12] = (uint8_t)(ppq >> 8);
+    out[13] = (uint8_t)ppq;
+    return 14;
+}
+
+static size_t smf_raw_vlq(uint8_t *out, uint32_t v)
+{
+    uint8_t tmp[5];
+    size_t k = 0;
+    tmp[k++] = (uint8_t)(v & 0x7Fu);
+    v >>= 7;
+    while (v > 0) {
+        tmp[k++] = (uint8_t)((v & 0x7Fu) | 0x80u);
+        v >>= 7;
+    }
+    for (size_t i = 0; i < k; i++) {
+        out[i] = tmp[k - 1 - i];
+    }
+    return k;
+}
+
+/* 测试侧独立构造 MTrk（事件须按 tick 升序）；EOT 落在 eot_tick。 */
+static size_t smf_raw_track(uint8_t *out, const raw_ev_t *ev, size_t n, uint32_t eot_tick)
+{
+    memcpy(out, "MTrk", 4);
+    size_t p = 8;
+    uint32_t last = 0;
+    for (size_t i = 0; i < n; i++) {
+        p += smf_raw_vlq(out + p, ev[i].tick - last);
+        last = ev[i].tick;
+        out[p++] = ev[i].status;
+        out[p++] = ev[i].d1;
+        const uint8_t hi = (uint8_t)(ev[i].status & 0xF0u);
+        if (hi != 0xC0u && hi != 0xD0u) {
+            out[p++] = ev[i].d2;
+        }
+    }
+    p += smf_raw_vlq(out + p, eot_tick - last);
+    out[p++] = 0xFF;
+    out[p++] = 0x2F;
+    out[p++] = 0x00;
+    const uint32_t len = (uint32_t)(p - 8);
+    out[4] = (uint8_t)(len >> 24);
+    out[5] = (uint8_t)(len >> 16);
+    out[6] = (uint8_t)(len >> 8);
+    out[7] = (uint8_t)len;
+    return p;
+}
+
+static bool note_is(const sloop_clip_note_t *n, uint8_t start, uint8_t len, uint8_t pitch,
+                    uint8_t vel)
+{
+    return n->start == start && n->len == len && n->pitch == pitch && n->vel == vel;
+}
+
+/* 无序比较（解析按 note-off 顺序出音符，和作者给出的顺序可以不同）。 */
+static bool clip_notes_same(const sloop_clip_t *a, const sloop_clip_note_t *an,
+                            const sloop_clip_t *b, const sloop_clip_note_t *bn)
+{
+    if (a->count != b->count || a->length != b->length || a->kind != b->kind) {
+        return false;
+    }
+    bool used[SLOOP_SMF_MAX_NOTES];
+    memset(used, 0, sizeof(used));
+    for (size_t i = 0; i < a->count; i++) {
+        bool found = false;
+        for (size_t j = 0; j < b->count; j++) {
+            if (!used[j] && note_is(&an[i], bn[j].start, bn[j].len, bn[j].pitch, bn[j].vel)) {
+                used[j] = true;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void case_smf_format0_ppq(void)
+{
+    uint8_t b[256];
+    size_t n = smf_raw_header(b, 0, 1, 480);
+    const raw_ev_t ev[] = {
+        {0, 0x90, 60, 100}, {120, 0x90, 64, 90},
+        {240, 0x80, 60, 0}, {360, 0x80, 64, 0},
+    };
+    n += smf_raw_track(b + n, ev, sizeof(ev) / sizeof(ev[0]), 480);
+
+    sloop_clip_t c;
+    sloop_clip_note_t notes[8];
+    memset(&c, 0, sizeof(c));
+    memset(notes, 0, sizeof(notes));
+    bool ok = smf_parse(b, n, 0, &c, notes, 8) && c.kind == 0 && c.length == 4 && c.count == 2 &&
+              note_is(&notes[0], 0, 2, 60, 100) && note_is(&notes[1], 1, 2, 64, 90);
+    if (!ok) {
+        printf("  format0 got len=%u count=%u\n", c.length, c.count);
+    }
+
+    /* 半拍进位：tick 180 起 / 300 止 ⇒ step 2、len 1；EOT 360 ⇒ 3 步。 */
+    size_t n2 = smf_raw_header(b, 0, 1, 480);
+    const raw_ev_t ev2[] = {{180, 0x90, 67, 64}, {300, 0x80, 67, 0}};
+    n2 += smf_raw_track(b + n2, ev2, 2, 360);
+    memset(&c, 0, sizeof(c));
+    ok = ok && smf_parse(b, n2, 0, &c, notes, 8) && c.length == 3 && c.count == 1 &&
+         note_is(&notes[0], 2, 1, 67, 64);
+    report("smf", "format 0 / 480 PPQ / tick rounding", ok);
+}
+
+static void case_smf_format1(void)
+{
+    uint8_t b[256];
+    size_t n = smf_raw_header(b, 1, 2, 480);
+    const raw_ev_t t1[] = {{0, 0x90, 60, 100}, {120, 0x80, 60, 0}};
+    const raw_ev_t t2[] = {{0, 0x90, 67, 80}, {120, 0x80, 67, 0}};
+    n += smf_raw_track(b + n, t1, 2, 240);
+    n += smf_raw_track(b + n, t2, 2, 120);
+
+    sloop_clip_t c;
+    sloop_clip_note_t notes[8];
+    memset(&c, 0, sizeof(c));
+    bool ok = smf_parse(b, n, 0, &c, notes, 8) && c.length == 2 && c.count == 2 &&
+              note_is(&notes[0], 0, 1, 60, 100) && note_is(&notes[1], 0, 1, 67, 80);
+    if (!ok) {
+        printf("  format1 got len=%u count=%u\n", c.length, c.count);
+    }
+    report("smf", "format 1 merges tracks", ok);
+}
+
+static void case_smf_drum(void)
+{
+    sloop_clip_t c = {1, 16, 16};
+    sloop_clip_note_t notes[16];
+    for (uint8_t i = 0; i < 16; i++) {
+        notes[i].start = i;
+        notes[i].len = 1;
+        notes[i].pitch = i;
+        notes[i].vel = (i % 3u == 0) ? 127 : (i % 3u == 1) ? 70 : 45;
+    }
+    uint8_t b[2048];
+    size_t n = smf_write(&c, notes, "Drums", b, sizeof(b));
+    bool ok = n > 0;
+    bool ch_on = false, ch_off = false;
+    for (size_t i = 14; ok && i < n; i++) {
+        if (b[i] == 0x99) ch_on = true;
+        if (b[i] == 0x89) ch_off = true;
+    }
+    ok = ok && ch_on && ch_off;
+
+    sloop_clip_t pc;
+    sloop_clip_note_t pn[16];
+    memset(&pc, 0, sizeof(pc));
+    ok = ok && smf_parse(b, n, 1, &pc, pn, 16) && pc.kind == 1 && pc.length == 16 &&
+         pc.count == 16;
+    for (size_t i = 0; ok && i < 16; i++) {
+        ok = note_is(&pn[i], (uint8_t)i, 1, (uint8_t)i, notes[i].vel);
+    }
+    if (!ok) {
+        printf("  drum write=%u len=%u count=%u ch_on=%d ch_off=%d\n", (unsigned)n, pc.length,
+               pc.count, (int)ch_on, (int)ch_off);
+    }
+
+    /* GM 音高 → lane：35 = lane 1、38 = lane 2（独立于 writer 的读路径）。 */
+    size_t n2 = smf_raw_header(b, 0, 1, 480);
+    const raw_ev_t ev[] = {{0, 0x99, 35, 100}, {0, 0x99, 38, 64}, {60, 0x89, 35, 0},
+                           {60, 0x89, 38, 0}};
+    n2 += smf_raw_track(b + n2, ev, 4, 120);
+    sloop_clip_t dc;
+    memset(&dc, 0, sizeof(dc));
+    ok = ok && smf_parse(b, n2, 1, &dc, pn, 16) && dc.count == 2 &&
+         note_is(&pn[0], 0, 1, 1, 100) && note_is(&pn[1], 0, 1, 2, 64);
+    report("smf", "drum channel 10 and GM lane table", ok);
+}
+
+static void case_smf_long(void)
+{
+    uint8_t b[256];
+    size_t n = smf_raw_header(b, 0, 1, 480);
+    const raw_ev_t ev[] = {
+        {7560, 0x90, 62, 100}, /* step 63，持续 4 步 */
+        {8040, 0x80, 62, 0},
+        {8400, 0x90, 60, 100}, /* step 70：超 64 步，丢弃 */
+        {8520, 0x80, 60, 0},
+    };
+    n += smf_raw_track(b + n, ev, 4, 9600); /* 80 步 */
+
+    sloop_clip_t c;
+    sloop_clip_note_t notes[8];
+    memset(&c, 0, sizeof(c));
+    bool ok = smf_parse(b, n, 0, &c, notes, 8) && c.length == 64 && c.count == 1 &&
+              note_is(&notes[0], 63, 1, 62, 100);
+    if (!ok) {
+        printf("  long got len=%u count=%u\n", c.length, c.count);
+    }
+    report("smf", "over 64 steps truncates", ok);
+}
+
+static void case_smf_per_step(void)
+{
+    uint8_t b[256];
+    size_t n = smf_raw_header(b, 0, 1, 480);
+    raw_ev_t ev[10];
+    size_t k = 0;
+    for (uint8_t i = 0; i < 5; i++) {
+        ev[k++] = (raw_ev_t){0, 0x90, (uint8_t)(60 + i), 100};
+    }
+    for (uint8_t i = 0; i < 5; i++) {
+        ev[k++] = (raw_ev_t){120, 0x80, (uint8_t)(60 + i), 0};
+    }
+    n += smf_raw_track(b + n, ev, k, 240);
+
+    sloop_clip_t c;
+    sloop_clip_note_t notes[8];
+    memset(&c, 0, sizeof(c));
+    bool ok = smf_parse(b, n, 0, &c, notes, 8) && c.length == 2 && c.count == 4;
+    for (size_t i = 0; ok && i < 4; i++) {
+        ok = note_is(&notes[i], 0, 1, (uint8_t)(60 + i), 100);
+    }
+    report("smf", "piano keeps 4 notes per step", ok);
+}
+
+static void case_smf_roundtrip(void)
+{
+    sloop_clip_t c = {0, 8, 6};
+    sloop_clip_note_t notes[] = {
+        {0, 2, 60, 100}, {0, 2, 64, 90}, {2, 1, 67, 127},
+        {3, 4, 72, 1},   {7, 1, 36, 100}, {2, 2, 62, 80},
+    };
+    uint8_t b[2048], b2[2048];
+    size_t n = smf_write(&c, notes, "Round trip", b, sizeof(b));
+    sloop_clip_t pc;
+    sloop_clip_note_t pn[16];
+    memset(&pc, 0, sizeof(pc));
+    bool ok = n > 0 && smf_parse(b, n, 0, &pc, pn, 16) &&
+              clip_notes_same(&c, notes, &pc, pn);
+    size_t n2 = ok ? smf_write(&pc, pn, "Round trip", b2, sizeof(b2)) : 0;
+    ok = ok && n2 == n && memcmp(b, b2, n) == 0;
+    if (!ok) {
+        printf("  roundtrip write=%u rewrite=%u len=%u count=%u\n", (unsigned)n, (unsigned)n2,
+               pc.length, pc.count);
+    }
+
+    /* 空 clip 也要往返（EOT 就是 pattern 末）。 */
+    sloop_clip_t empty = {0, 4, 0};
+    size_t en = smf_write(&empty, NULL, "Empty", b, sizeof(b));
+    memset(&pc, 0, sizeof(pc));
+    ok = ok && en > 0 && smf_parse(b, en, 0, &pc, pn, 16) && pc.length == 4 && pc.count == 0;
+    size_t en2 = ok ? smf_write(&pc, pn, "Empty", b2, sizeof(b2)) : 0;
+    ok = ok && en2 == en && memcmp(b, b2, en) == 0;
+
+    /* 非法参数：length 0/65、count>0 但 notes=NULL、容量不足。 */
+    sloop_clip_t bad0 = {0, 0, 0};
+    sloop_clip_t bad65 = {0, 65, 0};
+    ok = ok && smf_write(&bad0, NULL, "x", b, sizeof(b)) == 0 &&
+         smf_write(&bad65, NULL, "x", b, sizeof(b)) == 0 &&
+         smf_write(&c, NULL, "x", b, sizeof(b)) == 0 &&
+         smf_write(&c, notes, "x", b, 10) == 0;
+    report("smf", "write/parse byte round-trip", ok);
+}
+
+static void case_smf_bad(void)
+{
+    uint8_t b[256];
+    size_t n = smf_raw_header(b, 0, 1, 480);
+    const raw_ev_t ev[] = {{0, 0x90, 60, 100}, {0, 0x90, 64, 90}, {120, 0x80, 60, 0},
+                           {120, 0x80, 64, 0}};
+    n += smf_raw_track(b + n, ev, 4, 240);
+
+    sloop_clip_t c;
+    sloop_clip_note_t notes[8];
+    memset(&c, 0, sizeof(c));
+    bool b_null = !smf_parse(NULL, 0, 0, &c, notes, 8);
+    bool ok = b_null;
+    bool b_trunc = !smf_parse(b, n - 1, 0, &c, notes, 8); /* MTrk 声明长度超出数据 */
+    bool b_notrack = !smf_parse(b, 14, 0, &c, notes, 8);  /* 声明 1 轨但没有 MTrk */
+    bool b_cap = !smf_parse(b, n, 0, &c, notes, 1);       /* notes cap 不足 */
+
+    uint8_t bad[256];
+    memcpy(bad, b, n);
+    bad[0] = 'X';
+    bool b_magic = !smf_parse(bad, n, 0, &c, notes, 8);
+
+    size_t n0 = smf_raw_header(bad, 0, 1, 0);
+    n0 += smf_raw_track(bad + n0, ev, 2, 240);
+    bool b_div0 = !smf_parse(bad, n0, 0, &c, notes, 8);
+
+    size_t ns = smf_raw_header(bad, 0, 1, 0x8000); /* SMPTE division */
+    ns += smf_raw_track(bad + ns, ev, 2, 240);
+    bool b_smpte = !smf_parse(bad, ns, 0, &c, notes, 8);
+
+    /* 事件数据被截断（声明长度仍完整）。 */
+    size_t nt = smf_raw_header(bad, 0, 1, 480);
+    memcpy(bad + nt, "MTrk\0\0\0\3\x00\x90\x3C", 11);
+    nt += 11;
+    bool b_event = !smf_parse(bad, nt, 0, &c, notes, 8);
+
+    ok = ok && b_trunc && b_notrack && b_cap && b_magic && b_div0 && b_smpte && b_event;
+    if (!ok) {
+        printf("  bad: null=%d trunc=%d notrack=%d cap=%d magic=%d div0=%d smpte=%d "
+               "event=%d\n",
+               (int)b_null, (int)b_trunc, (int)b_notrack, (int)b_cap, (int)b_magic, (int)b_div0,
+               (int)b_smpte, (int)b_event);
+    }
+
+    report("smf", "bad files rejected", ok);
+}
+
 typedef struct {
     char *tok[128];
     int nt;
@@ -578,6 +905,13 @@ int main(int argc, char **argv)
     case_chop_list_pick();
     case_chop_zones();
     case_cap_and_invalid(dir);
+    case_smf_format0_ppq();
+    case_smf_format1();
+    case_smf_drum();
+    case_smf_long();
+    case_smf_per_step();
+    case_smf_roundtrip();
+    case_smf_bad();
 
     printf("%d passed, %d failed\n", g_pass, g_fail);
     if (g_fail == 0) {

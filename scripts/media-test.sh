@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# media-test.sh — sloop_media WAV / resample / normalize / IMA / Chop / slot host 门禁
+# media-test.sh — sloop_media WAV / resample / normalize / IMA / Chop / slot / SMF host 门禁
 # （gcc；AGENTS.md §5.5）
 #
 # 先用 scripts/gen_media_fixtures.py（sampleio.py 为 oracle）生成 fixture 与期望字节，
-# 再编译 firmware/components/sloop_media/src/{wav,resample,adpcm,chop,slot}.c 与
+# 再编译 firmware/components/sloop_media/src/{wav,resample,adpcm,chop,slot,smf}.c 与
 # test/media_test.c（纯 C，无 IDF/FreeRTOS/LVGL），运行并打印 PASS/FAIL；任一路径失败退出码非 0。
 set -euo pipefail
 
@@ -28,6 +28,7 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/src/adpcm.c" \
     "$COMPONENT_DIR/src/chop.c" \
     "$COMPONENT_DIR/src/slot.c" \
+    "$COMPONENT_DIR/src/smf.c" \
     -lm -o "$BIN"
 
 echo "== sloop_media host test"
