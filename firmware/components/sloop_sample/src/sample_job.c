@@ -206,6 +206,17 @@ static bool job_write_locked(void)
     }
 
     if (state_mode() == APP_MODE_COMPANION) {
+        /* 走带中拒绝（AGENTS §8 记录在案的 Tab5 安全差异）：FM-1 的 SMP_* 处理器**不查**播放状态
+         * （上游 editor.c 的 ED_SMP_* 分支没有 ed_flash_busy()），擦写会让音频静音 ~50ms；本机按
+         * Tab5 策略在开始上传前拒绝（PLAYING 与实际开播前的 PLAY_ASKED 都算走带）。快照不可用时不拦，
+         * 交给会话报 link/超时。 */
+        fm1_state_t snap;
+        if (fm1_state_task_copy(&snap) && snap.valid && !snap.stale &&
+            (snap.live.flags & (EDP_LIVE_F_PLAYING | EDP_LIVE_F_PLAY_ASKED)) != 0) {
+            free(data);
+            job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "playing");
+            return false;
+        }
         if (!fm1_state_task_smp_upload(s_slot, s_hdr, data, len)) {
             free(data);
             job_stat(SLOOP_SAMPLE_JOB_ERR, 100, "link");
