@@ -309,11 +309,16 @@ static inline sample_layout_hit_t page_sample_layout_hit(int16_t x, int16_t y,
             } else if (sample_layout_inside(x, y, SAMPLE_COL_LOOP_X, ry, SAMPLE_COL_LOOP_W,
                                             SAMPLE_FILES_ROW_H)) {
                 h.ctl = SLOOP_SAMPLE_CTL_FILE_LOOP;
-            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X, ry, 27, SAMPLE_FILES_ROW_H)) {
+            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X, ry, 24, SAMPLE_FILES_ROW_H)) {
                 h.ctl = SLOOP_SAMPLE_CTL_FILE_LO_DN;
-            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X + 27, ry, 56, SAMPLE_FILES_ROW_H)) {
+            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X + 24, ry, 32,
+                                            SAMPLE_FILES_ROW_H)) {
                 h.ctl = SLOOP_SAMPLE_CTL_FILE_LO_UP;
-            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X + 83, ry, 27, SAMPLE_FILES_ROW_H)) {
+            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X + 56, ry, 26,
+                                            SAMPLE_FILES_ROW_H)) {
+                h.ctl = SLOOP_SAMPLE_CTL_FILE_HI_DN;
+            } else if (sample_layout_inside(x, y, SAMPLE_COL_RANGE_X + 82, ry, 28,
+                                            SAMPLE_FILES_ROW_H)) {
                 h.ctl = SLOOP_SAMPLE_CTL_FILE_HI_UP;
             } else if (sample_layout_inside(x, y, SAMPLE_COL_DEL_X, ry, SAMPLE_COL_DEL_W,
                                             SAMPLE_FILES_ROW_H)) {

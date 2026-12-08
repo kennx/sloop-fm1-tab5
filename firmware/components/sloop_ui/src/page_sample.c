@@ -1734,10 +1734,10 @@ bool page_sample_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
     }
     int16_t result = 0;
     uint8_t err = 0;
+    const bool wave_near = h.ctl == SLOOP_SAMPLE_CTL_WAVE && wave_marker_at(h.value) != 0xFFu;
     (void)sample_act(h.ctl, h.row, h.value, h.d, &result, &err);
     if (h.ctl == SLOOP_SAMPLE_CTL_WAVE) {
-        const bool near = wave_marker_at(h.value) != 0xFFu;
-        tap_set(out, h.ctl, h.row, result, near ? 0 : 1, err);
+        tap_set(out, h.ctl, h.row, result, wave_near ? 0 : 1, err);
     } else {
         tap_set(out, h.ctl, h.row, result, h.d, err);
     }

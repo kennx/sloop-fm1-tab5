@@ -1164,6 +1164,8 @@ static void case_sample_layout(void)
     check_ll("文件根音 +", h.ctl, SLOOP_SAMPLE_CTL_FILE_ROOT_UP);
     h = page_sample_layout_hit(SAMPLE_COL_LOOP_X + 4, ry + 4, &ctx);
     check_ll("文件 loop", h.ctl, SLOOP_SAMPLE_CTL_FILE_LOOP);
+    h = page_sample_layout_hit(SAMPLE_COL_RANGE_X + 70, ry + 4, &ctx);
+    check_ll("文件键域 hi −", h.ctl, SLOOP_SAMPLE_CTL_FILE_HI_DN);
     h = page_sample_layout_hit(SAMPLE_COL_DEL_X + 4, ry + 4, &ctx);
     check_ll("文件删除", h.ctl, SLOOP_SAMPLE_CTL_FILE_DEL);
     h = page_sample_layout_hit(SAMPLE_COL_DEL_X + 4, SAMPLE_FILES_ROW_Y + 3 * SAMPLE_FILES_ROW_PITCH + 4, &ctx);
