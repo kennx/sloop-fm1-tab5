@@ -32,6 +32,8 @@ enum { EDP_CMD_INFO = 1, EDP_CMD_GET, EDP_CMD_SET, EDP_CMD_DUMP, EDP_CMD_DESC, E
        EDP_CMD_TRACK_DUMP = 29, EDP_CMD_TRACK_STEP = 30, EDP_CMD_TRACK_PARAM = 31, EDP_CMD_TRACK_CHANGED = 32,
        EDP_CMD_DRUM_STEP = 33, EDP_CMD_BK_LIST = 34, EDP_CMD_BK_GET, EDP_CMD_BK_PUT, EDP_CMD_LOCK_GET, EDP_CMD_LOCK_SET,
        EDP_CMD_MICRO_GET, EDP_CMD_MICRO_SET, EDP_CMD_FILL_GET, EDP_CMD_FILL_SET, EDP_CMD_LIVE = 77,
+       /* 5E-4 Task 18：FM6 155B voice（上游 editor_fm6.c；权威 web/EDITOR_PROTOCOL.md 68..71） */
+       EDP_CMD_FM6_GET = 68, EDP_CMD_FM6_PUT, EDP_CMD_FM6_LIST, EDP_CMD_FM6_ERASE,
        /* 5E-3 Task 13：DSYN 鼓合成（上游 editor_dsyn.c；权威 web/EDITOR_PROTOCOL.md v10 72..76） */
        EDP_CMD_DSYN_LIST = 72, EDP_CMD_DSYN_GET, EDP_CMD_DSYN_PUT, EDP_CMD_DSYN_STORE, EDP_CMD_DSYN_PLAY };
 #define EDP_NENGINES_MAX 16
@@ -197,6 +199,31 @@ typedef struct {                          /* BEGIN/END/ERASE：slot, rc；WRITE�
     bool has_offset;
 } edp_smp_reply_t;
 
+/* ---- 5E-4 Task 18：FM6 155B voice（68..71；上游 editor_fm6.c）----
+ * patch 以 128B packed 记录（DX7 32-voice bank 的记录布局，每个字节 7-bit ⇒ 不 pack7）在线上传。
+ * target：0 = 轨的 live patch（index 0..2；鼓轨没有 patch）、1 = 银行槽（0..26，写 flash：走带中 rc 3）、
+ * 2 = 工厂 patch（0..7，只读）。GET 回复：target, index, rc, [128B]（rc ≠ 0 只有前三项）；
+ * PUT 回复：target, index, rc；ERASE 回复：index, rc；LIST 无参，回复 factory 数、bank 数，
+ * 之后每槽 used +（used 时 ASCIZ ≤10 字符的名字）。 */
+#define EDP_FM6_PACKED 128u               /* 上游 FM6_PACKED */
+#define EDP_FM6_TRACKS 3u                 /* 上游 NPART（鼓轨在 NPART 之外，没有 live patch） */
+#define EDP_FM6_BANK_SLOTS 27u            /* 上游 FM6_BANK_N（B1..B27） */
+#define EDP_FM6_FACTORY_SLOTS 8u          /* 上游 FM6_NFACTORY（F1..F8） */
+#define EDP_FM6_NAME_MAX 10u              /* 上游 ed_fm6_name 的 ed_str(s, 10) */
+enum { EDP_FM6_TARGET_TRACK = 0, EDP_FM6_TARGET_BANK = 1, EDP_FM6_TARGET_FACTORY = 2 };
+typedef struct {                          /* 68 回复 */
+    uint8_t target, index, rc;
+    bool has_patch;                       /* rc == 0 且负载齐全 */
+    uint8_t patch[EDP_FM6_PACKED];        /* as sent (7-bit packed record) */
+} edp_fm6_get_t;
+typedef struct { uint8_t target, index, rc; } edp_fm6_put_reply_t;   /* 69 */
+typedef struct { uint8_t index, rc; } edp_fm6_erase_reply_t;         /* 71 */
+typedef struct { uint8_t used; char name[EDP_FM6_NAME_MAX + 1]; } edp_fm6_slot_t;
+typedef struct {                          /* 70 回复：工厂槽在前，银行槽在后（共 35 项） */
+    uint8_t factory, bank;                /* 8 / 27 */
+    edp_fm6_slot_t slot[EDP_FM6_FACTORY_SLOTS + EDP_FM6_BANK_SLOTS];
+} edp_fm6_list_t;
+
 /* ---- 5E-3 Task 13：DSYN 鼓合成（72..76；上游 editor_dsyn.c / drum_synth.c dsnd_t）----
  * 一个 lane 的声音 = 22 字节（与 dsnd_t 逐字节一致）；kit = name 8 + crush + src + 16 × 22B。
  * GET 的 which：工厂 kit 0..31 或 64 + k（SYN k+1）。GET 回复：which, rc, name（ASCIZ ≤8）,
@@ -286,8 +313,21 @@ size_t edp_smp_end_args(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_
 bool edp_smp_reply_parse(const edp_frame_t *reply, edp_smp_reply_t *out);  /* 11..14；cmd 不符 / argc 不足 ⇒ false */
 bool edp_smp_info_parse(const edp_frame_t *reply, edp_smp_info_t *out);    /* 15；逐槽 zones / name(ASCIZ) / data KiB */
 
-/* 5E-3 Task 13 请求参数与回复解析（交给 edp_frame_build / 会话层） */
-void edp_dsyn_which_args(uint8_t which, uint8_t out[1]);                  /* 73：which（调用方先验范围） */
+/* 5E-4 Task 18 请求参数与回复解析（交给 edp_frame_build / 会话层） */
+void edp_fm6_target_args(uint8_t target, uint8_t index, uint8_t out[2]);    /* 68：target, index */
+size_t edp_fm6_put_args(uint8_t target, uint8_t index, const uint8_t packed[EDP_FM6_PACKED],
+                        uint8_t *out, size_t cap);
+        /* 69：target, index, 128B packed（原样、不 pack7）。target/index 越界、任一字节 >0x7F、
+         * 空指针或容量不足 ⇒ 0 */
+void edp_fm6_erase_args(uint8_t index, uint8_t out[1]);                     /* 71 */
+bool edp_fm6_get_parse(const edp_frame_t *reply, edp_fm6_get_t *out);       /* 68；rc ≠ 0 时 has_patch = false */
+bool edp_fm6_put_reply_parse(const edp_frame_t *reply, edp_fm6_put_reply_t *out);   /* 69 */
+bool edp_fm6_erase_reply_parse(const edp_frame_t *reply, edp_fm6_erase_reply_t *out); /* 71 */
+bool edp_fm6_list_parse(const edp_frame_t *reply, edp_fm6_list_t *out);     /* 70；名称逐项 ASCIZ（≤10） */
+/* target/index 的合法组合（0：轨 0..2 / 1：银行 0..26 / 2：工厂 0..7） */
+bool edp_fm6_target_valid(uint8_t target, uint8_t index);
+
+/* 5E-3 Task 13 请求参数与回复解析（交给 edp_frame_build / 会话层） */void edp_dsyn_which_args(uint8_t which, uint8_t out[1]);                  /* 73：which（调用方先验范围） */
 size_t edp_dsyn_put_args(uint8_t kit, uint8_t part, const uint8_t *data, size_t n, uint8_t *out, size_t cap);
         /* 74：k, part, pack7(data)。part 0..15 ⇒ n == 22；16 ⇒ n == 10；17 ⇒ n == 1；
          * kit ≥ 4、part > 17、长度不符、空指针或容量不足 ⇒ 0 */

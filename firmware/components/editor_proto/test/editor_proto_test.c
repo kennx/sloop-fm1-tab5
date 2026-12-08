@@ -1030,6 +1030,128 @@ static void test_dsyn_put_store_play_reply(void)
     ASSERT(!edp_dsyn_put_reply_parse(NULL, &put) && !edp_dsyn_put_reply_parse(f, NULL));
 }
 
+static void test_fm6(void)
+{ /* 5E-4 Task 18：FM6_GET 68 / PUT 69 / LIST 70 / ERASE 71（上游 editor_fm6.c）
+   * target 0 轨（0..2）/ 1 银行（0..26）/ 2 工厂（0..7 只读）；128B packed 全 7-bit。 */
+    uint8_t packed[EDP_FM6_PACKED], out[2 + EDP_FM6_PACKED], a[4 + EDP_FM6_PACKED];
+    uint8_t x;
+
+    ASSERT(EDP_CMD_FM6_GET == 68 && EDP_CMD_FM6_PUT == 69 && EDP_CMD_FM6_LIST == 70 && EDP_CMD_FM6_ERASE == 71);
+    for (x = 0; x < EDP_FM6_PACKED; x++) packed[x] = (uint8_t)(x & 0x7F);
+
+    /* GET/PUT 请求参数：target, index（target 边界按轨 / 银行 / 工厂分别判） */
+    edp_fm6_target_args(EDP_FM6_TARGET_BANK, 26, out);
+    ASSERT(out[0] == EDP_FM6_TARGET_BANK && out[1] == 26);
+    ASSERT(edp_fm6_put_args(EDP_FM6_TARGET_TRACK, 2, packed, a, sizeof a) == 2u + EDP_FM6_PACKED);
+    ASSERT(a[0] == 0 && a[1] == 2 && memcmp(a + 2, packed, EDP_FM6_PACKED) == 0);
+    ASSERT(edp_fm6_put_args(EDP_FM6_TARGET_BANK, 26, packed, a, sizeof a) != 0);
+    ASSERT(edp_fm6_put_args(EDP_FM6_TARGET_FACTORY, 7, packed, a, sizeof a) != 0);
+    ASSERT(edp_fm6_put_args(EDP_FM6_TARGET_TRACK, 3, packed, a, sizeof a) == 0);   /* 鼓轨没有 patch */
+    ASSERT(edp_fm6_put_args(EDP_FM6_TARGET_BANK, 27, packed, a, sizeof a) == 0);
+    ASSERT(edp_fm6_put_args(EDP_FM6_TARGET_FACTORY, 8, packed, a, sizeof a) == 0);
+    ASSERT(edp_fm6_put_args(3, 0, packed, a, sizeof a) == 0 && edp_fm6_put_args(0, 0, NULL, a, sizeof a) == 0 &&
+           edp_fm6_put_args(0, 0, packed, NULL, sizeof a) == 0 &&
+           edp_fm6_put_args(0, 0, packed, a, 2u + EDP_FM6_PACKED - 1u) == 0);
+    packed[0] = 0x80;                                                              /* 非 7-bit：拒绝 */
+    ASSERT(edp_fm6_put_args(0, 0, packed, a, sizeof a) == 0);
+    packed[0] = 0x7F;
+    edp_fm6_erase_args(26, out);
+    ASSERT(out[0] == 26);
+
+    /* GET 回复：target, index, rc, [128B]；rc ≠ 0 只有前三项 */
+    {
+        edp_fm6_get_t g;
+        edp_frame_t *f;
+        uint8_t ga[3 + EDP_FM6_PACKED];
+        ga[0] = EDP_FM6_TARGET_BANK;
+        ga[1] = 5;
+        ga[2] = 0;
+        for (x = 0; x < EDP_FM6_PACKED; x++) ga[3 + x] = (uint8_t)(x ^ 0x55);
+        f = mk_frame(EDP_CMD_FM6_GET, ga, sizeof ga);
+        memset(&g, 0xAA, sizeof g);
+        ASSERT(edp_fm6_get_parse(f, &g) && g.target == 1 && g.index == 5 && g.rc == 0 && g.has_patch &&
+               memcmp(g.patch, ga + 3, EDP_FM6_PACKED) == 0);
+        ga[2] = 2; /* 空槽 */
+        f = mk_frame(EDP_CMD_FM6_GET, ga, 3);
+        ASSERT(edp_fm6_get_parse(f, &g) && g.rc == 2 && !g.has_patch);
+        ga[2] = 0;
+        f = mk_frame(EDP_CMD_FM6_GET, ga, 3 + EDP_FM6_PACKED - 1u); /* rc 0 但负载缺一字节 */
+        ASSERT(!edp_fm6_get_parse(f, &g));
+        ASSERT(!edp_fm6_get_parse(NULL, &g) && !edp_fm6_get_parse(f, NULL));
+    }
+
+    /* PUT 回复：target, index, rc */
+    {
+        edp_fm6_put_reply_t p, keep;
+        edp_frame_t *f;
+        static const uint8_t pa[3] = {EDP_FM6_TARGET_BANK, 26, 3};
+        f = mk_frame(EDP_CMD_FM6_PUT, pa, sizeof pa);
+        memset(&p, 0xAA, sizeof p);
+        ASSERT(edp_fm6_put_reply_parse(f, &p) && p.target == 1 && p.index == 26 && p.rc == 3);
+        keep = p;
+        f->argc = 2;
+        ASSERT(!edp_fm6_put_reply_parse(f, &p) && memcmp(&p, &keep, sizeof p) == 0);
+        ASSERT(!edp_fm6_put_reply_parse(NULL, &p) && !edp_fm6_put_reply_parse(f, NULL));
+    }
+
+    /* ERASE 回复：index, rc */
+    {
+        edp_fm6_erase_reply_t e, keep;
+        edp_frame_t *f;
+        static const uint8_t ea[2] = {7, 1};
+        f = mk_frame(EDP_CMD_FM6_ERASE, ea, sizeof ea);
+        memset(&e, 0xAA, sizeof e);
+        ASSERT(edp_fm6_erase_reply_parse(f, &e) && e.index == 7 && e.rc == 1);
+        keep = e;
+        f->argc = 1;
+        ASSERT(!edp_fm6_erase_reply_parse(f, &e) && memcmp(&e, &keep, sizeof e) == 0);
+        ASSERT(!edp_fm6_erase_reply_parse(NULL, &e) && !edp_fm6_erase_reply_parse(f, NULL));
+    }
+
+    /* LIST 回复：factory 数, bank 数, 每槽 used +（used 时 ASCIZ ≤10）名字 */
+    {
+        edp_fm6_list_t l;
+        edp_frame_t *f;
+        uint8_t la[2 + EDP_FM6_FACTORY_SLOTS * 12 + EDP_FM6_BANK_SLOTS];
+        size_t n = 0;
+        la[n++] = EDP_FM6_FACTORY_SLOTS;
+        la[n++] = EDP_FM6_BANK_SLOTS;
+        for (x = 0; x < EDP_FM6_FACTORY_SLOTS; x++) {
+            char nm[4] = {'F', (char)('1' + x), 0};
+            la[n++] = 1;
+            la[n++] = (uint8_t)nm[0];
+            la[n++] = (uint8_t)nm[1];
+            la[n++] = 0;
+        }
+        for (x = 0; x < EDP_FM6_BANK_SLOTS; x++) {
+            if (x == 1 || x == 20) {
+                la[n++] = 0; /* 空槽：只有一个 used 字节 */
+            } else {
+                la[n++] = 1;
+                la[n++] = 'B';
+                la[n++] = (uint8_t)('a' + (x % 26));
+                la[n++] = 0;
+            }
+        }
+        f = mk_frame(EDP_CMD_FM6_LIST, la, n);
+        memset(&l, 0xAA, sizeof l);
+        ASSERT(edp_fm6_list_parse(f, &l) && l.factory == EDP_FM6_FACTORY_SLOTS && l.bank == EDP_FM6_BANK_SLOTS);
+        ASSERT(l.slot[0].used && strcmp(l.slot[0].name, "F1") == 0 && l.slot[7].used &&
+               strcmp(l.slot[7].name, "F8") == 0);
+        ASSERT(l.slot[EDP_FM6_FACTORY_SLOTS + 0].used && strcmp(l.slot[EDP_FM6_FACTORY_SLOTS + 0].name, "Ba") == 0);
+        ASSERT(!l.slot[EDP_FM6_FACTORY_SLOTS + 1].used && !l.slot[EDP_FM6_FACTORY_SLOTS + 20].used);
+        ASSERT(l.slot[EDP_FM6_FACTORY_SLOTS + 26].used);
+        /* 名称须在 10 字符内以 0 结尾；超长 / 截断 ⇒ false */
+        n = 2;
+        la[n++] = 1;
+        for (x = 0; x < 11; x++) la[n++] = 'A';
+        f = mk_frame(EDP_CMD_FM6_LIST, la, n);
+        ASSERT(!edp_fm6_list_parse(f, &l));
+        f = mk_frame(EDP_CMD_FM6_LIST, la, 1);
+        ASSERT(!edp_fm6_list_parse(f, &l) && !edp_fm6_list_parse(NULL, &l) && !edp_fm6_list_parse(f, NULL));
+    }
+}
+
 static void test_bk_song(void)
 { /* 设置对象（id 1）字节 48..83 = arr_config_t：count, loop, 2 保留, 16 × {section, bars}（project.c _Static_assert） */
     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
@@ -1148,6 +1270,7 @@ int main(void)
     run("dsyn_get_reply", test_dsyn_get_reply);
     run("dsyn_list", test_dsyn_list);
     run("dsyn_put_store_play_reply", test_dsyn_put_store_play_reply);
+    run("fm6", test_fm6);
     run("device_vectors", test_device_vectors);
 
     printf("EDITOR PROTO TEST %s (%d/%d)\n", g_failed ? "FAILED" : "PASSED", g_total - g_failed, g_total);

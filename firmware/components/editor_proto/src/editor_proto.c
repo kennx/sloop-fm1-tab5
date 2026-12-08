@@ -850,6 +850,117 @@ bool edp_smp_info_parse(const edp_frame_t *reply, edp_smp_info_t *out)
     return true;
 }
 
+/* ---- 5E-4 Task 18：FM6 155B voice（68..71；上游 editor_fm6.c）---- */
+
+bool edp_fm6_target_valid(uint8_t target, uint8_t index)
+{
+    switch (target) {
+    case EDP_FM6_TARGET_TRACK: return index < EDP_FM6_TRACKS;
+    case EDP_FM6_TARGET_BANK: return index < EDP_FM6_BANK_SLOTS;
+    case EDP_FM6_TARGET_FACTORY: return index < EDP_FM6_FACTORY_SLOTS;
+    default: return false;
+    }
+}
+
+void edp_fm6_target_args(uint8_t target, uint8_t index, uint8_t out[2])
+{
+    if (out == NULL) return;
+    out[0] = (uint8_t)(target & 0x7Fu);
+    out[1] = (uint8_t)(index & 0x7Fu);
+}
+
+size_t edp_fm6_put_args(uint8_t target, uint8_t index, const uint8_t packed[EDP_FM6_PACKED], uint8_t *out,
+                        size_t cap)
+{
+    if (packed == NULL || out == NULL || !edp_fm6_target_valid(target, index)) return 0;
+    if (cap < 2u + EDP_FM6_PACKED) return 0;
+    for (size_t i = 0; i < EDP_FM6_PACKED; i++)
+        if (packed[i] > 0x7Fu) return 0; /* 记录本身就是 7-bit，越界说明调用方没走 unpack */
+    out[0] = target;
+    out[1] = index;
+    memcpy(out + 2, packed, EDP_FM6_PACKED);
+    return 2u + EDP_FM6_PACKED;
+}
+
+void edp_fm6_erase_args(uint8_t index, uint8_t out[1])
+{
+    if (out != NULL) out[0] = (uint8_t)(index & 0x7Fu);
+}
+
+bool edp_fm6_get_parse(const edp_frame_t *reply, edp_fm6_get_t *out)
+{ /* target, index, rc, [128B]；rc ≠ 0 只有前三项 */
+    edp_fm6_get_t g;
+
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_FM6_GET || reply->argc < 3u) return false;
+    memset(&g, 0, sizeof g);
+    g.target = reply->args[0];
+    g.index = reply->args[1];
+    g.rc = reply->args[2];
+    if (g.rc == 0u) {
+        if (reply->argc < 3u + EDP_FM6_PACKED) return false;
+        memcpy(g.patch, reply->args + 3, EDP_FM6_PACKED);
+        g.has_patch = true;
+    }
+    *out = g;
+    return true;
+}
+
+bool edp_fm6_put_reply_parse(const edp_frame_t *reply, edp_fm6_put_reply_t *out)
+{
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_FM6_PUT || reply->argc < 3u) return false;
+    out->target = reply->args[0];
+    out->index = reply->args[1];
+    out->rc = reply->args[2];
+    return true;
+}
+
+bool edp_fm6_erase_reply_parse(const edp_frame_t *reply, edp_fm6_erase_reply_t *out)
+{
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_FM6_ERASE || reply->argc < 2u) return false;
+    out->index = reply->args[0];
+    out->rc = reply->args[1];
+    return true;
+}
+
+/* ASCIZ 名称（上游 ed_str(s, 10)）：最多 10 个字符，之后必有一个 0。 */
+static bool fm6_name(const uint8_t *a, size_t argc, size_t *i, char out[EDP_FM6_NAME_MAX + 1])
+{
+    size_t j = 0;
+
+    while (*i < argc && j < EDP_FM6_NAME_MAX) {
+        const uint8_t c = a[(*i)++];
+        if (c == 0u) {
+            out[j] = '\0';
+            return true;
+        }
+        out[j++] = (char)c;
+    }
+    if (*i >= argc || a[*i] != 0u) return false;
+    (*i)++;
+    out[j] = '\0';
+    return true;
+}
+
+bool edp_fm6_list_parse(const edp_frame_t *reply, edp_fm6_list_t *out)
+{ /* factory 数, bank 数, 每槽 used +（used 时 ASCIZ 名字） */
+    edp_fm6_list_t l;
+    size_t i = 2;
+
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_FM6_LIST || reply->argc < 2u) return false;
+    memset(&l, 0, sizeof l);
+    l.factory = reply->args[0];
+    l.bank = reply->args[1];
+    if (l.factory > EDP_FM6_FACTORY_SLOTS || l.bank > EDP_FM6_BANK_SLOTS) return false;
+    for (uint8_t k = 0; k < (uint8_t)(l.factory + l.bank); k++) {
+        if (i >= reply->argc) return false;
+        l.slot[k].used = reply->args[i] != 0u ? 1u : 0u;
+        i++;
+        if (l.slot[k].used && !fm6_name(reply->args, reply->argc, &i, l.slot[k].name)) return false;
+    }
+    *out = l;
+    return true;
+}
+
 /* ---- 5E-3 Task 13：DSYN 鼓合成（72..76；上游 editor_dsyn.c / drum_synth.c）---- */
 
 void edp_dsyn_which_args(uint8_t which, uint8_t out[1])
