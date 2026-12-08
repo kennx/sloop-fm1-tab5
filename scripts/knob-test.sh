@@ -34,6 +34,7 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/src/knob_math.c" \
     "$COMPONENT_DIR/src/page_layout.c" \
     "$COMPONENT_DIR/src/dsyn_layout.c" \
+    "$COMPONENT_DIR/src/fm6_alg_layout.c" \
     "$COMPONENT_DIR/src/song_editor.c" \
     -o "$BIN"
 

@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "dsyn_layout.h"
+#include "fm6_alg_layout.h"
 #include "input_map.h"
 #include "knob_math.h"
 #include "page_layout.h"
@@ -50,6 +51,15 @@ static void check_ll(const char *what, long long got, long long want)
     do {                                                                             \
         if (!(expr)) {                                                               \
             printf("  FAIL k=%d %s:%d: %s\n", g_case_index, __func__, __LINE__, #expr); \
+            g_case_failed = 1;                                                       \
+        }                                                                            \
+    } while (0)
+
+#define CHECK_ALG(alg, expr)                                                         \
+    do {                                                                             \
+        if (!(expr)) {                                                               \
+            printf("  FAIL k=%d alg=%u %s:%d: %s\n", g_case_index,                   \
+                   (unsigned)(alg) + 1, __func__, __LINE__, #expr);                  \
             g_case_failed = 1;                                                       \
         }                                                                            \
     } while (0)
@@ -1342,6 +1352,89 @@ static void case_dsyn_layout(void)
     check_ll("ENV 下钳位", cm.value, -128);
 }
 
+/* 5E-4 Task 17：FM6 32 算法布局表（fm6_alg_layout.c；来源 Sloop Go Fm6.kt 的
+ * ALGS / alg() / algLayout()）。逐算法断言不变量，再用上游常量钉住 alg 17。 */
+static void case_fm6_alg(void)
+{
+    for (uint8_t alg = 0; alg < SLOOP_FM6_ALG_COUNT; alg++) {
+        const sloop_alg_layout_t *l = sloop_fm6_alg_layout(alg);
+        CHECK_ALG(alg, l != NULL);
+        if (l == NULL) {
+            continue;
+        }
+
+        CHECK_ALG(alg, l->rows >= 1 && l->rows <= SLOOP_FM6_ALG_OPS);
+        CHECK_ALG(alg, l->cols >= 2 && l->cols <= SLOOP_FM6_ALG_OPS * 2);
+        CHECK_ALG(alg, l->mods <= SLOOP_FM6_ALG_OPS);
+
+        /* 6 个算子各占一格：x 落在半列网格内、row 落在行网格内，位置互不重叠 */
+        for (uint8_t op = 0; op < SLOOP_FM6_ALG_OPS; op++) {
+            CHECK_ALG(alg, l->x[op] >= 0 && (uint8_t)l->x[op] + 2 <= l->cols);
+            CHECK_ALG(alg, l->row[op] < l->rows);
+            for (uint8_t other = 0; other < op; other++) {
+                CHECK_ALG(alg, !(l->row[op] == l->row[other] && l->x[op] == l->x[other]));
+            }
+        }
+
+        /* 载波：至少一个、只取 6 个算子位、都在 row 0（DX7 画法的底行） */
+        CHECK_ALG(alg, l->carriers != 0);
+        CHECK_ALG(alg, (l->carriers & (uint8_t)~0x3F) == 0);
+        for (uint8_t op = 0; op < SLOOP_FM6_ALG_OPS; op++) {
+            if ((l->carriers >> op) & 1) {
+                CHECK_ALG(alg, l->row[op] == 0);
+            }
+        }
+
+        /* 反馈环端点合法 */
+        CHECK_ALG(alg, l->fb_from >= 1 && l->fb_from <= SLOOP_FM6_ALG_OPS);
+        CHECK_ALG(alg, l->fb_to >= 1 && l->fb_to <= SLOOP_FM6_ALG_OPS);
+
+        /* 调制连线：端点合法、from ≠ to、调制者一定在被调制者的上一行 */
+        for (uint8_t m = 0; m < l->mods; m++) {
+            uint8_t from = l->mod[m][0];
+            uint8_t to = l->mod[m][1];
+            CHECK_ALG(alg, from >= 1 && from <= SLOOP_FM6_ALG_OPS);
+            CHECK_ALG(alg, to >= 1 && to <= SLOOP_FM6_ALG_OPS);
+            CHECK_ALG(alg, from != to);
+            if (from >= 1 && from <= SLOOP_FM6_ALG_OPS && to >= 1 && to <= SLOOP_FM6_ALG_OPS) {
+                CHECK_ALG(alg, l->row[from - 1] > l->row[to - 1]);
+            }
+        }
+    }
+
+    /* alg 17 的载波集 = 上游 Fm6.carriers(16) = [1]（ALGS[16] = 01 11 02 25 c5 14） */
+    const sloop_alg_layout_t *l17 = sloop_fm6_alg_layout(16);
+    CHECK(l17 != NULL);
+    if (l17 != NULL) {
+        check_ll("alg 17 载波掩码", l17->carriers, 0x01);
+        check_ll("alg 17 反馈源 = 算子 2", l17->fb_from, 2);
+        check_ll("alg 17 反馈目标 = 算子 2", l17->fb_to, 2);
+        check_ll("alg 17 调制连线条数", l17->mods, 5);
+    }
+
+    /* 抽查两端：alg 1（两列四行）与 alg 32（六载波同一行、无连线） */
+    const sloop_alg_layout_t *l1 = sloop_fm6_alg_layout(0);
+    CHECK(l1 != NULL);
+    if (l1 != NULL) {
+        check_ll("alg 1 行数", l1->rows, 4);
+        check_ll("alg 1 列宽（半列）", l1->cols, 4);
+        check_ll("alg 1 载波掩码", l1->carriers, 0x05);
+        check_ll("alg 1 算子 6 的行", l1->row[5], 3);
+    }
+    const sloop_alg_layout_t *l32 = sloop_fm6_alg_layout(31);
+    CHECK(l32 != NULL);
+    if (l32 != NULL) {
+        check_ll("alg 32 载波掩码", l32->carriers, 0x3F);
+        check_ll("alg 32 行数", l32->rows, 1);
+        check_ll("alg 32 无调制连线", l32->mods, 0);
+    }
+
+    /* 越界（含 uint8_t 上限）返回 NULL */
+    CHECK(sloop_fm6_alg_layout(32) == NULL);
+    CHECK(sloop_fm6_alg_layout(33) == NULL);
+    CHECK(sloop_fm6_alg_layout(255) == NULL);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -1372,6 +1465,7 @@ int main(void)
     run("文本输入键码 → 字符（控制键返回 0）", case_text_key_char);
     run("Samples 页：页眉/模式/文件行/波形/Chop/键垫命中矩形", case_sample_layout);
     run("Drum synth 页：四卡/27 旋钮命中/组合写命令", case_dsyn_layout);
+    run("FM6 32 算法布局：不变量 + alg 17 载波集 + 越界 NULL", case_fm6_alg);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;
