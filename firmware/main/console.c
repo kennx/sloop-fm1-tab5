@@ -4169,6 +4169,7 @@ static int tap_command(int argc, char **argv)
             case SLOOP_SEQ_BTN_LEN_D2: snprintf(what, sizeof(what), "SEQ tool lend2 len=%u", (unsigned)r.b); break;
             case SLOOP_SEQ_BTN_UNDO: snprintf(what, sizeof(what), "SEQ tool undo"); break;
             case SLOOP_SEQ_BTN_REDO: snprintf(what, sizeof(what), "SEQ tool redo"); break;
+            case SLOOP_SEQ_BTN_SAVE: snprintf(what, sizeof(what), "SEQ tool save"); break;
             default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
             }
         }
@@ -5620,9 +5621,26 @@ static int seq_apply_command(int argc, char **argv)
     return applied ? 0 : 1;
 }
 
+/* PAT 的名字 token 解析在文件后半（PAT 命令段）；SEQ PATTERN SAVE 先用到，前置声明。 */
+static bool pat_name_arg(const char *arg, char out[SLOOP_PATTERN_NAME_MAX + 1]);
+
 static int seq_command(int argc, char **argv)
 {
     if (argc >= 3 && strcasecmp(argv[1], "APPLY") == 0) return seq_apply_command(argc, argv);
+    /* 5E-5 Task 25：卷帘第二行 SAVE 的 console 对应口径（与页面同一 `sloop_ui_pattern_save`）。 */
+    if (argc == 5 && strcasecmp(argv[1], "PATTERN") == 0 && strcasecmp(argv[2], "SAVE") == 0) {
+        uint32_t track;
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!eng_uint(argv[4], APP_STATE_TRACKS - 1u, &track) || !pat_name_arg(argv[3], name))
+            return seq_err_print(ESP_ERR_INVALID_ARG);
+        const uint8_t kind = track == APP_STATE_TRACKS - 1u ? SLOOP_PATTERN_KIND_DRUM
+                                                            : SLOOP_PATTERN_KIND_PIANO;
+        char status[16] = "";
+        const bool ok = sloop_ui_pattern_save(kind, name, (uint8_t)track, status, sizeof status);
+        printf("SEQ PATTERN SAVE track=%u \"%s\" status=\"%s\"\n", (unsigned)track, name,
+               status[0] ? status : "error");
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && strcasecmp(argv[1], "NOTES") == 0) {
         /* SEQ NOTES：选中**合成轨**的卷帘音符表（5D-1b Task 4）——view 步读口 + seq_notes_decode，与 Sequencer 页
          * 绘制同一模型：`SEQ NOTES n=<k> (start,len,pitch) …`（start 0 起、len 步数、MIDI 音高，按步序 / 槽序）。
@@ -5956,6 +5974,7 @@ static int seq_command(int argc, char **argv)
            "SEQ EDIT <SPAN|DEL|MOVE|COPY|LVL|RAT|SLIDE|CLEAR> <track> <step> [index|target|value] | "
            "SEQ PATTERN <ROTATE|LENGTH|TRANSPOSE> <track> <arg> | "
            "SEQ PATTERN <CLEAR|UNDO|REDO> <track> | "
+           "SEQ PATTERN SAVE \"<name>\" <track> | "
            "SEQ REC [TOGGLE | CONFIG <quant 0|1> <tempo 0|1> <count 0|1> | "
            "FILL HOLD <0|1> | FILL NEXT | BUTTON <0|1>] | "
            "SEQ HIT <lane=0..15> [velocity=1..127；0=松开] | "

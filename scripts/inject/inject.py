@@ -15461,13 +15461,13 @@ def roll_xy(step: int, pitch: int, rh: int, sx: int = 0, sy: int = 0, dx: int = 
             ROLL_TAB_Y + (127 - pitch) * rh + rh // 2 - sy + dy)
 
 
-# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 64 /
-# R− 56 / R+ 56 / STEP n 96（x 512..608），5D-2 Task 5 起再接 pattern 工具 ROT 56 / x2 48 / /2 48 / UNDO 64 /
-# REDO 64（x 616..928，右端 < 提示区 960）。x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。
+# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 56 /
+# R− 56 / R+ 56 / STEP n 88（x 512..600），5D-2 Task 5 起再接 pattern 工具 ROT 56 / x2 48 / /2 48 / UNDO 56 /
+# REDO 56 / SAVE 56（x 608..960，右端 = 提示区）。x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。
 SEQ_BAR_ROW1_H = 68
-SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56, 96, 56, 48, 48, 64, 64)   # 第 8 个 = `STEP n`；后 5 个 = pattern 工具
+SEQ_TOOL_W = (64, 64, 72, 64, 56, 56, 56, 88, 56, 48, 48, 56, 56, 56)   # 第 8 个 = `STEP n`；后 6 个 = pattern 工具 + SAVE
 (SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP, SEQ_STEP_BTN,
- SEQ_ROT, SEQ_LEN_X2, SEQ_LEN_D2, SEQ_UNDO, SEQ_REDO) = range(13)
+ SEQ_ROT, SEQ_LEN_X2, SEQ_LEN_D2, SEQ_UNDO, SEQ_REDO, SEQ_SAVE) = range(14)
 SEQ_TOOL_X0 = 16
 SEQ_HINT_X = 960
 SEQ_HINT_BOX = (SEQ_HINT_X, SEQ_TAB_Y + SEQ_BAR_ROW1_H, 1264, SEQ_TAB_Y + SEQ_BAR_H)
@@ -16009,6 +16009,42 @@ def seq_notes_list(s: Session) -> list:
     if m is None or int(m.group(1)) != len(notes):
         raise InjectError(f"SEQ NOTES 回显异常：{line[-160:]!r}")
     return notes
+
+
+def pat_list(s: Session, kind: str) -> list:
+    """`PAT LIST <kind>` → [{idx, name, steps, notes}]（列表按 mtime 降序）。"""
+    s.cmd(f"PAT LIST {kind}")
+    rows = [{"idx": int(i), "name": name, "steps": int(steps), "notes": int(notes)}
+            for i, name, steps, notes in
+            re.findall(r'^PAT \w+ (\d+) "([^"]*)" steps=(\d+) notes=(\d+)\r?$', s.last, re.M)]
+    if rows and [r["idx"] for r in rows] != list(range(len(rows))):
+        raise InjectError(f"PAT LIST {kind} 下标不连续：{[r['idx'] for r in rows]}")
+    return rows
+
+
+def pat_count(s: Session, kind: str) -> tuple:
+    """`PAT COUNT <kind>` → (总数, 坏文件数)。"""
+    s.cmd(f"PAT LIST {kind}")
+    m = re.search(r"^PAT COUNT \w+ n=(\d+) bad=(\d+)\r?$", s.last, re.M)
+    if m is None:
+        raise InjectError(f"PAT COUNT {kind} 回显缺失：{s.last.strip()[-160:]!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def pat_index(s: Session, kind: str, name: str) -> int:
+    """列表里按名字找下标；不在 = −1。"""
+    return next((r["idx"] for r in pat_list(s, kind) if r["name"] == name), -1)
+
+
+def pat_delete_name(s: Session, kind: str, name: str, label: str = "") -> bool:
+    """按名字删一个 pattern（收尾清理用；找不到返回 False，不抛）。"""
+    idx = pat_index(s, kind, name)
+    if idx < 0:
+        return False
+    s.cmd(f"PAT DELETE {kind} {idx}")
+    s.expect(rf'^PAT DELETE {kind} {idx} "{re.escape(name)}" status="DELETED"\r?$',
+             label or f"PAT DELETE {kind} {name}")
+    return True
 
 
 def roll_playhead_round(s: Session, tag: str, y_free: int) -> None:
@@ -18413,6 +18449,9 @@ def run_seq(s: Session) -> None:
         seq_apply(s, "DSTEP 0 1 0 0", "⑪ 鼓轨步 1 KICK ON")
         d0 = seq_dstep(s, 0)["on"]
         dlen = local_len(s, SEQ_DRUM_TRACK)
+        if dlen > 32:   # ×2 的上限是 64：入口 LEN 64（上一轮遗留）先归一，收口由 ⓪b 的工程快照还原
+            seq_set_track_param(s, SEQ_DRUM_TRACK, SEQ_LEN_ID, 16, "⑪ 鼓轨 LEN 归一到 16（×2 上限 64）")
+            dlen = 16
         dlast = seq_dstep(s, dlen - 1)["on"]   # 旋转一步：步 1 ← 步 0、步 0 ← 步 LEN−1
         img = s.capture("seq-row2-drum")
         for t, name in ((SEQ_ROT, "ROT"), (SEQ_LEN_X2, "x2"), (SEQ_LEN_D2, "/2"), (SEQ_UNDO, "UNDO"),
@@ -18437,6 +18476,46 @@ def run_seq(s: Session) -> None:
         (s.ok if local_len(s, SEQ_DRUM_TRACK) == dlen and seq_dstep(s, 0)["on"] == d0 else s.fail)(
             "⑪ 鼓轨 UNDO：LEN 与步 1 回写前")
         select_track(s, SEQ_TRACK)
+
+        # ---------- ⑫ 卷帘 SAVE PATTERN（5E-5 Task 25）----------
+        # 第二行 SAVE ⇒ 共享文本模态 ⇒ sloop_ui_pattern_save；console `SEQ PATTERN SAVE` 是同一保存路径的
+        # 命令行口径。保存后把文件载回同一轨，`SEQ NOTES` 与保存前一致才算往返成立；测试文件随后删除
+        # （工作工程由 ⑦ 的入口快照还原）。
+        def save_roundtrip(open_cmd: str, name: str, tag: str) -> None:
+            pre = seq_notes_list(s)
+            if open_cmd == "tap":
+                seq_tool_tap(s, SEQ_SAVE, "SEQ tool save", "NAME: ENTER TEXT", f"⑫ {tag}：TAP SAVE")
+                s.cmd("TEXT STAT")
+                s.expect(r"^TEXT active=1 ", f"⑫ {tag}：名字模态已打开")
+                s.cmd(f'TEXT TYPE "{name}"')
+                s.expect(rf'^TEXT TYPE len={len(name)} text="{re.escape(name)}"\r?$', f"⑫ {tag}：TEXT TYPE")
+                s.cmd("TEXT OK")
+                s.expect(r"^TEXT OK active=0 .*pending=1\r?$", f"⑫ {tag}：TEXT OK")
+            else:
+                s.cmd(f'SEQ PATTERN SAVE "{name}" {SEQ_TRACK}')
+                s.expect(rf'^SEQ PATTERN SAVE track={SEQ_TRACK} "{re.escape(name)}" status="SAVED"\r?$',
+                         f"⑫ {tag}：SEQ PATTERN SAVE")
+            time.sleep(UI_TICK_S * 2)
+            idx = pat_index(s, "piano", name)
+            (s.ok if idx >= 0 else s.fail)(f"⑫ {tag}：PAT LIST 出现 {name}（idx={idx}）")
+            if idx < 0:
+                return
+            r = _pat_load(s, "piano", idx, SEQ_TRACK, f"⑫ {tag}：载回 {name}")
+            (s.ok if r["status"] == "LOADED" else s.fail)(f"⑫ {tag}：载回 status={r['status']}")
+            got = seq_notes_list(s)
+            (s.ok if got == pre else s.fail)(
+                f"⑫ {tag}：保存 → 载回的 SEQ NOTES == 保存前 {pre}" + ("" if got == pre else f"：{got}"))
+            pat_delete_name(s, "piano", name, f"⑫ {tag}：删除测试 pattern")
+
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑫ UI seq（SAVE PATTERN）")
+        for name in ("SEQ UI SAVE", "SEQ CLI SAVE"):   # 上一轮中断留下的同名文件（PAT SAVE 同名拒绝）
+            try:
+                pat_delete_name(s, "piano", name, f"⑫ 清理上一轮残留 {name}")
+            except (InjectError, OSError) as e:
+                s.ser.note(f"⑫ 清理 {name} 失败：{e!r}")
+        save_roundtrip("tap", "SEQ UI SAVE", "UI")
+        save_roundtrip("cli", "SEQ CLI SAVE", "console")
     except InjectError as e:
         s.fail(f"场景中断：{e}")
     finally:
@@ -19305,6 +19384,293 @@ def run_step_edit(s: Session) -> None:
             s.fail(f"还原异常：{e!r}")
 
 
+PAT_TEST_NAMES = ("PAT RENAME", "PAT RENAMED", "PAT LVL", "PAT UI SAVE", "PAT CLI SAVE")
+PAT_BAD_FILE = "/midi/piano/bad.mid"
+FUNK_BASS_NOTES = [(0, 2, 36), (3, 1, 36), (5, 1, 39), (6, 1, 41), (8, 2, 36),
+                   (11, 1, 43), (12, 1, 41), (14, 1, 39)]
+PAD_NOTES = ([(0, 16, 45), (0, 16, 57), (0, 16, 60), (0, 16, 64)] +
+             [(16, 16, 41), (16, 16, 53), (16, 16, 57), (16, 16, 60)] +
+             [(32, 16, 36), (32, 16, 48), (32, 16, 52), (32, 16, 55)] +
+             [(48, 16, 43), (48, 16, 55), (48, 16, 59), (48, 16, 62)])
+
+
+def _pat_load(s: Session, kind: str, index: int, track: int, label: str) -> dict:
+    """`PAT LOAD` → {len, dropped, status}（回显逐字段断言）。"""
+    s.cmd(f"PAT LOAD {kind} {index} {track}")
+    m = re.search(rf'^PAT LOAD {kind} {index} track={track} len=(\d+) dropped=(\d+) '
+                  rf'status="(\w+)"\r?$', s.last, re.M)
+    if m is None:
+        raise InjectError(f"{label}：PAT LOAD 回显异常：{s.last.strip()[-200:]!r}")
+    return {"len": int(m.group(1)), "dropped": int(m.group(2)), "status": m.group(3)}
+
+
+def run_patterns(s: Session) -> None:
+    """patterns 场景（5E-5 Task 25）：PAT 库的种子幂等 / 列表 / 改名 / 删除、钢琴与鼓载入、坏文件跳过、
+    两模式下的载入与卷帘保存入口，最后按入口工程快照还原。
+
+    ⓪ 前提：FM-1 已接（link=ready proto=12）；入口归一 LOCAL + 停走带；Tab5 入口快照（页 / 选中轨 / autosave /
+       `LIVEHASH`）；工作工程快照 `STORE PROJ SAVE 3`；**写前捕获** `fm1-orig-<时间戳>.txt`（fm1_capture(steps=True)，
+       第一条写之前落盘）；`STORE AUTO OFF`。
+    ① 种子幂等（5E-5 Task 22 的 `.seeded` 标记）：`FS LS storage /midi` 见标记与 8 首种子各一次；
+       `PAT LIST piano|drum` 各 4 首、`bad=0`；重列两次名字/数量不变（重启后不会重复播种）。
+    ② 列表 / 改名 / 删除：`PAT SAVE` 生成副本 ⇒ 列表首项 ⇒ `PAT RENAME` 后名字变、旧名消失 ⇒ `PAT DELETE`
+       后列表回 4 首；`PAT LIST` 前后逐项一致（种子未被改动）。
+    ③ 载入钢琴：LEN 64 + 清轨 ⇒ `PAT LOAD piano <FUNK BASS>` ⇒ `SEQ NOTES` = 16 步 clip 的四段平铺、
+       `ENG STEP` 的 NOTE / TIE 与之一致、`dropped=0`；LEN 16 ⇒ 载入 64 步 PAD ⇒ LEN 撑到 64、音符表 = clip。
+    ④ 载入鼓：LEN 64 ⇒ `PAT LOAD drum <JUNGLE>` ⇒ `SEQ DSTEP` 的 on/lvl/rat；lvl 不变且 rat 非零的 lane
+       保留 rat。再用 `SEQ APPLY DSTEP` 造四档 lvl（45/70/127/100 的逆映射）⇒ `PAT SAVE drum` ⇒ 清轨 ⇒
+       `PAT LOAD` 回读 lvl 档 1/2/3/0。
+    ⑤ 坏文件：`FS PUT` 非 SMF 到 `/midi/piano/bad.mid` ⇒ `PAT LIST` 跳过该文件（`bad=1`、总数不变）、
+       其它文件仍可载入；`FS RM` 后 `bad=0`。
+    ⑥ 两模式：COMPANION 选 FM-1 T0 ⇒ `PAT LOAD piano` 经 `CMD_STEP_WRITE` 下发（`SYNC STATS enqueued` +1）、
+       `FM1 TRACKSTEP` 与 clip 一致 ⇒ 按写前捕获还原 T0（含必要的 LEN 写回）、选中轨回入口。
+    ⑦ 收尾：测试 pattern / 坏文件删除；`STORE PROJ LOAD 3` 回入口工程（LIVEHASH 逐位 == 快照）；
+       autosave 回入口开关；FM-1 未被本场景改动的路径不写设备。"""
+    ensure_stopped(s)
+    s.cmd("FM1 STATUS")
+    if not re.search(r"^FM1 STATUS link=ready .*proto=12 .*need_upgrade=0", s.last, re.MULTILINE):
+        raise InjectError(f"patterns 场景要求 FM-1 已接且协议 12：{s.last.strip()[-200:]!r}")
+    s.ok("⓪ FM-1 已接：link=ready proto=12 need_upgrade=0")
+    m0 = sync_mode(s)
+    if m0["mode"] != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⓪ 回 LOCAL")
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    entry_hash = live_hash(s)
+    proj_snapshot_open(s, "patterns", 3, "⓪")
+    st = {"cap": fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=True),
+          "companion": False, "restored": False, "len_restore": None}
+    s.ok(f"⓪ 写前步级捕获已落盘 {st['cap']['path'].name}（第一条写之前；sel={st['cap']['sel']}）")
+
+    def remove_tests() -> None:
+        for kind in ("piano", "drum"):
+            for name in PAT_TEST_NAMES:
+                try:
+                    if pat_delete_name(s, kind, name, f"⑦ 清理测试 pattern {name}"):
+                        s.ser.note(f"⑦ 已删除测试 pattern {name}（{kind}）")
+                except (InjectError, OSError) as e:
+                    s.ser.note(f"⑦ 清理 {name} 失败：{e!r}")
+
+    def remove_bad() -> None:
+        try:
+            if any(e["name"] == "bad.mid" for e in fs_ls(s, "storage", "/midi/piano")):
+                s.cmd(f"FS RM storage {PAT_BAD_FILE}")
+                s.expect(rf"^FS RM storage {re.escape(PAT_BAD_FILE)} removed\r?$", "⑦ 删除坏文件样本")
+        except (InjectError, OSError) as e:
+            s.ser.note(f"⑦ 坏文件清理失败：{e!r}")
+
+    def restore_fm1() -> None:
+        if not st["companion"] or st["restored"] or st["cap"] is None:
+            return
+        if sync_mode(s)["mode"] != "companion":
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "⑦ 收口：进入 COMPANION")
+        bad = fm1_restore_synth(s, 0, st["cap"]["dump"][0], "⑦ 收口")
+        (s.ok if not bad else s.fail)("⑦ 收口：FM-1 T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+        if st["len_restore"] is not None:
+            want = st["len_restore"]
+            ok = fm1_track_len_set(s, 0, want, f"⑦ 收口：FM-1 T0 LEN 回入口 {want}")
+            got = fm1_trackdump(s, 0)["p"].get(SEQ_LEN_ID)
+            (s.ok if ok and got == want else s.fail)(f"⑦ 收口：FM-1 T0 LEN == 入口 {want}（实得 {got}）")
+        if sync_live(s)["sel"] != st["cap"]["sel"]:
+            sync_device_select(s, st["cap"]["sel"])
+        st["restored"] = True
+
+    def restore_tab5() -> None:
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⑦ 收口：回 LOCAL")
+        remove_tests()
+        remove_bad()
+        proj_snapshot_close(s, "patterns", 3, "⑦")
+        s.cmd("STATE SNAP")
+        if s.snap_int(r"selected_track=(\d+)") != entry_sel:
+            select_track(s, entry_sel)
+        s.cmd(f"UI {entry_page[0]}")
+        s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑦ 收口：回入口页")
+        store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF",
+                  r"^STORE AUTO (?:on|off)\r?$", "⑦ 收口：autosave 回入口开关")
+
+    try:
+        remove_tests()   # 上一轮失败的残留（PAT DELETE 只按当前列表下标，先归一到已知集合）
+        remove_bad()
+        # ---------- ① 种子幂等 + 列表 ----------
+        midi = fs_ls(s, "storage", "/midi")
+        names = [e["name"] for e in midi]
+        (s.ok if ".seeded" in names else s.fail)(
+            f"① FS LS /midi 有 .seeded 标记（种子只播一次）：{names}")
+        seeds = ("OCTAVE PULSE", "FUNK BASS", "MINOR GROOVE", "PAD PROGRESSION")
+        dseeds = ("FOUR ON THE FLOOR", "BREAKBEAT", "TRAP ROLL", "JUNGLE")
+        for kind, want in (("piano", seeds), ("drum", dseeds)):
+            rows = pat_list(s, kind)
+            got = tuple(r["name"] for r in rows)
+            (s.ok if len(got) == 4 and set(got) == set(want) else s.fail)(
+                f"① PAT LIST {kind} 恰为 4 首种子各一次：{got}")
+            n, bad = pat_count(s, kind)
+            (s.ok if n == 4 and bad == 0 else s.fail)(f"① PAT COUNT {kind} n={n} bad={bad}（期望 4 / 0）")
+        rows2 = pat_list(s, "piano")
+        (s.ok if [r["name"] for r in rows2] == [r["name"] for r in pat_list(s, "piano")] else s.fail)(
+            "① 连续两次 PAT LIST piano 名字/顺序一致（重扫不播种）")
+
+        # ---------- ② 列表 / 改名 / 删除 ----------
+        select_track(s, SEQ_TRACK)
+        s.cmd('PAT SAVE piano "PAT RENAME" 0')
+        s.expect(r'^PAT SAVE piano track=0 "PAT RENAME" status="SAVED"\r?$', "② PAT SAVE 副本")
+        idx = pat_index(s, "piano", "PAT RENAME")
+        (s.ok if idx >= 0 else s.fail)(f"② PAT LIST 出现 PAT RENAME（idx={idx}）")
+        n1, _ = pat_count(s, "piano")
+        (s.ok if n1 == 5 else s.fail)(f"② 保存后钢琴列表 n={n1}（期望 5）")
+        s.cmd(f'PAT RENAME piano {idx} "PAT RENAMED"')
+        s.expect(rf'^PAT RENAME piano {idx} "PAT RENAME" -> "PAT RENAMED" status="RENAMED"\r?$',
+                 "② PAT RENAME")
+        (s.ok if pat_index(s, "piano", "PAT RENAMED") >= 0 and pat_index(s, "piano", "PAT RENAME") < 0
+         else s.fail)("② 改名后新名在列表、旧名消失")
+        pat_delete_name(s, "piano", "PAT RENAMED", "② PAT DELETE")
+        (s.ok if pat_index(s, "piano", "PAT RENAMED") < 0 and pat_count(s, "piano")[0] == 4 else s.fail)(
+            "② 删除后列表回 4 首种子")
+
+        # ---------- ③ 载入钢琴（平铺 / LEN / dropped）----------
+        s.cmd("SYNC MODE")
+        if "mode=local" not in s.last:
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "③ 回 LOCAL")
+        select_track(s, SEQ_TRACK)
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 64, "③ 轨 0 LEN 64")
+        pattern_clear(s, SEQ_TRACK, "③ 清轨 0")
+        funk = pat_index(s, "piano", "FUNK BASS")
+        (s.ok if funk >= 0 else s.fail)(f"③ 找到 FUNK BASS（idx={funk}）")
+        r = _pat_load(s, "piano", funk, 0, "③ PAT LOAD FUNK BASS")
+        (s.ok if r == {"len": 64, "dropped": 0, "status": "LOADED"} else s.fail)(
+            f"③ PAT LOAD piano {funk} 0 ⇒ len=64 dropped=0 LOADED（实得 {r}）")
+        want_notes = sorted((start + 16 * k, ln, pitch) for k in range(4) for start, ln, pitch in FUNK_BASS_NOTES)
+        got_notes = seq_notes_list(s)
+        (s.ok if got_notes == want_notes else s.fail)(
+            f"③ 16 步 clip 平铺到 LEN 64：SEQ NOTES {len(got_notes)} 条"
+            + ("" if got_notes == want_notes else f"：{got_notes[:6]} ≠ {want_notes[:6]}"))
+        e0, e1, e3 = eng_step(s, SEQ_TRACK, 0), eng_step(s, SEQ_TRACK, 1), eng_step(s, SEQ_TRACK, 3)
+        (s.ok if e0["n"] == 1 and e0["note0"] == 36 and e0["time"] == 0 and
+         e1["n"] == 0 and e1["time"] == 1 and e3["n"] == 1 and e3["note0"] == 36 else s.fail)(
+            f"③ ENG STEP 与 clip 一致：步1 NOTE 36 / 步2 TIE / 步4 NOTE 36（实得 {e0['n']}/{e0['note0']}/"
+            f"{e0['time']}、{e1['n']}/{e1['time']}、{e3['n']}/{e3['note0']}）")
+        # LEN 16 + 64 步 PAD ⇒ 撑到 clip 长度
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 16, "③ 轨 0 LEN 16")
+        pattern_clear(s, SEQ_TRACK, "③ 清轨 0（PAD）")
+        pad = pat_index(s, "piano", "PAD PROGRESSION")
+        r = _pat_load(s, "piano", pad, 0, "③ PAT LOAD PAD PROGRESSION")
+        (s.ok if r["len"] == 64 and r["dropped"] == 0 and r["status"] == "LOADED" else s.fail)(
+            f"③ 64 步 PAD 把 LEN 撑到 64（实得 {r}）")
+        (s.ok if local_len(s, SEQ_TRACK) == 64 else s.fail)(
+            f"③ ENG SNAP 轨 0 len={local_len(s, SEQ_TRACK)}（期望 64）")
+        pn = seq_notes_list(s)
+        (s.ok if sorted(pn) == sorted(PAD_NOTES) else s.fail)(
+            f"③ PAD SEQ NOTES n={len(pn)}（期望 16 条和弦音）")
+        ep = eng_step(s, SEQ_TRACK, 0)
+        (s.ok if ep["n"] == 4 and ep["time"] == 0 else s.fail)(
+            f"③ PAD 首步和弦 n={ep['n']} time={ep['time']}（期望 4 / NOTE）")
+
+        # ---------- ④ 载入鼓（力度档 / rat 保留）----------
+        select_track(s, SEQ_DRUM_TRACK)
+        seq_set_track_param(s, SEQ_DRUM_TRACK, SEQ_LEN_ID, 64, "④ 鼓轨 LEN 64")
+        pattern_clear(s, SEQ_DRUM_TRACK, "④ 清鼓轨")
+        # 先放一个与 JUNGLE 步 1 / lane 0 同力度、rat=x3 的步：载入后 lvl 不变 ⇒ rat 保留。
+        seq_apply(s, "DSTEP 0 1 0 3", "④ 鼓步 1 lane 0：NORM + rat x3（rat 保留的起点）")
+        jungle = pat_index(s, "drum", "JUNGLE")
+        r = _pat_load(s, "drum", jungle, SEQ_DRUM_TRACK, "④ PAT LOAD JUNGLE")
+        (s.ok if r["len"] == 64 and r["dropped"] == 0 and r["status"] == "LOADED" else s.fail)(
+            f"④ PAT LOAD drum {jungle} 3 ⇒ len=64 dropped=0 LOADED（实得 {r}）")
+        d0, d1, d2 = seq_dstep(s, 0), seq_dstep(s, 1), seq_dstep(s, 2)
+        want_on0 = (1 << 0) | (1 << 4) | (1 << 11)
+        (s.ok if d0["on"] == want_on0 else s.fail)(
+            f"④ SEQ DSTEP 步1 on=0x{d0['on']:04X}（期望 lane 0/4/11 = 0x{want_on0:04X}）")
+        (s.ok if dstep_bits(d0["lvl"], 0) == 0 and dstep_bits(d0["lvl"], 4) == 0 and
+         dstep_bits(d0["rat"], 0) == 3 and dstep_bits(d0["rat"], 4) == 0 else s.fail)(
+            f"④ JUNGLE 力度档 NORM：lane0 lvl={dstep_bits(d0['lvl'], 0)} rat={dstep_bits(d0['rat'], 0)}"
+            f"（rat 保留 x3）、lane4 lvl={dstep_bits(d0['lvl'], 4)} rat={dstep_bits(d0['rat'], 4)}")
+        (s.ok if (d2["on"] & (1 << 4)) != 0 else s.fail)(f"④ JUNGLE 步3 lane4 开（on=0x{d2['on']:04X}）")
+        # 四档 lvl 往返：SEQ APPLY DSTEP 直接写 lvl32（lane0..3 = 1/2/3/0 = 45/70/127/100），PAT SAVE → 清轨 → LOAD。
+        lvl32 = 1 | (2 << 2) | (3 << 4) | (0 << 6)
+        seq_apply(s, f"DSTEP 0 15 {lvl32} 0", "④ 四档力度种子（lvl 1/2/3/0）")
+        s.cmd('PAT SAVE drum "PAT LVL" 3')
+        s.expect(r'^PAT SAVE drum track=3 "PAT LVL" status="SAVED"\r?$', "④ PAT SAVE 四档力度")
+        lvl_idx = pat_index(s, "drum", "PAT LVL")
+        (s.ok if lvl_idx >= 0 else s.fail)(f"④ 四档力度 pattern 在列表（idx={lvl_idx}）")
+        pattern_clear(s, SEQ_DRUM_TRACK, "④ 清鼓轨（四档力度载入前）")
+        r = _pat_load(s, "drum", lvl_idx, SEQ_DRUM_TRACK, "④ PAT LOAD 四档力度")
+        dl = seq_dstep(s, 0)
+        got_lvl = [dstep_bits(dl["lvl"], lane) for lane in range(4)]
+        (s.ok if r["len"] == 64 and dl["on"] == 15 and got_lvl == [1, 2, 3, 0] else s.fail)(
+            f"④ lvl 档 45/70/127/100 往返：on=0x{dl['on']:04X} lvl={got_lvl}（期望 [1,2,3,0]）")
+        pat_delete_name(s, "drum", "PAT LVL", "④ 删除四档力度 pattern")
+
+        # ---------- ⑤ 坏文件跳过 ----------
+        n_before, _ = pat_count(s, "piano")
+        s.put_file("storage", PAT_BAD_FILE, b"not a standard midi file\n")
+        rows = pat_list(s, "piano")
+        n_bad, bad = pat_count(s, "piano")
+        (s.ok if n_bad == n_before and bad == 1 else s.fail)(
+            f"⑤ 非 SMF 的 bad.mid 被跳过：n={n_bad}（期望 {n_before}）bad={bad}（期望 1）")
+        (s.ok if "BAD" in s.last.upper() or bad == 1 else s.fail)("⑤ 坏文件计数可见（PAT COUNT bad）")
+        r = _pat_load(s, "piano", funk, 0, "⑤ 坏文件存在时 FUNK BASS 仍可载入")
+        (s.ok if r["status"] == "LOADED" else s.fail)(f"⑤ 其它文件可用：{r}")
+        s.cmd(f"FS RM storage {PAT_BAD_FILE}")
+        s.expect(rf"^FS RM storage {re.escape(PAT_BAD_FILE)} removed\r?$", "⑤ 删除坏文件")
+        n_ok, bad = pat_count(s, "piano")
+        (s.ok if n_ok == n_before and bad == 0 else s.fail)(
+            f"⑤ 删除后 PAT COUNT piano n={n_ok} bad={bad}（期望 {n_before} / 0）")
+
+        # ---------- ⑥ COMPANION：PAT LOAD 经 CMD_STEP_WRITE 下发 ----------
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑥ SYNC MODE companion")
+        if sync_live(s)["sel"] != 0:
+            sync_device_select(s, 0)
+        seq_wait_steps(s, 0, "⑥")
+        len0 = sync_live(s)["len"].get(0, 0)
+        if len0 < 16:
+            (s.ok if fm1_track_len_set(s, 0, 16, "⑥ FM-1 T0 LEN 提到 16（clip 长度）") else s.fail)(
+                "⑥ FM-1 T0 LEN 提到 16")
+            st["len_restore"] = len0
+            sync_device_select(s, 0)
+            seq_wait_steps(s, 0, "⑥")
+            len0 = 16
+        st["companion"] = True
+        s.cmd("SYNC STATS")
+        enq0 = int(re.search(r"enqueued=(\d+)", s.last).group(1))
+        r = _pat_load(s, "piano", funk, 0, "⑥ COMPANION PAT LOAD piano")
+        want_len = max(len0, 16)
+        (s.ok if r["len"] == want_len and r["status"] == "LOADED" else s.fail)(
+            f"⑥ COMPANION PAT LOAD ⇒ len={r['len']}（期望 {want_len}）status={r['status']}")
+        for step, pitch in ((0, 36), (3, 36), (5, 39), (6, 41), (8, 36), (11, 43), (12, 41), (14, 39)):
+            e = fm1_trackstep(s, 0, step)
+            (s.ok if e["n"] == 1 and e["note"][0] == pitch else s.fail)(
+                f"⑥ FM1 TRACKSTEP 步 {step + 1} = NOTE {pitch}（实得 n={e['n']} note0={e['note'][0]}）")
+        if want_len > 16:
+            e = fm1_trackstep(s, 0, 16)
+            (s.ok if e["n"] == 1 and e["note"][0] == 36 else s.fail)(
+                f"⑥ FM-1 平铺：步 17 = NOTE 36（实得 n={e['n']} note0={e['note'][0]}）")
+        sync_wait_queue(s)
+        s.cmd("SYNC STATS")
+        enq1 = int(re.search(r"enqueued=(\d+)", s.last).group(1))
+        (s.ok if enq1 > enq0 else s.fail)(
+            f"⑥ PAT LOAD 经执行端入队（enqueued {enq0} → {enq1}）")
+        restore_fm1()
+    except InjectError as e:
+        s.fail(f"场景中断：{e}")
+    finally:
+        try:
+            restore_fm1()
+        except Exception as e:  # noqa: BLE001 — 还原自身出错也要走到 runner 的 LIVEHASH 核对
+            s.fail(f"⑦ FM-1 还原异常：{e!r}")
+        try:
+            restore_tab5()
+        except Exception as e:  # noqa: BLE001
+            s.fail(f"⑦ 收口异常：{e!r}")
+
+
 SCENARIOS = {
     "live": run_live,
     "params": run_params,
@@ -19320,6 +19686,7 @@ SCENARIOS = {
     "sync": run_sync,
     "seq": run_seq,
     "step_edit": run_step_edit,
+    "patterns": run_patterns,
 }
 
 
@@ -19351,7 +19718,7 @@ def scenario_summary(s: Session) -> tuple:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十四条 .sh 各对应一个）")
+                    help="注入场景（十五条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")

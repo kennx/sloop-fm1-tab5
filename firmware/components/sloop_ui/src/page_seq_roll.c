@@ -28,6 +28,8 @@
 
 #include "theme.h"
 #include "input_map.h"
+#include "sloop_patterns.h"
+#include "text_input.h"
 
 #define SEQ_FONT_TOOL (&lv_font_montserrat_16)
 #define SEQ_ROLL_TEXT_LEN 40
@@ -1168,13 +1170,16 @@ uint8_t page_seq_roll_cursor_toggle(uint8_t step)
 
 /* ---- 第二行工具条 ------------------------------------------------------------------------------------ */
 /* 按钮宽与固定文字（♪ / Q / STEP 的文字随状态变）。下标 = SLOOP_SEQ_BTN_* − SLOOP_SEQ_BTN_SEL。
- * 5D-2 Task 5：末尾 5 个 = TRANSPORT 的 pattern 工具（ROT / LEN ×2 / LEN ÷2 / UNDO / REDO）。`x2` / `/2` 用 ASCII
- * ——内置 Montserrat 子集没有 × / ÷ 字形（与 ♪ 同一取舍）。 */
-static const int32_t k_tool_w[SEQ_TOOL_COUNT] = {64, 64, 72, 64, 64, 56, 56, 96, 56, 48, 48, 64, 64};
+ * 5D-2 Task 5：末尾 5 个 = TRANSPORT 的 pattern 工具（ROT / LEN ×2 / LEN ÷2 / UNDO / REDO）。
+ * 5E-5 Task 25：末尾追加 SAVE（保存当前轨为 pattern；打开名字模态）。`x2` / `/2` 用 ASCII
+ * ——内置 Montserrat 子集没有 × / ÷ 字形（与 ♪ 同一取舍）。宽度收紧后总右端 = SEQ_HINT_X。 */
+static const int32_t k_tool_w[SEQ_TOOL_COUNT] = {64, 64, 72, 64, 56, 56, 56, 88, 56, 48, 48, 56, 56, 56};
 static const char *const k_tool_text[SEQ_TOOL_COUNT] = {"SEL", "DEL", NULL, NULL, "TIE", "R-", "R+", NULL,
-                                                        "ROT", "x2", "/2", "UNDO", "REDO"};
+                                                        "ROT", "x2", "/2", "UNDO", "REDO", "SAVE"};
 /* UNDO / REDO 的可用态（page_seq_update 每拍写；LOCAL 恒 1）*/
 static uint8_t s_undo_avail = 1, s_redo_avail = 1;
+/* SAVE（5E-5 Task 25）：文本模态打开后由 page_seq_roll_poll 接走名字并保存。 */
+static uint8_t s_save_active, s_save_kind, s_save_track;
 
 void page_seq_roll_undo_avail(uint8_t undo, uint8_t redo)
 {
@@ -1346,11 +1351,47 @@ uint8_t page_seq_roll_tool_action(uint8_t btn, sloop_tap_result_t *out)
         }
         break;
     }
+    /* 5E-5 Task 25：把当前轨保存成 pattern（文件在 Tab5 本地，两模式同一路径）。名字用共享文本
+     * 模态输入，确认后由 page_seq_roll_poll 调 sloop_ui_pattern_save（走带中拒绝）。 */
+    case SLOOP_SEQ_BTN_SAVE: {
+        const uint8_t track = sloop_ui_selected_track();
+        if (sloop_ui_transport_active()) {
+            page_seq_hint("STOP BEFORE SAVE", 1);
+            return SEQ_BAR_REJECTED;
+        }
+        if (!sloop_ui_text_open("SAVE PATTERN", "", SLOOP_PATTERN_NAME_MAX, SLOOP_TEXT_CHARSET_NAME))
+            return SEQ_BAR_DISABLED;
+        s_save_active = 1;
+        s_save_kind = track == SEQ_DRUM ? SLOOP_PATTERN_KIND_DRUM : SLOOP_PATTERN_KIND_PIANO;
+        s_save_track = track;
+        snprintf(text, sizeof(text), "NAME: ENTER TEXT");
+        break;
+    }
     default: return SEQ_BAR_DISABLED;
     }
     page_seq_hint(text, 0);
     s_rev++;
     return SEQ_BAR_OK;
+}
+
+/* 文本模态确认（page_seq_update 每拍调用）：SAVE 的轨迹跨拍保存在页内静态量里。 */
+void page_seq_roll_poll(void)
+{
+    if (!s_save_active) return;
+    char text[SLOOP_PATTERN_NAME_MAX + 1];
+    char status[16] = "";
+    if (sloop_ui_text_poll(text, sizeof text)) {
+        s_save_active = 0;
+        if (sloop_ui_pattern_save(s_save_kind, text, s_save_track, status, sizeof status)) {
+            page_seq_hint("PATTERN SAVED", 0);
+        } else {
+            char buf[48];
+            snprintf(buf, sizeof buf, "SAVE ERROR: %s", status[0] ? status : "?");
+            page_seq_hint(buf, 1);
+        }
+    } else if (!sloop_ui_text_active()) {
+        s_save_active = 0; /* 取消 / tab 关闭：没有结果 */
+    }
 }
 
 /* ---- 步编辑对话框的合成轨编辑（5D-1b Task 8）----------------------------------------------------------- */

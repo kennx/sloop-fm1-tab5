@@ -411,8 +411,10 @@ enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SE
        SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP,
        SLOOP_SEQ_BTN_STEP, /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
        /* 5D-2 Task 5：原 TRANSPORT 页的 pattern 工具并入第二行（两种轨型都有；ROT = 轮转一步，LEN 的 ×2 / ÷2 一对，
-        * UNDO / REDO 各一步）。b = 写后回读值：ROT = 0、×2/÷2 = 轨 LEN、UNDO/REDO = 0 */
+        * UNDO / REDO 各一步）。b = 写后回读值：ROT = 0、×2/÷2 = 轨 LEN、UNDO/REDO = 0。
+        * 5E-5 Task 25：`SAVE` 打开文本模态（名字）→ `sloop_ui_pattern_save`；b = 0 */
        SLOOP_SEQ_BTN_ROT, SLOOP_SEQ_BTN_LEN_X2, SLOOP_SEQ_BTN_LEN_D2, SLOOP_SEQ_BTN_UNDO, SLOOP_SEQ_BTN_REDO,
+       SLOOP_SEQ_BTN_SAVE,
        SLOOP_SEQ_BTN_MAX };
 /* 步编辑对话框（5D-1b Task 8）的 TAP 种类（SLOOP_TAP_SEQ_STEPDLG）：a = 控件（sloop_seq_sd_ctl_t）、b = 对话框步
  * （0 起）、v / d / sel 按控件（文案由 sloop_ui_seq_stepdlg_desc 给出）、err = 结果码。 */
