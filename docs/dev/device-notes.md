@@ -247,6 +247,9 @@ R39 = **0.005Ω（丝印值 `R005`，1%）**，电流 = 分流电压 / 5mΩ（`c
   门线以下。不是内存越界，之前「`main` 栈金丝雀被别的写者踩」的登记是错的。
 - **处置**：`firmware/sdkconfig.defaults` `CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096`（原 3584，+512B），
   预算余量 ≥ 644B，连 init 期落在最深点的 144B 中断帧抖动一起覆盖；Task 6 实测见下方「回归守卫」。
+  **5E-2 Task 12 再调**：4096 下同一固件 8 次开机读数 420–516B（<512 门禁），插桩定位最深点为
+  `sloop_ui_start()` 在 main 任务上同步构建 SEQUENCER 页（其后各步 hwm 不再下降）⇒ 提到 **4608**
+  （+512B），实测余量 ≥ 932B；`internal_min` 代价约 −512B（5E-2 门禁读数 63,032 → 62,5xx，仍 ≥61,440）。
 - **已有构建树不会自动跟进（DI-2 同一类坑）**：`firmware/sdkconfig` 是 gitignored 生成物，只改
   `sdkconfig.defaults` 时 IDF 沿用旧值——老树里仍是 `CONFIG_ESP_MAIN_TASK_STACK_SIZE=3584`，构建成功、
   烧录后崩溃照旧。处置时必须 `rm firmware/sdkconfig` 让它从 defaults 重生成（`scripts/build.sh --clean`
@@ -257,6 +260,7 @@ R39 = **0.005Ω（丝印值 `R005`，1%）**，电流 = 分流电压 / 5mΩ（`c
 - **回归守卫**（Task 6，固件 `241fbda`）：`app_main` 末尾（`sys_selftest_start()` 之后、idle 循环之前）
   打印 `main stack hwm=<bytes>`（`uxTaskGetStackHighWaterMark(NULL)`）；§5.5 烧录验证门禁要求
   **≥512B**（= 这次栈增量；预算 644B）。实测 **612 bytes**（`docs/dev/verify/5-pb3-2026-12-02/task-6-boot.log`）。
+  栈 4608 后 5E-2 Task 12 的 5 次开机读数见 `docs/dev/verify/5e2-gate-2026-12-08/task-12-boot-*.log`。
 - **别踩的坑**：想用 `taskENTER_CRITICAL` 包住 I2C/codec 调用来「关中断复现」会死锁（I2C 同步等待靠中断）；
   `esp_timer` 的 ISR dispatch（`ESP_TIMER_ISR`）本工程 sdkconfig 未开，要 ISR 自测用 GPIO 电平中断。
 - **真假溢出怎么分**：假溢出（本条）只有 FreeRTOS 的
