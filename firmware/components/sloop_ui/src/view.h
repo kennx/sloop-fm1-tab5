@@ -91,6 +91,20 @@ bool sloop_ui_dsyn_dirty(void);
 /* 松手：LOCAL 无操作；COMPANION = fm1_state_task_dsyn_flush()（80 ms 防抖窗立即到点）。 */
 void sloop_ui_dsyn_flush(void);
 
+/* FM6 155B patch / 银行（5E-4 Task 18）：LOCAL = sloop_core 的 live patch 与 sloop_store 的
+ * 银行；COMPANION = fm1_state 的 FM6 缓存（未读 ⇒ false，并登记一次 68 GET / 70 LIST，
+ * 下一拍再读）。`send` 只在 COMPANION 有意义（LOCAL 的编辑已直接写本地引擎，空操作）：
+ * live=true = Live 模式最后一次编辑后 150 ms 下发；false = Store 模式的显式 Send（立即单发）。
+ * busy / rc 只在 COMPANION 有意义（LOCAL 恒 false / 0；rc 0/1/2/3，0xFF = 传输失败）。 */
+bool sloop_ui_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+void sloop_ui_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live);
+bool sloop_ui_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool sloop_ui_fm6_bank_used(uint8_t index);
+bool sloop_ui_fm6_bank_name(uint8_t index, char out[11]); /* 10 字符 + NUL；空槽 = 空串 */
+void sloop_ui_fm6_bank_refresh(void);                    /* READ：COMPANION 登记 LIST；LOCAL 无操作 */
+bool sloop_ui_fm6_busy(void);
+uint8_t sloop_ui_fm6_rc(void);
+
 /* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
  * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影
  * （state_read_live ← sloop_seq_live_read 每拍一次）。页面不为这些字段写模式判断。

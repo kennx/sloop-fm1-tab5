@@ -316,6 +316,103 @@ void sloop_ui_dsyn_flush(void)
     if (sloop_ui_companion()) fm1_state_task_dsyn_flush();
 }
 
+/* ---- FM6 155B patch / 银行（5E-4 Task 18；契约见 view.h） ---- */
+#define VIEW_FM6_NAME_OFF 145u /* 上游 FP_NAME：155B 里的 10 字节名字 */
+#define VIEW_FM6_NAME_LEN 10u
+
+static void view_fm6_name(const uint8_t patch[SLOOP_FM6_PATCH_SIZE], char out[11])
+{
+    size_t n = VIEW_FM6_NAME_LEN;
+
+    for (size_t i = 0; i < VIEW_FM6_NAME_LEN; i++) {
+        const uint8_t c = patch[VIEW_FM6_NAME_OFF + i];
+        out[i] = (char)(c >= 32u && c <= 126u ? c : ' ');
+    }
+    while (n > 0u && out[n - 1u] == ' ') n--;
+    out[n] = '\0';
+}
+
+bool sloop_ui_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (patch == NULL) return false;
+    if (sloop_ui_companion()) return fm1_state_task_fm6_copy(track, patch);
+    sloop_fm6_patch_snapshot_t snap;
+    const esp_err_t ret = sloop_core_fm6_patch(track, &snap);
+    if (ret != ESP_OK && ret != ESP_ERR_NOT_ALLOWED) return false;
+    memcpy(patch, snap.patch, SLOOP_FM6_PATCH_SIZE);
+    return true;
+}
+
+void sloop_ui_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live)
+{
+    if (!sloop_ui_companion() || patch == NULL) return;
+    (void)fm1_state_task_fm6_send(track, patch, live);
+}
+
+bool sloop_ui_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (patch == NULL) return false;
+    if (sloop_ui_companion()) return fm1_state_task_fm6_bank_get(index, patch);
+    uint8_t packed[SLOOP_STORE_BANK_PACKED];
+    if (index >= SLOOP_STORE_BANK_SLOTS || !sloop_store_bank_get(index, packed)) return false;
+    return sloop_core_fm6_patch_unpack(packed, patch);
+}
+
+/* COMPANION 的槽目录：list 缓存里工厂槽在前、银行槽在后 */
+static bool view_fm6_slot(uint8_t index, edp_fm6_list_t *list)
+{
+    if (!fm1_state_task_fm6_list(list)) {
+        fm1_state_task_fm6_bank_refresh();
+        return false;
+    }
+    const uint8_t at = (uint8_t)(EDP_FM6_FACTORY_SLOTS + index);
+    return index < EDP_FM6_BANK_SLOTS && at < (uint8_t)(list->factory + list->bank);
+}
+
+bool sloop_ui_fm6_bank_used(uint8_t index)
+{
+    if (index >= SLOOP_STORE_BANK_SLOTS) return false;
+    if (!sloop_ui_companion()) return sloop_store_bank_used(index);
+    edp_fm6_list_t list;
+    return view_fm6_slot(index, &list) && list.slot[EDP_FM6_FACTORY_SLOTS + index].used != 0u;
+}
+
+bool sloop_ui_fm6_bank_name(uint8_t index, char out[11])
+{
+    uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+
+    if (out == NULL) return false;
+    out[0] = '\0';
+    if (index >= SLOOP_STORE_BANK_SLOTS) return false;
+    if (!sloop_ui_companion()) {
+        uint8_t packed[SLOOP_STORE_BANK_PACKED];
+        if (!sloop_store_bank_get(index, packed) || !sloop_core_fm6_patch_unpack(packed, patch)) return false;
+        view_fm6_name(patch, out);
+        return true;
+    }
+    edp_fm6_list_t list;
+    if (!view_fm6_slot(index, &list)) return false;
+    if (!list.slot[EDP_FM6_FACTORY_SLOTS + index].used) return false;
+    memcpy(out, list.slot[EDP_FM6_FACTORY_SLOTS + index].name, sizeof list.slot[0].name);
+    out[EDP_FM6_NAME_MAX] = '\0';
+    return true;
+}
+
+void sloop_ui_fm6_bank_refresh(void)
+{
+    if (sloop_ui_companion()) fm1_state_task_fm6_bank_refresh();
+}
+
+bool sloop_ui_fm6_busy(void)
+{
+    return sloop_ui_companion() && fm1_state_task_fm6_busy();
+}
+
+uint8_t sloop_ui_fm6_rc(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_fm6_rc() : 0u;
+}
+
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
  * （sloop_seq_live_read 每拍一次；Task 3）。CPU 在 LOCAL 下没有本地计量 ⇒ 恒 0（N/A）。 ---- */
 uint8_t sloop_ui_live_cpu(void)
