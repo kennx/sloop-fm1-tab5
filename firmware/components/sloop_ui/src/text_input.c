@@ -306,6 +306,9 @@ bool sloop_ui_text_key(uint8_t code, bool down)
 
 bool sloop_ui_text_tap(int16_t x, int16_t y, sloop_tap_result_t *out)
 {
+    /* 模态没打开时不能吞页面命中：按钮矩形与正常页面控件重叠（DSYN 页第二行旋钮的
+     * 中心就落在 DEL/OK 的 y 带里）。 */
+    if (!sloop_ui_text_active()) return false;
     for (uint8_t ctl = 0; ctl < TEXT_CTL_COUNT; ctl++) {
         int32_t rx, ry, rw, rh;
         text_rect(ctl, &rx, &ry, &rw, &rh);
