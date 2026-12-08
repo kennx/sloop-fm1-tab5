@@ -34,6 +34,7 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#include "bsp/m5stack_tab5.h"
 #include "freertos/FreeRTOS.h"
 #include "dsyn_layout.h"
 #include "knob.h"
@@ -145,6 +146,18 @@ static void focus_set(uint8_t flat)
     portEXIT_CRITICAL(&s_mux);
 }
 
+/* console `UI DSYN PAGE/KNOB` 在 REPL 任务里调页面函数；`lv_inv_area` 会派发
+ * `LV_EVENT_INVALIDATE_AREA`（全局事件链上 push 栈事件），不持 LVGL 锁跨任务调用会把
+ * 两个任务的事件链交织成环（`lv_event_mark_deleted` 死循环）。锁是递归的：UI 定时器 /
+ * 物理触摸已持锁时这里是空操作。 */
+static void invalidate_card(uint8_t card)
+{
+    if (card >= DSYN_LAYOUT_CARDS || s_cards[card] == NULL) return;
+    if (!bsp_display_lock(1000)) return;
+    lv_obj_invalidate(s_cards[card]);
+    bsp_display_unlock();
+}
+
 static void status_store(const char *text)
 {
     portENTER_CRITICAL(&s_mux);
@@ -247,8 +260,7 @@ static int16_t knob_write(uint8_t flat, int16_t want, bool render)
     }
     status_publish();
     if (render) {
-        uint8_t card = k->card;
-        if (card < DSYN_LAYOUT_CARDS && s_cards[card] != NULL) lv_obj_invalidate(s_cards[card]);
+        invalidate_card(k->card);
     }
     return s_values[flat];
 }
@@ -1246,7 +1258,7 @@ void sloop_ui_dsyn_page_set(uint8_t page)
     uint8_t first = 0;
     for (uint8_t c = 0; c < page; c++) first = (uint8_t)(first + k_dsyn_layout_cards[c].knobs);
     focus_set(first);
-    if (s_cards[page] != NULL) lv_obj_invalidate(s_cards[page]);
+    invalidate_card(page);
 }
 
 void sloop_ui_dsyn_clear_action(void)
@@ -1277,8 +1289,7 @@ esp_err_t page_dsyn_test_knob(uint8_t flat, int32_t dx, int32_t dy, bool press, 
         s_anchor_value = s_values[flat];
         s_anchor_kit = s_shown_kit;
         s_anchor_lane = s_shown_lane;
-        if (s_cards[k_dsyn_layout_knobs[flat].card] != NULL)
-            lv_obj_invalidate(s_cards[k_dsyn_layout_knobs[flat].card]);
+        invalidate_card(k_dsyn_layout_knobs[flat].card);
         return ESP_OK;
     }
     if (s_drag_flat != (int8_t)flat || s_anchor_kit != s_shown_kit || s_anchor_lane != s_shown_lane) {

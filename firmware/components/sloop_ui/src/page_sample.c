@@ -29,6 +29,7 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#include "bsp/m5stack_tab5.h"
 #include "freertos/FreeRTOS.h"
 #include "page_sample_layout.h"
 #include "knob_math.h"
@@ -190,7 +191,14 @@ const char *page_sample_status_text(void)
 
 static void invalidate(void)
 {
-    if (s_obj != NULL) lv_obj_invalidate(s_obj);
+    if (s_obj == NULL) return;
+    /* console 的 `UI SAMPLE …` 选择器在 REPL 任务里调这些动作函数；`lv_inv_area` 会派发
+     * `LV_EVENT_INVALIDATE_AREA`（往**全局**事件链里 push 一个栈上事件）。不持 LVGL 锁就跨任务
+     * 调用会把两条任务栈的事件链交织成环，`lv_event_mark_deleted` 随即死循环（WDT 复位）。
+     * 锁是递归的：UI 定时器/事件回调已持锁时这里是空操作。 */
+    if (!bsp_display_lock(1000)) return;
+    lv_obj_invalidate(s_obj);
+    bsp_display_unlock();
 }
 
 /* 绘制原语（页面区相对坐标 + 对象绝对偏移） */
