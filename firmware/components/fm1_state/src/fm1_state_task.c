@@ -61,6 +61,7 @@
 #include "freertos/task.h"
 #include "fm1_draft.h"
 #include "fm1_ctrl_task.h"
+#include "fm1_dsyn.h"
 #include "fm1_session.h"
 #include "fm1_smp.h"
 #include "fm1_song.h"
@@ -75,6 +76,7 @@ static const char *TAG = "fm1_state";
 #define LOAD_RETRY_MS 1000         /* 初载失败后到下一次尝试的最短间隔 */
 #define REQUEST_TIMEOUT pdMS_TO_TICKS(400)
 #define SMP_TIMEOUT pdMS_TO_TICKS(1500) /* SMP 每请求预算（写 flash / END 校验比普通请求慢） */
+#define DSYN_TIMEOUT pdMS_TO_TICKS(1500) /* DSYN 每请求预算（GET 416 参数 / STORE 写 flash） */
 #define BIT_WAKE (1u << 0)
 #define SEL_UNKNOWN 0xFF
 
@@ -85,6 +87,7 @@ static EXT_RAM_BSS_ATTR fm1_draft_t s_draft;                   /* Late 草稿仓
 static EXT_RAM_BSS_ATTR fm1_song_t s_song;                     /* 编排 BK 会话与生效副本（s_mux 内）*/
 static EXT_RAM_BSS_ATTR sync_req_t s_song_req;                 /* 入队期间的请求副本（仅工作壳）*/
 static EXT_RAM_BSS_ATTR fm1_smp_t s_smp;                       /* COMPANION 采样上传会话（s_mux 内）*/
+static EXT_RAM_BSS_ATTR fm1_dsyn_t s_dsyn;                     /* COMPANION DSYN kit 缓存与编辑会话（s_mux 内）*/
 static bool s_song_refresh;                                    /* 待编排刷新（s_mux 内）*/
 static StaticSemaphore_t s_mux_mem, s_load_mux_mem;
 static SemaphoreHandle_t s_mux;      /* 快照写入互斥；start() 里建，其它接口看到空 = 还没启动过 */
@@ -488,6 +491,50 @@ static void smp_service(bool link)
     if (more && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
 }
 
+/* DSYN kit 读写（5E-3 Task 13）：每轮推进一条请求（GET / PUT lane·head·factory / STORE / PLAY），
+ * 防抖与 lane 合并由 fm1_dsyn 决定；发请求期间不持 s_mux。传输失败由 fm1_dsyn_result 计重试
+ * （上限 2；STORE 带 NO_RETRY），协议层 rc 原样留给调用方。 */
+static void dsyn_service(bool link)
+{
+    fm1_dsyn_req_t req;
+    edp_dsyn_get_t get;
+    TaskHandle_t task;
+    uint8_t rc = 0;
+    esp_err_t ret;
+    bool have, more;
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    if (!link) fm1_dsyn_link_down(&s_dsyn);
+    have = link && fm1_dsyn_request(&s_dsyn, &req, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (!have) return;
+
+    switch (req.kind) {
+    case FM1_DSYN_REQ_GET:
+        ret = fm1_session_dsyn_get((uint8_t)(EDP_DSYN_USER + req.kit), &get, DSYN_TIMEOUT);
+        if (ret == ESP_OK) rc = get.rc;
+        break;
+    case FM1_DSYN_REQ_PUT:
+        ret = fm1_session_dsyn_put(req.kit, req.part, req.data, req.len, &rc, DSYN_TIMEOUT);
+        break;
+    case FM1_DSYN_REQ_STORE:
+        ret = fm1_session_dsyn_store(&rc, DSYN_TIMEOUT);
+        break;
+    default: /* FM1_DSYN_REQ_PLAY */
+        ret = fm1_session_dsyn_play(req.kit, req.lane, req.velocity, &rc, DSYN_TIMEOUT);
+        break;
+    }
+
+    xSemaphoreTake(s_mux, portMAX_DELAY);
+    (void)fm1_dsyn_result(&s_dsyn, &req, ret == ESP_OK, ret == ESP_OK && req.kind == FM1_DSYN_REQ_GET ? &get : NULL,
+                          rc);
+    more = fm1_dsyn_busy(&s_dsyn) || fm1_dsyn_due_in(&s_dsyn, now_ms()) == 0u;
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (more && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
 static void worker_task(void *arg)
 {
     TickType_t last_live = 0; /* 上一次 LIVE（含初载末尾那次）的时刻 */
@@ -559,6 +606,9 @@ static void worker_task(void *arg)
          * （SMP 自 v1 起就有），只看链路；链路事件另会清会话。 */
         smp_service(link);
 
+        /* COMPANION DSYN kit（5E-3 Task 13）：80 ms 防抖 + 按 lane 合并，一次一条。 */
+        dsyn_service(link);
+
         /* 步数据维护（5D-0）：整轨 / 单步 / extras，到点才发请求；在 LIVE 轮询之前 */
         if (link && info_ok && valid && !upgrade) steps_service();
 
@@ -599,6 +649,17 @@ static void worker_task(void *arg)
                     const TickType_t q = pdMS_TO_TICKS(left_ms) > 0 ? pdMS_TO_TICKS(left_ms) : 1;
                     if (q < wait) wait = q;
                 }
+            }
+        }
+        /* DSYN 80 ms 防抖窗口到点即醒（不依赖 LIVE 轮询周期）。 */
+        if (link) {
+            uint32_t due;
+            xSemaphoreTake(s_mux, portMAX_DELAY);
+            due = fm1_dsyn_due_in(&s_dsyn, now_ms());
+            xSemaphoreGive(s_mux);
+            if (due != UINT32_MAX) {
+                const TickType_t d = due > 0u ? pdMS_TO_TICKS(due) : 1u;
+                if (d < wait) wait = d;
             }
         }
     }
@@ -664,6 +725,7 @@ void fm1_state_task_on_link(bool present)
         s_song_refresh = false;
         fm1_song_link_down(&s_song); /* 上一次会话的 rc 不跨链路；未提交的写丢弃 */
         fm1_smp_link_down(&s_smp);   /* 上传会话结束并置 rc = 0xFF；空闲时保留上一次结果 */
+        fm1_dsyn_link_down(&s_dsyn); /* DSYN 缓存与待发编辑清空；在飞 rc = 0xFF */
     } else {
         s_fail_warned = false;
         s_retry_pending = false;
@@ -689,6 +751,7 @@ esp_err_t fm1_state_task_start(void)
     fm1_draft_init(&s_draft);
     fm1_song_init(&s_song);
     fm1_smp_init(&s_smp);
+    fm1_dsyn_init(&s_dsyn);
     s_song_refresh = true;
     xSemaphoreGive(s_mux);
     if (already) return ESP_ERR_INVALID_STATE;
@@ -917,6 +980,138 @@ esp_err_t fm1_state_task_smp_erase(uint8_t slot, uint8_t *rc)
     *rc = 0;
     err = fm1_session_smp_erase(slot, rc, SMP_TIMEOUT);
     return err;
+}
+
+/* ---- COMPANION DSYN kit（5E-3 Task 13；接口见 fm1_state_task.h / fm1_dsyn.h） ------------------------------ */
+
+bool fm1_state_task_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out)
+{
+    TaskHandle_t task;
+    bool ok, get = false;
+
+    if (out == NULL || !lock_started()) return false;
+    ok = fm1_dsyn_copy(&s_dsyn, kit, out);
+    if (!ok) get = fm1_dsyn_get(&s_dsyn, kit); /* 未读：登记一次 GET，下一次读口再交付 */
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (get && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_dsyn_set(uint8_t kit, uint8_t lane, const uint8_t sound[22])
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (sound == NULL || !lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_dsyn_set(&s_dsyn, kit, lane, sound, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_dsyn_head(uint8_t kit, const char name[8], uint8_t crush, uint8_t src)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (name == NULL || !lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_dsyn_head(&s_dsyn, kit, name, crush, src, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_dsyn_factory(uint8_t kit, uint8_t src)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_dsyn_factory(&s_dsyn, kit, src, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_dsyn_store(void)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_dsyn_store(&s_dsyn, now_ms());
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+bool fm1_state_task_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity)
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    if (!link_up()) {
+        xSemaphoreGive(s_mux);
+        return false;
+    }
+    ok = fm1_dsyn_play(&s_dsyn, kit, lane, velocity);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (ok && task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
+void fm1_state_task_dsyn_flush(void)
+{
+    TaskHandle_t task;
+
+    if (!lock_started()) return;
+    fm1_dsyn_flush(&s_dsyn);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL) xTaskNotify(task, BIT_WAKE, eSetBits);
+}
+
+bool fm1_state_task_dsyn_busy(void)
+{
+    bool busy;
+
+    if (!lock_started()) return false;
+    busy = fm1_dsyn_busy(&s_dsyn);
+    xSemaphoreGive(s_mux);
+    return busy;
+}
+
+uint8_t fm1_state_task_dsyn_rc(void)
+{
+    uint8_t rc;
+
+    if (!lock_started()) return 0;
+    rc = fm1_dsyn_rc(&s_dsyn);
+    xSemaphoreGive(s_mux);
+    return rc;
 }
 
 /* ---- 步数据（5D-0 Task 4）：回灌入口与读口 ------------------------------------------------------------------------------- */

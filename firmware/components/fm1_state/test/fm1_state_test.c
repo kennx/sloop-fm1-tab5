@@ -18,6 +18,7 @@
 #pragma GCC diagnostic pop
 #include "editor_proto.h"
 #include "fm1_draft.h"
+#include "fm1_dsyn.h"
 #include "fm1_smp.h"
 #include "fm1_song.h"
 #include "fm1_state.h"
@@ -1681,6 +1682,185 @@ static void test_smp_info_fill(void)
     ASSERT(!fm1_smp_info_fill(&info, 1, &out));
 }
 
+/* ---- 5E-3 Task 13：DSYN kit 缓存 + lane 脏集 / 防抖 / 会话 ---- */
+
+static fm1_dsyn_t s_dsyn;
+static fm1_dsyn_req_t s_dreq;
+
+static void dsyn_sound(uint8_t sound[22], uint8_t seed)
+{
+    for (int i = 0; i < 22; i++) sound[i] = (uint8_t)(seed * 31 + i * 3);
+}
+
+static void dsyn_get_fixture(edp_dsyn_get_t *g, uint8_t which, uint8_t seed)
+{
+    memset(g, 0, sizeof *g);
+    g->which = which;
+    g->rc = 0;
+    memcpy(g->name, "SYN1    ", 8);
+    g->name[8] = '\0';
+    g->crush = 0x12;
+    g->src = 3;
+    for (int lane = 0; lane < 16; lane++) dsyn_sound(g->sound[lane], (uint8_t)(seed + lane));
+}
+
+static void test_dsyn_cache_get(void)
+{
+    sloop_dsyn_kit_t kit;
+    edp_dsyn_get_t g;
+
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 0, &kit));      /* 未读：copy 只回 false，GET 由执行端登记 */
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 4, &kit) && !fm1_dsyn_copy(&s_dsyn, 0, NULL));
+    ASSERT(fm1_dsyn_get(&s_dsyn, 0) && !fm1_dsyn_get(&s_dsyn, 4));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.kind == FM1_DSYN_REQ_GET && s_dreq.kit == 0);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 0));   /* 一次一个 outstanding */
+
+    dsyn_get_fixture(&g, EDP_DSYN_USER, 0x10);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, &g, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == 0);
+    ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) && kit.valid);
+    ASSERT(strcmp(kit.name, "SYN1    ") == 0 && kit.crush == 0x12 && kit.src == 3);
+    ASSERT(memcmp(kit.sound[0], g.sound[0], 22) == 0 && memcmp(kit.sound[15], g.sound[15], 22) == 0);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
+
+    /* GET 回显的 which 不符 / rc 1：缓存保持无效，rc 保留 */
+    ASSERT(fm1_dsyn_get(&s_dsyn, 1));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.kind == FM1_DSYN_REQ_GET && s_dreq.kit == 1);
+    dsyn_get_fixture(&g, EDP_DSYN_USER + 2, 0x20);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, &g, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == FM1_DSYN_RC_TRANSPORT);
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 1, &kit));
+    ASSERT(fm1_dsyn_get(&s_dsyn, 1));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 1));
+    ASSERT(fm1_dsyn_rc(&s_dsyn) == 1 && !fm1_dsyn_copy(&s_dsyn, 1, &kit));
+}
+
+static void test_dsyn_lane_merge_debounce(void)
+{
+    uint8_t a[22], b[22], c[22];
+
+    dsyn_sound(a, 1); dsyn_sound(b, 2); dsyn_sound(c, 3);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 1, a, 1000));
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 1, b, 1010)); /* 同 lane 后一份覆盖前一份 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 3, c, 1020));
+    ASSERT(!fm1_dsyn_set(&s_dsyn, 4, 0, a, 1020) && !fm1_dsyn_set(&s_dsyn, 0, 16, a, 1020) &&
+           !fm1_dsyn_set(&s_dsyn, 0, 0, NULL, 1020));
+    ASSERT(fm1_dsyn_due_in(&s_dsyn, 1020) == 60);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 1050)); /* 80 ms 窗未到 */
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1080) && s_dreq.kind == FM1_DSYN_REQ_PUT);
+    ASSERT(s_dreq.part == 1 && s_dreq.len == 22 && memcmp(s_dreq.data, b, 22) == 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1081) && s_dreq.part == 3 && memcmp(s_dreq.data, c, 22) == 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && !fm1_dsyn_request(&s_dsyn, &s_dreq, 1200));
+
+    /* flush：松手立刻下发（不等 80 ms） */
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_set(&s_dsyn, 2, 7, a, 0));
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 10));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 10) && s_dreq.kit == 2 && s_dreq.part == 7);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+}
+
+static void test_dsyn_head_factory_store(void)
+{
+    uint8_t a[22];
+    static const char nm[8] = {'N', 'E', 'W', 'K', 'I', 'T', ' ', ' '};
+
+    dsyn_sound(a, 4);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_set(&s_dsyn, 1, 2, a, 0));
+    ASSERT(fm1_dsyn_head(&s_dsyn, 1, nm, 0x5A, 9, 10)); /* src 由设备按 DS_NKITS 取模 */
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 100) && s_dreq.part == 2); /* lane 先于 head */
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 101) && s_dreq.part == EDP_DSYN_PART_HEAD && s_dreq.len == 10);
+    ASSERT(memcmp(s_dreq.data, nm, 8) == 0 && s_dreq.data[8] == 0x5A && s_dreq.data[9] == 9);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+
+    /* part 17：整套工厂 kit */
+    ASSERT(fm1_dsyn_factory(&s_dsyn, 3, 5, 200));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 200) && s_dreq.part == EDP_DSYN_PART_FACTORY && s_dreq.len == 1);
+    ASSERT(s_dreq.data[0] == 5);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+
+    /* STORE：NO_RETRY；rc 3（播放中）保留，不重发 */
+    ASSERT(fm1_dsyn_store(&s_dsyn, 300));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 300) && s_dreq.kind == FM1_DSYN_REQ_STORE);
+    ASSERT((s_dreq.flags & FM1_DSYN_REQ_NO_RETRY) != 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 3));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == 3);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 400));
+    ASSERT(fm1_dsyn_store(&s_dsyn, 401) && fm1_dsyn_rc(&s_dsyn) == 0);
+}
+
+static void test_dsyn_busy_reject_and_retry(void)
+{
+    uint8_t a[22];
+    static const char nm[8] = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'};
+
+    dsyn_sound(a, 5);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_store(&s_dsyn, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.kind == FM1_DSYN_REQ_STORE);
+    ASSERT(!fm1_dsyn_set(&s_dsyn, 0, 0, a, 10));   /* store 在飞：编辑 / 头 / 再 store / play 都拒绝 */
+    ASSERT(!fm1_dsyn_head(&s_dsyn, 0, nm, 0, 0, 10));
+    ASSERT(!fm1_dsyn_factory(&s_dsyn, 0, 0, 10));
+    ASSERT(!fm1_dsyn_store(&s_dsyn, 10));
+    ASSERT(!fm1_dsyn_play(&s_dsyn, 0, 0, 100));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+
+    /* 传输失败：重试上限 2（共 3 次发送），之后 rc = 0xFF 并结束 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 0, a, 1000));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1000));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, false, NULL, 0));
+    ASSERT(fm1_dsyn_busy(&s_dsyn));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1001) && s_dreq.part == 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, false, NULL, 0));
+    ASSERT(fm1_dsyn_busy(&s_dsyn));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1002));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, false, NULL, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == FM1_DSYN_RC_TRANSPORT);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 2000));
+}
+
+static void test_dsyn_link_down(void)
+{
+    uint8_t a[22];
+    edp_dsyn_get_t g;
+    sloop_dsyn_kit_t kit;
+
+    dsyn_sound(a, 6);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_get(&s_dsyn, 2));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
+    dsyn_get_fixture(&g, EDP_DSYN_USER + 2, 0x30);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, &g, 0));
+    ASSERT(fm1_dsyn_copy(&s_dsyn, 2, &kit));
+
+    /* 在飞 + 待发编辑：断链清空、rc = 0xFF、缓存失效 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 2, 4, a, 100));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 100));
+    fm1_dsyn_link_down(&s_dsyn);
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == FM1_DSYN_RC_TRANSPORT);
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 2, &kit));
+    ASSERT(!fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0)); /* 断链后在飞的回复不被认领 */
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 1000));
+
+    /* 空闲断链：保留上一次 rc */
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_store(&s_dsyn, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 3));
+    fm1_dsyn_link_down(&s_dsyn);
+    ASSERT(fm1_dsyn_rc(&s_dsyn) == 3 && !fm1_dsyn_busy(&s_dsyn));
+}
+
 int main(void)
 {
     run("song_crc32", test_song_crc32);
@@ -1722,6 +1902,11 @@ int main(void)
     run("smp_failure_stops", test_smp_failure_stops);
     run("smp_link_down", test_smp_link_down);
     run("smp_info_fill", test_smp_info_fill);
+    run("dsyn_cache_get", test_dsyn_cache_get);
+    run("dsyn_lane_merge_debounce", test_dsyn_lane_merge_debounce);
+    run("dsyn_head_factory_store", test_dsyn_head_factory_store);
+    run("dsyn_busy_reject_and_retry", test_dsyn_busy_reject_and_retry);
+    run("dsyn_link_down", test_dsyn_link_down);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

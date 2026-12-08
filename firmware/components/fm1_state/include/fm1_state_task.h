@@ -19,6 +19,7 @@
 #include "esp_err.h"
 #include "fm1_ctrl.h"
 #include "fm1_state.h"
+#include "sloop_core.h"
 #include "sloop_store.h"
 
 #ifdef __cplusplus
@@ -81,6 +82,22 @@ bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t *out);
  * 链路不在 ⇒ ESP_ERR_NOT_ALLOWED。返回传输结果，*rc = 设备协议层 rc（0 = 成功）。只在显式诊断 /
  * 页面 ERASE 时调用，不参与快照。 */
 esp_err_t fm1_state_task_smp_erase(uint8_t slot, uint8_t *rc);
+
+/* ---- COMPANION DSYN kit（5E-3 Task 13；纯状态机 fm1_dsyn.h）----
+ * copy：缓存有效才回 true；未读 ⇒ 登记一次 73 GET 并回 false（页面下一拍再读）。
+ * set/head/factory/store/play：只登记并唤醒工作壳（80 ms 防抖、按 lane 合并、STORE 先发待发编辑）；
+ * store/play 在 STORE 在飞或已排队时返回 false。flush 让待发编辑立刻下发（松手）。
+ * rc：0 = 成功/进行中，1 = PUT 参数 / 3 = 播放中的 STORE，0xFF = 传输/超时/断链。
+ * 请求由工作壳经 fm1_session 发；本组接口只取 s_mux 做内存读写，不阻塞在协议上。 */
+bool fm1_state_task_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out);
+bool fm1_state_task_dsyn_set(uint8_t kit, uint8_t lane, const uint8_t sound[22]);
+bool fm1_state_task_dsyn_head(uint8_t kit, const char name[8], uint8_t crush, uint8_t src);
+bool fm1_state_task_dsyn_factory(uint8_t kit, uint8_t src);
+bool fm1_state_task_dsyn_store(void);
+bool fm1_state_task_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity);
+void fm1_state_task_dsyn_flush(void);
+bool fm1_state_task_dsyn_busy(void);
+uint8_t fm1_state_task_dsyn_rc(void);
 
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */
