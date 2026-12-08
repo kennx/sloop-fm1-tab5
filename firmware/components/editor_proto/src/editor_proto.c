@@ -753,3 +753,99 @@ void edp_bk_put_end_args(uint8_t op, uint8_t id, uint8_t out[2])
     out[0] = op;
     out[1] = id;
 }
+
+/* ---- 5E-2 Task 9：SMP 采样槽（11..15；上游 editor.c ED_SMP_BEGIN/WRITE/END/ERASE/INFO）---- */
+
+void edp_smp_slot_args(uint8_t slot, uint8_t out[1])
+{
+    if (out != NULL) out[0] = (uint8_t)(slot & 0x7Fu);
+}
+
+size_t edp_smp_write_args(uint8_t slot, uint32_t off, const uint8_t *data, size_t n, uint8_t *out, size_t cap)
+{
+    size_t wire;
+
+    if (slot >= EDP_SMP_SLOTS || data == NULL || out == NULL || n == 0u || n > EDP_SMP_CHUNK_MAX ||
+        off < EDP_SMP_DATA_OFF || (off & 0xFFu) != 0u || off > EDP_SMP_SLOT_SIZE - n) {
+        return 0;
+    }
+    wire = edp_pack7_pack(data, n, out + 4, cap > 4u ? cap - 4u : 0u);
+    if (wire == 0u) return 0;
+    out[0] = slot;
+    out[1] = (uint8_t)(off & 0x7Fu);
+    out[2] = (uint8_t)((off >> 7) & 0x7Fu);
+    out[3] = (uint8_t)((off >> 14) & 0x7Fu);
+    return 4u + wire;
+}
+
+size_t edp_smp_end_args(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *out, size_t cap)
+{
+    size_t wire;
+    size_t need = 1u + EDP_SMP_HDR_LEN + (EDP_SMP_HDR_LEN + 6u) / 7u; /* 1 + 549 = 550 */
+
+    if (slot >= EDP_SMP_SLOTS || hdr == NULL || out == NULL || cap < need) return 0;
+    wire = edp_pack7_pack(hdr, EDP_SMP_HDR_LEN, out + 1, cap - 1u);
+    if (wire == 0u) return 0;
+    out[0] = slot;
+    return 1u + wire;
+}
+
+bool edp_smp_reply_parse(const edp_frame_t *reply, edp_smp_reply_t *out)
+{
+    edp_smp_reply_t r;
+
+    if (reply == NULL || out == NULL) return false;
+    memset(&r, 0, sizeof r);
+    r.cmd = reply->cmd;
+    switch (reply->cmd) {
+    case EDP_CMD_SMP_BEGIN:
+    case EDP_CMD_SMP_END:
+    case EDP_CMD_SMP_ERASE:
+        if (reply->argc < 2u) return false;
+        r.slot = reply->args[0];
+        r.rc = reply->args[1];
+        break;
+    case EDP_CMD_SMP_WRITE:
+        if (reply->argc < 5u) return false;
+        r.slot = reply->args[0];
+        r.off = (uint32_t)reply->args[1] | (uint32_t)reply->args[2] << 7 | (uint32_t)reply->args[3] << 14;
+        r.has_offset = true;
+        r.rc = reply->args[4];
+        break;
+    default:
+        return false;
+    }
+    *out = r;
+    return true;
+}
+
+bool edp_smp_info_parse(const edp_frame_t *reply, edp_smp_info_t *out)
+{ /* slots, slot KiB, then per slot: zones (0 = empty), name (ASCIZ, ≤8), data KiB */
+    edp_smp_info_t info;
+    const uint8_t *a;
+    size_t i;
+
+    if (reply == NULL || out == NULL || reply->cmd != EDP_CMD_SMP_INFO || reply->argc < 2u) return false;
+    memset(&info, 0, sizeof info);
+    a = reply->args;
+    info.slots = a[0];
+    info.slot_kib = a[1];
+    if (info.slots > EDP_SMP_SLOTS_MAX) return false;
+    i = 2;
+    for (uint8_t k = 0; k < info.slots; k++) {
+        edp_smp_slot_t *s = &info.slot[k];
+        size_t j = 0;
+
+        if (i >= reply->argc) return false;
+        s->zones = a[i++];
+        if (s->zones > EDP_SMP_ZONES_MAX) return false;
+        while (j < EDP_SMP_NAME_MAX && i < reply->argc && a[i] != 0u) s->name[j++] = (char)a[i++];
+        if (i >= reply->argc || a[i] != 0u) return false; /* 名称须在 8 字符内以 0 结尾 */
+        i++;
+        s->name[j] = '\0';
+        if (i >= reply->argc) return false;
+        s->data_kib = a[i++];
+    }
+    *out = info;
+    return true;
+}

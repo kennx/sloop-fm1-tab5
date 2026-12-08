@@ -45,7 +45,7 @@
 | 8 | PRESET | engine,preset → 应用预置（不动混音/图案/调性） |
 | 9 | PROJECT | op(0 load/1 save/2 query),slot 0..3 → 写 flash 约 2s |
 | 10 | NAMES | engine → 预置名列表 + 两个编辑页标题 |
-| 11–15 | SMP_* | 采样槽写：SMP_BEGIN(slot 0..2→清头) / SMP_WRITE(offset≥512 且 256 倍数递增,pack7≤256B,4KiB 边界自动擦) / SMP_END(480B pack7 头) / SMP_ERASE(~1s) / SMP_INFO |
+| 11–15 | SMP_* | 采样槽写：**slot 0..3**（固件 4 槽 = USR1..USR4；上游 `web/EDITOR_PROTOCOL.md:65` 的 0..2 是 USR4 之前的值，以源码 `firmware/src/eng_sample.c:43` `SMP_USER_SLOTS=4` 为准）/ SMP_BEGIN(清 header 扇区⇒槽为空) / SMP_WRITE(offset≥512 且 256 倍数递增,pack7≤256B,4KiB 边界自动擦；END 前槽须已 BEGIN) / SMP_END(480B pack7 头=549 字节，提交点) / SMP_ERASE(整槽，~1s) / SMP_INFO(slots=4、每槽 80KiB；逐槽 zones(0=空)/name≤8/data KiB) |
 
 ### v2 用户预置 + live 同步
 

@@ -24,7 +24,10 @@ extern "C" {
  * 解析侧（edp_frame_parse）与发送侧的 EDP_ARGS_MAX + 6 缓冲都跟随本宏，无独立的 384 假定。 */
 #define EDP_ARGS_MAX 600
 enum { EDP_CMD_INFO = 1, EDP_CMD_GET, EDP_CMD_SET, EDP_CMD_DUMP, EDP_CMD_DESC, EDP_CMD_STEP_GET, EDP_CMD_STEP_SET,
-       EDP_CMD_PRESET = 8, EDP_CMD_WATCH = 22, EDP_CMD_CHANGED = 23, EDP_CMD_RELOAD = 24,
+       EDP_CMD_PRESET = 8,
+       /* 5E-2 Task 9：采样槽（上游 editor.c 的 ED_SMP_*；权威 web/EDITOR_PROTOCOL.md 11..15） */
+       EDP_CMD_SMP_BEGIN = 11, EDP_CMD_SMP_WRITE, EDP_CMD_SMP_END, EDP_CMD_SMP_ERASE, EDP_CMD_SMP_INFO,
+       EDP_CMD_WATCH = 22, EDP_CMD_CHANGED = 23, EDP_CMD_RELOAD = 24,
        EDP_CMD_PING = 25, EDP_CMD_STEP_CHANGED = 26, EDP_CMD_TRACK = 27, EDP_CMD_TRACK_MIX = 28,
        EDP_CMD_TRACK_DUMP = 29, EDP_CMD_TRACK_STEP = 30, EDP_CMD_TRACK_PARAM = 31, EDP_CMD_TRACK_CHANGED = 32,
        EDP_CMD_DRUM_STEP = 33, EDP_CMD_BK_LIST = 34, EDP_CMD_BK_GET, EDP_CMD_BK_PUT, EDP_CMD_LOCK_GET, EDP_CMD_LOCK_SET,
@@ -164,6 +167,34 @@ typedef struct {
     };
 } edp_bk_t;
 
+/* ---- 5E-2 Task 9：SMP 采样槽（11..15；上游 editor.c ED_SMP_* / eng_sample.c）----
+ * 槽对象 = 480B header（前 512 字节里，数据从 512 起）+ IMA ADPCM 数据；设备 4 槽、每槽 0x14000B。
+ * SMP_BEGIN 清 header 扇区（槽从此为空）→ SMP_WRITE 从 offset 512 起按 256 递增 → SMP_END 提交 header；
+ * SMP_ERASE 擦整槽（~1s）；SMP_INFO 只读。offset 必须 ≥ 512 且 256 对齐，WRITE 每块 ≤ 256 字节。 */
+#define EDP_SMP_SLOTS 4u                  /* 上游 eng_sample.c:43 SMP_USER_SLOTS（USR1..4；协议原文 0..2 是 USR4 之前的陈旧值） */
+#define EDP_SMP_SLOTS_MAX 16u             /* INFO 解析上限：当前固件恒 4，留出扩展余量 */
+#define EDP_SMP_HDR_LEN 480u              /* header（smp_user_hdr_t）字节数；SMP_END 的参数 = pack7(480) = 549 */
+#define EDP_SMP_CHUNK_MAX 256u            /* SMP_WRITE 每块数据上限 */
+#define EDP_SMP_DATA_OFF 512u             /* 数据区起点（header 480B + 32B padding） */
+#define EDP_SMP_SLOT_SIZE 0x14000u        /* 每槽 80 KiB，也用于 off + len 的上界检查 */
+#define EDP_SMP_DATA_MAX (EDP_SMP_SLOT_SIZE - EDP_SMP_DATA_OFF)
+#define EDP_SMP_NAME_MAX 8u               /* INFO 的名字：设备发 ed_str(nm, 8) */
+#define EDP_SMP_ZONES_MAX 16u             /* header 的 nz 上限（smp_user_hdr_t：1..16） */
+typedef struct {                          /* SMP_INFO 的每槽项 */
+    uint8_t zones;                        /* 0 = 空槽；1..16 */
+    char name[EDP_SMP_NAME_MAX + 1];      /* 设备给的 8 字符名（0 结尾） */
+    uint16_t data_kib;                    /* data_len / 1024 */
+} edp_smp_slot_t;
+typedef struct {
+    uint8_t slots, slot_kib;              /* slots = 4、slot KiB = 80（当前固件） */
+    edp_smp_slot_t slot[EDP_SMP_SLOTS_MAX];
+} edp_smp_info_t;
+typedef struct {                          /* BEGIN/END/ERASE：slot, rc；WRITE：slot, off 3×7, rc */
+    uint8_t cmd, slot, rc;
+    uint32_t off;                         /* 仅 WRITE */
+    bool has_offset;
+} edp_smp_reply_t;
+
 void    edp_v14_enc(int16_t v, uint8_t out[2]);          /* 钳位到 −8192..8191 */
 int16_t edp_v14_dec(uint8_t lo, uint8_t hi);
 size_t  edp_frame_build(uint8_t cmd, const uint8_t *args, size_t nargs,
@@ -213,6 +244,16 @@ void edp_bk_put_begin_args(uint8_t id, uint32_t len, uint32_t crc, uint8_t out[1
 size_t edp_bk_put_data_args(uint8_t id, uint32_t off, const uint8_t *data, size_t n, uint8_t *out, size_t cap);
         /* 36 op 1：id, off u35, pack7(data)；n > 256、data/out 为空或容量不足 ⇒ 0 */
 void edp_bk_put_end_args(uint8_t op, uint8_t id, uint8_t out[2]);           /* 36 op 2 commit / 3 abort */
+
+/* 5E-2 Task 9 请求参数（交给 edp_frame_build）与回复解析 */
+void edp_smp_slot_args(uint8_t slot, uint8_t out[1]);                       /* 11 / 14：slot（仅低 7 位；调用方先验 0..3） */
+size_t edp_smp_write_args(uint8_t slot, uint32_t off, const uint8_t *data, size_t n, uint8_t *out, size_t cap);
+        /* 12：slot, off 3×7 LSB first, pack7(data)；slot ≥ 4、off < 512 或非 256 对齐、n 0 或 > 256、
+         * off + n > 0x14000、空指针、容量不足 ⇒ 0 */
+size_t edp_smp_end_args(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *out, size_t cap);
+        /* 13：slot, pack7(hdr)；容量须 ≥ 550（1 + 549）；slot ≥ 4 / 空指针 / 容量不足 ⇒ 0 */
+bool edp_smp_reply_parse(const edp_frame_t *reply, edp_smp_reply_t *out);  /* 11..14；cmd 不符 / argc 不足 ⇒ false */
+bool edp_smp_info_parse(const edp_frame_t *reply, edp_smp_info_t *out);    /* 15；逐槽 zones / name(ASCIZ) / data KiB */
 
 #ifdef __cplusplus
 }

@@ -747,6 +747,117 @@ static void test_bk(void)
     ASSERT(!edp_bk_parse(NULL, &b) && !edp_bk_parse(f, NULL));
 }
 
+static void test_smp_args(void)
+{ /* SMP_BEGIN/WRITE/END/ERASE/INFO：11..15；WRITE = slot, off 3×7 LSB first, pack7 ≤256；END = slot, pack7 480 */
+    uint8_t a[EDP_ARGS_MAX], data[EDP_SMP_CHUNK_MAX], hdr[EDP_SMP_HDR_LEN], back[EDP_SMP_HDR_LEN];
+    size_t n;
+
+    ASSERT(EDP_CMD_SMP_BEGIN == 11 && EDP_CMD_SMP_WRITE == 12 && EDP_CMD_SMP_END == 13);
+    ASSERT(EDP_CMD_SMP_ERASE == 14 && EDP_CMD_SMP_INFO == 15);
+    edp_smp_slot_args(3, a); ASSERT(a[0] == 3);
+    edp_smp_slot_args(0, a); ASSERT(a[0] == 0);
+
+    for (int i = 0; i < (int)sizeof data; i++) data[i] = (uint8_t)(i * 3 + 0x80); /* 借 bit7 */
+    for (int i = 0; i < (int)sizeof hdr; i++) hdr[i] = (uint8_t)(i * 5 + 0x81);
+    /* 256 字节 = 36 组 × 8 + 1 + 4 = 293；+ slot + 3 个偏移字节 = 297 */
+    n = edp_smp_write_args(2, 512, data, sizeof data, a, sizeof a);
+    ASSERT(n == 297 && a[0] == 2 && a[1] == 0 && a[2] == 4 && a[3] == 0);
+    ASSERT(edp_pack7_unpack(a + 4, n - 4, back, sizeof back) == sizeof data);
+    ASSERT(memcmp(back, data, sizeof data) == 0);
+    /* 100 字节 = 14 组 × 8 + 1 + 2 = 115；偏移 8192 = 0 | 64<<7 | 0<<14 */
+    n = edp_smp_write_args(0, 8192, data, 100, a, sizeof a);
+    ASSERT(n == 119 && a[1] == 0 && a[2] == 64 && a[3] == 0);
+    ASSERT(edp_pack7_unpack(a + 4, n - 4, back, sizeof back) == 100 && memcmp(back, data, 100) == 0);
+    /* 非法：槽号 / offset < 512 / 非 256 倍数 / 长度 / 越槽尾 / 空指针 / 容量 */
+    ASSERT(edp_smp_write_args(4, 512, data, 1, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, 511, data, 1, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, 513, data, 1, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, 512, data, 0, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, 512, data, EDP_SMP_CHUNK_MAX + 1, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, 512, NULL, 1, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, EDP_SMP_SLOT_SIZE, data, 1, a, sizeof a) == 0);
+    ASSERT(edp_smp_write_args(0, 512, data, 1, a, 5) == 0);
+    /* 槽尾正好放得下 */
+    ASSERT(edp_smp_write_args(0, EDP_SMP_SLOT_SIZE - EDP_SMP_CHUNK_MAX, data, EDP_SMP_CHUNK_MAX, a,
+                              sizeof a) != 0);
+    /* END：480 字节头 = 68 组 × 8 + 1 + 4 = 549；+ slot = 550 */
+    n = edp_smp_end_args(1, hdr, a, sizeof a);
+    ASSERT(n == 550 && a[0] == 1);
+    ASSERT(edp_pack7_unpack(a + 1, n - 1, back, sizeof back) == EDP_SMP_HDR_LEN);
+    ASSERT(memcmp(back, hdr, EDP_SMP_HDR_LEN) == 0);
+    ASSERT(edp_smp_end_args(0, hdr, a, 549) == 0);
+    ASSERT(edp_smp_end_args(0, NULL, a, sizeof a) == 0);
+    ASSERT(edp_smp_end_args(4, hdr, a, sizeof a) == 0);
+}
+
+static void test_smp_reply(void)
+{ /* BEGIN/END/ERASE = slot, rc；WRITE = slot, off 3×7, rc */
+    edp_smp_reply_t r, keep;
+    edp_frame_t *f;
+
+    static const uint8_t begin[2] = {3, 0};
+    f = mk_frame(EDP_CMD_SMP_BEGIN, begin, sizeof begin);
+    memset(&r, 0xAA, sizeof r);
+    ASSERT(edp_smp_reply_parse(f, &r) && r.cmd == EDP_CMD_SMP_BEGIN && r.slot == 3 && r.rc == 0 && !r.has_offset);
+    static const uint8_t wr[5] = {2, 0, 4, 0, 3}; /* off 512, rc 3 = write */
+    f = mk_frame(EDP_CMD_SMP_WRITE, wr, sizeof wr);
+    ASSERT(edp_smp_reply_parse(f, &r) && r.cmd == EDP_CMD_SMP_WRITE && r.slot == 2 && r.off == 512 &&
+           r.has_offset && r.rc == 3);
+    static const uint8_t end[2] = {1, 5};
+    f = mk_frame(EDP_CMD_SMP_END, end, sizeof end);
+    ASSERT(edp_smp_reply_parse(f, &r) && r.cmd == EDP_CMD_SMP_END && r.rc == 5 && !r.has_offset);
+    static const uint8_t erase[2] = {0, 1};
+    f = mk_frame(EDP_CMD_SMP_ERASE, erase, sizeof erase);
+    ASSERT(edp_smp_reply_parse(f, &r) && r.cmd == EDP_CMD_SMP_ERASE && r.slot == 0 && r.rc == 1);
+    f->argc = 1;
+    keep = r;
+    ASSERT(!edp_smp_reply_parse(f, &r) && memcmp(&r, &keep, sizeof r) == 0);
+    f->argc = 2;
+    f->cmd = EDP_CMD_PING;
+    ASSERT(!edp_smp_reply_parse(f, &r));
+    ASSERT(!edp_smp_reply_parse(NULL, &r) && !edp_smp_reply_parse(f, NULL));
+}
+
+static void test_smp_info(void)
+{ /* INFO 回复：slots, slot KiB, 每槽 zones, name（ASCIZ）, data KiB */
+    uint8_t a[64];
+    size_t n = 0;
+    edp_smp_info_t info, keep;
+    edp_frame_t *f;
+
+    a[n++] = 4;  /* slots */
+    a[n++] = 80; /* slot KiB（0x14000 / 1024） */
+    a[n++] = 3; memcpy(a + n, "KICK", 4); n += 4; a[n++] = 0; a[n++] = 12;
+    a[n++] = 0;  a[n++] = 0;                        a[n++] = 0;
+    a[n++] = 16; memcpy(a + n, "ABCDEFGH", 8); n += 8; a[n++] = 0; a[n++] = 79;
+    a[n++] = 1;  memcpy(a + n, "USR4", 4); n += 4; a[n++] = 0; a[n++] = 0;
+    f = mk_frame(EDP_CMD_SMP_INFO, a, n);
+    memset(&info, 0xAA, sizeof info);
+    ASSERT(edp_smp_info_parse(f, &info) && info.slots == 4 && info.slot_kib == 80);
+    ASSERT(info.slot[0].zones == 3 && strcmp(info.slot[0].name, "KICK") == 0 && info.slot[0].data_kib == 12);
+    ASSERT(info.slot[1].zones == 0 && info.slot[1].name[0] == '\0' && info.slot[1].data_kib == 0);
+    ASSERT(info.slot[2].zones == 16 && strcmp(info.slot[2].name, "ABCDEFGH") == 0 && info.slot[2].data_kib == 79);
+    ASSERT(info.slot[3].zones == 1 && strcmp(info.slot[3].name, "USR4") == 0 && info.slot[3].data_kib == 0);
+    /* 尾字节容忍；截断 / 名称无 NUL / 槽数超上限 / 空出参 ⇒ false 且不写出参 */
+    a[n] = 0x55;
+    f = mk_frame(EDP_CMD_SMP_INFO, a, n + 1);
+    ASSERT(edp_smp_info_parse(f, &info));
+    f = mk_frame(EDP_CMD_SMP_INFO, a, n - 1);
+    keep = info;
+    ASSERT(!edp_smp_info_parse(f, &info) && memcmp(&info, &keep, sizeof info) == 0);
+    {
+        uint8_t bad[8] = {1, 80, 1, 'A', 'B', 'C', 7, 0}; /* 名称里没有 NUL：data_kib 被吃进名字 */
+        f = mk_frame(EDP_CMD_SMP_INFO, bad, sizeof bad);
+        ASSERT(!edp_smp_info_parse(f, &info));
+        bad[0] = EDP_SMP_SLOTS_MAX + 1; /* 槽数超上限 */
+        bad[2] = 0; bad[3] = 0; bad[4] = 0;
+        f = mk_frame(EDP_CMD_SMP_INFO, bad, 5);
+        ASSERT(!edp_smp_info_parse(f, &info));
+    }
+    f->cmd = EDP_CMD_SMP_END;
+    ASSERT(!edp_smp_info_parse(f, &info) && !edp_smp_info_parse(NULL, &info) && !edp_smp_info_parse(f, NULL));
+}
+
 static void test_bk_song(void)
 { /* 设置对象（id 1）字节 48..83 = arr_config_t：count, loop, 2 保留, 16 × {section, bars}（project.c _Static_assert） */
     uint8_t obj[EDP_BK_SONG_OFF + EDP_BK_SONG_SIZE] = {0}, slice[EDP_BK_SONG_SIZE], obj2[sizeof obj];
@@ -858,6 +969,9 @@ int main(void)
     run("fill", test_fill);
     run("bk", test_bk);
     run("bk_song", test_bk_song);
+    run("smp_args", test_smp_args);
+    run("smp_reply", test_smp_reply);
+    run("smp_info", test_smp_info);
     run("device_vectors", test_device_vectors);
 
     printf("EDITOR PROTO TEST %s (%d/%d)\n", g_failed ? "FAILED" : "PASSED", g_total - g_failed, g_total);
