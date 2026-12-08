@@ -400,6 +400,7 @@ bool sloop_core_dsyn_dirty(void);
  * `sloop_core_fm6_set` 返回写后回读值（钳位后的真值）；任何拒绝都返回哨兵
  * `SLOOP_FM6_INVALID`（= -1，落在所有字段范围之外），状态层据此映射错误码。 */
 #define SLOOP_FM6_PATCH_SIZE   155u
+#define SLOOP_FM6_PACKED       128u /* 上游 FM6_PACKED = packed 记录长度（= SLOOP_STORE_BANK_PACKED） */
 #define SLOOP_FM6_OP_FIELDS     21u
 #define SLOOP_FM6_GLOBAL_FIELDS 29u
 #define SLOOP_FM6_GLOBAL_OP      6u /* op 取值：全局字段块 */
@@ -425,6 +426,23 @@ int16_t sloop_core_fm6_field(uint32_t track, uint32_t op, uint32_t field);
 int16_t sloop_core_fm6_set(uint32_t track, uint32_t op, uint32_t field, int16_t v);
 /* 纯解码（UI 投影用，不取锁、无副作用）：越界或 patch == NULL 回 `SLOOP_FM6_INVALID`。 */
 int16_t sloop_fm6_field_from_patch(const uint8_t patch[SLOOP_FM6_PATCH_SIZE], uint32_t op, uint32_t field);
+/* 纯编码（5E-4 Task 18；COMPANION 的 CMD_FM6_SET 与页面在本地编辑缓冲上做读-改-写）：
+ * 按描述符范围（上游 `fm6_max()` 同一张表）钳位后写 patch 的一个字段；名称字段
+ * （op 6 field 19..28）与越界 op/field 回 false 且不改 patch。不取引擎锁、不做 sanitize
+ * （实际落到设备的 155B 由 `sloop_core_fm6_set` / `fm6_unpack` 再 sanitize）。 */
+bool sloop_fm6_write_field(uint8_t patch[SLOOP_FM6_PATCH_SIZE], uint32_t op, uint32_t field, int16_t v);
+
+/* 5E-4 Task 18：FM6 155B live patch ⇄ 128B packed 记录（协议 FM6_GET/PUT 与
+ * `sloop_store_bank_*` 的格式）。逐行转调上游 `eng_fm6.c` 的 fm6_pack/fm6_unpack
+ * （含 fm6_sanitize），不改语义；转换只此一处（ADR 5E §8 第 19 行）。纯函数，不取锁、无副作用。
+ *  - pack：patch 的越界值先按位掩码；packed 里一条记录不用的位（如 b[110] 高 3 位）忽略。
+ *    patch == NULL ⇒ 写全 0 记录；packed == NULL ⇒ 无操作。
+ *  - unpack：保留 sanitize 语义（非名称字段按 `fm6_max()` 钳位、名字非可打印字符换空格、
+ *    ALG 掩到 31）；packed 未用位忽略，内容异常仍返回 true。NULL 入参 ⇒ false。 */
+void sloop_core_fm6_patch_pack(const uint8_t patch[SLOOP_FM6_PATCH_SIZE],
+                               uint8_t packed[SLOOP_FM6_PACKED]);
+bool sloop_core_fm6_patch_unpack(const uint8_t packed[SLOOP_FM6_PACKED],
+                                 uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
 
 /* 选轨 / 静音 / 独奏写（SEL/GLO 层的可听路径）：分别写 song.sel、trk[k].p[P_MUTE]
  * （0/1，上游 N_ONOFF）与 song.solo（低 4 位独奏掩码）。走引擎锁，越界

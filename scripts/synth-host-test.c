@@ -1466,11 +1466,117 @@ static void test_sound_names(void)
     check(ok, "sound names: an out-of-range index leaves an empty string in buf");
 }
 
+/* 5E-4 Task 18：FM6 155B live patch ⇄ 128B packed 记录的互转（协议 FM6_GET/PUT 与
+ * sloop_store_bank_* 之间的唯一转换口）。oracle 分三层：
+ *  - 手工向量：按上游 eng_fm6.c 的 fm6_pack 位序逐字节手算（LC/RC/RS/DET/AMS/KVS/OL/MODE/FC/FF、
+ *    全局 ALG/FB/OKS/LKS/LFW/LPMS/TRNSP、名字），独立于实现；
+ *  - `FM6_INIT` 往返：上游常量本身就是 sanitized 的 packed 记录，pack(unpack(x)) 必须逐字节还原；
+ *  - `sloop_store_bank_current` 的口径（store_tab5.c:1185 `fm6_pack(fm6_patch[song.sel], packed)`）：
+ *    在 host 上 store_tab5.c 无法编入本 TU（它会再 include storage.c/project.c），故用同一行
+ *    表达式 `fm6_pack(fm6_patch[song.sel], …)` 作等价 oracle，逐字节对照。 */
+static void test_fm6_pack(void)
+{
+    enum {
+        T_R1 = 0, T_L4 = 7, T_LC = 11, T_RC = 12, T_RS = 13, T_AMS = 14, T_KVS = 15, T_OL = 16, T_MODE = 17,
+        T_FC = 18, T_FF = 19, T_DET = 20,
+        G_PR1 = 0, G_ALG = 8, G_FB = 9, G_OKS = 10, G_LKS = 15, G_LFW = 16, G_LPMS = 17, G_TRNSP = 18, G_NAME1 = 19,
+    };
+    uint8_t patch[155], back[155], packed[128], want[128], again[128], bank[128];
+    uint8_t save_patch[155];
+
+    /* 手工向量：算子 0 的 21 字段 + 全局 19 字段 + 名字，其余算子清零 */
+    memset(patch, 0, sizeof patch);
+    patch[0 * 21 + T_R1] = 99;
+    patch[0 * 21 + T_L4] = 42;
+    patch[0 * 21 + T_LC] = 3;
+    patch[0 * 21 + T_RC] = 2;
+    patch[0 * 21 + T_RS] = 5;
+    patch[0 * 21 + T_DET] = 14;
+    patch[0 * 21 + T_AMS] = 2;
+    patch[0 * 21 + T_KVS] = 5;
+    patch[0 * 21 + T_OL] = 99;
+    patch[0 * 21 + T_MODE] = 1;
+    patch[0 * 21 + T_FC] = 31;
+    patch[0 * 21 + T_FF] = 77;
+    patch[126 + G_ALG] = 13;
+    patch[126 + G_FB] = 7;
+    patch[126 + G_OKS] = 1;
+    patch[126 + G_LKS] = 1;
+    patch[126 + G_LFW] = 5;
+    patch[126 + G_LPMS] = 3;
+    patch[126 + G_TRNSP] = 48;
+    memcpy(patch + 145, "TESTPATCH ", 10);
+
+    memset(want, 0, sizeof want);
+    want[0] = 99;
+    want[7] = 42;
+    want[11] = (uint8_t)(3 | (2 << 2));           /* LC | RC << 2 */
+    want[12] = (uint8_t)(5 | (14 << 3));          /* RS | DET << 3 */
+    want[13] = (uint8_t)(2 | (5 << 2));           /* AMS | KVS << 2 */
+    want[14] = 99;
+    want[15] = (uint8_t)(1 | (31 << 1));          /* MODE | FC << 1 */
+    want[16] = 77;
+    want[102 + G_ALG] = 13;
+    want[111] = (uint8_t)(7 | (1 << 3));          /* FB | OKS << 3 */
+    want[116] = (uint8_t)(1 | (5 << 1) | (3 << 4)); /* LKS | LFW << 1 | LPMS << 4 */
+    want[117] = 48;
+    memcpy(want + 118, "TESTPATCH ", 10);
+
+    memset(packed, 0xAA, sizeof packed);
+    sloop_core_fm6_patch_pack(patch, packed);
+    check(memcmp(packed, want, sizeof want) == 0,
+          "fm6 pack: hand-computed 128B record (op0 bitfields, ALG/FB/OKS/LKS/LFW/LPMS/TRNSP, name)");
+
+    /* 128 → 155 → 128：unpack 的 sanitize 之后 pack 回来必须稳定（用上游 FM6_INIT 作真值记录） */
+    check(sloop_core_fm6_patch_unpack(FM6_INIT, back), "fm6 unpack: FM6_INIT accepted");
+    sloop_core_fm6_patch_pack(back, again);
+    check(memcmp(again, FM6_INIT, 128) == 0, "fm6 pack/unpack: pack(unpack(FM6_INIT)) == FM6_INIT");
+    sloop_core_fm6_patch_unpack(again, patch);
+    check(memcmp(patch, back, 155) == 0, "fm6 unpack: 128→155→128→155 is stable");
+
+    /* 全 0xFF 记录：高 3 位（b110 / b111 / b116 等）被忽略，两个方向都做掩码，且再次往返不变 */
+    memset(want, 0xFF, sizeof want);
+    sloop_core_fm6_patch_unpack(want, back);
+    sloop_core_fm6_patch_pack(back, packed);
+    check((packed[110] & 0xE0) == 0 && (packed[111] & 0xF0) == 0 && (packed[116] & 0x80) == 0 &&
+              (packed[12] & 0x80) == 0 && (packed[15] & 0xC0) == 0,
+          "fm6 pack: unused high bits of a record are ignored (ALG/FB/OKS/LKS/LFW/LPMS/MODE/FC)");
+    sloop_core_fm6_patch_unpack(packed, patch);
+    sloop_core_fm6_patch_pack(patch, again);
+    check(memcmp(again, packed, 128) == 0, "fm6 pack/unpack: 0xFF record normalises once and stays stable");
+    {   /* 名字/越界值 sanitize：非可打印名字字节变空格、算子字段按 fm6_max() 钳位 */
+        memset(want, 0x7F, sizeof want);
+        sloop_core_fm6_patch_unpack(want, back);
+        check(back[145] == ' ' && back[154] == ' ', "fm6 unpack: non-printable name bytes become spaces");
+        check(back[0 * 21 + T_OL] == 99 && back[0 * 21 + T_DET] == 14 && back[126 + G_FB] == 7 &&
+                  back[126 + G_ALG] == 31 && back[126 + G_TRNSP] == 48,
+              "fm6 unpack: out-of-range voice fields clamp like fm6_max()");
+    }
+
+    /* 与 sloop_store_bank_current 同口径（store_tab5.c:1185）：选中轨 0 的 live patch 打包 */
+    memcpy(save_patch, fm6_patch[0], sizeof save_patch);
+    sloop_core_fm6_patch_unpack(FM6_INIT, patch);
+    fm6_set_patch(0, patch);
+    song.sel = 0;
+    fm6_pack(fm6_patch[song.sel], bank);
+    sloop_core_fm6_patch_pack(fm6_patch[song.sel], packed);
+    check(memcmp(packed, bank, 128) == 0, "fm6 pack: matches sloop_store_bank_current's fm6_pack(fm6_patch[sel])");
+    memcpy(fm6_patch[0], save_patch, sizeof save_patch);
+
+    /* 入参校验：unpack 的 bool 只表达入参有效；pack 的 NULL 目标写全 0 */
+    check(!sloop_core_fm6_patch_unpack(NULL, back) && !sloop_core_fm6_patch_unpack(FM6_INIT, NULL),
+          "fm6 unpack: NULL packed / NULL patch rejected");
+    memset(packed, 0xAA, sizeof packed);
+    sloop_core_fm6_patch_pack(NULL, packed);
+    check(packed[0] == 0 && packed[127] == 0, "fm6 pack: NULL patch writes a zero record");
+}
+
 int main(void)
 {
     test_dsyn_fields();
     test_dsyn_head_reset();
     test_fm6_fields();
+    test_fm6_pack();
     test_sample_slot();
     test_desc_live();
     test_sound_read();

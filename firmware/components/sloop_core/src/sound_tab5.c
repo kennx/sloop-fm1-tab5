@@ -541,6 +541,39 @@ int16_t sloop_fm6_field_from_patch(const uint8_t patch[SLOOP_FM6_PATCH_SIZE], ui
     return (int16_t)patch[off];
 }
 
+bool sloop_fm6_write_field(uint8_t patch[SLOOP_FM6_PATCH_SIZE], uint32_t op, uint32_t field, int16_t v)
+{
+    int32_t off = fm6_field_offset(op, field);
+    if (patch == NULL || off < 0 || (op == SLOOP_FM6_GLOBAL_OP && field >= FM6_GLOBAL_VOICE))
+        return false;
+    patch[off] = (uint8_t)clamp((int32_t)v, 0, (int32_t)fm6_max((uint32_t)off));
+    return true;
+}
+
+/* 5E-4 Task 18：协议 FM6_GET/PUT 的 128B packed 记录 ⇄ 引擎/页面的 155B live patch。
+ * 逐行转调上游 eng_fm6.c 的 fm6_pack / fm6_unpack（含 fm6_sanitize），转换只此一处；
+ * 两个函数本身是纯函数（不取引擎锁、无副作用）。 */
+_Static_assert(SLOOP_FM6_PACKED == FM6_PACKED && SLOOP_FM6_PACKED == SLOOP_STORE_BANK_PACKED,
+               "packed 记录长度与上游 / sloop_store 一致");
+_Static_assert(SLOOP_FM6_PATCH_SIZE == FP_SIZE, "live patch 长度与上游 FP_SIZE 一致");
+
+void sloop_core_fm6_patch_pack(const uint8_t patch[SLOOP_FM6_PATCH_SIZE], uint8_t packed[SLOOP_FM6_PACKED])
+{
+    if (packed == NULL) return;
+    if (patch == NULL) {
+        memset(packed, 0, SLOOP_FM6_PACKED);
+        return;
+    }
+    fm6_pack(patch, packed);
+}
+
+bool sloop_core_fm6_patch_unpack(const uint8_t packed[SLOOP_FM6_PACKED], uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (packed == NULL || patch == NULL) return false;
+    fm6_unpack(packed, patch);
+    return true;
+}
+
 /* ---- 采样槽 USR1..USR4（P4-D Task 4，spec §3.1/§4.2）--------------------------------
  * 上游 eng_sample.c 的原始槽：header 480B（magic/version/nz/name/data_len/crc + 16×zone）+
  * data@512，IMA ADPCM 4bit。flash 是持久副本（SMP_USER_OFF），引擎只读 PSRAM 镜像
