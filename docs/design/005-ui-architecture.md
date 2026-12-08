@@ -195,12 +195,18 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | MIXER | MIXER（页 id 沿用 TRACKS） | 10,240 |
 | EDIT | SOUND（5B-1 起卡片仪表盘，单页） | 8,704 |
 | MIX | TOOLS（5B-1 起单页） | 3,584 |
-| SYNTH | SAMPLE / DSYN / FM6P | 20,480 |
+| SYNTH | SAMPLE / DSYN / FM6P | 22,528（5E-2 Task 10：SAMPLE 独立页 est 8,192） |
 | SEQ | SEQUENCER / LIVE（5D-2 Task 6 起） | 2,560 |
 | SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 12,288 |
 | FILE | PROJECTS / PRESETS | 20,992 |
 | SYS | SYSTEM / DEVICE（5B-3 起两页） | 13,312 |
 
+> **5E-2 Task 10（2026-12-08）**：SAMPLE 从参数页框架摘成独立页 `page_sample.c`（槽卡 + 波形 +
+> Chop + Files，SYNTH 组第 1 子签，页 id 8 不变）。`PARAM_PAGE_COUNT` 2→1，`page_params.c`
+> 的 SAMPLE 分支与槽管理行删除；est 6,144→**8,192**（spec §5.1 计划上限），SYNTH Σ est
+> **22,528**、13 页 Σ est **82,944**。`UI MEM` 设备实测 delta 484B（单对象自绘 + 峰值缓存
+> 走 PSRAM，不占 LVGL 池）；`page_layout.c` 只余 SOUND 一页。
+>
 > **沿革（5D-3 Task 2，2026-12-07）**：本表与 §5.5 里的 SONG `12,288B` / 35 个 label 是 P4-C
 > Task 11 的历史读数。SONG 页已改为**单个无样式自绘对象**：est **1,024B**（实测 456–516B），
 > 13 页 Σest **80,896B**；`SEQ → SONG` 的账面随之变宽。现行预算见 ADR-008 的 est 表与

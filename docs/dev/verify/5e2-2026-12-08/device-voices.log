@@ -1,0 +1,32 @@
+>>> SMP INFO
+SMP INFO
+SMP 0 USED name=BASSF2WA zones=8 kb=2
+SMP 1 EMPTY
+SMP 2 USED name=TONE.WAV zones=1 kb=0
+SMP 3 EMPTY
+sloop>
+>>> ENG TRACK 1 4 0
+ENG TRACK 1 4 0
+ENG TRACK k=1 engine=4 preset=0 OK
+sloop>
+>>> KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=124 oct=0
+sloop>
+>>> KEY 0x02 down
+KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=179 oct=0
+sloop>
+>>> KEY 0x02 up
+KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=54 oct=0
+sloop>
+>>> KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=80 oct=0
+sloop>
+>>> PARAM 63 8
+PARAM 63 8
+PARAM track=1 id=63 value=8 applied=8 min=0 max=11
+sloop>
+ENG SNAP trk k=1 engine=4 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=1
