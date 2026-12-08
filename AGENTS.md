@@ -177,7 +177,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |
 | `UI MIXER LEVEL <track>` | MIXER 逐轨电平读口（轨 0–2 = `P_LEVEL`、**鼓轨 = 全局 `G_DRLVL`**） |
 | `TAP <x> <y>` | 触摸注入：屏幕绝对坐标，`y < 72` 一律 miss；命中后执行与控件回调**同一动作函数**（各页回显格式见参考） |
-| `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3> \| KNOB <0..26> press\|drag <dx> <dy>]` | DSYN 页选择器（KIT/LANE 写状态层；PAGE 选卡片；KNOB 走与物理触摸同一相对拖动换算） |
+| `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3> \| KNOB <0..26> press\|drag <dx> <dy>]` | DSYN 页选择器（KIT/LANE 写状态层；PAGE 选卡片；KNOB 相对拖动） |
 | `UI <参数页名> CHIP [<n>]` | 参数页 chip 框架的选择器 + 逐槽诊断 |
 | `UI FM6P [OP <0..5> \| PAGE <0..5>]` | FM6P 页选择器（OP / PAGE） |
 | `UI SOUND CARD <n> SLOT <m>` / `SCROLL [<y>]` / `STATS` / `KNOB <flat> <press\|drag> <dx> <dy>` / `FOCUS [<flat>]` / `CARDTOGGLE <n>` / `PICK [<n>]` | SOUND 仪表盘：槽定位（扁平下标 + 屏幕矩形）/ 滚动 / 统计 / 槽级旋钮注入 / 焦点读写（恒为可聚焦的槽）/ 卡片折叠 / 引擎·预置·kit 选择器（页眉名字区 TAP 打开；行矩形与文字） |
@@ -194,7 +194,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `DSYN INFO \| GET \| SET \| KIT \| CRUSH \| STORE \| AUDITION` | DSYN 鼓音色诊断 |
 | `FM6P INFO \| GET \| SET \| ALG` | FM6 155B patch 诊断 |
 | `STORE SETTINGS [INFO\|SET <field> <v>\|SAVE]` | settings 对象诊断（INFO / SET / SAVE） |
-| `SYNC MODE [local\|companion]` / `SYNC STATS` / `SYNC ENQUE <scope> <id> <value>` / `SYNC FLUSH` / `SYNC HOLD <on\|off>` / `SYNC SNAP\|LIVE\|LOAD\|RELOAD` / `SYNC DSYN [<kit>]` | 双模式切换；FM-1 同步请求队列诊断（入队 SET 改的是 **FM-1** 状态；统计/清空/暂停工作壳）；SNAP/LIVE 设备快照（只读）、LOAD 手动初载、DSYN kit 缓存（只读，未读时登记 73 GET） |
+| `SYNC MODE [local\|companion]` / `SYNC STATS` / `SYNC ENQUE <scope> <id> <value>` / `SYNC FLUSH` / `SYNC HOLD <on\|off>` / `SYNC SNAP\|LIVE\|LOAD\|RELOAD` / `SYNC DSYN [<kit>]` | 双模式切换；FM-1 同步请求队列诊断（入队 SET 改的是 **FM-1** 状态；统计/清空/暂停工作壳）；SNAP/LIVE 设备快照（只读）、LOAD 手动初载、DSYN kit 缓存（只读） |
 | `DISP BRIGHT [v]` / `AUD VOL [v]` / `AUD OUT [speaker\|headphone]` / `KBD RGB [off\|low\|mid\|high]` / `SYS NVS ERASE` / `SYS SELFTEST ARM` | 平台与声音设置诊断（亮度 / 音量 / 输出 / 键盘 RGB / NVS / SELFTEST ARM） |
 | `TEXT OPEN <title> <initial> <max> [charset]` / `TEXT TYPE <text>` / `TEXT OK` / `TEXT CANCEL` / `TEXT STAT` | 共享文本输入模态（顶层 layer；字符集 0 默认 / 1 名字 / 2 全可打印；`STAT` 逐字固定，键路由与矩形见参考） |
 
