@@ -205,6 +205,7 @@
 #include "sloop_core.h"
 #include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_patterns.h"
 #include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_seq.h"
@@ -6668,6 +6669,203 @@ usage:
     return 1;
 }
 
+/* ---------------------------------------------------------------- PAT --- */
+/* MIDI pattern 库诊断（5E-5 Task 24）：列表 + 载入/保存/改名/删除。 */
+#define PAT_CLI_MAX 32u
+
+static const char *pat_kind_token(uint8_t kind)
+{
+    return kind == SLOOP_PATTERN_KIND_DRUM ? "drum" : "piano";
+}
+
+static bool pat_kind_parse(const char *arg, uint8_t *kind)
+{
+    if (strcasecmp(arg, "piano") == 0) {
+        *kind = SLOOP_PATTERN_KIND_PIANO;
+        return true;
+    }
+    if (strcasecmp(arg, "drum") == 0) {
+        *kind = SLOOP_PATTERN_KIND_DRUM;
+        return true;
+    }
+    return false;
+}
+
+/* `"<name>"` 或裸 token；只剥一层引号（console 分词只按空白切）。 */
+static bool pat_name_arg(const char *arg, char out[SLOOP_PATTERN_NAME_MAX + 1])
+{
+    if (arg == NULL) return false;
+    size_t n = strlen(arg);
+    if (n >= 2u && arg[0] == '"' && arg[n - 1u] == '"') {
+        arg++;
+        n -= 2u;
+    }
+    if (n == 0u || n > SLOOP_PATTERN_NAME_MAX) return false;
+    memcpy(out, arg, n);
+    out[n] = '\0';
+    return true;
+}
+
+/* 选中轨并等到步数据可读（COMPANION 选轨后约 80–240ms 整轨装载）。 */
+static bool pat_track_ready(uint8_t track)
+{
+    if (sloop_ui_selected_track() != track) {
+        const edit_cmd_t cmd = {.type = CMD_SELECT_TRACK, .a = track};
+        (void)state_apply(&cmd);
+    }
+    for (unsigned i = 0; i < 150u; i++) {
+        if (sloop_ui_steps_valid(track)) return true;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    return false;
+}
+
+static int pat_list(uint8_t kind)
+{
+    sloop_pattern_info_t info[PAT_CLI_MAX];
+    const int total = sloop_patterns_list(kind, info, PAT_CLI_MAX);
+    const int shown = total > (int)PAT_CLI_MAX ? (int)PAT_CLI_MAX : total;
+    for (int i = 0; i < shown; i++) {
+        printf("PAT %s %d \"%s\" steps=%u notes=%u\n", pat_kind_token(kind), i, info[i].name,
+               (unsigned)info[i].steps, (unsigned)info[i].notes);
+    }
+    printf("PAT COUNT %s n=%d bad=%u\n", pat_kind_token(kind), total,
+           (unsigned)sloop_patterns_bad_count());
+    return 0;
+}
+
+static bool pat_find(uint8_t kind, uint32_t index, char name[SLOOP_PATTERN_NAME_MAX + 1])
+{
+    sloop_pattern_info_t info[PAT_CLI_MAX];
+    const int total = sloop_patterns_list(kind, info, PAT_CLI_MAX);
+    if (index >= (uint32_t)total || index >= PAT_CLI_MAX) return false;
+    if (total <= 0) return false;
+    snprintf(name, SLOOP_PATTERN_NAME_MAX + 1, "%s", info[index].name);
+    return true;
+}
+
+static int pat_command(int argc, char **argv)
+{
+    if (argc >= 2 && strcasecmp(argv[1], "LIST") == 0) {
+        uint8_t kind;
+        if (argc != 3 || !pat_kind_parse(argv[2], &kind)) goto usage;
+        return pat_list(kind);
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "LOAD") == 0) {
+        uint8_t kind;
+        uint32_t index, track;
+        if (argc != 5 || !pat_kind_parse(argv[2], &kind) ||
+            !eng_uint(argv[3], PAT_CLI_MAX - 1u, &index) ||
+            !eng_uint(argv[4], APP_STATE_TRACKS - 1u, &track))
+            goto usage;
+        if ((kind == SLOOP_PATTERN_KIND_DRUM && track != 3u) || (kind != SLOOP_PATTERN_KIND_DRUM && track >= 3u)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!pat_find(kind, index, name)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!pat_track_ready((uint8_t)track)) {
+            printf("PAT ERR read\n");
+            return 1;
+        }
+        uint8_t len = 0;
+        uint16_t dropped = 0;
+        char status[16] = "";
+        if (!sloop_ui_pattern_apply(kind, name, (uint8_t)track, &len, &dropped, status,
+                                    sizeof status)) {
+            printf("PAT ERR %s\n", status[0] ? status : "error");
+            return 1;
+        }
+        printf("PAT LOAD %s %u track=%u len=%u dropped=%u status=\"%s\"\n", pat_kind_token(kind),
+               (unsigned)index, (unsigned)track, (unsigned)len, (unsigned)dropped, status);
+        return 0;
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "SAVE") == 0) {
+        uint8_t kind;
+        uint32_t track;
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (argc != 5 || !pat_kind_parse(argv[2], &kind) || !pat_name_arg(argv[3], name) ||
+            !eng_uint(argv[4], APP_STATE_TRACKS - 1u, &track))
+            goto usage;
+        if ((kind == SLOOP_PATTERN_KIND_DRUM && track != 3u) || (kind != SLOOP_PATTERN_KIND_DRUM && track >= 3u)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!pat_track_ready((uint8_t)track)) {
+            printf("PAT ERR read\n");
+            return 1;
+        }
+        char status[16] = "";
+        if (!sloop_ui_pattern_save(kind, name, (uint8_t)track, status, sizeof status)) {
+            printf("PAT ERR %s\n", status[0] ? status : "error");
+            return 1;
+        }
+        printf("PAT SAVE %s track=%u \"%s\" status=\"%s\"\n", pat_kind_token(kind),
+               (unsigned)track, name, status);
+        return 0;
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "RENAME") == 0) {
+        uint8_t kind;
+        uint32_t index;
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (argc != 5 || !pat_kind_parse(argv[2], &kind) ||
+            !eng_uint(argv[3], PAT_CLI_MAX - 1u, &index) || !pat_name_arg(argv[4], name))
+            goto usage;
+        if (sloop_ui_transport_active()) {
+            printf("PAT ERR playing\n");
+            return 1;
+        }
+        char old[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!pat_find(kind, index, old)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!sloop_patterns_rename(kind, old, name)) {
+            printf("PAT ERR rename\n");
+            return 1;
+        }
+        printf("PAT RENAME %s %u \"%s\" -> \"%s\" status=\"RENAMED\"\n", pat_kind_token(kind),
+               (unsigned)index, old, name);
+        return 0;
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "DELETE") == 0) {
+        uint8_t kind;
+        uint32_t index;
+        if (argc != 4 || !pat_kind_parse(argv[2], &kind) ||
+            !eng_uint(argv[3], PAT_CLI_MAX - 1u, &index))
+            goto usage;
+        if (sloop_ui_transport_active()) {
+            printf("PAT ERR playing\n");
+            return 1;
+        }
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!pat_find(kind, index, name)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!sloop_patterns_delete(kind, name)) {
+            printf("PAT ERR delete\n");
+            return 1;
+        }
+        printf("PAT DELETE %s %u \"%s\" status=\"DELETED\"\n", pat_kind_token(kind),
+               (unsigned)index, name);
+        return 0;
+    }
+
+usage:
+    printf("用法: PAT LIST <piano|drum> | PAT LOAD <kind> <index=0..31> <track> | "
+           "PAT SAVE <kind> \"<name>\" <track> | PAT RENAME <kind> <index> \"<name>\" | "
+           "PAT DELETE <kind> <index>\n");
+    return 1;
+}
+
 esp_err_t app_console_init(void)
 {
     (void)sloop_ui_test_inject_reset();
@@ -6889,6 +7087,20 @@ esp_err_t app_console_init(void)
     ret = esp_console_cmd_register(&seq_cmd);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "注册 SEQ 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    const esp_console_cmd_t pat_cmd = {
+        .command = "PAT",
+        .help = "MIDI pattern 库诊断（5E-5）：LIST 列表；LOAD 应用到轨（钢琴 0..2 / 鼓 3）；"
+                "SAVE 采集当前轨；RENAME/DELETE（走带中拒绝）",
+        .hint = "LIST <piano|drum>|LOAD <kind> <index> <track>|SAVE <kind> \"<name>\" <track>|"
+                "RENAME <kind> <index> \"<name>\"|DELETE <kind> <index>",
+        .func = &pat_command,
+    };
+    ret = esp_console_cmd_register(&pat_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 PAT 命令失败: %s", esp_err_to_name(ret));
         return ret;
     }
 
