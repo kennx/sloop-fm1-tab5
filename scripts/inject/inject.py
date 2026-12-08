@@ -3127,6 +3127,7 @@ FM6P_OP_PITCH_X, FM6P_OP_PITCH_Y = 427, 136
 FM6P_CARD_PAD_X, FM6P_CELL_W, FM6P_CELL_H, FM6P_ROW_Y0 = 9, 50, 36, 22
 FM6P_LFO_X, FM6P_LFO_Y, FM6P_LFO_CELL_W = 8, 564, 86
 FM6P_PEG_X, FM6P_PEG_Y, FM6P_PEG_CELL_W = 636, 564, 77
+FM6P_DIAG_X, FM6P_DIAG_Y, FM6P_DIAG_W, FM6P_DIAG_H = 360, 6, 340, 108
 FM6P_BLOCK_KNOB_DY = 50
 FM6P_KNOBS = 144
 FM6P_OP_KNOBS = 126
@@ -3272,10 +3273,10 @@ def fm6p_knob_xy(flat: int) -> tuple:
 # 像素探针（FM6 页）：Live chip 选中 = 强调色；槽 chip = 面板底色；
 # 选中的算子卡右边框 = 强调色。
 FM6P_LIVE_PROBE = (FM6P_LIVE_X + FM6P_MODE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
-FM6P_SLOT_PROBE = (FM6P_LIB[0] + FM6P_LIB_SLOT_X + 12, FM6P_LIB[1] + FM6P_LIB_ROW2_Y + 8)
-FM6P_OP1_BORDER_PROBE = (FM6P_OPS_X0 + FM6P_OP_W - 2, FM6P_OPS_Y0 + FM6P_OP_H // 2)
+FM6P_SLOT_PROBE = (FM6P_LIB[0] + FM6P_LIB_SLOT_X + 12, FM6P_LIB[1] + FM6P_LIB_ROW2_Y + 8 + 72)
+FM6P_OP1_BORDER_PROBE = (FM6P_OPS_X0 + FM6P_OP_W - 2, FM6P_OPS_Y0 + FM6P_OP_H // 2 + 72)
 FM6P_OP3_BORDER_PROBE = (FM6P_OPS_X0 + 2 * FM6P_OP_PITCH_X + FM6P_OP_W - 2,
-                         FM6P_OPS_Y0 + FM6P_OP_H // 2)
+                         FM6P_OPS_Y0 + FM6P_OP_H // 2 + 72)
 
 def bank_slot_btn_xy(delta: int) -> tuple:
     """bank 目标槽 `-` / `+` 按钮中心（delta<0 = 减）。"""
@@ -9933,6 +9934,131 @@ def fm6p_byte(patch_hex: str, offset: int) -> int:
     return int(patch_hex[offset * 2:offset * 2 + 2], 16)
 
 
+SYNC_FM6_RE = re.compile(r"^SYNC FM6 track=(\d+) valid=(\d) busy=(\d) rc=(\d+)", re.MULTILINE)
+FM1_FM6GET_RE = re.compile(r"^FM1 FM6GET target=(\d+) index=(\d+) rc=(\d+)", re.MULTILINE)
+FM6_SUMMARY_RE = re.compile(r'name="([^"]*)" alg=(-?\d+) fb=(-?\d+) transp=(-?\d+)')
+FM6_OP_RE = re.compile(r"op=(\d+) r1=(-?\d+) r2=(-?\d+) r3=(-?\d+) r4=(-?\d+) ol=(-?\d+) det=(-?\d+)")
+
+
+def sync_fm6(s, track: int) -> dict:
+    """`SYNC FM6 <track>`（只读设备副本）：valid/busy/rc + name/alg/fb/transp + 六行算子。"""
+    s.cmd(f"SYNC FM6 {track}")
+    m = SYNC_FM6_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"SYNC FM6 回显缺字段：{s.last.strip()[-200:]!r}")
+    out = {"track": int(m.group(1)), "valid": int(m.group(2)), "busy": int(m.group(3)),
+           "rc": int(m.group(4))}
+    if out["valid"]:
+        h = FM6_SUMMARY_RE.search(s.last)
+        ops = FM6_OP_RE.findall(s.last)
+        if h is None or len(ops) != 6:
+            raise InjectError(f"SYNC FM6 有效副本缺摘要/算子行：{s.last.strip()[-200:]!r}")
+        out.update(name=h.group(1), alg=int(h.group(2)), fb=int(h.group(3)), transp=int(h.group(4)),
+                   ops=[tuple(int(v) for v in row) for row in ops])
+    return out
+
+
+def sync_fm6_wait(s, track: int, label: str, timeout: float = 8.0) -> dict:
+    """等待 FM6 副本有效（`SYNC FM6` 的 valid=0 会自行登记一次 GET）；走带中 rc=3 不重试。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        d = sync_fm6(s, track)
+        if d["valid"]:
+            return d
+        if d["rc"] == 3:
+            raise InjectError(f"{label}: FM-1 走带中（rc=3），FM6 副本不可读")
+        if time.monotonic() >= deadline:
+            raise InjectError(f"{label}: SYNC FM6 {track} 在 {timeout:g}s 内没有有效副本（busy/rc 见日志）")
+        time.sleep(0.1)
+
+
+def fm1_fm6get(s, target: int, index: int) -> dict:
+    """`FM1 FM6GET <target> <index>`（只读设备直读）：rc=0 时解析摘要 + 六行算子。"""
+    s.cmd(f"FM1 FM6GET {target} {index}")
+    m = FM1_FM6GET_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"FM1 FM6GET 回显缺字段：{s.last.strip()[-200:]!r}")
+    out = {"target": int(m.group(1)), "index": int(m.group(2)), "rc": int(m.group(3))}
+    if out["rc"] == 0:
+        h = FM6_SUMMARY_RE.search(s.last)
+        ops = FM6_OP_RE.findall(s.last)
+        if h is None or len(ops) != 6:
+            raise InjectError(f"FM1 FM6GET rc=0 但缺摘要/算子行：{s.last.strip()[-200:]!r}")
+        out.update(name=h.group(1), alg=int(h.group(2)), fb=int(h.group(3)), transp=int(h.group(4)),
+                   ops=[tuple(int(v) for v in row) for row in ops])
+    return out
+
+
+def fm6_summary(d: dict) -> tuple:
+    return (d.get("name"), d.get("alg"), d.get("fb"), d.get("transp"), tuple(d.get("ops", ())))
+
+
+def fm6_summary_matches(a: dict, b: dict) -> bool:
+    return a.get("valid", 1) == 1 and b.get("rc", 0) == 0 and fm6_summary(a) == fm6_summary(b)
+
+
+def fm6p_tap(s, xy: tuple, pattern: str, label: str) -> None:
+    x, y = xy
+    s.cmd(f"TAP {x} {y}")
+    s.expect(pattern, label)
+
+
+def fm6p_knob_step(s, flat: int, increase: bool, label: str) -> None:
+    """旋钮取样：TAP 设焦点 + 物理键盘 ↑/↓ ±1（页面 `sloop_ui_fm6p_adjust` 同一值路径）。
+
+    Task 19 的 console 面是 `UI FM6P TRACK/SLOT/OP/FOCUS/MODE`，没有 `KNOB`；
+    `UI DRAG` 在 FM6P 页走物理触摸会周期性在 `lv_indev_delete` 里触发
+    `lv_event_mark_deleted` Load access fault（Task 20 真机复现，含 1 步与 6 步）。
+    这里改用同页已有的键盘调值路径，仍逐字段 `FM6P GET` 断言。"""
+    x, y = fm6p_knob_xy(flat)
+    s.cmd(f"TAP {x} {y}")
+    s.expect(r"-> FM6P track=\d+ slot=\d+ op=\d+ knob=\w+ select", f"{label}：TAP 焦点")
+    code = 0x3B if increase else 0x4B
+    key(s, code, "down", label=f"{label}：{'↑' if increase else '↓'}")
+    key(s, code, "up", label=f"{label}：松键")
+
+
+def fm6p_knob_want(value: int, lo: int = 0, hi: int = 99) -> bool:
+    return value < (lo + hi) // 2
+
+
+def fm6_bank_free_slot(s) -> "int | None":
+    """设备 FM6 银行里第一个空槽（`FM1 FM6GET 1 k` 的 rc=2）；没有则 None。"""
+    for slot in range(27):
+        if fm1_fm6get(s, 1, slot)["rc"] == 2:
+            return slot
+    return None
+
+
+def fm6_wait_cache_matches(s, track: int, label: str, timeout: float = 8.0) -> tuple:
+    """轮询直到 `SYNC FM6` 缓存 == `FM1 FM6GET` 设备直读（证明缓存已刷新）。"""
+    deadline = time.monotonic() + timeout
+    last = None
+    while True:
+        cached = sync_fm6(s, track)
+        direct = fm1_fm6get(s, 0, track)
+        last = (cached, direct)
+        if fm6_summary_matches(cached, direct):
+            return last
+        if time.monotonic() >= deadline:
+            raise InjectError(
+                f"{label}: SYNC FM6 {track} 缓存与设备直读在 {timeout:g}s 内不一致"
+                f"（valid={cached['valid']} rc={direct['rc']}）")
+        time.sleep(0.15)
+
+
+def fm6_wait_cache_summary(s, track: int, want: dict, label: str, timeout: float = 5.0) -> dict:
+    """轮询直到 `SYNC FM6` 缓存摘要 == want（用于 Send/Load 后的读回）。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        d = sync_fm6(s, track)
+        if d["valid"] and fm6_summary(d) == fm6_summary(want):
+            return d
+        if time.monotonic() >= deadline:
+            raise InjectError(f"{label}: SYNC FM6 {track} 在 {timeout:g}s 内未读到期望摘要")
+        time.sleep(0.1)
+
+
 def run_synth(s: Session) -> None:
     """synth 场景（P4-D Task 11）：SYNTH 组三页 + 采样槽 + DSYN/FM6P 持久化 + 池水位。
 
@@ -9958,8 +10084,16 @@ def run_synth(s: Session) -> None:
        `RESET: LOCAL ONLY` 且不写设备 → Use 的设备侧（sel=鼓轨、P_E0=SYN1=42）与 Copy 的
        设备侧（仅当设备 kit == 本地工厂 808 时做工厂 1→0 往返，否则跳过不覆盖用户 kit）；
        收尾还原 2 个 lane、P_E0、设备选轨并对四轨写前捕获 `fm1_diff`。
-    ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
-       SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
+    ③ FM6P（5E-4 Task 20）：LOCAL——`UI FM6P TRACK/SLOT/OP/FOCUS/MODE`、6 张算子卡各抽样
+        R1/OL（TAP 焦点 + 物理键盘 ↑/↓；`UI FM6P KNOB` 未实现、`UI DRAG` 在 FM6P 页会崩）
+        并逐字段 `FM6P GET` 回读、ALG ‹/›/选择器 17
+        （每次断言 P_E0 宏清零）、Init/Random/Random+、银行 B1 store/load/send/erase 与空槽
+        拒绝、硬复位后银行槽逐字节保持、`FM6P GET` 155B 冒烟；COMPANION——Switch 后
+        `SYNC FM6 0` == `FM1 FM6GET 0 0`、Live 改 2 旋钮 150ms 防抖后读回、Store 模式只改
+        缓冲（`SYNC FM6`/设备不变）→ Send 单发后设备一致、非 FM6 轨 Read/Send/Load/Store/Erase
+        回 `NOT FM6`、播放中 Store rc=3 且槽不变；原轨 0 是 FM6 时先备份到设备空槽并
+        Load+Send 还原，收尾按 ⓪ 捕获还原四轨。DX7 SysEx 文件卡按 spec §8 第 12 行 defer
+        （场景显式打印 SKIP，不放宽其它断言）。
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 文件行与用量条/DSYN 字段页/FM6P 锁定 `--`）、
        `UI MEM` SYNTH Σ 27,136 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
@@ -10747,61 +10881,310 @@ def run_synth(s: Session) -> None:
         s.cmd("SYNC MODE local")
         s.expect(r"^SYNC MODE mode=local", "② COMPANION 收尾回 LOCAL")
 
-    # ---------- ③ FM6P：编辑 / ALG 清宏 / 锁定拒绝 / 银行槽 ----------
-    s.ser.note("③ FM6P：FM6 轨编辑 + ALG 清宏 + 非 FM6 锁定 + 银行往返 + 复位保持")
-    select_track(s, SYNTH_FM6_TRACK)
-    s.cmd(f"ENG TRACK {SYNTH_FM6_TRACK} 9 0")
-    s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "③ 轨 1 → FM6 预置 0")
-    info = fm6p_info(s, SYNTH_FM6_TRACK)
+    # ---------- ③ FM6P：LOCAL 全控件 + COMPANION 读写 ----------
+    s.ser.note("③ FM6P：LOCAL 选择器/6 卡抽样旋钮/ALG 清宏/Init·Random/银行槽；"
+               "COMPANION 读回/150ms 防抖/Store 缓冲/非 FM6 拒绝/播放中 Store rc3；按捕获还原")
+    print("  [SKIP] DX7 SysEx 文件卡（导入/导出）按 spec §8 第 12 行 defer：本页无文件卡，"
+          "不纳入本场景断言（不因此放宽其它断言）")
+    s.ser.note("SKIP DX7 SysEx 文件卡：spec §8 第 12 行 defer，本页无文件卡")
+
+    # ⓪ 已归一 LOCAL/AUTO OFF/停走带并拍下 FM-1 写前捕获（fm1_cap）。这里只把本地轨 0 归到 FM6。
+    ensure_stopped(s)
+    if sync_mode(s)["mode"] != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "③ LOCAL 归一")
+    select_track(s, SYNTH_FM6_LOCKED_TRACK)
+    s.cmd(f"ENG TRACK {SYNTH_FM6_LOCKED_TRACK} 9 0")
+    s.expect(r"ENG TRACK k=0 engine=9 preset=0 OK", "③ LOCAL 轨 0 → FM6 预置 0")
+    s.cmd("UI fm6p")
+    s.expect(r"UI page=fm6p \(13\)", "③ UI fm6p")
+    s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=\d", "③ UI FM6P TRACK 0")
+    s.cmd("UI FM6P SLOT 0")
+    s.expect(r"UI FM6P track=0 slot=0 op=\d+ focus=\d+ live=\d", "③ UI FM6P SLOT 0")
+    s.cmd("UI FM6P MODE live")
+    s.expect(r"UI FM6P track=0 slot=0 op=\d+ focus=\d+ live=1", "③ UI FM6P MODE live")
+    s.cmd("UI FM6P FOCUS 0")
+    s.expect(r"UI FM6P track=0 slot=0 op=\d+ focus=0 live=1", "③ UI FM6P FOCUS 0")
+    time.sleep(UI_TICK_S)
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
     (s.ok if info["engine_ok"] == 1 else s.fail)(
         f"③ FM6P INFO engine_ok={info['engine_ok']}（期望 1）")
-    p0 = fm6p_get(s, SYNTH_FM6_TRACK)
-    (s.ok if p0["engine_ok"] == 1 else s.fail)("③ FM6P GET 155B（engine_ok=1）")
-    s.cmd(f"FM6P SET {SYNTH_FM6_TRACK} 6 8 12")
-    s.expect(r'FM6P SET track=1 op=6 field=8 value=12 status="ok"', "③ SET ALG = 12")
-    s.cmd(f"FM6P SET {SYNTH_FM6_TRACK} 0 0 20")
-    s.expect(r'FM6P SET track=1 op=0 field=0 value=20 status="ok"', "③ SET OP1 R1 = 20")
-    s.cmd(f"FM6P SET {SYNTH_FM6_TRACK} 0 16 70")
-    s.expect(r'FM6P SET track=1 op=0 field=16 value=70 status="ok"', "③ SET OP1 OL = 70")
-    p1 = fm6p_get(s, SYNTH_FM6_TRACK)
-    got = (fm6p_byte(p1["patch"], FM6P_OFF_ALG), fm6p_byte(p1["patch"], FM6P_OFF_R1),
-           fm6p_byte(p1["patch"], FM6P_OFF_OL))
-    (s.ok if got == (12, 20, 70) else s.fail)(
-        f"③ 155B 偏移回读 ALG@134={got[0]} R1@0={got[1]} OL@16={got[2]}（期望 12/20/70）")
-    info = fm6p_info(s, SYNTH_FM6_TRACK)
-    (s.ok if info["alg"] == 12 and info["macro"] == 0 else s.fail)(
-        f"③ FM6P INFO alg={info['alg']} macro={info['macro']}（期望 12 / 0）")
-    # ALG 宏覆盖：`PARAM 63 5`（ALG 宏 = 5）→ `FM6P ALG 0`（PAT）只清宏、不动 patch
+    p0 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if p0["engine_ok"] == 1 and len(p0["patch"]) == 310 else s.fail)(
+        f"③ FM6P GET 155B（engine_ok={p0['engine_ok']}，hex={len(p0['patch'])}）")
+
+    # 6 张算子卡各抽样 2 个旋钮（R1/OL）：`UI FM6P OP` 选卡 + TAP 焦点 + 物理键盘 ↑/↓（见 fm6p_knob_step）
+    for op in range(6):
+        s.cmd(f"UI FM6P OP {op}")
+        s.expect(rf"UI FM6P track=0 slot=0 op={op} focus={op * 21} live=1", f"③ UI FM6P OP {op}")
+        for field, name in ((0, "R1"), (16, "OL")):
+            flat = op * 21 + field
+            before = fm6p_byte(fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"], flat)
+            inc = fm6p_knob_want(before)
+            fm6p_knob_step(s, flat, inc, f"③ OP{op + 1} {name} {'增' if inc else '减'}")
+            after = fm6p_byte(fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"], flat)
+            good = after > before if inc else after < before
+            (s.ok if good else s.fail)(
+                f"③ OP{op + 1} {name} {before}→{after}（期望{'增' if inc else '减'}）")
+
+    # ALG ‹/› 与选择器 17：每次切换前把宏 P_E0 置 5，切换后断言清回 0
+    info0 = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    alg0 = info0["alg"]
     s.cmd("PARAM 63 5")
-    s.expect(r"PARAM track=1 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏）")
-    s.cmd(f"FM6P ALG {SYNTH_FM6_TRACK} 0")
-    s.expect(r'FM6P ALG track=1 value=0 alg=12 macro=0 status="ok"',
-             "③ FM6P ALG 0 = PAT：宏清零、patch 的 ALG 保持 12")
-    param_expect_value(s, "PARAM 63", 0, "③ PARAM 63（宏已被清）")
-    # 锁定：非 FM6 轨（track 0 = SAMPLE）写入被拒且 patch 不变
-    select_track(s, SYNTH_FM6_LOCKED_TRACK)
-    locked0 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
-    s.cmd(f"FM6P SET {SYNTH_FM6_LOCKED_TRACK} 0 0 50")
-    s.expect(r"^FM6P ERR locked\r?$", "③ 非 FM6 轨 FM6P SET → FM6P ERR locked")
-    locked1 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
-    (s.ok if locked1["patch"] == locked0["patch"] else s.fail)(
-        "③ 锁定页 SET 被拒后 patch 155B 逐字节不变")
-    # 银行：PUT = 选中轨 live patch；GET == LIVE
-    select_track(s, SYNTH_FM6_TRACK)
-    s.cmd(f"STORE BANK PUT {SYNTH_BANK_SLOT}")
-    s.expect(rf"^BANK {SYNTH_BANK_SLOT} SAVED\r?$", f"③ STORE BANK PUT {SYNTH_BANK_SLOT}")
-    saved_bank = bank_get(s, SYNTH_BANK_SLOT)
-    (s.ok if saved_bank == bank_live(s) else s.fail)(
-        f"③ BANK GET {SYNTH_BANK_SLOT} == BANK LIVE（128B packed 逐字节）")
+    s.expect(r"PARAM track=0 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏）")
+    fm6p_tap(s, fm6p_alg_prev_xy(), r'-> FM6P ALG value=\d+ status="ALG \d+"', "③ ALG ‹")
+    want_prev = (alg0 - 1) % 32
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if info["alg"] == want_prev and info["macro"] == 0 else s.fail)(
+        f"③ ALG ‹：alg={info['alg']} macro={info['macro']}（期望 {want_prev} / 0）")
+    s.cmd("PARAM 63 5")
+    s.expect(r"PARAM track=0 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏，next 前）")
+    fm6p_tap(s, fm6p_alg_next_xy(), r'-> FM6P ALG value=\d+ status="ALG \d+"', "③ ALG ›")
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if info["alg"] == alg0 and info["macro"] == 0 else s.fail)(
+        f"③ ALG ›：alg={info['alg']} macro={info['macro']}（期望 {alg0} / 0）")
+    s.cmd("PARAM 63 5")
+    s.expect(r"PARAM track=0 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏，picker 前）")
+    fm6p_tap(s, fm6p_alg_pick_xy(), r"-> FM6P track=0 slot=0 op=\d+ select", "③ ALG 选择器打开")
+    fm6p_tap(s, fm6p_alg_cell_xy(16), r'-> FM6P ALG value=17 status="ALG 17"', "③ 选择器选 ALG 17")
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if info["alg"] == 16 and info["macro"] == 0 else s.fail)(
+        f"③ picker 17：alg={info['alg']} macro={info['macro']}（期望 16 / 0）")
+    param_expect_value(s, "PARAM 63", 0, "③ ALG 切换清 P_E0")
+    alg_off = fm6p_byte(fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"], FM6P_OFF_ALG)
+    (s.ok if alg_off == 16 else s.fail)(f"③ 155B ALG@134={alg_off}（期望 16）")
+
+    # Init / Random / Random+：Init 回到预置 0 的关键字段，Random 两档都必须改变 patch
+    fm6p_tap(s, fm6p_init_xy(), r'-> FM6P track=0 slot=\d+ action=init value=0 err=0', "③ Init")
+    p_init = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    init_ok = (fm6p_byte(p_init, FM6P_OFF_R1) == 99 and fm6p_byte(p_init, FM6P_OFF_ALG) == 0
+               and p_init != p0["patch"])
+    (s.ok if init_ok else s.fail)(
+        f"③ Init：R1={fm6p_byte(p_init, FM6P_OFF_R1)} ALG={fm6p_byte(p_init, FM6P_OFF_ALG)} "
+        f"patch≠入口（期望 R1=99 / ALG=0 / INIT 声音替换入口预置）")
+    fm6p_tap(s, fm6p_random_xy(), r'-> FM6P track=0 slot=\d+ action=random value=0 err=0', "③ Random")
+    p_rand = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    (s.ok if p_rand != p_init else s.fail)("③ Random：patch 155B 改变")
+    fm6p_tap(s, fm6p_random_plus_xy(), r'-> FM6P track=0 slot=\d+ action=random value=0 err=0',
+             "③ Random+")
+    p_rand2 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    (s.ok if p_rand2 != p_rand else s.fail)("③ Random+：patch 155B 再次改变")
+
+    # 银行 B1：Store → Load → Send 回读；B2 空槽 Load/Erase 拒绝；硬复位后 B1 保持
+    s.cmd(f"FM6P SET {SYNTH_FM6_LOCKED_TRACK} 0 0 42")
+    s.expect(r'FM6P SET track=0 op=0 field=0 value=42 status="ok"', "③ 银行前 R1 = 42")
+    time.sleep(UI_TICK_S)
+    s.cmd("UI FM6P SLOT 8")
+    s.expect(r"UI FM6P track=0 slot=8 op=\d+ focus=\d+ live=1", "③ UI FM6P SLOT 8（B1）")
+    fm6p_tap(s, fm6p_store_btn_xy(), r'-> FM6P track=0 slot=8 action=store value=0 err=0 status="STORED B1',
+             "③ 页面 Store B1")
+    saved_bank = bank_get(s, 0)
+    s.cmd(f"FM6P SET {SYNTH_FM6_LOCKED_TRACK} 0 0 7")
+    s.expect(r'FM6P SET track=0 op=0 field=0 value=7 status="ok"', "③ 银行前 R1 改 7")
+    time.sleep(UI_TICK_S)
+    fm6p_tap(s, fm6p_load_xy(), r'-> FM6P track=0 slot=8 action=load value=0 err=0 status="LOADED B1',
+             "③ 页面 Load B1")
+    fm6p_tap(s, fm6p_send_xy(), r"-> FM6P track=0 slot=8 action=send value=0 err=0", "③ 页面 Send B1")
+    p_load = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    got_r1 = fm6p_byte(p_load, FM6P_OFF_R1)
+    (s.ok if got_r1 == 42 else s.fail)(f"③ Load B1 → Send：R1={got_r1}（期望 42）")
+    s.cmd("UI FM6P SLOT 9")
+    s.expect(r"UI FM6P track=0 slot=9 op=\d+ focus=\d+ live=1", "③ UI FM6P SLOT 9（B2 空）")
+    fm6p_tap(s, fm6p_load_xy(), r'-> FM6P track=0 slot=9 action=load value=0 err=1 status="EMPTY SLOT"',
+             "③ 空槽 Load → EMPTY SLOT")
+    fm6p_tap(s, fm6p_erase_xy(), r'-> FM6P track=0 slot=9 action=erase value=0 err=1 status="EMPTY SLOT"',
+             "③ 空槽 Erase → EMPTY SLOT")
 
     s.reboot()
     s.cmd("STORE AUTO OFF")
     s.expect(r"^STORE AUTO off", "③ 复位后 STORE AUTO OFF")
-    got_bank = bank_get(s, SYNTH_BANK_SLOT)
-    (s.ok if got_bank == saved_bank else s.fail)(
-        f"③ 硬复位后 BANK GET {SYNTH_BANK_SLOT} 逐字节保持（{got_bank[:16]}…）")
     s.cmd("STORE BANK LIST")
-    s.expect(rf"^B{SYNTH_BANK_SLOT} USED\r?$", f"③ 复位后 B{SYNTH_BANK_SLOT} USED")
+    s.expect(r"^B0 USED\r?$", "③ 复位后 B1 USED")
+    got_bank = bank_get(s, 0)
+    (s.ok if got_bank == saved_bank else s.fail)(
+        f"③ 硬复位后 BANK GET 0 逐字节保持（{got_bank[:16]}…）")
+    s.cmd("STORE BANK ERASE 0")
+    s.expect(r"^BANK 0 ERASED\r?$", "③ 擦 B1")
+    s.cmd("STORE BANK LIST")
+    s.expect(r"^B0 EMPTY\r?$", "③ 擦后 B1 EMPTY")
+    # 冒烟：硬复位后 155B 仍可读（引擎重设为 FM6 保证 engine_ok=1）
+    select_track(s, SYNTH_FM6_LOCKED_TRACK)
+    s.cmd(f"ENG TRACK {SYNTH_FM6_LOCKED_TRACK} 9 0")
+    s.expect(r"ENG TRACK k=0 engine=9 preset=0 OK", "③ 复位后轨 0 → FM6")
+    p_smoke = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if p_smoke["engine_ok"] == 1 and len(p_smoke["patch"]) == 310 else s.fail)(
+        f"③ 复位后 FM6P GET 155B（engine_ok={p_smoke['engine_ok']}，hex={len(p_smoke['patch'])}）")
+
+    # ---------- ③ COMPANION：读回 / 150ms 防抖 / Store 缓冲 / 非 FM6 / 播放中 Store ----------
+    s.cmd("SYNC MODE companion")
+    s.expect(r"^SYNC MODE mode=companion", "③ COMPANION：SYNC MODE companion")
+    orig_engine = fm1_trackdump(s, 0)["engine"]
+    orig_fm6 = orig_engine == 9
+    s.ser.note(f"③ COMPANION：FM-1 轨 0 入口引擎={orig_engine}"
+               + ("（FM6：先备份 patch 再编辑）" if orig_fm6 else "（非 FM6：收尾换回引擎）"))
+    s.cmd("UI fm6p")
+    s.expect(r"UI page=fm6p \(13\)", "③ COMPANION UI fm6p")
+    s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=\d", "③ COMPANION UI FM6P TRACK 0")
+    s.cmd("UI FM6P MODE live")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ COMPANION MODE live")
+    # Switch 同时写 P_E0=FM6 并强制一次 GET；随后轮询缓存 == 设备直读，保证不是旧副本。
+    fm6p_tap(s, fm6p_switch_xy(), r'-> FM6P track=0 slot=\d+ action=switch value=0 err=0 status="TRACK 1 = FM6"',
+             "③ COMPANION Switch track 1 → FM6")
+    sync_wait_queue(s)
+    sync_wait(lambda: fm1_trackdump(s, 0)["engine"], lambda e: e == 9, SYNC_RELOAD_S)
+    cached, direct = fm6_wait_cache_matches(s, SYNTH_FM6_LOCKED_TRACK, "③ COMPANION 缓存刷新")
+    (s.ok if fm6_summary(cached) == fm6_summary(direct) else s.fail)(
+        "③ SYNC FM6 0 == FM1 FM6GET 0 0（摘要与六算子逐项）")
+    time.sleep(UI_TICK_S)
+
+    # 入口是 FM6 时先把原 patch 备份进一个**设备侧空槽**（收尾 Load+Send 还原；非 FM6 不需要）。
+    backup_slot = None
+    if orig_fm6:
+        backup_slot = fm6_bank_free_slot(s)
+        if backup_slot is None:
+            raise InjectError("③ COMPANION：FM-1 轨 0 原本是 FM6，但 27 个银行槽全满，"
+                              "没有安全位置备份原 patch（拒绝覆盖用户数据）")
+        backup_page_slot = 8 + backup_slot
+        s.cmd(f"UI FM6P SLOT {backup_page_slot}")
+        s.expect(rf"UI FM6P track=0 slot={backup_page_slot} op=\d+ focus=\d+ live=1",
+                 f"③ COMPANION 备份槽 B{backup_slot + 1}")
+        fm6p_tap(s, fm6p_store_btn_xy(),
+                 rf'-> FM6P track=0 slot={backup_page_slot} action=store value=0 err=0 status="STORED B{backup_slot + 1}',
+                 "③ COMPANION 备份原 patch")
+        sync_wait_quiet(s)
+        backup = fm1_fm6get(s, 1, backup_slot)
+        (s.ok if backup["rc"] == 0 and fm6_summary(backup) == fm6_summary(cached) else s.fail)(
+            f"③ COMPANION 备份 B{backup_slot + 1} == 设备原 patch")
+
+    # LIVE：改 2 个旋钮 → 150ms 防抖后读回。防抖窗口本身由 `fm1_state` host 用例钉住；
+    # 设备侧断言「窗口后两个字段都到了缓存，且缓存 == 设备直读」（不拿传输时序当判据）。
+    live_base = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    r1_b = live_base["ops"][0][1]
+    ol_b = live_base["ops"][0][5]
+    fm6p_knob_step(s, 0, fm6p_knob_want(r1_b), "③ COMPANION Live R1")
+    fm6p_knob_step(s, 16, fm6p_knob_want(ol_b), "③ COMPANION Live OL")
+    deadline = time.monotonic() + 5.0
+    live_after = live_base
+    while time.monotonic() < deadline:
+        live_after = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+        if (live_after["valid"] and live_after["ops"][0][1] != r1_b
+                and live_after["ops"][0][5] != ol_b):
+            break
+        time.sleep(0.15)
+    changed = (live_after["ops"][0][1] != r1_b and live_after["ops"][0][5] != ol_b)
+    (s.ok if changed else s.fail)(
+        f"③ COMPANION Live：防抖窗口后 SYNC FM6 读到 R1 {r1_b}→{live_after['ops'][0][1]}、"
+        f"OL {ol_b}→{live_after['ops'][0][5]}")
+    cached, direct = fm6_wait_cache_matches(s, SYNTH_FM6_LOCKED_TRACK, "③ COMPANION Live 读回")
+    (s.ok if fm6_summary_matches(cached, direct) else s.fail)(
+        "③ COMPANION Live：设备直读 == SYNC FM6 缓存")
+
+    # MODE store：只改编辑缓冲；设备与本地引擎都不动；Send 单发后设备一致
+    s.cmd("UI FM6P MODE store")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=0", "③ COMPANION MODE store")
+    store_base = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    local_base = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    fm6p_knob_step(s, 0, fm6p_knob_want(store_base["ops"][0][1]), "③ COMPANION Store R1")
+    fm6p_knob_step(s, 16, fm6p_knob_want(store_base["ops"][0][5]), "③ COMPANION Store OL")
+    time.sleep(0.4)   # 远大于 150ms 防抖窗：若 Store 模式误发，缓存会变
+    store_imm = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if fm6_summary(store_imm) == fm6_summary(store_base) else s.fail)(
+        "③ COMPANION Store：改旋钮后设备缓存不变")
+    (s.ok if fm1_fm6get(s, 0, SYNTH_FM6_LOCKED_TRACK)["ops"] == store_base["ops"] else s.fail)(
+        "③ COMPANION Store：设备直读不变")
+    local_now = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    (s.ok if local_now == local_base else s.fail)(
+        "③ COMPANION Store：FM6P GET（本地引擎）不变——编辑只在页面缓冲")
+    fm6p_tap(s, fm6p_send_xy(), r"-> FM6P track=0 slot=\d+ action=send value=0 err=0",
+             "③ COMPANION Store → Send 单发")
+    deadline = time.monotonic() + 3.0
+    sent = store_imm
+    while fm6_summary(sent) == fm6_summary(store_base) and time.monotonic() < deadline:
+        time.sleep(0.15)
+        sent = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if fm6_summary(sent) != fm6_summary(store_base) else s.fail)(
+        "③ COMPANION Store → Send：缓存读到缓冲里的修改")
+    sent_dev = fm1_fm6get(s, 0, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if fm6_summary(sent_dev) == fm6_summary(sent) else s.fail)(
+        "③ COMPANION Store → Send：设备直读 == SYNC FM6 缓存")
+    s.cmd("UI FM6P MODE live")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ COMPANION 回 MODE live")
+
+    # 非 FM6 轨：Read/Send/Load/Store/Erase 全部回 NOT FM6，不向设备发命令
+    locked_cand = [k for k in (1, 2) if fm1_trackdump(s, k)["engine"] != 9]
+    if not locked_cand:
+        s.fail("③ COMPANION 非 FM6 拒绝：轨 1/2 都是 FM6，无可用的非 FM6 轨")
+    else:
+        locked_track = locked_cand[0]
+        s.cmd(f"UI FM6P TRACK {locked_track}")
+        s.expect(rf"UI FM6P track={locked_track} slot=\d+ op=\d+ focus=\d+ live=1",
+                 f"③ COMPANION 选非 FM6 轨 {locked_track}")
+        sync_wait(lambda: sync_live(s)["sel"], lambda v: v == locked_track, SYNC_RELOAD_S)
+        for xy, act in ((fm6p_read_xy(), "read"), (fm6p_send_xy(), "send"),
+                        (fm6p_load_xy(), "load"), (fm6p_store_btn_xy(), "store"),
+                        (fm6p_erase_xy(), "erase")):
+            fm6p_tap(s, xy,
+                     rf'-> FM6P track={locked_track} slot=\d+ action={act} value=\d+ err=1 status="NOT FM6"',
+                     f"③ COMPANION 非 FM6 {act} → NOT FM6")
+        s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+        s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ COMPANION 回轨 0")
+        sync_wait(lambda: sync_live(s)["sel"], lambda v: v == 0, SYNC_RELOAD_S)
+
+    # 播放中 Store：设备 rc=3，槽内容不变
+    play_slot = 0 if backup_slot != 0 else 1
+    play_before = fm1_fm6get(s, 1, play_slot)
+    s.cmd("UI FM6P SLOT 8")
+    s.expect(r"UI FM6P track=0 slot=8 op=\d+ focus=\d+ live=1", "③ COMPANION 播放前选 B1")
+    s.cmd("SEQ APPLY PLAY")
+    s.expect(r"^SEQ APPLY PLAY applied=1", "③ COMPANION 起播")
+    lv = sync_wait(lambda: sync_live(s), lambda l: l["playing"] == 1, SYNC_RELOAD_S)
+    (s.ok if lv["playing"] == 1 else s.fail)("③ COMPANION 走带中（playing=1）")
+    fm6p_tap(s, fm6p_store_btn_xy(), r"-> FM6P track=0 slot=8 action=store value=\d+ err=\d+",
+             "③ COMPANION 播放中 Store 被拒")
+    rc3 = sync_wait(lambda: sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)["rc"], lambda r: r == 3, 2.0)
+    (s.ok if rc3 == 3 else s.fail)(f"③ COMPANION 播放中 Store rc={rc3}（期望 3）")
+    s.cmd("SEQ APPLY STOP")
+    s.expect(r"^SEQ APPLY STOP applied=1", "③ COMPANION 停走带")
+    ensure_stopped(s)
+    play_after = fm1_fm6get(s, 1, play_slot)
+    (s.ok if play_after == play_before else s.fail)(
+        f"③ COMPANION 播放中 Store：B{play_slot + 1} 槽内容不变")
+
+    # 收尾：原轨 0 是 FM6 时先把备份 patch Load+Send 还原（含 Send 后的设备直读核对），再擦备份槽；
+    # 随后按 ⓪ 捕获还原 FM-1（引擎/预置/参数/电平/选中轨）并逐项核对。
+    if orig_fm6:
+        s.cmd("UI fm6p")
+        s.expect(r"UI page=fm6p \(13\)", "③ 收尾 UI fm6p")
+        s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+        s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ 收尾 UI FM6P TRACK 0")
+        s.cmd(f"UI FM6P SLOT {8 + backup_slot}")
+        s.expect(rf"UI FM6P track=0 slot={8 + backup_slot} op=\d+ focus=\d+ live=1",
+                 "③ 收尾选备份槽")
+        fm6p_tap(s, fm6p_load_xy(), r'-> FM6P track=0 slot=\d+ action=load value=0 err=0 status="LOADED B',
+                 "③ 收尾 Load 备份")
+        sync_wait(lambda: sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)["busy"], lambda b: b == 0, 3.0)
+        time.sleep(0.3)
+        fm6p_tap(s, fm6p_send_xy(), r"-> FM6P track=0 slot=\d+ action=send value=0 err=0",
+                 "③ 收尾 Send 备份")
+        fm6_wait_cache_summary(s, SYNTH_FM6_LOCKED_TRACK, backup, "③ 收尾备份 patch 读回")
+        restored = fm1_fm6get(s, 0, SYNTH_FM6_LOCKED_TRACK)
+        (s.ok if fm6_summary(restored) == fm6_summary(backup) else s.fail)(
+            "③ 收尾：设备轨 0 patch == 入口备份")
+        s.cmd(f"UI FM6P SLOT {8 + backup_slot}")
+        s.expect(rf"UI FM6P track=0 slot={8 + backup_slot} op=\d+ focus=\d+ live=1", "③ 收尾回备份槽")
+        fm6p_tap(s, fm6p_erase_xy(), r'-> FM6P track=0 slot=\d+ action=erase value=0 err=0 status="ERASED B',
+                 "③ 收尾擦备份槽")
+        sync_wait_quiet(s)
+
+    time.sleep(0.5)   # 让 FM6P 的绘制任务在跨组切页（销毁 SYNTH 组）前落完
+    ok = sync_restore_fm1(s, fm1_cap, "③ COMPANION 收尾")
+    bad = fm1_diff(s, fm1_cap)
+    (s.ok if ok and not bad else s.fail)(
+        "③ COMPANION 收尾：FM-1 四轨 == 写前捕获" + ("" if not bad else f"；不符 {bad[:6]}"))
+    s.cmd("SYNC MODE local")
+    s.expect(r"^SYNC MODE mode=local", "③ COMPANION 收尾回 LOCAL")
     ensure_stopped(s)
 
     # ---------- ④ UI：三页截屏 + 像素抽检 + SYNTH Σ ----------
