@@ -1,0 +1,31 @@
+PASS v14
+PASS frame_build
+PASS frame_parse
+PASS frame_limits
+PASS push
+PASS info
+PASS pack7_u35
+PASS dump
+PASS track_dump
+PASS track_mix
+PASS desc
+PASS desc_unit
+PASS live
+PASS push_args
+PASS step
+PASS track_step
+PASS step_args
+PASS drum_step
+PASS drum_step_args
+PASS lock_get
+PASS lock_set
+PASS micro
+PASS fill
+PASS bk
+PASS bk_song
+PASS smp_args
+PASS smp_reply
+PASS smp_info
+PASS device_vectors
+EDITOR PROTO TEST PASSED (29/29)
+EDITOR PROTO TEST PASSED
