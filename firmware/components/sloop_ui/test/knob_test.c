@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "dsyn_layout.h"
+#include "page_fm6p_layout.h"
 #include "fm6_alg_layout.h"
 #include "input_map.h"
 #include "knob_math.h"
@@ -419,9 +420,9 @@ enum {
 #define UI_SAMPLE_EST 8192 /* 5E-2 Task 10：独立页（spec §5.1 计划上限，不得上抬） */
 #define UI_SONG_EST 1024
 #define UI_DSYN_EST 8704
-#define UI_FM6P_EST 7168
+#define UI_FM6P_EST 10240 /* 5E-4 Task 19：计划上限（不得上抬） */
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 84480    /* 13 张已注册页的 est 之和（5E-3 Task 14：DSYN 7,168 → 8,704 ⇒ 82,944 + 1,536） */
+#define UI_SUM_EST_ALL 87552    /* 13 张已注册页的 est 之和（5E-4 Task 19：FM6P 7,168 → 10,240 ⇒ 84,480 + 3,072） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -1435,6 +1436,150 @@ static void case_fm6_alg(void)
     CHECK(sloop_fm6_alg_layout(255) == NULL);
 }
 
+/* FM6 页（5E-4 Task 19）：144 旋钮的扁平序/命中矩形、六卡几何、库条/Voice 控件、
+ * 槽菜单与 ALG 菜单的行矩形、算法图命中。也与 page_fm6p.c 的绘制同源（同一组宏）。 */
+static void case_fm6p_layout(void)
+{
+    check_ll("旋钮总数（6×21 + 3 + 7 + 8）", FM6P_KNOBS, 144);
+    check_ll("算子数", FM6P_OPS, 6);
+    check_ll("槽总数（F1..F8 + B1..B27）", FM6P_SLOTS, 35);
+    check_ll("首槽 = OP1 R1", k_fm6p_knobs[0].op * 100 + k_fm6p_knobs[0].field, 0);
+    check_ll("末算子槽 = OP6 DET", k_fm6p_knobs[125].op * 100 + k_fm6p_knobs[125].field, 520);
+    check_ll("Voice 首槽 = FB", k_fm6p_knobs[126].op * 100 + k_fm6p_knobs[126].field, 609);
+    check_ll("LFO 首槽 = WAVE（LFW）", k_fm6p_knobs[129].op * 100 + k_fm6p_knobs[129].field, 616);
+    check_ll("PEG 首槽 = PR1", k_fm6p_knobs[136].op * 100 + k_fm6p_knobs[136].field, 600);
+    /* 前 126 个 (op, field) 唯一且覆盖 6×21 */
+    for (uint8_t op = 0; op < 6; op++) {
+        for (uint8_t f = 0; f < 21; f++) {
+            const uint8_t flat = (uint8_t)(op * 21 + f);
+            check_ll("算子卡字段", k_fm6p_knobs[flat].op == op && k_fm6p_knobs[flat].field == f, 1);
+        }
+    }
+    /* 每张算子卡 21 个单元、互不重叠且都在卡内 */
+    for (uint8_t op = 0; op < 6; op++) {
+        int16_t ox, oy;
+        fm6p_op_card_origin(op, &ox, &oy);
+        for (uint8_t f = 0; f < 21; f++) {
+            int16_t x, y, w, h;
+            CHECK(fm6p_knob_rect((uint8_t)(op * 21 + f), &x, &y, &w, &h));
+            CHECK(x >= ox && x + w <= ox + FM6P_OP_W);
+            CHECK(y >= oy + FM6P_ROW_Y0 && y + h <= oy + FM6P_OP_H);
+        }
+    }
+    /* 每个旋钮：中心命中自身、环带命中、页面内 */
+    for (uint8_t flat = 0; flat < FM6P_KNOBS; flat++) {
+        int16_t x, y, w, h, cx, cy, r;
+        CHECK(fm6p_knob_rect(flat, &x, &y, &w, &h));
+        CHECK(fm6p_knob_center(flat, &cx, &cy));
+        r = fm6p_knob_radius(flat);
+        CHECK(r > 0);
+        CHECK(cx >= x && cx < x + w && cy >= y && cy < y + h);
+        check_ll("中心命中该旋钮", fm6p_knob_at(cx, cy), flat);
+        CHECK(fm6p_ring_hit(flat, r, 0));
+        CHECK(!fm6p_ring_hit(flat, 0, 0));
+        CHECK(x + w <= FM6P_PAGE_W && y + h <= FM6P_PAGE_H);
+    }
+    check_ll("越界矩形", fm6p_knob_rect(FM6P_KNOBS, NULL, NULL, NULL, NULL), 0);
+    check_ll("卡外旋钮", fm6p_knob_at(0, 0), -1);
+    check_ll("扁平 +1", fm6p_flat_move(0, 1), 1);
+    check_ll("扁平末 +1 回绕", fm6p_flat_move(FM6P_KNOBS - 1, 1), 0);
+    check_ll("扁平 0 −1 回绕", fm6p_flat_move(0, -1), FM6P_KNOBS - 1);
+
+    /* 六卡两行三列：同排不重叠、两排不重叠、都在页面内 */
+    for (uint8_t op = 0; op < 6; op++) {
+        int16_t x, y;
+        fm6p_op_card_origin(op, &x, &y);
+        CHECK(x >= 0 && x + FM6P_OP_W <= FM6P_PAGE_W);
+        CHECK(y >= 0 && y + FM6P_OP_H <= FM6P_PAGE_H);
+        for (uint8_t other = (uint8_t)(op + 1u); other < 6; other++) {
+            int16_t ox, oy;
+            fm6p_op_card_origin(other, &ox, &oy);
+            const bool overlap = x < ox + FM6P_OP_W && ox < x + FM6P_OP_W && y < oy + FM6P_OP_H &&
+                                 oy < y + FM6P_OP_H;
+            CHECK(!overlap);
+        }
+    }
+
+    /* 库条/Voice/页眉控件命中（屏幕页面区坐标）。 */
+    check_ll("Live chip", fm6p_control_at(FM6P_LIVE_X + 4, FM6P_CHIP_Y + 4), FM6P_CTL_LIVE);
+    check_ll("Store chip", fm6p_control_at(FM6P_STORE_X + 4, FM6P_CHIP_Y + 4), FM6P_CTL_STORE_MODE);
+    check_ll("Track 1", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_TRACK_X + 4,
+                                       FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_TRACK0);
+    check_ll("Track 3", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_TRACK_X + 2 * FM6P_LIB_TRACK_PITCH + 4,
+                                       FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_TRACK0 + 2);
+    check_ll("Read", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_READ_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_READ);
+    check_ll("Send", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_SEND_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_SEND);
+    check_ll("Slot", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_SLOT_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_SLOT);
+    check_ll("Load", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_LOAD_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_LOAD);
+    check_ll("Store", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_STORE_X + 4,
+                                     FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_STORE);
+    check_ll("Use", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_USE_X + 4,
+                                   FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_USE);
+    check_ll("Erase", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_ERASE_X + 4,
+                                     FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_ERASE);
+    check_ll("Switch", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_SWITCH_X + 4,
+                                      FM6P_LIB_Y + FM6P_LIB_SWITCH_Y + 4), FM6P_CTL_SWITCH);
+    check_ll("NAME", fm6p_control_at(FM6P_VOICE_X + FM6P_NAME_BOX_X + 4,
+                                    FM6P_VOICE_Y + FM6P_NAME_BOX_Y + 4), FM6P_CTL_NAME);
+    check_ll("Init", fm6p_control_at(FM6P_VOICE_X + FM6P_INIT_X + 4,
+                                    FM6P_VOICE_Y + FM6P_VOICE_BTN_Y + 4), FM6P_CTL_INIT);
+    check_ll("Random", fm6p_control_at(FM6P_VOICE_X + FM6P_RANDOM_X + 4,
+                                      FM6P_VOICE_Y + FM6P_VOICE_BTN_Y + 4), FM6P_CTL_RANDOM);
+    check_ll("Random+", fm6p_control_at(FM6P_VOICE_X + FM6P_RANDOM_PLUS_X + 4,
+                                       FM6P_VOICE_Y + FM6P_VOICE_BTN_Y + 4), FM6P_CTL_RANDOM_PLUS);
+    check_ll("ALG prev", fm6p_control_at(FM6P_VOICE_X + FM6P_ALG_X + 4,
+                                        FM6P_VOICE_Y + FM6P_ALG_Y + 4), FM6P_CTL_ALG_PREV);
+    check_ll("ALG next", fm6p_control_at(FM6P_VOICE_X + FM6P_ALG_X + FM6P_ALG_W - 4,
+                                        FM6P_VOICE_Y + FM6P_ALG_Y + 4), FM6P_CTL_ALG_NEXT);
+    check_ll("ALG pick", fm6p_control_at(FM6P_VOICE_X + FM6P_ALG_X + FM6P_ALG_W / 2,
+                                        FM6P_VOICE_Y + FM6P_ALG_Y + 4), FM6P_CTL_ALG_PICK);
+
+    /* 算法图命中：alg 17（屏幕 18）的六个方框中心各命中自己的算子。 */
+    fm6p_alg_geom_t g;
+    fm6p_alg_geom(17, &g);
+    CHECK(g.cell > 0 && g.box > 0);
+    CHECK(sloop_fm6_alg_layout(17) != NULL && sloop_fm6_alg_layout(17)->carriers == 0x01);
+    for (uint8_t op = 0; op < 6; op++) {
+        check_ll("算法图方框命中算子", fm6p_alg_op_at_alg(17, g.cx[op], g.cy[op]), op + 1);
+    }
+
+    /* 槽菜单：35 行、两列、矩形不重叠且在页面内；ALG 菜单 32 格。 */
+    for (uint8_t i = 0; i < FM6P_SLOTS; i++) {
+        int16_t x, y, w, h;
+        CHECK(fm6p_menu_row_rect(i, &x, &y, &w, &h));
+        CHECK(x + w <= FM6P_PAGE_W && y + h <= FM6P_PAGE_H);
+        if (i > 0) {
+            int16_t px, py, pw, ph;
+            CHECK(fm6p_menu_row_rect((uint8_t)(i - 1u), &px, &py, &pw, &ph));
+            CHECK(!(x < px + pw && px < x + w && y < py + ph && py < y + h));
+        }
+    }
+    check_ll("槽菜单越界", fm6p_menu_row_rect(FM6P_SLOTS, NULL, NULL, NULL, NULL), 0);
+    for (uint8_t i = 0; i < 32; i++) {
+        int16_t x, y, w, h;
+        CHECK(fm6p_alg_cell_rect(i, &x, &y, &w, &h));
+        CHECK(x + w <= FM6P_PAGE_W && y + h <= FM6P_PAGE_H);
+    }
+
+    /* 槽名与 INIT 名字。 */
+    {
+        char b[8];
+        fm6p_slot_name(0, b, sizeof b);
+        CHECK(strcmp(b, "F1") == 0);
+        fm6p_slot_name(7, b, sizeof b);
+        CHECK(strcmp(b, "F8") == 0);
+        fm6p_slot_name(8, b, sizeof b);
+        CHECK(strcmp(b, "B1") == 0);
+        fm6p_slot_name(34, b, sizeof b);
+        CHECK(strcmp(b, "B27") == 0);
+    }
+    check_ll("INIT packed 名 = INIT VOICE", memcmp(&k_fm6p_init_packed[118], "INIT VOICE", 10), 0);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -1466,6 +1611,7 @@ int main(void)
     run("Samples 页：页眉/模式/文件行/波形/Chop/键垫命中矩形", case_sample_layout);
     run("Drum synth 页：四卡/27 旋钮命中/组合写命令", case_dsyn_layout);
     run("FM6 32 算法布局：不变量 + alg 17 载波集 + 越界 NULL", case_fm6_alg);
+    run("FM6 页：144 旋钮/六卡/Voice/LFO/PEG 命中与算法图摆位", case_fm6p_layout);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

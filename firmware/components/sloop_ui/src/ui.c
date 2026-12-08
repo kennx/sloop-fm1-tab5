@@ -97,8 +97,8 @@ static const char *TAG = "sloop_ui";
  * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY（est 3,072）与 TRANSPORT
  * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2）。组作用域（ADR-005）之后
  * 同时已建页 ≤ 单组成员（EDIT 单页 SOUND Σest 8,704B；SYNTH 3 页
- * Σest 20,480B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；FM6 自 Task 13 起
- * 带 bank 存取行、est 6,144B），九页平铺的容量天花板不再是约束。 */
+ * Σest 27,136B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；5E 三页重做后
+ * SAMPLE 8,192 / DSYN 8,704 / FM6P 10,240），九页平铺的容量天花板不再是约束。 */
 static const ui_page_t k_builtin_pages[] = {
     /* MIXER（5B-2）：页 id 沿用 APP_PAGE_TRACKS(1)、页名 mixer（`tracks` 别名已删）。
      * est = 计划上限 **10,240B**（规格 §5）：24 个对象 = 4×（标题 + 电平读数 + 自绘推子 +
@@ -114,13 +114,13 @@ static const ui_page_t k_builtin_pages[] = {
      * 实测 delta 472B，按常规余量与 512 对齐取 **1,024B**。 */
     {APP_PAGE_SONG, "SONG", page_song_build, page_song_update, 1024},
     /* SYNTH 组三页（P4-D Task 8 注册，Task 9 落 DSYN、Task 10 落 FM6P 实体页）：
-     * est = spec §4.4 的计划上限 **7,168B/页**（8 旋钮 + 页内选择器 + 状态行，约
-     * 20–25 个对象）。DSYN/FM6P 实测 delta 见 ADR-008 §3 与各任务报告（≤ est）。
+     * est = 计划上限（DSYN 8,704B / FM6P 10,240B，5E 规格 §5.1）。两页都是
+     * 自绘卡（每卡 1 个对象）+ 页内选择器/状态行；实测 delta 见 ADR-008 §3 与各任务报告。
      * SAMPLE 自 5E-2 Task 10 起是独立页（page_sample.c，单对象自绘 + 峰值缓存走 PSRAM，
      * 不占 LVGL 池），est = spec §5.1 的计划上限 **8,192B**（不得上抬）。 */
     {APP_PAGE_SAMPLE, "SAMPLE", page_sample_build, page_sample_update, 8192},
     {APP_PAGE_DSYN, "DSYN", page_dsyn_build, page_dsyn_update, 8704},
-    {APP_PAGE_FM6P, "FM6P", page_fm6p_build, page_fm6p_update, 7168},
+    {APP_PAGE_FM6P, "FM6P", page_fm6p_build, page_fm6p_update, 10240},
     {APP_PAGE_SYSTEM, "SYSTEM", page_system_build, page_system_update, 10240},
     /* TOOLS（P4-F Task 6 进 MIX；5B-1 起是该组唯一页）：状态行 + 3 chip + 3 说明 + 提示共 8 个单对象
      * label，实测 delta 2,568–2,732B（≈320B/对象）。est = 实测 +10% 上取整到 512 的常规档

@@ -38,6 +38,15 @@ bool fm1_fm6_bank_copy(const fm1_fm6_t *d, uint8_t index, uint8_t patch[FM1_FM6_
     return true;
 }
 
+bool fm1_fm6_factory_copy(const fm1_fm6_t *d, uint8_t index, uint8_t patch[FM1_FM6_PATCH_LEN])
+{
+    if (d == NULL || patch == NULL || index >= EDP_FM6_FACTORY_SLOTS || !d->factory_valid[index]) {
+        return false;
+    }
+    memcpy(patch, d->factory_patch[index], FM1_FM6_PATCH_LEN);
+    return true;
+}
+
 bool fm1_fm6_list_copy(const fm1_fm6_t *d, edp_fm6_list_t *out)
 {
     if (d == NULL || out == NULL || !d->list_valid) return false;
@@ -227,7 +236,9 @@ static bool cache_patch(fm1_fm6_t *d, uint8_t target, uint8_t index, const edp_f
         d->bank_index = index;
         d->bank_valid = true;
     } else {
-        return true; /* 工厂 patch 只读、不缓存 */
+        if (index >= EDP_FM6_FACTORY_SLOTS) return false;
+        memcpy(d->factory_patch[index], patch, sizeof patch);
+        d->factory_valid[index] = true;
     }
     return true;
 }

@@ -98,9 +98,20 @@ void sloop_ui_dsyn_flush(void);
  * busy / rc 只在 COMPANION 有意义（LOCAL 恒 false / 0；rc 0/1/2/3，0xFF = 传输失败）。 */
 bool sloop_ui_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
 void sloop_ui_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live);
+void sloop_ui_fm6_refresh(uint8_t track); /* Read from track：COMPANION 登记 68 GET；LOCAL 无操作 */
 bool sloop_ui_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+/* 工厂槽 F1..F8（COMPANION 的 68 GET target 2；LOCAL 没有工厂 voice 源 ⇒ false）。 */
+bool sloop_ui_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+/* 银行写（页面 Store in Bn / Erase）：LOCAL 走状态层 CMD_BANK_*，只有 COMPANION 用它们
+ * （bank_put 直接送编辑缓冲，不依赖设备上是否已先 Send）。 */
+bool sloop_ui_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool sloop_ui_fm6_bank_erase(uint8_t index);
 bool sloop_ui_fm6_bank_used(uint8_t index);
 bool sloop_ui_fm6_bank_name(uint8_t index, char out[11]); /* 10 字符 + NUL；空槽 = 空串 */
+/* 槽目录（页面槽下拉/Use/Erase 用；slot 是屏幕槽 0..34 = F1..F8 + B1..B27）：
+ * known = 目录是否可读（COMPANION 的 LIST 未到 ⇒ false）；used = 是否占用；
+ * name = 占用时的名字（工厂槽在 LOCAL 不可读，name 为空）。 */
+bool sloop_ui_fm6_slot_info(uint8_t slot, bool *known, bool *used, char name[11]);
 void sloop_ui_fm6_bank_refresh(void);                    /* READ：COMPANION 登记 LIST；LOCAL 无操作 */
 bool sloop_ui_fm6_busy(void);
 uint8_t sloop_ui_fm6_rc(void);

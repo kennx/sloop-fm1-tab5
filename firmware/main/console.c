@@ -2899,36 +2899,58 @@ static int ui_command(int argc, char **argv)
         printf("UI DSYN kit=%u lane=%u page=%u\n", (unsigned)kit, (unsigned)lane, (unsigned)page);
         return 0;
     }
-    if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "fm6p") == 0) {
-        /* UI FM6P OP <0..5> | PAGE <0..5>：FM6P 页的两个选择器（P4-D Task 10）。
-         * 都是页内 UI 局部态（不写引擎、不进状态层），30ms UI 定时器下一拍按新
-         * 算子/字段页重配 8 个旋钮；算子只影响 EG/LEVEL/PITCH 三页（PEG/VOICE/LFO
-         * 是全局块）。裸 `UI fm6p` 仍是**切页**（页名表优先，见本函数末尾的 argc==2
-         * 循环）。回显值一律取 getter（写入口在下面，不要缓存到局部变量）。 */
-        if (argc == 3) {
-            printf("用法: UI FM6P <OP 0..5（OP1..OP6） | PAGE 0..5（EG/LEVEL/PITCH/PEG/"
-                   "VOICE/LFO）>（裸 `UI fm6p` 是切页）\n");
-            return 1;
-        }
+    if (argc >= 3 && strcasecmp(argv[1], "fm6p") == 0) {
+        /* UI FM6P <INFO | OP 0..5 | TRACK 0..2 | SLOT 0..34 | MODE live|store |
+         * FOCUS 0..143>：FM6 页的页内选择器（5E-4 Task 19）。都是页内 UI 局部量
+         * （不写 patch 字段；改轨会给状态层一条 CMD_SELECT_TRACK）。裸 `UI fm6p`
+         * 仍是切页（页名表优先，见本函数末尾）。 */
         uint32_t v = 0;
-        if (strcasecmp(argv[2], "op") == 0) {
+        if (strcasecmp(argv[2], "info") == 0 && argc == 3) {
+            /* 只打印 */
+        } else if (argc != 4) {
+            printf("用法: UI FM6P <INFO | OP 0..5 | TRACK 0..2 | SLOT 0..34 | "
+                   "MODE live|store | FOCUS 0..143>（裸 `UI fm6p` 是切页）\n");
+            return 1;
+        } else if (strcasecmp(argv[2], "op") == 0) {
             if (!eng_uint(argv[3], SLOOP_UI_FM6P_OPS - 1u, &v)) {
                 printf("UI ERR fm6p\n");
                 return 1;
             }
             sloop_ui_fm6p_op_set((uint8_t)v);
-        } else if (strcasecmp(argv[2], "page") == 0) {
-            if (!eng_uint(argv[3], SLOOP_UI_FM6P_PAGES - 1u, &v)) {
+        } else if (strcasecmp(argv[2], "track") == 0) {
+            if (!eng_uint(argv[3], 2u, &v)) {
                 printf("UI ERR fm6p\n");
                 return 1;
             }
-            sloop_ui_fm6p_page_set((uint8_t)v);
+            sloop_ui_fm6p_track_set((uint8_t)v);
+        } else if (strcasecmp(argv[2], "slot") == 0) {
+            if (!eng_uint(argv[3], SLOOP_UI_FM6P_SLOTS - 1u, &v)) {
+                printf("UI ERR fm6p\n");
+                return 1;
+            }
+            sloop_ui_fm6p_slot_set((uint8_t)v);
+        } else if (strcasecmp(argv[2], "focus") == 0) {
+            if (!eng_uint(argv[3], SLOOP_UI_FM6P_KNOBS - 1u, &v)) {
+                printf("UI ERR fm6p\n");
+                return 1;
+            }
+            sloop_ui_fm6p_focus_set((uint8_t)v);
+        } else if (strcasecmp(argv[2], "mode") == 0) {
+            if (strcasecmp(argv[3], "live") == 0) sloop_ui_fm6p_mode_set(true);
+            else if (strcasecmp(argv[3], "store") == 0) sloop_ui_fm6p_mode_set(false);
+            else {
+                printf("UI ERR fm6p\n");
+                return 1;
+            }
         } else {
-            printf("用法: UI FM6P [OP <0..5> | PAGE <0..5>]\n");
+            printf("用法: UI FM6P <INFO | OP 0..5 | TRACK 0..2 | SLOT 0..34 | "
+                   "MODE live|store | FOCUS 0..143>\n");
             return 1;
         }
-        printf("UI FM6P op=%u page=%u\n", (unsigned)sloop_ui_fm6p_op_get(),
-               (unsigned)sloop_ui_fm6p_page_get());
+        printf("UI FM6P track=%u slot=%u op=%u focus=%u live=%u\n",
+               (unsigned)sloop_ui_fm6p_track_get(), (unsigned)sloop_ui_fm6p_slot_get(),
+               (unsigned)sloop_ui_fm6p_op_get(), (unsigned)sloop_ui_fm6p_focus_get(),
+               sloop_ui_fm6p_mode_get() ? 1u : 0u);
         return 0;
     }
     if (argc >= 3 && strcasecmp(argv[1], "sample") == 0) {
@@ -3488,6 +3510,14 @@ static const char *seq_status_token(uint8_t status)
     return status < sizeof(tok) / sizeof(tok[0]) ? tok[status] : "error";
 }
 
+/* FM6 页动作编号 → console 令牌（sloop_fm6p_act_t；只读映射）。 */
+static const char *fm6p_act_name(uint8_t act)
+{
+    static const char *const tok[] = {"read", "send", "load",  "store", "use",   "erase", "switch",
+                                      "live", "store_mode", "name", "init", "random", "alg"};
+    return act < sizeof(tok) / sizeof(tok[0]) ? tok[act] : "?";
+}
+
 static int tap_command(int argc, char **argv)
 {
     long x = 0, y = 0;
@@ -3863,43 +3893,42 @@ static int tap_command(int argc, char **argv)
         }
         break;
     }
-    case SLOOP_TAP_FM6P_SEL:
-        /* FM6P 页选择行：算子/字段页（页内 UI 局部态，不写引擎数据）；旋钮命中只设焦点，
-         * 也走这一形态。锁定页（选中轨不是 FM6）时 chip 拒绝、回显原选择。 */
-        printf("TAP %ld,%ld page=%u -> FM6P op=%u page=%u select\n", x, y, page,
-               (unsigned)r.a, (unsigned)r.b);
-        break;
-    case SLOOP_TAP_FM6P_FIELD: {
-        /* 单字段写（底部 ±；TAP 不能拖拽）：字段名由页面模块从 core 描述符取
-         * （`ALG`/`R1`/`PL1`…），value 是写后回读，status 与屏幕状态行同源。
-         * err=1 = 锁定页拒绝（未下发命令，v 为写前真值）；err=2 = 命令失败。 */
-        const char *name = sloop_ui_fm6p_field_name((uint8_t)r.a, (uint8_t)r.b);
-        const char *text = sloop_ui_fm6p_status_text();
-        if (r.err != 0u) {
-            printf("TAP %ld,%ld page=%u -> FM6P %s value=%d ERR %s status=\"%s\"\n", x, y, page,
-                   name != NULL ? name : "?", (int)r.v, r.err == 1u ? "locked" : "error",
-                   text != NULL ? text : "");
+    case SLOOP_TAP_FM6P_SEL: {
+        /* 选择：轨道 chip / 槽菜单 / 算子卡 / 旋钮焦点（页内 UI 局部态）。 */
+        if (r.v >= 0 && r.v < (int16_t)SLOOP_UI_FM6P_KNOBS) {
+            const char *name = sloop_ui_fm6p_field_name(r.kit, r.lane);
+            printf("TAP %ld,%ld page=%u -> FM6P track=%u slot=%u op=%u knob=%s select\n", x, y, page,
+                   (unsigned)r.a, (unsigned)r.b, (unsigned)(r.d + 1), name != NULL ? name : "?");
         } else {
-            printf("TAP %ld,%ld page=%u -> FM6P %s value=%d status=\"%s\"\n", x, y, page,
-                   name != NULL ? name : "?", (int)r.v, text != NULL ? text : "");
+            printf("TAP %ld,%ld page=%u -> FM6P track=%u slot=%u op=%u select\n", x, y, page,
+                   (unsigned)r.a, (unsigned)r.b, (unsigned)(r.d + 1));
+        }
+        break;
+    }
+    case SLOOP_TAP_FM6P_FIELD: {
+        /* 单字段写：ALG 用独立回显（脚本按值判），其余给旋钮名 + 写后回读。 */
+        const char *text = sloop_ui_fm6p_status_text();
+        if (r.a == SLOOP_FM6_GLOBAL_OP && r.b == (uint8_t)SLOOP_FM6_ALG_FIELD) {
+            printf("TAP %ld,%ld page=%u -> FM6P ALG value=%d%s status=\"%s\"\n", x, y, page,
+                   (int)r.v, r.err != 0u ? " ERR" : "", text != NULL ? text : "");
+        } else {
+            const char *name = sloop_ui_fm6p_field_name((uint8_t)r.a, (uint8_t)r.b);
+            printf("TAP %ld,%ld page=%u -> FM6P op=%u knob=%s value=%d%s status=\"%s\"\n", x, y,
+                   page, (unsigned)(r.a + 1u), name != NULL ? name : "?", (int)r.v,
+                   r.err != 0u ? " ERR" : "", text != NULL ? text : "");
         }
         break;
     }
     case SLOOP_TAP_FM6P_BANK:
-        /* BANK 行槽号 ±：只改页内目标槽（不写存储/引擎），回显落地槽号 */
-        printf("TAP %ld,%ld page=%u -> FM6P BANK slot=%u select\n", x, y, page, (unsigned)r.a);
+        /* 槽下拉：只改页内目标槽（不写存储/引擎） */
+        printf("TAP %ld,%ld page=%u -> FM6P slot=%u select\n", x, y, page, (unsigned)r.a);
         break;
     case SLOOP_TAP_FM6P_SAVE: {
-        /* SAVE = CMD_BANK_PUT：结果文本与屏幕状态行同源（SAVE OK / STOP BEFORE SAVE /
-         * NO STORAGE / SAVE ERROR / NOT FM6）。v=1 = 锁定页拒绝（未下发命令）。 */
+        /* 库条/Voice 动作结果：a=sloop_fm6p_act_t b=槽 v=rc err=0/1，文本与屏幕同源。 */
         const char *text = sloop_ui_fm6p_status_text();
-        if (r.v != 0u) {
-            printf("TAP %ld,%ld page=%u -> FM6P SAVE ERR locked status=\"%s\"\n", x, y, page,
-                   text != NULL ? text : "");
-        } else {
-            printf("TAP %ld,%ld page=%u -> FM6P SAVE status=\"%s\"\n", x, y, page,
-                   text != NULL ? text : "");
-        }
+        printf("TAP %ld,%ld page=%u -> FM6P track=%u slot=%u action=%s value=%d err=%u status=\"%s\"\n",
+               x, y, page, (unsigned)r.kit, (unsigned)r.b, fm6p_act_name((uint8_t)r.a), (int)r.v,
+               (unsigned)r.err, text != NULL ? text : "");
         break;
     }
     case SLOOP_TAP_SONG_SECTION:

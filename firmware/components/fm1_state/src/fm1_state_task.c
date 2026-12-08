@@ -1243,6 +1243,20 @@ bool fm1_state_task_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SI
     return ok;
 }
 
+bool fm1_state_task_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    TaskHandle_t task;
+    bool ok;
+
+    if (!lock_started()) return false;
+    ok = fm1_fm6_factory_copy(&s_fm6, index, patch);
+    if (!ok) (void)fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_FACTORY, index);
+    task = s_task;
+    xSemaphoreGive(s_mux);
+    if (task != NULL && !ok) xTaskNotify(task, BIT_WAKE, eSetBits);
+    return ok;
+}
+
 bool fm1_state_task_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE])
 {
     TaskHandle_t task;

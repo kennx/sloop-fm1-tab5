@@ -112,6 +112,7 @@ bool fm1_state_task_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
 bool fm1_state_task_fm6_refresh(uint8_t track);              /* 显式重读该轨（Read from track） */
 bool fm1_state_task_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live);
 bool fm1_state_task_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]); /* F1..F8 */
 bool fm1_state_task_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
 bool fm1_state_task_fm6_bank_erase(uint8_t index);
 bool fm1_state_task_fm6_list(edp_fm6_list_t *out);

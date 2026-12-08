@@ -89,6 +89,10 @@ typedef struct {
     bool list_valid;
     edp_fm6_list_t list;
 
+    /* 工厂槽 F1..F8（5E-4 Task 19：Load into editor；68 GET target 2 的只读缓存）。 */
+    bool factory_valid[EDP_FM6_FACTORY_SLOTS];
+    uint8_t factory_patch[EDP_FM6_FACTORY_SLOTS][FM1_FM6_PATCH_LEN];
+
     /* 待发 */
     bool get_req;
     uint8_t get_target, get_index;
@@ -110,6 +114,7 @@ void fm1_fm6_init(fm1_fm6_t *d);
 /* 缓存读口（不触发读取；触发 GET 由 fm1_state_task_fm6_copy 负责）。轨 / 银行越界或缓存无效 ⇒ false。 */
 bool fm1_fm6_copy(const fm1_fm6_t *d, uint8_t track, uint8_t patch[FM1_FM6_PATCH_LEN]);
 bool fm1_fm6_bank_copy(const fm1_fm6_t *d, uint8_t index, uint8_t patch[FM1_FM6_PATCH_LEN]);
+bool fm1_fm6_factory_copy(const fm1_fm6_t *d, uint8_t index, uint8_t patch[FM1_FM6_PATCH_LEN]);
 bool fm1_fm6_list_copy(const fm1_fm6_t *d, edp_fm6_list_t *out);
 
 /* 登记一次 GET（target 0 轨 / 1 银行 / 2 工厂）。target/index 越界、已有 GET 在飞/排队 ⇒ false

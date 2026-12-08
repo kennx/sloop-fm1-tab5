@@ -349,6 +349,28 @@ void sloop_ui_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE],
     (void)fm1_state_task_fm6_send(track, patch, live);
 }
 
+void sloop_ui_fm6_refresh(uint8_t track)
+{
+    if (sloop_ui_companion()) (void)fm1_state_task_fm6_refresh(track);
+}
+
+bool sloop_ui_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (!sloop_ui_companion() || patch == NULL) return false;
+    return fm1_state_task_fm6_bank_put(index, patch);
+}
+
+bool sloop_ui_fm6_bank_erase(uint8_t index)
+{
+    return sloop_ui_companion() && fm1_state_task_fm6_bank_erase(index);
+}
+
+bool sloop_ui_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (patch == NULL || index >= EDP_FM6_FACTORY_SLOTS) return false;
+    return sloop_ui_companion() && fm1_state_task_fm6_factory_get(index, patch);
+}
+
 bool sloop_ui_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
 {
     if (patch == NULL) return false;
@@ -401,6 +423,41 @@ bool sloop_ui_fm6_bank_name(uint8_t index, char out[11])
 void sloop_ui_fm6_bank_refresh(void)
 {
     if (sloop_ui_companion()) fm1_state_task_fm6_bank_refresh();
+}
+
+bool sloop_ui_fm6_slot_info(uint8_t slot, bool *known, bool *used, char name[11])
+{
+    if (known != NULL) *known = false;
+    if (used != NULL) *used = false;
+    if (name != NULL) name[0] = '\0';
+    if (slot >= EDP_FM6_FACTORY_SLOTS + EDP_FM6_BANK_SLOTS) return false;
+
+    if (sloop_ui_companion()) {
+        edp_fm6_list_t list;
+        if (!fm1_state_task_fm6_list(&list)) {
+            fm1_state_task_fm6_bank_refresh();
+            return false;
+        }
+        if (known != NULL) *known = true;
+        if (used != NULL) *used = list.slot[slot].used != 0u;
+        if (name != NULL && list.slot[slot].used) {
+            memcpy(name, list.slot[slot].name, sizeof list.slot[0].name);
+            name[EDP_FM6_NAME_MAX] = '\0';
+        }
+        return true;
+    }
+
+    if (known != NULL) *known = true;
+    if (slot < EDP_FM6_FACTORY_SLOTS) {
+        /* 工厂槽在 LOCAL 没有可读的 voice 源（F1..F8 在 FM-1 固件里）；仍视为占用，
+         * Load 会得到 `FACTORY SLOT: COMPANION ONLY`。 */
+        if (used != NULL) *used = true;
+        return true;
+    }
+    const uint8_t bank = (uint8_t)(slot - EDP_FM6_FACTORY_SLOTS);
+    if (used != NULL) *used = sloop_store_bank_used(bank);
+    if (name != NULL && *used) (void)sloop_ui_fm6_bank_name(bank, name);
+    return true;
 }
 
 bool sloop_ui_fm6_busy(void)
