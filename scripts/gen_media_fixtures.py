@@ -9,7 +9,10 @@
   - 生成 3 个 IMA fixture（正弦 / 噪声 / 鼓点）的期望 .adpcm（sampleio.ima_encode）；
   - 生成 Chop 合成鼓点 chop_drum.raw（期望值在 media_test.c 里，按 Smp.kt 口径）；
   - 生成 2 个采样槽期望 slot_*.bin（sampleio.user_slot；loop+tail 的循环字段补丁）；
-  - 生成设备导入用的 tone22050.wav（5E-2 Task 8；不进 manifest）。
+  - 生成设备导入用的 tone22050.wav（5E-2 Task 8；不进 manifest）；
+  - 生成 Samples 页端到端夹具 tone.wav / piano_C4.wav / pad_G5.wav（5E-2 Task 11；不进
+    manifest）：三份短单声道 22 050 Hz WAV，`tone.wav` 三个鼓点式拨弦（Chop hits/grid
+    有起音可找、总长 3 s 让默认 1 bar 网格切出 2 个标记），另两份各 1 s。
 
 默认输出 firmware/build/verify/media-fixtures/（不入库；脚本可重复）。manifest.txt 是
 media_test.c 的用例清单，脚本每次覆盖生成。
@@ -197,6 +200,54 @@ def gen_tone_case(out, manifest):
     # 不是 media_test.c 的用例（设备导入用），不进 manifest。
 
 
+DEVICE_WAVS = ("tone.wav", "piano_C4.wav", "pad_G5.wav")
+
+
+def device_wav(name):
+    """Samples 页端到端夹具（5E-2 Task 11）：返回单声道 22 050 Hz / 16-bit WAV 字节。
+
+    文件名决定样本根音（固件 `root_from_name`）：`piano_C4.wav` = 60、`pad_G5.wav` = 79；
+    `tone.wav` 没有音名 ⇒ 默认 60（与 piano_C4 同根音，Files 的中点半分仍可逐行核对）。
+    三份总帧数 110 250 < `SAMPLE_SRC_MAX_FRAMES`（162 816）。
+    """
+    if name == "tone.wav":
+        n = 3 * 22050
+        x = [0.0] * n
+        for onset in (0, 22050, 44100):     # 三个拨弦：novelty 有起音，1 bar 网格 = 2 标记
+            for j in range(8000):
+                x[onset + j] += 20000.0 * math.exp(-j / 1200.0) * \
+                    math.sin(2 * math.pi * 440.0 * j / 22050.0)
+    elif name == "piano_C4.wav":
+        n = 22050
+        x = [0.0] * n
+        for j in range(n):
+            t = j / 22050.0
+            x[j] = 22000.0 * math.exp(-t * 3.2) * (
+                math.sin(2 * math.pi * 261.63 * t) +
+                0.35 * math.sin(2 * math.pi * 523.25 * t) +
+                0.12 * math.sin(2 * math.pi * 784.88 * t))
+    elif name == "pad_G5.wav":
+        n = 22050
+        x = [0.0] * n
+        for j in range(n):
+            t = j / 22050.0
+            env = min(1.0, t / 0.25) * (1.0 - 0.25 * t)
+            x[j] = 16000.0 * env * math.sin(2 * math.pi * 783.99 * t)
+    else:
+        raise ValueError(f"unknown device fixture {name!r}")
+    return wav_bytes(1, 1, 22050, 16, pack_values(16, [clamp16(round(v)) for v in x]))
+
+
+def device_wavs():
+    """`{名字: WAV 字节}`（顺序 = 生成顺序；不进 manifest，不属于 media_test 用例）。"""
+    return {name: device_wav(name) for name in DEVICE_WAVS}
+
+
+def gen_device_cases(out):
+    for name, data in device_wavs().items():
+        (out / name).write_bytes(data)
+
+
 def gen_chop_drum(out):
     """Chop 用例的合成鼓点（C 侧只读这份 .raw，期望值由 Smp.kt 口径的 Python 移植得出）。
 
@@ -288,6 +339,7 @@ def main():
     gen_resample_cases(out, manifest)
     gen_ima_cases(out, manifest)
     gen_tone_case(out, manifest)
+    gen_device_cases(out)
     gen_chop_drum(out)
     gen_slot_cases(out, manifest)
     (out / "manifest.txt").write_text("\n".join(manifest) + "\n")

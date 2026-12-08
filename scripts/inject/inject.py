@@ -366,9 +366,17 @@ class Session:
         if not path.startswith("/"):
             path = "/" + path
         self.cmd(f"FS PUT {vol} {path} BEGIN {len(data)}")
+        self.expect(rf"^FS PUT BEGIN len={len(data)}\r?$", f"FS PUT BEGIN {path}")
         for off in range(0, len(data), chunk):
-            self.cmd(f"FS DATA {data[off:off + chunk].hex().upper()}")
+            piece = data[off:off + chunk]
+            expected = off + len(piece)
+            self.cmd(f"FS DATA {piece.hex().upper()}")
+            if not re.search(rf"^FS PUT received={expected}\r?$", self.last, re.MULTILINE):
+                raise InjectError(f"FS PUT DATA {path} off={off}：未回 received={expected}"
+                                  f"（{self.last.strip()[-120:]!r}）")
         self.cmd("FS END")
+        self.expect(rf'^FS PUT saved vol={vol} path={re.escape(path)} len={len(data)}\r?$',
+                    f"FS PUT saved {path}")
 
     def page_fast(self) -> int:
         """UI 无参 → 当前页 id（快速路径）。"""
@@ -9239,6 +9247,274 @@ def _smp_module():
     return sample_upload
 
 
+# ---- Samples 页（5E-2 Task 10/11）：页面几何与文件导入 ---------------------------------------------------
+# 坐标镜 `page_sample_layout.h`（页面区相对坐标；屏幕绝对 y = 页面区 + UI_TAB_BAR_H=72）。
+SAMPLE_TAB_H = 72
+SAMPLE_FIXTURES = ("tone.wav", "piano_C4.wav", "pad_G5.wav")
+SAMPLE_FIXTURE_DIR = "/in"   # FS/SMP 的路径是卷内相对路径（不是 /storage/in）
+SAMPLE_HEADER_Y, SAMPLE_HEADER_H = 4, 32
+SAMPLE_SLOT_X, SAMPLE_SLOT_W = 104, 250
+SAMPLE_MENU_ROW_H = 28
+SAMPLE_OPEN_X, SAMPLE_OPEN_Y, SAMPLE_OPEN_W, SAMPLE_OPEN_H = 32, 120, 108, 32
+SAMPLE_FILES_X, SAMPLE_CHOP_X, SAMPLE_MODE_Y, SAMPLE_MODE_W, SAMPLE_MODE_H = 1076, 1172, 120, 84, 32
+SAMPLE_ENG_Y, SAMPLE_ENG_H, SAMPLE_ENG_X0, SAMPLE_ENG_W, SAMPLE_ENG_PITCH = 46, 60, 16, 204, 208
+SAMPLE_CARD_X, SAMPLE_CARD_W = 16, 1248
+SAMPLE_CARD_Y, SAMPLE_CARD_H = 112, 480
+SAMPLE_FILE_ROW_Y, SAMPLE_FILE_ROW_H, SAMPLE_FILE_ROW_PITCH = 206, 40, 44
+SAMPLE_COL_PLAY_X, SAMPLE_COL_PLAY_W = 36, 30
+SAMPLE_COL_NAME_X, SAMPLE_COL_NAME_W = 74, 360
+SAMPLE_USAGE_X, SAMPLE_USAGE_Y, SAMPLE_USAGE_W, SAMPLE_USAGE_H = 32, 162, 900, 14
+SAMPLE_WAVE_X, SAMPLE_WAVE_Y, SAMPLE_WAVE_W, SAMPLE_WAVE_H = 32, 158, 1216, 160
+SAMPLE_HITS_X, SAMPLE_HITS_W = 36, 110
+SAMPLE_GRID_X, SAMPLE_GRID_W = 280, 64
+SAMPLE_EQUAL_X, SAMPLE_EQUAL_W = 422, 60
+SAMPLE_EQN_DN_X, SAMPLE_EQN_UP_X, SAMPLE_EQN_W = 486, 522, 32
+SAMPLE_TOOL1_Y, SAMPLE_TOOL_H = 444, 32
+SAMPLE_TOOL2_Y = 484
+SAMPLE_CLR_X, SAMPLE_CLR_W = 628, 80
+SAMPLE_PAD_Y, SAMPLE_PAD_H, SAMPLE_PAD_X0, SAMPLE_PAD_W, SAMPLE_PAD_PITCH = 600, 44, 16, 74, 78
+
+
+def _sample_xy(x: int, y: int) -> tuple:
+    return (x, SAMPLE_TAB_H + y)
+
+
+def sample_ui_slot_xy() -> tuple:
+    return _sample_xy(SAMPLE_SLOT_X + SAMPLE_SLOT_W // 2, SAMPLE_HEADER_Y + SAMPLE_HEADER_H // 2)
+
+
+def sample_ui_menu_row_xy(row: int) -> tuple:
+    return _sample_xy(SAMPLE_SLOT_X + SAMPLE_SLOT_W // 2,
+                      SAMPLE_HEADER_Y + SAMPLE_HEADER_H + 2 + row * SAMPLE_MENU_ROW_H +
+                      SAMPLE_MENU_ROW_H // 2)
+
+
+def sample_ui_playon_xy(track: int) -> tuple:
+    return _sample_xy(700 + track * 48 + 22, SAMPLE_HEADER_Y + SAMPLE_HEADER_H // 2)
+
+
+def sample_ui_files_xy() -> tuple:
+    return _sample_xy(SAMPLE_FILES_X + SAMPLE_MODE_W // 2, SAMPLE_MODE_Y + SAMPLE_MODE_H // 2)
+
+
+def sample_ui_chop_xy() -> tuple:
+    return _sample_xy(SAMPLE_CHOP_X + SAMPLE_MODE_W // 2, SAMPLE_MODE_Y + SAMPLE_MODE_H // 2)
+
+
+def sample_ui_hits_xy() -> tuple:
+    return _sample_xy(SAMPLE_HITS_X + SAMPLE_HITS_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_grid_xy() -> tuple:
+    return _sample_xy(SAMPLE_GRID_X + SAMPLE_GRID_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_equal_xy() -> tuple:
+    return _sample_xy(SAMPLE_EQUAL_X + SAMPLE_EQUAL_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_eqn_dn_xy() -> tuple:
+    return _sample_xy(SAMPLE_EQN_DN_X + SAMPLE_EQN_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_eqn_up_xy() -> tuple:
+    return _sample_xy(SAMPLE_EQN_UP_X + SAMPLE_EQN_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_clear_marks_xy() -> tuple:
+    return _sample_xy(SAMPLE_CLR_X + SAMPLE_CLR_W // 2, SAMPLE_TOOL2_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_pad_xy(i: int) -> tuple:
+    return _sample_xy(SAMPLE_PAD_X0 + i * SAMPLE_PAD_PITCH + SAMPLE_PAD_W // 2,
+                      SAMPLE_PAD_Y + SAMPLE_PAD_H // 2)
+
+
+def sample_ui_file_row_box(i: int, x0: int = None, x1: int = None) -> tuple:
+    y = SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y + i * SAMPLE_FILE_ROW_PITCH
+    return ((SAMPLE_CARD_X + 8 if x0 is None else x0), y,
+            (SAMPLE_CARD_X + SAMPLE_CARD_W - 8 if x1 is None else x1), y + SAMPLE_FILE_ROW_H)
+
+
+def sample_ui_status_box() -> tuple:
+    return (852, SAMPLE_TAB_H + SAMPLE_HEADER_Y, 1264, SAMPLE_TAB_H + SAMPLE_HEADER_Y + SAMPLE_HEADER_H)
+
+
+def fs_ls(s, vol: str, path: str) -> list:
+    """`FS LS <vol> <path>` → [{name, size, dir}]（固件按名字排序；picker 用同一列表）。"""
+    s.cmd(f"FS LS {vol} {path}")
+    if re.search(r"^FS LS vol=\w+ dir=\S+ count=0 shown=0\r?$", s.last, re.MULTILINE):
+        return []
+    m = re.search(r"^FS LS vol=(\w+) dir=(\S+) count=(\d+) shown=(\d+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"FS LS 回显缺头行：{s.last[-200:]!r}")
+    rows = [{"name": r[0], "size": int(r[1]), "dir": int(r[2])} for r in
+            re.findall(r'^FS LS name="([^"]+)" size=(\d+) dir=(\d+)\r?$', s.last, re.MULTILINE)]
+    if len(rows) != int(m.group(4)):
+        raise InjectError(f"FS LS 行数 {len(rows)} ≠ shown={m.group(4)}")
+    return rows
+
+
+def ensure_sample_fixtures(s, names=SAMPLE_FIXTURES) -> None:
+    """把 `gen_media_fixtures.py` 的 3 份 WAV 送进 `/storage/in`（尺寸相同则跳过上传）。
+
+    覆盖同名的旧文件前先 `FS RM`：设备实测 FATFS 目录项在**原地覆盖为更大文件**后仍报旧
+    尺寸（`FS LS`/`stat` 未刷新，`sloop_fs_read_all` 会按旧长度截断），删掉重写才可靠。"""
+    import gen_media_fixtures as media
+    wanted = {name: media.device_wav(name) for name in names}
+    for name, data in wanted.items():
+        path = f"{SAMPLE_FIXTURE_DIR}/{name}"
+        hit = next((e for e in fs_ls(s, "storage", "/in") if e["name"] == name), None)
+        if hit is not None and hit["size"] == len(data):
+            s.ser.note(f"fixture {name} 已在设备上（{len(data)}B）")
+            continue
+        if hit is not None:
+            s.ser.note(f"fixture {name} 尺寸 {hit['size']} ≠ {len(data)}：先删再写")
+            s.cmd(f"FS RM storage {path}")
+            s.expect(rf"^FS RM storage {re.escape(path)} removed\r?$", f"FS RM {name}")
+            deadline = time.monotonic() + 5.0
+            while True:
+                left = [e for e in fs_ls(s, "storage", "/in") if e["name"] == name]
+                if not left or time.monotonic() >= deadline:
+                    break
+                time.sleep(0.2)
+            if left:
+                raise InjectError(f"FS RM 后 {name} 仍在列表：{left}")
+        s.ser.note(f"上传 fixture {name}（{len(data)}B）")
+        s.put_file("storage", path, data)
+        deadline = time.monotonic() + 5.0
+        while True:
+            now = next((e for e in fs_ls(s, "storage", "/in") if e["name"] == name), None)
+            if now is not None and now["size"] == len(data):
+                break
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.2)
+        (s.ok if now is not None and now["size"] == len(data) else s.fail)(
+            f"fixture {name} 落盘尺寸 {None if now is None else now['size']}（期望 {len(data)}）")
+
+
+def sample_fixture_indices(s, names=SAMPLE_FIXTURES) -> dict:
+    """`.wav` 列表里的下标（storage/in 后接 sd/WAV；与 `page_sample.c` 的 picker_build 同序）。"""
+    entries = [e["name"] for e in fs_ls(s, "storage", "/in")
+               if not e["dir"] and e["name"].lower().endswith(".wav")]
+    entries += [e["name"] for e in fs_ls(s, "sd", "/WAV")
+                if not e["dir"] and e["name"].lower().endswith(".wav")]
+    out = {}
+    for name in names:
+        if name not in entries:
+            raise InjectError(f"文件列表没有 {name}（{entries}）")
+        out[name] = entries.index(name)
+    return out
+
+
+def smp_src_list(s) -> list:
+    """`SMP SRC LIST` → [{name, root, lo, hi, loop, frames}]（空列表 = []）。"""
+    s.cmd("SMP SRC LIST")
+    if re.search(r"^SMP SRC EMPTY\r?$", s.last, re.MULTILINE):
+        return []
+    rows = [{"name": r[0], "root": int(r[1]), "lo": int(r[2]), "hi": int(r[3]),
+             "loop": int(r[4]), "frames": int(r[5])} for r in
+            re.findall(r'^SMP SRC \d+ name="([^"]*)" root=(\d+) lo=(\d+) hi=(\d+) loop=(\d+) '
+                       r'frames=(\d+)\r?$', s.last, re.MULTILINE)]
+    if not rows:
+        raise InjectError(f"SMP SRC LIST 既非 EMPTY 也无行：{s.last[-200:]!r}")
+    return rows
+
+
+def load_sample_sources(s, names=SAMPLE_FIXTURES) -> list:
+    """清列表 → Files 模式 → OPEN → PICK 3 个 fixture（同一页面动作路径），返回源列表。"""
+    ensure_sample_fixtures(s, names)
+    idx = sample_fixture_indices(s, names)
+    s.cmd("UI SAMPLE CLEAR")
+    s.expect(r"^UI SAMPLE clear ok\r?$", "SAMPLE 清源列表")
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "SAMPLE Files 模式")
+    s.cmd("UI SAMPLE OPEN")
+    m = re.search(r"^UI SAMPLE open files=(\d+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"UI SAMPLE OPEN 回显异常：{s.last[-200:]!r}")
+    for name in names:
+        if idx[name] >= int(m.group(1)):
+            raise InjectError(f"{name} 的下标 {idx[name]} 超出 OPEN files={m.group(1)}")
+        s.cmd(f"UI SAMPLE PICK {idx[name]}")
+        s.expect(rf"^UI SAMPLE pick={idx[name]} ok\r?$", f"SAMPLE PICK {name}")
+    rows = smp_src_list(s)
+    got = [r["name"] for r in rows]
+    if got != list(names):
+        raise InjectError(f"源列表顺序/内容 {got} ≠ {list(names)}")
+    # 行焦点也是页内静态量（跨运行保留）：点第 0 行的播放格 ⇒ 焦点回到第 0 行（矩阵的文件行锚点依赖它）
+    s.cmd("TAP %d %d" % (SAMPLE_COL_PLAY_X + SAMPLE_COL_PLAY_W // 2,
+                         SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y + SAMPLE_FILE_ROW_H // 2))
+    s.expect(r"-> SAMPLE action=play row=0", "SAMPLE 文件行焦点 = 第 0 行")
+    return rows
+
+
+def sample_normalize_chop(s, label: str = "") -> None:
+    """把 Grid 分度归一到 1 bar（div=0）、Equal 份数归一到 8（都是页内静态量，跨运行保留）。
+
+    走页面的 TAP 同一动作函数（Grid 循环、Equal ±）；调用前须在 Chop 模式且有源。"""
+    div = None
+    for _ in range(6):
+        s.cmd("TAP %d %d" % sample_ui_grid_xy())
+        m = re.search(r"-> SAMPLE chop op=grid div=(\d+)", s.last)
+        if m is None:
+            raise InjectError(f"{label} Grid TAP 回显缺 div=：{s.last[-160:]!r}")
+        div = int(m.group(1))
+        if div == 0:
+            break
+    (s.ok if div == 0 else s.fail)(f"{label} Grid 归一：div={div}（期望 0 = 1 bar）")
+    s.cmd("TAP %d %d" % sample_ui_equal_xy())
+    m = re.search(r"-> SAMPLE chop op=equal value=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"{label} Equal TAP 回显缺 value=：{s.last[-160:]!r}")
+    eqn = int(m.group(1))
+    for _ in range(20):
+        if eqn == 8:
+            break
+        s.cmd("TAP %d %d" % (sample_ui_eqn_up_xy() if eqn < 8 else sample_ui_eqn_dn_xy()))
+        m = re.search(r"-> SAMPLE chop op=equal value=(\d+)", s.last)
+        if m is None:
+            raise InjectError(f"{label} Equal ± TAP 回显缺 value=：{s.last[-160:]!r}")
+        eqn = int(m.group(1))
+    (s.ok if eqn == 8 else s.fail)(f"{label} Equal 归一：value={eqn}（期望 8）")
+
+
+def wait_sample_job(s, kind: str, timeout: float = 30.0, label: str = "") -> dict:
+    """轮询 `SMP JOB` 到 ok/err；返回 job 字段。err 是失败（带 msg）。"""
+    deadline = time.monotonic() + timeout
+    job = {}
+    while True:
+        s.cmd("SMP JOB")
+        m = re.search(r'^SMP JOB state=(\w+) slot=(\d+) kind=(\w+) pct=(\d+) msg="([^"]*)"\r?$',
+                      s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"SMP JOB 回显异常：{s.last[-200:]!r}")
+        job = {"state": m.group(1), "slot": int(m.group(2)), "kind": m.group(3),
+               "pct": int(m.group(4)), "msg": m.group(5)}
+        if job["state"] in ("ok", "err") or time.monotonic() >= deadline:
+            break
+        time.sleep(0.05)
+    (s.ok if job["state"] == "ok" and job["kind"] == kind and job["msg"] == "ok" else s.fail)(
+        f"{label or 'SMP JOB'}：{job}（期望 state=ok kind={kind} msg=ok）")
+    return job
+
+
+def smp_info_all(s, fm1: bool = False) -> dict:
+    """`SMP INFO [FM1]` → {槽号: None（EMPTY）| {name, zones, kb}}。"""
+    s.cmd("SMP INFO FM1" if fm1 else "SMP INFO")
+    prefix = r"SMP FM1" if fm1 else r"SMP"
+    out = {}
+    for k in range(4):
+        m = re.search(rf"^{prefix} {k} (EMPTY|USED name=(\S+) zones=(\d+) kb=(\d+))\r?$",
+                      s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"SMP INFO{' FM1' if fm1 else ''} 缺少槽 {k}：{s.last[-240:]!r}")
+        out[k] = None if m.group(1) == "EMPTY" else {
+            "name": m.group(2), "zones": int(m.group(3)), "kb": int(m.group(4))}
+    return out
+
+
 def smp_send_slot(s, slot: int, hdr: bytes, data: bytes, end_pattern: str,
                   label: str) -> None:
     """BEGIN → DATA（120B/块，整行 ≤240B）→ 4×HDR(120B) → END；END 的回显按
@@ -9364,10 +9640,13 @@ def fm6p_byte(patch_hex: str, offset: int) -> int:
 def run_synth(s: Session) -> None:
     """synth 场景（P4-D Task 11）：SYNTH 组三页 + 采样槽 + DSYN/FM6P 持久化 + 池水位。
 
-    ⓪ 归一（AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空 / 窗口）
-    ① 采样：INFO 空 → 上传 2s 正弦 → INFO USED → 按住键 voices≥1 → ERASE → 静音；
-       BEGIN 无 END（镜像失效 ⇒ 静音）；CRC 坏数据 ⇒ `SMP ERR crc` 且槽仍空；
-       走带中 BEGIN/ERASE ⇒ `SMP ERR playing`
+    ⓪ 归一（SYNC MODE local / AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空 / 窗口）；
+       FM-1 写前捕获（四轨 + 四槽 `SMP INFO FM1`）
+    ① 采样（5E-2 Task 11）：`FS PUT` 3 份 fixture（tone/piano_C4/pad_G5）→ `UI SAMPLE OPEN/PICK`
+       → Files SEND ⇒ zones=3、键域按根音中点 → Play on 1 + 按住键 voices≥1 → Chop 的
+       add/hits/grid/equal 各 SEND 一次（zones == 该路标记数）→ 页面 Erase U1 ⇒ `SMP INFO EMPTY`
+       → 走带中 SEND / `SMP IMPORT` 拒绝；COMPANION 对同一批文件 `SEND` 到 FM-1 空槽 ⇒
+       `SMP INFO FM1` 的 name/zones、本地槽事实与 LIVEHASH 不变、`SYNC STATS` 零增量 ⇒ 擦除还原
     ①b 键盘八度移转（DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108 不回绕）/
        按住中换八度松开不留挂音（oct −3 的 z = 12：释放沿之前 voices≥1、释放后 0）/ PANIC 清按住态不动八度（del 按着时
        PANIC 后 backspace ⇒ 2（oct 1 起），不是同按的 0）/ FX 层透明
@@ -9377,20 +9656,26 @@ def run_synth(s: Session) -> None:
        硬复位 GET 逐字节相同（DSU 从 PER3 恢复）→ 单例 SELFTEST 后仍相同（DSU reload）
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
        SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
-    ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 槽行/DSYN 字段页/FM6P 锁定 `--`）、
+    ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 文件行与用量条/DSYN 字段页/FM6P 锁定 `--`）、
        `UI MEM` SYNTH Σ 22,528 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
     ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
-       随后恢复入口轨 0/1 的引擎/预置与参数向量，最后恢复入口选轨。
+       随后恢复入口轨 0/1 的引擎/预置与参数向量、入口选轨与入口模式，`LIVEHASH` 入口==出口。
 
     **破坏性**（占用 USR1、SYN kit 0、银行槽 1、可能改写 autosave 工程），自带归一、可重复。
     注：DSYN 的 AUDITION 只断言命令/状态行——鼓引擎的 voices 不在 `ENG SNAP` 里
     （trk[3].voices 恒 0，鼓声走 drums.v[]），可听性仍是人耳门禁。
     """
     # ---------- ⓪ 归一 ----------
-    s.ser.note("⓪ 归一：AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空")
+    s.ser.note("⓪ 归一：SYNC MODE local / AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空；"
+               "FM-1 写前捕获（四轨 + 四槽）")
     s.cmd("STATE SNAP")
     entry_sel = s.snap_int(r"selected_track=(\d+)")
+    entry_mode = sync_mode(s)["mode"]
+    h_entry = live_hash(s)
+    if entry_mode != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⓪ SYNC MODE local（入口是 COMPANION 也先归一）")
     eng0, vec0 = [], []
     for track in range(2):
         select_track(s, track)
@@ -9421,18 +9706,72 @@ def run_synth(s: Session) -> None:
         s.cmd(f"STORE BANK ERASE {slot}")
         s.expect(rf"^BANK {slot} ERASED\r?$", f"⓪ 擦银行槽 {slot}")
 
-    # ---------- ① 采样槽：上传 → 出声 → 擦除 → 静音 ----------
-    s.ser.note("① 采样：上传 → voices>0 → ERASE → 静音；BEGIN 中断 / CRC / 走带拒绝")
-    s.cmd("ENG TRACK 0 4 0")
-    s.expect(r"ENG TRACK k=0 engine=4 preset=0 OK", "① ENG TRACK 轨 0 → SAMPLE")
-    s.cmd(f"PARAM 63 {8 + SYNTH_SAMPLE_SLOT}")   # SET = SMP_NSETS + 槽（USR1 = 8）
-    s.expect(rf"PARAM track=0 id=63 value={8 + SYNTH_SAMPLE_SLOT} applied={8 + SYNTH_SAMPLE_SLOT}",
-             "① PARAM 63 = 8（SET = USR1）")
-    data = smp_upload_sine(s)
+    # FM-1 写前捕获（spec §9 无人值守纪律）：四轨 TRACKDUMP/TRACKMIX/GET/LIVE 落盘 + 四槽
+    # `SMP INFO FM1` 基线。只读，不发任何写帧。COMPANION 段需要 FM-1 已接（本场景现在覆盖两模式）。
+    s.cmd("FM1 STATUS")
+    fm1_ready = bool(re.search(r"^FM1 STATUS link=ready .*info=yes", s.last, re.MULTILINE))
+    fm1_cap = None
+    fm1_slots0 = {}
+    if fm1_ready:
+        fm1_cap = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=False)
+        fm1_slots0 = smp_info_all(s, fm1=True)
+        s.ok(f"⓪ FM-1 写前捕获：{fm1_cap['path'].name}；槽 "
+             + " / ".join(f"{k}={'EMPTY' if v is None else v['name']}" for k, v in fm1_slots0.items()))
+    else:
+        s.fail("⓪ FM-1 未接（link=ready info=yes）：① 的 COMPANION 段无法执行——先接 FM-1 再跑")
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "⓪ UI sample")
+
+    # ---------- ① 采样导入：文件列表 → 槽 → 出声 → Chop → 擦除 → 走带拒绝 ----------
+    s.ser.note("① LOCAL 采样：FS PUT 3 WAV → OPEN/PICK → SEND(files) → zones/键域 → 出声 → Chop add/hits/grid/equal"
+               " → 擦除 → 走带拒绝；COMPANION：同一批 SEND 到 FM-1 空槽 → SMP INFO FM1 → 本地槽/LIVEHASH 不变 → 还原")
+    # 入口归一：停走带、清源列表、空槽（USR1；本场景是破坏性的，AGENTS §5.1 已注明）
+    ensure_stopped(s)
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "① UI sample")
+    s.cmd("UI SAMPLE CLEAR")
+    s.expect(r"^UI SAMPLE clear ok\r?$", "① 清源列表")
+    s.cmd(f"UI SAMPLE SLOT {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^UI SAMPLE slot={SYNTH_SAMPLE_SLOT}\r?$", "① 选 USR1")
+    s.cmd(f"SMP ERASE {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^SMP ERASE slot={SYNTH_SAMPLE_SLOT} OK\r?$", "① 擦 USR1（空槽）")
+    s.cmd("SMP INFO")
+    s.expect(rf"^SMP {SYNTH_SAMPLE_SLOT} EMPTY\r?$", "① SMP INFO：USR1 空")
+
+    srcs = load_sample_sources(s)
+    s.ser.note("① 源列表：" + " / ".join(
+        f"{r['name']} root={r['root']} {r['lo']}-{r['hi']} frames={r['frames']}" for r in srcs))
+    # 键域 = 按根音排序取中点（与 page_sample.c 的 files_resplit / sample_src_build 同口径）
+    roots = sorted(r["root"] for r in srcs)
+    want_range = {}
+    for j, root in enumerate(roots):
+        lo = 0 if j == 0 else (roots[j - 1] + root) // 2 + 1
+        hi = 127 if j + 1 == len(roots) else (root + roots[j + 1]) // 2
+        if lo > root:
+            lo = root
+        if hi < root:
+            hi = root
+        want_range.setdefault(root, []).append((lo, hi))
+    for r in srcs:
+        want = want_range[r["root"]].pop(0)
+        (s.ok if (r["lo"], r["hi"]) == want else s.fail)(
+            f"① 键域中点：{r['name']} root={r['root']} lo-hi={r['lo']}-{r['hi']}（期望 {want[0]}-{want[1]}）")
+
+    # Files → SEND：3 源 = 3 zone，名字取第一个源（TONE）
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "① SAMPLE Files 模式")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Files SEND")
+    wait_sample_job(s, "files", 30.0, "① Files 导入")
     info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
-    (s.ok if info is not None and info["name"] == "SINE" and info["zones"] == 1
-     and info["kb"] == 21 else s.fail)(
-        f"① SMP INFO：USR1 {info}（期望 name=SINE zones=1 kb=21 = 22,050B/1024）")
+    (s.ok if info is not None and info["name"] == "TONEWAV" and info["zones"] == len(srcs) else s.fail)(
+        f"① SMP INFO：USR1 {info}（期望 name=TONEWAV zones={len(srcs)}）")
+
+    # 选 USR1 + SAMPLE 引擎 + 按住键出声（Play on 1 = 页面动作：引擎/SET/选中轨一次落地）
+    s.cmd("TAP %d %d" % sample_ui_playon_xy(0))
+    s.expect(r"-> SAMPLE action=playon track=1 value=0 status=\"PLAY ON 1\"", "① TAP Play on 1")
+    s.cmd("PARAM 63")
+    param_expect_value(s, "PARAM 63", 8 + SYNTH_SAMPLE_SLOT, "① PARAM 63 = USR1（SET 宏）")
     synth_key(s, 0x42, True)
     vmax = eng_voices_max(s, 0, 0.6)
     (s.ok if vmax >= 1 else s.fail)(
@@ -9440,47 +9779,163 @@ def run_synth(s: Session) -> None:
     synth_key(s, 0x42, False)
     (s.ok if eng_voices_poll(s, 0, 0, 1.0) == 0 else s.fail)("① 松键后轨 0 voices 回 0")
 
-    s.cmd(f"SMP ERASE {SYNTH_SAMPLE_SLOT}")
-    s.expect(rf"^SMP ERASE slot={SYNTH_SAMPLE_SLOT} OK\r?$", "① SMP ERASE USR1")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is None else s.fail)(
-        "① 擦除后 SMP INFO：USR1 EMPTY")
-    synth_key(s, 0x42, True)
-    vmax = eng_voices_max(s, 0, 0.6)
-    (s.ok if vmax == 0 else s.fail)(
-        f"① 空槽按住 C：轨 0 voices 峰值 {vmax}（期望 0 = 静音）")
-    synth_key(s, 0x42, False)
+    # Chop 三路（+ 手加一个标记）：每路 SEND 后 zones == 该路的标记数
+    s.cmd("UI SAMPLE MODE chop")
+    s.expect(r"^UI SAMPLE mode=chop\r?$", "① SAMPLE Chop 模式")
+    # Grid 分度 / Equal 份数是**页内静态量**、跨场景运行保留：先经页面控件归一（Grid 循环到 1 bar，
+    # Equal 调到 8）。归一动作本身也走 TAP 的同一动作函数。
+    sample_normalize_chop(s, "①")
+    s.cmd("TAP %d %d" % sample_ui_clear_marks_xy())
+    s.expect(r"-> SAMPLE chop op=clear marks=0", "① 清空标记（MARK add 的前置）")
 
-    # BEGIN 不 END：header 扇区已擦 + 镜像失效 ⇒ INFO 空且触发静音
-    s.cmd(f"SMP BEGIN {SYNTH_SAMPLE_SLOT}", timeout=20.0)
-    s.expect(rf"^SMP BEGIN slot={SYNTH_SAMPLE_SLOT} OK\r?$", "① SMP BEGIN（不 END）")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is None else s.fail)(
-        "① BEGIN 未 END 后 SMP INFO：USR1 EMPTY（镜像已失效）")
-    synth_key(s, 0x42, True)
-    vmax = eng_voices_max(s, 0, 0.6)
-    (s.ok if vmax == 0 else s.fail)(
-        f"① BEGIN 中断后按住 C：轨 0 voices 峰值 {vmax}（期望 0）")
-    synth_key(s, 0x42, False)
+    s.cmd("UI SAMPLE MARK add -1")
+    s.expect(r"^UI SAMPLE mark add ok\r?$", "① MARK add（源中点）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（add）")
+    wait_sample_job(s, "chop", 30.0, "① Chop add 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == 1 else s.fail)(
+        f"① Chop add：SMP INFO {info}（期望 zones=1 = 1 个标记）")
 
-    # CRC 负例：数据坏一个字节、header 仍合法 ⇒ END 回 crc 且槽仍空
-    smp = _smp_module()
-    hdr, _ = smp.build_sine_slot("SINE", n=SYNTH_SAMPLE_SAMPLES)
-    bad = bytearray(data)
-    bad[5] ^= 0x5A
-    smp_send_slot(s, SYNTH_SAMPLE_SLOT, hdr, bytes(bad), r"^SMP ERR crc\r?$",
-                  "① CRC 负例")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is None else s.fail)(
-        "① CRC 拒绝后 SMP INFO：USR1 EMPTY（header 未提交）")
+    s.cmd("UI SAMPLE MARK hits")
+    s.expect(r"^UI SAMPLE mark hits ok\r?$", "① MARK hits")
+    # 标记数只在 TAP 回显（UI SAMPLE STATE 不含 marks）：再点一次 HITS 读 marks=；随后按它核 zone 数
+    s.cmd("TAP %d %d" % sample_ui_hits_xy())
+    m = re.search(r"-> SAMPLE chop op=hits marks=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"HITS TAP 回显缺 marks=：{s.last[-160:]!r}")
+    hits_n = int(m.group(1))
+    (s.ok if hits_n > 0 else s.fail)(f"① hits：{hits_n} 个标记（tone.wav 的三个拨弦；期望 >0）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（hits）")
+    wait_sample_job(s, "chop", 30.0, "① Chop hits 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == hits_n else s.fail)(
+        f"① Chop hits：SMP INFO {info}（期望 zones={hits_n} = 标记数）")
 
-    # 走带中拒绝上传/擦除（Tab5 安全差异，spec §3.5）
+    s.cmd("UI SAMPLE MARK grid")
+    s.expect(r"^UI SAMPLE mark grid ok\r?$", "① MARK grid（默认 1 bar @120 BPM）")
+    # tone.wav = 3 s @ 22 050 Hz；1 bar = 44 100 帧 ⇒ 网格在 0 / 44 100 两处，共 2 个标记
+    grid_n = 2
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（grid）")
+    wait_sample_job(s, "chop", 30.0, "① Chop grid 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == grid_n else s.fail)(
+        f"① Chop grid：SMP INFO {info}（期望 zones={grid_n}）")
+
+    s.cmd("UI SAMPLE MARK equal")
+    s.expect(r"^UI SAMPLE mark equal ok\r?$", "① MARK equal（默认 8 等分）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（equal）")
+    wait_sample_job(s, "chop", 30.0, "① Chop equal 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == 8 else s.fail)(
+        f"① Chop equal：SMP INFO {info}（期望 zones=8）")
+
+    # 页面 ERASE（槽下拉的 Erase U1 行）→ 槽空
+    s.cmd("TAP %d %d" % sample_ui_slot_xy())
+    s.expect(r"-> SAMPLE action=slot open=1", "① TAP 槽下拉")
+    s.cmd("TAP %d %d" % sample_ui_menu_row_xy(4 + SYNTH_SAMPLE_SLOT))
+    s.expect(r'-> SAMPLE slot=0 action=erase status="ERASE OK"', "① TAP Erase U1")
+    s.cmd("SMP INFO")
+    s.expect(rf"^SMP {SYNTH_SAMPLE_SLOT} EMPTY\r?$", "① 擦除后 SMP INFO：USR1 EMPTY")
+
+    # 走带中拒绝 SEND / SMP IMPORT（Tab5 安全差异，spec §3.5）
     seq_play(s, "① 走带")
-    s.cmd(f"SMP BEGIN {SYNTH_SAMPLE_SLOT}", timeout=20.0)
-    s.expect(r"^SMP ERR playing\r?$", "① 播放中 SMP BEGIN → SMP ERR playing")
-    s.cmd(f"SMP ERASE {SYNTH_SAMPLE_SLOT}")
-    s.expect(r"^SMP ERR playing\r?$", "① 播放中 SMP ERASE → SMP ERR playing")
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "① 走带中回 SAMPLE")
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "① 走带中 Files 模式")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send err\r?$", "① 播放中 SEND → err")
+    s.cmd("SMP JOB")
+    m = re.search(r'^SMP JOB state=err .* msg="playing"\r?$', s.last, re.MULTILINE)
+    (s.ok if m else s.fail)(f"① 播放中 SEND：SMP JOB msg=playing（{s.last.strip()[-100:]}）")
+    s.cmd(f"SMP IMPORT {SYNTH_SAMPLE_SLOT} {SAMPLE_FIXTURE_DIR}/tone.wav", timeout=20.0)
+    s.expect(r"^SMP ERR playing\r?$", "① 播放中 SMP IMPORT → SMP ERR playing")
     seq_stop(s, "① 停走带")
+    (s.ok if [r["name"] for r in smp_src_list(s)] == list(SAMPLE_FIXTURES) else s.fail)(
+        "① 被拒的 SEND/IMPORT 不清源列表")
 
-    # 为 UI 证据再上传一次（SAMPLE 页槽行显示 USED）
-    smp_upload_sine(s)
+    # ---------- ① COMPANION：同一批文件 → FM-1 空槽（绝不写本地槽） ----------
+    if fm1_ready:
+        s.ser.note("① COMPANION：同一批文件 → FM-1 空槽；本地槽 / LIVEHASH 不变；SMP INFO FM1 逐槽对照后擦除还原")
+        target = next((k for k, v in fm1_slots0.items() if v is None), None)
+        if target is None:
+            s.fail("① COMPANION：FM-1 四个槽都非空——没有可还原的空槽（拒绝覆盖用户采样）")
+        else:
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "① COMPANION：SYNC MODE companion")
+            s.cmd("UI sample")
+            s.expect(r"UI page=sample \(8\)", "① COMPANION UI sample")
+            s.cmd("UI SAMPLE STATE")
+            m = re.search(r"^UI SAMPLE slot=(\d+) ", s.last, re.MULTILINE)
+            if m is None:
+                raise InjectError(f"UI SAMPLE STATE 缺 slot：{s.last[-160:]!r}")
+            page_slot = int(m.group(1))
+            if page_slot != target:
+                # SLOT 会同时写本地的 SET 宏（engine_editable）；COMPANION 下这条 CMD_SET_PARAM
+                # 交执行端 ⇒ 会在 FM-1 T0 上写一次。能避免就避免（这里通常是 0 == 0）。
+                s.cmd(f"UI SAMPLE SLOT {target}")
+                s.expect(rf"^UI SAMPLE slot={target}\r?$", f"① COMPANION 目标槽 USR{target + 1}")
+            else:
+                s.ser.note(f"① COMPANION 页面已指向 USR{target + 1}：跳过 SLOT（不写 FM-1 的 SET 宏）")
+            s.cmd("UI SAMPLE MODE files")
+            s.expect(r"^UI SAMPLE mode=files\r?$", "① COMPANION Files 模式")
+            local_before = smp_info_all(s)
+            hash_before = live_hash(s)
+            stats0 = sync_stats(s)
+            s.cmd("UI SAMPLE SEND")
+            s.expect(r"^UI SAMPLE send ok\r?$", "① COMPANION SEND")
+            wait_sample_job(s, "files", 60.0, "① COMPANION 上传")
+            fm1_now = smp_info_all(s, fm1=True)
+            got = fm1_now.get(target)
+            (s.ok if got is not None and got["name"] == "TONEWAV" and got["zones"] == len(srcs) else s.fail)(
+                f"① COMPANION SMP INFO FM1：槽 {target} {got}（期望 name=TONEWAV zones={len(srcs)}）")
+            local_after = smp_info_all(s)
+            (s.ok if local_after == local_before else s.fail)(
+                f"① COMPANION 本地槽事实不变：{local_before} → {local_after}")
+            (s.ok if live_hash(s) == hash_before else s.fail)(
+                f"① COMPANION 本地 LIVEHASH 不变：{hash_before:08X} → {live_hash(s):08X}")
+            stats1 = sync_stats(s)
+            quiet = (stats1["queue"] == 0 and
+                     stats1["timed_out"] == stats0["timed_out"] and
+                     stats1["dropped"] == stats0["dropped"] and
+                     stats1["dropped_on_disconnect"] == stats0["dropped_on_disconnect"])
+            (s.ok if quiet else s.fail)(
+                "① COMPANION SYNC STATS：queue=0、timeouts/drops 增量 0"
+                f"（{stats0} → {stats1}）")
+            # 还原：擦掉写进 FM-1 的测试槽，逐槽回到写前基线；四轨按捕获核对（有漂移才逐项还原）
+            s.cmd(f"SMP ERASE {target}")
+            s.expect(rf"^SMP ERASE slot={target} OK\r?$", f"① COMPANION 擦 FM-1 槽 {target}")
+            fm1_back = smp_info_all(s, fm1=True)
+            (s.ok if fm1_back == fm1_slots0 else s.fail)(
+                f"① COMPANION 还原后 SMP INFO FM1 == 写前基线（{fm1_slots0} → {fm1_back}）")
+            bad = fm1_diff(s, fm1_cap)
+            if bad:
+                s.ser.note(f"① COMPANION 四轨漂移 {bad[:6]}：经执行端逐项还原")
+                sync_restore_fm1(s, fm1_cap, "① COMPANION 收尾")
+                bad = fm1_diff(s, fm1_cap)
+            (s.ok if not bad else s.fail)(
+                "① COMPANION FM-1 四轨 == 写前捕获" + ("" if not bad else f"；不符 {bad[:6]}"))
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "① COMPANION 收尾回 LOCAL")
+
+    # 为 ①b/② 再上传一次（USR1 保持 USED；SET=USR1 + 轨 0 = SAMPLE）
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "① 回 SAMPLE（为 ①b 再上传）")
+    s.cmd(f"UI SAMPLE SLOT {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^UI SAMPLE slot={SYNTH_SAMPLE_SLOT}\r?$", "① 回 USR1")
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "① Files 模式（①b 前）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① ①b 前重传 SEND")
+    wait_sample_job(s, "files", 30.0, "① ①b 前重传")
+    s.cmd("TAP %d %d" % sample_ui_playon_xy(0))
+    s.expect(r"-> SAMPLE action=playon track=1 value=0 status=\"PLAY ON 1\"",
+             "① TAP Play on 1（①b 前提）")
+    param_expect_value(s, "PARAM 63", 8 + SYNTH_SAMPLE_SLOT, "① PARAM 63 = USR1（①b 前提）")
 
     # ---------- ①b 键盘八度移转（DI-53；轨 0 = SAMPLE，USR1 已上传）----------
     s.ser.note("①b 八度移转：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3 不回绕 / 按住中换八度不留挂音 / "
@@ -9744,7 +10199,7 @@ def run_synth(s: Session) -> None:
 
     # ---------- ④ UI：三页截屏 + 像素抽检 + SYNTH Σ ----------
     s.ser.note("④ UI：SAMPLE/DSYN/FM6P 三页截屏与像素抽检 + SYNTH Σ/delta")
-    # SAMPLE：轨 0 = SAMPLE + SET=USR1（USR1 已上传）
+    # SAMPLE：轨 0 = SAMPLE + SET=USR1（USR1 已上传；③ 的硬复位清了源列表，这里按 fixture 重载）
     select_track(s, 0)
     s.cmd("ENG TRACK 0 4 0")
     s.expect(r"ENG TRACK k=0 engine=4 preset=0 OK", "④ 轨 0 → SAMPLE")
@@ -9752,18 +10207,41 @@ def run_synth(s: Session) -> None:
     s.expect(r"PARAM track=0 id=63 value=8 applied=8", "④ SET = USR1")
     s.cmd("UI sample")
     s.expect(r"UI page=sample \(8\)", "④ UI sample")
-    s.cmd("TAP %d %d" % sample_slot_xy(0))   # 槽 U1（选中 → SET U1）
-    s.expect(r"-> SAMPLE slot=0 select", "④ TAP 槽 U1")
-    s.cmd("TAP %d %d" % param_knob_xy(3))   # 焦点移到 LOOP：旋钮 0 的文本才是非焦点色
-    s.expect(r"-> PARAM slot=3 focus", "④ TAP 旋钮 3（焦点移开 SET）")
+    load_sample_sources(s)
+    s.cmd(f"UI SAMPLE SLOT {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^UI SAMPLE slot={SYNTH_SAMPLE_SLOT}\r?$", "④ UI SAMPLE SLOT USR1")
+    s.cmd("TAP %d %d" % sample_ui_slot_xy())   # 槽下拉
+    s.expect(r"-> SAMPLE action=slot open=1", "④ TAP 槽下拉")
+    s.cmd("TAP %d %d" % sample_ui_menu_row_xy(SYNTH_SAMPLE_SLOT))   # U1 行 → 选中
+    s.expect(r"-> SAMPLE slot=0 select", "④ TAP 菜单 U1（选中）")
+    s.cmd("UI SAMPLE STATE")
+    s.expect(r"^UI SAMPLE slot=0 mode=files name=\"TONEWAV\" sens=\d+\r?$", "④ UI SAMPLE STATE")
     img = s.capture("synth-sample")
     s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "④ 子签选中（SAMPLE）", *C_TAB_SAMPLE, C_YELLOW)
-    # SET=8 的指示弧会盖住 12 点方向：改探非焦点旋钮的名称/数值文本
-    s.probe_region(img, "④ 旋钮 0 名称/数值文本", (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
-    s.probe_region(img, "④ 槽 U1 文本（USED name=SINE，选中色）",
-                   SAMPLE_SLOT_BOX, C_YELLOW, 24, 30)
-    s.probe_region(img, "④ 状态行（SET U1 = 轨 1 绿）", SAMPLE_STATUS_BOX, C_GREEN, 24, 30)
+    s.probe_region(img, "④ 页眉槽 chip（U1 底）",
+                   (SAMPLE_SLOT_X + 8, SAMPLE_TAB_H + SAMPLE_HEADER_Y + 4,
+                    SAMPLE_SLOT_X + SAMPLE_SLOT_W - 8,
+                    SAMPLE_TAB_H + SAMPLE_HEADER_Y + SAMPLE_HEADER_H - 4), C_PANEL_HI, 24, 500)
+    s.probe_region(img, "④ Files chip 选中（accent）",
+                   (SAMPLE_FILES_X + 4, SAMPLE_TAB_H + SAMPLE_MODE_Y + 4,
+                    SAMPLE_FILES_X + SAMPLE_MODE_W - 4,
+                    SAMPLE_TAB_H + SAMPLE_MODE_Y + SAMPLE_MODE_H - 4), C_YELLOW, 24, 500)
+    s.probe_region(img, "④ 用量条（3 源 > 0 = accent）",
+                   (SAMPLE_USAGE_X, SAMPLE_TAB_H + SAMPLE_USAGE_Y,
+                    SAMPLE_USAGE_X + SAMPLE_USAGE_W,
+                    SAMPLE_TAB_H + SAMPLE_USAGE_Y + SAMPLE_USAGE_H), C_YELLOW, 24, 1000)
+    s.probe_region(img, "④ 文件行 0 选中底（panel_sel）",
+                   sample_ui_file_row_box(0), C_PANEL_SEL, 24, 100)
+    s.probe_region(img, "④ 文件行 0 文件名（text）",
+                   (SAMPLE_COL_NAME_X, SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y,
+                    SAMPLE_COL_NAME_X + SAMPLE_COL_NAME_W,
+                    SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y + SAMPLE_FILE_ROW_H), C_TEXT, 24, 30)
+    s.probe_region(img, "④ 引擎槽 0 数值（SAMPLE 轨 = accent）",
+                   (SAMPLE_ENG_X0 + 10, SAMPLE_TAB_H + SAMPLE_ENG_Y + 28,
+                    SAMPLE_ENG_X0 + SAMPLE_ENG_W - 10,
+                    SAMPLE_TAB_H + SAMPLE_ENG_Y + SAMPLE_ENG_H - 6), C_YELLOW, 24, 10)
+    s.probe_region(img, "④ 状态行（SET U1 = 轨 1 绿）", sample_ui_status_box(), C_GREEN, 24, 20)
     mem = param_mem(s)
     st, est, delta = mem["pages"].get(8, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
@@ -9968,6 +10446,12 @@ def run_synth(s: Session) -> None:
         sound_write_vector(s, vec0[track], f"收口：轨 {track} 参数向量回入口")
         (s.ok if sound_read_vector(s) == vec0[track] else s.fail)(f"收口：轨 {track} 参数读回与入口一致")
     select_track(s, entry_sel)
+    h_out = live_hash(s)
+    (s.ok if h_out == h_entry else s.fail)(
+        f"⑥ LIVEHASH 入口==出口：{h_entry:08X} → {h_out:08X}")
+    if entry_mode != "local":
+        s.cmd(f"SYNC MODE {entry_mode}")
+        s.expect(rf"^SYNC MODE mode={entry_mode}", f"⑥ 恢复入口模式 {entry_mode}")
 
 
 # ---- sys 场景（P4-E 设置页）：存储/状态/SYSTEM 页/持久化/golden/池全矩阵 -----------
