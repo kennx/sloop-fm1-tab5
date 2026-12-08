@@ -416,6 +416,50 @@ static bool exec_dsyn_cmd(edit_cmd_type_t type)
     }
 }
 
+/* FM6（COMPANION 5E-4 Task 18）：155B patch 的读-改-写与整份下发。
+ * CMD_FM6_SET：取该轨缓存（未读 ⇒ false，已登记 68 GET）→ sloop_fm6_write_field 改一个
+ * 字段 → fm1_state_task_fm6_send(live=true)（最后一次编辑后 150 ms 由工作壳下发整 patch）。
+ * Store 模式的显式 Send 由页面走 sloop_ui_fm6_send(false)（不等防抖），不经本执行端。
+ * ALG（op 6 field 8）另入队一条 TRACK_PARAM P_E0 = 0：上游 FM6_PUT 不清 ALG 宏，而
+ * fm6_sync 会用 P_E0 覆盖 patch 的 ALG——与 LOCAL 的同锁清宏语义等价（本地/设备各一份）。
+ * CMD_BANK_PUT：选中轨的 155B patch → 银行槽（FM6_PUT target 1）；CMD_BANK_ERASE：FM6_ERASE。 */
+#define EXEC_P_E0 (SLOOP_CORE_P_COUNT - 8u) /* 上游 P_E0（引擎槽起点，FM6 的 ALG 宏） */
+
+static bool exec_fm6(const edit_cmd_t *cmd)
+{
+    uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+
+    switch (cmd->type) {
+    case CMD_FM6_SET: {
+        const uint8_t track = (uint8_t)cmd->a;
+        if (track >= FM1_STATE_TRK_DRUM) return false; /* 鼓轨没有 live patch */
+        if (!fm1_state_task_fm6_copy(track, patch)) return false;
+        if (!sloop_fm6_write_field(patch, (uint32_t)cmd->b, (uint32_t)cmd->n, (int16_t)cmd->v)) return false;
+        if (cmd->b == SLOOP_FM6_GLOBAL_OP && cmd->n == SLOOP_FM6_ALG_FIELD) {
+            sync_req_t req = {.kind = SYNC_REQ_TRACK_PARAM, .scope = track, .id = (uint8_t)EXEC_P_E0,
+                              .value = 0, .flags = 0};
+            if (!fm1_ctrl_task_enqueue_group(&req, 1)) return false;
+        }
+        return fm1_state_task_fm6_send(track, patch, true);
+    }
+    case CMD_BANK_PUT: {
+        const uint8_t track = s_exec_snap.live.sel;
+        if (cmd->a >= EDP_FM6_BANK_SLOTS || track >= FM1_STATE_TRK_DRUM) return false;
+        if (!fm1_state_task_fm6_copy(track, patch)) return false;
+        return fm1_state_task_fm6_bank_put((uint8_t)cmd->a, patch);
+    }
+    case CMD_BANK_ERASE:
+        return cmd->a < EDP_FM6_BANK_SLOTS && fm1_state_task_fm6_bank_erase((uint8_t)cmd->a);
+    default:
+        return false;
+    }
+}
+
+static bool exec_fm6_cmd(edit_cmd_type_t type)
+{
+    return type == CMD_FM6_SET || type == CMD_BANK_PUT || type == CMD_BANK_ERASE;
+}
+
 /* state_apply 持状态锁调用：快照/请求数组放 PSRAM，避免占用 input/LVGL 栈。 */
 static bool companion_executor(const edit_cmd_t *cmd, void *user)
 {
@@ -425,6 +469,7 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
     if (cmd->type == CMD_PLAY_BUTTON && cmd->a == 0u) return true; /* 松开沿：设备的 PLAY 键是按下触发 */
     if (exec_dsyn_cmd(cmd->type)) return exec_dsyn(cmd); /* 与快照无关：DSYN 缓存由 fm1_state 自己维护 */
     if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
+    if (exec_fm6_cmd(cmd->type)) return exec_fm6(cmd); /* BANK_PUT 要快照的选中轨 */
     if (cmd->type == CMD_SONG_SET) {
         return fm1_state_task_song_request_write((const sloop_song_config_t *)cmd->p);
     }

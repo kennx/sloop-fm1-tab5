@@ -371,7 +371,7 @@ static int disp_command(int argc, char **argv)
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
                                "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>"
-                               "|BKGET <obj> [off] [count]|UAC INFO|UAC READ <ms>";
+                               "|BKGET <obj> [off] [count]|FM6GET <target 0..2> <index>|UAC INFO|UAC READ <ms>";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -657,7 +657,47 @@ static int fm1_command(int argc, char **argv)
         for (unsigned i = 0; i < dump.p_count; i++) printf("P%u=%d\n", i, dump.p[i]);
         return 0;
     }
-    if (argc >= 3 && strcasecmp(argv[1], "stepdump") == 0) return fm1_stepdump_command(argc, argv, timeout);
+    if (argc == 4 && strcasecmp(argv[1], "fm6get") == 0) {
+        /* 5E-4 Task 18：只读 FM6_GET（target 0 轨 / 1 银行 / 2 工厂）。与 SYNC FM6 的摘要
+         * 字段同源，便于「设备直读」与「工作壳缓存」逐项对照；不执行任何写。 */
+        int32_t target, index;
+        edp_fm6_get_t get;
+        uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+        esp_err_t err;
+
+        if (!seq_int(argv[2], 0, EDP_FM6_TARGET_FACTORY, &target) ||
+            !seq_int(argv[3], 0, EDP_FM6_BANK_SLOTS - 1, &index) ||
+            !edp_fm6_target_valid((uint8_t)target, (uint8_t)index)) {
+            return fm1_invalid();
+        }
+        err = fm1_session_fm6_get((uint8_t)target, (uint8_t)index, &get, timeout);
+        if (err != ESP_OK) return fm1_fail("FM6GET", err);
+        printf("FM1 FM6GET target=%ld index=%ld rc=%u\n", (long)target, (long)index, (unsigned)get.rc);
+        if (get.rc != 0u || !get.has_patch) return get.rc != 0u ? 0 : 1;
+        if (!sloop_core_fm6_patch_unpack(get.patch, patch)) return 1;
+        {
+            char name[11];
+            int n = 10;
+            for (int i = 0; i < 10; i++) {
+                const uint8_t c = patch[145 + i];
+                name[i] = (char)(c >= 32u && c <= 126u ? c : ' ');
+            }
+            while (n > 0 && name[n - 1] == ' ') n--;
+            name[n] = '\0';
+            printf("FM1 FM6GET name=\"%s\" alg=%d fb=%d transp=%d\n", name,
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, SLOOP_FM6_ALG_FIELD),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 9),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 18));
+        }
+        for (unsigned op = 0; op < 6; op++) {
+            printf("FM1 FM6GET op=%u r1=%d r2=%d r3=%d r4=%d ol=%d det=%d\n", op,
+                   (int)sloop_fm6_field_from_patch(patch, op, 0), (int)sloop_fm6_field_from_patch(patch, op, 1),
+                   (int)sloop_fm6_field_from_patch(patch, op, 2), (int)sloop_fm6_field_from_patch(patch, op, 3),
+                   (int)sloop_fm6_field_from_patch(patch, op, 16), (int)sloop_fm6_field_from_patch(patch, op, 20));
+        }
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "stepdump") == 0) return fm1_stepdump_command(argc, argv, timeout);
     if (argc == 3 && strcasecmp(argv[1], "drumstep") == 0) {
         int32_t idx;
         if (!seq_int(argv[2], 0, EDP_NSTEP_MAX - 1, &idx)) return fm1_invalid();
@@ -717,7 +757,7 @@ static int fm1_command(int argc, char **argv)
 
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG|DSYN [kit]";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG|DSYN [kit]|FM6 [track]";
 
 static bool eng_uint(const char *text, uint32_t max, uint32_t *value);
 
@@ -1016,6 +1056,42 @@ static int sync_state_command(int argc, char **argv)
     if (argc == 2 && (strcasecmp(argv[1], "locks") == 0 || strcasecmp(argv[1], "micro") == 0 ||
                       strcasecmp(argv[1], "fill") == 0)) {
         return sync_extras_command(argc, argv);
+    }
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "fm6") == 0) {
+        /* 5E-4 Task 18：只读设备副本（68 GET 缓存）。未读 ⇒ 登记一次 GET 并打印 valid=0；
+         * 不执行 FM6_PUT / FM6_ERASE。 */
+        uint32_t track = 0;
+        uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+
+        if (argc == 3 && !eng_uint(argv[2], EDP_FM6_TRACKS - 1u, &track)) return sync_invalid();
+        if (!fm1_state_task_fm6_copy((uint8_t)track, patch)) {
+            printf("SYNC FM6 track=%u valid=0 busy=%d rc=%u\n", (unsigned)track,
+                   fm1_state_task_fm6_busy() ? 1 : 0, (unsigned)fm1_state_task_fm6_rc());
+            return 1;
+        }
+        {
+            char name[11];
+            int n = 10;
+            for (int i = 0; i < 10; i++) {
+                const uint8_t c = patch[145 + i];
+                name[i] = (char)(c >= 32u && c <= 126u ? c : ' ');
+            }
+            while (n > 0 && name[n - 1] == ' ') n--;
+            name[n] = '\0';
+            printf("SYNC FM6 track=%u valid=1 busy=%d rc=%u name=\"%s\" alg=%d fb=%d transp=%d\n",
+                   (unsigned)track, fm1_state_task_fm6_busy() ? 1 : 0,
+                   (unsigned)fm1_state_task_fm6_rc(),
+                   name, (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, SLOOP_FM6_ALG_FIELD),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 9),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 18));
+        }
+        for (unsigned op = 0; op < 6; op++) {
+            printf("SYNC FM6 op=%u r1=%d r2=%d r3=%d r4=%d ol=%d det=%d\n", op,
+                   (int)sloop_fm6_field_from_patch(patch, op, 0), (int)sloop_fm6_field_from_patch(patch, op, 1),
+                   (int)sloop_fm6_field_from_patch(patch, op, 2), (int)sloop_fm6_field_from_patch(patch, op, 3),
+                   (int)sloop_fm6_field_from_patch(patch, op, 16), (int)sloop_fm6_field_from_patch(patch, op, 20));
+        }
+        return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "snap") == 0) {
         if (!sync_take_snap()) return 1;
