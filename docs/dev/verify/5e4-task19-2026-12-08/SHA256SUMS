@@ -1,0 +1,17 @@
+e455b887fa3b932d8a368bc9f21c614da520606e1848ea94c9c3801b41455bea  docs/dev/verify/5e4-task19-2026-12-08/task-19-build-2.log
+1b148bc53dd443f579e751910c39241b07ed3aefbdd4b54292e2c38d6c815cc0  docs/dev/verify/5e4-task19-2026-12-08/task-19-build-clean.log
+122833733320f5276360009077003d27b68134bed002afc1f96d5ca25bd2b203  docs/dev/verify/5e4-task19-2026-12-08/task-19-flash.log
+806fe4b06f99ef877c79148f95b83f13c4263c1c68357cec6bf42c909f673b54  docs/dev/verify/5e4-task19-2026-12-08/task-19-fm1-state-test.log
+7ef444d81701a55208b162dacaf082d7c1feea0cdeadb2a03f42f7ca222b0daa  docs/dev/verify/5e4-task19-2026-12-08/task-19-knob-test.log
+6989c7e58c50dbc3456f7ebf282454730c84f3765580ba028d4ac2575db2e2dc  docs/dev/verify/5e4-task19-2026-12-08/task-19-matrix-selftest.log
+4bfad2e44785bca7a475fbe3a2fea409bd4acce675060f9af8be264b203f4b2e  docs/dev/verify/5e4-task19-2026-12-08/task-19-smoke.log
+2825256f5c56f2d3373ab471f0ce2d10b1cb0273f5c3f0f465fecd978851a37f  docs/dev/verify/5e4-task19-2026-12-08/task-19-soak-selftest.log
+06f79a0194705de8051e181f680a6ef7d783fd66abc6a8e97375ec450512c82b  docs/dev/verify/5e4-task19-2026-12-08/task-19-state-test.log
+282082d27776b1c8b46c9702ae3abc4f4c2993acb0333aa20af977603b7fd0be  docs/dev/verify/5e4-task19-2026-12-08/task-19-synth-test.log
+6484d87f02c1e89d90e83a5f9f6f80789e5fe2a87febf0c6e986d953468a85eb  docs/dev/verify/5e4-task19-2026-12-08/fm6p-alg.png
+41f6ede01e714c9715136134a85bd4aa401de8033fbdcf1750ccf8ff3d7aed21  docs/dev/verify/5e4-task19-2026-12-08/fm6p-default.png
+f48a3ef1de1b261c11933a4a71dee9f7b8773cd190977db97ed5cf4ddd1563af  docs/dev/verify/5e4-task19-2026-12-08/fm6p-lfo.png
+b21b9fbe69d813da493b45a446ff70f2050349a3bdf20183cac70c4c6560d5e5  docs/dev/verify/5e4-task19-2026-12-08/fm6p-ops.png
+4ddd19429a639cddb0602845856dc754b215d5e8248d1878d47890313fadaff2  docs/dev/verify/5e4-task19-2026-12-08/fm1-orig-task19.txt
+db2d81bb4ee6c3eb7c6cee252ca7eec71a30f62c4a64d17a01af9cb24d7565de  docs/dev/verify/5e4-task19-2026-12-08/task-19-transcript.txt
+ae322da94f7d30433468675b441b95afe02b1d955e988333a4ef02134655621a  docs/dev/verify/5e4-task19-2026-12-08/readme.md

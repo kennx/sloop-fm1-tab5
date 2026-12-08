@@ -1,0 +1,996 @@
+== LOCAL
+> SYNC MODE local
+SYNC MODE local
+SYNC MODE mode=local valid=0 stale=1 queue=0
+sloop>  I (5993) fm1_state: 步数据装载: track=0 nstep=64 synth 用时 75 ms
+I (5993) fm1_state: 初载完成: sel=0 engine=4 preset=4 bpm=82 playing=0
+> ENG TRACK 0 9 0
+ENG TRACK 0 9 0
+ENG TRACK k=0 engine=9 preset=0 OK
+sloop>  > TEXT CANCEL
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI fm6p
+UI fm6p
+I (10003) sloop_ui: 页面构建 page=FM6P(13) 池增量=2768B 预算=10240B 池剩余=47028B 耗时=5ms
+I (10013) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 跨组耗时=7ms
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > UI FM6P SLOT 0
+UI FM6P SLOT 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > UI FM6P MODE live
+UI FM6P MODE live
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > UI FM6P FOCUS 0
+UI FM6P FOCUS 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI MEM
+UI MEM
+UI MEM pool_used=14580 pool_free=48244 pool_total=62824 registered=13 built=1 failed=0 sum_est=87552 reserve=-24728 group=SYNTH lvgl_stack_free=5628
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=1 sum_est=27136 sum_delta=2768 build_ms=7
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=9
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=built est=10240 delta=2768 build_ms=5
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  > TAP 474 151
+TAP 474 151
+TAP 474,151 page=13 -> FM6P track=0 slot=0 action=read value=0 err=0 status="READ track 1: TINE EP"
+sloop>  > TAP 42 406
+TAP 42 406
+TAP 42,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R1 select
+sloop>  > TAP 92 406
+TAP 92 406
+TAP 92,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R2 select
+sloop>  > TAP 142 406
+TAP 142 406
+TAP 142,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R3 select
+sloop>  > TAP 192 406
+TAP 192 406
+TAP 192,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R4 select
+sloop>  > TAP 242 406
+TAP 242 406
+TAP 242,406 page=13 -> FM6P track=0 slot=0 op=1 knob=L1 select
+sloop>  > TAP 292 406
+TAP 292 406
+TAP 292,406 page=13 -> FM6P track=0 slot=0 op=1 knob=L2 select
+sloop>  > TAP 342 406
+TAP 342 406
+TAP 342,406 page=13 -> FM6P track=0 slot=0 op=1 knob=L3 select
+sloop>  > TAP 392 406
+TAP 392 406
+TAP 392,406 page=13 -> FM6P track=0 slot=0 op=1 knob=L4 select
+sloop>  > TAP 42 442
+TAP 42 442
+TAP 42,442 page=13 -> FM6P track=0 slot=0 op=1 knob=BP select
+sloop>  > TAP 92 442
+TAP 92 442
+TAP 92,442 page=13 -> FM6P track=0 slot=0 op=1 knob=LD select
+sloop>  > TAP 142 442
+TAP 142 442
+TAP 142,442 page=13 -> FM6P track=0 slot=0 op=1 knob=RD select
+sloop>  > TAP 192 442
+TAP 192 442
+TAP 192,442 page=13 -> FM6P track=0 slot=0 op=1 knob=LC select
+sloop>  > TAP 242 442
+TAP 242 442
+TAP 242,442 page=13 -> FM6P track=0 slot=0 op=1 knob=RC select
+sloop>  > TAP 292 442
+TAP 292 442
+TAP 292,442 page=13 -> FM6P track=0 slot=0 op=1 knob=RS select
+sloop>  > TAP 342 442
+TAP 342 442
+TAP 342,442 page=13 -> FM6P track=0 slot=0 op=1 knob=AMS select
+sloop>  > TAP 392 442
+TAP 392 442
+TAP 392,442 page=13 -> FM6P track=0 slot=0 op=1 knob=KVS select
+sloop>  > TAP 42 478
+TAP 42 478
+TAP 42,478 page=13 -> FM6P track=0 slot=0 op=1 knob=OL select
+sloop>  > TAP 92 478
+TAP 92 478
+TAP 92,478 page=13 -> FM6P track=0 slot=0 op=1 knob=MODE select
+sloop>  > TAP 142 478
+TAP 142 478
+TAP 142,478 page=13 -> FM6P track=0 slot=0 op=1 knob=FC select
+sloop>  > TAP 192 478
+TAP 192 478
+TAP 192,478 page=13 -> FM6P track=0 slot=0 op=1 knob=FF select
+sloop>  > TAP 242 478
+TAP 242 478
+TAP 242,478 page=13 -> FM6P track=0 slot=0 op=1 knob=DET select
+sloop>  > TAP 469 406
+TAP 469 406
+TAP 469,406 page=13 -> FM6P track=0 slot=0 op=2 knob=R1 select
+sloop>  > TAP 519 406
+TAP 519 406
+TAP 519,406 page=13 -> FM6P track=0 slot=0 op=2 knob=R2 select
+sloop>  > TAP 569 406
+TAP 569 406
+TAP 569,406 page=13 -> FM6P track=0 slot=0 op=2 knob=R3 select
+sloop>  > TAP 619 406
+TAP 619 406
+TAP 619,406 page=13 -> FM6P track=0 slot=0 op=2 knob=R4 select
+sloop>  > TAP 669 406
+TAP 669 406
+TAP 669,406 page=13 -> FM6P track=0 slot=0 op=2 knob=L1 select
+sloop>  > TAP 719 406
+TAP 719 406
+TAP 719,406 page=13 -> FM6P track=0 slot=0 op=2 knob=L2 select
+sloop>  > TAP 769 406
+TAP 769 406
+TAP 769,406 page=13 -> FM6P track=0 slot=0 op=2 knob=L3 select
+sloop>  > TAP 819 406
+TAP 819 406
+TAP 819,406 page=13 -> FM6P track=0 slot=0 op=2 knob=L4 select
+sloop>  > TAP 469 442
+TAP 469 442
+TAP 469,442 page=13 -> FM6P track=0 slot=0 op=2 knob=BP select
+sloop>  > TAP 519 442
+TAP 519 442
+TAP 519,442 page=13 -> FM6P track=0 slot=0 op=2 knob=LD select
+sloop>  > TAP 569 442
+TAP 569 442
+TAP 569,442 page=13 -> FM6P track=0 slot=0 op=2 knob=RD select
+sloop>  > TAP 619 442
+TAP 619 442
+TAP 619,442 page=13 -> FM6P track=0 slot=0 op=2 knob=LC select
+sloop>  > TAP 669 442
+TAP 669 442
+TAP 669,442 page=13 -> FM6P track=0 slot=0 op=2 knob=RC select
+sloop>  > TAP 719 442
+TAP 719 442
+TAP 719,442 page=13 -> FM6P track=0 slot=0 op=2 knob=RS select
+sloop>  > TAP 769 442
+TAP 769 442
+TAP 769,442 page=13 -> FM6P track=0 slot=0 op=2 knob=AMS select
+sloop>  > TAP 819 442
+TAP 819 442
+TAP 819,442 page=13 -> FM6P track=0 slot=0 op=2 knob=KVS select
+sloop>  > TAP 469 478
+TAP 469 478
+TAP 469,478 page=13 -> FM6P track=0 slot=0 op=2 knob=OL select
+sloop>  > TAP 519 478
+TAP 519 478
+TAP 519,478 page=13 -> FM6P track=0 slot=0 op=2 knob=MODE select
+sloop>  > TAP 569 478
+TAP 569 478
+TAP 569,478 page=13 -> FM6P track=0 slot=0 op=2 knob=FC select
+sloop>  > TAP 619 478
+TAP 619 478
+TAP 619,478 page=13 -> FM6P track=0 slot=0 op=2 knob=FF select
+sloop>  > TAP 669 478
+TAP 669 478
+TAP 669,478 page=13 -> FM6P track=0 slot=0 op=2 knob=DET select
+sloop>  > TAP 896 406
+TAP 896 406
+TAP 896,406 page=13 -> FM6P track=0 slot=0 op=3 knob=R1 select
+sloop>  > TAP 946 406
+TAP 946 406
+TAP 946,406 page=13 -> FM6P track=0 slot=0 op=3 knob=R2 select
+sloop>  > TAP 996 406
+TAP 996 406
+TAP 996,406 page=13 -> FM6P track=0 slot=0 op=3 knob=R3 select
+sloop>  > TAP 1046 406
+TAP 1046 406
+TAP 1046,406 page=13 -> FM6P track=0 slot=0 op=3 knob=R4 select
+sloop>  > TAP 1096 406
+TAP 1096 406
+TAP 1096,406 page=13 -> FM6P track=0 slot=0 op=3 knob=L1 select
+sloop>  > TAP 1146 406
+TAP 1146 406
+TAP 1146,406 page=13 -> FM6P track=0 slot=0 op=3 knob=L2 select
+sloop>  > TAP 1196 406
+TAP 1196 406
+TAP 1196,406 page=13 -> FM6P track=0 slot=0 op=3 knob=L3 select
+sloop>  > TAP 1246 406
+TAP 1246 406
+TAP 1246,406 page=13 -> FM6P track=0 slot=0 op=3 knob=L4 select
+sloop>  > TAP 896 442
+TAP 896 442
+TAP 896,442 page=13 -> FM6P track=0 slot=0 op=3 knob=BP select
+sloop>  > TAP 946 442
+TAP 946 442
+TAP 946,442 page=13 -> FM6P track=0 slot=0 op=3 knob=LD select
+sloop>  > TAP 996 442
+TAP 996 442
+TAP 996,442 page=13 -> FM6P track=0 slot=0 op=3 knob=RD select
+sloop>  > TAP 1046 442
+TAP 1046 442
+TAP 1046,442 page=13 -> FM6P track=0 slot=0 op=3 knob=LC select
+sloop>  > TAP 1096 442
+TAP 1096 442
+TAP 1096,442 page=13 -> FM6P track=0 slot=0 op=3 knob=RC select
+sloop>  > TAP 1146 442
+TAP 1146 442
+TAP 1146,442 page=13 -> FM6P track=0 slot=0 op=3 knob=RS select
+sloop>  > TAP 1196 442
+TAP 1196 442
+TAP 1196,442 page=13 -> FM6P track=0 slot=0 op=3 knob=AMS select
+sloop>  > TAP 1246 442
+TAP 1246 442
+TAP 1246,442 page=13 -> FM6P track=0 slot=0 op=3 knob=KVS select
+sloop>  > TAP 896 478
+TAP 896 478
+TAP 896,478 page=13 -> FM6P track=0 slot=0 op=3 knob=OL select
+sloop>  > TAP 946 478
+TAP 946 478
+TAP 946,478 page=13 -> FM6P track=0 slot=0 op=3 knob=MODE select
+sloop>  > TAP 996 478
+TAP 996 478
+TAP 996,478 page=13 -> FM6P track=0 slot=0 op=3 knob=FC select
+sloop>  > TAP 1046 478
+TAP 1046 478
+TAP 1046,478 page=13 -> FM6P track=0 slot=0 op=3 knob=FF select
+sloop>  > TAP 1096 478
+TAP 1096 478
+TAP 1096,478 page=13 -> FM6P track=0 slot=0 op=3 knob=DET select
+sloop>  > TAP 42 542
+TAP 42 542
+TAP 42,542 page=13 -> FM6P track=0 slot=0 op=4 knob=R1 select
+sloop>  > TAP 92 542
+TAP 92 542
+TAP 92,542 page=13 -> FM6P track=0 slot=0 op=4 knob=R2 select
+sloop>  > TAP 142 542
+TAP 142 542
+TAP 142,542 page=13 -> FM6P track=0 slot=0 op=4 knob=R3 select
+sloop>  > TAP 192 542
+TAP 192 542
+TAP 192,542 page=13 -> FM6P track=0 slot=0 op=4 knob=R4 select
+sloop>  > TAP 242 542
+TAP 242 542
+TAP 242,542 page=13 -> FM6P track=0 slot=0 op=4 knob=L1 select
+sloop>  > TAP 292 542
+TAP 292 542
+TAP 292,542 page=13 -> FM6P track=0 slot=0 op=4 knob=L2 select
+sloop>  > TAP 342 542
+TAP 342 542
+TAP 342,542 page=13 -> FM6P track=0 slot=0 op=4 knob=L3 select
+sloop>  > TAP 392 542
+TAP 392 542
+TAP 392,542 page=13 -> FM6P track=0 slot=0 op=4 knob=L4 select
+sloop>  > TAP 42 578
+TAP 42 578
+TAP 42,578 page=13 -> FM6P track=0 slot=0 op=4 knob=BP select
+sloop>  > TAP 92 578
+TAP 92 578
+TAP 92,578 page=13 -> FM6P track=0 slot=0 op=4 knob=LD select
+sloop>  > TAP 142 578
+TAP 142 578
+TAP 142,578 page=13 -> FM6P track=0 slot=0 op=4 knob=RD select
+sloop>  > TAP 192 578
+TAP 192 578
+TAP 192,578 page=13 -> FM6P track=0 slot=0 op=4 knob=LC select
+sloop>  > TAP 242 578
+TAP 242 578
+TAP 242,578 page=13 -> FM6P track=0 slot=0 op=4 knob=RC select
+sloop>  > TAP 292 578
+TAP 292 578
+TAP 292,578 page=13 -> FM6P track=0 slot=0 op=4 knob=RS select
+sloop>  > TAP 342 578
+TAP 342 578
+TAP 342,578 page=13 -> FM6P track=0 slot=0 op=4 knob=AMS select
+sloop>  > TAP 392 578
+TAP 392 578
+TAP 392,578 page=13 -> FM6P track=0 slot=0 op=4 knob=KVS select
+sloop>  > TAP 42 614
+TAP 42 614
+TAP 42,614 page=13 -> FM6P track=0 slot=0 op=4 knob=OL select
+sloop>  > TAP 92 614
+TAP 92 614
+TAP 92,614 page=13 -> FM6P track=0 slot=0 op=4 knob=MODE select
+sloop>  > TAP 142 614
+TAP 142 614
+TAP 142,614 page=13 -> FM6P track=0 slot=0 op=4 knob=FC select
+sloop>  > TAP 192 614
+TAP 192 614
+TAP 192,614 page=13 -> FM6P track=0 slot=0 op=4 knob=FF select
+sloop>  > TAP 242 614
+TAP 242 614
+TAP 242,614 page=13 -> FM6P track=0 slot=0 op=4 knob=DET select
+sloop>  > TAP 469 542
+TAP 469 542
+TAP 469,542 page=13 -> FM6P track=0 slot=0 op=5 knob=R1 select
+sloop>  > TAP 519 542
+TAP 519 542
+TAP 519,542 page=13 -> FM6P track=0 slot=0 op=5 knob=R2 select
+sloop>  > TAP 569 542
+TAP 569 542
+TAP 569,542 page=13 -> FM6P track=0 slot=0 op=5 knob=R3 select
+sloop>  > TAP 619 542
+TAP 619 542
+TAP 619,542 page=13 -> FM6P track=0 slot=0 op=5 knob=R4 select
+sloop>  > TAP 669 542
+TAP 669 542
+TAP 669,542 page=13 -> FM6P track=0 slot=0 op=5 knob=L1 select
+sloop>  > TAP 719 542
+TAP 719 542
+TAP 719,542 page=13 -> FM6P track=0 slot=0 op=5 knob=L2 select
+sloop>  > TAP 769 542
+TAP 769 542
+TAP 769,542 page=13 -> FM6P track=0 slot=0 op=5 knob=L3 select
+sloop>  > TAP 819 542
+TAP 819 542
+TAP 819,542 page=13 -> FM6P track=0 slot=0 op=5 knob=L4 select
+sloop>  > TAP 469 578
+TAP 469 578
+TAP 469,578 page=13 -> FM6P track=0 slot=0 op=5 knob=BP select
+sloop>  > TAP 519 578
+TAP 519 578
+TAP 519,578 page=13 -> FM6P track=0 slot=0 op=5 knob=LD select
+sloop>  > TAP 569 578
+TAP 569 578
+TAP 569,578 page=13 -> FM6P track=0 slot=0 op=5 knob=RD select
+sloop>  > TAP 619 578
+TAP 619 578
+TAP 619,578 page=13 -> FM6P track=0 slot=0 op=5 knob=LC select
+sloop>  > TAP 669 578
+TAP 669 578
+TAP 669,578 page=13 -> FM6P track=0 slot=0 op=5 knob=RC select
+sloop>  > TAP 719 578
+TAP 719 578
+TAP 719,578 page=13 -> FM6P track=0 slot=0 op=5 knob=RS select
+sloop>  > TAP 769 578
+TAP 769 578
+TAP 769,578 page=13 -> FM6P track=0 slot=0 op=5 knob=AMS select
+sloop>  > TAP 819 578
+TAP 819 578
+TAP 819,578 page=13 -> FM6P track=0 slot=0 op=5 knob=KVS select
+sloop>  > TAP 469 614
+TAP 469 614
+TAP 469,614 page=13 -> FM6P track=0 slot=0 op=5 knob=OL select
+sloop>  > TAP 519 614
+TAP 519 614
+TAP 519,614 page=13 -> FM6P track=0 slot=0 op=5 knob=MODE select
+sloop>  > TAP 569 614
+TAP 569 614
+TAP 569,614 page=13 -> FM6P track=0 slot=0 op=5 knob=FC select
+sloop>  > TAP 619 614
+TAP 619 614
+TAP 619,614 page=13 -> FM6P track=0 slot=0 op=5 knob=FF select
+sloop>  > TAP 669 614
+TAP 669 614
+TAP 669,614 page=13 -> FM6P track=0 slot=0 op=5 knob=DET select
+sloop>  > TAP 896 542
+TAP 896 542
+TAP 896,542 page=13 -> FM6P track=0 slot=0 op=6 knob=R1 select
+sloop>  > TAP 946 542
+TAP 946 542
+TAP 946,542 page=13 -> FM6P track=0 slot=0 op=6 knob=R2 select
+sloop>  > TAP 996 542
+TAP 996 542
+TAP 996,542 page=13 -> FM6P track=0 slot=0 op=6 knob=R3 select
+sloop>  > TAP 1046 542
+TAP 1046 542
+TAP 1046,542 page=13 -> FM6P track=0 slot=0 op=6 knob=R4 select
+sloop>  > TAP 1096 542
+TAP 1096 542
+TAP 1096,542 page=13 -> FM6P track=0 slot=0 op=6 knob=L1 select
+sloop>  > TAP 1146 542
+TAP 1146 542
+TAP 1146,542 page=13 -> FM6P track=0 slot=0 op=6 knob=L2 select
+sloop>  > TAP 1196 542
+TAP 1196 542
+TAP 1196,542 page=13 -> FM6P track=0 slot=0 op=6 knob=L3 select
+sloop>  > TAP 1246 542
+TAP 1246 542
+TAP 1246,542 page=13 -> FM6P track=0 slot=0 op=6 knob=L4 select
+sloop>  > TAP 896 578
+TAP 896 578
+TAP 896,578 page=13 -> FM6P track=0 slot=0 op=6 knob=BP select
+sloop>  > TAP 946 578
+TAP 946 578
+TAP 946,578 page=13 -> FM6P track=0 slot=0 op=6 knob=LD select
+sloop>  > TAP 996 578
+TAP 996 578
+TAP 996,578 page=13 -> FM6P track=0 slot=0 op=6 knob=RD select
+sloop>  > TAP 1046 578
+TAP 1046 578
+TAP 1046,578 page=13 -> FM6P track=0 slot=0 op=6 knob=LC select
+sloop>  > TAP 1096 578
+TAP 1096 578
+TAP 1096,578 page=13 -> FM6P track=0 slot=0 op=6 knob=RC select
+sloop>  > TAP 1146 578
+TAP 1146 578
+TAP 1146,578 page=13 -> FM6P track=0 slot=0 op=6 knob=RS select
+sloop>  > TAP 1196 578
+TAP 1196 578
+TAP 1196,578 page=13 -> FM6P track=0 slot=0 op=6 knob=AMS select
+sloop>  > TAP 1246 578
+TAP 1246 578
+TAP 1246,578 page=13 -> FM6P track=0 slot=0 op=6 knob=KVS select
+sloop>  > TAP 896 614
+TAP 896 614
+TAP 896,614 page=13 -> FM6P track=0 slot=0 op=6 knob=OL select
+sloop>  > TAP 946 614
+TAP 946 614
+TAP 946,614 page=13 -> FM6P track=0 slot=0 op=6 knob=MODE select
+sloop>  > TAP 996 614
+TAP 996 614
+TAP 996,614 page=13 -> FM6P track=0 slot=0 op=6 knob=FC select
+sloop>  > TAP 1046 614
+TAP 1046 614
+TAP 1046,614 page=13 -> FM6P track=0 slot=0 op=6 knob=FF select
+sloop>  > TAP 1096 614
+TAP 1096 614
+TAP 1096,614 page=13 -> FM6P track=0 slot=0 op=6 knob=DET select
+sloop>  > TAP 1033 312
+TAP 1033 312
+TAP 1033,312 page=13 -> FM6P track=0 slot=0 op=6 knob=FB select
+sloop>  > TAP 1119 312
+TAP 1119 312
+TAP 1119,312 page=13 -> FM6P track=0 slot=0 op=6 knob=TRNSP select
+sloop>  > TAP 1205 312
+TAP 1205 312
+TAP 1205,312 page=13 -> FM6P track=0 slot=0 op=6 knob=OKS select
+sloop>  > TAP 51 686
+TAP 51 686
+TAP 51,686 page=13 -> FM6P track=0 slot=0 op=6 knob=WAVE select
+sloop>  > TAP 137 686
+TAP 137 686
+TAP 137,686 page=13 -> FM6P track=0 slot=0 op=6 knob=SPD select
+sloop>  > TAP 223 686
+TAP 223 686
+TAP 223,686 page=13 -> FM6P track=0 slot=0 op=6 knob=DLY select
+sloop>  > TAP 309 686
+TAP 309 686
+TAP 309,686 page=13 -> FM6P track=0 slot=0 op=6 knob=SYNC select
+sloop>  > TAP 395 686
+TAP 395 686
+TAP 395,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PMD select
+sloop>  > TAP 481 686
+TAP 481 686
+TAP 481,686 page=13 -> FM6P track=0 slot=0 op=6 knob=AMD select
+sloop>  > TAP 567 686
+TAP 567 686
+TAP 567,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PMS select
+sloop>  > TAP 674 686
+TAP 674 686
+TAP 674,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PR1 select
+sloop>  > TAP 751 686
+TAP 751 686
+TAP 751,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PR2 select
+sloop>  > TAP 828 686
+TAP 828 686
+TAP 828,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PR3 select
+sloop>  > TAP 905 686
+TAP 905 686
+TAP 905,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PR4 select
+sloop>  > TAP 982 686
+TAP 982 686
+TAP 982,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PL1 select
+sloop>  > TAP 1059 686
+TAP 1059 686
+TAP 1059,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PL2 select
+sloop>  > TAP 1136 686
+TAP 1136 686
+TAP 1136,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PL3 select
+sloop>  > TAP 1213 686
+TAP 1213 686
+TAP 1213,686 page=13 -> FM6P track=0 slot=0 op=6 knob=PL4 select
+sloop>  > TAP 352 90
+TAP 352 90
+TAP 352,90 page=13 -> FM6P track=0 slot=0 action=store_mode value=0 err=0 status="STORE MODE: SEND TO TRACK"
+sloop>  > TAP 268 90
+TAP 268 90
+TAP 268,90 page=13 -> FM6P track=0 slot=0 action=live value=0 err=0 status="LIVE MODE"
+sloop>  > TAP 234 151
+TAP 234 151
+TAP 234,151 page=13 -> FM6P track=1 slot=0 op=6 select
+sloop>  > TAP 130 151
+TAP 130 151
+TAP 130,151 page=13 -> FM6P track=0 slot=0 op=6 select
+sloop>  > TAP 205 187
+TAP 205 187
+TAP 205,187 page=13 -> FM6P track=0 slot=0 op=6 select
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > TAP 474 151
+TAP 474 151
+TAP 474,151 page=13 -> FM6P track=0 slot=0 action=read value=0 err=0 status="READ track 1: TINE EP"
+sloop>  > TAP 622 151
+TAP 622 151
+TAP 622,151 page=13 -> FM6P track=0 slot=0 action=send value=0 err=0 status="SENT to track 1: TINE EP"
+sloop>  > TAP 413 187
+TAP 413 187
+TAP 413,187 page=13 -> FM6P track=0 slot=0 action=load value=0 err=1 status="FACTORY SLOT: COMPANION ONLY"
+sloop>  > TAP 566 187
+TAP 566 187
+TAP 566,187 page=13 -> FM6P track=0 slot=0 action=store value=0 err=1 status="BANK SLOT ONLY"
+sloop>  > TAP 719 187
+TAP 719 187
+TAP 719,187 page=13 -> FM6P track=0 slot=0 action=use value=0 err=0 status="OK - track 1 plays F1"
+sloop>  > TAP 847 187
+TAP 847 187
+TAP 847,187 page=13 -> FM6P track=0 slot=0 action=erase value=0 err=1 status="BANK SLOT ONLY"
+sloop>  > TAP 199 256
+TAP 199 256
+TAP 199,256 page=13 -> FM6P track=0 slot=0 action=name value=0 err=0 status="NAME: ENTER TEXT"
+sloop>  > TEXT CANCEL
+TEXT CANCEL
+TEXT CANCEL active=0
+sloop>  > TAP 60 304
+TAP 60 304
+TAP 60,304 page=13 -> FM6P track=0 slot=0 action=init value=0 err=0 status="SENT (NAME: LOCAL EDITOR ONLY)"
+sloop>  > TAP 166 304
+TAP 166 304
+TAP 166,304 page=13 -> FM6P track=0 slot=0 action=random value=0 err=0 status="SENT (NAME: LOCAL EDITOR ONLY)"
+sloop>  > TAP 290 304
+TAP 290 304
+TAP 290,304 page=13 -> FM6P track=0 slot=0 action=random value=0 err=0 status="SENT (NAME: LOCAL EDITOR ONLY)"
+sloop>  > TAP 744 258
+TAP 744 258
+TAP 744,258 page=13 -> FM6P ALG value=16 status="ALG 16"
+sloop>  > TAP 962 258
+TAP 962 258
+TAP 962,258 page=13 -> FM6P ALG value=17 status="ALG 17"
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > TAP 853 258
+TAP 853 258
+TAP 853,258 page=13 -> FM6P track=0 slot=0 op=6 select
+sloop>  > TAP 342 462
+TAP 342 462
+TAP 342,462 page=13 -> FM6P ALG value=17 status="ALG 17"
+sloop>  > TEXT CANCEL
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=0 op=5 focus=143 live=1
+sloop>  > UI FM6P SLOT 0
+UI FM6P SLOT 0
+UI FM6P track=0 slot=0 op=5 focus=143 live=1
+sloop>  > UI FM6P MODE live
+UI FM6P MODE live
+UI FM6P track=0 slot=0 op=5 focus=143 live=1
+sloop>  > UI FM6P FOCUS 0
+UI FM6P FOCUS 0
+UI FM6P track=0 slot=0 op=5 focus=0 live=1
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > PARAM 63 5
+PARAM 63 5
+PARAM track=0 id=63 value=5 applied=5 min=0 max=32
+sloop>  > TAP 962 258
+TAP 962 258
+TAP 962,258 page=13 -> FM6P ALG value=18 status="ALG 18"
+sloop>  > PARAM 63
+PARAM 63
+PARAM track=0 id=63 value=0 min=0 max=32
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 083E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TEXT CANCEL
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=0 op=5 focus=0 live=1
+sloop>  > UI FM6P SLOT 0
+UI FM6P SLOT 0
+UI FM6P track=0 slot=0 op=5 focus=0 live=1
+sloop>  > UI FM6P MODE live
+UI FM6P MODE live
+UI FM6P track=0 slot=0 op=5 focus=0 live=1
+sloop>  > UI FM6P FOCUS 0
+UI FM6P FOCUS 0
+UI FM6P track=0 slot=0 op=5 focus=0 live=1
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI FM6P SLOT 8
+UI FM6P SLOT 8
+UI FM6P track=0 slot=8 op=5 focus=0 live=1
+sloop>  > TAP 566 187
+TAP 566 187
+TAP 566,187 page=13 -> FM6P track=0 slot=8 action=store value=0 err=0 status="STORED B1: TINE EP"
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 083E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TAP 42 406
+TAP 42 406
+TAP 42,406 page=13 -> FM6P track=0 slot=8 op=1 knob=R1 select
+sloop>  > KEY 0x3B down
+KEY 0x3B down
+KEY 0x3B down up elapsed_us=513 oct=0
+sloop>  > KEY 0x3B up
+KEY 0x3B up
+KEY 0x3B up up elapsed_us=151 oct=0
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 093E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TAP 413 187
+TAP 413 187
+TAP 413,187 page=13 -> FM6P track=0 slot=8 action=load value=0 err=0 status="LOADED B1: TINE EP"
+sloop>  > TAP 622 151
+TAP 622 151
+TAP 622,151 page=13 -> FM6P track=0 slot=8 action=send value=0 err=0 status="SENT to track 1: TINE EP"
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 083E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TAP 847 187
+TAP 847 187
+TAP 847,187 page=13 -> FM6P track=0 slot=8 action=erase value=0 err=0 status="ERASED B1"
+sloop>  > TEXT CANCEL
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=8 op=0 focus=0 live=1
+sloop>  > UI FM6P SLOT 0
+UI FM6P SLOT 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > UI FM6P MODE live
+UI FM6P MODE live
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > UI FM6P FOCUS 0
+UI FM6P FOCUS 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > TAP 352 90
+TAP 352 90
+TAP 352,90 page=13 -> FM6P track=0 slot=0 action=store_mode value=0 err=0 status="STORE MODE: SEND TO TRACK"
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 083E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TAP 42 406
+TAP 42 406
+TAP 42,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R1 select
+sloop>  > KEY 0x3B down
+KEY 0x3B down
+KEY 0x3B down up elapsed_us=336 oct=0
+sloop>  > KEY 0x3B up
+KEY 0x3B up
+KEY 0x3B up up elapsed_us=151 oct=0
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 083E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TAP 622 151
+TAP 622 151
+TAP 622,151 page=13 -> FM6P track=0 slot=0 action=send value=0 err=0 status="SENT to track 1: TINE EP"
+sloop>  > FM6P GET 0
+FM6P GET 0
+FM6P GET track=0 slot=0 engine_ok=1 093E3B6147580C3463120A030304030337010A31010B3C302B351E09601D3D310201020106360009510C615E3940262E312A342822010102020351000855000B035E220B4D070B12200C03030502001D01114A0B193143023C5E2810392F08010302020506000F000A1F5B06533648375F16441F00010401011E001F25050B35583056540B2E110101040829010100050454494E45204550202020
+sloop>  > TEXT CANCEL
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=0
+sloop>  > UI FM6P SLOT 0
+UI FM6P SLOT 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=0
+sloop>  > UI FM6P MODE live
+UI FM6P MODE live
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > UI FM6P FOCUS 0
+UI FM6P FOCUS 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > TAP 16 400
+TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  > UI
+UI
+UI page=fm6p (13)
+sloop>  == COMPANION
+> SYNC MODE companion
+SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  > FM1 TRACKDUMP 0
+FM1 TRACKDUMP 0
+FM1 TRACKDUMP track=0 engine=4 preset=4 p_count=71
+P0=64
+P1=0
+P2=127
+P3=127
+P4=26
+P5=0
+P6=0
+P7=0
+P8=23
+P9=60
+P10=0
+P11=0
+P12=0
+P13=0
+P14=0
+P15=0
+P16=0
+P17=0
+P18=2
+P19=1
+P20=64
+P21=0
+P22=127
+P23=0
+P24=0
+P25=0
+P26=0
+P27=0
+P28=0
+P29=8
+P30=2
+P31=0
+P32=64
+P33=0
+P34=10
+P35=12
+P36=24
+P37=0
+P38=0
+P39=0
+P40=0
+P41=0
+P42=0
+P43=0
+P44=40
+P45=0
+P46=1
+P47=1
+P48=127
+P49=0
+P50=0
+P51=0
+P52=0
+P53=0
+P54=64
+P55=96
+P56=96
+P57=127
+P58=0
+P59=0
+P60=0
+P61=0
+P62=0
+P63=4
+P64=0
+P65=0
+P66=1
+P67=122
+P68=0
+P69=10
+P70=0
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > TAP 938 213
+TAP 938 213
+TAP 938,213 page=13 -> FM6P track=0 slot=0 action=switch value=0 err=0 status="TRACK 1 = FM6"
+sloop>  > TAP 474 151
+TAP 474 151
+TAP 474,151 page=13 -> FM6P track=0 slot=0 action=read value=0 err=0 status="READ track 1: INIT VOICE"
+sloop>  > SYNC FM6 0
+SYNC FM6 0
+SYNC FM6 track=0 valid=1 busy=0 rc=0 name="INIT VOICE" alg=0 fb=0 transp=24
+SYNC FM6 op=0 r1=85 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=1 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=2 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=3 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=4 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=5 r1=99 r2=99 r3=99 r4=99 ol=99 det=7
+sloop>  > UI FM6P MODE live
+UI FM6P MODE live
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  > TAP 42 406
+TAP 42 406
+TAP 42,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R1 select
+sloop>  > KEY 0x3B down
+KEY 0x3B down
+KEY 0x3B down up elapsed_us=631 oct=0
+sloop>  > KEY 0x3B up
+KEY 0x3B up
+KEY 0x3B up up elapsed_us=142 oct=0
+sloop>  > TAP 92 406
+TAP 92 406
+TAP 92,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R2 select
+sloop>  > KEY 0x3B down
+KEY 0x3B down
+KEY 0x3B down up elapsed_us=1292 oct=0
+sloop>  > KEY 0x3B up
+KEY 0x3B up
+KEY 0x3B up up elapsed_us=144 oct=0
+sloop>  > SYNC FM6 0
+SYNC FM6 0
+SYNC FM6 track=0 valid=1 busy=0 rc=0 name="INIT VOICE" alg=0 fb=0 transp=24
+SYNC FM6 op=0 r1=86 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=1 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=2 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=3 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=4 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=5 r1=99 r2=99 r3=99 r4=99 ol=99 det=7
+sloop>  > TAP 352 90
+TAP 352 90
+TAP 352,90 page=13 -> FM6P track=0 slot=0 action=store_mode value=0 err=0 status="STORE MODE: SEND TO TRACK"
+sloop>  > TAP 42 406
+TAP 42 406
+TAP 42,406 page=13 -> FM6P track=0 slot=0 op=1 knob=R1 select
+sloop>  > KEY 0x3B down
+KEY 0x3B down
+KEY 0x3B down up elapsed_us=402 oct=0
+sloop>  > KEY 0x3B up
+KEY 0x3B up
+KEY 0x3B up up elapsed_us=143 oct=0
+sloop>  > SYNC FM6 0
+SYNC FM6 0
+SYNC FM6 track=0 valid=1 busy=0 rc=0 name="INIT VOICE" alg=0 fb=0 transp=24
+SYNC FM6 op=0 r1=86 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=1 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=2 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=3 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=4 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=5 r1=99 r2=99 r3=99 r4=99 ol=99 det=7
+sloop>  > TAP 622 151
+TAP 622 151
+TAP 622,151 page=13 -> FM6P track=0 slot=0 action=send value=0 err=0 status="SENDING to track 1..."
+sloop>  > SYNC FM6 0
+SYNC FM6 0
+SYNC FM6 track=0 valid=1 busy=0 rc=0 name="INIT VOICE" alg=0 fb=0 transp=24
+SYNC FM6 op=0 r1=87 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=1 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=2 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=3 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=4 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=5 r1=99 r2=99 r3=99 r4=99 ol=99 det=7
+sloop>  > UI FM6P SLOT 8
+UI FM6P SLOT 8
+UI FM6P track=0 slot=8 op=0 focus=0 live=0
+sloop>  > UI FM6P MODE store
+UI FM6P MODE store
+UI FM6P track=0 slot=8 op=0 focus=0 live=0
+sloop>  > SEQ APPLY PLAY
+SEQ APPLY PLAY
+SEQ APPLY PLAY applied=1 seq=0 mode=companion late=0 drafts=0x00
+sloop>  > SYNC LIVE
+SYNC LIVE
+SYNC LIVE valid=1 playing=1 play_asked=0 song_mode=0 flags=0x01 flags2=0x02 bpm=82 section=A asked=- chain=0/0 mutes=0x0 solos=0x0 recs=0x0 sel=0 punch=-1 cpu=21 song=0/4 bar=0/4 stored=0x01 master=knob(0) throws=0x00 polls=378
+SYNC LIVE T0 step=7 len=8 meter=89
+SYNC LIVE T1 step=15 len=16 meter=127
+SYNC LIVE T2 step=15 len=16 meter=103
+SYNC LIVE T3 step=15 len=16 meter=119
+SYNC LIVE drums tune=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 decay=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=8 op=0 focus=0 live=0
+sloop>  > UI FM6P SLOT 8
+UI FM6P SLOT 8
+UI FM6P track=0 slot=8 op=0 focus=0 live=0
+sloop>  > UI FM6P MODE store
+UI FM6P MODE store
+UI FM6P track=0 slot=8 op=0 focus=0 live=0
+sloop>  > TAP 566 187
+TAP 566 187
+TAP 566,187 page=13 -> FM6P track=0 slot=8 action=store value=0 err=0 status="STORING B1..."
+sloop>  > SYNC FM6 0
+SYNC FM6 0
+SYNC FM6 track=0 valid=1 busy=0 rc=3 name="INIT VOICE" alg=0 fb=0 transp=24
+SYNC FM6 op=0 r1=87 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=1 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=2 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=3 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=4 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=5 r1=99 r2=99 r3=99 r4=99 ol=99 det=7
+sloop>  > SEQ APPLY STOP
+SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=companion late=0 drafts=0x00
+sloop>  > UI fm6p
+UI fm6p
+UI page=fm6p (13)
+sloop>  > FM6P SET 0 0 0 85
+FM6P SET 0 0 0 85
+FM6P SET track=0 op=0 field=0 value=9 status="ok"
+sloop>  > FM6P SET 0 0 16 0
+FM6P SET 0 0 16 0
+FM6P SET track=0 op=0 field=16 value=55 status="ok"
+sloop>  > SYNC FM6 0
+SYNC FM6 0
+SYNC FM6 track=0 valid=1 busy=0 rc=0 name="INIT VOICE" alg=0 fb=0 transp=24
+SYNC FM6 op=0 r1=85 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=1 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=2 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=3 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=4 r1=99 r2=99 r3=99 r4=99 ol=0 det=7
+SYNC FM6 op=5 r1=99 r2=99 r3=99 r4=99 ol=99 det=7
+sloop>  > PARAM 63 4
+PARAM 63 4
+PARAM track=0 id=63 value=4 applied=0 min=0 max=32 mode=companion
+sloop>  > PARAM 70 4
+PARAM 70 4
+PARAM track=0 id=70 value=4 applied=0 min=0 max=34 mode=companion
+sloop>  > SYNC MODE local
+SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  PASS=46 FAIL=0
+== EMPTY SLOT / STORE-TO-EMPTY (LOCAL, final firmware)
+load empty: TAP miss 413,187 page=13
+erase empty: TAP 847,187 page=13 -> FM6P track=0 slot=9 action=erase value=0 err=1 status="EMPTY SLOT"
+store empty: TAP 566,187 page=13 -> FM6P track=0 slot=9 action=store value=0 err=0 status="STORED B2: TINE EP"
+erase back: TAP 847,187 page=13 -> FM6P track=0 slot=9 action=erase value=0 err=0 status="ERASED B2"
+== EMPTY SLOT LOAD (retry after closing any overlay)
+load empty: TAP 413,187 page=13 -> FM6P track=0 slot=9 action=load value=0 err=1 status="EMPTY SLOT"

@@ -195,7 +195,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | MIXER | MIXER（页 id 沿用 TRACKS） | 10,240 |
 | EDIT | SOUND（5B-1 起卡片仪表盘，单页） | 8,704 |
 | MIX | TOOLS（5B-1 起单页） | 3,584 |
-| SYNTH | SAMPLE / DSYN / FM6P | 24,064（5E-3 Task 14：DSYN 重做后 est 8,704；SAMPLE 8,192 + FM6P 7,168） |
+| SYNTH | SAMPLE / DSYN / FM6P | 27,136（5E-4 Task 19：FM6 重做后 est 10,240；SAMPLE 8,192 + DSYN 8,704） |
 | SEQ | SEQUENCER / LIVE（5D-2 Task 6 起） | 2,560 |
 | SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 12,288 |
 | FILE | PROJECTS / PRESETS | 20,992 |
@@ -204,9 +204,13 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 > **5E-2 Task 10（2026-12-08）**：SAMPLE 从参数页框架摘成独立页 `page_sample.c`（槽卡 + 波形 +
 > Chop + Files，SYNTH 组第 1 子签，页 id 8 不变）。`PARAM_PAGE_COUNT` 2→1，`page_params.c`
 > 的 SAMPLE 分支与槽管理行删除；est 6,144→**8,192**（spec §5.1 计划上限）。
-> **5E-3 Task 14（2026-12-08）**：DSYN 重做为四卡 + 16 lane，est 7,168→**8,704** ⇒ SYNTH Σ est
-> **24,064**、13 页 Σ est **84,480**。`UI MEM` 设备实测 delta：SAMPLE 484B、DSYN 3,068B
-> （单对象自绘 + 峰值缓存走 PSRAM，不占 LVGL 池）；`page_layout.c` 只余 SOUND 一页。
+> **5E-3 Task 14（2026-12-08）**：DSYN 重做为四卡 + 16 lane，est 7,168→**8,704**；`UI MEM`
+> 设备实测 delta 3,068B（单对象自绘 + 峰值缓存走 PSRAM，不占 LVGL 池）；`page_layout.c`
+> 只余 SOUND 一页。
+> **5E-4 Task 19（2026-12-08）**：FM6 页重做为库条 + 算法链图 + 6 张算子卡（每卡 21 旋钮画在
+> 卡内）+ LFO/PITCH EG，est 7,168→**10,240** ⇒ SYNTH Σ est **27,136**、13 页 Σ est **87,552**。
+> 设备实测 delta **2,768B**（12 个 LVGL 对象；144 个旋钮/算法图/EG 曲线都在 `DRAW_MAIN` 自绘），
+> `SYNTH → PRESETS` 有序对账面 55,656B、余 7,464B（spec §5.2）。
 >
 > **沿革（5D-3 Task 2，2026-12-07）**：本表与 §5.5 里的 SONG `12,288B` / 35 个 label 是 P4-C
 > Task 11 的历史读数。SONG 页已改为**单个无样式自绘对象**：est **1,024B**（实测 456–516B），

@@ -334,7 +334,7 @@
 | **为何可延迟** | P4-D spec §1/§7 明确列为非目标（屏幕软键盘 + 文本输入焦点模型是独立 UI 面）；现有名字在画面上可读，足以区分槽位。 |
 | **解决方向** | (a) 复用 Tab5 Keyboard 的字符键做一个小型文本输入模态（8/10 字符 + 退格/确认），页面上把名字区域变成可点击入口；(b) 写路径分别落到 `smp_user_hdr_t.name`（须重算 header CRC 并走 `sloop_store_sample_*` 的提交路径）、`dsu.k[k].name`（置 `dsu_dirty`）、`fm6_patch[FP_NAME]`（`fm6_set_patch` 不 sanitize 名字，需保留哨兵语义）；(c) console 加 `SMP NAME`/`DSYN NAME`/`FM6P NAME` 诊断面并用 host/设备用例覆盖。优先 (a)+(c)。 |
 | **触发条件** | 用户要求给采样/音色命名；或 P4-F 全页面验收把「命名」列进功能对齐清单。 |
-| **5E 注记** | 5E 计划内：屏上文本模态让采样/DSYN/FM6 可改名，见 spec §7.3。 |
+| **5E 注记** | 5E 计划内：屏上文本模态让采样/DSYN/FM6 可改名，见 spec §7.3。5E-4 Task 19 起 FM6 页的 NAME 已接文本模态，写 patch 的 145..154：**COMPANION 随整 patch 下发**（Live 防抖 / Store 模式 Send）；**LOCAL 仍只进编辑缓冲**——`sloop_core_fm6_set` 对名字字段保持哨兵（`SLOOP_FM6_INVALID`），core 没有整名写入口。余项 = 给 core/状态层加一个名字写命令（或放宽字段 API），再让 LOCAL `Send` 落到 `fm6_patch[FP_NAME]`。 |
 | **参考** | `firmware/components/sloop_core/include/sloop_core.h`（`SLOOP_DSYN_NAME`/`SLOOP_FM6_PATCH_SIZE`）、`sound_tab5.c` 的 FM6 名字只读哨兵与采样 header、`third_party/sloop-fm1/firmware/src/eng_sample.c`、ADR-011 §2/§6、P4-D spec §1 非目标 |
 | **登记** | 2026-11-23（P4-D Task 12 收口审计） |
 
