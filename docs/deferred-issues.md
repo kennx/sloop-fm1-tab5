@@ -880,3 +880,15 @@
 | **触发条件** | 用户要求「不用 FM-1、只用 Tab5 麦克风采样」；或 5E-6 的 UAC 路径在目标硬件上不可用而需要替代采集源。 |
 | **参考** | spec `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md` §2 非目标 / §8 第 7 行；`firmware/components/sloop_sample`（导入 job）、`sloop_rec`（5E-6）、`docs/tab5-hardware.md` 的 ES7210 接线；ADR-016 |
 | **登记** | 2026-12-08（5E-2 Task 11 关闭 DI-34 时把麦克风边界另立条目） |
+
+## DI-114: FM6 页的 DX7 SysEx 文件导入/导出仍未做
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5E-4 Task 19 重做 FM6 页时只保留槽库（F1..F8 / B1..B27）与 patch 编辑，没有文件卡；spec §8 第 12 行把 DSYN/FM6 的文件导入/导出（Sloop Go 的手机文件系统功能）显式 defer。Task 20 的 `synth.sh` ③ 在场景里打印 `[SKIP] DX7 SysEx 文件卡 …` 并继续其它断言。 |
+| **影响面** | 用户不能从 SD/WAV 之外的 `.syx` 文件导入 DX7 patch，也不能把当前 patch 导出成 SysEx 文件；LOCAL 的持久化仍可走 FM6 银行槽（DSU/bank 路径），COMPANION 可走设备银行。 |
+| **为何可延迟** | 不丢数据、不阻塞编辑与银行往返；文件格式（SysEx 头/校验/分 bank）会引入第二套交换格式，而主路径是「调音色 → Store」到银行槽。 |
+| **解决方向** | ① `sloop_fs` 列出 `/storage/*.syx`；② 在 `sloop_core`/`sloop_sample` 旁加 SysEx DX7 patch 解析（128B packed ↔ 155B，复用 `sloop_core_fm6_patch_unpack`）与导出；③ 页面加载/保存按钮走同一 `CMD_FM6_SET`/页面缓冲路径；④ COMPANION 用 `FM6_PUT` 写设备、LOCAL 写槽；⑤ 加 fixture 与 host 往返用例。 |
+| **触发条件** | 用户要求「从 SD 卡导入 DX7 音色」或「把 FM6 音色导出备份」；或 5E 之后的音色交换任务启动。 |
+| **参考** | spec `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md` §8 第 12 行；`third_party/sloop-fm1-go/.../Fm6Screen.kt` 的文件入口；`firmware/components/sloop_ui/src/page_fm6p.c`；`scripts/inject/inject.py` 的 `run_synth` ③（显式 SKIP 行） |
+| **登记** | 2026-12-09（5E-4 Task 20） |
