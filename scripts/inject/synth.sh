@@ -20,10 +20,13 @@
 #      播放中 Store ⇒ rc 3 + `STOP BEFORE STORE` + 横幅仍 `Not stored yet`；Reset 回 `RESET: LOCAL ONLY`
 #      且不写设备；Use 的设备侧（sel=鼓轨、P_E0=SYN1=42）与 Copy 的设备侧（仅当设备 kit == 本地工厂 808
 #      时做工厂 1→0 往返，否则跳过不覆盖用户 kit）；收尾还原 lane/P_E0/选轨并对四轨捕获 `fm1_diff`
-#   ③ FM6P：FM6 轨 `FM6P GET` 155B → SET ALG/OP1 R1/OL → 155B 偏移回读 → `FM6P ALG 0`
-#      清 ALG 宏 → 非 FM6 轨 SET ⇒ `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE
-#      → 硬复位后银行槽逐字节保持
-#   ④ UI：SAMPLE/DSYN/FM6P 三页截屏 + 像素抽检、`UI MEM` 的 SYNTH Σ 22,528 与逐页
+#   ③ FM6P（5E-4 Task 20）：LOCAL——`UI FM6P TRACK/SLOT/OP/FOCUS/MODE`；6 卡各抽样 R1/OL
+#      （TAP 焦点 + 物理键盘 ↑/↓ + 逐字段 `FM6P GET`）；ALG ‹/›/选择器 17（每次断言 P_E0 清 0）；
+#      Init/Random/Random+；银行 B1 Store/Load/Send/Erase、空槽拒绝、硬复位逐字节保持；155B 冒烟。
+#      COMPANION——Switch 后 `SYNC FM6 0` == `FM1 FM6GET 0 0`；Live 防抖后读回；Store 缓冲直到
+#      Send；非 FM6 五动作 `NOT FM6`；播放中 Store rc=3；原 FM6 patch 备份到设备空槽并还原，
+#      收尾按 ⓪ 捕获还原四轨。DX7 SysEx 文件卡 defer（场景显式 SKIP）。
+#   ④ UI：SAMPLE/DSYN/FM6P 三页截屏 + 像素抽检、`UI MEM` 的 SYNTH Σ 27,136 与逐页
 #      delta ≤ est、TAP 回显与屏幕状态行同源
 #   ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
 #   ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 0/ANALOG、STORE AUTO ON；
