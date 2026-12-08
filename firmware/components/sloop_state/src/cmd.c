@@ -1131,7 +1131,10 @@ static bool cmd_local_only(edit_cmd_type_t type)
     case CMD_SYS_BRIGHT:
     case CMD_SYS_VOLUME:
     case CMD_SYS_OUTPUT:
-    case CMD_SELFTEST_RUN: return true;
+    case CMD_SELFTEST_RUN:
+    /* 5E-2 Task 9b：采样导入在两模式都由本地 media job 处理（COMPANION 下 job 把组装好的
+     * hdr/data 交给 fm1_state 的 SMP 会话，不写本地槽）；交给 FM-1 执行端会落成「未映射 ⇒ 拒绝」。 */
+    case CMD_SAMPLE_IMPORT: return true;
     default: return false;
     }
 }

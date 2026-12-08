@@ -139,8 +139,9 @@ typedef enum {
     CMD_STEP_WRITE,
     /* 5D-2 Task 2：Live 页的 LIVE op（COMPANION 经执行端下发；LOCAL 适配在 Task 3）。同样追加在末尾。 */
     CMD_LIVE_FX, CMD_LIVE_THROW, CMD_MASTER, CMD_LIVE_ROLL, CMD_LIVE_ERASE, CMD_DRUM_TUNE, CMD_DRUM_DECAY,
-    /* 5E-2 Task 8：采样导入（LOCAL 调 main 注册的 media-import 回调；COMPANION 由
-     * 后续 Task 9 接管）。追加在末尾，既有命令编号不变。 */
+    /* 5E-2 Task 8：采样导入（两模式都调 main 注册的 media-import 回调；job 在 COMPANION
+     * 下把 hdr/data 交给 SMP 上传会话，不写本地槽——Task 9b 起属「本地处理」集合）。
+     * 追加在末尾，既有命令编号不变。 */
     CMD_SAMPLE_IMPORT,
 } edit_cmd_type_t;
 

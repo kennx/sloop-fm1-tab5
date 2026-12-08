@@ -4072,6 +4072,37 @@ static void case_sample_import_cmd(void)
     check_ll("注销后 msg 为空", s.sample_job.msg[0], 0);
 }
 
+/* 5E-2 Task 9b：采样导入是「两模式都本地处理」的命令——COMPANION 下也必须走本地
+ * media-import 回调（job 内部按 state_mode() 决定上传 FM-1），不能交给 FM-1 执行端。 */
+static void case_companion_sample_import_local(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    char path[] = "/in/tone.wav";
+
+    state_set_executor(exec_mapped, NULL);
+    g_exec.calls = 0;
+    g_imp_calls = 0;
+    g_imp_slot = 0xFF;
+    g_imp_path[0] = '\0';
+    g_imp_ret = true;
+    state_set_sample_import(imp_stub, NULL);
+    state_set_mode(APP_MODE_COMPANION);
+
+    edit_cmd_t cmd = { .type = CMD_SAMPLE_IMPORT, .a = 2, .b = 0, .p = path,
+                       .n = (uint32_t)strlen(path) };
+    CHECK(state_apply(&cmd));
+    check_ll("COMPANION 下导入回调 ×1", g_imp_calls, 1);
+    check_ll("槽号透传", g_imp_slot, 2);
+    CHECK(strcmp(g_imp_path, path) == 0);
+    check_ll("执行端不被咨询", g_exec.calls, 0);
+    state_get_copy(&s);
+    check_ll("导入受理 → synth ok", s.synth_status, APP_SYNTH_STATUS_OK);
+    check_ll("不是拒绝", s.edit_rejected, 0);
+    state_set_mode(APP_MODE_LOCAL);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -4132,6 +4163,7 @@ int main(void)
     run("MODE：COMPANION 拒绝音序/走带/发声/声音设计/存储/设置命令（不落本地、置 edit_rejected）",
         case_companion_rejects_unmapped);
     run("MODE：COMPANION 下步窗/平台设置/SELFTEST 请求照常本地处理", case_companion_local_only_pass_through);
+    run("MODE：COMPANION 下采样导入照常本地处理（上传由 job 按模式分流）", case_companion_sample_import_local);
     run("MODE：COMPANION 本地类命令不清掉拒绝标记（M1）", case_companion_local_only_keeps_rejection);
     run("MODE：COMPANION 无执行端 ⇒ 每条编辑都拒绝、不落本地", case_companion_without_executor_rejects_all);
     run("MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变",
