@@ -39,8 +39,8 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
 
 幂等（可重复运行；**工作工程不写 flash，但不是「全程不写 flash」**）:
     前提：`STATE SNAP rec` 必须是 off（走带会录 take）——否则在改动任何状态之前拒绝运行。
-    FM6P 两条都由 `@fm6` 宏保证选中轨引擎是 FM6（5E-4 Task 19：页重做成库条 + 算法图 +
-    六张算子卡；锁定页拒绝由 `synth` 场景覆盖）。
+    FM6P 四条都由 `@fm6` 宏保证选中轨引擎是 FM6（5E-4 Task 19/20：页重做成库条 + 算法图 +
+    六张算子卡；`default/ops/lfo/alg` 四态；锁定页拒绝由 `synth` 场景覆盖）。
     `sample default/files/chop` 不依赖引擎（空源列表 / 文件行 / 波形），引擎值只作可见性区分。
     写 flash 的只有三处（外加可选的 fixture 上传）：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
     theme——各置一次 settings dirty，1s 存储任务的静默窗口把 `OBJ_SETTINGS` 写一次（收尾还原
@@ -315,9 +315,40 @@ def _dsyn_focus(flat: int, cls: str):
 
 DSYN_BANNER = AnyInk(inject.DSYN_BANNER_BOX, ("accent", "track1"), PRESENT, 100)
 DSYN_STORE = ClassCount(inject.DSYN_STORE_BOX, "accent", PRESENT, 500)
+# FM6P 页（5E-4 Task 19/20）四态锚点：库条选中轨 chip（accent）/槽 chip（panel_hi）、
+# 算法图的载波方框（accent 墨量）、算子卡选中边框、LFO/PEG 标题墨量、LFO 焦点框。
+FM6P_TRACK0_CHIP = (inject.FM6P_LIB[0] + inject.FM6P_LIB_TRACK_X + 6,
+                    inject.FM6P_LIB[1] + inject.FM6P_LIB_ROW1_Y + inject.FM6P_LIB_BTN_H // 2 + TABCAT)
+FM6P_DIAG_BOX = (inject.FM6P_VOICE[0] + inject.FM6P_DIAG_X,
+                 TABCAT + inject.FM6P_VOICE[1] + inject.FM6P_DIAG_Y,
+                 inject.FM6P_VOICE[0] + inject.FM6P_DIAG_X + inject.FM6P_DIAG_W,
+                 TABCAT + inject.FM6P_VOICE[1] + inject.FM6P_DIAG_Y + inject.FM6P_DIAG_H)
+FM6P_DIAG_INK = ClassCount(FM6P_DIAG_BOX, "accent", PRESENT, 50)
+FM6P_LFO_TITLE = ClassCount((inject.FM6P_LFO_X + 10, TABCAT + inject.FM6P_LFO_Y + 2,
+                             inject.FM6P_LFO_X + 180, TABCAT + inject.FM6P_LFO_Y + 24),
+                            "text", PRESENT, 10)
+FM6P_PEG_TITLE = ClassCount((inject.FM6P_PEG_X + 10, TABCAT + inject.FM6P_PEG_Y + 2,
+                             inject.FM6P_PEG_X + 180, TABCAT + inject.FM6P_PEG_Y + 24),
+                            "text", PRESENT, 10)
+FM6P_ALG_MENU_BOX = (inject.FM6P_ALG_MENU_X, TABCAT + inject.FM6P_ALG_MENU_Y,
+                     inject.FM6P_ALG_MENU_X + 8 * inject.FM6P_ALG_MENU_CELL_W,
+                     TABCAT + inject.FM6P_ALG_MENU_Y + 4 * inject.FM6P_ALG_MENU_CELL_H)
+FM6P_ALG_SELECTED = ClassCount(FM6P_ALG_MENU_BOX, "accent", PRESENT, 500)
+FM6P_ALG_TITLE = ClassCount((inject.FM6P_MENU_X + 20, TABCAT + inject.FM6P_MENU_Y + 4,
+                             inject.FM6P_MENU_X + 460, TABCAT + inject.FM6P_MENU_Y + 28),
+                            "text", PRESENT, 20)
+FM6P_ALG_CELLS = ClassCount(FM6P_ALG_MENU_BOX, "panel", PRESENT, 1000)
+
+
+def _fm6p_focus(flat: int, cls: str):
+    x, y, w, h = inject.fm6p_knob_rect(flat)
+    return (x + 3, TABCAT + y + h // 2, cls)
+
+
 SAMPLE_STATES = ("default", "files", "chop")
 MIXER_STATES = ("default", "muted", "editing")
 DSYN_STATES = ("default", "noise", "lanes")
+FM6P_STATES = ("default", "ops", "lfo", "alg")
 MIXER_STRIP_X0 = inject.MIXER_STRIP_X0
 MIXER_STRIP_W = inject.MIXER_STRIP_W
 MIXER_STRIP_PITCH = inject.MIXER_STRIP_PITCH
@@ -493,12 +524,26 @@ MATRIX = [
         (*inject.dsyn_lane_probe(15), "panel_hi"), DSYN_BANNER, _dsyn_card_title(3),
         _dsyn_focus(23, "accent"), _dsyn_focus(0, "panel")],
        post=[("UI DSYN LANE 0", r"UI DSYN kit=0 lane=0")]),
+    # FM6P（5E-4 Task 19/20）：四态 = 默认（Live 芯片/库条/算法图/OP1 卡/LFO/PEG）/
+    # 选中 OP3 卡（边框 + 卡首槽焦点）/ LFO 焦点（焦点框挪到 LFO 首槽）/ ALG 选择器（选中算法格）。
+    # 置态只用 `UI FM6P`（页内量）与 TAP 打开 ALG 菜单；不写 patch、不改引擎（@fm6 只在需要时换引擎并登记还原）。
     E("fm6p", "default", ["@fm6", _page_cmd("fm6p")], [
-        (*inject.FM6P_LIVE_PROBE, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
-        (*inject.FM6P_OP1_BORDER_PROBE, "accent")]),
-    E("fm6p", "engine", ["@fm6", _page_cmd("fm6p"),
-                         ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
-        (*inject.FM6P_OP3_BORDER_PROBE, "accent")]),
+        (*FM6P_TRACK0_CHIP, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
+        (*inject.FM6P_OP1_BORDER_PROBE, "accent"), FM6P_DIAG_INK,
+        FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
+    E("fm6p", "ops", ["@fm6", _page_cmd("fm6p"),
+                      ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
+        (*inject.FM6P_OP3_BORDER_PROBE, "accent"), _fm6p_focus(42, "accent"),
+        (*inject.FM6P_OP1_BORDER_PROBE, "panel"), FM6P_DIAG_INK]),
+    E("fm6p", "lfo", ["@fm6", _page_cmd("fm6p"),
+                      ("UI FM6P FOCUS 129", r"UI FM6P track=\d+ slot=\d+ op=\d+ focus=129 live=\d")], [
+        _fm6p_focus(129, "accent"), _fm6p_focus(136, "panel_hi"),
+        FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
+    E("fm6p", "alg", ["@fm6", _page_cmd("fm6p"),
+                      ("TAP %d %d" % inject.fm6p_alg_pick_xy(),
+                       r"-> FM6P track=\d+ slot=\d+ op=\d+ select")], [
+        FM6P_ALG_SELECTED, FM6P_ALG_TITLE, FM6P_ALG_CELLS],
+       post=("@fm6_alg_close",)),
     # SEQ（5D-1a Task 2 骨架；5D-1b Task 4 起）：default = 选轨 0（合成轨）⇒ 钢琴卷帘（行高 / 滚量随轨内音符
     # 变，不取音符条与键列音名作锚点——那些由 seq 场景 ⓪b 的受控种子覆盖）。锚点几何与 page_seq.c 的宏同源
     # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
@@ -819,10 +864,23 @@ def ensure_engine(r: Runner, engine: int) -> int:
         r.undo.append(lambda rr: restore_engine(rr, track, old[0], old[1], vec))
     select_track(r, track)
     r.trace.append(f"ensure_engine({engine}) → track {track}{'（换引擎，条目后还原）' if switch else ''}")
+    return track
 
 
 def macro_fm6(r: Runner) -> None:
-    ensure_engine(r, ENGINE_FM6)
+    """FM6P 置态前提：选中一条引擎 == FM6 的合成轨，并把页内选择器对齐（track/OP0/FOCUS0/Live）。"""
+    track = ensure_engine(r, ENGINE_FM6)
+    r.run(f"UI FM6P TRACK {track}", rf"UI FM6P track={track} slot=\d+ op=\d+ focus=\d+ live=\d")
+    r.run("UI FM6P OP 0", rf"UI FM6P track={track} slot=\d+ op=0 focus=0 live=\d")
+    r.run("UI FM6P FOCUS 0", rf"UI FM6P track={track} slot=\d+ op=0 focus=0 live=\d")
+    r.run("UI FM6P MODE live", rf"UI FM6P track={track} slot=\d+ op=0 focus=0 live=1")
+
+
+def macro_fm6_alg_close(r: Runner) -> None:
+    """关闭 ALG 全页选择器：点菜单外的页面区（`page_fm6p_tap` 清 menu_mode 后回 TAP miss）。"""
+    r.s.cmd("TAP 16 700")
+    r.trace.append("TAP 16 700（关闭 ALG 菜单）")
+    time.sleep(SETTLE_S)
 
 
 def macro_sample_clear(r: Runner) -> None:
@@ -1099,7 +1157,7 @@ def macro_device_no_link(r: Runner) -> None:
 
 
 MACROS = {
-    "track0": macro_track0, "fm6": macro_fm6,
+    "track0": macro_track0, "fm6": macro_fm6, "fm6_alg_close": macro_fm6_alg_close,
     "sample_clear": macro_sample_clear, "sample_files": macro_sample_files,
     "sample_chop": macro_sample_chop,
     "dsyn_default": macro_dsyn_default, "dsyn_noise": macro_dsyn_noise, "dsyn_lanes": macro_dsyn_lanes,
@@ -1548,8 +1606,9 @@ def _check_matrix() -> None:
     # 5D-1b 旧 STEP 页退役后 28；5D-2 Task 4 注册 LIVE 后补 `live default` = 29；
     # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页；
     # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目；
-    # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目。
-    assert len(MATRIX) == 30, (f"5E-3 Task 15 后 30 条目：{len(MATRIX)}")
+    # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目；
+    # 5E-4 Task 20 把 FM6P 的 `default`+`engine` 换成 `default/ops/lfo/alg` 四态 ⇒ 32 条目。
+    assert len(MATRIX) == 32, (f"5E-4 Task 20 后 32 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1562,6 +1621,7 @@ def _check_matrix() -> None:
                 | {("mixer", state) for state in MIXER_STATES}
                 | {("sample", state) for state in SAMPLE_STATES}
                 | {("dsyn", state) for state in DSYN_STATES}
+                | {("fm6p", state) for state in FM6P_STATES}
                 | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
