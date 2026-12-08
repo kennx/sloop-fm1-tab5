@@ -12737,9 +12737,15 @@ def sound_segments(s: Session, kit0: int) -> None:
     s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
     s.expect(r"-> SOUND pick open row=0", "⑨ TAP 页眉 KIT 行名字区 → 选择器 row 0")
     sound_pick_expect(s, 0, 0, 0, 46, "⑨ 打开 kit 选择器（46 个 kit）")
-    row = sound_pick_row(s, 1)
-    (s.ok if not row["current"] and row["rect"][1] == SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_DRUM + SOUND_PICK_ROW_H
-     else s.fail)(f"⑨ kit 行 1：{row}（鼓轨列表从面板顶起、非当前项）")
+    # 打开时列表滚到当前 kit；入口 kit 不一定是 0（Task 14 后实测 42），先查 row 0 把视口
+    # 归一到顶（rect(n) 的既有语义：不在视口里的行先滚进来）。此时第 row_n 行的屏幕 y =
+    # 列表顶 + row_n×行高；取非当前项（kit0 == 1 时用 row 2）。
+    row_n = 1 if kit0 != 1 else 2
+    sound_pick_row(s, 0)
+    row = sound_pick_row(s, row_n)
+    (s.ok if not row["current"]
+     and row["rect"][1] == SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_DRUM + row_n * SOUND_PICK_ROW_H
+     else s.fail)(f"⑨ kit 行 {row_n}：{row}（鼓轨列表从面板顶起、非当前项）")
     want_kit = 1 if kit0 != 1 else 2
     sound_pick_tap(s, want_kit, rf"-> SOUND pick kit={want_kit} CMD_SET_PARAM", "⑨ TAP kit 行")
     (s.ok if sound_kit(s) == want_kit else s.fail)(f"⑨ TAP kit 行后 PARAM 63 = {sound_kit(s)}（期望 {want_kit}）")
@@ -15795,7 +15801,8 @@ def run_seq(s: Session) -> None:
             raise InjectError(f"SEQ→FILE 的构建日志缺失：{s.last.strip()[-200:]!r}")
         (s.ok if int(m.group(3)) >= NAV_POOL_FLOOR else s.fail)(
             f"① 有序对 SEQ（SEQ+LIVE 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
-        # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与单次最大下降都 ≤128B（池历史敏感，DI-71/72 口径）
+        # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与「低于起点的最大下降」
+        # 都 ≤128B（池历史敏感，DI-71/72 口径；TLSF 块拆分的单次摆动不作泄漏判据）
         for _ in range(2):
             for _ in range(5):
                 s.cmd("UI seq")
@@ -15813,8 +15820,13 @@ def run_seq(s: Session) -> None:
             f"（Δ={per_trip[-1] - free0:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B）")
         steps_ = [free0] + per_trip
         worst = max(steps_[i] - steps_[i + 1] for i in range(NAV_LEAK_TRIPS))
-        (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
-            f"① 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
+        # TLSF 的 pool_free 是「空闲块字节和」：页面反复建/拆时块拆分与合并会让单次读数
+        # 上下摆动（Task 16 实测 52–172B，完整回收、无趋势），单次下降不是泄漏。判据改为
+        # 「任一次读数不得低于起点 128B」：单调泄漏会逐次跌出带宽，瞬时摆动仍受同一门限约束。
+        low = max(0, free0 - min(per_trip))
+        (s.ok if low <= NAV_LEAK_NOISE else s.fail)(
+            f"① 往返中低于起点的最大池下降 {low}B ≤ {NAV_LEAK_NOISE}B"
+            f"（单次最大摆动 {worst}B，回收后；无逐次增长）")
 
         # ---------- ⓪b 卷帘渲染（5D-1b Task 4；合成轨 0，LOCAL；工作工程快照包住种子音符与 LEN）----------
         ensure_stopped(s)
