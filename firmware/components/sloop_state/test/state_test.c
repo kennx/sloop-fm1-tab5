@@ -1098,7 +1098,7 @@ static void case_page_ids(void)
     state_init();
     app_state_t s;
 
-    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 22);
+    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 24);
     check_ll("PROJECTS id", APP_PAGE_PROJECTS, 9);
     check_ll("PRESETS id", APP_PAGE_PRESETS, 10);
     check_ll("SONG id", APP_PAGE_SONG, 11);
@@ -1112,7 +1112,9 @@ static void case_page_ids(void)
     check_ll("DEVICE id", APP_PAGE_DEVICE, 19);
     check_ll("SEQUENCER id（5D-1a，追加在末尾）", APP_PAGE_SEQUENCER, 20);
     check_ll("LIVE id（5D-2，追加在末尾）", APP_PAGE_LIVE, 21);
-    check_ll("末页 id + 1 = 页数", APP_PAGE_LIVE + 1, APP_STATE_PAGES);
+    check_ll("PATTERNS id（5E-5 Task 24，追加在末尾）", APP_PAGE_PATTERNS, 22);
+    check_ll("RECORDER id（占位常量，Task 31 才注册）", APP_PAGE_RECORDER, 23);
+    check_ll("末页 id + 1 = 页数", APP_PAGE_RECORDER + 1, APP_STATE_PAGES);
     check_ll("PLAY 页 id 保留为空位（5D-2 Task 6 退役，后续页 id 不移位）", APP_PAGE_PLAY, 0);
     check_ll("TRANSPORT 页 id 保留为空位（5D-2 Task 6 退役，后续页 id 不移位）", APP_PAGE_TRANSPORT, 3);
     check_ll("STEP 页 id 保留为空位（5D-1b 退役）", APP_PAGE_STEP, 2);

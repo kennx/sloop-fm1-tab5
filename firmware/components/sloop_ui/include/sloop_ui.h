@@ -4,8 +4,8 @@
  * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 8 个组签
  * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER；5D-2 Task 6 起 13 页 / 8 组，
+ * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→
+ * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER；5E-5 Task 24 起 14 页 / 8 组，
  * MIXER 沿用 APP_PAGE_TRACKS 的 id）。PLAY 与 TRANSPORT 两页同任务退役
  * （APP_PAGE_PLAY=0 / APP_PAGE_TRANSPORT=3 留给 console 页名表做空位）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
@@ -22,6 +22,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -50,7 +51,7 @@ typedef struct {
     uint32_t est_bytes;
 } ui_page_t;
 
-/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 13 页 / 8 组）。
+/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 14 页 / 8 组）。
  * 注册表只增不删：先注册的外部页在内置页注册之后仍保留（内置注册幂等）。
  * 注册表只保存指针：ui_page_t 与 title 必须是静态生命周期（不得指向栈/临时内存）。
  * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数/页 id 非法或重复）；ESP_ERR_NO_MEM
@@ -363,6 +364,12 @@ typedef enum {
     SLOOP_TAP_DSYN_ACTION,   /* DSYN 动作卡 / lane 垫（5E-3 Task 14）：a=sloop_dsyn_act_t、
                               * b=kit、d=lane、v=动作结果（STORE=rc、USE/COPY/RESET/NAME=1 成功、
                               * LANE=velocity）、err=0 成功 / 1 被拒 / 2 命令失败。 */
+    SLOOP_TAP_PATTERNS = 58, /* PATTERNS 页（5E-5 Task 24）：a=kind（0 piano / 1 drum）、
+                              * b=列表绝对下标（kind chip = 0xFF）、d=PAT_ACT_*（0 选中 /
+                              * 1 Load / 2 Rename / 3 Delete / 4 kind chip）、
+                              * v=写后行数/步数、err=0 成功 / 1 拒绝（走带中/无数据）/
+                              * 2 命令失败。规格 §5.1 写的 54 与 5E-1 的 SLOOP_TAP_TEXT 冲突，
+                              * 按「只增不重排」从末尾追加（见 docs/dev/reference/console-and-injection.md）。 */
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
@@ -428,10 +435,12 @@ typedef enum {
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
-                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52 && SLOOP_TAP_SONG_EDIT == 53,
+                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52 && SLOOP_TAP_SONG_EDIT == 53 &&
+                   SLOOP_TAP_TEXT == 54 && SLOOP_TAP_PATTERNS == 58,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
-               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）");
+               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）/ SLOOP_TAP_TEXT == 54（5E-1）/ "
+               "SLOOP_TAP_PATTERNS == 58（5E-5；只增不重排）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -490,14 +499,14 @@ sloop_tap_result_status_t sloop_ui_input_tap(int16_t x, int16_t y, sloop_tap_res
  * 挂在**顶层 layer**（不新增 LVGL 页、不占页面 est；页面切换不销毁模态）。字符输入走键盘
  * （输入任务在演奏/层路由之前吞掉 A–Z / 0–9 / space / del / backspace / enter / esc；
  * `tab` 透传并关闭模态），页面用 poll 在 update 里接走确认结果。
- * - open：title 可 NULL；initial 过字符集与 max_len（0 或 >32 钳到 32）；charset 见
+ * - open：title 可 NULL；initial 过字符集与 max_len（0 或 >40 钳到 40）；charset 见
  *   `docs/dev/reference/console-and-injection.md` 的 TEXT 行（0 默认 / 1 名字 / 2 全可打印）。
  *   返回 false = 参数非法（title 超过 24 字节或含非可打印字符）。
  * - active：模态是否打开（任意任务，不取 LVGL 锁）。
  * - poll：true = **刚**确认；把文本拷进 out（cap 不够则截断）并清一次性 pending。
  * - stat：console `TEXT STAT` 用的只读快照（active/pending/len/max/charset/title/text）。
  * 线程：open/poll/stat 可从任意任务调用；控件在下一个 30ms UI 拍落地。 */
-#define SLOOP_UI_TEXT_MAX 32      /* 输入缓冲上限（调用方的 8/10/40 由它钳住）*/
+#define SLOOP_UI_TEXT_MAX 40      /* 输入缓冲上限（调用方的 8/10/40 由它钳住；5E-5 起 pattern 名 40）*/
 #define SLOOP_UI_TEXT_TITLE_MAX 24 /* 标题上限（ASCII）*/
 typedef struct {
     bool active;  /* 模态打开 */
@@ -840,6 +849,32 @@ uint8_t sloop_ui_fm6p_focus_get(void);
 void sloop_ui_fm6p_focus_set(uint8_t flat);
 const char *sloop_ui_fm6p_status_text(void);
 const char *sloop_ui_fm6p_field_name(uint8_t op, uint8_t field);
+
+/* PATTERNS 页（5E-5 Task 24；SEQ 组第三张子签，页 id 22）：MIDI pattern 库的只读列表 +
+ * Load / Rename / Delete（库在 Tab5 本地 `/storage/midi/{piano,drum}`，与执行端模式无关）。
+ *  - 页面只读 `sloop_patterns_list`（文档化只读例外，同 PROJECTS）；改名/删除/保存经
+ *    `sloop_patterns_*`，Load 的步写与卷帘/键盘同一条 `CMD_STEP_WRITE` /
+ *    `CMD_DRUM_STEP_WRITE` / `CMD_SET_PARAM{P_SLEN}` 路径。
+ *  - `sloop_ui_transport_active`：LOCAL = 本地引擎 playing，COMPANION = 设备快照 playing；
+ *    pattern 的 Save/Rename/Delete 在走带中拒绝（屏幕上 `STOP BEFORE …`）。
+ *  - `sloop_ui_pattern_apply`：把一个 pattern（按列表名字）应用成 track 的整轨图案
+ *    （`seq_clip_to_track`：LEN 撑到 clip 长度 + 整轨替换；钢琴一条 `CMD_STEP_WRITE`，
+ *    鼓每步一条 `CMD_DRUM_STEP_WRITE`）。调用前该轨步数据必须可读
+ *    （`sloop_ui_steps_valid()`）；kind 与轨型不符（钢琴 0..2 / 鼓 3）返回 false。
+ *    `*len` / `*dropped` 回填写出的 LEN 与丢音数（可 NULL）；status 是给屏幕/console 的
+ *    短令牌（`LOADED` / `invalid` / `read` / `rejected`）。
+ *  - `sloop_ui_pattern_save`：把 track 的当前图案采集为 clip 并保存为 name（同名拒绝）。
+ *    走带中 / 步不可读 / 写盘失败分别给 `playing` / `read` / `save`；成功 `SAVED`。 */
+bool sloop_ui_transport_active(void);
+/* 选中轨（0..3；COMPANION = 设备 LIVE sel）与「该轨步数据现在可读」（COMPANION = 设备选中轨且
+ * 整轨装载完成）。窄读口，不取 LVGL 锁；console `PAT` 选轨后的等待用它。 */
+uint8_t sloop_ui_selected_track(void);
+bool sloop_ui_steps_valid(uint8_t track);
+bool sloop_ui_pattern_apply(uint8_t kind, const char *name, uint8_t track, uint8_t *len,
+                            uint16_t *dropped, char *status, size_t status_n);
+bool sloop_ui_pattern_save(uint8_t kind, const char *name, uint8_t track, char *status,
+                           size_t status_n);
+const char *sloop_ui_patterns_status_text(void);
 
 /* SONG 页上下文（InputManager 路由，P4-C Task 11）：当前页是 SONG 时
  *  - ←/→ 在 1..count 个歌曲条目间移动选中项（环绕）；

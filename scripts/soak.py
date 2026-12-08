@@ -68,22 +68,23 @@ import inject  # noqa: E402
 PAGES = {"mixer": 1, "sound": 6, "sample": 8,                    # id 2 = 空位（旧 STEP 页 5D-1b 退役）
          "projects": 9, "presets": 10, "song": 11,                    # id 7 = 空位（FM6 页已删）
          "dsyn": 12, "fm6p": 13, "system": 14,
-         "tools": 18, "device": 19, "seq": 20, "live": 21}
-# 13 页（5D-2 Task 6）：PLAY(0) / TRANSPORT(3) 随 5D-2 退役、STEP(2) 5D-1b 退役、FM6(7) 空位、
+         "tools": 18, "device": 19, "seq": 20, "live": 21, "patterns": 22}
+# 14 页（5E-5 Task 24）：PLAY(0) / TRANSPORT(3) 随 5D-2 退役、STEP(2) 5D-1b 退役、FM6(7) 空位、
 # GLOBAL/FX/MOD/SCALE/VOICE（4/5/15/16/17）不注册；5D-1a 追加 SEQUENCER（seq，启动页）、
-# 5D-2 追加 LIVE（SEQ 组第二张子签）。
+# 5D-2 追加 LIVE（SEQ 组第二张子签）、5E-5 追加 PATTERNS（SEQ 组第三张子签）；
+# RECORDER=23 是占位 id、不注册。
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
 # 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
 # soak-selftest.py 对源码校验。
 GROUP_PAGES = {"mixer": (1,), "edit": (6,), "mix": (18,),
-               "synth": (8, 12, 13), "seq": (20, 21), "song": (11,), "file": (9, 10), "sys": (14, 19)}
-NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，13 页
+               "synth": (8, 12, 13), "seq": (20, 21, 22), "song": (11,), "file": (9, 10), "sys": (14, 19)}
+NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，14 页
 TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
 TAB_SUB_W, TAB_SUB_SLOTS = inject.UI_SUB_W, inject.UI_GROUP_SLOTS                            # 176 / 5
 if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid, _ in NAV_ORDER]
         or list(GROUP_PAGES) != [g.lower() for g in inject.UI_GROUP_NAMES]):
-    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5D-2 Task 6 起应为 13 页 / 8 组）")
+    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5E-5 起应为 14 页 / 8 组）")
 HEAP_FLOOR = 60 * 1024          # AGENTS §5.5 内存门禁：internal_free / internal_min 下限
 HEAP_NET_FLOOR = -8 * 1024      # 采样首末差下限（30min 内累计下降超过 8KB 视为泄漏）
 HEAP_JITTER = 2 * 1024          # 连续 3 个采样窗口的非增累计下滑容差

@@ -173,6 +173,13 @@ bool sloop_ui_view_stale(void)
     return sloop_ui_companion() && s_stale;
 }
 
+bool sloop_ui_transport_active(void)
+{
+    app_state_t st;
+    sloop_ui_view_copy(&st);
+    return st.core.playing;
+}
+
 int16_t sloop_ui_param_value(uint8_t track, uint8_t id)
 {
     int16_t v = 0;

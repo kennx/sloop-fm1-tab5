@@ -23,13 +23,15 @@
  * （Sloop Go 式鼓格 + 控制条）；旧 STEP 页 5D-1b 退役（APP_PAGE_STEP = 2 是空位 id、不进组表）。
  * 5D-2 Task 6：PLAY 与 TRANSPORT 两页退役（APP_PAGE_PLAY = 0 / APP_PAGE_TRANSPORT = 3 是空位 id、
  * 不进组表）——PLAY 组删除、SEQ 组收成 {SEQUENCER, LIVE}，共 **8 组 / 13 页**（规格 §3.2）；
+ * 5E-5 Task 24：SEQ 组追加第三张子签 PATTERNS（APP_PAGE_PATTERNS = 22），共 **8 组 / 14 页**
+ * （RECORDER = 23 是占位常量、Task 31 才进第 9 组）。
  * 启动页与 ESC 落点 = SEQUENCER。 */
 #define UI_GROUP_LIST(X)                                                                         \
     X(MIXER, APP_PAGE_TRACKS)                                                                    \
     X(EDIT, APP_PAGE_ANALOG)                                                                     \
     X(MIX, APP_PAGE_TOOLS)                                                                       \
     X(SYNTH, APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P)                                     \
-    X(SEQ, APP_PAGE_SEQUENCER, APP_PAGE_LIVE)                                                    \
+    X(SEQ, APP_PAGE_SEQUENCER, APP_PAGE_LIVE, APP_PAGE_PATTERNS)                                 \
     X(SONG, APP_PAGE_SONG)                                                                       \
     X(FILE, APP_PAGE_PROJECTS, APP_PAGE_PRESETS)                                                \
     X(SYS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE)

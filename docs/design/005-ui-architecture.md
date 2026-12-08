@@ -187,7 +187,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 
 #### 1. 组与子页
 
-顶层 **8 组**（5D-2 Task 6 起 13 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
+顶层 **8 组**（5E-5 Task 24 起 14 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
 `UI_GROUP_LIST`，ui.c 生成 `k_groups[]`，`scripts/knob-test.sh` 校验顺序/成员/每页可达）：
 
 | 组 | 子页 | Σ est（B） |
@@ -196,11 +196,17 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | EDIT | SOUND（5B-1 起卡片仪表盘，单页） | 8,704 |
 | MIX | TOOLS（5B-1 起单页） | 3,584 |
 | SYNTH | SAMPLE / DSYN / FM6P | 27,136（5E-4 Task 19：FM6 重做后 est 10,240；SAMPLE 8,192 + DSYN 8,704） |
-| SEQ | SEQUENCER / LIVE（5D-2 Task 6 起） | 2,560 |
-| SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 12,288 |
+| SEQ | SEQUENCER / LIVE / PATTERNS（5E-5 Task 24 起三页） | 6,656（1,536 + 1,024 + 4,096） |
+| SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 1,024（自绘对象；12,288 是 P4-C 的旧读数） |
 | FILE | PROJECTS / PRESETS | 20,992 |
 | SYS | SYSTEM / DEVICE（5B-3 起两页） | 13,312 |
 
+> **5E-5 Task 24（2026-12-09）**：PATTERNS 页（`page_patterns.c`，SEQ 组第 3 子签、页 id 22）=
+> 页眉两个自绘 chip + 8 行列表（缩略图 / 名字 / `steps - notes` / Load·Rename·Delete），
+> est **4,096B**（spec §5.1 计划上限；设备实测 delta 476B，缩略图缓存走 PSRAM）⇒ SEQ Σ est
+> **6,656**、14 页 Σ est **91,648**；`APP_STATE_PAGES` 24（RECORDER=23 占位、未注册）。
+> 组数仍 **8**（`SLOOP_UI_GROUPS` 不动），`TAB` 扁平整轮多一页（… LIVE→PATTERNS→SONG …）。
+>
 > **5E-2 Task 10（2026-12-08）**：SAMPLE 从参数页框架摘成独立页 `page_sample.c`（槽卡 + 波形 +
 > Chop + Files，SYNTH 组第 1 子签，页 id 8 不变）。`PARAM_PAGE_COUNT` 2→1，`page_params.c`
 > 的 SAMPLE 分支与槽管理行删除；est 6,144→**8,192**（spec §5.1 计划上限）。
@@ -208,7 +214,8 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 > 设备实测 delta 3,068B（单对象自绘 + 峰值缓存走 PSRAM，不占 LVGL 池）；`page_layout.c`
 > 只余 SOUND 一页。
 > **5E-4 Task 19（2026-12-08）**：FM6 页重做为库条 + 算法链图 + 6 张算子卡（每卡 21 旋钮画在
-> 卡内）+ LFO/PITCH EG，est 7,168→**10,240** ⇒ SYNTH Σ est **27,136**、13 页 Σ est **87,552**。
+> 卡内）+ LFO/PITCH EG，est 7,168→**10,240** ⇒ SYNTH Σ est **27,136**、当时 13 页 Σ est **87,552**
+> （5E-5 起 14 页 **91,648**）。
 > 设备实测 delta **2,768B**（12 个 LVGL 对象；144 个旋钮/算法图/EG 曲线都在 `DRAW_MAIN` 自绘），
 > `SYNTH → PRESETS` 有序对账面 55,656B、余 7,464B（spec §5.2）。
 >
@@ -274,10 +281,10 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 `TAB` = 按组顺序的扁平轮转，组内最后一页的下一张 = 下一组第一页：
 
 ```
-MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → SEQ → LIVE → SONG
+MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → SEQ → LIVE → PATTERNS → SONG
       → PROJECTS → PRESETS → SYSTEM → DEVICE → MIXER
 ```
-（5D-2 Task 6 起 13 页 / 8 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
+（5E-5 Task 24 起 14 页 / 8 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
 组。P4-F Task 6 的 18 页序列、P4-E 的 15 页序列与 5D-1b 的 PLAY/TRANSPORT 序列都已随页面退役作废。）
 
 - 保留现有「tab 轮转」心智与 `nav.sh` 用例形态，只更新期望序列；未注册的页（实施中途）
@@ -877,3 +884,32 @@ chip 的 3px 白描边，是 UI 局部态（跨组重建保留）；console `UI 
   ↑/↓/ENTER、`UI MEM` 的 est/delta 与 `GROUP SEQ sum_est=32,256`、截屏像素抽检）。
 - 未覆盖：人眼视觉读图（本会话无图像查看工具，用 §5.4 的像素区扫描代替，见
   `task-10-visual-check.txt`）；物理触摸手感与长按/连发不在 TAP 覆盖范围。
+
+## MIDI PATTERNS 页（5E-5 Task 24，2026-12-09）
+
+Sloop Go `MidiBrowserScreen.kt` / `ClipUi.kt` 的本机 pattern 库页。定位：**SEQ 组第 3 张子签**
+（页 id 22、页名 `patterns`、`UI SUB 2`），用途是「载入某个 MIDI pattern → 去卷帘编辑」；组数仍
+8（`SLOOP_UI_GROUPS` 不动），`TAB` 扁平序多一页（… LIVE → PATTERNS → SONG …）。
+
+- **版式**：一个无样式全页自绘对象（`page_patterns.c`，1280×648，`DRAW_MAIN`）：
+  页眉 `MIDI patterns` + `Piano roll` / `Drums` 自绘 chip + 右侧状态行；列表 8 行可见
+  （行高 70 + 间距 4，触摸上下拖动按行滚动）；每行 = 缩略图 + 名字 + `<steps> steps - <n> notes|hits>`
+  + `Load` / `Rename` / `Delete`；空列表显示「从卷帘保存」提示。几何与命中在
+  `page_patterns_layout.h`（纯数据，`knob-test` 同源），绘制与命中不另抄坐标。
+- **数据边界**：页面只读 `sloop_patterns_list`（文档化只读例外，同 PROJECTS）；缩略图按名字缓存
+  （`sloop_patterns_read`：鼓 = 用到的 lane 各行 × 64 列格子，钢琴 = 最低..最高音高归一成 ≤16 行
+  的条）；Rename/Delete/Save 经 `sloop_patterns_*`。列表在页面切回时立即重扫、驻留时每 2s 刷新，
+  坏文件不阻塞（状态行 `n BAD FILES`）。
+- **Load**：目标 = 钢琴当前选中合成轨（选中鼓轨则回 0）/ 鼓轨 3；COMPANION 先 `CMD_SELECT_TRACK`
+  并等 `sloop_ui_steps_valid`（≤3s）。`sloop_ui_pattern_apply` 用 `seq_clip_to_track`（整轨替换、
+  LEN 撑到 clip 长度），LEN 变了先一条 `CMD_SET_PARAM{P_SLEN=29}`，钢琴一条 `CMD_STEP_WRITE`、
+  鼓每步一条 `CMD_DRUM_STEP_WRITE`；丢音数显示在状态行。
+- **Rename / Delete**：共享文本模态（≤40，5E-5 把模型上限 32→40）；Delete 3s 内二次点按确认。
+  Save/Rename/Delete 走带中拒绝（`sloop_ui_transport_active`，COMPANION 看设备 playing）；
+  Load 允许在走带中下发。
+- **预算**：est **4,096B**（spec §5.1 计划上限，不得上抬），设备实测首建 delta **476B**
+  （单对象 + 缩略图缓存 PSRAM）；SEQ Σ est **6,656**、14 页 Σ est **91,648**。`SLOOP_TAP_PATTERNS`
+  按只增不重排追加为 58（spec §5.1 的 54 已被 5E-1 `SLOOP_TAP_TEXT` 占用）。
+- **验证**：`knob-test` 的 PATTERNS 命中矩形 + 14 页/8 组/Σest；设备 `UI patterns` / `UI MEM` /
+  `PAT LIST|LOAD|SAVE|RENAME|DELETE` / TAP 全链路；截屏 `patterns default|drums`（含缩略图、行、
+  按钮）目检。

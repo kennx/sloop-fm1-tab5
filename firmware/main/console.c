@@ -2074,6 +2074,10 @@ static const char *const k_page_names[APP_STATE_PAGES] = {
     /* LIVE（5D-2 Task 4）：SEQ 组第 2 张子签（工具条 + 混音卡 + 27 个 punch 垫；5D-2 Task 6 起
      * SEQ = {SEQUENCER, LIVE}） */
     "live",
+    /* PATTERNS（5E-5 Task 24）：SEQ 组第 3 张子签（MIDI pattern 库） */
+    "patterns",
+    /* RECORDER（5E-6 Task 31）：占位页名；现在不注册 ⇒ `UI recorder` 回 not_registered */
+    "recorder",
 };
 _Static_assert(sizeof(k_page_names) / sizeof(k_page_names[0]) == APP_STATE_PAGES,
                "console 页名表与 app_page_t/APP_STATE_PAGES 不同步");
@@ -4287,6 +4291,23 @@ static int tap_command(int argc, char **argv)
         printf("TAP %ld,%ld page=%u -> %s", x, y, page, sloop_ui_seq_stepdlg_desc(&r, what, sizeof what));
         if (tok != NULL) printf(" ERR %s", tok);
         if (hint != NULL) printf(" hint=\"%s\"", hint);
+        printf("\n");
+        break;
+    }
+    case SLOOP_TAP_PATTERNS: {
+        /* PATTERNS 页（5E-5 Task 24）：a=kind，b=列表下标（chip = 0xFF），d=动作
+         * （0 select / 1 load / 2 rename / 3 delete / 4 kind）。status 与屏幕同源。 */
+        const char *kind = r.a == 1u ? "drum" : "piano";
+        const char *status = sloop_ui_patterns_status_text();
+        if (r.d == 4) {
+            printf("TAP %ld,%ld page=%u -> PATTERNS kind=%s row=- select status=\"%s\"\n", x, y, page,
+                   kind, status != NULL ? status : "");
+            break;
+        }
+        const char *act = r.d == 1 ? "load" : r.d == 2 ? "rename" : r.d == 3 ? "delete" : "select";
+        printf("TAP %ld,%ld page=%u -> PATTERNS kind=%s row=%u action=%s status=\"%s\"", x, y, page,
+               kind, (unsigned)r.b, act, status != NULL ? status : "");
+        if (r.err != 0u) printf(" ERR %u", (unsigned)r.err);
         printf("\n");
         break;
     }
@@ -6810,7 +6831,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<mixer|seq|live|patterns|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);

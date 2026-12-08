@@ -73,6 +73,7 @@
 #include "page_live.h"
 #include "page_mixer.h"
 #include "page_params.h"
+#include "page_patterns.h"
 #include "page_seq.h"
 #include "page_seq_roll.h"
 #include "page_sound.h"
@@ -95,7 +96,8 @@ static const char *TAG = "sloop_ui";
  * （池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 + 10–26% 余量、512 对齐
  * （ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」
  * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY（est 3,072）与 TRANSPORT
- * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2）。组作用域（ADR-005）之后
+ * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2；5E-5 Task 24 追加 PATTERNS ⇒
+ * 14 页 / 8 组）。组作用域（ADR-005）之后
  * 同时已建页 ≤ 单组成员（EDIT 单页 SOUND Σest 8,704B；SYNTH 3 页
  * Σest 27,136B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；5E 三页重做后
  * SAMPLE 8,192 / DSYN 8,704 / FM6P 10,240），九页平铺的容量天花板不再是约束。 */
@@ -137,6 +139,10 @@ static const ui_page_t k_builtin_pages[] = {
     /* LIVE（5D-2 Task 4）：一个无样式全页自绘 lv_obj（工具条 + 混音卡 + 27 垫全部 DRAW_MAIN 直画），
      * est = 实测 delta **436B** + 余量、512 对齐 = **1,024**（规格上限 16,384 以内；与 DEVICE 同型）。 */
     {APP_PAGE_LIVE, "LIVE", page_live_build, page_live_update, 1024},
+    /* PATTERNS（5E-5 Task 24）：一个无样式全页自绘 lv_obj（页眉 chip + 8 行列表全部
+     * DRAW_MAIN 直画，缩略图缓存在 PSRAM，不占 LVGL 池），est = spec §5.1 计划上限 **4,096B**
+     * （不得上抬；SEQ 组 Σest 6,656 / 14 页 Σest 91,648）。 */
+    {APP_PAGE_PATTERNS, "PATTERNS", page_patterns_build, page_patterns_update, 4096},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
@@ -394,6 +400,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (page == APP_PAGE_LIVE) page_live_forget();
         if (page == APP_PAGE_SONG) page_song_forget();
+        if (page == APP_PAGE_PATTERNS) page_patterns_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -451,6 +458,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
         if (pid == APP_PAGE_LIVE) page_live_forget();
         if (pid == APP_PAGE_SONG) page_song_forget();
+        if (pid == APP_PAGE_PATTERNS) page_patterns_forget();
     }
 }
 
@@ -1011,6 +1019,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_DEVICE: return page_device_tap(x, py, out); /* 只有模式按钮是命中区，其余 miss */
     case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚）；5D-1b：合成轨卷帘的键列 / 空格 / 音符 */
     case APP_PAGE_LIVE: return page_live_tap(x, py, out); /* 5D-2 Task 4：工具条 / 混音卡 / 27 垫（瞬时控件的 TAP = 按下+松开） */
+    case APP_PAGE_PATTERNS: return page_patterns_tap(x, py, out); /* 5E-5 Task 24：kind chip / 行 / Load·Rename·Delete */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1847,6 +1856,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_SEQUENCER) page_seq_forget();
         if (page == APP_PAGE_LIVE) page_live_forget();
         if (page == APP_PAGE_SONG) page_song_forget();
+        if (page == APP_PAGE_PATTERNS) page_patterns_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

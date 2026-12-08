@@ -349,6 +349,7 @@ SAMPLE_STATES = ("default", "files", "chop")
 MIXER_STATES = ("default", "muted", "editing")
 DSYN_STATES = ("default", "noise", "lanes")
 FM6P_STATES = ("default", "ops", "lfo", "alg")
+PATTERNS_STATES = ("default", "drums")
 MIXER_STRIP_X0 = inject.MIXER_STRIP_X0
 MIXER_STRIP_W = inject.MIXER_STRIP_W
 MIXER_STRIP_PITCH = inject.MIXER_STRIP_PITCH
@@ -583,6 +584,22 @@ MATRIX = [
         (112 + 20, TABCAT + 14 + 20, "panel_hi"),                                  # STOP 按钮底（不随播放变）
         live_play_accent(PRESENT)],                                                # 播放：PLAY 实色
        post=("@stop",)),
+    # PATTERNS（5E-5 Task 24）：两个入口 = 钢琴 / 鼓。kind chip 是自绘控件，置态走 TAP（与页面
+    # 回调同一动作）；锚点取 chip 填充、首行行底、缩略图墨量与 Load 按钮。种子由 Task 22 保证。
+    E("patterns", "default", [_page_cmd("patterns"),
+                              ("TAP %d %d" % inject.PAT_CHIP_PIANO,
+                               r"-> PATTERNS kind=piano row=- select")], [
+        (*inject.PAT_CHIP_PIANO_PROBE, "accent", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "panel_hi", 10),
+        (24, TABCAT + 56 + 8, "panel", 8),
+        ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "accent", PRESENT, 40),
+        (*inject.PAT_LOAD, "panel_hi", 10)]),
+    E("patterns", "drums", [_page_cmd("patterns"),
+                            ("TAP %d %d" % inject.PAT_CHIP_DRUMS,
+                             r"-> PATTERNS kind=drum row=- select")], [
+        (*inject.PAT_CHIP_PIANO_PROBE, "panel_hi", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "accent", 10),
+        (24, TABCAT + 56 + 8, "panel", 8),
+        ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "track3", PRESENT, 40),
+        (*inject.PAT_LOAD, "panel_hi", 10)]),
     # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
     # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [
@@ -1607,8 +1624,9 @@ def _check_matrix() -> None:
     # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页；
     # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目；
     # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目；
-    # 5E-4 Task 20 把 FM6P 的 `default`+`engine` 换成 `default/ops/lfo/alg` 四态 ⇒ 32 条目。
-    assert len(MATRIX) == 32, (f"5E-4 Task 20 后 32 条目：{len(MATRIX)}")
+    # 5E-4 Task 20 把 FM6P 的 `default`+`engine` 换成 `default/ops/lfo/alg` 四态 ⇒ 32 条目；
+    # 5E-5 Task 24 追加 PATTERNS 的 `default/drums` 两态 ⇒ 34 条目 / 14 页。
+    assert len(MATRIX) == 34, (f"5E-5 Task 24 后 34 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1622,6 +1640,7 @@ def _check_matrix() -> None:
                 | {("sample", state) for state in SAMPLE_STATES}
                 | {("dsyn", state) for state in DSYN_STATES}
                 | {("fm6p", state) for state in FM6P_STATES}
+                | {("patterns", state) for state in PATTERNS_STATES}
                 | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}

@@ -124,7 +124,7 @@ sloop-fm1-tab5/
 | `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2 主题）fixture；`--selftest` 离线校验 |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
-| `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（另有**仅测试用**的隐藏参数 `--inject-drift`） | 全页面截屏矩阵 + 联系表（13 页 × 状态 = 30 条目，锚点抽检，`LIVEHASH` 守卫；`device` 两条按 FM-1 链路条件 SKIP；`--selftest` 离线） |
+| `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（另有**仅测试用**的隐藏参数 `--inject-drift`） | 全页面截屏矩阵 + 联系表（14 页 × 状态 = 34 条目，锚点抽检，`LIVEHASH` 守卫；`device` 两条按 FM-1 链路条件 SKIP；`--selftest` 离线） |
 
 - Python 依赖（screenshot.py / inject.py / soak.py）：`pip install -r scripts/requirements.txt`（pyserial + Pillow；numpy 可选，加速 RGB565 解码）。
 - `flash.sh` 接受 `--clean` 但**忽略**之（构建清理统一走 `build.sh --clean`）；`verify.sh` 不接受额外参数。
@@ -151,7 +151,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
 
-固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（已注册的 13 页，如 `mixer|sound|tools|sample|seq|live|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（14 页，如 `mixer|sound|tools|sample|seq|live|patterns|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
 
 ### 5.4 UI 视觉验证标准（涉及 UI 的改动必做）
 
@@ -171,7 +171,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 | 命令 | 语义（摘要） |
 |---|---|
-| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页；PLAY/TRANSPORT 已退役，页名回 `UI ERR page`）；无参打印当前页。页签两行 + 组作用域语义见参考 |
+| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页；PLAY/TRANSPORT 已退役，页名回 `UI ERR page`）；无参打印当前页。页签两行 + 组作用域语义见参考 |
 | `UI DEVICE` | 只读打印 FM-1 链路投影（精确大写；逐字段格式见参考） |
 | `UI KNOB <slot> <press\|drag> <dx> <dy>` | 参数页旋钮的触摸路径注入（press / drag；环带外 `ignored (ring band)`、锁定页 `ignored (locked)`） |
 | `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |

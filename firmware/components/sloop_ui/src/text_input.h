@@ -27,7 +27,7 @@
 
 /* 与公共契约 sloop_ui.h 的 SLOOP_UI_TEXT_MAX / _TITLE_MAX 同值（text_input.c 用 static_assert
  * 钉住）；此处不复用公共头，避免 host 单测（knob-test）为了纯模型去拉 lvgl.h。 */
-#define SLOOP_TEXT_MAX 32
+#define SLOOP_TEXT_MAX 40
 #define SLOOP_TEXT_TITLE_MAX 24
 
 /* 字符集编号（console `TEXT OPEN <title> <initial> <max> [charset]` 的最后一个参数）*/
