@@ -2083,7 +2083,7 @@ LIVE_PAGE_EST = 1024
 # SEQ 组 Σ est（5D-2 Task 6 起两页：SEQUENCER + LIVE；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
 SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST
-NAV_SUM_EST = 84480   # 13 页 est 之和；5E-3 Task 14：DSYN 7,168 → 8,704（82,944 + 1,536）
+NAV_SUM_EST = 87552   # 13 页 est 之和；5E-4 Task 19：FM6P 7,168 → 10,240（84,480 + 3,072）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2569,11 +2569,11 @@ def run_nav(s: Session) -> None:
     s.expect(r"UI TAB SYNTH page=sample \(8\)", "⑥ UI TAB synth（SYNTH 组首个/上次子页）")
     mem_synth = param_mem(s)
     (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 1
-     and mem_synth["groups"]["SYNTH"]["sum_est"] == 24064
+     and mem_synth["groups"]["SYNTH"]["sum_est"] == 27136
      and mem_synth["pages"].get(8, ("?",))[0] == "built" else s.fail)(
         f"⑥ SYNTH built={mem_synth['groups']['SYNTH']['built']} "
         f"sum_est={mem_synth['groups']['SYNTH']['sum_est']} "
-        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 24064 / built）")
+        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 27136 / built）")
     (s.ok if 0 < mem_synth["groups"]["SYNTH"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑥ SYNTH build_ms={mem_synth['groups']['SYNTH']['build_ms']}ms"
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
@@ -2865,12 +2865,12 @@ PARAM_BTN_PLUS = (1224, 94)
 
 # 组 Σ est（ADR-008 §3 / ADR-005 §5.1；组表见 NAV_GROUP_PAGES）：EDIT = SOUND 8,704（5B-1
 # 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584（P4-F Task 6：8 个单对象
-# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 8,704 + FM6P 7,168 = **24,064**。
+# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 8,704 + FM6P 10,240 = **27,136**。
 # 页面 est 改了这里必须同步（params 场景的组预算断言）。
 PARAM_EDIT_SUM_EST = 8704
 PARAM_MIX_SUM_EST = 3584
 TOOLS_EST = 3584
-PARAM_SYNTH_SUM_EST = 8192 + 8704 + 7168
+PARAM_SYNTH_SUM_EST = 8192 + 8704 + 10240
 # 5B-1 起两组都是单页：EDIT 只有 SOUND，MIX 只有 TOOLS（原 GLOBAL/FX/MOD/SCALE/VOICE 退役）
 PARAM_EDIT_PAGES = ("sound",)
 PARAM_MIX_PAGES = ("tools",)
@@ -2962,15 +2962,12 @@ DSYN_CARDS = (
     ("OUTPUT", 648, 384, 616, 124, 4, 4),
 )
 DSYN_CARD_PAD, DSYN_CARD_TITLE_H, DSYN_CELL_H, DSYN_RING_CY = 8, 28, 96, 52
-
-FM6P_HEAD_Y, FM6P_HEAD_H = 72 + 4, 32          # FM6P_HEAD_Y / FM6P_CHIP_H
-FM6P_OP_X0, FM6P_OP_W, FM6P_OP_PITCH = 16, 56, 60
-FM6P_PAGE_X0, FM6P_PAGE_W, FM6P_PAGE_PITCH = 380, 64, 68
-FM6P_BANK_X, FM6P_BANK_W, FM6P_BANK_ZONE = 792, 124, 40
-FM6P_SAVE_X, FM6P_SAVE_W = 924, 72
-FM6P_STATUS_X, FM6P_STATUS_W = 1004, 260
-FM6P_ADJ_X, FM6P_ADJ_Y, FM6P_ADJ_W, FM6P_ADJ_H, FM6P_ADJ_ZONE = 16, 72 + 552, 168, 44, 72
-
+DSYN_STATUS_BOX = (DSYN_STATUS_X, DSYN_HEAD_Y, DSYN_STATUS_X + DSYN_STATUS_W,
+                   DSYN_HEAD_Y + DSYN_HEAD_H)
+# 动作卡横幅（page_dsyn.c action_draw：a.y1+8..+26，左右各内缩 12）与 Store 按钮底。
+DSYN_BANNER_BOX = (16 + 12, 72 + 44 + 8, 16 + 1248 - 12, 72 + 44 + 8 + 18)
+DSYN_STORE_BOX = (DSYN_STORE_X, DSYN_BTN_Y, DSYN_STORE_X + DSYN_STORE_W,
+                  DSYN_BTN_Y + DSYN_BTN_H)
 
 def _chip_xy(x0: int, w: int, y: int, h: int, index: int = 0, pitch: int = 0) -> tuple:
     """页眉 chip 中心（屏幕绝对坐标）。"""
@@ -3099,47 +3096,186 @@ def region_count(img, box: tuple, rgb: tuple, tol: int = 24) -> int:
     return n
 
 
-def fm6p_op_chip_xy(k: int) -> tuple:
-    return _chip_xy(FM6P_OP_X0, FM6P_OP_W, FM6P_HEAD_Y, FM6P_HEAD_H, k, FM6P_OP_PITCH)
+# FM6 页（5E-4 Task 19）：与 firmware/components/sloop_ui/src/page_fm6p_layout.h 同名同值
+# （页面区坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生。
+FM6P_LIVE_X, FM6P_LIVE_Y, FM6P_MODE_W, FM6P_CHIP_H = 232, 72 + 4, 72, 28
+FM6P_STORE_X, FM6P_STORE_W = 312, 80
+FM6P_STATUS_BOX = (16, 72 + 36, 16 + 1248, 72 + 36 + 18)
+FM6P_LIB = (8, 58, 1264, 100)
+FM6P_LIB_TRACK_X, FM6P_LIB_TRACK_W, FM6P_LIB_TRACK_PITCH = 72, 100, 104
+FM6P_LIB_ROW1_Y, FM6P_LIB_ROW2_Y, FM6P_LIB_BTN_H = 6, 42, 30
+FM6P_LIB_READ_X, FM6P_LIB_READ_W = 396, 140
+FM6P_LIB_SEND_X, FM6P_LIB_SEND_W = 544, 140
+FM6P_LIB_SLOT_X, FM6P_LIB_SLOT_W = 72, 250
+FM6P_LIB_LOAD_X, FM6P_LIB_LOAD_W = 330, 150
+FM6P_LIB_STORE_X, FM6P_LIB_STORE_W = 488, 140
+FM6P_LIB_USE_X, FM6P_LIB_USE_W = 636, 150
+FM6P_LIB_ERASE_X, FM6P_LIB_ERASE_W = 794, 90
+FM6P_LIB_SWITCH_X, FM6P_LIB_SWITCH_Y, FM6P_LIB_SWITCH_W, FM6P_LIB_SWITCH_H = 790, 68, 280, 30
+FM6P_VOICE = (8, 164, 1264, 120)
+FM6P_NAME_X, FM6P_NAME_Y, FM6P_NAME_W, FM6P_NAME_H = 66, 4, 250, 32
+FM6P_INIT_X, FM6P_INIT_W = 12, 80
+FM6P_RANDOM_X, FM6P_RANDOM_W = 100, 116
+FM6P_RANDOM_PLUS_X, FM6P_RANDOM_PLUS_W = 224, 116
+FM6P_VOICE_BTN_Y, FM6P_VOICE_BTN_H = 52, 32
+FM6P_ALG_X, FM6P_ALG_Y, FM6P_ALG_W, FM6P_ALG_H = 720, 6, 250, 32
+FM6P_ALG_STEP_W = 32
+FM6P_VOICE_KNOB_X, FM6P_VOICE_KNOB_W = 990, 86
+FM6P_VOICE_KNOB_Y, FM6P_VOICE_KNOB_H = 36, 80
+FM6P_OPS_X0, FM6P_OPS_Y0, FM6P_OP_W, FM6P_OP_H = 8, 290, 418, 132
+FM6P_OP_PITCH_X, FM6P_OP_PITCH_Y = 427, 136
+FM6P_CARD_PAD_X, FM6P_CELL_W, FM6P_CELL_H, FM6P_ROW_Y0 = 9, 50, 36, 22
+FM6P_LFO_X, FM6P_LFO_Y, FM6P_LFO_CELL_W = 8, 564, 86
+FM6P_PEG_X, FM6P_PEG_Y, FM6P_PEG_CELL_W = 636, 564, 77
+FM6P_BLOCK_KNOB_DY = 50
+FM6P_KNOBS = 144
+FM6P_OP_KNOBS = 126
+FM6P_SLOTS = 35
+FM6P_MENU_X, FM6P_MENU_Y, FM6P_MENU_TITLE_H, FM6P_MENU_ROW_H = 300, 104, 30, 27
+FM6P_MENU_COL_W, FM6P_MENU_COL_GAP = 320, 20
+FM6P_ALG_MENU_X, FM6P_ALG_MENU_Y, FM6P_ALG_MENU_CELL_W, FM6P_ALG_MENU_CELL_H = 300, 140, 84, 100
 
 
-def fm6p_op_chip_probe(k: int) -> tuple:
-    return _chip_probe(FM6P_OP_X0, FM6P_HEAD_Y, k, FM6P_OP_PITCH)
+def fm6p_xy(x: int, y: int) -> tuple:
+    """页面区坐标 → 屏幕绝对坐标。"""
+    return (x, y + 72)
 
 
-def fm6p_page_chip_xy(p: int) -> tuple:
-    return _chip_xy(FM6P_PAGE_X0, FM6P_PAGE_W, FM6P_HEAD_Y, FM6P_HEAD_H, p, FM6P_PAGE_PITCH)
+def fm6p_live_xy() -> tuple:
+    return (FM6P_LIVE_X + FM6P_MODE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
 
 
-def fm6p_page_chip_probe(p: int) -> tuple:
-    return _chip_probe(FM6P_PAGE_X0, FM6P_HEAD_Y, p, FM6P_PAGE_PITCH)
+def fm6p_store_mode_xy() -> tuple:
+    return (FM6P_STORE_X + FM6P_STORE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
 
 
-def fm6p_bank_xy(delta: int) -> tuple:
-    """BANK 三区对象的 −（delta<0）/ +（delta>0）区中心（中段 44px 是槽号标签）。"""
-    x = (FM6P_BANK_X + FM6P_BANK_ZONE // 2 if delta < 0
-         else FM6P_BANK_X + FM6P_BANK_W - FM6P_BANK_ZONE // 2)
-    return (x, FM6P_HEAD_Y + FM6P_HEAD_H // 2)
+def fm6p_track_xy(k: int) -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_TRACK_X + k * FM6P_LIB_TRACK_PITCH + FM6P_LIB_TRACK_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW1_Y + FM6P_LIB_BTN_H // 2)
 
 
-def fm6p_save_xy() -> tuple:
-    return _chip_xy(FM6P_SAVE_X, FM6P_SAVE_W, FM6P_HEAD_Y, FM6P_HEAD_H)
+def fm6p_read_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_READ_X + FM6P_LIB_READ_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW1_Y + FM6P_LIB_BTN_H // 2)
 
 
-def fm6p_adj_xy(inc: bool) -> tuple:
-    """底部三区对象的 − / + 区中心（中段 24px 死区，TAP 必须 miss）。"""
-    x = (FM6P_ADJ_X + FM6P_ADJ_ZONE // 2 if not inc
-         else FM6P_ADJ_X + FM6P_ADJ_W - FM6P_ADJ_ZONE // 2)
-    return (x, FM6P_ADJ_Y + FM6P_ADJ_H // 2)
+def fm6p_send_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_SEND_X + FM6P_LIB_SEND_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW1_Y + FM6P_LIB_BTN_H // 2)
 
 
-def fm6p_adj_dead_xy() -> tuple:
-    return (FM6P_ADJ_X + FM6P_ADJ_W // 2, FM6P_ADJ_Y + FM6P_ADJ_H // 2)
+def fm6p_slot_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_SLOT_X + FM6P_LIB_SLOT_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
 
 
-FM6P_STATUS_BOX = (FM6P_STATUS_X, FM6P_HEAD_Y, FM6P_STATUS_X + FM6P_STATUS_W,
-                   FM6P_HEAD_Y + FM6P_HEAD_H)
+def fm6p_load_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_LOAD_X + FM6P_LIB_LOAD_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
 
+
+def fm6p_store_btn_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_STORE_X + FM6P_LIB_STORE_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_use_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_USE_X + FM6P_LIB_USE_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_erase_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_ERASE_X + FM6P_LIB_ERASE_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_switch_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_SWITCH_X + FM6P_LIB_SWITCH_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_SWITCH_Y + FM6P_LIB_SWITCH_H // 2)
+
+
+def fm6p_name_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_NAME_X + FM6P_NAME_W // 2,
+                   FM6P_VOICE[1] + FM6P_NAME_Y + FM6P_NAME_H // 2)
+
+
+def fm6p_init_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_INIT_X + FM6P_INIT_W // 2,
+                   FM6P_VOICE[1] + FM6P_VOICE_BTN_Y + FM6P_VOICE_BTN_H // 2)
+
+
+def fm6p_random_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_RANDOM_X + FM6P_RANDOM_W // 2,
+                   FM6P_VOICE[1] + FM6P_VOICE_BTN_Y + FM6P_VOICE_BTN_H // 2)
+
+
+def fm6p_random_plus_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_RANDOM_PLUS_X + FM6P_RANDOM_PLUS_W // 2,
+                   FM6P_VOICE[1] + FM6P_VOICE_BTN_Y + FM6P_VOICE_BTN_H // 2)
+
+
+def fm6p_alg_prev_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_ALG_X + FM6P_ALG_STEP_W // 2,
+                   FM6P_VOICE[1] + FM6P_ALG_Y + FM6P_ALG_H // 2)
+
+
+def fm6p_alg_next_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_ALG_X + FM6P_ALG_W - FM6P_ALG_STEP_W // 2,
+                   FM6P_VOICE[1] + FM6P_ALG_Y + FM6P_ALG_H // 2)
+
+
+def fm6p_alg_pick_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_ALG_X + FM6P_ALG_W // 2,
+                   FM6P_VOICE[1] + FM6P_ALG_Y + FM6P_ALG_H // 2)
+
+
+def fm6p_menu_row_xy(i: int) -> tuple:
+    col, row = divmod(i, 18)
+    return (FM6P_MENU_X + 20 + col * (FM6P_MENU_COL_W + FM6P_MENU_COL_GAP) + FM6P_MENU_COL_W // 2,
+            FM6P_MENU_Y + FM6P_MENU_TITLE_H + row * FM6P_MENU_ROW_H + FM6P_MENU_ROW_H // 2 + 72)
+
+
+def fm6p_alg_cell_xy(i: int) -> tuple:
+    col, row = i % 8, i // 8
+    return fm6p_xy(FM6P_ALG_MENU_X + col * FM6P_ALG_MENU_CELL_W + FM6P_ALG_MENU_CELL_W // 2,
+                   FM6P_ALG_MENU_Y + row * FM6P_ALG_MENU_CELL_H + FM6P_ALG_MENU_CELL_H // 2)
+
+
+def fm6p_knob_rect(flat: int) -> tuple:
+    if flat < FM6P_OP_KNOBS:
+        op, s = divmod(flat, 21)
+        x = FM6P_OPS_X0 + (op % 3) * FM6P_OP_PITCH_X + FM6P_CARD_PAD_X + (s % 8) * FM6P_CELL_W
+        y = FM6P_OPS_Y0 + (op // 3) * FM6P_OP_PITCH_Y + FM6P_ROW_Y0 + (s // 8) * FM6P_CELL_H
+        return (x, y, FM6P_CELL_W, FM6P_CELL_H)
+    if flat < FM6P_OP_KNOBS + 3:
+        i = flat - FM6P_OP_KNOBS
+        return (FM6P_VOICE_KNOB_X + i * FM6P_VOICE_KNOB_W, FM6P_VOICE[1] + FM6P_VOICE_KNOB_Y,
+                FM6P_VOICE_KNOB_W, FM6P_VOICE_KNOB_H)
+    if flat < FM6P_OP_KNOBS + 3 + 7:
+        i = flat - FM6P_OP_KNOBS - 3
+        return (FM6P_LFO_X + i * FM6P_LFO_CELL_W, FM6P_LFO_Y + 22, FM6P_LFO_CELL_W, 52)
+    i = flat - FM6P_OP_KNOBS - 3 - 7
+    return (FM6P_PEG_X + i * FM6P_PEG_CELL_W, FM6P_PEG_Y + 22, FM6P_PEG_CELL_W, 52)
+
+
+def fm6p_knob_xy(flat: int) -> tuple:
+    x, y, w, h = fm6p_knob_rect(flat)
+    if flat < FM6P_OP_KNOBS:
+        cy = y + 22
+    elif flat < FM6P_OP_KNOBS + 3:
+        cy = y + 40
+    else:
+        cy = y + 28
+    return (x + w // 2, cy + 72)
+
+
+# 像素探针（FM6 页）：Live chip 选中 = 强调色；槽 chip = 面板底色；
+# 选中的算子卡右边框 = 强调色。
+FM6P_LIVE_PROBE = (FM6P_LIVE_X + FM6P_MODE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
+FM6P_SLOT_PROBE = (FM6P_LIB[0] + FM6P_LIB_SLOT_X + 12, FM6P_LIB[1] + FM6P_LIB_ROW2_Y + 8)
+FM6P_OP1_BORDER_PROBE = (FM6P_OPS_X0 + FM6P_OP_W - 2, FM6P_OPS_Y0 + FM6P_OP_H // 2)
+FM6P_OP3_BORDER_PROBE = (FM6P_OPS_X0 + 2 * FM6P_OP_PITCH_X + FM6P_OP_W - 2,
+                         FM6P_OPS_Y0 + FM6P_OP_H // 2)
 
 def bank_slot_btn_xy(delta: int) -> tuple:
     """bank 目标槽 `-` / `+` 按钮中心（delta<0 = 减）。"""
@@ -4261,7 +4397,9 @@ def run_params(s: Session) -> None:
     s.cmd("UI DSYN PAGE 0")
     s.expect(r"UI DSYN kit=0 lane=0 page=0", "UI DSYN PAGE 0（TONE 卡）")
 
-    # ---------- FM6P 页（SYNTH 第 3 张子签）：锁定页拒绝（选中轨不是 FM6） ----------
+    # ---------- FM6P 页（SYNTH 第 3 张子签，5E-4 Task 19 重做）：锁定页拒绝 ----------
+    # 选中轨不是 FM6 时：焦点/选择仍可写（页内量），Read/Send/Load/Store/Erase 在动作
+    # 函数里拒绝（不下发命令），状态行 NOT FM6。卡片本身仍按 144 个旋钮绘制。
     s.cmd("UI fm6p")
     s.expect(r"UI page=fm6p \(13\)", "UI fm6p（SYNTH 第 3 张子签）")
     mem_fm6p = param_mem(s)
@@ -4269,45 +4407,38 @@ def run_params(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
     s.cmd("UI FM6P OP 0")
-    s.expect(r"UI FM6P op=0 page=\d+", "UI FM6P OP 0（锁定页也可写页内量）")
-    s.cmd("UI FM6P PAGE 0")
-    s.expect(r"UI FM6P op=0 page=0", "UI FM6P PAGE 0（EG）")
+    s.expect(r"UI FM6P track=\d+ slot=\d+ op=0 focus=\d+ live=\d", "UI FM6P OP 0（锁定页也可写页内量）")
+    s.cmd("UI FM6P FOCUS 0")
+    s.expect(r"UI FM6P track=\d+ slot=\d+ op=0 focus=0 live=\d", "UI FM6P FOCUS 0（OP1 R1）")
     s.cmd("STATE SNAP")
-    s.expect_int(r"fm6p_engine_ok=(\d+)", 0, "STATE SNAP fm6p_engine_ok=0（轨 1 = ANALOG）")
-    s.cmd("TAP %d %d" % fm6p_op_chip_xy(1))      # OP2 chip
-    s.expect(r"-> FM6P op=0 page=0 select", "锁定页 TAP OP2 → 选择不变（op=0）")
-    s.cmd("TAP %d %d" % fm6p_page_chip_xy(2))    # PAGE PITCH chip
-    s.expect(r"-> FM6P op=0 page=0 select", "锁定页 TAP PAGE PITCH → 字段页不变（page=0）")
-    s.cmd("TAP %d %d" % fm6p_bank_xy(-1))
-    s.expect(r"-> FM6P BANK slot=0 select", "锁定页 TAP BANK − → 槽号不变（slot=0）")
-    s.cmd("TAP %d %d" % fm6p_bank_xy(+1))
-    s.expect(r"-> FM6P BANK slot=0 select", "锁定页 TAP BANK + → 槽号不变（slot=0）")
-    s.cmd("TAP %d %d" % fm6p_save_xy())
-    s.expect(r'-> FM6P SAVE ERR locked status="NOT FM6"',
-             "锁定页 TAP SAVE → ERR locked / NOT FM6（未下发 CMD_BANK_PUT）")
-    s.cmd("TAP %d %d" % fm6p_adj_xy(False))      # 底部三区 − 区
-    s.expect(r'-> FM6P \S+ value=\d+ ERR locked status="NOT FM6"',
-             "锁定页 TAP 底部 − → 字段写被拒（写前真值）")
-    s.cmd("TAP %d %d" % fm6p_adj_xy(True))       # 底部三区 + 区
-    s.expect(r'-> FM6P \S+ value=\d+ ERR locked status="NOT FM6"',
-             "锁定页 TAP 底部 + → 字段写被拒（写前真值）")
-    s.cmd("TAP %d %d" % fm6p_adj_dead_xy())      # 中段 24px 死区
-    s.expect(rf"TAP miss {fm6p_adj_dead_xy()[0]},{fm6p_adj_dead_xy()[1]} page=13",
-             "锁定页 TAP 底部中段（死区）→ TAP miss")
+    s.expect_int(r"fm6p_engine_ok=(\d+)", 0, "STATE SNAP fm6p_engine_ok=0（选中轨不是 FM6）")
+    s.cmd("TAP %d %d" % fm6p_knob_xy(0))
+    s.expect(r"-> FM6P track=\d+ slot=\d+ op=1 knob=R1 select",
+             "锁定页 TAP 旋钮 → 只设焦点（op=1 knob=R1）")
+    s.cmd("TAP %d %d" % fm6p_read_xy())
+    s.expect(r'-> FM6P track=\d+ slot=\d+ action=read value=\d+ err=1 status="NOT FM6"',
+             "锁定页 TAP Read → NOT FM6（未下发 GET）")
+    s.cmd("TAP %d %d" % fm6p_store_btn_xy())
+    s.expect(r'-> FM6P track=\d+ slot=\d+ action=store value=\d+ err=1 status="NOT FM6"',
+             "锁定页 TAP Store → NOT FM6（未下发 CMD_BANK_PUT）")
+    s.cmd("TAP %d %d" % fm6p_slot_xy())
+    s.expect(r"-> FM6P track=\d+ slot=\d+ op=\d+ select", "锁定页 TAP Slot → 槽菜单可开（页内量）")
+    s.cmd("TAP 16 400")
+    s.expect(r"TAP miss 16,400 page=13", "槽菜单外点 → TAP miss（菜单关闭）")
     img = s.capture("params-fm6p-locked")
     s.probe(img, "组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "子签选中（FM6P）", *C_TAB_FM6P, C_YELLOW)
     s.probe(img, "子签未选中（SAMPLE）", *C_TAB_SAMPLE, C_PANEL_HI, 10)
     s.probe_region(img, "锁定页状态行红字（NOT FM6）", FM6P_STATUS_BOX, C_ERROR, 16, 40)
 
-    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 24,064） ----------
+    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 27,136） ----------
     mem_synth = param_mem(s)
     gs = mem_synth["groups"]["SYNTH"]
     (s.ok if gs["built"] == 3 else s.fail)(
         f"UI MEM SYNTH built={gs['built']}（期望 3 = SAMPLE/DSYN/FM6P）")
     (s.ok if gs["sum_est"] == PARAM_SYNTH_SUM_EST else s.fail)(
         f"UI MEM SYNTH sum_est={gs['sum_est']}"
-        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 8704 + 7168）")
+        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 8704 + 10240）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
@@ -9830,7 +9961,7 @@ def run_synth(s: Session) -> None:
     ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
        SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
     ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 文件行与用量条/DSYN 字段页/FM6P 锁定 `--`）、
-       `UI MEM` SYNTH Σ 24,064 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
+       `UI MEM` SYNTH Σ 27,136 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
     ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
        随后恢复入口轨 0/1 的引擎/预置与参数向量、入口选轨与入口模式，`LIVEHASH` 入口==出口。
@@ -10759,51 +10890,49 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM DSYN state={st} delta={delta} est={est}（0<delta≤est）")
 
-    # FM6P：VOICE 页（OP3）+ 解锁态（轨 1 = FM6）… 先把轨 1 置 FM6
+    # FM6P（5E-4 Task 19）：OP3 R1 + ALG ±；解锁态（轨 1 = FM6）先把轨 1 置 FM6。
     select_track(s, SYNTH_FM6_TRACK)
     s.cmd(f"ENG TRACK {SYNTH_FM6_TRACK} 9 0")
     s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "④ 轨 1 → FM6（解锁 FM6P 页）")
     s.cmd("UI fm6p")
     s.expect(r"UI page=fm6p \(13\)", "④ UI fm6p")
+    s.cmd(f"UI FM6P TRACK {SYNTH_FM6_TRACK}")
+    s.expect(rf"UI FM6P track={SYNTH_FM6_TRACK} slot=\d+ op=\d+ focus=\d+ live=\d",
+             "④ UI FM6P TRACK 1")
     s.cmd("UI FM6P OP 2")
-    s.expect(r"UI FM6P op=2 page=\d+", "④ UI FM6P OP 2（OP3）")
-    s.cmd("UI FM6P PAGE 4")
-    s.expect(r"UI FM6P op=2 page=4", "④ UI FM6P PAGE 4（VOICE）")
-    # ALG 归一到 4（工厂预置的 ALG 很高，指示弧会盖住环顶探针；写 ALG 也会清 ALG 宏）
+    s.expect(r"UI FM6P track=1 slot=\d+ op=2 focus=42 live=\d", "④ UI FM6P OP 2（OP3 R1）")
+    # ALG 归一到 4（工厂预置的 ALG 很高；写 ALG 也会清 ALG 宏）
     s.cmd(f"FM6P ALG {SYNTH_FM6_TRACK} 5")
     s.expect(r'FM6P ALG track=1 value=5 alg=4 macro=0 status="ok"',
-             "④ FM6P ALG = 4（环顶探针前提 + 宏清零）")
-    s.cmd("TAP %d %d" % param_knob_xy(0))   # 旋钮 0（ALG）设焦点
-    s.expect(r"-> FM6P op=2 page=4 select", "④ TAP FM6P 旋钮 0（ALG）")
+             "④ FM6P ALG = 4（宏清零）")
+    s.cmd("TAP %d %d" % fm6p_knob_xy(42))   # OP3 R1
+    s.expect(r"-> FM6P track=1 slot=\d+ op=3 knob=R1 select", "④ TAP FM6P OP3 R1（设焦点）")
     img = s.capture("synth-fm6p")
     s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "④ 子签选中（FM6P）", *C_TAB_FM6P, C_YELLOW)
-    s.probe(img, "④ OP3 chip（选中）", *fm6p_op_chip_probe(2), C_YELLOW)
-    s.probe(img, "④ VOICE chip（选中）", *fm6p_page_chip_probe(4), C_YELLOW)
-    s.probe(img, "④ 旋钮 0 弧线底（环顶）", 166, 158, C_PANEL_HI, 10)
-    # 空槽（VOICE 页 4..7）不建旋钮：行 1 的四列环顶是页面背景
-    for col in range(4):
-        s.probe(img, f"④ VOICE 空槽 {4 + col}（行 1 列 {col}）无旋钮",
-                PARAM_GRID_X0 + col * PARAM_CELL_PITCH + PARAM_OBJ_DX + PARAM_OBJ_SIZE // 2,
-                PARAM_GRID_Y0 + PARAM_ROW_PITCH + 32, C_BG, 12)
-    s.cmd("TAP %d %d" % fm6p_adj_xy(True))   # 底部 +（焦点槽 ALG +1）
-    s.expect(r'-> FM6P ALG value=\d+ status="[^"]*"', "④ FM6P 底部 + → 写后回读")
-    s.cmd("TAP %d %d" % fm6p_adj_xy(False))  # 底部 −（回原位）
-    s.expect(r'-> FM6P ALG value=\d+ status="[^"]*"', "④ FM6P 底部 −（回原位）")
-    # 键盘 ↑/↓（sloop_ui_fm6p_adjust → fm6p_step_st → fm6p_write_st：输入任务路径上整条链
-    # 只持一份快照，R13；焦点槽仍是 ALG）。断言用 FM6P INFO 的 alg（引擎回读）。
-    def fm6p_alg() -> int:
-        s.cmd(f"FM6P INFO {SYNTH_FM6_TRACK}")
-        return s.snap_int(r"alg=(-?\d+)")
+    s.probe(img, "④ Live chip 选中（accent）", *FM6P_LIVE_PROBE, C_YELLOW)
+    s.probe(img, "④ OP3 卡选中边框", *FM6P_OP3_BORDER_PROBE, C_YELLOW)
+    # ALG ±（Voice 卡的 ‹ ›）：写后回读 + 还原
+    s.cmd("TAP %d %d" % fm6p_alg_next_xy())
+    s.expect(r'-> FM6P ALG value=\d+ status="ALG \d+"', "④ FM6P ALG › → 写后回读")
+    s.cmd("TAP %d %d" % fm6p_alg_prev_xy())
+    s.expect(r'-> FM6P ALG value=\d+ status="ALG \d+"', "④ FM6P ALG ‹（回原位）")
+    # 键盘 ↑/↓（sloop_ui_fm6p_adjust：焦点槽 OP3 R1，整条链只持一份快照）
+    def fm6p_r1() -> int:
+        s.cmd(f"FM6P GET {SYNTH_FM6_TRACK}")
+        m = re.search(r"engine_ok=\d ([0-9A-F]+)", s.last)
+        if m is None:
+            raise InjectError("FM6P GET 缺少 155B hex")
+        return int(m.group(1)[42 * 2:42 * 2 + 2], 16)   # OP3 R1 = op2*21+0
 
-    a0 = fm6p_alg()
+    v0 = fm6p_r1()
     s.cmd("KEY 0x3B down")   # ↑：焦点槽 +1
     s.cmd("KEY 0x3B up")
-    a1 = fm6p_alg()
-    (s.ok if a1 == a0 + 1 else s.fail)(f"④ FM6P 键盘 ↑ → ALG {a0} → {a1}")
+    v1 = fm6p_r1()
+    (s.ok if v1 == (v0 + 1) & 0xFF else s.fail)(f"④ FM6P 键盘 ↑ → R1 {v0} → {v1}")
     s.cmd("KEY 0x4B down")   # ↓：回原值
     s.cmd("KEY 0x4B up")
-    (s.ok if fm6p_alg() == a0 else s.fail)(f"④ FM6P 键盘 ↓ → ALG 回 {a0}")
+    (s.ok if fm6p_r1() == v0 else s.fail)(f"④ FM6P 键盘 ↓ → R1 回 {v0}")
     s.cmd("STATE SNAP")
     s.expect_int(r"fm6p_engine_ok=(\d+)", 1, "④ STATE SNAP fm6p_engine_ok=1")
     # select_track(1) 走过 MIXER（跨组）已销毁 SYNTH 的 SAMPLE/DSYN：同组重建兄弟页，
@@ -10817,8 +10946,8 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
     gs = mem["groups"]["SYNTH"]
-    (s.ok if gs["built"] == 3 and gs["sum_est"] == 24064 else s.fail)(
-        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 24,064）")
+    (s.ok if gs["built"] == 3 and gs["sum_est"] == 27136 else s.fail)(
+        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 27,136）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"④ UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(

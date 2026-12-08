@@ -39,8 +39,8 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
 
 幂等（可重复运行；**工作工程不写 flash，但不是「全程不写 flash」**）:
     前提：`STATE SNAP rec` 必须是 off（走带会录 take）——否则在改动任何状态之前拒绝运行。
-    前提（不归一，入口须满足）：轨 0 的引擎不是 FM6——`fm6p-default`（状态行 `NOT FM6`）断言的就是
-    锁定页；轨 0 已是 FM6 时该条目会红，不是脚本缺陷（`fm6p-engine` 自己经宏临时换引擎并还原）。
+    FM6P 两条都由 `@fm6` 宏保证选中轨引擎是 FM6（5E-4 Task 19：页重做成库条 + 算法图 +
+    六张算子卡；锁定页拒绝由 `synth` 场景覆盖）。
     `sample default/files/chop` 不依赖引擎（空源列表 / 文件行 / 波形），引擎值只作可见性区分。
     写 flash 的只有三处（外加可选的 fixture 上传）：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
     theme——各置一次 settings dirty，1s 存储任务的静默窗口把 `OBJ_SETTINGS` 写一次（收尾还原
@@ -493,9 +493,12 @@ MATRIX = [
         (*inject.dsyn_lane_probe(15), "panel_hi"), DSYN_BANNER, _dsyn_card_title(3),
         _dsyn_focus(23, "accent"), _dsyn_focus(0, "panel")],
        post=[("UI DSYN LANE 0", r"UI DSYN kit=0 lane=0")]),
-    E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
-    E("fm6p", "engine", ["@fm6", _page_cmd("fm6p")], [
-        (*inject.fm6p_op_chip_probe(0), "accent"), (*inject.fm6p_page_chip_probe(0), "accent"), KNOB0_VALUE]),
+    E("fm6p", "default", ["@fm6", _page_cmd("fm6p")], [
+        (*inject.FM6P_LIVE_PROBE, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
+        (*inject.FM6P_OP1_BORDER_PROBE, "accent")]),
+    E("fm6p", "engine", ["@fm6", _page_cmd("fm6p"),
+                         ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
+        (*inject.FM6P_OP3_BORDER_PROBE, "accent")]),
     # SEQ（5D-1a Task 2 骨架；5D-1b Task 4 起）：default = 选轨 0（合成轨）⇒ 钢琴卷帘（行高 / 滚量随轨内音符
     # 变，不取音符条与键列音名作锚点——那些由 seq 场景 ⓪b 的受控种子覆盖）。锚点几何与 page_seq.c 的宏同源
     # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
