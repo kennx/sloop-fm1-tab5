@@ -27,6 +27,8 @@
   `SEQ NOTES n=8 (0,2,36) (3,1,36) (5,1,39) (6,1,41) (8,2,36) (11,1,43) (12,1,41) (14,1,39)`
   与种子 `Funk bass` 一致；`PARAM 29` = 16。
 - `PAT LOAD piano 3 0`（PAD 64 步）⇒ `len=64`、`SEQ NOTES n=16`、`PARAM 29` = 64（LEN 撑长）。
+- 平铺（`task-24-tiling.log`）：轨 0 先 `PARAM 29 64`、清空后 `PAT LOAD piano 0 0`（16 步
+  FUNK BASS）⇒ `len=64`、`SEQ NOTES n=32`，四段起点 0/16/32/48 与种子逐音一致。
 - `PAT LOAD drum 0 3`（JUNGLE 64 步）⇒ `len=64`、`SEQ DSTEP step=0 on=11,08`（lane 0/4/11）、
   `PARAM 29` = 64。
 - 鼓 rat 保留（`task-24-rat-preserve.log`）：先把 step 0 / lane 0 写成 `lvl=NORM rat=x3`
@@ -68,5 +70,6 @@
 ## 文件
 
 - `task-24-device.log` — 设备原始回显（命令 + 响应逐行）。
+- `task-24-tiling.log` — 16 步 clip 在 LEN 64 轨上的四段平铺。
 - `task-24-rat-preserve.log` — 鼓 pattern 载入时 `rat` 保留的设备复验。
 - `patterns-default.png` / `patterns-drums.png` — 截屏证据（已目检）。
