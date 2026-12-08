@@ -92,7 +92,7 @@
 - **`EDP_ARGS_MAX = 384`**（`editor_proto.h:20`）**装不下** `DSYN_GET` 约 416 参数、更装不下 `SMP_END` 的 480B header（pack7 后 549 参数）——DI-59 必须在 5E 开头关掉。
 - **存储分区**：`sloopstore` 完整映射上游 `[0x97000,0xFF000)`（无空余）；`storage` = FAT `0x788000`（7 897 088 B ≈ 7.53 MiB），**当前未挂载**（全仓库无 `esp_vfs_fat*` 调用），文档定位「留给非 SLOOP 资产」（`partitions.csv:6`）。
 - **SD**：BSP 提供 `bsp_sdcard_mount()`（4-bit SDMMC，D0..D3 = G39..G42、CLK G43、CMD G44；`m5stack_tab5.h:124-134`），无需自写引脚。
-- **FM-1 的协议族**：`SMP_*` 11–15（写 flash，播放中 rc 3）、`DSYN_GET/PUT` 73/74、`FM6_GET/PUT/LIST/ERASE` 68–71 全在 v12 里，**Tab5 一行都没实现**（`editor_proto.h:21-26` 无这些常量）；ADR-014 附录 A 明确把这三族排到本阶段。
+- **FM-1 的协议族**：`SMP_*` 11–15（写 flash；⚠️ 2026-12-08 真机核对：设备对 SMP 不查播放态，见 `docs/research/editor-protocol.md` §7 注 4，Tab5 自行在走带中拒绝）、`DSYN_GET/PUT` 73/74、`FM6_GET/PUT/LIST/ERASE` 68–71 全在 v12 里，**Tab5 一行都没实现**（`editor_proto.h:21-26` 无这些常量）；ADR-014 附录 A 明确把这三族排到本阶段。
 
 ## 3. 架构
 
@@ -427,7 +427,7 @@ FM-1 UAC1 EP（设备率 44.1/48k, 16-bit 立体声）
 | `SMP_BEGIN` | 11 | slot(0..3, 清头) | 采样上传开始；本地先编码 |
 | `SMP_WRITE` | 12 | off ≥512、256 倍数递增、pack7 ≤256B | 分块写；4 KiB 边界设备自动擦 |
 | `SMP_END` | 13 | 480B header（pack7 ⇒ **549 参数**） | 提交点（CRC 校验） |
-| `SMP_ERASE` | 14 | slot | 页面 ERASE（播放中 rc 3） |
+| `SMP_ERASE` | 14 | slot | 页面 ERASE（设备不查播放态；Tab5 走带中拒绝——`editor-protocol.md` §7 注 4） |
 | `SMP_INFO` | 15 | → 槽信息 | 页面槽卡的设备真值（只读） |
 | `FM6_GET/PUT` | 68/69 | target(0 轨/1 银行/2 工厂), index, 128B | 库条/算子卡读写 |
 | `FM6_LIST/ERASE` | 70/71 | 银行列表 / 擦除 | 槽下拉 |

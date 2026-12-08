@@ -181,7 +181,7 @@
 1. **一请求一回复**，等 10–50ms 再发下一帧。
 2. 跟随设备：WATCH+PING；不支持 push 的旧固件退化为 300–500ms 轮询 DUMP。
 3. 端口：MIDI 名 **"Felucca"**（USB **1209:0001**）；同一 USB 设备另有 UAC1 音频输入（44.1/48kHz 立体声），录音与 MIDI 并行不冲突。
-4. 安全：写 flash 的命令（PROJECT save / SMP_* / UP_PUT/STORE/ERASE / BK_PUT 银行）在播放中回 rc 3（flash 擦除会静音 ~50ms）。
+4. 安全：写 flash 的命令（PROJECT save / UP_PUT/STORE/ERASE / BK_PUT 银行）在播放中回 rc 3（flash 擦除会静音 ~50ms）。**⚠️ 2026-12-08 勘误（源码 + 真机核对）**：`SMP_BEGIN/WRITE/END/ERASE` **不在**这条门禁里——`editor.c:473` 的 `ed_flash_busy()` 只被 PROJECT save、UP_* 与 BK_PUT 银行分支调用，`ED_SMP_*`（`editor.c:805-848`）从不查它；真机上走带中导入/擦除照常执行（Task 9b 实测 `SMP IMPORT` 成功、`SMP ERASE` 成功）。因此「播放中 rc 3」只适用于上列其它命令；Tab5 对 SMP 上传/擦除自行按「走带中拒绝」处理（AGENTS §8 的 Tab5 安全差异，`sample_job.c` / console `SMP ERASE` 的 COMPANION 分支）。
 5. **绝不发送**更新协议帧（`F0 22 24 35 …` / `00 59 …`）。
 
 ## 8. Tab5 集成视角备注
