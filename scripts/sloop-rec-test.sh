@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# sloop-rec-test.sh — sloop_rec 采集环 host 单测（gcc；AGENTS.md §5.5）
+#
+# 编译 firmware/components/sloop_rec/src/ring.c 与 test/ring_test.c（纯 C，无 FreeRTOS/USB/IDF
+# 依赖），运行并打印 PASS/FAIL；失败退出码非 0。
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+COMPONENT_DIR="$REPO_ROOT/firmware/components/sloop_rec"
+PROJECT_DIR="${SLOOP_TAB5_PROJECT:-$REPO_ROOT/firmware}"
+BUILD_DIR="${SLOOP_TAB5_BUILD:-$PROJECT_DIR/build}/sloop-rec-test"
+BIN="$BUILD_DIR/ring_test"
+
+mkdir -p "$BUILD_DIR"
+
+read -r -a CC_CMD <<< "${CC:-gcc}"
+"${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra \
+    "$COMPONENT_DIR/test/ring_test.c" \
+    "$COMPONENT_DIR/src/ring.c" \
+    -o "$BIN"
+
+echo "== sloop_rec ring host test"
+if "$BIN"; then
+    echo "SLOOP REC TEST PASSED"
+else
+    echo "SLOOP REC TEST FAILED"
+    exit 1
+fi

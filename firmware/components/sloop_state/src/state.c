@@ -143,7 +143,7 @@ static void state_refresh_link_locked(void)
 }
 
 /* 5E-2 Task 8：媒体投影（调用方持 state_lock）。provider 整份写临时 app_media_t，这里只
- * 采纳 sample_job（rec / patterns_rev 由后续任务扩展）；未注册 ⇒ 清零。 */
+ * 采纳 sample_job 与 5E-6 的 rec；未注册 ⇒ 清零。 */
 static void state_refresh_media_locked(void)
 {
     if (s_media_provider != NULL) {
@@ -151,8 +151,10 @@ static void state_refresh_media_locked(void)
         memset(&media, 0, sizeof media);
         s_media_provider(&media, s_media_arg);
         s_state.sample_job = media.sample_job;
+        s_state.media_rec = media.rec;
     } else {
         memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
+        memset(&s_state.media_rec, 0, sizeof s_state.media_rec);
     }
 }
 
@@ -457,7 +459,10 @@ void state_set_media_provider(void (*fn)(app_media_t *out, void *arg), void *arg
     state_lock();
     s_media_provider = fn;
     s_media_arg = arg;
-    if (fn == NULL) memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
+    if (fn == NULL) {
+        memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
+        memset(&s_state.media_rec, 0, sizeof s_state.media_rec);
+    }
     state_unlock();
 }
 

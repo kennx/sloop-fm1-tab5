@@ -36,7 +36,8 @@
 #include "sloop_ui.h"
 #include "sys_selftest.h"
 #include "tab5_keyboard.h"
-#include "uac_probe.h"
+#include "app_audio.h"
+#include "sloop_rec.h"
 #include "usb_fm1.h"
 
 #include <stdatomic.h>
@@ -189,7 +190,8 @@ static void link_provider(state_link_t *out)
     out->seq_status_rc = atomic_exchange(&s_lock_rc_status, 0u);
 }
 
-/* 5E-2 Task 8：媒体投影 provider（状态锁内每拍调用）。只读 sample_job_status 的临界区副本。 */
+/* 5E-2 Task 8：媒体投影 provider（状态锁内每拍调用）。只读 sample_job_status 的临界区副本；
+ * 5E-6 Task 28 追加录音/UAC 投影（sloop_rec_state）。 */
 static void media_provider(app_media_t *out, void *arg)
 {
     (void)arg;
@@ -202,6 +204,26 @@ static void media_provider(app_media_t *out, void *arg)
     out->sample_job.pct = st.pct;
     memcpy(out->sample_job.msg, st.msg, sizeof out->sample_job.msg);
     out->sample_job.msg[sizeof out->sample_job.msg - 1] = '\0';
+
+    sloop_rec_state_t rec;
+    sloop_rec_state(&rec);
+    out->rec.uac = rec.uac;
+    out->rec.rate = rec.rate;
+    out->rec.channels = rec.channels;
+    out->rec.bits = rec.bits;
+    out->rec.monitoring = rec.monitoring;
+    out->rec.recording = rec.recording;
+    out->rec.frames = rec.frames;
+    out->rec.under = rec.under;
+    out->rec.over = rec.over;
+    out->rec.xrun = rec.xrun;
+    out->rec.peak[0] = rec.peak[0];
+    out->rec.peak[1] = rec.peak[1];
+    out->rec.gr_db = rec.gr_db;
+    out->rec.clip = rec.clip;
+    if (rec.file != NULL) {
+        snprintf(out->rec.file, sizeof out->rec.file, "%s", rec.file);
+    }
 }
 
 /* 5E-2 Task 8：LOCAL 采样导入执行端（路径已在状态层拷成栈缓冲）。只入队异步 job；
@@ -625,12 +647,13 @@ void app_main(void)
             fm1_ctrl_set_result_cb(on_sync_result, NULL);
         }
     }
-    /* 5E-1 Task 5：FM-1 UAC1 采集首验。USB Host Library 已由 usb_fm1 安装，这里只装 UAC 类驱动
-     * （事件任务栈在 PSRAM）；不自动开流，FM1 UAC INFO|READ 按需打开/关闭。失败不阻断启动。 */
+    /* 5E-6 Task 28：FM-1 UAC1 采集客户端。USB Host Library 已由 usb_fm1 安装，这里只装 UAC 类
+     * 驱动 + 事件/采集任务（栈在 PSRAM）；联动下 FM-1 音频经监听混音进本机 ES8388。
+     * 失败不阻断启动（REC INFO 报 uac=2，FM1 UAC 命令回 no_dev）。 */
     if (usb_ret == ESP_OK) {
-        esp_err_t uac_ret = app_uac_probe_init();
-        if (uac_ret != ESP_OK) {
-            ESP_LOGW(TAG, "UAC 首验驱动不可用: %s（FM1 UAC 命令回 no_dev）", esp_err_to_name(uac_ret));
+        esp_err_t rec_ret = sloop_rec_init();
+        if (rec_ret != ESP_OK) {
+            ESP_LOGW(TAG, "UAC 采集客户端不可用: %s（REC/FM1 UAC 诊断降级）", esp_err_to_name(rec_ret));
         }
     }
 
@@ -663,7 +686,7 @@ void app_main(void)
      * 19 次，全部来自这段窗口）。走带此时未播放，晚 1s 开流不改变产品行为；诊断命令
      * （ENG SELFTEST/AUD TONE/离线 PERF）仍需先 ENG AUDIO OFF。失败不阻断启动。 */
     if (sloop_core_status() == ESP_OK) {
-        esp_err_t audio_ret = sloop_hal_audio_start(sloop_core_render);
+        esp_err_t audio_ret = app_audio_start();
         if (audio_ret != ESP_OK) {
             ESP_LOGE(TAG, "音频流启动失败: %s（引擎静默，ENG AUDIO ON 可重试）",
                      esp_err_to_name(audio_ret));

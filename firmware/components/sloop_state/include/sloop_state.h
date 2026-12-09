@@ -568,9 +568,20 @@ typedef struct {
     char msg[32];
 } app_sample_job_t;
 
-/* 媒体面投影（spec §3.2 的 app_media_t；rec / patterns_rev 由后续任务追加）。 */
+/* 5E-6 Task 28：录音/UAC 采集的只读投影（provider 每拍整份覆盖）。字段与
+ * sloop_rec_state_t 同义；file 是最近一次 take 的路径（Task 30 前恒为空串）。 */
+typedef struct {
+    uint8_t uac, monitoring, recording, clip;
+    uint32_t rate; uint8_t channels, bits;
+    uint32_t frames, under, over, xrun;
+    uint16_t peak[2]; int16_t gr_db;
+    char file[64];
+} app_rec_t;
+
+/* 媒体面投影（spec §3.2 的 app_media_t；patterns_rev 由后续任务追加）。 */
 typedef struct {
     app_sample_job_t sample_job;
+    app_rec_t rec;
 } app_media_t;
 
 /* 切到 COMPANION 那一刻的本地会话记录（ADR-014 §3/§4「冻结保留 / 原样恢复」）：从 AppState
@@ -639,8 +650,10 @@ typedef struct {
     /* 5B-3：FM-1 链路只读投影（Device 页读这里，不直接读 usb_fm1）。state_sync_from_engine
      * 每拍在状态锁内调用已注册的 provider 整份覆盖；未注册 ⇒ 全零、valid=0。 */
     state_link_t link;
-    /* 5E-2 Task 8：采样导入 job 投影（provider 每拍整份覆盖；未注册 ⇒ 全零）。 */
+    /* 5E-2 Task 8：采样导入 job 投影（provider 每拍整份覆盖；未注册 ⇒ 全零）。
+     * 5E-6 Task 28：录音/UAC 采集投影（同一次 provider 覆盖；命名避开上面的音序录音 rec）。 */
     app_sample_job_t sample_job;
+    app_rec_t media_rec;
     /* 5C-3 Task 1（ADR-014）：执行端模式、本地会话冻结记录与联动模式的拒绝结果。
      * edit_rejected = 最近一次命令在联动模式被拒绝（执行端回 false / 未注册执行端）——本地
      * 引擎也没有写；下一次被应用（本地或被接管）的命令清零。UI/console 据此提示。 */

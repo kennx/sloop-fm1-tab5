@@ -1,5 +1,6 @@
 #include "sys_selftest.h"
 
+#include "app_audio.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -42,7 +43,7 @@ static void sys_selftest_task(void *arg)
         if (rc != 0) ok = false;
     }
 
-    ret = sloop_hal_audio_start(sloop_core_render);
+    ret = app_audio_start();
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "恢复音频流失败: %s", esp_err_to_name(ret));
         ok = false;

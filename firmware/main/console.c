@@ -215,7 +215,8 @@
 #include "fm1_ctrl_task.h"
 #include "fm1_session.h"
 #include "fm1_state_task.h"
-#include "uac_probe.h"
+#include "app_audio.h"
+#include "sloop_rec.h"
 #include "usb_fm1.h"
 
 static const char *TAG = "sloop_console";
@@ -517,29 +518,48 @@ static int fm1_bkget_command(int argc, char **argv)
     return got.get.rc == 0 ? 0 : 1;
 }
 
-static const char *uac_probe_err_name(app_uac_probe_err_t err)
+static const char *rec_uac_err_name(sloop_rec_uac_err_t err)
 {
     switch (err) {
-    case APP_UAC_PROBE_ERR_NO_DEV: return "no_dev";
-    case APP_UAC_PROBE_ERR_OPEN: return "open";
-    case APP_UAC_PROBE_ERR_ALT: return "alt";
-    case APP_UAC_PROBE_ERR_START: return "start";
-    case APP_UAC_PROBE_ERR_READ: return "read";
+    case SLOOP_REC_UAC_ERR_NO_DEV: return "no_dev";
+    case SLOOP_REC_UAC_ERR_OPEN: return "open";
+    case SLOOP_REC_UAC_ERR_ALT: return "alt";
+    case SLOOP_REC_UAC_ERR_START: return "start";
+    case SLOOP_REC_UAC_ERR_READ: return "read";
     default: return "read";
     }
 }
 
-/* FM1 UAC INFO|READ <ms>（5E-1 Task 5，只读首验）：INFO 只打开接口枚举 alt（不起流）；
- * READ start → 读 ms → stop。失败令牌固定 no_dev|open|alt|start|read。 */
+/* FM1 UAC INFO|READ <ms>（5E-1 Task 5 首验；5E-6 Task 28 转调 sloop_rec，回显格式不变）：
+ * INFO 枚举 alt（常驻流已开则用现句柄，否则临时 open/close）；READ 对常驻采集流取 ms 窗口的
+ * 累计差（不另开第二条 UAC 流）。失败令牌固定 no_dev|open|alt|start|read。 */
 static int fm1_uac_command(int argc, char **argv)
 {
     if (argc == 3 && strcasecmp(argv[2], "info") == 0) {
-        uint8_t alts = 0;
-        app_uac_probe_err_t err = app_uac_probe_info(&alts);
-        if (err != APP_UAC_PROBE_OK) {
-            printf("FM1 UAC ERR %s\n", uac_probe_err_name(err));
+        sloop_rec_uac_info_t info;
+        sloop_rec_uac_err_t err = sloop_rec_uac_info(&info);
+        if (err != SLOOP_REC_UAC_OK) {
+            printf("FM1 UAC ERR %s\n", rec_uac_err_name(err));
             return 1;
         }
+        for (uint8_t i = 0; i < info.n_alt; i++) {
+            const sloop_rec_uac_alt_t *a = &info.alt[i];
+            printf("FM1 UAC alt=%u rate=%" PRIu32 " ch=%u bits=%u subframe=%u format=%u ", (unsigned)a->alt,
+                   a->rate, (unsigned)a->channels, (unsigned)a->bits, (unsigned)a->subframe,
+                   (unsigned)a->format);
+            if (a->freq_type != 0) {
+                printf("freqs=");
+                for (uint32_t k = 0; k < a->freq_type && k < SLOOP_REC_UAC_ALT_MAX; k++) {
+                    printf("%s%" PRIu32, k ? "," : "", a->freq[k]);
+                }
+            } else {
+                printf("freq=%" PRIu32 "..%" PRIu32, a->freq_lo, a->freq_hi);
+            }
+            printf("\n");
+        }
+        printf("FM1 UAC iface=%u alts=%u pick_alt=%u rate=%" PRIu32 " ch=%u bits=%u\n", (unsigned)info.iface,
+               (unsigned)info.alts, (unsigned)info.pick_alt, info.rate, (unsigned)info.channels,
+               (unsigned)info.bits);
         return 0;
     }
     if (argc == 4 && strcasecmp(argv[2], "read") == 0) {
@@ -548,10 +568,10 @@ static int fm1_uac_command(int argc, char **argv)
             printf("FM1 UAC ERR invalid\n");
             return 1;
         }
-        app_uac_probe_read_t st;
-        app_uac_probe_err_t err = app_uac_probe_read((uint32_t)ms, &st);
-        if (err != APP_UAC_PROBE_OK) {
-            printf("FM1 UAC ERR %s\n", uac_probe_err_name(err));
+        sloop_rec_uac_diag_t st;
+        sloop_rec_uac_err_t err = sloop_rec_uac_read((uint32_t)ms, &st);
+        if (err != SLOOP_REC_UAC_OK) {
+            printf("FM1 UAC ERR %s\n", rec_uac_err_name(err));
             return 1;
         }
         printf("FM1 UAC read frames=%" PRIu32 " bytes=%" PRIu32 " peak=%" PRIu32 " under=%" PRIu32
@@ -754,6 +774,76 @@ static int fm1_command(int argc, char **argv)
         return 0;
     }
     return fm1_invalid();
+}
+
+/* REC INFO|MONITOR on|off|START|STOP（5E-6 Task 28）。回显字段顺序是注入脚本的契约。 */
+static int rec_command(int argc, char **argv)
+{
+    if (argc == 2 && strcasecmp(argv[1], "info") == 0) {
+        sloop_rec_state_t st;
+        sloop_rec_state(&st);
+        printf("REC INFO uac=%u rate=%" PRIu32 " ch=%u bits=%u monitoring=%u recording=%u frames=%" PRIu32
+               " bytes=%" PRIu32 " peak=%u,%u gr=%d clip=%u xrun=%" PRIu32 " under=%" PRIu32
+               " over=%" PRIu32 " file=%s\n",
+               (unsigned)st.uac, st.rate, (unsigned)st.channels, (unsigned)st.bits,
+               (unsigned)st.monitoring, (unsigned)st.recording, st.frames, st.bytes, st.peak[0], st.peak[1],
+               (int)st.gr_db, (unsigned)st.clip, st.xrun, st.under, st.over,
+               (st.file != NULL && st.file[0] != '\0') ? st.file : "-");
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "monitor") == 0) {
+        bool on;
+        if (strcasecmp(argv[2], "on") == 0) {
+            on = true;
+        } else if (strcasecmp(argv[2], "off") == 0) {
+            on = false;
+        } else {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        const esp_err_t ret = sloop_rec_monitor(on);
+        if (ret == ESP_ERR_INVALID_STATE) {
+            printf("REC ERR no_uac\n");
+            return 1;
+        }
+        if (ret == ESP_ERR_NOT_SUPPORTED) {
+            printf("REC ERR unsupported\n");
+            return 1;
+        }
+        if (ret != ESP_OK) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        printf("REC MONITOR %s\n", on ? "on" : "off");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "start") == 0) {
+        const esp_err_t ret = sloop_rec_record(true);
+        if (ret == ESP_ERR_INVALID_STATE) {
+            printf("REC ERR no_uac\n");
+            return 1;
+        }
+        if (ret != ESP_OK) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        printf("REC START\n");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "stop") == 0) {
+        sloop_rec_state_t st;
+        sloop_rec_state(&st);
+        if (!st.recording) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        (void)sloop_rec_record(false);
+        sloop_rec_state(&st);
+        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 "\n", st.frames, st.bytes);
+        return 0;
+    }
+    printf("REC ERR invalid\n");
+    return 1;
 }
 
 static const char SYNC_USAGE[] =
@@ -1530,7 +1620,7 @@ static int eng_command(int argc, char **argv)
                 printf("ENG AUDIO FAIL init=%s\n", esp_err_to_name(sloop_core_status()));
                 return 1;
             }
-            esp_err_t ret = sloop_hal_audio_start(sloop_core_render);
+            esp_err_t ret = app_audio_start();
             if (ret != ESP_OK) {
                 printf("ENG AUDIO FAIL audio=%s\n", esp_err_to_name(ret));
                 return 1;
@@ -1640,7 +1730,7 @@ static int eng_command(int argc, char **argv)
             printf("ENG TRIG FAIL init=%s\n", esp_err_to_name(sloop_core_status()));
             return 1;
         }
-        esp_err_t ret = sloop_hal_audio_start(sloop_core_render);
+        esp_err_t ret = app_audio_start();
         if (ret != ESP_OK) {
             printf("ENG TRIG FAIL audio=%s\n", esp_err_to_name(ret));
             return 1;
@@ -6962,13 +7052,26 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t fm1_cmd = {
         .command = "FM1",
-        .help = "FM-1 联动诊断：STATUS 链路与收发计数；INFO/GET/SET/WATCH/PING 一问一答；EVENTS 推送计数（ADR-002）",
-        .hint = "STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>",
+        .help = "FM-1 联动诊断：STATUS 链路与收发计数；INFO/GET/SET/WATCH/PING 一问一答；EVENTS 推送计数（ADR-002）；UAC INFO|READ 转调 sloop_rec",
+        .hint = "STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|UAC INFO|READ <ms>",
         .func = &fm1_command,
     };
     ret = esp_console_cmd_register(&fm1_cmd);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "注册 FM1 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    const esp_console_cmd_t rec_cmd = {
+        .command = "REC",
+        .help = "录音/UAC 采集诊断（5E-6）：INFO 状态投影；MONITOR on|off 监听混音（联动下唯一声源）；"
+                "START/STOP Task 28 只做采集计数",
+        .hint = "INFO|MONITOR <on|off>|START|STOP",
+        .func = &rec_command,
+    };
+    ret = esp_console_cmd_register(&rec_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 REC 命令失败: %s", esp_err_to_name(ret));
         return ret;
     }
 
