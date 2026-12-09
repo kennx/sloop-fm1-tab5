@@ -1814,7 +1814,7 @@ int main(void)
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
-    run("单页作用域：切页后其它页 built=0（D4）", case_page_scope);
+    run("单页作用域销毁集合：keep 之外全部回收（D4；ui.c 同源）", case_page_scope);
     run("页序表：15 页顺序/环绕/往返（D5）", case_menu_order);
     run("页菜单浮层：17 行矩形/命中/环绕/初值/Ctrl+TAB 绑定（D3）", case_shell_menu);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
