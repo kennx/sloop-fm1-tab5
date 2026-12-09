@@ -581,13 +581,6 @@ void app_main(void)
     if (ret == ESP_OK) {
         ESP_LOGI(TAG, "SLOOP 引擎初始化完成: rate=%u frames=%u",
                  (unsigned)sloop_core_rate(), (unsigned)sloop_core_frames());
-        /* 开机即启流（阶段 3 音频所有权，DI-8）：UI 渲染与音频并行；诊断命令
-         * （ENG SELFTEST/AUD TONE/离线 PERF）需先 ENG AUDIO OFF。失败不阻断启动。*/
-        esp_err_t audio_ret = sloop_hal_audio_start(sloop_core_render);
-        if (audio_ret != ESP_OK) {
-            ESP_LOGE(TAG, "音频流启动失败: %s（引擎静默，ENG AUDIO ON 可重试）",
-                     esp_err_to_name(audio_ret));
-        }
     }
 
     /* 5E-1 Task 2：FATFS storage（/storage，pattern 库与测试导入）开机挂载；SD（/sdcard，录音/导入）
@@ -663,6 +656,18 @@ void app_main(void)
         /* UI 接管屏幕：关掉 bring-up 触摸准星与坐标日志（会盖住生产页面/截图）；
          * DI-10 的幽灵按压事件仍可能到达，不在本任务修 */
         app_display_touch_feedback_enable(false);
+    }
+
+    /* 开机即启流（阶段 3 音频所有权，DI-8）：放在 UI 起来之后——开流早于页面构建时，
+     * 开机画面/首屏构建的冷缓存瞬态会把音频块挤过预算（5E-6 DI-115 实测首启 xrun
+     * 19 次，全部来自这段窗口）。走带此时未播放，晚 1s 开流不改变产品行为；诊断命令
+     * （ENG SELFTEST/AUD TONE/离线 PERF）仍需先 ENG AUDIO OFF。失败不阻断启动。 */
+    if (sloop_core_status() == ESP_OK) {
+        esp_err_t audio_ret = sloop_hal_audio_start(sloop_core_render);
+        if (audio_ret != ESP_OK) {
+            ESP_LOGE(TAG, "音频流启动失败: %s（引擎静默，ENG AUDIO ON 可重试）",
+                     esp_err_to_name(audio_ret));
+        }
     }
 
     /* SELFTEST chip 的唯一执行者：等状态层请求、跑完自删；在 UI 启动后创建，确保
