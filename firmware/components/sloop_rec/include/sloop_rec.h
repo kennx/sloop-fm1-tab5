@@ -12,6 +12,8 @@
 #define SLOOP_REC_H
 
 #include "esp_err.h"
+#include "sloop_dyn.h"
+#include "sloop_spec.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -105,6 +107,38 @@ void sloop_rec_mix(int32_t *block, uint32_t frames);
 
 /* 诊断用（console / Task 30）：环内完整帧数。 */
 uint32_t sloop_rec_ring_level(void);
+
+/* ---- 5E-6 Task 31：录音页压限配置与分析器快照（页面 30 ms 拍只读） --------- */
+
+/* Recorder 页分析器快照：服务侧在采集任务里约每 66 ms（15 Hz）更新一次，页面只读。
+ *
+ * spectrum：sloop_spec 的 192 点 dBFS（20 Hz..20 kHz 对数轴、Hann 4096 点 FFT、
+ *           3 dB/oct 倾斜、钳 -120）；监听关闭时保留最后一帧但 valid=0。
+ * wave_lo/wave_hi：波形显示列的单声道混合 (L+R)/2 的最小 / 最大值。语义定稿：
+ *           **一列 = 一个分析周期（约 66 ms）内全部单声道样本的 min/max**，
+ *           `wave_lo[255]`/`wave_hi[255]` 是最新一列，向左依次变旧；256 列环形
+ *           覆盖最近 256 个分析周期（约 17 s）。不采用左右声道各一组列。
+ * pan：-100（左）..100（右），一个分析周期内左右声道的 RMS 能量差；0 = 居中/静音。
+ * level：左右声道在一个分析周期内的峰值，带 0.92/周期的衰减保持，钳 0..32767。
+ * clip：本周期内任一声道有 |s| ≥ 32767。 */
+typedef struct {
+    float spectrum[SLOOP_SPEC_POINTS]; /* dBFS，20 Hz..20 kHz 对数轴（sloop_spec） */
+    int16_t wave_lo[256];              /* 单声道混合的每列最小值（[255] 最新） */
+    int16_t wave_hi[256];              /* 单声道混合的每列最大值（[255] 最新） */
+    int8_t pan;                        /* -100..100（L/R 能量差，0 = 居中） */
+    uint16_t level[2];                 /* 0..32767 峰值，带 0.92 衰减保持 */
+    uint8_t clip;                      /* 本轮有过 |s| ≥ 32767 */
+    uint8_t valid;                     /* 1 = 监听中有数据；0 = 无 */
+} sloop_rec_an_t;
+
+/* 线程安全快照（portMUX 临界区只拷本结构）；失败/无数据/未监听 ⇒ valid=0。 */
+void sloop_rec_analyze(sloop_rec_an_t *out);
+
+/* 录音页压限参数：NULL = 全关（两开关关、其余字段取上游 Dynamics 默认值）；
+ * 非 NULL 时逐字段范围校验（越界 ESP_ERR_INVALID_ARG，配置不变），拷贝后应用。
+ * 写盘任务在每次开始 take（REC START / REC SELFTEST）时取一次快照。 */
+esp_err_t sloop_rec_set_dyn(const sloop_dyn_cfg_t *cfg);
+bool sloop_rec_dyn(sloop_dyn_cfg_t *out);
 
 /* ---- FM1 UAC 诊断（console 的 FM1 UAC INFO|READ；Task 30 复用） ------------- */
 #define SLOOP_REC_UAC_ALT_MAX 8u

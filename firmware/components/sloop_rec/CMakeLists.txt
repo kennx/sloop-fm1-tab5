@@ -3,6 +3,7 @@
 idf_component_register(
     SRCS "src/sloop_rec.c" "src/uac.c" "src/ring.c" "src/src.c" "src/name.c" "src/writer.c"
     INCLUDE_DIRS "include"
-    PRIV_REQUIRES espressif__usb_host_uac usb usb_fm1 freertos heap log esp_timer sloop_media
+    REQUIRES sloop_media
+    PRIV_REQUIRES espressif__usb_host_uac usb usb_fm1 freertos heap log esp_timer
                   sloop_fs esp_rom
 )

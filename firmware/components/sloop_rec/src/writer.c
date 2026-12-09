@@ -56,7 +56,19 @@ static volatile bool s_stop;
 static volatile bool s_sd_lost;
 static bool s_inited;
 
-static const sloop_dyn_cfg_t k_dyn_off; /* 全关：直通（Task 31 的页面开关从这里扩展） */
+/* 本次 take 的压限配置（Task 31）：begin 前由 rec_writer_set_dyn 拷贝，默认全关。 */
+static sloop_dyn_cfg_t s_dyn_cfg = {
+    .comp_on = false,
+    .thr_db = -18,
+    .ratio10 = 30,
+    .atk_ms = 10,
+    .rel10 = 15,
+    .knee_db = 6,
+    .makeup_db = 0,
+    .lim_on = false,
+    .ceil10 = -10,
+    .lim_rel10 = 10,
+};
 
 static void finalize_locked(void)
 {
@@ -94,7 +106,7 @@ static bool drain(bool final)
         const uint32_t got = rec_ring_read(&s_ring, s_chunk, n);
         if (got == 0u) return true;
         if (s_dyn != NULL) {
-            sloop_dyn_process(s_dyn, (int16_t *)s_chunk, got, &k_dyn_off, &s_gr, &s_clip);
+            sloop_dyn_process(s_dyn, (int16_t *)s_chunk, got, &s_dyn_cfg, &s_gr, &s_clip);
         }
         const size_t bytes = (size_t)got * s_frame_bytes;
         /* 按 512B 小块写：SDMMC 的 DMA 检查对 PSRAM 缓冲要求 cache 行对齐，整块
@@ -175,6 +187,18 @@ esp_err_t rec_writer_init(void)
 bool rec_writer_active(void)
 {
     return s_active;
+}
+
+void rec_writer_set_dyn(const sloop_dyn_cfg_t *cfg)
+{
+    if (cfg == NULL) {
+        s_dyn_cfg = (sloop_dyn_cfg_t){
+            .comp_on = false, .thr_db = -18, .ratio10 = 30, .atk_ms = 10, .rel10 = 15,
+            .knee_db = 6, .makeup_db = 0, .lim_on = false, .ceil10 = -10, .lim_rel10 = 10,
+        };
+        return;
+    }
+    s_dyn_cfg = *cfg;
 }
 
 esp_err_t rec_writer_begin(const char *path, uint32_t rate, uint8_t channels)

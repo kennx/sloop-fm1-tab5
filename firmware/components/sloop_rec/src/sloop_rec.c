@@ -45,6 +45,13 @@ static const char *TAG = "sloop_rec";
 #define REC_DIR "/sdcard/REC"
 #define REC_PATH_MAX 96u
 
+/* 5E-6 Task 31：分析器（采集任务里约 15 Hz 一次，不在音频任务里做）
+ * - 4096 帧单声道环 = 频谱的 FFT 输入（PSRAM）
+ * - 波形 256 列：一列 = 一个分析周期（约 66 ms）的单声道 min/max，环形 256 列 */
+#define REC_AN_MONO 4096u
+#define REC_AN_WAVE 256u
+#define REC_AN_PERIOD_MS 66u
+
 static rec_ring_t s_ring;
 static uint8_t *s_ring_mem;
 static int16_t *s_mix_buf;
@@ -65,6 +72,39 @@ static uint32_t s_ppm_blocks;         /* 区间内的 64 块微调节拍（只�
 static uint32_t s_frames; /* 本次 take 的累计（监控1/录音1期间的采集帧） */
 static uint32_t s_bytes;
 static uint16_t s_peak[2];
+
+/* ---- 5E-6 Task 31：压限配置与分析器快照 ------------------------------------ */
+/* 页面配置：默认两开关关、其余字段取上游 Dynamics.kt 的默认值。s_lock 保护（拷贝只有
+ * 几十字节）；写盘任务在 take 开始时取一次快照。 */
+static sloop_dyn_cfg_t s_dyn_cfg = {
+    .comp_on = false,
+    .thr_db = -18,
+    .ratio10 = 30,
+    .atk_ms = 10,
+    .rel10 = 15,
+    .knee_db = 6,
+    .makeup_db = 0,
+    .lim_on = false,
+    .ceil10 = -10,
+    .lim_rel10 = 10,
+};
+
+/* 分析器：缓冲全部 PSRAM；FFT 只碰 s_an_fft / s_spec / s_spec_out，页面读的是
+ * s_an 快照（s_an_lock 只拷约 1.9 KB）。采集任务单写，console/页面多读。 */
+static portMUX_TYPE s_an_lock = portMUX_INITIALIZER_UNLOCKED;
+static sloop_rec_an_t s_an;
+static int16_t *s_an_mono; /* 4096 帧单声道环 */
+static int16_t *s_an_fft;  /* 线性化后的 4096 帧（sloop_spec 输入） */
+static float *s_spec_mem;  /* sloop_spec 的表与临时区 */
+static float *s_spec_out;  /* 192 点临时谱 */
+static sloop_spec_t *s_spec; /* 按监听流率创建；NULL = 分析不可用 */
+static uint32_t s_an_pos;    /* s_an_mono 的下一写位置 */
+static uint32_t s_an_last_ms;
+static uint16_t s_an_lvl_hold[2]; /* 0.92/周期衰减保持 */
+static uint64_t s_cyc_l2, s_cyc_r2;    /* 本周期左右声道平方和（RMS 能量差） */
+static uint32_t s_cyc_peak[2];         /* 本周期左右声道峰值 */
+static int16_t s_cyc_lo, s_cyc_hi;     /* 本周期单声道 min/max */
+static bool s_cyc_any, s_cyc_clip;
 
 /* ---- 5E-6 Task 30：录音落盘 ------------------------------------------------- */
 static sloop_rec_clock_fn s_clock;       /* main 注册 app_rtc_now */
@@ -207,6 +247,38 @@ esp_err_t sloop_rec_set_name(const char *prefix)
     return ESP_OK;
 }
 
+/* 页面旋钮的范围（与 console `REC DYN SET` 同一套）：越界拒绝、配置不变。 */
+static bool dyn_cfg_valid(const sloop_dyn_cfg_t *c)
+{
+    return c->thr_db >= -60 && c->thr_db <= 0 && c->ratio10 >= 10u && c->ratio10 <= 200u &&
+           c->atk_ms <= 100u && c->rel10 >= 1u && c->rel10 <= 100u && c->knee_db <= 24u &&
+           c->makeup_db >= 0 && c->makeup_db <= 24 && c->ceil10 >= -60 && c->ceil10 <= 0 &&
+           c->lim_rel10 >= 1u && c->lim_rel10 <= 100u;
+}
+
+esp_err_t sloop_rec_set_dyn(const sloop_dyn_cfg_t *cfg)
+{
+    static const sloop_dyn_cfg_t k_off = {
+        .comp_on = false, .thr_db = -18, .ratio10 = 30, .atk_ms = 10, .rel10 = 15,
+        .knee_db = 6, .makeup_db = 0, .lim_on = false, .ceil10 = -10, .lim_rel10 = 10,
+    };
+    if (cfg == NULL) cfg = &k_off;
+    if (!dyn_cfg_valid(cfg)) return ESP_ERR_INVALID_ARG;
+    portENTER_CRITICAL(&s_lock);
+    s_dyn_cfg = *cfg;
+    portEXIT_CRITICAL(&s_lock);
+    return ESP_OK;
+}
+
+bool sloop_rec_dyn(sloop_dyn_cfg_t *out)
+{
+    if (out == NULL) return false;
+    portENTER_CRITICAL(&s_lock);
+    *out = s_dyn_cfg;
+    portEXIT_CRITICAL(&s_lock);
+    return true;
+}
+
 static void take_reset_locked(void)
 {
     s_frames = 0;
@@ -215,6 +287,94 @@ static void take_reset_locked(void)
     s_peak[1] = 0;
     /* lock / lock_out / ppm_blocks 不在这里清：它们是监听诊断，REC START 不清；
      * monitor(on) 在 s_monitoring 仍为 false 时单独清零（无并发写）。 */
+}
+
+static void an_cycle_reset(void)
+{
+    s_cyc_l2 = 0;
+    s_cyc_r2 = 0;
+    s_cyc_peak[0] = 0;
+    s_cyc_peak[1] = 0;
+    s_cyc_lo = 32767;
+    s_cyc_hi = -32768;
+    s_cyc_any = false;
+    s_cyc_clip = false;
+}
+
+/* 监听关闭/断链：保留最后一帧频谱（任务要求），level/pan/clip 归零并置 valid=0。 */
+static void an_stop(void)
+{
+    portENTER_CRITICAL(&s_an_lock);
+    s_an.valid = 0;
+    s_an.pan = 0;
+    s_an.level[0] = 0;
+    s_an.level[1] = 0;
+    s_an.clip = 0;
+    portEXIT_CRITICAL(&s_an_lock);
+}
+
+/* 一个分析周期（约 66 ms）：4096 点 FFT + pan/level/clip/波形列，发布快照。
+ * 只在采集任务里调用；FFT 缓冲与页面读的快照不是同一块。 */
+static void an_run(uint32_t now)
+{
+    if (s_spec == NULL || s_an_mono == NULL || s_an_fft == NULL || s_spec_out == NULL) return;
+
+    /* 环形 → 时间序（最旧 → 最新）；不足 4096 帧时前端是监视开始前清零的 0。 */
+    for (uint32_t i = 0; i < REC_AN_MONO; i++) {
+        s_an_fft[i] = s_an_mono[(s_an_pos + i) & (REC_AN_MONO - 1u)];
+    }
+    sloop_spec_analyze(s_spec, s_an_fft, REC_AN_MONO, s_spec_out);
+
+    /* 声像：一个分析周期内左右声道的 RMS 能量差；静音/居中 = 0。 */
+    int8_t pan = 0;
+    if (s_cyc_l2 != 0u || s_cyc_r2 != 0u) {
+        const double l = sqrt((double)s_cyc_l2);
+        const double r = sqrt((double)s_cyc_r2);
+        if (l + r > 0.0) {
+            double p = 100.0 * (r - l) / (l + r);
+            if (p > 100.0) p = 100.0;
+            else if (p < -100.0) p = -100.0;
+            pan = (int8_t)lrint(p);
+        }
+    }
+
+    /* 电平：本周期峰值与上一保持值 ×0.92 取大，钳 0..32767。 */
+    uint16_t level[2];
+    for (int c = 0; c < 2; c++) {
+        uint32_t peak = s_cyc_peak[c] > 32767u ? 32767u : s_cyc_peak[c];
+        const uint32_t held = ((uint32_t)s_an_lvl_hold[c] * 92u) / 100u;
+        if (peak < held) peak = held;
+        if (peak > 32767u) peak = 32767u;
+        s_an_lvl_hold[c] = (uint16_t)peak;
+        level[c] = (uint16_t)peak;
+    }
+
+    /* 波形：本周期单声道 min/max 作为最新一列；旧列左移，[255] 恒为最新。 */
+    const int16_t lo = s_cyc_any ? s_cyc_lo : 0;
+    const int16_t hi = s_cyc_any ? s_cyc_hi : 0;
+    portENTER_CRITICAL(&s_an_lock);
+    memcpy(s_an.spectrum, s_spec_out, sizeof s_an.spectrum);
+    memmove(&s_an.wave_lo[0], &s_an.wave_lo[1], (REC_AN_WAVE - 1u) * sizeof s_an.wave_lo[0]);
+    memmove(&s_an.wave_hi[0], &s_an.wave_hi[1], (REC_AN_WAVE - 1u) * sizeof s_an.wave_hi[0]);
+    s_an.wave_lo[REC_AN_WAVE - 1u] = lo;
+    s_an.wave_hi[REC_AN_WAVE - 1u] = hi;
+    s_an.pan = pan;
+    s_an.level[0] = level[0];
+    s_an.level[1] = level[1];
+    s_an.clip = s_cyc_clip ? 1u : 0u;
+    s_an.valid = 1u;
+    portEXIT_CRITICAL(&s_an_lock);
+
+    an_cycle_reset();
+    s_an_last_ms = now != 0u ? now : 1u;
+}
+
+void sloop_rec_analyze(sloop_rec_an_t *out)
+{
+    if (out == NULL) return;
+    portENTER_CRITICAL(&s_an_lock);
+    *out = s_an;
+    portEXIT_CRITICAL(&s_an_lock);
 }
 
 esp_err_t sloop_rec_init(void)
@@ -228,6 +388,23 @@ esp_err_t sloop_rec_init(void)
     }
     if (s_mix_in == NULL) {
         s_mix_in = heap_caps_malloc(REC_MIX_IN_FRAMES * REC_FRAME_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    /* Task 31 分析器缓冲：失败只关分析（REC AN 恒 valid=0），不影响监听/录音。 */
+    if (s_an_mono == NULL) {
+        s_an_mono = heap_caps_malloc(REC_AN_MONO * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    if (s_an_fft == NULL) {
+        s_an_fft = heap_caps_malloc(REC_AN_MONO * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    if (s_spec_mem == NULL) {
+        s_spec_mem = heap_caps_malloc(sloop_spec_bytes(48000u), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    if (s_spec_out == NULL) {
+        s_spec_out = heap_caps_malloc(SLOOP_SPEC_POINTS * sizeof(float), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    if (s_an_mono == NULL || s_an_fft == NULL || s_spec_mem == NULL || s_spec_out == NULL) {
+        ESP_LOGW(TAG, "分析器缓冲分配失败（mono=%p fft=%p spec=%p out=%p）：REC AN 恒 valid=0",
+                 (void *)s_an_mono, (void *)s_an_fft, (void *)s_spec_mem, (void *)s_spec_out);
     }
     if (s_ring_mem == NULL || s_mix_buf == NULL || s_mix_in == NULL) {
         ESP_LOGE(TAG, "PSRAM 采集环/混音缓冲分配失败（ring=%p mix=%p in=%p）", (void *)s_ring_mem,
@@ -296,6 +473,7 @@ esp_err_t sloop_rec_monitor(bool on)
          * 竞争 rec_ring_reset 的 tail CAS 会把 tail 推过 head（level 回绕成满）。
          * 交给唯一的读者（音频任务）在下一块开头排空。 */
         s_reset_pending = true;
+        an_stop();
         return ESP_OK;
     }
     if (s_monitoring || s_ring_on) return ESP_OK; /* 幂等：已在监听/预填 */
@@ -315,6 +493,30 @@ esp_err_t sloop_rec_monitor(bool on)
     portENTER_CRITICAL(&s_lock);
     take_reset_locked();
     portEXIT_CRITICAL(&s_lock);
+
+    /* Task 31：新会话从清空的单声道环开始；频谱表按本次流率创建（失败只关分析）。
+     * 此刻 s_ring_on/s_monitoring 仍 false，采集任务不会进分析路径。 */
+    an_cycle_reset();
+    s_an_pos = 0;
+    s_an_lvl_hold[0] = 0;
+    s_an_lvl_hold[1] = 0;
+    if (s_an_mono != NULL) memset(s_an_mono, 0, REC_AN_MONO * sizeof(int16_t));
+    s_spec = (s_an_mono != NULL && s_an_fft != NULL && s_spec_mem != NULL && s_spec_out != NULL)
+                 ? sloop_spec_create(st.rate, s_spec_mem, sloop_spec_bytes(st.rate))
+                 : NULL;
+    if (s_spec == NULL) {
+        ESP_LOGW(TAG, "分析器不可用（PSRAM/频谱表创建失败），REC AN 恒 valid=0");
+    }
+    s_an_last_ms = rec_now_ms();
+    portENTER_CRITICAL(&s_an_lock);
+    s_an.valid = 0; /* 频谱保留上一帧；首个分析周期完成后置 1 */
+    s_an.pan = 0;
+    s_an.level[0] = 0;
+    s_an.level[1] = 0;
+    s_an.clip = 0;
+    memset(s_an.wave_lo, 0, sizeof s_an.wave_lo);
+    memset(s_an.wave_hi, 0, sizeof s_an.wave_hi);
+    portEXIT_CRITICAL(&s_an_lock);
     /* 此刻 s_monitoring 仍 false，音频任务不会写这三个诊断量。 */
     s_lock_lost = 0;
     s_lock_out = false;
@@ -407,6 +609,12 @@ esp_err_t sloop_rec_record_ex(bool on, bool overwrite)
         set_err(SLOOP_REC_ERR_IO);
         return err;
     }
+    /* Task 31：本次 take 的压限配置在此取一次快照（take 中改页面不影响本次文件）。 */
+    {
+        sloop_dyn_cfg_t dyn;
+        (void)sloop_rec_dyn(&dyn);
+        rec_writer_set_dyn(&dyn);
+    }
     const uint32_t need = REC_TAKE_SECONDS * st.rate * REC_FRAME_BYTES;
     if (s_take_mem == NULL || s_take_capacity < need) {
         if (s_take_mem != NULL) heap_caps_free(s_take_mem);
@@ -491,6 +699,12 @@ esp_err_t sloop_rec_selftest(uint32_t sec, char *path, size_t cap, uint32_t *byt
     if (err != ESP_OK) {
         set_err(SLOOP_REC_ERR_IO);
         return err;
+    }
+    /* Task 31：自检与正式录音走同一份压限配置。 */
+    {
+        sloop_dyn_cfg_t dyn;
+        (void)sloop_rec_dyn(&dyn);
+        rec_writer_set_dyn(&dyn);
     }
     err = rec_writer_begin(tmp, rate, 2);
     if (err != ESP_OK) {
@@ -580,6 +794,9 @@ void rec_capture_feed(const uint8_t *data, uint32_t bytes)
     const uint32_t frames = bytes / frame_bytes;
     if (frames == 0) return;
 
+    const bool an = mon && st.channels == 2 && st.bits == 16 &&
+                    (st.rate == SLOOP_REC_OUT_RATE || st.rate == 48000u) && s_spec != NULL &&
+                    s_an_mono != NULL && s_an_fft != NULL && s_spec_out != NULL;
     if (st.channels == 2 && st.bits == 16) {
         uint16_t pl = 0, pr = 0;
         for (uint32_t i = 0; i + 3 < bytes; i += 4) {
@@ -589,6 +806,21 @@ void rec_capture_feed(const uint8_t *data, uint32_t bytes)
             const uint16_t ar = (uint16_t)(r < 0 ? -r : r);
             if (al > pl) pl = al;
             if (ar > pr) pr = ar;
+            if (an) {
+                /* Task 31：单声道 (L+R)/2 进 4096 帧环（频谱），同时累计本分析周期的
+                 * 波形 min/max、pan 能量、峰值与 clip。全在采集任务里，音频任务不做。 */
+                const int16_t m = (int16_t)(((int32_t)l + (int32_t)r) / 2);
+                s_an_mono[s_an_pos] = m;
+                s_an_pos = (s_an_pos + 1u) & (REC_AN_MONO - 1u);
+                if (m < s_cyc_lo) s_cyc_lo = m;
+                if (m > s_cyc_hi) s_cyc_hi = m;
+                s_cyc_l2 += (uint64_t)((int32_t)l * (int32_t)l);
+                s_cyc_r2 += (uint64_t)((int32_t)r * (int32_t)r);
+                if (al > s_cyc_peak[0]) s_cyc_peak[0] = al;
+                if (ar > s_cyc_peak[1]) s_cyc_peak[1] = ar;
+                if (al >= 32767u || ar >= 32767u) s_cyc_clip = true;
+                s_cyc_any = true;
+            }
         }
         portENTER_CRITICAL(&s_lock);
         if (pl > s_peak[0]) s_peak[0] = pl;
@@ -620,6 +852,12 @@ void rec_capture_feed(const uint8_t *data, uint32_t bytes)
     if (mon && st.channels == 2 && st.bits == 16 &&
         (st.rate == SLOOP_REC_OUT_RATE || st.rate == 48000u)) {
         rec_ring_write(&s_ring, data, bytes);
+    }
+
+    /* Task 31：每 ≥66 ms 跑一次分析（约 15 Hz）。监听关闭时 an=false，不做 FFT。 */
+    if (an) {
+        const uint32_t now = rec_now_ms();
+        if ((uint32_t)(now - s_an_last_ms) >= REC_AN_PERIOD_MS) an_run(now);
     }
 }
 
@@ -743,6 +981,7 @@ void rec_capture_link_down(void)
     s_primed = false;
     /* 同 monitor(off)：复位交给音频任务排空，避免与在飞采集端的 tail 推进竞争。 */
     s_reset_pending = true;
+    an_stop();
     /* Task 30：链路消失时收掉在录的 take（回填头、flush、保留已写部分），
      * 不把文件留在打开态等下一次链路。 */
     if (s_recording) {

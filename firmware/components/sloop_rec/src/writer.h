@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "sloop_dyn.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,6 +22,10 @@ esp_err_t rec_writer_init(void);
 
 /* 开始一次 take：打开 path（覆盖写）、先写 44B 占位头。同一时刻只允许一个 take。 */
 esp_err_t rec_writer_begin(const char *path, uint32_t rate, uint8_t channels);
+
+/* 本次 take 的压限配置（5E-6 Task 31）：在 rec_writer_begin 之前调用一次，
+ * 由 sloop_rec 从页面配置取快照；NULL = 全关。take 进行中再调不改变本次配置。 */
+void rec_writer_set_dyn(const sloop_dyn_cfg_t *cfg);
 
 /* 采集任务喂原始字节（设备格式：channels × 16-bit 帧）：只写环，不做文件 I/O。
  * 返回实际接纳的字节数（0 = 未在写）；环满时丢最旧（见 rec_writer_drops）。 */

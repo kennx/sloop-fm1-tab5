@@ -779,6 +779,15 @@ static int fm1_command(int argc, char **argv)
 
 /* REC INFO|MONITOR on|off|DATE on|off|NAME <prefix>|START [OVERWRITE]|STOP|SELFTEST <1..600>|
  * WAV <path>|TO SAMPLE <name8>（5E-6 Task 28 + 30）。回显字段顺序是注入脚本的契约。 */
+static void rec_print_dyn(const sloop_dyn_cfg_t *c)
+{
+    printf("REC DYN comp=%u thr=%d ratio10=%u atk=%u rel10=%u knee=%u makeup=%d lim=%u ceil10=%d"
+           " limrel10=%u\n",
+           (unsigned)c->comp_on, (int)c->thr_db, (unsigned)c->ratio10, (unsigned)c->atk_ms,
+           (unsigned)c->rel10, (unsigned)c->knee_db, (int)c->makeup_db, (unsigned)c->lim_on,
+           (int)c->ceil10, (unsigned)c->lim_rel10);
+}
+
 static int rec_command(int argc, char **argv)
 {
     if (argc == 2 && strcasecmp(argv[1], "info") == 0) {
@@ -793,6 +802,102 @@ static int rec_command(int argc, char **argv)
                (int)st.gr_db, (unsigned)st.clip, st.xrun, st.under, st.over,
                (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.lock, (unsigned)st.date,
                (st.name != NULL) ? st.name : "-", st.crc, st.wdrop);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "an") == 0) {
+        sloop_rec_an_t an;
+        sloop_rec_analyze(&an);
+        uint32_t peak_bin = 0;
+        float peak_db = 0.0f;
+        if (an.valid) {
+            for (uint32_t i = 1; i < SLOOP_SPEC_POINTS; i++) {
+                if (an.spectrum[i] > an.spectrum[peak_bin]) peak_bin = i;
+            }
+            peak_db = an.spectrum[peak_bin];
+        }
+        printf("REC AN valid=%u peak_bin=%" PRIu32 " peak_db=%.1f level=%u,%u pan=%d clip=%u\n",
+               (unsigned)an.valid, peak_bin, (double)peak_db, (unsigned)an.level[0],
+               (unsigned)an.level[1], (int)an.pan, (unsigned)an.clip);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "dyn") == 0) {
+        sloop_dyn_cfg_t cfg;
+        (void)sloop_rec_dyn(&cfg);
+        rec_print_dyn(&cfg);
+        return 0;
+    }
+    if ((argc == 4 || argc == 5) && strcasecmp(argv[1], "dyn") == 0) {
+        sloop_dyn_cfg_t cfg;
+        (void)sloop_rec_dyn(&cfg);
+        if (argc == 4) {
+            bool on;
+            if (strcasecmp(argv[3], "on") == 0) {
+                on = true;
+            } else if (strcasecmp(argv[3], "off") == 0) {
+                on = false;
+            } else {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            if (strcasecmp(argv[2], "comp") == 0) {
+                cfg.comp_on = on;
+            } else if (strcasecmp(argv[2], "lim") == 0) {
+                cfg.lim_on = on;
+            } else {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            if (sloop_rec_set_dyn(&cfg) != ESP_OK) {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+        } else if (strcasecmp(argv[2], "set") == 0) {
+            /* REC DYN SET <thr|ratio10|atk|rel10|knee|makeup|ceil10|limrel10> <int>
+             * 范围与页面旋钮一致；越界 ⇒ REC ERR invalid 且配置不变。 */
+            char *end = NULL;
+            const long v = strtol(argv[4], &end, 10);
+            if (end == argv[4] || *end != '\0') {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            const char *f = argv[3];
+            bool ok = true;
+            if (strcasecmp(f, "thr") == 0) {
+                if (v < -60 || v > 0) ok = false;
+                else cfg.thr_db = (int8_t)v;
+            } else if (strcasecmp(f, "ratio10") == 0) {
+                if (v < 10 || v > 200) ok = false;
+                else cfg.ratio10 = (uint8_t)v;
+            } else if (strcasecmp(f, "atk") == 0) {
+                if (v < 0 || v > 100) ok = false;
+                else cfg.atk_ms = (uint8_t)v;
+            } else if (strcasecmp(f, "rel10") == 0) {
+                if (v < 1 || v > 100) ok = false;
+                else cfg.rel10 = (uint8_t)v;
+            } else if (strcasecmp(f, "knee") == 0) {
+                if (v < 0 || v > 24) ok = false;
+                else cfg.knee_db = (uint8_t)v;
+            } else if (strcasecmp(f, "makeup") == 0) {
+                if (v < 0 || v > 24) ok = false;
+                else cfg.makeup_db = (int8_t)v;
+            } else if (strcasecmp(f, "ceil10") == 0) {
+                if (v < -60 || v > 0) ok = false;
+                else cfg.ceil10 = (int16_t)v;
+            } else if (strcasecmp(f, "limrel10") == 0) {
+                if (v < 1 || v > 100) ok = false;
+                else cfg.lim_rel10 = (uint16_t)v;
+            } else {
+                ok = false;
+            }
+            if (!ok || sloop_rec_set_dyn(&cfg) != ESP_OK) {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+        } else {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        rec_print_dyn(&cfg);
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "monitor") == 0) {
@@ -7263,9 +7368,11 @@ esp_err_t app_console_init(void)
         .command = "REC",
         .help = "录音/UAC 采集（5E-6）：INFO 状态投影；MONITOR on|off 监听混音（联动下唯一声源）；"
                 "DATE on|off 文件名加时间戳；NAME <prefix> 前缀；START [OVERWRITE]/STOP 写 SD；"
-                "SELFTEST <1..600> 合成正弦自检；WAV <path> 读 WAV 头；TO SAMPLE <name8> 转采样源",
+                "SELFTEST <1..600> 合成正弦自检；WAV <path> 读 WAV 头；TO SAMPLE <name8> 转采样源；"
+                "AN 分析器快照；DYN 压限配置",
         .hint = "INFO|MONITOR <on|off>|DATE [on|off]|NAME [<prefix>]|START [OVERWRITE]|STOP|"
-                "SELFTEST <sec>|WAV <path>|TO SAMPLE <name8>",
+                "SELFTEST <sec>|WAV <path>|TO SAMPLE <name8>|AN|DYN [COMP|LIM on|off]|"
+                "DYN SET <thr|ratio10|atk|rel10|knee|makeup|ceil10|limrel10> <int>",
         .func = &rec_command,
     };
     ret = esp_console_cmd_register(&rec_cmd);
