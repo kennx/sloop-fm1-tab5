@@ -542,7 +542,8 @@ UI_TAB_X0, UI_TAB_GAP = 16, 8
 UI_GROUP_W, UI_GROUP_H, UI_GROUP_Y = 104, 32, 4
 UI_SUB_W, UI_SUB_H, UI_SUB_Y = 176, 30, 38
 UI_GROUP_SLOTS = 5                # 下行子签固定 5 槽（ui_nav.h UI_GROUP_MAX）
-UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS")
+# 9 组（5E-6 Task 31：第 9 组 REC = RECORDER 单页；组顺序 = ui_nav.h 的 UI_GROUP_LIST）
+UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS", "REC")
 
 
 UI_TAB_BAR_H = 72
@@ -558,6 +559,28 @@ PAT_ROW_PITCH = 74
 PAT_LOAD = (16 + 912 + 48, PAT_ROW0_Y + 17 + 18)
 PAT_RENAME = (16 + 912 + 104 + 48, PAT_ROW0_Y + 17 + 18)
 PAT_DELETE = (16 + 912 + 208 + 48, PAT_ROW0_Y + 17 + 18)
+
+# RECORDER 页（5E-6 Task 31；page_recorder_layout.h 同源，屏幕绝对坐标）：Rec/Stop 按钮、
+# Test chip、NAME chip、状态徽章、COMP/LIM 开关、THR 旋钮中心（格中心 = 环心）、
+# Spectrum 电源开关。旋钮格：Compressor 6 列（x0=32、格宽 114）、Limiter 2 列（x0=744、
+# 格宽 122）、Waveform 2 列（x0=1016、格宽 116）；环心 y = 222+62 = 284。
+REC_PAGE_ID = 23
+REC_BTN = (360 + 120 // 2, 96 + 40 // 2)          # Rec（idle）/ Stop（recording）
+REC_TEST = (612 + 140 // 2, 96 + 40 // 2)
+REC_NAME = (24 + 220 // 2, 144 + 40 // 2)
+REC_DATE = (256 + 140 // 2, 144 + 40 // 2)
+REC_BADGE_BOX = (1000, 96, 1256, 136)
+REC_COMP_TOGGLE = (24 + 700 - 8 - 56 + 28, 192 + 2 + 11)
+REC_LIM_TOGGLE = (736 + 260 - 8 - 56 + 28, 192 + 2 + 11)
+# 旋钮命中是**环带**（中心与格角不响应，与 DSYN/SOUND 同一套数学）：TAP 点在环上
+# （环心 (89, 284)、半径 40、环带 28..50），像素探针另用自己的坐标。
+REC_KNOB_THR = (32 + 114 // 2, 222 + 62 - 40)      # 环带内（环心上方 40px）
+REC_KNOB_THR_CENTER = (32 + 114 // 2, 222 + 62)
+REC_KNOB_RATIO = (32 + 114 + 114 // 2, 222 + 62)
+REC_ANA_TOGGLE = ((24 + 612 - 8 - 56 + 28, 400 + 13),    # spectrum
+                  (644 + 612 - 8 - 56 + 28, 400 + 13),   # wave
+                  (24 + 612 - 8 - 56 + 28, 524 + 13),    # pan
+                  (644 + 612 - 8 - 56 + 28, 524 + 13))   # level
 
 
 def group_tab_xy(i: int) -> tuple:
@@ -585,7 +608,8 @@ def sub_tab_probe(i: int) -> tuple:
 # 单页组（MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
 # 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
 # 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-2 Task 6 起
-# 8 组 / 14 页（5E-5 Task 24），SEQ 组三页 = SEQ/LIVE/PATTERNS（子签 0/1/2；TRANSPORT 与
+# 9 组 / 15 页（5E-6 Task 31），SEQ 组三页 = SEQ/LIVE/PATTERNS（子签 0/1/2）、第 9 组 REC 是
+# 单页组（TRANSPORT 与
 # PLAY 组已退役）。
 C_TAB_MIXER = group_tab_probe(0)
 C_TAB_EDIT = group_tab_probe(1)
@@ -2084,18 +2108,20 @@ NAV_BUILD_BUDGET_MS = 100
 # APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
 # 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签（启动页/ESC 落点）；
 # 5D-2 追加 LIVE=21 为 SEQ 组第二张子签；5D-1b 旧 STEP 页退役、APP_PAGE_STEP=2 是空位 id；
-# 5E-5 Task 24 追加 PATTERNS=22 为 SEQ 组第三张子签（RECORDER=23 占位、不注册））
+# 5E-5 Task 24 追加 PATTERNS=22 为 SEQ 组第三张子签；5E-6 Task 31 追加 RECORDER=23 作第 9 组
+# REC（单页组））
 # ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
 NAV_ORDER = ((1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
              (13, "fm6p"), (20, "seq"), (21, "live"), (22, "patterns"), (11, "song"),
-             (9, "projects"), (10, "presets"), (14, "system"), (19, "device"))
+             (9, "projects"), (10, "presets"), (14, "system"), (19, "device"), (23, "recorder"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与八组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
                    "SEQ": ("seq", "live", "patterns"), "SONG": ("song",),
-                   "FILE": ("projects", "presets"), "SYS": ("system", "device")}
+                   "FILE": ("projects", "presets"), "SYS": ("system", "device"),
+                   "REC": ("recorder",)}
 # SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
 SEQ_PAGE_EST = 1536
 # LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测 delta 436B + 余量、512 对齐）
@@ -2105,7 +2131,9 @@ PATTERNS_PAGE_EST = 4096
 # SEQ 组 Σ est（5E-5 Task 24 起三页：SEQUENCER + LIVE + PATTERNS；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
 SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST + PATTERNS_PAGE_EST
-NAV_SUM_EST = 91648   # 14 页 est 之和（5E-4 的 87,552 + 5E-5 PATTERNS 4,096）
+# RECORDER 页 est（5E-6 Task 31；spec §5.1 计划上限，单对象自绘 + PSRAM 分析器快照）
+RECORDER_PAGE_EST = 8192
+NAV_SUM_EST = 99840   # 15 页 est 之和（5E-5 的 91,648 + 5E-6 RECORDER 8,192）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2275,12 +2303,12 @@ def run_nav(s: Session) -> None:
        5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
        两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
        离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
-    ⑦ `TAB` 全 14 页轮转（从 SEQUENCER 起：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→
-       SYSTEM→DEVICE→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ），异步切页用 STATE SNAP 轮询等
-       落地、回卷到 SEQ；
+    ⑦ `TAB` 全 15 页轮转（从 SEQUENCER 起：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→
+       SYSTEM→DEVICE→RECORDER→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ），异步切页用 STATE
+       SNAP 轮询等落地、回卷到 SEQ；
     ⑧ 跨组往返不泄漏（R34）：SEQ↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
        且无逐次递增（每页 `styles_init` 只跑一次）；
-    ⑨ 八组签逐组像素（P4-F Task 7 定稿）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
+    ⑨ 九组签逐组像素（P4-F Task 7 定稿；5E-6 Task 31 起第 9 组 REC）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
        内缘）、其余未选中、子签数 = 成员数、只有本组已建；
     ⑩ 有序对全矩阵（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志 `池剩余 ≥ 4,096`
        （8×7 组对、逐目标页；含 EDIT→SEQ / MIX→SEQ / SEQ→MIX / MIX→FILE），
@@ -2730,12 +2758,12 @@ def run_nav(s: Session) -> None:
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 14 页轮转（5E-5 Task 24：14 页 / 8 组，SEQ 组 = SEQ/LIVE/PATTERNS） ----------
-    # 一拍一页从 SEQUENCER 走完 14 页并回卷到 SEQUENCER：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 15 页轮转（5E-6 Task 31：15 页 / 9 组，第 9 组 REC = RECORDER） ----------
+    # 一拍一页从 SEQUENCER 走完 15 页并回卷到 SEQUENCER：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER→"
-               "SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ")
+    s.ser.note("⑦ TAB 扁平整轮：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→"
+               "MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ")
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑦ 起点 SEQ")
     for pid, name in NAV_ORDER[7:] + NAV_ORDER[:7]:
@@ -2784,11 +2812,11 @@ def run_nav(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑧ 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # ---------- ⑨ 八组签逐组像素（104px）+ 组作用域通用断言 ----------
-    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 7 张
+    # ---------- ⑨ 九组签逐组像素（104px）+ 组作用域通用断言 ----------
+    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 8 张
     # 未选中、签间缝是页签条底色；下行子签数 = 组成员数（第 n 槽起是页签条底色）、选中
     # 子签 = 当前页在组内的下标；`UI MEM` 只有本组已建（built = 成员数）。
-    s.ser.note("⑨ 八组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
+    s.ser.note("⑨ 九组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
     for gi, (gname, members) in enumerate(NAV_GROUP_PAGES.items()):
         s.cmd(f"UI TAB {gname.lower()}")
         m = re.search(rf"UI TAB {gname} page=(\w+) \((\d+)\)", s.last)

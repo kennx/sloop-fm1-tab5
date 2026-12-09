@@ -187,7 +187,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 
 #### 1. 组与子页
 
-顶层 **8 组**（5E-5 Task 24 起 14 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
+顶层 **9 组**（5E-6 Task 31 起 15 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
 `UI_GROUP_LIST`，ui.c 生成 `k_groups[]`，`scripts/knob-test.sh` 校验顺序/成员/每页可达）：
 
 | 组 | 子页 | Σ est（B） |
@@ -200,7 +200,15 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 1,024（自绘对象；12,288 是 P4-C 的旧读数） |
 | FILE | PROJECTS / PRESETS | 20,992 |
 | SYS | SYSTEM / DEVICE（5B-3 起两页） | 13,312 |
+| REC | RECORDER（5E-6 Task 31 起单页组，页 id 23） | 8,192 |
 
+> **5E-6 Task 31（2026-12-09）**：RECORDER 页（`page_recorder.c`，第 9 组 REC 唯一页、页 id 23）
+> = 页眉（Rec/Stop + 计时 + Test + 状态徽章）+ 设置行（NAME / +date / 格式·率·声道·介质·体积）+
+> 三张旋钮卡（Comp 6 / Lim 2 / Wave 2）+ 四张分析器卡（Spectrum / Waveform / Pan / Level，各带
+> 电源开关）+ 底部状态与提示，est **8,192B**（spec §5.1 计划上限；设备实测 delta 460–488B，分析器
+> 快照 `sloop_rec_an_t` 1.8KB 走 PSRAM）⇒ 15 页 Σ est **99,840**；`SLOOP_UI_GROUPS` 8→**9**，
+> `TAB` 扁平整轮多一页（… DEVICE→RECORDER→MIXER …）。
+>
 > **5E-5 Task 24（2026-12-09）**：PATTERNS 页（`page_patterns.c`，SEQ 组第 3 子签、页 id 22）=
 > 页眉两个自绘 chip + 8 行列表（缩略图 / 名字 / `steps - notes` / Load·Rename·Delete），
 > est **4,096B**（spec §5.1 计划上限；设备实测 delta 476B，缩略图缓存走 PSRAM）⇒ SEQ Σ est
@@ -282,9 +290,9 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 
 ```
 MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → SEQ → LIVE → PATTERNS → SONG
-      → PROJECTS → PRESETS → SYSTEM → DEVICE → MIXER
+      → PROJECTS → PRESETS → SYSTEM → DEVICE → RECORDER → MIXER
 ```
-（5E-5 Task 24 起 14 页 / 8 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
+（5E-6 Task 31 起 15 页 / 9 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
 组。P4-F Task 6 的 18 页序列、P4-E 的 15 页序列与 5D-1b 的 PLAY/TRANSPORT 序列都已随页面退役作废。）
 
 - 保留现有「tab 轮转」心智与 `nav.sh` 用例形态，只更新期望序列；未注册的页（实施中途）
@@ -913,3 +921,36 @@ Sloop Go `MidiBrowserScreen.kt` / `ClipUi.kt` 的本机 pattern 库页。定位�
 - **验证**：`knob-test` 的 PATTERNS 命中矩形 + 14 页/8 组/Σest；设备 `UI patterns` / `UI MEM` /
   `PAT LIST|LOAD|SAVE|RENAME|DELETE` / TAP 全链路；截屏 `patterns default|drums`（含缩略图、行、
   按钮）目检。
+
+## RECORDER 页（5E-6 Task 31，2026-12-09）
+
+Sloop Go `RecorderScreen.kt` / `RecorderEditor.kt` 的录音台：FM-1 的 UAC1 音频 → 监听 / 写 WAV，
+压限配置与四张分析器。定位：**第 9 组 REC 的唯一页**（页 id 23、页名 `recorder`、组签 `REC`）。
+
+- **版式**：一个无样式全页自绘对象（`page_recorder.c`，画布 1280×632、屏幕 y∈[88,720)，`DRAW_MAIN`）：
+  页眉（`RECORDER` / `Rec|Stop` / `mm:ss` / `Test` / 右上状态徽章 `READY|REC|NO FM-1|NO SD`）+
+  设置行（`NAME <prefix>` / `+ date` / 只读 `WAV 44.1k 16 bit 2 ch SD ~10.6 MB/min`）+
+  三张旋钮卡（Compressor 6 / Limiter 2 / Waveform 2，卡头 COMP / LIM 开关）+
+  四张分析器卡（2×2：Spectrum 192 点折线 / Waveform 256 列 min-max / Pan 半圆 / Level 双条 + clip + GR）+
+  底部状态行与 `REC -> /sdcard/REC` / `Input test: levels only` / `NO SD CARD` 提示。
+  几何、旋钮格与命中的唯一来源是纯头文件 `page_recorder_layout.h`（`knob-test` 同源）。
+- **数据边界**：页面只读 `app_state_t.media_rec` / `sloop_rec_state()`（名字前缀）/ `sloop_rec_dyn()` /
+  `sloop_fs_ready(FS_SD)`（**只读、不触发 SD 挂载**）；写只走 `sloop_rec_monitor/record_ex/record/
+  set_name/set_date/set_dyn`（媒体服务，与 Samples 页同层），不碰存储与引擎。分析器快照
+  `sloop_rec_an_t` 一次 `heap_caps_malloc(MALLOC_CAP_SPIRAM)`，每 100 ms `sloop_rec_analyze` 一次；
+  四张卡全关时不调用（省 CPU），每张卡画 `OFF`，`valid=0` 画 `NO SIGNAL`。
+- **旋钮**：环带命中（半径 40、带 28..50，中心与格角不响应——与 SOUND/DSYN 同一套数学）+ 相对拖动
+  （270° = 整个值域）+ 键盘 ←/→ 焦点、↑/↓ ±1。值域是服务字段原始单位（`ratio10`/`rel10`/`ceil10`/
+  `limrel10`），ZOOM 是页内纯显示量（原始单位 10 ms，对数域），SPEED 5..100%。
+- **录音**：`Rec` 要求 `uac=1`（否则 `NO FM-1`），先开监听再 `sloop_rec_record_ex(true,false)`（SD 由
+  服务内部按需挂载，无卡/IO 失败映射 `NO SD` / `REC ERR <token>`）；`Stop` 关闭文件并显示
+  `SAVED <path>`；`Test` 切换监听（`INPUT TEST` / `TEST OFF`）。
+- **预算**：est **8,192B**（spec §5.1 计划上限，不得上抬），设备实测首建 delta **460–488B**
+  （单对象 + PSRAM 快照）；REC Σ est 8,192、15 页 Σ est **99,840**。`SLOOP_TAP_RECORDER = 55`
+  按只增不重排追加（56 起是 SAMPLE_UI / DSYN_ACTION / PATTERNS）。
+- **验证**：`knob-test` 的 RECORDER 命中矩形（按钮 / 设置行 / 10 旋钮 / 4 分析器开关 / ZOOM 对数拖动）
+  + 15 页/9 组/Σest；设备 `UI recorder` / `UI MEM`（est 8,192、delta ≤ est）/ `UI TAB REC` /
+  `UI SUB 0` 越界 / `TAP` 的 Rec·Stop·Test·旋钮·分析器全链路 + `REC INFO`/`REC DYN` 对账；
+  截屏 `recorder-default|recording|test` 目检与像素锚点（标题文本 >120、按钮 accent/红 >2,000）。
+  **已知限制**：录音中 SD 写盘期间 SCR 取帧会与异步 flush 竞争而撕裂（实测 monitoring 的 10 Hz
+  重画时确定性出现），录屏状态截屏须在监听关闭下拍（见 `docs/deferred-issues.md`）。

@@ -29,6 +29,7 @@
 #include "knob_math.h"
 #include "page_layout.h"
 #include "page_patterns_layout.h"
+#include "page_recorder_layout.h"
 #include "page_sample_layout.h"
 #include "song_editor.h"
 #include "text_input.h"
@@ -424,7 +425,8 @@ enum {
 #define UI_DSYN_EST 8704
 #define UI_FM6P_EST 10240 /* 5E-4 Task 19：计划上限（不得上抬） */
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 91648    /* 14 张已注册页的 est 之和（5E-5 Task 24：87,552 + PATTERNS 4,096） */
+#define UI_RECORDER_EST 8192 /* 5E-6 Task 31：REC 组单页 RECORDER（spec §5.1 计划上限，不得上抬） */
+#define UI_SUM_EST_ALL 99840    /* 15 张已注册页的 est 之和（91,648 + RECORDER 8,192） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -447,6 +449,7 @@ static void case_layout_pages(void)
     check_ll("RECORDER 页 id（占位常量，Task 31 才注册）", APP_PAGE_RECORDER, 23);
     check_ll("末页 id + 1 = 页数", APP_PAGE_RECORDER + 1, APP_STATE_PAGES);
     check_ll("PATTERNS est（spec §5.1 计划上限）", UI_PATTERNS_EST, 4096u);
+    check_ll("RECORDER est（spec §5.1 计划上限）", UI_RECORDER_EST, 8192u);
     check_ll("SOUND est（实测校准）", page_layout_est(0), 8704u);
     /* 卡片仪表盘（5B-1：滚动容器 + 13 张自绘卡片）+ 页眉两行 + ± + 条件 bank 行；est 8,704 =
      * 实测 6,816B 上沿 + Task 4 预留的两个对象 + 10%、512 对齐（开工估算 12,288 是上限，5B
@@ -502,13 +505,17 @@ static void case_layout_pages(void)
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_SAMPLE_EST + 4096 <= UI_POOL_AVAIL); /* SEQ→SAMPLE */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_DSYN_EST + 4096 <= UI_POOL_AVAIL);       /* SEQ→DSYN */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_FM6P_EST + 4096 <= UI_POOL_AVAIL);       /* SEQ→FM6P */
-    /* 全表 Σ est（14 页；nav 场景的 sum_est 账面） */
+    /* REC（5E-6 Task 31）：单页组，跨组有序对 REC↔SEQ 是它最贵的一对 */
+    check_ll("REC Σ est", UI_RECORDER_EST, 8192u);
+    CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_RECORDER_EST + 4096 <= UI_POOL_AVAIL); /* SEQ→REC */
+    CHECK((long long)UI_BASE_BYTES + UI_RECORDER_EST + UI_SEQ_PAGE_EST + 4096 <= UI_POOL_AVAIL); /* REC→SEQ */
+    /* 全表 Σ est（15 页；nav 场景的 sum_est 账面） */
     {
         const long long sum = (long long)UI_MIXER_EST + edit_est + UI_TOOLS_EST +
                                UI_SAMPLE_EST + UI_DSYN_EST + UI_FM6P_EST +
                                UI_SEQ_SUM_EST + UI_SONG_EST + UI_PROJECTS_EST +
-                               UI_PRESETS_EST + UI_SYSTEM_EST + UI_DEVICE_EST;
-        check_ll("14 页 Σ est", sum, UI_SUM_EST_ALL);
+                               UI_PRESETS_EST + UI_SYSTEM_EST + UI_DEVICE_EST + UI_RECORDER_EST;
+        check_ll("15 页 Σ est", sum, UI_SUM_EST_ALL);
     }
     /* SEQ→PRESETS：旧 STEP 页退役前是 DI-56 的账面超池对（−1,568B），退役后回到池内 */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_PRESETS_EST + 4096 <= (long long)UI_POOL_AVAIL);
@@ -744,11 +751,11 @@ static const struct {
 
 static void case_nav_groups(void)
 {
-    check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 8);
-    check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 8);
-    static const char *const names[8] = {"MIXER", "EDIT", "MIX", "SYNTH",
-                                         "SEQ",   "SONG", "FILE", "SYS"};
-    static const uint8_t counts[8] = {1, 1, 1, 3, 3, 1, 2, 2};
+    check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 9);
+    check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 9);
+    static const char *const names[9] = {"MIXER", "EDIT", "MIX", "SYNTH", "SEQ",
+                                         "SONG",  "FILE", "SYS", "REC"};
+    static const uint8_t counts[9] = {1, 1, 1, 3, 3, 1, 2, 2, 1};
     static const uint8_t flat[] = {
         APP_PAGE_TRACKS,
         APP_PAGE_ANALOG,
@@ -756,10 +763,11 @@ static void case_nav_groups(void)
         APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P,
         APP_PAGE_SEQUENCER, APP_PAGE_LIVE, APP_PAGE_PATTERNS,
         APP_PAGE_SONG, APP_PAGE_PROJECTS, APP_PAGE_PRESETS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE,
+        APP_PAGE_RECORDER,
     };
     uint8_t seen[APP_STATE_PAGES] = {0};
     uint8_t fi = 0;
-    for (uint8_t g = 0; g < 8; g++) {
+    for (uint8_t g = 0; g < 9; g++) {
         check_ll("组名", strcmp(k_exp_groups[g].name, names[g]) == 0, 1);
         check_ll("组成员数", k_exp_groups[g].n, counts[g]);
         check_ll("组成员 ≤ UI_GROUP_MAX", k_exp_groups[g].n <= UI_GROUP_MAX, 1);
@@ -771,16 +779,16 @@ static void case_nav_groups(void)
             if (pid < APP_STATE_PAGES) seen[pid]++;
         }
     }
-    check_ll("扁平页数 = 14", fi, 14);
-    /* APP_STATE_PAGES 是 24：FM6 空位、RECORDER 占位（Task 31 才注册）、5B-1 退役的
-     * GLOBAL/FX/MOD/SCALE/VOICE、5D-1b 退役的 STEP 与 5D-2 Task 6 退役的 PLAY/TRANSPORT
-     * 不在任何组里 */
+    check_ll("扁平页数 = 15", fi, 15);
+    /* APP_STATE_PAGES 是 24：FM6 空位、5B-1 退役的 GLOBAL/FX/MOD/SCALE/VOICE、5D-1b 退役的
+     * STEP 与 5D-2 Task 6 退役的 PLAY/TRANSPORT 不在任何组里（RECORDER 5E-6 Task 31 起进第
+     * 9 组 REC） */
     for (uint8_t p = 0; p < APP_STATE_PAGES; p++) {
         bool retired = p == APP_PAGE_PLAY || p == APP_PAGE_STEP || p == APP_PAGE_TRANSPORT ||
                        p == APP_PAGE_GLOBAL || p == APP_PAGE_FX || p == APP_PAGE_MOD ||
                        p == APP_PAGE_SCALE || p == APP_PAGE_VOICE;
         check_ll("每页恰在一个组里（页签/TAB 可达），空位与退役页除外", seen[p],
-                 p == APP_PAGE_FM6 || p == APP_PAGE_RECORDER || retired ? 0 : 1);
+                 p == APP_PAGE_FM6 || retired ? 0 : 1);
     }
     check_ll("EDIT 唯一子页 = SOUND", k_exp_groups[1].pages[0], APP_PAGE_ANALOG);
     check_ll("MIXER 组唯一子页 = Mixer（沿用 APP_PAGE_TRACKS）", k_exp_groups[0].pages[0],
@@ -791,6 +799,8 @@ static void case_nav_groups(void)
     check_ll("SYS 两成员 = SYSTEM, DEVICE（DEVICE id 19）", k_exp_groups[7].n == 2 &&
              k_exp_groups[7].pages[0] == APP_PAGE_SYSTEM && k_exp_groups[7].pages[1] == APP_PAGE_DEVICE &&
              APP_PAGE_DEVICE == 19, 1);
+    check_ll("REC 组唯一子页 = RECORDER（id 23）", k_exp_groups[8].n == 1 &&
+             k_exp_groups[8].pages[0] == APP_PAGE_RECORDER && APP_PAGE_RECORDER == 23, 1);
     check_ll("组表里没有 FM6 页 id", seen[APP_PAGE_FM6], 0);
     /* SEQ 三成员 = SEQUENCER（id 20，启动页）, LIVE（id 21）, PATTERNS（id 22）；TRANSPORT 5D-2 Task 6 退役 */
     check_ll("SEQ 三成员 = SEQUENCER, LIVE, PATTERNS（id 20/21/22）",
@@ -803,8 +813,8 @@ static void case_nav_groups(void)
     check_ll("UI_SUB_W", UI_SUB_W, 176);
     check_ll("UI_GROUP_MAX", UI_GROUP_MAX, 5);
     /* 组行右端 ≤ 1,280 − 216（SLOOP 标题/层提示的 reserve 线；theme.h 有静态断言） */
-    check_ll("组签行右端", UI_TAB_X0 + 8 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP, 904);
-    check_ll("组签行不越 reserve", UI_TAB_X0 + 8 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP <=
+    check_ll("组签行右端", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP, 1016);
+    check_ll("组签行不越 reserve", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP <=
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
     check_ll("子签行不越 reserve", UI_TAB_X0 + UI_GROUP_MAX * (UI_SUB_W + UI_TAB_GAP) - UI_TAB_GAP <=
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
@@ -1630,6 +1640,86 @@ static void case_patterns_layout(void)
              PAT_PAGE_H - 4);
 }
 
+
+/* RECORDER 页的命中矩形与旋钮数学（5E-6 Task 31）：页眉按钮 / 设置行 / 三张旋钮卡的 10 个
+ * 旋钮 / 四张分析器卡的电源开关；环带（R−12..R+10）与 ZOOM 的对数拖动。坐标 = 
+ * page_recorder_layout.h 的宏（屏幕绝对 y；命中入口内部扣 72px 页签条）。 */
+static void case_recorder_layout(void)
+{
+    check_ll("画布 = 1280×632（页面区 y=88 起）", REC_PAGE_W * REC_PAGE_H, 1280 * 632);
+    check_ll("画布底 = 屏幕底", REC_PAGE_Y + REC_PAGE_H, 720);
+    rec_hit_t h;
+    const int16_t hy = (int16_t)(REC_HEAD_Y - REC_TAB_H); /* 页眉的页面区 y */
+    const int16_t sy = (int16_t)(REC_SET_Y - REC_TAB_H);
+    const int16_t cy0 = (int16_t)(REC_CARD_Y - REC_TAB_H);
+
+    CHECK(page_recorder_layout_hit(REC_BTN_X + 10, hy + 10, &h));
+    check_ll("Rec/Stop 按钮", h.kind, REC_HIT_REC);
+    CHECK(page_recorder_layout_hit(REC_TEST_X + 10, hy + 10, &h));
+    check_ll("Test", h.kind, REC_HIT_TEST);
+    CHECK(page_recorder_layout_hit(REC_NAME_X + 10, sy + 10, &h));
+    check_ll("NAME chip", h.kind, REC_HIT_NAME);
+    CHECK(page_recorder_layout_hit(REC_DATE_X + 10, sy + 10, &h));
+    check_ll("+ date chip", h.kind, REC_HIT_DATE);
+    CHECK(page_recorder_layout_hit(REC_COMP_X + REC_COMP_W - 10, cy0 + 10, &h));
+    check_ll("COMP 开关", h.kind, REC_HIT_COMP);
+    CHECK(page_recorder_layout_hit(REC_LIM_X + REC_LIM_W - 10, cy0 + 10, &h));
+    check_ll("LIM 开关", h.kind, REC_HIT_LIM);
+    check_ll("Waveform 卡没有开关（同位置 miss）",
+             page_recorder_layout_hit(REC_WAVE_X + REC_WAVE_W - 10, cy0 + 10, &h), 0);
+
+    /* 10 个旋钮：格中心命中、环带内、中心与格角不响应 */
+    for (uint8_t f = 0; f < REC_KNOB_COUNT; f++) {
+        int16_t cx, cy;
+        CHECK(rec_knob_center(f, &cx, &cy));
+        CHECK(page_recorder_layout_hit(cx, (int16_t)(cy - REC_TAB_H), &h));
+        check_ll("旋钮扁平下标", h.kind == REC_HIT_KNOB ? h.index : 0xFFu, f);
+        CHECK(rec_ring_hit(0, -REC_RING_R));
+        CHECK(!rec_ring_hit(0, 0));
+        CHECK(!rec_ring_hit(REC_RING_R + 12, 0));
+    }
+    check_ll("COMP 卡 6 个旋钮", REC_KNOB_COMP, 6u);
+    check_ll("LIM 卡 2 / WAVE 卡 2", REC_KNOB_LIM + REC_KNOB_WAVE, 4u);
+    CHECK(rec_knob_def(8)->log == 1 && strcmp(rec_knob_def(8)->name, "zoom") == 0);
+    check_ll("旋钮名表（脚本接口）", strcmp(rec_knob_def(0)->name, "thr") == 0 &&
+             strcmp(rec_knob_def(1)->name, "ratio") == 0 && strcmp(rec_knob_def(3)->name, "rel") == 0 &&
+             strcmp(rec_knob_def(6)->name, "ceil") == 0 && strcmp(rec_knob_def(7)->name, "limrel") == 0 &&
+             strcmp(rec_knob_def(9)->name, "speed") == 0, 1);
+
+    /* 四张分析器卡的电源开关 */
+    for (uint8_t a = 0; a < REC_ANA_COUNT; a++) {
+        int16_t tx, ty;
+        rec_ana_toggle_rect(a, &tx, &ty);
+        CHECK(page_recorder_layout_hit(tx + 10, (int16_t)(ty - REC_TAB_H) + 10, &h));
+        check_ll("分析器电源开关", h.kind == REC_HIT_ANA ? h.index : 0xFFu, a);
+    }
+    check_ll("分析器名表", strcmp(rec_ana_name(0), "spectrum") == 0 &&
+             strcmp(rec_ana_name(1), "wave") == 0 && strcmp(rec_ana_name(2), "pan") == 0 &&
+             strcmp(rec_ana_name(3), "level") == 0, 1);
+    /* 空白处 miss（页签条下沿 / 只读设置行 / 分析器绘图区） */
+    CHECK(!page_recorder_layout_hit(16, 4, &h));
+    CHECK(!page_recorder_layout_hit(REC_INFO_X + 10, sy + 10, &h));
+    CHECK(!page_recorder_layout_hit(REC_RING_R * 2, (int16_t)(REC_ANA_Y + 100 - REC_TAB_H), &h));
+
+    /* 线性域：270° = 整个值域、两端钳位；1 步 = 原始 +1 */
+    check_ll("THR 从 -18 拖 270° = 上限", rec_knob_drag(0, -18, 270), 0);
+    check_ll("THR 拖 -270° = 下限", rec_knob_drag(0, -18, -270), -60);
+    check_ll("THR 拖 45° = 值域的 1/6（-30 → -20）", rec_knob_drag(0, -30, 45), -20);
+    check_ll("THR 键盘 +1", rec_knob_step(0, -32, 1), -31);
+    check_ll("THR 键盘 -1 钳位", rec_knob_step(0, -60, -1), -60);
+    check_ll("RATIO 键盘 +1 = 原始 +1（ratio10）", rec_knob_step(1, 30, 1), 31);
+    check_ll("LIMREL 键盘 +1 钳位 100", rec_knob_step(7, 100, 1), 100);
+    /* 对数域（ZOOM 原始单位 10 ms：1..6000 = 10 ms..60 s）：拖满 = 两端；±90° 单调 */
+    check_ll("ZOOM 从 10 ms 拖满 = 60 s", rec_knob_drag(8, 1, 270), 6000);
+    check_ll("ZOOM 从 60 s 拖到底 = 10 ms", rec_knob_drag(8, 6000, -270), 1);
+    CHECK(rec_knob_drag(8, 1000, 90) > 1000);
+    CHECK(rec_knob_drag(8, 1000, -90) < 1000);
+    check_ll("ZOOM 键盘 +1 = ×1.1", rec_knob_step(8, 1000, 1), 1100);
+    check_ll("ZOOM 键盘 -1 = ÷1.1", rec_knob_step(8, 1000, -1), 909);
+    check_ll("SPEED 键盘 -1 钳位 5", rec_knob_step(9, 5, -1), 5);
+    check_ll("SPEED 键盘 +1 钳位 100", rec_knob_step(9, 100, 1), 100);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -1646,7 +1736,7 @@ int main(void)
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
-    run("八组导航：组表顺序/成员/14 页扁平轮转/104px 组签", case_nav_groups);
+    run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
@@ -1663,6 +1753,7 @@ int main(void)
     run("FM6 32 算法布局：不变量 + alg 17 载波集 + 越界 NULL", case_fm6_alg);
     run("FM6 页：144 旋钮/六卡/Voice/LFO/PEG 命中与算法图摆位", case_fm6p_layout);
     run("PATTERNS 页：kind chip/行/按钮命中与滚动行号", case_patterns_layout);
+    run("RECORDER 页：页眉/设置行/10 旋钮/4 分析器开关命中与 ZOOM 对数拖动", case_recorder_layout);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

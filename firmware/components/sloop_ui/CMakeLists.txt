@@ -18,6 +18,7 @@ idf_component_register(
          "src/song_editor.c" "src/page_sample.c"
          "src/page_seq_tools.c" "src/page_live.c" "src/view.c" "src/seq_notes.c"
          "src/pattern_model.c" "src/page_patterns.c"
+         "src/page_recorder.c"
          "src/text_input.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core

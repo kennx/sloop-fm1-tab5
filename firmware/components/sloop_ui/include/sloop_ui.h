@@ -5,7 +5,8 @@
  * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
  * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER；5E-5 Task 24 起 14 页 / 8 组，
+ * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→REC→MIXER；5E-5 Task 24 起 14 页 / 8 组、
+ * 5E-6 Task 31 起 15 页 / 9 组（REC 是单页组），
  * MIXER 沿用 APP_PAGE_TRACKS 的 id）。PLAY 与 TRANSPORT 两页同任务退役
  * （APP_PAGE_PLAY=0 / APP_PAGE_TRANSPORT=3 留给 console 页名表做空位）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
@@ -32,9 +33,9 @@
 #include "sloop_sample_ctl.h"
 
 /* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：MIXER / EDIT / MIX / SYNTH /
- * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
- * PLAY 组 5D-2 Task 6 删除） */
-#define SLOOP_UI_GROUPS 8
+ * SEQ / SONG / FILE / SYS / REC（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
+ * PLAY 组 5D-2 Task 6 删除；REC 组 5E-6 Task 31 追加，单页 RECORDER） */
+#define SLOOP_UI_GROUPS 9
 
 /* 页面注册表条目（ADR-008）。注册顺序 = 子签顺序（组内），组顺序见
  * sloop_ui_page_order_next()。id 为 app_page_t（< APP_STATE_PAGES）。
@@ -51,7 +52,7 @@ typedef struct {
     uint32_t est_bytes;
 } ui_page_t;
 
-/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 14 页 / 8 组）。
+/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 15 页 / 9 组）。
  * 注册表只增不删：先注册的外部页在内置页注册之后仍保留（内置注册幂等）。
  * 注册表只保存指针：ui_page_t 与 title 必须是静态生命周期（不得指向栈/临时内存）。
  * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数/页 id 非法或重复）；ESP_ERR_NO_MEM
@@ -357,6 +358,10 @@ typedef enum {
     SLOOP_TAP_TEXT,          /* 共享文本输入模态（5E-1 Task 4；挂顶层 layer）：a=控件
                               * （0 DEL / 1 OK / 2 CANCEL）、b=操作后的长度、v=操作后 active。
                               * 模态打开时先于页面 hit-test 命中（矩形见 page 文件头）*/
+    SLOOP_TAP_RECORDER = 55, /* RECORDER 页（5E-6 Task 31）：a=SLOOP_REC_CTL_*、b=旋钮/分析器
+                              * 序号、v=写后值（开关 = 0/1；旋钮 = 服务字段原始值；REC/STOP =
+                              * 1）、d=方向（旋钮 TAP = +1）、err=0 成功 / 1 未动作或失败。
+                              * 回显见 docs/dev/reference/console-and-injection.md。 */
     SLOOP_TAP_SAMPLE_UI = 56, /* Samples 页的其余控件（5E-2 Task 10）：a=sloop_sample_ctl_t、
                                * b=行/序号、v=写后回读值、d=方向、err=0 成功 / 2 命令失败 /
                                * sloop_sample_ctl.h 的语义。槽选择与 ERASE 仍走
@@ -390,6 +395,21 @@ typedef enum {
 #define SLOOP_LIVE_PULSE  3u /* console TAP：按下+松开一对（数值 1/2 曾用作 down/up，已删、不重排） */
 /* SLOOP_TAP_LIVE 的 err：0 = 命令已受理；1 = 执行端拒绝（快照不可用 / 诊断冻结，未下发） */
 #define SLOOP_LIVE_ERR_REJECTED 1u
+
+/* SLOOP_TAP_RECORDER（5E-6 Task 31）的 a：RECORDER 页控件编号（脚本与日志的接口，只增不重排）。
+ * b = 旋钮扁平下标 0..9 / 分析器下标 0..3；v = 写后值（开关 0/1、旋钮原始值、REC/STOP 1）；
+ * d = 方向（旋钮 TAP = +1）；err = 0 成功 / 1 未动作或失败（屏幕状态行给出原因）。 */
+enum {
+    SLOOP_REC_CTL_REC = 0,
+    SLOOP_REC_CTL_STOP,
+    SLOOP_REC_CTL_TEST,
+    SLOOP_REC_CTL_DATE,
+    SLOOP_REC_CTL_NAME,
+    SLOOP_REC_CTL_COMP,
+    SLOOP_REC_CTL_LIM,
+    SLOOP_REC_CTL_KNOB,
+    SLOOP_REC_CTL_ANA,
+};
 
 typedef enum {
     SLOOP_SONG_EDIT_SELECT = 0, SLOOP_SONG_EDIT_LEFT, SLOOP_SONG_EDIT_RIGHT, SLOOP_SONG_EDIT_DELETE,
@@ -438,11 +458,11 @@ typedef enum {
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
                    SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52 && SLOOP_TAP_SONG_EDIT == 53 &&
-                   SLOOP_TAP_TEXT == 54 && SLOOP_TAP_PATTERNS == 58,
+                   SLOOP_TAP_TEXT == 54 && SLOOP_TAP_RECORDER == 55 && SLOOP_TAP_PATTERNS == 58,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
                "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）/ SLOOP_TAP_TEXT == 54（5E-1）/ "
-               "SLOOP_TAP_PATTERNS == 58（5E-5；只增不重排）");
+               "SLOOP_TAP_RECORDER == 55（5E-6）/ SLOOP_TAP_PATTERNS == 58（5E-5；只增不重排）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -877,6 +897,21 @@ bool sloop_ui_pattern_apply(uint8_t kind, const char *name, uint8_t track, uint8
 bool sloop_ui_pattern_save(uint8_t kind, const char *name, uint8_t track, char *status,
                            size_t status_n);
 const char *sloop_ui_patterns_status_text(void);
+
+/* RECORDER 页（5E-6 Task 31；REC 组唯一页，页 id 23）：FM-1 的 UAC1 音频 → 监听/写 WAV +
+ * 压限配置 + 四张分析器卡。页面只读 `app_state_t.media_rec` / `sloop_rec_state()` /
+ * `sloop_rec_dyn()` / `sloop_fs_ready(FS_SD)`，写只走 `sloop_rec_*`（媒体服务，与 Samples 页
+ * 同层）；不碰存储与引擎。
+ *  - ←/→：焦点旋钮 0..9（环绕）；↑/↓：焦点旋钮 ±1（经 `sloop_rec_set_dyn` 写回；ZOOM/SPEED
+ *    是页内纯显示量）。非 RECORDER 页为空操作；都不取 LVGL 锁（输入任务调用）。
+ *  - `sloop_ui_recorder_status_text`：最近一次动作的状态行文本（与屏幕同源）；页未建或当前页
+ *    不是 RECORDER 时仍返回最近一次文本（console `TAP` 在动作同拍读取）。 */
+bool sloop_ui_recorder_page_active(void);
+void sloop_ui_recorder_focus_move(int8_t delta);
+void sloop_ui_recorder_adjust(int8_t delta);
+const char *sloop_ui_recorder_status_text(void);
+const char *sloop_ui_recorder_knob_name(uint8_t flat);
+const char *sloop_ui_recorder_ana_name(uint8_t id);
 
 /* SONG 页上下文（InputManager 路由，P4-C Task 11）：当前页是 SONG 时
  *  - ←/→ 在 1..count 个歌曲条目间移动选中项（环绕）；

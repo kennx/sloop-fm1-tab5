@@ -905,3 +905,15 @@
 | **触发条件** | 用户报告「录音中途 `sd_lost`」且卡剩余空间不足；或单次 take 接近/超过 4 GB；或 Recorder 页收口时要求 `NO SD`/`LOW SPACE` 三态。 |
 | **参考** | `firmware/components/sloop_rec/src/{sloop_rec.c,writer.c}`（`sloop_rec_record_ex`、`finalize_locked`）、`firmware/components/sloop_media/src/wav_write.c`（RIFF 32 位长度）、`sloop_fs` 的 `sloop_fs_stat`；ADR-015 §决策 6；spec §6.2 |
 | **登记** | 2026-12-09（5E-6 Task 30） |
+
+## DI-116: 录音（SD 写盘）期间 `SCR` 截屏会撕裂；监听中的 Recorder 页无法拍稳定帧
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5E-6 Task 31 拍 Recorder 页的 `recording` 状态时发现：take 进行中（sloop_rec 写盘任务往 SD 写 32 KB 块）`SCR` 取帧会得到整帧水平条纹/重影（页眉文字与卡片都撕裂）。用纯色带（屏幕 y 86..94）统计撕裂像素可稳定区分：干净帧 0，撕裂帧 1,500–5,100。对照组：同一页**不录音**（含监听 + 分析器 10 Hz 重画）连拍两张都是 0；录音 + 监听关（分析器不重画）也是 0；录音 + 监听开（10 Hz 全页重画）则确定性撕裂。同一次 `SCR` 的传输本身成功（1,843,200 B + `SCR OK`），只是帧内容混了两帧。 |
+| **影响面** | 只影响**截图证据**：`screenshot_matrix.py` 的 `recorder` 条目若在 take 中拍、或 `recorder.sh` 想截「录音中」的帧，会拿到撕裂图，像素锚点可能误判。用户屏幕显示正常（撕裂只在 CPU 拷帧那一瞬）；录音数据不受影响（WAV/CRC 正常）。 |
+| **为何可延迟** | 不动产品行为、不丢数据；5E-6 的三张证据图可在「监听关闭的 take」下拍（`REC START` 不自动开监听），Task 32 的矩阵条目同一口径即可。真正的修法在 `SCR`/显示层（等待 flush 完成或取非活动帧），与本页无关，需要单独设计与验证。 |
+| **解决方向** | ① `main/console.c` 的 `scr_command` 在拿到 LVGL 锁后先等待显示 flush 空闲（BSP 暴露 `bsp_display_flush_wait()` 或 `lv_display_flush_wait()`），再拷帧；② 或改为拷**非活动**帧缓冲（`esp_lcd_dpi_panel_get_frame_buffer` 按当前扫描索引取另一块）；③ 若 PSRAM 带宽竞争导致拷帧期间仍有 DMA，考虑在 `SCR` 期间短暂停 PPA/DMA；④ 修好后 `screenshot_matrix.py` 的 `recorder recording` 条目可直接在监听中拍，`recorder.sh` 也补像素锚点。 |
+| **触发条件** | Task 32 要给矩阵加 `recorder recording` 条目并要在监听中拍；或任何「录音/写盘时截屏」的需求；或别的动画页面在重负载下出现同类撕裂。 |
+| **参考** | `firmware/main/console.c` 的 `scr_command`（40 ms 等待 + `scr_rotate_copy`）、`firmware/components/sloop_rec/src/writer.c`（SD 写盘任务）、`scripts/screenshot.py`（`read_exact` 超时口径：录音中一帧要 35–56 s，`--timeout` 需 ≥60）、ADR-005；5E-6 Task 31 的证据 `docs/dev/verify/`（recorder 三张 PNG） |
+| **登记** | 2026-12-09（5E-6 Task 31） |

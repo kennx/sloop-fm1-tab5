@@ -2427,7 +2427,7 @@ static const char *const k_page_names[APP_STATE_PAGES] = {
     "live",
     /* PATTERNS（5E-5 Task 24）：SEQ 组第 3 张子签（MIDI pattern 库） */
     "patterns",
-    /* RECORDER（5E-6 Task 31）：占位页名；现在不注册 ⇒ `UI recorder` 回 not_registered */
+    /* RECORDER（5E-6 Task 31）：REC 组唯一页（第 9 组）；`UI recorder` / `UI TAB REC` */
     "recorder",
 };
 _Static_assert(sizeof(k_page_names) / sizeof(k_page_names[0]) == APP_STATE_PAGES,
@@ -4665,6 +4665,50 @@ static int tap_command(int argc, char **argv)
                kind, (unsigned)r.b, act, status != NULL ? status : "");
         if (r.err != 0u) printf(" ERR %u", (unsigned)r.err);
         printf("\n");
+        break;
+    }
+    case SLOOP_TAP_RECORDER: {
+        /* RECORDER 页（5E-6 Task 31）：a = SLOOP_REC_CTL_*；status 与屏幕同源
+         * （sloop_ui_recorder_status_text）。file/name 是服务侧写后值（sloop_rec_state）。 */
+        const char *status = sloop_ui_recorder_status_text();
+        sloop_rec_state_t rs;
+        sloop_rec_state(&rs);
+        switch (r.a) {
+        case SLOOP_REC_CTL_REC:
+            printf("TAP %ld,%ld page=%u -> REC action=rec status=\"%s\"\n", x, y, page,
+                   status != NULL ? status : "");
+            break;
+        case SLOOP_REC_CTL_STOP:
+            printf("TAP %ld,%ld page=%u -> REC action=stop file=\"%s\" status=\"%s\"\n", x, y, page,
+                   (rs.file != NULL && rs.file[0] != '\0') ? rs.file : "-",
+                   status != NULL ? status : "");
+            break;
+        case SLOOP_REC_CTL_TEST:
+            printf("TAP %ld,%ld page=%u -> REC action=test on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_DATE:
+            printf("TAP %ld,%ld page=%u -> REC action=date on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_NAME:
+            printf("TAP %ld,%ld page=%u -> REC action=name value=\"%s\"\n", x, y, page,
+                   rs.name != NULL ? rs.name : "");
+            break;
+        case SLOOP_REC_CTL_COMP:
+            printf("TAP %ld,%ld page=%u -> REC action=comp on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_LIM:
+            printf("TAP %ld,%ld page=%u -> REC action=lim on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_KNOB:
+            printf("TAP %ld,%ld page=%u -> REC action=knob name=%s value=%d\n", x, y, page,
+                   sloop_ui_recorder_knob_name(r.b), (int)r.v);
+            break;
+        case SLOOP_REC_CTL_ANA:
+            printf("TAP %ld,%ld page=%u -> REC action=ana id=%s on=%u\n", x, y, page,
+                   sloop_ui_recorder_ana_name(r.b), (unsigned)r.v);
+            break;
+        default: printf("TAP %ld,%ld page=%u -> REC ?\n", x, y, page); break;
+        }
         break;
     }
     default:
@@ -7457,7 +7501,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<mixer|seq|live|patterns|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<mixer|seq|live|patterns|recorder|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);

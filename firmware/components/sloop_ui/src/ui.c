@@ -3,8 +3,8 @@
  *            + 30ms 状态同步/页面刷新
  *
  * 布局：页签条 y∈[0,72) 内两行（ADR-005「导航决策」）——上行组签
- * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（y∈[4,36)，无已注册页的组不显示；组表
- * = ui_nav.h 的 UI_GROUP_LIST，5D-2 Task 6 起 8 组 104px；PLAY 组随页删除），下行当前组的子签
+ * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS|REC（y∈[4,36)，无已注册页的组不显示；组表
+ * = ui_nav.h 的 UI_GROUP_LIST，5D-2 Task 6 起 8 组 104px、5E-6 Task 31 起 9 组；PLAY 组随页删除），下行当前组的子签
  * （y∈[38,68)，固定 5 槽复用）；页面区仍是 y∈[72,720)。每页控件在**首次
  * 进入时构建**（SEQUENCER 在 start 内构建，保证开机首帧非空白），同组内之后只改
  * LV_OBJ_FLAG_HIDDEN；**离开组时销毁源组全部已建页**（含原当前页），于是跨组
@@ -74,6 +74,7 @@
 #include "page_mixer.h"
 #include "page_params.h"
 #include "page_patterns.h"
+#include "page_recorder.h"
 #include "page_seq.h"
 #include "page_seq_roll.h"
 #include "page_sound.h"
@@ -97,7 +98,7 @@ static const char *TAG = "sloop_ui";
  * （ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」
  * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY（est 3,072）与 TRANSPORT
  * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2；5E-5 Task 24 追加 PATTERNS ⇒
- * 14 页 / 8 组）。组作用域（ADR-005）之后
+ * 14 页 / 8 组；5E-6 Task 31 追加 RECORDER ⇒ 15 页 / 9 组）。组作用域（ADR-005）之后
  * 同时已建页 ≤ 单组成员（EDIT 单页 SOUND Σest 8,704B；SYNTH 3 页
  * Σest 27,136B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；5E 三页重做后
  * SAMPLE 8,192 / DSYN 8,704 / FM6P 10,240），九页平铺的容量天花板不再是约束。 */
@@ -141,8 +142,13 @@ static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_LIVE, "LIVE", page_live_build, page_live_update, 1024},
     /* PATTERNS（5E-5 Task 24）：一个无样式全页自绘 lv_obj（页眉 chip + 8 行列表全部
      * DRAW_MAIN 直画，缩略图缓存在 PSRAM，不占 LVGL 池），est = spec §5.1 计划上限 **4,096B**
-     * （不得上抬；SEQ 组 Σest 6,656 / 14 页 Σest 91,648）。 */
+     * （不得上抬；SEQ 组 Σest 6,656 / 14 页 Σest 91,648）。5E-6 Task 31 追加 RECORDER（est 8,192）
+     * ⇒ 15 页 Σest 99,840。 */
     {APP_PAGE_PATTERNS, "PATTERNS", page_patterns_build, page_patterns_update, 4096},
+    /* RECORDER（5E-6 Task 31）：一个无样式全页自绘 lv_obj（页眉/设置行/三张旋钮卡/四张
+     * 分析器卡全部 DRAW_MAIN 直画，分析器快照在 PSRAM 不占 LVGL 池），est = 规格 §5.1 的
+     * 计划上限 **8,192B**（不得上抬；15 页 Σest 99,840）。 */
+    {APP_PAGE_RECORDER, "RECORDER", page_recorder_build, page_recorder_update, 8192},
 };
 
 /* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
@@ -401,6 +407,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         if (page == APP_PAGE_LIVE) page_live_forget();
         if (page == APP_PAGE_SONG) page_song_forget();
         if (page == APP_PAGE_PATTERNS) page_patterns_forget();
+        if (page == APP_PAGE_RECORDER) page_recorder_forget();
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -459,6 +466,7 @@ static void destroy_group_pages(int g, uint8_t keep)
         if (pid == APP_PAGE_LIVE) page_live_forget();
         if (pid == APP_PAGE_SONG) page_song_forget();
         if (pid == APP_PAGE_PATTERNS) page_patterns_forget();
+        if (pid == APP_PAGE_RECORDER) page_recorder_forget();
     }
 }
 
@@ -600,7 +608,7 @@ static void sub_clicked_cb(lv_event_t *e)
 }
 
 /* 页签用**单对象可点击 label**（P4-C Task 11）：`lv_button + 子 label` 每个签两个
- * 对象（8 组签 + 5 子签 = 13 个多余对象，实测基础占用 +900B 量级）；label 自己当
+ * 对象（9 组签 + 5 子签 = 14 个多余对象，实测基础占用 +900B 量级）；label 自己当
  * 按钮省掉子 label，仍用共享样式表达选中态（与 FILE/SONG 页同一纪律）。
  * 文本 16pt 单行：pad_top 把行高 (~20px) 压到签高中心。 */
 static lv_obj_t *make_tab_button(lv_obj_t *bar, int32_t w, int32_t h,
@@ -1020,6 +1028,7 @@ static bool page_tap(uint8_t page, int16_t x, int16_t y, sloop_tap_result_t *out
     case APP_PAGE_SEQUENCER: return page_seq_tap(x, py, out); /* 5D-1a Task 3：步号表头 / 鼓格 / lane 名（列号含横滚）；5D-1b：合成轨卷帘的键列 / 空格 / 音符 */
     case APP_PAGE_LIVE: return page_live_tap(x, py, out); /* 5D-2 Task 4：工具条 / 混音卡 / 27 垫（瞬时控件的 TAP = 按下+松开） */
     case APP_PAGE_PATTERNS: return page_patterns_tap(x, py, out); /* 5E-5 Task 24：kind chip / 行 / Load·Rename·Delete */
+    case APP_PAGE_RECORDER: return page_recorder_tap(x, py, out); /* 5E-6 Task 31：Rec/Stop/Test/名字/压限开关/旋钮/分析器 */
     default: {
         int idx = page_layout_index(page);
         return idx >= 0 && page_params_tap((uint8_t)idx, x, py, out);
@@ -1857,6 +1866,7 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         if (page == APP_PAGE_LIVE) page_live_forget();
         if (page == APP_PAGE_SONG) page_song_forget();
         if (page == APP_PAGE_PATTERNS) page_patterns_forget();
+        if (page == APP_PAGE_RECORDER) page_recorder_forget();
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

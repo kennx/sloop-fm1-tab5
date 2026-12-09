@@ -375,6 +375,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_song_entry_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_track_move(b->param);
+        } else if (sloop_ui_recorder_page_active()) {
+            sloop_ui_recorder_focus_move(b->param); /* ←/→：旋钮焦点 0..9（环绕） */
         } else if (sloop_ui_seq_page_active()) {
             if (sloop_ui_seq_dialog_open()) sloop_ui_seq_dialog_move(b->param); /* ←/→：对话框焦点 */
             else sloop_ui_seq_cursor_move(b->param, 0);
@@ -432,6 +434,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_song_section_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_level_adjust((int8_t)-b->param); /* ↑ = +1 */
+        } else if (sloop_ui_recorder_page_active()) {
+            sloop_ui_recorder_adjust((int8_t)-b->param); /* ↑ = +1（压限旋钮 / 页内 ZOOM·SPEED） */
         } else if (sloop_ui_seq_page_active()) {
             if (!sloop_ui_seq_dialog_open()) sloop_ui_seq_cursor_move(0, b->param); /* 对话框开着：↑/↓ 无动作 */
         } else {

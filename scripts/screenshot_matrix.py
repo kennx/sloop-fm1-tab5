@@ -604,6 +604,15 @@ MATRIX = [
         (24, TABCAT + 56 + 8, "panel", 8),
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "track3", PRESENT, 40),
         (*inject.PAT_LOAD, "panel_hi", 10)]),
+    # RECORDER（5E-6 Task 31；第 9 组 REC 单页）：idle 一态（Task 32 追加 recording/test 两态）。
+    # 锚点 = 标题文本、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1 黄 / NO SD 灰，
+    # 三态合计）、Test chip 未选中底、Compressor 卡标题文本。
+    E("recorder", "default", [_page_cmd("recorder")], [
+        ClassCount((24, 96, 324, 136), "text", PRESENT, 120),
+        ClassCount((360, 96, 480, 136), "accent", PRESENT, 2000),
+        AnyInk(inject.REC_BADGE_BOX, ("track1", "accent", "text_dim"), PRESENT, 2000),
+        (*inject.REC_TEST, "panel_hi", 10),
+        ClassCount((24, 192, 724, 218), "text", PRESENT, 60)]),
     # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
     # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [
@@ -1634,8 +1643,9 @@ def _check_matrix() -> None:
     # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目；
     # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目；
     # 5E-4 Task 20 把 FM6P 的 `default`+`engine` 换成 `default/ops/lfo/alg` 四态 ⇒ 32 条目；
-    # 5E-5 Task 24 追加 PATTERNS 的 `default/drums` 两态 ⇒ 34 条目 / 14 页。
-    assert len(MATRIX) == 34, (f"5E-5 Task 24 后 34 条目：{len(MATRIX)}")
+    # 5E-5 Task 24 追加 PATTERNS 的 `default/drums` 两态 ⇒ 34 条目 / 14 页；
+    # 5E-6 Task 31 追加 RECORDER 的 `default` 一态 ⇒ 35 条目 / 15 页（Task 32 再加 recording/test）。
+    assert len(MATRIX) == 35, (f"5E-6 Task 31 后 35 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
