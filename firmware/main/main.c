@@ -37,6 +37,7 @@
 #include "sys_selftest.h"
 #include "tab5_keyboard.h"
 #include "app_audio.h"
+#include "rtc_clock.h"
 #include "sloop_rec.h"
 #include "usb_fm1.h"
 
@@ -670,6 +671,9 @@ void app_main(void)
             ESP_LOGW(TAG, "UAC 采集客户端不可用: %s（REC/FM1 UAC 诊断降级）", esp_err_to_name(rec_ret));
         }
     }
+    /* 5E-6 Task 30：录音命名的时间源（板载 RX8130CE，只读）。与 UAC 无关——无 FM-1 时
+     * REC SELFTEST 仍要用它决定文件名；RTC 无效时命名回退递增序号。 */
+    sloop_rec_set_clock(app_rtc_now);
 
     state_set_executor(companion_executor, NULL);
 
