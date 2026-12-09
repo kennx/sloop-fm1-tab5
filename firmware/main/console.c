@@ -1455,10 +1455,10 @@ static int eng_perf(void)
     if (sloop_hal_audio_streaming()) {
         uint32_t mean_us = 0, max_us = 0, blocks = 0;
         sloop_hal_audio_render_stats(&mean_us, &max_us, &blocks);
-        printf("ENG PERF streaming=1 xrun=%u audio_stack_free=%u render_blocks=%u "
+        printf("ENG PERF streaming=1 xrun=%u late=%u audio_stack_free=%u render_blocks=%u "
                "render_mean_us=%u render_max_us=%u duty_mean=%.2f%% duty_max=%.2f%% "
                "min_free_since_boot_internal=%u min_free_since_boot_psram=%u\n",
-               (unsigned)sloop_hal_audio_xruns(),
+               (unsigned)sloop_hal_audio_xruns(), (unsigned)sloop_hal_audio_late(),
                (unsigned)sloop_hal_audio_stack_high_water(),
                (unsigned)blocks, (unsigned)mean_us, (unsigned)max_us,
                (double)mean_us * 100.0 / (double)stream_budget_us,
@@ -5477,7 +5477,7 @@ static int seq_apply_command(int argc, char **argv)
     static sloop_step_batch_t stepw;
     edit_cmd_t cmd = {0};
     sloop_step_edit_t edit = {0};
-    uint32_t u[10];
+    uint32_t u[12]; /* STEPWRITE 的可选 lvl/rat 用到 u[10]/u[11] */
     int32_t s;
     const char *what = argc >= 3 ? argv[2] : "";
     char name[12];
