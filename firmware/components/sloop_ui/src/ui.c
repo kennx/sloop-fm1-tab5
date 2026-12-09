@@ -89,6 +89,7 @@
 #include "sloop_store.h"
 #include "text_input.h"
 #include "theme.h"
+#include "ui_menu.h"
 #include "view.h"
 
 static const char *TAG = "sloop_ui";
@@ -1202,17 +1203,21 @@ uint8_t sloop_ui_page_count(void)
 uint8_t sloop_ui_page_order_next(uint8_t page)
 {
     uint8_t first = 0xFF;
-    bool seen = false;
-    for (uint8_t g = 0; g < GROUP_COUNT; g++) {
-        for (uint8_t i = 0; i < k_groups[g].count; i++) {
-            uint8_t pid = k_groups[g].pages[i];
-            if (page_def(pid) == NULL) continue; /* 未注册页不参与轮转 */
-            if (first == 0xFF) first = pid;
-            if (seen) return pid;
-            if (pid == page) seen = true;
+    for (uint8_t i = 0; i < UI_MENU_COUNT; i++) {
+        uint8_t pid = ui_menu_page_at(i);
+        if (page_def(pid) != NULL) {
+            first = pid;
+            break;
         }
     }
-    return first; /* 未找到当前页（未注册/非法）→ 首个；末尾回卷 → 首个 */
+    /* 未注册/非法页 → 首个已注册页（与旧组表轮转一致）。 */
+    int idx = ui_menu_index_of(page);
+    if (idx < 0 || page_def(page) == NULL) return first;
+    for (uint8_t k = 1; k <= UI_MENU_COUNT; k++) {
+        uint8_t pid = ui_menu_page_at((uint8_t)((idx + k) % UI_MENU_COUNT));
+        if (page_def(pid) != NULL) return pid;
+    }
+    return first; /* 当前页已注册 ⇒ 环回自身，不可达 */
 }
 
 uint8_t sloop_ui_current_page(void)

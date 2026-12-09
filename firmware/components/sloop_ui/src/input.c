@@ -345,9 +345,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_PAGE_NEXT: {
         /* 只记目标页：切页在 30ms UI 定时器（LVGL 上下文）执行，输入路径不等锁。
-         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4；5D-2 Task 6 起 13 页：
-         * MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→SONG→PROJECTS→
-         * PRESETS→SYSTEM→DEVICE→MIXER，跳过未注册页）。
+         * 目标页 = ui_menu.h 页序表的下一张（ADR-005 §4；5F D5：菜单 = TAB = UI MEM
+         * 行序；跳过未注册页）。
          * 「一拍一页」：目标页按**当前页**计算、邮箱只保留最后请求——同一 tick 内
          * 连按 N 次 tab 只前进一页（不是 N 页），多页跳转请用 console `UI`。 */
         uint8_t next = sloop_ui_page_order_next(sloop_ui_current_page());

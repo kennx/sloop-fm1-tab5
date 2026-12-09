@@ -34,6 +34,7 @@
 #include "song_editor.h"
 #include "text_input.h"
 #include "theme_derive.h"
+#include "ui_menu.h"
 #include "ui_nav.h"
 #include "view.h"
 
@@ -820,6 +821,43 @@ static void case_nav_groups(void)
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
     /* 最长组签 MIXER（5 字符）：16pt Montserrat 大写 ≈ 11px/字符（保守上界）须放进签宽 */
     check_ll("MIXER 标签宽 ≤ 组签宽", 11 * 5 <= UI_GROUP_W, 1);
+}
+
+/* 5F D5：页序纯数据表 ui_menu.h。菜单顺序 = TAB 扁平轮转 = UI MEM 行序，
+ * 15 页各出现一次；page_at/index_of 往返、RECORDER→SEQ 环绕、未知页 -1。 */
+static void case_menu_order(void)
+{
+    static const uint8_t expected[15] = {
+        APP_PAGE_SEQUENCER, APP_PAGE_LIVE,     APP_PAGE_PATTERNS, APP_PAGE_SONG,
+        APP_PAGE_ANALOG,    APP_PAGE_TRACKS,   APP_PAGE_SAMPLE,   APP_PAGE_DSYN,
+        APP_PAGE_FM6P,      APP_PAGE_TOOLS,    APP_PAGE_PROJECTS, APP_PAGE_PRESETS,
+        APP_PAGE_SYSTEM,    APP_PAGE_DEVICE,   APP_PAGE_RECORDER,
+    };
+    uint8_t seen[APP_STATE_PAGES] = {0};
+    check_ll("页序表项数", UI_MENU_COUNT, 15);
+    for (uint8_t i = 0; i < UI_MENU_COUNT; i++) {
+        uint8_t pid = ui_menu_page_at(i);
+        check_ll("页序表顺序", pid, expected[i]);
+        check_ll("页 id 合法", pid < APP_STATE_PAGES, 1);
+        if (pid < APP_STATE_PAGES) seen[pid]++;
+        check_ll("page_at/index_of 往返", ui_menu_index_of(pid), (long long)i);
+    }
+    for (uint8_t p = 0; p < APP_STATE_PAGES; p++) {
+        check_ll("页序表无重复且无空位/退役页", seen[p],
+                 (p == APP_PAGE_SEQUENCER || p == APP_PAGE_LIVE || p == APP_PAGE_PATTERNS ||
+                  p == APP_PAGE_SONG || p == APP_PAGE_ANALOG || p == APP_PAGE_TRACKS ||
+                  p == APP_PAGE_SAMPLE || p == APP_PAGE_DSYN || p == APP_PAGE_FM6P ||
+                  p == APP_PAGE_TOOLS || p == APP_PAGE_PROJECTS || p == APP_PAGE_PRESETS ||
+                  p == APP_PAGE_SYSTEM || p == APP_PAGE_DEVICE || p == APP_PAGE_RECORDER)
+                     ? 1
+                     : 0);
+    }
+    check_ll("RECORDER→SEQ 环绕",
+             ui_menu_page_at((uint8_t)((ui_menu_index_of(APP_PAGE_RECORDER) + 1) % UI_MENU_COUNT)),
+             APP_PAGE_SEQUENCER);
+    check_ll("未知页 index_of = -1", ui_menu_index_of(APP_PAGE_PLAY), -1);
+    check_ll("空位页 index_of = -1", ui_menu_index_of(APP_PAGE_FM6), -1);
+    check_ll("page_at 越界 = 0xFF", ui_menu_page_at(UI_MENU_COUNT), 0xFF);
 }
 
 /* EDIT 层步工具键（P4-F Task 6，ADR-006；5D-1b 起作用于 Sequencer 页）：k = 参数锁、l = 解锁、9 / ; = fill 条件循环。
@@ -1737,6 +1775,7 @@ int main(void)
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
     run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
+    run("页序表：15 页顺序/环绕/往返（D5）", case_menu_order);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);

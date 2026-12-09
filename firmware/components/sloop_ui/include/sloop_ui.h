@@ -3,9 +3,8 @@
  *
  * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 8 个组签
  * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
- * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→REC→MIXER；5E-5 Task 24 起 14 页 / 8 组、
+ * 已注册子页；组内顺序 = 子页顺序，`TAB` 按 ui_menu.h 的页序表扁平轮转（5F D5：
+ * 菜单 = TAB = UI MEM 行序；5E-5 Task 24 起 14 页 / 8 组、
  * 5E-6 Task 31 起 15 页 / 9 组（REC 是单页组），
  * MIXER 沿用 APP_PAGE_TRACKS 的 id）。PLAY 与 TRANSPORT 两页同任务退役
  * （APP_PAGE_PLAY=0 / APP_PAGE_TRANSPORT=3 留给 console 页名表做空位）。
@@ -59,15 +58,14 @@ typedef struct {
  * （注册表满）；ESP_ERR_INVALID_STATE（UI 已启动）。 */
 esp_err_t ui_page_register(const ui_page_t *page);
 
-/* 已注册页数（注册顺序；输入层的 tab 轮转按组顺序扁平轮转，不按本计数）。
+/* 已注册页数（注册顺序；输入层的 tab 轮转按 ui_menu.h 的页序表扁平轮转，不按本计数）。
  * 注册表只在 start 前写入，读无需加锁；UI 未启动时返回已注册的外部页数（通常 0）。 */
 uint8_t sloop_ui_page_count(void);
 
-/* `TAB` 的下一张页（ADR-005 §4）：按组顺序扁平轮转
- * MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER，**跳过未注册页**（APP_PAGE_PLAY /
- * APP_PAGE_STEP / APP_PAGE_TRANSPORT / APP_PAGE_FM6 是空位）。page 未注册/非法时返回
- * 第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖注册表（start 前可调用）。 */
+/* `TAB` 的下一张页（ADR-005 §4）：按 ui_menu.h 的页序表（D5：菜单 = TAB = UI MEM 行序）
+ * 顺序前进、末尾回卷，**跳过未注册页**（空位/退役 id 不在表里，外部注册页也不进轮转）。
+ * page 未注册/非法时返回表中第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖
+ * 注册表（start 前可调用）。 */
 uint8_t sloop_ui_page_order_next(uint8_t page);
 
 /* 组签/子签的程序化入口（console `UI TAB <group>` / `UI SUB <index>`，R32）：与物理
