@@ -1,7 +1,7 @@
 # AGENTS.md — sloop-fm1-tab5 项目协作规范
 
 > 本文件是本仓库所有 AI 代理与协作者的第一入口。**每次会话开始先读本文件**；项目演进时按「文档维护协议」同步更新本文件与 `docs/`。
-> **本文件是索引**（保持 ≤32KB）：组件现状、脚本逐条说明、console/注入命令全义、门禁完整判据已拆到 `docs/dev/reference/`（firmware-map / scripts / console-and-injection / verification-gates）——改动涉及哪一块，先读对应参考文件；写回规则见 §6。
+> **本文件是索引**（保持 ≤32KB）：组件现状、脚本逐条说明、console/注入命令全义、门禁完整判据已拆到 `docs/dev/reference/`——改动涉及哪一块，先读对应参考文件；写回规则见 §6。
 
 ---
 
@@ -49,9 +49,9 @@ sloop-fm1-tab5/
 │   │   ├── sloop-fm1-go.md
 │   │   └── editor-protocol.md
 │   ├── deferred-issues.md         # 延迟处理问题清单（活文档：条目解决即删，见 §6）
-│   ├── design/                    # 架构决策与移植路线图（001-idf-version、002-port-roadmap、003-phase2-entry、004-upstream-import、005-ui-architecture、006-keyboard-mapping、007-audio-lifecycle、008-param-pages、009-storage-backend、010-sequencer-arranger、011-sound-design、012-feature-parity-checklist、013-usb-midi-host、014-dual-mode-scheduling）
+│   ├── design/                    # 架构决策与移植路线图（001-idf-version、002-port-roadmap、003-phase2-entry、004-upstream-import、005-ui-architecture、006-keyboard-mapping、007-audio-lifecycle、008-param-pages、009-storage-backend、010-sequencer-arranger、011-sound-design、012-feature-parity-checklist、013-usb-midi-host、014-dual-mode-scheduling、015-uac-audio-path、016-media-assets-and-patterns、017-audio-deadline-and-ui-acceleration）
 │   ├── superpowers/               # AI 协作工作流产物：specs/（移植设计规格）与 plans/（分阶段详细实施计划）
-│   └── dev/                       #    开发日志/环境/设备档案（device-notes.md、verification-log.md、closeout-phase4.md、closeout-phase5a.md）
+│   └── dev/                       #    开发日志/环境/设备档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d}.md；5E 收口后补 5e）
 │       └── reference/             #    AGENTS.md 拆出的全文参考（本文件只留索引）：firmware-map.md 组件现状 · scripts.md 脚本逐条 ·
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
@@ -64,11 +64,9 @@ sloop-fm1-tab5/
 │   ├── env.sh                     #    ESP-IDF 环境探测（被各脚本 source）
 │   ├── build.sh                   #    构建（可 --clean）
 │   ├── inject/                    #    十六条注入场景 .sh + inject.py（场景逻辑都在 inject.py；逐脚本见 §5.1）
-│   ├── {knob,state,seq,synth,editor-proto,usb-fm1,fm1-ctrl}-test.sh
+│   ├── {knob,state,seq,seq-notes,synth,sound,media,sloop-rec,editor-proto,usb-fm1,fm1-ctrl,fm1-state,fm1-sync}-test.sh
 │   ├── *-host-test.c              #    host 门禁（上一行的 *-test.sh）与其用例源；其余用例源在 components/*/test/*_test.c（§5.1）
-│   ├── (其余脚本)                 #    build/flash/screenshot/verify、device-selftest.py、selftest-heap.py、desc-check.py、
-│                                     soak.py、soak-selftest.py、screenshot_matrix.py、gen_*_fixtures.py、fixture_host_check.c、
-│                                     store_raw.py、sample_upload.py——逐脚本摘要见 §5.1，全文见 reference/scripts.md
+│   ├── (其余脚本)                 #    构建/烧录/截屏/自检/soak/fixture 等——逐脚本摘要见 §5.1，全文见 reference/scripts.md
 │   └── requirements.txt           #    Python 依赖（pyserial/Pillow/numpy 可选）
 ├── third_party/                   # 第三方源码与完整性清单
 │   ├── sloop-fm1/                 #    vendored 上游 SLOOP 2.8.5（bac9c05）精简子树，只读
@@ -106,11 +104,12 @@ sloop-fm1-tab5/
 | `scripts/screenshot.py PORT [OUT.png] [--retry N]` | `SCR` 取帧缓冲 → PNG（默认落 `build/verify/`；`--selftest` 离线自测；含复位/重试 helper 供场景复用） |
 | `scripts/host-test.sh` | 上游 golden/DSP 回归门禁（强制刷新生成头；禁止基线更新） |
 | `scripts/seq-test.sh` | host 单测：音序步/锁/pattern 工具 + PER3/DSU 字节层（persist 段）+ sections/chain/SONG（含 `persist-host-test.c`） |
-| `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，70 例） |
+| `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，71 例） |
 | `scripts/knob-test.sh` | `sloop_ui` 纯函数 host 单测（旋钮数学/格式化、`input_map` 键表、布局表、导航表、色表） |
 | `scripts/sound-test.sh` | `sloop_ui` Sound 仪表盘纯函数 host 单测（卡片成员表、扁平下标、两列 staggered 布局、焦点移动、环带） |
 | `scripts/seq-notes-test.sh` | `sloop_ui` 卷帘音符模型纯函数 host 单测（解码 / 编码 / 群移 / Q / 移调） |
 | `scripts/synth-test.sh` | host 单测：DSYN 24 字段 / FM6 155B patch / 采样槽适配 |
+| `scripts/media-test.sh` / `sloop-rec-test.sh` | `sloop_media`（WAV/ADPCM/重采样/chop）+ `sloop_patterns` 与 `sloop_rec`（采集环/分数步长 SRC）的 host 单测 |
 | `scripts/fm1-ctrl-test.sh` / `fm1-state-test.sh` / `fm1-sync-test.sh` | `fm1_ctrl` 队列、`fm1_state` 快照、`fm1_sync` 翻译/乐观更新 host 单测 |
 | `scripts/device-selftest.py PORT [--case NAME] [--output LOG]` | 设备全量 `ENG SELFTEST` 182 例，与 golden 严格比对（自动 AUTO OFF / AUDIO OFF→ON） |
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
@@ -151,7 +150,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
 
-固件实现要求：console 组件注册 `SCR` 命令；从显示控制器的活动帧缓冲取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（15 页，如 `mixer|sound|tools|sample|seq|live|patterns|recorder|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+固件实现要求：console 注册 `SCR`；取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（15 页，如 `mixer|sound|tools|sample|seq|live|patterns|recorder|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
 
 ### 5.4 UI 视觉验证标准（涉及 UI 的改动必做）
 
@@ -215,7 +214,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | 固件代码 | `scripts/build.sh` 退出码 0，且**不新增**编译警告/错误 |
 | 固件代码（烧录验证） | esptool 输出 `Hash of data verified`；启动日志无 fatal/abort/backtrace |
 | UI 相关 | §5.4 全流程：截屏成功 + 视觉检查通过 |
-| host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`seq-notes-test.sh`、`synth-test.sh`、`media-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
+| host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`seq-notes-test.sh`、`synth-test.sh`、`media-test.sh`、`sloop-rec-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
 | 设备自检与堆 | `python3 scripts/device-selftest.py` **182/182**；`python3 scripts/selftest-heap.py` PASS；`python3 scripts/desc-check.py` PASS |
 | 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十六条场景（`step_edit` 的 ⑦ 为操作员待办）+ 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
 | 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900`（阶段收口 3h）退出码 0；判据与口径见参考 |

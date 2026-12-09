@@ -504,8 +504,8 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
 
 #### 5.5 P4-F 终态 18 页/9 组预算（Task 6；Task 7 有序对全矩阵实测，2026-11-25）
 
-§5.3/§5.4 是 Task 4/5 的中间态，本节是 P4-F 终态（取代 §5 的 12 页口径表）；**5B-1 起的现行
-口径（13 页）见 §5.6**。
+§5.3/§5.4 是 Task 4/5 的中间态，本节是 P4-F 终态（取代 §5 的 12 页口径表）；**5B-1 起的
+口径（13 页）见 §5.6**，现行口径（5E-6 Task 31 起 15 页）见 §1 的组 est 表与 §5 的 5E-5/5E-6 节。
 
 - **终态** = §5.4 的 17 页 + MIX 的第 3 张子签 TOOLS（`APP_PAGE_TOOLS=18`、`APP_STATE_PAGES=19`）。
   TAB 序见 §4，组表见 §1。
@@ -572,13 +572,14 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   - `lvgl_stack_free`（nav 全场景收尾）5,036 / 5,116B（门禁 ≥2,048）。
   - 复现入口：`bash scripts/inject/nav.sh` 的 ⑩；阶段收口矩阵按同一口径重跑。
 
-#### 5.6 5B-1 13 页/9 组预算（Task 7，2026-11-27；现行口径）
+#### 5.6 5B-1 13 页/9 组预算（Task 7，2026-11-27；当时口径）
 
-五张族页退役（§1 的 ④）之后的账面；§5.5 保留为 P4-F 终态的历史记录。
+五张族页退役（§1 的 ④）之后的账面；§5.5 保留为 P4-F 终态的历史记录。**现行口径（5E-6 Task 31
+起）见 §1 的组 est 表与 §5 的 5E-5/5E-6 节：15 页 / 9 组 / Σest 99,840、`APP_STATE_PAGES` 24。**
 
-- **页表** = 13 个注册页（TAB 序见 §4）；`APP_STATE_PAGES` 仍是 19——空位 7 与退役的
+- **页表** = 13 个注册页（TAB 序见 §4）；`APP_STATE_PAGES` 当时为 19（5E-6 Task 31 起 24）——空位 7 与退役的
   GLOBAL/FX/MOD/SCALE/VOICE（4/5/15/16/17）不注册，console `UI <页名>` 回 `UI ERR not_registered <id>`。
-- **组 est**：PLAY 3,072 / TRACKS 7,168 / **EDIT 8,704**（= SOUND）/ **MIX 3,584**（= TOOLS）/ SYNTH 20,480 /
+- **组 est（5B-1 时点）**：PLAY 3,072 / TRACKS 7,168 / **EDIT 8,704**（= SOUND）/ **MIX 3,584**（= TOOLS）/ SYNTH 20,480 /
   SEQ 32,256 / SONG 12,288 / FILE 20,992 / SYS 10,240；Σ est **118,784**（`UI MEM sum_est`）。
 - **有序对账面**（规则同 §5.5：源组全建 Σ est + 目标组最贵目标页 est；EDIT/MIX 是单页组）：
 
@@ -602,7 +603,7 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   池剩余=11428B`；只建 PLAY 的稳态 `UI MEM registered=13`、`sum_est=118784`、
   `GROUP EDIT sum_est=8704`、`GROUP MIX sum_est=3584`。证据 `docs/dev/verify/5-pb1-2026-11-26/task-7-nav-stdout.log、task-7-nav-transcript.log`。
 
-#### 5.7 5E-3 Task 14 DSYN 页重做（2026-12-08；现行口径）
+#### 5.7 5E-3 Task 14 DSYN 页重做（2026-12-08；当时口径）
 
 - **版式**：`page_dsyn.c` 重写为「页眉 + 动作卡 + 四张自绘参数卡 + 16 lane 垫条」。
   四张卡各 1 个 LVGL 对象（卡内 27 个旋钮全部 `DRAW_MAIN` 直画），动作卡与 lane 垫各 1
@@ -617,7 +618,8 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   `CMD_DSYN_STORE`；lane 试听 `CMD_DSYN_AUDITION`；Use = 选鼓轨 + `CMD_SET_PARAM(P_E0)`。
   页面只读 `sloop_ui_dsyn_*`（`sloop_ui_dsyn_dirty/flush` 是 Task 14 新增的 view 读口）。
 - **预算**：est **8,704B**（spec §5.1；原 7,168），设备首建实测 delta **3,068B**、
-  build 6ms、`pool_free` 46,720B；SYNTH Σ est **24,064**、13 页 Σ est **84,480**。
+  build 6ms、`pool_free` 46,720B；当时 SYNTH Σ est 24,064、13 页 Σ est 84,480
+  （5E-4 Task 19 起 27,136；5E-6 Task 31 起 15 页 Σ est **99,840**）。
   COM/COMPANION 的 DSYN kit 缓存由 Task 13 提供；Store 横幅的「未落盘」在 LOCAL 读
   `sloop_store_dsu_dirty()`、COMPANION 读 `fm1_dsyn` 的 `unsaved`（成功 STORE rc 0 才清）。
 - **TAP 回显**：`-> DSYN kit= lane= card= knob= select` / `-> DSYN kit= lane= card= knob=
@@ -916,9 +918,10 @@ Sloop Go `MidiBrowserScreen.kt` / `ClipUi.kt` 的本机 pattern 库页。定位�
   Save/Rename/Delete 走带中拒绝（`sloop_ui_transport_active`，COMPANION 看设备 playing）；
   Load 允许在走带中下发。
 - **预算**：est **4,096B**（spec §5.1 计划上限，不得上抬），设备实测首建 delta **476B**
-  （单对象 + 缩略图缓存 PSRAM）；SEQ Σ est **6,656**、14 页 Σ est **91,648**。`SLOOP_TAP_PATTERNS`
+  （单对象 + 缩略图缓存 PSRAM）；SEQ Σ est **6,656**（当时 14 页 Σ est 91,648；5E-6 Task 31
+  起 15 页 Σ est **99,840**）。`SLOOP_TAP_PATTERNS`
   按只增不重排追加为 58（spec §5.1 的 54 已被 5E-1 `SLOOP_TAP_TEXT` 占用）。
-- **验证**：`knob-test` 的 PATTERNS 命中矩形 + 14 页/8 组/Σest；设备 `UI patterns` / `UI MEM` /
+- **验证**：`knob-test` 的 PATTERNS 命中矩形 + 15 页/9 组/Σest 99,840（5E-6 Task 31B 实测）；设备 `UI patterns` / `UI MEM` /
   `PAT LIST|LOAD|SAVE|RENAME|DELETE` / TAP 全链路；截屏 `patterns default|drums`（含缩略图、行、
   按钮）目检。
 

@@ -12,7 +12,7 @@
 > （阶段 4 / P4-0 Task 4、9、10）。
 > **沿革（TRACKS 页已退役）**：TRACKS 页在 5B-2 由 Mixer 页取代（页 id 1 不变、页名 `mixer`、`tracks` 别名删除），
 > 下文提到 TRACKS 的段落均为当时点记录；Mixer 的现状见文末「Mixer 页」。
-> **沿革（页数）**：5B-3 起 SYS 组为 SYSTEM + DEVICE 两页、扁平序 14 页 / Σest 124,928，下文 13 页 / Σ 121,856 的段落为当时点记录；
+> **沿革（页数）**：5B-3 起 SYS 组为 SYSTEM + DEVICE 两页、扁平序 14 页 / Σest 124,928；5E-5/5E-6 起为 15 页 / 9 组 / Σest 99,840（+PATTERNS 4,096、+RECORDER 8,192、第 9 组 REC）。下文 13 页 / Σ 121,856 的段落为当时点记录；
 > Device 的现状见文末「Device 页」。
 
 ## 背景
@@ -1057,7 +1057,7 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
 
 - **族页退役（Task 7，2026-11-27）**：仪表盘覆盖了原五张族页的全部参数，MOD/SCALE/VOICE/GLOBAL/FX 自布局表与
   组表退役——`PARAM_PAGES` 只剩 SOUND（下标 0）与 SAMPLE（下标 1），`PARAM_PAGE_COUNT` 7→2；页 id 保留为不注册的
-  枚举值（`UI <页名>` ⇒ `UI ERR not_registered <id>`），EDIT = SOUND、MIX = TOOLS（13 页，ADR-005 §5.6）。chip 框架
+  枚举值（`UI <页名>` ⇒ `UI ERR not_registered <id>`），EDIT = SOUND、MIX = TOOLS（当时 13 页，ADR-005 §5.6；5E-6 起 15 页 / 9 组）。chip 框架
   （`PARAM_CHIP_WHEN_ANALOG`、chip 行、`UI <page> CHIP` 的多页假设）与鼓轨逐槽规则留在 `page_params.c` /
   `page_layout.h`，当前没有实例；012 §3 的族页槽位表由 `sound_layout.h` 承载，`knob-test.sh` 里对应它们的槽表断言
   删除（`sound-test.sh` 逐槽钉住卡片成员；knob-test 16 例）。`params.sh` 的族页段与 SOUND 8 槽段删除（卡片上的设备
@@ -1101,7 +1101,8 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
 鼓轨 `P_LEVEL` 是死参数）并接通物理触摸（标题/推子/三按钮 `CLICKED` → `page_mixer_tap`，`UI CLICK` 注入验证）：
 写路径 = 轨 0–2 `CMD_SET_PARAM{P_LEVEL}`、轨 3 `CMD_SET_GLOBAL{L_G_DRLVL}`。
 
-- **页表**：13 页 / 9 组不变；组表 `X(MIXER, APP_PAGE_TRACKS)` 取代 `X(TRACKS, …)`，组签文案 `MIXER`；扁平序
+- **页表（5B-2 时点）**：当时 13 页 / 9 组；5E-6 起 **15 页 / 9 组**，扁平序
+  `MIXER → SOUND → … → DEVICE → RECORDER`。组表 `X(MIXER, APP_PAGE_TRACKS)` 取代 `X(TRACKS, …)`，组签文案 `MIXER`；当时扁平序
   `PLAY → MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → STEP → TRANSPORT → SONG → PROJECTS → PRESETS → SYSTEM`。
   **`tracks` 别名已删除（退役）**：`UI tracks` 回 `UI ERR page`（任意未匹配的单 token 页名同一令牌）；`UI mixer` 回
   `UI page=mixer (1)`。
@@ -1131,8 +1132,8 @@ SAMPLE / DSYN / FM6P 保持 P4-D 的整页结构（§8.5–§8.8）；TRANSPORT 
 （`app_state_t.link` / `state_set_link_provider`，`main.c` 注册只读 provider 读 `usb_fm1` / `fm1_session` 三个只读口）
 进入页面，页面不碰 USB 头。
 
-- **页表**：**14 页 / 9 组**；组表 `X(SYS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE)`（SYS 两页，组签文案不变）；扁平序
-  `… → PROJECTS → PRESETS → SYSTEM → DEVICE`；Σest **124,928**（= 121,856 + 3,072），SYS 组 Σ 13,312。
+- **页表（5B-3 时点）**：当时 **14 页 / 9 组**（5E-5/5E-6 起 15 页 / 9 组、Σest **99,840**）；组表 `X(SYS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE)`（SYS 两页，组签文案不变）；扁平序
+  `… → PROJECTS → PRESETS → SYSTEM → DEVICE`；当时 Σest **124,928**（= 121,856 + 3,072），SYS 组 Σ 13,312。
   `UI SUB 0` = SYSTEM(14)、`UI SUB 1` = DEVICE(19)、`UI SUB 2` 越界（原 SYS 单页组 `UI SUB 0 → UI ERR sub 0` 不再成立）。
 - **预算**：est **3,072**（单对象自绘；规格 §3.3 不得上抬）。实测 delta **364–380B**、build **2–4ms**；有序对 `SEQ → DEVICE`
   池剩余 **19,476–19,868B**（≥4,096，同组同路径下比 `SEQ → SYSTEM` 的 14,700B 更宽裕）；`UI step ↔ UI device` 热身后
