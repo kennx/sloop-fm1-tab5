@@ -101,6 +101,7 @@ static float *s_spec_out;  /* 192 点临时谱 */
 static sloop_spec_t *s_spec; /* 按监听流率创建；NULL = 分析不可用 */
 static uint32_t s_an_pos;    /* s_an_mono 的下一写位置 */
 static uint32_t s_an_last_ms;
+static uint32_t s_lock_settle_until; /* 预填后的锁判定静默窗（起流瞬态不算失锁） */
 static uint16_t s_an_lvl_hold[2]; /* 0.92/周期衰减保持 */
 static uint64_t s_cyc_l2, s_cyc_r2;    /* 本周期左右声道平方和（RMS 能量差） */
 static uint32_t s_cyc_peak[2];         /* 本周期左右声道峰值 */
@@ -903,6 +904,8 @@ void sloop_rec_mix(int32_t *block, uint32_t frames)
         if (rec_ring_level_frames(&s_ring) < REC_PRIME_FRAMES) return;
         s_primed = true;
         rec_ring_clear_counters(&s_ring);
+        /* 起流瞬态（UAC 分段交付 + 首批消费）会短暂落到下界以下；1 s 内不判失锁。 */
+        s_lock_settle_until = (uint32_t)(esp_timer_get_time() / 1000) + 1000u;
     }
 
     rec_uac_stream_t st;
@@ -954,7 +957,10 @@ void sloop_rec_mix(int32_t *block, uint32_t frames)
      * 超过 1.4 s 丢到 ~0.5 s；区间内每 64 块做一次 ±0.02% 步长微调，不逐块抖动。 */
     const uint32_t level_frames = rec_ring_level_frames(&s_ring);
     const uint32_t level_ms = rate ? (uint32_t)(((uint64_t)level_frames * 1000u) / rate) : 0u;
-    if (level_ms < REC_LOCK_MIN_MS || level_ms > REC_LOCK_MAX_MS) {
+    const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    if (now_ms < s_lock_settle_until) {
+        s_lock_out = false;
+    } else if (level_ms < REC_LOCK_MIN_MS || level_ms > REC_LOCK_MAX_MS) {
         if (!s_lock_out) {
             s_lock_out = true;
             s_lock_lost++;
