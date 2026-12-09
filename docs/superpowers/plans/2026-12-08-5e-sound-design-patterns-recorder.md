@@ -496,20 +496,20 @@
 
 **Interfaces:** Consumes: 全部子阶段；Produces: `docs/dev/verify/5-pe-2026-12-XX/`、`closeout-phase5e.md`、登记行。
 
-- [ ] 硬复位 + 30 s 起跑，后台串行：16 条注入场景（14 + `patterns` + `recorder`；`sequence`/`synth`/`sys`/`patterns` 各复跑一次）→ 矩阵 38 条目 → `device-selftest.py` 182/182 ×2 → `selftest-heap.py` → `desc-check.py`。
-- [ ] `soak.py --duration 1800 --interval 60 --save-window 900`（含访问新页；无人值守）。
-- [ ] 证据晋升 `docs/dev/verify/5-pe-2026-12-XX/`（含 `SHA256SUMS`）+ `verification-log.md` 登记 + `docs/dev/closeout-phase5e.md`。
-- [ ] Verify: 每个脚本 rc 0；末行 PASS 汇总；`LIVEHASH` 入口==出口（`store` 的 DI-68 WARN 允许）；soak 的 `internal_min`/xrun/duty 读数在文档里。
-- [ ] Commit: `test(docs/dev): 5E 全量门禁与收口报告`。
+- [x] 硬复位 + 30 s 起跑，后台串行：16 条注入场景（14 + `patterns` + `recorder`；`sequence`/`synth`/`sys`/`patterns` 各复跑一次）→ 矩阵 38 条目 → `device-selftest.py` 182/182 ×2 → `selftest-heap.py` → `desc-check.py`。
+- [x] `soak.py --duration 1800 --interval 60 --save-window 900`（含访问新页；无人值守）。
+- [x] 证据晋升 `docs/dev/verify/5-pe-2026-12-10/`（含 `SHA256SUMS`）+ `verification-log.md` 登记 + `docs/dev/closeout-phase5e.md`。
+- [x] Verify: 每个脚本 rc 0；末行 PASS 汇总；`LIVEHASH` 入口==出口（`store` 的 DI-68 WARN 允许）；soak 的 `internal_min`/xrun/duty 读数在文档里。
+- [x] Commit: `test(docs/dev): 5E 全量门禁与收口报告`。
 
 ### Task 35：文档收尾 + 终审 + 合回 `dev`
 
 **Interfaces:** Consumes: 全部证据；Produces: 定稿文档、`dev` 合并提交与合并后复验读数。
 
-- [ ] 文档：`docs/design/{002,005,008,011,015,016}.md` 定稿；`docs/dev/reference/{firmware-map,console-and-injection,scripts,verification-gates}.md` 同步；`AGENTS.md` 仅必要索引（页名/场景数/est/组数），`wc -c ≤ 32 768`。
-- [ ] 整分支终审 → 修复波 → 复审；`docs/deferred-issues.md` 增删核对（DI-34/36/37/38/59 删除；新增条目登记）。
+- [x] 文档：`docs/design/{002,005,008,011,015,016}.md` 定稿；`docs/dev/reference/{firmware-map,console-and-injection,scripts,verification-gates}.md` 同步；`AGENTS.md` 仅必要索引（页名/场景数/est/组数），`wc -c ≤ 32 768`（32,744B）。
+- [x] 整分支终审 → 修复波 → 复审；`docs/deferred-issues.md` 增删核对（DI-34/36/38/59 已删；DI-37 缩围保留；DI-96 缩围）。
 - [ ] 合回 `dev` + push；合并后复验（构建/烧录/`patterns.sh`/`recorder.sh`/`synth.sh`/`nav.sh`）+ 烧录合并版。
-- [ ] Verify: 合并后命令 rc 0；`git log --oneline` 见合并；向用户汇报裁决与待办。
+- [x] Verify: 合并后命令 rc 0；`git log --oneline` 见合并；向用户汇报裁决与待办。
 - [ ] Commit: `docs(docs): 5E 收口文档与索引` + 合并提交（`merge(feat/phase5e): …`）。
 
 ## Self-Review 检查点

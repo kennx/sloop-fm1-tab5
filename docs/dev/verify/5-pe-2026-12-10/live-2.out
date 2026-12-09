@@ -1,0 +1,406 @@
+  [fw] SCR
+  [fw] I (72080) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (86180) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+== inject live @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-live-20261210-022328.log
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [PASS] ⓪ 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] ⓪ 写前捕获已落盘 fm1-orig-20261210-022328.txt（sel=0 T0 len=64 不可写标志=无 micro/fill/锁有值=(False, False, 0)）
+  [PASS] ① UI seq
+  [PASS] ① UI live（页 id 21）
+  [PASS] ① UI MEM LIVE state=built est=1,024 delta=476 build_ms=2
+  [PASS] ① LIVE est=1024（期望 1,024）delta=476（0 < delta ≤ est）build_ms=2（0 < x ≤ 100）
+  [PASS] ① GROUP SEQ built=2 sum_est=6,656
+  [PASS] ② TAP STOP
+  [PASS] ② STATE SNAP playing=0 = 0
+  [PASS] ② TAP PLAY
+  [PASS] ② PLAY 落地: STATE SNAP playing=1（期望 1）
+  [PASS] ② ENG SNAP playing=1
+  [PASS] ② 归一 BPM=40（tap 的判据不依赖往返延迟）
+  [PASS] ② TAP BPM → -> LIVE bpm value=40
+  [PASS] ② TAP BPM → -> LIVE bpm value=162
+  [PASS] ② BPM tap 落地（40 → 162） = 162
+  [PASS] ② BPM tap 改变了本地 BPM（40 → 162）
+  [PASS] ② TAP MST 标签 ⇒ 交还旋钮（op 11 值 127）
+  [PASS] ② ENG LIVE master=0（knob）
+  [PASS] ② TAP 滑条 x=558 ⇒ 页面电平 63
+  [PASS] ② ENG LIVE master=64（页面电平 + 1）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ②b UI live（选轨 0 后回页）
+  [PASS] ②b 按住 STU（T1）
+  [PASS] ②b STU 按下：46/48/45 = 16/127/2（期望 16/127/2）
+  [PASS] ②b 松开 STU
+  [PASS] ②b STU 松开还原 46/48/45 = 1/127/0
+  [PASS] ②b 按住 DST（T1）
+  [PASS] ②b DST 按下：33 0 → 127（推满）
+  [PASS] ②b 松开 DST
+  [PASS] ②b DST 松开还原 33 = 0
+  [PASS] ②b 按住 T4 REV（全局 26）
+  [PASS] ②b 鼓轨 REV 按下：G26 77 → 127
+  [PASS] ②b 松开 T4 REV
+  [PASS] ②b 鼓轨 REV 松开还原 G26 = 77
+  [PASS] ②b 按住 T4 DLY（全局 32）
+  [PASS] ②b 鼓轨 DLY 按下：G32 0 → 127
+  [PASS] ②b 松开 T4 DLY
+  [PASS] ②b 鼓轨 DLY 松开还原 G32 = 0
+  [PASS] ②b TAP MUTE（轨 1）
+  [PASS] ②b ENG SNAP mute=1
+  [PASS] ②b TAP MUTE（还原）
+  [PASS] ②b TAP SOLO（轨 1）
+  [PASS] ②b ENG SNAP solo=1
+  [PASS] ②b TAP SOLO（还原）
+  [PASS] ② 停走带（fill_next 的判据不与小节边界赛跑）
+  [PASS] ② STATE SNAP playing=0（FILL 段） = 0
+  [PASS] ②b 按住 FILL
+  [PASS] ②b FILL 按住：fill_held=1（基线 0）
+  [PASS] ②b 松开 FILL
+  [PASS] ②b FILL 松开回基线 = 0
+  [PASS] ②b TAP FILL NEXT
+  [PASS] ②b FILL NEXT 翻转 fill_arm = 1
+  [PASS] ②b TAP FILL NEXT（还原）
+  [PASS] ②b 按住 THROW REV
+  [PASS] ②b THROW REV 按住：ENG LIVE throws=0x01
+  [PASS] ②b 松开 THROW REV
+  [PASS] ②b THROW REV 松开：throws=0
+  [PASS] ②b 按住 THROW ECHO
+  [PASS] ②b THROW ECHO 按住：ENG LIVE throws=0x02
+  [PASS] ②b 松开 THROW ECHO
+  [PASS] ②b THROW ECHO 松开：throws=0
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-live-20261210-022328-live-default.png  (1280x720 rgb565)
+  [PASS] ③ LOOP 组垫底色 (24, 56, 48)（主色道 1，期望 1：LOOP）
+  [PASS] ③ GLITCH 组垫底色 (56, 40, 32)（主色道 0，期望 0：GLITCH）
+  [PASS] ③ FILTER 组垫底色 (24, 44, 72)（主色道 2，期望 2：FILTER）
+  [PASS] ③ MOD 组垫底色 (48, 44, 72)（主色道 2，期望 2：MOD）
+  [PASS] ③ CPU 位 LOCAL 显示 N/A（文字像素）: 区域 (1140, 88, 1256, 124) 内 (144, 148, 160)±16 像素 122（阈值 ≥8）
+  [PASS] ③ 按住 LOOP 4（实色探针）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-live-20261210-022328-live-pressed.png  (1280x720 rgb565)
+  [PASS] ③ 按住态实色：LOOP 4 垫 (24, 204, 112)（期望 ≈ 组色 0x1ECC70 的 rgb565 (24,204,112)）
+  [PASS] ③ 松开 LOOP 4
+  [PASS] ③ TAP 垫 0 LOOP 4
+  [PASS] ③ 按住垫 0
+  [PASS] ③ 垫 0 按住：ENG LIVE punch=0（期望 0）
+  [PASS] ③ 松开垫 0
+  [PASS] ③ 垫 0 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 1 LOOP 8
+  [PASS] ③ 按住垫 1
+  [PASS] ③ 垫 1 按住：ENG LIVE punch=1（期望 1）
+  [PASS] ③ 松开垫 1
+  [PASS] ③ 垫 1 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 2 LOOP 16
+  [PASS] ③ 按住垫 2
+  [PASS] ③ 垫 2 按住：ENG LIVE punch=2（期望 2）
+  [PASS] ③ 松开垫 2
+  [PASS] ③ 垫 2 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 3 LOOP 32
+  [PASS] ③ 按住垫 3
+  [PASS] ③ 垫 3 按住：ENG LIVE punch=3（期望 3）
+  [PASS] ③ 松开垫 3
+  [PASS] ③ 垫 3 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 24 LOOP 8T
+  [PASS] ③ 按住垫 24
+  [PASS] ③ 垫 24 按住：ENG LIVE punch=24（期望 24）
+  [PASS] ③ 松开垫 24
+  [PASS] ③ 垫 24 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 4 STUTTER
+  [PASS] ③ 按住垫 4
+  [PASS] ③ 垫 4 按住：ENG LIVE punch=4（期望 4）
+  [PASS] ③ 松开垫 4
+  [PASS] ③ 垫 4 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 5 REVERSE
+  [PASS] ③ 按住垫 5
+  [PASS] ③ 垫 5 按住：ENG LIVE punch=5（期望 5）
+  [PASS] ③ 松开垫 5
+  [PASS] ③ 垫 5 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 6 STOP
+  [PASS] ③ 按住垫 6
+  [PASS] ③ 垫 6 按住：ENG LIVE punch=6（期望 6）
+  [PASS] ③ 松开垫 6
+  [PASS] ③ 垫 6 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 7 HALF
+  [PASS] ③ 按住垫 7
+  [PASS] ③ 垫 7 按住：ENG LIVE punch=7（期望 7）
+  [PASS] ③ 松开垫 7
+  [PASS] ③ 垫 7 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 19 REWIND
+  [PASS] ③ 按住垫 19
+  [PASS] ③ 垫 19 按住：ENG LIVE punch=19（期望 19）
+  [PASS] ③ 松开垫 19
+  [PASS] ③ 垫 19 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 23 FREEZE
+  [PASS] ③ 按住垫 23
+  [PASS] ③ 垫 23 按住：ENG LIVE punch=23（期望 23）
+  [PASS] ③ 松开垫 23
+  [PASS] ③ 垫 23 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 8 LOW
+  [PASS] ③ 按住垫 8
+  [PASS] ③ 垫 8 按住：ENG LIVE punch=8（期望 8）
+  [PASS] ③ 松开垫 8
+  [PASS] ③ 垫 8 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 9 HIGH
+  [PASS] ③ 按住垫 9
+  [PASS] ③ 垫 9 按住：ENG LIVE punch=9（期望 9）
+  [PASS] ③ 松开垫 9
+  [PASS] ③ 垫 9 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 10 PHONE
+  [PASS] ③ 按住垫 10
+  [PASS] ③ 垫 10 按住：ENG LIVE punch=10（期望 10）
+  [PASS] ③ 松开垫 10
+  [PASS] ③ 垫 10 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 16 KILL LOW
+  [PASS] ③ 按住垫 16
+  [PASS] ③ 垫 16 按住：ENG LIVE punch=16（期望 16）
+  [PASS] ③ 松开垫 16
+  [PASS] ③ 垫 16 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 17 KILL MID
+  [PASS] ③ 按住垫 17
+  [PASS] ③ 垫 17 按住：ENG LIVE punch=17（期望 17）
+  [PASS] ③ 松开垫 17
+  [PASS] ③ 垫 17 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 18 KILL HIGH
+  [PASS] ③ 按住垫 18
+  [PASS] ③ 垫 18 按住：ENG LIVE punch=18（期望 18）
+  [PASS] ③ 松开垫 18
+  [PASS] ③ 垫 18 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 11 CRUSH
+  [PASS] ③ 按住垫 11
+  [PASS] ③ 垫 11 按住：ENG LIVE punch=11（期望 11）
+  [PASS] ③ 松开垫 11
+  [PASS] ③ 垫 11 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 12 ALIAS
+  [PASS] ③ 按住垫 12
+  [PASS] ③ 垫 12 按住：ENG LIVE punch=12（期望 12）
+  [PASS] ③ 松开垫 12
+  [PASS] ③ 垫 12 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 13 GATE
+  [PASS] ③ 按住垫 13
+  [PASS] ③ 垫 13 按住：ENG LIVE punch=13（期望 13）
+  [PASS] ③ 松开垫 13
+  [PASS] ③ 垫 13 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 14 ECHO
+  [PASS] ③ 按住垫 14
+  [PASS] ③ 垫 14 按住：ENG LIVE punch=14（期望 14）
+  [PASS] ③ 松开垫 14
+  [PASS] ③ 垫 14 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 15 WOBBLE
+  [PASS] ③ 按住垫 15
+  [PASS] ③ 垫 15 按住：ENG LIVE punch=15（期望 15）
+  [PASS] ③ 松开垫 15
+  [PASS] ③ 垫 15 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 20 OCT UP
+  [PASS] ③ 按住垫 20
+  [PASS] ③ 垫 20 按住：ENG LIVE punch=20（期望 20）
+  [PASS] ③ 松开垫 20
+  [PASS] ③ 垫 20 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 21 FLANGER
+  [PASS] ③ 按住垫 21
+  [PASS] ③ 垫 21 按住：ENG LIVE punch=21（期望 21）
+  [PASS] ③ 松开垫 21
+  [PASS] ③ 垫 21 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 22 AUTO-PAN
+  [PASS] ③ 按住垫 22
+  [PASS] ③ 垫 22 按住：ENG LIVE punch=22（期望 22）
+  [PASS] ③ 松开垫 22
+  [PASS] ③ 垫 22 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 25 MONO
+  [PASS] ③ 按住垫 25
+  [PASS] ③ 垫 25 按住：ENG LIVE punch=25（期望 25）
+  [PASS] ③ 松开垫 25
+  [PASS] ③ 垫 25 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ③ TAP 垫 26 FADE OUT
+  [PASS] ③ 按住垫 26
+  [PASS] ③ 垫 26 按住：ENG LIVE punch=26（期望 26）
+  [PASS] ③ 松开垫 26
+  [PASS] ③ 垫 26 松开：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ④ 按住 FILTER LOW 后离页
+  [PASS] ④ tab 离页 ⇒ 下一页（LIVE → PATTERNS，SEQ 组第 3 张子签）
+  [PASS] ④ 离页释放：ENG LIVE punch=-1（期望 -1 = 无）
+  [PASS] ④ 清理注入指针
+  [PASS] ④ 回 LIVE
+  [PASS] ④ 按住 STU 后切模式
+  [PASS] ④ STU 按住：本地 46=16（期望 16）
+  [PASS] ④ STU 按住时切 COMPANION
+  [PASS] ④ 切模式时在旧执行端还原：本地 46=1（期望 1）
+  [PASS] ④ 切模式后 FM-1 轨 0 的 46 未变：1（期望 1）
+  [PASS] ④ 回 LOCAL
+  [PASS] ④ 清理注入指针
+  [PASS] ⑤ SYNC MODE companion
+  [PASS] ⑤ UI live（COMPANION）
+  [PASS] ⑤ 入口 SYNC LIVE playing=0 bpm=82 master=knob cpu=13
+  [PASS] ⑤ CPU 设备百分比 cpu=13（0..100）
+  [PASS] ⑤ TAP PLAY（COMPANION）
+  [PASS] ⑤ SYNC LIVE playing=1
+  [PASS] ⑤ 归一 BPM=40（tap 的判据不依赖往返延迟）
+  [PASS] ⑤ TAP BPM（COMPANION）→ -> LIVE bpm value=40
+  [PASS] ⑤ TAP BPM（COMPANION）→ -> LIVE bpm value=150
+  [PASS] ⑤ SYNC LIVE bpm 40 → 150（期望 150）
+  [PASS] ⑤ 还原 BPM
+  [PASS] ⑤ TAP MST 标签（COMPANION）
+  [PASS] ⑤ TAP 滑条（COMPANION）
+  [PASS] ⑤ SYNC LIVE master=page(64)（期望 page(64)）
+  [PASS] ⑤ 还原 master（交还旋钮）
+  [PASS] ⑤ TAP MUTE
+  [PASS] ⑤ SYNC LIVE mutes bit0 翻转（False → True）
+  [PASS] ⑤ TAP SOLO
+  [PASS] ⑤ SYNC LIVE solos bit0 翻转（False → True）
+  [PASS] ⑤ 按住 FILL（COMPANION）
+  [PASS] ⑤ SYNC LIVE flags FILL_NOW=0x11
+  [PASS] ⑤ 松开 FILL
+  [PASS] ⑤ 按住 THROW REV（COMPANION）
+  [PASS] ⑤ SYNC LIVE throws=0x01（REV 位）
+  [PASS] ⑤ 松开 THROW REV
+  [PASS] ⑤ THROW 松开：throws=0
+  [PASS] ⑤ 按住垫 0
+  [PASS] ⑤ COMPANION 垫 0 按住：SYNC LIVE punch=0（期望 0 = 效果号）
+  [PASS] ⑤ 松开垫 0
+  [PASS] ⑤ COMPANION 垫 0 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 1
+  [PASS] ⑤ COMPANION 垫 1 按住：SYNC LIVE punch=1（期望 1 = 效果号）
+  [PASS] ⑤ 松开垫 1
+  [PASS] ⑤ COMPANION 垫 1 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 2
+  [PASS] ⑤ COMPANION 垫 2 按住：SYNC LIVE punch=2（期望 2 = 效果号）
+  [PASS] ⑤ 松开垫 2
+  [PASS] ⑤ COMPANION 垫 2 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 3
+  [PASS] ⑤ COMPANION 垫 3 按住：SYNC LIVE punch=3（期望 3 = 效果号）
+  [PASS] ⑤ 松开垫 3
+  [PASS] ⑤ COMPANION 垫 3 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 24
+  [PASS] ⑤ COMPANION 垫 24 按住：SYNC LIVE punch=24（期望 24 = 效果号）
+  [PASS] ⑤ 松开垫 24
+  [PASS] ⑤ COMPANION 垫 24 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 4
+  [PASS] ⑤ COMPANION 垫 4 按住：SYNC LIVE punch=4（期望 4 = 效果号）
+  [PASS] ⑤ 松开垫 4
+  [PASS] ⑤ COMPANION 垫 4 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 5
+  [PASS] ⑤ COMPANION 垫 5 按住：SYNC LIVE punch=5（期望 5 = 效果号）
+  [PASS] ⑤ 松开垫 5
+  [PASS] ⑤ COMPANION 垫 5 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 6
+  [PASS] ⑤ COMPANION 垫 6 按住：SYNC LIVE punch=6（期望 6 = 效果号）
+  [PASS] ⑤ 松开垫 6
+  [PASS] ⑤ COMPANION 垫 6 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 7
+  [PASS] ⑤ COMPANION 垫 7 按住：SYNC LIVE punch=7（期望 7 = 效果号）
+  [PASS] ⑤ 松开垫 7
+  [PASS] ⑤ COMPANION 垫 7 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 19
+  [PASS] ⑤ COMPANION 垫 19 按住：SYNC LIVE punch=19（期望 19 = 效果号）
+  [PASS] ⑤ 松开垫 19
+  [PASS] ⑤ COMPANION 垫 19 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 23
+  [PASS] ⑤ COMPANION 垫 23 按住：SYNC LIVE punch=23（期望 23 = 效果号）
+  [PASS] ⑤ 松开垫 23
+  [PASS] ⑤ COMPANION 垫 23 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 8
+  [PASS] ⑤ COMPANION 垫 8 按住：SYNC LIVE punch=8（期望 8 = 效果号）
+  [PASS] ⑤ 松开垫 8
+  [PASS] ⑤ COMPANION 垫 8 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 9
+  [PASS] ⑤ COMPANION 垫 9 按住：SYNC LIVE punch=9（期望 9 = 效果号）
+  [PASS] ⑤ 松开垫 9
+  [PASS] ⑤ COMPANION 垫 9 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 10
+  [PASS] ⑤ COMPANION 垫 10 按住：SYNC LIVE punch=10（期望 10 = 效果号）
+  [PASS] ⑤ 松开垫 10
+  [PASS] ⑤ COMPANION 垫 10 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 16
+  [PASS] ⑤ COMPANION 垫 16 按住：SYNC LIVE punch=16（期望 16 = 效果号）
+  [PASS] ⑤ 松开垫 16
+  [PASS] ⑤ COMPANION 垫 16 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 17
+  [PASS] ⑤ COMPANION 垫 17 按住：SYNC LIVE punch=17（期望 17 = 效果号）
+  [PASS] ⑤ 松开垫 17
+  [PASS] ⑤ COMPANION 垫 17 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 18
+  [PASS] ⑤ COMPANION 垫 18 按住：SYNC LIVE punch=18（期望 18 = 效果号）
+  [PASS] ⑤ 松开垫 18
+  [PASS] ⑤ COMPANION 垫 18 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 11
+  [PASS] ⑤ COMPANION 垫 11 按住：SYNC LIVE punch=11（期望 11 = 效果号）
+  [PASS] ⑤ 松开垫 11
+  [PASS] ⑤ COMPANION 垫 11 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 12
+  [PASS] ⑤ COMPANION 垫 12 按住：SYNC LIVE punch=12（期望 12 = 效果号）
+  [PASS] ⑤ 松开垫 12
+  [PASS] ⑤ COMPANION 垫 12 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 13
+  [PASS] ⑤ COMPANION 垫 13 按住：SYNC LIVE punch=13（期望 13 = 效果号）
+  [PASS] ⑤ 松开垫 13
+  [PASS] ⑤ COMPANION 垫 13 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 14
+  [PASS] ⑤ COMPANION 垫 14 按住：SYNC LIVE punch=14（期望 14 = 效果号）
+  [PASS] ⑤ 松开垫 14
+  [PASS] ⑤ COMPANION 垫 14 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 15
+  [PASS] ⑤ COMPANION 垫 15 按住：SYNC LIVE punch=15（期望 15 = 效果号）
+  [PASS] ⑤ 松开垫 15
+  [PASS] ⑤ COMPANION 垫 15 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 20
+  [PASS] ⑤ COMPANION 垫 20 按住：SYNC LIVE punch=20（期望 20 = 效果号）
+  [PASS] ⑤ 松开垫 20
+  [PASS] ⑤ COMPANION 垫 20 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 21
+  [PASS] ⑤ COMPANION 垫 21 按住：SYNC LIVE punch=21（期望 21 = 效果号）
+  [PASS] ⑤ 松开垫 21
+  [PASS] ⑤ COMPANION 垫 21 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 22
+  [PASS] ⑤ COMPANION 垫 22 按住：SYNC LIVE punch=22（期望 22 = 效果号）
+  [PASS] ⑤ 松开垫 22
+  [PASS] ⑤ COMPANION 垫 22 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 25
+  [PASS] ⑤ COMPANION 垫 25 按住：SYNC LIVE punch=25（期望 25 = 效果号）
+  [PASS] ⑤ 松开垫 25
+  [PASS] ⑤ COMPANION 垫 25 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住垫 26
+  [PASS] ⑤ COMPANION 垫 26 按住：SYNC LIVE punch=26（期望 26 = 效果号）
+  [PASS] ⑤ 松开垫 26
+  [PASS] ⑤ COMPANION 垫 26 松开：punch=-1（期望 -1）
+  [PASS] ⑤ 按住 FILTER HIGH 后离页
+  [PASS] ⑤ COMPANION 离页释放：SYNC LIVE punch=-1（期望 -1）
+  [PASS] ⑤ 清理注入指针
+  [PASS] ⑤ 回 LIVE
+  [PASS] ⑥ 停走带
+  [PASS] ⑥：步数据区 = 轨 0 的有效数据
+  [PASS] ⑥ 经执行端清 FM-1 T0（写前已捕获）
+  [PASS] ⑥ 起播
+  [PASS] ⑥ REC（LIVE op 4）
+  [PASS] ⑥ STOP
+  [PASS] ⑥ 录音后 FM-1 T0 非空步：[(7, [60]), (11, [60]), (15, [64])]（共 3）
+  [PASS] ⑥ 原始 MIDI 录音：FM-1 T0 出现 C4（60）
+  [PASS] ⑥ 原始 MIDI 录音：FM-1 T0 出现 E4（64）
+  [PASS] ⑥ 收口 REC 已关：recs=0x00 flags2&1=0
+  [PASS] ⓪ 收口: SYNC LIVE playing=0 recs=0x00 flags2=0x02（走带停、REC 关）
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⓪ 收口（还原前）: SYNC LIVE playing=0 recs=0x00 flags2=0x02（走带停、REC 关）
+  [PASS] ⓪ 收口 步级：FM-1 T0 步已按捕获还原
+  [PASS] ⓪ 收口 步级：FM-1 T0 micro / fill / 锁已按捕获还原
+  [PASS] ⓪ 收口 步级：FM-1 T1 步已按捕获还原
+  [PASS] ⓪ 收口 步级：FM-1 T1 micro / fill / 锁已按捕获还原
+  [PASS] ⓪ 收口 步级：FM-1 T2 步已按捕获还原
+  [PASS] ⓪ 收口 步级：FM-1 T2 micro / fill / 锁已按捕获还原
+  [PASS] ⓪ 收口 步级：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原
+  [PASS] ⓪ 收口：UI mixer（还原电平/mute/solo）
+  [PASS] ⓪ 收口：SYNC LOAD
+  [PASS] ⓪ 收口: FM-1 已还原并逐项核对（4×TRACKDUMP 71 参数 + TRACKMIX×4 + LIVE sel/mutes/solos + GET scope1×50 + GET scope0×71 对捕获 fm1-orig-20261210-022328.txt）
+  [PASS] ⓪ 收口：FM-1 参数/引擎/电平/选中轨 == 写前捕获
+  [PASS] ⓪ 收口：FM-1 T0 步数据 == 写前捕获（不符 0 项）
+  [PASS] ⓪ 收口 SYNC MODE local
+  [PASS] ⓪ 收口 LOAD 3（工作工程快照）
+  [PASS] ⓪ 收口后 LIVEHASH 8F2A7B7B == 入口 8F2A7B7B（工作工程逐位还原）
+  [PASS] ⓪ 收口擦诊断槽 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] ⓪ 收口：回入口页
+  [PASS] ⓪ 收口：autosave 回入口开关
+  [PASS] LIVEHASH 入口 8F2A7B7B == 出口 8F2A7B7B
+[PASS] live: 全部断言与像素抽检通过；WARN=0

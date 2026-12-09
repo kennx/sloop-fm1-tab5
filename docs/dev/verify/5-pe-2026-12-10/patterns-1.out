@@ -1,0 +1,80 @@
+== inject patterns @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-patterns-20261209-234440.log
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] ⓪ 写前步级捕获已落盘 fm1-orig-20261209-234440.txt（第一条写之前；sel=0）
+  [PASS] ① FS LS /midi 有 .seeded 标记（种子只播一次）：['.seeded', 'drum', 'piano']
+  [PASS] ① PAT LIST piano 恰为 4 首种子各一次：('FUNK BASS', 'MINOR GROOVE', 'OCTAVE PULSE', 'PAD PROGRESSION')
+  [PASS] ① PAT COUNT piano n=4 bad=0（期望 4 / 0）
+  [PASS] ① PAT LIST drum 恰为 4 首种子各一次：('JUNGLE', 'TRAP ROLL', 'BREAKBEAT', 'FOUR ON THE FLOOR')
+  [PASS] ① PAT COUNT drum n=4 bad=0（期望 4 / 0）
+  [PASS] ① 连续两次 PAT LIST piano 名字/顺序一致（重扫不播种）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ② PAT SAVE 副本
+  [PASS] ② PAT LIST 出现 PAT RENAME（idx=0）
+  [PASS] ② 保存后钢琴列表 n=5（期望 5）
+  [PASS] ② PAT RENAME
+  [PASS] ② 改名后新名在列表、旧名消失
+  [PASS] ② PAT DELETE
+  [PASS] ② 删除后列表回 4 首种子
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ③ 轨 0 LEN 64
+  [PASS] ③ 清轨 0
+  [PASS] ③ 找到 FUNK BASS（idx=0）
+  [PASS] ③ PAT LOAD piano 0 0 ⇒ len=64 dropped=0 LOADED（实得 {'len': 64, 'dropped': 0, 'status': 'LOADED'}）
+  [PASS] ③ 16 步 clip 平铺到 LEN 64：SEQ NOTES 32 条
+  [PASS] ③ ENG STEP 与 clip 一致：步1 NOTE 36 / 步2 TIE / 步4 NOTE 36（实得 1/36/0、0/1、1/36）
+  [PASS] ③ 轨 0 LEN 16
+  [PASS] ③ 清轨 0（PAD）
+  [PASS] ③ 64 步 PAD 把 LEN 撑到 64（实得 {'len': 64, 'dropped': 0, 'status': 'LOADED'}）
+  [PASS] ③ ENG SNAP 轨 0 len=64（期望 64）
+  [PASS] ③ PAD SEQ NOTES n=16（期望 16 条和弦音）
+  [PASS] ③ PAD 首步和弦 n=4 time=0（期望 4 / NOTE）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] ④ 鼓轨 LEN 64
+  [PASS] ④ 清鼓轨
+  [PASS] ④ 鼓步 1 lane 0：NORM + rat x3（rat 保留的起点）
+  [PASS] ④ PAT LOAD drum 0 3 ⇒ len=64 dropped=0 LOADED（实得 {'len': 64, 'dropped': 0, 'status': 'LOADED'}）
+  [PASS] ④ SEQ DSTEP 步1 on=0x0811（期望 lane 0/4/11 = 0x0811）
+  [PASS] ④ JUNGLE 力度档 NORM：lane0 lvl=0 rat=3（rat 保留 x3）、lane4 lvl=0 rat=0
+  [PASS] ④ JUNGLE 步3 lane4 开（on=0x1010）
+  [PASS] ④ 四档力度种子（lvl 1/2/3/0）
+  [PASS] ④ PAT SAVE 四档力度
+  [PASS] ④ 四档力度 pattern 在列表（idx=0）
+  [PASS] ④ 清鼓轨（四档力度载入前）
+  [PASS] ④ lvl 档 45/70/127/100 往返：on=0x000F lvl=[1, 2, 3, 0]（期望 [1,2,3,0]）
+  [PASS] ④ 删除四档力度 pattern
+  [PASS] FS PUT BEGIN /midi/piano/bad.mid
+  [PASS] FS PUT saved /midi/piano/bad.mid
+  [PASS] ⑤ 非 SMF 的 bad.mid 被跳过：n=4（期望 4）bad=1（期望 1）
+  [PASS] ⑤ 坏文件计数可见（PAT COUNT bad）
+  [PASS] ⑤ 其它文件可用：{'len': 64, 'dropped': 0, 'status': 'LOADED'}
+  [PASS] ⑤ 删除坏文件
+  [PASS] ⑤ 删除后 PAT COUNT piano n=4 bad=0（期望 4 / 0）
+  [PASS] ⑥ SYNC MODE companion
+  [PASS] ⑥：步数据区 = 轨 0 的有效数据
+  [PASS] ⑥ COMPANION PAT LOAD ⇒ len=16（期望 16）status=LOADED
+  [PASS] ⑥ FM1 TRACKSTEP 步 1 = NOTE 36（实得 n=1 note0=36）
+  [PASS] ⑥ FM1 TRACKSTEP 步 4 = NOTE 36（实得 n=1 note0=36）
+  [PASS] ⑥ FM1 TRACKSTEP 步 6 = NOTE 39（实得 n=1 note0=39）
+  [PASS] ⑥ FM1 TRACKSTEP 步 7 = NOTE 41（实得 n=1 note0=41）
+  [PASS] ⑥ FM1 TRACKSTEP 步 9 = NOTE 36（实得 n=1 note0=36）
+  [PASS] ⑥ FM1 TRACKSTEP 步 12 = NOTE 43（实得 n=1 note0=43）
+  [PASS] ⑥ FM1 TRACKSTEP 步 13 = NOTE 41（实得 n=1 note0=41）
+  [PASS] ⑥ FM1 TRACKSTEP 步 15 = NOTE 39（实得 n=1 note0=39）
+  [PASS] ⑥ PAT LOAD 经执行端入队（enqueued 2 → 18）
+  [PASS] ⑦ 收口：FM-1 T0 步 == 写前捕获
+  [PASS] ⑦ 收口：回 LOCAL
+  [PASS] ⑦ 收口 LOAD 3（工作工程快照）
+  [PASS] ⑦ 收口后 LIVEHASH 7EBABA14 == 入口 7EBABA14（工作工程逐位还原）
+  [PASS] ⑦ 收口擦诊断槽 3
+  [PASS] ⑦ 收口：回入口页
+  [PASS] ⑦ 收口：autosave 回入口开关
+  [PASS] LIVEHASH 入口 7EBABA14 == 出口 7EBABA14
+[PASS] patterns: 全部断言与像素抽检通过；WARN=0
