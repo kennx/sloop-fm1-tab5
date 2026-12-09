@@ -574,6 +574,7 @@ typedef struct {
     uint8_t uac, monitoring, recording, clip;
     uint32_t rate; uint8_t channels, bits;
     uint32_t frames, under, over, xrun;
+    uint32_t lock; /* 监听填充度越界 [0.25 s, 1.4 s] 的边沿次数（5E-6 Task 29） */
     uint16_t peak[2]; int16_t gr_db;
     char file[64];
 } app_rec_t;

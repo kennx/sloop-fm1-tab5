@@ -217,6 +217,7 @@ static void media_provider(app_media_t *out, void *arg)
     out->rec.under = rec.under;
     out->rec.over = rec.over;
     out->rec.xrun = rec.xrun;
+    out->rec.lock = rec.lock;
     out->rec.peak[0] = rec.peak[0];
     out->rec.peak[1] = rec.peak[1];
     out->rec.gr_db = rec.gr_db;

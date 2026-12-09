@@ -784,11 +784,11 @@ static int rec_command(int argc, char **argv)
         sloop_rec_state(&st);
         printf("REC INFO uac=%u rate=%" PRIu32 " ch=%u bits=%u monitoring=%u recording=%u frames=%" PRIu32
                " bytes=%" PRIu32 " peak=%u,%u gr=%d clip=%u xrun=%" PRIu32 " under=%" PRIu32
-               " over=%" PRIu32 " file=%s\n",
+               " over=%" PRIu32 " file=%s lock=%" PRIu32 "\n",
                (unsigned)st.uac, st.rate, (unsigned)st.channels, (unsigned)st.bits,
                (unsigned)st.monitoring, (unsigned)st.recording, st.frames, st.bytes, st.peak[0], st.peak[1],
                (int)st.gr_db, (unsigned)st.clip, st.xrun, st.under, st.over,
-               (st.file != NULL && st.file[0] != '\0') ? st.file : "-");
+               (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.lock);
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "monitor") == 0) {
@@ -806,6 +806,7 @@ static int rec_command(int argc, char **argv)
             printf("REC ERR no_uac\n");
             return 1;
         }
+        /* 44.1k 直通 / 48k SRC 之外（未知率、非立体声 16-bit）仍不支持。 */
         if (ret == ESP_ERR_NOT_SUPPORTED) {
             printf("REC ERR unsupported\n");
             return 1;
