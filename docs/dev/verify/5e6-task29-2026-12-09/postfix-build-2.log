@@ -1,0 +1,22 @@
+已加载 ESP-IDF 环境: /home/kenn/esp/esp-idf/export.sh
+==> 构建 /tmp/opencode/task29/verify2/firmware (build: /tmp/opencode/task29/verify2/firmware/build)
+Executing action: all (aliases: build)
+Running ninja in directory /tmp/opencode/task29/verify2/firmware/build
+Executing "ninja all"...
+[1/4] cd /tmp/opencode/task29/verify2/firmware/build/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app /tmp/opencode/task29/verify2/firmware/build/partition_table/partition-table.bin /tmp/opencode/task29/verify2/firmware/build/sloop_fm1_tab5.bin
+sloop_fm1_tab5.bin binary size 0x2496e0 bytes. Smallest app partition is 0x800000 bytes. 0x5b6920 bytes (71%) free.
+[2/4] Performing build step for 'bootloader'
+[1/1] cd /tmp/opencode/task29/verify2/firmware/build/bootloader/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 /tmp/opencode/task29/verify2/firmware/build/bootloader/bootloader.bin
+Bootloader binary size 0x5a30 bytes. 0x5d0 bytes (6%) free.
+[3/4] No install step for 'bootloader'
+[4/4] Completed 'bootloader'
+
+Project build complete. To flash, run:
+ idf.py flash
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32p4 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 16MB --flash_freq 80m 0x2000 ../../../../tmp/opencode/task29/verify2/firmware/build/bootloader/bootloader.bin 0x8000 ../../../../tmp/opencode/task29/verify2/firmware/build/partition_table/partition-table.bin 0x10000 ../../../../tmp/opencode/task29/verify2/firmware/build/sloop_fm1_tab5.bin
+or from the "/tmp/opencode/task29/verify2/firmware/build" directory
+ python -m esptool --chip esp32p4 -b 460800 --before default_reset --after hard_reset write_flash "@flash_args"
+==> 构建完成: /tmp/opencode/task29/verify2/firmware/build

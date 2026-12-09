@@ -1,0 +1,13 @@
+== sloop_rec ring host test
+RING TEST PASSED
+SLOOP REC RING PASSED
+== sloop_rec src host test
+length: 4800 in -> 4410 out
+rms: in=8488.1 out=8476.2 diff=-0.012 dB
+zero crossings: 186 -> 1001.3 Hz
+cross-block: 4410 vs 4410 frames, max sample diff 0
+block feed: 600 blocks, in=167184 out=153600, max err 0.49 LSB, pos [-1.000,0.000]
+tiny chunks: 100 one-frame blocks -> 91 out
+ppm: nom=44100 +200=44091 (0.02041%) -200=44108 (0.01814%)
+SRC TEST PASSED
+SLOOP REC TEST PASSED
