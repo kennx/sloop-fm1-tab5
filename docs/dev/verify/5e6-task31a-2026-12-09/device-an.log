@@ -1,0 +1,43 @@
+does not support escape sequences.
+
+Line editing and history f
+sloop>  ENG MEM
+ENG MEM internal_free=66283 internal_min=66056 psram_free=29074544 psram_min=29074544
+sloop>  REC DYN
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN COMP on
+REC DYN comp=1 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET thr -30
+REC DYN comp=1 thr=-30 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ratio10 40
+REC DYN comp=1 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC SELFTEST 5
+W (31927) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (31927) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (31967) sloop_fs: SD 已挂载: /sdcard
+I (31967) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:56:22
+I (31967) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+I (38497) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-065622.wav bytes=882000 frames=220500 crc=0xdb88435a
+REC SELFTEST path=/sdcard/REC/FM1_20261209-065622.wav bytes=882000 frames=220500 crc=0xdb88435a
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=-12 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC DYN COMP off
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC SELFTEST 5
+I (38797) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:56:29
+I (43047) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-065629.wav bytes=882000 frames=220500 crc=0x354b1c12
+REC SELFTEST path=/sdcard/REC/FM1_20261209-065629.wav bytes=882000 frames=220500 crc=0x354b1c12
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC DYN SET ratio10 5
+REC ERR invalid
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC AN
+REC AN valid=1 peak_bin=0 peak_db=-120.0 level=0,0 pan=0 clip=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  REC AN
+REC AN valid=0 peak_bin=0 peak_db=0.0 level=0,0 pan=0 clip=0
+sloop>  

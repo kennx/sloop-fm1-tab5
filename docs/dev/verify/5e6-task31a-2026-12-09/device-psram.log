@@ -1,0 +1,19 @@
+
+sloop>  ENG MEM
+ENG MEM internal_free=68091 internal_min=67796 psram_free=29072696 psram_min=29072696
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC AN
+REC AN valid=1 peak_bin=0 peak_db=-120.0 level=0,0 pan=0 clip=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  FS LS sd /REC
+W (32987) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (32987) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (33027) sloop_fs: SD 已挂载: /sdcard
+FS LS vol=sd dir=/REC count=0 shown=0
+sloop>  ENG MEM
+ENG MEM internal_free=66699 internal_min=66176 psram_free=29042908 psram_min=29033808
+sloop>  
