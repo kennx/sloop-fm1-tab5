@@ -444,10 +444,10 @@
 
 **Files:** `sloop_rec/src/{ring.c,sloop_rec.c}`、`state.c`（模式切换顺序）、`docs/design/015-uac-audio-path.md`
 
-- [ ] **Step 1:** 分数步长 SRC（48k→44.1k）与填充度微调；失锁阈值（<0.25 s 或 >1.4 s）计数并补零/丢弃，不静默。
-- [ ] **Step 2:** 模式切换顺序：进 COMPANION → 静音 → 开监听；回 LOCAL → 关监听 → 解除静音（写成注释与 ADR）。
-- [ ] **Step 3:** Verify: 10 min 监听后 `under/over` 不持续增长（≤1/min 允许，记录实测）、`xrun` 增量 0、`duty_mean ≤ 18.88%`。
-- [ ] **Step 4:** Commit: `feat(components/sloop_rec): 监听 SRC 与失锁纪律`。
+- [x] **Step 1:** 分数步长 SRC（48k→44.1k）与填充度微调；失锁阈值（<0.25 s 或 >1.4 s）计数并补零/丢弃，不静默。
+- [x] **Step 2:** 模式切换顺序：进 COMPANION → 静音 → 开监听；回 LOCAL → 关监听 → 解除静音（写成注释与 ADR）。
+- [x] **Step 3:** Verify: 10 min 监听后 `under/over` 不持续增长（≤1/min 允许，记录实测）、`xrun` 增量 0、`duty_mean ≤ 18.88%`。
+- [x] **Step 4:** Commit: `feat(components/sloop_rec): 监听 SRC 与失锁纪律`。
 
 ### Task 30：WAV 写 SD + 命名/覆盖 + `REC SELFTEST` + 采样桥
 

@@ -1,0 +1,25 @@
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=2784 bytes=11136 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+$ ENG OUT
+ENG OUT muted=1
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=96230 bytes=384920 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+$ SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=99808 bytes=399232 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+$ ENG OUT
+ENG OUT muted=0
+ENG PERF streaming=1 xrun=0 late=0 audio_stack_free=3120 render_blocks=105984 render_mean_us=600 render_max_us=2011 duty_mean=10.34% duty_max=34.65% min_free_since_boot_internal=67980 min_free_since_boot_psram=29185992
+time.sleep(0.2); s.reset_input_buffer(); s.write(b'REC INFO\n'); s.write(b'SYNC MODE local\n'); s.write(b'ENG OUT\n')
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  ENG OUT
+ENG OUT muted=0
+[0m✱ [0mGrep "10 min 监听" [90min docs/design/015-uac-audio-path.md · 3 matches[0m
+-| 10 min 监听 `under` / `over` / `xrun` 增量 | `REC INFO` 每 30 s + `ENG PERF` 首末 | **0 / 0 / 0**（601 s、`frames=26 522 511`；`duty_mean` 9.70% → 9.92%，`late=0`） |
++| 10 min 监听 `under` / `over` / `lock` / `xrun` 增量 | `REC INFO` 每 60 s + `ENG PERF` 首末 | **0 / 0 / 0 / 0**（Task 29 复验，44.1k 直通：600 s 内 10 次采样，`frames` 2 653 214 → 26 503 840；`duty_mean` 10.32% → 10.32%，`late=0`；`internal_min` 67 980 ≥ 61 440） |
++| 模式切换的监听/静音顺序 | `SYNC MODE companion` → `REC INFO` / `ENG OUT`；`SYNC MODE local` → … | 切换前 `REC MONITOR off`：companion ⇒ `monitoring=1 muted=1`（钩子真正打开监听）；local ⇒ `monitoring=0 muted=0`（先关监听再解除静音） |
+ | 共存验证（UAC 开流前后 MIDI） | `FM1 STATUS` / `FM1 PING` | 两次读期间与之后均 `link=ready`、`FM1 PING ms=1`；5E-6 常驻流 10 min 后 `FM1 STATUS link=ready`、`rx/tx=1672/1672 drops=0`（采集不破坏 MIDI 会话） |
+-   - 10 min 监听的 `under`/`over`/`xrun` 读数（2026-12-09，`REC INFO` + `ENG PERF`）：
+-     **0 / 0 / 0**（每 30 s 采样一次，601 s 时 `frames=26 522 511`）。
++   - 10 min 监听的 `under`/`over`/`lock`/`xrun` 读数（2026-12-09 Task 29 复验，`REC INFO`

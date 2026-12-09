@@ -1,0 +1,28 @@
+does not support escape sequences.
+
+Line editing and history f
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=4366 bytes=17464 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=450006 bytes=1800024 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=458872 bytes=1835488 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+sloop>  ENG OUT
+ENG OUT muted=1
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=467616 bytes=1870464 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0
+sloop>  ENG OUT
+ENG OUT muted=0
+sloop>  ENG MEM
+ENG MEM internal_free=68411 internal_min=68120 psram_free=29185992 psram_min=29185992
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=164 tx=164 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
