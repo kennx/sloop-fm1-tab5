@@ -69,6 +69,14 @@ int main(void)
     check(rec_ring_over_frames(&ring) == 2, "overflow drops two oldest frames");
     expect_frames(&ring, 102, CAP_FRAMES, "overflow keeps newest frames");
 
+    /* 3b. 部分填充后继续写：level > 0 的丢最旧路径（1 帧/次） */
+    rec_ring_reset(&ring);
+    put_frames(&ring, 0, 6);
+    put_frames(&ring, 6, 4);
+    check(rec_ring_level_frames(&ring) == CAP_FRAMES, "partial overflow level = cap");
+    check(rec_ring_over_frames(&ring) == 2, "partial overflow drops two oldest frames");
+    expect_frames(&ring, 2, CAP_FRAMES, "partial overflow keeps newest frames");
+
     /* 4. 欠载事件：空环读、部分读 */
     rec_ring_reset(&ring);
     uint16_t dst[CAP_FRAMES * 2];

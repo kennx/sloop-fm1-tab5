@@ -38,8 +38,16 @@ void rec_ring_init(rec_ring_t *r, uint8_t *mem, uint32_t cap, uint32_t frame_byt
 void rec_ring_reset(rec_ring_t *r)
 {
     if (r == NULL) return;
-    atomic_store_explicit(&r->head, 0u, memory_order_relaxed);
-    atomic_store_explicit(&r->tail, 0u, memory_order_relaxed);
+    /* 丢全部 = 把 tail 推进到 head，**绝不回写 head**。调用方必须先让生产/消费停下
+     * （`sloop_rec` 关监听/链路后等一个 tick），否则在飞的一侧可能在复位后推进计数器。
+     * 用 CAS 推进 tail（两个写者都可能推它），避免把对方的推进覆盖回去造成 level 回绕。 */
+    uint32_t head = atomic_load_explicit(&r->head, memory_order_acquire);
+    uint32_t tail = atomic_load_explicit(&r->tail, memory_order_relaxed);
+    while (tail != head &&
+           !atomic_compare_exchange_weak_explicit(&r->tail, &tail, head, memory_order_release,
+                                                  memory_order_relaxed)) {
+        /* CAS 失败时 tail 已被更新，继续比较 */
+    }
     rec_ring_clear_counters(r);
 }
 
@@ -63,12 +71,14 @@ uint32_t rec_ring_write(rec_ring_t *r, const void *src, uint32_t bytes)
     uint32_t head = atomic_load_explicit(&r->head, memory_order_relaxed);
     uint32_t tail = atomic_load_explicit(&r->tail, memory_order_acquire);
     uint32_t level = head - tail;
+    if (level > r->cap) level = r->cap; /* 防御：任何瞬态都不让 free 下溢 */
     if (n > r->cap - level) {
-        /* 丢最旧：前移消费指针。消费端并发推进时只会让实际空闲更多（多丢几帧，
-         * 不会写穿仍在读的数据）；计数按本次前移量记。 */
+        /* 丢最旧：**原子推进**消费指针（消费端也用它），不能 store——两个写者用
+         * store 会互相覆盖（lost update）。并发读时被丢的那一两个块可能撕裂成
+         * 一次可闻毛刺；计数与 level 不会因此失控。 */
         uint32_t drop = n - (r->cap - level);
         drop -= drop % r->frame_bytes;
-        atomic_store_explicit(&r->tail, tail + drop, memory_order_release);
+        atomic_fetch_add_explicit(&r->tail, drop, memory_order_release);
         atomic_fetch_add_explicit(&r->over, drop / r->frame_bytes, memory_order_relaxed);
     }
     ring_copy_in(r, head, in, n);
@@ -82,11 +92,14 @@ uint32_t rec_ring_read(rec_ring_t *r, void *dst, uint32_t frames)
     if (r == NULL || r->mem == NULL || dst == NULL || frames == 0) return 0;
     const uint32_t tail = atomic_load_explicit(&r->tail, memory_order_relaxed);
     const uint32_t head = atomic_load_explicit(&r->head, memory_order_acquire);
-    uint32_t avail = (head - tail) / r->frame_bytes;
+    uint32_t level = head - tail;
+    if (level > r->cap) level = r->cap;
+    const uint32_t avail = level / r->frame_bytes;
     const uint32_t take = frames < avail ? frames : avail;
     if (take != 0) {
         ring_copy_out(r, tail, dst, take * r->frame_bytes);
-        atomic_store_explicit(&r->tail, tail + take * r->frame_bytes, memory_order_release);
+        /* 原子推进（生产端的丢最旧也推它）；不用 store，避免把对方的推进覆盖回去 */
+        atomic_fetch_add_explicit(&r->tail, take * r->frame_bytes, memory_order_release);
     }
     if (take < frames) atomic_fetch_add_explicit(&r->under, 1u, memory_order_relaxed);
     return take;
@@ -97,7 +110,9 @@ uint32_t rec_ring_level_frames(const rec_ring_t *r)
     if (r == NULL || r->frame_bytes == 0) return 0;
     const uint32_t head = atomic_load_explicit(&r->head, memory_order_acquire);
     const uint32_t tail = atomic_load_explicit(&r->tail, memory_order_acquire);
-    return (head - tail) / r->frame_bytes;
+    uint32_t level = head - tail;
+    if (level > r->cap) level = r->cap;
+    return level / r->frame_bytes;
 }
 
 uint32_t rec_ring_over_frames(const rec_ring_t *r)

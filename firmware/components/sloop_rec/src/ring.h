@@ -5,9 +5,11 @@
  * 字节环按「帧」对齐（帧 = 一个立体声 int16 采样对）；head/tail 是单调递增的字节
  * 计数，实际地址取模容量，所以容量不必是 2 的幂。
  *
- * 消费（音频任务）只读 tail、写 tail；生产（UAC 读任务）只读 head、写 head。
+ * 消费（音频任务）只写 tail；生产（UAC 读任务）只写 head。两者都可能**原子推进**
+ * tail（消费取数 / 生产溢出丢最旧），因此 tail 用 fetch_add，绝不用 store 覆盖。
  * 溢出时生产端前移 tail（丢最旧），并累加 `over`（帧数）；消费端取不满请求时
- * 累加一次 `under`（欠载事件，不是帧数）。
+ * 累加一次 `under`（欠载事件，不是帧数）。`rec_ring_reset()` 只把 tail 推到 head，
+ * 调用方须先让生产/消费停下（见实现注释）。
  */
 #ifndef SLOOP_REC_RING_H
 #define SLOOP_REC_RING_H

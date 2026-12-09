@@ -55,6 +55,19 @@ static volatile uint32_t s_read_under, s_xfer_err;
 
 static volatile bool s_evt_rx;
 static volatile uint8_t s_evt_iface;
+static volatile bool s_gone; /* 驱动报 DISCONNECTED：采集任务下一轮收尾 */
+
+/* 打开/起流失败退避：100 ms → 200 → 400 → … → 5 s。ADR-015 §决策 7 记录
+ * uac_host_device_start/stop 每轮约 44 B 内部堆不回收；持续故障时不能每 100 ms 重开。 */
+static uint32_t s_fail_streak;
+static uint32_t s_next_open_ms;
+/* 读错误连续 3 次才停流重开（等时端点偶发错误不应触发 start/stop 循环）。 */
+static uint32_t s_read_err_streak;
+
+static uint32_t now_ms(void)
+{
+    return (uint32_t)(esp_timer_get_time() / 1000);
+}
 
 static void event_task(void *arg)
 {
@@ -88,7 +101,14 @@ static void device_event_cb(uac_host_device_handle_t handle, const uac_host_devi
 {
     (void)handle;
     (void)arg;
-    if (event == UAC_HOST_DEVICE_EVENT_TRANSFER_ERROR) s_xfer_err++;
+    if (event == UAC_HOST_DEVICE_EVENT_TRANSFER_ERROR) {
+        s_xfer_err++;
+    } else if (event == UAC_HOST_DRIVER_EVENT_DISCONNECTED) {
+        /* 驱动把断开投递到接口回调（枚举名带 DRIVER_ 前缀但不是 driver-event）。
+         * 回调里不关闭句柄：由采集任务收尾（close/停流）。 */
+        s_evt_rx = false;
+        s_gone = true;
+    }
 }
 
 /* 一个 alt 的首选率：44 100 → 48 000 → 设备给出的第一个值。 */
@@ -290,34 +310,68 @@ static void capture_task(void *arg)
     }
 
     while (1) {
+        /* 驱动报 DISCONNECTED 的收尾（usb_fm1 的 link 可能滞后一拍）。 */
+        if (s_gone) {
+            s_gone = false;
+            xSemaphoreTake(s_mutex, portMAX_DELAY);
+            const bool had = s_handle != NULL;
+            if (had) close_stream_locked();
+            xSemaphoreGive(s_mutex);
+            rec_capture_link_down();
+            if (had) ESP_LOGW(TAG, "UAC 设备断开：停流、清环并关闭");
+            s_fail_streak = 0;
+            s_next_open_ms = now_ms() + 200;
+            s_read_err_streak = 0;
+        }
+
         usb_fm1_status_t st;
         usb_fm1_get_status(&st);
         const bool present = st.host_ok && st.link && st.vid == FM1_VID && st.pid == FM1_PID;
 
-        xSemaphoreTake(s_mutex, portMAX_DELAY);
-        if (present && s_handle == NULL) {
-            if (open_start_locked() != SLOOP_REC_UAC_OK) {
-                s_xrun++;
-                s_uac = 2;
-            }
-        } else if (!present && s_handle != NULL) {
-            ESP_LOGW(TAG, "FM-1 链路消失：停流、清环并关闭 UAC");
-            close_stream_locked();
-            rec_capture_link_down();
-        }
-        const bool open = s_handle != NULL;
+        bool link_lost = false;
         uint32_t got = 0;
         esp_err_t ret = ESP_ERR_INVALID_STATE;
+        xSemaphoreTake(s_mutex, portMAX_DELAY);
+        if (present && s_handle == NULL) {
+            if ((int32_t)(now_ms() - s_next_open_ms) >= 0) {
+                if (open_start_locked() == SLOOP_REC_UAC_OK) {
+                    s_fail_streak = 0;
+                    s_next_open_ms = 0;
+                    s_read_err_streak = 0;
+                } else {
+                    s_xrun++;
+                    s_uac = 2;
+                    s_read_err_streak = 0;
+                    if (s_fail_streak < 6) s_fail_streak++;
+                    uint32_t backoff = 100u << (s_fail_streak - 1u); /* 100..3200 ms */
+                    if (backoff > 5000) backoff = 5000;
+                    s_next_open_ms = now_ms() + backoff;
+                }
+            }
+        } else if (!present) {
+            /* 链路不在：清退避，重新插上立即尝试；已在流上则收尾一次。 */
+            s_fail_streak = 0;
+            s_next_open_ms = 0;
+            s_read_err_streak = 0;
+            if (s_handle != NULL) {
+                ESP_LOGW(TAG, "FM-1 链路消失：停流、清环并关闭 UAC");
+                close_stream_locked();
+                link_lost = true;
+            }
+        }
+        const bool open = s_handle != NULL;
         if (open) {
             ret = uac_host_device_read(s_handle, buf, REC_READ_BUF, &got, pdMS_TO_TICKS(REC_READ_TIMEOUT_MS));
         }
         xSemaphoreGive(s_mutex);
 
+        if (link_lost) rec_capture_link_down();
         if (!open) {
             vTaskDelay(pdMS_TO_TICKS(100));
             continue;
         }
         if (ret == ESP_OK && got > 0) {
+            s_read_err_streak = 0;
             if (s_win_active) {
                 const uint32_t peak = buffer_peak(buf, got);
                 if (peak > s_win_peak) s_win_peak = peak;
@@ -327,13 +381,24 @@ static void capture_task(void *arg)
         } else if (ret == ESP_ERR_TIMEOUT || (ret == ESP_OK && got == 0)) {
             s_read_under++;
         } else {
-            ESP_LOGW(TAG, "UAC 读失败: %s", esp_err_to_name(ret));
+            /* 等时端点偶发错误不当成断链：连续 3 次才停流重开（避免 start/stop 循环
+             * 的 44 B/轮内部堆泄漏，ADR-015 §决策 7）。 */
+            s_read_err_streak++;
+            if (s_read_err_streak < 3) {
+                vTaskDelay(1);
+                continue;
+            }
+            ESP_LOGW(TAG, "UAC 读失败 x3（%s）：停流重开", esp_err_to_name(ret));
             s_xrun++;
+            s_read_err_streak = 0;
             xSemaphoreTake(s_mutex, portMAX_DELAY);
             close_stream_locked();
             s_uac = 2;
             xSemaphoreGive(s_mutex);
-            vTaskDelay(pdMS_TO_TICKS(200));
+            rec_capture_link_down();
+            s_fail_streak = 1;
+            s_next_open_ms = now_ms() + 100;
+            vTaskDelay(pdMS_TO_TICKS(100));
         }
     }
 }
