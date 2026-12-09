@@ -104,6 +104,7 @@ static uint32_t s_an_last_ms;
 static uint32_t s_lock_settle_until; /* 预填后的锁判定静默窗（起流瞬态不算失锁） */
 static TaskHandle_t s_an_task;       /* 分析器任务（FFT 不占采集任务） */
 static double s_drift;               /* 同频直通的填充度积分（帧，±0.5% 修正） */
+static volatile bool s_an_on;        /* Recorder 页可见时才跑 FFT */
 static void an_run(uint32_t now);    /* 前向声明：分析器任务定义在它之前 */
 static uint16_t s_an_lvl_hold[2]; /* 0.92/周期衰减保持 */
 static uint64_t s_cyc_l2, s_cyc_r2;    /* 本周期左右声道平方和（RMS 能量差） */
@@ -329,7 +330,7 @@ static void an_task(void *arg)
     (void)arg;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(20));
-        if (!s_monitoring || s_spec == NULL || s_an == NULL) continue;
+        if (!s_monitoring || !s_an_on || s_spec == NULL || s_an == NULL) continue;
         const uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
         if ((uint32_t)(now - s_an_last_ms) >= REC_AN_PERIOD_MS) an_run(now);
     }
@@ -390,6 +391,16 @@ static void an_run(uint32_t now)
 
     an_cycle_reset();
     s_an_last_ms = now != 0u ? now : 1u;
+}
+
+void sloop_rec_an_enable(bool on)
+{
+    s_an_on = on;
+    if (!on && s_an != NULL) {
+        portENTER_CRITICAL(&s_an_lock);
+        s_an->valid = 0;
+        portEXIT_CRITICAL(&s_an_lock);
+    }
 }
 
 void sloop_rec_analyze(sloop_rec_an_t *out)

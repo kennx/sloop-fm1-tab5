@@ -888,6 +888,8 @@ lv_obj_t *page_recorder_build(lv_obj_t *parent)
 void page_recorder_update(const app_state_t *st)
 {
     if (s_obj == NULL || st == NULL) return;
+    /* 页面可见时才让分析器跑 FFT（离开页面 = 后台零负载；REC AN 的 valid 归 0）。 */
+    sloop_rec_an_enable(true);
 
     /* 名字模态确认 → sloop_rec_set_name（与页面 chip 同一动作的服务入口） */
     char text[SLOOP_UI_TEXT_MAX + 1];
@@ -954,6 +956,7 @@ void page_recorder_update(const app_state_t *st)
 
 void page_recorder_forget(void)
 {
+    sloop_rec_an_enable(false);
     s_obj = NULL; /* 控件由 ui.c 删除；s_an 保留（PSRAM 一次分配） */
     s_key_valid = false;
     s_pressed = REC_HIT_NONE;

@@ -137,6 +137,10 @@ typedef struct {
 /* 线程安全快照（portMUX 临界区只拷本结构）；失败/无数据/未监听 ⇒ valid=0。 */
 void sloop_rec_analyze(sloop_rec_an_t *out);
 
+/* 分析器开关（Recorder 页在 build/update 里打开、forget 里关闭）：关掉时 FFT 不跑、
+ * REC AN 的 valid=0。离开页面后后台零负载（10 分钟监听的 xrun 只来自页面可见时）。 */
+void sloop_rec_an_enable(bool on);
+
 /* 录音页压限参数：NULL = 全关（两开关关、其余字段取上游 Dynamics 默认值）；
  * 非 NULL 时逐字段范围校验（越界 ESP_ERR_INVALID_ARG，配置不变），拷贝后应用。
  * 写盘任务在每次开始 take（REC START / REC SELFTEST）时取一次快照。 */
