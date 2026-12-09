@@ -1,0 +1,104 @@
+== inject recorder @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-recorder-20261209-193951.log
+  [PASS] ⓪ FM-1 link=ready（服务段可跑）
+  [PASS] ⓪ UI recorder（页 23）
+  [PASS] ⓪ STORE AUTO OFF
+  [PASS] ⓪ 归一到 LOCAL（⑧ 需要 local→companion 的真实切换）
+  [PASS] ⓪ REC MONITOR off
+  [PASS] ⓪ /REC 入口清单 8 项：['FM1_20261209-081509.wav', 'FM1_20261209-081536.wav', 'FM1_20261209-081700.wav', 'FM1_20261209-081717.wav', 'FM1_20261209-082019.wav', 'FM1_20261209-082254.wav', 'FM1_20261209-082530.wav', 'FM1_20261209-082649.wav']
+  [PASS] ⓪ 入口 REC DYN={'comp': 0, 'thr': -18, 'ratio10': 30, 'atk': 10, 'rel10': 15, 'knee': 6, 'makeup': 0, 'lim': 0, 'ceil10': -10, 'limrel10': 10} name=FM1 date=1
+  [PASS] ① REC INFO uac=1（期望 1）
+  [PASS] ① REC INFO rate=44100（期望 44100|48000）
+  [PASS] ① REC INFO ch=2 bits=16（期望 2 / 16）
+  [PASS] ① REC AN valid=0（未监听期望 0）
+  [PASS] ② REC MONITOR on
+  [PASS] ② REC INFO monitoring=1（期望 1）
+  [PASS] ② frames 增长 2641 → 139499（≥ 2 s @44100）
+  [PASS] ② xrun 增量 0（期望 0）
+  [PASS] ② 3 s 增量 under +0 over +0 lock +0；后 1 s under +0 over +0 lock +0（实测记录，不持续增长）
+  [PASS] ② REC AN valid=1（期望 1）
+  [PASS] ② REC AN pan=0（期望 0，FM-1 静音）
+  [PASS] ② REC AN level=(0, 0)（≤32767）
+  [PASS] ② REC MONITOR off
+  [PASS] ② REC INFO monitoring=0（期望 0）
+  [PASS] ⓪ SD 探测文件删除
+  [PASS] ②b REC START/STOP 探测 SD 可用（探测文件已删除）
+  [PASS] ③ SELFTEST bytes=529200 ≈ 3×44100×4=529200（±5%）
+  [PASS] ③ SELFTEST crc=0xC13E02EE（期望非 0）
+  [PASS] ③ SELFTEST path=/sdcard/REC/FM1_20261209-114018.wav 在 /REC
+  [PASS] ③ REC WAV frames=132300 == SELFTEST frames=132300
+  [PASS] ③ FS LS size=529244 == SELFTEST bytes+44 529244
+  [PASS] ③ 删除 SELFTEST 文件
+  [PASS] ④a take 2 s：TAP Rec
+  [PASS] ④a take 2 s：REC INFO recording=1（实得 1）
+  [PASS] ④a take 2 s：录音中关监听（冻结采集计数）
+  [PASS] ④a take 2 s：TAP Stop 落盘 file='/sdcard/REC/FM1_20261209-114025.wav' status='SAVED /sdcard/REC/FM1_20261209-114025.wav'
+  [PASS] ④a take 2 s：REC INFO recording=0（实得 0）
+  [PASS] ④a take 2 s：take 采集量 frames=221434 bytes=885736
+  [PASS] ④a take 2 s：REC WAV frames=221434 vs STOP 采集 frames=221434（差 0，允许 0..2205 = 最后一个 UAC 包/调度片）
+  [PASS] ④a take 2 s：WAV ch=2 bits=16（期望 2 / 16）
+  [PASS] ④a take 2 s：FS LS size=885780 == WAV frames×4+44 885780
+  [PASS] ④a take 2 s：删除 take 文件
+  [PASS] ④b 提前停止 1 s：TAP Rec
+  [PASS] ④b 提前停止 1 s：REC INFO recording=1（实得 1）
+  [PASS] ④b 提前停止 1 s：录音中关监听（冻结采集计数）
+  [PASS] ④b 提前停止 1 s：TAP Stop 落盘 file='/sdcard/REC/FM1_20261209-114032.wav' status='SAVED /sdcard/REC/FM1_20261209-114032.wav'
+  [PASS] ④b 提前停止 1 s：REC INFO recording=0（实得 0）
+  [PASS] ④b 提前停止 1 s：take 采集量 frames=72269 bytes=289076
+  [PASS] ④b 提前停止 1 s：REC WAV frames=72269 vs STOP 采集 frames=72269（差 0，允许 0..2205 = 最后一个 UAC 包/调度片）
+  [PASS] ④b 提前停止 1 s：WAV ch=2 bits=16（期望 2 / 16）
+  [PASS] ④b 提前停止 1 s：FS LS size=289120 == WAV frames×4+44 289120
+  [PASS] ④b 提前停止 1 s：删除 take 文件
+  [PASS] ⑤ COMP on
+  [PASS] ⑤ thr -30
+  [PASS] ⑤ ratio10 40
+  [PASS] ⑤ COMP 后 REC INFO gr=-12（期望 <0）
+  [PASS] ⑤ 删除 COMP SELFTEST 文件
+  [PASS] ⑤ COMP off
+  [PASS] ⑤ LIM on
+  [PASS] ⑤ ceil10 -10
+  [PASS] ⑤ COMP off 后 gr=0（期望 0）
+  [PASS] ⑤ LIM ceil10=-10 的 clip=0（期望 0）
+  [PASS] ⑤ 删除 LIM SELFTEST 文件
+  [PASS] ⑤ 越界 ratio10 5 ⇒ REC ERR invalid
+  [PASS] ⑤ 越界拒绝后配置不变：{'comp': 0, 'thr': -30, 'ratio10': 40, 'atk': 10, 'rel10': 15, 'knee': 6, 'makeup': 0, 'lim': 1, 'ceil10': -10, 'limrel10': 10}
+  [PASS] ⑥ spectrum 电源 off（TAP 回显 on=0）
+  [PASS] ⑥ spectrum 电源开回 on=1
+  [PASS] ⑥ wave 电源 off（TAP 回显 on=0）
+  [PASS] ⑥ wave 电源开回 on=1
+  [PASS] ⑥ pan 电源 off（TAP 回显 on=0）
+  [PASS] ⑥ pan 电源开回 on=1
+  [PASS] ⑥ level 电源 off（TAP 回显 on=0）
+  [PASS] ⑥ level 电源开回 on=1
+  [PASS] ⑦ TAP NAME 打开模态（动作前前缀 'FM1' == 入口 'FM1'）
+  [PASS] ⑦ 文本模态已打开
+  [PASS] KEY 0x2D down
+  [PASS] KEY 0x2D up
+  [PASS] KEY 0x2D down
+  [PASS] KEY 0x2D up
+  [PASS] KEY 0x2D down
+  [PASS] KEY 0x2D up
+  [PASS] ⑦ 退格清空初值
+  [PASS] ⑦ 输入 T32TEST
+  [PASS] ⑦ TEXT OK（ENTER）
+  [PASS] ⑦ REC INFO name=T32TEST（期望 T32TEST；页面 30ms 轮询写回）
+  [PASS] ⑦ TAP NAME 回显新前缀 T32TEST
+  [PASS] ⑦ 关闭第二次文本模态
+  [PASS] ⑦ TAP +date off
+  [PASS] ⑦ REC INFO date=0（期望 0）
+  [PASS] ⑦ REC DATE on 还原
+  [PASS] ⑦ REC INFO date=1（还原 1）
+  [PASS] ⑧ SYNC MODE companion
+  [PASS] ⑧ companion 后 monitoring=1（期望 1）
+  [PASS] ⑧ companion 后 ENG OUT muted=1（期望 1）
+  [PASS] ⑧ SYNC MODE local
+  [PASS] ⑧ local 后 monitoring=0（期望 0）
+  [PASS] ⑧ local 后 ENG OUT muted=0（期望 0）
+  [PASS] ⑨ 压限回入口：REC DYN 回入口 {'comp': 0, 'thr': -18, 'ratio10': 30, 'atk': 10, 'rel10': 15, 'knee': 6, 'makeup': 0, 'lim': 0, 'ceil10': -10, 'limrel10': 10}
+  [PASS] ⑨ 名字回入口
+  [PASS] ⑨ +date 回入口
+  [PASS] ⑨ autosave 回入口开关
+  [PASS] ⑨ 回入口页
+  [PASS] ⑨ LIVEHASH 入口 6D11DE02 == 出口 6D11DE02
+  [PASS] LIVEHASH 入口 6D11DE02 == 出口 6D11DE02
+[PASS] recorder: 全部断言与像素抽检通过；WARN=0

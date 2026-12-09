@@ -1,0 +1,16 @@
+PASS mixer     est=10240  delta=7544   build_ms=8   state=built
+PASS sound     est=8704   delta=7292   build_ms=7   state=built
+PASS tools     est=3584   delta=2952   build_ms=4   state=built
+PASS sample    est=8192   delta=508    build_ms=2   state=built
+PASS dsyn      est=8704   delta=3132   build_ms=5   state=built
+PASS fm6p      est=10240  delta=2792   build_ms=3   state=built
+PASS seq       est=1536   delta=1244   build_ms=2   state=built
+PASS live      est=1024   delta=488    build_ms=1   state=built
+PASS patterns  est=4096   delta=520    build_ms=50  state=built
+PASS recorder  est=8192   delta=524    build_ms=1   state=built
+PASS song      est=1024   delta=484    build_ms=1   state=built
+PASS projects  est=8192   delta=7852   build_ms=8   state=built
+PASS presets   est=12800  delta=12220  build_ms=13  state=built
+PASS system    est=10240  delta=5448   build_ms=6   state=built
+PASS device    est=3072   delta=392    build_ms=2   state=built
+Σest=99840 FAIL=0

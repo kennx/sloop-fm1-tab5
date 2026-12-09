@@ -1,0 +1,16 @@
+
+sloop>  UI recorder
+I (31440) sloop_ui: 页面构建 page=RECORDER(23) 池增量=488B 预算=8192B 池剩余=48972B 耗时=1ms
+I (31440) sloop_ui: 切页 page=RECORDER(23) 组=REC 跨组耗时=3ms
+UI page=recorder (23)
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 late=0 audio_stack_free=3120 render_blocks=4664 render_mean_us=560 render_max_us=1786 duty_mean=9.65% duty_max=30.77% min_free_since_boot_internal=67004 min_free_since_boot_psram=29066596
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=1 late=67 audio_stack_free=2988 render_blocks=25359 render_mean_us=1218 render_max_us=10632 duty_mean=20.99% duty_max=183.18% min_free_since_boot_internal=66776 min_free_since_boot_psram=29066596
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=5307492 bytes=21229968 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  
