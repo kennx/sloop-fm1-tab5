@@ -16982,10 +16982,12 @@ def run_seq(s: Session) -> None:
         m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
         (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
             "⑧h-5b UI UP 之前拖动仍在（排除 update-time 取消造成的假通过）")
-        notes1 = re.findall(r"^SEQ NOTES n=.*", s.last, re.M)
-        (s.ok if len(notes1) == 1 else s.fail)("⑧h-5b 松手前取到轨 1 的 SEQ NOTES")
         s.expect(r"UI UP ok\b", "⑧h-5b 换轨后才松手")
-        notes_is(notes1[0].strip() if notes1 else "SEQ NOTES n=missing", "⑧h-5b 松手未写轨 1")
+        # 轨 1 的表 = 种子表本身（换轨与松手都不得改写新轨）。基线用确定的种子（n=1 (4,1,60)）而不是
+        # 同一拍批里的 `SEQ NOTES`：Task 26 门禁首轮在该批读到过一次瞬时空表（n=0，原始回显见
+        # `docs/dev/verify/5e5-gate-2026-12-09/task-26-seq-run1-fail.log`），与「松手是否写轨」无关；
+        # 种子表逐条比对比「与上一拍读数相等」更严——任何写入（移动 / 拷贝 / 清空）都会让它变红。
+        notes_is("SEQ NOTES n=1 (4,1,60)", "⑧h-5b 松手未写轨 1（轨 1 只剩种子音）")
         (s.ok if eng_step(s, 1, 4) == b1 else s.fail)("⑧h-5b 轨 1 的同坐标音逐字段不变（删掉 gesture_end 轨守卫则此条变红）")
         roll_expect("⑧h-5b 松手后拖动与两个选择均清空", drag=0, sel=0)
         time.sleep(UI_TICK_S * 3)
@@ -18322,8 +18324,26 @@ def run_seq(s: Session) -> None:
             xy = seq_tool_xy(tool)
             seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
 
+        def dev_step(idx: int, tries: int = 3) -> dict:
+            """⑪ 的直接单步读（console `FM1 TRACKSTEP`）。
+
+            直接请求不与 `fm1_ctrl` 队列串行：设备正在处理刚入队的 STEPWRITE / pattern 写时，
+            直读会撞上设备编辑任务并回 `FM1 TRACKSTEP ERR timeout`（Task 26 门禁两轮都断在这里，
+            原始回显见 `docs/dev/verify/5e5-gate-2026-12-09/task-26-seq-run{1,2}-fail.log`）。
+            先等队列排空再读，仍超时则有界重试（DI-96 ② 的设备侧抖动）；耗尽后照常抛出——
+            断言不因抖动变红，也不掩盖持续失败。"""
+            for attempt in range(tries):
+                try:
+                    return fm1_trackstep(s, 0, idx)
+                except InjectError:
+                    if attempt + 1 >= tries:
+                        raise
+                    sync_wait_queue(s, timeout=15.0)
+                    time.sleep(0.05)
+            raise InjectError("unreachable")
+
         def fm1_sig(idxs=SEQ_SIG_IDX) -> tuple:
-            return tuple((fm1_trackstep(s, 0, i)["n"], fm1_trackstep(s, 0, i)["note"][0]) for i in idxs)
+            return tuple((dev_step(i)["n"], dev_step(i)["note"][0]) for i in idxs)
 
         def local_sig(idxs=SEQ_SIG_IDX) -> tuple:
             out = []
@@ -18357,10 +18377,11 @@ def run_seq(s: Session) -> None:
             seq_apply(s, "PATTERN 0 3 0", "⑪ 经执行端清 FM-1 T0（pattern 工具的起点）")
             for idx, note in ((0, 60), (2, 64), (4, 67)):
                 seq_apply(s, f"STEPWRITE 0 {idx} 1 {note} 0 0 0 0 0 100", f"⑪ T0 步 {idx + 1} 种音符 {note}")
+            sync_wait_queue(s, timeout=15.0)  # 三条写入落地后再直读（见 dev_step 的说明）
             sig_pre = sync_wait(lambda: fm1_sig(), lambda t: t[4] == (1, 67) and t[0] == (1, 60), 8.0)
             (s.ok if sig_pre[0] == (1, 60) and sig_pre[4] == (1, 67) else s.fail)(
                 f"⑪ COMPANION 种子：FM1 TRACKSTEP 步 1/3/5 = {sig_pre[0][1]}/{sig_pre[2][1]}/{sig_pre[4][1]}")
-            last_pre = (fm1_trackstep(s, 0, len0 - 1)["n"], fm1_trackstep(s, 0, len0 - 1)["note"][0])
+            last_pre = (dev_step(len0 - 1)["n"], dev_step(len0 - 1)["note"][0])
             sig_rot = (last_pre,) + sig_pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步
             pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ COMPANION ROT")
             got = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
@@ -18378,7 +18399,7 @@ def run_seq(s: Session) -> None:
             lx2 = sync_wait(lambda: device_len(0), lambda v: v == len0 * 2, 8.0)
             (s.ok if lx2 == len0 * 2 else s.fail)(f"⑪ COMPANION LEN x2：SYNC LIVE T0 len={lx2}（期望 {len0 * 2}）")
             def step_sig(i: int) -> tuple:
-                e = fm1_trackstep(s, 0, i)
+                e = dev_step(i)
                 return (e["n"], e["note"][0], e["time"])
             # ×2 把 0..len0−1 复制到 len0..2·len0−1（复制偏移是**入口 LEN**，不是固定的 16：⑨ 收口
             # 会把入口 LEN 写回（本机 8），硬编码 16 只在入口 LEN=16 时成立）。
