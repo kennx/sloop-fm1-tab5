@@ -130,6 +130,31 @@ typedef struct {
  * ESP_ERR_TIMEOUT（LVGL 锁超时）。 */
 esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out);
 
+/* 页菜单（5F D3；单对象自绘浮层，打开建、关闭删）。行序 = ui_menu.h 页序表（15 页）
+ * + 分隔 + Undo + Redo（17 项）；Undo/Redo 与 Sequencer 第二行同一动作函数。
+ * 打开时 ↑/↓ 移选中、ENTER 执行、ESC 只关、TAB 关后照常轮转一页；Ctrl+TAB 开合。
+ * 开合/选中在内部取 LVGL 锁；`sloop_ui_menu_active()` 不取锁、可从输入任务调用。
+ * 切页（`UI <页名>`/`UI TAB|SUB`/TAB/菜单行）都会先关闭菜单。 */
+typedef struct {
+    bool open;        /* 浮层是否在屏上 */
+    uint8_t sel;      /* 选中行 0..16（0..14 页行、15 Undo、16 Redo；关闭后保留） */
+    uint8_t items;    /* 固定 17 */
+    const char *page; /* 选中行的 console 页名（sel<15）；Undo/Redo 为 "-" */
+} sloop_ui_menu_stat_t;
+
+bool sloop_ui_menu_active(void);
+esp_err_t sloop_ui_menu_open(void);
+/* 已关闭时返回 ESP_ERR_INVALID_STATE（console `UI ERR menu (closed)`）。 */
+esp_err_t sloop_ui_menu_close(void);
+esp_err_t sloop_ui_menu_toggle(void);
+/* sel 越界 ESP_ERR_INVALID_ARG；未打开 ESP_ERR_INVALID_STATE。SEL 只移选中、不改页。 */
+esp_err_t sloop_ui_menu_select(uint8_t sel);
+esp_err_t sloop_ui_menu_next(void);
+esp_err_t sloop_ui_menu_prev(void);
+/* ENTER：关菜单后切页（页行）或执行 Undo/Redo；未打开 ESP_ERR_INVALID_STATE。 */
+esp_err_t sloop_ui_menu_confirm(void);
+bool sloop_ui_menu_stat(sloop_ui_menu_stat_t *out);
+
 /* 调试注入（console `UI FORCEFAIL <page>`）：强制该页构建失败（验证失败可见性）。
  * 未建页：挂起到下一次构建（一次性，构建尝试后自动解除）。
  * 已建当前页：删除其控件并立即重建，注入当场被消费、页面进入失败态（state=failed）。

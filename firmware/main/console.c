@@ -2843,6 +2843,65 @@ static int ui_device_dump(void)
     return 0;
 }
 
+static int ui_menu_print(void)
+{
+    sloop_ui_menu_stat_t st;
+    if (!sloop_ui_menu_stat(&st)) {
+        printf("UI ERR not_started\n");
+        return 1;
+    }
+    printf("UI MENU open=%u sel=%u page=%s items=%u\n", st.open ? 1u : 0u, (unsigned)st.sel,
+           st.page != NULL ? st.page : "-", (unsigned)st.items);
+    return 0;
+}
+
+/* UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV]（5F D3）：页菜单的状态/动作注入面。
+ * 无参固定打印 `UI MENU open=<0|1> sel=<n> page=<console 页名> items=17`
+ *（page = 选中行的 console 页名；Undo/Redo 行回 "-"）。SEL 只移选中、不改页——
+ * 落页靠 `KEY 0x3D`（ENTER）。失败令牌：`UI ERR menu (closed|invalid|lock_timeout)`。 */
+static int ui_menu_command(int argc, char **argv)
+{
+    if (sloop_ui_current_page() >= APP_STATE_PAGES) {
+        printf("UI ERR not_started\n");
+        return 1;
+    }
+    if (argc == 2) return ui_menu_print();
+    const bool is_sel = argc == 4 && strcasecmp(argv[2], "sel") == 0;
+    const bool is_cmd = argc == 3 && (strcasecmp(argv[2], "open") == 0 ||
+                                      strcasecmp(argv[2], "close") == 0 ||
+                                      strcasecmp(argv[2], "next") == 0 ||
+                                      strcasecmp(argv[2], "prev") == 0);
+    if (!is_sel && !is_cmd) {
+        printf("用法: UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV]\n");
+        return 1;
+    }
+    esp_err_t ret = ESP_OK;
+    if (strcasecmp(argv[2], "open") == 0) {
+        ret = sloop_ui_menu_open();
+    } else if (strcasecmp(argv[2], "close") == 0) {
+        ret = sloop_ui_menu_close();
+    } else if (strcasecmp(argv[2], "next") == 0) {
+        ret = sloop_ui_menu_next();
+    } else if (strcasecmp(argv[2], "prev") == 0) {
+        ret = sloop_ui_menu_prev();
+    } else {
+        char *end = NULL;
+        long sel = strtol(argv[3], &end, 0);
+        if (end == argv[3] || *end != '\0' || sel < 0 || sel >= 17) {
+            printf("UI ERR menu (invalid)\n");
+            return 1;
+        }
+        ret = sloop_ui_menu_select((uint8_t)sel);
+    }
+    if (ret == ESP_OK) return ui_menu_print();
+    if (ret == ESP_ERR_TIMEOUT) printf("UI ERR menu (lock_timeout)\n");
+    else if (ret == ESP_ERR_INVALID_ARG) printf("UI ERR menu (invalid)\n");
+    else if (ret == ESP_ERR_INVALID_STATE) printf("UI ERR menu (closed)\n");
+    else if (ret == ESP_ERR_NO_MEM) printf("UI ERR menu (mem)\n");
+    else printf("UI ERR menu (closed)\n");
+    return 1;
+}
+
 static int ui_command(int argc, char **argv)
 {
     if (argc == 1) {
@@ -2855,6 +2914,7 @@ static int ui_command(int argc, char **argv)
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "mem") == 0) return ui_mem_dump();
+    if (argc >= 2 && strcasecmp(argv[1], "menu") == 0) return ui_menu_command(argc, argv);
     /* UI DEVICE（无参，**精确大写**）：只读打印链路投影（5B-3）。本命令其余部分不分大小写，
      * 但 `device` 同时是页名：`UI device` / `UI Device` 仍是切页（页名表循环），只有精确的
      * `UI DEVICE` 走这里——两种用途同名，用大小写区分。 */
@@ -3655,7 +3715,7 @@ static int ui_command(int argc, char **argv)
         }
         return 1;
     }
-    printf("用法: UI <mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device> | UI MEM | UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV] | UI WINDOW [<start> <len>] | "
            "UI MIXER LEVEL <track=0..3> | "
            "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI STEPDLG [open [step] | close]（步编辑对话框） | "
            "UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "

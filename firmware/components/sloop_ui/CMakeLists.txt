@@ -20,6 +20,7 @@ idf_component_register(
          "src/pattern_model.c" "src/page_patterns.c"
          "src/page_recorder.c"
          "src/text_input.c"
+         "src/shell_menu.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core
                   sloop_hal_tab5 tab5_keyboard freertos fm1_state sloop_sample sloop_fs sloop_media

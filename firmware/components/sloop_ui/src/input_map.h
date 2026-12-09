@@ -155,6 +155,9 @@ typedef enum {
      * 按下 / 松开两沿都下发（按住态决定同按）；param 未用 */
     ACT_OCT_DOWN,
     ACT_OCT_UP,
+    /* 页菜单开合（5F D3）：SEL 层（Ctrl）+ tab。菜单打开时 ↑/↓/ENTER/ESC 由壳先消费
+     * （input.c 的模态闸）；裸 tab 仍是 ACT_PAGE_NEXT 的页轮转。param 未用。 */
+    ACT_MENU_TOGGLE,
 } input_action_t;
 
 typedef struct {
@@ -187,6 +190,9 @@ static const key_binding_t k_bindings[] = {
     /* FX 层（Sym）唯一的键位：enter = 切换 LOCAL ⇄ COMPANION（5C-3）。FX 层此前零绑定，
      * enter 在其它层仍是 ACT_FILE_LOAD（基础层）——knob-test 的「同 (键, 层) 至多一条」仍成立。 */
     {K_ENTER, APP_LAYER_FX, ACT_MODE_TOGGLE, 0},
+    /* SEL 层（Ctrl）+ tab = 页菜单开合（5F D3）。裸 tab 仍是基础层的 ACT_PAGE_NEXT；
+     * 同 (K_TAB, SEL) 只此一条（knob-test 断言）。 */
+    {K_TAB, APP_LAYER_SEL, ACT_MENU_TOGGLE, 0},
 
     /* ---- 层键（任何层下都可叠加/释放）---- */
     {K_SYM, 0, ACT_LAYER, APP_LAYER_FX},

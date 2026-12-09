@@ -87,6 +87,7 @@
 #include "sloop_store.h"
 #include "text_input.h"
 #include "theme.h"
+#include "shell_menu.h"
 #include "ui_menu.h"
 #include "view.h"
 
@@ -549,6 +550,9 @@ static void destroy_group_pages(int g, uint8_t keep)
 static esp_err_t show_page(uint8_t page)
 {
     if (page >= APP_STATE_PAGES || page_def(page) == NULL) return ESP_ERR_INVALID_ARG;
+    /* 菜单是瞬态浮层：任何切页（console `UI`、`UI TAB/SUB`、TAB、菜单行选择）都先删对象，
+     * 使 est(源页)+est(目标页) 不叠加菜单开销（spec §7.1）。行选择路径已先关，幂等。 */
+    shell_menu_close();
     sloop_ui_zoom_knob(NULL);
     s_zoom_knob = NULL;
     /* 任何切页（含组签/子签回调）都作废同一 30ms 拍内排队的异步切页请求：tab 刚记下
@@ -630,6 +634,7 @@ void sloop_ui_theme_apply(const sloop_settings_t *s)
     s_shell_icon_playing = -1;
     lv_obj_invalidate(s_shell_play);
     lv_obj_invalidate(s_shell_menu);
+    shell_menu_refresh(); /* 浮层若开着，用新主题重画 */
     refresh_shell(NULL);
     lv_obj_invalidate(s_root);
     sloop_ui_rebuild_all();
@@ -687,10 +692,11 @@ static void shell_play_clicked_cb(lv_event_t *e)
     ui_transport_toggle();
 }
 
-/* 页菜单按钮：本任务只画/命中，浮层在 5F-1 Task 2 接入。 */
+/* 页菜单按钮：与 `UI MENU OPEN/CLOSE`、`Ctrl+TAB` 同一动作（5F D3）。 */
 static void shell_menu_clicked_cb(lv_event_t *e)
 {
     (void)e;
+    (void)sloop_ui_menu_toggle();
 }
 
 /* 无样式自绘按钮：底色 + 图标全部 DRAW_MAIN（不建子 label）。 */
@@ -1003,6 +1009,8 @@ esp_err_t sloop_ui_start(void)
     s_zoom = NULL;
     s_zoom_knob = NULL;
     s_zoom_visible = false;
+    shell_menu_close();          /* 重入 start：清掉可能残留的浮层 */
+    shell_menu_set_selected(0);  /* `UI MENU` 关闭态的固定读回初值 */
     sloop_ui_theme_apply(sloop_store_settings());
 
     lv_obj_t *scr = lv_screen_active();
@@ -1169,6 +1177,131 @@ esp_err_t sloop_ui_switch_page(uint8_t page)
     esp_err_t ret = show_page(page);
     bsp_display_unlock();
     return ret;
+}
+
+/* ---- 页菜单（5F D3）：公共入口都取 LVGL 锁；浮层本体在 shell_menu.c --------------- */
+
+bool sloop_ui_menu_active(void)
+{
+    return s_started && shell_menu_is_open();
+}
+
+esp_err_t sloop_ui_menu_open(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    const bool ok = shell_menu_open(s_page);
+    bsp_display_unlock();
+    return ok ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
+esp_err_t sloop_ui_menu_close(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_close();
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_toggle(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    bool ok = true;
+    if (shell_menu_is_open()) {
+        shell_menu_close();
+    } else {
+        ok = shell_menu_open(s_page);
+    }
+    bsp_display_unlock();
+    return ok ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
+esp_err_t sloop_ui_menu_select(uint8_t sel)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (sel >= SHELL_MENU_ITEM_COUNT) return ESP_ERR_INVALID_ARG;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_set_selected(sel);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_next(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_step(1);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_prev(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_step(-1);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_confirm(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    const uint8_t sel = shell_menu_selected();
+    esp_err_t ret = ESP_OK;
+    if (sel < UI_MENU_COUNT) {
+        const uint8_t page = ui_menu_page_at(sel);
+        shell_menu_close();
+        ret = show_page(page); /* 先关浮层再建目标页（spec §7.1） */
+    } else {
+        /* Undo/Redo：与 Sequencer 第二行同一动作函数（不另写一套编辑逻辑） */
+        const uint8_t btn = sel == SHELL_MENU_UNDO_ROW ? SLOOP_SEQ_BTN_UNDO : SLOOP_SEQ_BTN_REDO;
+        shell_menu_close();
+        (void)page_seq_roll_tool_action(btn, NULL);
+    }
+    bsp_display_unlock();
+    return ret;
+}
+
+bool sloop_ui_menu_stat(sloop_ui_menu_stat_t *out)
+{
+    if (out == NULL || !s_started) return false;
+    out->open = shell_menu_is_open();
+    out->sel = shell_menu_selected();
+    out->items = SHELL_MENU_ITEM_COUNT;
+    out->page = out->sel < UI_MENU_COUNT ? ui_menu_cmd_at(out->sel) : "-";
+    return true;
+}
+
+/* 菜单行点击（shell_menu.c 的 CLICKED 回调；LVGL 上下文、已持锁）：页行先关浮层再切页，
+ * Undo/Redo 关浮层后执行 Sequencer 第二行同一动作。 */
+void ui_shell_menu_row_clicked(uint8_t row)
+{
+    if (row < UI_MENU_COUNT) {
+        const uint8_t page = ui_menu_page_at(row);
+        shell_menu_set_selected(row);
+        shell_menu_close();
+        (void)show_page(page);
+    } else if (row == SHELL_MENU_UNDO_ROW || row == SHELL_MENU_REDO_ROW) {
+        const uint8_t btn = row == SHELL_MENU_UNDO_ROW ? SLOOP_SEQ_BTN_UNDO : SLOOP_SEQ_BTN_REDO;
+        shell_menu_set_selected(row);
+        shell_menu_close();
+        (void)page_seq_roll_tool_action(btn, NULL);
+    }
+}
+
+/* 面板外点击：只关菜单（模态，不透传给页面）。 */
+void ui_shell_menu_outside_clicked(void)
+{
+    shell_menu_close();
 }
 
 void sloop_ui_cancel_pending_page(void)

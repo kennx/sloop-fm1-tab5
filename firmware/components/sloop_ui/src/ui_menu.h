@@ -42,6 +42,24 @@ static inline uint8_t ui_menu_page_at(uint8_t n)
     return n < UI_MENU_COUNT ? pages[n] : 0xFF;
 }
 
+#define UI_MENU_X_NAME(ID, NAME, CMD) NAME,
+
+/* 第 n 项的菜单全名（菜单行文字；5F D3）；越界回 NULL。 */
+static inline const char *ui_menu_name_at(uint8_t n)
+{
+    static const char *const names[] = {UI_MENU_LIST(UI_MENU_X_NAME)};
+    return n < UI_MENU_COUNT ? names[n] : NULL;
+}
+
+#define UI_MENU_X_CMD(ID, NAME, CMD) CMD,
+
+/* 第 n 项的 console 页名（`UI MENU` 回显用）；越界回 NULL。 */
+static inline const char *ui_menu_cmd_at(uint8_t n)
+{
+    static const char *const cmds[] = {UI_MENU_LIST(UI_MENU_X_CMD)};
+    return n < UI_MENU_COUNT ? cmds[n] : NULL;
+}
+
 /* 页 id 在表里的下标；未知页回 -1。 */
 static inline int ui_menu_index_of(uint8_t page)
 {

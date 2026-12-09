@@ -33,6 +33,7 @@
 #include "page_sample_layout.h"
 #include "song_editor.h"
 #include "text_input.h"
+#include "shell_menu.h"
 #include "theme_derive.h"
 #include "ui_menu.h"
 #include "ui_nav.h"
@@ -858,6 +859,91 @@ static void case_menu_order(void)
     check_ll("未知页 index_of = -1", ui_menu_index_of(APP_PAGE_PLAY), -1);
     check_ll("空位页 index_of = -1", ui_menu_index_of(APP_PAGE_FM6), -1);
     check_ll("page_at 越界 = 0xFF", ui_menu_page_at(UI_MENU_COUNT), 0xFF);
+    /* 菜单行文字 = 页序表的菜单全名（单源；不是页注册表标题的另一份拷贝） */
+    CHECK(strcmp(ui_menu_name_at(0), "SEQ") == 0);
+    CHECK(strcmp(ui_menu_name_at(UI_MENU_COUNT - 1), "RECORDER") == 0);
+    CHECK(ui_menu_name_at(UI_MENU_COUNT) == NULL);
+    CHECK(strcmp(ui_menu_cmd_at(0), "seq") == 0);
+    CHECK(strcmp(ui_menu_cmd_at(UI_MENU_COUNT - 1), "recorder") == 0);
+    CHECK(ui_menu_cmd_at(UI_MENU_COUNT) == NULL);
+}
+
+/* 5F D3 / spec §7.1：页菜单浮层（单对象自绘）的纯几何与选中模型。打开建、关闭删由
+ * shell_menu.c 负责；这里钉住「绘制 / 命中 / 选中态同源」的那组数字：
+ *  - 面板 [64,8,464,692]，页行 y = 8+40i（i=0..14）、分隔 608..612、Undo 612..652、Redo 652..692；
+ *  - 行命中 = 行下标，分隔带 = NONE，面板外 = OUTSIDE（关闭且不透传）；
+ *  - sel 环绕 0..16；打开时初值 = 当前页在 ui_menu.h 页序表里的下标；
+ *  - Ctrl+TAB（SEL 层 K_TAB）是 ACT_MENU_TOGGLE 的唯一绑定，裸 TAB 仍是切页。 */
+static void case_shell_menu(void)
+{
+    check_ll("菜单面板 x", SHELL_MENU_X, 64);
+    check_ll("菜单面板 y", SHELL_MENU_Y, 8);
+    check_ll("菜单面板宽", SHELL_MENU_W, 400);
+    check_ll("菜单面板高", SHELL_MENU_H, 684);
+    check_ll("菜单行高", SHELL_MENU_ROW_H, 40);
+    check_ll("菜单项数", SHELL_MENU_ITEM_COUNT, 17);
+    check_ll("页行数 = 页序表", SHELL_MENU_ROWS, UI_MENU_COUNT);
+    check_ll("Undo 行下标", SHELL_MENU_UNDO_ROW, 15);
+    check_ll("Redo 行下标", SHELL_MENU_REDO_ROW, 16);
+    check_ll("菜单文字 x", SHELL_MENU_TEXT_X, 80);
+    check_ll("分隔带 y", SHELL_MENU_SEP_Y, 608);
+    check_ll("分隔带高", SHELL_MENU_SEP_H, 4);
+    for (uint8_t i = 0; i < SHELL_MENU_ITEM_COUNT; i++) {
+        check_ll("页行 y = 8+40i", shell_menu_row_y(i),
+                 (long long)(i < SHELL_MENU_ROWS ? 8 + 40 * i
+                                                 : SHELL_MENU_SEP_Y + SHELL_MENU_SEP_H +
+                                                      40 * (i - SHELL_MENU_UNDO_ROW)));
+        check_ll("行高 40", shell_menu_row_h(i), SHELL_MENU_ROW_H);
+        check_ll("行命中（左端）", shell_menu_row_at(SHELL_MENU_X, shell_menu_row_y(i) + 20),
+                 (long long)i);
+        check_ll("行命中（右端）", shell_menu_row_at(SHELL_MENU_X + SHELL_MENU_W - 1,
+                                                    shell_menu_row_y(i) + 20),
+                 (long long)i);
+    }
+    check_ll("Undo 行 y", shell_menu_row_y(SHELL_MENU_UNDO_ROW), 612);
+    check_ll("Redo 行 y", shell_menu_row_y(SHELL_MENU_REDO_ROW), 652);
+    check_ll("面板底 = Redo 底 + 1", shell_menu_row_y(SHELL_MENU_REDO_ROW) + SHELL_MENU_ROW_H,
+             SHELL_MENU_Y + SHELL_MENU_H);
+    check_ll("面板外（左）= OUTSIDE", shell_menu_row_at(SHELL_MENU_X - 1, 100),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("面板外（上）= OUTSIDE", shell_menu_row_at(400, SHELL_MENU_Y - 1),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("面板外（下）= OUTSIDE", shell_menu_row_at(400, SHELL_MENU_Y + SHELL_MENU_H),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("面板外（右）= OUTSIDE", shell_menu_row_at(SHELL_MENU_X + SHELL_MENU_W, 100),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("分隔带 = NONE（面板内不关闭）", shell_menu_row_at(400, SHELL_MENU_SEP_Y + 1),
+             SHELL_MENU_HIT_NONE);
+    check_ll("分隔带下沿 = Undo", shell_menu_row_at(400, SHELL_MENU_SEP_Y + SHELL_MENU_SEP_H),
+             SHELL_MENU_UNDO_ROW);
+
+    /* sel 环绕 0..16（↑ 从第一项到最后一项、↓ 从最后一项回第一项） */
+    check_ll("next 从最后回 0", shell_menu_wrap(SHELL_MENU_REDO_ROW, 1), 0);
+    check_ll("prev 从 0 回最后", shell_menu_wrap(0, -1), SHELL_MENU_REDO_ROW);
+    check_ll("next 中间 +1", shell_menu_wrap(5, 1), 6);
+    check_ll("prev 中间 -1", shell_menu_wrap(5, -1), 4);
+
+    /* 打开时初值 = ui_menu_index_of(当前页)；页序表外的页落 0 */
+    check_ll("初值 = 当前页下标", shell_menu_initial_sel(APP_PAGE_TRACKS),
+             ui_menu_index_of(APP_PAGE_TRACKS));
+    check_ll("初值 MIXER = 5", shell_menu_initial_sel(APP_PAGE_TRACKS), 5);
+    check_ll("初值未注册页 = 0", shell_menu_initial_sel(APP_PAGE_PLAY), 0);
+
+    /* Ctrl+TAB（SEL 层）是 ACT_MENU_TOGGLE 的唯一绑定；裸 TAB 仍是 ACT_PAGE_NEXT */
+    uint32_t tab_n = 0;
+    for (size_t i = 0; i < INPUT_MAP_BINDING_COUNT; i++) {
+        if (k_bindings[i].code == K_TAB) tab_n++;
+    }
+    check_ll("TAB 绑定数 = 裸切页 + SEL 开合", tab_n, 2);
+    const key_binding_t *menu = input_map_find_binding(K_TAB, APP_LAYER_SEL);
+    CHECK(menu != NULL);
+    if (menu != NULL) {
+        check_ll("Ctrl+TAB = ACT_MENU_TOGGLE", menu->action, ACT_MENU_TOGGLE);
+        check_ll("Ctrl+TAB param = 0", menu->param, 0);
+    }
+    const key_binding_t *tab = input_map_find_binding(K_TAB, 0);
+    CHECK(tab != NULL);
+    if (tab != NULL) check_ll("裸 TAB 仍是切页", tab->action, ACT_PAGE_NEXT);
 }
 
 /* EDIT 层步工具键（P4-F Task 6，ADR-006；5D-1b 起作用于 Sequencer 页）：k = 参数锁、l = 解锁、9 / ; = fill 条件循环。
@@ -1776,6 +1862,7 @@ int main(void)
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
     run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
     run("页序表：15 页顺序/环绕/往返（D5）", case_menu_order);
+    run("页菜单浮层：17 行矩形/命中/环绕/初值/Ctrl+TAB 绑定（D3）", case_shell_menu);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
