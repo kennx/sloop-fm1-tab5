@@ -289,7 +289,7 @@ class Session:
                           % (buf.count("\n") - clean.count("\n")))
         return clean
 
-    def cmd(self, line: str, timeout: float = None) -> str:
+    def _cmd_once(self, line: str, timeout: float = None) -> str:
         self.ser.reset_input_buffer()
         self.ser.write((line + "\n").encode())
         self.ser.flush()
@@ -298,6 +298,26 @@ class Session:
                 read_response(self.ser, self.timeout if timeout is None else timeout))
         except TimeoutError as e:
             raise InjectError(f"命令 {line!r} 无响应：{e}") from None
+        return self.last
+
+    # FM-1 的只读命令（DI-96 ②：USB-MIDI 入端偶发丢帧 / 迟到的回显会让单条请求撞 400ms 预算）。
+    # 只读命令幂等，harness 侧有界重发；写命令不在此列（重发可能重复执行，写路径的重试在固件里）。
+    _FM1_READ_VERBS = frozenset(("STATUS", "INFO", "GET", "STEPDUMP", "TRACKMIX", "TRACKDUMP", "FM6GET",
+                                 "DRUMSTEP", "TRACKSTEP", "PING", "EVENTS", "UAC", "BKGET"))
+
+    def _fm1_read_line(self, line: str) -> bool:
+        parts = line.split()
+        return len(parts) >= 2 and parts[0] == "FM1" and parts[1] in self._FM1_READ_VERBS
+
+    def cmd(self, line: str, timeout: float = None) -> str:
+        for attempt in range(3):
+            out = self._cmd_once(line, timeout)
+            if not (self._fm1_read_line(line) and "ERR timeout" in out):
+                return out
+            if attempt == 2:
+                self.ser.note(f"{line} 三次都回 timeout（未重发）")
+                return out
+            self.ser.note(f"{line} 回显 timeout（第 {attempt + 1} 次）——重发只读命令")
         return self.last
 
     def expect(self, pattern: str, label: str = "") -> None:
