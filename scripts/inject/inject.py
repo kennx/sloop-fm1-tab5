@@ -17580,7 +17580,16 @@ def run_seq(s: Session) -> None:
                 d = dev(start + ln)
                 (s.ok if d["n"] == 0 and d["time"] == 2 else s.fail)(
                     f"{label}：音后一步（{start + ln + 1}）休止（n={d['n']} time={d['time']}）")
-                src = sync_step(s, start)
+                # 步数据区的更新来自 push/回执，是异步的：设备直读之后它可能还差一拍。
+                # 有界轮询（≤2 s）到一致为止；2 s 后仍不一致才是真失败。
+                deadline = time.monotonic() + 2.0
+                while True:
+                    src = sync_step(s, start)
+                    if src["n"] == 1 and src["note"][0] == pitch:
+                        break
+                    if time.monotonic() > deadline:
+                        break
+                    time.sleep(0.05)
                 (s.ok if src["n"] == 1 and src["note"][0] == pitch else s.fail)(
                     f"{label}：Tab5 步数据区 SYNC STEPS {start} == 设备（n={src['n']} note0={src['note'][0]}）")
 
