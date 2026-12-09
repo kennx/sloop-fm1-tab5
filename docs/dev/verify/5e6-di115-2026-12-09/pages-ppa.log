@@ -1,0 +1,106 @@
+
+sloop>  UI live
+UI page=live (21)
+sloop>  TAP 60 106
+TAP 60,106 page=21 -> LIVE play value=1
+sloop>  UI seq
+UI page=seq (20)
+sloop>  UI patterns
+I (181982) sloop_ui: 页面构建 page=PATTERNS(22) 池增量=512B 预算=4096B 池剩余=48640B 耗时=51ms
+I (181992) sloop_ui: 切页 page=PATTERNS(22) 组=SEQ 组内首建耗时=54ms
+UI page=patterns (22)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=10 audio_stack_free=2944 render_blocks=30665 render_mean_us=1122 render_max_us=7242 duty_mean=19.33% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=32408 render_mean_us=1141 render_max_us=7242 duty_mean=19.66% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI device
+I (192682) sloop_ui: 页面构建 page=DEVICE(19) 池增量=456B 预算=3072B 池剩余=48180B 耗时=2ms
+I (192682) sloop_ui: 切页 page=DEVICE(19) 组=SYS 跨组耗时=6ms
+UI page=device (19)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=32502 render_mean_us=1144 render_max_us=7242 duty_mean=19.71% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=34243 render_mean_us=1173 render_max_us=7242 duty_mean=20.21% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI projects
+I (203272) sloop_ui: 页面构建 page=PROJECTS(9) 池增量=7788B 预算=8192B 池剩余=42628B 耗时=10ms
+I (203272) sloop_ui: 切页 page=PROJECTS(9) 组=FILE 跨组耗时=15ms
+UI page=projects (9)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=34337 render_mean_us=1175 render_max_us=7242 duty_mean=20.24% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=36077 render_mean_us=1183 render_max_us=7242 duty_mean=20.38% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI presets
+I (213922) sloop_ui: 页面构建 page=PRESETS(10) 池增量=12276B 预算=12800B 池剩余=31096B 耗时=19ms
+I (213942) sloop_ui: 切页 page=PRESETS(10) 组=FILE 组内首建耗时=38ms
+UI page=presets (10)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=36172 render_mean_us=1184 render_max_us=7242 duty_mean=20.40% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=37913 render_mean_us=1191 render_max_us=7242 duty_mean=20.52% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI sample
+I (224562) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=480B 预算=8192B 池剩余=31240B 耗时=4ms
+I (224562) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=7ms
+UI page=sample (8)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=37999 render_mean_us=1193 render_max_us=7242 duty_mean=20.55% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=39739 render_mean_us=1199 render_max_us=7242 duty_mean=20.66% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI fm6p
+I (235162) sloop_ui: 页面构建 page=FM6P(13) 池增量=2760B 预算=10240B 池剩余=47092B 耗时=5ms
+I (235172) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 组内首建耗时=7ms
+UI page=fm6p (13)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=39830 render_mean_us=1201 render_max_us=7242 duty_mean=20.69% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=41575 render_mean_us=1207 render_max_us=7242 duty_mean=20.80% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI dsyn
+I (245822) sloop_ui: 页面构建 page=DSYN(12) 池增量=3104B 预算=8704B 池剩余=43980B 耗时=6ms
+I (245832) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 组内首建耗时=10ms
+UI page=dsyn (12)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=41662 render_mean_us=1209 render_max_us=7242 duty_mean=20.83% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=43402 render_mean_us=1214 render_max_us=7242 duty_mean=20.92% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI song
+I (256422) sloop_ui: 页面构建 page=SONG(11) 池增量=496B 预算=1024B 池剩余=43572B 耗时=1ms
+I (256432) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=6ms
+UI page=song (11)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=43488 render_mean_us=1216 render_max_us=7242 duty_mean=20.95% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=45229 render_mean_us=1221 render_max_us=7242 duty_mean=21.04% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI mixer
+I (267042) sloop_ui: 页面构建 page=MIXER(1) 池增量=7444B 预算=10240B 池剩余=42380B 耗时=10ms
+I (267042) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=45316 render_mean_us=1222 render_max_us=7242 duty_mean=21.05% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=47056 render_mean_us=1226 render_max_us=7242 duty_mean=21.12% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI tools
+I (277642) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2860B 预算=3584B 池剩余=40304B 耗时=5ms
+I (277642) sloop_ui: 切页 page=TOOLS(18) 组=MIX 跨组耗时=8ms
+UI page=tools (18)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=47143 render_mean_us=1227 render_max_us=7242 duty_mean=21.14% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=48883 render_mean_us=1231 render_max_us=7242 duty_mean=21.21% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI system
+I (288252) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5536B 预算=10240B 池剩余=41876B 耗时=8ms
+I (288252) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=10ms
+UI page=system (14)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=48969 render_mean_us=1232 render_max_us=7242 duty_mean=21.23% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=50710 render_mean_us=1236 render_max_us=7242 duty_mean=21.30% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  UI seq
+I (298842) sloop_ui: 页面构建 page=SEQ(20) 池增量=1120B 预算=1536B 池剩余=43692B 耗时=4ms
+I (298852) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=9ms
+UI page=seq (20)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=50796 render_mean_us=1237 render_max_us=7242 duty_mean=21.31% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=14 audio_stack_free=2944 render_blocks=52537 render_mean_us=1241 render_max_us=7242 duty_mean=21.38% duty_max=124.78% min_free_since_boot_internal=61620 min_free_since_boot_psram=27738012
+sloop>  ENG MEM
+ENG MEM internal_free=65883 internal_min=61620 psram_free=29605792 psram_min=27738012
+sloop>  

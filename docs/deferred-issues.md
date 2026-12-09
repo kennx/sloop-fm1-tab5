@@ -892,15 +892,3 @@
 | **触发条件** | 用户要求「从 SD 卡导入 DX7 音色」或「把 FM6 音色导出备份」；或 5E 之后的音色交换任务启动。 |
 | **参考** | spec `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md` §8 第 12 行；`third_party/sloop-fm1-go/.../Fm6Screen.kt` 的文件入口；`firmware/components/sloop_ui/src/page_fm6p.c`；`scripts/inject/inject.py` 的 `run_synth` ③（显式 SKIP 行） |
 | **登记** | 2026-12-09（5E-4 Task 20） |
-
-## DI-115: 5 分钟 soak（播放中全页轮转 + 持续编辑）的占空比/xrun 超出预算——5E 的重页与 FATFS 读把音频任务压到稳态之外
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 5E-5 Task 26 门禁（2026-12-09，固件 `36e9700`）按计划跑 `python3 scripts/soak.py /dev/ttyACM0 --duration 300` 两次（每次前置硬复位 + 30s，LOCAL，工作工程 `LIVEHASH 4DE586E9`），两次都报同一组 4 项：`自启动最低内部堆 min=57,052`（<60KB 判定）、`t=1s xrun=107`、`t=301s xrun=179`、`t=301s duty_window=31.89% > 18.88%`（累计 `duty_mean=32.79%`）。soak 的 prologue 就是「TAP PLAY 之后轮转全部 14 页 + 每 12s 一组的编辑/切页」，即播放与重页构建叠在一起。 |
-| **影响面** | 只有 soak 判定与构建期瞬态读数。同一设备 fresh boot 的分段实测（`task-26-perf*-probe.log`）：idle `duty_mean=9.42% / xrun=0`；播放 `11.70% / 0`；**停走带**下全 14 页建好 `11.96% / 0`、`internal_min` 掉到 56,912；**播放中**轮转全 14 页 `17.28% / xrun=19`；播放中反复切页 5 轮 `18.14% / xrun=+4`。`internal_free` 全程约 61.5KB（不掉），`internal_min` 的 5KB 下降是 DI-112 的 FATFS 4KB 冲击缓冲（PATTERNS 列 `/midi`、SAMPLE 读采样头时触发；PATTERNS 页构建实测 50ms）。数据完整性、功能与 pod 崩溃均无影响。 |
-| **为何可延迟** | 不是泄漏/崩溃/数据损坏；5E-5 计划把 300s soak 列为可选收口项，阶段收口（3h soak）另有门禁。修法要么把页面构建期的 FATFS 读搬离线/缓存（涉及 `sloop_fs` 与四个列表页 `PATTERNS`/`SAMPLE`/`PROJECTS`/`PRESETS` 的构建路径），要么改音频缓冲/静音窗策略，属性能专项，不该在「不新增功能」的门禁任务里改。 |
-| **解决方向** | ① 列表/采样头读数缓存进 PSRAM（或 boot 预热），页面构建不碰 FATFS；② 评估音频缓冲 half=256 → 512 或给 `esp_flash_read` 的 cache-off 段加静音/暂停窗口；③ soak 的口径可区分「构建期瞬态」（属 DI-112 已知）与「稳态窗口」，但门限不得放宽——先把稳态压回 18.88% 以内；④ 若稳态仍超，按 ADR 轨道评审渲染预算（`ENG PERF` 的 `render_mean_us` 在播放 + 全页驻留时 852–1056µs，基线 547µs）。 |
-| **触发条件** | 在 14 页全部驻留的条件下重跑 `soak.py --duration 300`（或更长）；或新增重页 / 新增会读 FATFS 的页面构建路径。 |
-| **参考** | `docs/dev/verify/5e5-gate-2026-12-09/`：`task-26-soak.out`、`task-26-soak-run2.out`（两次原始回显）、`task-26-perf{,-2,-3,-4}-probe.log`（分段读数）；`scripts/soak.py`（`DUTY_MAX_PCT`、prologue 轮转）；DI-112（FATFS 4KB 冲击缓冲）；`firmware/components/sloop_fs/src/sloop_fs.c`；`firmware/components/sloop_ui/src/page_patterns.c`（列表读 `/midi`） |
-| **登记** | 2026-12-09（5E-5 Task 26 门禁；soak 为计划里的可选项，失败读数与定位探针全部入库） |
