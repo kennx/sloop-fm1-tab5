@@ -508,9 +508,9 @@
 
 - [x] 文档：`docs/design/{002,005,008,011,015,016}.md` 定稿；`docs/dev/reference/{firmware-map,console-and-injection,scripts,verification-gates}.md` 同步；`AGENTS.md` 仅必要索引（页名/场景数/est/组数），`wc -c ≤ 32 768`（32,744B）。
 - [x] 整分支终审 → 修复波 → 复审；`docs/deferred-issues.md` 增删核对（DI-34/36/38/59 已删；DI-37 缩围保留；DI-96 缩围）。
-- [ ] 合回 `dev` + push；合并后复验（构建/烧录/`patterns.sh`/`recorder.sh`/`synth.sh`/`nav.sh`）+ 烧录合并版。
+- [x] 合回 `dev` + push；合并后复验（构建/烧录/`patterns.sh`/`recorder.sh`/`synth.sh`/`nav.sh`）+ 烧录合并版。
 - [x] Verify: 合并后命令 rc 0；`git log --oneline` 见合并；向用户汇报裁决与待办。
-- [ ] Commit: `docs(docs): 5E 收口文档与索引` + 合并提交（`merge(feat/phase5e): …`）。
+- [x] Commit: `docs(docs): 5E 收口文档与索引` + 合并提交（`merge(feat/phase5e): …`）。
 
 ## Self-Review 检查点
 
