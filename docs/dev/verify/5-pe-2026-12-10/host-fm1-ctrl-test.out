@@ -1,0 +1,26 @@
+== fm1_ctrl queue host test
+PASS k=1 uninitialized
+PASS k=2 ordering
+PASS k=3 coalesce_same_key
+PASS k=4 no_coalesce_different_key
+PASS k=5 no_coalesce_with_ordered_item_between
+PASS k=6 retry_to_limit_then_drop_continue
+PASS k=7 no_retry_flag
+PASS k=8 disconnect_clears_counts_ignores_late_nack
+PASS k=9 queue_len_and_flush
+PASS k=10 capacity_limit_full_policy
+PASS k=11 default_capacity_16384
+PASS k=12 init_invalid_keeps_state
+  model totals: enq=44 coal=7 sent=15 ack=11 to=15 retry=11 drop=10 disc=22 max=8
+PASS k=13 stats_consistency
+PASS k=14 payload_ordering_never_coalesces
+PASS k=15 payload_release_paths
+PASS k=16 pool_exhaustion_rejects_whole_group
+PASS k=17 set_still_coalesces_with_payload_kinds_around
+PASS k=18 result_order_matches_send_order
+PASS k=19 payload_size_table
+PASS k=20 live_op_long_args_payload
+PASS k=21 note_fire_and_forget
+PASS k=22 bk_request_timeouts
+fm1_ctrl test: 22 passed, 0 failed
+FM1 CTRL TEST PASSED

@@ -1,0 +1,12 @@
+REC SELFTEST path=/sdcard/REC/FM1_20261209-055817.wav bytes=882000 frames=220500 crc=0x354b1c12
+FS LS name="FM1_20261209-055817.wav" size=882044 dir=0
+FS LS name="FM1_20261209-055824.wav" size=882044 dir=0
+FS LS name="FM1_20261209-055830.wav" size=0 dir=0
+REC STOP frames=2650566 bytes=10602264 file=/sdcard/REC/FM1_20261209-054840.wav crc=0x8bbea42e
+FS LS name="FM1_20261209-054840.wav" size=10602308 dir=0        (== bytes + 44)
+REC WAV rate=44100 ch=2 bits=16 frames=2650566                  (== STOP frames)
+REC SELFTEST path=/sdcard/REC/FM1_20261209-053340.wav bytes=882000 frames=220500 crc=0x354b1c12
+REC WAV rate=44100 ch=2 bits=16 frames=220500
+FS LS name="FM1_20261209-053340.wav" size=882044                (== bytes + 44)
+REC STOP frames=302699 bytes=1210796 file=/sdcard/REC/FM1_20261209-054957.wav crc=0x5cce4bda
+SMP SRC 0 name="TAKE0001" root=60 lo=0 hi=127 loop=0 frames=151349

@@ -1,0 +1,246 @@
+== 0) 入口归一 ==
+UI page=recorder (23)
+sloop>  
+sloop>  
+REC ERR invalid
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+sloop>  
+sloop>  
+
+== 1) 页注册：UI recorder / UI MEM ==
+UI page=recorder (23)
+sloop>  
+[PASS] UI recorder ⇒ UI page=recorder (23)
+UI MEM pool_used=12860 pool_free=50196 pool_total=63056 registered=15 built=1 failed=0 sum_est=99840 reserve=-36784 group=REC lvgl_stack_free=4776
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=27136 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=0 sum_est=6656 sum_delta=0 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM GROUP REC built=1 sum_est=8192 sum_delta=468 build_ms=4
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=built est=8192 delta=468 build_ms=1
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  
+[PASS] UI MEM page id=23 title=RECORDER state=built est=8192 delta=468 (≤est) build_ms=1
+[PASS] UI MEM registered=15 sum_est=99840（15 页 / 99,840）
+[PASS] UI MEM GROUP REC built=1 sum_est=8192
+
+== 2) UI TAB REC / UI SUB 0 ==
+UI TAB REC page=recorder (23)
+sloop>  
+[PASS] UI TAB REC ⇒ recorder
+UI ERR sub 0
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  
+[PASS] UI SUB 0 越界（单页组）
+
+== 3) TAP Rec → 3 s → TAP Stop ==
+I (365792) sloop_rec: 录音开始: /sdcard/REC/FM1_20261209-080518.wav（44100 Hz 立体声 16-bit）
+TAP 420,116 page=23 -> REC action=rec status="RECORDING"
+sloop>  
+[PASS] TAP Rec ⇒ action=rec
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=1 frames=4701 bytes=18804 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-080518.wav lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  
+[PASS] REC INFO recording=1 monitoring=1
+TAP 420,116 page=23 -> REC action=stop file="/sdcard/REC/FM1_20261209-080518.wav" status="SAVED /sdcard/REC/FM1_20261209-080518.wav"
+sloop>  
+[PASS] TAP Stop ⇒ action=stop file="…"
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=142585 bytes=570340 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-080518.wav lock=0 date=1 name=FM1 crc=0xe7d02950 wdrop=0
+sloop>  
+[PASS] REC INFO recording=0
+[PASS] file=/sdcard/REC/FM1_20261209-080518.wav bytes=570340 frames=142585
+
+== 4) TAP Test on/off ==
+sloop>  
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=148896 bytes=595584 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-080518.wav lock=0 date=1 name=FM1 crc=0xe7d02950 wdrop=0
+sloop>  
+[PASS] 前置：REC MONITOR off ⇒ monitoring=0
+TAP 682,116 page=23 -> REC action=test on=1
+sloop>  
+[PASS] TAP Test ⇒ on=1（监听开）
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=2636 bytes=10544 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-080518.wav lock=0 date=1 name=FM1 crc=0xe7d02950 wdrop=0
+sloop>  
+[PASS] REC INFO monitoring=1
+TAP 682,116 page=23 -> REC action=test on=0
+sloop>  
+[PASS] TAP Test ⇒ on=0（监听关）
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=16806 bytes=67224 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-080518.wav lock=0 date=1 name=FM1 crc=0xe7d02950 wdrop=0
+sloop>  
+[PASS] REC INFO monitoring=0
+
+== 5) 旋钮（环带 TAP）+ REC DYN 对账 ==
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+TAP 89,244 page=23 -> REC action=knob name=thr value=-17
+sloop>  
+[PASS] TAP THR 环带 ⇒ action=knob name=thr
+REC DYN comp=0 thr=-17 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+[PASS] TAP 写后值 -17 == REC DYN thr=-17
+REC DYN comp=0 thr=-32 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+TAP 89,244 page=23 -> REC action=knob name=thr value=-31
+sloop>  
+[PASS] REC DYN SET thr -32 后一拍的 TAP 读值 -31（-32 + 1 = -31）
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+TAP 89,244 page=23 -> REC action=knob name=thr value=-17
+sloop>  
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+
+== 6) 分析器开关（Spectrum off/on） ==
+TAP 600,413 page=23 -> REC action=ana id=spectrum on=0
+sloop>  
+[PASS] Spectrum off ⇒ ana id=spectrum on=0
+TAP 600,413 page=23 -> REC action=ana id=spectrum on=1
+sloop>  
+[PASS] Spectrum on ⇒ on=1
+
+== 7) +date / NAME / COMP / LIM 回显 ==
+TAP 326,164 page=23 -> REC action=date on=0
+sloop>  
+[PASS] TAP +date ⇒ action=date
+TAP 326,164 page=23 -> REC action=date on=1
+sloop>  
+TAP 688,205 page=23 -> REC action=comp on=1
+sloop>  
+[PASS] TAP COMP ⇒ action=comp
+TAP 688,205 page=23 -> REC action=comp on=0
+sloop>  
+TAP 968,205 page=23 -> REC action=lim on=1
+sloop>  
+[PASS] TAP LIM ⇒ action=lim
+TAP 968,205 page=23 -> REC action=lim on=0
+sloop>  
+TAP 134,164 page=23 -> REC action=name value="FM1"
+sloop>  
+[PASS] TAP NAME 打开文本模态
+TEXT active=1 len=3 text="FM1"
+sloop>  
+[PASS] TEXT STAT active=1（模态打开）
+TEXT TYPE len=4 text="FM1X"
+sloop>  
+TEXT OK active=0 len=4 text="FM1X" pending=1
+sloop>  
+REC NAME FM1X
+sloop>  
+[PASS] 模态确认写回前缀：sloop>
+TAP 134,164 page=23 -> REC action=name value="FM1X"
+sloop>  
+TEXT CANCEL active=0
+sloop>  
+
+== 8) 键盘焦点（←/→ 移焦点、↑/↓ ±1） ==
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+KEY 0x4C down right elapsed_us=326 oct=0
+sloop>  
+KEY 0x4C up right elapsed_us=193 oct=0
+sloop>  
+KEY 0x3B down up elapsed_us=561 oct=0
+sloop>  
+KEY 0x3B up up elapsed_us=148 oct=0
+sloop>  
+REC DYN comp=0 thr=-18 ratio10=31 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+[PASS] KEY →/↑ 写 ratio10=31（30 + 1 = 31）
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+
+== 9) SEQ↔REC 10 次往返池 ==
+UI page=seq (20)
+sloop>  
+UI MEM pool_used=13500 pool_free=49440 pool_total=62940 registered=15 built=1 failed=0 sum_est=99840 reserve=-36900 group=SEQ lvgl_stack_free=4776
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=27136 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=1 sum_est=6656 sum_delta=1224 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM GROUP REC built=0 sum_est=8192 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=1224 build_ms=2
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  
+UI MEM pool_used=13500 pool_free=49440 pool_total=62940 registered=15 built=1 failed=0 sum_est=99840 reserve=-36900 group=SEQ lvgl_stack_free=4776
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=0 sum_est=27136 sum_delta=0 build_ms=0
+UI MEM GROUP SEQ built=1 sum_est=6656 sum_delta=1224 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM GROUP REC built=0 sum_est=8192 sum_delta=0 build_ms=4
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=1224 build_ms=2
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  
+[PASS] SEQ↔REC ×10 pool_free 49440 → 49440（Δ=0B ≤128）
+
+== 10) ENG PERF（静默窗口增量） ==
+ENG PERF streaming=1 xrun=4 late=16 audio_stack_free=3120 render_blocks=65413 render_mean_us=1370 render_max_us=8864 duty_mean=23.60% duty_max=152.72% min_free_since_boot_internal=64564 min_free_since_boot_psram=24316636
+sloop>  
+ENG PERF streaming=1 xrun=4 late=16 audio_stack_free=3120 render_blocks=65956 render_mean_us=1363 render_max_us=8864 duty_mean=23.48% duty_max=152.72% min_free_since_boot_internal=64564 min_free_since_boot_psram=24316636
+sloop>  
+[PASS] ENG PERF xrun 4 → 4（3 s 静默窗口增量 0；xrun 是启流累计值）
+[PASS] internal_min=64564（≥61,440）
+
+== 11) 收尾 ==
+UI page=recorder (23)
+sloop>  
+sloop>  
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  
+
+FAILURES 0

@@ -3,7 +3,8 @@
 # sloopstore（data/0x99 @0x810000, 0x68000）：承载上游 flash map 的 SLOOP 数据区
 # [0x97000, 0xFF000)，分区内偏移 = 上游 flash 偏移 − 0x97000。该分区不得移动/缩放：
 # 上层 STORE 偏移与 ST_XIP_PTR 均以上游逻辑偏移为参数。
-# storage（FAT @0x878000, 0x788000）：留给非 SLOOP 资产，P4-B–E 不承载 SLOOP 数据。
+# storage（FAT @0x878000, 0x788000）：留给非 SLOOP 资产——5E 起承载 pattern 库
+# （/storage/midi/*.mid）与测试导入文件（/storage/in/*.wav）；P4-B–E 不承载 SLOOP 数据。
 #
 # Name,   Type, SubType, Offset,   Size,     Flags
 nvs,        data, nvs,     0x9000,   0x6000,

@@ -1,0 +1,278 @@
+----- ENG MEM
+ENG MEM
+ENG MEM internal_free=63163 internal_min=62624 psram_free=29619008 psram_min=29619008
+sloop>  
+[check] internal_free=63163 internal_min=62624 psram_free=29619008
+----- FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=144 tx=144 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
+----- UI mixer
+UI mixer
+I (37204) sloop_ui: 页面构建 page=MIXER(1) 池增量=7556B 预算=10240B 池剩余=42240B 耗时=10ms
+I (37204) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  
+[check] mixer: id=1 title=MIXER state=built est=10240 delta=7556
+----- UI sound
+UI sound
+I (37544) sloop_ui: 页面构建 page=SOUND(6) 池增量=7320B 预算=8704B 池剩余=36440B 耗时=11ms
+I (37544) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=15ms
+UI page=sound (6)
+sloop>  
+[check] sound: id=6 title=SOUND state=built est=8704 delta=7320
+----- UI tools
+UI tools
+I (38004) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2924B 预算=3584B 池剩余=40688B 耗时=5ms
+I (38004) sloop_ui: 切页 page=TOOLS(18) 组=MIX 跨组耗时=9ms
+UI page=tools (18)
+sloop>  
+[check] tools: id=18 title=TOOLS state=built est=3584 delta=2924
+----- UI sample
+UI sample
+I (38334) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=516B 预算=8192B 池剩余=47332B 耗时=2ms
+I (38334) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=6ms
+UI page=sample (8)
+sloop>  
+[check] sample: id=8 title=SAMPLE state=built est=8192 delta=516
+----- UI dsyn
+UI dsyn
+I (38764) sloop_ui: 页面构建 page=DSYN(12) 池增量=3080B 预算=8704B 池剩余=47000B 耗时=5ms
+I (38764) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 组内首建耗时=8ms
+UI page=dsyn (12)
+sloop>  
+[check] dsyn: id=12 title=DSYN state=built est=8704 delta=3080
+----- UI fm6p
+UI fm6p
+I (39214) sloop_ui: 页面构建 page=FM6P(13) 池增量=2764B 预算=10240B 池剩余=44324B 耗时=4ms
+I (39214) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 组内首建耗时=7ms
+UI page=fm6p (13)
+sloop>  
+[check] fm6p: id=13 title=FM6P state=built est=10240 delta=2764
+----- UI seq
+UI seq
+I (39774) sloop_ui: 页面构建 page=SEQ(20) 池增量=1240B 预算=1536B 池剩余=43076B 耗时=3ms
+I (39784) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=8ms
+UI page=seq (20)
+sloop>  
+[check] seq: id=20 title=SEQ state=built est=1536 delta=1240
+----- UI live
+UI live
+I (40194) sloop_ui: 页面构建 page=LIVE(21) 池增量=472B 预算=1024B 池剩余=48856B 耗时=3ms
+I (40194) sloop_ui: 切页 page=LIVE(21) 组=SEQ 组内首建耗时=5ms
+UI page=live (21)
+sloop>  
+[check] live: id=21 title=LIVE state=built est=1024 delta=472
+----- UI song
+UI song
+I (40664) sloop_ui: 页面构建 page=SONG(11) 池增量=516B 预算=1024B 池剩余=48336B 耗时=1ms
+I (40664) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=4ms
+UI page=song (11)
+sloop>  
+[check] song: id=11 title=SONG state=built est=1024 delta=516
+----- UI projects
+UI projects
+I (41094) sloop_ui: 页面构建 page=PROJECTS(9) 池增量=7812B 预算=8192B 池剩余=42240B 耗时=12ms
+I (41094) sloop_ui: 切页 page=PROJECTS(9) 组=FILE 跨组耗时=16ms
+UI page=projects (9)
+sloop>  
+[check] projects: id=9 title=PROJECTS state=built est=8192 delta=7812
+----- UI presets
+UI presets
+I (41464) sloop_ui: 页面构建 page=PRESETS(10) 池增量=12288B 预算=12800B 池剩余=30780B 耗时=18ms
+I (41484) sloop_ui: 切页 page=PRESETS(10) 组=FILE 组内首建耗时=33ms
+UI page=presets (10)
+sloop>  
+[check] presets: id=10 title=PRESETS state=built est=12800 delta=12288
+----- UI system
+UI system
+I (41854) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5428B 预算=10240B 池剩余=25964B 耗时=8ms
+I (41864) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=12ms
+UI page=system (14)
+sloop>  
+[check] system: id=14 title=SYSTEM state=built est=10240 delta=5428
+----- UI device
+UI device
+I (42214) sloop_ui: 页面构建 page=DEVICE(19) 池增量=392B 预算=3072B 池剩余=44320B 耗时=2ms
+I (42214) sloop_ui: 切页 page=DEVICE(19) 组=SYS 组内首建耗时=4ms
+UI page=device (19)
+sloop>  
+[check] device: id=19 title=DEVICE state=built est=3072 delta=392
+[check] head: registered=13 sum_est=87552 pool_free=44316 group=SYS lvgl_stack_free=5420
+----- UI sample
+UI sample
+I (42664) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=512B 预算=8192B 池剩余=43804B 耗时=2ms
+I (42664) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=5ms
+UI page=sample (8)
+sloop>  
+----- UI dsyn
+UI dsyn
+I (42974) sloop_ui: 页面构建 page=DSYN(12) 池增量=3044B 预算=8704B 池剩余=46376B 耗时=6ms
+I (42974) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 组内首建耗时=8ms
+UI page=dsyn (12)
+sloop>  
+----- UI fm6p
+UI fm6p
+I (43304) sloop_ui: 页面构建 page=FM6P(13) 池增量=2764B 预算=10240B 池剩余=43708B 耗时=5ms
+I (43314) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 组内首建耗时=8ms
+UI page=fm6p (13)
+sloop>  
+----- UI presets
+UI presets
+I (43774) sloop_ui: 页面构建 page=PRESETS(10) 池增量=12216B 预算=12800B 池剩余=31484B 耗时=19ms
+I (43794) sloop_ui: 切页 page=PRESETS(10) 组=FILE 跨组耗时=36ms
+UI page=presets (10)
+sloop>  
+[check] SYNTH→PRESETS 池剩余=31484B（≥4,096）
+----- UI seq
+UI seq
+I (44044) sloop_ui: 页面构建 page=SEQ(20) 池增量=1084B 预算=1536B 池剩余=37280B 耗时=4ms
+I (44054) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=10ms
+UI page=seq (20)
+sloop>  
+----- UI live
+UI live
+I (44334) sloop_ui: 页面构建 page=LIVE(21) 池增量=500B 预算=1024B 池剩余=48196B 耗时=1ms
+I (44334) sloop_ui: 切页 page=LIVE(21) 组=SEQ 组内首建耗时=5ms
+UI page=live (21)
+sloop>  
+----- UI mixer
+UI mixer
+I (44694) sloop_ui: 页面构建 page=MIXER(1) 池增量=7488B 预算=10240B 池剩余=40704B 耗时=10ms
+I (44694) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (44894) sloop_ui: 页面构建 page=SEQ(20) 池增量=1084B 预算=1536B 池剩余=41556B 耗时=3ms
+I (44904) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=10ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (45194) sloop_ui: 页面构建 page=MIXER(1) 池增量=7464B 预算=10240B 池剩余=41268B 耗时=12ms
+I (45204) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (45514) sloop_ui: 页面构建 page=SEQ(20) 池增量=1076B 预算=1536B 池剩余=41620B 耗时=2ms
+I (45514) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (45814) sloop_ui: 页面构建 page=MIXER(1) 池增量=7352B 预算=10240B 池剩余=41344B 耗时=9ms
+I (45814) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (46134) sloop_ui: 页面构建 page=SEQ(20) 池增量=1068B 预算=1536B 池剩余=41664B 耗时=2ms
+I (46134) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (46434) sloop_ui: 页面构建 page=MIXER(1) 池增量=7380B 预算=10240B 池剩余=41316B 耗时=11ms
+I (46434) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (46764) sloop_ui: 页面构建 page=SEQ(20) 池增量=1072B 预算=1536B 池剩余=41644B 耗时=2ms
+I (46764) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=8ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (47064) sloop_ui: 页面构建 page=MIXER(1) 池增量=7364B 预算=10240B 池剩余=41340B 耗时=12ms
+I (47064) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (47384) sloop_ui: 页面构建 page=SEQ(20) 池增量=1084B 预算=1536B 池剩余=41652B 耗时=2ms
+I (47384) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (47684) sloop_ui: 页面构建 page=MIXER(1) 池增量=7432B 预算=10240B 池剩余=41264B 耗时=11ms
+I (47694) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (48004) sloop_ui: 页面构建 page=SEQ(20) 池增量=1068B 预算=1536B 池剩余=41612B 耗时=2ms
+I (48014) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (48304) sloop_ui: 页面构建 page=MIXER(1) 池增量=7448B 预算=10240B 池剩余=41228B 耗时=10ms
+I (48304) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=13ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (48624) sloop_ui: 页面构建 page=SEQ(20) 池增量=1060B 预算=1536B 池剩余=41580B 耗时=2ms
+I (48624) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (48924) sloop_ui: 页面构建 page=MIXER(1) 池增量=7368B 预算=10240B 池剩余=41304B 耗时=11ms
+I (48924) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (49234) sloop_ui: 页面构建 page=SEQ(20) 池增量=1048B 预算=1536B 池剩余=41624B 耗时=3ms
+I (49244) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=8ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (49534) sloop_ui: 页面构建 page=MIXER(1) 池增量=7392B 预算=10240B 池剩余=41272B 耗时=12ms
+I (49534) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (49854) sloop_ui: 页面构建 page=SEQ(20) 池增量=1044B 预算=1536B 池剩余=41596B 耗时=2ms
+I (49854) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (50144) sloop_ui: 页面构建 page=MIXER(1) 池增量=7384B 预算=10240B 池剩余=41264B 耗时=13ms
+I (50154) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=16ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (50464) sloop_ui: 页面构建 page=SEQ(20) 池增量=1044B 预算=1536B 池剩余=41616B 耗时=2ms
+I (50474) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (50764) sloop_ui: 页面构建 page=MIXER(1) 池增量=7416B 预算=10240B 池剩余=41248B 耗时=9ms
+I (50764) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=12ms
+UI page=mixer (1)
+sloop>  
+----- UI seq
+UI seq
+I (51084) sloop_ui: 页面构建 page=SEQ(20) 池增量=1048B 预算=1536B 池剩余=41572B 耗时=2ms
+I (51084) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=7ms
+UI page=seq (20)
+sloop>  
+----- UI mixer
+UI mixer
+I (51384) sloop_ui: 页面构建 page=MIXER(1) 池增量=7384B 预算=10240B 池剩余=41268B 耗时=11ms
+I (51384) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=15ms
+UI page=mixer (1)
+sloop>  
+[check] SEQ↔MIXER 往返 pool_free：起点 42696 → [42732, 42716, 42736, 42680, 42640, 42672, 42640, 42660, 42620, 42624]
+READOUT PASS

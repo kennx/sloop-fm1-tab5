@@ -65,6 +65,10 @@
  * 擦除光标步的音——都经 page_seq_tools.c 的 sloop_ui_step_tool / sloop_ui_step_erase → state_apply
  * （CMD_LOCK_SET / CMD_LOCK_DEL / CMD_SET_FILL / CMD_ERASE_NOTE）；结果文本显示在 Sequencer 页状态行。
  *
+ * 文本输入模态（5E-1 Task 4）：`sloop_ui_text_open()` 打开时，本文件在演奏/层路由之前把
+ * A–Z / 0–9 / space / del / backspace / enter / esc 交给 `sloop_ui_text_key()` 吞掉（enter =
+ * 确认、esc = 取消），tab 关模态后照常切页；模态关闭时键盘行为与现状逐键一致。
+ *
  * 锁纪律：输入路径不调用任何 LVGL 入口（音符指示与切页都是无锁邮箱，由 30ms
  * UI 定时器消费），只取 input 互斥 → state 互斥 → 引擎互斥；console 注入与
  * input 任务并发时由本地互斥串行。
@@ -84,6 +88,7 @@
 #include "sloop_store.h"
 #include "sloop_ui.h"
 #include "tab5_keyboard.h"
+#include "text_input.h"
 #include "view.h"
 
 static const char *TAG = "sloop_input";
@@ -364,10 +369,14 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_dsyn_focus_move(b->param);
         } else if (sloop_ui_fm6p_page_active()) {
             sloop_ui_fm6p_focus_move(b->param);
+        } else if (sloop_ui_sample_page_active()) {
+            sloop_ui_sample_slot_move(b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_entry_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_track_move(b->param);
+        } else if (sloop_ui_recorder_page_active()) {
+            sloop_ui_recorder_focus_move(b->param); /* ←/→：旋钮焦点 0..9（环绕） */
         } else if (sloop_ui_seq_page_active()) {
             if (sloop_ui_seq_dialog_open()) sloop_ui_seq_dialog_move(b->param); /* ←/→：对话框焦点 */
             else sloop_ui_seq_cursor_move(b->param, 0);
@@ -393,6 +402,8 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_file_load();
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_load();
+        } else if (sloop_ui_sample_page_active()) {
+            sloop_ui_sample_enter();
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_edit(); /* 选中轨 + 异步进 SOUND（与 EDIT 按钮同一动作） */
         } else if (sloop_ui_device_page_active()) {
@@ -417,10 +428,14 @@ static void dispatch(const key_binding_t *b, bool down)
             sloop_ui_dsyn_adjust((int8_t)-b->param);
         } else if (sloop_ui_fm6p_page_active()) {
             sloop_ui_fm6p_adjust((int8_t)-b->param);
+        } else if (sloop_ui_sample_page_active()) {
+            sloop_ui_sample_row_move((int8_t)-b->param);
         } else if (sloop_ui_song_page_active()) {
             sloop_ui_song_section_move(b->param);
         } else if (sloop_ui_mixer_page_active()) {
             sloop_ui_mixer_level_adjust((int8_t)-b->param); /* ↑ = +1 */
+        } else if (sloop_ui_recorder_page_active()) {
+            sloop_ui_recorder_adjust((int8_t)-b->param); /* ↑ = +1（压限旋钮 / 页内 ZOOM·SPEED） */
         } else if (sloop_ui_seq_page_active()) {
             if (!sloop_ui_seq_dialog_open()) sloop_ui_seq_cursor_move(0, b->param); /* 对话框开着：↑/↓ 无动作 */
         } else {
@@ -486,6 +501,14 @@ void sloop_ui_input_key(uint8_t code, bool down)
     }
     if (!down && s_note_on[code]) {
         act_note(code, 0, false);
+        input_unlock();
+        return;
+    }
+    /* 共享文本输入模态（5E-1 Task 4）：打开时**先于**演奏/层路由吞掉 A–Z / 0–9 / space /
+     * del / backspace / enter / esc（enter = 确认、esc = 取消）；tab 关模态后透传（照常切页）。
+     * 松开沿一并吞掉（模态里的按下从不在演奏层建音符；先前按住的音符已在上面按原轨收尾）。
+     * 模态关闭时一律不吞，键盘行为与现状逐键一致。 */
+    if (sloop_ui_text_key(code, down)) {
         input_unlock();
         return;
     }

@@ -1,0 +1,458 @@
+  [fw] SCR
+  [fw] I (130252) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (145282) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (161012) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (176552) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (191282) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (15647) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (38337) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+  [fw] SCR
+  [fw] I (62897) sloop_console: SCR: 传输前 PSRAM 剩余 27403900 字节
+== inject synth @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835.log
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] ⓪ STORE AUTO OFF
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⓪ 轨 0 → ANALOG 预置 0
+  [PASS] ⓪ 归一 P_MUTE=0（① 的发声前提）
+  [PASS] ⓪ 擦 USR1
+  [PASS] ⓪ SMP INFO：USR1 空
+  [PASS] ⓪ DSYN kit 0 = 工厂 808
+  [PASS] ⓪ 擦银行槽 0
+  [PASS] ⓪ 擦银行槽 1
+  [PASS] ⓪ 擦银行槽 2
+  [PASS] ⓪ FM-1 写前捕获：fm1-orig-20261208-152835.txt；槽 0=EMPTY / 1=EMPTY / 2=EMPTY / 3=EMPTY
+  [PASS] ⓪ UI sample
+  [PASS] ① UI sample
+  [PASS] ① 清源列表
+  [PASS] ① 选 USR1
+  [PASS] ① 擦 USR1（空槽）
+  [PASS] ① SMP INFO：USR1 空
+  [PASS] SAMPLE 清源列表
+  [PASS] SAMPLE Files 模式
+  [PASS] SAMPLE PICK tone.wav
+  [PASS] SAMPLE PICK piano_C4.wav
+  [PASS] SAMPLE PICK pad_G5.wav
+  [PASS] SAMPLE 文件行焦点 = 第 0 行
+  [PASS] ① 键域中点：tone.wav root=60 lo-hi=0-60（期望 0-60）
+  [PASS] ① 键域中点：piano_C4.wav root=60 lo-hi=60-69（期望 60-69）
+  [PASS] ① 键域中点：pad_G5.wav root=79 lo-hi=70-127（期望 70-127）
+  [PASS] ① SAMPLE Files 模式
+  [PASS] ① Files SEND
+  [PASS] ① Files 导入：{'state': 'ok', 'slot': 0, 'kind': 'files', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=files msg=ok）
+  [PASS] ① SMP INFO：USR1 {'name': 'TONEWAV', 'zones': 3, 'kb': 53}（期望 name=TONEWAV zones=3）
+  [PASS] ① TAP Play on 1
+  [PASS] ① PARAM 63 = USR1（SET 宏）: PARAM 63 → 8（期望 8）
+  [PASS] KEY 0x42 down
+  [PASS] ① 按住 C：轨 0 voices 峰值 1（期望 ≥1 = 采样出声）
+  [PASS] KEY 0x42 up
+  [PASS] ① 松键后轨 0 voices 回 0
+  [PASS] ① SAMPLE Chop 模式
+  [PASS] ① Grid 归一：div=0（期望 0 = 1 bar）
+  [PASS] ① Equal 归一：value=8（期望 8）
+  [PASS] ① 清空标记（MARK add 的前置）
+  [PASS] ① MARK add（源中点）
+  [PASS] ① Chop SEND（add）
+  [PASS] ① Chop add 导入：{'state': 'ok', 'slot': 0, 'kind': 'chop', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=chop msg=ok）
+  [PASS] ① Chop add：SMP INFO {'name': 'TONEWAV', 'zones': 1, 'kb': 16}（期望 zones=1 = 1 个标记）
+  [PASS] ① MARK hits
+  [PASS] ① hits：3 个标记（tone.wav 的三个拨弦；期望 >0）
+  [PASS] ① Chop SEND（hits）
+  [PASS] ① Chop hits 导入：{'state': 'ok', 'slot': 0, 'kind': 'chop', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=chop msg=ok）
+  [PASS] ① Chop hits：SMP INFO {'name': 'TONEWAV', 'zones': 3, 'kb': 32}（期望 zones=3 = 标记数）
+  [PASS] ① MARK grid（默认 1 bar @120 BPM）
+  [PASS] ① Chop SEND（grid）
+  [PASS] ① Chop grid 导入：{'state': 'ok', 'slot': 0, 'kind': 'chop', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=chop msg=ok）
+  [PASS] ① Chop grid：SMP INFO {'name': 'TONEWAV', 'zones': 2, 'kb': 32}（期望 zones=2）
+  [PASS] ① MARK equal（默认 8 等分）
+  [PASS] ① Chop SEND（equal）
+  [PASS] ① Chop equal 导入：{'state': 'ok', 'slot': 0, 'kind': 'chop', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=chop msg=ok）
+  [PASS] ① Chop equal：SMP INFO {'name': 'TONEWAV', 'zones': 8, 'kb': 32}（期望 zones=8）
+  [PASS] ① TAP 槽下拉
+  [PASS] ① TAP Erase U1
+  [PASS] ① 擦除后 SMP INFO：USR1 EMPTY
+  [PASS] ① 走带 UI live
+  [PASS] ① 走带 TAP PLAY
+  [PASS] ① 走带 playing=1（渲染循环消费走带请求）
+  [PASS] ① 走带中回 SAMPLE
+  [PASS] ① 走带中 Files 模式
+  [PASS] ① 播放中 SEND → err
+  [PASS] ① 播放中 SEND：SMP JOB msg=playing（SMP JOB
+SMP JOB state=err slot=0 kind=chop pct=100 msg="playing"
+sloop>）
+  [PASS] ① 播放中 SMP IMPORT → SMP ERR playing
+  [PASS] ① 停走带 UI live
+  [PASS] ① 停走带 TAP STOP
+  [PASS] ① 停走带 playing=0
+  [PASS] ① 被拒的 SEND/IMPORT 不清源列表
+  [PASS] ① COMPANION：SYNC MODE companion
+  [PASS] ① COMPANION UI sample
+  [PASS] ① COMPANION Files 模式
+  [PASS] ① COMPANION SEND
+  [PASS] ① COMPANION 上传：{'state': 'ok', 'slot': 0, 'kind': 'files', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=files msg=ok）
+  [PASS] ① COMPANION SMP INFO FM1：槽 0 {'name': 'TONEWAV', 'zones': 3, 'kb': 54}（期望 name=TONEWAV zones=3）
+  [PASS] ① COMPANION 本地槽事实不变：{0: None, 1: None, 2: {'name': 'TONE.WAV', 'zones': 1, 'kb': 0}, 3: None} → {0: None, 1: None, 2: {'name': 'TONE.WAV', 'zones': 1, 'kb': 0}, 3: None}
+  [PASS] ① COMPANION 本地 LIVEHASH 不变：09BC1AE6 → 09BC1AE6
+  [PASS] ① COMPANION SYNC STATS：queue=0、timeouts/drops 增量 0（{'enqueued': 2, 'coalesced': 0, 'sent': 2, 'acked': 2, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'note_dropped': 0, 'queue': 0, 'cap': 16384, 'retries': 2} → {'enqueued': 2, 'coalesced': 0, 'sent': 2, 'acked': 2, 'timed_out': 0, 'retried': 0, 'dropped': 0, 'dropped_on_disconnect': 0, 'note_dropped': 0, 'queue': 0, 'cap': 16384, 'retries': 2}）
+  [PASS] ① COMPANION 擦 FM-1 槽 0
+  [PASS] ① COMPANION 还原后 SMP INFO FM1 == 写前基线（{0: None, 1: None, 2: None, 3: None} → {0: None, 1: None, 2: None, 3: None}）
+  [PASS] ① COMPANION FM-1 四轨 == 写前捕获
+  [PASS] ① COMPANION 收尾回 LOCAL
+  [PASS] ① 回 SAMPLE（为 ①b 再上传）
+  [PASS] ① 回 USR1
+  [PASS] ① Files 模式（①b 前）
+  [PASS] ① ①b 前重传 SEND
+  [PASS] ① ①b 前重传：{'state': 'ok', 'slot': 0, 'kind': 'files', 'pct': 100, 'msg': 'ok'}（期望 state=ok kind=files msg=ok）
+  [PASS] ① TAP Play on 1（①b 前提）
+  [PASS] ① PARAM 63 = USR1（①b 前提）: PARAM 63 → 8（期望 8）
+  [PASS] ①b 入口：未按下的 backspace 松开（无动作）
+  [PASS] ①b 归一：del 按下
+  [PASS] ①b 归一：del + backspace 同按 ⇒ oct=0
+  [PASS] ①b 归一：del 松开 ⇒ 仍 0
+  [PASS] ①b 归一：backspace 松开 ⇒ 仍 0
+  [PASS] KEY 0x42 down
+  [PASS] ①b 八度 0：z ⇒ 音高 48 = 48
+  [PASS] ①b 八度 0：z ⇒ 音高 48：按住时轨 0 voices 峰值 1（≥1 = 在发声）
+  [PASS] KEY 0x42 up
+  [PASS] ①b 八度 0：z ⇒ 音高 48：松开后 voices 回 0
+  [PASS] ①b del ⇒ oct=-1
+  [PASS] ①b del：松开不改八度
+  [PASS] KEY 0x42 down
+  [PASS] ①b del 之后：z ⇒ 音高 36 = 36
+  [PASS] ①b del 之后：z ⇒ 音高 36：按住时轨 0 voices 峰值 1（≥1 = 在发声）
+  [PASS] KEY 0x42 up
+  [PASS] ①b del 之后：z ⇒ 音高 36：松开后 voices 回 0
+  [PASS] ①b backspace ×1 ⇒ oct=0
+  [PASS] ①b backspace ×1：松开不改八度
+  [PASS] ①b backspace ×2 ⇒ oct=1
+  [PASS] ①b backspace ×2：松开不改八度
+  [PASS] KEY 0x42 down
+  [PASS] ①b 两次 backspace 之后：z ⇒ 音高 60 = 60
+  [PASS] ①b 两次 backspace 之后：z ⇒ 音高 60：按住时轨 0 voices 峰值 1（≥1 = 在发声）
+  [PASS] KEY 0x42 up
+  [PASS] ①b 两次 backspace 之后：z ⇒ 音高 60：松开后 voices 回 0
+  [PASS] ①b 同按前：backspace ⇒ oct=2
+  [PASS] ①b 同按前：backspace：松开不改八度
+  [PASS] ①b del 按下 ⇒ +1（backspace 未按）
+  [PASS] ①b backspace 也按下 ⇒ 同按 = 0
+  [PASS] ①b del 松开（backspace 仍按着）⇒ 0
+  [PASS] ①b backspace 按着时再按 del ⇒ 仍 0
+  [PASS] ①b backspace 松开（del 仍按着）⇒ 0
+  [PASS] ①b del 松开 ⇒ 0
+  [PASS] KEY 0x42 down
+  [PASS] ①b del + backspace 同按后松开：z ⇒ 音高 48 = 48
+  [PASS] ①b del + backspace 同按后松开：z ⇒ 音高 48：按住时轨 0 voices 峰值 1（≥1 = 在发声）
+  [PASS] KEY 0x42 up
+  [PASS] ①b del + backspace 同按后松开：z ⇒ 音高 48：松开后 voices 回 0
+  [PASS] ①b 钳位 del ×1 ⇒ oct=-1
+  [PASS] ①b 钳位 del ×1：松开不改八度
+  [PASS] ①b 钳位 del ×2 ⇒ oct=-2
+  [PASS] ①b 钳位 del ×2：松开不改八度
+  [PASS] ①b 钳位 del ×3 ⇒ oct=-3
+  [PASS] ①b 钳位 del ×3：松开不改八度
+  [PASS] ①b −3 再 del ⇒ oct=-3
+  [PASS] ①b −3 再 del：松开不改八度
+  [PASS] KEY 0x42 down
+  [PASS] ①b −3：z ⇒ 音高 12（下钳位，不回绕） = 12
+  [PASS] KEY 0x42 up
+  [PASS] KEY 0x28 down
+  [PASS] ①b −3：i ⇒ 音高 36 = 36
+  [PASS] KEY 0x28 up
+  [PASS] KEY 0x42 down
+  [PASS] ①b 按住中换八度前：z ⇒ 12（oct −3） = 12
+  [PASS] ①b z 按住时 backspace ⇒ oct=-2
+  [PASS] ①b z 按住时 backspace：松开不改八度
+  [PASS] ①b 释放沿之前（已换八度）轨 0 voices=1（≥1 = 12 的那一声还在响）
+  [PASS] KEY 0x42 up
+  [PASS] ①b 按住 z 换八度后松开：轨 0 voices 回 0（无挂音）
+  [PASS] ①b 松开后再读一次 voices=0（仍 0 = 没有残留话音）
+  [PASS] ①b backspace ×1（−2 → +3 → 上钳位） ⇒ oct=-1
+  [PASS] ①b backspace ×1（−2 → +3 → 上钳位）：松开不改八度
+  [PASS] ①b backspace ×2（−2 → +3 → 上钳位） ⇒ oct=0
+  [PASS] ①b backspace ×2（−2 → +3 → 上钳位）：松开不改八度
+  [PASS] ①b backspace ×3（−2 → +3 → 上钳位） ⇒ oct=1
+  [PASS] ①b backspace ×3（−2 → +3 → 上钳位）：松开不改八度
+  [PASS] ①b backspace ×4（−2 → +3 → 上钳位） ⇒ oct=2
+  [PASS] ①b backspace ×4（−2 → +3 → 上钳位）：松开不改八度
+  [PASS] ①b backspace ×5（−2 → +3 → 上钳位） ⇒ oct=3
+  [PASS] ①b backspace ×5（−2 → +3 → 上钳位）：松开不改八度
+  [PASS] ①b backspace ×6（−2 → +3 → 上钳位） ⇒ oct=3
+  [PASS] ①b backspace ×6（−2 → +3 → 上钳位）：松开不改八度
+  [PASS] KEY 0x28 down
+  [PASS] ①b +3：i ⇒ 音高 108（上钳位，不回绕） = 108
+  [PASS] KEY 0x28 up
+  [PASS] KEY 0x42 down
+  [PASS] ①b +3：z ⇒ 音高 84 = 84
+  [PASS] KEY 0x42 up
+  [PASS] KEY 0x30 down
+  [PASS] ①b Sym 按住：layer_held=0x01（FX） = 1
+  [PASS] KEY 0x42 down
+  [PASS] ①b FX 层：z ⇒ 音高 84（oct +3） = 84
+  [PASS] KEY 0x42 up
+  [PASS] ①b FX 层：del
+  [PASS] ①b FX 层：del 松开
+  [PASS] KEY 0x42 down
+  [PASS] ①b FX 层 del 之后：z ⇒ 音高 72 = 72
+  [PASS] KEY 0x42 up
+  [PASS] KEY 0x30 up
+  [PASS] ①b Sym 松开：layer_held=0 = 0
+  [PASS] ①b FX 层之后 del ×1 ⇒ oct=1
+  [PASS] ①b FX 层之后 del ×1：松开不改八度
+  [PASS] ①b FX 层之后 del ×2 ⇒ oct=0
+  [PASS] ①b FX 层之后 del ×2：松开不改八度
+  [PASS] ①b PANIC 用例前：backspace（oct +1） ⇒ oct=1
+  [PASS] ①b PANIC 用例前：backspace（oct +1）：松开不改八度
+  [PASS] ①b PANIC 用例前：backspace ×2（oct 2） ⇒ oct=2
+  [PASS] ①b PANIC 用例前：backspace ×2（oct 2）：松开不改八度
+  [PASS] ①b PANIC 用例：del 按下 ⇒ oct 1（按住不放）
+  [PASS] ①b del 仍按着时 KEY PANIC
+  [PASS] ①b PANIC 之后 backspace ⇒ oct 2（八度值仍是 del 按下时的 1、按住态已清：否则读到 1 或 0）
+  [PASS] ①b PANIC 用例：del 松开（按住态已被 PANIC 清掉）
+  [PASS] ①b PANIC 用例：backspace 松开
+  [PASS] ①b PANIC 用例后 del ×1 ⇒ oct=1
+  [PASS] ①b PANIC 用例后 del ×1：松开不改八度
+  [PASS] ①b PANIC 用例后 del ×2（回 0） ⇒ oct=0
+  [PASS] ①b PANIC 用例后 del ×2（回 0）：松开不改八度
+  [PASS] ①b UI seq（合成轨 = 卷帘）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-oct-0.png  (1280x720 rgb565)
+  [PASS] ①b 截屏前（目标 -2） ⇒ oct=-1
+  [PASS] ①b 截屏前（目标 -2）：松开不改八度
+  [PASS] ①b 截屏前（目标 -2） ⇒ oct=-2
+  [PASS] ①b 截屏前（目标 -2）：松开不改八度
+  [PASS] ①b UI SCROLL（括号居中，oct -2）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-oct-m2.png  (1280x720 rgb565)
+  [PASS] ①b oct -2：括号占 y 245..644（期望 245..644 = 音高 24..48 的行；rh=16 scroll_y=1225）
+  [PASS] ①b oct -2：状态行墨迹左缘 x=990（oct 0 时 1055；右贴文本多出 ` | OCT -2` ⇒ 左移 ≥40）
+  [PASS] ①b 截屏前（目标 +2） ⇒ oct=-1
+  [PASS] ①b 截屏前（目标 +2）：松开不改八度
+  [PASS] ①b 截屏前（目标 +2） ⇒ oct=0
+  [PASS] ①b 截屏前（目标 +2）：松开不改八度
+  [PASS] ①b 截屏前（目标 +2） ⇒ oct=1
+  [PASS] ①b 截屏前（目标 +2）：松开不改八度
+  [PASS] ①b 截屏前（目标 +2） ⇒ oct=2
+  [PASS] ①b 截屏前（目标 +2）：松开不改八度
+  [PASS] ①b UI SCROLL（括号居中，oct +2）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-oct-p2.png  (1280x720 rgb565)
+  [PASS] ①b oct +2：括号占 y 245..644（期望 245..644 = 音高 72..96 的行；rh=16 scroll_y=457）
+  [PASS] ①b oct +2：状态行墨迹左缘 x=987（oct 0 时 1055；右贴文本多出 ` | OCT +2` ⇒ 左移 ≥40）
+  [PASS] ①b 括号随八度移动：−2 → +2 的居中滚量差 768px = 48 行（期望 48 行 × rh 16）
+  [PASS] ①b 收口 ⇒ oct=1
+  [PASS] ①b 收口：松开不改八度
+  [PASS] ①b 收口 ⇒ oct=0
+  [PASS] ①b 收口：松开不改八度
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] ①b UI seq（鼓轨 = 鼓格）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-oct-drum0.png  (1280x720 rgb565)
+  [PASS] ①b 鼓轨：backspace ⇒ oct=1
+  [PASS] ①b 鼓轨：backspace：松开不改八度
+  [PASS] ①b 鼓轨：backspace ⇒ oct=2
+  [PASS] ①b 鼓轨：backspace：松开不改八度
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-oct-drum-p2.png  (1280x720 rgb565)
+  [PASS] ①b 鼓轨 oct +2：状态行墨迹左缘 x=987（同页 oct 0 时 1055；` | OCT +2` ⇒ 左移 ≥40）
+  [PASS] ①b 鼓轨收口 ⇒ oct=1
+  [PASS] ①b 鼓轨收口：松开不改八度
+  [PASS] ①b 鼓轨收口 ⇒ oct=0
+  [PASS] ①b 鼓轨收口：松开不改八度
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ①b 回 SEQ
+  [PASS] ② WAVE = 2 (TRI)
+  [PASS] ② PITCH = 12
+  [PASS] ② DECAY = 20
+  [PASS] ② LEVEL = 180
+  [PASS] ② DSYN CRUSH 0 = 40
+  [PASS] ② UI DSYN KIT 0
+  [PASS] ② UI DSYN LANE 0
+  [PASS] ② DSYN INFO 字段回读 {'WAVE': 2, 'PITCH': 12, 'DECAY': 20, 'LEVEL': 180}（期望 WAVE=2 PITCH=12 DECAY=20 LEVEL=180）
+  [PASS] ② DSYN INFO crush=40 dirty=1（期望 40 / 1=待落盘）
+  [PASS] ② DSYN AUDITION（试听队列）
+  [PASS] ② DSYN STORE（DSU 写回 PER3）
+  [PASS] ② 编辑后 22B 与工厂 808 不同（判别的前提）
+  [PASS] ② STORE 后 dirty=0（期望 0）
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] ② 复位后 STORE AUTO OFF
+  [PASS] ② 硬复位后 DSYN GET 逐字节一致：02000C06122404147C00000F00002C007F00000024B4（期望 02000C06122404147C00000F00002C007F00000024B4）
+  [PASS] ② 硬复位后 crush=40 dirty=0（期望 40 / 0）
+  [PASS] ② 硬复位后 USR1 仍 USED（采样槽从 flash 装载）
+  [PASS] ② ENG AUDIO OFF（自检前置）
+  [PASS] ② 单例 SELFTEST 同源
+  [PASS] ② 单例 SELFTEST PASS
+  [PASS] ② ENG AUDIO ON（恢复流式）
+  [PASS] ② SELFTEST 后 DSYN GET 仍一致（DSU reload）：02000C06122404147C00000F00002C007F00000024B4
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] ③ 轨 1 → FM6 预置 0
+  [PASS] ③ FM6P INFO engine_ok=1（期望 1）
+  [PASS] ③ FM6P GET 155B（engine_ok=1）
+  [PASS] ③ SET ALG = 12
+  [PASS] ③ SET OP1 R1 = 20
+  [PASS] ③ SET OP1 OL = 70
+  [PASS] ③ 155B 偏移回读 ALG@134=12 R1@0=20 OL@16=70（期望 12/20/70）
+  [PASS] ③ FM6P INFO alg=12 macro=0（期望 12 / 0）
+  [PASS] ③ PARAM 63 = 5（ALG 宏）
+  [PASS] ③ FM6P ALG 0 = PAT：宏清零、patch 的 ALG 保持 12
+  [PASS] ③ PARAM 63（宏已被清）: PARAM 63 → 0（期望 0）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ③ 非 FM6 轨 FM6P SET → FM6P ERR locked
+  [PASS] ③ 锁定页 SET 被拒后 patch 155B 逐字节不变
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] ③ STORE BANK PUT 1
+  [PASS] STORE BANK GET 1: 256 hex 字符（128 字节 packed 记录）
+  [PASS] STORE BANK LIVE: 256 hex 字符（128 字节 packed 记录）
+  [PASS] ③ BANK GET 1 == BANK LIVE（128B packed 逐字节）
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] ③ 复位后 STORE AUTO OFF
+  [PASS] STORE BANK GET 1: 256 hex 字符（128 字节 packed 记录）
+  [PASS] ③ 硬复位后 BANK GET 1 逐字节保持（14281E3C63500000…）
+  [PASS] ③ 复位后 B1 USED
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ④ 轨 0 → SAMPLE
+  [PASS] ④ SET = USR1
+  [PASS] ④ UI sample
+  [PASS] SAMPLE 清源列表
+  [PASS] SAMPLE Files 模式
+  [PASS] SAMPLE PICK tone.wav
+  [PASS] SAMPLE PICK piano_C4.wav
+  [PASS] SAMPLE PICK pad_G5.wav
+  [PASS] SAMPLE 文件行焦点 = 第 0 行
+  [PASS] ④ UI SAMPLE SLOT USR1
+  [PASS] ④ TAP 槽下拉
+  [PASS] ④ TAP 菜单 U1（选中）
+  [PASS] ④ UI SAMPLE STATE
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-sample.png  (1280x720 rgb565)
+  [PASS] ④ 组签选中（SYNTH）: (372,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 子签选中（SAMPLE）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 页眉槽 chip（U1 底）: 区域 (112, 80, 346, 104) 内 (32, 40, 48)±24 像素 5093（阈值 ≥500）
+  [PASS] ④ Files chip 选中（accent）: 区域 (1080, 196, 1156, 220) 内 (224, 176, 40)±24 像素 1661（阈值 ≥500）
+  [PASS] ④ 用量条（3 源 > 0 = accent）: 区域 (32, 234, 932, 248) 内 (224, 176, 40)±24 像素 8470（阈值 ≥1000）
+  [PASS] ④ 文件行 0 选中底（panel_sel）: 区域 (24, 278, 1256, 318) 内 (40, 52, 64)±24 像素 48240（阈值 ≥100）
+  [PASS] ④ 文件行 0 文件名（text）: 区域 (74, 278, 434, 318) 内 (240, 244, 248)±24 像素 90（阈值 ≥30）
+  [PASS] ④ 引擎槽 0 数值（SAMPLE 轨 = accent）: 区域 (26, 146, 210, 172) 内 (224, 176, 40)±24 像素 101（阈值 ≥10）
+  [PASS] ④ 状态行（SET U1 = 轨 1 绿）: 区域 (852, 76, 1264, 108) 内 (56, 160, 72)±24 像素 63（阈值 ≥20）
+  [PASS] ④ UI MEM SAMPLE state=built delta=472 est=8192（0<delta≤est）
+  [PASS] ④ UI dsyn
+  [PASS] ④ UI DSYN PAGE 2（SND3）
+  [PASS] ④ DSYN SET FCUT = 100
+  [PASS] ④ TAP DSYN 旋钮 2（FCUT）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-dsyn.png  (1280x720 rgb565)
+  [PASS] ④ 组签选中（SYNTH）: (372,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 子签选中（DSYN）: (220,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ kit chip SYN1（选中）: (36,80) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 字段页 SND3（选中 chip 底）: (694,80) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 旋钮 0 名称/数值文本: 区域 (100, 214, 232, 246) 内 (144, 148, 160)±16 像素 134（阈值 ≥30）
+  [PASS] ④ DSYN 底部 + → 写后回读 101 + EDIT OK
+  [PASS] ④ DSYN 底部 − → 写后回读 100
+  [PASS] ④ DSYN 键盘 ↑ → FCUT 100 → 101
+  [PASS] ④ DSYN 键盘 ↓ → FCUT 回 100
+  [PASS] ④ UI MEM DSYN state=built delta=6460 est=7168（0<delta≤est）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] ④ 轨 1 → FM6（解锁 FM6P 页）
+  [PASS] ④ UI fm6p
+  [PASS] ④ UI FM6P OP 2（OP3）
+  [PASS] ④ UI FM6P PAGE 4（VOICE）
+  [PASS] ④ FM6P ALG = 4（环顶探针前提 + 宏清零）
+  [PASS] ④ TAP FM6P 旋钮 0（ALG）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-synth-20261208-152835-synth-fm6p.png  (1280x720 rgb565)
+  [PASS] ④ 组签选中（SYNTH）: (372,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 子签选中（FM6P）: (404,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ OP3 chip（选中）: (156,80) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ VOICE chip（选中）: (672,80) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ④ 旋钮 0 弧线底（环顶）: (166,158) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] ④ VOICE 空槽 4（行 1 列 0）无旋钮: (166,454) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 12）
+  [PASS] ④ VOICE 空槽 5（行 1 列 1）无旋钮: (482,454) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 12）
+  [PASS] ④ VOICE 空槽 6（行 1 列 2）无旋钮: (798,454) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 12）
+  [PASS] ④ VOICE 空槽 7（行 1 列 3）无旋钮: (1114,454) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 12）
+  [PASS] ④ FM6P 底部 + → 写后回读
+  [PASS] ④ FM6P 底部 −（回原位）
+  [PASS] ④ FM6P 键盘 ↑ → ALG 4 → 5
+  [PASS] ④ FM6P 键盘 ↓ → ALG 回 4
+  [PASS] ④ STATE SNAP fm6p_engine_ok=1 = 1
+  [PASS] ④ 回 SAMPLE（同组重建兄弟页）
+  [PASS] ④ 回 DSYN（SYNTH 三页全建）
+  [PASS] ④ UI MEM FM6P state=built delta=7048 est=7168（0<delta≤est）
+  [PASS] ④ UI MEM SYNTH built=3 sum_est=22528（期望 3 / 22,528）
+  [PASS] ④ UI MEM SYNTH sum_delta=13952（0 < Σdelta ≤ Σest）
+  [PASS] ④ UI MEM SYNTH build_ms=13ms（0 < x ≤100）
+  [PASS] ⑤ SYNTH → LIVE（跨组销毁 SYNTH）
+  [PASS] ⑤ SYNTH 全建 → LIVE 首建后 pool_free=50108B（期望 ≥4,096B）
+  [PASS] ⑤ 离开 SYNTH 后 built=0（期望 0）
+  [PASS] ⑤ 池往返起点 SEQ
+  [PASS] ⑤ 10 次 SYNTH/FILE/SONG/SEQ 往返后 pool_free 49140 → 49140（Δ=+0B，允许 |Δ| ≤ 128B）
+  [PASS] ⑤ 单次往返最大池下降 96B ≤ 128B（无逐次增长）
+  [PASS] ⑥ 擦 USR1
+  [PASS] ⑥ DSYN kit 0 回工厂 808
+  [PASS] ⑥ DSYN STORE（dirty=0）
+  [PASS] ⑥ 擦银行槽 0
+  [PASS] ⑥ 擦银行槽 1
+  [PASS] ⑥ 擦银行槽 2
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] ⑥ 轨 1 → ANALOG（复位引擎/预置）
+  [PASS] ⑥ 轨 1 PARAM 63 = 0（ALG 宏/PAT）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑥ 轨 0 → ANALOG
+  [PASS] ⑥ P_MUTE 还原 0
+  [PASS] ⑥ PARAM 63 = 0
+  [PASS] ⑥ 回 PLAY
+  [PASS] ⑥ STORE AUTO ON（恢复默认）
+  [PASS] ⑥ ENG SNAP 轨 0 engine=0（无 FM6 泄漏）
+  [PASS] ⑥ ENG SNAP 轨 1 engine=0（无 FM6 泄漏）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 收口：轨 0 引擎·预置回入口
+  [PASS] 收口：轨 0 参数向量回入口: 参数向量回写 71/71
+  [PASS] 收口：轨 0 参数读回与入口一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] 收口：轨 1 参数向量回入口: 参数向量回写 71/71
+  [PASS] 收口：轨 1 参数读回与入口一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑥ LIVEHASH 入口==出口：28B8E912 → 28B8E912
+  [PASS] LIVEHASH 入口 28B8E912 == 出口 28B8E912
+[PASS] synth: 全部断言与像素抽检通过；WARN=0

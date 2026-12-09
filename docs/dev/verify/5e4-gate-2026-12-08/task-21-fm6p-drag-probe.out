@@ -1,0 +1,64 @@
+----- UI fm6p
+UI fm6p
+I (36988) sloop_ui: 页面构建 page=FM6P(13) 池增量=2768B 预算=10240B 池剩余=47028B 耗时=5ms
+I (36988) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 跨组耗时=8ms
+UI page=fm6p (13)
+sloop>  
+----- UI FM6P TRACK 0
+UI FM6P TRACK 0
+UI FM6P track=0 slot=0 op=0 focus=0 live=1
+sloop>  
+----- UI FM6P OP 1
+UI FM6P OP 1
+UI FM6P track=0 slot=0 op=1 focus=21 live=1
+sloop>  
+----- UI DRAG 53 402 31 402 6
+UI DRAG 53 402 31 402 6
+UI DRAG x1=53 y1=402 x2=31 y2=402 steps=6 hold=0 ok
+sloop>  
+----- UI FM6P FOCUS 21
+UI FM6P FOCUS 21
+UI FM6P track=0 slot=0 op=1 focus=21 live=1
+sloop>  
+----- UI FM6P INFO
+UI FM6P INFO
+UI FM6P track=0 slot=0 op=1 focus=21 live=1
+sloop>  
+----- UI mixer
+UI mixer
+I (39048) sloop_ui: 页面构建 page=MIXER(1) 池增量=7584B 预算=10240B 池剩余=40660B 耗时=9ms
+I (39058) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=12ms
+UI page=mixer (1)
+sloop>  
+----- UI fm6p
+UI fm6p
+I (39288) sloop_ui: 页面构建 page=FM6P(13) 池增量=2628B 预算=10240B 池剩余=41052B 耗时=5ms
+I (39298) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 跨组耗时=9ms
+UI page=fm6p (13)
+sloop>  
+----- UI MEM
+UI MEM
+UI MEM pool_used=14664 pool_free=48040 pool_total=62704 registered=13 built=1 failed=0 sum_est=87552 reserve=-24848 group=SYNTH lvgl_stack_free=5548
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=12
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=1 sum_est=27136 sum_delta=2628 build_ms=9
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=9
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=built est=10240 delta=2628 build_ms=5
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  
+DRAG PROBE SURVIVED

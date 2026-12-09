@@ -1,0 +1,70 @@
+UI dsyn
+I (24104) sloop_ui: 页面构建 page=DSYN(12) 池增量=3068B 预算=8704B 池剩余=46732B 耗时=6ms
+I (24104) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 跨组耗时=9ms
+UI page=dsyn (12)
+sloop>  UI MEM
+UI MEM pool_used=14792 pool_free=48040 pool_total=62832 registered=13 built=1 failed=0 sum_est=84480 reserve=-21648 group=SYNTH lvgl_stack_free=5660
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=1 sum_est=24064 sum_delta=3068 build_ms=9
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=3
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=built est=8704 delta=3068 build_ms=6
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  TAP 198 92
+TAP 198,92 page=12 -> DSYN kit=1 lane=0 card=255 select
+sloop>  TAP 218 162
+TAP 218,162 page=12 -> DSYN kit=1 lane=0 action=USE value=1 status="USE OK"
+sloop>  PARAM 63
+PARAM track=3 id=63 value=43 min=0 max=45
+sloop>  PARAM 63 42
+PARAM track=3 id=63 value=42 applied=42 min=0 max=45
+sloop>  TAP 474 92
+TAP 474,92 page=12 -> DSYN kit=1 lane=0 action=RESET value=1 status="RESET OK DIRTY"
+sloop>  TAP 589 162
+TAP 589,162 page=12 -> DSYN kit=1 lane=0 action=FROM value=3 status="COPY OK DIRTY"
+sloop>  TAP 720 162
+TAP 720,162 page=12 -> DSYN kit=1 lane=0 action=COPY value=3 status="COPY OK DIRTY"
+sloop>  TAP 406 162
+TAP 406,162 page=12 -> DSYN kit=1 lane=0 action=NAME value=3 name="80S" status="NAME: ENTER TEXT DIRTY"
+sloop>  TEXT CANCEL
+TEXT CANCEL active=0
+sloop>  TAP 287 680
+TAP 287,680 page=12 -> DSYN kit=1 lane=3 action=LANE value=100 status="AUDITION DIRTY"
+sloop>  TAP 731 308
+TAP 731,308 page=12 -> DSYN kit=1 lane=3 card=1 knob=11 select
+sloop>  UI DSYN KNOB 1 press 0 40
+UI DSYN KNOB flat=1 press value=58
+sloop>  UI DSYN KNOB 1 drag 0 -40
+UI DSYN KNOB flat=1 drag value=127
+sloop>  DSYN INFO
+DSYN INFO kit=1 lane=3 name=80S crush=0 src=3 dirty=1 f=0,3,0,127,8,0,26,0,57,0,0,0,10,106,0,40,3,9,113,0,110,0,0,178
+sloop>  TAP 74 162
+I (36164) sloop_store: 歌曲已保存 len=1592 来源=1
+TAP 74,162 page=12 -> DSYN kit=1 lane=3 action=STORE value=0 status="STORE OK"
+sloop>  DSYN KIT 0 0
+DSYN KIT k=0 src=0 status="ok"
+sloop>  DSYN STORE
+I (37664) sloop_store: 歌曲已保存 len=1592 来源=1
+DSYN STORE dirty=0 status="ok"
+sloop>  UI DSYN KIT 0
+UI DSYN kit=0 lane=3 page=0
+sloop>  UI DSYN LANE 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  UI DSYN PAGE 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  

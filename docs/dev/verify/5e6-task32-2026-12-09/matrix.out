@@ -1,0 +1,85 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261209-172345
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.2s）
+  [PASS] STORE AUTO OFF
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] recorder-default: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (8204) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
+  [fw] I (8364) sloop_console: SCR: 传输前 PSRAM 剩余 27173168 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261209-172345/recorder-default.png  (1280x720 rgb565)
+  [PASS] recorder-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-default.png: (932,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] recorder-default.png: (36,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] recorder-default.png: count(24, 96, 324, 136) text present 命中 415（≥120） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] recorder-default.png: count(360, 96, 480, 136) accent present 命中 4541（≥2000） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] recorder-default.png: count(1000, 96, 1256, 136) track1+accent+text_dim PRESENT 命中 9819（≥2000）
+  [PASS] recorder-default.png: (618,102) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] recorder-default.png: count(24, 192, 724, 218) text present 命中 258（≥60） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] recorder-default.png: 条目后 LIVEHASH 6D11DE02 == 归一起点 6D11DE02
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 420 116
+  [PASS] REC MONITOR off
+  [PASS] UI QUIESCE on
+  [PASS] REC STOP
+  [PASS] recorder-recording: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (26534) sloop_console: SCR: 传输前 PSRAM 剩余 24316636 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261209-172345/recorder-recording.png  (1280x720 rgb565)
+  [PASS] recorder-recording.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-recording.png: (932,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] recorder-recording.png: (36,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] recorder-recording.png: count(360, 96, 480, 136) error present 命中 4506（≥2000） 最近 (224, 84, 40) 期望 (224, 84, 40)
+  [PASS] recorder-recording.png: count(496, 96, 596, 136) error present 命中 156（≥20） 最近 (224, 84, 40) 期望 (224, 84, 40)
+  [PASS] recorder-recording.png: count(1000, 96, 1256, 136) error present 命中 9952（≥2000） 最近 (224, 84, 40) 期望 (224, 84, 40)
+  [PASS] recorder-recording.png: count(24, 96, 324, 136) text present 命中 415（≥120） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] recorder-recording：删除条目 take 文件
+  [PASS] UI QUIESCE off
+  [PASS] recorder-recording.png: 条目后 LIVEHASH 6D11DE02 == 归一起点 6D11DE02
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 682 116
+  [PASS] recorder-test: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (42334) sloop_ui: 诊断期静默 ON：UI 定时器暂停、LVGL 定时器停用、输入丢弃生效
+  [fw] I (42524) sloop_console: SCR: 传输前 PSRAM 剩余 24316636 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261209-172345/recorder-test.png  (1280x720 rgb565)
+  [PASS] recorder-test.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-test.png: (932,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] recorder-test.png: (36,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] recorder-test.png: count(612, 96, 752, 136) accent present 命中 5340（≥2000） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] recorder-test.png: count(24, 648, 1256, 680) text_dim present 命中 140（≥40） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] recorder-test.png: count(36, 402, 548, 428) text present 命中 158（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] recorder-test.png: count(24, 96, 324, 136) text present 命中 415（≥120） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] REC MONITOR off
+  [PASS] recorder-test.png: 条目后 LIVEHASH 6D11DE02 == 归一起点 6D11DE02
+[SKIP] recorder-no-link: needs link=none（got ready: FM-1 attached） — 条目未验证（硬件前提不满足；不是通过）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI seq
+  [PASS] 四轨引擎·预置回到起点：{0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}（期望 {0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(0, (0, 16), 20, 4, 0)（期望 (0, (0, 16), 20, 4, 0)）
+  [PASS] LIVEHASH 6D11DE02 == 起点 6D11DE02
+  [PASS] STORE AUTO on
+[INFO] PNG 3/4 张（SKIP 1 条：['recorder-no-link']）；锚点 19 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 6D11DE02）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 3 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原；**SKIP 1 条未验证**（硬件前提不满足，换条件后补跑）：['recorder-no-link']（/home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261209-172345）

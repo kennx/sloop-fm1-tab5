@@ -173,6 +173,13 @@ bool sloop_ui_view_stale(void)
     return sloop_ui_companion() && s_stale;
 }
 
+bool sloop_ui_transport_active(void)
+{
+    app_state_t st;
+    sloop_ui_view_copy(&st);
+    return st.core.playing;
+}
+
 int16_t sloop_ui_param_value(uint8_t track, uint8_t id)
 {
     int16_t v = 0;
@@ -267,6 +274,207 @@ uint8_t sloop_ui_song_rc(void)
 void sloop_ui_song_refresh(void)
 {
     if (sloop_ui_companion()) fm1_state_task_song_refresh();
+}
+
+/* ---- DSYN kit（5E-3 Task 13）：LOCAL 读 core 的 4 kit，COMPANION 读 fm1_state 的 kit 缓存。 ---- */
+
+bool sloop_ui_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out)
+{
+    sloop_dsyn_sound_t snd;
+    char name[SLOOP_DSYN_NAME + 1];
+    uint8_t crush = 0, src = 0;
+
+    if (out == NULL || kit >= SLOOP_DSYN_KITS) return false;
+    if (sloop_ui_companion()) return fm1_state_task_dsyn_copy(kit, out);
+    memset(out, 0, sizeof *out);
+    for (uint8_t lane = 0; lane < SLOOP_DSYN_LANES; lane++) {
+        if (sloop_core_dsyn_read(kit, lane, &snd, lane == 0u ? name : NULL,
+                                 lane == 0u ? &crush : NULL, lane == 0u ? &src : NULL) != ESP_OK) {
+            memset(out, 0, sizeof *out);
+            return false;
+        }
+        memcpy(out->sound[lane], snd.sound, sizeof out->sound[lane]);
+    }
+    out->valid = 1;
+    memcpy(out->name, name, SLOOP_DSYN_NAME);
+    out->name[SLOOP_DSYN_NAME] = '\0';
+    out->crush = crush;
+    out->src = src;
+    return true;
+}
+
+bool sloop_ui_dsyn_busy(void)
+{
+    return sloop_ui_companion() && fm1_state_task_dsyn_busy();
+}
+
+uint8_t sloop_ui_dsyn_rc(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_dsyn_rc() : 0u;
+}
+
+bool sloop_ui_dsyn_dirty(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_dsyn_unsaved() : sloop_store_dsu_dirty();
+}
+
+void sloop_ui_dsyn_flush(void)
+{
+    if (sloop_ui_companion()) fm1_state_task_dsyn_flush();
+}
+
+/* ---- FM6 155B patch / 银行（5E-4 Task 18；契约见 view.h） ---- */
+#define VIEW_FM6_NAME_OFF 145u /* 上游 FP_NAME：155B 里的 10 字节名字 */
+#define VIEW_FM6_NAME_LEN 10u
+
+static void view_fm6_name(const uint8_t patch[SLOOP_FM6_PATCH_SIZE], char out[11])
+{
+    size_t n = VIEW_FM6_NAME_LEN;
+
+    for (size_t i = 0; i < VIEW_FM6_NAME_LEN; i++) {
+        const uint8_t c = patch[VIEW_FM6_NAME_OFF + i];
+        out[i] = (char)(c >= 32u && c <= 126u ? c : ' ');
+    }
+    while (n > 0u && out[n - 1u] == ' ') n--;
+    out[n] = '\0';
+}
+
+bool sloop_ui_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (patch == NULL) return false;
+    if (sloop_ui_companion()) return fm1_state_task_fm6_copy(track, patch);
+    sloop_fm6_patch_snapshot_t snap;
+    const esp_err_t ret = sloop_core_fm6_patch(track, &snap);
+    if (ret != ESP_OK && ret != ESP_ERR_NOT_ALLOWED) return false;
+    memcpy(patch, snap.patch, SLOOP_FM6_PATCH_SIZE);
+    return true;
+}
+
+void sloop_ui_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live)
+{
+    if (!sloop_ui_companion() || patch == NULL) return;
+    (void)fm1_state_task_fm6_send(track, patch, live);
+}
+
+void sloop_ui_fm6_refresh(uint8_t track)
+{
+    if (sloop_ui_companion()) (void)fm1_state_task_fm6_refresh(track);
+}
+
+bool sloop_ui_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (!sloop_ui_companion() || patch == NULL) return false;
+    return fm1_state_task_fm6_bank_put(index, patch);
+}
+
+bool sloop_ui_fm6_bank_erase(uint8_t index)
+{
+    return sloop_ui_companion() && fm1_state_task_fm6_bank_erase(index);
+}
+
+bool sloop_ui_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (patch == NULL || index >= EDP_FM6_FACTORY_SLOTS) return false;
+    return sloop_ui_companion() && fm1_state_task_fm6_factory_get(index, patch);
+}
+
+bool sloop_ui_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE])
+{
+    if (patch == NULL) return false;
+    if (sloop_ui_companion()) return fm1_state_task_fm6_bank_get(index, patch);
+    uint8_t packed[SLOOP_STORE_BANK_PACKED];
+    if (index >= SLOOP_STORE_BANK_SLOTS || !sloop_store_bank_get(index, packed)) return false;
+    return sloop_core_fm6_patch_unpack(packed, patch);
+}
+
+/* COMPANION 的槽目录：list 缓存里工厂槽在前、银行槽在后 */
+static bool view_fm6_slot(uint8_t index, edp_fm6_list_t *list)
+{
+    if (!fm1_state_task_fm6_list(list)) {
+        fm1_state_task_fm6_bank_refresh();
+        return false;
+    }
+    const uint8_t at = (uint8_t)(EDP_FM6_FACTORY_SLOTS + index);
+    return index < EDP_FM6_BANK_SLOTS && at < (uint8_t)(list->factory + list->bank);
+}
+
+bool sloop_ui_fm6_bank_used(uint8_t index)
+{
+    if (index >= SLOOP_STORE_BANK_SLOTS) return false;
+    if (!sloop_ui_companion()) return sloop_store_bank_used(index);
+    edp_fm6_list_t list;
+    return view_fm6_slot(index, &list) && list.slot[EDP_FM6_FACTORY_SLOTS + index].used != 0u;
+}
+
+bool sloop_ui_fm6_bank_name(uint8_t index, char out[11])
+{
+    uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+
+    if (out == NULL) return false;
+    out[0] = '\0';
+    if (index >= SLOOP_STORE_BANK_SLOTS) return false;
+    if (!sloop_ui_companion()) {
+        uint8_t packed[SLOOP_STORE_BANK_PACKED];
+        if (!sloop_store_bank_get(index, packed) || !sloop_core_fm6_patch_unpack(packed, patch)) return false;
+        view_fm6_name(patch, out);
+        return true;
+    }
+    edp_fm6_list_t list;
+    if (!view_fm6_slot(index, &list)) return false;
+    if (!list.slot[EDP_FM6_FACTORY_SLOTS + index].used) return false;
+    memcpy(out, list.slot[EDP_FM6_FACTORY_SLOTS + index].name, sizeof list.slot[0].name);
+    out[EDP_FM6_NAME_MAX] = '\0';
+    return true;
+}
+
+void sloop_ui_fm6_bank_refresh(void)
+{
+    if (sloop_ui_companion()) fm1_state_task_fm6_bank_refresh();
+}
+
+bool sloop_ui_fm6_slot_info(uint8_t slot, bool *known, bool *used, char name[11])
+{
+    if (known != NULL) *known = false;
+    if (used != NULL) *used = false;
+    if (name != NULL) name[0] = '\0';
+    if (slot >= EDP_FM6_FACTORY_SLOTS + EDP_FM6_BANK_SLOTS) return false;
+
+    if (sloop_ui_companion()) {
+        edp_fm6_list_t list;
+        if (!fm1_state_task_fm6_list(&list)) {
+            fm1_state_task_fm6_bank_refresh();
+            return false;
+        }
+        if (known != NULL) *known = true;
+        if (used != NULL) *used = list.slot[slot].used != 0u;
+        if (name != NULL && list.slot[slot].used) {
+            memcpy(name, list.slot[slot].name, sizeof list.slot[0].name);
+            name[EDP_FM6_NAME_MAX] = '\0';
+        }
+        return true;
+    }
+
+    if (known != NULL) *known = true;
+    if (slot < EDP_FM6_FACTORY_SLOTS) {
+        /* 工厂槽在 LOCAL 没有可读的 voice 源（F1..F8 在 FM-1 固件里）；仍视为占用，
+         * Load 会得到 `FACTORY SLOT: COMPANION ONLY`。 */
+        if (used != NULL) *used = true;
+        return true;
+    }
+    const uint8_t bank = (uint8_t)(slot - EDP_FM6_FACTORY_SLOTS);
+    if (used != NULL) *used = sloop_store_bank_used(bank);
+    if (name != NULL && *used) (void)sloop_ui_fm6_bank_name(bank, name);
+    return true;
+}
+
+bool sloop_ui_fm6_busy(void)
+{
+    return sloop_ui_companion() && fm1_state_task_fm6_busy();
+}
+
+uint8_t sloop_ui_fm6_rc(void)
+{
+    return sloop_ui_companion() ? fm1_state_task_fm6_rc() : 0u;
 }
 
 /* ---- Live 页读口（契约见 view.h）：COMPANION 取设备快照，LOCAL 取状态层的 live 投影
@@ -436,6 +644,23 @@ void sloop_ui_read_sound(sloop_sound_snapshot_t *out)
         if (snap_usable()) sound_of(&s_snap, snap_sel(&s_snap), out);
         unlock();
     }
+}
+
+void sloop_ui_sample_job(app_sample_job_t *out)
+{
+    if (out == NULL) return;
+    state_read_sample_job(out);
+}
+
+bool sloop_ui_sample_info(uint8_t slot, sloop_store_sample_info_t *out)
+{
+    if (out == NULL || slot >= SLOOP_STORE_SAMPLES) return false;
+    memset(out, 0, sizeof *out);
+    if (!sloop_ui_companion()) return sloop_store_sample_info(slot, out) == ESP_OK;
+    /* COMPANION：fm1_state_task_smp_info() 是同步 SMP_INFO 请求（单次超时 1.5s），
+     * 页面 update 每 500ms × 4 槽会在 LVGL 锁内阻塞数秒并占满编辑器通道。页面读口
+     * 只做投影：设备槽信息显示为不可读（EMPTY），SMP 上传/擦除仍走命令路径。 */
+    return false;
 }
 
 bool sloop_ui_desc_track(uint8_t track, uint32_t id, sloop_desc_t *out)

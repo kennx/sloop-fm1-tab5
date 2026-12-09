@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # knob-test.sh — sloop_ui 旋钮纯函数 host 单测（gcc；AGENTS.md §5.5）
 #
-# 编译 firmware/components/sloop_ui/src/knob_math.c、page_layout.c（纯数据布局表）与
-# test/knob_test.c（无 LVGL/FreeRTOS），运行并打印 PASS/FAIL；任一路径失败退出码非 0。依赖上游生成表
-# third_party/sloop-fm1/build/gen/felucca_tables.h（scripts/host-test.sh 生成）。
+# 编译 firmware/components/sloop_ui/src/knob_math.c、page_layout.c（纯数据布局表）、
+# test/knob_test.c 与纯头文件几何（无 LVGL/FreeRTOS），运行并打印 PASS/FAIL；任一路径失败
+# 退出码非 0。依赖上游生成表 third_party/sloop-fm1/build/gen/felucca_tables.h（scripts/host-test.sh 生成）。
+# -lm：page_recorder_layout.h 的 ZOOM 对数域拖动用 pow（与固件的 libm 同一实现）。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,6 +26,7 @@ mkdir -p "$BUILD_DIR"
 read -r -a CC_CMD <<< "${CC:-gcc}"
 "${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra \
     -I "$COMPONENT_DIR/src" \
+    -I "$COMPONENT_DIR/include" \
     -I "$COMPONENT_DIR/../sloop_core/include" \
     -I "$COMPONENT_DIR/../sloop_state/include" \
     -I "$COMPONENT_DIR/test/stub" \
@@ -32,7 +34,11 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/test/knob_test.c" \
     "$COMPONENT_DIR/src/knob_math.c" \
     "$COMPONENT_DIR/src/page_layout.c" \
+    "$COMPONENT_DIR/src/dsyn_layout.c" \
+    "$COMPONENT_DIR/src/fm6_alg_layout.c" \
+    "$COMPONENT_DIR/src/page_fm6p_layout.c" \
     "$COMPONENT_DIR/src/song_editor.c" \
+    -lm \
     -o "$BIN"
 
 echo "== sloop_ui knob math host test"
@@ -48,6 +54,7 @@ fi
 "${CC_CMD[@]}" -std=c11 -O2 -Wall -Wextra -DHOST_TEST -ffunction-sections -fdata-sections \
     -Wl,--gc-sections \
     -I "$COMPONENT_DIR/src" \
+    -I "$COMPONENT_DIR/include" \
     -I "$COMPONENT_DIR/../sloop_core/include" \
     -I "$COMPONENT_DIR/../sloop_state/include" \
     -I "$COMPONENT_DIR/../fm1_state/include" \

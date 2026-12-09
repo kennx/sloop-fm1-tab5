@@ -21,9 +21,11 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     -I "$COMPONENT_DIR/include" \
     -I "$COMPONENT_DIR/../sloop_core/include" \
     -I "$COMPONENT_DIR/../sloop_state/include" \
+    -I "$COMPONENT_DIR/../sloop_media/include" \
     -I "$COMPONENT_DIR/test/stub" \
     "$COMPONENT_DIR/test/seq_notes_test.c" \
     "$COMPONENT_DIR/src/seq_notes.c" \
+    "$COMPONENT_DIR/src/pattern_model.c" \
     -o "$BIN"
 
 echo "== sloop_ui seq notes host test"

@@ -1,0 +1,74 @@
+
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=3168 render_blocks=5634 render_mean_us=548 render_max_us=3610 duty_mean=9.44% duty_max=62.20% min_free_since_boot_internal=61764 min_free_since_boot_psram=29605524
+sloop>  SEQ APPLY PLAY
+SEQ APPLY PLAY applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=2992 render_blocks=5841 render_mean_us=595 render_max_us=5036 duty_mean=10.25% duty_max=86.77% min_free_since_boot_internal=61528 min_free_since_boot_psram=29605524
+sloop>  UI mixer
+I (38311) sloop_ui: 页面构建 page=MIXER(1) 池增量=7576B 预算=10240B 池剩余=42224B 耗时=13ms
+I (38311) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=18ms
+UI page=mixer (1)
+sloop>  UI sound
+I (38561) sloop_ui: 页面构建 page=SOUND(6) 池增量=7316B 预算=8704B 池剩余=36424B 耗时=14ms
+I (38571) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=21ms
+UI page=sound (6)
+sloop>  UI tools
+I (38951) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2948B 预算=3584B 池剩余=40668B 耗时=6ms
+I (38961) sloop_ui: 切页 page=TOOLS(18) 组=MIX 跨组耗时=12ms
+UI page=tools (18)
+sloop>  UI sample
+I (39251) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=512B 预算=8192B 池剩余=47300B 耗时=2ms
+I (39251) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=7ms
+UI page=sample (8)
+sloop>  UI dsyn
+I (39611) sloop_ui: 页面构建 page=DSYN(12) 池增量=3060B 预算=8704B 池剩余=47028B 耗时=7ms
+I (39611) sloop_ui: 切页 page=DSYN(12) 组=SYNTH 组内首建耗时=12ms
+UI page=dsyn (12)
+sloop>  UI fm6p
+I (39991) sloop_ui: 页面构建 page=FM6P(13) 池增量=2796B 预算=10240B 池剩余=44320B 耗时=5ms
+I (40001) sloop_ui: 切页 page=FM6P(13) 组=SYNTH 组内首建耗时=10ms
+UI page=fm6p (13)
+sloop>  UI seq
+I (40491) sloop_ui: 页面构建 page=SEQ(20) 池增量=1232B 预算=1536B 池剩余=43080B 耗时=2ms
+I (40501) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=9ms
+UI page=seq (20)
+sloop>  UI live
+I (40841) sloop_ui: 页面构建 page=LIVE(21) 池增量=480B 预算=1024B 池剩余=48860B 耗时=4ms
+I (40841) sloop_ui: 切页 page=LIVE(21) 组=SEQ 组内首建耗时=7ms
+UI page=live (21)
+sloop>  UI patterns
+I (41291) sloop_ui: 页面构建 page=PATTERNS(22) 池增量=524B 预算=4096B 池剩余=48332B 耗时=52ms
+I (41291) sloop_ui: 切页 page=PATTERNS(22) 组=SEQ 组内首建耗时=55ms
+UI page=patterns (22)
+sloop>  UI song
+I (41721) sloop_ui: 页面构建 page=SONG(11) 池增量=520B 预算=1024B 池剩余=47808B 耗时=1ms
+I (41731) sloop_ui: 切页 page=SONG(11) 组=SONG 跨组耗时=7ms
+UI page=song (11)
+sloop>  UI projects
+I (42101) sloop_ui: 页面构建 page=PROJECTS(9) 池增量=7800B 预算=8192B 池剩余=42244B 耗时=17ms
+I (42101) sloop_ui: 切页 page=PROJECTS(9) 组=FILE 跨组耗时=22ms
+UI page=projects (9)
+sloop>  UI presets
+I (42391) sloop_ui: 页面构建 page=PRESETS(10) 池增量=12284B 预算=12800B 池剩余=30796B 耗时=23ms
+I (42401) sloop_ui: 切页 page=PRESETS(10) 组=FILE 组内首建耗时=40ms
+UI page=presets (10)
+sloop>  UI system
+I (42711) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5432B 预算=10240B 池剩余=25980B 耗时=11ms
+I (42711) sloop_ui: 切页 page=SYSTEM(14) 组=SYS 跨组耗时=17ms
+UI page=system (14)
+sloop>  UI device
+I (42991) sloop_ui: 页面构建 page=DEVICE(19) 池增量=396B 预算=3072B 池剩余=44308B 耗时=4ms
+I (42991) sloop_ui: 切页 page=DEVICE(19) 组=SYS 组内首建耗时=7ms
+UI page=device (19)
+sloop>  UI seq
+I (43241) sloop_ui: 页面构建 page=SEQ(20) 池增量=1208B 预算=1536B 池剩余=43096B 耗时=3ms
+I (43241) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=11ms
+UI page=seq (20)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=19 audio_stack_free=2992 render_blocks=7069 render_mean_us=1003 render_max_us=7146 duty_mean=17.28% duty_max=123.12% min_free_since_boot_internal=56980 min_free_since_boot_psram=29598380
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=19 audio_stack_free=2992 render_blocks=7448 render_mean_us=999 render_max_us=7146 duty_mean=17.21% duty_max=123.12% min_free_since_boot_internal=56980 min_free_since_boot_psram=29598380
+sloop>  

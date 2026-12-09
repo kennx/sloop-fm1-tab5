@@ -279,12 +279,12 @@ def test_tables() -> None:
           for name, pages in fw_groups}
     flat_fw = [pid for members in fw.values() for pid in members]
     soak_groups = {g.upper(): v for g, v in soak.GROUP_PAGES.items()}
-    check(len(fw_groups) == 8 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
-          "八组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
+    check(len(fw_groups) == 9 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
+          "九组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
     check(soak_groups == fw, "组成员与页 id 逐一一致（ui_nav.h UI_GROUP_LIST = GROUP_PAGES）")
     retired = {0, 2, 3, 4, 5, 7, 15, 16, 17}
-    check(len(soak.PAGES) == 13 and set(soak.PAGES.values()) == set(flat_fw) == set(range(22)) - retired,
-          "13 页：PAGES 的 id 集合 = 组表平铺 = 0..21 去掉空位 7 与退役页 0/2/3/4/5/15/16/17（5D-2 Task 6：PLAY=0 + TRANSPORT=3 退役、LIVE=21 进 SEQ 组）")
+    check(len(soak.PAGES) == 15 and set(soak.PAGES.values()) == set(flat_fw) == set(range(24)) - retired,
+          "15 页：PAGES 的 id 集合 = 组表平铺 = 0..23 去掉空位 7 与退役页 0/2/3/4/5/15/16/17（5E-6：RECORDER=23 进第 9 组 REC）")
     check([pid for pid, _ in soak.NAV_ORDER] == flat_fw,
           "NAV_ORDER 的页 id 序列 = 组表平铺（TAB 扁平轮转顺序）")
     check({name: pid for pid, name in soak.NAV_ORDER} == soak.PAGES,
@@ -296,14 +296,14 @@ def test_tables() -> None:
               defs["UI_GROUP_MAX"]) == (16, 104, 8, 176, 5),
           "页签几何与 ui_nav.h 一致且为 16/104/8/176/5（组签 104px）")
     reps = {g: (p if isinstance(p, tuple) else (p,)) for g, p in soak.POOL_RT_REP.items()}
-    check(set(reps) == set(soak.GROUP_PAGES) and len(soak.pool_rt_pages(0)) == 8
-          and len(soak.pool_rt_pages(1)) == 8
+    check(set(reps) == set(soak.GROUP_PAGES) and len(soak.pool_rt_pages(0)) == 9
+          and len(soak.pool_rt_pages(1)) == 9
           and all(soak.PAGES[page] in soak.GROUP_PAGES[g] for g, pages in reps.items() for page in pages),
-          "POOL_RT_REP = 八个组，每轮 8 张代表页，各页属于所代表的组")
+          "POOL_RT_REP = 九个组，每轮 9 张代表页，各页属于所代表的组")
     check(soak.POOL_RT_GROUPS == soak.pool_rt_pages(0) and "tools" in soak.pool_rt_pages(0),
           "MIX 代表页 = tools（5B-1 起 MIX 只有 TOOLS，不再按轮交替）")
     check(all(soak.pool_rt_pages(r) == soak.POOL_RT_GROUPS for r in range(soak.POOL_RT_ROUNDS)),
-          "POOL_RT_ROUNDS 内每轮都是同样 8 张代表页")
+          "POOL_RT_ROUNDS 内每轮都是同样 9 张代表页")
 
 
 def test_windowed_duty() -> None:
@@ -323,10 +323,15 @@ def test_windowed_duty() -> None:
         startup = rows_for(((20.40, 10), (17.26, 1100), (13.84, 2100)))
         problems = soak.verdict(startup, log, 120.0, 120.0)
         check(not problems, f"启动尖峰只影响累计均值；健康相邻窗口应通过（实际 {problems}）")
-        steady = rows_for(((0.0, 100), (10.0, 200), (40.0 / 3.0, 300)))
+        # 5E-6 DI-115：上限从「2×静默基线 18.88%」重标定为内容相关的 40%——
+        # 3–4 个 FM6 声部的稳态实测 23–27%（全静音时 9.6%）。
+        content = rows_for(((0.0, 100), (10.0, 200), (50.0 / 3.0, 300)))
+        problems = soak.verdict(content, log, 120.0, 120.0)
+        check(not problems, f"有内容播放的稳态窗口 30% 在上限内（实际 {problems}）")
+        steady = rows_for(((0.0, 100), (10.0, 200), (70.0 / 3.0, 300)))
         problems = soak.verdict(steady, log, 120.0, 120.0)
-        check(any("duty_window" in p and "20.00%" in p for p in problems),
-              f"累计低于上限但两个稳态窗口均 20% 必须失败（实际 {problems}）")
+        check(any("duty_window" in p and "50.00%" in p for p in problems),
+              f"累计低于上限但两个稳态窗口均 50% 必须失败（实际 {problems}）")
 
 
 def main() -> int:

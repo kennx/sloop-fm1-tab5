@@ -1,0 +1,148 @@
+I (114) esp_image: segment 1: paddr=000b3730 vaddr=30100000 sizeI (322) esp_image: segment 4: paddr=0020f4a8 vaddr=4ff0c864 size=0d474h ( 54388) load
+I (333) esp_image: segment 5: paddr=0021c924 vaddr=4ff19d00 size=04cach ( 19628) load
+I (337) esp_image: segment 6: paddr=002215d8 vaddr=50108080 size=00020h (    32) load
+I (344) boot: Loaded app from partition at offset 0x10000
+I (344) boot: Disabling RNG early entropy source...
+I (350) hex_psram: vendor id    : 0x0d (AP)
+I (350) hex_psram: Latency      : 0x01 (Fixed)
+I (350) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (351) hex_psram: dev id       : 0x03 (generation 4)
+I (351) hex_psram: density      : 0x07 (256 Mbit)
+I (351) hex_psram: good-die     : 0x06 (Pass)
+I (352) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (352) hex_psram: BurstType    : 0x00 ( Wrap)
+I (353) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (353) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (353) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (354) hex_psram: DriveStrength: 0x00 (1/1)
+I (354) MSPI Timing: Enter psram timing tuning
+I (528) esp_psram: Found 32MB PSRAM device
+I (528) esp_psram: Speed: 200MHz
+I (529) hex_psram: psram CS IO is dedicated
+I (529) cpu_start: Multicore app
+I (1479) esp_psram: SPI SRAM memory test OK
+I (1501) cpu_start: Pro cpu start user code
+I (1501) cpu_start: cpu freq: 360000000 Hz
+I (1502) app_init: Application information:
+I (1502) app_init: Project name:     sloop_fm1_tab5
+I (1502) app_init: App version:      d0740a0-dirty
+I (1502) app_init: Compile time:     Dec  8 2026 08:52:39
+I (1502) app_init: ELF file SHA256:  67ee7b459...
+I (1503) app_init: ESP-IDF:          v5.5.5
+I (1503) efuse_init: Min chip rev:     v1.0
+I (1503) efuse_init: Max chip rev:     v1.99 
+I (1503) efuse_init: Chip rev:         v1.3
+I (1503) heap_init: Initializing. RAM available for dynamic allocation:
+I (1504) heap_init: At 4FF25FA0 len 00015020 (84 KiB): RETENT_RAM
+I (1504) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1504) heap_init: At 4FF9CED0 len 00003130 (12 KiB): RAM
+I (1505) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1505) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1505) esp_psram: Adding pool of 31922K of PSRAM memory to heap allocator
+I (1507) spi_flash: detected chip: generic
+I (1507) spi_flash: flash io: dio
+I (1507) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1508) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1509) main_task: Started on CPU0
+I (1509) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1509) main_task: Calling app_main()
+I (1509) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1509) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1509) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1529) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1529) LVGL: Starting LVGL task
+I (1529) M5Stack Tab5: MIPI DSI PHY Powered on
+I (2039) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (2039) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (2039) st7123: version: 1.0.2
+I (3059) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3059) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3059) ST7123: Touch panel create success, version: 1.0.2
+I (3059) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3209) M5Stack Tab5: Setting LCD backlight: 100%
+I (3209) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3209) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  I (4209) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4209) sloop_tab5: keyboard: OK (0x6D)
+W (4209) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4219) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4229) I2S_IF: Paired data: 0x4ff3fb04, current mode: playback, paired in_enable: 0, paired out_enable: 0
+I (4229) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4229) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4239) ES8388: Start on mode:2
+I (4239) Adev_Codec: Open codec device OK
+I (4239) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4259) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x40200000 handle=1341782244 base=0x97000 span=0x68000
+I (4289) sloop_store: 采样槽装载: 4 槽 flash→镜像
+I (4289) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4289) sloop_store: SYN kit: settings 88..1551（settings len=1552）
+I (4289) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=0 rec=0/0/0 theme=P4E7
+I (4299) sloop_store: ready: slots=0x483a0d88(15264B) stage=0x483a498c v3=0x483a0344(2584B) auto=0x483a6994(3816B) base=0x97000 span=0x68000
+I (4299) sloop_store: autosave 恢复：hash=495C6515 sel=1 bpm=120
+I (4299) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4299) sloop_audio_stream: stream started, half=256 frames stack=0x4ff31900
+I (4309) sloop_fs: storage 已挂载: /storage
+I (4339) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 75183 -> 72967 字节
+I (4339) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 72967 -> 72611 字节
+I (4339) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条 + 载荷池 256×256 字节在 PSRAM）: internal_free 72611 -> 72255 字节
+I (4339) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 + 步数据 1120 + 暂存 1096 字节在 PSRAM）: internal_free 72255 -> 71899 字节
+I (4339) uac-host: Install Succeed, Version: 1.5.1
+I (4339) uac_probe: UAC host 驱动就绪（事件任务栈在 PSRAM）: internal_free 71899 -> 71147 字节
+I (4349) sloop_tab5: UI 启动前内部堆剩余 71147 字节
+I (4359) sloop_ui: 页面构建 page=SEQ(20) 池增量=1224B 预算=1536B 池剩余=49560B 耗时=2ms
+I (4369) sloop_ui: 切页 page=SEQ(20) 组=SEQ 组内首建耗时=9ms
+I (4369) sloop_ui: UI 就绪: 13 页注册/1 已建 @1280x720, LVGL 池已用 13208/62968 字节, 内部堆剩余 71051 字节
+I (4379) sloop_input: InputManager 就绪：67 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+I (4659) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4659) sys_selftest: stack=0x4ff33b90 size=5632
+I (4659) sloop_tab5: main stack hwm=516 bytes
+I (4719) uac_probe: UAC RX 流就绪 addr=1 iface=2
+I (4719) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4719) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4719) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4719) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4719) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4729) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 64439 -> 64059
+I (4729) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4729) fm1_session: WATCH 完成: on=3
+ENG MEM
+ENG MEM internal_free=64039 internal_min=63520 psram_free=29667872 psram_min=29667872
+sloop>  ENG MEM
+ENG MEM internal_free=64039 internal_min=63520 psram_free=29667872 psram_min=29667872
+sloop>  ENG MEM
+ENG MEM internal_free=64039 internal_min=63520 psram_free=29667872 psram_min=29667872
+sloop>  SMP IMPORT 2 /in/tone.wav
+W (15089) sample_job: MEM read:before    free=64003 min=63484
+W (15089) sample_job: MEM read:after     free=63811 min=58972
+W (15099) sample_job: MEM decode:after   free=63811 min=58972
+W (15099) sample_job: MEM add_path:done  free=63811 min=58972
+W (15099) sample_job: MEM run:enter      free=63811 min=58972
+W (15109) sample_job: MEM build:before   free=63811 min=58972
+W (15109) sample_job: MEM build:after    free=63811 min=58972
+W (15119) sample_job: MEM begin:after    free=63811 min=58948
+W (15119) sample_job: MEM hdr:after      free=63811 min=58948
+W (15129) sample_job: MEM write:after    free=63811 min=58948
+W (15129) sample_job: MEM write:after    free=63811 min=58948
+W (15139) sample_job: MEM write:after    free=63811 min=58948
+W (15139) sample_job: MEM write:after    free=63811 min=58948
+W (15149) sample_job: MEM end:after      free=63811 min=58948
+W (15149) sample_job: MEM free:after     free=63811 min=58948
+SMP IMPORT slot=2 path=/in/tone.wav OK
+sloop>  SMP JOB
+SMP JOB state=ok slot=2 kind=files pct=100 msg="ok"
+sloop>  ENG MEM
+ENG MEM internal_free=63775 internal_min=58936 psram_free=29340188 psram_min=29258264
+sloop>  ENG MEM
+ENG MEM internal_free=63775 internal_min=58936 psram_free=29340188 psram_min=29258264
+sloop>  

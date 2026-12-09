@@ -187,7 +187,7 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 
 #### 1. 组与子页
 
-顶层 **8 组**（5D-2 Task 6 起 13 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
+顶层 **9 组**（5E-6 Task 31 起 15 个注册页；PLAY 组与 TRANSPORT 页退役；组表的一处定义在纯数据头 `ui_nav.h` 的
 `UI_GROUP_LIST`，ui.c 生成 `k_groups[]`，`scripts/knob-test.sh` 校验顺序/成员/每页可达）：
 
 | 组 | 子页 | Σ est（B） |
@@ -195,12 +195,38 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 | MIXER | MIXER（页 id 沿用 TRACKS） | 10,240 |
 | EDIT | SOUND（5B-1 起卡片仪表盘，单页） | 8,704 |
 | MIX | TOOLS（5B-1 起单页） | 3,584 |
-| SYNTH | SAMPLE / DSYN / FM6P | 20,480 |
-| SEQ | SEQUENCER / LIVE（5D-2 Task 6 起） | 2,560 |
-| SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 12,288 |
+| SYNTH | SAMPLE / DSYN / FM6P | 27,136（5E-4 Task 19：FM6 重做后 est 10,240；SAMPLE 8,192 + DSYN 8,704） |
+| SEQ | SEQUENCER / LIVE / PATTERNS（5E-5 Task 24 起三页） | 6,656（1,536 + 1,024 + 4,096） |
+| SONG | SONG（P4-C Task 11：独立组，不占 SEQ 稳态） | 1,024（自绘对象；12,288 是 P4-C 的旧读数） |
 | FILE | PROJECTS / PRESETS | 20,992 |
 | SYS | SYSTEM / DEVICE（5B-3 起两页） | 13,312 |
+| REC | RECORDER（5E-6 Task 31 起单页组，页 id 23） | 8,192 |
 
+> **5E-6 Task 31（2026-12-09）**：RECORDER 页（`page_recorder.c`，第 9 组 REC 唯一页、页 id 23）
+> = 页眉（Rec/Stop + 计时 + Test + 状态徽章）+ 设置行（NAME / +date / 格式·率·声道·介质·体积）+
+> 三张旋钮卡（Comp 6 / Lim 2 / Wave 2）+ 四张分析器卡（Spectrum / Waveform / Pan / Level，各带
+> 电源开关）+ 底部状态与提示，est **8,192B**（spec §5.1 计划上限；设备实测 delta 460–488B，分析器
+> 快照 `sloop_rec_an_t` 1.8KB 走 PSRAM）⇒ 15 页 Σ est **99,840**；`SLOOP_UI_GROUPS` 8→**9**，
+> `TAB` 扁平整轮多一页（… DEVICE→RECORDER→MIXER …）。
+>
+> **5E-5 Task 24（2026-12-09）**：PATTERNS 页（`page_patterns.c`，SEQ 组第 3 子签、页 id 22）=
+> 页眉两个自绘 chip + 8 行列表（缩略图 / 名字 / `steps - notes` / Load·Rename·Delete），
+> est **4,096B**（spec §5.1 计划上限；设备实测 delta 476B，缩略图缓存走 PSRAM）⇒ SEQ Σ est
+> **6,656**、14 页 Σ est **91,648**；`APP_STATE_PAGES` 24（RECORDER=23 占位、未注册）。
+> 组数仍 **8**（`SLOOP_UI_GROUPS` 不动），`TAB` 扁平整轮多一页（… LIVE→PATTERNS→SONG …）。
+>
+> **5E-2 Task 10（2026-12-08）**：SAMPLE 从参数页框架摘成独立页 `page_sample.c`（槽卡 + 波形 +
+> Chop + Files，SYNTH 组第 1 子签，页 id 8 不变）。`PARAM_PAGE_COUNT` 2→1，`page_params.c`
+> 的 SAMPLE 分支与槽管理行删除；est 6,144→**8,192**（spec §5.1 计划上限）。
+> **5E-3 Task 14（2026-12-08）**：DSYN 重做为四卡 + 16 lane，est 7,168→**8,704**；`UI MEM`
+> 设备实测 delta 3,068B（单对象自绘 + 峰值缓存走 PSRAM，不占 LVGL 池）；`page_layout.c`
+> 只余 SOUND 一页。
+> **5E-4 Task 19（2026-12-08）**：FM6 页重做为库条 + 算法链图 + 6 张算子卡（每卡 21 旋钮画在
+> 卡内）+ LFO/PITCH EG，est 7,168→**10,240** ⇒ SYNTH Σ est **27,136**、当时 13 页 Σ est **87,552**
+> （5E-5 起 14 页 **91,648**）。
+> 设备实测 delta **2,768B**（12 个 LVGL 对象；144 个旋钮/算法图/EG 曲线都在 `DRAW_MAIN` 自绘），
+> `SYNTH → PRESETS` 有序对账面 55,656B、余 7,464B（spec §5.2）。
+>
 > **沿革（5D-3 Task 2，2026-12-07）**：本表与 §5.5 里的 SONG `12,288B` / 35 个 label 是 P4-C
 > Task 11 的历史读数。SONG 页已改为**单个无样式自绘对象**：est **1,024B**（实测 456–516B），
 > 13 页 Σest **80,896B**；`SEQ → SONG` 的账面随之变宽。现行预算见 ADR-008 的 est 表与
@@ -263,10 +289,10 @@ P4-B 的候选方向（决策时写入本节，选一个再动代码）：
 `TAB` = 按组顺序的扁平轮转，组内最后一页的下一张 = 下一组第一页：
 
 ```
-MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → SEQ → LIVE → SONG
-      → PROJECTS → PRESETS → SYSTEM → DEVICE → MIXER
+MIXER → SOUND → TOOLS → SAMPLE → DSYN → FM6P → SEQ → LIVE → PATTERNS → SONG
+      → PROJECTS → PRESETS → SYSTEM → DEVICE → RECORDER → MIXER
 ```
-（5D-2 Task 6 起 13 页 / 8 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
+（5E-6 Task 31 起 15 页 / 9 组；SOUND 的页 id 沿用 6、不按 id 数值排序，DEVICE 属最后的 SYS
 组。P4-F Task 6 的 18 页序列、P4-E 的 15 页序列与 5D-1b 的 PLAY/TRANSPORT 序列都已随页面退役作废。）
 
 - 保留现有「tab 轮转」心智与 `nav.sh` 用例形态，只更新期望序列；未注册的页（实施中途）
@@ -446,7 +472,7 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   33,280 / 19,968 ⇒ 49,000 / 35,688。`free ≥ est`、构建后池剩余 ≥4,096B、跨组往返
   ≤128B 的门禁不变。
 - **实测（P4-F Task 4 设备探针，`firmware/build/verify/p4f-task4-*`）**：MOD **3,032B**、
-  SCALE **3,076B**、VOICE **3,064B**（`UI MEM` delta；跨 boot 另见 3,012–3,088），
+  SCALE **3,068B**、VOICE **3,064B**（`UI MEM` delta；跨 boot 另见 3,012–3,088），
   `build_ms` 5–7ms；EDIT 五页全建 → 首建 STEP 的过渡峰值 **`pool_free 11,160B`**、
   MIX 两页全建 → STEP **22,380B**、SEQ 两页全建 → MIX 首建 GLOBAL **25,624B**（均
   ≥4,096B）；20 次切 chip `pool_free` 首末差 **+0B**（MOD/SCALE/VOICE 各 20 次）。
@@ -478,8 +504,8 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
 
 #### 5.5 P4-F 终态 18 页/9 组预算（Task 6；Task 7 有序对全矩阵实测，2026-11-25）
 
-§5.3/§5.4 是 Task 4/5 的中间态，本节是 P4-F 终态（取代 §5 的 12 页口径表）；**5B-1 起的现行
-口径（13 页）见 §5.6**。
+§5.3/§5.4 是 Task 4/5 的中间态，本节是 P4-F 终态（取代 §5 的 12 页口径表）；**5B-1 起的
+口径（13 页）见 §5.6**，现行口径（5E-6 Task 31 起 15 页）见 §1 的组 est 表与 §5 的 5E-5/5E-6 节。
 
 - **终态** = §5.4 的 17 页 + MIX 的第 3 张子签 TOOLS（`APP_PAGE_TOOLS=18`、`APP_STATE_PAGES=19`）。
   TAB 序见 §4，组表见 §1。
@@ -546,13 +572,14 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   - `lvgl_stack_free`（nav 全场景收尾）5,036 / 5,116B（门禁 ≥2,048）。
   - 复现入口：`bash scripts/inject/nav.sh` 的 ⑩；阶段收口矩阵按同一口径重跑。
 
-#### 5.6 5B-1 13 页/9 组预算（Task 7，2026-11-27；现行口径）
+#### 5.6 5B-1 13 页/9 组预算（Task 7，2026-11-27；当时口径）
 
-五张族页退役（§1 的 ④）之后的账面；§5.5 保留为 P4-F 终态的历史记录。
+五张族页退役（§1 的 ④）之后的账面；§5.5 保留为 P4-F 终态的历史记录。**现行口径（5E-6 Task 31
+起）见 §1 的组 est 表与 §5 的 5E-5/5E-6 节：15 页 / 9 组 / Σest 99,840、`APP_STATE_PAGES` 24。**
 
-- **页表** = 13 个注册页（TAB 序见 §4）；`APP_STATE_PAGES` 仍是 19——空位 7 与退役的
+- **页表** = 13 个注册页（TAB 序见 §4）；`APP_STATE_PAGES` 当时为 19（5E-6 Task 31 起 24）——空位 7 与退役的
   GLOBAL/FX/MOD/SCALE/VOICE（4/5/15/16/17）不注册，console `UI <页名>` 回 `UI ERR not_registered <id>`。
-- **组 est**：PLAY 3,072 / TRACKS 7,168 / **EDIT 8,704**（= SOUND）/ **MIX 3,584**（= TOOLS）/ SYNTH 20,480 /
+- **组 est（5B-1 时点）**：PLAY 3,072 / TRACKS 7,168 / **EDIT 8,704**（= SOUND）/ **MIX 3,584**（= TOOLS）/ SYNTH 20,480 /
   SEQ 32,256 / SONG 12,288 / FILE 20,992 / SYS 10,240；Σ est **118,784**（`UI MEM sum_est`）。
 - **有序对账面**（规则同 §5.5：源组全建 Σ est + 目标组最贵目标页 est；EDIT/MIX 是单页组）：
 
@@ -575,6 +602,30 @@ base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B
   `UI TAB SEQ` → `UI sound` 的过渡日志：`页面构建 page=SOUND(6) 池增量=7160B 预算=8704B
   池剩余=11428B`；只建 PLAY 的稳态 `UI MEM registered=13`、`sum_est=118784`、
   `GROUP EDIT sum_est=8704`、`GROUP MIX sum_est=3584`。证据 `docs/dev/verify/5-pb1-2026-11-26/task-7-nav-stdout.log、task-7-nav-transcript.log`。
+
+#### 5.7 5E-3 Task 14 DSYN 页重做（2026-12-08；当时口径）
+
+- **版式**：`page_dsyn.c` 重写为「页眉 + 动作卡 + 四张自绘参数卡 + 16 lane 垫条」。
+  四张卡各 1 个 LVGL 对象（卡内 27 个旋钮全部 `DRAW_MAIN` 直画），动作卡与 lane 垫各 1
+  个对象；几何/扁平序/组合写规则抽到纯数据 `dsyn_layout.{h,c}`（`knob-test` 同源编译）。
+- **字段面**：TONE 11 / NOISE 7 / FILTER 5（`ON` 是 `FLT_MODE` 的 ALL 位，与 FILTER 共用
+  该虚拟字段）/ OUTPUT 2 + CRUSH/S&H 两个 kit 级伪控件 = 24 虚拟字段 + 2；与 ADR-011 §2
+  的 24 字段编号一致。
+- **写路径**：单字段 `CMD_DSYN_SET`；CRUSH/S&H `CMD_DSYN_CRUSH`；name `CMD_DSYN_HEAD`
+  （新增，LOCAL 置 `dsu_dirty`，COMPANION 下发 DSYN_PUT part 16）；Copy
+  `CMD_DSYN_LOAD_KIT`；Reset `CMD_DSYN_RESET_LANE`（新增，只覆盖当前 lane；COMPANION 的
+  4-kit 缓存没有工厂 lane，执行端拒绝并显示 `RESET: LOCAL ONLY`）；Store
+  `CMD_DSYN_STORE`；lane 试听 `CMD_DSYN_AUDITION`；Use = 选鼓轨 + `CMD_SET_PARAM(P_E0)`。
+  页面只读 `sloop_ui_dsyn_*`（`sloop_ui_dsyn_dirty/flush` 是 Task 14 新增的 view 读口）。
+- **预算**：est **8,704B**（spec §5.1；原 7,168），设备首建实测 delta **3,068B**、
+  build 6ms、`pool_free` 46,720B；当时 SYNTH Σ est 24,064、13 页 Σ est 84,480
+  （5E-4 Task 19 起 27,136；5E-6 Task 31 起 15 页 Σ est **99,840**）。
+  COM/COMPANION 的 DSYN kit 缓存由 Task 13 提供；Store 横幅的「未落盘」在 LOCAL 读
+  `sloop_store_dsu_dirty()`、COMPANION 读 `fm1_dsyn` 的 `unsaved`（成功 STORE rc 0 才清）。
+- **TAP 回显**：`-> DSYN kit= lane= card= knob= select` / `-> DSYN kit= lane= card= knob=
+  field= value= status="…"` / `-> DSYN kit= lane= action=<STORE|USE|COPY|RESET|NAME|LANE|FROM>
+  value= … status="…" [name="…"]`；`UI DSYN KNOB <flat> press|drag <dx> <dy>` 走与物理
+  触摸相同的相对拖动换算。`UI DSYN PAGE 0..3` 现在选卡片（TONE/NOISE/FILTER/OUTPUT）。
 
 #### 6. 验证入口
 
@@ -843,3 +894,66 @@ chip 的 3px 白描边，是 UI 局部态（跨组重建保留）；console `UI 
   ↑/↓/ENTER、`UI MEM` 的 est/delta 与 `GROUP SEQ sum_est=32,256`、截屏像素抽检）。
 - 未覆盖：人眼视觉读图（本会话无图像查看工具，用 §5.4 的像素区扫描代替，见
   `task-10-visual-check.txt`）；物理触摸手感与长按/连发不在 TAP 覆盖范围。
+
+## MIDI PATTERNS 页（5E-5 Task 24，2026-12-09）
+
+Sloop Go `MidiBrowserScreen.kt` / `ClipUi.kt` 的本机 pattern 库页。定位：**SEQ 组第 3 张子签**
+（页 id 22、页名 `patterns`、`UI SUB 2`），用途是「载入某个 MIDI pattern → 去卷帘编辑」；组数仍
+8（`SLOOP_UI_GROUPS` 不动），`TAB` 扁平序多一页（… LIVE → PATTERNS → SONG …）。
+
+- **版式**：一个无样式全页自绘对象（`page_patterns.c`，1280×648，`DRAW_MAIN`）：
+  页眉 `MIDI patterns` + `Piano roll` / `Drums` 自绘 chip + 右侧状态行；列表 8 行可见
+  （行高 70 + 间距 4，触摸上下拖动按行滚动）；每行 = 缩略图 + 名字 + `<steps> steps - <n> notes|hits>`
+  + `Load` / `Rename` / `Delete`；空列表显示「从卷帘保存」提示。几何与命中在
+  `page_patterns_layout.h`（纯数据，`knob-test` 同源），绘制与命中不另抄坐标。
+- **数据边界**：页面只读 `sloop_patterns_list`（文档化只读例外，同 PROJECTS）；缩略图按名字缓存
+  （`sloop_patterns_read`：鼓 = 用到的 lane 各行 × 64 列格子，钢琴 = 最低..最高音高归一成 ≤16 行
+  的条）；Rename/Delete/Save 经 `sloop_patterns_*`。列表在页面切回时立即重扫、驻留时每 2s 刷新，
+  坏文件不阻塞（状态行 `n BAD FILES`）。
+- **Load**：目标 = 钢琴当前选中合成轨（选中鼓轨则回 0）/ 鼓轨 3；COMPANION 先 `CMD_SELECT_TRACK`
+  并等 `sloop_ui_steps_valid`（≤3s）。`sloop_ui_pattern_apply` 用 `seq_clip_to_track`（整轨替换、
+  LEN 撑到 clip 长度），LEN 变了先一条 `CMD_SET_PARAM{P_SLEN=29}`，钢琴一条 `CMD_STEP_WRITE`、
+  鼓每步一条 `CMD_DRUM_STEP_WRITE`；丢音数显示在状态行。
+- **Rename / Delete**：共享文本模态（≤40，5E-5 把模型上限 32→40）；Delete 3s 内二次点按确认。
+  Save/Rename/Delete 走带中拒绝（`sloop_ui_transport_active`，COMPANION 看设备 playing）；
+  Load 允许在走带中下发。
+- **预算**：est **4,096B**（spec §5.1 计划上限，不得上抬），设备实测首建 delta **476B**
+  （单对象 + 缩略图缓存 PSRAM）；SEQ Σ est **6,656**（当时 14 页 Σ est 91,648；5E-6 Task 31
+  起 15 页 Σ est **99,840**）。`SLOOP_TAP_PATTERNS`
+  按只增不重排追加为 58（spec §5.1 的 54 已被 5E-1 `SLOOP_TAP_TEXT` 占用）。
+- **验证**：`knob-test` 的 PATTERNS 命中矩形 + 15 页/9 组/Σest 99,840（5E-6 Task 31B 实测）；设备 `UI patterns` / `UI MEM` /
+  `PAT LIST|LOAD|SAVE|RENAME|DELETE` / TAP 全链路；截屏 `patterns default|drums`（含缩略图、行、
+  按钮）目检。
+
+## RECORDER 页（5E-6 Task 31，2026-12-09）
+
+Sloop Go `RecorderScreen.kt` / `RecorderEditor.kt` 的录音台：FM-1 的 UAC1 音频 → 监听 / 写 WAV，
+压限配置与四张分析器。定位：**第 9 组 REC 的唯一页**（页 id 23、页名 `recorder`、组签 `REC`）。
+
+- **版式**：一个无样式全页自绘对象（`page_recorder.c`，画布 1280×632、屏幕 y∈[88,720)，`DRAW_MAIN`）：
+  页眉（`RECORDER` / `Rec|Stop` / `mm:ss` / `Test` / 右上状态徽章 `READY|REC|NO FM-1|NO SD`）+
+  设置行（`NAME <prefix>` / `+ date` / 只读 `WAV 44.1k 16 bit 2 ch SD ~10.6 MB/min`）+
+  三张旋钮卡（Compressor 6 / Limiter 2 / Waveform 2，卡头 COMP / LIM 开关）+
+  四张分析器卡（2×2：Spectrum 192 点折线 / Waveform 256 列 min-max / Pan 半圆 / Level 双条 + clip + GR）+
+  底部状态行与 `REC -> /sdcard/REC` / `Input test: levels only` / `NO SD CARD` 提示。
+  几何、旋钮格与命中的唯一来源是纯头文件 `page_recorder_layout.h`（`knob-test` 同源）。
+- **数据边界**：页面只读 `app_state_t.media_rec` / `sloop_rec_state()`（名字前缀）/ `sloop_rec_dyn()` /
+  `sloop_fs_ready(FS_SD)`（**只读、不触发 SD 挂载**）；写只走 `sloop_rec_monitor/record_ex/record/
+  set_name/set_date/set_dyn`（媒体服务，与 Samples 页同层），不碰存储与引擎。分析器快照
+  `sloop_rec_an_t` 一次 `heap_caps_malloc(MALLOC_CAP_SPIRAM)`，每 100 ms `sloop_rec_analyze` 一次；
+  四张卡全关时不调用（省 CPU），每张卡画 `OFF`，`valid=0` 画 `NO SIGNAL`。
+- **旋钮**：环带命中（半径 40、带 28..50，中心与格角不响应——与 SOUND/DSYN 同一套数学）+ 相对拖动
+  （270° = 整个值域）+ 键盘 ←/→ 焦点、↑/↓ ±1。值域是服务字段原始单位（`ratio10`/`rel10`/`ceil10`/
+  `limrel10`），ZOOM 是页内纯显示量（原始单位 10 ms，对数域），SPEED 5..100%。
+- **录音**：`Rec` 要求 `uac=1`（否则 `NO FM-1`），先开监听再 `sloop_rec_record_ex(true,false)`（SD 由
+  服务内部按需挂载，无卡/IO 失败映射 `NO SD` / `REC ERR <token>`）；`Stop` 关闭文件并显示
+  `SAVED <path>`；`Test` 切换监听（`INPUT TEST` / `TEST OFF`）。
+- **预算**：est **8,192B**（spec §5.1 计划上限，不得上抬），设备实测首建 delta **460–488B**
+  （单对象 + PSRAM 快照）；REC Σ est 8,192、15 页 Σ est **99,840**。`SLOOP_TAP_RECORDER = 55`
+  按只增不重排追加（56 起是 SAMPLE_UI / DSYN_ACTION / PATTERNS）。
+- **验证**：`knob-test` 的 RECORDER 命中矩形（按钮 / 设置行 / 10 旋钮 / 4 分析器开关 / ZOOM 对数拖动）
+  + 15 页/9 组/Σest；设备 `UI recorder` / `UI MEM`（est 8,192、delta ≤ est）/ `UI TAB REC` /
+  `UI SUB 0` 越界 / `TAP` 的 Rec·Stop·Test·旋钮·分析器全链路 + `REC INFO`/`REC DYN` 对账；
+  截屏 `recorder-default|recording|test` 目检与像素锚点（标题文本 >120、按钮 accent/红 >2,000）。
+  **已知限制**：录音中 SD 写盘期间 SCR 取帧会与异步 flush 竞争而撕裂（实测 monitoring 的 10 Hz
+  重画时确定性出现），录屏状态截屏须在监听关闭下拍（见 `docs/deferred-issues.md`）。

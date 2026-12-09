@@ -25,13 +25,14 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <mixer|seq|live|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`；PLAY/TRANSPORT 自 5D-2 Task 6 退役，`UI play` / `UI transport` 回 `UI ERR page`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <mixer|seq|live|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`；PLAY/TRANSPORT 自 5D-2 Task 6 退役，`UI play` / `UI transport` 回 `UI ERR page`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；PAUSE <on|off>
+ *    暂停 30ms 页面定时器并禁用触摸 indev 轮询（键盘注入照常，注入脚本用来把换轨与松手压进同一拍）；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
- *    5D-1b 起承接旧 STEP 页；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>] 读/写
- *    DSYN 页的 kit/lane（状态层 UI 局部态，与页面 chip 共用）与字段页（页面静态量，
- *    P4-D Task 9）；FORCEFAIL
+ *    5D-1b 起承接旧 STEP 页；无参打印当前值）；DSYN [KIT <0..3>|LANE <0..15>|PAGE <0..3>|KNOB <0..26> press|drag <dx> <dy>]
+ *    读/写 DSYN 页的 kit/lane（状态层 UI 局部态，与页面 chip/垫条共用）、选卡片
+ *    （PAGE 0..3）与合成旋钮拖动（5E-3 Task 14）；FORCEFAIL
  *    <page> [on|off] 强制构建失败（验证失败可见性，
  *    ADR-008）：对已建当前页删除控件并立即重建到失败态（注入当场消费，回显
  *    state=failed），对已建非当前页只删除控件回到未建态（回显 state=unbuilt，
@@ -39,6 +40,8 @@
  *    不重建已失败页。CLICK <x> <y> 是**物理触摸路径**注入（5B-2 终审 C2：临时
  *    pointer indev 喂按下+松手，走 LVGL 命中测试 → CLICKED → 控件回调）；MIXER
  *    LEVEL <k> 读逐轨电平（鼓轨读全局 G_DRLVL）。
+ *  - TEXT：共享文本输入模态诊断（5E-1 Task 4）：OPEN/TYPE/OK/CANCEL/STAT，与键盘注入同一
+ *    纯模型（字符集/上限/确认/取消）；STAT 逐字 `TEXT active=<0|1> len=<n> text="…"`。
  *  - KEY：键盘注入（KEY <code> <down|up>），与物理键盘同入口
  *    sloop_ui_input_key()；KEY STATS [RESET] 打印注入路径延迟（入口→派发返回，
  *    均值/最大，µs）、输入任务栈余量与诊断期丢弃计数；KEY PANIC 全停（释放已按下
@@ -76,6 +79,8 @@
  *    门限写），LOAD/ERASE 只在停止态，REQUEST 下一小节生效（绝不用 project LOAD 做
  *    播放中切场景）；`SEQ SREC` 打印 srec 状态与最近一次结果（none/no_song/N）。
  *    错误令牌：blocked = 走带中/SONG 播放中/REC IS ON，frozen = 诊断冻结。
+ *  - FS：FATFS storage（/storage）与 SD（/sdcard）诊断（5E-1 Task 2）：STAT 两卷容量/剩余/
+ *    挂载点；LS 列目录（按名排序）；PUT/DATA/END 分块上传（≤4MB，PSRAM 暂存）；RM 删除。
  *  - STORE：存储/工程诊断（P4-B，ADR-009）。STORE STATS 打印后端与对象状态
  *    （ready/base/span/map/objects/faults/armed）；STORE RAWTEST 对空闲逻辑扇区
  *    0xFB000（分区内 0x64000）做 erase → 写 0x5A 模式 → 校验 → 再 erase
@@ -136,10 +141,11 @@
  *    dirty）+ 24 个字段值；GET <kit> <lane> 打印该 lane 的 22B 原始字节；SET/KIT/STORE/
  *    AUDITION 走状态层命令（CMD_DSYN_*，与 DSYN 页同一路径），SET 回显写后回读值。
  *    CRUSH <kit> <0..255> 写 kit 级的 bit-crush/S&H（CMD_DSYN_CRUSH，与 KIT 页同一路径）。
- *    `UI DSYN KIT/LANE/PAGE` 与 DSYN 页的 chip 共用同一状态（kit/lane 进状态层，page
- *    是页面静态量）；`TAP` 在该页回 `-> DSYN kit=.. lane=.. page=.. select` /
- *    `-> DSYN field=<name> value=<写后回读> status="…"` / `-> DSYN STORE status="…"` /
- *    `-> DSYN AUDITION lane=n` / `-> DSYN KIT src=n`（P4-D Task 9）。
+ *    `UI DSYN KIT/LANE/PAGE/KNOB` 与页面的 chip/垫条/卡片/拖动共用同一入口；`TAP` 在
+ *    该页回 `-> DSYN kit=.. lane=.. card=..[ knob=..] select` /
+ *    `-> DSYN kit=.. lane=.. card=.. knob=.. field=<name> value=<写后回读> status="…"` /
+ *    `-> DSYN kit=.. lane=.. action=<STORE|USE|COPY|RESET|NAME|LANE|FROM> … status="…"`
+ *    （5E-3 Task 14）。
  *  - FM6P：选中轨（或显式 track）的 155B live patch。INFO 打印 slot/engine_ok/名字/ALG
  *    与 P_E0 宏；GET 打印 155B hex；SET 走 CMD_FM6_SET（非 FM6 轨 → locked）；ALG
  *    <track> <0..32>：0 = PAT（只清 P_E0，patch ALG 不动），1..32 = patch ALG = value-1
@@ -174,6 +180,7 @@
  */
 #include "console.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -197,7 +204,11 @@
 #include "freertos/task.h"
 #include "power_sensor.h"
 #include "sloop_core.h"
+#include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_media.h"
+#include "sloop_patterns.h"
+#include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_seq.h"
 #include "sloop_store.h"
@@ -206,6 +217,8 @@
 #include "fm1_ctrl_task.h"
 #include "fm1_session.h"
 #include "fm1_state_task.h"
+#include "app_audio.h"
+#include "sloop_rec.h"
 #include "usb_fm1.h"
 
 static const char *TAG = "sloop_console";
@@ -248,10 +261,15 @@ static int scr_command(int argc, char **argv)
         printf("SCR ERR lvgl_lock_timeout\n");
         return 1;
     }
+    /* 动画页（Recorder 分析器、LIVE 表）在 SCR 的 16s 传输期间持续重绘，会让
+     * 帧拷贝撞上未完成的 flush（实测 recorder 页撕裂/整帧失败）。诊断期静默
+     * 只停定时器/输入、不销毁对象；拷贝前先静默并在传完后恢复。锁是递归的。 */
+    const bool scr_render_paused = sloop_ui_render_pause(true);
     vTaskDelay(pdMS_TO_TICKS(40));       /* ≥2 帧，等潜在 flush 收尾 */
     void *fb = NULL;
     esp_err_t ret = esp_lcd_dpi_panel_get_frame_buffer(panel, 1, &fb);
     if (ret != ESP_OK || fb == NULL) {
+        if (scr_render_paused) (void)sloop_ui_render_pause(false);
         bsp_display_unlock();
         heap_caps_free(buf);
         printf("SCR ERR get_frame_buffer_failed\n");
@@ -289,6 +307,7 @@ static int scr_command(int argc, char **argv)
     printf(ok ? "SCR OK\n" : "SCR ERR stdout_write\n");
     usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
     esp_log_level_set("*", CONFIG_LOG_DEFAULT_LEVEL);
+    if (scr_render_paused) (void)sloop_ui_render_pause(false);
 
     heap_caps_free(buf);
     ESP_LOGI(TAG, "SCR: 传输完成，PSRAM 剩余 %u 字节",
@@ -362,7 +381,7 @@ static int disp_command(int argc, char **argv)
 
 static const char FM1_USAGE[] = "用法: FM1 STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>"
                                "|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|TRACKDUMP <track>"
-                               "|BKGET <obj> [off] [count]";
+                               "|BKGET <obj> [off] [count]|FM6GET <target 0..2> <index>|UAC INFO|UAC READ <ms>";
 
 /* 未知子命令 / 参数个数或范围不对：回 invalid 且不发帧 */
 static int fm1_invalid(void)
@@ -507,10 +526,75 @@ static int fm1_bkget_command(int argc, char **argv)
     return got.get.rc == 0 ? 0 : 1;
 }
 
+static const char *rec_uac_err_name(sloop_rec_uac_err_t err)
+{
+    switch (err) {
+    case SLOOP_REC_UAC_ERR_NO_DEV: return "no_dev";
+    case SLOOP_REC_UAC_ERR_OPEN: return "open";
+    case SLOOP_REC_UAC_ERR_ALT: return "alt";
+    case SLOOP_REC_UAC_ERR_START: return "start";
+    case SLOOP_REC_UAC_ERR_READ: return "read";
+    default: return "read";
+    }
+}
+
+/* FM1 UAC INFO|READ <ms>（5E-1 Task 5 首验；5E-6 Task 28 转调 sloop_rec，回显格式不变）：
+ * INFO 枚举 alt（常驻流已开则用现句柄，否则临时 open/close）；READ 对常驻采集流取 ms 窗口的
+ * 累计差（不另开第二条 UAC 流）。失败令牌固定 no_dev|open|alt|start|read。 */
+static int fm1_uac_command(int argc, char **argv)
+{
+    if (argc == 3 && strcasecmp(argv[2], "info") == 0) {
+        sloop_rec_uac_info_t info;
+        sloop_rec_uac_err_t err = sloop_rec_uac_info(&info);
+        if (err != SLOOP_REC_UAC_OK) {
+            printf("FM1 UAC ERR %s\n", rec_uac_err_name(err));
+            return 1;
+        }
+        for (uint8_t i = 0; i < info.n_alt; i++) {
+            const sloop_rec_uac_alt_t *a = &info.alt[i];
+            printf("FM1 UAC alt=%u rate=%" PRIu32 " ch=%u bits=%u subframe=%u format=%u ", (unsigned)a->alt,
+                   a->rate, (unsigned)a->channels, (unsigned)a->bits, (unsigned)a->subframe,
+                   (unsigned)a->format);
+            if (a->freq_type != 0) {
+                printf("freqs=");
+                for (uint32_t k = 0; k < a->freq_type && k < SLOOP_REC_UAC_ALT_MAX; k++) {
+                    printf("%s%" PRIu32, k ? "," : "", a->freq[k]);
+                }
+            } else {
+                printf("freq=%" PRIu32 "..%" PRIu32, a->freq_lo, a->freq_hi);
+            }
+            printf("\n");
+        }
+        printf("FM1 UAC iface=%u alts=%u pick_alt=%u rate=%" PRIu32 " ch=%u bits=%u\n", (unsigned)info.iface,
+               (unsigned)info.alts, (unsigned)info.pick_alt, info.rate, (unsigned)info.channels,
+               (unsigned)info.bits);
+        return 0;
+    }
+    if (argc == 4 && strcasecmp(argv[2], "read") == 0) {
+        int32_t ms = 0;
+        if (!seq_int(argv[3], 1, 60000, &ms)) {
+            printf("FM1 UAC ERR invalid\n");
+            return 1;
+        }
+        sloop_rec_uac_diag_t st;
+        sloop_rec_uac_err_t err = sloop_rec_uac_read((uint32_t)ms, &st);
+        if (err != SLOOP_REC_UAC_OK) {
+            printf("FM1 UAC ERR %s\n", rec_uac_err_name(err));
+            return 1;
+        }
+        printf("FM1 UAC read frames=%" PRIu32 " bytes=%" PRIu32 " peak=%" PRIu32 " under=%" PRIu32
+               " over=%" PRIu32 "\n",
+               st.frames, st.bytes, st.peak, st.under, st.over);
+        return 0;
+    }
+    return fm1_invalid();
+}
+
 static int fm1_command(int argc, char **argv)
 {
     const TickType_t timeout = pdMS_TO_TICKS(400);
 
+    if (argc >= 3 && strcasecmp(argv[1], "uac") == 0) return fm1_uac_command(argc, argv);
     if (argc >= 3 && strcasecmp(argv[1], "bkget") == 0) return fm1_bkget_command(argc, argv);
     if (argc == 2 && strcasecmp(argv[1], "status") == 0) {
         usb_fm1_status_t st;
@@ -602,7 +686,47 @@ static int fm1_command(int argc, char **argv)
         for (unsigned i = 0; i < dump.p_count; i++) printf("P%u=%d\n", i, dump.p[i]);
         return 0;
     }
-    if (argc >= 3 && strcasecmp(argv[1], "stepdump") == 0) return fm1_stepdump_command(argc, argv, timeout);
+    if (argc == 4 && strcasecmp(argv[1], "fm6get") == 0) {
+        /* 5E-4 Task 18：只读 FM6_GET（target 0 轨 / 1 银行 / 2 工厂）。与 SYNC FM6 的摘要
+         * 字段同源，便于「设备直读」与「工作壳缓存」逐项对照；不执行任何写。 */
+        int32_t target, index;
+        edp_fm6_get_t get;
+        uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+        esp_err_t err;
+
+        if (!seq_int(argv[2], 0, EDP_FM6_TARGET_FACTORY, &target) ||
+            !seq_int(argv[3], 0, EDP_FM6_BANK_SLOTS - 1, &index) ||
+            !edp_fm6_target_valid((uint8_t)target, (uint8_t)index)) {
+            return fm1_invalid();
+        }
+        err = fm1_session_fm6_get((uint8_t)target, (uint8_t)index, &get, timeout);
+        if (err != ESP_OK) return fm1_fail("FM6GET", err);
+        printf("FM1 FM6GET target=%ld index=%ld rc=%u\n", (long)target, (long)index, (unsigned)get.rc);
+        if (get.rc != 0u || !get.has_patch) return get.rc != 0u ? 0 : 1;
+        if (!sloop_core_fm6_patch_unpack(get.patch, patch)) return 1;
+        {
+            char name[11];
+            int n = 10;
+            for (int i = 0; i < 10; i++) {
+                const uint8_t c = patch[145 + i];
+                name[i] = (char)(c >= 32u && c <= 126u ? c : ' ');
+            }
+            while (n > 0 && name[n - 1] == ' ') n--;
+            name[n] = '\0';
+            printf("FM1 FM6GET name=\"%s\" alg=%d fb=%d transp=%d\n", name,
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, SLOOP_FM6_ALG_FIELD),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 9),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 18));
+        }
+        for (unsigned op = 0; op < 6; op++) {
+            printf("FM1 FM6GET op=%u r1=%d r2=%d r3=%d r4=%d ol=%d det=%d\n", op,
+                   (int)sloop_fm6_field_from_patch(patch, op, 0), (int)sloop_fm6_field_from_patch(patch, op, 1),
+                   (int)sloop_fm6_field_from_patch(patch, op, 2), (int)sloop_fm6_field_from_patch(patch, op, 3),
+                   (int)sloop_fm6_field_from_patch(patch, op, 16), (int)sloop_fm6_field_from_patch(patch, op, 20));
+        }
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "stepdump") == 0) return fm1_stepdump_command(argc, argv, timeout);
     if (argc == 3 && strcasecmp(argv[1], "drumstep") == 0) {
         int32_t idx;
         if (!seq_int(argv[2], 0, EDP_NSTEP_MAX - 1, &idx)) return fm1_invalid();
@@ -660,9 +784,341 @@ static int fm1_command(int argc, char **argv)
     return fm1_invalid();
 }
 
+/* REC INFO|MONITOR on|off|DATE on|off|NAME <prefix>|START [OVERWRITE]|STOP|SELFTEST <1..600>|
+ * WAV <path>|TO SAMPLE <name8>（5E-6 Task 28 + 30）。回显字段顺序是注入脚本的契约。 */
+static void rec_print_dyn(const sloop_dyn_cfg_t *c)
+{
+    printf("REC DYN comp=%u thr=%d ratio10=%u atk=%u rel10=%u knee=%u makeup=%d lim=%u ceil10=%d"
+           " limrel10=%u\n",
+           (unsigned)c->comp_on, (int)c->thr_db, (unsigned)c->ratio10, (unsigned)c->atk_ms,
+           (unsigned)c->rel10, (unsigned)c->knee_db, (int)c->makeup_db, (unsigned)c->lim_on,
+           (int)c->ceil10, (unsigned)c->lim_rel10);
+}
+
+static int rec_command(int argc, char **argv)
+{
+    if (argc == 2 && strcasecmp(argv[1], "info") == 0) {
+        sloop_rec_state_t st;
+        sloop_rec_state(&st);
+        printf("REC INFO uac=%u rate=%" PRIu32 " ch=%u bits=%u monitoring=%u recording=%u frames=%" PRIu32
+               " bytes=%" PRIu32 " peak=%u,%u gr=%d clip=%u xrun=%" PRIu32 " under=%" PRIu32
+               " over=%" PRIu32 " file=%s lock=%" PRIu32 " date=%u name=%s crc=0x%08" PRIx32
+               " wdrop=%" PRIu32 "\n",
+               (unsigned)st.uac, st.rate, (unsigned)st.channels, (unsigned)st.bits,
+               (unsigned)st.monitoring, (unsigned)st.recording, st.frames, st.bytes, st.peak[0], st.peak[1],
+               (int)st.gr_db, (unsigned)st.clip, st.xrun, st.under, st.over,
+               (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.lock, (unsigned)st.date,
+               (st.name != NULL) ? st.name : "-", st.crc, st.wdrop);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "an") == 0) {
+        sloop_rec_an_t an;
+        sloop_rec_analyze(&an);
+        uint32_t peak_bin = 0;
+        float peak_db = 0.0f;
+        if (an.valid) {
+            for (uint32_t i = 1; i < SLOOP_SPEC_POINTS; i++) {
+                if (an.spectrum[i] > an.spectrum[peak_bin]) peak_bin = i;
+            }
+            peak_db = an.spectrum[peak_bin];
+        }
+        printf("REC AN valid=%u peak_bin=%" PRIu32 " peak_db=%.1f level=%u,%u pan=%d clip=%u\n",
+               (unsigned)an.valid, peak_bin, (double)peak_db, (unsigned)an.level[0],
+               (unsigned)an.level[1], (int)an.pan, (unsigned)an.clip);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "dyn") == 0) {
+        sloop_dyn_cfg_t cfg;
+        (void)sloop_rec_dyn(&cfg);
+        rec_print_dyn(&cfg);
+        return 0;
+    }
+    if ((argc == 4 || argc == 5) && strcasecmp(argv[1], "dyn") == 0) {
+        sloop_dyn_cfg_t cfg;
+        (void)sloop_rec_dyn(&cfg);
+        if (argc == 4) {
+            bool on;
+            if (strcasecmp(argv[3], "on") == 0) {
+                on = true;
+            } else if (strcasecmp(argv[3], "off") == 0) {
+                on = false;
+            } else {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            if (strcasecmp(argv[2], "comp") == 0) {
+                cfg.comp_on = on;
+            } else if (strcasecmp(argv[2], "lim") == 0) {
+                cfg.lim_on = on;
+            } else {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            if (sloop_rec_set_dyn(&cfg) != ESP_OK) {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+        } else if (strcasecmp(argv[2], "set") == 0) {
+            /* REC DYN SET <thr|ratio10|atk|rel10|knee|makeup|ceil10|limrel10> <int>
+             * 范围与页面旋钮一致；越界 ⇒ REC ERR invalid 且配置不变。 */
+            char *end = NULL;
+            const long v = strtol(argv[4], &end, 10);
+            if (end == argv[4] || *end != '\0') {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            const char *f = argv[3];
+            bool ok = true;
+            if (strcasecmp(f, "thr") == 0) {
+                if (v < -60 || v > 0) ok = false;
+                else cfg.thr_db = (int8_t)v;
+            } else if (strcasecmp(f, "ratio10") == 0) {
+                if (v < 10 || v > 200) ok = false;
+                else cfg.ratio10 = (uint8_t)v;
+            } else if (strcasecmp(f, "atk") == 0) {
+                if (v < 0 || v > 100) ok = false;
+                else cfg.atk_ms = (uint8_t)v;
+            } else if (strcasecmp(f, "rel10") == 0) {
+                if (v < 1 || v > 100) ok = false;
+                else cfg.rel10 = (uint8_t)v;
+            } else if (strcasecmp(f, "knee") == 0) {
+                if (v < 0 || v > 24) ok = false;
+                else cfg.knee_db = (uint8_t)v;
+            } else if (strcasecmp(f, "makeup") == 0) {
+                if (v < 0 || v > 24) ok = false;
+                else cfg.makeup_db = (int8_t)v;
+            } else if (strcasecmp(f, "ceil10") == 0) {
+                if (v < -60 || v > 0) ok = false;
+                else cfg.ceil10 = (int16_t)v;
+            } else if (strcasecmp(f, "limrel10") == 0) {
+                if (v < 1 || v > 100) ok = false;
+                else cfg.lim_rel10 = (uint16_t)v;
+            } else {
+                ok = false;
+            }
+            if (!ok || sloop_rec_set_dyn(&cfg) != ESP_OK) {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+        } else {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        rec_print_dyn(&cfg);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "monitor") == 0) {
+        bool on;
+        if (strcasecmp(argv[2], "on") == 0) {
+            on = true;
+        } else if (strcasecmp(argv[2], "off") == 0) {
+            on = false;
+        } else {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        const esp_err_t ret = sloop_rec_monitor(on);
+        if (ret == ESP_ERR_INVALID_STATE) {
+            printf("REC ERR no_uac\n");
+            return 1;
+        }
+        /* 44.1k 直通 / 48k SRC 之外（未知率、非立体声 16-bit）仍不支持。 */
+        if (ret == ESP_ERR_NOT_SUPPORTED) {
+            printf("REC ERR unsupported\n");
+            return 1;
+        }
+        if (ret != ESP_OK) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        printf("REC MONITOR %s\n", on ? "on" : "off");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "date") == 0) {
+        printf("REC DATE %s\n", sloop_rec_date() ? "on" : "off");
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "date") == 0) {
+        bool on;
+        if (strcasecmp(argv[2], "on") == 0) {
+            on = true;
+        } else if (strcasecmp(argv[2], "off") == 0) {
+            on = false;
+        } else {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        (void)sloop_rec_set_date(on);
+        printf("REC DATE %s\n", on ? "on" : "off");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "name") == 0) {
+        sloop_rec_state_t st;
+        sloop_rec_state(&st);
+        printf("REC NAME %s\n", (st.name != NULL) ? st.name : "-");
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "name") == 0) {
+        if (sloop_rec_set_name(argv[2]) != ESP_OK) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        printf("REC NAME %s\n", argv[2]);
+        return 0;
+    }
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "start") == 0) {
+        bool overwrite = false;
+        if (argc == 3) {
+            if (strcasecmp(argv[2], "overwrite") != 0) {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            overwrite = true;
+        }
+        const esp_err_t ret = sloop_rec_record_ex(true, overwrite);
+        if (ret != ESP_OK) {
+            printf("REC ERR %s\n", sloop_rec_err_name(sloop_rec_last_error()));
+            return 1;
+        }
+        printf("REC START\n");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "stop") == 0) {
+        sloop_rec_state_t st;
+        sloop_rec_state(&st);
+        if (!st.recording) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        const esp_err_t ret = sloop_rec_record(false);
+        if (ret != ESP_OK) {
+            printf("REC ERR %s\n", sloop_rec_err_name(sloop_rec_last_error()));
+            return 1;
+        }
+        sloop_rec_state(&st);
+        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 " file=%s crc=0x%08" PRIx32 "\n",
+               st.take_frames, st.take_bytes,
+               (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.crc);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "selftest") == 0) {
+        char *end = NULL;
+        const long sec = strtol(argv[2], &end, 10);
+        if (end == argv[2] || *end != '\0' || sec < 1 || sec > 600) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        char path[SLOOP_FS_NAME_MAX];
+        uint32_t bytes = 0, frames = 0, crc = 0;
+        const esp_err_t ret = sloop_rec_selftest((uint32_t)sec, path, sizeof path, &bytes, &frames, &crc);
+        if (ret != ESP_OK) {
+            printf("REC ERR %s\n", sloop_rec_err_name(sloop_rec_last_error()));
+            return 1;
+        }
+        printf("REC SELFTEST path=%s bytes=%" PRIu32 " frames=%" PRIu32 " crc=0x%08" PRIx32 "\n", path,
+               bytes, frames, crc);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "wav") == 0) {
+        /* 接受 console 里看到的 "/sdcard/REC/x.wav" 或卷内相对 "/REC/x.wav"。
+         * 整个文件读进 PSRAM 再解析（media_wav_parse 按实际可读字节给 frames）；
+         * 上限 16 MB ≈ 90 s @48k 立体声，够验证 60 s take（`SLOOP_FS_FILE_MAX` 的
+         * 4 MB 是通用单文件策略，不是本诊断口的上限）。 */
+        enum { REC_WAV_MAX = 16 * 1024 * 1024 };
+        const char *rel = argv[2];
+        if (strncmp(rel, "/sdcard", 7) == 0) rel += 7;
+        if (rel[0] == '\0' || rel[0] != '/' || strlen(rel) >= SLOOP_FS_PATH_MAX) {
+            printf("REC ERR path\n");
+            return 1;
+        }
+        uint8_t *data = NULL;
+        size_t len = 0;
+        esp_err_t err = sloop_fs_read_all_ext(FS_SD, rel, &data, &len, REC_WAV_MAX, true);
+        if (err == ESP_ERR_NOT_FOUND || err == ESP_ERR_INVALID_ARG) {
+            printf("REC ERR path\n");
+            return 1;
+        }
+        if (err == ESP_ERR_INVALID_SIZE) {
+            printf("REC ERR format\n");
+            return 1;
+        }
+        if (err != ESP_OK) {
+            printf("REC ERR io\n");
+            return 1;
+        }
+        media_wav_info_t info;
+        const bool ok = media_wav_parse(data, len, &info);
+        free(data);
+        if (!ok) {
+            printf("REC ERR format\n");
+            return 1;
+        }
+        printf("REC WAV rate=%" PRIu32 " ch=%u bits=%u frames=%" PRIu32 "\n", info.rate,
+               (unsigned)info.channels, (unsigned)info.bits, info.frames);
+        return 0;
+    }
+    if (argc == 4 && strcasecmp(argv[1], "to") == 0 && strcasecmp(argv[2], "sample") == 0) {
+        const char *name = argv[3];
+        if (name[0] == '\0' || strlen(name) > 8) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        int16_t *take = NULL;
+        size_t frames = 0;
+        uint32_t rate = 0;
+        uint8_t ch = 0;
+        if (!sloop_rec_take_to_pcm(&take, &frames, &rate, &ch) || ch != 2u) {
+            heap_caps_free(take);
+            printf("REC ERR no_take\n");
+            return 1;
+        }
+        /* 22 050 Hz 单声道：先声道平均，再重采样，最后按峰值 30 000 归一。 */
+        int16_t *mono = heap_caps_malloc(frames * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+        const size_t cap = (size_t)(((uint64_t)frames * SAMPLE_SRC_RATE) / rate) + 2u;
+        int16_t *out = heap_caps_malloc(cap * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+        size_t got = 0;
+        bool ok = mono != NULL && out != NULL;
+        if (ok) {
+            for (size_t i = 0; i < frames; i++) {
+                mono[i] = (int16_t)(((int32_t)take[i * 2u] + (int32_t)take[i * 2u + 1u]) / 2);
+            }
+            got = rate == SAMPLE_SRC_RATE
+                      ? (frames < cap ? frames : cap)
+                      : media_resample_to(mono, frames, rate, SAMPLE_SRC_RATE, out, cap);
+            if (rate == SAMPLE_SRC_RATE && got != 0u) memcpy(out, mono, got * sizeof(int16_t));
+            ok = got != 0u;
+        }
+        size_t used = 0;
+        for (size_t i = 0; ok && i < sample_src_count(); i++) {
+            sample_src_info_t info;
+            if (sample_src_info(i, &info)) used += info.frames;
+        }
+        const size_t room = used < SAMPLE_SRC_MAX_FRAMES ? SAMPLE_SRC_MAX_FRAMES - used : 0u;
+        if (ok && room == 0u) ok = false;
+        if (ok) {
+            if (got > room) got = room;
+            media_normalize(out, got, 30000);
+            ok = sample_src_add_pcm(out, got, name, 60);
+        }
+        heap_caps_free(take);
+        heap_caps_free(mono);
+        heap_caps_free(out);
+        if (!ok) {
+            printf("REC ERR %s\n", room == 0u ? "full" : "io");
+            return 1;
+        }
+        printf("SMP SRC ADD n=%u\n", (unsigned)sample_src_count());
+        return 0;
+    }
+    printf("REC ERR invalid\n");
+    return 1;
+}
+
 static const char SYNC_USAGE[] =
     "用法: SYNC MODE [local|companion]|STATS|ENQUE <scope> <id> <value>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|"
-    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG";
+    "STEPS [idx]|LOCKS|MICRO|FILL|DRAFT [track [idx]]|SIMRELOAD <track=0..3>|SONG|DSYN [kit]|FM6 [track]";
+
+static bool eng_uint(const char *text, uint32_t max, uint32_t *value);
 
 /* 控制台用的快照副本（约 1.5KB）与步数据区副本（约 1.1KB）：静态在 PSRAM，不占 REPL 任务栈 */
 static EXT_RAM_BSS_ATTR fm1_state_t s_sync_snap;
@@ -960,6 +1416,42 @@ static int sync_state_command(int argc, char **argv)
                       strcasecmp(argv[1], "fill") == 0)) {
         return sync_extras_command(argc, argv);
     }
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "fm6") == 0) {
+        /* 5E-4 Task 18：只读设备副本（68 GET 缓存）。未读 ⇒ 登记一次 GET 并打印 valid=0；
+         * 不执行 FM6_PUT / FM6_ERASE。 */
+        uint32_t track = 0;
+        uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+
+        if (argc == 3 && !eng_uint(argv[2], EDP_FM6_TRACKS - 1u, &track)) return sync_invalid();
+        if (!fm1_state_task_fm6_copy((uint8_t)track, patch)) {
+            printf("SYNC FM6 track=%u valid=0 busy=%d rc=%u\n", (unsigned)track,
+                   fm1_state_task_fm6_busy() ? 1 : 0, (unsigned)fm1_state_task_fm6_rc());
+            return 1;
+        }
+        {
+            char name[11];
+            int n = 10;
+            for (int i = 0; i < 10; i++) {
+                const uint8_t c = patch[145 + i];
+                name[i] = (char)(c >= 32u && c <= 126u ? c : ' ');
+            }
+            while (n > 0 && name[n - 1] == ' ') n--;
+            name[n] = '\0';
+            printf("SYNC FM6 track=%u valid=1 busy=%d rc=%u name=\"%s\" alg=%d fb=%d transp=%d\n",
+                   (unsigned)track, fm1_state_task_fm6_busy() ? 1 : 0,
+                   (unsigned)fm1_state_task_fm6_rc(),
+                   name, (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, SLOOP_FM6_ALG_FIELD),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 9),
+                   (int)sloop_fm6_field_from_patch(patch, SLOOP_FM6_GLOBAL_OP, 18));
+        }
+        for (unsigned op = 0; op < 6; op++) {
+            printf("SYNC FM6 op=%u r1=%d r2=%d r3=%d r4=%d ol=%d det=%d\n", op,
+                   (int)sloop_fm6_field_from_patch(patch, op, 0), (int)sloop_fm6_field_from_patch(patch, op, 1),
+                   (int)sloop_fm6_field_from_patch(patch, op, 2), (int)sloop_fm6_field_from_patch(patch, op, 3),
+                   (int)sloop_fm6_field_from_patch(patch, op, 16), (int)sloop_fm6_field_from_patch(patch, op, 20));
+        }
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "snap") == 0) {
         if (!sync_take_snap()) return 1;
         sync_print_snap();
@@ -968,6 +1460,28 @@ static int sync_state_command(int argc, char **argv)
     if (argc == 2 && strcasecmp(argv[1], "live") == 0) {
         if (!sync_take_snap()) return 1;
         sync_print_live();
+        return 0;
+    }
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "dsyn") == 0) {
+        /* 5E-3 Task 13：只读设备副本（DSYN_GET 缓存）。未读 ⇒ 登记一次 GET 并打印 valid=0；
+         * 不执行 DSYN_PUT / STORE / PLAY。 */
+        uint32_t kit = 0;
+        sloop_dsyn_kit_t k;
+
+        if (argc == 3 && !eng_uint(argv[2], SLOOP_DSYN_KITS - 1u, &kit)) return sync_invalid();
+        if (!fm1_state_task_dsyn_copy((uint8_t)kit, &k)) {
+            printf("SYNC DSYN kit=%u valid=0 busy=%d rc=%u\n", (unsigned)kit,
+                   fm1_state_task_dsyn_busy() ? 1 : 0, (unsigned)fm1_state_task_dsyn_rc());
+            return 1;
+        }
+        printf("SYNC DSYN kit=%u valid=1 busy=%d rc=%u name=%.8s crush=%u src=%u\n", (unsigned)kit,
+               fm1_state_task_dsyn_busy() ? 1 : 0, (unsigned)fm1_state_task_dsyn_rc(), k.name,
+               (unsigned)k.crush, (unsigned)k.src);
+        for (unsigned lane = 0; lane < SLOOP_DSYN_LANES; lane++) {
+            printf("SYNC DSYN lane=%u", lane);
+            for (unsigned b = 0; b < 22; b++) printf(" %02X", (unsigned)k.sound[lane][b]);
+            printf("\n");
+        }
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "load") == 0) {
@@ -1254,8 +1768,10 @@ static int sys_command(int argc, char **argv)
 }
 
 #define ENG_SMOKE_FRAMES 256u
-static int32_t eng_smoke_on[ENG_SMOKE_FRAMES * 2u];
-static int32_t eng_smoke_off[ENG_SMOKE_FRAMES * 2u];
+/* 诊断渲染缓冲（5E-2 Task 8 复审）：只被 ENG SMOKE 写/读，不参与 DMA，
+ * 放 PSRAM 以给采样导入的 FATFS 读 4KB 冲击缓冲留内部堆余量。 */
+static EXT_RAM_BSS_ATTR int32_t eng_smoke_on[ENG_SMOKE_FRAMES * 2u];
+static EXT_RAM_BSS_ATTR int32_t eng_smoke_off[ENG_SMOKE_FRAMES * 2u];
 
 static uint64_t eng_smoke_hash(const int32_t *samples)
 {
@@ -1297,10 +1813,10 @@ static int eng_perf(void)
     if (sloop_hal_audio_streaming()) {
         uint32_t mean_us = 0, max_us = 0, blocks = 0;
         sloop_hal_audio_render_stats(&mean_us, &max_us, &blocks);
-        printf("ENG PERF streaming=1 xrun=%u audio_stack_free=%u render_blocks=%u "
+        printf("ENG PERF streaming=1 xrun=%u late=%u audio_stack_free=%u render_blocks=%u "
                "render_mean_us=%u render_max_us=%u duty_mean=%.2f%% duty_max=%.2f%% "
                "min_free_since_boot_internal=%u min_free_since_boot_psram=%u\n",
-               (unsigned)sloop_hal_audio_xruns(),
+               (unsigned)sloop_hal_audio_xruns(), (unsigned)sloop_hal_audio_late(),
                (unsigned)sloop_hal_audio_stack_high_water(),
                (unsigned)blocks, (unsigned)mean_us, (unsigned)max_us,
                (double)mean_us * 100.0 / (double)stream_budget_us,
@@ -1372,7 +1888,7 @@ static int eng_command(int argc, char **argv)
                 printf("ENG AUDIO FAIL init=%s\n", esp_err_to_name(sloop_core_status()));
                 return 1;
             }
-            esp_err_t ret = sloop_hal_audio_start(sloop_core_render);
+            esp_err_t ret = app_audio_start();
             if (ret != ESP_OK) {
                 printf("ENG AUDIO FAIL audio=%s\n", esp_err_to_name(ret));
                 return 1;
@@ -1482,7 +1998,7 @@ static int eng_command(int argc, char **argv)
             printf("ENG TRIG FAIL init=%s\n", esp_err_to_name(sloop_core_status()));
             return 1;
         }
-        esp_err_t ret = sloop_hal_audio_start(sloop_core_render);
+        esp_err_t ret = app_audio_start();
         if (ret != ESP_OK) {
             printf("ENG TRIG FAIL audio=%s\n", esp_err_to_name(ret));
             return 1;
@@ -1917,6 +2433,10 @@ static const char *const k_page_names[APP_STATE_PAGES] = {
     /* LIVE（5D-2 Task 4）：SEQ 组第 2 张子签（工具条 + 混音卡 + 27 个 punch 垫；5D-2 Task 6 起
      * SEQ = {SEQUENCER, LIVE}） */
     "live",
+    /* PATTERNS（5E-5 Task 24）：SEQ 组第 3 张子签（MIDI pattern 库） */
+    "patterns",
+    /* RECORDER（5E-6 Task 31）：REC 组唯一页（第 9 组）；`UI recorder` / `UI TAB REC` */
+    "recorder",
 };
 _Static_assert(sizeof(k_page_names) / sizeof(k_page_names[0]) == APP_STATE_PAGES,
                "console 页名表与 app_page_t/APP_STATE_PAGES 不同步");
@@ -2664,20 +3184,48 @@ static int ui_command(int argc, char **argv)
                (unsigned)sloop_ui_mixer_level((uint8_t)k));
         return 0;
     }
-    if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "dsyn") == 0) {
-        /* UI DSYN KIT <0..3> | LANE <0..15> | PAGE <0..3>：DSYN 页的三个选择器
-         * （P4-D Task 9）。kit/lane 走状态层的 UI 局部态（与页面 chip 同一入口，
-         * 回显即可读、`STATE SNAP` 的 dsyn_kit/dsyn_lane 是同一真值）；PAGE 只是
-         * 页面静态量（SND1/SND2/SND3/KIT），30ms UI 定时器下一拍重配旋钮。
+    if ((argc >= 3 && argc <= 7) && strcasecmp(argv[1], "dsyn") == 0) {
+        /* UI DSYN KIT <0..3> | LANE <0..15> | PAGE <0..3> | KNOB <flat> press|drag <dx> <dy>：
+         * kit/lane 走状态层的 UI 局部态（与页面 chip 同一入口）；PAGE 选卡片（0..3）；
+         * KNOB 用合成点走与物理触摸相同的相对拖动换算（5E-3 Task 14）。
          * 裸 `UI dsyn` 仍是**切页**（页名表优先，见本函数末尾的 argc==2 循环）。 */
         app_state_t st;
         state_get_copy(&st);
         uint8_t kit = st.dsyn.kit, lane = st.dsyn.lane;
         uint8_t page = sloop_ui_dsyn_page_get();
         if (argc == 3) {
-            printf("用法: UI DSYN <KIT 0..3 | LANE 0..15 | PAGE 0..3>"
+            printf("用法: UI DSYN <KIT 0..3 | LANE 0..15 | PAGE 0..3 | "
+                   "KNOB <flat> press|drag <dx> <dy>>"
                    "（kit/lane 与页面 chip 共用状态层；裸 `UI dsyn` 是切页）\n");
             return 1;
+        }
+        if (strcasecmp(argv[2], "knob") == 0) {
+            uint32_t flat;
+            int32_t dx, dy;
+            if (argc != 7 || !eng_uint(argv[3], 26, &flat) ||
+                (strcasecmp(argv[4], "press") != 0 && strcasecmp(argv[4], "drag") != 0) ||
+                !seq_int(argv[5], -200, 200, &dx) || !seq_int(argv[6], -200, 200, &dy)) {
+                printf("用法: UI DSYN KNOB <0..26> press|drag <dx> <dy>\n");
+                return 1;
+            }
+            bool press = strcasecmp(argv[4], "press") == 0;
+            int16_t value = 0;
+            esp_err_t err = sloop_ui_dsyn_test_knob((uint8_t)flat, dx, dy, press, &value);
+            if (err == ESP_ERR_INVALID_STATE) {
+                printf("UI DSYN ERR not_active\n");
+                return 1;
+            }
+            if (err == ESP_ERR_NOT_FOUND) {
+                printf("UI DSYN KNOB flat=%u ignored\n", (unsigned)flat);
+                return 0;
+            }
+            if (err != ESP_OK) {
+                printf("UI DSYN ERR knob\n");
+                return 1;
+            }
+            printf("UI DSYN KNOB flat=%u %s value=%d\n", (unsigned)flat,
+                   press ? "press" : "drag", (int)value);
+            return 0;
         }
         if (argc == 4) {
             uint32_t v = 0;
@@ -2702,7 +3250,8 @@ static int ui_command(int argc, char **argv)
                 }
                 sloop_ui_dsyn_page_set((uint8_t)v);
             } else {
-                printf("用法: UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>]\n");
+                printf("用法: UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3> | "
+                       "KNOB <flat> press|drag <dx> <dy>]\n");
                 return 1;
             }
             state_get_copy(&st);
@@ -2713,37 +3262,164 @@ static int ui_command(int argc, char **argv)
         printf("UI DSYN kit=%u lane=%u page=%u\n", (unsigned)kit, (unsigned)lane, (unsigned)page);
         return 0;
     }
-    if ((argc == 3 || argc == 4) && strcasecmp(argv[1], "fm6p") == 0) {
-        /* UI FM6P OP <0..5> | PAGE <0..5>：FM6P 页的两个选择器（P4-D Task 10）。
-         * 都是页内 UI 局部态（不写引擎、不进状态层），30ms UI 定时器下一拍按新
-         * 算子/字段页重配 8 个旋钮；算子只影响 EG/LEVEL/PITCH 三页（PEG/VOICE/LFO
-         * 是全局块）。裸 `UI fm6p` 仍是**切页**（页名表优先，见本函数末尾的 argc==2
-         * 循环）。回显值一律取 getter（写入口在下面，不要缓存到局部变量）。 */
-        if (argc == 3) {
-            printf("用法: UI FM6P <OP 0..5（OP1..OP6） | PAGE 0..5（EG/LEVEL/PITCH/PEG/"
-                   "VOICE/LFO）>（裸 `UI fm6p` 是切页）\n");
-            return 1;
-        }
+    if (argc >= 3 && strcasecmp(argv[1], "fm6p") == 0) {
+        /* UI FM6P <INFO | OP 0..5 | TRACK 0..2 | SLOT 0..34 | MODE live|store |
+         * FOCUS 0..143>：FM6 页的页内选择器（5E-4 Task 19）。都是页内 UI 局部量
+         * （不写 patch 字段；改轨会给状态层一条 CMD_SELECT_TRACK）。裸 `UI fm6p`
+         * 仍是切页（页名表优先，见本函数末尾）。 */
         uint32_t v = 0;
-        if (strcasecmp(argv[2], "op") == 0) {
+        if (strcasecmp(argv[2], "info") == 0 && argc == 3) {
+            /* 只打印 */
+        } else if (argc != 4) {
+            printf("用法: UI FM6P <INFO | OP 0..5 | TRACK 0..2 | SLOT 0..34 | "
+                   "MODE live|store | FOCUS 0..143>（裸 `UI fm6p` 是切页）\n");
+            return 1;
+        } else if (strcasecmp(argv[2], "op") == 0) {
             if (!eng_uint(argv[3], SLOOP_UI_FM6P_OPS - 1u, &v)) {
                 printf("UI ERR fm6p\n");
                 return 1;
             }
             sloop_ui_fm6p_op_set((uint8_t)v);
-        } else if (strcasecmp(argv[2], "page") == 0) {
-            if (!eng_uint(argv[3], SLOOP_UI_FM6P_PAGES - 1u, &v)) {
+        } else if (strcasecmp(argv[2], "track") == 0) {
+            if (!eng_uint(argv[3], 2u, &v)) {
                 printf("UI ERR fm6p\n");
                 return 1;
             }
-            sloop_ui_fm6p_page_set((uint8_t)v);
+            sloop_ui_fm6p_track_set((uint8_t)v);
+        } else if (strcasecmp(argv[2], "slot") == 0) {
+            if (!eng_uint(argv[3], SLOOP_UI_FM6P_SLOTS - 1u, &v)) {
+                printf("UI ERR fm6p\n");
+                return 1;
+            }
+            sloop_ui_fm6p_slot_set((uint8_t)v);
+        } else if (strcasecmp(argv[2], "focus") == 0) {
+            if (!eng_uint(argv[3], SLOOP_UI_FM6P_KNOBS - 1u, &v)) {
+                printf("UI ERR fm6p\n");
+                return 1;
+            }
+            sloop_ui_fm6p_focus_set((uint8_t)v);
+        } else if (strcasecmp(argv[2], "mode") == 0) {
+            if (strcasecmp(argv[3], "live") == 0) sloop_ui_fm6p_mode_set(true);
+            else if (strcasecmp(argv[3], "store") == 0) sloop_ui_fm6p_mode_set(false);
+            else {
+                printf("UI ERR fm6p\n");
+                return 1;
+            }
         } else {
-            printf("用法: UI FM6P [OP <0..5> | PAGE <0..5>]\n");
+            printf("用法: UI FM6P <INFO | OP 0..5 | TRACK 0..2 | SLOT 0..34 | "
+                   "MODE live|store | FOCUS 0..143>\n");
             return 1;
         }
-        printf("UI FM6P op=%u page=%u\n", (unsigned)sloop_ui_fm6p_op_get(),
-               (unsigned)sloop_ui_fm6p_page_get());
+        printf("UI FM6P track=%u slot=%u op=%u focus=%u live=%u\n",
+               (unsigned)sloop_ui_fm6p_track_get(), (unsigned)sloop_ui_fm6p_slot_get(),
+               (unsigned)sloop_ui_fm6p_op_get(), (unsigned)sloop_ui_fm6p_focus_get(),
+               sloop_ui_fm6p_mode_get() ? 1u : 0u);
         return 0;
+    }
+    if (argc >= 3 && strcasecmp(argv[1], "sample") == 0) {
+        /* UI SAMPLE ...：Samples 页的注入/验证选择器（5E-2 Task 10）。裸 `UI sample` 仍是切页
+         * （页名表优先，见本函数末尾）。子命令只调页面动作函数（与 TAP/控件同一路径）。 */
+        if (strcasecmp(argv[2], "chip") == 0) {
+            /* SAMPLE 自 5E-2 Task 10 起是独立页，不再有参数页 chip 框架。 */
+            printf("UI ERR not_registered %u\n", (unsigned)APP_PAGE_SAMPLE);
+            return 1;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "state") == 0) {
+            printf("UI SAMPLE slot=%u mode=%s name=\"%s\" sens=%u\n",
+                   (unsigned)sloop_ui_sample_slot_get(),
+                   sloop_ui_sample_mode_get() == 0u ? "files" : "chop",
+                   sloop_ui_sample_name(), (unsigned)sloop_ui_sample_sens_get());
+            return 0;
+        }
+        if (argc == 4 && strcasecmp(argv[2], "slot") == 0) {
+            uint32_t v = 0;
+            if (!eng_uint(argv[3], SLOOP_STORE_SAMPLES - 1u, &v)) {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            sloop_ui_sample_slot_set((uint8_t)v);
+            printf("UI SAMPLE slot=%u\n", (unsigned)sloop_ui_sample_slot_get());
+            return 0;
+        }
+        if (argc == 4 && strcasecmp(argv[2], "mode") == 0) {
+            if (strcasecmp(argv[3], "files") == 0) sloop_ui_sample_mode_set(0u);
+            else if (strcasecmp(argv[3], "chop") == 0) sloop_ui_sample_mode_set(1u);
+            else {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            printf("UI SAMPLE mode=%s\n",
+                   sloop_ui_sample_mode_get() == 0u ? "files" : "chop");
+            return 0;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "open") == 0) {
+            printf("UI SAMPLE open files=%u\n", (unsigned)sloop_ui_sample_open_count());
+            return 0;
+        }
+        if (argc == 4 && strcasecmp(argv[2], "pick") == 0) {
+            uint32_t v = 0;
+            if (!eng_uint(argv[3], SLOOP_SAMPLE_MAX_FILES - 1u, &v)) {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            bool ok = sloop_ui_sample_open_pick(v);
+            printf("UI SAMPLE pick=%u %s\n", (unsigned)v, ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "send") == 0) {
+            bool ok = sloop_ui_sample_send();
+            printf("UI SAMPLE send %s\n", ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        if (argc == 3 && strcasecmp(argv[2], "clear") == 0) {
+            bool ok = sloop_ui_sample_mark(0xFEu, 0, 0); /* 0xFE = clear list（页面动作） */
+            printf("UI SAMPLE clear %s\n", ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        if (argc >= 4 && strcasecmp(argv[2], "mark") == 0) {
+            uint8_t op = 0xFFu;
+            uint32_t idx = 0, delta = 0;
+            bool bad = false;
+            if (strcasecmp(argv[3], "add") == 0) {
+                op = 0u;
+                if (argc == 5) {
+                    char *end = NULL;
+                    long p = strtol(argv[4], &end, 0);
+                    bad = end == argv[4] || *end != '\0' || p < -1 || p > 2000000;
+                    delta = p < 0 ? 0xFFFFFFFFu : (uint32_t)p;
+                }
+            } else if (strcasecmp(argv[3], "move") == 0) {
+                op = 1u;
+                if (argc != 6 || !eng_uint(argv[4], SLOOP_SAMPLE_MAX_MARKS - 1u, &idx)) bad = true;
+                else {
+                    char *end = NULL;
+                    long d = strtol(argv[5], &end, 0);
+                    bad = end == argv[5] || *end != '\0' || d < -2000000 || d > 2000000;
+                    delta = (uint32_t)(int32_t)d;
+                }
+            } else if (strcasecmp(argv[3], "del") == 0) {
+                op = 2u;
+                if (argc != 5 || !eng_uint(argv[4], SLOOP_SAMPLE_MAX_MARKS - 1u, &idx)) bad = true;
+            } else if (strcasecmp(argv[3], "hits") == 0) {
+                op = 3u;
+            } else if (strcasecmp(argv[3], "grid") == 0) {
+                op = 4u;
+            } else if (strcasecmp(argv[3], "equal") == 0) {
+                op = 5u;
+            } else {
+                bad = true;
+            }
+            if (bad || op == 0xFFu) {
+                printf("UI ERR sample\n");
+                return 1;
+            }
+            bool ok = sloop_ui_sample_mark(op, (uint8_t)idx, (int32_t)delta);
+            printf("UI SAMPLE mark %s %s\n", argv[3], ok ? "ok" : "err");
+            return ok ? 0 : 1;
+        }
+        printf("用法: UI SAMPLE [STATE | SLOT <0..3> | MODE files|chop | OPEN | PICK <n> | "
+               "SEND | MARK add <pos>|move <idx> <delta>|del <idx>|hits|grid|equal]\n");
+        return 1;
     }
     /* UI <参数页名> CHIP [<n>]：参数页 chip 框架的选择器 + 逐槽诊断（P4-F Task 4；5B-1
      * 退役族页后没有 chip 页，入口只剩只读诊断）。与页面 chip 行共用页内 UI 局部态；写
@@ -2826,6 +3502,23 @@ static int ui_command(int argc, char **argv)
          * 构建失败——不打印会误导的 armed 标志。 */
         printf("UI FORCEFAIL page=%s (%u) %s state=%s\n", k_page_names[page], (unsigned)page,
                on ? "on" : "off", ui_page_state_name(page));
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "pause") == 0 &&
+        (strcasecmp(argv[2], "on") == 0 || strcasecmp(argv[2], "off") == 0)) {
+        /* 只暂停 30ms 页面定时器（页面 update / 重绘），不动输入：按键 / 触摸照常处理。
+         * 注入脚本用它把「换轨 + UI UP」压进同一拍，验证松手时的轨守卫（gesture_end）而不是
+         * update-time 取消——后者会让守卫用例假通过。 */
+        bool on = strcasecmp(argv[2], "on") == 0;
+        if (sloop_ui_current_page() >= APP_STATE_PAGES) {
+            printf("UI ERR not_started\n");
+            return 1;
+        }
+        if (!sloop_ui_input_pause(on)) {
+            printf("UI PAUSE %s ERR lock_timeout\n", on ? "on" : "off");
+            return 1;
+        }
+        printf("UI PAUSE %s\n", on ? "on" : "off");
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "quiesce") == 0 &&
@@ -2982,6 +3675,131 @@ static int ui_command(int argc, char **argv)
     return 1;
 }
 
+/* TEXT（5E-1 Task 4）：共享文本输入模态的诊断入口。字符串参数可带引号——esp_console 的分词
+ * 只按空白切、引号原样留在 token 里：OPEN 的 title / initial 各取一个 token（标题不含空格），
+ * TYPE 把剩余 token 用空格拼回一行再剥引号（`TEXT TYPE "AB CDE"` ⇒ `AB CDE`）。字符过滤与
+ * 上限在 sloop_ui 的纯模型里（text_input.h），本命令只做分词与回显。
+ * 回显：OPEN `TEXT OPEN active=1 title="…" max=<n> charset=<n> len=<n> text="…"`；
+ * TYPE `TEXT TYPE len=<n> text="…"`；OK `TEXT OK active=0 len=<n> text="…" pending=1`；
+ * CANCEL `TEXT CANCEL active=0`；STAT `TEXT active=<0|1> len=<n> text="…"`（逐字固定）。 */
+static void text_strip_quotes(char *s)
+{
+    const size_t n = strlen(s);
+    if (n == 0) return;
+    if (n >= 2 && s[0] == '"' && s[n - 1] == '"') {
+        memmove(s, s + 1, n - 2);
+        s[n - 2] = '\0';
+    } else if (s[0] == '"') {
+        memmove(s, s + 1, n);
+    } else if (s[n - 1] == '"') {
+        s[n - 1] = '\0';
+    }
+}
+
+static int text_command(int argc, char **argv)
+{
+    if (argc >= 2 && strcasecmp(argv[1], "open") == 0) {
+        if (argc != 5 && argc != 6) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        char targ[SLOOP_UI_TEXT_TITLE_MAX * 2 + 1];
+        char iarg[64];
+        snprintf(targ, sizeof(targ), "%s", argv[2]);
+        text_strip_quotes(targ);
+        /* 标题不静默截断：超 24 字节直接拒绝（屏幕与 STAT 都显示完整标题） */
+        if (strlen(targ) > SLOOP_UI_TEXT_TITLE_MAX) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        size_t in = strlen(argv[3]);
+        if (in >= sizeof(iarg)) in = sizeof(iarg) - 1u;
+        memcpy(iarg, argv[3], in);
+        iarg[in] = '\0';
+        text_strip_quotes(iarg);
+        char *end = NULL;
+        unsigned long max = strtoul(argv[4], &end, 0);
+        if (end == argv[4] || *end != '\0' || max == 0 || max > 255) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        unsigned long charset = 0;
+        if (argc == 6) {
+            charset = strtoul(argv[5], &end, 0);
+            if (end == argv[5] || *end != '\0') {
+                printf("TEXT ERR invalid\n");
+                return 1;
+            }
+        }
+        if (!sloop_ui_text_open(targ, iarg, (uint8_t)max, (uint8_t)charset)) {
+            printf("TEXT ERR invalid\n");
+            return 1;
+        }
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT OPEN active=1 title=\"%s\" max=%u charset=%u len=%u text=\"%s\"\n", st.title,
+               (unsigned)st.max_len, (unsigned)st.charset, (unsigned)st.len, st.text);
+        return 0;
+    }
+    if (argc >= 3 && strcasecmp(argv[1], "type") == 0) {
+        if (!sloop_ui_text_active()) {
+            printf("TEXT ERR not_active\n");
+            return 1;
+        }
+        /* 把剩余 token 拼回一行（引号内空格在分词后丢了或变成了分词边界，拼回一致） */
+        char text[SLOOP_UI_TEXT_MAX * 2 + 1] = "";
+        size_t used = 0;
+        for (int i = 2; i < argc && used + 1 < sizeof(text); i++) {
+            const size_t n = strlen(argv[i]);
+            if (i > 2 && used + 1 < sizeof(text)) text[used++] = ' ';
+            const size_t take = n < sizeof(text) - 1 - used ? n : sizeof(text) - 1 - used;
+            memcpy(text + used, argv[i], take);
+            used += take;
+        }
+        text[used] = '\0';
+        text_strip_quotes(text);
+        /* 逐字符喂同一个纯模型（console TYPE 与键盘路由同源：字符集与上限一致） */
+        for (const char *p = text; *p != '\0'; p++) (void)sloop_ui_text_type(*p);
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT TYPE len=%u text=\"%s\"\n", (unsigned)st.len, st.text);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "ok") == 0) {
+        if (!sloop_ui_text_active()) {
+            printf("TEXT ERR not_active\n");
+            return 1;
+        }
+        sloop_ui_text_confirm();
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT OK active=0 len=%u text=\"%s\" pending=%u\n", (unsigned)st.len, st.text,
+               st.pending ? 1u : 0u);
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "cancel") == 0) {
+        if (!sloop_ui_text_active()) {
+            printf("TEXT ERR not_active\n");
+            return 1;
+        }
+        sloop_ui_text_cancel();
+        printf("TEXT CANCEL active=0\n");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "stat") == 0) {
+        sloop_ui_text_stat_t st;
+        (void)sloop_ui_text_stat(&st);
+        printf("TEXT active=%u len=%u text=\"%s\"\n", st.active ? 1u : 0u, (unsigned)st.len,
+               st.text);
+        return 0;
+    }
+    printf("用法: TEXT OPEN <title> <initial> <max=1..32> [charset=0|1|2] | TEXT TYPE <text> | "
+           "TEXT OK | TEXT CANCEL | TEXT STAT\n"
+           "字符串可带引号；charset 0 = A-Z 0-9 space - _ . # + ( ) &（默认），1 = 名字集，"
+           "2 = 可打印 ASCII\n");
+    return 1;
+}
+
 /* KEY（InputManager 注入）：与物理键盘同一入口 sloop_ui_input_key()。
  * 延迟口径 = 命令入口 → 该调用返回（含 state_apply 的状态互斥与引擎写），
  * 每条命令打印 elapsed_us，KEY STATS 给出累计均值/最大。 */
@@ -3072,6 +3890,14 @@ static const char *seq_status_token(uint8_t status)
     return status < sizeof(tok) / sizeof(tok[0]) ? tok[status] : "error";
 }
 
+/* FM6 页动作编号 → console 令牌（sloop_fm6p_act_t；只读映射）。 */
+static const char *fm6p_act_name(uint8_t act)
+{
+    static const char *const tok[] = {"read", "send", "load",  "store", "use",   "erase", "switch",
+                                      "live", "store_mode", "name", "init", "random", "alg"};
+    return act < sizeof(tok) / sizeof(tok[0]) ? tok[act] : "?";
+}
+
 static int tap_command(int argc, char **argv)
 {
     long x = 0, y = 0;
@@ -3151,6 +3977,14 @@ static int tap_command(int argc, char **argv)
                (unsigned)r.v < 3 ? acts[r.v] : "?", text != NULL ? text : "?");
         break;
     }
+    case SLOOP_TAP_TEXT: {
+        /* 共享文本输入模态（5E-1 Task 4）：DEL / OK / CANCEL（b = 操作后长度、v = active）*/
+        static const char *const acts[] = {"del", "ok", "cancel"};
+        printf("TAP %ld,%ld page=%u -> TEXT %s len=%u active=%u\n", x, y, page,
+               r.a < sizeof(acts) / sizeof(acts[0]) ? acts[r.a] : "?", (unsigned)r.b,
+               (unsigned)r.v);
+        break;
+    }
     case SLOOP_TAP_SOUND_ENGINE:
     case SLOOP_TAP_SOUND_PRESET:
     case SLOOP_TAP_SOUND_KIT: {
@@ -3220,31 +4054,211 @@ static int tap_command(int argc, char **argv)
         }
         break;
     }
-    case SLOOP_TAP_DSYN_SEL:
-        /* DSYN 页选择行：kit/lane/字段页（UI 局部态，不写引擎数据）。`d` = 字段页 0..3
-         * （SND1/SND2/SND3/KIT）；旋钮命中只设焦点，也走这一形态。 */
-        printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u page=%u select\n", x, y, page,
-               (unsigned)r.a, (unsigned)r.b, (unsigned)(uint8_t)r.d);
-        break;
-    case SLOOP_TAP_DSYN_FIELD: {
-        /* DSYN 单字段写（± chip；TAP 不能拖拽）：字段名来自页面模块（0x80/0x81 是 KIT
-         * 页的 CRUSH / KIT SRC 伪字段），value 是写后回读，status 与屏幕状态行同源。
-         * err=2 = 命令失败（synth_status != OK）。 */
-        const char *name = sloop_ui_dsyn_field_name(r.a);
-        const char *text = sloop_ui_dsyn_status_text();
-        if (r.err != 0u) {
-            printf("TAP %ld,%ld page=%u -> DSYN field=%s value=%d ERR %s status=\"%s\"\n", x, y,
-                   page, name != NULL ? name : "?", (int)r.v, "error",
-                   text != NULL ? text : "");
-        } else {
-            printf("TAP %ld,%ld page=%u -> DSYN field=%s value=%d status=\"%s\"\n", x, y, page,
-                   name != NULL ? name : "?", (int)r.v, text != NULL ? text : "");
+    case SLOOP_TAP_SAMPLE_UI: {
+        /* Samples 页其余控件（5E-2 Task 10）：a=sloop_sample_ctl_t、b=行/序号、
+         * v=写后回读值、d=方向（WAVE：1=加标记 / 0=选中标记）、err=2 命令失败。
+         * 状态行文本与屏幕同源（sloop_ui_sample_status_text）。 */
+        const char *text = sloop_ui_sample_status_text();
+        const char *st = text != NULL ? text : "?";
+        const uint8_t ctl = r.a;
+        const uint8_t row = r.b;
+        const int v = (int)r.v;
+        switch (ctl) {
+        case SLOOP_SAMPLE_CTL_SLOT_MENU:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=slot open=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_NAME:
+            printf("TAP %ld,%ld page=%u -> SAMPLE name value=\"%s\" len=%d\n", x, y, page,
+                   sloop_ui_sample_name(), v);
+            break;
+        case SLOOP_SAMPLE_CTL_SEND:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=send slot=%u kind=%s status=\"%s\"\n",
+                   x, y, page, (unsigned)sloop_ui_sample_slot_get(),
+                   sloop_ui_sample_mode_get() == 0u ? "files" : "chop", st);
+            break;
+        case SLOOP_SAMPLE_CTL_PLAYON:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=playon track=%u value=%d status=\"%s\"\n",
+                   x, y, page, (unsigned)(row + 1u), v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_FILES:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=files mode=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_CHOP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=chop mode=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_OPEN:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=open files=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_CLEAR:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=clear files=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_PICK_ROW:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=open pick=%u files=%d status=\"%s\"\n",
+                   x, y, page, (unsigned)row, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_PICK_CLOSE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=open close\n", x, y, page);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_PLAY:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=play row=%u status=\"%s\"\n", x, y, page,
+                   (unsigned)row, st);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_ROOT_DN:
+        case SLOOP_SAMPLE_CTL_FILE_ROOT_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=root row=%u value=%d delta=%+d\n", x, y,
+                   page, (unsigned)row, v,
+                   ctl == SLOOP_SAMPLE_CTL_FILE_ROOT_UP ? 1 : -1);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_LOOP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=loop row=%u value=%d status=\"%s\"\n", x,
+                   y, page, (unsigned)row, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_LO_DN:
+        case SLOOP_SAMPLE_CTL_FILE_LO_UP:
+        case SLOOP_SAMPLE_CTL_FILE_HI_DN:
+        case SLOOP_SAMPLE_CTL_FILE_HI_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=range row=%u value=%d delta=%+d\n", x, y,
+                   page, (unsigned)row, v,
+                   (ctl == SLOOP_SAMPLE_CTL_FILE_LO_UP || ctl == SLOOP_SAMPLE_CTL_FILE_HI_UP) ? 1
+                                                                                               : -1);
+            break;
+        case SLOOP_SAMPLE_CTL_FILE_DEL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=delete row=%u files=%d\n", x, y, page,
+                   (unsigned)row, v);
+            break;
+        case SLOOP_SAMPLE_CTL_WAVE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=%s mark=%d d=%+d%s status=\"%s\"\n", x, y,
+                   page, r.d > 0 ? "add" : "select", v, (int)r.d, r.err != 0u ? " ERR" : "", st);
+            break;
+        case SLOOP_SAMPLE_CTL_KEEP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=keep value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_LEN_DN:
+        case SLOOP_SAMPLE_CTL_LEN_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=len value=%d delta=%+d\n", x, y, page, v,
+                   ctl == SLOOP_SAMPLE_CTL_LEN_UP ? 1 : -1);
+            break;
+        case SLOOP_SAMPLE_CTL_POS_DN50:
+        case SLOOP_SAMPLE_CTL_POS_DN10:
+        case SLOOP_SAMPLE_CTL_POS_UP10:
+        case SLOOP_SAMPLE_CTL_POS_UP50:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=pos value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_FULL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=full\n", x, y, page);
+            break;
+        case SLOOP_SAMPLE_CTL_CHOP_DEL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=del marks=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_HITS:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=hits marks=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_SENS_DN:
+        case SLOOP_SAMPLE_CTL_SENS_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=sens value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_GRID:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=grid div=%d status=\"%s\"\n", x, y, page,
+                   v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_EQUAL:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=equal value=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_KEY_DN:
+        case SLOOP_SAMPLE_CTL_KEY_UP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=key value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_MODE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=mode value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_LOOP:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=loop value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_MAXLEN:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=maxlen value=%d\n", x, y, page, v);
+            break;
+        case SLOOP_SAMPLE_CTL_FIT:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=fit value=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_ALL:
+        case SLOOP_SAMPLE_CTL_NONE:
+        case SLOOP_SAMPLE_CTL_CLEAR_MARKS:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=%s marks=%d\n", x, y, page,
+                   ctl == SLOOP_SAMPLE_CTL_ALL ? "all"
+                   : ctl == SLOOP_SAMPLE_CTL_NONE ? "none"
+                                                  : "clear",
+                   v);
+            break;
+        case SLOOP_SAMPLE_CTL_PAD:
+            printf("TAP %ld,%ld page=%u -> SAMPLE chop op=pad index=%u note=%d status=\"%s\"\n", x,
+                   y, page, (unsigned)row, v, st);
+            break;
+        case SLOOP_SAMPLE_CTL_ENGINE:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=engine slot=%u value=%d delta=%+d\n", x,
+                   y, page, (unsigned)row, v, (int)r.d);
+            break;
+        case SLOOP_SAMPLE_CTL_RECORD:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=record state=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
+        default:
+            printf("TAP %ld,%ld page=%u -> SAMPLE ctl=%u value=%d\n", x, y, page, (unsigned)ctl,
+                   v);
+            break;
         }
         break;
     }
+    case SLOOP_TAP_DSYN_SEL:
+        /* DSYN 页选择：kit chip / lane 垫（lane 垫见 ACTION） / 卡片旋钮（只设焦点）。
+         * card = 卡片 0..3（TONE/NOISE/FILTER/OUTPUT）；v = 旋钮扁平下标（卡片命中 -1）。 */
+        if (r.v >= 0) {
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u knob=%d select\n", x, y,
+                   page, (unsigned)r.kit, (unsigned)r.lane, (unsigned)(uint8_t)r.d, (int)r.v);
+        } else {
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u select\n", x, y, page,
+                   (unsigned)r.kit, (unsigned)r.lane, (unsigned)(uint8_t)r.d);
+        }
+        break;
+    case SLOOP_TAP_DSYN_FIELD: {
+        /* 单字段写（拖动 / 键盘 / UI DSYN KNOB）：字段名来自页面模块（0x80/0x81 是
+         * CRUSH / S&H 伪控件），value 是写后回读，status 与屏幕状态行同源。 */
+        const char *name = sloop_ui_dsyn_field_name(r.a);
+        const char *text = sloop_ui_dsyn_status_text();
+        if (r.err != 0u) {
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u knob=%d field=%s "
+                   "value=%d ERR error status=\"%s\"\n", x, y, page, (unsigned)r.kit,
+                   (unsigned)r.lane, (unsigned)r.b, (int)r.d, name != NULL ? name : "?",
+                   (int)r.v, text != NULL ? text : "");
+        } else {
+            printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u card=%u knob=%d field=%s "
+                   "value=%d status=\"%s\"\n", x, y, page, (unsigned)r.kit, (unsigned)r.lane,
+                   (unsigned)r.b, (int)r.d, name != NULL ? name : "?", (int)r.v,
+                   text != NULL ? text : "");
+        }
+        break;
+    }
+    case SLOOP_TAP_DSYN_ACTION: {
+        /* 动作卡 / lane 垫（5E-3 Task 14）：a=sloop_dsyn_act_t、b=kit、d=lane、
+         * v=结果（STORE=rc / LANE=velocity / 其它 0/1）、err=0 成功 / 1 被拒。 */
+        static const char *const act_names[] = {"STORE", "USE", "COPY", "RESET", "NAME", "LANE",
+                                                "FROM"};
+        const char *act = r.a < sizeof(act_names) / sizeof(act_names[0]) ? act_names[r.a] : "?";
+        const char *text = sloop_ui_dsyn_status_text();
+        char name[24] = "";
+        sloop_dsyn_kit_t kit;
+        if (r.a == SLOOP_DSYN_ACT_NAME && sloop_ui_dsyn_kit(r.b, &kit)) {
+            snprintf(name, sizeof(name), " name=\"%.8s\"", kit.name);
+        }
+        printf("TAP %ld,%ld page=%u -> DSYN kit=%u lane=%u action=%s value=%d%s%s status=\"%s\"\n",
+               x, y, page, (unsigned)r.b, (unsigned)(uint8_t)r.d, act, (int)r.v,
+               r.err != 0u ? " ERR error" : "", name, text != NULL ? text : "");
+        break;
+    }
     case SLOOP_TAP_DSYN_STORE: {
-        /* STORE = CMD_DSYN_STORE：结果文本与屏幕状态行同源（STORE OK / STOP BEFORE STORE /
-         * NO STORAGE / STORE ERROR / FROZEN） */
+        /* 空位（5E-3 Task 14 起 Store 走 ACTION）：保留旧回显给历史日志。 */
         const char *text = sloop_ui_dsyn_status_text();
         printf("TAP %ld,%ld page=%u -> DSYN STORE status=\"%s\"\n", x, y, page,
                text != NULL ? text : "?");
@@ -3254,7 +4268,6 @@ static int tap_command(int argc, char **argv)
         printf("TAP %ld,%ld page=%u -> DSYN AUDITION lane=%u\n", x, y, page, (unsigned)r.b);
         break;
     case SLOOP_TAP_DSYN_KIT: {
-        /* KIT 页 KIT SRC 的 ±：一次工厂套用（CMD_DSYN_LOAD_KIT，覆盖该 kit 的编辑） */
         const char *text = sloop_ui_dsyn_status_text();
         if (r.err != 0u) {
             printf("TAP %ld,%ld page=%u -> DSYN KIT src=%d ERR error status=\"%s\"\n", x, y, page,
@@ -3264,43 +4277,42 @@ static int tap_command(int argc, char **argv)
         }
         break;
     }
-    case SLOOP_TAP_FM6P_SEL:
-        /* FM6P 页选择行：算子/字段页（页内 UI 局部态，不写引擎数据）；旋钮命中只设焦点，
-         * 也走这一形态。锁定页（选中轨不是 FM6）时 chip 拒绝、回显原选择。 */
-        printf("TAP %ld,%ld page=%u -> FM6P op=%u page=%u select\n", x, y, page,
-               (unsigned)r.a, (unsigned)r.b);
-        break;
-    case SLOOP_TAP_FM6P_FIELD: {
-        /* 单字段写（底部 ±；TAP 不能拖拽）：字段名由页面模块从 core 描述符取
-         * （`ALG`/`R1`/`PL1`…），value 是写后回读，status 与屏幕状态行同源。
-         * err=1 = 锁定页拒绝（未下发命令，v 为写前真值）；err=2 = 命令失败。 */
-        const char *name = sloop_ui_fm6p_field_name((uint8_t)r.a, (uint8_t)r.b);
-        const char *text = sloop_ui_fm6p_status_text();
-        if (r.err != 0u) {
-            printf("TAP %ld,%ld page=%u -> FM6P %s value=%d ERR %s status=\"%s\"\n", x, y, page,
-                   name != NULL ? name : "?", (int)r.v, r.err == 1u ? "locked" : "error",
-                   text != NULL ? text : "");
+    case SLOOP_TAP_FM6P_SEL: {
+        /* 选择：轨道 chip / 槽菜单 / 算子卡 / 旋钮焦点（页内 UI 局部态）。 */
+        if (r.v >= 0 && r.v < (int16_t)SLOOP_UI_FM6P_KNOBS) {
+            const char *name = sloop_ui_fm6p_field_name(r.kit, r.lane);
+            printf("TAP %ld,%ld page=%u -> FM6P track=%u slot=%u op=%u knob=%s select\n", x, y, page,
+                   (unsigned)r.a, (unsigned)r.b, (unsigned)(r.d + 1), name != NULL ? name : "?");
         } else {
-            printf("TAP %ld,%ld page=%u -> FM6P %s value=%d status=\"%s\"\n", x, y, page,
-                   name != NULL ? name : "?", (int)r.v, text != NULL ? text : "");
+            printf("TAP %ld,%ld page=%u -> FM6P track=%u slot=%u op=%u select\n", x, y, page,
+                   (unsigned)r.a, (unsigned)r.b, (unsigned)(r.d + 1));
+        }
+        break;
+    }
+    case SLOOP_TAP_FM6P_FIELD: {
+        /* 单字段写：ALG 用独立回显（脚本按值判），其余给旋钮名 + 写后回读。 */
+        const char *text = sloop_ui_fm6p_status_text();
+        if (r.a == SLOOP_FM6_GLOBAL_OP && r.b == (uint8_t)SLOOP_FM6_ALG_FIELD) {
+            printf("TAP %ld,%ld page=%u -> FM6P ALG value=%d%s status=\"%s\"\n", x, y, page,
+                   (int)r.v, r.err != 0u ? " ERR" : "", text != NULL ? text : "");
+        } else {
+            const char *name = sloop_ui_fm6p_field_name((uint8_t)r.a, (uint8_t)r.b);
+            printf("TAP %ld,%ld page=%u -> FM6P op=%u knob=%s value=%d%s status=\"%s\"\n", x, y,
+                   page, (unsigned)(r.a + 1u), name != NULL ? name : "?", (int)r.v,
+                   r.err != 0u ? " ERR" : "", text != NULL ? text : "");
         }
         break;
     }
     case SLOOP_TAP_FM6P_BANK:
-        /* BANK 行槽号 ±：只改页内目标槽（不写存储/引擎），回显落地槽号 */
-        printf("TAP %ld,%ld page=%u -> FM6P BANK slot=%u select\n", x, y, page, (unsigned)r.a);
+        /* 槽下拉：只改页内目标槽（不写存储/引擎） */
+        printf("TAP %ld,%ld page=%u -> FM6P slot=%u select\n", x, y, page, (unsigned)r.a);
         break;
     case SLOOP_TAP_FM6P_SAVE: {
-        /* SAVE = CMD_BANK_PUT：结果文本与屏幕状态行同源（SAVE OK / STOP BEFORE SAVE /
-         * NO STORAGE / SAVE ERROR / NOT FM6）。v=1 = 锁定页拒绝（未下发命令）。 */
+        /* 库条/Voice 动作结果：a=sloop_fm6p_act_t b=槽 v=rc err=0/1，文本与屏幕同源。 */
         const char *text = sloop_ui_fm6p_status_text();
-        if (r.v != 0u) {
-            printf("TAP %ld,%ld page=%u -> FM6P SAVE ERR locked status=\"%s\"\n", x, y, page,
-                   text != NULL ? text : "");
-        } else {
-            printf("TAP %ld,%ld page=%u -> FM6P SAVE status=\"%s\"\n", x, y, page,
-                   text != NULL ? text : "");
-        }
+        printf("TAP %ld,%ld page=%u -> FM6P track=%u slot=%u action=%s value=%d err=%u status=\"%s\"\n",
+               x, y, page, (unsigned)r.kit, (unsigned)r.b, fm6p_act_name((uint8_t)r.a), (int)r.v,
+               (unsigned)r.err, text != NULL ? text : "");
         break;
     }
     case SLOOP_TAP_SONG_SECTION:
@@ -3536,6 +4548,7 @@ static int tap_command(int argc, char **argv)
             case SLOOP_SEQ_BTN_LEN_D2: snprintf(what, sizeof(what), "SEQ tool lend2 len=%u", (unsigned)r.b); break;
             case SLOOP_SEQ_BTN_UNDO: snprintf(what, sizeof(what), "SEQ tool undo"); break;
             case SLOOP_SEQ_BTN_REDO: snprintf(what, sizeof(what), "SEQ tool redo"); break;
+            case SLOOP_SEQ_BTN_SAVE: snprintf(what, sizeof(what), "SEQ tool save"); break;
             default: snprintf(what, sizeof(what), "SEQ %s", r.a == SLOOP_SEQ_BTN_TR_DOWN ? "-12" : "+12"); break;
             }
         }
@@ -3662,6 +4675,67 @@ static int tap_command(int argc, char **argv)
         printf("\n");
         break;
     }
+    case SLOOP_TAP_PATTERNS: {
+        /* PATTERNS 页（5E-5 Task 24）：a=kind，b=列表下标（chip = 0xFF），d=动作
+         * （0 select / 1 load / 2 rename / 3 delete / 4 kind）。status 与屏幕同源。 */
+        const char *kind = r.a == 1u ? "drum" : "piano";
+        const char *status = sloop_ui_patterns_status_text();
+        if (r.d == 4) {
+            printf("TAP %ld,%ld page=%u -> PATTERNS kind=%s row=- select status=\"%s\"\n", x, y, page,
+                   kind, status != NULL ? status : "");
+            break;
+        }
+        const char *act = r.d == 1 ? "load" : r.d == 2 ? "rename" : r.d == 3 ? "delete" : "select";
+        printf("TAP %ld,%ld page=%u -> PATTERNS kind=%s row=%u action=%s status=\"%s\"", x, y, page,
+               kind, (unsigned)r.b, act, status != NULL ? status : "");
+        if (r.err != 0u) printf(" ERR %u", (unsigned)r.err);
+        printf("\n");
+        break;
+    }
+    case SLOOP_TAP_RECORDER: {
+        /* RECORDER 页（5E-6 Task 31）：a = SLOOP_REC_CTL_*；status 与屏幕同源
+         * （sloop_ui_recorder_status_text）。file/name 是服务侧写后值（sloop_rec_state）。 */
+        const char *status = sloop_ui_recorder_status_text();
+        sloop_rec_state_t rs;
+        sloop_rec_state(&rs);
+        switch (r.a) {
+        case SLOOP_REC_CTL_REC:
+            printf("TAP %ld,%ld page=%u -> REC action=rec status=\"%s\"\n", x, y, page,
+                   status != NULL ? status : "");
+            break;
+        case SLOOP_REC_CTL_STOP:
+            printf("TAP %ld,%ld page=%u -> REC action=stop file=\"%s\" status=\"%s\"\n", x, y, page,
+                   (rs.file != NULL && rs.file[0] != '\0') ? rs.file : "-",
+                   status != NULL ? status : "");
+            break;
+        case SLOOP_REC_CTL_TEST:
+            printf("TAP %ld,%ld page=%u -> REC action=test on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_DATE:
+            printf("TAP %ld,%ld page=%u -> REC action=date on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_NAME:
+            printf("TAP %ld,%ld page=%u -> REC action=name value=\"%s\"\n", x, y, page,
+                   rs.name != NULL ? rs.name : "");
+            break;
+        case SLOOP_REC_CTL_COMP:
+            printf("TAP %ld,%ld page=%u -> REC action=comp on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_LIM:
+            printf("TAP %ld,%ld page=%u -> REC action=lim on=%u\n", x, y, page, (unsigned)r.v);
+            break;
+        case SLOOP_REC_CTL_KNOB:
+            printf("TAP %ld,%ld page=%u -> REC action=knob name=%s value=%d\n", x, y, page,
+                   sloop_ui_recorder_knob_name(r.b), (int)r.v);
+            break;
+        case SLOOP_REC_CTL_ANA:
+            printf("TAP %ld,%ld page=%u -> REC action=ana id=%s on=%u\n", x, y, page,
+                   sloop_ui_recorder_ana_name(r.b), (unsigned)r.v);
+            break;
+        default: printf("TAP %ld,%ld page=%u -> REC ?\n", x, y, page); break;
+        }
+        break;
+    }
     default:
         printf("TAP %ld,%ld page=%u -> (unknown)\n", x, y, page);
         break;
@@ -3681,12 +4755,14 @@ static int store_stats(void)
     sloop_store_stats_t st;
     sloop_store_stats(&st);
     printf("STORE STATS ready=%u base=0x%X span=0x%X map=0x%lX objects=%u faults=%u armed=%u "
-           "autosave=%u autosave_hash=%08lX autosave_writes=%u last_xrun=%d last_save_ms=%u\n",
+           "autosave=%u autosave_hash=%08lX autosave_writes=%u last_xrun=%d last_save_ms=%u "
+           "fs=0x%X\n",
            st.ready ? 1u : 0u, (unsigned)sloop_hal_storage_base(),
            (unsigned)sloop_hal_storage_span(), (unsigned long)(uintptr_t)sloop_hal_storage_map(),
            (unsigned)st.objects_ok, (unsigned)st.faults_taken, (unsigned)st.faults_armed,
            st.autosave_on ? 1u : 0u, (unsigned long)st.autosave_hash,
-           (unsigned)st.autosave_writes, (int)st.last_save_xrun, (unsigned)st.last_save_ms);
+           (unsigned)st.autosave_writes, (int)st.last_save_xrun, (unsigned)st.last_save_ms,
+           (unsigned)((sloop_fs_ready(FS_STORAGE) ? 1u : 0u) | (sloop_fs_ready(FS_SD) ? 2u : 0u)));
     return 0;
 }
 
@@ -4347,6 +5423,264 @@ static int store_raw(int argc, char **argv)
     return store_raw_usage();
 }
 
+/* FS：FATFS storage / SD 诊断（5E-1 Task 2，ADR-016）。
+ *   FS STAT                         → 两行：`FS storage ready=… total=… free=… mount=/storage`
+ *                                     与 `FS sd ready=… … mount=/sdcard`（未挂载 ready=0，不报错、不触发挂载）
+ *   FS SD MOUNT                     → 显式按需挂载 SD：`FS SD MOUNT ok mount=/sdcard total=… free=…`
+ *   FS SD UNMOUNT                   → `FS SD UNMOUNT ok`（未挂载回 `FS ERR sd`）
+ *   FS LS [sd|storage] [<dir>]      → 头行 `FS LS vol=… dir=… count=… shown=…` +
+ *                                     每条 `FS LS name="…" size=… dir=0|1`（按名字排序；sd 先按需挂载）
+ *   FS PUT <vol> <path> BEGIN <len> → `FS PUT BEGIN len=<n>`（len 1..4 MB，PSRAM 暂存）
+ *   FS DATA <hex≤240>               → `FS PUT received=<累计字节>`（单行受 USJ RX 环 256B 限制）
+ *   FS END                          → 校验累计 == BEGIN 声明的 len 后整份写盘：
+ *                                     `FS PUT saved vol=… path=… len=<n>`
+ *   FS PUT ABORT                    → `FS PUT ABORTED`
+ *   FS RM <vol> <path>              → `FS RM <vol> <path> removed`
+ * 错误统一 `FS ERR <mount|sd|path|io|size>`（mount = storage 未挂载、sd = SD 未挂载）。
+ * 非 DATA/END/ABORT 的子命令入口会丢弃未完成的上传（会话确定性）。 */
+#define FS_PUT_HEX_MAX 240u
+#define FS_PUT_BUF (FS_PUT_HEX_MAX / 2u)
+#define FS_LS_MAX 64u
+
+typedef struct {
+    uint8_t *buf;
+    size_t len;
+    size_t got;
+    sloop_fs_vol_t vol;
+    char path[SLOOP_FS_PATH_MAX + 1u];
+} fs_put_t;
+
+static fs_put_t s_fs_put;
+
+static void fs_put_abort(void)
+{
+    free(s_fs_put.buf);
+    memset(&s_fs_put, 0, sizeof s_fs_put);
+}
+
+static const char *fs_vol_name(sloop_fs_vol_t vol)
+{
+    return vol == FS_STORAGE ? "storage" : "sd";
+}
+
+static bool fs_parse_vol(const char *text, sloop_fs_vol_t *vol)
+{
+    if (strcasecmp(text, "storage") == 0) {
+        *vol = FS_STORAGE;
+        return true;
+    }
+    if (strcasecmp(text, "sd") == 0) {
+        *vol = FS_SD;
+        return true;
+    }
+    return false;
+}
+
+static int fs_err(sloop_fs_vol_t vol, esp_err_t err)
+{
+    const char *token = err == ESP_ERR_INVALID_STATE ? (vol == FS_STORAGE ? "mount" : "sd")
+                        : err == ESP_ERR_INVALID_SIZE ? "size"
+                        : (err == ESP_ERR_INVALID_ARG || err == ESP_ERR_NOT_FOUND ||
+                           err == ESP_ERR_NOT_ALLOWED) ? "path"
+                                                     : "io";
+    printf("FS ERR %s\n", token);
+    return 1;
+}
+
+static int fs_stat(void)
+{
+    for (int i = 0; i < 2; i++) {
+        const sloop_fs_vol_t vol = (sloop_fs_vol_t)i;
+        sloop_fs_stat_t st = {0};
+        const bool ready = sloop_fs_ready(vol);
+        const esp_err_t err = sloop_fs_stat(vol, &st);
+        printf("FS %s ready=%u total=%llu free=%llu mount=%s\n", fs_vol_name(vol),
+               ready ? 1u : 0u, (unsigned long long)(err == ESP_OK ? st.total_bytes : 0),
+               (unsigned long long)(err == ESP_OK ? st.free_bytes : 0),
+               st.mount != NULL ? st.mount : "-");
+    }
+    return 0;
+}
+
+static int fs_ls_usage(void)
+{
+    printf("用法: FS LS [sd|storage] [<dir>（缺省 /）]\n");
+    return 1;
+}
+
+static int fs_sd_mount(void)
+{
+    const esp_err_t err = sloop_fs_ensure(FS_SD);
+    if (err != ESP_OK) return fs_err(FS_SD, err);
+
+    sloop_fs_stat_t st = {0};
+    (void)sloop_fs_stat(FS_SD, &st);
+    printf("FS SD MOUNT ok mount=%s total=%llu free=%llu\n", st.mount != NULL ? st.mount : "-",
+           (unsigned long long)st.total_bytes, (unsigned long long)st.free_bytes);
+    return 0;
+}
+
+static int fs_sd_unmount(void)
+{
+    const esp_err_t err = sloop_fs_unmount(FS_SD);
+    if (err != ESP_OK) return fs_err(FS_SD, err);
+    printf("FS SD UNMOUNT ok\n");
+    return 0;
+}
+
+static int fs_ls(int argc, char **argv)
+{
+    sloop_fs_vol_t vol = FS_STORAGE;
+    int idx = 2;
+    if (argc > 2 && fs_parse_vol(argv[2], &vol)) idx = 3;
+    const char *dir = argc > idx ? argv[idx] : "/";
+    if (argc > idx + 1) return fs_ls_usage();
+
+    sloop_fs_entry_t *entries = heap_caps_malloc(FS_LS_MAX * sizeof *entries, MALLOC_CAP_SPIRAM);
+    if (entries == NULL) return fs_err(vol, ESP_ERR_NO_MEM);
+
+    size_t count = 0;
+    const esp_err_t err = sloop_fs_list(vol, dir, NULL, entries, FS_LS_MAX, &count);
+    if (err != ESP_OK) {
+        free(entries);
+        return fs_err(vol, err);
+    }
+    const size_t shown = count < FS_LS_MAX ? count : FS_LS_MAX;
+    printf("FS LS vol=%s dir=%s count=%u shown=%u\n", fs_vol_name(vol), dir, (unsigned)count,
+           (unsigned)shown);
+    for (size_t i = 0; i < shown; i++) {
+        printf("FS LS name=\"%s\" size=%u dir=%u\n", entries[i].name, (unsigned)entries[i].size,
+               entries[i].is_dir ? 1u : 0u);
+    }
+    free(entries);
+    return 0;
+}
+
+static int fs_rm(int argc, char **argv)
+{
+    sloop_fs_vol_t vol = FS_STORAGE;
+    if (argc != 4 || !fs_parse_vol(argv[2], &vol)) {
+        printf("用法: FS RM <sd|storage> <path>\n");
+        return 1;
+    }
+    const esp_err_t err = sloop_fs_remove(vol, argv[3]);
+    if (err != ESP_OK) return fs_err(vol, err);
+    printf("FS RM %s %s removed\n", fs_vol_name(vol), argv[3]);
+    return 0;
+}
+
+static int fs_put_usage(void)
+{
+    printf("用法: FS PUT <sd|storage> <path> BEGIN <len=1..%u> | FS DATA <hex≤%u> | "
+           "FS END | FS PUT ABORT\n",
+           (unsigned)SLOOP_FS_FILE_MAX, (unsigned)FS_PUT_HEX_MAX);
+    return 1;
+}
+
+static int fs_put_begin(int argc, char **argv)
+{
+    sloop_fs_vol_t vol = FS_STORAGE;
+    uint32_t len = 0;
+    if (argc != 6 || !fs_parse_vol(argv[2], &vol)) return fs_put_usage();
+    if (strlen(argv[3]) > SLOOP_FS_PATH_MAX) return fs_err(vol, ESP_ERR_INVALID_ARG);
+    if (!eng_uint(argv[5], SLOOP_FS_FILE_MAX, &len) || len == 0)
+        return fs_err(vol, ESP_ERR_INVALID_SIZE);
+
+    fs_put_abort();
+    uint8_t *buf = heap_caps_malloc(len, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (buf == NULL) buf = heap_caps_malloc(len, MALLOC_CAP_8BIT);
+    if (buf == NULL) return fs_err(vol, ESP_ERR_NO_MEM);
+
+    s_fs_put.buf = buf;
+    s_fs_put.len = len;
+    s_fs_put.vol = vol;
+    snprintf(s_fs_put.path, sizeof s_fs_put.path, "%s", argv[3]);
+    printf("FS PUT BEGIN len=%u\n", (unsigned)len);
+    return 0;
+}
+
+static int fs_put_data(int argc, char **argv)
+{
+    if (argc != 3) return fs_put_usage();
+    if (s_fs_put.buf == NULL) {
+        printf("FS ERR io\n");
+        return 1;
+    }
+
+    const char *hex = argv[2];
+    const size_t n = strlen(hex);
+    if (n == 0 || (n & 1u) != 0u || n / 2u > FS_PUT_BUF) return fs_err(s_fs_put.vol, ESP_ERR_INVALID_SIZE);
+    if (s_fs_put.got + n / 2u > s_fs_put.len) return fs_err(s_fs_put.vol, ESP_ERR_INVALID_SIZE);
+
+    for (size_t i = 0; i < n; i += 2u) {
+        const int hi = store_hex_nibble(hex[i]);
+        const int lo = store_hex_nibble(hex[i + 1u]);
+        if (hi < 0 || lo < 0) return fs_err(s_fs_put.vol, ESP_ERR_INVALID_ARG);
+        s_fs_put.buf[s_fs_put.got + i / 2u] = (uint8_t)((hi << 4) | lo);
+    }
+    s_fs_put.got += n / 2u;
+    printf("FS PUT received=%u\n", (unsigned)s_fs_put.got);
+    return 0;
+}
+
+static int fs_put_end(void)
+{
+    if (s_fs_put.buf == NULL) {
+        printf("FS ERR io\n");
+        return 1;
+    }
+    if (s_fs_put.got != s_fs_put.len) {
+        fs_put_abort();
+        return fs_err(s_fs_put.vol, ESP_ERR_INVALID_SIZE);
+    }
+
+    const sloop_fs_vol_t vol = s_fs_put.vol;
+    const size_t len = s_fs_put.len;
+    const esp_err_t err = sloop_fs_write_file(vol, s_fs_put.path, s_fs_put.buf, len);
+    if (err != ESP_OK) {
+        fs_put_abort();
+        return fs_err(vol, err);
+    }
+    printf("FS PUT saved vol=%s path=%s len=%u\n", fs_vol_name(vol), s_fs_put.path, (unsigned)len);
+    fs_put_abort();
+    return 0;
+}
+
+static int fs_command(int argc, char **argv)
+{
+    if (argc >= 2 && strcasecmp(argv[1], "data") == 0) return fs_put_data(argc, argv);
+    if (argc >= 2 && strcasecmp(argv[1], "end") == 0) {
+        if (argc != 2) return fs_put_usage();
+        return fs_put_end();
+    }
+    if (argc >= 2 && strcasecmp(argv[1], "put") == 0) {
+        if (argc == 3 && strcasecmp(argv[2], "abort") == 0) {
+            fs_put_abort();
+            printf("FS PUT ABORTED\n");
+            return 0;
+        }
+        if (argc >= 5 && strcasecmp(argv[4], "begin") == 0) return fs_put_begin(argc, argv);
+        return fs_put_usage();
+    }
+
+    /* 其它 FS 子命令与未完成的上传互斥（与 STORE RAW 的会话确定性约定同口径）。 */
+    fs_put_abort();
+
+    if (argc == 2 && strcasecmp(argv[1], "stat") == 0) return fs_stat();
+    if (argc == 3 && strcasecmp(argv[1], "sd") == 0) {
+        if (strcasecmp(argv[2], "mount") == 0) return fs_sd_mount();
+        if (strcasecmp(argv[2], "unmount") == 0) return fs_sd_unmount();
+    }
+    if (argc >= 2 && strcasecmp(argv[1], "ls") == 0) return fs_ls(argc, argv);
+    if (argc >= 2 && strcasecmp(argv[1], "rm") == 0) return fs_rm(argc, argv);
+
+    printf("用法: FS STAT | FS SD MOUNT | FS SD UNMOUNT | FS LS [sd|storage] [<dir>] | "
+           "FS PUT <sd|storage> <path> BEGIN <len> | FS DATA <hex≤%u> | FS END | "
+           "FS PUT ABORT | FS RM <sd|storage> <path>\n",
+           (unsigned)FS_PUT_HEX_MAX);
+    return 1;
+}
+
 static int store_command(int argc, char **argv)
 {
     /* R27：RAW 上传与其它存储诊断互斥——非 RAW 子命令一进来就丢弃未完成的上传。
@@ -4566,7 +5900,7 @@ static int seq_apply_command(int argc, char **argv)
     static sloop_step_batch_t stepw;
     edit_cmd_t cmd = {0};
     sloop_step_edit_t edit = {0};
-    uint32_t u[10];
+    uint32_t u[12]; /* STEPWRITE 的可选 lvl/rat 用到 u[10]/u[11] */
     int32_t s;
     const char *what = argc >= 3 ? argv[2] : "";
     char name[12];
@@ -4710,9 +6044,26 @@ static int seq_apply_command(int argc, char **argv)
     return applied ? 0 : 1;
 }
 
+/* PAT 的名字 token 解析在文件后半（PAT 命令段）；SEQ PATTERN SAVE 先用到，前置声明。 */
+static bool pat_name_arg(const char *arg, char out[SLOOP_PATTERN_NAME_MAX + 1]);
+
 static int seq_command(int argc, char **argv)
 {
     if (argc >= 3 && strcasecmp(argv[1], "APPLY") == 0) return seq_apply_command(argc, argv);
+    /* 5E-5 Task 25：卷帘第二行 SAVE 的 console 对应口径（与页面同一 `sloop_ui_pattern_save`）。 */
+    if (argc == 5 && strcasecmp(argv[1], "PATTERN") == 0 && strcasecmp(argv[2], "SAVE") == 0) {
+        uint32_t track;
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!eng_uint(argv[4], APP_STATE_TRACKS - 1u, &track) || !pat_name_arg(argv[3], name))
+            return seq_err_print(ESP_ERR_INVALID_ARG);
+        const uint8_t kind = track == APP_STATE_TRACKS - 1u ? SLOOP_PATTERN_KIND_DRUM
+                                                            : SLOOP_PATTERN_KIND_PIANO;
+        char status[16] = "";
+        const bool ok = sloop_ui_pattern_save(kind, name, (uint8_t)track, status, sizeof status);
+        printf("SEQ PATTERN SAVE track=%u \"%s\" status=\"%s\"\n", (unsigned)track, name,
+               status[0] ? status : "error");
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && strcasecmp(argv[1], "NOTES") == 0) {
         /* SEQ NOTES：选中**合成轨**的卷帘音符表（5D-1b Task 4）——view 步读口 + seq_notes_decode，与 Sequencer 页
          * 绘制同一模型：`SEQ NOTES n=<k> (start,len,pitch) …`（start 0 起、len 步数、MIDI 音高，按步序 / 槽序）。
@@ -5046,6 +6397,7 @@ static int seq_command(int argc, char **argv)
            "SEQ EDIT <SPAN|DEL|MOVE|COPY|LVL|RAT|SLIDE|CLEAR> <track> <step> [index|target|value] | "
            "SEQ PATTERN <ROTATE|LENGTH|TRANSPOSE> <track> <arg> | "
            "SEQ PATTERN <CLEAR|UNDO|REDO> <track> | "
+           "SEQ PATTERN SAVE \"<name>\" <track> | "
            "SEQ REC [TOGGLE | CONFIG <quant 0|1> <tempo 0|1> <count 0|1> | "
            "FILL HOLD <0|1> | FILL NEXT | BUTTON <0|1>] | "
            "SEQ HIT <lane=0..15> [velocity=1..127；0=松开] | "
@@ -5189,8 +6541,41 @@ static int smp_info_print(void)
     return 0;
 }
 
+/* 采样导入 job 的 console 侧泵：state_apply 只入队（状态锁内不做文件 I/O），
+ * 这里在 REPL 任务（内部 RAM 栈）里推进 build+write，直到 OK/ERR 或超时。
+ * 与 LVGL tick 的 sample_job_pump() 同一函数；两边同时调用时由 job 互斥量去重。 */
+static bool smp_job_run(uint32_t timeout_ms)
+{
+    TickType_t deadline = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
+    for (;;) {
+        sample_job_pump();
+        if (sample_job_done()) break;
+        if ((int32_t)(xTaskGetTickCount() - deadline) >= 0) break;
+        vTaskDelay(pdMS_TO_TICKS(2));
+    }
+    sloop_sample_job_stat_t job;
+    sample_job_status(&job);
+    return job.state == SLOOP_SAMPLE_JOB_OK;
+}
+
 static int smp_command(int argc, char **argv)
 {
+    /* 5E-2 Task 9a：只读 FM-1 的四槽（SMP_INFO）。不 BEGIN/WRITE/END，不碰本地 USR 槽。 */
+    if (argc == 3 && strcasecmp(argv[1], "INFO") == 0 && strcasecmp(argv[2], "FM1") == 0) {
+        for (uint32_t k = 0; k < (uint32_t)EDP_SMP_SLOTS; k++) {
+            sloop_store_sample_info_t info;
+            if (!fm1_state_task_smp_info((uint8_t)k, &info)) {
+                printf("SMP INFO FM1 ERR link\n");
+                return 1;
+            }
+            if (!info.used)
+                printf("SMP FM1 %u EMPTY\n", (unsigned)k);
+            else
+                printf("SMP FM1 %u USED name=%s zones=%u kb=%u\n", (unsigned)k, info.name,
+                       (unsigned)info.zones, (unsigned)info.data_kb);
+        }
+        return 0;
+    }
     if (argc >= 2 && strcasecmp(argv[1], "INFO") == 0 && argc == 2) {
         if (!sloop_store_ready()) return smp_err(ESP_ERR_INVALID_STATE, false);
         return smp_info_print();
@@ -5286,6 +6671,37 @@ static int smp_command(int argc, char **argv)
             printf("用法: SMP ERASE <slot=0..%u>\n", (unsigned)(SLOOP_STORE_SAMPLES - 1u));
             return 1;
         }
+        /* 5E-2 Task 9b：COMPANION 下擦的是 **FM-1** 的槽（SMP_ERASE 请求，不写本地 USR 槽）。
+         * 走带中按 Tab5 的安全口径拒绝——设备的 SMP_* 处理器自己不查播放状态（见
+         * docs/research/editor-protocol.md §7 注 4），擦写会让音频静音 ~50ms。 */
+        if (state_mode() == APP_MODE_COMPANION) {
+            fm1_state_t snap;
+            uint8_t rc = 0;
+            if (fm1_state_task_copy(&snap) && snap.valid && !snap.stale &&
+                (snap.live.flags & (EDP_LIVE_F_PLAYING | EDP_LIVE_F_PLAY_ASKED)) != 0) {
+                printf("SMP ERR playing\n");
+                return 1;
+            }
+            esp_err_t err = fm1_state_task_smp_erase((uint8_t)slot, &rc);
+            if (err == ESP_ERR_NOT_ALLOWED) {
+                printf("SMP INFO FM1 ERR link\n");
+                return 1;
+            }
+            if (err == ESP_ERR_INVALID_STATE) {
+                printf("SMP ERR busy\n");
+                return 1;
+            }
+            if (err != ESP_OK) {
+                printf("SMP ERR timeout\n");
+                return 1;
+            }
+            if (rc != 0) {
+                printf("SMP ERR rc=%u\n", (unsigned)rc);
+                return 1;
+            }
+            printf("SMP ERASE slot=%u OK\n", (unsigned)slot);
+            return 0;
+        }
         /* 与 SAMPLE 页的 ERASE chip 同一条状态层命令（不是直接调存储层）。 */
         edit_cmd_t cmd = {.type = CMD_SAMPLE_ERASE, .a = slot};
         state_apply(&cmd);
@@ -5309,8 +6725,120 @@ static int smp_command(int argc, char **argv)
             return 1;
         }
     }
-    printf("用法: SMP INFO | BEGIN <slot=0..%u> | DATA <slot> <off≥%u> <hex≤%u> | "
-           "HDR <hex≤%u> | END <slot> | ERASE <slot>\n",
+    if (argc >= 2 && strcasecmp(argv[1], "IMPORT") == 0) {
+        uint32_t slot;
+        app_state_t st;
+        if (argc != 4 || !eng_uint(argv[2], SLOOP_STORE_SAMPLES - 1u, &slot)) {
+            printf("用法: SMP IMPORT <slot=0..%u> <path>\n",
+                   (unsigned)(SLOOP_STORE_SAMPLES - 1u));
+            return 1;
+        }
+        edit_cmd_t cmd = { .type = CMD_SAMPLE_IMPORT, .a = slot, .b = 0u,
+                           .p = argv[3], .n = (uint32_t)strlen(argv[3]) };
+        (void)state_apply(&cmd);
+        state_get_copy(&st);
+        switch (st.synth_status) {
+        case APP_SYNTH_STATUS_OK: {
+            /* 入队成功：在 REPL 任务（内部栈）里推进 build+write，完成后再回 OK。 */
+            if (smp_job_run(15000u)) {
+                printf("SMP IMPORT slot=%u path=%s OK\n", (unsigned)slot, argv[3]);
+                return 0;
+            }
+            sloop_sample_job_stat_t job;
+            sample_job_status(&job);
+            if (strcmp(job.msg, "playing") == 0) printf("SMP ERR playing\n");
+            else if (strcmp(job.msg, "frozen") == 0) printf("SMP ERR frozen\n");
+            else if (strcmp(job.msg, "no_storage") == 0) printf("SMP ERR no_storage\n");
+            else printf("SMP ERR import\n");
+            return 1;
+        }
+        case APP_SYNTH_STATUS_BLOCKED:
+            printf("SMP ERR playing\n");
+            return 1;
+        case APP_SYNTH_STATUS_FROZEN:
+            printf("SMP ERR frozen\n");
+            return 1;
+        case APP_SYNTH_STATUS_INVALID:
+            printf("SMP ERR state\n");
+            return 1;
+        default:
+            printf("SMP ERR import\n");
+            return 1;
+        }
+    }
+    /* 5E-2 Task 10 的 `SMP BUILD <slot> [files|chop]`：把当前源列表组装成槽并写本地
+     * USR 槽（与页面 Send 同一入口 sample_job_build_slot；console 任务是内部 RAM 栈，
+     * 可直接泵 job）。缺省 files；chop 需要至少一个标记。 */
+    if (argc >= 3 && strcasecmp(argv[1], "BUILD") == 0) {
+        uint32_t slot = 0;
+        uint8_t kind = 0;
+        bool bad = !eng_uint(argv[2], SLOOP_STORE_SAMPLES - 1u, &slot);
+        if (argc == 4) {
+            if (strcasecmp(argv[3], "chop") == 0) kind = 1;
+            else if (strcasecmp(argv[3], "files") == 0) kind = 0;
+            else bad = true;
+        } else if (argc > 4) {
+            bad = true;
+        }
+        if (bad) {
+            printf("SMP ERR state\n");
+            return 1;
+        }
+        if (!sample_job_build_slot((uint8_t)slot, kind)) {
+            sloop_sample_job_stat_t job;
+            sample_job_status(&job);
+            printf("SMP BUILD slot=%u kind=%s state=err msg=\"%s\"\n", (unsigned)slot,
+                   kind == 1 ? "chop" : "files", job.msg);
+            return 1;
+        }
+        const bool ok = smp_job_run(20000);
+        sloop_sample_job_stat_t job;
+        sample_job_status(&job);
+        printf("SMP BUILD slot=%u kind=%s state=%s msg=\"%s\"\n", (unsigned)slot,
+               kind == 1 ? "chop" : "files", ok ? "ok" : "err", job.msg);
+        if (!ok) return 1;
+        sloop_store_sample_info_t info;
+        if (sloop_store_sample_info((uint8_t)slot, &info) == ESP_OK && info.used) {
+            printf("SMP BUILD slot=%u zones=%u kb=%u\n", (unsigned)slot, (unsigned)info.zones,
+                   (unsigned)info.data_kb);
+        }
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "JOB") == 0) {
+        static const char *const names[] = {"idle", "build", "write", "upload", "ok", "err"};
+        sloop_sample_job_stat_t job;
+        sample_job_status(&job);
+        const char *name = job.state < sizeof names / sizeof names[0] ? names[job.state] : "?";
+        printf("SMP JOB state=%s slot=%u kind=%s pct=%u msg=\"%s\"\n", name,
+               (unsigned)job.slot, job.kind == 1u ? "chop" : "files", (unsigned)job.pct,
+               job.msg);
+        return 0;
+    }
+    if (argc >= 3 && strcasecmp(argv[1], "SRC") == 0) {
+        if (strcasecmp(argv[2], "LIST") == 0) {
+            size_t n = sample_src_count();
+            if (n == 0u) {
+                printf("SMP SRC EMPTY\n");
+                return 0;
+            }
+            for (size_t i = 0; i < n; i++) {
+                sample_src_info_t info;
+                if (!sample_src_info(i, &info)) continue;
+                printf("SMP SRC %u name=\"%s\" root=%u lo=%u hi=%u loop=%u frames=%u\n",
+                       (unsigned)i, info.name, (unsigned)info.root, (unsigned)info.lo,
+                       (unsigned)info.hi, (unsigned)info.loop, (unsigned)info.frames);
+            }
+            return 0;
+        }
+        if (strcasecmp(argv[2], "CLEAR") == 0) {
+            sample_src_clear();
+            printf("SMP SRC CLEAR OK\n");
+            return 0;
+        }
+    }
+    printf("用法: SMP INFO [FM1] | BEGIN <slot=0..%u> | DATA <slot> <off≥%u> <hex≤%u> | "
+           "HDR <hex≤%u> | END <slot> | ERASE <slot> | IMPORT <slot> <path> | JOB | "
+           "BUILD <slot> [files|chop] | SRC LIST | SRC CLEAR\n",
            (unsigned)(SLOOP_STORE_SAMPLES - 1u), (unsigned)SLOOP_STORE_SAMPLE_DATA,
            (unsigned)SMP_LINE_MAX, (unsigned)SMP_LINE_MAX);
     return 1;
@@ -5621,6 +7149,203 @@ usage:
     return 1;
 }
 
+/* ---------------------------------------------------------------- PAT --- */
+/* MIDI pattern 库诊断（5E-5 Task 24）：列表 + 载入/保存/改名/删除。 */
+#define PAT_CLI_MAX 32u
+
+static const char *pat_kind_token(uint8_t kind)
+{
+    return kind == SLOOP_PATTERN_KIND_DRUM ? "drum" : "piano";
+}
+
+static bool pat_kind_parse(const char *arg, uint8_t *kind)
+{
+    if (strcasecmp(arg, "piano") == 0) {
+        *kind = SLOOP_PATTERN_KIND_PIANO;
+        return true;
+    }
+    if (strcasecmp(arg, "drum") == 0) {
+        *kind = SLOOP_PATTERN_KIND_DRUM;
+        return true;
+    }
+    return false;
+}
+
+/* `"<name>"` 或裸 token；只剥一层引号（console 分词只按空白切）。 */
+static bool pat_name_arg(const char *arg, char out[SLOOP_PATTERN_NAME_MAX + 1])
+{
+    if (arg == NULL) return false;
+    size_t n = strlen(arg);
+    if (n >= 2u && arg[0] == '"' && arg[n - 1u] == '"') {
+        arg++;
+        n -= 2u;
+    }
+    if (n == 0u || n > SLOOP_PATTERN_NAME_MAX) return false;
+    memcpy(out, arg, n);
+    out[n] = '\0';
+    return true;
+}
+
+/* 选中轨并等到步数据可读（COMPANION 选轨后约 80–240ms 整轨装载）。 */
+static bool pat_track_ready(uint8_t track)
+{
+    if (sloop_ui_selected_track() != track) {
+        const edit_cmd_t cmd = {.type = CMD_SELECT_TRACK, .a = track};
+        (void)state_apply(&cmd);
+    }
+    for (unsigned i = 0; i < 150u; i++) {
+        if (sloop_ui_steps_valid(track)) return true;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    return false;
+}
+
+static int pat_list(uint8_t kind)
+{
+    sloop_pattern_info_t info[PAT_CLI_MAX];
+    const int total = sloop_patterns_list(kind, info, PAT_CLI_MAX);
+    const int shown = total > (int)PAT_CLI_MAX ? (int)PAT_CLI_MAX : total;
+    for (int i = 0; i < shown; i++) {
+        printf("PAT %s %d \"%s\" steps=%u notes=%u\n", pat_kind_token(kind), i, info[i].name,
+               (unsigned)info[i].steps, (unsigned)info[i].notes);
+    }
+    printf("PAT COUNT %s n=%d bad=%u\n", pat_kind_token(kind), total,
+           (unsigned)sloop_patterns_bad_count());
+    return 0;
+}
+
+static bool pat_find(uint8_t kind, uint32_t index, char name[SLOOP_PATTERN_NAME_MAX + 1])
+{
+    sloop_pattern_info_t info[PAT_CLI_MAX];
+    const int total = sloop_patterns_list(kind, info, PAT_CLI_MAX);
+    if (index >= (uint32_t)total || index >= PAT_CLI_MAX) return false;
+    if (total <= 0) return false;
+    snprintf(name, SLOOP_PATTERN_NAME_MAX + 1, "%s", info[index].name);
+    return true;
+}
+
+static int pat_command(int argc, char **argv)
+{
+    if (argc >= 2 && strcasecmp(argv[1], "LIST") == 0) {
+        uint8_t kind;
+        if (argc != 3 || !pat_kind_parse(argv[2], &kind)) goto usage;
+        return pat_list(kind);
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "LOAD") == 0) {
+        uint8_t kind;
+        uint32_t index, track;
+        if (argc != 5 || !pat_kind_parse(argv[2], &kind) ||
+            !eng_uint(argv[3], PAT_CLI_MAX - 1u, &index) ||
+            !eng_uint(argv[4], APP_STATE_TRACKS - 1u, &track))
+            goto usage;
+        if ((kind == SLOOP_PATTERN_KIND_DRUM && track != 3u) || (kind != SLOOP_PATTERN_KIND_DRUM && track >= 3u)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!pat_find(kind, index, name)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!pat_track_ready((uint8_t)track)) {
+            printf("PAT ERR read\n");
+            return 1;
+        }
+        uint8_t len = 0;
+        uint16_t dropped = 0;
+        char status[16] = "";
+        if (!sloop_ui_pattern_apply(kind, name, (uint8_t)track, &len, &dropped, status,
+                                    sizeof status)) {
+            printf("PAT ERR %s\n", status[0] ? status : "error");
+            return 1;
+        }
+        printf("PAT LOAD %s %u track=%u len=%u dropped=%u status=\"%s\"\n", pat_kind_token(kind),
+               (unsigned)index, (unsigned)track, (unsigned)len, (unsigned)dropped, status);
+        return 0;
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "SAVE") == 0) {
+        uint8_t kind;
+        uint32_t track;
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (argc != 5 || !pat_kind_parse(argv[2], &kind) || !pat_name_arg(argv[3], name) ||
+            !eng_uint(argv[4], APP_STATE_TRACKS - 1u, &track))
+            goto usage;
+        if ((kind == SLOOP_PATTERN_KIND_DRUM && track != 3u) || (kind != SLOOP_PATTERN_KIND_DRUM && track >= 3u)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!pat_track_ready((uint8_t)track)) {
+            printf("PAT ERR read\n");
+            return 1;
+        }
+        char status[16] = "";
+        if (!sloop_ui_pattern_save(kind, name, (uint8_t)track, status, sizeof status)) {
+            printf("PAT ERR %s\n", status[0] ? status : "error");
+            return 1;
+        }
+        printf("PAT SAVE %s track=%u \"%s\" status=\"%s\"\n", pat_kind_token(kind),
+               (unsigned)track, name, status);
+        return 0;
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "RENAME") == 0) {
+        uint8_t kind;
+        uint32_t index;
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (argc != 5 || !pat_kind_parse(argv[2], &kind) ||
+            !eng_uint(argv[3], PAT_CLI_MAX - 1u, &index) || !pat_name_arg(argv[4], name))
+            goto usage;
+        if (sloop_ui_transport_active()) {
+            printf("PAT ERR playing\n");
+            return 1;
+        }
+        char old[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!pat_find(kind, index, old)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!sloop_patterns_rename(kind, old, name)) {
+            printf("PAT ERR rename\n");
+            return 1;
+        }
+        printf("PAT RENAME %s %u \"%s\" -> \"%s\" status=\"RENAMED\"\n", pat_kind_token(kind),
+               (unsigned)index, old, name);
+        return 0;
+    }
+
+    if (argc >= 2 && strcasecmp(argv[1], "DELETE") == 0) {
+        uint8_t kind;
+        uint32_t index;
+        if (argc != 4 || !pat_kind_parse(argv[2], &kind) ||
+            !eng_uint(argv[3], PAT_CLI_MAX - 1u, &index))
+            goto usage;
+        if (sloop_ui_transport_active()) {
+            printf("PAT ERR playing\n");
+            return 1;
+        }
+        char name[SLOOP_PATTERN_NAME_MAX + 1];
+        if (!pat_find(kind, index, name)) {
+            printf("PAT ERR invalid\n");
+            return 1;
+        }
+        if (!sloop_patterns_delete(kind, name)) {
+            printf("PAT ERR delete\n");
+            return 1;
+        }
+        printf("PAT DELETE %s %u \"%s\" status=\"DELETED\"\n", pat_kind_token(kind),
+               (unsigned)index, name);
+        return 0;
+    }
+
+usage:
+    printf("用法: PAT LIST <piano|drum> | PAT LOAD <kind> <index=0..31> <track> | "
+           "PAT SAVE <kind> \"<name>\" <track> | PAT RENAME <kind> <index> \"<name>\" | "
+           "PAT DELETE <kind> <index>\n");
+    return 1;
+}
+
 esp_err_t app_console_init(void)
 {
     (void)sloop_ui_test_inject_reset();
@@ -5631,6 +7356,9 @@ esp_err_t app_console_init(void)
     esp_console_repl_config_t repl_cfg = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
     repl_cfg.prompt = "sloop> ";
     repl_cfg.max_history_len = 16;
+    /* 16,384：TAP/深命令路径实测可越过 8–10KB（5E-2 Task 8 复审的 8,192 试验在
+     * `TAP 144 646` 上触发 `Stack protection fault`），不可再缩。内部堆门线的
+     * 4KB FATFS 读冲击改由 LVGL 池移 PSRAM 吸收（见 sdkconfig.defaults）。 */
     repl_cfg.task_stack_size = 16384;
 
     esp_console_dev_usb_serial_jtag_config_t dev_cfg = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
@@ -5695,8 +7423,8 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t fm1_cmd = {
         .command = "FM1",
-        .help = "FM-1 联动诊断：STATUS 链路与收发计数；INFO/GET/SET/WATCH/PING 一问一答；EVENTS 推送计数（ADR-002）",
-        .hint = "STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>",
+        .help = "FM-1 联动诊断：STATUS 链路与收发计数；INFO/GET/SET/WATCH/PING 一问一答；EVENTS 推送计数（ADR-002）；UAC INFO|READ 转调 sloop_rec",
+        .hint = "STATUS|INFO|GET <scope> <id>|SET <scope> <id> <v>|WATCH <0|1|3>|PING|EVENTS [CLEAR]|TRACKMIX <track>|UAC INFO|READ <ms>",
         .func = &fm1_command,
     };
     ret = esp_console_cmd_register(&fm1_cmd);
@@ -5705,10 +7433,27 @@ esp_err_t app_console_init(void)
         return ret;
     }
 
+    const esp_console_cmd_t rec_cmd = {
+        .command = "REC",
+        .help = "录音/UAC 采集（5E-6）：INFO 状态投影；MONITOR on|off 监听混音（联动下唯一声源）；"
+                "DATE on|off 文件名加时间戳；NAME <prefix> 前缀；START [OVERWRITE]/STOP 写 SD；"
+                "SELFTEST <1..600> 合成正弦自检；WAV <path> 读 WAV 头；TO SAMPLE <name8> 转采样源；"
+                "AN 分析器快照；DYN 压限配置",
+        .hint = "INFO|MONITOR <on|off>|DATE [on|off]|NAME [<prefix>]|START [OVERWRITE]|STOP|"
+                "SELFTEST <sec>|WAV <path>|TO SAMPLE <name8>|AN|DYN [COMP|LIM on|off]|"
+                "DYN SET <thr|ratio10|atk|rel10|knee|makeup|ceil10|limrel10> <int>",
+        .func = &rec_command,
+    };
+    ret = esp_console_cmd_register(&rec_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 REC 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
     const esp_console_cmd_t sync_cmd = {
         .command = "SYNC",
-        .help = "FM-1 同步诊断（5C-1/5C-2/5C-3）：MODE [local|companion] 执行端模式；STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记",
-        .hint = "MODE [local|companion]|STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD",
+        .help = "FM-1 同步诊断（5C-1/5C-2/5C-3）：MODE [local|companion] 执行端模式；STATS 队列计数；ENQUE 入队一条 SET（改 FM-1 状态）；FLUSH 清空；HOLD 暂停/恢复工作壳；SNAP 设备快照；LIVE 设备 LIVE 状态；LOAD 重做初载（只读）；RELOAD 清重载标记；DSYN [kit] 设备 DSYN kit 副本（只读）",
+        .hint = "MODE [local|companion]|STATS|ENQUE <scope> <id> <v>|FLUSH|HOLD <on|off>|SNAP|LIVE|LOAD|RELOAD|DSYN [kit]",
         .func = &sync_command,
     };
     ret = esp_console_cmd_register(&sync_cmd);
@@ -5781,7 +7526,7 @@ esp_err_t app_console_init(void)
     const esp_console_cmd_t ui_cmd = {
         .command = "UI",
         .help = "UI 切页/查询当前页/池水位/诊断期静默（sloop_ui 页面注册表，ADR-008 懒建）",
-        .hint = "<mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
+        .hint = "<mixer|seq|live|patterns|recorder|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device>|DEVICE|MEM|KNOB <slot> <press|drag> <dx> <dy>|FORCEFAIL <page> [on|off]|QUIESCE <on|off>",
         .func = &ui_command,
     };
     ret = esp_console_cmd_register(&ui_cmd);
@@ -5814,6 +7559,18 @@ esp_err_t app_console_init(void)
         return ret;
     }
 
+    const esp_console_cmd_t text_cmd = {
+        .command = "TEXT",
+        .help = "共享文本输入模态诊断：OPEN/TYPE/OK/CANCEL/STAT（与键盘注入同一纯模型）",
+        .hint = "OPEN <title> <initial> <max=1..32> [charset=0|1|2] | TYPE <text> | OK | CANCEL | STAT",
+        .func = &text_command,
+    };
+    ret = esp_console_cmd_register(&text_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 TEXT 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
     const esp_console_cmd_t seq_cmd = {
         .command = "SEQ",
         .help = "音序诊断：DSTEP/MICRO/FILL/LOCK；EDIT 音符工具；PATTERN 工具与 undo/redo；"
@@ -5830,11 +7587,28 @@ esp_err_t app_console_init(void)
         return ret;
     }
 
+    const esp_console_cmd_t pat_cmd = {
+        .command = "PAT",
+        .help = "MIDI pattern 库诊断（5E-5）：LIST 列表；LOAD 应用到轨（钢琴 0..2 / 鼓 3）；"
+                "SAVE 采集当前轨；RENAME/DELETE（走带中拒绝）",
+        .hint = "LIST <piano|drum>|LOAD <kind> <index> <track>|SAVE <kind> \"<name>\" <track>|"
+                "RENAME <kind> <index> \"<name>\"|DELETE <kind> <index>",
+        .func = &pat_command,
+    };
+    ret = esp_console_cmd_register(&pat_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 PAT 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
     const esp_console_cmd_t smp_cmd = {
         .command = "SMP",
         .help = "采样槽上传/诊断（USR1..USR4）：SMP INFO 槽状态；BEGIN/DATA/HDR/END 分块上传"
-                "（scripts/sample_upload.py 对端）；ERASE 走状态层 CMD_SAMPLE_ERASE",
-        .hint = "INFO|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>",
+                "（scripts/sample_upload.py 对端）；ERASE 走状态层 CMD_SAMPLE_ERASE；"
+                "IMPORT <slot> <path> 异步导入（SMP JOB 轮询）、BUILD <slot> [files|chop] 组装当前源、"
+                "SRC LIST/CLEAR 源列表",
+        .hint = "INFO [FM1]|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>|"
+                "IMPORT <slot> <path>|JOB|BUILD <slot> [files|chop]|SRC LIST|SRC CLEAR",
         .func = &smp_command,
     };
     ret = esp_console_cmd_register(&smp_cmd);
@@ -5868,6 +7642,18 @@ esp_err_t app_console_init(void)
     ret = esp_console_cmd_register(&fm6p_cmd);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "注册 FM6P 命令失败: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    const esp_console_cmd_t fs_cmd = {
+        .command = "FS",
+        .help = "FATFS storage/SD 诊断（5E-1）：STAT 容量与挂载；SD MOUNT/UNMOUNT 按需挂载；LS 列目录；PUT/DATA/END 分块上传；RM 删除",
+        .hint = "STAT|LS [sd|storage] [dir]|PUT <vol> <path> BEGIN <len>|DATA <hex>|END|RM <vol> <path>",
+        .func = &fs_command,
+    };
+    ret = esp_console_cmd_register(&fs_cmd);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "注册 FS 命令失败: %s", esp_err_to_name(ret));
         return ret;
     }
 

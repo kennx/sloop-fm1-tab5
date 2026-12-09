@@ -1,0 +1,33 @@
+== sloop_ui knob math host test
+PASS k=1 值 ↔ 弧线值往返与钳位
+PASS k=2 环带判定（55..95px）
+PASS k=3 角度差归一化（跨死区/负角）
+PASS k=4 相对拖拽换算与钳位
+PASS k=5 格式化表（上游生成表口径）
+PASS k=6 鼓演奏 16 lane 键位（不回落合成轨）
+PASS k=7 演奏键路由（释放永远回原轨）
+PASS k=8 MONO 色表恰等于现行常量
+PASS k=9 GREEN accent 与固定字段
+PASS k=10 自定义 theme 覆盖颜色
+PASS k=11 参数页布局表：页数/页 id/est 与 EDIT/MIX 有序对账面
+PASS k=12 参数页布局表：chip 完整性（槽数/id/唯一名/枚举）
+PASS k=13 SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）
+PASS k=14 条件 chip 可见性与鼓轨逐槽锁定规则
+PASS k=15 八组导航：组表顺序/成员/13 页扁平轮转/104px 组签
+PASS k=16 EDIT 层步工具键：k/l/9/; 唯一且不占其它层
+PASS k=17 八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108
+PASS k=18 八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位
+PASS k=19 Live 读口：punch 编码（−1 ⇒ 0、0 ⇒ 1、26 ⇒ 27）
+PASS k=20 Song 编辑器：折叠/展开/容量/移动/删除/ADD
+PASS k=21 文本输入模型：插入/退格
+PASS k=22 文本输入模型：字符集过滤（默认大集 / FULL）
+PASS k=23 文本输入模型：上限（8/32 钳位）与初值截断
+PASS k=24 文本输入模型：确认接走且只接一次
+PASS k=25 文本输入模型：取消清空与重开
+PASS k=26 文本输入键码 → 字符（控制键返回 0）
+
+26 passed, 0 failed
+KNOB TEST PASSED
+== sloop_ui SONG view host test
+view test: 2 passed, 0 failed
+VIEW TEST PASSED

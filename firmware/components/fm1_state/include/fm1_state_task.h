@@ -19,6 +19,7 @@
 #include "esp_err.h"
 #include "fm1_ctrl.h"
 #include "fm1_state.h"
+#include "sloop_core.h"
 #include "sloop_store.h"
 
 #ifdef __cplusplus
@@ -67,6 +68,57 @@ void fm1_state_task_song_refresh(void);
 void fm1_state_task_song_cancel(void);
 /* fm1_ctrl 回执入口（main.c 调用）：只让纯状态机前进一步并唤醒工作壳，不在回调里入队。 */
 void fm1_state_task_song_result(const sync_req_t *req, const fm1_result_t *res);
+
+/* ---- COMPANION 采样上传（5E-2 Task 9a；纯状态机 fm1_smp.h）----
+ * 工作壳按 SMP_BEGIN → 256B WRITE … → SMP_END 一次一块推进；同一时刻一个会话与一个 outstanding。
+ * 每请求预算 1.5s；协议层 rc ≠ 0 或传输失败即停止并保留 rc（0xFF = 传输/超时），**绝不重试 flash 写**。
+ * 不写本地 USR 槽、不碰 sloop_store_sample_*：data 由调用方持有到 busy 落下为止（会话只读）。
+ * upload 未启动 / 链路不在 / 会话忙 / 参数非法 ⇒ false；info 是同步只读请求（SMP_INFO），不占会话。 */
+bool fm1_state_task_smp_upload(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], const uint8_t *data, size_t len);
+bool fm1_state_task_smp_busy(void);
+uint8_t fm1_state_task_smp_rc(void);
+bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t *out);
+/* 同步 SMP_ERASE（整槽，设备侧 ~1s）：与上传会话互斥（上传忙 ⇒ ESP_ERR_INVALID_STATE，不发帧）；
+ * 链路不在 ⇒ ESP_ERR_NOT_ALLOWED。返回传输结果，*rc = 设备协议层 rc（0 = 成功）。只在显式诊断 /
+ * 页面 ERASE 时调用，不参与快照。 */
+esp_err_t fm1_state_task_smp_erase(uint8_t slot, uint8_t *rc);
+
+/* ---- COMPANION DSYN kit（5E-3 Task 13；纯状态机 fm1_dsyn.h）----
+ * copy：缓存有效才回 true；未读 ⇒ 登记一次 73 GET 并回 false（页面下一拍再读）。
+ * set/head/factory/store/play：只登记并唤醒工作壳（80 ms 防抖、按 lane 合并、STORE 先发待发编辑）；
+ * store/play 在 STORE 在飞或已排队时返回 false。flush 让待发编辑立刻下发（松手）。
+ * rc：0 = 成功/进行中，1 = PUT 参数 / 3 = 播放中的 STORE，0xFF = 传输/超时/断链。
+ * 请求由工作壳经 fm1_session 发；本组接口只取 s_mux 做内存读写，不阻塞在协议上。 */
+bool fm1_state_task_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out);
+bool fm1_state_task_dsyn_set(uint8_t kit, uint8_t lane, const uint8_t sound[22]);
+bool fm1_state_task_dsyn_head(uint8_t kit, const char name[8], uint8_t crush, uint8_t src);
+bool fm1_state_task_dsyn_factory(uint8_t kit, uint8_t src);
+bool fm1_state_task_dsyn_store(void);
+bool fm1_state_task_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity);
+void fm1_state_task_dsyn_flush(void);
+bool fm1_state_task_dsyn_busy(void);
+uint8_t fm1_state_task_dsyn_rc(void);
+/* 页面 Store 横幅：最近一次成功 STORE 之后又有编辑（COMPANION）。 */
+bool fm1_state_task_dsyn_unsaved(void);
+
+/* ---- COMPANION FM6 patch / 银行（5E-4 Task 18；纯状态机 fm1_fm6.h）----
+ * copy / bank_get / list：缓存有效才回 true；未读 ⇒ 登记一次 68 GET / 70 LIST 并回 false
+ * （页面下一拍再读）。send：Live = 最后一次编辑后 150 ms 下发整 patch（True），Store 的显式
+ * Send = live=false，立即单发。bank_put / bank_erase 写 flash（NO_RETRY）；成功自动刷新 LIST。
+ * 一次一个 outstanding；本组接口只取 s_mux 做内存读写，不阻塞在协议上。
+ * rc：0 = 成功/进行中，1 = 参数 / 2 = flash（或空槽 / 备份还原占用）/ 3 = 走带中，
+ * 0xFF = 传输/超时/断链。 */
+bool fm1_state_task_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_refresh(uint8_t track);              /* 显式重读该轨（Read from track） */
+bool fm1_state_task_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live);
+bool fm1_state_task_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]); /* F1..F8 */
+bool fm1_state_task_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool fm1_state_task_fm6_bank_erase(uint8_t index);
+bool fm1_state_task_fm6_list(edp_fm6_list_t *out);
+void fm1_state_task_fm6_bank_refresh(void);
+bool fm1_state_task_fm6_busy(void);
+uint8_t fm1_state_task_fm6_rc(void);
 
 /* ---- 步数据回灌（DI-80；main.c 的回执回调调用；都不发帧）---- */
 /* TRACK 27 的成功回执：track = 设备回显的选中轨（步数据按它选轨）并唤醒工作壳。未启动无效果。 */

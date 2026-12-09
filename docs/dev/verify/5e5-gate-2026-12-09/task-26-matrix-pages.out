@@ -1,0 +1,113 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: docs/dev/verify/5e5-gate-2026-12-09/matrix-20261209-092139
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.3s）
+  [PASS] STORE AUTO OFF
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI seq
+  [PASS] SEQ APPLY DSTEP 0 15 56 0
+  [PASS] SEQ APPLY DSTEP 1 4 0 0
+  [PASS] SEQ APPLY DSTEP 2 4112 0 0
+  [PASS] seq drum：步 1 力度 HARD
+  [PASS] seq drum：步 3 力度 SOFT
+  [PASS] seq-drum: 落地页 page=20（期望 20）
+  [fw] SCR
+  [fw] I (10846) sloop_console: SCR: 传输前 PSRAM 剩余 27737744 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5e5-gate-2026-12-09/matrix-20261209-092139/seq-drum.png  (1280x720 rgb565)
+  [PASS] seq-drum.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] seq-drum.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-drum.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] seq-drum.png: (96,222) track3 实测 (224, 104, 24) 期望 (224, 104, 24)（容差 16）
+  [PASS] seq-drum.png: (288,222) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-drum.png: (198,188) panel_sel 实测 (40, 52, 64) 期望 (40, 52, 64)（容差 16）
+  [PASS] seq-drum.png: (378,98) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-drum.png: (564,168) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-drum.png: (932,160) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-drum.png: region(2,206,58,712) text_dim 命中 1388（≥60） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] SEQ APPLY DSTEP 2 4112 0 0
+  [PASS] SEQ APPLY DSTEP 1 0 0 0
+  [PASS] SEQ APPLY DSTEP 0 15 57 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] seq-drum.png: 条目后 LIVEHASH 436B7169 == 归一起点 436B7169
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI seq
+  [PASS] seq-default: 落地页 page=20（期望 20）
+  [fw] SCR
+  [fw] I (29436) sloop_console: SCR: 传输前 PSRAM 剩余 27737744 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5e5-gate-2026-12-09/matrix-20261209-092139/seq-default.png  (1280x720 rgb565)
+  [PASS] seq-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] seq-default.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-default.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] seq-default.png: (378,98) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-default.png: (474,98) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (658,98) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (70,188) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (326,188) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (8,184) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (604,160) panel 实测 (32, 40, 48) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (564,168) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (932,160) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: 条目后 LIVEHASH 436B7169 == 归一起点 436B7169
+  [PASS] UI patterns
+  [PASS] TAP 510 96
+  [PASS] patterns-default: 落地页 page=22（期望 22）
+  [fw] SCR
+  [fw] I (47066) sloop_console: SCR: 传输前 PSRAM 剩余 27737744 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5e5-gate-2026-12-09/matrix-20261209-092139/patterns-default.png  (1280x720 rgb565)
+  [PASS] patterns-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] patterns-default.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] patterns-default.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-default.png: (438,86) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 10）
+  [PASS] patterns-default.png: (610,86) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-default.png: (24,136) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 8）
+  [PASS] patterns-default.png: count(24, 136, 232, 190) accent present 命中 455（≥40） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] patterns-default.png: (976,163) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-default.png: 条目后 LIVEHASH 436B7169 == 归一起点 436B7169
+  [PASS] UI patterns
+  [PASS] TAP 682 96
+  [PASS] patterns-drums: 落地页 page=22（期望 22）
+  [fw] SCR
+  [fw] I (65716) sloop_console: SCR: 传输前 PSRAM 剩余 27737744 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] docs/dev/verify/5e5-gate-2026-12-09/matrix-20261209-092139/patterns-drums.png  (1280x720 rgb565)
+  [PASS] patterns-drums.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] patterns-drums.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] patterns-drums.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-drums.png: (438,86) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-drums.png: (610,86) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 10）
+  [PASS] patterns-drums.png: (24,136) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 8）
+  [PASS] patterns-drums.png: count(24, 136, 232, 190) track3 present 命中 616（≥40） 最近 (224, 104, 24) 期望 (224, 104, 24)
+  [PASS] patterns-drums.png: (976,163) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-drums.png: 条目后 LIVEHASH 436B7169 == 归一起点 436B7169
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI seq
+  [PASS] 四轨引擎·预置回到起点：{0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}（期望 {0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(0, (0, 16), 20, 4, 0)（期望 (0, (0, 16), 20, 4, 0)）
+  [PASS] LIVEHASH 436B7169 == 起点 436B7169
+  [PASS] STORE AUTO on
+[INFO] PNG 4/4 张（SKIP 0 条：无）；锚点 34 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 436B7169）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 4 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原（docs/dev/verify/5e5-gate-2026-12-09/matrix-20261209-092139）

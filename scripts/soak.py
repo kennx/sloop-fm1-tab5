@@ -18,9 +18,14 @@
        首末差 ≥ HEAP_NET_FLOOR（-8KB）；任一连续 3 个采样窗口「非增且累计下滑
        > HEAP_JITTER（2KB）」视为泄漏趋势（覆盖逐次下降与带平段的下滑）；
        全程非增（含平段、无任何回升）且净下降 ≥ HEAP_JITTER 亦判失败；internal_min ≥ 60KB；
-    2. 每次采样 streaming=1 且 xrun=0（流式音频无欠载）；
-    3. 相邻采样窗口 duty_window ≤ 2× 阶段 2 静默渲染基线 9.44%（= 18.88%）；
+    2. 每次采样 streaming=1 且 xrun=0（流式音频无**连续两块**超预算的欠载风险；
+       单块迟到只记 `late`，由 DMA 队列吸收，见 sloop_hal.h 与 DI-115）；
+    3. 相邻采样窗口 duty_window ≤ DUTY_MAX_PCT（40%）：2×静默基线的旧口径把
+       「工程里有几个声部」误判成 DSP 回归——3–4 个 FM6 声部的稳态实测 23–27%，
+       而同一工程全部静音时仍是 9.6%（5E-6 DI-115）。40% 仍能抓住约 1.5× 的渲染
+       回归，且留出真实余量（预算 5.8ms，40% = 2.3ms）；
        duty_mean 是本次启流累计均值，保留记录但不把首样本启动瞬态当作稳态超载；duty_max 记录；
+       --save-window 的那段采样区间（flash 擦写 + SAVE/LOAD）同样只记录不判（xrun 由判定 9 判）；
     4. 音频任务栈余量 ≥ 2KB；
     5. KEY STATS count 增量 == 期望事件数（每轮 2 个：down/up）。注意：KEY 注入走
        与物理键盘相同的入口，计数增量证明「console 注入的命令被执行了」，**不**证明
@@ -35,7 +40,7 @@
        恢复 ON；
        窗口外累计 xrun 不得再增长（xrun 是自启动累计值，基线可为非 0）。不带该参数时行为不变
        （每次采样 xrun 必须为 0）；
-   10. 跨组池检查：SEQUENCER 稳态下 10 轮「八个组的代表页各访问一次 → 回 SEQUENCER」，
+   10. 跨组池检查：SEQUENCER 稳态下 10 轮「九个组的代表页各访问一次 → 回 SEQUENCER」，
        `UI MEM` 的 pool_free 首末差与单次下降都 ≤ 128B（组作用域不变量 + R34 实测
        噪声 84B；测量点固定在 SEQUENCER 稳态，避开各页面 TLSF 碎片的涨落）。
 
@@ -68,33 +73,35 @@ import inject  # noqa: E402
 PAGES = {"mixer": 1, "sound": 6, "sample": 8,                    # id 2 = 空位（旧 STEP 页 5D-1b 退役）
          "projects": 9, "presets": 10, "song": 11,                    # id 7 = 空位（FM6 页已删）
          "dsyn": 12, "fm6p": 13, "system": 14,
-         "tools": 18, "device": 19, "seq": 20, "live": 21}
-# 13 页（5D-2 Task 6）：PLAY(0) / TRANSPORT(3) 随 5D-2 退役、STEP(2) 5D-1b 退役、FM6(7) 空位、
+         "tools": 18, "device": 19, "seq": 20, "live": 21, "patterns": 22, "recorder": 23}
+# 15 页（5E-6 Task 31）：PLAY(0) / TRANSPORT(3) 随 5D-2 退役、STEP(2) 5D-1b 退役、FM6(7) 空位、
 # GLOBAL/FX/MOD/SCALE/VOICE（4/5/15/16/17）不注册；5D-1a 追加 SEQUENCER（seq，启动页）、
-# 5D-2 追加 LIVE（SEQ 组第二张子签）。
+# 5D-2 追加 LIVE（SEQ 组第二张子签）、5E-5 追加 PATTERNS（SEQ 组第三张子签）、
+# 5E-6 追加 RECORDER=23（第 9 组 REC 单页）。
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
 # 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
 # soak-selftest.py 对源码校验。
 GROUP_PAGES = {"mixer": (1,), "edit": (6,), "mix": (18,),
-               "synth": (8, 12, 13), "seq": (20, 21), "song": (11,), "file": (9, 10), "sys": (14, 19)}
-NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，13 页
+               "synth": (8, 12, 13), "seq": (20, 21, 22), "song": (11,), "file": (9, 10),
+               "sys": (14, 19), "rec": (23,)}
+NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，15 页
 TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
 TAB_SUB_W, TAB_SUB_SLOTS = inject.UI_SUB_W, inject.UI_GROUP_SLOTS                            # 176 / 5
 if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid, _ in NAV_ORDER]
         or list(GROUP_PAGES) != [g.lower() for g in inject.UI_GROUP_NAMES]):
-    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5D-2 Task 6 起应为 13 页 / 8 组）")
+    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5E-6 起应为 15 页 / 9 组）")
 HEAP_FLOOR = 60 * 1024          # AGENTS §5.5 内存门禁：internal_free / internal_min 下限
 HEAP_NET_FLOOR = -8 * 1024      # 采样首末差下限（30min 内累计下降超过 8KB 视为泄漏）
 HEAP_JITTER = 2 * 1024          # 连续 3 个采样窗口的非增累计下滑容差
-DUTY_BASELINE_PCT = 9.44        # 阶段 2 静默渲染基线（2-engine-2026-11-20/task-4-audio-perf.log）
-DUTY_MAX_PCT = 2 * DUTY_BASELINE_PCT
+DUTY_BASELINE_PCT = 9.44        # 阶段 2 静默渲染基线（2-engine-2026-11-20/task-4-audio-perf.log），仅记录
+DUTY_MAX_PCT = 40.0             # 内容相关的稳态上限（证据与理由见文件头判定 3 / DI-115）
 STACK_FLOOR = 2048
 KEY_EVENTS_PER_CYCLE = 2        # 每轮 KEY down + up
 SAVE_WINDOW_XRUN_MAX = 16       # --save-window 内允许的 xrun 增量（flash 擦写不饿死音频）
 POOL_RT_NOISE = 128             # 跨组往返 pool_free 容差（R34 实测 84B；nav ⑧ 同口径）
-POOL_RT_ROUNDS = 10             # 测量轮数（每轮访问 pool_rt_pages(轮) 的 8 张代表页各一次）
-# 八个组各取代表页（组名 → 页名，或页名元组 = 按轮交替；P4-F Task 7 定稿：九组
+POOL_RT_ROUNDS = 10             # 测量轮数（每轮访问 pool_rt_pages(轮) 的 9 张代表页各一次）
+# 九个组各取代表页（组名 → 页名，或页名元组 = 按轮交替；P4-F Task 7 定稿：九组
 # 全覆盖——MIXER 入表；EDIT 是 SOUND：页名 `sound`，`analog`/`fm6` 是它的 console 别名；MIX 自
 # 5B-1 起只有 TOOLS，不再按轮交替；SYS 两页（5B-3）仍以 SYSTEM 为代表——池往返要压的是重页，
 # DEVICE 只有 376B，由 visit_all_pages 的扁平访问覆盖）。5D-2 Task 6：PLAY 组随页删除（不再有
@@ -102,7 +109,8 @@ POOL_RT_ROUNDS = 10             # 测量轮数（每轮访问 pool_rt_pages(轮)
 # 1,024B）。代表页必须属于它代表的组，且每张在 POOL_RT_ROUNDS 里被测同样多轮（import 时校验）。
 # 轮数与阈值不变。
 POOL_RT_REP = {"mixer": "mixer", "edit": "sound", "mix": "tools", "synth": "dsyn",
-               "seq": "live", "song": "song", "file": "projects", "sys": "system"}
+               "seq": "live", "song": "song", "file": "projects", "sys": "system",
+               "rec": "recorder"}
 
 
 def pool_rt_pages(round_index: int = 0) -> tuple:
@@ -119,7 +127,7 @@ if (set(POOL_RT_REP) != set(GROUP_PAGES)
                for group, pages in POOL_RT_REP.items()
                for page in (pages if isinstance(pages, tuple) else (pages,)))
         or any(POOL_RT_ROUNDS % (len(p) if isinstance(p, tuple) else 1) for p in POOL_RT_REP.values())):
-    raise SystemExit("soak 代表页不一致：POOL_RT_REP 须覆盖八个组、页属于该组、"
+    raise SystemExit("soak 代表页不一致：POOL_RT_REP 须覆盖九个组、页属于该组、"
                      "且多代表页的组在 POOL_RT_ROUNDS 内各轮被测同样多轮")
 PANIC_TOKENS = ("panic", "Guru Meditation", "task_wdt", "abort()", "Backtrace", "assert failed")
 
@@ -205,11 +213,11 @@ def switch(s, page: str) -> None:
     s.expect_int(r"page=(\d+)", PAGES[page], f"STATE page（{page}）")
 
 
-GROUPS = ("mixer", "edit", "mix", "synth", "seq", "song", "file", "sys")  # 八组（5D-2 Task 6）
+GROUPS = ("mixer", "edit", "mix", "synth", "seq", "song", "file", "sys", "rec")  # 九组（5E-6 Task 31）
 
 
 def visit_all_pages(s) -> None:
-    """采样前把 13 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过八个组签
+    """采样前把 15 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过九个组签
     （与物理组签同一动作函数），最终停在 SEQUENCER（启动页、稳态页）——组作用域（ADR-005 §5）
     下采样时只驻留 SEQ 组的页面；`UI MEM` 的分组行给出该组的 built/sum_delta。"""
     for group in GROUPS:
@@ -261,8 +269,8 @@ def ui_pool_free(s) -> int:
 
 
 def pool_round_trip(s) -> dict:
-    """组作用域池检查（SEQUENCER 稳态口径，与 nav ⑧ / song ⑩ 同源）：每轮把八个组
-    （MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS）的代表页各访问一次再回 SEQUENCER，**测量点固定在
+    """组作用域池检查（SEQUENCER 稳态口径，与 nav ⑧ / song ⑩ 同源）：每轮把九个组
+    （MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS/REC）的代表页各访问一次再回 SEQUENCER，**测量点固定在
     SEQUENCER 稳态**（离开组即销毁，启动页的池水位不含任何页面的 TLSF 碎片涨落；SEQUENCER 与
     LIVE 同组、同为单对象自绘页）。R34 的每往返 ~268B 泄漏（styles_init 每页只跑一次）会被
     10 轮累计显著超过；首末差与单次下降都 ≤ POOL_RT_NOISE。
@@ -514,9 +522,13 @@ def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
         r["duty_window"] = window_duty
         if math.isnan(window_duty):
             problems.append(f"t={r['t']}s render_blocks 未增加或计数回退，无法计算 duty_window")
+        elif window is not None and r["t"] == window["row_t"]:
+            # save 窗口的这段采样区间里有一次 STORE PROJ SAVE + LOAD（flash 擦写 + 写盘），不是稳态
+            # 渲染：与首样本同理只记录不判（窗口内 xrun 增量由判定 9 单独判）。
+            r["duty_window_save_exempt"] = True
         elif window_duty > DUTY_MAX_PCT:
             problems.append(f"t={r['t']}s 占空比 duty_window={window_duty:.2f}% > "
-                            f"2×基线 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
+                            f"上限 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
     if pool is not None:
         if pool["delta"] < -POOL_RT_NOISE:
             problems.append(f"跨组往返池首末差 {pool['delta']}B（< -{POOL_RT_NOISE}B）")
@@ -612,7 +624,10 @@ def main() -> None:
 
         if args.save_window > 0:
             window = save_window(s, args.save_window, take_sample, args.section_capture)
-            next_sample = args.interval  # 窗口后的采样已经取过，下一次按间隔
+            # 窗口自身消耗了 elapsed（save_window 的 sleep + 采样）：下一次采样按**窗口结束后**的
+            # 时刻起算。写成定值 args.interval 会让主循环把整段窗口当成「欠下的采样」逐轮补跑
+            # （实测每 ~3s 一轮 cycle），duty_window 因此虚高（5E-7 门禁 t≈908/938 的 40%+ 即此）。
+            next_sample = (time.monotonic() - t0) + args.interval
 
         while True:
             elapsed = time.monotonic() - t0
@@ -683,8 +698,9 @@ def main() -> None:
     lines.append(f"内存判定：HEAP_FLOOR={HEAP_FLOOR}B（internal_free 与 internal_min），"
                  f"HEAP_NET_FLOOR={HEAP_NET_FLOOR}B（首末差），"
                  f"HEAP_JITTER={HEAP_JITTER}B（连续 3 采样非增累计下滑容差）")
-    lines.append(f"占空比判定：基线 {DUTY_BASELINE_PCT:.2f}%（阶段 2 静默渲染），"
-                 f"上限 2× = {DUTY_MAX_PCT:.2f}% 应用于相邻采样 duty_window="
+    lines.append(f"占空比判定：上限 {DUTY_MAX_PCT:.2f}%（内容相关稳态上限；"
+                 f"阶段 2 静默基线 {DUTY_BASELINE_PCT:.2f}% 仅记录），"
+                 f"应用于相邻采样 duty_window="
                  "(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；"
                  "duty_mean 保留本次启流累计值，首样本无窗口不判")
     if pool is not None:

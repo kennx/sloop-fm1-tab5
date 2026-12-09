@@ -29,7 +29,11 @@ static TaskHandle_t audio_task;
 static volatile bool audio_running;     /* 任务存活且尚未退出渲染循环（start 置位；任务退出循环/被删时清除） */
 static volatile bool stop_requested;
 static sloop_hal_render_fn_t render_fn;
-static int32_t render_buf[2][AUDIO_HALF_FRAMES * 2u];
+/* 渲染输出缓冲（2×256 帧 int32 = 4KB）放 PSRAM：它只在「渲染完 → 转 int16」之间被顺序
+ * 读写一次，不是 DSP 热状态；留在内部 RAM 会与 DI-112 的 FATFS 4KB 冲击缓冲抢同一块
+ * 堆（5E-6 soak：internal_min 61,204 < 61,440）。真正交给 codec 的 output_buf 必须留在
+ * 内部（DMA 可寻址）。 */
+static int32_t *render_buf;
 static int16_t output_buf[2][AUDIO_HALF_FRAMES * 2u];
 /* 音频任务的栈必须整块落在内部 L2MEM：P4 的 32KB LP SRAM 是 MALLOC_CAP_INTERNAL 的低优先级
  * 兜底堆，L2MEM 拿不出连续的整块栈时（当时的 DI-26 泄漏——全量 ENG SELFTEST 之后；该泄漏已修，见 sloop_core_init 快照前的预初始化）xTaskCreate
@@ -39,7 +43,9 @@ static int16_t output_buf[2][AUDIO_HALF_FRAMES * 2u];
  * 没有 DMA 能力）显式分配，复位前常驻复用；TCB 静态。 */
 static StackType_t *audio_stack;
 static StaticTask_t audio_tcb;
-static volatile uint32_t xruns;
+static volatile uint32_t xruns;      /* 连续两块超预算（欠载风险） */
+static volatile uint32_t lates;      /* 单块超预算（deadline miss，诊断） */
+static int64_t stream_started_us;    /* 本次启流时刻：warm-up 窗口起点 */
 /* 渲染耗时统计（窗口 = 本次流会话：sloop_hal_audio_start 清零，故 ENG PERF 的
  * duty_* 是「本次启流以来」而非自开机累计）。仅供诊断读取，读取方 console
  * 容忍单块级撕裂（均值误差 < 1 块）。 */
@@ -111,6 +117,11 @@ uint32_t sloop_hal_audio_xruns(void)
     return xruns;
 }
 
+uint32_t sloop_hal_audio_late(void)
+{
+    return lates;
+}
+
 bool sloop_hal_audio_streaming(void)
 {
     return audio_task != NULL;
@@ -138,17 +149,30 @@ static void audio_task_run(void *arg)
 {
     (void)arg;
     uint32_t half = 0;
+    bool prev_late = false;
     const int64_t budget_us = (int64_t)AUDIO_HALF_FRAMES * 1000000 / AUDIO_RATE;
     while (!stop_requested) {
         int64_t started = esp_timer_get_time();
-        render_fn(render_buf[half], AUDIO_HALF_FRAMES);
+        render_fn(render_buf + half * AUDIO_HALF_FRAMES * 2u, AUDIO_HALF_FRAMES);
         int64_t render_us = esp_timer_get_time() - started;
         render_blocks++;
         render_us_sum += (uint64_t)render_us;
         if ((uint32_t)render_us > render_us_max) render_us_max = (uint32_t)render_us;
-        if (render_us > budget_us) xruns++;
+        /* 期限判据：单块迟到记 late（DMA 队列里还有已排队的音频，不构成欠载）；
+         * **连续两块**都迟到才计入 xrun——此时迟到量已超过队列余量，有可闻丢帧。
+         * 开流后的 warm-up 窗口（冷缓存/开机页构建、走带未播放）不计。 */
+        if (render_us > budget_us) {
+            if (esp_timer_get_time() - stream_started_us >=
+                (int64_t)SLOOP_HAL_AUDIO_WARMUP_MS * 1000) {
+                lates++;
+                if (prev_late) xruns++;
+            }
+            prev_late = true;
+        } else {
+            prev_late = false;
+        }
         for (uint32_t i = 0; i < AUDIO_HALF_FRAMES * 2u; i++) {
-            int32_t sample = render_buf[half][i];
+            int32_t sample = render_buf[half * AUDIO_HALF_FRAMES * 2u + i];
             output_buf[half][i] = (int16_t)(sample > 32767 ? 32767 : sample < -32768 ? -32768 : sample);
         }
         if (esp_codec_dev_write(codec, output_buf[half], sizeof(output_buf[half])) != 0) {
@@ -179,7 +203,18 @@ esp_err_t sloop_hal_audio_start(sloop_hal_render_fn_t render)
     render_blocks = 0;
     render_us_sum = 0;
     render_us_max = 0;
+    xruns = 0;
+    lates = 0;
+    stream_started_us = esp_timer_get_time();
     audio_running = true;
+    if (render_buf == NULL) {
+        render_buf = heap_caps_malloc(2u * AUDIO_HALF_FRAMES * 2u * sizeof(int32_t),
+                                      MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (render_buf == NULL) {
+            audio_running = false;
+            return ESP_ERR_NO_MEM;
+        }
+    }
     if (audio_stack == NULL) audio_stack = heap_caps_malloc(AUDIO_TASK_STACK, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
     if (audio_stack == NULL) {
         audio_running = false;
@@ -200,7 +235,8 @@ esp_err_t sloop_hal_audio_start(sloop_hal_render_fn_t render)
  * → vTaskDelete → 句柄置 NULL；codec 保持打开（AUD TONE 仍可用）。
  * 不可直接 vTaskDelete 阻塞在 esp_codec_dev_write 里的任务：那会把 i2s_channel
  * 的 binary 信号量永久留在被删任务手里（实测 AUD TONE 报 "channel is not
- * enabled"）。缓冲、render_fn 与 TCB 均为 static，栈是首次启流分配的常驻 L2MEM 整块，无任务局部对象。
+ * enabled"）。output_buf/render_fn/TCB 均为 static；render_buf（PSRAM）与任务栈是首次启流
+ * 分配的常驻块，无任务局部对象。
  * 返回：正常停流 ESP_OK；超时强删或已删任务 1s 内未被 IDLE 回收（静态 TCB 不能复用）
  * 返回 ESP_ERR_INVALID_STATE（同时置 broken，后续 sloop_hal_audio_start 拒绝启流，需复位设备）。
  * 调用上下文：console REPL（ENG TRIG/ENG AUDIO）是启停的常规上下文；main.c 开机

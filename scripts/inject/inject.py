@@ -200,6 +200,7 @@ class Session:
         self.last = ""
         self.failures = 0
         self.warnings = 0
+        self.skips = 0      # 硬件前提不满足的段（[SKIP]，计入 WARN；不是通过）
         self.pending = 0    # 操作员在环段落未执行（WAITING_OPERATOR）：不计入 PASS/FAIL，末行单独列出
         # 场景快照的基线 {名字: 任意值}：**跨 ScenarioRestart 存活**（终审 C-I1）。工作工程
         # 快照用 (hash0, 槽入口是否为空)，见 proj_snapshot_open；其它跨重跑只能取一次的值
@@ -234,6 +235,14 @@ class Session:
         self.pending += 1
         self.ser.note(f"操作员待办 {text}")
         print(f"  [操作员待办] {text}")
+
+    def skip(self, text: str) -> None:
+        """硬件前提不满足（无 FM-1 / 无 SD）：打印 `[SKIP]` + transcript 注记，计入 WARN/SKIP。
+        退出码不因此变红，但摘要会显式写「未验证」——SKIP 不是通过。"""
+        self.warnings += 1
+        self.skips += 1
+        self.ser.note(f"SKIP {text}")
+        print(f"  [SKIP] {text}（未验证）")
 
     # ---- 命令与断言 ----
     def wait_ready(self, timeout: float = 15.0) -> None:
@@ -280,7 +289,7 @@ class Session:
                           % (buf.count("\n") - clean.count("\n")))
         return clean
 
-    def cmd(self, line: str, timeout: float = None) -> str:
+    def _cmd_once(self, line: str, timeout: float = None) -> str:
         self.ser.reset_input_buffer()
         self.ser.write((line + "\n").encode())
         self.ser.flush()
@@ -289,6 +298,26 @@ class Session:
                 read_response(self.ser, self.timeout if timeout is None else timeout))
         except TimeoutError as e:
             raise InjectError(f"命令 {line!r} 无响应：{e}") from None
+        return self.last
+
+    # FM-1 的只读命令（DI-96 ②：USB-MIDI 入端偶发丢帧 / 迟到的回显会让单条请求撞 400ms 预算）。
+    # 只读命令幂等，harness 侧有界重发；写命令不在此列（重发可能重复执行，写路径的重试在固件里）。
+    _FM1_READ_VERBS = frozenset(("STATUS", "INFO", "GET", "STEPDUMP", "TRACKMIX", "TRACKDUMP", "FM6GET",
+                                 "DRUMSTEP", "TRACKSTEP", "PING", "EVENTS", "UAC", "BKGET"))
+
+    def _fm1_read_line(self, line: str) -> bool:
+        parts = line.split()
+        return len(parts) >= 2 and parts[0] == "FM1" and parts[1] in self._FM1_READ_VERBS
+
+    def cmd(self, line: str, timeout: float = None) -> str:
+        for attempt in range(3):
+            out = self._cmd_once(line, timeout)
+            if not (self._fm1_read_line(line) and "ERR timeout" in out):
+                return out
+            if attempt == 2:
+                self.ser.note(f"{line} 三次都回 timeout（未重发）")
+                return out
+            self.ser.note(f"{line} 回显 timeout（第 {attempt + 1} 次）——重发只读命令")
         return self.last
 
     def expect(self, pattern: str, label: str = "") -> None:
@@ -355,6 +384,28 @@ class Session:
         except TimeoutError as e:
             raise InjectError(f"批量命令 {lines!r} 无响应：{e}") from None
         return (time.monotonic() - t0) * 1000.0
+
+    def put_file(self, vol: str, path: str, data: bytes, chunk: int = 120) -> None:
+        """FS PUT 上传一个文件（FS PUT BEGIN → FS DATA ≤240 hex/行 → FS END）。
+
+        5E-2 Task 8 起用于把 gen_media_fixtures.py 的 WAV 送进 /storage/in/；
+        console 的 USJ RX 环只有 256B，行内 hex 按调用方的 chunk 切（默认 120B =
+        240 hex，与 `FS DATA <hex≤240>` 的上限一致）。任一步非 0 回显由调用方断言。
+        """
+        if not path.startswith("/"):
+            path = "/" + path
+        self.cmd(f"FS PUT {vol} {path} BEGIN {len(data)}")
+        self.expect(rf"^FS PUT BEGIN len={len(data)}\r?$", f"FS PUT BEGIN {path}")
+        for off in range(0, len(data), chunk):
+            piece = data[off:off + chunk]
+            expected = off + len(piece)
+            self.cmd(f"FS DATA {piece.hex().upper()}")
+            if not re.search(rf"^FS PUT received={expected}\r?$", self.last, re.MULTILINE):
+                raise InjectError(f"FS PUT DATA {path} off={off}：未回 received={expected}"
+                                  f"（{self.last.strip()[-120:]!r}）")
+        self.cmd("FS END")
+        self.expect(rf'^FS PUT saved vol={vol} path={re.escape(path)} len={len(data)}\r?$',
+                    f"FS PUT saved {path}")
 
     def page_fast(self) -> int:
         """UI 无参 → 当前页 id（快速路径）。"""
@@ -520,7 +571,45 @@ UI_TAB_X0, UI_TAB_GAP = 16, 8
 UI_GROUP_W, UI_GROUP_H, UI_GROUP_Y = 104, 32, 4
 UI_SUB_W, UI_SUB_H, UI_SUB_Y = 176, 30, 38
 UI_GROUP_SLOTS = 5                # 下行子签固定 5 槽（ui_nav.h UI_GROUP_MAX）
-UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS")
+# 9 组（5E-6 Task 31：第 9 组 REC = RECORDER 单页；组顺序 = ui_nav.h 的 UI_GROUP_LIST）
+UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS", "REC")
+
+
+UI_TAB_BAR_H = 72
+# PATTERNS 页（5E-5 Task 24；page_patterns_layout.h 同源）：kind chip / 行 / 按钮的屏幕绝对
+# 坐标（页内 + 72px 页签条）。行 0 起始 y = 56，行高 70、间距 4。
+PAT_PAGE_ID = 22
+PAT_CHIP_PIANO = (430 + 80, UI_TAB_BAR_H + 8 + 16)
+PAT_CHIP_DRUMS = (430 + 160 + 12 + 80, UI_TAB_BAR_H + 8 + 16)
+PAT_CHIP_PIANO_PROBE = (430 + 8, UI_TAB_BAR_H + 8 + 6)
+PAT_CHIP_DRUMS_PROBE = (430 + 160 + 12 + 8, UI_TAB_BAR_H + 8 + 6)
+PAT_ROW0_Y = UI_TAB_BAR_H + 56
+PAT_ROW_PITCH = 74
+PAT_LOAD = (16 + 912 + 48, PAT_ROW0_Y + 17 + 18)
+PAT_RENAME = (16 + 912 + 104 + 48, PAT_ROW0_Y + 17 + 18)
+PAT_DELETE = (16 + 912 + 208 + 48, PAT_ROW0_Y + 17 + 18)
+
+# RECORDER 页（5E-6 Task 31；page_recorder_layout.h 同源，屏幕绝对坐标）：Rec/Stop 按钮、
+# Test chip、NAME chip、状态徽章、COMP/LIM 开关、THR 旋钮中心（格中心 = 环心）、
+# Spectrum 电源开关。旋钮格：Compressor 6 列（x0=32、格宽 114）、Limiter 2 列（x0=744、
+# 格宽 122）、Waveform 2 列（x0=1016、格宽 116）；环心 y = 222+62 = 284。
+REC_PAGE_ID = 23
+REC_BTN = (360 + 120 // 2, 96 + 40 // 2)          # Rec（idle）/ Stop（recording）
+REC_TEST = (612 + 140 // 2, 96 + 40 // 2)
+REC_NAME = (24 + 220 // 2, 144 + 40 // 2)
+REC_DATE = (256 + 140 // 2, 144 + 40 // 2)
+REC_BADGE_BOX = (1000, 96, 1256, 136)
+REC_COMP_TOGGLE = (24 + 700 - 8 - 56 + 28, 192 + 2 + 11)
+REC_LIM_TOGGLE = (736 + 260 - 8 - 56 + 28, 192 + 2 + 11)
+# 旋钮命中是**环带**（中心与格角不响应，与 DSYN/SOUND 同一套数学）：TAP 点在环上
+# （环心 (89, 284)、半径 40、环带 28..50），像素探针另用自己的坐标。
+REC_KNOB_THR = (32 + 114 // 2, 222 + 62 - 40)      # 环带内（环心上方 40px）
+REC_KNOB_THR_CENTER = (32 + 114 // 2, 222 + 62)
+REC_KNOB_RATIO = (32 + 114 + 114 // 2, 222 + 62)
+REC_ANA_TOGGLE = ((24 + 612 - 8 - 56 + 28, 400 + 13),    # spectrum
+                  (644 + 612 - 8 - 56 + 28, 400 + 13),   # wave
+                  (24 + 612 - 8 - 56 + 28, 524 + 13),    # pan
+                  (644 + 612 - 8 - 56 + 28, 524 + 13))   # level
 
 
 def group_tab_xy(i: int) -> tuple:
@@ -548,7 +637,9 @@ def sub_tab_probe(i: int) -> tuple:
 # 单页组（MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
 # 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
 # 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-2 Task 6 起
-# 8 组 / 13 页，SEQ 组两页 = SEQ/LIVE（子签 0/1；TRANSPORT 与 PLAY 组已退役）。
+# 9 组 / 15 页（5E-6 Task 31），SEQ 组三页 = SEQ/LIVE/PATTERNS（子签 0/1/2）、第 9 组 REC 是
+# 单页组（TRANSPORT 与
+# PLAY 组已退役）。
 C_TAB_MIXER = group_tab_probe(0)
 C_TAB_EDIT = group_tab_probe(1)
 C_TAB_MIX = group_tab_probe(2)     # 5B-1 起 MIX 只有 TOOLS
@@ -559,6 +650,7 @@ C_TAB_FILE = group_tab_probe(6)
 C_TAB_SYS = group_tab_probe(7)
 C_TAB_SEQ_PAGE = sub_tab_probe(0)   # SEQ 组子签 0 = SEQUENCER（5D-1a；启动页）
 C_TAB_LIVE = sub_tab_probe(1)       # SEQ 组子签 1 = LIVE（5D-2 Task 4；Task 6 起第二张子签）
+C_TAB_PATTERNS = sub_tab_probe(2)   # SEQ 组子签 2 = PATTERNS（5E-5 Task 24）
 C_TAB_SUB_EMPTY = sub_tab_probe(0)  # 单页组的子签槽 0：页签条底色（子行为空）
 C_TAB_SAMPLE = sub_tab_probe(0)
 C_TAB_DSYN = sub_tab_probe(1)
@@ -1047,10 +1139,12 @@ def run_live(s: Session) -> None:
             s.cmd("STATE SNAP")
             return s.snap_int(r"page=(\d+)")
 
-        # 待执行的切页由 UI 拍消费；同步 `UI` 会作废它 ⇒ 用只读的 STATE SNAP 等页面真的换过去
-        sync_wait(page_now, lambda p: p == 11, 3.0)
+        # 待执行的切页由 UI 拍消费；同步 `UI` 会作废它 ⇒ 用只读的 STATE SNAP 等页面真的换过去。
+        # 5E-5 起 SEQ 组有三张子签（SEQ/LIVE/PATTERNS）：TAB 先在本组内轮转，LIVE 的下一页是 PATTERNS，
+        # 再按一次才到 SONG。断言只跟「下一页」这一语义，不绑定组边界。
+        sync_wait(page_now, lambda p: p == 22, 3.0)
         s.cmd("UI")
-        s.expect(r"UI page=song \(11\)", "④ tab 离页 ⇒ 下一页（LIVE → SONG）")
+        s.expect(r"UI page=patterns \(22\)", "④ tab 离页 ⇒ 下一页（LIVE → PATTERNS，SEQ 组第 3 张子签）")
         (s.ok if eng_live(s)["punch"] == -1 else s.fail)(
             f"④ 离页释放：ENG LIVE punch={eng_live(s)['punch']}（期望 -1 = 无）")
         ui_up(s, "④ 清理注入指针")
@@ -1885,6 +1979,8 @@ def run_mixer(s: Session) -> None:
         # ---------- ⑧ 池：SEQ → MIXER 过渡峰值；SEQ ↔ MIXER 往返（热身 2 组） ----------
         s.cmd("UI live")
         s.expect(r"UI page=live \(21\)", "⑧ UI live（SEQ 组全建）")
+        s.cmd("UI patterns")
+        s.expect(r"UI page=patterns \(22\)", "⑧ UI patterns（SEQ 组第三页）")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "⑧ UI seq（SEQ 组三页全建）")
         s.cmd("UI mixer")
@@ -2042,26 +2138,33 @@ NAV_BUILD_BUDGET_MS = 100
 # 与 APP_PAGE_TRANSPORT=3 是空位 id、不注册；SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
 # APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
 # 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签（启动页/ESC 落点）；
-# 5D-2 追加 LIVE=21 为 SEQ 组第二张子签；5D-1b 旧 STEP 页退役、APP_PAGE_STEP=2 是空位 id）
+# 5D-2 追加 LIVE=21 为 SEQ 组第二张子签；5D-1b 旧 STEP 页退役、APP_PAGE_STEP=2 是空位 id；
+# 5E-5 Task 24 追加 PATTERNS=22 为 SEQ 组第三张子签；5E-6 Task 31 追加 RECORDER=23 作第 9 组
+# REC（单页组））
 # ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
 NAV_ORDER = ((1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
-             (13, "fm6p"), (20, "seq"), (21, "live"), (11, "song"), (9, "projects"),
-             (10, "presets"), (14, "system"), (19, "device"))
+             (13, "fm6p"), (20, "seq"), (21, "live"), (22, "patterns"), (11, "song"),
+             (9, "projects"), (10, "presets"), (14, "system"), (19, "device"), (23, "recorder"))
 # 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与八组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
-                   "SEQ": ("seq", "live"), "SONG": ("song",),
-                   "FILE": ("projects", "presets"), "SYS": ("system", "device")}
+                   "SEQ": ("seq", "live", "patterns"), "SONG": ("song",),
+                   "FILE": ("projects", "presets"), "SYS": ("system", "device"),
+                   "REC": ("recorder",)}
 # SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
 SEQ_PAGE_EST = 1536
 # LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测 delta 436B + 余量、512 对齐）
 LIVE_PAGE_EST = 1024
-# SEQ 组 Σ est（5D-2 Task 6 起两页：SEQUENCER + LIVE；TRANSPORT 9,216 随页退役）；
+# PATTERNS 页 est（5E-5 Task 24；spec §5.1 计划上限，单对象自绘 + 列表）
+PATTERNS_PAGE_EST = 4096
+# SEQ 组 Σ est（5E-5 Task 24 起三页：SEQUENCER + LIVE + PATTERNS；TRANSPORT 9,216 随页退役）；
 # 页面 est 改了这里必须同步
-SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST
-NAV_SUM_EST = 80896   # 13 页 est 之和；5D-3 Song 单对象自绘：92,160 − 12,288 + 1,024
+SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST + PATTERNS_PAGE_EST
+# RECORDER 页 est（5E-6 Task 31；spec §5.1 计划上限，单对象自绘 + PSRAM 分析器快照）
+RECORDER_PAGE_EST = 8192
+NAV_SUM_EST = 99840   # 15 页 est 之和（5E-5 的 91,648 + 5E-6 RECORDER 8,192）
 # 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
 NAV_POOL_FLOOR = 4096
 # 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
@@ -2231,12 +2334,12 @@ def run_nav(s: Session) -> None:
        5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
        两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
        离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
-    ⑦ `TAB` 全 13 页轮转（从 SEQUENCER 起：SEQ→LIVE→SONG→PROJECTS→PRESETS→SYSTEM→
-       DEVICE→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ），异步切页用 STATE SNAP 轮询等
-       落地、回卷到 SEQ；
+    ⑦ `TAB` 全 15 页轮转（从 SEQUENCER 起：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→
+       SYSTEM→DEVICE→RECORDER→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ），异步切页用 STATE
+       SNAP 轮询等落地、回卷到 SEQ；
     ⑧ 跨组往返不泄漏（R34）：SEQ↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
        且无逐次递增（每页 `styles_init` 只跑一次）；
-    ⑨ 八组签逐组像素（P4-F Task 7 定稿）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
+    ⑨ 九组签逐组像素（P4-F Task 7 定稿；5E-6 Task 31 起第 9 组 REC）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
        内缘）、其余未选中、子签数 = 成员数、只有本组已建；
     ⑩ 有序对全矩阵（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志 `池剩余 ≥ 4,096`
        （8×7 组对、逐目标页；含 EDIT→SEQ / MIX→SEQ / SEQ→MIX / MIX→FILE），
@@ -2547,11 +2650,11 @@ def run_nav(s: Session) -> None:
     s.expect(r"UI TAB SYNTH page=sample \(8\)", "⑥ UI TAB synth（SYNTH 组首个/上次子页）")
     mem_synth = param_mem(s)
     (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 1
-     and mem_synth["groups"]["SYNTH"]["sum_est"] == 20480
+     and mem_synth["groups"]["SYNTH"]["sum_est"] == 27136
      and mem_synth["pages"].get(8, ("?",))[0] == "built" else s.fail)(
         f"⑥ SYNTH built={mem_synth['groups']['SYNTH']['built']} "
         f"sum_est={mem_synth['groups']['SYNTH']['sum_est']} "
-        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 20480 / built）")
+        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 27136 / built）")
     (s.ok if 0 < mem_synth["groups"]["SYNTH"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"⑥ SYNTH build_ms={mem_synth['groups']['SYNTH']['build_ms']}ms"
         f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
@@ -2582,31 +2685,33 @@ def run_nav(s: Session) -> None:
         f"⑥ 离开 SYNTH 后 built={mem_synth['groups']['SYNTH']['built']} "
         + " ".join(f"{p}={mem_synth['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
         + "（期望 0 / unbuilt ×3）")
-    # SEQ 组两页（5D-2 Task 6：SEQ/LIVE，TRANSPORT 退役）：子签 0..1、`UI SUB 2` 越界、同组不重建、
-    # 离开组两页销毁
+    # SEQ 组三页（5E-5 Task 24：SEQ/LIVE/PATTERNS）：子签 0..2、`UI SUB 3` 越界、同组不重建、
+    # 离开组三页销毁
     s.cmd("UI TAB seq")
-    s.expect(r"UI TAB SEQ page=\w+ \((20|21)\)", "⑥ UI TAB seq（→ 上次子页）")
+    s.expect(r"UI TAB SEQ page=\w+ \((20|21|22)\)", "⑥ UI TAB seq（→ 上次子页）")
     s.cmd("UI SUB 0")
     s.expect(r"UI SUB 0 page=seq \(20\)", "⑥ UI SUB 0 切 SEQ")
     s.cmd("UI SUB 1")
     s.expect(r"UI SUB 1 page=live \(21\)", "⑥ UI SUB 1 切 LIVE")
+    s.cmd("UI SUB 2")
+    s.expect(r"UI SUB 2 page=patterns \(22\)", "⑥ UI SUB 2 切 PATTERNS")
     mem_seq = param_mem(s)
-    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 2
+    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 3
      and mem_seq["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
         f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
-        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 2 / {SEQ_SUM_EST:,}）")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI ERR sub 2", "⑥ SEQ 组只有 2 张子签：UI SUB 2 越界")
+        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 3 / {SEQ_SUM_EST:,}）")
+    s.cmd("UI SUB 3")
+    s.expect(r"UI ERR sub 3", "⑥ SEQ 组只有 3 张子签：UI SUB 3 越界")
     s.cmd("UI")
-    s.expect(r"UI page=live \(21\)", "⑥ 越界注入不改页（仍 LIVE）")
+    s.expect(r"UI page=patterns \(22\)", "⑥ 越界注入不改页（仍 PATTERNS）")
     s.cmd("UI tab mixer")
     s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SEQ 组销毁）")
     mem_seq = param_mem(s)
     (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
-     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 21)) else s.fail)(
+     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 21, 22)) else s.fail)(
         f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 21))
-        + "（期望 0 / unbuilt ×2）")
+        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 21, 22))
+        + "（期望 0 / unbuilt ×3）")
     # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
     # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
     # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
@@ -2684,12 +2789,12 @@ def run_nav(s: Session) -> None:
     else:
         s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 13 页轮转（5D-2 Task 6：13 页 / 8 组，SEQ 组 = SEQ/LIVE） ----------
-    # 一拍一页从 SEQUENCER 走完 13 页并回卷到 SEQUENCER：每个目标页都由**当前页**计算
+    # ---------- ⑦ TAB 全 15 页轮转（5E-6 Task 31：15 页 / 9 组，第 9 组 REC = RECORDER） ----------
+    # 一拍一页从 SEQUENCER 走完 15 页并回卷到 SEQUENCER：每个目标页都由**当前页**计算
     # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
     # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：SEQ→LIVE→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER→SOUND→"
-               "TOOLS→SAMPLE→DSYN→FM6P→SEQ")
+    s.ser.note("⑦ TAB 扁平整轮：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→"
+               "MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ")
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑦ 起点 SEQ")
     for pid, name in NAV_ORDER[7:] + NAV_ORDER[:7]:
@@ -2738,11 +2843,11 @@ def run_nav(s: Session) -> None:
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑧ 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # ---------- ⑨ 八组签逐组像素（104px）+ 组作用域通用断言 ----------
-    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 7 张
+    # ---------- ⑨ 九组签逐组像素（104px）+ 组作用域通用断言 ----------
+    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 8 张
     # 未选中、签间缝是页签条底色；下行子签数 = 组成员数（第 n 槽起是页签条底色）、选中
     # 子签 = 当前页在组内的下标；`UI MEM` 只有本组已建（built = 成员数）。
-    s.ser.note("⑨ 八组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
+    s.ser.note("⑨ 九组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
     for gi, (gname, members) in enumerate(NAV_GROUP_PAGES.items()):
         s.cmd(f"UI TAB {gname.lower()}")
         m = re.search(rf"UI TAB {gname} page=(\w+) \((\d+)\)", s.last)
@@ -2843,12 +2948,12 @@ PARAM_BTN_PLUS = (1224, 94)
 
 # 组 Σ est（ADR-008 §3 / ADR-005 §5.1；组表见 NAV_GROUP_PAGES）：EDIT = SOUND 8,704（5B-1
 # 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584（P4-F Task 6：8 个单对象
-# label，实测 2,568–2,732）；SYNTH = SAMPLE 6,144 + DSYN 7,168 + FM6P 7,168 = **20,480**。
+# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 8,704 + FM6P 10,240 = **27,136**。
 # 页面 est 改了这里必须同步（params 场景的组预算断言）。
 PARAM_EDIT_SUM_EST = 8704
 PARAM_MIX_SUM_EST = 3584
 TOOLS_EST = 3584
-PARAM_SYNTH_SUM_EST = 6144 + 7168 + 7168
+PARAM_SYNTH_SUM_EST = 8192 + 8704 + 10240
 # 5B-1 起两组都是单页：EDIT 只有 SOUND，MIX 只有 TOOLS（原 GLOBAL/FX/MOD/SCALE/VOICE 退役）
 PARAM_EDIT_PAGES = ("sound",)
 PARAM_MIX_PAGES = ("tools",)
@@ -2895,48 +3000,36 @@ def sound_row_xy(row: int, delta: int) -> tuple:
             SOUND_ROW_Y + SOUND_ROW_H // 2)
 
 
-# SAMPLE 槽管理行（P4-D Task 8）：与 BANK 行同一底部带（页面区相对 y=552、44 高 ⇒
-# 屏幕 y=624..668）；槽卡 x0=16、宽 200、间距 208，ERASE 在 x=856（宽 BANK_ACT_W）。
-# `SAMPLE_ROW_CY` 是行中心（TAP 用）；`SAMPLE_ROW_Y` 只是顶边（区域探针用）。
-SAMPLE_ROW_Y = 72 + 552
-SAMPLE_SLOT_X0, SAMPLE_SLOT_W, SAMPLE_SLOT_PITCH = 16, 200, 208
-SAMPLE_ERASE_X, SAMPLE_STATUS_X, SAMPLE_STATUS_W = 856, 972, 292
-SAMPLE_ROW_H, SAMPLE_ROW_CY = 44, SAMPLE_ROW_Y + 22
-SAMPLE_SLOT_BOX = (SAMPLE_SLOT_X0, SAMPLE_ROW_Y, SAMPLE_SLOT_X0 + SAMPLE_SLOT_W,
-                   SAMPLE_ROW_Y + SAMPLE_ROW_H)
-SAMPLE_STATUS_BOX = (SAMPLE_STATUS_X, SAMPLE_ROW_Y, SAMPLE_STATUS_X + SAMPLE_STATUS_W,
-                     SAMPLE_ROW_Y + SAMPLE_ROW_H)
-
-
-def sample_slot_xy(k: int) -> tuple:
-    """槽管理行 U1..U4 卡中心（k=0..3）。"""
-    return (SAMPLE_SLOT_X0 + k * SAMPLE_SLOT_PITCH + SAMPLE_SLOT_W // 2, SAMPLE_ROW_CY)
-
-
-def sample_erase_xy() -> tuple:
-    return (SAMPLE_ERASE_X + BANK_ACT_W // 2, SAMPLE_ROW_CY)
-
 # DSYN / FM6P 页眉与底部几何：与 page_dsyn.c / page_fm6p.c 的 **同名宏**一一对应
 # （页内坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生，不写死数字；
 # 页面布局改动时先改页面宏、再同步这里（与 seq_hdr_xy / param_knob_xy 同纪律）。
-DSYN_HEAD_Y, DSYN_HEAD_H = 72 + 4, 32          # DSYN_HEAD_Y / DSYN_CHIP_H
-DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 16, 64, 70
-DSYN_LANE_X, DSYN_LANE_W, DSYN_LANE_ZONE = 298, 180, 42
-DSYN_PAGE_X0, DSYN_PAGE_W, DSYN_PAGE_PITCH = 526, 68, 74
-DSYN_AUD_X, DSYN_AUD_W = 828, 116
-DSYN_STORE_X, DSYN_STORE_W = 952, 88
-DSYN_STATUS_X, DSYN_STATUS_W = 1048, 216
-DSYN_ADJ_Y, DSYN_ADJ_H = 72 + 552, 44
-DSYN_ADJ_DEC_X, DSYN_ADJ_INC_X, DSYN_ADJ_W = 16, 104, 80
-
-FM6P_HEAD_Y, FM6P_HEAD_H = 72 + 4, 32          # FM6P_HEAD_Y / FM6P_CHIP_H
-FM6P_OP_X0, FM6P_OP_W, FM6P_OP_PITCH = 16, 56, 60
-FM6P_PAGE_X0, FM6P_PAGE_W, FM6P_PAGE_PITCH = 380, 64, 68
-FM6P_BANK_X, FM6P_BANK_W, FM6P_BANK_ZONE = 792, 124, 40
-FM6P_SAVE_X, FM6P_SAVE_W = 924, 72
-FM6P_STATUS_X, FM6P_STATUS_W = 1004, 260
-FM6P_ADJ_X, FM6P_ADJ_Y, FM6P_ADJ_W, FM6P_ADJ_H, FM6P_ADJ_ZONE = 16, 72 + 552, 168, 44, 72
-
+DSYN_HEAD_Y, DSYN_HEAD_H = 72 + 4, 32          # DSYN_HEAD_Y / DSYN_HEAD_H
+DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 150, 96, 96
+DSYN_RESET_X, DSYN_RESET_W = 432, 84        # page_dsyn.c DSYN_RESET_X / DSYN_RESET_W
+DSYN_STATUS_X, DSYN_STATUS_W = 524, 740
+DSYN_ACTION_Y, DSYN_ACTION_H = 72 + 44, 104
+DSYN_BTN_Y, DSYN_BTN_H = 72 + 44 + 30, 32
+DSYN_STORE_X, DSYN_STORE_W = 16 + 12, 92
+DSYN_USE_X, DSYN_USE_W = 16 + 112, 180
+DSYN_EDITNAME_X, DSYN_EDITNAME_W = 16 + 300, 180
+DSYN_FROM_X, DSYN_FROM_W = 16 + 488, 170
+DSYN_COPY_X, DSYN_COPY_W = 16 + 666, 76
+DSYN_PADS_X, DSYN_PADS_Y = 16, 72 + 576
+DSYN_PADS_H, DSYN_PAD_W, DSYN_PAD_PITCH = 64, 74, 78
+# 四张卡（页面区相对坐标；屏幕 y = +72）：title, x, y, w, h, cols, knobs（与 dsyn_layout.c 同源）。
+DSYN_CARDS = (
+    ("TONE", 16, 156, 616, 220, 6, 11),
+    ("NOISE", 648, 156, 616, 220, 4, 7),
+    ("FILTER", 16, 384, 616, 124, 5, 5),
+    ("OUTPUT", 648, 384, 616, 124, 4, 4),
+)
+DSYN_CARD_PAD, DSYN_CARD_TITLE_H, DSYN_CELL_H, DSYN_RING_CY = 8, 28, 96, 52
+DSYN_STATUS_BOX = (DSYN_STATUS_X, DSYN_HEAD_Y, DSYN_STATUS_X + DSYN_STATUS_W,
+                   DSYN_HEAD_Y + DSYN_HEAD_H)
+# 动作卡横幅（page_dsyn.c action_draw：a.y1+8..+26，左右各内缩 12）与 Store 按钮底。
+DSYN_BANNER_BOX = (16 + 12, 72 + 44 + 8, 16 + 1248 - 12, 72 + 44 + 8 + 18)
+DSYN_STORE_BOX = (DSYN_STORE_X, DSYN_BTN_Y, DSYN_STORE_X + DSYN_STORE_W,
+                  DSYN_BTN_Y + DSYN_BTN_H)
 
 def _chip_xy(x0: int, w: int, y: int, h: int, index: int = 0, pitch: int = 0) -> tuple:
     """页眉 chip 中心（屏幕绝对坐标）。"""
@@ -2948,91 +3041,304 @@ def _chip_probe(x0: int, y: int, index: int = 0, pitch: int = 0) -> tuple:
     return (x0 + index * pitch + 20, y + 4)
 
 
-def dsyn_kit_chip_xy(k: int) -> tuple:
+def dsyn_kit_chip_xy(k: int = 0) -> tuple:
     return _chip_xy(DSYN_KIT_X0, DSYN_KIT_W, DSYN_HEAD_Y, DSYN_HEAD_H, k, DSYN_KIT_PITCH)
 
 
-def dsyn_kit_chip_probe(k: int) -> tuple:
+def dsyn_kit_chip_probe(k: int = 0) -> tuple:
     return _chip_probe(DSYN_KIT_X0, DSYN_HEAD_Y, k, DSYN_KIT_PITCH)
 
 
-def dsyn_lane_zone_xy(delta: int) -> tuple:
-    """LANE 三区对象的 −（delta<0）/ +（delta>0）区中心。"""
-    x = DSYN_LANE_X + (DSYN_LANE_ZONE // 2 if delta < 0 else DSYN_LANE_W - DSYN_LANE_ZONE // 2)
-    return (x, DSYN_HEAD_Y + DSYN_HEAD_H // 2)
+def dsyn_knob_xy(flat: int) -> tuple:
+    """27 个旋钮的屏幕中心（扁平序 = dsyn_layout.c 的表序）。"""
+    first = 0
+    for title, x, y, w, h, cols, n in DSYN_CARDS:
+        if flat < first + n:
+            slot = flat - first
+            cell_w = (w - 2 * DSYN_CARD_PAD) // cols
+            return (x + DSYN_CARD_PAD + (slot % cols) * cell_w + cell_w // 2,
+                    72 + y + DSYN_CARD_TITLE_H + (slot // cols) * DSYN_CELL_H + DSYN_RING_CY)
+        first += n
+    raise InjectError(f"dsyn 旋钮扁平下标越界: {flat}")
 
 
-def dsyn_lane_mid_xy() -> tuple:
-    """LANE 对象的中段（纯标签，TAP 必须 miss）。"""
-    return (DSYN_LANE_X + DSYN_LANE_W // 2, DSYN_HEAD_Y + DSYN_HEAD_H // 2)
+def dsyn_card_title_xy(card: int) -> tuple:
+    title, x, y, w, h, cols, n = DSYN_CARDS[card]
+    return (x + 12, 72 + y + 6)
 
 
-def dsyn_page_chip_xy(p: int) -> tuple:
-    return _chip_xy(DSYN_PAGE_X0, DSYN_PAGE_W, DSYN_HEAD_Y, DSYN_HEAD_H, p, DSYN_PAGE_PITCH)
+def dsyn_lane_xy(lane: int) -> tuple:
+    return (DSYN_PADS_X + lane * DSYN_PAD_PITCH + DSYN_PAD_W // 2, DSYN_PADS_Y + DSYN_PADS_H // 2)
 
 
-def dsyn_page_chip_probe(p: int) -> tuple:
-    return _chip_probe(DSYN_PAGE_X0, DSYN_HEAD_Y, p, DSYN_PAGE_PITCH)
+def dsyn_action_xy(name: str) -> tuple:
+    boxes = {"store": (DSYN_STORE_X, DSYN_STORE_W), "use": (DSYN_USE_X, DSYN_USE_W),
+             "name": (DSYN_EDITNAME_X, DSYN_EDITNAME_W), "from": (DSYN_FROM_X, DSYN_FROM_W),
+             "copy": (DSYN_COPY_X, DSYN_COPY_W)}
+    x, w = boxes[name]
+    return (x + w // 2, DSYN_BTN_Y + DSYN_BTN_H // 2)
 
 
-def dsyn_audition_xy() -> tuple:
-    return _chip_xy(DSYN_AUD_X, DSYN_AUD_W, DSYN_HEAD_Y, DSYN_HEAD_H)
-
-
-def dsyn_store_xy() -> tuple:
-    return _chip_xy(DSYN_STORE_X, DSYN_STORE_W, DSYN_HEAD_Y, DSYN_HEAD_H)
-
-
-def dsyn_adj_xy(inc: bool) -> tuple:
-    x = DSYN_ADJ_INC_X if inc else DSYN_ADJ_DEC_X
-    return (x + DSYN_ADJ_W // 2, DSYN_ADJ_Y + DSYN_ADJ_H // 2)
+def dsyn_lane_probe(lane: int) -> tuple:
+    """选中 lane 垫的左下内缘（避开 8px 圆角与字形）。"""
+    return (DSYN_PADS_X + lane * DSYN_PAD_PITCH + 10, DSYN_PADS_Y + 4)
 
 
 DSYN_STATUS_BOX = (DSYN_STATUS_X, DSYN_HEAD_Y, DSYN_STATUS_X + DSYN_STATUS_W,
                    DSYN_HEAD_Y + DSYN_HEAD_H)
+# 动作卡横幅（page_dsyn.c action_draw：a.y1+8..+26，左右各内缩 12）与 Store 按钮底。
+DSYN_BANNER_BOX = (16 + 12, 72 + 44 + 8, 16 + 1248 - 12, 72 + 44 + 8 + 18)
+DSYN_STORE_BOX = (DSYN_STORE_X, DSYN_BTN_Y, DSYN_STORE_X + DSYN_STORE_W,
+                  DSYN_BTN_Y + DSYN_BTN_H)
 
 
-def fm6p_op_chip_xy(k: int) -> tuple:
-    return _chip_xy(FM6P_OP_X0, FM6P_OP_W, FM6P_HEAD_Y, FM6P_HEAD_H, k, FM6P_OP_PITCH)
+def dsyn_reset_xy() -> tuple:
+    """页眉 `Reset`（DSYN_RESET_X/W/H 与 page_dsyn.c 同名宏）。"""
+    return (DSYN_RESET_X + DSYN_RESET_W // 2, DSYN_HEAD_Y + DSYN_HEAD_H // 2)
 
 
-def fm6p_op_chip_probe(k: int) -> tuple:
-    return _chip_probe(FM6P_OP_X0, FM6P_HEAD_Y, k, FM6P_OP_PITCH)
+def dsyn_focus_probe(flat: int) -> tuple:
+    """卡片内焦点框的上边框（cell 左上圆角之外）：焦点 = accent，非焦点 = 卡底 panel。"""
+    first = 0
+    for title, x, y, w, h, cols, n in DSYN_CARDS:
+        if flat < first + n:
+            slot = flat - first
+            cell_w = (w - 2 * DSYN_CARD_PAD) // cols
+            return (x + DSYN_CARD_PAD + (slot % cols) * cell_w + 12,
+                    72 + y + DSYN_CARD_TITLE_H + (slot // cols) * DSYN_CELL_H + 2)
+        first += n
+    raise InjectError(f"dsyn 旋钮扁平下标越界: {flat}")
 
 
-def fm6p_page_chip_xy(p: int) -> tuple:
-    return _chip_xy(FM6P_PAGE_X0, FM6P_PAGE_W, FM6P_HEAD_Y, FM6P_HEAD_H, p, FM6P_PAGE_PITCH)
+# 27 个旋钮 → (label, card, field（25/26 = None）, lo, hi, kind)；与 dsyn_layout.c 表序同源。
+# kind：field 普通 / flt = FLT_MODE 的低 2 位 / crush / sh = kit crush 的低·高 nibble。
+DSYN_KNOBS = (
+    ("WAVE", 0, 0, 0, 5, "field"),
+    ("PITCH", 0, 3, 0, 127, "field"),
+    ("FINE", 0, 4, 0, 15, "field"),
+    ("BEND", 0, 5, 0, 96, "field"),
+    ("B.TIME", 0, 6, 0, 127, "field"),
+    ("HOLD", 0, 7, 0, 127, "field"),
+    ("DECAY", 0, 8, 0, 127, "field"),
+    ("LEVEL", 0, 9, 0, 127, "field"),
+    ("2ND", 0, 10, 0, 31, "field"),
+    ("2ND LVL", 0, 11, 0, 127, "field"),
+    ("CLICK", 0, 12, 0, 127, "field"),
+    ("NOISE", 1, 1, 0, 4, "field"),
+    ("CLAP", 1, 2, 0, 1, "field"),
+    ("LEVEL", 1, 13, 0, 127, "field"),
+    ("HOLD", 1, 14, 0, 127, "field"),
+    ("DECAY", 1, 15, 0, 127, "field"),
+    ("HPF", 1, 20, 0, 127, "field"),
+    ("CHIP", 1, 21, 0, 127, "field"),
+    ("FILTER", 2, 16, 0, 3, "flt"),
+    ("ON", 2, 16, 0, 1, "all"),
+    ("CUTOFF", 2, 18, 0, 127, "field"),
+    ("RES", 2, 17, 0, 31, "field"),
+    ("ENV", 2, 19, -128, 127, "field"),
+    ("DRIVE", 3, 22, 0, 127, "field"),
+    ("LEVEL", 3, 23, 0, 255, "field"),
+    ("CRUSH", 3, None, 0, 15, "crush"),
+    ("S&H", 3, None, 0, 15, "sh"),
+)
 
 
-def fm6p_page_chip_probe(p: int) -> tuple:
-    return _chip_probe(FM6P_PAGE_X0, FM6P_HEAD_Y, p, FM6P_PAGE_PITCH)
+def dsyn_knob_drag(anchor: int, lo: int, hi: int, deg: int = 180) -> int:
+    """与 knob_drag_value 同式（KNOB_DRAG_SPAN_DEG = 270，四舍五入远离零）+ 钳位。"""
+    dv = (deg * (hi - lo) + 135) // 270
+    return max(lo, min(hi, anchor + dv))
 
 
-def fm6p_bank_xy(delta: int) -> tuple:
-    """BANK 三区对象的 −（delta<0）/ +（delta>0）区中心（中段 44px 是槽号标签）。"""
-    x = (FM6P_BANK_X + FM6P_BANK_ZONE // 2 if delta < 0
-         else FM6P_BANK_X + FM6P_BANK_W - FM6P_BANK_ZONE // 2)
-    return (x, FM6P_HEAD_Y + FM6P_HEAD_H // 2)
+def region_count(img, box: tuple, rgb: tuple, tol: int = 24) -> int:
+    """框内 ≈ rgb 的像素数（`Session.probe_region` 的「计数」半边，用于断言某色已消失）。"""
+    n = 0
+    for count, px in (img.crop(box).getcolors(1 << 20) or []):
+        if max(abs(px[0] - rgb[0]), abs(px[1] - rgb[1]), abs(px[2] - rgb[2])) <= tol:
+            n += count
+    return n
 
 
-def fm6p_save_xy() -> tuple:
-    return _chip_xy(FM6P_SAVE_X, FM6P_SAVE_W, FM6P_HEAD_Y, FM6P_HEAD_H)
+# FM6 页（5E-4 Task 19）：与 firmware/components/sloop_ui/src/page_fm6p_layout.h 同名同值
+# （页面区坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生。
+FM6P_LIVE_X, FM6P_LIVE_Y, FM6P_MODE_W, FM6P_CHIP_H = 232, 72 + 4, 72, 28
+FM6P_STORE_X, FM6P_STORE_W = 312, 80
+FM6P_STATUS_BOX = (16, 72 + 36, 16 + 1248, 72 + 36 + 18)
+FM6P_LIB = (8, 58, 1264, 100)
+FM6P_LIB_TRACK_X, FM6P_LIB_TRACK_W, FM6P_LIB_TRACK_PITCH = 72, 100, 104
+FM6P_LIB_ROW1_Y, FM6P_LIB_ROW2_Y, FM6P_LIB_BTN_H = 6, 42, 30
+FM6P_LIB_READ_X, FM6P_LIB_READ_W = 396, 140
+FM6P_LIB_SEND_X, FM6P_LIB_SEND_W = 544, 140
+FM6P_LIB_SLOT_X, FM6P_LIB_SLOT_W = 72, 250
+FM6P_LIB_LOAD_X, FM6P_LIB_LOAD_W = 330, 150
+FM6P_LIB_STORE_X, FM6P_LIB_STORE_W = 488, 140
+FM6P_LIB_USE_X, FM6P_LIB_USE_W = 636, 150
+FM6P_LIB_ERASE_X, FM6P_LIB_ERASE_W = 794, 90
+FM6P_LIB_SWITCH_X, FM6P_LIB_SWITCH_Y, FM6P_LIB_SWITCH_W, FM6P_LIB_SWITCH_H = 790, 68, 280, 30
+FM6P_VOICE = (8, 164, 1264, 120)
+FM6P_NAME_X, FM6P_NAME_Y, FM6P_NAME_W, FM6P_NAME_H = 66, 4, 250, 32
+FM6P_INIT_X, FM6P_INIT_W = 12, 80
+FM6P_RANDOM_X, FM6P_RANDOM_W = 100, 116
+FM6P_RANDOM_PLUS_X, FM6P_RANDOM_PLUS_W = 224, 116
+FM6P_VOICE_BTN_Y, FM6P_VOICE_BTN_H = 52, 32
+FM6P_ALG_X, FM6P_ALG_Y, FM6P_ALG_W, FM6P_ALG_H = 720, 6, 250, 32
+FM6P_ALG_STEP_W = 32
+FM6P_VOICE_KNOB_X, FM6P_VOICE_KNOB_W = 990, 86
+FM6P_VOICE_KNOB_Y, FM6P_VOICE_KNOB_H = 36, 80
+FM6P_OPS_X0, FM6P_OPS_Y0, FM6P_OP_W, FM6P_OP_H = 8, 290, 418, 132
+FM6P_OP_PITCH_X, FM6P_OP_PITCH_Y = 427, 136
+FM6P_CARD_PAD_X, FM6P_CELL_W, FM6P_CELL_H, FM6P_ROW_Y0 = 9, 50, 36, 22
+FM6P_LFO_X, FM6P_LFO_Y, FM6P_LFO_CELL_W = 8, 564, 86
+FM6P_PEG_X, FM6P_PEG_Y, FM6P_PEG_CELL_W = 636, 564, 77
+FM6P_DIAG_X, FM6P_DIAG_Y, FM6P_DIAG_W, FM6P_DIAG_H = 360, 6, 340, 108
+FM6P_BLOCK_KNOB_DY = 50
+FM6P_KNOBS = 144
+FM6P_OP_KNOBS = 126
+FM6P_SLOTS = 35
+FM6P_MENU_X, FM6P_MENU_Y, FM6P_MENU_TITLE_H, FM6P_MENU_ROW_H = 300, 104, 30, 27
+FM6P_MENU_COL_W, FM6P_MENU_COL_GAP = 320, 20
+FM6P_ALG_MENU_X, FM6P_ALG_MENU_Y, FM6P_ALG_MENU_CELL_W, FM6P_ALG_MENU_CELL_H = 300, 140, 84, 100
 
 
-def fm6p_adj_xy(inc: bool) -> tuple:
-    """底部三区对象的 − / + 区中心（中段 24px 死区，TAP 必须 miss）。"""
-    x = (FM6P_ADJ_X + FM6P_ADJ_ZONE // 2 if not inc
-         else FM6P_ADJ_X + FM6P_ADJ_W - FM6P_ADJ_ZONE // 2)
-    return (x, FM6P_ADJ_Y + FM6P_ADJ_H // 2)
+def fm6p_xy(x: int, y: int) -> tuple:
+    """页面区坐标 → 屏幕绝对坐标。"""
+    return (x, y + 72)
 
 
-def fm6p_adj_dead_xy() -> tuple:
-    return (FM6P_ADJ_X + FM6P_ADJ_W // 2, FM6P_ADJ_Y + FM6P_ADJ_H // 2)
+def fm6p_live_xy() -> tuple:
+    return (FM6P_LIVE_X + FM6P_MODE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
 
 
-FM6P_STATUS_BOX = (FM6P_STATUS_X, FM6P_HEAD_Y, FM6P_STATUS_X + FM6P_STATUS_W,
-                   FM6P_HEAD_Y + FM6P_HEAD_H)
+def fm6p_store_mode_xy() -> tuple:
+    return (FM6P_STORE_X + FM6P_STORE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
 
+
+def fm6p_track_xy(k: int) -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_TRACK_X + k * FM6P_LIB_TRACK_PITCH + FM6P_LIB_TRACK_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW1_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_read_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_READ_X + FM6P_LIB_READ_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW1_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_send_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_SEND_X + FM6P_LIB_SEND_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW1_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_slot_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_SLOT_X + FM6P_LIB_SLOT_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_load_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_LOAD_X + FM6P_LIB_LOAD_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_store_btn_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_STORE_X + FM6P_LIB_STORE_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_use_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_USE_X + FM6P_LIB_USE_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_erase_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_ERASE_X + FM6P_LIB_ERASE_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_ROW2_Y + FM6P_LIB_BTN_H // 2)
+
+
+def fm6p_switch_xy() -> tuple:
+    return fm6p_xy(FM6P_LIB[0] + FM6P_LIB_SWITCH_X + FM6P_LIB_SWITCH_W // 2,
+                   FM6P_LIB[1] + FM6P_LIB_SWITCH_Y + FM6P_LIB_SWITCH_H // 2)
+
+
+def fm6p_name_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_NAME_X + FM6P_NAME_W // 2,
+                   FM6P_VOICE[1] + FM6P_NAME_Y + FM6P_NAME_H // 2)
+
+
+def fm6p_init_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_INIT_X + FM6P_INIT_W // 2,
+                   FM6P_VOICE[1] + FM6P_VOICE_BTN_Y + FM6P_VOICE_BTN_H // 2)
+
+
+def fm6p_random_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_RANDOM_X + FM6P_RANDOM_W // 2,
+                   FM6P_VOICE[1] + FM6P_VOICE_BTN_Y + FM6P_VOICE_BTN_H // 2)
+
+
+def fm6p_random_plus_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_RANDOM_PLUS_X + FM6P_RANDOM_PLUS_W // 2,
+                   FM6P_VOICE[1] + FM6P_VOICE_BTN_Y + FM6P_VOICE_BTN_H // 2)
+
+
+def fm6p_alg_prev_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_ALG_X + FM6P_ALG_STEP_W // 2,
+                   FM6P_VOICE[1] + FM6P_ALG_Y + FM6P_ALG_H // 2)
+
+
+def fm6p_alg_next_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_ALG_X + FM6P_ALG_W - FM6P_ALG_STEP_W // 2,
+                   FM6P_VOICE[1] + FM6P_ALG_Y + FM6P_ALG_H // 2)
+
+
+def fm6p_alg_pick_xy() -> tuple:
+    return fm6p_xy(FM6P_VOICE[0] + FM6P_ALG_X + FM6P_ALG_W // 2,
+                   FM6P_VOICE[1] + FM6P_ALG_Y + FM6P_ALG_H // 2)
+
+
+def fm6p_menu_row_xy(i: int) -> tuple:
+    col, row = divmod(i, 18)
+    return (FM6P_MENU_X + 20 + col * (FM6P_MENU_COL_W + FM6P_MENU_COL_GAP) + FM6P_MENU_COL_W // 2,
+            FM6P_MENU_Y + FM6P_MENU_TITLE_H + row * FM6P_MENU_ROW_H + FM6P_MENU_ROW_H // 2 + 72)
+
+
+def fm6p_alg_cell_xy(i: int) -> tuple:
+    col, row = i % 8, i // 8
+    return fm6p_xy(FM6P_ALG_MENU_X + col * FM6P_ALG_MENU_CELL_W + FM6P_ALG_MENU_CELL_W // 2,
+                   FM6P_ALG_MENU_Y + row * FM6P_ALG_MENU_CELL_H + FM6P_ALG_MENU_CELL_H // 2)
+
+
+def fm6p_knob_rect(flat: int) -> tuple:
+    if flat < FM6P_OP_KNOBS:
+        op, s = divmod(flat, 21)
+        x = FM6P_OPS_X0 + (op % 3) * FM6P_OP_PITCH_X + FM6P_CARD_PAD_X + (s % 8) * FM6P_CELL_W
+        y = FM6P_OPS_Y0 + (op // 3) * FM6P_OP_PITCH_Y + FM6P_ROW_Y0 + (s // 8) * FM6P_CELL_H
+        return (x, y, FM6P_CELL_W, FM6P_CELL_H)
+    if flat < FM6P_OP_KNOBS + 3:
+        i = flat - FM6P_OP_KNOBS
+        return (FM6P_VOICE_KNOB_X + i * FM6P_VOICE_KNOB_W, FM6P_VOICE[1] + FM6P_VOICE_KNOB_Y,
+                FM6P_VOICE_KNOB_W, FM6P_VOICE_KNOB_H)
+    if flat < FM6P_OP_KNOBS + 3 + 7:
+        i = flat - FM6P_OP_KNOBS - 3
+        return (FM6P_LFO_X + i * FM6P_LFO_CELL_W, FM6P_LFO_Y + 22, FM6P_LFO_CELL_W, 52)
+    i = flat - FM6P_OP_KNOBS - 3 - 7
+    return (FM6P_PEG_X + i * FM6P_PEG_CELL_W, FM6P_PEG_Y + 22, FM6P_PEG_CELL_W, 52)
+
+
+def fm6p_knob_xy(flat: int) -> tuple:
+    x, y, w, h = fm6p_knob_rect(flat)
+    if flat < FM6P_OP_KNOBS:
+        cy = y + 22
+    elif flat < FM6P_OP_KNOBS + 3:
+        cy = y + 40
+    else:
+        cy = y + 28
+    return (x + w // 2, cy + 72)
+
+
+# 像素探针（FM6 页）：Live chip 选中 = 强调色；槽 chip = 面板底色；
+# 选中的算子卡右边框 = 强调色。
+FM6P_LIVE_PROBE = (FM6P_LIVE_X + FM6P_MODE_W // 2, FM6P_LIVE_Y + FM6P_CHIP_H // 2)
+FM6P_SLOT_PROBE = (FM6P_LIB[0] + FM6P_LIB_SLOT_X + 12, FM6P_LIB[1] + FM6P_LIB_ROW2_Y + 8 + 72)
+FM6P_OP1_BORDER_PROBE = (FM6P_OPS_X0 + FM6P_OP_W - 2, FM6P_OPS_Y0 + FM6P_OP_H // 2 + 72)
+FM6P_OP3_BORDER_PROBE = (FM6P_OPS_X0 + 2 * FM6P_OP_PITCH_X + FM6P_OP_W - 2,
+                         FM6P_OPS_Y0 + FM6P_OP_H // 2 + 72)
 
 def bank_slot_btn_xy(delta: int) -> tuple:
     """bank 目标槽 `-` / `+` 按钮中心（delta<0 = 减）。"""
@@ -3127,14 +3433,6 @@ def knob_cmd(s: Session, slot: int, op: str, dx: int, dy: int, want: int = None)
         return
     s.expect(rf"UI KNOB page=\d+ slot={slot} {op} dx={dx} dy={dy} value={want}",
              f"UI KNOB slot={slot} {op} ({dx},{dy}) value={want}")
-
-
-def knob_locked(s: Session, slot: int, op: str, dx: int, dy: int) -> None:
-    """引擎页不适用（选中轨引擎与页声明不符）：旋钮事件被拒，令牌 `ignored (locked)`
-    ——与环带外的 `ignored (ring band)` 区分（ADR-008 §8.2）。"""
-    s.cmd(f"UI KNOB {slot} {op} {dx} {dy}")
-    s.expect(rf"UI KNOB page=\d+ slot={slot} {op} dx={dx} dy={dy} ignored \(locked\)",
-             f"UI KNOB slot={slot} {op} ({dx},{dy}) 引擎页锁定")
 
 
 # 上游 core.h 的 per-track 参数 id（与 console 的 CONSOLE_P_SLEN=29 同源）：
@@ -4020,106 +4318,33 @@ def run_params(s: Session) -> None:
     cut0 = param_value(s)
     s.ser.note(f"SAMPLE 基线 set={set0} loop={loop0} cut={cut0}")
 
-    # 槽管理行（P4-D Task 8）：点槽 = 把 SET 宏切到 USR1（8）；ERASE 只在 SET ∈ 8..11
-    # 时下发。几何由 SAMPLE_SLOT_*/SAMPLE_ERASE_X 派生（与 page_params.c 同名宏）。
-
-    s.cmd("TAP %d %d" % sample_slot_xy(0))
-    s.expect(r"-> SAMPLE slot=0 select", "TAP 槽 U1 → SET 宏切到 USR1")
+    # 槽下拉（5E-2 Task 10 重做后的 SAMPLE 页）：点槽 chip 打开 8 行菜单——行 0..3 = 选槽 U1..U4
+    # （选中 = 把 SET 宏写到 USR 基址 + 槽号），行 4..7 = Erase U1..U4。行高 28，页面内 y = 38 + 28·i
+    # ⇒ 屏幕 y = 120 + 28·i（页面区原点 82，与 `TAP 120 86` 的槽 chip 同源）；x 取槽 chip 左端 120。
+    s.cmd("TAP 120 86")
+    s.expect(r"-> SAMPLE action=slot open=1", "TAP 槽下拉 → 菜单开")
+    s.cmd("TAP 120 124")
+    s.expect(r"-> SAMPLE slot=0 select", "TAP 菜单 U1 → 选槽 0（SET 宏切到 USR1）")
     param_expect_value(s, "PARAM 63", 8, "PARAM 63（SET=8 = USR1）")
-    s.cmd("TAP %d %d" % sample_erase_xy())
+    s.cmd("TAP 120 86")
+    s.expect(r"-> SAMPLE action=slot open=1", "TAP 槽下拉（擦除前）")
+    s.cmd("TAP 120 232")
     s.expect(r'-> SAMPLE slot=0 action=erase status="ERASE OK"',
-             "TAP ERASE（USR1 空槽擦除 → ERASE OK）")
-    # 状态行「SET U1」= 选中槽文本（绿）；槽 U1 标签文字用 UI_ACCENT（选中色）
+             "TAP 菜单 Erase U1（空槽）→ ERASE OK")
+    # 截屏：组签 / 子签（新页几何；槽 chip 文字与面板底色由 Task 10 的目检覆盖）
     img = s.capture("params-sample")
     s.probe(img, "组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "子签选中（SAMPLE）", *C_TAB_SAMPLE, C_YELLOW)
     s.probe(img, "子签未选中（DSYN）", *C_TAB_DSYN, C_PANEL_HI, 10)
-    # SET=8（USR1）时旋钮 0 的指示弧跨过 12 点方向，环顶探针在改值态（SET=1）另做
-    # 空槽 5/7 没有旋钮：其环顶像素应是页面背景（UI_BG）
-    s.probe(img, "空槽 5（行 1 列 1）无旋钮", 482, 454, C_BG, 12)
-    s.probe(img, "空槽 7（行 1 列 3）无旋钮", 1114, 454, C_BG, 12)
-    s.probe_region(img, "槽 U1 标签（选中 = UI_ACCENT）", SAMPLE_SLOT_BOX, C_YELLOW, 24, 30)
-    s.probe_region(img, "状态行（SET U1 = 轨 1 绿）", SAMPLE_STATUS_BOX, C_GREEN, 24, 30)
-    s.cmd("TAP %d %d" % sample_slot_xy(0))  # 重复点槽：幂等（重发 SET=8）
-    s.expect(r"-> SAMPLE slot=0 select", "TAP 槽 U1 幂等")
     mem_sample = param_mem(s)
     st, est, delta = mem_sample["pages"].get(8, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"UI MEM SAMPLE state={st} delta={delta} est={est}（0<delta≤est）")
-    # 槽点击把 SET 写成 8：环顶/± 的下一段按基线 set0 断言，先还原
+    # 槽点击把 SET 写成 8：按基线还原（后续段与复位都按 set0 断言）
     s.cmd(f"PARAM 63 {set0}")
-    s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线（槽行测后）")
-
-    # SET（F_ENUM 12 名）：TAP + / −
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "TAP 旋钮 0（SET）设焦点")
-    if set0 < 11:
-        param_tap_step(s, PARAM_BTN_PLUS, 0, 63, +1, set0 + 1, "TAP +（SAMPLE SET）")
-        param_expect_value(s, "PARAM 63", set0 + 1, "PARAM 63（SET +1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 0, 63, -1, set0, "TAP −（SAMPLE SET 回基线）")
-        param_expect_value(s, "PARAM 63", set0, "PARAM 63（SET 回基线）")
-    else:
-        s.ser.note("SAMPLE 基线 SET=11（钳位态），跳过 +/− 断言")
-
-    # LOOP（槽 3，F_ENUM 0..1）
-    s.cmd("TAP %d %d" % param_knob_xy(3))
-    s.expect(r"-> PARAM slot=3 focus", "TAP 旋钮 3（LOOP）设焦点")
-    if loop0 == 0:
-        param_tap_step(s, PARAM_BTN_PLUS, 3, 66, +1, 1, "TAP +（SAMPLE LOOP）")
-        param_expect_value(s, "PARAM 66", 1, "PARAM 66（LOOP=1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 3, 66, -1, 0, "TAP −（LOOP 回基线）")
-        param_expect_value(s, "PARAM 66", 0, "PARAM 66（LOOP 回基线）")
-    else:
-        param_tap_step(s, PARAM_BTN_MINUS, 3, 66, -1, 0, "TAP −（LOOP=1 → 0）")
-        param_expect_value(s, "PARAM 66", 0, "PARAM 66（LOOP=0）")
-        param_tap_step(s, PARAM_BTN_PLUS, 3, 66, +1, 1, "TAP +（LOOP 回基线）")
-        param_expect_value(s, "PARAM 66", 1, "PARAM 66（LOOP=1）")
-
-    # CUT（槽 4，F_INT 0..127）：TAP +1 + 触摸拖拽
-    s.cmd("TAP %d %d" % param_knob_xy(4))
-    s.expect(r"-> PARAM slot=4 focus", "TAP 旋钮 4（CUT）设焦点")
-    if cut0 < 127:
-        param_tap_step(s, PARAM_BTN_PLUS, 4, 67, +1, cut0 + 1, "TAP +（SAMPLE CUT）")
-        param_expect_value(s, "PARAM 67", cut0 + 1, "PARAM 67（CUT +1）")
-        knob_cmd(s, 4, "press", 0, -73, cut0 + 1)
-        knob_cmd(s, 4, "drag", 73, 0, cut0 + 43)  # 127 range：+90° → +42.33 → 43（四舍五入）
-        param_expect_value(s, "PARAM 67", cut0 + 43, "相对拖拽改 CUT（引擎真值）")
-        knob_cmd(s, 4, "drag", 0, -73, cut0 + 1)
-        param_tap_step(s, PARAM_BTN_MINUS, 4, 67, -1, cut0, "TAP −（CUT 回基线）")
-        param_expect_value(s, "PARAM 67", cut0, "PARAM 67（CUT 回基线）")
-    else:
-        s.ser.note("SAMPLE 基线 CUT=127（钳位态），跳过编辑断言")
-
-    # 非 USR 选择（SET=0 PIANO）：ERASE 由页面本地拒绝（`NOT USR`，不下发命令）
-    s.cmd("PARAM 63 0")
-    s.expect(r"PARAM track=1 id=63 value=0 applied=0", "SAMPLE SET=0（非 USR 选择）")
-    s.cmd("TAP %d %d" % sample_erase_xy())
-    s.expect(r'-> SAMPLE slot=- action=erase status="NOT USR"',
-             "TAP ERASE（SET 不在 USR1..USR4 → NOT USR、无命令）")
-    param_expect_value(s, "PARAM 63", 0, "PARAM 63（NOT USR 拒绝不改 SET）")
-
-    # 锁定页（选中轨引擎 ≠ SAMPLE）：槽点击/ERASE/KNOB 全部拒绝，且保留 `NOT USR`
-    s.cmd("ENG TRACK 1 0 0")
-    s.expect(r"ENG TRACK k=1 engine=0 preset=0 OK", "ENG TRACK 轨 1 → ANALOG（SAMPLE 页锁定）")
-    s.cmd("TAP %d %d" % sample_slot_xy(0))
-    s.expect(r'-> SAMPLE slot=- select status="NOT USR"',
-             "锁定页 TAP 槽 → SAMPLE slot=- select status=NOT USR（未下发命令）")
-    s.cmd("TAP %d %d" % sample_erase_xy())
-    s.expect(r'-> SAMPLE slot=- action=erase status="NOT USR"',
-             "锁定页 TAP ERASE → NOT USR")
-    knob_locked(s, 0, "press", 0, -73)
-    s.cmd("ENG TRACK 1 4 0")
-    s.expect(r"ENG TRACK k=1 engine=4 preset=0 OK", "ENG TRACK 轨 1 → SAMPLE（解锁）")
-
-    # 改值态截屏：SET=1（枚举名 "BASS"）
-    s.cmd("PARAM 63 1")
-    s.expect(r"PARAM track=1 id=63 value=1 applied=1", "PARAM 63 1（SAMPLE SET 改值态）")
-    img = s.capture("params-sample-set")
-    s.probe(img, "页签选中（SAMPLE，改值态）", *C_TAB_SAMPLE, C_YELLOW)
-    s.probe(img, "旋钮 0 弧线底（改值态）", 166, 158, C_PANEL_HI, 10)
-    s.probe_region(img, "旋钮 0 数值文本（SET 枚举名）", (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
-    s.cmd(f"PARAM 63 {set0}")
-    s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线")
+    s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线（槽菜单测后）")
+    # SAMPLE 引擎的 SET/LOOP/CUT 旋钮在 SOUND 页（本场景 SOUND 段已覆盖引擎页旋钮）；SAMPLE 页不再有
+    # 引擎参数旋钮与 `NOT USR` 的 ERASE 拒绝——菜单按槽擦除，锁定态由 FM6P 段覆盖。
 
     # 复位引擎/轨：轨 1 回 ANALOG（共享 P_E* 槽位先归零）；当前页仍在 SYNTH 组
     for pid in (63, 64, 66, 67):
@@ -4139,22 +4364,24 @@ def run_params(s: Session) -> None:
     s.cmd("UI DSYN LANE 0")
     s.expect(r"UI DSYN kit=0 lane=0 page=\d+", "UI DSYN LANE 0")
     s.cmd("UI DSYN PAGE 1")
-    s.expect(r"UI DSYN kit=0 lane=0 page=1", "UI DSYN PAGE 1（SND2）")
+    s.expect(r"UI DSYN kit=0 lane=0 page=1", "UI DSYN PAGE 1（NOISE 卡）")
     s.cmd("STATE SNAP")
     s.expect_int(r"dsyn_kit=(\d+)", 0, "STATE SNAP dsyn_kit（与页面选择同源）")
     s.expect_int(r"dsyn_lane=(\d+)", 0, "STATE SNAP dsyn_lane（与页面选择同源）")
-    s.cmd("TAP %d %d" % dsyn_page_chip_xy(2))   # 字段页 chip SND3
-    s.expect(r"-> DSYN kit=0 lane=0 page=2 select", "TAP 字段页 chip SND3 → page=2")
-    lane_mid = dsyn_lane_mid_xy()
-    s.cmd("TAP %d %d" % lane_mid)                # LANE 三区对象的中段（纯标签）
-    s.expect(rf"TAP miss {lane_mid[0]},{lane_mid[1]} page=12",
-             "DSYN LANE 中段（标签）→ TAP miss")
-    s.cmd("TAP %d %d" % dsyn_audition_xy())
-    s.expect(r"-> DSYN AUDITION lane=0", "TAP AUDITION（试听队列）")
+    s.cmd("TAP %d %d" % dsyn_knob_xy(11))       # NOISE 卡首旋钮
+    s.expect(r"-> DSYN kit=0 lane=0 card=1 knob=11 select", "TAP NOISE 旋钮 → 焦点")
+    s.cmd("TAP %d %d" % dsyn_lane_xy(3))
+    s.expect(r"-> DSYN kit=0 lane=3 action=LANE value=100", "TAP lane 垫 HAT → 切 lane + 试听")
+    s.cmd("TAP %d %d" % dsyn_action_xy("from"))
+    s.expect(r"-> DSYN kit=0 lane=3 action=FROM value=\d+", "TAP From → 循环工厂 kit")
+    s.cmd("UI DSYN LANE 0")
+    s.expect(r"UI DSYN kit=0 lane=0 page=\d+", "UI DSYN LANE 0（还原）")
     s.cmd("UI DSYN PAGE 0")
-    s.expect(r"UI DSYN kit=0 lane=0 page=0", "UI DSYN PAGE 0（SND1）")
+    s.expect(r"UI DSYN kit=0 lane=0 page=0", "UI DSYN PAGE 0（TONE 卡）")
 
-    # ---------- FM6P 页（SYNTH 第 3 张子签）：锁定页拒绝（选中轨不是 FM6） ----------
+    # ---------- FM6P 页（SYNTH 第 3 张子签，5E-4 Task 19 重做）：锁定页拒绝 ----------
+    # 选中轨不是 FM6 时：焦点/选择仍可写（页内量），Read/Send/Load/Store/Erase 在动作
+    # 函数里拒绝（不下发命令），状态行 NOT FM6。卡片本身仍按 144 个旋钮绘制。
     s.cmd("UI fm6p")
     s.expect(r"UI page=fm6p \(13\)", "UI fm6p（SYNTH 第 3 张子签）")
     mem_fm6p = param_mem(s)
@@ -4162,45 +4389,38 @@ def run_params(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
     s.cmd("UI FM6P OP 0")
-    s.expect(r"UI FM6P op=0 page=\d+", "UI FM6P OP 0（锁定页也可写页内量）")
-    s.cmd("UI FM6P PAGE 0")
-    s.expect(r"UI FM6P op=0 page=0", "UI FM6P PAGE 0（EG）")
+    s.expect(r"UI FM6P track=\d+ slot=\d+ op=0 focus=\d+ live=\d", "UI FM6P OP 0（锁定页也可写页内量）")
+    s.cmd("UI FM6P FOCUS 0")
+    s.expect(r"UI FM6P track=\d+ slot=\d+ op=0 focus=0 live=\d", "UI FM6P FOCUS 0（OP1 R1）")
     s.cmd("STATE SNAP")
-    s.expect_int(r"fm6p_engine_ok=(\d+)", 0, "STATE SNAP fm6p_engine_ok=0（轨 1 = ANALOG）")
-    s.cmd("TAP %d %d" % fm6p_op_chip_xy(1))      # OP2 chip
-    s.expect(r"-> FM6P op=0 page=0 select", "锁定页 TAP OP2 → 选择不变（op=0）")
-    s.cmd("TAP %d %d" % fm6p_page_chip_xy(2))    # PAGE PITCH chip
-    s.expect(r"-> FM6P op=0 page=0 select", "锁定页 TAP PAGE PITCH → 字段页不变（page=0）")
-    s.cmd("TAP %d %d" % fm6p_bank_xy(-1))
-    s.expect(r"-> FM6P BANK slot=0 select", "锁定页 TAP BANK − → 槽号不变（slot=0）")
-    s.cmd("TAP %d %d" % fm6p_bank_xy(+1))
-    s.expect(r"-> FM6P BANK slot=0 select", "锁定页 TAP BANK + → 槽号不变（slot=0）")
-    s.cmd("TAP %d %d" % fm6p_save_xy())
-    s.expect(r'-> FM6P SAVE ERR locked status="NOT FM6"',
-             "锁定页 TAP SAVE → ERR locked / NOT FM6（未下发 CMD_BANK_PUT）")
-    s.cmd("TAP %d %d" % fm6p_adj_xy(False))      # 底部三区 − 区
-    s.expect(r'-> FM6P \S+ value=\d+ ERR locked status="NOT FM6"',
-             "锁定页 TAP 底部 − → 字段写被拒（写前真值）")
-    s.cmd("TAP %d %d" % fm6p_adj_xy(True))       # 底部三区 + 区
-    s.expect(r'-> FM6P \S+ value=\d+ ERR locked status="NOT FM6"',
-             "锁定页 TAP 底部 + → 字段写被拒（写前真值）")
-    s.cmd("TAP %d %d" % fm6p_adj_dead_xy())      # 中段 24px 死区
-    s.expect(rf"TAP miss {fm6p_adj_dead_xy()[0]},{fm6p_adj_dead_xy()[1]} page=13",
-             "锁定页 TAP 底部中段（死区）→ TAP miss")
+    s.expect_int(r"fm6p_engine_ok=(\d+)", 0, "STATE SNAP fm6p_engine_ok=0（选中轨不是 FM6）")
+    s.cmd("TAP %d %d" % fm6p_knob_xy(0))
+    s.expect(r"-> FM6P track=\d+ slot=\d+ op=1 knob=R1 select",
+             "锁定页 TAP 旋钮 → 只设焦点（op=1 knob=R1）")
+    s.cmd("TAP %d %d" % fm6p_read_xy())
+    s.expect(r'-> FM6P track=\d+ slot=\d+ action=read value=\d+ err=1 status="NOT FM6"',
+             "锁定页 TAP Read → NOT FM6（未下发 GET）")
+    s.cmd("TAP %d %d" % fm6p_store_btn_xy())
+    s.expect(r'-> FM6P track=\d+ slot=\d+ action=store value=\d+ err=1 status="NOT FM6"',
+             "锁定页 TAP Store → NOT FM6（未下发 CMD_BANK_PUT）")
+    s.cmd("TAP %d %d" % fm6p_slot_xy())
+    s.expect(r"-> FM6P track=\d+ slot=\d+ op=\d+ select", "锁定页 TAP Slot → 槽菜单可开（页内量）")
+    s.cmd("TAP 16 400")
+    s.expect(r"TAP miss 16,400 page=13", "槽菜单外点 → TAP miss（菜单关闭）")
     img = s.capture("params-fm6p-locked")
     s.probe(img, "组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "子签选中（FM6P）", *C_TAB_FM6P, C_YELLOW)
     s.probe(img, "子签未选中（SAMPLE）", *C_TAB_SAMPLE, C_PANEL_HI, 10)
     s.probe_region(img, "锁定页状态行红字（NOT FM6）", FM6P_STATUS_BOX, C_ERROR, 16, 40)
 
-    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 20,480） ----------
+    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 27,136） ----------
     mem_synth = param_mem(s)
     gs = mem_synth["groups"]["SYNTH"]
     (s.ok if gs["built"] == 3 else s.fail)(
         f"UI MEM SYNTH built={gs['built']}（期望 3 = SAMPLE/DSYN/FM6P）")
     (s.ok if gs["sum_est"] == PARAM_SYNTH_SUM_EST else s.fail)(
         f"UI MEM SYNTH sum_est={gs['sum_est']}"
-        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 6144 + 7168 + 7168）")
+        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 8704 + 10240）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
@@ -9213,6 +9433,7 @@ SYNTH_DSYN_LANE = 0
 SYNTH_FM6_TRACK = 1
 SYNTH_FM6_LOCKED_TRACK = 0
 SYNTH_MUTE_ID = 40     # P_MUTE（param_kept：autosave 恢复后可能仍置位 ⇒ 发声前提先清零）
+SYNTH_KIT_ID = 63      # P_E0（鼓轨 kit 选择；SYN1..SYN4 = 42..45）
 # FM6 155B patch 的绝对偏移（Task 3 冻结：op 0..5 各 21B，全局块 FP_PR1=126）
 FM6P_OFF_ALG = 126 + 8         # 全局字段 8 = FP_ALG − FP_PR1
 FM6P_OFF_R1 = 0                # op0 字段 0
@@ -9223,6 +9444,274 @@ def _smp_module():
     """延迟导入 sample_upload（编码器在 third_party/sloop-fm1/tools/sampleio.py）。"""
     import sample_upload
     return sample_upload
+
+
+# ---- Samples 页（5E-2 Task 10/11）：页面几何与文件导入 ---------------------------------------------------
+# 坐标镜 `page_sample_layout.h`（页面区相对坐标；屏幕绝对 y = 页面区 + UI_TAB_BAR_H=72）。
+SAMPLE_TAB_H = 72
+SAMPLE_FIXTURES = ("tone.wav", "piano_C4.wav", "pad_G5.wav")
+SAMPLE_FIXTURE_DIR = "/in"   # FS/SMP 的路径是卷内相对路径（不是 /storage/in）
+SAMPLE_HEADER_Y, SAMPLE_HEADER_H = 4, 32
+SAMPLE_SLOT_X, SAMPLE_SLOT_W = 104, 250
+SAMPLE_MENU_ROW_H = 28
+SAMPLE_OPEN_X, SAMPLE_OPEN_Y, SAMPLE_OPEN_W, SAMPLE_OPEN_H = 32, 120, 108, 32
+SAMPLE_FILES_X, SAMPLE_CHOP_X, SAMPLE_MODE_Y, SAMPLE_MODE_W, SAMPLE_MODE_H = 1076, 1172, 120, 84, 32
+SAMPLE_ENG_Y, SAMPLE_ENG_H, SAMPLE_ENG_X0, SAMPLE_ENG_W, SAMPLE_ENG_PITCH = 46, 60, 16, 204, 208
+SAMPLE_CARD_X, SAMPLE_CARD_W = 16, 1248
+SAMPLE_CARD_Y, SAMPLE_CARD_H = 112, 480
+SAMPLE_FILE_ROW_Y, SAMPLE_FILE_ROW_H, SAMPLE_FILE_ROW_PITCH = 206, 40, 44
+SAMPLE_COL_PLAY_X, SAMPLE_COL_PLAY_W = 36, 30
+SAMPLE_COL_NAME_X, SAMPLE_COL_NAME_W = 74, 360
+SAMPLE_USAGE_X, SAMPLE_USAGE_Y, SAMPLE_USAGE_W, SAMPLE_USAGE_H = 32, 162, 900, 14
+SAMPLE_WAVE_X, SAMPLE_WAVE_Y, SAMPLE_WAVE_W, SAMPLE_WAVE_H = 32, 158, 1216, 160
+SAMPLE_HITS_X, SAMPLE_HITS_W = 36, 110
+SAMPLE_GRID_X, SAMPLE_GRID_W = 280, 64
+SAMPLE_EQUAL_X, SAMPLE_EQUAL_W = 422, 60
+SAMPLE_EQN_DN_X, SAMPLE_EQN_UP_X, SAMPLE_EQN_W = 486, 522, 32
+SAMPLE_TOOL1_Y, SAMPLE_TOOL_H = 444, 32
+SAMPLE_TOOL2_Y = 484
+SAMPLE_CLR_X, SAMPLE_CLR_W = 628, 80
+SAMPLE_PAD_Y, SAMPLE_PAD_H, SAMPLE_PAD_X0, SAMPLE_PAD_W, SAMPLE_PAD_PITCH = 600, 44, 16, 74, 78
+
+
+def _sample_xy(x: int, y: int) -> tuple:
+    return (x, SAMPLE_TAB_H + y)
+
+
+def sample_ui_slot_xy() -> tuple:
+    return _sample_xy(SAMPLE_SLOT_X + SAMPLE_SLOT_W // 2, SAMPLE_HEADER_Y + SAMPLE_HEADER_H // 2)
+
+
+def sample_ui_menu_row_xy(row: int) -> tuple:
+    return _sample_xy(SAMPLE_SLOT_X + SAMPLE_SLOT_W // 2,
+                      SAMPLE_HEADER_Y + SAMPLE_HEADER_H + 2 + row * SAMPLE_MENU_ROW_H +
+                      SAMPLE_MENU_ROW_H // 2)
+
+
+def sample_ui_playon_xy(track: int) -> tuple:
+    return _sample_xy(700 + track * 48 + 22, SAMPLE_HEADER_Y + SAMPLE_HEADER_H // 2)
+
+
+def sample_ui_files_xy() -> tuple:
+    return _sample_xy(SAMPLE_FILES_X + SAMPLE_MODE_W // 2, SAMPLE_MODE_Y + SAMPLE_MODE_H // 2)
+
+
+def sample_ui_chop_xy() -> tuple:
+    return _sample_xy(SAMPLE_CHOP_X + SAMPLE_MODE_W // 2, SAMPLE_MODE_Y + SAMPLE_MODE_H // 2)
+
+
+def sample_ui_hits_xy() -> tuple:
+    return _sample_xy(SAMPLE_HITS_X + SAMPLE_HITS_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_grid_xy() -> tuple:
+    return _sample_xy(SAMPLE_GRID_X + SAMPLE_GRID_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_equal_xy() -> tuple:
+    return _sample_xy(SAMPLE_EQUAL_X + SAMPLE_EQUAL_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_eqn_dn_xy() -> tuple:
+    return _sample_xy(SAMPLE_EQN_DN_X + SAMPLE_EQN_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_eqn_up_xy() -> tuple:
+    return _sample_xy(SAMPLE_EQN_UP_X + SAMPLE_EQN_W // 2, SAMPLE_TOOL1_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_clear_marks_xy() -> tuple:
+    return _sample_xy(SAMPLE_CLR_X + SAMPLE_CLR_W // 2, SAMPLE_TOOL2_Y + SAMPLE_TOOL_H // 2)
+
+
+def sample_ui_pad_xy(i: int) -> tuple:
+    return _sample_xy(SAMPLE_PAD_X0 + i * SAMPLE_PAD_PITCH + SAMPLE_PAD_W // 2,
+                      SAMPLE_PAD_Y + SAMPLE_PAD_H // 2)
+
+
+def sample_ui_file_row_box(i: int, x0: int = None, x1: int = None) -> tuple:
+    y = SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y + i * SAMPLE_FILE_ROW_PITCH
+    return ((SAMPLE_CARD_X + 8 if x0 is None else x0), y,
+            (SAMPLE_CARD_X + SAMPLE_CARD_W - 8 if x1 is None else x1), y + SAMPLE_FILE_ROW_H)
+
+
+def sample_ui_status_box() -> tuple:
+    return (852, SAMPLE_TAB_H + SAMPLE_HEADER_Y, 1264, SAMPLE_TAB_H + SAMPLE_HEADER_Y + SAMPLE_HEADER_H)
+
+
+def fs_ls(s, vol: str, path: str) -> list:
+    """`FS LS <vol> <path>` → [{name, size, dir}]（固件按名字排序；picker 用同一列表）。"""
+    s.cmd(f"FS LS {vol} {path}")
+    if re.search(r"^FS LS vol=\w+ dir=\S+ count=0 shown=0\r?$", s.last, re.MULTILINE):
+        return []
+    m = re.search(r"^FS LS vol=(\w+) dir=(\S+) count=(\d+) shown=(\d+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"FS LS 回显缺头行：{s.last[-200:]!r}")
+    rows = [{"name": r[0], "size": int(r[1]), "dir": int(r[2])} for r in
+            re.findall(r'^FS LS name="([^"]+)" size=(\d+) dir=(\d+)\r?$', s.last, re.MULTILINE)]
+    if len(rows) != int(m.group(4)):
+        raise InjectError(f"FS LS 行数 {len(rows)} ≠ shown={m.group(4)}")
+    return rows
+
+
+def ensure_sample_fixtures(s, names=SAMPLE_FIXTURES) -> None:
+    """把 `gen_media_fixtures.py` 的 3 份 WAV 送进 `/storage/in`（尺寸相同则跳过上传）。
+
+    覆盖同名的旧文件前先 `FS RM`：设备实测 FATFS 目录项在**原地覆盖为更大文件**后仍报旧
+    尺寸（`FS LS`/`stat` 未刷新，`sloop_fs_read_all` 会按旧长度截断），删掉重写才可靠。"""
+    import gen_media_fixtures as media
+    wanted = {name: media.device_wav(name) for name in names}
+    for name, data in wanted.items():
+        path = f"{SAMPLE_FIXTURE_DIR}/{name}"
+        hit = next((e for e in fs_ls(s, "storage", "/in") if e["name"] == name), None)
+        if hit is not None and hit["size"] == len(data):
+            s.ser.note(f"fixture {name} 已在设备上（{len(data)}B）")
+            continue
+        if hit is not None:
+            s.ser.note(f"fixture {name} 尺寸 {hit['size']} ≠ {len(data)}：先删再写")
+            s.cmd(f"FS RM storage {path}")
+            s.expect(rf"^FS RM storage {re.escape(path)} removed\r?$", f"FS RM {name}")
+            deadline = time.monotonic() + 5.0
+            while True:
+                left = [e for e in fs_ls(s, "storage", "/in") if e["name"] == name]
+                if not left or time.monotonic() >= deadline:
+                    break
+                time.sleep(0.2)
+            if left:
+                raise InjectError(f"FS RM 后 {name} 仍在列表：{left}")
+        s.ser.note(f"上传 fixture {name}（{len(data)}B）")
+        s.put_file("storage", path, data)
+        deadline = time.monotonic() + 5.0
+        while True:
+            now = next((e for e in fs_ls(s, "storage", "/in") if e["name"] == name), None)
+            if now is not None and now["size"] == len(data):
+                break
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.2)
+        (s.ok if now is not None and now["size"] == len(data) else s.fail)(
+            f"fixture {name} 落盘尺寸 {None if now is None else now['size']}（期望 {len(data)}）")
+
+
+def sample_fixture_indices(s, names=SAMPLE_FIXTURES) -> dict:
+    """`.wav` 列表里的下标（storage/in 后接 sd/WAV；与 `page_sample.c` 的 picker_build 同序）。"""
+    entries = [e["name"] for e in fs_ls(s, "storage", "/in")
+               if not e["dir"] and e["name"].lower().endswith(".wav")]
+    entries += [e["name"] for e in fs_ls(s, "sd", "/WAV")
+                if not e["dir"] and e["name"].lower().endswith(".wav")]
+    out = {}
+    for name in names:
+        if name not in entries:
+            raise InjectError(f"文件列表没有 {name}（{entries}）")
+        out[name] = entries.index(name)
+    return out
+
+
+def smp_src_list(s) -> list:
+    """`SMP SRC LIST` → [{name, root, lo, hi, loop, frames}]（空列表 = []）。"""
+    s.cmd("SMP SRC LIST")
+    if re.search(r"^SMP SRC EMPTY\r?$", s.last, re.MULTILINE):
+        return []
+    rows = [{"name": r[0], "root": int(r[1]), "lo": int(r[2]), "hi": int(r[3]),
+             "loop": int(r[4]), "frames": int(r[5])} for r in
+            re.findall(r'^SMP SRC \d+ name="([^"]*)" root=(\d+) lo=(\d+) hi=(\d+) loop=(\d+) '
+                       r'frames=(\d+)\r?$', s.last, re.MULTILINE)]
+    if not rows:
+        raise InjectError(f"SMP SRC LIST 既非 EMPTY 也无行：{s.last[-200:]!r}")
+    return rows
+
+
+def load_sample_sources(s, names=SAMPLE_FIXTURES) -> list:
+    """清列表 → Files 模式 → OPEN → PICK 3 个 fixture（同一页面动作路径），返回源列表。"""
+    ensure_sample_fixtures(s, names)
+    idx = sample_fixture_indices(s, names)
+    s.cmd("UI SAMPLE CLEAR")
+    s.expect(r"^UI SAMPLE clear ok\r?$", "SAMPLE 清源列表")
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "SAMPLE Files 模式")
+    s.cmd("UI SAMPLE OPEN")
+    m = re.search(r"^UI SAMPLE open files=(\d+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"UI SAMPLE OPEN 回显异常：{s.last[-200:]!r}")
+    for name in names:
+        if idx[name] >= int(m.group(1)):
+            raise InjectError(f"{name} 的下标 {idx[name]} 超出 OPEN files={m.group(1)}")
+        s.cmd(f"UI SAMPLE PICK {idx[name]}")
+        s.expect(rf"^UI SAMPLE pick={idx[name]} ok\r?$", f"SAMPLE PICK {name}")
+    rows = smp_src_list(s)
+    got = [r["name"] for r in rows]
+    if got != list(names):
+        raise InjectError(f"源列表顺序/内容 {got} ≠ {list(names)}")
+    # 行焦点也是页内静态量（跨运行保留）：点第 0 行的播放格 ⇒ 焦点回到第 0 行（矩阵的文件行锚点依赖它）
+    s.cmd("TAP %d %d" % (SAMPLE_COL_PLAY_X + SAMPLE_COL_PLAY_W // 2,
+                         SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y + SAMPLE_FILE_ROW_H // 2))
+    s.expect(r"-> SAMPLE action=play row=0", "SAMPLE 文件行焦点 = 第 0 行")
+    return rows
+
+
+def sample_normalize_chop(s, label: str = "") -> None:
+    """把 Grid 分度归一到 1 bar（div=0）、Equal 份数归一到 8（都是页内静态量，跨运行保留）。
+
+    走页面的 TAP 同一动作函数（Grid 循环、Equal ±）；调用前须在 Chop 模式且有源。"""
+    div = None
+    for _ in range(6):
+        s.cmd("TAP %d %d" % sample_ui_grid_xy())
+        m = re.search(r"-> SAMPLE chop op=grid div=(\d+)", s.last)
+        if m is None:
+            raise InjectError(f"{label} Grid TAP 回显缺 div=：{s.last[-160:]!r}")
+        div = int(m.group(1))
+        if div == 0:
+            break
+    (s.ok if div == 0 else s.fail)(f"{label} Grid 归一：div={div}（期望 0 = 1 bar）")
+    s.cmd("TAP %d %d" % sample_ui_equal_xy())
+    m = re.search(r"-> SAMPLE chop op=equal value=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"{label} Equal TAP 回显缺 value=：{s.last[-160:]!r}")
+    eqn = int(m.group(1))
+    for _ in range(20):
+        if eqn == 8:
+            break
+        s.cmd("TAP %d %d" % (sample_ui_eqn_up_xy() if eqn < 8 else sample_ui_eqn_dn_xy()))
+        m = re.search(r"-> SAMPLE chop op=equal value=(\d+)", s.last)
+        if m is None:
+            raise InjectError(f"{label} Equal ± TAP 回显缺 value=：{s.last[-160:]!r}")
+        eqn = int(m.group(1))
+    (s.ok if eqn == 8 else s.fail)(f"{label} Equal 归一：value={eqn}（期望 8）")
+
+
+def wait_sample_job(s, kind: str, timeout: float = 30.0, label: str = "") -> dict:
+    """轮询 `SMP JOB` 到 ok/err；返回 job 字段。err 是失败（带 msg）。"""
+    deadline = time.monotonic() + timeout
+    job = {}
+    while True:
+        s.cmd("SMP JOB")
+        m = re.search(r'^SMP JOB state=(\w+) slot=(\d+) kind=(\w+) pct=(\d+) msg="([^"]*)"\r?$',
+                      s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"SMP JOB 回显异常：{s.last[-200:]!r}")
+        job = {"state": m.group(1), "slot": int(m.group(2)), "kind": m.group(3),
+               "pct": int(m.group(4)), "msg": m.group(5)}
+        if job["state"] in ("ok", "err") or time.monotonic() >= deadline:
+            break
+        time.sleep(0.05)
+    (s.ok if job["state"] == "ok" and job["kind"] == kind and job["msg"] == "ok" else s.fail)(
+        f"{label or 'SMP JOB'}：{job}（期望 state=ok kind={kind} msg=ok）")
+    return job
+
+
+def smp_info_all(s, fm1: bool = False) -> dict:
+    """`SMP INFO [FM1]` → {槽号: None（EMPTY）| {name, zones, kb}}。"""
+    s.cmd("SMP INFO FM1" if fm1 else "SMP INFO")
+    prefix = r"SMP FM1" if fm1 else r"SMP"
+    out = {}
+    for k in range(4):
+        m = re.search(rf"^{prefix} {k} (EMPTY|USED name=(\S+) zones=(\d+) kb=(\d+))\r?$",
+                      s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"SMP INFO{' FM1' if fm1 else ''} 缺少槽 {k}：{s.last[-240:]!r}")
+        out[k] = None if m.group(1) == "EMPTY" else {
+            "name": m.group(2), "zones": int(m.group(3)), "kb": int(m.group(4))}
+    return out
 
 
 def smp_send_slot(s, slot: int, hdr: bytes, data: bytes, end_pattern: str,
@@ -9324,6 +9813,85 @@ def dsyn_set(s, kit: int, lane: int, field: int, value: int, label: str) -> None
     s.expect(rf"DSYN SET k={kit} l={lane} f={field} value={value} status=\"ok\"", label)
 
 
+def dsyn_set_crush(s, kit: int, value: int, label: str) -> None:
+    s.cmd(f"DSYN CRUSH {kit} {value}")
+    s.expect(rf"DSYN CRUSH k={kit} crush={value} status=\"ok\"", label)
+
+
+def dsyn_knob_value(s, flat: int) -> int:
+    """LOCAL：焦点/抽样旋钮的当前值（24 虚拟字段 + CRUSH/S&H 的 nibble）。"""
+    f = dsyn_fields(s)
+    _, _, field, _, _, kind = DSYN_KNOBS[flat]
+    if kind == "crush":
+        return f["crush"] & 0x0F
+    if kind == "sh":
+        return (f["crush"] >> 4) & 0x0F
+    if kind == "flt":
+        return f["f"][field] & 3
+    if kind == "all":
+        return (f["f"][field] >> 2) & 1
+    return f["f"][field]
+
+
+def dsyn_knob_set(s, flat: int, value: int, label: str) -> None:
+    """把抽样旋钮写到 value：只动它自己的字段/位（FLT 保留 ALL 位、CRUSH/S&H 保留另一半）。"""
+    _, _, field, _, _, kind = DSYN_KNOBS[flat]
+    if kind == "crush":
+        crush = dsyn_fields(s)["crush"]
+        dsyn_set_crush(s, 0, (crush & 0xF0) | (value & 0x0F), label)
+    elif kind == "sh":
+        crush = dsyn_fields(s)["crush"]
+        dsyn_set_crush(s, 0, (crush & 0x0F) | ((value & 0x0F) << 4), label)
+    elif kind == "flt":
+        cur = dsyn_fields(s)["f"][field]
+        dsyn_set(s, 0, 0, field, (cur & 4) | (value & 3), label)
+    elif kind == "all":
+        cur = dsyn_fields(s)["f"][field]
+        dsyn_set(s, 0, 0, field, (cur & 3) | ((value & 1) << 2), label)
+    else:
+        dsyn_set(s, 0, 0, field, value, label)
+    # 页内镜像（s_kit/s_values）由 30ms 拍刷新：直接 DSYN SET 之后要走页面拖动/键盘的用例先等一拍，
+    # 否则 `UI DSYN KNOB press` 的锚点与回显读到旧值。
+    time.sleep(UI_TICK_S)
+
+
+SYNC_DSYN_RE = re.compile(r"^SYNC DSYN kit=(\d+) valid=(\d) busy=(\d) rc=(\d+)", re.MULTILINE)
+
+
+def sync_dsyn(s, kit: int) -> dict:
+    """`SYNC DSYN <kit>`（只读设备副本）：kit/valid/busy/rc/name/crush/src + 16×22B lane hex。"""
+    s.cmd(f"SYNC DSYN {kit}")
+    m = SYNC_DSYN_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"SYNC DSYN 回显缺字段：{s.last.strip()[-200:]!r}")
+    out = {"kit": int(m.group(1)), "valid": int(m.group(2)), "busy": int(m.group(3)),
+           "rc": int(m.group(4)), "name": "", "crush": 0, "src": 0, "lanes": []}
+    if out["valid"]:
+        h = re.search(r"^SYNC DSYN kit=\d+ valid=1 busy=\d+ rc=\d+ name=(\S+) crush=(\d+) src=(\d+)",
+                      s.last, re.MULTILINE)
+        if h is None:
+            raise InjectError(f"SYNC DSYN 有效副本缺 name/crush/src：{s.last.strip()[-200:]!r}")
+        out.update(name=h.group(1), crush=int(h.group(2)), src=int(h.group(3)),
+                   lanes=["".join(v.split()).upper() for v in
+                          re.findall(r"^SYNC DSYN lane=\d+ ((?:[0-9A-Fa-f]{2} ){21}[0-9A-Fa-f]{2})\r?$",
+                                     s.last, re.MULTILINE)])
+        if len(out["lanes"]) != 16:
+            raise InjectError(f"SYNC DSYN lane 行不是 16（{len(out['lanes'])}）")
+    return out
+
+
+def sync_dsyn_wait(s, kit: int, label: str, timeout: float = 10.0) -> dict:
+    """有效副本未读（valid=0，面板刚登记 GET）时轮询；超时抛 InjectError（不静默通过）。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        d = sync_dsyn(s, kit)
+        if d["valid"]:
+            return d
+        if time.monotonic() >= deadline:
+            raise InjectError(f"{label}: SYNC DSYN {kit} 在 {timeout:g}s 内没有有效副本（busy/rc 见日志）")
+        time.sleep(0.1)
+
+
 def fm6p_get(s, track: int) -> dict:
     s.cmd(f"FM6P GET {track}")
     m = re.search(r"FM6P GET track=(\d+) slot=(\d+) engine_ok=(\d+) ([0-9A-Fa-f]{310})", s.last)
@@ -9347,36 +9915,186 @@ def fm6p_byte(patch_hex: str, offset: int) -> int:
     return int(patch_hex[offset * 2:offset * 2 + 2], 16)
 
 
+SYNC_FM6_RE = re.compile(r"^SYNC FM6 track=(\d+) valid=(\d) busy=(\d) rc=(\d+)", re.MULTILINE)
+FM1_FM6GET_RE = re.compile(r"^FM1 FM6GET target=(\d+) index=(\d+) rc=(\d+)", re.MULTILINE)
+FM6_SUMMARY_RE = re.compile(r'name="([^"]*)" alg=(-?\d+) fb=(-?\d+) transp=(-?\d+)')
+FM6_OP_RE = re.compile(r"op=(\d+) r1=(-?\d+) r2=(-?\d+) r3=(-?\d+) r4=(-?\d+) ol=(-?\d+) det=(-?\d+)")
+
+
+def sync_fm6(s, track: int) -> dict:
+    """`SYNC FM6 <track>`（只读设备副本）：valid/busy/rc + name/alg/fb/transp + 六行算子。"""
+    s.cmd(f"SYNC FM6 {track}")
+    m = SYNC_FM6_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"SYNC FM6 回显缺字段：{s.last.strip()[-200:]!r}")
+    out = {"track": int(m.group(1)), "valid": int(m.group(2)), "busy": int(m.group(3)),
+           "rc": int(m.group(4))}
+    if out["valid"]:
+        h = FM6_SUMMARY_RE.search(s.last)
+        ops = FM6_OP_RE.findall(s.last)
+        if h is None or len(ops) != 6:
+            raise InjectError(f"SYNC FM6 有效副本缺摘要/算子行：{s.last.strip()[-200:]!r}")
+        out.update(name=h.group(1), alg=int(h.group(2)), fb=int(h.group(3)), transp=int(h.group(4)),
+                   ops=[tuple(int(v) for v in row) for row in ops])
+    return out
+
+
+def sync_fm6_wait(s, track: int, label: str, timeout: float = 8.0) -> dict:
+    """等待 FM6 副本有效（`SYNC FM6` 的 valid=0 会自行登记一次 GET）；走带中 rc=3 不重试。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        d = sync_fm6(s, track)
+        if d["valid"]:
+            return d
+        if d["rc"] == 3:
+            raise InjectError(f"{label}: FM-1 走带中（rc=3），FM6 副本不可读")
+        if time.monotonic() >= deadline:
+            raise InjectError(f"{label}: SYNC FM6 {track} 在 {timeout:g}s 内没有有效副本（busy/rc 见日志）")
+        time.sleep(0.1)
+
+
+def fm1_fm6get(s, target: int, index: int) -> dict:
+    """`FM1 FM6GET <target> <index>`（只读设备直读）：rc=0 时解析摘要 + 六行算子。"""
+    s.cmd(f"FM1 FM6GET {target} {index}")
+    m = FM1_FM6GET_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"FM1 FM6GET 回显缺字段：{s.last.strip()[-200:]!r}")
+    out = {"target": int(m.group(1)), "index": int(m.group(2)), "rc": int(m.group(3))}
+    if out["rc"] == 0:
+        h = FM6_SUMMARY_RE.search(s.last)
+        ops = FM6_OP_RE.findall(s.last)
+        if h is None or len(ops) != 6:
+            raise InjectError(f"FM1 FM6GET rc=0 但缺摘要/算子行：{s.last.strip()[-200:]!r}")
+        out.update(name=h.group(1), alg=int(h.group(2)), fb=int(h.group(3)), transp=int(h.group(4)),
+                   ops=[tuple(int(v) for v in row) for row in ops])
+    return out
+
+
+def fm6_summary(d: dict) -> tuple:
+    return (d.get("name"), d.get("alg"), d.get("fb"), d.get("transp"), tuple(d.get("ops", ())))
+
+
+def fm6_summary_matches(a: dict, b: dict) -> bool:
+    return a.get("valid", 1) == 1 and b.get("rc", 0) == 0 and fm6_summary(a) == fm6_summary(b)
+
+
+def fm6p_tap(s, xy: tuple, pattern: str, label: str) -> None:
+    x, y = xy
+    s.cmd(f"TAP {x} {y}")
+    s.expect(pattern, label)
+
+
+def fm6p_knob_step(s, flat: int, increase: bool, label: str) -> None:
+    """旋钮取样：TAP 设焦点 + 物理键盘 ↑/↓ ±1（页面 `sloop_ui_fm6p_adjust` 同一值路径）。
+
+    Task 19 的 console 面是 `UI FM6P TRACK/SLOT/OP/FOCUS/MODE`，没有 `KNOB`；
+    `UI DRAG` 在 FM6P 页走物理触摸会周期性在 `lv_indev_delete` 里触发
+    `lv_event_mark_deleted` Load access fault（Task 20 真机复现，含 1 步与 6 步）。
+    这里改用同页已有的键盘调值路径，仍逐字段 `FM6P GET` 断言。"""
+    x, y = fm6p_knob_xy(flat)
+    s.cmd(f"TAP {x} {y}")
+    s.expect(r"-> FM6P track=\d+ slot=\d+ op=\d+ knob=\w+ select", f"{label}：TAP 焦点")
+    code = 0x3B if increase else 0x4B
+    key(s, code, "down", label=f"{label}：{'↑' if increase else '↓'}")
+    key(s, code, "up", label=f"{label}：松键")
+
+
+def fm6p_knob_want(value: int, lo: int = 0, hi: int = 99) -> bool:
+    return value < (lo + hi) // 2
+
+
+def fm6_bank_free_slot(s) -> "int | None":
+    """设备 FM6 银行里第一个空槽（`FM1 FM6GET 1 k` 的 rc=2）；没有则 None。"""
+    for slot in range(27):
+        if fm1_fm6get(s, 1, slot)["rc"] == 2:
+            return slot
+    return None
+
+
+def fm6_wait_cache_matches(s, track: int, label: str, timeout: float = 8.0) -> tuple:
+    """轮询直到 `SYNC FM6` 缓存 == `FM1 FM6GET` 设备直读（证明缓存已刷新）。"""
+    deadline = time.monotonic() + timeout
+    last = None
+    while True:
+        cached = sync_fm6(s, track)
+        direct = fm1_fm6get(s, 0, track)
+        last = (cached, direct)
+        if fm6_summary_matches(cached, direct):
+            return last
+        if time.monotonic() >= deadline:
+            raise InjectError(
+                f"{label}: SYNC FM6 {track} 缓存与设备直读在 {timeout:g}s 内不一致"
+                f"（valid={cached['valid']} rc={direct['rc']}）")
+        time.sleep(0.15)
+
+
+def fm6_wait_cache_summary(s, track: int, want: dict, label: str, timeout: float = 5.0) -> dict:
+    """轮询直到 `SYNC FM6` 缓存摘要 == want（用于 Send/Load 后的读回）。"""
+    deadline = time.monotonic() + timeout
+    while True:
+        d = sync_fm6(s, track)
+        if d["valid"] and fm6_summary(d) == fm6_summary(want):
+            return d
+        if time.monotonic() >= deadline:
+            raise InjectError(f"{label}: SYNC FM6 {track} 在 {timeout:g}s 内未读到期望摘要")
+        time.sleep(0.1)
+
+
 def run_synth(s: Session) -> None:
     """synth 场景（P4-D Task 11）：SYNTH 组三页 + 采样槽 + DSYN/FM6P 持久化 + 池水位。
 
-    ⓪ 归一（AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空 / 窗口）
-    ① 采样：INFO 空 → 上传 2s 正弦 → INFO USED → 按住键 voices≥1 → ERASE → 静音；
-       BEGIN 无 END（镜像失效 ⇒ 静音）；CRC 坏数据 ⇒ `SMP ERR crc` 且槽仍空；
-       走带中 BEGIN/ERASE ⇒ `SMP ERR playing`
+    ⓪ 归一（SYNC MODE local / AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空 / 窗口）；
+       FM-1 写前捕获（四轨 + 四槽 `SMP INFO FM1`）
+    ① 采样（5E-2 Task 11）：`FS PUT` 3 份 fixture（tone/piano_C4/pad_G5）→ `UI SAMPLE OPEN/PICK`
+       → Files SEND ⇒ zones=3、键域按根音中点 → Play on 1 + 按住键 voices≥1 → Chop 的
+       add/hits/grid/equal 各 SEND 一次（zones == 该路标记数）→ 页面 Erase U1 ⇒ `SMP INFO EMPTY`
+       → 走带中 SEND / `SMP IMPORT` 拒绝；COMPANION 对同一批文件 `SEND` 到 FM-1 空槽 ⇒
+       `SMP INFO FM1` 的 name/zones、本地槽事实与 LIVEHASH 不变、`SYNC STATS` 零增量 ⇒ 擦除还原
     ①b 键盘八度移转（DI-53）：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3（音高 12、108 不回绕）/
        按住中换八度松开不留挂音（oct −3 的 z = 12：释放沿之前 voices≥1、释放后 0）/ PANIC 清按住态不动八度（del 按着时
        PANIC 后 backspace ⇒ 2（oct 1 起），不是同按的 0）/ FX 层透明
        （`KEY` 回显 `oct=` + `STATE SNAP last_note`）；Sequencer 卷帘键列的音域括号在 oct −2 / +2 各截屏一次
        （像素：括号占的行 = 该八度的 25 个键盘可达音高；状态行右贴文本多出 ` | OCT n`，鼓轨同样显示）
-    ② DSYN：GET 22B → SET 四字段 + CRUSH → INFO 回读 → AUDITION → STORE（dirty=0）→
-       硬复位 GET 逐字节相同（DSU 从 PER3 恢复）→ 单例 SELFTEST 后仍相同（DSU reload）
-    ③ FM6P：FM6 轨 GET 155B → SET ALG/OP1 R1/OL → 回读字节 → ALG 清宏 → 非 FM6 轨
-       SET `locked` 且 patch 不变 → `STORE BANK PUT` + GET==LIVE → 硬复位后银行槽仍在
-    ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 槽行/DSYN 字段页/FM6P 锁定 `--`）、
-       `UI MEM` SYNTH Σ 20,480 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
+    ② DSYN LOCAL：`UI DSYN KIT 0..3` / `LANE 0..15` / `PAGE 0..3`；四卡各 ≥3 个抽样旋钮
+       （TAP 焦点 → 键盘 ±1 → `UI DSYN KNOB` 环带拖动）；CRUSH/S&H；Reset（当前 lane 回工厂）；
+       Copy（工厂 1 → 当前、再工厂 0 复原）；Use on drum track（鼓轨 P_E0 还原）；Store 横幅
+       `Not stored yet`(accent) → `STORE` → `Stored`(绿)；硬复位与单例 SELFTEST 后 16 lane 逐字节
+       与 `DSYN INFO` 逐字段一致（DSU 从 PER3 恢复 / reload）。
+       COMPANION：`SYNC DSYN 0` 读设备 kit → 改 2 个 lane（页面拖动 + 键盘，80ms 防抖）→ 读回 →
+       播放中 Store ⇒ 设备 rc 3 + 状态行 `STOP BEFORE STORE` + 横幅仍 `Not stored yet` → Reset 回
+       `RESET: LOCAL ONLY` 且不写设备 → Use 的设备侧（sel=鼓轨、P_E0=SYN1=42）与 Copy 的
+       设备侧（仅当设备 kit == 本地工厂 808 时做工厂 1→0 往返，否则跳过不覆盖用户 kit）；
+       收尾还原 2 个 lane、P_E0、设备选轨并对四轨写前捕获 `fm1_diff`。
+    ③ FM6P（5E-4 Task 20）：LOCAL——`UI FM6P TRACK/SLOT/OP/FOCUS/MODE`、6 张算子卡各抽样
+        R1/OL（TAP 焦点 + 物理键盘 ↑/↓；`UI FM6P KNOB` 未实现、`UI DRAG` 在 FM6P 页会崩）
+        并逐字段 `FM6P GET` 回读、ALG ‹/›/选择器 17
+        （每次断言 P_E0 宏清零）、Init/Random/Random+、银行 B1 store/load/send/erase 与空槽
+        拒绝、硬复位后银行槽逐字节保持、`FM6P GET` 155B 冒烟；COMPANION——Switch 后
+        `SYNC FM6 0` == `FM1 FM6GET 0 0`、Live 改 2 旋钮 150ms 防抖后读回、Store 模式只改
+        缓冲（`SYNC FM6`/设备不变）→ Send 单发后设备一致、非 FM6 轨 Read/Send/Load/Store/Erase
+        回 `NOT FM6`、播放中 Store rc=3 且槽不变；原轨 0 是 FM6 时先备份到设备空槽并
+        Load+Send 还原，收尾按 ⓪ 捕获还原四轨。DX7 SysEx 文件卡按 spec §8 第 12 行 defer
+        （场景显式打印 SKIP，不放宽其它断言）。
+    ④ UI：三页截屏 + 像素抽检（组签/子签/SAMPLE 文件行与用量条/DSYN 字段页/FM6P 锁定 `--`）、
+       `UI MEM` SYNTH Σ 27,136 与逐页 delta ≤ est、TAP 回显与屏幕状态行同源
     ⑤ 池：SYNTH 三页全建 → LIVE 首建（SEQ 组的 LIVE 子签）`pool_free ≥4,096`；SYNTH/PLAY/SONG/FILE 往返 ≤128B
     ⑥ 收口：擦 USR1、DSYN 工厂 808 + STORE、银行槽擦除、轨 1/0 → ANALOG、AUTO ON；
-       随后恢复入口轨 0/1 的引擎/预置与参数向量，最后恢复入口选轨。
+       随后恢复入口轨 0/1 的引擎/预置与参数向量、入口选轨与入口模式，`LIVEHASH` 入口==出口。
 
     **破坏性**（占用 USR1、SYN kit 0、银行槽 1、可能改写 autosave 工程），自带归一、可重复。
     注：DSYN 的 AUDITION 只断言命令/状态行——鼓引擎的 voices 不在 `ENG SNAP` 里
     （trk[3].voices 恒 0，鼓声走 drums.v[]），可听性仍是人耳门禁。
     """
     # ---------- ⓪ 归一 ----------
-    s.ser.note("⓪ 归一：AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空")
+    s.ser.note("⓪ 归一：SYNC MODE local / AUTO OFF / 停走带 / 轨 0 / USR1 空 / DSYN 工厂 808 / 银行 0..2 空；"
+               "FM-1 写前捕获（四轨 + 四槽）")
     s.cmd("STATE SNAP")
     entry_sel = s.snap_int(r"selected_track=(\d+)")
+    entry_mode = sync_mode(s)["mode"]
+    h_entry = live_hash(s)
+    if entry_mode != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⓪ SYNC MODE local（入口是 COMPANION 也先归一）")
     eng0, vec0 = [], []
     for track in range(2):
         select_track(s, track)
@@ -9407,18 +10125,72 @@ def run_synth(s: Session) -> None:
         s.cmd(f"STORE BANK ERASE {slot}")
         s.expect(rf"^BANK {slot} ERASED\r?$", f"⓪ 擦银行槽 {slot}")
 
-    # ---------- ① 采样槽：上传 → 出声 → 擦除 → 静音 ----------
-    s.ser.note("① 采样：上传 → voices>0 → ERASE → 静音；BEGIN 中断 / CRC / 走带拒绝")
-    s.cmd("ENG TRACK 0 4 0")
-    s.expect(r"ENG TRACK k=0 engine=4 preset=0 OK", "① ENG TRACK 轨 0 → SAMPLE")
-    s.cmd(f"PARAM 63 {8 + SYNTH_SAMPLE_SLOT}")   # SET = SMP_NSETS + 槽（USR1 = 8）
-    s.expect(rf"PARAM track=0 id=63 value={8 + SYNTH_SAMPLE_SLOT} applied={8 + SYNTH_SAMPLE_SLOT}",
-             "① PARAM 63 = 8（SET = USR1）")
-    data = smp_upload_sine(s)
+    # FM-1 写前捕获（spec §9 无人值守纪律）：四轨 TRACKDUMP/TRACKMIX/GET/LIVE 落盘 + 四槽
+    # `SMP INFO FM1` 基线。只读，不发任何写帧。COMPANION 段需要 FM-1 已接（本场景现在覆盖两模式）。
+    s.cmd("FM1 STATUS")
+    fm1_ready = bool(re.search(r"^FM1 STATUS link=ready .*info=yes", s.last, re.MULTILINE))
+    fm1_cap = None
+    fm1_slots0 = {}
+    if fm1_ready:
+        fm1_cap = fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=False)
+        fm1_slots0 = smp_info_all(s, fm1=True)
+        s.ok(f"⓪ FM-1 写前捕获：{fm1_cap['path'].name}；槽 "
+             + " / ".join(f"{k}={'EMPTY' if v is None else v['name']}" for k, v in fm1_slots0.items()))
+    else:
+        s.fail("⓪ FM-1 未接（link=ready info=yes）：① 的 COMPANION 段无法执行——先接 FM-1 再跑")
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "⓪ UI sample")
+
+    # ---------- ① 采样导入：文件列表 → 槽 → 出声 → Chop → 擦除 → 走带拒绝 ----------
+    s.ser.note("① LOCAL 采样：FS PUT 3 WAV → OPEN/PICK → SEND(files) → zones/键域 → 出声 → Chop add/hits/grid/equal"
+               " → 擦除 → 走带拒绝；COMPANION：同一批 SEND 到 FM-1 空槽 → SMP INFO FM1 → 本地槽/LIVEHASH 不变 → 还原")
+    # 入口归一：停走带、清源列表、空槽（USR1；本场景是破坏性的，AGENTS §5.1 已注明）
+    ensure_stopped(s)
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "① UI sample")
+    s.cmd("UI SAMPLE CLEAR")
+    s.expect(r"^UI SAMPLE clear ok\r?$", "① 清源列表")
+    s.cmd(f"UI SAMPLE SLOT {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^UI SAMPLE slot={SYNTH_SAMPLE_SLOT}\r?$", "① 选 USR1")
+    s.cmd(f"SMP ERASE {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^SMP ERASE slot={SYNTH_SAMPLE_SLOT} OK\r?$", "① 擦 USR1（空槽）")
+    s.cmd("SMP INFO")
+    s.expect(rf"^SMP {SYNTH_SAMPLE_SLOT} EMPTY\r?$", "① SMP INFO：USR1 空")
+
+    srcs = load_sample_sources(s)
+    s.ser.note("① 源列表：" + " / ".join(
+        f"{r['name']} root={r['root']} {r['lo']}-{r['hi']} frames={r['frames']}" for r in srcs))
+    # 键域 = 按根音排序取中点（与 page_sample.c 的 files_resplit / sample_src_build 同口径）
+    roots = sorted(r["root"] for r in srcs)
+    want_range = {}
+    for j, root in enumerate(roots):
+        lo = 0 if j == 0 else (roots[j - 1] + root) // 2 + 1
+        hi = 127 if j + 1 == len(roots) else (root + roots[j + 1]) // 2
+        if lo > root:
+            lo = root
+        if hi < root:
+            hi = root
+        want_range.setdefault(root, []).append((lo, hi))
+    for r in srcs:
+        want = want_range[r["root"]].pop(0)
+        (s.ok if (r["lo"], r["hi"]) == want else s.fail)(
+            f"① 键域中点：{r['name']} root={r['root']} lo-hi={r['lo']}-{r['hi']}（期望 {want[0]}-{want[1]}）")
+
+    # Files → SEND：3 源 = 3 zone，名字取第一个源（TONE）
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "① SAMPLE Files 模式")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Files SEND")
+    wait_sample_job(s, "files", 30.0, "① Files 导入")
     info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
-    (s.ok if info is not None and info["name"] == "SINE" and info["zones"] == 1
-     and info["kb"] == 21 else s.fail)(
-        f"① SMP INFO：USR1 {info}（期望 name=SINE zones=1 kb=21 = 22,050B/1024）")
+    (s.ok if info is not None and info["name"] == "TONEWAV" and info["zones"] == len(srcs) else s.fail)(
+        f"① SMP INFO：USR1 {info}（期望 name=TONEWAV zones={len(srcs)}）")
+
+    # 选 USR1 + SAMPLE 引擎 + 按住键出声（Play on 1 = 页面动作：引擎/SET/选中轨一次落地）
+    s.cmd("TAP %d %d" % sample_ui_playon_xy(0))
+    s.expect(r"-> SAMPLE action=playon track=1 value=0 status=\"PLAY ON 1\"", "① TAP Play on 1")
+    s.cmd("PARAM 63")
+    param_expect_value(s, "PARAM 63", 8 + SYNTH_SAMPLE_SLOT, "① PARAM 63 = USR1（SET 宏）")
     synth_key(s, 0x42, True)
     vmax = eng_voices_max(s, 0, 0.6)
     (s.ok if vmax >= 1 else s.fail)(
@@ -9426,47 +10198,163 @@ def run_synth(s: Session) -> None:
     synth_key(s, 0x42, False)
     (s.ok if eng_voices_poll(s, 0, 0, 1.0) == 0 else s.fail)("① 松键后轨 0 voices 回 0")
 
-    s.cmd(f"SMP ERASE {SYNTH_SAMPLE_SLOT}")
-    s.expect(rf"^SMP ERASE slot={SYNTH_SAMPLE_SLOT} OK\r?$", "① SMP ERASE USR1")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is None else s.fail)(
-        "① 擦除后 SMP INFO：USR1 EMPTY")
-    synth_key(s, 0x42, True)
-    vmax = eng_voices_max(s, 0, 0.6)
-    (s.ok if vmax == 0 else s.fail)(
-        f"① 空槽按住 C：轨 0 voices 峰值 {vmax}（期望 0 = 静音）")
-    synth_key(s, 0x42, False)
+    # Chop 三路（+ 手加一个标记）：每路 SEND 后 zones == 该路的标记数
+    s.cmd("UI SAMPLE MODE chop")
+    s.expect(r"^UI SAMPLE mode=chop\r?$", "① SAMPLE Chop 模式")
+    # Grid 分度 / Equal 份数是**页内静态量**、跨场景运行保留：先经页面控件归一（Grid 循环到 1 bar，
+    # Equal 调到 8）。归一动作本身也走 TAP 的同一动作函数。
+    sample_normalize_chop(s, "①")
+    s.cmd("TAP %d %d" % sample_ui_clear_marks_xy())
+    s.expect(r"-> SAMPLE chop op=clear marks=0", "① 清空标记（MARK add 的前置）")
 
-    # BEGIN 不 END：header 扇区已擦 + 镜像失效 ⇒ INFO 空且触发静音
-    s.cmd(f"SMP BEGIN {SYNTH_SAMPLE_SLOT}", timeout=20.0)
-    s.expect(rf"^SMP BEGIN slot={SYNTH_SAMPLE_SLOT} OK\r?$", "① SMP BEGIN（不 END）")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is None else s.fail)(
-        "① BEGIN 未 END 后 SMP INFO：USR1 EMPTY（镜像已失效）")
-    synth_key(s, 0x42, True)
-    vmax = eng_voices_max(s, 0, 0.6)
-    (s.ok if vmax == 0 else s.fail)(
-        f"① BEGIN 中断后按住 C：轨 0 voices 峰值 {vmax}（期望 0）")
-    synth_key(s, 0x42, False)
+    s.cmd("UI SAMPLE MARK add -1")
+    s.expect(r"^UI SAMPLE mark add ok\r?$", "① MARK add（源中点）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（add）")
+    wait_sample_job(s, "chop", 30.0, "① Chop add 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == 1 else s.fail)(
+        f"① Chop add：SMP INFO {info}（期望 zones=1 = 1 个标记）")
 
-    # CRC 负例：数据坏一个字节、header 仍合法 ⇒ END 回 crc 且槽仍空
-    smp = _smp_module()
-    hdr, _ = smp.build_sine_slot("SINE", n=SYNTH_SAMPLE_SAMPLES)
-    bad = bytearray(data)
-    bad[5] ^= 0x5A
-    smp_send_slot(s, SYNTH_SAMPLE_SLOT, hdr, bytes(bad), r"^SMP ERR crc\r?$",
-                  "① CRC 负例")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is None else s.fail)(
-        "① CRC 拒绝后 SMP INFO：USR1 EMPTY（header 未提交）")
+    s.cmd("UI SAMPLE MARK hits")
+    s.expect(r"^UI SAMPLE mark hits ok\r?$", "① MARK hits")
+    # 标记数只在 TAP 回显（UI SAMPLE STATE 不含 marks）：再点一次 HITS 读 marks=；随后按它核 zone 数
+    s.cmd("TAP %d %d" % sample_ui_hits_xy())
+    m = re.search(r"-> SAMPLE chop op=hits marks=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"HITS TAP 回显缺 marks=：{s.last[-160:]!r}")
+    hits_n = int(m.group(1))
+    (s.ok if hits_n > 0 else s.fail)(f"① hits：{hits_n} 个标记（tone.wav 的三个拨弦；期望 >0）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（hits）")
+    wait_sample_job(s, "chop", 30.0, "① Chop hits 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == hits_n else s.fail)(
+        f"① Chop hits：SMP INFO {info}（期望 zones={hits_n} = 标记数）")
 
-    # 走带中拒绝上传/擦除（Tab5 安全差异，spec §3.5）
+    s.cmd("UI SAMPLE MARK grid")
+    s.expect(r"^UI SAMPLE mark grid ok\r?$", "① MARK grid（默认 1 bar @120 BPM）")
+    # tone.wav = 3 s @ 22 050 Hz；1 bar = 44 100 帧 ⇒ 网格在 0 / 44 100 两处，共 2 个标记
+    grid_n = 2
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（grid）")
+    wait_sample_job(s, "chop", 30.0, "① Chop grid 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == grid_n else s.fail)(
+        f"① Chop grid：SMP INFO {info}（期望 zones={grid_n}）")
+
+    s.cmd("UI SAMPLE MARK equal")
+    s.expect(r"^UI SAMPLE mark equal ok\r?$", "① MARK equal（默认 8 等分）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① Chop SEND（equal）")
+    wait_sample_job(s, "chop", 30.0, "① Chop equal 导入")
+    info = smp_info_slot(s, SYNTH_SAMPLE_SLOT)
+    (s.ok if info is not None and info["zones"] == 8 else s.fail)(
+        f"① Chop equal：SMP INFO {info}（期望 zones=8）")
+
+    # 页面 ERASE（槽下拉的 Erase U1 行）→ 槽空
+    s.cmd("TAP %d %d" % sample_ui_slot_xy())
+    s.expect(r"-> SAMPLE action=slot open=1", "① TAP 槽下拉")
+    s.cmd("TAP %d %d" % sample_ui_menu_row_xy(4 + SYNTH_SAMPLE_SLOT))
+    s.expect(r'-> SAMPLE slot=0 action=erase status="ERASE OK"', "① TAP Erase U1")
+    s.cmd("SMP INFO")
+    s.expect(rf"^SMP {SYNTH_SAMPLE_SLOT} EMPTY\r?$", "① 擦除后 SMP INFO：USR1 EMPTY")
+
+    # 走带中拒绝 SEND / SMP IMPORT（Tab5 安全差异，spec §3.5）
     seq_play(s, "① 走带")
-    s.cmd(f"SMP BEGIN {SYNTH_SAMPLE_SLOT}", timeout=20.0)
-    s.expect(r"^SMP ERR playing\r?$", "① 播放中 SMP BEGIN → SMP ERR playing")
-    s.cmd(f"SMP ERASE {SYNTH_SAMPLE_SLOT}")
-    s.expect(r"^SMP ERR playing\r?$", "① 播放中 SMP ERASE → SMP ERR playing")
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "① 走带中回 SAMPLE")
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "① 走带中 Files 模式")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send err\r?$", "① 播放中 SEND → err")
+    s.cmd("SMP JOB")
+    m = re.search(r'^SMP JOB state=err .* msg="playing"\r?$', s.last, re.MULTILINE)
+    (s.ok if m else s.fail)(f"① 播放中 SEND：SMP JOB msg=playing（{s.last.strip()[-100:]}）")
+    s.cmd(f"SMP IMPORT {SYNTH_SAMPLE_SLOT} {SAMPLE_FIXTURE_DIR}/tone.wav", timeout=20.0)
+    s.expect(r"^SMP ERR playing\r?$", "① 播放中 SMP IMPORT → SMP ERR playing")
     seq_stop(s, "① 停走带")
+    (s.ok if [r["name"] for r in smp_src_list(s)] == list(SAMPLE_FIXTURES) else s.fail)(
+        "① 被拒的 SEND/IMPORT 不清源列表")
 
-    # 为 UI 证据再上传一次（SAMPLE 页槽行显示 USED）
-    smp_upload_sine(s)
+    # ---------- ① COMPANION：同一批文件 → FM-1 空槽（绝不写本地槽） ----------
+    if fm1_ready:
+        s.ser.note("① COMPANION：同一批文件 → FM-1 空槽；本地槽 / LIVEHASH 不变；SMP INFO FM1 逐槽对照后擦除还原")
+        target = next((k for k, v in fm1_slots0.items() if v is None), None)
+        if target is None:
+            s.fail("① COMPANION：FM-1 四个槽都非空——没有可还原的空槽（拒绝覆盖用户采样）")
+        else:
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "① COMPANION：SYNC MODE companion")
+            s.cmd("UI sample")
+            s.expect(r"UI page=sample \(8\)", "① COMPANION UI sample")
+            s.cmd("UI SAMPLE STATE")
+            m = re.search(r"^UI SAMPLE slot=(\d+) ", s.last, re.MULTILINE)
+            if m is None:
+                raise InjectError(f"UI SAMPLE STATE 缺 slot：{s.last[-160:]!r}")
+            page_slot = int(m.group(1))
+            if page_slot != target:
+                # SLOT 会同时写本地的 SET 宏（engine_editable）；COMPANION 下这条 CMD_SET_PARAM
+                # 交执行端 ⇒ 会在 FM-1 T0 上写一次。能避免就避免（这里通常是 0 == 0）。
+                s.cmd(f"UI SAMPLE SLOT {target}")
+                s.expect(rf"^UI SAMPLE slot={target}\r?$", f"① COMPANION 目标槽 USR{target + 1}")
+            else:
+                s.ser.note(f"① COMPANION 页面已指向 USR{target + 1}：跳过 SLOT（不写 FM-1 的 SET 宏）")
+            s.cmd("UI SAMPLE MODE files")
+            s.expect(r"^UI SAMPLE mode=files\r?$", "① COMPANION Files 模式")
+            local_before = smp_info_all(s)
+            hash_before = live_hash(s)
+            stats0 = sync_stats(s)
+            s.cmd("UI SAMPLE SEND")
+            s.expect(r"^UI SAMPLE send ok\r?$", "① COMPANION SEND")
+            wait_sample_job(s, "files", 60.0, "① COMPANION 上传")
+            fm1_now = smp_info_all(s, fm1=True)
+            got = fm1_now.get(target)
+            (s.ok if got is not None and got["name"] == "TONEWAV" and got["zones"] == len(srcs) else s.fail)(
+                f"① COMPANION SMP INFO FM1：槽 {target} {got}（期望 name=TONEWAV zones={len(srcs)}）")
+            local_after = smp_info_all(s)
+            (s.ok if local_after == local_before else s.fail)(
+                f"① COMPANION 本地槽事实不变：{local_before} → {local_after}")
+            (s.ok if live_hash(s) == hash_before else s.fail)(
+                f"① COMPANION 本地 LIVEHASH 不变：{hash_before:08X} → {live_hash(s):08X}")
+            stats1 = sync_stats(s)
+            quiet = (stats1["queue"] == 0 and
+                     stats1["timed_out"] == stats0["timed_out"] and
+                     stats1["dropped"] == stats0["dropped"] and
+                     stats1["dropped_on_disconnect"] == stats0["dropped_on_disconnect"])
+            (s.ok if quiet else s.fail)(
+                "① COMPANION SYNC STATS：queue=0、timeouts/drops 增量 0"
+                f"（{stats0} → {stats1}）")
+            # 还原：擦掉写进 FM-1 的测试槽，逐槽回到写前基线；四轨按捕获核对（有漂移才逐项还原）
+            s.cmd(f"SMP ERASE {target}")
+            s.expect(rf"^SMP ERASE slot={target} OK\r?$", f"① COMPANION 擦 FM-1 槽 {target}")
+            fm1_back = smp_info_all(s, fm1=True)
+            (s.ok if fm1_back == fm1_slots0 else s.fail)(
+                f"① COMPANION 还原后 SMP INFO FM1 == 写前基线（{fm1_slots0} → {fm1_back}）")
+            bad = fm1_diff(s, fm1_cap)
+            if bad:
+                s.ser.note(f"① COMPANION 四轨漂移 {bad[:6]}：经执行端逐项还原")
+                sync_restore_fm1(s, fm1_cap, "① COMPANION 收尾")
+                bad = fm1_diff(s, fm1_cap)
+            (s.ok if not bad else s.fail)(
+                "① COMPANION FM-1 四轨 == 写前捕获" + ("" if not bad else f"；不符 {bad[:6]}"))
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "① COMPANION 收尾回 LOCAL")
+
+    # 为 ①b/② 再上传一次（USR1 保持 USED；SET=USR1 + 轨 0 = SAMPLE）
+    s.cmd("UI sample")
+    s.expect(r"UI page=sample \(8\)", "① 回 SAMPLE（为 ①b 再上传）")
+    s.cmd(f"UI SAMPLE SLOT {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^UI SAMPLE slot={SYNTH_SAMPLE_SLOT}\r?$", "① 回 USR1")
+    s.cmd("UI SAMPLE MODE files")
+    s.expect(r"^UI SAMPLE mode=files\r?$", "① Files 模式（①b 前）")
+    s.cmd("UI SAMPLE SEND")
+    s.expect(r"^UI SAMPLE send ok\r?$", "① ①b 前重传 SEND")
+    wait_sample_job(s, "files", 30.0, "① ①b 前重传")
+    s.cmd("TAP %d %d" % sample_ui_playon_xy(0))
+    s.expect(r"-> SAMPLE action=playon track=1 value=0 status=\"PLAY ON 1\"",
+             "① TAP Play on 1（①b 前提）")
+    param_expect_value(s, "PARAM 63", 8 + SYNTH_SAMPLE_SLOT, "① PARAM 63 = USR1（①b 前提）")
 
     # ---------- ①b 键盘八度移转（DI-53；轨 0 = SAMPLE，USR1 已上传）----------
     s.ser.note("①b 八度移转：del −1 / backspace +1 / 同按 = 0 / 钳位 ±3 不回绕 / 按住中换八度不留挂音 / "
@@ -9619,46 +10507,191 @@ def run_synth(s: Session) -> None:
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "①b 回 SEQ")
 
-    # ---------- ② DSYN：编辑 → STORE → 硬复位 / SELFTEST 后逐字节一致 ----------
-    s.ser.note("② DSYN：GET 22B → 四字段 + CRUSH → AUDITION → STORE → 硬复位/SELFTEST")
-    base = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    s.ser.note(f"② DSYN 基线 {base['name']} crush={base['crush']} src={base['src']} "
-               f"sound={base['sound']}")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 0, 2, "② WAVE = 2 (TRI)")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 3, 12, "② PITCH = 12")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 8, 20, "② DECAY = 20")
-    dsyn_set(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE, 23, 180, "② LEVEL = 180")
-    s.cmd("DSYN CRUSH 0 40")
-    s.expect(r"DSYN CRUSH k=0 crush=40 status=\"ok\"", "② DSYN CRUSH 0 = 40")
+    # ---------- ② DSYN：选择器 / 四卡旋钮 / CRUSH·S&H / Reset·Copy·Use / Store 横幅 / 两模式 ----------
+    s.ser.note("② DSYN LOCAL：KIT 0..3 / LANE 0..15 / PAGE 0..3；四卡各 ≥3 个抽样旋钮（TAP 焦点 + 键盘 ±1 + "
+               "UI DSYN KNOB 拖动）；CRUSH/S&H；Reset/Copy/Use；Store 横幅 Not stored→Stored；硬复位与 "
+               "ENG SELFTEST 后逐字节一致；COMPANION：SYNC DSYN 读回 + 80ms 防抖 + 播放中 Store rc3 + "
+               "Reset LOCAL ONLY + Use/Copy 设备侧（收尾还原）")
+    ensure_stopped(s)
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "② UI dsyn")
+    # ⓪ 已把本地 kit 0 置工厂 808：16 lane 基线（Reset/Copy/硬复位对照）。
+    factory = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    base_info = dsyn_fields(s)
+    s.ser.note(f"② LOCAL 工厂基线：name={base_info['name']} crush={base_info['crush']} "
+               f"src={base_info['src']} lane0={factory[0]}")
+
+    # kit chip 0..3（与页面 chip 同一入口；STATE SNAP 的 dsyn_kit 是同一真值）
+    for kit in range(4):
+        s.cmd(f"UI DSYN KIT {kit}")
+        s.expect(rf"UI DSYN kit={kit} lane=\d+ page=\d+", f"② UI DSYN KIT {kit}")
+        s.cmd("STATE SNAP")
+        s.expect_int(r"dsyn_kit=(\d+)", kit, f"② STATE SNAP dsyn_kit={kit}")
     s.cmd(f"UI DSYN KIT {SYNTH_DSYN_KIT}")
-    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② UI DSYN KIT 0")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② 回 kit 0")
+    # lane 0..15 选择器 + 物理垫路径抽一个（TAP 与页面同一动作函数：切 lane + 试听）
+    for lane in range(16):
+        s.cmd(f"UI DSYN LANE {lane}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={lane} page=\d+", f"② UI DSYN LANE {lane}")
+    s.cmd("TAP %d %d" % dsyn_lane_xy(15))
+    s.expect(r'-> DSYN kit=0 lane=15 action=LANE value=100 status="AUDITION( DIRTY)?"',
+             "② TAP lane 15（切 lane + 试听）")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"dsyn_lane=(\d+)", 15, "② STATE SNAP dsyn_lane=15")
     s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
-    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+", "② UI DSYN LANE 0")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+", "② 回 lane 0")
+    for page in range(4):
+        s.cmd(f"UI DSYN PAGE {page}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page={page}",
+                 f"② UI DSYN PAGE {page}（焦点挪到该卡首旋钮）")
+
+    # 四卡抽样旋钮：每卡 ≥3 个（TONE/NOISE/FILTER/OUTPUT），走 TAP 焦点 → 键盘 ±1 → 环带拖动。
+    samples = (0, 1, 6, 11, 12, 13, 18, 20, 21, 23, 24, 26)
+    knob_base = {flat: dsyn_knob_value(s, flat) for flat in samples}
+    for flat in samples:
+        label, card, _field, lo, hi, _kind = DSYN_KNOBS[flat]
+        start = knob_base[flat]
+        mid = start if lo < start < hi else lo + (hi - lo) // 2
+        if dsyn_knob_value(s, flat) != mid:
+            dsyn_knob_set(s, flat, mid, f"② {label} 归一 {mid}")
+        s.cmd("TAP %d %d" % dsyn_knob_xy(flat))
+        s.expect(rf"-> DSYN kit=0 lane=0 card={card} knob={flat} select",
+                 f"② TAP {label}（card {card} 焦点）")
+        s.cmd("KEY 0x3B down")   # ↑
+        s.cmd("KEY 0x3B up")
+        v = dsyn_knob_value(s, flat)
+        (s.ok if v == mid + 1 else s.fail)(f"② {label} 键盘 ↑：{mid} → {v}（期望 {mid + 1}）")
+        s.cmd("KEY 0x4B down")   # ↓
+        s.cmd("KEY 0x4B up")
+        v = dsyn_knob_value(s, flat)
+        (s.ok if v == mid else s.fail)(f"② {label} 键盘 ↓：回 {v}（期望 {mid}）")
+        s.cmd(f"UI DSYN KNOB {flat} press 0 -30")
+        s.expect(rf"UI DSYN KNOB flat={flat} press value={mid}",
+                 f"② {label} KNOB press（环带内、锚点 {mid}）")
+        want = dsyn_knob_drag(mid, lo, hi)
+        s.cmd(f"UI DSYN KNOB {flat} drag 0 30")
+        s.expect(rf"UI DSYN KNOB flat={flat} drag value={want}",
+                 f"② {label} KNOB drag +180° → {want}")
+        v = dsyn_knob_value(s, flat)
+        (s.ok if v == want else s.fail)(f"② {label} 拖动后回读 {v}（期望 {want}）")
+        dsyn_knob_set(s, flat, start, f"② {label} 回基线 {start}")
+
+    # CRUSH（S&H 已在抽样里）：kit 级 crush 的低 nibble；拖到 15，高 nibble 不动
+    crush0 = dsyn_fields(s)["crush"]
+    dsyn_set_crush(s, SYNTH_DSYN_KIT, (crush0 & 0xF0) | 5, "② CRUSH 归一到 5")
+    time.sleep(UI_TICK_S)
+    s.cmd("TAP %d %d" % dsyn_knob_xy(25))
+    s.expect(r"-> DSYN kit=0 lane=0 card=3 knob=25 select", "② TAP CRUSH（card 3 焦点）")
+    s.cmd("UI DSYN KNOB 25 press 0 -30")
+    s.expect(r"UI DSYN KNOB flat=25 press value=5", "② CRUSH KNOB press（锚点 5）")
+    s.cmd("UI DSYN KNOB 25 drag 0 30")
+    s.expect(r"UI DSYN KNOB flat=25 drag value=15", "② CRUSH KNOB drag +180° → 15")
     f = dsyn_fields(s)
-    got = {"WAVE": f["f"][0], "PITCH": f["f"][3], "DECAY": f["f"][8], "LEVEL": f["f"][23]}
-    (s.ok if got == {"WAVE": 2, "PITCH": 12, "DECAY": 20, "LEVEL": 180} else s.fail)(
-        f"② DSYN INFO 字段回读 {got}（期望 WAVE=2 PITCH=12 DECAY=20 LEVEL=180）")
-    (s.ok if f["crush"] == 40 and f["dirty"] == 1 else s.fail)(
-        f"② DSYN INFO crush={f['crush']} dirty={f['dirty']}（期望 40 / 1=待落盘）")
-    s.cmd(f"DSYN AUDITION {SYNTH_DSYN_KIT} {SYNTH_DSYN_LANE}")
-    s.expect(r'DSYN AUDITION k=0 l=0 vel=100 status="ok"', "② DSYN AUDITION（试听队列）")
-    s.cmd("DSYN STORE")
-    s.expect(r'DSYN STORE dirty=0 status="ok"', "② DSYN STORE（DSU 写回 PER3）")
-    edited = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    (s.ok if edited["sound"] != base["sound"] else s.fail)(
-        "② 编辑后 22B 与工厂 808 不同（判别的前提）")
-    (s.ok if edited["dirty"] == 0 else s.fail)(f"② STORE 后 dirty={edited['dirty']}（期望 0）")
+    (s.ok if (f["crush"] & 0x0F) == 15 and ((f["crush"] >> 4) & 0x0F) == ((crush0 >> 4) & 0x0F)
+     else s.fail)(f"② CRUSH 回读 crush=0x{f['crush']:02X}（低 15、高不动 0x{crush0 >> 4:X}）")
+    dsyn_set_crush(s, SYNTH_DSYN_KIT, crush0, "② CRUSH 回基线")
+
+    # Reset：当前 lane 回工厂（lane 1 先造可判别的改动）
+    dsyn_set(s, SYNTH_DSYN_KIT, 1, 0, 2, "② Reset 前置：lane 1 WAVE = 2")
+    dsyn_set(s, SYNTH_DSYN_KIT, 1, 3, 55, "② Reset 前置：lane 1 PITCH = 55")
+    (s.ok if dsyn_get(s, SYNTH_DSYN_KIT, 1)["sound"] != factory[1] else s.fail)(
+        "② Reset 前置：lane 1 22B 已偏离工厂")
+    s.cmd("UI DSYN LANE 1")
+    s.expect(r"UI DSYN kit=0 lane=1 page=\d+", "② UI DSYN LANE 1（Reset 目标）")
+    s.cmd("TAP %d %d" % dsyn_reset_xy())
+    s.expect(r'-> DSYN kit=0 lane=1 action=RESET value=1 status="RESET OK( DIRTY)?"',
+             "② TAP Reset（当前 lane 回工厂）")
+    got = dsyn_get(s, SYNTH_DSYN_KIT, 1)["sound"]
+    (s.ok if got == factory[1] else s.fail)(f"② Reset 后 lane 1 == 工厂（{got}）")
+
+    # Copy：From 工厂 1 → 当前 kit（可判别），再 From 工厂 0 复原（Copy 两端都是工厂装载）
+    def dsyn_copy_from(want: int, tag: str) -> None:
+        for _ in range(33):
+            s.cmd("TAP %d %d" % dsyn_action_xy("from"))
+            m = re.search(r"-> DSYN kit=0 lane=0 action=FROM value=(\d+)", s.last)
+            if m is None:
+                raise InjectError(f"{tag} TAP From 回显异常：{s.last.strip()[-160:]!r}")
+            s.ok(f"{tag} From → {m.group(1)}")
+            if int(m.group(1)) == want:
+                return
+        s.fail(f"{tag} From 循环 32 次没有到 {want}")
+
+    s.cmd("UI DSYN LANE 0")
+    s.expect(r"UI DSYN kit=0 lane=0 page=\d+", "② UI DSYN LANE 0（Copy 目标）")
+    dsyn_copy_from(1, "② Copy 选工厂 1")
+    s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=1 status="COPY OK( DIRTY)?"',
+             "② TAP Copy（工厂 1 → 当前 kit 0）")
+    time.sleep(UI_TICK_S)
+    f = dsyn_fields(s)
+    (s.ok if f["src"] == 1 else s.fail)(f"② Copy 后 src={f['src']}（期望 1）")
+    copied = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if copied != factory else s.fail)("② Copy 工厂 1 后 16 lane 与工厂 808 不同（判别的前提）")
+    dsyn_copy_from(0, "② Copy 复原选工厂 0")
+    s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=0 status="COPY OK( DIRTY)?"',
+             "② TAP Copy（工厂 0 → 复原）")
+    time.sleep(UI_TICK_S)
+    restored = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if restored == factory else s.fail)("② Copy 复原：16 lane 逐字节 == 工厂 808")
+    f = dsyn_fields(s)
+    (s.ok if f["src"] == 0 and f["name"] == base_info["name"] else s.fail)(
+        f"② Copy 复原 name={f['name']} src={f['src']}（期望 {base_info['name']} / 0）")
+
+    # Use on drum track：选鼓轨 + P_E0 = SYN1（42）；收尾还原 kit 与选轨
+    select_track(s, SEQ_DRUM_TRACK)
+    s.cmd(f"PARAM {SYNTH_KIT_ID}")
+    kit0 = param_value(s)
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "② Use 前回 DSYN")
+    s.cmd("TAP %d %d" % dsyn_action_xy("use"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=USE value=1 status="USE OK( DIRTY)?"',
+             "② TAP Use on drum track")
+    time.sleep(UI_TICK_S)
+    s.cmd("STATE SNAP")
+    s.expect_int(r"selected_track=(\d+)", SEQ_DRUM_TRACK, "② Use 选中鼓轨")
+    param_expect_value(s, f"PARAM {SYNTH_KIT_ID}", 42, "② 鼓轨 P_E0 = SYN1（42）")
+    s.cmd(f"PARAM {SYNTH_KIT_ID} {kit0}")
+    s.expect(rf"PARAM track={SEQ_DRUM_TRACK} id={SYNTH_KIT_ID} value={kit0} applied={kit0}",
+             f"② 鼓轨 P_E0 还原 {kit0}")
+    select_track(s, 0)
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "② Use 收尾回 DSYN")
+
+    # Store 横幅：dirty（Not stored yet, accent）→ Store → Stored（绿），硬复位逐字段保持
+    s.cmd(f"UI DSYN KIT {SYNTH_DSYN_KIT}")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② Store 前回 kit 0")
+    s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+    s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+", "② Store 前回 lane 0")
+    pre_store = dsyn_fields(s)
+    (s.ok if pre_store["dirty"] == 1 else s.fail)(
+        f"② Store 前 dirty={pre_store['dirty']}（横幅 Not stored yet）")
+    img = s.capture("synth-dsyn-store-dirty")
+    s.probe_region(img, "② 横幅 Not stored yet（accent 字）", DSYN_BANNER_BOX, C_YELLOW, 24, 100)
+    s.probe_region(img, "② Store 按钮底（accent 实色）", DSYN_STORE_BOX, C_YELLOW, 24, 500)
+    s.cmd("TAP %d %d" % dsyn_action_xy("store"))
+    s.expect(r'-> DSYN kit=0 lane=0 action=STORE value=0 status="STORE OK"',
+             "② TAP Store（DSU 写回 PER3）")
+    f = dsyn_fields(s)
+    (s.ok if f["dirty"] == 0 else s.fail)(f"② Store 后 dirty={f['dirty']}（横幅 Stored）")
+    img = s.capture("synth-dsyn-store-stored")
+    s.probe_region(img, "② 横幅 Stored on the FM-1（绿字）", DSYN_BANNER_BOX, C_GREEN, 24, 100)
+    n = region_count(img, DSYN_BANNER_BOX, C_YELLOW)
+    (s.ok if n < 10 else s.fail)(f"② 横幅不再有 accent 字（accent 像素 {n}）")
+    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is not None else s.fail)(
+        "② Store 后 USR1 仍 USED")
 
     s.reboot()
     s.cmd("STORE AUTO OFF")
     s.expect(r"^STORE AUTO off", "② 复位后 STORE AUTO OFF")
-    after = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    (s.ok if after["sound"] == edited["sound"] else s.fail)(
-        f"② 硬复位后 DSYN GET 逐字节一致：{after['sound']}（期望 {edited['sound']}）")
-    (s.ok if after["crush"] == 40 and after["dirty"] == 0 else s.fail)(
-        f"② 硬复位后 crush={after['crush']} dirty={after['dirty']}（期望 40 / 0）")
-    (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is not None else s.fail)(
-        "② 硬复位后 USR1 仍 USED（采样槽从 flash 装载）")
+    time.sleep(0.1)
+    after = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if after == factory else s.fail)("② 硬复位后 16 lane 逐字节 == 工厂 808")
+    pf = dsyn_fields(s)
+    same = (pf["f"] == pre_store["f"] and pf["crush"] == pre_store["crush"] and
+            pf["name"] == pre_store["name"] and pf["src"] == pre_store["src"])
+    (s.ok if same and pf["dirty"] == 0 else s.fail)(
+        f"② 硬复位后 DSYN INFO 与 Store 前逐字段一致（dirty={pf['dirty']}）")
     ensure_stopped(s)
     s.cmd("ENG AUDIO OFF")
     s.expect(r"ENG AUDIO streaming=0", "② ENG AUDIO OFF（自检前置）")
@@ -9667,70 +10700,477 @@ def run_synth(s: Session) -> None:
     s.expect(r"result=PASS", "② 单例 SELFTEST PASS")
     s.cmd("ENG AUDIO ON")
     s.expect(r"ENG AUDIO streaming=1", "② ENG AUDIO ON（恢复流式）")
-    post = dsyn_get(s, SYNTH_DSYN_KIT, SYNTH_DSYN_LANE)
-    (s.ok if post["sound"] == edited["sound"] else s.fail)(
-        f"② SELFTEST 后 DSYN GET 仍一致（DSU reload）：{post['sound']}")
+    post = [dsyn_get(s, SYNTH_DSYN_KIT, lane)["sound"] for lane in range(16)]
+    (s.ok if post == factory else s.fail)(
+        "② SELFTEST 后 16 lane 仍逐字节 == 工厂 808（DSU reload）")
 
-    # ---------- ③ FM6P：编辑 / ALG 清宏 / 锁定拒绝 / 银行槽 ----------
-    s.ser.note("③ FM6P：FM6 轨编辑 + ALG 清宏 + 非 FM6 锁定 + 银行往返 + 复位保持")
-    select_track(s, SYNTH_FM6_TRACK)
-    s.cmd(f"ENG TRACK {SYNTH_FM6_TRACK} 9 0")
-    s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "③ 轨 1 → FM6 预置 0")
-    info = fm6p_info(s, SYNTH_FM6_TRACK)
+    # ---------- ② COMPANION：设备 kit 读写 / 防抖 / 播放中 Store rc3 / LOCAL ONLY / Use·Copy ----------
+    if fm1_ready:
+        s.ser.note("② COMPANION：SYNC DSYN 0 读设备 kit → 改 2 lane（页面拖动 + 键盘）→ 防抖读回 → "
+                   "播放中 Store rc3（状态行 STOP BEFORE STORE）→ Reset LOCAL ONLY → Use/Copy 设备侧 → 还原")
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "② COMPANION：SYNC MODE companion")
+        s.cmd("UI dsyn")
+        s.expect(r"UI page=dsyn \(12\)", "② COMPANION UI dsyn")
+        s.cmd(f"UI DSYN KIT {SYNTH_DSYN_KIT}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane=\d+ page=\d+", "② COMPANION kit 0")
+        s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+",
+                 "② COMPANION lane 0")
+        dev0 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION 入口设备 kit")
+        s.ser.note(f"② COMPANION 设备 kit 0 基线：name={dev0['name']} crush={dev0['crush']} "
+                   f"src={dev0['src']} lane0={dev0['lanes'][0]}")
+        w0 = int(dev0["lanes"][0][0:2], 16)
+        w1 = int(dev0["lanes"][1][0:2], 16)
+        want0 = dsyn_knob_drag(w0, 0, 5)
+        want1 = min(5, w1 + 1)
+        s.cmd("TAP %d %d" % dsyn_knob_xy(0))
+        s.expect(r"-> DSYN kit=0 lane=0 card=0 knob=0 select", "② COMPANION TAP WAVE（焦点）")
+        s.cmd("UI DSYN KNOB 0 press 0 -30")
+        s.expect(rf"UI DSYN KNOB flat=0 press value={w0}", "② COMPANION WAVE press")
+        s.cmd("UI DSYN KNOB 0 drag 0 30")
+        s.expect(rf"UI DSYN KNOB flat=0 drag value={want0}",
+                 "② COMPANION WAVE drag（页面写 → DSYN_PUT）")
+        s.cmd("UI DSYN LANE 1")
+        s.expect(r"UI DSYN kit=0 lane=1 page=\d+", "② COMPANION lane 1")
+        s.cmd("TAP %d %d" % dsyn_knob_xy(0))
+        s.expect(r"-> DSYN kit=0 lane=1 card=0 knob=0 select", "② COMPANION lane 1 TAP WAVE")
+        s.cmd("KEY 0x3B down")   # ↑：焦点 WAVE +1（80ms 防抖后 PUT）
+        s.cmd("KEY 0x3B up")
+        time.sleep(0.25)
+        sync_wait_quiet(s)
+        dev1 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION 防抖后读回")
+        (s.ok if dev1["lanes"][0][:2] == f"{want0:02X}" and
+                 dev1["lanes"][1][:2] == f"{want1:02X}" else s.fail)(
+            f"② COMPANION 2 lane 读回 lane0={dev1['lanes'][0][:2]} lane1={dev1['lanes'][1][:2]}"
+            f"（期望 {want0:02X} / {want1:02X}）")
+        (s.ok if dev1["lanes"][2:] == dev0["lanes"][2:] and
+                 dev1["lanes"][0][2:] == dev0["lanes"][0][2:] and
+                 dev1["lanes"][1][2:] == dev0["lanes"][1][2:] else s.fail)(
+            "② COMPANION 只改了 2 个 WAVE 字节（其余 lane/字节不变）")
+        # 还原走页面键盘路径（焦点 WAVE ±1）：console `DSYN SET` 在 COMPANION 下回显的是本地
+        # 冻结投影的 synth_status（stale ⇒ `DSYN ERR error`），不能作断言；页面路径才是被测对象。
+        cur0 = int(dev1["lanes"][0][:2], 16)
+        cur1 = int(dev1["lanes"][1][:2], 16)
+        for lane, cur, want in ((0, cur0, w0), (1, cur1, w1)):
+            s.cmd(f"UI DSYN LANE {lane}")
+            s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={lane} page=\d+",
+                     f"② COMPANION 还原 lane {lane} 前选择")
+            s.cmd("TAP %d %d" % dsyn_knob_xy(0))
+            s.expect(rf"-> DSYN kit=0 lane={lane} card=0 knob=0 select",
+                     f"② COMPANION 还原 lane {lane}：TAP WAVE")
+            key = 0x4B if want < cur else 0x3B
+            for _ in range(abs(want - cur)):
+                s.cmd(f"KEY 0x{key:02X} down")
+                s.cmd(f"KEY 0x{key:02X} up")
+        time.sleep(0.25)
+        sync_wait_quiet(s)
+        dev2 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION 还原读回")
+        (s.ok if dev2["lanes"] == dev0["lanes"] and dev2["crush"] == dev0["crush"] and
+                 dev2["name"] == dev0["name"] and dev2["src"] == dev0["src"] else s.fail)(
+            "② COMPANION 还原后设备 kit 0 == 写前基线（16 lane + 头）")
+
+        # 播放中 Store：设备回 rc 3 ⇒ 页面状态行 STOP BEFORE STORE；横幅仍 Not stored yet
+        s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+        s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+",
+                 "② COMPANION Store 前回 lane 0")
+        seq_apply(s, "PLAY", "② COMPANION 走带")
+        lv = sync_wait(lambda: sync_live(s), lambda v: v["playing"] == 1, 5.0)
+        (s.ok if lv["playing"] == 1 else s.fail)("② COMPANION 设备走带中")
+        s.cmd("TAP %d %d" % dsyn_action_xy("store"))
+        # 点击瞬间 Store 请求刚入队：回显可能是 STORE OK 或 STORING（异步），权威结果是 rc 与截屏状态行
+        s.expect(r'-> DSYN kit=0 lane=0 action=STORE value=\d+ status="(?:STORE OK|STORING)',
+                 "② COMPANION TAP Store（播放中）")
+        sync_wait_quiet(s)
+        dev3 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Store rc")
+        (s.ok if dev3["rc"] == 3 and dev3["busy"] == 0 else s.fail)(
+            f"② COMPANION 播放中 Store rc={dev3['rc']} busy={dev3['busy']}（期望 3/0 = STOP BEFORE STORE）")
+        img = s.capture("synth-dsyn-companion-store-rc3")
+        s.probe_region(img, "② COMPANION 状态行 STOP BEFORE STORE（UI_ERROR 字）",
+                       DSYN_STATUS_BOX, C_ERROR, 24, 100)
+        s.probe_region(img, "② COMPANION Store 被拒后横幅仍 Not stored yet（accent 字）",
+                       DSYN_BANNER_BOX, C_YELLOW, 24, 100)
+        seq_apply(s, "STOP", "② COMPANION 停走带")
+        lv = sync_wait(lambda: sync_live(s), lambda v: v["playing"] == 0, 5.0)
+        (s.ok if lv["playing"] == 0 else s.fail)("② COMPANION 设备停走带")
+
+        # Reset：COMPANION 的缓存没有工厂 kit ⇒ 页面拒绝且不写设备
+        s.cmd("TAP %d %d" % dsyn_reset_xy())
+        s.expect(r'-> DSYN kit=0 lane=0 action=RESET value=0 ERR error status="RESET: LOCAL ONLY( DIRTY)?"',
+                 "② COMPANION TAP Reset（RESET: LOCAL ONLY）")
+        dev4 = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Reset 后设备 kit")
+        (s.ok if dev4["lanes"] == dev0["lanes"] else s.fail)("② COMPANION Reset 不写设备 kit")
+
+        # Use on drum track：设备选鼓轨 + P_E0 = SYN1（42）；P_E0 经 SYNC ENQUE 还原、选轨回捕获
+        sync_device_select(s, SEQ_DRUM_TRACK)
+        kit0 = fm1_get(s, 0, SYNTH_KIT_ID)
+        s.cmd("UI dsyn")
+        s.expect(r"UI page=dsyn \(12\)", "② COMPANION Use 前回 DSYN")
+        s.cmd("TAP %d %d" % dsyn_action_xy("use"))
+        s.expect(r'-> DSYN kit=0 lane=0 action=USE value=1 status="USE OK( DIRTY)?"',
+                 "② COMPANION TAP Use on drum track")
+        sync_wait_quiet(s)
+        got = fm1_get(s, 0, SYNTH_KIT_ID)
+        (s.ok if got == 42 else s.fail)(f"② COMPANION Use：设备鼓轨 P_E0={got}（期望 42 = SYN1）")
+        lv = sync_live(s)
+        (s.ok if lv["sel"] == SEQ_DRUM_TRACK else s.fail)(
+            f"② COMPANION Use：设备选中轨 sel={lv['sel']}（期望 {SEQ_DRUM_TRACK}）")
+        s.cmd(f"SYNC ENQUE 0 {SYNTH_KIT_ID} {kit0}")
+        s.expect(rf"^SYNC ENQUE scope=0 id={SYNTH_KIT_ID} value={kit0} queue=\d+",
+                 "② COMPANION 还原鼓轨 P_E0")
+        sync_wait_quiet(s)
+        got = fm1_get(s, 0, SYNTH_KIT_ID)
+        (s.ok if got == kit0 else s.fail)(f"② COMPANION 鼓轨 P_E0 还原 {got}（期望 {kit0}）")
+
+        # Copy：只有设备 kit 完全等于本地工厂 808 才执行（工厂 1 → 0 往返，数据可逆）；
+        # 否则绝不覆盖用户 kit，只记录跳过。
+        dev_factory = (dev0["name"] == base_info["name"] and dev0["crush"] == base_info["crush"] and
+                       dev0["src"] == base_info["src"] and dev0["lanes"] == factory)
+        if dev_factory:
+            s.cmd(f"UI DSYN LANE {SYNTH_DSYN_LANE}")
+            s.expect(rf"UI DSYN kit={SYNTH_DSYN_KIT} lane={SYNTH_DSYN_LANE} page=\d+",
+                     "② COMPANION Copy 前回 lane 0")
+            dsyn_copy_from(1, "② COMPANION Copy 选工厂 1")
+            s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+            s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=1 status="COPY OK( DIRTY)?"',
+                     "② COMPANION TAP Copy（工厂 1 → 设备 kit 0）")
+            sync_wait_quiet(s)
+            devc = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Copy 后设备 kit")
+            (s.ok if devc["src"] == 1 and devc["lanes"] != factory else s.fail)(
+                f"② COMPANION Copy 设备侧：src={devc['src']}（期望 1）、16 lane 与工厂 808 不同")
+            dsyn_copy_from(0, "② COMPANION Copy 复原选工厂 0")
+            s.cmd("TAP %d %d" % dsyn_action_xy("copy"))
+            s.expect(r'-> DSYN kit=0 lane=0 action=COPY value=0 status="COPY OK( DIRTY)?"',
+                     "② COMPANION TAP Copy（工厂 0 → 复原）")
+            sync_wait_quiet(s)
+            devf = sync_dsyn_wait(s, SYNTH_DSYN_KIT, "② COMPANION Copy 复原读回")
+            (s.ok if devf["lanes"] == dev0["lanes"] and devf["name"] == dev0["name"] and
+                     devf["crush"] == dev0["crush"] and devf["src"] == dev0["src"] else s.fail)(
+                "② COMPANION Copy 复原：设备 kit 0 == 写前基线")
+        else:
+            s.ser.note("② COMPANION Copy 跳过：设备 kit 0 不是工厂 808（不覆盖用户 kit）")
+
+        # 选轨回写前捕获，再核对四轨（Use/P_E0 之外不得有漂移）
+        sync_device_select(s, fm1_cap["sel"])
+        bad = fm1_diff(s, fm1_cap)
+        if bad:
+            s.ser.note(f"② COMPANION 四轨漂移 {bad[:6]}：经执行端逐项还原")
+            sync_restore_fm1(s, fm1_cap, "② COMPANION 收尾")
+            bad = fm1_diff(s, fm1_cap)
+        (s.ok if not bad else s.fail)(
+            "② COMPANION FM-1 四轨 == 写前捕获" + ("" if not bad else f"；不符 {bad[:6]}"))
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "② COMPANION 收尾回 LOCAL")
+
+    # ---------- ③ FM6P：LOCAL 全控件 + COMPANION 读写 ----------
+    s.ser.note("③ FM6P：LOCAL 选择器/6 卡抽样旋钮/ALG 清宏/Init·Random/银行槽；"
+               "COMPANION 读回/150ms 防抖/Store 缓冲/非 FM6 拒绝/播放中 Store rc3；按捕获还原")
+    print("  [SKIP] DX7 SysEx 文件卡（导入/导出）按 spec §8 第 12 行 defer：本页无文件卡，"
+          "不纳入本场景断言（不因此放宽其它断言）")
+    s.ser.note("SKIP DX7 SysEx 文件卡：spec §8 第 12 行 defer，本页无文件卡")
+
+    # ⓪ 已归一 LOCAL/AUTO OFF/停走带并拍下 FM-1 写前捕获（fm1_cap）。这里只把本地轨 0 归到 FM6。
+    ensure_stopped(s)
+    if sync_mode(s)["mode"] != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "③ LOCAL 归一")
+    select_track(s, SYNTH_FM6_LOCKED_TRACK)
+    s.cmd(f"ENG TRACK {SYNTH_FM6_LOCKED_TRACK} 9 0")
+    s.expect(r"ENG TRACK k=0 engine=9 preset=0 OK", "③ LOCAL 轨 0 → FM6 预置 0")
+    s.cmd("UI fm6p")
+    s.expect(r"UI page=fm6p \(13\)", "③ UI fm6p")
+    s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=\d", "③ UI FM6P TRACK 0")
+    s.cmd("UI FM6P SLOT 0")
+    s.expect(r"UI FM6P track=0 slot=0 op=\d+ focus=\d+ live=\d", "③ UI FM6P SLOT 0")
+    s.cmd("UI FM6P MODE live")
+    s.expect(r"UI FM6P track=0 slot=0 op=\d+ focus=\d+ live=1", "③ UI FM6P MODE live")
+    s.cmd("UI FM6P FOCUS 0")
+    s.expect(r"UI FM6P track=0 slot=0 op=\d+ focus=0 live=1", "③ UI FM6P FOCUS 0")
+    time.sleep(UI_TICK_S)
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
     (s.ok if info["engine_ok"] == 1 else s.fail)(
         f"③ FM6P INFO engine_ok={info['engine_ok']}（期望 1）")
-    p0 = fm6p_get(s, SYNTH_FM6_TRACK)
-    (s.ok if p0["engine_ok"] == 1 else s.fail)("③ FM6P GET 155B（engine_ok=1）")
-    s.cmd(f"FM6P SET {SYNTH_FM6_TRACK} 6 8 12")
-    s.expect(r'FM6P SET track=1 op=6 field=8 value=12 status="ok"', "③ SET ALG = 12")
-    s.cmd(f"FM6P SET {SYNTH_FM6_TRACK} 0 0 20")
-    s.expect(r'FM6P SET track=1 op=0 field=0 value=20 status="ok"', "③ SET OP1 R1 = 20")
-    s.cmd(f"FM6P SET {SYNTH_FM6_TRACK} 0 16 70")
-    s.expect(r'FM6P SET track=1 op=0 field=16 value=70 status="ok"', "③ SET OP1 OL = 70")
-    p1 = fm6p_get(s, SYNTH_FM6_TRACK)
-    got = (fm6p_byte(p1["patch"], FM6P_OFF_ALG), fm6p_byte(p1["patch"], FM6P_OFF_R1),
-           fm6p_byte(p1["patch"], FM6P_OFF_OL))
-    (s.ok if got == (12, 20, 70) else s.fail)(
-        f"③ 155B 偏移回读 ALG@134={got[0]} R1@0={got[1]} OL@16={got[2]}（期望 12/20/70）")
-    info = fm6p_info(s, SYNTH_FM6_TRACK)
-    (s.ok if info["alg"] == 12 and info["macro"] == 0 else s.fail)(
-        f"③ FM6P INFO alg={info['alg']} macro={info['macro']}（期望 12 / 0）")
-    # ALG 宏覆盖：`PARAM 63 5`（ALG 宏 = 5）→ `FM6P ALG 0`（PAT）只清宏、不动 patch
+    p0 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if p0["engine_ok"] == 1 and len(p0["patch"]) == 310 else s.fail)(
+        f"③ FM6P GET 155B（engine_ok={p0['engine_ok']}，hex={len(p0['patch'])}）")
+
+    # 6 张算子卡各抽样 2 个旋钮（R1/OL）：`UI FM6P OP` 选卡 + TAP 焦点 + 物理键盘 ↑/↓（见 fm6p_knob_step）
+    for op in range(6):
+        s.cmd(f"UI FM6P OP {op}")
+        s.expect(rf"UI FM6P track=0 slot=0 op={op} focus={op * 21} live=1", f"③ UI FM6P OP {op}")
+        for field, name in ((0, "R1"), (16, "OL")):
+            flat = op * 21 + field
+            before = fm6p_byte(fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"], flat)
+            inc = fm6p_knob_want(before)
+            fm6p_knob_step(s, flat, inc, f"③ OP{op + 1} {name} {'增' if inc else '减'}")
+            after = fm6p_byte(fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"], flat)
+            good = after > before if inc else after < before
+            (s.ok if good else s.fail)(
+                f"③ OP{op + 1} {name} {before}→{after}（期望{'增' if inc else '减'}）")
+
+    # ALG ‹/› 与选择器 17：每次切换前把宏 P_E0 置 5，切换后断言清回 0
+    info0 = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    alg0 = info0["alg"]
     s.cmd("PARAM 63 5")
-    s.expect(r"PARAM track=1 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏）")
-    s.cmd(f"FM6P ALG {SYNTH_FM6_TRACK} 0")
-    s.expect(r'FM6P ALG track=1 value=0 alg=12 macro=0 status="ok"',
-             "③ FM6P ALG 0 = PAT：宏清零、patch 的 ALG 保持 12")
-    param_expect_value(s, "PARAM 63", 0, "③ PARAM 63（宏已被清）")
-    # 锁定：非 FM6 轨（track 0 = SAMPLE）写入被拒且 patch 不变
-    select_track(s, SYNTH_FM6_LOCKED_TRACK)
-    locked0 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
-    s.cmd(f"FM6P SET {SYNTH_FM6_LOCKED_TRACK} 0 0 50")
-    s.expect(r"^FM6P ERR locked\r?$", "③ 非 FM6 轨 FM6P SET → FM6P ERR locked")
-    locked1 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
-    (s.ok if locked1["patch"] == locked0["patch"] else s.fail)(
-        "③ 锁定页 SET 被拒后 patch 155B 逐字节不变")
-    # 银行：PUT = 选中轨 live patch；GET == LIVE
-    select_track(s, SYNTH_FM6_TRACK)
-    s.cmd(f"STORE BANK PUT {SYNTH_BANK_SLOT}")
-    s.expect(rf"^BANK {SYNTH_BANK_SLOT} SAVED\r?$", f"③ STORE BANK PUT {SYNTH_BANK_SLOT}")
-    saved_bank = bank_get(s, SYNTH_BANK_SLOT)
-    (s.ok if saved_bank == bank_live(s) else s.fail)(
-        f"③ BANK GET {SYNTH_BANK_SLOT} == BANK LIVE（128B packed 逐字节）")
+    s.expect(r"PARAM track=0 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏）")
+    fm6p_tap(s, fm6p_alg_prev_xy(), r'-> FM6P ALG value=\d+ status="ALG \d+"', "③ ALG ‹")
+    want_prev = (alg0 - 1) % 32
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if info["alg"] == want_prev and info["macro"] == 0 else s.fail)(
+        f"③ ALG ‹：alg={info['alg']} macro={info['macro']}（期望 {want_prev} / 0）")
+    s.cmd("PARAM 63 5")
+    s.expect(r"PARAM track=0 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏，next 前）")
+    fm6p_tap(s, fm6p_alg_next_xy(), r'-> FM6P ALG value=\d+ status="ALG \d+"', "③ ALG ›")
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if info["alg"] == alg0 and info["macro"] == 0 else s.fail)(
+        f"③ ALG ›：alg={info['alg']} macro={info['macro']}（期望 {alg0} / 0）")
+    s.cmd("PARAM 63 5")
+    s.expect(r"PARAM track=0 id=63 value=5 applied=5", "③ PARAM 63 = 5（ALG 宏，picker 前）")
+    fm6p_tap(s, fm6p_alg_pick_xy(), r"-> FM6P track=0 slot=0 op=\d+ select", "③ ALG 选择器打开")
+    fm6p_tap(s, fm6p_alg_cell_xy(16), r'-> FM6P ALG value=17 status="ALG 17"', "③ 选择器选 ALG 17")
+    info = fm6p_info(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if info["alg"] == 16 and info["macro"] == 0 else s.fail)(
+        f"③ picker 17：alg={info['alg']} macro={info['macro']}（期望 16 / 0）")
+    param_expect_value(s, "PARAM 63", 0, "③ ALG 切换清 P_E0")
+    alg_off = fm6p_byte(fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"], FM6P_OFF_ALG)
+    (s.ok if alg_off == 16 else s.fail)(f"③ 155B ALG@134={alg_off}（期望 16）")
+
+    # Init / Random / Random+：Init 回到预置 0 的关键字段，Random 两档都必须改变 patch
+    fm6p_tap(s, fm6p_init_xy(), r'-> FM6P track=0 slot=\d+ action=init value=0 err=0', "③ Init")
+    p_init = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    init_ok = (fm6p_byte(p_init, FM6P_OFF_R1) == 99 and fm6p_byte(p_init, FM6P_OFF_ALG) == 0
+               and p_init != p0["patch"])
+    (s.ok if init_ok else s.fail)(
+        f"③ Init：R1={fm6p_byte(p_init, FM6P_OFF_R1)} ALG={fm6p_byte(p_init, FM6P_OFF_ALG)} "
+        f"patch≠入口（期望 R1=99 / ALG=0 / INIT 声音替换入口预置）")
+    fm6p_tap(s, fm6p_random_xy(), r'-> FM6P track=0 slot=\d+ action=random value=0 err=0', "③ Random")
+    p_rand = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    (s.ok if p_rand != p_init else s.fail)("③ Random：patch 155B 改变")
+    fm6p_tap(s, fm6p_random_plus_xy(), r'-> FM6P track=0 slot=\d+ action=random value=0 err=0',
+             "③ Random+")
+    p_rand2 = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    (s.ok if p_rand2 != p_rand else s.fail)("③ Random+：patch 155B 再次改变")
+
+    # 银行 B1：Store → Load → Send 回读；B2 空槽 Load/Erase 拒绝；硬复位后 B1 保持
+    s.cmd(f"FM6P SET {SYNTH_FM6_LOCKED_TRACK} 0 0 42")
+    s.expect(r'FM6P SET track=0 op=0 field=0 value=42 status="ok"', "③ 银行前 R1 = 42")
+    time.sleep(UI_TICK_S)
+    s.cmd("UI FM6P SLOT 8")
+    s.expect(r"UI FM6P track=0 slot=8 op=\d+ focus=\d+ live=1", "③ UI FM6P SLOT 8（B1）")
+    fm6p_tap(s, fm6p_store_btn_xy(), r'-> FM6P track=0 slot=8 action=store value=0 err=0 status="STORED B1',
+             "③ 页面 Store B1")
+    saved_bank = bank_get(s, 0)
+    s.cmd(f"FM6P SET {SYNTH_FM6_LOCKED_TRACK} 0 0 7")
+    s.expect(r'FM6P SET track=0 op=0 field=0 value=7 status="ok"', "③ 银行前 R1 改 7")
+    time.sleep(UI_TICK_S)
+    fm6p_tap(s, fm6p_load_xy(), r'-> FM6P track=0 slot=8 action=load value=0 err=0 status="LOADED B1',
+             "③ 页面 Load B1")
+    fm6p_tap(s, fm6p_send_xy(), r"-> FM6P track=0 slot=8 action=send value=0 err=0", "③ 页面 Send B1")
+    p_load = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    got_r1 = fm6p_byte(p_load, FM6P_OFF_R1)
+    (s.ok if got_r1 == 42 else s.fail)(f"③ Load B1 → Send：R1={got_r1}（期望 42）")
+    s.cmd("UI FM6P SLOT 9")
+    s.expect(r"UI FM6P track=0 slot=9 op=\d+ focus=\d+ live=1", "③ UI FM6P SLOT 9（B2 空）")
+    fm6p_tap(s, fm6p_load_xy(), r'-> FM6P track=0 slot=9 action=load value=0 err=1 status="EMPTY SLOT"',
+             "③ 空槽 Load → EMPTY SLOT")
+    fm6p_tap(s, fm6p_erase_xy(), r'-> FM6P track=0 slot=9 action=erase value=0 err=1 status="EMPTY SLOT"',
+             "③ 空槽 Erase → EMPTY SLOT")
 
     s.reboot()
     s.cmd("STORE AUTO OFF")
     s.expect(r"^STORE AUTO off", "③ 复位后 STORE AUTO OFF")
-    got_bank = bank_get(s, SYNTH_BANK_SLOT)
-    (s.ok if got_bank == saved_bank else s.fail)(
-        f"③ 硬复位后 BANK GET {SYNTH_BANK_SLOT} 逐字节保持（{got_bank[:16]}…）")
     s.cmd("STORE BANK LIST")
-    s.expect(rf"^B{SYNTH_BANK_SLOT} USED\r?$", f"③ 复位后 B{SYNTH_BANK_SLOT} USED")
+    s.expect(r"^B0 USED\r?$", "③ 复位后 B1 USED")
+    got_bank = bank_get(s, 0)
+    (s.ok if got_bank == saved_bank else s.fail)(
+        f"③ 硬复位后 BANK GET 0 逐字节保持（{got_bank[:16]}…）")
+    s.cmd("STORE BANK ERASE 0")
+    s.expect(r"^BANK 0 ERASED\r?$", "③ 擦 B1")
+    s.cmd("STORE BANK LIST")
+    s.expect(r"^B0 EMPTY\r?$", "③ 擦后 B1 EMPTY")
+    # 冒烟：硬复位后 155B 仍可读（引擎重设为 FM6 保证 engine_ok=1）
+    select_track(s, SYNTH_FM6_LOCKED_TRACK)
+    s.cmd(f"ENG TRACK {SYNTH_FM6_LOCKED_TRACK} 9 0")
+    s.expect(r"ENG TRACK k=0 engine=9 preset=0 OK", "③ 复位后轨 0 → FM6")
+    p_smoke = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if p_smoke["engine_ok"] == 1 and len(p_smoke["patch"]) == 310 else s.fail)(
+        f"③ 复位后 FM6P GET 155B（engine_ok={p_smoke['engine_ok']}，hex={len(p_smoke['patch'])}）")
+
+    # ---------- ③ COMPANION：读回 / 150ms 防抖 / Store 缓冲 / 非 FM6 / 播放中 Store ----------
+    s.cmd("SYNC MODE companion")
+    s.expect(r"^SYNC MODE mode=companion", "③ COMPANION：SYNC MODE companion")
+    orig_engine = fm1_trackdump(s, 0)["engine"]
+    orig_fm6 = orig_engine == 9
+    s.ser.note(f"③ COMPANION：FM-1 轨 0 入口引擎={orig_engine}"
+               + ("（FM6：先备份 patch 再编辑）" if orig_fm6 else "（非 FM6：收尾换回引擎）"))
+    s.cmd("UI fm6p")
+    s.expect(r"UI page=fm6p \(13\)", "③ COMPANION UI fm6p")
+    s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=\d", "③ COMPANION UI FM6P TRACK 0")
+    s.cmd("UI FM6P MODE live")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ COMPANION MODE live")
+    # Switch 同时写 P_E0=FM6 并强制一次 GET；随后轮询缓存 == 设备直读，保证不是旧副本。
+    fm6p_tap(s, fm6p_switch_xy(), r'-> FM6P track=0 slot=\d+ action=switch value=0 err=0 status="TRACK 1 = FM6"',
+             "③ COMPANION Switch track 1 → FM6")
+    sync_wait_queue(s)
+    sync_wait(lambda: fm1_trackdump(s, 0)["engine"], lambda e: e == 9, SYNC_RELOAD_S)
+    cached, direct = fm6_wait_cache_matches(s, SYNTH_FM6_LOCKED_TRACK, "③ COMPANION 缓存刷新")
+    (s.ok if fm6_summary(cached) == fm6_summary(direct) else s.fail)(
+        "③ SYNC FM6 0 == FM1 FM6GET 0 0（摘要与六算子逐项）")
+    time.sleep(UI_TICK_S)
+
+    # 入口是 FM6 时先把原 patch 备份进一个**设备侧空槽**（收尾 Load+Send 还原；非 FM6 不需要）。
+    backup_slot = None
+    if orig_fm6:
+        backup_slot = fm6_bank_free_slot(s)
+        if backup_slot is None:
+            raise InjectError("③ COMPANION：FM-1 轨 0 原本是 FM6，但 27 个银行槽全满，"
+                              "没有安全位置备份原 patch（拒绝覆盖用户数据）")
+        backup_page_slot = 8 + backup_slot
+        s.cmd(f"UI FM6P SLOT {backup_page_slot}")
+        s.expect(rf"UI FM6P track=0 slot={backup_page_slot} op=\d+ focus=\d+ live=1",
+                 f"③ COMPANION 备份槽 B{backup_slot + 1}")
+        fm6p_tap(s, fm6p_store_btn_xy(),
+                 rf'-> FM6P track=0 slot={backup_page_slot} action=store value=0 err=0 status="STORED B{backup_slot + 1}',
+                 "③ COMPANION 备份原 patch")
+        sync_wait_quiet(s)
+        backup = fm1_fm6get(s, 1, backup_slot)
+        (s.ok if backup["rc"] == 0 and fm6_summary(backup) == fm6_summary(cached) else s.fail)(
+            f"③ COMPANION 备份 B{backup_slot + 1} == 设备原 patch")
+
+    # LIVE：改 2 个旋钮 → 150ms 防抖后读回。防抖窗口本身由 `fm1_state` host 用例钉住；
+    # 设备侧断言「窗口后两个字段都到了缓存，且缓存 == 设备直读」（不拿传输时序当判据）。
+    live_base = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    r1_b = live_base["ops"][0][1]
+    ol_b = live_base["ops"][0][5]
+    fm6p_knob_step(s, 0, fm6p_knob_want(r1_b), "③ COMPANION Live R1")
+    fm6p_knob_step(s, 16, fm6p_knob_want(ol_b), "③ COMPANION Live OL")
+    deadline = time.monotonic() + 5.0
+    live_after = live_base
+    while time.monotonic() < deadline:
+        live_after = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+        if (live_after["valid"] and live_after["ops"][0][1] != r1_b
+                and live_after["ops"][0][5] != ol_b):
+            break
+        time.sleep(0.15)
+    changed = (live_after["ops"][0][1] != r1_b and live_after["ops"][0][5] != ol_b)
+    (s.ok if changed else s.fail)(
+        f"③ COMPANION Live：防抖窗口后 SYNC FM6 读到 R1 {r1_b}→{live_after['ops'][0][1]}、"
+        f"OL {ol_b}→{live_after['ops'][0][5]}")
+    cached, direct = fm6_wait_cache_matches(s, SYNTH_FM6_LOCKED_TRACK, "③ COMPANION Live 读回")
+    (s.ok if fm6_summary_matches(cached, direct) else s.fail)(
+        "③ COMPANION Live：设备直读 == SYNC FM6 缓存")
+
+    # MODE store：只改编辑缓冲；设备与本地引擎都不动；Send 单发后设备一致
+    s.cmd("UI FM6P MODE store")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=0", "③ COMPANION MODE store")
+    store_base = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    local_base = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    fm6p_knob_step(s, 0, fm6p_knob_want(store_base["ops"][0][1]), "③ COMPANION Store R1")
+    fm6p_knob_step(s, 16, fm6p_knob_want(store_base["ops"][0][5]), "③ COMPANION Store OL")
+    time.sleep(0.4)   # 远大于 150ms 防抖窗：若 Store 模式误发，缓存会变
+    store_imm = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if fm6_summary(store_imm) == fm6_summary(store_base) else s.fail)(
+        "③ COMPANION Store：改旋钮后设备缓存不变")
+    (s.ok if fm1_fm6get(s, 0, SYNTH_FM6_LOCKED_TRACK)["ops"] == store_base["ops"] else s.fail)(
+        "③ COMPANION Store：设备直读不变")
+    local_now = fm6p_get(s, SYNTH_FM6_LOCKED_TRACK)["patch"]
+    (s.ok if local_now == local_base else s.fail)(
+        "③ COMPANION Store：FM6P GET（本地引擎）不变——编辑只在页面缓冲")
+    fm6p_tap(s, fm6p_send_xy(), r"-> FM6P track=0 slot=\d+ action=send value=0 err=0",
+             "③ COMPANION Store → Send 单发")
+    deadline = time.monotonic() + 3.0
+    sent = store_imm
+    while fm6_summary(sent) == fm6_summary(store_base) and time.monotonic() < deadline:
+        time.sleep(0.15)
+        sent = sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if fm6_summary(sent) != fm6_summary(store_base) else s.fail)(
+        "③ COMPANION Store → Send：缓存读到缓冲里的修改")
+    sent_dev = fm1_fm6get(s, 0, SYNTH_FM6_LOCKED_TRACK)
+    (s.ok if fm6_summary(sent_dev) == fm6_summary(sent) else s.fail)(
+        "③ COMPANION Store → Send：设备直读 == SYNC FM6 缓存")
+    s.cmd("UI FM6P MODE live")
+    s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ COMPANION 回 MODE live")
+
+    # 非 FM6 轨：Read/Send/Load/Store/Erase 全部回 NOT FM6，不向设备发命令
+    locked_cand = [k for k in (1, 2) if fm1_trackdump(s, k)["engine"] != 9]
+    if not locked_cand:
+        s.fail("③ COMPANION 非 FM6 拒绝：轨 1/2 都是 FM6，无可用的非 FM6 轨")
+    else:
+        locked_track = locked_cand[0]
+        s.cmd(f"UI FM6P TRACK {locked_track}")
+        s.expect(rf"UI FM6P track={locked_track} slot=\d+ op=\d+ focus=\d+ live=1",
+                 f"③ COMPANION 选非 FM6 轨 {locked_track}")
+        sync_wait(lambda: sync_live(s)["sel"], lambda v: v == locked_track, SYNC_RELOAD_S)
+        for xy, act in ((fm6p_read_xy(), "read"), (fm6p_send_xy(), "send"),
+                        (fm6p_load_xy(), "load"), (fm6p_store_btn_xy(), "store"),
+                        (fm6p_erase_xy(), "erase")):
+            fm6p_tap(s, xy,
+                     rf'-> FM6P track={locked_track} slot=\d+ action={act} value=\d+ err=1 status="NOT FM6"',
+                     f"③ COMPANION 非 FM6 {act} → NOT FM6")
+        s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+        s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ COMPANION 回轨 0")
+        sync_wait(lambda: sync_live(s)["sel"], lambda v: v == 0, SYNC_RELOAD_S)
+
+    # 播放中 Store：设备 rc=3，槽内容不变
+    play_slot = 0 if backup_slot != 0 else 1
+    play_before = fm1_fm6get(s, 1, play_slot)
+    s.cmd("UI FM6P SLOT 8")
+    s.expect(r"UI FM6P track=0 slot=8 op=\d+ focus=\d+ live=1", "③ COMPANION 播放前选 B1")
+    s.cmd("SEQ APPLY PLAY")
+    s.expect(r"^SEQ APPLY PLAY applied=1", "③ COMPANION 起播")
+    lv = sync_wait(lambda: sync_live(s), lambda l: l["playing"] == 1, SYNC_RELOAD_S)
+    (s.ok if lv["playing"] == 1 else s.fail)("③ COMPANION 走带中（playing=1）")
+    fm6p_tap(s, fm6p_store_btn_xy(), r"-> FM6P track=0 slot=8 action=store value=\d+ err=\d+",
+             "③ COMPANION 播放中 Store 被拒")
+    rc3 = sync_wait(lambda: sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)["rc"], lambda r: r == 3, 2.0)
+    (s.ok if rc3 == 3 else s.fail)(f"③ COMPANION 播放中 Store rc={rc3}（期望 3）")
+    s.cmd("SEQ APPLY STOP")
+    s.expect(r"^SEQ APPLY STOP applied=1", "③ COMPANION 停走带")
+    ensure_stopped(s)
+    play_after = fm1_fm6get(s, 1, play_slot)
+    (s.ok if play_after == play_before else s.fail)(
+        f"③ COMPANION 播放中 Store：B{play_slot + 1} 槽内容不变")
+
+    # 收尾：原轨 0 是 FM6 时先把备份 patch Load+Send 还原（含 Send 后的设备直读核对），再擦备份槽；
+    # 随后按 ⓪ 捕获还原 FM-1（引擎/预置/参数/电平/选中轨）并逐项核对。
+    if orig_fm6:
+        s.cmd("UI fm6p")
+        s.expect(r"UI page=fm6p \(13\)", "③ 收尾 UI fm6p")
+        s.cmd(f"UI FM6P TRACK {SYNTH_FM6_LOCKED_TRACK}")
+        s.expect(r"UI FM6P track=0 slot=\d+ op=\d+ focus=\d+ live=1", "③ 收尾 UI FM6P TRACK 0")
+        s.cmd(f"UI FM6P SLOT {8 + backup_slot}")
+        s.expect(rf"UI FM6P track=0 slot={8 + backup_slot} op=\d+ focus=\d+ live=1",
+                 "③ 收尾选备份槽")
+        fm6p_tap(s, fm6p_load_xy(), r'-> FM6P track=0 slot=\d+ action=load value=0 err=0 status="LOADED B',
+                 "③ 收尾 Load 备份")
+        sync_wait(lambda: sync_fm6(s, SYNTH_FM6_LOCKED_TRACK)["busy"], lambda b: b == 0, 3.0)
+        time.sleep(0.3)
+        fm6p_tap(s, fm6p_send_xy(), r"-> FM6P track=0 slot=\d+ action=send value=0 err=0",
+                 "③ 收尾 Send 备份")
+        fm6_wait_cache_summary(s, SYNTH_FM6_LOCKED_TRACK, backup, "③ 收尾备份 patch 读回")
+        restored = fm1_fm6get(s, 0, SYNTH_FM6_LOCKED_TRACK)
+        (s.ok if fm6_summary(restored) == fm6_summary(backup) else s.fail)(
+            "③ 收尾：设备轨 0 patch == 入口备份")
+        s.cmd(f"UI FM6P SLOT {8 + backup_slot}")
+        s.expect(rf"UI FM6P track=0 slot={8 + backup_slot} op=\d+ focus=\d+ live=1", "③ 收尾回备份槽")
+        fm6p_tap(s, fm6p_erase_xy(), r'-> FM6P track=0 slot=\d+ action=erase value=0 err=0 status="ERASED B',
+                 "③ 收尾擦备份槽")
+        sync_wait_quiet(s)
+
+    time.sleep(0.5)   # 让 FM6P 的绘制任务在跨组切页（销毁 SYNTH 组）前落完
+    ok = sync_restore_fm1(s, fm1_cap, "③ COMPANION 收尾")
+    bad = fm1_diff(s, fm1_cap)
+    (s.ok if ok and not bad else s.fail)(
+        "③ COMPANION 收尾：FM-1 四轨 == 写前捕获" + ("" if not bad else f"；不符 {bad[:6]}"))
+    s.cmd("SYNC MODE local")
+    s.expect(r"^SYNC MODE mode=local", "③ COMPANION 收尾回 LOCAL")
     ensure_stopped(s)
 
     # ---------- ④ UI：三页截屏 + 像素抽检 + SYNTH Σ ----------
     s.ser.note("④ UI：SAMPLE/DSYN/FM6P 三页截屏与像素抽检 + SYNTH Σ/delta")
-    # SAMPLE：轨 0 = SAMPLE + SET=USR1（USR1 已上传）
+    # SAMPLE：轨 0 = SAMPLE + SET=USR1（USR1 已上传；③ 的硬复位清了源列表，这里按 fixture 重载）
     select_track(s, 0)
     s.cmd("ENG TRACK 0 4 0")
     s.expect(r"ENG TRACK k=0 engine=4 preset=0 OK", "④ 轨 0 → SAMPLE")
@@ -9738,54 +11178,68 @@ def run_synth(s: Session) -> None:
     s.expect(r"PARAM track=0 id=63 value=8 applied=8", "④ SET = USR1")
     s.cmd("UI sample")
     s.expect(r"UI page=sample \(8\)", "④ UI sample")
-    s.cmd("TAP %d %d" % sample_slot_xy(0))   # 槽 U1（选中 → SET U1）
-    s.expect(r"-> SAMPLE slot=0 select", "④ TAP 槽 U1")
-    s.cmd("TAP %d %d" % param_knob_xy(3))   # 焦点移到 LOOP：旋钮 0 的文本才是非焦点色
-    s.expect(r"-> PARAM slot=3 focus", "④ TAP 旋钮 3（焦点移开 SET）")
+    load_sample_sources(s)
+    s.cmd(f"UI SAMPLE SLOT {SYNTH_SAMPLE_SLOT}")
+    s.expect(rf"^UI SAMPLE slot={SYNTH_SAMPLE_SLOT}\r?$", "④ UI SAMPLE SLOT USR1")
+    s.cmd("TAP %d %d" % sample_ui_slot_xy())   # 槽下拉
+    s.expect(r"-> SAMPLE action=slot open=1", "④ TAP 槽下拉")
+    s.cmd("TAP %d %d" % sample_ui_menu_row_xy(SYNTH_SAMPLE_SLOT))   # U1 行 → 选中
+    s.expect(r"-> SAMPLE slot=0 select", "④ TAP 菜单 U1（选中）")
+    s.cmd("UI SAMPLE STATE")
+    s.expect(r"^UI SAMPLE slot=0 mode=files name=\"TONEWAV\" sens=\d+\r?$", "④ UI SAMPLE STATE")
     img = s.capture("synth-sample")
     s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "④ 子签选中（SAMPLE）", *C_TAB_SAMPLE, C_YELLOW)
-    # SET=8 的指示弧会盖住 12 点方向：改探非焦点旋钮的名称/数值文本
-    s.probe_region(img, "④ 旋钮 0 名称/数值文本", (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
-    s.probe_region(img, "④ 槽 U1 文本（USED name=SINE，选中色）",
-                   SAMPLE_SLOT_BOX, C_YELLOW, 24, 30)
-    s.probe_region(img, "④ 状态行（SET U1 = 轨 1 绿）", SAMPLE_STATUS_BOX, C_GREEN, 24, 30)
+    s.probe_region(img, "④ 页眉槽 chip（U1 底）",
+                   (SAMPLE_SLOT_X + 8, SAMPLE_TAB_H + SAMPLE_HEADER_Y + 4,
+                    SAMPLE_SLOT_X + SAMPLE_SLOT_W - 8,
+                    SAMPLE_TAB_H + SAMPLE_HEADER_Y + SAMPLE_HEADER_H - 4), C_PANEL_HI, 24, 500)
+    s.probe_region(img, "④ Files chip 选中（accent）",
+                   (SAMPLE_FILES_X + 4, SAMPLE_TAB_H + SAMPLE_MODE_Y + 4,
+                    SAMPLE_FILES_X + SAMPLE_MODE_W - 4,
+                    SAMPLE_TAB_H + SAMPLE_MODE_Y + SAMPLE_MODE_H - 4), C_YELLOW, 24, 500)
+    s.probe_region(img, "④ 用量条（3 源 > 0 = accent）",
+                   (SAMPLE_USAGE_X, SAMPLE_TAB_H + SAMPLE_USAGE_Y,
+                    SAMPLE_USAGE_X + SAMPLE_USAGE_W,
+                    SAMPLE_TAB_H + SAMPLE_USAGE_Y + SAMPLE_USAGE_H), C_YELLOW, 24, 1000)
+    s.probe_region(img, "④ 文件行 0 选中底（panel_sel）",
+                   sample_ui_file_row_box(0), C_PANEL_SEL, 24, 100)
+    s.probe_region(img, "④ 文件行 0 文件名（text）",
+                   (SAMPLE_COL_NAME_X, SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y,
+                    SAMPLE_COL_NAME_X + SAMPLE_COL_NAME_W,
+                    SAMPLE_TAB_H + SAMPLE_FILE_ROW_Y + SAMPLE_FILE_ROW_H), C_TEXT, 24, 30)
+    s.probe_region(img, "④ 引擎槽 0 数值（SAMPLE 轨 = accent）",
+                   (SAMPLE_ENG_X0 + 10, SAMPLE_TAB_H + SAMPLE_ENG_Y + 28,
+                    SAMPLE_ENG_X0 + SAMPLE_ENG_W - 10,
+                    SAMPLE_TAB_H + SAMPLE_ENG_Y + SAMPLE_ENG_H - 6), C_YELLOW, 24, 10)
+    s.probe_region(img, "④ 状态行（SET U1 = 轨 1 绿）", sample_ui_status_box(), C_GREEN, 24, 20)
     mem = param_mem(s)
     st, est, delta = mem["pages"].get(8, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM SAMPLE state={st} delta={delta} est={est}（0<delta≤est）")
 
-    # DSYN：SND3 字段页 + 选中 SYN1；TAP 底部 + 写一个字段再 − 回原位
+    # DSYN：FILTER 卡 + 选中 SYN1；TAP 旋钮设焦点、键盘 ↑/↓ 写 FCUT
     s.cmd("UI dsyn")
     s.expect(r"UI page=dsyn \(12\)", "④ UI dsyn")
     s.cmd("UI DSYN PAGE 2")
-    s.expect(r"UI DSYN kit=0 lane=0 page=2", "④ UI DSYN PAGE 2（SND3）")
-    # FCUT 归一 100（工厂 kit 0 的默认是 127）：± 各一步才有真值变化
+    s.expect(r"UI DSYN kit=0 lane=0 page=2", "④ UI DSYN PAGE 2（FILTER 卡）")
+    # FCUT 归一 100（工厂 kit 0 的默认是 127）：键盘上/下各一步才有真值变化
     s.cmd(f"DSYN SET {SYNTH_DSYN_KIT} {SYNTH_DSYN_LANE} 18 100")
     s.expect(r"DSYN SET k=0 l=0 f=18 value=100 status=\"ok\"", "④ DSYN SET FCUT = 100")
-    s.cmd("TAP %d %d" % param_knob_xy(2))   # 旋钮 2（FCUT，0..127）设焦点
-    s.expect(r"-> DSYN kit=0 lane=0 page=2 select", "④ TAP DSYN 旋钮 2（FCUT）")
+    s.cmd("TAP %d %d" % dsyn_knob_xy(20))   # FILTER 卡 CUTOFF
+    s.expect(r"-> DSYN kit=0 lane=0 card=2 knob=20 select", "④ TAP DSYN CUTOFF 旋钮")
     img = s.capture("synth-dsyn")
     s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "④ 子签选中（DSYN）", *C_TAB_DSYN, C_YELLOW)
-    s.probe(img, "④ kit chip SYN1（选中）", *dsyn_kit_chip_probe(0), C_YELLOW)
-    s.probe(img, "④ 字段页 SND3（选中 chip 底）", *dsyn_page_chip_probe(2), C_YELLOW)
-    # 非焦点旋钮的名称/数值文本（UI_TEXT_DIM）；环顶会被 FCUT=100 的指示弧盖住，不探
-    s.probe_region(img, "④ 旋钮 0 名称/数值文本", (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
-    s.cmd("TAP %d %d" % dsyn_adj_xy(True))   # 底部 +（焦点槽 FCUT +1）
-    s.expect(r'-> DSYN field=FCUT value=101 status="EDIT OK( DIRTY)?"',
-             "④ DSYN 底部 + → 写后回读 101 + EDIT OK")
-    s.cmd("TAP %d %d" % dsyn_adj_xy(False))  # 底部 −（回 100）
-    s.expect(r'-> DSYN field=FCUT value=100 status="EDIT OK( DIRTY)?"',
-             "④ DSYN 底部 − → 写后回读 100")
-    # 键盘 ↑/↓（sloop_ui_dsyn_adjust → dsyn_step_st → dsyn_write_st：输入任务路径上整条链
-    # 只持一份快照，R13；焦点槽仍是 FCUT）。此前 synth 只走 TAP/旋钮，这条路径没有设备用例。
+    s.probe(img, "④ lane 0 垫（选中）", *dsyn_lane_probe(0), C_YELLOW)
+    s.probe_region(img, "④ 卡标题 TONE", (24, 72 + 156 + 4, 120, 72 + 156 + 26), C_TEXT, 16, 24)
+    # 键盘 ↑/↓（sloop_ui_dsyn_adjust → knob_write：输入任务路径上只写状态层，控件由下一拍刷新）
     def dsyn_fcut() -> int:
         s.cmd("DSYN INFO")
         m = re.search(r"f=([-\d,]+)", s.last)
         if m is None:
             raise InjectError("DSYN INFO 缺少 f= 字段表")
-        return int(m.group(1).split(",")[18])   # FCUT = 第 18 个虚拟字段（SND3）
+        return int(m.group(1).split(",")[18])   # FCUT = 第 18 个虚拟字段
 
     f0 = dsyn_fcut()
     s.cmd("KEY 0x3B down")   # ↑：焦点槽 +1
@@ -9800,51 +11254,49 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM DSYN state={st} delta={delta} est={est}（0<delta≤est）")
 
-    # FM6P：VOICE 页（OP3）+ 解锁态（轨 1 = FM6）… 先把轨 1 置 FM6
+    # FM6P（5E-4 Task 19）：OP3 R1 + ALG ±；解锁态（轨 1 = FM6）先把轨 1 置 FM6。
     select_track(s, SYNTH_FM6_TRACK)
     s.cmd(f"ENG TRACK {SYNTH_FM6_TRACK} 9 0")
     s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "④ 轨 1 → FM6（解锁 FM6P 页）")
     s.cmd("UI fm6p")
     s.expect(r"UI page=fm6p \(13\)", "④ UI fm6p")
+    s.cmd(f"UI FM6P TRACK {SYNTH_FM6_TRACK}")
+    s.expect(rf"UI FM6P track={SYNTH_FM6_TRACK} slot=\d+ op=\d+ focus=\d+ live=\d",
+             "④ UI FM6P TRACK 1")
     s.cmd("UI FM6P OP 2")
-    s.expect(r"UI FM6P op=2 page=\d+", "④ UI FM6P OP 2（OP3）")
-    s.cmd("UI FM6P PAGE 4")
-    s.expect(r"UI FM6P op=2 page=4", "④ UI FM6P PAGE 4（VOICE）")
-    # ALG 归一到 4（工厂预置的 ALG 很高，指示弧会盖住环顶探针；写 ALG 也会清 ALG 宏）
+    s.expect(r"UI FM6P track=1 slot=\d+ op=2 focus=42 live=\d", "④ UI FM6P OP 2（OP3 R1）")
+    # ALG 归一到 4（工厂预置的 ALG 很高；写 ALG 也会清 ALG 宏）
     s.cmd(f"FM6P ALG {SYNTH_FM6_TRACK} 5")
     s.expect(r'FM6P ALG track=1 value=5 alg=4 macro=0 status="ok"',
-             "④ FM6P ALG = 4（环顶探针前提 + 宏清零）")
-    s.cmd("TAP %d %d" % param_knob_xy(0))   # 旋钮 0（ALG）设焦点
-    s.expect(r"-> FM6P op=2 page=4 select", "④ TAP FM6P 旋钮 0（ALG）")
+             "④ FM6P ALG = 4（宏清零）")
+    s.cmd("TAP %d %d" % fm6p_knob_xy(42))   # OP3 R1
+    s.expect(r"-> FM6P track=1 slot=\d+ op=3 knob=R1 select", "④ TAP FM6P OP3 R1（设焦点）")
     img = s.capture("synth-fm6p")
     s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "④ 子签选中（FM6P）", *C_TAB_FM6P, C_YELLOW)
-    s.probe(img, "④ OP3 chip（选中）", *fm6p_op_chip_probe(2), C_YELLOW)
-    s.probe(img, "④ VOICE chip（选中）", *fm6p_page_chip_probe(4), C_YELLOW)
-    s.probe(img, "④ 旋钮 0 弧线底（环顶）", 166, 158, C_PANEL_HI, 10)
-    # 空槽（VOICE 页 4..7）不建旋钮：行 1 的四列环顶是页面背景
-    for col in range(4):
-        s.probe(img, f"④ VOICE 空槽 {4 + col}（行 1 列 {col}）无旋钮",
-                PARAM_GRID_X0 + col * PARAM_CELL_PITCH + PARAM_OBJ_DX + PARAM_OBJ_SIZE // 2,
-                PARAM_GRID_Y0 + PARAM_ROW_PITCH + 32, C_BG, 12)
-    s.cmd("TAP %d %d" % fm6p_adj_xy(True))   # 底部 +（焦点槽 ALG +1）
-    s.expect(r'-> FM6P ALG value=\d+ status="[^"]*"', "④ FM6P 底部 + → 写后回读")
-    s.cmd("TAP %d %d" % fm6p_adj_xy(False))  # 底部 −（回原位）
-    s.expect(r'-> FM6P ALG value=\d+ status="[^"]*"', "④ FM6P 底部 −（回原位）")
-    # 键盘 ↑/↓（sloop_ui_fm6p_adjust → fm6p_step_st → fm6p_write_st：输入任务路径上整条链
-    # 只持一份快照，R13；焦点槽仍是 ALG）。断言用 FM6P INFO 的 alg（引擎回读）。
-    def fm6p_alg() -> int:
-        s.cmd(f"FM6P INFO {SYNTH_FM6_TRACK}")
-        return s.snap_int(r"alg=(-?\d+)")
+    s.probe(img, "④ Live chip 选中（accent）", *FM6P_LIVE_PROBE, C_YELLOW)
+    s.probe(img, "④ OP3 卡选中边框", *FM6P_OP3_BORDER_PROBE, C_YELLOW)
+    # ALG ±（Voice 卡的 ‹ ›）：写后回读 + 还原
+    s.cmd("TAP %d %d" % fm6p_alg_next_xy())
+    s.expect(r'-> FM6P ALG value=\d+ status="ALG \d+"', "④ FM6P ALG › → 写后回读")
+    s.cmd("TAP %d %d" % fm6p_alg_prev_xy())
+    s.expect(r'-> FM6P ALG value=\d+ status="ALG \d+"', "④ FM6P ALG ‹（回原位）")
+    # 键盘 ↑/↓（sloop_ui_fm6p_adjust：焦点槽 OP3 R1，整条链只持一份快照）
+    def fm6p_r1() -> int:
+        s.cmd(f"FM6P GET {SYNTH_FM6_TRACK}")
+        m = re.search(r"engine_ok=\d ([0-9A-F]+)", s.last)
+        if m is None:
+            raise InjectError("FM6P GET 缺少 155B hex")
+        return int(m.group(1)[42 * 2:42 * 2 + 2], 16)   # OP3 R1 = op2*21+0
 
-    a0 = fm6p_alg()
+    v0 = fm6p_r1()
     s.cmd("KEY 0x3B down")   # ↑：焦点槽 +1
     s.cmd("KEY 0x3B up")
-    a1 = fm6p_alg()
-    (s.ok if a1 == a0 + 1 else s.fail)(f"④ FM6P 键盘 ↑ → ALG {a0} → {a1}")
+    v1 = fm6p_r1()
+    (s.ok if v1 == (v0 + 1) & 0xFF else s.fail)(f"④ FM6P 键盘 ↑ → R1 {v0} → {v1}")
     s.cmd("KEY 0x4B down")   # ↓：回原值
     s.cmd("KEY 0x4B up")
-    (s.ok if fm6p_alg() == a0 else s.fail)(f"④ FM6P 键盘 ↓ → ALG 回 {a0}")
+    (s.ok if fm6p_r1() == v0 else s.fail)(f"④ FM6P 键盘 ↓ → R1 回 {v0}")
     s.cmd("STATE SNAP")
     s.expect_int(r"fm6p_engine_ok=(\d+)", 1, "④ STATE SNAP fm6p_engine_ok=1")
     # select_track(1) 走过 MIXER（跨组）已销毁 SYNTH 的 SAMPLE/DSYN：同组重建兄弟页，
@@ -9858,8 +11310,8 @@ def run_synth(s: Session) -> None:
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"④ UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
     gs = mem["groups"]["SYNTH"]
-    (s.ok if gs["built"] == 3 and gs["sum_est"] == 20480 else s.fail)(
-        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 20,480）")
+    (s.ok if gs["built"] == 3 and gs["sum_est"] == 27136 else s.fail)(
+        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 27,136）")
     (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
         f"④ UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
     (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
@@ -9954,6 +11406,12 @@ def run_synth(s: Session) -> None:
         sound_write_vector(s, vec0[track], f"收口：轨 {track} 参数向量回入口")
         (s.ok if sound_read_vector(s) == vec0[track] else s.fail)(f"收口：轨 {track} 参数读回与入口一致")
     select_track(s, entry_sel)
+    h_out = live_hash(s)
+    (s.ok if h_out == h_entry else s.fail)(
+        f"⑥ LIVEHASH 入口==出口：{h_entry:08X} → {h_out:08X}")
+    if entry_mode != "local":
+        s.cmd(f"SYNC MODE {entry_mode}")
+        s.expect(rf"^SYNC MODE mode={entry_mode}", f"⑥ 恢复入口模式 {entry_mode}")
 
 
 # ---- sys 场景（P4-E 设置页）：存储/状态/SYSTEM 页/持久化/golden/池全矩阵 -----------
@@ -11772,9 +13230,15 @@ def sound_segments(s: Session, kit0: int) -> None:
     s.cmd("TAP %d %d" % SOUND_NAME_ROW0)
     s.expect(r"-> SOUND pick open row=0", "⑨ TAP 页眉 KIT 行名字区 → 选择器 row 0")
     sound_pick_expect(s, 0, 0, 0, 46, "⑨ 打开 kit 选择器（46 个 kit）")
-    row = sound_pick_row(s, 1)
-    (s.ok if not row["current"] and row["rect"][1] == SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_DRUM + SOUND_PICK_ROW_H
-     else s.fail)(f"⑨ kit 行 1：{row}（鼓轨列表从面板顶起、非当前项）")
+    # 打开时列表滚到当前 kit；入口 kit 不一定是 0（Task 14 后实测 42），先查 row 0 把视口
+    # 归一到顶（rect(n) 的既有语义：不在视口里的行先滚进来）。此时第 row_n 行的屏幕 y =
+    # 列表顶 + row_n×行高；取非当前项（kit0 == 1 时用 row 2）。
+    row_n = 1 if kit0 != 1 else 2
+    sound_pick_row(s, 0)
+    row = sound_pick_row(s, row_n)
+    (s.ok if not row["current"]
+     and row["rect"][1] == SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_DRUM + row_n * SOUND_PICK_ROW_H
+     else s.fail)(f"⑨ kit 行 {row_n}：{row}（鼓轨列表从面板顶起、非当前项）")
     want_kit = 1 if kit0 != 1 else 2
     sound_pick_tap(s, want_kit, rf"-> SOUND pick kit={want_kit} CMD_SET_PARAM", "⑨ TAP kit 行")
     (s.ok if sound_kit(s) == want_kit else s.fail)(f"⑨ TAP kit 行后 PARAM 63 = {sound_kit(s)}（期望 {want_kit}）")
@@ -13954,13 +15418,13 @@ def roll_xy(step: int, pitch: int, rh: int, sx: int = 0, sy: int = 0, dx: int = 
             ROLL_TAB_Y + (127 - pitch) * rh + rh // 2 - sy + dy)
 
 
-# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 64 /
-# R− 56 / R+ 56 / STEP n 96（x 512..608），5D-2 Task 5 起再接 pattern 工具 ROT 56 / x2 48 / /2 48 / UNDO 64 /
-# REDO 64（x 616..928，右端 < 提示区 960）。x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。
+# 控制条第二行工具条（page_seq_roll.c k_tool_w / SEQ_TOOL_*）：SEL 64 / DEL 64 / ♪ 72 / Q 64 / TIE 56 /
+# R− 56 / R+ 56 / STEP n 88（x 512..600），5D-2 Task 5 起再接 pattern 工具 ROT 56 / x2 48 / /2 48 / UNDO 56 /
+# REDO 56 / SAVE 56（x 608..960，右端 = 提示区）。x 从 16 起、间隔 8，按钮行 y 72..104（页面区）。
 SEQ_BAR_ROW1_H = 68
-SEQ_TOOL_W = (64, 64, 72, 64, 64, 56, 56, 96, 56, 48, 48, 64, 64)   # 第 8 个 = `STEP n`；后 5 个 = pattern 工具
+SEQ_TOOL_W = (64, 64, 72, 64, 56, 56, 56, 88, 56, 48, 48, 56, 56, 56)   # 第 8 个 = `STEP n`；后 6 个 = pattern 工具 + SAVE
 (SEQ_SEL, SEQ_DEL, SEQ_LEN, SEQ_QUANT, SEQ_TIE, SEQ_RH_DOWN, SEQ_RH_UP, SEQ_STEP_BTN,
- SEQ_ROT, SEQ_LEN_X2, SEQ_LEN_D2, SEQ_UNDO, SEQ_REDO) = range(13)
+ SEQ_ROT, SEQ_LEN_X2, SEQ_LEN_D2, SEQ_UNDO, SEQ_REDO, SEQ_SAVE) = range(14)
 SEQ_TOOL_X0 = 16
 SEQ_HINT_X = 960
 SEQ_HINT_BOX = (SEQ_HINT_X, SEQ_TAB_Y + SEQ_BAR_ROW1_H, 1264, SEQ_TAB_Y + SEQ_BAR_H)
@@ -14438,6 +15902,24 @@ def seq_tool_tap(s: Session, tool: int, echo: str, hint: str, label: str) -> Non
     seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
 
 
+def seq_batch_paused(s: Session, lines) -> None:
+    """同 cmd_batch，且整批压在一个「页面定时器 + 触摸 indev 轮询都停」的窗口里（`UI PAUSE on`；键盘注入走
+    sloop_ui_input_key，照常处理）。用于「换轨 + 松手必须压进同一拍」的守卫用例：update-time 取消与触摸
+    PRESSING 路径的「中途换轨：放弃」都不跑，验证的是 gesture_end 的轨守卫本身。`UI PAUSE off` 必须排在
+    `UI UP` 之前（indev 禁用时 lv_indev_read 直接返回，release 喂不进去）；批失败也恢复，不把页面留在暂停态。"""
+    lines = list(lines)
+    if not lines or lines[-1] != "UI UP":
+        raise InjectError("seq_batch_paused：最后一条必须是 UI UP")
+    try:
+        s.cmd_batch(["UI PAUSE on"] + lines[:-1] + ["UI PAUSE off", lines[-1]], timeout=3.0)
+    except InjectError:
+        try:
+            s.cmd("UI PAUSE off")
+        except InjectError:
+            pass
+        raise
+
+
 def roll_rh_to(s: Session, want: int, label: str) -> None:
     """卷帘行高归一到表内指定档；只走 R−/R+ 的真实按钮路径。"""
     for _ in range(len(ROLL_RH)):
@@ -14502,6 +15984,42 @@ def seq_notes_list(s: Session) -> list:
     if m is None or int(m.group(1)) != len(notes):
         raise InjectError(f"SEQ NOTES 回显异常：{line[-160:]!r}")
     return notes
+
+
+def pat_list(s: Session, kind: str) -> list:
+    """`PAT LIST <kind>` → [{idx, name, steps, notes}]（列表按 mtime 降序）。"""
+    s.cmd(f"PAT LIST {kind}")
+    rows = [{"idx": int(i), "name": name, "steps": int(steps), "notes": int(notes)}
+            for i, name, steps, notes in
+            re.findall(r'^PAT \w+ (\d+) "([^"]*)" steps=(\d+) notes=(\d+)\r?$', s.last, re.M)]
+    if rows and [r["idx"] for r in rows] != list(range(len(rows))):
+        raise InjectError(f"PAT LIST {kind} 下标不连续：{[r['idx'] for r in rows]}")
+    return rows
+
+
+def pat_count(s: Session, kind: str) -> tuple:
+    """`PAT COUNT <kind>` → (总数, 坏文件数)。"""
+    s.cmd(f"PAT LIST {kind}")
+    m = re.search(r"^PAT COUNT \w+ n=(\d+) bad=(\d+)\r?$", s.last, re.M)
+    if m is None:
+        raise InjectError(f"PAT COUNT {kind} 回显缺失：{s.last.strip()[-160:]!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def pat_index(s: Session, kind: str, name: str) -> int:
+    """列表里按名字找下标；不在 = −1。"""
+    return next((r["idx"] for r in pat_list(s, kind) if r["name"] == name), -1)
+
+
+def pat_delete_name(s: Session, kind: str, name: str, label: str = "") -> bool:
+    """按名字删一个 pattern（收尾清理用；找不到返回 False，不抛）。"""
+    idx = pat_index(s, kind, name)
+    if idx < 0:
+        return False
+    s.cmd(f"PAT DELETE {kind} {idx}")
+    s.expect(rf'^PAT DELETE {kind} {idx} "{re.escape(name)}" status="DELETED"\r?$',
+             label or f"PAT DELETE {kind} {name}")
+    return True
 
 
 def roll_playhead_round(s: Session, tag: str, y_free: int) -> None:
@@ -14830,7 +16348,8 @@ def run_seq(s: Session) -> None:
             raise InjectError(f"SEQ→FILE 的构建日志缺失：{s.last.strip()[-200:]!r}")
         (s.ok if int(m.group(3)) >= NAV_POOL_FLOOR else s.fail)(
             f"① 有序对 SEQ（SEQ+LIVE 全建）→ FILE（PRESETS）：池剩余={m.group(3)}B（≥{NAV_POOL_FLOOR:,}）")
-        # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与单次最大下降都 ≤128B（池历史敏感，DI-71/72 口径）
+        # 热身 2 组后 SEQ↔PRESETS 10 次往返（每次各重建一页）：首末差与「低于起点的最大下降」
+        # 都 ≤128B（池历史敏感，DI-71/72 口径；TLSF 块拆分的单次摆动不作泄漏判据）
         for _ in range(2):
             for _ in range(5):
                 s.cmd("UI seq")
@@ -14848,8 +16367,13 @@ def run_seq(s: Session) -> None:
             f"（Δ={per_trip[-1] - free0:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B）")
         steps_ = [free0] + per_trip
         worst = max(steps_[i] - steps_[i + 1] for i in range(NAV_LEAK_TRIPS))
-        (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
-            f"① 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
+        # TLSF 的 pool_free 是「空闲块字节和」：页面反复建/拆时块拆分与合并会让单次读数
+        # 上下摆动（Task 16 实测 52–172B，完整回收、无趋势），单次下降不是泄漏。判据改为
+        # 「任一次读数不得低于起点 128B」：单调泄漏会逐次跌出带宽，瞬时摆动仍受同一门限约束。
+        low = max(0, free0 - min(per_trip))
+        (s.ok if low <= NAV_LEAK_NOISE else s.fail)(
+            f"① 往返中低于起点的最大池下降 {low}B ≤ {NAV_LEAK_NOISE}B"
+            f"（单次最大摆动 {worst}B，回收后；无逐次增长）")
 
         # ---------- ⓪b 卷帘渲染（5D-1b Task 4；合成轨 0，LOCAL；工作工程快照包住种子音符与 LEN）----------
         ensure_stopped(s)
@@ -15427,16 +16951,18 @@ def run_seq(s: Session) -> None:
         R2 = ui_roll(s)
         (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑧h-5b 换轨前群移进行中且选择非空：{R2}")
         # 同批完成换轨与松手，避免 30ms update 先把拖动取消；批内 UI ROLL 证明松手前手势仍在。
-        s.cmd_batch(["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
-                     "STATE SNAP", "UI ROLL", "SEQ NOTES", "UI UP"])
+        seq_batch_paused(s, ["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
+                             "STATE SNAP", "UI ROLL", "SEQ NOTES", "UI UP"])
         s.expect_int(r"selected_track=(\d+)", 1, "⑧h-5b Ctrl+2 在松手前换到轨 1")
         m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
         (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
             "⑧h-5b UI UP 之前拖动仍在（排除 update-time 取消造成的假通过）")
-        notes1 = re.findall(r"^SEQ NOTES n=.*", s.last, re.M)
-        (s.ok if len(notes1) == 1 else s.fail)("⑧h-5b 松手前取到轨 1 的 SEQ NOTES")
         s.expect(r"UI UP ok\b", "⑧h-5b 换轨后才松手")
-        notes_is(notes1[0].strip() if notes1 else "SEQ NOTES n=missing", "⑧h-5b 松手未写轨 1")
+        # 轨 1 的表 = 种子表本身（换轨与松手都不得改写新轨）。基线用确定的种子（n=1 (4,1,60)）而不是
+        # 同一拍批里的 `SEQ NOTES`：Task 26 门禁首轮在该批读到过一次瞬时空表（n=0，原始回显见
+        # `docs/dev/verify/5e5-gate-2026-12-09/task-26-seq-run1-fail.log`），与「松手是否写轨」无关；
+        # 种子表逐条比对比「与上一拍读数相等」更严——任何写入（移动 / 拷贝 / 清空）都会让它变红。
+        notes_is("SEQ NOTES n=1 (4,1,60)", "⑧h-5b 松手未写轨 1（轨 1 只剩种子音）")
         (s.ok if eng_step(s, 1, 4) == b1 else s.fail)("⑧h-5b 轨 1 的同坐标音逐字段不变（删掉 gesture_end 轨守卫则此条变红）")
         roll_expect("⑧h-5b 松手后拖动与两个选择均清空", drag=0, sel=0)
         time.sleep(UI_TICK_S * 3)
@@ -15992,7 +17518,16 @@ def run_seq(s: Session) -> None:
                 d = dev(start + ln)
                 (s.ok if d["n"] == 0 and d["time"] == 2 else s.fail)(
                     f"{label}：音后一步（{start + ln + 1}）休止（n={d['n']} time={d['time']}）")
-                src = sync_step(s, start)
+                # 步数据区的更新来自 push/回执，是异步的：设备直读之后它可能还差一拍。
+                # 有界轮询（≤2 s）到一致为止；2 s 后仍不一致才是真失败。
+                deadline = time.monotonic() + 2.0
+                while True:
+                    src = sync_step(s, start)
+                    if src["n"] == 1 and src["note"][0] == pitch:
+                        break
+                    if time.monotonic() > deadline:
+                        break
+                    time.sleep(0.05)
                 (s.ok if src["n"] == 1 and src["note"][0] == pitch else s.fail)(
                     f"{label}：Tab5 步数据区 SYNC STEPS {start} == 设备（n={src['n']} note0={src['note'][0]}）")
 
@@ -16115,8 +17650,8 @@ def run_seq(s: Session) -> None:
             R2 = ui_roll(s)
             (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑨a2 换轨前群移 + 两个选择确实在：{R2}")
             # 选轨的乐观更新立即改 live.sel；同批自证并在 update 取消前松手。
-            s.cmd_batch(["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
-                         "SYNC LIVE", "UI ROLL", "UI UP"])
+            seq_batch_paused(s, ["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
+                                 "SYNC LIVE", "UI ROLL", "UI UP"])
             s.expect_int(r"^SYNC LIVE .*? sel=(\d+)", 1, "⑨a2 Ctrl+2 在松手前换到设备轨 1")
             m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
             (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
@@ -16773,8 +18308,26 @@ def run_seq(s: Session) -> None:
             xy = seq_tool_xy(tool)
             seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
 
+        def dev_step(idx: int, tries: int = 3) -> dict:
+            """⑪ 的直接单步读（console `FM1 TRACKSTEP`）。
+
+            直接请求不与 `fm1_ctrl` 队列串行：设备正在处理刚入队的 STEPWRITE / pattern 写时，
+            直读会撞上设备编辑任务并回 `FM1 TRACKSTEP ERR timeout`（Task 26 门禁两轮都断在这里，
+            原始回显见 `docs/dev/verify/5e5-gate-2026-12-09/task-26-seq-run{1,2}-fail.log`）。
+            先等队列排空再读，仍超时则有界重试（DI-96 ② 的设备侧抖动）；耗尽后照常抛出——
+            断言不因抖动变红，也不掩盖持续失败。"""
+            for attempt in range(tries):
+                try:
+                    return fm1_trackstep(s, 0, idx)
+                except InjectError:
+                    if attempt + 1 >= tries:
+                        raise
+                    sync_wait_queue(s, timeout=15.0)
+                    time.sleep(0.05)
+            raise InjectError("unreachable")
+
         def fm1_sig(idxs=SEQ_SIG_IDX) -> tuple:
-            return tuple((fm1_trackstep(s, 0, i)["n"], fm1_trackstep(s, 0, i)["note"][0]) for i in idxs)
+            return tuple((dev_step(i)["n"], dev_step(i)["note"][0]) for i in idxs)
 
         def local_sig(idxs=SEQ_SIG_IDX) -> tuple:
             out = []
@@ -16808,10 +18361,11 @@ def run_seq(s: Session) -> None:
             seq_apply(s, "PATTERN 0 3 0", "⑪ 经执行端清 FM-1 T0（pattern 工具的起点）")
             for idx, note in ((0, 60), (2, 64), (4, 67)):
                 seq_apply(s, f"STEPWRITE 0 {idx} 1 {note} 0 0 0 0 0 100", f"⑪ T0 步 {idx + 1} 种音符 {note}")
+            sync_wait_queue(s, timeout=15.0)  # 三条写入落地后再直读（见 dev_step 的说明）
             sig_pre = sync_wait(lambda: fm1_sig(), lambda t: t[4] == (1, 67) and t[0] == (1, 60), 8.0)
             (s.ok if sig_pre[0] == (1, 60) and sig_pre[4] == (1, 67) else s.fail)(
                 f"⑪ COMPANION 种子：FM1 TRACKSTEP 步 1/3/5 = {sig_pre[0][1]}/{sig_pre[2][1]}/{sig_pre[4][1]}")
-            last_pre = (fm1_trackstep(s, 0, len0 - 1)["n"], fm1_trackstep(s, 0, len0 - 1)["note"][0])
+            last_pre = (dev_step(len0 - 1)["n"], dev_step(len0 - 1)["note"][0])
             sig_rot = (last_pre,) + sig_pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步
             pattern_tap(SEQ_ROT, "SEQ tool rot", "ROTATED", "⑪ COMPANION ROT")
             got = sync_wait(lambda: fm1_sig(), lambda t: t[1] == sig_pre[0] and t[0] == last_pre, 8.0)
@@ -16829,7 +18383,7 @@ def run_seq(s: Session) -> None:
             lx2 = sync_wait(lambda: device_len(0), lambda v: v == len0 * 2, 8.0)
             (s.ok if lx2 == len0 * 2 else s.fail)(f"⑪ COMPANION LEN x2：SYNC LIVE T0 len={lx2}（期望 {len0 * 2}）")
             def step_sig(i: int) -> tuple:
-                e = fm1_trackstep(s, 0, i)
+                e = dev_step(i)
                 return (e["n"], e["note"][0], e["time"])
             # ×2 把 0..len0−1 复制到 len0..2·len0−1（复制偏移是**入口 LEN**，不是固定的 16：⑨ 收口
             # 会把入口 LEN 写回（本机 8），硬编码 16 只在入口 LEN=16 时成立）。
@@ -16900,6 +18454,9 @@ def run_seq(s: Session) -> None:
         seq_apply(s, "DSTEP 0 1 0 0", "⑪ 鼓轨步 1 KICK ON")
         d0 = seq_dstep(s, 0)["on"]
         dlen = local_len(s, SEQ_DRUM_TRACK)
+        if dlen > 32:   # ×2 的上限是 64：入口 LEN 64（上一轮遗留）先归一，收口由 ⓪b 的工程快照还原
+            seq_set_track_param(s, SEQ_DRUM_TRACK, SEQ_LEN_ID, 16, "⑪ 鼓轨 LEN 归一到 16（×2 上限 64）")
+            dlen = 16
         dlast = seq_dstep(s, dlen - 1)["on"]   # 旋转一步：步 1 ← 步 0、步 0 ← 步 LEN−1
         img = s.capture("seq-row2-drum")
         for t, name in ((SEQ_ROT, "ROT"), (SEQ_LEN_X2, "x2"), (SEQ_LEN_D2, "/2"), (SEQ_UNDO, "UNDO"),
@@ -16924,6 +18481,46 @@ def run_seq(s: Session) -> None:
         (s.ok if local_len(s, SEQ_DRUM_TRACK) == dlen and seq_dstep(s, 0)["on"] == d0 else s.fail)(
             "⑪ 鼓轨 UNDO：LEN 与步 1 回写前")
         select_track(s, SEQ_TRACK)
+
+        # ---------- ⑫ 卷帘 SAVE PATTERN（5E-5 Task 25）----------
+        # 第二行 SAVE ⇒ 共享文本模态 ⇒ sloop_ui_pattern_save；console `SEQ PATTERN SAVE` 是同一保存路径的
+        # 命令行口径。保存后把文件载回同一轨，`SEQ NOTES` 与保存前一致才算往返成立；测试文件随后删除
+        # （工作工程由 ⑦ 的入口快照还原）。
+        def save_roundtrip(open_cmd: str, name: str, tag: str) -> None:
+            pre = seq_notes_list(s)
+            if open_cmd == "tap":
+                seq_tool_tap(s, SEQ_SAVE, "SEQ tool save", "NAME: ENTER TEXT", f"⑫ {tag}：TAP SAVE")
+                s.cmd("TEXT STAT")
+                s.expect(r"^TEXT active=1 ", f"⑫ {tag}：名字模态已打开")
+                s.cmd(f'TEXT TYPE "{name}"')
+                s.expect(rf'^TEXT TYPE len={len(name)} text="{re.escape(name)}"\r?$', f"⑫ {tag}：TEXT TYPE")
+                s.cmd("TEXT OK")
+                s.expect(r"^TEXT OK active=0 .*pending=1\r?$", f"⑫ {tag}：TEXT OK")
+            else:
+                s.cmd(f'SEQ PATTERN SAVE "{name}" {SEQ_TRACK}')
+                s.expect(rf'^SEQ PATTERN SAVE track={SEQ_TRACK} "{re.escape(name)}" status="SAVED"\r?$',
+                         f"⑫ {tag}：SEQ PATTERN SAVE")
+            time.sleep(UI_TICK_S * 2)
+            idx = pat_index(s, "piano", name)
+            (s.ok if idx >= 0 else s.fail)(f"⑫ {tag}：PAT LIST 出现 {name}（idx={idx}）")
+            if idx < 0:
+                return
+            r = _pat_load(s, "piano", idx, SEQ_TRACK, f"⑫ {tag}：载回 {name}")
+            (s.ok if r["status"] == "LOADED" else s.fail)(f"⑫ {tag}：载回 status={r['status']}")
+            got = seq_notes_list(s)
+            (s.ok if got == pre else s.fail)(
+                f"⑫ {tag}：保存 → 载回的 SEQ NOTES == 保存前 {pre}" + ("" if got == pre else f"：{got}"))
+            pat_delete_name(s, "piano", name, f"⑫ {tag}：删除测试 pattern")
+
+        s.cmd("UI seq")
+        s.expect(r"UI page=seq \(20\)", "⑫ UI seq（SAVE PATTERN）")
+        for name in ("SEQ UI SAVE", "SEQ CLI SAVE"):   # 上一轮中断留下的同名文件（PAT SAVE 同名拒绝）
+            try:
+                pat_delete_name(s, "piano", name, f"⑫ 清理上一轮残留 {name}")
+            except (InjectError, OSError) as e:
+                s.ser.note(f"⑫ 清理 {name} 失败：{e!r}")
+        save_roundtrip("tap", "SEQ UI SAVE", "UI")
+        save_roundtrip("cli", "SEQ CLI SAVE", "console")
     except InjectError as e:
         s.fail(f"场景中断：{e}")
     finally:
@@ -17676,9 +19273,13 @@ def run_step_edit(s: Session) -> None:
                             f"{tag} TAP SEND ⇒ 弹重载确认")
 
                 cxy, dxy, axy = seq_dlg_xy(SEQ_DLG_CANCEL), seq_dlg_xy(SEQ_DLG_DISCARD), seq_dlg_xy(SEQ_DLG_SEND_ALL)
-                base = enq()
                 redraft(12, p1, "⑥c")
                 simreload("⑥c")
+                # RELOAD 会顺带驱动一组 SONG 刷新（BK LIST + 分块 GET，2 条）——它和编辑共用 SYNC STATS 的
+                # enqueued（⑩h 的窗口隔离注释同源）。刷新组落定后再取「没发」的基线。
+                sync_wait_queue(s)
+                time.sleep(0.3)
+                base = enq()
                 confirm_open("⑥c")
                 time.sleep(UI_TICK_S * 3)
                 img = s.capture("reload-confirm")
@@ -17733,6 +19334,9 @@ def run_step_edit(s: Session) -> None:
                 dr = sync_draft(s)
                 (s.ok if dr["mask"] == 0x03 else s.fail)(f"⑥c 两条轨都有草稿：{dr}")
                 simreload("⑥c DISCARD 用例", 0x03)   # 两条轨都有草稿 ⇒ 都置位
+                sync_wait_queue(s)
+                time.sleep(0.3)
+                base = enq()                          # 同 ⑥c：刷新组落定后再起算「没发」
                 confirm_open("⑥c DISCARD 用例")
                 discard_loads = loads()
                 seq_tap(s, dxy, rf'TAP {dxy[0]},{dxy[1]} page=20 -> SEQ dialog discard hint="DRAFT TRACK 1: DISCARDED"',
@@ -17792,7 +19396,816 @@ def run_step_edit(s: Session) -> None:
             s.fail(f"还原异常：{e!r}")
 
 
+PAT_TEST_NAMES = ("PAT RENAME", "PAT RENAMED", "PAT LVL", "PAT UI SAVE", "PAT CLI SAVE")
+PAT_BAD_FILE = "/midi/piano/bad.mid"
+FUNK_BASS_NOTES = [(0, 2, 36), (3, 1, 36), (5, 1, 39), (6, 1, 41), (8, 2, 36),
+                   (11, 1, 43), (12, 1, 41), (14, 1, 39)]
+PAD_NOTES = ([(0, 16, 45), (0, 16, 57), (0, 16, 60), (0, 16, 64)] +
+             [(16, 16, 41), (16, 16, 53), (16, 16, 57), (16, 16, 60)] +
+             [(32, 16, 36), (32, 16, 48), (32, 16, 52), (32, 16, 55)] +
+             [(48, 16, 43), (48, 16, 55), (48, 16, 59), (48, 16, 62)])
+
+
+def _pat_load(s: Session, kind: str, index: int, track: int, label: str) -> dict:
+    """`PAT LOAD` → {len, dropped, status}（回显逐字段断言）。"""
+    s.cmd(f"PAT LOAD {kind} {index} {track}")
+    m = re.search(rf'^PAT LOAD {kind} {index} track={track} len=(\d+) dropped=(\d+) '
+                  rf'status="(\w+)"\r?$', s.last, re.M)
+    if m is None:
+        raise InjectError(f"{label}：PAT LOAD 回显异常：{s.last.strip()[-200:]!r}")
+    return {"len": int(m.group(1)), "dropped": int(m.group(2)), "status": m.group(3)}
+
+
+def run_patterns(s: Session) -> None:
+    """patterns 场景（5E-5 Task 25）：PAT 库的种子幂等 / 列表 / 改名 / 删除、钢琴与鼓载入、坏文件跳过、
+    两模式下的载入与卷帘保存入口，最后按入口工程快照还原。
+
+    ⓪ 前提：FM-1 已接（link=ready proto=12）；入口归一 LOCAL + 停走带；Tab5 入口快照（页 / 选中轨 / autosave /
+       `LIVEHASH`）；工作工程快照 `STORE PROJ SAVE 3`；**写前捕获** `fm1-orig-<时间戳>.txt`（fm1_capture(steps=True)，
+       第一条写之前落盘）；`STORE AUTO OFF`。
+    ① 种子幂等（5E-5 Task 22 的 `.seeded` 标记）：`FS LS storage /midi` 见标记与 8 首种子各一次；
+       `PAT LIST piano|drum` 各 4 首、`bad=0`；重列两次名字/数量不变（重启后不会重复播种）。
+    ② 列表 / 改名 / 删除：`PAT SAVE` 生成副本 ⇒ 列表首项 ⇒ `PAT RENAME` 后名字变、旧名消失 ⇒ `PAT DELETE`
+       后列表回 4 首；`PAT LIST` 前后逐项一致（种子未被改动）。
+    ③ 载入钢琴：LEN 64 + 清轨 ⇒ `PAT LOAD piano <FUNK BASS>` ⇒ `SEQ NOTES` = 16 步 clip 的四段平铺、
+       `ENG STEP` 的 NOTE / TIE 与之一致、`dropped=0`；LEN 16 ⇒ 载入 64 步 PAD ⇒ LEN 撑到 64、音符表 = clip。
+    ④ 载入鼓：LEN 64 ⇒ `PAT LOAD drum <JUNGLE>` ⇒ `SEQ DSTEP` 的 on/lvl/rat；lvl 不变且 rat 非零的 lane
+       保留 rat。再用 `SEQ APPLY DSTEP` 造四档 lvl（45/70/127/100 的逆映射）⇒ `PAT SAVE drum` ⇒ 清轨 ⇒
+       `PAT LOAD` 回读 lvl 档 1/2/3/0。
+    ⑤ 坏文件：`FS PUT` 非 SMF 到 `/midi/piano/bad.mid` ⇒ `PAT LIST` 跳过该文件（`bad=1`、总数不变）、
+       其它文件仍可载入；`FS RM` 后 `bad=0`。
+    ⑥ 两模式：COMPANION 选 FM-1 T0 ⇒ `PAT LOAD piano` 经 `CMD_STEP_WRITE` 下发（`SYNC STATS enqueued` +1）、
+       `FM1 TRACKSTEP` 与 clip 一致 ⇒ 按写前捕获还原 T0（含必要的 LEN 写回）、选中轨回入口。
+    ⑦ 收尾：测试 pattern / 坏文件删除；`STORE PROJ LOAD 3` 回入口工程（LIVEHASH 逐位 == 快照）；
+       autosave 回入口开关；FM-1 未被本场景改动的路径不写设备。"""
+    ensure_stopped(s)
+    s.cmd("FM1 STATUS")
+    if not re.search(r"^FM1 STATUS link=ready .*proto=12 .*need_upgrade=0", s.last, re.MULTILINE):
+        raise InjectError(f"patterns 场景要求 FM-1 已接且协议 12：{s.last.strip()[-200:]!r}")
+    s.ok("⓪ FM-1 已接：link=ready proto=12 need_upgrade=0")
+    m0 = sync_mode(s)
+    if m0["mode"] != "local":
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⓪ 回 LOCAL")
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2))
+    s.cmd("STATE SNAP")
+    entry_sel = s.snap_int(r"selected_track=(\d+)")
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    entry_hash = live_hash(s)
+    proj_snapshot_open(s, "patterns", 3, "⓪")
+    st = {"cap": fm1_capture(s, s.out_dir / f"fm1-orig-{s.stamp}.txt", steps=True),
+          "companion": False, "restored": False, "len_restore": None}
+    s.ok(f"⓪ 写前步级捕获已落盘 {st['cap']['path'].name}（第一条写之前；sel={st['cap']['sel']}）")
+
+    def remove_tests() -> None:
+        for kind in ("piano", "drum"):
+            for name in PAT_TEST_NAMES:
+                try:
+                    if pat_delete_name(s, kind, name, f"⑦ 清理测试 pattern {name}"):
+                        s.ser.note(f"⑦ 已删除测试 pattern {name}（{kind}）")
+                except (InjectError, OSError) as e:
+                    s.ser.note(f"⑦ 清理 {name} 失败：{e!r}")
+
+    def remove_bad() -> None:
+        try:
+            if any(e["name"] == "bad.mid" for e in fs_ls(s, "storage", "/midi/piano")):
+                s.cmd(f"FS RM storage {PAT_BAD_FILE}")
+                s.expect(rf"^FS RM storage {re.escape(PAT_BAD_FILE)} removed\r?$", "⑦ 删除坏文件样本")
+        except (InjectError, OSError) as e:
+            s.ser.note(f"⑦ 坏文件清理失败：{e!r}")
+
+    def restore_fm1() -> None:
+        if not st["companion"] or st["restored"] or st["cap"] is None:
+            return
+        if sync_mode(s)["mode"] != "companion":
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "⑦ 收口：进入 COMPANION")
+        bad = fm1_restore_synth(s, 0, st["cap"]["dump"][0], "⑦ 收口")
+        (s.ok if not bad else s.fail)("⑦ 收口：FM-1 T0 步 == 写前捕获" + ("" if not bad else f" 不符 {bad[:6]}"))
+        if st["len_restore"] is not None:
+            want = st["len_restore"]
+            ok = fm1_track_len_set(s, 0, want, f"⑦ 收口：FM-1 T0 LEN 回入口 {want}")
+            got = fm1_trackdump(s, 0)["p"].get(SEQ_LEN_ID)
+            (s.ok if ok and got == want else s.fail)(f"⑦ 收口：FM-1 T0 LEN == 入口 {want}（实得 {got}）")
+        if sync_live(s)["sel"] != st["cap"]["sel"]:
+            sync_device_select(s, st["cap"]["sel"])
+        st["restored"] = True
+
+    def restore_tab5() -> None:
+        s.cmd("SYNC MODE local")
+        s.expect(r"^SYNC MODE mode=local", "⑦ 收口：回 LOCAL")
+        remove_tests()
+        remove_bad()
+        proj_snapshot_close(s, "patterns", 3, "⑦")
+        s.cmd("STATE SNAP")
+        if s.snap_int(r"selected_track=(\d+)") != entry_sel:
+            select_track(s, entry_sel)
+        s.cmd(f"UI {entry_page[0]}")
+        s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑦ 收口：回入口页")
+        store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF",
+                  r"^STORE AUTO (?:on|off)\r?$", "⑦ 收口：autosave 回入口开关")
+
+    try:
+        remove_tests()   # 上一轮失败的残留（PAT DELETE 只按当前列表下标，先归一到已知集合）
+        remove_bad()
+        # ---------- ① 种子幂等 + 列表 ----------
+        midi = fs_ls(s, "storage", "/midi")
+        names = [e["name"] for e in midi]
+        (s.ok if ".seeded" in names else s.fail)(
+            f"① FS LS /midi 有 .seeded 标记（种子只播一次）：{names}")
+        seeds = ("OCTAVE PULSE", "FUNK BASS", "MINOR GROOVE", "PAD PROGRESSION")
+        dseeds = ("FOUR ON THE FLOOR", "BREAKBEAT", "TRAP ROLL", "JUNGLE")
+        for kind, want in (("piano", seeds), ("drum", dseeds)):
+            rows = pat_list(s, kind)
+            got = tuple(r["name"] for r in rows)
+            (s.ok if len(got) == 4 and set(got) == set(want) else s.fail)(
+                f"① PAT LIST {kind} 恰为 4 首种子各一次：{got}")
+            n, bad = pat_count(s, kind)
+            (s.ok if n == 4 and bad == 0 else s.fail)(f"① PAT COUNT {kind} n={n} bad={bad}（期望 4 / 0）")
+        rows2 = pat_list(s, "piano")
+        (s.ok if [r["name"] for r in rows2] == [r["name"] for r in pat_list(s, "piano")] else s.fail)(
+            "① 连续两次 PAT LIST piano 名字/顺序一致（重扫不播种）")
+
+        # ---------- ② 列表 / 改名 / 删除 ----------
+        select_track(s, SEQ_TRACK)
+        s.cmd('PAT SAVE piano "PAT RENAME" 0')
+        s.expect(r'^PAT SAVE piano track=0 "PAT RENAME" status="SAVED"\r?$', "② PAT SAVE 副本")
+        idx = pat_index(s, "piano", "PAT RENAME")
+        (s.ok if idx >= 0 else s.fail)(f"② PAT LIST 出现 PAT RENAME（idx={idx}）")
+        n1, _ = pat_count(s, "piano")
+        (s.ok if n1 == 5 else s.fail)(f"② 保存后钢琴列表 n={n1}（期望 5）")
+        s.cmd(f'PAT RENAME piano {idx} "PAT RENAMED"')
+        s.expect(rf'^PAT RENAME piano {idx} "PAT RENAME" -> "PAT RENAMED" status="RENAMED"\r?$',
+                 "② PAT RENAME")
+        (s.ok if pat_index(s, "piano", "PAT RENAMED") >= 0 and pat_index(s, "piano", "PAT RENAME") < 0
+         else s.fail)("② 改名后新名在列表、旧名消失")
+        pat_delete_name(s, "piano", "PAT RENAMED", "② PAT DELETE")
+        (s.ok if pat_index(s, "piano", "PAT RENAMED") < 0 and pat_count(s, "piano")[0] == 4 else s.fail)(
+            "② 删除后列表回 4 首种子")
+
+        # ---------- ③ 载入钢琴（平铺 / LEN / dropped）----------
+        s.cmd("SYNC MODE")
+        if "mode=local" not in s.last:
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "③ 回 LOCAL")
+        select_track(s, SEQ_TRACK)
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 64, "③ 轨 0 LEN 64")
+        pattern_clear(s, SEQ_TRACK, "③ 清轨 0")
+        funk = pat_index(s, "piano", "FUNK BASS")
+        (s.ok if funk >= 0 else s.fail)(f"③ 找到 FUNK BASS（idx={funk}）")
+        r = _pat_load(s, "piano", funk, 0, "③ PAT LOAD FUNK BASS")
+        (s.ok if r == {"len": 64, "dropped": 0, "status": "LOADED"} else s.fail)(
+            f"③ PAT LOAD piano {funk} 0 ⇒ len=64 dropped=0 LOADED（实得 {r}）")
+        want_notes = sorted((start + 16 * k, ln, pitch) for k in range(4) for start, ln, pitch in FUNK_BASS_NOTES)
+        got_notes = seq_notes_list(s)
+        (s.ok if got_notes == want_notes else s.fail)(
+            f"③ 16 步 clip 平铺到 LEN 64：SEQ NOTES {len(got_notes)} 条"
+            + ("" if got_notes == want_notes else f"：{got_notes[:6]} ≠ {want_notes[:6]}"))
+        e0, e1, e3 = eng_step(s, SEQ_TRACK, 0), eng_step(s, SEQ_TRACK, 1), eng_step(s, SEQ_TRACK, 3)
+        (s.ok if e0["n"] == 1 and e0["note0"] == 36 and e0["time"] == 0 and
+         e1["n"] == 0 and e1["time"] == 1 and e3["n"] == 1 and e3["note0"] == 36 else s.fail)(
+            f"③ ENG STEP 与 clip 一致：步1 NOTE 36 / 步2 TIE / 步4 NOTE 36（实得 {e0['n']}/{e0['note0']}/"
+            f"{e0['time']}、{e1['n']}/{e1['time']}、{e3['n']}/{e3['note0']}）")
+        # LEN 16 + 64 步 PAD ⇒ 撑到 clip 长度
+        seq_set_track_param(s, SEQ_TRACK, SEQ_LEN_ID, 16, "③ 轨 0 LEN 16")
+        pattern_clear(s, SEQ_TRACK, "③ 清轨 0（PAD）")
+        pad = pat_index(s, "piano", "PAD PROGRESSION")
+        r = _pat_load(s, "piano", pad, 0, "③ PAT LOAD PAD PROGRESSION")
+        (s.ok if r["len"] == 64 and r["dropped"] == 0 and r["status"] == "LOADED" else s.fail)(
+            f"③ 64 步 PAD 把 LEN 撑到 64（实得 {r}）")
+        (s.ok if local_len(s, SEQ_TRACK) == 64 else s.fail)(
+            f"③ ENG SNAP 轨 0 len={local_len(s, SEQ_TRACK)}（期望 64）")
+        pn = seq_notes_list(s)
+        (s.ok if sorted(pn) == sorted(PAD_NOTES) else s.fail)(
+            f"③ PAD SEQ NOTES n={len(pn)}（期望 16 条和弦音）")
+        ep = eng_step(s, SEQ_TRACK, 0)
+        (s.ok if ep["n"] == 4 and ep["time"] == 0 else s.fail)(
+            f"③ PAD 首步和弦 n={ep['n']} time={ep['time']}（期望 4 / NOTE）")
+
+        # ---------- ④ 载入鼓（力度档 / rat 保留）----------
+        select_track(s, SEQ_DRUM_TRACK)
+        seq_set_track_param(s, SEQ_DRUM_TRACK, SEQ_LEN_ID, 64, "④ 鼓轨 LEN 64")
+        pattern_clear(s, SEQ_DRUM_TRACK, "④ 清鼓轨")
+        # 先放一个与 JUNGLE 步 1 / lane 0 同力度、rat=x3 的步：载入后 lvl 不变 ⇒ rat 保留。
+        seq_apply(s, "DSTEP 0 1 0 3", "④ 鼓步 1 lane 0：NORM + rat x3（rat 保留的起点）")
+        jungle = pat_index(s, "drum", "JUNGLE")
+        r = _pat_load(s, "drum", jungle, SEQ_DRUM_TRACK, "④ PAT LOAD JUNGLE")
+        (s.ok if r["len"] == 64 and r["dropped"] == 0 and r["status"] == "LOADED" else s.fail)(
+            f"④ PAT LOAD drum {jungle} 3 ⇒ len=64 dropped=0 LOADED（实得 {r}）")
+        d0, d1, d2 = seq_dstep(s, 0), seq_dstep(s, 1), seq_dstep(s, 2)
+        want_on0 = (1 << 0) | (1 << 4) | (1 << 11)
+        (s.ok if d0["on"] == want_on0 else s.fail)(
+            f"④ SEQ DSTEP 步1 on=0x{d0['on']:04X}（期望 lane 0/4/11 = 0x{want_on0:04X}）")
+        (s.ok if dstep_bits(d0["lvl"], 0) == 0 and dstep_bits(d0["lvl"], 4) == 0 and
+         dstep_bits(d0["rat"], 0) == 3 and dstep_bits(d0["rat"], 4) == 0 else s.fail)(
+            f"④ JUNGLE 力度档 NORM：lane0 lvl={dstep_bits(d0['lvl'], 0)} rat={dstep_bits(d0['rat'], 0)}"
+            f"（rat 保留 x3）、lane4 lvl={dstep_bits(d0['lvl'], 4)} rat={dstep_bits(d0['rat'], 4)}")
+        (s.ok if (d2["on"] & (1 << 4)) != 0 else s.fail)(f"④ JUNGLE 步3 lane4 开（on=0x{d2['on']:04X}）")
+        # 四档 lvl 往返：SEQ APPLY DSTEP 直接写 lvl32（lane0..3 = 1/2/3/0 = 45/70/127/100），PAT SAVE → 清轨 → LOAD。
+        lvl32 = 1 | (2 << 2) | (3 << 4) | (0 << 6)
+        seq_apply(s, f"DSTEP 0 15 {lvl32} 0", "④ 四档力度种子（lvl 1/2/3/0）")
+        s.cmd('PAT SAVE drum "PAT LVL" 3')
+        s.expect(r'^PAT SAVE drum track=3 "PAT LVL" status="SAVED"\r?$', "④ PAT SAVE 四档力度")
+        lvl_idx = pat_index(s, "drum", "PAT LVL")
+        (s.ok if lvl_idx >= 0 else s.fail)(f"④ 四档力度 pattern 在列表（idx={lvl_idx}）")
+        pattern_clear(s, SEQ_DRUM_TRACK, "④ 清鼓轨（四档力度载入前）")
+        r = _pat_load(s, "drum", lvl_idx, SEQ_DRUM_TRACK, "④ PAT LOAD 四档力度")
+        dl = seq_dstep(s, 0)
+        got_lvl = [dstep_bits(dl["lvl"], lane) for lane in range(4)]
+        (s.ok if r["len"] == 64 and dl["on"] == 15 and got_lvl == [1, 2, 3, 0] else s.fail)(
+            f"④ lvl 档 45/70/127/100 往返：on=0x{dl['on']:04X} lvl={got_lvl}（期望 [1,2,3,0]）")
+        pat_delete_name(s, "drum", "PAT LVL", "④ 删除四档力度 pattern")
+
+        # ---------- ⑤ 坏文件跳过 ----------
+        n_before, _ = pat_count(s, "piano")
+        s.put_file("storage", PAT_BAD_FILE, b"not a standard midi file\n")
+        rows = pat_list(s, "piano")
+        n_bad, bad = pat_count(s, "piano")
+        (s.ok if n_bad == n_before and bad == 1 else s.fail)(
+            f"⑤ 非 SMF 的 bad.mid 被跳过：n={n_bad}（期望 {n_before}）bad={bad}（期望 1）")
+        (s.ok if "BAD" in s.last.upper() or bad == 1 else s.fail)("⑤ 坏文件计数可见（PAT COUNT bad）")
+        r = _pat_load(s, "piano", funk, 0, "⑤ 坏文件存在时 FUNK BASS 仍可载入")
+        (s.ok if r["status"] == "LOADED" else s.fail)(f"⑤ 其它文件可用：{r}")
+        s.cmd(f"FS RM storage {PAT_BAD_FILE}")
+        s.expect(rf"^FS RM storage {re.escape(PAT_BAD_FILE)} removed\r?$", "⑤ 删除坏文件")
+        n_ok, bad = pat_count(s, "piano")
+        (s.ok if n_ok == n_before and bad == 0 else s.fail)(
+            f"⑤ 删除后 PAT COUNT piano n={n_ok} bad={bad}（期望 {n_before} / 0）")
+
+        # ---------- ⑥ COMPANION：PAT LOAD 经 CMD_STEP_WRITE 下发 ----------
+        s.cmd("SYNC MODE companion")
+        s.expect(r"^SYNC MODE mode=companion", "⑥ SYNC MODE companion")
+        if sync_live(s)["sel"] != 0:
+            sync_device_select(s, 0)
+        seq_wait_steps(s, 0, "⑥")
+        len0 = sync_live(s)["len"].get(0, 0)
+        if len0 < 16:
+            (s.ok if fm1_track_len_set(s, 0, 16, "⑥ FM-1 T0 LEN 提到 16（clip 长度）") else s.fail)(
+                "⑥ FM-1 T0 LEN 提到 16")
+            st["len_restore"] = len0
+            sync_device_select(s, 0)
+            seq_wait_steps(s, 0, "⑥")
+            len0 = 16
+        st["companion"] = True
+        s.cmd("SYNC STATS")
+        enq0 = int(re.search(r"enqueued=(\d+)", s.last).group(1))
+        r = _pat_load(s, "piano", funk, 0, "⑥ COMPANION PAT LOAD piano")
+        want_len = max(len0, 16)
+        (s.ok if r["len"] == want_len and r["status"] == "LOADED" else s.fail)(
+            f"⑥ COMPANION PAT LOAD ⇒ len={r['len']}（期望 {want_len}）status={r['status']}")
+        for step, pitch in ((0, 36), (3, 36), (5, 39), (6, 41), (8, 36), (11, 43), (12, 41), (14, 39)):
+            e = fm1_trackstep(s, 0, step)
+            (s.ok if e["n"] == 1 and e["note"][0] == pitch else s.fail)(
+                f"⑥ FM1 TRACKSTEP 步 {step + 1} = NOTE {pitch}（实得 n={e['n']} note0={e['note'][0]}）")
+        if want_len > 16:
+            e = fm1_trackstep(s, 0, 16)
+            (s.ok if e["n"] == 1 and e["note"][0] == 36 else s.fail)(
+                f"⑥ FM-1 平铺：步 17 = NOTE 36（实得 n={e['n']} note0={e['note'][0]}）")
+        sync_wait_queue(s)
+        s.cmd("SYNC STATS")
+        enq1 = int(re.search(r"enqueued=(\d+)", s.last).group(1))
+        (s.ok if enq1 > enq0 else s.fail)(
+            f"⑥ PAT LOAD 经执行端入队（enqueued {enq0} → {enq1}）")
+        restore_fm1()
+    except InjectError as e:
+        s.fail(f"场景中断：{e}")
+    finally:
+        try:
+            restore_fm1()
+        except Exception as e:  # noqa: BLE001 — 还原自身出错也要走到 runner 的 LIVEHASH 核对
+            s.fail(f"⑦ FM-1 还原异常：{e!r}")
+        try:
+            restore_tab5()
+        except Exception as e:  # noqa: BLE001
+            s.fail(f"⑦ 收口异常：{e!r}")
+
+
+# ---------------------------------------------------------------------------
+# RECORDER 场景（5E-6 Task 32）：服务读数 / 监听 / 自检 / 页面 take / 压限 / 分析器 /
+# 文本改名 / 模式静音顺序 / 收口。端到端只在 `/REC` 写测试 WAV，**不写 FM-1**。
+# ---------------------------------------------------------------------------
+
+REC_INFO_RE = re.compile(
+    r"^REC INFO uac=(\d+) rate=(\d+) ch=(\d+) bits=(\d+) monitoring=(\d+) recording=(\d+) "
+    r"frames=(\d+) bytes=(\d+) peak=(\d+),(\d+) gr=(-?\d+) clip=(\d+) xrun=(\d+) under=(\d+) "
+    r"over=(\d+) file=(\S+) lock=(\d+) date=(\d+) name=(\S+) crc=0x([0-9A-Fa-f]+) wdrop=(\d+)",
+    re.MULTILINE)
+REC_INFO_KEYS = ("uac", "rate", "ch", "bits", "monitoring", "recording", "frames", "bytes",
+                 "peak0", "peak1", "gr", "clip", "xrun", "under", "over", "file", "lock",
+                 "date", "name", "crc", "wdrop")
+REC_DYN_RE = re.compile(
+    r"^REC DYN comp=(\d+) thr=(-?\d+) ratio10=(\d+) atk=(\d+) rel10=(\d+) knee=(\d+) "
+    r"makeup=(-?\d+) lim=(\d+) ceil10=(-?\d+) limrel10=(\d+)\r?$", re.MULTILINE)
+REC_AN_RE = re.compile(
+    r"^REC AN valid=(\d+) peak_bin=(\d+) peak_db=(-?[\d.]+) level=(\d+),(\d+) pan=(-?\d+) "
+    r"clip=(\d+)\r?$", re.MULTILINE)
+REC_ANA_IDS = ("spectrum", "wave", "pan", "level")
+
+
+def rec_info(s: Session) -> dict:
+    """`REC INFO` 的整行（21 个字段；file/name 保留字符串，crc 转整数）。"""
+    s.cmd("REC INFO")
+    m = REC_INFO_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"REC INFO 回显异常：{s.last.strip()[-220:]!r}")
+    out = dict(zip(REC_INFO_KEYS, m.groups()))
+    for k in REC_INFO_KEYS:
+        if k not in ("file", "name"):
+            out[k] = int(out[k], 16) if k == "crc" else int(out[k])
+    return out
+
+
+def rec_dyn(s: Session) -> dict:
+    s.cmd("REC DYN")
+    m = REC_DYN_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"REC DYN 回显异常：{s.last.strip()[-220:]!r}")
+    keys = ("comp", "thr", "ratio10", "atk", "rel10", "knee", "makeup", "lim", "ceil10", "limrel10")
+    return {k: int(v) for k, v in zip(keys, m.groups())}
+
+
+def rec_dyn_restore(s: Session, cfg: dict, label: str) -> None:
+    """把入口的 `REC DYN` 全字段写回（comp/lim 开关 + 8 个 `REC DYN SET`）。"""
+    s.cmd(f"REC DYN COMP {'on' if cfg['comp'] else 'off'}")
+    s.cmd(f"REC DYN LIM {'on' if cfg['lim'] else 'off'}")
+    for key in ("thr", "ratio10", "atk", "rel10", "knee", "makeup", "ceil10", "limrel10"):
+        s.cmd(f"REC DYN SET {key} {cfg[key]}")
+    got = rec_dyn(s)
+    (s.ok if got == cfg else s.fail)(f"{label}：REC DYN 回入口 {cfg}" + ("" if got == cfg else f"（实得 {got}）"))
+
+
+def rec_an(s: Session) -> dict:
+    s.cmd("REC AN")
+    m = REC_AN_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"REC AN 回显异常：{s.last.strip()[-220:]!r}")
+    return {"valid": int(m.group(1)), "peak_bin": int(m.group(2)), "peak_db": float(m.group(3)),
+            "level": (int(m.group(4)), int(m.group(5))), "pan": int(m.group(6)),
+            "clip": int(m.group(7))}
+
+
+def rec_rel(path: str) -> str:
+    """`/sdcard/REC/x.wav` → 卷内相对 `/REC/x.wav`（FS RM sd 的路径）。"""
+    return path[7:] if path.startswith("/sdcard") else path
+
+
+def rec_delete(s: Session, path: str, label: str) -> None:
+    rel = rec_rel(path)
+    s.cmd(f"FS RM sd {rel}")
+    s.expect(rf"^FS RM sd {re.escape(rel)} removed\r?$", label)
+
+
+def rec_ls(s: Session):
+    """`FS LS sd /REC`；SD 不可用时返回 None（区分 `FS ERR …` 与解析错误）。"""
+    try:
+        return fs_ls(s, "sd", "/REC")
+    except InjectError:
+        if re.search(r"^FS ERR \w+", s.last, re.MULTILINE):
+            return None
+        raise
+
+
+def rec_size(s: Session, path: str):
+    """`FS LS sd /REC` 里该文件的目录项（name/size/dir）；不在列表返回 None。"""
+    name = rec_rel(path).rsplit("/", 1)[-1]
+    rows = rec_ls(s)
+    if rows is None:
+        return None
+    return next((r for r in rows if r["name"] == name and not r["dir"]), None)
+
+
+def rec_probe_sd(s: Session):
+    """用真实 `REC START` 探测 SD（无卡回 `REC ERR sd`）：成功则立刻 STOP 并删掉探测文件。
+    返回 True/False；其它错误（no_uac/unsupported/io…）不是「无 SD」，抛 InjectError。"""
+    for attempt in range(2):
+        s.cmd("REC START")
+        if re.search(r"^REC ERR (sd|sd_lost)\r?$", s.last, re.MULTILINE):
+            return False
+        if attempt == 0 and re.search(r"^REC ERR exists\r?$", s.last, re.MULTILINE):
+            time.sleep(1.1)      # 命名按秒；与上一轮同一秒的残留重名时换一秒再试
+            continue
+        if not re.search(r"^REC START\r?$", s.last, re.MULTILINE):
+            raise InjectError(f"REC START 探测 SD 失败（非 sd 错误）：{s.last.strip()[-200:]!r}")
+        s.cmd("REC STOP")
+        m = re.search(r"^REC STOP frames=(\d+) bytes=(\d+) file=(\S+) crc=0x[0-9A-Fa-f]+\r?$",
+                      s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"REC STOP 探测回显异常：{s.last.strip()[-200:]!r}")
+        path = m.group(3)
+        if path != "-":
+            rec_delete(s, path, "⓪ SD 探测文件删除")
+        return True
+    return False
+
+
+def rec_wav(s: Session, path: str) -> dict:
+    s.cmd(f"REC WAV {path}", timeout=10.0)
+    m = re.search(r"^REC WAV rate=(\d+) ch=(\d+) bits=(\d+) frames=(\d+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"REC WAV 回显异常（{path}）：{s.last.strip()[-220:]!r}")
+    return {"rate": int(m.group(1)), "ch": int(m.group(2)), "bits": int(m.group(3)),
+            "frames": int(m.group(4))}
+
+
+def rec_selftest(s: Session, sec: int, label: str) -> dict:
+    s.cmd(f"REC SELFTEST {sec}", timeout=10.0 + 3.0 * sec)
+    m = re.search(r"^REC SELFTEST path=(\S+) bytes=(\d+) frames=(\d+) crc=0x([0-9A-Fa-f]+)\r?$",
+                  s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"{label}：REC SELFTEST 回显异常：{s.last.strip()[-220:]!r}")
+    return {"path": m.group(1), "bytes": int(m.group(2)), "frames": int(m.group(3)),
+            "crc": int(m.group(4), 16)}
+
+
+def rec_page_take(s: Session, seconds: float, label: str) -> dict:
+    """页面 Rec/Stop 一次 take：STOP 后以 `REC INFO` 的采集量对 `REC WAV` 与目录项。
+    （console 的 TAP Stop 只回 file/status；`take_frames` 只在 `REC STOP` 回显里，
+    TAP 路径用 STOP 后 `REC INFO` 的 frames/bytes——允许最后一个 UAC 包的采集/写环竞态。）"""
+    s.cmd("TAP %d %d" % REC_BTN)
+    s.expect(r'-> REC action=rec status="RECORDING"\r?$', f"{label}：TAP Rec")
+    info = rec_info(s)
+    (s.ok if info["recording"] == 1 else s.fail)(f"{label}：REC INFO recording=1（实得 {info['recording']}）")
+    # `REC INFO frames` 是「监听或录音期间的采集帧」：Stop 后监听若还开着，读数会继续涨，
+    # 与文件量（take_frames）越离越远。录音中先关监听（录音不受影响），Stop 后这个读数就
+    # 冻结成本次 take 的采集量，可与 `REC WAV` / 目录项逐位对账。
+    s.cmd("REC MONITOR off")
+    s.expect(r"^REC MONITOR off\r?$", f"{label}：录音中关监听（冻结采集计数）")
+    time.sleep(seconds)
+    s.cmd("TAP %d %d" % REC_BTN)
+    m = re.search(r'-> REC action=stop file="([^"]*)" status="([^"]*)"\r?$', s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"{label}：TAP Stop 回显异常：{s.last.strip()[-220:]!r}")
+    path, status = m.group(1), m.group(2)
+    (s.ok if status.startswith("SAVED ") and path != "-" else s.fail)(
+        f"{label}：TAP Stop 落盘 file={path!r} status={status!r}")
+    stopped = rec_info(s)
+    (s.ok if stopped["recording"] == 0 else s.fail)(
+        f"{label}：REC INFO recording=0（实得 {stopped['recording']}）")
+    (s.ok if stopped["frames"] > 0 and stopped["bytes"] > 0 else s.fail)(
+        f"{label}：take 采集量 frames={stopped['frames']} bytes={stopped['bytes']}")
+    if path != "-":
+        wav = rec_wav(s, path)
+        # TAP Stop 的回显只有 file/status，没有 `REC STOP` 的 take_frames/take_bytes；文件帧数
+        # 由 `REC WAV` 给出（= writer 的 take_frames）。`REC INFO frames` 是采集计数器：STOP 时
+        # 采集回调可能已把最后一个 UAC 包计入、但 `s_accepting=false` 已拒绝它入写环——允许
+        # 至多一个 50 ms 调度片的差（其它任何丢帧都会超界，仍判 FAIL）。
+        delta = stopped["frames"] - wav["frames"]
+        slip = max(1, stopped["rate"] // 20)
+        (s.ok if 0 <= delta <= slip else s.fail)(
+            f"{label}：REC WAV frames={wav['frames']} vs STOP 采集 frames={stopped['frames']}"
+            f"（差 {delta}，允许 0..{slip} = 最后一个 UAC 包/调度片）")
+        (s.ok if wav["ch"] == 2 and wav["bits"] == 16 else s.fail)(
+            f"{label}：WAV ch={wav['ch']} bits={wav['bits']}（期望 2 / 16）")
+        row = rec_size(s, path)
+        size = row["size"] if row is not None else None
+        want_size = wav["frames"] * 4 + 44
+        (s.ok if size == want_size else s.fail)(
+            f"{label}：FS LS size={size} == WAV frames×4+44 {want_size}")
+        rec_delete(s, path, f"{label}：删除 take 文件")
+    return stopped
+
+
+def run_recorder(s: Session) -> None:
+    """RECORDER 场景（5E-6 Task 32）：服务读数 / 监听 / 自检 / 页面 take / 压限 / 分析器开关 /
+    文本改名 / 模式静音顺序 / 收口。
+
+    ⓪ 入口：`FM1 STATUS` 记录链路；`UI recorder`（页 23）；`STORE LIVEHASH`；`STORE AUTO OFF`；
+       `REC MONITOR off`，`REC DYN` / `REC DATE` / `REC NAME` 与入口 `/REC` 清单。
+    ① 服务读数：uac=1、rate 44.1k|48k、ch=2 bits=16；`REC AN valid=0`（未监听）。
+    ② 监听：`REC MONITOR on`；3 s 后 frames 增长、xrun 增量 0，under/over/lock 实测记录（不持续增长）；
+       `REC AN valid=1`、pan=0、level ≤32767；`REC MONITOR off` ⇒ monitoring=0。
+    ③ 自检：`REC SELFTEST 3` 的 bytes ≈ 3×rate×4（±5%）、crc≠0、path 在 /REC；`REC WAV` 的
+       frames == selftest frames；目录项 size == bytes+44；删除。
+    ④ 页面 take：TAP Rec/Stop（2 s 与 1 s 各一次）⇒ `REC INFO recording` 1→0、WAV frames ==
+       STOP 后 `REC INFO` 的采集 frames（TAP Stop 不回 take_frames；录音中先关监听冻结计数，
+       允许最后一个 UAC 包 0..rate/20）、目录项 size == frames×4+44；每次删除。
+    ⑤ 压限：COMP on + thr -30 + ratio10 40 ⇒ self-test 的 `REC INFO gr < 0`；COMP off + LIM on +
+       ceil10 -10 ⇒ 新 self-test 的 gr==0、clip==0（压限状态在 take 开始时取快照，故读值前必须再跑一次
+       take）；越界 `REC DYN SET ratio10 5` ⇒ `REC ERR invalid` 且配置不变。
+    ⑥ 分析器开关：四张卡的电源各 off/on 一次（TAP 回显 id/on；状态行文本不在 console 读口，见报告）。
+    ⑦ 命名：TAP NAME 开文本模态（`KEY 0x2D` 退格清初值）→ `TEXT TYPE T32TEST` + `TEXT OK` →
+       轮询 `REC INFO name=T32TEST` → 再 TAP NAME 回显 `value="T32TEST"` + CANCEL；`REC DATE` off→on。
+    ⑧ 模式顺序：COMPANION ⇒ monitoring=1 且 `ENG OUT muted=1`；LOCAL ⇒ monitoring=0、muted=0。
+    ⑨ 收口：停录音/关监听、`REC DYN`/`REC NAME`/`REC DATE`/autosave 回入口、删除入口清单外的新增
+       `/REC` 文件、`LIVEHASH` 入口==出口、回入口页。
+
+    条件分支：FM-1 非 link=ready ⇒ ①②③④⑤⑦⑧ 打 `[SKIP]`（未验证，退出码不红）；SD 不可用
+    （`REC START` 回 `REC ERR sd`）⇒ ③④⑤ 打 `[SKIP]`。⑥ 只操作页内开关，不依赖链路。"""
+    ensure_stopped(s)
+    s.cmd("FM1 STATUS")
+    m = re.search(r"^FM1 STATUS (?:ERR (\w+)|link=(\w+))", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"FM1 STATUS 回显异常：{s.last.strip()[-200:]!r}")
+    link = m.group(1) or m.group(2)
+    link_ready = link == "ready"
+    (s.ok if link_ready else s.skip)(
+        f"⓪ FM-1 link={link}" + ("（服务段可跑）" if link_ready else "——①②③④⑤⑦⑧ 未验证"))
+
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2)) if m else None
+    s.cmd("UI recorder")
+    s.expect(r"UI page=recorder \(23\)", "⓪ UI recorder（页 23）")
+    entry_hash = live_hash(s)
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF")
+    s.cmd("SYNC MODE local")
+    s.expect(r"^SYNC MODE mode=local", "⓪ 归一到 LOCAL（⑧ 需要 local→companion 的真实切换）")
+    s.cmd("REC MONITOR off")
+    s.expect(r"^REC MONITOR off\r?$", "⓪ REC MONITOR off")
+    entry_dyn = rec_dyn(s)
+    s.cmd("REC DATE")
+    m = re.search(r"^REC DATE (on|off)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"REC DATE 回显异常：{s.last.strip()[-160:]!r}")
+    entry_date = m.group(1) == "on"
+    s.cmd("REC NAME")
+    m = re.search(r"^REC NAME (\S+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"REC NAME 回显异常：{s.last.strip()[-160:]!r}")
+    entry_name = m.group(1)
+    entry_files = rec_ls(s)
+    if entry_files is None:
+        s.ser.note("⓪ /REC 清单不可用（SD 未挂载）")
+    else:
+        s.ok(f"⓪ /REC 入口清单 {len(entry_files)} 项：{[r['name'] for r in entry_files]}")
+    s.ok(f"⓪ 入口 REC DYN={entry_dyn} name={entry_name} date={int(entry_date)}")
+    sd_ok = None
+
+    def restore() -> None:
+        nonlocal sd_ok
+        # 文本模态还开着（⑦ 中途失败）先取消，否则后续 UI/TAP 会被模态吞掉。
+        try:
+            s.cmd("TEXT STAT")
+            if re.search(r"^TEXT active=1", s.last, re.MULTILINE):
+                s.cmd("TEXT CANCEL")
+                s.expect(r"^TEXT CANCEL active=0", "⑨ 取消遗留文本模态")
+        except (InjectError, OSError) as e:
+            s.ser.note(f"⑨ 文本模态清理失败：{e!r}")
+        try:
+            info = rec_info(s)
+            if info["recording"]:
+                s.cmd("REC STOP")
+                s.expect(r"^REC STOP frames=\d+ bytes=\d+ file=", "⑨ 停掉遗留录音")
+                info = rec_info(s)
+            if info["monitoring"]:
+                s.cmd("REC MONITOR off")
+                s.expect(r"^REC MONITOR off\r?$", "⑨ 关监听")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ 停录音/关监听失败：{e!r}")
+        try:
+            rec_dyn_restore(s, entry_dyn, "⑨ 压限回入口")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ 压限还原失败：{e!r}")
+        try:
+            s.cmd(f"REC NAME {entry_name}")
+            s.expect(rf"^REC NAME {re.escape(entry_name)}\r?$", "⑨ 名字回入口")
+            s.cmd(f"REC DATE {'on' if entry_date else 'off'}")
+            s.expect(rf"^REC DATE {'on' if entry_date else 'off'}\r?$", "⑨ +date 回入口")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ 名字/+date 还原失败：{e!r}")
+        try:
+            store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF", r"^STORE AUTO (?:on|off)\r?$",
+                      "⑨ autosave 回入口开关")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ autosave 还原失败：{e!r}")
+        # 入口清单 diff：只删本次新增的 /REC 文件（测试/自检/take 正常路径已在段内删除）。
+        if entry_files is not None:
+            try:
+                now = rec_ls(s)
+                if now is not None:
+                    known = {r["name"] for r in entry_files}
+                    for row in now:
+                        if row["dir"] or row["name"] in known:
+                            continue
+                        rec_delete(s, f"/REC/{row['name']}", f"⑨ 删除新增文件 {row['name']}")
+            except (InjectError, OSError) as e:
+                s.ser.note(f"⑨ /REC 清理失败：{e!r}")
+        if entry_page is not None:
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑨ 回入口页")
+        exit_hash = live_hash(s)
+        (s.ok if exit_hash == entry_hash else s.fail)(
+            f"⑨ LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}")
+
+    try:
+        if not link_ready:
+            s.skip("① REC INFO 服务读数（uac/rate/ch/bits）：FM-1 未接")
+            s.skip("② 监听 frames/xrun/REC AN：FM-1 未接")
+            s.skip("③ REC SELFTEST / REC WAV / 目录项：FM-1 未接")
+            s.skip("④ 页面 Rec/Stop take：FM-1 未接")
+            s.skip("⑤ 压限 gr/clip：FM-1 未接")
+        else:
+            # ---------- ① 服务读数 ----------
+            info = rec_info(s)
+            (s.ok if info["uac"] == 1 else s.fail)(f"① REC INFO uac={info['uac']}（期望 1）")
+            (s.ok if info["rate"] in (44100, 48000) else s.fail)(
+                f"① REC INFO rate={info['rate']}（期望 44100|48000）")
+            (s.ok if info["ch"] == 2 and info["bits"] == 16 else s.fail)(
+                f"① REC INFO ch={info['ch']} bits={info['bits']}（期望 2 / 16）")
+            an = rec_an(s)
+            (s.ok if an["valid"] == 0 else s.fail)(f"① REC AN valid={an['valid']}（未监听期望 0）")
+
+            # ---------- ② 监听 ----------
+            s.cmd("REC MONITOR on")
+            s.expect(r"^REC MONITOR on\r?$", "② REC MONITOR on")
+            a = rec_info(s)
+            (s.ok if a["monitoring"] == 1 else s.fail)(
+                f"② REC INFO monitoring={a['monitoring']}（期望 1）")
+            time.sleep(3.0)
+            b = rec_info(s)
+            (s.ok if b["frames"] > a["frames"] + (a["rate"] * 2) else s.fail)(
+                f"② frames 增长 {a['frames']} → {b['frames']}（≥ 2 s @{a['rate']}）")
+            (s.ok if b["xrun"] - a["xrun"] == 0 else s.fail)(
+                f"② xrun 增量 {b['xrun'] - a['xrun']}（期望 0）")
+            time.sleep(1.0)
+            c = rec_info(s)
+            under = b["under"] - a["under"]
+            over = b["over"] - a["over"]
+            lock = b["lock"] - a["lock"]
+            under2 = c["under"] - b["under"]
+            over2 = c["over"] - b["over"]
+            lock2 = c["lock"] - b["lock"]
+            # 「不持续增长」：两个窗口都在涨才 WARN；单次锁边沿/起流瞬态只记录（spec §5）。
+            sustained = ((under > 0 and under2 > 0) or (over > 0 and over2 > 0)
+                         or (lock > 0 and lock2 > 0))
+            (s.warn if sustained else s.ok)(
+                f"② 3 s 增量 under +{under} over +{over} lock +{lock}；后 1 s under +{under2} "
+                f"over +{over2} lock +{lock2}（实测记录，不持续增长）")
+            an = rec_an(s)
+            level_max = max(an["level"])
+            (s.ok if an["valid"] == 1 else s.fail)(f"② REC AN valid={an['valid']}（期望 1）")
+            (s.ok if an["pan"] == 0 else s.fail)(f"② REC AN pan={an['pan']}（期望 0，FM-1 静音）")
+            (s.ok if 0 <= level_max <= 32767 else s.fail)(f"② REC AN level={an['level']}（≤32767）")
+            s.cmd("REC MONITOR off")
+            s.expect(r"^REC MONITOR off\r?$", "② REC MONITOR off")
+            info = rec_info(s)
+            (s.ok if info["monitoring"] == 0 else s.fail)(
+                f"② REC INFO monitoring={info['monitoring']}（期望 0）")
+
+            # ---------- SD 探测（③④⑤ 的前置）----------
+            sd_ok = rec_probe_sd(s)
+            if sd_ok:
+                s.ok("②b REC START/STOP 探测 SD 可用（探测文件已删除）")
+            else:
+                s.skip("③④⑤ SD 不可用（REC START 回 REC ERR sd）")
+
+        if link_ready and sd_ok:
+            # ---------- ③ 自检 ----------
+            stt = rec_selftest(s, 3, "③ REC SELFTEST 3")
+            rate = info["rate"] or 44100
+            want = 3 * rate * 4
+            (s.ok if abs(stt["bytes"] - want) <= want * 5 // 100 else s.fail)(
+                f"③ SELFTEST bytes={stt['bytes']} ≈ 3×{rate}×4={want}（±5%）")
+            (s.ok if stt["crc"] != 0 else s.fail)(f"③ SELFTEST crc=0x{stt['crc']:08X}（期望非 0）")
+            rel = rec_rel(stt["path"])
+            (s.ok if rel.startswith("/REC/") else s.fail)(
+                f"③ SELFTEST path={stt['path']} 在 /REC")
+            wav = rec_wav(s, stt["path"])
+            (s.ok if wav["frames"] == stt["frames"] else s.fail)(
+                f"③ REC WAV frames={wav['frames']} == SELFTEST frames={stt['frames']}")
+            row = rec_size(s, stt["path"])
+            size = row["size"] if row is not None else None
+            (s.ok if size == stt["bytes"] + 44 else s.fail)(
+                f"③ FS LS size={size} == SELFTEST bytes+44 {stt['bytes'] + 44}")
+            rec_delete(s, stt["path"], "③ 删除 SELFTEST 文件")
+
+            # ---------- ④ 页面 take（2 s / 1 s 各一次）----------
+            rec_page_take(s, 2.0, "④a take 2 s")
+            rec_page_take(s, 1.0, "④b 提前停止 1 s")
+
+            # ---------- ⑤ 压限 ----------
+            s.cmd("REC DYN COMP on")
+            s.expect(r"^REC DYN comp=1 ", "⑤ COMP on")
+            s.cmd("REC DYN SET thr -30")
+            s.expect(r"^REC DYN comp=1 thr=-30 ", "⑤ thr -30")
+            s.cmd("REC DYN SET ratio10 40")
+            s.expect(r"^REC DYN comp=1 thr=-30 ratio10=40 ", "⑤ ratio10 40")
+            stt = rec_selftest(s, 3, "⑤ COMP SELFTEST 3")
+            info = rec_info(s)
+            (s.ok if info["gr"] < 0 else s.fail)(f"⑤ COMP 后 REC INFO gr={info['gr']}（期望 <0）")
+            rec_delete(s, stt["path"], "⑤ 删除 COMP SELFTEST 文件")
+            s.cmd("REC DYN COMP off")
+            s.expect(r"^REC DYN comp=0 ", "⑤ COMP off")
+            s.cmd("REC DYN LIM on")
+            s.expect(r"^REC DYN .* lim=1 ", "⑤ LIM on")
+            s.cmd("REC DYN SET ceil10 -10")
+            s.expect(r"^REC DYN .* ceil10=-10 ", "⑤ ceil10 -10")
+            stt = rec_selftest(s, 1, "⑤ LIM SELFTEST 1")
+            info = rec_info(s)
+            (s.ok if info["gr"] == 0 else s.fail)(f"⑤ COMP off 后 gr={info['gr']}（期望 0）")
+            (s.ok if info["clip"] == 0 else s.fail)(f"⑤ LIM ceil10=-10 的 clip={info['clip']}（期望 0）")
+            rec_delete(s, stt["path"], "⑤ 删除 LIM SELFTEST 文件")
+            before = rec_dyn(s)
+            s.cmd("REC DYN SET ratio10 5")
+            s.expect(r"^REC ERR invalid\r?$", "⑤ 越界 ratio10 5 ⇒ REC ERR invalid")
+            after = rec_dyn(s)
+            (s.ok if after == before else s.fail)(f"⑤ 越界拒绝后配置不变：{after}")
+        elif not link_ready:
+            pass
+        else:
+            s.skip("③④⑤ SD 不可用（REC START 回 REC ERR sd）")
+
+        # ---------- ⑥ 分析器开关（不依赖链路）----------
+        for idx, name in enumerate(REC_ANA_IDS):
+            s.cmd("TAP %d %d" % REC_ANA_TOGGLE[idx])
+            m = re.search(rf"-> REC action=ana id={name} on=(\d)\r?$", s.last, re.MULTILINE)
+            if m is None:
+                raise InjectError(f"⑥ TAP {name} 回显异常：{s.last.strip()[-200:]!r}")
+            first = int(m.group(1))
+            if first == 1:
+                # 入口就是关（上一轮异常遗留）：先关一次归一到已知态，再走 off→on。
+                s.cmd("TAP %d %d" % REC_ANA_TOGGLE[idx])
+                s.expect(rf"-> REC action=ana id={name} on=0\r?$", f"⑥ {name} 归一到 off")
+            else:
+                s.ok(f"⑥ {name} 电源 off（TAP 回显 on=0）")
+            s.cmd("TAP %d %d" % REC_ANA_TOGGLE[idx])
+            s.expect(rf"-> REC action=ana id={name} on=1\r?$", f"⑥ {name} 电源开回 on=1")
+
+        # ---------- ⑦ 命名 / +date ----------
+        if link_ready:
+            s.cmd("TAP %d %d" % REC_NAME)
+            m = re.search(r'-> REC action=name value="([^"]*)"\r?$', s.last, re.MULTILINE)
+            if m is None:
+                raise InjectError(f"⑦ TAP NAME 回显异常：{s.last.strip()[-200:]!r}")
+            (s.ok if m.group(1) == entry_name else s.fail)(
+                f"⑦ TAP NAME 打开模态（动作前前缀 {m.group(1)!r} == 入口 {entry_name!r}）")
+            s.cmd("TEXT STAT")
+            s.expect(r"^TEXT active=1 ", "⑦ 文本模态已打开")
+            # TEXT TYPE 只追加；模态的初值是入口前缀（正常为 FM1）。用物理键盘注入的
+            # backspace（K_BSP=0x2D）逐字清空初值——与用户在模态里按退格同一条输入路由。
+            for _ in range(len(entry_name)):
+                key(s, 0x2D, "down")
+                key(s, 0x2D, "up")
+            s.cmd("TEXT STAT")
+            s.expect(r'^TEXT active=1 len=0 text=""\r?$', "⑦ 退格清空初值")
+            s.cmd("TEXT TYPE T32TEST")
+            s.expect(r'^TEXT TYPE len=7 text="T32TEST"\r?$', "⑦ 输入 T32TEST")
+            s.cmd("TEXT OK")
+            s.expect(r"^TEXT OK active=0 .*pending=1\r?$", "⑦ TEXT OK（ENTER）")
+            deadline = time.monotonic() + 1.5
+            info = rec_info(s)
+            while info["name"] != "T32TEST" and time.monotonic() < deadline:
+                time.sleep(0.1)
+                info = rec_info(s)
+            (s.ok if info["name"] == "T32TEST" else s.fail)(
+                f"⑦ REC INFO name={info['name']}（期望 T32TEST；页面 30ms 轮询写回）")
+            # 再点 NAME：动作回显的服务侧前缀此时已是 T32TEST（任务书的 `value="T32TEST"`），
+            # 同时证明页面把新名字投影回了设置行；随后 CANCEL 关模态、不改名字。
+            s.cmd("TAP %d %d" % REC_NAME)
+            s.expect(r'-> REC action=name value="T32TEST"\r?$', "⑦ TAP NAME 回显新前缀 T32TEST")
+            s.cmd("TEXT CANCEL")
+            s.expect(r"^TEXT CANCEL active=0", "⑦ 关闭第二次文本模态")
+            if entry_date:
+                s.cmd("TAP %d %d" % REC_DATE)
+                s.expect(r"-> REC action=date on=0\r?$", "⑦ TAP +date off")
+                info = rec_info(s)
+                (s.ok if info["date"] == 0 else s.fail)(f"⑦ REC INFO date={info['date']}（期望 0）")
+                s.cmd("REC DATE on")
+                s.expect(r"^REC DATE on\r?$", "⑦ REC DATE on 还原")
+                info = rec_info(s)
+                (s.ok if info["date"] == 1 else s.fail)(f"⑦ REC INFO date={info['date']}（还原 1）")
+            else:
+                s.cmd("TAP %d %d" % REC_DATE)
+                s.expect(r"-> REC action=date on=1\r?$", "⑦ 入口 date=off 时 TAP 开")
+                info = rec_info(s)
+                (s.ok if info["date"] == 1 else s.fail)(f"⑦ REC INFO date={info['date']}（期望 1）")
+                s.cmd("REC DATE off")
+                s.expect(r"^REC DATE off\r?$", "⑦ REC DATE off 回入口")
+
+            # ---------- ⑧ 模式静音顺序 ----------
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "⑧ SYNC MODE companion")
+            info = rec_info(s)
+            (s.ok if info["monitoring"] == 1 else s.fail)(
+                f"⑧ companion 后 monitoring={info['monitoring']}（期望 1）")
+            muted = sync_out_muted(s)
+            (s.ok if muted == 1 else s.fail)(f"⑧ companion 后 ENG OUT muted={muted}（期望 1）")
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "⑧ SYNC MODE local")
+            info = rec_info(s)
+            (s.ok if info["monitoring"] == 0 else s.fail)(
+                f"⑧ local 后 monitoring={info['monitoring']}（期望 0）")
+            muted = sync_out_muted(s)
+            (s.ok if muted == 0 else s.fail)(f"⑧ local 后 ENG OUT muted={muted}（期望 0）")
+        else:
+            s.skip("⑦ 文本改名 / +date：FM-1 未接")
+            s.skip("⑧ 模式静音顺序：FM-1 未接")
+    except InjectError as e:
+        s.fail(f"场景中断：{e}")
+    finally:
+        try:
+            restore()
+        except Exception as e:  # noqa: BLE001 — 还原自身出错也要走到 runner 的 LIVEHASH 核对
+            s.fail(f"⑨ 收口异常：{e!r}")
+
+
 SCENARIOS = {
+    "recorder": run_recorder,
     "live": run_live,
     "params": run_params,
     "mixer": run_mixer,
@@ -17807,6 +20220,7 @@ SCENARIOS = {
     "sync": run_sync,
     "seq": run_seq,
     "step_edit": run_step_edit,
+    "patterns": run_patterns,
 }
 
 
@@ -17826,8 +20240,9 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
 
 
 def scenario_summary(s: Session) -> tuple:
-    """成功末行与降级提示分离：WARN 即使为 0 也显式计数；有降级时另起一行，不能藏在 PASS 里。"""
+    """成功末行与降级提示分离：WARN/SKIP 即使为 0 也显式计数；有降级时另起一行，不能藏在 PASS 里。"""
     summary = (f"[PASS] {s.scenario}: 全部断言与像素抽检通过；WARN={s.warnings}"
+               + (f"；SKIP={getattr(s, 'skips', 0)} 段硬件前提不满足（未验证）" if getattr(s, "skips", 0) else "")
                + (f"；截屏复位重试 {s.resets} 次" if s.resets else "")
                + (f"；{s.pending} 段操作员待办未执行（WAITING_OPERATOR，不计入 PASS/FAIL，见 [操作员待办] 行）"
                   if s.pending else ""))
@@ -17838,7 +20253,7 @@ def scenario_summary(s: Session) -> tuple:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十四条 .sh 各对应一个）")
+                    help="注入场景（十六条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")

@@ -52,13 +52,6 @@ bool page_params_tap(uint8_t index, int16_t x, int16_t y, sloop_tap_result_t *ou
  * 不取 LVGL 锁（读 UI 局部态 + 状态层快照）。 */
 const char *page_params_bank_status_text(uint8_t index);
 
-/* SAMPLE 页槽管理行的状态行文本（console `TAP` 回显与屏幕同源，P4-D Task 8）：
- * 该页没有槽管理行（不是 SAMPLE）或行尚未构建（页未建/已随源组销毁）时返回 NULL；
- * 页面本地拒绝（SET 不在 USR1..USR4，或选中轨引擎 ≠ SAMPLE）返回 "NOT USR"；其余映射
- * 复用 theme.h 的 ui_sample_status_text（`SET U<n>` / `ERASE OK` / `STOP BEFORE ERASE` /
- * `NO STORAGE` / `ERASE ERROR`）。不取 LVGL 锁（读 UI 局部态 + 状态层快照）。 */
-const char *page_params_sample_status_text(uint8_t index);
-
 /* chip 页的生效 chip（读：条件 chip 隐藏时 = 夹后的首个可见 chip）。不取 LVGL 锁。 */
 uint8_t page_params_chip_get(uint8_t index);
 /* 写 chip 选择：**调用方已持 LVGL 锁**（已建页立即重配刷新）。非 chip 页/越界 =

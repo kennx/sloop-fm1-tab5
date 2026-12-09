@@ -1,0 +1,13 @@
+host-test rc=0
+seq-test rc=0
+state-test rc=0
+knob-test rc=0
+sound-test rc=0
+seq-notes-test rc=0
+synth-test rc=0
+media-test rc=0
+editor-proto-test rc=0
+usb-fm1-test rc=0
+fm1-ctrl-test rc=0
+fm1-state-test rc=0
+fm1-sync-test rc=0

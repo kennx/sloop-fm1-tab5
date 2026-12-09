@@ -1,0 +1,21 @@
+rows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history f
+sloop>  REC SELFTEST 20
+W (31436) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (31436) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (31476) sloop_fs: SD 已挂载: /sdcard
+I (31476) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:02:37
+I (31476) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+I (51646) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-060237.wav bytes=3528000 frames=882000 crc=0x58033ff4
+REC SELFTEST path=/sdcard/REC/FM1_20261209-060237.wav bytes=3528000 frames=882000 crc=0x58033ff4
+sloop>  REC SELFTEST 20
+I (51706) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:02:57
+I (70136) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-060257.wav bytes=3528000 frames=882000 crc=0x58033ff4
+REC SELFTEST path=/sdcard/REC/FM1_20261209-060257.wav bytes=3528000 frames=882000 crc=0x58033ff4
+sloop>  ENG MEM
+ENG MEM internal_free=66531 internal_min=65528 psram_free=28069076 psram_min=28052688
+sloop>  

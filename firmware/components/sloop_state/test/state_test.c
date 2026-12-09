@@ -1098,7 +1098,7 @@ static void case_page_ids(void)
     state_init();
     app_state_t s;
 
-    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 22);
+    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 24);
     check_ll("PROJECTS id", APP_PAGE_PROJECTS, 9);
     check_ll("PRESETS id", APP_PAGE_PRESETS, 10);
     check_ll("SONG id", APP_PAGE_SONG, 11);
@@ -1112,7 +1112,9 @@ static void case_page_ids(void)
     check_ll("DEVICE id", APP_PAGE_DEVICE, 19);
     check_ll("SEQUENCER id（5D-1a，追加在末尾）", APP_PAGE_SEQUENCER, 20);
     check_ll("LIVE id（5D-2，追加在末尾）", APP_PAGE_LIVE, 21);
-    check_ll("末页 id + 1 = 页数", APP_PAGE_LIVE + 1, APP_STATE_PAGES);
+    check_ll("PATTERNS id（5E-5 Task 24，追加在末尾）", APP_PAGE_PATTERNS, 22);
+    check_ll("RECORDER id（占位常量，Task 31 才注册）", APP_PAGE_RECORDER, 23);
+    check_ll("末页 id + 1 = 页数", APP_PAGE_RECORDER + 1, APP_STATE_PAGES);
     check_ll("PLAY 页 id 保留为空位（5D-2 Task 6 退役，后续页 id 不移位）", APP_PAGE_PLAY, 0);
     check_ll("TRANSPORT 页 id 保留为空位（5D-2 Task 6 退役，后续页 id 不移位）", APP_PAGE_TRANSPORT, 3);
     check_ll("STEP 页 id 保留为空位（5D-1b 退役）", APP_PAGE_STEP, 2);
@@ -3379,6 +3381,53 @@ static void case_mode_switch_while_stopped(void)
     check_ll("mode", state_mode(), APP_MODE_LOCAL);
 }
 
+/* ⑦b 模式切换音频钩子顺序：进 COMPANION = 静音之后调钩子；回 LOCAL = 钩子（关监听）之后
+ * 才解除静音。钩子为空时行为与旧路径一致（不崩、不额外调引擎）。 */
+static app_mode_t s_audio_hook_mode;
+static uint32_t s_audio_hook_calls;
+static uint32_t s_audio_hook_muted_at_call;
+
+static void mode_audio_stub(app_mode_t to, void *user)
+{
+    (void)user;
+    s_audio_hook_mode = to;
+    s_audio_hook_calls++;
+    s_audio_hook_muted_at_call = g_stub.output_muted ? 1u : 0u;
+}
+
+static void case_mode_audio_hook_order(void)
+{
+    stub_engine_reset();
+    state_init();
+    s_audio_hook_calls = 0;
+    s_audio_hook_muted_at_call = 0;
+
+    state_set_mode_audio(mode_audio_stub, NULL); /* 未切换前注册：不立即调用 */
+    check_ll("注册不触发钩子", s_audio_hook_calls, 0);
+    state_set_mode(APP_MODE_COMPANION);
+    check_ll("进联动：钩子一次", s_audio_hook_calls, 1);
+    check_ll("进联动：钩子收到 COMPANION", s_audio_hook_mode, APP_MODE_COMPANION);
+    check_ll("进联动：钩子在静音之后", s_audio_hook_muted_at_call, 1);
+    check_ll("进联动：输出已静音", g_stub.output_muted, 1);
+
+    state_set_mode(APP_MODE_LOCAL);
+    check_ll("回本地：钩子二次", s_audio_hook_calls, 2);
+    check_ll("回本地：钩子收到 LOCAL", s_audio_hook_mode, APP_MODE_LOCAL);
+    check_ll("回本地：钩子在解除静音之前", s_audio_hook_muted_at_call, 1);
+    check_ll("回本地：最终解除静音", g_stub.output_muted, 0);
+
+    state_set_mode(APP_MODE_LOCAL); /* 同模式重复：不调钩子 */
+    check_ll("同模式不调钩子", s_audio_hook_calls, 2);
+
+    const uint32_t mute0 = g_stub.output_mute_calls;
+    state_set_mode_audio(NULL, NULL);
+    state_set_mode(APP_MODE_COMPANION);
+    check_ll("注销后钩子为空：仍静音", g_stub.output_muted, 1);
+    check_ll("注销后钩子为空：静音调用照旧", g_stub.output_mute_calls - mute0, 1);
+    state_set_mode(APP_MODE_LOCAL);
+    check_ll("注销后钩子为空：仍解除静音", g_stub.output_muted, 0);
+}
+
 /* ⑧ 5D-1a：联动下交给执行端的是**带页内上下文的命令副本**——TOGGLE_STEP 的 v = last_note、FILL_STEP 的 a/b =
  * 焦点轨/绝对步、LOCK_FOCUS 的 a/b/n/v = 焦点轨/绝对步/last_param/加锁或解锁；调用方的命令不被改写；
  * last_param 不在焦点轨上（本地路径的 NO PARAM）⇒ 轨号 0xFF（执行端按越界拒绝）。 */
@@ -3961,6 +4010,148 @@ static void case_companion_step_write_taken_over(void)
     state_set_mode(APP_MODE_LOCAL);
 }
 
+/* 5E-2 Task 8：CMD_SAMPLE_IMPORT 的校验、路径拷贝与 media 投影 provider。 */
+static uint32_t g_imp_calls;
+static uint8_t g_imp_slot, g_imp_kind;
+static char g_imp_path[96];
+static bool g_imp_ret;
+
+static bool imp_stub(uint8_t slot, uint8_t kind, const char *path, void *user)
+{
+    (void)user;
+    g_imp_calls++;
+    g_imp_slot = slot;
+    g_imp_kind = kind;
+    snprintf(g_imp_path, sizeof g_imp_path, "%s", path ? path : "");
+    return g_imp_ret;
+}
+
+static app_media_t g_media;
+static uint32_t g_media_calls;
+
+static void media_stub(app_media_t *out, void *arg)
+{
+    (void)arg;
+    g_media_calls++;
+    *out = g_media;
+}
+
+static void case_sample_import_cmd(void)
+{
+    app_state_t s;
+    char path[] = "/in/tone.wav";
+
+    stub_engine_reset();
+    state_init();
+    g_imp_calls = 0;
+    g_imp_slot = 0xFF;
+    g_imp_kind = 0xFF;
+    g_imp_path[0] = '\0';
+    g_imp_ret = true;
+    state_set_sample_import(imp_stub, NULL);
+
+    edit_cmd_t cmd = { .type = CMD_SAMPLE_IMPORT, .a = 0, .b = 0, .p = path,
+                       .n = (uint32_t)strlen(path) };
+    CHECK(state_apply(&cmd));
+    check_ll("导入回调 ×1", g_imp_calls, 1);
+    check_ll("槽号透传", g_imp_slot, 0);
+    check_ll("kind 透传", g_imp_kind, 0);
+    CHECK(strcmp(g_imp_path, path) == 0);
+    state_get_copy(&s);
+    check_ll("导入受理 → synth ok", s.synth_status, APP_SYNTH_STATUS_OK);
+
+    cmd.a = SLOOP_STORE_SAMPLES;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("槽号越界不调回调", g_imp_calls, 1);
+    check_ll("槽号越界 → invalid", s.synth_status, APP_SYNTH_STATUS_INVALID);
+
+    cmd.a = 0;
+    cmd.p = NULL;
+    cmd.n = 0;
+    (void)state_apply(&cmd);
+    cmd.p = path;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("空路径不调回调", g_imp_calls, 1);
+    check_ll("空路径 → invalid", s.synth_status, APP_SYNTH_STATUS_INVALID);
+
+    cmd.n = (uint32_t)strlen(path);
+    apply(CMD_PLAY, 0, 0, 0);
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("走带中不调回调", g_imp_calls, 1);
+    check_ll("走带中 → blocked", s.synth_status, APP_SYNTH_STATUS_BLOCKED);
+    apply(CMD_STOP, 0, 0, 0);
+
+    g_stub.seq_frozen = true;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("冻结不调回调", g_imp_calls, 1);
+    check_ll("冻结 → frozen", s.synth_status, APP_SYNTH_STATUS_FROZEN);
+    g_stub.seq_frozen = false;
+
+    g_imp_ret = false;
+    (void)state_apply(&cmd);
+    state_get_copy(&s);
+    check_ll("回调失败 → error", s.synth_status, APP_SYNTH_STATUS_ERROR);
+
+    /* provider：每拍 sync 整份覆盖 sample_job 投影；注销即清零。 */
+    memset(&g_media, 0, sizeof g_media);
+    g_media.sample_job.state = 2;
+    g_media.sample_job.slot = 3;
+    g_media.sample_job.kind = 1;
+    g_media.sample_job.pct = 77;
+    snprintf(g_media.sample_job.msg, sizeof g_media.sample_job.msg, "writing");
+    g_media_calls = 0;
+    state_set_media_provider(media_stub, NULL);
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("media provider 每拍调用", g_media_calls, 1);
+    check_ll("sample_job state", s.sample_job.state, 2);
+    check_ll("sample_job slot", s.sample_job.slot, 3);
+    check_ll("sample_job kind", s.sample_job.kind, 1);
+    check_ll("sample_job pct", s.sample_job.pct, 77);
+    CHECK(strcmp(s.sample_job.msg, "writing") == 0);
+
+    state_set_media_provider(NULL, NULL);
+    state_sync_from_engine();
+    state_get_copy(&s);
+    check_ll("注销后投影清零", s.sample_job.state, 0);
+    check_ll("注销后 msg 为空", s.sample_job.msg[0], 0);
+}
+
+/* 5E-2 Task 9b：采样导入是「两模式都本地处理」的命令——COMPANION 下也必须走本地
+ * media-import 回调（job 内部按 state_mode() 决定上传 FM-1），不能交给 FM-1 执行端。 */
+static void case_companion_sample_import_local(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+    char path[] = "/in/tone.wav";
+
+    state_set_executor(exec_mapped, NULL);
+    g_exec.calls = 0;
+    g_imp_calls = 0;
+    g_imp_slot = 0xFF;
+    g_imp_path[0] = '\0';
+    g_imp_ret = true;
+    state_set_sample_import(imp_stub, NULL);
+    state_set_mode(APP_MODE_COMPANION);
+
+    edit_cmd_t cmd = { .type = CMD_SAMPLE_IMPORT, .a = 2, .b = 0, .p = path,
+                       .n = (uint32_t)strlen(path) };
+    CHECK(state_apply(&cmd));
+    check_ll("COMPANION 下导入回调 ×1", g_imp_calls, 1);
+    check_ll("槽号透传", g_imp_slot, 2);
+    CHECK(strcmp(g_imp_path, path) == 0);
+    check_ll("执行端不被咨询", g_exec.calls, 0);
+    state_get_copy(&s);
+    check_ll("导入受理 → synth ok", s.synth_status, APP_SYNTH_STATUS_OK);
+    check_ll("不是拒绝", s.edit_rejected, 0);
+    state_set_mode(APP_MODE_LOCAL);
+}
+
 int main(void)
 {
     run("SET_BPM 钳位 40..240 并落引擎", case_set_bpm);
@@ -3993,6 +4184,7 @@ int main(void)
     run("sections/chain/SONG 命令与歌曲投影", case_song_section_chain);
     run("DSYN 命令：越界不调引擎/写后回读/STORE/试听/CRUSH", case_dsyn_commands);
     run("FM6 patch 与采样擦除命令：锁定/回读/错误映射", case_fm6_and_sample);
+    run("SAMPLE_IMPORT：槽/路径/走带/冻结校验与 media 投影", case_sample_import_cmd);
     run("SETTINGS_SET 六字段路由与同拍投影", case_settings_set_routes_each_field);
     run("SETTINGS_SET 状态层钳位与字段越界", case_settings_set_clamps_and_invalid);
     run("SETTINGS_SET 拒绝映射：blocked/invalid/error", case_settings_set_blocked_frozen);
@@ -4020,11 +4212,13 @@ int main(void)
     run("MODE：COMPANION 拒绝音序/走带/发声/声音设计/存储/设置命令（不落本地、置 edit_rejected）",
         case_companion_rejects_unmapped);
     run("MODE：COMPANION 下步窗/平台设置/SELFTEST 请求照常本地处理", case_companion_local_only_pass_through);
+    run("MODE：COMPANION 下采样导入照常本地处理（上传由 job 按模式分流）", case_companion_sample_import_local);
     run("MODE：COMPANION 本地类命令不清掉拒绝标记（M1）", case_companion_local_only_keeps_rejection);
     run("MODE：COMPANION 无执行端 ⇒ 每条编辑都拒绝、不落本地", case_companion_without_executor_rejects_all);
     run("MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变",
         case_mode_round_trip_restores_session);
     run("MODE：停止态切换（仍发 stop、不自动续播）", case_mode_switch_while_stopped);
+    run("MODE：音频钩子顺序（进=静音→钩子；回=钩子→解除静音）", case_mode_audio_hook_order);
     run("5D-1a：COMPANION 把页内上下文展开进交给执行端的命令副本（调用方命令不改）",
         case_companion_expands_step_context);
     run("5D-1a：被接管的音序命令 seq_status=OK、参数类不动；回执状态经 link provider 交付",

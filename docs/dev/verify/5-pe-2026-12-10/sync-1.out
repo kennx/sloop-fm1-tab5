@@ -1,0 +1,282 @@
+  [fw] SCR
+  [fw] I (62870) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (97320) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (120500) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (144820) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (178230) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+== inject sync @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261210-003028.log
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0；已等初载）
+  [PASS] ⓪ 写前捕获已落盘 fm1-orig-20261210-003028.txt（第一条写之前；sel=0 T0 engine=4 preset=4 BPM=82 DRLVL=100 mix=[(64, 0), (104, 0), (104, 0), (100, 0)] mutes=0x0 solos=0x0）
+  [PASS] ⓪ STORE AUTO OFF（本场景免自动存档）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ① SYNC MODE companion ⇒ mode=companion valid=1 stale=0
+  [PASS] ① 联动：ENG OUT muted=1（本地引擎不出声）
+  [PASS] ① 联动：本地 ENG SNAP 冻结 == 入口 前后一致
+  [PASS] ① 联动：ENG SNAP playing=0
+  [PASS] ① 联动：LIVEHASH 2B3FB20F == 入口 2B3FB20F
+  [PASS] ① SYNC MODE local
+  [PASS] ① UI device
+  [PASS] ① 点提示行 'FM-1 CONNECTED - TAP TO SWITCH' ⇒ MODE companion
+  [PASS] ① 提示行切换后 mode=companion
+  [PASS] ① 点模式按钮 ⇒ MODE local
+  [PASS] ① 按钮切换后 mode=local
+  [PASS] ① 切回：ENG OUT muted=0
+  [PASS] ① 切回：本地 ENG SNAP == 入口 前后一致
+  [PASS] ① 切回：LIVEHASH 2B3FB20F == 入口 2B3FB20F
+  [PASS] ⑧ Device 页（LOCAL）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261210-003028-device-local.png  (1280x720 rgb565)
+  [PASS] ⑧ LOCAL：模式按钮底色 UI_ACCENT: (1000,611) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑧ LOCAL：按钮文字（UI_BG 压在强调色上）像素 246（阈值 ≥20）
+  [PASS] ⑧ LOCAL：MODE 行文字 UI_TEXT: 区域 (48, 576, 900, 612) 内 (240, 244, 248)±16 像素 238（阈值 ≥20）
+  [PASS] ⑧ LOCAL：提示行 'FM-1 CONNECTED - TAP TO SWITCH' UI_ACCENT: 区域 (48, 612, 900, 648) 内 (224, 176, 40)±16 像素 593（阈值 ≥20）
+  [PASS] ⑧ LOCAL：SYNC 行 UI_TEXT_DIM: 区域 (48, 648, 1280, 684) 内 (144, 148, 160)±16 像素 607（阈值 ≥20）
+  [PASS] ⑧ LOCAL：SNAP 行 UI_TEXT_DIM: 区域 (48, 684, 900, 720) 内 (144, 148, 160)±16 像素 193（阈值 ≥20）
+  [PASS] ⑧ LOCAL：UI DEVICE mode=local snap_valid=1 snap_stale=0
+  [PASS] ② SYNC MODE companion
+  [PASS] ② UI mixer
+  [PASS] ② Mixer 标题 TAP track=1 → CMD_SELECT_TRACK
+  [PASS] ② 选轨：FM-1 LIVE sel=1（期望 1）
+  [PASS] ② BPM：PARAM GLOBAL 0 89（applied=120 = 本地值不动）
+  [PASS] ② BPM：FM1 GET 1 0 = 89（期望 89）
+  [PASS] ② BPM：SYNC SNAP g0 = 89
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ② UI sound
+  [PASS] ②: 全部卡片展开 collapsed=0x0000
+  [PASS] ② Sound 页 ATK 槽显示 FM-1 值 0（FM1 GET 0 1 = 0）
+  [PASS] ② 参数：ATK 槽拖动: KNOB press (0, -40) → value 0（期望 value 0：按下只记锚点）
+  [PASS] ② 参数：ATK 槽拖动: KNOB drag (40, 0)（+90°）→ value 42（期望 value 42 = 0 +90°×[0..127]/270）
+  [PASS] ② 参数：FM1 GET 0 1 = 42（期望 42；TRACK_PARAM[0]）
+  [PASS] ② 参数：SYNC SNAP T0 p1 = 42
+  [PASS] ② 批量：PARAM BATCH 2 126 3 126
+  [PASS] ② 批量：FM1 GET 0 2/0 3 = (126, 126)（期望 (126, 126)；两条 TRACK_PARAM 保序）
+  [PASS] ② UI mixer（mute/solo/鼓轨）
+  [PASS] ② MUTE TAP track=1
+  [PASS] ② mute：FM1 TRACKMIX 1 = (104, 1)（期望 (104, 1)：level 不变）
+  [PASS] ② mute：SYNC SNAP T1 mute=1
+  [PASS] ② SOLO TAP track=1
+  [PASS] ② solo：FM-1 LIVE solos=0x2（期望 0x2：LIVE op6 key5 按下/松开两条）
+  [PASS] ② 鼓轨推子 TAP ⇒ G_DRLVL=64
+  [PASS] ② 鼓轨电平：FM1 GET 1 25 = 64（期望 64 = 推子值；原值 100）
+  [PASS] ② 鼓轨电平：UI MIXER LEVEL 3 == 推子值
+  [PASS] ② 鼓轨电平：SYNC SNAP T3 level = 64
+  [PASS] ② SYNC STATS enqueued 2→13 acked 2→13
+  [PASS] ② 无超时/丢弃：timed_out=0 dropped=0
+  [PASS] ② Tab5 ENG SNAP 不变 前后一致
+  [PASS] ② 本地 ATK 仍为 0（PARAM 读的是本地引擎）
+  [PASS] ② 本地 BPM 仍为 120
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ③ UI sound
+  [PASS] ③ SYNC HOLD on
+  [PASS] ③ 乐观更新：ATK 槽拖动（队列被扣住）: KNOB press (0, -40) → value 42（期望 value 42：按下只记锚点）
+  [PASS] ③ 乐观更新：ATK 槽拖动（队列被扣住）: KNOB drag (-40, 0)（-90°）→ value 0（期望 value 0 = 42 -90°×[0..127]/270）
+  [PASS] ③ 乐观更新：SYNC SNAP T0 p1 = 0（期望 0：入队即更新）
+  [PASS] ③ 队列被 HOLD 扣住：queue=1（期望 ≥1）
+  [PASS] ③ FM-1 尚未收到：FM1 GET 0 1 = 42（期望旧值 42）
+  [PASS] ③ SYNC HOLD off
+  [PASS] ③ HOLD off 后 FM1 GET 0 1 = 0（期望 0）
+  [PASS] ④ UI sound
+  [PASS] ④ 打开引擎选择器
+  [PASS] ④ 选择引擎 5
+  [PASS] ④ FM1 EVENTS reload 0→1（CMD_SET_ENGINE ⇒ RELOAD push）
+  [PASS] ④ SYNC SNAP PUSH reload 0→1 loads 1→3
+  [PASS] ④ SYNC SNAP T0 engine = 5（期望 5）
+  [PASS] ④ FM1 TRACKDUMP 0 engine = 5（期望 5）
+  [PASS] ④ 打开预置选择器
+  [PASS] ④ 选择预置 3
+  [PASS] ④ FM1 EVENTS reload 1→2（CMD_SET_PRESET ⇒ RELOAD push）
+  [PASS] ④ SYNC SNAP PUSH reload 1→2 loads 3→5 T0 preset = 3 engine = 5（期望 3 / 5）
+  [PASS] ④ FM1 TRACKDUMP 0 engine/preset = 5/3（期望 5/3）
+  [PASS] ④ 选择器已关闭
+  [PASS] ⑤ SYNC HOLD on
+  [PASS] ⑤ 5 条 PARAM GLOBAL 1 写入回显 ['0', '1', '2', '3', '5']（期望 [0, 1, 2, 3, 5]；applied=40 本地不动）
+  [PASS] ⑤ HOLD 下 enqueued +5、queue=1（期望 +5、1）
+  [PASS] ⑤ coalesced 0→4（期望 ≥1：同 scope+id 队尾合并）
+  [PASS] ⑤ SYNC SNAP g1 = 最后一次编辑 5
+  [PASS] ⑤ SYNC HOLD off
+  [PASS] ⑤ FM-1 终值 FM1 GET 1 1 = 5（期望最后一次编辑 5）
+  [PASS] ⑤ 恒等式 enqueued − coalesced == acked（26 − 4 == 22）
+  [PASS] ⑧ Device 页（COMPANION）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261210-003028-device-companion.png  (1280x720 rgb565)
+  [PASS] ⑧ COMPANION：模式按钮底色 UI_ACCENT: (1000,611) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑧ COMPANION：按钮文字像素 109（阈值 ≥20）
+  [PASS] ⑧ 按钮文案随模式变化：LOCAL 帧文字像素 246 ≠ COMPANION 帧 109（COMPANION ↔ LOCAL 字数不同）
+  [PASS] ⑧ COMPANION：MODE 行文字 UI_ACCENT: 区域 (48, 576, 900, 612) 内 (224, 176, 40)±16 像素 375（阈值 ≥20）
+  [PASS] ⑧ COMPANION：提示行无 'FM-1 CONNECTED - TAP TO SWITCH'（accent 像素 0 < 10）
+  [PASS] ⑧ COMPANION：SYNC 行 UI_TEXT_DIM: 区域 (48, 648, 1280, 684) 内 (144, 148, 160)±16 像素 652（阈值 ≥20）
+  [PASS] ⑧ COMPANION：SNAP 行 UI_TEXT_DIM: 区域 (48, 684, 900, 720) 内 (144, 148, 160)±16 像素 193（阈值 ≥20）
+  [PASS] ⑧ COMPANION：UI DEVICE mode=companion
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⑧ Sound 页（COMPANION）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261210-003028-sound-companion.png  (1280x720 rgb565)
+  [PASS] ⑧ Sound：Global 卡底 UI_PANEL: (21,252) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ⑧ Sound：提示行灰字（无拒绝/断线提示）: 区域 (16, 118, 1088, 144) 内 (144, 148, 160)±24 像素 1270（阈值 ≥40）
+  [PASS] ⑧ Sound：提示行无 UI_ERROR 像素
+  [PASS] ⑧ Sound：焦点槽（BPM）描边 UI_ACCENT: (30,254) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 10）
+  [PASS] ⑧ Sound：BPM 槽显示 FM-1 值 89（FM1 GET 1 0 = 89）
+  [PASS] ⑧ Sound：BPM 值文本（UI_TEXT）: 区域 (58, 239, 138, 257) 内 (240, 244, 248)±24 像素 152（阈值 ≥20）
+  [PASS] ⑥ UI tools
+  [PASS] TAP INITSOUND → armed status="AGAIN TO CONFIRM"
+  [PASS] ⑥ INIT SOUND 第一次点：只进入预备态（未下发）
+  [PASS] TAP INITSOUND → executed status="READY"
+  [PASS] ⑥ INIT SOUND 窗口内再点：执行（state_apply 被拒）
+  [PASS] ⑥ Tab5 ENG SNAP 不变（INIT SOUND 未写本地引擎） 前后一致
+  [PASS] ⑥ LIVEHASH 不变
+  [PASS] ⑥ 无执行端映射的命令被拒、不入队（ADR-014 A.3）：enqueued 27→27
+  [PASS] ⑥ FM-1 四轨 TRACKDUMP（引擎/预置/71 参数）不变
+  [PASS] ⑥ UI sound（看拒绝提示）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261210-003028-sound-rejected.png  (1280x720 rgb565)
+  [PASS] ⑥ Sound 页提示行 'NOT AVAILABLE IN COMPANION'（UI_ERROR 像素 425 ≥ 20）
+  [PASS] ⑥ 本地引擎仍停止
+  [PASS] ⑩a SECTION ERASE（协议无等价动作）被拒
+  [PASS] ⑩a SECTION ERASE 不入队
+  [WARN] ⑩b section LOAD / STORE：设备有存好的 section（stored=0x01）——控制器裁决：无人值守下不对 FM-1 做 LOAD / STORE（装载会改写四轨工作图案与 undo 栈）；真机确认待操作员在场（点 SONG 页卡片）——SKIP
+  [PASS] ⑩c CHAIN BEGIN（本地态，受理）
+  [PASS] ⑩c CHAIN CANCEL（设备无链：本地态，受理）
+  [PASS] ⑩c CHAIN COMMIT n=0（loop 走带中才受理）
+  [PASS] ⑩c 非 loop 走带：带 section 的 CHAIN COMMIT 同样拒绝
+  [PASS] ⑩c CHAIN BEGIN / CANCEL / COMMIT n=0 不入队（enqueued 27→27）
+  [WARN] ⑩c 链的停发（有链时 CANCEL / COMMIT n=0 = 一条 LIVE op 9 [9, 0]）：本设备 chain=0/0 ⇒ 按裁决不发——线上验证待操作员在场时补（建链要播放中装载 section）；字节由 host 单测 case_xlate_chain_stop 覆盖
+  [WARN] ⑩c chain 提交：第一项会在下一小节装载 section（改写工作图案）——SKIP
+  [PASS] ⑩d SONG 模式开（SAVE 层键 13）
+  [PASS] ⑩d SONG 模式开：song_mode=1
+  [PASS] ⑩d SONG 模式关
+  [PASS] ⑩d SONG 模式关：song_mode=0
+  [PASS] ⑩d SONGMODE 与设备现行模式相同 ⇒ 静默受理
+  [PASS] ⑩d SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩d SONG 模式两次切换 = 2×（按下 + 松开）= 4 条、同模式再发不入队（enqueued 27→31）
+  [PASS] ⑩e REC 翻转（LIVE op 4）
+  [PASS] ⑩e SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩e REC ⇒ 正好 1 条 LIVE op 4 入队并回执（enqueued 31→32）
+  [PASS] ⑩e REC 翻回
+  [PASS] ⑩e SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩e REC 往返后 rec_wait 位 == 入口 0
+  [PASS] ⑩f SONG REC 开（SAVE 层键 14）
+  [PASS] ⑩f SONG REC 开：flags bit6 SONG_REC=1
+  [PASS] ⑩f SONG REC 关（空录制 = NO SONG，不覆盖原歌曲）
+  [PASS] ⑩f SONG REC 关：flags bit6 SONG_REC=0
+  [PASS] ⑩f SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩g undo（LIVE op 5）
+  [PASS] ⑩g undo：redo 可用
+  [PASS] ⑩g redo（finally：undo 已尝试就必须配对）
+  [PASS] ⑩g undo / redo 后轨 1 步数据 == 入口
+  [PASS] ⑩g SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩h TRANSPOSE +12（12 条 op 8）：SYNC HOLD on（计数窗口）
+  [PASS] ⑩h TRANSPOSE +12（12 条 op 8）
+  [PASS] ⑩h TRANSPOSE +12（12 条 op 8）：SYNC HOLD off
+  [PASS] ⑩h SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩h +12 ⇒ 正好 12 条（enqueued 41→53）
+  [PASS] ⑩h +12 后轨 1 每个音高 +12（钳 127）
+  [PASS] ⑩h TRANSPOSE −12（finally：+12 已尝试就必须配对）：SYNC HOLD on（计数窗口）
+  [PASS] ⑩h TRANSPOSE −12（finally：+12 已尝试就必须配对）
+  [PASS] ⑩h TRANSPOSE −12（finally：+12 已尝试就必须配对）：SYNC HOLD off
+  [PASS] ⑩h SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩h −12 ⇒ 正好 12 条（enqueued 57→69）
+  [PASS] ⑩h ±12 后轨 1 步数据 == 入口
+  [FAIL] ⑩h op 8 的 RELOAD 按自源处理（SYNC SNAP loads 7→10，≤ 2：24 条 push 不重做初载）
+  [PASS] ⑩g/h finally：FM-1 T0 步已按捕获还原
+  [PASS] ⑩g/h finally：FM-1 T0 micro / fill / 锁已按捕获还原
+  [PASS] ⑩g/h finally：FM-1 T1 步已按捕获还原
+  [PASS] ⑩g/h finally：FM-1 T1 micro / fill / 锁已按捕获还原
+  [PASS] ⑩g/h finally：FM-1 T2 步已按捕获还原
+  [PASS] ⑩g/h finally：FM-1 T2 micro / fill / 锁已按捕获还原
+  [PASS] ⑩g/h finally：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=1
+  [PASS] ⑩i 进 Store
+  [PASS] ⑩i 轨 1 步 0 只进草稿
+  [PASS] ⑩i 草稿在轨 1、基底未变（reload=0x00）
+  [PASS] ⑩i SIMRELOAD（外源 RELOAD）⇒ 轨 1 草稿基底已变
+  [PASS] ⑩i UI seq
+  [PASS] ⑩i TAP SEND ⇒ 重载确认对话框（不发）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-sync-20261210-003028-reload-dialog.png  (1280x720 rgb565)
+  [PASS] ⑩i CANCEL：草稿留着
+  [PASS] ⑩i CANCEL 后草稿仍在、未发出
+  [PASS] ⑩i 再弹对话框
+  [PASS] ⑩i SEND：确认后发出
+  [PASS] ⑩i SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩i SEND 确认 ⇒ 正好 64 条（enqueued 76→140）
+  [PASS] ⑩i SEND 后草稿清空、标记清零（仍在 Store）
+  [PASS] ⑩i 回 Now（无草稿直接切）
+  [PASS] ⑩i 轨 1 步 0 还原为休止
+  [PASS] ⑩i 轨 1 步数据 == 入口
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⑩k 进 Store
+  [PASS] ⑩k 轨 0 步 2 只进草稿
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=1
+  [PASS] ⑩k 轨 1 草稿播种：步数据区 = 轨 1 的有效数据
+  [PASS] ⑩k 轨 1 步 0 只进草稿
+  [PASS] ⑩k 两条轨各有一份草稿
+  [PASS] ⑩k UI seq
+  [PASS] ⑩k TAP LIVE 芯片（Store → Live）⇒ 对话框
+  [PASS] ⑩k SEND ALL
+  [PASS] ⑩k SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+  [PASS] ⑩k SEND ALL ⇒ 正好 128 条 = 2 × 64（enqueued 143→271）
+  [PASS] ⑩k SEND ALL 后草稿清空、回 Now（CMD_SEQ_STORE 0 未被拒）
+  [PASS] ⑩k FM1 TRACKSTEP 0 2 直读 == 草稿写下去的步
+  [PASS] ⑩k FM1 TRACKSTEP 1 0 直读 == 草稿写下去的步
+  [PASS] ⑩k 轨 0 步 2 还原为休止
+  [PASS] ⑩k 轨 1 步 0 还原为休止
+  [PASS] ⑩k 轨 0 步数据 == 入口
+  [PASS] ⑩k 轨 1 步数据 == 入口
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⑩j 走带回入口态
+  [PASS] ⑩j：playing == 入口 0
+  [PASS] ⑩j SYNC STATS 无超时无丢弃（timed_out 0→0、dropped 0→0）
+
+################################################################################################
+#  [操作员待办] ⑦a 请在 FM-1 上拧一个**声音参数**旋钮（不要切换引擎或预置）——等待 60s
+################################################################################################
+  [操作员待办] ⑦a FM-1 旋钮 push：60s 内 FM1 EVENTS changed 未递增（0）——未验证
+  [操作员待办] ⑦b 拔线：无操作员（⑦a 未观察到），未轮询——stale/模式保持/队列清空/NOT CONNECTED 提示未验证
+  [操作员待办] ⑦c 重插：无操作员，未执行——重载 valid=1 与新编辑到达未验证
+  [PASS] 选轨：UI sound
+  [PASS] 选轨：TAP 选轨条 track=0
+  [PASS] ⑨（还原前）: SYNC LIVE playing=0 recs=0x00 flags2=0x02（走带停、REC 关）
+  [PASS] ⑨ 步级：FM-1 T0 步已按捕获还原
+  [PASS] ⑨ 步级：FM-1 T0 micro / fill / 锁已按捕获还原
+  [PASS] ⑨ 步级：FM-1 T1 步已按捕获还原
+  [PASS] ⑨ 步级：FM-1 T1 micro / fill / 锁已按捕获还原
+  [PASS] ⑨ 步级：FM-1 T2 步已按捕获还原
+  [PASS] ⑨ 步级：FM-1 T2 micro / fill / 锁已按捕获还原
+  [PASS] ⑨ 步级：FM-1 鼓轨步 + micro / fill / 锁已按捕获还原
+  [PASS] ⑨：还原引擎 4：UI sound
+  [PASS] ⑨：还原引擎 4：打开选择器 row=0
+  [PASS] ⑨：还原引擎 4
+  [PASS] ⑨：还原预置 4：UI sound
+  [PASS] ⑨：还原预置 4：打开选择器 row=1
+  [PASS] ⑨：还原预置 4
+  [PASS] ⑨：UI mixer（还原电平/mute/solo）
+  [PASS] ⑨：还原 mute track 1
+  [PASS] ⑨：还原 solo track 1
+  [PASS] ⑨：SYNC LOAD
+  [PASS] ⑨: FM-1 已还原并逐项核对（4×TRACKDUMP 71 参数 + TRACKMIX×4 + LIVE sel/mutes/solos + GET scope1×50 + GET scope0×71 对捕获 fm1-orig-20261210-003028.txt）
+  [PASS] ⑨ 收口：SYNC MODE local
+  [PASS] ⑨ 收口：LOCAL 下 ENG OUT muted=0
+  [PASS] ⑨ 收口：本地 ENG SNAP == 入口 前后一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=2
+  [PASS] STATE SNAP selected_track=2 = 2
+  [PASS] ⑨ 收口：回入口页
+  [PASS] ⑨ 收口：LIVEHASH 入口 C015403D == 出口 C015403D（场景自证）
+  [PASS] ⑨ 收口：autosave 回入口开关
+  [PASS] LIVEHASH 入口 C015403D == 出口 C015403D
+[FAIL] sync: 1 项断言/抽检未通过（见上）

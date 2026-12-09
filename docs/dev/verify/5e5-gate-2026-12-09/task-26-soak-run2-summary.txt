@@ -1,0 +1,20 @@
+# soak 20261209-085953 port=/dev/ttyACM0 requested=300s measured=301s interval=300s cycle=12s
+# t_s internal_free internal_min psram_free streaming xrun audio_stack_free render_blocks render_mean_us render_max_us duty_mean duty_window duty_max key_count key_mean_us key_max_us input_stack_free ui_pool_free page bpm vbus_mv shunt_uv cur_ma temp_c ina
+1  61739  57052  29605524  1  107  2992  13509  2104  7375  36.25  nan  127.07  0  0  0  7852  48680  20  90  1021  0  0  32.1  ok
+301  61487  57052  29605324  1  179  2992  65191  1903  7971  32.79  31.885601176425062  137.34  50  1116  5289  7852  48696  20  90  1031  -3  -1  32.1  ok
+
+内存判定：HEAP_FLOOR=61440B（internal_free 与 internal_min），HEAP_NET_FLOOR=-8192B（首末差），HEAP_JITTER=2048B（连续 3 采样非增累计下滑容差）
+占空比判定：基线 9.44%（阶段 2 静默渲染），上限 2× = 18.88% 应用于相邻采样 duty_window=(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；duty_mean 保留本次启流累计值，首样本无窗口不判
+池检查：SEQUENCER 稳态 ×10 轮（组:代表页 MIXER:mixer→EDIT:sound→MIX:tools→SYNTH:dsyn→SEQ:live→SONG:song→FILE:projects→SYS:system，按轮交替 →seq）；pool_free 48680 -> 48680（Δ=0B，单次最小 -36B，容差 ±128B）
+逐轮 pool_free: 48680 48664 48668 48680 48700 48676 48680 48644 48688 48676 48680
+save 窗口：关闭（xrun 必须为 0）
+实测时长 301s / 请求 300s
+功耗记录（仅记录，不设门禁）：INA226 ina=ok 2/2 次；vbus_mv 1021..1031 mV（2/2 次有效）；shunt_uv -3..0 µV（2/2 次有效）；cur_ma -1..0 mA（2/2 次有效）
+温度记录（仅记录，不设门禁）：temp_c 32.1..32.1 ℃（2/2 次有效），首 32.1 → 末 32.1
+断言失败 0 项
+判定问题：
+- 自启动最低内部堆低于 60KB：min=57052
+- t=1s xrun=107
+- t=301s xrun=179
+- t=301s 占空比 duty_window=31.89% > 2×基线 18.88%（累计 duty_mean=32.79%）
+VERDICT: FAIL

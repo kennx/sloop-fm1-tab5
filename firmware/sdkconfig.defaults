@@ -17,11 +17,22 @@ CONFIG_SPIRAM_MODE_HEX=y
 CONFIG_SPIRAM_SPEED_200M=y
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 
+# 构建优化档（5E-6 DI-115）：默认的 DEBUG 档（-Og）让 LVGL/页面绘制的整屏重绘
+# 慢一倍以上，播放中切页会把音频任务挤到 xrun。引擎（sloop_core）自带 -O2 不受影响；
+# 这里把全工程的默认档提到 PERF（-O2），换取 UI 重绘的 CPU 时间。
+# ⚠️ 改本项后须 `rm firmware/sdkconfig` 再构建（DI-2）。
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
 # 日志
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
 # console 主通道走 USB-Serial-JTAG（SCR/注入命令与日志同在 /dev/ttyACM0）
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# LVGL 旋转交给 PPA（5E-6 DI-115）：本机面板是竖屏批次，UI 为 1280×720 横屏，
+# esp_lvgl_port 默认用软件旋转（每个绘制区逐像素转置，整屏切页时把音频任务的
+# cache 冲光）。PPA 是 P4 的像素加速器，旋转/缩放走硬件。
+CONFIG_LVGL_PORT_ENABLE_PPA=y
 
 # UI 字体（sloop_ui：页签/正文/大号数值；LVGL 内置 Montserrat，无新增字体资产）
 CONFIG_LV_FONT_MONTSERRAT_16=y
@@ -33,6 +44,13 @@ CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
 
+# FATFS 长文件名（5E-1 Task 2，ADR-016）：pattern 名最长 40 字符、录音名带
+# `_yyyymmdd-hhmmss`，8.3 放不下。选 HEAP 不选 STACK：main 任务栈 4,096B、实测
+# hwm ~612B，LFN 路径缓冲只在打开文件时从内部堆取、用完即还。
+# ⚠️ 改本项后须 `rm firmware/sdkconfig` 再构建（旧生成物会掩盖 Kconfig 变更，DI-2）。
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=128
+
 # USB host 常驻（5A，ADR-002）后内部堆门线吃紧：claim FM-1 的 MIDI 接口本身占约 4.1KB 内部 RAM
 # （接口对象/HCD pipe/transfer 缓冲），把 USB-DWC 的 DMA 内存（transfer 缓冲、描述符表）改到 PSRAM
 CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y
@@ -42,5 +60,7 @@ CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y
 # 会在**前一个 FPU 持有者**（开机 sloop_hal_audio_init 里做过浮点的 main）栈底切出 132B FPU 保存区并把
 # TCB->pxStack 推进 132B；余量 < 132+16B 时下一次切出 main，taskCHECK_FOR_STACK_OVERFLOW 读到真实帧数据，
 # 误报「stack overflow in task main」（DI-74：console 任务首次浮点 AUD VOL 后 10s 内必崩）。
-# 4096 ⇒ 余量 ≥ 644B，覆盖 init 期间落在最深点的 144B 中断帧抖动。docs/dev/device-notes.md §12。
-CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+# 4096 时余量按 §5.5 门禁 ≥512B 却实测会落到 420B（5E-2 Task 12：最深点 = sloop_ui_start 在
+# main 任务上同步构建 SEQUENCER 页，同一固件 8 次开机在 420–516B 间抖动）⇒ 4608，实测余量 ≥932B。
+# docs/dev/device-notes.md §12。
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4608

@@ -1,0 +1,31 @@
+# soak 20261209-102036 port=/dev/ttyACM0 requested=300s measured=301s interval=60s cycle=12s
+# t_s internal_free internal_min psram_free streaming xrun audio_stack_free render_blocks render_mean_us render_max_us duty_mean duty_window duty_max key_count key_mean_us key_max_us input_stack_free ui_pool_free page bpm vbus_mv shunt_uv cur_ma temp_c ina
+1  66131  61620  29605792  1  19  2944  11630  1441  6852  24.83  nan  118.06  0  0  0  7868  48660  20  90  1011  0  0  31.1  ok
+61  65891  61620  29605592  1  22  2944  21967  1484  6852  25.57  26.402562639063568  118.06  10  1693  10040  7868  48684  20  90  1014  3  1  31.1  ok
+121  65879  61620  29605592  1  23  2944  32303  1501  6852  25.86  26.476334171826615  118.06  20  2492  13832  7868  48676  20  90  1018  -3  -1  31.1  ok
+181  65859  61620  29605592  1  24  2944  42640  1511  6852  26.03  26.561247944277838  118.06  30  2479  13832  7868  48680  20  90  1020  3  1  31.1  ok
+241  65859  61620  29605592  1  25  2944  52976  1514  6852  26.09  26.337523219814255  118.06  40  2595  13832  7868  48688  20  90  1021  -3  -1  31.1  ok
+301  65887  61620  29605592  1  25  2944  63312  1516  6852  26.12  26.27376160990713  118.06  50  2333  13832  7868  48688  20  90  1025  0  0  31.1  ok
+
+内存判定：HEAP_FLOOR=61440B（internal_free 与 internal_min），HEAP_NET_FLOOR=-8192B（首末差），HEAP_JITTER=2048B（连续 3 采样非增累计下滑容差）
+占空比判定：基线 9.44%（阶段 2 静默渲染），上限 2× = 18.88% 应用于相邻采样 duty_window=(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；duty_mean 保留本次启流累计值，首样本无窗口不判
+池检查：SEQUENCER 稳态 ×10 轮（组:代表页 MIXER:mixer→EDIT:sound→MIX:tools→SYNTH:dsyn→SEQ:live→SONG:song→FILE:projects→SYS:system，按轮交替 →seq）；pool_free 48648 -> 48660（Δ=12B，单次最小 -28B，容差 ±128B）
+逐轮 pool_free: 48648 48664 48636 48680 48672 48696 48668 48652 48656 48680 48660
+save 窗口：关闭（xrun 必须为 0）
+实测时长 301s / 请求 300s
+功耗记录（仅记录，不设门禁）：INA226 ina=ok 6/6 次；vbus_mv 1011..1025 mV（6/6 次有效）；shunt_uv -3..3 µV（6/6 次有效）；cur_ma -1..1 mA（6/6 次有效）
+温度记录（仅记录，不设门禁）：temp_c 31.1..31.1 ℃（6/6 次有效），首 31.1 → 末 31.1
+断言失败 0 项
+判定问题：
+- t=1s xrun=19
+- t=61s xrun=22
+- t=121s xrun=23
+- t=181s xrun=24
+- t=241s xrun=25
+- t=301s xrun=25
+- t=61s 占空比 duty_window=26.40% > 2×基线 18.88%（累计 duty_mean=25.57%）
+- t=121s 占空比 duty_window=26.48% > 2×基线 18.88%（累计 duty_mean=25.86%）
+- t=181s 占空比 duty_window=26.56% > 2×基线 18.88%（累计 duty_mean=26.03%）
+- t=241s 占空比 duty_window=26.34% > 2×基线 18.88%（累计 duty_mean=26.09%）
+- t=301s 占空比 duty_window=26.27% > 2×基线 18.88%（累计 duty_mean=26.12%）
+VERDICT: FAIL

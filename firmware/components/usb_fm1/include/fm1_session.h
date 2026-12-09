@@ -101,6 +101,37 @@ esp_err_t fm1_session_bk_put_begin(uint8_t obj, uint32_t len, uint32_t crc, uint
 esp_err_t fm1_session_bk_put_data(uint8_t obj, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
                                   TickType_t timeout);
 esp_err_t fm1_session_bk_put_end(uint8_t obj, bool commit, uint8_t *rc, TickType_t timeout);
+/* SMP 采样槽（5E-2 Task 9，协议 11..15）：与上面的请求共用同一把请求互斥与超时，回复的 slot / offset
+ * 回显逐项核对，不符 ESP_ERR_INVALID_RESPONSE；slot ≥ 4、空 rc / 出参、非法 offset / 长度
+ * ESP_ERR_INVALID_ARG。rc 是设备协议层结果（BEGIN/ERASE：0 ok / 1 flash；WRITE：0 ok / 1 参数 /
+ * 2 erase / 3 write / 4 slot in use；END：0 ok / 1 size / 2 header / 3 CRC / 4 flash / 5 zones）。
+ * 写请求不重试由调用方负责（工作壳的会话一次一块、失败即停）。此时刻只有 SMP_INFO 在设备侧是只读的。 */
+esp_err_t fm1_session_smp_begin(uint8_t slot, uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_smp_write(uint8_t slot, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
+                                TickType_t timeout);
+esp_err_t fm1_session_smp_end(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_smp_erase(uint8_t slot, uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_smp_info(edp_smp_info_t *out, TickType_t timeout);
+/* FM6 155B voice（5E-4 Task 18，协议 68..71；上游 editor_fm6.c）：与上面的请求共用同一把请求互斥与超时。
+ * GET/PUT 的 target 0 轨 / 1 银行 / 2 工厂；索引越界由 editor_proto 的参数构造函数拒绝（ESP_ERR_INVALID_ARG）。
+ * 回复的 target/index 回显逐项核对，不符 ESP_ERR_INVALID_RESPONSE；rc 是设备协议层结果
+ * （GET：0 ok / 1 参数 / 2 空槽或 flash；PUT：0 ok / 1 参数 / 2 flash / 3 走带中；
+ * ERASE：0 ok / 1 参数 / 2 flash / 3 走带中）。写 flash 的不重试由工作壳的会话负责（fm1_fm6.h）。 */
+esp_err_t fm1_session_fm6_get(uint8_t target, uint8_t index, edp_fm6_get_t *out, TickType_t timeout);
+esp_err_t fm1_session_fm6_put(uint8_t target, uint8_t index, const uint8_t packed[EDP_FM6_PACKED], uint8_t *rc,
+                              TickType_t timeout);
+esp_err_t fm1_session_fm6_list(edp_fm6_list_t *out, TickType_t timeout);
+esp_err_t fm1_session_fm6_erase(uint8_t index, uint8_t *rc, TickType_t timeout);
+/* DSYN 鼓合成（5E-3 Task 13，协议 72..76；上游 editor_dsyn.c）：与上面的请求共用同一把请求互斥与超时， * 回复里的 which / k+part / k+lane 回显逐项核对，不符 ESP_ERR_INVALID_RESPONSE；kit ≥ 4、part > 17、
+ * 空出参 / 空 rc / 长度不符 ESP_ERR_INVALID_ARG。rc 是设备协议层结果（PUT：0 ok / 1 参数；
+ * STORE：0 ok / 3 先停歌 / 4 flash；PLAY：0 ok / 1 参数）。GET 的 rc 1 = 没有这个 kit（仍是 ESP_OK，
+ * 由调用方读 rc）；STORE/PUT 的写不重试由工作壳的会话负责（fm1_dsyn.h）。 */
+esp_err_t fm1_session_dsyn_list(edp_dsyn_list_t *out, TickType_t timeout);
+esp_err_t fm1_session_dsyn_get(uint8_t which, edp_dsyn_get_t *out, TickType_t timeout);
+esp_err_t fm1_session_dsyn_put(uint8_t kit, uint8_t part, const uint8_t *data, size_t n, uint8_t *rc,
+                               TickType_t timeout);
+esp_err_t fm1_session_dsyn_store(uint8_t *rc, TickType_t timeout);
+esp_err_t fm1_session_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity, uint8_t *rc, TickType_t timeout);
 /* push 订阅者：每条解析成功的 push（计入 s_stats 的那些）在 fm1_cli 任务上下文回调一次，带解码后的
  * 参数；回调里不得阻塞、不得发请求。NULL 取消。 */
 typedef void (*fm1_session_push_cb_t)(const edp_push_t *push, void *user);

@@ -1,0 +1,24 @@
+
+sloop>  REC DYN COMP on
+REC DYN comp=1 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET thr -30
+REC DYN comp=1 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ratio10 40
+REC DYN comp=1 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN
+REC DYN comp=1 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC SELFTEST 5
+I (66687) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:56:57
+I (71497) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-065657.wav bytes=882000 frames=220500 crc=0xdb88435a
+REC SELFTEST path=/sdcard/REC/FM1_20261209-065657.wav bytes=882000 frames=220500 crc=0xdb88435a
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=52145 bytes=208580 peak=0,0 gr=-12 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC DYN COMP off
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC SELFTEST 5
+I (71797) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:57:02
+I (77737) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-065702.wav bytes=882000 frames=220500 crc=0x354b1c12
+REC SELFTEST path=/sdcard/REC/FM1_20261209-065702.wav bytes=882000 frames=220500 crc=0x354b1c12
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=52145 bytes=208580 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  

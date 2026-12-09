@@ -4,8 +4,9 @@
  * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 8 个组签
  * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
  * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER；5D-2 Task 6 起 13 页 / 8 组，
+ * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→
+ * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→REC→MIXER；5E-5 Task 24 起 14 页 / 8 组、
+ * 5E-6 Task 31 起 15 页 / 9 组（REC 是单页组），
  * MIXER 沿用 APP_PAGE_TRACKS 的 id）。PLAY 与 TRANSPORT 两页同任务退役
  * （APP_PAGE_PLAY=0 / APP_PAGE_TRANSPORT=3 留给 console 页名表做空位）。
  * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
@@ -22,17 +23,19 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "esp_err.h"
 #include "lvgl.h"
 #include "sloop_state.h"
 #include "sloop_store.h"
+#include "sloop_sample_ctl.h"
 
 /* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：MIXER / EDIT / MIX / SYNTH /
- * SEQ / SONG / FILE / SYS（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
- * PLAY 组 5D-2 Task 6 删除） */
-#define SLOOP_UI_GROUPS 8
+ * SEQ / SONG / FILE / SYS / REC（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
+ * PLAY 组 5D-2 Task 6 删除；REC 组 5E-6 Task 31 追加，单页 RECORDER） */
+#define SLOOP_UI_GROUPS 9
 
 /* 页面注册表条目（ADR-008）。注册顺序 = 子签顺序（组内），组顺序见
  * sloop_ui_page_order_next()。id 为 app_page_t（< APP_STATE_PAGES）。
@@ -49,7 +52,7 @@ typedef struct {
     uint32_t est_bytes;
 } ui_page_t;
 
-/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 13 页 / 8 组）。
+/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 15 页 / 9 组）。
  * 注册表只增不删：先注册的外部页在内置页注册之后仍保留（内置注册幂等）。
  * 注册表只保存指针：ui_page_t 与 title 必须是静态生命周期（不得指向栈/临时内存）。
  * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数/页 id 非法或重复）；ESP_ERR_NO_MEM
@@ -254,30 +257,29 @@ typedef enum {
     SLOOP_TAP_SAMPLE_ACTION, /* SAMPLE 页 ERASE chip：a=页 id b=槽号(0..3) v=2（CMD_SAMPLE_ERASE；
                               * 当前 SET 不在 USR1..USR4 时页面本地拒绝、不下发命令）。
                               * 动作结果文本由 `sloop_ui_sample_status_text()` 与屏幕同源给出。 */
-    SLOOP_TAP_DSYN_SEL,      /* DSYN 页选择（P4-D Task 9）：SYN1..4 / LANE ± / 字段页 chip /
-                              * 旋钮（只设焦点）。a=kit(0..3) b=lane(0..15) d=字段页(0..3)
-                              * v=1。`UI DSYN KIT/LANE/PAGE` 与这些 chip 共用同一状态。 */
-    SLOOP_TAP_DSYN_FIELD,    /* DSYN 页单字段写（± chip；TAP 不能拖拽）：a=字段码（0..23 =
-                              * sloop_dsyn_field_t，0x80 CRUSH，0x81 KIT SRC）v=**写后回读**
-                              * err=0 成功 / 2 = 命令失败（synth_status != OK）。字段名由
-                              * `sloop_ui_dsyn_field_name()` 给出。 */
-    SLOOP_TAP_DSYN_STORE,    /* DSYN 页 STORE chip：CMD_DSYN_STORE；结果文本由
-                              * `sloop_ui_dsyn_status_text()` 与屏幕同源给出。 */
-    SLOOP_TAP_DSYN_AUDITION, /* DSYN 页 AUDITION chip：a=kit b=lane v=velocity（固定 100） */
-    SLOOP_TAP_DSYN_KIT,      /* KIT 页 KIT SRC 的 ±：a=kit b=**新的工厂 kit 序号**（0..31）
-                              * v=写后回读的 src（CMD_DSYN_LOAD_KIT；套用即覆盖该 kit）。 */
-    SLOOP_TAP_FM6P_SEL,      /* FM6P 页选择（P4-D Task 10）：OP1..OP6 / 字段页 chip / 旋钮
-                              * （只设焦点）。a=op(0..5) b=字段页(0..5) v=1。
-                              * `UI FM6P OP/PAGE` 与这些 chip 共用同一页内状态。 */
-    SLOOP_TAP_FM6P_FIELD,    /* FM6P 单字段写（底部 ±；TAP 不能拖拽）：a=op(0..6，6=全局)
-                              * b=字段号 v=**写后回读** err=0 成功 / 1 = 锁定页拒绝（未下发
-                              * 命令，v 为写前真值）/ 2 = 命令失败（synth_status != OK）。
-                              * 字段名由 `sloop_ui_fm6p_field_name()` 给出。 */
-    SLOOP_TAP_FM6P_BANK,     /* BANK 行槽号 ±：a=新槽号(0..26) d=±1（只改页内目标槽）
-                              * 锁定页拒绝（不改槽，a 为原值）。 */
-    SLOOP_TAP_FM6P_SAVE,     /* SAVE chip：a=目标槽 v=0 已下发 CMD_BANK_PUT / 1 锁定页拒绝
-                              * （未下发命令）。结果文本由 `sloop_ui_fm6p_status_text()` 与
-                              * 屏幕同源给出。 */
+    SLOOP_TAP_DSYN_SEL,      /* DSYN 页选择（5E-3 Task 14）：kit chip / lane 垫 / 卡片旋钮
+                              * （只设焦点）。a=kit(0..3) b=lane(0..15) d=卡片(0..3)
+                              * v=旋钮扁平下标（卡片命中为 0xFF）。 */
+    SLOOP_TAP_DSYN_FIELD,    /* DSYN 页单字段写（旋钮拖动 / 键盘 / `UI DSYN KNOB`）：
+                              * a=字段码（0..23）b=卡片(0..3) d=卡内旋钮 v=**写后回读**
+                              * err=0 成功 / 2 = 命令失败（synth_status != OK）。
+                              * 字段名由 `sloop_ui_dsyn_field_name()` 给出。 */
+    SLOOP_TAP_DSYN_STORE,    /* 空位（5E-3 Task 14 起 Store 走 SLOOP_TAP_DSYN_ACTION） */
+    SLOOP_TAP_DSYN_AUDITION, /* 空位（5E-3 Task 14 起 lane 垫走 SLOOP_TAP_DSYN_ACTION） */
+    SLOOP_TAP_DSYN_KIT,      /* 空位（5E-3 Task 14 起 Copy 走 SLOOP_TAP_DSYN_ACTION） */
+    SLOOP_TAP_FM6P_SEL,      /* FM6P 页选择（5E-4 Task 19）：Track chip / 槽菜单 / 算子卡 /
+                              * 旋钮命中（只设焦点）。a=track(0..2) b=slot(0..34)
+                              * d=op(0..5) v=扁平旋钮下标(0..143) 或 0xFFFF（非旋钮）。
+                              * 槽菜单选中改走 SLOOP_TAP_FM6P_BANK。 */
+    SLOOP_TAP_FM6P_FIELD,    /* FM6P 单字段写（旋钮拖动 / 键盘 / ALG ±）：a=op(0..6，6=全局)
+                              * b=字段号 v=**写后回读值**（ALG 是屏幕 1..32）err=0 成功 /
+                              * 1 = 拒绝（NOT FM6 / 空槽）。字段名由
+                              * `sloop_ui_fm6p_field_name()` 给出。 */
+    SLOOP_TAP_FM6P_BANK,     /* 槽下拉选中：a=新槽号(0..34)（只改页内目标槽） */
+    SLOOP_TAP_FM6P_SAVE,     /* FM6P 动作结果（库条芯片 / Voice 按钮）：a=sloop_fm6p_act_t
+                              * b=槽号(0..34) v=COMPANION 的 rc（0/1/2/3，0xFF 传输失败）
+                              * err=0 成功 / 1 = 拒绝或失败；结果文本由
+                              * `sloop_ui_fm6p_status_text()` 与屏幕同源给出。 */
     SLOOP_TAP_SONG_SECTION,  /* SONG 页 A–D 卡：a=页 id b=section(0..3)（UI 局部选中，不写引擎） */
     SLOOP_TAP_SONG_ENTRY,    /* SONG 页歌曲条目 **0 起**（0..15）：a=页 id b=entry（UI
                               * 局部选中；屏幕 `01`/`ENTRY 2` 是 1 起，刻意的两种口径） */
@@ -353,6 +355,26 @@ typedef enum {
                               * 不产生 TAP 结果）、err = 0 受理 / 1 执行端拒绝（SLOOP_LIVE_ERR_REJECTED） */
     SLOOP_TAP_SONG_EDIT,     /* SONG 编排编辑器：a=sloop_song_edit_ctl_t、b=折叠卡 0 起（底栏 0xFF）、
                               * v=操作后的值、err=0 成功/受理，否则 app_seq_status_t；提示与屏幕同源。 */
+    SLOOP_TAP_TEXT,          /* 共享文本输入模态（5E-1 Task 4；挂顶层 layer）：a=控件
+                              * （0 DEL / 1 OK / 2 CANCEL）、b=操作后的长度、v=操作后 active。
+                              * 模态打开时先于页面 hit-test 命中（矩形见 page 文件头）*/
+    SLOOP_TAP_RECORDER = 55, /* RECORDER 页（5E-6 Task 31）：a=SLOOP_REC_CTL_*、b=旋钮/分析器
+                              * 序号、v=写后值（开关 = 0/1；旋钮 = 服务字段原始值；REC/STOP =
+                              * 1）、d=方向（旋钮 TAP = +1）、err=0 成功 / 1 未动作或失败。
+                              * 回显见 docs/dev/reference/console-and-injection.md。 */
+    SLOOP_TAP_SAMPLE_UI = 56, /* Samples 页的其余控件（5E-2 Task 10）：a=sloop_sample_ctl_t、
+                               * b=行/序号、v=写后回读值、d=方向、err=0 成功 / 2 命令失败 /
+                               * sloop_sample_ctl.h 的语义。槽选择与 ERASE 仍走
+                               * SLOOP_TAP_SAMPLE_SLOT / SAMPLE_ACTION（数值不变）。 */
+    SLOOP_TAP_DSYN_ACTION,   /* DSYN 动作卡 / lane 垫（5E-3 Task 14）：a=sloop_dsyn_act_t、
+                              * b=kit、d=lane、v=动作结果（STORE=rc、USE/COPY/RESET/NAME=1 成功、
+                              * LANE=velocity）、err=0 成功 / 1 被拒 / 2 命令失败。 */
+    SLOOP_TAP_PATTERNS = 58, /* PATTERNS 页（5E-5 Task 24）：a=kind（0 piano / 1 drum）、
+                              * b=列表绝对下标（kind chip = 0xFF）、d=PAT_ACT_*（0 选中 /
+                              * 1 Load / 2 Rename / 3 Delete / 4 kind chip）、
+                              * v=写后行数/步数、err=0 成功 / 1 拒绝（走带中/无数据）/
+                              * 2 命令失败。规格 §5.1 写的 54 与 5E-1 的 SLOOP_TAP_TEXT 冲突，
+                              * 按「只增不重排」从末尾追加（见 docs/dev/reference/console-and-injection.md）。 */
 } sloop_tap_kind_t;
 
 /* SLOOP_TAP_LIVE 的 a（控件编号是脚本与日志的接口，只增不重排）。瞬时控件（垫 / THROW / FILL / STU / 发送）
@@ -374,6 +396,21 @@ typedef enum {
 /* SLOOP_TAP_LIVE 的 err：0 = 命令已受理；1 = 执行端拒绝（快照不可用 / 诊断冻结，未下发） */
 #define SLOOP_LIVE_ERR_REJECTED 1u
 
+/* SLOOP_TAP_RECORDER（5E-6 Task 31）的 a：RECORDER 页控件编号（脚本与日志的接口，只增不重排）。
+ * b = 旋钮扁平下标 0..9 / 分析器下标 0..3；v = 写后值（开关 0/1、旋钮原始值、REC/STOP 1）；
+ * d = 方向（旋钮 TAP = +1）；err = 0 成功 / 1 未动作或失败（屏幕状态行给出原因）。 */
+enum {
+    SLOOP_REC_CTL_REC = 0,
+    SLOOP_REC_CTL_STOP,
+    SLOOP_REC_CTL_TEST,
+    SLOOP_REC_CTL_DATE,
+    SLOOP_REC_CTL_NAME,
+    SLOOP_REC_CTL_COMP,
+    SLOOP_REC_CTL_LIM,
+    SLOOP_REC_CTL_KNOB,
+    SLOOP_REC_CTL_ANA,
+};
+
 typedef enum {
     SLOOP_SONG_EDIT_SELECT = 0, SLOOP_SONG_EDIT_LEFT, SLOOP_SONG_EDIT_RIGHT, SLOOP_SONG_EDIT_DELETE,
     SLOOP_SONG_EDIT_SECTION, SLOOP_SONG_EDIT_BARS_DN, SLOOP_SONG_EDIT_BARS_UP,
@@ -394,8 +431,10 @@ enum { SLOOP_SEQ_BTN_LIVE = 0, SLOOP_SEQ_BTN_SEND, SLOOP_SEQ_BTN_CLEAR, SLOOP_SE
        SLOOP_SEQ_BTN_TIE, SLOOP_SEQ_BTN_RH_DOWN, SLOOP_SEQ_BTN_RH_UP,
        SLOOP_SEQ_BTN_STEP, /* 第二行 `STEP n`（5D-1b Task 8）：两种轨型都有；b = 打开的对话框步（0 起）*/
        /* 5D-2 Task 5：原 TRANSPORT 页的 pattern 工具并入第二行（两种轨型都有；ROT = 轮转一步，LEN 的 ×2 / ÷2 一对，
-        * UNDO / REDO 各一步）。b = 写后回读值：ROT = 0、×2/÷2 = 轨 LEN、UNDO/REDO = 0 */
+        * UNDO / REDO 各一步）。b = 写后回读值：ROT = 0、×2/÷2 = 轨 LEN、UNDO/REDO = 0。
+        * 5E-5 Task 25：`SAVE` 打开文本模态（名字）→ `sloop_ui_pattern_save`；b = 0 */
        SLOOP_SEQ_BTN_ROT, SLOOP_SEQ_BTN_LEN_X2, SLOOP_SEQ_BTN_LEN_D2, SLOOP_SEQ_BTN_UNDO, SLOOP_SEQ_BTN_REDO,
+       SLOOP_SEQ_BTN_SAVE,
        SLOOP_SEQ_BTN_MAX };
 /* 步编辑对话框（5D-1b Task 8）的 TAP 种类（SLOOP_TAP_SEQ_STEPDLG）：a = 控件（sloop_seq_sd_ctl_t）、b = 对话框步
  * （0 起）、v / d / sel 按控件（文案由 sloop_ui_seq_stepdlg_desc 给出）、err = 结果码。 */
@@ -418,10 +457,12 @@ typedef enum {
  * 数值是脚本与日志的接口。 */
 _Static_assert(SLOOP_TAP_MIXER_LEVEL == 40 && SLOOP_TAP_MIXER_EDIT == 43 && SLOOP_TAP_MODE == 44 &&
                    SLOOP_TAP_SEQ_CELL == 46 && SLOOP_TAP_SEQ_BAR == 48 && SLOOP_TAP_SEQ_ROLL == 49 &&
-                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52 && SLOOP_TAP_SONG_EDIT == 53,
+                   SLOOP_TAP_SEQ_KEYS == 50 && SLOOP_TAP_SEQ_STEPDLG == 51 && SLOOP_TAP_LIVE == 52 && SLOOP_TAP_SONG_EDIT == 53 &&
+                   SLOOP_TAP_TEXT == 54 && SLOOP_TAP_RECORDER == 55 && SLOOP_TAP_PATTERNS == 58,
                "SLOOP_TAP_MIXER_* 必须从 40 起追加；SLOOP_TAP_MODE = 44（5C-3）、SLOOP_TAP_SEQ_CELL = 46 / "
                "SLOOP_TAP_SEQ_BAR = 48（5D-1a）/ SLOOP_TAP_SEQ_ROLL = 49 / SLOOP_TAP_SEQ_KEYS = 50 / "
-               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）");
+               "SLOOP_TAP_SEQ_STEPDLG == 51（5D-1b）/ SLOOP_TAP_LIVE == 52（5D-2）/ SLOOP_TAP_TEXT == 54（5E-1）/ "
+               "SLOOP_TAP_RECORDER == 55（5E-6）/ SLOOP_TAP_PATTERNS == 58（5E-5；只增不重排）");
 
 /* SEQUENCER 页鼓格写的两种非 app_seq_status_t 结果（sloop_tap_result_t.err；屏幕提示同源） */
 #define SLOOP_SEQ_ERR_REJECTED 9u    /* 执行端拒绝：没下发、本地也没写（快照不可用 / 入队或载荷池整组预检没过） */
@@ -453,7 +494,7 @@ typedef enum {
     SLOOP_SONG_ACT_COUNT,
 } sloop_song_act_t;
 
-typedef struct {
+typedef struct sloop_tap_result {
     sloop_tap_kind_t kind;
     uint8_t a, b;
     int16_t v;
@@ -462,6 +503,8 @@ typedef struct {
                   * 5 blocked / 4 full / 3 invalid / 2 not_found / 7 error）；
                   * SLOOP_TAP_SEQ_* 的专用码见各自的 SLOOP_SEQ_ERR_* 。 */
     uint8_t sel; /* SLOOP_TAP_SEQ_ROLL：写后 / 切换后的选择音数（5D-1b Task 6a；其余种类 0）*/
+    uint8_t kit; /* SLOOP_TAP_DSYN_*：当前 kit（其它 kind 0） */
+    uint8_t lane; /* SLOOP_TAP_DSYN_*：当前 / 命中的 lane（其它 kind 0） */
 } sloop_tap_result_t;
 
 typedef enum {
@@ -473,6 +516,37 @@ typedef enum {
 } sloop_tap_result_status_t;
 
 sloop_tap_result_status_t sloop_ui_input_tap(int16_t x, int16_t y, sloop_tap_result_t *out);
+
+/* 共享文本输入模态（5E-1 Task 4，关 DI-37 的 UI 部分）：标题 + 输入框 + DEL / OK / CANCEL，
+ * 挂在**顶层 layer**（不新增 LVGL 页、不占页面 est；页面切换不销毁模态）。字符输入走键盘
+ * （输入任务在演奏/层路由之前吞掉 A–Z / 0–9 / space / del / backspace / enter / esc；
+ * `tab` 透传并关闭模态），页面用 poll 在 update 里接走确认结果。
+ * - open：title 可 NULL；initial 过字符集与 max_len（0 或 >40 钳到 40）；charset 见
+ *   `docs/dev/reference/console-and-injection.md` 的 TEXT 行（0 默认 / 1 名字 / 2 全可打印）。
+ *   返回 false = 参数非法（title 超过 24 字节或含非可打印字符）。
+ * - active：模态是否打开（任意任务，不取 LVGL 锁）。
+ * - poll：true = **刚**确认；把文本拷进 out（cap 不够则截断）并清一次性 pending。
+ * - stat：console `TEXT STAT` 用的只读快照（active/pending/len/max/charset/title/text）。
+ * 线程：open/poll/stat 可从任意任务调用；控件在下一个 30ms UI 拍落地。 */
+#define SLOOP_UI_TEXT_MAX 40      /* 输入缓冲上限（调用方的 8/10/40 由它钳住；5E-5 起 pattern 名 40）*/
+#define SLOOP_UI_TEXT_TITLE_MAX 24 /* 标题上限（ASCII）*/
+typedef struct {
+    bool active;  /* 模态打开 */
+    bool pending; /* 已确认、还未被 poll 接走 */
+    uint8_t len, max_len, charset;
+    char title[SLOOP_UI_TEXT_TITLE_MAX + 1];
+    char text[SLOOP_UI_TEXT_MAX + 1];
+} sloop_ui_text_stat_t;
+
+bool sloop_ui_text_open(const char *title, const char *initial, uint8_t max_len, uint8_t charset);
+bool sloop_ui_text_active(void);
+bool sloop_ui_text_poll(char *out, size_t cap);
+bool sloop_ui_text_stat(sloop_ui_text_stat_t *out);
+/* console `TEXT TYPE|OK|CANCEL` 与页面动作的模型入口（与键盘路由走同一份纯模型：字符集与
+ * 上限同源）。type 返回 false = 字符被字符集/上限拒绝；confirm/cancel 与 enter/esc 同义。 */
+bool sloop_ui_text_type(char c);
+void sloop_ui_text_confirm(void);
+void sloop_ui_text_cancel(void);
 
 /* FILE 页上下文（InputManager 路由，P4-B Task 12）：当前页是 PROJECTS/PRESETS 时
  * ←/→ 在槽位间移动选中槽、ENTER = LOAD（SAVE/ERASE 只走触摸按钮与 console，避免与
@@ -680,58 +754,164 @@ const char *sloop_ui_bank_status_text(void);
  * （只读 UI 局部态 + 状态层快照），可在 console/任意任务调用。 */
 const char *sloop_ui_sample_status_text(void);
 
-/* DSYN 页（P4-D Task 9；SYNTH 组的鼓合成编辑页）：
- *  - kit/lane 选择是状态层保存的 UI 局部态（`state_set_dsyn_select`）：页面 chip 与
- *    console `UI DSYN KIT/LANE` 共用，TAP 之后 `STATE SNAP` 的 dsyn_kit/dsyn_lane 即
- *    刻反映屏幕；DSYN 与选中轨无关，本页没有锁定态。
- *  - 字段页（SND1/SND2/SND3/KIT）是**页内 UI 局部态**（`sloop_ui_dsyn_page_get/set`
- *    与页面 chip 共用；console `UI DSYN PAGE` 只写这一静态量，30ms UI 定时器下一拍
- *    重配旋钮）。跨组页面重建保留（与 step_window 同类）。
- *  - ←/→ 在 8 槽间移动焦点（跳过当前页的空槽、环绕），↑/↓ 调焦点槽 ±1（经状态层
- *    命令，控件由下一拍刷新）。KIT 页的 CRUSH（0..255）与 24 个声音字段同一路径
- *    （`CMD_DSYN_CRUSH`），KIT SRC 的值变化套用工厂 kit（`CMD_DSYN_LOAD_KIT`）。非 DSYN 页为空操作；都不取 LVGL 锁（输入任务调用）。
- *  - `sloop_ui_dsyn_status_text` 是 console `TAP … status="…"` 的文本源（与屏幕同源，
- *    theme.h 的 ui_dsyn_status_text 单一映射）；页未建（控件已随组作用域销毁）或当前页
- *    不是 DSYN 时返回 NULL（与 BANK/SAMPLE 行同口径）。
- *  - `sloop_ui_dsyn_field_name` 把 TAP 回显的字段码翻译成显示名（0x80/0x81 = KIT 页的
- *    CRUSH / KIT SRC 伪字段），未知码返回 NULL。 */
+/* Samples 页（5E-2 Task 10；独立页，从参数页框架摘出）：
+ *  - 模式 / 选中槽 / 名字是页内 UI 局部态；console `UI SAMPLE ...` 与页面控件共用。
+ *  - open_count/open_pick 只服务注入与无人值守验证：Open 把 `/storage/in` 与
+ *    `/sdcard/WAV` 的 .wav 列进页面缓冲，open_pick(n) 与点文件行同一动作函数
+ *    （sample_src_add_path，只有 Send 才写槽/上传）。
+ *  - mark(op, index, delta)：0 加标记（index 忽略）、1 移动（delta = 采样帧）、
+ *    2 删除、3 按 hits、4 按网格、5 按等分。与页面按钮同一动作函数。
+ *  - send 用当前源列表/标记调 sample_job_build_slot（LOCAL 写槽 / COMPANION 上传）。
+ *  - 键盘：←/→ 选槽、↑/↓ 选行/标记、ENTER 播放/选中。 */
+#define SLOOP_UI_SAMPLE_MODE_FILES 0u
+#define SLOOP_UI_SAMPLE_MODE_CHOP  1u
+uint8_t sloop_ui_sample_slot_get(void);
+const char *sloop_ui_sample_name(void);
+void sloop_ui_sample_slot_set(uint8_t slot);
+uint8_t sloop_ui_sample_mode_get(void);
+void sloop_ui_sample_mode_set(uint8_t mode);
+uint8_t sloop_ui_sample_sens_get(void);
+uint32_t sloop_ui_sample_open_count(void);
+bool sloop_ui_sample_open_pick(uint32_t index);
+bool sloop_ui_sample_send(void);
+bool sloop_ui_sample_mark(uint8_t op, uint8_t index, int32_t delta);
+bool sloop_ui_sample_page_active(void);
+void sloop_ui_sample_slot_move(int8_t delta);
+void sloop_ui_sample_row_move(int8_t delta);
+void sloop_ui_sample_enter(void);
+
+/* DSYN 页（5E-3 Task 14；SYNTH 组的鼓合成编辑页，版式对齐 Sloop Go）：
+ *  - kit/lane 选择是状态层保存的 UI 局部态（`state_set_dsyn_select`）：页眉 `SYNn` chip /
+ *    底部 lane 垫与 console `UI DSYN KIT/LANE` 共用，TAP 之后 `STATE SNAP` 的
+ *    dsyn_kit/dsyn_lane 即刻反映屏幕；DSYN 与选中轨无关，本页没有锁定态。
+ *  - 四张卡片（TONE 11 / NOISE 7 / FILTER 5 / OUTPUT 2 + CRUSH / S&H）常驻；`PAGE 0..3`
+ *    只把焦点挪到该卡首旋钮（页内 UI 局部态，跨组重建保留）。
+ *  - ←/→ 在 27 个旋钮的扁平序里移动焦点（环绕），↑/↓ 调焦点旋钮 ±1（经状态层命令，
+ *    控件由下一拍刷新）。CRUSH / S&H 是 kit 级伪控件（`CMD_DSYN_CRUSH`）；FILTER 的
+ *    `ON` 与 `FILTER` 共用 `SLOOP_DSYN_FLT_MODE` 的位；name 走 `CMD_DSYN_HEAD`；
+ *    Copy = `CMD_DSYN_LOAD_KIT`；Reset = `CMD_DSYN_RESET_LANE`（LOCAL；COMPANION 无工厂
+ *    lane 数据，执行端拒绝）。非 DSYN 页为空操作；都不取 LVGL 锁（输入任务调用）。
+ *  - `sloop_ui_dsyn_status_text` 是 console `TAP … status="…"` 的文本源（与屏幕同源）；
+ *    页未建（控件已随组作用域销毁）或当前页不是 DSYN 时返回 NULL。
+ *  - `sloop_ui_dsyn_field_name` 把 TAP 回显的字段码翻译成显示名（0x80/0x81 = CRUSH /
+ *    S&H 伪控件），未知码返回 NULL。 */
 #define SLOOP_UI_DSYN_PAGES 4u
+/* SLOOP_TAP_DSYN_ACTION 的 a（动作编号是脚本与日志的接口，只增不重排）。 */
+typedef enum {
+    SLOOP_DSYN_ACT_STORE = 0,
+    SLOOP_DSYN_ACT_USE,
+    SLOOP_DSYN_ACT_COPY,
+    SLOOP_DSYN_ACT_RESET,
+    SLOOP_DSYN_ACT_NAME,
+    SLOOP_DSYN_ACT_LANE,
+    SLOOP_DSYN_ACT_FROM,
+    SLOOP_DSYN_ACT_COUNT,
+} sloop_dsyn_act_t;
 bool sloop_ui_dsyn_page_active(void);
-void sloop_ui_dsyn_focus_move(int8_t delta); /* ←/→：±1 槽（跳过空槽，环绕） */
-void sloop_ui_dsyn_adjust(int8_t delta);     /* ↑/↓：焦点槽 ±1 原始单位 */
+void sloop_ui_dsyn_focus_move(int8_t delta); /* ←/→：27 个旋钮的扁平序 ±1（环绕） */
+void sloop_ui_dsyn_adjust(int8_t delta);     /* ↑/↓：焦点旋钮 ±1 原始单位 */
 uint8_t sloop_ui_dsyn_page_get(void);
-void sloop_ui_dsyn_page_set(uint8_t page);   /* 0=SND1 1=SND2 2=SND3 3=KIT；越界忽略 */
+void sloop_ui_dsyn_page_set(uint8_t page);   /* 0..3 = 卡片（TONE/NOISE/FILTER/OUTPUT） */
+/* 调试注入（`UI DSYN KNOB <flat> press|drag <dx> <dy>`）：合成点 = 旋钮中心 + dx/dy，
+ * 走与物理触摸相同的相对拖动换算。返回 ESP_OK / INVALID_STATE / NOT_FOUND。 */
+esp_err_t sloop_ui_dsyn_test_knob(uint8_t flat, int32_t dx, int32_t dy, bool press, int16_t *value);
+/* kit 只读副本（console TAP 回显 / 诊断）：LOCAL = core 的 4 kit，COMPANION = fm1_state
+ * 缓存（未读时登记 GET 并返回 false）。 */
+bool sloop_ui_dsyn_kit(uint8_t kit, sloop_dsyn_kit_t *out);
 /* 清掉「最近一次动作」的结果（状态行下一拍回到 DIRTY/空）。console `UI DSYN KIT/LANE`
  * 与页面 chip 同语义：换 kit/lane 是上下文切换，不继续显示旧 lane 的 EDIT OK。 */
 void sloop_ui_dsyn_clear_action(void);
 const char *sloop_ui_dsyn_status_text(void);
 const char *sloop_ui_dsyn_field_name(uint8_t code);
 
-/* FM6P 页（P4-D Task 10；SYNTH 组的 FM6 155B 深度 patch 编辑页）：
- *  - 算子（OP1..OP6）与字段页（EG/LEVEL/PITCH/PEG/VOICE/LFO）都是**页内 UI 局部态**
- *    （`sloop_ui_fm6p_op_get/set`、`..._page_get/set` 与页面 chip 共用；console
- *    `UI FM6P OP/PAGE` 只写这两个静态量，30ms UI 定时器下一拍重配旋钮）。跨组页面
- *    重建保留。算子只影响 EG/LEVEL/PITCH 三页（那三页编辑该算子的字段块），
- *    PEG/VOICE/LFO 三页是全局块（op 6）。
- *  - ←/→ 在 8 槽间移动焦点（跳过当前页的空槽、环绕），↑/↓ 调焦点槽 ±1（经
- *    `CMD_FM6_SET`，控件由下一拍刷新）。锁定页（选中轨不是 FM6，含鼓轨）为空操作；
+/* FM6P 页（5E-4 Task 19 重做；SYNTH 组第 3 张子签，页 id 13）：
+ *  - 页面内 UI 局部态：选中轨（0..2）/ 目标槽（0..34 = F1..F8 + B1..B27）/ Live
+ *    芯片（true = 每次编辑下发，false = 只改编辑缓冲，Send 时单发）/ 选中算子 0..5 /
+ *    焦点扁平下标 0..143（6 张算子卡各 21 + Voice 3 + LFO 7 + PEG 8）。跨组页面
+ *    重建保留；`UI FM6P TRACK/SLOT/MODE/OP/FOCUS` 与页面 chip 共用。
+ *  - ←/→ 在 144 个旋钮间移动焦点（环绕），↑/↓ 调焦点旋钮 ±1（经 `CMD_FM6_SET` /
+ *    COMPANION 的整 patch 下发，控件由下一拍刷新）。锁定页（选中轨不是 FM6）为空操作；
  *    都不取 LVGL 锁（输入任务调用）。
- *  - `sloop_ui_fm6p_status_text` 是 console `TAP … status="…"` 的文本源（与屏幕同源，
- *    theme.h 的 ui_fm6p_status_text 单一映射）；页未建（控件已随组作用域销毁）或当前
- *    页不是 FM6P 时返回 NULL（与 BANK/SAMPLE/DSYN 行同口径）。
- *  - `sloop_ui_fm6p_field_name` 把 TAP 回显的 (op, field) 翻译成描述符 label
- *    （如 `ALG` / `R1`），空槽/越界返回 NULL。 */
+ *  - `sloop_ui_fm6p_status_text` 是 console `TAP … status="…"` 的文本源（与屏幕同源）；
+ *    页未建（控件已随组作用域销毁）或当前页不是 FM6P 时返回 NULL。
+ *  - `sloop_ui_fm6p_field_name` 把 TAP 回显的 (op, field) 翻译成屏幕标签（如 `ALG` /
+ *    `R1` / `WAVE`），未知返回 NULL。 */
 #define SLOOP_UI_FM6P_OPS 6u
-#define SLOOP_UI_FM6P_PAGES 6u
+#define SLOOP_UI_FM6P_SLOTS 35u
+#define SLOOP_UI_FM6P_KNOBS 144u
+/* SLOOP_TAP_FM6P_SAVE 的 a（动作编号是脚本与日志的接口，只增不重排）。 */
+typedef enum {
+    SLOOP_FM6P_ACT_READ = 0,
+    SLOOP_FM6P_ACT_SEND,
+    SLOOP_FM6P_ACT_LOAD,
+    SLOOP_FM6P_ACT_STORE,
+    SLOOP_FM6P_ACT_USE,
+    SLOOP_FM6P_ACT_ERASE,
+    SLOOP_FM6P_ACT_SWITCH,
+    SLOOP_FM6P_ACT_LIVE,
+    SLOOP_FM6P_ACT_STORE_MODE,
+    SLOOP_FM6P_ACT_NAME,
+    SLOOP_FM6P_ACT_INIT,
+    SLOOP_FM6P_ACT_RANDOM,
+    SLOOP_FM6P_ACT_ALG,
+    SLOOP_FM6P_ACT_COUNT,
+} sloop_fm6p_act_t;
 bool sloop_ui_fm6p_page_active(void);
-void sloop_ui_fm6p_focus_move(int8_t delta); /* ←/→：±1 槽（跳过空槽，环绕） */
-void sloop_ui_fm6p_adjust(int8_t delta);     /* ↑/↓：焦点槽 ±1 原始单位（锁定页忽略） */
+void sloop_ui_fm6p_focus_move(int8_t delta); /* ←/→：144 个旋钮的扁平序 ±1（环绕） */
+void sloop_ui_fm6p_adjust(int8_t delta);     /* ↑/↓：焦点旋钮 ±1 原始单位（锁定页忽略） */
 uint8_t sloop_ui_fm6p_op_get(void);
-void sloop_ui_fm6p_op_set(uint8_t op);       /* 0..5 = OP1..OP6；越界忽略 */
-uint8_t sloop_ui_fm6p_page_get(void);
-void sloop_ui_fm6p_page_set(uint8_t page);   /* 0=EG 1=LEVEL 2=PITCH 3=PEG 4=VOICE 5=LFO */
+void sloop_ui_fm6p_op_set(uint8_t op);       /* 0..5 = OP1..OP6（同时把焦点放到该卡首槽） */
+uint8_t sloop_ui_fm6p_track_get(void);
+void sloop_ui_fm6p_track_set(uint8_t track); /* 0..2：选中该合成轨（CMD_SELECT_TRACK） */
+uint8_t sloop_ui_fm6p_slot_get(void);
+void sloop_ui_fm6p_slot_set(uint8_t slot);   /* 0..34 = F1..F8 + B1..B27（页内量） */
+bool sloop_ui_fm6p_mode_get(void);           /* true = Live / false = Store */
+void sloop_ui_fm6p_mode_set(bool live);
+uint8_t sloop_ui_fm6p_focus_get(void);
+void sloop_ui_fm6p_focus_set(uint8_t flat);
 const char *sloop_ui_fm6p_status_text(void);
 const char *sloop_ui_fm6p_field_name(uint8_t op, uint8_t field);
+
+/* PATTERNS 页（5E-5 Task 24；SEQ 组第三张子签，页 id 22）：MIDI pattern 库的只读列表 +
+ * Load / Rename / Delete（库在 Tab5 本地 `/storage/midi/{piano,drum}`，与执行端模式无关）。
+ *  - 页面只读 `sloop_patterns_list`（文档化只读例外，同 PROJECTS）；改名/删除/保存经
+ *    `sloop_patterns_*`，Load 的步写与卷帘/键盘同一条 `CMD_STEP_WRITE` /
+ *    `CMD_DRUM_STEP_WRITE` / `CMD_SET_PARAM{P_SLEN}` 路径。
+ *  - `sloop_ui_transport_active`：LOCAL = 本地引擎 playing，COMPANION = 设备快照 playing；
+ *    pattern 的 Save/Rename/Delete 在走带中拒绝（屏幕上 `STOP BEFORE …`）。
+ *  - `sloop_ui_pattern_apply`：把一个 pattern（按列表名字）应用成 track 的整轨图案
+ *    （`seq_clip_to_track`：LEN 撑到 clip 长度 + 整轨替换；钢琴一条 `CMD_STEP_WRITE`，
+ *    鼓每步一条 `CMD_DRUM_STEP_WRITE`）。调用前该轨步数据必须可读
+ *    （`sloop_ui_steps_valid()`）；kind 与轨型不符（钢琴 0..2 / 鼓 3）返回 false。
+ *    `*len` / `*dropped` 回填写出的 LEN 与丢音数（可 NULL）；status 是给屏幕/console 的
+ *    短令牌（`LOADED` / `invalid` / `read` / `rejected`）。
+ *  - `sloop_ui_pattern_save`：把 track 的当前图案采集为 clip 并保存为 name（同名拒绝）。
+ *    走带中 / 步不可读 / 写盘失败分别给 `playing` / `read` / `save`；成功 `SAVED`。 */
+bool sloop_ui_transport_active(void);
+/* 选中轨（0..3；COMPANION = 设备 LIVE sel）与「该轨步数据现在可读」（COMPANION = 设备选中轨且
+ * 整轨装载完成）。窄读口，不取 LVGL 锁；console `PAT` 选轨后的等待用它。 */
+uint8_t sloop_ui_selected_track(void);
+bool sloop_ui_steps_valid(uint8_t track);
+bool sloop_ui_pattern_apply(uint8_t kind, const char *name, uint8_t track, uint8_t *len,
+                            uint16_t *dropped, char *status, size_t status_n);
+bool sloop_ui_pattern_save(uint8_t kind, const char *name, uint8_t track, char *status,
+                           size_t status_n);
+const char *sloop_ui_patterns_status_text(void);
+
+/* RECORDER 页（5E-6 Task 31；REC 组唯一页，页 id 23）：FM-1 的 UAC1 音频 → 监听/写 WAV +
+ * 压限配置 + 四张分析器卡。页面只读 `app_state_t.media_rec` / `sloop_rec_state()` /
+ * `sloop_rec_dyn()` / `sloop_fs_ready(FS_SD)`，写只走 `sloop_rec_*`（媒体服务，与 Samples 页
+ * 同层）；不碰存储与引擎。
+ *  - ←/→：焦点旋钮 0..9（环绕）；↑/↓：焦点旋钮 ±1（经 `sloop_rec_set_dyn` 写回；ZOOM/SPEED
+ *    是页内纯显示量）。非 RECORDER 页为空操作；都不取 LVGL 锁（输入任务调用）。
+ *  - `sloop_ui_recorder_status_text`：最近一次动作的状态行文本（与屏幕同源）；页未建或当前页
+ *    不是 RECORDER 时仍返回最近一次文本（console `TAP` 在动作同拍读取）。 */
+bool sloop_ui_recorder_page_active(void);
+void sloop_ui_recorder_focus_move(int8_t delta);
+void sloop_ui_recorder_adjust(int8_t delta);
+const char *sloop_ui_recorder_status_text(void);
+const char *sloop_ui_recorder_knob_name(uint8_t flat);
+const char *sloop_ui_recorder_ana_name(uint8_t id);
 
 /* SONG 页上下文（InputManager 路由，P4-C Task 11）：当前页是 SONG 时
  *  - ←/→ 在 1..count 个歌曲条目间移动选中项（环绕）；
@@ -882,6 +1062,16 @@ bool sloop_ui_quiesce(bool on);
 
 /* 当前是否处于诊断期静默（UI 未启动恒为 false）。 */
 bool sloop_ui_quiesced(void);
+
+/* 截屏用：只暂停 30ms UI 定时器（页面 update/重绘），不动输入/indev/LVGL 定时器。
+ * 与 quiesce 的区别：拖拽/按压等输入侧状态跨截屏保持。返回是否已处于目标态。 */
+bool sloop_ui_render_pause(bool on);
+
+/* 注入调试（console `UI PAUSE`）：暂停 30ms 页面定时器**并**禁用触摸 indev（LVGL 的 indev 轮询会
+ * 持续给按压注入喂 PRESSING，换轨时把走了一半的拖动取消——要让 gesture_end 的轨守卫用例可复现，
+ * 这段窗口必须连触摸轮询一起停掉）。键盘注入走 sloop_ui_input_key，不受影响；`UI UP` 之前须先 off。
+ * 与 quiesce 的区别：输入事件不丢弃（只是不轮询 indev），LVGL 刷新定时器不停止。取锁超时 ⇒ false。 */
+bool sloop_ui_input_pause(bool on);
 
 /* 诊断期丢弃的键盘事件数（恢复后清零；KEY STATS 回读）。 */
 uint32_t sloop_ui_input_quiesce_dropped(void);

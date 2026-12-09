@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "editor_proto.h"
 #include "midi_stream.h"
 
 static int g_total;
@@ -148,6 +149,20 @@ static void test_roundtrip(void) {
     ASSERT(frames == 1 && a.len == sizeof frame && memcmp(a.buf, frame, sizeof frame) == 0 && a.drops == 0);
 }
 
+/* 5E：EDP_ARGS_MAX = 600 的整帧（SysEx 606B）必须经 1 024B 重组缓冲原样通过。
+ * SMP_END 的 549 参数（≈555B）与 DSYN_GET 的 416 参数同域；上限从 384 扩容后仍有余量。 */
+static void test_edp_max_frame(void) {
+    uint8_t frame[EDP_ARGS_MAX + 6], pk[(EDP_ARGS_MAX + 6) * 4 / 3 + 8];
+    frame[0] = 0xF0; frame[1] = 0x7D; frame[2] = 0x46; frame[3] = 0x4C; frame[4] = EDP_CMD_SET;
+    for (size_t i = 5; i < sizeof frame - 1; i++) frame[i] = (uint8_t)(i & 0x7F);
+    frame[sizeof frame - 1] = 0xF7;
+    ASSERT(sizeof frame == 606 && sizeof frame < MIDI_STREAM_SYSEX_MAX);
+    size_t n = midi_stream_encode_sysex(frame, sizeof frame, pk, sizeof pk);
+    sysex_asm_t a = {0}; int frames = 0;
+    for (size_t i = 0; i < n; i += 4) frames += feed_pkt(&a, pk + i);
+    ASSERT(frames == 1 && a.len == sizeof frame && a.drops == 0 && memcmp(a.buf, frame, sizeof frame) == 0);
+}
+
 int main(void)
 {
     run("decode", test_decode);
@@ -156,6 +171,7 @@ int main(void)
     run("encode", test_encode);
     run("note_packet", test_note_packet);
     run("roundtrip", test_roundtrip);
+    run("edp_max_frame", test_edp_max_frame);
 
     printf("USB FM1 TEST PASSED (%d/%d)\n", g_total, g_total);
     return 0;

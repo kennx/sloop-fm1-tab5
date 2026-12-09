@@ -1,0 +1,22 @@
+
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=3168 render_blocks=5639 render_mean_us=548 render_max_us=3200 duty_mean=9.44% duty_max=55.13% min_free_since_boot_internal=61860 min_free_since_boot_psram=29605524
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=3168 render_blocks=6517 render_mean_us=547 render_max_us=3200 duty_mean=9.42% duty_max=55.13% min_free_since_boot_internal=61640 min_free_since_boot_psram=29605524
+sloop>  UI seq
+UI page=seq (20)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=3168 render_blocks=7413 render_mean_us=546 render_max_us=3200 duty_mean=9.41% duty_max=55.13% min_free_since_boot_internal=61608 min_free_since_boot_psram=29605524
+sloop>  SEQ APPLY PLAY
+SEQ APPLY PLAY applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=2992 render_blocks=8482 render_mean_us=671 render_max_us=4910 duty_mean=11.56% duty_max=84.60% min_free_since_boot_internal=61564 min_free_since_boot_psram=29605524
+sloop>  ENG MEM
+ENG MEM internal_free=62011 internal_min=61548 psram_free=29605524 psram_min=29605524
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 audio_stack_free=2992 render_blocks=9051 render_mean_us=679 render_max_us=4997 duty_mean=11.70% duty_max=86.10% min_free_since_boot_internal=61504 min_free_since_boot_psram=29605524
+sloop>  ENG MEM
+ENG MEM internal_free=61951 internal_min=61488 psram_free=29605524 psram_min=29605524
+sloop>  

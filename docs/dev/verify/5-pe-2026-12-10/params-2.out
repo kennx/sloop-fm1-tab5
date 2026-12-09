@@ -1,0 +1,437 @@
+  [fw] SCR
+  [fw] I (69960) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (85120) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (100020) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (114890) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (131870) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (151040) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (168740) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (188040) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (209720) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (236060) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (298260) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (319080) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (343110) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+== inject params @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638.log
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=2
+  [PASS] STATE SNAP selected_track=2 = 2
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] 入口 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 归一轨 0 引擎 = ANALOG 预置 0
+  [PASS] UI MEM registered=15（4 基础 + EDIT 1 + MIX 1 + 3 SYNTH + SEQ + 2 FILE + SONG + SYSTEM + DEVICE；5B-1 退役 GLOBAL/FX/MOD/SCALE/VOICE，id 保留为不注册的枚举值；id 7 仍是空位）实得 15
+  [PASS] UI sound
+  [PASS] UI MEM SOUND state=built delta=7320 est=8704（0<delta≤est≤8704）
+  [PASS] UI MEM EDIT built=1 sum_est=8704（期望 1 / 8,704：5B-1 起 EDIT 只有 SOUND）
+  [PASS] 切 SEQ
+  [PASS] 切回 SOUND（`UI analog` 是 SOUND 的 console 别名）
+  [PASS] 切 SEQ（别名对照）
+  [PASS] 切回 SOUND（`UI fm6` 是 SOUND 的 console 别名）
+  [PASS] UI global（5B-1 退役页）→ not_registered
+  [PASS] UI fx（5B-1 退役页）→ not_registered
+  [PASS] UI mod（5B-1 退役页）→ not_registered
+  [PASS] UI scale（5B-1 退役页）→ not_registered
+  [PASS] UI voice（5B-1 退役页）→ not_registered
+  [PASS] UI unused（空位 id 7）→ not_registered
+  [PASS] 越界注入不改页（仍 SOUND）
+  [PASS] SOUND ENGINE −（ANALOG 环绕到 NOISE）
+  [PASS] ENG SNAP 轨 0 = NOISE 预置 0
+  [PASS] SOUND ENGINE +（NOISE 环绕回 ANALOG）
+  [PASS] SOUND PRESET + → 预置 1
+  [PASS] ENG SNAP 轨 0 预置 = 1
+  [PASS] SOUND PRESET −（预置 0 环绕到 21）
+  [PASS] SOUND PRESET + 回预置 0
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-params-sound.png  (1280x720 rgb565)
+  [PASS] 组签选中（EDIT）: (148,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] 子签槽 0 为空（EDIT 单页组）: (36,42) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 10）
+  [PASS] ENGINE 行底色: (19,80) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] PRESET 行底色: (323,80) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] 页眉行上方 2px 仍是页面背景: (19,74) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 10）
+  [PASS] ENGINE 行名字列（ANALOG，UI_ACCENT）: 区域 (146, 80, 250, 108) 内 (224, 176, 40)±24 像素 178（阈值 ≥12）
+  [PASS] PRESET 行名字列（808 BOOM，UI_ACCENT）: 区域 (450, 80, 650, 108) 内 (224, 176, 40)±24 像素 229（阈值 ≥12）
+  [PASS] 上下文行（SOUND · TRACK 1，灰字）: 区域 (720, 80, 1080, 108) 内 (144, 148, 160)±32 像素 637（阈值 ≥12）
+  [PASS] SOUND（ANALOG 轨）：bank 带没有 SAVE 按钮色（行缺席）：0 px
+  [PASS] SOUND（ANALOG 轨）：bank 带没有 ERASE 按钮色（行缺席）：0 px
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI sound（轨 3 = 鼓轨）
+  [PASS] 鼓轨 P_E0 的描述符 = DRUM_KIT_DESC（max=45，期望 45）
+  [PASS] 鼓轨 KIT + 写 P_E0（一条 CMD_SET_PARAM）
+  [PASS] PARAM 63（KIT +1 回读）: PARAM 63 → 1（期望 1）
+  [PASS] PARAM 63（KIT 回基线）: PARAM 63 → 0（期望 0）
+  [PASS] 鼓轨没有 PRESET 行：其 − 区 TAP miss
+  [PASS] 鼓轨没有 PRESET 行：其 + 区 TAP miss
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-params-sound-drum.png  (1280x720 rgb565)
+  [PASS] 鼓轨 SOUND：bank 带没有 SAVE 按钮色（行缺席）：0 px
+  [PASS] 鼓轨 SOUND：bank 带没有 ERASE 按钮色（行缺席）：0 px
+  [PASS] 鼓轨页眉红字（SOUND · TRACK 4 (DRUM) — NO SOUND）: 区域 (320, 80, 1080, 108) 内 (224, 84, 40)±16 像素 1124（阈值 ≥200）
+  [PASS] KIT 行底色（row 0 仍在）: (19,80) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] PRESET 行矩形左上角是页面背景（行缺席）: (323,80) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 10）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] 归一轨 1 = FM6 预置 0
+  [PASS] UI sound（轨 1）
+  [PASS] SOUND ENGINE −（FM6 → GRAIN；预置回 0）
+  [PASS] ENG SNAP 轨 1 = GRAIN 预置 0
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-params-sound-grain.png  (1280x720 rgb565)
+  [PASS] GRAIN 轨 SOUND：bank 带没有 SAVE 按钮色（行缺席）：0 px
+  [PASS] GRAIN 轨 SOUND：bank 带没有 ERASE 按钮色（行缺席）：0 px
+  [PASS] SOUND ENGINE +（GRAIN → FM6）
+  [PASS] FM6 轨：bank 行出现（槽 − 命中：B1 → B27，环绕）
+  [PASS] FM6 轨：bank 槽 + 回 B1
+  [PASS] SOUND PRESET + → 预置 1（FM6）
+  [PASS] ENG SNAP 轨 1 预置 = 1
+  [PASS] SOUND PRESET −（FM6 预置 0 环绕到 7）
+  [PASS] SOUND PRESET + 回预置 0
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-params-sound-bank.png  (1280x720 rgb565)
+  [PASS] BANK 行 SAVE 按钮底（绿）: (380,170) 实测 (56,160,72) ≈ 期望 (56,160,72)（容差 16）
+  [PASS] BANK 行 ERASE 按钮底（橙）: (496,170) 实测 (224,104,24) ≈ 期望 (224,104,24)（容差 16）
+  [PASS] 归一 bank 槽 0（空）
+  [PASS] FM6 轨 TAP BANK SAVE → SAVE OK
+  [PASS] TAP SAVE 后 GET 0 == LIVE（256 hex）
+  [PASS] FM6 轨 TAP BANK ERASE → ERASE OK
+  [PASS] TAP ERASE 后 GET 0 → empty
+  [PASS] ENG TRACK 轨 1 → SAMPLE
+  [PASS] UI sample（SAMPLE 页解锁；SYNTH 组）
+  [PASS] UI MEM 当前组 SYNTH built=1 group=SYNTH（期望 1 / SYNTH；SAMPLE 已不在 EDIT）
+  [PASS] ENG DESC SAMPLE SET：12 名（PIANO..USR4）
+  [PASS] 归一 SAMPLE SET=0（环顶探针前提）
+  [PASS] TAP 槽下拉 → 菜单开
+  [PASS] TAP 菜单 U1 → 选槽 0（SET 宏切到 USR1）
+  [PASS] PARAM 63（SET=8 = USR1）: PARAM 63 → 8（期望 8）
+  [PASS] TAP 槽下拉（擦除前）
+  [PASS] TAP 菜单 Erase U1（空槽）→ ERASE OK
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-params-sample.png  (1280x720 rgb565)
+  [PASS] 组签选中（SYNTH）: (372,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] 子签选中（SAMPLE）: (36,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] 子签未选中（DSYN）: (220,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] UI MEM SAMPLE state=built delta=472 est=8192（0<delta≤est）
+  [PASS] SAMPLE SET 回基线（槽菜单测后）
+  [PASS] ENG TRACK 轨 1 → ANALOG（复位）
+  [PASS] UI dsyn（SYNTH 第 2 张子签）
+  [PASS] UI MEM DSYN state=built delta=3084 est=8704（0<delta≤est）
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 0
+  [PASS] UI DSYN PAGE 1（NOISE 卡）
+  [PASS] STATE SNAP dsyn_kit（与页面选择同源） = 0
+  [PASS] STATE SNAP dsyn_lane（与页面选择同源） = 0
+  [PASS] TAP NOISE 旋钮 → 焦点
+  [PASS] TAP lane 垫 HAT → 切 lane + 试听
+  [PASS] TAP From → 循环工厂 kit
+  [PASS] UI DSYN LANE 0（还原）
+  [PASS] UI DSYN PAGE 0（TONE 卡）
+  [PASS] UI fm6p（SYNTH 第 3 张子签）
+  [PASS] UI MEM FM6P state=built delta=2808 est=10240（0<delta≤est）
+  [PASS] UI FM6P OP 0（锁定页也可写页内量）
+  [PASS] UI FM6P FOCUS 0（OP1 R1）
+  [PASS] STATE SNAP fm6p_engine_ok=0（选中轨不是 FM6） = 0
+  [PASS] 锁定页 TAP 旋钮 → 只设焦点（op=1 knob=R1）
+  [PASS] 锁定页 TAP Read → NOT FM6（未下发 GET）
+  [PASS] 锁定页 TAP Store → NOT FM6（未下发 CMD_BANK_PUT）
+  [PASS] 锁定页 TAP Slot → 槽菜单可开（页内量）
+  [PASS] 槽菜单外点 → TAP miss（菜单关闭）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-params-fm6p-locked.png  (1280x720 rgb565)
+  [PASS] 组签选中（SYNTH）: (372,8) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] 子签选中（FM6P）: (404,42) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] 子签未选中（SAMPLE）: (36,42) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 10）
+  [PASS] 锁定页状态行红字（NOT FM6）: 区域 (16, 108, 1264, 126) 内 (224, 84, 40)±16 像素 111（阈值 ≥40）
+  [PASS] UI MEM SYNTH built=3（期望 3 = SAMPLE/DSYN/FM6P）
+  [PASS] UI MEM SYNTH sum_est=27136（期望 27,136 = 8192 + 8704 + 10240）
+  [PASS] UI MEM SYNTH sum_delta=6364（0 < Σdelta ≤ Σest）
+  [PASS] UI MEM SYNTH build_ms=5ms（0 < x ≤100）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI MEM 离开 SYNTH 后 built=0 8=unbuilt 12=unbuilt 13=unbuilt（期望 0 / unbuilt ×3）
+  [PASS] 池水位：UI seq
+  [PASS] UI MEM SEQ 组 built=1 总 built=1（期望 1 / 1：只建 SEQUENCER）
+  [PASS] 池水位：同组 UI live（同组切换只改显隐）
+  [PASS] UI MEM built=1 / MIX built=1 sum_est=3584（期望 1 / 1 / 3,584：5B-1 起 MIX 只有 TOOLS；SEQ 已随跨组销毁）
+  [PASS] UI MEM built=1 / EDIT built=1（期望 1 / 1：5B-1 起只有当前组 EDIT 的 SOUND 常驻）
+  [PASS] UI MEM 非当前组 built=0（MIXER=0 MIX=0 SYNTH=0 SEQ=0 SONG=0 FILE=0）
+  [PASS] UI MEM pool_free=43116（组作用域后 ≥20KB，DI-19 收口）
+  [PASS] UI MEM EDIT sum_est=8704（期望 8,704）
+  [PASS] UI MEM EDIT build_ms=11ms（0 < x ≤100）
+  [PASS] 有序对 EDIT 全建 → SEQ：构建日志 池剩余=41936B（≥4,096）
+  [PASS] 有序对 MIX 全建 → SEQ：构建日志 池剩余=46228B（≥4,096）
+  [PASS] 有序对 SEQ 全建 → MIX（TOOLS）：构建日志 池剩余=45584B（≥4,096）
+  [PASS] LVGL 任务栈最小余量 lvgl_stack_free=4776B（≥2048）
+  [PASS] ⑪ UI tools
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task5-tools-rec-config.png  (1280x720 rgb565)
+  [PASS] ⑪ REC 配置 QNT 格底 = UI_PANEL_HI: (74,434) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ REC 配置 QNT 格内有白字: 区域 (34, 446, 194, 468) 内 (240, 244, 248)±16 像素 148（阈值 ≥30）
+  [PASS] ⑪ REC 配置 MODE 格底 = UI_PANEL_HI: (266,434) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ REC 配置 MODE 格内有白字: 区域 (226, 446, 386, 468) 内 (240, 244, 248)±16 像素 245（阈值 ≥30）
+  [PASS] ⑪ REC 配置 START 格底 = UI_PANEL_HI: (458,434) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ REC 配置 START 格内有白字: 区域 (418, 446, 578, 468) 内 (240, 244, 248)±16 像素 233（阈值 ≥30）
+  [PASS] ⑪ REC 配置标题行 = 次级文本: 区域 (26, 396, 240, 420) 内 (144, 148, 160)±20 像素 218（阈值 ≥120）
+  [PASS] ⑪ REC 配置格间缝 = 页面背景: (210,456) 实测 (16,20,24) ≈ 期望 (16,20,24)（容差 16）
+  [PASS] ⑪ TAP QUANT（第 1 次）
+  [PASS] ⑪ SEQ REC 三项 = (True, False, False)（期望 (True, False, False)：只翻转 quant）
+  [PASS] ⑪ TAP QUANT（第 2 次）
+  [PASS] ⑪ SEQ REC 三项 = (False, False, False)（期望 (False, False, False)：只翻转 quant）
+  [PASS] ⑪ TAP MODE（第 1 次）
+  [PASS] ⑪ SEQ REC 三项 = (False, True, False)（期望 (False, True, False)：只翻转 mode）
+  [PASS] ⑪ TAP MODE（第 2 次）
+  [PASS] ⑪ SEQ REC 三项 = (False, False, False)（期望 (False, False, False)：只翻转 mode）
+  [PASS] ⑪ TAP START（第 1 次）
+  [PASS] ⑪ SEQ REC 三项 = (False, False, True)（期望 (False, False, True)：只翻转 start）
+  [PASS] ⑪ TAP START（第 2 次）
+  [PASS] ⑪ SEQ REC 三项 = (False, False, False)（期望 (False, False, False)：只翻转 start）
+  [PASS] ⑪ REC 配置格间缝 TAP miss
+  [PASS] ⑪ REC 配置回到起始值 (False, False, False)
+  [PASS] ⑪ 冻结：REC 配置 TAP → ERR frozen
+  [PASS] ⑪ 解除冻结
+  [PASS] ⑪ 冻结：REC 配置不变（解除冻结后读）
+  [PASS] ⑪ REC 配置：COMPANION
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task5-tools-rec-companion.png  (1280x720 rgb565)
+  [PASS] ⑪ COMPANION REC 格底 = UI_PANEL（禁用底）: (74,434) 实测 (24,32,32) ≈ 期望 (24,32,32)（容差 16）
+  [PASS] ⑪ COMPANION 标题 = LOCAL ONLY（次级文本）: 区域 (26, 396, 300, 420) 内 (144, 148, 160)±20 像素 425（阈值 ≥200）
+  [PASS] ⑪ COMPANION REC 配置 TAP → ERR rejected
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task5-tools-rec-rejected.png  (1280x720 rgb565)
+  [PASS] ⑪ 拒绝后标题 = UI_ERROR（红字）: 区域 (26, 396, 320, 420) 内 (224, 84, 40)±20 像素 435（阈值 ≥200）
+  [PASS] ⑪ COMPANION 拒绝后配置不变
+  [PASS] ⑪ REC 配置：回 LOCAL
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] ⑪ UI sound
+  [PASS] ⑪ SOUND Envelope 卡槽 0：设焦点
+  [PASS] ⑪ SOUND 槽（ATK）键盘细调经状态层写参数: PARAM 1 → 1（期望 1）
+  [PASS] ⑪ ATK 回基线: PARAM 1 → 0（期望 0）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑪ UI seq（步工具作用在 Sequencer 页光标步）
+  [PASS] 轨 0 绝对步 5 是开的 NOTE（n=1 note=39,0）
+  [PASS] ⑪ Aa+k ⇒ LOCKED ATK（KEY 回显）
+  [PASS] ⑪ SEQ LOCK LIST：聚焦步 × last_param
+  [PASS] ⑪ 轨 0 恰一把锁
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task6-step-locked.png  (1280x720 rgb565)
+  [PASS] ⑪ SEQ 第二行右侧的提示区显示结果（正常字；5D-1b Task 6a 起提示不再顶替第一行状态行）: 区域 (960, 140, 1264, 180) 内 (240, 244, 248)±16 像素 231（阈值 ≥30）
+  [PASS] ⑪ Aa+l ⇒ UNLOCKED
+  [PASS] ⑪ 解锁后轨 0 无锁
+  [PASS] ⑪ 再解锁 ⇒ NO LOCK
+  [PASS] ⑪ Aa+9 第 1 次 ⇒ FILL FILL ONLY
+  [PASS] ⑪ ENG STEP fill=1（期望 1；SEQ FILL 同一字段）
+  [PASS] ⑪ Aa+9 第 2 次 ⇒ FILL NO FILL
+  [PASS] ⑪ ENG STEP fill=2（期望 2；SEQ FILL 同一字段）
+  [PASS] ⑪ Aa+9 第 3 次 ⇒ FILL NORMAL
+  [PASS] ⑪ ENG STEP fill=0（期望 0；SEQ FILL 同一字段）
+  [PASS] ⑪ 改一个不可锁的参数（P_TRANS）
+  [PASS] ⑪ 不可锁参数 ⇒ NOT LOCKABLE
+  [PASS] ⑪ NOT LOCKABLE 不留锁
+  [PASS] ⑪ P_TRANS 回基线: PARAM 28 → -24（期望 -24）
+  [PASS] ⑪ 再改一次 ATK（last_param 回到可锁参数）
+  [PASS] ⑪ ATK 回基线: PARAM 1 → 0（期望 0）
+  [PASS] 轨 0 绝对步 8 是开的 NOTE（n=1 note=36,0）
+  [PASS] ⑪ 步 8 拉成 3 步 TIE 链
+  [PASS] ⑪ 前提：步 9 是 TIE（n=0 time=1）
+  [PASS] ⑪ 只有 TIE 的步也可以加锁（R12）
+  [PASS] ⑪ TIE 步的锁在锁表里（step=9）
+  [PASS] ⑪ TIE 步解锁
+  [PASS] ⑪ TIE 链收回 1 步
+  [PASS] ⑪ 再改一次 ATK（last_param 回到可锁参数）
+  [PASS] ⑪ ATK 回基线: PARAM 1 → 0（期望 0）
+  [PASS] ⑪ 冻结前加锁
+  [PASS] ⑪ 冻结：Aa+l ⇒ FROZEN
+  [PASS] ⑪ 冻结：Aa+k ⇒ FROZEN
+  [PASS] ⑪ 冻结期间锁没有被解锁（解冻后仍在）
+  [PASS] ⑪ 解冻后解锁
+  [PASS] ⑪ 擦音前提：Aa 仍按住（EDIT 层） = 2
+  [PASS] 开步 (0,10)（残留 n=0 time=2 算空）
+  [PASS] 轨 0 绝对步 10 是开的 NOTE（n=1 note=60,0）
+  [PASS] ⑪ 步 10 整步写 [60, 65]
+  [PASS] ⑪ 前提：步 10 = C4 + F4: n=2 note=60,65（期望 n=2 note=[60, 65]）
+  [PASS] ⑪ 两音步只摘一根（Aa+f 摘 F4、留 C4）: n=1 note=60,65（期望 n=1 note=[60]）
+  [PASS] ⑪ 无匹配音高 ⇒ 步逐字段不变
+  [PASS] ⑪ Aa+c 摘掉剩下的 C4: n=0 note=0,0（期望 n=0 note=[]）
+  [PASS] ⑪ 步 11 整步写 [62, 74]
+  [PASS] ⑪ 前提：步 11 = D4 + D5: n=2 note=62,74（期望 n=2 note=[62, 74]）
+  [PASS] ⑪ 跨八度：Aa+d 把 D4 与 D5 一起摘掉: n=0 note=0,0（期望 n=0 note=[]）
+  [PASS] ⑪ 步 12 整步写 [60]
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] ⑪ UI seq（鼓轨上按擦音键）
+  [PASS] ⑪ 鼓轨上 Aa+c 是空操作（鼓步与合成轨同步号的音都不变）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑪ UI mixer（非 Sequencer 页按擦音键）
+  [PASS] ⑪ 非 SEQUENCER 页 Aa+c 是空操作
+  [PASS] ⑪ UI seq（冻结段）
+  [PASS] ⑪ ENG FREEZE ON（擦音）
+  [PASS] ⑪ ENG FREEZE OFF
+  [PASS] ⑪ 冻结时 Aa+c 不写（解冻后步逐字段不变）
+  [PASS] ⑪ 解冻后 Aa+c 摘掉 C4（同一键、同一光标）: n=0 note=0,0（期望 n=0 note=[]）
+  [PASS] ⑪ 本段收尾：轨 0 无锁
+  [PASS] ⑪ Aa 松开后 layer_held=0 = 0
+  [PASS] 入口 收口 LOAD 3（工作工程快照）
+  [PASS] 入口 收口后 LIVEHASH 8F2A7B7B == 入口 8F2A7B7B（工作工程逐位还原）
+  [PASS] 入口 收口擦诊断槽 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑪ 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] 轨 0 绝对步 5 是开的 NOTE（n=1 note=39,0）
+  [PASS] ⑪ UI tools
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task6-tools.png  (1280x720 rgb565)
+  [PASS] ⑪ CLEAR SEQ chip 底 = UI_PANEL_HI: (54,210) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ INIT SOUND chip 底 = UI_PANEL_HI: (438,210) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ NEW chip 底 = UI_PANEL_HI: (822,210) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ 状态行 READY（灰字）: 区域 (24, 92, 700, 130) 内 (144, 148, 160)±16 像素 505（阈值 ≥40）
+  [PASS] TAP CLRSEQ → armed status="AGAIN TO CONFIRM"
+  [PASS] ⑪ 第一次点 CLEAR SEQ 只预备：armed=True status='AGAIN TO CONFIRM'
+  [PASS] ⑪ 未确认：步表不变
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task6-tools-armed.png  (1280x720 rgb565)
+  [PASS] ⑪ 预备 chip 底 = UI_ACCENT: (54,210) 实测 (224,176,40) ≈ 期望 (224,176,40)（容差 16）
+  [PASS] ⑪ 非预备 chip 1 底仍是 UI_PANEL_HI: (438,210) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ 非预备 chip 2 底仍是 UI_PANEL_HI: (822,210) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ 状态行 AGAIN TO CONFIRM（强调色）: 区域 (24, 92, 700, 130) 内 (224, 176, 40)±16 像素 1304（阈值 ≥40）
+  [PASS] TAP NEWPRJ → armed status="AGAIN TO CONFIRM"
+  [PASS] TAP INITSOUND → armed status="AGAIN TO CONFIRM"
+  [PASS] ⑪ 预备 NEW 时点 INIT SOUND = 改预备
+  [PASS] ⑪ 轨 0 归一 ANALOG 预置 0
+  [PASS] TAP INITSOUND → armed status="AGAIN TO CONFIRM"
+  [PASS] ⑪ 超时后再点是**重新预备**（未执行：armed=True status='AGAIN TO CONFIRM'）
+  [PASS] TAP INITSOUND → executed status="SOUND INIT"
+  [PASS] ⑪ 窗口内再点 INIT SOUND 执行：armed=False status='SOUND INIT'
+  [PASS] ⑪ INIT SOUND：引擎保留、预置 0
+  [PASS] 轨 0 绝对步 5 是开的 NOTE（n=1 note=39,0）
+  [PASS] ⑪ 物理 PLAY: STATE SNAP playing=1（期望 1）
+  [PASS] TAP CLRSEQ → armed status="AGAIN TO CONFIRM"
+  [PASS] TAP CLRSEQ → executed status="PATTERN CLEARED"
+  [PASS] ⑪ 走带中 CLEAR SEQ 执行：armed=False status='PATTERN CLEARED'
+  [PASS] ⑪ CLEAR SEQ 后步表已清
+  [PASS] ⑪ CLEAR SEQ 走带不中断 = 1
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-params-20261210-022638-task6-tools-cleared.png  (1280x720 rgb565)
+  [PASS] ⑪ 执行后 chip 回普通底: (54,210) 实测 (32,40,48) ≈ 期望 (32,40,48)（容差 16）
+  [PASS] ⑪ 状态行 PATTERN CLEARED（成功绿）: 区域 (24, 92, 700, 130) 内 (56, 160, 72)±16 像素 1361（阈值 ≥40）
+  [PASS] UI live
+  [PASS] TAP STOP（LIVE 工具条）
+  [PASS] STATE SNAP playing = 0
+  [PASS] ⑪ UI seq（pattern 工具 UNDO）
+  [PASS] ⑪ SEQ 第二行 UNDO
+  [PASS] ⑪ UNDO 撤销 CLEAR SEQ（全字段）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] TAP INITSOUND → armed status="AGAIN TO CONFIRM"
+  [PASS] TAP INITSOUND → executed status="DRUM TRACK: NO SOUND"
+  [PASS] ⑪ 鼓轨 INIT SOUND 拒绝：armed=False status='DRUM TRACK: NO SOUND'
+  [PASS] ⑪ 鼓轨 kit 不变: PARAM 63 → 0（期望 0）
+  [PASS] ⑪ 还原工作工程（捕获 section D 之前）
+  [PASS] ⑪ 还原后 LIVEHASH == 快照
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑪ 诊断 section D = 当前 loop
+  [PASS] ⑪ 歌曲 = D ×1
+  [PASS] ⑪ SONG 模式
+  [PASS] ⑪ 标记 BPM=137
+  [PASS] ⑪ SONG 起播: STATE SNAP playing=1（期望 1）
+  [PASS] ⑪ 歌曲播放中
+  [PASS] TAP NEWPRJ → armed status="AGAIN TO CONFIRM"
+  [PASS] TAP NEWPRJ → executed status="STOP THE SONG FIRST"
+  [PASS] ⑪ SONG 播放中 NEW 拒绝：armed=False status='STOP THE SONG FIRST'
+  [PASS] ⑪ 被拒的 NEW 不改 BPM = 137
+  [PASS] ⑪ 被拒的 NEW 不停走带 = 1
+  [PASS] UI live
+  [PASS] TAP STOP（LIVE 工具条）
+  [PASS] STATE SNAP playing = 0
+  [PASS] ⑪ 回 loop 模式
+  [PASS] ⑪ loop 起播: STATE SNAP playing=1（期望 1）
+  [PASS] TAP NEWPRJ → armed status="AGAIN TO CONFIRM"
+  [PASS] TAP NEWPRJ → executed status="NEW LOOP, A-D KEPT"
+  [PASS] ⑪ NEW 执行：armed=False status='NEW LOOP, A-D KEPT'
+  [PASS] ⑪ NEW：BPM 回默认 90 = 90
+  [PASS] ⑪ NEW 自行停走带: STATE SNAP playing=0（期望 0）
+  [PASS] ⑪ NEW：轨 0 = TRK_DEF 声音
+  [PASS] ⑪ NEW：轨 1 = TRK_DEF 声音
+  [PASS] ⑪ NEW：轨 2 = TRK_DEF 声音
+  [PASS] ⑪ NEW：图案清空
+  [PASS] ⑪ NEW：section A–D 保留
+  [PASS] ⑪ 收口 LOAD 3（工作工程快照）
+  [PASS] ⑪ 收口后 LIVEHASH 1F7468F2 == 入口 1F7468F2（工作工程逐位还原）
+  [PASS] ⑪ 擦诊断 section D
+  [PASS] ⑪ 歌曲顺序回入口快照
+  [PASS] ⑪ SONG/LOOP 模式回入口快照
+  [PASS] ⑪ 歌曲顺序逐项还原：count=3 loop=0
+  [PASS] ⑪ 诊断槽 3（= section D）已空
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] ⑪ UI MEM TOOLS state=built est=3584 delta=2748 / MIX built=1 sum_est=3584 build_ms=7（期望 built / 3584 / 0<delta≤est / 1 / 3,584 / ≤100）
+  [PASS] ⑨ UI KNOB on FILE：UI projects
+  [PASS] ⑨ UI KNOB on FILE → UI ERR not_params
+  [PASS] LVGL 任务栈最小余量（全场景）lvgl_stack_free=4728B（≥2048）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 收口：轨 0 参数向量回入口: 参数向量回写 71/71
+  [PASS] 收口：轨 0 参数读回与入口一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] 收口：轨 1 参数向量回入口: 参数向量回写 71/71
+  [PASS] 收口：轨 1 参数读回与入口一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=2
+  [PASS] STATE SNAP selected_track=2 = 2
+  [PASS] 收口：轨 2 参数向量回入口: 参数向量回写 71/71
+  [PASS] 收口：轨 2 参数读回与入口一致
+  [PASS] 收口：全局参数读回与入口一致
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] 复位 UI seq
+  [PASS] LIVEHASH 入口 8F2A7B7B == 出口 8F2A7B7B
+[PASS] params: 全部断言与像素抽检通过；WARN=0

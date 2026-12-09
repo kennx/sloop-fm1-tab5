@@ -1,0 +1,65 @@
+
+# [task9b] FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=104 tx=104 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
+# [task9b] SMP INFO
+SMP INFO
+SMP 0 EMPTY
+SMP 1 EMPTY
+SMP 2 USED name=TONE.WAV zones=1 kb=0
+SMP 3 EMPTY
+sloop>  
+# [task9b] SMP INFO FM1
+SMP INFO FM1
+SMP FM1 0 EMPTY
+SMP FM1 1 EMPTY
+SMP FM1 2 EMPTY
+SMP FM1 3 EMPTY
+sloop>  
+# [task9b] SYNC MODE
+SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  
+# [task9b] SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  
+# [task9b] STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH EF339BB4
+sloop>  
+# [task9b] ENG MEM
+ENG MEM
+ENG MEM internal_free=69143 internal_min=68596 psram_free=29628484 psram_min=29628484
+sloop>  
+# [task9b] SEQ APPLY STOP
+SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  
+# [task9b] FS LS storage /in
+FS LS storage /in
+FS LS vol=storage dir=/in count=1 shown=1
+FS LS name="tone.wav" size=4044 dir=0
+sloop>  
+# [task9b] SYNC MODE companion
+SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  
+# [task9b] SYNC STATS
+SYNC STATS
+SYNC STATS enqueued=2 coalesced=0 sent=2 acked=2 timed_out=0 retried=0 dropped=0 dropped_on_disconnect=0 note_dropped=0 queue=0/16384 retries=2 results_ok=2 results_fail=0
+sloop>  
+# [task9b] FM1 STATUS
+FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=256 tx=256 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  
+# [task9b] SMP IMPORT 0 /in/tone.wav
+SMP IMPORT 0 /in/tone.wav
+SMP ERR import
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  
+# [task9b] SMP JOB
+SMP JOB
+SMP JOB state=idle slot=0 kind=files pct=0 msg=""
+sloop>  

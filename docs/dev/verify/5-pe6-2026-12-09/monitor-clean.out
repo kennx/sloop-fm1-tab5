@@ -1,0 +1,12 @@
+t=0 {'uac': 1, 'rate': 44100, 'mon': 1, 'rec': 0, 'frames': 3576, 'bytes': 14304, 'xrun': 0, 'under': 0, 'over': 0, 'file': '-', 'lock': 0} {'xrun': 0, 'late': 0, 'duty': 9.55, 'min_int': 67160}
+t=60s frames=2655072 under=0 over=0 lock=0 xrun=0 late=0 duty=10.17 min=66988
+t=120s frames=5310937 under=0 over=0 lock=0 xrun=0 late=0 duty=10.29 min=66944
+t=180s frames=7972230 under=0 over=0 lock=0 xrun=0 late=0 duty=10.35 min=66912
+t=240s frames=10629949 under=0 over=0 lock=0 xrun=0 late=0 duty=10.37 min=66880
+t=301s frames=13286870 under=0 over=0 lock=0 xrun=0 late=0 duty=10.39 min=66848
+t=360s frames=15893365 under=0 over=0 lock=0 xrun=0 late=0 duty=10.41 min=66816
+t=420s frames=18548437 under=0 over=0 lock=0 xrun=0 late=0 duty=10.41 min=66800
+t=480s frames=21203511 under=0 over=0 lock=0 xrun=0 late=0 duty=10.42 min=66800
+t=540s frames=23859505 under=0 over=0 lock=0 xrun=0 late=0 duty=10.42 min=66800
+t=601s frames=26515376 under=0 over=0 lock=0 xrun=0 late=0 duty=10.42 min=66800
+DONE 601s frames 3576->26525029 under+0 over+0 lock+0 xrun+0 late+0 min=66800

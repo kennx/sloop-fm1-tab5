@@ -89,10 +89,11 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 
 ### 2.3 播放 / 音序 / 录音 / 编排
 
-> P4-F Task 7（2026-11-25）定稿：键盘层键的设备证据——GLO mute/solo、SEL 选轨（本节两行）与
-> EDIT 层擦除（`step_edit.sh` ②g）。同任务把导航定稿在 `nav.sh`：18 页 TAB 轮转、九组 104px
+> **P4-F Task 7 时点**（2026-11-25）定稿：键盘层键的设备证据——GLO mute/solo、SEL 选轨（本节两行）与
+> EDIT 层擦除（`step_edit.sh` ②g）。同任务把导航定稿在 `nav.sh`：当时 18 页 TAB 轮转、九组 104px
 > 组签逐组像素、多页组 `UI SUB` 范围（EDIT 4 / MIX 3 / SYNTH 3 / SEQ 2 / FILE 2）、组作用域
-> 销毁、有序对全矩阵（9×8 组对逐目标页，构建日志 `池剩余 ≥ 4,096`）。
+> 销毁、有序对全矩阵（9×8 组对逐目标页，构建日志 `池剩余 ≥ 4,096`）。**现行（5E-6 起）为 15 页 /
+> 9 组、SEQ 三成员（SYNTH 3 / SEQ 3 / FILE 2）、有序对 9×8 组对逐目标页**，见 005 §4 与 `nav.sh`。
 
 | 上游特性 | 上游入口 | Tab5 落点 | 状态 | 证据 | 处置 |
 |---|---|---|---|---|---|
@@ -123,7 +124,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 |---|---|---|---|---|---|
 | FM6 深度 patch（6×21+29）+ DX7 bank 27 槽 | FM6 编辑屏 | FM6P 页 + bank 行 | ✅ | `synth.sh` | live patch 掉电 DI-36 |
 | DSYN kit（4 kit × 16 lane × 22B）+ 工厂 kit | DRUMS/STUDIO 屏 | DSYN 页 | ✅ | `synth.sh` | 命名 DI-37、延迟写 DI-38 |
-| 用户采样 USR1–4 | 采样上传 | SAMPLE 页 + `sample_upload.py` | ✅ | `synth.sh` | 导入 UI DI-34 |
+| 用户采样 USR1–4 | 采样上传 / WAV 导入 / Chop | `page_sample` + `sloop_sample` + `gen_media_fixtures.py` | ✅ | `synth.sh` | 板载麦克风另见 DI-113 |
 
 ### 2.5 设置 / 菜单（HOME 长按菜单）
 
@@ -215,7 +216,7 @@ SEL 选轨、EDIT 层擦除（`tracks.sh` 84 已随 5B-2 退役迁入 `mixer.sh`
 | DI-50 | 开机画面 / 开机音 |
 | DI-51 | VIS 可视化 |
 | DI-52 | Punch-in effects 层 |
-| 既有 DI | DI-33（warm reset）、DI-34（采样导入）、DI-36、DI-37、DI-38、DI-39（路由）、DI-43 |
+| 既有 DI | DI-33（warm reset）、DI-36、DI-37、DI-38、DI-39（路由）、DI-43、DI-113（板载麦克风） |
 
 ## 6. 审计裁决（对 spec 的修订/确认）
 

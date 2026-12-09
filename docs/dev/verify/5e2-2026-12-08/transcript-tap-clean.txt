@@ -1,0 +1,175 @@
+>>> UI SAMPLE MODE files
+UI SAMPLE MODE files
+UI SAMPLE mode=files
+sloop>
+>>> UI SAMPLE CLEAR
+UI SAMPLE CLEAR
+UI SAMPLE clear ok
+sloop>
+>>> UI SAMPLE OPEN
+UI SAMPLE OPEN
+UI SAMPLE open files=4
+sloop>
+>>> UI SAMPLE PICK 0
+UI SAMPLE PICK 0
+UI SAMPLE pick=0 ok
+sloop>
+>>> UI SAMPLE PICK 1
+UI SAMPLE PICK 1
+UI SAMPLE pick=1 ok
+sloop>
+>>> UI SAMPLE PICK 2
+UI SAMPLE PICK 2
+UI SAMPLE pick=2 ok
+sloop>
+# files rows
+>>> TAP 50 288
+TAP 50 288
+TAP 50,288 page=8 -> SAMPLE action=play row=0 status="PLAY bass_F2.wav"
+sloop>
+>>> TAP 450 288
+TAP 450 288
+TAP 450,288 page=8 -> SAMPLE action=root row=0 value=40 delta=-1
+sloop>
+>>> TAP 520 288
+TAP 520 288
+TAP 520,288 page=8 -> SAMPLE action=root row=0 value=41 delta=+1
+sloop>
+>>> TAP 560 288
+TAP 560 288
+TAP 560,288 page=8 -> SAMPLE action=loop row=0 value=1 status="loop"
+sloop>
+>>> TAP 700 288
+TAP 700 288
+TAP 700,288 page=8 -> SAMPLE action=range row=0 value=0 delta=-1
+sloop>
+>>> TAP 800 288
+TAP 800 288
+TAP 800,288 page=8 -> SAMPLE action=range row=0 value=51 delta=+1
+sloop>
+>>> TAP 1210 288
+TAP 1210 288
+TAP 1210,288 page=8 -> SAMPLE action=delete row=0 files=2
+sloop>
+# chop controls
+>>> UI SAMPLE MODE chop
+UI SAMPLE MODE chop
+UI SAMPLE mode=chop
+sloop>
+>>> UI SAMPLE MARK equal
+UI SAMPLE MARK equal
+UI SAMPLE mark equal ok
+sloop>
+>>> TAP 632 310
+TAP 632 310
+TAP 632,310 page=8 -> SAMPLE chop op=select mark=5 d=+0 status="EQUAL 10"
+sloop>
+>>> TAP 700 310
+TAP 700 310
+TAP 700,310 page=8 -> SAMPLE chop op=select mark=6 d=+0 status="EQUAL 10"
+sloop>
+>>> TAP 1080 416
+TAP 1080 416
+TAP 1080,416 page=8 -> SAMPLE chop op=keep value=0
+sloop>
+>>> TAP 50 456
+TAP 50 456
+TAP 50,456 page=8 -> SAMPLE chop op=len value=33 delta=-1
+sloop>
+>>> TAP 1090 456
+TAP 1090 456
+TAP 1090,456 page=8 -> SAMPLE chop op=len value=55 delta=+1
+sloop>
+>>> TAP 1160 456
+TAP 1160 456
+TAP 1160,456 page=8 -> SAMPLE chop op=full
+sloop>
+>>> TAP 50 492
+TAP 50 492
+TAP 50,492 page=8 -> SAMPLE chop op=pos value=3028
+sloop>
+>>> TAP 240 492
+TAP 240 492
+TAP 240,492 page=8 -> SAMPLE chop op=pos value=4128
+sloop>
+>>> TAP 80 532
+TAP 80 532
+TAP 80,532 page=8 -> SAMPLE chop op=hits marks=1 status="1 CHOPS"
+sloop>
+>>> TAP 200 532
+TAP 200 532
+TAP 200,532 page=8 -> SAMPLE chop op=sens value=7
+sloop>
+>>> TAP 300 532
+TAP 300 532
+TAP 300,532 page=8 -> SAMPLE chop op=grid div=2 status="GRID 1/4"
+sloop>
+>>> TAP 440 532
+TAP 440 532
+TAP 440,532 page=8 -> SAMPLE chop op=equal value=11 status="EQUAL 11"
+sloop>
+>>> TAP 530 532
+TAP 530 532
+TAP 530,532 page=8 -> SAMPLE chop op=equal value=12 status="EQUAL 12"
+sloop>
+>>> TAP 675 532
+TAP 675 532
+TAP 675,532 page=8 -> SAMPLE chop op=key value=62
+sloop>
+>>> TAP 80 572
+TAP 80 572
+TAP 80,572 page=8 -> SAMPLE chop op=mode value=0
+sloop>
+>>> TAP 200 572
+TAP 200 572
+TAP 200,572 page=8 -> SAMPLE chop op=loop value=0
+sloop>
+>>> TAP 300 572
+TAP 300 572
+TAP 300,572 page=8 -> SAMPLE chop op=maxlen value=1
+sloop>
+>>> TAP 400 572
+TAP 400 572
+TAP 400,572 page=8 -> SAMPLE chop op=fit value=0 status="FITS"
+sloop>
+>>> TAP 480 572
+TAP 480 572
+TAP 480,572 page=8 -> SAMPLE chop op=all marks=12
+sloop>
+>>> TAP 570 572
+TAP 570 572
+TAP 570,572 page=8 -> SAMPLE chop op=none marks=0
+sloop>
+>>> TAP 650 572
+TAP 650 572
+TAP 650,572 page=8 -> SAMPLE chop op=clear marks=0
+sloop>
+>>> UI SAMPLE MARK equal
+UI SAMPLE MARK equal
+UI SAMPLE mark equal ok
+sloop>
+>>> TAP 124 694
+TAP 124 694
+TAP 124,694 page=8 -> SAMPLE chop op=pad index=1 note=63 status="D#4"
+sloop>
+>>> TAP 1210 416
+TAP 1210 416
+TAP 1210,416 page=8 -> SAMPLE chop op=del marks=11
+sloop>
+# name modal
+>>> TAP 380 86
+TAP 380 86
+TAP 380,86 page=8 -> SAMPLE name value="" len=0
+sloop>
+>>> TEXT STAT
+TEXT STAT
+TEXT active=1 len=0 text=""
+sloop>
+>>> TEXT CANCEL
+TEXT CANCEL
+TEXT CANCEL active=0
+sloop>
+>>> TEXT STAT
+TEXT STAT
+TEXT active=0 len=0 text=""
+sloop>

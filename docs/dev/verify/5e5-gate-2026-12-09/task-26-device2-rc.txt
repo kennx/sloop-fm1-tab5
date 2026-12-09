@@ -1,0 +1,10 @@
+reboot-seq-rerun rc=0
+seq-rerun rc=1
+reboot-readouts rc=0
+readouts rc=0
+device-selftest rc=0
+selftest-heap rc=0
+desc-check rc=0
+matrix-pages rc=1
+soak rc=1
+DONE

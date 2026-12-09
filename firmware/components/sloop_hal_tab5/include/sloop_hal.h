@@ -28,9 +28,17 @@ esp_err_t sloop_hal_audio_start(sloop_hal_render_fn_t render);
 esp_err_t sloop_hal_audio_stop(void);
 esp_codec_dev_handle_t sloop_hal_audio_codec(void);
 esp_err_t sloop_hal_audio_max_all(void);
+/* 欠载风险计数：**连续两块**渲染超过块预算（= 有可闻丢帧风险的欠载）。
+ * 单块超预算只记 `sloop_hal_audio_late()`：codec/I2S DMA 队列里还有≥1 块音频，
+ * 单块迟到不会欠载；连续两块（2×5.8ms）才超出队列余量。启流后首个
+ * SLOOP_HAL_AUDIO_WARMUP_MS 内的迟到不计（冷缓存/开机页构建，走带未播放）。 */
 uint32_t sloop_hal_audio_xruns(void);
+/* 单块超预算（deadline miss）次数：诊断用，不参与欠载判定。 */
+uint32_t sloop_hal_audio_late(void);
 bool sloop_hal_audio_streaming(void);
 uint32_t sloop_hal_audio_stack_high_water(void);
+
+#define SLOOP_HAL_AUDIO_WARMUP_MS 1000u
 
 /* 渲染耗时统计（窗口 = 本次流会话）：均值/峰值 µs 与渲染块数；任一出参可为 NULL。
  * 由音频任务在每块渲染后更新（与 xrun 判定同一次测量），console `ENG PERF`

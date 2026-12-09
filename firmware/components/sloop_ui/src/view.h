@@ -33,6 +33,7 @@
 
 #include "sloop_core.h"
 #include "sloop_state.h"
+#include "sloop_store.h"
 
 /* 建互斥（sloop_ui_start 调一次；之前调用窄读 ⇒ COMPANION 视为快照不可用）。 */
 void sloop_ui_view_init(void);
@@ -63,12 +64,57 @@ uint8_t sloop_ui_track_level(uint8_t track);
 /* 选中轨的 sound 块（引擎 / 预置 / kit 下标与名字；COMPANION 下标取快照、名字取本地静态表）。 */
 void sloop_ui_read_sound(sloop_sound_snapshot_t *out);
 
+/* 5E-2 Task 8：采样导入 job 投影（state 的 media provider 每拍填好；本读口只拷一行）。
+ * out == NULL 无操作。 */
+void sloop_ui_sample_job(app_sample_job_t *out);
+/* 5E-2 Task 10：USR 槽信息（页面槽卡/下拉用）。LOCAL = sloop_store_sample_info；
+ * COMPANION = **不可读**（同步 SMP_INFO 会阻塞 LVGL 锁，页面读口不做协议请求；
+ * 槽名/zone 显示 EMPTY，上传/擦除仍走命令路径）。返回 false = 不可读。 */
+bool sloop_ui_sample_info(uint8_t slot, sloop_store_sample_info_t *out);
+
 /* 编排配置：LOCAL = 本地引擎真值；COMPANION = fm1_state 的 BK 生效副本。 */
 bool sloop_ui_song_config(sloop_song_config_t *out);
 bool sloop_ui_song_valid(void);
 bool sloop_ui_song_busy(void); /* LOCAL 恒 false（同步 RAM 写）*/
 uint8_t sloop_ui_song_rc(void); /* LOCAL 恒 0；COMPANION 同 BK rc，0xFF = 传输失败 */
 void sloop_ui_song_refresh(void); /* READ：LOCAL 无操作（下次 view 直读）；COMPANION 登记 BK_GET */
+
+/* DSYN kit（5E-3 Task 13）：LOCAL = sloop_core 的 4 kit（16 lane × 22B + name/crush/src）；
+ * COMPANION = fm1_state 的 DSYN kit 缓存（未读 ⇒ false，并登记一次 73 GET，下一拍再读）。
+ * busy / rc 只在 COMPANION 有意义（LOCAL 恒 false / 0）。 */
+bool sloop_ui_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out);
+bool sloop_ui_dsyn_busy(void);
+uint8_t sloop_ui_dsyn_rc(void);
+/* Store 横幅：LOCAL = `sloop_store_dsu_dirty()`；COMPANION = fm1_state 的 unsaved（成功
+ * STORE 之后又有编辑）。 */
+bool sloop_ui_dsyn_dirty(void);
+/* 松手：LOCAL 无操作；COMPANION = fm1_state_task_dsyn_flush()（80 ms 防抖窗立即到点）。 */
+void sloop_ui_dsyn_flush(void);
+
+/* FM6 155B patch / 银行（5E-4 Task 18）：LOCAL = sloop_core 的 live patch 与 sloop_store 的
+ * 银行；COMPANION = fm1_state 的 FM6 缓存（未读 ⇒ false，并登记一次 68 GET / 70 LIST，
+ * 下一拍再读）。`send` 只在 COMPANION 有意义（LOCAL 的编辑已直接写本地引擎，空操作）：
+ * live=true = Live 模式最后一次编辑后 150 ms 下发；false = Store 模式的显式 Send（立即单发）。
+ * busy / rc 只在 COMPANION 有意义（LOCAL 恒 false / 0；rc 0/1/2/3，0xFF = 传输失败）。 */
+bool sloop_ui_fm6_copy(uint8_t track, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+void sloop_ui_fm6_send(uint8_t track, const uint8_t patch[SLOOP_FM6_PATCH_SIZE], bool live);
+void sloop_ui_fm6_refresh(uint8_t track); /* Read from track：COMPANION 登记 68 GET；LOCAL 无操作 */
+bool sloop_ui_fm6_bank_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+/* 工厂槽 F1..F8（COMPANION 的 68 GET target 2；LOCAL 没有工厂 voice 源 ⇒ false）。 */
+bool sloop_ui_fm6_factory_get(uint8_t index, uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+/* 银行写（页面 Store in Bn / Erase）：LOCAL 走状态层 CMD_BANK_*，只有 COMPANION 用它们
+ * （bank_put 直接送编辑缓冲，不依赖设备上是否已先 Send）。 */
+bool sloop_ui_fm6_bank_put(uint8_t index, const uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
+bool sloop_ui_fm6_bank_erase(uint8_t index);
+bool sloop_ui_fm6_bank_used(uint8_t index);
+bool sloop_ui_fm6_bank_name(uint8_t index, char out[11]); /* 10 字符 + NUL；空槽 = 空串 */
+/* 槽目录（页面槽下拉/Use/Erase 用；slot 是屏幕槽 0..34 = F1..F8 + B1..B27）：
+ * known = 目录是否可读（COMPANION 的 LIST 未到 ⇒ false）；used = 是否占用；
+ * name = 占用时的名字（工厂槽在 LOCAL 不可读，name 为空）。 */
+bool sloop_ui_fm6_slot_info(uint8_t slot, bool *known, bool *used, char name[11]);
+void sloop_ui_fm6_bank_refresh(void);                    /* READ：COMPANION 登记 LIST；LOCAL 无操作 */
+bool sloop_ui_fm6_busy(void);
+uint8_t sloop_ui_fm6_rc(void);
 
 /* ---- Live 页读口（5D-2 Task 2/3）-------------------------------------------------------------------------------
  * COMPANION = 设备 LIVE 状态的窄口（fm1_state 的 live 块）；LOCAL = 状态层的 live 投影

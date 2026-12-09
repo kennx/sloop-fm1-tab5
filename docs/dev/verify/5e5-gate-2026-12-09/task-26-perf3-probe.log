@@ -1,0 +1,42 @@
+
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  UI mixer
+I (100532) sloop_ui: 页面构建 page=MIXER(1) 池增量=7420B 预算=10240B 池剩余=41244B 耗时=11ms
+I (100542) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>  SEQ APPLY PLAY
+SEQ APPLY PLAY applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=4 audio_stack_free=2992 render_blocks=17302 render_mean_us=894 render_max_us=6125 duty_mean=15.40% duty_max=105.53% min_free_since_boot_internal=56912 min_free_since_boot_psram=29598380
+sloop>  UI patterns
+I (104862) sloop_ui: 页面构建 page=PATTERNS(22) 池增量=440B 预算=4096B 池剩余=42232B 耗时=41ms
+I (104872) sloop_ui: 切页 page=PATTERNS(22) 组=SEQ 跨组耗时=45ms
+UI page=patterns (22)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=7 audio_stack_free=2992 render_blocks=17681 render_mean_us=911 render_max_us=6576 duty_mean=15.70% duty_max=113.30% min_free_since_boot_internal=56912 min_free_since_boot_psram=29598380
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=10 audio_stack_free=2992 render_blocks=18215 render_mean_us=936 render_max_us=7427 duty_mean=16.13% duty_max=127.96% min_free_since_boot_internal=56912 min_free_since_boot_psram=29598380
+sloop>  UI mixer
+I (110142) sloop_ui: 页面构建 page=MIXER(1) 池增量=7372B 预算=10240B 池剩余=42056B 耗时=13ms
+I (110142) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=18ms
+UI page=mixer (1)
+sloop>  UI seq
+I (111232) sloop_ui: 页面构建 page=SEQ(20) 池增量=1084B 预算=1536B 池剩余=41724B 耗时=2ms
+I (111242) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=10ms
+UI page=seq (20)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=10 audio_stack_free=2992 render_blocks=18784 render_mean_us=965 render_max_us=7427 duty_mean=16.63% duty_max=127.96% min_free_since_boot_internal=56912 min_free_since_boot_psram=29598380
+sloop>  UI mixer
+I (113442) sloop_ui: 页面构建 page=MIXER(1) 池增量=7400B 预算=10240B 池剩余=41252B 耗时=15ms
+I (113452) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=20ms
+UI page=mixer (1)
+sloop>  UI sound
+I (114542) sloop_ui: 页面构建 page=SOUND(6) 池增量=7112B 预算=8704B 池剩余=35600B 耗时=12ms
+I (114552) sloop_ui: 切页 page=SOUND(6) 组=EDIT 跨组耗时=18ms
+UI page=sound (6)
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=11 audio_stack_free=2992 render_blocks=19353 render_mean_us=989 render_max_us=7427 duty_mean=17.04% duty_max=127.96% min_free_since_boot_internal=56912 min_free_since_boot_psram=29598380
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=0 mode=local late=0 drafts=0x00
+sloop>  

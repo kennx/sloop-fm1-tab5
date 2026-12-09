@@ -1,0 +1,26 @@
+PASS decode
+PASS assemble
+PASS assemble_edge
+PASS encode
+PASS note_packet
+PASS roundtrip
+PASS edp_max_frame
+USB FM1 TEST PASSED (7/7)
+USB FM1 TEST PASSED
+== fm1_session host test
+I fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 400000 -> 400000 字节
+PASS not_started
+PASS track_step_get
+PASS track_step_echo
+PASS track_step_set
+PASS drum_step
+PASS lock
+PASS micro
+PASS fill
+PASS live
+PASS bk
+PASS smp
+PASS legacy_frames
+PASS stats
+fm1_session test: 13 passed, 0 failed
+FM1 SESSION TEST PASSED

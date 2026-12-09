@@ -1,0 +1,51 @@
+>>> TEXT CANCEL
+TEXT CANCEL
+TEXT ERR not_active
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>
+>>> UI sample
+UI sample
+UI page=sample (8)
+sloop>
+>>> UI SAMPLE MODE chop
+UI SAMPLE MODE chop
+UI SAMPLE mode=chop
+sloop>
+>>> UI SAMPLE CLEAR
+UI SAMPLE CLEAR
+UI SAMPLE clear ok
+sloop>
+>>> UI SAMPLE OPEN
+UI SAMPLE OPEN
+UI SAMPLE open files=4
+sloop>
+>>> UI SAMPLE PICK 0
+UI SAMPLE PICK 0
+UI SAMPLE pick=0 ok
+sloop>
+# 物理触摸路径（UI CLICK = 按下+松手）在空白波形加标记
+>>> UI CLICK 632 310
+UI CLICK 632 310
+UI CLICK x=632 y=310
+sloop>
+>>> TAP 632 310
+TAP 632 310
+TAP 632,310 page=8 -> SAMPLE chop op=select mark=0 d=+0 status="MARK 2719"
+sloop>
+# 删除唯一源后标记作废；无源时点波形不除零、不伪造 add
+>>> UI SAMPLE MODE files
+UI SAMPLE MODE files
+UI SAMPLE mode=files
+sloop>
+>>> TAP 1210 288
+TAP 1210 288
+TAP 1210,288 page=8 -> SAMPLE action=delete row=0 files=0
+sloop>
+>>> UI SAMPLE MODE chop
+UI SAMPLE MODE chop
+UI SAMPLE mode=chop
+sloop>
+>>> TAP 632 310
+TAP 632 310
+TAP 632,310 page=8 -> SAMPLE chop op=add mark=0 d=+1 ERR status="REMOVED"
+sloop>

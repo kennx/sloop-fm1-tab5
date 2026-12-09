@@ -1,0 +1,364 @@
+>>> UI seq
+UI seq
+I (35546) sloop_ui: 页面构建 page=SEQ(20) 池增量=1232B 预算=1536B 池剩余=49300B 耗时=2ms
+I (35546) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=6ms
+UI page=seq (20)
+sloop>
+>>> UI TAB SYNTH
+UI TAB SYNTH
+I (36446) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=476B 预算=8192B 池剩余=49300B 耗时=3ms
+I (36446) sloop_ui: 切页 page=SAMPLE(8) 组=SYNTH 跨组耗时=5ms
+UI TAB SYNTH page=sample (8)
+sloop>
+>>> UI SUB 0
+UI SUB 0
+UI SUB 0 page=sample (8)
+sloop>
+>>> UI SAMPLE STATE
+UI SAMPLE STATE
+UI SAMPLE slot=0 mode=files name="BASSF2WA" sens=5
+sloop>
+>>> UI MEM
+UI MEM
+UI MEM pool_used=12576 pool_free=50528 pool_total=63104 registered=13 built=1 failed=0 sum_est=82944 reserve=-19840 group=SYNTH lvgl_stack_free=5496
+UI MEM GROUP MIXER built=0 sum_est=10240 sum_delta=0 build_ms=0
+UI MEM GROUP EDIT built=0 sum_est=8704 sum_delta=0 build_ms=0
+UI MEM GROUP MIX built=0 sum_est=3584 sum_delta=0 build_ms=0
+UI MEM GROUP SYNTH built=1 sum_est=22528 sum_delta=476 build_ms=5
+UI MEM GROUP SEQ built=0 sum_est=2560 sum_delta=0 build_ms=6
+UI MEM GROUP SONG built=0 sum_est=1024 sum_delta=0 build_ms=0
+UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=0
+UI MEM GROUP SYS built=0 sum_est=13312 sum_delta=0 build_ms=0
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=built est=8192 delta=476 build_ms=3
+UI MEM page id=12 title=DSYN state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=7168 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>
+>>> KEY 0x4C down
+KEY 0x4C down
+KEY 0x4C down right elapsed_us=1341 oct=0
+sloop>
+>>> KEY 0x4C up
+KEY 0x4C up
+KEY 0x4C up right elapsed_us=141 oct=0
+sloop>
+>>> UI SAMPLE STATE
+UI SAMPLE STATE
+UI SAMPLE slot=1 mode=files name="" sens=5
+sloop>
+>>> KEY 0x4A down
+KEY 0x4A down
+KEY 0x4A down left elapsed_us=1237 oct=0
+sloop>
+>>> KEY 0x4A up
+KEY 0x4A up
+KEY 0x4A up left elapsed_us=139 oct=0
+sloop>
+>>> UI SAMPLE STATE
+UI SAMPLE STATE
+UI SAMPLE slot=0 mode=files name="BASSF2WA" sens=5
+sloop>
+>>> UI SAMPLE CHIP
+UI SAMPLE CHIP
+UI ERR not_registered 8
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>
+>>> UI SAMPLE MODE files
+UI SAMPLE MODE files
+UI SAMPLE mode=files
+sloop>
+>>> UI SAMPLE CLEAR
+UI SAMPLE CLEAR
+UI SAMPLE clear ok
+sloop>
+>>> UI SAMPLE OPEN
+UI SAMPLE OPEN
+UI SAMPLE open files=4
+sloop>
+>>> UI SAMPLE PICK 0
+UI SAMPLE PICK 0
+UI SAMPLE pick=0 ok
+sloop>
+>>> UI SAMPLE PICK 1
+UI SAMPLE PICK 1
+UI SAMPLE pick=1 ok
+sloop>
+>>> UI SAMPLE PICK 2
+UI SAMPLE PICK 2
+UI SAMPLE pick=2 ok
+sloop>
+>>> SMP SRC LIST
+SMP SRC LIST
+SMP SRC 0 name="bass_F2.wav" root=41 lo=0 hi=50 loop=0 frames=5512
+SMP SRC 1 name="pad_G5.wav" root=79 lo=70 hi=127 loop=0 frames=5512
+SMP SRC 2 name="piano_C4.wav" root=60 lo=51 hi=69 loop=0 frames=5512
+sloop>
+>>> UI SAMPLE SEND
+UI SAMPLE SEND
+UI SAMPLE send ok
+sloop>
+>>> SMP JOB
+SMP JOB
+SMP JOB state=ok slot=0 kind=files pct=100 msg="ok"
+sloop>
+>>> SMP INFO
+SMP INFO
+SMP 0 USED name=BASSF2WA zones=3 kb=8
+SMP 1 EMPTY
+SMP 2 USED name=TONE.WAV zones=1 kb=0
+SMP 3 EMPTY
+sloop>
+>>> UI SAMPLE MODE chop
+UI SAMPLE MODE chop
+UI SAMPLE mode=chop
+sloop>
+>>> UI SAMPLE MARK equal
+UI SAMPLE MARK equal
+UI SAMPLE mark equal ok
+sloop>
+>>> UI SAMPLE SEND
+UI SAMPLE SEND
+UI SAMPLE send ok
+sloop>
+>>> SMP JOB
+SMP JOB
+SMP JOB state=ok slot=0 kind=chop pct=100 msg="ok"
+sloop>
+>>> SMP INFO
+SMP INFO
+SMP 0 USED name=BASSF2WA zones=8 kb=2
+SMP 1 EMPTY
+SMP 2 USED name=TONE.WAV zones=1 kb=0
+SMP 3 EMPTY
+sloop>
+# [tap-case] 页眉槽下拉
+>>> TAP 120 86
+TAP 120 86
+TAP 120,86 page=8 -> SAMPLE action=slot open=1
+sloop>
+# [tap-case] 菜单 U2
+>>> TAP 120 152
+TAP 120 152
+TAP 120,152 page=8 -> SAMPLE slot=1 select
+sloop>
+# [tap-case] 菜单回 U1
+>>> TAP 120 86
+TAP 120 86
+TAP 120,86 page=8 -> SAMPLE action=slot open=1
+sloop>
+# [tap-case] 菜单选 U1
+>>> TAP 120 124
+TAP 120 124
+TAP 120,124 page=8 -> SAMPLE slot=0 select
+sloop>
+# [tap-case] 名字模态
+>>> TAP 380 86
+TAP 380 86
+TAP 380,86 page=8 -> SAMPLE name value="BASSF2WA" len=8
+sloop>
+# [tap-case] TEXT CANCEL
+>>> TEXT CANCEL
+TEXT CANCEL
+TEXT CANCEL active=0
+sloop>
+# [tap-case] Play on 2
+>>> TAP 758 86
+TAP 758 86
+TAP 758,86 page=8 -> SAMPLE action=playon track=2 value=1 status="PLAY ON 2"
+sloop>
+# [tap-case] 引擎卡 0 焦点
+>>> TAP 116 128
+TAP 116 128
+TAP 116,128 page=8 -> SAMPLE action=engine slot=0 value=8 delta=+0
+sloop>
+# [tap-case] Files chip
+>>> TAP 1100 202
+TAP 1100 202
+TAP 1100,202 page=8 -> SAMPLE action=files mode=0
+sloop>
+# [tap-case] Chop chip
+>>> TAP 1200 202
+TAP 1200 202
+TAP 1200,202 page=8 -> SAMPLE action=chop mode=1
+sloop>
+# [tap-case] Open
+>>> TAP 50 200
+TAP 50 200
+TAP 50,200 page=8 -> SAMPLE action=open files=4
+sloop>
+# [tap-case] 选择器关闭
+>>> TAP 600 450
+TAP 600 450
+TAP 600,450 page=8 -> TEXT ok len=0 active=0
+sloop>
+# [tap-case] 文件根音 −
+>>> TAP 450 288
+TAP 450 288
+TAP 450,288 page=8 -> SAMPLE action=open pick=0 files=4 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 文件根音 +
+>>> TAP 520 288
+TAP 520 288
+TAP 520,288 page=8 -> SAMPLE chop op=select mark=4 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 文件 loop
+>>> TAP 560 288
+TAP 560 288
+TAP 560,288 page=8 -> SAMPLE chop op=select mark=5 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 键域 lo −
+>>> TAP 700 288
+TAP 700 288
+TAP 700,288 page=8 -> SAMPLE chop op=select mark=7 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 键域 hi +
+>>> TAP 800 288
+TAP 800 288
+TAP 800,288 page=8 -> SAMPLE chop op=select mark=8 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 文件播放
+>>> TAP 50 288
+TAP 50 288
+TAP 50,288 page=8 -> SAMPLE chop op=select mark=1 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 文件删除
+>>> TAP 1210 288
+TAP 1210 288
+TAP 1210,288 page=8 -> SAMPLE chop op=select mark=12 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 波形加标记
+>>> TAP 500 310
+TAP 500 310
+TAP 500,310 page=8 -> SAMPLE chop op=select mark=5 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] 波形选标记
+>>> TAP 520 310
+TAP 520 310
+TAP 520,310 page=8 -> SAMPLE chop op=select mark=6 d=+0 status="ADDED bass_F2.wav"
+sloop>
+# [tap-case] keep
+>>> TAP 1080 416
+TAP 1080 416
+TAP 1080,416 page=8 -> SAMPLE chop op=keep value=0
+sloop>
+# [tap-case] len −
+>>> TAP 50 456
+TAP 50 456
+TAP 50,456 page=8 -> SAMPLE chop op=len value=22 delta=-1
+sloop>
+# [tap-case] len +
+>>> TAP 1090 456
+TAP 1090 456
+TAP 1090,456 page=8 -> SAMPLE chop op=len value=44 delta=+1
+sloop>
+# [tap-case] Full
+>>> TAP 1160 456
+TAP 1160 456
+TAP 1160,456 page=8 -> SAMPLE chop op=full
+sloop>
+# [tap-case] pos −50
+>>> TAP 50 492
+TAP 50 492
+TAP 50,492 page=8 -> SAMPLE chop op=pos value=2213
+sloop>
+# [tap-case] pos +50
+>>> TAP 270 492
+TAP 270 492
+TAP miss 270,492 page=8
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>
+# [tap-case] Chop hits
+>>> TAP 80 532
+TAP 80 532
+TAP 80,532 page=8 -> SAMPLE chop op=hits marks=1 status="1 CHOPS"
+sloop>
+# [tap-case] sens +
+>>> TAP 200 532
+TAP 200 532
+TAP 200,532 page=8 -> SAMPLE chop op=sens value=6
+sloop>
+# [tap-case] Grid
+>>> TAP 300 532
+TAP 300 532
+TAP 300,532 page=8 -> SAMPLE chop op=grid div=1 status="GRID 1/2"
+sloop>
+# [tap-case] Equal
+>>> TAP 440 532
+TAP 440 532
+TAP 440,532 page=8 -> SAMPLE chop op=equal value=9 status="EQUAL 9"
+sloop>
+# [tap-case] Equal n +
+>>> TAP 530 532
+TAP 530 532
+TAP 530,532 page=8 -> SAMPLE chop op=equal value=10 status="EQUAL 10"
+sloop>
+# [tap-case] key +
+>>> TAP 675 532
+TAP 675 532
+TAP 675,532 page=8 -> SAMPLE chop op=key value=61
+sloop>
+# [tap-case] mode
+>>> TAP 80 572
+TAP 80 572
+TAP 80,572 page=8 -> SAMPLE chop op=mode value=1
+sloop>
+# [tap-case] loop
+>>> TAP 200 572
+TAP 200 572
+TAP 200,572 page=8 -> SAMPLE chop op=loop value=1
+sloop>
+# [tap-case] max len
+>>> TAP 300 572
+TAP 300 572
+TAP 300,572 page=8 -> SAMPLE chop op=maxlen value=1
+sloop>
+# [tap-case] Fit
+>>> TAP 400 572
+TAP 400 572
+TAP 400,572 page=8 -> SAMPLE chop op=fit value=0 status="FITS"
+sloop>
+# [tap-case] All
+>>> TAP 480 572
+TAP 480 572
+TAP 480,572 page=8 -> SAMPLE chop op=all marks=10
+sloop>
+# [tap-case] None
+>>> TAP 570 572
+TAP 570 572
+TAP 570,572 page=8 -> SAMPLE chop op=none marks=0
+sloop>
+# [tap-case] Clear marks
+>>> TAP 650 572
+TAP 650 572
+TAP 650,572 page=8 -> SAMPLE chop op=clear marks=0
+sloop>
+# [tap-case] 键垫 2
+>>> TAP 124 694
+TAP 124 694
+TAP miss 124,694 page=8
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>
+# [tap-case] 删除选中标记
+>>> TAP 1210 416
+TAP 1210 416
+TAP 1210,416 page=8 -> SAMPLE chop op=del marks=0
+sloop>
+# [tap-case] 槽菜单
+>>> TAP 120 86
+TAP 120 86
+TAP 120,86 page=8 -> SAMPLE action=slot open=1
+sloop>
+# [tap-case] 擦除 U2
+>>> TAP 120 264
+TAP 120 264
+TAP 120,264 page=8 -> SAMPLE slot=1 action=erase status="ERASE OK"
+sloop>

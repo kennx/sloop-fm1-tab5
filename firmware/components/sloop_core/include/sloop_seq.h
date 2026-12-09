@@ -59,7 +59,7 @@ esp_err_t sloop_seq_note_del(uint32_t track, uint32_t step, uint32_t note);
  * NEXT BAR 待命），供设备断言 fill 表演态（Task 6 deferral）。诊断冻结时快照全零
  * 且不消费。 */
 typedef enum { SEQ_REC_OFF, SEQ_REC_ARMED, SEQ_REC_RECORDING, SEQ_REC_COUNT_IN,
-               SEQ_REC_FREE_TAKE } sloop_rec_state_t;
+               SEQ_REC_FREE_TAKE } seq_rec_state_t;
 typedef struct { uint8_t state, track, quant_off, tempo_mode, count_mode, take_bars;
                  uint8_t fill_held, fill_arm; } sloop_rec_snapshot_t;
 void sloop_seq_rec_read(sloop_rec_snapshot_t *out);

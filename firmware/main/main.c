@@ -28,11 +28,17 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sloop_core.h"
+#include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_patterns.h"
+#include "sloop_sample.h"
 #include "sloop_state.h"
 #include "sloop_ui.h"
 #include "sys_selftest.h"
 #include "tab5_keyboard.h"
+#include "app_audio.h"
+#include "rtc_clock.h"
+#include "sloop_rec.h"
 #include "usb_fm1.h"
 
 #include <stdatomic.h>
@@ -185,6 +191,64 @@ static void link_provider(state_link_t *out)
     out->seq_status_rc = atomic_exchange(&s_lock_rc_status, 0u);
 }
 
+/* 5E-2 Task 8：媒体投影 provider（状态锁内每拍调用）。只读 sample_job_status 的临界区副本；
+ * 5E-6 Task 28 追加录音/UAC 投影（sloop_rec_state）。 */
+static void media_provider(app_media_t *out, void *arg)
+{
+    (void)arg;
+    sloop_sample_job_stat_t st;
+    sample_job_status(&st);
+    memset(out, 0, sizeof *out);
+    out->sample_job.state = st.state;
+    out->sample_job.slot = st.slot;
+    out->sample_job.kind = st.kind;
+    out->sample_job.pct = st.pct;
+    memcpy(out->sample_job.msg, st.msg, sizeof out->sample_job.msg);
+    out->sample_job.msg[sizeof out->sample_job.msg - 1] = '\0';
+
+    sloop_rec_state_t rec;
+    sloop_rec_state(&rec);
+    out->rec.uac = rec.uac;
+    out->rec.rate = rec.rate;
+    out->rec.channels = rec.channels;
+    out->rec.bits = rec.bits;
+    out->rec.monitoring = rec.monitoring;
+    out->rec.recording = rec.recording;
+    out->rec.frames = rec.frames;
+    out->rec.bytes = rec.bytes;
+    out->rec.under = rec.under;
+    out->rec.over = rec.over;
+    out->rec.xrun = rec.xrun;
+    out->rec.lock = rec.lock;
+    out->rec.peak[0] = rec.peak[0];
+    out->rec.peak[1] = rec.peak[1];
+    out->rec.gr_db = rec.gr_db;
+    out->rec.clip = rec.clip;
+    out->rec.date = rec.date;
+    if (rec.file != NULL) {
+        snprintf(out->rec.file, sizeof out->rec.file, "%s", rec.file);
+    }
+}
+
+/* ADR-015 §5：模式切换的音频钩子。进 COMPANION 在本地静音之后开监听；回 LOCAL 在解除
+ * 静音之前关监听。sloop_rec_monitor 非阻塞（环预填在音频任务里做），故可在状态锁内调用。 */
+static void mode_audio_hook(app_mode_t to, void *arg)
+{
+    (void)arg;
+    const esp_err_t err = sloop_rec_monitor(to == APP_MODE_COMPANION);
+    if (err != ESP_OK && to == APP_MODE_COMPANION) {
+        ESP_LOGW(TAG, "联动模式开监听失败: %s", esp_err_to_name(err));
+    }
+}
+
+/* 5E-2 Task 8：LOCAL 采样导入执行端（路径已在状态层拷成栈缓冲）。只入队异步 job；
+ * 解码/组装/写槽由调用方在 state_apply 返回后 pump（console / LVGL tick）。 */
+static bool sample_import_exec(uint8_t slot, uint8_t kind, const char *path, void *user)
+{
+    (void)user;
+    return sample_job_import(slot, kind, path);
+}
+
 static EXT_RAM_BSS_ATTR fm1_state_t s_exec_snap;
 static EXT_RAM_BSS_ATTR sync_req_t s_exec_reqs[APP_STATE_PARAM_BATCH_MAX];
 /* 5D-1a：步编辑的工作区（都只在状态锁内、本执行端里用）*/
@@ -332,6 +396,108 @@ static bool exec_pattern_clear(const edit_cmd_t *cmd)
     return fm1_state_task_steps_mutate(feedback_bulk, &n);
 }
 
+/* DSYN（COMPANION 5E-3 Task 13）：页面命令 → fm1_state 的 kit 缓存 / lane 脏集。
+ * 单字段写是读-改-写：缓存 lane（22B）→ sloop_dsyn_write_field 改一个虚拟字段 → DSYN_PUT。
+ * 缓存未载入（copy=false，已登记 GET）⇒ 受理失败，页面下一拍再试。 */
+static bool exec_dsyn(const edit_cmd_t *cmd)
+{
+    sloop_dsyn_kit_t kit;
+    uint8_t sound[22];
+    const uint8_t k = (uint8_t)cmd->a;
+
+    switch (cmd->type) {
+    case CMD_DSYN_SET:
+        if (k >= SLOOP_DSYN_KITS || cmd->b >= SLOOP_DSYN_LANES || cmd->n >= SLOOP_DSYN_FIELDS) return false;
+        if (!fm1_state_task_dsyn_copy(k, &kit)) return false;
+        memcpy(sound, kit.sound[cmd->b], sizeof sound);
+        (void)sloop_dsyn_write_field(sound, cmd->n, (int16_t)cmd->v);
+        return fm1_state_task_dsyn_set(k, (uint8_t)cmd->b, sound);
+    case CMD_DSYN_CRUSH:
+        if (k >= SLOOP_DSYN_KITS || !fm1_state_task_dsyn_copy(k, &kit)) return false;
+        return fm1_state_task_dsyn_head(k, kit.name, (uint8_t)cmd->v, kit.src);
+    case CMD_DSYN_HEAD:
+        if (k >= SLOOP_DSYN_KITS || cmd->p == NULL) return false;
+        {
+            /* 页面给的是 NUL 结尾串；fm1_dsyn 固定拷 8 字节，先补零避免越界读。 */
+            char nm[8] = {0};
+            size_t len = strnlen((const char *)cmd->p, sizeof nm);
+            memcpy(nm, cmd->p, len);
+            return fm1_state_task_dsyn_head(k, nm, (uint8_t)cmd->b, (uint8_t)cmd->n);
+        }
+    case CMD_DSYN_RESET_LANE:
+        /* 工厂 kit 的 lane 数据不在 COMPANION 的 4-kit 缓存里（Task 13 只缓存
+         * SYN1..4）；本动作是 LOCAL-only，执行端拒绝，页面显示不可用。 */
+        return false;
+    case CMD_DSYN_LOAD_KIT:
+        if (k >= SLOOP_DSYN_KITS || cmd->b >= SLOOP_DSYN_FACTORY_KITS) return false;
+        return fm1_state_task_dsyn_factory(k, (uint8_t)cmd->b);
+    case CMD_DSYN_STORE:
+        return fm1_state_task_dsyn_store();
+    case CMD_DSYN_AUDITION:
+        return fm1_state_task_dsyn_play(k, (uint8_t)cmd->b, (uint8_t)cmd->v);
+    default:
+        return false;
+    }
+}
+
+static bool exec_dsyn_cmd(edit_cmd_type_t type)
+{
+    switch (type) {
+    case CMD_DSYN_SET:
+    case CMD_DSYN_LOAD_KIT:
+    case CMD_DSYN_STORE:
+    case CMD_DSYN_AUDITION:
+    case CMD_DSYN_CRUSH:
+    case CMD_DSYN_HEAD:
+    case CMD_DSYN_RESET_LANE: return true;
+    default: return false;
+    }
+}
+
+/* FM6（COMPANION 5E-4 Task 18）：155B patch 的读-改-写与整份下发。
+ * CMD_FM6_SET：取该轨缓存（未读 ⇒ false，已登记 68 GET）→ sloop_fm6_write_field 改一个
+ * 字段 → fm1_state_task_fm6_send(live=true)（最后一次编辑后 150 ms 由工作壳下发整 patch）。
+ * Store 模式的显式 Send 由页面走 sloop_ui_fm6_send(false)（不等防抖），不经本执行端。
+ * ALG（op 6 field 8）另入队一条 TRACK_PARAM P_E0 = 0：上游 FM6_PUT 不清 ALG 宏，而
+ * fm6_sync 会用 P_E0 覆盖 patch 的 ALG——与 LOCAL 的同锁清宏语义等价（本地/设备各一份）。
+ * CMD_BANK_PUT：选中轨的 155B patch → 银行槽（FM6_PUT target 1）；CMD_BANK_ERASE：FM6_ERASE。 */
+#define EXEC_P_E0 (SLOOP_CORE_P_COUNT - 8u) /* 上游 P_E0（引擎槽起点，FM6 的 ALG 宏） */
+
+static bool exec_fm6(const edit_cmd_t *cmd)
+{
+    uint8_t patch[SLOOP_FM6_PATCH_SIZE];
+
+    switch (cmd->type) {
+    case CMD_FM6_SET: {
+        const uint8_t track = (uint8_t)cmd->a;
+        if (track >= FM1_STATE_TRK_DRUM) return false; /* 鼓轨没有 live patch */
+        if (!fm1_state_task_fm6_copy(track, patch)) return false;
+        if (!sloop_fm6_write_field(patch, (uint32_t)cmd->b, (uint32_t)cmd->n, (int16_t)cmd->v)) return false;
+        if (cmd->b == SLOOP_FM6_GLOBAL_OP && cmd->n == SLOOP_FM6_ALG_FIELD) {
+            sync_req_t req = {.kind = SYNC_REQ_TRACK_PARAM, .scope = track, .id = (uint8_t)EXEC_P_E0,
+                              .value = 0, .flags = 0};
+            if (!fm1_ctrl_task_enqueue_group(&req, 1)) return false;
+        }
+        return fm1_state_task_fm6_send(track, patch, true);
+    }
+    case CMD_BANK_PUT: {
+        const uint8_t track = s_exec_snap.live.sel;
+        if (cmd->a >= EDP_FM6_BANK_SLOTS || track >= FM1_STATE_TRK_DRUM) return false;
+        if (!fm1_state_task_fm6_copy(track, patch)) return false;
+        return fm1_state_task_fm6_bank_put((uint8_t)cmd->a, patch);
+    }
+    case CMD_BANK_ERASE:
+        return cmd->a < EDP_FM6_BANK_SLOTS && fm1_state_task_fm6_bank_erase((uint8_t)cmd->a);
+    default:
+        return false;
+    }
+}
+
+static bool exec_fm6_cmd(edit_cmd_type_t type)
+{
+    return type == CMD_FM6_SET || type == CMD_BANK_PUT || type == CMD_BANK_ERASE;
+}
+
 /* state_apply 持状态锁调用：快照/请求数组放 PSRAM，避免占用 input/LVGL 栈。 */
 static bool companion_executor(const edit_cmd_t *cmd, void *user)
 {
@@ -339,7 +505,9 @@ static bool companion_executor(const edit_cmd_t *cmd, void *user)
 
     (void)user;
     if (cmd->type == CMD_PLAY_BUTTON && cmd->a == 0u) return true; /* 松开沿：设备的 PLAY 键是按下触发 */
+    if (exec_dsyn_cmd(cmd->type)) return exec_dsyn(cmd); /* 与快照无关：DSYN 缓存由 fm1_state 自己维护 */
     if (!fm1_state_task_copy(&s_exec_snap) || !s_exec_snap.valid || s_exec_snap.stale) return false;
+    if (exec_fm6_cmd(cmd->type)) return exec_fm6(cmd); /* BANK_PUT 要快照的选中轨 */
     if (cmd->type == CMD_SONG_SET) {
         return fm1_state_task_song_request_write((const sloop_song_config_t *)cmd->p);
     }
@@ -450,13 +618,18 @@ void app_main(void)
     if (ret == ESP_OK) {
         ESP_LOGI(TAG, "SLOOP 引擎初始化完成: rate=%u frames=%u",
                  (unsigned)sloop_core_rate(), (unsigned)sloop_core_frames());
-        /* 开机即启流（阶段 3 音频所有权，DI-8）：UI 渲染与音频并行；诊断命令
-         * （ENG SELFTEST/AUD TONE/离线 PERF）需先 ENG AUDIO OFF。失败不阻断启动。*/
-        esp_err_t audio_ret = sloop_hal_audio_start(sloop_core_render);
-        if (audio_ret != ESP_OK) {
-            ESP_LOGE(TAG, "音频流启动失败: %s（引擎静默，ENG AUDIO ON 可重试）",
-                     esp_err_to_name(audio_ret));
-        }
+    }
+
+    /* 5E-1 Task 2：FATFS storage（/storage，pattern 库与测试导入）开机挂载；SD（/sdcard，录音/导入）
+     * **按需**挂载（sloop_fs_ensure，开机不挂卡/不探测）。在 sloop_core_init → sloop_store_init
+     * 之后调用；失败不阻断启动（日志可见，FS STAT 诊断）。 */
+    esp_err_t fs_ret = sloop_fs_init();
+    if (fs_ret != ESP_OK) {
+        ESP_LOGW(TAG, "sloop_fs 初始化未完成: %s（FS STAT 查看卷状态）", esp_err_to_name(fs_ret));
+    } else {
+        /* 5E-5 Task 22：pattern 库首次挂载后写一次内置曲（`.seeded` 标记；失败只 WARN，
+         * 下次开机只补缺失、不覆盖）。种子表是静态数据，写盘缓冲在 PSRAM。 */
+        sloop_patterns_seed();
     }
 
     /* USB-A host 常驻（5A Task 1，ADR-002）+ 事务层（5A Task 5：链路建立后 INFO + WATCH 3，
@@ -489,11 +662,29 @@ void app_main(void)
             fm1_ctrl_set_result_cb(on_sync_result, NULL);
         }
     }
+    /* 5E-6 Task 28：FM-1 UAC1 采集客户端。USB Host Library 已由 usb_fm1 安装，这里只装 UAC 类
+     * 驱动 + 事件/采集任务（栈在 PSRAM）；联动下 FM-1 音频经监听混音进本机 ES8388。
+     * 失败不阻断启动（REC INFO 报 uac=2，FM1 UAC 命令回 no_dev）。 */
+    if (usb_ret == ESP_OK) {
+        esp_err_t rec_ret = sloop_rec_init();
+        if (rec_ret != ESP_OK) {
+            ESP_LOGW(TAG, "UAC 采集客户端不可用: %s（REC/FM1 UAC 诊断降级）", esp_err_to_name(rec_ret));
+        }
+    }
+    /* 5E-6 Task 30：录音命名的时间源（板载 RX8130CE，只读）。与 UAC 无关——无 FM-1 时
+     * REC SELFTEST 仍要用它决定文件名；RTC 无效时命名回退递增序号。 */
+    sloop_rec_set_clock(app_rtc_now);
+
     state_set_executor(companion_executor, NULL);
 
     /* 5B-3：链路投影 provider——状态层每拍 sync 在状态锁内读三个只读接口填充 app_state_t.link
      * （Device 页只读该投影）。UI 启动前注册，首个 tick 起即有投影；未注册时投影全零。 */
     state_set_link_provider(link_provider);
+    /* 5E-2 Task 8：采样导入 job 的每拍投影与 LOCAL 执行端（导入在命令调用任务内同步完成）。 */
+    state_set_media_provider(media_provider, NULL);
+    state_set_sample_import(sample_import_exec, NULL);
+    /* 5E-6 Task 29：模式切换的监听顺序（静音 → 开监听；关监听 → 解除静音）。 */
+    state_set_mode_audio(mode_audio_hook, NULL);
 
     /* 阶段 3 UI：状态层就绪后接管屏幕（单容器屏 + 两行页签：7 组 / 14 页，P4-D Task 8）。
      * 失败回退 bring-up
@@ -508,6 +699,18 @@ void app_main(void)
         /* UI 接管屏幕：关掉 bring-up 触摸准星与坐标日志（会盖住生产页面/截图）；
          * DI-10 的幽灵按压事件仍可能到达，不在本任务修 */
         app_display_touch_feedback_enable(false);
+    }
+
+    /* 开机即启流（阶段 3 音频所有权，DI-8）：放在 UI 起来之后——开流早于页面构建时，
+     * 开机画面/首屏构建的冷缓存瞬态会把音频块挤过预算（5E-6 DI-115 实测首启 xrun
+     * 19 次，全部来自这段窗口）。走带此时未播放，晚 1s 开流不改变产品行为；诊断命令
+     * （ENG SELFTEST/AUD TONE/离线 PERF）仍需先 ENG AUDIO OFF。失败不阻断启动。 */
+    if (sloop_core_status() == ESP_OK) {
+        esp_err_t audio_ret = app_audio_start();
+        if (audio_ret != ESP_OK) {
+            ESP_LOGE(TAG, "音频流启动失败: %s（引擎静默，ENG AUDIO ON 可重试）",
+                     esp_err_to_name(audio_ret));
+        }
     }
 
     /* SELFTEST chip 的唯一执行者：等状态层请求、跑完自删；在 UI 启动后创建，确保

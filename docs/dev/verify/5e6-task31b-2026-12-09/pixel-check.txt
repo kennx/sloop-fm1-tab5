@@ -1,0 +1,3 @@
+recorder-default: tear_band_nonbg=0 red=0 accent=12831
+recorder-recording: tear_band_nonbg=0 red=14740 accent=11695
+recorder-test: tear_band_nonbg=0 red=0 accent=19534

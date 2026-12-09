@@ -121,6 +121,17 @@ void state_refresh_sys_locked(void)
  * 调用后写进 seq_status 并清零，投影里不留。 */
 static void (*s_link_provider)(state_link_t *out);
 
+/* 5E-2 Task 8：媒体面（采样导入 job）provider 与 LOCAL 导入执行端。两者都由 main.c 注册；
+ * provider 只在每拍 sync 的写回里调，执行端只在 CMD_SAMPLE_IMPORT 的 LOCAL 分支里调。 */
+static void (*s_media_provider)(app_media_t *out, void *arg);
+static void *s_media_arg;
+static state_sample_import_fn s_sample_import;
+static void *s_sample_import_arg;
+
+/* ADR-015 §5：模式切换的音频钩子（main.c 注册 sloop_rec_monitor）。 */
+static state_mode_audio_fn s_mode_audio;
+static void *s_mode_audio_user;
+
 static void state_refresh_link_locked(void)
 {
     if (s_link_provider != NULL) {
@@ -132,6 +143,22 @@ static void state_refresh_link_locked(void)
         }
     } else {
         memset(&s_state.link, 0, sizeof s_state.link);
+    }
+}
+
+/* 5E-2 Task 8：媒体投影（调用方持 state_lock）。provider 整份写临时 app_media_t，这里只
+ * 采纳 sample_job 与 5E-6 的 rec；未注册 ⇒ 清零。 */
+static void state_refresh_media_locked(void)
+{
+    if (s_media_provider != NULL) {
+        app_media_t media;
+        memset(&media, 0, sizeof media);
+        s_media_provider(&media, s_media_arg);
+        s_state.sample_job = media.sample_job;
+        s_state.media_rec = media.rec;
+    } else {
+        memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
+        memset(&s_state.media_rec, 0, sizeof s_state.media_rec);
     }
 }
 
@@ -268,6 +295,7 @@ void state_sync_from_engine(void)
             state_refresh_settings_locked();
             state_refresh_sys_locked();
             state_refresh_link_locked();
+            state_refresh_media_locked();
             s_state.live = live;
             state_unlock();
             return;
@@ -430,6 +458,40 @@ void state_set_link_provider(void (*fn)(state_link_t *out))
     state_unlock();
 }
 
+void state_set_media_provider(void (*fn)(app_media_t *out, void *arg), void *arg)
+{
+    state_lock();
+    s_media_provider = fn;
+    s_media_arg = arg;
+    if (fn == NULL) {
+        memset(&s_state.sample_job, 0, sizeof s_state.sample_job);
+        memset(&s_state.media_rec, 0, sizeof s_state.media_rec);
+    }
+    state_unlock();
+}
+
+void state_set_sample_import(state_sample_import_fn fn, void *user)
+{
+    state_lock();
+    s_sample_import = fn;
+    s_sample_import_arg = user;
+    state_unlock();
+}
+
+state_sample_import_t state_sample_import_locked(void)
+{
+    state_sample_import_t reg = { s_sample_import, s_sample_import_arg };
+    return reg;
+}
+
+void state_read_sample_job(app_sample_job_t *out)
+{
+    if (out == NULL) return;
+    state_lock();
+    *out = s_state.sample_job;
+    state_unlock();
+}
+
 void state_refresh_locked(void)
 {
     /* 调用方持 state_lock：窗口在此期间不会被 CMD_SET_WINDOW 改，故不需要 sync 的
@@ -492,6 +554,14 @@ static void local_session_restore(app_state_t *s)
     if (s->core.selected_track < APP_STATE_TRACKS) s->focus_track = s->core.selected_track;
 }
 
+void state_set_mode_audio(state_mode_audio_fn fn, void *user)
+{
+    state_lock();
+    s_mode_audio = fn;
+    s_mode_audio_user = user;
+    state_unlock();
+}
+
 void state_set_mode(app_mode_t mode)
 {
     if (mode != APP_MODE_LOCAL && mode != APP_MODE_COMPANION) return;
@@ -501,26 +571,39 @@ void state_set_mode(app_mode_t mode)
         state_unlock();
         return;
     }
+    const state_mode_audio_fn audio = s_mode_audio;
+    void *const audio_user = s_mode_audio_user;
+
     if (mode == APP_MODE_COMPANION) {
-        /* 先静音再停走带：切换的这一刻起本地不得出声。停止请求在下一音频块被消费（seq_stop：
-         * 释放声部、还原参数锁），投影立即反映（与 cmd_play 同口径）。即使已停止也发：若有一个
-         * 待消费的启动请求，这里把它取消掉——ENG SNAP playing 在联动期间恒 0。 */
+        /* 顺序固定（ADR-015 §5）：静音 → 停走带 → 开监听（钩子）。先静音再停走带：切换的这一刻起
+         * 本地不得出声。停止请求在下一音频块被消费（seq_stop：释放声部、还原参数锁），投影立即
+         * 反映（与 cmd_play 同口径）。即使已停止也发：若有一个待消费的启动请求，这里把它取消掉
+         * ——ENG SNAP playing 在联动期间恒 0。钩子在静音之后：UAC 是唯一声源。 */
         local_session_capture(s);
         sloop_core_output_mute(true);
         sloop_core_play(false);
         s->core.playing = false;
-    } else {
-        /* 记录经引擎写入口落回（正常情况下与现值相同）；解除静音；走带保持停止（ADR-014 §4）。 */
-        uint8_t solo = 0;
-        for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
-            sloop_core_set_mute(k, s->local.mute[k] != 0u);
-            if (s->local.solo[k] != 0u) solo |= (uint8_t)(1u << k);
-        }
-        sloop_core_set_solo(solo);
-        sloop_core_select(s->local.selected_track);
-        local_session_restore(s);
-        sloop_core_output_mute(false);
+        if (audio != NULL) audio(APP_MODE_COMPANION, audio_user);
+        s->mode = mode;
+        state_unlock();
+        return;
     }
+
+    /* 回 LOCAL：先关监听（钩子），再恢复会话与解除静音——解除静音时监听已经停止。
+     * 钩子在状态锁内调用（它只置监听标志、不取状态锁，见 sloop_state.h 的契约），
+     * 这样与 console/UI 的并发切换串行化，不会出现「mode=LOCAL 但监听还开着」的
+     * 双声源（5E-6 Task 29 复审 I2）。锁定到恢复之间有一段**有意**的静音间隙。 */
+    if (audio != NULL) audio(APP_MODE_LOCAL, audio_user);
+    /* 记录经引擎写入口落回（正常情况下与现值相同）；解除静音；走带保持停止（ADR-014 §4）。 */
+    uint8_t solo = 0;
+    for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
+        sloop_core_set_mute(k, s->local.mute[k] != 0u);
+        if (s->local.solo[k] != 0u) solo |= (uint8_t)(1u << k);
+    }
+    sloop_core_set_solo(solo);
+    sloop_core_select(s->local.selected_track);
+    local_session_restore(s);
+    sloop_core_output_mute(false);
     s->mode = mode;
     state_unlock();
 }

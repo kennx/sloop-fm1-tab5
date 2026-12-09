@@ -7,7 +7,7 @@
  * （描述符单一来源）与状态层参数命令；页 id/title/est 是页面注册表条目（ui_page_t）的
  * 元数据。槽表的权威来源 = docs/design/012-feature-parity-checklist.md §3（5B-1 起全局/
  * 效果/每轨族参数的槽位表在 sound_layout.h，由 SOUND 仪表盘的卡片承载；本表只剩 SOUND
- * 与 SAMPLE 两页）。
+ * 一页（SAMPLE 自 5E-2 Task 10 起是独立页）。
  *
  * 本头文件与 page_layout.c **不含 LVGL**：纯数据 + 纯规则，host 单测（scripts/knob-test.sh）
  * 与固件同源编译。注册表胶水（build/update 包装、ui_page_t 条目）在 page_params.c。
@@ -69,14 +69,14 @@ typedef struct {
                                    * FM6 引擎的合成轨时显示（A10）；其余引擎整行隐藏——仪表盘页
                                    * 上那一带被卡片视口盖住，TAP 落在那里交给 page_sound_tap
                                    * （卡片标题行等），不再有 miss */
-#define PARAM_FEAT_SAMPLE   0x04u /* 底部采样槽管理行（SAMPLE 页，P4-D Task 8） */
 #define PARAM_FEAT_DASHBOARD 0x08u /* 卡片仪表盘页（SOUND，5B-1）：主体 = page_sound.c 的滚动卡片
                                    * 区——**没有** 8 槽旋钮与 chip 行；页眉行、银行行、± 按钮仍由
                                    * page_params.c 建（按钮下移到 SOUND_BTN_Y 让出页眉行） */
 
-/* 参数页数（布局表条目数；页 id 不要求连续）。APP_PAGE_FM6 与 5B-1 退役的 GLOBAL/FX/
+/* 参数页数（布局表条目数；页 id 不要求连续）。5E-2 Task 10 起 SAMPLE 摘成独立页
+ * （page_sample.c），本表只剩 SOUND 一页。APP_PAGE_FM6 与 5B-1 退役的 GLOBAL/FX/
  * MOD/SCALE/VOICE 是不注册的 id：page_layout_index 对它们返回 -1。 */
-#define PARAM_PAGE_COUNT 2
+#define PARAM_PAGE_COUNT 1
 
 /* 把布局表里的所有页注册进页面注册表（sloop_ui_start 内置注册之后调用；幂等由
  * ui.c 的内置注册标志保证）。返回第一个非 ESP_OK 的错误，全成功返回 ESP_OK。

@@ -668,6 +668,241 @@ esp_err_t fm1_session_bk_put_end(uint8_t obj, bool commit, uint8_t *rc, TickType
     return bk_put(args, sizeof args, rc, timeout);
 }
 
+/* SMP_BEGIN / SMP_ERASE：slot -> slot, rc。回显的槽号不符即视为回复内容不符。 */
+static esp_err_t smp_slot_op(uint8_t cmd, uint8_t slot, uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_reply_t parsed;
+    uint8_t args[1];
+    esp_err_t ret;
+
+    if (rc == NULL || slot >= EDP_SMP_SLOTS) return ESP_ERR_INVALID_ARG;
+    edp_smp_slot_args(slot, args);
+    ret = request(cmd, args, sizeof args, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_reply_parse(&reply, &parsed) || parsed.slot != slot) return ESP_ERR_INVALID_RESPONSE;
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_smp_begin(uint8_t slot, uint8_t *rc, TickType_t timeout)
+{
+    return smp_slot_op(EDP_CMD_SMP_BEGIN, slot, rc, timeout);
+}
+
+esp_err_t fm1_session_smp_erase(uint8_t slot, uint8_t *rc, TickType_t timeout)
+{
+    return smp_slot_op(EDP_CMD_SMP_ERASE, slot, rc, timeout);
+}
+
+esp_err_t fm1_session_smp_write(uint8_t slot, uint32_t off, const uint8_t *data, size_t n, uint8_t *rc,
+                                TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_reply_t parsed;
+    uint8_t args[4u + EDP_SMP_CHUNK_MAX + (EDP_SMP_CHUNK_MAX + 6u) / 7u];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_smp_write_args(slot, off, data, n, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_SMP_WRITE, args, wire, 5u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_reply_parse(&reply, &parsed) || parsed.slot != slot || !parsed.has_offset ||
+        parsed.off != off) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_smp_end(uint8_t slot, const uint8_t hdr[EDP_SMP_HDR_LEN], uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_reply_t parsed;
+    uint8_t args[1u + EDP_SMP_HDR_LEN + (EDP_SMP_HDR_LEN + 6u) / 7u];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_smp_end_args(slot, hdr, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_SMP_END, args, wire, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_reply_parse(&reply, &parsed) || parsed.slot != slot) return ESP_ERR_INVALID_RESPONSE;
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_smp_info(edp_smp_info_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_smp_info_t info;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_SMP_INFO, NULL, 0, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_smp_info_parse(&reply, &info)) return ESP_ERR_INVALID_RESPONSE;
+    *out = info;
+    return ESP_OK;
+}
+
+/* FM6 155B voice（5E-4 Task 18）：68 GET / 69 PUT / 70 LIST / 71 ERASE。 */
+esp_err_t fm1_session_fm6_get(uint8_t target, uint8_t index, edp_fm6_get_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_get_t get;
+    uint8_t args[2];
+    esp_err_t ret;
+
+    if (out == NULL || !edp_fm6_target_valid(target, index)) return ESP_ERR_INVALID_ARG;
+    edp_fm6_target_args(target, index, args);
+    ret = request(EDP_CMD_FM6_GET, args, sizeof args, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_get_parse(&reply, &get) || get.target != target || get.index != index) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *out = get;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fm6_put(uint8_t target, uint8_t index, const uint8_t packed[EDP_FM6_PACKED], uint8_t *rc,
+                              TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_put_reply_t parsed;
+    uint8_t args[2u + EDP_FM6_PACKED];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_fm6_put_args(target, index, packed, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_FM6_PUT, args, wire, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_put_reply_parse(&reply, &parsed) || parsed.target != target || parsed.index != index) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fm6_list(edp_fm6_list_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_list_t list;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_FM6_LIST, NULL, 0, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_list_parse(&reply, &list)) return ESP_ERR_INVALID_RESPONSE;
+    *out = list;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_fm6_erase(uint8_t index, uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_fm6_erase_reply_t parsed;
+    uint8_t args[1];
+    esp_err_t ret;
+
+    if (rc == NULL || index >= EDP_FM6_BANK_SLOTS) return ESP_ERR_INVALID_ARG;
+    edp_fm6_erase_args(index, args);
+    ret = request(EDP_CMD_FM6_ERASE, args, sizeof args, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_fm6_erase_reply_parse(&reply, &parsed) || parsed.index != index) return ESP_ERR_INVALID_RESPONSE;
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+/* DSYN 鼓合成（5E-3 Task 13）：72 LIST / 73 GET / 74 PUT / 75 STORE / 76 PLAY。 */
+esp_err_t fm1_session_dsyn_list(edp_dsyn_list_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_dsyn_list_t list;
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_DSYN_LIST, NULL, 0, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_dsyn_list_parse(&reply, &list)) return ESP_ERR_INVALID_RESPONSE;
+    *out = list;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_dsyn_get(uint8_t which, edp_dsyn_get_t *out, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_dsyn_get_t get;
+    uint8_t args[1];
+    esp_err_t ret;
+
+    if (out == NULL) return ESP_ERR_INVALID_ARG;
+    edp_dsyn_which_args(which, args);
+    ret = request(EDP_CMD_DSYN_GET, args, sizeof args, 2u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_dsyn_get_parse(&reply, &get) || get.which != which) return ESP_ERR_INVALID_RESPONSE;
+    *out = get;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_dsyn_put(uint8_t kit, uint8_t part, const uint8_t *data, size_t n, uint8_t *rc,
+                               TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_dsyn_put_reply_t parsed;
+    uint8_t args[2u + EDP_DSYN_SOUND_LEN + (EDP_DSYN_SOUND_LEN + 6u) / 7u];
+    size_t wire;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    wire = edp_dsyn_put_args(kit, part, data, n, args, sizeof args);
+    if (wire == 0u) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_DSYN_PUT, args, wire, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_dsyn_put_reply_parse(&reply, &parsed) || parsed.kit != kit || parsed.part != part) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_dsyn_store(uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    esp_err_t ret;
+
+    if (rc == NULL) return ESP_ERR_INVALID_ARG;
+    ret = request(EDP_CMD_DSYN_STORE, NULL, 0, 1u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_dsyn_store_parse(&reply, rc)) return ESP_ERR_INVALID_RESPONSE;
+    return ESP_OK;
+}
+
+esp_err_t fm1_session_dsyn_play(uint8_t kit, uint8_t lane, uint8_t velocity, uint8_t *rc, TickType_t timeout)
+{
+    edp_frame_t reply;
+    edp_dsyn_play_reply_t parsed;
+    uint8_t args[3];
+    esp_err_t ret;
+
+    if (rc == NULL || kit >= EDP_DSYN_KITS || lane >= EDP_DSYN_LANES || velocity == 0u || velocity > 127u) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    edp_dsyn_play_args(kit, lane, velocity, args);
+    ret = request(EDP_CMD_DSYN_PLAY, args, sizeof args, 3u, timeout, &reply);
+    if (ret != ESP_OK) return ret;
+    if (!edp_dsyn_play_reply_parse(&reply, &parsed) || parsed.kit != kit || parsed.lane != lane) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    *rc = parsed.rc;
+    return ESP_OK;
+}
+
 void fm1_session_set_push_cb(fm1_session_push_cb_t cb, void *user)
 {
     portENTER_CRITICAL(&s_mux);

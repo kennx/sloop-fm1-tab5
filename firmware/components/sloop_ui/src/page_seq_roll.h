@@ -26,8 +26,8 @@
 #define SEQ_W UI_W
 #define SEQ_H (UI_H - UI_TAB_BAR_H)
 
-/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨 13 个：SEL..R+ / STEP n / pattern
- * 工具；鼓轨从 STEP n 起 6 个）。
+/* 控制条两行：第一行 = 轨 / 模式按钮 / 状态行，第二行 = 工具行（合成轨 14 个：SEL..R+ / STEP n / pattern
+ * 工具 + SAVE；鼓轨从 STEP n 起 7 个）。
  * 行高档表 {8,12,16,22,32,44}：FIT 选档、R−/R+ 逐档换。*/
 #define SEQ_BAR_H 108
 #define SEQ_BAR_ROW1_H 68
@@ -137,23 +137,25 @@ void page_seq_hint_reject(const char *what);
 enum { SEQ_BAR_OK = 0, SEQ_BAR_REJECTED = 1, SEQ_BAR_NO_DRAFT = 2, SEQ_BAR_DISABLED = 3, SEQ_BAR_LOCAL = 4 };
 
 /* ---- 第二行工具条（合成轨；5D-1b Task 6a；`STEP n` 两种轨型都有，Task 8；5D-2 Task 5 并入 pattern 工具）-------- */
-/* 合成轨按钮 y∈[SEQ_TOOL_Y, +32)；从左到右 SEL(64) DEL(64) ♪(72) Q(64) TIE(64) R−(56) R+(56) STEP n(96)
- * ROT(56) x2(48) /2(48) UNDO(64) REDO(64)，间隔 8——`STEP n` 从 x=512 起（n = 页内选中步 + 1），pattern 工具
- * 从 x=616 起（右端 928 < 提示区 SEQ_HINT_X）。鼓轨第二行 = `STEP n` + ROT / x2 / /2 / UNDO / REDO（pattern
- * 工具两种轨型都有；SEL..R+ 只属于合成轨）。提示文案区在第二行右侧 x ≥ SEQ_HINT_X（第一行的状态行从此不再
+/* 合成轨按钮 y∈[SEQ_TOOL_Y, +32)；从左到右 SEL(64) DEL(64) ♪(72) Q(64) TIE(56) R−(56) R+(56) STEP n(88)
+ * ROT(56) x2(48) /2(48) UNDO(56) REDO(56) SAVE(56)，间隔 8——`STEP n` 从 x=512 起（n = 页内选中步 + 1），pattern
+ * 工具从 x=608 起（右端 960 = 提示区 SEQ_HINT_X）。鼓轨第二行 = `STEP n` + ROT / x2 / /2 / UNDO / REDO / SAVE
+ * （pattern 工具两种轨型都有；SEL..R+ 只属于合成轨）。提示文案区在第二行右侧 x ≥ SEQ_HINT_X（第一行的状态行从此不再
  * 被顶替）。按钮下标 = sloop_ui.h 的 SLOOP_SEQ_BTN_*（console 回显的接口）。*/
 #define SEQ_TOOL_X0 16
 #define SEQ_TOOL_Y (SEQ_BAR_ROW1_H + 4)
 #define SEQ_TOOL_H 32
 #define SEQ_TOOL_GAP 8
-#define SEQ_TOOL_COUNT 13u
+#define SEQ_TOOL_COUNT 14u
 #define SEQ_TOOL_STEP_IDX 7u /* = SLOOP_SEQ_BTN_STEP − SLOOP_SEQ_BTN_SEL（鼓轨从这里起画）*/
 #define SEQ_HINT_X 960
-/* x 落在哪个工具按钮上（页面区坐标；y 已在按钮行内）：SLOOP_SEQ_BTN_* 或 −1。合成轨全部 13 个、鼓轨从 STEP 起 */
+/* x 落在哪个工具按钮上（页面区坐标；y 已在按钮行内）：SLOOP_SEQ_BTN_* 或 −1。合成轨全部 14 个、鼓轨从 STEP 起 */
 int32_t page_seq_roll_tool_hit(int32_t x, bool drum);
-/* 画第二行：面板底 + 合成轨的 13 个按钮 / 鼓轨的 `STEP n` + 5 个 pattern 工具（step = 页内选中步）。
+/* 画第二行：面板底 + 合成轨的 14 个按钮 / 鼓轨的 `STEP n` + 6 个 pattern 工具（step = 页内选中步）。
  * x0 / y0 = 控制条第二行的页面区左上角 */
 void page_seq_roll_tool_draw(lv_layer_t *layer, int32_t x0, int32_t y0, bool drum, uint8_t step);
+/* SAVE 的文本模态收尾（page_seq_update 每拍调用；5E-5 Task 25）。 */
+void page_seq_roll_poll(void);
 /* UNDO / REDO 的可用态（只影响画法；LOCAL 恒可用 = 引擎没有可用性读口）。page_seq_update 每拍写一次
  * （COMPANION 取设备 LIVE flags2 的 UNDO/REDO 位）。 */
 void page_seq_roll_undo_avail(uint8_t undo, uint8_t redo);

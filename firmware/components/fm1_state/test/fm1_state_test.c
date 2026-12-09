@@ -18,6 +18,9 @@
 #pragma GCC diagnostic pop
 #include "editor_proto.h"
 #include "fm1_draft.h"
+#include "fm1_dsyn.h"
+#include "fm1_fm6.h"
+#include "fm1_smp.h"
 #include "fm1_song.h"
 #include "fm1_state.h"
 
@@ -771,6 +774,7 @@ static void test_steps_track_change_and_reconcile(void)
 {
     fm1_state_step_trig_t trig = {0};
     edp_step_t st;
+    uint32_t seq;
 
     /* 选轨变化：壳每轮比 fm1_state_steps_current(sp, dev_sel)；不 curr ⇒ 整轨重读新轨 */
     memset(&s_sp, 0, sizeof s_sp);
@@ -788,7 +792,7 @@ static void test_steps_track_change_and_reconcile(void)
     ASSERT(!fm1_state_steps_trig_quiet(&trig, 1000 + FM1_STATE_STEP_QUIET_MS - 1));
     ASSERT(fm1_state_steps_trig_quiet(&trig, 1000 + FM1_STATE_STEP_QUIET_MS));
     /* 单步刷新完成只清已重读的那一位，对账仍挂着 */
-    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 5);
+    fm1_state_steps_trig_done(&trig, false, 0, 0, 1ull << 5);
     ASSERT(trig.pending == 0 && trig.quiet && trig.last_ms == 1000);
     /* 连续 push：计时后移（对账在最后一条 push 之后 1.2 s）*/
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 6}, 3000);
@@ -796,26 +800,43 @@ static void test_steps_track_change_and_reconcile(void)
     ASSERT(trig.pending == ((1ull << 6) | (1ull << 9)) && !fm1_state_steps_trig_quiet(&trig, 4299));
     ASSERT(fm1_state_steps_trig_quiet(&trig, 4300));
     /* 整轨读完成（开始时 pending = 这两位，期间没有新 push）：全清 */
-    fm1_state_steps_trig_done(&trig, true, (1ull << 6) | (1ull << 9), 0);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, (1ull << 6) | (1ull << 9), 0);
     ASSERT(trig.pending == 0 && !trig.quiet && !trig.full && !fm1_state_steps_trig_quiet(&trig, 99999));
     /* 整轨读完成，但装载期间又到了一条步 push（位 40）：那一位留着、对账仍挂着 */
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 6}, 5000);
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 40}, 5100);
-    fm1_state_steps_trig_done(&trig, true, 1ull << 6, 0);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 1ull << 6, 0);
     ASSERT(trig.pending == (1ull << 40) && trig.quiet && trig.last_ms == 5100 && !trig.full);
     /* 单步刷新只重读位 40：其间到的位 41 不在 done 里，留着 */
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 41}, 6000);
-    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 40);
+    fm1_state_steps_trig_done(&trig, false, 0, 0, 1ull << 40);
     ASSERT(trig.pending == (1ull << 41) && trig.quiet);
-    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 41);
+    fm1_state_steps_trig_done(&trig, false, 0, 0, 1ull << 41);
     ASSERT(trig.pending == 0 && trig.quiet);      /* 单步刷新不清对账标记 */
     /* RELOAD push ⇒ 整轨（参数重载由 apply_push 的 need_reload 决定）；整轨读完成时一并清对账标记 */
     fm1_state_steps_trig_reload(&trig);
     ASSERT(trig.full && trig.quiet);
-    fm1_state_steps_trig_done(&trig, true, 0, 0);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 0, 0);
     ASSERT(!trig.full && !trig.quiet);
+    /* 整轨装在飞时又来一条 RELOAD：这条请求不能被本次装载的完成吞掉（DI-96：±12 的最后一条 RELOAD 曾这样丢，
+     * 步数据区卡在中途快照）；下一轮读完成才清 */
+    fm1_state_steps_trig_reload(&trig);
+    seq = trig.full_seq;
+    fm1_state_steps_trig_reload(&trig);
+    fm1_state_steps_trig_done(&trig, true, seq, 0, 0);
+    ASSERT(trig.full);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 0, 0);
+    ASSERT(!trig.full);
+    /* 同一竞态的他轨步 push 形态（装载期间跨轨 ⇒ full 重新置位）*/
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 3, .track = 0, .has_track = true}, 7000);
+    seq = trig.full_seq;
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 4, .track = 0, .has_track = true}, 7100);
+    fm1_state_steps_trig_done(&trig, true, seq, 0, 0);
+    ASSERT(trig.full);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 0, 0);
+    ASSERT(!trig.full);
     fm1_state_steps_trig_reload(NULL);
-    fm1_state_steps_trig_done(NULL, true, 0, 0);
+    fm1_state_steps_trig_done(NULL, true, 0, 0, 0);
     ASSERT(!fm1_state_steps_trig_quiet(NULL, 0));
 }
 
@@ -1520,6 +1541,581 @@ static void test_song_cancel_and_link_down(void)
     ASSERT(song.rc == 0);
 }
 
+/* ---- 5E-2 Task 9：SMP 上传会话（纯状态机；工作壳的传输不在 host 单测里）------------------------------------------- */
+
+static uint8_t s_smp_hdr[EDP_SMP_HDR_LEN];
+static uint8_t s_smp_data[EDP_SMP_DATA_MAX];
+
+static void smp_fixture(void)
+{
+    for (size_t i = 0; i < sizeof s_smp_hdr; i++) s_smp_hdr[i] = (uint8_t)(i * 7u + 0x80u);
+    for (size_t i = 0; i < 600u; i++) s_smp_data[i] = (uint8_t)(i * 3u + 0x81u);
+}
+
+static void test_smp_upload_sequence(void)
+{
+    fm1_smp_t s;
+    fm1_smp_req_t req, wrong;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 0);
+    ASSERT(!fm1_smp_request(&s, &req));
+    ASSERT(fm1_smp_start_upload(&s, 1, s_smp_hdr, s_smp_data, 600));
+    ASSERT(fm1_smp_busy(&s) && fm1_smp_rc(&s) == 0);
+    ASSERT(!fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 1)); /* 一次一个会话 */
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN && req.slot == 1 && req.len == 0);
+    ASSERT(!fm1_smp_request(&s, &req)); /* 一次一个 outstanding */
+    wrong = req;
+    wrong.kind = FM1_SMP_REQ_WRITE;
+    ASSERT(!fm1_smp_result(&s, &wrong, true, 0)); /* 阶段不符的回复不认领 */
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_WRITE && req.slot == 1);
+    ASSERT(req.off == EDP_SMP_DATA_OFF && req.len == 256);
+    ASSERT(memcmp(req.data, s_smp_data, 256) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.off == EDP_SMP_DATA_OFF + 256 && req.len == 256);
+    ASSERT(memcmp(req.data, s_smp_data + 256, 256) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.off == EDP_SMP_DATA_OFF + 512 && req.len == 88);
+    ASSERT(memcmp(req.data, s_smp_data + 512, 88) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_END && req.slot == 1 && req.len == EDP_SMP_HDR_LEN);
+    ASSERT(memcmp(req.data, s_smp_hdr, EDP_SMP_HDR_LEN) == 0);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 0 && !fm1_smp_request(&s, &req));
+
+    /* 正好 512 字节 = 两个 256B 块，没有余块 */
+    ASSERT(fm1_smp_start_upload(&s, 3, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    for (uint32_t k = 0; k < 2u; k++) {
+        ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_WRITE && req.off == EDP_SMP_DATA_OFF + 256u * k &&
+               req.len == 256);
+        ASSERT(fm1_smp_result(&s, &req, true, 0));
+    }
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_END);
+    ASSERT(fm1_smp_result(&s, &req, true, 0) && !fm1_smp_busy(&s));
+}
+
+static void test_smp_rejects(void)
+{
+    fm1_smp_t s;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    ASSERT(!fm1_smp_start_upload(&s, FM1_SMP_SLOTS, s_smp_hdr, s_smp_data, 1));
+    ASSERT(!fm1_smp_start_upload(&s, 0, NULL, s_smp_data, 1));
+    ASSERT(!fm1_smp_start_upload(&s, 0, s_smp_hdr, NULL, 1));
+    ASSERT(!fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, 0));
+    ASSERT(!fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, EDP_SMP_DATA_MAX + 1u));
+    ASSERT(fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, EDP_SMP_DATA_MAX));
+    ASSERT(fm1_smp_busy(&s));
+    fm1_smp_link_down(&s);
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == FM1_SMP_RC_TRANSPORT);
+    ASSERT(!fm1_smp_request(&s, &(fm1_smp_req_t){0}));
+}
+
+static void test_smp_failure_stops(void)
+{
+    fm1_smp_t s;
+    fm1_smp_req_t req;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    /* BEGIN 协议层 rc 1：立即停止，不发 WRITE */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN);
+    ASSERT(fm1_smp_result(&s, &req, true, 1));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 1 && !fm1_smp_request(&s, &req));
+    /* 第二个块 rc 3：停下来，不写 END */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 600));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_WRITE);
+    ASSERT(fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.off == EDP_SMP_DATA_OFF + 256);
+    ASSERT(fm1_smp_result(&s, &req, true, 3));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 3 && !fm1_smp_request(&s, &req));
+    /* 传输失败（超时 / 链路错误）⇒ 0xFF，不重试 */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, false, 0));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == FM1_SMP_RC_TRANSPORT);
+    /* END 失败保存 rc；下一次开始清零 */
+    ASSERT(fm1_smp_start_upload(&s, 2, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && fm1_smp_result(&s, &req, true, 0));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_END);
+    ASSERT(fm1_smp_result(&s, &req, true, 5));
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == 5);
+    ASSERT(fm1_smp_start_upload(&s, 0, s_smp_hdr, s_smp_data, 1) && fm1_smp_rc(&s) == 0);
+}
+
+static void test_smp_link_down(void)
+{
+    fm1_smp_t s;
+    fm1_smp_req_t req;
+
+    smp_fixture();
+    fm1_smp_init(&s);
+    ASSERT(fm1_smp_start_upload(&s, 1, s_smp_hdr, s_smp_data, 512));
+    ASSERT(fm1_smp_request(&s, &req) && req.kind == FM1_SMP_REQ_BEGIN);
+    fm1_smp_link_down(&s);
+    ASSERT(!fm1_smp_busy(&s) && fm1_smp_rc(&s) == FM1_SMP_RC_TRANSPORT);
+    ASSERT(!fm1_smp_result(&s, &req, true, 0)); /* 断链后在飞的回复不再被认领 */
+    /* 空闲时断链保留上一次会话的 rc（sample_job 轮询要在 busy 落下的同一拍读到它） */
+    s.rc = 4;
+    fm1_smp_link_down(&s);
+    ASSERT(s.rc == 4);
+    /* 未开始就断链：rc 仍为 0 */
+    fm1_smp_init(&s);
+    fm1_smp_link_down(&s);
+    ASSERT(s.rc == 0 && !fm1_smp_busy(&s));
+}
+
+static void test_smp_info_fill(void)
+{
+    edp_smp_info_t info;
+    sloop_store_sample_info_t out;
+
+    memset(&info, 0, sizeof info);
+    info.slots = 4;
+    info.slot_kib = 80;
+    info.slot[0].zones = 3;
+    memcpy(info.slot[0].name, "KICK", 4);
+    info.slot[0].data_kib = 12;
+    info.slot[2].zones = 16;
+    memcpy(info.slot[2].name, "ABCDEFGH", 8);
+    info.slot[2].data_kib = 79;
+    memset(&out, 0xAA, sizeof out);
+    ASSERT(fm1_smp_info_fill(&info, 0, &out));
+    ASSERT(out.used == 1 && out.zones == 3 && strcmp(out.name, "KICK") == 0 && out.data_kb == 12);
+    ASSERT(fm1_smp_info_fill(&info, 1, &out));
+    ASSERT(out.used == 0 && out.zones == 0 && out.name[0] == '\0' && out.data_kb == 0);
+    ASSERT(fm1_smp_info_fill(&info, 2, &out));
+    ASSERT(out.used == 1 && out.zones == 16 && strcmp(out.name, "ABCDEFGH") == 0 && out.data_kb == 79);
+    ASSERT(!fm1_smp_info_fill(&info, 4, &out));
+    ASSERT(!fm1_smp_info_fill(&info, 0, NULL) && !fm1_smp_info_fill(NULL, 0, &out));
+    info.slots = 1;
+    ASSERT(!fm1_smp_info_fill(&info, 1, &out));
+}
+
+/* ---- 5E-3 Task 13：DSYN kit 缓存 + lane 脏集 / 防抖 / 会话 ---- */
+
+static fm1_dsyn_t s_dsyn;
+static fm1_dsyn_req_t s_dreq;
+static fm1_fm6_t s_fm6;
+static fm1_fm6_req_t s_freq;
+
+static void dsyn_sound(uint8_t sound[22], uint8_t seed)
+{
+    for (int i = 0; i < 22; i++) sound[i] = (uint8_t)(seed * 31 + i * 3);
+}
+
+static void dsyn_get_fixture(edp_dsyn_get_t *g, uint8_t which, uint8_t seed)
+{
+    memset(g, 0, sizeof *g);
+    g->which = which;
+    g->rc = 0;
+    memcpy(g->name, "SYN1    ", 8);
+    g->name[8] = '\0';
+    g->crush = 0x12;
+    g->src = 3;
+    for (int lane = 0; lane < 16; lane++) dsyn_sound(g->sound[lane], (uint8_t)(seed + lane));
+}
+
+static void test_dsyn_cache_get(void)
+{
+    sloop_dsyn_kit_t kit;
+    edp_dsyn_get_t g;
+
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 0, &kit));      /* 未读：copy 只回 false，GET 由执行端登记 */
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 4, &kit) && !fm1_dsyn_copy(&s_dsyn, 0, NULL));
+    ASSERT(fm1_dsyn_get(&s_dsyn, 0) && !fm1_dsyn_get(&s_dsyn, 4));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.kind == FM1_DSYN_REQ_GET && s_dreq.kit == 0);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 0));   /* 一次一个 outstanding */
+
+    dsyn_get_fixture(&g, EDP_DSYN_USER, 0x10);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, &g, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == 0);
+    ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) && kit.valid);
+    ASSERT(strcmp(kit.name, "SYN1    ") == 0 && kit.crush == 0x12 && kit.src == 3);
+    ASSERT(memcmp(kit.sound[0], g.sound[0], 22) == 0 && memcmp(kit.sound[15], g.sound[15], 22) == 0);
+    {   /* ack 后缓存跟到刚下发的 22B（页面/诊断在设备受理后看到新值） */
+        uint8_t a[22];
+        dsyn_sound(a, 0x77);
+        ASSERT(fm1_dsyn_set(&s_dsyn, 0, 2, a, 0));
+        fm1_dsyn_flush(&s_dsyn);
+        ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.part == 2);
+        ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+        ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) && memcmp(kit.sound[2], a, 22) == 0);
+    }
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
+
+    /* GET 回显的 which 不符 / rc 1：缓存保持无效，rc 保留 */
+    ASSERT(fm1_dsyn_get(&s_dsyn, 1));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.kind == FM1_DSYN_REQ_GET && s_dreq.kit == 1);
+    dsyn_get_fixture(&g, EDP_DSYN_USER + 2, 0x20);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, &g, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == FM1_DSYN_RC_TRANSPORT);
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 1, &kit));
+    ASSERT(fm1_dsyn_get(&s_dsyn, 1));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 1));
+    ASSERT(fm1_dsyn_rc(&s_dsyn) == 1 && !fm1_dsyn_copy(&s_dsyn, 1, &kit));
+}
+
+static void test_dsyn_lane_merge_debounce(void)
+{
+    uint8_t a[22], b[22], c[22];
+
+    dsyn_sound(a, 1); dsyn_sound(b, 2); dsyn_sound(c, 3);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 1, a, 1000));
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 1, b, 1010)); /* 同 lane 后一份覆盖前一份 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 3, c, 1020));
+    ASSERT(!fm1_dsyn_set(&s_dsyn, 4, 0, a, 1020) && !fm1_dsyn_set(&s_dsyn, 0, 16, a, 1020) &&
+           !fm1_dsyn_set(&s_dsyn, 0, 0, NULL, 1020));
+    ASSERT(fm1_dsyn_due_in(&s_dsyn, 1020) == 60);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 1050)); /* 80 ms 窗未到 */
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1080) && s_dreq.kind == FM1_DSYN_REQ_PUT);
+    ASSERT(s_dreq.part == 1 && s_dreq.len == 22 && memcmp(s_dreq.data, b, 22) == 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1081) && s_dreq.part == 3 && memcmp(s_dreq.data, c, 22) == 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && !fm1_dsyn_request(&s_dsyn, &s_dreq, 1200));
+    {   /* ack 后缓存跟到刚下发的 22B（页面/诊断在设备受理后看到新值） */
+        sloop_dsyn_kit_t kit;
+        ASSERT(fm1_dsyn_copy(&s_dsyn, 0, &kit) == false); /* 未 GET：缓存无效，不更新 */
+    }
+
+    /* flush：松手立刻下发（不等 80 ms） */
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_set(&s_dsyn, 2, 7, a, 0));
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 10));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 10) && s_dreq.kit == 2 && s_dreq.part == 7);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+}
+
+static void test_dsyn_head_factory_store(void)
+{
+    uint8_t a[22];
+    static const char nm[8] = {'N', 'E', 'W', 'K', 'I', 'T', ' ', ' '};
+
+    dsyn_sound(a, 4);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(!fm1_dsyn_unsaved(&s_dsyn)); /* 开机 = flash 与 RAM 一致 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 1, 2, a, 0));
+    ASSERT(fm1_dsyn_unsaved(&s_dsyn)); /* 任意编辑 ⇒ 未落盘 */
+    ASSERT(fm1_dsyn_head(&s_dsyn, 1, nm, 0x5A, 9, 10)); /* src 由设备按 DS_NKITS 取模 */
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 100) && s_dreq.part == 2); /* lane 先于 head */
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 101) && s_dreq.part == EDP_DSYN_PART_HEAD && s_dreq.len == 10);
+    ASSERT(memcmp(s_dreq.data, nm, 8) == 0 && s_dreq.data[8] == 0x5A && s_dreq.data[9] == 9);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+
+    /* part 17：整套工厂 kit */
+    ASSERT(fm1_dsyn_factory(&s_dsyn, 3, 5, 200));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 200) && s_dreq.part == EDP_DSYN_PART_FACTORY && s_dreq.len == 1);
+    ASSERT(s_dreq.data[0] == 5);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+
+    /* STORE：NO_RETRY；rc 3（播放中）保留，不重发 */
+    ASSERT(fm1_dsyn_store(&s_dsyn, 300));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 300) && s_dreq.kind == FM1_DSYN_REQ_STORE);
+    ASSERT((s_dreq.flags & FM1_DSYN_REQ_NO_RETRY) != 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 3));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == 3);
+    ASSERT(fm1_dsyn_unsaved(&s_dsyn)); /* 失败 / 播放中被拒：仍未落盘 */
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 400));
+    ASSERT(fm1_dsyn_store(&s_dsyn, 401) && fm1_dsyn_rc(&s_dsyn) == 0);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 401) && s_dreq.kind == FM1_DSYN_REQ_STORE);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+    ASSERT(!fm1_dsyn_unsaved(&s_dsyn)); /* 成功 STORE（rc 0）才清「未落盘」 */
+}
+
+static void test_dsyn_busy_reject_and_retry(void)
+{
+    uint8_t a[22];
+    static const char nm[8] = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'};
+
+    dsyn_sound(a, 5);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_store(&s_dsyn, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0) && s_dreq.kind == FM1_DSYN_REQ_STORE);
+    ASSERT(!fm1_dsyn_set(&s_dsyn, 0, 0, a, 10));   /* store 在飞：编辑 / 头 / 再 store / play 都拒绝 */
+    ASSERT(!fm1_dsyn_head(&s_dsyn, 0, nm, 0, 0, 10));
+    ASSERT(!fm1_dsyn_factory(&s_dsyn, 0, 0, 10));
+    ASSERT(!fm1_dsyn_store(&s_dsyn, 10));
+    ASSERT(!fm1_dsyn_play(&s_dsyn, 0, 0, 100));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0));
+
+    /* 传输失败：重试上限 2（共 3 次发送），之后 rc = 0xFF 并结束 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 0, 0, a, 1000));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1000));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, false, NULL, 0));
+    ASSERT(fm1_dsyn_busy(&s_dsyn));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1001) && s_dreq.part == 0);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, false, NULL, 0));
+    ASSERT(fm1_dsyn_busy(&s_dsyn));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 1002));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, false, NULL, 0));
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == FM1_DSYN_RC_TRANSPORT);
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 2000));
+}
+
+static void test_dsyn_link_down(void)
+{
+    uint8_t a[22];
+    edp_dsyn_get_t g;
+    sloop_dsyn_kit_t kit;
+
+    dsyn_sound(a, 6);
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_get(&s_dsyn, 2));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
+    dsyn_get_fixture(&g, EDP_DSYN_USER + 2, 0x30);
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, &g, 0));
+    ASSERT(fm1_dsyn_copy(&s_dsyn, 2, &kit));
+
+    /* 在飞 + 待发编辑：断链清空、rc = 0xFF、缓存失效 */
+    ASSERT(fm1_dsyn_set(&s_dsyn, 2, 4, a, 100));
+    fm1_dsyn_flush(&s_dsyn);
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 100));
+    fm1_dsyn_link_down(&s_dsyn);
+    ASSERT(!fm1_dsyn_busy(&s_dsyn) && fm1_dsyn_rc(&s_dsyn) == FM1_DSYN_RC_TRANSPORT);
+    ASSERT(!fm1_dsyn_copy(&s_dsyn, 2, &kit));
+    ASSERT(!fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 0)); /* 断链后在飞的回复不被认领 */
+    ASSERT(!fm1_dsyn_request(&s_dsyn, &s_dreq, 1000));
+
+    /* 空闲断链：保留上一次 rc */
+    fm1_dsyn_init(&s_dsyn);
+    ASSERT(fm1_dsyn_store(&s_dsyn, 0));
+    ASSERT(fm1_dsyn_request(&s_dsyn, &s_dreq, 0));
+    ASSERT(fm1_dsyn_result(&s_dsyn, &s_dreq, true, NULL, 3));
+    fm1_dsyn_link_down(&s_dsyn);
+    ASSERT(fm1_dsyn_rc(&s_dsyn) == 3 && !fm1_dsyn_busy(&s_dsyn));
+}
+
+/* ---- 5E-4 Task 18：COMPANION FM6 patch / 银行会话（fm1_fm6.{h,c}；68..71） ------------------------------ */
+
+static void fm6_fixture_patch(uint8_t patch[155], uint8_t seed)
+{
+    for (int i = 0; i < 155; i++) patch[i] = (uint8_t)((seed + i * 7) & 0x7F);
+}
+
+static void fm6_fixture_get(edp_fm6_get_t *g, uint8_t target, uint8_t index, uint8_t seed)
+{
+    memset(g, 0, sizeof *g);
+    g->target = target;
+    g->index = index;
+    g->rc = 0;
+    g->has_patch = true;
+    for (int i = 0; i < EDP_FM6_PACKED; i++) g->patch[i] = (uint8_t)((seed + i * 3) & 0x7F);
+}
+
+static void test_fm6_cache_get(void)
+{
+    edp_fm6_get_t g;
+    uint8_t patch[155], want[155];
+
+    fm1_fm6_init(&s_fm6);
+    ASSERT(!fm1_fm6_copy(&s_fm6, 0, patch) && !fm1_fm6_copy(&s_fm6, 3, patch) &&
+           !fm1_fm6_copy(&s_fm6, 0, NULL));
+    ASSERT(!fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 3) && !fm1_fm6_get(&s_fm6, 3, 0) &&
+           !fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, 27) && !fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_FACTORY, 8));
+
+    /* 轨 GET：一次一个 outstanding；回执后缓存 = unpack(128B) */
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 0));
+    ASSERT(!fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 0)); /* 同一条去重 */
+    ASSERT(!fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, 3));  /* 不同目标也不覆盖（防饿死） */
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0) && s_freq.kind == FM1_FM6_REQ_GET && s_freq.target == 0 &&
+           s_freq.index == 0 && s_freq.len == 0 && s_freq.data == NULL);
+    ASSERT(!fm1_fm6_request(&s_fm6, &s_freq, 0));
+    fm6_fixture_get(&g, 0, 0, 0x10);
+    ASSERT(sloop_core_fm6_patch_unpack(g.patch, want));
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 0));
+    ASSERT(!fm1_fm6_busy(&s_fm6) && fm1_fm6_rc(&s_fm6) == 0);
+    ASSERT(fm1_fm6_copy(&s_fm6, 0, patch) && memcmp(patch, want, 155) == 0 && !fm1_fm6_copy(&s_fm6, 1, patch));
+
+    /* 银行 GET：缓存单槽（另一槽读不到） */
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, 3));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0) && s_freq.target == 1 && s_freq.index == 3);
+    fm6_fixture_get(&g, 1, 3, 0x20);
+    ASSERT(sloop_core_fm6_patch_unpack(g.patch, want));
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 0));
+    ASSERT(fm1_fm6_bank_copy(&s_fm6, 3, patch) && memcmp(patch, want, 155) == 0);
+    ASSERT(!fm1_fm6_bank_copy(&s_fm6, 4, patch) && !fm1_fm6_bank_copy(&s_fm6, 3, NULL));
+
+    /* 工厂 GET：只读、不缓存；rc 0 即成功 */
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_FACTORY, 2));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0) && s_freq.target == 2 && s_freq.index == 2);
+    fm6_fixture_get(&g, 2, 2, 0x30);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 0) && !fm1_fm6_busy(&s_fm6));
+    ASSERT(!fm1_fm6_copy(&s_fm6, 2, patch)); /* 工厂不进轨缓存 */
+
+    /* rc 2 = 空银行槽：缓存保持无效、rc 保留 */
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, 9));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0));
+    g.rc = 2;
+    g.has_patch = false;
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 2));
+    ASSERT(fm1_fm6_rc(&s_fm6) == 2 && !fm1_fm6_busy(&s_fm6) && !fm1_fm6_bank_copy(&s_fm6, 9, patch));
+
+    /* 回显不符（target/index 不对）：按传输失败处理 */
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 1));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0));
+    fm6_fixture_get(&g, 0, 2, 0x40);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 0));
+    ASSERT(fm1_fm6_rc(&s_fm6) == FM1_FM6_RC_TRANSPORT && !fm1_fm6_copy(&s_fm6, 1, patch));
+    ASSERT(!fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 0)); /* 不在飞：不认领 */
+}
+
+static void test_fm6_live_debounce(void)
+{
+    uint8_t patch[155], packed[128];
+
+    fm1_fm6_init(&s_fm6);
+    fm6_fixture_patch(patch, 5);
+    ASSERT(fm1_fm6_send(&s_fm6, 0, patch, true, 1000));
+    ASSERT(fm1_fm6_due_in(&s_fm6, 1000) == FM1_FM6_DEBOUNCE_MS);
+    ASSERT(!fm1_fm6_request(&s_fm6, &s_freq, 1100)); /* 150 ms 窗未到 */
+    ASSERT(fm1_fm6_due_in(&s_fm6, 1100) == 50);
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 1150) && s_freq.kind == FM1_FM6_REQ_PUT && s_freq.target == 0 &&
+           s_freq.index == 0 && s_freq.len == EDP_FM6_PACKED);
+    sloop_core_fm6_patch_pack(patch, packed);
+    ASSERT(memcmp(s_freq.data, packed, EDP_FM6_PACKED) == 0); /* 边界处 155 → 128 */
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 0));
+    ASSERT(!fm1_fm6_busy(&s_fm6) && fm1_fm6_due_in(&s_fm6, 1200) == UINT32_MAX);
+
+    /* 最后一次编辑重置 150 ms 窗口 */
+    ASSERT(fm1_fm6_send(&s_fm6, 0, patch, true, 2000));
+    ASSERT(fm1_fm6_send(&s_fm6, 0, patch, true, 2100));
+    ASSERT(!fm1_fm6_request(&s_fm6, &s_freq, 2200));
+    ASSERT(fm1_fm6_due_in(&s_fm6, 2200) == 50);
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 2250) && s_freq.kind == FM1_FM6_REQ_PUT);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 0));
+    /* ack 后缓存跟到刚下发的 patch */
+    {
+        uint8_t got[155];
+        ASSERT(fm1_fm6_copy(&s_fm6, 0, got));
+        sloop_core_fm6_patch_pack(got, packed);
+        ASSERT(memcmp(packed, s_freq.data, EDP_FM6_PACKED) == 0);
+    }
+
+    /* Store 模式：显式 Send，立即单发（不等防抖） */
+    ASSERT(fm1_fm6_send(&s_fm6, 1, patch, false, 3000));
+    ASSERT(fm1_fm6_due_in(&s_fm6, 3000) == 0);
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 3000) && s_freq.index == 1);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 0));
+
+    ASSERT(!fm1_fm6_send(&s_fm6, 3, patch, true, 0) && !fm1_fm6_send(&s_fm6, 0, NULL, true, 0));
+}
+
+static void test_fm6_bank_lifecycle(void)
+{
+    uint8_t patch[155], packed[128];
+    edp_fm6_list_t list, got;
+
+    fm1_fm6_init(&s_fm6);
+    fm6_fixture_patch(patch, 7);
+    sloop_core_fm6_patch_pack(patch, packed);
+
+    /* 银行 PUT：NO_RETRY；已排队 / 已在飞时拒绝第二条 */
+    ASSERT(fm1_fm6_bank_put(&s_fm6, 5, patch, 0));
+    ASSERT(!fm1_fm6_bank_put(&s_fm6, 6, patch, 0) && !fm1_fm6_bank_put(&s_fm6, 27, patch, 0) &&
+           !fm1_fm6_bank_put(&s_fm6, 5, NULL, 0));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0) && s_freq.kind == FM1_FM6_REQ_PUT && s_freq.target == 1 &&
+           s_freq.index == 5 && (s_freq.flags & FM1_FM6_REQ_NO_RETRY) != 0 &&
+           memcmp(s_freq.data, packed, EDP_FM6_PACKED) == 0);
+    /* 播放中 rc 3：保留、不重发、不自动 LIST */
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 3));
+    ASSERT(fm1_fm6_rc(&s_fm6) == 3 && !fm1_fm6_busy(&s_fm6) && !fm1_fm6_request(&s_fm6, &s_freq, 1));
+
+    /* 成功 PUT → 自动登记 LIST */
+    ASSERT(fm1_fm6_bank_put(&s_fm6, 5, patch, 10));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 10) && s_freq.kind == FM1_FM6_REQ_PUT);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 0));
+    ASSERT(fm1_fm6_bank_copy(&s_fm6, 5, patch));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 20) && s_freq.kind == FM1_FM6_REQ_LIST && s_freq.len == 0);
+    memset(&list, 0, sizeof list);
+    list.factory = EDP_FM6_FACTORY_SLOTS;
+    list.bank = EDP_FM6_BANK_SLOTS;
+    list.slot[0].used = 1;
+    memcpy(list.slot[0].name, "F1", 3);
+    list.slot[EDP_FM6_FACTORY_SLOTS + 5u].used = 1;
+    memcpy(list.slot[EDP_FM6_FACTORY_SLOTS + 5u].name, "MYPATCH", 8);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, &list, 0));
+    ASSERT(fm1_fm6_list_copy(&s_fm6, &got) && got.factory == 8 && got.bank == 27 && got.slot[0].used &&
+           strcmp(got.slot[0].name, "F1") == 0 &&
+           strcmp(got.slot[EDP_FM6_FACTORY_SLOTS + 5u].name, "MYPATCH") == 0);
+    ASSERT(fm1_fm6_list_request(&s_fm6) && !fm1_fm6_list_request(&s_fm6)); /* 忙碌拒绝 */
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 30) && s_freq.kind == FM1_FM6_REQ_LIST);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, &list, 0));
+
+    /* ERASE：NO_RETRY，成功后清银行缓存并自动 LIST */
+    ASSERT(fm1_fm6_bank_erase(&s_fm6, 5));
+    ASSERT(!fm1_fm6_bank_erase(&s_fm6, 6));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 40) && s_freq.kind == FM1_FM6_REQ_ERASE && s_freq.index == 5 &&
+           (s_freq.flags & FM1_FM6_REQ_NO_RETRY) != 0);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 0));
+    ASSERT(!fm1_fm6_bank_copy(&s_fm6, 5, patch));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 50) && s_freq.kind == FM1_FM6_REQ_LIST);
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, &list, 0));
+    ASSERT(!fm1_fm6_bank_erase(&s_fm6, 27) && !fm1_fm6_request(&s_fm6, &s_freq, 60));
+}
+
+static void test_fm6_retry_and_link_down(void)
+{
+    uint8_t patch[155], got[155];
+
+    /* track PUT 是 RAM 写：传输失败重试 2 次（共 3 次发送），之后 rc = 0xFF */
+    fm1_fm6_init(&s_fm6);
+    fm6_fixture_patch(patch, 9);
+    ASSERT(fm1_fm6_send(&s_fm6, 0, patch, false, 0));
+    for (int attempt = 0; attempt < 3; attempt++) {
+        ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0));
+        ASSERT(fm1_fm6_result(&s_fm6, &s_freq, false, NULL, NULL, 0));
+    }
+    ASSERT(!fm1_fm6_busy(&s_fm6) && fm1_fm6_rc(&s_fm6) == FM1_FM6_RC_TRANSPORT);
+    ASSERT(!fm1_fm6_request(&s_fm6, &s_freq, 100) && !fm1_fm6_copy(&s_fm6, 0, got));
+
+    /* 银行写不重试（NO_RETRY）：一次传输失败就结束并置 0xFF */
+    ASSERT(fm1_fm6_bank_put(&s_fm6, 1, patch, 0));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0));
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, false, NULL, NULL, 0));
+    ASSERT(!fm1_fm6_busy(&s_fm6) && fm1_fm6_rc(&s_fm6) == FM1_FM6_RC_TRANSPORT);
+
+    /* 断链：在飞 → 0xFF，缓存与待发全部清空 */
+    fm1_fm6_init(&s_fm6);
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_TRACK, 0));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0));
+    {
+        edp_fm6_get_t g;
+        fm6_fixture_get(&g, 0, 0, 0x50);
+        ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, &g, NULL, 0) && fm1_fm6_copy(&s_fm6, 0, got));
+    }
+    ASSERT(fm1_fm6_send(&s_fm6, 0, patch, true, 0));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 200));
+    fm1_fm6_link_down(&s_fm6);
+    ASSERT(!fm1_fm6_busy(&s_fm6) && fm1_fm6_rc(&s_fm6) == FM1_FM6_RC_TRANSPORT);
+    ASSERT(!fm1_fm6_copy(&s_fm6, 0, got) && fm1_fm6_due_in(&s_fm6, 300) == UINT32_MAX);
+    ASSERT(!fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 0)); /* 断链后在飞的回复不被认领 */
+    ASSERT(!fm1_fm6_request(&s_fm6, &s_freq, 300) && !fm1_fm6_list_copy(&s_fm6, &(edp_fm6_list_t){0}));
+
+    /* 空闲断链：保留上一次 rc */
+    fm1_fm6_init(&s_fm6);
+    ASSERT(fm1_fm6_get(&s_fm6, EDP_FM6_TARGET_BANK, 4));
+    ASSERT(fm1_fm6_request(&s_fm6, &s_freq, 0));
+    ASSERT(fm1_fm6_result(&s_fm6, &s_freq, true, NULL, NULL, 2));
+    fm1_fm6_link_down(&s_fm6);
+    ASSERT(fm1_fm6_rc(&s_fm6) == 2 && !fm1_fm6_busy(&s_fm6));
+}
+
 int main(void)
 {
     run("song_crc32", test_song_crc32);
@@ -1556,6 +2152,20 @@ int main(void)
     run("draft_store_late_seed_clear_drop", test_draft_store);
     run("draft_clear_empty_leaves_no_phantom", test_draft_clear_empty_no_phantom);
     run("draft_base_changed_set_on_foreign_reload_and_cleared", test_draft_base_changed);
+    run("smp_upload_sequence", test_smp_upload_sequence);
+    run("smp_rejects", test_smp_rejects);
+    run("smp_failure_stops", test_smp_failure_stops);
+    run("smp_link_down", test_smp_link_down);
+    run("smp_info_fill", test_smp_info_fill);
+    run("dsyn_cache_get", test_dsyn_cache_get);
+    run("dsyn_lane_merge_debounce", test_dsyn_lane_merge_debounce);
+    run("dsyn_head_factory_store", test_dsyn_head_factory_store);
+    run("dsyn_busy_reject_and_retry", test_dsyn_busy_reject_and_retry);
+    run("dsyn_link_down", test_dsyn_link_down);
+    run("fm6_cache_get", test_fm6_cache_get);
+    run("fm6_live_debounce", test_fm6_live_debounce);
+    run("fm6_bank_lifecycle", test_fm6_bank_lifecycle);
+    run("fm6_retry_and_link_down", test_fm6_retry_and_link_down);
     printf("%s: %d passed, %d failed\n", g_failed ? "FM1 STATE TEST FAILED" : "fm1_state test",
            g_total - g_failed, g_failed);
     return g_failed ? 1 : 0;

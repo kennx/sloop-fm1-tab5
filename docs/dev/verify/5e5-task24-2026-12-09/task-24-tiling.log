@@ -1,0 +1,54 @@
+$ UI mixer
+UI mixer
+I (701560) sloop_ui: 页面构建 page=MIXER(1) 池增量=7388B 预算=10240B 池剩余=41236B 耗时=11ms
+I (701560) sloop_ui: 切页 page=MIXER(1) 组=MIXER 跨组耗时=14ms
+UI page=mixer (1)
+sloop>
+---
+$ TAP 148 130
+TAP 148 130
+TAP 148,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>
+---
+$ UI seq
+UI seq
+I (701770) sloop_ui: 页面构建 page=SEQ(20) 池增量=1080B 预算=1536B 池剩余=41664B 耗时=3ms
+I (701770) sloop_ui: 切页 page=SEQ(20) 组=SEQ 跨组耗时=8ms
+UI page=seq (20)
+sloop>
+---
+$ PARAM 29 64
+PARAM 29 64
+PARAM track=0 id=29 value=64 applied=64 min=1 max=64
+sloop>
+---
+$ SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR track=0 arg=0 OK
+sloop>
+---
+$ PAT LOAD piano 0 0
+PAT LOAD piano 0 0
+PAT LOAD piano 0 track=0 len=64 dropped=0 status="LOADED"
+sloop>
+---
+$ SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=32 (0,2,36) (3,1,36) (5,1,39) (6,1,41) (8,2,36) (11,1,43) (12,1,41) (14,1,39) (16,2,36) (19,1,36) (21,1,39) (22,1,41) (24,2,36) (27,1,43) (28,1,41) (30,1,39) (32,2,36) (35,1,36) (37,1,39) (38,1,41) (40,2,36) (43,1,43) (44,1,41) (46,1,39) (48,2,36) (51,1,36) (53,1,39) (54,1,41) (56,2,36) (59,1,43) (60,1,41) (62,1,39)
+sloop>
+---
+$ PARAM 29
+PARAM 29
+PARAM track=0 id=29 value=64 min=1 max=64
+sloop>
+---
+$ SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR track=0 arg=0 OK
+sloop>
+---
+$ PARAM 29 16
+PARAM 29 16
+PARAM track=0 id=29 value=16 applied=16 min=1 max=64
+sloop>
+---

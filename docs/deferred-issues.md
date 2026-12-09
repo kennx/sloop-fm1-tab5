@@ -55,17 +55,17 @@
 | **参考** | `firmware/components/fm1_state/src/fm1_state_task.c`（`fm1_state_task_mark_self_reload`、`self_reload` 判定）、`fm1_state.c`（`fm1_state_self_reload_take_ext`）、`include/fm1_state_task.h` / `fm1_state.h` 的窗口注释；`firmware/main/main.c:362-368`；`firmware/components/fm1_state/test/fm1_state_test.c`（`_take_ext` 用例） |
 | **登记** | 2026-12-06（5D-1b Task 9a） |
 
-## DI-96: 两条一次性设备抖动未定位：`seq.sh` ⑨a 的「`SYNC STEPS` == 设备」瞬时不符、FM-1 请求回执超时（读 `FM1 STEPDUMP 0` 与写 `TRACK_STEP` 各见过）
+## DI-96: FM-1 请求的偶发 400ms 超时（只读回执与写回执各见过）未定位——harness 已对只读命令有界重发
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次——这三次都是**读**请求超时，都中断了场景）。**Task 9b（同日）硬复位后的首轮是另一种：`SYNC STATS` 在 ④ SEND 的 64 条排空期间出现 `timed_out=1 retried=1`**——超时的是一条**写**（`TRACK_STEP` 整步写）的回执，重试成功、`results_ok` 最终齐全、场景没有中断，只在 `seq.sh` ⑦ 收口的场景级窗口记成 `timed_out +1`（单条 FAIL）；硬复位后复跑 1119/0。读超时落在孤立的单请求上，写回执超时落在 64 条连发的排空期间，两者是否同因没有定位。 |
-| **影响面** | `seq.sh` 偶发中断 / 单条 FAIL，需要硬复位后重跑；FM-1 数据与 Tab5 状态最终一致（收口核对通过）。不影响用户功能。 |
-| **为何可延迟** | 都是一次性、重跑即过，且收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致；定位需要在抖动复现的那一轮保留完整串口日志。 |
-| **解决方向** | ① 给 `dev_note` 的不符加现场快照（`SYNC STATS`、`fm1_state_step_trig_t` 的 pending/full、`FM1 STEPDUMP` 整轨）后再判，复现时保留日志；② 统计读请求与写回执各自的超时率（`FM1 STATUS` 的 drops/rx 与请求序号、`SYNC STATS` 的 `timed_out` / `retried`），分清是 USB-MIDI 入端偶发丢包、单请求 400 ms 预算偏紧，还是 64 条连发时发送端排队 / 接收端吞吐；必要时只读请求加一次重试（写请求已有重试，结果齐全）。 |
-| **触发条件** | 同一抖动在两轮以上复现、或 `seq.sh` 因此连续失败两轮时；5D-2 调 Link 稳定性时。 |
-| **参考** | `scripts/inject/inject.py`（`run_seq` 的 `dev_note` / `settled`、`fm1_stepdump`、`fm1_capture` 的三次重读、`restore()` 的 `queue_window`）；`docs/dev/verify/5-pd1b-2026-12-05/task-9b-seq-run1-flake.{log,-stdout.txt}`（写回执超时的那一轮）；`docs/dev/verify/5-pd1b-2026-12-05/`（Task 8 的轮次日志）；`firmware/components/fm1_state/src/fm1_state_task.c`（步 push / 单步刷新）；`firmware/components/usb_fm1/`（`request()` 的超时，另见 DI-61） |
-| **登记** | 2026-12-06（5D-1b Task 9a） |
+| **背景** | ① **已关闭（2026-12-09，5E-6 Task 33 收口）**：原条目里的「`seq` ⑨a 的 `SYNC STEPS` 与设备瞬时不符」不是抖动——根因是 `fm1_state` 在整轨装载（约 115 ms）期间到达的 RELOAD 被装载完成无条件清掉（`fm1_state_steps_trig_done` 清 `full`），±12 一类的 op 8 组最后一条 RELOAD 落空，步数据区停在中途快照；`seq` 连续三轮 2/2/7 FAIL 全是它。修复 `1bc635a`（`full_seq` 代际守卫 + host 竞态用例），修复后 `seq` 全绿。② **仍开放**：单条请求的 400 ms 超时——只读（`FM1 STEPDUMP ERR timeout`、`FM1 GET ERR timeout`）会中断场景；写回执超时（`SYNC STATS timed_out=1 retried=1`）重试成功、只在 `seq.sh` ⑦ 记一条 FAIL。观测时 `FM1 STATUS drops=0`、`FM1 EVENTS timeouts` 只加 1，未见持续丢帧；2026-12-09 的一次 `FM1 GET 1 29` 超时在硬复位后 40 s、⓪ 写前捕获的第 3 个 GET 上复现。 |
+| **影响面** | `seq.sh` / 其它注入场景偶发中断（只读）或末段单条 FAIL（写回执）；FM-1 数据与 Tab5 状态最终一致。不影响用户功能。 |
+| **为何可延迟** | 一次性、重跑即过；收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致。定位需要在抖动复现的那一轮保留完整串口日志与请求序号。 |
+| **解决方向** | 已做的缓解：② 只读命令在 **harness** 侧有界重发 3 次（`scripts/inject/inject.py` 的 `Session.cmd`，`84f9d8b`）——场景不再因单条读超时中断；`FM1 EVENTS timeouts` 仍计数（`sync` ② 会因此 WARN，WARN=0 的场景需要重跑）。仍未定位：单请求 400 ms 预算是否偏紧（`REQUEST_TIMEOUT` 在 `fm1_session.c`）、USB-MIDI 入端是否偶发丢 IN 包（`drops` 不计数该路径）、64 条连发时发送端排队 / 接收端吞吐。下一步：保留一轮抖动的完整日志 + `FM1 STATUS`/`FM1 EVENTS`/`SYNC STATS` 读数与请求序号，必要时把只读预算加一档或给 `fm1_session` 的只读请求加一次内部重试（写请求的重试已在执行端）。 |
+| **触发条件** | 只读超时在一次门禁里出现两次以上、或写回执超时连续两轮；或用户报告联动下请求偶发失败。 |
+| **参考** | `docs/dev/verify/5e6-task33b-2026-12-09/`（`1bc635a` 的根因、host 用例、`seq` 复跑；读超时那轮的串口原文）；`docs/dev/verify/5-pe6-2026-12-09/`（Task 33 首轮门禁：seq 三轮红的原始读数）；`scripts/inject/inject.py`（`Session.cmd` 的只读重发、`fm1_capture`）；`firmware/components/usb_fm1/src/fm1_session.c`（`REQUEST_TIMEOUT`、`request()`）；`firmware/components/fm1_state/src/fm1_state_task.c`（`load_steps` / `full_seq`）；DI-61（永远等待） |
+| **登记** | 2026-12-06（5D-1b Task 9a）；2026-12-09 缩围（① 关闭，② 保留） |
 
 ## DI-97: 锁表满的**异步** rc 3 路径无设备用例（需在 FM-1 面板加锁制造）
 
@@ -325,30 +325,6 @@
 | **参考** | `firmware/components/sloop_core/src/store_tab5.c`（`sloop_store_init` 的槽 fetch、`sloop_store_sections_tick`）、`.superpowers/sdd/2026-11-22-p4c-sequencer-arranger/task-8-report.md` §8.5、ADR-009 §6.1 |
 | **登记** | 2026-11-23（P4-C Task 13 收口审计：Task 8 报告 §8.5 遗留） |
 
-## DI-34: 采样只支持串口分块上传，无 WAV/SD 卡/麦克风导入 UI
-
-| 项 | 内容 |
-|---|---|
-| **背景** | P4-D 把上游 4×80KiB 原始采样槽接进设备（flash 权威 + PSRAM 镜像 + `SMP BEGIN/DATA/HDR/END/ERASE`），但上传通道只有 console 行（`scripts/sample_upload.py` 在 PC 侧用 vendored `sampleio.user_slot` 把 WAV 编成 IMA ADPCM）。屏上没有文件浏览器、没有 WAV 解析、没有录音采集。 |
-| **影响面** | 用户无法脱离 PC 把采样放进设备；SAMPLE/GRAIN/鼓 KIT 的 USR1–4 只能由脚本填充。设备侧擦除（SAMPLE 页 `ERASE` chip）与选择/播放已闭环。 |
-| **为何可延迟** | P4-D spec §1 明确列为非目标；WAV 解析/ADPCM 编码在 PC 脚本侧已有逐字节同一的编码器，设备侧缺的是文件 I/O + UI，属独立功能面（FATFS 已在分区表里，SD 为独立硬件）。 |
-| **解决方向** | (a) SD 卡：FATFS 挂载 + 简单文件列表页（复用 FILE 组模式），选中后流式读入 `sloop_store_sample_*`（走带中拒绝的纪律不变）；(b) 麦克风/线路录音：需要 I2S 输入路径与 ADPCM 编码器进固件，工作量更大；(c) 文件解析放设备侧时须保留 header/CRC 校验（复用 `smp_zone_ok` + `st_crc32`）。优先 (a)。 |
-| **触发条件** | 用户要求「不接电脑也能换采样」；或 P4-F 全页面验收把采样导入列进闭环。 |
-| **参考** | `firmware/components/sloop_core/src/sound_tab5.c`（采样槽实现）、`scripts/sample_upload.py`、`third_party/sloop-fm1/tools/sampleio.py`、ADR-011 §4、P4-D spec §1 非目标 |
-| **登记** | 2026-11-23（P4-D Task 12 收口审计） |
-
-## DI-36: FM6 live patch 掉电不保留（会话状态，必须显式存 bank）
-
-| 项 | 内容 |
-|---|---|
-| **背景** | FM6P 页直接编辑 `fm6_patch[track]` 的 155B live patch（写后 `fm6_slot[t]=p[P_E7]` 防 `fm6_poll` 覆盖），持久化只走既有 FM6 bank 27 槽（`STORE BANK PUT` / 页面 `SAVE` chip）。live patch 本身不写 flash——与上游一致（patch 是编辑器的会话状态，除非存入 bank）。因此未 SAVE 的深度编辑在掉电/复位后回到 bank 槽（或工厂）的 patch。 |
-| **影响面** | 仅 FM6 深度音色的掉电保留语义；`synth` 场景已验证「BANK PUT → GET == LIVE → 硬复位后逐字节保持」「ALG 宏清除」「非 FM6 轨拒绝」。不影响工程/歌曲/DSYN。 |
-| **为何可延迟** | 上游同语义，且 bank 是 27 槽的显式音色库；把 live patch 自动写 bank 会与槽选择（PTCH）语义纠缠，属产品决策。 |
-| **解决方向** | (a) 保持现状，在 FM6P 页把 `SAVE` 与当前槽/`DIRTY` 提示做得更醒目；(b) 若产品要求「掉电保留最后一次编辑」，需要新增独立对象或把 live patch 纳入 settings（都会偏离上游布局，须先写 ADR）；(c) 或在切轨/关机路径自动 `PUT` 到当前 PTCH 槽（仅当 PTCH 是用户槽 8+k）。优先 (a)。 |
-| **触发条件** | 用户报告「FM6 调好的音色重启后没了」；或 P4-E 统一持久化语义；或联动模式需要与 FM-1 的 patch 会话状态对齐时。 |
-| **参考** | `firmware/components/sloop_core/src/sound_tab5.c`（FM6 段）、`third_party/sloop-fm1/firmware/src/eng_fm6.c`（`fm6_set_patch`/`fm6_poll`）、`scripts/inject/inject.py` 的 `run_synth` ③、ADR-011 §6、P4-D spec §3.6 |
-| **登记** | 2026-11-23（P4-D Task 12 收口审计） |
-
 ## DI-37: 采样名 / DSYN kit 名 / FM6 patch 名无屏上文本输入
 
 | 项 | 内容 |
@@ -358,19 +334,8 @@
 | **为何可延迟** | P4-D spec §1/§7 明确列为非目标（屏幕软键盘 + 文本输入焦点模型是独立 UI 面）；现有名字在画面上可读，足以区分槽位。 |
 | **解决方向** | (a) 复用 Tab5 Keyboard 的字符键做一个小型文本输入模态（8/10 字符 + 退格/确认），页面上把名字区域变成可点击入口；(b) 写路径分别落到 `smp_user_hdr_t.name`（须重算 header CRC 并走 `sloop_store_sample_*` 的提交路径）、`dsu.k[k].name`（置 `dsu_dirty`）、`fm6_patch[FP_NAME]`（`fm6_set_patch` 不 sanitize 名字，需保留哨兵语义）；(c) console 加 `SMP NAME`/`DSYN NAME`/`FM6P NAME` 诊断面并用 host/设备用例覆盖。优先 (a)+(c)。 |
 | **触发条件** | 用户要求给采样/音色命名；或 P4-F 全页面验收把「命名」列进功能对齐清单。 |
+| **5E 注记** | 5E 计划内：屏上文本模态让采样/DSYN/FM6 可改名，见 spec §7.3。5E-4 Task 19 起 FM6 页的 NAME 已接文本模态，写 patch 的 145..154：**COMPANION 随整 patch 下发**（Live 防抖 / Store 模式 Send）；**LOCAL 仍只进编辑缓冲**——`sloop_core_fm6_set` 对名字字段保持哨兵（`SLOOP_FM6_INVALID`），core 没有整名写入口。余项 = 给 core/状态层加一个名字写命令（或放宽字段 API），再让 LOCAL `Send` 落到 `fm6_patch[FP_NAME]`。 |
 | **参考** | `firmware/components/sloop_core/include/sloop_core.h`（`SLOOP_DSYN_NAME`/`SLOOP_FM6_PATCH_SIZE`）、`sound_tab5.c` 的 FM6 名字只读哨兵与采样 header、`third_party/sloop-fm1/firmware/src/eng_sample.c`、ADR-011 §2/§6、P4-D spec §1 非目标 |
-| **登记** | 2026-11-23（P4-D Task 12 收口审计） |
-
-## DI-38: DSYN-only 修改不触发 1s 延迟写（需显式 STORE 或用歌曲保存顺带落盘）
-
-| 项 | 内容 |
-|---|---|
-| **背景** | P4-D 的 DSU 持久化跟随 settings 对象：任何 settings 保存（显式 `STORE SONG SAVE`、sections/歌曲 1s 延迟写、`DSYN STORE`）都会把当前 RAM `dsu` 写进 PER3 88..1,551；但**只改 DSYN 不会自己触发** 1s 延迟写（上游也不；`dsu_dirty` 只影响下一次 settings 写的 payload，不参与 `autosave`——autosave 是 `project_t`，不含 DSU）。用户在 DSYN 页调完音色后若直接掉电，未 `STORE` 的修改丢失。 |
-| **影响面** | 仅 DSYN 音色的掉电保留语义；显式 `STORE`（页面/chip/console）路径完整，`synth` 场景已覆盖 dirty=0 与硬复位/自检后逐字节一致。不会丢歌曲/工程（各自 A/B 对象）。 |
-| **为何可延迟** | 上游同语义（DSYN 保存是显式动作）；把 DSYN 纳入 1s 延迟写需要新门限（`dsu_dirty` 与演奏/停止状态的关系）并会与「任何 settings 保存都写当前 dsu」的规则叠加，属产品语义决策，不宜在收口任务里改。 |
-| **解决方向** | (a) 保持显式 STORE，但在 DSYN 页把 `DIRTY` 做成醒目提示（当前状态行已有 ` DIRTY` 后缀，可强化）；(b) 或让 `sloop_store_sections_tick` 在 `dsu_dirty` 且停止/无发声/idle 时也走一次 settings 写（与歌曲共用 gap 时间戳），代价是 DSYN 编辑会周期性擦写 flash；(c) 或退出 DSYN 页时提示/自动 STORE。优先 (a) 并评估 (b)。 |
-| **触发条件** | 用户报告「调好的鼓音色重启后没了」；或 P4-E 统一「会话/持久化」语义时。 |
-| **参考** | `firmware/components/sloop_core/src/song_persist.h`（`song_per_put_dsu`/`song_per_saved`）、`store_tab5.c` 的 `sloop_store_dsu_store`/`sloop_store_sections_tick`、ADR-011 §3、P4-D spec §3.4 |
 | **登记** | 2026-11-23（P4-D Task 12 收口审计） |
 
 ## DI-39: 输出路由只能 speaker-only（扬声器功放与耳机左声道共用 ES8388 LOUT1）
@@ -497,9 +462,9 @@
 
 | 项 | 内容 |
 |---|---|
-| **背景** | ADR-005 §5 的不变式 `base + 源组 Σest + 目标页 est + 4,096 ≤ 63,120` 一直用 P4-C Task 11 的 **base = 11,624B**。P4-F Task 10a 用同一定义（`UI MEM` 的 `pool_used − Σdelta(已建页)`，只建 PLAY 的稳态）在 Task 7/9 的 transcript 上重测得 **13,95–14,25KB**（九组组签多 3 个对象、18 页注册表、ZOOM label，其余是会话内池历史）。最坏对 **SEQ→PRESETS 的账面因此是 63,104–63,404B——除最低点还余 16B 外都超过 63,120B，最多超 284B**；第二坏 SEQ→SONG 62,592–62,892 仍成立。实测（Task 7 `nav` ⑩，72/72 组对 × 144 目标页）全部 ≥4,096B，最紧 6,408–6,424B（Task 7 两轮：`task-7-nav-stdout.log` 6,408 / `task-7-nav-session1-stdout.log` 6,424）；Task 10b 在最终固件 `1e8587b` 上复测为 6,436 / 6,456B（`task-10b-nav-{stdout,rerun-stdout}.log`），即至今全部读数落在 6,408–6,456B——余量来自 est 表自身对实际页面占用的 ≈3KB 保守量。终审修复波之后的最终固件 `d317a72` 上最紧的一对换成 SEQ→FILE 6,620B（Task 10c），10c3 最终回归复测为 6,564B（`task-10c3-nav-stdout.log`，72/72 组对仍全部 ≥4,096B）——同一量级，账面结论不变。**5D-1a Task 2（2026-12-04）加 Sequencer 页（est 1,536）触发本条**：SEQ 组暂为 {SEQUENCER, STEP, TRANSPORT}（Σ est 33,792），SEQ→PRESETS 账面 64,688B ⇒ 超出 **1,568B**（`knob_test.c` 的 `UI_BOOK_OVERRUN_MAX` 同步钉住）；实测（`docs/dev/verify/5-pd1a-2026-12-05/task-2-pairs-*`，固件 `59f6cfd`）SEQ 三页全建 → PRESETS 首建后池剩余 **5,604B**、→ SONG 6,444B、→ FM6P 10,740B、→ SAMPLE 13,480B，SYNTH 全建 → SEQ 31,968B，均 ≥4,096。STEP/TRANSPORT 退役（5D-1b/5D-2）后 SEQ Σ est 降到 1,536，本条账面随之回到 32,928B 余量。 |
+| **背景** | ADR-005 §5 的不变式 `base + 源组 Σest + 目标页 est + 4,096 ≤ 63,120` 一直用 P4-C Task 11 的 **base = 11,624B**。P4-F Task 10a 用同一定义（`UI MEM` 的 `pool_used − Σdelta(已建页)`，只建 PLAY 的稳态）在 Task 7/9 的 transcript 上重测得 **13,95–14,25KB**（九组组签多 3 个对象、18 页注册表、ZOOM label，其余是会话内池历史）。最坏对 **SEQ→PRESETS 的账面因此是 63,104–63,404B——除最低点还余 16B 外都超过 63,120B，最多超 284B**；第二坏 SEQ→SONG 62,592–62,892 仍成立。实测（Task 7 `nav` ⑩，72/72 组对 × 144 目标页）全部 ≥4,096B，最紧 6,408–6,424B（Task 7 两轮：`task-7-nav-stdout.log` 6,408 / `task-7-nav-session1-stdout.log` 6,424）；Task 10b 在最终固件 `1e8587b` 上复测为 6,436 / 6,456B（`task-10b-nav-{stdout,rerun-stdout}.log`），即至今全部读数落在 6,408–6,456B——余量来自 est 表自身对实际页面占用的 ≈3KB 保守量。终审修复波之后的最终固件 `d317a72` 上最紧的一对换成 SEQ→FILE 6,620B（Task 10c），10c3 最终回归复测为 6,564B（`task-10c3-nav-stdout.log`，72/72 组对仍全部 ≥4,096B）——同一量级，账面结论不变。**5D-1a Task 2（2026-12-04）加 Sequencer 页（est 1,536）触发本条**：SEQ 组暂为 {SEQUENCER, STEP, TRANSPORT}（Σ est 33,792），SEQ→PRESETS 账面 64,688B ⇒ 超出 **1,568B**（`knob_test.c` 的 `UI_BOOK_OVERRUN_MAX` 同步钉住）；实测（`docs/dev/verify/5-pd1a-2026-12-05/task-2-pairs-*`，固件 `59f6cfd`）SEQ 三页全建 → PRESETS 首建后池剩余 **5,604B**、→ SONG 6,444B、→ FM6P 10,740B、→ SAMPLE 13,480B，SYNTH 全建 → SEQ 31,968B，均 ≥4,096。STEP/TRANSPORT 退役（5D-1b/5D-2）后 SEQ Σ est 降到 1,536；5E-5/5E-6 起 SEQ = {SEQUENCER 1,536, LIVE 1,024, PATTERNS 4,096} = **6,656**，全表 15 页 / Σest 99,840——账面仍满足 `base + 对值 + 4,096 ≤ 63,120`。 |
 | **影响面** | 只是**账目**：真门禁（构建前 `free ≥ est`、构建后池剩余 ≥4,096B、`nav` ⑩ 的全矩阵）不受影响，当前固件没有功能缺陷。风险在于「照账面加页」：按旧 base 以为最坏对还有 2,344B 余量，实际纸面已是负的。5D-1a 起 SEQ 组三页期间实测最紧对余量从 ≈6.4KB 降到 5.6KB——再往 SEQ 组加页/抬 est 之前须先看 `nav` ⑩ 的最小池剩余（<6,144B 即本条触发条件）。 |
-| **为何可延迟** | 实测余量 2.3KB 在 4,096B 底线之上；阶段收口不新增页/组/签。 |
+| **为何可延迟** | 实测余量 2.3KB 在 4,096B 底线之上；5E-5/5E-6 已各新增一页（PATTERNS/RECORDER）并新增第 9 组 REC，本条按「任何新增页/组/签开工前先核账」的触发条件继续有效。 |
 | **解决方向** | 把 §5 的不等式改成**机读 base**：`UI MEM` 增一行 `base`（`pool_used − Σ GROUP sum_delta`），`nav` ⑩ 对每个有序对断言 `base_measured + 对值 + 4,096 ≤ 63,120`——现在这条断言对 SEQ→PRESETS 会红，届时须二选一：回收该对的 est 余量（PRESETS 12,800 / TRANSPORT 9,216 / STEP 23,040 对实测合计高 ≈3KB），或把 4,096 的 DI-19 余量按实测下调（弧线 mask 峰值 ≈2.6KB）。不要为了让账面好看而抬 est 或改门限。 |
 | **触发条件** | 任何新增页/组/页签行的任务开工前；或 `nav` ⑩ 的最小池剩余 < 6,144B；或 LVGL 池扩容/缩容时。 |
 | **参考** | `docs/design/005-ui-architecture.md` §5（base 定义）与 §5.5（终态账面 + 72 对实测表）；`docs/dev/verify/4-pf-2026-11-24/task-7-nav-stdout.log`、`task-7-nav-session1-stdout.log` 与对应 transcript；`scripts/inject/nav.sh` ⑩；`scripts/inject/inject.py`（`UI MEM` 解析）；ADR-008 §3（页级 est 与实测） |
@@ -528,18 +493,6 @@
 | **触发条件** | 再次复现（日常开机、烧录后首启或阶段收口矩阵中出现），或 BSP 升级时。 |
 | **参考** | `.superpowers/sdd/2026-11-26-5a-fm1-connect/task-4-report.md`（原始记录）；`firmware/managed_components/espressif__m5stack_tab5/src/bsp_io_expander.c:23` |
 | **登记** | 2026-11-26（5A Task 4 探针发现，Task 6 文档收口登记） |
-
-## DI-59: `EDP_ARGS_MAX = 384` 小于上游 `DSYN_GET` 回复（约 416 个参数字节）
-
-| 项 | 内容 |
-|---|---|
-| **背景** | `editor_proto` 的帧参数上限 `EDP_ARGS_MAX` = 384（`editor_proto.h:20`，`edp_frame_t.args[]` 的大小）；上游 `firmware/src/editor.c` 的发送缓冲 `ed_out[600]`，`DSYN_GET` 的回复约 416 个参数字节。`edp_frame_parse` 对超过 `EDP_ARGS_MAX` 的帧返回 false ⇒ 该回复被判为无效。5A 用到的 INFO/GET/SET/WATCH/PING 回复都远小于 384，且 **5A 不发该命令**。 |
-| **影响面** | 任何参数多于 384 的回复，当前已知只有 `DSYN_GET`（Drum synth 页）。5A 的联动协议面不受影响；Tab5 的 DSYN 页目前走本地引擎（`sloop_core_dsyn_*`），不经 FM-1。 |
-| **为何可延迟** | 属 5E（Drum synth 页）的入口条件：在 Tab5 开始经 FM-1 读写 DSYN 之前不会触发；扩容会连带改 `edp_frame_t` 的大小（回复槽/解析暂存随之上调），需要单独量一次占用。 |
-| **解决方向** | 5E 开工前把 `EDP_ARGS_MAX` 提到 ≥ 416（5A Task 2 裁决记的备选值是 512；上游 `ed_out` 为 600，是否直接对齐 600 届时定）。扩容后必须复核：**栈占用**——`fm1_session.c` 的三个请求函数把 `edp_frame_t reply` 放在栈上（`:229/:256/:284`，当前 387B，上限每加 1 字节栈帧同步加 1），它们跑在调用方任务的栈上（console 等），而解析暂存 `f` 与回复槽 `s_reply` 是 PSRAM 里的静态对象（随 `edp_frame_t` 变大，不占内部堆）；`midi_stream` 的 1,024 字节帧上限是否仍够；`scripts/editor-proto-test.sh` 补一条 416+ 参数的往返与「恰在上限内/外」用例。另记 host 测试缺口（`scripts/usb-fm1-test.sh` 现有用例未覆盖）：CIN 2/3/8/A–E 的解码长度、`out_cap` 恰好等于所需、同一次调用内溢出后接完整短帧、`len=390` 恰好上限。 |
-| **触发条件** | 5E（Drum synth 页）开工前必须处理。 |
-| **参考** | `firmware/components/editor_proto/include/editor_proto.h`（`EDP_ARGS_MAX`）、`firmware/components/editor_proto/src/editor_proto.c`（`edp_frame_parse`）、`third_party/sloop-fm1/firmware/src/editor.c:39`（`ed_out`） |
-| **登记** | 2026-11-26（5A Task 2 终评遗留，Task 6 登记） |
 
 ## DI-60: `usb_fm1` 的两处异常路径待加固（OUT transfer 永不完成 / `NEW_DEV` 时旧句柄尚在）
 
@@ -903,3 +856,53 @@
 | **触发条件** | 无人值守 `song.sh` 在链段之后出现 `FM1 STEPDUMP` 与写前捕获不符、或 FM-1 工作 loop 被用户 section 改写；或上游把「chain 首项装载」改成可取消 / 可查询的显式请求时。 |
 | **参考** | `scripts/inject/inject.py` 的 `run_song` ⑩g；`.superpowers/sdd/2026-12-07-5d3-song-page/task-3-report.md` §6.2；`third_party/sloop-fm1/firmware/src/editor_live.c`（case 9）、`ui_layers.c`（`layer_key` LY_SONG）；ADR-014 附录 A.9；DI-91 ③ |
 | **登记** | 2026-12-07（5D-3 Task 3 报告 §6.2） |
+
+## DI-112: SD 已插时首次 FATFS 目录读取有 ~4KB 内部堆瞬态，可把 `internal_min` 压到 61,440 门限下
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5E-1 Task 2（`sloop_fs`）设备验证发现：`FS STAT` 前后 `ENG MEM` 的 `internal_min` 为 65,244 → 65,188（≥61,440，通过）；但随后执行 `FS LS storage /`/`FS LS storage /in` 与 `FS PUT` 的完整序列后，`internal_min` 降到 **60,156–60,244**。逐点测量表明下降发生在 IDF VFS/FatFs 的**首次 `readdir`**（`FS LS`）里，是一次约 4.1KB 的内部堆分配/释放；`internal_free` 基本不变（64.8KB 左右），无泄漏。**5E-2 Task 8 复审（2026-12-08）已定位到具体分配点**：不是 FATFS 每文件缓存，而是 `esp_flash_read()` 对非 DRAM 目标调用 `get_buffer_malloc()`（`components/spi_flash/spi_flash_os_func_app.c`）临时分配 **4 KB 内部 DMA 冲击缓冲**——FATFS 窗口/文件缓存落在 PSRAM（`FF_MAX_SS=4096`、`CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y`），首次 `stat`/`open`/`readdir` 的目录扇区读就会触发；逐阶段读数：`read_all` 前 min 63,468 → 首次 `stat` 后 59,368（−4,100），fopen/fread 只再 −88/−220。`CONFIG_FATFS_PER_FILE_CACHE=n` 实测**不改变**该峰值。**同上轮修复**：SD 已改为按需挂载（`sloop_fs_ensure(FS_SD)`；`FS STAT` 不触发）——开机不挂卡、不探测（`FS STAT` 报 `sd ready=0`，`ENG MEM` `internal_free=66,671 / internal_min=66,160`，SD 已插、FM-1 已接），`FS SD MOUNT`/录音/导入/`FS LS sd` 时一次性付出（挂载态 `internal_free=65,479`，即 **≈−1.2KB**），`FS SD UNMOUNT` 可回收（回到 66,303）。**同轮定位到 12KB 差值的真实来源**：对照构建（临时把 `bsp_sdcard_mount()` 改为固定失败）开机 `internal_free=77,619`，`.iram0.text` 94,950B、`_heap_start=0x4ff22e10`；本修复构建 105,252B、`_heap_start=0x4ff25930`——差值 11,040B 是 **SD 驱动随调用点链接进来的约 10.3KB IRAM 代码**（IRAM 与 low DRAM 同区，等量挤掉堆），**不是**挂载时刻的分配。因此按需挂载只回收挂载态的 ≈1.2KB；开机回到 77–78KB 需要不链接 SD 驱动（录音/采样导入需要它，不可行）。 |
+| **影响面** | 仅历史最低值（`internal_min`）读数；`internal_free`、PSRAM、功能与稳定性不受影响。**5E-2 Task 8 复审后**：采样导入的这 4 KB 瞬态已由内部堆余量吸收——`eng_smoke_on/off`（console 诊断渲染缓冲，4 KB）与 `page_params.c` 的 `s_ui`（1.3 KB）移 PSRAM；同一 boot 的 `SMP IMPORT` + 播放/停止实测 `internal_min` 68,720 → 64,112 → 63,896（≥61,440，余量 2.4KB），`internal_free` 69,259→68,971→68,755（导入 −288B、播放/停止后总 −504B，≤512B，无泄漏），`device-selftest` 182/182、`selftest-heap` PASS。**5E-6 Task 30 追加定位（2026-12-09）**：录音写盘时 32 KB 整块 `fwrite`（文件偏移 44 起、PSRAM 源缓冲）会让 `sdmmc_write_sectors` 走 bounce 分支，临时分配 **8 KB 内部 DMA 缓冲**（`unaligned_multi_block_rw_max_chunk_size` = 16×512），`internal_min` 65 388 → **57 848**；写盘任务改为 **512 B 小块**后经 FATFS 扇区缓存转交，`internal_min` 回到 **65 388**（60 s take 实测）。其它 PSRAM 源的大块 SD 写（`FS PUT`、导出）仍可能触发同一 bounce。**console REPL 栈不得再缩**：16,384 → 8,192 的试验在 `TAP 144 646` 触发 `console_repl` 栈保护故障（Guru Meditation，SP 越界 8B）。**LVGL 64KB 池移 PSRAM 的路径已否决**：`work_mem_int` 进 `.ext_ram.bss` 后 182 例 selftest 从第 2 例起全部渲染为 0（PSRAM 布局与 selftest 快照/分配交互；不要重试，除非先定位该交互）。仍在同一 boot 内 `FS SD MOUNT` 且执行 `FS LS`/导入时可能叠加其它瞬态，门禁按 `verification-gates.md` 的「采样导入内部堆峰值」节执行。 |
+| **为何可延迟** | 不是泄漏（分配在 `esp_flash_read` 调用内释放）；`internal_free` 仍高于门限，`ENG MEM` 的 min 是历史快照。消除它要么把 FATFS/WL 扇区改成 512（会增加 flash 擦写次数，需重新格式化 `storage`），要么把 FATFS 窗口改内部（永久吃 4–9KB，更差），都属存储后端决策，不宜在 Task 8 临时改。 |
+| **解决方向** | ① 已落地（5E-1 Task 2）：SD 按需挂载（开机不挂卡/不探测，`FS STAT` 不触发；挂载态 ≈1.2KB 可 `FS SD UNMOUNT` 回收）。② 已落地（5E-2 Task 8 复审）：导入 job 异步化（`state_apply` 只入队；`sample_job_pump`/`sample_job_service_write` 在 console/LVGL 内部栈推进），并用 `eng_smoke_on/off` + `page_params s_ui` 移 PSRAM 给 4KB 冲击缓冲留余量；门禁口径见 `verification-gates.md`。③ 若要把那 ~11KB 静态 IRAM 还给内部堆，只能让 SD 驱动按需**链接**（独立 app 分区/可选组件），不是挂载时序能解决的——须先有「录音/导入运行期才需要」的取舍裁决。④ 若要彻底去掉 4KB 瞬态：评估 `CONFIG_WL_SECTOR_SIZE_512` + 重新格式化 `storage`（性能/磨损换 RAM，FATFS 窗口与冲击缓冲都降到 512B），或把 FATFS 窗口改内部并接受永久内部占用（当前基线不够）。⑤ 或把 61,440 门限的阅读改为「`internal_free` 持续值 + 无净下降」，保留 `internal_min` 作记录。 |
+| **触发条件** | 采样导入（`SMP IMPORT`）或任何首次 FATFS `stat`/`open`/`readdir` 之后，`ENG MEM` 的 `internal_min` <61,440；或内部堆进一步收紧（新增常驻内部分配、把 console/LVGL 栈缩小）后，导入 + 播放/停止的峰值跌破门线。**LVGL 池移 PSRAM 后 182 例 selftest 出现大面积零哈希**也是本条的已知否决分支。 |
+| **参考** | `firmware/components/sloop_fs/src/sloop_fs.c`（`sloop_fs_ensure` / `sloop_fs_list` / `sloop_fs_read_all`）、`firmware/components/sloop_sample/src/sample_job.c`（异步 job）、`firmware/main/console.c`（`smp_job_run` / `eng_smoke_*`）、`firmware/components/sloop_ui/src/page_params.c`（`s_ui`）、`firmware/sdkconfig.defaults`（FATFS LFN、WL 默认 4096）；IDF `components/spi_flash/spi_flash_os_func_app.c` 的 `get_buffer_malloc`；5E-1 Task 2 设备转录与修复轮读数；5E-2 Task 8 复审读数（2026-12-08）；ADR-016 §2。 |
+| **登记** | 2026-12-08（5E-1 Task 2 验证；同日修复轮更新为按需挂载；5E-2 Task 8 复审补充 4KB 冲击缓冲定位与导入门禁读数） |
+
+## DI-113: ES7210 本机麦克风采集仍未接入（Samples 页的录音走 UAC，不是板载麦克风）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | DI-34 的 SD/`storage` WAV 导入已由 5E-2 落地（`page_sample` 的 Files/Chop、`sloop_sample` 导入 job、`sloop_fs` 的 `/storage/in` 与 `/sdcard/WAV` 列表）；采样页的 Record 入口按 spec §2/§8 第 7 行复用 5E-6 的 FM-1 UAC 采集环，**不接** Tab5 板载 ES7210 麦克风。 |
+| **影响面** | 用户不能对着 Tab5 内置麦克风采样；可用路径是 SD WAV 导入或（5E-6 落地后）从 FM-1 的 USB 音频录音。ES7210 的 I2S 输入通路、通道映射与增益标定都未验证。 |
+| **为何可延迟** | spec §2 非目标明确排除「本机麦克风（ES7210）采集」；5E 的目标是 FM-1 的声音。接 ES7210 需要第二条 I2S 输入通路、时钟/增益标定与新的采集消费者，工作量与 UAC 路径无共享。 |
+| **解决方向** | ① 在 `sloop_hal_tab5` 增加 ES7210 初始化与 I2S RX（与 ES8388 播放共用 MCLK/BCLK 时核对主从与采样率）；② 采集环复用 `sloop_rec` 的 WAV 写盘/分析器接口，源选择加 `mic`；③ Samples 页 Record 的源选择器按 `rec_source_t` 分 UAC / mic，走同一 `sample_src_add_pcm` 入口；④ 标定增益并用 `REC SELFTEST` 类似的已知信号自检。 |
+| **触发条件** | 用户要求「不用 FM-1、只用 Tab5 麦克风采样」；或 5E-6 的 UAC 路径在目标硬件上不可用而需要替代采集源。 |
+| **参考** | spec `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md` §2 非目标 / §8 第 7 行；`firmware/components/sloop_sample`（导入 job）、`sloop_rec`（5E-6）、`docs/tab5-hardware.md` 的 ES7210 接线；ADR-016 |
+| **登记** | 2026-12-08（5E-2 Task 11 关闭 DI-34 时把麦克风边界另立条目） |
+
+## DI-114: FM6 页的 DX7 SysEx 文件导入/导出仍未做
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5E-4 Task 19 重做 FM6 页时只保留槽库（F1..F8 / B1..B27）与 patch 编辑，没有文件卡；spec §8 第 12 行把 DSYN/FM6 的文件导入/导出（Sloop Go 的手机文件系统功能）显式 defer。Task 20 的 `synth.sh` ③ 在场景里打印 `[SKIP] DX7 SysEx 文件卡 …` 并继续其它断言。 |
+| **影响面** | 用户不能从 SD/WAV 之外的 `.syx` 文件导入 DX7 patch，也不能把当前 patch 导出成 SysEx 文件；LOCAL 的持久化仍可走 FM6 银行槽（DSU/bank 路径），COMPANION 可走设备银行。 |
+| **为何可延迟** | 不丢数据、不阻塞编辑与银行往返；文件格式（SysEx 头/校验/分 bank）会引入第二套交换格式，而主路径是「调音色 → Store」到银行槽。 |
+| **解决方向** | ① `sloop_fs` 列出 `/storage/*.syx`；② 在 `sloop_core`/`sloop_sample` 旁加 SysEx DX7 patch 解析（128B packed ↔ 155B，复用 `sloop_core_fm6_patch_unpack`）与导出；③ 页面加载/保存按钮走同一 `CMD_FM6_SET`/页面缓冲路径；④ COMPANION 用 `FM6_PUT` 写设备、LOCAL 写槽；⑤ 加 fixture 与 host 往返用例。 |
+| **触发条件** | 用户要求「从 SD 卡导入 DX7 音色」或「把 FM6 音色导出备份」；或 5E 之后的音色交换任务启动。 |
+| **参考** | spec `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md` §8 第 12 行；`third_party/sloop-fm1-go/.../Fm6Screen.kt` 的文件入口；`firmware/components/sloop_ui/src/page_fm6p.c`；`scripts/inject/inject.py` 的 `run_synth` ③（显式 SKIP 行） |
+| **登记** | 2026-12-09（5E-4 Task 20） |
+
+
+## DI-115: 录音没有 SD 剩余空间预检，超过 4 GB 的 take 不拒绝（RIFF 长度回绕）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5E-6 Task 30 的 `sloop_rec_record(on)` 只要求 SD 已挂载，不查剩余空间；写盘任务遇 `fwrite` 失败才停写并回 `REC ERR sd_lost`（已写部分保留、头正常回填）。WAV 头是 32 位 RIFF 长度（`media_wav_write_header`），单次 take 超过 4 GB 时 `frames`/`data` 长度会回绕，文件头不再可解析。44.1k 立体声下 4 GB ≈ 6.3 h，SD 写满的耗时取决于卡容量。 |
+| **影响面** | 只在「卡快满」或「超长 take」时出现：前者中途 `sd_lost`（数据保留但 take 不完整），后者文件头长度错。正常 60 s take、`REC SELFTEST`、采样桥都不受影响。 |
+| **为何可延迟** | 不是数据破坏（已写部分保留）；Recorder 页（Task 31）会显示卡容量/预计体积，用户可见；超长 take 是产品边界而非主路径。空间预检需要 `sloop_fs_stat(FS_SD)` 的剩余字节与「按时长/率估算」的策略（保留余量、多少秒提醒），属页面/产品口径。 |
+| **解决方向** | ① `sloop_rec_record(on)` 前用 `sloop_fs_stat(FS_SD)` 检查 `free_bytes`，低于阈值（如 64 MB）回 `REC ERR space`（新错误码，console/页面映射）；② 写盘任务累计 `frames`，接近 4 GB 时主动停止并标记 `RIFF LIMIT`（或改 RF64，但 RIFF 兼容性另议）；③ Recorder 页的「预计体积」与剩余空间同源显示。 |
+| **触发条件** | 用户报告「录音中途 `sd_lost`」且卡剩余空间不足；或单次 take 接近/超过 4 GB；或 Recorder 页收口时要求 `NO SD`/`LOW SPACE` 三态。 |
+| **参考** | `firmware/components/sloop_rec/src/{sloop_rec.c,writer.c}`（`sloop_rec_record_ex`、`finalize_locked`）、`firmware/components/sloop_media/src/wav_write.c`（RIFF 32 位长度）、`sloop_fs` 的 `sloop_fs_stat`；ADR-015 §决策 6；spec §6.2 |
+| **登记** | 2026-12-09（5E-6 Task 30） |
+

@@ -1,0 +1,30 @@
+$ SEQ APPLY DSTEP 0 1 0 2
+SEQ APPLY DSTEP 0 1 0 2
+SEQ APPLY DSTEP applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>
+---
+$ SEQ DSTEP 0
+SEQ DSTEP 0
+SEQ DSTEP step=0 on=01,00 lvl=00,00,00,00 rat=02,00,00,00
+sloop>
+---
+$ PAT LOAD drum 0 3
+PAT LOAD drum 0 3
+PAT LOAD drum 0 track=3 len=64 dropped=0 status="LOADED"
+sloop>
+---
+$ SEQ DSTEP 0
+SEQ DSTEP 0
+SEQ DSTEP step=0 on=11,08 lvl=00,00,00,00 rat=02,00,00,00
+sloop>
+---
+$ SEQ PATTERN CLEAR 3
+SEQ PATTERN CLEAR 3
+SEQ PATTERN CLEAR track=3 arg=0 OK
+sloop>
+---
+$ PARAM 29 16
+PARAM 29 16
+PARAM track=3 id=29 value=16 applied=16 min=1 max=64
+sloop>
+---

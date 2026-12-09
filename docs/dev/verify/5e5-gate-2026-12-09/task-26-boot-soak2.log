@@ -1,0 +1,131 @@
+# [inject] 复位设备（esptool flash_id --after hard_reset，不写 flash）；以下至 console 就绪为启动日志原始回显
+I (113) esp_image: segment 1: paddr=000b66a8 vaddr=30100000 sizeI (332) esp_image: segment 4: paddr=00225f4c vaddr=4ff098ec size=103ech ( 66540) load
+I (344) esp_image: segment 5: paddr=00236340 vaddr=4ff19d00 size=04cech ( 19692) load
+I (349) esp_image: segment 6: paddr=0023b034 vaddr=50108080 size=00020h (    32) load
+I (355) boot: Loaded app from partition at offset 0x10000
+I (356) boot: Disabling RNG early entropy source...
+I (361) hex_psram: vendor id    : 0x0d (AP)
+I (362) hex_psram: Latency      : 0x01 (Fixed)
+I (362) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (362) hex_psram: dev id       : 0x03 (generation 4)
+I (363) hex_psram: density      : 0x07 (256 Mbit)
+I (363) hex_psram: good-die     : 0x06 (Pass)
+I (363) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (364) hex_psram: BurstType    : 0x00 ( Wrap)
+I (364) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (364) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (365) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (365) hex_psram: DriveStrength: 0x00 (1/1)
+I (365) MSPI Timing: Enter psram timing tuning
+I (540) esp_psram: Found 32MB PSRAM device
+I (540) esp_psram: Speed: 200MHz
+I (541) hex_psram: psram CS IO is dedicated
+I (541) cpu_start: Multicore app
+I (1491) esp_psram: SPI SRAM memory test OK
+I (1514) cpu_start: Pro cpu start user code
+I (1514) cpu_start: cpu freq: 360000000 Hz
+I (1514) app_init: Application information:
+I (1514) app_init: Project name:     sloop_fm1_tab5
+I (1514) app_init: App version:      36e9700
+I (1515) app_init: Compile time:     Dec  9 2026 07:47:51
+I (1515) app_init: ELF file SHA256:  d0a63cf73...
+I (1515) app_init: ESP-IDF:          v5.5.5
+I (1515) efuse_init: Min chip rev:     v1.0
+I (1515) efuse_init: Max chip rev:     v1.99 
+I (1516) efuse_init: Chip rev:         v1.3
+I (1516) heap_init: Initializing. RAM available for dynamic allocation:
+I (1516) heap_init: At 4FF26240 len 00014D80 (83 KiB): RETENT_RAM
+I (1516) heap_init: At 4FF3AFC0 len 00004BF0 (18 KiB): RAM
+I (1517) heap_init: At 4FF9CF50 len 000030B0 (12 KiB): RAM
+I (1517) heap_init: At 501080A0 len 00007F60 (31 KiB): RTCRAM
+I (1517) heap_init: At 3010007C len 00001F84 (7 KiB): SPM
+I (1518) esp_psram: Adding pool of 31893K of PSRAM memory to heap allocator
+I (1519) spi_flash: detected chip: generic
+I (1519) spi_flash: flash io: dio
+I (1520) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1520) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1521) main_task: Started on CPU0
+I (1521) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1521) main_task: Calling app_main()
+I (1521) sloop_tab5: sloop-fm1-tab5 bootstrap (IDF v5.5.5)
+I (1521) sloop_tab5: SoC: ESP32-P4 rev v1.3, 2 cores
+I (1521) sloop_tab5: Flash: 16 MB external, PSRAM: enabled
+I (1541) sloop_settings: settings: bright=100 vol=70 out=speaker
+I (1541) LVGL: Starting LVGL task
+I (1541) M5Stack Tab5: MIPI DSI PHY Powered on
+I (2041) M5Stack Tab5: Discovered board version 3 (LCD ST7121, Touch ST712x, FW 1)
+I (2041) M5Stack Tab5: Install MIPI DSI LCD control panel
+I (2041) st7123: version: 1.0.2
+I (3061) M5Stack Tab5: Display initialized with resolution 720x1280
+I (3061) ST7123: Firmware version: 1(1.80.1.16), Max.X: 720, Max.Y: 1280, Max.Touchs: 10
+I (3061) ST7123: Touch panel create success, version: 1.0.2
+I (3061) sloop_display: 触摸 indev 已挂接（随显示旋转映射到横屏坐标）
+I (3211) M5Stack Tab5: Setting LCD backlight: 100%
+I (3211) sloop_display: 显示就绪: 1280x720 横屏, bring-up 测试图已绘制
+I (3211) sloop_display: 触摸反馈就绪: 30ms 轮询, 准星待命（初始隐藏）, 坐标日志 ≥8px 限流
+[5n
+Type 'help' to get the list of commands.
+Use UP/DOWN arrows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history features are disabled.
+
+On Windows, try using Windows Terminal or Putty instead.
+sloop>  
+sloop>  I (4211) tab5_kb: 键盘就绪：0x6D @ G0/G1，INT=G50，FW 0x01
+I (4211) sloop_tab5: keyboard: OK (0x6D)
+W (4211) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+
+sloop>  W (4221) i2s_common: dma frame num is adjusted to 256 to align the dma buffer with 64, bufsize = 512
+I (4231) I2S_IF: Paired data: 0x4ff3fb44, current mode: playback, paired in_enable: 0, paired out_enable: 0
+
+sloop>  I (4231) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: STEREO, slot_mask: 0x3
+I (4231) I2S_IF: STD: TX, sample_rate_hz: 44100, mclk_multiple: 256, clk_src: 0
+I (4241) ES8388: Start on mode:2
+I (4241) Adev_Codec: Open codec device OK
+
+sloop>  I (4241) sloop_audio_stream: codec 44100Hz/2ch/16bit ready
+I (4261) sloop_hal_store: sloopstore ready: part=0x810000 size=0x68000 map=0x40220000 handle=1341782804 base=0x97000 span=0x68000
+I (4291) sloop_store: 采样槽装载: 4 槽 flash→镜像
+
+sloop>  I (4291) sloop_store: 歌曲设置: 来源=1 count=3 loop=0
+I (4291) sloop_store: SYN kit: settings 88..1551（settings len=1592）
+I (4291) sloop_store: settings: flash palette=4 lowcut=0 zoom=0 lights=0 reso=7 rec=0/0/0 theme=P4E7
+
+sloop>  I (4301) sloop_store: ready: slots=0x483a810c(15264B) stage=0x483abd10 v3=0x483a76c8(2584B) auto=0x483add18(3816B) base=0x97000 span=0x68000
+I (4301) sloop_store: autosave 恢复：hash=27C53AA2 sel=0 bpm=90
+
+sloop>  I (4301) sloop_tab5: SLOOP 引擎初始化完成: rate=44100 frames=256
+I (4311) sloop_audio_stream: stream started, half=256 frames stack=0x4ff31dc0
+I (4311) sloop_fs: storage 已挂载: /storage
+I (4351) usb_fm1: USB host 就绪（USB-A，usb_lib/fm1_cli 栈在 PSRAM）: internal_free 73467 -> 71247 字节
+
+sloop>  I (4351) fm1_session: fm1_session 就绪（栈 4096 字节在 PSRAM）: internal_free 71247 -> 70891 字节
+I (4351) fm1_ctrl: fm1_ctrl 工作壳就绪（栈 4096 字节在 PSRAM，队列 16384 条 + 载荷池 256×256 字节在 PSRAM）: internal_free 70891 -> 70535 字节
+
+sloop>  I (4351) fm1_state: fm1_state 工作壳就绪（栈 6144 字节、快照 844 + 步数据 1120 + 暂存 1096 字节在 PSRAM）: internal_free 70535 -> 70179 字节
+
+sloop>  I (4351) uac-host: Install Succeed, Version: 1.5.1
+I (4361) uac_probe: UAC host 驱动就绪（事件任务栈在 PSRAM）: internal_free 70179 -> 69427 字节
+I (4361) sloop_tab5: UI 启动前内部堆剩余 69427 字节
+
+sloop>  I (4371) sloop_ui: 页面构建 page=SEQ(20) 池增量=1224B 预算=1536B 池剩余=49560B 耗时=2ms
+I (4381) sloop_ui: 切页 page=SEQ(20) 组=SEQ 组内首建耗时=10ms
+I (4381) sloop_ui: UI 就绪: 14 页注册/1 已建 @1280x720, LVGL 池已用 13220/62972 字节, 内部堆剩余 69339 字节
+
+sloop>  
+sloop>  I (4441) sloop_input: InputManager 就绪：67 条映射，轮询 10ms（1 tick @100Hz），任务优先级 4
+I (4701) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4701) sys_selftest: stack=0x4ff341dc size=5632
+I (4701) sloop_tab5: main stack hwm=1028 bytes
+I (4731) uac_probe: UAC RX 流就绪 addr=1 iface=2
+I (4731) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4731) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4741) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4741) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4741) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4741) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 62719 -> 62339
+I (4741) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4751) fm1_session: WATCH 完成: on=3

@@ -16,16 +16,23 @@
  * docs/design/012-feature-parity-checklist.md §3（权威槽表），参数 id 用上游 core.h:48-75
  * 的枚举顺序在测试里独立复刻（tP_*）——布局表自己写的是 L_P_* 数字，抄错即 FAIL。
  * 5B-1：GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（参数由 SOUND 仪表盘的卡片承载，槽表断言
- * 在 test/sound_layout_test.c），本文件只钉 SOUND/SAMPLE 两页、chip 框架的纯规则与 13 页导航
+ * 在 test/sound_layout_test.c），本文件只钉 SOUND/SAMPLE 两页、chip 框架的纯规则与 14 页导航
  * （5B-3：SYS 组加 DEVICE；5D-1a：SEQ 组首张子签加 SEQUENCER；5D-2 Task 4 加 LIVE、
- * Task 6 退役 PLAY 与 TRANSPORT ⇒ 8 组 / 13 页）。 */
+ * Task 6 退役 PLAY 与 TRANSPORT；5E-5 Task 24 加 PATTERNS ⇒ 8 组 / 14 页）。 */
 #include <stdio.h>
 #include <string.h>
 
+#include "dsyn_layout.h"
+#include "page_fm6p_layout.h"
+#include "fm6_alg_layout.h"
 #include "input_map.h"
 #include "knob_math.h"
 #include "page_layout.h"
+#include "page_patterns_layout.h"
+#include "page_recorder_layout.h"
+#include "page_sample_layout.h"
 #include "song_editor.h"
+#include "text_input.h"
 #include "theme_derive.h"
 #include "ui_nav.h"
 #include "view.h"
@@ -47,6 +54,15 @@ static void check_ll(const char *what, long long got, long long want)
     do {                                                                             \
         if (!(expr)) {                                                               \
             printf("  FAIL k=%d %s:%d: %s\n", g_case_index, __func__, __LINE__, #expr); \
+            g_case_failed = 1;                                                       \
+        }                                                                            \
+    } while (0)
+
+#define CHECK_ALG(alg, expr)                                                         \
+    do {                                                                             \
+        if (!(expr)) {                                                               \
+            printf("  FAIL k=%d alg=%u %s:%d: %s\n", g_case_index,                   \
+                   (unsigned)(alg) + 1, __func__, __LINE__, #expr);                  \
             g_case_failed = 1;                                                       \
         }                                                                            \
     } while (0)
@@ -397,17 +413,20 @@ enum {
  * （保守）。终审 B 之前这里还是 P4-C 的 11,624。 */
 #define UI_BASE_BYTES 14000      /* ADR-005 §5.5：非页面基础占用（P4-F 重测，取整记账） */
 #define UI_SEQ_PAGE_EST 1536      /* ui.c k_builtin_pages 的 SEQUENCER est（5D-1a：四个自绘对象，实测 916–1,024 +10% 上取整） */
-#define UI_SEQ_SUM_EST (UI_SEQ_PAGE_EST + UI_LIVE_EST) /* 5D-2 Task 6 起 SEQ = SEQUENCER + LIVE（TRANSPORT 退役） */
+#define UI_LIVE_EST 1024 /* ui.c k_builtin_pages 的 LIVE est（5D-2 Task 4：单对象自绘，实测 delta 436B + 余量、512 对齐） */
+#define UI_PATTERNS_EST 4096 /* 5E-5 Task 24：PATTERNS 计划上限（单对象自绘 + 列表，spec §5.1，不得上抬） */
+#define UI_SEQ_SUM_EST (UI_SEQ_PAGE_EST + UI_LIVE_EST + UI_PATTERNS_EST) /* 5E-5：SEQ = SEQUENCER + LIVE + PATTERNS */
 #define UI_TOOLS_EST 3584        /* ui.c k_builtin_pages 的 TOOLS est（MIX 组唯一页） */
 #define UI_MIXER_EST 10240       /* ui.c k_builtin_pages 的 MIXER est（5B-2 规格 §5，不得上抬） */
 #define UI_DEVICE_EST 3072        /* ui.c k_builtin_pages 的 DEVICE est（5B-3 规格 §3.3，不得上抬） */
-#define UI_LIVE_EST 1024 /* ui.c k_builtin_pages 的 LIVE est（5D-2 Task 4：单对象自绘，实测 delta 436B + 余量、512 对齐） */
 #define UI_PROJECTS_EST 8192
+#define UI_SAMPLE_EST 8192 /* 5E-2 Task 10：独立页（spec §5.1 计划上限，不得上抬） */
 #define UI_SONG_EST 1024
-#define UI_DSYN_EST 7168
-#define UI_FM6P_EST 7168
+#define UI_DSYN_EST 8704
+#define UI_FM6P_EST 10240 /* 5E-4 Task 19：计划上限（不得上抬） */
 #define UI_SYSTEM_EST 10240
-#define UI_SUM_EST_ALL 80896     /* 13 张已注册页的 est 之和（MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS；nav 的 `UI MEM` sum_est 账面：104,448 − PLAY 3,072 − TRANSPORT 9,216） */
+#define UI_RECORDER_EST 8192 /* 5E-6 Task 31：REC 组单页 RECORDER（spec §5.1 计划上限，不得上抬） */
+#define UI_SUM_EST_ALL 99840    /* 15 张已注册页的 est 之和（91,648 + RECORDER 8,192） */
 #define UI_PRESETS_EST 12800     /* FILE 组最贵目标页 */
 #define UI_POOL_AVAIL 63120      /* TLSF 可用（64KB 池） */
 /* DI-56：按重测 base 记账，旧 STEP 页（est 23,040）退役前最坏对 SEQ→PRESETS 超出池 1,568B；退役后账面
@@ -415,23 +434,28 @@ enum {
 
 static void case_layout_pages(void)
 {
-    check_ll("PARAM_PAGE_COUNT", PARAM_PAGE_COUNT, 2);
-    static const uint8_t ids[PARAM_PAGE_COUNT] = {APP_PAGE_ANALOG, APP_PAGE_SAMPLE};
-    static const char *const titles[PARAM_PAGE_COUNT] = {"SOUND", "SAMPLE"};
+    check_ll("PARAM_PAGE_COUNT", PARAM_PAGE_COUNT, 1);
+    static const uint8_t ids[PARAM_PAGE_COUNT] = {APP_PAGE_ANALOG};
+    static const char *const titles[PARAM_PAGE_COUNT] = {"SOUND"};
     check_ll("SOUND 页沿用 ANALOG 的 id", APP_PAGE_ANALOG, 6);
     check_ll("FM6 页 id 保留为空位", APP_PAGE_FM6, 7);
     check_ll("SAMPLE id 不移位", APP_PAGE_SAMPLE, 8);
-    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 22);
+    check_ll("APP_STATE_PAGES", APP_STATE_PAGES, 24);
     check_ll("DEVICE 页 id", APP_PAGE_DEVICE, 19);
     check_ll("STEP 页 id 保留为空位（5D-1b 退役，后续页 id 不移位）", APP_PAGE_STEP, 2);
     check_ll("SEQUENCER 页 id（追加在末尾）", APP_PAGE_SEQUENCER, 20);
     check_ll("LIVE 页 id（5D-2，追加在末尾）", APP_PAGE_LIVE, 21);
-    check_ll("末页 id + 1 = 页数", APP_PAGE_LIVE + 1, APP_STATE_PAGES);
+    check_ll("PATTERNS 页 id（5E-5 Task 24，追加在末尾）", APP_PAGE_PATTERNS, 22);
+    check_ll("RECORDER 页 id（占位常量，Task 31 才注册）", APP_PAGE_RECORDER, 23);
+    check_ll("末页 id + 1 = 页数", APP_PAGE_RECORDER + 1, APP_STATE_PAGES);
+    check_ll("PATTERNS est（spec §5.1 计划上限）", UI_PATTERNS_EST, 4096u);
+    check_ll("RECORDER est（spec §5.1 计划上限）", UI_RECORDER_EST, 8192u);
     check_ll("SOUND est（实测校准）", page_layout_est(0), 8704u);
     /* 卡片仪表盘（5B-1：滚动容器 + 13 张自绘卡片）+ 页眉两行 + ± + 条件 bank 行；est 8,704 =
      * 实测 6,816B 上沿 + Task 4 预留的两个对象 + 10%、512 对齐（开工估算 12,288 是上限，5B
      * 规格 §5.6）——钉死：改它等于改 EDIT→SEQ 账面 */
-    check_ll("SAMPLE（旧式整页）est 不变", page_layout_est(1), 6144u);
+    check_ll("SAMPLE 摘出参数页（不是布局表条目）", page_layout_index(APP_PAGE_SAMPLE), -1);
+    check_ll("SAMPLE 独立页 est（spec §5.1）", UI_SAMPLE_EST, 8192u);
     for (uint8_t i = 0; i < PARAM_PAGE_COUNT; i++) {
         const param_page_t *pg = page_layout_get(i);
         CHECK(pg != NULL);
@@ -442,6 +466,7 @@ static void case_layout_pages(void)
         check_ll("page_id → 下标", page_layout_index(ids[i]), i);
     }
     check_ll("越界下标", page_layout_get(PARAM_PAGE_COUNT) == NULL, 1);
+    check_ll("SAMPLE 不是参数页 → -1", page_layout_index(APP_PAGE_SAMPLE), -1);
     check_ll("非参数页 → -1", page_layout_index(APP_PAGE_PLAY), -1);
     check_ll("TOOLS（内置页）→ -1", page_layout_index(APP_PAGE_TOOLS), -1);
     /* 退役页：id 不移位、不再进布局表（console `UI <页名>` ⇒ not_registered / `UI ERR page`） */
@@ -474,19 +499,23 @@ static void case_layout_pages(void)
     /* SEQUENCER（5D-1a，规格 §3.6 / 账本 §0.5）：SYNTH 组的目标页上限 24,544；进了 SEQ 组之后真正的
      * 约束是 SEQ→FILE / SEQ→SONG（DI-56，实测门禁）与 SYNTH→SEQ、SEQ→SAMPLE/DSYN/FM6P（账面成立）。 */
     check_ll("SEQUENCER est ≤ SYNTH 组目标页上限 24,544", UI_SEQ_PAGE_EST <= 24544u, 1);
-    check_ll("SEQ Σ est（SEQUENCER + LIVE）", UI_SEQ_SUM_EST, 2560u);
-    CHECK((long long)UI_BASE_BYTES + (6144 + UI_DSYN_EST + UI_FM6P_EST) + UI_SEQ_PAGE_EST + 4096 <=
+    check_ll("SEQ Σ est（SEQUENCER + LIVE + PATTERNS）", UI_SEQ_SUM_EST, 6656u);
+    CHECK((long long)UI_BASE_BYTES + (UI_SAMPLE_EST + UI_DSYN_EST + UI_FM6P_EST) + UI_SEQ_PAGE_EST + 4096 <=
           UI_POOL_AVAIL); /* SYNTH→SEQ */
-    CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + page_layout_est(1) + 4096 <= UI_POOL_AVAIL); /* SEQ→SAMPLE */
+    CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_SAMPLE_EST + 4096 <= UI_POOL_AVAIL); /* SEQ→SAMPLE */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_DSYN_EST + 4096 <= UI_POOL_AVAIL);       /* SEQ→DSYN */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_FM6P_EST + 4096 <= UI_POOL_AVAIL);       /* SEQ→FM6P */
-    /* 全表 Σ est（13 页；nav 场景的 sum_est 账面） */
+    /* REC（5E-6 Task 31）：单页组，跨组有序对 REC↔SEQ 是它最贵的一对 */
+    check_ll("REC Σ est", UI_RECORDER_EST, 8192u);
+    CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_RECORDER_EST + 4096 <= UI_POOL_AVAIL); /* SEQ→REC */
+    CHECK((long long)UI_BASE_BYTES + UI_RECORDER_EST + UI_SEQ_PAGE_EST + 4096 <= UI_POOL_AVAIL); /* REC→SEQ */
+    /* 全表 Σ est（15 页；nav 场景的 sum_est 账面） */
     {
         const long long sum = (long long)UI_MIXER_EST + edit_est + UI_TOOLS_EST +
-                               page_layout_est(1) + UI_DSYN_EST + UI_FM6P_EST +
+                               UI_SAMPLE_EST + UI_DSYN_EST + UI_FM6P_EST +
                                UI_SEQ_SUM_EST + UI_SONG_EST + UI_PROJECTS_EST +
-                               UI_PRESETS_EST + UI_SYSTEM_EST + UI_DEVICE_EST;
-        check_ll("13 页 Σ est", sum, UI_SUM_EST_ALL);
+                               UI_PRESETS_EST + UI_SYSTEM_EST + UI_DEVICE_EST + UI_RECORDER_EST;
+        check_ll("15 页 Σ est", sum, UI_SUM_EST_ALL);
     }
     /* SEQ→PRESETS：旧 STEP 页退役前是 DI-56 的账面超池对（−1,568B），退役后回到池内 */
     CHECK((long long)UI_BASE_BYTES + UI_SEQ_SUM_EST + UI_PRESETS_EST + 4096 <= (long long)UI_POOL_AVAIL);
@@ -505,7 +534,7 @@ static void case_layout_integrity(void)
                  1);
         uint8_t named = page_layout_chip_count(pg);
         check_ll("features 只用已定义的位",
-                 (pg->features & ~(uint8_t)(PARAM_FEAT_SOUND | PARAM_FEAT_BANK_FM6 | PARAM_FEAT_SAMPLE |
+                 (pg->features & ~(uint8_t)(PARAM_FEAT_SOUND | PARAM_FEAT_BANK_FM6 |
                                            PARAM_FEAT_DASHBOARD)) == 0, 1);
         if (pg->chip_count == 0) {
             check_ll("旧式页 chips[0] 无名", pg->chips[0].name == NULL, 1);
@@ -575,11 +604,9 @@ static void case_layout_integrity(void)
 static void case_layout_sound(void)
 {
     const param_page_t *snd = page_layout_get(page_layout_index(APP_PAGE_ANALOG));
-    const param_page_t *smp = page_layout_get(page_layout_index(APP_PAGE_SAMPLE));
-    CHECK(snd != NULL && smp != NULL);
-    if (!snd || !smp) return;
+    CHECK(snd != NULL);
+    if (!snd) return;
     check_ll("SOUND 布局下标", page_layout_index(APP_PAGE_ANALOG), 0);
-    check_ll("SAMPLE 布局下标", page_layout_index(APP_PAGE_SAMPLE), 1);
     check_ll("SOUND 标题", strcmp(snd->title, "SOUND") == 0, 1);
     check_ll("SOUND 是整页（无 chip 行）", snd->chip_count, 0);
     check_ll("SOUND features", snd->features,
@@ -587,7 +614,7 @@ static void case_layout_sound(void)
     /* 仪表盘（5B-1）：只有 SOUND 带 DASHBOARD；± 按钮让出页眉行、银行行在页眉下方、卡片
      * 视口随银行行的可见性下移（page_sound.c 建容器、page_params.c 建/TAP 固定行，同一组量） */
     check_ll("仪表盘 = 仅 SOUND", page_layout_is_dashboard(snd), 1);
-    check_ll("非仪表盘页", page_layout_is_dashboard(smp) || page_layout_is_dashboard(NULL), 0);
+    check_ll("非仪表盘页", page_layout_is_dashboard(NULL), 0);
     check_ll("± 按钮在页眉行之下", SOUND_BTN_Y, SOUND_ROW_Y + SOUND_ROW_H + 4);
     check_ll("银行行在 ± 行之下", SOUND_BANK_ROW_Y, SOUND_BTN_Y + 36);
     check_ll("视口顶（银行行隐藏）", page_layout_sound_view_top(false), 80);
@@ -599,7 +626,6 @@ static void case_layout_sound(void)
     check_ll("视口宽 = 两列 + 列间距", SOUND_VIEW_W, 2 * 616 + 16);
     check_ll("视口不越页面区", SOUND_VIEW_X + SOUND_VIEW_W <= 1280 && SOUND_VIEW_BOTTOM < 648, 1);
     check_ll("page_layout_is_sound", page_layout_is_sound(snd), 1);
-    check_ll("is_sound(SAMPLE)", page_layout_is_sound(smp), 0);
     check_ll("is_sound(NULL)", page_layout_is_sound(NULL), 0);
     /* 8 槽 = P_E0..P_E7、TRACK scope、鼓轨锁定（旋钮区锁） */
     for (uint8_t k = 0; k < PARAM_PAGE_SLOTS; k++) {
@@ -618,7 +644,6 @@ static void case_layout_sound(void)
         const param_page_t *pg = page_layout_get(i);
         check_ll("bank 行只在 SOUND 页", (pg->features & PARAM_FEAT_BANK_FM6) != 0, pg == snd);
         check_ll("SOUND 页眉只在 SOUND 页", (pg->features & PARAM_FEAT_SOUND) != 0, pg == snd);
-        check_ll("槽管理行只在 SAMPLE 页", (pg->features & PARAM_FEAT_SAMPLE) != 0, pg == smp);
     }
     /* bank 行可见性（A10）：仅合成轨 + 引擎 FM6（上游 ENGINES[9]）；鼓轨与其余 11 个引擎隐藏 */
     for (uint8_t e = 0; e < SLOOP_CORE_NENGINES; e++) {
@@ -626,7 +651,6 @@ static void case_layout_sound(void)
     }
     check_ll("bank 行 FM6 引擎常量", PARAM_ENGINE_FM6, 9);
     check_ll("bank 行：鼓轨隐藏", page_layout_bank_row_visible(snd, true, 9), 0);
-    check_ll("bank 行：非 SOUND 页恒隐藏（即使引擎 FM6）", page_layout_bank_row_visible(smp, false, 9), 0);
     check_ll("bank 行：NULL 页隐藏", page_layout_bank_row_visible(NULL, false, 9), 0);
     /* 页眉行数：合成轨 2（ENGINE + PRESET），鼓轨 1（KIT 取代两行） */
     check_ll("合成轨页眉行数", page_layout_sound_rows(false), 2);
@@ -695,12 +719,10 @@ static void case_layout_rules(void)
     check_ll("可见 chip[0] 下标不变", page_layout_visible_chip_at(&page, 0, false, 1), 0);
     check_ll("越界可见序号", page_layout_visible_chip_at(&page, 2, false, 0), -1);
     /* 旧式整页（无 chip 行）：可见数 1、序号 0 = chips[0] */
-    const param_page_t *smp = page_layout_get(page_layout_index(APP_PAGE_SAMPLE));
-    CHECK(smp != NULL);
-    if (smp) {
-        check_ll("SAMPLE 可见 chip 数", page_layout_visible_chips(smp, true, 0), 1);
-        check_ll("SAMPLE 可见 chip[0]", page_layout_visible_chip_at(smp, 0, true, 0), 0);
-    }
+    param_page_t whole;
+    memset(&whole, 0, sizeof whole);
+    check_ll("旧式整页可见 chip 数", page_layout_visible_chips(&whole, true, 0), 1);
+    check_ll("旧式整页可见 chip[0]", page_layout_visible_chip_at(&whole, 0, true, 0), 0);
     /* 逐槽锁定：全局恒不锁；drum_ok=1 恒不锁；其余仅鼓轨锁 */
     param_slot_t sl = {SLOOP_DESC_TRACK, 0, tP_ATK, 0};
     check_ll("合成轨不锁", page_layout_slot_locked(&sl, false), 0);
@@ -713,11 +735,11 @@ static void case_layout_rules(void)
     check_ll("空槽锁", page_layout_slot_locked(NULL, false), 1);
 }
 
-/* 八组导航（5D-2 Task 6）：组表顺序/成员/上限、TAB 扁平轮转 13 页（P4-F Task 5：SOUND 取代
- * ANALOG+FM6；Task 6：TOOLS 进 MIX；5B-1：五张族页退役 ⇒ EDIT/MIX 单页，不再有子签；5B-2：
- * MIXER 取代 TRACKS 的组签与页名，页 id 不变；5B-3：DEVICE 进 SYS 作第二张子签；5D-1a
- * SEQ 组首张子签 SEQUENCER；5D-2 Task 4 加 LIVE，Task 6 退役 PLAY 组与 TRANSPORT 页）、
- * 组签 104px 几何。 */
+/* 八组导航（5D-2 Task 6；5E-5 Task 24 加 PATTERNS）：组表顺序/成员/上限、TAB 扁平轮转 14 页
+ * （P4-F Task 5：SOUND 取代 ANALOG+FM6；Task 6：TOOLS 进 MIX；5B-1：五张族页退役 ⇒ EDIT/MIX
+ * 单页，不再有子签；5B-2：MIXER 取代 TRACKS 的组签与页名，页 id 不变；5B-3：DEVICE 进 SYS 作
+ * 第二张子签；5D-1a SEQ 组首张子签 SEQUENCER；5D-2 Task 4 加 LIVE，Task 6 退役 PLAY 组与
+ * TRANSPORT 页；5E-5 Task 24 SEQ 组第三张子签 PATTERNS）、组签 104px 几何。 */
 #define X_TEST_GROUP(NAME, ...) \
     {.n = (uint8_t)(sizeof((uint8_t[]){__VA_ARGS__}) / sizeof(uint8_t)), \
      .pages = {__VA_ARGS__}, .name = #NAME},
@@ -729,22 +751,23 @@ static const struct {
 
 static void case_nav_groups(void)
 {
-    check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 8);
-    check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 8);
-    static const char *const names[8] = {"MIXER", "EDIT", "MIX", "SYNTH",
-                                         "SEQ",   "SONG", "FILE", "SYS"};
-    static const uint8_t counts[8] = {1, 1, 1, 3, 2, 1, 2, 2};
+    check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 9);
+    check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 9);
+    static const char *const names[9] = {"MIXER", "EDIT", "MIX", "SYNTH", "SEQ",
+                                         "SONG",  "FILE", "SYS", "REC"};
+    static const uint8_t counts[9] = {1, 1, 1, 3, 3, 1, 2, 2, 1};
     static const uint8_t flat[] = {
         APP_PAGE_TRACKS,
         APP_PAGE_ANALOG,
         APP_PAGE_TOOLS,
         APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P,
-        APP_PAGE_SEQUENCER, APP_PAGE_LIVE,
+        APP_PAGE_SEQUENCER, APP_PAGE_LIVE, APP_PAGE_PATTERNS,
         APP_PAGE_SONG, APP_PAGE_PROJECTS, APP_PAGE_PRESETS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE,
+        APP_PAGE_RECORDER,
     };
     uint8_t seen[APP_STATE_PAGES] = {0};
     uint8_t fi = 0;
-    for (uint8_t g = 0; g < 8; g++) {
+    for (uint8_t g = 0; g < 9; g++) {
         check_ll("组名", strcmp(k_exp_groups[g].name, names[g]) == 0, 1);
         check_ll("组成员数", k_exp_groups[g].n, counts[g]);
         check_ll("组成员 ≤ UI_GROUP_MAX", k_exp_groups[g].n <= UI_GROUP_MAX, 1);
@@ -756,9 +779,10 @@ static void case_nav_groups(void)
             if (pid < APP_STATE_PAGES) seen[pid]++;
         }
     }
-    check_ll("扁平页数 = 13", fi, 13);
-    /* APP_STATE_PAGES 是 22：FM6 空位、5B-1 退役的 GLOBAL/FX/MOD/SCALE/VOICE、5D-1b 退役的 STEP
-     * 与 5D-2 Task 6 退役的 PLAY/TRANSPORT 不在任何组里 */
+    check_ll("扁平页数 = 15", fi, 15);
+    /* APP_STATE_PAGES 是 24：FM6 空位、5B-1 退役的 GLOBAL/FX/MOD/SCALE/VOICE、5D-1b 退役的
+     * STEP 与 5D-2 Task 6 退役的 PLAY/TRANSPORT 不在任何组里（RECORDER 5E-6 Task 31 起进第
+     * 9 组 REC） */
     for (uint8_t p = 0; p < APP_STATE_PAGES; p++) {
         bool retired = p == APP_PAGE_PLAY || p == APP_PAGE_STEP || p == APP_PAGE_TRANSPORT ||
                        p == APP_PAGE_GLOBAL || p == APP_PAGE_FX || p == APP_PAGE_MOD ||
@@ -775,19 +799,22 @@ static void case_nav_groups(void)
     check_ll("SYS 两成员 = SYSTEM, DEVICE（DEVICE id 19）", k_exp_groups[7].n == 2 &&
              k_exp_groups[7].pages[0] == APP_PAGE_SYSTEM && k_exp_groups[7].pages[1] == APP_PAGE_DEVICE &&
              APP_PAGE_DEVICE == 19, 1);
+    check_ll("REC 组唯一子页 = RECORDER（id 23）", k_exp_groups[8].n == 1 &&
+             k_exp_groups[8].pages[0] == APP_PAGE_RECORDER && APP_PAGE_RECORDER == 23, 1);
     check_ll("组表里没有 FM6 页 id", seen[APP_PAGE_FM6], 0);
-    /* SEQ 两成员 = SEQUENCER（id 20，启动页）, LIVE（id 21）；TRANSPORT 5D-2 Task 6 退役 */
-    check_ll("SEQ 两成员 = SEQUENCER, LIVE（SEQUENCER id 20 / LIVE id 21）",
-             k_exp_groups[4].n == 2 && k_exp_groups[4].pages[0] == APP_PAGE_SEQUENCER &&
+    /* SEQ 三成员 = SEQUENCER（id 20，启动页）, LIVE（id 21）, PATTERNS（id 22）；TRANSPORT 5D-2 Task 6 退役 */
+    check_ll("SEQ 三成员 = SEQUENCER, LIVE, PATTERNS（id 20/21/22）",
+             k_exp_groups[4].n == 3 && k_exp_groups[4].pages[0] == APP_PAGE_SEQUENCER &&
                  k_exp_groups[4].pages[1] == APP_PAGE_LIVE &&
-                 APP_PAGE_SEQUENCER == 20 && APP_PAGE_LIVE == 21, 1);
+                 k_exp_groups[4].pages[2] == APP_PAGE_PATTERNS &&
+                 APP_PAGE_SEQUENCER == 20 && APP_PAGE_LIVE == 21 && APP_PAGE_PATTERNS == 22, 1);
     check_ll("PLAY 组已删（没有组只含 PLAY）", seen[APP_PAGE_PLAY], 0);
     check_ll("UI_GROUP_W", UI_GROUP_W, 104);
     check_ll("UI_SUB_W", UI_SUB_W, 176);
     check_ll("UI_GROUP_MAX", UI_GROUP_MAX, 5);
     /* 组行右端 ≤ 1,280 − 216（SLOOP 标题/层提示的 reserve 线；theme.h 有静态断言） */
-    check_ll("组签行右端", UI_TAB_X0 + 8 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP, 904);
-    check_ll("组签行不越 reserve", UI_TAB_X0 + 8 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP <=
+    check_ll("组签行右端", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP, 1016);
+    check_ll("组签行不越 reserve", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP <=
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
     check_ll("子签行不越 reserve", UI_TAB_X0 + UI_GROUP_MAX * (UI_SUB_W + UI_TAB_GAP) - UI_TAB_GAP <=
                                        UI_W - UI_TAB_RIGHT_RESERVE, 1);
@@ -989,6 +1016,710 @@ static void case_song_editor(void)
     CHECK(!song_editor_load(&ed, &cfg));
 }
 
+/* 共享文本输入模态（5E-1 Task 4）：纯模型在 text_input.h（无 LVGL/FreeRTOS），页面、console 与
+ * 输入任务共用同一份规则。上限 8/10/40 由调用方给；默认字符集 = 大写 A–Z、0–9、space、
+ * `- _ . # + ( ) &`（DI-37 的名字输入口径）。期望值硬编码，不从被测函数反推。 */
+static void case_text_model_edit(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "AB", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    CHECK(m.active && !m.pending);
+    check_ll("初始长度", m.len, 2);
+    CHECK(strcmp(m.buf, "AB") == 0);
+    CHECK(sloop_text_model_insert(&m, 'C'));
+    CHECK(sloop_text_model_insert(&m, 'D'));
+    CHECK(sloop_text_model_insert(&m, 'E'));
+    check_ll("插入后长度", m.len, 5);
+    CHECK(strcmp(m.buf, "ABCDE") == 0); /* 追加在尾部（模态无光标移动） */
+    CHECK(sloop_text_model_backspace(&m));
+    check_ll("退格后长度", m.len, 4);
+    CHECK(strcmp(m.buf, "ABCD") == 0);
+    CHECK(sloop_text_model_insert(&m, 'E'));
+    CHECK(strcmp(m.buf, "ABCDE") == 0);
+}
+
+static void case_text_model_filter(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    CHECK(sloop_text_model_insert(&m, 'A'));
+    CHECK(sloop_text_model_insert(&m, ' '));
+    CHECK(sloop_text_model_insert(&m, '-'));
+    CHECK(sloop_text_model_insert(&m, '_'));
+    CHECK(sloop_text_model_insert(&m, '.'));
+    CHECK(sloop_text_model_insert(&m, '#'));
+    CHECK(sloop_text_model_insert(&m, '+'));
+    CHECK(sloop_text_model_insert(&m, '(')); /* 默认集里可输入的 8 个字符恰好放满 max=8 */
+    check_ll("默认集合法字符的长度", m.len, 8);
+    CHECK(!sloop_text_model_insert(&m, 'a'));  /* 默认集只有大写 */
+    CHECK(!sloop_text_model_insert(&m, '%'));  /* 默认集不含 % */
+    check_ll("过滤后长度", m.len, 8);
+    /* 初值同样过字符集 */
+    sloop_text_model_init(&m, "a%b", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("初值过滤（小写/百分号）", m.len, 0);
+    /* FULL = 可打印 ASCII 0x20..0x7E */
+    sloop_text_model_init(&m, "ab%", 8, SLOOP_TEXT_CHARSET_FULL);
+    check_ll("FULL 初值长度", m.len, 3);
+    CHECK(strcmp(m.buf, "ab%") == 0);
+    CHECK(sloop_text_model_insert(&m, '#'));
+    CHECK(!sloop_text_model_insert(&m, '\t'));
+    CHECK(!sloop_text_model_insert(&m, (char)0x7F));
+}
+
+static void case_text_model_cap(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "ABCDEFGH", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("满 8", m.len, 8);
+    CHECK(!sloop_text_model_insert(&m, 'I')); /* 上限：拒绝且不改 */
+    check_ll("满后长度", m.len, 8);
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(sloop_text_model_insert(&m, 'I'));
+    CHECK(strcmp(m.buf, "ABCDEFGI") == 0);
+    /* 初值超 max 截断；max_len 0 / 超模型上限都钳到 40（pattern 名上限） */
+    sloop_text_model_init(&m, "ABCDEFGHIJ", 5, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("初值截断", m.len, 5);
+    CHECK(strcmp(m.buf, "ABCDE") == 0);
+    sloop_text_model_init(&m, "AB", 0, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("max_len 0 钳到模型上限", m.max_len, SLOOP_TEXT_MAX);
+    sloop_text_model_init(&m, "AB", 200, SLOOP_TEXT_CHARSET_DEFAULT);
+    check_ll("max_len 200 钳到模型上限", m.max_len, SLOOP_TEXT_MAX);
+    sloop_text_model_init(&m, NULL, 40, SLOOP_TEXT_CHARSET_DEFAULT);
+    for (uint8_t i = 0; i < 40; i++) CHECK(sloop_text_model_insert(&m, 'A'));
+    check_ll("40 字符满", m.len, 40);
+    CHECK(!sloop_text_model_insert(&m, 'B'));
+    check_ll("40 后拒绝", m.len, 40);
+}
+
+static void case_text_model_confirm(void)
+{
+    sloop_text_model_t m;
+    char out[8];
+    sloop_text_model_init(&m, "AB", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    (void)sloop_text_model_insert(&m, 'C');
+    CHECK(!sloop_text_model_take(&m, out, sizeof(out))); /* 未确认：接不走 */
+    sloop_text_model_confirm(&m);
+    CHECK(!m.active && m.pending);
+    CHECK(sloop_text_model_take(&m, out, sizeof(out)));
+    CHECK(strcmp(out, "ABC") == 0);
+    CHECK(!m.pending);
+    CHECK(!sloop_text_model_take(&m, out, sizeof(out))); /* 只接一次 */
+    /* cap 不够：截断但仍算接走（NUL 终止）*/
+    sloop_text_model_init(&m, "ABCDEF", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    sloop_text_model_confirm(&m);
+    CHECK(sloop_text_model_take(&m, out, 4));
+    CHECK(strcmp(out, "ABC") == 0);
+    CHECK(!sloop_text_model_take(&m, out, sizeof(out)));
+}
+
+static void case_text_model_cancel(void)
+{
+    sloop_text_model_t m;
+    sloop_text_model_init(&m, "AB", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    sloop_text_model_confirm(&m);
+    sloop_text_model_cancel(&m); /* 取消：清待取与缓冲（没有结果）*/
+    CHECK(!m.active && !m.pending);
+    check_ll("取消后长度", m.len, 0);
+    CHECK(m.buf[0] == '\0');
+    /* 再开：初值重新装入 */
+    sloop_text_model_init(&m, "XYZ", 8, SLOOP_TEXT_CHARSET_DEFAULT);
+    CHECK(m.active && m.len == 3 && strcmp(m.buf, "XYZ") == 0);
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(sloop_text_model_backspace(&m));
+    CHECK(!sloop_text_model_backspace(&m)); /* 空缓冲：退格无动作 */
+    check_ll("退到空", m.len, 0);
+}
+
+/* 键码 → 字符：A–Z / 0–9 / space / - / + / . 只由物理键位决定；enter/esc/del/backspace
+ * 是模态的控制键（返回 0），tab 不在这里处理（input.c 透传并关模态）。 */
+static void case_text_key_char(void)
+{
+    CHECK(sloop_text_key_char(K_A) == 'A');
+    CHECK(sloop_text_key_char(K_Z) == 'Z');
+    CHECK(sloop_text_key_char(K_Q) == 'Q');
+    CHECK(sloop_text_key_char(K_M) == 'M');
+    CHECK(sloop_text_key_char(K_1) == '1');
+    CHECK(sloop_text_key_char(K_9) == '9');
+    CHECK(sloop_text_key_char(K_0) == '0');
+    CHECK(sloop_text_key_char(K_SPACE) == ' ');
+    CHECK(sloop_text_key_char(K_MINUS) == '-');
+    CHECK(sloop_text_key_char(K_PLUS) == '+');
+    CHECK(sloop_text_key_char(K_COMMA) == '.');
+    CHECK(sloop_text_key_char(K_ENTER) == '\0');
+    CHECK(sloop_text_key_char(K_ESC) == '\0');
+    CHECK(sloop_text_key_char(K_DEL) == '\0');
+    CHECK(sloop_text_key_char(K_BSP) == '\0');
+    CHECK(sloop_text_key_char(K_TAB) == '\0');
+    CHECK(sloop_text_key_char(K_SYM) == '\0');
+    CHECK(sloop_text_key_char(0x7F) == '\0');
+    /* 26 个字母键：物理键位 → 自身字母（两两不同；顺序不同——键盘是 QWERTY，不是字母序） */
+    static const uint8_t codes[26] = {K_Q, K_W, K_E, K_R, K_T, K_Y, K_U, K_I, K_A, K_S, K_D, K_F,
+                                      K_G, K_H, K_J, K_K, K_L, K_Z, K_X, K_C, K_V, K_B, K_N, K_M};
+    static const char letters[26] = "QWERTYUIASDFGHJKLZXCVBNM";
+    for (int i = 0; i < 26; i++) CHECK(sloop_text_key_char(codes[i]) == letters[i]);
+}
+
+static void case_sample_layout(void)
+{
+    sample_layout_ctx_t ctx = {.mode = 0, .files = 3, .marks = 0, .pads = 0};
+    sample_layout_hit_t h;
+    h = page_sample_layout_hit(SAMPLE_SLOT_X + 4, SAMPLE_HEAD_Y + 4, &ctx);
+    check_ll("页眉槽下拉", h.ctl, SLOOP_SAMPLE_CTL_SLOT_MENU);
+    h = page_sample_layout_hit(SAMPLE_NAME_X + 4, SAMPLE_HEAD_Y + 4, &ctx);
+    check_ll("页眉名字", h.ctl, SLOOP_SAMPLE_CTL_NAME);
+    h = page_sample_layout_hit(SAMPLE_SEND_X + 4, SAMPLE_HEAD_Y + 4, &ctx);
+    check_ll("页眉 Send", h.ctl, SLOOP_SAMPLE_CTL_SEND);
+    h = page_sample_layout_hit(SAMPLE_PLAYON_X0 + SAMPLE_PLAYON_PITCH + 4, SAMPLE_HEAD_Y + 4, &ctx);
+    check_ll("Play on 2", h.ctl, SLOOP_SAMPLE_CTL_PLAYON);
+    check_ll("Play on 轨号", h.row, 1);
+    h = page_sample_layout_hit(SAMPLE_ENG_X0 + SAMPLE_ENG_W / 2, SAMPLE_ENG_Y + 4, &ctx);
+    check_ll("引擎槽中段", h.ctl, SLOOP_SAMPLE_CTL_ENGINE);
+    check_ll("引擎槽号", h.row, 0);
+    check_ll("引擎中段只设焦点", h.d, 0);
+    h = page_sample_layout_hit(SAMPLE_ENG_X0 + 4, SAMPLE_ENG_Y + 4, &ctx);
+    check_ll("引擎左 1/3 = −1", h.d, -1);
+    h = page_sample_layout_hit(SAMPLE_ENG_X0 + SAMPLE_ENG_W - 4, SAMPLE_ENG_Y + 4, &ctx);
+    check_ll("引擎右 1/3 = +1", h.d, 1);
+    h = page_sample_layout_hit(SAMPLE_OPEN_X + 4, SAMPLE_OPEN_Y + 4, &ctx);
+    check_ll("Open", h.ctl, SLOOP_SAMPLE_CTL_OPEN);
+    h = page_sample_layout_hit(SAMPLE_CLEAR_X + 4, SAMPLE_OPEN_Y + 4, &ctx);
+    check_ll("Clear list", h.ctl, SLOOP_SAMPLE_CTL_CLEAR);
+    h = page_sample_layout_hit(SAMPLE_FILES_X + 4, SAMPLE_MODE_Y + 4, &ctx);
+    check_ll("Files chip", h.ctl, SLOOP_SAMPLE_CTL_FILES);
+    h = page_sample_layout_hit(SAMPLE_CHOP_X + 4, SAMPLE_MODE_Y + 4, &ctx);
+    check_ll("Chop chip", h.ctl, SLOOP_SAMPLE_CTL_CHOP);
+    /* FILES 行：根音 − / +、loop、键域、删除 */
+    const int32_t ry = SAMPLE_FILES_ROW_Y + SAMPLE_FILES_ROW_PITCH;
+    h = page_sample_layout_hit(SAMPLE_COL_ROOT_X + 4, ry + 4, &ctx);
+    check_ll("文件根音 −", h.ctl, SLOOP_SAMPLE_CTL_FILE_ROOT_DN);
+    check_ll("文件行号", h.row, 1);
+    h = page_sample_layout_hit(SAMPLE_COL_ROOT_X + SAMPLE_COL_ROOT_W - 4, ry + 4, &ctx);
+    check_ll("文件根音 +", h.ctl, SLOOP_SAMPLE_CTL_FILE_ROOT_UP);
+    h = page_sample_layout_hit(SAMPLE_COL_LOOP_X + 4, ry + 4, &ctx);
+    check_ll("文件 loop", h.ctl, SLOOP_SAMPLE_CTL_FILE_LOOP);
+    h = page_sample_layout_hit(SAMPLE_COL_RANGE_X + 70, ry + 4, &ctx);
+    check_ll("文件键域 hi −", h.ctl, SLOOP_SAMPLE_CTL_FILE_HI_DN);
+    h = page_sample_layout_hit(SAMPLE_COL_DEL_X + 4, ry + 4, &ctx);
+    check_ll("文件删除", h.ctl, SLOOP_SAMPLE_CTL_FILE_DEL);
+    h = page_sample_layout_hit(SAMPLE_COL_DEL_X + 4, SAMPLE_FILES_ROW_Y + 3 * SAMPLE_FILES_ROW_PITCH + 4, &ctx);
+    check_ll("超出文件行数 = miss", h.ctl, 0xFFu);
+
+    /* CHOP */
+    ctx.mode = 1;
+    ctx.marks = 8;
+    ctx.pads = 8;
+    h = page_sample_layout_hit(SAMPLE_WAVE_X + 100, SAMPLE_WAVE_Y + 20, &ctx);
+    check_ll("波形命中", h.ctl, SLOOP_SAMPLE_CTL_WAVE);
+    check_ll("波形 x 偏移", h.value, 100);
+    h = page_sample_layout_hit(SAMPLE_CHOP_PLAY_X + 2, SAMPLE_CHOP_INFO_Y + 2, &ctx);
+    check_ll("试听选中 chop", h.ctl, SLOOP_SAMPLE_CTL_PAD);
+    check_ll("试听哨兵", h.row, 0xFEu);
+    h = page_sample_layout_hit(SAMPLE_KEEP_X + 2, SAMPLE_CHOP_INFO_Y + 4, &ctx);
+    check_ll("keep", h.ctl, SLOOP_SAMPLE_CTL_KEEP);
+    h = page_sample_layout_hit(SAMPLE_CHOP_DEL_X + 2, SAMPLE_CHOP_INFO_Y + 4, &ctx);
+    check_ll("删除选中标记", h.ctl, SLOOP_SAMPLE_CTL_CHOP_DEL);
+    h = page_sample_layout_hit(SAMPLE_LEN_DN_X + 2, SAMPLE_LEN_Y + 2, &ctx);
+    check_ll("len ‹", h.ctl, SLOOP_SAMPLE_CTL_LEN_DN);
+    h = page_sample_layout_hit(SAMPLE_LEN_UP_X + 2, SAMPLE_LEN_Y + 2, &ctx);
+    check_ll("len ›", h.ctl, SLOOP_SAMPLE_CTL_LEN_UP);
+    h = page_sample_layout_hit(SAMPLE_LEN_FULL_X + 2, SAMPLE_LEN_Y + 2, &ctx);
+    check_ll("len Full", h.ctl, SLOOP_SAMPLE_CTL_FULL);
+    h = page_sample_layout_hit(SAMPLE_POS_X0 + 2, SAMPLE_POS_Y + 2, &ctx);
+    check_ll("pos −50", h.ctl, SLOOP_SAMPLE_CTL_POS_DN50);
+    h = page_sample_layout_hit(SAMPLE_POS_X0 + 3 * SAMPLE_POS_PITCH + 2, SAMPLE_POS_Y + 2, &ctx);
+    check_ll("pos +50", h.ctl, SLOOP_SAMPLE_CTL_POS_UP50);
+    h = page_sample_layout_hit(SAMPLE_HITS_X + 2, SAMPLE_TOOL1_Y + 2, &ctx);
+    check_ll("Chop hits", h.ctl, SLOOP_SAMPLE_CTL_HITS);
+    h = page_sample_layout_hit(SAMPLE_SENS_UP_X + 2, SAMPLE_TOOL1_Y + 2, &ctx);
+    check_ll("sens +", h.ctl, SLOOP_SAMPLE_CTL_SENS_UP);
+    h = page_sample_layout_hit(SAMPLE_GRID_X + 2, SAMPLE_TOOL1_Y + 2, &ctx);
+    check_ll("Grid", h.ctl, SLOOP_SAMPLE_CTL_GRID);
+    h = page_sample_layout_hit(SAMPLE_EQUAL_X + 2, SAMPLE_TOOL1_Y + 2, &ctx);
+    check_ll("Equal", h.ctl, SLOOP_SAMPLE_CTL_EQUAL);
+    h = page_sample_layout_hit(SAMPLE_EQN_UP_X + 2, SAMPLE_TOOL1_Y + 2, &ctx);
+    check_ll("Equal n +", h.ctl, SLOOP_SAMPLE_CTL_EQUAL);
+    check_ll("Equal n + 方向", h.d, 1);
+    h = page_sample_layout_hit(SAMPLE_KEY_UP_X + 2, SAMPLE_TOOL1_Y + 2, &ctx);
+    check_ll("key +", h.ctl, SLOOP_SAMPLE_CTL_KEY_UP);
+    h = page_sample_layout_hit(SAMPLE_MODE_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("chop 模式", h.ctl, SLOOP_SAMPLE_CTL_MODE);
+    h = page_sample_layout_hit(SAMPLE_LOOP_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("chop loop", h.ctl, SLOOP_SAMPLE_CTL_LOOP);
+    h = page_sample_layout_hit(SAMPLE_MAXLEN_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("max len", h.ctl, SLOOP_SAMPLE_CTL_MAXLEN);
+    h = page_sample_layout_hit(SAMPLE_FIT_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("Fit", h.ctl, SLOOP_SAMPLE_CTL_FIT);
+    h = page_sample_layout_hit(SAMPLE_ALL_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("All", h.ctl, SLOOP_SAMPLE_CTL_ALL);
+    h = page_sample_layout_hit(SAMPLE_NONE_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("None", h.ctl, SLOOP_SAMPLE_CTL_NONE);
+    h = page_sample_layout_hit(SAMPLE_CLR_X + 2, SAMPLE_TOOL2_Y + 2, &ctx);
+    check_ll("Clear marks", h.ctl, SLOOP_SAMPLE_CTL_CLEAR_MARKS);
+    h = page_sample_layout_hit(SAMPLE_PAD_X0 + 7 * SAMPLE_PAD_PITCH + 2, SAMPLE_PAD_Y + 2, &ctx);
+    check_ll("键垫 8", h.ctl, SLOOP_SAMPLE_CTL_PAD);
+    check_ll("键垫序号", h.row, 7);
+
+    /* 覆盖层：槽菜单（4 选 + 4 擦）与文件选择器 */
+    ctx.mode = 0;
+    ctx.menu_open = 1;
+    h = page_sample_layout_hit(SAMPLE_SLOT_X + 4, SAMPLE_HEAD_Y + SAMPLE_HEAD_H + 2 + 2 * SAMPLE_MENU_ROW_H + 2, &ctx);
+    check_ll("菜单选 U3", h.ctl, SLOOP_SAMPLE_CTL_SLOT_MENU);
+    check_ll("菜单选槽行", h.row, 2);
+    check_ll("菜单选槽 d=0", h.d, 0);
+    h = page_sample_layout_hit(SAMPLE_SLOT_X + 4, SAMPLE_HEAD_Y + SAMPLE_HEAD_H + 2 + 6 * SAMPLE_MENU_ROW_H + 2, &ctx);
+    check_ll("菜单擦 U3", h.ctl, SLOOP_SAMPLE_CTL_SLOT_MENU);
+    check_ll("菜单擦除行", h.row, 6);
+    check_ll("菜单擦除 d=1", h.d, 1);
+    ctx.menu_open = 0;
+    ctx.pick_open = 1;
+    ctx.pick_count = 3;
+    h = page_sample_layout_hit(SAMPLE_PICK_X + 20, SAMPLE_PICK_ROW_Y + SAMPLE_PICK_ROW_H + 4, &ctx);
+    check_ll("选择器行", h.ctl, SLOOP_SAMPLE_CTL_PICK_ROW);
+    check_ll("选择器行号", h.row, 1);
+    h = page_sample_layout_hit(SAMPLE_PICK_CLOSE_X + 2, SAMPLE_PICK_CLOSE_Y + 2, &ctx);
+    check_ll("选择器关闭", h.ctl, SLOOP_SAMPLE_CTL_PICK_CLOSE);
+    h = page_sample_layout_hit(SAMPLE_PICK_X + 20, SAMPLE_PICK_ROW_Y + 4 * SAMPLE_PICK_ROW_H + 4, &ctx);
+    check_ll("选择器超出可点行 = miss", h.ctl, 0xFFu);
+}
+
+/* DSYN 页（5E-3 Task 14）：四张卡的几何、27 个旋钮的扁平序/命中矩形、三个
+ * 组合控件（FILTER/ON 共用 FLT_MODE、CRUSH/S&H 共用 kit crush）的写命令组合。
+ * 期望值来自 spec §2.2 / §5.1 的版式（TONE 11 / NOISE 7 / FILTER 5 / OUTPUT 2+2）
+ * 与 page 文件头的布局宏；不是从被测函数反推。 */
+static void case_dsyn_layout(void)
+{
+    check_ll("卡片数", DSYN_LAYOUT_CARDS, 4);
+    check_ll("旋钮数（24 虚拟字段 + 2 kit 级 + FILTER 的 ON）", DSYN_LAYOUT_KNOBS, 27);
+    check_ll("lane 数", DSYN_LAYOUT_LANES, 16);
+    check_ll("TONE 卡旋钮数", k_dsyn_layout_cards[0].knobs, 11);
+    check_ll("NOISE 卡旋钮数", k_dsyn_layout_cards[1].knobs, 7);
+    check_ll("FILTER 卡旋钮数", k_dsyn_layout_cards[2].knobs, 5);
+    check_ll("OUTPUT 卡旋钮数", k_dsyn_layout_cards[3].knobs, 4);
+    check_ll("OUTPUT 卡含两个 kit 级伪控件",
+             (k_dsyn_layout_knobs[25].kind == DSYN_LAYOUT_CRUSH &&
+              k_dsyn_layout_knobs[26].kind == DSYN_LAYOUT_SH) ? 1 : 0, 1);
+    check_ll("FILTER 的 ON 与 FILTER 共用 FLT_MODE",
+             (k_dsyn_layout_knobs[18].field == SLOOP_DSYN_FLT_MODE &&
+              k_dsyn_layout_knobs[19].field == SLOOP_DSYN_FLT_MODE) ? 1 : 0, 1);
+
+    /* 每张卡：旋钮全落在卡内、互不重叠、无越界；每行不超过 cols */
+    uint8_t first = 0;
+    for (uint8_t c = 0; c < DSYN_LAYOUT_CARDS; c++) {
+        const dsyn_layout_card_t *cd = &k_dsyn_layout_cards[c];
+        CHECK((long long)cd->x + cd->w <= 1280 && (long long)cd->y + cd->h <= 648);
+        CHECK(cd->y >= 72 - 72); /* 页面区相对坐标，只要非负 */
+        for (uint8_t s = 0; s < cd->knobs; s++) {
+            uint8_t flat = (uint8_t)(first + s);
+            int16_t x, y, w, h;
+            CHECK(dsyn_layout_knob_rect(flat, &x, &y, &w, &h));
+            CHECK(x >= cd->x && x + w <= cd->x + cd->w);
+            CHECK(y >= cd->y + DSYN_CARD_TITLE_H && y + h <= cd->y + cd->h);
+            CHECK(dsyn_layout_card_of(flat) == c);
+            check_ll("每行不超过 cols", s % cd->cols < cd->cols, 1);
+            /* 命中矩形中心 → 同一扁平下标 */
+            int16_t cx, cy;
+            CHECK(dsyn_layout_knob_center(flat, &cx, &cy));
+            check_ll("中心命中", dsyn_layout_knob_at((int16_t)(x + w / 2), (int16_t)(y + h / 2)), flat);
+            check_ll("中心命中环带", dsyn_layout_ring_hit(cx - cx, cy - cy), 0);
+        }
+        first = (uint8_t)(first + cd->knobs);
+    }
+    check_ll("扁平首下标 = 0", dsyn_layout_card_of(0), 0);
+    check_ll("扁平末下标 = OUTPUT", dsyn_layout_card_of(26), 3);
+    check_ll("越界矩形", dsyn_layout_knob_rect(27, NULL, NULL, NULL, NULL), 0);
+    check_ll("越界 card_of", dsyn_layout_card_of(27), 0xFFu);
+
+    /* 环带：内圆 24 / 外圆 46（中心与盒角不响应） */
+    check_ll("环带中心不响应", dsyn_layout_ring_hit(0, 0), 0);
+    check_ll("环带内界", dsyn_layout_ring_hit(24, 0), 1);
+    check_ll("环带外界", dsyn_layout_ring_hit(46, 0), 1);
+    check_ll("环带外侧", dsyn_layout_ring_hit(47, 0), 0);
+
+    /* 扁平序前后环绕 */
+    check_ll("扁平 +1", dsyn_layout_flat_move(0, 1), 1);
+    check_ll("扁平末 +1 回绕", dsyn_layout_flat_move(26, 1), 0);
+    check_ll("扁平 0 −1 回绕", dsyn_layout_flat_move(0, -1), 26);
+
+    /* 卡片命中：卡外 -1、标题带不落旋钮、卡内空白格 = 未命中 */
+    check_ll("卡外", dsyn_layout_card_at(0, 0) < 0, 1);
+    check_ll("卡外旋钮", dsyn_layout_knob_at(0, 0), -1);
+    check_ll("标题带不落旋钮", dsyn_layout_knob_at(20, 160), -1);
+    check_ll("OUTPUT 卡内空白格不落旋钮（NOISE 第 2 行第 4 列）", dsyn_layout_knob_at(1200, 300), -1);
+
+    /* 写命令组合 */
+    dsyn_layout_cmd_t cm;
+    /* FILTER（低 2 位）保留 ALL 位 */
+    dsyn_layout_compose(18, 5, 0, 2, &cm);
+    check_ll("FILTER cmd=field", cm.cmd, 0);
+    check_ll("FILTER field", cm.field, SLOOP_DSYN_FLT_MODE);
+    check_ll("FILTER 保留 ALL 位", cm.value, 6);
+    /* ON（ALL 位）保留模式位 */
+    dsyn_layout_compose(19, 1, 0, 1, &cm);
+    check_ll("ON field", cm.field, SLOOP_DSYN_FLT_MODE);
+    check_ll("ON 置 ALL 位", cm.value, 5);
+    dsyn_layout_compose(19, 5, 0, 0, &cm);
+    check_ll("ON 清 ALL 位", cm.value, 1);
+    /* CRUSH / S&H 组合 crush 的 nibble */
+    dsyn_layout_compose(25, 0, 0xA3, 7, &cm);
+    check_ll("CRUSH cmd=crush", cm.cmd, 1);
+    check_ll("CRUSH 低 nibble", cm.crush, 0xA7);
+    dsyn_layout_compose(26, 0, 0xA3, 5, &cm);
+    check_ll("S&H 高 nibble", cm.crush, 0x53);
+    /* 普通字段按描述符范围钳位 */
+    dsyn_layout_compose(2, 0, 0, 99, &cm);
+    check_ll("FINE 钳位", cm.value, 15);
+    dsyn_layout_compose(0, 0, 0, 9, &cm);
+    check_ll("WAVE 钳位", cm.value, 5);
+    dsyn_layout_compose(22, 0, 0, -200, &cm);
+    check_ll("ENV 下钳位", cm.value, -128);
+}
+
+/* 5E-4 Task 17：FM6 32 算法布局表（fm6_alg_layout.c；来源 Sloop Go Fm6.kt 的
+ * ALGS / alg() / algLayout()）。逐算法断言不变量，再用上游常量钉住 alg 17。 */
+static void case_fm6_alg(void)
+{
+    for (uint8_t alg = 0; alg < SLOOP_FM6_ALG_COUNT; alg++) {
+        const sloop_alg_layout_t *l = sloop_fm6_alg_layout(alg);
+        CHECK_ALG(alg, l != NULL);
+        if (l == NULL) {
+            continue;
+        }
+
+        CHECK_ALG(alg, l->rows >= 1 && l->rows <= SLOOP_FM6_ALG_OPS);
+        CHECK_ALG(alg, l->cols >= 2 && l->cols <= SLOOP_FM6_ALG_OPS * 2);
+        CHECK_ALG(alg, l->mods <= SLOOP_FM6_ALG_OPS);
+
+        /* 6 个算子各占一格：x 落在半列网格内、row 落在行网格内，位置互不重叠 */
+        for (uint8_t op = 0; op < SLOOP_FM6_ALG_OPS; op++) {
+            CHECK_ALG(alg, l->x[op] >= 0 && (uint8_t)l->x[op] + 2 <= l->cols);
+            CHECK_ALG(alg, l->row[op] < l->rows);
+            for (uint8_t other = 0; other < op; other++) {
+                CHECK_ALG(alg, !(l->row[op] == l->row[other] && l->x[op] == l->x[other]));
+            }
+        }
+
+        /* 载波：至少一个、只取 6 个算子位、都在 row 0（DX7 画法的底行） */
+        CHECK_ALG(alg, l->carriers != 0);
+        CHECK_ALG(alg, (l->carriers & (uint8_t)~0x3F) == 0);
+        for (uint8_t op = 0; op < SLOOP_FM6_ALG_OPS; op++) {
+            if ((l->carriers >> op) & 1) {
+                CHECK_ALG(alg, l->row[op] == 0);
+            }
+        }
+
+        /* 反馈环端点合法 */
+        CHECK_ALG(alg, l->fb_from >= 1 && l->fb_from <= SLOOP_FM6_ALG_OPS);
+        CHECK_ALG(alg, l->fb_to >= 1 && l->fb_to <= SLOOP_FM6_ALG_OPS);
+
+        /* 调制连线：端点合法、from ≠ to、调制者一定在被调制者的上一行 */
+        for (uint8_t m = 0; m < l->mods; m++) {
+            uint8_t from = l->mod[m][0];
+            uint8_t to = l->mod[m][1];
+            CHECK_ALG(alg, from >= 1 && from <= SLOOP_FM6_ALG_OPS);
+            CHECK_ALG(alg, to >= 1 && to <= SLOOP_FM6_ALG_OPS);
+            CHECK_ALG(alg, from != to);
+            if (from >= 1 && from <= SLOOP_FM6_ALG_OPS && to >= 1 && to <= SLOOP_FM6_ALG_OPS) {
+                CHECK_ALG(alg, l->row[from - 1] > l->row[to - 1]);
+            }
+        }
+    }
+
+    /* alg 17 的载波集 = 上游 Fm6.carriers(16) = [1]（ALGS[16] = 01 11 02 25 c5 14） */
+    const sloop_alg_layout_t *l17 = sloop_fm6_alg_layout(16);
+    CHECK(l17 != NULL);
+    if (l17 != NULL) {
+        check_ll("alg 17 载波掩码", l17->carriers, 0x01);
+        check_ll("alg 17 反馈源 = 算子 2", l17->fb_from, 2);
+        check_ll("alg 17 反馈目标 = 算子 2", l17->fb_to, 2);
+        check_ll("alg 17 调制连线条数", l17->mods, 5);
+    }
+
+    /* 抽查两端：alg 1（两列四行）与 alg 32（六载波同一行、无连线） */
+    const sloop_alg_layout_t *l1 = sloop_fm6_alg_layout(0);
+    CHECK(l1 != NULL);
+    if (l1 != NULL) {
+        check_ll("alg 1 行数", l1->rows, 4);
+        check_ll("alg 1 列宽（半列）", l1->cols, 4);
+        check_ll("alg 1 载波掩码", l1->carriers, 0x05);
+        check_ll("alg 1 算子 6 的行", l1->row[5], 3);
+    }
+    const sloop_alg_layout_t *l32 = sloop_fm6_alg_layout(31);
+    CHECK(l32 != NULL);
+    if (l32 != NULL) {
+        check_ll("alg 32 载波掩码", l32->carriers, 0x3F);
+        check_ll("alg 32 行数", l32->rows, 1);
+        check_ll("alg 32 无调制连线", l32->mods, 0);
+    }
+
+    /* 越界（含 uint8_t 上限）返回 NULL */
+    CHECK(sloop_fm6_alg_layout(32) == NULL);
+    CHECK(sloop_fm6_alg_layout(33) == NULL);
+    CHECK(sloop_fm6_alg_layout(255) == NULL);
+}
+
+/* FM6 页（5E-4 Task 19）：144 旋钮的扁平序/命中矩形、六卡几何、库条/Voice 控件、
+ * 槽菜单与 ALG 菜单的行矩形、算法图命中。也与 page_fm6p.c 的绘制同源（同一组宏）。 */
+static void case_fm6p_layout(void)
+{
+    check_ll("旋钮总数（6×21 + 3 + 7 + 8）", FM6P_KNOBS, 144);
+    check_ll("算子数", FM6P_OPS, 6);
+    check_ll("槽总数（F1..F8 + B1..B27）", FM6P_SLOTS, 35);
+    check_ll("首槽 = OP1 R1", k_fm6p_knobs[0].op * 100 + k_fm6p_knobs[0].field, 0);
+    check_ll("末算子槽 = OP6 DET", k_fm6p_knobs[125].op * 100 + k_fm6p_knobs[125].field, 520);
+    check_ll("Voice 首槽 = FB", k_fm6p_knobs[126].op * 100 + k_fm6p_knobs[126].field, 609);
+    check_ll("LFO 首槽 = WAVE（LFW）", k_fm6p_knobs[129].op * 100 + k_fm6p_knobs[129].field, 616);
+    check_ll("PEG 首槽 = PR1", k_fm6p_knobs[136].op * 100 + k_fm6p_knobs[136].field, 600);
+    /* 前 126 个 (op, field) 唯一且覆盖 6×21 */
+    for (uint8_t op = 0; op < 6; op++) {
+        for (uint8_t f = 0; f < 21; f++) {
+            const uint8_t flat = (uint8_t)(op * 21 + f);
+            check_ll("算子卡字段", k_fm6p_knobs[flat].op == op && k_fm6p_knobs[flat].field == f, 1);
+        }
+    }
+    /* 每张算子卡 21 个单元、互不重叠且都在卡内 */
+    for (uint8_t op = 0; op < 6; op++) {
+        int16_t ox, oy;
+        fm6p_op_card_origin(op, &ox, &oy);
+        for (uint8_t f = 0; f < 21; f++) {
+            int16_t x, y, w, h;
+            CHECK(fm6p_knob_rect((uint8_t)(op * 21 + f), &x, &y, &w, &h));
+            CHECK(x >= ox && x + w <= ox + FM6P_OP_W);
+            CHECK(y >= oy + FM6P_ROW_Y0 && y + h <= oy + FM6P_OP_H);
+        }
+    }
+    /* 每个旋钮：中心命中自身、环带命中、页面内 */
+    for (uint8_t flat = 0; flat < FM6P_KNOBS; flat++) {
+        int16_t x, y, w, h, cx, cy, r;
+        CHECK(fm6p_knob_rect(flat, &x, &y, &w, &h));
+        CHECK(fm6p_knob_center(flat, &cx, &cy));
+        r = fm6p_knob_radius(flat);
+        CHECK(r > 0);
+        CHECK(cx >= x && cx < x + w && cy >= y && cy < y + h);
+        check_ll("中心命中该旋钮", fm6p_knob_at(cx, cy), flat);
+        CHECK(fm6p_ring_hit(flat, r, 0));
+        CHECK(!fm6p_ring_hit(flat, 0, 0));
+        CHECK(x + w <= FM6P_PAGE_W && y + h <= FM6P_PAGE_H);
+    }
+    check_ll("越界矩形", fm6p_knob_rect(FM6P_KNOBS, NULL, NULL, NULL, NULL), 0);
+    check_ll("卡外旋钮", fm6p_knob_at(0, 0), -1);
+    check_ll("扁平 +1", fm6p_flat_move(0, 1), 1);
+    check_ll("扁平末 +1 回绕", fm6p_flat_move(FM6P_KNOBS - 1, 1), 0);
+    check_ll("扁平 0 −1 回绕", fm6p_flat_move(0, -1), FM6P_KNOBS - 1);
+
+    /* 六卡两行三列：同排不重叠、两排不重叠、都在页面内 */
+    for (uint8_t op = 0; op < 6; op++) {
+        int16_t x, y;
+        fm6p_op_card_origin(op, &x, &y);
+        CHECK(x >= 0 && x + FM6P_OP_W <= FM6P_PAGE_W);
+        CHECK(y >= 0 && y + FM6P_OP_H <= FM6P_PAGE_H);
+        for (uint8_t other = (uint8_t)(op + 1u); other < 6; other++) {
+            int16_t ox, oy;
+            fm6p_op_card_origin(other, &ox, &oy);
+            const bool overlap = x < ox + FM6P_OP_W && ox < x + FM6P_OP_W && y < oy + FM6P_OP_H &&
+                                 oy < y + FM6P_OP_H;
+            CHECK(!overlap);
+        }
+    }
+
+    /* 库条/Voice/页眉控件命中（屏幕页面区坐标）。 */
+    check_ll("Live chip", fm6p_control_at(FM6P_LIVE_X + 4, FM6P_CHIP_Y + 4), FM6P_CTL_LIVE);
+    check_ll("Store chip", fm6p_control_at(FM6P_STORE_X + 4, FM6P_CHIP_Y + 4), FM6P_CTL_STORE_MODE);
+    check_ll("Track 1", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_TRACK_X + 4,
+                                       FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_TRACK0);
+    check_ll("Track 3", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_TRACK_X + 2 * FM6P_LIB_TRACK_PITCH + 4,
+                                       FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_TRACK0 + 2);
+    check_ll("Read", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_READ_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_READ);
+    check_ll("Send", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_SEND_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW1_Y + 4), FM6P_CTL_SEND);
+    check_ll("Slot", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_SLOT_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_SLOT);
+    check_ll("Load", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_LOAD_X + 4,
+                                    FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_LOAD);
+    check_ll("Store", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_STORE_X + 4,
+                                     FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_STORE);
+    check_ll("Use", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_USE_X + 4,
+                                   FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_USE);
+    check_ll("Erase", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_ERASE_X + 4,
+                                     FM6P_LIB_Y + FM6P_LIB_ROW2_Y + 4), FM6P_CTL_ERASE);
+    check_ll("Switch", fm6p_control_at(FM6P_LIB_X + FM6P_LIB_SWITCH_X + 4,
+                                      FM6P_LIB_Y + FM6P_LIB_SWITCH_Y + 4), FM6P_CTL_SWITCH);
+    check_ll("NAME", fm6p_control_at(FM6P_VOICE_X + FM6P_NAME_BOX_X + 4,
+                                    FM6P_VOICE_Y + FM6P_NAME_BOX_Y + 4), FM6P_CTL_NAME);
+    check_ll("Init", fm6p_control_at(FM6P_VOICE_X + FM6P_INIT_X + 4,
+                                    FM6P_VOICE_Y + FM6P_VOICE_BTN_Y + 4), FM6P_CTL_INIT);
+    check_ll("Random", fm6p_control_at(FM6P_VOICE_X + FM6P_RANDOM_X + 4,
+                                      FM6P_VOICE_Y + FM6P_VOICE_BTN_Y + 4), FM6P_CTL_RANDOM);
+    check_ll("Random+", fm6p_control_at(FM6P_VOICE_X + FM6P_RANDOM_PLUS_X + 4,
+                                       FM6P_VOICE_Y + FM6P_VOICE_BTN_Y + 4), FM6P_CTL_RANDOM_PLUS);
+    check_ll("ALG prev", fm6p_control_at(FM6P_VOICE_X + FM6P_ALG_X + 4,
+                                        FM6P_VOICE_Y + FM6P_ALG_Y + 4), FM6P_CTL_ALG_PREV);
+    check_ll("ALG next", fm6p_control_at(FM6P_VOICE_X + FM6P_ALG_X + FM6P_ALG_W - 4,
+                                        FM6P_VOICE_Y + FM6P_ALG_Y + 4), FM6P_CTL_ALG_NEXT);
+    check_ll("ALG pick", fm6p_control_at(FM6P_VOICE_X + FM6P_ALG_X + FM6P_ALG_W / 2,
+                                        FM6P_VOICE_Y + FM6P_ALG_Y + 4), FM6P_CTL_ALG_PICK);
+
+    /* 算法图命中：alg 17（屏幕 18）的六个方框中心各命中自己的算子。 */
+    fm6p_alg_geom_t g;
+    fm6p_alg_geom(17, &g);
+    CHECK(g.cell > 0 && g.box > 0);
+    CHECK(sloop_fm6_alg_layout(17) != NULL && sloop_fm6_alg_layout(17)->carriers == 0x01);
+    for (uint8_t op = 0; op < 6; op++) {
+        check_ll("算法图方框命中算子", fm6p_alg_op_at_alg(17, g.cx[op], g.cy[op]), op + 1);
+    }
+
+    /* 槽菜单：35 行、两列、矩形不重叠且在页面内；ALG 菜单 32 格。 */
+    for (uint8_t i = 0; i < FM6P_SLOTS; i++) {
+        int16_t x, y, w, h;
+        CHECK(fm6p_menu_row_rect(i, &x, &y, &w, &h));
+        CHECK(x + w <= FM6P_PAGE_W && y + h <= FM6P_PAGE_H);
+        if (i > 0) {
+            int16_t px, py, pw, ph;
+            CHECK(fm6p_menu_row_rect((uint8_t)(i - 1u), &px, &py, &pw, &ph));
+            CHECK(!(x < px + pw && px < x + w && y < py + ph && py < y + h));
+        }
+    }
+    check_ll("槽菜单越界", fm6p_menu_row_rect(FM6P_SLOTS, NULL, NULL, NULL, NULL), 0);
+    for (uint8_t i = 0; i < 32; i++) {
+        int16_t x, y, w, h;
+        CHECK(fm6p_alg_cell_rect(i, &x, &y, &w, &h));
+        CHECK(x + w <= FM6P_PAGE_W && y + h <= FM6P_PAGE_H);
+    }
+
+    /* 槽名与 INIT 名字。 */
+    {
+        char b[8];
+        fm6p_slot_name(0, b, sizeof b);
+        CHECK(strcmp(b, "F1") == 0);
+        fm6p_slot_name(7, b, sizeof b);
+        CHECK(strcmp(b, "F8") == 0);
+        fm6p_slot_name(8, b, sizeof b);
+        CHECK(strcmp(b, "B1") == 0);
+        fm6p_slot_name(34, b, sizeof b);
+        CHECK(strcmp(b, "B27") == 0);
+    }
+    check_ll("INIT packed 名 = INIT VOICE", memcmp(&k_fm6p_init_packed[118], "INIT VOICE", 10), 0);
+}
+
+/* PATTERNS 页的命中矩形（5E-5 Task 24）：页内坐标与 page_patterns_layout.h 同源——
+ * kind chip / 行（选中）/ 三个按钮、滚动后的绝对行号、空列表与越界行 miss。 */
+static void case_patterns_layout(void)
+{
+    check_ll("PATTERNS 页尺寸", PAT_PAGE_W * PAT_PAGE_H, 1280 * 648);
+    pat_hit_t h;
+    CHECK(page_patterns_layout_hit(PAT_CHIP_X0 + 10, PAT_CHIP_Y + 10, 0, 4, 0, &h));
+    check_ll("Piano chip 动作", h.action, PAT_ACT_KIND);
+    check_ll("Piano chip kind", h.kind, 0);
+    CHECK(page_patterns_layout_hit(PAT_CHIP_X0 + PAT_CHIP_W + PAT_CHIP_GAP + 10,
+                                   PAT_CHIP_Y + 10, 0, 4, 0, &h));
+    check_ll("Drums chip kind", h.kind, 1);
+
+    const int32_t row0 = PAT_LIST_Y0;
+    CHECK(page_patterns_layout_hit(PAT_NAME_X + 10, row0 + 10, 0, 4, 0, &h));
+    check_ll("行命中 = 选中", h.action, PAT_ACT_SELECT);
+    check_ll("行 0", h.row, 0);
+    CHECK(page_patterns_layout_hit(PAT_NAME_X + 10, row0 + 2 * PAT_ROW_PITCH + 10, 0, 4, 0, &h));
+    check_ll("行 2", h.row, 2);
+    CHECK(page_patterns_layout_hit(PAT_LIST_X0 + PAT_BTN_X0 + 10, row0 + PAT_BTN_Y + 10, 0, 4, 0, &h));
+    check_ll("Load 按钮", h.action, PAT_ACT_LOAD);
+    CHECK(page_patterns_layout_hit(PAT_LIST_X0 + PAT_BTN_X0 + PAT_BTN_PITCH + 10,
+                                   row0 + PAT_BTN_Y + 10, 0, 4, 0, &h));
+    check_ll("Rename 按钮", h.action, PAT_ACT_RENAME);
+    CHECK(page_patterns_layout_hit(PAT_LIST_X0 + PAT_BTN_X0 + 2 * PAT_BTN_PITCH + 10,
+                                   row0 + PAT_BTN_Y + 10, 0, 4, 0, &h));
+    check_ll("Delete 按钮", h.action, PAT_ACT_DELETE);
+
+    CHECK(page_patterns_layout_hit(PAT_NAME_X + 10, row0 + 10, 0, 3, 2, &h));
+    check_ll("滚动后行 0 = 绝对 2", h.row, 2);
+    CHECK(!page_patterns_layout_hit(PAT_NAME_X + 10, row0 + PAT_ROW_PITCH + 10, 0, 3, 2, &h));
+    CHECK(!page_patterns_layout_hit(PAT_NAME_X + 10, row0 + 10, 0, 0, 0, &h));
+    CHECK(!page_patterns_layout_hit(PAT_NAME_X + 10, PAT_LIST_Y0 + PAT_VISIBLE * PAT_ROW_PITCH,
+                                    0, 8, 0, &h));
+    check_ll("行区底 = 页底", PAT_LIST_Y0 + PAT_VISIBLE * PAT_ROW_PITCH - PAT_ROW_GAP,
+             PAT_PAGE_H - 4);
+}
+
+
+/* RECORDER 页的命中矩形与旋钮数学（5E-6 Task 31）：页眉按钮 / 设置行 / 三张旋钮卡的 10 个
+ * 旋钮 / 四张分析器卡的电源开关；环带（R−12..R+10）与 ZOOM 的对数拖动。坐标 = 
+ * page_recorder_layout.h 的宏（屏幕绝对 y；命中入口内部扣 72px 页签条）。 */
+static void case_recorder_layout(void)
+{
+    check_ll("画布 = 1280×632（页面区 y=88 起）", REC_PAGE_W * REC_PAGE_H, 1280 * 632);
+    check_ll("画布底 = 屏幕底", REC_PAGE_Y + REC_PAGE_H, 720);
+    rec_hit_t h;
+    const int16_t hy = (int16_t)(REC_HEAD_Y - REC_TAB_H); /* 页眉的页面区 y */
+    const int16_t sy = (int16_t)(REC_SET_Y - REC_TAB_H);
+    const int16_t cy0 = (int16_t)(REC_CARD_Y - REC_TAB_H);
+
+    CHECK(page_recorder_layout_hit(REC_BTN_X + 10, hy + 10, &h));
+    check_ll("Rec/Stop 按钮", h.kind, REC_HIT_REC);
+    CHECK(page_recorder_layout_hit(REC_TEST_X + 10, hy + 10, &h));
+    check_ll("Test", h.kind, REC_HIT_TEST);
+    CHECK(page_recorder_layout_hit(REC_NAME_X + 10, sy + 10, &h));
+    check_ll("NAME chip", h.kind, REC_HIT_NAME);
+    CHECK(page_recorder_layout_hit(REC_DATE_X + 10, sy + 10, &h));
+    check_ll("+ date chip", h.kind, REC_HIT_DATE);
+    CHECK(page_recorder_layout_hit(REC_COMP_X + REC_COMP_W - 10, cy0 + 10, &h));
+    check_ll("COMP 开关", h.kind, REC_HIT_COMP);
+    CHECK(page_recorder_layout_hit(REC_LIM_X + REC_LIM_W - 10, cy0 + 10, &h));
+    check_ll("LIM 开关", h.kind, REC_HIT_LIM);
+    check_ll("Waveform 卡没有开关（同位置 miss）",
+             page_recorder_layout_hit(REC_WAVE_X + REC_WAVE_W - 10, cy0 + 10, &h), 0);
+
+    /* 10 个旋钮：格中心命中、环带内、中心与格角不响应 */
+    for (uint8_t f = 0; f < REC_KNOB_COUNT; f++) {
+        int16_t cx, cy;
+        CHECK(rec_knob_center(f, &cx, &cy));
+        CHECK(page_recorder_layout_hit(cx, (int16_t)(cy - REC_TAB_H), &h));
+        check_ll("旋钮扁平下标", h.kind == REC_HIT_KNOB ? h.index : 0xFFu, f);
+        CHECK(rec_ring_hit(0, -REC_RING_R));
+        CHECK(!rec_ring_hit(0, 0));
+        CHECK(!rec_ring_hit(REC_RING_R + 12, 0));
+    }
+    check_ll("COMP 卡 6 个旋钮", REC_KNOB_COMP, 6u);
+    check_ll("LIM 卡 2 / WAVE 卡 2", REC_KNOB_LIM + REC_KNOB_WAVE, 4u);
+    CHECK(rec_knob_def(8)->log == 1 && strcmp(rec_knob_def(8)->name, "zoom") == 0);
+    check_ll("旋钮名表（脚本接口）", strcmp(rec_knob_def(0)->name, "thr") == 0 &&
+             strcmp(rec_knob_def(1)->name, "ratio") == 0 && strcmp(rec_knob_def(3)->name, "rel") == 0 &&
+             strcmp(rec_knob_def(6)->name, "ceil") == 0 && strcmp(rec_knob_def(7)->name, "limrel") == 0 &&
+             strcmp(rec_knob_def(9)->name, "speed") == 0, 1);
+
+    /* 四张分析器卡的电源开关 */
+    for (uint8_t a = 0; a < REC_ANA_COUNT; a++) {
+        int16_t tx, ty;
+        rec_ana_toggle_rect(a, &tx, &ty);
+        CHECK(page_recorder_layout_hit(tx + 10, (int16_t)(ty - REC_TAB_H) + 10, &h));
+        check_ll("分析器电源开关", h.kind == REC_HIT_ANA ? h.index : 0xFFu, a);
+    }
+    check_ll("分析器名表", strcmp(rec_ana_name(0), "spectrum") == 0 &&
+             strcmp(rec_ana_name(1), "wave") == 0 && strcmp(rec_ana_name(2), "pan") == 0 &&
+             strcmp(rec_ana_name(3), "level") == 0, 1);
+    /* 空白处 miss（页签条下沿 / 只读设置行 / 分析器绘图区） */
+    CHECK(!page_recorder_layout_hit(16, 4, &h));
+    CHECK(!page_recorder_layout_hit(REC_INFO_X + 10, sy + 10, &h));
+    CHECK(!page_recorder_layout_hit(REC_RING_R * 2, (int16_t)(REC_ANA_Y + 100 - REC_TAB_H), &h));
+
+    /* 线性域：270° = 整个值域、两端钳位；1 步 = 原始 +1 */
+    check_ll("THR 从 -18 拖 270° = 上限", rec_knob_drag(0, -18, 270), 0);
+    check_ll("THR 拖 -270° = 下限", rec_knob_drag(0, -18, -270), -60);
+    check_ll("THR 拖 45° = 值域的 1/6（-30 → -20）", rec_knob_drag(0, -30, 45), -20);
+    check_ll("THR 键盘 +1", rec_knob_step(0, -32, 1), -31);
+    check_ll("THR 键盘 -1 钳位", rec_knob_step(0, -60, -1), -60);
+    check_ll("RATIO 键盘 +1 = 原始 +1（ratio10）", rec_knob_step(1, 30, 1), 31);
+    check_ll("LIMREL 键盘 +1 钳位 100", rec_knob_step(7, 100, 1), 100);
+    /* 对数域（ZOOM 原始单位 10 ms：1..6000 = 10 ms..60 s）：拖满 = 两端；±90° 单调 */
+    check_ll("ZOOM 从 10 ms 拖满 = 60 s", rec_knob_drag(8, 1, 270), 6000);
+    check_ll("ZOOM 从 60 s 拖到底 = 10 ms", rec_knob_drag(8, 6000, -270), 1);
+    CHECK(rec_knob_drag(8, 1000, 90) > 1000);
+    CHECK(rec_knob_drag(8, 1000, -90) < 1000);
+    check_ll("ZOOM 键盘 +1 = ×1.1", rec_knob_step(8, 1000, 1), 1100);
+    check_ll("ZOOM 键盘 -1 = ÷1.1", rec_knob_step(8, 1000, -1), 909);
+    check_ll("SPEED 键盘 -1 钳位 5", rec_knob_step(9, 5, -1), 5);
+    check_ll("SPEED 键盘 +1 钳位 100", rec_knob_step(9, 100, 1), 100);
+}
+
 int main(void)
 {
     run("值 ↔ 弧线值往返与钳位", case_arc_roundtrip);
@@ -1005,12 +1736,24 @@ int main(void)
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
-    run("八组导航：组表顺序/成员/13 页扁平轮转/104px 组签", case_nav_groups);
+    run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);
     run("Live 读口：punch 编码（−1 ⇒ 0、0 ⇒ 1、26 ⇒ 27）", case_live_punch_code);
     run("Song 编辑器：折叠/展开/容量/移动/删除/ADD", case_song_editor);
+    run("文本输入模型：插入/退格", case_text_model_edit);
+    run("文本输入模型：字符集过滤（默认大集 / FULL）", case_text_model_filter);
+    run("文本输入模型：上限（8/32 钳位）与初值截断", case_text_model_cap);
+    run("文本输入模型：确认接走且只接一次", case_text_model_confirm);
+    run("文本输入模型：取消清空与重开", case_text_model_cancel);
+    run("文本输入键码 → 字符（控制键返回 0）", case_text_key_char);
+    run("Samples 页：页眉/模式/文件行/波形/Chop/键垫命中矩形", case_sample_layout);
+    run("Drum synth 页：四卡/27 旋钮命中/组合写命令", case_dsyn_layout);
+    run("FM6 32 算法布局：不变量 + alg 17 载波集 + 越界 NULL", case_fm6_alg);
+    run("FM6 页：144 旋钮/六卡/Voice/LFO/PEG 命中与算法图摆位", case_fm6p_layout);
+    run("PATTERNS 页：kind chip/行/按钮命中与滚动行号", case_patterns_layout);
+    run("RECORDER 页：页眉/设置行/10 旋钮/4 分析器开关命中与 ZOOM 对数拖动", case_recorder_layout);
 
     printf("\n%d passed, %d failed\n", g_passed, g_failures);
     return g_failures == 0 ? 0 : 1;

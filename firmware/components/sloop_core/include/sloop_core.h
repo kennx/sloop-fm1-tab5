@@ -319,6 +319,14 @@ typedef struct {
     uint8_t crush, src, dirty;
     uint8_t sound[22];
 } sloop_dsyn_snapshot_t;
+/* 整 kit 的缓存形状（COMPANION 的 DSYN_GET 回复 / 页面读口）：name 8 + NUL、crush、src、
+ * 16 lane × 22B（与 dsnd_t 同序）。valid = 这份缓存可用（LOCAL 读 core 时恒 1）。 */
+typedef struct {
+    uint8_t valid;
+    char name[SLOOP_DSYN_NAME + 1];
+    uint8_t crush, src;
+    uint8_t sound[SLOOP_DSYN_LANES][22];
+} sloop_dsyn_kit_t;
 /* 24 字段描述符（自定义表，不来自 params.c）：label/fmt/min/max/enums/unit。
  * FLT_MODE 的 enums 有 8 项，索引 4（只有 DF_ALL 位、没有模式）读作 OFF——写 4 也被
  * 归一为 OFF，与上游「单独 4 是无效组合」一致。 */
@@ -338,6 +346,10 @@ int16_t sloop_core_dsyn_set(uint32_t kit, uint32_t lane, uint32_t field, int16_t
 int16_t sloop_core_dsyn_set_crush(uint32_t kit, int16_t v);
 /* 纯解码（UI 投影用，不取锁、无副作用）：field 越界返回 SLOOP_DSYN_INVALID。 */
 int16_t sloop_dsyn_field_from_sound(const uint8_t sound[22], uint32_t field);
+/* 纯编码（COMPANION 的 CMD_DSYN_SET：缓存 lane → 改一个虚拟字段 → DSYN_PUT 的 22B）：
+ * 按描述符范围钳位、只动该字段自己的位，返回写后回读值；sound 为空 / field 越界 ⇒
+ * SLOOP_DSYN_INVALID。不取引擎锁、不做 dsu_fix_sound（设备侧收到 PUT 仍会钳位）。 */
+int16_t sloop_dsyn_write_field(uint8_t sound[22], uint32_t field, int16_t v);
 /* 索引字段的显示文本（DECAY 类 → ms，由 DECAY_K 反解；FCUT/HPF → Hz；LEVEL → dB；
  * FLT_MODE → 名字；CHIP → 音名）。返回写入的字符数；0 = 本函数不覆盖该字段
  * （调用方走通用整数/枚举格式化）。 */
@@ -346,6 +358,17 @@ int16_t sloop_core_dsyn_text(uint32_t field, int16_t v, char *out, uint32_t n);
  * src >= SLOOP_DSYN_FACTORY_KITS（= 上游 DS_NKITS，编译期静态断言）回
  * ESP_ERR_INVALID_ARG，冻结回 ESP_ERR_INVALID_STATE。 */
 esp_err_t sloop_core_dsyn_load_factory(uint32_t kit, uint32_t src);
+/* 写 kit 级 head（name 8 + crush + src；5E-3 Task 14 的页面命名 / Reset 共用）：
+ * name 取前 8 字节、不足补 0（不要求 NUL 结尾）；crush/src 原样写入后过 `dsu_fix_kit`；
+ * 置 `dsu_dirty`。kit 越界 / name == NULL / 冻结回对应错误且不改数据。 */
+esp_err_t sloop_core_dsyn_head(uint32_t kit, const char name[8], uint8_t crush, uint8_t src);
+/* 从工厂 kit `src` 还原**一个 lane**（上游 DrumSynthScreen 的 Reset：只覆盖当前 lane，
+ * name/crush/src 与其余 15 lane 不动），置 `dsu_dirty`。kit/lane/src 越界或冻结回对应
+ * 错误且不改数据。 */
+esp_err_t sloop_core_dsyn_reset_lane(uint32_t kit, uint32_t lane, uint32_t src);
+/* 工厂 kit 名（0..SLOOP_DSYN_FACTORY_KITS-1，来自上游 DS_KITS[src].name）。截断到
+ * n-1 且必以 0 结尾；越界 / buf == NULL / n == 0 回 false 并把 buf 置空串。 */
+bool sloop_core_dsyn_factory_name(uint32_t src, char *buf, uint32_t n);
 /* 试听一段该 kit/lane（写上游 dsu_aud_* 队列，由音频路径消费；不改数据）。
  * 越界 kit/lane 与 velocity 0（「无声」）或 > 127 一律拒绝（上游 ED_DSYN_PLAY 同口径）。 */
 void sloop_core_dsyn_audition(uint32_t kit, uint32_t lane, uint32_t velocity);
@@ -377,6 +400,7 @@ bool sloop_core_dsyn_dirty(void);
  * `sloop_core_fm6_set` 返回写后回读值（钳位后的真值）；任何拒绝都返回哨兵
  * `SLOOP_FM6_INVALID`（= -1，落在所有字段范围之外），状态层据此映射错误码。 */
 #define SLOOP_FM6_PATCH_SIZE   155u
+#define SLOOP_FM6_PACKED       128u /* 上游 FM6_PACKED = packed 记录长度（= SLOOP_STORE_BANK_PACKED） */
 #define SLOOP_FM6_OP_FIELDS     21u
 #define SLOOP_FM6_GLOBAL_FIELDS 29u
 #define SLOOP_FM6_GLOBAL_OP      6u /* op 取值：全局字段块 */
@@ -402,6 +426,23 @@ int16_t sloop_core_fm6_field(uint32_t track, uint32_t op, uint32_t field);
 int16_t sloop_core_fm6_set(uint32_t track, uint32_t op, uint32_t field, int16_t v);
 /* 纯解码（UI 投影用，不取锁、无副作用）：越界或 patch == NULL 回 `SLOOP_FM6_INVALID`。 */
 int16_t sloop_fm6_field_from_patch(const uint8_t patch[SLOOP_FM6_PATCH_SIZE], uint32_t op, uint32_t field);
+/* 纯编码（5E-4 Task 18；COMPANION 的 CMD_FM6_SET 与页面在本地编辑缓冲上做读-改-写）：
+ * 按描述符范围（上游 `fm6_max()` 同一张表）钳位后写 patch 的一个字段；名称字段
+ * （op 6 field 19..28）与越界 op/field 回 false 且不改 patch。不取引擎锁、不做 sanitize
+ * （实际落到设备的 155B 由 `sloop_core_fm6_set` / `fm6_unpack` 再 sanitize）。 */
+bool sloop_fm6_write_field(uint8_t patch[SLOOP_FM6_PATCH_SIZE], uint32_t op, uint32_t field, int16_t v);
+
+/* 5E-4 Task 18：FM6 155B live patch ⇄ 128B packed 记录（协议 FM6_GET/PUT 与
+ * `sloop_store_bank_*` 的格式）。逐行转调上游 `eng_fm6.c` 的 fm6_pack/fm6_unpack
+ * （含 fm6_sanitize），不改语义；转换只此一处（ADR 5E §8 第 19 行）。纯函数，不取锁、无副作用。
+ *  - pack：patch 的越界值先按位掩码；packed 里一条记录不用的位（如 b[110] 高 3 位）忽略。
+ *    patch == NULL ⇒ 写全 0 记录；packed == NULL ⇒ 无操作。
+ *  - unpack：保留 sanitize 语义（非名称字段按 `fm6_max()` 钳位、名字非可打印字符换空格、
+ *    ALG 掩到 31）；packed 未用位忽略，内容异常仍返回 true。NULL 入参 ⇒ false。 */
+void sloop_core_fm6_patch_pack(const uint8_t patch[SLOOP_FM6_PATCH_SIZE],
+                               uint8_t packed[SLOOP_FM6_PACKED]);
+bool sloop_core_fm6_patch_unpack(const uint8_t packed[SLOOP_FM6_PACKED],
+                                 uint8_t patch[SLOOP_FM6_PATCH_SIZE]);
 
 /* 选轨 / 静音 / 独奏写（SEL/GLO 层的可听路径）：分别写 song.sel、trk[k].p[P_MUTE]
  * （0/1，上游 N_ONOFF）与 song.solo（低 4 位独奏掩码）。走引擎锁，越界

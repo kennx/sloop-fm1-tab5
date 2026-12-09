@@ -1,0 +1,734 @@
+== soak 300s @ /dev/ttyACM0（采样 300s，循环 12s）
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/soak-20261209-085953.log
+  [PASS] soak 前置：音频流已开
+  [PASS] soak 前置：步窗归一 0/16
+  [PASS] UI TAB mixer → mixer (1) 是 MIXER 的成员页
+  [PASS] UI TAB edit → sound (6) 是 EDIT 的成员页
+  [PASS] UI TAB mix → tools (18) 是 MIX 的成员页
+  [PASS] UI TAB synth → sample (8) 是 SYNTH 的成员页
+  [PASS] UI TAB seq → seq (20) 是 SEQ 的成员页
+  [PASS] UI TAB song → song (11) 是 SONG 的成员页
+  [PASS] UI TAB file → projects (9) 是 FILE 的成员页
+  [PASS] UI TAB sys → system (14) 是 SYS 的成员页
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI sample
+  [PASS] STATE page（sample） = 8
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI fm6p
+  [PASS] STATE page（fm6p） = 13
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI patterns
+  [PASS] STATE page（patterns） = 22
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI presets
+  [PASS] STATE page（presets） = 10
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI device
+  [PASS] STATE page（device） = 19
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] TAP PLAY（恢复播放，LIVE 工具条）
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] UI sound
+  [PASS] STATE page（sound） = 6
+  [PASS] UI tools
+  [PASS] STATE page（tools） = 18
+  [PASS] UI dsyn
+  [PASS] STATE page（dsyn） = 12
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] UI projects
+  [PASS] STATE page（projects） = 9
+  [PASS] UI system
+  [PASS] STATE page（system） = 14
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+   池检查（SEQUENCER 稳态 ×10 轮）: pool_free 48680 -> 48680 (Δ=0B, 单次最小 -36B, 容差 ±128B)
+   逐轮: [48680, 48664, 48668, 48680, 48700, 48676, 48680, 48644, 48688, 48676, 48680]
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] soak STATE playing = 1
+   t=   1s internal_free= 61739B min= 57052B xrun=107 audio_stack_free=2992 render_blocks=13509 duty_mean=36.25% duty_window=na duty_max=127.07% ui_pool_free=48680 key_mean=0us key_max=0us page=20 bpm=90 vbus_mv=1021 temp_c=32.1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 2
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 3
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 2
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 3
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 2
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 3
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 2
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 3
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 2
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 3
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 1
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 2
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 1/5
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 3
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] TOGGLE 0/2
+  [PASS] SEQ MICRO
+  [PASS] SEQ FILL
+  [PASS] SEQ LOCK SET
+  [PASS] SEQ LOCK DEL
+  [PASS] UI song
+  [PASS] STATE page（song） = 11
+  [PASS] TAP SONG card
+  [PASS] TAP SONG entry 1
+  [PASS] UI mixer
+  [PASS] STATE page（mixer） = 1
+  [PASS] TAP 标题 0
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+  [PASS] KEY 音符 down
+  [PASS] KEY 音符 up
+  [PASS] soak STATE playing = 1
+   t= 301s internal_free= 61487B min= 57052B xrun=179 audio_stack_free=2992 render_blocks=65191 duty_mean=32.79% duty_window=31.89% duty_max=137.34% ui_pool_free=48696 key_mean=1116us key_max=5289us page=20 bpm=90 vbus_mv=1031 temp_c=32.1
+  [PASS] UI live
+  [PASS] STATE page（live） = 21
+  [PASS] soak 收尾 STOP
+  [PASS] soak 收尾：STOP 后 2s 内 playing=0
+   save 窗口前 dirty=0（0.2s）
+  [PASS] UI seq
+  [PASS] STATE page（seq） = 20
+   摘要: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/soak-summary-20261209-085953.txt
+  [记录] 功耗记录（仅记录，不设门禁）：INA226 ina=ok 2/2 次；vbus_mv 1021..1031 mV（2/2 次有效）；shunt_uv -3..0 µV（2/2 次有效）；cur_ma -1..0 mA（2/2 次有效）
+  [记录] 温度记录（仅记录，不设门禁）：temp_c 32.1..32.1 ℃（2/2 次有效），首 32.1 → 末 32.1
+  [FAIL] 自启动最低内部堆低于 60KB：min=57052
+  [FAIL] t=1s xrun=107
+  [FAIL] t=301s xrun=179
+  [FAIL] t=301s 占空比 duty_window=31.89% > 2×基线 18.88%（累计 duty_mean=32.79%）
+[FAIL] soak: 0 项断言失败，4 项判定问题

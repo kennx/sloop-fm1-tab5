@@ -1,0 +1,28 @@
+rows to navigate through command history.
+Press TAB when typing command name to auto-complete.
+
+Your terminal application does not support escape sequences.
+
+Line editing and history f
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC START
+W (31609) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (31609) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (31649) sloop_fs: SD 已挂载: /sdcard
+I (31659) rtc_clock: RX8130CE 时间有效: 2026-12-09 08:17:00
+I (31659) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+I (31729) sloop_rec: 录音开始: /sdcard/REC/FM1_20261209-081700.wav（44100 Hz 立体声 16-bit）
+REC START
+sloop>  REC STOP
+REC STOP frames=91732 bytes=366928 file=/sdcard/REC/FM1_20261209-081700.wav crc=0x7071c7a4
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=141897 bytes=567588 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-081700.wav lock=0 date=1 name=FM1 crc=0x7071c7a4 wdrop=0
+sloop>  REC WAV /sdcard/REC/FM1_20261209-081700.wav
+REC WAV rate=44100 ch=2 bits=16 frames=91732
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=3 shown=3
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+sloop>  

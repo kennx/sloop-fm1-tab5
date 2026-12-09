@@ -261,6 +261,23 @@ static void test_dsyn_fields(void)
               "field_from_sound decodes bytes (and rejects field 24)");
     }
 
+    /* 纯编码（COMPANION 的 CMD_DSYN_SET：缓存 lane → 改一个虚拟字段 → DSYN_PUT 的 22B） */
+    {
+        uint8_t raw[22] = {0};
+        raw[1] = 0x04;              /* src 4，无 CLAP */
+        raw[15] = (9u << 3) | 2u;   /* BP, res 9 */
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_CLAP, 1) == 1 && (raw[1] & 0x10u) != 0 &&
+                  (raw[1] & 0x0Fu) == 4u,
+              "write_field sets only the CLAP bit");
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_FLT_RES, 3) == 3 && raw[15] == ((3u << 3) | 2u),
+              "write_field keeps FLT_MODE when writing FLT_RES");
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_FENV, 200) == 127 && (int8_t)raw[17] == 127,
+              "write_field clamps FENV");
+        check(sloop_dsyn_write_field(raw, SLOOP_DSYN_FIELDS, 1) == SLOOP_DSYN_INVALID &&
+                  sloop_dsyn_write_field(NULL, 0, 1) == SLOOP_DSYN_INVALID,
+              "write_field rejects field 24 / NULL");
+    }
+
     /* dirty 记账（上游 ED_DSYN_PUT：任何成功的单字段写都置 dsu_dirty） */
     dsu_dirty = 0;
     check(!sloop_core_dsyn_dirty(), "dsu_dirty can be cleared (test hook)");
@@ -435,6 +452,70 @@ static void test_dsyn_fields(void)
  * 布局 oracle 独立于实现表：算子 21 字段就是 `FP_R1..FP_DET` 在 k*FP_OP 块内的偏移，
  * 全局 29 项 = `FP_PR1..FP_TRNSP`（126..144，19 项）+ 名字 10 字节（145..154，只读）。
  * 范围 oracle 用上游 `fm6_max()` 的同一张表（`fm6_sanitize` 的唯一闸门）。 */
+/* 5E-3 Task 14：名字（head part 16）与「从工厂源还原当前 lane」的本地入口，外加工厂
+ * kit 名查询。期望全部来自上游 DS_KITS（不反推被测函数）。 */
+static void test_dsyn_head_reset(void)
+{
+    sloop_dsyn_sound_t s, lane0;
+    char name[9], b[12];
+    uint8_t crush = 0, src = 0xFF;
+    uint8_t before[22], after[22];
+    int ok;
+
+    check(sloop_core_dsyn_load_factory(0, 7) == ESP_OK, "head/reset: load_factory(0, 7)");
+
+    /* 工厂 kit 名（页面 From 行）：0..31 全部非空、逐字节等于 DS_KITS[src].name */
+    ok = 1;
+    for (uint32_t i = 0; i < SLOOP_DSYN_FACTORY_KITS; i++) {
+        memset(b, 'x', sizeof b);
+        ok = ok && sloop_core_dsyn_factory_name(i, b, sizeof b) && b[0] != '\0' &&
+             strncmp(b, DS_KITS[i].name, 8) == 0;
+    }
+    check(ok, "factory name: every src equals DS_KITS[src].name");
+    check(!sloop_core_dsyn_factory_name(SLOOP_DSYN_FACTORY_KITS, b, sizeof b) && b[0] == '\0',
+          "factory name: src 32 rejected, buf emptied");
+    memset(b, 'x', sizeof b);
+    check(sloop_core_dsyn_factory_name(0, b, 4) && strcmp(b, "808") == 0,
+          "factory name: truncation is NUL-terminated");
+    check(!sloop_core_dsyn_factory_name(0, NULL, sizeof b) && !sloop_core_dsyn_factory_name(0, b, 0),
+          "factory name: NULL / n == 0 rejected");
+
+    /* head part 16：name 8 + crush + src，置 dirty；name 逐字节写入（NUL 补齐） */
+    dsu_dirty = 0;
+    check(sloop_core_dsyn_head(0, "ABCDEFGH", 0x5A, 9) == ESP_OK, "head: writes SYN1");
+    memset(&s, 0, sizeof s);
+    check(sloop_core_dsyn_read(0, 0, &s, name, &crush, &src) == ESP_OK && strcmp(name, "ABCDEFGH") == 0 &&
+              crush == 0x5A && src == 9 && dsu_dirty,
+          "head: name/crush/src round-trip, marks dsu_dirty");
+    check(sloop_core_dsyn_head(0, "A", 0x00, 2) == ESP_OK, "head: short name accepted");
+    check(sloop_core_dsyn_read(0, 0, NULL, name, NULL, NULL) == ESP_OK && strcmp(name, "A") == 0 &&
+              name[1] == '\0' && name[7] == '\0',
+          "head: short name NUL-padded to 8");
+    check(sloop_core_dsyn_head(4, "X", 0, 0) == ESP_ERR_INVALID_ARG &&
+              sloop_core_dsyn_head(0, NULL, 0, 0) == ESP_ERR_INVALID_ARG,
+          "head: kit 4 / NULL name rejected");
+
+    /* reset lane：只覆盖目标 lane，其余 lane 与 name/crush/src 不动 */
+    check(raw_sound(0, 1, before) == ESP_OK, "reset: snapshot lane 1");
+    check(sloop_core_dsyn_set(0, 1, SLOOP_DSYN_WAVE, 4) == 4, "reset: edit lane 1 (WAVE=4)");
+    check(raw_sound(0, 1, after) == ESP_OK && memcmp(before, after, 22) != 0,
+          "reset: lane 1 differs from the factory copy (discriminates)");
+    check(raw_sound(0, 0, lane0.sound) == ESP_OK, "reset: snapshot untouched lane 0");
+    dsu_dirty = 0;
+    check(sloop_core_dsyn_reset_lane(0, 1, 7) == ESP_OK, "reset: lane 1 from factory 7");
+    check(raw_sound(0, 1, after) == ESP_OK && memcmp(before, after, 22) == 0, "reset: lane 1 = factory lane");
+    check(raw_sound(0, 0, after) == ESP_OK && memcmp(lane0.sound, after, 22) == 0,
+          "reset: lane 0 untouched");
+    check(sloop_core_dsyn_read(0, 0, NULL, name, &crush, &src) == ESP_OK && strcmp(name, "A") == 0 &&
+              crush == 0x00 && src == 2,
+          "reset: name/crush/src untouched");
+    check(dsu_dirty, "reset: marks dsu_dirty");
+    check(sloop_core_dsyn_reset_lane(4, 0, 0) == ESP_ERR_INVALID_ARG &&
+              sloop_core_dsyn_reset_lane(0, 16, 0) == ESP_ERR_INVALID_ARG &&
+              sloop_core_dsyn_reset_lane(0, 0, SLOOP_DSYN_FACTORY_KITS) == ESP_ERR_INVALID_ARG,
+          "reset: kit/lane/src bounds rejected");
+}
+
 static void test_fm6_fields(void)
 {
     static const char *const want_op[SLOOP_FM6_OP_FIELDS] = {
@@ -1385,10 +1466,117 @@ static void test_sound_names(void)
     check(ok, "sound names: an out-of-range index leaves an empty string in buf");
 }
 
+/* 5E-4 Task 18：FM6 155B live patch ⇄ 128B packed 记录的互转（协议 FM6_GET/PUT 与
+ * sloop_store_bank_* 之间的唯一转换口）。oracle 分三层：
+ *  - 手工向量：按上游 eng_fm6.c 的 fm6_pack 位序逐字节手算（LC/RC/RS/DET/AMS/KVS/OL/MODE/FC/FF、
+ *    全局 ALG/FB/OKS/LKS/LFW/LPMS/TRNSP、名字），独立于实现；
+ *  - `FM6_INIT` 往返：上游常量本身就是 sanitized 的 packed 记录，pack(unpack(x)) 必须逐字节还原；
+ *  - `sloop_store_bank_current` 的口径（store_tab5.c:1185 `fm6_pack(fm6_patch[song.sel], packed)`）：
+ *    在 host 上 store_tab5.c 无法编入本 TU（它会再 include storage.c/project.c），故用同一行
+ *    表达式 `fm6_pack(fm6_patch[song.sel], …)` 作等价 oracle，逐字节对照。 */
+static void test_fm6_pack(void)
+{
+    enum {
+        T_R1 = 0, T_L4 = 7, T_LC = 11, T_RC = 12, T_RS = 13, T_AMS = 14, T_KVS = 15, T_OL = 16, T_MODE = 17,
+        T_FC = 18, T_FF = 19, T_DET = 20,
+        G_PR1 = 0, G_ALG = 8, G_FB = 9, G_OKS = 10, G_LKS = 15, G_LFW = 16, G_LPMS = 17, G_TRNSP = 18, G_NAME1 = 19,
+    };
+    uint8_t patch[155], back[155], packed[128], want[128], again[128], bank[128];
+    uint8_t save_patch[155];
+
+    /* 手工向量：算子 0 的 21 字段 + 全局 19 字段 + 名字，其余算子清零 */
+    memset(patch, 0, sizeof patch);
+    patch[0 * 21 + T_R1] = 99;
+    patch[0 * 21 + T_L4] = 42;
+    patch[0 * 21 + T_LC] = 3;
+    patch[0 * 21 + T_RC] = 2;
+    patch[0 * 21 + T_RS] = 5;
+    patch[0 * 21 + T_DET] = 14;
+    patch[0 * 21 + T_AMS] = 2;
+    patch[0 * 21 + T_KVS] = 5;
+    patch[0 * 21 + T_OL] = 99;
+    patch[0 * 21 + T_MODE] = 1;
+    patch[0 * 21 + T_FC] = 31;
+    patch[0 * 21 + T_FF] = 77;
+    patch[126 + G_ALG] = 13;
+    patch[126 + G_FB] = 7;
+    patch[126 + G_OKS] = 1;
+    patch[126 + G_LKS] = 1;
+    patch[126 + G_LFW] = 5;
+    patch[126 + G_LPMS] = 3;
+    patch[126 + G_TRNSP] = 48;
+    memcpy(patch + 145, "TESTPATCH ", 10);
+
+    memset(want, 0, sizeof want);
+    want[0] = 99;
+    want[7] = 42;
+    want[11] = (uint8_t)(3 | (2 << 2));           /* LC | RC << 2 */
+    want[12] = (uint8_t)(5 | (14 << 3));          /* RS | DET << 3 */
+    want[13] = (uint8_t)(2 | (5 << 2));           /* AMS | KVS << 2 */
+    want[14] = 99;
+    want[15] = (uint8_t)(1 | (31 << 1));          /* MODE | FC << 1 */
+    want[16] = 77;
+    want[102 + G_ALG] = 13;
+    want[111] = (uint8_t)(7 | (1 << 3));          /* FB | OKS << 3 */
+    want[116] = (uint8_t)(1 | (5 << 1) | (3 << 4)); /* LKS | LFW << 1 | LPMS << 4 */
+    want[117] = 48;
+    memcpy(want + 118, "TESTPATCH ", 10);
+
+    memset(packed, 0xAA, sizeof packed);
+    sloop_core_fm6_patch_pack(patch, packed);
+    check(memcmp(packed, want, sizeof want) == 0,
+          "fm6 pack: hand-computed 128B record (op0 bitfields, ALG/FB/OKS/LKS/LFW/LPMS/TRNSP, name)");
+
+    /* 128 → 155 → 128：unpack 的 sanitize 之后 pack 回来必须稳定（用上游 FM6_INIT 作真值记录） */
+    check(sloop_core_fm6_patch_unpack(FM6_INIT, back), "fm6 unpack: FM6_INIT accepted");
+    sloop_core_fm6_patch_pack(back, again);
+    check(memcmp(again, FM6_INIT, 128) == 0, "fm6 pack/unpack: pack(unpack(FM6_INIT)) == FM6_INIT");
+    sloop_core_fm6_patch_unpack(again, patch);
+    check(memcmp(patch, back, 155) == 0, "fm6 unpack: 128→155→128→155 is stable");
+
+    /* 全 0xFF 记录：高 3 位（b110 / b111 / b116 等）被忽略，两个方向都做掩码，且再次往返不变 */
+    memset(want, 0xFF, sizeof want);
+    sloop_core_fm6_patch_unpack(want, back);
+    sloop_core_fm6_patch_pack(back, packed);
+    check((packed[110] & 0xE0) == 0 && (packed[111] & 0xF0) == 0 && (packed[116] & 0x80) == 0 &&
+              (packed[12] & 0x80) == 0 && (packed[15] & 0xC0) == 0,
+          "fm6 pack: unused high bits of a record are ignored (ALG/FB/OKS/LKS/LFW/LPMS/MODE/FC)");
+    sloop_core_fm6_patch_unpack(packed, patch);
+    sloop_core_fm6_patch_pack(patch, again);
+    check(memcmp(again, packed, 128) == 0, "fm6 pack/unpack: 0xFF record normalises once and stays stable");
+    {   /* 名字/越界值 sanitize：非可打印名字字节变空格、算子字段按 fm6_max() 钳位 */
+        memset(want, 0x7F, sizeof want);
+        sloop_core_fm6_patch_unpack(want, back);
+        check(back[145] == ' ' && back[154] == ' ', "fm6 unpack: non-printable name bytes become spaces");
+        check(back[0 * 21 + T_OL] == 99 && back[0 * 21 + T_DET] == 14 && back[126 + G_FB] == 7 &&
+                  back[126 + G_ALG] == 31 && back[126 + G_TRNSP] == 48,
+              "fm6 unpack: out-of-range voice fields clamp like fm6_max()");
+    }
+
+    /* 与 sloop_store_bank_current 同口径（store_tab5.c:1185）：选中轨 0 的 live patch 打包 */
+    memcpy(save_patch, fm6_patch[0], sizeof save_patch);
+    sloop_core_fm6_patch_unpack(FM6_INIT, patch);
+    fm6_set_patch(0, patch);
+    song.sel = 0;
+    fm6_pack(fm6_patch[song.sel], bank);
+    sloop_core_fm6_patch_pack(fm6_patch[song.sel], packed);
+    check(memcmp(packed, bank, 128) == 0, "fm6 pack: matches sloop_store_bank_current's fm6_pack(fm6_patch[sel])");
+    memcpy(fm6_patch[0], save_patch, sizeof save_patch);
+
+    /* 入参校验：unpack 的 bool 只表达入参有效；pack 的 NULL 目标写全 0 */
+    check(!sloop_core_fm6_patch_unpack(NULL, back) && !sloop_core_fm6_patch_unpack(FM6_INIT, NULL),
+          "fm6 unpack: NULL packed / NULL patch rejected");
+    memset(packed, 0xAA, sizeof packed);
+    sloop_core_fm6_patch_pack(NULL, packed);
+    check(packed[0] == 0 && packed[127] == 0, "fm6 pack: NULL patch writes a zero record");
+}
+
 int main(void)
 {
     test_dsyn_fields();
+    test_dsyn_head_reset();
     test_fm6_fields();
+    test_fm6_pack();
     test_sample_slot();
     test_desc_live();
     test_sound_read();

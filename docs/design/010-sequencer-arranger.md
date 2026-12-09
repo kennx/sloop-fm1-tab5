@@ -145,8 +145,11 @@ SEQ↔SONG ×10 的 `pool_free` 首末差 +16/+84B（≤128B）。
 > 456–516B），13 页 Σest **80,896B**；`SEQ → SONG` 的账面因此更宽。当前预算以
 > `docs/design/008-param-pages.md` 的 est 表与 `UI MEM` 实测为准。
 
-`TAB` 顺序 = `PLAY→TRACKS→GLOBAL→FX→ANALOG→FM6→SAMPLE→STEP→TRANSPORT→SONG→
-PROJECTS→PRESETS→PLAY`；`UI TAB song` 与物理组签共用同一动作函数。
+`TAB` 顺序（现行 15 页，见 `docs/design/005-ui-architecture.md` §4）=
+`MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→SONG→
+PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→MIXER`；`UI TAB song` 与物理组签共用同一动作函数。
+（P4-C 时点顺序 = `PLAY→TRACKS→GLOBAL→FX→ANALOG→FM6→SAMPLE→STEP→TRANSPORT→SONG→
+PROJECTS→PRESETS→PLAY`，页面多已退役。）
 
 ### 6. 原始步与参数锁只经同 TU 薄 adapter 公开
 

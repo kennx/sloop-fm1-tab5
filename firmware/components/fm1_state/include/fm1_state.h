@@ -169,6 +169,7 @@ typedef struct {
     bool full;                                /* 待整轨重读：RELOAD / 选轨变化 / 他轨或越界的 STEP_CHANGED */
     bool quiet;                               /* 自上次整轨读之后到过步 push */
     uint32_t last_ms;                         /* 最近一条步 push 的时刻 */
+    uint32_t full_seq;                        /* full 置位的序号：装载开始时记下，完成时只有没变才清（见 trig_done）*/
 } fm1_state_step_trig_t;
 /* STEP_CHANGED(idx[, track], now_ms)：idx < nstep 且（不带轨号或）是已装载的轨 ⇒ 进 pending；否则 full。并重启静默计时 */
 void fm1_state_steps_trig_step(fm1_state_step_trig_t *t, const fm1_state_steps_t *sp, const edp_push_t *push,
@@ -187,10 +188,12 @@ bool fm1_state_self_reload_take(bool *armed, uint32_t armed_ms, uint32_t now_ms)
  *  只剩主标记那一次，之后的外部重载照常按外源处理。NULL ⇒ false。 */
 bool fm1_state_self_reload_take_ext(bool *armed, uint32_t armed_ms, uint8_t *extra, uint32_t now_ms);
 bool fm1_state_steps_trig_quiet(const fm1_state_step_trig_t *t, uint32_t now_ms);
-/* 一次重读完成：full = 整轨读——清 full 标记与 started（开始读时的 pending 快照）里的位，装载期间没有新 push 才清对账
- * 标记（新到的位留着：那次读可能早于设备的修改）；否则只清已重读的位（done_steps）。单步刷新期间同一步再推一次
- * 分辨不出来，由静默对账兜底 */
-void fm1_state_steps_trig_done(fm1_state_step_trig_t *t, bool full, uint64_t started, uint64_t done_steps);
+/* 一次重读完成：full = 整轨读——清 started（开始读时的 pending 快照）里的位，装载期间没有新 push 才清对账标记
+ * （新到的位留着：那次读可能早于设备的修改）。full 标记只在 full_seq 没变时清：装载期间又来一条 RELOAD / 他轨 push
+ * （那次读可能早于它）⇒ 留着，下一轮再整轨读——否则最后一条 RELOAD 被这次装载的完成吞掉，步数据区会卡在中途快照
+ * （DI-96）。否则只清已重读的位（done_steps）。单步刷新期间同一步再推一次分辨不出来，由静默对账兜底 */
+void fm1_state_steps_trig_done(fm1_state_step_trig_t *t, bool full, uint32_t full_seq, uint64_t started,
+                               uint64_t done_steps);
 
 #ifdef __cplusplus
 }

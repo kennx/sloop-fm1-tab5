@@ -1,0 +1,623 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.2s）
+  [PASS] STORE AUTO OFF
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI mixer
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 64
+  [PASS] mixer-default: 落地页 page=1（期望 1）
+  [fw] SCR
+  [fw] I (9124) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/mixer-default.png  (1280x720 rgb565)
+  [PASS] mixer-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] mixer-default.png: (36,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-default.png: (148,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] mixer-default.png: count(24, 112, 320, 148) track0 present 命中 180（≥100） 最近 (56, 120, 216) 期望 (56, 120, 216)
+  [PASS] mixer-default.png: count(114, 152, 230, 176) text present 命中 45（≥20） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] mixer-default.png: (172,531) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-default.png: (172,248) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 104
+  [PASS] mixer-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer
+  [PASS] UI mixer
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 64
+  [PASS] TAP 380 630
+  [PASS] TAP 796 630
+  [PASS] mixer-muted: 落地页 page=1（期望 1）
+  [fw] SCR
+  [fw] I (25334) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/mixer-muted.png  (1280x720 rgb565)
+  [PASS] mixer-muted.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] mixer-muted.png: (36,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-muted.png: (148,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] mixer-muted.png: count(24, 112, 320, 148) track0 present 命中 180（≥100） 最近 (56, 120, 216) 期望 (56, 120, 216)
+  [PASS] mixer-muted.png: count(336, 608, 424, 652) error present 命中 3538（≥500） 最近 (224, 84, 40) 期望 (224, 84, 40)
+  [PASS] mixer-muted.png: count(344, 614, 416, 646) bg present 命中 84（≥40） 最近 (16, 20, 24) 期望 (16, 20, 24)
+  [PASS] mixer-muted.png: count(752, 608, 840, 652) accent present 命中 3602（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] TAP 796 630
+  [PASS] TAP 380 630
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] PARAM 0 104
+  [PASS] mixer-muted.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer
+  [PASS] TAP 1108 130
+  [PASS] UI
+  [PASS] mixer-editing: 落地页 page=1（期望 1）
+  [fw] SCR
+  [fw] I (41034) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/mixer-editing.png  (1280x720 rgb565)
+  [PASS] mixer-editing.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] mixer-editing.png: (36,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] mixer-editing.png: (148,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] mixer-editing.png: count(960, 112, 1256, 148) track3 present 命中 265（≥100） 最近 (224, 104, 24) 期望 (224, 104, 24)
+  [PASS] mixer-editing.png: count(24, 112, 320, 148) track0 absent 命中 0（=0） 最近 (128, 136, 136) 期望 (56, 120, 216)
+  [PASS] mixer-editing.png: count(1168, 608, 1256, 652) text present 命中 116（≥20） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] mixer-editing.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sound
+  [PASS] UI sound
+  [PASS] UI SOUND SCROLL 0
+  [PASS] UI SOUND FOCUS 0
+  [PASS] sound-default: 落地页 page=6（期望 6）
+  [fw] SCR
+  [fw] I (56904) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sound-default.png  (1280x720 rgb565)
+  [PASS] sound-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sound-default.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sound-default.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-default.png: (19,80) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-default.png: (21,252) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 10）
+  [PASS] sound-default.png: (67,279) panel_hi 实测 (24, 32, 32) 期望 (32, 40, 48)（容差 16）
+  [PASS] sound-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sound
+  [PASS] UI sound
+  [PASS] UI SOUND SCROLL 0
+  [PASS] UI SOUND FOCUS 0
+  [FAIL] UI SOUND SCROLL 99999（响应未匹配，见日志）
+  [PASS] sound-scrolled: 落地页 page=6（期望 6）
+  [fw] SCR
+  [fw] I (72864) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sound-scrolled.png  (1280x720 rgb565)
+  [PASS] sound-scrolled.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sound-scrolled.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sound-scrolled.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-scrolled.png: (21,448) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 10）
+  [PASS] sound-scrolled.png: (116,344) bg 实测 (16, 20, 24) 期望 (16, 20, 24)（容差 10）
+  [PASS] sound-scrolled.png: region(16,118,1088,144) text_dim 命中 1760（≥24） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] sound-scrolled.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sound
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] UI sound
+  [PASS] UI SOUND SCROLL 0
+  [PASS] UI SOUND FOCUS 0
+  [PASS] TAP 160 92
+  [PASS] UI SOUND PICK
+  [PASS] sound-picker-engine: 落地页 page=6（期望 6）
+  [fw] SCR
+  [fw] I (89244) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sound-picker-engine.png  (1280x720 rgb565)
+  [PASS] sound-picker-engine.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sound-picker-engine.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sound-picker-engine.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-picker-engine.png: (160,420) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-picker-engine.png: region(201,204,241,236) accent 命中 1056（≥200） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sound-picker-engine.png: (298,204) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-picker-engine.png: region(188,252,376,278) accent 命中 178（≥20） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] sound-picker-engine.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sound
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=1
+  [PASS] STATE SNAP selected_track=1 = 1
+  [PASS] UI sound
+  [PASS] UI SOUND SCROLL 0
+  [PASS] UI SOUND FOCUS 0
+  [PASS] TAP 512 92
+  [PASS] UI SOUND PICK
+  [PASS] sound-picker-preset: 落地页 page=6（期望 6）
+  [fw] SCR
+  [fw] I (105944) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sound-picker-preset.png  (1280x720 rgb565)
+  [PASS] sound-picker-preset.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sound-picker-preset.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sound-picker-preset.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-picker-preset.png: (160,420) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-picker-preset.png: region(201,204,241,236) accent 命中 1056（≥200） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sound-picker-preset.png: region(188,252,676,568) accent 命中 244（≥20） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] sound-picker-preset.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sound
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI sound
+  [PASS] UI SOUND SCROLL 0
+  [PASS] UI SOUND FOCUS 0
+  [PASS] UI SOUND FOCUS 8
+  [PASS] UI SOUND STATS
+  [PASS] sound-drum: 落地页 page=6（期望 6）
+  [fw] SCR
+  [fw] I (122634) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sound-drum.png  (1280x720 rgb565)
+  [PASS] sound-drum.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sound-drum.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sound-drum.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-drum.png: region(320,80,1080,108) error 命中 1124（≥200） 最近 (224, 84, 40) 期望 (224, 84, 40)
+  [PASS] sound-drum.png: (1200,92) panel_sel 实测 (40, 52, 64) 期望 (40, 52, 64)（容差 10）
+  [PASS] sound-drum.png: (67,467) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] sound-drum.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sound
+  [PASS] UI sound
+  [PASS] UI SOUND SCROLL 0
+  [PASS] UI SOUND FOCUS 0
+  [PASS] UI SOUND CARDTOGGLE 2
+  [PASS] UI SOUND CARDTOGGLE 12
+  [FAIL] UI SOUND STATS（响应未匹配，见日志）
+  [PASS] sound-collapsed: 落地页 page=6（期望 6）
+  [fw] SCR
+  [fw] I (138894) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sound-collapsed.png  (1280x720 rgb565)
+  [PASS] sound-collapsed.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sound-collapsed.png: (148,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sound-collapsed.png: (260,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sound-collapsed.png: (21,364) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 10）
+  [FAIL] sound-collapsed.png: (748,468) bg 实测 (24, 32, 32) 期望 (16, 20, 24)（容差 10）
+  [PASS] sound-collapsed.png: (699,599) panel_hi 实测 (24, 32, 32) 期望 (32, 40, 48)（容差 16）
+  [PASS] sound-collapsed.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI tools
+  [PASS] tools-default: 落地页 page=18（期望 18）
+  [fw] SCR
+  [fw] I (153384) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/tools-default.png  (1280x720 rgb565)
+  [PASS] tools-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] tools-default.png: (260,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] tools-default.png: (372,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] tools-default.png: (54,210) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] tools-default.png: region(24,92,700,130) text_dim 命中 531（≥40） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] tools-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI tools
+  [PASS] TAP CLRSEQ → armed status="AGAIN TO CONFIRM"
+  [PASS] TOOLS CLRSEQ 只预备：armed=True status='AGAIN TO CONFIRM'
+  [PASS] tools-armed: 落地页 page=18（期望 18）
+  [fw] SCR
+  [fw] I (168074) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/tools-armed.png  (1280x720 rgb565)
+  [PASS] tools-armed.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] tools-armed.png: (260,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] tools-armed.png: (372,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] tools-armed.png: (54,210) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] tools-armed.png: (438,210) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] tools-armed.png: region(24,92,700,130) accent 命中 1304（≥40） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] 预备超时未执行：LIVEHASH 90684856 == 90684856
+  [PASS] TAP CLRSEQ → armed status="AGAIN TO CONFIRM"
+  [PASS] 再次点 CLRSEQ 仍是预备（上一次已过期）：armed=True status='AGAIN TO CONFIRM'
+  [PASS] 第二次预备也已过期：LIVEHASH 90684856 == 90684856
+  [PASS] tools-armed.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sample
+  [PASS] UI SAMPLE CLEAR
+  [PASS] UI SAMPLE MODE files
+  [PASS] sample-default: 落地页 page=8（期望 8）
+  [fw] SCR
+  [fw] I (189574) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sample-default.png  (1280x720 rgb565)
+  [PASS] sample-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sample-default.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sample-default.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sample-default.png: region(112,80,346,104) panel_hi 命中 5186（≥200） 最近 (32, 40, 48) 期望 (32, 40, 48)
+  [PASS] sample-default.png: region(1080,196,1156,220) accent 命中 1661（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sample-default.png: region(56,298,1224,338) text_dim 命中 879（≥40） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] sample-default.png: (20,192) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 10）
+  [PASS] sample-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sample
+  [PASS] SAMPLE 清源列表
+  [PASS] SAMPLE Files 模式
+  [PASS] SAMPLE PICK tone.wav
+  [PASS] SAMPLE PICK piano_C4.wav
+  [PASS] SAMPLE PICK pad_G5.wav
+  [PASS] SAMPLE 文件行焦点 = 第 0 行
+  [PASS] sample-files: 落地页 page=8（期望 8）
+  [fw] SCR
+  [fw] I (206974) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sample-files.png  (1280x720 rgb565)
+  [PASS] sample-files.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sample-files.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sample-files.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sample-files.png: region(112,80,346,104) panel_hi 命中 5186（≥200） 最近 (32, 40, 48) 期望 (32, 40, 48)
+  [PASS] sample-files.png: region(1080,196,1156,220) accent 命中 1661（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sample-files.png: count(24, 278, 1256, 318) panel_sel present 命中 48156（≥100） 最近 (40, 52, 64) 期望 (40, 52, 64)
+  [PASS] sample-files.png: region(74,278,434,318) text 命中 90（≥30） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] sample-files.png: region(36,278,66,318) accent 命中 9（≥8） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sample-files.png: region(32,234,932,248) accent 命中 8470（≥1000） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sample-files.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sample
+  [PASS] SAMPLE 清源列表
+  [PASS] SAMPLE Files 模式
+  [PASS] SAMPLE PICK tone.wav
+  [PASS] SAMPLE PICK piano_C4.wav
+  [PASS] SAMPLE PICK pad_G5.wav
+  [PASS] SAMPLE 文件行焦点 = 第 0 行
+  [PASS] UI SAMPLE MODE chop
+  [PASS] sample-chop Grid 归一：div=0（期望 0 = 1 bar）
+  [PASS] sample-chop Equal 归一：value=8（期望 8）
+  [PASS] UI SAMPLE MARK equal
+  [PASS] sample-chop: 落地页 page=8（期望 8）
+  [fw] SCR
+  [fw] I (227914) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/sample-chop.png  (1280x720 rgb565)
+  [PASS] sample-chop.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sample-chop.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] sample-chop.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] sample-chop.png: region(1176,196,1252,220) accent 命中 1638（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sample-chop.png: region(32,230,1248,390) text_dim 命中 9096（≥100） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] sample-chop.png: region(38,242,184,378) panel_sel 命中 17733（≥100） 最近 (40, 52, 64) 期望 (40, 52, 64)
+  [PASS] sample-chop.png: (33,310) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 8）
+  [PASS] sample-chop.png: count(20, 676, 86, 712) accent present 命中 2266（≥400） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] sample-chop.png: count(98, 676, 164, 712) panel_hi present 命中 2198（≥400） 最近 (32, 40, 48) 期望 (32, 40, 48)
+  [PASS] sample-chop.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI dsyn
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 0
+  [PASS] UI DSYN PAGE 0
+  [PASS] dsyn-default: 落地页 page=12（期望 12）
+  [fw] SCR
+  [fw] I (242784) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/dsyn-default.png  (1280x720 rgb565)
+  [PASS] dsyn-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] dsyn-default.png: (220,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-default.png: (404,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] dsyn-default.png: (170,80) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] dsyn-default.png: (26,652) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-default.png: (1196,652) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] dsyn-default.png: count(28, 146, 120, 178) accent present 命中 2642（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] dsyn-default.png: count(28, 124, 1252, 142) accent+track1 PRESENT 命中 225（≥100）
+  [PASS] dsyn-default.png: count(24, 232, 184, 254) text present 命中 112（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] dsyn-default.png: count(656, 232, 816, 254) text present 命中 126（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] dsyn-default.png: count(24, 460, 184, 482) text present 命中 136（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] dsyn-default.png: count(656, 460, 816, 482) text present 命中 144（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] dsyn-default.png: (36,258) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-default.png: (668,258) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] dsyn-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI dsyn
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 0
+  [PASS] UI DSYN PAGE 1
+  [PASS] dsyn-noise: 落地页 page=12（期望 12）
+  [fw] SCR
+  [fw] I (257624) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/dsyn-noise.png  (1280x720 rgb565)
+  [PASS] dsyn-noise.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] dsyn-noise.png: (220,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-noise.png: (404,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] dsyn-noise.png: (170,80) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] dsyn-noise.png: (26,652) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-noise.png: count(28, 124, 1252, 142) accent+track1 PRESENT 命中 225（≥100）
+  [PASS] dsyn-noise.png: count(656, 232, 816, 254) text present 命中 126（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] dsyn-noise.png: (668,258) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-noise.png: (36,258) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] dsyn-noise.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI dsyn
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 5
+  [PASS] UI DSYN PAGE 3
+  [PASS] dsyn-lanes: 落地页 page=12（期望 12）
+  [fw] SCR
+  [fw] I (272574) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/dsyn-lanes.png  (1280x720 rgb565)
+  [PASS] dsyn-lanes.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] dsyn-lanes.png: (220,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-lanes.png: (404,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] dsyn-lanes.png: (416,652) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-lanes.png: (26,652) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] dsyn-lanes.png: (1196,652) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] dsyn-lanes.png: count(28, 124, 1252, 142) accent+track1 PRESENT 命中 225（≥100）
+  [PASS] dsyn-lanes.png: count(656, 460, 816, 482) text present 命中 144（≥40） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] dsyn-lanes.png: (668,486) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] dsyn-lanes.png: (36,258) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] UI DSYN LANE 0
+  [PASS] dsyn-lanes.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] fm6p-default: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (287984) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/fm6p-default.png  (1280x720 rgb565)
+  [PASS] fm6p-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-default.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-default.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] fm6p-default.png: (86,151) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-default.png: (92,180) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] fm6p-default.png: (424,428) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-default.png: count(368, 242, 708, 350) accent present 命中 1742（≥50） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] fm6p-default.png: count(18, 638, 188, 660) text present 命中 70（≥10） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] fm6p-default.png: count(646, 638, 816, 660) text present 命中 161（≥10） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] fm6p-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] UI FM6P OP 2
+  [PASS] fm6p-ops: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (303734) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/fm6p-ops.png  (1280x720 rgb565)
+  [PASS] fm6p-ops.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-ops.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-ops.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] fm6p-ops.png: (1278,428) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-ops.png: (874,402) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-ops.png: (424,428) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] fm6p-ops.png: count(368, 242, 708, 350) accent present 命中 1742（≥50） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] fm6p-ops.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] UI FM6P FOCUS 129
+  [PASS] fm6p-lfo: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (319464) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/fm6p-lfo.png  (1280x720 rgb565)
+  [PASS] fm6p-lfo.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-lfo.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-lfo.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] fm6p-lfo.png: (11,684) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-lfo.png: (639,684) panel_hi 实测 (24, 32, 32) 期望 (32, 40, 48)（容差 16）
+  [PASS] fm6p-lfo.png: count(18, 638, 188, 660) text present 命中 70（≥10） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] fm6p-lfo.png: count(646, 638, 816, 660) text present 命中 161（≥10） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] fm6p-lfo.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] TAP 853 258
+  [PASS] fm6p-alg: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (335204) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/fm6p-alg.png  (1280x720 rgb565)
+  [PASS] fm6p-alg.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-alg.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] fm6p-alg.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] fm6p-alg.png: count(300, 212, 972, 612) accent present 命中 7299（≥500） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] fm6p-alg.png: count(320, 180, 760, 204) text present 命中 293（≥20） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] fm6p-alg.png: count(300, 212, 972, 612) panel present 命中 246383（≥1000） 最近 (24, 32, 32) 期望 (24, 32, 32)
+  [PASS] fm6p-alg.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] UI seq
+  [PASS] SEQ APPLY DSTEP 0 15 56 0
+  [PASS] SEQ APPLY DSTEP 1 4 0 0
+  [PASS] SEQ APPLY DSTEP 2 4112 0 0
+  [PASS] seq drum：步 1 力度 HARD
+  [PASS] seq drum：步 3 力度 SOFT
+  [PASS] seq-drum: 落地页 page=20（期望 20）
+  [fw] SCR
+  [fw] I (352714) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/seq-drum.png  (1280x720 rgb565)
+  [PASS] seq-drum.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] seq-drum.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-drum.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] seq-drum.png: (96,222) track3 实测 (224, 104, 24) 期望 (224, 104, 24)（容差 16）
+  [PASS] seq-drum.png: (288,222) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-drum.png: (198,188) panel_sel 实测 (40, 52, 64) 期望 (40, 52, 64)（容差 16）
+  [PASS] seq-drum.png: (378,98) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-drum.png: (564,168) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-drum.png: (932,160) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-drum.png: region(2,206,58,712) text_dim 命中 1388（≥60） 最近 (136, 148, 152) 期望 (136, 148, 152)
+  [PASS] SEQ APPLY DSTEP 2 4112 0 0
+  [PASS] SEQ APPLY DSTEP 1 0 0 0
+  [PASS] SEQ APPLY DSTEP 0 15 57 0
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] seq-drum.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI seq
+  [PASS] seq-default: 落地页 page=20（期望 20）
+  [fw] SCR
+  [fw] I (368424) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/seq-default.png  (1280x720 rgb565)
+  [PASS] seq-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] seq-default.png: (36,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-default.png: (220,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] seq-default.png: (378,98) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] seq-default.png: (474,98) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (658,98) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (70,188) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (326,188) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (8,184) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (604,160) panel 实测 (32, 40, 48) 期望 (24, 32, 32)（容差 16）
+  [PASS] seq-default.png: (564,168) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: (932,160) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] seq-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI live
+  [PASS] live-default: 落地页 page=21（期望 21）
+  [fw] SCR
+  [fw] I (382894) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/live-default.png  (1280x720 rgb565)
+  [PASS] live-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] live-default.png: (220,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] live-default.png: (404,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] live-default.png: (132,106) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] live-default.png: (20,348) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] live-default.png: (680,348) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 16）
+  [PASS] live-default.png: (670,348) bg 实测 (16, 20, 24) 期望 (16, 20, 24)（容差 16）
+  [PASS] live-default.png: count(16, 86, 104, 126) accent absent 命中 0（=0） 最近 (136, 140, 128) 期望 (224, 176, 40)
+  [PASS] live-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI live
+  [PASS] TAP 60 106
+  [PASS] 起播: STATE SNAP playing=1（期望 1）
+  [PASS] 截屏前 playing=1（期望 1）
+  [PASS] live-playing: 落地页 page=21（期望 21）
+  [fw] SCR
+  [fw] I (397834) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/live-playing.png  (1280x720 rgb565)
+  [PASS] live-playing.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] live-playing.png: (220,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] live-playing.png: (404,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] live-playing.png: (132,106) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 16）
+  [PASS] live-playing.png: count(16, 86, 104, 126) accent present 命中 3214（≥400） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] UI live
+  [PASS] TAP STOP（LIVE 工具条）
+  [PASS] STATE SNAP playing = 0
+  [PASS] live-playing.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI patterns
+  [PASS] TAP 510 96
+  [PASS] patterns-default: 落地页 page=22（期望 22）
+  [fw] SCR
+  [fw] I (413304) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/patterns-default.png  (1280x720 rgb565)
+  [PASS] patterns-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] patterns-default.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] patterns-default.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-default.png: (438,86) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 10）
+  [PASS] patterns-default.png: (610,86) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-default.png: (24,136) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 8）
+  [PASS] patterns-default.png: count(24, 136, 232, 190) accent present 命中 455（≥40） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] patterns-default.png: (976,163) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] UI patterns
+  [PASS] TAP 682 96
+  [PASS] patterns-drums: 落地页 page=22（期望 22）
+  [fw] SCR
+  [fw] I (427994) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/patterns-drums.png  (1280x720 rgb565)
+  [PASS] patterns-drums.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] patterns-drums.png: (404,42) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] patterns-drums.png: (36,42) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-drums.png: (438,86) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-drums.png: (610,86) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 10）
+  [PASS] patterns-drums.png: (24,136) panel 实测 (24, 32, 32) 期望 (24, 32, 32)（容差 8）
+  [PASS] patterns-drums.png: count(24, 136, 232, 190) track3 present 命中 616（≥40） 最近 (224, 104, 24) 期望 (224, 104, 24)
+  [PASS] patterns-drums.png: (976,163) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] patterns-drums.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] recorder-default: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (442834) sloop_console: SCR: 传输前 PSRAM 剩余 26841336 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811/recorder-default.png  (1280x720 rgb565)
+  [PASS] recorder-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-default.png: (932,8) accent 实测 (224, 176, 40) 期望 (224, 176, 40)（容差 16）
+  [PASS] recorder-default.png: (36,8) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] recorder-default.png: count(24, 96, 324, 136) text present 命中 415（≥120） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] recorder-default.png: count(360, 96, 480, 136) accent present 命中 4541（≥2000） 最近 (224, 176, 40) 期望 (224, 176, 40)
+  [PASS] recorder-default.png: count(1000, 96, 1256, 136) track1+accent+text_dim PRESENT 命中 9819（≥2000）
+  [PASS] recorder-default.png: (618,102) panel_hi 实测 (32, 40, 48) 期望 (32, 40, 48)（容差 10）
+  [PASS] recorder-default.png: count(24, 192, 724, 218) text present 命中 258（≥60） 最近 (240, 244, 248) 期望 (240, 244, 248)
+  [PASS] recorder-default.png: 条目后 LIVEHASH 90684856 == 归一起点 90684856
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 420 116
+  [PASS] REC MONITOR off
+[INFO] PNG 28/38 张（SKIP 0 条：无）；锚点 186 个；截屏复位重试 0 次
+[INFO] ABORT: cannot verify the working project (STATE/ENG 快照缺少 'playing=(\\d)') — autosave left OFF; reboot the device to recover from flash；选轨/步窗/页未还原（仍为归一值）；已出的 PNG 与 matrix.csv 在 /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811
+ABORT: cannot verify the working project (STATE/ENG 快照缺少 'playing=(\\d)') — autosave left OFF; reboot the device to recover from flash；选轨/步窗/页未还原（仍为归一值）；已出的 PNG 与 matrix.csv 在 /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/matrix-20261210-012811

@@ -3,10 +3,12 @@
  * 本地引擎，没有映射的命令被拒绝。AppState 与接口不随模式变。 */
 #include "state_internal.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "sloop_store.h" /* sloop_store_note_activity（自动存档的活动计时） */
-#include "sloop_hal.h"  /* 平台设置（亮度/音量/输出路由；副作用即时、NVS 延迟） */
+#include "sloop_seq.h"   /* sloop_seq_frozen（采样导入的冻结门） */
+#include "sloop_hal.h"   /* 平台设置（亮度/音量/输出路由；副作用即时、NVS 延迟） */
 
 #ifdef HOST_TEST
 #define state_warn(...) ((void)0) /* host 单测无日志后端（告警路径由设备证据覆盖） */
@@ -597,6 +599,39 @@ static void cmd_dsyn_crush(app_state_t *s, uint32_t kit, uint16_t value)
     state_refresh_dsyn_locked();
 }
 
+/* kit 级 head（name 8 + crush + src；5E-3 Task 14）：形状错误在状态层先拒，core 的
+ * 哨兵只剩「冻结」；成功后同拍重取 dsyn 投影（name/crush/src/dirty）。 */
+static void cmd_dsyn_head(app_state_t *s, uint32_t kit, const char *name, uint32_t crush, uint32_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || name == NULL || crush > 255u || src >= SLOOP_DSYN_FACTORY_KITS) {
+        s->synth_status = APP_SYNTH_STATUS_INVALID;
+        return;
+    }
+    esp_err_t ret = sloop_core_dsyn_head(kit, name, (uint8_t)crush, (uint8_t)src);
+    switch (ret) {
+    case ESP_OK: s->synth_status = APP_SYNTH_STATUS_OK; break;
+    case ESP_ERR_INVALID_STATE: s->synth_status = APP_SYNTH_STATUS_FROZEN; break;
+    default: s->synth_status = APP_SYNTH_STATUS_INVALID; break;
+    }
+    if (ret == ESP_OK) state_refresh_dsyn_locked();
+}
+
+/* 从工厂源还原当前 lane（5E-3 Task 14；只覆盖一个 lane）。 */
+static void cmd_dsyn_reset_lane(app_state_t *s, uint32_t kit, uint32_t lane, uint32_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || lane >= SLOOP_DSYN_LANES || src >= SLOOP_DSYN_FACTORY_KITS) {
+        s->synth_status = APP_SYNTH_STATUS_INVALID;
+        return;
+    }
+    esp_err_t ret = sloop_core_dsyn_reset_lane(kit, lane, src);
+    switch (ret) {
+    case ESP_OK: s->synth_status = APP_SYNTH_STATUS_OK; break;
+    case ESP_ERR_INVALID_STATE: s->synth_status = APP_SYNTH_STATUS_FROZEN; break;
+    default: s->synth_status = APP_SYNTH_STATUS_INVALID; break;
+    }
+    if (ret == ESP_OK) state_refresh_dsyn_locked();
+}
+
 /* 试听不改数据（上游只写 dsu_aud_* 队列），因此不刷新投影；velocity 0 是「无声」、
  * >127 越界，两者都是命令错误且不调 core（上游 ED_DSYN_PLAY 同口径）。 */
 static void cmd_dsyn_audition(app_state_t *s, uint32_t kit, uint32_t lane, uint32_t velocity)
@@ -648,6 +683,52 @@ static void cmd_sample_erase(app_state_t *s, uint32_t slot)
         return;
     }
     state_synth_result(s, sloop_store_sample_erase(slot));
+}
+
+/* 5E-2 Task 8：采样导入。状态层不做文件 I/O：路径先拷进栈缓冲，再交给 main 注册的
+ * LOCAL 执行端。执行端只**入队**（异步 job，5E-2 Task 8 复审）：真正的读/解码/组装/
+ * 写槽由调用方在 `state_apply` 返回后 pump（console / LVGL tick；内部 RAM 栈）。
+ * 校验次序：形状（槽/kind/路径）→ 走带 → 冻结 → 存储就绪 → 执行端。
+ * shape 错 = INVALID（不碰任何外部状态）。 */
+#define STATE_SAMPLE_PATH_MAX 96u
+
+static void cmd_sample_import(app_state_t *s, const edit_cmd_t *cmd)
+{
+    char path[STATE_SAMPLE_PATH_MAX];
+
+    if (cmd->a >= SLOOP_STORE_SAMPLES || cmd->b > 1u || cmd->p == NULL || cmd->n == 0u ||
+        cmd->n >= STATE_SAMPLE_PATH_MAX || memchr(cmd->p, '\0', cmd->n) != NULL) {
+        s->synth_status = APP_SYNTH_STATUS_INVALID;
+        return;
+    }
+    memcpy(path, cmd->p, cmd->n);
+    path[cmd->n] = '\0';
+    if (s->core.playing) {
+        s->synth_status = APP_SYNTH_STATUS_BLOCKED; /* 走带中不改槽（与存储层同一门） */
+        return;
+    }
+    if (sloop_seq_frozen()) {
+        s->synth_status = APP_SYNTH_STATUS_FROZEN;
+        return;
+    }
+    if (!sloop_store_ready()) {
+        s->synth_status = APP_SYNTH_STATUS_ERROR;
+        return;
+    }
+    state_sample_import_t imp = state_sample_import_locked();
+    if (imp.fn == NULL) {
+        s->synth_status = APP_SYNTH_STATUS_ERROR;
+        return;
+    }
+    bool ok = imp.fn((uint8_t)cmd->a, (uint8_t)cmd->b, path, imp.user);
+    s->synth_status = ok ? APP_SYNTH_STATUS_OK : APP_SYNTH_STATUS_ERROR;
+    /* 立即给 UI 一个 build 态；job 的后续状态由 media provider 每拍覆盖。 */
+    memset(&s->sample_job, 0, sizeof s->sample_job);
+    s->sample_job.state = ok ? 1u : 5u; /* sloop_sample.h：1 build / 5 err */
+    s->sample_job.slot = (uint8_t)cmd->a;
+    s->sample_job.kind = (uint8_t)cmd->b;
+    s->sample_job.pct = ok ? 0u : 100u;
+    snprintf(s->sample_job.msg, sizeof s->sample_job.msg, "%s", ok ? "queued" : "import");
 }
 
 /* ------------------------------------ P4-E Task 4: settings / 平台设置 ---------------
@@ -1034,8 +1115,11 @@ static bool state_apply_local(app_state_t *s, const edit_cmd_t *cmd)
     case CMD_DSYN_STORE: cmd_dsyn_store(s); break;
     case CMD_DSYN_AUDITION: cmd_dsyn_audition(s, cmd->a, cmd->b, cmd->v); break;
     case CMD_DSYN_CRUSH: cmd_dsyn_crush(s, cmd->a, cmd->v); break;
+    case CMD_DSYN_HEAD: cmd_dsyn_head(s, cmd->a, (const char *)cmd->p, cmd->b, cmd->n); break;
+    case CMD_DSYN_RESET_LANE: cmd_dsyn_reset_lane(s, cmd->a, cmd->b, cmd->v); break;
     case CMD_FM6_SET: cmd_fm6_set(s, cmd->a, cmd->b, cmd->n, cmd->v); break;
     case CMD_SAMPLE_ERASE: cmd_sample_erase(s, cmd->a); break;
+    case CMD_SAMPLE_IMPORT: cmd_sample_import(s, cmd); break;
     case CMD_SETTINGS_SET: cmd_settings_set(s, cmd->a, cmd->v); break;
     case CMD_SYS_BRIGHT:
     case CMD_SYS_VOLUME:
@@ -1082,7 +1166,10 @@ static bool cmd_local_only(edit_cmd_type_t type)
     case CMD_SYS_BRIGHT:
     case CMD_SYS_VOLUME:
     case CMD_SYS_OUTPUT:
-    case CMD_SELFTEST_RUN: return true;
+    case CMD_SELFTEST_RUN:
+    /* 5E-2 Task 9b：采样导入在两模式都由本地 media job 处理（COMPANION 下 job 把组装好的
+     * hdr/data 交给 fm1_state 的 SMP 会话，不写本地槽）；交给 FM-1 执行端会落成「未映射 ⇒ 拒绝」。 */
+    case CMD_SAMPLE_IMPORT: return true;
     default: return false;
     }
 }

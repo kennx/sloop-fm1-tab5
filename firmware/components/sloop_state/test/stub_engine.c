@@ -730,6 +730,30 @@ esp_err_t sloop_core_dsyn_load_factory(uint32_t kit, uint32_t src)
     return ESP_OK;
 }
 
+esp_err_t sloop_core_dsyn_head(uint32_t kit, const char name[8], uint8_t crush, uint8_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || name == NULL || src >= g_stub.dsyn_factory_count) return ESP_ERR_INVALID_ARG;
+    if (g_stub.seq_frozen) return ESP_ERR_INVALID_STATE;
+    memset(g_stub.dsyn_name[kit], 0, 9);
+    size_t n = 0;
+    while (n < 8u && name[n] != '\0') n++;
+    memcpy(g_stub.dsyn_name[kit], name, n);
+    g_stub.dsyn_crush[kit] = crush;
+    g_stub.dsyn_src[kit] = src;
+    g_stub.dsu_dirty = true;
+    return ESP_OK;
+}
+
+esp_err_t sloop_core_dsyn_reset_lane(uint32_t kit, uint32_t lane, uint32_t src)
+{
+    if (kit >= SLOOP_DSYN_KITS || lane >= SLOOP_DSYN_LANES || src >= g_stub.dsyn_factory_count)
+        return ESP_ERR_INVALID_ARG;
+    if (g_stub.seq_frozen) return ESP_ERR_INVALID_STATE;
+    memset(g_stub.dsyn[kit][lane].sound, (int)(0xA0u + src), sizeof g_stub.dsyn[kit][lane].sound);
+    g_stub.dsu_dirty = true;
+    return ESP_OK;
+}
+
 void sloop_core_dsyn_audition(uint32_t kit, uint32_t lane, uint32_t velocity)
 {
     g_stub.dsyn_audition_calls++;

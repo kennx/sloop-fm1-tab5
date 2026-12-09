@@ -1,0 +1,11 @@
+== inject seq @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-seq-20261209-222422.log
+  [PASS] ⓪ FM-1 已接：link=ready proto=12 need_upgrade=0
+  [PASS] ⓪ 入口 SYNC MODE {'mode': 'local', 'valid': 1, 'stale': 0, 'queue': 0}（LOCAL 且快照 valid=1 stale=0；已等初载）
+  [FAIL] 场景中断：FM1 GET 1 29 回显异常：'FM1 GET 1 29\r\nFM1 GET ERR timeout\r\nCommand returned non-zero error code: 0x1 (ERROR)\r\nsloop>'
+  [PASS] ⑦ 收口：回入口页
+  [PASS] ⑦ 收口：LIVEHASH 入口 6D11DE02 == 出口 6D11DE02
+  [PASS] ⑦ 收口：autosave 回入口开关
+  [PASS] LIVEHASH 入口 6D11DE02 == 出口 6D11DE02
+[FAIL] seq: 1 项断言/抽检未通过（见上）
+SEQ-EXIT=1

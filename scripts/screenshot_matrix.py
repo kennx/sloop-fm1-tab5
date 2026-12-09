@@ -39,13 +39,15 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
 
 幂等（可重复运行；**工作工程不写 flash，但不是「全程不写 flash」**）:
     前提：`STATE SNAP rec` 必须是 off（走带会录 take）——否则在改动任何状态之前拒绝运行。
-    前提（不归一，入口须满足）：轨 0 的引擎既不是 SAMPLE 也不是 FM6——`sample-default`（页眉
-    红字的锁定态）与 `fm6p-default`（状态行 `NOT FM6`）断言的就是锁定页；轨 0 已是这两种引擎时
-    这两个条目会红，不是脚本缺陷（`sample-usr` / `fm6p-engine` 自己经宏临时换引擎并还原）。
-    写 flash 的只有三处，都不碰工程对象：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
+    FM6P 四条都由 `@fm6` 宏保证选中轨引擎是 FM6（5E-4 Task 19/20：页重做成库条 + 算法图 +
+    六张算子卡；`default/ops/lfo/alg` 四态；锁定页拒绝由 `synth` 场景覆盖）。
+    `sample default/files/chop` 不依赖引擎（空源列表 / 文件行 / 波形），引擎值只作可见性区分。
+    写 flash 的只有三处（外加可选的 fixture 上传）：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
     theme——各置一次 settings dirty，1s 存储任务的静默窗口把 `OBJ_SETTINGS` 写一次（收尾还原
-    palette/theme 时至多再一次）；② SELFTEST 条目——chip worker 自检前落盘一次；③ 上述之外的
-    路径不写（`STORE AUTO OFF` 包住全程，palette 已是 4 且 theme 已关的设备上一次都不写）。
+    palette/theme 时至多再一次）；② SELFTEST 条目——chip worker 自检前落盘一次；③ `sample files/chop`
+    首次在 `/storage/in` 缺 fixture 时用 `FS PUT` 写入三份 WAV（大小相同则跳过，只碰测试目录、不碰工程/
+    设置对象）；④ 上述之外的路径不写（`STORE AUTO OFF` 包住全程，palette 已是 4 且 theme 已关的设备上
+    一次都不写）。
     开头记录起点（页 / 选中轨 / 步窗 / palette·theme / autosave 开关 / 四轨引擎·预置 / LIVEHASH）→
     `STORE AUTO OFF` → 停走带 → `UI WINDOW 0 16` + 选轨 0；
     条目内 TAP 改过的参数逐个 `PARAM` 写回，换过引擎的轨 = `ENG TRACK` 回原引擎·预置 + 71 参数
@@ -102,7 +104,7 @@ PAGE_NAME = dict(inject.NAV_ORDER)                   # 页 id → 页名
 PARAMS = 71                   # 上游 P_COUNT（三条合成轨的 p[] 长度）
 BATCH_PAIRS = 14              # PARAM BATCH 每命令的对数：esp_console max_cmdline_args=32 含命令名，
                               # 15 对（32 个词）实测被拒（设备 matrix-20261125-112557 的用法行回显）
-ENGINE_SAMPLE, ENGINE_FM6 = 4, 9
+ENGINE_FM6 = 9
 MATRIX_PNG = "{page}-{state}.png"
 CSV_NAME = "matrix.csv"
 SETTLE_S = 0.25               # 置态后、SCR 前的稳定等待（≥ 若干个 30ms UI 拍）
@@ -199,6 +201,19 @@ class ClassCount:
         return self.rect(ctx) if callable(self.rect) else self.rect
 
 
+class AnyInk:
+    """框内**多个类别合计**的像素数 ≥ min_count（DSYN 横幅：dirty = accent、stored = green，
+    两态都算「横幅在」；单类 ClassCount 会把另一态判成缺失）。"""
+
+    def __init__(self, rect, classes: tuple, sense: str, min_count: int, tol: int = TOL):
+        assert sense == PRESENT
+        assert min_count > 0
+        self.rect, self.classes, self.sense, self.min_count, self.tol = rect, tuple(classes), sense, min_count, tol
+
+    def __call__(self, ctx):
+        return self.rect(ctx) if callable(self.rect) else self.rect
+
+
 def check_anchor(img, anchor, pixels: dict, ctx: dict):
     """返回 (ok, 摘要)；anchor 解析为 None 时返回 (None, "n/a")。"""
     if isinstance(anchor, ClassCount):
@@ -216,6 +231,13 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
             want = f"{anchor.min_count}..{anchor.max_count}"
         return ok, (f"count{box} {anchor.cls} {anchor.sense} 命中 {n}（{want}）"
                     f" 最近 {got} 期望 {pixels[anchor.cls]}")
+    if isinstance(anchor, AnyInk):
+        box = anchor(ctx)
+        if box is None:
+            return None, "n/a"
+        n = sum(_count_class(img, box, pixels[c], anchor.tol)[0] for c in anchor.classes)
+        return (n >= anchor.min_count,
+                f"count{box} {'+'.join(anchor.classes)} PRESENT 命中 {n}（≥{anchor.min_count}）")
     a = anchor(ctx) if callable(anchor) else anchor
     if a is None:
         return None, "n/a"
@@ -280,7 +302,54 @@ SOUND_PICK_ENGINE_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
 SOUND_PICK_PRESET_TEXT = (inject.SOUND_PICK_LIST_X + 12, SOUND_PICK_Y0 + 4,
                           inject.SOUND_PICK_LIST_X + 500, SOUND_PICK_Y0 + 320, "accent", 20, 24)
 SOUND_STATES = ("default", "scrolled", "picker-engine", "picker-preset", "drum", "collapsed")
+# DSYN 页（5E-3 Task 15）三态锚点：几何取 inject 的 DSYN_* 宏（与 page_dsyn.c / dsyn_layout.c 同源）。
+# 横幅用 AnyInk：dirty = accent、stored = green 两态都算「横幅在」；Swift = 卡片标题墨量。
+def _dsyn_card_title(card: int) -> ClassCount:
+    title, x, y, w, h, cols, n = inject.DSYN_CARDS[card]
+    return ClassCount((x + 8, TABCAT + y + 4, x + 168, TABCAT + y + 26), "text", PRESENT, 40)
+
+
+def _dsyn_focus(flat: int, cls: str):
+    return (*inject.dsyn_focus_probe(flat), cls)
+
+
+DSYN_BANNER = AnyInk(inject.DSYN_BANNER_BOX, ("accent", "track1"), PRESENT, 100)
+DSYN_STORE = ClassCount(inject.DSYN_STORE_BOX, "accent", PRESENT, 500)
+# FM6P 页（5E-4 Task 19/20）四态锚点：库条选中轨 chip（accent）/槽 chip（panel_hi）、
+# 算法图的载波方框（accent 墨量）、算子卡选中边框、LFO/PEG 标题墨量、LFO 焦点框。
+FM6P_TRACK0_CHIP = (inject.FM6P_LIB[0] + inject.FM6P_LIB_TRACK_X + 6,
+                    inject.FM6P_LIB[1] + inject.FM6P_LIB_ROW1_Y + inject.FM6P_LIB_BTN_H // 2 + TABCAT)
+FM6P_DIAG_BOX = (inject.FM6P_VOICE[0] + inject.FM6P_DIAG_X,
+                 TABCAT + inject.FM6P_VOICE[1] + inject.FM6P_DIAG_Y,
+                 inject.FM6P_VOICE[0] + inject.FM6P_DIAG_X + inject.FM6P_DIAG_W,
+                 TABCAT + inject.FM6P_VOICE[1] + inject.FM6P_DIAG_Y + inject.FM6P_DIAG_H)
+FM6P_DIAG_INK = ClassCount(FM6P_DIAG_BOX, "accent", PRESENT, 50)
+FM6P_LFO_TITLE = ClassCount((inject.FM6P_LFO_X + 10, TABCAT + inject.FM6P_LFO_Y + 2,
+                             inject.FM6P_LFO_X + 180, TABCAT + inject.FM6P_LFO_Y + 24),
+                            "text", PRESENT, 10)
+FM6P_PEG_TITLE = ClassCount((inject.FM6P_PEG_X + 10, TABCAT + inject.FM6P_PEG_Y + 2,
+                             inject.FM6P_PEG_X + 180, TABCAT + inject.FM6P_PEG_Y + 24),
+                            "text", PRESENT, 10)
+FM6P_ALG_MENU_BOX = (inject.FM6P_ALG_MENU_X, TABCAT + inject.FM6P_ALG_MENU_Y,
+                     inject.FM6P_ALG_MENU_X + 8 * inject.FM6P_ALG_MENU_CELL_W,
+                     TABCAT + inject.FM6P_ALG_MENU_Y + 4 * inject.FM6P_ALG_MENU_CELL_H)
+FM6P_ALG_SELECTED = ClassCount(FM6P_ALG_MENU_BOX, "accent", PRESENT, 500)
+FM6P_ALG_TITLE = ClassCount((inject.FM6P_MENU_X + 20, TABCAT + inject.FM6P_MENU_Y + 4,
+                             inject.FM6P_MENU_X + 460, TABCAT + inject.FM6P_MENU_Y + 28),
+                            "text", PRESENT, 20)
+FM6P_ALG_CELLS = ClassCount(FM6P_ALG_MENU_BOX, "panel", PRESENT, 1000)
+
+
+def _fm6p_focus(flat: int, cls: str):
+    x, y, w, h = inject.fm6p_knob_rect(flat)
+    return (x + 3, TABCAT + y + h // 2, cls)
+
+
+SAMPLE_STATES = ("default", "files", "chop")
 MIXER_STATES = ("default", "muted", "editing")
+DSYN_STATES = ("default", "noise", "lanes")
+FM6P_STATES = ("default", "ops", "lfo", "alg")
+PATTERNS_STATES = ("default", "drums")
 MIXER_STRIP_X0 = inject.MIXER_STRIP_X0
 MIXER_STRIP_W = inject.MIXER_STRIP_W
 MIXER_STRIP_PITCH = inject.MIXER_STRIP_PITCH
@@ -321,7 +390,42 @@ def sound_ring_anchor(card: int, slot: int, cls: str, collapsed: int = 0, scroll
     return (cx - 31, cy + 31, cls, 16)
 
 
-SAMPLE_HEADER_ERR = (24, SOUND_ROW_Y + 4, 600, SOUND_ROW_Y + 32, "error", 40)
+# Samples 页（5E-2 Task 10/11）锚点：几何全部取 inject 的 `SAMPLE_*` 宏（与 page_sample_layout.h 同源）。
+SAMPLE_HEADER_SLOT = (inject.SAMPLE_SLOT_X + 8, TABCAT + inject.SAMPLE_HEADER_Y + 4,
+                      inject.SAMPLE_SLOT_X + inject.SAMPLE_SLOT_W - 8,
+                      TABCAT + inject.SAMPLE_HEADER_Y + inject.SAMPLE_HEADER_H - 4, "panel_hi", 200)
+SAMPLE_FILES_CHIP = (inject.SAMPLE_FILES_X + 4, TABCAT + inject.SAMPLE_MODE_Y + 4,
+                     inject.SAMPLE_FILES_X + inject.SAMPLE_MODE_W - 4,
+                     TABCAT + inject.SAMPLE_MODE_Y + inject.SAMPLE_MODE_H - 4, "accent", 500)
+SAMPLE_CHOP_CHIP = (inject.SAMPLE_CHOP_X + 4, TABCAT + inject.SAMPLE_MODE_Y + 4,
+                    inject.SAMPLE_CHOP_X + inject.SAMPLE_MODE_W - 4,
+                    TABCAT + inject.SAMPLE_MODE_Y + inject.SAMPLE_MODE_H - 4, "accent", 500)
+SAMPLE_EMPTY_HINT = (inject.SAMPLE_CARD_X + 40, TABCAT + inject.SAMPLE_FILE_ROW_Y + 20,
+                     inject.SAMPLE_CARD_X + inject.SAMPLE_CARD_W - 40,
+                     TABCAT + inject.SAMPLE_FILE_ROW_Y + 60, "text_dim", 40)
+SAMPLE_CARD_BG = (inject.SAMPLE_CARD_X + 4, TABCAT + inject.SAMPLE_CARD_Y + 8, "panel", 10)
+SAMPLE_FILE_ROW = ClassCount(inject.sample_ui_file_row_box(0), "panel_sel", PRESENT, 100)
+SAMPLE_FILE_NAME = (inject.SAMPLE_COL_NAME_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
+                    inject.SAMPLE_COL_NAME_X + inject.SAMPLE_COL_NAME_W,
+                    TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "text", 30)
+SAMPLE_PLAY_GLYPH = (inject.SAMPLE_COL_PLAY_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
+                     inject.SAMPLE_COL_PLAY_X + inject.SAMPLE_COL_PLAY_W,
+                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "accent", 8)
+SAMPLE_USAGE_BAR = (inject.SAMPLE_USAGE_X, TABCAT + inject.SAMPLE_USAGE_Y,
+                    inject.SAMPLE_USAGE_X + inject.SAMPLE_USAGE_W,
+                    TABCAT + inject.SAMPLE_USAGE_Y + inject.SAMPLE_USAGE_H, "accent", 1000)
+SAMPLE_WAVE_PEAKS = (inject.SAMPLE_WAVE_X, TABCAT + inject.SAMPLE_WAVE_Y,
+                     inject.SAMPLE_WAVE_X + inject.SAMPLE_WAVE_W,
+                     TABCAT + inject.SAMPLE_WAVE_Y + inject.SAMPLE_WAVE_H, "text_dim", 100)
+SAMPLE_SELECTED_CHOP = (inject.SAMPLE_WAVE_X + 6, TABCAT + inject.SAMPLE_WAVE_Y + 12,
+                        inject.SAMPLE_WAVE_X + inject.SAMPLE_WAVE_W // 8,
+                        TABCAT + inject.SAMPLE_WAVE_Y + inject.SAMPLE_WAVE_H - 12, "panel_sel", 100)
+SAMPLE_MARK = (inject.SAMPLE_WAVE_X + 1, TABCAT + inject.SAMPLE_WAVE_Y + 80, "accent", 8)
+SAMPLE_PAD = lambda i, cls: ClassCount(  # noqa: E731
+    (inject.SAMPLE_PAD_X0 + i * inject.SAMPLE_PAD_PITCH + 4,
+     TABCAT + inject.SAMPLE_PAD_Y + 4,
+     inject.SAMPLE_PAD_X0 + i * inject.SAMPLE_PAD_PITCH + inject.SAMPLE_PAD_W - 4,
+     TABCAT + inject.SAMPLE_PAD_Y + inject.SAMPLE_PAD_H - 4), cls, PRESENT, 400)
 TOOLS_FILL = lambda i: (inject.TOOLS_CHIP[i][0] - 150, inject.TOOLS_CHIP[i][1] - 52)  # noqa: E731
 # LIVE 工具条 PLAY 按钮（page_live.c 的 LIVE_PLAY_X=16 / LIVE_TB_BTN_Y=14 / 88×40）：播放 =
 # UI_ACCENT 实色（文字 UI_BG）、停止 = accent 41% 混 panel 的底色（page_live.c live_draw_toolbar）。
@@ -343,6 +447,14 @@ def _page_cmd(page: str) -> tuple:
 
 
 DEV_PAGE_BOX = (0, TABCAT, W, TABCAT + len(inject.DEV_ROW) * inject.DEV_ROW_H)   # DEVICE 页 8 行的页面区
+
+# RECORDER（5E-6 Task 31/32）：四态锚点。几何取 page_recorder_layout.h 的屏幕绝对坐标
+# （与 inject.REC_* 同源）。recording = 红 Stop / 红计时 / 红 REC 徽章；test = Test chip
+# accent 实色 / 状态行 INPUT TEST（UI_TEXT_DIM）/ Spectrum 卡标题；no-link = NO FM-1 黄徽章 /
+# Rec 按钮灰（accent 缺席）/ 标题。default 条目在 MATRIX 里单独定义（任一徽章在场）。
+RECORDER_TITLE = ClassCount((24, 96, 324, 136), "text", PRESENT, 120)
+RECORDER_STATUS = ClassCount((24, 648, 1256, 680), "text_dim", PRESENT, 40)
+RECORDER_SPECTRUM_TITLE = ClassCount((36, 402, 548, 428), "text", PRESENT, 40)
 
 
 # ---------------------------------------------------------------- 矩阵定义 ---
@@ -391,21 +503,64 @@ MATRIX = [
     E("tools", "armed", [_page_cmd("tools"), "@armed"], [
         (*TOOLS_FILL(0), "accent"), (*TOOLS_FILL(1), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "accent", 40)],
        post=("@armed_timeout",)),           # 截屏后等窗口过期，再点一次证明「未执行」
-    E("sample", "default", ["@track0", _page_cmd("sample")], [
-        SAMPLE_HEADER_ERR, (482, 454, "bg", 12)]),                              # 空槽 5 不建旋钮
-    E("sample", "usr", ["@sample"], [
-        (*inject.SAMPLE_SLOT_BOX, "accent", 30, 24), (*inject.SAMPLE_STATUS_BOX, "track1", 30, 24)]),
-    E("dsyn", "default", [_page_cmd("dsyn")], [
-        (*inject.dsyn_kit_chip_probe(0), "accent"), (*inject.dsyn_page_chip_probe(0), "accent")]),
-    E("fm6p", "default", ["@track0", _page_cmd("fm6p")], [(*inject.FM6P_STATUS_BOX, "error", 40)]),
-    E("fm6p", "engine", ["@fm6", _page_cmd("fm6p")], [
-        (*inject.fm6p_op_chip_probe(0), "accent"), (*inject.fm6p_page_chip_probe(0), "accent"), KNOB0_VALUE]),
+    # SAMPLE（5E-2 Task 10 独立页 / Task 11 三态）：default = 空源列表 + files 模式；files = Open/Pick 三份
+    # fixture 后的文件行（行选中底 / 文件名 / 用量条）；chop = 同一批源 + Equal 8 标记（波形 / 选中 chop /
+    # 标记线 / 键垫）。状态用 `UI SAMPLE …` 与页面动作同一路径，不写槽、不改引擎。
+    E("sample", "default", ["@track0", _page_cmd("sample"), "@sample_clear"], [
+        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_EMPTY_HINT, SAMPLE_CARD_BG]),
+    E("sample", "files", ["@track0", _page_cmd("sample"), "@sample_files"], [
+        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_FILE_ROW, SAMPLE_FILE_NAME,
+        SAMPLE_PLAY_GLYPH, SAMPLE_USAGE_BAR]),
+    E("sample", "chop", ["@track0", _page_cmd("sample"), "@sample_chop"], [
+        SAMPLE_CHOP_CHIP, SAMPLE_WAVE_PEAKS, SAMPLE_SELECTED_CHOP, SAMPLE_MARK,
+        SAMPLE_PAD(0, "accent"), SAMPLE_PAD(1, "panel_hi")]),
+    # DSYN（5E-3 Task 15）：三态 = 默认（kit 0 / lane 0 / WAVE 焦点）/ NOISE 卡（焦点挪到 NOISE）/
+    # lane 5（LOW TOM）+ OUTPUT 卡焦点。置态只用 `UI DSYN KIT/LANE/PAGE`（纯 UI 选择，不写引擎、
+    # 不分 LOCAL/COMPANION）；锚点覆盖四张卡的标题墨量、16 垫两端（选中 accent / 未选中 panel_hi）、
+    # Store 实色按钮、横幅墨量（dirty accent / stored green 都算在场）与焦点框 accent/panel 对照。
+    E("dsyn", "default", [_page_cmd("dsyn"), "@dsyn_default"], [
+        (*inject.dsyn_kit_chip_probe(0), "panel_hi"),
+        (*inject.dsyn_lane_probe(0), "accent"), (*inject.dsyn_lane_probe(15), "panel_hi"),
+        DSYN_STORE, DSYN_BANNER,
+        _dsyn_card_title(0), _dsyn_card_title(1), _dsyn_card_title(2), _dsyn_card_title(3),
+        _dsyn_focus(0, "accent"), _dsyn_focus(11, "panel")]),
+    E("dsyn", "noise", [_page_cmd("dsyn"), "@dsyn_noise"], [
+        (*inject.dsyn_kit_chip_probe(0), "panel_hi"), (*inject.dsyn_lane_probe(0), "accent"),
+        DSYN_BANNER, _dsyn_card_title(1),
+        _dsyn_focus(11, "accent"), _dsyn_focus(0, "panel")]),
+    E("dsyn", "lanes", [_page_cmd("dsyn"), "@dsyn_lanes"], [
+        (*inject.dsyn_lane_probe(5), "accent"), (*inject.dsyn_lane_probe(0), "panel_hi"),
+        (*inject.dsyn_lane_probe(15), "panel_hi"), DSYN_BANNER, _dsyn_card_title(3),
+        _dsyn_focus(23, "accent"), _dsyn_focus(0, "panel")],
+       post=[("UI DSYN LANE 0", r"UI DSYN kit=0 lane=0")]),
+    # FM6P（5E-4 Task 19/20）：四态 = 默认（Live 芯片/库条/算法图/OP1 卡/LFO/PEG）/
+    # 选中 OP3 卡（边框 + 卡首槽焦点）/ LFO 焦点（焦点框挪到 LFO 首槽）/ ALG 选择器（选中算法格）。
+    # 置态只用 `UI FM6P`（页内量）与 TAP 打开 ALG 菜单；不写 patch、不改引擎（@fm6 只在需要时换引擎并登记还原）。
+    E("fm6p", "default", ["@fm6", _page_cmd("fm6p")], [
+        (*FM6P_TRACK0_CHIP, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
+        (*inject.FM6P_OP1_BORDER_PROBE, "accent"), FM6P_DIAG_INK,
+        FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
+    E("fm6p", "ops", ["@fm6", _page_cmd("fm6p"),
+                      ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
+        (*inject.FM6P_OP3_BORDER_PROBE, "accent"), _fm6p_focus(42, "accent"),
+        (*inject.FM6P_OP1_BORDER_PROBE, "panel"), FM6P_DIAG_INK]),
+    E("fm6p", "lfo", ["@fm6", _page_cmd("fm6p"),
+                      ("UI FM6P FOCUS 129", r"UI FM6P track=\d+ slot=\d+ op=\d+ focus=129 live=\d")], [
+        _fm6p_focus(129, "accent"), _fm6p_focus(136, "panel_hi"),
+        FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
+    E("fm6p", "alg", ["@fm6", _page_cmd("fm6p"),
+                      ("TAP %d %d" % inject.fm6p_alg_pick_xy(),
+                       r"-> FM6P track=\d+ slot=\d+ op=\d+ select")], [
+        FM6P_ALG_SELECTED, FM6P_ALG_TITLE, FM6P_ALG_CELLS],
+       post=("@fm6_alg_close",)),
     # SEQ（5D-1a Task 2 骨架；5D-1b Task 4 起）：default = 选轨 0（合成轨）⇒ 钢琴卷帘（行高 / 滚量随轨内音符
     # 变，不取音符条与键列音名作锚点——那些由 seq 场景 ⓪b 的受控种子覆盖）。锚点几何与 page_seq.c 的宏同源
     # （控制条按钮 y=18 高 32、LIVE x=368 宽 88、格宽 64、lane 列 64、表头 26、控制条两行 108）：LIVE 芯片内角
     # （accent）、CLEAR 芯片内角（panel_hi）、-12 启用态（panel_hi；合成轨的卷帘移调，Task 8 起按现状）、
     # 步号表头两组的交替底（panel / panel_hi）、粘性键列角格（panel）、第二行工具行底（panel，x=640 在 `STEP n`
-    # 按钮 512..608 之外）；`STEP n` 的下半 (564,168) 两张条目各取一个锚点（启用未选中 = panel_hi；字靠上，内角压在字形上）。
+    # 按钮 512..600 之外）；`STEP n` 的下半 (564,168) 两张条目各取一个锚点（启用未选中 = panel_hi；字靠上，内角压在字形上）。
+    # 5E-5 Task 25：`SAVE` 按钮（x 904..960）在两种轨型上都有 ⇒ 各加一个 panel_hi 锚点；`STEP n` 与 `ROT`
+    # 之间的缝随宽度收紧变成 600..608。
     # seq drum（Task 5，LOCAL）：选中鼓轨、步 1 KICK = HARD（轨色不透明）、步 2 SNARE / 步 3 HAT 亮（SOFT，不取锚点：
     # 透明度混色不在主题色表里）、空格 = 组交替底、光标在步 3 ⇒ 表头选中底（panel_sel）、lane 名列灰字。
     E("seq", "drum", ["@seq_drum"], [
@@ -414,6 +569,7 @@ MATRIX = [
         (inject.SEQ_LANE_W + 2 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_sel"),
         (inject.SEQ_BTN_X0 + 10, TABCAT + 18 + 8, "accent"),
         (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi"),  # 第二行 `STEP n`（鼓轨唯一按钮；启用未选中；字靠上 ⇒ 取下半）
+        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi"),                        # 5E-5 Task 25：SAVE（两种轨型都有）
         (2, TABCAT + inject.SEQ_BAR_H + inject.SEQ_HDR_H, 58, TABCAT + 720 - TABCAT - 8, "text_dim", 60)]),
     E("seq", "default", ["@track0", _page_cmd("seq")], [
         (368 + 10, TABCAT + 18 + 8, "accent"),
@@ -423,8 +579,9 @@ MATRIX = [
         (inject.SEQ_LANE_W + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel"),
         (inject.SEQ_LANE_W + 4 * inject.SEQ_CW + 6, TABCAT + inject.SEQ_BAR_H + 8, "panel_hi"),
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
-        (612, TABCAT + 68 + 20, "panel"),   # STEP（止于 608）与 ROT（起于 616）之间的 8px 缝；640 会落进 ROT
-        (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi")]),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
+        (604, TABCAT + 68 + 20, "panel"),   # STEP（止于 600）与 ROT（起于 608）之间的 8px 缝；612 会落进 ROT
+        (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi"),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
+        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi")]),                   # 5E-5 Task 25：SAVE（两种轨型都有）
     # LIVE（5D-2 Task 4 注册的页；Task 6 退役 PLAY/TRANSPORT 后由它承接走带两态）。
     # 坐标取 page_live.c 的宏：PLAY (16,14,88,40)、STOP (112,14,88,40)、MIX 卡 (16,76,648,564)、
     # FX 卡 (676,76,588,564)、卡间缝 664..676。播放态 = 工具条 PLAY 实色（accent）对 default 的
@@ -439,6 +596,51 @@ MATRIX = [
         (112 + 20, TABCAT + 14 + 20, "panel_hi"),                                  # STOP 按钮底（不随播放变）
         live_play_accent(PRESENT)],                                                # 播放：PLAY 实色
        post=("@stop",)),
+    # PATTERNS（5E-5 Task 24）：两个入口 = 钢琴 / 鼓。kind chip 是自绘控件，置态走 TAP（与页面
+    # 回调同一动作）；锚点取 chip 填充、首行行底、缩略图墨量与 Load 按钮。种子由 Task 22 保证。
+    E("patterns", "default", [_page_cmd("patterns"),
+                              ("TAP %d %d" % inject.PAT_CHIP_PIANO,
+                               r"-> PATTERNS kind=piano row=- select")], [
+        (*inject.PAT_CHIP_PIANO_PROBE, "accent", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "panel_hi", 10),
+        (24, TABCAT + 56 + 8, "panel", 8),
+        ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "accent", PRESENT, 40),
+        (*inject.PAT_LOAD, "panel_hi", 10)]),
+    E("patterns", "drums", [_page_cmd("patterns"),
+                            ("TAP %d %d" % inject.PAT_CHIP_DRUMS,
+                             r"-> PATTERNS kind=drum row=- select")], [
+        (*inject.PAT_CHIP_PIANO_PROBE, "panel_hi", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "accent", 10),
+        (24, TABCAT + 56 + 8, "panel", 8),
+        ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "track3", PRESENT, 40),
+        (*inject.PAT_LOAD, "panel_hi", 10)]),
+    # RECORDER（5E-6 Task 31；第 9 组 REC 单页）：default + Task 32 的 recording/test/no-link。
+    # 锚点 = 标题文本、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1 黄 / NO SD 灰，
+    # 三态合计）、Test chip 未选中底、Compressor 卡标题文本。
+    E("recorder", "default", ["@recorder_connected", _page_cmd("recorder")], [
+        RECORDER_TITLE,
+        ClassCount((360, 96, 480, 136), "accent", PRESENT, 2000),
+        AnyInk(inject.REC_BADGE_BOX, ("track1", "accent", "text_dim"), PRESENT, 2000),
+        (612 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
+        ClassCount((24, 192, 724, 218), "text", PRESENT, 60)]),
+    # recording（Task 32）：页内 TAP Rec 起录（同页按钮变红 Stop）；因 SCR 与 SD 写盘并发会超时，
+    # 宏在起录后 quiesce UI + REC STOP（红帧冻结），post 删文件并恢复 UI。
+    # 锚点 = 红 Stop 实色 ≥2,000 px、红计时文本、红 REC 徽章；@recorder_connected 先按链路
+    # 条件 Skip（未接 FM-1 时这三条与 test 都是 SKIP，不是通过）。
+    E("recorder", "recording", ["@recorder_connected", _page_cmd("recorder"), "@recorder_rec_start"], [
+        ClassCount((360, 96, 480, 136), "error", PRESENT, 2000),
+        ClassCount((496, 96, 596, 136), "error", PRESENT, 20),
+        ClassCount(inject.REC_BADGE_BOX, "error", PRESENT, 2000),
+        RECORDER_TITLE], post=("@recorder_stop_delete",)),
+    # test（Task 32）：监听开 ⇒ Test chip accent 实色、状态行 INPUT TEST、Spectrum 卡标题。
+    # 若入口已监听，宏先关再开，保证状态行是 INPUT TEST（与截屏同源）。
+    E("recorder", "test", ["@recorder_connected", _page_cmd("recorder"), "@recorder_test_on"], [
+        ClassCount((612, 96, 752, 136), "accent", PRESENT, 2000),
+        RECORDER_STATUS, RECORDER_SPECTRUM_TITLE, RECORDER_TITLE], post=("@recorder_test_off",)),
+    # no-link（Task 32）：链路条件宏先读 FM1 STATUS，非 link=none 即整条 SKIP。
+    # 锚点 = NO FM-1 黄徽章（accent）、Rec 按钮 accent 缺席（禁用灰底）、标题。
+    E("recorder", "no-link", ["@recorder_no_link", _page_cmd("recorder")], [
+        ClassCount(inject.REC_BADGE_BOX, "accent", PRESENT, 2000),
+        ClassCount((360, 96, 480, 136), "accent", ABSENT),
+        RECORDER_TITLE]),
     # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
     # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [
@@ -682,10 +884,15 @@ def macro_seq_drum(r: Runner) -> None:
     r.run("UI seq", r"UI page=seq \(20\)")
     orig = inject.local_drum_steps(s)[:3]
     r.trace.append("SEQ DSTEP（步 1..3 原值，供条目后还原）")
+    # 5E-5 Task 25：力度拖动的起点必须是 NORM（上拖一档 = HARD / 下拖一档 = SOFT）。入口 lvl 可能是
+    # 上一轮遗留的任意档；直接 TAP「已亮的格」不会改力度 ⇒ 先把目标 lane 归一到 NORM（其余 lane 原样）。
     for i, lane in enumerate((inject.SEQ_KICK, inject.SEQ_SNARE, inject.SEQ_HAT)):
-        x, y = inject.seq_cell_xy(i, lane)
-        if not (orig[i]["on"] >> lane) & 1:
-            r.run(f"TAP {x} {y}", rf"-> SEQ drum step={i + 1} lane={lane + 1} bit=1 ")
+        st = orig[i]
+        on = st["on"] | (1 << lane)
+        lvl = list(st["lvl"])
+        lvl[lane] = 0
+        r.run(f"SEQ APPLY DSTEP {i} {on} {inject._pack2(lvl)} {inject._pack2(st['rat'])}",
+              r"^SEQ APPLY DSTEP applied=1 ")
         r.undo.append(lambda rr, i=i, st=orig[i]: rr.run(
             f"SEQ APPLY DSTEP {i} {st['on']} {inject._pack2(st['lvl'])} {inject._pack2(st['rat'])}",
             r"^SEQ APPLY DSTEP applied=1 "))
@@ -720,31 +927,63 @@ def ensure_engine(r: Runner, engine: int) -> int:
         r.undo.append(lambda rr: restore_engine(rr, track, old[0], old[1], vec))
     select_track(r, track)
     r.trace.append(f"ensure_engine({engine}) → track {track}{'（换引擎，条目后还原）' if switch else ''}")
+    return track
 
 
 def macro_fm6(r: Runner) -> None:
-    ensure_engine(r, ENGINE_FM6)
+    """FM6P 置态前提：选中一条引擎 == FM6 的合成轨，并把页内选择器对齐（track/OP0/FOCUS0/Live）。"""
+    track = ensure_engine(r, ENGINE_FM6)
+    r.run(f"UI FM6P TRACK {track}", rf"UI FM6P track={track} slot=\d+ op=\d+ focus=\d+ live=\d")
+    r.run("UI FM6P OP 0", rf"UI FM6P track={track} slot=\d+ op=0 focus=0 live=\d")
+    r.run("UI FM6P FOCUS 0", rf"UI FM6P track={track} slot=\d+ op=0 focus=0 live=\d")
+    r.run("UI FM6P MODE live", rf"UI FM6P track={track} slot=\d+ op=0 focus=0 live=1")
 
 
-def macro_sample(r: Runner) -> None:
-    """SAMPLE 引擎轨 + TAP U1（写该轨的 SET 宏）。命中设备自己的 SAMPLE 轨时没有换引擎，
-    但 SET 仍被改写 ⇒ 读原值并登记还原。"""
-    s = r.s
-    ensure_engine(r, ENGINE_SAMPLE)
-    r.run("UI sample", r"UI page=sample \(8\)")
-    r.run("UI SAMPLE CHIP")
-    m = re.search(r"UI sample slot=0 id=(\d+) ", s.last)
-    if m is None:
-        raise inject.InjectError(f"UI SAMPLE CHIP 回显缺少 slot=0：{s.last.strip()[:200]!r}")
-    pid = int(m.group(1))
-    r.trace.append(f"PARAM {pid}")
-    s.cmd(f"PARAM {pid}")
-    m = re.search(r"value=(-?\d+)", s.last)
-    if m is None:
-        raise inject.InjectError(f"PARAM {pid} 回显缺少 value：{s.last.strip()[:200]!r}")
-    value = int(m.group(1))
-    r.run("TAP %d %d" % inject.sample_slot_xy(0), r"-> SAMPLE slot=0 select")
-    r.undo.append(lambda rr: rr.run(f"PARAM {pid} {value}", rf"applied={value} "))
+def macro_fm6_alg_close(r: Runner) -> None:
+    """关闭 ALG 全页选择器：点菜单外的页面区（`page_fm6p_tap` 清 menu_mode 后回 TAP miss）。"""
+    r.s.cmd("TAP 16 700")
+    r.trace.append("TAP 16 700（关闭 ALG 菜单）")
+    time.sleep(SETTLE_S)
+
+
+def macro_sample_clear(r: Runner) -> None:
+    """Samples 页空态：清源列表 + Files 模式（页面局部态，不在 LIVEHASH 里）。"""
+    r.run("UI SAMPLE CLEAR", r"^UI SAMPLE clear ok")
+    r.run("UI SAMPLE MODE files", r"^UI SAMPLE mode=files")
+
+
+def _dsyn_state(r: Runner, kit: int, lane: int, page: int) -> None:
+    """DSYN 三态的共同置态：kit/lane 写状态层、PAGE 把焦点挪到该卡首旋钮（都不写引擎）。"""
+    r.run(f"UI DSYN KIT {kit}", rf"UI DSYN kit={kit} lane=\d+ page=\d+")
+    r.run(f"UI DSYN LANE {lane}", rf"UI DSYN kit={kit} lane={lane} page=\d+")
+    r.run(f"UI DSYN PAGE {page}", rf"UI DSYN kit={kit} lane={lane} page={page}")
+
+
+def macro_dsyn_default(r: Runner) -> None:
+    _dsyn_state(r, 0, 0, 0)
+
+
+def macro_dsyn_noise(r: Runner) -> None:
+    _dsyn_state(r, 0, 0, 1)
+
+
+def macro_dsyn_lanes(r: Runner) -> None:
+    _dsyn_state(r, 0, 5, 3)
+
+
+def macro_sample_files(r: Runner) -> None:
+    """3 份 fixture 上传到 /storage/in → CLEAR/MODE files/OPEN/PICK（同一页面动作路径）。"""
+    inject.load_sample_sources(r.s)
+    r.trace.append("ensure_sample_fixtures + UI SAMPLE CLEAR/MODE files/OPEN/PICK ×3")
+
+
+def macro_sample_chop(r: Runner) -> None:
+    """同一批源 + Chop 模式 + Grid/Equal 归一 + Equal（8 等分）⇒ 8 个标记 / 8 个键垫。"""
+    inject.load_sample_sources(r.s)
+    r.run("UI SAMPLE MODE chop", r"^UI SAMPLE mode=chop")
+    inject.sample_normalize_chop(r.s, "sample-chop")
+    r.run("UI SAMPLE MARK equal", r"^UI SAMPLE mark equal ok")
+    r.trace.append("load_sample_sources + MODE chop + Grid/Equal 归一 + MARK equal（8 标记）")
 
 
 def macro_play(r: Runner) -> None:
@@ -810,15 +1049,20 @@ def sound_reset(r: Runner) -> None:
 
 
 def macro_sound_default(r: Runner) -> None:
+    # 卡片视口顶随 FM6 银行行下移 48px（page_layout.h 的 SOUND_VIEW_Y_BANK）：镜像按「无银行行」
+    # 算，条目必须落在非 FM6 合成轨上（ensure_engine 会换轨/换引擎并在条目后还原）。
+    ensure_engine(r, 0)
     sound_reset(r)
 
 
 def macro_sound_scrolled(r: Runner) -> None:
+    ensure_engine(r, 0)
     sound_reset(r)
     r.run("UI SOUND SCROLL 99999", rf"UI SOUND SCROLL y={SOUND_SCROLL_END} max={SOUND_SCROLL_END}")
 
 
 def macro_sound_collapsed(r: Runner) -> None:
+    ensure_engine(r, 0)
     sound_reset(r)
     for card in (inject.SOUND_CARD_ENV, 12):
         r.run(f"UI SOUND CARDTOGGLE {card}", rf"UI SOUND CARDTOGGLE card={card} collapsed=1")
@@ -980,11 +1224,104 @@ def macro_device_no_link(r: Runner) -> None:
         raise Skip(f"needs link=none（got {link}: FM-1 attached）")
 
 
+def macro_recorder_connected(r: Runner) -> None:
+    """RECORDER 已接帧的前提：FM-1 在链 + UAC 已开 + SD 已挂载（缺任一 ⇒ Skip，不是通过）。
+
+    矩阵在硬复位后立刻跑条目：SD 是惰性挂载，页面只读 `sloop_fs_ready` 不会触发挂载，
+    不先 `FS SD MOUNT` 的话 `recorder default` 的 Rec 是禁用灰底（徽章 NO SD）。
+    UAC 流在 USB 枚举后稍晚才 ready，这里轮询 `REC INFO uac`（≤5s）。"""
+    link = fm1_link(r)
+    if link != "ready":
+        raise Skip(f"needs link=ready（got {link}: RECORDER needs FM-1 UAC）")
+    r.run("FS SD MOUNT", r"^FS SD MOUNT ok")
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        info = inject.rec_info(r.s)
+        if info["uac"] == 1:
+            return
+        time.sleep(0.1)
+    raise Skip("needs uac=1（5s 内 REC INFO 未 ready：FM-1 UAC 流未开）")
+
+
+def macro_recorder_no_link(r: Runner) -> None:
+    """RECORDER no-link 帧的前提：FM-1 不在链（否则 Skip，不切页、不改状态）。"""
+    link = fm1_link(r)
+    if link != "none":
+        raise Skip(f"needs link=none（got {link}: FM-1 attached）")
+
+
+def macro_recorder_rec_start(r: Runner) -> None:
+    """页内 TAP Rec 起录；`REC INFO recording=1` 才算成功（TAP 行本身在失败时也回 action=rec）。
+
+    实机实测：录音/SD 写盘同时进行时，`SCR` 的 1.8 MB 帧流会在尾部超时（3 次复位重试
+    都失败）——即使监听已关。因此这里先 `UI QUIESCE on` 冻结 30ms UI 定时器，再用
+    console `REC STOP` 结束录音（TAP 在静默期被丢弃，页内 Stop 在这里不可用）；截屏拿到
+    的是停止前的红 Stop/计时/REC 徽章帧，`SCR` 期间已无 SD 写入。post 负责删文件并恢复
+    UI（`UI QUIESCE off`）。"""
+    s = r.s
+    r.run("TAP %d %d" % inject.REC_BTN, r'-> REC action=rec status="')
+    info = inject.rec_info(s)
+    if info["recording"] != 1:
+        raise inject.InjectError(
+            f"recorder-recording：TAP Rec 后 recording={info['recording']}（file={info['file']}）")
+    if info["file"] == "-":
+        raise inject.InjectError("recorder-recording：REC INFO file=-（没有 take 路径）")
+    r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
+    time.sleep(1.5)      # 让计时器走到 00:01（红字），并让写盘任务进入稳态
+    # 录音 + SD 写盘时 LVGL 锁等待可达 4s+（实测 4.6s）：默认 3s 读超时会在回显前放弃，整轮 ABORT
+    r.run("UI QUIESCE on", r"^UI QUIESCE on quiesced=1", timeout=12.0)
+    r.run("REC STOP", r"^REC STOP frames=")
+    info = inject.rec_info(s)
+    if info["recording"] != 0:
+        raise inject.InjectError("recorder-recording：REC STOP 后 recording 仍为 1")
+
+
+def macro_recorder_stop_delete(r: Runner) -> None:
+    """截屏后删除本次 take 并恢复 UI 定时器（录音已在 setup 的 quiesce 后 REC STOP）。"""
+    s = r.s
+    info = inject.rec_info(s)
+    if info["recording"]:
+        r.run("REC STOP", r"^REC STOP frames=")
+        info = inject.rec_info(s)
+    if info["recording"]:
+        raise inject.InjectError("recorder-recording：REC STOP 后 recording 仍为 1")
+    if info["file"] != "-":
+        inject.rec_delete(s, info["file"], "recorder-recording：删除条目 take 文件")
+    r.run("UI QUIESCE off", r"^UI QUIESCE off quiesced=0", timeout=12.0)
+
+
+def macro_recorder_test_on(r: Runner) -> None:
+    """开监听（入口已开则先关再开），保证页面状态行是 INPUT TEST（截屏锚点）。"""
+    s = r.s
+    info = inject.rec_info(s)
+    if info["monitoring"]:
+        r.run("TAP %d %d" % inject.REC_TEST, r"-> REC action=test on=0")
+    r.run("TAP %d %d" % inject.REC_TEST, r"-> REC action=test on=1")
+    info = inject.rec_info(s)
+    if info["monitoring"] != 1:
+        raise inject.InjectError("recorder-test：TAP Test 后 monitoring != 1")
+
+
+def macro_recorder_test_off(r: Runner) -> None:
+    """条目后关监听（任务要求 post = 关监听；不改工程/不写 flash）。"""
+    s = r.s
+    info = inject.rec_info(s)
+    if info["monitoring"]:
+        r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
+
+
 MACROS = {
-    "track0": macro_track0, "fm6": macro_fm6, "sample": macro_sample, "seq_drum": macro_seq_drum,
+    "track0": macro_track0, "fm6": macro_fm6, "fm6_alg_close": macro_fm6_alg_close,
+    "sample_clear": macro_sample_clear, "sample_files": macro_sample_files,
+    "sample_chop": macro_sample_chop,
+    "dsyn_default": macro_dsyn_default, "dsyn_noise": macro_dsyn_noise, "dsyn_lanes": macro_dsyn_lanes,
+    "seq_drum": macro_seq_drum,
     "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
     "mixer_editing": macro_mixer_editing,
     "device_connected": macro_device_connected, "device_no_link": macro_device_no_link,
+    "recorder_connected": macro_recorder_connected, "recorder_no_link": macro_recorder_no_link,
+    "recorder_rec_start": macro_recorder_rec_start, "recorder_stop_delete": macro_recorder_stop_delete,
+    "recorder_test_on": macro_recorder_test_on, "recorder_test_off": macro_recorder_test_off,
     "play": macro_play, "playing": macro_playing, "stop": macro_stop,
     "armed": macro_armed, "armed_timeout": macro_armed_timeout, "selftest": macro_selftest,
     "auto_off": macro_auto_off, "sound_default": macro_sound_default,
@@ -1393,6 +1730,12 @@ def _check_matrix() -> None:
         for a in e["anchors"]:
             res = a(SAMPLE_CTX) if callable(a) else a
             assert res is not None, f"{key} 的锚点在样例 ctx 下不适用（自测要求可解析）"
+            if isinstance(a, AnyInk):
+                assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
+                    f"{key} 的 AnyInk 框不合法/越界：{res}"
+                for c in a.classes:
+                    assert c in theme_pixels(4), f"{key} 的 AnyInk 类别未知：{c!r}"
+                continue
             if isinstance(a, ClassCount):
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 ClassCount 框不合法/越界：{res}"
@@ -1414,12 +1757,23 @@ def _check_matrix() -> None:
             assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
                 "device 条目应为 connected / no-link 两条（按硬件条件分）"
             continue
+        if page == "recorder":   # default + recording/test（link=ready）+ no-link（link=none）
+            assert {e["state"] for e in MATRIX if e["page"] == "recorder"} == \
+                {"default", "recording", "test", "no-link"}, "recorder 条目应为 default/recording/test/no-link"
+            continue
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
     # 5D-1b 旧 STEP 页退役后 28；5D-2 Task 4 注册 LIVE 后补 `live default` = 29；
-    # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页。
-    assert len(MATRIX) == 27, (f"Task 6 后 27 条目：{len(MATRIX)}")
+    # 5D-2 Task 6 退役 PLAY 1 + TRANSPORT 2、补 `live playing` 1 ⇒ 27 条目 / 13 页；
+    # 5E-2 Task 11 把 SAMPLE 的 `default` + `usr` 换成 `default/files/chop` 三态 ⇒ 28 条目；
+    # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目；
+    # 5E-4 Task 20 把 FM6P 的 `default`+`engine` 换成 `default/ops/lfo/alg` 四态 ⇒ 32 条目；
+    # 5E-5 Task 24 追加 PATTERNS 的 `default/drums` 两态 ⇒ 34 条目 / 14 页；
+    # 5E-6 Task 31 追加 RECORDER 的 `default` 一态 ⇒ 35 条目 / 15 页；
+    # 5E-6 Task 32 追加 RECORDER 的 `recording/test`（link=ready）与 `no-link`（link=none）
+    # ⇒ 38 条目 / 15 页（no-link 在已接设备上 SKIP，不是通过）。
+    assert len(MATRIX) == 38, (f"5E-6 Task 32 后 38 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1428,8 +1782,16 @@ def _check_matrix() -> None:
         if e["page"] == "device":
             assert e["setup"][0] == f"@device_{e['state'].replace('-', '_')}", \
                 "device 条目的第一项必须是链路条件宏（先于切页）"
+        if e["page"] == "recorder" and e["state"] in ("recording", "test", "no-link"):
+            want = "@recorder_no_link" if e["state"] == "no-link" else "@recorder_connected"
+            assert e["setup"][0] == want, f"recorder-{e['state']} 的第一项必须是 {want}（先于切页）"
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
+                | {("sample", state) for state in SAMPLE_STATES}
+                | {("dsyn", state) for state in DSYN_STATES}
+                | {("fm6p", state) for state in FM6P_STATES}
+                | {("patterns", state) for state in PATTERNS_STATES}
+                | {("recorder", state) for state in ("recording", "test", "no-link")}
                 | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
@@ -1470,6 +1832,17 @@ def _check_anchor_checker() -> None:
     assert ok is True, f"accent 区域计数不足：{msg}"
     ok, msg = check_anchor(img, (100, 100, 200, 150, "error", 1), px, SAMPLE_CTX)
     assert ok is False, "区域内没有 error 像素却判命中"
+    # AnyInk：两个类别的像素合计（DSYN 横幅 accent/green 两态都算在场）
+    img2 = Image.new("RGB", (W, H), px["bg"])
+    d2 = ImageDraw.Draw(img2)
+    d2.rectangle((100, 100, 120, 120), fill=px["accent"])
+    d2.rectangle((140, 100, 160, 120), fill=px["track1"])
+    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "track1"), PRESENT, 800), px,
+                           SAMPLE_CTX)
+    assert ok is True, f"AnyInk 两类合计应命中：{msg}"
+    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "error"), PRESENT, 800), px,
+                           SAMPLE_CTX)
+    assert ok is False, f"AnyInk 只命中一类且不足阈值时应不命中：{msg}"
     ok, msg = check_anchor(img, lambda c: None, px, SAMPLE_CTX)
     assert ok is None and msg == "n/a", "None 锚点应记 n/a"
     ok, msg = check_anchor(img, lambda c: (410, 110, c["cls"]), px, {**SAMPLE_CTX, "cls": "error"})
@@ -1633,15 +2006,32 @@ def _check_skip() -> None:
     replies = {"ready": "FM1 STATUS link=ready vid=0x1209\r\nsloop> ",
                "none": "FM1 STATUS link=none vid=0x0000\r\nsloop> ",
                "no_host": "FM1 STATUS ERR no_host\r\nsloop> "}
+    checks = (("device_connected", "needs link=ready"), ("device_no_link", "needs link=none"))
     for link, reply in replies.items():
-        for name, want_pass in (("device_connected", link == "ready"), ("device_no_link", link == "none")):
+        for name, want in checks:
+            want_pass = link == want.split()[-1].split("=")[-1]
             try:
                 MACROS[name](FakeRunner(reply))
             except Skip as ex:
-                want = "needs link=ready" if name == "device_connected" else "needs link=none"
                 assert not want_pass and str(ex).startswith(want), str(ex)
             else:
                 assert want_pass, f"link={link} 时 @{name} 应 Skip"
+        # recorder 的已接宏还会挂载 SD / 轮询 UAC（FakeRunner 不模拟）；这里只验它的
+        # 链路前提在条件不符时先抛 Skip（成功路径由设备矩阵覆盖）。
+        if link != "ready":
+            try:
+                MACROS["recorder_connected"](FakeRunner(reply))
+            except Skip as ex:
+                assert str(ex).startswith("needs link=ready"), str(ex)
+            else:
+                raise AssertionError("link != ready 时 @recorder_connected 应 Skip")
+        if link != "none":
+            try:
+                MACROS["recorder_no_link"](FakeRunner(reply))
+            except Skip as ex:
+                assert str(ex).startswith("needs link=none"), str(ex)
+            else:
+                raise AssertionError("FM-1 已接时 @recorder_no_link 应 Skip")
     # run_entries：宏抛 Skip ⇒ 每条一行 verdict=SKIP（png 空、锚点 0）、键入 r.skipped、注记入
     # transcript；循环不中断（两条都 Skip ⇒ 两行）
     r = FakeRunner(replies["ready"])
@@ -1754,7 +2144,7 @@ def run_selftest() -> None:
     _check_abort_messages()
     print(f"自测断言全部通过（MATRIX {len(MATRIX)} 条目 / {len(PAGES)} 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、"
           f"每组 ≤{SHEET_COLS * 5} 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
-          f"device 两条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
+          f"device/recorder 条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
           f"bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；"
           f"占位 PNG → {len(GROUP_PAGES) + 1} 张联系表；CSV 往返）")
 
