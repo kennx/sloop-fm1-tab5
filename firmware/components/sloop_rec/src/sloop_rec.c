@@ -90,9 +90,10 @@ static sloop_dyn_cfg_t s_dyn_cfg = {
 };
 
 /* 分析器：缓冲全部 PSRAM；FFT 只碰 s_an_fft / s_spec / s_spec_out，页面读的是
- * s_an 快照（s_an_lock 只拷约 1.9 KB）。采集任务单写，console/页面多读。 */
+ * s_an 快照（s_an_lock 只拷约 1.9 KB）。快照本身也放 PSRAM——内部堆要留给
+ * DI-112 的 4 KB 冲击缓冲（5E-6 门线 61,440）。采集任务单写，console/页面多读。 */
 static portMUX_TYPE s_an_lock = portMUX_INITIALIZER_UNLOCKED;
-static sloop_rec_an_t s_an;
+static sloop_rec_an_t *s_an;
 static int16_t *s_an_mono; /* 4096 帧单声道环 */
 static int16_t *s_an_fft;  /* 线性化后的 4096 帧（sloop_spec 输入） */
 static float *s_spec_mem;  /* sloop_spec 的表与临时区 */
@@ -304,12 +305,13 @@ static void an_cycle_reset(void)
 /* 监听关闭/断链：保留最后一帧频谱（任务要求），level/pan/clip 归零并置 valid=0。 */
 static void an_stop(void)
 {
+    if (s_an == NULL) return;
     portENTER_CRITICAL(&s_an_lock);
-    s_an.valid = 0;
-    s_an.pan = 0;
-    s_an.level[0] = 0;
-    s_an.level[1] = 0;
-    s_an.clip = 0;
+    s_an->valid = 0;
+    s_an->pan = 0;
+    s_an->level[0] = 0;
+    s_an->level[1] = 0;
+    s_an->clip = 0;
     portEXIT_CRITICAL(&s_an_lock);
 }
 
@@ -317,7 +319,8 @@ static void an_stop(void)
  * 只在采集任务里调用；FFT 缓冲与页面读的快照不是同一块。 */
 static void an_run(uint32_t now)
 {
-    if (s_spec == NULL || s_an_mono == NULL || s_an_fft == NULL || s_spec_out == NULL) return;
+    if (s_spec == NULL || s_an == NULL || s_an_mono == NULL || s_an_fft == NULL ||
+        s_spec_out == NULL) return;
 
     /* 环形 → 时间序（最旧 → 最新）；不足 4096 帧时前端是监视开始前清零的 0。 */
     for (uint32_t i = 0; i < REC_AN_MONO; i++) {
@@ -353,16 +356,16 @@ static void an_run(uint32_t now)
     const int16_t lo = s_cyc_any ? s_cyc_lo : 0;
     const int16_t hi = s_cyc_any ? s_cyc_hi : 0;
     portENTER_CRITICAL(&s_an_lock);
-    memcpy(s_an.spectrum, s_spec_out, sizeof s_an.spectrum);
-    memmove(&s_an.wave_lo[0], &s_an.wave_lo[1], (REC_AN_WAVE - 1u) * sizeof s_an.wave_lo[0]);
-    memmove(&s_an.wave_hi[0], &s_an.wave_hi[1], (REC_AN_WAVE - 1u) * sizeof s_an.wave_hi[0]);
-    s_an.wave_lo[REC_AN_WAVE - 1u] = lo;
-    s_an.wave_hi[REC_AN_WAVE - 1u] = hi;
-    s_an.pan = pan;
-    s_an.level[0] = level[0];
-    s_an.level[1] = level[1];
-    s_an.clip = s_cyc_clip ? 1u : 0u;
-    s_an.valid = 1u;
+    memcpy(s_an->spectrum, s_spec_out, sizeof s_an->spectrum);
+    memmove(&s_an->wave_lo[0], &s_an->wave_lo[1], (REC_AN_WAVE - 1u) * sizeof s_an->wave_lo[0]);
+    memmove(&s_an->wave_hi[0], &s_an->wave_hi[1], (REC_AN_WAVE - 1u) * sizeof s_an->wave_hi[0]);
+    s_an->wave_lo[REC_AN_WAVE - 1u] = lo;
+    s_an->wave_hi[REC_AN_WAVE - 1u] = hi;
+    s_an->pan = pan;
+    s_an->level[0] = level[0];
+    s_an->level[1] = level[1];
+    s_an->clip = s_cyc_clip ? 1u : 0u;
+    s_an->valid = 1u;
     portEXIT_CRITICAL(&s_an_lock);
 
     an_cycle_reset();
@@ -372,8 +375,10 @@ static void an_run(uint32_t now)
 void sloop_rec_analyze(sloop_rec_an_t *out)
 {
     if (out == NULL) return;
+    memset(out, 0, sizeof *out);
+    if (s_an == NULL) return;
     portENTER_CRITICAL(&s_an_lock);
-    *out = s_an;
+    *out = *s_an;
     portEXIT_CRITICAL(&s_an_lock);
 }
 
@@ -402,7 +407,11 @@ esp_err_t sloop_rec_init(void)
     if (s_spec_out == NULL) {
         s_spec_out = heap_caps_malloc(SLOOP_SPEC_POINTS * sizeof(float), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     }
-    if (s_an_mono == NULL || s_an_fft == NULL || s_spec_mem == NULL || s_spec_out == NULL) {
+    if (s_an == NULL) {
+        s_an = heap_caps_malloc(sizeof *s_an, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    if (s_an_mono == NULL || s_an_fft == NULL || s_spec_mem == NULL || s_spec_out == NULL ||
+        s_an == NULL) {
         ESP_LOGW(TAG, "分析器缓冲分配失败（mono=%p fft=%p spec=%p out=%p）：REC AN 恒 valid=0",
                  (void *)s_an_mono, (void *)s_an_fft, (void *)s_spec_mem, (void *)s_spec_out);
     }
@@ -509,13 +518,15 @@ esp_err_t sloop_rec_monitor(bool on)
     }
     s_an_last_ms = rec_now_ms();
     portENTER_CRITICAL(&s_an_lock);
-    s_an.valid = 0; /* 频谱保留上一帧；首个分析周期完成后置 1 */
-    s_an.pan = 0;
-    s_an.level[0] = 0;
-    s_an.level[1] = 0;
-    s_an.clip = 0;
-    memset(s_an.wave_lo, 0, sizeof s_an.wave_lo);
-    memset(s_an.wave_hi, 0, sizeof s_an.wave_hi);
+    if (s_an != NULL) {
+    s_an->valid = 0; /* 频谱保留上一帧；首个分析周期完成后置 1 */
+    s_an->pan = 0;
+    s_an->level[0] = 0;
+    s_an->level[1] = 0;
+    s_an->clip = 0;
+    memset(s_an->wave_lo, 0, sizeof s_an->wave_lo);
+    memset(s_an->wave_hi, 0, sizeof s_an->wave_hi);
+    }
     portEXIT_CRITICAL(&s_an_lock);
     /* 此刻 s_monitoring 仍 false，音频任务不会写这三个诊断量。 */
     s_lock_lost = 0;
