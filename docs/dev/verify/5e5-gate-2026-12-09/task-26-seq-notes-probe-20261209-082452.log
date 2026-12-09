@@ -1,0 +1,296 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 4DE586E9
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  STORE PROJ SAVE 3
+PROJ 3 SAVED hash=4DE586E9
+sloop>  SEQ PATTERN CLEAR 1
+SEQ PATTERN CLEAR track=1 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 1 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=157 oct=0
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=190 oct=0
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=25 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=61 oct=0
+sloop>  SEQ NOTES
+SEQ NOTES n=32 (0,2,36) (3,1,36) (5,1,39) (6,1,41) (8,2,36) (11,1,43) (12,1,41) (14,1,39) (16,2,36) (19,1,36) (21,1,39) (22,1,41) (24,2,36) (27,1,43) (28,1,41) (30,1,39) (32,2,36) (35,1,36) (37,1,39) (38,1,41) (40,2,36) (43,1,43) (44,1,41) (46,1,39) (48,2,36) (51,1,36) (53,1,39) (54,1,41) (56,2,36) (59,1,43) (60,1,41) (62,1,39)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=143 oct=0
+sloop>  KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=204 oct=0
+sloop>  KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=136 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=254 oct=0
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=187 oct=0
+sloop>  KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=197 oct=0
+sloop>  KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=17 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=44 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=7 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=0,823 sel_mode=1 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=0,823 sel_mode=1 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=146 oct=0
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=178 oct=0
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=119 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=167 oct=0
+sloop>  SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR track=0 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 0 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel off hint="SEL MODE OFF"
+sloop>  UI ROLL
+UI ROLL rh=32 scroll=0,2559 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 22 hint="ROW HEIGHT 22"
+sloop>  UI ROLL
+UI ROLL rh=22 scroll=0,1241 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 16 hint="ROW HEIGHT 16"
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=0,836 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI SCROLL 256 823
+UI SCROLL 256 823 ok
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI DOWN 96 463
+UI DOWN x=96 y=463 ok
+sloop>  UI MOVE 224 431
+UI MOVE x=224 y=431 ok
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=1
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 0 4
+ENG STEP k=0 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=262 seq="ROW HEIGHT 16" oct=0
+sloop>  KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=270 oct=0
+sloop>  KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=14 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=61 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=7 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  ENG STEP 0 4
+ENG STEP k=0 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI UP
+UI UP ok
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  ENG STEP 0 4
+ENG STEP k=0 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ PATTERN CLEAR 1
+SEQ PATTERN CLEAR track=1 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 1 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=184 oct=0
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=287 oct=0
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=117 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=228 oct=0
+sloop>  SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR track=0 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 0 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI SCROLL 256 823
+UI SCROLL 256 823 ok
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI DOWN 96 463
+UI DOWN x=96 y=463 ok
+sloop>  UI MOVE 224 431
+UI MOVE x=224 y=431 ok
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=219 oct=0
+sloop>  KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=2321 oct=0
+sloop>  KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=115 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=99 oct=0
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=1
+sloop>  UI UP
+UI UP ok
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  SEQ PATTERN CLEAR 1
+SEQ PATTERN CLEAR track=1 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 1 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=277 oct=0
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=1790 oct=0
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=148 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=195 oct=0
+sloop>  SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR track=0 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 0 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI SCROLL 256 823
+UI SCROLL 256 823 ok
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI DOWN 96 463
+UI DOWN x=96 y=463 ok
+sloop>  UI MOVE 224 431
+UI MOVE x=224 y=431 ok
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=341 oct=0
+sloop>  KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=305 oct=0
+sloop>  KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=281 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=178 oct=0
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=1
+sloop>  UI UP
+UI UP ok
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  SEQ PATTERN CLEAR 1
+SEQ PATTERN CLEAR track=1 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 1 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=175 oct=0
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=347 oct=0
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=202 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=302 oct=0
+sloop>  SEQ PATTERN CLEAR 0
+SEQ PATTERN CLEAR track=0 arg=0 OK
+sloop>  SEQ APPLY STEPWRITE 0 4 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  UI seq
+UI page=seq (20)
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI SCROLL 256 823
+UI SCROLL 256 823 ok
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  UI DOWN 96 463
+UI DOWN x=96 y=463 ok
+sloop>  UI MOVE 224 431
+UI MOVE x=224 y=431 ok
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=248 oct=0
+sloop>  KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=318 oct=0
+sloop>  KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=127 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=86 oct=0
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=1
+sloop>  UI UP
+UI UP ok
+sloop>  SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=163 oct=0
+sloop>  KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=189 oct=0
+sloop>  KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=155 oct=0
+sloop>  KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=270 oct=0
+sloop>  STORE PROJ LOAD 3
+PROJ 3 LOADED hash=4DE586E9
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  UI seq
+UI page=seq (20)
+sloop>  STORE LIVEHASH
+LIVEHASH 4DE586E9
+sloop>  

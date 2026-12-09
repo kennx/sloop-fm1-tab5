@@ -1,0 +1,23 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 436B7169
+sloop>  STORE PROJ LIST
+PROJ 0 EMPTY
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 USED hash=436B7169
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x40220000 objects=1 faults=0 armed=0 autosave=1 autosave_hash=436B7169 autosave_writes=0 last_xrun=0 last_save_ms=0 fs=0x1
+sloop>  STORE PROJ HASH 3
+PROJ 3 HASH=436B7169
+sloop>  STORE PROJ HASH 1
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE PROJ HASH 2
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=643 tx=644 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  

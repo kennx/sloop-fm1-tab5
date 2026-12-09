@@ -1,0 +1,419 @@
+----- STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 4DE586E9
+sloop>  
+----- STORE AUTO OFF
+STORE AUTO OFF
+STORE AUTO off
+sloop>  
+----- SEQ APPLY STOP
+SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  
+----- UI seq
+UI seq
+UI page=seq (20)
+sloop>  
+----- STORE PROJ SAVE 3
+STORE PROJ SAVE 3
+PROJ 3 SAVED hash=4DE586E9
+sloop>  
+  [PASS] probe：清轨 1
+  [PASS] probe：轨 1 种子 (4,60)
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+=== A 无拖动换轨 ===
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=150 oct=0
+sloop>  
+----- KEY 0x01 down
+KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=167 oct=0
+sloop>  
+----- KEY 0x01 up
+KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=18 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=65 oct=0
+sloop>  
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=32 (0,2,36) (3,1,36) (5,1,39) (6,1,41) (8,2,36) (11,1,43) (12,1,41) (14,1,39) (16,2,36) (19,1,36) (21,1,39) (22,1,41) (24,2,36) (27,1,43) (28,1,41) (30,1,39) (32,2,36) (35,1,36) (37,1,39) (38,1,41) (40,2,36) (43,1,43) (44,1,41) (46,1,39) (48,2,36) (51,1,36) (53,1,39) (54,1,41) (56,2,36) (59,1,43) (60,1,41) (62,1,39)
+sloop>  
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=163 oct=0
+sloop>  
+----- KEY 0x02 down
+KEY 0x02 down
+KEY 0x02 down 2 elapsed_us=186 oct=0
+sloop>  
+----- KEY 0x02 up
+KEY 0x02 up
+KEY 0x02 up 2 elapsed_us=127 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=183 oct=0
+sloop>  
+----- <batch A: Ctrl+2 → SEQ NOTES / ENG STEP / UI ROLL>
+29.44470598595217
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- UI ROLL
+UI ROLL
+UI ROLL rh=16 scroll=256,823 sel_mode=0 sel=0 new_len=1 quant=0 tie=0 step=0 pitch=60 drag=0
+sloop>  
+=== B 拖动中换轨 ===
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=148 oct=0
+sloop>  
+----- KEY 0x01 down
+KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=186 oct=0
+sloop>  
+----- KEY 0x01 up
+KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=130 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=371 oct=0
+sloop>  
+  [PASS] probe：清轨 0
+  [PASS] probe：轨 0 种子 (4,60)
+----- UI seq
+UI seq
+UI page=seq (20)
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel on hint="SEL MODE ON"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 22 hint="ROW HEIGHT 22"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 16 hint="ROW HEIGHT 16"
+sloop>  
+----- UI SCROLL 256 823
+UI SCROLL 256 823
+UI SCROLL 256 823 ok
+sloop>  
+[probe] UI ROLL {'rh': 16, 'sx': 256, 'sy': 823, 'sel_mode': 1, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 0, 'pitch': 60, 'drag': 0}
+  [PASS] probe：点种子音
+  [PASS] probe：拖 2 步、上 2 行
+[probe] mid-drag UI ROLL {'rh': 16, 'sx': 256, 'sy': 823, 'sel_mode': 1, 'sel': 1, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 0, 'pitch': 60, 'drag': 4}
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  
+----- ENG STEP 0 4
+ENG STEP 0 4
+ENG STEP k=0 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- <batch B: Ctrl+2 → SEQ NOTES ×2 / ENG STEP 1 4 / ENG STEP 0 4 / UI ROLL>
+289.9785180343315
+----- UI UP
+UI UP
+UI UP ok
+sloop>  
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- ENG STEP 0 4
+ENG STEP 0 4
+ENG STEP k=0 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+=== C0: 拖动（组移，两个选择）中换轨 ===
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=172 oct=0
+sloop>  
+----- KEY 0x01 down
+KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=2227 oct=0
+sloop>  
+----- KEY 0x01 up
+KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=131 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=168 oct=0
+sloop>  
+  [PASS] probe C0：清轨 1
+  [PASS] probe C0：轨 1 种子
+  [PASS] probe C0：清轨 0
+  [PASS] probe C0：轨 0 音 A
+  [PASS] probe C0：轨 0 音 B
+----- UI seq
+UI seq
+UI page=seq (20)
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel off hint="SEL MODE OFF"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 12 hint="ROW HEIGHT 12"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- UI SCROLL 256 2823
+UI SCROLL 256 2823
+UI SCROLL 256 2823 ok
+sloop>  
+[probe C0] UI ROLL {'rh': 8, 'sx': 256, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 0, 'pitch': 60, 'drag': 0}
+  [PASS] probe C0：点音 A
+  [PASS] probe C0：松开 A
+  [PASS] probe C0：点音 B
+  [PASS] probe C0：松开 B
+[probe C0] 选择后 UI ROLL {'rh': 8, 'sx': 256, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+  [PASS] probe C0：在 A 上按下
+  [PASS] probe C0：拖 2 步、上 2 行
+[probe C0] mid-drag UI ROLL {'rh': 8, 'sx': 128, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+----- <batch C0: Ctrl+2 → STATE / SEQ NOTES ×2 / ENG STEP 1 4 / ENG STEP 0 4 / UI ROLL>
+302.48925398336723
+----- UI UP
+UI UP
+UI UP ok
+sloop>  
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel on hint="SEL MODE ON"
+sloop>  
+=== C1: 拖动（组移，两个选择）中换轨 ===
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=245 seq="SEL MODE ON" oct=0
+sloop>  
+----- KEY 0x01 down
+KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=507 oct=0
+sloop>  
+----- KEY 0x01 up
+KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=139 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=168 oct=0
+sloop>  
+  [PASS] probe C1：清轨 1
+  [PASS] probe C1：轨 1 种子
+  [PASS] probe C1：清轨 0
+  [PASS] probe C1：轨 0 音 A
+  [PASS] probe C1：轨 0 音 B
+----- UI seq
+UI seq
+UI page=seq (20)
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel off hint="SEL MODE OFF"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 12 hint="ROW HEIGHT 12"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- UI SCROLL 256 2823
+UI SCROLL 256 2823
+UI SCROLL 256 2823 ok
+sloop>  
+[probe C1] UI ROLL {'rh': 8, 'sx': 256, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+  [PASS] probe C1：点音 A
+  [PASS] probe C1：松开 A
+  [PASS] probe C1：点音 B
+  [PASS] probe C1：松开 B
+[probe C1] 选择后 UI ROLL {'rh': 8, 'sx': 256, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+  [PASS] probe C1：在 A 上按下
+  [PASS] probe C1：拖 2 步、上 2 行
+[probe C1] mid-drag UI ROLL {'rh': 8, 'sx': 128, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+----- <batch C1: Ctrl+2 → STATE / SEQ NOTES ×2 / ENG STEP 1 4 / ENG STEP 0 4 / UI ROLL>
+284.97565403813496
+----- UI UP
+UI UP
+UI UP ok
+sloop>  
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel on hint="SEL MODE ON"
+sloop>  
+=== C2: 拖动（组移，两个选择）中换轨 ===
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=322 seq="SEL MODE ON" oct=0
+sloop>  
+----- KEY 0x01 down
+KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=874 oct=0
+sloop>  
+----- KEY 0x01 up
+KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=133 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=164 oct=0
+sloop>  
+  [PASS] probe C2：清轨 1
+  [PASS] probe C2：轨 1 种子
+  [PASS] probe C2：清轨 0
+  [PASS] probe C2：轨 0 音 A
+  [PASS] probe C2：轨 0 音 B
+----- UI seq
+UI seq
+UI page=seq (20)
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel off hint="SEL MODE OFF"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 12 hint="ROW HEIGHT 12"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- TAP 404 160
+TAP 404 160
+TAP 404,160 page=20 -> SEQ tool rh 8 hint="ROW HEIGHT 8"
+sloop>  
+----- UI SCROLL 256 2823
+UI SCROLL 256 2823
+UI SCROLL 256 2823 ok
+sloop>  
+[probe C2] UI ROLL {'rh': 8, 'sx': 256, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+  [PASS] probe C2：点音 A
+  [PASS] probe C2：松开 A
+  [PASS] probe C2：点音 B
+  [PASS] probe C2：松开 B
+[probe C2] 选择后 UI ROLL {'rh': 8, 'sx': 256, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+  [PASS] probe C2：在 A 上按下
+  [PASS] probe C2：拖 2 步、上 2 行
+[probe C2] mid-drag UI ROLL {'rh': 8, 'sx': 128, 'sy': 510, 'sel_mode': 0, 'sel': 0, 'new_len': 1, 'quant': 0, 'tie': 0, 'step': 10, 'pitch': 55, 'drag': 0}
+----- <batch C2: Ctrl+2 → STATE / SEQ NOTES ×2 / ENG STEP 1 4 / ENG STEP 0 4 / UI ROLL>
+288.31962298136204
+----- UI UP
+UI UP
+UI UP ok
+sloop>  
+----- SEQ NOTES
+SEQ NOTES
+SEQ NOTES n=1 (4,1,60)
+sloop>  
+----- ENG STEP 1 4
+ENG STEP 1 4
+ENG STEP k=1 i=4 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  
+----- TAP 48 160
+TAP 48 160
+TAP 48,160 page=20 -> SEQ tool sel on hint="SEL MODE ON"
+sloop>  
+----- SEQ APPLY STOP
+SEQ APPLY STOP
+SEQ APPLY STOP applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  
+----- KEY 0x40 down
+KEY 0x40 down
+KEY 0x40 down ctrl elapsed_us=161 seq="SEL MODE ON" oct=0
+sloop>  
+----- KEY 0x01 down
+KEY 0x01 down
+KEY 0x01 down 1 elapsed_us=201 oct=0
+sloop>  
+----- KEY 0x01 up
+KEY 0x01 up
+KEY 0x01 up 1 elapsed_us=145 oct=0
+sloop>  
+----- KEY 0x40 up
+KEY 0x40 up
+KEY 0x40 up ctrl elapsed_us=165 oct=0
+sloop>  
+----- STORE PROJ LOAD 3
+STORE PROJ LOAD 3
+PROJ 3 LOADED hash=4DE586E9
+sloop>  
+----- STORE AUTO ON
+STORE AUTO ON
+STORE AUTO on
+sloop>  
+----- UI seq
+UI seq
+UI page=seq (20)
+sloop>  
+----- STORE LIVEHASH
+STORE LIVEHASH
+LIVEHASH 4DE586E9
+sloop>  
+[probe] LIVEHASH 入口 sloop> / 出口 sloop>（相等 = 工作工程已还原）
+PROBE DONE

@@ -1,0 +1,7 @@
+pycompile rc=0
+snapshot rc=0
+screenshot rc=0
+matrix rc=0
+soak rc=0
+sample rc=0
+settings rc=0

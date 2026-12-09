@@ -1,0 +1,8 @@
+reboot-patterns rc=0
+patterns rc=0
+reboot-seq rc=0
+seq rc=1
+reboot-nav rc=0
+nav rc=0
+reboot-synth rc=0
+synth rc=0
