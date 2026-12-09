@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > 子代理驱动、**无 worktree**、每任务 push。
+> **复选框回填（2026-12-10）**：Task 0–33 按 `docs/dev/verification-log.md` / `docs/dev/verify/` /
+> git log 的证据回填；逐任务证据见登记行。
 
 **Goal:** 把 Sloop Go 的 Samples / Drum synth / FM6 / MIDI patterns / Recorder 五块体验移植到 Tab5：三张声音设计页重做并打通 COMPANION 读写，新增本机 pattern 库与 UAC1 录音/监听，收口「联动下 Tab5 不出声」。
 
@@ -51,11 +53,11 @@
 
 **Interfaces:** Consumes: 无。Produces: `AGENTS.md` 释放约 600B；ADR-015/016 文件存在且被 spec §11 引用。
 
-- [ ] **Step 1:** 删 `AGENTS.md` §5.1 的 `scripts/inject/{song,sequence,synth,sys}.sh` 四行（内容已在 `docs/dev/reference/scripts.md`），`wc -c AGENTS.md` 记录前后字节。
-- [ ] **Step 2:** 写 ADR-015/016 骨架（只写背景/选项/待填决策表，不写数值）。
-- [ ] **Step 3:** 更新 roadmap 5E 行与 DI 注记。
-- [ ] **Step 4:** Verify: `wc -c AGENTS.md` ≤ 32 300；`grep -c "inject/song.sh" AGENTS.md` = 0。
-- [ ] **Step 5:** Commit: `docs(docs): 5E 开工落位与 ADR 骨架`。
+- [x] **Step 1:** 删 `AGENTS.md` §5.1 的 `scripts/inject/{song,sequence,synth,sys}.sh` 四行（内容已在 `docs/dev/reference/scripts.md`），`wc -c AGENTS.md` 记录前后字节。
+- [x] **Step 2:** 写 ADR-015/016 骨架（只写背景/选项/待填决策表，不写数值）。
+- [x] **Step 3:** 更新 roadmap 5E 行与 DI 注记。
+- [x] **Step 4:** Verify: `wc -c AGENTS.md` ≤ 32 300；`grep -c "inject/song.sh" AGENTS.md` = 0。
+- [x] **Step 5:** Commit: `docs(docs): 5E 开工落位与 ADR 骨架`。
 
 ### Task 1：`EDP_ARGS_MAX` 扩容（关 DI-59）
 
@@ -68,11 +70,11 @@
 
 **Interfaces:** Consumes: `edp_frame_t` / `edp_frame_parse`。Produces: `EDP_ARGS_MAX == 600`；`editor_proto` 能解析 549B SMP header 帧与 416B DSYN 回复。
 
-- [ ] **Step 1:** 改宏与注释（写明 549 = 480+69 的 pack7 上界、600 = 上游 `ed_out[600]`）。
-- [ ] **Step 2:** `scripts/editor-proto-test.sh` 加边界用例（416/549/600 接受、601 拒绝、`len=390` 旧边界仍过）。
-- [ ] **Step 3:** 量 console/`main` 任务栈余量（`KEY STATS`/启动日志或临时 `uxTaskGetStackHighWaterMark` 打印），必要时把回复槽改为 PSRAM 堆。
-- [ ] **Step 4:** Verify: `scripts/editor-proto-test.sh` rc 0；`scripts/build.sh` 两遍 0 警告；烧录后 `FM1 STATUS` 正常、`FM1 INFO` 正常。
-- [ ] **Step 5:** Commit: `feat(components/editor_proto): 参数上限扩到 600 并关闭 DI-59`。
+- [x] **Step 1:** 改宏与注释（写明 549 = 480+69 的 pack7 上界、600 = 上游 `ed_out[600]`）。
+- [x] **Step 2:** `scripts/editor-proto-test.sh` 加边界用例（416/549/600 接受、601 拒绝、`len=390` 旧边界仍过）。
+- [x] **Step 3:** 量 console/`main` 任务栈余量（`KEY STATS`/启动日志或临时 `uxTaskGetStackHighWaterMark` 打印），必要时把回复槽改为 PSRAM 堆。
+- [x] **Step 4:** Verify: `scripts/editor-proto-test.sh` rc 0；`scripts/build.sh` 两遍 0 警告；烧录后 `FM1 STATUS` 正常、`FM1 INFO` 正常。
+- [x] **Step 5:** Commit: `feat(components/editor_proto): 参数上限扩到 600 并关闭 DI-59`。
 
 ### Task 2：`sloop_fs`（FATFS storage + SD + LFN + `FS` 诊断）
 
@@ -86,12 +88,12 @@
 **Interfaces:** Produces:
 `esp_err_t sloop_fs_init(void)`；`bool sloop_fs_ready(sloop_fs_vol_t)`；`esp_err_t sloop_fs_stat(sloop_fs_vol_t, sloop_fs_stat_t*)`；`sloop_fs_list/read_all/write_file/remove`（签名见 spec §3.2）。console：`FS STAT` → `FS storage ready=1 total=… free=… mount=/storage` / `FS sd ready=0`；`FS LS [sd|storage] <dir>`；`FS PUT <vol> <path> BEGIN <len>|DATA <hex>|END`；`FS RM <vol> <path>`。
 
-- [ ] **Step 1:** `firmware/sdkconfig.defaults` 加 `CONFIG_FATFS_LFN_HEAP=y` 与 `CONFIG_FATFS_MAX_LFN=128`，注释写明理由（pattern 名 ≤40 字符、录音名带 `_yyyymmdd-hhmmss`，8.3 放不下；选 HEAP 因为 `main` 栈 4 096B、hwm 仅 612B）。已有构建树先 `rm firmware/sdkconfig` 再构建（DI-2）。
-- [ ] **Step 2:** 挂 `storage`（`esp_vfs_fat_spiflash_mount_rw_wl`，`format_if_mount_failed=true`）；挂 SD（`bsp_sdcard_mount()`，失败不阻断）。
-- [ ] **Step 3:** 实现 list/read_all/write_file/remove（路径长度上限 96，`..` 拒绝，文件 ≤4 MB）。
-- [ ] **Step 4:** console `FS` 四子命令 + `STORE STATS` 增 `fs=` 一行；错误令牌 `FS ERR <mount|sd|path|io|size>`。
-- [ ] **Step 5:** Verify: `rm firmware/sdkconfig` 后构建两遍 0 警告（第二遍不得再出 kconfig 提示）；设备 `FS STAT` 报 `storage ready=1 total=7897088 free=…`；**LFN 用例**：`FS PUT storage /in/<40 字符>.mid …` → `FS LS storage /in` 同名列出 → `FS RM` 后消失（8.3 下这一步必然失败）；`FS PUT storage /in/probe.bin BEGIN <len>` + `DATA <hex>` + `END` 后 `FS LS storage /in` 见文件、`FS RM` 后消失；无 SD 时 `FS sd ready=0` 且不崩；**堆账**：`ENG MEM` 记 `FS STAT` 前后的 `internal_free` 差值，`internal_min ≥ 61 440`。
-- [ ] **Step 6:** Commit: `feat(components/sloop_fs): 挂载 storage 与 SD 并启用 LFN`。
+- [x] **Step 1:** `firmware/sdkconfig.defaults` 加 `CONFIG_FATFS_LFN_HEAP=y` 与 `CONFIG_FATFS_MAX_LFN=128`，注释写明理由（pattern 名 ≤40 字符、录音名带 `_yyyymmdd-hhmmss`，8.3 放不下；选 HEAP 因为 `main` 栈 4 096B、hwm 仅 612B）。已有构建树先 `rm firmware/sdkconfig` 再构建（DI-2）。
+- [x] **Step 2:** 挂 `storage`（`esp_vfs_fat_spiflash_mount_rw_wl`，`format_if_mount_failed=true`）；挂 SD（`bsp_sdcard_mount()`，失败不阻断）。
+- [x] **Step 3:** 实现 list/read_all/write_file/remove（路径长度上限 96，`..` 拒绝，文件 ≤4 MB）。
+- [x] **Step 4:** console `FS` 四子命令 + `STORE STATS` 增 `fs=` 一行；错误令牌 `FS ERR <mount|sd|path|io|size>`。
+- [x] **Step 5:** Verify: `rm firmware/sdkconfig` 后构建两遍 0 警告（第二遍不得再出 kconfig 提示）；设备 `FS STAT` 报 `storage ready=1 total=7897088 free=…`；**LFN 用例**：`FS PUT storage /in/<40 字符>.mid …` → `FS LS storage /in` 同名列出 → `FS RM` 后消失（8.3 下这一步必然失败）；`FS PUT storage /in/probe.bin BEGIN <len>` + `DATA <hex>` + `END` 后 `FS LS storage /in` 见文件、`FS RM` 后消失；无 SD 时 `FS sd ready=0` 且不崩；**堆账**：`ENG MEM` 记 `FS STAT` 前后的 `internal_free` 差值，`internal_min ≥ 61 440`。
+- [x] **Step 6:** Commit: `feat(components/sloop_fs): 挂载 storage 与 SD 并启用 LFN`。
 
 ### Task 3：`sloop_media` 第一片（WAV / ADPCM / resample）+ host oracle
 
@@ -103,11 +105,11 @@
 
 **Interfaces:** Produces: `media_wav_parse/decode_mono`、`media_resample_to`、`media_normalize`、`media_ima_encode`（签名见 spec §3.2）。**不改** `sloop_store`。
 
-- [ ] **Step 1:** 写失败用例（`media_test.c`）：8/16/24/32/float WAV、双声道混音、`resample` 22050、`normalize` 峰值 30000、`ima_encode` 对 3 个 fixture 的期望字节。
-- [ ] **Step 2:** 跑 `scripts/media-test.sh` 确认失败（符号未定义）。
-- [ ] **Step 3:** 实现三 TU；`ima_encode` 的 predictor/index 初值、低位先写、`pyRound`（half-to-even）照 `sampleio.py`。
-- [ ] **Step 4:** Verify: `scripts/media-test.sh` rc 0（含逐字节比较 `cmp`）；`scripts/host-test.sh` rc 0。
-- [ ] **Step 5:** Commit: `feat(components/sloop_media): WAV/ADPCM/重采样与 host oracle`。
+- [x] **Step 1:** 写失败用例（`media_test.c`）：8/16/24/32/float WAV、双声道混音、`resample` 22050、`normalize` 峰值 30000、`ima_encode` 对 3 个 fixture 的期望字节。
+- [x] **Step 2:** 跑 `scripts/media-test.sh` 确认失败（符号未定义）。
+- [x] **Step 3:** 实现三 TU；`ima_encode` 的 predictor/index 初值、低位先写、`pyRound`（half-to-even）照 `sampleio.py`。
+- [x] **Step 4:** Verify: `scripts/media-test.sh` rc 0（含逐字节比较 `cmp`）；`scripts/host-test.sh` rc 0。
+- [x] **Step 5:** Commit: `feat(components/sloop_media): WAV/ADPCM/重采样与 host oracle`。
 
 ### Task 4：共享文本输入模态（关 DI-37 的 UI 部分）
 
@@ -121,11 +123,11 @@
 
 **Interfaces:** Produces: `bool sloop_ui_text_open(const char *title, const char *initial, uint8_t max_len, uint8_t charset)`、`bool sloop_ui_text_active(void)`、`bool sloop_ui_text_poll(char *out, size_t cap)`（true = 刚确认，页面在 update 接走）；console `TEXT STAT` → `TEXT active=<0|1> len=<n> text="…"`。
 
-- [ ] **Step 1:** 纯函数模型（插入/退格/过滤/上限）与 host 用例先行。
-- [ ] **Step 2:** 模态对象（标题 + 输入框 + `OK`/`CANCEL`）+ 命中矩形 + 与 `TAP`/`KEY` 同一路径。
-- [ ] **Step 3:** 输入任务优先路由；其它页键盘行为不变（回归 `knob-test` 的键表唯一性）。
-- [ ] **Step 4:** Verify: `scripts/knob-test.sh` rc 0；设备 `TEXT OPEN "NAME" "AB" 8` → `TEXT TYPE "CDE"` → `TEXT STAT text="ABCDE"`；`esc` 取消；`tab` 切页并关闭。
-- [ ] **Step 5:** Commit: `feat(components/sloop_ui): 共享文本输入模态与 TEXT 诊断`。
+- [x] **Step 1:** 纯函数模型（插入/退格/过滤/上限）与 host 用例先行。
+- [x] **Step 2:** 模态对象（标题 + 输入框 + `OK`/`CANCEL`）+ 命中矩形 + 与 `TAP`/`KEY` 同一路径。
+- [x] **Step 3:** 输入任务优先路由；其它页键盘行为不变（回归 `knob-test` 的键表唯一性）。
+- [x] **Step 4:** Verify: `scripts/knob-test.sh` rc 0；设备 `TEXT OPEN "NAME" "AB" 8` → `TEXT TYPE "CDE"` → `TEXT STAT text="ABCDE"`；`esc` 取消；`tab` 切页并关闭。
+- [x] **Step 5:** Commit: `feat(components/sloop_ui): 共享文本输入模态与 TEXT 诊断`。
 
 ### Task 5：UAC1 首验（组件引入 + 只读命令 + ADR-015 数值）
 
@@ -138,12 +140,12 @@
 
 **Interfaces:** Produces: `esp_err_t app_uac_probe_init(void)`、`void app_uac_probe_info(...)`、`bool app_uac_probe_read(uint32_t ms, ...)`；console `FM1 UAC INFO` → `FM1 UAC iface=2 alt=1 rate=44100 ch=2 bits=16 [...]`；`FM1 UAC READ 1000` → `FM1 UAC read frames=<n> bytes=<n> peak=<n> under=<n> over=<n>`。
 
-- [ ] **Step 1:** `idf.py add-dependency` 或手写 `idf_component.yml` + `dependencies.lock`（组件 `usb`/`cmake_utilities` 版本不冲突）。
-- [ ] **Step 2:** 在 `usb_fm1` 已 install 的 host 上 install UAC 驱动（不要二次 `usb_host_install`）；枚举到 `1209:0001` 时打开接口 2（按 `RX_CONNECTED` 事件给的 `iface_num` 匹配）。
-- [ ] **Step 3:** 打印 alt 参数（率列表/连续区间、声道、位深）→ 选率 → start → 读 1 s → 统计 → stop（**不持久**、不影响 MIDI）。
-- [ ] **Step 4:** 量 `ENG MEM` 前后 `internal_free/internal_min`、`ENG PERF` xrun、`FM1 STATUS`；写入 ADR-015。若无 FM-1 在场：打印 `[操作员待办]` 并把数值留空（不编造）。
-- [ ] **Step 5:** Verify: 构建两遍 0 警告；FM-1 已接时 `FM1 UAC INFO` 与 `FM1 UAC READ 1000` 有读数；`internal_min ≥ 61 440`；MIDI 仍 `link=ready`、`FM1 PING` 正常。
-- [ ] **Step 6:** Commit: `feat(firmware/main): UAC1 host 首验与实测登记`。
+- [x] **Step 1:** `idf.py add-dependency` 或手写 `idf_component.yml` + `dependencies.lock`（组件 `usb`/`cmake_utilities` 版本不冲突）。
+- [x] **Step 2:** 在 `usb_fm1` 已 install 的 host 上 install UAC 驱动（不要二次 `usb_host_install`）；枚举到 `1209:0001` 时打开接口 2（按 `RX_CONNECTED` 事件给的 `iface_num` 匹配）。
+- [x] **Step 3:** 打印 alt 参数（率列表/连续区间、声道、位深）→ 选率 → start → 读 1 s → 统计 → stop（**不持久**、不影响 MIDI）。
+- [x] **Step 4:** 量 `ENG MEM` 前后 `internal_free/internal_min`、`ENG PERF` xrun、`FM1 STATUS`；写入 ADR-015。若无 FM-1 在场：打印 `[操作员待办]` 并把数值留空（不编造）。
+- [x] **Step 5:** Verify: 构建两遍 0 警告；FM-1 已接时 `FM1 UAC INFO` 与 `FM1 UAC READ 1000` 有读数；`internal_min ≥ 61 440`；MIDI 仍 `link=ready`、`FM1 PING` 正常。
+- [x] **Step 6:** Commit: `feat(firmware/main): UAC1 host 首验与实测登记`。
 
 ### Task 6：5E-1 子阶段门禁（不新增功能）
 
@@ -151,11 +153,11 @@
 
 **Files:** `docs/dev/verify/5-pe-2026-12-XX/readme.md`（新建证据目录）、`docs/dev/verification-log.md`、`docs/dev/reference/verification-gates.md`（新增 media-test / FS / UAC 行）
 
-- [ ] **Step 1:** 后台跑：`scripts/build.sh --clean && scripts/build.sh`（0 警告）、`scripts/flash.sh`（`Hash of data verified`）。
-- [ ] **Step 2:** 跑全部 host：`host-test.sh`、`media-test.sh`、`editor-proto-test.sh`、`state-test.sh`、`knob-test.sh`、`seq-test.sh`、`synth-test.sh`、`fm1-ctrl/state/sync-test.sh`、`usb-fm1-test.sh`（均 rc 0）。
-- [ ] **Step 3:** 设备：`device-selftest.py` 182/182、`selftest-heap.py` PASS、`bash scripts/inject/nav.sh` rc 0（页表未变，回归即可）。
-- [ ] **Step 4:** Verify: 上述命令逐条 rc 0；`docs/dev/verify/5-pe-…/` 有读数与 SHA256；`verification-log.md` 有 5E-1 行。
-- [ ] **Step 5:** Commit: `test(docs/dev): 5E-1 门禁证据与登记`。
+- [x] **Step 1:** 后台跑：`scripts/build.sh --clean && scripts/build.sh`（0 警告）、`scripts/flash.sh`（`Hash of data verified`）。
+- [x] **Step 2:** 跑全部 host：`host-test.sh`、`media-test.sh`、`editor-proto-test.sh`、`state-test.sh`、`knob-test.sh`、`seq-test.sh`、`synth-test.sh`、`fm1-ctrl/state/sync-test.sh`、`usb-fm1-test.sh`（均 rc 0）。
+- [x] **Step 3:** 设备：`device-selftest.py` 182/182、`selftest-heap.py` PASS、`bash scripts/inject/nav.sh` rc 0（页表未变，回归即可）。
+- [x] **Step 4:** Verify: 上述命令逐条 rc 0；`docs/dev/verify/5-pe-…/` 有读数与 SHA256；`verification-log.md` 有 5E-1 行。
+- [x] **Step 5:** Commit: `test(docs/dev): 5E-1 门禁证据与登记`。
 
 ---
 
@@ -171,10 +173,10 @@
 
 **Interfaces:** Produces: `media_chop_*` 与 `media_slot_build(const char name[8], const media_zone_t*, size_t, uint8_t hdr[480], uint8_t*, size_t, size_t*)`；常量 `MEDIA_CHOP_HOP=128 / PRE=32 / FADE_IN=22 / FADE_OUT=132 / MAX=16`。
 
-- [ ] **Step 1:** 失败用例：`chopNovelty` 对合成鼓点的帧数/峰值位置、`chopHits` 在 sens 1/5/10 的条数、`chopSnap` ±50 ms、`chopFit` 二分结果。
-- [ ] **Step 2:** 实现（逐行照 `Smp.kt:331-430`）；slot 组装逐字节对 `sampleio.user_slot`。
-- [ ] **Step 3:** Verify: `scripts/media-test.sh` rc 0；`cmp` fixture 逐字节相同。
-- [ ] **Step 4:** Commit: `feat(components/sloop_media): Chop 与采样槽组装`。
+- [x] **Step 1:** 失败用例：`chopNovelty` 对合成鼓点的帧数/峰值位置、`chopHits` 在 sens 1/5/10 的条数、`chopSnap` ±50 ms、`chopFit` 二分结果。
+- [x] **Step 2:** 实现（逐行照 `Smp.kt:331-430`）；slot 组装逐字节对 `sampleio.user_slot`。
+- [x] **Step 3:** Verify: `scripts/media-test.sh` rc 0；`cmp` fixture 逐字节相同。
+- [x] **Step 4:** Commit: `feat(components/sloop_media): Chop 与采样槽组装`。
 
 ### Task 8：采样源模型 + 导入 job（LOCAL）+ `CMD_SAMPLE_IMPORT`
 
@@ -188,12 +190,12 @@
 
 **Interfaces:** Produces: `sample_src_add_path/add_pcm/set/remove/clear/count/info/chop_set/build`、`sample_job_build_slot(uint8_t slot, uint8_t slot_kind)`、`sample_job_status(sloop_sample_job_stat_t*)`（签名见 spec §3.2）；`app_state_t.sample_job`（`state/slot/kind/pct/msg`）。console `SMP SRC LIST` → `SMP SRC <i> name="…" root=<n> lo=<n> hi=<n> loop=<n> frames=<n>`；`SMP JOB` → `SMP JOB state=<idle|build|write|upload|ok|err> slot=<n> kind=<files|chop> pct=<0..100> msg="…"`。
 
-- [ ] **Step 1:** source 模型：PSRAM 缓冲 + 上限（≤16 源、总 162 816 帧 @22 050 Hz）；`sample_src_add_path` = `sloop_fs_read_all` → `media_wav_decode_mono` → `media_resample_to(22 050)` → `media_normalize(30 000)` → 追加一行；`add_pcm` 同路径但跳过解码/重采样（Record 桥用）。
-- [ ] **Step 2:** `sample_src_chop_set`（单源 + 标记）+ `sample_src_build`：FILES = 每源一 zone、按根音排序取中点算 `lo/hi`；CHOP = `media_chop_list/pick` 每标记一 zone；再 `media_slot_build` 出 480B 头 + data（CRC32）。
-- [ ] **Step 3:** job 状态机（同一时刻一个）：**LOCAL 顺序必须是 `sloop_store_sample_begin` → `sloop_store_sample_hdr_append(hdr, 480)` → `sloop_store_sample_write(off, data, 256 倍数)` → `sloop_store_sample_end`**（`sound_tab5.c:583-620`；头可分块）。走带中拒绝（回 `SMP ERR playing`），失败不回滚半槽（BEGIN 已擦头 ⇒ 槽保持空）。
-- [ ] **Step 4:** 投影与 console（`SMP SRC|BUILD|JOB`）、`CMD_SAMPLE_IMPORT` 校验、`sloop_ui` 只读口。
-- [ ] **Step 5:** Verify: 设备 `FS PUT storage /in/{a,b,c}.wav …` → `SMP SRC ADD /in/a.wav` ×3 → `SMP SRC LIST` 3 行 → `SMP BUILD 0 files` 至 `SMP JOB state=ok` → `SMP INFO` 的 `name/zones=3/kb` 与 fixture 期望一致；**键域按根音中点**（`SMP SRC LIST` 与 `SMP INFO` 对照）；`SMP SRC DEL 1` + 重发 ⇒ `zones=2`；`SMP SRC CLEAR` + `SMP SRC ADD` + `SMP SRC CHOP 0 1 2 …`（8 标记）+ `SMP BUILD 1 chop` ⇒ `SMP INFO zones=8`；**头 CRC 与 `sample_job` 的期望逐字节相同**（host fixture `cmp`）；`PARAM 63` 指向 USR1 后按键出声（`ENG SNAP voices≥1`）；走带中 `SMP BUILD` 回 `SMP ERR playing`。
-- [ ] **Step 6:** Commit: `feat(components/sloop_sample): 采样源模型与导入 job`。
+- [x] **Step 1:** source 模型：PSRAM 缓冲 + 上限（≤16 源、总 162 816 帧 @22 050 Hz）；`sample_src_add_path` = `sloop_fs_read_all` → `media_wav_decode_mono` → `media_resample_to(22 050)` → `media_normalize(30 000)` → 追加一行；`add_pcm` 同路径但跳过解码/重采样（Record 桥用）。
+- [x] **Step 2:** `sample_src_chop_set`（单源 + 标记）+ `sample_src_build`：FILES = 每源一 zone、按根音排序取中点算 `lo/hi`；CHOP = `media_chop_list/pick` 每标记一 zone；再 `media_slot_build` 出 480B 头 + data（CRC32）。
+- [x] **Step 3:** job 状态机（同一时刻一个）：**LOCAL 顺序必须是 `sloop_store_sample_begin` → `sloop_store_sample_hdr_append(hdr, 480)` → `sloop_store_sample_write(off, data, 256 倍数)` → `sloop_store_sample_end`**（`sound_tab5.c:583-620`；头可分块）。走带中拒绝（回 `SMP ERR playing`），失败不回滚半槽（BEGIN 已擦头 ⇒ 槽保持空）。
+- [x] **Step 4:** 投影与 console（`SMP SRC|BUILD|JOB`）、`CMD_SAMPLE_IMPORT` 校验、`sloop_ui` 只读口。
+- [x] **Step 5:** Verify: 设备 `FS PUT storage /in/{a,b,c}.wav …` → `SMP SRC ADD /in/a.wav` ×3 → `SMP SRC LIST` 3 行 → `SMP BUILD 0 files` 至 `SMP JOB state=ok` → `SMP INFO` 的 `name/zones=3/kb` 与 fixture 期望一致；**键域按根音中点**（`SMP SRC LIST` 与 `SMP INFO` 对照）；`SMP SRC DEL 1` + 重发 ⇒ `zones=2`；`SMP SRC CLEAR` + `SMP SRC ADD` + `SMP SRC CHOP 0 1 2 …`（8 标记）+ `SMP BUILD 1 chop` ⇒ `SMP INFO zones=8`；**头 CRC 与 `sample_job` 的期望逐字节相同**（host fixture `cmp`）；`PARAM 63` 指向 USR1 后按键出声（`ENG SNAP voices≥1`）；走带中 `SMP BUILD` 回 `SMP ERR playing`。
+- [x] **Step 6:** Commit: `feat(components/sloop_sample): 采样源模型与导入 job`。
 
 ### Task 9：COMPANION 采样上传（`SMP_*` 11–15）
 
@@ -208,12 +210,12 @@
 
 **Interfaces:** Produces: `edp_smp_begin/write/end/erase/info_*`（构造与解析）；`bool fm1_state_task_smp_upload(uint8_t slot, const uint8_t hdr[480], const uint8_t *data, size_t len)`、`bool fm1_state_task_smp_busy(void)`、`bool fm1_state_task_smp_info(uint8_t slot, sloop_store_sample_info_t*)`。
 
-- [ ] **Step 1:** 帧用例：`SMP_END` 的 549B 参数帧、`SMP_WRITE` 256B pack7、非法 offset/长度。
-- [ ] **Step 2:** 会话状态机：一次一个 outstanding；`SMP_ERASE` 的 ~1 s 超时；失败 best-effort 停止并报 rc。
-- [ ] **Step 3:** COMPANION 分支只调 `sample_src_build`/`media_slot_build` 取 hdr/data：**绝不调用 `sloop_store_sample_begin/hdr_append/write/end`**，上传失败也不得改动本地 USR 槽（spec §3.3 / §8 第 5 行）。
-- [ ] **Step 4:** 协议文档订正：`docs/research/editor-protocol.md` §6 写明「固件 4 槽、`slot 0..3`；上游 `EDITOR_PROTOCOL.md:65` 的 0..2 是 USR4 之前的陈旧值」，Task 8 的源路径按 0..3。
-- [ ] **Step 5:** Verify: 先记本地 `SMP INFO`（USR1..4 全 `EMPTY` 或逐槽 name/zones/kb）与 `STORE LIVEHASH`；FM-1 已接时 `SYNC MODE companion` → `SMP SRC ADD /in/tone.wav` → `SMP BUILD 1 files` → `SMP JOB state=ok` → `SMP INFO fm1`（新增的只读设备槽信息）与本地编码逐字节同源；**导入后本地 `SMP INFO` 逐字段不变（空槽仍 `EMPTY`）、`STORE LIVEHASH` 不变**；`SYNC STATS` 无积压；播放中导入回 `STOP FIRST`；故意断链后再导入一次，本地 USR 槽仍不变。
-- [ ] **Step 6:** Commit: `feat(components/fm1_state): 采样槽的 SMP 上传会话`。
+- [x] **Step 1:** 帧用例：`SMP_END` 的 549B 参数帧、`SMP_WRITE` 256B pack7、非法 offset/长度。
+- [x] **Step 2:** 会话状态机：一次一个 outstanding；`SMP_ERASE` 的 ~1 s 超时；失败 best-effort 停止并报 rc。
+- [x] **Step 3:** COMPANION 分支只调 `sample_src_build`/`media_slot_build` 取 hdr/data：**绝不调用 `sloop_store_sample_begin/hdr_append/write/end`**，上传失败也不得改动本地 USR 槽（spec §3.3 / §8 第 5 行）。
+- [x] **Step 4:** 协议文档订正：`docs/research/editor-protocol.md` §6 写明「固件 4 槽、`slot 0..3`；上游 `EDITOR_PROTOCOL.md:65` 的 0..2 是 USR4 之前的陈旧值」，Task 8 的源路径按 0..3。
+- [x] **Step 5:** Verify: 先记本地 `SMP INFO`（USR1..4 全 `EMPTY` 或逐槽 name/zones/kb）与 `STORE LIVEHASH`；FM-1 已接时 `SYNC MODE companion` → `SMP SRC ADD /in/tone.wav` → `SMP BUILD 1 files` → `SMP JOB state=ok` → `SMP INFO fm1`（新增的只读设备槽信息）与本地编码逐字节同源；**导入后本地 `SMP INFO` 逐字段不变（空槽仍 `EMPTY`）、`STORE LIVEHASH` 不变**；`SYNC STATS` 无积压；播放中导入回 `STOP FIRST`；故意断链后再导入一次，本地 USR 槽仍不变。
+- [x] **Step 6:** Commit: `feat(components/fm1_state): 采样槽的 SMP 上传会话`。
 
 ### Task 10：`page_sample` 重做（独立页）
 
@@ -226,11 +228,11 @@
 
 **Interfaces:** Consumes: `sloop_ui_sample_job()`、`sloop_ui_sample_info(slot)`、`CMD_SAMPLE_IMPORT`、`CMD_SAMPLE_ERASE`、`sloop_ui_text_*`。Produces: TAP 回显 `-> SAMPLE slot=<k> select`、`-> SAMPLE action=<open|record|send|playon|chop|files|erase> …`、`-> SAMPLE chop op=<add|move|del|snap|grid|equal|fit> …`、`-> SAMPLE name value="…"`。
 
-- [ ] **Step 1:** 版式：页眉（槽下拉/名字/Send/Play on 1–3）+ 引擎 6 槽卡 + Files/Chop 切换 + 波形画布（PSRAM 位图，仅在标记/载入变化时重绘）+ chop 面板（keep/len/pos/Full）+ 工具行 + 用量/Fit + 16 个 chop 键垫。
-- [ ] **Step 2:** Files 面板 = `sample_source` 的行（`sloop_fs_list` 只列 `/sdcard/WAV/` 与 `/storage/in/` 的 `.wav`，read-only 例外）：每行 = 一个 zone（播放 / 文件名 / 根音 / loop 模式 / 键域 `lo–hi` / 时长 / 删除）+ `Clear list`；`Open` 只调 `sample_src_add_path`（**不写槽**）；`Send` 才发 `CMD_SAMPLE_IMPORT` → `sample_job_build_slot(slot, FILES)`。Chop 面板 = 单源 + 三路标记（hits/grid/equal）+ snap + 拖标记（`UI DRAG` 路径）；`Send` 走 kind=CHOP。
-- [ ] **Step 3:** 进度/错误状态行与 `Sample` 引擎 6 槽的锁定规则（鼓轨/走带）保持既有语义。
-- [ ] **Step 4:** Verify: 构建两遍 0 警告；`knob-test`、`sound-test` rc 0；设备 `UI MEM page id=8 title=SAMPLE est=8192 delta ≤ est`；`TAP` 全控件回显；**Files：3 个 WAV → 3 行 → `Send` ⇒ `SMP INFO zones=3`、键域按根音中点；删 1 行重发 ⇒ `zones=2`；Chop：8 个标记 → `Send` ⇒ `zones=8`**；截屏 `sample default|chop|files`。
-- [ ] **Step 5:** Commit: `feat(components/sloop_ui): Samples 页重做为槽卡+波形+Chop`。
+- [x] **Step 1:** 版式：页眉（槽下拉/名字/Send/Play on 1–3）+ 引擎 6 槽卡 + Files/Chop 切换 + 波形画布（PSRAM 位图，仅在标记/载入变化时重绘）+ chop 面板（keep/len/pos/Full）+ 工具行 + 用量/Fit + 16 个 chop 键垫。
+- [x] **Step 2:** Files 面板 = `sample_source` 的行（`sloop_fs_list` 只列 `/sdcard/WAV/` 与 `/storage/in/` 的 `.wav`，read-only 例外）：每行 = 一个 zone（播放 / 文件名 / 根音 / loop 模式 / 键域 `lo–hi` / 时长 / 删除）+ `Clear list`；`Open` 只调 `sample_src_add_path`（**不写槽**）；`Send` 才发 `CMD_SAMPLE_IMPORT` → `sample_job_build_slot(slot, FILES)`。Chop 面板 = 单源 + 三路标记（hits/grid/equal）+ snap + 拖标记（`UI DRAG` 路径）；`Send` 走 kind=CHOP。
+- [x] **Step 3:** 进度/错误状态行与 `Sample` 引擎 6 槽的锁定规则（鼓轨/走带）保持既有语义。
+- [x] **Step 4:** Verify: 构建两遍 0 警告；`knob-test`、`sound-test` rc 0；设备 `UI MEM page id=8 title=SAMPLE est=8192 delta ≤ est`；`TAP` 全控件回显；**Files：3 个 WAV → 3 行 → `Send` ⇒ `SMP INFO zones=3`、键域按根音中点；删 1 行重发 ⇒ `zones=2`；Chop：8 个标记 → `Send` ⇒ `zones=8`**；截屏 `sample default|chop|files`。
+- [x] **Step 5:** Commit: `feat(components/sloop_ui): Samples 页重做为槽卡+波形+Chop`。
 
 ### Task 11：`synth.sh` ① 重写 + 文档/镜像
 
@@ -238,19 +240,19 @@
 
 **Files:** `scripts/inject/inject.py`（`run_synth` ①/④ 段）、`scripts/inject/synth.sh` 头注释、`scripts/screenshot_matrix.py`（`sample` 条目锚点）、`docs/dev/reference/{console-and-injection,scripts}.md`、`docs/deferred-issues.md`（删 DI-34）
 
-- [ ] **Step 1:** ① 段改为「文件导入（3 个 WAV → 3 zone、删 1 行重发 → 2 zone）→ 槽 → 出声 → Chop 三路（8 标记 → 8 zone）→ 擦除 → 走带拒绝」；④ 段按新坐标/锚点。
-- [ ] **Step 2:** 矩阵 `sample default/chop/files` 三个状态；`--selftest` 更新。
-- [ ] **Step 3:** Verify: `bash scripts/inject/synth.sh PORT` rc 0（LOCAL；COMPANION 段在 Task 9 已具备时同跑）；`python3 scripts/screenshot_matrix.py --selftest` rc 0；`--pages sample` rc 0。
-- [ ] **Step 4:** Commit: `test(scripts): synth 场景的采样段重写`、`docs(deferred-issues): 关闭 DI-34`。
+- [x] **Step 1:** ① 段改为「文件导入（3 个 WAV → 3 zone、删 1 行重发 → 2 zone）→ 槽 → 出声 → Chop 三路（8 标记 → 8 zone）→ 擦除 → 走带拒绝」；④ 段按新坐标/锚点。
+- [x] **Step 2:** 矩阵 `sample default/chop/files` 三个状态；`--selftest` 更新。
+- [x] **Step 3:** Verify: `bash scripts/inject/synth.sh PORT` rc 0（LOCAL；COMPANION 段在 Task 9 已具备时同跑）；`python3 scripts/screenshot_matrix.py --selftest` rc 0；`--pages sample` rc 0。
+- [x] **Step 4:** Commit: `test(scripts): synth 场景的采样段重写`、`docs(deferred-issues): 关闭 DI-34`。
 
 ### Task 12：5E-2 子阶段门禁
 
 **Interfaces:** Consumes: 5E-2 全部产出；Produces: 5E-2 证据包与登记行。
 
-- [ ] **Step 1:** 后台：构建×2、烧录、`synth.sh`（LOCAL + COMPANION）、`nav.sh`、`sound.sh`。
-- [ ] **Step 2:** 设备：`UI MEM` 逐页 delta ≤ est、SAMPLE 8 192、SYNTH Σest **22 528**、13 页 Σest **82 944**、SYNTH→PRESETS 过渡 `池剩余 ≥ 4 096`、组往返 ≤128B。
-- [ ] **Step 3:** Verify: 以上 rc 0；证据入 `docs/dev/verify/5-pe2-…/`；`verification-log.md` 登记；PNG 标「未目检」。
-- [ ] **Step 4:** Commit: `test(docs/dev): 5E-2 门禁证据`。
+- [x] **Step 1:** 后台：构建×2、烧录、`synth.sh`（LOCAL + COMPANION）、`nav.sh`、`sound.sh`。
+- [x] **Step 2:** 设备：`UI MEM` 逐页 delta ≤ est、SAMPLE 8 192、SYNTH Σest **22 528**、13 页 Σest **82 944**、SYNTH→PRESETS 过渡 `池剩余 ≥ 4 096`、组往返 ≤128B。
+- [x] **Step 3:** Verify: 以上 rc 0；证据入 `docs/dev/verify/5-pe2-…/`；`verification-log.md` 登记；PNG 标「未目检」。
+- [x] **Step 4:** Commit: `test(docs/dev): 5E-2 门禁证据`。
 
 ---
 
@@ -262,10 +264,10 @@
 
 **Interfaces:** Produces: `bool fm1_state_task_dsyn_copy(uint8_t kit, sloop_dsyn_kit_t *out)`、`bool fm1_state_task_dsyn_set(uint8_t kit, uint8_t lane, const uint8_t sound[22])`（排队/合并）、`bool fm1_state_task_dsyn_head(uint8_t kit, const char name[8], uint8_t crush, uint8_t src)`、`bool fm1_state_task_dsyn_store(void)`、`bool fm1_state_task_dsyn_busy(void)`、`uint8_t fm1_state_task_dsyn_rc(void)`。
 
-- [ ] **Step 1:** 帧用例：`DSYN_GET` 416 参数回复、`DSYN_PUT` part 0..17、rc 1/2 错误。
-- [ ] **Step 2:** 防抖与合并（同 lane 多次改动只发最后一份；松手立刻 flush）、忙碌拒绝、失败 rc 保留。
-- [ ] **Step 3:** Verify: FM-1 已接，`DSYN GET 0 0`（本地）与 `SYNC DSYN`（新只读口）在载入后逐字节一致；`DSYN SET` 后 `SYNC DSYN` 与 `FM1` 侧 `DSYN_GET` 一致；`SYNC STATS results_fail=0`。
-- [ ] **Step 4:** Commit: `feat(components/fm1_state): DSYN kit 的联动读写`。
+- [x] **Step 1:** 帧用例：`DSYN_GET` 416 参数回复、`DSYN_PUT` part 0..17、rc 1/2 错误。
+- [x] **Step 2:** 防抖与合并（同 lane 多次改动只发最后一份；松手立刻 flush）、忙碌拒绝、失败 rc 保留。
+- [x] **Step 3:** Verify: FM-1 已接，`DSYN GET 0 0`（本地）与 `SYNC DSYN`（新只读口）在载入后逐字节一致；`DSYN SET` 后 `SYNC DSYN` 与 `FM1` 侧 `DSYN_GET` 一致；`SYNC STATS results_fail=0`。
+- [x] **Step 4:** Commit: `feat(components/fm1_state): DSYN kit 的联动读写`。
 
 ### Task 14：`page_dsyn` 重做
 
@@ -284,9 +286,9 @@
 
 **Files:** `scripts/inject/inject.py`（`run_synth` ②/④）、`scripts/screenshot_matrix.py`（`dsyn` 锚点）、`docs/dev/reference/*`、`docs/deferred-issues.md`（DI-36/38 改为已关闭，理由写 ADR-011 修订）
 
-- [ ] **Step 1:** ② 段覆盖：kit/lane 选择、四卡逐旋钮（抽样）、CRUSH/S&H、Reset/Copy/Use、Store 横幅、两模式、硬复位与 SELFTEST 后一致。
-- [ ] **Step 2:** Verify: `bash scripts/inject/synth.sh PORT` rc 0（LOCAL + COMPANION）；`--pages dsyn` 矩阵 rc 0。
-- [ ] **Step 3:** Commit: `test(scripts): synth 场景的 DSYN 段重写`、`docs(deferred-issues): 以可见性收口 DI-36/38`。
+- [x] **Step 1:** ② 段覆盖：kit/lane 选择、四卡逐旋钮（抽样）、CRUSH/S&H、Reset/Copy/Use、Store 横幅、两模式、硬复位与 SELFTEST 后一致。
+- [x] **Step 2:** Verify: `bash scripts/inject/synth.sh PORT` rc 0（LOCAL + COMPANION）；`--pages dsyn` 矩阵 rc 0。
+- [x] **Step 3:** Commit: `test(scripts): synth 场景的 DSYN 段重写`、`docs(deferred-issues): 以可见性收口 DI-36/38`。
 
 ### Task 16：5E-3 子阶段门禁
 
@@ -309,10 +311,10 @@
 
 **Interfaces:** Produces: `const sloop_alg_layout_t *sloop_fm6_alg_layout(uint8_t alg /*0..31*/)`（`rows/cols/x[6]/row[6]/carriers/mods/fb_from/fb_to`）。
 
-- [ ] **Step 1:** 从 `Fm6.kt` 抄 32 组布局（纯数据表，加来源注释）。
-- [ ] **Step 2:** host 用例：32 算法 × 不变量；`alg 17` 的载波集与上游 `Fm6.carriers` 对照。
-- [ ] **Step 3:** Verify: `scripts/knob-test.sh` rc 0（新增 `fm6_alg` 段）；`scripts/synth-test.sh` rc 0。
-- [ ] **Step 4:** Commit: `feat(components/sloop_ui): FM6 32 算法布局表`。
+- [x] **Step 1:** 从 `Fm6.kt` 抄 32 组布局（纯数据表，加来源注释）。
+- [x] **Step 2:** host 用例：32 算法 × 不变量；`alg 17` 的载波集与上游 `Fm6.carriers` 对照。
+- [x] **Step 3:** Verify: `scripts/knob-test.sh` rc 0（新增 `fm6_alg` 段）；`scripts/synth-test.sh` rc 0。
+- [x] **Step 4:** Commit: `feat(components/sloop_ui): FM6 32 算法布局表`。
 
 ### Task 18：COMPANION FM6 读写（68–71）+ 128/155 转换
 
@@ -320,11 +322,11 @@
 
 **Interfaces:** Produces: `void sloop_core_fm6_patch_pack(const uint8_t patch[155], uint8_t packed[128])`、`bool sloop_core_fm6_patch_unpack(const uint8_t packed[128], uint8_t patch[155])`（spec §3.2）；`bool fm1_state_task_fm6_copy(uint8_t track, uint8_t patch[155])`、`bool fm1_state_task_fm6_send(uint8_t track, const uint8_t patch[155], bool live)`、`bool fm1_state_task_fm6_bank_get/put/erase/list(...)`、`bool fm1_state_task_fm6_busy(void)`。
 
-- [ ] **Step 1:** 暴露 pack/unpack 纯函数（含 sanitize 语义；packed 未用位忽略）并加 host 用例：`FM6_INIT` 往返、155B 已知向量 pack、`128→155→128` 稳定、`sloop_store_bank_current` 的 packed 与 `sloop_core_fm6_patch_pack` 逐字节一致。
-- [ ] **Step 2:** 帧用例：128B packed patch 原样（全 7-bit）、`target` 0/1/2、rc 1/2/3。`fm1_state_task_fm6_copy/send` 在边界处做 pack/unpack（设备 ⇄ packed ⇄ 155B），**页面与 `fm1_state` 内部只见 155B**。
-- [ ] **Step 3:** Live 防抖与 Store 单发；`ALG` 写仍走 `CMD_FM6_SET` 的同锁清宏语义（本地/设备各一份）。
-- [ ] **Step 4:** Verify: `scripts/synth-test.sh` rc 0（四组转换用例）；`SYNC FM6` 只读口与 `FM1` 侧 `FM6_GET` 一致；`FM6P SET` 后设备读回；`STORE BANK PUT` → `FM6_GET 1 k` 一致；播放中 `FM6_PUT` rc 3 提示。
-- [ ] **Step 5:** Commit: `feat(components/sloop_core): FM6 packed 与 live patch 转换并接入联动`。
+- [x] **Step 1:** 暴露 pack/unpack 纯函数（含 sanitize 语义；packed 未用位忽略）并加 host 用例：`FM6_INIT` 往返、155B 已知向量 pack、`128→155→128` 稳定、`sloop_store_bank_current` 的 packed 与 `sloop_core_fm6_patch_pack` 逐字节一致。
+- [x] **Step 2:** 帧用例：128B packed patch 原样（全 7-bit）、`target` 0/1/2、rc 1/2/3。`fm1_state_task_fm6_copy/send` 在边界处做 pack/unpack（设备 ⇄ packed ⇄ 155B），**页面与 `fm1_state` 内部只见 155B**。
+- [x] **Step 3:** Live 防抖与 Store 单发；`ALG` 写仍走 `CMD_FM6_SET` 的同锁清宏语义（本地/设备各一份）。
+- [x] **Step 4:** Verify: `scripts/synth-test.sh` rc 0（四组转换用例）；`SYNC FM6` 只读口与 `FM1` 侧 `FM6_GET` 一致；`FM6P SET` 后设备读回；`STORE BANK PUT` → `FM6_GET 1 k` 一致；播放中 `FM6_PUT` rc 3 提示。
+- [x] **Step 5:** Commit: `feat(components/sloop_core): FM6 packed 与 live patch 转换并接入联动`。
 
 ### Task 19：`page_fm6p` 重做
 
@@ -332,26 +334,26 @@
 
 **Interfaces:** Consumes: `sloop_core_fm6_*`、`CMD_FM6_SET`、`CMD_BANK_*`、`sloop_ui_text_*`、`sloop_fm6_alg_layout`。Produces: TAP `-> FM6P track=<n> slot=<n> action=<load|store|use|erase|read|send>`、`-> FM6P op=<1..6> knob=<name> value=<写后回读>`、`-> FM6P ALG value=<n>`。
 
-- [ ] **Step 1:** 库条（Track chips/Read/Send/Slot/Load/Store/Use/Erase/Switch track）+ 状态行（`live` / `unsent edits`）。
-- [ ] **Step 2:** Voice 卡（名字/Init/Random/Random+/ALG/FB/TRNSP/OKS）+ 算法图（自绘，可点选算子）+ 6 张算子卡（各 21 旋钮画在卡内，EG 曲线）+ LFO/PEG 卡。
-- [ ] **Step 3:** 拖动/键盘/TAP 三路；Live/Store 芯片；`NOT FM6`、空槽、播放中 Store 的可见拒绝。
-- [ ] **Step 4:** Verify: `UI MEM page id=13 title=FM6P est=10240 delta ≤ est`；`synth.sh` ③ 本地段通过；截屏 `fm6p default|ops|lfo`。
-- [ ] **Step 5:** Commit: `feat(components/sloop_ui): FM6 页重做为库条+算法图+算子卡`。
+- [x] **Step 1:** 库条（Track chips/Read/Send/Slot/Load/Store/Use/Erase/Switch track）+ 状态行（`live` / `unsent edits`）。
+- [x] **Step 2:** Voice 卡（名字/Init/Random/Random+/ALG/FB/TRNSP/OKS）+ 算法图（自绘，可点选算子）+ 6 张算子卡（各 21 旋钮画在卡内，EG 曲线）+ LFO/PEG 卡。
+- [x] **Step 3:** 拖动/键盘/TAP 三路；Live/Store 芯片；`NOT FM6`、空槽、播放中 Store 的可见拒绝。
+- [x] **Step 4:** Verify: `UI MEM page id=13 title=FM6P est=10240 delta ≤ est`；`synth.sh` ③ 本地段通过；截屏 `fm6p default|ops|lfo`。
+- [x] **Step 5:** Commit: `feat(components/sloop_ui): FM6 页重做为库条+算法图+算子卡`。
 
 ### Task 20：`synth.sh` ③ 段 + 文档
 
 **Interfaces:** Consumes: `page_fm6p` 的 TAP 回显；Produces: `run_synth` ③ 段与 `fm6p` 矩阵条目。
 
-- [ ] ③ 段覆盖：patch 往返、6 卡抽样旋钮、ALG/清宏、bank load/store/erase、Live 防抖、非 FM6 轨拒绝、两模式、硬复位保持。
-- [ ] Verify: `bash scripts/inject/synth.sh PORT` rc 0；`--pages fm6p` 矩阵 rc 0。
-- [ ] Commit: `test(scripts): synth 场景的 FM6 段重写`。
+- [x] ③ 段覆盖：patch 往返、6 卡抽样旋钮、ALG/清宏、bank load/store/erase、Live 防抖、非 FM6 轨拒绝、两模式、硬复位保持。
+- [x] Verify: `bash scripts/inject/synth.sh PORT` rc 0；`--pages fm6p` 矩阵 rc 0。
+- [x] Commit: `test(scripts): synth 场景的 FM6 段重写`。
 
 ### Task 21：5E-4 子阶段门禁
 
 **Interfaces:** Consumes: 5E-4 全部产出；Produces: 5E-4 证据包与登记行。
 
-- [ ] 构建×2 + 烧录 + `synth.sh`/`nav.sh`/`sound.sh`/`device.sh` + 预算 + 证据 + 登记；Verify 各 rc 0，FM6P 10 240、SYNTH Σest **27 136**、13 页 Σest **87 552**、SYNTH→PRESETS 账面 55 656（余 7 464）。
-- [ ] Commit: `test(docs/dev): 5E-4 门禁证据`。
+- [x] 构建×2 + 烧录 + `synth.sh`/`nav.sh`/`sound.sh`/`device.sh` + 预算 + 证据 + 登记；Verify 各 rc 0，FM6P 10 240、SYNTH Σest **27 136**、13 页 Σest **87 552**、SYNTH→PRESETS 账面 55 656（余 7 464）。
+- [x] Commit: `test(docs/dev): 5E-4 门禁证据`。
 
 ---
 
@@ -363,11 +365,11 @@
 
 **Interfaces:** Produces: `smf_parse/smf_write`；`sloop_patterns_list/read/save/rename/delete/seed`（签名见 spec §3.2）；路径 `/storage/midi/{piano,drum}`。
 
-- [ ] **Step 1:** SMF 用例：format 0/1、PPQ 480、鼓通道 10、超 64 步截断、坏文件返回 false、round-trip 逐字节（同参数）。
-- [ ] **Step 2:** 库：列表按 mtime 降序；`clean(name)` = 只保留 ASCII 白名单（大写 `A–Z`、`0–9`、`space`、`-`、`_`、`.`、`#`、`+`、`(`、`)`、`&`；小写先折成大写）、去首尾空格、截到 **≤40 字符**；**禁止 `/`、`\`、`..`、任何控制字符与非 ASCII**（命中即拒绝，不做替换）；文件名映射 = `<clean>.mid`（不带路径）。重名拒绝，且 **FAT 大小写不敏感**：判重前把名字折叠成大写再比（`Foo.mid` 与 `foo.mid` 在 FAT 上是同一文件，必须判重而不是互覆）。坏文件跳过并计数。
-- [ ] **Step 3:** 种子只播一次（`.seeded` 标记）；删除后不重播。
-- [ ] **Step 4:** Verify: `media-test.sh` rc 0；设备 `FS LS storage /midi/piano` 见种子曲；`PAT LIST piano` 与之一致（Task 24 的命令）。
-- [ ] **Step 5:** Commit: `feat(components/sloop_patterns): SMF 与 pattern 库`。
+- [x] **Step 1:** SMF 用例：format 0/1、PPQ 480、鼓通道 10、超 64 步截断、坏文件返回 false、round-trip 逐字节（同参数）。
+- [x] **Step 2:** 库：列表按 mtime 降序；`clean(name)` = 只保留 ASCII 白名单（大写 `A–Z`、`0–9`、`space`、`-`、`_`、`.`、`#`、`+`、`(`、`)`、`&`；小写先折成大写）、去首尾空格、截到 **≤40 字符**；**禁止 `/`、`\`、`..`、任何控制字符与非 ASCII**（命中即拒绝，不做替换）；文件名映射 = `<clean>.mid`（不带路径）。重名拒绝，且 **FAT 大小写不敏感**：判重前把名字折叠成大写再比（`Foo.mid` 与 `foo.mid` 在 FAT 上是同一文件，必须判重而不是互覆）。坏文件跳过并计数。
+- [x] **Step 3:** 种子只播一次（`.seeded` 标记）；删除后不重播。
+- [x] **Step 4:** Verify: `media-test.sh` rc 0；设备 `FS LS storage /midi/piano` 见种子曲；`PAT LIST piano` 与之一致（Task 24 的命令）。
+- [x] **Step 5:** Commit: `feat(components/sloop_patterns): SMF 与 pattern 库`。
 
 ### Task 23：clip ↔ 步模型（tile / 整轨替换 / 鼓力度档）
 
@@ -375,10 +377,10 @@
 
 **Interfaces:** Produces: `size_t seq_clip_to_track(const sloop_clip_t*, const sloop_clip_note_t*, uint8_t track_len, sloop_step_batch_t *out, uint8_t *len_out, uint16_t *dropped)`；`size_t seq_track_to_clip(const sloop_step_t*, ...)`（≤64 步；鼓 lane→0..15、vel→lvl 档）。
 
-- [ ] **Step 1:** 用例：16 步 clip 平铺到 64、clip 长于 LEN 时 `len_out = clip.length`、每步 >4 音丢低 4、鼓 rat 保留规则（lvl 不变）、空 clip。
-- [ ] **Step 2:** 实现（复用 `seq_notes` 的 decode/encode）。
-- [ ] **Step 3:** Verify: `scripts/seq-notes-test.sh` rc 0。
-- [ ] **Step 4:** Commit: `feat(components/sloop_ui): clip 与轨道步的互换模型`。
+- [x] **Step 1:** 用例：16 步 clip 平铺到 64、clip 长于 LEN 时 `len_out = clip.length`、每步 >4 音丢低 4、鼓 rat 保留规则（lvl 不变）、空 clip。
+- [x] **Step 2:** 实现（复用 `seq_notes` 的 decode/encode）。
+- [x] **Step 3:** Verify: `scripts/seq-notes-test.sh` rc 0。
+- [x] **Step 4:** Commit: `feat(components/sloop_ui): clip 与轨道步的互换模型`。
 
 ### Task 24：`page_patterns` + 导航/est 注册
 
@@ -386,11 +388,11 @@
 
 **Interfaces:** Produces: `UI patterns` → `UI page=patterns (22)`；`PAT LIST <piano|drum>` → `PAT <k> "<name>" steps=<n> notes=<m>`；`PAT LOAD <kind> <index> <track>`；`PAT SAVE <kind> "<name>" <track>`；`PAT RENAME/DELETE`；TAP `-> PATTERNS kind=<piano|drum> row=<n>`、`-> PATTERNS action=<load|rename|delete> …`。
 
-- [ ] **Step 1:** 页：kind chips + 列表（缩略图自绘：鼓格 / 钢琴音高条）+ `steps · notes` + 三按钮 + 空态；改名走文本模态。
-- [ ] **Step 2:** 载入 = `seq_clip_to_track` → 一条 `CMD_STEP_WRITE`（≤64）+ 需要时 `CMD_PATTERN` LEN + 状态行（`dropped` 提示）；LOCAL/COMPANION 同一命令路径。
-- [ ] **Step 3:** 注册与镜像：组表/页表/est/矩阵/soak/nav/`knob_test`；`UI MEM` 报 **14 页 Σest 91 648**、SEQ Σest **6 656**；复核 `sloop_state.h` 的静态断言已是 `APP_PAGE_RECORDER + 1 == APP_STATE_PAGES`（RECORDER 常量占位、未注册）。
-- [ ] **Step 4:** Verify: 构建两遍 0 警告；`knob-test`、`state-test` rc 0；设备 `UI patterns` 落页（`UI page=patterns (22)`）、`UI MEM` `est=4096 delta ≤ est`、`UI TAB SEQ`/`UI SUB 2`、`UI SUB 3` 越界；`PAT LIST` 见种子；`TAP` 回显；截屏 `patterns default|drums`。
-- [ ] **Step 5:** Commit: `feat(components/sloop_ui): MIDI patterns 页与导航落位`。
+- [x] **Step 1:** 页：kind chips + 列表（缩略图自绘：鼓格 / 钢琴音高条）+ `steps · notes` + 三按钮 + 空态；改名走文本模态。
+- [x] **Step 2:** 载入 = `seq_clip_to_track` → 一条 `CMD_STEP_WRITE`（≤64）+ 需要时 `CMD_PATTERN` LEN + 状态行（`dropped` 提示）；LOCAL/COMPANION 同一命令路径。
+- [x] **Step 3:** 注册与镜像：组表/页表/est/矩阵/soak/nav/`knob_test`；`UI MEM` 报 **14 页 Σest 91 648**、SEQ Σest **6 656**；复核 `sloop_state.h` 的静态断言已是 `APP_PAGE_RECORDER + 1 == APP_STATE_PAGES`（RECORDER 常量占位、未注册）。
+- [x] **Step 4:** Verify: 构建两遍 0 警告；`knob-test`、`state-test` rc 0；设备 `UI patterns` 落页（`UI page=patterns (22)`）、`UI MEM` `est=4096 delta ≤ est`、`UI TAB SEQ`/`UI SUB 2`、`UI SUB 3` 越界；`PAT LIST` 见种子；`TAP` 回显；截屏 `patterns default|drums`。
+- [x] **Step 5:** Commit: `feat(components/sloop_ui): MIDI patterns 页与导航落位`。
 
 ### Task 25：`patterns.sh` + 卷帘保存入口 + 矩阵/soak
 
@@ -400,17 +402,17 @@
 
 **Interfaces:** Produces: 场景 `patterns`（`SCENARIOS` 注册 + 包装脚本）；卷帘的 `SAVE PATTERN` 动作（TAP + console `SEQ PATTERN SAVE "<name>"`）。
 
-- [ ] **Step 1:** 场景：列表/改名/删除/种子幂等、载入钢琴（平铺/LEN/丢音提示）、载入鼓（力度档/rat 保留）、坏文件跳过、两模式、入口工程快照还原、`LIVEHASH` 入口==出口。
-- [ ] **Step 2:** 矩阵 **29 条目**（+`patterns default|drums`）与 `--selftest` 的 `len(MATRIX)==29`、`PAGES` 断言；soak 页表 **14/8** 与代表页。
-- [ ] **Step 3:** Verify: `bash scripts/inject/patterns.sh PORT` rc 0；`bash scripts/inject/seq.sh PORT` rc 0；`python3 scripts/screenshot_matrix.py --selftest` rc 0；`python3 scripts/soak-selftest.py` rc 0。
-- [ ] **Step 4:** Commit: `test(scripts): patterns 场景与新页矩阵镜像`、`docs(AGENTS): 场景数与页名索引`。
+- [x] **Step 1:** 场景：列表/改名/删除/种子幂等、载入钢琴（平铺/LEN/丢音提示）、载入鼓（力度档/rat 保留）、坏文件跳过、两模式、入口工程快照还原、`LIVEHASH` 入口==出口。
+- [x] **Step 2:** 矩阵 **29 条目**（+`patterns default|drums`）与 `--selftest` 的 `len(MATRIX)==29`、`PAGES` 断言；soak 页表 **14/8** 与代表页。
+- [x] **Step 3:** Verify: `bash scripts/inject/patterns.sh PORT` rc 0；`bash scripts/inject/seq.sh PORT` rc 0；`python3 scripts/screenshot_matrix.py --selftest` rc 0；`python3 scripts/soak-selftest.py` rc 0。
+- [x] **Step 4:** Commit: `test(scripts): patterns 场景与新页矩阵镜像`、`docs(AGENTS): 场景数与页名索引`。
 
 ### Task 26：5E-5 子阶段门禁
 
 **Interfaces:** Consumes: 5E-5 全部产出；Produces: 5E-5 证据包与登记行。
 
-- [ ] 构建×2 + 烧录 + `patterns.sh`/`seq.sh`/`nav.sh`/`soak.py --duration 300` + 预算 + 证据。
-- [ ] Verify: rc 0；`UI MEM` **14 页 Σest 91 648**；有序对全矩阵 ≥4 096。Commit: `test(docs/dev): 5E-5 门禁证据`。
+- [x] 构建×2 + 烧录 + `patterns.sh`/`seq.sh`/`nav.sh`/`soak.py --duration 300` + 预算 + 证据。
+- [x] Verify: rc 0；`UI MEM` **14 页 Σest 91 648**；有序对全矩阵 ≥4 096。Commit: `test(docs/dev): 5E-5 门禁证据`。
 
 ---
 
@@ -458,7 +460,7 @@
 - [x] **Step 1:** 写盘任务（PSRAM 栈 + 1 MB 缓冲）、头回填、停止/异常关闭、`+date` 命名与覆盖确认标志（`REC RECORD on OVERWRITE`）。
 - [x] **Step 2:** `REC SELFTEST 5` 合成正弦走压限+写盘，报告 `path/bytes/frames/crc`；采样页 Record 用 `take_to_pcm`（≤10 s）→ `main.c` 桥 → `sample_src_add_pcm`（进 Chop 源，不直接写槽；写槽仍走 `Send`/`sample_src_build`）。
 - [x] **Step 3:** Verify: 有 SD 时 `REC RECORD on` → 60 s → `off` ⇒ `REC INFO` 的 bytes ≈ 率×2×2×60、文件在 `FS LS sd /REC`、头 rate/ch/bits 正确；无 SD ⇒ `REC ERR sd` 且不建文件；`REC SELFTEST 5` rc 0；60 s take 期间 `ENG PERF xrun` 增量 0；Record → `SMP SRC LIST` 多出一行、`SMP BUILD 0 chop` 出槽（`zones` 与标记数一致）。
-- [ ] **Step 4:** Commit: `feat(components/sloop_rec): WAV 写盘与录音自检`。
+- [x] **Step 4:** Commit: `feat(components/sloop_rec): WAV 写盘与录音自检`。
 
 ### Task 31：`page_recorder` + 第 9 组
 
