@@ -1,0 +1,30 @@
+
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC SELFTEST 5
+I (80916) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:03:26
+I (86836) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-060326.wav bytes=882000 frames=220500 crc=0x354b1c12
+REC SELFTEST path=/sdcard/REC/FM1_20261209-060326.wav bytes=882000 frames=220500 crc=0x354b1c12
+sloop>  REC START
+I (86936) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:03:32
+I (86986) sloop_rec: 录音开始: /sdcard/REC/FM1_20261209-060332.wav（44100 Hz 立体声 16-bit）
+REC START
+sloop>  REC STOP
+REC STOP frames=888515 bytes=3554060 file=/sdcard/REC/FM1_20261209-060332.wav crc=0xb9c5d78e
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=2 shown=2
+FS LS name="FM1_20261209-060326.wav" size=882044 dir=0
+FS LS name="FM1_20261209-060332.wav" size=3554104 dir=0
+sloop>  REC WAV /sdcard/REC/FM1_20261209-060332.wav
+REC WAV rate=44100 ch=2 bits=16 frames=888515
+sloop>  SMP SRC CLEAR
+SMP SRC CLEAR OK
+sloop>  REC TO SAMPLE FINAL
+SMP SRC ADD n=1
+sloop>  SMP SRC LIST
+SMP SRC 0 name="FINAL" root=60 lo=0 hi=127 loop=0 frames=162816
+sloop>  ENG MEM
+ENG MEM internal_free=66155 internal_min=65208 psram_free=25971916 psram_min=22694848
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 late=2 audio_stack_free=3120 render_blocks=18257 render_mean_us=672 render_max_us=6220 duty_mean=11.58% duty_max=107.17% min_free_since_boot_internal=65208 min_free_since_boot_psram=22694848
+sloop>  

@@ -1,0 +1,144 @@
+does not support escape sequences.
+
+Line editing and history f
+sloop>  REC SELFTEST 20
+W (31416) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (31416) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (31466) sloop_fs: SD 已挂载: /sdcard
+I (31466) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:00:45
+I (31466) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+E (36476) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (36476) task_wdt:  - IDLE1 (CPU 1)
+E (36476) task_wdt: Tasks currently running:
+E (36476) task_wdt: CPU 0: IDLE0
+E (36476) task_wdt: CPU 1: console_repl
+E (36476) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4fc196bc  RA      : 0x4016bc22  SP      : 0x4ff2d540  GP      : 0x4ff19580  
+TP      : 0x4ff2d9c0  T0      : 0x00000002  T1      : 0x00000000  T2      : 0x00000200  
+S0/FP   : 0x40189bc2  S1      : 0x12c5737c  A0      : 0x00000004  A1      : 0x20000000  
+A2      : 0x00000401  A3      : 0x00040000  A4      : 0x80000000  A5      : 0x00000000  
+A6      : 0x40000000  A7      : 0x00000000  S2      : 0x4853daac  S3      : 0x12c5737c  
+S4      : 0x6de1ae03  S5      : 0x40185b90  S6      : 0x00000004  S7      : 0x40189bc2  
+S8      : 0x4ff51000  S9      : 0x38f15e29  S10     : 0x38f15e29  S11     : 0x4ff2d700  
+T3      : 0x559ef874  T4      : 0x6cd6d000  T5      : 0x0aaf0aaf  T6      : 0x08c608c6  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (41476) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (41476) task_wdt:  - IDLE1 (CPU 1)
+E (41476) task_wdt: Tasks currently running:
+E (41476) task_wdt: CPU 0: sloop_audio
+E (41476) task_wdt: CPU 1: sloop_rec_wr
+E (41476) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4015e346  RA      : 0x4015e418  SP      : 0x4853b6b0  GP      : 0x4ff19580  
+TP      : 0x4853ba70  T0      : 0x4fc10cc4  T1      : 0x00002000  T2      : 0x18241824  
+S0/FP   : 0x00000001  S1      : 0x4853b714  A0      : 0x00000004  A1      : 0x4853b714  
+A2      : 0x00000004  A3      : 0x00002008  A4      : 0x00000001  A5      : 0x00000000  
+A6      : 0x00000008  A7      : 0x00000000  S2      : 0x00000000  S3      : 0x00000004  
+S4      : 0x00000004  S5      : 0xffffffff  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0xccccd000  S9      : 0x4ff51000  S10     : 0x00000000  S11     : 0x00000003  
+T3      : 0x00000100  T4      : 0x0000000d  T5      : 0x00000000  T6      : 0x0000000d  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (46476) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (46476) task_wdt:  - IDLE1 (CPU 1)
+E (46476) task_wdt: Tasks currently running:
+E (46476) task_wdt: CPU 0: IDLE0
+E (46476) task_wdt: CPU 1: sloop_rec_wr
+E (46476) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4ff0d924  RA      : 0x4ff0d03a  SP      : 0x4853b660  GP      : 0x4ff19580  
+TP      : 0x4853ba70  T0      : 0x4fc10cc4  T1      : 0x00002000  T2      : 0xedddeddd  
+S0/FP   : 0x00000000  S1      : 0x00000000  A0      : 0x4ff34324  A1      : 0x00000000  
+A2      : 0x00000004  A3      : 0x00000000  A4      : 0x20800008  A5      : 0x1f000000  
+A6      : 0x00000008  A7      : 0x00000000  S2      : 0x4ff34324  S3      : 0x4ff342d8  
+S4      : 0x4ff342fc  S5      : 0x4853b6c8  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0x00000000  S9      : 0x4ff51000  S10     : 0x4ff34900  S11     : 0x00008000  
+T3      : 0x00000100  T4      : 0x0000000d  T5      : 0x00000000  T6      : 0x0000000d  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+I (49926) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-060045.wav bytes=3528000 frames=882000 crc=0x58033ff4
+REC SELFTEST path=/sdcard/REC/FM1_20261209-060045.wav bytes=3528000 frames=882000 crc=0x58033ff4
+sloop>  REC SELFTEST 20
+I (49996) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:01:04
+E (55006) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (55006) task_wdt:  - IDLE1 (CPU 1)
+E (55006) task_wdt: Tasks currently running:
+E (55006) task_wdt: CPU 0: taskLVGL
+E (55006) task_wdt: CPU 1: console_repl
+E (55006) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4fc196be  RA      : 0x4016bc22  SP      : 0x4ff2d540  GP      : 0x4ff19580  
+TP      : 0x4ff2d9c0  T0      : 0x00000002  T1      : 0x00000000  T2      : 0x00000200  
+S0/FP   : 0x4014cd2d  S1      : 0x79fd81c7  A0      : 0x00000003  A1      : 0x000000c0  
+A2      : 0x00000417  A3      : 0x00040000  A4      : 0x80000000  A5      : 0x00000000  
+A6      : 0x3ff00000  A7      : 0x00000000  S2      : 0x4853ce3c  S3      : 0x79fd81c7  
+S4      : 0xd519bc4e  S5      : 0x40148cfb  S6      : 0x00000003  S7      : 0x4014cd2d  
+S8      : 0x4ff51000  S9      : 0x38f15e29  S10     : 0x38f15e29  S11     : 0x4ff2d700  
+T3      : 0x1a5be0d5  T4      : 0x36c31000  T5      : 0x1fe11fe1  T6      : 0x1ffd1ffd  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (60006) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (60006) task_wdt:  - IDLE1 (CPU 1)
+E (60006) task_wdt: Tasks currently running:
+E (60006) task_wdt: CPU 0: taskLVGL
+E (60006) task_wdt: CPU 1: sloop_rec_wr
+E (60006) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4ff0d920  RA      : 0x4ff0d012  SP      : 0x4853b650  GP      : 0x4ff19580  
+TP      : 0x4853ba70  T0      : 0x4fc10cc4  T1      : 0x00002000  T2      : 0xe0c9e0c9  
+S0/FP   : 0x00000001  S1      : 0x00000000  A0      : 0x4ff34324  A1      : 0x500e5014  
+A2      : 0x00000004  A3      : 0x00000000  A4      : 0x20800008  A5      : 0x1f000000  
+A6      : 0x00000000  A7      : 0x00000000  S2      : 0x4ff34324  S3      : 0x4ff342d8  
+S4      : 0x4ff342fc  S5      : 0x4853b6c8  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0xccccd000  S9      : 0x4ff51000  S10     : 0x00000000  S11     : 0x00000003  
+T3      : 0x00000100  T4      : 0x0000000d  T5      : 0x00000000  T6      : 0x0000000d  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (65006) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (65006) task_wdt:  - IDLE1 (CPU 1)
+E (65006) task_wdt: Tasks currently running:
+E (65006) task_wdt: CPU 0: taskLVGL
+E (65006) task_wdt: CPU 1: sloop_rec_wr
+E (65006) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4ff0d920  RA      : 0x4ff0d012  SP      : 0x4853b650  GP      : 0x4ff19580  
+TP      : 0x4853ba70  T0      : 0x4fc10cc4  T1      : 0x00002000  T2      : 0xeedaeeda  
+S0/FP   : 0x00000001  S1      : 0x00000000  A0      : 0x4ff34324  A1      : 0x500e5014  
+A2      : 0x00000004  A3      : 0x00000000  A4      : 0x20800008  A5      : 0x1f000000  
+A6      : 0x00000000  A7      : 0x00000000  S2      : 0x4ff34324  S3      : 0x4ff342d8  
+S4      : 0x4ff342fc  S5      : 0x4853b6c8  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0xccccd000  S9      : 0x4ff51000  S10     : 0x00000000  S11     : 0x00000003  
+T3      : 0x00000100  T4      : 0x0000000d  T5      : 0x00000000  T6      : 0x0000000d  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (70006) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (70006) task_wdt:  - IDLE1 (CPU 1)
+E (70006) task_wdt: Tasks currently running:
+E (70006) task_wdt: CPU 0: taskLVGL
+E (70006) task_wdt: CPU 1: console_repl
+E (70006) task_wdt: Print CPU 1 registers
+Core  1 register dump:
+MEPC    : 0x4fc1907e  RA      : 0x40169f04  SP      : 0x4ff2d630  GP      : 0x4ff19580  
+TP      : 0x4ff2d9c0  T0      : 0x00000000  T1      : 0x000007fe  T2      : 0x00000200  
+S0/FP   : 0x3e18066e  S1      : 0x0c965936  A0      : 0xab0ca1dd  A1      : 0x3f8bb858  
+A2      : 0x88000000  A3      : 0xbc231319  A4      : 0x3e000000  A5      : 0x80000000  
+A6      : 0xcdc192cb  A7      : 0x00000300  S2      : 0x401c3000  S3      : 0x3f18033b  
+S4      : 0x3f8bb858  S5      : 0xab0ca1dd  S6      : 0x00000045  S7      : 0x0000ac44  
+S8      : 0x9d4a12c2  S9      : 0xbc231319  S10     : 0x88000000  S11     : 0x3f8bb858  
+T3      : 0xbeaa933c  T4      : 0x55d1f000  T5      : 0xfd39fd39  T6      : 0xfb3cfb3c  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000001  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+I (70116) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261209-060104.wav bytes=3528000 frames=882000 crc=0x58033ff4
+REC SELFTEST path=/sdcard/REC/FM1_20261209-060104.wav bytes=3528000 frames=882000 crc=0x58033ff4
+sloop>  ENG MEM
+ENG MEM internal_free=66531 internal_min=65528 psram_free=28069076 psram_min=28052688
+sloop>  

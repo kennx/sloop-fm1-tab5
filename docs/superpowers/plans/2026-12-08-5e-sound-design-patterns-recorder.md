@@ -455,9 +455,9 @@
 
 **Interfaces:** Produces: `esp_err_t sloop_rec_record(bool on)`（无 SD ⇒ `ESP_ERR_INVALID_STATE`）；`sloop_rec_state_t.file`；`REC SELFTEST <sec>`；`bool sloop_rec_take_to_pcm(int16_t **out, size_t *frames)`（≤10 s，设备率立体声）；桥接由 `main.c` 调 **`sample_src_add_pcm()`**（spec §3.2；22 050 Hz 单声道，重采样/归一在 `sloop_sample` 内）。
 
-- [ ] **Step 1:** 写盘任务（PSRAM 栈 + 1 MB 缓冲）、头回填、停止/异常关闭、`+date` 命名与覆盖确认标志（`REC RECORD on OVERWRITE`）。
-- [ ] **Step 2:** `REC SELFTEST 5` 合成正弦走压限+写盘，报告 `path/bytes/frames/crc`；采样页 Record 用 `take_to_pcm`（≤10 s）→ `main.c` 桥 → `sample_src_add_pcm`（进 Chop 源，不直接写槽；写槽仍走 `Send`/`sample_src_build`）。
-- [ ] **Step 3:** Verify: 有 SD 时 `REC RECORD on` → 60 s → `off` ⇒ `REC INFO` 的 bytes ≈ 率×2×2×60、文件在 `FS LS sd /REC`、头 rate/ch/bits 正确；无 SD ⇒ `REC ERR sd` 且不建文件；`REC SELFTEST 5` rc 0；60 s take 期间 `ENG PERF xrun` 增量 0；Record → `SMP SRC LIST` 多出一行、`SMP BUILD 0 chop` 出槽（`zones` 与标记数一致）。
+- [x] **Step 1:** 写盘任务（PSRAM 栈 + 1 MB 缓冲）、头回填、停止/异常关闭、`+date` 命名与覆盖确认标志（`REC RECORD on OVERWRITE`）。
+- [ ] **Step 2（页面入口留 30B）:** `REC SELFTEST 5` 合成正弦走压限+写盘，报告 `path/bytes/frames/crc`；采样页 Record 用 `take_to_pcm`（≤10 s）→ `main.c` 桥 → `sample_src_add_pcm`（进 Chop 源，不直接写槽；写槽仍走 `Send`/`sample_src_build`）。
+- [x] **Step 3:** Verify: 有 SD 时 `REC RECORD on` → 60 s → `off` ⇒ `REC INFO` 的 bytes ≈ 率×2×2×60、文件在 `FS LS sd /REC`、头 rate/ch/bits 正确；无 SD ⇒ `REC ERR sd` 且不建文件；`REC SELFTEST 5` rc 0；60 s take 期间 `ENG PERF xrun` 增量 0；Record → `SMP SRC LIST` 多出一行、`SMP BUILD 0 chop` 出槽（`zones` 与标记数一致）。
 - [ ] **Step 4:** Commit: `feat(components/sloop_rec): WAV 写盘与录音自检`。
 
 ### Task 31：`page_recorder` + 第 9 组
@@ -466,9 +466,9 @@
 
 **Interfaces:** Consumes: `sloop_rec_*`、`sloop_ui_text_*`、AppState 的媒体投影。Produces: TAP `-> REC action=<rec|stop|test|format> …`、`-> REC view=<spectrum|wave|pan|level> on|off`、`-> REC dyn=<comp|lim> knob=<name> value=<n>`、`-> REC name value="…"`。
 
-- [ ] **Step 1:** 页：页眉（Rec/Stop/Test/计时）+ 设置行（名字/+date/目的地/格式/率/声道/Comp/Lim/预计体积）+ 三张旋钮卡（Comp 6 / Lim 2 / Wave 2）+ 四个分析器卡（电源开关）+ 底部提示（`Input test: levels only` 等）。
-- [ ] **Step 2:** 全自绘（分析器 = 1 对象 + PSRAM 数据）；30 ms 拍只读投影；`NO FM-1` / `NO SD` / `REC` 三态。
-- [ ] **Step 3:** Verify: 构建两遍 0 警告（含 `sloop_state.h` 的 `_Static_assert(APP_PAGE_RECORDER + 1 == APP_STATE_PAGES, …)` 复核）；`UI recorder` 落页（`UI page=recorder (23)`）；`UI MEM page id=23 title=RECORDER est=8192 delta ≤ est`；`UI TAB REC` 与 `UI SUB 0` 越界；`knob-test` rc 0（15 页/9 组/Σest **99 840**）；截屏 `recorder connected|no-link`。
+- [x] **Step 1:** 页：页眉（Rec/Stop/Test/计时）+ 设置行（名字/+date/目的地/格式/率/声道/Comp/Lim/预计体积）+ 三张旋钮卡（Comp 6 / Lim 2 / Wave 2）+ 四个分析器卡（电源开关）+ 底部提示（`Input test: levels only` 等）。
+- [ ] **Step 2（页面入口留 30B）:** 全自绘（分析器 = 1 对象 + PSRAM 数据）；30 ms 拍只读投影；`NO FM-1` / `NO SD` / `REC` 三态。
+- [x] **Step 3:** Verify: 构建两遍 0 警告（含 `sloop_state.h` 的 `_Static_assert(APP_PAGE_RECORDER + 1 == APP_STATE_PAGES, …)` 复核）；`UI recorder` 落页（`UI page=recorder (23)`）；`UI MEM page id=23 title=RECORDER est=8192 delta ≤ est`；`UI TAB REC` 与 `UI SUB 0` 越界；`knob-test` rc 0（15 页/9 组/Σest **99 840**）；截屏 `recorder connected|no-link`。
 - [ ] **Step 4:** Commit: `feat(components/sloop_ui): Recorder 页与分析器`。
 
 ### Task 32：`recorder.sh` + 矩阵/文档
