@@ -559,7 +559,7 @@ C_PANEL_HI = (32, 40, 48) # UI_PANEL_HI 0x242B33 → rgb565 (32,40,48)
 C_PANEL_SEL = (40, 52, 64)  # UI_PANEL_SEL 0x2C3540
 C_TEXT = (240, 244, 248)  # UI_TEXT 描边（3px 焦点框）/ 焦点旋钮的数值
 C_TEXT_DIM = (144, 148, 160)  # UI_TEXT_DIM 0x8A949E → rgb565 (144,148,160)：非焦点旋钮文本
-# 页签条几何（ADR-005「导航决策」两行页签；ui_nav.h UI_GROUP_*/UI_SUB_* 同源）：
+# 页签条几何（历史两行页签；组表已随 5F Task 3 删除，脚本导航面在 Task 4 改菜单）：
 # 上行组签 y∈[4,36)、**104px** 宽、间距 8（9×104+8×8=1,000，右端 1,016 ≤ 1,280−216；
 # P4-F Task 4 起 9 组（新增 MIX）→ 5D-2 Task 6 起 8 组，122→104 见 ADR-005 §2 注）；下行子签 y∈[38,68)、
 # 176px，只显示当前组已注册页（固定 5 槽复用，右端 928）。页面区起点仍是 y=72，
@@ -570,8 +570,8 @@ C_TEXT_DIM = (144, 148, 160)  # UI_TEXT_DIM 0x8A949E → rgb565 (144,148,160)：
 UI_TAB_X0, UI_TAB_GAP = 16, 8
 UI_GROUP_W, UI_GROUP_H, UI_GROUP_Y = 104, 32, 4
 UI_SUB_W, UI_SUB_H, UI_SUB_Y = 176, 30, 38
-UI_GROUP_SLOTS = 5                # 下行子签固定 5 槽（ui_nav.h UI_GROUP_MAX）
-# 9 组（5E-6 Task 31：第 9 组 REC = RECORDER 单页；组顺序 = ui_nav.h 的 UI_GROUP_LIST）
+UI_GROUP_SLOTS = 5                # 下行子签固定 5 槽（历史 UI_GROUP_MAX）
+# 9 组（5E-6 Task 31：第 9 组 REC = RECORDER 单页；组顺序 = 历史组表）
 UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS", "REC")
 
 
@@ -2141,11 +2141,11 @@ NAV_BUILD_BUDGET_MS = 100
 # 5D-2 追加 LIVE=21 为 SEQ 组第二张子签；5D-1b 旧 STEP 页退役、APP_PAGE_STEP=2 是空位 id；
 # 5E-5 Task 24 追加 PATTERNS=22 为 SEQ 组第三张子签；5E-6 Task 31 追加 RECORDER=23 作第 9 组
 # REC（单页组））
-# ——group 顺序 + 组内顺序，与 ui_nav.h 的 UI_GROUP_LIST 同源。
+# ——group 顺序 + 组内顺序，与历史组表同源（固件侧已删，Task 4 改菜单）。
 NAV_ORDER = ((1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
              (13, "fm6p"), (20, "seq"), (21, "live"), (22, "patterns"), (11, "song"),
              (9, "projects"), (10, "presets"), (14, "system"), (19, "device"), (23, "recorder"))
-# 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
+# 组表（历史导航表：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
 # 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与八组签逐组像素（⑨）由它驱动。
 NAV_GROUP_PAGES = {"MIXER": ("mixer",),
                    "EDIT": ("sound",),

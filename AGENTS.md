@@ -181,8 +181,8 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `UI FM6P <INFO\|OP\|TRACK\|SLOT\|MODE\|FOCUS>` | FM6 页选择器（算子卡 / 轨 / 槽 / Live-Store / 焦点） |
 | `UI SOUND CARD <n> SLOT <m>` / `SCROLL [<y>]` / `STATS` / `KNOB <flat> <press\|drag> <dx> <dy>` / `FOCUS [<flat>]` / `CARDTOGGLE <n>` / `PICK [<n>]` | SOUND 仪表盘：槽定位（扁平下标 + 屏幕矩形）/ 滚动 / 统计 / 槽级旋钮注入 / 焦点读写（恒为可聚焦的槽）/ 卡片折叠 / 引擎·预置·kit 选择器（页眉名字区 TAP 打开；行矩形与文字） |
 | `KEY <code> <down\|up>` / `KEY PANIC` / `KEY STATS` | 键盘注入（与物理键盘同入口）；`KEY PANIC` / `KEY STATS` |
-| `UI TAB <group>` / `UI SUB <index>` | 手指导航注入（与物理组签/子签同一动作函数） |
-| `UI MEM` / `UI FORCEFAIL <page> [on\|off]` | 页面注册表与池水位（含分组行）；`UI FORCEFAIL` 强制页面构建失败 |
+| `UI TAB <group>` / `UI SUB <index>` | 已删除（5F Task 3）：一律回 `UI ERR tab_removed`；导航用 `UI MENU` |
+| `UI MEM` / `UI FORCEFAIL <page> [on\|off]` | 页面注册表与池水位（单页作用域 `built≤1`，首行 `page=<页名>`，无分组行）；`UI FORCEFAIL` 强制页面构建失败 |
 | `UI LOCKHOLD <ms>` | 调试注入：验证 quiesce 失败路径 |
 | `UI WINDOW [<start> <len>]` | 步窗（`step_window_t`，UI 局部态） |
 | `UI LANE [<0..15>]` | Sequencer 页选中的鼓 lane（页内局部态） |

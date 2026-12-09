@@ -19,18 +19,14 @@
 #include "sloop_store.h"
 #include "sloop_ui.h"
 #include "theme_derive.h"
-#include "ui_nav.h"
 
-/* 两行页签（ADR-005「导航决策」）：上行 = 组签 y∈[4,36)，下行 = 当前组的子签
- * y∈[38,68)，两行都在 72px 页签条内（页面区起点仍是 UI_TAB_BAR_H=72）。组行宽度
- * UI_GROUP_W、子签宽度 UI_SUB_W/槽位上限 UI_GROUP_MAX、右侧 reserve 与组表都在
- * ui_nav.h（纯数据，host 单测同源）；本文件只留行高与行 y。页面区起点 y=72 不随组数
- * 变化，页内几何全部不变。 */
+/* 屏幕逻辑尺寸（横屏 1280×720；5F Task 3 从已删除的导航头文件移入本文件）。 */
+#define UI_W 1280
+#define UI_H 720
+
+/* 页面区起点：5F 起顶部是 UI_SHELL_H=72 的单条壳。15 页的页内几何全部相对页面区，
+ * 本常量保留原名（页文件仍用 UI_TAB_BAR_H）。 */
 #define UI_TAB_BAR_H 72
-#define UI_GROUP_H 32
-#define UI_GROUP_Y 4
-#define UI_SUB_H   30
-#define UI_SUB_Y   38
 /* 5F-1 壳（spec §7.1 / D1/D2）：72px 单条 = 左簇 [▶/■][⋮]（各 48×48）+
  * 当前页标题 + 右侧双行状态（链路 / 队列·层提示）。矩形均为屏幕绝对坐标；
  * 页面区起点仍是 UI_TAB_BAR_H=72（15 页页内几何不变）。`UI_SHELL_H` 是壳高的
@@ -66,9 +62,6 @@ _Static_assert(UI_SHELL_SECONDARY_Y + UI_SHELL_SECONDARY_H <= UI_SHELL_H, "壳�
 /* 播放/停止命令（壳按钮与 Live 页 PLAY/STOP 共用同一条 state_apply 路径；
  * true = CMD_PLAY，false = CMD_STOP。返回 state_apply 的结果（拒绝时 false）。 */
 bool ui_transport_cmd(bool play);
-
-/* 公共常量（sloop_ui.h，console 的 UI MEM 组数组长度）与组表同源比对。 */
-_Static_assert(SLOOP_UI_GROUPS == UI_GROUP_COUNT, "SLOOP_UI_GROUPS 与组表 UI_GROUP_LIST 不同步");
 
 /* 运行时配色（P4-E Task 5）：MONO 派生结果与旧编译期常量逐项相同。 */
 const ui_theme_t *ui_theme(void);

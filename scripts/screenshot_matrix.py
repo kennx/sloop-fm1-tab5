@@ -98,7 +98,7 @@ TOL = 16                      # 默认容差（与 inject 的探针同口径，�
 PRESENT, ABSENT, BAND = "present", "absent", "band"   # ClassCount 的三种判定（存在 ≥N / 缺席 ==0 / 带内 lo..hi）
 TABCAT = 72                   # 页签条高度（页面区起点）
 PAGES = {name: pid for pid, name in inject.NAV_ORDER}   # 页名 → 页 id（inject 的扁平页表）
-GROUP_PAGES = inject.NAV_GROUP_PAGES                 # 组 → 成员页（与 ui_nav.h 同源）
+GROUP_PAGES = inject.NAV_GROUP_PAGES                 # 组 → 成员页（历史组表；Task 4 改菜单）
 GROUP_OF = {p: g for g, ps in GROUP_PAGES.items() for p in ps}
 PAGE_NAME = dict(inject.NAV_ORDER)                   # 页 id → 页名
 PARAMS = 71                   # 上游 P_COUNT（三条合成轨的 p[] 长度）

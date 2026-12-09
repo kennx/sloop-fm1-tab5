@@ -260,41 +260,24 @@ def test_power_columns() -> None:
           f"全程无有效读数：记录行回 na → {lines}")
 
 
-FIRMWARE_SRC = Path(soak.inject.__file__).resolve().parents[2] / "firmware" / "components"
-
-
 def test_tables() -> None:
-    """页表定稿（P4-F Task 7；5B-1 起五张族页退役；5B-3 起 DEVICE 进 SYS 组）：soak 的 PAGES / NAV_ORDER / GROUP_PAGES /
-    页签几何常量与代表页必须和固件源码说同一张导航——组表与几何取自 ui_nav.h（UI_GROUP_LIST、
-    UI_GROUP_W…），页 id 取自 sloop_state.h 的 app_page_t（APP_PAGE_FM6=7 是空位；GLOBAL/FX/
-    MOD/SCALE/VOICE 是不注册的退役 id——都不在 PAGES 里）。"""
-    nav_h = (FIRMWARE_SRC / "sloop_ui" / "src" / "ui_nav.h").read_text(encoding="utf-8")
-    state_h = (FIRMWARE_SRC / "sloop_state" / "include" / "sloop_state.h").read_text(encoding="utf-8")
-    body = state_h[state_h.index("typedef enum {", state_h.index("#define APP_LAYER_GLO")):]
-    body = re.sub(r"/\*.*?\*/", "", body[:body.index("} app_page_t;")], flags=re.S)
-    page_id = {name.strip(): i
-               for i, name in enumerate(body[len("typedef enum {"):].split(",")) if name.strip()}
-    fw_groups = re.findall(r"^\s*X\((\w+)((?:, APP_PAGE_\w+)+)\)", nav_h, re.MULTILINE)
-    fw = {name: tuple(page_id[p.strip()] for p in pages.split(",") if p.strip())
-          for name, pages in fw_groups}
-    flat_fw = [pid for members in fw.values() for pid in members]
+    """页表内部一致性（5F Task 3）：固件侧的组表已随单页作用域删除，本测试不再读源码；
+    soak 的 PAGES / NAV_ORDER / GROUP_PAGES 必须互相说同一张导航。源码级导航门禁在
+    Task 4 改为菜单（ui_menu.h 的 UI_MENU_LIST）后重建。"""
     soak_groups = {g.upper(): v for g, v in soak.GROUP_PAGES.items()}
-    check(len(fw_groups) == 9 and list(fw) == list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
-          "九组且组顺序一致（ui_nav.h = GROUP_PAGES = inject.UI_GROUP_NAMES）")
-    check(soak_groups == fw, "组成员与页 id 逐一一致（ui_nav.h UI_GROUP_LIST = GROUP_PAGES）")
+    flat = [pid for members in soak_groups.values() for pid in members]
+    check(len(soak_groups) == 9 and list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
+          "九组且组顺序一致（GROUP_PAGES = inject.UI_GROUP_NAMES）")
     retired = {0, 2, 3, 4, 5, 7, 15, 16, 17}
-    check(len(soak.PAGES) == 15 and set(soak.PAGES.values()) == set(flat_fw) == set(range(24)) - retired,
+    check(len(soak.PAGES) == 15 and set(soak.PAGES.values()) == set(flat) == set(range(24)) - retired,
           "15 页：PAGES 的 id 集合 = 组表平铺 = 0..23 去掉空位 7 与退役页 0/2/3/4/5/15/16/17（5E-6：RECORDER=23 进第 9 组 REC）")
-    check([pid for pid, _ in soak.NAV_ORDER] == flat_fw,
+    check([pid for pid, _ in soak.NAV_ORDER] == flat,
           "NAV_ORDER 的页 id 序列 = 组表平铺（TAB 扁平轮转顺序）")
     check({name: pid for pid, name in soak.NAV_ORDER} == soak.PAGES,
           "NAV_ORDER 的页名 = PAGES 的键（页 id 同值）")
-    defs = {k: int(v) for k, v in re.findall(
-        r"^#define (UI_TAB_X0|UI_TAB_GAP|UI_GROUP_W|UI_SUB_W|UI_GROUP_MAX)\s+(\d+)", nav_h, re.M)}
     check((soak.TAB_X0, soak.TAB_GROUP_W, soak.TAB_GROUP_GAP, soak.TAB_SUB_W, soak.TAB_SUB_SLOTS)
-          == (defs["UI_TAB_X0"], defs["UI_GROUP_W"], defs["UI_TAB_GAP"], defs["UI_SUB_W"],
-              defs["UI_GROUP_MAX"]) == (16, 104, 8, 176, 5),
-          "页签几何与 ui_nav.h 一致且为 16/104/8/176/5（组签 104px）")
+          == (16, 104, 8, 176, 5),
+          "历史页签几何常量 16/104/8/176/5（固件组表已删，Task 4 改菜单）")
     reps = {g: (p if isinstance(p, tuple) else (p,)) for g, p in soak.POOL_RT_REP.items()}
     check(set(reps) == set(soak.GROUP_PAGES) and len(soak.pool_rt_pages(0)) == 9
           and len(soak.pool_rt_pages(1)) == 9

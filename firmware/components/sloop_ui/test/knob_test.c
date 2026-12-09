@@ -11,14 +11,13 @@
  * 期望值来自上游生成表的实测索引（felucca_tables.h，注释标索引）与 params.c
  * param_format 的算法；不是从被测函数反推。
  *
- * P4-F Task 4 追加（参数页 chip 框架 + 九组导航的**纯数据**门禁）：page_layout.c 的
- * 布局表（页/chip/槽/drum 规则/条件 chip/est）与 ui_nav.h 的组表。槽位期望硬编码自
+ * P4-F Task 4 追加（参数页 chip 框架的**纯数据**门禁）：page_layout.c 的
+ * 布局表（页/chip/槽/drum 规则/条件 chip/est）。槽位期望硬编码自
  * docs/design/012-feature-parity-checklist.md §3（权威槽表），参数 id 用上游 core.h:48-75
  * 的枚举顺序在测试里独立复刻（tP_*）——布局表自己写的是 L_P_* 数字，抄错即 FAIL。
  * 5B-1：GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（参数由 SOUND 仪表盘的卡片承载，槽表断言
- * 在 test/sound_layout_test.c），本文件只钉 SOUND/SAMPLE 两页、chip 框架的纯规则与 14 页导航
- * （5B-3：SYS 组加 DEVICE；5D-1a：SEQ 组首张子签加 SEQUENCER；5D-2 Task 4 加 LIVE、
- * Task 6 退役 PLAY 与 TRANSPORT；5E-5 Task 24 加 PATTERNS ⇒ 8 组 / 14 页）。 */
+ * 在 test/sound_layout_test.c），本文件只钉 SOUND/SAMPLE 两页、chip 框架的纯规则、15 页页序
+ * （ui_menu.h，5F D5）与单页作用域的生命周期集合（5F D4）。 */
 #include <stdio.h>
 #include <string.h>
 
@@ -28,6 +27,7 @@
 #include "input_map.h"
 #include "knob_math.h"
 #include "page_layout.h"
+#include "page_scope.h"
 #include "page_patterns_layout.h"
 #include "page_recorder_layout.h"
 #include "page_sample_layout.h"
@@ -36,7 +36,6 @@
 #include "shell_menu.h"
 #include "theme_derive.h"
 #include "ui_menu.h"
-#include "ui_nav.h"
 #include "view.h"
 
 static int g_failures;
@@ -686,7 +685,7 @@ static void case_layout_sound(void)
     check_ll("名字列左缘（ENGINE）", page_layout_sound_name_x(0, false), 42 + 12 + 11 * 6 + 8);
     check_ll("名字列左缘（PRESET）", page_layout_sound_name_x(1, false), 42 + 12 + 11 * 6 + 8);
     check_ll("名字列左缘（KIT）", page_layout_sound_name_x(0, true), 42 + 12 + 11 * 3 + 8);
-    check_ll("上下文行宽 > 0", UI_W - 16 - page_layout_sound_header_x(false) > 0, 1);
+    check_ll("上下文行宽 > 0", 1280 - 16 - page_layout_sound_header_x(false) > 0, 1);
     check_ll("上下文行不压 ± 按钮", page_layout_sound_header_x(false) < 1096, 1);
 }
 
@@ -737,91 +736,46 @@ static void case_layout_rules(void)
     check_ll("空槽锁", page_layout_slot_locked(NULL, false), 1);
 }
 
-/* 八组导航（5D-2 Task 6；5E-5 Task 24 加 PATTERNS）：组表顺序/成员/上限、TAB 扁平轮转 14 页
- * （P4-F Task 5：SOUND 取代 ANALOG+FM6；Task 6：TOOLS 进 MIX；5B-1：五张族页退役 ⇒ EDIT/MIX
- * 单页，不再有子签；5B-2：MIXER 取代 TRACKS 的组签与页名，页 id 不变；5B-3：DEVICE 进 SYS 作
- * 第二张子签；5D-1a SEQ 组首张子签 SEQUENCER；5D-2 Task 4 加 LIVE，Task 6 退役 PLAY 组与
- * TRANSPORT 页；5E-5 Task 24 SEQ 组第三张子签 PATTERNS）、组签 104px 几何。 */
-#define X_TEST_GROUP(NAME, ...) \
-    {.n = (uint8_t)(sizeof((uint8_t[]){__VA_ARGS__}) / sizeof(uint8_t)), \
-     .pages = {__VA_ARGS__}, .name = #NAME},
-static const struct {
-    const char *name;
-    uint8_t n;
-    uint8_t pages[UI_GROUP_MAX];
-} k_exp_groups[] = {UI_GROUP_LIST(X_TEST_GROUP)};
-
-static void case_nav_groups(void)
+/* 5F D4 / spec §7.4：单页作用域的生命周期集合。ui.c 的 destroy_all_pages() 用同一个
+ * 纯函数决定要销毁哪些页（keep 之外所有非 unbuilt 页）；这里按注册表状态簿记验证
+ * 「切页后其它页 built=0」，不必起 LVGL。 */
+static void case_page_scope(void)
 {
-    check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 9);
-    check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 9);
-    static const char *const names[9] = {"MIXER", "EDIT", "MIX", "SYNTH", "SEQ",
-                                         "SONG",  "FILE", "SYS", "REC"};
-    static const uint8_t counts[9] = {1, 1, 1, 3, 3, 1, 2, 2, 1};
-    static const uint8_t flat[] = {
-        APP_PAGE_TRACKS,
-        APP_PAGE_ANALOG,
-        APP_PAGE_TOOLS,
-        APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P,
-        APP_PAGE_SEQUENCER, APP_PAGE_LIVE, APP_PAGE_PATTERNS,
-        APP_PAGE_SONG, APP_PAGE_PROJECTS, APP_PAGE_PRESETS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE,
-        APP_PAGE_RECORDER,
-    };
-    uint8_t seen[APP_STATE_PAGES] = {0};
-    uint8_t fi = 0;
-    for (uint8_t g = 0; g < 9; g++) {
-        check_ll("组名", strcmp(k_exp_groups[g].name, names[g]) == 0, 1);
-        check_ll("组成员数", k_exp_groups[g].n, counts[g]);
-        check_ll("组成员 ≤ UI_GROUP_MAX", k_exp_groups[g].n <= UI_GROUP_MAX, 1);
-        for (uint8_t i = 0; i < k_exp_groups[g].n; i++) {
-            uint8_t pid = k_exp_groups[g].pages[i];
-            check_ll("扁平顺序", pid, flat[fi]);
-            check_ll("页 id 合法", pid < APP_STATE_PAGES, 1);
-            if (fi < sizeof(flat) / sizeof(flat[0])) fi++;
-            if (pid < APP_STATE_PAGES) seen[pid]++;
-        }
-    }
-    check_ll("扁平页数 = 15", fi, 15);
-    /* APP_STATE_PAGES 是 24：FM6 空位、5B-1 退役的 GLOBAL/FX/MOD/SCALE/VOICE、5D-1b 退役的
-     * STEP 与 5D-2 Task 6 退役的 PLAY/TRANSPORT 不在任何组里（RECORDER 5E-6 Task 31 起进第
-     * 9 组 REC） */
-    for (uint8_t p = 0; p < APP_STATE_PAGES; p++) {
-        bool retired = p == APP_PAGE_PLAY || p == APP_PAGE_STEP || p == APP_PAGE_TRANSPORT ||
-                       p == APP_PAGE_GLOBAL || p == APP_PAGE_FX || p == APP_PAGE_MOD ||
-                       p == APP_PAGE_SCALE || p == APP_PAGE_VOICE;
-        check_ll("每页恰在一个组里（页签/TAB 可达），空位与退役页除外", seen[p],
-                 p == APP_PAGE_FM6 || retired ? 0 : 1);
-    }
-    check_ll("EDIT 唯一子页 = SOUND", k_exp_groups[1].pages[0], APP_PAGE_ANALOG);
-    check_ll("MIXER 组唯一子页 = Mixer（沿用 APP_PAGE_TRACKS）", k_exp_groups[0].pages[0],
-             APP_PAGE_TRACKS);
-    check_ll("MIXER/Mixer 页 id = 1（不重编号）", APP_PAGE_TRACKS, 1);
-    check_ll("MIX 唯一子页 = TOOLS", k_exp_groups[2].pages[0], APP_PAGE_TOOLS);
-    check_ll("TOOLS 页 id", APP_PAGE_TOOLS, 18);
-    check_ll("SYS 两成员 = SYSTEM, DEVICE（DEVICE id 19）", k_exp_groups[7].n == 2 &&
-             k_exp_groups[7].pages[0] == APP_PAGE_SYSTEM && k_exp_groups[7].pages[1] == APP_PAGE_DEVICE &&
-             APP_PAGE_DEVICE == 19, 1);
-    check_ll("REC 组唯一子页 = RECORDER（id 23）", k_exp_groups[8].n == 1 &&
-             k_exp_groups[8].pages[0] == APP_PAGE_RECORDER && APP_PAGE_RECORDER == 23, 1);
-    check_ll("组表里没有 FM6 页 id", seen[APP_PAGE_FM6], 0);
-    /* SEQ 三成员 = SEQUENCER（id 20，启动页）, LIVE（id 21）, PATTERNS（id 22）；TRANSPORT 5D-2 Task 6 退役 */
-    check_ll("SEQ 三成员 = SEQUENCER, LIVE, PATTERNS（id 20/21/22）",
-             k_exp_groups[4].n == 3 && k_exp_groups[4].pages[0] == APP_PAGE_SEQUENCER &&
-                 k_exp_groups[4].pages[1] == APP_PAGE_LIVE &&
-                 k_exp_groups[4].pages[2] == APP_PAGE_PATTERNS &&
-                 APP_PAGE_SEQUENCER == 20 && APP_PAGE_LIVE == 21 && APP_PAGE_PATTERNS == 22, 1);
-    check_ll("PLAY 组已删（没有组只含 PLAY）", seen[APP_PAGE_PLAY], 0);
-    check_ll("UI_GROUP_W", UI_GROUP_W, 104);
-    check_ll("UI_SUB_W", UI_SUB_W, 176);
-    check_ll("UI_GROUP_MAX", UI_GROUP_MAX, 5);
-    /* 组行右端 ≤ 1,280 − 216（SLOOP 标题/层提示的 reserve 线；theme.h 有静态断言） */
-    check_ll("组签行右端", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP, 1016);
-    check_ll("组签行不越 reserve", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP <=
-                                       UI_W - UI_TAB_RIGHT_RESERVE, 1);
-    check_ll("子签行不越 reserve", UI_TAB_X0 + UI_GROUP_MAX * (UI_SUB_W + UI_TAB_GAP) - UI_TAB_GAP <=
-                                       UI_W - UI_TAB_RIGHT_RESERVE, 1);
-    /* 最长组签 MIXER（5 字符）：16pt Montserrat 大写 ≈ 11px/字符（保守上界）须放进签宽 */
-    check_ll("MIXER 标签宽 ≤ 组签宽", 11 * 5 <= UI_GROUP_W, 1);
+    uint8_t state[APP_STATE_PAGES] = {0};
+    uint8_t out[APP_STATE_PAGES];
+    state[APP_PAGE_SEQUENCER] = 1; /* 启动页已建 */
+    uint8_t n = page_scope_destroy_set(state, APP_PAGE_SEQUENCER, out);
+    check_ll("同页重入：不销毁任何页", n, 0);
+
+    /* 切到 LIVE：目标先建，源页仍在 → 只销毁源页 */
+    state[APP_PAGE_LIVE] = 1;
+    n = page_scope_destroy_set(state, APP_PAGE_LIVE, out);
+    check_ll("切页：销毁集合只含刚离开的当前页", n == 1 && out[0] == APP_PAGE_SEQUENCER, 1);
+    for (uint8_t i = 0; i < n; i++) state[out[i]] = 0;
+    uint8_t built = 0;
+    for (uint8_t p = 0; p < APP_STATE_PAGES; p++) built += state[p] == 1 ? 1 : 0;
+    check_ll("切页后其它页 built=0（恰目标页 built）", built, 1);
+    check_ll("保留页 = 目标页", state[APP_PAGE_LIVE], 1);
+
+    /* 失败页的半成品也回收；keep 自己永不出现在销毁集合 */
+    state[APP_PAGE_SAMPLE] = 2;
+    state[APP_PAGE_DSYN] = 1;
+    n = page_scope_destroy_set(state, APP_PAGE_DSYN, out);
+    check_ll("失败页也进销毁集合", n == 2 && ((out[0] == APP_PAGE_LIVE && out[1] == APP_PAGE_SAMPLE) ||
+                                                     (out[0] == APP_PAGE_SAMPLE && out[1] == APP_PAGE_LIVE)), 1);
+    bool keep_in_set = false;
+    for (uint8_t i = 0; i < n; i++) keep_in_set |= out[i] == APP_PAGE_DSYN;
+    check_ll("keep 不在销毁集合", keep_in_set, 0);
+    for (uint8_t i = 0; i < n; i++) state[out[i]] = 0;
+    check_ll("回收后仅目标页非 unbuilt", state[APP_PAGE_DSYN] == 1 && state[APP_PAGE_LIVE] == 0 &&
+                                            state[APP_PAGE_SAMPLE] == 0, 1);
+
+    /* 全部已建 → rebuild_all：keep=0xFF 时删全部已建页 */
+    memset(state, 0, sizeof(state));
+    state[APP_PAGE_SEQUENCER] = 1;
+    state[APP_PAGE_LIVE] = 1;
+    n = page_scope_destroy_set(state, 0xFF, out);
+    check_ll("rebuild_all：删全部已建页", n == 2, 1);
 }
 
 /* 5F D5：页序纯数据表 ui_menu.h。菜单顺序 = TAB 扁平轮转 = UI MEM 行序，
@@ -1860,7 +1814,7 @@ int main(void)
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
-    run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
+    run("单页作用域：切页后其它页 built=0（D4）", case_page_scope);
     run("页序表：15 页顺序/环绕/往返（D5）", case_menu_order);
     run("页菜单浮层：17 行矩形/命中/环绕/初值/Ctrl+TAB 绑定（D3）", case_shell_menu);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);

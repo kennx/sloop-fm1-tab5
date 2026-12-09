@@ -78,10 +78,10 @@ PAGES = {"mixer": 1, "sound": 6, "sample": 8,                    # id 2 = 空位
 # GLOBAL/FX/MOD/SCALE/VOICE（4/5/15/16/17）不注册；5D-1a 追加 SEQUENCER（seq，启动页）、
 # 5D-2 追加 LIVE（SEQ 组第二张子签）、5E-5 追加 PATTERNS（SEQ 组第三张子签）、
 # 5E-6 追加 RECORDER=23（第 9 组 REC 单页）。
-# 组表（与 ui_nav.h 的 UI_GROUP_LIST 同源）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
+# 组表（历史导航表）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
 # 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
-# 同一张导航——import 时校验；与固件源码（ui_nav.h 的组表与页签几何 104/176/5）的一致性由
-# soak-selftest.py 对源码校验。
+# 同一张导航——import 时校验；固件侧组表已随 5F Task 3 删除，导航门禁在 Task 4 改为菜单，
+# 当前只校验脚本内部一致性（soak-selftest.py）。
 GROUP_PAGES = {"mixer": (1,), "edit": (6,), "mix": (18,),
                "synth": (8, 12, 13), "seq": (20, 21, 22), "song": (11,), "file": (9, 10),
                "sys": (14, 19), "rec": (23,)}
