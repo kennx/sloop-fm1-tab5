@@ -115,9 +115,11 @@ soak（`--duration 1800 --interval 60 --save-window 900`）：见 §6 的读数�
 
 ## 7. 合并与复验
 
-- 合回 `dev`（不 `main`）；合并后复验：构建（第二遍 0 警告）、烧录、`patterns` / `recorder` / `synth` /
-  `nav` 四条场景各跑一遍、`LIVEHASH` 入口==出口。
-- 合并提交：`merge(feat/phase5e): 5E 声音设计页 + MIDI patterns + Recorder 收口`。
+- 合回 `dev`（不 `main`）：`b844613 merge(feat/phase5e): 5E 声音设计页 + MIDI patterns + Recorder 收口`。
+- 合并后复验（合并版固件）：`build.sh` rc 0 / `warning:` 0、烧录 3× `Hash of data verified`；
+  `patterns` ✅、`synth` ✅、`nav` ✅、`recorder` 首轮在 ④a 的 TAP Stop 撞 `TAP ERR lvgl_lock_timeout`
+  （录音+写盘时 UI 占锁）→ 加 TAP 重试（`4caf8d2`）后复跑 ✅，四条场景 `LIVEHASH` 入口==出口。
+- 合并后的小修（`4caf8d2`）只改脚本，不改固件。
 
 ## 8. 后续（5F 与遗留）
 

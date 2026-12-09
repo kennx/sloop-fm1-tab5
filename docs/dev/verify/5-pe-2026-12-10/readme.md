@@ -55,3 +55,10 @@
 
 - 矩阵两条 `no-link`（拔 FM-1）、`sync` 的 section LOAD/STORE 与有链停链、`step_edit` ⑦ `STEP_CHANGED`；
 - 听音（扬声器 / 耳机 / UAC 48k）、真机触摸手感、PNG 人眼目检（本轮自动化不读图）。
+
+## 6. 合并后复验（`dev`，2026-12-10）
+
+`b844613` 合并到 `dev` 后的合并版固件：`build.sh` rc 0 / `warning:` 0、烧录 3× `Hash of data verified`；
+`patterns` ✅、`synth` ✅、`nav` ✅、`recorder` 首轮 TAP Stop 撞 LVGL 锁超时（录音+写盘占锁）→ `4caf8d2`
+加有界重试后复跑 ✅。四条场景 `LIVEHASH` 入口==出口；详见 `docs/dev/closeout-phase5e.md` §7。
+
