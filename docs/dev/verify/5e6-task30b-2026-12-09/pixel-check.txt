@@ -1,0 +1,7 @@
+chip rect (page y=120 + body offset 88):
+  (np.uint8(32), np.uint8(40), np.uint8(48)): 1554
+  (np.uint8(24), np.uint8(32), np.uint8(32)): 1140
+  (np.uint8(224), np.uint8(176), np.uint8(40)): 672
+  (np.uint8(240), np.uint8(244), np.uint8(248)): 47
+panel-fill fraction: 0.434
+accent-text pixels: 672

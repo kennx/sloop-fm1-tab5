@@ -1,0 +1,18 @@
+
+sloop>  SMP SRC CLEAR
+SMP SRC CLEAR OK
+sloop>  TAP 312 208
+W (57157) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (57157) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (57197) sloop_fs: SD 已挂载: /sdcard
+I (57197) rtc_clock: RX8130CE 时间有效: 2026-12-09 06:27:33
+I (57207) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+I (57257) sloop_rec: 录音开始: /sdcard/REC/FM1_20261209-062733.wav（44100 Hz 立体声 16-bit）
+TAP 312,208 page=8 -> SAMPLE action=record state=1 status="REC"
+sloop>  SMP SRC LIST
+SMP SRC 0 name="REC" root=60 lo=0 hi=127 loop=0 frames=110313
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=237436 bytes=949744 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261209-062733.wav lock=0 date=1 name=FM1 crc=0x8205735d wdrop=0
+sloop>  ENG PERF
+ENG PERF streaming=1 xrun=0 late=0 audio_stack_free=3120 render_blocks=10149 render_mean_us=623 render_max_us=4129 duty_mean=10.73% duty_max=71.14% min_free_since_boot_internal=65196 min_free_since_boot_psram=24423748
+sloop>  

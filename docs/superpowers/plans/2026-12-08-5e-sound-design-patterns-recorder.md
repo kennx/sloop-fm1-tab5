@@ -456,7 +456,7 @@
 **Interfaces:** Produces: `esp_err_t sloop_rec_record(bool on)`（无 SD ⇒ `ESP_ERR_INVALID_STATE`）；`sloop_rec_state_t.file`；`REC SELFTEST <sec>`；`bool sloop_rec_take_to_pcm(int16_t **out, size_t *frames)`（≤10 s，设备率立体声）；桥接由 `main.c` 调 **`sample_src_add_pcm()`**（spec §3.2；22 050 Hz 单声道，重采样/归一在 `sloop_sample` 内）。
 
 - [x] **Step 1:** 写盘任务（PSRAM 栈 + 1 MB 缓冲）、头回填、停止/异常关闭、`+date` 命名与覆盖确认标志（`REC RECORD on OVERWRITE`）。
-- [ ] **Step 2（页面入口留 30B）:** `REC SELFTEST 5` 合成正弦走压限+写盘，报告 `path/bytes/frames/crc`；采样页 Record 用 `take_to_pcm`（≤10 s）→ `main.c` 桥 → `sample_src_add_pcm`（进 Chop 源，不直接写槽；写槽仍走 `Send`/`sample_src_build`）。
+- [x] **Step 2:** `REC SELFTEST 5` 合成正弦走压限+写盘，报告 `path/bytes/frames/crc`；采样页 Record 用 `take_to_pcm`（≤10 s）→ `main.c` 桥 → `sample_src_add_pcm`（进 Chop 源，不直接写槽；写槽仍走 `Send`/`sample_src_build`）。
 - [x] **Step 3:** Verify: 有 SD 时 `REC RECORD on` → 60 s → `off` ⇒ `REC INFO` 的 bytes ≈ 率×2×2×60、文件在 `FS LS sd /REC`、头 rate/ch/bits 正确；无 SD ⇒ `REC ERR sd` 且不建文件；`REC SELFTEST 5` rc 0；60 s take 期间 `ENG PERF xrun` 增量 0；Record → `SMP SRC LIST` 多出一行、`SMP BUILD 0 chop` 出槽（`zones` 与标记数一致）。
 - [ ] **Step 4:** Commit: `feat(components/sloop_rec): WAV 写盘与录音自检`。
 
