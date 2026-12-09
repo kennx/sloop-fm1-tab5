@@ -1162,6 +1162,18 @@ bool sloop_ui_quiesced(void)
     return s_started && s_quiesced;
 }
 
+bool sloop_ui_render_pause(bool on)
+{
+    if (!s_started) return true;
+    if (!bsp_display_lock(1000)) return false;
+    if (s_timer != NULL) {
+        if (on) lv_timer_pause(s_timer);
+        else lv_timer_resume(s_timer);
+    }
+    bsp_display_unlock();
+    return true;
+}
+
 uint32_t sloop_ui_input_quiesce_dropped(void)
 {
     return input_quiesce_dropped();

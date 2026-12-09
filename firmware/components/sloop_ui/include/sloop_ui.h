@@ -1063,6 +1063,10 @@ bool sloop_ui_quiesce(bool on);
 /* 当前是否处于诊断期静默（UI 未启动恒为 false）。 */
 bool sloop_ui_quiesced(void);
 
+/* 截屏用：只暂停 30ms UI 定时器（页面 update/重绘），不动输入/indev/LVGL 定时器。
+ * 与 quiesce 的区别：拖拽/按压等输入侧状态跨截屏保持。返回是否已处于目标态。 */
+bool sloop_ui_render_pause(bool on);
+
 /* 诊断期丢弃的键盘事件数（恢复后清零；KEY STATS 回读）。 */
 uint32_t sloop_ui_input_quiesce_dropped(void);
 

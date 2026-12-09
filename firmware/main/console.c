@@ -263,13 +263,12 @@ static int scr_command(int argc, char **argv)
     /* 动画页（Recorder 分析器、LIVE 表）在 SCR 的 16s 传输期间持续重绘，会让
      * 帧拷贝撞上未完成的 flush（实测 recorder 页撕裂/整帧失败）。诊断期静默
      * 只停定时器/输入、不销毁对象；拷贝前先静默并在传完后恢复。锁是递归的。 */
-    const bool scr_was_quiesced = sloop_ui_quiesced();
-    const bool scr_quiesced = scr_was_quiesced || sloop_ui_quiesce(true);
+    const bool scr_render_paused = sloop_ui_render_pause(true);
     vTaskDelay(pdMS_TO_TICKS(40));       /* ≥2 帧，等潜在 flush 收尾 */
     void *fb = NULL;
     esp_err_t ret = esp_lcd_dpi_panel_get_frame_buffer(panel, 1, &fb);
     if (ret != ESP_OK || fb == NULL) {
-        if (scr_quiesced && !scr_was_quiesced) (void)sloop_ui_quiesce(false);
+        if (scr_render_paused) (void)sloop_ui_render_pause(false);
         bsp_display_unlock();
         heap_caps_free(buf);
         printf("SCR ERR get_frame_buffer_failed\n");
@@ -307,9 +306,7 @@ static int scr_command(int argc, char **argv)
     printf(ok ? "SCR OK\n" : "SCR ERR stdout_write\n");
     usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
     esp_log_level_set("*", CONFIG_LOG_DEFAULT_LEVEL);
-    if (scr_quiesced && !scr_was_quiesced && !sloop_ui_quiesce(false)) {
-        ESP_LOGW(TAG, "SCR: UI 静默恢复失败（UI QUIESCE off 可重试）");
-    }
+    if (scr_render_paused) (void)sloop_ui_render_pause(false);
 
     heap_caps_free(buf);
     ESP_LOGI(TAG, "SCR: 传输完成，PSRAM 剩余 %u 字节",
