@@ -117,6 +117,8 @@ static uint32_t s_take_capacity;         /* s_take_mem 的字节数 */
 static volatile uint32_t s_take_frames;  /* 已拷贝的帧数（≤ 10 s） */
 static uint32_t s_take_rate;
 static uint32_t s_last_crc;
+static uint32_t s_take_out_frames; /* 最近一次 take 的写盘帧数/字节（writer 真值） */
+static uint32_t s_take_out_bytes;
 static sloop_rec_err_t s_last_err;
 
 /* 时钟结果缓存：状态投影每 30ms 调一次，不能每拍打 7 笔 I2C；1 s 刷新一次足够命名。 */
@@ -468,6 +470,8 @@ void sloop_rec_state(sloop_rec_state_t *out)
     out->clip = clip;
     out->name = s_name;
     out->crc = s_last_crc;
+    out->take_frames = s_take_out_frames;
+    out->take_bytes = s_take_out_bytes;
     out->wdrop = rec_writer_drops();
     out->date = (s_date_on && clock_peek()) ? 1u : 0u;
 }
@@ -555,11 +559,10 @@ esp_err_t sloop_rec_record_ex(bool on, bool overwrite)
         uint32_t bytes = 0, frames = 0, crc = 0;
         const esp_err_t err = rec_writer_end(&bytes, &frames, &crc);
         if (err == ESP_OK || err == ESP_FAIL) {
-            /* 停止后 frames/bytes 对齐文件里的真值（REC STOP / REC INFO 读这个）。 */
-            portENTER_CRITICAL(&s_lock);
-            s_bytes = bytes;
-            s_frames = frames;
-            portEXIT_CRITICAL(&s_lock);
+            /* frames/bytes 是采集量（监听期间也涨）；文件量单独记 take_*，
+             * REC STOP / 页面读 take_*，不受此后监听帧的干扰。 */
+            s_take_out_frames = frames;
+            s_take_out_bytes = bytes;
             s_last_crc = crc;
         }
         if (err == ESP_FAIL) {
@@ -645,6 +648,8 @@ esp_err_t sloop_rec_record_ex(bool on, bool overwrite)
     }
 
     snprintf(s_file, sizeof s_file, "%s", path);
+    s_take_out_frames = 0;
+    s_take_out_bytes = 0;
     s_take_frames = 0;
     s_take_rate = st.rate;
     s_last_crc = 0;
@@ -777,6 +782,10 @@ esp_err_t sloop_rec_selftest(uint32_t sec, char *path, size_t cap, uint32_t *byt
     heap_caps_free(blk);
 
     err = rec_writer_end(bytes, frames, crc);
+    if (err == ESP_OK || err == ESP_FAIL) {
+        s_take_out_frames = *frames;
+        s_take_out_bytes = *bytes;
+    }
     if (err == ESP_FAIL) {
         set_err(SLOOP_REC_ERR_SD_LOST);
         return ESP_FAIL;

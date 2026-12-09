@@ -989,8 +989,9 @@ static int rec_command(int argc, char **argv)
             return 1;
         }
         sloop_rec_state(&st);
-        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 " file=%s crc=0x%08" PRIx32 "\n", st.frames,
-               st.bytes, (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.crc);
+        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 " file=%s crc=0x%08" PRIx32 "\n",
+               st.take_frames, st.take_bytes,
+               (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.crc);
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "selftest") == 0) {

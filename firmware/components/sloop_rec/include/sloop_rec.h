@@ -40,6 +40,9 @@ typedef struct {
     uint32_t crc;                    /* 最近一次 take 的 PCM CRC32 */
     uint32_t wdrop;                  /* 本次 take 写环因落盘慢丢掉的帧数 */
     uint8_t date;                    /* +date 生效（开关开且时钟有效） */
+    /* 最近一次 take 的文件量（写盘任务的真值；与 frames/bytes 的「采集量」区分）。
+     * REC STOP 与页面用这两个字段报告文件大小。 */
+    uint32_t take_frames, take_bytes;
 } sloop_rec_state_t;
 
 /* 装 UAC 驱动 + 事件/采集任务；重复调用幂等。须在 usb_fm1_start 成功后调用。
