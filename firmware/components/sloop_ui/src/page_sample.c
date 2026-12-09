@@ -649,9 +649,11 @@ static void picker_build(void)
         }
         for (size_t i = 0; i < count && s_pick_n < SLOOP_SAMPLE_MAX_FILES; i++) {
             if (e[i].is_dir) continue;
+            const int wrote = snprintf(s_pick_path[s_pick_n], sizeof s_pick_path[s_pick_n],
+                                       "%s/%s", dirs[k].dir, e[i].name);
+            /* 名字超过路径缓冲就跳过：截断会变成另一个文件的路径。 */
+            if (wrote < 0 || (size_t)wrote >= sizeof s_pick_path[s_pick_n]) continue;
             s_pick_ent[s_pick_n] = e[i];
-            snprintf(s_pick_path[s_pick_n], sizeof s_pick_path[s_pick_n], "%s/%s", dirs[k].dir,
-                     e[i].name);
             s_pick_n++;
         }
     }
