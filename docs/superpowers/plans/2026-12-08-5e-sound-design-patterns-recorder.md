@@ -485,8 +485,8 @@
 
 **Interfaces:** Consumes: 5E-6 全部产出；Produces: 5E-6 证据包与登记行。
 
-- [ ] 构建×2 + 烧录 + `recorder.sh`/`synth.sh`/`seq.sh`/`nav.sh` + `UI MEM` + 10 min 后台监听 + 证据。
-- [ ] Verify: 各 rc 0；`internal_min ≥ 61 440`；xrun 0；`UI MEM` 15 页 Σest 99 840；证据入 `docs/dev/verify/5-pe6-…/`。Commit: `test(docs/dev): 5E-6 门禁证据`。
+- [x] 构建×2 + 烧录 + `recorder.sh`/`synth.sh`/`seq.sh`/`nav.sh` + `UI MEM` + 10 min 后台监听 + 证据。
+- [x] Verify: 各 rc 0；`internal_min ≥ 61 440`；xrun 0；`UI MEM` 15 页 Σest 99 840；证据入 `docs/dev/verify/5-pe6-…/`。Commit: `test(docs/dev): 5E-6 门禁证据`。收口：`seq` 的三轮红由 DI-96 ①（`fm1_state` 整轨装载期间的 RELOAD 被吞）在 `1bc635a` 修掉，复跑全绿（`5e6-task33b-2026-12-09/`）。
 
 ---
 

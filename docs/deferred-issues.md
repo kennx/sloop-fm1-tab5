@@ -55,17 +55,17 @@
 | **参考** | `firmware/components/fm1_state/src/fm1_state_task.c`（`fm1_state_task_mark_self_reload`、`self_reload` 判定）、`fm1_state.c`（`fm1_state_self_reload_take_ext`）、`include/fm1_state_task.h` / `fm1_state.h` 的窗口注释；`firmware/main/main.c:362-368`；`firmware/components/fm1_state/test/fm1_state_test.c`（`_take_ext` 用例） |
 | **登记** | 2026-12-06（5D-1b Task 9a） |
 
-## DI-96: 两条一次性设备抖动未定位：`seq.sh` ⑨a 的「`SYNC STEPS` == 设备」瞬时不符、FM-1 请求回执超时（读 `FM1 STEPDUMP 0` 与写 `TRACK_STEP` 各见过）
+## DI-96: FM-1 请求的偶发 400ms 超时（只读回执与写回执各见过）未定位——harness 已对只读命令有界重发
 
 | 项 | 内容 |
 |---|---|
-| **背景** | 5D-1b Task 8 的设备轮次里各出现过一次、之后未复现，均未定位：① ⑨a Now 下 `dev_note` 的一条 `SYNC STEPS 4 == 设备（note0=58）` 瞬时不符（Tab5 步数据区与 `FM1 TRACKSTEP` 直读在同一刻不一致，之后两次运行未现；疑与单步刷新 `pending` 位图的装载时序有关）；② `FM1 STEPDUMP 0` 请求超时（`FM1 STEPDUMP ERR timeout`，都中断了场景：一次在 ⓪ 写前捕获〔三次重读仍超时〕、一次在 ⑨ 段；Task 9a 2026-12-06 的首轮又在 ⑨c 释放池之后出现一次——这三次都是**读**请求超时，都中断了场景）。**Task 9b（同日）硬复位后的首轮是另一种：`SYNC STATS` 在 ④ SEND 的 64 条排空期间出现 `timed_out=1 retried=1`**——超时的是一条**写**（`TRACK_STEP` 整步写）的回执，重试成功、`results_ok` 最终齐全、场景没有中断，只在 `seq.sh` ⑦ 收口的场景级窗口记成 `timed_out +1`（单条 FAIL）；硬复位后复跑 1119/0。读超时落在孤立的单请求上，写回执超时落在 64 条连发的排空期间，两者是否同因没有定位。 |
-| **影响面** | `seq.sh` 偶发中断 / 单条 FAIL，需要硬复位后重跑；FM-1 数据与 Tab5 状态最终一致（收口核对通过）。不影响用户功能。 |
-| **为何可延迟** | 都是一次性、重跑即过，且收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致；定位需要在抖动复现的那一轮保留完整串口日志。 |
-| **解决方向** | ① 给 `dev_note` 的不符加现场快照（`SYNC STATS`、`fm1_state_step_trig_t` 的 pending/full、`FM1 STEPDUMP` 整轨）后再判，复现时保留日志；② 统计读请求与写回执各自的超时率（`FM1 STATUS` 的 drops/rx 与请求序号、`SYNC STATS` 的 `timed_out` / `retried`），分清是 USB-MIDI 入端偶发丢包、单请求 400 ms 预算偏紧，还是 64 条连发时发送端排队 / 接收端吞吐；必要时只读请求加一次重试（写请求已有重试，结果齐全）。 |
-| **触发条件** | 同一抖动在两轮以上复现、或 `seq.sh` 因此连续失败两轮时；5D-2 调 Link 稳定性时。 |
-| **参考** | `scripts/inject/inject.py`（`run_seq` 的 `dev_note` / `settled`、`fm1_stepdump`、`fm1_capture` 的三次重读、`restore()` 的 `queue_window`）；`docs/dev/verify/5-pd1b-2026-12-05/task-9b-seq-run1-flake.{log,-stdout.txt}`（写回执超时的那一轮）；`docs/dev/verify/5-pd1b-2026-12-05/`（Task 8 的轮次日志）；`firmware/components/fm1_state/src/fm1_state_task.c`（步 push / 单步刷新）；`firmware/components/usb_fm1/`（`request()` 的超时，另见 DI-61） |
-| **登记** | 2026-12-06（5D-1b Task 9a） |
+| **背景** | ① **已关闭（2026-12-09，5E-6 Task 33 收口）**：原条目里的「`seq` ⑨a 的 `SYNC STEPS` 与设备瞬时不符」不是抖动——根因是 `fm1_state` 在整轨装载（约 115 ms）期间到达的 RELOAD 被装载完成无条件清掉（`fm1_state_steps_trig_done` 清 `full`），±12 一类的 op 8 组最后一条 RELOAD 落空，步数据区停在中途快照；`seq` 连续三轮 2/2/7 FAIL 全是它。修复 `1bc635a`（`full_seq` 代际守卫 + host 竞态用例），修复后 `seq` 全绿。② **仍开放**：单条请求的 400 ms 超时——只读（`FM1 STEPDUMP ERR timeout`、`FM1 GET ERR timeout`）会中断场景；写回执超时（`SYNC STATS timed_out=1 retried=1`）重试成功、只在 `seq.sh` ⑦ 记一条 FAIL。观测时 `FM1 STATUS drops=0`、`FM1 EVENTS timeouts` 只加 1，未见持续丢帧；2026-12-09 的一次 `FM1 GET 1 29` 超时在硬复位后 40 s、⓪ 写前捕获的第 3 个 GET 上复现。 |
+| **影响面** | `seq.sh` / 其它注入场景偶发中断（只读）或末段单条 FAIL（写回执）；FM-1 数据与 Tab5 状态最终一致。不影响用户功能。 |
+| **为何可延迟** | 一次性、重跑即过；收口核对（四轨 STEPDUMP == 捕获、LIVEHASH 入口==出口）证明没有留下不一致。定位需要在抖动复现的那一轮保留完整串口日志与请求序号。 |
+| **解决方向** | 已做的缓解：② 只读命令在 **harness** 侧有界重发 3 次（`scripts/inject/inject.py` 的 `Session.cmd`，`84f9d8b`）——场景不再因单条读超时中断；`FM1 EVENTS timeouts` 仍计数（`sync` ② 会因此 WARN，WARN=0 的场景需要重跑）。仍未定位：单请求 400 ms 预算是否偏紧（`REQUEST_TIMEOUT` 在 `fm1_session.c`）、USB-MIDI 入端是否偶发丢 IN 包（`drops` 不计数该路径）、64 条连发时发送端排队 / 接收端吞吐。下一步：保留一轮抖动的完整日志 + `FM1 STATUS`/`FM1 EVENTS`/`SYNC STATS` 读数与请求序号，必要时把只读预算加一档或给 `fm1_session` 的只读请求加一次内部重试（写请求的重试已在执行端）。 |
+| **触发条件** | 只读超时在一次门禁里出现两次以上、或写回执超时连续两轮；或用户报告联动下请求偶发失败。 |
+| **参考** | `docs/dev/verify/5e6-task33b-2026-12-09/`（`1bc635a` 的根因、host 用例、`seq` 复跑；读超时那轮的串口原文）；`docs/dev/verify/5-pe6-2026-12-09/`（Task 33 首轮门禁：seq 三轮红的原始读数）；`scripts/inject/inject.py`（`Session.cmd` 的只读重发、`fm1_capture`）；`firmware/components/usb_fm1/src/fm1_session.c`（`REQUEST_TIMEOUT`、`request()`）；`firmware/components/fm1_state/src/fm1_state_task.c`（`load_steps` / `full_seq`）；DI-61（永远等待） |
+| **登记** | 2026-12-06（5D-1b Task 9a）；2026-12-09 缩围（① 关闭，② 保留） |
 
 ## DI-97: 锁表满的**异步** rc 3 路径无设备用例（需在 FM-1 面板加锁制造）
 
