@@ -473,13 +473,13 @@
 
 ### Task 32：`recorder.sh` + 矩阵/文档
 
-**Interfaces:** Consumes: `page_recorder`/`sloop_rec`；Produces: `run_recorder` 场景、31 条目矩阵与两条件条目。
+**Interfaces:** Consumes: `page_recorder`/`sloop_rec`；Produces: `run_recorder` 场景、38 条目矩阵与 `recording/test/no-link` 三条件条目。
 
-**Files:** `scripts/inject/{recorder.sh,inject.py}`（`run_recorder`）、`screenshot_matrix.py`（两条件条目）、`docs/dev/reference/{scripts,console-and-injection,verification-gates}.md`、`AGENTS.md` §5.1（场景数 15→16）、`AGENTS.md` §5.4.1（`recorder` 页名）、`docs/deferred-issues.md`（新增 FLAC / 内部 flash 录音 / 采样麦克风条目）
+**Files:** `scripts/inject/{recorder.sh,inject.py}`（`run_recorder`）、`screenshot_matrix.py`（`recording/test/no-link` 三条件条目）、`docs/dev/reference/{scripts,console-and-injection,verification-gates}.md`、`AGENTS.md` §5.1（场景数 15→16）、`AGENTS.md` §5.4.1（`recorder` 页名）
 
-- [ ] **Step 1:** 场景：`REC INFO` 两条件、监听开关与 `xrun`、`REC SELFTEST`、SD take（有卡时）与无卡禁用、压限器开关、分析器开关、文本改名、模式切换静音顺序、入口还原。
-- [ ] **Step 2:** Verify: `bash scripts/inject/recorder.sh PORT` rc 0（无 FM-1/无 SD 段打印 SKIP + 操作员项）；`screenshot_matrix.py --selftest` rc 0（`len(MATRIX)==31`）；矩阵 `--pages recorder` 两条件各跑一遍。
-- [ ] **Step 3:** Commit: `test(scripts): recorder 场景与两条件矩阵`、`docs(deferred-issues): 登记录音的已知边界`。
+- [x] **Step 1:** 场景：`REC INFO` 两条件、监听开关与 `xrun`、`REC SELFTEST`、SD take（有卡时）与无卡禁用、压限器开关、分析器开关、文本改名、模式切换静音顺序、入口还原。
+- [x] **Step 2:** Verify: `bash scripts/inject/recorder.sh PORT` rc 0（无 FM-1/无 SD 段打印 SKIP + 操作员项）；`screenshot_matrix.py --selftest` rc 0（`len(MATRIX)==38`）；矩阵 `--pages recorder` 两条件各跑一遍。
+- [x] **Step 3:** Commit: `test(scripts): recorder 场景与矩阵三态`、`docs(AGENTS): 场景数索引`。
 
 ### Task 33：5E-6 子阶段门禁
 
@@ -496,7 +496,7 @@
 
 **Interfaces:** Consumes: 全部子阶段；Produces: `docs/dev/verify/5-pe-2026-12-XX/`、`closeout-phase5e.md`、登记行。
 
-- [ ] 硬复位 + 30 s 起跑，后台串行：16 条注入场景（14 + `patterns` + `recorder`；`sequence`/`synth`/`sys`/`patterns` 各复跑一次）→ 矩阵 31 条目 → `device-selftest.py` 182/182 ×2 → `selftest-heap.py` → `desc-check.py`。
+- [ ] 硬复位 + 30 s 起跑，后台串行：16 条注入场景（14 + `patterns` + `recorder`；`sequence`/`synth`/`sys`/`patterns` 各复跑一次）→ 矩阵 38 条目 → `device-selftest.py` 182/182 ×2 → `selftest-heap.py` → `desc-check.py`。
 - [ ] `soak.py --duration 1800 --interval 60 --save-window 900`（含访问新页；无人值守）。
 - [ ] 证据晋升 `docs/dev/verify/5-pe-2026-12-XX/`（含 `SHA256SUMS`）+ `verification-log.md` 登记 + `docs/dev/closeout-phase5e.md`。
 - [ ] Verify: 每个脚本 rc 0；末行 PASS 汇总；`LIVEHASH` 入口==出口（`store` 的 DI-68 WARN 允许）；soak 的 `internal_min`/xrun/duty 读数在文档里。
