@@ -78,8 +78,15 @@ static void finalize_locked(void)
 static bool drain(bool final)
 {
     const uint32_t chunk_frames = WRITER_CHUNK_BYTES / s_frame_bytes;
+    uint32_t since_yield = 0;
     for (;;) {
         if (s_sd_lost) return false;
+        /* 自检/连续写盘时环里一直有货，任务会在自己的优先级上连轴转，把同核的 IDLE
+         * 饿到 task_wdt（5 s）。每 8 块（256 KB）让出 1 tick。 */
+        if (++since_yield >= 8u) {
+            since_yield = 0;
+            vTaskDelay(1);
+        }
         const uint32_t level = rec_ring_level_frames(&s_ring);
         if (level == 0u) return true;
         if (!final && level < chunk_frames) return true;

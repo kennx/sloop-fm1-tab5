@@ -512,7 +512,14 @@ esp_err_t sloop_rec_selftest(uint32_t sec, char *path, size_t cap, uint32_t *byt
     const double step = pi2 * 440.0 / (double)rate;
     double phase = 0.0;
     uint64_t done = 0;
+    uint32_t blocks = 0;
     while (done < total) {
+        /* 生成是纯 CPU 循环（console 任务上下文）：每 8 块让出 1 tick，否则同核 IDLE
+         * 被饿到 task_wdt（自检 20 s 实测触发过）。 */
+        if (++blocks >= 8u) {
+            blocks = 0;
+            vTaskDelay(1);
+        }
         uint64_t left = total - done;
         const uint32_t n = (uint32_t)(left < block_frames ? left : block_frames);
         for (uint32_t i = 0; i < n; i++) {

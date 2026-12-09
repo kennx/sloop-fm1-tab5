@@ -51,9 +51,6 @@ void sloop_rec_state(sloop_rec_state_t *out);
  * 未开流/非立体声 16-bit/未知率 ⇒ 错误码；44.1k 直通、48k SRC 可用。 */
 esp_err_t sloop_rec_monitor(bool on);
 
-/* Task 28：只做采集计数，不写文件；无设备 ⇒ ESP_ERR_INVALID_STATE。 */
-esp_err_t sloop_rec_record(bool on);
-
 /* ---- 5E-6 Task 30：WAV 写 SD + 命名 + 自检 + 采样桥 -------------------------- */
 
 /* 时间源（main 注册 app_rtc_now）：成功填 0-based tm 字段。未注册/RTC 无效 ⇒ 命名回退序号。 */
