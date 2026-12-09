@@ -61,6 +61,9 @@ size_t rec_src_process(rec_src_t *s, const int16_t *in, size_t n, int16_t *out, 
     s->last[0] = in[(n - 1u) * 2u];
     s->last[1] = in[(n - 1u) * 2u + 1u];
     s->pos = pos - (double)n;
+    /* 调用方块长过小时（例如连续 1 帧），pos 会一路退到 -2 以下；下一次插值就无法用
+     * last/in[0] 表示。钳到 -1（最多重采样一个样本），不让相位无限后退。 */
+    if (s->pos < -1.0) s->pos = -1.0;
     return produced;
 }
 

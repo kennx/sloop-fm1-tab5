@@ -123,6 +123,25 @@ static void case_cross_block(void)
     check(maxdiff <= 1, "chunked output matches one-shot within ±1 LSB");
 }
 
+/* 3b. 连续 1 帧小块：相位不得无限后退（pos 钳在 -1），输出帧数仍 ≈ N/step。 */
+static void case_tiny_chunks(void)
+{
+    enum { NIN = 100, CAP = 200 };
+    static int16_t in[NIN * 2];
+    static int16_t out[CAP * 2];
+    fill_sine(in, NIN, 1000.0, 48000.0, 12000.0);
+
+    rec_src_t s;
+    rec_src_init(&s, 48000, 44100);
+    size_t total = 0;
+    for (size_t i = 0; i < NIN; i++) {
+        total += rec_src_process(&s, in + i * 2, 1, out + total * 2, CAP - total);
+    }
+    printf("tiny chunks: 100 one-frame blocks -> %zu out\n", total);
+    /* 100 帧 / 1.0884 ≈ 91.9；钳位允许 ±2 的边界差。 */
+    check(total >= 90 && total <= 94, "one-frame chunks produce ~92 frames, phase bounded");
+}
+
 /* 4. 直通：44.1k→44.1k 输出与输入逐字节相等（多喂 1 帧作为插值端点的前视）。 */
 static void case_passthrough(void)
 {
@@ -178,6 +197,7 @@ int main(void)
     case_length_ratio();
     case_amplitude_freq();
     case_cross_block();
+    case_tiny_chunks();
     case_passthrough();
     case_ppm();
 
