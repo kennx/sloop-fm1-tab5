@@ -1,6 +1,6 @@
 # ADR-015: 联动音频通路 — FM-1 UAC1 采集进 ES8388（监听）与 SD 写盘（录音）
 
-> 状态：**已接受**（5E-1 Task 5 首验回填实测；监听 10 min / 采集环 / SD 吞吐等 Recorder 侧数值待 Task 28）｜ 日期：2026-12-08
+> 状态：**已接受**（5E-1 Task 5 首验；5E-6 Task 28 回填采集环/监听/内部堆实测，Task 29 的 48k SRC 与模式切换顺序仍为待办）｜ 日期：2026-12-09
 > 关联：5E 规格 `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md`
 > §6（音频通路与 Recorder）、§7.1（存储职责）、§8 第 9/10/16 行、§10 第 2/3/7 项；
 > 5E 计划 `docs/superpowers/plans/2026-12-08-5e-sound-design-patterns-recorder.md` Task 0/5；
@@ -68,44 +68,52 @@ UAC 采集流」同时服务监听与录音。
      `peak=0`（设备未播放，采样全零；不是读失败）。
 3. **双时钟与环**：环 ≥ 1.5 s（PSRAM）；监听消费者用分数读指针（`step = 48000/44100 × 漂移修正`），
    按环填充度做 ±0.03% 微调；文件消费者恒按设备率 1.0 读。溢出/欠载分别计数（`over` / `under`），
-   不当静默。
-   - 10 min 监听的 `under`/`over`/`xrun` 读数：⚠️ 待 Task 28（5E-1 探针只做 1 s / 5 s 直读，
-     环与 SRC 尚未落地）。
+   不当静默。**5E-6 Task 28 落地**：环 = **393 216 B（2.23 s @44.1k 立体声 int16，PSRAM）**；
+   单产单消、溢出丢最旧、欠载补静音。监听消费者在开流前**预填 2 048 帧（46 ms）**再消费
+   （环空时消费端每块都欠载；预填后 10 min 实测 `under=0 over=0`）。48 000 Hz 设备的监听 SRC
+   归 Task 29：Task 28 下 `REC MONITOR on` 回 `REC ERR unsupported`，`REC INFO` 的 `rate` 仍报
+   真实设备率。`frames/bytes/peak[2]` 在 `monitoring || recording` 时累计（`REC START` /
+   `REC MONITOR on` 起算）——只监听时也要能看见采集在跑（Task 29/30 再按文件 take 细化）。
+   - 10 min 监听的 `under`/`over`/`xrun` 读数（2026-12-09，`REC INFO` + `ENG PERF`）：
+     **0 / 0 / 0**（每 30 s 采样一次，601 s 时 `frames=26 517 213`）。
 4. **监听混音点**：在 `sloop_core_render()` **之后**把 UAC 帧（经 SRC 到 44.1k）加进同一块；
-   引擎输出为零，UAC 是唯一声源。`sloop_rec_mix()` 由 `main` 的 render 包装调用。
+   引擎输出为零，UAC 是唯一声源。`sloop_rec_mix()` 由 `firmware/main/app_audio.c` 的
+   `app_audio_render` 调用（该文件是唯一的 `sloop_hal_audio_start` 调用点）。
 5. **静音顺序**：进入联动 ⇒ 先置 `sloop_core_output_mute(true)` 再开监听；切回 LOCAL ⇒ **先关监听**
-   再解除静音。顺序固定写死，避免切换瞬间双声源或静默。
+   再解除静音。顺序固定写死，避免切换瞬间双声源或静默。**Task 28 只提供 `sloop_rec_monitor()`
+   开关；顺序编排（模式切换钩子）归 Task 29。**
 6. **录音**：只写 SD（`/sdcard/REC/<prefix>_<yyyymmdd-hhmmss>.wav`，`+date` 默认开）；WAV PCM
    16-bit、立体声（可选单声道下混）、率 = 设备率、RIFF 32 位长度上限 4 GB。写盘任务 1 MB 缓冲 +
    `fwrite` 批量，停止时回填头并 `fclose`；异常拔卡 ⇒ 停止并保留已写部分（`REC ERR sd_lost`）。
    无 SD ⇒ `Rec` 禁用并显示 `NO SD CARD`。
    - 吞吐参考（算术值，非实测）：44.1k×2×2 = 176.4 KB/s；48k = 192 KB/s。
 7. **任务与栈**：UAC 驱动后台任务**关闭**（`create_background_task=false`，省一条内部 RAM 栈）；
-   事件处理由自建任务 `uac_probe`（**4 096B，`xTaskCreateWithCaps(..., MALLOC_CAP_SPIRAM)`**，
-   每 10 ms 调一次 `uac_host_handle_events`）承担。实测安装常驻内部堆：`uac_host_install` 前后
-   `internal_free` 73 207 → 72 451（**−756 B**）；稳态 `internal_free` 65 267 → 65 171
-   （INFO + READ 各一次打开/关闭共 **−96 B**）；`ENG MEM` 的 `internal_min` 64 784 → 63 576
-   （开流瞬时水位，仍 ≥ 61 440 门线）。**`start/stop` 每轮另泄约 44 B 内部堆**（INFO 的
-   open/close 不泄，64947→64951 稳定）——Task 28 常驻一条流不受影响，但不得把 start/stop
-   当轮询接口用。采集/环消费、写盘（6 144B）、分析（4 096B）任务栈
-   同样用 `xTaskCreateWithCaps(..., MALLOC_CAP_SPIRAM)`；音频任务栈恒在内部 L2MEM（ADR-007）。
-   - 自建事件任务高水位：⚠️ 待 Task 28（探针不常驻统计；Task 28 的 `REC INFO` 报 hwm）。
+   事件处理由 `sloop_rec` 的常驻任务承担：`sloop_rec_evt`（**4 096B，PSRAM**，每 10 ms 调一次
+   `uac_host_handle_events`）与 `sloop_rec_uac`（**4 096B，PSRAM**，链路在就开流并连续
+   `uac_host_device_read`），都 `xTaskCreateWithCaps(..., MALLOC_CAP_SPIRAM)`。实测安装常驻内部堆
+   （2026-12-09，同一构建的启动日志）：`uac_host_install` 前后 `internal_free` 82 487 → 82 091
+   （**−396 B**，类驱动本体）；两条任务 + 互斥量 + 驱动 client 的惰性分配 82 091 → 81 379
+   （**−712 B**；其中本组件自有的是 2×TCB + mutex，≤512 B，栈与环都在 PSRAM）。`ENG MEM` 的
+   `internal_min` = **68 112 B**（≥61 440 门线）；10 min 监听 `ENG PERF` 的 `xrun` 增量 0、
+   `duty_mean` 9.99%。采集/环消费、写盘（6 144B）、分析（4 096B）任务栈同样用
+   `xTaskCreateWithCaps(..., MALLOC_CAP_SPIRAM)`；音频任务栈恒在内部 L2MEM（ADR-007）。
+   - `start/stop` 每轮约 44 B 内部堆不回收（首验读数）；Task 28 的常驻流不受影响。
 8. **门禁口径**：监听/录音期间 `xrun` 增量 0、`internal_min ≥ 61 440`；诊断自检
    `REC SELFTEST <sec>` 用合成正弦走同一压限+写盘路径，不依赖 UAC。
 
-### 实测数值（5E-1 Task 5 回填，2026-12-08）
+### 实测数值（5E-1 Task 5 首验 + 5E-6 Task 28 回填，2026-12-08/09）
 
 | 项 | 来源命令 | 值 |
 |---|---|---|
 | `usb_host_uac` 实际 pin 版本 | `dependencies.lock` / `idf_component.yml` | **1.5.1**（manifest `^1.5.1`） |
 | FM-1 UAC alt 参数（率/声道/位深） | `FM1 UAC INFO` | iface=2、alts=1；alt 1：PCM、2ch、16-bit、subframe 2、{44 100, 48 000}；选 44 100 |
-| UAC 驱动后台任务栈落点与高水位 | `internal_free` 差值 / 任务 hwm | 后台任务**关闭**；事件任务自建 4 096B **PSRAM**；hwm ⚠️ 待 Task 28 |
-| 新增内部常驻（目标 < 6 KB） | `internal_free` 前后差 | **−756 B**（install）；稳态 **−96 B**（INFO+READ 各一次 open/close）；`internal_min` 64 784 → 63 576（≥61 440）；`start/stop` 每轮 −44 B（见 §决策 7） |
-| 1 s / 5 s 直读 frames/bytes | `FM1 UAC READ 1000` / `READ 5000` | 44 733 / 178 932；221 150 / 884 600（`under=0 over=0`、`peak=0` 设备静音） |
-| 10 min 监听 `under` / `over` / `xrun` 增量 | `REC STATS` 或 `ENG PERF` | ⚠️ 待 Task 28（探针无环/SRC） |
-| 采集环实际容量与 44.1/48k 各自的填充度 | `REC STATS` | ⚠️ 待 Task 28 |
-| SD 实测写吞吐与 60 s take 的 xrun 增量 | `REC SELFTEST 60` / `ENG PERF` | ⚠️ 待 Task 28 |
-| 共存验证（UAC 开流前后 MIDI） | `FM1 STATUS` / `FM1 PING` | 两次读期间与之后均 `link=ready`、`FM1 PING ms=1`、`rx/tx` 续增 |
+| UAC 驱动后台任务栈落点与高水位 | `internal_free` 差值 / 任务 hwm | 后台任务**关闭**；`sloop_rec_evt` / `sloop_rec_uac` 各 4 096B **PSRAM**（Task 28 起常驻）；两条任务 TCB + 互斥量 + client 惰性分配共 −712 B（自有 ≤512 B）；未在回显里单列 hwm（`REC INFO` 契约不含该字段） |
+| 新增内部常驻（目标 < 6 KB） | `internal_free` 前后差 | **−396 B**（`uac_host_install`，Task 28 复测）+ **−712 B**（两条 PSRAM 任务/锁/client）；`internal_min` **68 112**（≥61 440）；`start/stop` 每轮 −44 B（见 §决策 7） |
+| 1 s / 5 s 直读 frames/bytes | `FM1 UAC READ 1000` / `READ 5000` | 5E-1：44 733 / 178 932；221 150 / 884 600。5E-6（常驻流窗口差，静音输出）：**44 078 / 176 312**（1 s）、**221 441 / 885 764**（5 s）；`under=0 over=0 peak=0` |
+| 10 min 监听 `under` / `over` / `xrun` 增量 | `REC INFO` 每 30 s + `ENG PERF` 首末 | **0 / 0 / 0**（601 s、`frames=26 517 213`；`duty_mean` 9.80% → 9.99%，`late=0`） |
+| 采集环实际容量与 44.1/48k 各自的填充度 | `REC INFO` / `sloop_rec_state` | **393 216 B = 2.23 s @44.1k 立体声 int16**；监听预填 2 048 帧（46 ms）后消费。48k 监听未启用（Task 29 的 SRC） |
+| SD 实测写吞吐与 60 s take 的 xrun 增量 | `REC SELFTEST 60` / `ENG PERF` | ⚠️ 待 Task 30（Task 28 不写文件） |
+| 共存验证（UAC 开流前后 MIDI） | `FM1 STATUS` / `FM1 PING` | 两次读期间与之后均 `link=ready`、`FM1 PING ms=1`；5E-6 常驻流 10 min 后 `FM1 STATUS link=ready`、`rx/tx=1672/1672 drops=0`（采集不破坏 MIDI 会话） |
 
 ## 后果
 
@@ -120,9 +128,10 @@ UAC 采集流」同时服务监听与录音。
   - `uac_host_device_start/stop` 每轮约 44 B 内部堆不回收（INFO 的 open/close 稳定）；Task 28
     按「一条常驻流」设计即可规避，若将来要按需停流须先复测或上报上游驱动。
   - FM-1 只列 48 kHz 时 SRC 常开；若漂移修正方向写反，长时间监听会周期性欠载/溢出——以
-    `under`/`over` 计数而不是「听起来还行」判定。
+    `under`/`over` 计数而不是「听起来还行」判定。Task 28 在 48k 下直接拒绝监听（`unsupported`），
+    留 Task 29 落地 SRC；44.1k 常驻流 10 min 实测两计数均为 0。
   - 拔卡/掉电的写盘中断只保证「保留已写部分 + 头回填」，不保证文件可播；文件有效性由
     `REC SELFTEST` 与真机操作员项覆盖，不伪造通过。
-- **后续**：Task 5 已回填首验数值（状态改「已接受」）；Recorder 侧的 10 min 监听、采集环容量/
-  填充度、SD 吞吐等由 Task 28 回填。板载麦克风/线路输入（DI-113）与 FLAC 不在本 ADR 范围
-  （规格 §8 第 7/11 行）。
+- **后续**：Task 5 已回填首验数值；Task 28 已回填采集环容量/监听 10 min（under/over/xrun 全 0）/常驻内部堆；
+  SD 写吞吐与 60 s take 归 Task 30，48k→44.1k SRC 与模式切换顺序归 Task 29。板载麦克风/线路输入
+  （DI-113）与 FLAC 不在本 ADR 范围（规格 §8 第 7/11 行）。
