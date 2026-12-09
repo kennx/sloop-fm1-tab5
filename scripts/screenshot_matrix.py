@@ -448,6 +448,14 @@ def _page_cmd(page: str) -> tuple:
 
 DEV_PAGE_BOX = (0, TABCAT, W, TABCAT + len(inject.DEV_ROW) * inject.DEV_ROW_H)   # DEVICE 页 8 行的页面区
 
+# RECORDER（5E-6 Task 31/32）：四态锚点。几何取 page_recorder_layout.h 的屏幕绝对坐标
+# （与 inject.REC_* 同源）。recording = 红 Stop / 红计时 / 红 REC 徽章；test = Test chip
+# accent 实色 / 状态行 INPUT TEST（UI_TEXT_DIM）/ Spectrum 卡标题；no-link = NO FM-1 黄徽章 /
+# Rec 按钮灰（accent 缺席）/ 标题。default 条目在 MATRIX 里单独定义（任一徽章在场）。
+RECORDER_TITLE = ClassCount((24, 96, 324, 136), "text", PRESENT, 120)
+RECORDER_STATUS = ClassCount((24, 648, 1256, 680), "text_dim", PRESENT, 40)
+RECORDER_SPECTRUM_TITLE = ClassCount((36, 402, 548, 428), "text", PRESENT, 40)
+
 
 # ---------------------------------------------------------------- 矩阵定义 ---
 # setup / post 的每一项: "console 命令" | ("console 命令", 期望正则) | "@宏"（见 MACROS）。
@@ -604,15 +612,35 @@ MATRIX = [
         (24, TABCAT + 56 + 8, "panel", 8),
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "track3", PRESENT, 40),
         (*inject.PAT_LOAD, "panel_hi", 10)]),
-    # RECORDER（5E-6 Task 31；第 9 组 REC 单页）：idle 一态（Task 32 追加 recording/test 两态）。
+    # RECORDER（5E-6 Task 31；第 9 组 REC 单页）：default + Task 32 的 recording/test/no-link。
     # 锚点 = 标题文本、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1 黄 / NO SD 灰，
     # 三态合计）、Test chip 未选中底、Compressor 卡标题文本。
-    E("recorder", "default", [_page_cmd("recorder")], [
-        ClassCount((24, 96, 324, 136), "text", PRESENT, 120),
+    E("recorder", "default", ["@recorder_connected", _page_cmd("recorder")], [
+        RECORDER_TITLE,
         ClassCount((360, 96, 480, 136), "accent", PRESENT, 2000),
         AnyInk(inject.REC_BADGE_BOX, ("track1", "accent", "text_dim"), PRESENT, 2000),
-        (*inject.REC_TEST, "panel_hi", 10),
+        (612 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
         ClassCount((24, 192, 724, 218), "text", PRESENT, 60)]),
+    # recording（Task 32）：页内 TAP Rec 起录（同页按钮变红 Stop）；因 SCR 与 SD 写盘并发会超时，
+    # 宏在起录后 quiesce UI + REC STOP（红帧冻结），post 删文件并恢复 UI。
+    # 锚点 = 红 Stop 实色 ≥2,000 px、红计时文本、红 REC 徽章；@recorder_connected 先按链路
+    # 条件 Skip（未接 FM-1 时这三条与 test 都是 SKIP，不是通过）。
+    E("recorder", "recording", ["@recorder_connected", _page_cmd("recorder"), "@recorder_rec_start"], [
+        ClassCount((360, 96, 480, 136), "error", PRESENT, 2000),
+        ClassCount((496, 96, 596, 136), "error", PRESENT, 20),
+        ClassCount(inject.REC_BADGE_BOX, "error", PRESENT, 2000),
+        RECORDER_TITLE], post=("@recorder_stop_delete",)),
+    # test（Task 32）：监听开 ⇒ Test chip accent 实色、状态行 INPUT TEST、Spectrum 卡标题。
+    # 若入口已监听，宏先关再开，保证状态行是 INPUT TEST（与截屏同源）。
+    E("recorder", "test", ["@recorder_connected", _page_cmd("recorder"), "@recorder_test_on"], [
+        ClassCount((612, 96, 752, 136), "accent", PRESENT, 2000),
+        RECORDER_STATUS, RECORDER_SPECTRUM_TITLE, RECORDER_TITLE], post=("@recorder_test_off",)),
+    # no-link（Task 32）：链路条件宏先读 FM1 STATUS，非 link=none 即整条 SKIP。
+    # 锚点 = NO FM-1 黄徽章（accent）、Rec 按钮 accent 缺席（禁用灰底）、标题。
+    E("recorder", "no-link", ["@recorder_no_link", _page_cmd("recorder")], [
+        ClassCount(inject.REC_BADGE_BOX, "accent", PRESENT, 2000),
+        ClassCount((360, 96, 480, 136), "accent", ABSENT),
+        RECORDER_TITLE]),
     # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
     # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [
@@ -1191,6 +1219,91 @@ def macro_device_no_link(r: Runner) -> None:
         raise Skip(f"needs link=none（got {link}: FM-1 attached）")
 
 
+def macro_recorder_connected(r: Runner) -> None:
+    """RECORDER 已接帧的前提：FM-1 在链 + UAC 已开 + SD 已挂载（缺任一 ⇒ Skip，不是通过）。
+
+    矩阵在硬复位后立刻跑条目：SD 是惰性挂载，页面只读 `sloop_fs_ready` 不会触发挂载，
+    不先 `FS SD MOUNT` 的话 `recorder default` 的 Rec 是禁用灰底（徽章 NO SD）。
+    UAC 流在 USB 枚举后稍晚才 ready，这里轮询 `REC INFO uac`（≤5s）。"""
+    link = fm1_link(r)
+    if link != "ready":
+        raise Skip(f"needs link=ready（got {link}: RECORDER needs FM-1 UAC）")
+    r.run("FS SD MOUNT", r"^FS SD MOUNT ok")
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        info = inject.rec_info(r.s)
+        if info["uac"] == 1:
+            return
+        time.sleep(0.1)
+    raise Skip("needs uac=1（5s 内 REC INFO 未 ready：FM-1 UAC 流未开）")
+
+
+def macro_recorder_no_link(r: Runner) -> None:
+    """RECORDER no-link 帧的前提：FM-1 不在链（否则 Skip，不切页、不改状态）。"""
+    link = fm1_link(r)
+    if link != "none":
+        raise Skip(f"needs link=none（got {link}: FM-1 attached）")
+
+
+def macro_recorder_rec_start(r: Runner) -> None:
+    """页内 TAP Rec 起录；`REC INFO recording=1` 才算成功（TAP 行本身在失败时也回 action=rec）。
+
+    实机实测：录音/SD 写盘同时进行时，`SCR` 的 1.8 MB 帧流会在尾部超时（3 次复位重试
+    都失败）——即使监听已关。因此这里先 `UI QUIESCE on` 冻结 30ms UI 定时器，再用
+    console `REC STOP` 结束录音（TAP 在静默期被丢弃，页内 Stop 在这里不可用）；截屏拿到
+    的是停止前的红 Stop/计时/REC 徽章帧，`SCR` 期间已无 SD 写入。post 负责删文件并恢复
+    UI（`UI QUIESCE off`）。"""
+    s = r.s
+    r.run("TAP %d %d" % inject.REC_BTN, r'-> REC action=rec status="')
+    info = inject.rec_info(s)
+    if info["recording"] != 1:
+        raise inject.InjectError(
+            f"recorder-recording：TAP Rec 后 recording={info['recording']}（file={info['file']}）")
+    if info["file"] == "-":
+        raise inject.InjectError("recorder-recording：REC INFO file=-（没有 take 路径）")
+    r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
+    time.sleep(1.5)      # 让计时器走到 00:01（红字），并让写盘任务进入稳态
+    r.run("UI QUIESCE on", r"^UI QUIESCE on quiesced=1")
+    r.run("REC STOP", r"^REC STOP frames=")
+    info = inject.rec_info(s)
+    if info["recording"] != 0:
+        raise inject.InjectError("recorder-recording：REC STOP 后 recording 仍为 1")
+
+
+def macro_recorder_stop_delete(r: Runner) -> None:
+    """截屏后删除本次 take 并恢复 UI 定时器（录音已在 setup 的 quiesce 后 REC STOP）。"""
+    s = r.s
+    info = inject.rec_info(s)
+    if info["recording"]:
+        r.run("REC STOP", r"^REC STOP frames=")
+        info = inject.rec_info(s)
+    if info["recording"]:
+        raise inject.InjectError("recorder-recording：REC STOP 后 recording 仍为 1")
+    if info["file"] != "-":
+        inject.rec_delete(s, info["file"], "recorder-recording：删除条目 take 文件")
+    r.run("UI QUIESCE off", r"^UI QUIESCE off quiesced=0")
+
+
+def macro_recorder_test_on(r: Runner) -> None:
+    """开监听（入口已开则先关再开），保证页面状态行是 INPUT TEST（截屏锚点）。"""
+    s = r.s
+    info = inject.rec_info(s)
+    if info["monitoring"]:
+        r.run("TAP %d %d" % inject.REC_TEST, r"-> REC action=test on=0")
+    r.run("TAP %d %d" % inject.REC_TEST, r"-> REC action=test on=1")
+    info = inject.rec_info(s)
+    if info["monitoring"] != 1:
+        raise inject.InjectError("recorder-test：TAP Test 后 monitoring != 1")
+
+
+def macro_recorder_test_off(r: Runner) -> None:
+    """条目后关监听（任务要求 post = 关监听；不改工程/不写 flash）。"""
+    s = r.s
+    info = inject.rec_info(s)
+    if info["monitoring"]:
+        r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
+
+
 MACROS = {
     "track0": macro_track0, "fm6": macro_fm6, "fm6_alg_close": macro_fm6_alg_close,
     "sample_clear": macro_sample_clear, "sample_files": macro_sample_files,
@@ -1200,6 +1313,9 @@ MACROS = {
     "mixer_default": macro_mixer_default, "mixer_muted": macro_mixer_muted,
     "mixer_editing": macro_mixer_editing,
     "device_connected": macro_device_connected, "device_no_link": macro_device_no_link,
+    "recorder_connected": macro_recorder_connected, "recorder_no_link": macro_recorder_no_link,
+    "recorder_rec_start": macro_recorder_rec_start, "recorder_stop_delete": macro_recorder_stop_delete,
+    "recorder_test_on": macro_recorder_test_on, "recorder_test_off": macro_recorder_test_off,
     "play": macro_play, "playing": macro_playing, "stop": macro_stop,
     "armed": macro_armed, "armed_timeout": macro_armed_timeout, "selftest": macro_selftest,
     "auto_off": macro_auto_off, "sound_default": macro_sound_default,
@@ -1635,6 +1751,10 @@ def _check_matrix() -> None:
             assert {e["state"] for e in MATRIX if e["page"] == "device"} == {"connected", "no-link"}, \
                 "device 条目应为 connected / no-link 两条（按硬件条件分）"
             continue
+        if page == "recorder":   # default + recording/test（link=ready）+ no-link（link=none）
+            assert {e["state"] for e in MATRIX if e["page"] == "recorder"} == \
+                {"default", "recording", "test", "no-link"}, "recorder 条目应为 default/recording/test/no-link"
+            continue
         assert any(e["page"] == page and e["state"] == "default" for e in MATRIX), \
             f"{page} 缺少 default 条目"
     assert len(MATRIX) == len(seen)
@@ -1644,8 +1764,10 @@ def _check_matrix() -> None:
     # 5E-3 Task 15 把 DSYN 的 `default` 换成 `default/noise/lanes` 三态 ⇒ 30 条目；
     # 5E-4 Task 20 把 FM6P 的 `default`+`engine` 换成 `default/ops/lfo/alg` 四态 ⇒ 32 条目；
     # 5E-5 Task 24 追加 PATTERNS 的 `default/drums` 两态 ⇒ 34 条目 / 14 页；
-    # 5E-6 Task 31 追加 RECORDER 的 `default` 一态 ⇒ 35 条目 / 15 页（Task 32 再加 recording/test）。
-    assert len(MATRIX) == 35, (f"5E-6 Task 31 后 35 条目：{len(MATRIX)}")
+    # 5E-6 Task 31 追加 RECORDER 的 `default` 一态 ⇒ 35 条目 / 15 页；
+    # 5E-6 Task 32 追加 RECORDER 的 `recording/test`（link=ready）与 `no-link`（link=none）
+    # ⇒ 38 条目 / 15 页（no-link 在已接设备上 SKIP，不是通过）。
+    assert len(MATRIX) == 38, (f"5E-6 Task 32 后 38 条目：{len(MATRIX)}")
     for e in MATRIX:
         for item in e["setup"] + e["post"]:
             name = item[1:] if isinstance(item, str) and item.startswith("@") else None
@@ -1654,12 +1776,16 @@ def _check_matrix() -> None:
         if e["page"] == "device":
             assert e["setup"][0] == f"@device_{e['state'].replace('-', '_')}", \
                 "device 条目的第一项必须是链路条件宏（先于切页）"
+        if e["page"] == "recorder" and e["state"] in ("recording", "test", "no-link"):
+            want = "@recorder_no_link" if e["state"] == "no-link" else "@recorder_connected"
+            assert e["setup"][0] == want, f"recorder-{e['state']} 的第一项必须是 {want}（先于切页）"
     required = ({(p, "default") for p in PAGES if p != "device"} | {("sound", state) for state in SOUND_STATES}
                 | {("mixer", state) for state in MIXER_STATES}
                 | {("sample", state) for state in SAMPLE_STATES}
                 | {("dsyn", state) for state in DSYN_STATES}
                 | {("fm6p", state) for state in FM6P_STATES}
                 | {("patterns", state) for state in PATTERNS_STATES}
+                | {("recorder", state) for state in ("recording", "test", "no-link")}
                 | {("live", "playing"), ("tools", "armed"), ("seq", "drum")}
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
@@ -1874,15 +2000,32 @@ def _check_skip() -> None:
     replies = {"ready": "FM1 STATUS link=ready vid=0x1209\r\nsloop> ",
                "none": "FM1 STATUS link=none vid=0x0000\r\nsloop> ",
                "no_host": "FM1 STATUS ERR no_host\r\nsloop> "}
+    checks = (("device_connected", "needs link=ready"), ("device_no_link", "needs link=none"))
     for link, reply in replies.items():
-        for name, want_pass in (("device_connected", link == "ready"), ("device_no_link", link == "none")):
+        for name, want in checks:
+            want_pass = link == want.split()[-1].split("=")[-1]
             try:
                 MACROS[name](FakeRunner(reply))
             except Skip as ex:
-                want = "needs link=ready" if name == "device_connected" else "needs link=none"
                 assert not want_pass and str(ex).startswith(want), str(ex)
             else:
                 assert want_pass, f"link={link} 时 @{name} 应 Skip"
+        # recorder 的已接宏还会挂载 SD / 轮询 UAC（FakeRunner 不模拟）；这里只验它的
+        # 链路前提在条件不符时先抛 Skip（成功路径由设备矩阵覆盖）。
+        if link != "ready":
+            try:
+                MACROS["recorder_connected"](FakeRunner(reply))
+            except Skip as ex:
+                assert str(ex).startswith("needs link=ready"), str(ex)
+            else:
+                raise AssertionError("link != ready 时 @recorder_connected 应 Skip")
+        if link != "none":
+            try:
+                MACROS["recorder_no_link"](FakeRunner(reply))
+            except Skip as ex:
+                assert str(ex).startswith("needs link=none"), str(ex)
+            else:
+                raise AssertionError("FM-1 已接时 @recorder_no_link 应 Skip")
     # run_entries：宏抛 Skip ⇒ 每条一行 verdict=SKIP（png 空、锚点 0）、键入 r.skipped、注记入
     # transcript；循环不中断（两条都 Skip ⇒ 两行）
     r = FakeRunner(replies["ready"])
@@ -1995,7 +2138,7 @@ def run_selftest() -> None:
     _check_abort_messages()
     print(f"自测断言全部通过（MATRIX {len(MATRIX)} 条目 / {len(PAGES)} 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、"
           f"每组 ≤{SHEET_COLS * 5} 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
-          f"device 两条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
+          f"device/recorder 条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
           f"bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；"
           f"占位 PNG → {len(GROUP_PAGES) + 1} 张联系表；CSV 往返）")
 

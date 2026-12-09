@@ -200,6 +200,7 @@ class Session:
         self.last = ""
         self.failures = 0
         self.warnings = 0
+        self.skips = 0      # 硬件前提不满足的段（[SKIP]，计入 WARN；不是通过）
         self.pending = 0    # 操作员在环段落未执行（WAITING_OPERATOR）：不计入 PASS/FAIL，末行单独列出
         # 场景快照的基线 {名字: 任意值}：**跨 ScenarioRestart 存活**（终审 C-I1）。工作工程
         # 快照用 (hash0, 槽入口是否为空)，见 proj_snapshot_open；其它跨重跑只能取一次的值
@@ -234,6 +235,14 @@ class Session:
         self.pending += 1
         self.ser.note(f"操作员待办 {text}")
         print(f"  [操作员待办] {text}")
+
+    def skip(self, text: str) -> None:
+        """硬件前提不满足（无 FM-1 / 无 SD）：打印 `[SKIP]` + transcript 注记，计入 WARN/SKIP。
+        退出码不因此变红，但摘要会显式写「未验证」——SKIP 不是通过。"""
+        self.warnings += 1
+        self.skips += 1
+        self.ser.note(f"SKIP {text}")
+        print(f"  [SKIP] {text}（未验证）")
 
     # ---- 命令与断言 ----
     def wait_ready(self, timeout: float = 15.0) -> None:
@@ -19720,7 +19729,529 @@ def run_patterns(s: Session) -> None:
             s.fail(f"⑦ 收口异常：{e!r}")
 
 
+# ---------------------------------------------------------------------------
+# RECORDER 场景（5E-6 Task 32）：服务读数 / 监听 / 自检 / 页面 take / 压限 / 分析器 /
+# 文本改名 / 模式静音顺序 / 收口。端到端只在 `/REC` 写测试 WAV，**不写 FM-1**。
+# ---------------------------------------------------------------------------
+
+REC_INFO_RE = re.compile(
+    r"^REC INFO uac=(\d+) rate=(\d+) ch=(\d+) bits=(\d+) monitoring=(\d+) recording=(\d+) "
+    r"frames=(\d+) bytes=(\d+) peak=(\d+),(\d+) gr=(-?\d+) clip=(\d+) xrun=(\d+) under=(\d+) "
+    r"over=(\d+) file=(\S+) lock=(\d+) date=(\d+) name=(\S+) crc=0x([0-9A-Fa-f]+) wdrop=(\d+)",
+    re.MULTILINE)
+REC_INFO_KEYS = ("uac", "rate", "ch", "bits", "monitoring", "recording", "frames", "bytes",
+                 "peak0", "peak1", "gr", "clip", "xrun", "under", "over", "file", "lock",
+                 "date", "name", "crc", "wdrop")
+REC_DYN_RE = re.compile(
+    r"^REC DYN comp=(\d+) thr=(-?\d+) ratio10=(\d+) atk=(\d+) rel10=(\d+) knee=(\d+) "
+    r"makeup=(-?\d+) lim=(\d+) ceil10=(-?\d+) limrel10=(\d+)\r?$", re.MULTILINE)
+REC_AN_RE = re.compile(
+    r"^REC AN valid=(\d+) peak_bin=(\d+) peak_db=(-?[\d.]+) level=(\d+),(\d+) pan=(-?\d+) "
+    r"clip=(\d+)\r?$", re.MULTILINE)
+REC_ANA_IDS = ("spectrum", "wave", "pan", "level")
+
+
+def rec_info(s: Session) -> dict:
+    """`REC INFO` 的整行（21 个字段；file/name 保留字符串，crc 转整数）。"""
+    s.cmd("REC INFO")
+    m = REC_INFO_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"REC INFO 回显异常：{s.last.strip()[-220:]!r}")
+    out = dict(zip(REC_INFO_KEYS, m.groups()))
+    for k in REC_INFO_KEYS:
+        if k not in ("file", "name"):
+            out[k] = int(out[k], 16) if k == "crc" else int(out[k])
+    return out
+
+
+def rec_dyn(s: Session) -> dict:
+    s.cmd("REC DYN")
+    m = REC_DYN_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"REC DYN 回显异常：{s.last.strip()[-220:]!r}")
+    keys = ("comp", "thr", "ratio10", "atk", "rel10", "knee", "makeup", "lim", "ceil10", "limrel10")
+    return {k: int(v) for k, v in zip(keys, m.groups())}
+
+
+def rec_dyn_restore(s: Session, cfg: dict, label: str) -> None:
+    """把入口的 `REC DYN` 全字段写回（comp/lim 开关 + 8 个 `REC DYN SET`）。"""
+    s.cmd(f"REC DYN COMP {'on' if cfg['comp'] else 'off'}")
+    s.cmd(f"REC DYN LIM {'on' if cfg['lim'] else 'off'}")
+    for key in ("thr", "ratio10", "atk", "rel10", "knee", "makeup", "ceil10", "limrel10"):
+        s.cmd(f"REC DYN SET {key} {cfg[key]}")
+    got = rec_dyn(s)
+    (s.ok if got == cfg else s.fail)(f"{label}：REC DYN 回入口 {cfg}" + ("" if got == cfg else f"（实得 {got}）"))
+
+
+def rec_an(s: Session) -> dict:
+    s.cmd("REC AN")
+    m = REC_AN_RE.search(s.last)
+    if m is None:
+        raise InjectError(f"REC AN 回显异常：{s.last.strip()[-220:]!r}")
+    return {"valid": int(m.group(1)), "peak_bin": int(m.group(2)), "peak_db": float(m.group(3)),
+            "level": (int(m.group(4)), int(m.group(5))), "pan": int(m.group(6)),
+            "clip": int(m.group(7))}
+
+
+def rec_rel(path: str) -> str:
+    """`/sdcard/REC/x.wav` → 卷内相对 `/REC/x.wav`（FS RM sd 的路径）。"""
+    return path[7:] if path.startswith("/sdcard") else path
+
+
+def rec_delete(s: Session, path: str, label: str) -> None:
+    rel = rec_rel(path)
+    s.cmd(f"FS RM sd {rel}")
+    s.expect(rf"^FS RM sd {re.escape(rel)} removed\r?$", label)
+
+
+def rec_ls(s: Session):
+    """`FS LS sd /REC`；SD 不可用时返回 None（区分 `FS ERR …` 与解析错误）。"""
+    try:
+        return fs_ls(s, "sd", "/REC")
+    except InjectError:
+        if re.search(r"^FS ERR \w+", s.last, re.MULTILINE):
+            return None
+        raise
+
+
+def rec_size(s: Session, path: str):
+    """`FS LS sd /REC` 里该文件的目录项（name/size/dir）；不在列表返回 None。"""
+    name = rec_rel(path).rsplit("/", 1)[-1]
+    rows = rec_ls(s)
+    if rows is None:
+        return None
+    return next((r for r in rows if r["name"] == name and not r["dir"]), None)
+
+
+def rec_probe_sd(s: Session):
+    """用真实 `REC START` 探测 SD（无卡回 `REC ERR sd`）：成功则立刻 STOP 并删掉探测文件。
+    返回 True/False；其它错误（no_uac/unsupported/io…）不是「无 SD」，抛 InjectError。"""
+    for attempt in range(2):
+        s.cmd("REC START")
+        if re.search(r"^REC ERR (sd|sd_lost)\r?$", s.last, re.MULTILINE):
+            return False
+        if attempt == 0 and re.search(r"^REC ERR exists\r?$", s.last, re.MULTILINE):
+            time.sleep(1.1)      # 命名按秒；与上一轮同一秒的残留重名时换一秒再试
+            continue
+        if not re.search(r"^REC START\r?$", s.last, re.MULTILINE):
+            raise InjectError(f"REC START 探测 SD 失败（非 sd 错误）：{s.last.strip()[-200:]!r}")
+        s.cmd("REC STOP")
+        m = re.search(r"^REC STOP frames=(\d+) bytes=(\d+) file=(\S+) crc=0x[0-9A-Fa-f]+\r?$",
+                      s.last, re.MULTILINE)
+        if m is None:
+            raise InjectError(f"REC STOP 探测回显异常：{s.last.strip()[-200:]!r}")
+        path = m.group(3)
+        if path != "-":
+            rec_delete(s, path, "⓪ SD 探测文件删除")
+        return True
+    return False
+
+
+def rec_wav(s: Session, path: str) -> dict:
+    s.cmd(f"REC WAV {path}", timeout=10.0)
+    m = re.search(r"^REC WAV rate=(\d+) ch=(\d+) bits=(\d+) frames=(\d+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"REC WAV 回显异常（{path}）：{s.last.strip()[-220:]!r}")
+    return {"rate": int(m.group(1)), "ch": int(m.group(2)), "bits": int(m.group(3)),
+            "frames": int(m.group(4))}
+
+
+def rec_selftest(s: Session, sec: int, label: str) -> dict:
+    s.cmd(f"REC SELFTEST {sec}", timeout=10.0 + 3.0 * sec)
+    m = re.search(r"^REC SELFTEST path=(\S+) bytes=(\d+) frames=(\d+) crc=0x([0-9A-Fa-f]+)\r?$",
+                  s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"{label}：REC SELFTEST 回显异常：{s.last.strip()[-220:]!r}")
+    return {"path": m.group(1), "bytes": int(m.group(2)), "frames": int(m.group(3)),
+            "crc": int(m.group(4), 16)}
+
+
+def rec_page_take(s: Session, seconds: float, label: str) -> dict:
+    """页面 Rec/Stop 一次 take：STOP 后以 `REC INFO` 的采集量对 `REC WAV` 与目录项。
+    （console 的 TAP Stop 只回 file/status；`take_frames` 只在 `REC STOP` 回显里，
+    TAP 路径用 STOP 后 `REC INFO` 的 frames/bytes——允许最后一个 UAC 包的采集/写环竞态。）"""
+    s.cmd("TAP %d %d" % REC_BTN)
+    s.expect(r'-> REC action=rec status="RECORDING"\r?$', f"{label}：TAP Rec")
+    info = rec_info(s)
+    (s.ok if info["recording"] == 1 else s.fail)(f"{label}：REC INFO recording=1（实得 {info['recording']}）")
+    # `REC INFO frames` 是「监听或录音期间的采集帧」：Stop 后监听若还开着，读数会继续涨，
+    # 与文件量（take_frames）越离越远。录音中先关监听（录音不受影响），Stop 后这个读数就
+    # 冻结成本次 take 的采集量，可与 `REC WAV` / 目录项逐位对账。
+    s.cmd("REC MONITOR off")
+    s.expect(r"^REC MONITOR off\r?$", f"{label}：录音中关监听（冻结采集计数）")
+    time.sleep(seconds)
+    s.cmd("TAP %d %d" % REC_BTN)
+    m = re.search(r'-> REC action=stop file="([^"]*)" status="([^"]*)"\r?$', s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"{label}：TAP Stop 回显异常：{s.last.strip()[-220:]!r}")
+    path, status = m.group(1), m.group(2)
+    (s.ok if status.startswith("SAVED ") and path != "-" else s.fail)(
+        f"{label}：TAP Stop 落盘 file={path!r} status={status!r}")
+    stopped = rec_info(s)
+    (s.ok if stopped["recording"] == 0 else s.fail)(
+        f"{label}：REC INFO recording=0（实得 {stopped['recording']}）")
+    (s.ok if stopped["frames"] > 0 and stopped["bytes"] > 0 else s.fail)(
+        f"{label}：take 采集量 frames={stopped['frames']} bytes={stopped['bytes']}")
+    if path != "-":
+        wav = rec_wav(s, path)
+        # TAP Stop 的回显只有 file/status，没有 `REC STOP` 的 take_frames/take_bytes；文件帧数
+        # 由 `REC WAV` 给出（= writer 的 take_frames）。`REC INFO frames` 是采集计数器：STOP 时
+        # 采集回调可能已把最后一个 UAC 包计入、但 `s_accepting=false` 已拒绝它入写环——允许
+        # 至多一个 50 ms 调度片的差（其它任何丢帧都会超界，仍判 FAIL）。
+        delta = stopped["frames"] - wav["frames"]
+        slip = max(1, stopped["rate"] // 20)
+        (s.ok if 0 <= delta <= slip else s.fail)(
+            f"{label}：REC WAV frames={wav['frames']} vs STOP 采集 frames={stopped['frames']}"
+            f"（差 {delta}，允许 0..{slip} = 最后一个 UAC 包/调度片）")
+        (s.ok if wav["ch"] == 2 and wav["bits"] == 16 else s.fail)(
+            f"{label}：WAV ch={wav['ch']} bits={wav['bits']}（期望 2 / 16）")
+        row = rec_size(s, path)
+        size = row["size"] if row is not None else None
+        want_size = wav["frames"] * 4 + 44
+        (s.ok if size == want_size else s.fail)(
+            f"{label}：FS LS size={size} == WAV frames×4+44 {want_size}")
+        rec_delete(s, path, f"{label}：删除 take 文件")
+    return stopped
+
+
+def run_recorder(s: Session) -> None:
+    """RECORDER 场景（5E-6 Task 32）：服务读数 / 监听 / 自检 / 页面 take / 压限 / 分析器开关 /
+    文本改名 / 模式静音顺序 / 收口。
+
+    ⓪ 入口：`FM1 STATUS` 记录链路；`UI recorder`（页 23）；`STORE LIVEHASH`；`STORE AUTO OFF`；
+       `REC MONITOR off`，`REC DYN` / `REC DATE` / `REC NAME` 与入口 `/REC` 清单。
+    ① 服务读数：uac=1、rate 44.1k|48k、ch=2 bits=16；`REC AN valid=0`（未监听）。
+    ② 监听：`REC MONITOR on`；3 s 后 frames 增长、xrun 增量 0，under/over/lock 实测记录（不持续增长）；
+       `REC AN valid=1`、pan=0、level ≤32767；`REC MONITOR off` ⇒ monitoring=0。
+    ③ 自检：`REC SELFTEST 3` 的 bytes ≈ 3×rate×4（±5%）、crc≠0、path 在 /REC；`REC WAV` 的
+       frames == selftest frames；目录项 size == bytes+44；删除。
+    ④ 页面 take：TAP Rec/Stop（2 s 与 1 s 各一次）⇒ `REC INFO recording` 1→0、WAV frames ==
+       STOP 后 `REC INFO` 的采集 frames（TAP Stop 不回 take_frames；录音中先关监听冻结计数，
+       允许最后一个 UAC 包 0..rate/20）、目录项 size == frames×4+44；每次删除。
+    ⑤ 压限：COMP on + thr -30 + ratio10 40 ⇒ self-test 的 `REC INFO gr < 0`；COMP off + LIM on +
+       ceil10 -10 ⇒ 新 self-test 的 gr==0、clip==0（压限状态在 take 开始时取快照，故读值前必须再跑一次
+       take）；越界 `REC DYN SET ratio10 5` ⇒ `REC ERR invalid` 且配置不变。
+    ⑥ 分析器开关：四张卡的电源各 off/on 一次（TAP 回显 id/on；状态行文本不在 console 读口，见报告）。
+    ⑦ 命名：TAP NAME 开文本模态（`KEY 0x2D` 退格清初值）→ `TEXT TYPE T32TEST` + `TEXT OK` →
+       轮询 `REC INFO name=T32TEST` → 再 TAP NAME 回显 `value="T32TEST"` + CANCEL；`REC DATE` off→on。
+    ⑧ 模式顺序：COMPANION ⇒ monitoring=1 且 `ENG OUT muted=1`；LOCAL ⇒ monitoring=0、muted=0。
+    ⑨ 收口：停录音/关监听、`REC DYN`/`REC NAME`/`REC DATE`/autosave 回入口、删除入口清单外的新增
+       `/REC` 文件、`LIVEHASH` 入口==出口、回入口页。
+
+    条件分支：FM-1 非 link=ready ⇒ ①②③④⑤⑦⑧ 打 `[SKIP]`（未验证，退出码不红）；SD 不可用
+    （`REC START` 回 `REC ERR sd`）⇒ ③④⑤ 打 `[SKIP]`。⑥ 只操作页内开关，不依赖链路。"""
+    ensure_stopped(s)
+    s.cmd("FM1 STATUS")
+    m = re.search(r"^FM1 STATUS (?:ERR (\w+)|link=(\w+))", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"FM1 STATUS 回显异常：{s.last.strip()[-200:]!r}")
+    link = m.group(1) or m.group(2)
+    link_ready = link == "ready"
+    (s.ok if link_ready else s.skip)(
+        f"⓪ FM-1 link={link}" + ("（服务段可跑）" if link_ready else "——①②③④⑤⑦⑧ 未验证"))
+
+    s.cmd("UI")
+    m = re.search(r"UI page=(\w+) \((\d+)\)", s.last)
+    entry_page = (m.group(1), m.group(2)) if m else None
+    s.cmd("UI recorder")
+    s.expect(r"UI page=recorder \(23\)", "⓪ UI recorder（页 23）")
+    entry_hash = live_hash(s)
+    s.cmd("STORE STATS")
+    auto0 = s.snap_int(r"autosave=(\d)")
+    store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓪ STORE AUTO OFF")
+    s.cmd("SYNC MODE local")
+    s.expect(r"^SYNC MODE mode=local", "⓪ 归一到 LOCAL（⑧ 需要 local→companion 的真实切换）")
+    s.cmd("REC MONITOR off")
+    s.expect(r"^REC MONITOR off\r?$", "⓪ REC MONITOR off")
+    entry_dyn = rec_dyn(s)
+    s.cmd("REC DATE")
+    m = re.search(r"^REC DATE (on|off)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"REC DATE 回显异常：{s.last.strip()[-160:]!r}")
+    entry_date = m.group(1) == "on"
+    s.cmd("REC NAME")
+    m = re.search(r"^REC NAME (\S+)\r?$", s.last, re.MULTILINE)
+    if m is None:
+        raise InjectError(f"REC NAME 回显异常：{s.last.strip()[-160:]!r}")
+    entry_name = m.group(1)
+    entry_files = rec_ls(s)
+    if entry_files is None:
+        s.ser.note("⓪ /REC 清单不可用（SD 未挂载）")
+    else:
+        s.ok(f"⓪ /REC 入口清单 {len(entry_files)} 项：{[r['name'] for r in entry_files]}")
+    s.ok(f"⓪ 入口 REC DYN={entry_dyn} name={entry_name} date={int(entry_date)}")
+    sd_ok = None
+
+    def restore() -> None:
+        nonlocal sd_ok
+        # 文本模态还开着（⑦ 中途失败）先取消，否则后续 UI/TAP 会被模态吞掉。
+        try:
+            s.cmd("TEXT STAT")
+            if re.search(r"^TEXT active=1", s.last, re.MULTILINE):
+                s.cmd("TEXT CANCEL")
+                s.expect(r"^TEXT CANCEL active=0", "⑨ 取消遗留文本模态")
+        except (InjectError, OSError) as e:
+            s.ser.note(f"⑨ 文本模态清理失败：{e!r}")
+        try:
+            info = rec_info(s)
+            if info["recording"]:
+                s.cmd("REC STOP")
+                s.expect(r"^REC STOP frames=\d+ bytes=\d+ file=", "⑨ 停掉遗留录音")
+                info = rec_info(s)
+            if info["monitoring"]:
+                s.cmd("REC MONITOR off")
+                s.expect(r"^REC MONITOR off\r?$", "⑨ 关监听")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ 停录音/关监听失败：{e!r}")
+        try:
+            rec_dyn_restore(s, entry_dyn, "⑨ 压限回入口")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ 压限还原失败：{e!r}")
+        try:
+            s.cmd(f"REC NAME {entry_name}")
+            s.expect(rf"^REC NAME {re.escape(entry_name)}\r?$", "⑨ 名字回入口")
+            s.cmd(f"REC DATE {'on' if entry_date else 'off'}")
+            s.expect(rf"^REC DATE {'on' if entry_date else 'off'}\r?$", "⑨ +date 回入口")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ 名字/+date 还原失败：{e!r}")
+        try:
+            store_cmd(s, "STORE AUTO ON" if auto0 else "STORE AUTO OFF", r"^STORE AUTO (?:on|off)\r?$",
+                      "⑨ autosave 回入口开关")
+        except (InjectError, OSError) as e:
+            s.fail(f"⑨ autosave 还原失败：{e!r}")
+        # 入口清单 diff：只删本次新增的 /REC 文件（测试/自检/take 正常路径已在段内删除）。
+        if entry_files is not None:
+            try:
+                now = rec_ls(s)
+                if now is not None:
+                    known = {r["name"] for r in entry_files}
+                    for row in now:
+                        if row["dir"] or row["name"] in known:
+                            continue
+                        rec_delete(s, f"/REC/{row['name']}", f"⑨ 删除新增文件 {row['name']}")
+            except (InjectError, OSError) as e:
+                s.ser.note(f"⑨ /REC 清理失败：{e!r}")
+        if entry_page is not None:
+            s.cmd(f"UI {entry_page[0]}")
+            s.expect(rf"UI page={entry_page[0]} \({entry_page[1]}\)", "⑨ 回入口页")
+        exit_hash = live_hash(s)
+        (s.ok if exit_hash == entry_hash else s.fail)(
+            f"⑨ LIVEHASH 入口 {entry_hash:08X} == 出口 {exit_hash:08X}")
+
+    try:
+        if not link_ready:
+            s.skip("① REC INFO 服务读数（uac/rate/ch/bits）：FM-1 未接")
+            s.skip("② 监听 frames/xrun/REC AN：FM-1 未接")
+            s.skip("③ REC SELFTEST / REC WAV / 目录项：FM-1 未接")
+            s.skip("④ 页面 Rec/Stop take：FM-1 未接")
+            s.skip("⑤ 压限 gr/clip：FM-1 未接")
+        else:
+            # ---------- ① 服务读数 ----------
+            info = rec_info(s)
+            (s.ok if info["uac"] == 1 else s.fail)(f"① REC INFO uac={info['uac']}（期望 1）")
+            (s.ok if info["rate"] in (44100, 48000) else s.fail)(
+                f"① REC INFO rate={info['rate']}（期望 44100|48000）")
+            (s.ok if info["ch"] == 2 and info["bits"] == 16 else s.fail)(
+                f"① REC INFO ch={info['ch']} bits={info['bits']}（期望 2 / 16）")
+            an = rec_an(s)
+            (s.ok if an["valid"] == 0 else s.fail)(f"① REC AN valid={an['valid']}（未监听期望 0）")
+
+            # ---------- ② 监听 ----------
+            s.cmd("REC MONITOR on")
+            s.expect(r"^REC MONITOR on\r?$", "② REC MONITOR on")
+            a = rec_info(s)
+            (s.ok if a["monitoring"] == 1 else s.fail)(
+                f"② REC INFO monitoring={a['monitoring']}（期望 1）")
+            time.sleep(3.0)
+            b = rec_info(s)
+            (s.ok if b["frames"] > a["frames"] + (a["rate"] * 2) else s.fail)(
+                f"② frames 增长 {a['frames']} → {b['frames']}（≥ 2 s @{a['rate']}）")
+            (s.ok if b["xrun"] - a["xrun"] == 0 else s.fail)(
+                f"② xrun 增量 {b['xrun'] - a['xrun']}（期望 0）")
+            time.sleep(1.0)
+            c = rec_info(s)
+            under = b["under"] - a["under"]
+            over = b["over"] - a["over"]
+            lock = b["lock"] - a["lock"]
+            under2 = c["under"] - b["under"]
+            over2 = c["over"] - b["over"]
+            lock2 = c["lock"] - b["lock"]
+            # 「不持续增长」：两个窗口都在涨才 WARN；单次锁边沿/起流瞬态只记录（spec §5）。
+            sustained = ((under > 0 and under2 > 0) or (over > 0 and over2 > 0)
+                         or (lock > 0 and lock2 > 0))
+            (s.warn if sustained else s.ok)(
+                f"② 3 s 增量 under +{under} over +{over} lock +{lock}；后 1 s under +{under2} "
+                f"over +{over2} lock +{lock2}（实测记录，不持续增长）")
+            an = rec_an(s)
+            level_max = max(an["level"])
+            (s.ok if an["valid"] == 1 else s.fail)(f"② REC AN valid={an['valid']}（期望 1）")
+            (s.ok if an["pan"] == 0 else s.fail)(f"② REC AN pan={an['pan']}（期望 0，FM-1 静音）")
+            (s.ok if 0 <= level_max <= 32767 else s.fail)(f"② REC AN level={an['level']}（≤32767）")
+            s.cmd("REC MONITOR off")
+            s.expect(r"^REC MONITOR off\r?$", "② REC MONITOR off")
+            info = rec_info(s)
+            (s.ok if info["monitoring"] == 0 else s.fail)(
+                f"② REC INFO monitoring={info['monitoring']}（期望 0）")
+
+            # ---------- SD 探测（③④⑤ 的前置）----------
+            sd_ok = rec_probe_sd(s)
+            if sd_ok:
+                s.ok("②b REC START/STOP 探测 SD 可用（探测文件已删除）")
+            else:
+                s.skip("③④⑤ SD 不可用（REC START 回 REC ERR sd）")
+
+        if link_ready and sd_ok:
+            # ---------- ③ 自检 ----------
+            stt = rec_selftest(s, 3, "③ REC SELFTEST 3")
+            rate = info["rate"] or 44100
+            want = 3 * rate * 4
+            (s.ok if abs(stt["bytes"] - want) <= want * 5 // 100 else s.fail)(
+                f"③ SELFTEST bytes={stt['bytes']} ≈ 3×{rate}×4={want}（±5%）")
+            (s.ok if stt["crc"] != 0 else s.fail)(f"③ SELFTEST crc=0x{stt['crc']:08X}（期望非 0）")
+            rel = rec_rel(stt["path"])
+            (s.ok if rel.startswith("/REC/") else s.fail)(
+                f"③ SELFTEST path={stt['path']} 在 /REC")
+            wav = rec_wav(s, stt["path"])
+            (s.ok if wav["frames"] == stt["frames"] else s.fail)(
+                f"③ REC WAV frames={wav['frames']} == SELFTEST frames={stt['frames']}")
+            row = rec_size(s, stt["path"])
+            size = row["size"] if row is not None else None
+            (s.ok if size == stt["bytes"] + 44 else s.fail)(
+                f"③ FS LS size={size} == SELFTEST bytes+44 {stt['bytes'] + 44}")
+            rec_delete(s, stt["path"], "③ 删除 SELFTEST 文件")
+
+            # ---------- ④ 页面 take（2 s / 1 s 各一次）----------
+            rec_page_take(s, 2.0, "④a take 2 s")
+            rec_page_take(s, 1.0, "④b 提前停止 1 s")
+
+            # ---------- ⑤ 压限 ----------
+            s.cmd("REC DYN COMP on")
+            s.expect(r"^REC DYN comp=1 ", "⑤ COMP on")
+            s.cmd("REC DYN SET thr -30")
+            s.expect(r"^REC DYN comp=1 thr=-30 ", "⑤ thr -30")
+            s.cmd("REC DYN SET ratio10 40")
+            s.expect(r"^REC DYN comp=1 thr=-30 ratio10=40 ", "⑤ ratio10 40")
+            stt = rec_selftest(s, 3, "⑤ COMP SELFTEST 3")
+            info = rec_info(s)
+            (s.ok if info["gr"] < 0 else s.fail)(f"⑤ COMP 后 REC INFO gr={info['gr']}（期望 <0）")
+            rec_delete(s, stt["path"], "⑤ 删除 COMP SELFTEST 文件")
+            s.cmd("REC DYN COMP off")
+            s.expect(r"^REC DYN comp=0 ", "⑤ COMP off")
+            s.cmd("REC DYN LIM on")
+            s.expect(r"^REC DYN .* lim=1 ", "⑤ LIM on")
+            s.cmd("REC DYN SET ceil10 -10")
+            s.expect(r"^REC DYN .* ceil10=-10 ", "⑤ ceil10 -10")
+            stt = rec_selftest(s, 1, "⑤ LIM SELFTEST 1")
+            info = rec_info(s)
+            (s.ok if info["gr"] == 0 else s.fail)(f"⑤ COMP off 后 gr={info['gr']}（期望 0）")
+            (s.ok if info["clip"] == 0 else s.fail)(f"⑤ LIM ceil10=-10 的 clip={info['clip']}（期望 0）")
+            rec_delete(s, stt["path"], "⑤ 删除 LIM SELFTEST 文件")
+            before = rec_dyn(s)
+            s.cmd("REC DYN SET ratio10 5")
+            s.expect(r"^REC ERR invalid\r?$", "⑤ 越界 ratio10 5 ⇒ REC ERR invalid")
+            after = rec_dyn(s)
+            (s.ok if after == before else s.fail)(f"⑤ 越界拒绝后配置不变：{after}")
+        elif not link_ready:
+            pass
+        else:
+            s.skip("③④⑤ SD 不可用（REC START 回 REC ERR sd）")
+
+        # ---------- ⑥ 分析器开关（不依赖链路）----------
+        for idx, name in enumerate(REC_ANA_IDS):
+            s.cmd("TAP %d %d" % REC_ANA_TOGGLE[idx])
+            m = re.search(rf"-> REC action=ana id={name} on=(\d)\r?$", s.last, re.MULTILINE)
+            if m is None:
+                raise InjectError(f"⑥ TAP {name} 回显异常：{s.last.strip()[-200:]!r}")
+            first = int(m.group(1))
+            if first == 1:
+                # 入口就是关（上一轮异常遗留）：先关一次归一到已知态，再走 off→on。
+                s.cmd("TAP %d %d" % REC_ANA_TOGGLE[idx])
+                s.expect(rf"-> REC action=ana id={name} on=0\r?$", f"⑥ {name} 归一到 off")
+            else:
+                s.ok(f"⑥ {name} 电源 off（TAP 回显 on=0）")
+            s.cmd("TAP %d %d" % REC_ANA_TOGGLE[idx])
+            s.expect(rf"-> REC action=ana id={name} on=1\r?$", f"⑥ {name} 电源开回 on=1")
+
+        # ---------- ⑦ 命名 / +date ----------
+        if link_ready:
+            s.cmd("TAP %d %d" % REC_NAME)
+            m = re.search(r'-> REC action=name value="([^"]*)"\r?$', s.last, re.MULTILINE)
+            if m is None:
+                raise InjectError(f"⑦ TAP NAME 回显异常：{s.last.strip()[-200:]!r}")
+            (s.ok if m.group(1) == entry_name else s.fail)(
+                f"⑦ TAP NAME 打开模态（动作前前缀 {m.group(1)!r} == 入口 {entry_name!r}）")
+            s.cmd("TEXT STAT")
+            s.expect(r"^TEXT active=1 ", "⑦ 文本模态已打开")
+            # TEXT TYPE 只追加；模态的初值是入口前缀（正常为 FM1）。用物理键盘注入的
+            # backspace（K_BSP=0x2D）逐字清空初值——与用户在模态里按退格同一条输入路由。
+            for _ in range(len(entry_name)):
+                key(s, 0x2D, "down")
+                key(s, 0x2D, "up")
+            s.cmd("TEXT STAT")
+            s.expect(r'^TEXT active=1 len=0 text=""\r?$', "⑦ 退格清空初值")
+            s.cmd("TEXT TYPE T32TEST")
+            s.expect(r'^TEXT TYPE len=7 text="T32TEST"\r?$', "⑦ 输入 T32TEST")
+            s.cmd("TEXT OK")
+            s.expect(r"^TEXT OK active=0 .*pending=1\r?$", "⑦ TEXT OK（ENTER）")
+            deadline = time.monotonic() + 1.5
+            info = rec_info(s)
+            while info["name"] != "T32TEST" and time.monotonic() < deadline:
+                time.sleep(0.1)
+                info = rec_info(s)
+            (s.ok if info["name"] == "T32TEST" else s.fail)(
+                f"⑦ REC INFO name={info['name']}（期望 T32TEST；页面 30ms 轮询写回）")
+            # 再点 NAME：动作回显的服务侧前缀此时已是 T32TEST（任务书的 `value="T32TEST"`），
+            # 同时证明页面把新名字投影回了设置行；随后 CANCEL 关模态、不改名字。
+            s.cmd("TAP %d %d" % REC_NAME)
+            s.expect(r'-> REC action=name value="T32TEST"\r?$', "⑦ TAP NAME 回显新前缀 T32TEST")
+            s.cmd("TEXT CANCEL")
+            s.expect(r"^TEXT CANCEL active=0", "⑦ 关闭第二次文本模态")
+            if entry_date:
+                s.cmd("TAP %d %d" % REC_DATE)
+                s.expect(r"-> REC action=date on=0\r?$", "⑦ TAP +date off")
+                info = rec_info(s)
+                (s.ok if info["date"] == 0 else s.fail)(f"⑦ REC INFO date={info['date']}（期望 0）")
+                s.cmd("REC DATE on")
+                s.expect(r"^REC DATE on\r?$", "⑦ REC DATE on 还原")
+                info = rec_info(s)
+                (s.ok if info["date"] == 1 else s.fail)(f"⑦ REC INFO date={info['date']}（还原 1）")
+            else:
+                s.cmd("TAP %d %d" % REC_DATE)
+                s.expect(r"-> REC action=date on=1\r?$", "⑦ 入口 date=off 时 TAP 开")
+                info = rec_info(s)
+                (s.ok if info["date"] == 1 else s.fail)(f"⑦ REC INFO date={info['date']}（期望 1）")
+                s.cmd("REC DATE off")
+                s.expect(r"^REC DATE off\r?$", "⑦ REC DATE off 回入口")
+
+            # ---------- ⑧ 模式静音顺序 ----------
+            s.cmd("SYNC MODE companion")
+            s.expect(r"^SYNC MODE mode=companion", "⑧ SYNC MODE companion")
+            info = rec_info(s)
+            (s.ok if info["monitoring"] == 1 else s.fail)(
+                f"⑧ companion 后 monitoring={info['monitoring']}（期望 1）")
+            muted = sync_out_muted(s)
+            (s.ok if muted == 1 else s.fail)(f"⑧ companion 后 ENG OUT muted={muted}（期望 1）")
+            s.cmd("SYNC MODE local")
+            s.expect(r"^SYNC MODE mode=local", "⑧ SYNC MODE local")
+            info = rec_info(s)
+            (s.ok if info["monitoring"] == 0 else s.fail)(
+                f"⑧ local 后 monitoring={info['monitoring']}（期望 0）")
+            muted = sync_out_muted(s)
+            (s.ok if muted == 0 else s.fail)(f"⑧ local 后 ENG OUT muted={muted}（期望 0）")
+        else:
+            s.skip("⑦ 文本改名 / +date：FM-1 未接")
+            s.skip("⑧ 模式静音顺序：FM-1 未接")
+    except InjectError as e:
+        s.fail(f"场景中断：{e}")
+    finally:
+        try:
+            restore()
+        except Exception as e:  # noqa: BLE001 — 还原自身出错也要走到 runner 的 LIVEHASH 核对
+            s.fail(f"⑨ 收口异常：{e!r}")
+
+
 SCENARIOS = {
+    "recorder": run_recorder,
     "live": run_live,
     "params": run_params,
     "mixer": run_mixer,
@@ -19755,8 +20286,9 @@ def scenario_hash_check(s: Session, entry_hash: int) -> None:
 
 
 def scenario_summary(s: Session) -> tuple:
-    """成功末行与降级提示分离：WARN 即使为 0 也显式计数；有降级时另起一行，不能藏在 PASS 里。"""
+    """成功末行与降级提示分离：WARN/SKIP 即使为 0 也显式计数；有降级时另起一行，不能藏在 PASS 里。"""
     summary = (f"[PASS] {s.scenario}: 全部断言与像素抽检通过；WARN={s.warnings}"
+               + (f"；SKIP={getattr(s, 'skips', 0)} 段硬件前提不满足（未验证）" if getattr(s, "skips", 0) else "")
                + (f"；截屏复位重试 {s.resets} 次" if s.resets else "")
                + (f"；{s.pending} 段操作员待办未执行（WAITING_OPERATOR，不计入 PASS/FAIL，见 [操作员待办] 行）"
                   if s.pending else ""))
@@ -19767,7 +20299,7 @@ def scenario_summary(s: Session) -> tuple:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tab5 固件串口注入序列（AGENTS.md §5.4）")
     ap.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                    help="注入场景（十五条 .sh 各对应一个）")
+                    help="注入场景（十六条 .sh 各对应一个）")
     ap.add_argument("--port", required=True, help="串口设备，如 /dev/ttyACM0")
     ap.add_argument("--out-dir", default=None,
                     help="产物目录（默认 $SLOOP_TAB5_PROJECT/build/verify/）")
