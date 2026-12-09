@@ -1,7 +1,3 @@
-# 5E-6 Task 31B — Recorder 页三张截屏的像素读数（ad-hoc 统计，脚本在报告正文）
-# 阈值：标题文本 >120 px；Rec/Stop 按钮 accent（idle）或红（recording）>2,000 px。
-# 撕裂检测：屏幕 y 86..94 的整行应为 UI_BG（16,20,24），非底色像素必须为 0。
-default   标题文本=305  按钮accent=4536  红=0     徽章 READY=9802  撕裂=0
-recording 标题文本=305  按钮accent=0     红=14572 徽章 REC（红）=9802  撕裂=0
-test      标题文本=305  按钮accent=4536  红=0     徽章 READY=9802  撕裂=0
-spectrum-off（附加）  Spectrum 卡内 text_dim 像素=36（"OFF" 字形墨量），状态行 "spectrum OFF"
+recorder-default: tear_band_nonbg=0 red=0 accent=12831
+recorder-recording: tear_band_nonbg=0 red=14740 accent=11695
+recorder-test: tear_band_nonbg=0 red=0 accent=19534

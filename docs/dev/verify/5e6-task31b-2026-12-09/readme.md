@@ -50,6 +50,19 @@
 
 撕裂检测：三张 PNG 的屏幕 y 86..94 全为 `UI_BG`（非底色像素 0）。
 
+
+## 复审修复（2026-12-09，控制器）
+
+| 提交 | 修复 | 证据 |
+|---|---|---|
+| `3a21125` | `REC STOP` 改用 `take_frames/take_bytes`（写盘任务真值）：此前监听开着时 take 结束后采集计数仍涨，3 s take 报 185,365 帧、文件里只有 181,523。现在 STOP == 文件 == `REC WAV`（实测 91,732 / 91,732）。 | `device-take.log` |
+| `8d4f88d` | `SCR` 拷帧前 `sloop_ui_quiesce(true)`、传完恢复：录音 + 监听（分析器 10 Hz 重画）下截屏不再撕裂（DI-116 关闭）。三张证据图重拍，撕裂带 0。 | `recorder-{default,recording,test}.png`、`pixel-check.txt` |
+| `8d4f88d` | 监听预填后 1 s 失锁判定静默窗：起流瞬态不再记 `lock`（此前每次开监听 `lock=2`）。 | 设备实测 2 s/10 s 均 `lock=0 under=0` |
+
+三张重拍图的像素读数（`pixel-check.txt`）：`recorder-default` tear 0 / accent 12,831；`recorder-recording` tear 0 / red **14,740**（红 Stop）；`recorder-test` tear 0 / accent 19,534（Test chip 高亮）。
+
+> DI-116 的原文与 5E-6 Task 31 首轮读数保留在 git 历史（`42d9606` 的 readme）；本条修复后从 `deferred-issues.md` 删除。
+
 ## 未覆盖 / 已知边界
 
 - **`NO FM-1` / `NO SD` 分支未在设备上触发**（FM-1 已接、SD 已插；无人值守不拔插）。代码路径是：`uac != 1` ⇒ `NO FM-1` 且不动作；`record_ex` 失败码 `SD/SD_LOST/FULL` ⇒ `NO SD`。

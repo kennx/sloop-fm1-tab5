@@ -467,9 +467,9 @@
 **Interfaces:** Consumes: `sloop_rec_*`、`sloop_ui_text_*`、AppState 的媒体投影。Produces: TAP `-> REC action=<rec|stop|test|format> …`、`-> REC view=<spectrum|wave|pan|level> on|off`、`-> REC dyn=<comp|lim> knob=<name> value=<n>`、`-> REC name value="…"`。
 
 - [x] **Step 1:** 页：页眉（Rec/Stop/Test/计时）+ 设置行（名字/+date/目的地/格式/率/声道/Comp/Lim/预计体积）+ 三张旋钮卡（Comp 6 / Lim 2 / Wave 2）+ 四个分析器卡（电源开关）+ 底部提示（`Input test: levels only` 等）。
-- [ ] **Step 2（页面入口留 30B）:** 全自绘（分析器 = 1 对象 + PSRAM 数据）；30 ms 拍只读投影；`NO FM-1` / `NO SD` / `REC` 三态。
+- [x] **Step 2（页面入口留 30B）:** 全自绘（分析器 = 1 对象 + PSRAM 数据）；30 ms 拍只读投影；`NO FM-1` / `NO SD` / `REC` 三态。
 - [x] **Step 3:** Verify: 构建两遍 0 警告（含 `sloop_state.h` 的 `_Static_assert(APP_PAGE_RECORDER + 1 == APP_STATE_PAGES, …)` 复核）；`UI recorder` 落页（`UI page=recorder (23)`）；`UI MEM page id=23 title=RECORDER est=8192 delta ≤ est`；`UI TAB REC` 与 `UI SUB 0` 越界；`knob-test` rc 0（15 页/9 组/Σest **99 840**）；截屏 `recorder connected|no-link`。
-- [ ] **Step 4:** Commit: `feat(components/sloop_ui): Recorder 页与分析器`。
+- [x] **Step 4:** Commit: `feat(components/sloop_ui): Recorder 页与分析器`。
 
 ### Task 32：`recorder.sh` + 矩阵/文档
 
