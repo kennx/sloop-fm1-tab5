@@ -19834,7 +19834,14 @@ def rec_page_take(s: Session, seconds: float, label: str) -> dict:
     s.cmd("REC MONITOR off")
     s.expect(r"^REC MONITOR off\r?$", f"{label}：录音中关监听（冻结采集计数）")
     time.sleep(seconds)
-    s.cmd("TAP %d %d" % REC_BTN)
+    # 录音 + SD 写盘 + 波形重画时 UI 定时器占着 LVGL 锁，TAP 注入可能回 `TAP ERR lvgl_lock_timeout`
+    # （未派发；5E-7 合并后复验实测一次）。只读式重发同一 TAP，最多 3 次。
+    for attempt in range(3):
+        s.cmd("TAP %d %d" % REC_BTN)
+        if "lvgl_lock_timeout" not in s.last:
+            break
+        s.ser.note(f"{label}：TAP Stop 撞 LVGL 锁超时（第 {attempt + 1} 次）——重试")
+        time.sleep(0.2)
     m = re.search(r'-> REC action=stop file="([^"]*)" status="([^"]*)"\r?$', s.last, re.MULTILINE)
     if m is None:
         raise InjectError(f"{label}：TAP Stop 回显异常：{s.last.strip()[-220:]!r}")
