@@ -170,7 +170,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 | 命令 | 语义（摘要） |
 |---|---|
-| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|recorder\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页；PLAY/TRANSPORT 已退役，页名回 `UI ERR page`）；无参打印当前页。页签两行 + 组作用域语义见参考 |
+| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|recorder\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页；PLAY/TRANSPORT 已退役，页名回 `UI ERR page`）；无参打印当前页。顶部 72px 单条壳 + ⋮ 菜单、单页作用域语义见参考 |
 | `UI DEVICE` | 只读打印 FM-1 链路投影（精确大写；逐字段格式见参考） |
 | `UI KNOB <slot> <press\|drag> <dx> <dy>` | 参数页旋钮的触摸路径注入（press / drag；环带外 `ignored (ring band)`、锁定页 `ignored (locked)`） |
 | `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |

@@ -6,7 +6,7 @@
 
 **Goal:** 把 5B–5E 挂在旧两行页签条上的 15 页一次性换到 Sloop Go 式单条 72px 壳：左上播放/停止 + `⋮` 页菜单、页标题、右侧链路/执行端/队列状态；生命周期改单页作用域；默认换 SLOOP GO 深/浅主题与 JetBrains Mono 三档字体；页眉做审计与局部归一，机器门禁沿用 5E-7 全量口径。
 
-**Architecture:** 新纯数据表 `ui_menu.h` 成为「菜单顺序 = TAB 轮转 = UI MEM 行序」的唯一来源；`ui.c` 用 6 个壳对象替换 17 个页签对象；菜单是打开即建、关闭即删的单对象自绘浮层；`show_page()` 改为「建目标 → 切 → 销毁其它所有已建页」；主题在 `theme_derive.h` 新增 SLOOP GO 两档、`palette` 扩到 0..6；字体由 `scripts/gen-fonts.sh` 用固定版本 `lv_font_conv` 生成 C 源入库，`lv_font_montserrat_16` 只作 `LV_SYMBOL_*` fallback。
+**Architecture:** 新纯数据表 `ui_menu.h` 成为「菜单顺序 = TAB 轮转」的唯一来源（`UI MEM` 逐页行按注册序保持不变）；`ui.c` 用 6 个壳对象替换 17 个页签对象；菜单是打开即建、关闭即删的单对象自绘浮层；`show_page()` 改为「建目标 → 切 → 销毁其它所有已建页」；主题在 `theme_derive.h` 新增 SLOOP GO 两档、`palette` 扩到 0..6；字体由 `scripts/gen-fonts.sh` 用固定版本 `lv_font_conv` 生成 C 源入库，`lv_font_montserrat_16` 只作 `LV_SYMBOL_*` fallback。
 
 **Tech Stack:** ESP-IDF 5.5.5 / LVGL 9 / 既有 `sloop_ui`、`sloop_state`、`sloop_store`、`fm1_ctrl`；`npx lv_font_conv@1.5.3`（仅生成期）；Pillow/pyserial（脚本）。
 
