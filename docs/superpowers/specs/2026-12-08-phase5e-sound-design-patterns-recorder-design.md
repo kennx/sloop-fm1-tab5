@@ -163,14 +163,22 @@ size_t smf_write(const sloop_clip_t *c, const sloop_clip_note_t *notes, const ch
 /* components/sloop_media/include/sloop_dyn.h —— 压限器（Dynamics.kt 的移植） */
 typedef struct { bool comp_on; int8_t thr_db; uint8_t ratio10, atk_ms, rel10, knee_db, makeup_db;
                  bool lim_on; int16_t ceil10, lim_rel10; } sloop_dyn_cfg_t;
-void sloop_dyn_process(int16_t *interleaved, size_t frames, uint8_t ch, uint32_t rate,
+typedef struct sloop_dyn sloop_dyn_t;   /* 实例 + 看前窗状态（4n 个 float，调用方给 PSRAM） */
+size_t sloop_dyn_size(uint32_t rate);   /* 9 + 4·max(8, rate·2/1000) 个 float */
+sloop_dyn_t *sloop_dyn_create(uint32_t rate, uint8_t ch, float *buf, size_t len);
+void sloop_dyn_reset(sloop_dyn_t *d);
+void sloop_dyn_process(sloop_dyn_t *d, int16_t *interleaved, size_t frames,
                        const sloop_dyn_cfg_t *cfg, int8_t *gr_db_out, uint8_t *clip_out);
 
 /* components/sloop_media/include/sloop_spec.h —— 频谱/声像/电平 */
 #define SLOOP_SPEC_POINTS 192
 typedef struct sloop_spec sloop_spec_t; /* 4096 点 Hann FFT 的预计算表（PSRAM） */
-sloop_spec_t *sloop_spec_create(uint32_t rate);
+size_t sloop_spec_bytes(uint32_t rate);
+sloop_spec_t *sloop_spec_create(uint32_t rate, void *mem, size_t len);
 void sloop_spec_analyze(sloop_spec_t *s, const int16_t *mono, size_t n, float *out /*192*/);
+float sloop_spec_freq(size_t point);
+bool media_wav_write_header(uint32_t rate, uint16_t channels, uint16_t bits,
+                            uint32_t frames, uint8_t out[44]);
 ```
 
 ```c

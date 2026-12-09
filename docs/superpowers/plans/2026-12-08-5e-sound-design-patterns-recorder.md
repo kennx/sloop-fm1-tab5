@@ -420,12 +420,12 @@
 
 **Files:** `sloop_media/src/{dyn.c,spec.c,wav_write.c}` + 头 + host 用例；`scripts/media-test.sh`
 
-**Interfaces:** Produces: `sloop_dyn_process`、`sloop_spec_create/analyze`、`media_wav_write_header(rate,ch,bits,frames,uint8_t out[44])`。
+**Interfaces:** Produces: `sloop_dyn_{size,create,reset,process}`（看前窗状态在调用方缓冲里）、`sloop_spec_{bytes,create,analyze,freq}`、`media_wav_write_header(rate,ch,bits,frames,uint8_t out[44])`。
 
-- [ ] **Step 1:** 用例：压缩器静态曲线（阈值/比率/拐点）、限幅器不越 ceiling、`GR` 单调；正弦频谱峰值位置与幅度（±1 格）；WAV 头字段。
-- [ ] **Step 2:** 实现（照 `Dynamics.kt` / `Spectrum.kt`）；FFT 表与缓冲由调用方给 PSRAM。
-- [ ] **Step 3:** Verify: `scripts/media-test.sh` rc 0；`scripts/host-test.sh` rc 0。
-- [ ] **Step 4:** Commit: `feat(components/sloop_media): 压限器/频谱/WAV 头`。
+- [x] **Step 1:** 用例：压缩器静态曲线（阈值/比率/拐点）、限幅器不越 ceiling、`GR` 单调；正弦频谱峰值位置与幅度（±1 格）；WAV 头字段。
+- [x] **Step 2:** 实现（照 `Dynamics.kt` / `Spectrum.kt`）；FFT 表与缓冲由调用方给 PSRAM。
+- [x] **Step 3:** Verify: `scripts/media-test.sh` rc 0；`scripts/host-test.sh` rc 0。
+- [x] **Step 4:** Commit: `feat(components/sloop_media): 压限器/频谱/WAV 头`。
 
 ### Task 28：`sloop_rec`（UAC 客户端 + 环 + 投影 + `REC` 诊断）
 
