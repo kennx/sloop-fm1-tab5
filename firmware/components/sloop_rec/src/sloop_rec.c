@@ -9,19 +9,17 @@
 #include "rec_internal.h"
 #include "src.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "portmacro.h"
 
 static const char *TAG = "sloop_rec";
 
 #define REC_MIX_CHUNK 256u /* = sloop_hal 的渲染块；混音缓冲一帧 4B */
-/* 48k→44.1k：输出 256 帧需要 ceil(255*160/147)+2 = 280 输入帧；取 288 帧（1 152B）。 */
+/* 48k→44.1k：输入帧数由 rec_src_need_in 给出（256 输出帧需 278/279 帧）；取 288 帧（1 152B）。 */
 #define REC_MIX_IN_FRAMES 288u
 /* 监听起流前的环预填 = 0.5 s @44.1k（Task 29 定稿）。必须落在失锁区间 [0.25 s, 1.4 s]
  * 内：既给 UAC 分段读的抖动留余量，又让 ppm 微调有工作点（目标 500 ms）；2 048 帧 = 46ms
@@ -44,6 +42,7 @@ static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 static volatile bool s_monitoring; /* 消费端（音频任务）在读环 */
 static volatile bool s_ring_on;    /* 采集端在写环（监听请求已打开，含预填阶段） */
 static volatile bool s_primed;     /* 环已攒够预填，sloop_rec_mix 开始消费 */
+static volatile bool s_reset_pending; /* 关监听/断链后，等音频任务排空旧帧 */
 static volatile bool s_recording;
 static volatile uint32_t s_lock_lost; /* 填充度掉出 [250ms, 1400ms] 的边沿次数 */
 static bool s_lock_out;               /* 当前是否在越界区（只由音频任务读写） */
@@ -58,9 +57,8 @@ static void take_reset_locked(void)
     s_bytes = 0;
     s_peak[0] = 0;
     s_peak[1] = 0;
-    s_lock_lost = 0;
-    s_lock_out = false;
-    s_ppm_blocks = 0;
+    /* lock / lock_out / ppm_blocks 不在这里清：它们是监听诊断，REC START 不清；
+     * monitor(on) 在 s_monitoring 仍为 false 时单独清零（无并发写）。 */
 }
 
 esp_err_t sloop_rec_init(void)
@@ -128,9 +126,10 @@ esp_err_t sloop_rec_monitor(bool on)
         s_monitoring = false;
         s_ring_on = false;
         s_primed = false;
-        /* 关掉两侧后复位环：下一次 on 从干净状态预填，不会消费上一轮的残留。
-         * 采集端最多有一个在飞的 feed；reset 只推进 tail，不会覆盖它的 head。 */
-        rec_ring_reset(&s_ring);
+        /* 不在调用方复位环：这里可能是状态锁/console 任务，与在飞的采集端丢最旧
+         * 竞争 rec_ring_reset 的 tail CAS 会把 tail 推过 head（level 回绕成满）。
+         * 交给唯一的读者（音频任务）在下一块开头排空。 */
+        s_reset_pending = true;
         return ESP_OK;
     }
     if (s_monitoring || s_ring_on) return ESP_OK; /* 幂等：已在监听/预填 */
@@ -150,6 +149,8 @@ esp_err_t sloop_rec_monitor(bool on)
     portENTER_CRITICAL(&s_lock);
     take_reset_locked();
     portEXIT_CRITICAL(&s_lock);
+    /* 此刻 s_monitoring 仍 false，音频任务不会写这三个诊断量。 */
+    s_lock_lost = 0;
     s_lock_out = false;
     s_ppm_blocks = 0;
     s_primed = false;
@@ -218,6 +219,19 @@ void rec_capture_feed(const uint8_t *data, uint32_t bytes)
 
 void sloop_rec_mix(int32_t *block, uint32_t frames)
 {
+    /* 关监听/断链后的排空只由音频任务做（它是环的唯一读者）：只推进 tail、
+     * 不做 rec_ring_reset 的 CAS 复位，避免与在飞生产端的丢最旧互相覆盖。
+     * 排空期间不清 under/over，停止后仍可读上一轮的计数。 */
+    if (s_reset_pending && s_mix_buf != NULL) {
+        uint32_t drop = rec_ring_level_frames(&s_ring);
+        while (drop > 0u) {
+            const uint32_t n = drop > REC_MIX_CHUNK ? REC_MIX_CHUNK : drop;
+            const uint32_t got = rec_ring_read(&s_ring, s_mix_buf, n);
+            if (got == 0u) break;
+            drop -= got;
+        }
+        s_reset_pending = false;
+    }
     if (!s_monitoring || block == NULL || frames == 0 || s_mix_buf == NULL || s_mix_in == NULL) return;
     /* 预填在音频任务里判断：攒够 REC_PRIME_FRAMES 才开始消费（不再阻塞 console/
      * 状态锁）。预填期间的 short read 不算欠载。 */
@@ -230,6 +244,9 @@ void sloop_rec_mix(int32_t *block, uint32_t frames)
     rec_uac_stream_t st;
     rec_uac_stream(&st);
     const uint32_t rate = st.rate ? st.rate : SLOOP_REC_OUT_RATE;
+    /* 会话中途设备率变成未知值（链路正在重开）：本块不动，等 monitor 重新初始化
+     * s_src；否则会拿旧 s_src 的 step/pos 去套新率。 */
+    if (rate != SLOOP_REC_OUT_RATE && rate != 48000u) return;
 
     if (rate == SLOOP_REC_OUT_RATE) {
         /* 同频直通：现有逻辑。 */
@@ -246,13 +263,14 @@ void sloop_rec_mix(int32_t *block, uint32_t frames)
             if (got < n) break; /* 环空：欠载已由 ring 计数，不写（保持引擎块原样） */
         }
     } else {
-        /* 48k→44.1k：分数步长 SRC（step = 160/147，跨块保持相位）。 */
-        const double step = (double)rate / (double)SLOOP_REC_OUT_RATE;
+        /* 48k→44.1k：分数步长 SRC（step = 160/147，跨块保持相位）。输入帧数必须由
+         * rec_src_need_in 给出（256 帧块 = 278/279 帧，随相位切换）；固定多喂会把
+         * pos 推过 -1，后续块变成重复/错位帧（C1）。 */
         uint32_t done = 0;
         while (done < frames) {
             uint32_t n = frames - done;
             if (n > REC_MIX_CHUNK) n = REC_MIX_CHUNK;
-            uint32_t need_in = (uint32_t)ceil(((double)n - 1.0) * step) + 2u;
+            uint32_t need_in = (uint32_t)rec_src_need_in(&s_src, n);
             if (need_in > REC_MIX_IN_FRAMES) need_in = REC_MIX_IN_FRAMES;
             const uint32_t got = rec_ring_read(&s_ring, s_mix_in, need_in);
             if (got < need_in) {
@@ -282,6 +300,10 @@ void sloop_rec_mix(int32_t *block, uint32_t frames)
     }
     if (level_ms > REC_LOCK_MAX_MS) {
         uint32_t drop = level_frames > rate / 2u ? level_frames - rate / 2u : 0u;
+        /* 每块最多丢 0.25 s：2.23 s 的环一次丢到 0.5 s 要在音频回调里搬 ~300 KB
+         * PSRAM，可能正好撞出 xrun；分几块做完，s_lock_out 保持置位不重复计数。 */
+        const uint32_t max_drop = rate / 4u;
+        if (drop > max_drop) drop = max_drop;
         while (drop > 0u) {
             const uint32_t n = drop > REC_MIX_CHUNK ? REC_MIX_CHUNK : drop;
             const uint32_t got = rec_ring_read(&s_ring, s_mix_buf, n);
@@ -313,6 +335,6 @@ void rec_capture_link_down(void)
     s_monitoring = false;
     s_ring_on = false;
     s_primed = false;
-    vTaskDelay(1);
-    rec_ring_reset(&s_ring);
+    /* 同 monitor(off)：复位交给音频任务排空，避免与在飞采集端的 tail 推进竞争。 */
+    s_reset_pending = true;
 }

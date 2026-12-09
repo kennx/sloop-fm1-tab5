@@ -18,8 +18,20 @@ void rec_src_init(rec_src_t *s, uint32_t from, uint32_t to)
     s->primed = 0;
 }
 
+size_t rec_src_need_in(const rec_src_t *s, size_t n)
+{
+    if (s == NULL || n == 0) return 0;
+    /* 下一次输出位置 = pos + n*step；喂 ceil(它) 帧后，新 pos ∈ (-1, 0]，
+     * 下一次调用就能用 last + in[0] 继续。n<2 的边界用 2 保底（首帧要两个端点）。 */
+    const double need = ceil(s->pos + (double)n * s->step);
+    if (need < 2.0) return 2u;
+    return (size_t)need;
+}
+
 /* 相位语义：进入时 pos 相对本次 in[0]；返回时 pos 已减去 n，即相对**下一次** in[0]。
- * 因此 pos 可以落在 [-1, 0)，此时插值端点是上一块的最后一帧（last）与本块 in[0]。 */
+ * 因此 pos 可以落在 (-1, 0]，此时插值端点是上一块的最后一帧（last）与本块 in[0]。
+ * 调用方必须按 rec_src_need_in(s, 目标输出帧数) 喂输入，不能按固定 n*step+常数
+ * 多喂：多出的帧会被丢弃并把 pos 推过 -1，后续块变成重复/错位帧。 */
 size_t rec_src_process(rec_src_t *s, const int16_t *in, size_t n, int16_t *out, size_t cap)
 {
     if (s == NULL || in == NULL || n == 0 || out == NULL || cap == 0) return 0;
@@ -61,9 +73,6 @@ size_t rec_src_process(rec_src_t *s, const int16_t *in, size_t n, int16_t *out, 
     s->last[0] = in[(n - 1u) * 2u];
     s->last[1] = in[(n - 1u) * 2u + 1u];
     s->pos = pos - (double)n;
-    /* 调用方块长过小时（例如连续 1 帧），pos 会一路退到 -2 以下；下一次插值就无法用
-     * last/in[0] 表示。钳到 -1（最多重采样一个样本），不让相位无限后退。 */
-    if (s->pos < -1.0) s->pos = -1.0;
     return produced;
 }
 

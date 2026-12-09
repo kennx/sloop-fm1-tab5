@@ -773,8 +773,8 @@ void state_set_executor(state_executor_fn fn, void *user);
 /* ADR-015 §5：模式切换的音频钩子（main.c 注册 sloop_rec_monitor）。
  * 进 COMPANION：本地输出静音、停走带**之后**调用（to = COMPANION，开监听）；
  * 回 LOCAL：调用（to = LOCAL，关监听）**之后**才恢复会话并解除静音。
- * 钩子在状态锁内（COMPANION）或紧邻恢复之前（LOCAL）执行，实现必须非阻塞、
- * 不得 vTaskDelay、不得回调状态写入口。fn == NULL 注销（行为与无钩子一致）。 */
+ * 两条路径都在状态锁内执行，实现必须非阻塞（只置标志）、不得 vTaskDelay、
+ * 不得回调状态写入口；这样与并发模式切换串行化。fn == NULL 注销（行为与无钩子一致）。 */
 typedef void (*state_mode_audio_fn)(app_mode_t to, void *user);
 void state_set_mode_audio(state_mode_audio_fn fn, void *user);
 void state_set_mode(app_mode_t mode);

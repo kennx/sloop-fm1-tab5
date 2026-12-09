@@ -50,8 +50,9 @@ esp_err_t sloop_rec_monitor(bool on);
 esp_err_t sloop_rec_record(bool on);
 
 /* 由 main 的音频 render 包装调用：把环里的帧（44.1k 直通或 48k SRC）加进已混好的引擎块
- * （int32 交错立体声，44.1kHz）。监听关闭/未预填时零成本返回；环空 ⇒ under++ 并补零；
- * 填充度掉出 [0.25 s, 1.4 s] 记 lock（边沿），过高丢到 ~0.5 s。 */
+ * （int32 交错立体声，44.1kHz）。监听关闭/未预填时零成本返回；环空 ⇒ under++（直通分支
+ * 不写、保持引擎块原样；SRC 分支补零）；填充度掉出 [0.25 s, 1.4 s] 记 lock（边沿），
+ * 过高分块丢到 ~0.5 s。 */
 void sloop_rec_mix(int32_t *block, uint32_t frames);
 
 /* 诊断用（console / Task 30）：环内完整帧数。 */

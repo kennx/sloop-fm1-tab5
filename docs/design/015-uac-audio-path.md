@@ -67,7 +67,7 @@ UAC 采集流」同时服务监听与录音。
      5 000 ms → frames 221 150 / bytes 884 600（44 100 × 5.014 s）；`under=0 over=0`、
      `peak=0`（设备未播放，采样全零；不是读失败）。
 3. **双时钟与环**：环 ≥ 1.5 s（PSRAM）；监听消费者用分数读指针（`step = 48000/44100 × 漂移修正`），
-   按环填充度做 ±0.03% 微调；文件消费者恒按设备率 1.0 读。溢出/欠载分别计数（`over` / `under`），
+   按环填充度做 ±0.02%（±200 ppm；设计上限 ±0.03%）微调；文件消费者恒按设备率 1.0 读。溢出/欠载分别计数（`over` / `under`），
    不当静默。**5E-6 Task 28 落地**：环 = **393 216 B（2.23 s @44.1k 立体声 int16，PSRAM）**；
    单产单消、溢出丢最旧、欠载补静音。监听消费者**预填 0.5 s（22 050 帧 @44.1k）**后消费（环空时消费端
    每块都欠载；预填后 10 min 实测 `under=0 over=0`）。**Task 29 起预填不再阻塞**：`sloop_rec_monitor(on)`
@@ -89,9 +89,10 @@ UAC 采集流」同时服务监听与录音。
 5. **静音顺序（Task 29 定稿）**：进入联动 = `sloop_core_output_mute(true)` → `sloop_core_play(false)`
    → 音频钩子 `sloop_rec_monitor(true)`（开监听）；切回 LOCAL = 钩子 `sloop_rec_monitor(false)`
    （关监听）→ 恢复 mute/solo/选中轨 → `sloop_core_output_mute(false)`。钩子经
-   `state_set_mode_audio(fn, user)` 注册（`main.c`，UI 启动前），`state_set_mode` 在状态锁内
-   （进 COMPANION）或紧邻恢复之前（回 LOCAL）调用它。顺序固定写死，避免切换瞬间双声源或静默；
-   监听开关非阻塞，故钩子可在状态锁上下文调用（不得 `vTaskDelay`）。
+   `state_set_mode_audio(fn, user)` 注册（`main.c`，UI 启动前）。**两条路径都在状态锁内**调钩子
+   （实现只置监听标志、不取状态锁），与 console/UI 的并发切换串行化；锁定到解除静音之间有一段
+   **有意**的静音间隙。顺序固定写死，避免切换瞬间双声源或静默；监听开关非阻塞，故钩子可在状态锁
+   上下文调用（不得 `vTaskDelay`）。
 6. **录音**：只写 SD（`/sdcard/REC/<prefix>_<yyyymmdd-hhmmss>.wav`，`+date` 默认开）；WAV PCM
    16-bit、立体声（可选单声道下混）、率 = 设备率、RIFF 32 位长度上限 4 GB。写盘任务 1 MB 缓冲 +
    `fwrite` 批量，停止时回填头并 `fclose`；异常拔卡 ⇒ 停止并保留已写部分（`REC ERR sd_lost`）。
@@ -114,14 +115,20 @@ UAC 采集流」同时服务监听与录音。
    `REC SELFTEST <sec>` 用合成正弦走同一压限+写盘路径，不依赖 UAC。
 9. **监听 SRC 与失锁纪律（Task 29 定稿）**：`src.c` 是纯 C11 的流式分数步长线性插值器
    （`rec_src_t{pos, step, last[2], primed}`），跨块保持相位，host 单测直接编译。
-   - 48k→44.1k：`step = 160/147`（输入帧/输出帧）；输出 n 帧需要
-     `ceil((n-1)*step)+2` 输入帧（256 帧块 = 280 帧；暂存 288 帧 × 4B 在 PSRAM）。44.1k 设备**直通**，
-     不经过 SRC（`sloop_rec_mix` 的现有环读路径），`step = 1.0`。
+   - 48k→44.1k：`step = 160/147`（输入帧/输出帧）。固定块输出 n 帧时，输入帧数**必须**由
+     `rec_src_need_in(s,n) = ceil(pos + n*step)` 给出：256 帧块在 **278/279 帧**之间随相位切换
+     （暂存 288 帧 × 4B 在 PSRAM）。**不能**用 `(n-1)*step+2 = 280` 固定多喂——每块多 1.36 帧会把
+     `pos` 推过 -1，后续块变成重复/错位帧（Task 29 复审 C1；host `block feed` 用例回归）。
+     44.1k 设备**直通**，不经过 SRC（`sloop_rec_mix` 的现有环读路径），`step = 1.0`。
    - 欠载：环读到的帧数不足时把尾部补零（静音），仍输出 n 帧；`under` 由 `rec_ring_read`
      记一次。**不静音切换**、不越界。
    - 失锁：每音频块 O(1) 读 `rec_ring_level_frames()`，`level_ms = frames*1000/rate`。
      掉出 **[250 ms, 1.4 s]** 记一次 `lock`（边沿标志 `s_lock_out`，回区间清掉；不静默）；
-     `> 1.4 s` 时读掉 `level_frames − rate/2` 帧拉回 ~0.5 s（用 1 KB 混音缓冲循环丢）。
+     `> 1.4 s` 时把填充度拉回 ~0.5 s，但**每块最多丢 0.25 s**（分几块完成，避免在音频回调里
+     一次搬 ~300 KB PSRAM 撞出 xrun；`s_lock_out` 保持置位不重复计数）。
+   - 关监听/断链：不在调用方 `rec_ring_reset()`（会与在飞采集端的丢最旧竞争 tail CAS，把
+     `tail` 推过 `head`、level 回绕成满）；置 `s_reset_pending`，由音频任务（唯一读者）在下一块
+     开头排空。`under/over` 不在关监听时清零，停止后仍可读上一轮计数。
    - 漂移微调：区间内每 **64 块**做一次，目标 500 ms；偏差 `> ±100 ms` 时 `ppm = ±200`
      （±0.02%，`src.c` 钳在 ±0.2%），否则 0。**不逐块抖动**。`step` 是输入/输出帧比，
      所以环偏高（> 600 ms）取 `+200`（消费更快）、偏低（< 400 ms）取 `−200`。

@@ -589,16 +589,11 @@ void state_set_mode(app_mode_t mode)
         return;
     }
 
-    /* 回 LOCAL：先关监听（钩子），再持锁恢复会话与解除静音——解除静音时监听已经停止，
-     * 切换瞬间既不会双声源也不会两者都静音。钩子在状态锁外（只读注册表），实现必须非阻塞。 */
-    state_unlock();
+    /* 回 LOCAL：先关监听（钩子），再恢复会话与解除静音——解除静音时监听已经停止。
+     * 钩子在状态锁内调用（它只置监听标志、不取状态锁，见 sloop_state.h 的契约），
+     * 这样与 console/UI 的并发切换串行化，不会出现「mode=LOCAL 但监听还开着」的
+     * 双声源（5E-6 Task 29 复审 I2）。锁定到恢复之间有一段**有意**的静音间隙。 */
     if (audio != NULL) audio(APP_MODE_LOCAL, audio_user);
-    state_lock();
-    s = state_locked();
-    if (s->mode == mode) { /* 并发重复切换：另一个调用已经完成 */
-        state_unlock();
-        return;
-    }
     /* 记录经引擎写入口落回（正常情况下与现值相同）；解除静音；走带保持停止（ADR-014 §4）。 */
     uint8_t solo = 0;
     for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
