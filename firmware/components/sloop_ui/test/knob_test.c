@@ -778,8 +778,8 @@ static void case_page_scope(void)
     check_ll("rebuild_all：删全部已建页", n == 2, 1);
 }
 
-/* 5F D5：页序纯数据表 ui_menu.h。菜单顺序 = TAB 扁平轮转 = UI MEM 行序，
- * 15 页各出现一次；page_at/index_of 往返、RECORDER→SEQ 环绕、未知页 -1。 */
+/* 5F D5：页序纯数据表 ui_menu.h。菜单顺序 = TAB 扁平轮转（UI MEM 逐页行按注册序，
+ * 不参与本表顺序契约），15 页各出现一次；page_at/index_of 往返、RECORDER→SEQ 环绕、未知页 -1。 */
 static void case_menu_order(void)
 {
     static const uint8_t expected[15] = {

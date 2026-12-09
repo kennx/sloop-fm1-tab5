@@ -300,8 +300,8 @@ static void dispatch(const key_binding_t *b, bool down)
     }
     /* SEQUENCER 的对话框（未发送草稿 / 步编辑 / 锁选择器，page_seq.c）是模态的：按下沿只有 ←/→（焦点 / 上一步·下一步）、
      * ENTER（确认）、esc（关闭或 = CANCEL，不切页）与页签有动作，其余（SEL 选轨 / 空格 / Sym+enter / 录音 / 演奏键……）
-     * 一律吞掉。页签照常切页（含同组子页签：SEQ 页只是被隐藏）——草稿对话框离页不关、回到本页还在；步编辑对话框
-     * 离页即关（被隐藏的 SEQ 页下一拍 update 关，page_seq.c）。层键与松开沿放行：层键不得挂住；两沿动作
+     * 一律吞掉。页签照常切页；5F D4 单页作用域下离开 SEQ 会销毁页面，草稿对话框与步编辑对话框都随
+     * page_seq_forget() 关闭（不再有「同组子页签只是隐藏、回来还在」的旧语义）。层键与松开沿放行：层键不得挂住；两沿动作
      * （PLAY / FILL 保持 / 演奏键）对没有对应按下的松开是空操作。 */
     /* 步编辑对话框（5D-1b Task 8）开着：合成步对话框上基础层的演奏键 = 在该步切换这个音高（toggle，长度 1；
      * 音高 = 基音 + 偏移 + 八度×12，与 note-on 同一算式），**不发 NOTE_ON**——松开沿没置 s_note_on ⇒ act_note
@@ -366,8 +366,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_PAGE_NEXT: {
         /* 只记目标页：切页在 30ms UI 定时器（LVGL 上下文）执行，输入路径不等锁。
-         * 目标页 = ui_menu.h 页序表的下一张（ADR-005 §4；5F D5：菜单 = TAB = UI MEM
-         * 行序；跳过未注册页）。
+         * 目标页 = ui_menu.h 页序表的下一张（ADR-005 §4；5F D5：菜单 = TAB 页序；
+         * 跳过未注册页）。
          * 「一拍一页」：目标页按**当前页**计算、邮箱只保留最后请求——同一 tick 内
          * 连按 N 次 tab 只前进一页（不是 N 页），多页跳转请用 console `UI`。 */
         uint8_t next = sloop_ui_page_order_next(sloop_ui_current_page());

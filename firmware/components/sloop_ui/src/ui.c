@@ -86,15 +86,13 @@
 
 static const char *TAG = "sloop_ui";
 
-/* 内置页面注册表（ADR-008）：注册顺序 = 组内子签顺序。est_bytes 为构建前预算门槛
- * （池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 + 10–26% 余量、512 对齐
- * （ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」
- * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY（est 3,072）与 TRANSPORT
- * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2；5E-5 Task 24 追加 PATTERNS ⇒
- * 14 页 / 8 组；5E-6 Task 31 追加 RECORDER ⇒ 15 页 / 9 组）。组作用域（ADR-005）之后
- * 同时已建页 ≤ 单组成员（EDIT 单页 SOUND Σest 8,704B；SYNTH 3 页
- * Σest 27,136B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；5E 三页重做后
- * SAMPLE 8,192 / DSYN 8,704 / FM6P 10,240），九页平铺的容量天花板不再是约束。 */
+/* 内置页面注册表（ADR-008）：注册顺序 = `UI MEM` 逐页行序（不是菜单/TAB 页序）。
+ * est_bytes 为构建前预算门槛（池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 +
+ * 10–26% 余量、512 对齐（ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，
+ * 不是「Σ est < 池总量」（ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY
+ * （est 3,072）与 TRANSPORT（est 9,216）5D-2 Task 6 退役；5E-6 Task 31 追加 RECORDER
+ * ⇒ 15 页。单页作用域（5F D4）下同时只保留一张已建页，切换瞬态 = 源页 + 目标页
+ * （最坏 PRESETS 12,800 + FM6P 10,240 = 23,040B），全部注册页平铺的 Σ est 不再是约束。 */
 static const ui_page_t k_builtin_pages[] = {
     /* MIXER（5B-2）：页 id 沿用 APP_PAGE_TRACKS(1)、页名 mixer（`tracks` 别名已删）。
      * est = 计划上限 **10,240B**（规格 §5）：24 个对象 = 4×（标题 + 电平读数 + 自绘推子 +
@@ -756,7 +754,7 @@ void sloop_ui_zoom_knob(const knob_t *k)
     const sloop_settings_t *settings = sloop_store_settings();
     bool knob_page = page_layout_index(s_page) >= 0 || s_page == APP_PAGE_DSYN ||
                      s_page == APP_PAGE_FM6P;
-    /* 同组兄弟页也会在 30ms 拍更新：非当前页的 knob 不得覆盖/隐藏当前页读数。 */
+    /* 已销毁/非当前页的 knob 不得覆盖或隐藏当前页读数（单页作用域下正常只有当前页存活）。 */
     if (k != NULL && k->obj != NULL && lv_obj_get_parent(k->obj) != s_page_obj[s_page]) return;
     if (k == NULL || !settings->f.zoom || !knob_page || !k->active || k->obj == NULL) {
         if (s_zoom != NULL && s_zoom_visible) {
@@ -1945,19 +1943,9 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         s_page_state[page] = SLOOP_UI_PAGE_UNBUILT;
         s_page_delta[page] = 0;
         s_page_build_ms[page] = 0;
-        /* 控件已删：DSYN/FM6P 的控件指针/状态文本置空（状态行访问器的「未建 → NULL」契约）。
+        /* 控件已删：各页控件指针/状态文本置空（状态行访问器的「未建 → NULL」契约）。
          * 失败态重建由下面的 show_page 负责。 */
-        if (page == APP_PAGE_SAMPLE) page_sample_forget();
-        if (page == APP_PAGE_DSYN) page_dsyn_forget();
-        if (page == APP_PAGE_FM6P) page_fm6p_forget();
-        if (page == APP_PAGE_SYSTEM) page_system_forget();
-        if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
-        if (page == APP_PAGE_DEVICE) page_device_forget();
-        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
-        if (page == APP_PAGE_LIVE) page_live_forget();
-        if (page == APP_PAGE_SONG) page_song_forget();
-        if (page == APP_PAGE_PATTERNS) page_patterns_forget();
-        if (page == APP_PAGE_RECORDER) page_recorder_forget();
+        page_forget_controls(page);
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

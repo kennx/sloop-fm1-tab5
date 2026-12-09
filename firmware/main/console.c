@@ -3593,6 +3593,12 @@ static int ui_command(int argc, char **argv)
     if (argc == 3 && strcasecmp(argv[1], "lockhold") == 0) {
         return ui_lockhold_command(argv[2]);
     }
+    /* UI TAB/SUB 已删除（5F D6）：导航注入面收敛到 `UI MENU`；旧令牌显式失败，
+     * 脚本不会静默假绿（任何参数形式都不再解析组/下标）。 */
+    if (argc >= 2 && (strcasecmp(argv[1], "tab") == 0 || strcasecmp(argv[1], "sub") == 0)) {
+        printf("UI ERR tab_removed\n");
+        return 1;
+    }
     if (argc == 2) {
         /* 只按页名/别名匹配（十进制页号留给 FORCEFAIL）：目标页 id = 匹配到的表项 */
         uint8_t want = APP_STATE_PAGES;
@@ -3634,12 +3640,6 @@ static int ui_command(int argc, char **argv)
         }
         /* 未匹配任何页名/别名：显式令牌（退役页名 `UI tracks` 也走这里），不落到用法串 */
         printf("UI ERR page\n");
-        return 1;
-    }
-    /* UI TAB/SUB 已删除（5F D6）：导航注入面收敛到 `UI MENU`；旧令牌显式失败，
-     * 脚本不会静默假绿（不再解析组/下标）。 */
-    if (argc == 3 && (strcasecmp(argv[1], "tab") == 0 || strcasecmp(argv[1], "sub") == 0)) {
-        printf("UI ERR tab_removed\n");
         return 1;
     }
     printf("用法: UI <mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device> | UI MEM | UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV] | UI WINDOW [<start> <len>] | "

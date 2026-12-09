@@ -86,7 +86,7 @@ static inline uint32_t ui_track_color(uint8_t k)
  * 同一页可能因失败后重试而再次调用：build 必须复位本页脏检查缓存。
  * PLAY（5D-2 Task 6 退役）/ TRANSPORT（同）两页已删除，声明随页删除。 */
 
-/* FILE 组两页（P4-B Task 12）：PROJECTS / PRESETS（组表 k_groups[] 的 FILE 成员）。
+/* FILE 两页（P4-B Task 12）：PROJECTS / PRESETS。
  * build/update 契约同上；slot_move/load 是 InputManager 的 FILE 页路由（←/→ 选槽、
  * ENTER = LOAD），在输入任务上下文调用、**不碰控件**（局部态由下一拍 update 渲染）。 */
 lv_obj_t *page_projects_build(lv_obj_t *parent);
