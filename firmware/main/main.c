@@ -214,6 +214,7 @@ static void media_provider(app_media_t *out, void *arg)
     out->rec.monitoring = rec.monitoring;
     out->rec.recording = rec.recording;
     out->rec.frames = rec.frames;
+    out->rec.bytes = rec.bytes;
     out->rec.under = rec.under;
     out->rec.over = rec.over;
     out->rec.xrun = rec.xrun;
@@ -222,6 +223,7 @@ static void media_provider(app_media_t *out, void *arg)
     out->rec.peak[1] = rec.peak[1];
     out->rec.gr_db = rec.gr_db;
     out->rec.clip = rec.clip;
+    out->rec.date = rec.date;
     if (rec.file != NULL) {
         snprintf(out->rec.file, sizeof out->rec.file, "%s", rec.file);
     }

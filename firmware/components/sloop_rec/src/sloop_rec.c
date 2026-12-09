@@ -7,14 +7,24 @@
  * 用 portMUX 保护（临界区只有几次加减，音频路径不取锁）。
  */
 #include "rec_internal.h"
+#include "name.h"
 #include "src.h"
+#include "writer.h"
 
+#include <math.h>
+#include <inttypes.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "portmacro.h"
+#include "sloop_fs.h"
 
 static const char *TAG = "sloop_rec";
 
@@ -29,6 +39,11 @@ static const char *TAG = "sloop_rec";
 #define REC_LOCK_MIN_MS 250u
 #define REC_LOCK_MAX_MS 1400u
 #define REC_LOCK_PPM_BLOCKS 64u
+
+/* 5E-6 Task 30：take 缓冲 ≤10 s（设备率立体声 16-bit），命名路径与 CRC。 */
+#define REC_TAKE_SECONDS 10u
+#define REC_DIR "/sdcard/REC"
+#define REC_PATH_MAX 96u
 
 static rec_ring_t s_ring;
 static uint8_t *s_ring_mem;
@@ -50,6 +65,147 @@ static uint32_t s_ppm_blocks;         /* 区间内的 64 块微调节拍（只�
 static uint32_t s_frames; /* 本次 take 的累计（监控1/录音1期间的采集帧） */
 static uint32_t s_bytes;
 static uint16_t s_peak[2];
+
+/* ---- 5E-6 Task 30：录音落盘 ------------------------------------------------- */
+static sloop_rec_clock_fn s_clock;       /* main 注册 app_rtc_now */
+static bool s_date_on = true;            /* +date 开关（默认开） */
+static char s_name[REC_NAME_PREFIX_MAX + 1u] = "FM1";
+static char s_file[REC_PATH_MAX];        /* 最近一次 take 的完整路径 */
+static int16_t *s_take_mem;              /* 本次 take 的前 10 s（PSRAM） */
+static uint32_t s_take_capacity;         /* s_take_mem 的字节数 */
+static volatile uint32_t s_take_frames;  /* 已拷贝的帧数（≤ 10 s） */
+static uint32_t s_take_rate;
+static uint32_t s_last_crc;
+static sloop_rec_err_t s_last_err;
+
+/* 时钟结果缓存：状态投影每 30ms 调一次，不能每拍打 7 笔 I2C；1 s 刷新一次足够命名。 */
+typedef struct {
+    bool valid;
+    int year, mon, day, hour, min, sec;
+} rec_clock_t;
+
+static rec_clock_t s_clock_cache;
+static uint32_t s_clock_ms;
+
+static uint32_t rec_now_ms(void)
+{
+    return (uint32_t)(esp_timer_get_time() / 1000);
+}
+
+static bool clock_get(rec_clock_t *out)
+{
+    const uint32_t now = rec_now_ms();
+    if (s_clock_ms == 0u || (uint32_t)(now - s_clock_ms) >= 1000u) {
+        rec_clock_t c = {0};
+        c.valid = (s_clock != NULL) && s_clock(&c.year, &c.mon, &c.day, &c.hour, &c.min, &c.sec);
+        s_clock_cache = c;
+        s_clock_ms = now != 0u ? now : 1u;
+    }
+    if (out != NULL) *out = s_clock_cache;
+    return s_clock_cache.valid;
+}
+
+/* 只读上次结果：状态投影每 30ms 一拍，不能在状态锁里打 I2C。 */
+static bool clock_peek(void)
+{
+    return s_clock_cache.valid;
+}
+
+static bool path_exists(const char *path)
+{
+    return access(path, F_OK) == 0;
+}
+
+/* 目标路径：date && 时钟有效 ⇒ `<prefix>_YYYYMMDD-HHMMSS.wav`；否则第一个空的
+ * `<prefix>_NNNN.wav`（1..9999）。已存在且不允许覆盖 ⇒ ESP_ERR_INVALID_STATE；
+ * 序号用尽 ⇒ ESP_ERR_NOT_FOUND。 */
+static esp_err_t build_path(char out[REC_PATH_MAX], bool overwrite)
+{
+    rec_clock_t clk;
+    if (s_date_on && clock_get(&clk)) {
+        char name[REC_NAME_LEN];
+        if (rec_name_format(name, sizeof name, s_name, true, clk.year, clk.mon, clk.day, clk.hour,
+                            clk.min, clk.sec, 0) == 0) {
+            return ESP_ERR_INVALID_ARG;
+        }
+        if (snprintf(out, REC_PATH_MAX, "%s/%s.wav", REC_DIR, name) >= (int)REC_PATH_MAX) {
+            return ESP_ERR_INVALID_SIZE;
+        }
+        if (!overwrite && path_exists(out)) return ESP_ERR_INVALID_STATE;
+        return ESP_OK;
+    }
+    for (uint32_t seq = 1; seq <= 9999u; seq++) {
+        char name[REC_NAME_LEN];
+        if (rec_name_format(name, sizeof name, s_name, false, 0, 0, 0, 0, 0, 0, seq) == 0) {
+            return ESP_ERR_INVALID_ARG;
+        }
+        if (snprintf(out, REC_PATH_MAX, "%s/%s.wav", REC_DIR, name) >= (int)REC_PATH_MAX) {
+            return ESP_ERR_INVALID_SIZE;
+        }
+        if (!path_exists(out)) return ESP_OK;
+    }
+    return ESP_ERR_NOT_FOUND;
+}
+
+static void set_err(sloop_rec_err_t err)
+{
+    s_last_err = err;
+}
+
+sloop_rec_err_t sloop_rec_last_error(void)
+{
+    return s_last_err;
+}
+
+const char *sloop_rec_err_name(sloop_rec_err_t err)
+{
+    switch (err) {
+    case SLOOP_REC_ERR_NONE: return "none";
+    case SLOOP_REC_ERR_INVALID: return "invalid";
+    case SLOOP_REC_ERR_NO_UAC: return "no_uac";
+    case SLOOP_REC_ERR_UNSUPPORTED: return "unsupported";
+    case SLOOP_REC_ERR_SD: return "sd";
+    case SLOOP_REC_ERR_EXISTS: return "exists";
+    case SLOOP_REC_ERR_FULL: return "full";
+    case SLOOP_REC_ERR_BUSY: return "busy";
+    case SLOOP_REC_ERR_IO: return "io";
+    case SLOOP_REC_ERR_SD_LOST: return "sd_lost";
+    case SLOOP_REC_ERR_LINK: return "link";
+    }
+    return "invalid";
+}
+
+void sloop_rec_set_clock(sloop_rec_clock_fn fn)
+{
+    s_clock = fn;
+    s_clock_ms = 0; /* 下次访问立即重读 */
+    /* 注册时（main，UI 启动前）读一次：状态投影只读缓存，不在状态锁里打 I2C。 */
+    (void)clock_get(NULL);
+}
+
+esp_err_t sloop_rec_set_date(bool on)
+{
+    s_date_on = on;
+    return ESP_OK;
+}
+
+bool sloop_rec_date(void)
+{
+    return s_date_on;
+}
+
+esp_err_t sloop_rec_set_name(const char *prefix)
+{
+    if (!rec_name_valid(prefix)) {
+        set_err(SLOOP_REC_ERR_INVALID);
+        return ESP_ERR_INVALID_ARG;
+    }
+    size_t n = 0;
+    while (prefix[n] != '\0') n++;
+    memcpy(s_name, prefix, n);
+    s_name[n] = '\0';
+    return ESP_OK;
+}
 
 static void take_reset_locked(void)
 {
@@ -117,7 +273,17 @@ void sloop_rec_state(sloop_rec_state_t *out)
     out->lock = s_lock_lost;
     out->under = rec_ring_under_events(&s_ring);
     out->over = rec_ring_over_frames(&s_ring);
-    out->file = "";
+    out->file = s_file;
+    /* Task 30：压限器最近一块、命名、CRC、写环丢弃与 +date 生效位。 */
+    int8_t gr = 0;
+    uint8_t clip = 0;
+    rec_writer_dyn(&gr, &clip);
+    out->gr_db = gr;
+    out->clip = clip;
+    out->name = s_name;
+    out->crc = s_last_crc;
+    out->wdrop = rec_writer_drops();
+    out->date = (s_date_on && clock_peek()) ? 1u : 0u;
 }
 
 esp_err_t sloop_rec_monitor(bool on)
@@ -161,18 +327,235 @@ esp_err_t sloop_rec_monitor(bool on)
 
 esp_err_t sloop_rec_record(bool on)
 {
+    return sloop_rec_record_ex(on, false);
+}
+
+esp_err_t sloop_rec_record_ex(bool on, bool overwrite)
+{
     if (!on) {
+        if (!s_recording) {
+            set_err(SLOOP_REC_ERR_INVALID);
+            return ESP_ERR_INVALID_STATE;
+        }
+        /* 先停采集端再排空：capture 任务再读到 s_recording 时已在收尾。 */
         s_recording = false;
+        uint32_t bytes = 0, frames = 0, crc = 0;
+        const esp_err_t err = rec_writer_end(&bytes, &frames, &crc);
+        if (err == ESP_OK || err == ESP_FAIL) {
+            /* 停止后 frames/bytes 对齐文件里的真值（REC STOP / REC INFO 读这个）。 */
+            portENTER_CRITICAL(&s_lock);
+            s_bytes = bytes;
+            s_frames = frames;
+            portEXIT_CRITICAL(&s_lock);
+            s_last_crc = crc;
+        }
+        if (err == ESP_FAIL) {
+            set_err(SLOOP_REC_ERR_SD_LOST);
+            return ESP_FAIL;
+        }
+        if (err != ESP_OK) {
+            set_err(SLOOP_REC_ERR_IO);
+            return err;
+        }
+        set_err(SLOOP_REC_ERR_NONE);
         return ESP_OK;
     }
-    if (s_ring_mem == NULL) return ESP_ERR_INVALID_STATE;
+
+    set_err(SLOOP_REC_ERR_NONE);
+    if (s_recording) {
+        set_err(SLOOP_REC_ERR_INVALID);
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (s_ring_mem == NULL) {
+        set_err(SLOOP_REC_ERR_INVALID);
+        return ESP_ERR_INVALID_STATE;
+    }
     rec_uac_stream_t st;
     rec_uac_stream(&st);
-    if (st.uac != 1) return ESP_ERR_INVALID_STATE;
+    if (st.uac != 1) {
+        set_err(SLOOP_REC_ERR_NO_UAC);
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (st.channels != 2 || st.bits != 16 ||
+        (st.rate != SLOOP_REC_OUT_RATE && st.rate != 48000u)) {
+        set_err(SLOOP_REC_ERR_UNSUPPORTED);
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    if (sloop_fs_ensure(FS_SD) != ESP_OK) {
+        set_err(SLOOP_REC_ERR_SD);
+        return ESP_ERR_INVALID_STATE;
+    }
+    (void)mkdir(REC_DIR, 0777); /* 已存在 = 正常；只在本目录下写 */
+
+    char path[REC_PATH_MAX];
+    esp_err_t err = build_path(path, overwrite);
+    if (err == ESP_ERR_INVALID_STATE) {
+        set_err(SLOOP_REC_ERR_EXISTS);
+        return err;
+    }
+    if (err == ESP_ERR_NOT_FOUND) {
+        set_err(SLOOP_REC_ERR_FULL);
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+
+    err = rec_writer_init();
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+    const uint32_t need = REC_TAKE_SECONDS * st.rate * REC_FRAME_BYTES;
+    if (s_take_mem == NULL || s_take_capacity < need) {
+        if (s_take_mem != NULL) heap_caps_free(s_take_mem);
+        s_take_mem = heap_caps_malloc(need, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        s_take_capacity = s_take_mem != NULL ? need : 0u;
+    }
+    if (s_take_mem == NULL) {
+        set_err(SLOOP_REC_ERR_IO);
+        return ESP_ERR_NO_MEM;
+    }
+    memset(s_take_mem, 0, s_take_capacity);
+
+    err = rec_writer_begin(path, st.rate, 2);
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+
+    snprintf(s_file, sizeof s_file, "%s", path);
+    s_take_frames = 0;
+    s_take_rate = st.rate;
+    s_last_crc = 0;
     portENTER_CRITICAL(&s_lock);
     take_reset_locked();
     portEXIT_CRITICAL(&s_lock);
     s_recording = true;
+    ESP_LOGI(TAG, "录音开始: %s（%u Hz 立体声 16-bit）", path, (unsigned)st.rate);
+    return ESP_OK;
+}
+
+bool sloop_rec_take_to_pcm(int16_t **out, size_t *frames, uint32_t *rate, uint8_t *ch)
+{
+    if (out == NULL || frames == NULL || rate == NULL || ch == NULL) return false;
+    const uint32_t have = s_take_frames; /* 快照：采集端只追加、不回头改已拷贝的帧 */
+    if (s_take_mem == NULL || have == 0u || s_take_rate == 0u) return false;
+    const size_t bytes = (size_t)have * REC_FRAME_BYTES;
+    int16_t *pcm = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (pcm == NULL) return false;
+    memcpy(pcm, s_take_mem, bytes);
+    *out = pcm;
+    *frames = have;
+    *rate = s_take_rate;
+    *ch = 2;
+    return true;
+}
+
+esp_err_t sloop_rec_selftest(uint32_t sec, char *path, size_t cap, uint32_t *bytes,
+                             uint32_t *frames, uint32_t *crc)
+{
+    set_err(SLOOP_REC_ERR_NONE);
+    if (sec < 1u || sec > 600u || path == NULL || cap == 0u || bytes == NULL || frames == NULL ||
+        crc == NULL) {
+        set_err(SLOOP_REC_ERR_INVALID);
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (s_recording || rec_writer_active()) {
+        set_err(SLOOP_REC_ERR_BUSY);
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (sloop_fs_ensure(FS_SD) != ESP_OK) {
+        set_err(SLOOP_REC_ERR_SD);
+        return ESP_ERR_INVALID_STATE;
+    }
+    (void)mkdir(REC_DIR, 0777);
+
+    char tmp[REC_PATH_MAX];
+    esp_err_t err = build_path(tmp, true); /* 重复自检覆盖同一秒的文件 */
+    if (err == ESP_ERR_NOT_FOUND) {
+        set_err(SLOOP_REC_ERR_FULL);
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+
+    rec_uac_stream_t st;
+    rec_uac_stream(&st);
+    const uint32_t rate =
+        (st.rate == SLOOP_REC_OUT_RATE || st.rate == 48000u) ? st.rate : SLOOP_REC_OUT_RATE;
+    err = rec_writer_init();
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+    err = rec_writer_begin(tmp, rate, 2);
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+
+    /* 440 Hz 正弦（幅度 1/4 满刻度 = −12 dBFS，左右同相），按 4 096 帧一块生成；
+     * 写环剩余空间不足时让出 CPU 等写盘任务排空（环满会丢最旧，自检不能丢）。 */
+    const uint32_t block_frames = 4096u;
+    int16_t *blk = heap_caps_malloc(block_frames * REC_FRAME_BYTES, MALLOC_CAP_SPIRAM);
+    if (blk == NULL) {
+        (void)rec_writer_end(NULL, NULL, NULL);
+        set_err(SLOOP_REC_ERR_IO);
+        return ESP_ERR_NO_MEM;
+    }
+    const uint64_t total = (uint64_t)sec * rate;
+    const double pi2 = 6.28318530717958647692;
+    const double step = pi2 * 440.0 / (double)rate;
+    double phase = 0.0;
+    uint64_t done = 0;
+    while (done < total) {
+        uint64_t left = total - done;
+        const uint32_t n = (uint32_t)(left < block_frames ? left : block_frames);
+        for (uint32_t i = 0; i < n; i++) {
+            const int16_t v = (int16_t)(sin(phase) * 8192.0);
+            blk[i * 2u] = v;
+            blk[i * 2u + 1u] = v;
+            phase += step;
+            if (phase >= pi2) phase -= pi2;
+        }
+        const uint32_t nbytes = n * REC_FRAME_BYTES;
+        uint32_t off = 0;
+        int64_t stall_deadline = esp_timer_get_time() + 10000000; /* 10 s 无空间 = SD 卡死 */
+        while (off < nbytes) {
+            if (rec_writer_free() < nbytes - off) {
+                if (esp_timer_get_time() > stall_deadline) {
+                    heap_caps_free(blk);
+                    (void)rec_writer_end(NULL, NULL, NULL);
+                    set_err(SLOOP_REC_ERR_IO);
+                    ESP_LOGW(TAG, "REC SELFTEST 写盘 10 s 无进展（SD 阻塞）");
+                    return ESP_ERR_TIMEOUT;
+                }
+                vTaskDelay(1);
+                continue;
+            }
+            stall_deadline = esp_timer_get_time() + 10000000;
+            off += rec_writer_feed((const uint8_t *)blk + off, nbytes - off);
+        }
+        done += n;
+    }
+    heap_caps_free(blk);
+
+    err = rec_writer_end(bytes, frames, crc);
+    if (err == ESP_FAIL) {
+        set_err(SLOOP_REC_ERR_SD_LOST);
+        return ESP_FAIL;
+    }
+    if (err != ESP_OK) {
+        set_err(SLOOP_REC_ERR_IO);
+        return err;
+    }
+    snprintf(path, cap, "%s", tmp);
+    ESP_LOGI(TAG, "REC SELFTEST 完成: %s bytes=%" PRIu32 " frames=%" PRIu32 " crc=0x%08" PRIx32,
+             path, *bytes, *frames, *crc);
     return ESP_OK;
 }
 
@@ -210,6 +593,22 @@ void rec_capture_feed(const uint8_t *data, uint32_t bytes)
     s_frames += frames;
     s_bytes += frames * frame_bytes;
     portEXIT_CRITICAL(&s_lock);
+
+    if (rec && frame_bytes == REC_FRAME_BYTES) {
+        /* 前 ≤10 s 留给采样页的 Record（take_to_pcm）；写盘走独立写环，两者互不等待。 */
+        if (s_take_mem != NULL) {
+            const uint32_t cap = REC_TAKE_SECONDS * s_take_rate;
+            const uint32_t have = s_take_frames;
+            if (have < cap) {
+                uint32_t n = frames;
+                if (n > cap - have) n = cap - have;
+                memcpy(s_take_mem + (size_t)have * REC_FRAME_BYTES, data,
+                       (size_t)n * REC_FRAME_BYTES);
+                s_take_frames = have + n;
+            }
+        }
+        rec_writer_feed(data, bytes);
+    }
 
     if (mon && st.channels == 2 && st.bits == 16 &&
         (st.rate == SLOOP_REC_OUT_RATE || st.rate == 48000u)) {
@@ -337,4 +736,20 @@ void rec_capture_link_down(void)
     s_primed = false;
     /* 同 monitor(off)：复位交给音频任务排空，避免与在飞采集端的 tail 推进竞争。 */
     s_reset_pending = true;
+    /* Task 30：链路消失时收掉在录的 take（回填头、flush、保留已写部分），
+     * 不把文件留在打开态等下一次链路。 */
+    if (s_recording) {
+        uint32_t bytes = 0, frames = 0, crc = 0;
+        s_recording = false;
+        const esp_err_t err = rec_writer_end(&bytes, &frames, &crc);
+        if (err == ESP_OK || err == ESP_FAIL) {
+            portENTER_CRITICAL(&s_lock);
+            s_bytes = bytes;
+            s_frames = frames;
+            portEXIT_CRITICAL(&s_lock);
+            s_last_crc = crc;
+        }
+        set_err(err == ESP_FAIL ? SLOOP_REC_ERR_SD_LOST : SLOOP_REC_ERR_LINK);
+        ESP_LOGW(TAG, "链路消失：录音收尾 frames=%" PRIu32 " bytes=%" PRIu32, frames, bytes);
+    }
 }

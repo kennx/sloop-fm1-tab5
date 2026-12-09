@@ -356,6 +356,12 @@ esp_err_t sloop_fs_list(sloop_fs_vol_t vol, const char *dir_path, const char *ex
 esp_err_t sloop_fs_read_all(sloop_fs_vol_t vol, const char *path, uint8_t **out, size_t *len,
                             size_t max)
 {
+    return sloop_fs_read_all_ext(vol, path, out, len, max, false);
+}
+
+esp_err_t sloop_fs_read_all_ext(sloop_fs_vol_t vol, const char *path, uint8_t **out, size_t *len,
+                                size_t max, bool allow_oversize)
+{
     if (!vol_valid(vol) || out == NULL || len == NULL) return ESP_ERR_INVALID_ARG;
     *out = NULL;
     *len = 0;
@@ -372,7 +378,8 @@ esp_err_t sloop_fs_read_all(sloop_fs_vol_t vol, const char *path, uint8_t **out,
     if (S_ISDIR(st.st_mode)) return ESP_ERR_INVALID_ARG;
     if (st.st_size < 0) return ESP_FAIL;
     const size_t size = (size_t)st.st_size;
-    if (size > SLOOP_FS_FILE_MAX || (max > 0 && size > max)) return ESP_ERR_INVALID_SIZE;
+    if (size > SLOOP_FS_FILE_MAX && !allow_oversize) return ESP_ERR_INVALID_SIZE;
+    if (max > 0 && size > max) return ESP_ERR_INVALID_SIZE;
     if (size == 0) return ESP_OK;
 
     uint8_t *buf = psram_malloc(size);

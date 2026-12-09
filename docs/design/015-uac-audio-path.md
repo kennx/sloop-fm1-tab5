@@ -93,11 +93,29 @@ UAC 采集流」同时服务监听与录音。
    （实现只置监听标志、不取状态锁），与 console/UI 的并发切换串行化；锁定到解除静音之间有一段
    **有意**的静音间隙。顺序固定写死，避免切换瞬间双声源或静默；监听开关非阻塞，故钩子可在状态锁
    上下文调用（不得 `vTaskDelay`）。
-6. **录音**：只写 SD（`/sdcard/REC/<prefix>_<yyyymmdd-hhmmss>.wav`，`+date` 默认开）；WAV PCM
-   16-bit、立体声（可选单声道下混）、率 = 设备率、RIFF 32 位长度上限 4 GB。写盘任务 1 MB 缓冲 +
-   `fwrite` 批量，停止时回填头并 `fclose`；异常拔卡 ⇒ 停止并保留已写部分（`REC ERR sd_lost`）。
-   无 SD ⇒ `Rec` 禁用并显示 `NO SD CARD`。
-   - 吞吐参考（算术值，非实测）：44.1k×2×2 = 176.4 KB/s；48k = 192 KB/s。
+6. **录音（5E-6 Task 30 落地）**：只写 SD（`/sdcard/REC/`）；WAV PCM 16-bit 立体声、率 = 设备率、
+   RIFF 32 位长度上限 4 GB。任务分工：采集任务只把原始字节写进 **1 MB PSRAM 写环**
+   （`sloop_rec/src/writer.c`，不做文件 I/O）；写盘任务（**PSRAM 栈 4 096B，优先级 3**——低于音频
+   5 与采集 4）每次取 **≥32 KB**，先过 `sloop_dyn`（默认配置全关 = 直通，状态缓冲在 PSRAM），
+   再按 **512 B 小块** `fwrite`，同时累计 PCM 的 CRC32。停止时停止接纳、排空写环、`fseek(0)`
+   回填 RIFF/data 长度、`fflush`/`fclose`；异常拔卡/写失败 ⇒ 停写并保留已写部分（`REC ERR sd_lost`），
+   不 abort。
+   - **为什么是 512 B 小块**（实测）：SDMMC 驱动对 PSRAM 缓冲做 cache 行对齐检查，整块（32 KB、
+     文件偏移 44 起）写会走 bounce 路径、每次分配 **8 KB 内部 DMA 缓冲**（瞬时，但把
+     `internal_min` 从 65 388 压到 57 848，跌破门线）；512 B 小块经 FatFS 扇区缓存转交后
+     `internal_min` = **65 388**（≥61 440）。代价是每秒约 344 次小写，SD 仍远快于 176 KB/s 的需求。
+   - **命名**：`<prefix>_YYYYMMDD-HHMMSS.wav`（`+date` 默认开，时间取板载 RX8130CE，`rtc_clock.c`
+     1 s 缓存、只读）或回退 `<prefix>_NNNN.wav`（从 0001 起，`access()` 找第一个空位，最多 9999）；
+     前缀默认 `FM1`、1..24 字符 `[A-Za-z0-9_-]`（`name.c` 纯函数，host 单测）。同名已存在且未给
+     `OVERWRITE` ⇒ `REC ERR exists`（同一秒内二次 `REC START` 的可预期结果）。
+   - **take 缓冲**：录音开始分配/清零 ≤10 s 的 PSRAM 缓冲（`10*rate*4`），采集回调同时拷贝前 10 s；
+     `sloop_rec_take_to_pcm()` 复制给调用方（≤10 s、设备率、立体声交错 int16）。`REC TO SAMPLE`
+     在命令层做声道平均 → `media_resample_to(22050)` → `media_normalize(30000)` →
+     `sample_src_add_pcm()`，超出源容量时截断到剩余空间。
+   - **REC WAV**：整份读入 PSRAM 再 `media_wav_parse`（`sloop_fs_read_all_ext` 解除通用 4 MB 限制，
+     上限 **16 MB ≈ 90 s @48k**，供 60 s take 校验）；只读诊断，不改文件。
+   - 无 SD ⇒ `REC START` 回 `REC ERR sd` 且不建文件；Recorder 页在 Task 31 显示 `NO SD CARD`。
+   - 吞吐参考（算术值）：44.1k×2×2 = 176.4 KB/s；48k = 192 KB/s。
 7. **任务与栈**：UAC 驱动后台任务**关闭**（`create_background_task=false`，省一条内部 RAM 栈）；
    事件处理由 `sloop_rec` 的常驻任务承担：`sloop_rec_evt`（**4 096B，PSRAM**，每 10 ms 调一次
    `uac_host_handle_events`）与 `sloop_rec_uac`（**4 096B，PSRAM**，链路在就开流并连续
@@ -111,6 +129,10 @@ UAC 采集流」同时服务监听与录音。
    - `start/stop` 每轮约 44 B 内部堆不回收（首验读数）；Task 28 的常驻流 + **失败退避**
      （打开/起流失败 100 ms→5 s 指数退避，读错误连续 3 次才停流重开）避免持续故障把
      `start/stop` 打成循环。
+   - **Task 30 追加的常驻**：写盘任务 TCB（`xTaskCreateWithCaps` 的 TCB 仍在内部 RAM，约 356 B）
+     + 二值信号量 + RX8130CE 设备句柄，合计 ≈0.5 KB；写环 1 MB、落盘块 32 KB、压限器状态与任务栈
+     都在 PSRAM。`ENG MEM` 在首次写盘后 `internal_min` = **65 388**（≥61 440；SD 挂载本身另占
+     ≈1.5 KB，属 Task 30 功能面）。
 8. **门禁口径**：监听/录音期间 `xrun` 增量 0、`internal_min ≥ 61 440`；诊断自检
    `REC SELFTEST <sec>` 用合成正弦走同一压限+写盘路径，不依赖 UAC。
 9. **监听 SRC 与失锁纪律（Task 29 定稿）**：`src.c` 是纯 C11 的流式分数步长线性插值器
@@ -148,7 +170,10 @@ UAC 采集流」同时服务监听与录音。
 | `REC MONITOR on` 非阻塞回显 | console 往返（首次响应字节） | **1.4–2.2 ms**（旧实现最长 300 ms 环预填等待；预填 0.5 s 由音频任务完成，首次出声约晚 0.5 s） |
 | 模式切换的监听/静音顺序 | `SYNC MODE companion` → `REC INFO` / `ENG OUT`；`SYNC MODE local` → … | 切换前 `REC MONITOR off`：companion ⇒ `monitoring=1 muted=1`（钩子真正打开监听）；local ⇒ `monitoring=0 muted=0`（先关监听再解除静音） |
 | 采集环实际容量与 44.1/48k 各自的填充度 | `REC INFO` / `sloop_rec_state` | **393 216 B = 2.23 s @44.1k 立体声 int16**；监听预填 0.5 s（22 050 帧，由音频任务非阻塞完成，落在失锁/ppm 区间内）后消费。48k 走 SRC（step 160/147，host 数学用例覆盖）；真机 48k 端到端需操作员把 FM-1 `AUDIO > USB RATE` 设为 48k（本任务只验 44.1k 直通） |
-| SD 实测写吞吐与 60 s take 的 xrun 增量 | `REC SELFTEST 60` / `ENG PERF` | ⚠️ 待 Task 30（Task 28 不写文件） |
+| SD 实测写吞吐与 60 s take 的 xrun 增量 | `REC SELFTEST 5` / 60 s `REC START`→`STOP` + `ENG PERF` | **5 s 自检** 882 000 B（=5×44 100×4）、frames 220 500、crc 0x354b1c12，写盘约 2 s；**60 s take**（2026-12-09，44.1k 直通）frames **2 650 566** / bytes **10 602 264**（墙钟 60.000 s，期望 2 646 004，**+0.17%**）、`FS LS` size **10 602 308 = bytes+44**、`REC WAV` 回 frames **2 650 566**（与 STOP 相同）；`ENG PERF` **xrun 0→0**、`late=0`、`internal_min` **65 388**（≥61 440）；`REC INFO` 的 `under/over/wdrop` 全程 0 |
+| 录音命名与覆盖 | `REC INFO` / `REC NAME` / `REC DATE off|on` / `REC START [OVERWRITE]` | RTC 有效 ⇒ `date=1`、`/sdcard/REC/FM1_20261209-054840.wav`；`REC DATE off` ⇒ `FM1_0001.wav`（序号找空位）；同一秒内二次 START ⇒ `REC ERR exists`，`REC START OVERWRITE` 才复用；非法前缀 ⇒ `REC ERR invalid` |
+| `REC SELFTEST` 头与 CRC 复读 | `REC SELFTEST 5` → `REC WAV <path>` | `REC WAV rate=44100 ch=2 bits=16 frames=220500`；CRC 非零（同为 PCM 字节的 CRC32） |
+| Record → 采样源 → 槽（桥） | 5 s take → `REC TO SAMPLE TAKE0001` → `SMP SRC LIST` → `UI SAMPLE MARK equal` → `SMP BUILD 0 chop` → `SMP INFO` | `SMP SRC ADD n=1`；行 `frames=151349`（=302 699/2，22 050 Hz 单声道）；8 个等分标记 ⇒ `SMP BUILD slot=0 zones=8`、`SMP INFO` 槽 0 `USED name=TAKE0001 zones=8` |
 | 共存验证（UAC 开流前后 MIDI） | `FM1 STATUS` / `FM1 PING` | 两次读期间与之后均 `link=ready`、`FM1 PING ms=1`；5E-6 常驻流 10 min 后 `FM1 STATUS link=ready`、`rx/tx=1672/1672 drops=0`（采集不破坏 MIDI 会话） |
 
 ## 后果

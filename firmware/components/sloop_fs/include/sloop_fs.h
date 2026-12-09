@@ -84,6 +84,12 @@ esp_err_t sloop_fs_list(sloop_fs_vol_t vol, const char *dir, const char *ext,
 esp_err_t sloop_fs_read_all(sloop_fs_vol_t vol, const char *path, uint8_t **out, size_t *len,
                             size_t max);
 
+/* 同上，但允许超过通用的 SLOOP_FS_FILE_MAX（4 MB）——只给「已知尺寸的一次性诊断读」用
+ * （5E-6 Task 30 的 `REC WAV` 要校验 60 s 的 take ≈10.6 MB）。max 仍是硬上限，
+ * allow_oversize 只是解除 4 MB 的额外限制；调用方负责 PSRAM 预算。 */
+esp_err_t sloop_fs_read_all_ext(sloop_fs_vol_t vol, const char *path, uint8_t **out, size_t *len,
+                                size_t max, bool allow_oversize);
+
 /* 覆盖写整个文件；自动创建缺失的父目录（只支持卷内固定浅目录）。 */
 esp_err_t sloop_fs_write_file(sloop_fs_vol_t vol, const char *path, const uint8_t *data,
                               size_t len);

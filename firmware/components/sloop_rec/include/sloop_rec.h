@@ -28,11 +28,16 @@ typedef struct {
     uint8_t uac;            /* 0 无 / 1 已开流 / 2 错误 */
     uint32_t rate; uint8_t channels, bits;
     uint8_t monitoring, recording;   /* 0/1 */
-    uint32_t frames; uint32_t bytes; /* 本次 take（REC START / REC MONITOR on 起） */
+    uint32_t frames; uint32_t bytes; /* 本次 take（REC START / REC MONITOR on 起）；停止后 = 已在文件里的量 */
     uint16_t peak[2]; int16_t gr_db; uint8_t clip;
     uint32_t xrun, under, over;      /* 环：欠载 / 溢出 / 起流失败累计 */
-    const char *file;                /* 最近一次 take 的路径（Task 30 前恒为 ""） */
+    const char *file;                /* 最近一次 take 的路径（无则 ""） */
     uint32_t lock;                   /* 监听填充度越界 [0.25 s, 1.4 s] 的次数（边沿计数） */
+    /* 5E-6 Task 30 */
+    const char *name;                /* 当前文件名前缀（默认 "FM1"） */
+    uint32_t crc;                    /* 最近一次 take 的 PCM CRC32 */
+    uint32_t wdrop;                  /* 本次 take 写环因落盘慢丢掉的帧数 */
+    uint8_t date;                    /* +date 生效（开关开且时钟有效） */
 } sloop_rec_state_t;
 
 /* 装 UAC 驱动 + 事件/采集任务；重复调用幂等。须在 usb_fm1_start 成功后调用。
@@ -48,6 +53,52 @@ esp_err_t sloop_rec_monitor(bool on);
 
 /* Task 28：只做采集计数，不写文件；无设备 ⇒ ESP_ERR_INVALID_STATE。 */
 esp_err_t sloop_rec_record(bool on);
+
+/* ---- 5E-6 Task 30：WAV 写 SD + 命名 + 自检 + 采样桥 -------------------------- */
+
+/* 时间源（main 注册 app_rtc_now）：成功填 0-based tm 字段。未注册/RTC 无效 ⇒ 命名回退序号。 */
+typedef bool (*sloop_rec_clock_fn)(int *year, int *mon, int *day, int *hour, int *min, int *sec);
+void sloop_rec_set_clock(sloop_rec_clock_fn fn);
+
+esp_err_t sloop_rec_set_date(bool on);            /* +date，默认 on；无有效时钟时只影响是否尝试 */
+bool sloop_rec_date(void);                        /* 当前 +date 开关（不是「有效」；看 state.date） */
+esp_err_t sloop_rec_set_name(const char *prefix); /* 1..24 字符 [A-Za-z0-9_-]，默认 "FM1" */
+
+/* 开始/结束一次 take（覆盖 Task 28 的计数语义）：
+ * on：需要 uac=1、立体声 16-bit、SD 已挂载（内部 sloop_fs_ensure）；成功回 ESP_OK。
+ *     overwrite=false 且目标文件已存在 ⇒ ESP_ERR_INVALID_STATE（console 回 REC ERR exists）。
+ *     无 SD ⇒ ESP_ERR_INVALID_STATE（console 回 REC ERR sd）。
+ * off：关闭文件、回填头、flush；本次 take 的 path/bytes/frames/crc 留在 state/file。 */
+esp_err_t sloop_rec_record(bool on);
+
+/* 同 sloop_rec_record，但可允许覆盖已存在的目标文件（console 的 `REC START OVERWRITE`）。 */
+esp_err_t sloop_rec_record_ex(bool on, bool overwrite);
+
+/* 最近一次 take 的前 ≤10 s PCM（设备率、立体声交错 int16，PSRAM 缓冲，调用方 heap_caps_free）。
+ * 无 take/无数据 ⇒ false。 */
+bool sloop_rec_take_to_pcm(int16_t **out, size_t *frames, uint32_t *rate, uint8_t *ch);
+
+/* 合成 440 Hz 正弦（设备率/立体声 16-bit）走 dyn + 写盘；sec 1..600。 */
+esp_err_t sloop_rec_selftest(uint32_t sec, char *path, size_t cap, uint32_t *bytes,
+                             uint32_t *frames, uint32_t *crc);
+
+/* 最近一次 record/selftest 失败的原因（console 映射成 `REC ERR <token>`）。 */
+typedef enum {
+    SLOOP_REC_ERR_NONE = 0,
+    SLOOP_REC_ERR_INVALID,
+    SLOOP_REC_ERR_NO_UAC,
+    SLOOP_REC_ERR_UNSUPPORTED,
+    SLOOP_REC_ERR_SD,
+    SLOOP_REC_ERR_EXISTS,
+    SLOOP_REC_ERR_FULL,
+    SLOOP_REC_ERR_BUSY,
+    SLOOP_REC_ERR_IO,
+    SLOOP_REC_ERR_SD_LOST,
+    SLOOP_REC_ERR_LINK,
+} sloop_rec_err_t;
+
+sloop_rec_err_t sloop_rec_last_error(void);
+const char *sloop_rec_err_name(sloop_rec_err_t err);
 
 /* 由 main 的音频 render 包装调用：把环里的帧（44.1k 直通或 48k SRC）加进已混好的引擎块
  * （int32 交错立体声，44.1kHz）。监听关闭/未预填时零成本返回；环空 ⇒ under++（直通分支

@@ -569,7 +569,7 @@ typedef struct {
 } app_sample_job_t;
 
 /* 5E-6 Task 28：录音/UAC 采集的只读投影（provider 每拍整份覆盖）。字段与
- * sloop_rec_state_t 同义；file 是最近一次 take 的路径（Task 30 前恒为空串）。 */
+ * sloop_rec_state_t 同义；file 是最近一次 take 的路径（无则空串）。 */
 typedef struct {
     uint8_t uac, monitoring, recording, clip;
     uint32_t rate; uint8_t channels, bits;
@@ -577,6 +577,9 @@ typedef struct {
     uint32_t lock; /* 监听填充度越界 [0.25 s, 1.4 s] 的边沿次数（5E-6 Task 29） */
     uint16_t peak[2]; int16_t gr_db;
     char file[64];
+    /* 5E-6 Task 30：本次 take 已落盘字节（停止后与文件一致）与 +date 生效位。 */
+    uint32_t bytes;
+    uint8_t date;
 } app_rec_t;
 
 /* 媒体面投影（spec §3.2 的 app_media_t；patterns_rev 由后续任务追加）。 */

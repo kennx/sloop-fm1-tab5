@@ -205,6 +205,7 @@
 #include "sloop_core.h"
 #include "sloop_fs.h"
 #include "sloop_hal.h"
+#include "sloop_media.h"
 #include "sloop_patterns.h"
 #include "sloop_sample.h"
 #include "sloop_state.h"
@@ -776,7 +777,8 @@ static int fm1_command(int argc, char **argv)
     return fm1_invalid();
 }
 
-/* REC INFO|MONITOR on|off|START|STOP（5E-6 Task 28）。回显字段顺序是注入脚本的契约。 */
+/* REC INFO|MONITOR on|off|DATE on|off|NAME <prefix>|START [OVERWRITE]|STOP|SELFTEST <1..600>|
+ * WAV <path>|TO SAMPLE <name8>（5E-6 Task 28 + 30）。回显字段顺序是注入脚本的契约。 */
 static int rec_command(int argc, char **argv)
 {
     if (argc == 2 && strcasecmp(argv[1], "info") == 0) {
@@ -784,11 +786,13 @@ static int rec_command(int argc, char **argv)
         sloop_rec_state(&st);
         printf("REC INFO uac=%u rate=%" PRIu32 " ch=%u bits=%u monitoring=%u recording=%u frames=%" PRIu32
                " bytes=%" PRIu32 " peak=%u,%u gr=%d clip=%u xrun=%" PRIu32 " under=%" PRIu32
-               " over=%" PRIu32 " file=%s lock=%" PRIu32 "\n",
+               " over=%" PRIu32 " file=%s lock=%" PRIu32 " date=%u name=%s crc=0x%08" PRIx32
+               " wdrop=%" PRIu32 "\n",
                (unsigned)st.uac, st.rate, (unsigned)st.channels, (unsigned)st.bits,
                (unsigned)st.monitoring, (unsigned)st.recording, st.frames, st.bytes, st.peak[0], st.peak[1],
                (int)st.gr_db, (unsigned)st.clip, st.xrun, st.under, st.over,
-               (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.lock);
+               (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.lock, (unsigned)st.date,
+               (st.name != NULL) ? st.name : "-", st.crc, st.wdrop);
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "monitor") == 0) {
@@ -818,14 +822,50 @@ static int rec_command(int argc, char **argv)
         printf("REC MONITOR %s\n", on ? "on" : "off");
         return 0;
     }
-    if (argc == 2 && strcasecmp(argv[1], "start") == 0) {
-        const esp_err_t ret = sloop_rec_record(true);
-        if (ret == ESP_ERR_INVALID_STATE) {
-            printf("REC ERR no_uac\n");
+    if (argc == 2 && strcasecmp(argv[1], "date") == 0) {
+        printf("REC DATE %s\n", sloop_rec_date() ? "on" : "off");
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "date") == 0) {
+        bool on;
+        if (strcasecmp(argv[2], "on") == 0) {
+            on = true;
+        } else if (strcasecmp(argv[2], "off") == 0) {
+            on = false;
+        } else {
+            printf("REC ERR invalid\n");
             return 1;
         }
-        if (ret != ESP_OK) {
+        (void)sloop_rec_set_date(on);
+        printf("REC DATE %s\n", on ? "on" : "off");
+        return 0;
+    }
+    if (argc == 2 && strcasecmp(argv[1], "name") == 0) {
+        sloop_rec_state_t st;
+        sloop_rec_state(&st);
+        printf("REC NAME %s\n", (st.name != NULL) ? st.name : "-");
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "name") == 0) {
+        if (sloop_rec_set_name(argv[2]) != ESP_OK) {
             printf("REC ERR invalid\n");
+            return 1;
+        }
+        printf("REC NAME %s\n", argv[2]);
+        return 0;
+    }
+    if ((argc == 2 || argc == 3) && strcasecmp(argv[1], "start") == 0) {
+        bool overwrite = false;
+        if (argc == 3) {
+            if (strcasecmp(argv[2], "overwrite") != 0) {
+                printf("REC ERR invalid\n");
+                return 1;
+            }
+            overwrite = true;
+        }
+        const esp_err_t ret = sloop_rec_record_ex(true, overwrite);
+        if (ret != ESP_OK) {
+            printf("REC ERR %s\n", sloop_rec_err_name(sloop_rec_last_error()));
             return 1;
         }
         printf("REC START\n");
@@ -838,9 +878,123 @@ static int rec_command(int argc, char **argv)
             printf("REC ERR invalid\n");
             return 1;
         }
-        (void)sloop_rec_record(false);
+        const esp_err_t ret = sloop_rec_record(false);
+        if (ret != ESP_OK) {
+            printf("REC ERR %s\n", sloop_rec_err_name(sloop_rec_last_error()));
+            return 1;
+        }
         sloop_rec_state(&st);
-        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 "\n", st.frames, st.bytes);
+        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 " file=%s crc=0x%08" PRIx32 "\n", st.frames,
+               st.bytes, (st.file != NULL && st.file[0] != '\0') ? st.file : "-", st.crc);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "selftest") == 0) {
+        char *end = NULL;
+        const long sec = strtol(argv[2], &end, 10);
+        if (end == argv[2] || *end != '\0' || sec < 1 || sec > 600) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        char path[SLOOP_FS_NAME_MAX];
+        uint32_t bytes = 0, frames = 0, crc = 0;
+        const esp_err_t ret = sloop_rec_selftest((uint32_t)sec, path, sizeof path, &bytes, &frames, &crc);
+        if (ret != ESP_OK) {
+            printf("REC ERR %s\n", sloop_rec_err_name(sloop_rec_last_error()));
+            return 1;
+        }
+        printf("REC SELFTEST path=%s bytes=%" PRIu32 " frames=%" PRIu32 " crc=0x%08" PRIx32 "\n", path,
+               bytes, frames, crc);
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "wav") == 0) {
+        /* 接受 console 里看到的 "/sdcard/REC/x.wav" 或卷内相对 "/REC/x.wav"。
+         * 整个文件读进 PSRAM 再解析（media_wav_parse 按实际可读字节给 frames）；
+         * 上限 16 MB ≈ 90 s @48k 立体声，够验证 60 s take（`SLOOP_FS_FILE_MAX` 的
+         * 4 MB 是通用单文件策略，不是本诊断口的上限）。 */
+        enum { REC_WAV_MAX = 16 * 1024 * 1024 };
+        const char *rel = argv[2];
+        if (strncmp(rel, "/sdcard", 7) == 0) rel += 7;
+        if (rel[0] == '\0' || rel[0] != '/' || strlen(rel) >= SLOOP_FS_PATH_MAX) {
+            printf("REC ERR path\n");
+            return 1;
+        }
+        uint8_t *data = NULL;
+        size_t len = 0;
+        esp_err_t err = sloop_fs_read_all_ext(FS_SD, rel, &data, &len, REC_WAV_MAX, true);
+        if (err == ESP_ERR_NOT_FOUND || err == ESP_ERR_INVALID_ARG) {
+            printf("REC ERR path\n");
+            return 1;
+        }
+        if (err == ESP_ERR_INVALID_SIZE) {
+            printf("REC ERR format\n");
+            return 1;
+        }
+        if (err != ESP_OK) {
+            printf("REC ERR io\n");
+            return 1;
+        }
+        media_wav_info_t info;
+        const bool ok = media_wav_parse(data, len, &info);
+        free(data);
+        if (!ok) {
+            printf("REC ERR format\n");
+            return 1;
+        }
+        printf("REC WAV rate=%" PRIu32 " ch=%u bits=%u frames=%" PRIu32 "\n", info.rate,
+               (unsigned)info.channels, (unsigned)info.bits, info.frames);
+        return 0;
+    }
+    if (argc == 4 && strcasecmp(argv[1], "to") == 0 && strcasecmp(argv[2], "sample") == 0) {
+        const char *name = argv[3];
+        if (name[0] == '\0' || strlen(name) > 8) {
+            printf("REC ERR invalid\n");
+            return 1;
+        }
+        int16_t *take = NULL;
+        size_t frames = 0;
+        uint32_t rate = 0;
+        uint8_t ch = 0;
+        if (!sloop_rec_take_to_pcm(&take, &frames, &rate, &ch) || ch != 2u) {
+            heap_caps_free(take);
+            printf("REC ERR no_take\n");
+            return 1;
+        }
+        /* 22 050 Hz 单声道：先声道平均，再重采样，最后按峰值 30 000 归一。 */
+        int16_t *mono = heap_caps_malloc(frames * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+        const size_t cap = (size_t)(((uint64_t)frames * SAMPLE_SRC_RATE) / rate) + 2u;
+        int16_t *out = heap_caps_malloc(cap * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+        size_t got = 0;
+        bool ok = mono != NULL && out != NULL;
+        if (ok) {
+            for (size_t i = 0; i < frames; i++) {
+                mono[i] = (int16_t)(((int32_t)take[i * 2u] + (int32_t)take[i * 2u + 1u]) / 2);
+            }
+            got = rate == SAMPLE_SRC_RATE
+                      ? (frames < cap ? frames : cap)
+                      : media_resample_to(mono, frames, rate, SAMPLE_SRC_RATE, out, cap);
+            if (rate == SAMPLE_SRC_RATE && got != 0u) memcpy(out, mono, got * sizeof(int16_t));
+            ok = got != 0u;
+        }
+        size_t used = 0;
+        for (size_t i = 0; ok && i < sample_src_count(); i++) {
+            sample_src_info_t info;
+            if (sample_src_info(i, &info)) used += info.frames;
+        }
+        const size_t room = used < SAMPLE_SRC_MAX_FRAMES ? SAMPLE_SRC_MAX_FRAMES - used : 0u;
+        if (ok && room == 0u) ok = false;
+        if (ok) {
+            if (got > room) got = room;
+            media_normalize(out, got, 30000);
+            ok = sample_src_add_pcm(out, got, name, 60);
+        }
+        heap_caps_free(take);
+        heap_caps_free(mono);
+        heap_caps_free(out);
+        if (!ok) {
+            printf("REC ERR %s\n", room == 0u ? "full" : "io");
+            return 1;
+        }
+        printf("SMP SRC ADD n=%u\n", (unsigned)sample_src_count());
         return 0;
     }
     printf("REC ERR invalid\n");
@@ -6434,6 +6588,44 @@ static int smp_command(int argc, char **argv)
             return 1;
         }
     }
+    /* 5E-2 Task 10 的 `SMP BUILD <slot> [files|chop]`：把当前源列表组装成槽并写本地
+     * USR 槽（与页面 Send 同一入口 sample_job_build_slot；console 任务是内部 RAM 栈，
+     * 可直接泵 job）。缺省 files；chop 需要至少一个标记。 */
+    if (argc >= 3 && strcasecmp(argv[1], "BUILD") == 0) {
+        uint32_t slot = 0;
+        uint8_t kind = 0;
+        bool bad = !eng_uint(argv[2], SLOOP_STORE_SAMPLES - 1u, &slot);
+        if (argc == 4) {
+            if (strcasecmp(argv[3], "chop") == 0) kind = 1;
+            else if (strcasecmp(argv[3], "files") == 0) kind = 0;
+            else bad = true;
+        } else if (argc > 4) {
+            bad = true;
+        }
+        if (bad) {
+            printf("SMP ERR state\n");
+            return 1;
+        }
+        if (!sample_job_build_slot((uint8_t)slot, kind)) {
+            sloop_sample_job_stat_t job;
+            sample_job_status(&job);
+            printf("SMP BUILD slot=%u kind=%s state=err msg=\"%s\"\n", (unsigned)slot,
+                   kind == 1 ? "chop" : "files", job.msg);
+            return 1;
+        }
+        const bool ok = smp_job_run(20000);
+        sloop_sample_job_stat_t job;
+        sample_job_status(&job);
+        printf("SMP BUILD slot=%u kind=%s state=%s msg=\"%s\"\n", (unsigned)slot,
+               kind == 1 ? "chop" : "files", ok ? "ok" : "err", job.msg);
+        if (!ok) return 1;
+        sloop_store_sample_info_t info;
+        if (sloop_store_sample_info((uint8_t)slot, &info) == ESP_OK && info.used) {
+            printf("SMP BUILD slot=%u zones=%u kb=%u\n", (unsigned)slot, (unsigned)info.zones,
+                   (unsigned)info.data_kb);
+        }
+        return 0;
+    }
     if (argc == 2 && strcasecmp(argv[1], "JOB") == 0) {
         static const char *const names[] = {"idle", "build", "write", "upload", "ok", "err"};
         sloop_sample_job_stat_t job;
@@ -6468,7 +6660,7 @@ static int smp_command(int argc, char **argv)
     }
     printf("用法: SMP INFO [FM1] | BEGIN <slot=0..%u> | DATA <slot> <off≥%u> <hex≤%u> | "
            "HDR <hex≤%u> | END <slot> | ERASE <slot> | IMPORT <slot> <path> | JOB | "
-           "SRC LIST | SRC CLEAR\n",
+           "BUILD <slot> [files|chop] | SRC LIST | SRC CLEAR\n",
            (unsigned)(SLOOP_STORE_SAMPLES - 1u), (unsigned)SLOOP_STORE_SAMPLE_DATA,
            (unsigned)SMP_LINE_MAX, (unsigned)SMP_LINE_MAX);
     return 1;
@@ -7065,9 +7257,11 @@ esp_err_t app_console_init(void)
 
     const esp_console_cmd_t rec_cmd = {
         .command = "REC",
-        .help = "录音/UAC 采集诊断（5E-6）：INFO 状态投影；MONITOR on|off 监听混音（联动下唯一声源）；"
-                "START/STOP Task 28 只做采集计数",
-        .hint = "INFO|MONITOR <on|off>|START|STOP",
+        .help = "录音/UAC 采集（5E-6）：INFO 状态投影；MONITOR on|off 监听混音（联动下唯一声源）；"
+                "DATE on|off 文件名加时间戳；NAME <prefix> 前缀；START [OVERWRITE]/STOP 写 SD；"
+                "SELFTEST <1..600> 合成正弦自检；WAV <path> 读 WAV 头；TO SAMPLE <name8> 转采样源",
+        .hint = "INFO|MONITOR <on|off>|DATE [on|off]|NAME [<prefix>]|START [OVERWRITE]|STOP|"
+                "SELFTEST <sec>|WAV <path>|TO SAMPLE <name8>",
         .func = &rec_command,
     };
     ret = esp_console_cmd_register(&rec_cmd);
@@ -7231,9 +7425,10 @@ esp_err_t app_console_init(void)
         .command = "SMP",
         .help = "采样槽上传/诊断（USR1..USR4）：SMP INFO 槽状态；BEGIN/DATA/HDR/END 分块上传"
                 "（scripts/sample_upload.py 对端）；ERASE 走状态层 CMD_SAMPLE_ERASE；"
-                "IMPORT <slot> <path> 异步导入（SMP JOB 轮询）、SRC LIST/CLEAR 源列表",
+                "IMPORT <slot> <path> 异步导入（SMP JOB 轮询）、BUILD <slot> [files|chop] 组装当前源、"
+                "SRC LIST/CLEAR 源列表",
         .hint = "INFO [FM1]|BEGIN <0..3>|DATA <slot> <off≥512> <hex≤240>|HDR <hex≤240>|END <slot>|ERASE <slot>|"
-                "IMPORT <slot> <path>|JOB|SRC LIST|SRC CLEAR",
+                "IMPORT <slot> <path>|JOB|BUILD <slot> [files|chop]|SRC LIST|SRC CLEAR",
         .func = &smp_command,
     };
     ret = esp_console_cmd_register(&smp_cmd);
