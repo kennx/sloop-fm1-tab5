@@ -16002,6 +16002,24 @@ def seq_tool_tap(s: Session, tool: int, echo: str, hint: str, label: str) -> Non
     seq_tap(s, xy, rf'TAP {xy[0]},{xy[1]} page=20 -> {echo} hint="{re.escape(hint)}"\r?$', label)
 
 
+def seq_batch_paused(s: Session, lines) -> None:
+    """同 cmd_batch，且整批压在一个「页面定时器 + 触摸 indev 轮询都停」的窗口里（`UI PAUSE on`；键盘注入走
+    sloop_ui_input_key，照常处理）。用于「换轨 + 松手必须压进同一拍」的守卫用例：update-time 取消与触摸
+    PRESSING 路径的「中途换轨：放弃」都不跑，验证的是 gesture_end 的轨守卫本身。`UI PAUSE off` 必须排在
+    `UI UP` 之前（indev 禁用时 lv_indev_read 直接返回，release 喂不进去）；批失败也恢复，不把页面留在暂停态。"""
+    lines = list(lines)
+    if not lines or lines[-1] != "UI UP":
+        raise InjectError("seq_batch_paused：最后一条必须是 UI UP")
+    try:
+        s.cmd_batch(["UI PAUSE on"] + lines[:-1] + ["UI PAUSE off", lines[-1]], timeout=3.0)
+    except InjectError:
+        try:
+            s.cmd("UI PAUSE off")
+        except InjectError:
+            pass
+        raise
+
+
 def roll_rh_to(s: Session, want: int, label: str) -> None:
     """卷帘行高归一到表内指定档；只走 R−/R+ 的真实按钮路径。"""
     for _ in range(len(ROLL_RH)):
@@ -17033,8 +17051,8 @@ def run_seq(s: Session) -> None:
         R2 = ui_roll(s)
         (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑧h-5b 换轨前群移进行中且选择非空：{R2}")
         # 同批完成换轨与松手，避免 30ms update 先把拖动取消；批内 UI ROLL 证明松手前手势仍在。
-        s.cmd_batch(["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
-                     "STATE SNAP", "UI ROLL", "SEQ NOTES", "UI UP"])
+        seq_batch_paused(s, ["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
+                             "STATE SNAP", "UI ROLL", "SEQ NOTES", "UI UP"])
         s.expect_int(r"selected_track=(\d+)", 1, "⑧h-5b Ctrl+2 在松手前换到轨 1")
         m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
         (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
@@ -17732,8 +17750,8 @@ def run_seq(s: Session) -> None:
             R2 = ui_roll(s)
             (s.ok if R2["drag"] != 0 and R2["sel"] == 2 else s.fail)(f"⑨a2 换轨前群移 + 两个选择确实在：{R2}")
             # 选轨的乐观更新立即改 live.sel；同批自证并在 update 取消前松手。
-            s.cmd_batch(["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
-                         "SYNC LIVE", "UI ROLL", "UI UP"])
+            seq_batch_paused(s, ["KEY 0x40 down", "KEY 0x02 down", "KEY 0x02 up", "KEY 0x40 up",
+                                 "SYNC LIVE", "UI ROLL", "UI UP"])
             s.expect_int(r"^SYNC LIVE .*? sel=(\d+)", 1, "⑨a2 Ctrl+2 在松手前换到设备轨 1")
             m = re.search(r"UI ROLL [^\n]*sel=(\d+)[^\n]*drag=(\d+)", s.last)
             (s.ok if m is not None and int(m.group(1)) == 2 and int(m.group(2)) != 0 else s.fail)(
