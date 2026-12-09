@@ -1,6 +1,6 @@
 /*
  * sloop-fm1-tab5 — sloop_media：WAV / IMA ADPCM / 重采样 / 峰值归一（5E-1）
- *                  + 采样槽组装（5E-2 Task 7）
+ *                  + 采样槽组装（5E-2 Task 7）+ WAV 头写出（5E-6 Task 27）
  *
  * 纯函数组件：无 I/O、无 FreeRTOS、无 LVGL、无 ESP-IDF 头，host 可直接编译测试。
  * 数值口径以 third_party/sloop-fm1/tools/sampleio.py 为 oracle：
@@ -34,6 +34,11 @@ typedef struct {
 /* RIFF/WAVE 头解析：接受 PCM 8/16/24/32 与 IEEE float32（含 WAVE_FORMAT_EXTENSIBLE），
  * 拒绝压缩格式；data 截断时 frames 按文件实际可读字节计。 */
 bool media_wav_parse(const uint8_t *d, size_t n, media_wav_info_t *out);
+
+/* 44 字节 Canonical PCM WAV 头（RIFF/WAVE/fmt 16/data），frames 为总帧数；
+ * bits 只接受 8/16/24/32，其他返回 false。小端。 */
+bool media_wav_write_header(uint32_t rate, uint16_t channels, uint16_t bits,
+                            uint32_t frames, uint8_t out[44]);
 
 /* 解码为 int16 单声道（多声道混音、float 四舍五入并钳位）；最多写 cap 帧，
  * 实际写入帧数经 frames 返回，rate 为源采样率。 */

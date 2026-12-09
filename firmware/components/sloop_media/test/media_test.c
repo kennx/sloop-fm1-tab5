@@ -13,9 +13,11 @@
 #include <string.h>
 
 #include "sloop_chop.h"
+#include "sloop_dyn.h"
 #include "sloop_media.h"
 #include "sloop_patterns.h"
 #include "sloop_smf.h"
+#include "sloop_spec.h"
 
 #include "pattern_seed.h"
 
@@ -497,10 +499,12 @@ static void case_cap_and_invalid(const char *dir)
     media_zone_t many[17];
     memset(many, 0, sizeof(many));
     size_t slen = 999;
-    bool slot_inv = !media_slot_build("x", &one, 0, hdr, sdata, sizeof(sdata), &slen) && slen == 0;
-    slot_inv = slot_inv && !media_slot_build("x", many, 17, hdr, sdata, sizeof(sdata), &slen);
-    slot_inv = slot_inv && !media_slot_build("x", &one, 1, hdr, NULL, 0, &slen);
-    slot_inv = slot_inv && !media_slot_build("x", &one, 1, hdr, sdata, 0, &slen);
+    char bad_name[8] = "x"; /* media_slot_build 的 name 是 char[8]：字面量会触发 stringop-overread */
+    bool slot_inv =
+        !media_slot_build(bad_name, &one, 0, hdr, sdata, sizeof(sdata), &slen) && slen == 0;
+    slot_inv = slot_inv && !media_slot_build(bad_name, many, 17, hdr, sdata, sizeof(sdata), &slen);
+    slot_inv = slot_inv && !media_slot_build(bad_name, &one, 1, hdr, NULL, 0, &slen);
+    slot_inv = slot_inv && !media_slot_build(bad_name, &one, 1, hdr, sdata, 0, &slen);
     report("invalid", "slot_build rejects bad input", slot_inv);
 }
 
@@ -943,6 +947,332 @@ static void case_pattern_seeds(void)
     report("pattern", "seed clips valid and round-trip", ok);
 }
 
+/* ---- 压限器 / 频谱 / WAV 头（5E-6 Task 27） ---- */
+
+#define TEST_PI 3.14159265358979323846
+
+static void fill_sine(int16_t *x, size_t frames, uint16_t ch, double amp, double freq,
+                      uint32_t rate)
+{
+    for (size_t i = 0; i < frames; i++) {
+        long v = lrint(amp * sin(2.0 * TEST_PI * freq * (double)i / (double)rate));
+        if (v > 32767) {
+            v = 32767;
+        } else if (v < -32768) {
+            v = -32768;
+        }
+        for (uint16_t c = 0; c < ch; c++) {
+            x[i * ch + c] = (int16_t)v;
+        }
+    }
+}
+
+static double rms_i16(const int16_t *x, size_t from, size_t to)
+{
+    double sum = 0.0;
+    for (size_t i = from; i < to; i++) {
+        sum += (double)x[i] * (double)x[i];
+    }
+    return to > from ? sqrt(sum / (double)(to - from)) : 0.0;
+}
+
+/* 1 kHz / -6 dBFS 正弦，压缩器后应降 8 dB（thr -18、3:1、软拐点 6 dB）。 */
+static void case_dyn_comp_curve(void)
+{
+    enum { RATE = 44100, FRAMES = 44100, BLK = 512 };
+    const size_t need = sloop_dyn_size(RATE);
+    int16_t *x = malloc(FRAMES * sizeof(int16_t));
+    float *buf = malloc(need * sizeof(float));
+    sloop_dyn_t *d = (x && buf) ? sloop_dyn_create(RATE, 1, buf, need) : NULL;
+    bool ok = d != NULL;
+    if (ok) {
+        fill_sine(x, FRAMES, 1, 16384.0, 1000.0, RATE);
+        const double in_rms = rms_i16(x, FRAMES / 2, FRAMES);
+        const sloop_dyn_cfg_t cfg = {
+            .comp_on = true,  .thr_db = -18,  .ratio10 = 30, .atk_ms = 10,
+            .rel10 = 15,      .knee_db = 6,   .makeup_db = 0, .lim_on = false,
+            .ceil10 = -10,    .lim_rel10 = 10,
+        };
+        for (size_t p = 0; p < FRAMES; p += BLK) {
+            const size_t n = FRAMES - p < BLK ? FRAMES - p : BLK;
+            int8_t gr = 0;
+            uint8_t clip = 0;
+            sloop_dyn_process(d, x + p, n, &cfg, &gr, &clip);
+        }
+        const double out_rms = rms_i16(x, FRAMES / 2, FRAMES);
+        const double gain_db = 20.0 * log10(out_rms / in_rms);
+        ok = fabs(gain_db + 8.0) <= 1.0;
+        if (!ok) {
+            printf("  comp curve gain %.2f dB (want -8 +-1)\n", gain_db);
+        }
+    }
+    free(buf);
+    free(x);
+    report("dyn", "comp_curve", ok);
+}
+
+/* 32000 幅度（约 -0.2 dBFS）正弦过 -1 dBFS 限幅器：每个样本都不越天花板。
+ * 天花板 ceil = 10^(-10/200) 归一化后经 ×32768 四舍五入即 29205（ceil*32768 =
+ * 29204.51）；任务书里的 29197 与 0.8912509*32767 的换算口径都不一致。 */
+static void case_dyn_limiter(void)
+{
+    enum { RATE = 44100, FRAMES = 22050, BLK = 512 };
+    const int bound = (int)lrintf(0.8912509 * 32768.0);
+    const size_t need = sloop_dyn_size(RATE);
+    int16_t *x = malloc(FRAMES * 2 * sizeof(int16_t));
+    float *buf = malloc(need * sizeof(float));
+    sloop_dyn_t *d = (x && buf) ? sloop_dyn_create(RATE, 2, buf, need) : NULL;
+    bool ok = d != NULL;
+    if (ok) {
+        fill_sine(x, FRAMES, 2, 32000.0, 1000.0, RATE);
+        const sloop_dyn_cfg_t cfg = {
+            .comp_on = false, .thr_db = -18, .ratio10 = 30, .atk_ms = 10,
+            .rel10 = 15,      .knee_db = 6,  .makeup_db = 0, .lim_on = true,
+            .ceil10 = -10,    .lim_rel10 = 10,
+        };
+        bool clipped = false;
+        int peak = 0;
+        int peak2 = 0;
+        for (size_t p = 0; p < FRAMES; p += BLK) {
+            const size_t n = FRAMES - p < BLK ? FRAMES - p : BLK;
+            int8_t gr = 0;
+            uint8_t clip = 0;
+            sloop_dyn_process(d, x + p * 2, n, &cfg, &gr, &clip);
+            clipped = clipped || clip != 0;
+            for (size_t i = 0; i < n * 2; i++) {
+                const int s = x[p * 2 + i];
+                const int v = s < 0 ? -s : s;
+                if (v > peak) {
+                    peak = v;
+                }
+                if (p + i / 2 >= FRAMES / 2 && v > peak2) {
+                    peak2 = v;
+                }
+            }
+        }
+        ok = !clipped && peak <= bound && peak2 >= (int)(0.85 * 29196.0);
+        if (!ok) {
+            printf("  limiter peak=%d bound=%d second_half=%d clipped=%d\n", peak, bound, peak2,
+                   (int)clipped);
+        }
+    }
+    free(buf);
+    free(x);
+    report("dyn", "limiter_ceiling", ok);
+}
+
+/* 三档输入幅度：越响压得越多（gr 单调不增）。 */
+static void case_dyn_gr_monotonic(void)
+{
+    enum { RATE = 44100, FRAMES = 44100, BLK = 512 };
+    const int16_t amps[3] = {2048, 8192, 32768};
+    int8_t gr[3] = {0, 0, 0};
+    bool ok = true;
+    for (size_t a = 0; a < 3; a++) {
+        const size_t need = sloop_dyn_size(RATE);
+        int16_t *x = malloc(FRAMES * sizeof(int16_t));
+        float *buf = malloc(need * sizeof(float));
+        sloop_dyn_t *d = (x && buf) ? sloop_dyn_create(RATE, 1, buf, need) : NULL;
+        ok = ok && d != NULL;
+        if (d) {
+            fill_sine(x, FRAMES, 1, (double)amps[a], 1000.0, RATE);
+            const sloop_dyn_cfg_t cfg = {
+                .comp_on = true, .thr_db = -18, .ratio10 = 30, .atk_ms = 10,
+                .rel10 = 15,     .knee_db = 6,  .makeup_db = 0, .lim_on = false,
+                .ceil10 = -10,   .lim_rel10 = 10,
+            };
+            for (size_t p = 0; p < FRAMES; p += BLK) {
+                const size_t n = FRAMES - p < BLK ? FRAMES - p : BLK;
+                uint8_t clip = 0;
+                sloop_dyn_process(d, x + p, n, &cfg, &gr[a], &clip);
+            }
+        }
+        free(buf);
+        free(x);
+    }
+    ok = ok && gr[0] >= gr[1] && gr[1] >= gr[2] && gr[0] >= -1 && gr[2] <= -10;
+    if (!ok) {
+        printf("  gr amp2048=%d amp8192=%d amp32768=%d\n", gr[0], gr[1], gr[2]);
+    }
+    report("dyn", "gr_monotonic", ok);
+}
+
+/* 全关：输出逐样本不变，gr 归零。 */
+static void case_dyn_bypass(void)
+{
+    enum { RATE = 44100, FRAMES = 1000 };
+    const size_t need = sloop_dyn_size(RATE);
+    int16_t *x = malloc(FRAMES * 2 * sizeof(int16_t));
+    int16_t *ref = malloc(FRAMES * 2 * sizeof(int16_t));
+    float *buf = malloc(need * sizeof(float));
+    sloop_dyn_t *d = (x && ref && buf) ? sloop_dyn_create(RATE, 2, buf, need) : NULL;
+    bool ok = d != NULL;
+    if (ok) {
+        uint32_t seed = 12345u;
+        for (size_t i = 0; i < FRAMES * 2; i++) {
+            seed = seed * 1664525u + 1013904223u;
+            x[i] = (int16_t)(seed >> 16);
+        }
+        memcpy(ref, x, FRAMES * 2 * sizeof(int16_t));
+        const sloop_dyn_cfg_t cfg = {
+            .comp_on = false, .thr_db = -18, .ratio10 = 30, .atk_ms = 10,
+            .rel10 = 15,      .knee_db = 6,  .makeup_db = 0, .lim_on = false,
+            .ceil10 = -10,    .lim_rel10 = 10,
+        };
+        int8_t gr = -1;
+        uint8_t clip = 1;
+        sloop_dyn_process(d, x, FRAMES, &cfg, &gr, &clip);
+        ok = memcmp(x, ref, FRAMES * 2 * sizeof(int16_t)) == 0 && gr == 0 && clip == 0;
+        if (!ok) {
+            printf("  bypass gr=%d clip=%u\n", gr, clip);
+        }
+    }
+    free(buf);
+    free(ref);
+    free(x);
+    report("dyn", "bypass_untouched", ok);
+}
+
+static void case_dyn_invalid(void)
+{
+    const size_t need = sloop_dyn_size(44100);
+    float *buf = malloc(need * sizeof(float));
+    bool ok = buf != NULL && sloop_dyn_size(0) == 0 && need >= 4u * 88u &&
+              sloop_dyn_size(48000) - need == 32u;
+    ok = ok && sloop_dyn_create(0, 1, buf, need) == NULL &&
+         sloop_dyn_create(44100, 0, buf, need) == NULL &&
+         sloop_dyn_create(44100, 3, buf, need) == NULL &&
+         sloop_dyn_create(44100, 1, NULL, need) == NULL &&
+         sloop_dyn_create(44100, 1, buf, need - 1) == NULL &&
+         sloop_dyn_create(44100, 2, buf, need) != NULL;
+    free(buf);
+    report("dyn", "create_rejects_bad_input", ok);
+}
+
+/* 频谱：峰位落在信号频率的一个显示点间距内；1 kHz 另验幅度。 */
+static void case_spec_peak(double freq_hz, const char *name, bool check_amp)
+{
+    enum { RATE = 44100 };
+    const size_t bytes = sloop_spec_bytes(RATE);
+    void *mem = malloc(bytes);
+    int16_t *mono = malloc(SLOOP_SPEC_SIZE * sizeof(int16_t));
+    float out[SLOOP_SPEC_POINTS];
+    bool ok = mem && mono;
+    sloop_spec_t *s = ok ? sloop_spec_create(RATE, mem, bytes) : NULL;
+    ok = ok && s != NULL;
+    if (ok) {
+        fill_sine(mono, SLOOP_SPEC_SIZE, 1, 16384.0, freq_hz, RATE);
+        sloop_spec_analyze(s, mono, SLOOP_SPEC_SIZE, out);
+        size_t pk = 0;
+        for (size_t p = 1; p < SLOOP_SPEC_POINTS; p++) {
+            if (out[p] > out[pk]) {
+                pk = p;
+            }
+        }
+        const float fpk = sloop_spec_freq(pk);
+        const float spacing =
+            pk + 1 < SLOOP_SPEC_POINTS
+                ? sloop_spec_freq(pk + 1) - sloop_spec_freq(pk)
+                : sloop_spec_freq(SLOOP_SPEC_POINTS - 1) - sloop_spec_freq(SLOOP_SPEC_POINTS - 2);
+        ok = fabs((double)fpk - freq_hz) <= (double)spacing;
+        if (check_amp) {
+            ok = ok && fabs((double)out[pk] + 6.02) <= 2.0;
+        }
+        if (!ok) {
+            printf("  %s peak %.1f Hz %.2f dB (want %.0f Hz)\n", name, (double)fpk,
+                   (double)out[pk], freq_hz);
+        }
+    }
+    free(mono);
+    free(mem);
+    report("spec", name, ok);
+}
+
+static void case_spec_silence_and_invalid(void)
+{
+    enum { RATE = 44100 };
+    const size_t bytes = sloop_spec_bytes(RATE);
+    void *mem = malloc(bytes);
+    int16_t *mono = calloc(SLOOP_SPEC_SIZE, sizeof(int16_t));
+    float out[SLOOP_SPEC_POINTS];
+    bool ok = mem && mono;
+    sloop_spec_t *s = ok ? sloop_spec_create(RATE, mem, bytes) : NULL;
+    ok = ok && s != NULL;
+    if (ok) {
+        sloop_spec_analyze(s, mono, SLOOP_SPEC_SIZE, out);
+        sloop_spec_analyze(s, mono, 1000, out); /* 短块：前端补零，同样落到地板 */
+        for (size_t p = 0; p < SLOOP_SPEC_POINTS; p++) {
+            if (out[p] > SLOOP_SPEC_FLOOR + 0.01f) {
+                ok = false;
+                printf("  silence point %u = %.2f dB\n", (unsigned)p, (double)out[p]);
+                break;
+            }
+        }
+    }
+    free(mono);
+    free(mem);
+    report("spec", "silence_floor", ok);
+
+    void *m2 = malloc(bytes);
+    const bool inv = m2 != NULL && sloop_spec_bytes(0) == bytes &&
+                     sloop_spec_create(0, m2, bytes) == NULL &&
+                     sloop_spec_create(RATE, NULL, bytes) == NULL &&
+                     sloop_spec_create(RATE, m2, bytes - 1) == NULL;
+    free(m2);
+    report("spec", "create_rejects_bad_input", inv);
+}
+
+static uint16_t hdr_u16(const uint8_t *p)
+{
+    return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+}
+
+static uint32_t hdr_u32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
+           ((uint32_t)p[3] << 24);
+}
+
+static void case_wav_write_header(void)
+{
+    enum { RATE = 44100, CH = 2, BITS = 16 };
+    const uint32_t frames = RATE * 2; /* 2 s */
+    const uint32_t block = CH * (BITS / 8);
+    const uint32_t data = frames * block;
+    uint8_t h[44];
+    bool ok = media_wav_write_header(RATE, CH, BITS, frames, h);
+
+    ok = ok && memcmp(h, "RIFF", 4) == 0 && hdr_u32(h + 4) == 36u + data &&
+         memcmp(h + 8, "WAVE", 4) == 0 && memcmp(h + 12, "fmt ", 4) == 0 &&
+         hdr_u32(h + 16) == 16 && hdr_u16(h + 20) == 1 && hdr_u16(h + 22) == CH &&
+         hdr_u32(h + 24) == RATE && hdr_u32(h + 28) == RATE * block &&
+         hdr_u16(h + 32) == block && hdr_u16(h + 34) == BITS &&
+         memcmp(h + 36, "data", 4) == 0 && hdr_u32(h + 40) == data;
+
+    const size_t total = 44u + data;
+    uint8_t *file = ok ? malloc(total) : NULL;
+    if (file) {
+        memcpy(file, h, 44);
+        memset(file + 44, 0, data);
+        media_wav_info_t info;
+        memset(&info, 0, sizeof(info));
+        ok = media_wav_parse(file, total, &info) && info.rate == RATE && info.channels == CH &&
+             info.bits == BITS && info.frames == frames;
+        if (!ok) {
+            printf("  wav round-trip %u/%u/%u/%u\n", (unsigned)info.rate, info.channels,
+                   info.bits, (unsigned)info.frames);
+        }
+    } else {
+        ok = false;
+    }
+    free(file);
+
+    uint8_t bad[44];
+    ok = ok && !media_wav_write_header(RATE, CH, 12, frames, bad) &&
+         !media_wav_write_header(RATE, 0, BITS, frames, bad);
+    report("wav", "write_header fields and round-trip", ok);
+}
+
 typedef struct {
     char *tok[128];
     int nt;
@@ -1030,6 +1360,16 @@ int main(int argc, char **argv)
     case_smf_bad();
     case_pattern_name();
     case_pattern_seeds();
+    case_dyn_comp_curve();
+    case_dyn_limiter();
+    case_dyn_gr_monotonic();
+    case_dyn_bypass();
+    case_dyn_invalid();
+    case_spec_peak(1000.0, "peak_1k", true);
+    case_spec_peak(100.0, "peak_100", false);
+    case_spec_peak(8000.0, "peak_8k", false);
+    case_spec_silence_and_invalid();
+    case_wav_write_header();
 
     printf("%d passed, %d failed\n", g_pass, g_fail);
     if (g_fail == 0) {

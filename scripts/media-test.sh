@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# media-test.sh — sloop_media WAV / resample / normalize / IMA / Chop / slot / SMF host 门禁
-# （gcc；AGENTS.md §5.5）
+# media-test.sh — sloop_media WAV / resample / normalize / IMA / Chop / slot / SMF
+#                 / 压限器 / 频谱 / WAV 头 host 门禁（gcc；AGENTS.md §5.5）
 #
 # 先用 scripts/gen_media_fixtures.py（sampleio.py 为 oracle）生成 fixture 与期望字节，
-# 再编译 firmware/components/sloop_media/src/{wav,resample,adpcm,chop,slot,smf}.c 与
-# test/media_test.c（纯 C，无 IDF/FreeRTOS/LVGL），运行并打印 PASS/FAIL；任一路径失败退出码非 0。
+# 再编译 firmware/components/sloop_media/src/{wav,resample,adpcm,chop,slot,smf,dyn,spec,wav_write}.c
+# 与 test/media_test.c（纯 C，无 IDF/FreeRTOS/LVGL），运行并打印 PASS/FAIL；任一路径失败退出码非 0。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,6 +33,9 @@ read -r -a CC_CMD <<< "${CC:-gcc}"
     "$COMPONENT_DIR/src/chop.c" \
     "$COMPONENT_DIR/src/slot.c" \
     "$COMPONENT_DIR/src/smf.c" \
+    "$COMPONENT_DIR/src/dyn.c" \
+    "$COMPONENT_DIR/src/spec.c" \
+    "$COMPONENT_DIR/src/wav_write.c" \
     "$PATTERN_DIR/src/pattern_name.c" \
     "$PATTERN_DIR/src/pattern_seed.c" \
     -lm -o "$BIN"
