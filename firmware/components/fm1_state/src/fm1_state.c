@@ -363,6 +363,7 @@ void fm1_state_steps_trig_step(fm1_state_step_trig_t *t, const fm1_state_steps_t
     if (!sp || !push || push->a0 >= sp->d.nstep ||
         (push->has_track && push->track < FM1_STATE_NTRK && push->track != sp->d.track)) {
         t->full = true; /* 越界 / 他轨的步 push（多半正跨在选轨变化上）/ 步数据还没装载：整轨重读 */
+        t->full_seq++;
     } else {
         t->pending |= 1ull << push->a0;
     }
@@ -374,6 +375,7 @@ void fm1_state_steps_trig_reload(fm1_state_step_trig_t *t)
 {
     if (!t) return;
     t->full = true;
+    t->full_seq++;
 }
 
 bool fm1_state_self_reload_take(bool *armed, uint32_t armed_ms, uint32_t now_ms)
@@ -405,11 +407,12 @@ bool fm1_state_steps_trig_quiet(const fm1_state_step_trig_t *t, uint32_t now_ms)
     return t != NULL && t->quiet && (uint32_t)(now_ms - t->last_ms) >= FM1_STATE_STEP_QUIET_MS;
 }
 
-void fm1_state_steps_trig_done(fm1_state_step_trig_t *t, bool full, uint64_t started, uint64_t done_steps)
+void fm1_state_steps_trig_done(fm1_state_step_trig_t *t, bool full, uint32_t full_seq, uint64_t started,
+                               uint64_t done_steps)
 {
     if (!t) return;
     if (full) {
-        t->full = false;
+        if (t->full_seq == full_seq) t->full = false; /* 装载期间又来一条整轨请求：留着，下一轮再读（DI-96）*/
         t->pending &= ~started;
         if (t->pending == 0) t->quiet = false;
     } else {

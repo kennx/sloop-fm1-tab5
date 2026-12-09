@@ -774,6 +774,7 @@ static void test_steps_track_change_and_reconcile(void)
 {
     fm1_state_step_trig_t trig = {0};
     edp_step_t st;
+    uint32_t seq;
 
     /* 选轨变化：壳每轮比 fm1_state_steps_current(sp, dev_sel)；不 curr ⇒ 整轨重读新轨 */
     memset(&s_sp, 0, sizeof s_sp);
@@ -791,7 +792,7 @@ static void test_steps_track_change_and_reconcile(void)
     ASSERT(!fm1_state_steps_trig_quiet(&trig, 1000 + FM1_STATE_STEP_QUIET_MS - 1));
     ASSERT(fm1_state_steps_trig_quiet(&trig, 1000 + FM1_STATE_STEP_QUIET_MS));
     /* 单步刷新完成只清已重读的那一位，对账仍挂着 */
-    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 5);
+    fm1_state_steps_trig_done(&trig, false, 0, 0, 1ull << 5);
     ASSERT(trig.pending == 0 && trig.quiet && trig.last_ms == 1000);
     /* 连续 push：计时后移（对账在最后一条 push 之后 1.2 s）*/
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 6}, 3000);
@@ -799,26 +800,43 @@ static void test_steps_track_change_and_reconcile(void)
     ASSERT(trig.pending == ((1ull << 6) | (1ull << 9)) && !fm1_state_steps_trig_quiet(&trig, 4299));
     ASSERT(fm1_state_steps_trig_quiet(&trig, 4300));
     /* 整轨读完成（开始时 pending = 这两位，期间没有新 push）：全清 */
-    fm1_state_steps_trig_done(&trig, true, (1ull << 6) | (1ull << 9), 0);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, (1ull << 6) | (1ull << 9), 0);
     ASSERT(trig.pending == 0 && !trig.quiet && !trig.full && !fm1_state_steps_trig_quiet(&trig, 99999));
     /* 整轨读完成，但装载期间又到了一条步 push（位 40）：那一位留着、对账仍挂着 */
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 6}, 5000);
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 40}, 5100);
-    fm1_state_steps_trig_done(&trig, true, 1ull << 6, 0);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 1ull << 6, 0);
     ASSERT(trig.pending == (1ull << 40) && trig.quiet && trig.last_ms == 5100 && !trig.full);
     /* 单步刷新只重读位 40：其间到的位 41 不在 done 里，留着 */
     fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 41}, 6000);
-    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 40);
+    fm1_state_steps_trig_done(&trig, false, 0, 0, 1ull << 40);
     ASSERT(trig.pending == (1ull << 41) && trig.quiet);
-    fm1_state_steps_trig_done(&trig, false, 0, 1ull << 41);
+    fm1_state_steps_trig_done(&trig, false, 0, 0, 1ull << 41);
     ASSERT(trig.pending == 0 && trig.quiet);      /* 单步刷新不清对账标记 */
     /* RELOAD push ⇒ 整轨（参数重载由 apply_push 的 need_reload 决定）；整轨读完成时一并清对账标记 */
     fm1_state_steps_trig_reload(&trig);
     ASSERT(trig.full && trig.quiet);
-    fm1_state_steps_trig_done(&trig, true, 0, 0);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 0, 0);
     ASSERT(!trig.full && !trig.quiet);
+    /* 整轨装在飞时又来一条 RELOAD：这条请求不能被本次装载的完成吞掉（DI-96：±12 的最后一条 RELOAD 曾这样丢，
+     * 步数据区卡在中途快照）；下一轮读完成才清 */
+    fm1_state_steps_trig_reload(&trig);
+    seq = trig.full_seq;
+    fm1_state_steps_trig_reload(&trig);
+    fm1_state_steps_trig_done(&trig, true, seq, 0, 0);
+    ASSERT(trig.full);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 0, 0);
+    ASSERT(!trig.full);
+    /* 同一竞态的他轨步 push 形态（装载期间跨轨 ⇒ full 重新置位）*/
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 3, .track = 0, .has_track = true}, 7000);
+    seq = trig.full_seq;
+    fm1_state_steps_trig_step(&trig, &s_sp, &(edp_push_t){.cmd = EDP_CMD_STEP_CHANGED, .a0 = 4, .track = 0, .has_track = true}, 7100);
+    fm1_state_steps_trig_done(&trig, true, seq, 0, 0);
+    ASSERT(trig.full);
+    fm1_state_steps_trig_done(&trig, true, trig.full_seq, 0, 0);
+    ASSERT(!trig.full);
     fm1_state_steps_trig_reload(NULL);
-    fm1_state_steps_trig_done(NULL, true, 0, 0);
+    fm1_state_steps_trig_done(NULL, true, 0, 0, 0);
     ASSERT(!fm1_state_steps_trig_quiet(NULL, 0));
 }
 

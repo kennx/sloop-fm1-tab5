@@ -295,10 +295,12 @@ static esp_err_t load_steps(uint8_t track, uint8_t nstep)
     const int64_t started = esp_timer_get_time();
     uint32_t elapsed_ms;
     uint64_t pending_at_start;
+    uint32_t full_seq_at_start;
     esp_err_t ret;
 
     xSemaphoreTake(s_mux, portMAX_DELAY);
-    pending_at_start = s_trig.pending; /* 装载期间到的新 push 留给下一轮：本次读可能早于那次修改 */
+    pending_at_start = s_trig.pending;   /* 装载期间到的新 push 留给下一轮：本次读可能早于那次修改 */
+    full_seq_at_start = s_trig.full_seq; /* 装载期间再来的 RELOAD / 他轨 push 留给下一轮（见 trig_done）*/
     xSemaphoreGive(s_mux);
     memset(stage, 0, sizeof *stage);
     stage->track = track;
@@ -319,7 +321,7 @@ static esp_err_t load_steps(uint8_t track, uint8_t nstep)
     if (ret == ESP_OK) {
         fm1_state_steps_commit(&s_steps, stage);
         s_steps.last_ms = elapsed_ms;
-        fm1_state_steps_trig_done(&s_trig, true, pending_at_start, 0);
+        fm1_state_steps_trig_done(&s_trig, true, full_seq_at_start, pending_at_start, 0);
         s_steps_retry = false;
         s_steps_fail_err = ESP_OK;
     }
@@ -379,7 +381,7 @@ static void refresh_steps(uint64_t mask)
     if (ret == ESP_OK) {
         xSemaphoreTake(s_mux, portMAX_DELAY);
         fm1_state_steps_set_extras(&s_steps, &micro, &fill, &lock);
-        fm1_state_steps_trig_done(&s_trig, false, 0, done);
+        fm1_state_steps_trig_done(&s_trig, false, 0, 0, done);
         s_extras_req = false;
         s_steps_retry = false;
         xSemaphoreGive(s_mux);
