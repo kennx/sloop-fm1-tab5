@@ -107,7 +107,6 @@ sloop-fm1-tab5/
 | `scripts/host-test.sh` | 上游 golden/DSP 回归门禁（强制刷新生成头；禁止基线更新） |
 | `scripts/seq-test.sh` | host 单测：音序步/锁/pattern 工具 + PER3/DSU 字节层（persist 段）+ sections/chain/SONG（含 `persist-host-test.c`） |
 | `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，70 例） |
-| `scripts/sloop-rec-test.sh` | `sloop_rec` PSRAM 采集环 host 单测（写读/回绕/溢出丢最旧/欠载） |
 | `scripts/knob-test.sh` | `sloop_ui` 纯函数 host 单测（旋钮数学/格式化、`input_map` 键表、布局表、导航表、色表） |
 | `scripts/sound-test.sh` | `sloop_ui` Sound 仪表盘纯函数 host 单测（卡片成员表、扁平下标、两列 staggered 布局、焦点移动、环带） |
 | `scripts/seq-notes-test.sh` | `sloop_ui` 卷帘音符模型纯函数 host 单测（解码 / 编码 / 群移 / Q / 移调） |
@@ -192,7 +191,6 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `SEQ DSTEP [step]` / `SEQ MICRO <track> <step> <v>` / `SEQ FILL <track> <step> <v>` / `SEQ LOCK LIST <track>` / `SEQ LOCK SET <track> <step> <param> <value>` / `SEQ LOCK DEL <track> <step> <param>` / `SEQ EDIT <op> …` / `SEQ PATTERN <op> …` / `SEQ REC [TOGGLE\|CONFIG q t c\|FILL HOLD h\|FILL NEXT\|BUTTON d]` / `SEQ HIT <lane> [velocity]` / `SEQ SECTION [<A-D\|0..3> STORE\|LOAD\|ERASE\|REQUEST]` / `SEQ CHAIN [<A-D\|0..3>…]` / `SEQ SONG [MODE song\|loop\|REC]` / `SEQ SREC [TOGGLE]` | 音序诊断：原始步字段 / 参数锁 / 编辑工具 / 录音 / 鼓 / section / chain / SONG |
 | `STORE STATS` / `STORE PROJ LIST\|SAVE n\|LOAD n\|ERASE n\|HASH n\|FIELDS n` / `STORE PRESET LIST\|SAVE n\|LOAD n [track]\|ERASE n` / `STORE BANK LIST\|PUT n\|GET n\|LIVE\|ERASE n` / `STORE SONG [SET c l s:b…\|SAVE\|LOAD\|INFO]` / `STORE LIVEHASH` / `STORE RAW BEGIN\|hex\|END\|SIDE\|ABORT` / `STORE RAWTEST` / `STORE TEST` / `STORE FAULT <nth> [half]\|CLEAR` | 存储诊断：工程 / 预置 / FM6 银行 / 歌曲设置 / RAW / 故障注入 / torn-write 套件 |
 | `SMP INFO` / `SMP BEGIN \| DATA \| HDR \| END \| ERASE` / `SMP IMPORT \| JOB \| SRC LIST \| SRC CLEAR` | 采样槽上传、诊断与导入 job（`SMP`） |
-| `REC INFO \| MONITOR <on\|off> \| START \| STOP` | UAC 采集/监听/录音计数诊断（`sloop_rec`；字段顺序见参考） |
 | `DSYN INFO \| GET \| SET \| KIT \| CRUSH \| STORE \| AUDITION` | DSYN 鼓音色诊断 |
 | `FM6P INFO \| GET \| SET \| ALG` | FM6 155B patch 诊断 |
 | `STORE SETTINGS [INFO\|SET <field> <v>\|SAVE]` | settings 对象诊断（INFO / SET / SAVE） |

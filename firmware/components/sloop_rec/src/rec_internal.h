@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-#define REC_RING_BYTES 393216u /* 384 KiB = 静态 2.18 s @44.1k 立体声 int16 */
+#define REC_RING_BYTES 393216u /* 384 KiB = 2.23 s @44.1k 立体声 int16 */
 #define REC_FRAME_BYTES 4u     /* 立体声 16-bit 一帧 */
 
 /* ---- uac.c ----------------------------------------------------------------- */
@@ -32,7 +32,7 @@ void rec_uac_stream(rec_uac_stream_t *out);
 
 /* ---- sloop_rec.c（供 uac.c 的采集任务回调） -------------------------------- */
 void rec_capture_feed(const uint8_t *data, uint32_t bytes);
-/* 链路消失：清空采集环（不改变监控/录音开关；恢复后从空环继续）。 */
+/* 链路消失：清空采集环并关闭监听（避免空环把 under 刷成噪声；录音开关保留供 Task 30 收尾）。 */
 void rec_capture_link_down(void);
 
 #ifdef __cplusplus

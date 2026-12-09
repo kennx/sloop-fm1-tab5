@@ -107,11 +107,21 @@ esp_err_t sloop_rec_monitor(bool on)
         s_ring_on = false;
         return ESP_OK;
     }
+    if (s_monitoring) return ESP_OK; /* 幂等：已在监听就不再复位/预填 */
     if (s_ring_mem == NULL) return ESP_ERR_INVALID_STATE;
     rec_uac_stream_t st;
     rec_uac_stream(&st);
     if (st.uac != 1) return ESP_ERR_INVALID_STATE;
-    if (st.rate != SLOOP_REC_OUT_RATE) return ESP_ERR_NOT_SUPPORTED;
+    /* Task 28 的混音只做 44.1k / 立体声 / 16-bit 直通；其它形态要 SRC 或格式转换
+     * （Task 29 起），先拒绝而不是把错帧送进音频块。 */
+    if (st.rate != SLOOP_REC_OUT_RATE || st.channels != 2 || st.bits != 16) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    /* 先停两侧再复位：环的 head/tail 只有各自的写者能安全推进，复位期间不能让
+     * 采集任务还在写、音频任务还在读。1 tick（10ms）> 一个渲染块（5.8ms）。 */
+    s_monitoring = false;
+    s_ring_on = false;
+    vTaskDelay(1);
     rec_ring_reset(&s_ring);
     portENTER_CRITICAL(&s_lock);
     take_reset_locked();
@@ -212,5 +222,11 @@ uint32_t sloop_rec_ring_level(void)
 void rec_capture_link_down(void)
 {
     if (s_ring_mem == NULL) return;
+    /* 链路消失时关掉监听：环不会再被填充，继续消费只会每块记一次欠载，
+     * 把 under 刷成噪声（重新插上后由页面/console 重新打开监听）。
+     * 关两侧后等一个 tick 再复位：音频任务可能在飞一个块，复位不能与它赛跑。 */
+    s_monitoring = false;
+    s_ring_on = false;
+    vTaskDelay(1);
     rec_ring_reset(&s_ring);
 }
