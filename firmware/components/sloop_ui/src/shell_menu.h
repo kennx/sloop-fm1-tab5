@@ -2,7 +2,7 @@
  * 页菜单浮层（5F D3；sloop_ui 内部头文件）。
  *
  * 单对象自绘：打开时在 lv_layer_top 建一个全屏可点对象，LV_EVENT_DRAW_MAIN 只画面板
- * [64,8,464,692]、15 个页行 + 分隔 + Undo/Redo（共 17 行 × 40px）与选中态；关闭即删对象。
+ * [124,8,524,692]、15 个页行 + 分隔 + Undo/Redo（共 17 行 × 40px）与选中态；关闭即删对象。
  * 本头文件的几何/命中/选中模型是纯数据（无 LVGL），shell_menu.c 的绘制与命中、
  * console `UI MENU` 与 host 单测（scripts/knob-test.sh）同源；禁止另抄一份坐标。
  *
@@ -17,8 +17,9 @@
 
 #include "ui_menu.h"
 
-/* 面板与行（屏幕绝对坐标；spec 5F §7.1） */
-#define SHELL_MENU_X        64
+/* 面板与行（屏幕绝对坐标；spec 5F §7.1）。x=124：面板左缘在 ⋮（64..112）右侧，
+ * 菜单打开时 ⋮ 仍可点 ⇒ 再点一次关闭（开/关 toggle）。 */
+#define SHELL_MENU_X        124
 #define SHELL_MENU_Y        8
 #define SHELL_MENU_W        400
 #define SHELL_MENU_H        684
@@ -29,7 +30,7 @@
 #define SHELL_MENU_ITEM_COUNT (SHELL_MENU_ROWS + 2) /* 17 */
 #define SHELL_MENU_SEP_Y    (SHELL_MENU_Y + SHELL_MENU_ROW_H * SHELL_MENU_ROWS) /* 608 */
 #define SHELL_MENU_SEP_H    4
-#define SHELL_MENU_TEXT_X   (SHELL_MENU_X + 16) /* 80 */
+#define SHELL_MENU_TEXT_X   (SHELL_MENU_X + 16) /* 140 */
 #define SHELL_MENU_TEXT_INSET 16
 
 /* 命中结果：行下标 0..16；分隔带/面板内空白 = NONE；面板外 = OUTSIDE。 */

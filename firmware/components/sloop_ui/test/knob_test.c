@@ -870,13 +870,13 @@ static void case_menu_order(void)
 
 /* 5F D3 / spec §7.1：页菜单浮层（单对象自绘）的纯几何与选中模型。打开建、关闭删由
  * shell_menu.c 负责；这里钉住「绘制 / 命中 / 选中态同源」的那组数字：
- *  - 面板 [64,8,464,692]，页行 y = 8+40i（i=0..14）、分隔 608..612、Undo 612..652、Redo 652..692；
+ *  - 面板 [124,8,524,692]，页行 y = 8+40i（i=0..14）、分隔 608..612、Undo 612..652、Redo 652..692；
  *  - 行命中 = 行下标，分隔带 = NONE，面板外 = OUTSIDE（关闭且不透传）；
  *  - sel 环绕 0..16；打开时初值 = 当前页在 ui_menu.h 页序表里的下标；
  *  - Ctrl+TAB（SEL 层 K_TAB）是 ACT_MENU_TOGGLE 的唯一绑定，裸 TAB 仍是切页。 */
 static void case_shell_menu(void)
 {
-    check_ll("菜单面板 x", SHELL_MENU_X, 64);
+    check_ll("菜单面板 x（⋮ 右侧，保持可点）", SHELL_MENU_X, 124);
     check_ll("菜单面板 y", SHELL_MENU_Y, 8);
     check_ll("菜单面板宽", SHELL_MENU_W, 400);
     check_ll("菜单面板高", SHELL_MENU_H, 684);
@@ -885,7 +885,7 @@ static void case_shell_menu(void)
     check_ll("页行数 = 页序表", SHELL_MENU_ROWS, UI_MENU_COUNT);
     check_ll("Undo 行下标", SHELL_MENU_UNDO_ROW, 15);
     check_ll("Redo 行下标", SHELL_MENU_REDO_ROW, 16);
-    check_ll("菜单文字 x", SHELL_MENU_TEXT_X, 80);
+    check_ll("菜单文字 x", SHELL_MENU_TEXT_X, 140);
     check_ll("分隔带 y", SHELL_MENU_SEP_Y, 608);
     check_ll("分隔带高", SHELL_MENU_SEP_H, 4);
     for (uint8_t i = 0; i < SHELL_MENU_ITEM_COUNT; i++) {
