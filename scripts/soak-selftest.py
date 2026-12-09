@@ -323,10 +323,15 @@ def test_windowed_duty() -> None:
         startup = rows_for(((20.40, 10), (17.26, 1100), (13.84, 2100)))
         problems = soak.verdict(startup, log, 120.0, 120.0)
         check(not problems, f"启动尖峰只影响累计均值；健康相邻窗口应通过（实际 {problems}）")
-        steady = rows_for(((0.0, 100), (10.0, 200), (40.0 / 3.0, 300)))
+        # 5E-6 DI-115：上限从「2×静默基线 18.88%」重标定为内容相关的 40%——
+        # 3–4 个 FM6 声部的稳态实测 23–27%（全静音时 9.6%）。
+        content = rows_for(((0.0, 100), (10.0, 200), (50.0 / 3.0, 300)))
+        problems = soak.verdict(content, log, 120.0, 120.0)
+        check(not problems, f"有内容播放的稳态窗口 30% 在上限内（实际 {problems}）")
+        steady = rows_for(((0.0, 100), (10.0, 200), (70.0 / 3.0, 300)))
         problems = soak.verdict(steady, log, 120.0, 120.0)
-        check(any("duty_window" in p and "20.00%" in p for p in problems),
-              f"累计低于上限但两个稳态窗口均 20% 必须失败（实际 {problems}）")
+        check(any("duty_window" in p and "50.00%" in p for p in problems),
+              f"累计低于上限但两个稳态窗口均 50% 必须失败（实际 {problems}）")
 
 
 def main() -> int:

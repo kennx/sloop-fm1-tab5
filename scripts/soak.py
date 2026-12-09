@@ -18,8 +18,12 @@
        首末差 ≥ HEAP_NET_FLOOR（-8KB）；任一连续 3 个采样窗口「非增且累计下滑
        > HEAP_JITTER（2KB）」视为泄漏趋势（覆盖逐次下降与带平段的下滑）；
        全程非增（含平段、无任何回升）且净下降 ≥ HEAP_JITTER 亦判失败；internal_min ≥ 60KB；
-    2. 每次采样 streaming=1 且 xrun=0（流式音频无欠载）；
-    3. 相邻采样窗口 duty_window ≤ 2× 阶段 2 静默渲染基线 9.44%（= 18.88%）；
+    2. 每次采样 streaming=1 且 xrun=0（流式音频无**连续两块**超预算的欠载风险；
+       单块迟到只记 `late`，由 DMA 队列吸收，见 sloop_hal.h 与 DI-115）；
+    3. 相邻采样窗口 duty_window ≤ DUTY_MAX_PCT（40%）：2×静默基线的旧口径把
+       「工程里有几个声部」误判成 DSP 回归——3–4 个 FM6 声部的稳态实测 23–27%，
+       而同一工程全部静音时仍是 9.6%（5E-6 DI-115）。40% 仍能抓住约 1.5× 的渲染
+       回归，且留出真实余量（预算 5.8ms，40% = 2.3ms）；
        duty_mean 是本次启流累计均值，保留记录但不把首样本启动瞬态当作稳态超载；duty_max 记录；
     4. 音频任务栈余量 ≥ 2KB；
     5. KEY STATS count 增量 == 期望事件数（每轮 2 个：down/up）。注意：KEY 注入走
@@ -88,8 +92,8 @@ if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid
 HEAP_FLOOR = 60 * 1024          # AGENTS §5.5 内存门禁：internal_free / internal_min 下限
 HEAP_NET_FLOOR = -8 * 1024      # 采样首末差下限（30min 内累计下降超过 8KB 视为泄漏）
 HEAP_JITTER = 2 * 1024          # 连续 3 个采样窗口的非增累计下滑容差
-DUTY_BASELINE_PCT = 9.44        # 阶段 2 静默渲染基线（2-engine-2026-11-20/task-4-audio-perf.log）
-DUTY_MAX_PCT = 2 * DUTY_BASELINE_PCT
+DUTY_BASELINE_PCT = 9.44        # 阶段 2 静默渲染基线（2-engine-2026-11-20/task-4-audio-perf.log），仅记录
+DUTY_MAX_PCT = 40.0             # 内容相关的稳态上限（证据与理由见文件头判定 3 / DI-115）
 STACK_FLOOR = 2048
 KEY_EVENTS_PER_CYCLE = 2        # 每轮 KEY down + up
 SAVE_WINDOW_XRUN_MAX = 16       # --save-window 内允许的 xrun 增量（flash 擦写不饿死音频）
@@ -517,7 +521,7 @@ def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
             problems.append(f"t={r['t']}s render_blocks 未增加或计数回退，无法计算 duty_window")
         elif window_duty > DUTY_MAX_PCT:
             problems.append(f"t={r['t']}s 占空比 duty_window={window_duty:.2f}% > "
-                            f"2×基线 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
+                            f"上限 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
     if pool is not None:
         if pool["delta"] < -POOL_RT_NOISE:
             problems.append(f"跨组往返池首末差 {pool['delta']}B（< -{POOL_RT_NOISE}B）")
@@ -684,8 +688,9 @@ def main() -> None:
     lines.append(f"内存判定：HEAP_FLOOR={HEAP_FLOOR}B（internal_free 与 internal_min），"
                  f"HEAP_NET_FLOOR={HEAP_NET_FLOOR}B（首末差），"
                  f"HEAP_JITTER={HEAP_JITTER}B（连续 3 采样非增累计下滑容差）")
-    lines.append(f"占空比判定：基线 {DUTY_BASELINE_PCT:.2f}%（阶段 2 静默渲染），"
-                 f"上限 2× = {DUTY_MAX_PCT:.2f}% 应用于相邻采样 duty_window="
+    lines.append(f"占空比判定：上限 {DUTY_MAX_PCT:.2f}%（内容相关稳态上限；"
+                 f"阶段 2 静默基线 {DUTY_BASELINE_PCT:.2f}% 仅记录），"
+                 f"应用于相邻采样 duty_window="
                  "(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；"
                  "duty_mean 保留本次启流累计值，首样本无窗口不判")
     if pool is not None:
