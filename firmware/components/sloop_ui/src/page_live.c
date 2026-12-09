@@ -651,11 +651,11 @@ static void live_tap_action(const live_hit_t *h, sloop_tap_result_t *out)
     case LIVE_HIT_PLAY:
         out->a = SLOOP_LIVE_CTL_PLAY;
         out->v = 1;
-        live_result(live_cmd(CMD_PLAY, 0, 0, 0));
+        live_result(ui_transport_cmd(true));
         break;
     case LIVE_HIT_STOP:
         out->a = SLOOP_LIVE_CTL_STOP;
-        live_result(live_cmd(CMD_STOP, 0, 0, 0));
+        live_result(ui_transport_cmd(false));
         break;
     case LIVE_HIT_BPM:
         out->a = SLOOP_LIVE_CTL_BPM;

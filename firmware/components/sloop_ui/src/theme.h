@@ -1,9 +1,10 @@
 /*
  * sloop_ui 主题与共享布局常量（组件内部头文件）
  *
- * 视觉规范取自阶段 3 spec §3.3：四轨主题色 蓝/绿/黄/橙、背景 0x101418、
- * 顶部两行页签（组签 + 当前组子签）常驻。横屏 1280×720：页签条占
- * y∈[0,72)，页面区 y∈[72,720)，各页对象坐标相对页面区左上角。
+ * 视觉规范取自阶段 3 spec §3.3：四轨主题色 蓝/绿/黄/橙、背景 0x101418。
+ * 5F-1 起顶部是 72px 单条壳（spec 5F §7.1）：左簇播放/停止 + 页菜单、当前页标题、
+ * 右侧双行状态。横屏 1280×720：壳占 y∈[0,72)，页面区 y∈[72,720)，各页对象坐标相对
+ * 页面区左上角。
  *
  * 截屏像素抽检（scripts/screenshot.py --check）的锚点由这里的常量推导；
  * 改布局须同步更新验证锚点与本文件注释。
@@ -30,6 +31,42 @@
 #define UI_GROUP_Y 4
 #define UI_SUB_H   30
 #define UI_SUB_Y   38
+/* 5F-1 壳（spec §7.1 / D1/D2）：72px 单条 = 左簇 [▶/■][⋮]（各 48×48）+
+ * 当前页标题 + 右侧双行状态（链路 / 队列·层提示）。矩形均为屏幕绝对坐标；
+ * 页面区起点仍是 UI_TAB_BAR_H=72（15 页页内几何不变）。`UI_SHELL_H` 是壳高的
+ * 正式名，`UI_TAB_BAR_H` 保留原名给 15 页继续用。
+ *
+ * 颜色仍走上方 UI_* 角色宏：壳底 = UI_PANEL、按钮底 = UI_PANEL_HI、图标与标题 =
+ * UI_TEXT；主状态 = UI_ERROR（链路错误）/ UI_ACCENT（COMPANION 正常）/
+ * UI_TEXT_DIM（远端/未就绪）；次状态 = UI_ACCENT（有层键）/ UI_TEXT_DIM（IDLE）。 */
+#define UI_SHELL_H        UI_TAB_BAR_H
+#define UI_SHELL_BTN_W    48
+#define UI_SHELL_BTN_H    48
+#define UI_SHELL_BTN_Y    12
+#define UI_SHELL_PLAY_X   8
+#define UI_SHELL_MENU_X   64
+#define UI_SHELL_TITLE_X  124
+#define UI_SHELL_TITLE_Y  14
+#define UI_SHELL_TITLE_W  636 /* 124..760 */
+#define UI_SHELL_TITLE_H  44
+#define UI_SHELL_STATUS_X 768
+#define UI_SHELL_STATUS_W 504 /* 768..1272 */
+#define UI_SHELL_PRIMARY_Y 8
+#define UI_SHELL_PRIMARY_H 26
+#define UI_SHELL_SECONDARY_Y 38
+#define UI_SHELL_SECONDARY_H 26
+
+_Static_assert(UI_SHELL_PLAY_X + UI_SHELL_BTN_W <= UI_SHELL_MENU_X, "壳左簇按钮重叠");
+_Static_assert(UI_SHELL_MENU_X + UI_SHELL_BTN_W <= UI_SHELL_TITLE_X, "壳菜单与标题重叠");
+_Static_assert(UI_SHELL_TITLE_X + UI_SHELL_TITLE_W <= UI_SHELL_STATUS_X, "壳标题与状态重叠");
+_Static_assert(UI_SHELL_STATUS_X + UI_SHELL_STATUS_W <= UI_W, "壳状态超出屏宽");
+_Static_assert(UI_SHELL_BTN_Y + UI_SHELL_BTN_H <= UI_SHELL_H, "壳按钮超出壳高");
+_Static_assert(UI_SHELL_SECONDARY_Y + UI_SHELL_SECONDARY_H <= UI_SHELL_H, "壳次状态超出壳高");
+
+/* 播放/停止命令（壳按钮与 Live 页 PLAY/STOP 共用同一条 state_apply 路径；
+ * true = CMD_PLAY，false = CMD_STOP。返回 state_apply 的结果（拒绝时 false）。 */
+bool ui_transport_cmd(bool play);
+
 /* 公共常量（sloop_ui.h，console 的 UI MEM 组数组长度）与组表同源比对。 */
 _Static_assert(SLOOP_UI_GROUPS == UI_GROUP_COUNT, "SLOOP_UI_GROUPS 与组表 UI_GROUP_LIST 不同步");
 
