@@ -227,6 +227,17 @@ static void media_provider(app_media_t *out, void *arg)
     }
 }
 
+/* ADR-015 §5：模式切换的音频钩子。进 COMPANION 在本地静音之后开监听；回 LOCAL 在解除
+ * 静音之前关监听。sloop_rec_monitor 非阻塞（环预填在音频任务里做），故可在状态锁内调用。 */
+static void mode_audio_hook(app_mode_t to, void *arg)
+{
+    (void)arg;
+    const esp_err_t err = sloop_rec_monitor(to == APP_MODE_COMPANION);
+    if (err != ESP_OK && to == APP_MODE_COMPANION) {
+        ESP_LOGW(TAG, "联动模式开监听失败: %s", esp_err_to_name(err));
+    }
+}
+
 /* 5E-2 Task 8：LOCAL 采样导入执行端（路径已在状态层拷成栈缓冲）。只入队异步 job；
  * 解码/组装/写槽由调用方在 state_apply 返回后 pump（console / LVGL tick）。 */
 static bool sample_import_exec(uint8_t slot, uint8_t kind, const char *path, void *user)
@@ -666,6 +677,8 @@ void app_main(void)
     /* 5E-2 Task 8：采样导入 job 的每拍投影与 LOCAL 执行端（导入在命令调用任务内同步完成）。 */
     state_set_media_provider(media_provider, NULL);
     state_set_sample_import(sample_import_exec, NULL);
+    /* 5E-6 Task 29：模式切换的监听顺序（静音 → 开监听；关监听 → 解除静音）。 */
+    state_set_mode_audio(mode_audio_hook, NULL);
 
     /* 阶段 3 UI：状态层就绪后接管屏幕（单容器屏 + 两行页签：7 组 / 14 页，P4-D Task 8）。
      * 失败回退 bring-up

@@ -128,6 +128,10 @@ static void *s_media_arg;
 static state_sample_import_fn s_sample_import;
 static void *s_sample_import_arg;
 
+/* ADR-015 §5：模式切换的音频钩子（main.c 注册 sloop_rec_monitor）。 */
+static state_mode_audio_fn s_mode_audio;
+static void *s_mode_audio_user;
+
 static void state_refresh_link_locked(void)
 {
     if (s_link_provider != NULL) {
@@ -550,6 +554,14 @@ static void local_session_restore(app_state_t *s)
     if (s->core.selected_track < APP_STATE_TRACKS) s->focus_track = s->core.selected_track;
 }
 
+void state_set_mode_audio(state_mode_audio_fn fn, void *user)
+{
+    state_lock();
+    s_mode_audio = fn;
+    s_mode_audio_user = user;
+    state_unlock();
+}
+
 void state_set_mode(app_mode_t mode)
 {
     if (mode != APP_MODE_LOCAL && mode != APP_MODE_COMPANION) return;
@@ -559,26 +571,44 @@ void state_set_mode(app_mode_t mode)
         state_unlock();
         return;
     }
+    const state_mode_audio_fn audio = s_mode_audio;
+    void *const audio_user = s_mode_audio_user;
+
     if (mode == APP_MODE_COMPANION) {
-        /* 先静音再停走带：切换的这一刻起本地不得出声。停止请求在下一音频块被消费（seq_stop：
-         * 释放声部、还原参数锁），投影立即反映（与 cmd_play 同口径）。即使已停止也发：若有一个
-         * 待消费的启动请求，这里把它取消掉——ENG SNAP playing 在联动期间恒 0。 */
+        /* 顺序固定（ADR-015 §5）：静音 → 停走带 → 开监听（钩子）。先静音再停走带：切换的这一刻起
+         * 本地不得出声。停止请求在下一音频块被消费（seq_stop：释放声部、还原参数锁），投影立即
+         * 反映（与 cmd_play 同口径）。即使已停止也发：若有一个待消费的启动请求，这里把它取消掉
+         * ——ENG SNAP playing 在联动期间恒 0。钩子在静音之后：UAC 是唯一声源。 */
         local_session_capture(s);
         sloop_core_output_mute(true);
         sloop_core_play(false);
         s->core.playing = false;
-    } else {
-        /* 记录经引擎写入口落回（正常情况下与现值相同）；解除静音；走带保持停止（ADR-014 §4）。 */
-        uint8_t solo = 0;
-        for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
-            sloop_core_set_mute(k, s->local.mute[k] != 0u);
-            if (s->local.solo[k] != 0u) solo |= (uint8_t)(1u << k);
-        }
-        sloop_core_set_solo(solo);
-        sloop_core_select(s->local.selected_track);
-        local_session_restore(s);
-        sloop_core_output_mute(false);
+        if (audio != NULL) audio(APP_MODE_COMPANION, audio_user);
+        s->mode = mode;
+        state_unlock();
+        return;
     }
+
+    /* 回 LOCAL：先关监听（钩子），再持锁恢复会话与解除静音——解除静音时监听已经停止，
+     * 切换瞬间既不会双声源也不会两者都静音。钩子在状态锁外（只读注册表），实现必须非阻塞。 */
+    state_unlock();
+    if (audio != NULL) audio(APP_MODE_LOCAL, audio_user);
+    state_lock();
+    s = state_locked();
+    if (s->mode == mode) { /* 并发重复切换：另一个调用已经完成 */
+        state_unlock();
+        return;
+    }
+    /* 记录经引擎写入口落回（正常情况下与现值相同）；解除静音；走带保持停止（ADR-014 §4）。 */
+    uint8_t solo = 0;
+    for (uint32_t k = 0; k < APP_STATE_TRACKS; k++) {
+        sloop_core_set_mute(k, s->local.mute[k] != 0u);
+        if (s->local.solo[k] != 0u) solo |= (uint8_t)(1u << k);
+    }
+    sloop_core_set_solo(solo);
+    sloop_core_select(s->local.selected_track);
+    local_session_restore(s);
+    sloop_core_output_mute(false);
     s->mode = mode;
     state_unlock();
 }

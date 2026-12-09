@@ -770,6 +770,13 @@ void step_window(step_window_t *out);
  * 同模式重复调用与越界值都是空操作。断线不改模式（ADR-014 §6，由调用方处理）。
  * state_mode：当前模式的窄读（console `SYNC MODE` 回显）。 */
 void state_set_executor(state_executor_fn fn, void *user);
+/* ADR-015 §5：模式切换的音频钩子（main.c 注册 sloop_rec_monitor）。
+ * 进 COMPANION：本地输出静音、停走带**之后**调用（to = COMPANION，开监听）；
+ * 回 LOCAL：调用（to = LOCAL，关监听）**之后**才恢复会话并解除静音。
+ * 钩子在状态锁内（COMPANION）或紧邻恢复之前（LOCAL）执行，实现必须非阻塞、
+ * 不得 vTaskDelay、不得回调状态写入口。fn == NULL 注销（行为与无钩子一致）。 */
+typedef void (*state_mode_audio_fn)(app_mode_t to, void *user);
+void state_set_mode_audio(state_mode_audio_fn fn, void *user);
 void state_set_mode(app_mode_t mode);
 app_mode_t state_mode(void);
 

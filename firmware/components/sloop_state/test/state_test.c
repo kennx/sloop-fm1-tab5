@@ -3381,6 +3381,53 @@ static void case_mode_switch_while_stopped(void)
     check_ll("mode", state_mode(), APP_MODE_LOCAL);
 }
 
+/* ⑦b 模式切换音频钩子顺序：进 COMPANION = 静音之后调钩子；回 LOCAL = 钩子（关监听）之后
+ * 才解除静音。钩子为空时行为与旧路径一致（不崩、不额外调引擎）。 */
+static app_mode_t s_audio_hook_mode;
+static uint32_t s_audio_hook_calls;
+static uint32_t s_audio_hook_muted_at_call;
+
+static void mode_audio_stub(app_mode_t to, void *user)
+{
+    (void)user;
+    s_audio_hook_mode = to;
+    s_audio_hook_calls++;
+    s_audio_hook_muted_at_call = g_stub.output_muted ? 1u : 0u;
+}
+
+static void case_mode_audio_hook_order(void)
+{
+    stub_engine_reset();
+    state_init();
+    s_audio_hook_calls = 0;
+    s_audio_hook_muted_at_call = 0;
+
+    state_set_mode_audio(mode_audio_stub, NULL); /* 未切换前注册：不立即调用 */
+    check_ll("注册不触发钩子", s_audio_hook_calls, 0);
+    state_set_mode(APP_MODE_COMPANION);
+    check_ll("进联动：钩子一次", s_audio_hook_calls, 1);
+    check_ll("进联动：钩子收到 COMPANION", s_audio_hook_mode, APP_MODE_COMPANION);
+    check_ll("进联动：钩子在静音之后", s_audio_hook_muted_at_call, 1);
+    check_ll("进联动：输出已静音", g_stub.output_muted, 1);
+
+    state_set_mode(APP_MODE_LOCAL);
+    check_ll("回本地：钩子二次", s_audio_hook_calls, 2);
+    check_ll("回本地：钩子收到 LOCAL", s_audio_hook_mode, APP_MODE_LOCAL);
+    check_ll("回本地：钩子在解除静音之前", s_audio_hook_muted_at_call, 1);
+    check_ll("回本地：最终解除静音", g_stub.output_muted, 0);
+
+    state_set_mode(APP_MODE_LOCAL); /* 同模式重复：不调钩子 */
+    check_ll("同模式不调钩子", s_audio_hook_calls, 2);
+
+    const uint32_t mute0 = g_stub.output_mute_calls;
+    state_set_mode_audio(NULL, NULL);
+    state_set_mode(APP_MODE_COMPANION);
+    check_ll("注销后钩子为空：仍静音", g_stub.output_muted, 1);
+    check_ll("注销后钩子为空：静音调用照旧", g_stub.output_mute_calls - mute0, 1);
+    state_set_mode(APP_MODE_LOCAL);
+    check_ll("注销后钩子为空：仍解除静音", g_stub.output_muted, 0);
+}
+
 /* ⑧ 5D-1a：联动下交给执行端的是**带页内上下文的命令副本**——TOGGLE_STEP 的 v = last_note、FILL_STEP 的 a/b =
  * 焦点轨/绝对步、LOCK_FOCUS 的 a/b/n/v = 焦点轨/绝对步/last_param/加锁或解锁；调用方的命令不被改写；
  * last_param 不在焦点轨上（本地路径的 NO PARAM）⇒ 轨号 0xFF（执行端按越界拒绝）。 */
@@ -4171,6 +4218,7 @@ int main(void)
     run("MODE：往返恢复本地会话（mute/solo/选中轨）、停走带 + 输出静音、LIVEHASH 内容不变",
         case_mode_round_trip_restores_session);
     run("MODE：停止态切换（仍发 stop、不自动续播）", case_mode_switch_while_stopped);
+    run("MODE：音频钩子顺序（进=静音→钩子；回=钩子→解除静音）", case_mode_audio_hook_order);
     run("5D-1a：COMPANION 把页内上下文展开进交给执行端的命令副本（调用方命令不改）",
         case_companion_expands_step_context);
     run("5D-1a：被接管的音序命令 seq_status=OK、参数类不动；回执状态经 link provider 交付",

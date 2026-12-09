@@ -1,6 +1,6 @@
 # ADR-015: 联动音频通路 — FM-1 UAC1 采集进 ES8388（监听）与 SD 写盘（录音）
 
-> 状态：**已接受**（5E-1 Task 5 首验；5E-6 Task 28 回填采集环/监听/内部堆实测，Task 29 的 48k SRC 与模式切换顺序仍为待办）｜ 日期：2026-12-09
+> 状态：**已接受**（5E-1 Task 5 首验；5E-6 Task 28 回填采集环/监听/内部堆实测；Task 29 定稿 48k SRC、失锁纪律与模式切换顺序）｜ 日期：2026-12-09
 > 关联：5E 规格 `docs/superpowers/specs/2026-12-08-phase5e-sound-design-patterns-recorder-design.md`
 > §6（音频通路与 Recorder）、§7.1（存储职责）、§8 第 9/10/16 行、§10 第 2/3/7 项；
 > 5E 计划 `docs/superpowers/plans/2026-12-08-5e-sound-design-patterns-recorder.md` Task 0/5；
@@ -69,19 +69,29 @@ UAC 采集流」同时服务监听与录音。
 3. **双时钟与环**：环 ≥ 1.5 s（PSRAM）；监听消费者用分数读指针（`step = 48000/44100 × 漂移修正`），
    按环填充度做 ±0.03% 微调；文件消费者恒按设备率 1.0 读。溢出/欠载分别计数（`over` / `under`），
    不当静默。**5E-6 Task 28 落地**：环 = **393 216 B（2.23 s @44.1k 立体声 int16，PSRAM）**；
-   单产单消、溢出丢最旧、欠载补静音。监听消费者在开流前**预填 2 048 帧（46 ms）**再消费
-   （环空时消费端每块都欠载；预填后 10 min 实测 `under=0 over=0`）。48 000 Hz 设备的监听 SRC
-   归 Task 29：Task 28 下 `REC MONITOR on` 回 `REC ERR unsupported`，`REC INFO` 的 `rate` 仍报
-   真实设备率。`frames/bytes/peak[2]` 在 `monitoring || recording` 时累计（`REC START` /
-   `REC MONITOR on` 起算）——只监听时也要能看见采集在跑（Task 29/30 再按文件 take 细化）。
-   - 10 min 监听的 `under`/`over`/`xrun` 读数（2026-12-09，`REC INFO` + `ENG PERF`）：
-     **0 / 0 / 0**（每 30 s 采样一次，601 s 时 `frames=26 517 213`）。
+   单产单消、溢出丢最旧、欠载补静音。监听消费者**预填 0.5 s（22 050 帧 @44.1k）**后消费（环空时消费端
+   每块都欠载；预填后 10 min 实测 `under=0 over=0`）。**Task 29 起预填不再阻塞**：`sloop_rec_monitor(on)`
+   只置 `s_ring_on`、清计数、`s_primed=false` 就返回；音频任务的 `sloop_rec_mix` 看到
+   `level >= 22 050` 才置 `s_primed=true` 并开始消费（0.5 s 是失锁区间 [0.25, 1.4] 与 ppm 目标
+   的工作点；46 ms 的旧预填会让 `lock` 恒为 1）。设备率 44 100 直通；48 000 走分数步长 SRC
+   （下一条 9），`REC INFO` 的 `rate` 恒报真实设备率。`frames/bytes/peak[2]` 在
+   `monitoring || recording` 时累计（`REC START` / `REC MONITOR on` 起算）——只监听时也要能看见
+   采集在跑（Task 30 再按文件 take 细化）。
+   - 10 min 监听的 `under`/`over`/`lock`/`xrun` 读数（2026-12-09 Task 29 复验，`REC INFO`
+     + `ENG PERF`）：**0 / 0 / 0 / 0**（每 60 s 采样一次，600 s 时 `frames=26 503 840`）。
+   - 环的溢出丢最旧用**原子推进 `tail`**（生产端丢最旧与消费端取数都会推它，不能用
+     `store` 覆盖）；`rec_ring_reset()` 只把 `tail` 推到 `head`，且调用方先停两侧一个
+     tick 再复位（监听重入是幂等的）。Task 28 的监听只接受 **44.1k / 2 声道 / 16-bit**；
+     Task 29 起再加 **48k 分数步长 SRC**（其余形态仍 `REC ERR unsupported`，不做格式转换）。
 4. **监听混音点**：在 `sloop_core_render()` **之后**把 UAC 帧（经 SRC 到 44.1k）加进同一块；
    引擎输出为零，UAC 是唯一声源。`sloop_rec_mix()` 由 `firmware/main/app_audio.c` 的
    `app_audio_render` 调用（该文件是唯一的 `sloop_hal_audio_start` 调用点）。
-5. **静音顺序**：进入联动 ⇒ 先置 `sloop_core_output_mute(true)` 再开监听；切回 LOCAL ⇒ **先关监听**
-   再解除静音。顺序固定写死，避免切换瞬间双声源或静默。**Task 28 只提供 `sloop_rec_monitor()`
-   开关；顺序编排（模式切换钩子）归 Task 29。**
+5. **静音顺序（Task 29 定稿）**：进入联动 = `sloop_core_output_mute(true)` → `sloop_core_play(false)`
+   → 音频钩子 `sloop_rec_monitor(true)`（开监听）；切回 LOCAL = 钩子 `sloop_rec_monitor(false)`
+   （关监听）→ 恢复 mute/solo/选中轨 → `sloop_core_output_mute(false)`。钩子经
+   `state_set_mode_audio(fn, user)` 注册（`main.c`，UI 启动前），`state_set_mode` 在状态锁内
+   （进 COMPANION）或紧邻恢复之前（回 LOCAL）调用它。顺序固定写死，避免切换瞬间双声源或静默；
+   监听开关非阻塞，故钩子可在状态锁上下文调用（不得 `vTaskDelay`）。
 6. **录音**：只写 SD（`/sdcard/REC/<prefix>_<yyyymmdd-hhmmss>.wav`，`+date` 默认开）；WAV PCM
    16-bit、立体声（可选单声道下混）、率 = 设备率、RIFF 32 位长度上限 4 GB。写盘任务 1 MB 缓冲 +
    `fwrite` 批量，停止时回填头并 `fclose`；异常拔卡 ⇒ 停止并保留已写部分（`REC ERR sd_lost`）。
@@ -97,11 +107,28 @@ UAC 采集流」同时服务监听与录音。
    `internal_min` = **68 112 B**（≥61 440 门线）；10 min 监听 `ENG PERF` 的 `xrun` 增量 0、
    `duty_mean` 9.99%。采集/环消费、写盘（6 144B）、分析（4 096B）任务栈同样用
    `xTaskCreateWithCaps(..., MALLOC_CAP_SPIRAM)`；音频任务栈恒在内部 L2MEM（ADR-007）。
-   - `start/stop` 每轮约 44 B 内部堆不回收（首验读数）；Task 28 的常驻流不受影响。
+   - `start/stop` 每轮约 44 B 内部堆不回收（首验读数）；Task 28 的常驻流 + **失败退避**
+     （打开/起流失败 100 ms→5 s 指数退避，读错误连续 3 次才停流重开）避免持续故障把
+     `start/stop` 打成循环。
 8. **门禁口径**：监听/录音期间 `xrun` 增量 0、`internal_min ≥ 61 440`；诊断自检
    `REC SELFTEST <sec>` 用合成正弦走同一压限+写盘路径，不依赖 UAC。
+9. **监听 SRC 与失锁纪律（Task 29 定稿）**：`src.c` 是纯 C11 的流式分数步长线性插值器
+   （`rec_src_t{pos, step, last[2], primed}`），跨块保持相位，host 单测直接编译。
+   - 48k→44.1k：`step = 160/147`（输入帧/输出帧）；输出 n 帧需要
+     `ceil((n-1)*step)+2` 输入帧（256 帧块 = 280 帧；暂存 288 帧 × 4B 在 PSRAM）。44.1k 设备**直通**，
+     不经过 SRC（`sloop_rec_mix` 的现有环读路径），`step = 1.0`。
+   - 欠载：环读到的帧数不足时把尾部补零（静音），仍输出 n 帧；`under` 由 `rec_ring_read`
+     记一次。**不静音切换**、不越界。
+   - 失锁：每音频块 O(1) 读 `rec_ring_level_frames()`，`level_ms = frames*1000/rate`。
+     掉出 **[250 ms, 1.4 s]** 记一次 `lock`（边沿标志 `s_lock_out`，回区间清掉；不静默）；
+     `> 1.4 s` 时读掉 `level_frames − rate/2` 帧拉回 ~0.5 s（用 1 KB 混音缓冲循环丢）。
+   - 漂移微调：区间内每 **64 块**做一次，目标 500 ms；偏差 `> ±100 ms` 时 `ppm = ±200`
+     （±0.02%，`src.c` 钳在 ±0.2%），否则 0。**不逐块抖动**。`step` 是输入/输出帧比，
+     所以环偏高（> 600 ms）取 `+200`（消费更快）、偏低（< 400 ms）取 `−200`。
+   - 已知限制：44.1k 直通没有 ppm 微调（只有失锁计数与过高丢弃）；双时钟长期漂移仍由
+     `under/over` 计数判定（Task 28 的 10 min 直通实测为 0/0）。
 
-### 实测数值（5E-1 Task 5 首验 + 5E-6 Task 28 回填，2026-12-08/09）
+### 实测数值（5E-1 Task 5 首验 + 5E-6 Task 28/29 回填，2026-12-08/09）
 
 | 项 | 来源命令 | 值 |
 |---|---|---|
@@ -110,8 +137,10 @@ UAC 采集流」同时服务监听与录音。
 | UAC 驱动后台任务栈落点与高水位 | `internal_free` 差值 / 任务 hwm | 后台任务**关闭**；`sloop_rec_evt` / `sloop_rec_uac` 各 4 096B **PSRAM**（Task 28 起常驻）；两条任务 TCB + 互斥量 + client 惰性分配共 −712 B（自有 ≤512 B）；未在回显里单列 hwm（`REC INFO` 契约不含该字段） |
 | 新增内部常驻（目标 < 6 KB） | `internal_free` 前后差 | **−396 B**（`uac_host_install`，Task 28 复测）+ **−712 B**（两条 PSRAM 任务/锁/client）；`internal_min` **68 112**（≥61 440）；`start/stop` 每轮 −44 B（见 §决策 7） |
 | 1 s / 5 s 直读 frames/bytes | `FM1 UAC READ 1000` / `READ 5000` | 5E-1：44 733 / 178 932；221 150 / 884 600。5E-6（常驻流窗口差，静音输出）：**44 078 / 176 312**（1 s）、**221 441 / 885 764**（5 s）；`under=0 over=0 peak=0` |
-| 10 min 监听 `under` / `over` / `xrun` 增量 | `REC INFO` 每 30 s + `ENG PERF` 首末 | **0 / 0 / 0**（601 s、`frames=26 517 213`；`duty_mean` 9.80% → 9.99%，`late=0`） |
-| 采集环实际容量与 44.1/48k 各自的填充度 | `REC INFO` / `sloop_rec_state` | **393 216 B = 2.23 s @44.1k 立体声 int16**；监听预填 2 048 帧（46 ms）后消费。48k 监听未启用（Task 29 的 SRC） |
+| 10 min 监听 `under` / `over` / `lock` / `xrun` 增量 | `REC INFO` 每 60 s + `ENG PERF` 首末 | **0 / 0 / 0 / 0**（Task 29 复验，44.1k 直通：600 s 内 10 次采样，`frames` 2 653 214 → 26 503 840；`duty_mean` 10.32% → 10.32%，`late=0`；`internal_min` 67 980 ≥ 61 440） |
+| `REC MONITOR on` 非阻塞回显 | console 往返（首次响应字节） | **1.4–2.2 ms**（旧实现最长 300 ms 环预填等待；预填 0.5 s 由音频任务完成，首次出声约晚 0.5 s） |
+| 模式切换的监听/静音顺序 | `SYNC MODE companion` → `REC INFO` / `ENG OUT`；`SYNC MODE local` → … | 切换前 `REC MONITOR off`：companion ⇒ `monitoring=1 muted=1`（钩子真正打开监听）；local ⇒ `monitoring=0 muted=0`（先关监听再解除静音） |
+| 采集环实际容量与 44.1/48k 各自的填充度 | `REC INFO` / `sloop_rec_state` | **393 216 B = 2.23 s @44.1k 立体声 int16**；监听预填 0.5 s（22 050 帧，由音频任务非阻塞完成，落在失锁/ppm 区间内）后消费。48k 走 SRC（step 160/147，host 数学用例覆盖）；真机 48k 端到端需操作员把 FM-1 `AUDIO > USB RATE` 设为 48k（本任务只验 44.1k 直通） |
 | SD 实测写吞吐与 60 s take 的 xrun 增量 | `REC SELFTEST 60` / `ENG PERF` | ⚠️ 待 Task 30（Task 28 不写文件） |
 | 共存验证（UAC 开流前后 MIDI） | `FM1 STATUS` / `FM1 PING` | 两次读期间与之后均 `link=ready`、`FM1 PING ms=1`；5E-6 常驻流 10 min 后 `FM1 STATUS link=ready`、`rx/tx=1672/1672 drops=0`（采集不破坏 MIDI 会话） |
 
@@ -126,12 +155,15 @@ UAC 采集流」同时服务监听与录音。
   - 驱动后台任务已按 Task 5 首验改为**关闭**、事件任务自建在 PSRAM（常驻内部堆 −756 B），
     规格 §6.4 的 vendored 补丁风险不再需要；Task 28 只需沿用同一配置。
   - `uac_host_device_start/stop` 每轮约 44 B 内部堆不回收（INFO 的 open/close 稳定）；Task 28
-    按「一条常驻流」设计即可规避，若将来要按需停流须先复测或上报上游驱动。
+    的常驻流 + 失败退避（读错误连续 3 次才重开）避开轮询式 start/stop；若将来要按需停流
+    须先复测或上报上游驱动。
   - FM-1 只列 48 kHz 时 SRC 常开；若漂移修正方向写反，长时间监听会周期性欠载/溢出——以
-    `under`/`over` 计数而不是「听起来还行」判定。Task 28 在 48k 下直接拒绝监听（`unsupported`），
-    留 Task 29 落地 SRC；44.1k 常驻流 10 min 实测两计数均为 0。
+    `under`/`over`/`lock` 计数而不是「听起来还行」判定。Task 29 的 SRC 只做 48k→44.1k；
+    44.1k 直通 10 min 实测 `under/over` 均为 0（ppm 微调只在 SRC 路径启用）。
+    48k 真机端到端仍列为操作员待办（FM-1 面板的 USB RATE）。
   - 拔卡/掉电的写盘中断只保证「保留已写部分 + 头回填」，不保证文件可播；文件有效性由
     `REC SELFTEST` 与真机操作员项覆盖，不伪造通过。
 - **后续**：Task 5 已回填首验数值；Task 28 已回填采集环容量/监听 10 min（under/over/xrun 全 0）/常驻内部堆；
-  SD 写吞吐与 60 s take 归 Task 30，48k→44.1k SRC 与模式切换顺序归 Task 29。板载麦克风/线路输入
+  Task 29 已落地 48k→44.1k SRC、失锁纪律与非阻塞预填、模式切换的监听/静音顺序（真机 44.1k 直通
+  10 min 复验；48k 端到端 = 操作员待办）。SD 写吞吐与 60 s take 归 Task 30。板载麦克风/线路输入
   （DI-113）与 FLAC 不在本 ADR 范围（规格 §8 第 7/11 行）。
