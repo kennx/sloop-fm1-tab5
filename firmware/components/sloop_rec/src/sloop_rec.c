@@ -102,6 +102,9 @@ static sloop_spec_t *s_spec; /* 按监听流率创建；NULL = 分析不可用 *
 static uint32_t s_an_pos;    /* s_an_mono 的下一写位置 */
 static uint32_t s_an_last_ms;
 static uint32_t s_lock_settle_until; /* 预填后的锁判定静默窗（起流瞬态不算失锁） */
+static TaskHandle_t s_an_task;       /* 分析器任务（FFT 不占采集任务） */
+static double s_drift;               /* 同频直通的填充度积分（帧，±0.5% 修正） */
+static void an_run(uint32_t now);    /* 前向声明：分析器任务定义在它之前 */
 static uint16_t s_an_lvl_hold[2]; /* 0.92/周期衰减保持 */
 static uint64_t s_cyc_l2, s_cyc_r2;    /* 本周期左右声道平方和（RMS 能量差） */
 static uint32_t s_cyc_peak[2];         /* 本周期左右声道峰值 */
@@ -318,8 +321,22 @@ static void an_stop(void)
     portEXIT_CRITICAL(&s_an_lock);
 }
 
+/* 分析器任务：FFT 与 4096 帧拷贝不占采集任务（UAC 读一旦被拖慢，驱动环溢出会
+ * 悄悄丢样：Task 31 起在采集任务里跑分析，10 分钟监听丢了 ~0.27% 的帧、under 268）。
+ * 优先级 2（低于写盘 3/采集 4/音频 5），20 ms 醒一次、66 ms 一次 FFT。 */
+static void an_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        if (!s_monitoring || s_spec == NULL || s_an == NULL) continue;
+        const uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
+        if ((uint32_t)(now - s_an_last_ms) >= REC_AN_PERIOD_MS) an_run(now);
+    }
+}
+
 /* 一个分析周期（约 66 ms）：4096 点 FFT + pan/level/clip/波形列，发布快照。
- * 只在采集任务里调用；FFT 缓冲与页面读的快照不是同一块。 */
+ * 只在分析器任务（an_task）里调用；FFT 缓冲与页面读的快照不是同一块。 */
 static void an_run(uint32_t now)
 {
     if (s_spec == NULL || s_an == NULL || s_an_mono == NULL || s_an_fft == NULL ||
@@ -392,7 +409,7 @@ esp_err_t sloop_rec_init(void)
         s_ring_mem = heap_caps_malloc(REC_RING_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     }
     if (s_mix_buf == NULL) {
-        s_mix_buf = heap_caps_malloc(REC_MIX_CHUNK * REC_FRAME_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        s_mix_buf = heap_caps_malloc((REC_MIX_CHUNK + 2u) * REC_FRAME_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     }
     if (s_mix_in == NULL) {
         s_mix_in = heap_caps_malloc(REC_MIX_IN_FRAMES * REC_FRAME_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -431,6 +448,13 @@ esp_err_t sloop_rec_init(void)
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "UAC 客户端初始化失败: %s", esp_err_to_name(ret));
         return ret;
+    }
+    if (s_an_task == NULL) {
+        if (xTaskCreateWithCaps(an_task, "sloop_rec_an", 4096, NULL, 2, &s_an_task,
+                                MALLOC_CAP_SPIRAM) != pdPASS) {
+            ESP_LOGW(TAG, "分析器任务创建失败（REC AN 恒 valid=0）");
+            s_an_task = NULL;
+        }
     }
     s_inited = true;
     ESP_LOGI(TAG, "采集环 %u B（%.2f s @44.1k 立体声 16-bit）", (unsigned)REC_RING_BYTES,
@@ -504,6 +528,7 @@ esp_err_t sloop_rec_monitor(bool on)
      * 任务，也可能是 UI/状态锁上下文里的模式切换钩子，这里不得 vTaskDelay。 */
     rec_src_init(&s_src, st.rate, SLOOP_REC_OUT_RATE);
     rec_ring_clear_counters(&s_ring);
+    s_drift = 0.0;
     portENTER_CRITICAL(&s_lock);
     take_reset_locked();
     portEXIT_CRITICAL(&s_lock);
@@ -875,11 +900,6 @@ void rec_capture_feed(const uint8_t *data, uint32_t bytes)
         rec_ring_write(&s_ring, data, bytes);
     }
 
-    /* Task 31：每 ≥66 ms 跑一次分析（约 15 Hz）。监听关闭时 an=false，不做 FFT。 */
-    if (an) {
-        const uint32_t now = rec_now_ms();
-        if ((uint32_t)(now - s_an_last_ms) >= REC_AN_PERIOD_MS) an_run(now);
-    }
 }
 
 void sloop_rec_mix(int32_t *block, uint32_t frames)
@@ -916,18 +936,44 @@ void sloop_rec_mix(int32_t *block, uint32_t frames)
     if (rate != SLOOP_REC_OUT_RATE && rate != 48000u) return;
 
     if (rate == SLOOP_REC_OUT_RATE) {
-        /* 同频直通：现有逻辑。 */
+        /* 同频直通 + 填充度闭环：FM-1 的 44.1k 与 I2S 的 44.1k 不是同一个时钟（实测差
+         * ~0.3%：10 分钟监听 ring 从 0.5s 排空，under/lock 频发）。目标 500ms、比例修正
+         * ±0.5%，以整帧「补/丢」落地——一个样点级的 slip，听不出来。 */
+        const uint32_t lvl = rec_ring_level_frames(&s_ring);
+        const uint32_t lvl_ms = rate ? (uint32_t)(((uint64_t)lvl * 1000u) / rate) : 0u;
+        s_drift += ((double)lvl_ms - 500.0) * 0.005 * (double)frames / 500.0;
+        int32_t slip = 0;
+        if (s_drift >= 1.0) {
+            slip = 1;
+            s_drift -= 1.0;
+        } else if (s_drift <= -1.0) {
+            slip = -1;
+            s_drift += 1.0;
+        }
         uint32_t done = 0;
         while (done < frames) {
             uint32_t n = frames - done;
             if (n > REC_MIX_CHUNK) n = REC_MIX_CHUNK;
-            const uint32_t got = rec_ring_read(&s_ring, s_mix_buf, n);
-            for (uint32_t i = 0; i < got; i++) {
+            uint32_t ask = n;
+            if (slip > 0) ask = n + 1u;
+            else if (slip < 0 && n > 1u) ask = n - 1u;
+            const uint32_t got = rec_ring_read(&s_ring, s_mix_buf, ask);
+            uint32_t use = got;
+            if (slip > 0 && got > n) use = n; /* 多读的一帧丢掉 */
+            if (slip < 0 && got > 0u && got < n) {
+                /* 少读一帧：复制最后一帧凑满输出（under 已由 rec_ring_read 计） */
+                s_mix_buf[got * 2u] = s_mix_buf[(got - 1u) * 2u];
+                s_mix_buf[got * 2u + 1u] = s_mix_buf[(got - 1u) * 2u + 1u];
+                use = got + 1u;
+            }
+            const uint32_t room = frames - done;
+            if (use > room) use = room;
+            for (uint32_t i = 0; i < use; i++) {
                 block[(done + i) * 2u] += s_mix_buf[i * 2u];
                 block[(done + i) * 2u + 1u] += s_mix_buf[i * 2u + 1u];
             }
-            done += got;
-            if (got < n) break; /* 环空：欠载已由 ring 计数，不写（保持引擎块原样） */
+            done += use;
+            if (got < ask) break; /* 环空：欠载已由 ring 计数，不写（保持引擎块原样） */
         }
     } else {
         /* 48k→44.1k：分数步长 SRC（step = 160/147，跨块保持相位）。输入帧数必须由
