@@ -297,7 +297,15 @@ static void buf_editor(const uint8_t *p)
 {
     memcpy(s_buf, p, SLOOP_FM6_PATCH_SIZE);
     s_buf_valid = true;
-    if (!s_applied_valid) {
+    /* 载入的是「待发送的编辑缓冲」：基线取 live，buf_dirty() 才反映「载入的 patch 与
+     * 当前 live 不同」。此前仅在 s_applied 无效时把 applied 设成载入值——编辑过一次之后
+     * applied 有效，Load → Send 会因为 !buf_dirty() 静默不发（5E-6 Task 33 复现：
+     * 存 B1(R1=42) → R1 改 7 → Load B1 → Send 后 R1 仍是 7）。 */
+    uint8_t live[SLOOP_FM6_PATCH_SIZE];
+    if (sloop_ui_fm6_copy(track_get(), live)) {
+        memcpy(s_applied, live, SLOOP_FM6_PATCH_SIZE);
+        s_applied_valid = true;
+    } else if (!s_applied_valid) {
         memcpy(s_applied, p, SLOOP_FM6_PATCH_SIZE);
         s_applied_valid = true;
     }
