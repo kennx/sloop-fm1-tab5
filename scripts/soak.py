@@ -25,6 +25,7 @@
        而同一工程全部静音时仍是 9.6%（5E-6 DI-115）。40% 仍能抓住约 1.5× 的渲染
        回归，且留出真实余量（预算 5.8ms，40% = 2.3ms）；
        duty_mean 是本次启流累计均值，保留记录但不把首样本启动瞬态当作稳态超载；duty_max 记录；
+       --save-window 的那段采样区间（flash 擦写 + SAVE/LOAD）同样只记录不判（xrun 由判定 9 判）；
     4. 音频任务栈余量 ≥ 2KB；
     5. KEY STATS count 增量 == 期望事件数（每轮 2 个：down/up）。注意：KEY 注入走
        与物理键盘相同的入口，计数增量证明「console 注入的命令被执行了」，**不**证明
@@ -521,6 +522,10 @@ def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
         r["duty_window"] = window_duty
         if math.isnan(window_duty):
             problems.append(f"t={r['t']}s render_blocks 未增加或计数回退，无法计算 duty_window")
+        elif window is not None and r["t"] == window["row_t"]:
+            # save 窗口的这段采样区间里有一次 STORE PROJ SAVE + LOAD（flash 擦写 + 写盘），不是稳态
+            # 渲染：与首样本同理只记录不判（窗口内 xrun 增量由判定 9 单独判）。
+            r["duty_window_save_exempt"] = True
         elif window_duty > DUTY_MAX_PCT:
             problems.append(f"t={r['t']}s 占空比 duty_window={window_duty:.2f}% > "
                             f"上限 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
@@ -619,7 +624,10 @@ def main() -> None:
 
         if args.save_window > 0:
             window = save_window(s, args.save_window, take_sample, args.section_capture)
-            next_sample = args.interval  # 窗口后的采样已经取过，下一次按间隔
+            # 窗口自身消耗了 elapsed（save_window 的 sleep + 采样）：下一次采样按**窗口结束后**的
+            # 时刻起算。写成定值 args.interval 会让主循环把整段窗口当成「欠下的采样」逐轮补跑
+            # （实测每 ~3s 一轮 cycle），duty_window 因此虚高（5E-7 门禁 t≈908/938 的 40%+ 即此）。
+            next_sample = (time.monotonic() - t0) + args.interval
 
         while True:
             elapsed = time.monotonic() - t0

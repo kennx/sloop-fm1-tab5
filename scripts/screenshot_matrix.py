@@ -1049,15 +1049,20 @@ def sound_reset(r: Runner) -> None:
 
 
 def macro_sound_default(r: Runner) -> None:
+    # 卡片视口顶随 FM6 银行行下移 48px（page_layout.h 的 SOUND_VIEW_Y_BANK）：镜像按「无银行行」
+    # 算，条目必须落在非 FM6 合成轨上（ensure_engine 会换轨/换引擎并在条目后还原）。
+    ensure_engine(r, 0)
     sound_reset(r)
 
 
 def macro_sound_scrolled(r: Runner) -> None:
+    ensure_engine(r, 0)
     sound_reset(r)
     r.run("UI SOUND SCROLL 99999", rf"UI SOUND SCROLL y={SOUND_SCROLL_END} max={SOUND_SCROLL_END}")
 
 
 def macro_sound_collapsed(r: Runner) -> None:
+    ensure_engine(r, 0)
     sound_reset(r)
     for card in (inject.SOUND_CARD_ENV, 12):
         r.run(f"UI SOUND CARDTOGGLE {card}", rf"UI SOUND CARDTOGGLE card={card} collapsed=1")
@@ -1263,7 +1268,8 @@ def macro_recorder_rec_start(r: Runner) -> None:
         raise inject.InjectError("recorder-recording：REC INFO file=-（没有 take 路径）")
     r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
     time.sleep(1.5)      # 让计时器走到 00:01（红字），并让写盘任务进入稳态
-    r.run("UI QUIESCE on", r"^UI QUIESCE on quiesced=1")
+    # 录音 + SD 写盘时 LVGL 锁等待可达 4s+（实测 4.6s）：默认 3s 读超时会在回显前放弃，整轮 ABORT
+    r.run("UI QUIESCE on", r"^UI QUIESCE on quiesced=1", timeout=12.0)
     r.run("REC STOP", r"^REC STOP frames=")
     info = inject.rec_info(s)
     if info["recording"] != 0:
@@ -1281,7 +1287,7 @@ def macro_recorder_stop_delete(r: Runner) -> None:
         raise inject.InjectError("recorder-recording：REC STOP 后 recording 仍为 1")
     if info["file"] != "-":
         inject.rec_delete(s, info["file"], "recorder-recording：删除条目 take 文件")
-    r.run("UI QUIESCE off", r"^UI QUIESCE off quiesced=0")
+    r.run("UI QUIESCE off", r"^UI QUIESCE off quiesced=0", timeout=12.0)
 
 
 def macro_recorder_test_on(r: Runner) -> None:

@@ -1139,10 +1139,12 @@ def run_live(s: Session) -> None:
             s.cmd("STATE SNAP")
             return s.snap_int(r"page=(\d+)")
 
-        # 待执行的切页由 UI 拍消费；同步 `UI` 会作废它 ⇒ 用只读的 STATE SNAP 等页面真的换过去
-        sync_wait(page_now, lambda p: p == 11, 3.0)
+        # 待执行的切页由 UI 拍消费；同步 `UI` 会作废它 ⇒ 用只读的 STATE SNAP 等页面真的换过去。
+        # 5E-5 起 SEQ 组有三张子签（SEQ/LIVE/PATTERNS）：TAB 先在本组内轮转，LIVE 的下一页是 PATTERNS，
+        # 再按一次才到 SONG。断言只跟「下一页」这一语义，不绑定组边界。
+        sync_wait(page_now, lambda p: p == 22, 3.0)
         s.cmd("UI")
-        s.expect(r"UI page=song \(11\)", "④ tab 离页 ⇒ 下一页（LIVE → SONG）")
+        s.expect(r"UI page=patterns \(22\)", "④ tab 离页 ⇒ 下一页（LIVE → PATTERNS，SEQ 组第 3 张子签）")
         (s.ok if eng_live(s)["punch"] == -1 else s.fail)(
             f"④ 离页释放：ENG LIVE punch={eng_live(s)['punch']}（期望 -1 = 无）")
         ui_up(s, "④ 清理注入指针")
@@ -2998,27 +3000,6 @@ def sound_row_xy(row: int, delta: int) -> tuple:
             SOUND_ROW_Y + SOUND_ROW_H // 2)
 
 
-# SAMPLE 槽管理行（P4-D Task 8）：与 BANK 行同一底部带（页面区相对 y=552、44 高 ⇒
-# 屏幕 y=624..668）；槽卡 x0=16、宽 200、间距 208，ERASE 在 x=856（宽 BANK_ACT_W）。
-# `SAMPLE_ROW_CY` 是行中心（TAP 用）；`SAMPLE_ROW_Y` 只是顶边（区域探针用）。
-SAMPLE_ROW_Y = 72 + 552
-SAMPLE_SLOT_X0, SAMPLE_SLOT_W, SAMPLE_SLOT_PITCH = 16, 200, 208
-SAMPLE_ERASE_X, SAMPLE_STATUS_X, SAMPLE_STATUS_W = 856, 972, 292
-SAMPLE_ROW_H, SAMPLE_ROW_CY = 44, SAMPLE_ROW_Y + 22
-SAMPLE_SLOT_BOX = (SAMPLE_SLOT_X0, SAMPLE_ROW_Y, SAMPLE_SLOT_X0 + SAMPLE_SLOT_W,
-                   SAMPLE_ROW_Y + SAMPLE_ROW_H)
-SAMPLE_STATUS_BOX = (SAMPLE_STATUS_X, SAMPLE_ROW_Y, SAMPLE_STATUS_X + SAMPLE_STATUS_W,
-                     SAMPLE_ROW_Y + SAMPLE_ROW_H)
-
-
-def sample_slot_xy(k: int) -> tuple:
-    """槽管理行 U1..U4 卡中心（k=0..3）。"""
-    return (SAMPLE_SLOT_X0 + k * SAMPLE_SLOT_PITCH + SAMPLE_SLOT_W // 2, SAMPLE_ROW_CY)
-
-
-def sample_erase_xy() -> tuple:
-    return (SAMPLE_ERASE_X + BANK_ACT_W // 2, SAMPLE_ROW_CY)
-
 # DSYN / FM6P 页眉与底部几何：与 page_dsyn.c / page_fm6p.c 的 **同名宏**一一对应
 # （页内坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生，不写死数字；
 # 页面布局改动时先改页面宏、再同步这里（与 seq_hdr_xy / param_knob_xy 同纪律）。
@@ -3452,14 +3433,6 @@ def knob_cmd(s: Session, slot: int, op: str, dx: int, dy: int, want: int = None)
         return
     s.expect(rf"UI KNOB page=\d+ slot={slot} {op} dx={dx} dy={dy} value={want}",
              f"UI KNOB slot={slot} {op} ({dx},{dy}) value={want}")
-
-
-def knob_locked(s: Session, slot: int, op: str, dx: int, dy: int) -> None:
-    """引擎页不适用（选中轨引擎与页声明不符）：旋钮事件被拒，令牌 `ignored (locked)`
-    ——与环带外的 `ignored (ring band)` 区分（ADR-008 §8.2）。"""
-    s.cmd(f"UI KNOB {slot} {op} {dx} {dy}")
-    s.expect(rf"UI KNOB page=\d+ slot={slot} {op} dx={dx} dy={dy} ignored \(locked\)",
-             f"UI KNOB slot={slot} {op} ({dx},{dy}) 引擎页锁定")
 
 
 # 上游 core.h 的 per-track 参数 id（与 console 的 CONSOLE_P_SLEN=29 同源）：
@@ -4345,106 +4318,33 @@ def run_params(s: Session) -> None:
     cut0 = param_value(s)
     s.ser.note(f"SAMPLE 基线 set={set0} loop={loop0} cut={cut0}")
 
-    # 槽管理行（P4-D Task 8）：点槽 = 把 SET 宏切到 USR1（8）；ERASE 只在 SET ∈ 8..11
-    # 时下发。几何由 SAMPLE_SLOT_*/SAMPLE_ERASE_X 派生（与 page_params.c 同名宏）。
-
-    s.cmd("TAP %d %d" % sample_slot_xy(0))
-    s.expect(r"-> SAMPLE slot=0 select", "TAP 槽 U1 → SET 宏切到 USR1")
+    # 槽下拉（5E-2 Task 10 重做后的 SAMPLE 页）：点槽 chip 打开 8 行菜单——行 0..3 = 选槽 U1..U4
+    # （选中 = 把 SET 宏写到 USR 基址 + 槽号），行 4..7 = Erase U1..U4。行高 28，页面内 y = 38 + 28·i
+    # ⇒ 屏幕 y = 120 + 28·i（页面区原点 82，与 `TAP 120 86` 的槽 chip 同源）；x 取槽 chip 左端 120。
+    s.cmd("TAP 120 86")
+    s.expect(r"-> SAMPLE action=slot open=1", "TAP 槽下拉 → 菜单开")
+    s.cmd("TAP 120 124")
+    s.expect(r"-> SAMPLE slot=0 select", "TAP 菜单 U1 → 选槽 0（SET 宏切到 USR1）")
     param_expect_value(s, "PARAM 63", 8, "PARAM 63（SET=8 = USR1）")
-    s.cmd("TAP %d %d" % sample_erase_xy())
+    s.cmd("TAP 120 86")
+    s.expect(r"-> SAMPLE action=slot open=1", "TAP 槽下拉（擦除前）")
+    s.cmd("TAP 120 232")
     s.expect(r'-> SAMPLE slot=0 action=erase status="ERASE OK"',
-             "TAP ERASE（USR1 空槽擦除 → ERASE OK）")
-    # 状态行「SET U1」= 选中槽文本（绿）；槽 U1 标签文字用 UI_ACCENT（选中色）
+             "TAP 菜单 Erase U1（空槽）→ ERASE OK")
+    # 截屏：组签 / 子签（新页几何；槽 chip 文字与面板底色由 Task 10 的目检覆盖）
     img = s.capture("params-sample")
     s.probe(img, "组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
     s.probe(img, "子签选中（SAMPLE）", *C_TAB_SAMPLE, C_YELLOW)
     s.probe(img, "子签未选中（DSYN）", *C_TAB_DSYN, C_PANEL_HI, 10)
-    # SET=8（USR1）时旋钮 0 的指示弧跨过 12 点方向，环顶探针在改值态（SET=1）另做
-    # 空槽 5/7 没有旋钮：其环顶像素应是页面背景（UI_BG）
-    s.probe(img, "空槽 5（行 1 列 1）无旋钮", 482, 454, C_BG, 12)
-    s.probe(img, "空槽 7（行 1 列 3）无旋钮", 1114, 454, C_BG, 12)
-    s.probe_region(img, "槽 U1 标签（选中 = UI_ACCENT）", SAMPLE_SLOT_BOX, C_YELLOW, 24, 30)
-    s.probe_region(img, "状态行（SET U1 = 轨 1 绿）", SAMPLE_STATUS_BOX, C_GREEN, 24, 30)
-    s.cmd("TAP %d %d" % sample_slot_xy(0))  # 重复点槽：幂等（重发 SET=8）
-    s.expect(r"-> SAMPLE slot=0 select", "TAP 槽 U1 幂等")
     mem_sample = param_mem(s)
     st, est, delta = mem_sample["pages"].get(8, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
         f"UI MEM SAMPLE state={st} delta={delta} est={est}（0<delta≤est）")
-    # 槽点击把 SET 写成 8：环顶/± 的下一段按基线 set0 断言，先还原
+    # 槽点击把 SET 写成 8：按基线还原（后续段与复位都按 set0 断言）
     s.cmd(f"PARAM 63 {set0}")
-    s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线（槽行测后）")
-
-    # SET（F_ENUM 12 名）：TAP + / −
-    s.cmd("TAP %d %d" % param_knob_xy(0))
-    s.expect(r"-> PARAM slot=0 focus", "TAP 旋钮 0（SET）设焦点")
-    if set0 < 11:
-        param_tap_step(s, PARAM_BTN_PLUS, 0, 63, +1, set0 + 1, "TAP +（SAMPLE SET）")
-        param_expect_value(s, "PARAM 63", set0 + 1, "PARAM 63（SET +1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 0, 63, -1, set0, "TAP −（SAMPLE SET 回基线）")
-        param_expect_value(s, "PARAM 63", set0, "PARAM 63（SET 回基线）")
-    else:
-        s.ser.note("SAMPLE 基线 SET=11（钳位态），跳过 +/− 断言")
-
-    # LOOP（槽 3，F_ENUM 0..1）
-    s.cmd("TAP %d %d" % param_knob_xy(3))
-    s.expect(r"-> PARAM slot=3 focus", "TAP 旋钮 3（LOOP）设焦点")
-    if loop0 == 0:
-        param_tap_step(s, PARAM_BTN_PLUS, 3, 66, +1, 1, "TAP +（SAMPLE LOOP）")
-        param_expect_value(s, "PARAM 66", 1, "PARAM 66（LOOP=1）")
-        param_tap_step(s, PARAM_BTN_MINUS, 3, 66, -1, 0, "TAP −（LOOP 回基线）")
-        param_expect_value(s, "PARAM 66", 0, "PARAM 66（LOOP 回基线）")
-    else:
-        param_tap_step(s, PARAM_BTN_MINUS, 3, 66, -1, 0, "TAP −（LOOP=1 → 0）")
-        param_expect_value(s, "PARAM 66", 0, "PARAM 66（LOOP=0）")
-        param_tap_step(s, PARAM_BTN_PLUS, 3, 66, +1, 1, "TAP +（LOOP 回基线）")
-        param_expect_value(s, "PARAM 66", 1, "PARAM 66（LOOP=1）")
-
-    # CUT（槽 4，F_INT 0..127）：TAP +1 + 触摸拖拽
-    s.cmd("TAP %d %d" % param_knob_xy(4))
-    s.expect(r"-> PARAM slot=4 focus", "TAP 旋钮 4（CUT）设焦点")
-    if cut0 < 127:
-        param_tap_step(s, PARAM_BTN_PLUS, 4, 67, +1, cut0 + 1, "TAP +（SAMPLE CUT）")
-        param_expect_value(s, "PARAM 67", cut0 + 1, "PARAM 67（CUT +1）")
-        knob_cmd(s, 4, "press", 0, -73, cut0 + 1)
-        knob_cmd(s, 4, "drag", 73, 0, cut0 + 43)  # 127 range：+90° → +42.33 → 43（四舍五入）
-        param_expect_value(s, "PARAM 67", cut0 + 43, "相对拖拽改 CUT（引擎真值）")
-        knob_cmd(s, 4, "drag", 0, -73, cut0 + 1)
-        param_tap_step(s, PARAM_BTN_MINUS, 4, 67, -1, cut0, "TAP −（CUT 回基线）")
-        param_expect_value(s, "PARAM 67", cut0, "PARAM 67（CUT 回基线）")
-    else:
-        s.ser.note("SAMPLE 基线 CUT=127（钳位态），跳过编辑断言")
-
-    # 非 USR 选择（SET=0 PIANO）：ERASE 由页面本地拒绝（`NOT USR`，不下发命令）
-    s.cmd("PARAM 63 0")
-    s.expect(r"PARAM track=1 id=63 value=0 applied=0", "SAMPLE SET=0（非 USR 选择）")
-    s.cmd("TAP %d %d" % sample_erase_xy())
-    s.expect(r'-> SAMPLE slot=- action=erase status="NOT USR"',
-             "TAP ERASE（SET 不在 USR1..USR4 → NOT USR、无命令）")
-    param_expect_value(s, "PARAM 63", 0, "PARAM 63（NOT USR 拒绝不改 SET）")
-
-    # 锁定页（选中轨引擎 ≠ SAMPLE）：槽点击/ERASE/KNOB 全部拒绝，且保留 `NOT USR`
-    s.cmd("ENG TRACK 1 0 0")
-    s.expect(r"ENG TRACK k=1 engine=0 preset=0 OK", "ENG TRACK 轨 1 → ANALOG（SAMPLE 页锁定）")
-    s.cmd("TAP %d %d" % sample_slot_xy(0))
-    s.expect(r'-> SAMPLE slot=- select status="NOT USR"',
-             "锁定页 TAP 槽 → SAMPLE slot=- select status=NOT USR（未下发命令）")
-    s.cmd("TAP %d %d" % sample_erase_xy())
-    s.expect(r'-> SAMPLE slot=- action=erase status="NOT USR"',
-             "锁定页 TAP ERASE → NOT USR")
-    knob_locked(s, 0, "press", 0, -73)
-    s.cmd("ENG TRACK 1 4 0")
-    s.expect(r"ENG TRACK k=1 engine=4 preset=0 OK", "ENG TRACK 轨 1 → SAMPLE（解锁）")
-
-    # 改值态截屏：SET=1（枚举名 "BASS"）
-    s.cmd("PARAM 63 1")
-    s.expect(r"PARAM track=1 id=63 value=1 applied=1", "PARAM 63 1（SAMPLE SET 改值态）")
-    img = s.capture("params-sample-set")
-    s.probe(img, "页签选中（SAMPLE，改值态）", *C_TAB_SAMPLE, C_YELLOW)
-    s.probe(img, "旋钮 0 弧线底（改值态）", 166, 158, C_PANEL_HI, 10)
-    s.probe_region(img, "旋钮 0 数值文本（SET 枚举名）", (100, 214, 232, 246), C_TEXT_DIM, 16, 30)
-    s.cmd(f"PARAM 63 {set0}")
-    s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线")
+    s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线（槽菜单测后）")
+    # SAMPLE 引擎的 SET/LOOP/CUT 旋钮在 SOUND 页（本场景 SOUND 段已覆盖引擎页旋钮）；SAMPLE 页不再有
+    # 引擎参数旋钮与 `NOT USR` 的 ERASE 拒绝——菜单按槽擦除，锁定态由 FM6P 段覆盖。
 
     # 复位引擎/轨：轨 1 回 ANALOG（共享 P_E* 槽位先归零）；当前页仍在 SYNTH 组
     for pid in (63, 64, 66, 67):
@@ -19373,9 +19273,13 @@ def run_step_edit(s: Session) -> None:
                             f"{tag} TAP SEND ⇒ 弹重载确认")
 
                 cxy, dxy, axy = seq_dlg_xy(SEQ_DLG_CANCEL), seq_dlg_xy(SEQ_DLG_DISCARD), seq_dlg_xy(SEQ_DLG_SEND_ALL)
-                base = enq()
                 redraft(12, p1, "⑥c")
                 simreload("⑥c")
+                # RELOAD 会顺带驱动一组 SONG 刷新（BK LIST + 分块 GET，2 条）——它和编辑共用 SYNC STATS 的
+                # enqueued（⑩h 的窗口隔离注释同源）。刷新组落定后再取「没发」的基线。
+                sync_wait_queue(s)
+                time.sleep(0.3)
+                base = enq()
                 confirm_open("⑥c")
                 time.sleep(UI_TICK_S * 3)
                 img = s.capture("reload-confirm")
@@ -19430,6 +19334,9 @@ def run_step_edit(s: Session) -> None:
                 dr = sync_draft(s)
                 (s.ok if dr["mask"] == 0x03 else s.fail)(f"⑥c 两条轨都有草稿：{dr}")
                 simreload("⑥c DISCARD 用例", 0x03)   # 两条轨都有草稿 ⇒ 都置位
+                sync_wait_queue(s)
+                time.sleep(0.3)
+                base = enq()                          # 同 ⑥c：刷新组落定后再起算「没发」
                 confirm_open("⑥c DISCARD 用例")
                 discard_loads = loads()
                 seq_tap(s, dxy, rf'TAP {dxy[0]},{dxy[1]} page=20 -> SEQ dialog discard hint="DRAFT TRACK 1: DISCARDED"',
