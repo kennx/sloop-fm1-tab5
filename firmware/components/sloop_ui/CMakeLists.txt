@@ -22,6 +22,6 @@ idf_component_register(
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core
                   sloop_hal_tab5 tab5_keyboard freertos fm1_state sloop_sample sloop_fs sloop_media
-                  sloop_patterns
+                  sloop_patterns sloop_rec
 )
 target_include_directories(${COMPONENT_LIB} PRIVATE "${SLOOP_TABLES_DIR}")

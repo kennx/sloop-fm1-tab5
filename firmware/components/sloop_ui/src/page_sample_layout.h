@@ -53,13 +53,18 @@
 #define SAMPLE_OPEN_H 32
 #define SAMPLE_CLEAR_X 148
 #define SAMPLE_CLEAR_W 100
+/* Record 5s（5E-6 Task 30B）：FILES 模式下录 5 s UAC 采集进采样源。 */
+#define SAMPLE_REC_X 256
+#define SAMPLE_REC_Y 120
+#define SAMPLE_REC_W 112
+#define SAMPLE_REC_H 32
 #define SAMPLE_MODE_Y 120
 #define SAMPLE_MODE_W 84
 #define SAMPLE_MODE_H 32
 #define SAMPLE_FILES_X 1076
 #define SAMPLE_CHOP_X 1172
-#define SAMPLE_HINT_X 268
-#define SAMPLE_HINT_W 790
+#define SAMPLE_HINT_X 380
+#define SAMPLE_HINT_W 666
 
 /* FILES 面板 */
 #define SAMPLE_USAGE_X 32
@@ -281,6 +286,12 @@ static inline sample_layout_hit_t page_sample_layout_hit(int16_t x, int16_t y,
     }
     if (sample_layout_inside(x, y, SAMPLE_CLEAR_X, SAMPLE_OPEN_Y, SAMPLE_CLEAR_W, SAMPLE_OPEN_H)) {
         h.ctl = SLOOP_SAMPLE_CTL_CLEAR;
+        return h;
+    }
+    /* Record 5s 只在 FILES 模式画/命中（CHOP 模式下该矩形是提示文本区）。 */
+    if (ctx->mode == 0u &&
+        sample_layout_inside(x, y, SAMPLE_REC_X, SAMPLE_REC_Y, SAMPLE_REC_W, SAMPLE_REC_H)) {
+        h.ctl = SLOOP_SAMPLE_CTL_RECORD;
         return h;
     }
     if (sample_layout_inside(x, y, SAMPLE_FILES_X, SAMPLE_MODE_Y, SAMPLE_MODE_W, SAMPLE_MODE_H)) {

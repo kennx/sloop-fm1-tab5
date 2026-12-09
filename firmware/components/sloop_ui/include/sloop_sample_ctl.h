@@ -59,5 +59,6 @@ typedef enum {
     SLOOP_SAMPLE_CTL_PICK_ROW,      /* 文件选择器行：b = 序号 */
     SLOOP_SAMPLE_CTL_PICK_CLOSE,    /* 关闭文件选择器 */
     SLOOP_SAMPLE_CTL_ENGINE,        /* 引擎槽卡：b = 槽 0..5；d = ±1 */
+    SLOOP_SAMPLE_CTL_RECORD,        /* Record 5s：FILES 动作行（点击开始/提前停止） */
     SLOOP_SAMPLE_CTL_COUNT
 } sloop_sample_ctl_t;

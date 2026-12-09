@@ -29,6 +29,7 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#include "esp_heap_caps.h"
 #include "bsp/m5stack_tab5.h"
 #include "freertos/FreeRTOS.h"
 #include "page_sample_layout.h"
@@ -37,6 +38,8 @@
 #include "param_ids.h"
 #include "sloop_core.h"
 #include "sloop_fs.h"
+#include "sloop_media.h"
+#include "sloop_rec.h"
 #include "sloop_sample.h"
 #include "sloop_store.h"
 #include "theme.h"
@@ -48,6 +51,8 @@
 #define SAMPLE_RATE 22050u
 #define SAMPLE_GRID_BPM 120u
 #define SAMPLE_MAXLEN_STEPS 5u
+#define SAMPLE_REC_SECONDS 5u /* Record chip 的固定 take 时长 */
+#define SAMPLE_REC_MS (SAMPLE_REC_SECONDS * 1000u)
 
 static lv_obj_t *s_obj;
 static int32_t s_dx, s_dy;
@@ -91,6 +96,14 @@ static uint8_t s_job_shown = 0xFFu;
 static char s_status[64];
 static uint8_t s_status_color; /* 0 dim / 1 green / 2 error / 3 accent */
 static uint32_t s_sig = 0xFFFFFFFFu;
+
+/* Record 5s（5E-6 Task 30B）：页内 take 状态。s_rec_on = 正在录；s_was_monitoring
+ * 记录点击前的监听态（false ⇒ 收尾时关掉本次开的监听）。s_rec_uac 是每拍的状态投影
+ * 缓存（chip 置灰）。 */
+static bool s_rec_on;
+static uint32_t s_rec_start_ms;
+static bool s_was_monitoring;
+static uint8_t s_rec_uac;
 
 /* 指针手势（物理触摸）：拖动标记 / 引擎卡横向调值 */
 static uint8_t s_drag_mark = 0xFFu;
@@ -220,13 +233,19 @@ static void stext(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y
     }
 }
 
+static void schip_col(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h,
+                      const char *text, uint32_t bg, uint32_t fg)
+{
+    srect(layer, x, y, w, h, bg, 7);
+    stext(layer, &lv_font_montserrat_14, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
+}
+
 static void schip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
                   bool active, bool enabled)
 {
     const uint32_t bg = active ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_PANEL;
     const uint32_t fg = active ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM;
-    srect(layer, x, y, w, h, bg, 7);
-    stext(layer, &lv_font_montserrat_14, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
+    schip_col(layer, x, y, w, h, text, bg, fg);
 }
 
 /* ------------------------------------------------------------- 源列表快照 --- */
@@ -257,6 +276,78 @@ static void info_poll(bool force)
     }
     s_info_ms = now;
     s_info_valid = true;
+}
+
+/* --------------------------------------------------------------- Record 5s --- */
+static uint32_t rec_elapsed_s(void)
+{
+    if (!s_rec_on) return 0;
+    return (uint32_t)((lv_tick_get() - s_rec_start_ms) / 1000u);
+}
+
+/* 收尾一次 take（提前停止 / 满 5 s / 离页 / 换模式共用）：停盘 → 取 take → 22 050 Hz
+ * 单声道 → 归一 → 追加为采样源一行。返回 TAP 的 state（2 = 已加入；0 = 未在录；
+ * 负 = 失败）。失败路径都留状态行（NO TAKE / NO SD / NO MEM / NO ROOM）。 */
+static int16_t rec_finish(void)
+{
+    if (!s_rec_on) return 0;
+    s_rec_on = false;
+    const esp_err_t stop = sloop_rec_record(false);
+    if (sloop_rec_last_error() == SLOOP_REC_ERR_SD_LOST || stop == ESP_FAIL) {
+        status_store("NO SD", 2);
+        if (!s_was_monitoring) (void)sloop_rec_monitor(false);
+        return -2;
+    }
+
+    int16_t *take = NULL;
+    size_t frames = 0;
+    uint32_t rate = 0;
+    uint8_t ch = 0;
+    if (!sloop_rec_take_to_pcm(&take, &frames, &rate, &ch) || ch != 2u || frames == 0u ||
+        rate == 0u) {
+        heap_caps_free(take);
+        status_store("NO TAKE", 2);
+        if (!s_was_monitoring) (void)sloop_rec_monitor(false);
+        return -3;
+    }
+
+    int16_t *mono = heap_caps_malloc(frames * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    const size_t cap = (size_t)(((uint64_t)frames * SAMPLE_SRC_RATE) / rate) + 2u;
+    int16_t *out = heap_caps_malloc(cap * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    bool ok = mono != NULL && out != NULL;
+    size_t got = 0;
+    if (ok) {
+        for (size_t i = 0; i < frames; i++) {
+            mono[i] = (int16_t)(((int32_t)take[i * 2u] + (int32_t)take[i * 2u + 1u]) / 2);
+        }
+        if (rate == SAMPLE_SRC_RATE) {
+            got = frames < cap ? frames : cap;
+            memcpy(out, mono, got * sizeof(int16_t));
+        } else {
+            got = media_resample_to(mono, frames, rate, SAMPLE_SRC_RATE, out, cap);
+        }
+        ok = got != 0u;
+    }
+    int16_t rc = -3;
+    if (!ok) {
+        status_store(mono == NULL || out == NULL ? "NO MEM" : "NO TAKE", 2);
+    } else {
+        media_normalize(out, got, 30000);
+        const char rec_name[8] = "REC";
+        if (sample_src_add_pcm(out, got, rec_name, 60)) {
+            s_src_rev = 0;
+            src_snapshot();
+            status_store("ADDED", 1);
+            rc = 2;
+        } else {
+            status_store("NO ROOM", 2);
+        }
+    }
+    heap_caps_free(take);
+    heap_caps_free(mono);
+    heap_caps_free(out);
+    if (!s_was_monitoring) (void)sloop_rec_monitor(false);
+    return rc;
 }
 
 static uint32_t sig_mix(uint32_t h, uint32_t v)
@@ -292,6 +383,9 @@ static uint32_t sample_sig(const app_state_t *st)
     h = sig_mix(h, s_chop_mode);
     h = sig_mix(h, s_chop_loop);
     h = sig_mix(h, s_maxlen_idx);
+    h = sig_mix(h, s_rec_on);
+    h = sig_mix(h, s_rec_uac);
+    h = sig_mix(h, rec_elapsed_s());
     h = sig_mix(h, st->mode);
     h = sig_mix(h, (uint32_t)sloop_ui_selected_track());
     h = sig_mix(h, (uint32_t)sloop_ui_selected_engine());
@@ -933,6 +1027,20 @@ static void draw_engine(lv_layer_t *layer)
     }
 }
 
+static void draw_record_chip(lv_layer_t *layer)
+{
+    /* FILES 动作行：idle `Record 5s`；录音中红色 `Stop (n s)`（n = 已录秒数）；
+     * UAC 未开流（uac != 1）时灰。 */
+    const bool on = s_rec_on;
+    const bool enabled = s_rec_uac == 1u;
+    char b[24];
+    if (on) snprintf(b, sizeof b, "Stop (%u s)", (unsigned)rec_elapsed_s());
+    else snprintf(b, sizeof b, "Record %us", (unsigned)SAMPLE_REC_SECONDS);
+    const uint32_t bg = on ? UI_ERROR : enabled ? UI_PANEL_HI : UI_PANEL;
+    const uint32_t fg = on ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM;
+    schip_col(layer, SAMPLE_REC_X, SAMPLE_REC_Y, SAMPLE_REC_W, SAMPLE_REC_H, b, bg, fg);
+}
+
 static void draw_files(lv_layer_t *layer)
 {
     uint32_t frames = 0;
@@ -1227,6 +1335,7 @@ static void sample_draw(lv_event_t *e)
           true);
     schip(layer, SAMPLE_CLEAR_X, SAMPLE_OPEN_Y, SAMPLE_CLEAR_W, SAMPLE_OPEN_H, "Clear", false,
           s_src_n > 0u);
+    if (s_mode == SLOOP_UI_SAMPLE_MODE_FILES) draw_record_chip(layer);
     stext(layer, &lv_font_montserrat_14, SAMPLE_HINT_X, SAMPLE_OPEN_Y, SAMPLE_HINT_W,
           SAMPLE_OPEN_H, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT,
           s_mode == SLOOP_UI_SAMPLE_MODE_CHOP
@@ -1319,12 +1428,14 @@ static bool sample_act(uint8_t ctl, uint8_t row, int16_t value, int8_t d, int16_
         *result = row;
         break;
     case SLOOP_SAMPLE_CTL_FILES:
+        if (s_mode != SLOOP_UI_SAMPLE_MODE_FILES && s_rec_on) (void)rec_finish();
         s_mode = SLOOP_UI_SAMPLE_MODE_FILES;
         s_peaks_n = 0;
         s_src_rev = 0;
         *result = 0;
         break;
     case SLOOP_SAMPLE_CTL_CHOP:
+        if (s_mode != SLOOP_UI_SAMPLE_MODE_CHOP && s_rec_on) (void)rec_finish();
         s_mode = SLOOP_UI_SAMPLE_MODE_CHOP;
         s_src_rev = 0;
         *result = 1;
@@ -1625,6 +1736,50 @@ static bool sample_act(uint8_t ctl, uint8_t row, int16_t value, int8_t d, int16_
         *result = v;
         break;
     }
+    case SLOOP_SAMPLE_CTL_RECORD: {
+        if (s_rec_on) {
+            *result = rec_finish();
+            if (*result < 0) *err = 2;
+            break;
+        }
+        sloop_rec_state_t rs;
+        sloop_rec_state(&rs);
+        s_rec_uac = rs.uac;
+        if (rs.uac != 1u) {
+            status_store("NO FM-1", 3);
+            *result = -1;
+            *err = 1;
+            break;
+        }
+        s_was_monitoring = rs.monitoring != 0u;
+        if (!s_was_monitoring && sloop_rec_monitor(true) != ESP_OK) {
+            status_store("NO FM-1", 3);
+            *result = -1;
+            *err = 1;
+            break;
+        }
+        if (sloop_rec_record_ex(true, false) != ESP_OK) {
+            const sloop_rec_err_t e = sloop_rec_last_error();
+            if (e == SLOOP_REC_ERR_SD || e == SLOOP_REC_ERR_SD_LOST) {
+                status_store("NO SD", 2);
+                *result = -2;
+            } else if (e == SLOOP_REC_ERR_NO_UAC) {
+                status_store("NO FM-1", 3);
+                *result = -1;
+            } else {
+                status_store("REC ERR", 2);
+                *result = -3;
+            }
+            *err = 1;
+            if (!s_was_monitoring) (void)sloop_rec_monitor(false);
+            break;
+        }
+        s_rec_on = true;
+        s_rec_start_ms = lv_tick_get();
+        status_store("REC", 3);
+        *result = 1;
+        break;
+    }
     default:
         *err = 2;
         break;
@@ -1656,6 +1811,9 @@ lv_obj_t *page_sample_build(lv_obj_t *parent)
     s_src_rev = 0;
     info_poll(true);
     src_snapshot();
+    app_state_t st;
+    state_get_copy(&st);
+    s_rec_uac = st.media_rec.uac;
     if (s_info[s_slot].used) {
         size_t n = strnlen(s_info[s_slot].name, sizeof s_info[s_slot].name);
         if (n > 8u) n = 8u;
@@ -1667,6 +1825,8 @@ lv_obj_t *page_sample_build(lv_obj_t *parent)
 
 void page_sample_forget(void)
 {
+    /* 离页时仍在录：按完成路径收尾一次（不允许后台继续录而界面已走）。 */
+    if (s_rec_on) (void)rec_finish();
     s_obj = NULL;
     s_drag_mark = 0xFFu;
     s_press_ctl = 0xFFu;
@@ -1678,6 +1838,11 @@ void page_sample_forget(void)
 void page_sample_update(const app_state_t *st)
 {
     if (s_obj == NULL || st == NULL) return;
+
+    s_rec_uac = st->media_rec.uac;
+    if (s_rec_on && (uint32_t)(lv_tick_get() - s_rec_start_ms) >= SAMPLE_REC_MS) {
+        (void)rec_finish();
+    }
 
     char text[64];
     if (sloop_ui_text_poll(text, sizeof text)) {
@@ -1949,7 +2114,9 @@ uint8_t sloop_ui_sample_mode_get(void)
 
 void sloop_ui_sample_mode_set(uint8_t mode)
 {
-    s_mode = mode != 0u ? SLOOP_UI_SAMPLE_MODE_CHOP : SLOOP_UI_SAMPLE_MODE_FILES;
+    const uint8_t next = mode != 0u ? SLOOP_UI_SAMPLE_MODE_CHOP : SLOOP_UI_SAMPLE_MODE_FILES;
+    if (next != s_mode && s_rec_on) (void)rec_finish();
+    s_mode = next;
     s_src_rev = 0;
     s_peaks_n = 0;
     invalidate();

@@ -4070,6 +4070,10 @@ static int tap_command(int argc, char **argv)
             printf("TAP %ld,%ld page=%u -> SAMPLE action=engine slot=%u value=%d delta=%+d\n", x,
                    y, page, (unsigned)row, v, (int)r.d);
             break;
+        case SLOOP_SAMPLE_CTL_RECORD:
+            printf("TAP %ld,%ld page=%u -> SAMPLE action=record state=%d status=\"%s\"\n", x, y,
+                   page, v, st);
+            break;
         default:
             printf("TAP %ld,%ld page=%u -> SAMPLE ctl=%u value=%d\n", x, y, page, (unsigned)ctl,
                    v);
