@@ -17,11 +17,22 @@ CONFIG_SPIRAM_MODE_HEX=y
 CONFIG_SPIRAM_SPEED_200M=y
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 
+# 构建优化档（5E-6 DI-115）：默认的 DEBUG 档（-Og）让 LVGL/页面绘制的整屏重绘
+# 慢一倍以上，播放中切页会把音频任务挤到 xrun。引擎（sloop_core）自带 -O2 不受影响；
+# 这里把全工程的默认档提到 PERF（-O2），换取 UI 重绘的 CPU 时间。
+# ⚠️ 改本项后须 `rm firmware/sdkconfig` 再构建（DI-2）。
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
 # 日志
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
 # console 主通道走 USB-Serial-JTAG（SCR/注入命令与日志同在 /dev/ttyACM0）
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# LVGL 旋转交给 PPA（5E-6 DI-115）：本机面板是竖屏批次，UI 为 1280×720 横屏，
+# esp_lvgl_port 默认用软件旋转（每个绘制区逐像素转置，整屏切页时把音频任务的
+# cache 冲光）。PPA 是 P4 的像素加速器，旋转/缩放走硬件。
+CONFIG_LVGL_PORT_ENABLE_PPA=y
 
 # UI 字体（sloop_ui：页签/正文/大号数值；LVGL 内置 Montserrat，无新增字体资产）
 CONFIG_LV_FONT_MONTSERRAT_16=y
