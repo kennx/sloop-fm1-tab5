@@ -25,7 +25,7 @@
 
 | 项 | 结果 | 文件 |
 |---|---|---|
-| 构建 ×2 | rc 0 / 0，两遍 `warning:` 0 | `build-1.log`、`build-2.log` |
+| 构建 ×2（+ 复审修复后一遍） | rc 0 / 0 / 0，三遍 `warning:` 0 | `build-1.log`、`build-2.log`、`build-3-review-fix.log` |
 | `scripts/sloop-rec-test.sh`（新） | **PASS**（写读/回绕/溢出丢最旧/欠载） | `ring-test.log` |
 | `scripts/state-test.sh` | 70/70 PASS | `state-test.log` |
 | `device-selftest.py` | **182/182**（identical 182 / mismatch 0 / health 0） | `device-selftest.out` |
