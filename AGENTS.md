@@ -48,10 +48,10 @@ sloop-fm1-tab5/
 │   │   ├── sloop-fm1-firmware.md
 │   │   ├── sloop-fm1-go.md
 │   │   └── editor-protocol.md
-│   ├── deferred-issues.md         # 延迟处理问题清单（活文档：条目解决即删，见 §6）
-│   ├── design/                    # 架构决策与移植路线图（001-idf-version、002-port-roadmap、003-phase2-entry、004-upstream-import、005-ui-architecture、006-keyboard-mapping、007-audio-lifecycle、008-param-pages、009-storage-backend、010-sequencer-arranger、011-sound-design、012-feature-parity-checklist、013-usb-midi-host、014-dual-mode-scheduling、015-uac-audio-path、016-media-assets-and-patterns、017-audio-deadline-and-ui-acceleration）
+│   ├── deferred-issues.md         # 延迟处理问题清单（活文档：解决即删，见 §6）
+│   ├── design/                    # 架构决策与移植路线图（001-idf-version、002-port-roadmap、003-phase2-entry、004-upstream-import、005-ui-architecture、006-keyboard-mapping、007-audio-lifecycle、008-param-pages、009-storage-backend、010-sequencer-arranger、011-sound-design、012-feature-parity-checklist、013-usb-midi-host、014-dual-mode-scheduling、015-uac-audio-path、016-media-assets-and-patterns、017-audio-deadline-and-ui-acceleration、018-shell-menu-single-page-scope）
 │   ├── superpowers/               # AI 协作工作流产物：specs/（移植设计规格）与 plans/（分阶段详细实施计划）
-│   └── dev/                       #    开发日志/环境/设备档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d}.md；5E 收口后补 5e）
+│   └── dev/                       #    开发日志/环境/档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d,5e}.md）
 │       └── reference/             #    AGENTS.md 拆出的全文参考（本文件只留索引）：firmware-map.md 组件现状 · scripts.md 脚本逐条 ·
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
