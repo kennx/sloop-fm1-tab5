@@ -1174,6 +1174,21 @@ bool sloop_ui_render_pause(bool on)
     return true;
 }
 
+bool sloop_ui_input_pause(bool on)
+{
+    if (!s_started) return true;
+    if (!bsp_display_lock(1000)) return false;
+    if (s_timer != NULL) {
+        if (on) lv_timer_pause(s_timer);
+        else lv_timer_resume(s_timer);
+    }
+    /* 触摸 indev（含注入用的临时 pointer）在 LVGL 自己的定时器里被轮询：按压期间每拍都会喂 PRESSING，
+     * 换轨后第一拍就把手势取消（page_seq.c 的「中途换轨：放弃」）。调试窗口连轮询一起停。 */
+    lv_indev_enable(NULL, !on);
+    bsp_display_unlock();
+    return true;
+}
+
 uint32_t sloop_ui_input_quiesce_dropped(void)
 {
     return input_quiesce_dropped();

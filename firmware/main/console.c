@@ -25,7 +25,8 @@
  *    走一次 CMD_SET_PARAM_BATCH；id 在该轨上无描述符时回 PARAM ERR 且不写。
  *    PARAM RAW <id> <value> 跳过 desc 预判直接下发，用于验证引擎「无描述符 id
  *    逐条忽略」的路径（正常 PARAM 在 console 层就拒绝了）。
- *  - UI：切页（UI <mixer|seq|live|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`；PLAY/TRANSPORT 自 5D-2 Task 6 退役，`UI play` / `UI transport` 回 `UI ERR page`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；QUIESCE <on|off>
+ *  - UI：切页（UI <mixer|seq|live|sound|sample|dsyn|fm6p|projects|presets|song|system|tools|device>（另：analog/fm6 是 sound 的别名；退役页名与未匹配页名回 `UI ERR page` / `UI ERR not_registered`；PLAY/TRANSPORT 自 5D-2 Task 6 退役，`UI play` / `UI transport` 回 `UI ERR page`））；CLICK <x> <y> 走 LVGL 真实点击路径；SCROLL <x> <y> 滚 Sequencer 页的滚动容器（5D-1b）；无参打印当前页；PAUSE <on|off>
+ *    暂停 30ms 页面定时器并禁用触摸 indev 轮询（键盘注入照常，注入脚本用来把换轨与松手压进同一拍）；QUIESCE <on|off>
  *    手动复验诊断期静默；MEM 打印页面注册表/懒建的 LVGL 池水位（每页 est 预算 vs
  *    实测 delta）；WINDOW [<start> <len>] 写步窗（start 16 对齐 0..48、len 1..16，
  *    无参打印当前窗口）；LANE [<0..15>] 读/写 Sequencer 页选中的鼓 lane（页内局部态，
@@ -3501,6 +3502,23 @@ static int ui_command(int argc, char **argv)
          * 构建失败——不打印会误导的 armed 标志。 */
         printf("UI FORCEFAIL page=%s (%u) %s state=%s\n", k_page_names[page], (unsigned)page,
                on ? "on" : "off", ui_page_state_name(page));
+        return 0;
+    }
+    if (argc == 3 && strcasecmp(argv[1], "pause") == 0 &&
+        (strcasecmp(argv[2], "on") == 0 || strcasecmp(argv[2], "off") == 0)) {
+        /* 只暂停 30ms 页面定时器（页面 update / 重绘），不动输入：按键 / 触摸照常处理。
+         * 注入脚本用它把「换轨 + UI UP」压进同一拍，验证松手时的轨守卫（gesture_end）而不是
+         * update-time 取消——后者会让守卫用例假通过。 */
+        bool on = strcasecmp(argv[2], "on") == 0;
+        if (sloop_ui_current_page() >= APP_STATE_PAGES) {
+            printf("UI ERR not_started\n");
+            return 1;
+        }
+        if (!sloop_ui_input_pause(on)) {
+            printf("UI PAUSE %s ERR lock_timeout\n", on ? "on" : "off");
+            return 1;
+        }
+        printf("UI PAUSE %s\n", on ? "on" : "off");
         return 0;
     }
     if (argc == 3 && strcasecmp(argv[1], "quiesce") == 0 &&

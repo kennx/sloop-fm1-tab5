@@ -1067,6 +1067,12 @@ bool sloop_ui_quiesced(void);
  * 与 quiesce 的区别：拖拽/按压等输入侧状态跨截屏保持。返回是否已处于目标态。 */
 bool sloop_ui_render_pause(bool on);
 
+/* 注入调试（console `UI PAUSE`）：暂停 30ms 页面定时器**并**禁用触摸 indev（LVGL 的 indev 轮询会
+ * 持续给按压注入喂 PRESSING，换轨时把走了一半的拖动取消——要让 gesture_end 的轨守卫用例可复现，
+ * 这段窗口必须连触摸轮询一起停掉）。键盘注入走 sloop_ui_input_key，不受影响；`UI UP` 之前须先 off。
+ * 与 quiesce 的区别：输入事件不丢弃（只是不轮询 indev），LVGL 刷新定时器不停止。取锁超时 ⇒ false。 */
+bool sloop_ui_input_pause(bool on);
+
 /* 诊断期丢弃的键盘事件数（恢复后清零；KEY STATS 回读）。 */
 uint32_t sloop_ui_input_quiesce_dropped(void);
 
