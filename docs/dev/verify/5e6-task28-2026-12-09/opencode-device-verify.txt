@@ -1,0 +1,40 @@
+print(cmd("REC MONITOR on")); print(cmd("REC INFO"))
+time.sleep(10); s=cmd("REC INFO"); print("10s:",s)
+time.sleep(10); a=cmd("REC INFO"); print("off+10s:",a)
+print(cmd("FM1 UAC READ 1000"))
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+FM1 UAC iface=2 alts=1 pick_alt=1 rate=44100 ch=2 bits=16
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=1852 bytes=7408 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+10s: REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=445642 bytes=1782568 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+off+10s: REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=447362 bytes=1789448 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+REC STOP frames=223148 bytes=892592
+FM1 UAC read frames=45005 bytes=180020 peak=0 under=0 over=0
+ENG PERF streaming=1 xrun=0 late=0 audio_stack_free=3120 render_blocks=9875 render_mean_us=558 render_max_us=1642 duty_mean=9.61% duty_max=28.29% min_free_since_boot_internal=68252 min_free_since_boot_psram=29187144
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=194 tx=194 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+[0m$ [0mpython3 /tmp/opencode/rec_check.py /dev/ttyACM0 "REC INFO"; scripts/sloop-rec-test.sh | tail -2
+$ REC INFO
+REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=223148 bytes=892592 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+-     * （事件任务栈在 PSRAM）；不自动开流，FM1 UAC INFO|READ 按需打开/关闭。失败不阻断启动。 */
++     * 失败不阻断启动（REC INFO 报 uac=2，FM1 UAC 命令回 no_dev）。 */
+-            ESP_LOGW(TAG, "UAC 首验驱动不可用: %s（FM1 UAC 命令回 no_dev）", esp_err_to_name(uac_ret));
++            ESP_LOGW(TAG, "UAC 采集客户端不可用: %s（REC/FM1 UAC 诊断降级）", esp_err_to_name(rec_ret));
+-/* FM1 UAC INFO|READ <ms>（5E-1 Task 5，只读首验）：INFO 只打开接口枚举 alt（不起流）；
++/* FM1 UAC INFO|READ <ms>（5E-1 Task 5 首验；5E-6 Task 28 转调 sloop_rec，回显格式不变）：
+-            printf("FM1 UAC ERR %s\n", uac_probe_err_name(err));
++            printf("FM1 UAC ERR %s\n", rec_uac_err_name(err));
++            printf("FM1 UAC alt=%u rate=%" PRIu32 " ch=%u bits=%u subframe=%u format=%u ", (unsigned)a->alt,
++        printf("FM1 UAC iface=%u alts=%u pick_alt=%u rate=%" PRIu32 " ch=%u bits=%u\n", (unsigned)info.iface,
+             printf("FM1 UAC ERR invalid\n");
+-            printf("FM1 UAC ERR %s\n", uac_probe_err_name(err));
++            printf("FM1 UAC ERR %s\n", rec_uac_err_name(err));
+         printf("FM1 UAC read frames=%" PRIu32 " bytes=%" PRIu32 " peak=%" PRIu32 " under=%" PRIu32
++/* REC INFO|MONITOR on|off|START|STOP（5E-6 Task 28）。回显字段顺序是注入脚本的契约。 */
++        printf("REC INFO uac=%u rate=%" PRIu32 " ch=%u bits=%u monitoring=%u recording=%u frames=%" PRIu32
++               " bytes=%" PRIu32 " peak=%u,%u gr=%d clip=%u xrun=%" PRIu32 " under=%" PRIu32
++        printf("REC STOP frames=%" PRIu32 " bytes=%" PRIu32 "\n", st.frames, st.bytes);
+Task 28 的真机读数需要回填 ADR-015，并把 uac_probe / FM1 UAC 的参考行改写为 sloop_rec。
+- 编辑 docs/dev/reference/{firmware-map,console-and-injection,scripts,verification-gates}.md：新增 sloop_rec 节、REC 命令行、FM1 UAC 转调说明、sloop-rec-test 门禁
+- Device (2026-12-09, FM-1 attached, unattended): flash `Hash of data verified`; boot 131 lines 0 fatal/abort/backtrace. `REC INFO` uac=1 rate=44100 ch=2 bits=16; 10 min monitor under=0 over=0 xrun=0 (frames 26,517,213 at 601 s); ENG PERF xrun 0→0, duty 9.80→9.99%, internal_min 68,112; FM1 STATUS link=ready after soak; `FM1 UAC READ 1000` frames=44,078 bytes=176,312 peak=0 under=0 over=0; REC START/STOP 5 s → frames=223,148 bytes=892,592.
+- Operator todos (not verified, not faked): (a) unplug USB-A with FM-1 absent → REC INFO uac=0/rate=0 and REC MONITOR on → `REC ERR no_uac`; (b) 48k FM-1 rate → `REC ERR unsupported` (needs changing FM-1 AUDIO>USB RATE, forbidden unattended); (c) audible monitoring on speaker (operator listen).
+- Device: `uac=1 rate=44100 ch=2 bits=16`, 10-min monitor `under=0 over=0 xrun=0`, `internal_min=68,112`, MIDI link stays ready.

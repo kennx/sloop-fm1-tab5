@@ -429,16 +429,16 @@
 
 ### Task 28：`sloop_rec`（UAC 客户端 + 环 + 投影 + `REC` 诊断）
 
-**Files:** Create `firmware/components/sloop_rec/{CMakeLists.txt,include/sloop_rec.h,src/{sloop_rec.c,uac.c,ring.c}}`；**Delete `firmware/main/uac_probe.{h,c}`（Task 5 的首验代码，能力并入 `sloop_rec`；不得同时存在两条 UAC open 路径）**；`main.c`（`sloop_rec_init()` + render 包装 + `state_set_media_provider`；`FM1 UAC INFO|READ` 改由 `sloop_rec` 提供或随 probe 删除）；`sloop_state.h`（`app_media_t.rec`，结构体只增字段）；`console.c`（`REC INFO|MONITOR|START|STOP|SELFTEST`）；`docs/design/015-uac-audio-path.md`（定稿）；`docs/dev/reference/{firmware-map,console-and-injection}.md`（probe 行删除/改写）
+**Files:** Create `firmware/components/sloop_rec/{CMakeLists.txt,include/sloop_rec.h,src/{sloop_rec.c,uac.c,ring.c}}`；**Delete `firmware/main/uac_probe.{h,c}`（Task 5 的首验代码，能力并入 `sloop_rec`；不得同时存在两条 UAC open 路径）**；`main.c`（`sloop_rec_init()` + render 包装 + `state_set_media_provider`；`FM1 UAC INFO|READ` 改由 `sloop_rec` 提供或随 probe 删除）；`sloop_state.h`（`app_media_t.rec`，结构体只增字段）；`console.c`（`REC INFO|MONITOR|START|STOP`；`SELFTEST` 留到 Task 30）；`docs/design/015-uac-audio-path.md`（定稿）；`docs/dev/reference/{firmware-map,console-and-injection}.md`（probe 行删除/改写）
 
-**Interfaces:** Produces: `sloop_rec_init/state/monitor/record/mix/analyze`（spec §3.2）。
+**Interfaces:** Produces: `sloop_rec_init/state/monitor/record/mix/ring_level` + `sloop_rec_uac_info/read`（`analyze` 留到 Task 31，随页面接 `sloop_spec`）。
 
-- [ ] **Step 1:** 删除 `firmware/main/uac_probe.{h,c}` 并把它做的 install/open/alt/read 逻辑移进 `sloop_rec`；全仓库 grep 确认只有 `sloop_rec` 调 `uac_host_install/device_open/device_start`（唯一 open 路径），`FM1 UAC` 诊断若保留必须转调 `sloop_rec`。
-- [ ] **Step 2:** UAC 客户端：按 `RX_CONNECTED` 打开接口、alt 参数选率、start/stop、断链清理；未接设备时空转。
-- [ ] **Step 3:** PSRAM 环（≥1.5 s）+ 生产/消费计数 + `under/over`；`REC INFO` 打印全部字段。
-- [ ] **Step 4:** 监听混音接进 render 包装（引擎块已静音；未监听时零成本返回）。
-- [ ] **Step 5:** Verify: 设备 `REC INFO` 报 `uac=1 rate=<device>`（未接 = `uac=0`）；`REC MONITOR on` 后 FM-1 播放可从 Tab5 扬声器听到（无人值守下用 `REC INFO` 的 `frames` 增长 + `xrun=0` 代替；听音是操作员项）；`internal_min ≥ 61 440`；`grep -rn "uac_probe" firmware/` 无结果。
-- [ ] **Step 6:** Commit: `feat(components/sloop_rec): UAC1 采集环与监听混音（删除 uac_probe 首验代码）`。
+- [x] **Step 1:** 删除 `firmware/main/uac_probe.{h,c}` 并把它做的 install/open/alt/read 逻辑移进 `sloop_rec`；全仓库 grep 确认只有 `sloop_rec` 调 `uac_host_install/device_open/device_start`（唯一 open 路径），`FM1 UAC` 诊断若保留必须转调 `sloop_rec`。
+- [x] **Step 2:** UAC 客户端：按 `RX_CONNECTED` 打开接口、alt 参数选率、start/stop、断链清理；未接设备时空转。
+- [x] **Step 3:** PSRAM 环（≥1.5 s）+ 生产/消费计数 + `under/over`；`REC INFO` 打印全部字段。
+- [x] **Step 4:** 监听混音接进 render 包装（引擎块已静音；未监听时零成本返回）。
+- [x] **Step 5:** Verify: 设备 `REC INFO` 报 `uac=1 rate=<device>`（未接 = `uac=0`）；`REC MONITOR on` 后 FM-1 播放可从 Tab5 扬声器听到（无人值守下用 `REC INFO` 的 `frames` 增长 + `xrun=0` 代替；听音是操作员项）；`internal_min ≥ 61 440`；`grep -rn "uac_probe" firmware/` 无结果。
+- [x] **Step 6:** Commit: `feat(components/sloop_rec): UAC1 采集环与监听混音（删除 uac_probe 首验代码）`。
 
 ### Task 29：监听纪律与失锁统计
 

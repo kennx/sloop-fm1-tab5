@@ -1,0 +1,28 @@
+
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+sloop>  FM1 UAC INFO
+FM1 UAC alt=1 rate=44100 ch=2 bits=16 subframe=2 format=1 freqs=44100,48000
+FM1 UAC iface=2 alts=1 pick_alt=1 rate=44100 ch=2 bits=16
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=444718 bytes=1778872 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+sloop>  REC STOP
+REC ERR invalid
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  REC START
+REC START
+sloop>  REC STOP
+REC STOP frames=225005 bytes=900020
+sloop>  FM1 UAC READ 1000
+FM1 UAC read frames=44079 bytes=176316 peak=0 under=0 over=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=277944 bytes=1111776 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=-
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=176 tx=176 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  ENG MEM
+ENG MEM internal_free=68439 internal_min=68252 psram_free=29187144 psram_min=29187144
+sloop>  
