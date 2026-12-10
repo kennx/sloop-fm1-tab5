@@ -1,0 +1,7 @@
+esptool rc 0
+bytes 7211
+fatal 0 []
+abort 0 []
+backtrace 0 []
+Guru Meditation 0 []
+main stack hwm 1 ['I (4462) sloop_tab5: main stack hwm=640 bytes']
