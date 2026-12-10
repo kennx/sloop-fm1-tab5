@@ -1,0 +1,20 @@
+# soak 20261210-090232 port=/dev/ttyACM0 requested=300s measured=301s interval=60s cycle=12s
+# t_s internal_free internal_min psram_free streaming xrun audio_stack_free render_blocks render_mean_us render_max_us duty_mean duty_window duty_max key_count key_mean_us key_max_us input_stack_free ui_pool_free page bpm vbus_mv shunt_uv cur_ma temp_c ina
+1  66695  62624  29066596  1  0  2944  34541  1973  7920  33.99  nan  136.46  144  162519  474912  7844  52200  20  120  975  0  0  31.1  ok
+61  66471  62624  29066396  1  0  2944  44877  1937  7920  33.37  31.29807469040247  136.46  166  153427  474912  7844  52196  20  120  975  0  0  30.1  ok
+121  66475  62624  29066396  1  0  2944  55216  1926  7920  33.18  32.35529451591062  136.46  194  147842  474912  7844  52224  20  120  975  0  0  30.1  ok
+181  66475  62624  29066396  1  0  2944  65551  1912  7920  32.94  31.657770682148048  136.46  216  142869  474912  7844  52180  20  120  976  0  0  30.1  ok
+241  66471  62624  29066396  1  0  2944  75885  1906  7920  32.84  32.20567640797372  136.46  244  139432  474912  7844  52216  20  120  976  -3  -1  30.1  ok
+301  66471  62624  29066396  1  0  2944  86221  1894  7920  32.63  31.088218846749232  136.46  266  135779  474912  7844  52200  20  120  976  -3  -1  30.1  ok
+
+内存判定：HEAP_FLOOR=61440B（internal_free 与 internal_min），HEAP_NET_FLOOR=-8192B（首末差），HEAP_JITTER=2048B（连续 3 采样非增累计下滑容差）
+占空比判定：上限 40.00%（内容相关稳态上限；阶段 2 静默基线 9.44% 仅记录），应用于相邻采样 duty_window=(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；duty_mean 保留本次启流累计值，首样本无窗口不判
+池检查：SEQUENCER 稳态 ×10 轮（代表页 mixer→sound→tools→dsyn→live→song→projects→system→recorder + 最坏对 presets↔fm6p（每轮菜单开合 ×3） →seq）；pool_free 52212 -> 52200（Δ=-12B，单次最小 -40B，容差 ±128B）
+逐轮 pool_free: 52212 52224 52192 52188 52240 52204 52228 52188 52184 52188 52200
+save 窗口：关闭（xrun 必须为 0）
+实测时长 301s / 请求 300s
+功耗记录（仅记录，不设门禁）：INA226 ina=ok 6/6 次；vbus_mv 975..976 mV（6/6 次有效）；shunt_uv -3..0 µV（6/6 次有效）；cur_ma -1..0 mA（6/6 次有效）
+温度记录（仅记录，不设门禁）：temp_c 30.1..31.1 ℃（6/6 次有效），首 31.1 → 末 30.1
+断言失败 0 项
+判定问题：无
+VERDICT: PASS
