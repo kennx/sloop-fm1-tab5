@@ -69,7 +69,7 @@ be6dc22 test(scripts): 校准字体度量后的矩阵锚点
 ## 3. 机器门禁结果（最终固件 `976337c`）
 
 全部证据在 `docs/dev/verify/5-pf4-20261210/`（`task-13-readme.md` 为门禁索引，
-`task-13-SHA256SUMS` 为 217 项校验和）。
+`task-13-SHA256SUMS` 为 221 项校验和，目录级 `SHA256SUMS` 为 77 项）。
 
 ### 3.1 构建 / 烧录 / 启动
 
@@ -112,7 +112,7 @@ be6dc22 test(scripts): 校准字体度量后的矩阵锚点
 |---|---|---|---|
 | 主题往返 | `STORE SETTINGS INFO` → palette 5/6/4 + `UI system` + `SCR` ×3 → 还原 + `SAVE` → 硬复位 → 读回 | 入口 `palette=5 theme_on=0` → 深/浅/MONO 三张 → 复位读回 `palette=5 theme_on=0 dirty=0` | `5-pf2-20261210/task-7-theme.{out,log,png}` |
 | 15 min soak（5F-1） | `soak.py PORT --duration 300 --interval 60` | rc 0；6 采样 / 1,405 PASS / 0 FAIL；`internal_min` **62,624B**（≥61,440）、`xrun=0`、`duty_window` ≤32.36%、池往返 Δ−12B / 单次 −40B | `5-pf-20261210/task-4-soak-pass.{log,summary.txt}` |
-| 30 min 阶段 soak | `soak.py PORT --duration 1800 --interval 60 --save-window 900` | **本批未执行**（Task 12/13 口径不含；沿用 5F-1 的 300s soak 作为机器侧稳定性证据） | — |
+| 30 min 阶段 soak | `soak.py PORT --duration 1800 --interval 60 --save-window 900` | rc 0；16 采样 / 1,801 s / 0 FAIL；`internal_min` **62,624 B**（≥61,440）、`internal_free` 66,471→66,471 B、`xrun` 窗口增量 **0**、`duty_window` ≤**17.94%**、池往返 Δ+4 B / 单次 −48 B（含菜单开合 ×3） | `task-15-soak-1800.{log,summary.txt}` |
 
 ## 4. 与规格的偏差 / 过程红项
 
@@ -127,8 +127,9 @@ be6dc22 test(scripts): 校准字体度量后的矩阵锚点
    最终轮 `+0` 全绿，失败证据保留。
 4. **矩阵 2 条 SKIP**：`device-no-link` / `recorder-no-link` 需**拔掉 FM-1**；本轮 FM-1
    在链，SKIP **不是通过**。
-5. **soak 口径**：5F-1 的 300s soak 是最终可用的机器侧稳定性读数；计划 Task 15 的
-   1800s 阶段 soak 未在本批执行，不据此宣称已通过。
+5. **soak 口径**：5F-1 的 300s soak 与本次 1800s 阶段 soak（Task 15 Step 4）均已通过；
+   两者是同一 `976337c` 固件源码（补跑时 HEAD 仅多文档提交，重烧 App version `c3ae335`），
+   判据未改。
 6. **ADR-018 两项 ⚠️ 待补**：壳/菜单的**对象自身 delta** 在 5F-1 Task 1/2 未留可入库的
    原始开合日志；已回填可查的替代读数（壳替换后 base 净降 −2,224B；30 次菜单开合
    Δ−12B / 单次 −40B），不填推测值。
@@ -143,7 +144,8 @@ be6dc22 test(scripts): 校准字体度量后的矩阵锚点
 - **2 条 no-link SKIP**：拔掉 FM-1 后 `--pages device` / `--pages recorder` 补跑。
 - **操作员项**：`step_edit` ⑦ `STEP_CHANGED`（FM-1 面板改一步）；`sync` ⑦a/b/c
   （拧旋钮 push / 拔线 / 重插）、section LOAD/STORE、有链停链/提交。
-- **30 min 阶段 soak**：未在本批执行。
+- **30 min 阶段 soak**：已补跑 1800 s 并通过（Task 15 Step 4；读数见 §3.4，
+  证据 `task-15-soak-1800.{log,summary.txt}`）。
 - **DI-96 ②**：单条 FM-1 请求偶发 400ms 超时仍未定位；harness 只读重发已缓解。
 - **DI-117**：录音 + SD 写盘期间 LVGL 锁可被占 >1s（`UI QUIESCE on` 偶发
   `lock_timeout`；矩阵/`rec_page_take` 已有界只读重发，断言未放宽）。

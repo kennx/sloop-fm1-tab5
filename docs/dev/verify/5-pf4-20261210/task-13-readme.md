@@ -27,6 +27,7 @@
 | 11 | 设备自检（第 2 次） | 同上 | rc 0；182/182，其余同上 | `task-13-selftest-2.out` |
 | 12 | 内部堆泄漏 | `python3 scripts/selftest-heap.py /dev/ttyACM0` | rc 0；run1 −268 B、run2 −36 B（门限 ≤1,024 B），收尾 66,915 B（≥61,440） | `task-13-heap.out` |
 | 13 | 描述符抽样 | `python3 scripts/desc-check.py /dev/ttyACM0` | rc 0；`passed=10/10 live=2/2 negative=7/7 result=PASS` | `task-13-desc.out` |
+| 14 | 30 min 阶段 soak（Task 15 Step 4 补跑，2026-12-10 23:26–23:57） | `python3 scripts/soak.py /dev/ttyACM0 --duration 1800 --interval 60 --save-window 900` | rc 0；16 采样 / 1,801 s / 断言失败 0 / 判定问题 0；`internal_min` **62,624 B**（≥61,440）、`internal_free` 66,471→66,471 B、`xrun` 0→0（save 窗口增量 **0** ≤16）、`duty_window` 最大 **17.94%**（≤40%）、池往返 Δ+4 B / 单次 −48 B（≤128 B，含菜单开合 ×3 ×10 轮）、无 panic/WDT | `task-15-soak-1800.log` / `task-15-soak-1800.summary.txt`（烧录/启动：`task-15-flash.log` / `task-15-boot.log`） |
 
 ## 2. 16 条注入场景（最终轮，2026-12-10 21:03–22:41）
 
@@ -110,7 +111,8 @@
 | `task-13-heap.out` | 两次全量自检的内部堆（−268 / −36 B） |
 | `task-13-desc.out` | 描述符 10 项 + live 2 项 + 越界 7 项 |
 | `task-13-tool-font-metrics.out` / `task-13-tool-gen-fonts.out` | 字体度量 22/22、三档字体逐字节 |
-| `task-13-SHA256SUMS` | 本任务证据（`task-12-*`、`task-13-*`）逐项 SHA256；`sha256sum -c` 全 OK |
+| `task-15-{flash,boot}.log` / `task-15-soak-1800.{log,summary.txt}` | Task 15 Step 4 补跑：烧录 3× `Hash of data verified`、35 s 硬复位启动无 fatal/panic、1800 s soak PASS（见 §1 #14） |
+| `task-13-SHA256SUMS` | 本任务证据（`task-12-*`、`task-13-*`、`task-15-*`）逐项 SHA256（221 项）；目录级 `SHA256SUMS` 追加 task-15 四项（77 项）；`sha256sum -c` 全 OK |
 
-> Task 11 的 `task-11-*` 证据与目录级 `SHA256SUMS` 保持原样（其登记行引用的哈希不因本任务改变）；
-> 本任务新增文件登记在 `task-13-SHA256SUMS`。
+> Task 11 的 `task-11-*` 证据与目录级 `SHA256SUMS` 的既有登记行保持原样（其哈希不因本任务改变）；
+> 本任务新增文件同时登记在 `task-13-SHA256SUMS` 与目录级 `SHA256SUMS`（后者追加 4 项，共 77 项）。
