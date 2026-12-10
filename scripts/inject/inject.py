@@ -559,31 +559,74 @@ C_PANEL_HI = (32, 40, 48) # UI_PANEL_HI 0x242B33 → rgb565 (32,40,48)
 C_PANEL_SEL = (40, 52, 64)  # UI_PANEL_SEL 0x2C3540
 C_TEXT = (240, 244, 248)  # UI_TEXT 描边（3px 焦点框）/ 焦点旋钮的数值
 C_TEXT_DIM = (144, 148, 160)  # UI_TEXT_DIM 0x8A949E → rgb565 (144,148,160)：非焦点旋钮文本
-# 页签条几何（历史两行页签；组表已随 5F Task 3 删除，脚本导航面在 Task 4 改菜单）：
-# 上行组签 y∈[4,36)、**104px** 宽、间距 8（9×104+8×8=1,000，右端 1,016 ≤ 1,280−216；
-# P4-F Task 4 起 9 组（新增 MIX）→ 5D-2 Task 6 起 8 组，122→104 见 ADR-005 §2 注）；下行子签 y∈[38,68)、
-# 176px，只显示当前组已注册页（固定 5 槽复用，右端 928）。页面区起点仍是 y=72，
-# 页内几何全部不变。
-# 探针取页签**左上内缘**（x = 签左 + 20，y = 行顶 + 4）：避开 10px 圆角与 16pt
-# 文本行（组签文本 ≈10..30，子签 ≈43..63），命中填充色（选中 UI_ACCENT / 未选中
-# UI_PANEL_HI）而不是字形抗锯齿。
-UI_TAB_X0, UI_TAB_GAP = 16, 8
-UI_GROUP_W, UI_GROUP_H, UI_GROUP_Y = 104, 32, 4
-UI_SUB_W, UI_SUB_H, UI_SUB_Y = 176, 30, 38
-UI_GROUP_SLOTS = 5                # 下行子签固定 5 槽（历史 UI_GROUP_MAX）
-# 9 组（5E-6 Task 31：第 9 组 REC = RECORDER 单页；组顺序 = 历史组表）
+C_ERROR = (224, 84, 40)  # UI_ERROR 0xE0542A → rgb565 (224,84,40)：锁定页页眉红字
+
+# 壳（5F spec §7.1，屏幕绝对坐标）：壳占 y∈[0,72)，页面区从 y=72 起（页内几何全部不变）。
+# 壳不是页面 hit-test 的一部分——`TAP` 对 y<72 一律 miss；壳/菜单的脚本入口是
+# `UI MENU …`、`UI CLICK <x> <y>`（真实 pointer 路径，能点到壳按钮/菜单行）与 `KEY`。
+SHELL_H = 72                              # UI_SHELL_H（= 页面区起点，历史页签条高）
+SHELL_PLAY_BTN = (8, 12, 56, 60)          # UI_SHELL_PLAY_X + UI_SHELL_BTN_W/H-Y
+SHELL_MENU_BTN = (64, 12, 112, 60)        # UI_SHELL_MENU_X + UI_SHELL_BTN_W/H-Y
+SHELL_TITLE_BOX = (124, 14, 760, 58)      # UI_SHELL_TITLE_X/Y/W/H
+SHELL_PRIMARY_BOX = (768, 8, 1272, 34)    # UI_SHELL_STATUS_X/W + UI_SHELL_PRIMARY_Y/H
+SHELL_SECONDARY_BOX = (768, 38, 1272, 64) # 同左 + UI_SHELL_SECONDARY_Y/H
+SHELL_PLAY_CLICK = (32, 36)               # 播放/停止键中心（▶ / ■）
+SHELL_MENU_CLICK = (88, 36)               # ⋮ 中心（开/关菜单）
+SHELL_PLAY_RIGHT = (34, 14, 42, 58)       # 图标右段：▶ 的斜边 vs ■ 的整块（见 nav_shell_probes）
+
+# 页菜单浮层（spec §7.1）：面板 x=124..524、y=8..692；页行 y=8+40i（i=0..14），
+# 分隔带 608..612，Undo 612..652、Redo 652..692（行下标 15/16，共 17 项）。
+MENU_X, MENU_Y, MENU_W, MENU_H = 124, 8, 400, 684
+MENU_ROW_H = 40
+MENU_SEP_Y, MENU_SEP_H = 608, 4
+MENU_UNDO_Y, MENU_REDO_Y = 612, 652
+MENU_ITEM_COUNT = 17
+
+# 菜单页序 = `TAB` 扁平轮转 = `UI MEM` 行序的唯一来源（固件 ui_menu.h 的 UI_MENU_LIST）。
+# run_nav 入口解析 ui_menu.h + sloop_state.h 做源码级交叉校验（见 nav_menu_source）。
+MENU_ORDER = ("seq", "live", "patterns", "song", "sound", "mixer", "sample", "dsyn", "fm6p",
+              "tools", "projects", "presets", "system", "device", "recorder")
+MENU_TITLES = ("SEQ", "LIVE", "PATTERNS", "SONG", "SOUND", "MIXER", "SAMPLE", "DSYN", "FM6P",
+               "TOOLS", "PROJECTS", "PRESETS", "SYSTEM", "DEVICE", "RECORDER")
+
+
+def menu_row_xy(i: int) -> tuple:
+    """菜单第 i 行中心（i=0..14 页行；15 = Undo、16 = Redo）。"""
+    if i < len(MENU_ORDER):
+        y = MENU_Y + MENU_ROW_H * i
+    else:
+        y = MENU_UNDO_Y if i == len(MENU_ORDER) else MENU_REDO_Y
+    return (MENU_X + MENU_W // 2, y + MENU_ROW_H // 2)
+
+
+# ---- 旧两行页签几何（deprecated；Task 4B 删除）-----------------------------------------
+# 导航面已改壳/菜单，nav 不再使用本段；`soak.py` 与 `screenshot_matrix.py` 仍 import 组表与
+# 这两支探针（它们的组语义改写属于 Task 4B），故只删掉了页签对象与旧的页签像素探针。
+# 组签/子签在固件已不存在，下面的坐标只是历史值，不要拿它们做新断言。
 UI_GROUP_NAMES = ("MIXER", "EDIT", "MIX", "SYNTH", "SEQ", "SONG", "FILE", "SYS", "REC")
+LEGACY_TAB_X0, LEGACY_TAB_GAP = 16, 8
+LEGACY_GROUP_W, LEGACY_GROUP_H, LEGACY_GROUP_Y = 104, 32, 4
+LEGACY_SUB_W, LEGACY_SUB_H, LEGACY_SUB_Y = 176, 30, 38
 
 
-UI_TAB_BAR_H = 72
+def group_tab_probe(i: int) -> tuple:
+    """（deprecated，4B 删除）旧上行组签 i 的左缘内探针。"""
+    return (LEGACY_TAB_X0 + i * (LEGACY_GROUP_W + LEGACY_TAB_GAP) + 20, LEGACY_GROUP_Y + 4)
+
+
+def sub_tab_probe(i: int) -> tuple:
+    """（deprecated，4B 删除）旧下行子签 i 的左缘内探针。"""
+    return (LEGACY_TAB_X0 + i * (LEGACY_SUB_W + LEGACY_TAB_GAP) + 20, LEGACY_SUB_Y + 4)
+
+
 # PATTERNS 页（5E-5 Task 24；page_patterns_layout.h 同源）：kind chip / 行 / 按钮的屏幕绝对
 # 坐标（页内 + 72px 页签条）。行 0 起始 y = 56，行高 70、间距 4。
 PAT_PAGE_ID = 22
-PAT_CHIP_PIANO = (430 + 80, UI_TAB_BAR_H + 8 + 16)
-PAT_CHIP_DRUMS = (430 + 160 + 12 + 80, UI_TAB_BAR_H + 8 + 16)
-PAT_CHIP_PIANO_PROBE = (430 + 8, UI_TAB_BAR_H + 8 + 6)
-PAT_CHIP_DRUMS_PROBE = (430 + 160 + 12 + 8, UI_TAB_BAR_H + 8 + 6)
-PAT_ROW0_Y = UI_TAB_BAR_H + 56
+PAT_CHIP_PIANO = (430 + 80, SHELL_H + 8 + 16)
+PAT_CHIP_DRUMS = (430 + 160 + 12 + 80, SHELL_H + 8 + 16)
+PAT_CHIP_PIANO_PROBE = (430 + 8, SHELL_H + 8 + 6)
+PAT_CHIP_DRUMS_PROBE = (430 + 160 + 12 + 8, SHELL_H + 8 + 6)
+PAT_ROW0_Y = SHELL_H + 56
 PAT_ROW_PITCH = 74
 PAT_LOAD = (16 + 912 + 48, PAT_ROW0_Y + 17 + 18)
 PAT_RENAME = (16 + 912 + 104 + 48, PAT_ROW0_Y + 17 + 18)
@@ -610,56 +653,6 @@ REC_ANA_TOGGLE = ((24 + 612 - 8 - 56 + 28, 400 + 13),    # spectrum
                   (644 + 612 - 8 - 56 + 28, 400 + 13),   # wave
                   (24 + 612 - 8 - 56 + 28, 524 + 13),    # pan
                   (644 + 612 - 8 - 56 + 28, 524 + 13))   # level
-
-
-def group_tab_xy(i: int) -> tuple:
-    """上行组签 i 的中心（屏幕绝对坐标；仅点击用途）。"""
-    return (UI_TAB_X0 + i * (UI_GROUP_W + UI_TAB_GAP) + UI_GROUP_W // 2,
-            UI_GROUP_Y + UI_GROUP_H // 2)
-
-
-def group_tab_probe(i: int) -> tuple:
-    """上行组签 i 的左缘内探针（避开圆角/文本）。"""
-    return (UI_TAB_X0 + i * (UI_GROUP_W + UI_TAB_GAP) + 20, UI_GROUP_Y + 4)
-
-
-def group_tab_box(i: int) -> tuple:
-    """上行组签 i 的整块矩形（屏幕绝对坐标；区域像素抽检用，与 group_tab_probe 同源几何）。"""
-    x = UI_TAB_X0 + i * (UI_GROUP_W + UI_TAB_GAP)
-    return (x, UI_GROUP_Y, x + UI_GROUP_W, UI_GROUP_Y + UI_GROUP_H)
-
-
-def sub_tab_probe(i: int) -> tuple:
-    """下行子签 i（当前组内下标）的左缘内探针。"""
-    return (UI_TAB_X0 + i * (UI_SUB_W + UI_TAB_GAP) + 20, UI_SUB_Y + 4)
-
-
-# 单页组（MIXER/EDIT/MIX/SONG）的选中态在上行组签、子行留空（5B-1 起五张族页
-# 退役，EDIT/MIX 也只剩一页；5B-2 起 MIXER 取代 TRACKS 组签与页名，页 id 不变；5B-3 起 SYS
-# 是 SYSTEM+DEVICE 两成员）；多页组（SYNTH/SEQ/FILE/SYS）的选中态在下行子签。5D-2 Task 6 起
-# 9 组 / 15 页（5E-6 Task 31），SEQ 组三页 = SEQ/LIVE/PATTERNS（子签 0/1/2）、第 9 组 REC 是
-# 单页组（TRANSPORT 与
-# PLAY 组已退役）。
-C_TAB_MIXER = group_tab_probe(0)
-C_TAB_EDIT = group_tab_probe(1)
-C_TAB_MIX = group_tab_probe(2)     # 5B-1 起 MIX 只有 TOOLS
-C_TAB_SYNTH = group_tab_probe(3)   # P4-D Task 8：SAMPLE/DSYN/FM6P 组
-C_TAB_SEQ = group_tab_probe(4)
-C_TAB_SONG = group_tab_probe(5)
-C_TAB_FILE = group_tab_probe(6)
-C_TAB_SYS = group_tab_probe(7)
-C_TAB_SEQ_PAGE = sub_tab_probe(0)   # SEQ 组子签 0 = SEQUENCER（5D-1a；启动页）
-C_TAB_LIVE = sub_tab_probe(1)       # SEQ 组子签 1 = LIVE（5D-2 Task 4；Task 6 起第二张子签）
-C_TAB_PATTERNS = sub_tab_probe(2)   # SEQ 组子签 2 = PATTERNS（5E-5 Task 24）
-C_TAB_SUB_EMPTY = sub_tab_probe(0)  # 单页组的子签槽 0：页签条底色（子行为空）
-C_TAB_SAMPLE = sub_tab_probe(0)
-C_TAB_DSYN = sub_tab_probe(1)
-C_TAB_FM6P = sub_tab_probe(2)
-C_TAB_PROJECTS = sub_tab_probe(0)
-C_TAB_PRESETS = sub_tab_probe(1)
-C_TAB_SYSTEM = sub_tab_probe(0)    # SYS 组（5B-3 两页）的子签 0
-C_TAB_DEVICE = sub_tab_probe(1)    # SYS 组子签 1
-C_ERROR = (224, 84, 40)  # UI_ERROR 0xE0542A → rgb565 (224,84,40)：锁定页页眉红字
 
 
 # 5D-1b 旧 STEP 页退役：步编辑一律经 console `SEQ APPLY TOGGLE`（state_apply）落状态层，不再有格 TAP；
@@ -695,9 +688,9 @@ def toggle_step(s: Session, track: int, step: int, label: str) -> None:
     s.expect(r"SEQ APPLY TOGGLE applied=1 seq=\d+ mode=\w+ late=\d drafts=0x[0-9A-F]{2}", label)
 
 
-# 注入坐标（屏幕绝对坐标 = 页内坐标 + 页签条 UI_TAB_BAR_H，各点取控件矩形中心）。
+# 注入坐标（屏幕绝对坐标 = 页内坐标 + 壳高 SHELL_H，各点取控件矩形中心）。
 # 每个数字对应固件里的布局宏——页面布局改动时按同名宏同步这里：
-#   UI_TAB_BAR_H  = 72   （ui.c）
+#   SHELL_H  = 72   （theme.h 的 UI_SHELL_H：壳占 y∈[0,72)）
 #   LIVE_PLAY/STOP = page_live.c 工具条的 LIVE_PLAY_X / LIVE_STOP_X、LIVE_TB_BTN_Y/H（5D-2）
 #   SEQ_BAR_H/SEQ_HDR_H/SEQ_LANE_W/SEQ_CW/SEQ_ROW_H = page_seq_roll.h 的 Sequencer 页布局宏（见下；旧 STEP 页的步网格宏随页面在 5D-1b 退役）
 #   MIXER_*       = page_mixer.c 通道条宏（见下）
@@ -708,7 +701,7 @@ LIVE_PLAY = (16 + 88 // 2, 72 + 14 + 40 // 2)    # LIVE_PLAY 中心：x=16+88/2�
 LIVE_STOP = (112 + 88 // 2, 72 + 14 + 40 // 2)   # LIVE_STOP 中心：x=112+88/2，y 同 PLAY
 
 # MIXER（page_mixer.c；5B-2）：通道条 k 的 x = 24 + k*312（宽 296），页内 y 见下；
-# 屏幕绝对 y = 页内 + 页签条 72。推子映射按**可见轨道**（页内 166..466）：顶 = 127、
+# 屏幕绝对 y = 页内 + 壳高 72。推子映射按**可见轨道**（页内 166..466）：顶 = 127、
 # 底 = 0、中点 ∈ {63,64}；轨道上下的 54px 边距钳位到端点。
 MIXER_EST = 10240
 MIXER_STRIP_X0 = 24
@@ -747,16 +740,6 @@ def mixer_btn_xy(k: int, b: int) -> tuple:
     """通道条 k 的第 b 个按钮中心（0 MUTE / 1 SOLO / 2 EDIT）。"""
     return (MIXER_STRIP_X0 + k * MIXER_STRIP_PITCH + b * MIXER_BTN_PITCH + MIXER_BTN_W // 2,
             MIXER_BTN_Y)
-
-# 页签条（theme.h UI_GROUP_*/UI_SUB_* + ui.c 的两行页签建成）：上行组签 i 的 x 区间 =
-# UI_TAB_X0 + i*(UI_GROUP_W+UI_TAB_GAP) .. +UI_GROUP_W，y = UI_GROUP_Y .. +UI_GROUP_H。
-# nav 用例①取相邻组签之间 8px 缝的中心：在页签条内、却在所有组签/子签矩形之外
-# （TAP 对 y<72 一律 miss，页签切换走 LVGL 回调/UI/KEY tab）。
-def tab_gap_xy(i: int) -> tuple:
-    """组签 i 与 i+1 之间缝隙的中心（屏幕绝对坐标）。"""
-    return (UI_TAB_X0 + (i + 1) * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP // 2,
-            UI_GROUP_Y + UI_GROUP_H // 2)
-
 
 def ensure_window(s: Session, start: int, window_len: int) -> int:
     """经 console `UI WINDOW <start> <len>` 落步窗，并用 STATE SNAP 断言落地值。
@@ -2037,7 +2020,6 @@ def run_mixer(s: Session) -> None:
         img = s.capture("default")
         k0x = MIXER_STRIP_X0
         k1x = MIXER_STRIP_X0 + MIXER_STRIP_PITCH
-        s.probe(img, "⑨ 默认帧：组签选中（MIXER）", *C_TAB_MIXER, C_YELLOW)
         s.probe_region(img, "⑨ 默认帧：选中轨 0 标题（轨色蓝）",
                        (k0x + 4, 112, k0x + MIXER_STRIP_W - 4, 148), C_BLUE, 16, 100)
         s.probe_region(img, "⑨ 默认帧：未选中轨 1 标题（UI_TEXT）",
@@ -2132,21 +2114,16 @@ UI_TICK_S = 0.030
 NAV_SETTLE_S = 1.0  # ≈33 个 30ms 拍；实测拍迟滞可达 ~270ms，观察窗留到 1s
                      # （>1s 停摆时用例③的「仍 MIXER」可能被误判为通过，故取 1s）
 NAV_ATTEMPTS = 5
-# 跨组切换 / 组内首次构建兄弟页的延迟预算（ADR-005 §3；UI MEM 的 GROUP build_ms）
+# 单页作用域的延迟预算（UI MEM 页行的 build_ms；spec §7.4）
 NAV_BUILD_BUDGET_MS = 100
-# TAB 扁平整轮顺序（5D-2 Task 6 起 13 页 / 8 组：PLAY 组与 TRANSPORT 页退役——APP_PAGE_PLAY=0
-# 与 APP_PAGE_TRANSPORT=3 是空位 id、不注册；SOUND 取代 ANALOG+FM6，独立 FM6 页删除、
-# APP_PAGE_FM6=7 是空位 id；五张族页 GLOBAL/FX/MOD/SCALE/VOICE 退役、id 4/5/15/16/17 不注册；
-# 5B-3 追加 DEVICE=19 进 SYS 组；5D-1a 追加 SEQUENCER=20 作 SEQ 组首张子签（启动页/ESC 落点）；
-# 5D-2 追加 LIVE=21 为 SEQ 组第二张子签；5D-1b 旧 STEP 页退役、APP_PAGE_STEP=2 是空位 id；
-# 5E-5 Task 24 追加 PATTERNS=22 为 SEQ 组第三张子签；5E-6 Task 31 追加 RECORDER=23 作第 9 组
-# REC（单页组））
-# ——group 顺序 + 组内顺序，与历史组表同源（固件侧已删，Task 4 改菜单）。
-NAV_ORDER = ((1, "mixer"), (6, "sound"), (18, "tools"), (8, "sample"), (12, "dsyn"),
-             (13, "fm6p"), (20, "seq"), (21, "live"), (22, "patterns"), (11, "song"),
+# TAB 扁平轮转顺序 = 页菜单顺序（固件 ui_menu.h 的 UI_MENU_LIST）：SEQ→LIVE→…→RECORDER→SEQ。
+# 页 id 与页名不变（PLAY/TRANSPORT/STEP/FM6 与五张族页是空位 id、不注册）。run_nav 入口
+# 解析 ui_menu.h + sloop_state.h 逐项核对（源码级交叉校验，防脚本自洽式漂移）。
+NAV_ORDER = ((20, "seq"), (21, "live"), (22, "patterns"), (11, "song"), (6, "sound"),
+             (1, "mixer"), (8, "sample"), (12, "dsyn"), (13, "fm6p"), (18, "tools"),
              (9, "projects"), (10, "presets"), (14, "system"), (19, "device"), (23, "recorder"))
-# 组表（历史导航表：组顺序 = 组签顺序，成员顺序 = 子签顺序）；平铺后
-# 必须等于 NAV_ORDER（run_nav 入口校验）。有序对全矩阵（⑩）与八组签逐组像素（⑨）由它驱动。
+# deprecated，Task 4B 删除：soak.py / screenshot_matrix.py 仍 import 本表（它们的组语义改写
+# 属于 4B）。固件的组表/组生命周期已随 5F Task 3 删除，nav 不再使用它。
 NAV_GROUP_PAGES = {"MIXER": ("mixer",),
                    "EDIT": ("sound",),
                    "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
@@ -2165,9 +2142,10 @@ SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST + PATTERNS_PAGE_EST
 # RECORDER 页 est（5E-6 Task 31；spec §5.1 计划上限，单对象自绘 + PSRAM 分析器快照）
 RECORDER_PAGE_EST = 8192
 NAV_SUM_EST = 99840   # 15 页 est 之和（5E-5 的 91,648 + 5E-6 RECORDER 8,192）
-# 跨组过渡峰值的门限（ADR-005 §5：构建目标页时源组仍全部驻留，构建日志的「池剩余」即峰值点）
+# 单页作用域的池门限（spec §7.4：切页时源页仍驻留到目标页构建完成，构建日志「池剩余」即峰值；
+# UI MEM 落地后源页已销毁，余量只会更大）
 NAV_POOL_FLOOR = 4096
-# 跨组往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，PLAY↔MIXER
+# 页往返的池泄漏回归（R34/ADR-008 §3）：每页 styles_init 只跑一次后，SEQ↔MIXER
 # 往返不应改变 pool_free。阈值 = 「噪声」（TLSF 块拆分/文本缓存的个位数字节；实测 0）。
 NAV_LEAK_TRIPS = 10
 NAV_LEAK_NOISE = 128
@@ -2314,88 +2292,184 @@ def nav_control_tap(s: Session) -> None:
     s.expect(r"UI page=seq \(20\)", "基线：回 SEQ（对照组之后）")
 
 
-def run_nav(s: Session) -> None:
-    """nav 场景：导航行为（阶段 4 路由重构最易静默破坏）+ 组作用域生命周期。
+def nav_menu_source() -> list:
+    """解析固件页序表 → [(页 id, 页名, 菜单全名)]（源码级交叉校验的数据源）。
 
-    ① 组签缝与组签矩形内的 TAP 均 → `TAP miss`，STATE/ENG 快照逐字段不变；
+    页 id 来自 sloop_state.h 的 `app_page_t` 枚举顺序（枚举值隐式从 0 递增），页名/菜单
+    全名来自 ui_menu.h 的 `UI_MENU_LIST(X)` 行。脚本的 NAV_ORDER 若与它漂移（菜单、TAB、
+    `UI MEM` 行序都以这张表为唯一来源），nav 的 ⑥⑦⑨⑩ 会静默测错对象——所以入口必须
+    解析源码，而不是只做脚本内部自洽。"""
+    root = SCRIPTS_DIR.parent
+    ui_menu = (root / "firmware/components/sloop_ui/src/ui_menu.h").read_text(encoding="utf-8")
+    state_h = (root / "firmware/components/sloop_state/include/sloop_state.h").read_text(
+        encoding="utf-8")
+    rows = re.findall(r'X\((APP_PAGE_\w+),\s*"([^"]+)",\s*"([^"]+)"\)', ui_menu)
+    if not rows:
+        raise InjectError("ui_menu.h 未解析到 UI_MENU_LIST 行（页序表改名？）")
+    body = state_h[state_h.index("APP_PAGE_PLAY"):]
+    tail = body.index("APP_PAGE_RECORDER") + len("APP_PAGE_RECORDER")
+    body = body[:body.index(",", tail) + 1]   # 含末项的逗号，否则 RECORDER 不被匹配
+    ids = {sym: i for i, sym in enumerate(re.findall(r"\b(APP_PAGE_\w+)\s*,", body))}
+    out = []
+    for sym, name, cmd in rows:
+        if sym not in ids:
+            raise InjectError(f"ui_menu.h 的 {sym} 未在 sloop_state.h 的 app_page_t 枚举里")
+        out.append((ids[sym], cmd, name))
+    return out
+
+
+def nav_menu_check(s: Session) -> None:
+    """NAV_ORDER / MENU_ORDER / MENU_TITLES 与固件页序表逐项核对（run_nav 入口自检）。"""
+    src = nav_menu_source()
+    want = [(pid, name) for pid, name in NAV_ORDER]
+    got = [(pid, cmd) for pid, cmd, _ in src]
+    (s.ok if got == want else s.fail)(
+        f"入口自检 NAV_ORDER == ui_menu.h 页序（脚本 {want} / 源码 {got}）")
+    (s.ok if tuple(n for _, n in NAV_ORDER) == MENU_ORDER
+     and tuple(n for _, _, n in src) == MENU_TITLES else s.fail)(
+        f"入口自检 MENU_ORDER/MENU_TITLES == ui_menu.h（{len(MENU_ORDER)} 页）")
+
+
+def menu_stat(s: Session) -> dict:
+    """无参 `UI MENU` 回显 → {open, sel, page, items}。"""
+    m = re.search(r"UI MENU open=(\d) sel=(\d+) page=(\w+|-) items=(\d+)", s.last)
+    if m is None:
+        raise InjectError(f"UI MENU 回显异常：{s.last.strip()[-160:]!r}")
+    return {"open": int(m.group(1)), "sel": int(m.group(2)), "page": m.group(3),
+            "items": int(m.group(4))}
+
+
+def menu_open(s: Session, label: str = "UI MENU OPEN") -> dict:
+    s.cmd("UI MENU OPEN")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 1 else s.fail)(
+        f"{label}: open=1（sel={st['sel']} page={st['page']} items={st['items']}）")
+    return st
+
+
+def menu_close(s: Session, label: str = "UI MENU CLOSE") -> dict:
+    s.cmd("UI MENU CLOSE")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 else s.fail)(f"{label}: open=0")
+    return st
+
+
+def menu_sel(s: Session, n: int, label: str = "") -> dict:
+    """`UI MENU SEL <n>`：选中行移动、页不变；回显的 page = 该行 console 页名。"""
+    s.cmd(f"UI MENU SEL {n}")
+    st = menu_stat(s)
+    want = MENU_ORDER[n] if n < len(MENU_ORDER) else "-"
+    (s.ok if st["open"] == 1 and st["sel"] == n and st["page"] == want else s.fail)(
+        f"{label or f'UI MENU SEL {n}'}: open=1 sel={n} page={want}"
+        f"（实测 open={st['open']} sel={st['sel']} page={st['page']}）")
+    return st
+
+
+def menu_go(s: Session, page: str, label: str = "") -> None:
+    """菜单落页：OPEN → SEL <菜单下标> → ENTER（down/up）；断言 UI MENU 回显与 UI 落地页。"""
+    pid = dict((name, p) for p, name in NAV_ORDER)[page]
+    menu_open(s, f"{label} 菜单开（⑥ 帮助器）")
+    menu_sel(s, MENU_ORDER.index(page), f"{label} 菜单选 {page}")
+    s.cmd("KEY 0x3D down")
+    s.cmd("KEY 0x3D up")
+    s.cmd("UI")
+    s.expect(rf"UI page={page} \({pid}\)", f"{label} ENTER 落页 {page} ({pid})")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 and st["sel"] == MENU_ORDER.index(page) else s.fail)(
+        f"{label} 落页后菜单已关（open={st['open']} sel={st['sel']}）")
+
+
+def nav_shell_probes(s: Session, img, label: str) -> None:
+    """壳像素锚点（spec §7.1）：壳底 / 播放键 / ⋮ / 标题 / 主次状态文本区。"""
+    s.probe(img, f"{label} 壳底（UI_PANEL）", 620, 4, C_PANEL, 10)
+    s.probe(img, f"{label} 播放键底（UI_PANEL_HI）", 16, 20, C_PANEL_HI, 10)
+    s.probe(img, f"{label} ⋮ 按钮底（UI_PANEL_HI）", 70, 20, C_PANEL_HI, 10)
+    s.probe_region(img, f"{label} ⋮ 三点（UI_TEXT）", SHELL_MENU_BTN, C_TEXT, 16, 6)
+    s.probe_region(img, f"{label} 标题文本区（UI_TEXT 墨量）", SHELL_TITLE_BOX, C_TEXT, 16, 40)
+    s.probe_region(img, f"{label} 主状态文本区（UI_TEXT_DIM 墨量）", SHELL_PRIMARY_BOX,
+                   C_TEXT_DIM, 16, 60)
+    s.probe_region(img, f"{label} 次状态文本区（UI_TEXT_DIM 墨量）", SHELL_SECONDARY_BOX,
+                   C_TEXT_DIM, 16, 40)
+
+
+def nav_menu_probes(s: Session, img, label: str, sel: int) -> None:
+    """菜单像素锚点（spec §7.1）：面板底色 / 分隔带 / 选中行强调色（未选中行 = 面板底色）。"""
+    s.probe(img, f"{label} 面板底色（UI_PANEL）", MENU_X + MENU_W - 24, MENU_Y + MENU_ROW_H // 2,
+            C_PANEL, 10)
+    s.probe(img, f"{label} 分隔带（UI_PANEL_HI）", MENU_X + 60, MENU_SEP_Y + 1, C_PANEL_HI, 10)
+    sel_y = menu_row_xy(sel)[1]
+    s.probe_region(img, f"{label} 选中行底（UI_PANEL_SEL）",
+                   (MENU_X + 3, sel_y - MENU_ROW_H // 2 + 3,
+                    MENU_X + MENU_W - 3, sel_y + MENU_ROW_H // 2 - 3), C_PANEL_SEL, 10, 5000)
+    s.probe(img, f"{label} 选中行强调条（UI_ACCENT）", MENU_X + 5, sel_y, C_YELLOW)
+    other = 0 if sel != 0 else 1
+    s.probe(img, f"{label} 未选中页行底（UI_PANEL）", MENU_X + MENU_W - 24,
+            menu_row_xy(other)[1], C_PANEL, 10)
+
+
+def run_nav(s: Session) -> None:
+    """nav 场景：壳 / 页菜单 / 单页作用域（5F D2/D5/D6；旧组签导航面已删除）。
+
+    ① 壳内 TAP 一律 miss（壳不是页面 hit-test）：标题区/播放键/⋮/主状态区的 `TAP` 都回
+       `TAP miss`，STATE/ENG 快照逐字段不变（壳与菜单只走 `UI CLICK` / `UI MENU` / `KEY`）；
     ② （已并入对照组）Sequencer 页鼓格 TAP 编辑 lane：回显 `-> SEQ drum …
-       CMD_DRUM_STEP_WRITE`、`SEQ DSTEP` 原始位图只翻该位；旧 STEP 页鼓轨行的 TAP /
-       状态行用例随页面在 5D-1b 退役（鼓格手势矩阵见 seq 场景）；
-    ③ 同一 30ms 拍内 KEY tab + KEY PANIC：批内 UI 自证请求尚未被消费，PANIC 后
-       1s（≈33 个 30ms 拍）仍停在原页（撤销待切页，无回跳）；
-    ④ 同一 30ms 拍内 3 组 KEY tab 按下/释放：1s 后只前进一页（ADR-006「一拍
-       一页」），再 1s 无第二次前进；`TAB` 顺序 = 组顺序扁平轮转
-       MIXER→SOUND→…（全序列见 ⑦）；
-    ⑤ 组作用域生命周期：MIX→SEQ 后 MIX 组 built=0（含原当前页 TOOLS），同组切换只改
-       显隐（SEQUENCER 不重建），build_ms 0 < x ≤100ms（ADR-005 §3/§5）；
-    ⑥ 手指导航（`UI TAB`/`UI SUB` 与物理组签/子签同一动作函数，R32）：点组进上次
-       子页且记忆跨往返、跨组点组销毁源组并建目标首个子页、子签同组切换不重建；
-       同一 30ms 拍内 `KEY tab` 排队时 `UI TAB` 胜出且待切页被丢弃（R30）；
-       5B-1 起 EDIT（SOUND）/ MIX（TOOLS）是单页组：子行为空、`UI SUB` 一律越界；FILE 组
-       两页、SONG 单页组、**SYNTH 组三页**（P4-D Task 8：`UI TAB synth` / `UI SUB 0..2`、
-       离开组 built=0）、**SYS 组两页**（5B-3：SYSTEM + DEVICE，`UI SUB 0..1`）各走一遍；
-    ⑦ `TAB` 全 15 页轮转（从 SEQUENCER 起：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→
-       SYSTEM→DEVICE→RECORDER→MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ），异步切页用 STATE
-       SNAP 轮询等落地、回卷到 SEQ；
-    ⑧ 跨组往返不泄漏（R34）：SEQ↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声，
-       且无逐次递增（每页 `styles_init` 只跑一次）；
-    ⑨ 九组签逐组像素（P4-F Task 7 定稿；5E-6 Task 31 起第 9 组 REC）：`UI TAB <g>` 后该组签唯一选中（104px 的左右
-       内缘）、其余未选中、子签数 = 成员数、只有本组已建；
-    ⑩ 有序对全矩阵（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志 `池剩余 ≥ 4,096`
-       （8×7 组对、逐目标页；含 EDIT→SEQ / MIX→SEQ / SEQ→MIX / MIX→FILE），
-       收尾断言 `lvgl_stack_free ≥ 2,048`。
+       CMD_DRUM_STEP_WRITE`、`SEQ DSTEP` 原始位图只翻该位（鼓格手势矩阵见 seq 场景）；
+    ③ 同一 30ms 拍内 KEY tab + KEY PANIC：批内 UI 自证请求尚未被消费，PANIC 后 1s
+       （≈33 个 30ms 拍）仍停在原页（撤销待切页、无回跳）；
+    ④ 同一 30ms 拍内 3 组 KEY tab 按下/释放：1s 后只前进一页（ADR-006「一拍一页」）；
+    ⑤ 单页作用域（spec §7.4）：跨页后源页 unbuilt（含原当前页）、落地页 built=1、
+       build_ms 在预算内；同页重入不重建（delta/build_ms 不变）；
+    ⑥ 手指/命令导航：⋮ 经 `UI CLICK 88 36` 开、菜单行点选落页（先关菜单再切页）、
+       面板外点只关菜单不改页、分隔带点不关闭、⋮ 再点关闭；`UI MENU OPEN/CLOSE/SEL/NEXT/PREV`
+       的合法/越界/未开错误令牌；`UI TAB`/`UI SUB` 恒回 `UI ERR tab_removed`；
+       同拍 tab 排队时落页胜出、待切页被丢弃（R30）；
+    ⑦ `TAB` 按菜单页序走完 15 页回卷到 SEQ、`ESC` 回 SEQ；菜单打开时 `TAB` = 关菜单 + 轮转一页；
+    ⑧ 页往返不泄漏（R34）：SEQ↔MIXER ×10 的 `UI MEM` pool_free 首末差 ≤ 噪声、
+       无逐次递增（每页 styles_init 只跑一次）；
+    ⑨ 壳/菜单像素：壳底、播放键 ▶/■（`KEY 0x4D` 前后各一张）、⋮、标题与主/次状态文本区、
+       菜单面板底色 + 分隔带 + 选中行强调色（旧组签/子签锚点已随机制删除）；
+    ⑩ 单页作用域全矩阵（spec §7.4）：15×14 有序对 `UI <页名>`，每个落地页 `UI MEM` 的
+       built=1、page=<页名>、pool_free ≥ 4,096、源页 unbuilt；记录最坏对。
     """
-    if [n for members in NAV_GROUP_PAGES.values() for n in members] != [n for _, n in NAV_ORDER]:
-        raise InjectError("NAV_GROUP_PAGES 平铺与 NAV_ORDER 不一致（组表漂移）")
+    nav_menu_check(s)
     ensure_stopped(s)
     ensure_window(s, 0, 16)
     # 对照组（TAP 通道会改引擎）：Sequencer 页鼓格 TAP 两次，工程快照包住；结束时回到 SEQ 页。
     nav_control_tap(s)
     time.sleep(0.1)  # ≥3 拍：切页首帧刷新稳定
 
-    # ---------- ① 页签区 TAP：miss 且状态/引擎不变 ----------
-    # 两个点都必须在 TAP 路线上 miss：组签缝（页签条内、所有组签/子签矩形外）与
-    # 组签矩形内部（PLAY 组签中心）。后者钉住「页签矩形被接进 TAP 路由」的回归——
-    # 两行页签的切换走 LVGL 回调/`UI`/`KEY tab`，TAP 只派发页面区控件（y≥72）。
-    gap_xy = tab_gap_xy(0)
-    tab_xy = group_tab_xy(0)  # MIXER 组签中心（首组）
-    s.ser.note(f"用例①：TAP 组签缝 {gap_xy[0]},{gap_xy[1]} 与组签矩形内 "
-               f"{tab_xy[0]},{tab_xy[1]}（均须 miss）")
+    # ---------- ① 壳内 TAP：miss 且状态/引擎不变 ----------
+    # 壳占 y∈[0,72)，不是页面 hit-test 的一部分：`TAP` 只看页面区（y≥72），任何落进壳的
+    # 坐标都 miss；壳按钮/菜单行由 `UI CLICK`（真实 pointer 路径）驱动（⑥）。这里钉住
+    # 「壳被误接进 TAP 路由」的回归——四个点分别落在标题、播放键、⋮、主状态区。
+    s.cmd("UI MENU")
+    if menu_stat(s)["open"]:
+        menu_close(s, "① 前置：关菜单（否则 TAP 会落到浮层之下）")
     st1 = nav_state_fields(s)
     eng1 = nav_eng_snapshot(s)
-    s.cmd("TAP %d %d" % gap_xy)
-    s.expect(rf"TAP miss {gap_xy[0]},{gap_xy[1]} page=20", "① 组签缝 TAP miss")
-    s.cmd("TAP %d %d" % tab_xy)
-    s.expect(rf"TAP miss {tab_xy[0]},{tab_xy[1]} page=20", "① 组签矩形内 TAP miss")
+    for name, xy in (("标题区", (400, 36)), ("播放键", SHELL_PLAY_CLICK),
+                     ("⋮ 按钮", SHELL_MENU_CLICK), ("主状态区", (1000, 20))):
+        s.cmd("TAP %d %d" % xy)
+        s.expect(rf"TAP miss {xy[0]},{xy[1]} page=20", f"① 壳内{name} TAP miss")
     nav_same(s, "① STATE SNAP", st1, nav_state_fields(s))
     nav_same(s, "① ENG SNAP", eng1, nav_eng_snapshot(s))
-    img_step = s.capture("nav-01-tabbar")
-    s.probe(img_step, "① 组签缝底（页签条 UI_PANEL）", *gap_xy, C_PANEL, 10)
-    s.probe(img_step, "① 子签选中（SEQ）", *C_TAB_SEQ_PAGE, C_YELLOW)
-    s.probe(img_step, "① 组签选中（SEQ）", *C_TAB_SEQ, C_YELLOW)
-    s.probe(img_step, "① 组签未选中（MIXER）", *C_TAB_MIXER, C_PANEL_HI, 10)
-    # 104px 组签（8×104+7×8=888，右端 904）：选中签的左右内缘都是强调色（签宽确实 104，
-    # 不是旧的 122）、签间 8px 缝与最后一张（SYS）右缘之外是页签条底色、MIX 组签未选中。
-    g4 = UI_TAB_X0 + 4 * (UI_GROUP_W + UI_TAB_GAP)
-    g7 = UI_TAB_X0 + 7 * (UI_GROUP_W + UI_TAB_GAP)
-    s.probe(img_step, "① 组签选中（SEQ）左内缘", g4 + 20, UI_GROUP_Y + 4, C_YELLOW)
-    s.probe(img_step, "① 组签选中（SEQ）右内缘（104px）", g4 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
-            C_YELLOW)
-    s.probe(img_step, "① 组签缝（SEQ|SONG 8px）", g4 + UI_GROUP_W + 4, UI_GROUP_Y + 12, C_PANEL, 10)
-    s.probe(img_step, "① 第 8 张组签（SYS）填充", *C_TAB_SYS, C_PANEL_HI, 10)
-    s.probe(img_step, "① SYS 右内缘（右端 904）", g7 + UI_GROUP_W - 8, UI_GROUP_Y + 4,
-            C_PANEL_HI, 10)
-    s.probe(img_step, "① 组签行右端之外是页签条底色", g7 + UI_GROUP_W + 4, UI_GROUP_Y + 12,
-            C_PANEL, 10)
-    s.probe(img_step, "① MIX 组签（未选中）", *C_TAB_MIX, C_PANEL_HI, 10)
+    img_step = s.capture("nav-01-shell")
+    nav_shell_probes(s, img_step, "①")
+    s.cmd("UI MENU")
+    s.expect(r"UI MENU open=0 ", "① 壳内 TAP 未打开菜单")
+    s.cmd("UI")
+    s.expect(r"UI page=seq \(20\)", "① 壳内 TAP 未切页（仍 SEQ）")
 
     # ---------- ③ 同一拍：KEY tab + KEY PANIC ----------
+    # TAB 的下一页按菜单页序算：MIXER（菜单下标 5）→ SAMPLE（下标 6，页 id 8）。详见上方同拍语义说明。
     premise = False
+    margin = 0.0
     for attempt in range(1, NAV_ATTEMPTS + 1):
         s.cmd_fast("UI mixer")
         s.expect(r"UI page=mixer \(1\)", f"③ 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
         anchor = nav_anchor(s, 1)
-        s.expect(r"UI page=sound \(6\)", f"③ 锚点单按 tab 前进一页（对齐 {attempt}）")
+        s.expect(r"UI page=sample \(8\)", f"③ 锚点单按 tab 前进一页（对齐 {attempt}）")
         span = s.cmd_batch(["KEY 0x20 down", "KEY PANIC", "UI"])
         t_end = time.monotonic()
         mid = nav_last_page(s)
@@ -2405,23 +2479,22 @@ def run_nav(s: Session) -> None:
                    f"{(anchor['detect'] - anchor['write']) * 1000:.1f}ms，下界→翻转 "
                    f"{(anchor['detect'] - anchor['lower']) * 1000:.1f}ms，轮询 "
                    f"{anchor['polls']} 次），批内 UI 页={mid}")
-        if mid != 6:
+        if mid != 8:
             s.ser.note("③ 前提不成立：批内 UI 已前进 → 有拍插在 tab 与 PANIC 之间；重新对齐")
             print(f"  [NOTE] ③ 对齐 {attempt}: 拍插在 tab/PANIC 之间（批内页={mid}），重新对齐")
             continue
         premise = True
         break
     if premise:
-        s.ok("③ 前提成立：PANIC 执行时 tab 请求尚未被拍消费（批内 UI 仍 SOUND）")
+        s.ok("③ 前提成立：PANIC 执行时 tab 请求尚未被拍消费（批内 UI 仍 SAMPLE）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=sound \(6\)", "③ 6 拍后仍 SOUND（撤销待切页、无回跳）")
+        s.expect(r"UI page=sample \(8\)", "③ 6 拍后仍 SAMPLE（撤销待切页、无回跳）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=sound \(6\)", "③ 再 6 拍后仍 SOUND")
+        s.expect(r"UI page=sample \(8\)", "③ 再 6 拍后仍 SAMPLE")
         img = s.capture("nav-04-panic-final")
-        s.probe(img, "③ 页签选中（EDIT）", *C_TAB_EDIT, C_YELLOW)
-        s.probe(img, "③ MIX 页签未选中", *C_TAB_MIX, C_PANEL_HI, 10)
+        nav_shell_probes(s, img, "③")
     else:
         s.fail(f"③ {NAV_ATTEMPTS} 次对齐都未能把 tab/PANIC 压进同一拍（测试前提不成立）")
 
@@ -2431,7 +2504,7 @@ def run_nav(s: Session) -> None:
         s.cmd_fast("UI mixer")
         s.expect(r"UI page=mixer \(1\)", f"④ 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
         anchor = nav_anchor(s, 1)
-        s.expect(r"UI page=sound \(6\)", f"④ 锚点单按 tab 前进一页（对齐 {attempt}）")
+        s.expect(r"UI page=sample \(8\)", f"④ 锚点单按 tab 前进一页（对齐 {attempt}）")
         # down/up 配对：若输入层将来对「重复按下沿」去抖，连续 3 个 down 会被合并成
         # 1 次请求而假通过；3 组真实按下/释放仍须只前进一页。
         span = s.cmd_batch(["KEY 0x20 down", "KEY 0x20 up"] * 3 + ["UI"])
@@ -2442,383 +2515,215 @@ def run_nav(s: Session) -> None:
                    f"（tab 写入→翻转 {(anchor['detect'] - anchor['write']) * 1000:.1f}ms，"
                    f"下界→翻转 {(anchor['detect'] - anchor['lower']) * 1000:.1f}ms，"
                    f"轮询 {anchor['polls']} 次），批内 UI 页={mid}")
-        if mid != 6:
+        if mid != 8:
             s.ser.note("④ 前提不成立：批内 UI 已前进 → 3 次按下之间夹了拍；重新对齐")
             print(f"  [NOTE] ④ 对齐 {attempt}: 按下之间夹了拍（批内页={mid}），重新对齐")
             continue
         premise = True
         break
     if premise:
-        s.ok(f"④ 前提成立：批内 UI 仍 SOUND，3 次按下之间无拍执行"
+        s.ok(f"④ 前提成立：批内 UI 仍 SAMPLE，3 次按下之间无拍执行"
              f"（时序下界余量 {margin:.1f}ms，仅作参考）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=tools \(18\)", "④ 3 次 tab 只前进一页（SOUND→TOOLS，MIX 组唯一页）")
+        s.expect(r"UI page=dsyn \(12\)", "④ 3 次 tab 只前进一页（SAMPLE→DSYN）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=tools \(18\)", "④ 再 6 拍无第二次前进")
+        s.expect(r"UI page=dsyn \(12\)", "④ 再 6 拍无第二次前进")
         img = s.capture("nav-05-tab3-final")
-        s.probe(img, "④ 组签选中（MIX，单页组）", *C_TAB_MIX, C_YELLOW)
-        s.probe(img, "④ 子签槽 0 为空（MIX 单页组的子行留空）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
-        s.probe(img, "④ 组签未选中（EDIT）", *C_TAB_EDIT, C_PANEL_HI, 10)
+        nav_shell_probes(s, img, "④")
     else:
         s.fail(f"④ {NAV_ATTEMPTS} 次对齐都未能把 3 次 tab 压进同一拍（测试前提不成立）")
 
-    # ---------- ⑤ 组作用域生命周期：离开组即销毁（ADR-005 §3/§5，DI-19） ----------
-    # 先落到 MIX 组的 TOOLS（5B-1 起 MIX 的唯一页）。MIX→SEQ 后 MIX built 必须回 0（含原
-    # 当前页），SEQ 首次进入只建 SEQUENCER；再从 SEQ 切 LIVE（同组）只改显隐、SEQ 不重建。
+    # ---------- ⑤ 单页作用域：离开即销毁、落地只建一页、同页重入不重建 ----------
     s.cmd("UI tools")
-    s.expect(r"UI page=tools \(18\)", "⑤ 起点 MIX 组 TOOLS")
+    s.expect(r"UI page=tools \(18\)", "⑤ 起点 TOOLS")
     mem_a = param_mem(s)
-    ga = mem_a["groups"]
-    (s.ok if ga["MIX"]["built"] == 1 and ga["SEQ"]["built"] == 0 else s.fail)(
-        f"⑤ 进入前 MIX built={ga['MIX']['built']} / SEQ built={ga['SEQ']['built']}"
-        f"（期望 1 / 0）")
+    (s.ok if mem_a["head"]["built"] == 1 and mem_a["head"]["page"] == "tools"
+     and mem_a["pages"].get(18, ("?",))[0] == "built" else s.fail)(
+        f"⑤ TOOLS 落地：built={mem_a['head']['built']} page={mem_a['head']['page']} "
+        f"state={mem_a['pages'].get(18, ('?',))[0]}（期望 1 / tools / built）")
     s.cmd("UI seq")
-    s.expect(r"UI page=seq \(20\)", "⑤ 跨组 MIX→SEQ")
+    s.expect(r"UI page=seq \(20\)", "⑤ 跨页 TOOLS→SEQ")
     mem_b = param_mem(s)
-    gb = mem_b["groups"]
-    (s.ok if gb["MIX"]["built"] == 0 and gb["MIX"]["sum_delta"] == 0 else s.fail)(
-        f"⑤ 离开 MIX 后 built={gb['MIX']['built']} sum_delta={gb['MIX']['sum_delta']}"
-        f"（期望 0 / 0，源组页面含原当前页全部销毁）")
-    (s.ok if mem_b["pages"].get(18, ("?",))[0] == "unbuilt" else s.fail)(
-        f"⑤ 原当前页 TOOLS state={mem_b['pages'].get(18, ('?',))[0]}（期望 unbuilt）")
-    (s.ok if gb["SEQ"]["built"] == 1 else s.fail)(
-        f"⑤ SEQ built={gb['SEQ']['built']}（期望 1 = 只建 SEQUENCER）")
-    (s.ok if 0 < gb["SEQ"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑤ 跨组进入 SEQ build_ms={gb['SEQ']['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    img = s.capture("nav-06-groupscope")
-    s.probe(img, "⑤ 组签选中（SEQ）", *C_TAB_SEQ, C_YELLOW)
-    s.probe(img, "⑤ 组签未选中（MIX）", *C_TAB_MIX, C_PANEL_HI, 10)
-    s.probe(img, "⑤ 子签选中（SEQ）", *C_TAB_SEQ_PAGE, C_YELLOW)
-    s.probe(img, "⑤ 子签未选中（LIVE）", *C_TAB_LIVE, C_PANEL_HI, 10)
-
-    s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "⑤ 同组 SEQ→LIVE")
+    tool_row = mem_b["pages"].get(18, ("?", 0, 0))
+    (s.ok if tool_row[0] == "unbuilt" and tool_row[2] == 0 else s.fail)(
+        f"⑤ 原当前页 TOOLS state={tool_row[0]} delta={tool_row[2]}（期望 unbuilt / 0）")
+    (s.ok if mem_b["head"]["built"] == 1 and mem_b["head"]["page"] == "seq"
+     and mem_b["pages"].get(20, ("?",))[0] == "built" else s.fail)(
+        f"⑤ 落地 SEQ：built={mem_b['head']['built']} page={mem_b['head']['page']}"
+        f"（期望 1 / seq = 单页作用域）")
+    seq_delta = mem_b["pages"].get(20, ("?", 0, 0))[2]
+    seq_build_ms = mem_b["page_ms"].get(20, 0)
+    (s.ok if 0 < seq_build_ms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⑤ SEQ 首建 build_ms={seq_build_ms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑤ 同页重入（UI seq 再发一次）")
     mem_c = param_mem(s)
-    gc = mem_c["groups"]
-    (s.ok if gc["SEQ"]["built"] == 2 and mem_c["pages"].get(20, ("?",))[0] == "built" else s.fail)(
-        f"⑤ 同组切换后 SEQ built={gc['SEQ']['built']} SEQ={mem_c['pages'].get(20, ('?',))[0]}"
-        f"（期望 2 / built：同组切换只改显隐、不重建）")
-    s.cmd("UI mixer")
-    s.expect(r"UI page=mixer \(1\)", "⑤ 回 MIXER（SEQ 组销毁）")
-    mem_d = param_mem(s)
-    (s.ok if mem_d["groups"]["SEQ"]["built"] == 0 and mem_d["head"]["built"] == 1 else s.fail)(
-        f"⑤ 离开 SEQ 后 SEQ built={mem_d['groups']['SEQ']['built']} 总 built="
-        f"{mem_d['head']['built']}（期望 0 / 1 = 仅 MIXER）")
+    again = (mem_c["pages"].get(20, ("?", 0, 0))[2], mem_c["page_ms"].get(20, 0))
+    (s.ok if again == (seq_delta, seq_build_ms) else s.fail)(
+        f"⑤ 同页重入不重建：delta/build_ms {again}（期望 {seq_delta} / {seq_build_ms}）")
 
-    # ---------- ⑥ 手指路径（R32）：组签/子签点击与 R30 同拍取消 ----------
-    # TAP 对 y<72 一律 miss，页签只能经 LVGL 回调；`UI TAB`/`UI SUB` 与回调共用同一
-    # 动作函数，故这三段覆盖：①点组进「上次子页」且记忆跨往返；②跨组点组销毁源组
-    # 并建目标首个子页；③同拍 `KEY tab` 排队时 `UI TAB` 胜出且待切页被丢弃（R30）。
+    # ---------- ⑥ 手指/命令导航：壳菜单按钮 + 菜单 + UI MENU ----------
     s.cmd("UI mixer")
     s.expect(r"UI page=mixer \(1\)", "⑥ 起点 MIXER")
-    # ⑥a EDIT 单页组（5B-1：族页退役后只剩 SOUND）：点组落 SOUND、只建这一页、Σ est =
-    # SOUND 的 est；单页组的子行为空 ⇒ `UI SUB` 任意下标都是组内越界（不是用法错误），
-    # 注入不改页。停在 SOUND 作为 ⑥b 的源组。
-    s.cmd("UI tab edit")
-    s.expect(r"UI TAB EDIT page=sound \(6\)", "⑥ UI TAB edit（→ SOUND，EDIT 唯一页）")
-    mem_e = param_mem(s)
-    (s.ok if mem_e["groups"]["EDIT"]["built"] == 1
-     and mem_e["groups"]["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST
-     and mem_e["pages"].get(6, ("?",))[0] == "built" else s.fail)(
-        f"⑥ 点组只建 SOUND：EDIT built={mem_e['groups']['EDIT']['built']} "
-        f"sum_est={mem_e['groups']['EDIT']['sum_est']} "
-        f"SOUND={mem_e['pages'].get(6, ('?',))[0]}（期望 1 / {PARAM_EDIT_SUM_EST:,} / built）")
-    (s.ok if 0 < mem_e["groups"]["EDIT"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑥ 点组点击 SOUND build_ms={mem_e['groups']['EDIT']['build_ms']}ms"
-        f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI ERR sub 0", "⑥ EDIT 单页组子行为空：UI SUB 0 → UI ERR sub")
-    s.cmd("UI SUB 4")
-    s.expect(r"UI ERR sub 4", "⑥ EDIT 单页组：UI SUB 4 越界")
-    s.cmd("UI SUB 5")
-    s.expect(r"用法: UI SUB <index=0\.\.4>",
-             "⑥ UI SUB 5 超出下行槽位（0..4）→ 用法错误（不是组内越界的 UI ERR sub）")
+    # ⑥a ⋮ 按钮开菜单（`UI CLICK` = 物理触摸路径，命中壳按钮回调 → sloop_ui_menu_toggle）
+    s.cmd("UI CLICK %d %d" % SHELL_MENU_CLICK)
+    s.expect(r"UI CLICK x=88 y=36", "⑥ UI CLICK 88 36（⋮ 中心）")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 1 and st["sel"] == MENU_ORDER.index("mixer")
+     and st["page"] == "mixer" else s.fail)(
+        f"⑥ ⋮ 开菜单：open={st['open']} sel={st['sel']} page={st['page']}"
+        f"（期望 1 / {MENU_ORDER.index('mixer')} / mixer = 当前页行）")
     s.cmd("UI")
-    s.expect(r"UI page=sound \(6\)", "⑥ 越界注入不改页（仍 SOUND）")
-    # ⑥b 跨组点组：销毁源组 + 建目标组首个子页（MIXER 单页组，首个子页恒为 MIXER）
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 跨组 UI TAB mixer（目标首个子页）")
-    mem_g = param_mem(s)
-    (s.ok if mem_g["groups"]["EDIT"]["built"] == 0
-     and mem_g["pages"].get(6, ("?",))[0] == "unbuilt"
-     and mem_g["groups"]["MIXER"]["built"] == 1
-     and mem_g["groups"]["MIXER"]["sum_est"] == MIXER_EST else s.fail)(
-        f"⑥ 跨组点击后 EDIT built={mem_g['groups']['EDIT']['built']} "
-        f"SOUND={mem_g['pages'].get(6, ('?',))[0]} / "
-        f"MIXER built={mem_g['groups']['MIXER']['built']} "
-        f"sum_est={mem_g['groups']['MIXER']['sum_est']}"
-        f"（期望 0 / unbuilt / 1 / {MIXER_EST:,}）")
-    (s.ok if 0 < mem_g["groups"]["MIXER"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑥ 跨组点击 MIXER build_ms={mem_g['groups']['MIXER']['build_ms']}ms"
-        f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    # ⑥c EDIT/MIX 单页组（5B-1）：回到 EDIT 仍落 SOUND；MIX 点组落 TOOLS、Σ est = TOOLS 的
-    # est、`UI SUB` 越界、子行为空（像素：子签槽是页签条底色）；离开组两页各自销毁。
-    s.cmd("UI tab edit")
-    s.expect(r"UI TAB EDIT page=sound \(6\)", "⑥ 回 EDIT（仍落 SOUND）")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER")
-    s.cmd("UI TAB MIX")
-    s.expect(r"UI TAB MIX page=tools \(18\)", "⑥ UI TAB MIX（→ TOOLS，MIX 唯一页）")
-    mem_mix = param_mem(s)
-    (s.ok if mem_mix["groups"]["MIX"]["built"] == 1
-     and mem_mix["groups"]["MIX"]["sum_est"] == PARAM_MIX_SUM_EST else s.fail)(
-        f"⑥ MIX built={mem_mix['groups']['MIX']['built']} "
-        f"sum_est={mem_mix['groups']['MIX']['sum_est']}（期望 1 / {PARAM_MIX_SUM_EST:,}）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI ERR sub 0", "⑥ MIX 单页组子行为空：UI SUB 0 → UI ERR sub")
-    s.cmd("UI SUB 1")
-    s.expect(r"UI ERR sub 1", "⑥ MIX 单页组：UI SUB 1 越界")
+    s.expect(r"UI page=mixer \(1\)", "⑥ 开菜单不改页（仍 MIXER）")
+    time.sleep(0.1)
+    img_menu = s.capture("nav-06-menu")
+    nav_menu_probes(s, img_menu, "⑥", MENU_ORDER.index("mixer"))
+    # ⑥b 面板内点行 → 先关菜单再落页（SONG = 菜单第 3 行）
+    song_row = menu_row_xy(MENU_ORDER.index("song"))
+    s.cmd("UI CLICK %d %d" % song_row)
+    s.expect(r"UI CLICK x=%d y=%d" % song_row, "⑥ UI CLICK 菜单行 SONG")
     s.cmd("UI")
-    s.expect(r"UI page=tools \(18\)", "⑥ 越界注入不改页（仍 TOOLS）")
-    img_mix = s.capture("nav-06b-mix")
-    s.probe(img_mix, "⑥ MIX 组签选中", *C_TAB_MIX, C_YELLOW)
-    s.probe(img_mix, "⑥ MIX 子签槽 0 为空（单页组）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（MIX 的 TOOLS 销毁）")
-    mem_mix = param_mem(s)
-    (s.ok if mem_mix["groups"]["MIX"]["built"] == 0
-     and mem_mix["pages"].get(18, ("?",))[0] == "unbuilt" else s.fail)(
-        f"⑥ 离开 MIX 后 built={mem_mix['groups']['MIX']['built']} "
-        f"18={mem_mix['pages'].get(18, ('?',))[0]}（期望 0 / unbuilt）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI ERR sub 0", "⑥ 单页组子行为空：UI SUB 0 → UI ERR sub")
+    s.expect(r"UI page=song \(11\)", "⑥ 菜单行点选落页 SONG")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 else s.fail)(f"⑥ 点行落页后菜单已关（open={st['open']}）")
+    # ⑥c 面板外点：只关菜单、不改页（模态，不透传给页面）
+    s.cmd("UI CLICK %d %d" % SHELL_MENU_CLICK)
+    s.cmd("UI CLICK 900 400")
+    s.expect(r"UI CLICK x=900 y=400", "⑥ UI CLICK 面板外 900,400")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 else s.fail)(f"⑥ 面板外点关闭菜单（open={st['open']}）")
     s.cmd("UI")
-    s.expect(r"UI page=mixer \(1\)", "⑥ 单页组 SUB 注入不改页")
-    # FILE 组（P4-B Task 12 注册两页）：点组进上次子页、组内子签切换、离开组销毁两页。
-    # 先把「上次子页」归一成 PROJECTS（先直达再离开），⑥ 在重复运行/⑦ 之后也确定。
-    s.cmd("UI projects")
-    s.expect(r"UI page=projects \(9\)", "⑥ UI projects（FILE 组页面已注册）")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 离开 FILE 组（源组销毁）")
-    mem_file = param_mem(s)
-    (s.ok if mem_file["groups"]["FILE"]["built"] == 0
-     and mem_file["pages"].get(9, ("?",))[0] == "unbuilt"
-     and mem_file["pages"].get(10, ("?",))[0] == "unbuilt" else s.fail)(
-        f"⑥ 离开 FILE 后 built={mem_file['groups']['FILE']['built']} "
-        f"PROJECTS={mem_file['pages'].get(9, ('?',))[0]} "
-        f"PRESETS={mem_file['pages'].get(10, ('?',))[0]}（期望 0 / unbuilt / unbuilt）")
-    s.cmd("UI TAB FILE")
-    s.expect(r"UI TAB FILE page=projects \(9\)", "⑥ UI TAB FILE → 上次子页 PROJECTS")
-    mem_file = param_mem(s)
-    (s.ok if mem_file["groups"]["FILE"]["built"] == 1 else s.fail)(
-        f"⑥ 点组只建目标页：FILE built={mem_file['groups']['FILE']['built']}（期望 1）")
-    (s.ok if mem_file["groups"]["FILE"]["sum_est"] > 0 else s.fail)(
-        f"⑥ FILE sum_est={mem_file['groups']['FILE']['sum_est']}（两页 est 之和 > 0）")
-    s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=presets \(10\)", "⑥ UI SUB 1 切 PRESETS（同组不重建 PROJECTS）")
-    mem_file = param_mem(s)
-    (s.ok if mem_file["groups"]["FILE"]["built"] == 2
-     and mem_file["pages"].get(9, ("?",))[0] == "built" else s.fail)(
-        f"⑥ FILE built={mem_file['groups']['FILE']['built']} "
-        f"PROJECTS={mem_file['pages'].get(9, ('?',))[0]}（期望 2 / built）")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI ERR sub 2", "⑥ FILE 组只有 2 张子签：UI SUB 2 越界")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（FILE 两页销毁）")
-    # SONG 独立组（P4-C Task 11）：单页组——点组进 SONG、离开后 built=0、子行为空。
-    s.cmd("UI TAB song")
-    s.expect(r"UI TAB SONG page=song \(11\)", "⑥ UI TAB song（SONG 独立组）")
-    mem_song = param_mem(s)
-    (s.ok if mem_song["groups"]["SONG"]["built"] == 1
-     and mem_song["groups"]["SONG"]["sum_est"] == 1024
-     and mem_song["pages"].get(11, ("?",))[0] == "built" else s.fail)(
-        f"⑥ SONG built={mem_song['groups']['SONG']['built']} "
-        f"sum_est={mem_song['groups']['SONG']['sum_est']} "
-        f"page={mem_song['pages'].get(11, ('?',))[0]}（期望 1 / 1024 / built）")
-    (s.ok if 0 < mem_song["groups"]["SONG"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑥ SONG build_ms={mem_song['groups']['SONG']['build_ms']}ms"
-        f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI ERR sub 0", "⑥ SONG 单页组：UI SUB 0 → UI ERR sub")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SONG 页销毁）")
-    mem_song = param_mem(s)
-    (s.ok if mem_song["groups"]["SONG"]["built"] == 0
-     and mem_song["pages"].get(11, ("?",))[0] == "unbuilt" else s.fail)(
-        f"⑥ 离开 SONG 后 built={mem_song['groups']['SONG']['built']} "
-        f"page={mem_song['pages'].get(11, ('?',))[0]}（期望 0 / unbuilt）")
-    # SYNTH 组三页（P4-D Task 8：SAMPLE 从 EDIT 移入，DSYN/FM6P 同组）：点组进上次
-    # 子页、子签 0..2 依次到 SAMPLE/DSYN/FM6P、`UI SUB 3` 越界、离开组 built=0。
-    # 「上次子页」先归一成 SAMPLE（先直达再离开；同 FILE 块）——上一轮可能停在 FM6P。
-    s.cmd("UI sample")
-    s.expect(r"UI page=sample \(8\)", "⑥ 归一 SYNTH 上次子页 = SAMPLE")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 离开 SYNTH（归一）")
-    s.cmd("UI TAB synth")
-    s.expect(r"UI TAB SYNTH page=sample \(8\)", "⑥ UI TAB synth（SYNTH 组首个/上次子页）")
-    mem_synth = param_mem(s)
-    (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 1
-     and mem_synth["groups"]["SYNTH"]["sum_est"] == 27136
-     and mem_synth["pages"].get(8, ("?",))[0] == "built" else s.fail)(
-        f"⑥ SYNTH built={mem_synth['groups']['SYNTH']['built']} "
-        f"sum_est={mem_synth['groups']['SYNTH']['sum_est']} "
-        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 1 / 27136 / built）")
-    (s.ok if 0 < mem_synth["groups"]["SYNTH"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑥ SYNTH build_ms={mem_synth['groups']['SYNTH']['build_ms']}ms"
-        f"（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=dsyn \(12\)", "⑥ UI SUB 1 切 DSYN（同组不重建 SAMPLE）")
-    mem_synth = param_mem(s)
-    (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 2
-     and mem_synth["pages"].get(8, ("?",))[0] == "built" else s.fail)(
-        f"⑥ SYNTH built={mem_synth['groups']['SYNTH']['built']} "
-        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]}（期望 2 / built）")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI SUB 2 page=fm6p \(13\)", "⑥ UI SUB 2 切 FM6P")
-    mem_synth = param_mem(s)
-    (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 3 else s.fail)(
-        f"⑥ SYNTH 三页已建：built={mem_synth['groups']['SYNTH']['built']}（期望 3）")
-    s.cmd("UI SUB 3")
-    s.expect(r"UI ERR sub 3", "⑥ SYNTH 组只有 3 张子签：UI SUB 3 越界")
+    s.expect(r"UI page=song \(11\)", "⑥ 面板外点不改页（仍 SONG）")
+    # ⑥d 面板内分隔带：不关闭、不动作；⋮ 再点（toggle）关闭
+    s.cmd("UI CLICK %d %d" % SHELL_MENU_CLICK)
+    s.cmd("UI CLICK %d %d" % (MENU_X + 80, MENU_SEP_Y + 1))
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 1 else s.fail)(f"⑥ 分隔带点不关闭（open={st['open']}）")
+    s.cmd("UI CLICK %d %d" % SHELL_MENU_CLICK)
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 else s.fail)(f"⑥ ⋮ 再点关闭菜单（open={st['open']}）")
     s.cmd("UI")
-    s.expect(r"UI page=fm6p \(13\)", "⑥ 越界注入不改页（仍 FM6P）")
-    s.cmd("UI tab synth")
-    s.expect(r"UI TAB SYNTH page=fm6p \(13\)", "⑥ 点组回到上次子页（FM6P，记忆跨往返）")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SYNTH 三页销毁）")
-    mem_synth = param_mem(s)
-    (s.ok if mem_synth["groups"]["SYNTH"]["built"] == 0
-     and all(mem_synth["pages"].get(p, ("?",))[0] == "unbuilt" for p in (8, 12, 13))
-     else s.fail)(
-        f"⑥ 离开 SYNTH 后 built={mem_synth['groups']['SYNTH']['built']} "
-        + " ".join(f"{p}={mem_synth['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
-        + "（期望 0 / unbuilt ×3）")
-    # SEQ 组三页（5E-5 Task 24：SEQ/LIVE/PATTERNS）：子签 0..2、`UI SUB 3` 越界、同组不重建、
-    # 离开组三页销毁
-    s.cmd("UI TAB seq")
-    s.expect(r"UI TAB SEQ page=\w+ \((20|21|22)\)", "⑥ UI TAB seq（→ 上次子页）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=seq \(20\)", "⑥ UI SUB 0 切 SEQ")
-    s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=live \(21\)", "⑥ UI SUB 1 切 LIVE")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI SUB 2 page=patterns \(22\)", "⑥ UI SUB 2 切 PATTERNS")
-    mem_seq = param_mem(s)
-    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 3
-     and mem_seq["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
-        f"⑥ SEQ built={mem_seq['groups']['SEQ']['built']} "
-        f"sum_est={mem_seq['groups']['SEQ']['sum_est']}（期望 3 / {SEQ_SUM_EST:,}）")
-    s.cmd("UI SUB 3")
-    s.expect(r"UI ERR sub 3", "⑥ SEQ 组只有 3 张子签：UI SUB 3 越界")
-    s.cmd("UI")
-    s.expect(r"UI page=patterns \(22\)", "⑥ 越界注入不改页（仍 PATTERNS）")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SEQ 组销毁）")
-    mem_seq = param_mem(s)
-    (s.ok if mem_seq["groups"]["SEQ"]["built"] == 0
-     and all(mem_seq["pages"].get(p, ("?",))[0] == "unbuilt" for p in (20, 21, 22)) else s.fail)(
-        f"⑥ 离开 SEQ 后 built={mem_seq['groups']['SEQ']['built']} "
-        + " ".join(f"{p}={mem_seq['pages'].get(p, ('?',))[0]}" for p in (20, 21, 22))
-        + "（期望 0 / unbuilt ×3）")
-    # SYS 两页组（P4-E Task 6 单页；5B-3 起SYSTEM + DEVICE）：先把「上次子页」归一成 SYSTEM
-    # （先直达再离开；同 FILE 块），再点组进 SYSTEM、子签 0..1 依次到 SYSTEM/DEVICE、`UI SUB 2`
-    # 越界、同组切换不重建 SYSTEM、离开组两页销毁。像素：两张子签、无子签槽 2。
-    s.cmd("UI system")
-    s.expect(r"UI page=system \(14\)", "⑥ 归一 SYS 上次子页 = SYSTEM")
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 离开 SYS（归一）")
+    s.expect(r"UI page=song \(11\)", "⑥ 菜单开合不改页（仍 SONG）")
+    # ⑥e `UI MENU` 合法/环绕/越界/未开令牌
+    menu_open(s, "⑥ UI MENU OPEN（合法）")
+    menu_sel(s, MENU_ITEM_COUNT - 1, "⑥ UI MENU SEL 16（Redo 行，page=-）")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["page"] == "-" else s.fail)(f"⑥ SEL 16 的 page={st['page']}（期望 - = Undo/Redo）")
+    s.cmd("UI MENU NEXT")
+    st = menu_stat(s)
+    (s.ok if st["sel"] == 0 else s.fail)(f"⑥ NEXT 从末行环绕到 0（sel={st['sel']}）")
+    s.cmd("UI MENU PREV")
+    st = menu_stat(s)
+    (s.ok if st["sel"] == MENU_ITEM_COUNT - 1 else s.fail)(
+        f"⑥ PREV 从 0 环绕到 {MENU_ITEM_COUNT - 1}（sel={st['sel']}）")
+    s.cmd("UI MENU SEL %d" % MENU_ITEM_COUNT)
+    s.expect(r"UI ERR menu \(invalid\)", f"⑥ UI MENU SEL {MENU_ITEM_COUNT} 越界（17 项 0..16）")
+    s.cmd("UI MENU BOGUS")
+    s.expect(r"用法: UI MENU \[OPEN\|CLOSE\|SEL <0\.\.16>\|NEXT\|PREV\]",
+             "⑥ UI MENU 未知子命令 → 用法错误")
+    menu_close(s, "⑥ UI MENU CLOSE（合法）")
+    s.cmd("UI MENU SEL 0")
+    s.expect(r"UI ERR menu \(closed\)", "⑥ 菜单未开时 SEL → UI ERR menu (closed)")
+    s.cmd("UI MENU NEXT")
+    s.expect(r"UI ERR menu \(closed\)", "⑥ 菜单未开时 NEXT → UI ERR menu (closed)")
     s.cmd("UI TAB sys")
-    s.expect(r"UI TAB SYS page=system \(14\)", "⑥ UI TAB sys（→ 上次子页 SYSTEM）")
-    mem_sys = param_mem(s)
-    (s.ok if mem_sys["groups"]["SYS"]["built"] == 1
-     and mem_sys["groups"]["SYS"]["sum_est"] == 10240 + DEVICE_EST
-     and mem_sys["pages"].get(14, ("?",))[0] == "built" else s.fail)(
-        f"⑥ SYS built={mem_sys['groups']['SYS']['built']} "
-        f"sum_est={mem_sys['groups']['SYS']['sum_est']} "
-        f"SYSTEM={mem_sys['pages'].get(14, ('?',))[0]}（期望 1 / {10240 + DEVICE_EST} / built）")
-    (s.ok if 0 < mem_sys["groups"]["SYS"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑥ SYS build_ms={mem_sys['groups']['SYS']['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    s.expect(r"UI ERR tab_removed", "⑥ UI TAB 已删除 → UI ERR tab_removed")
     s.cmd("UI SUB 1")
-    s.expect(r"UI SUB 1 page=device \(19\)", "⑥ UI SUB 1 切 DEVICE（同组不重建 SYSTEM）")
-    mem_sys = param_mem(s)
-    (s.ok if mem_sys["groups"]["SYS"]["built"] == 2
-     and mem_sys["pages"].get(14, ("?",))[0] == "built" else s.fail)(
-        f"⑥ SYS built={mem_sys['groups']['SYS']['built']} "
-        f"SYSTEM={mem_sys['pages'].get(14, ('?',))[0]}（期望 2 / built）")
-    s.cmd("UI SUB 0")
-    s.expect(r"UI SUB 0 page=system \(14\)", "⑥ UI SUB 0 切回 SYSTEM")
-    s.cmd("UI SUB 2")
-    s.expect(r"UI ERR sub 2", "⑥ SYS 组只有 2 张子签：UI SUB 2 越界")
+    s.expect(r"UI ERR tab_removed", "⑥ UI SUB 已删除 → UI ERR tab_removed")
     s.cmd("UI")
-    s.expect(r"UI page=system \(14\)", "⑥ 越界注入不改页（仍 SYSTEM）")
-    img_sys = s.capture("nav-06c-sys")
-    s.probe(img_sys, "⑥ SYS 组签选中", *C_TAB_SYS, C_YELLOW)
-    s.probe(img_sys, "⑥ 子签选中（SYSTEM）", *C_TAB_SYSTEM, C_YELLOW)
-    s.probe(img_sys, "⑥ 子签未选中（DEVICE）", *C_TAB_DEVICE, C_PANEL_HI, 10)
-    s.probe(img_sys, "⑥ 子签槽 2 为空（SYS 两页）", *sub_tab_probe(2), C_PANEL, 10)
-    s.cmd("UI tab mixer")
-    s.expect(r"UI TAB MIXER page=mixer \(1\)", "⑥ 回 MIXER（SYS 两页销毁）")
-    mem_sys = param_mem(s)
-    (s.ok if mem_sys["groups"]["SYS"]["built"] == 0
-     and all(mem_sys["pages"].get(p, ("?",))[0] == "unbuilt" for p in (14, 19)) else s.fail)(
-        f"⑥ 离开 SYS 后 built={mem_sys['groups']['SYS']['built']} "
-        + " ".join(f"{p}={mem_sys['pages'].get(p, ('?',))[0]}" for p in (14, 19))
-        + "（期望 0 / unbuilt ×2）")
-    s.cmd("UI TAB nope")
-    s.expect(r"UI ERR group nope", "⑥ 未知组名 → UI ERR group")
-    # ⑥d R30：同一 30ms 拍内 KEY tab 排队 + UI TAB 点击 ⇒ 点击胜出、待切页丢弃。
-    # 锚点 MIXER 的单按 tab 目标 = SOUND（与 UI TAB play 的目标不同），故若未取消，
-    # 下一拍会跳到 SOUND（1s 后读页可判别）。批内 UI 自证「点击执行时请求仍在邮箱」。
+    s.expect(r"UI page=song \(11\)", "⑥ 令牌错误不改页（仍 SONG）")
+    # ⑥f 帮助器路径：OPEN → SEL → ENTER 落页（菜单第 11 行 PRESETS）
+    menu_go(s, "presets", "⑥")
+    s.cmd("UI MEM")
+    s.expect(r"UI MEM .* page=presets ", "⑥ menu_go 落页后 UI MEM page=presets")
+    # ⑥g R30：同一 30ms 拍内 KEY tab 排队 + 同步切页 ⇒ 同步切页胜出、待切页被丢弃。
+    # 锚点 MIXER 的单按 tab 目标 = SAMPLE（若未取消，下一拍会跳到 SAMPLE；1s 后读页可判别）。
+    # 同步切页用 console `UI <页>`：与菜单行点击走同一个 show_page（含 cancel_pending_page），
+    # 但不会像菜单那样被「切页先关浮层」吃掉后续 ENTER——菜单路径的同一拍对齐需要 ~478ms
+    # （菜单 OPEN/SEL 要等 LVGL 锁），拍必然先到，测不到取消语义。
     premise = False
     for attempt in range(1, NAV_ATTEMPTS + 1):
         s.cmd_fast("UI mixer")
-        s.expect(r"UI page=mixer \(1\)", f"⑥d 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
-        span = s.cmd_batch(["KEY 0x20 down", "KEY 0x20 up", "UI", "UI TAB song", "UI"])
+        s.expect(r"UI page=mixer \(1\)", f"⑥g 起点 MIXER（对齐 {attempt}/{NAV_ATTEMPTS}）")
+        span = s.cmd_batch(["KEY 0x20 down", "KEY 0x20 up", "UI", "UI song", "UI"])
         pages = re.findall(r"UI page=\w+ \((\d+)\)", s.last)
         if len(pages) < 2:
-            raise InjectError(f"⑥d 批内缺少 UI 页回显：{s.last!r}")
+            raise InjectError(f"⑥g 批内缺少 UI 页回显：{s.last!r}")
         mid, after = int(pages[0]), int(pages[-1])
-        s.ser.note(f"⑥d 对齐 {attempt}: 批次 {span:.1f}ms，批内 UI：点击前={mid} 点击后={after}")
+        s.ser.note(f"⑥g 对齐 {attempt}: 批次 {span:.1f}ms，批内 UI：切页前={mid} 切页后={after}")
         if mid != 1:
-            s.ser.note("⑥d 前提不成立：批内 UI 已前进 → 拍插在 tab 与点击之间；重新对齐")
-            print(f"  [NOTE] ⑥d 对齐 {attempt}: 拍插在 tab 与 UI TAB 之间（批内点击前={mid}），重新对齐")
+            s.ser.note("⑥g 前提不成立：批内 UI 已前进 → 拍插在 tab 与同步切页之间；重新对齐")
+            print(f"  [NOTE] ⑥g 对齐 {attempt}: 拍插在 tab 与切页之间（批内切页前={mid}），重新对齐")
             continue
         premise = True
         break
     if premise:
         (s.ok if after == 11 else s.fail)(
-            f"⑥d 批内点击后页={after}（期望 11 = SONG；UI TAB 立即生效）")
+            f"⑥g 批内切页后页={after}（期望 11 = SONG；同步切页立即生效）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=song \(11\)", "⑥d 同拍点击胜出：1s 后仍 SONG（待切页已丢弃，R30）")
+        s.expect(r"UI page=song \(11\)", "⑥g 同拍切页胜出：1s 后仍 SONG（待切页已丢弃，R30）")
         time.sleep(NAV_SETTLE_S)
         s.cmd_fast("UI")
-        s.expect(r"UI page=song \(11\)", "⑥d 再 6 拍仍 SONG（无 SOUND 回跳）")
+        s.expect(r"UI page=song \(11\)", "⑥g 再 6 拍仍 SONG（无 SAMPLE 回跳）")
     else:
-        s.fail(f"⑥d {NAV_ATTEMPTS} 次对齐都未能把 tab 与 UI TAB 压进同一拍（测试前提不成立）")
+        s.fail(f"⑥g {NAV_ATTEMPTS} 次对齐都未能把 tab 与同步切页压进同一拍（测试前提不成立）")
 
-    # ---------- ⑦ TAB 全 15 页轮转（5E-6 Task 31：15 页 / 9 组，第 9 组 REC = RECORDER） ----------
-    # 一拍一页从 SEQUENCER 走完 15 页并回卷到 SEQUENCER：每个目标页都由**当前页**计算
-    # （sloop_ui_page_order_next），任何「注册了但不在组表」或「组表与子签顺序不一致」
-    # 都会让某一步偏离。异步切页用 STATE SNAP 轮询等落地（UI 会取消待执行请求）。
-    s.ser.note("⑦ TAB 扁平整轮：SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→"
-               "MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ")
+    # ---------- ⑦ TAB 全 15 页轮转（菜单页序）+ ESC 回 SEQ + 菜单开时 TAB ----------
+    s.ser.note("⑦ TAB 扁平整轮（菜单页序）：SEQ→LIVE→PATTERNS→SONG→SOUND→MIXER→SAMPLE→"
+               "DSYN→FM6P→TOOLS→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→SEQ")
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑦ 起点 SEQ")
-    for pid, name in NAV_ORDER[7:] + NAV_ORDER[:7]:
+    for pid, name in NAV_ORDER[1:]:
         s.cmd("KEY 0x20 down")
         s.cmd("KEY 0x20 up")
         nav_wait_page(s, name, pid, f"⑦ TAB → {name} ({pid})")
+    s.cmd("KEY 0x20 down")
+    s.cmd("KEY 0x20 up")
+    nav_wait_page(s, "seq", 20, "⑦ 第 15 步 TAB 回卷 → seq (20)")
+    # ESC 任意页 → SEQ（菜单打开时先关菜单再回 SEQ）
+    s.cmd("UI presets")
+    s.expect(r"UI page=presets \(10\)", "⑦ ESC 前：UI presets")
+    s.cmd("KEY 0x00 down")
+    s.cmd("KEY 0x00 up")
+    nav_wait_page(s, "seq", 20, "⑦ ESC 回 SEQ")
+    # 菜单打开时 TAB：关菜单 + 轮转一页（从 SEQ 到 LIVE）
+    s.cmd("UI MENU OPEN")
+    s.cmd("KEY 0x20 down")
+    s.cmd("KEY 0x20 up")
+    nav_wait_page(s, "live", 21, "⑦ 菜单开时 TAB → 关菜单 + 轮转一页（seq→live）")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 else s.fail)(f"⑦ 菜单开时 TAB 后菜单已关（open={st['open']}）")
+    s.cmd("KEY 0x00 down")
+    s.cmd("KEY 0x00 up")
+    nav_wait_page(s, "seq", 20, "⑦ 回到 SEQ")
     img = s.capture("nav-07-tab-cycle")
-    s.probe(img, "⑦ 回卷到 SEQ（组签选中）", *C_TAB_SEQ, C_YELLOW)
-    s.probe(img, "⑦ 子签选中（SEQUENCER）", *C_TAB_SEQ_PAGE, C_YELLOW)
+    nav_shell_probes(s, img, "⑦")
     mem = param_mem(s)
     (s.ok if mem["head"]["registered"] == len(NAV_ORDER)
-     and mem["head"]["sum_est"] == NAV_SUM_EST and len(mem["pages"]) == len(NAV_ORDER) else s.fail)(
+     and mem["head"]["sum_est"] == NAV_SUM_EST and len(mem["pages"]) == len(NAV_ORDER)
+     and mem["head"]["page"] == "seq" else s.fail)(
         f"⑦ UI MEM registered={mem['head']['registered']} sum_est={mem['head']['sum_est']} "
-        f"页行={len(mem['pages'])}（期望 {len(NAV_ORDER)} / {NAV_SUM_EST:,} / {len(NAV_ORDER)}）")
+        f"页行={len(mem['pages'])} page={mem['head']['page']}"
+        f"（期望 {len(NAV_ORDER)} / {NAV_SUM_EST:,} / {len(NAV_ORDER)} / seq）")
 
-    # ---------- ⑧ 跨组往返不泄漏（R34 / ADR-008 §3）：SEQ↔MIXER ×10 ----------
-    # 组作用域生命周期会反复销毁/重建页面；`styles_init()` 若每次重跑 `lv_style_init`
-    # 会丢掉静态样式已分配的 props 数组（实测修复前每往返 ~300B）。本用例在修复后要求
-    # 首末 `pool_free` 差 ≤ 噪声、且逐次往返无单调下降。
+    # ---------- ⑧ 页往返不泄漏（R34 / ADR-008 §3）：SEQ↔MIXER ×10 ----------
+    # 单页作用域每次切页都销毁/重建页面；`styles_init()` 若每次重跑 `lv_style_init`
+    # 会丢掉静态样式已分配的 props 数组（实测修复前每往返 ~300B）。判据：首末
+    # `pool_free` 差 ≤ 噪声、且逐次往返无单调下降。
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑧ 起点 SEQ")
     # 预热一次：SEQ/MIXER 的全部状态串首次显示会触发一次性文本/字形缓存（~100B 量级，
-    # 不是逐次泄漏；R34 的回归是每往返 ~268B）。之后 10 个测量轮从同一稳态出发，
-    # 判据仍是首末差 ≤128B 与单次下降 ≤128B。
+    # 不是逐次泄漏；R34 的回归是每往返 ~268B）。之后 10 个测量轮从同一稳态出发。
     s.cmd("UI mixer")
     s.expect(r"UI page=mixer \(1\)", "⑧ 预热：UI mixer")
     s.cmd("UI seq")
@@ -2837,99 +2742,91 @@ def run_nav(s: Session) -> None:
     (s.ok if abs(drop) <= NAV_LEAK_NOISE else s.fail)(
         f"⑧ {NAV_LEAK_TRIPS} 次 SEQ↔MIXER 往返后 pool_free 变化 {free0} → {free1}"
         f"（Δ={-drop:+d}B，允许 |Δ| ≤ {NAV_LEAK_NOISE}B：styles_init 只跑一次）")
-    # 「无逐次增长」：任一单次往返的池下降都不超过噪声（否则是逐次泄漏而非一次性漂移）
     steps = [free0] + per_trip
     worst = max(steps[i] - steps[i + 1] for i in range(len(steps) - 1))
     (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
         f"⑧ 单次往返的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
 
-    # ---------- ⑨ 九组签逐组像素（104px）+ 组作用域通用断言 ----------
-    # 对每个组 `UI TAB <g>`：该组签是唯一选中（强调色，左/右内缘都是 ⇒ 签宽 104）、其余 8 张
-    # 未选中、签间缝是页签条底色；下行子签数 = 组成员数（第 n 槽起是页签条底色）、选中
-    # 子签 = 当前页在组内的下标；`UI MEM` 只有本组已建（built = 成员数）。
-    s.ser.note("⑨ 九组逐组：UI TAB <g> → 组签选中色 / 其余未选中 / 子签数 / 只有本组已建")
-    for gi, (gname, members) in enumerate(NAV_GROUP_PAGES.items()):
-        s.cmd(f"UI TAB {gname.lower()}")
-        m = re.search(rf"UI TAB {gname} page=(\w+) \((\d+)\)", s.last)
-        if m is None:
-            raise InjectError(f"⑨ UI TAB {gname} 回显异常：{s.last!r}")
-        cur_name = m.group(1)
-        (s.ok if cur_name in members else s.fail)(
-            f"⑨ UI TAB {gname} → {cur_name}（{m.group(2)}）是本组成员")
-        mem = param_mem(s)
-        built_groups = [g for g in UI_GROUP_NAMES if mem["groups"][g]["built"] != 0]
-        # 点组只建落地的那一页（其余成员按需懒建）：总 built = 1，且只有它在组内是 built
-        (s.ok if built_groups == [gname] and mem["head"]["built"] == 1
-         and mem["head"]["group"] == gname else s.fail)(
-            f"⑨ {gname} 为当前组：已建组 {built_groups}、总 built={mem['head']['built']}"
-            f"（期望仅 {gname} / 1 = 点组只建落地页）")
-        member_ids = [pid for pid, name in NAV_ORDER if name in members]
-        (s.ok if len(member_ids) == len(members)
-         and all(mem["pages"].get(pid, ("?",))[0] == ("built" if name == cur_name else "unbuilt")
-                 for pid, name in NAV_ORDER if name in members) else s.fail)(
-            f"⑨ {gname} 的成员页状态：{cur_name} built、其余 unbuilt")
-        time.sleep(0.15)  # ≥5 拍：页签条刷新稳定
-        img = s.capture(f"nav-09-tab-{gname.lower()}")
-        for j, other in enumerate(UI_GROUP_NAMES):
-            s.probe(img, f"⑨ {gname}：组签 {other}{'（选中）' if j == gi else '（未选中）'}",
-                    *group_tab_probe(j), C_YELLOW if j == gi else C_PANEL_HI, 10)
-        gx = UI_TAB_X0 + gi * (UI_GROUP_W + UI_TAB_GAP)
-        s.probe(img, f"⑨ {gname} 组签右内缘（签宽 104px）", gx + UI_GROUP_W - 8, UI_GROUP_Y + 4,
-                C_YELLOW)
-        s.probe(img, f"⑨ {gname} 组签右缘之外（签缝/行尾）", gx + UI_GROUP_W + 4, UI_GROUP_Y + 12,
-                C_PANEL, 10)
-        # 单页组的选中态在上行组签（下行无子签）；多页组的选中子签 = 落地页在组内的下标
-        n_subs = len(members) if len(members) > 1 else 0
-        sel_idx = members.index(cur_name) if n_subs and cur_name in members else -1
-        for k in range(UI_GROUP_SLOTS):
-            want = (C_YELLOW if k == sel_idx else C_PANEL_HI) if k < n_subs else C_PANEL
-            s.probe(img, f"⑨ {gname}：子签槽 {k}"
-                    + ("（选中）" if k == sel_idx else "（未选中）" if k < n_subs else "（空）"),
-                    *sub_tab_probe(k), want, 10)
+    # ---------- ⑨ 壳像素 + 播放键 ▶/■ ----------
+    s.cmd("UI seq")
+    s.expect(r"UI page=seq \(20\)", "⑨ UI seq（壳默认帧）")
+    time.sleep(0.15)  # ≥5 拍：壳/页面刷新稳定
+    img = s.capture("nav-09-shell")
+    nav_shell_probes(s, img, "⑨ 默认帧")
+    play_ink = count_region(img, SHELL_PLAY_RIGHT, C_TEXT, 16)
+    (s.ok if play_ink < 70 else s.fail)(
+        f"⑨ 播放键 ▶（未走带）：右段墨量 {play_ink} < 70（三角斜边，不是方块）")
+    s.cmd("KEY 0x4D down")
+    s.cmd("KEY 0x4D up")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"playing=(\d)", 1, "⑨ KEY 0x4D：playing=1")
+    time.sleep(0.15)
+    img = s.capture("nav-09-playing")
+    nav_shell_probes(s, img, "⑨ 走带帧")
+    stop_ink = count_region(img, SHELL_PLAY_RIGHT, C_TEXT, 16)
+    (s.ok if stop_ink >= 70 else s.fail)(
+        f"⑨ 播放键 ■（走带中）：右段墨量 {stop_ink} ≥ 70（方块）")
+    s.cmd("KEY 0x4D down")
+    s.cmd("KEY 0x4D up")
+    s.cmd("STATE SNAP")
+    s.expect_int(r"playing=(\d)", 0, "⑨ KEY 0x4D 再按：playing=0（收口）")
 
-    # ---------- ⑩ 有序对全矩阵（ADR-005 §5）：源组全建 → 跨组首建目标页 ----------
-    # 过渡峰值 = 目标页构建完成那一刻的池余量（源组页面尚未销毁）。构建日志的「池剩余」就是
-    # 这个点。9 组 × 8 个目标组、逐目标页（源组每次重新全建）：任何一页低于 4,096 都 FAIL。
-    s.ser.note("⑩ 有序对全矩阵：源组全建 → 跨组首建目标页，构建日志 池剩余 ≥ "
-               f"{NAV_POOL_FLOOR:,}（{len(UI_GROUP_NAMES)}×{len(UI_GROUP_NAMES) - 1} 组对、逐目标页）")
-    pair_min = {}
-    for g_src, src_pages in NAV_GROUP_PAGES.items():
-        for g_dst, dst_pages in NAV_GROUP_PAGES.items():
-            if g_dst == g_src:
+    # ---------- ⑩ 单页作用域全矩阵：15×14 有序对 ----------
+    # 每次 `UI <dst>`：源页在目标页构建时仍驻留（构建日志「池剩余」= 峰值），构建完成后
+    # 除目标页外全部销毁。逐对断言：落地 built=1 / page=<页名> / pool_free ≥ 4,096 /
+    # 源页 unbuilt / 构建日志峰值 ≥ 4,096。全矩阵取最坏对记入 transcript。
+    s.ser.note(f"⑩ 单页作用域全矩阵：{len(NAV_ORDER)}×{len(NAV_ORDER) - 1} 有序对，"
+               f"池门限 ≥ {NAV_POOL_FLOOR:,}B")
+    worst_pair, worst_free = None, None
+    pairs_ok = 0
+    pair_total = 0
+    for src_pid, src in NAV_ORDER:
+        for dst_pid, dst in NAV_ORDER:
+            if dst == src:
                 continue
-            frees = []
-            for d in dst_pages:
-                for p in src_pages:  # 上一次跨组已销毁源组：每个目标页之前重新全建
-                    s.cmd(f"UI {p}")
-                s.cmd(f"UI {d}")
-                m = re.search(r"页面构建 page=(\w+)\((\d+)\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B",
-                              s.last)
-                if m is None or m.group(1).lower() != d:
-                    s.fail(f"⑩ {g_src} 全建 → {d}：构建日志缺失或页不符（池剩余不可测）")
-                    continue
-                free = int(m.group(5))
-                frees.append(free)
-                (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-                    f"⑩ {g_src} 全建 → {d}（{g_dst}）：池剩余={free}B"
-                    f"（≥{NAV_POOL_FLOOR:,}）")
-            pair_min[(g_src, g_dst)] = min(frees) if frees else -1
-            worst = min((f, d) for f, d in zip(frees, dst_pages)) if frees else (-1, "?")
-            (s.ok if worst[0] >= NAV_POOL_FLOOR else s.fail)(
-                f"有序对 {g_src}→{g_dst}：{len(frees)}/{len(dst_pages)} 个目标页，最小池剩余 "
-                f"{worst[0]}B（{worst[1]}）")
-    good = sum(1 for v in pair_min.values() if v >= NAV_POOL_FLOOR)
-    worst_pair = min(pair_min, key=pair_min.get) if pair_min else None
-    s.ser.note(f"⑩ 组对 {good}/{len(pair_min)} 个全部目标页 ≥{NAV_POOL_FLOOR:,}；最紧 "
-               f"{worst_pair[0]}→{worst_pair[1]}={pair_min[worst_pair]}B；涉及 EDIT/MIX 的组合 "
-               + " ".join(f"{a}→{b}={pair_min[(a, b)]}B" for a, b in (
-                   ("EDIT", "SEQ"), ("MIX", "SEQ"), ("SEQ", "MIX"), ("MIX", "FILE"))))
+            pair_total += 1
+            s.cmd(f"UI {src}")
+            s.cmd(f"UI {dst}")
+            peak = None
+            m = re.search(r"页面构建 page=(\w+)\((\d+)\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B",
+                          s.last)
+            if m is not None and int(m.group(2)) == dst_pid:
+                peak = int(m.group(5))
+            mem = param_mem(s)
+            bad = []
+            if mem["head"]["built"] != 1:
+                bad.append(f"built={mem['head']['built']}")
+            if mem["head"]["page"] != dst:
+                bad.append(f"page={mem['head']['page']}")
+            if mem["head"]["free"] < NAV_POOL_FLOOR:
+                bad.append(f"pool_free={mem['head']['free']}")
+            if mem["pages"].get(dst_pid, ("?",))[0] != "built":
+                bad.append(f"{dst}={mem['pages'].get(dst_pid, ('?',))[0]}")
+            if mem["pages"].get(src_pid, ("?",))[0] != "unbuilt":
+                bad.append(f"源 {src}={mem['pages'].get(src_pid, ('?',))[0]}")
+            if peak is None:
+                bad.append("构建日志缺失（峰值不可测）")
+            elif peak < NAV_POOL_FLOOR:
+                bad.append(f"峰值池剩余={peak}")
+            if bad:
+                s.fail(f"⑩ {src}→{dst}：" + "；".join(bad))
+            else:
+                pairs_ok += 1
+            cand = min(mem["head"]["free"], peak if peak is not None else mem["head"]["free"])
+            if worst_free is None or cand < worst_free:
+                worst_pair, worst_free = (src, dst), cand
+    s.ser.note(f"⑩ 有序对 {pairs_ok}/{pair_total} 全部满足；最坏对 "
+               f"{worst_pair[0]}→{worst_pair[1]} 池余量 {worst_free}B（门限 {NAV_POOL_FLOOR:,}）")
+    (s.ok if pairs_ok == pair_total else s.fail)(
+        f"⑩ 单页作用域全矩阵 {pairs_ok}/{pair_total} 对通过"
+        f"（built=1 / page / pool_free ≥ {NAV_POOL_FLOOR:,} / 源页 unbuilt）")
     # LVGL 任务栈余量（R10）：高水位覆盖到此为止的 30ms 拍、切页构建与渲染
     lv = param_mem(s)["head"]["lvgl_stack_free"]
     s.ser.note(f"UI MEM lvgl_stack_free={lv}B（nav 全场景收尾；门禁 ≥{LVGL_STACK_FLOOR}）")
     (s.ok if lv >= LVGL_STACK_FLOOR else s.fail)(
         f"LVGL 任务栈最小余量（nav 全场景）lvgl_stack_free={lv}B（≥{LVGL_STACK_FLOOR}）")
 
-    # 复位：PLAY 页（脚本可重复运行）
+    # 复位：SEQ 页（脚本可重复运行）
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "复位 UI seq")
 
@@ -3378,14 +3275,17 @@ def param_value(s: Session, key: str = "value") -> int:
 
 
 def param_mem(s: Session) -> dict:
-    """`UI MEM` → {page_id: (state, est, delta)} + 首行字段 + 分组行。
+    """`UI MEM` → {page_id: (state, est, delta)} + 首行字段（5F 单页作用域口径）。
 
-    首行字段另含 `lvgl_stack_free`（LVGL 任务栈的历史最小余量，字节；缺失记 -1 —— 固件回显
-    改名时不得静默通过，见 LVGL_STACK_FLOOR 的断言）。
+    首行：`UI MEM pool_used=… pool_free=… pool_total=… registered=… built=… failed=…
+    sum_est=… reserve=… page=<console 页名> lvgl_stack_free=…`（`page=` 是当前页；
+    5F Task 3 起没有 `group=` 与 GROUP 行——组表已删除）。首行字段另含
+    `lvgl_stack_free`（LVGL 任务栈的历史最小余量，字节；缺失记 -1 —— 固件回显改名时
+    不得静默通过，见 LVGL_STACK_FLOOR 的断言）。
 
-    分组行（ADR-005 §5）：`UI MEM GROUP <name> built=<n> sum_est=<B> sum_delta=<B>
-    build_ms=<ms>`；sum_est = 组内已注册成员 est（静态预算），sum_delta = 组内已建
-    成员的池增量（离开组后 built/sum_delta 回 0）。"""
+    `groups` 只为尚未改写的旧场景（soak/矩阵之外的用例仍在用组断言，Task 4B/12 处理）
+    保留：固件已不打印 GROUP 行，故这里按 NAV_GROUP_PAGES 补零值行，让旧断言以明确
+    的 FAIL 收口而不是 KeyError。nav 场景不再读它。"""
     s.cmd("UI MEM")
     m = re.search(r"UI MEM pool_used=(\d+) pool_free=(\d+) pool_total=(\d+) registered=(\d+) "
                   r"built=(\d+) failed=(\d+) sum_est=(\d+) reserve=(-?\d+)", s.last)
@@ -3393,15 +3293,21 @@ def param_mem(s: Session) -> dict:
         raise InjectError("UI MEM 首行缺失")
     head = dict(zip(("used", "free", "total", "registered", "built", "failed", "sum_est", "reserve"),
                     map(int, m.groups())))
-    gm = re.search(r"group=(\w+|-)", s.last)
-    head["group"] = gm.group(1) if gm else "?"
+    pm = re.search(r" page=(\w+)", s.last)
+    if pm is None:
+        raise InjectError("UI MEM 首行缺少 page=（5F 单页作用域口径）：" + s.last.splitlines()[0])
+    head["page"] = pm.group(1)
     sm = re.search(r"lvgl_stack_free=(\d+)", s.last)
     head["lvgl_stack_free"] = int(sm.group(1)) if sm else -1
     pages = {}
+    page_ms = {}
     for line in s.last.splitlines():
-        pm = re.search(r"UI MEM page id=(\d+) title=(\S+) state=(\w+) est=(\d+) delta=(-?\d+)", line)
+        pm = re.search(r"UI MEM page id=(\d+) title=(\S+) state=(\w+) est=(\d+) delta=(-?\d+) "
+                       r"build_ms=(\d+)", line)
         if pm:
-            pages[int(pm.group(1))] = (pm.group(3), int(pm.group(4)), int(pm.group(5)))
+            pid = int(pm.group(1))
+            pages[pid] = (pm.group(3), int(pm.group(4)), int(pm.group(5)))
+            page_ms[pid] = int(pm.group(6))
     groups = {}
     for line in s.last.splitlines():
         gr = re.search(r"UI MEM GROUP (\w+) built=(\d+) sum_est=(\d+) sum_delta=(\d+) "
@@ -3413,9 +3319,11 @@ def param_mem(s: Session) -> dict:
                 "sum_delta": int(gr.group(4)),
                 "build_ms": int(gr.group(5)),
             }
-    if len(groups) != len(UI_GROUP_NAMES):
-        raise InjectError(f"UI MEM 分组行不完整（{len(groups)}/{len(UI_GROUP_NAMES)}）：{s.last!r}")
-    return {"head": head, "pages": pages, "groups": groups}
+    if not groups:
+        groups = {g: {"built": 0, "sum_est": 0, "sum_delta": 0, "build_ms": 0}
+                  for g in NAV_GROUP_PAGES}
+    head.setdefault("group", "-")  # deprecated 兼容（固件已无 group=；旧场景断言会明确 FAIL）
+    return {"head": head, "pages": pages, "page_ms": page_ms, "groups": groups}
 
 
 def param_expect_value(s: Session, read_cmd: str, want: int, label: str) -> None:
@@ -3543,7 +3451,7 @@ LVGL_STACK_FLOOR = 2048         # LVGL 任务栈最小余量门禁（字节；�
 
 # ---------------------------------------------------------------- TOOLS（P4-F Task 6）---
 # TOOLS 页三张 chip（page_tools.c 的 TOOLS_CHIP_*：x = 24 + i*384、y=120、360×140）⇒ 屏幕中心
-# （y + UI_TAB_BAR_H=72）。顺序 = sloop_tool_t：0 CLEAR SEQ / 1 INIT SOUND / 2 NEW。
+# （y + SHELL_H=72）。顺序 = sloop_tool_t：0 CLEAR SEQ / 1 INIT SOUND / 2 NEW。
 TOOLS_CHIP = tuple((24 + i * 384 + 180, 72 + 120 + 70) for i in range(3))
 TOOLS_NAMES = ("CLRSEQ", "INITSOUND", "NEWPRJ")
 TOOLS_STATUS_BOX = (24, 92, 700, 130)   # 状态行 label (24,20) 28pt
@@ -4207,8 +4115,6 @@ def run_params(s: Session) -> None:
     s.expect(r'-> SOUND PRESET value=0 name="808 BOOM" status="OK"', "SOUND PRESET + 回预置 0")
 
     img = s.capture("params-sound")
-    s.probe(img, "组签选中（EDIT）", *C_TAB_EDIT, C_YELLOW)
-    s.probe(img, "子签槽 0 为空（EDIT 单页组）", *C_TAB_SUB_EMPTY, C_PANEL, 10)
     # 页眉两行（ENGINE / PRESET 三区对象）：行底色、名字列强调色、上下文行灰字
     s.probe(img, "ENGINE 行底色", 16 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
     s.probe(img, "PRESET 行底色", 320 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
@@ -4333,9 +4239,6 @@ def run_params(s: Session) -> None:
              "TAP 菜单 Erase U1（空槽）→ ERASE OK")
     # 截屏：组签 / 子签（新页几何；槽 chip 文字与面板底色由 Task 10 的目检覆盖）
     img = s.capture("params-sample")
-    s.probe(img, "组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
-    s.probe(img, "子签选中（SAMPLE）", *C_TAB_SAMPLE, C_YELLOW)
-    s.probe(img, "子签未选中（DSYN）", *C_TAB_DSYN, C_PANEL_HI, 10)
     mem_sample = param_mem(s)
     st, est, delta = mem_sample["pages"].get(8, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est else s.fail)(
@@ -4408,9 +4311,6 @@ def run_params(s: Session) -> None:
     s.cmd("TAP 16 400")
     s.expect(r"TAP miss 16,400 page=13", "槽菜单外点 → TAP miss（菜单关闭）")
     img = s.capture("params-fm6p-locked")
-    s.probe(img, "组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
-    s.probe(img, "子签选中（FM6P）", *C_TAB_FM6P, C_YELLOW)
-    s.probe(img, "子签未选中（SAMPLE）", *C_TAB_SAMPLE, C_PANEL_HI, 10)
     s.probe_region(img, "锁定页状态行红字（NOT FM6）", FM6P_STATUS_BOX, C_ERROR, 16, 40)
 
     # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 27,136） ----------
@@ -6526,9 +6426,6 @@ def run_store_file(s: Session) -> None:
     s.probe(img, "⓯ ERASE 按钮底（卡 0）", *proj_btn_probe(0, 2), C_ORANGE)
     s.probe_region(img, "⓯ 状态行初始文本（SELECT A SLOT 灰字）", FILE_STATUS_BOX, C_TEXT_DIM,
                    24, 20)
-    s.probe(img, "⓯ 组签选中（FILE）", *C_TAB_FILE, C_YELLOW)
-    s.probe(img, "⓯ 子签选中（PROJECTS）", *C_TAB_PROJECTS, C_YELLOW)
-    s.probe(img, "⓯ 子签未选中（PRESETS）", *C_TAB_PRESETS, C_PANEL_HI, 10)
 
     # 点卡设选中槽（TAP 与物理点击同一动作函数；回显 kind/slot）
     s.cmd("TAP %d %d" % proj_card_xy(1))
@@ -6665,7 +6562,6 @@ def run_store_file(s: Session) -> None:
     s.probe(img, "⓯ LOAD 按钮底", *pre_btn_probe(0), C_YELLOW)
     s.probe(img, "⓯ SAVE 按钮底", *pre_btn_probe(1), C_GREEN)
     s.probe(img, "⓯ ERASE 按钮底", *pre_btn_probe(2), C_ORANGE)
-    s.probe(img, "⓯ 子签选中（PRESETS）", *C_TAB_PRESETS, C_YELLOW)
     s.probe_region(img, "⓯ 槽 3 文本（U04 + 引擎名）",
                    (pre_cell_xy(3)[0] - 60, pre_cell_xy(3)[1] - 26,
                     pre_cell_xy(3)[0] + 60, pre_cell_xy(3)[1] + 26), C_TEXT, 24, 40)
@@ -7515,7 +7411,6 @@ def run_song(s: Session) -> None:
                 C_PANEL_HI, 14)
         s.probe(img, "② 底栏 SEND 干净态 chip 底（非强调）", SONG_CTL_XY["SEND"][0],
                 SONG_CTL_XY["SEND"][1], C_PANEL_HI, 14)
-        s.probe(img, "② SONG 组签选中（八组导航）", *C_TAB_SONG, C_YELLOW)
 
         # ---------- ③ section 卡：STORE / LOAD / 空槽 ERASE（只用入口为空槽） ----------
         stored_slot = None
@@ -9447,7 +9342,7 @@ def _smp_module():
 
 
 # ---- Samples 页（5E-2 Task 10/11）：页面几何与文件导入 ---------------------------------------------------
-# 坐标镜 `page_sample_layout.h`（页面区相对坐标；屏幕绝对 y = 页面区 + UI_TAB_BAR_H=72）。
+# 坐标镜 `page_sample_layout.h`（页面区相对坐标；屏幕绝对 y = 页面区 + SHELL_H=72）。
 SAMPLE_TAB_H = 72
 SAMPLE_FIXTURES = ("tone.wav", "piano_C4.wav", "pad_G5.wav")
 SAMPLE_FIXTURE_DIR = "/in"   # FS/SMP 的路径是卷内相对路径（不是 /storage/in）
@@ -11188,8 +11083,6 @@ def run_synth(s: Session) -> None:
     s.cmd("UI SAMPLE STATE")
     s.expect(r"^UI SAMPLE slot=0 mode=files name=\"TONEWAV\" sens=\d+\r?$", "④ UI SAMPLE STATE")
     img = s.capture("synth-sample")
-    s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
-    s.probe(img, "④ 子签选中（SAMPLE）", *C_TAB_SAMPLE, C_YELLOW)
     s.probe_region(img, "④ 页眉槽 chip（U1 底）",
                    (SAMPLE_SLOT_X + 8, SAMPLE_TAB_H + SAMPLE_HEADER_Y + 4,
                     SAMPLE_SLOT_X + SAMPLE_SLOT_W - 8,
@@ -11229,8 +11122,6 @@ def run_synth(s: Session) -> None:
     s.cmd("TAP %d %d" % dsyn_knob_xy(20))   # FILTER 卡 CUTOFF
     s.expect(r"-> DSYN kit=0 lane=0 card=2 knob=20 select", "④ TAP DSYN CUTOFF 旋钮")
     img = s.capture("synth-dsyn")
-    s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
-    s.probe(img, "④ 子签选中（DSYN）", *C_TAB_DSYN, C_YELLOW)
     s.probe(img, "④ lane 0 垫（选中）", *dsyn_lane_probe(0), C_YELLOW)
     s.probe_region(img, "④ 卡标题 TONE", (24, 72 + 156 + 4, 120, 72 + 156 + 26), C_TEXT, 16, 24)
     # 键盘 ↑/↓（sloop_ui_dsyn_adjust → knob_write：输入任务路径上只写状态层，控件由下一拍刷新）
@@ -11272,8 +11163,6 @@ def run_synth(s: Session) -> None:
     s.cmd("TAP %d %d" % fm6p_knob_xy(42))   # OP3 R1
     s.expect(r"-> FM6P track=1 slot=\d+ op=3 knob=R1 select", "④ TAP FM6P OP3 R1（设焦点）")
     img = s.capture("synth-fm6p")
-    s.probe(img, "④ 组签选中（SYNTH）", *C_TAB_SYNTH, C_YELLOW)
-    s.probe(img, "④ 子签选中（FM6P）", *C_TAB_FM6P, C_YELLOW)
     s.probe(img, "④ Live chip 选中（accent）", *FM6P_LIVE_PROBE, C_YELLOW)
     s.probe(img, "④ OP3 卡选中边框", *FM6P_OP3_BORDER_PROBE, C_YELLOW)
     # ALG ±（Voice 卡的 ‹ ›）：写后回读 + 还原
@@ -11854,8 +11743,6 @@ def run_sys(s: Session) -> None:
     s.cmd("UI SUB 2")
     s.expect(r"^UI ERR sub 2\r?$", "② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）")
     img = s.capture("system")
-    sys_gi = UI_GROUP_NAMES.index("SYS")
-    s.probe_region(img, f"② 第 {sys_gi + 1} 张组签（SYS）高亮", group_tab_box(sys_gi), C_YELLOW, 16, 500)
     # ABOUT：SYSTEM 节下的版本行（page_system.c：label (24,454) 700×48、UI_TEXT_DIM 16pt，
     # 两行 "APP <esp_app_desc.version>" / "SLOOP 2.8.5 (bac9c05)"）。屏幕绝对 y = 72+454=526。
     # 像素只能证明「两行都渲染出暗色文字、文字不越过 label 盒」；与启动日志版本号同源
@@ -11899,8 +11786,6 @@ def run_sys(s: Session) -> None:
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "③ UI system")
 
-    palette_rgb = ((120, 255, 148), (255, 164, 40), (140, 220, 255),
-                   (255, 108, 92), C_YELLOW)
     palette_names = ("GREEN", "AMBER", "CYAN", "RED", "MONO")
     mono_accent = None
     for palette in range(5):
@@ -11909,14 +11794,10 @@ def run_sys(s: Session) -> None:
                  f"③ COLOR + → {palette_names[palette]}")
         settings_expect(s, {"palette": palette, "theme_on": 0}, f"③ COLOR {palette_names[palette]} INFO")
         img = s.capture(f"color-{palette_names[palette].lower()}")
-        s.probe(img, f"③ {palette_names[palette]} accent", *C_TAB_SYS, palette_rgb[palette])
-        if palette == 4:
-            mono_accent = img.getpixel(C_TAB_SYS)
         if palette == 2:
             s.cmd("UI mixer")
             s.expect(r"^UI page=mixer \(1\)\r?$", "③ CYAN 兄弟页 UI mixer")
             img = s.capture("mixer-cyan")
-            s.probe(img, "③ MIXER 兄弟页采用 CYAN accent", *C_TAB_MIXER, palette_rgb[palette])
             s.cmd("UI system")
             s.expect(r"^UI page=system \(14\)\r?$", "③ 回 SYSTEM")
 
@@ -11927,8 +11808,6 @@ def run_sys(s: Session) -> None:
                  "③ COLOR 第 6 档 = side theme")
         settings_expect(s, {"palette": 4, "theme_on": 1}, "③ THEME_ON=1 且 palette 保持 MONO")
         img = s.capture("color-theme")
-        (s.ok if img.getpixel(C_TAB_SYS) != mono_accent else s.fail)(
-            "③ THEME accent 与 MONO 不同")
         sys_tap(s, 0, 1)
         s.expect(r"-> SYS COLOR value=GREEN status=\"OK\"",
                  "③ THEME→GREEN：先 THEME_ON=0 再 PALETTE=0")
@@ -12221,14 +12100,12 @@ def run_sys(s: Session) -> None:
     settings_expect(s, {"palette": 4, "theme": theme_name, "theme_valid": 1, "theme_on": 1},
                     "⑨ 选中 THEME 后 INFO")
     img = s.capture("raw-theme")
-    s.probe(img, "⑨ THEME accent == side.hi RGB565(0xF81F)", *C_TAB_SYS, (255, 0, 255))
     s.reboot()
     ensure_stopped(s)
     settings_expect(s, {"palette": 4, "theme": theme_name, "theme_valid": 1, "theme_on": 1,
                         "side": 1}, "⑨ 硬复位后 theme/palette 保持")
     s.cmd("UI system")
     img = s.capture("raw-theme-reset")
-    s.probe(img, "⑨ 复位后 THEME accent 仍 == side.hi", *C_TAB_SYS, (255, 0, 255))
     store_cmd(s, "STORE TEST", r"^STORE TEST PASS 6/6\r?$", "⑨ STORE TEST PASS 6/6")
     settings_set(s, "theme_on", 0, label="⑨ 收口 THEME_ON=0")
     settings_set(s, "palette", 4, label="⑨ 收口 palette=MONO")
@@ -12244,7 +12121,7 @@ def run_sys(s: Session) -> None:
 # 先改这里，不写死数字）。槽级旋钮注入 `UI SOUND KNOB <flat> <press|drag> <dx> <dy>`：dx/dy 相对槽圆心，
 # 环带 30..52px（SOUND_RING_MIN_R/MAX_R，比页级 `UI KNOB` 的 55..95 小一圈）；锚点角度 =
 # lv_atan2(dy, dx)（LVGL 的整数反正切：轴点与 45° 对角点都是整度数），drag = 锚点值 + 角度差×值域/270。
-SOUND_TAB = 72                                   # UI_TAB_BAR_H：页面区 → 屏幕坐标
+SOUND_TAB = 72                                   # SHELL_H：页面区 → 屏幕坐标
 SOUND_COL_W, SOUND_COL_GAP, SOUND_CARD_PAD, SOUND_TITLE_H = 616, 16, 12, 36
 SOUND_CELL_W, SOUND_CELL_H = 140, 132
 SOUND_RING_TOP, SOUND_KNOB_D = 12, 96            # 环外缘到槽矩形顶 / 旋钮直径
@@ -13508,8 +13385,8 @@ def run_device(s: Session) -> None:
        往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B——**池往返判据对池历史敏感（DI-71/DI-72）**，
        越限按「记录不隐藏 + 同顺序复跑一次」留档，阈值不放宽）；
     ③ TAP 若干点 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影（除计数器）不变；`UI device` /
-       `UI system` 同组切换不重建、`UI Device`（非精确大写）仍是切页而 `UI DEVICE` 只读打印；
-       `UI TAB SYS` 落在 SYS 成员、`UI SUB 1` 到 DEVICE、`UI SUB 2` 越界；
+       `UI system` 同页重入不重建、`UI Device`（非精确大写）仍是切页而 `UI DEVICE` 只读打印；
+       菜单落页（`menu_go`：`UI MENU` 选 DEVICE 行 + ENTER）落在 DEVICE；
     ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字（未接的 `-` 行与真实文字同色，
        按 C_TEXT 墨量带 DEV_DASH_INK 判，并用同一帧的真实文字行 / 空行自证判别力）、升级行仅在需要时
        出现（不需要时整页无 UI_ERROR 像素、末行之后为页面底色）。
@@ -13740,10 +13617,6 @@ def run_device(s: Session) -> None:
             ink = 1280 * DEV_ROW_H - count_region(img, empty, C_BG, 2)
             (s.ok if ink == 0 else s.fail)(
                 f"④ TAB5 行之后的一行是页面底色（{empty} 内非底色像素 {ink}，期望 0：升级行不占位）")
-        s.probe(img, "④ 组签选中（SYS）", *C_TAB_SYS, C_YELLOW)
-        s.probe(img, "④ 子签选中（DEVICE）", *C_TAB_DEVICE, C_YELLOW)
-        s.probe(img, "④ 子签未选中（SYSTEM）", *C_TAB_SYSTEM, C_PANEL_HI, 10)
-        s.probe(img, "④ 子签槽 2 为空（SYS 两页）", *sub_tab_probe(2), C_PANEL, 10)
     finally:
         restore()
 

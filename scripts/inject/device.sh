@@ -5,11 +5,11 @@
 #      落在投影前后两次读数之间）；已接 ⇒ info_valid=1、version 前缀 `FELUCCA SLOOP 2.`、proto=12、
 #      watch_on=1；未接 ⇒ info_valid=0、`-` 行、协议字段全 0；升级行判据只与 need_upgrade 的协议项同源（不含版本前缀，5C 跟进）
 #   ② `UI MEM page id=19 title=DEVICE est=3072 delta ≤ est build_ms ≤100`、Σest 103,424、
-#      registered=14（5D-1b 页表）、SYS 组 Σ 13,312；`SEQ → DEVICE` 有序对池剩余 ≥4,096；`UI seq ↔ UI device`
-#      往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B；判据对池历史敏感，见 DI-71/DI-72）
+#      registered=15（5F 单页作用域；无 group=/GROUP 行）、`SEQ → DEVICE` 有序对池剩余 ≥4,096；
+#      `UI seq ↔ UI device` 往返（热身 2 组后 10 次，|Δ| ≤128B、单次 ≤128B；判据对池历史敏感，见 DI-71/DI-72）
 #   ③ TAP 色点 / 行文字 / 页面中部 / 右下 / 四角 ⇒ `TAP miss … page=19`，STATE/ENG 快照与投影
-#      不变；`UI device` / `UI system` 同组切换不重建；`UI Device`（非精确大写）仍是切页；
-#      `UI TAB SYS` 落在 SYS 成员、`UI SUB 1` → DEVICE、`UI SUB 2` 越界
+#      不变；`UI device` / `UI system` 同页重入不重建；`UI Device`（非精确大写）仍是切页；
+#      菜单落页（`UI MENU` 选 DEVICE 行 + ENTER，即 `menu_go`）落在 DEVICE
 #   ④ 截屏 + 像素锚点：色点（已接 = 强调色 / 未接 = 次级文本色）、行文字（未接的 `-` 行与真实文字同色，
 #      按 C_TEXT 墨量带 2..64 px 判，同一帧的真实文字行 / 空行自证判别力）、升级行仅在需要时出现
 #      （proto=12 / 未接 ⇒ 整页无 UI_ERROR 像素、TAB5 行之后为页面底色）
