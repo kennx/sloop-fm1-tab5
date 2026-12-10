@@ -21,9 +21,14 @@ idf_component_register(
          "src/page_recorder.c"
          "src/text_input.c"
          "src/shell_menu.c"
+         "src/fonts/jbmono_14.c" "src/fonts/jbmono_20.c" "src/fonts/jbmono_28.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES espressif__m5stack_tab5 esp_lvgl_port esp_app_format sloop_state sloop_core
                   sloop_hal_tab5 tab5_keyboard freertos fm1_state sloop_sample sloop_fs sloop_media
                   sloop_patterns sloop_rec
 )
 target_include_directories(${COMPONENT_LIB} PRIVATE "${SLOOP_TABLES_DIR}")
+# 5F-3：三档字体到 5F Task 9 才被页面引用；先强制链入，避免 --gc-sections 把
+# 未被引用的字体段丢掉（app 体积增量与 map 里的 .rodata 证据以这里的链入为准）。
+target_link_options(${COMPONENT_LIB} INTERFACE
+    "-Wl,--undefined=jbmono_14" "-Wl,--undefined=jbmono_20" "-Wl,--undefined=jbmono_28")

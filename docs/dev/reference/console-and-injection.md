@@ -4,6 +4,22 @@
 > **维护规则**：新增 console 命令、改 TAP/KEY 回显格式、改场景规则（同拍语义、transcript）写进本文件；AGENTS.md 只改一行摘要。
 > 注入场景逐条覆盖见 `scripts.md` 的 `scripts/inject/*` 行；门禁判据见 `verification-gates.md`。
 
+## SCR 截屏协议（固件侧接口）
+
+> 2026-12-10 自 `AGENTS.md` §5.3 移入（AGENTS.md 只留摘要与指向）；字段与口径未改。
+
+约定由固件 console 提供帧缓冲导出命令（USB Serial/JTAG，CDC 速率下 1280×720 RGB565 约 1.8MB，数秒内完成）：
+
+1. PC 发送行命令：`SCR\n`
+2. 固件响应头：`SCR <width> <height> <fmt> <len>\n`（fmt ∈ `rgb565` | `rgb888`，len 为字节数）
+3. 固件随后发送 **len 字节裸二进制**（帧缓冲原样：rgb565 为小端，rgb888 为 RGB 字节序）
+4. 尾标记：`SCR OK\n`
+5. 失败令牌：固件侧任一步失败时改回 `SCR ERR <原因>\n`（如 `display_panel_not_ready`、`spiram_malloc_failed`、`lvgl_lock_timeout`）；PC 工具收到须**快速失败**（`scripts/screenshot.py` 即时报错退出，不等超时）
+
+导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
+
+固件实现要求：console 注册 `SCR`；取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（15 页，如 `mixer|sound|tools|sample|seq|live|patterns|recorder|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+
 #### 5.4.1 注入约定（console → 屏幕状态 → 断言 → 截屏）
 
 注入以「console 命令 → 与物理输入同层的动作函数 → 状态层 → 渲染」为准，脚本化验证一律走这条链路：

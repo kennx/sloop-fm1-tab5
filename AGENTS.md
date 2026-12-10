@@ -56,7 +56,7 @@ sloop-fm1-tab5/
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
 │   ├── main/                      #    应用入口（display / console / keyboard / audio bring-up + sloop_state / sloop_ui 启动；详见 `docs/dev/reference/firmware-map.md`）
-│   ├── components/                #    tab5_keyboard/sloop_core/sloop_hal_tab5/sloop_media/sloop_state/sloop_ui/usb_fm1/editor_proto/fm1_ctrl/fm1_state/fm1_sync/sloop_fs/sloop_patterns/sloop_sample（逐组件见 `docs/dev/reference/firmware-map.md`）
+│   ├── components/                #    tab5_keyboard/sloop_core/sloop_hal_tab5/sloop_media/sloop_state/sloop_ui（含 `src/fonts/` 生成的位图字体）/usb_fm1/editor_proto/fm1_ctrl/fm1_state/fm1_sync/sloop_fs/sloop_patterns/sloop_sample（逐组件见 `docs/dev/reference/firmware-map.md`）
 │   ├── sdkconfig.defaults         #    含本机批次适配（P4 v1.3 样片，见 docs/dev/device-notes.md）
 │   ├── dependencies.lock          #    组件版本锁（入库，保证 BSP 屏幕批次探测等行为可复现）
 │   └── partitions.csv             #    已落地（单 factory app 8MB + sloopstore 0x810000/0x68000 + FATFS storage 0x878000 + NVS，无 OTA A/B，回滚=重烧；ADR-009 §1）
@@ -122,6 +122,7 @@ sloop-fm1-tab5/
 | `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/4/1）+ `expected.json`；`--host-check` 交叉校验 |
 | `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2）fixture；`--selftest` 离线校验 |
 | `scripts/gen-theme-colors.py [--check]` | 探针色表：生成/校验 `scripts/theme_colors.json`（7 档） |
+| `scripts/gen-fonts.sh [--check]` | 生成/校验 JetBrains Mono 三档位图字体（`lv_font_conv@1.5.3`，源 = Sloop Go 副本 TTF）；`--check` 逐字节比对，漂移 rc 1 |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
 | `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（隐藏 `--inject-drift`，仅测试） | 全页面截屏矩阵 + 联系表（15 页 × 状态 = 38 条目，锚点抽检，`LIVEHASH` 守卫；`device`/`recorder` 按链路条件 SKIP；`--selftest` 离线） |
@@ -141,17 +142,7 @@ scripts/flash.sh --monitor       #    需要看启动日志/运行日志时
 
 ### 5.3 截屏协议（固件侧必须实现的接口约定）
 
-Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导出命令（USB Serial/JTAG，CDC 速率下 1280×720 RGB565 约 1.8MB，数秒内完成）：
-
-1. PC 发送行命令：`SCR\n`
-2. 固件响应头：`SCR <width> <height> <fmt> <len>\n`（fmt ∈ `rgb565` | `rgb888`，len 为字节数）
-3. 固件随后发送 **len 字节裸二进制**（帧缓冲原样：rgb565 为小端，rgb888 为 RGB 字节序）
-4. 尾标记：`SCR OK\n`
-5. 失败令牌：固件侧任一步失败时改回 `SCR ERR <原因>\n`（如 `display_panel_not_ready`、`spiram_malloc_failed`、`lvgl_lock_timeout`）；PC 工具收到须**快速失败**（`scripts/screenshot.py` 即时报错退出，不等超时）
-
-导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
-
-固件实现要求：console 注册 `SCR`；取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（15 页，如 `mixer|sound|tools|sample|seq|live|patterns|recorder|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导出命令 `SCR`（USB Serial/JTAG；1280×720 RGB565 约 1.8MB，数秒内完成）。请求行、响应头、裸帧字节序、`SCR OK` / `SCR ERR <原因>` 失败令牌、横屏旋转口径与固件实现要求，**全文见 `docs/dev/reference/console-and-injection.md`「SCR 截屏协议」**；PC 侧收到 `SCR ERR` 须快速失败（`scripts/screenshot.py` 即时报错退出）。**截屏前的页面选择用 console `UI <页名>`**，`SCR` 不需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新参考文件与 `scripts/screenshot.py`。
 
 ### 5.4 UI 视觉验证标准（涉及 UI 的改动必做）
 
@@ -221,7 +212,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900` 退出码 0；判据见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |
 | 联动协议 | `python3 scripts/fm1-smoke.py --selftest` 退出码 0；接有 FM-1 且操作员在场时 `python3 scripts/fm1-smoke.py PORT` 退出码 0（末行 `FM1 SMOKE PASS 7/7`；未跑列为 WAITING_OPERATOR，不等于通过） |
-| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返）；`python3 scripts/gen-theme-colors.py --check` 退出码 0（颜色表无漂移） |
+| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返）；`python3 scripts/gen-theme-colors.py --check` 退出码 0（颜色表无漂移）；`scripts/gen-fonts.sh --check` 退出码 0（三档字体与生成器逐字节一致） |
 
 > **已知豁免**：kconfig 重新生成后的首个 configure pass 会出现一对 CMake 提示（`build.cmake:631` 警告 + `Missing kconfig option. Re-run the build process...`），紧接的第二次构建即消失——这是 IDF 已知行为，门禁按第二次构建的输出判定。
 
