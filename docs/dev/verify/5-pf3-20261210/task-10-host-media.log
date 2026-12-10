@@ -1,0 +1,69 @@
+media fixtures: 32 cases -> /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/media-fixtures
+== sloop_media host test
+PASS wav pcm8_mono.wav
+PASS decode pcm8_mono.wav
+PASS wav pcm16_mono.wav
+PASS decode pcm16_mono.wav
+PASS wav pcm24_mono.wav
+PASS decode pcm24_mono.wav
+PASS wav pcm32_mono.wav
+PASS decode pcm32_mono.wav
+PASS wav float32_mono.wav
+PASS decode float32_mono.wav
+PASS wav pcm8_stereo.wav
+PASS decode pcm8_stereo.wav
+PASS wav pcm16_stereo.wav
+PASS decode pcm16_stereo.wav
+PASS wav pcm24_stereo.wav
+PASS decode pcm24_stereo.wav
+PASS wav pcm32_stereo.wav
+PASS decode pcm32_stereo.wav
+PASS wav float32_stereo.wav
+PASS decode float32_stereo.wav
+PASS wav pcm16_ext_mono.wav
+PASS decode pcm16_ext_mono.wav
+PASS wav pcm16_trunc.wav
+PASS decode pcm16_trunc.wav
+PASS reject compr_adpcm.wav
+PASS resample res44100_22050.in
+PASS resample res48000_44100.in
+PASS ima sine.wav
+PASS ima noise.wav
+PASS ima drum.wav
+PASS slot slot_sine.bin
+PASS slot slot_keys.bin
+PASS chop novelty frames and peak
+PASS chop hits sens 1/5/10
+PASS chop snap within +-50 ms
+PASS chop grid/equal/fit
+PASS chop list/pick
+PASS chop zones fade/normalize
+PASS cap decode_mono truncates to cap
+PASS invalid parse rejects non-WAV
+PASS normalize peak scale and silent input
+PASS cap ima_encode truncates to cap
+PASS invalid slot_build rejects bad input
+PASS smf format 0 / 480 PPQ / tick rounding
+PASS smf format 1 merges tracks
+PASS smf drum channel 10 and GM lane table
+PASS smf over 64 steps truncates
+PASS smf piano keeps 4 notes per step
+PASS smf write/parse byte round-trip
+PASS smf bad files rejected
+PASS pattern clean/order rules
+  seeds=8
+PASS pattern seed clips valid and round-trip
+PASS dyn comp_curve
+PASS dyn limiter_ceiling
+PASS dyn gr_monotonic
+PASS dyn bypass_untouched
+PASS dyn create_rejects_bad_input
+PASS spec peak_1k
+PASS spec peak_100
+PASS spec peak_8k
+PASS spec silence_floor
+PASS spec create_rejects_bad_input
+PASS wav write_header fields and round-trip
+63 passed, 0 failed
+MEDIA TEST PASSED (63/63)
+MEDIA TEST PASSED

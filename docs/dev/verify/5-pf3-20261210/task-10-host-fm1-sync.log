@@ -1,0 +1,48 @@
+== fm1_sync host test
+PASS 参数/全局/BPM 请求字段
+PASS 选轨/SET_TRACK 请求
+PASS mute 绝对值与鼓轨 G_DRLVL
+PASS solo 两条 LIVE 均 NO_RETRY
+PASS 选中轨换引擎一条 SET
+PASS 非选中轨换引擎先 TRACK
+PASS 预置请求与目标轨引擎
+PASS 参数批量保序、容量不足整批拒绝
+PASS 非法/未映射/设置不翻译
+PASS 乐观参数/全局/BPM
+PASS 乐观选轨/mute
+PASS 乐观 solo 翻转往返
+PASS 乐观引擎/预置置 reload
+PASS 回执：参数/全局钳位回显与电平静音视图
+PASS 回执：TRACK_MIX / TRACK / PRESET / LIVE
+PASS 回执顺序：真实队列在序回灌（TRACK_PARAM 保序）
+PASS 回执顺序：SET 合并只回执一条、在飞项不参与合并
+PASS 回执失败：重试耗尽/断连/flush 留乐观值
+PASS 回执顺序：TRACK + PRESET 一组
+PASS 回执：步类（步/鼓步/micro/fill/锁）
+PASS 回执：自源 LOCK_SET 经队列 ⇒ 请求重读 extras
+PASS 映射：micro / fill 的请求字段与越界
+PASS 映射：lock（写 / 删 / LOCK_FOCUS 取设备现值；param ≥ P_COUNT 不翻译）
+PASS 映射：走带 LIVE op 1（NO_RETRY）与仍未映射的命令
+PASS 映射：演奏原始 MIDI（合成 1/2/3、鼓 10、GM lane 表、松开 = note-off）
+PASS 映射：LIVE op 3/6/7/10/11/12 的参数顺序与 NO_RETRY
+PASS 步读-改-写：DRUM_STEP_WRITE 信任 cmd.p（整步替换）
+PASS 步读-改-写：合成步 TOGGLE / ERASE / STEP_EDIT 在设备步上改
+PASS 乐观步写：步 / micro / fill 回灌请求值、锁不乐观、回执覆盖
+PASS SEND：正好 64 条按序写请求、一条不合并、池满整组拒
+PASS SEND ALL：四轨 × 64 条同时入队都装得下、第五组整组拒（载荷池 = 四轨 × NSTEP）
+PASS CLEAR：LEN 内非空步各一条空步写
+PASS 锁写回执码 → seq_status（0 OK / 2 INVALID / 3 FULL / 其余 ERROR）
+PASS 执行端模型：Now 入队 + 乐观 / Late 只进草稿 / extras 立即 / SEND 后草稿清 / 断线丢草稿
+PASS 整步写：每条一条 TRACK_STEP 写请求、载荷逐字段、flags & 3、非法整批拒
+PASS 执行端模型：整步写 Now 整组入队保序 + 乐观 / 整组被拒不写 / Late 只进草稿
+PASS 映射：section LOAD / REQUEST = SAVE 键 1..4、STORE = 键 5..8（按下 + 松开）、ERASE 拒绝
+PASS chain commit 只在 loop 走带中受理（与 LOCAL 同条件）
+PASS 映射：chain = LIVE op 9（n + n 个 section 载荷）、n = 0 不出请求
+PASS 映射：CHAIN_BEGIN 本地态、无链时 CANCEL / COMMIT n=0 静默、SONG_MODE 同模式静默受理
+PASS 映射：有链时 CHAIN_CANCEL / COMMIT n=0 = 一条 LIVE op 9 [9, 0]（停链，NO_RETRY）
+PASS SEND 的 a → 单轨 / SEND ALL / DISCARD（0xFF 不被 0x80 掩码吃掉）
+PASS 映射：SONG 模式键 13 / SONG REC 键 14 / REC op 4 / FILL GLO 键 9·10
+PASS 映射：pattern ROTATE / LENGTH / TRANSPOSE = LIVE op 8、UNDO / REDO = op 5（NO_RETRY）
+PASS 执行端模型：op 8 入队后自源标记立起、有草稿的轨标基底已变
+fm1_sync tests: 45 total, 0 failed
+FM1 SYNC TEST PASSED

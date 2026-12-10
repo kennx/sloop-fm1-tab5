@@ -906,3 +906,15 @@
 | **参考** | `firmware/components/sloop_rec/src/{sloop_rec.c,writer.c}`（`sloop_rec_record_ex`、`finalize_locked`）、`firmware/components/sloop_media/src/wav_write.c`（RIFF 32 位长度）、`sloop_fs` 的 `sloop_fs_stat`；ADR-015 §决策 6；spec §6.2 |
 | **登记** | 2026-12-09（5E-6 Task 30） |
 
+
+## DI-117: 录音 + SD 写盘期间 LVGL 锁可被占 >1s（`UI QUIESCE on` 回 lock_timeout；录音中的点按可被丢）
+
+| 项 | 内容 |
+|---|---|
+| **背景** | 5F-3 Task 10 全量矩阵首轮：`recorder-recording` 条目在 `TAP Rec` 后 `UI QUIESCE on` 回 `ERR lock_timeout quiesced=0`，固件日志 `E sloop_ui: 诊断期静默 ON 失败：LVGL 锁超时`（`sloop_ui_quiesce` 的 `bsp_display_lock(1000)`）；`--pages recorder` 单独复跑不复现。5E-7 也实测过一次录音中 `TAP Stop` 撞 `lvgl_lock_timeout`（`inject.rec_page_take` 已按只读重发处理）。录音时 UAC 采集任务（prio 4）与写盘任务（prio 3，32 KB 块）、页面每秒整页 `lv_obj_invalidate` 叠加；LVGL 任务同为 prio 4，持锁期间被同级/更高优先级任务抢占 >1s 是候选根因（未插桩定位）。 |
+| **影响面** | 仅录音进行中：真实触摸点按或注入可能因等锁超时被丢（input 侧同样等锁）；console 诊断 `UI QUIESCE on` 与矩阵 `recorder-recording` 前置偶发失败。录音数据/写盘/UAC/音频无影响；停止态与非 Recorder 页不复现。 |
+| **为何可延迟** | 瞬时（一次点按丢失，再点即可），不丢已录数据、不破坏状态；脚本侧已有只读重发（`inject.rec_page_take` 的 TAP Stop、`screenshot_matrix.macro_recorder_rec_start` 的 QUIESCE on），门禁可过；修复要先插桩定位持锁方，属性能/调度面改动。 |
+| **解决方向** | ① 插桩统计 LVGL 任务持锁时长与抢占源（在 `UI LOCKHOLD` 之外加高水位读口）；② 若确认是录音态整页 invalidate 的重画，改成只失效计时/计数/徽章区；③ 评估把页面 30ms 更新里的 `sloop_rec_*` 读口移出锁内，或在录音态调整写盘/UAC 任务优先级；④ 不要把脚本重试当成修复。 |
+| **触发条件** | 用户报「录音时点按没反应」；或录音中触摸/注入类门禁再次偶发红；或 Recorder 页收口/soak 要求录音态交互可靠。 |
+| **参考** | `firmware/components/sloop_ui/src/ui.c`（`sloop_ui_quiesce` 的 `bsp_display_lock(1000)`）、`page_recorder.c`（`sloop_ui_recorder_tick` 整页 `lv_obj_invalidate`）、`firmware/components/sloop_rec/src/{writer.c,uac.c}`（优先级 3/4）、`firmware/main/display.c`（LVGL 任务）；`scripts/inject/inject.py`（`rec_page_take`）、`scripts/screenshot_matrix.py`（`macro_recorder_rec_start`）；`docs/dev/verify/5-pf3-20261210/readme.md` §3 |
+| **登记** | 2026-12-10（5F-3 Task 10 门禁） |
