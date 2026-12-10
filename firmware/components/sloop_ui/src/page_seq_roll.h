@@ -67,9 +67,16 @@ static inline int32_t seq_col_x(int32_t origin, int32_t col) { return origin + c
 
 /* ---- 绘制原语（page_seq.c 的控制条 / 鼓格 / 对话框与本文件共用）------------------------------------------ */
 void seq_draw_rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color, int32_t radius);
-/* 文案指向静态缓冲或字符串字面量 */
+/* 文案指向静态缓冲或字符串字面量。默认：行盒总高居中（多行按 lv_text_get_size 的总高）；
+ * _top 版顶部对齐（显式例外）；_area 版直接对传入面积做同一公式。 */
 void seq_draw_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color,
                    lv_text_align_t align, const char *text);
+void seq_draw_text_top(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w, int32_t h,
+                       uint32_t color, lv_text_align_t align, const char *text);
+void seq_draw_text_area(lv_layer_t *layer, const lv_font_t *font, const lv_area_t *area, uint32_t color,
+                        lv_text_align_t align, const char *text);
+void seq_draw_text_area_top(lv_layer_t *layer, const lv_font_t *font, const lv_area_t *area, uint32_t color,
+                            lv_text_align_t align, const char *text);
 /* 描边（画在矩形内侧 2px；bg 透明）*/
 void seq_draw_outline(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius, uint32_t color);
 

@@ -483,8 +483,7 @@ static void rec_rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t
 static void rec_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w,
                      int32_t h, uint32_t color, lv_text_align_t align, const char *text)
 {
-    const int32_t line = (int32_t)lv_font_get_line_height(font);
-    seq_draw_text(layer, font, x + s_dx, y + s_dy + (h - line) / 2, w, line, color, align, text);
+    seq_draw_text(layer, font, x + s_dx, y + s_dy, w, h, color, align, text);
 }
 
 static void rec_line(lv_layer_t *layer, int32_t x1, int32_t y1, int32_t x2, int32_t y2,

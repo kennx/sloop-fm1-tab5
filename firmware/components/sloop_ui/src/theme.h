@@ -28,6 +28,20 @@ extern const lv_font_t jbmono_14;
 extern const lv_font_t jbmono_20;
 extern const lv_font_t jbmono_28;
 
+/* 固定尺寸文本控件的垂直内边距：与自绘 `seq_draw_text()` 同一公式——行盒总高居中，
+ * `pad_top = (box_h − lines×line_height)/2`，整数除法向下取整，盒矮于文本时钳 0。
+ * 只用于固定高度盒；自动高度 label（LV_SIZE_CONTENT）不适用。 */
+static inline int32_t ui_text_pad_top_n(int32_t box_h, const lv_font_t *font, int32_t lines)
+{
+    const int32_t text_h = (int32_t)lv_font_get_line_height(font) * (lines > 0 ? lines : 1);
+    return box_h > text_h ? (box_h - text_h) / 2 : 0;
+}
+
+static inline int32_t ui_text_pad_top(int32_t box_h, const lv_font_t *font)
+{
+    return ui_text_pad_top_n(box_h, font, 1);
+}
+
 /* 屏幕逻辑尺寸（横屏 1280×720；5F Task 3 从已删除的导航头文件移入本文件）。 */
 #define UI_W 1280
 #define UI_H 720

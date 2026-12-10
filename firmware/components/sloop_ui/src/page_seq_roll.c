@@ -64,8 +64,10 @@ void seq_draw_rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h
     lv_draw_rect(layer, &dsc, &a);
 }
 
-void seq_draw_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color,
-                   lv_text_align_t align, const char *text)
+/* 自绘文本的唯一实现：text_h = 实际排版高度（多行含行距），在盒内按行盒总高居中；
+ * 空文本退回盒高；盒矮于文本时取 0（顶部），不产生负偏移。顶部版只跳过 y_off。 */
+static void seq_draw_text_impl(lv_layer_t *layer, const lv_font_t *font, const lv_area_t *box, uint32_t color,
+                               lv_text_align_t align, const char *text, bool top)
 {
     lv_draw_label_dsc_t dsc;
     lv_draw_label_dsc_init(&dsc);
@@ -74,8 +76,45 @@ void seq_draw_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t 
     dsc.color = lv_color_hex(color);
     dsc.align = align;
     dsc.text = text;
-    lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
+
+    const int32_t box_h = box->y2 - box->y1 + 1;
+    int32_t text_h = box_h;
+    if (!top && text != NULL && text[0] != '\0') {
+        lv_point_t sz;
+        lv_text_get_size(&sz, text, font, 0, 0, box->x2 - box->x1 + 1, LV_TEXT_FLAG_NONE);
+        if (sz.y > 0) text_h = sz.y;
+    }
+    const int32_t off = (!top && box_h > text_h) ? (box_h - text_h) / 2 : 0;
+    lv_area_t a = *box;
+    a.y1 = box->y1 + off;
+    a.y2 = a.y1 + text_h - 1;
     lv_draw_label(layer, &dsc, &a);
+}
+
+void seq_draw_text_area(lv_layer_t *layer, const lv_font_t *font, const lv_area_t *area, uint32_t color,
+                        lv_text_align_t align, const char *text)
+{
+    seq_draw_text_impl(layer, font, area, color, align, text, false);
+}
+
+void seq_draw_text_area_top(lv_layer_t *layer, const lv_font_t *font, const lv_area_t *area, uint32_t color,
+                            lv_text_align_t align, const char *text)
+{
+    seq_draw_text_impl(layer, font, area, color, align, text, true);
+}
+
+void seq_draw_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color,
+                   lv_text_align_t align, const char *text)
+{
+    const lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
+    seq_draw_text_area(layer, font, &a, color, align, text);
+}
+
+void seq_draw_text_top(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_t y, int32_t w, int32_t h,
+                       uint32_t color, lv_text_align_t align, const char *text)
+{
+    const lv_area_t a = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
+    seq_draw_text_area_top(layer, font, &a, color, align, text);
 }
 
 void seq_draw_outline(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius, uint32_t color)
