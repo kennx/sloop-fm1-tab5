@@ -51,12 +51,12 @@ sloop-fm1-tab5/
 │   ├── deferred-issues.md         # 延迟处理问题清单（活文档：解决即删，见 §6）
 │   ├── design/                    # 架构决策与移植路线图（001-idf-version、002-port-roadmap、003-phase2-entry、004-upstream-import、005-ui-architecture、006-keyboard-mapping、007-audio-lifecycle、008-param-pages、009-storage-backend、010-sequencer-arranger、011-sound-design、012-feature-parity-checklist、013-usb-midi-host、014-dual-mode-scheduling、015-uac-audio-path、016-media-assets-and-patterns、017-audio-deadline-and-ui-acceleration、018-shell-menu-single-page-scope）
 │   ├── superpowers/               # AI 协作工作流产物：specs/（移植设计规格）与 plans/（分阶段详细实施计划）
-│   └── dev/                       #    开发日志/环境/档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d,5e}.md）
+│   └── dev/                       #    开发日志/环境/档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d,5e,5f}.md）
 │       └── reference/             #    AGENTS.md 拆出的全文参考（本文件只留索引）：firmware-map.md 组件现状 · scripts.md 脚本逐条 ·
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
 │   ├── main/                      #    应用入口（display / console / keyboard / audio bring-up + sloop_state / sloop_ui 启动；详见 `docs/dev/reference/firmware-map.md`）
-│   ├── components/                #    tab5_keyboard/sloop_core/sloop_hal_tab5/sloop_media/sloop_state/sloop_ui（含 `src/fonts/` 生成的位图字体）/usb_fm1/editor_proto/fm1_ctrl/fm1_state/fm1_sync/sloop_fs/sloop_patterns/sloop_sample（逐组件见 `docs/dev/reference/firmware-map.md`）
+│   ├── components/                #    tab5_keyboard/sloop_core/sloop_hal_tab5/sloop_media/sloop_state/sloop_ui（`src/fonts/` 位图字体、`src/ui_menu.h` 页序表、`src/shell_menu.c` 菜单浮层）/usb_fm1/editor_proto/fm1_ctrl/fm1_state/fm1_sync/sloop_fs/sloop_patterns/sloop_sample（逐组件见 `docs/dev/reference/firmware-map.md`）
 │   ├── sdkconfig.defaults         #    含本机批次适配（P4 v1.3 样片，见 docs/dev/device-notes.md）
 │   ├── dependencies.lock          #    组件版本锁（入库，保证 BSP 屏幕批次探测等行为可复现）
 │   └── partitions.csv             #    已落地（单 factory app 8MB + sloopstore 0x810000/0x68000 + FATFS storage 0x878000 + NVS，无 OTA A/B，回滚=重烧；ADR-009 §1）

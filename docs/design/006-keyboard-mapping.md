@@ -22,6 +22,21 @@ A。InputManager 为表驱动（`{code, layer, action, param}`），查表两遍
 在任何层下都可用。EDIT/SEL/GLO 按住时演奏键**不发声**（避免 `Aa+c` 擦除与 `Aa+z` 弹音并存
 的歧义）；FX 层是 MVP 无功能层，演奏保持透明。
 
+### 5F 导航与模态（2026-12-10，ADR-018）
+
+- **`TAB`（无 Ctrl）= 按扁平页序轮转一页**：SEQ→LIVE→PATTERNS→SONG→SOUND→MIXER→SAMPLE→
+  DSYN→FM6P→TOOLS→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→SEQ（`ui_menu.h` 唯一来源；
+  不再有组/子签顺序）。菜单打开时 `TAB` = 先关菜单、再轮转一页。
+- **`Ctrl+TAB`（SEL 层新增，`ACT_MENU_TOGGLE`）= 打开/关闭 `⋮` 页菜单**。菜单打开时
+  `↑/↓` 移选中行、`ENTER` 进入（先关菜单再切页）、`ESC` 关闭菜单；这些键由壳先消费
+  （模态），页面收不到。
+- **`ESC` = 回 SEQUENCER**（菜单关闭时）；启动页仍是 SEQ。
+- **文本输入模态优先于一切**：`sloop_ui_text_*` 打开时，`input.c` 在演奏/层/菜单路由之前
+  先调 `sloop_ui_text_key`，吞掉 A–Z / 0–9 / space / del / backspace / enter / esc；
+  `tab` 关模态后透传（照常切页）。菜单与页面都收不到这些键。
+- 键位表的演奏键、层键、走带、REC、FILL、八度与各页 ←/→/↑/↓/ENTER 语义**不变**；
+  5F 只改页面轮转来源与新增菜单三条键。
+
 ### 键位表（键名/码取自 `tab5_keyboard.c` 的 `k_key_names`；code = row<<4|col）
 
 | 区域 | 键（code） | 功能 |
@@ -33,14 +48,14 @@ A。InputManager 为表驱动（`{code, layer, action, param}`），查表两遍
 | FX 层 | Sym + 任意键 | MVP 无功能（只置位 + 页签条提示），阶段 4 接 27 垫；**5C-3 Task 3 起唯一的键位 `Sym + enter 0x3D` = 切换 LOCAL ⇄ COMPANION**（`{K_ENTER, APP_LAYER_FX, ACT_MODE_TOGGLE}`，任意页；与 DEVICE 页按钮 / 裸 ENTER / `SYNC MODE` 同一动作函数 `sloop_ui_set_mode`，ADR-014 §7 / A.5） |
 | EDIT 层 | Aa + a 0x32 / b 0x46 / c 0x44 / d 0x34 / e 0x23 / f 0x35 / g 0x36 | 音名 A/B/C/D/E/F/G：按**音级**擦除 **Sequencer 页光标步**（选中合成轨；5D-1b 起旧 STEP 页的聚焦步已退役）里的同名音（跨八度；命令 `CMD_ERASE_NOTE` 按精确音符、显式带绝对步号，逐音符经 `state_apply` 发——LOCAL 写本地引擎、COMPANION 由执行端下发；鼓轨与其它页为空操作，`sloop_ui_step_erase`；音高→index 的查找+删除现在由 seq adapter 在**同一把引擎锁**内完成，实时录音并发改步不会让 index 失效） |
 | **EDIT 层步工具（P4-F Task 6）** | Aa + k 0x39 / l 0x3A / 9 0x09 / ; 0x2B | **只在 SEQUENCER 页生效**（5D-1b 起随旧 STEP 页迁入），作用于选中轨 × 页内光标步（`sloop_ui_step_tool()`，见下「步工具」小节）：k = 把「本轨最后碰过的参数」（状态层 `last_param`）以该轨当前值锁到光标步（`CMD_LOCK_SET`）；l = 删除该键的锁（`CMD_LOCK_DEL`）；9 与 ; 同义 = 光标步的 fill 条件循环 NORMAL → FILL ONLY → NO FILL（`CMD_SET_FILL`）。四个键码在基础层/GLO/SEL/FX 都没有绑定（`scripts/knob-test.sh` 的键表门禁）；结果文本顶替 Sequencer 页状态行 ≈2.4s，`KEY` 注入在行尾追加 `seq="…"`（COMPANION 下经执行端下发） |
-| SEL 层 | Ctrl + 1..4（0x01..0x04） | 选轨 0..3（`CMD_SELECT_TRACK`，同时设焦点轨；armed/recording 的 rec 位跟随选中轨，上游 `rec_follow`） |
+| SEL 层 | Ctrl + 1..4（0x01..0x04）；Ctrl + TAB 0x20（`ACT_MENU_TOGGLE`） | 选轨 0..3（`CMD_SELECT_TRACK`，同时设焦点轨；armed/recording 的 rec 位跟随选中轨，上游 `rec_follow`）；Ctrl+TAB 开/关 `⋮` 页菜单（5F） |
 | GLO 层 | Alt + 1..4 / 5..8（0x01..0x04 / 0x05..0x08） | 静音 / 独奏轨 0..3（`CMD_MUTE`/`CMD_SOLO`；引擎写入口 `sloop_core_set_mute/set_solo`，`STATE SNAP`/`ENG SNAP` 同源） |
 | 走带 | space 0x4D | **物理 PLAY 键**（P4-C Task 6）：down/up 两沿发 `CMD_PLAY_BUTTON`，与上游面板按钮同一路径——自由录音（free take）进行中按下 = **drop**（丢弃，工程不变），其它情况请求走带（playing 时 stop）。API PLAY（`CMD_PLAY`/console `SEQ REC BUTTON` 之外的 `ENG`/LIVE 入口）仍走 `sloop_core_play`，对自由录音是 **close**（收成 loop）。两个入口不得混用 |
 | REC | `0` 0x0A | `CMD_REC_TOGGLE`（上游 `rec_toggle`）：停止态 arm（首个音符或 PLAY 启动）；走带中立即录选中轨；再按一次关录音**不停播放**；自由录音进行中 = 关闭它（收成 loop，与上游 editor 的 REC 同一 `transport_req=1` 路径；PLAY 才是 drop） |
 | FILL 保持 | `-` 0x0B（按住） | down/up 发 `CMD_FILL_CONTROL{a=1/0,b=0}` → 上游 `fill_held`：按住期间 fill 步条件成立（fill-only 步演奏、no-fill 步静音） |
 | FILL NEXT | `+` 0x0C（点按） | down 发 `CMD_FILL_CONTROL{a=0,b=1}` → **脉冲**：只翻转上游 `fill_arm`（下一小节 fill），**不读不写 `fill_held`**（按住 `-` 时点 `+` 不会清掉保持电平）；再按一次取消。STOP 清 held/armed |
 | ENTER 动作 | enter 0x3D | **FILE 页（PROJECTS/PRESETS）= LOAD 选中槽**（`sloop_ui_file_load()` → `CMD_PROJECT_LOAD`/`CMD_PRESET_LOAD`）（原 TRANSPORT 页的「焦点工具字段 +1/切换」随页在 5D-2 Task 6 退役）；**SONG 页 = LOAD 选中 section**（`sloop_ui_song_load()` → `CMD_SECTION_LOAD`，P4-C Task 11）；**SEQUENCER 页：鼓轨 = 切换光标格 lane 位；合成轨非选择态 = 加删光标音，选择态 = no-op + `SEL MODE: TAP TO SELECT`（选择位与步不变）**（`sloop_ui_seq_cursor_toggle()`）；**参数页（SOUND / MOD / SCALE / VOICE / GLOBAL / FX）= 焦点槽 +1**（P4-F Task 4，裁决 R8：与 DSYN/FM6P 页一致；此前参数页的 ENTER 无动作；锁定槽无动作、不发命令，见下「参数页键盘」）；其它页无动作（不抢演奏键）。FILE 的 SAVE/ERASE 只走触摸按钮与 console（spec §4.5，避免与演奏键冲突） |
-| 页面 | esc 0x00=SEQUENCER（5D-2 Task 6 起；原 PLAY）；tab 0x20=组顺序扁平轮转的下一张 | `sloop_ui_request_page()`：只记目标页，30ms UI 定时器在 LVGL 上下文切页（输入路径不等锁，派发 22–72µs）；**5E-6 Task 31 起 = 15 页 / 9 组**：MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→MIXER（ADR-005 §4；跳过未注册页；PLAY 组与 TRANSPORT 页退役，历史序列见 git 与 `docs/dev/reference/firmware-map.md`） |
+| 页面 | esc 0x00=SEQUENCER（菜单关闭时；启动页也是 SEQ）；tab 0x20=**扁平页序的下一张**（5F 起：SEQ→LIVE→PATTERNS→SONG→SOUND→MIXER→SAMPLE→DSYN→FM6P→TOOLS→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER→SEQ，`ui_menu.h`）；Ctrl+tab（SEL 层）= `ACT_MENU_TOGGLE` 开/关 `⋮` 页菜单 | `sloop_ui_request_page()`：只记目标页，30ms UI 定时器在 LVGL 上下文切页（输入路径不等锁，派发 22–72µs）；**5F 起单页作用域**：切页建目标页后销毁其它所有已建页，稳态 `UI MEM built≤1`。菜单打开时 ↑/↓/ENTER/ESC 由壳消费（见上「5F 导航与模态」）；`TAB` 关菜单并轮转一页；15 页全部注册，无组/子签 |
 | 焦点 | ← 0x4A / → 0x4C：**普通页（TOOLS / DEVICE 等）**移焦点步（步窗列内环绕）；**FILE 页（PROJECTS/PRESETS）选槽**（`sloop_ui_file_slot_move()`，无选中时 → 落 A、← 落 D，之后环绕）；原 TRANSPORT 页的 8 字段工具环随页在 5D-2 Task 6 退役；**SONG 页**在 count 内的 16 个歌曲条目间移动（`sloop_ui_song_entry_move()`，环绕）；**SEQUENCER 页**移选中步（0..LEN−1 环绕，`sloop_ui_seq_cursor_move(±1, 0)`，5D-1a Task 3）；↑ 0x3B / ↓ 0x4B：普通页（TOOLS / DEVICE 等）移焦点轨（三条合成轨环绕）；原 TRANSPORT 页的焦点字段调值随页在 5D-2 Task 6 退役（`sloop_ui_transport_adjust(±1)` 已删除）；**SONG 页**在 A–D section 卡间移动（`sloop_ui_song_section_move()`，环绕）；**SEQUENCER 页**鼓轨移选中 lane；合成轨移音高光标（0..127 环绕） | `state_set_focus()` / `sloop_ui_file_slot_move()` / `sloop_ui_song_entry_move()` / `sloop_ui_seq_cursor_move()` / `sloop_ui_seq_lane_set()`（原 TRANSPORT 的 `sloop_ui_transport_focus_move/adjust` 随页在 5D-2 Task 6 删除；参数页的 ←/→/↑/↓ 见下「参数页键盘」与 ADR-008 §8.9） |
 | **八度移转（DI-53）** | del 0x0D = −1、backspace 0x2D = +1（基础层；`K_DEL` / `K_BSP` → `ACT_OCT_DOWN` / `ACT_OCT_UP`，任何层下可用，两沿都下发） | 键盘演奏音域上下移八度：钳位 −3…+3，**两键同按 = 回 0**（另一键还按着时再按仍是 0），松开沿只清按住态。只改 note-on 的音高（`INPUT_BASE_NOTE` 48 + 键偏移 + 八度×12；`input_map.h`），松开沿用按下时的 `s_note_val`；鼓键不受影响；RAM 态不持久化（`KEY PANIC` 同时清两键的按住态）。读口 `sloop_ui_input_octave()`（Sequencer 键列括号 + 状态行 `OCT +n`）、console `KEY` 回显 `oct=<n>`。⇒ 码 0x2E 不是键（矩阵每行 14 列，col 从 0 起数；`tab5_kb_key_name` 回 `??`）|
 
@@ -239,22 +254,23 @@ InputManager 任务：优先级 4（低于音频 5），栈 **8,192B**（P4-F Ta
 
 输入路径不取 LVGL 锁，切页走 `sloop_ui_request_page()` 邮箱，由 30ms UI 定时器执行：
 
-- **一拍一页**：tab 的目标页按「当前页在组顺序扁平轮转里的下一张」计算
-  （`sloop_ui_page_order_next()`；P4-C 时点的 12 页序列 PLAY→TRACKS→GLOBAL→FX→ANALOG→FM6→
-  SAMPLE→STEP→TRANSPORT→SONG→PROJECTS→PRESETS→PLAY，**P4-F 终态是 18 页**——序列见上面
-  键位表「页面」行，跳过未注册页），邮箱只保留最后一次请求——同一 30ms
-  周期内的 N 次 tab 只前进一页（不是 N 页）。需要一次跨多页请用 console `UI`（同步切页）。
-- **esc = SEQUENCER**（5D-2 Task 6 起；原 PLAY）：组与子页随页面复位；不改变「点组签记住组内
-  上次子页」的记忆（那是组签/子签的触摸语义，不是 esc 的）。
+- **一拍一页**：tab 的目标页按「当前页在 `ui_menu.h` 扁平页序里的下一张」计算
+  （`sloop_ui_page_order_next()`；5F 起 15 页序列见上面键位表「页面」行），邮箱只保留
+  最后一次请求——同一 30ms 周期内的 N 次 tab 只前进一页（不是 N 页）。菜单打开时 `tab`
+  先关菜单再轮转。需要一次跨多页请用 console `UI`（同步切页）。
+- **esc = SEQUENCER**（5D-2 Task 6 起；5F 起菜单关闭时才切页）：页面复位到启动页；
+  不再有组/子页记忆。
 - **同步 `UI` 作废异步邮箱**：`sloop_ui_switch_page()` 在 LVGL 锁内先
   `sloop_ui_cancel_pending_page()` 再切页，避免「tab 刚记下目标页 → console 同步切到 X →
   下一拍被旧请求切走」；回显页即落地页。
+- **文本模态优先**：文本输入打开时 `input.c` 在演奏/层/菜单路由之前先交给
+  `sloop_ui_text_key`；`tab` 关模态后透传，`esc` 取消模态而不是回 SEQ。
 - **`KEY PANIC` 用专用清空**：撤销待切页走同一个 `sloop_ui_cancel_pending_page()`，
   不再「读当前页再请求同页」——后者在切页进行中会读到旧页而漏撤销。
 - 定时器已消费的请求无法回滚（页面已经切了）；PANIC 只撤销**尚未执行**的请求。
-- **组作用域**：跨组切换的销毁在 30ms 定时器/LVGL 锁内完成，输入路径只碰邮箱与
+- **单页作用域**：切页的销毁在 30ms 定时器/LVGL 锁内完成，输入路径只碰邮箱与
   状态层，不访问 LVGL 对象；同拍 `tab`+`PANIC` 的语义不变（PANIC 撤销尚未执行的
-  切页请求，页面停在原组，源组页面不被销毁）。
+  切页请求，页面停在原页，源页不被销毁）。
 
 ### 层提示
 

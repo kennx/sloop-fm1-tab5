@@ -31,7 +31,7 @@ sloop_state（AppState/EditCmd 状态层 + `step_window_t` 步窗（`CMD_SET_WIN
 
 ## sloop_ui
 
-**5F-3 位图字体资产（5F Task 8）**：`src/fonts/jbmono_{14,20,28}.c` 由 `scripts/gen-fonts.sh` 用 `lv_font_conv@1.5.3` 从 `third_party/sloop-fm1-go/fonts/JetBrainsMono.ttf` 生成（4bpp、ASCII + 常用符号、`.fallback=&lv_font_montserrat_16`），入库并列入 `CMakeLists.txt` 的 SRCS，另以 `-Wl,--undefined=jbmono_14/20/28` 强制链入（5F Task 9 引用前避免被 `--gc-sections` 丢弃）；构建期不依赖 node，`--check` 逐字节校验。本任务只接入字体资产，页面字体使用点仍为 Montserrat（替换见 5F Task 9）。
+**5F-3 位图字体资产（5F Task 8）**：`src/fonts/jbmono_{14,20,28}.c` 由 `scripts/gen-fonts.sh` 用 `lv_font_conv@1.5.3` 从 `third_party/sloop-fm1-go/fonts/JetBrainsMono.ttf` 生成（4bpp、ASCII + 常用符号、`.fallback=&lv_font_montserrat_16`），入库并列入 `CMakeLists.txt` 的 SRCS，另以 `-Wl,--undefined=jbmono_14/20/28` 强制链入（5F Task 9 引用前避免被 `--gc-sections` 丢弃）；构建期不依赖 node，`--check` 逐字节校验。5F Task 9 起页面字体使用点已全量替换为三档 `jbmono_*`（14/20/28）；`lv_font_montserrat_16` 只作 `LV_SYMBOL_*` fallback 与 `.fallback`。
 
 **5E-4 Task 17 算法布局纯数据**：`src/fm6_alg_layout.{h,c}` 提供 `sloop_fm6_alg_layout(alg)`（0..31，越界 NULL）→ `sloop_alg_layout_t`（`rows/cols` 与半列 `x[6]`、`row[6]`、载波掩码、`fb_from/fb_to`、调制连线 `mod[6][2]`），32 组逐条移植 Sloop Go `Fm6.kt` 的 `ALGS`/`alg()`/`algLayout()`；无 LVGL，host 由 `knob-test.sh` 的 `fm6_alg` 段断言。
 
