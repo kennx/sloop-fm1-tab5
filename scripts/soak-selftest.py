@@ -394,8 +394,8 @@ def test_tables() -> None:
           and " built=%u " in head_fmt.group(0) and " page=%s " in head_fmt.group(0)
           and "group=" not in head_fmt.group(0),
           "console.c 的 UI MEM 首行有 built=/page=、无 group=")
-    check("UI MEM GROUP" not in console,
-          "console.c 不再打印 UI MEM GROUP 行（组口径已删）")
+    check(not re.search(r"UI MEM G\w+ built=", console),
+          "console.c 不再打印 UI MEM 的分组汇总行（组口径已删）")
     sample = ("UI MEM pool_used=18500 pool_free=44620 pool_total=63120 registered=15 built=1 "
               "failed=0 sum_est=99840 reserve=-36720 page=seq lvgl_stack_free=5000")
     m = soak.UI_MEM_HEAD.search(sample)

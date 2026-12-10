@@ -1,0 +1,3637 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=4 theme_on=0 → sloop_go_dark（像素探针前提）
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SET palette 5
+STORE SETTINGS SET palette=5 dirty=1
+sloop>  I (56960) sloop_ui: 页面构建 page=SEQ(20) 池增量=1200B 预算=1536B 池剩余=53240B 耗时=2ms
+I (56960) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=5ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=5 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STORE SETTINGS SAVE
+I (57290) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 params 开始
+STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI mixer
+I (57500) sloop_ui: 页面构建 page=MIXER(1) 池增量=7600B 预算=10240B 池剩余=45640B 耗时=8ms
+I (57500) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=9ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=9 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=0 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=0 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=127 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=0 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=-1 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=0 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=0 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=0 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=0 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=0 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=0 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=0 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=0 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=0 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=0 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=0 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=0 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=0 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=0 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=0 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=0 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=0 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=0 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=0 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=0 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=0 id=29 value=64 min=1 max=64
+sloop>  PARAM 30
+PARAM track=0 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=0 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=0 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=0 id=34 value=45 min=0 max=127
+sloop>  PARAM 35
+PARAM track=0 id=35 value=25 min=0 max=127
+sloop>  PARAM 36
+PARAM track=0 id=36 value=35 min=0 max=127
+sloop>  PARAM 37
+PARAM track=0 id=37 value=0 min=0 max=3
+sloop>  PARAM 38
+PARAM track=0 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=0 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=0 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=0 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=0 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=0 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=0 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=0 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=0 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=0 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=0 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=0 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=0 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=0 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=0 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=0 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=0 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=0 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=0 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=0 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=0 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=0 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=0 id=63 value=0 min=0 max=32
+sloop>  PARAM 64
+PARAM track=0 id=64 value=0 min=-7 max=7
+sloop>  PARAM 65
+PARAM track=0 id=65 value=0 min=-64 max=63
+sloop>  PARAM 66
+PARAM track=0 id=66 value=0 min=-16 max=16
+sloop>  PARAM 67
+PARAM track=0 id=67 value=0 min=-64 max=63
+sloop>  PARAM 68
+PARAM track=0 id=68 value=0 min=-7 max=7
+sloop>  PARAM 69
+PARAM track=0 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=0 id=70 value=0 min=0 max=34
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=9 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=1 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=1 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=1 id=2 value=112 min=0 max=127
+sloop>  PARAM 3
+PARAM track=1 id=3 value=0 min=0 max=127
+sloop>  PARAM 4
+PARAM track=1 id=4 value=52 min=0 max=127
+sloop>  PARAM 5
+PARAM track=1 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=1 id=6 value=18 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=1 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=1 id=8 value=-9 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=1 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=1 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=1 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=1 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=1 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=1 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=1 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=1 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=1 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=1 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=1 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=1 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=1 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=1 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=1 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=1 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=1 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=1 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=1 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=1 id=28 value=-24 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=1 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=1 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=1 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=1 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=1 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=1 id=34 value=0 min=0 max=127
+sloop>  PARAM 35
+PARAM track=1 id=35 value=0 min=0 max=127
+sloop>  PARAM 36
+PARAM track=1 id=36 value=0 min=0 max=127
+sloop>  PARAM 37
+PARAM track=1 id=37 value=2 min=0 max=3
+sloop>  PARAM 38
+PARAM track=1 id=38 value=59 min=0 max=127
+sloop>  PARAM 39
+PARAM track=1 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=1 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=1 id=41 value=1 min=0 max=1
+sloop>  PARAM 42
+PARAM track=1 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=1 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=1 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=1 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=1 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=1 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=1 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=1 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=1 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=1 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=1 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=1 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=1 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=1 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=1 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=1 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=1 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=1 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=1 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=1 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=1 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=1 id=63 value=0 min=0 max=4
+sloop>  PARAM 64
+PARAM track=1 id=64 value=0 min=0 max=127
+sloop>  PARAM 65
+PARAM track=1 id=65 value=0 min=0 max=127
+sloop>  PARAM 66
+PARAM track=1 id=66 value=0 min=0 max=127
+sloop>  PARAM 67
+PARAM track=1 id=67 value=127 min=0 max=127
+sloop>  PARAM 68
+PARAM track=1 id=68 value=0 min=0 max=127
+sloop>  PARAM 69
+PARAM track=1 id=69 value=48 min=0 max=127
+sloop>  PARAM 70
+PARAM track=1 id=70 value=0 min=0 max=127
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 796 130
+TAP 796,130 page=1 -> TRACKS select track=2 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=2 focus_step=0 layer_held=0x00 selected_track=2 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=2 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=2 pos=0,0,0,0
+ENG SNAP trk k=0 engine=9 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM 0
+PARAM track=2 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=2 id=1 value=10 min=0 max=127
+sloop>  PARAM 2
+PARAM track=2 id=2 value=70 min=0 max=127
+sloop>  PARAM 3
+PARAM track=2 id=3 value=90 min=0 max=127
+sloop>  PARAM 4
+PARAM track=2 id=4 value=60 min=0 max=127
+sloop>  PARAM 5
+PARAM track=2 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=2 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=2 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=2 id=8 value=0 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=2 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=2 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=2 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=2 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=2 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=2 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=2 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=2 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=2 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=2 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=2 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=2 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=2 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=2 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=2 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=2 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=2 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=2 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=2 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=2 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=2 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=2 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=2 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=2 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=2 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=2 id=34 value=0 min=0 max=127
+sloop>  PARAM 35
+PARAM track=2 id=35 value=0 min=0 max=127
+sloop>  PARAM 36
+PARAM track=2 id=36 value=0 min=0 max=127
+sloop>  PARAM 37
+PARAM track=2 id=37 value=0 min=0 max=3
+sloop>  PARAM 38
+PARAM track=2 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=2 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=2 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=2 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=2 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=2 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=2 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=2 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=2 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=2 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=2 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=2 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=2 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=2 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=2 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=2 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=2 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=2 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=2 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=2 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=2 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=2 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=2 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=2 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=2 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=2 id=63 value=0 min=0 max=4
+sloop>  PARAM 64
+PARAM track=2 id=64 value=0 min=0 max=127
+sloop>  PARAM 65
+PARAM track=2 id=65 value=0 min=0 max=127
+sloop>  PARAM 66
+PARAM track=2 id=66 value=0 min=0 max=127
+sloop>  PARAM 67
+PARAM track=2 id=67 value=0 min=0 max=127
+sloop>  PARAM 68
+PARAM track=2 id=68 value=0 min=0 max=127
+sloop>  PARAM 69
+PARAM track=2 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=2 id=70 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 0
+PARAM GLOBAL id=0 value=120 min=40 max=240
+sloop>  PARAM GLOBAL 1
+PARAM GLOBAL id=1 value=40 min=0 max=100
+sloop>  PARAM GLOBAL 2
+PARAM GLOBAL id=2 value=1 min=0 max=2
+sloop>  PARAM GLOBAL 3
+PARAM GLOBAL id=3 value=0 min=-50 max=50
+sloop>  PARAM GLOBAL 4
+PARAM GLOBAL id=4 value=0 min=0 max=8
+sloop>  PARAM GLOBAL 5
+PARAM GLOBAL id=5 value=0 min=0 max=120
+sloop>  PARAM GLOBAL 6
+PARAM GLOBAL id=6 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 7
+PARAM GLOBAL id=7 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 8
+PARAM GLOBAL id=8 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 9
+PARAM GLOBAL id=9 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 10
+PARAM GLOBAL id=10 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 11
+PARAM GLOBAL id=11 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 12
+PARAM GLOBAL id=12 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 13
+PARAM GLOBAL id=13 value=0 min=0 max=2
+sloop>  PARAM GLOBAL 14
+PARAM GLOBAL id=14 value=0 min=0 max=17
+sloop>  PARAM GLOBAL 15
+PARAM GLOBAL id=15 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 16
+PARAM GLOBAL id=16 value=1 min=1 max=4
+sloop>  PARAM GLOBAL 17
+PARAM GLOBAL id=17 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 18
+PARAM GLOBAL id=18 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 19
+PARAM GLOBAL id=19 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 20
+PARAM GLOBAL id=20 value=0 min=0 max=11
+sloop>  PARAM GLOBAL 21
+PARAM GLOBAL id=21 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 22
+PARAM GLOBAL id=22 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 23
+PARAM GLOBAL id=23 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 24
+PARAM GLOBAL id=24 value=10 min=0 max=16
+sloop>  PARAM GLOBAL 25
+PARAM GLOBAL id=25 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 26
+PARAM GLOBAL id=26 value=77 min=0 max=127
+sloop>  PARAM GLOBAL 27
+PARAM GLOBAL id=27 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 28
+PARAM GLOBAL id=28 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 29
+PARAM GLOBAL id=29 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 30
+PARAM GLOBAL id=30 value=1 min=0 max=4
+sloop>  PARAM GLOBAL 31
+PARAM GLOBAL id=31 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 32
+PARAM GLOBAL id=32 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 33
+PARAM GLOBAL id=33 value=1 min=0 max=16
+sloop>  PARAM GLOBAL 34
+PARAM GLOBAL id=34 value=2 min=0 max=16
+sloop>  PARAM GLOBAL 35
+PARAM GLOBAL id=35 value=3 min=0 max=16
+sloop>  PARAM GLOBAL 36
+PARAM GLOBAL id=36 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 37
+PARAM GLOBAL id=37 value=0 min=0 max=10
+sloop>  PARAM GLOBAL 38
+PARAM GLOBAL id=38 value=64 min=0 max=127
+sloop>  PARAM GLOBAL 39
+PARAM GLOBAL id=39 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 40
+PARAM GLOBAL id=40 value=40 min=0 max=127
+sloop>  PARAM GLOBAL 41
+PARAM GLOBAL id=41 value=2 min=0 max=4
+sloop>  PARAM GLOBAL 42
+PARAM GLOBAL id=42 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 43
+PARAM GLOBAL id=43 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 44
+PARAM GLOBAL id=44 value=2 min=1 max=12
+sloop>  PARAM GLOBAL 45
+PARAM GLOBAL id=45 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 46
+PARAM GLOBAL id=46 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 47
+PARAM GLOBAL id=47 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 48
+PARAM GLOBAL id=48 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 49
+PARAM GLOBAL id=49 value=0 min=0 max=15
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE PROJ HASH 3
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  STORE PROJ SAVE 3
+PROJ 3 SAVED hash=1F7468F2
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  UI MEM
+UI MEM pool_used=15456 pool_free=47136 pool_total=62592 registered=15 built=1 failed=0 sum_est=99840 reserve=-37248 page=mixer lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7600 build_ms=8
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI sound
+I (86940) sloop_ui: 页面构建 page=SOUND(6) 池增量=7320B 预算=8704B 池剩余=39816B 耗时=8ms
+I (86940) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=11ms
+UI page=sound (6)
+sloop>  UI MEM
+UI MEM pool_used=15496 pool_free=47020 pool_total=62516 registered=15 built=1 failed=0 sum_est=99840 reserve=-37324 page=sound lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=built est=8704 delta=7320 build_ms=8
+sloop>  UI seq
+I (87370) sloop_ui: 页面构建 page=SEQ(20) 池增量=1208B 预算=1536B 池剩余=45812B 耗时=3ms
+I (87380) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  UI analog
+I (87650) sloop_ui: 页面构建 page=SOUND(6) 池增量=7288B 预算=8704B 池剩余=45584B 耗时=8ms
+I (87660) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=11ms
+UI page=sound (6)
+sloop>  UI seq
+I (87980) sloop_ui: 页面构建 page=SEQ(20) 池增量=1168B 预算=1536B 池剩余=45820B 耗时=1ms
+I (87990) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  UI fm6
+I (88260) sloop_ui: 页面构建 page=SOUND(6) 池增量=7276B 预算=8704B 池剩余=45588B 耗时=8ms
+I (88260) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=11ms
+UI page=sound (6)
+sloop>  UI global
+UI ERR not_registered 4
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI fx
+UI ERR not_registered 5
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI mod
+UI ERR not_registered 15
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI scale
+UI ERR not_registered 16
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI voice
+UI ERR not_registered 17
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI unused
+UI ERR not_registered 7
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI
+UI page=sound (6)
+sloop>  TAP 37 92
+TAP 37,92 page=6 -> SOUND ENGINE value=11 name="NOISE" status="OK"
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=11 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  TAP 283 92
+TAP 283,92 page=6 -> SOUND ENGINE value=0 name="ANALOG" status="OK"
+sloop>  TAP 683 92
+TAP 683,92 page=6 -> SOUND PRESET value=1 name="808 DIRTY" status="OK"
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=1 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  TAP 341 92
+TAP 341,92 page=6 -> SOUND PRESET value=0 name="808 BOOM" status="OK"
+sloop>  TAP 341 92
+TAP 341,92 page=6 -> SOUND PRESET value=21 name="SINE PAD" status="OK"
+sloop>  TAP 683 92
+TAP 683,92 page=6 -> SOUND PRESET value=0 name="808 BOOM" status="OK"
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-params-sound.png
+SCR
+I (90580) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI mixer
+I (104270) sloop_ui: 页面构建 page=MIXER(1) 池增量=7400B 预算=10240B 池剩余=39576B 耗时=8ms
+I (104270) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=10ms
+UI page=mixer (1)
+sloop>  TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI sound
+I (104660) sloop_ui: 页面构建 page=SOUND(6) 池增量=7184B 预算=8704B 池剩余=39716B 耗时=7ms
+I (104660) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=10ms
+UI page=sound (6)
+sloop>  PARAM 63
+PARAM track=3 id=63 value=0 min=0 max=45
+sloop>  TAP 283 92
+TAP 283,92 page=6 -> SOUND KIT value=1 name="DEEP" status="OK"
+sloop>  PARAM 63
+PARAM track=3 id=63 value=1 min=0 max=45
+sloop>  TAP 37 92
+TAP 37,92 page=6 -> SOUND KIT value=0 name="ACOUSTIC" status="OK"
+sloop>  PARAM 63
+PARAM track=3 id=63 value=0 min=0 max=45
+sloop>  TAP 341 92
+TAP miss 341,92 page=6
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  TAP 683 92
+TAP miss 683,92 page=6
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=3 focus_step=0 layer_held=0x00 selected_track=3 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-params-sound-drum.png
+SCR
+I (105770) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI mixer
+I (119380) sloop_ui: 页面构建 page=MIXER(1) 池增量=7316B 预算=10240B 池剩余=39524B 耗时=9ms
+I (119380) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=11ms
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG TRACK 1 9 0
+ENG TRACK k=1 engine=9 preset=0 OK
+sloop>  UI sound
+I (119870) sloop_ui: 页面构建 page=SOUND(6) 池增量=7212B 预算=8704B 池剩余=39672B 耗时=8ms
+I (119880) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=11ms
+UI page=sound (6)
+sloop>  TAP 37 92
+TAP 37,92 page=6 -> SOUND ENGINE value=8 name="GRAIN" status="OK"
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=8 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=80 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=70 dec=90 sus=120 rel=90 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-params-sound-grain.png
+SCR
+I (120710) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 283 92
+TAP 283,92 page=6 -> SOUND ENGINE value=9 name="FM6" status="OK"
+sloop>  TAP 144 170
+TAP 144,170 page=6 -> BANK slot=26 delta=-1
+sloop>  TAP 320 170
+TAP 320,170 page=6 -> BANK slot=0 delta=+1
+sloop>  TAP 683 92
+TAP 683,92 page=6 -> SOUND PRESET value=1 name="GLASS BELL" status="OK"
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=9 preset=1 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  TAP 341 92
+TAP 341,92 page=6 -> SOUND PRESET value=0 name="TINE EP" status="OK"
+sloop>  TAP 341 92
+TAP 341,92 page=6 -> SOUND PRESET value=7 name="NYLON PICK" status="OK"
+sloop>  TAP 683 92
+TAP 683,92 page=6 -> SOUND PRESET value=0 name="TINE EP" status="OK"
+sloop>  STATE SNAP
+STATE SNAP page=6 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=0 sus=127 rel=0 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-params-sound-bank.png
+SCR
+I (135550) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+STORE BANK ERASE 0
+BANK 0 ERASED
+sloop>  TAP 418 170
+TAP 418,170 page=6 -> BANK slot=0 action=save status="SAVE OK"
+sloop>  STORE BANK GET 0
+BANK 0 GET 5F281E3C6350000027000000380C3402005F1E143C635A00002700000030044E0200613E283C633C0000270000003B18441C005F141432635F00002700000042085A02005F32234E634B0000270000003B1C3A020060191943634B0000270000003B086202006363636332323232040B22210000291854494E45204550202020
+sloop>  STORE BANK LIVE
+BANK LIVE 5F281E3C6350000027000000380C3402005F1E143C635A00002700000030044E0200613E283C633C0000270000003B18441C005F141432635F00002700000042085A02005F32234E634B0000270000003B1C3A020060191943634B0000270000003B086202006363636332323232040B22210000291854494E45204550202020
+sloop>  TAP 534 170
+TAP 534,170 page=6 -> BANK slot=0 action=erase status="ERASE OK"
+sloop>  STORE BANK GET 0
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  ENG TRACK 1 4 0
+ENG TRACK k=1 engine=4 preset=0 OK
+sloop>  UI sample
+I (150130) sloop_ui: 页面构建 page=SAMPLE(8) 池增量=472B 预算=8192B 池剩余=46292B 耗时=3ms
+I (150130) sloop_ui: 切页 page=SAMPLE(8) 单页作用域 首建耗时=5ms
+UI page=sample (8)
+sloop>  UI MEM
+UI MEM pool_used=9668 pool_free=53592 pool_total=63260 registered=15 built=1 failed=0 sum_est=99840 reserve=-36580 page=sample lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=built est=8192 delta=472 build_ms=3
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  ENG DESC engine 4 0
+ENG DESC scope=engine engine=4 id=0 label="SET" fmt=8 min=0 max=11 def=0 unit="-" enums=12 first="PIANO" last="USR4"
+sloop>  PARAM 63 0
+PARAM track=1 id=63 value=0 applied=0 min=0 max=11
+sloop>  PARAM 63
+PARAM track=1 id=63 value=0 min=0 max=11
+sloop>  PARAM 66
+PARAM track=1 id=66 value=1 min=0 max=1
+sloop>  PARAM 67
+PARAM track=1 id=67 value=127 min=0 max=127
+sloop>  # [inject] SAMPLE 基线 set=0 loop=1 cut=127
+TAP 120 86
+TAP 120,86 page=8 -> SAMPLE action=slot open=1
+sloop>  TAP 120 124
+TAP 120,124 page=8 -> SAMPLE slot=0 select
+sloop>  PARAM 63
+PARAM track=1 id=63 value=8 min=0 max=11
+sloop>  TAP 120 86
+TAP 120,86 page=8 -> SAMPLE action=slot open=1
+sloop>  TAP 120 232
+TAP 120,232 page=8 -> SAMPLE slot=0 action=erase status="ERASE OK"
+sloop>  STATE SNAP
+STATE SNAP page=8 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=110 sus=0 rel=58 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-params-sample.png
+SCR
+I (152480) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI MEM
+UI MEM pool_used=9668 pool_free=53592 pool_total=63260 registered=15 built=1 failed=0 sum_est=99840 reserve=-36580 page=sample lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=built est=8192 delta=472 build_ms=3
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  PARAM 63 0
+PARAM track=1 id=63 value=0 applied=0 min=0 max=11
+sloop>  PARAM 63 0
+PARAM track=1 id=63 value=0 applied=0 min=0 max=11
+sloop>  PARAM 64 0
+PARAM track=1 id=64 value=0 applied=0 min=-24 max=24
+sloop>  PARAM 66 0
+PARAM track=1 id=66 value=0 applied=0 min=0 max=1
+sloop>  PARAM 67 0
+PARAM track=1 id=67 value=0 applied=0 min=0 max=127
+sloop>  ENG TRACK 1 0 0
+ENG TRACK k=1 engine=0 preset=0 OK
+sloop>  UI dsyn
+I (166960) sloop_ui: 页面构建 page=DSYN(12) 池增量=3092B 预算=8704B 池剩余=50500B 耗时=4ms
+I (166960) sloop_ui: 切页 page=DSYN(12) 单页作用域 首建耗时=6ms
+UI page=dsyn (12)
+sloop>  UI MEM
+UI MEM pool_used=11944 pool_free=51116 pool_total=63060 registered=15 built=1 failed=0 sum_est=99840 reserve=-36780 page=dsyn lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=built est=8704 delta=3092 build_ms=4
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI DSYN KIT 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  UI DSYN LANE 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  UI DSYN PAGE 1
+UI DSYN kit=0 lane=0 page=1
+sloop>  STATE SNAP
+STATE SNAP page=12 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  TAP 731 308
+TAP 731,308 page=12 -> DSYN kit=0 lane=0 card=1 knob=11 select
+sloop>  TAP 287 680
+TAP 287,680 page=12 -> DSYN kit=0 lane=3 action=LANE value=100 status="AUDITION"
+sloop>  TAP 589 162
+TAP 589,162 page=12 -> DSYN kit=0 lane=3 action=FROM value=1 status="COPY OK"
+sloop>  UI DSYN LANE 0
+UI DSYN kit=0 lane=0 page=1
+sloop>  UI DSYN PAGE 0
+UI DSYN kit=0 lane=0 page=0
+sloop>  UI fm6p
+I (168870) sloop_ui: 页面构建 page=FM6P(13) 池增量=2772B 预算=10240B 池剩余=48348B 耗时=4ms
+I (168870) sloop_ui: 切页 page=FM6P(13) 单页作用域 首建耗时=6ms
+UI page=fm6p (13)
+sloop>  UI MEM
+UI MEM pool_used=11716 pool_free=51284 pool_total=63000 registered=15 built=1 failed=0 sum_est=99840 reserve=-36840 page=fm6p lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=built est=10240 delta=2772 build_ms=4
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI FM6P OP 0
+UI FM6P track=1 slot=0 op=0 focus=0 live=1
+sloop>  UI FM6P FOCUS 0
+UI FM6P track=1 slot=0 op=0 focus=0 live=1
+sloop>  STATE SNAP
+STATE SNAP page=13 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  TAP 42 406
+TAP 42,406 page=13 -> FM6P track=1 slot=0 op=1 knob=R1 select
+sloop>  TAP 474 151
+TAP 474,151 page=13 -> FM6P track=1 slot=0 action=read value=0 err=1 status="NOT FM6"
+sloop>  TAP 566 187
+TAP 566,187 page=13 -> FM6P track=1 slot=0 action=store value=0 err=1 status="NOT FM6"
+sloop>  TAP 205 187
+TAP 205,187 page=13 -> FM6P track=1 slot=0 op=1 select
+sloop>  TAP 16 400
+TAP miss 16,400 page=13
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STATE SNAP
+STATE SNAP page=13 focus_track=1 focus_step=0 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-params-fm6p-locked.png
+SCR
+I (171040) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+UI MEM
+UI MEM pool_used=11716 pool_free=51284 pool_total=63000 registered=15 built=1 failed=0 sum_est=99840 reserve=-36840 page=fm6p lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=built est=10240 delta=2772 build_ms=4
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI mixer
+I (184710) sloop_ui: 页面构建 page=MIXER(1) 池增量=7448B 预算=10240B 池剩余=43836B 耗时=8ms
+I (184710) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=10ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI MEM
+UI MEM pool_used=15664 pool_free=46888 pool_total=62552 registered=15 built=1 failed=0 sum_est=99840 reserve=-37288 page=mixer lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=built est=10240 delta=7448 build_ms=8
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI seq
+I (185200) sloop_ui: 页面构建 page=SEQ(20) 池增量=1124B 预算=1536B 池剩余=45764B 耗时=3ms
+I (185200) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  UI MEM
+UI MEM pool_used=10348 pool_free=52768 pool_total=63116 registered=15 built=1 failed=0 sum_est=99840 reserve=-36724 page=seq lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=built est=1536 delta=1124 build_ms=3
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI live
+I (185550) sloop_ui: 页面构建 page=LIVE(21) 池增量=484B 预算=1024B 池剩余=52284B 耗时=2ms
+I (185550) sloop_ui: 切页 page=LIVE(21) 单页作用域 首建耗时=3ms
+UI page=live (21)
+sloop>  UI tools
+I (185880) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2948B 预算=3584B 池剩余=50616B 耗时=4ms
+I (185880) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=6ms
+UI page=tools (18)
+sloop>  UI MEM
+UI MEM pool_used=11864 pool_free=51224 pool_total=63088 registered=15 built=1 failed=0 sum_est=99840 reserve=-36752 page=tools lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=built est=3584 delta=2948 build_ms=4
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI sound
+I (186190) sloop_ui: 页面构建 page=SOUND(6) 池增量=7264B 预算=8704B 池剩余=43960B 耗时=8ms
+I (186200) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=11ms
+UI page=sound (6)
+sloop>  UI MEM
+UI MEM pool_used=15628 pool_free=46892 pool_total=62520 registered=15 built=1 failed=0 sum_est=99840 reserve=-37320 page=sound lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=built est=8704 delta=7264 build_ms=8
+sloop>  UI sound
+UI page=sound (6)
+sloop>  UI seq
+I (186730) sloop_ui: 页面构建 page=SEQ(20) 池增量=1192B 预算=1536B 池剩余=45700B 耗时=2ms
+I (186730) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  UI tools
+I (187010) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2840B 预算=3584B 池剩余=49888B 耗时=3ms
+I (187010) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=6ms
+UI page=tools (18)
+sloop>  UI seq
+I (187200) sloop_ui: 页面构建 page=SEQ(20) 池增量=1200B 预算=1536B 池剩余=50008B 耗时=2ms
+I (187210) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  UI seq
+UI page=seq (20)
+sloop>  UI live
+I (187540) sloop_ui: 页面构建 page=LIVE(21) 池增量=488B 预算=1024B 池剩余=52204B 耗时=1ms
+I (187540) sloop_ui: 切页 page=LIVE(21) 单页作用域 首建耗时=3ms
+UI page=live (21)
+sloop>  UI tools
+I (187850) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2876B 预算=3584B 池剩余=50596B 耗时=4ms
+I (187860) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=6ms
+UI page=tools (18)
+sloop>  UI MEM
+UI MEM pool_used=11888 pool_free=51188 pool_total=63076 registered=15 built=1 failed=0 sum_est=99840 reserve=-36764 page=tools lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=built est=3584 delta=2876 build_ms=4
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  # [inject] UI MEM lvgl_stack_free=4728B（SOUND/SYNTH 段之后；门禁 ≥2048）
+# [inject] ⑪ TOOLS REC 配置行（QUANT / MODE / START）
+UI tools
+UI page=tools (18)
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task5-tools-rec-config.png
+SCR
+I (188630) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  TAP 114 456
+TAP 114,456 page=18 -> TOOLS REC quant value=1
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=off tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=off tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  TAP 114 456
+TAP 114,456 page=18 -> TOOLS REC quant value=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  TAP 306 456
+TAP 306,456 page=18 -> TOOLS REC mode value=1
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=tempo count=note take=none fill_held=0 fill_arm=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=tempo count=note take=none fill_held=0 fill_arm=0
+sloop>  TAP 306 456
+TAP 306,456 page=18 -> TOOLS REC mode value=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  TAP 498 456
+TAP 498,456 page=18 -> TOOLS REC start value=1
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=count take=none fill_held=0 fill_arm=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=count take=none fill_held=0 fill_arm=0
+sloop>  TAP 498 456
+TAP 498,456 page=18 -> TOOLS REC start value=0
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  TAP 210 456
+TAP miss 210,456 page=18
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  ENG FREEZE ON
+ENG FREEZE on
+sloop>  TAP 114 456
+TAP 114,456 page=18 -> TOOLS REC quant value=0 ERR frozen
+sloop>  ENG FREEZE OFF
+ENG FREEZE off
+sloop>  SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=490 tx=490 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=6 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task5-tools-rec-companion.png
+SCR
+I (207940) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 114 456
+TAP 114,456 page=18 -> TOOLS REC quant value=0 ERR rejected
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task5-tools-rec-rejected.png
+SCR
+I (228810) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+SEQ REC
+SEQ REC state=off track=0 quant=on tempo=free count=note take=none fill_held=0 fill_arm=0
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  # [inject] ⑪ SEQ 页键盘参数锁 / fill 条件（Aa+k / Aa+l / Aa+9）
+UI mixer
+I (249680) sloop_ui: 页面构建 page=MIXER(1) 池增量=7428B 预算=10240B 池剩余=43768B 耗时=9ms
+I (249690) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=11ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=6 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI WINDOW 0 16
+UI WINDOW bank=0 start=0 len=16
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=6 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI sound
+I (250280) sloop_ui: 页面构建 page=SOUND(6) 池增量=7220B 预算=8704B 池剩余=39568B 耗时=10ms
+I (250290) sloop_ui: 切页 page=SOUND(6) 单页作用域 首建耗时=14ms
+UI page=sound (6)
+sloop>  UI SOUND STATS
+UI SOUND STATS cards=13 slots=109 scroll_max=1932 collapsed=0x0000
+sloop>  UI SOUND CARD 2 SLOT 0
+UI SOUND SLOT card=2 slot=0 flat=9 present=1 scope=0 id=1 label="ATK" locked=0 value=0 x=28 y=376 w=140 h=132
+sloop>  UI SOUND FOCUS 9
+UI SOUND FOCUS flat=9 card=2 slot=0 label="ATK"
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  KEY 0x3B down
+KEY 0x3B down up elapsed_us=459 oct=0
+sloop>  KEY 0x3B up
+KEY 0x3B up up elapsed_us=131 oct=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=1 min=0 max=127
+sloop>  KEY 0x4B down
+KEY 0x4B down down elapsed_us=446 oct=0
+sloop>  KEY 0x4B up
+KEY 0x4B up down elapsed_us=230 oct=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  UI mixer
+I (251590) sloop_ui: 页面构建 page=MIXER(1) 池增量=7412B 预算=10240B 池剩余=39332B 耗时=10ms
+I (251590) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=6 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI seq
+I (251980) sloop_ui: 页面构建 page=SEQ(20) 池增量=1120B 预算=1536B 池剩余=45524B 耗时=2ms
+I (251980) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=5ms
+UI page=seq (20)
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=10343 seq="STEP 2 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7598 seq="STEP 3 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=130 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=501 seq="STEP 4 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=140 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=396 seq="STEP 5 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5323 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=13037 seq="STEP 6 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=146 oct=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  KEY 0x31 down
+KEY 0x31 down Aa elapsed_us=172 oct=0
+sloop>  KEY 0x39 down
+KEY 0x39 down k elapsed_us=587 seq="LOCKED ATK" oct=0
+sloop>  KEY 0x39 up
+KEY 0x39 up k elapsed_us=125 oct=0
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK step=5 param=1 value=0
+SEQ LOCK LIST track=0 count=1
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=5 layer_held=0x02 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  KEY 0x39 down
+KEY 0x39 down k elapsed_us=494 seq="LOCKED ATK" oct=0
+sloop>  KEY 0x39 up
+KEY 0x39 up k elapsed_us=119 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=5 layer_held=0x02 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task6-step-locked.png
+SCR
+I (254410) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+KEY 0x3A down
+KEY 0x3A down l elapsed_us=701 seq="UNLOCKED" oct=0
+sloop>  KEY 0x3A up
+KEY 0x3A up l elapsed_us=133 oct=0
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK LIST track=0 count=0
+sloop>  KEY 0x3A down
+KEY 0x3A down l elapsed_us=279 seq="NO LOCK" oct=0
+sloop>  KEY 0x3A up
+KEY 0x3A up l elapsed_us=124 oct=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x09 down
+KEY 0x09 down 9 elapsed_us=489 seq="FILL FILL ONLY" oct=0
+sloop>  KEY 0x09 up
+KEY 0x09 up 9 elapsed_us=119 oct=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=1
+sloop>  KEY 0x09 down
+KEY 0x09 down 9 elapsed_us=535 seq="FILL NO FILL" oct=0
+sloop>  KEY 0x09 up
+KEY 0x09 up 9 elapsed_us=119 oct=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=2
+sloop>  KEY 0x09 down
+KEY 0x09 down 9 elapsed_us=515 seq="FILL NORMAL" oct=0
+sloop>  KEY 0x09 up
+KEY 0x09 up 9 elapsed_us=119 oct=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  PARAM 28
+PARAM track=0 id=28 value=-24 min=-24 max=24
+sloop>  PARAM 28 -23
+PARAM track=0 id=28 value=-23 applied=-23 min=-24 max=24
+sloop>  KEY 0x39 down
+KEY 0x39 down k elapsed_us=396 seq="NOT LOCKABLE" oct=0
+sloop>  KEY 0x39 up
+KEY 0x39 up k elapsed_us=131 oct=0
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK LIST track=0 count=0
+sloop>  PARAM 28 -24
+PARAM track=0 id=28 value=-24 applied=-24 min=-24 max=24
+sloop>  PARAM 28
+PARAM track=0 id=28 value=-24 min=-24 max=24
+sloop>  PARAM 1 5
+PARAM track=0 id=1 value=5 applied=5 min=0 max=127
+sloop>  PARAM 1 0
+PARAM track=0 id=1 value=0 applied=0 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  ENG STEP 0 8
+ENG STEP k=0 i=8 n=1 note=36,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  ENG STEP 0 8
+ENG STEP k=0 i=8 n=1 note=36,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ EDIT SPAN 0 8 3
+SEQ EDIT SPAN track=0 step=8 OK
+sloop>  ENG STEP 0 9
+ENG STEP k=0 i=9 n=0 note=0,0,0,0 vel=0 time=1 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=913 seq="STEP 7 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6348 seq="STEP 8 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=303 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6562 seq="STEP 9 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=364 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6273 seq="STEP 10 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x39 down
+KEY 0x39 down k elapsed_us=7252 seq="LOCKED ATK" oct=0
+sloop>  KEY 0x39 up
+KEY 0x39 up k elapsed_us=131 oct=0
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK step=9 param=1 value=0
+SEQ LOCK LIST track=0 count=1
+sloop>  KEY 0x3A down
+KEY 0x3A down l elapsed_us=441 seq="UNLOCKED" oct=0
+sloop>  KEY 0x3A up
+KEY 0x3A up l elapsed_us=127 oct=0
+sloop>  SEQ EDIT SPAN 0 8 1
+SEQ EDIT SPAN track=0 step=8 OK
+sloop>  PARAM 1 5
+PARAM track=0 id=1 value=5 applied=5 min=0 max=127
+sloop>  PARAM 1 0
+PARAM track=0 id=1 value=0 applied=0 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=444 seq="STEP 11 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5299 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5618 seq="STEP 12 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=3793 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=492 seq="STEP 13 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5315 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7256 seq="STEP 14 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=526 seq="STEP 15 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=140 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5508 seq="STEP 16 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5693 seq="STEP 17 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5340 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5205 seq="STEP 18 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=526 seq="STEP 19 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=10807 seq="STEP 20 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5569 seq="STEP 21 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5447 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5933 seq="STEP 22 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=303 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=509 seq="STEP 23 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=404 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5316 seq="STEP 24 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=10981 seq="STEP 25 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=150 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7217 seq="STEP 26 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5630 seq="STEP 27 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5093 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7081 seq="STEP 28 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=793 seq="STEP 29 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=137 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5609 seq="STEP 30 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=7123 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7257 seq="STEP 31 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=147 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=16178 seq="STEP 32 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=3565 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=4673 seq="STEP 33 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=6252 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=518 seq="STEP 34 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=361 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=8024 seq="STEP 35 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=4458 seq="STEP 36 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=514 seq="STEP 37 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5874 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=12478 seq="STEP 38 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5614 seq="STEP 39 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=145 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6195 seq="STEP 40 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=552 seq="STEP 41 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=127 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6640 seq="STEP 42 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=127 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5710 seq="STEP 43 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5022 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5933 seq="STEP 44 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5765 seq="STEP 45 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=188 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=683 seq="STEP 46 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5719 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5101 seq="STEP 47 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=127 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=3960 seq="STEP 48 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5833 seq="STEP 49 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11601 seq="STEP 50 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5937 seq="STEP 51 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6054 seq="STEP 52 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=151 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7156 seq="STEP 53 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5181 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5921 seq="STEP 54 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=129 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7355 seq="STEP 55 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=565 seq="STEP 56 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=11671 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7784 seq="STEP 57 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=19063 seq="STEP 58 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=132 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=14250 seq="STEP 59 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=131 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=838 seq="STEP 60 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5808 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7930 seq="STEP 61 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=8114 seq="STEP 62 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=132 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5974 seq="STEP 63 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6638 seq="STEP 64 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11199 seq="STEP 1 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7179 seq="STEP 2 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6066 seq="STEP 3 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6935 seq="STEP 4 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6371 seq="STEP 5 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=594 seq="STEP 6 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=146 oct=0
+sloop>  KEY 0x39 down
+KEY 0x39 down k elapsed_us=11480 seq="LOCKED ATK" oct=0
+sloop>  KEY 0x39 up
+KEY 0x39 up k elapsed_us=125 oct=0
+sloop>  ENG FREEZE ON
+ENG FREEZE on
+sloop>  KEY 0x3A down
+KEY 0x3A down l elapsed_us=5363 seq="FROZEN" oct=0
+sloop>  KEY 0x3A up
+KEY 0x3A up l elapsed_us=5687 oct=0
+sloop>  KEY 0x39 down
+KEY 0x39 down k elapsed_us=293 seq="FROZEN" oct=0
+sloop>  KEY 0x39 up
+KEY 0x39 up k elapsed_us=120 oct=0
+sloop>  ENG FREEZE OFF
+ENG FREEZE off
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK step=5 param=1 value=0
+SEQ LOCK LIST track=0 count=1
+sloop>  KEY 0x3A down
+KEY 0x3A down l elapsed_us=5588 seq="UNLOCKED" oct=0
+sloop>  KEY 0x3A up
+KEY 0x3A up l elapsed_us=126 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=5 layer_held=0x02 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ APPLY TOGGLE 0 10
+SEQ APPLY TOGGLE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ APPLY STEPWRITE 0 10 2 60 65 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5862 seq="STEP 7 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=136 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=10840 seq="STEP 8 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5602 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=10933 seq="STEP 9 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5524 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11302 seq="STEP 10 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6292 seq="STEP 11 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=2 note=60,65,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x35 down
+KEY 0x35 down f elapsed_us=10262 oct=0
+sloop>  KEY 0x35 up
+KEY 0x35 up f elapsed_us=170 oct=0
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=1 note=60,65,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=1 note=60,65,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x34 down
+KEY 0x34 down d elapsed_us=216 oct=0
+sloop>  KEY 0x34 up
+KEY 0x34 up d elapsed_us=49 oct=0
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=1 note=60,65,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x44 down
+KEY 0x44 down c elapsed_us=345 oct=0
+sloop>  KEY 0x44 up
+KEY 0x44 up c elapsed_us=128 oct=0
+sloop>  ENG STEP 0 10
+ENG STEP k=0 i=10 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ APPLY STEPWRITE 0 11 2 62 74 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=543 seq="STEP 12 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=146 oct=0
+sloop>  ENG STEP 0 11
+ENG STEP k=0 i=11 n=2 note=62,74,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x34 down
+KEY 0x34 down d elapsed_us=6464 oct=0
+sloop>  KEY 0x34 up
+KEY 0x34 up d elapsed_us=119 oct=0
+sloop>  ENG STEP 0 11
+ENG STEP k=0 i=11 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ APPLY STEPWRITE 0 12 1 60 0 0 0 0 0 100
+SEQ APPLY STEPWRITE applied=1 seq=1 mode=local late=0 drafts=0x00
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5882 seq="STEP 13 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=140 oct=0
+sloop>  ENG STEP 0 12
+ENG STEP k=0 i=12 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ DSTEP 12
+SEQ DSTEP step=12 on=14,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  UI mixer
+I (297020) sloop_ui: 页面构建 page=MIXER(1) 池增量=7404B 预算=10240B 池剩余=45240B 耗时=9ms
+I (297020) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=11ms
+UI page=mixer (1)
+sloop>  TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=3 focus_step=12 layer_held=0x02 selected_track=3 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI seq
+I (297400) sloop_ui: 页面构建 page=SEQ(20) 池增量=1084B 预算=1536B 池剩余=45620B 耗时=2ms
+I (297410) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  KEY 0x44 down
+KEY 0x44 down c elapsed_us=203 oct=0
+sloop>  KEY 0x44 up
+KEY 0x44 up c elapsed_us=123 oct=0
+sloop>  SEQ DSTEP 12
+SEQ DSTEP step=12 on=14,00 lvl=00,00,00,00 rat=00,00,00,00
+sloop>  ENG STEP 0 12
+ENG STEP k=0 i=12 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI mixer
+I (297910) sloop_ui: 页面构建 page=MIXER(1) 池增量=7392B 预算=10240B 池剩余=45284B 耗时=10ms
+I (297920) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x02 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  KEY 0x44 down
+KEY 0x44 down c elapsed_us=174 oct=0
+sloop>  KEY 0x44 up
+KEY 0x44 up c elapsed_us=71 oct=0
+sloop>  ENG STEP 0 12
+ENG STEP k=0 i=12 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI seq
+I (298700) sloop_ui: 页面构建 page=SEQ(20) 池增量=1088B 预算=1536B 池剩余=45632B 耗时=3ms
+I (298700) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=8005 seq="STEP 14 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=127 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5499 seq="STEP 15 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=136 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=543 seq="STEP 16 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5332 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11014 seq="STEP 17 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=4779 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=4269 seq="STEP 18 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=147 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=614 seq="STEP 19 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=140 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=569 seq="STEP 20 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=131 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5143 seq="STEP 21 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6121 seq="STEP 22 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=599 seq="STEP 23 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=134 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6384 seq="STEP 24 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=146 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6384 seq="STEP 25 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=130 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=10668 seq="STEP 26 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=134 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5614 seq="STEP 27 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=4085 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6348 seq="STEP 28 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=12690 seq="STEP 29 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=4079 seq="STEP 30 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=131 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=581 seq="STEP 31 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=542 seq="STEP 32 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6460 seq="STEP 33 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=16256 seq="STEP 34 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=513 seq="STEP 35 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5673 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11907 seq="STEP 36 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=14494 seq="STEP 37 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=146 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6021 seq="STEP 38 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=150 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=51990 seq="STEP 39 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6162 seq="STEP 40 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11043 seq="STEP 41 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=4691 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5781 seq="STEP 42 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6187 seq="STEP 43 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=144 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=574 seq="STEP 44 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=333 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7047 seq="STEP 45 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5348 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=550 seq="STEP 46 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=525 seq="STEP 47 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=141 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5139 seq="STEP 48 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5071 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=4614 seq="STEP 49 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=136 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7135 seq="STEP 50 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=131 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5798 seq="STEP 51 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=127 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6749 seq="STEP 52 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=185 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6505 seq="STEP 53 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6322 seq="STEP 54 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=435 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=579 seq="STEP 55 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=135 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7541 seq="STEP 56 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=139 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7331 seq="STEP 57 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7386 seq="STEP 58 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=24375 seq="STEP 59 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6336 seq="STEP 60 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=356 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=516 seq="STEP 61 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=142 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=576 seq="STEP 62 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=134 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=620 seq="STEP 63 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=143 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=712 seq="STEP 64 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=130 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7280 seq="STEP 1 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=146 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=11302 seq="STEP 2 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=137 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=522 seq="STEP 3 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5637 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=609 seq="STEP 4 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6090 seq="STEP 5 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=150 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5956 seq="STEP 6 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=129 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6117 seq="STEP 7 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=840 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=7542 seq="STEP 8 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=138 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=5866 seq="STEP 9 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=5193 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=601 seq="STEP 10 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=328 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6614 seq="STEP 11 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=341 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=6555 seq="STEP 12 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=131 oct=0
+sloop>  KEY 0x4C down
+KEY 0x4C down right elapsed_us=8025 seq="STEP 13 C4" oct=0
+sloop>  KEY 0x4C up
+KEY 0x4C up right elapsed_us=131 oct=0
+sloop>  ENG FREEZE ON
+ENG FREEZE on
+sloop>  KEY 0x44 down
+KEY 0x44 down c elapsed_us=246 oct=0
+sloop>  KEY 0x44 up
+KEY 0x44 up c elapsed_us=119 oct=0
+sloop>  ENG FREEZE OFF
+ENG FREEZE off
+sloop>  ENG STEP 0 12
+ENG STEP k=0 i=12 n=1 note=60,0,0,0 vel=100 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x44 down
+KEY 0x44 down c elapsed_us=6483 oct=0
+sloop>  KEY 0x44 up
+KEY 0x44 up c elapsed_us=128 oct=0
+sloop>  ENG STEP 0 12
+ENG STEP k=0 i=12 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ LOCK LIST 0
+SEQ LOCK LIST track=0 count=0
+sloop>  KEY 0x31 up
+KEY 0x31 up Aa elapsed_us=159 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  KEY STATS
+KEY STATS count=330 mean_us=3358 max_us=51990 input_stack_free=7844 phys=0 quiesce_dropped=0
+sloop>  # [inject] 输入任务栈断言跳过：KEY STATS phys=0（本轮没有物理按键，input_stack_free=7844B 只是轮询循环的读数；需人手按一次 Aa+k 等深路径后再读）
+STORE PROJ HASH 3
+PROJ 3 HASH=1F7468F2
+sloop>  STORE PROJ LOAD 3
+PROJ 3 LOADED hash=1F7468F2
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  STORE PROJ ERASE 3
+PROJ 3 ERASED
+sloop>  # [inject] ⑪ TOOLS 页：两段式确认 / 走带守卫 / NEW（工程快照 → 槽 3，结束还原）
+STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=1
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  SEQ SONG
+SEQ SONG mode=loop running=0 index=0 bar=0 ready=0x01 live=- dirty=1 chain=0 srec=off count=3 loop=0
+SEQ SONG 0 scene=0 bars=4
+SEQ SONG 1 scene=1 bars=4
+SEQ SONG 2 scene=2 bars=4
+sloop>  # [inject] ⑪ 入口歌曲：count=3 loop=0 mode=loop entries=[(0, (0, 4)), (1, (1, 4)), (2, (2, 4))]
+UI mixer
+I (314380) sloop_ui: 页面构建 page=MIXER(1) 池增量=7472B 预算=10240B 池剩余=45204B 耗时=9ms
+I (314390) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STORE PROJ HASH 3
+STORE ERR empty
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  STORE PROJ SAVE 3
+PROJ 3 SAVED hash=1F7468F2
+sloop>  UI WINDOW 0 16
+UI WINDOW bank=0 start=0 len=16
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI tools
+I (315430) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2684B 预算=3584B 池剩余=43928B 耗时=4ms
+I (315430) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=7ms
+UI page=tools (18)
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task6-tools.png
+SCR
+I (315850) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 204 262
+TAP 204,262 page=18 -> TOOLS CLRSEQ armed status="AGAIN TO CONFIRM"
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task6-tools-armed.png
+SCR
+I (336680) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+TAP 972 262
+TAP 972,262 page=18 -> TOOLS NEWPRJ armed status="AGAIN TO CONFIRM"
+sloop>  TAP 588 262
+TAP 588,262 page=18 -> TOOLS INITSOUND armed status="AGAIN TO CONFIRM"
+sloop>  ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  ENG TRACK 0 0 3
+ENG TRACK k=0 engine=0 preset=3 OK
+sloop>  TAP 588 262
+TAP 588,262 page=18 -> TOOLS INITSOUND armed status="AGAIN TO CONFIRM"
+sloop>  TAP 588 262
+TAP 588,262 page=18 -> TOOLS INITSOUND value=1 status="SOUND INIT"
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  ENG TRACK 0 0 0
+ENG TRACK k=0 engine=0 preset=0 OK
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  KEY 0x4D down
+KEY 0x4D down space elapsed_us=253 oct=0
+sloop>  KEY 0x4D up
+KEY 0x4D up space elapsed_us=200 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI tools
+UI page=tools (18)
+sloop>  TAP 204 262
+TAP 204,262 page=18 -> TOOLS CLRSEQ armed status="AGAIN TO CONFIRM"
+sloop>  TAP 204 262
+TAP 204,262 page=18 -> TOOLS CLRSEQ value=0 status="PATTERN CLEARED"
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  # [inject] SCR 截屏 -> inject-params-20261210-112343-task6-tools-cleared.png
+SCR
+I (360710) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+SCR 1280 720 rgb565 1843200
+SCR OK
+STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI live
+I (383090) sloop_ui: 页面构建 page=LIVE(21) 池增量=484B 预算=1024B 池剩余=50588B 耗时=2ms
+I (383100) sloop_ui: 切页 page=LIVE(21) 单页作用域 首建耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  STATE SNAP
+STATE SNAP page=21 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  UI seq
+I (383830) sloop_ui: 页面构建 page=SEQ(20) 池增量=1224B 预算=1536B 池剩余=52256B 耗时=2ms
+I (383830) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=6ms
+UI page=seq (20)
+sloop>  TAP 804 160
+TAP 804,160 page=20 -> SEQ tool undo hint="UNDONE"
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=1 note=39,0,0,0 vel=96 time=0 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  UI mixer
+I (384370) sloop_ui: 页面构建 page=MIXER(1) 池增量=7392B 预算=10240B 池剩余=45380B 耗时=9ms
+I (384370) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 1108 130
+TAP 1108,130 page=1 -> TRACKS select track=3 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=3 focus_step=12 layer_held=0x00 selected_track=3 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=3 level=104 atk=10 dec=70 sus=90 rel=60 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  PARAM 63
+PARAM track=3 id=63 value=0 min=0 max=45
+sloop>  UI tools
+I (384870) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2808B 预算=3584B 池剩余=44084B 耗时=4ms
+I (384880) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=7ms
+UI page=tools (18)
+sloop>  TAP 588 262
+TAP 588,262 page=18 -> TOOLS INITSOUND armed status="AGAIN TO CONFIRM"
+sloop>  TAP 588 262
+TAP 588,262 page=18 -> TOOLS INITSOUND value=1 status="DRUM TRACK: NO SOUND"
+sloop>  PARAM 63
+PARAM track=3 id=63 value=0 min=0 max=45
+sloop>  PARAM 63
+PARAM track=3 id=63 value=0 min=0 max=45
+sloop>  STORE PROJ HASH 3
+PROJ 3 HASH=1F7468F2
+sloop>  STORE PROJ LOAD 3
+PROJ 3 LOADED hash=1F7468F2
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  UI mixer
+I (385790) sloop_ui: 页面构建 page=MIXER(1) 池增量=7408B 预算=10240B 池剩余=43768B 耗时=10ms
+I (385790) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  SEQ SECTION 3 STORE
+SEQ SECTION D STORE OK
+sloop>  STORE SONG SET 1 0 3:1
+STORE SONG SET count=1 loop=0 dirty=1
+sloop>  SEQ SONG MODE song
+SEQ SONG mode=song
+sloop>  PARAM GLOBAL 0 137
+PARAM GLOBAL id=0 value=137 applied=137 min=40 max=240
+sloop>  UI tools
+I (386630) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2736B 预算=3584B 池剩余=44024B 耗时=4ms
+I (386630) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=7ms
+UI page=tools (18)
+sloop>  KEY 0x4D down
+KEY 0x4D down space elapsed_us=5917 seq="UNDONE" oct=0
+sloop>  KEY 0x4D up
+KEY 0x4D up space elapsed_us=229 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=137 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=137 swing=40
+sloop>  SEQ SONG
+SEQ SONG mode=song running=1 index=0 bar=0 ready=0x09 live=D dirty=1 chain=0 srec=off count=1 loop=0
+SEQ SONG 0 scene=3 bars=1
+sloop>  TAP 972 262
+TAP 972,262 page=18 -> TOOLS NEWPRJ armed status="AGAIN TO CONFIRM"
+sloop>  TAP 972 262
+TAP 972,262 page=18 -> TOOLS NEWPRJ value=2 status="STOP THE SONG FIRST"
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=137 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=137 swing=40
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=137 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=137 swing=40
+sloop>  UI live
+I (387560) sloop_ui: 页面构建 page=LIVE(21) 池增量=468B 预算=1024B 池剩余=50656B 耗时=1ms
+I (387560) sloop_ui: 切页 page=LIVE(21) 单页作用域 首建耗时=5ms
+UI page=live (21)
+sloop>  TAP 156 106
+TAP 156,106 page=21 -> LIVE stop
+sloop>  STATE SNAP
+STATE SNAP page=21 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=137 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=137 swing=40
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  KEY 0x4D down
+KEY 0x4D down space elapsed_us=238 oct=0
+sloop>  KEY 0x4D up
+KEY 0x4D up space elapsed_us=8894 oct=0
+sloop>  STATE SNAP
+STATE SNAP page=21 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=137 playing=1 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=137 swing=40
+sloop>  UI tools
+I (389040) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2848B 预算=3584B 池剩余=50628B 耗时=5ms
+I (389040) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=7ms
+UI page=tools (18)
+sloop>  TAP 972 262
+TAP 972,262 page=18 -> TOOLS NEWPRJ armed status="AGAIN TO CONFIRM"
+sloop>  TAP 972 262
+TAP 972,262 page=18 -> TOOLS NEWPRJ value=2 status="NEW LOOP, A-D KEPT"
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  STATE SNAP
+STATE SNAP page=18 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=90 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=90 swing=0
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=90 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=1 engine=1 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=4 preset=5 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP dstep i=0 on=0 lvl=0 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=0 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=0 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=0 lvl=0 rat=0
+ENG SNAP dstep i=7 on=0 lvl=0 rat=0
+ENG SNAP dstep i=8 on=0 lvl=0 rat=0
+ENG SNAP dstep i=9 on=0 lvl=0 rat=0
+ENG SNAP dstep i=10 on=0 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=0 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=0 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  ENG STEP 0 5
+ENG STEP k=0 i=5 n=0 note=0,0,0,0 vel=0 time=2 flags=0 lvl=0 rat=0 micro=0 fill=0
+sloop>  SEQ SECTION
+SEQ SECTION ready=0x09 live=D dirty=1 index=0 bar=0
+sloop>  STORE PROJ HASH 3
+PROJ 3 HASH=1F7468F2
+sloop>  STORE PROJ LOAD 3
+PROJ 3 LOADED hash=1F7468F2
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  SEQ SECTION 3 ERASE
+SEQ SECTION D ERASE OK
+sloop>  STORE SONG SET 3 0 0:4 1:4 2:4
+STORE SONG SET count=3 loop=0 dirty=1
+sloop>  SEQ SONG MODE loop
+SEQ SONG mode=loop
+sloop>  STORE SONG
+STORE SONG count=3 loop=0 dirty=1
+SONG 0 scene=0 bars=4
+SONG 1 scene=1 bars=4
+SONG 2 scene=2 bars=4
+sloop>  STORE PROJ LIST
+PROJ 0 USED hash=4A86F7B3
+PROJ 1 EMPTY
+PROJ 2 EMPTY
+PROJ 3 EMPTY
+sloop>  UI mixer
+I (390880) sloop_ui: 页面构建 page=MIXER(1) 池增量=7416B 预算=10240B 池剩余=43816B 耗时=9ms
+I (390890) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI tools
+I (391270) sloop_ui: 页面构建 page=TOOLS(18) 池增量=2768B 预算=3584B 池剩余=44036B 耗时=4ms
+I (391270) sloop_ui: 切页 page=TOOLS(18) 单页作用域 首建耗时=7ms
+UI page=tools (18)
+sloop>  UI MEM
+UI MEM pool_used=11904 pool_free=51128 pool_total=63032 registered=15 built=1 failed=0 sum_est=99840 reserve=-36808 page=tools lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=built est=3584 delta=2768 build_ms=4
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  UI projects
+I (391600) sloop_ui: 页面构建 page=PROJECTS(9) 池增量=7800B 预算=8192B 池剩余=43328B 耗时=10ms
+I (391600) sloop_ui: 切页 page=PROJECTS(9) 单页作用域 首建耗时=12ms
+UI page=projects (9)
+sloop>  UI KNOB 0 press 0 0
+UI ERR not_params
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  UI MEM
+UI MEM pool_used=16072 pool_free=46328 pool_total=62400 registered=15 built=1 failed=0 sum_est=99840 reserve=-37440 page=projects lvgl_stack_free=4728
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=9 title=PROJECTS state=built est=8192 delta=7800 build_ms=10
+UI MEM page id=10 title=PRESETS state=unbuilt est=12800 delta=0 build_ms=0
+UI MEM page id=11 title=SONG state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=8 title=SAMPLE state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=12 title=DSYN state=unbuilt est=8704 delta=0 build_ms=0
+UI MEM page id=13 title=FM6P state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=14 title=SYSTEM state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=18 title=TOOLS state=unbuilt est=3584 delta=0 build_ms=0
+UI MEM page id=19 title=DEVICE state=unbuilt est=3072 delta=0 build_ms=0
+UI MEM page id=20 title=SEQ state=unbuilt est=1536 delta=0 build_ms=0
+UI MEM page id=21 title=LIVE state=unbuilt est=1024 delta=0 build_ms=0
+UI MEM page id=22 title=PATTERNS state=unbuilt est=4096 delta=0 build_ms=0
+UI MEM page id=23 title=RECORDER state=unbuilt est=8192 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=unbuilt est=8704 delta=0 build_ms=0
+sloop>  # [inject] UI MEM lvgl_stack_free=4728B（params 全场景收尾）
+UI mixer
+I (391950) sloop_ui: 页面构建 page=MIXER(1) 池增量=7228B 预算=10240B 池剩余=39100B 耗时=9ms
+I (391950) sloop_ui: 切页 page=MIXER(1) 单页作用域 首建耗时=12ms
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=0 pos=0,0,0,0
+ENG SNAP trk k=0 engine=9 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM BATCH 0 104 1 0 2 0 3 127 4 0 5 0 6 0 7 0 8 -1 9 60 10 0 11 0 12 0 13 0
+PARAM BATCH track=0 n=14 id=0 value=104 applied=104 id=1 value=0 applied=0 id=2 value=0 applied=0 id=3 value=127 applied=127 id=4 value=0 applied=0 id=5 value=0 applied=0 id=6 value=0 applied=0 id=7 value=0 applied=0 id=8 value=-1 applied=-1 id=9 value=60 applied=60 id=10 value=0 applied=0 id=11 value=0 applied=0 id=12 value=0 applied=0 id=13 value=0 applied=0
+sloop>  PARAM BATCH 14 0 15 0 16 0 17 0 18 2 19 1 20 64 21 0 22 127 23 0 24 0 25 0 26 0 27 0
+PARAM BATCH track=0 n=14 id=14 value=0 applied=0 id=15 value=0 applied=0 id=16 value=0 applied=0 id=17 value=0 applied=0 id=18 value=2 applied=2 id=19 value=1 applied=1 id=20 value=64 applied=64 id=21 value=0 applied=0 id=22 value=127 applied=127 id=23 value=0 applied=0 id=24 value=0 applied=0 id=25 value=0 applied=0 id=26 value=0 applied=0 id=27 value=0 applied=0
+sloop>  PARAM BATCH 28 0 29 64 30 2 31 0 32 64 33 0 34 45 35 25 36 35 37 0 38 0 39 0 40 0 41 0
+PARAM BATCH track=0 n=14 id=28 value=0 applied=0 id=29 value=64 applied=64 id=30 value=2 applied=2 id=31 value=0 applied=0 id=32 value=64 applied=64 id=33 value=0 applied=0 id=34 value=45 applied=45 id=35 value=25 applied=25 id=36 value=35 applied=35 id=37 value=0 applied=0 id=38 value=0 applied=0 id=39 value=0 applied=0 id=40 value=0 applied=0 id=41 value=0 applied=0
+sloop>  PARAM BATCH 42 0 43 0 44 40 45 0 46 1 47 1 48 127 49 0 50 0 51 0 52 0 53 0 54 64 55 96
+PARAM BATCH track=0 n=14 id=42 value=0 applied=0 id=43 value=0 applied=0 id=44 value=40 applied=40 id=45 value=0 applied=0 id=46 value=1 applied=1 id=47 value=1 applied=1 id=48 value=127 applied=127 id=49 value=0 applied=0 id=50 value=0 applied=0 id=51 value=0 applied=0 id=52 value=0 applied=0 id=53 value=0 applied=0 id=54 value=64 applied=64 id=55 value=96 applied=96
+sloop>  PARAM BATCH 56 96 57 127 58 0 59 0 60 0 61 0 62 0 63 0 64 0 65 0 66 0 67 0 68 0 69 0
+PARAM BATCH track=0 n=14 id=56 value=96 applied=96 id=57 value=127 applied=127 id=58 value=0 applied=0 id=59 value=0 applied=0 id=60 value=0 applied=0 id=61 value=0 applied=0 id=62 value=0 applied=0 id=63 value=0 applied=0 id=64 value=0 applied=0 id=65 value=0 applied=0 id=66 value=0 applied=0 id=67 value=0 applied=0 id=68 value=0 applied=0 id=69 value=0 applied=0
+sloop>  PARAM BATCH 70 0
+PARAM BATCH track=0 n=1 id=70 value=0 applied=0
+sloop>  PARAM 0
+PARAM track=0 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=0 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=0 id=2 value=0 min=0 max=127
+sloop>  PARAM 3
+PARAM track=0 id=3 value=127 min=0 max=127
+sloop>  PARAM 4
+PARAM track=0 id=4 value=0 min=0 max=127
+sloop>  PARAM 5
+PARAM track=0 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=0 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=0 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=0 id=8 value=-1 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=0 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=0 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=0 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=0 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=0 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=0 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=0 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=0 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=0 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=0 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=0 id=19 value=1 min=1 max=4
+sloop>  I (395100) sloop_store: 歌曲已保存 len=1552 来源=1
+PARAM 20
+PARAM track=0 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=0 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=0 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=0 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=0 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=0 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=0 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=0 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=0 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=0 id=29 value=64 min=1 max=64
+sloop>  PARAM 30
+PARAM track=0 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=0 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=0 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=0 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=0 id=34 value=45 min=0 max=127
+sloop>  PARAM 35
+PARAM track=0 id=35 value=25 min=0 max=127
+sloop>  PARAM 36
+PARAM track=0 id=36 value=35 min=0 max=127
+sloop>  PARAM 37
+PARAM track=0 id=37 value=0 min=0 max=3
+sloop>  PARAM 38
+PARAM track=0 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=0 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=0 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=0 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=0 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=0 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=0 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=0 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=0 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=0 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=0 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=0 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=0 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=0 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=0 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=0 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=0 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=0 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=0 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=0 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=0 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=0 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=0 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=0 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=0 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=0 id=63 value=0 min=0 max=32
+sloop>  PARAM 64
+PARAM track=0 id=64 value=0 min=-7 max=7
+sloop>  PARAM 65
+PARAM track=0 id=65 value=0 min=-64 max=63
+sloop>  PARAM 66
+PARAM track=0 id=66 value=0 min=-16 max=16
+sloop>  PARAM 67
+PARAM track=0 id=67 value=0 min=-64 max=63
+sloop>  PARAM 68
+PARAM track=0 id=68 value=0 min=-7 max=7
+sloop>  PARAM 69
+PARAM track=0 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=0 id=70 value=0 min=0 max=34
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 484 130
+TAP 484,130 page=1 -> TRACKS select track=1 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=1 focus_step=12 layer_held=0x00 selected_track=1 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=1 level=104 atk=0 dec=112 sus=0 rel=52 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=1 pos=0,0,0,0
+ENG SNAP trk k=0 engine=9 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM BATCH 0 104 1 0 2 112 3 0 4 52 5 0 6 18 7 0 8 -9 9 60 10 0 11 0 12 0 13 0
+PARAM BATCH track=1 n=14 id=0 value=104 applied=104 id=1 value=0 applied=0 id=2 value=112 applied=112 id=3 value=0 applied=0 id=4 value=52 applied=52 id=5 value=0 applied=0 id=6 value=18 applied=18 id=7 value=0 applied=0 id=8 value=-9 applied=-9 id=9 value=60 applied=60 id=10 value=0 applied=0 id=11 value=0 applied=0 id=12 value=0 applied=0 id=13 value=0 applied=0
+sloop>  PARAM BATCH 14 0 15 0 16 0 17 0 18 2 19 1 20 64 21 0 22 127 23 0 24 0 25 0 26 0 27 0
+PARAM BATCH track=1 n=14 id=14 value=0 applied=0 id=15 value=0 applied=0 id=16 value=0 applied=0 id=17 value=0 applied=0 id=18 value=2 applied=2 id=19 value=1 applied=1 id=20 value=64 applied=64 id=21 value=0 applied=0 id=22 value=127 applied=127 id=23 value=0 applied=0 id=24 value=0 applied=0 id=25 value=0 applied=0 id=26 value=0 applied=0 id=27 value=0 applied=0
+sloop>  PARAM BATCH 28 -24 29 16 30 2 31 0 32 64 33 0 34 0 35 0 36 0 37 2 38 59 39 0 40 0 41 1
+PARAM BATCH track=1 n=14 id=28 value=-24 applied=-24 id=29 value=16 applied=16 id=30 value=2 applied=2 id=31 value=0 applied=0 id=32 value=64 applied=64 id=33 value=0 applied=0 id=34 value=0 applied=0 id=35 value=0 applied=0 id=36 value=0 applied=0 id=37 value=2 applied=2 id=38 value=59 applied=59 id=39 value=0 applied=0 id=40 value=0 applied=0 id=41 value=1 applied=1
+sloop>  PARAM BATCH 42 0 43 0 44 40 45 0 46 1 47 1 48 127 49 0 50 0 51 0 52 0 53 0 54 64 55 96
+PARAM BATCH track=1 n=14 id=42 value=0 applied=0 id=43 value=0 applied=0 id=44 value=40 applied=40 id=45 value=0 applied=0 id=46 value=1 applied=1 id=47 value=1 applied=1 id=48 value=127 applied=127 id=49 value=0 applied=0 id=50 value=0 applied=0 id=51 value=0 applied=0 id=52 value=0 applied=0 id=53 value=0 applied=0 id=54 value=64 applied=64 id=55 value=96 applied=96
+sloop>  PARAM BATCH 56 96 57 127 58 0 59 0 60 0 61 0 62 0 63 0 64 0 65 0 66 0 67 127 68 0 69 48
+PARAM BATCH track=1 n=14 id=56 value=96 applied=96 id=57 value=127 applied=127 id=58 value=0 applied=0 id=59 value=0 applied=0 id=60 value=0 applied=0 id=61 value=0 applied=0 id=62 value=0 applied=0 id=63 value=0 applied=0 id=64 value=0 applied=0 id=65 value=0 applied=0 id=66 value=0 applied=0 id=67 value=127 applied=127 id=68 value=0 applied=0 id=69 value=48 applied=48
+sloop>  PARAM BATCH 70 0
+PARAM BATCH track=1 n=1 id=70 value=0 applied=0
+sloop>  PARAM 0
+PARAM track=1 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=1 id=1 value=0 min=0 max=127
+sloop>  PARAM 2
+PARAM track=1 id=2 value=112 min=0 max=127
+sloop>  PARAM 3
+PARAM track=1 id=3 value=0 min=0 max=127
+sloop>  PARAM 4
+PARAM track=1 id=4 value=52 min=0 max=127
+sloop>  PARAM 5
+PARAM track=1 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=1 id=6 value=18 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=1 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=1 id=8 value=-9 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=1 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=1 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=1 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=1 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=1 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=1 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=1 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=1 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=1 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=1 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=1 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=1 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=1 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=1 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=1 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=1 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=1 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=1 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=1 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=1 id=28 value=-24 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=1 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=1 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=1 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=1 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=1 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=1 id=34 value=0 min=0 max=127
+sloop>  PARAM 35
+PARAM track=1 id=35 value=0 min=0 max=127
+sloop>  PARAM 36
+PARAM track=1 id=36 value=0 min=0 max=127
+sloop>  PARAM 37
+PARAM track=1 id=37 value=2 min=0 max=3
+sloop>  PARAM 38
+PARAM track=1 id=38 value=59 min=0 max=127
+sloop>  PARAM 39
+PARAM track=1 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=1 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=1 id=41 value=1 min=0 max=1
+sloop>  PARAM 42
+PARAM track=1 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=1 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=1 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=1 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=1 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=1 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=1 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=1 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=1 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=1 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=1 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=1 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=1 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=1 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=1 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=1 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=1 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=1 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=1 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=1 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=1 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=1 id=63 value=0 min=0 max=4
+sloop>  PARAM 64
+PARAM track=1 id=64 value=0 min=0 max=127
+sloop>  PARAM 65
+PARAM track=1 id=65 value=0 min=0 max=127
+sloop>  PARAM 66
+PARAM track=1 id=66 value=0 min=0 max=127
+sloop>  PARAM 67
+PARAM track=1 id=67 value=127 min=0 max=127
+sloop>  PARAM 68
+PARAM track=1 id=68 value=0 min=0 max=127
+sloop>  PARAM 69
+PARAM track=1 id=69 value=48 min=0 max=127
+sloop>  PARAM 70
+PARAM track=1 id=70 value=0 min=0 max=127
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 796 130
+TAP 796,130 page=1 -> TRACKS select track=2 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=2 focus_step=12 layer_held=0x00 selected_track=2 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=0 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=2 level=104 atk=10 dec=70 sus=90 rel=60 slen=16 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  ENG SNAP
+ENG SNAP playing=0 bpm=120 sel=2 pos=0,0,0,0
+ENG SNAP trk k=0 engine=9 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP trk k=1 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=2 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=16 div=2 voices=0
+ENG SNAP trk k=3 engine=0 preset=0 level=104 mute=0 armed=0 solo=0 len=64 div=2 voices=0
+ENG SNAP dstep i=0 on=1 lvl=3 rat=0
+ENG SNAP dstep i=1 on=0 lvl=0 rat=0
+ENG SNAP dstep i=2 on=1 lvl=0 rat=0
+ENG SNAP dstep i=3 on=0 lvl=0 rat=0
+ENG SNAP dstep i=4 on=1 lvl=0 rat=0
+ENG SNAP dstep i=5 on=0 lvl=0 rat=0
+ENG SNAP dstep i=6 on=1 lvl=0 rat=0
+ENG SNAP dstep i=7 on=1 lvl=0 rat=0
+ENG SNAP dstep i=8 on=1 lvl=0 rat=0
+ENG SNAP dstep i=9 on=1 lvl=0 rat=0
+ENG SNAP dstep i=10 on=1 lvl=0 rat=0
+ENG SNAP dstep i=11 on=0 lvl=0 rat=0
+ENG SNAP dstep i=12 on=1 lvl=0 rat=0
+ENG SNAP dstep i=13 on=0 lvl=0 rat=0
+ENG SNAP dstep i=14 on=1 lvl=0 rat=0
+ENG SNAP dstep i=15 on=0 lvl=0 rat=0
+sloop>  PARAM BATCH 0 104 1 10 2 70 3 90 4 60 5 0 6 0 7 0 8 0 9 60 10 0 11 0 12 0 13 0
+PARAM BATCH track=2 n=14 id=0 value=104 applied=104 id=1 value=10 applied=10 id=2 value=70 applied=70 id=3 value=90 applied=90 id=4 value=60 applied=60 id=5 value=0 applied=0 id=6 value=0 applied=0 id=7 value=0 applied=0 id=8 value=0 applied=0 id=9 value=60 applied=60 id=10 value=0 applied=0 id=11 value=0 applied=0 id=12 value=0 applied=0 id=13 value=0 applied=0
+sloop>  PARAM BATCH 14 0 15 0 16 0 17 0 18 2 19 1 20 64 21 0 22 127 23 0 24 0 25 0 26 0 27 0
+PARAM BATCH track=2 n=14 id=14 value=0 applied=0 id=15 value=0 applied=0 id=16 value=0 applied=0 id=17 value=0 applied=0 id=18 value=2 applied=2 id=19 value=1 applied=1 id=20 value=64 applied=64 id=21 value=0 applied=0 id=22 value=127 applied=127 id=23 value=0 applied=0 id=24 value=0 applied=0 id=25 value=0 applied=0 id=26 value=0 applied=0 id=27 value=0 applied=0
+sloop>  PARAM BATCH 28 0 29 16 30 2 31 0 32 64 33 0 34 0 35 0 36 0 37 0 38 0 39 0 40 0 41 0
+PARAM BATCH track=2 n=14 id=28 value=0 applied=0 id=29 value=16 applied=16 id=30 value=2 applied=2 id=31 value=0 applied=0 id=32 value=64 applied=64 id=33 value=0 applied=0 id=34 value=0 applied=0 id=35 value=0 applied=0 id=36 value=0 applied=0 id=37 value=0 applied=0 id=38 value=0 applied=0 id=39 value=0 applied=0 id=40 value=0 applied=0 id=41 value=0 applied=0
+sloop>  PARAM BATCH 42 0 43 0 44 40 45 0 46 1 47 1 48 127 49 0 50 0 51 0 52 0 53 0 54 64 55 96
+PARAM BATCH track=2 n=14 id=42 value=0 applied=0 id=43 value=0 applied=0 id=44 value=40 applied=40 id=45 value=0 applied=0 id=46 value=1 applied=1 id=47 value=1 applied=1 id=48 value=127 applied=127 id=49 value=0 applied=0 id=50 value=0 applied=0 id=51 value=0 applied=0 id=52 value=0 applied=0 id=53 value=0 applied=0 id=54 value=64 applied=64 id=55 value=96 applied=96
+sloop>  PARAM BATCH 56 96 57 127 58 0 59 0 60 0 61 0 62 0 63 0 64 0 65 0 66 0 67 0 68 0 69 0
+PARAM BATCH track=2 n=14 id=56 value=96 applied=96 id=57 value=127 applied=127 id=58 value=0 applied=0 id=59 value=0 applied=0 id=60 value=0 applied=0 id=61 value=0 applied=0 id=62 value=0 applied=0 id=63 value=0 applied=0 id=64 value=0 applied=0 id=65 value=0 applied=0 id=66 value=0 applied=0 id=67 value=0 applied=0 id=68 value=0 applied=0 id=69 value=0 applied=0
+sloop>  PARAM BATCH 70 0
+PARAM BATCH track=2 n=1 id=70 value=0 applied=0
+sloop>  PARAM 0
+PARAM track=2 id=0 value=104 min=0 max=127
+sloop>  PARAM 1
+PARAM track=2 id=1 value=10 min=0 max=127
+sloop>  PARAM 2
+PARAM track=2 id=2 value=70 min=0 max=127
+sloop>  PARAM 3
+PARAM track=2 id=3 value=90 min=0 max=127
+sloop>  PARAM 4
+PARAM track=2 id=4 value=60 min=0 max=127
+sloop>  PARAM 5
+PARAM track=2 id=5 value=0 min=-64 max=63
+sloop>  PARAM 6
+PARAM track=2 id=6 value=0 min=-64 max=63
+sloop>  PARAM 7
+PARAM track=2 id=7 value=0 min=-64 max=63
+sloop>  PARAM 8
+PARAM track=2 id=8 value=0 min=-64 max=63
+sloop>  PARAM 9
+PARAM track=2 id=9 value=60 min=0 max=127
+sloop>  PARAM 10
+PARAM track=2 id=10 value=0 min=0 max=4
+sloop>  PARAM 11
+PARAM track=2 id=11 value=0 min=0 max=127
+sloop>  PARAM 12
+PARAM track=2 id=12 value=0 min=0 max=127
+sloop>  PARAM 13
+PARAM track=2 id=13 value=0 min=-64 max=63
+sloop>  PARAM 14
+PARAM track=2 id=14 value=0 min=-64 max=63
+sloop>  PARAM 15
+PARAM track=2 id=15 value=0 min=-64 max=63
+sloop>  PARAM 16
+PARAM track=2 id=16 value=0 min=0 max=127
+sloop>  PARAM 17
+PARAM track=2 id=17 value=0 min=0 max=14
+sloop>  PARAM 18
+PARAM track=2 id=18 value=2 min=0 max=5
+sloop>  PARAM 19
+PARAM track=2 id=19 value=1 min=1 max=4
+sloop>  PARAM 20
+PARAM track=2 id=20 value=64 min=1 max=127
+sloop>  PARAM 21
+PARAM track=2 id=21 value=0 min=0 max=100
+sloop>  PARAM 22
+PARAM track=2 id=22 value=127 min=0 max=127
+sloop>  PARAM 23
+PARAM track=2 id=23 value=0 min=0 max=1
+sloop>  PARAM 24
+PARAM track=2 id=24 value=0 min=0 max=1
+sloop>  PARAM 25
+PARAM track=2 id=25 value=0 min=0 max=11
+sloop>  PARAM 26
+PARAM track=2 id=26 value=0 min=0 max=15
+sloop>  PARAM 27
+PARAM track=2 id=27 value=0 min=0 max=2
+sloop>  PARAM 28
+PARAM track=2 id=28 value=0 min=-24 max=24
+sloop>  PARAM 29
+PARAM track=2 id=29 value=16 min=1 max=64
+sloop>  PARAM 30
+PARAM track=2 id=30 value=2 min=0 max=8
+sloop>  PARAM 31
+PARAM track=2 id=31 value=0 min=0 max=100
+sloop>  PARAM 32
+PARAM track=2 id=32 value=64 min=1 max=127
+sloop>  PARAM 33
+PARAM track=2 id=33 value=0 min=0 max=127
+sloop>  PARAM 34
+PARAM track=2 id=34 value=0 min=0 max=127
+sloop>  PARAM 35
+PARAM track=2 id=35 value=0 min=0 max=127
+sloop>  PARAM 36
+PARAM track=2 id=36 value=0 min=0 max=127
+sloop>  PARAM 37
+PARAM track=2 id=37 value=0 min=0 max=3
+sloop>  PARAM 38
+PARAM track=2 id=38 value=0 min=0 max=127
+sloop>  PARAM 39
+PARAM track=2 id=39 value=0 min=-64 max=63
+sloop>  PARAM 40
+PARAM track=2 id=40 value=0 min=0 max=1
+sloop>  PARAM 41
+PARAM track=2 id=41 value=0 min=0 max=1
+sloop>  PARAM 42
+PARAM track=2 id=42 value=0 min=0 max=2
+sloop>  PARAM 43
+PARAM track=2 id=43 value=0 min=0 max=1
+sloop>  PARAM 44
+PARAM track=2 id=44 value=40 min=0 max=127
+sloop>  PARAM 45
+PARAM track=2 id=45 value=0 min=0 max=2
+sloop>  PARAM 46
+PARAM track=2 id=46 value=1 min=1 max=16
+sloop>  PARAM 47
+PARAM track=2 id=47 value=1 min=0 max=5
+sloop>  PARAM 48
+PARAM track=2 id=48 value=127 min=0 max=127
+sloop>  PARAM 49
+PARAM track=2 id=49 value=0 min=0 max=5
+sloop>  PARAM 50
+PARAM track=2 id=50 value=0 min=-64 max=63
+sloop>  PARAM 51
+PARAM track=2 id=51 value=0 min=-60 max=60
+sloop>  PARAM 52
+PARAM track=2 id=52 value=0 min=0 max=1
+sloop>  PARAM 53
+PARAM track=2 id=53 value=0 min=0 max=8
+sloop>  PARAM 54
+PARAM track=2 id=54 value=64 min=0 max=127
+sloop>  PARAM 55
+PARAM track=2 id=55 value=96 min=0 max=127
+sloop>  PARAM 56
+PARAM track=2 id=56 value=96 min=0 max=127
+sloop>  PARAM 57
+PARAM track=2 id=57 value=127 min=0 max=127
+sloop>  PARAM 58
+PARAM track=2 id=58 value=0 min=0 max=2
+sloop>  PARAM 59
+PARAM track=2 id=59 value=0 min=0 max=1
+sloop>  PARAM 60
+PARAM track=2 id=60 value=0 min=0 max=10
+sloop>  PARAM 61
+PARAM track=2 id=61 value=0 min=0 max=1
+sloop>  PARAM 62
+PARAM track=2 id=62 value=0 min=0 max=1
+sloop>  PARAM 63
+PARAM track=2 id=63 value=0 min=0 max=4
+sloop>  PARAM 64
+PARAM track=2 id=64 value=0 min=0 max=127
+sloop>  PARAM 65
+PARAM track=2 id=65 value=0 min=0 max=127
+sloop>  PARAM 66
+PARAM track=2 id=66 value=0 min=0 max=127
+sloop>  PARAM 67
+PARAM track=2 id=67 value=0 min=0 max=127
+sloop>  PARAM 68
+PARAM track=2 id=68 value=0 min=0 max=127
+sloop>  PARAM 69
+PARAM track=2 id=69 value=0 min=0 max=127
+sloop>  PARAM 70
+PARAM track=2 id=70 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 0
+PARAM GLOBAL id=0 value=120 min=40 max=240
+sloop>  PARAM GLOBAL 1
+PARAM GLOBAL id=1 value=40 min=0 max=100
+sloop>  PARAM GLOBAL 2
+PARAM GLOBAL id=2 value=1 min=0 max=2
+sloop>  PARAM GLOBAL 3
+PARAM GLOBAL id=3 value=0 min=-50 max=50
+sloop>  PARAM GLOBAL 4
+PARAM GLOBAL id=4 value=0 min=0 max=8
+sloop>  PARAM GLOBAL 5
+PARAM GLOBAL id=5 value=0 min=0 max=120
+sloop>  PARAM GLOBAL 6
+PARAM GLOBAL id=6 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 7
+PARAM GLOBAL id=7 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 8
+PARAM GLOBAL id=8 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 9
+PARAM GLOBAL id=9 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 10
+PARAM GLOBAL id=10 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 11
+PARAM GLOBAL id=11 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 12
+PARAM GLOBAL id=12 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 13
+PARAM GLOBAL id=13 value=0 min=0 max=2
+sloop>  PARAM GLOBAL 14
+PARAM GLOBAL id=14 value=0 min=0 max=17
+sloop>  PARAM GLOBAL 15
+PARAM GLOBAL id=15 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 16
+PARAM GLOBAL id=16 value=1 min=1 max=4
+sloop>  PARAM GLOBAL 17
+PARAM GLOBAL id=17 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 18
+PARAM GLOBAL id=18 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 19
+PARAM GLOBAL id=19 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 20
+PARAM GLOBAL id=20 value=0 min=0 max=11
+sloop>  PARAM GLOBAL 21
+PARAM GLOBAL id=21 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 22
+PARAM GLOBAL id=22 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 23
+PARAM GLOBAL id=23 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 24
+PARAM GLOBAL id=24 value=10 min=0 max=16
+sloop>  PARAM GLOBAL 25
+PARAM GLOBAL id=25 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 26
+PARAM GLOBAL id=26 value=77 min=0 max=127
+sloop>  PARAM GLOBAL 27
+PARAM GLOBAL id=27 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 28
+PARAM GLOBAL id=28 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 29
+PARAM GLOBAL id=29 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 30
+PARAM GLOBAL id=30 value=1 min=0 max=4
+sloop>  PARAM GLOBAL 31
+PARAM GLOBAL id=31 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 32
+PARAM GLOBAL id=32 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 33
+PARAM GLOBAL id=33 value=1 min=0 max=16
+sloop>  PARAM GLOBAL 34
+PARAM GLOBAL id=34 value=2 min=0 max=16
+sloop>  PARAM GLOBAL 35
+PARAM GLOBAL id=35 value=3 min=0 max=16
+sloop>  PARAM GLOBAL 36
+PARAM GLOBAL id=36 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 37
+PARAM GLOBAL id=37 value=0 min=0 max=10
+sloop>  PARAM GLOBAL 38
+PARAM GLOBAL id=38 value=64 min=0 max=127
+sloop>  PARAM GLOBAL 39
+PARAM GLOBAL id=39 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 40
+PARAM GLOBAL id=40 value=40 min=0 max=127
+sloop>  PARAM GLOBAL 41
+PARAM GLOBAL id=41 value=2 min=0 max=4
+sloop>  PARAM GLOBAL 42
+PARAM GLOBAL id=42 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 43
+PARAM GLOBAL id=43 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 44
+PARAM GLOBAL id=44 value=2 min=1 max=12
+sloop>  PARAM GLOBAL 45
+PARAM GLOBAL id=45 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 46
+PARAM GLOBAL id=46 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 47
+PARAM GLOBAL id=47 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 48
+PARAM GLOBAL id=48 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 49
+PARAM GLOBAL id=49 value=0 min=0 max=15
+sloop>  PARAM GLOBAL 0
+PARAM GLOBAL id=0 value=120 min=40 max=240
+sloop>  PARAM GLOBAL 1
+PARAM GLOBAL id=1 value=40 min=0 max=100
+sloop>  PARAM GLOBAL 2
+PARAM GLOBAL id=2 value=1 min=0 max=2
+sloop>  PARAM GLOBAL 3
+PARAM GLOBAL id=3 value=0 min=-50 max=50
+sloop>  PARAM GLOBAL 4
+PARAM GLOBAL id=4 value=0 min=0 max=8
+sloop>  PARAM GLOBAL 5
+PARAM GLOBAL id=5 value=0 min=0 max=120
+sloop>  PARAM GLOBAL 6
+PARAM GLOBAL id=6 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 7
+PARAM GLOBAL id=7 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 8
+PARAM GLOBAL id=8 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 9
+PARAM GLOBAL id=9 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 10
+PARAM GLOBAL id=10 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 11
+PARAM GLOBAL id=11 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 12
+PARAM GLOBAL id=12 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 13
+PARAM GLOBAL id=13 value=0 min=0 max=2
+sloop>  PARAM GLOBAL 14
+PARAM GLOBAL id=14 value=0 min=0 max=17
+sloop>  PARAM GLOBAL 15
+PARAM GLOBAL id=15 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 16
+PARAM GLOBAL id=16 value=1 min=1 max=4
+sloop>  PARAM GLOBAL 17
+PARAM GLOBAL id=17 value=0 min=0 max=0
+sloop>  PARAM GLOBAL 18
+PARAM GLOBAL id=18 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 19
+PARAM GLOBAL id=19 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 20
+PARAM GLOBAL id=20 value=0 min=0 max=11
+sloop>  PARAM GLOBAL 21
+PARAM GLOBAL id=21 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 22
+PARAM GLOBAL id=22 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 23
+PARAM GLOBAL id=23 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 24
+PARAM GLOBAL id=24 value=10 min=0 max=16
+sloop>  PARAM GLOBAL 25
+PARAM GLOBAL id=25 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 26
+PARAM GLOBAL id=26 value=77 min=0 max=127
+sloop>  PARAM GLOBAL 27
+PARAM GLOBAL id=27 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 28
+PARAM GLOBAL id=28 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 29
+PARAM GLOBAL id=29 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 30
+PARAM GLOBAL id=30 value=1 min=0 max=4
+sloop>  PARAM GLOBAL 31
+PARAM GLOBAL id=31 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 32
+PARAM GLOBAL id=32 value=0 min=0 max=127
+sloop>  PARAM GLOBAL 33
+PARAM GLOBAL id=33 value=1 min=0 max=16
+sloop>  PARAM GLOBAL 34
+PARAM GLOBAL id=34 value=2 min=0 max=16
+sloop>  PARAM GLOBAL 35
+PARAM GLOBAL id=35 value=3 min=0 max=16
+sloop>  PARAM GLOBAL 36
+PARAM GLOBAL id=36 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 37
+PARAM GLOBAL id=37 value=0 min=0 max=10
+sloop>  PARAM GLOBAL 38
+PARAM GLOBAL id=38 value=64 min=0 max=127
+sloop>  PARAM GLOBAL 39
+PARAM GLOBAL id=39 value=0 min=-64 max=63
+sloop>  PARAM GLOBAL 40
+PARAM GLOBAL id=40 value=40 min=0 max=127
+sloop>  PARAM GLOBAL 41
+PARAM GLOBAL id=41 value=2 min=0 max=4
+sloop>  PARAM GLOBAL 42
+PARAM GLOBAL id=42 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 43
+PARAM GLOBAL id=43 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 44
+PARAM GLOBAL id=44 value=2 min=1 max=12
+sloop>  PARAM GLOBAL 45
+PARAM GLOBAL id=45 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 46
+PARAM GLOBAL id=46 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 47
+PARAM GLOBAL id=47 value=0 min=0 max=16
+sloop>  PARAM GLOBAL 48
+PARAM GLOBAL id=48 value=0 min=0 max=1
+sloop>  PARAM GLOBAL 49
+PARAM GLOBAL id=49 value=0 min=0 max=15
+sloop>  UI mixer
+UI page=mixer (1)
+sloop>  TAP 172 130
+TAP 172,130 page=1 -> TRACKS select track=0 CMD_SELECT_TRACK
+sloop>  STATE SNAP
+STATE SNAP page=1 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  UI seq
+I (427240) sloop_ui: 页面构建 page=SEQ(20) 池增量=1120B 预算=1536B 池剩余=45396B 耗时=2ms
+I (427250) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=7ms
+UI page=seq (20)
+sloop>  # [inject] 场景 params 结束 failures=0
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=5 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (427530) sloop_ui: 页面构建 page=SEQ(20) 池增量=1236B 预算=1536B 池剩余=52564B 耗时=2ms
+I (427530) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=5ms
+STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=12 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STORE SETTINGS SAVE
+I (428040) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE LIVEHASH
+LIVEHASH 1F7468F2
+sloop>  

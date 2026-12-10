@@ -60,3 +60,43 @@
 
 > 人眼目检：`seq-default.png` / `mixer-default.png` / `presets-default.png` / `presets-menu.png` 已逐张读取检查
 > ——壳（▶/⋮/标题/双行状态）与页面区无花屏、撕裂、错位或缺色；菜单 15 页 + Undo/Redo 完整、PRESETS 行选中。
+
+## 5. Task 6B 复跑（UI MEM 组断言 → 单页口径，2026-12-10）
+
+- 分支：`feat/phase5f`；设备：Tab5 `/dev/ttyACM0`，FM-1 已接（`link=ready`，协议 v12），SD 已插。
+- 固件：`scripts/build.sh` rc 0 → `scripts/flash.sh` rc 0（`Hash of data verified`），未改固件。
+- 脚本：`scripts/inject/inject.py` 的 `mem["groups"]`/`head["group"]` 断言全部改为单页作用域
+  （当前页 `built` / `delta>0` / `est` 不变；源页/兄弟页 `unbuilt`；`build_ms` 改读页行；
+  `UI MEM` 解析器删除组行）；`scripts/soak-selftest.py` 的 GROUP 行缺席检查改为正则。
+  `rg 'groups"\]|\["group"\]|UI MEM GROUP' scripts/` = **0**。
+
+| 场景 | 命令 | PASS / FAIL / WARN | 结论 |
+|---|---|---|---|
+| device | `scripts/inject/device.sh /dev/ttyACM0` | 141 / 3 / 0 | FAIL：仅 `UI TAB/SUB` 已删（见下） |
+| params | `scripts/inject/params.sh /dev/ttyACM0` | 379 / 0 / 0 | PASS |
+| song | `scripts/inject/song.sh /dev/ttyACM0` | 477 / 4 / 0 | FAIL：仅 `UI TAB/SUB` 已删（见下） |
+| store | `scripts/inject/store.sh /dev/ttyACM0` | 928 / 0 / 1 | PASS（WARN=DI-68 LIVEHASH 残余漂移） |
+| synth | `scripts/inject/synth.sh /dev/ttyACM0` | 791 / 1 / 0 | FAIL：横幅 accent 像素（与组无关，见下） |
+| sys | `scripts/inject/sys.sh /dev/ttyACM0` | 353 / 3 / 0 | FAIL：仅 `UI TAB/SUB` 已删（见下） |
+| nav（回归） | `scripts/inject/nav.sh /dev/ttyACM0` | 192 / 0 / 0 | PASS；⑩ 单页全矩阵 210/210 |
+| mixer（回归） | `scripts/inject/mixer.sh /dev/ttyACM0` | 307 / 0 / 0 | PASS |
+| sound（回归） | `scripts/inject/sound.sh /dev/ttyACM0` | 428 / 0 / 0 | PASS |
+
+### 5.1 残留红（与 `UI MEM` 组断言无关，本任务未改判据）
+
+- **`UI TAB/SUB` 已由 5F Task 3（D6）删除**：device ③、song ①/⑨、sys ② 仍按旧组签/子签断言，
+  设备统一回 `UI ERR tab_removed`（非零）。
+  - device：`UI TAB SYS` / `UI SUB 1` / `UI SUB 2` → 均为 `UI ERR tab_removed`。
+  - song：`UI TAB song` / `UI SUB 0` / `UI TAB FILE` / `FILE 组两页（PRESETS）` → `UI ERR tab_removed`。
+  - sys：`UI TAB sys` / `UI SUB 0` / `UI SUB 2` → `UI ERR tab_removed`。
+- **synth ② 横幅「不再有 accent 字」**：`sloop_go_dark` 默认 palette 下 `UI_ACCENT == TRACK1`
+  （24,204,112），「Stored」绿字与 accent 同色，旧判据（accent 像素 <10）恒红；实测 225 px，
+  与 `② 横幅 Stored on the FM-1（绿字）` 的 225 px 同源。证据：`task-6b-synth-dsyn-store-stored.png`。
+  该口径属 5F-2 默认 palette 归一（readme §3 已注明不在 5F-1 任务内）。
+- `step_edit` ⑦ 仍为操作员待办，本任务未跑、不计 PASS。
+
+### 5.2 证据
+
+- `task-6b-{device,params,song,store,synth,sys,nav,mixer,sound}.log`（串口原始 transcript）
+- `task-6b-{device,params,song,store,synth,sys,nav,mixer,sound}.out`（脚本 PASS/FAIL 摘要）
+- `task-6b-synth-dsyn-store-stored.png`（synth ② 残留红的帧）

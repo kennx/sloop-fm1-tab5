@@ -912,7 +912,8 @@ def run_live(s: Session) -> None:
 
     ⓪ 前提：FM-1 link=ready proto=12；停走带；模式归 LOCAL；`STORE AUTO OFF`；工作工程快照（诊断槽 3）+
       **FM-1 写前捕获**（`fm1_capture steps=True`，四轨 STEPDUMP + 参数/电平/live）——第一条写之前落盘。
-    ① LOCAL 结构：`UI live`（id 21）、页 est 1,024（delta ≤ est、build_ms ≤100）、SEQ 组 built=2 / Σ est；
+    ① LOCAL 结构：`UI live`（id 21）、页 est 1,024（delta ≤ est、build_ms ≤100）、
+    单页作用域 built=1 / page=live / 源页 unbuilt；
     ② LOCAL 工具条：STOP/PLAY（`STATE SNAP playing`）、BPM tap（`STATE SNAP bpm`）、MST 标签（交还旋钮）+ 滑条
       （`ENG LIVE master`）、CPU 显示 N/A（文字像素）；混音卡 STU（46/48/45 推满→还原）、DST（33）、鼓轨
       REV/DLY（全局 26/32）、MUTE/SOLO（`ENG SNAP`）、FILL 按住（`SEQ REC fill_held`）/下一小节、REV/ECHO THROW
@@ -1005,8 +1006,12 @@ def run_live(s: Session) -> None:
          and 0 < int(m.group(4)) <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"① LIVE est={m.group(2)}（期望 {LIVE_PAGE_EST:,}）delta={m.group(3)}（0 < delta ≤ est）"
             f"build_ms={m.group(4)}（0 < x ≤ {NAV_BUILD_BUDGET_MS}）")
-        (s.ok if re.search(rf"UI MEM GROUP SEQ built=2 sum_est={SEQ_SUM_EST} ", s.last) else s.fail)(
-            f"① GROUP SEQ built=2 sum_est={SEQ_SUM_EST:,}")
+        mem_live = param_mem(s)
+        (s.ok if mem_live["head"]["built"] == 1 and mem_live["head"]["page"] == "live"
+         and mem_live["pages"].get(20, ("?",))[0] == "unbuilt" else s.fail)(
+            f"① UI MEM 单页作用域：built={mem_live['head']['built']} "
+            f"page={mem_live['head']['page']} SEQ={mem_live['pages'].get(20, ('?',))[0]}"
+            f"（期望 1 / live / unbuilt）")
 
         # ---------- ② LOCAL 工具条 ----------
         s.cmd("TAP %d %d" % LIVE_STOP)
@@ -2168,23 +2173,12 @@ NAV_BUILD_BUDGET_MS = 100
 NAV_ORDER = ((20, "seq"), (21, "live"), (22, "patterns"), (11, "song"), (6, "sound"),
              (1, "mixer"), (8, "sample"), (12, "dsyn"), (13, "fm6p"), (18, "tools"),
              (9, "projects"), (10, "presets"), (14, "system"), (19, "device"), (23, "recorder"))
-# deprecated，Task 4B 删除：soak.py / screenshot_matrix.py 仍 import 本表（它们的组语义改写
-# 属于 4B）。固件的组表/组生命周期已随 5F Task 3 删除，nav 不再使用它。
-NAV_GROUP_PAGES = {"MIXER": ("mixer",),
-                   "EDIT": ("sound",),
-                   "MIX": ("tools",), "SYNTH": ("sample", "dsyn", "fm6p"),
-                   "SEQ": ("seq", "live", "patterns"), "SONG": ("song",),
-                   "FILE": ("projects", "presets"), "SYS": ("system", "device"),
-                   "REC": ("recorder",)}
 # SEQUENCER 页 est（5D-1a Task 2；ui.c k_builtin_pages：四个自绘对象，实测 916–1,024B +10% 上取整到 512）
 SEQ_PAGE_EST = 1536
 # LIVE 页 est（5D-2 Task 4；ui.c k_builtin_pages：一个自绘对象，实测 delta 436B + 余量、512 对齐）
 LIVE_PAGE_EST = 1024
 # PATTERNS 页 est（5E-5 Task 24；spec §5.1 计划上限，单对象自绘 + 列表）
 PATTERNS_PAGE_EST = 4096
-# SEQ 组 Σ est（5E-5 Task 24 起三页：SEQUENCER + LIVE + PATTERNS；TRANSPORT 9,216 随页退役）；
-# 页面 est 改了这里必须同步
-SEQ_SUM_EST = SEQ_PAGE_EST + LIVE_PAGE_EST + PATTERNS_PAGE_EST
 # RECORDER 页 est（5E-6 Task 31；spec §5.1 计划上限，单对象自绘 + PSRAM 分析器快照）
 RECORDER_PAGE_EST = 8192
 NAV_SUM_EST = 99840   # 15 页 est 之和（5E-5 的 91,648 + 5E-6 RECORDER 8,192）
@@ -2889,14 +2883,16 @@ PARAM_OBJ_DX, PARAM_OBJ_DY, PARAM_OBJ_SIZE = 70, 26, 160
 PARAM_BTN_MINUS = (1136, 94)
 PARAM_BTN_PLUS = (1224, 94)
 
-# 组 Σ est（ADR-008 §3 / ADR-005 §5.1；组表见 NAV_GROUP_PAGES）：EDIT = SOUND 8,704（5B-1
-# 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584（P4-F Task 6：8 个单对象
-# label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 8,704 + FM6P 10,240 = **27,136**。
-# 页面 est 改了这里必须同步（params 场景的组预算断言）。
+# 参数页 est（ADR-008 §3 / ADR-005 §5.1；5F Task 3 起切页为单页作用域，逐页校验）：
+# EDIT = SOUND 8,704（5B-1 卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）；MIX = TOOLS 3,584
+# （P4-F Task 6：8 个单对象 label，实测 2,568–2,732）；SYNTH = SAMPLE 8,192 + DSYN 8,704 +
+# FM6P 10,240。页面 est 改了这里必须同步（params/synth 场景的页预算断言）。
 PARAM_EDIT_SUM_EST = 8704
 PARAM_MIX_SUM_EST = 3584
 TOOLS_EST = 3584
-PARAM_SYNTH_SUM_EST = 8192 + 8704 + 10240
+PARAM_SAMPLE_EST = 8192
+PARAM_DSYN_EST = 8704
+PARAM_FM6P_EST = 10240
 # 5B-1 起两组都是单页：EDIT 只有 SOUND，MIX 只有 TOOLS（原 GLOBAL/FX/MOD/SCALE/VOICE 退役）
 PARAM_EDIT_PAGES = ("sound",)
 PARAM_MIX_PAGES = ("tools",)
@@ -3325,13 +3321,12 @@ def param_mem(s: Session) -> dict:
 
     首行：`UI MEM pool_used=… pool_free=… pool_total=… registered=… built=… failed=…
     sum_est=… reserve=… page=<console 页名> lvgl_stack_free=…`（`page=` 是当前页；
-    5F Task 3 起没有 `group=` 与 GROUP 行——组表已删除）。首行字段另含
+    5F Task 3 起没有 `group=` 与组汇总行——组表已删除）。首行字段另含
     `lvgl_stack_free`（LVGL 任务栈的历史最小余量，字节；缺失记 -1 —— 固件回显改名时
     不得静默通过，见 LVGL_STACK_FLOOR 的断言）。
 
-    `groups` 只为尚未改写的旧场景（soak/矩阵之外的用例仍在用组断言，Task 4B/12 处理）
-    保留：固件已不打印 GROUP 行，故这里按 NAV_GROUP_PAGES 补零值行，让旧断言以明确
-    的 FAIL 收口而不是 KeyError。nav 场景不再读它。"""
+    页行：`UI MEM page id=… title=… state=built|unbuilt est=… delta=… build_ms=…`；
+    单页作用域下同时只有当前页 `built`，`page_ms` 给每页最近一次构建耗时。"""
     s.cmd("UI MEM")
     m = re.search(r"UI MEM pool_used=(\d+) pool_free=(\d+) pool_total=(\d+) registered=(\d+) "
                   r"built=(\d+) failed=(\d+) sum_est=(\d+) reserve=(-?\d+)", s.last)
@@ -3354,22 +3349,7 @@ def param_mem(s: Session) -> dict:
             pid = int(pm.group(1))
             pages[pid] = (pm.group(3), int(pm.group(4)), int(pm.group(5)))
             page_ms[pid] = int(pm.group(6))
-    groups = {}
-    for line in s.last.splitlines():
-        gr = re.search(r"UI MEM GROUP (\w+) built=(\d+) sum_est=(\d+) sum_delta=(\d+) "
-                       r"build_ms=(\d+)", line)
-        if gr:
-            groups[gr.group(1)] = {
-                "built": int(gr.group(2)),
-                "sum_est": int(gr.group(3)),
-                "sum_delta": int(gr.group(4)),
-                "build_ms": int(gr.group(5)),
-            }
-    if not groups:
-        groups = {g: {"built": 0, "sum_est": 0, "sum_delta": 0, "build_ms": 0}
-                  for g in NAV_GROUP_PAGES}
-    head.setdefault("group", "-")  # deprecated 兼容（固件已无 group=；旧场景断言会明确 FAIL）
-    return {"head": head, "pages": pages, "page_ms": page_ms, "groups": groups}
+    return {"head": head, "pages": pages, "page_ms": page_ms}
 
 
 def param_expect_value(s: Session, read_cmd: str, want: int, label: str) -> None:
@@ -4118,11 +4098,13 @@ def run_params(s: Session) -> None:
     st, est, delta = mem_sound["pages"].get(6, ("?", 0, 0))
     (s.ok if st == "built" and 0 < delta <= est <= SOUND_EST else s.fail)(
         f"UI MEM SOUND state={st} delta={delta} est={est}（0<delta≤est≤{SOUND_EST}）")
-    (s.ok if mem_sound["groups"]["EDIT"]["built"] == 1
-     and mem_sound["groups"]["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST else s.fail)(
-        f"UI MEM EDIT built={mem_sound['groups']['EDIT']['built']} "
-        f"sum_est={mem_sound['groups']['EDIT']['sum_est']}（期望 1 / {PARAM_EDIT_SUM_EST:,}：5B-1 起 "
-        f"EDIT 只有 SOUND）")
+    # 单页作用域（5F Task 3）后 EDIT 组行已删：built=1 / est 由上面的页行断言覆盖，
+    # 这里补当前页与组级 est 的同义断言（EDIT 自 5B-1 起只有 SOUND）。
+    (s.ok if mem_sound["head"]["built"] == 1 and mem_sound["head"]["page"] == "sound"
+     and est == PARAM_EDIT_SUM_EST else s.fail)(
+        f"UI MEM 单页作用域：built={mem_sound['head']['built']} "
+        f"page={mem_sound['head']['page']} SOUND est={est}"
+        f"（期望 1 / sound / {PARAM_EDIT_SUM_EST:,}）")
     # 切页保值：经 `UI analog` / `UI fm6` 两个别名切回都是 SOUND
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "切 SEQ")
@@ -4253,10 +4235,15 @@ def run_params(s: Session) -> None:
     s.cmd("UI sample")
     s.expect(r"UI page=sample \(8\)", "UI sample（SAMPLE 页解锁；SYNTH 组）")
     mem_synth0 = param_mem(s)
-    (s.ok if mem_synth0["groups"]["SYNTH"]["built"] == 1
-     and mem_synth0["head"]["group"] == "SYNTH" else s.fail)(
-        f"UI MEM 当前组 SYNTH built={mem_synth0['groups']['SYNTH']['built']} "
-        f"group={mem_synth0['head']['group']}（期望 1 / SYNTH；SAMPLE 已不在 EDIT）")
+    (s.ok if mem_synth0["head"]["built"] == 1 and mem_synth0["head"]["page"] == "sample"
+     and mem_synth0["pages"].get(8, ("?",))[0] == "built"
+     and mem_synth0["pages"].get(12, ("?",))[0] == "unbuilt"
+     and mem_synth0["pages"].get(13, ("?",))[0] == "unbuilt" else s.fail)(
+        f"UI MEM 单页作用域：built={mem_synth0['head']['built']} "
+        f"page={mem_synth0['head']['page']} SAMPLE={mem_synth0['pages'].get(8, ('?',))[0]} "
+        f"DSYN={mem_synth0['pages'].get(12, ('?',))[0]} "
+        f"FM6P={mem_synth0['pages'].get(13, ('?',))[0]}"
+        f"（期望 1 / sample / built / unbuilt ×2；SAMPLE 已不在 EDIT）")
     s.cmd("ENG DESC engine 4 0")
     s.expect(r'label="SET" fmt=\d+ min=0 max=11 def=0 unit="[^"]*" enums=12 first="PIANO" last="USR4"',
              "ENG DESC SAMPLE SET：12 名（PIANO..USR4）")
@@ -4287,8 +4274,9 @@ def run_params(s: Session) -> None:
     img = s.capture("params-sample")
     mem_sample = param_mem(s)
     st, est, delta = mem_sample["pages"].get(8, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"UI MEM SAMPLE state={st} delta={delta} est={est}（0<delta≤est）")
+    (s.ok if st == "built" and est == PARAM_SAMPLE_EST and 0 < delta <= est else s.fail)(
+        f"UI MEM SAMPLE state={st} delta={delta} est={est}"
+        f"（期望 built / {PARAM_SAMPLE_EST:,} / 0<delta≤est）")
     # 槽点击把 SET 写成 8：按基线还原（后续段与复位都按 set0 断言）
     s.cmd(f"PARAM 63 {set0}")
     s.expect(rf"PARAM track=1 id=63 value={set0} applied={set0}", "SAMPLE SET 回基线（槽菜单测后）")
@@ -4306,8 +4294,9 @@ def run_params(s: Session) -> None:
     s.expect(r"UI page=dsyn \(12\)", "UI dsyn（SYNTH 第 2 张子签）")
     mem_dsyn = param_mem(s)
     st, est, delta = mem_dsyn["pages"].get(12, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"UI MEM DSYN state={st} delta={delta} est={est}（0<delta≤est）")
+    (s.ok if st == "built" and est == PARAM_DSYN_EST and 0 < delta <= est else s.fail)(
+        f"UI MEM DSYN state={st} delta={delta} est={est}"
+        f"（期望 built / {PARAM_DSYN_EST:,} / 0<delta≤est）")
     s.cmd("UI DSYN KIT 0")
     s.expect(r"UI DSYN kit=0 lane=\d+ page=\d+", "UI DSYN KIT 0")
     s.cmd("UI DSYN LANE 0")
@@ -4335,8 +4324,9 @@ def run_params(s: Session) -> None:
     s.expect(r"UI page=fm6p \(13\)", "UI fm6p（SYNTH 第 3 张子签）")
     mem_fm6p = param_mem(s)
     st, est, delta = mem_fm6p["pages"].get(13, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
+    (s.ok if st == "built" and est == PARAM_FM6P_EST and 0 < delta <= est else s.fail)(
+        f"UI MEM FM6P state={st} delta={delta} est={est}"
+        f"（期望 built / {PARAM_FM6P_EST:,} / 0<delta≤est）")
     s.cmd("UI FM6P OP 0")
     s.expect(r"UI FM6P track=\d+ slot=\d+ op=0 focus=\d+ live=\d", "UI FM6P OP 0（锁定页也可写页内量）")
     s.cmd("UI FM6P FOCUS 0")
@@ -4359,72 +4349,86 @@ def run_params(s: Session) -> None:
     img = s.capture("params-fm6p-locked")
     s.probe_region(img, "锁定页状态行红字（NOT FM6）", FM6P_STATUS_BOX, C_ERROR, 16, 40)
 
-    # ---------- SYNTH 组 Σ（三页全建：built=3 / sum_est 27,136） ----------
+    # ---------- SYNTH 三页（单页作用域：SAMPLE/DSYN/FM6P 的 est 与 build_ms 在各自访问点
+    # 断言；这里复核当前页与兄弟页状态，三者互斥） ----------
     mem_synth = param_mem(s)
-    gs = mem_synth["groups"]["SYNTH"]
-    (s.ok if gs["built"] == 3 else s.fail)(
-        f"UI MEM SYNTH built={gs['built']}（期望 3 = SAMPLE/DSYN/FM6P）")
-    (s.ok if gs["sum_est"] == PARAM_SYNTH_SUM_EST else s.fail)(
-        f"UI MEM SYNTH sum_est={gs['sum_est']}"
-        f"（期望 {PARAM_SYNTH_SUM_EST:,} = 8192 + 8704 + 10240）")
-    (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
-        f"UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
-    (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"UI MEM SYNTH build_ms={gs['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    st13, est13, _ = mem_synth["pages"].get(13, ("?", 0, 0))
+    (s.ok if mem_synth["head"]["built"] == 1 and mem_synth["head"]["page"] == "fm6p"
+     and st13 == "built" and est13 == PARAM_FM6P_EST
+     and mem_synth["pages"].get(8, ("?",))[0] == "unbuilt"
+     and mem_synth["pages"].get(12, ("?",))[0] == "unbuilt" else s.fail)(
+        f"UI MEM 单页作用域：built={mem_synth['head']['built']} "
+        f"page={mem_synth['head']['page']} FM6P={st13} est={est13} "
+        f"SAMPLE={mem_synth['pages'].get(8, ('?',))[0]} "
+        f"DSYN={mem_synth['pages'].get(12, ('?',))[0]}"
+        f"（期望 1 / fm6p / built / {PARAM_FM6P_EST:,} / unbuilt ×2）")
+    bms = mem_synth["page_ms"].get(13, 0)
+    (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"UI MEM FM6P build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
-    # ---------- 池水位：组作用域（ADR-005 §3/§5；DI-19 收口口径） ----------
-    # 中途 select_track(1) 走过 UI mixer（跨组）⇒ EDIT 的 SOUND 已被销毁；进 SYNTH
-    # （SAMPLE/DSYN/FM6P）时 EDIT 组全部销毁。离开 SYNTH 后 built 必须回 0（含原当前页）；
-    # 每页 delta ≤ est 已各自断言。
+    # ---------- 池水位：单页作用域（ADR-005 §3/§5；DI-19 收口口径） ----------
+    # 中途 select_track(1) 走过 UI mixer（跨页）⇒ 已建的 SOUND 被销毁；离开 SYNTH 后三页
+    # 必须回 unbuilt（含原当前页）；每页 delta ≤ est 已各自断言。
     select_track(s, 0)
     mem_left = param_mem(s)
-    (s.ok if mem_left["groups"]["SYNTH"]["built"] == 0
+    (s.ok if mem_left["head"]["built"] == 1 and mem_left["head"]["page"] == "mixer"
      and all(mem_left["pages"].get(p, ("?",))[0] == "unbuilt" for p in (8, 12, 13))
      else s.fail)(
-        f"UI MEM 离开 SYNTH 后 built={mem_left['groups']['SYNTH']['built']} "
+        f"UI MEM 离开 SYNTH 后 built={mem_left['head']['built']} "
+        f"page={mem_left['head']['page']} "
         + " ".join(f"{p}={mem_left['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
-        + "（期望 0 / unbuilt ×3）")
+        + "（期望 1 / mixer / unbuilt ×3）")
 
-    # 逐组访问：同一时刻只保留**当前组**的页面（组作用域生命周期）。
+    # 逐页访问：同一时刻只保留**当前页**（单页作用域生命周期）。
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "池水位：UI seq")
     mem_seq = param_mem(s)
-    (s.ok if mem_seq["head"]["built"] == 1 and mem_seq["groups"]["SEQ"]["built"] == 1
-     else s.fail)(
-        f"UI MEM SEQ 组 built={mem_seq['groups']['SEQ']['built']} 总 built="
-        f"{mem_seq['head']['built']}（期望 1 / 1：只建 SEQUENCER）")
+    seq20 = mem_seq["pages"].get(20, ("?", 0, 0))
+    (s.ok if mem_seq["head"]["built"] == 1 and mem_seq["head"]["page"] == "seq"
+     and seq20[0] == "built"
+     and mem_seq["pages"].get(21, ("?",))[0] == "unbuilt"
+     and mem_seq["pages"].get(22, ("?",))[0] == "unbuilt" else s.fail)(
+        f"UI MEM SEQ 单页作用域：built={mem_seq['head']['built']} "
+        f"page={mem_seq['head']['page']} SEQ={seq20[0]} "
+        f"LIVE={mem_seq['pages'].get(21, ('?',))[0]} "
+        f"PATTERNS={mem_seq['pages'].get(22, ('?',))[0]}（期望 1 / seq / built / unbuilt ×2）")
     s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "池水位：同组 UI live（同组切换只改显隐）")
+    s.expect(r"UI page=live \(21\)", "池水位：UI live（源页 SEQ 销毁）")
     s.cmd("UI tools")
     mem_mix = param_mem(s)
-    gm = mem_mix["groups"]
-    (s.ok if mem_mix["head"]["built"] == 1 and gm["MIX"]["built"] == 1
-     and gm["MIX"]["sum_est"] == PARAM_MIX_SUM_EST else s.fail)(
-        f"UI MEM built={mem_mix['head']['built']} / MIX built={gm['MIX']['built']} "
-        f"sum_est={gm['MIX']['sum_est']}（期望 1 / 1 / {PARAM_MIX_SUM_EST:,}：5B-1 起 MIX 只有 "
-        f"TOOLS；SEQ 已随跨组销毁）")
+    tools18 = mem_mix["pages"].get(18, ("?", 0, 0))
+    (s.ok if mem_mix["head"]["built"] == 1 and mem_mix["head"]["page"] == "tools"
+     and tools18[0] == "built" and tools18[1] == PARAM_MIX_SUM_EST
+     and 0 < tools18[2] <= tools18[1]
+     and mem_mix["pages"].get(20, ("?",))[0] == "unbuilt" else s.fail)(
+        f"UI MEM built={mem_mix['head']['built']} page={mem_mix['head']['page']} "
+        f"TOOLS={tools18[0]} est={tools18[1]} delta={tools18[2]} SEQ="
+        f"{mem_mix['pages'].get(20, ('?',))[0]}"
+        f"（期望 1 / tools / built / {PARAM_MIX_SUM_EST:,} / 0<delta≤est / unbuilt："
+        f"5B-1 起 MIX 只有 TOOLS）")
     s.cmd("UI sound")
     mem3 = param_mem(s)
-    g3 = mem3["groups"]
-    (s.ok if mem3["head"]["built"] == 1 and g3["EDIT"]["built"] == 1 else s.fail)(
-        f"UI MEM built={mem3['head']['built']} / EDIT built={g3['EDIT']['built']}"
-        f"（期望 1 / 1：5B-1 起只有当前组 EDIT 的 SOUND 常驻）")
-    (s.ok if all(g3[g]["built"] == 0 for g in ("MIXER", "MIX", "SYNTH", "SEQ", "SONG",
-                                               "FILE")) else s.fail)(
-        "UI MEM 非当前组 built=0（"
-        + " ".join(f"{g}={g3[g]['built']}" for g in ("MIXER", "MIX", "SYNTH", "SEQ", "SONG",
-                                                    "FILE")) + "）")
-    # 组作用域后的池余量必须显著高于九页平铺的 2.2–2.7KB（DI-19 的池悬崖），
+    sound6 = mem3["pages"].get(6, ("?", 0, 0))
+    (s.ok if mem3["head"]["built"] == 1 and mem3["head"]["page"] == "sound"
+     and sound6[0] == "built" else s.fail)(
+        f"UI MEM built={mem3['head']['built']} page={mem3['head']['page']} "
+        f"SOUND={sound6[0]}（期望 1 / sound / built：只保留当前页）")
+    others = {pid: row[0] for pid, row in mem3["pages"].items() if pid != 6}
+    (s.ok if all(st == "unbuilt" for st in others.values()) else s.fail)(
+        f"UI MEM 非当前页 unbuilt（{len(others)} 页；不符 "
+        + " ".join(f"{pid}={st}" for pid, st in sorted(others.items()) if st != "unbuilt") + "）")
+    # 单页作用域后的池余量必须显著高于九页平铺的 2.2–2.7KB（DI-19 的池悬崖），
     # 取 ≥20KB 作为回归下界：base 重测后见证据文件。
     (s.ok if mem3["head"]["free"] >= 20480 else s.fail)(
-        f"UI MEM pool_free={mem3['head']['free']}（组作用域后 ≥20KB，DI-19 收口）")
-    # EDIT Σ est = SOUND 8,704（卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）
-    (s.ok if g3["EDIT"]["sum_est"] == PARAM_EDIT_SUM_EST else s.fail)(
-        f"UI MEM EDIT sum_est={g3['EDIT']['sum_est']}（期望 {PARAM_EDIT_SUM_EST:,}）")
-    (s.ok if 0 < g3["EDIT"]["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"UI MEM EDIT build_ms={g3['EDIT']['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+        f"UI MEM pool_free={mem3['head']['free']}（单页作用域后 ≥20KB，DI-19 收口）")
+    # SOUND 页 est = 8,704（卡片仪表盘 + 页眉两行 + 常驻隐藏的 bank 行）
+    (s.ok if sound6[1] == PARAM_EDIT_SUM_EST else s.fail)(
+        f"UI MEM SOUND est={sound6[1]}（期望 {PARAM_EDIT_SUM_EST:,}）")
+    bms3 = mem3["page_ms"].get(6, 0)
+    (s.ok if 0 < bms3 <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"UI MEM SOUND build_ms={bms3}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
-    # 有序对峰值（ADR-005 §5）：源组全建 → 跨组首建目标页，构建日志的池剩余 ≥ 4,096
+    # 有序对峰值（ADR-005 §5）：源页 → 跨页首建目标页，构建日志的池剩余 ≥ 4,096
     # （EDIT/MIX 自 5B-1 起是单页组；全矩阵见 nav ⑩）。
     for label, src, dst in (("EDIT 全建 → SEQ", ("sound",), "seq"),
                             ("MIX 全建 → SEQ", ("tools",), "seq"),
@@ -4448,17 +4452,20 @@ def run_params(s: Session) -> None:
     param_step_keys(s)
     proj_snapshot_close(s, "params.entry", 3, "入口")
     param_tools(s)
-    # 段落之后的 TOOLS 池水位（上面的有序对已建过一次；这里在 MIX 组内复核 Σ est）
+    # 段落之后的 TOOLS 池水位（上面的有序对已建过一次；这里复核当前页 est 与源页销毁）
     s.cmd("UI tools")
     mem_t = param_mem(s)
-    gt = mem_t["groups"]["MIX"]
     tt = mem_t["pages"][18]
-    (s.ok if gt["built"] == 1 and gt["sum_est"] == PARAM_MIX_SUM_EST and tt[0] == "built"
-     and tt[1] == TOOLS_EST and 0 < tt[2] <= TOOLS_EST
-     and 0 < gt["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⑪ UI MEM TOOLS state={tt[0]} est={tt[1]} delta={tt[2]} / MIX built={gt['built']} "
-        f"sum_est={gt['sum_est']} build_ms={gt['build_ms']}（期望 built / {TOOLS_EST} / "
-        f"0<delta≤est / 1 / {PARAM_MIX_SUM_EST:,} / ≤{NAV_BUILD_BUDGET_MS}）")
+    (s.ok if mem_t["head"]["built"] == 1 and mem_t["head"]["page"] == "tools"
+     and tt[0] == "built" and tt[1] == TOOLS_EST and 0 < tt[2] <= TOOLS_EST
+     and mem_t["pages"].get(6, ("?",))[0] == "unbuilt" else s.fail)(
+        f"⑪ UI MEM TOOLS state={tt[0]} est={tt[1]} delta={tt[2]} / built="
+        f"{mem_t['head']['built']} page={mem_t['head']['page']} SOUND="
+        f"{mem_t['pages'].get(6, ('?',))[0]}（期望 built / {TOOLS_EST} / 0<delta≤est / "
+        f"1 / tools / unbuilt）")
+    bms_t = mem_t["page_ms"].get(18, 0)
+    (s.ok if 0 < bms_t <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⑪ UI MEM TOOLS build_ms={bms_t}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
     # FILE 页不是参数页：`UI KNOB` 必须回文档化的 UI ERR not_params（Task 14 终审：
     # 旧判定只排除 page < GLOBAL，PROJECTS(9)/PRESETS(10) 会掉进旋钮路径）。
@@ -5227,7 +5234,7 @@ def run_store(s: Session) -> None:
        都回 `STOP BEFORE <ACT>` 且 LIST 逐槽不变（project LOAD 会整份替换引擎，上游也要求
        先停走带）；`UI presets` 32 槽 + TAP SAVE/LOAD（换引擎后回到预置引擎）/ERASE +
        鼓轨 `DRUM TRACK: NO SOUND` + 播放中 **LOAD 允许**而 SAVE 拒绝（`up_load_to` 只
-       读不写 flash）+ `UI MEM` 的 FILE 组水位；跨组 `UI live` 量过渡峰值（≥4KB）；离开组
+       读不写 flash）+ `UI MEM` 的 单页水位（当前页 built / 兄弟页 unbuilt）；跨页 `UI live` 量过渡峰值（≥4KB）；离开组
        两页回 `unbuilt`；收口全空 + 轨 0 回 ANALOG。
     ⓰ SOUND 页的 bank 存取行（run_store_ui_bank，最后跑；Task 13 / P4-F Task 5 A10）：**行
        缺席**（轨 0 = ANALOG / 轨 3 = 鼓轨：bank 带没有 SAVE/ERASE 按钮色——5B-1 仪表盘页上
@@ -6428,11 +6435,11 @@ def run_store_file(s: Session) -> None:
       - PRESETS：TAP 槽 3 + SAVE ⇒ `PRESET 3 USED ANALOG ANALOG 04`；换引擎后 TAP LOAD ⇒
         `ENG SNAP` 的 engine/preset 回到预置里的值；键盘 `→`×3 + ENTER 同样生效；
         鼓轨 SAVE ⇒ 状态行 `DRUM TRACK: NO SOUND`；播放中 SAVE ⇒ `STOP BEFORE SAVE`；
-      - `UI MEM`：FILE 组 built/sum_delta/sum_est 与两页 `delta ≤ est`；
-      - 离开 FILE 组后两页回 `unbuilt`（组作用域生命周期，ADR-005 §3）。
+      - `UI MEM`：当前页 built / `delta ≤ est` / est 不变，兄弟页 `unbuilt`；
+      - 离开 FILE 后两页回 `unbuilt`（单页作用域，5F Task 3）。
     """
-    s.ser.note("⓯ FILE 组：PROJECTS（卡/SAVE/LOAD/ERASE/键盘 ←→ ENTER/播放拒绝）"
-               "+ PRESETS（32 槽/换引擎 LOAD/鼓轨/播放拒绝）+ 组作用域")
+    s.ser.note("⓯ FILE 两页：PROJECTS（卡/SAVE/LOAD/ERASE/键盘 ←→ ENTER/播放拒绝）"
+               "+ PRESETS（32 槽/换引擎 LOAD/鼓轨/播放拒绝）+ 单页作用域")
     store_cmd(s, "STORE AUTO OFF", r"^STORE AUTO off\r?$", "⓯ STORE AUTO OFF（本段不写 autosave）")
     ensure_stopped(s)
     select_track(s, 0)
@@ -6448,16 +6455,17 @@ def run_store_file(s: Session) -> None:
     s.cmd("UI projects")
     s.expect(r"UI page=projects \(9\)", "⓯ UI projects（FILE 组页面已注册）")
     mem = param_mem(s)
-    (s.ok if mem["head"]["group"] == "FILE" else s.fail)(
-        f"⓯ UI MEM group={mem['head']['group']}（期望 FILE）")
-    gr = mem["groups"]["FILE"]
-    (s.ok if gr["built"] == 1 and gr["sum_est"] > 0 else s.fail)(
-        f"⓯ FILE built={gr['built']} sum_est={gr['sum_est']}（期望 1 / 两页 est 之和 > 0）")
     pg = mem["pages"].get(9, ("?", 0, 0))
-    (s.ok if pg[0] == "built" and 0 < pg[2] <= pg[1] else s.fail)(
-        f"⓯ PROJECTS state={pg[0]} delta={pg[2]} ≤ est={pg[1]}")
-    (s.ok if 0 < gr["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"⓯ FILE build_ms={gr['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "projects"
+     and pg[0] == "built" and pg[1] > 0 and 0 < pg[2] <= pg[1]
+     and mem["pages"].get(10, ("?",))[0] == "unbuilt" else s.fail)(
+        f"⓯ UI MEM 单页作用域：built={mem['head']['built']} page={mem['head']['page']} "
+        f"PROJECTS={pg[0]} est={pg[1]} delta={pg[2]} PRESETS="
+        f"{mem['pages'].get(10, ('?',))[0]}（期望 1 / projects / built / est>0 / "
+        f"0<delta≤est / unbuilt）")
+    bms = mem["page_ms"].get(9, 0)
+    (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⓯ PROJECTS build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
     img = s.capture("task-12-projects-empty")
     # 初始**无选中槽**：提示 "SELECT A SLOT" 时没有任何卡被描边成已选（minor 6）
@@ -6525,7 +6533,7 @@ def run_store_file(s: Session) -> None:
         "⓯ ERASE 不动引擎（LIVEHASH 不变）")
 
     # ---------- 键盘：←/→ 选槽 + ENTER = LOAD（从「无选中」开始） ----------
-    # 槽 3 存一份（TAP 卡 3 的 SAVE）→ 离开并重进 FILE（组作用域重建把选中态复位）→
+    # 槽 3 存一份（TAP 卡 3 的 SAVE）→ 离开并重进 FILE（单页作用域重建把选中态复位）→
     # 改 BPM → `→`×4（无选中 → A→B→C→D）+ ENTER。若 → 没移动选中槽，ENTER 不动作
     # ⇒ LIVEHASH 停在改后的值（判别力来自「选中槽必须移动」）。
     file_action(s, "projects", proj_btn_xy(3, 0), 3, 0, "SAVE OK", "⓯ TAP SAVE（卡 3）→ SAVE OK")
@@ -6580,17 +6588,18 @@ def run_store_file(s: Session) -> None:
 
     # ---------- PRESETS 页：32 槽网格 / SAVE / LOAD / ERASE ----------
     s.cmd("UI presets")
-    s.expect(r"UI page=presets \(10\)", "⓯ UI presets（同组切页）")
+    s.expect(r"UI page=presets \(10\)", "⓯ UI presets（切页）")
     mem = param_mem(s)
-    gr = mem["groups"]["FILE"]
-    (s.ok if gr["built"] == 2 and mem["pages"].get(9, ("?",))[0] == "built" else s.fail)(
-        f"⓯ 同组切页不重建兄弟页：FILE built={gr['built']} PROJECTS="
-        f"{mem['pages'].get(9, ('?',))[0]}（期望 2 / built）")
     pg9, pg10 = mem["pages"].get(9, ("?", 0, 0)), mem["pages"].get(10, ("?", 0, 0))
-    (s.ok if pg10[0] == "built" and 0 < pg10[2] <= pg10[1] and pg9[2] <= pg9[1] else s.fail)(
-        f"⓯ 两页 delta ≤ est：PROJECTS {pg9[2]}/{pg9[1]}、PRESETS {pg10[2]}/{pg10[1]}")
-    (s.ok if gr["sum_delta"] <= gr["sum_est"] else s.fail)(
-        f"⓯ FILE sum_delta={gr['sum_delta']} ≤ sum_est={gr['sum_est']}")
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "presets"
+     and pg10[0] == "built" and 0 < pg10[2] <= pg10[1]
+     and pg9[0] == "unbuilt" and pg9[2] == 0 else s.fail)(
+        f"⓯ 单页作用域切页：built={mem['head']['built']} page={mem['head']['page']} "
+        f"PRESETS={pg10[0]} delta/est={pg10[2]}/{pg10[1]} PROJECTS={pg9[0]} "
+        f"delta={pg9[2]}（期望 1 / presets / built / 0<delta≤est / unbuilt / 0）")
+    bms = mem["page_ms"].get(10, 0)
+    (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"⓯ PRESETS build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
     # 点槽 3（选中描边）+ TAP SAVE → PRESET 3 USED ANALOG ANALOG 04
     s.cmd("TAP %d %d" % pre_cell_xy(3))
@@ -6684,12 +6693,12 @@ def run_store_file(s: Session) -> None:
     s.cmd("STATE SNAP")
     s.expect_int(r"playing=(\d)", 0, "⓯ PRESETS：再按 space → playing=0（收口）")
 
-    # ---------- 过渡峰值（ADR-005 §5）与组作用域 ----------
-    # FILE 两页全建 → 跨组首建 LIVE（SEQ 组次重的页）：构建日志里「池剩余」是销毁 FILE
-    # 之前的 free（峰值），必须 ≥ 4KB 的弧线 mask 余量（ADR-005 §5 的不变量口径）。
-    s.ser.note("⓯ 过渡峰值：FILE 两页全建 → 跨组首建 LIVE（销毁源组之前的 free）")
+    # ---------- 过渡峰值（ADR-005 §5）与单页作用域 ----------
+    # 当前页 → 跨页首建 LIVE：构建日志里「池剩余」是销毁源页之前的 free（峰值），
+    # 必须 ≥ 4KB 的弧线 mask 余量（ADR-005 §5 的不变量口径）。
+    s.ser.note("⓯ 过渡峰值：跨页首建 LIVE（销毁源页之前的 free）")
     s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "⓯ 跨组 FILE→SEQ 首建 LIVE")
+    s.expect(r"UI page=live \(21\)", "⓯ 跨页 FILE→SEQ 首建 LIVE")
     m = re.search(r"页面构建 page=LIVE\(21\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
     if m is None:
         raise InjectError(f"⓯ 缺少 LIVE 构建日志行（无法量过渡峰值）：{s.last[-400:]!r}")
@@ -6698,13 +6707,13 @@ def run_store_file(s: Session) -> None:
         f"⓯ 过渡峰值 free={peak_free}B ≥4096B（LIVE 首建增量 {peak_delta}B / est {step_est}B；"
         f"销毁 FILE 之前）")
     mem = param_mem(s)
-    gr = mem["groups"]["FILE"]
-    (s.ok if gr["built"] == 0 and gr["sum_delta"] == 0 else s.fail)(
-        f"⓯ 离开 FILE 后 built={gr['built']} sum_delta={gr['sum_delta']}（期望 0 / 0）")
-    (s.ok if mem["pages"].get(9, ("?",))[0] == "unbuilt"
-     and mem["pages"].get(10, ("?",))[0] == "unbuilt" else s.fail)(
-        f"⓯ 离开 FILE 后 PROJECTS={mem['pages'].get(9, ('?',))[0]} "
-        f"PRESETS={mem['pages'].get(10, ('?',))[0]}（期望 unbuilt / unbuilt）")
+    pg9, pg10 = mem["pages"].get(9, ("?", 0, 0)), mem["pages"].get(10, ("?", 0, 0))
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "live"
+     and pg9[0] == "unbuilt" and pg9[2] == 0
+     and pg10[0] == "unbuilt" and pg10[2] == 0 else s.fail)(
+        f"⓯ 离开 FILE 后 built={mem['head']['built']} page={mem['head']['page']} "
+        f"PROJECTS={pg9[0]}/{pg9[2]} PRESETS={pg10[0]}/{pg10[2]}"
+        f"（期望 1 / live / unbuilt ×2 / delta 0）")
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⓯ 复位 PLAY")
 
@@ -6727,8 +6736,8 @@ def run_store_ui_bank(s: Session) -> None:
         ERASE（橙）按钮色为 0（`bank_row_absent_probes`；5B-1 仪表盘页上该带被卡片视口盖住，
         TAP 会落在卡片上，所以不发 TAP）；鼓轨同理（行只在「合成轨 + 引擎 FM6」时出现，
         比原 R36 的页面拒绝更强）；
-      - `UI sound`（选中轨 1 = FM6 ⇒ 行出现）+ `UI MEM`：SOUND `delta ≤ est`、EDIT 组
-        built=1；截屏抽检 BANK 行的标签/槽号/SAVE(绿)/ERASE(橙) 像素；
+      - `UI sound`（选中轨 1 = FM6 ⇒ 行出现）+ `UI MEM`：SOUND `delta ≤ est`、单页作用域
+        built=1 / page=sound；截屏抽检 BANK 行的标签/槽号/SAVE(绿)/ERASE(橙) 像素；
       - 目标槽：`−` 从 B1 → B27（环绕）、`+` 回 B1，再 `+`×3 → B4；槽 ± 序列**前后**
         各读一次 `PARAM 70`（PTCH = 音源选择）并断言相等——± 只改**目标槽**（单次
         前后对照，不是每步都读）；
@@ -6802,8 +6811,10 @@ def run_store_ui_bank(s: Session) -> None:
         st, est, delta = mem["pages"].get(6, ("?", 0, 0))
         (s.ok if st == "built" and 0 < delta <= est else s.fail)(
             f"⓰ SOUND state={st} delta={delta} est={est}（bank 行建入，0<delta≤est）")
-        (s.ok if mem["groups"]["EDIT"]["built"] == 1 else s.fail)(
-            f"⓰ EDIT built={mem['groups']['EDIT']['built']}（期望 1：只有 SOUND）")
+        (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "sound"
+         and mem["pages"].get(1, ("?",))[0] == "unbuilt" else s.fail)(
+            f"⓰ 单页作用域 built={mem['head']['built']} page={mem['head']['page']} "
+            f"MIXER={mem['pages'].get(1, ('?',))[0]}（期望 1 / sound / unbuilt：只有 SOUND）")
         # 仪表盘没有 chip 行也没有 8 槽旋钮：裸读恒回 chip=255、不打逐槽行（卡片槽的机读口是 UI SOUND CARD/SLOT）
         s.cmd("UI SOUND CHIP")
         (s.ok if re.search(r"UI sound chip=255\r?\n(?!UI sound slot=)", s.last) else s.fail)(
@@ -7408,7 +7419,7 @@ def run_song(s: Session) -> None:
         s.ser.note(f"⓪ 入口 section ready=0x{entry['sec']['ready']:02X}；空槽 {empties}；"
                    f"FM-1 编排入口 count={entry_arr_fm1['count']} loop={entry_arr_fm1['loop']}")
 
-        # ---------- ① 页面入口与组水位 ----------
+        # ---------- ① 页面入口与单页水位 ----------
         s.cmd("UI song")
         s.expect(r"UI page=song \(11\)", "① UI song → 页 11")
         s.cmd("UI TAB song")
@@ -7421,12 +7432,12 @@ def run_song(s: Session) -> None:
          else s.fail)(
             f"① SONG 页 state={page11[0]} est={page11[1]} delta={page11[2]}"
             f"（0 < delta ≤ {SONG_EST}）")
-        grp = mem["groups"]["SONG"]
-        (s.ok if grp["built"] == 1 and grp["sum_est"] == SONG_EST else s.fail)(
-            f"① GROUP SONG built={grp['built']} sum_est={grp['sum_est']}"
-            f"（期望 1 / {SONG_EST}）")
-        (s.ok if 0 < grp["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-            f"① SONG build_ms={grp['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+        (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "song" else s.fail)(
+            f"① 单页作用域 built={mem['head']['built']} page={mem['head']['page']}"
+            f"（期望 1 / song）")
+        bms = mem["page_ms"].get(11, 0)
+        (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"① SONG build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
         # ---------- ② 初始帧 + 像素抽检 ----------
         time.sleep(UI_TICK_S * 2)
@@ -9360,7 +9371,7 @@ def run_sequence(s: Session) -> None:
 #
 # 覆盖 spec §5「设备」段：采样上传/擦除/BEGIN 中断/CRC 负例/走带拒绝、DSYN 编辑 → STORE →
 # 硬复位 → SELFTEST 后仍逐字节一致、FM6P 编辑/ALG 清宏/锁定拒绝/银行往返与复位保持、
-# 三页截屏与像素抽检、SYNTH 组 Σ/delta、SYNTH 全建 → LIVE 首建 ≥4KB、跨组往返 ≤128B。
+# 三页截屏与像素抽检、SYNTH 逐页 est/delta、SYNTH 页 → LIVE 首建 ≥4KB、跨页往返 ≤128B。
 #
 # 采样上传复用 scripts/sample_upload.py 的编码器与切块器（与上游 web 编辑器逐字节同一
 # 实现）：本文件只把每行经 Session.cmd 发给 `SMP` console（同一串口会话，不重开端口）。
@@ -11100,7 +11111,7 @@ def run_synth(s: Session) -> None:
                  "③ 收尾擦备份槽")
         sync_wait_quiet(s)
 
-    time.sleep(0.5)   # 让 FM6P 的绘制任务在跨组切页（销毁 SYNTH 组）前落完
+    time.sleep(0.5)   # 让 FM6P 的绘制任务在跨页切页（销毁 SYNTH 页）前落完
     ok = sync_restore_fm1(s, fm1_cap, "③ COMPANION 收尾")
     bad = fm1_diff(s, fm1_cap)
     (s.ok if ok and not bad else s.fail)(
@@ -11154,8 +11165,9 @@ def run_synth(s: Session) -> None:
     s.probe_region(img, "④ 状态行（SET U1 = 轨 1 绿）", sample_ui_status_box(), C_GREEN, 24, 20)
     mem = param_mem(s)
     st, est, delta = mem["pages"].get(8, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"④ UI MEM SAMPLE state={st} delta={delta} est={est}（0<delta≤est）")
+    (s.ok if st == "built" and est == PARAM_SAMPLE_EST and 0 < delta <= est else s.fail)(
+        f"④ UI MEM SAMPLE state={st} delta={delta} est={est}"
+        f"（期望 built / {PARAM_SAMPLE_EST:,} / 0<delta≤est）")
 
     # DSYN：FILTER 卡 + 选中 SYN1；TAP 旋钮设焦点、键盘 ↑/↓ 写 FCUT
     s.cmd("UI dsyn")
@@ -11188,8 +11200,9 @@ def run_synth(s: Session) -> None:
     (s.ok if dsyn_fcut() == f0 else s.fail)(f"④ DSYN 键盘 ↓ → FCUT 回 {f0}")
     mem = param_mem(s)
     st, est, delta = mem["pages"].get(12, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"④ UI MEM DSYN state={st} delta={delta} est={est}（0<delta≤est）")
+    (s.ok if st == "built" and est == PARAM_DSYN_EST and 0 < delta <= est else s.fail)(
+        f"④ UI MEM DSYN state={st} delta={delta} est={est}"
+        f"（期望 built / {PARAM_DSYN_EST:,} / 0<delta≤est）")
 
     # FM6P（5E-4 Task 19）：OP3 R1 + ALG ±；解锁态（轨 1 = FM6）先把轨 1 置 FM6。
     select_track(s, SYNTH_FM6_TRACK)
@@ -11197,6 +11210,15 @@ def run_synth(s: Session) -> None:
     s.expect(r"ENG TRACK k=1 engine=9 preset=0 OK", "④ 轨 1 → FM6（解锁 FM6P 页）")
     s.cmd("UI fm6p")
     s.expect(r"UI page=fm6p \(13\)", "④ UI fm6p")
+    mem = param_mem(s)
+    st13, est13, delta13 = mem["pages"].get(13, ("?", 0, 0))
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "fm6p"
+     and st13 == "built" and est13 == PARAM_FM6P_EST and 0 < delta13 <= est13
+     and mem["pages"].get(12, ("?",))[0] == "unbuilt" else s.fail)(
+        f"④ UI MEM FM6P state={st13} est={est13} delta={delta13} "
+        f"built={mem['head']['built']} page={mem['head']['page']} DSYN="
+        f"{mem['pages'].get(12, ('?',))[0]}"
+        f"（期望 built / {PARAM_FM6P_EST:,} / 0<delta≤est / 1 / fm6p / unbuilt）")
     s.cmd(f"UI FM6P TRACK {SYNTH_FM6_TRACK}")
     s.expect(rf"UI FM6P track={SYNTH_FM6_TRACK} slot=\d+ op=\d+ focus=\d+ live=\d",
              "④ UI FM6P TRACK 1")
@@ -11234,38 +11256,53 @@ def run_synth(s: Session) -> None:
     (s.ok if fm6p_r1() == v0 else s.fail)(f"④ FM6P 键盘 ↓ → R1 回 {v0}")
     s.cmd("STATE SNAP")
     s.expect_int(r"fm6p_engine_ok=(\d+)", 1, "④ STATE SNAP fm6p_engine_ok=1")
-    # select_track(1) 走过 MIXER（跨组）已销毁 SYNTH 的 SAMPLE/DSYN：同组重建兄弟页，
-    # 让 SYNTH Σ 覆盖三页（同组切换只改显隐、不重建本页）
+    # select_track(1) 走过 MIXER（跨页）已销毁已建的 SYNTH 页：回 SAMPLE→DSYN 验证单页
+    # 作用域下逐页重建（同时只有落点页 built，源页/兄弟页 unbuilt；FM6P 的 est/build_ms
+    # 已在进入时断言）。
     s.cmd("UI sample")
-    s.expect(r"UI page=sample \(8\)", "④ 回 SAMPLE（同组重建兄弟页）")
-    s.cmd("UI dsyn")
-    s.expect(r"UI page=dsyn \(12\)", "④ 回 DSYN（SYNTH 三页全建）")
+    s.expect(r"UI page=sample \(8\)", "④ 回 SAMPLE（重建）")
     mem = param_mem(s)
-    st, est, delta = mem["pages"].get(13, ("?", 0, 0))
-    (s.ok if st == "built" and 0 < delta <= est else s.fail)(
-        f"④ UI MEM FM6P state={st} delta={delta} est={est}（0<delta≤est）")
-    gs = mem["groups"]["SYNTH"]
-    (s.ok if gs["built"] == 3 and gs["sum_est"] == 27136 else s.fail)(
-        f"④ UI MEM SYNTH built={gs['built']} sum_est={gs['sum_est']}（期望 3 / 27,136）")
-    (s.ok if 0 < gs["sum_delta"] <= gs["sum_est"] else s.fail)(
-        f"④ UI MEM SYNTH sum_delta={gs['sum_delta']}（0 < Σdelta ≤ Σest）")
-    (s.ok if 0 < gs["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"④ UI MEM SYNTH build_ms={gs['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+    st8, est8, delta8 = mem["pages"].get(8, ("?", 0, 0))
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "sample"
+     and st8 == "built" and est8 == PARAM_SAMPLE_EST and 0 < delta8 <= est8
+     and mem["pages"].get(13, ("?",))[0] == "unbuilt" else s.fail)(
+        f"④ UI MEM SAMPLE state={st8} est={est8} delta={delta8} "
+        f"built={mem['head']['built']} page={mem['head']['page']} FM6P="
+        f"{mem['pages'].get(13, ('?',))[0]}"
+        f"（期望 built / {PARAM_SAMPLE_EST:,} / 0<delta≤est / 1 / sample / unbuilt）")
+    s.cmd("UI dsyn")
+    s.expect(r"UI page=dsyn \(12\)", "④ 回 DSYN（重建，SAMPLE 销毁）")
+    mem = param_mem(s)
+    st12, est12, delta12 = mem["pages"].get(12, ("?", 0, 0))
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "dsyn"
+     and st12 == "built" and est12 == PARAM_DSYN_EST and 0 < delta12 <= est12
+     and mem["pages"].get(8, ("?",))[0] == "unbuilt"
+     and mem["pages"].get(13, ("?",))[0] == "unbuilt" else s.fail)(
+        f"④ UI MEM DSYN state={st12} est={est12} delta={delta12} "
+        f"built={mem['head']['built']} page={mem['head']['page']} SAMPLE="
+        f"{mem['pages'].get(8, ('?',))[0]} FM6P={mem['pages'].get(13, ('?',))[0]}"
+        f"（期望 built / {PARAM_DSYN_EST:,} / 0<delta≤est / 1 / dsyn / unbuilt ×2）")
+    bms = mem["page_ms"].get(12, 0)
+    (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"④ UI MEM DSYN build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
 
-    # ---------- ⑤ 池：SYNTH 全建 → SEQ 组的 LIVE 首建（TRANSPORT 页 5D-2 退役）；跨组往返 ----------
-    s.ser.note("⑤ 池：SYNTH 三页全建 → LIVE 首建 ≥4KB；SYNTH/PLAY/SONG/FILE 往返 ≤128B")
+    # ---------- ⑤ 池：SYNTH 页 → LIVE 首建（TRANSPORT 页 5D-2 退役）；跨页往返 ----------
+    s.ser.note("⑤ 池：SYNTH 页 → LIVE 首建 ≥4KB；SYNTH/PLAY/SONG/FILE 往返 ≤128B")
     s.cmd("UI live")
-    s.expect(r"UI page=live \(21\)", "⑤ SYNTH → LIVE（跨组销毁 SYNTH）")
+    s.expect(r"UI page=live \(21\)", "⑤ SYNTH → LIVE（源页销毁）")
     free_step = nav_pool_free(s)
     (s.ok if free_step >= 4096 else s.fail)(
-        f"⑤ SYNTH 全建 → LIVE 首建后 pool_free={free_step}B（期望 ≥4,096B）")
+        f"⑤ SYNTH → LIVE 首建后 pool_free={free_step}B（期望 ≥4,096B）")
     mem = param_mem(s)
-    (s.ok if mem["groups"]["SYNTH"]["built"] == 0 else s.fail)(
-        f"⑤ 离开 SYNTH 后 built={mem['groups']['SYNTH']['built']}（期望 0）")
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "live"
+     and all(mem["pages"].get(p, ("?",))[0] == "unbuilt" for p in (8, 12, 13)) else s.fail)(
+        f"⑤ 离开 SYNTH 后 built={mem['head']['built']} page={mem['head']['page']} "
+        + " ".join(f"{p}={mem['pages'].get(p, ('?',))[0]}" for p in (8, 12, 13))
+        + "（期望 1 / live / unbuilt ×3）")
 
     s.cmd("UI seq")
     s.expect(r"UI page=seq \(20\)", "⑤ 池往返起点 SEQ")
-    # 预热**两轮**：跨组首次重建有一次文本/字形缓存（DSYN 的 KIT 名/状态行、SAMPLE 的
+    # 预热**两轮**：跨页首次重建有一次文本/字形缓存（DSYN 的 KIT 名/状态行、SAMPLE 的
     # 槽行文本），一轮后仍有 ~776B 的一次性落账（实测第一轮 −776B、之后 ±60B）。
     # SYNTH 的代表页**每轮轮换**（DSYN→SAMPLE→FM6P）：只固定一个代表会让另两页的
     # 重建泄漏永远不被测到。
@@ -11794,14 +11831,17 @@ def run_sys(s: Session) -> None:
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "② UI system → SYSTEM(14)")
     mem = param_mem(s)
-    grp = mem["groups"].get("SYS", {})
-    (s.ok if grp.get("built") == 1 and grp.get("sum_est") == 10240 + DEVICE_EST else s.fail)(
-        f"② GROUP SYS built={grp.get('built')} sum_est={grp.get('sum_est')}（期望 1 / {10240 + DEVICE_EST:,}）")
-    (s.ok if 0 < grp.get("build_ms", 0) <= NAV_BUILD_BUDGET_MS else s.fail)(
-        f"② GROUP SYS build_ms={grp.get('build_ms')}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
     state, est, delta = mem["pages"].get(14, ("?", 0, 0))
-    (s.ok if state == "built" and est == 10240 and 0 < delta <= est else s.fail)(
-        f"② SYSTEM state={state} est={est} delta={delta}（期望 built / 10,240 / 0<delta≤est）")
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "system"
+     and state == "built" and est == 10240 and 0 < delta <= est
+     and mem["pages"].get(19, ("?",))[0] == "unbuilt" else s.fail)(
+        f"② 单页作用域 SYSTEM：built={mem['head']['built']} page={mem['head']['page']} "
+        f"state={state} est={est} delta={delta} DEVICE="
+        f"{mem['pages'].get(19, ('?',))[0]}（期望 1 / system / built / 10,240 / "
+        f"0<delta≤est / unbuilt）")
+    bms = mem["page_ms"].get(14, 0)
+    (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"② SYSTEM build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
     s.cmd("UI TAB sys")
     s.expect(r"^UI TAB SYS page=system \(14\)\r?$", "② UI TAB sys")
     s.cmd("UI SUB 0")
@@ -11998,11 +12038,11 @@ def run_sys(s: Session) -> None:
     # 已修，复位只为干净基线）。
 
     # ---------- ⑥ SEQ↔SYS 有序对过渡峰值 ----------
-    s.ser.note("⑥ 有序对：SEQ 两页全建（SEQ+LIVE）→SYS、SYS→LIVE，构建后池剩余 ≥4,096")
+    s.ser.note("⑥ 有序对：单页作用域 SEQ→SYS、SYS→LIVE，构建后池剩余 ≥4,096")
     s.cmd("UI live")
-    s.expect(r"^UI page=live \(21\)\r?$", "⑥ UI live（SEQ 全建）")
+    s.expect(r"^UI page=live \(21\)\r?$", "⑥ UI live（单页）")
     s.cmd("UI seq")
-    s.expect(r"^UI page=seq \(20\)\r?$", "⑥ UI seq（SEQ 两页全建）")
+    s.expect(r"^UI page=seq \(20\)\r?$", "⑥ UI seq（单页）")
     s.cmd("UI system")
     s.expect(r"^UI page=system \(14\)\r?$", "⑥ SEQ→SYSTEM")
     m = re.search(r"页面构建 page=SYSTEM\(14\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -12012,8 +12052,15 @@ def run_sys(s: Session) -> None:
         (s.ok if int(m.group(3)) >= 4096 else s.fail)(
             f"⑥ SEQ→SYS 过渡池剩余={m.group(3)}B（≥4,096）")
     mem = param_mem(s)
-    (s.ok if mem["groups"]["SEQ"]["sum_est"] == SEQ_SUM_EST else s.fail)(
-        f"⑥ GROUP SEQ sum_est={mem['groups']['SEQ']['sum_est']}（期望 {SEQ_SUM_EST:,}）")
+    sys14 = mem["pages"].get(14, ("?", 0, 0))
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "system"
+     and sys14[0] == "built" and sys14[1] == 10240
+     and mem["pages"].get(20, ("?",))[0] == "unbuilt"
+     and mem["pages"].get(21, ("?",))[0] == "unbuilt" else s.fail)(
+        f"⑥ 单页作用域 SYSTEM：built={mem['head']['built']} page={mem['head']['page']} "
+        f"SYSTEM={sys14[0]} est={sys14[1]} SEQ={mem['pages'].get(20, ('?',))[0]} "
+        f"LIVE={mem['pages'].get(21, ('?',))[0]}（期望 1 / system / built / 10,240 / "
+        f"unbuilt ×2）")
     s.cmd("UI live")
     s.expect(r"^UI page=live \(21\)\r?$", "⑥ SYS→LIVE")
     m = re.search(r"页面构建 page=LIVE\(21\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -13568,15 +13615,15 @@ def run_device(s: Session) -> None:
             f"② UI MEM registered={mem['head']['registered']} built={mem['head']['built']} "
             f"failed={mem['head']['failed']} sum_est={mem['head']['sum_est']}"
             f"（期望 {len(NAV_ORDER)} / 1 / 0 / {NAV_SUM_EST:,}）")
-        g = mem["groups"]["SYS"]
-        (s.ok if g["built"] == 1 and g["sum_est"] == 10240 + DEVICE_EST else s.fail)(
-            f"② GROUP SYS built={g['built']} sum_est={g['sum_est']}（期望 1 / {10240 + DEVICE_EST:,}）")
-        (s.ok if mem["head"]["group"] == "SYS" else s.fail)(
-            f"② UI MEM group={mem['head']['group']}（期望 SYS：DEVICE 是 SYS 组成员）")
+        (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "device"
+         and state_ == "built" and mem["pages"].get(14, ("?",))[0] == "unbuilt" else s.fail)(
+            f"② 单页作用域：built={mem['head']['built']} page={mem['head']['page']} "
+            f"DEVICE={state_} SYSTEM={mem['pages'].get(14, ('?',))[0]}"
+            f"（期望 1 / device / built / unbuilt：DEVICE 与 SYSTEM 互斥）")
         s.cmd("UI seq")
         s.expect(r"UI page=seq \(20\)", "② UI seq")
         s.cmd("UI live")
-        s.expect(r"UI page=live \(21\)", "② UI live（SEQ 两页全建）")
+        s.expect(r"UI page=live \(21\)", "② UI live（单页）")
         s.cmd("UI device")
         m = re.search(r"页面构建 page=DEVICE\(19\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B 耗时=(\d+)ms",
                       s.last)
@@ -13625,19 +13672,26 @@ def run_device(s: Session) -> None:
         nav_same(s, "③ UI DEVICE 投影（除计数器）", p1, p2)
         s.cmd("UI")
         s.expect(r"UI page=device \(19\)", "③ TAP 后仍 DEVICE")
-        # 同组切换：SYSTEM 首建、DEVICE 不重建（回显无构建日志、UI MEM 的 DEVICE delta 不变——
-        # 与紧邻切换前的读数比，前面的有序对/往返已经重建过 DEVICE）；再回 DEVICE 同样不重建
-        delta = param_mem(s)["pages"].get(19, ("?", 0, -1))[2]
+        # 单页作用域：切到 SYSTEM 后 DEVICE 销毁、SYSTEM 首建；再切回 DEVICE 必须重建
+        # （原「同组切页不重建」随 5F Task 3 的组生命周期删除而不再适用）。
         s.cmd("UI system")
-        s.expect(r"UI page=system \(14\)", "③ UI system（同组，SYSTEM 首建）")
+        s.expect(r"UI page=system \(14\)", "③ UI system（DEVICE → SYSTEM 重建）")
         mem_sys = param_mem(s)
-        (s.ok if mem_sys["groups"]["SYS"]["built"] == 2
-         and mem_sys["pages"].get(19, ("?",))[2] == delta else s.fail)(
-            f"③ 同组：SYS built={mem_sys['groups']['SYS']['built']} DEVICE delta="
-            f"{mem_sys['pages'].get(19, ('?', 0, -1))[2]}（期望 2 / {delta}：DEVICE 未重建）")
+        st14, est14, delta14 = mem_sys["pages"].get(14, ("?", 0, 0))
+        (s.ok if mem_sys["head"]["built"] == 1 and mem_sys["head"]["page"] == "system"
+         and st14 == "built" and 0 < delta14 <= est14
+         and mem_sys["pages"].get(19, ("?",))[0] == "unbuilt" else s.fail)(
+            f"③ 单页作用域：built={mem_sys['head']['built']} page={mem_sys['head']['page']} "
+            f"SYSTEM={st14} delta={delta14} DEVICE="
+            f"{mem_sys['pages'].get(19, ('?',))[0]}"
+            f"（期望 1 / system / built / 0<delta≤est / unbuilt）")
         s.cmd("UI device")
-        s.expect(r"UI page=device \(19\)", "③ UI device（同组，不重建）")
-        (s.ok if "页面构建" not in s.last else s.fail)("③ UI device 回显无构建日志（同组切换只改显隐）")
+        s.expect(r"UI page=device \(19\)", "③ UI device（SYSTEM → DEVICE 重建）")
+        m = re.search(r"页面构建 page=DEVICE\(19\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
+        (s.ok if m is not None and int(m.group(2)) == DEVICE_EST else s.fail)(
+            f"③ 单页作用域回 DEVICE：构建日志 池增量/预算="
+            f"{m.group(1) if m else '?'}/{m.group(2) if m else '?'}"
+            f"（期望重建，预算 {DEVICE_EST:,}）")
         # 大小写规则：只有精确 `UI DEVICE` 是只读投影；其它大小写都是页名（切页）
         s.cmd("UI Device")
         s.expect(r"UI page=device \(19\)", "③ UI Device（非精确大写）= 切页")
@@ -16263,16 +16317,16 @@ def run_seq(s: Session) -> None:
         s.ok(f"⓪ 场景级队列计数基线：{st['stats0']}（⑦ 收口核对；⑨c 的 SYNC FLUSH 丢弃另计）")
 
         # ---------- ① 页结构与池 ----------
-        for page in ("sample", "dsyn", "fm6p"):   # SYNTH 组三页全建 → SEQ 首建
+        for page in ("sample", "dsyn", "fm6p"):   # 单页作用域：SYNTH 落点页 → SEQ 首建
             s.cmd(f"UI {page}")
         s.cmd("UI seq")
-        s.expect(r"UI page=seq \(20\)", "① SYNTH 组全建 → UI seq")
+        s.expect(r"UI page=seq \(20\)", "① SYNTH 页 → UI seq")
         m = re.search(r"页面构建 page=SEQ\(20\) 池增量=(-?\d+)B 预算=(\d+)B 池剩余=(-?\d+)B 耗时=(\d+)ms", s.last)
         if m is None:
             raise InjectError(f"SEQ 首建的构建日志缺失：{s.last.strip()[-200:]!r}")
         inc, budget, free, ms = (int(v) for v in m.groups())
         (s.ok if free >= NAV_POOL_FLOOR else s.fail)(
-            f"① 有序对 SYNTH（SAMPLE+DSYN+FM6P 全建）→ SEQ：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
+            f"① 有序对 SYNTH（FM6P）→ SEQ：池剩余={free}B（≥{NAV_POOL_FLOOR:,}）")
         s.cmd("UI MEM")
         m = re.search(r"UI MEM page id=20 title=SEQ state=(\w+) est=(\d+) delta=(-?\d+) build_ms=(\d+)", s.last)
         if m is None:
@@ -16284,15 +16338,21 @@ def run_seq(s: Session) -> None:
             f"① SEQ delta={delta}B（0 < delta ≤ est；构建日志 池增量={inc}B 预算={budget}B）")
         (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS and 0 < ms <= NAV_BUILD_BUDGET_MS else s.fail)(
             f"① SEQ build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}；构建日志 耗时={ms}ms）")
-        for page in ("live", "seq"):   # SEQ 组两页全建 → FILE（PRESETS：账面最紧的一对）
+        for page in ("live", "seq"):   # 单页作用域：SEQ 页重建 → FILE（PRESETS：账面最紧的一对）
             s.cmd(f"UI {page}")
-        s.expect(r"UI page=seq \(20\)", "① SEQ 组两页全建 → UI seq")
+        s.expect(r"UI page=seq \(20\)", "① 重进 SEQ（单页作用域重建）")
         s.cmd("UI MEM")
-        m = re.search(r"UI MEM GROUP SEQ built=(\d+) sum_est=(\d+) sum_delta=(-?\d+) build_ms=(\d+)", s.last)
+        m = re.search(r"UI MEM page id=20 title=SEQ state=(\w+) est=(\d+) delta=(-?\d+) build_ms=(\d+)", s.last)
         if m is None:
-            raise InjectError(f"UI MEM 缺少 GROUP SEQ 行：{s.last.strip()[-200:]!r}")
-        (s.ok if int(m.group(1)) == 2 and int(m.group(2)) == SEQ_SUM_EST else s.fail)(
-            f"① GROUP SEQ built={m.group(1)} sum_est={int(m.group(2)):,}（期望 2 / {SEQ_SUM_EST:,}）")
+            raise InjectError(f"UI MEM 缺少 SEQ 页行：{s.last.strip()[-200:]!r}")
+        (s.ok if m.group(1) == "built" and int(m.group(2)) == SEQ_PAGE_EST
+         and 0 < int(m.group(3)) <= SEQ_PAGE_EST
+         and 0 < int(m.group(4)) <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"① 重进 SEQ：state={m.group(1)} est={int(m.group(2)):,} delta={m.group(3)} "
+            f"build_ms={m.group(4)}（期望 built / {SEQ_PAGE_EST:,} / 0<delta≤est / "
+            f"≤{NAV_BUILD_BUDGET_MS}ms）")
+        (s.ok if re.search(r"UI MEM page id=21 title=LIVE state=unbuilt", s.last) else s.fail)(
+            "① 重进 SEQ：LIVE 已 unbuilt（源页销毁）")
         s.cmd("UI presets")
         s.expect(r"UI page=presets \(10\)", "① SEQ 组全建 → UI presets（FILE 组首建）")
         m = re.search(r"页面构建 page=PRESETS\(10\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(-?\d+)B", s.last)
