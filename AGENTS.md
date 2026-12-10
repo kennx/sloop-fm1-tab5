@@ -115,12 +115,13 @@ sloop-fm1-tab5/
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
 | `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
-| `scripts/inject/{live,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit,patterns,recorder}.sh [PORT]` | 十六条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG`→`SCR`；自归一；逐场景见参考） |
-| `scripts/soak.py PORT [--duration 1800] [--interval 300] [--cycle 12] [--save-window N] [--section-capture]` | 稳定性 soak（播放中循环编辑/切页/音符 + 周期采样与判定；`--save-window`、`--section-capture`） |
+| `scripts/inject/{live,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit,patterns,recorder}.sh [PORT]` | 十六条注入场景（逐场景见参考；全部入口自归一） |
+| `scripts/soak.py PORT [--duration 1800] [--interval 300] [--cycle 12] [--save-window N] [--section-capture]` | 稳定性 soak（播放中循环编辑/切页/音符 + 周期采样与判定；`--save-window`/`--section-capture`） |
 | `scripts/soak-selftest.py` | soak 自身的 host 单测（无设备） |
 | `scripts/verify.sh [PORT]` | 一键：构建 → 烧录 → 等启动 → 截屏 |
-| `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/FUN4/FUN1）+ `expected.json`；`--host-check` 交叉校验 |
-| `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2 主题）fixture；`--selftest` 离线校验 |
+| `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/4/1）+ `expected.json`；`--host-check` 交叉校验 |
+| `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2）fixture；`--selftest` 离线校验 |
+| `scripts/gen-theme-colors.py [--check]` | 探针色表：生成/校验 `scripts/theme_colors.json`（7 档） |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
 | `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（隐藏 `--inject-drift`，仅测试） | 全页面截屏矩阵 + 联系表（15 页 × 状态 = 38 条目，锚点抽检，`LIVEHASH` 守卫；`device`/`recorder` 按链路条件 SKIP；`--selftest` 离线） |
@@ -160,7 +161,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
    - 布局与该屏设计一致（如 MIXER 屏四轨着色 蓝/绿/黄/橙，文本可读）；
    - 与改动预期状态一致（选中态、层级页面、弹窗等）。
 3. 结论写入任务报告与 verification-log；**失败截图同样晋升入库**（文件名加 `-fail`）供对比修复。
-4. 多页面/多状态验证：用 `UI <page>` 切页 + `TAP`/`KEY` 注入（§5.4.1），不必扩展 `SCR` 参数。
+4. 多页面/多状态验证：用 `UI <page>` 切页 + `TAP`/`KEY` 注入（§5.4.1）。
 
 #### 5.4.1 注入约定（console → 屏幕状态 → 断言 → 截屏）
 
@@ -200,7 +201,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 - 命中矩形与控件布局**同源**：页内用同一组布局宏建控件、算 hit-test，禁止另抄一份坐标数字。
 - 状态断言用 `STATE SNAP` / `ENG SNAP` / `ENG STEP` / `ENG PRESET`（逐字段格式见参考）；`STATE SNAP FULL` 追加步列明细，默认不打印。
 - 场景逻辑集中在 `scripts/inject/inject.py`（pyserial）；脚本须可重复（必要时先归一基线），退出码 0 才算通过。
-- **同拍语义（nav 场景）**：「同一 30ms UI tick」用一次性批写多行实现（`Session.cmd_batch`，行间无主机延迟；单条命令慢路径往返 ~50ms，逐条发送必然跨拍），并用批内追加的 `UI` 在设备侧自证前提——`KEY tab` 与 `KEY PANIC` 之间若被一拍插入，页面已前进，批内 `UI` 读数就会暴露；3 组 `KEY tab` 按下/释放（down+up 配对，防「重复按下沿去抖」假通过）同理：批内 `UI` 仍是起点页 ⇒ 按下之间无拍执行。前提不成立记为工具侧「重新对齐」（日志注记，不判固件失败），最多 5 次；只有前提成立后的页面断言才计入 PASS/FAIL。
+- **同拍语义（nav 场景）**：「同一 30ms UI tick」用一次性批写多行实现（`Session.cmd_batch`；单条命令往返 ~50ms，逐条发送必然跨拍），并用批内追加的 `UI` 在设备侧自证前提——`KEY tab` 与 `KEY PANIC` 之间若被一拍插入，页面已前进，批内 `UI` 读数就会暴露；3 组 `KEY tab` 按下/释放（down+up 配对，防假通过）同理：批内 `UI` 仍是起点页 ⇒ 按下之间无拍执行。前提不成立记为工具侧「重新对齐」（日志注记），最多 5 次；只有前提成立后的页面断言计入 PASS/FAIL。
 - **transcript 必须是原始回显**：串口字节逐字节写日志，不裁剪、不手改、不摘述；只允许 `# [inject] ...` 前缀的工具注记（非固件输出），SCR 的二进制帧体不入日志。日志与截图落 `firmware/build/verify/`，门禁证据按 §5.4(1) 晋升。
 
 ### 5.5 验证门禁（任务完成的定义）
@@ -217,10 +218,10 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`seq-notes-test.sh`、`synth-test.sh`、`media-test.sh`、`sloop-rec-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
 | 设备自检与堆 | `python3 scripts/device-selftest.py` **182/182**；`python3 scripts/selftest-heap.py` PASS；`python3 scripts/desc-check.py` PASS |
 | 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十六条场景（`step_edit` 的 ⑦ 为操作员待办）+ 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
-| 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900`（阶段收口 3h）退出码 0；判据与口径见参考 |
+| 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900` 退出码 0；判据见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |
 | 联动协议 | `python3 scripts/fm1-smoke.py --selftest` 退出码 0；接有 FM-1 且操作员在场时 `python3 scripts/fm1-smoke.py PORT` 退出码 0（末行 `FM1 SMOKE PASS 7/7`；未跑列为 WAITING_OPERATOR，不等于通过） |
-| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返） |
+| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返）；`python3 scripts/gen-theme-colors.py --check` 退出码 0（颜色表无漂移） |
 
 > **已知豁免**：kconfig 重新生成后的首个 configure pass 会出现一对 CMake 提示（`build.cmake:631` 警告 + `Missing kconfig option. Re-run the build process...`），紧接的第二次构建即消失——这是 IDF 已知行为，门禁按第二次构建的输出判定。
 

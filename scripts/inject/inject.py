@@ -28,6 +28,7 @@ esptool 硬复位 → 等 console 提示符 → 重开串口 → 场景从头重
 """
 import argparse
 import importlib.util
+import json
 import os
 import re
 import struct
@@ -546,20 +547,65 @@ class Session:
 
 
 # 锚点颜色取主题色经 **RGB565 量化**后的实测值（本机帧缓冲为 rgb565；与
-# screenshot.py --check 同口径）。量化误差最大 ~4/通道，调用方容差 10–16 覆盖：
-# 例：UI_PANEL_HI 0x242B33=(36,43,51) → (32,40,48)；UI_TEXT 0xF2F5F8=(242,245,248)
-# → (240,244,248)。不要按主题 hex 直接改这些值，否则探针会因位扩展差误报。
-C_BLUE = (56, 120, 216)   # 轨 0 主题色 0x3B7BD8
-C_GREEN = (56, 160, 72)   # 轨 1 主题色 0x3FA34D
-C_YELLOW = (224, 176, 40) # 轨 2 / UI_ACCENT 0xE0B32A
-C_ORANGE = (224, 104, 24) # 轨 3 主题色 0xE06A1B
-C_BG = (16, 20, 24)       # UI_BG 0x101418
-C_PANEL = (24, 32, 32)    # UI_PANEL 0x1B2026
-C_PANEL_HI = (32, 40, 48) # UI_PANEL_HI 0x242B33 → rgb565 (32,40,48)
-C_PANEL_SEL = (40, 52, 64)  # UI_PANEL_SEL 0x2C3540
-C_TEXT = (240, 244, 248)  # UI_TEXT 描边（3px 焦点框）/ 焦点旋钮的数值
-C_TEXT_DIM = (144, 148, 160)  # UI_TEXT_DIM 0x8A949E → rgb565 (144,148,160)：非焦点旋钮文本
-C_ERROR = (224, 84, 40)  # UI_ERROR 0xE0542A → rgb565 (224,84,40)：锁定页页眉红字
+# screenshot.py --check 同口径）。唯一来源是 `scripts/theme_colors.json`——由
+# `scripts/gen-theme-colors.py` 解析 `theme_derive.h` 生成（值为量化后回展的 r/g/b）。
+# 不要在任何脚本里手抄颜色三元组：主题表改了跑一遍生成器即可（`--check` 抓漂移）。
+PALETTE_NAMES = ("green", "amber", "cyan", "red", "mono", "sloop_go_dark", "sloop_go_light")
+PALETTE_INDEX = {name: i for i, name in enumerate(PALETTE_NAMES)}
+DEFAULT_PALETTE = "sloop_go_dark"        # 5F-2 起 settings 缺省 = 5（SLOOP GO 深色）
+_PALETTES = None
+
+
+def colors(palette: str = None) -> dict:
+    """某一档 palette 的探针颜色（rgb565 量化后的屏幕实测值，按 `theme_colors.json`）。"""
+    global _PALETTES
+    if _PALETTES is None:
+        _PALETTES = json.loads((SCRIPTS_DIR / "theme_colors.json").read_text(
+            encoding="utf-8"))["palettes"]
+    p = _PALETTES[palette or DEFAULT_PALETTE]
+    return {"BLUE": tuple(p["track"][0]), "GREEN": tuple(p["track"][1]),
+            "YELLOW": tuple(p["track"][2]), "ORANGE": tuple(p["track"][3]),
+            "TRACK": [tuple(t) for t in p["track"]],
+            "BG": tuple(p["bg"]), "PANEL": tuple(p["panel"]),
+            "PANEL_HI": tuple(p["panel_hi"]), "PANEL_SEL": tuple(p["panel_sel"]),
+            "TEXT": tuple(p["text"]), "TEXT_DIM": tuple(p["text_dim"]),
+            "ACCENT": tuple(p["accent"]), "ERROR": tuple(p["error"])}
+
+
+def theme_categories(palette: str = None) -> dict:
+    """`screenshot_matrix.py` 的锚点类别名（bg / panel / … / track0..3）→ 探针颜色。"""
+    c = colors(palette)
+    out = {"bg": c["BG"], "panel": c["PANEL"], "panel_hi": c["PANEL_HI"],
+           "panel_sel": c["PANEL_SEL"], "text": c["TEXT"], "text_dim": c["TEXT_DIM"],
+           "accent": c["ACCENT"], "error": c["ERROR"]}
+    out.update({f"track{i}": c["TRACK"][i] for i in range(4)})
+    return out
+
+
+def quantise_rgb565(rgb) -> tuple:
+    """rgb888 → rgb565 → 回展（screenshot.py 的解码口径；对已量化的值幂等）。"""
+    r, g, b = rgb
+    v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+    return (((v >> 11) & 31) << 3, ((v >> 5) & 63) << 2, (v & 31) << 3)
+
+
+def blend_alpha(fg, bg, opa: int = 204) -> tuple:
+    """LVGL 不透明度混合（opa 0..255，LV_OPA_80 = 204）后的帧缓冲像素值。"""
+    return quantise_rgb565(tuple(round((fg[i] * opa + bg[i] * (255 - opa)) / 255) for i in range(3)))
+
+
+_C = colors()
+C_BLUE = _C["BLUE"]        # 轨 0
+C_GREEN = _C["GREEN"]      # 轨 1
+C_ORANGE = _C["ORANGE"]    # 轨 3（鼓轨）
+C_ACCENT = _C["ACCENT"]    # UI_ACCENT（SLOOP GO 深色下与轨 1 同色）
+C_BG = _C["BG"]
+C_PANEL = _C["PANEL"]
+C_PANEL_HI = _C["PANEL_HI"]
+C_PANEL_SEL = _C["PANEL_SEL"]
+C_TEXT = _C["TEXT"]        # UI_TEXT 描边（3px 焦点框）/ 焦点旋钮的数值
+C_TEXT_DIM = _C["TEXT_DIM"]  # 非焦点旋钮文本
+C_ERROR = _C["ERROR"]      # 锁定页页眉红字
 
 # 壳（5F spec §7.1，屏幕绝对坐标）：壳占 y∈[0,72)，页面区从 y=72 起（页内几何全部不变）。
 # 壳不是页面 hit-test 的一部分——`TAP` 对 y<72 一律 miss；壳/菜单的脚本入口是
@@ -676,7 +722,7 @@ def seq_playhead_column(img):
     取表头格左上内角（避开居中的列号文字）；几何 = SEQ_LANE_W / SEQ_CW / SEQ_TAB_Y / SEQ_BAR_H。"""
     for c in range(16):
         px = img.getpixel((SEQ_LANE_W + c * SEQ_CW + 6, SEQ_TAB_Y + SEQ_BAR_H + 6))
-        if max(abs(a - b) for a, b in zip(px, C_YELLOW)) <= 16:
+        if max(abs(a - b) for a, b in zip(px, C_ACCENT)) <= 16:
             return c
     return None
 
@@ -1096,8 +1142,8 @@ def run_live(s: Session) -> None:
         ui_down(s, *live_pad_xy(0, 0, 0), label="③ 按住 LOOP 4（实色探针）")
         img2 = s.capture("live-pressed")
         px = img2.getpixel(live_pad_probe(0, 0, 0))
-        (s.ok if max(abs(a - b) for a, b in zip(px, (24, 204, 112))) <= 24 else s.fail)(
-            f"③ 按住态实色：LOOP 4 垫 {px}（期望 ≈ 组色 0x1ECC70 的 rgb565 (24,204,112)）")
+        (s.ok if max(abs(a - b) for a, b in zip(px, LIVE_FX[0][1])) <= 24 else s.fail)(
+            f"③ 按住态实色：LOOP 4 垫 {px}（期望 ≈ 组色 0x1ECC70）")
         ui_up(s, "③ 松开 LOOP 4")
 
         for gi, (name, _rgb, _grid, pads) in enumerate(LIVE_FX):
@@ -2029,7 +2075,7 @@ def run_mixer(s: Session) -> None:
         s.probe(img, "⑨ 默认帧：推子轨道上段（UI_PANEL_HI）", *mixer_fader_xy(0, MIXER_TRACK_TOP + 10),
                 C_PANEL_HI, 10)
         s.probe(img, "⑨ 默认帧：推子已选高度（UI_ACCENT）",
-                *mixer_fader_xy(0, MIXER_TRACK_BOTTOM - 6), C_YELLOW, 16)
+                *mixer_fader_xy(0, MIXER_TRACK_BOTTOM - 6), C_ACCENT, 16)
         mute0_box = (k0x, MIXER_BTN_Y - 22, k0x + MIXER_BTN_W, MIXER_BTN_Y + 22)
         s.probe_region(img, "⑨ 默认帧：MUTE 按钮底（UI_PANEL_HI）", mute0_box, C_PANEL_HI, 10, 500)
         muted_box = (k1x, MIXER_BTN_Y - 22, k1x + MIXER_BTN_W, MIXER_BTN_Y + 22)
@@ -2052,7 +2098,7 @@ def run_mixer(s: Session) -> None:
         s.probe_region(img, "⑨ 静音帧：MUTED 文案（深色 UI_BG）", muted_box, C_BG, 16, 60)
         sx, sy = mixer_btn_xy(2, 1)      # 轨 2 的 SOLO 按钮（不是 MUTE）
         solo_box = (sx - MIXER_BTN_W // 2, sy - 22, sx + MIXER_BTN_W // 2, sy + 22)
-        ns = count_region(img, solo_box, C_YELLOW, 16)
+        ns = count_region(img, solo_box, C_ACCENT, 16)
         (s.ok if ns >= 500 else s.fail)(f"⑨ 静音帧：轨 2 SOLO 按钮 UI_ACCENT 像素 {ns}（≥500）")
         if solo_flipped:
             mixer_flip(s, 2, "solo", 1, 0)
@@ -2402,7 +2448,7 @@ def nav_menu_probes(s: Session, img, label: str, sel: int) -> None:
     s.probe_region(img, f"{label} 选中行底（UI_PANEL_SEL）",
                    (MENU_X + 3, sel_y - MENU_ROW_H // 2 + 3,
                     MENU_X + MENU_W - 3, sel_y + MENU_ROW_H // 2 - 3), C_PANEL_SEL, 10, 5000)
-    s.probe(img, f"{label} 选中行强调条（UI_ACCENT）", MENU_X + 5, sel_y, C_YELLOW)
+    s.probe(img, f"{label} 选中行强调条（UI_ACCENT）", MENU_X + 5, sel_y, C_ACCENT)
     other = 0 if sel != 0 else 1
     s.probe(img, f"{label} 未选中页行底（UI_PANEL）", MENU_X + MENU_W - 24,
             menu_row_xy(other)[1], C_PANEL, 10)
@@ -3891,11 +3937,11 @@ def param_tools(s: Session) -> None:
         f"⑪ 第一次点 CLEAR SEQ 只预备：armed={armed} status={st!r}")
     (s.ok if eng_step(s, 0, 5) == st5 else s.fail)("⑪ 未确认：步表不变")
     img = s.capture("task6-tools-armed")
-    s.probe(img, "⑪ 预备 chip 底 = UI_ACCENT", TOOLS_CHIP[0][0] - 150, TOOLS_CHIP[0][1] - 52, C_YELLOW)
+    s.probe(img, "⑪ 预备 chip 底 = UI_ACCENT", TOOLS_CHIP[0][0] - 150, TOOLS_CHIP[0][1] - 52, C_ACCENT)
     for i in (1, 2):
         s.probe(img, f"⑪ 非预备 chip {i} 底仍是 UI_PANEL_HI", TOOLS_CHIP[i][0] - 150,
                 TOOLS_CHIP[i][1] - 52, C_PANEL_HI)
-    s.probe_region(img, "⑪ 状态行 AGAIN TO CONFIRM（强调色）", TOOLS_STATUS_BOX, C_YELLOW, 16, 40)
+    s.probe_region(img, "⑪ 状态行 AGAIN TO CONFIRM（强调色）", TOOLS_STATUS_BOX, C_ACCENT, 16, 40)
     # 预备期间点另一张 = 改为预备那一张
     tools_tap(s, 2)
     armed, st = tools_tap(s, 1)
@@ -4120,9 +4166,9 @@ def run_params(s: Session) -> None:
     s.probe(img, "PRESET 行底色", 320 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
     s.probe(img, "页眉行上方 2px 仍是页面背景", 16 + 3, SOUND_ROW_Y - 2, C_BG, 10)
     s.probe_region(img, "ENGINE 行名字列（ANALOG，UI_ACCENT）",
-                   (16 + 130, SOUND_ROW_Y + 4, 16 + 288 - 54, SOUND_ROW_Y + 32), C_YELLOW, 24, 12)
+                   (16 + 130, SOUND_ROW_Y + 4, 16 + 288 - 54, SOUND_ROW_Y + 32), C_ACCENT, 24, 12)
     s.probe_region(img, "PRESET 行名字列（808 BOOM，UI_ACCENT）",
-                   (320 + 130, SOUND_ROW_Y + 4, 320 + 384 - 54, SOUND_ROW_Y + 32), C_YELLOW, 24, 12)
+                   (320 + 130, SOUND_ROW_Y + 4, 320 + 384 - 54, SOUND_ROW_Y + 32), C_ACCENT, 24, 12)
     s.probe_region(img, "上下文行（SOUND · TRACK 1，灰字）",
                    (720, SOUND_ROW_Y + 4, 1080, SOUND_ROW_Y + 32), C_TEXT_DIM, 32, 12)
     # A10：非 FM6 轨没有 bank 行（仪表盘页上行缺席 = 卡片视口盖住那一带，见 bank_row_absent_probes）
@@ -6422,7 +6468,7 @@ def run_store_file(s: Session) -> None:
     s.probe(img, "⓯ 卡 0 未选中描边（3px）", PROJ_CARD_X0 + 100, 72 + PROJ_CARD_Y - 3,
             C_PANEL_HI, 10)
     s.probe(img, "⓯ SAVE 按钮底（卡 0）", *proj_btn_probe(0, 0), C_GREEN)
-    s.probe(img, "⓯ LOAD 按钮底（卡 0）", *proj_btn_probe(0, 1), C_YELLOW)
+    s.probe(img, "⓯ LOAD 按钮底（卡 0）", *proj_btn_probe(0, 1), C_ACCENT)
     s.probe(img, "⓯ ERASE 按钮底（卡 0）", *proj_btn_probe(0, 2), C_ORANGE)
     s.probe_region(img, "⓯ 状态行初始文本（SELECT A SLOT 灰字）", FILE_STATUS_BOX, C_TEXT_DIM,
                    24, 20)
@@ -6449,7 +6495,7 @@ def run_store_file(s: Session) -> None:
     s.probe(img, "⓯ 卡 0 未选中底（SAVE 后）", PROJ_CARD_X0 + 40, 72 + PROJ_CARD_Y + 200,
             C_PANEL, 8)
     s.probe(img, "⓯ 卡 2 选中描边（SAVE 后）", PROJ_CARD_X0 + 2 * PROJ_CARD_PITCH + 100,
-            72 + PROJ_CARD_Y - 3, C_YELLOW)
+            72 + PROJ_CARD_Y - 3, C_ACCENT)
     s.probe_region(img, "⓯ 状态行文本（SAVE OK 绿字）", FILE_STATUS_BOX, C_GREEN, 24, 20)
     s.probe_region(img, f"⓯ 卡 2 详情区文本（USED + hash 前 4 位）",
                    (PROJ_CARD_X0 + 2 * PROJ_CARD_PITCH + 8, 72 + PROJ_CARD_Y + 76,
@@ -6559,7 +6605,7 @@ def run_store_file(s: Session) -> None:
     img = s.capture("task-12-presets")
     s.probe(img, "⓯ 槽 3 选中底", *pre_cell_xy(3), C_PANEL_SEL, 8)
     s.probe(img, "⓯ 槽 0 未选中底", *pre_cell_xy(0), C_PANEL, 8)
-    s.probe(img, "⓯ LOAD 按钮底", *pre_btn_probe(0), C_YELLOW)
+    s.probe(img, "⓯ LOAD 按钮底", *pre_btn_probe(0), C_ACCENT)
     s.probe(img, "⓯ SAVE 按钮底", *pre_btn_probe(1), C_GREEN)
     s.probe(img, "⓯ ERASE 按钮底", *pre_btn_probe(2), C_ORANGE)
     s.probe_region(img, "⓯ 槽 3 文本（U04 + 引擎名）",
@@ -6768,7 +6814,7 @@ def run_store_ui_bank(s: Session) -> None:
         s.probe(img, "⓰ BANK 行 ERASE 按钮底（橙）", *bank_btn_probe(2), C_ORANGE)
         s.probe_region(img, "⓰ BANK 行目标槽文本（B1，UI_ACCENT）",
                        (BANK_VAL_X, BANK_ROW_Y, BANK_VAL_X + BANK_VAL_W, BANK_ROW_Y + BANK_ROW_H),
-                       C_YELLOW, 16, 8)
+                       C_ACCENT, 16, 8)
         s.probe_region(img, "⓰ BANK 行标签文本（BANK 灰字）",
                        (BANK_LABEL_X, BANK_ROW_Y, BANK_LABEL_X + BANK_LABEL_W,
                         BANK_ROW_Y + BANK_ROW_H), C_TEXT_DIM, 16, 24)
@@ -6808,7 +6854,7 @@ def run_store_ui_bank(s: Session) -> None:
                        (600, BANK_ROW_Y, 1000, BANK_ROW_Y + BANK_ROW_H), C_GREEN, 24, 20)
         s.probe_region(img, "⓰ 目标槽文本（B4）",
                        (BANK_VAL_X, BANK_ROW_Y, BANK_VAL_X + BANK_VAL_W, BANK_ROW_Y + BANK_ROW_H),
-                       C_YELLOW, 16, 8)
+                       C_ACCENT, 16, 8)
 
         # ---------- TAP ERASE → 槽空 ----------
         s.cmd("TAP %d %d" % bank_act_xy(2))
@@ -7533,7 +7579,7 @@ def run_song(s: Session) -> None:
             "⑤ 折叠：TIMES2 在 SEND 前不改变引擎顺序（count 仍 4）")
         img = s.capture("task3-song-dirty")
         s.probe(img, "⑤ SEND* 脏态（UI_ACCENT 底）", SONG_CTL_XY["SEND"][0],
-                SONG_CTL_XY["SEND"][1], C_YELLOW, 14)
+                SONG_CTL_XY["SEND"][1], C_ACCENT, 14)
         song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑤ SEND 展开 TIMES", want="SONG SENT")
         cfg = song_cfg(s)
         (s.ok if cfg["count"] == 5 and cfg["entry"].get(0) == (0, 4)
@@ -8005,7 +8051,7 @@ def run_song(s: Session) -> None:
         s.probe_region(img, "⑩ rc 3 后页面状态行 STOP FIRST（UI_ERROR 红字）",
                        (16, 72 + 8, 1260, 72 + 56), C_ERROR, 14, 20)
         s.probe(img, "⑩ rc 3 后 SEND* 脏态（缓冲保留）", SONG_CTL_XY["SEND"][0],
-                SONG_CTL_XY["SEND"][1], C_YELLOW, 14)
+                SONG_CTL_XY["SEND"][1], C_ACCENT, 14)
         # 页面守卫：FM-1 播放中 SEND ⇒ STOP FIRST（overlay 的 playing 生效），不再登记写。
         enq0 = sync_stats(s)["enqueued"]
         song_edit(s, SONG_CTL_XY["SEND"], "SEND", "⑩ 播放中页面 SEND → STOP FIRST", err="blocked",
@@ -10562,8 +10608,8 @@ def run_synth(s: Session) -> None:
     (s.ok if pre_store["dirty"] == 1 else s.fail)(
         f"② Store 前 dirty={pre_store['dirty']}（横幅 Not stored yet）")
     img = s.capture("synth-dsyn-store-dirty")
-    s.probe_region(img, "② 横幅 Not stored yet（accent 字）", DSYN_BANNER_BOX, C_YELLOW, 24, 100)
-    s.probe_region(img, "② Store 按钮底（accent 实色）", DSYN_STORE_BOX, C_YELLOW, 24, 500)
+    s.probe_region(img, "② 横幅 Not stored yet（accent 字）", DSYN_BANNER_BOX, C_ACCENT, 24, 100)
+    s.probe_region(img, "② Store 按钮底（accent 实色）", DSYN_STORE_BOX, C_ACCENT, 24, 500)
     s.cmd("TAP %d %d" % dsyn_action_xy("store"))
     s.expect(r'-> DSYN kit=0 lane=0 action=STORE value=0 status="STORE OK"',
              "② TAP Store（DSU 写回 PER3）")
@@ -10571,7 +10617,7 @@ def run_synth(s: Session) -> None:
     (s.ok if f["dirty"] == 0 else s.fail)(f"② Store 后 dirty={f['dirty']}（横幅 Stored）")
     img = s.capture("synth-dsyn-store-stored")
     s.probe_region(img, "② 横幅 Stored on the FM-1（绿字）", DSYN_BANNER_BOX, C_GREEN, 24, 100)
-    n = region_count(img, DSYN_BANNER_BOX, C_YELLOW)
+    n = region_count(img, DSYN_BANNER_BOX, C_ACCENT)
     (s.ok if n < 10 else s.fail)(f"② 横幅不再有 accent 字（accent 像素 {n}）")
     (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is not None else s.fail)(
         "② Store 后 USR1 仍 USED")
@@ -10684,7 +10730,7 @@ def run_synth(s: Session) -> None:
         s.probe_region(img, "② COMPANION 状态行 STOP BEFORE STORE（UI_ERROR 字）",
                        DSYN_STATUS_BOX, C_ERROR, 24, 100)
         s.probe_region(img, "② COMPANION Store 被拒后横幅仍 Not stored yet（accent 字）",
-                       DSYN_BANNER_BOX, C_YELLOW, 24, 100)
+                       DSYN_BANNER_BOX, C_ACCENT, 24, 100)
         seq_apply(s, "STOP", "② COMPANION 停走带")
         lv = sync_wait(lambda: sync_live(s), lambda v: v["playing"] == 0, 5.0)
         (s.ok if lv["playing"] == 0 else s.fail)("② COMPANION 设备停走带")
@@ -11090,11 +11136,11 @@ def run_synth(s: Session) -> None:
     s.probe_region(img, "④ Files chip 选中（accent）",
                    (SAMPLE_FILES_X + 4, SAMPLE_TAB_H + SAMPLE_MODE_Y + 4,
                     SAMPLE_FILES_X + SAMPLE_MODE_W - 4,
-                    SAMPLE_TAB_H + SAMPLE_MODE_Y + SAMPLE_MODE_H - 4), C_YELLOW, 24, 500)
+                    SAMPLE_TAB_H + SAMPLE_MODE_Y + SAMPLE_MODE_H - 4), C_ACCENT, 24, 500)
     s.probe_region(img, "④ 用量条（3 源 > 0 = accent）",
                    (SAMPLE_USAGE_X, SAMPLE_TAB_H + SAMPLE_USAGE_Y,
                     SAMPLE_USAGE_X + SAMPLE_USAGE_W,
-                    SAMPLE_TAB_H + SAMPLE_USAGE_Y + SAMPLE_USAGE_H), C_YELLOW, 24, 1000)
+                    SAMPLE_TAB_H + SAMPLE_USAGE_Y + SAMPLE_USAGE_H), C_ACCENT, 24, 1000)
     s.probe_region(img, "④ 文件行 0 选中底（panel_sel）",
                    sample_ui_file_row_box(0), C_PANEL_SEL, 24, 100)
     s.probe_region(img, "④ 文件行 0 文件名（text）",
@@ -11104,7 +11150,7 @@ def run_synth(s: Session) -> None:
     s.probe_region(img, "④ 引擎槽 0 数值（SAMPLE 轨 = accent）",
                    (SAMPLE_ENG_X0 + 10, SAMPLE_TAB_H + SAMPLE_ENG_Y + 28,
                     SAMPLE_ENG_X0 + SAMPLE_ENG_W - 10,
-                    SAMPLE_TAB_H + SAMPLE_ENG_Y + SAMPLE_ENG_H - 6), C_YELLOW, 24, 10)
+                    SAMPLE_TAB_H + SAMPLE_ENG_Y + SAMPLE_ENG_H - 6), C_ACCENT, 24, 10)
     s.probe_region(img, "④ 状态行（SET U1 = 轨 1 绿）", sample_ui_status_box(), C_GREEN, 24, 20)
     mem = param_mem(s)
     st, est, delta = mem["pages"].get(8, ("?", 0, 0))
@@ -11122,7 +11168,7 @@ def run_synth(s: Session) -> None:
     s.cmd("TAP %d %d" % dsyn_knob_xy(20))   # FILTER 卡 CUTOFF
     s.expect(r"-> DSYN kit=0 lane=0 card=2 knob=20 select", "④ TAP DSYN CUTOFF 旋钮")
     img = s.capture("synth-dsyn")
-    s.probe(img, "④ lane 0 垫（选中）", *dsyn_lane_probe(0), C_YELLOW)
+    s.probe(img, "④ lane 0 垫（选中）", *dsyn_lane_probe(0), C_ACCENT)
     s.probe_region(img, "④ 卡标题 TONE", (24, 72 + 156 + 4, 120, 72 + 156 + 26), C_TEXT, 16, 24)
     # 键盘 ↑/↓（sloop_ui_dsyn_adjust → knob_write：输入任务路径上只写状态层，控件由下一拍刷新）
     def dsyn_fcut() -> int:
@@ -11163,8 +11209,8 @@ def run_synth(s: Session) -> None:
     s.cmd("TAP %d %d" % fm6p_knob_xy(42))   # OP3 R1
     s.expect(r"-> FM6P track=1 slot=\d+ op=3 knob=R1 select", "④ TAP FM6P OP3 R1（设焦点）")
     img = s.capture("synth-fm6p")
-    s.probe(img, "④ Live chip 选中（accent）", *FM6P_LIVE_PROBE, C_YELLOW)
-    s.probe(img, "④ OP3 卡选中边框", *FM6P_OP3_BORDER_PROBE, C_YELLOW)
+    s.probe(img, "④ Live chip 选中（accent）", *FM6P_LIVE_PROBE, C_ACCENT)
+    s.probe(img, "④ OP3 卡选中边框", *FM6P_OP3_BORDER_PROBE, C_ACCENT)
     # ALG ±（Voice 卡的 ‹ ›）：写后回读 + 还原
     s.cmd("TAP %d %d" % fm6p_alg_next_xy())
     s.expect(r'-> FM6P ALG value=\d+ status="ALG \d+"', "④ FM6P ALG › → 写后回读")
@@ -11349,7 +11395,7 @@ def settings_expect(s: Session, want: dict, label: str) -> None:
             f"{label} {key}={info[key]}（期望 {value}）")
 
 
-MONO_PALETTE = 4
+PROBE_PALETTE = PALETTE_INDEX[DEFAULT_PALETTE]   # 像素探针的入口归一档（SLOOP GO 深色 = 5）
 
 
 def palette_read(s: Session, timeout: float = 5.0) -> tuple:
@@ -11384,15 +11430,35 @@ def palette_persist(s: Session, what: str) -> None:
                    f"RAM 生效，1s 任务的静默窗口落盘；此前的硬复位会回到 flash 里的调色板")
 
 
+def set_palette(s: Session, palette: str, persist: bool = False) -> int:
+    """把设备切到内置 palette 档（并关 side theme）：SET 只写有变化的字段（回显 dirty 才
+    确定是 1），随后 `STORE SETTINGS INFO` 读回 `(palette, theme_on) == (档号, 0)`。返回档号。
+    `persist=True` 时立即落盘（场景入口归一用；矩阵靠 1s 静默窗口落盘）。"""
+    idx = PALETTE_INDEX[palette]
+    cur = palette_read(s)
+    if cur != (idx, 0):
+        if cur[0] != idx:
+            settings_set(s, "palette", idx, label=f"R23 palette {cur[0]} → {palette} ({idx})")
+        if cur[1] != 0:
+            settings_set(s, "theme_on", 0, label=f"R23 theme_on {cur[1]} → 0（内置 palette 档）")
+        cur = palette_read(s)
+    (s.ok if cur == (idx, 0) else s.fail)(
+        f"R23 palette/theme_on 读回 {cur}（期望 {idx}/0 = {palette}）")
+    if persist:
+        palette_persist(s, f"palette={palette}")
+    return idx
+
+
 def palette_normalise(s: Session) -> tuple:
-    """像素探针场景的**入口归一**（R23，与 R20 同类）：场景的颜色常量（`C_*` 与页签/轨色）
-    全部是 MONO 主题的 rgb565 实测值；设备停在别的调色板/主题时（上一轮 `sys` 中断、用户
-    改过），像素探针会成片假红（实测 `palette=2 CYAN` 上旧 step_edit 306/14）。归一为 MONO
-    （palette 4）+ 主题开关关，返回入口的 (palette, theme_on)，由 `palette_restore` 闭括号。
+    """像素探针场景的**入口归一**（R23，与 R20 同类）：场景的颜色常量（`C_*` 与页签/
+    轨色）全部是 SLOOP GO 深色（默认 palette 5）的 rgb565 实测值；设备停在别的调色板/主题
+    时（上一轮 `sys` 中断、用户改过），像素探针会成片假红（实测 `palette=2 CYAN` 上旧
+    step_edit 306/14）。归一为 `DEFAULT_PALETTE`（palette 5）+ 主题开关关，返回入口的
+    (palette, theme_on)，由 `palette_restore` 闭括号。
 
     - 入口值**跨 ScenarioRestart 只读一次**（session_once）；重跑时读设备当前值——复位 ⇒
       flash 里的调色板，未落盘时可能又是入口调色板，所以每一轮都重新核对并归一。
-    - 已是 MONO 且主题关 ⇒ 不发任何写命令（默认入口零副作用，断言计数不变）。
+    - 已是探针档且主题关 ⇒ 不发任何写命令（默认入口零副作用，断言计数不变）。
     - 归一之后立即落盘：SET 只改 RAM 副本，落盘本由 1s 任务的静默窗口完成（idle ≥1.5s +
       gap ≥5s）；场景开头/中途的硬复位（`store` ⓪、`sys` ① …）赶在它之前，调色板就随复位
       回到入口值。入口值记在 `s.snapshots["palette_entry"]`：归一途中异常时 main 的
@@ -11400,23 +11466,20 @@ def palette_normalise(s: Session) -> tuple:
     first = "palette_entry" not in s.snapshots
     entry = session_once(s, "palette_entry", lambda: palette_read(s), "R23 调色板入口")
     cur = entry if first else palette_read(s)
-    if cur == (MONO_PALETTE, 0):
+    if cur == (PROBE_PALETTE, 0):
         return entry
-    s.ser.note(f"R23 调色板归一：入口 palette={entry[0]} theme_on={entry[1]} → MONO（像素探针前提）")
-    if cur[0] != MONO_PALETTE:
-        settings_set(s, "palette", MONO_PALETTE, label=f"R23 归一 palette=4（入口 {cur[0]}）")
-    if cur[1] != 0:
-        settings_set(s, "theme_on", 0, label=f"R23 归一 theme_on=0（入口 {cur[1]}）")
-    palette_persist(s, "归一")
+    s.ser.note(f"R23 调色板归一：入口 palette={entry[0]} theme_on={entry[1]} → "
+               f"{DEFAULT_PALETTE}（像素探针前提）")
+    set_palette(s, DEFAULT_PALETTE, persist=True)
     return entry
 
 
 def palette_restore(s: Session, entry) -> None:
     """`palette_normalise` 的**闭括号**（main 的 finally：正常结束、断言未过、InjectError
     异常终止都走到）：写回入口调色板/主题开关并落盘——不落盘则紧接着的下一条场景开头的硬
-    复位会把还原丢掉。入口本就是 MONO、或归一从没发生过（entry 为 None）⇒ 不发任何命令。
+    复位会把还原丢掉。入口本就是探针档、或归一从没发生过（entry 为 None）⇒ 不发任何命令。
     还原失败只记 FAIL + 注记，不抛：不盖掉场景自己的结果/异常。"""
-    if entry is None or entry == (MONO_PALETTE, 0):
+    if entry is None or entry == (PROBE_PALETTE, 0):
         return
     try:
         cur = palette_read(s)
@@ -11603,6 +11666,9 @@ def run_sys(s: Session) -> None:
     palette/歌曲顺序由收口恢复），自带归一、可重复；`STORE AUTO OFF` 防止 autosave 把
     中途状态写进工作工程（不跨复位，复位后重新下发）。
     """
+    # ②/⑧ 把设备钉在 palette 4（MONO）后再做像素探针：颜色按 MONO 档取（探针常量是
+    # SLOOP GO 深色档，段内不能用）。
+    mono = colors("mono")
     s.ser.note("sys 场景开始：① 归一（AUTO OFF / 停走带 / ENG AUDIO ON）")
     s.cmd("STATE SNAP")
     bpm0 = s.snap_int(r"bpm=(\d+)")
@@ -11748,19 +11814,19 @@ def run_sys(s: Session) -> None:
     # 像素只能证明「两行都渲染出暗色文字、文字不越过 label 盒」；与启动日志版本号同源
     # （esp_app_get_description），这里按行 1 的文字宽度与版本串长度的量级对照。
     ver_box = (24, 72 + 454, 24 + 700, 72 + 454 + 48)
-    n1 = count_region(img, (ver_box[0], ver_box[1], ver_box[2], ver_box[1] + 22), C_TEXT_DIM, 16)
-    n2 = count_region(img, (ver_box[0], ver_box[1] + 22, ver_box[2], ver_box[3]), C_TEXT_DIM, 16)
+    n1 = count_region(img, (ver_box[0], ver_box[1], ver_box[2], ver_box[1] + 22), mono["TEXT_DIM"], 16)
+    n2 = count_region(img, (ver_box[0], ver_box[1] + 22, ver_box[2], ver_box[3]), mono["TEXT_DIM"], 16)
     (s.ok if n1 >= 120 else s.fail)(
         f"② 版本行第 1 行（APP <version>）暗色文字像素 {n1}（≥120）")
     (s.ok if n2 >= 120 else s.fail)(
         f"② 版本行第 2 行（SLOOP 2.8.5 (bac9c05)）暗色文字像素 {n2}（≥120）")
-    spill = count_region(img, (ver_box[2], ver_box[1], 1100, ver_box[3]), C_TEXT_DIM, 16)
+    spill = count_region(img, (ver_box[2], ver_box[1], 1100, ver_box[3]), mono["TEXT_DIM"], 16)
     (s.ok if spill == 0 else s.fail)(
         f"② 版本行文字不越出 label 盒（x≥724 的暗色像素 {spill}，期望 0）")
     px = img.load()
     xs = [x for y in range(ver_box[1], ver_box[1] + 22) for x in range(ver_box[0], ver_box[2])
-          if max(abs(px[x, y][0] - C_TEXT_DIM[0]), abs(px[x, y][1] - C_TEXT_DIM[1]),
-                 abs(px[x, y][2] - C_TEXT_DIM[2])) <= 16]
+          if max(abs(px[x, y][0] - mono["TEXT_DIM"][0]), abs(px[x, y][1] - mono["TEXT_DIM"][1]),
+                 abs(px[x, y][2] - mono["TEXT_DIM"][2])) <= 16]
     w1 = (max(xs) - min(xs) + 1) if xs else 0
     # 16pt 等宽量级 ≈16px/字符："APP " + 7 位短哈希 ≈176px（实测 176）；带 -dirty ≈250
     (s.ok if 100 <= w1 <= 420 else s.fail)(
@@ -12075,7 +12141,7 @@ def run_sys(s: Session) -> None:
     (s.ok if img.size == (1280, 720) and img.mode == "RGB" else s.fail)(
         f"⑧ SELFTEST PASS PNG 解码 size={img.size} mode={img.mode}（期望 1280×720 RGB）")
     s.probe_region(img, "⑧ SELFTEST PASS 状态行（accent）", (24, 672, 700, 712),
-                   C_YELLOW, 16, 40)
+                   mono["ACCENT"], 16, 40)
     sys_tap(s, 8)
     s.expect(r"-> SYS SELFTEST status=\"RESET FIRST\"", "⑧ 第二次 chip → RESET FIRST")
 
@@ -12877,7 +12943,7 @@ def sound_segments(s: Session, kit0: int) -> None:
     rect = sound_slot(s, 0, 0)["rect"]
     (s.ok if rect == sound_slot_rect(0, 0, 0, 0) else s.fail)(
         f"⑦ 槽 0 矩形 {rect}（期望 {sound_slot_rect(0, 0, 0, 0)}：页面区 + 视口顶 + 标题行）")
-    s.probe(img, "⑦ 默认帧：焦点槽（BPM）描边 UI_ACCENT", rect[0] + 2, rect[1] + 66, C_YELLOW, 10)
+    s.probe(img, "⑦ 默认帧：焦点槽（BPM）描边 UI_ACCENT", rect[0] + 2, rect[1] + 66, C_ACCENT, 10)
     sound_ring_probe(s, img, rect, "⑦ 默认帧：BPM 环顶 UI_PANEL_HI", C_PANEL_HI)
     cx, cy = sound_slot_xy(rect)
     s.probe_region(img, "⑦ 默认帧：BPM 值文本（UI_TEXT）", (cx - 40, cy - 9, cx + 40, cy + 9), C_TEXT, 24, 20)
@@ -12988,7 +13054,7 @@ def sound_segments(s: Session, kit0: int) -> None:
     s.probe(img, "⑧ 选择器帧：面板外的页眉行底 UI_PANEL_HI", 16 + 3, SOUND_ROW_Y + 4, C_PANEL_HI, 10)
     chip = sound_chip_xy(names, 1)
     s.probe_region(img, "⑧ 选择器帧：高亮 chip（DIGITAL）UI_ACCENT", (chip[0] - 20, chip[1] - 16, chip[0] + 20, chip[1] + 16),
-                   C_YELLOW, 24, 200)
+                   C_ACCENT, 24, 200)
     s.probe(img, "⑧ 选择器帧：未高亮 chip（ANALOG）UI_PANEL_HI", *sound_chip_probe(names, 0), C_PANEL_HI, 10)
     y0 = SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_LIST_Y_SYNTH
     s.probe(img, "⑧ 选择器帧：高亮行（DIGITAL）条 UI_PANEL_HI", 1000, y0 + SOUND_PICK_ROW_H + SOUND_PICK_ROW_H // 2,
@@ -12996,7 +13062,7 @@ def sound_segments(s: Session, kit0: int) -> None:
     s.probe(img, "⑧ 选择器帧：非高亮行（ANALOG）是面板底", 1000, y0 + SOUND_PICK_ROW_H // 2, C_PANEL, 10)
     s.probe_region(img, "⑧ 选择器帧：当前项强调色文字", (SOUND_PICK_LIST_X + 12, y0 + SOUND_PICK_ROW_H + 4,
                                                   SOUND_PICK_LIST_X + 200, y0 + 2 * SOUND_PICK_ROW_H - 2),
-                   C_YELLOW, 24, 20)
+                   C_ACCENT, 24, 20)
     s.probe_region(img, "⑧ 选择器帧：底行提示灰字", (SOUND_PICK_LIST_X, SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_H - 28,
                                                 SOUND_PICK_LIST_X + SOUND_PICK_LIST_W, SOUND_TAB + SOUND_PICK_Y + SOUND_PICK_H - 4),
                    C_TEXT_DIM, 24, 40)
@@ -13038,12 +13104,12 @@ def sound_segments(s: Session, kit0: int) -> None:
     s.probe(img, "⑧ 预置选择器帧：面板左缘描边 UI_PANEL_HI", SOUND_PICK_X, 420, C_PANEL_HI, 10)
     s.probe_region(img, "⑧ 预置选择器帧：高亮 chip（ANALOG）UI_ACCENT", (sound_chip_xy(names, 0)[0] - 20,
                                                                    chip[1] - 16, sound_chip_xy(names, 0)[0] + 20,
-                                                                   chip[1] + 16), C_YELLOW, 24, 200)
+                                                                   chip[1] + 16), C_ACCENT, 24, 200)
     s.probe(img, "⑧ 预置选择器帧：高亮行（预置 1）条 UI_PANEL_HI", 1000, y0 + SOUND_PICK_ROW_H // 2, C_PANEL_HI, 10)
     s.probe(img, "⑧ 预置选择器帧：非高亮行（预置 2）是面板底", 1000, y0 + SOUND_PICK_ROW_H + SOUND_PICK_ROW_H // 2,
             C_PANEL, 10)
     s.probe_region(img, "⑧ 预置选择器帧：当前项强调色文字", (SOUND_PICK_LIST_X + 12, y0 + 4, SOUND_PICK_LIST_X + 200,
-                                                  y0 + SOUND_PICK_ROW_H - 2), C_YELLOW, 24, 20)
+                                                  y0 + SOUND_PICK_ROW_H - 2), C_ACCENT, 24, 20)
     sound_pick_tap(s, 3, r"-> SOUND pick preset=3 CMD_SET_PRESET", "⑧ TAP 预置行 3")
     (s.ok if sound_eng(s, 0) == (0, 3) else s.fail)(f"⑧ TAP 预置行后 ENG SNAP 轨 0 = {sound_eng(s, 0)}")
     s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
@@ -13151,7 +13217,7 @@ def sound_segments(s: Session, kit0: int) -> None:
     s.probe_region(img, "⑨ 鼓轨帧：锁定槽的值 `--`（UI_TEXT）", (cx - 20, cy - 9, cx + 20, cy + 9), C_TEXT, 24, 8)
     filt = sound_slot(s, 1, 4)["rect"]
     sound_ring_probe(s, img, filt, "⑨ 鼓轨帧：可编辑槽（FILT）环顶 UI_PANEL_HI", C_PANEL_HI)
-    s.probe(img, "⑨ 鼓轨帧：焦点槽（FILT）描边 UI_ACCENT", filt[0] + 2, filt[1] + 66, C_YELLOW, 10)
+    s.probe(img, "⑨ 鼓轨帧：焦点槽（FILT）描边 UI_ACCENT", filt[0] + 2, filt[1] + 66, C_ACCENT, 10)
     s.cmd("TAP %d %d" % SOUND_NAME_ROW1)
     s.expect(r"TAP miss 512,92 page=6", "⑨ 鼓轨 PRESET 行矩形 TAP miss")
     sound_select(s, 0)
@@ -13592,9 +13658,9 @@ def run_device(s: Session) -> None:
         time.sleep(0.15)  # ≥5 拍：页签条与行文本刷新稳定
         img = s.capture("device")
         dot = device_dot_xy()
-        s.probe(img, f"④ 色点（{cond}）", *dot, C_YELLOW if linked else C_TEXT_DIM)
+        s.probe(img, f"④ 色点（{cond}）", *dot, C_ACCENT if linked else C_TEXT_DIM)
         s.probe_region(img, f"④ 行 0 文字（{'CONNECTED' if linked else 'NO LINK'}）",
-                       device_row_box("link", upgrade, 400), C_YELLOW if linked else C_TEXT_DIM, 16, 80)
+                       device_row_box("link", upgrade, 400), C_ACCENT if linked else C_TEXT_DIM, 16, 80)
         for row in (DEV_TEXT_ROWS if linked else DEV_DASH_ROWS):
             box = device_row_box(row, upgrade)
             if linked:
@@ -14852,11 +14918,11 @@ def run_sync(s: Session) -> None:
         s.expect(r"UI page=device \(19\)", "⑧ Device 页（LOCAL）")
         time.sleep(0.3)
         img_local = s.capture("device-local")
-        s.probe(img_local, "⑧ LOCAL：模式按钮底色 UI_ACCENT", 1000, DEV_BTN_XY[1], C_YELLOW)
+        s.probe(img_local, "⑧ LOCAL：模式按钮底色 UI_ACCENT", 1000, DEV_BTN_XY[1], C_ACCENT)
         n_local = count_region(img_local, DEV_BTN_BOX, C_BG, 16)
         (s.ok if n_local >= 20 else s.fail)(f"⑧ LOCAL：按钮文字（UI_BG 压在强调色上）像素 {n_local}（阈值 ≥20）")
         s.probe_region(img_local, "⑧ LOCAL：MODE 行文字 UI_TEXT", DEV_MODE_BOX, C_TEXT, 16, 20)
-        s.probe_region(img_local, f"⑧ LOCAL：提示行 '{DEV_HINT_LOCAL}' UI_ACCENT", DEV_HINT_BOX, C_YELLOW, 16, 20)
+        s.probe_region(img_local, f"⑧ LOCAL：提示行 '{DEV_HINT_LOCAL}' UI_ACCENT", DEV_HINT_BOX, C_ACCENT, 16, 20)
         s.probe_region(img_local, "⑧ LOCAL：SYNC 行 UI_TEXT_DIM", DEV_SYNC_BOX, C_TEXT_DIM, 16, 20)
         s.probe_region(img_local, "⑧ LOCAL：SNAP 行 UI_TEXT_DIM", DEV_SNAP_BOX, C_TEXT_DIM, 16, 20)
         s.cmd("UI DEVICE")
@@ -15063,13 +15129,13 @@ def run_sync(s: Session) -> None:
         s.expect(r"UI page=device \(19\)", "⑧ Device 页（COMPANION）")
         time.sleep(0.3)
         img_c = s.capture("device-companion")
-        s.probe(img_c, "⑧ COMPANION：模式按钮底色 UI_ACCENT", 1000, DEV_BTN_XY[1], C_YELLOW)
+        s.probe(img_c, "⑧ COMPANION：模式按钮底色 UI_ACCENT", 1000, DEV_BTN_XY[1], C_ACCENT)
         n_c = count_region(img_c, DEV_BTN_BOX, C_BG, 16)
         (s.ok if n_c >= 20 else s.fail)(f"⑧ COMPANION：按钮文字像素 {n_c}（阈值 ≥20）")
         (s.ok if n_c != n_local else s.fail)(
             f"⑧ 按钮文案随模式变化：LOCAL 帧文字像素 {n_local} ≠ COMPANION 帧 {n_c}（COMPANION ↔ LOCAL 字数不同）")
-        s.probe_region(img_c, "⑧ COMPANION：MODE 行文字 UI_ACCENT", DEV_MODE_BOX, C_YELLOW, 16, 20)
-        n_hint = count_region(img_c, DEV_HINT_BOX, C_YELLOW, 16)
+        s.probe_region(img_c, "⑧ COMPANION：MODE 行文字 UI_ACCENT", DEV_MODE_BOX, C_ACCENT, 16, 20)
+        n_hint = count_region(img_c, DEV_HINT_BOX, C_ACCENT, 16)
         (s.ok if n_hint < 10 else s.fail)(f"⑧ COMPANION：提示行无 '{DEV_HINT_LOCAL}'（accent 像素 {n_hint} < 10）")
         s.probe_region(img_c, "⑧ COMPANION：SYNC 行 UI_TEXT_DIM", DEV_SYNC_BOX, C_TEXT_DIM, 16, 20)
         s.probe_region(img_c, "⑧ COMPANION：SNAP 行 UI_TEXT_DIM", DEV_SNAP_BOX, C_TEXT_DIM, 16, 20)
@@ -15087,7 +15153,7 @@ def run_sync(s: Session) -> None:
         (s.ok if count_region(img_s, SOUND_HINT_BOX, C_ERROR, 16) == 0 else s.fail)("⑧ Sound：提示行无 UI_ERROR 像素")
         bpm_slot = sound_slot(s, 0, 0)
         rect = bpm_slot["rect"]
-        s.probe(img_s, "⑧ Sound：焦点槽（BPM）描边 UI_ACCENT", rect[0] + 2, rect[1] + 66, C_YELLOW, 10)
+        s.probe(img_s, "⑧ Sound：焦点槽（BPM）描边 UI_ACCENT", rect[0] + 2, rect[1] + 66, C_ACCENT, 10)
         g = fm1_get(s, 1, SYNC_G_BPM)
         (s.ok if bpm_slot["value"] == g and g == bpm_new else s.fail)(
             f"⑧ Sound：BPM 槽显示 FM-1 值 {bpm_slot['value']}（FM1 GET 1 0 = {g}）")
@@ -15197,7 +15263,7 @@ def run_sync(s: Session) -> None:
                 time.sleep(0.3)
                 img_x = s.capture("device-stale")
                 s.probe_region(img_x, f"⑦b 提示行 '{DEV_HINT_STALE}'（UI_ERROR）", DEV_HINT_BOX, C_ERROR, 16, 20)
-                (s.ok if count_region(img_x, DEV_HINT_BOX, C_YELLOW, 16) < 10 else s.fail)("⑦b 提示行无强调色像素")
+                (s.ok if count_region(img_x, DEV_HINT_BOX, C_ACCENT, 16) < 10 else s.fail)("⑦b 提示行无强调色像素")
                 s.cmd("UI DEVICE")
                 s.expect(r"^UI DEVICE .*mode=companion snap_valid=0 snap_stale=1 ", "⑦b UI DEVICE mode=companion snap_valid=0 snap_stale=1")
                 op_prompt(s, f"⑦c 请把 FM-1 的 USB 线插回——等待 {SYNC_REPLUG_WAIT_S:.0f}s")
@@ -15260,7 +15326,7 @@ KEY_SYM = 0x30                                   # input_map.h K_SYM = APP_LAYER
 SEQ_DRUM_TRACK = 3
 SEQ_STATUS_TOKEN = ("idle", "ok", "not_found", "invalid", "full", "blocked", "frozen", "error")  # seq_status_token
 KEY_REREAD_S = 0.5                               # KEY 回显读窗口截断的有界再读上限
-SEQ_C_NORM = (184, 88, 24)                       # 鼓轨色（C_ORANGE）80% 压在 UI_BG 上的 rgb565 实测值（NORM 档）
+SEQ_C_NORM = blend_alpha(C_ORANGE, C_PANEL, 204)  # 鼓轨色 80%（LV_OPA_80）压在格底（NORM 档）
 
 
 def ui_scroll(s: Session, x: int, y: int, label: str = "") -> None:
@@ -15473,7 +15539,7 @@ def oct_range_band(img):
     """键列音域括号在帧里的行范围：x ∈ OCT_RANGE_X 内与 UI_ACCENT 同色的像素 ⇒ (y_min, y_max)；没有 ⇒ None。"""
     x0, x1 = OCT_RANGE_X
     ys = [y for y in range(ROLL_TAB_Y, 720)
-          if any(max(abs(p[0] - C_YELLOW[0]), abs(p[1] - C_YELLOW[1]), abs(p[2] - C_YELLOW[2])) <= 16
+          if any(max(abs(p[0] - C_ACCENT[0]), abs(p[1] - C_ACCENT[1]), abs(p[2] - C_ACCENT[2])) <= 16
                  for p in (img.getpixel((x, y)) for x in range(x0, x1)))]
     return (ys[0], ys[-1]) if ys else None
 
@@ -15916,7 +15982,7 @@ def roll_playhead_round(s: Session, tag: str, y_free: int) -> None:
     ph = seq_playhead_column(img)
     (s.ok if ph is not None and ph < 15 else s.fail)(f"{tag} 播放头列表头 = UI_ACCENT：col={ph}")
     if ph is not None and ph < 15:
-        def tint(p): return sum((a - b) ** 2 for a, b in zip(p, C_YELLOW))
+        def tint(p): return sum((a - b) ** 2 for a, b in zip(p, C_ACCENT))
         p_on = img.getpixel((SEQ_LANE_W + ph * SEQ_CW + 32, y_free))
         p_off = img.getpixel((SEQ_LANE_W + (ph + 1) * SEQ_CW + 32, y_free))
         (s.ok if tint(p_on) + 144 < tint(p_off) else s.fail)(
@@ -16511,7 +16577,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑧a 工具条：SEL（关）= UI_PANEL_HI", SEQ_TOOL_X0 + 4, tool_y, C_PANEL_HI)
         s.probe(img, "⑧a 工具条：DEL（无选择 = 禁用）= UI_BG", SEQ_TOOL_X0 + SEQ_TOOL_W[0] + SEQ_BAR_GAP + 4, tool_y, C_BG)
         s.probe(img, "⑧a 工具条：TIE（开）= UI_ACCENT",
-                seq_tool_xy(SEQ_TIE)[0] - SEQ_TOOL_W[SEQ_TIE] // 2 + 4, tool_y, C_YELLOW)
+                seq_tool_xy(SEQ_TIE)[0] - SEQ_TOOL_W[SEQ_TIE] // 2 + 4, tool_y, C_ACCENT)
         s.probe(img, "⑧a 工具条：R+ = UI_PANEL_HI",
                 seq_tool_xy(SEQ_RH_UP)[0] - SEQ_TOOL_W[SEQ_RH_UP] // 2 + 4, tool_y, C_PANEL_HI)
         tool_tap(SEQ_TIE, "SEQ tool tie off", "TIE LINES OFF", "⑧a TIE 关")
@@ -16654,7 +16720,7 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑧e 选中的音：描边下缘", bx + 30, row + 2 + R["rh"] - 4 - 1, C_TEXT)
         s.probe(img, "⑧e 选中的音：音身仍是轨色", bx + 30, row + 2 + (R["rh"] - 4) // 2, C_BLUE)
         s.probe(img, "⑧e 描边在音身内侧：音身上方两行不是 UI_TEXT（光标已挪开）", bx + 30, row - 1, C_PANEL)
-        s.probe(img, "⑧e 工具条：SEL（开）= UI_ACCENT", SEQ_TOOL_X0 + 4, tool_y, C_YELLOW)
+        s.probe(img, "⑧e 工具条：SEL（开）= UI_ACCENT", SEQ_TOOL_X0 + 4, tool_y, C_ACCENT)
         s.probe(img, "⑧e 工具条：DEL（有选择 = 可用）= UI_PANEL_HI", SEQ_TOOL_X0 + SEQ_TOOL_W[0] + SEQ_BAR_GAP + 4,
                 tool_y, C_PANEL_HI)
         tool_tap(SEQ_DEL, "SEQ tool del n=1", "DELETED 1 NOTE", "⑧e DEL ⇒ 删选中的音 B")
@@ -16803,7 +16869,7 @@ def run_seq(s: Session) -> None:
         R2 = ui_roll(s)
         (s.ok if R2["drag"] == 5 else s.fail)(f"⑧h-5 框选进行中：UI ROLL drag={R2['drag']}（期望 5）")
         img = s.capture("roll-marquee")
-        s.probe(img, "⑧h-5 框选矩形下缘 2px 强调色描边（画在矩形内侧）", ma[0] + 60, ma[1] - 1, C_YELLOW, tol=16)
+        s.probe(img, "⑧h-5 框选矩形下缘 2px 强调色描边（画在矩形内侧）", ma[0] + 60, ma[1] - 1, C_ACCENT, tol=16)
         s.probe(img, "⑧h-5 框选矩形内 15% 强调色底（白键行 UI_PANEL 上）", mb[0] - 40, mb[1] + 40, (56, 56, 32), tol=14)
         drag(ma, mb, "⑧h-5 长按空格拖出框选矩形 ⇒ 松手提交", hold=UI_DRAG_HOLD_MS)
         roll_expect("⑧h-5 框选松手：(13,6,62) 入选、手势结束", sel=1, sel_mode=1, drag=0)
@@ -16949,7 +17015,7 @@ def run_seq(s: Session) -> None:
                 "⑥ 光标定到步 6（表头选中态的帧前提；页内光标跨重建保留）")
         time.sleep(UI_TICK_S * 3)
         img = s.capture("default")
-        s.probe(img, "⑥ seq default：LIVE 芯片底色 UI_ACCENT", SEQ_BTN_X0 + 10, SEQ_BAR_Y, C_YELLOW)
+        s.probe(img, "⑥ seq default：LIVE 芯片底色 UI_ACCENT", SEQ_BTN_X0 + 10, SEQ_BAR_Y, C_ACCENT)
         s.probe(img, "⑥ seq default：选中步（6）表头底 UI_PANEL_SEL", SEQ_LANE_W + 5 * SEQ_CW + 6, SEQ_TAB_Y + SEQ_BAR_H + 8,
                 C_PANEL_SEL)
         s.probe(img, "⑥ seq default：CLEAR 按钮底 UI_PANEL_HI", SEQ_BTN_X0 + SEQ_BTN_W[0] + SEQ_BAR_GAP + 10, SEQ_BAR_Y, C_PANEL_HI)
@@ -17170,7 +17236,7 @@ def run_seq(s: Session) -> None:
         time.sleep(2.6)   # 等提示（≈2.4 s）过去，状态行回到 `LEN n | drafts 4 | queue n`
         time.sleep(UI_TICK_S * 2)
         img = s.capture("store-draft")
-        s.probe(img, "⑥ store draft：芯片底色 UI_ACCENT", chip[0] - 38, SEQ_BAR_Y, C_YELLOW)
+        s.probe(img, "⑥ store draft：芯片底色 UI_ACCENT", chip[0] - 38, SEQ_BAR_Y, C_ACCENT)
         n = count_region(img, (seq_bar_xy(True, SEQ_SEND)[0] - 40, 90, seq_bar_xy(True, SEQ_SEND)[0] + 40, 122), C_PANEL_HI, 16)
         (s.ok if n >= 200 else s.fail)(f"⑥ store draft：SEND 按钮出现（UI_PANEL_HI 像素 {n} ≥200）")
         s.probe_region(img, "⑥ store draft：状态行（`LEN n | drafts 4 | queue n`，UI_TEXT_DIM）", (900, 90, 1264, 122),
@@ -17212,9 +17278,9 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑥ dialog：面板（UI_PANEL）", 400, SEQ_TAB_Y + SEQ_BAR_H + (SEQ_VIEW_H - 150) // 2 + 138, C_PANEL, tol=8)
         cxy = seq_dlg_xy(SEQ_DLG_CANCEL)
         axy = seq_dlg_xy(SEQ_DLG_SEND_ALL)
-        n_can = count_region(img, (cxy[0] - 92, cxy[1] - 22, cxy[0] + 92, cxy[1] + 22), C_YELLOW, 16)
+        n_can = count_region(img, (cxy[0] - 92, cxy[1] - 22, cxy[0] + 92, cxy[1] + 22), C_ACCENT, 16)
         n_snd = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_PANEL_HI, 16)
-        n_snd_y = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_YELLOW, 16)
+        n_snd_y = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_ACCENT, 16)
         (s.ok if n_can >= 300 else s.fail)(f"⑥ dialog：焦点在 CANCEL（强调色像素 {n_can} ≥300）")
         (s.ok if n_snd >= 300 and n_snd_y < 50 else s.fail)(
             f"⑥ dialog：SEND ALL 无焦点（UI_PANEL_HI {n_snd} ≥300、强调色 {n_snd_y} <50）")
@@ -17884,7 +17950,7 @@ def run_seq(s: Session) -> None:
         img = s.capture("stepdlg-synth")
         # seq_draw_text 的字在矩形里靠上（16pt 字形占芯片 32px 的上 ~14 行）⇒ 取色点放在芯片下半
         s.probe(img, "⑩a 步对话框：ACCENT 芯片选中 = 强调色（下半、避开圆角与字）",
-                SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 24, C_YELLOW)
+                SEQ_SD_X0 + SD_ACCENT[0] + 40, SEQ_SD_Y0 + SD_ACCENT[1] + 24, C_ACCENT)
         s.probe(img, "⑩a 步对话框：C4 键有音 = 轨色（轨 0 蓝）", sd_key_xy(60)[0] - 40, sd_key_xy(60)[1] - 16, C_BLUE)
         s.probe(img, "⑩a 步对话框：C#4 键无音 = 黑键底", sd_key_xy(61)[0] - 40, sd_key_xy(61)[1] - 16, C_BG)
         s.probe(img, "⑩a 步对话框：卡片是面板底（标题右侧空白）", SEQ_SD_X0 + 400, SEQ_SD_Y0 + 20, C_PANEL)
@@ -17989,9 +18055,9 @@ def run_seq(s: Session) -> None:
         time.sleep(UI_TICK_S * 4)
         img = s.capture("stepdlg-drum")
         s.probe(img, "⑩a 鼓步对话框：KICK 行的 ON 选中 = 强调色（上沿内 4px）", sd_drum_xy("on", SEQ_KICK)[0],
-                sd_drum_xy("on", SEQ_KICK)[1] - 8, C_YELLOW)
+                sd_drum_xy("on", SEQ_KICK)[1] - 8, C_ACCENT)
         s.probe(img, "⑩a 鼓步对话框：KICK 行的 SOFT 选中 = 强调色（上沿内 4px）", sd_drum_xy("lvl", SEQ_KICK, 2)[0],
-                sd_drum_xy("lvl", SEQ_KICK, 2)[1] - 8, C_YELLOW)
+                sd_drum_xy("lvl", SEQ_KICK, 2)[1] - 8, C_ACCENT)
         s.probe(img, "⑩a 鼓步对话框：第 16 行（BELL）在卡片内——ON 芯片未选中的次级按钮底", sd_drum_xy("on", 15)[0],
                 sd_drum_xy("on", 15)[1] - 8, C_PANEL_HI)
         sd_tap(s, sd_drum_xy("on", SEQ_KICK), rf"drum on step={s10 + 1} lane={SEQ_KICK + 1} bit=0 mask=0x0000", "⑩a KICK ON ⇒ 关",
@@ -18884,9 +18950,9 @@ def run_step_edit(s: Session) -> None:
         time.sleep(UI_TICK_S * 4)
         img = s.capture("stepdlg-slide")
         s.probe(img, "③ 步对话框：SLIDE 芯片选中 = 强调色（下半、避开圆角与字）",
-                SEQ_SD_X0 + SD_SLIDE[0] + 44, SEQ_SD_Y0 + SD_SLIDE[1] + 24, C_YELLOW)
+                SEQ_SD_X0 + SD_SLIDE[0] + 44, SEQ_SD_Y0 + SD_SLIDE[1] + 24, C_ACCENT)
         s.probe(img, "③ 步对话框：FILL ONLY 芯片选中 = 强调色",
-                SEQ_SD_X0 + SD_FILL[1][0] + 45, SEQ_SD_Y0 + SD_FILL[1][1] + 24, C_YELLOW)
+                SEQ_SD_X0 + SD_FILL[1][0] + 45, SEQ_SD_Y0 + SD_FILL[1][1] + 24, C_ACCENT)
         s.probe(img, "③ 步对话框：ACCENT 芯片未选中 = 次级按钮底（UI_PANEL_HI）",
                 SEQ_SD_X0 + SD_ACCENT[0] + 44, SEQ_SD_Y0 + SD_ACCENT[1] + 24, C_PANEL_HI)
         s.probe(img, "③ 步对话框：G3 键有音 = 轨色（轨 0 蓝）", sd_key_xy(55)[0] - 40, sd_key_xy(55)[1] - 16, C_BLUE)
@@ -19169,7 +19235,7 @@ def run_step_edit(s: Session) -> None:
                 time.sleep(UI_TICK_S * 3)
                 img = s.capture("reload-confirm")
                 s.probe(img, "⑥c 重载确认对话框：面板（UI_PANEL）", 400, SEQ_TAB_Y + SEQ_BAR_H + (SEQ_VIEW_H - 150) // 2 + 138, C_PANEL, tol=8)
-                n_can = count_region(img, (cxy[0] - 92, cxy[1] - 22, cxy[0] + 92, cxy[1] + 22), C_YELLOW, 16)
+                n_can = count_region(img, (cxy[0] - 92, cxy[1] - 22, cxy[0] + 92, cxy[1] + 22), C_ACCENT, 16)
                 n_snd = count_region(img, (axy[0] - 92, axy[1] - 22, axy[0] + 92, axy[1] + 22), C_PANEL_HI, 16)
                 (s.ok if n_can >= 300 and n_snd >= 300 else s.fail)(
                     f"⑥c 重载确认对话框：焦点在 CANCEL（强调色 {n_can} ≥300）、SEND 无焦点（UI_PANEL_HI {n_snd} ≥300）")
@@ -20180,7 +20246,7 @@ def main() -> None:
         entry_hash = live_hash(s)            # 原始入口基线只拍一次，ScenarioRestart 不覆盖
         run = 0
         while True:
-            # R23：像素探针假定 MONO。每一轮（含截屏复位后的重跑）入口归一，finally 还原。
+            # R23：像素探针假定 SLOOP GO 深色（palette 5）。每一轮（含截屏复位后的重跑）入口归一，finally 还原。
             palette_normalise(s)
             retry_note = "" if run == 0 else f"（第 {run + 1} 轮：复位后重跑）"
             s.ser.note(f"场景 {args.scenario} 开始{retry_note}")

@@ -4,7 +4,7 @@
 矩阵 = 15 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
 定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、壳锚点
 （`shell_anchors(page)`：壳底/播放键/⋮/标题文本/主次状态区）+ 3–5 个页内像素锚点
-（类别名 → 主题色，随 `STATE SNAP set_palette=` 选档，palette 4 = MONO = 当前观感）。
+（类别名 → 主题色，随 `STATE SNAP set_palette=` 选档；开局归一到 palette 5 = SLOOP GO 深色）。
 `default` 条目另做一次**页菜单**截屏（`<page>-menu.png`）：菜单打开时选中行必须是该页
 （`menu_anchors(page)` 按页名给行 y），标题长度带与选中行共同判别「标题 = 该页 title」。
 
@@ -45,11 +45,11 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
     FM6P 四条都由 `@fm6` 宏保证选中轨引擎是 FM6（5E-4 Task 19/20：页重做成库条 + 算法图 +
     六张算子卡；`default/ops/lfo/alg` 四态；锁定页拒绝由 `synth` 场景覆盖）。
     `sample default/files/chop` 不依赖引擎（空源列表 / 文件行 / 波形），引擎值只作可见性区分。
-    写 flash 的只有三处（外加可选的 fixture 上传）：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
+    写 flash 的只有三处（外加可选的 fixture 上传）：① 非 palette 5 设备上强制 SLOOP GO 深色、theme-on 设备上先关
     theme——各置一次 settings dirty，1s 存储任务的静默窗口把 `OBJ_SETTINGS` 写一次（收尾还原
     palette/theme 时至多再一次）；② SELFTEST 条目——chip worker 自检前落盘一次；③ `sample files/chop`
     首次在 `/storage/in` 缺 fixture 时用 `FS PUT` 写入三份 WAV（大小相同则跳过，只碰测试目录、不碰工程/
-    设置对象）；④ 上述之外的路径不写（`STORE AUTO OFF` 包住全程，palette 已是 4 且 theme 已关的设备上
+    设置对象）；④ 上述之外的路径不写（`STORE AUTO OFF` 包住全程，palette 已是 5 且 theme 已关的设备上
     一次都不写）。
     开头记录起点（页 / 选中轨 / 步窗 / palette·theme / autosave 开关 / 四轨引擎·预置 / LIVEHASH）→
     `STORE AUTO OFF` → 停走带 → `UI WINDOW 0 16` + 选轨 0；
@@ -122,54 +122,15 @@ def png_name(entry) -> str:
 
 
 # ---------------------------------------------------------------- 主题色 ---
-# theme_derive.h 的 Python 镜像：内置色阶（palette 0..3 = GREEN/AMBER/CYAN/RED；4 = MONO，
-# ui.c 走 ui_theme_derive_mono）→ ui_theme_t，再按帧缓冲 rgb565 位扩展量化
-# （screenshot.py 的解码口径）。换 palette 时锚点自动跟随。
-PALETTE_RAMP_RGB = (
-    ((0, 40, 12), (0, 84, 30), (16, 140, 54), (56, 200, 92), (120, 255, 146)),
-    ((60, 26, 0), (110, 50, 0), (170, 82, 0), (225, 120, 8), (255, 166, 40)),
-    ((0, 30, 50), (0, 62, 96), (16, 112, 160), (56, 172, 222), (140, 222, 255)),
-    ((52, 8, 8), (100, 18, 14), (170, 36, 26), (226, 64, 48), (255, 112, 92)),
-    ((40, 40, 40), (80, 80, 80), (130, 130, 130), (186, 186, 186), (226, 226, 226)),
-)
-MONO = PALETTE_RAMP_RGB[4]
-
-
-def _tint(base: int, colour, mono) -> tuple:
-    # ui_tint_channel：C 整除向零截断
-    return tuple(min(255, max(0, ((base >> (16 - 8 * i)) & 0xFF) + int((colour[i] - mono[i]) / 2)))
-                 for i in range(3))
-
-
-def _rgb565(rgb: tuple) -> int:
-    r, g, b = rgb
-    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-
-
-def _expand(v: int) -> tuple:
-    return (((v >> 11) & 31) << 3, ((v >> 5) & 63) << 2, (v & 31) << 3)
-
-
-def theme_rgb(palette: int) -> dict:
-    """ui_theme_t 的 RGB888（ui.c sloop_ui_theme_apply 的分支）。"""
-    th = {"bg": (16, 20, 24), "text": (242, 245, 248), "error": (224, 84, 42)}
-    for k, rgb in enumerate(((59, 123, 216), (63, 163, 77), (224, 179, 42), (224, 106, 27))):
-        th[f"track{k}"] = rgb
-    if palette == 4:
-        th.update(panel=(27, 32, 38), panel_hi=(36, 43, 51), panel_sel=(44, 53, 64),
-                  text_dim=(138, 148, 158), accent=(224, 179, 42))
-    else:
-        c = PALETTE_RAMP_RGB[palette if palette < 4 else 0]
-        sel = tuple((c[1][i] + c[2][i]) // 2 for i in range(3))
-        th.update(panel=_tint(0x1B2026, c[0], MONO[0]), panel_hi=_tint(0x242B33, c[1], MONO[1]),
-                  panel_sel=_tint(0x2C3540, sel, (105, 105, 105)),
-                  text_dim=_tint(0x8A949E, c[2], MONO[2]), accent=c[4])
-    return th
+# 锚点颜色只有一个来源：`scripts/theme_colors.json`（`gen-theme-colors.py` 从
+# `theme_derive.h` 生成，值 = rgb565 量化后回展的屏幕实测像素）。矩阵按设备当前
+# `STATE SNAP set_palette=` 选档；开局归一到 SLOOP GO 深色（palette 5）。
+PROBE_PALETTE = inject.PALETTE_INDEX[inject.DEFAULT_PALETTE]
 
 
 def theme_pixels(palette: int) -> dict:
-    """主题色经帧缓冲 rgb565 量化后的像素值（锚点的期望值）。"""
-    return {k: _expand(_rgb565(v)) for k, v in theme_rgb(palette).items()}
+    """该档 palette 的锚点类别色（bg / panel / … / track0..3）。"""
+    return inject.theme_categories(inject.PALETTE_NAMES[palette])
 
 
 def _count_class(img, box, want, tol):
@@ -1451,7 +1412,7 @@ def run_entry(r: Runner, entry: dict) -> None:
     decoded = img.size == (W, H) and img.mode == "RGB"
     (s.ok if decoded else s.fail)(
         f"{out.name} 解码 size={img.size} mode={img.mode}（期望 1280×720 RGB）")
-    pixels = theme_pixels(r.state.get("set_palette", 4))
+    pixels = theme_pixels(r.state.get("set_palette", PROBE_PALETTE))
     checks = []
     for a in entry["anchors"]:
         ok, msg = check_anchor(img, a, pixels, ctx)
@@ -1556,17 +1517,28 @@ def bracket_begin(r: Runner) -> None:
                    f"theme_on={r.snapshot['theme_on']} autosave={r.snapshot['autosave']} "
                    f"eng={r.snapshot['eng']} hash={r.snapshot['hash']:08X}")
     inject.ensure_stopped(s)
-    snap = r.snapshot
-    if snap["theme_on"] != 0:
-        set_setting(r, "theme_on", 0)
-    if snap["palette"] != 4:
-        set_setting(r, "palette", 4)
+    set_probe_palette(r)
     inject.ensure_window(s, 0, 16)
     select_track(r, 0)
     h0 = inject.live_hash(s)                 # 归一（选轨 0）后的基线：逐条目核对的参照
     if r.hash0 and h0 != r.hash0:
         raise RebootLost(f"复位并归一后 LIVEHASH {h0:08X} ≠ 首轮归一起点 {r.hash0:08X}")
     r.hash0 = h0
+
+
+def set_probe_palette(r: Runner) -> None:
+    """开局归一到 SLOOP GO 深色（palette 5、theme_on 0）：写命令与 INFO 读回走
+    `inject.set_palette`（已在该档时不发写命令），随后等 UI 投影（`STATE SNAP`）采纳——
+    锚点的像素期望值与设备实际绘制必须同一档。"""
+    inject.set_palette(r.s, inject.DEFAULT_PALETTE)
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        r.snap()
+        if (r.state.get("set_palette"), r.state.get("set_theme")) == (PROBE_PALETTE, 0):
+            return
+        time.sleep(0.05)
+    r.s.fail(f"主题未生效（set_palette={r.state.get('set_palette')} "
+             f"set_theme={r.state.get('set_theme')}，期望 {PROBE_PALETTE}/0）")
 
 
 def set_setting(r: Runner, field: str, value: int) -> None:
@@ -1617,7 +1589,7 @@ def close_bracket(r: Runner, drift: str | None, error: str | None, lost: str | N
                 s.fail(f"还原动作失败: {e}")
         try:
             inject.ensure_stopped(s)
-            if snap["palette"] != 4:
+            if snap["palette"] != PROBE_PALETTE:
                 set_setting(r, "palette", snap["palette"])
             if snap["theme_on"] != 0:
                 set_setting(r, "theme_on", snap["theme_on"])
@@ -1809,12 +1781,12 @@ def _check_matrix() -> None:
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 AnyInk 框不合法/越界：{res}"
                 for c in a.classes:
-                    assert c in theme_pixels(4), f"{key} 的 AnyInk 类别未知：{c!r}"
+                    assert c in theme_pixels(PROBE_PALETTE), f"{key} 的 AnyInk 类别未知：{c!r}"
                 continue
             if isinstance(a, ClassCount):
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 ClassCount 框不合法/越界：{res}"
-                assert a.cls in theme_pixels(4), f"{key} 的 ClassCount 类别未知：{a.cls!r}"
+                assert a.cls in theme_pixels(PROBE_PALETTE), f"{key} 的 ClassCount 类别未知：{a.cls!r}"
                 continue
             assert len(res) in (3, 4, 6, 7), f"{key} 的锚点元组长度 {len(res)} 不合法：{res}"
             xs, ys = ((res[0], res[2]), (res[1], res[3])) if len(res) >= 6 else ((res[0],), (res[1],))
@@ -1825,7 +1797,7 @@ def _check_matrix() -> None:
             else:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
-            assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
+            assert cls in theme_pixels(PROBE_PALETTE), f"{key} 的锚点类别未知：{cls!r}"
     assert {e["page"] for e in MATRIX} == set(PAGES), f"MATRIX 没有覆盖全部 {len(PAGES)} 页（{len({e['page'] for e in MATRIX})} 页有条目）"
     for page in PAGES:
         if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
@@ -1887,18 +1859,35 @@ def _check_matrix() -> None:
 
 
 def _check_theme() -> None:
-    px = theme_pixels(4)
-    for cls, const in (("accent", inject.C_YELLOW), ("panel", inject.C_PANEL), ("panel_hi", inject.C_PANEL_HI),
-                       ("panel_sel", inject.C_PANEL_SEL), ("text", inject.C_TEXT), ("error", inject.C_ERROR),
-                       ("bg", inject.C_BG), ("track0", inject.C_BLUE), ("track1", inject.C_GREEN),
-                       ("track2", inject.C_YELLOW), ("track3", inject.C_ORANGE)):
-        assert px[cls] == const, f"MONO 的 {cls} 派生 {px[cls]} ≠ inject 的实测常量 {const}"
-    assert max(abs(a - b) for a, b in zip(px["text_dim"], inject.C_TEXT_DIM)) <= 8, \
-        f"MONO 的 text_dim 派生 {px['text_dim']} 与 inject 的 {inject.C_TEXT_DIM} 相差超过位扩展误差"
-    for pal in range(5):
-        assert set(theme_pixels(pal)) == set(px), f"palette {pal} 的类别集合不一致"
-    assert theme_rgb(1)["accent"] == (255, 166, 40) and theme_rgb(0)["accent"] == (120, 255, 146), \
-        "palette 0/1 的 accent 应取色阶第 5 档"
+    """主题色唯一来源 = `scripts/theme_colors.json`（`gen-theme-colors.py --check` 对 C 表
+    验漂移）。这里只验：7 档齐全、类别集合一致、inject 的常量/类别名都从同一份 JSON 取，
+    以及主题表的三条语义事实（色阶档 accent 取第 5 档 ⇒ 与轨 2 不同色；MONO 的 accent
+    就是轨 2 色；SLOOP GO 深色的 accent 与轨 1 同色）。"""
+    names = inject.PALETTE_NAMES
+    assert len(names) == 7 and set(names) == set(inject.PALETTE_INDEX), names
+    assert inject.PALETTE_INDEX[inject.DEFAULT_PALETTE] == PROBE_PALETTE == 5, \
+        "默认 palette 应为 5（SLOOP GO 深色）"
+    base = set(theme_pixels(PROBE_PALETTE))
+    assert base == {"bg", "panel", "panel_hi", "panel_sel", "text", "text_dim", "accent",
+                    "error", "track0", "track1", "track2", "track3"}, base
+    for idx, name in enumerate(names):
+        px = theme_pixels(idx)
+        assert set(px) == base, f"palette {idx}（{name}）的类别集合不一致：{sorted(set(px) ^ base)}"
+        assert px == inject.theme_categories(name), f"palette {idx}（{name}）的类别色与 inject 不一致"
+    for idx in range(4):                       # GREEN/AMBER/CYAN/RED：accent = 色阶第 5 档
+        assert theme_pixels(idx)["accent"] != theme_pixels(idx)["track2"], \
+            f"palette {idx} 的 accent 不应等于轨 2 色（色阶 accent 取第 5 档）"
+    assert theme_pixels(inject.PALETTE_INDEX["mono"])["accent"] == \
+        theme_pixels(inject.PALETTE_INDEX["mono"])["track2"], "MONO 的 accent = UI_ACCENT = 轨 2 色"
+    go = theme_pixels(PROBE_PALETTE)
+    assert go["accent"] == go["track1"], "SLOOP GO 深色的 accent 与轨 1 同色"
+    for cls, const in (("accent", inject.C_ACCENT), ("panel", inject.C_PANEL),
+                       ("panel_hi", inject.C_PANEL_HI), ("panel_sel", inject.C_PANEL_SEL),
+                       ("text", inject.C_TEXT), ("text_dim", inject.C_TEXT_DIM),
+                       ("error", inject.C_ERROR), ("bg", inject.C_BG), ("track0", inject.C_BLUE),
+                       ("track1", inject.C_GREEN), ("track2", inject.colors()["YELLOW"]),
+                       ("track3", inject.C_ORANGE)):
+        assert go[cls] == const, f"探针常量 {cls} = {const} ≠ JSON 的 {go[cls]}"
 
 
 def _src_define_int(path: Path, name: str) -> int:
@@ -1955,7 +1944,7 @@ def _check_shell_geometry() -> None:
 def _check_title_anchors() -> None:
     """标题锚点的判别力（合成帧）：字区有墨 ⇒ 通过；墨穿到尾部 ⇒ 失败；长标题的尾部起点右移。"""
     from PIL import Image, ImageDraw
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     ink, tail = shell_anchors("seq")[5], shell_anchors("seq")[6]
     assert ink[4] == "text" and len(ink) >= 6 and isinstance(tail, ClassCount) and tail.sense == ABSENT
     img = Image.new("RGB", (W, H), px["bg"])
@@ -1979,7 +1968,7 @@ def _check_title_anchors() -> None:
 
 def _check_anchor_checker() -> None:
     from PIL import Image, ImageDraw
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     img = Image.new("RGB", (W, H), px["bg"])
     d = ImageDraw.Draw(img)
     d.rectangle((100, 100, 200, 150), fill=px["accent"])
@@ -1996,8 +1985,9 @@ def _check_anchor_checker() -> None:
     img2 = Image.new("RGB", (W, H), px["bg"])
     d2 = ImageDraw.Draw(img2)
     d2.rectangle((100, 100, 120, 120), fill=px["accent"])
-    d2.rectangle((140, 100, 160, 120), fill=px["track1"])
-    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "track1"), PRESENT, 800), px,
+    # SLOOP GO 深色里 accent 与轨 1 同色，不能用 track1 当「另一类」：取轨 2（≠ accent）。
+    d2.rectangle((140, 100, 160, 120), fill=px["track2"])
+    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "track2"), PRESENT, 800), px,
                            SAMPLE_CTX)
     assert ok is True, f"AnyInk 两类合计应命中：{msg}"
     ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "error"), PRESENT, 800), px,
@@ -2057,7 +2047,7 @@ def _check_state_contrast() -> None:
                 f"{page}: PRESENT {box} {cls} 在 default 条目里没有同框同类的 ABSENT 对照"
             n_pairs += 1
     assert n_pairs >= 1, "状态对照不足（LIVE 的 PLAY 实色至少一组）"
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     from PIL import Image, ImageDraw
     # LIVE 工具条 PLAY：播放 = accent 实色；停止 = accent 41% 混 panel（非 accent）
     img = Image.new("RGB", (W, H), px["bg"])
@@ -2073,7 +2063,7 @@ def _check_state_contrast() -> None:
 
 def _placeholder(entry: dict, path: Path) -> None:
     from PIL import Image, ImageDraw
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     img = Image.new("RGB", (W, H), px["bg"])
     d = ImageDraw.Draw(img)
     d.rectangle((16, TABCAT, W - 16, H - 16), fill=px["panel_hi"])
@@ -2305,7 +2295,7 @@ def run_selftest() -> None:
     _check_startup_reboot_lost()
     _check_abort_messages()
     print(f"自测断言全部通过（MATRIX {len(MATRIX)} 条目 / {len(PAGES)} 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、"
-          f"壳锚点 9 个且页内锚点 y≥72、每页 ≤{SHEET_COLS * 5} 格；MONO 主题色派生 = inject 实测常量；"
+          f"壳锚点 9 个且页内锚点 y≥72、每页 ≤{SHEET_COLS * 5} 格；主题色唯一来源 theme_colors.json（7 档、inject 常量同源）；"
           f"壳/菜单几何 = theme.h/shell_menu.h/ui_menu.h；标题长度带判别；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
           f"device/recorder 条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
           f"bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；"
