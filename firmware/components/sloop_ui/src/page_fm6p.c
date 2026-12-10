@@ -2,8 +2,8 @@
  * FM6 patch 编辑页（5E-4 Task 19；版式对齐 Sloop Go 的 4.png / Fm6Screen.kt）。
  *
  * 结构（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H = 72）：
- *  - 页眉（自绘对象）：`FM6 patches` + Live/Store 芯片 + 右侧状态字（live / unsent
- *    edits / sending）+ 动作状态行。
+ *  - 页眉（自绘对象）：Live/Store 芯片 + 右侧状态字（live / unsent
+ *    edits / sending）+ 动作状态行（页名由 5F 壳承担，页内不再重复）。
  *  - 库条卡（自绘）：Track 三轨 chip（`1 · FM6`）转成该轨引擎名、Read from track /
  *    Send to track、Slot 下拉、Load into editor / Store in Bn / Use on track n /
  *    Erase；非 FM6 轨多一行提示 + `Switch track n to FM6`。
@@ -588,8 +588,6 @@ static void header_draw(lv_event_t *e)
     lv_obj_get_coords(obj, &a);
     char text[64];
 
-    draw_label(layer, a.x1 + FM6P_TITLE_X, a.y1 + FM6P_TITLE_Y, FM6P_TITLE_W, FM6P_TITLE_H,
-               "FM6 patches", UI_TEXT, LV_TEXT_ALIGN_LEFT, &jbmono_20);
     draw_chip(layer, a.x1 + FM6P_LIVE_X, a.y1 + FM6P_CHIP_Y, FM6P_MODE_W, FM6P_CHIP_H, "Live", s_live, true);
     draw_chip(layer, a.x1 + FM6P_STORE_X, a.y1 + FM6P_CHIP_Y, FM6P_STORE_W, FM6P_CHIP_H, "Store", !s_live,
               true);
@@ -605,7 +603,7 @@ static void header_draw(lv_event_t *e)
     const char *msg = msg_get(&err);
     snprintf(text, sizeof(text), "%s", msg);
     draw_label(layer, a.x1 + FM6P_STATUS_X, a.y1 + FM6P_STATUS_Y, FM6P_STATUS_W, FM6P_STATUS_H, text,
-               err ? UI_ERROR : (text[0] != '\0' ? ui_track_color(1) : UI_TEXT_DIM), LV_TEXT_ALIGN_LEFT,
+               err ? UI_ERROR : (text[0] != '\0' ? ui_track_color(1) : UI_TEXT_DIM), LV_TEXT_ALIGN_RIGHT,
                &jbmono_14);
 }
 

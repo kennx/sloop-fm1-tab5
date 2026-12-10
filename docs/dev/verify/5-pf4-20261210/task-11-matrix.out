@@ -1,0 +1,670 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /tmp/opencode/mx2/matrix-20261210-182517
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.2s）
+  [PASS] STORE AUTO OFF
+  [PASS] R23 palette/theme_on 读回 (5, 0)（期望 5/0 = sloop_go_dark）
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI tools
+  [PASS] tools-default: 落地页 page=18（期望 18）
+  [fw] SCR
+  [fw] I (8190) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/tools-default.png  (1280x720 rgb565)
+  [PASS] tools-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] tools-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] tools-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] tools-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] tools-default.png: region(124,14,249,58) text 命中 159（≥60） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] tools-default.png: count(249, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] tools-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] tools-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] tools-default.png: (54,210) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-default.png: region(24,92,1264,132) text_dim 命中 437（≥40） 最近 (184, 188, 184) 期望 (184, 188, 184)
+  [PASS] tools-default.png: text(408, 192, 768, 332) text 墨量 766（≥100） 右12px 0（=0）
+  [PASS] tools-menu: UI MENU 选中行 = 当前页（open=1 sel=9 page=tools，期望 1/9/tools）
+  [PASS] tools-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (22640) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/tools-menu.png  (1280x720 rgb565)
+  [PASS] tools-menu.png: count(127, 371, 521, 405) panel_sel present 命中 12901（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] tools-menu.png: (129,388) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] tools-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] tools-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-menu: UI MENU CLOSE: open=0
+  [PASS] tools-menu: 关闭菜单不改页
+  [PASS] tools-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI tools
+  [PASS] TAP CLRSEQ → armed status="AGAIN TO CONFIRM"
+  [PASS] TOOLS CLRSEQ 只预备：armed=True status='AGAIN TO CONFIRM'
+  [PASS] tools-armed: 落地页 page=18（期望 18）
+  [fw] SCR
+  [fw] I (37520) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/tools-armed.png  (1280x720 rgb565)
+  [PASS] tools-armed.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] tools-armed.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] tools-armed.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] tools-armed.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-armed.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-armed.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] tools-armed.png: region(124,14,249,58) text 命中 159（≥60） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] tools-armed.png: count(249, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] tools-armed.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] tools-armed.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] tools-armed.png: (54,210) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] tools-armed.png: (438,210) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] tools-armed.png: region(24,92,1264,132) accent 命中 1199（≥40） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] 预备超时未执行：LIVEHASH 2B3FB20F == 2B3FB20F
+  [PASS] TAP CLRSEQ → armed status="AGAIN TO CONFIRM"
+  [PASS] 再次点 CLRSEQ 仍是预备（上一次已过期）：armed=True status='AGAIN TO CONFIRM'
+  [PASS] 第二次预备也已过期：LIVEHASH 2B3FB20F == 2B3FB20F
+  [PASS] tools-armed.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sample
+  [PASS] UI SAMPLE CLEAR
+  [PASS] UI SAMPLE MODE files
+  [PASS] sample-default: 落地页 page=8（期望 8）
+  [fw] SCR
+  [fw] I (59080) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/sample-default.png  (1280x720 rgb565)
+  [PASS] sample-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sample-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-default.png: region(124,14,262,58) text 命中 190（≥72） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-default.png: count(262, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] sample-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] sample-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] sample-default.png: region(24,80,258,104) panel_hi 命中 5214（≥200） 最近 (24, 24, 24) 期望 (24, 24, 24)
+  [PASS] sample-default.png: region(1080,196,1156,220) accent 命中 1648（≥500） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] sample-default.png: region(56,298,1224,338) text_dim 命中 460（≥40） 最近 (184, 188, 184) 期望 (184, 188, 184)
+  [PASS] sample-default.png: (20,192) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 10）
+  [PASS] sample-default.png: text(16, 76, 266, 108) text 墨量 115（≥100） 右12px 0（=0）
+  [PASS] sample-menu: UI MENU 选中行 = 当前页（open=1 sel=6 page=sample，期望 1/6/sample）
+  [PASS] sample-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (73490) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/sample-menu.png  (1280x720 rgb565)
+  [PASS] sample-menu.png: count(127, 251, 521, 285) panel_sel present 命中 12782（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] sample-menu.png: (129,268) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] sample-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-menu: UI MENU CLOSE: open=0
+  [PASS] sample-menu: 关闭菜单不改页
+  [PASS] sample-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sample
+  [PASS] SAMPLE 清源列表
+  [PASS] SAMPLE Files 模式
+  [PASS] SAMPLE PICK tone.wav
+  [PASS] SAMPLE PICK piano_C4.wav
+  [PASS] SAMPLE PICK pad_G5.wav
+  [PASS] SAMPLE 文件行焦点 = 第 0 行
+  [PASS] sample-files: 落地页 page=8（期望 8）
+  [fw] SCR
+  [fw] I (91090) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/sample-files.png  (1280x720 rgb565)
+  [PASS] sample-files.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sample-files.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-files.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-files.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-files.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-files.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-files.png: region(124,14,262,58) text 命中 190（≥72） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-files.png: count(262, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] sample-files.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] sample-files.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] sample-files.png: region(24,80,258,104) panel_hi 命中 5214（≥200） 最近 (24, 24, 24) 期望 (24, 24, 24)
+  [PASS] sample-files.png: region(1080,196,1156,220) accent 命中 1648（≥500） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] sample-files.png: count(24, 278, 1256, 318) panel_sel present 命中 48206（≥100） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] sample-files.png: region(74,278,434,318) text 命中 77（≥30） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-files.png: region(36,278,66,318) accent 命中 3（≥2） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] sample-files.png: region(32,234,932,248) accent 命中 8470（≥1000） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] sample-files.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI sample
+  [PASS] SAMPLE 清源列表
+  [PASS] SAMPLE Files 模式
+  [PASS] SAMPLE PICK tone.wav
+  [PASS] SAMPLE PICK piano_C4.wav
+  [PASS] SAMPLE PICK pad_G5.wav
+  [PASS] SAMPLE 文件行焦点 = 第 0 行
+  [PASS] UI SAMPLE MODE chop
+  [PASS] sample-chop Grid 归一：div=0（期望 0 = 1 bar）
+  [PASS] sample-chop Equal 归一：value=8（期望 8）
+  [PASS] UI SAMPLE MARK equal
+  [PASS] sample-chop: 落地页 page=8（期望 8）
+  [fw] SCR
+  [fw] I (112030) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/sample-chop.png  (1280x720 rgb565)
+  [PASS] sample-chop.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] sample-chop.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-chop.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] sample-chop.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-chop.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] sample-chop.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-chop.png: region(124,14,262,58) text 命中 190（≥72） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] sample-chop.png: count(262, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] sample-chop.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] sample-chop.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] sample-chop.png: region(1176,196,1252,220) accent 命中 1657（≥500） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] sample-chop.png: region(32,230,1248,390) text_dim 命中 9057（≥100） 最近 (184, 188, 184) 期望 (184, 188, 184)
+  [PASS] sample-chop.png: region(38,242,184,378) panel_sel 命中 17731（≥100） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] sample-chop.png: (33,310) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 8）
+  [PASS] sample-chop.png: count(20, 676, 86, 712) accent present 命中 2267（≥400） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] sample-chop.png: count(98, 676, 164, 712) panel_hi present 命中 2218（≥400） 最近 (24, 24, 24) 期望 (24, 24, 24)
+  [PASS] sample-chop.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI dsyn
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 0
+  [PASS] UI DSYN PAGE 0
+  [PASS] dsyn-default: 落地页 page=12（期望 12）
+  [fw] SCR
+  [fw] I (126940) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/dsyn-default.png  (1280x720 rgb565)
+  [PASS] dsyn-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] dsyn-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: region(124,14,236,58) text 命中 134（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] dsyn-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] dsyn-default.png: (36,80) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-default.png: (26,652) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-default.png: (1196,652) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-default.png: count(28, 146, 120, 178) accent present 命中 2696（≥500） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] dsyn-default.png: count(28, 124, 1252, 142) accent+track1 PRESENT 命中 342（≥100）
+  [PASS] dsyn-default.png: count(24, 232, 184, 254) text present 命中 47（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: count(656, 232, 816, 254) text present 命中 60（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: count(24, 460, 184, 482) text present 命中 66（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: count(656, 460, 816, 482) text present 命中 55（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-default.png: text(128, 146, 308, 178) text 墨量 142（≥100） 右12px 0（=0）
+  [PASS] dsyn-default.png: (36,258) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-default.png: (668,258) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-menu: UI MENU 选中行 = 当前页（open=1 sel=7 page=dsyn，期望 1/7/dsyn）
+  [PASS] dsyn-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (141390) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/dsyn-menu.png  (1280x720 rgb565)
+  [PASS] dsyn-menu.png: count(127, 291, 521, 325) panel_sel present 命中 12913（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] dsyn-menu.png: (129,308) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-menu: UI MENU CLOSE: open=0
+  [PASS] dsyn-menu: 关闭菜单不改页
+  [PASS] dsyn-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI dsyn
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 0
+  [PASS] UI DSYN PAGE 1
+  [PASS] dsyn-noise: 落地页 page=12（期望 12）
+  [fw] SCR
+  [fw] I (156380) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/dsyn-noise.png  (1280x720 rgb565)
+  [PASS] dsyn-noise.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] dsyn-noise.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-noise.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-noise.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-noise.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-noise.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-noise.png: region(124,14,236,58) text 命中 134（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-noise.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] dsyn-noise.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] dsyn-noise.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] dsyn-noise.png: (36,80) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-noise.png: (26,652) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-noise.png: count(28, 124, 1252, 142) accent+track1 PRESENT 命中 342（≥100）
+  [PASS] dsyn-noise.png: count(656, 232, 816, 254) text present 命中 60（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-noise.png: (668,258) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-noise.png: (36,258) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-noise.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI dsyn
+  [PASS] UI DSYN KIT 0
+  [PASS] UI DSYN LANE 5
+  [PASS] UI DSYN PAGE 3
+  [PASS] dsyn-lanes: 落地页 page=12（期望 12）
+  [fw] SCR
+  [fw] I (171460) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/dsyn-lanes.png  (1280x720 rgb565)
+  [PASS] dsyn-lanes.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] dsyn-lanes.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-lanes.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] dsyn-lanes.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-lanes.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-lanes.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-lanes.png: region(124,14,236,58) text 命中 134（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-lanes.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] dsyn-lanes.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] dsyn-lanes.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] dsyn-lanes.png: (416,652) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-lanes.png: (26,652) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-lanes.png: (1196,652) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] dsyn-lanes.png: count(28, 124, 1252, 142) accent+track1 PRESENT 命中 342（≥100）
+  [PASS] dsyn-lanes.png: count(656, 460, 816, 482) text present 命中 55（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] dsyn-lanes.png: (668,486) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] dsyn-lanes.png: (36,258) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] UI DSYN LANE 0
+  [PASS] dsyn-lanes.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] fm6p-default: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (186950) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/fm6p-default.png  (1280x720 rgb565)
+  [PASS] fm6p-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-default.png: region(124,14,236,58) text 命中 126（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-default.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] fm6p-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] fm6p-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] fm6p-default.png: (86,151) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] fm6p-default.png: (92,180) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-default.png: (424,428) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] fm6p-default.png: count(368, 242, 708, 350) accent present 命中 1734（≥50） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] fm6p-default.png: count(16, 76, 88, 104) accent present 命中 1807（≥600） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] fm6p-default.png: count(184, 76, 992, 104) bg present 命中 22624（≥20000） 最近 (0, 0, 0) 期望 (0, 0, 0)
+  [PASS] fm6p-default.png: count(18, 638, 188, 660) text present 命中 36（≥10） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-default.png: count(646, 638, 816, 660) text present 命中 74（≥10） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-menu: UI MENU 选中行 = 当前页（open=1 sel=8 page=fm6p，期望 1/8/fm6p）
+  [PASS] fm6p-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (201370) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/fm6p-menu.png  (1280x720 rgb565)
+  [PASS] fm6p-menu.png: count(127, 331, 521, 365) panel_sel present 命中 12931（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] fm6p-menu.png: (129,348) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] fm6p-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-menu: UI MENU CLOSE: open=0
+  [PASS] fm6p-menu: 关闭菜单不改页
+  [PASS] fm6p-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] UI FM6P OP 2
+  [PASS] fm6p-ops: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (217320) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/fm6p-ops.png  (1280x720 rgb565)
+  [PASS] fm6p-ops.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-ops.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-ops.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-ops.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-ops.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-ops.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-ops.png: region(124,14,236,58) text 命中 126（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-ops.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] fm6p-ops.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] fm6p-ops.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] fm6p-ops.png: (1278,428) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] fm6p-ops.png: (874,402) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] fm6p-ops.png: (424,428) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-ops.png: count(368, 242, 708, 350) accent present 命中 1734（≥50） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] fm6p-ops.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] UI FM6P FOCUS 129
+  [PASS] fm6p-lfo: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (233090) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/fm6p-lfo.png  (1280x720 rgb565)
+  [PASS] fm6p-lfo.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-lfo.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-lfo.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-lfo.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-lfo.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-lfo.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-lfo.png: region(124,14,236,58) text 命中 126（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-lfo.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] fm6p-lfo.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] fm6p-lfo.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] fm6p-lfo.png: (11,684) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] fm6p-lfo.png: (639,684) panel_hi 实测 (8, 12, 8) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-lfo.png: count(18, 638, 188, 660) text present 命中 36（≥10） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-lfo.png: count(646, 638, 816, 660) text present 命中 74（≥10） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-lfo.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI FM6P TRACK 0
+  [PASS] UI FM6P OP 0
+  [PASS] UI FM6P FOCUS 0
+  [PASS] UI FM6P MODE live
+  [PASS] UI fm6p
+  [PASS] TAP 853 258
+  [PASS] fm6p-alg: 落地页 page=13（期望 13）
+  [fw] SCR
+  [fw] I (248870) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/fm6p-alg.png  (1280x720 rgb565)
+  [PASS] fm6p-alg.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] fm6p-alg.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-alg.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] fm6p-alg.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-alg.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] fm6p-alg.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-alg.png: region(124,14,236,58) text 命中 126（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-alg.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] fm6p-alg.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] fm6p-alg.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] fm6p-alg.png: count(300, 212, 972, 612) accent present 命中 7299（≥500） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] fm6p-alg.png: count(320, 180, 760, 204) text present 命中 252（≥20） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] fm6p-alg.png: count(300, 212, 972, 612) panel present 命中 246476（≥1000） 最近 (8, 12, 8) 期望 (8, 12, 8)
+  [PASS] fm6p-alg.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI patterns
+  [PASS] TAP 104 96
+  [PASS] patterns-default: 落地页 page=22（期望 22）
+  [fw] SCR
+  [fw] I (264420) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/patterns-default.png  (1280x720 rgb565)
+  [PASS] patterns-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] patterns-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] patterns-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] patterns-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] patterns-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] patterns-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] patterns-default.png: region(124,14,288,58) text 命中 280（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] patterns-default.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] patterns-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] patterns-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] patterns-default.png: (32,86) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 10）
+  [PASS] patterns-default.png: (204,86) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 10）
+  [PASS] patterns-default.png: (24,136) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 8）
+  [PASS] patterns-default.png: count(24, 136, 232, 190) accent present 命中 455（≥40） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] patterns-default.png: count(384, 76, 780, 112) bg present 命中 14256（≥12000） 最近 (0, 0, 0) 期望 (0, 0, 0)
+  [PASS] patterns-default.png: (976,163) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 10）
+  [PASS] patterns-menu: UI MENU 选中行 = 当前页（open=1 sel=2 page=patterns，期望 1/2/patterns）
+  [PASS] patterns-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (278950) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/patterns-menu.png  (1280x720 rgb565)
+  [PASS] patterns-menu.png: count(127, 91, 521, 125) panel_sel present 命中 12651（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] patterns-menu.png: (129,108) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] patterns-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] patterns-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] patterns-menu: UI MENU CLOSE: open=0
+  [PASS] patterns-menu: 关闭菜单不改页
+  [PASS] patterns-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI patterns
+  [PASS] TAP 276 96
+  [PASS] patterns-drums: 落地页 page=22（期望 22）
+  [fw] SCR
+  [fw] I (294080) sloop_console: SCR: 传输前 PSRAM 剩余 26843164 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/patterns-drums.png  (1280x720 rgb565)
+  [PASS] patterns-drums.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] patterns-drums.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] patterns-drums.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] patterns-drums.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] patterns-drums.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] patterns-drums.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] patterns-drums.png: region(124,14,288,58) text 命中 280（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] patterns-drums.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] patterns-drums.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] patterns-drums.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] patterns-drums.png: (32,86) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 10）
+  [PASS] patterns-drums.png: (204,86) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 10）
+  [PASS] patterns-drums.png: (24,136) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 8）
+  [PASS] patterns-drums.png: count(24, 136, 232, 190) track3 present 命中 616（≥40） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] patterns-drums.png: (976,163) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 10）
+  [PASS] patterns-drums.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] recorder-default: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (309000) sloop_console: SCR: 传输前 PSRAM 剩余 26841336 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/recorder-default.png  (1280x720 rgb565)
+  [PASS] recorder-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: region(124,14,288,58) text 命中 279（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] recorder-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] recorder-default.png: count(424, 96, 992, 136) bg present 命中 22720（≥20000） 最近 (0, 0, 0) 期望 (0, 0, 0)
+  [PASS] recorder-default.png: count(24, 96, 144, 136) accent present 命中 4603（≥2000） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] recorder-default.png: count(1000, 96, 1256, 136) track1+accent+text_dim PRESENT 命中 19900（≥2000）
+  [PASS] recorder-default.png: text(1008, 96, 1248, 136) bg 墨量 57（≥30） 右12px 0（=0）
+  [PASS] recorder-default.png: text(24, 682, 1256, 720) text_dim 墨量 155（≥80） 右12px 0（=0）
+  [PASS] recorder-default.png: (282,102) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 10）
+  [PASS] recorder-default.png: count(24, 192, 724, 218) text present 命中 134（≥60） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-menu: UI MENU 选中行 = 当前页（open=1 sel=14 page=recorder，期望 1/14/recorder）
+  [PASS] recorder-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (323630) sloop_console: SCR: 传输前 PSRAM 剩余 26841336 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/recorder-menu.png  (1280x720 rgb565)
+  [PASS] recorder-menu.png: count(127, 571, 521, 605) panel_sel present 命中 12576（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] recorder-menu.png: (129,588) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] recorder-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-menu: UI MENU CLOSE: open=0
+  [PASS] recorder-menu: 关闭菜单不改页
+  [PASS] recorder-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 84 116
+  [PASS] REC MONITOR off
+  [PASS] UI QUIESCE on
+  [PASS] REC STOP
+  [PASS] recorder-recording: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (341770) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/recorder-recording.png  (1280x720 rgb565)
+  [PASS] recorder-recording.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-recording.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-recording.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-recording.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-recording.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-recording.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-recording.png: region(124,14,288,58) text 命中 279（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-recording.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] recorder-recording.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] recorder-recording.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] recorder-recording.png: count(24, 96, 144, 136) error present 命中 4559（≥2000） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] recorder-recording.png: count(160, 96, 260, 136) error present 命中 135（≥20） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] recorder-recording.png: count(1000, 96, 1256, 136) error present 命中 10031（≥2000） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] recorder-recording.png: count(424, 96, 992, 136) bg present 命中 22720（≥20000） 最近 (0, 0, 0) 期望 (0, 0, 0)
+  [PASS] recorder-recording：删除条目 take 文件
+  [PASS] UI QUIESCE off
+  [PASS] recorder-recording.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 346 116
+  [PASS] recorder-test: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (357750) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/recorder-test.png  (1280x720 rgb565)
+  [PASS] recorder-test.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-test.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-test.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-test.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-test.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-test.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: region(124,14,288,58) text 命中 279（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] recorder-test.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] recorder-test.png: count(276, 96, 416, 136) accent present 命中 5381（≥2000） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] recorder-test.png: count(24, 648, 1256, 680) text_dim present 命中 86（≥40） 最近 (184, 188, 184) 期望 (184, 188, 184)
+  [PASS] recorder-test.png: count(36, 402, 548, 428) text present 命中 81（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: count(424, 96, 992, 136) bg present 命中 22720（≥20000） 最近 (0, 0, 0) 期望 (0, 0, 0)
+  [PASS] REC MONITOR off
+  [PASS] recorder-test.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+[SKIP] recorder-no-link: needs link=none（got ready: FM-1 attached） — 条目未验证（硬件前提不满足；不是通过）
+  [PASS] UI song
+  [PASS] song-default: 落地页 page=11（期望 11）
+  [fw] SCR
+  [fw] I (373660) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/song-default.png  (1280x720 rgb565)
+  [PASS] song-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] song-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] song-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] song-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] song-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] song-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] song-default.png: region(124,14,236,58) text 命中 140（≥48） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] song-default.png: count(236, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] song-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] song-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] song-default.png: (36,148) panel_sel 实测 (32, 36, 32) 期望 (32, 36, 32)（容差 14）
+  [PASS] song-default.png: (36,212) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 14）
+  [PASS] song-default.png: (36,274) panel_sel 实测 (32, 36, 32) 期望 (32, 36, 32)（容差 14）
+  [PASS] song-default.png: region(16,80,1260,128) text 命中 580（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] song-menu: UI MENU 选中行 = 当前页（open=1 sel=3 page=song，期望 1/3/song）
+  [PASS] song-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (388020) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/song-menu.png  (1280x720 rgb565)
+  [PASS] song-menu.png: count(127, 131, 521, 165) panel_sel present 命中 12888（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] song-menu.png: (129,148) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] song-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] song-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] song-menu: UI MENU CLOSE: open=0
+  [PASS] song-menu: 关闭菜单不改页
+  [PASS] song-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI projects
+  [PASS] projects-default: 落地页 page=9（期望 9）
+  [fw] SCR
+  [fw] I (402690) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/projects-default.png  (1280x720 rgb565)
+  [PASS] projects-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] projects-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] projects-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] projects-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] projects-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] projects-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] projects-default.png: region(124,14,288,58) text 命中 267（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] projects-default.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] projects-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] projects-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] projects-default.png: (64,372) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 8）
+  [PASS] projects-default.png: (134,362) track1 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] projects-default.png: region(900,90,1264,134) text_dim 命中 792（≥20） 最近 (184, 188, 184) 期望 (184, 188, 184)
+  [PASS] projects-menu: UI MENU 选中行 = 当前页（open=1 sel=10 page=projects，期望 1/10/projects）
+  [PASS] projects-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (417020) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/projects-menu.png  (1280x720 rgb565)
+  [PASS] projects-menu.png: count(127, 411, 521, 445) panel_sel present 命中 12685（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] projects-menu.png: (129,428) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] projects-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] projects-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] projects-menu: UI MENU CLOSE: open=0
+  [PASS] projects-menu: 关闭菜单不改页
+  [PASS] projects-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI presets
+  [PASS] presets-default: 落地页 page=10（期望 10）
+  [fw] SCR
+  [fw] I (431710) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/presets-default.png  (1280x720 rgb565)
+  [PASS] presets-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] presets-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] presets-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] presets-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] presets-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] presets-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] presets-default.png: region(124,14,275,58) text 命中 239（≥84） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] presets-default.png: count(275, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] presets-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] presets-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] presets-default.png: (36,552) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] presets-default.png: (152,552) track1 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] presets-default.png: count(38, 168, 166, 224) panel_sel present 命中 6872（≥500） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] presets-default.png: count(190, 168, 318, 224) panel present 命中 6825（≥500） 最近 (8, 12, 8) 期望 (8, 12, 8)
+  [PASS] presets-default.png: text(30, 160, 174, 232) text+text_dim 墨量 94（≥20） 右12px 0（=0）
+  [PASS] presets-menu: UI MENU 选中行 = 当前页（open=1 sel=11 page=presets，期望 1/11/presets）
+  [PASS] presets-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (446080) sloop_console: SCR: 传输前 PSRAM 剩余 23984804 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/mx2/matrix-20261210-182517/presets-menu.png  (1280x720 rgb565)
+  [PASS] presets-menu.png: count(127, 451, 521, 485) panel_sel present 命中 12742（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] presets-menu.png: (129,468) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] presets-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] presets-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] presets-menu: UI MENU CLOSE: open=0
+  [PASS] presets-menu: 关闭菜单不改页
+  [PASS] presets-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI seq
+  [PASS] 四轨引擎·预置回到起点：{0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}（期望 {0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(0, (0, 16), 20, 5, 0)（期望 (0, (0, 16), 20, 5, 0)）
+  [PASS] LIVEHASH 2B3FB20F == 起点 2B3FB20F
+  [PASS] STORE AUTO on
+[INFO] PNG 20/21 张（SKIP 1 条：['recorder-no-link']）；锚点 285 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 2B3FB20F）；autosave 回到原来的 on
+[INFO] 联系表 10 张
+[PASS] screenshot_matrix: 20 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原；**SKIP 1 条未验证**（硬件前提不满足，换条件后补跑）：['recorder-no-link']（/tmp/opencode/mx2/matrix-20261210-182517）

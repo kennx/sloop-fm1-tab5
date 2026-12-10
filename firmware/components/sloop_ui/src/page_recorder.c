@@ -3,8 +3,8 @@
  * §2.5 / §3.1，上游蓝本 Sloop Go 1.8.0 的 RecorderScreen.kt / RecorderEditor.kt）。
  *
  * 版式（屏幕绝对坐标；画布 = 页面区 (0, 16) 的 1280×632，屏幕 y∈[88,720)）：
- *  - 页眉 y∈[96,136)：`RECORDER` 标题 / `Rec|Stop` 按钮 / `mm:ss` 计时 / `Test` 监听开关 /
- *    右上状态徽章（`REC` 红 / `NO FM-1` 黄 / `NO SD` 灰 / `READY` 绿）；
+ *  - 页眉 y∈[96,136)：`Rec|Stop` 按钮 / `mm:ss` 计时 / `Test` 监听开关 / 右上状态徽章
+ *    （`REC` 红 / `NO FM-1` 黄 / `NO SD` 灰 / `READY` 绿）；页名由 5F 壳承担，页内不再重复；
  *  - 设置行 y∈[144,184)：`NAME <prefix>`（文本模态 → sloop_rec_set_name）/ `+ date` 开关 /
  *    只读的 `WAV 44.1k 16 bit 2 ch SD ~10.6 MB/min`；
  *  - 三张旋钮卡 y∈[192,392)：Compressor 6 / Limiter 2 / Waveform 2；卡头带 COMP / LIM 开关；
@@ -596,9 +596,6 @@ static void draw_header(lv_layer_t *layer)
     char buf[32];
     const bool recording = s_key.rec != 0;
     const bool ready = s_key.uac == 1 && s_key.sd != 0;
-
-    rec_text(layer, REC_FONT_BIG, REC_TITLE_X, REC_HEAD_Y, REC_TITLE_W, REC_HEAD_H, UI_TEXT,
-             LV_TEXT_ALIGN_LEFT, "RECORDER");
 
     /* Rec / Stop */
     const uint32_t btn_bg = recording ? UI_ERROR : (ready ? UI_ACCENT : rec_blend(UI_ACCENT, UI_BG, 90));

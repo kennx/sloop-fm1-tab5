@@ -666,12 +666,13 @@ def sub_tab_probe(i: int) -> tuple:
 
 
 # PATTERNS 页（5E-5 Task 24；page_patterns_layout.h 同源）：kind chip / 行 / 按钮的屏幕绝对
-# 坐标（页内 + 72px 页签条）。行 0 起始 y = 56，行高 70、间距 4。
+# 坐标（页内 + 72px 页签条）。行 0 起始 y = 56，行高 70、间距 4。页名在壳里，页内无标题
+# ⇒ chip 从 x=24 起（5F-4 Task 11）。
 PAT_PAGE_ID = 22
-PAT_CHIP_PIANO = (430 + 80, SHELL_H + 8 + 16)
-PAT_CHIP_DRUMS = (430 + 160 + 12 + 80, SHELL_H + 8 + 16)
-PAT_CHIP_PIANO_PROBE = (430 + 8, SHELL_H + 8 + 6)
-PAT_CHIP_DRUMS_PROBE = (430 + 160 + 12 + 8, SHELL_H + 8 + 6)
+PAT_CHIP_PIANO = (24 + 80, SHELL_H + 8 + 16)
+PAT_CHIP_DRUMS = (24 + 160 + 12 + 80, SHELL_H + 8 + 16)
+PAT_CHIP_PIANO_PROBE = (24 + 8, SHELL_H + 8 + 6)
+PAT_CHIP_DRUMS_PROBE = (24 + 160 + 12 + 8, SHELL_H + 8 + 6)
 PAT_ROW0_Y = SHELL_H + 56
 PAT_ROW_PITCH = 74
 PAT_LOAD = (16 + 912 + 48, PAT_ROW0_Y + 17 + 18)
@@ -683,8 +684,8 @@ PAT_DELETE = (16 + 912 + 208 + 48, PAT_ROW0_Y + 17 + 18)
 # Spectrum 电源开关。旋钮格：Compressor 6 列（x0=32、格宽 114）、Limiter 2 列（x0=744、
 # 格宽 122）、Waveform 2 列（x0=1016、格宽 116）；环心 y = 222+62 = 284。
 REC_PAGE_ID = 23
-REC_BTN = (360 + 120 // 2, 96 + 40 // 2)          # Rec（idle）/ Stop（recording）
-REC_TEST = (612 + 140 // 2, 96 + 40 // 2)
+REC_BTN = (24 + 120 // 2, 96 + 40 // 2)           # Rec（idle）/ Stop（recording）；页名在壳里 ⇒ x=24
+REC_TEST = (276 + 140 // 2, 96 + 40 // 2)
 REC_NAME = (24 + 220 // 2, 144 + 40 // 2)
 REC_DATE = (256 + 140 // 2, 144 + 40 // 2)
 REC_BADGE_BOX = (1000, 96, 1256, 136)
@@ -2965,8 +2966,8 @@ def sound_row_xy(row: int, delta: int) -> tuple:
 # （页内坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生，不写死数字；
 # 页面布局改动时先改页面宏、再同步这里（与 seq_hdr_xy / param_knob_xy 同纪律）。
 DSYN_HEAD_Y, DSYN_HEAD_H = 72 + 4, 32          # DSYN_HEAD_Y / DSYN_HEAD_H
-DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 150, 96, 96
-DSYN_RESET_X, DSYN_RESET_W = 432, 84        # page_dsyn.c DSYN_RESET_X / DSYN_RESET_W
+DSYN_KIT_X0, DSYN_KIT_W, DSYN_KIT_PITCH = 16, 96, 96
+DSYN_RESET_X, DSYN_RESET_W = 298, 84        # page_dsyn.c DSYN_RESET_X / DSYN_RESET_W
 DSYN_STATUS_X, DSYN_STATUS_W = 524, 740
 DSYN_ACTION_Y, DSYN_ACTION_H = 72 + 44, 104
 DSYN_BTN_Y, DSYN_BTN_H = 72 + 44 + 30, 32
@@ -3121,8 +3122,8 @@ def region_count(img, box: tuple, rgb: tuple, tol: int = 24) -> int:
 
 # FM6 页（5E-4 Task 19）：与 firmware/components/sloop_ui/src/page_fm6p_layout.h 同名同值
 # （页面区坐标 + 页签条 72）。TAP 命中点与像素探针一律由这些宏派生。
-FM6P_LIVE_X, FM6P_LIVE_Y, FM6P_MODE_W, FM6P_CHIP_H = 232, 72 + 4, 72, 28
-FM6P_STORE_X, FM6P_STORE_W = 312, 80
+FM6P_LIVE_X, FM6P_LIVE_Y, FM6P_MODE_W, FM6P_CHIP_H = 16, 72 + 4, 72, 28
+FM6P_STORE_X, FM6P_STORE_W = 96, 80
 FM6P_STATUS_BOX = (16, 72 + 36, 16 + 1248, 72 + 36 + 18)
 FM6P_LIB = (8, 58, 1264, 100)
 FM6P_LIB_TRACK_X, FM6P_LIB_TRACK_W, FM6P_LIB_TRACK_PITCH = 72, 100, 104
@@ -3502,7 +3503,7 @@ LVGL_STACK_FLOOR = 2048         # LVGL 任务栈最小余量门禁（字节；�
 # （y + SHELL_H=72）。顺序 = sloop_tool_t：0 CLEAR SEQ / 1 INIT SOUND / 2 NEW。
 TOOLS_CHIP = tuple((24 + i * 384 + 180, 72 + 120 + 70) for i in range(3))
 TOOLS_NAMES = ("CLRSEQ", "INITSOUND", "NEWPRJ")
-TOOLS_STATUS_BOX = (24, 92, 700, 130)   # 状态行 label (24,20) 28pt
+TOOLS_STATUS_BOX = (24, 92, 1264, 132)  # 状态行 label (24,20) 1240×40 28pt、文本右贴（5F-4 Task 11）
 # REC 配置行（5D-2 Task 5 从 TRANSPORT 归置到 TOOLS；page_tools.c 的 TOOLS_REC_*：一个自绘对象，
 # 标题行 40 高 + 三格 x=24+i*192、y=316+40、180×56；格间 12px 缝是页面背景）。格顺序 = QNT / MODE / START。
 TOOLS_REC = tuple((24 + i * 192 + 90, 72 + 316 + 40 + 28) for i in range(3))
@@ -6375,9 +6376,9 @@ PRE_CELL_X0, PRE_CELL_Y0, PRE_CELL_W, PRE_CELL_H = 30, 88, 144, 72
 PRE_CELL_PITCH_X, PRE_CELL_PITCH_Y = 152, 80
 PRE_BTN_X0, PRE_BTN_Y, PRE_BTN_W, PRE_BTN_H, PRE_BTN_PITCH = 24, 460, 100, 40, 116
 FILE_ACT_NAMES = ("save", "load", "erase")
-# 状态行（两页共用：页内 (24,20) 28pt，宽 1200）；OK=轨绿、STOP/ERROR/NO STORAGE=
+# 状态行（两页共用：页内 (24,20) 28pt、宽 1240 文本右贴）；OK=轨绿、STOP/ERROR/NO STORAGE=
 # UI_ERROR、DRUM=UI_ACCENT、EMPTY/初始=UI_TEXT_DIM（theme.h 的 ui_file_status_text）。
-FILE_STATUS_BOX = (24, 72 + 18, 720, 72 + 62)
+FILE_STATUS_BOX = (900, 72 + 18, 1264, 72 + 62)  # 状态行 28pt 文本右贴（5F-4 Task 11）
 
 
 def proj_card_xy(k: int) -> tuple:
@@ -6392,9 +6393,17 @@ def proj_btn_xy(k: int, act: int) -> tuple:
 
 
 def pre_cell_xy(slot: int) -> tuple:
-    """PRESETS 槽 slot（0..31，行优先 4×8）中心。"""
+    """PRESETS 槽 slot（0..31，行优先 4×8）中心（TAP 用：label 整格可点）。"""
     r, c = divmod(slot, 8)
     return (PRE_CELL_X0 + c * PRE_CELL_PITCH_X + PRE_CELL_W // 2,
+            72 + PRE_CELL_Y0 + r * PRE_CELL_PITCH_Y + PRE_CELL_H // 2)
+
+
+def pre_cell_probe(slot: int) -> tuple:
+    """槽左缘内 8px 的选中/未选中底色探针（避开居中两行文本：jbmono_14 行高 16，
+    第二行会压住格几何中心——Task 9 换字体后的既有漂移，Task 11 顺手钉到格左缘）。"""
+    r, c = divmod(slot, 8)
+    return (PRE_CELL_X0 + c * PRE_CELL_PITCH_X + 8,
             72 + PRE_CELL_Y0 + r * PRE_CELL_PITCH_Y + PRE_CELL_H // 2)
 
 
@@ -6634,8 +6643,8 @@ def run_store_file(s: Session) -> None:
         f"⓯ PRESET COUNT used=1（实得 {count}）")
 
     img = s.capture("task-12-presets")
-    s.probe(img, "⓯ 槽 3 选中底", *pre_cell_xy(3), C_PANEL_SEL, 8)
-    s.probe(img, "⓯ 槽 0 未选中底", *pre_cell_xy(0), C_PANEL, 8)
+    s.probe(img, "⓯ 槽 3 选中底", *pre_cell_probe(3), C_PANEL_SEL, 8)
+    s.probe(img, "⓯ 槽 0 未选中底", *pre_cell_probe(0), C_PANEL, 8)
     s.probe(img, "⓯ LOAD 按钮底", *pre_btn_probe(0), C_ACCENT)
     s.probe(img, "⓯ SAVE 按钮底", *pre_btn_probe(1), C_GREEN)
     s.probe(img, "⓯ ERASE 按钮底", *pre_btn_probe(2), C_ORANGE)
@@ -9424,7 +9433,7 @@ SAMPLE_TAB_H = 72
 SAMPLE_FIXTURES = ("tone.wav", "piano_C4.wav", "pad_G5.wav")
 SAMPLE_FIXTURE_DIR = "/in"   # FS/SMP 的路径是卷内相对路径（不是 /storage/in）
 SAMPLE_HEADER_Y, SAMPLE_HEADER_H = 4, 32
-SAMPLE_SLOT_X, SAMPLE_SLOT_W = 104, 250
+SAMPLE_SLOT_X, SAMPLE_SLOT_W = 16, 250
 SAMPLE_MENU_ROW_H = 28
 SAMPLE_OPEN_X, SAMPLE_OPEN_Y, SAMPLE_OPEN_W, SAMPLE_OPEN_H = 32, 120, 108, 32
 SAMPLE_FILES_X, SAMPLE_CHOP_X, SAMPLE_MODE_Y, SAMPLE_MODE_W, SAMPLE_MODE_H = 1076, 1172, 120, 84, 32
@@ -9461,7 +9470,7 @@ def sample_ui_menu_row_xy(row: int) -> tuple:
 
 
 def sample_ui_playon_xy(track: int) -> tuple:
-    return _sample_xy(700 + track * 48 + 22, SAMPLE_HEADER_Y + SAMPLE_HEADER_H // 2)
+    return _sample_xy(612 + track * 48 + 22, SAMPLE_HEADER_Y + SAMPLE_HEADER_H // 2)
 
 
 def sample_ui_files_xy() -> tuple:

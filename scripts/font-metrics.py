@@ -60,20 +60,19 @@ LABELS = [
     ("sample/slot", 14, "U4 v SNARE 2 4z", "SAMPLE_SLOT_W", "page_sample_layout.h"),
     ("sample/row", 14, "SNARE_02.WAV", "SAMPLE_COL_NAME_W", "page_sample_layout.h"),
     # DSYN
-    ("dsyn/title", 20, "Drum synth", "DSYN_TITLE_W", "dsyn_layout.h"),
     ("dsyn/kit", 14, "TECHNO 1", "DSYN_NAME_W", "dsyn_layout.h"),
     ("dsyn/use", 14, "Use on drum track", "DSYN_USE_W", "dsyn_layout.h"),
     ("dsyn/status", 14, "STOP BEFORE STORE DIRTY", "DSYN_STATUS_W", "dsyn_layout.h"),
     # FM6P
-    ("fm6p/title", 20, "FM6 patches", "FM6P_TITLE_W", "page_fm6p_layout.h"),
+    ("fm6p/chip", 14, "Store", "FM6P_STORE_W", "page_fm6p_layout.h"),
     ("fm6p/track", 14, "1 - DIGITAL", "FM6P_LIB_TRACK_W", "page_fm6p_layout.h"),
     ("fm6p/status", 14, "LOADED B27: INIT VOICE", "FM6P_STATUS_W", "page_fm6p_layout.h"),
     # PATTERNS
-    ("patterns/title", 28, "MIDI patterns", "PAT_TITLE_W", "page_patterns_layout.h"),
+    ("patterns/chip", 14, "Piano roll", "PAT_CHIP_W", "page_patterns_layout.h"),
     ("patterns/row", 20, "PATTERN 32 STEPS 128 BPM", "PAT_NAME_W", "page_patterns_layout.h"),
     ("patterns/status", 14, "BANK 3 / 8 patterns", "PAT_STATUS_W", "page_patterns_layout.h"),
     # RECORDER
-    ("recorder/title", 20, "RECORDER", "REC_TITLE_W", "page_recorder_layout.h"),
+    ("recorder/button", 14, "Stop", "REC_BTN_W", "page_recorder_layout.h"),
     ("recorder/badge", 14, "NO FM-1", "REC_BADGE_W", "page_recorder_layout.h"),
     ("recorder/info", 14, "WAV  44.1k  16 bit  2 ch  SD  ~10.6 MB/min", "REC_INFO_W",
      "page_recorder_layout.h"),

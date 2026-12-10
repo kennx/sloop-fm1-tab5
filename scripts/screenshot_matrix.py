@@ -492,7 +492,9 @@ DEV_PAGE_BOX = (0, TABCAT, W, TABCAT + len(inject.DEV_ROW) * inject.DEV_ROW_H)  
 # （与 inject.REC_* 同源）。recording = 红 Stop / 红计时 / 红 REC 徽章；test = Test chip
 # accent 实色 / 状态行 INPUT TEST（UI_TEXT_DIM）/ Spectrum 卡标题；no-link = NO FM-1 黄徽章 /
 # Rec 按钮灰（accent 缺席）/ 标题。default 条目在 MATRIX 里单独定义（任一徽章在场）。
-RECORDER_TITLE = ClassCount((24, 96, 324, 136), "text", PRESENT, 120)
+# 页名在壳里（5F-4 Task 11 删除页内 `RECORDER` 标题）：页眉左侧改为 Rec 按钮实色
+# （idle = accent，见下方 `ClassCount((24, 96, 144, 136), "accent", …)`）。
+RECORDER_HEADER_GAP = ClassCount((424, 96, 992, 136), "bg", PRESENT, 20000)
 RECORDER_STATUS = ClassCount((24, 648, 1256, 680), "text_dim", PRESENT, 40)
 RECORDER_SPECTRUM_TITLE = ClassCount((36, 402, 548, 428), "text", PRESENT, 40)
 
@@ -588,7 +590,10 @@ MATRIX = [
     E("fm6p", "default", ["@fm6", _page_cmd("fm6p")], [
         (*FM6P_TRACK0_CHIP, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
         (*inject.FM6P_OP1_BORDER_PROBE, "accent"), FM6P_DIAG_INK,
-        TextAnchor((16, TABCAT + 4, 216, TABCAT + 32), ("text",), 60),   # "FM6 patches"（20pt）
+        # 页名在壳里（5F-4 Task 11 删标题）：Live 芯片左移到 x=16（accent 实色），
+        # 标题原占位（184..992）必须是纯底 —— 防重复标题回归。
+        ClassCount((16, TABCAT + 4, 88, TABCAT + 32), "accent", PRESENT, 600),
+        ClassCount((184, TABCAT + 4, 992, TABCAT + 32), "bg", PRESENT, 20000),
         FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
     E("fm6p", "ops", ["@fm6", _page_cmd("fm6p"),
                       ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
@@ -655,7 +660,9 @@ MATRIX = [
         (*inject.PAT_CHIP_PIANO_PROBE, "accent", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "panel_hi", 10),
         (24, TABCAT + 56 + 8, "panel", 8),
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "accent", PRESENT, 40),
-        TextAnchor((24, TABCAT + 4, 384, TABCAT + 40), ("text",), 100),       # "MIDI patterns"（28pt）
+        # 页名在壳里（5F-4 Task 11 删标题）：chip 左移到 x=24；标题原占位（384..780）
+        # 必须是纯底 —— 防重复标题回归。
+        ClassCount((384, TABCAT + 4, 780, TABCAT + 40), "bg", PRESENT, 12000),
         (*inject.PAT_LOAD, "panel_hi", 10)]),
     E("patterns", "drums", [_page_cmd("patterns"),
                             ("TAP %d %d" % inject.PAT_CHIP_DRUMS,
@@ -665,38 +672,38 @@ MATRIX = [
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "track3", PRESENT, 40),
         (*inject.PAT_LOAD, "panel_hi", 10)]),
     # RECORDER（5E-6 Task 31；第 9 组 REC 单页）：default + Task 32 的 recording/test/no-link。
-    # 锚点 = 标题文本、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1 黄 / NO SD 灰，
-    # 三态合计）、Test chip 未选中底、Compressor 卡标题文本。
+    # 锚点 = 页眉空带纯底（标题已删）、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1
+    # 黄 / NO SD 灰，三态合计）、Test chip 未选中底、Compressor 卡标题文本。
     E("recorder", "default", ["@recorder_connected", _page_cmd("recorder")], [
-        RECORDER_TITLE,
-        ClassCount((360, 96, 480, 136), "accent", PRESENT, 2000),
+        RECORDER_HEADER_GAP,
+        ClassCount((24, 96, 144, 136), "accent", PRESENT, 2000),
         AnyInk(inject.REC_BADGE_BOX, ("track1", "accent", "text_dim"), PRESENT, 2000),
         # 徽章底为状态色、文字是 UI_BG；左右各内缩 8px（圆角外露出的页面 bg 不算文本）
         TextAnchor((inject.REC_BADGE_BOX[0] + 8, inject.REC_BADGE_BOX[1],
                     inject.REC_BADGE_BOX[2] - 8, inject.REC_BADGE_BOX[3]), ("bg",), 30),
         TextAnchor((24, 682, 1256, 720), ("text_dim",), 80),    # 底部 "REC -> /sdcard/REC …"（最长左对齐行）
-        (612 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
+        (276 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
         ClassCount((24, 192, 724, 218), "text", PRESENT, 60)]),
     # recording（Task 32）：页内 TAP Rec 起录（同页按钮变红 Stop）；因 SCR 与 SD 写盘并发会超时，
     # 宏在起录后 quiesce UI + REC STOP（红帧冻结），post 删文件并恢复 UI。
     # 锚点 = 红 Stop 实色 ≥2,000 px、红计时文本、红 REC 徽章；@recorder_connected 先按链路
     # 条件 Skip（未接 FM-1 时这三条与 test 都是 SKIP，不是通过）。
     E("recorder", "recording", ["@recorder_connected", _page_cmd("recorder"), "@recorder_rec_start"], [
-        ClassCount((360, 96, 480, 136), "error", PRESENT, 2000),
-        ClassCount((496, 96, 596, 136), "error", PRESENT, 20),
+        ClassCount((24, 96, 144, 136), "error", PRESENT, 2000),
+        ClassCount((160, 96, 260, 136), "error", PRESENT, 20),
         ClassCount(inject.REC_BADGE_BOX, "error", PRESENT, 2000),
-        RECORDER_TITLE], post=("@recorder_stop_delete",)),
+        RECORDER_HEADER_GAP], post=("@recorder_stop_delete",)),
     # test（Task 32）：监听开 ⇒ Test chip accent 实色、状态行 INPUT TEST、Spectrum 卡标题。
     # 若入口已监听，宏先关再开，保证状态行是 INPUT TEST（与截屏同源）。
     E("recorder", "test", ["@recorder_connected", _page_cmd("recorder"), "@recorder_test_on"], [
-        ClassCount((612, 96, 752, 136), "accent", PRESENT, 2000),
-        RECORDER_STATUS, RECORDER_SPECTRUM_TITLE, RECORDER_TITLE], post=("@recorder_test_off",)),
+        ClassCount((276, 96, 416, 136), "accent", PRESENT, 2000),
+        RECORDER_STATUS, RECORDER_SPECTRUM_TITLE, RECORDER_HEADER_GAP], post=("@recorder_test_off",)),
     # no-link（Task 32）：链路条件宏先读 FM1 STATUS，非 link=none 即整条 SKIP。
-    # 锚点 = NO FM-1 黄徽章（accent）、Rec 按钮 accent 缺席（禁用灰底）、标题。
+    # 锚点 = NO FM-1 黄徽章（accent）、Rec 按钮 accent 缺席（禁用灰底）、页眉空带纯底。
     E("recorder", "no-link", ["@recorder_no_link", _page_cmd("recorder")], [
         ClassCount(inject.REC_BADGE_BOX, "accent", PRESENT, 2000),
-        ClassCount((360, 96, 480, 136), "accent", ABSENT),
-        RECORDER_TITLE]),
+        ClassCount((24, 96, 144, 136), "accent", ABSENT),
+        RECORDER_HEADER_GAP]),
     # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
     # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [

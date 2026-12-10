@@ -748,7 +748,7 @@ static void draw_status(lv_layer_t *layer, const song_key_t *k)
                  k_rec_text[rec], (unsigned)k->song.chain_count, (unsigned)k->song.chain_index, last, k->status);
     }
     const uint32_t color = k->status_color == 2u ? UI_ERROR : k->status_color == 3u ? UI_ACCENT : UI_TEXT;
-    song_text(layer, &jbmono_14, 16, SONG_STATUS_Y, 1248, 48, color, LV_TEXT_ALIGN_LEFT, b);
+    song_text(layer, &jbmono_14, 16, SONG_STATUS_Y, 1248, 48, color, LV_TEXT_ALIGN_RIGHT, b);
 }
 
 static void draw_sections(lv_layer_t *layer, const song_key_t *k)

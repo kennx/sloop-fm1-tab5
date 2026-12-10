@@ -9,7 +9,8 @@
  * REC_TAB_H。
  *
  * 版式：
- *  - 页眉 y∈[96,136)：`RECORDER` 标题 / `Rec|Stop` 按钮 / 计时 / `Test` / 右上状态徽章；
+ *  - 页眉 y∈[96,136)：`Rec|Stop` 按钮 / 计时 / `Test` / 右上状态徽章（页名由 5F 壳
+ *    承担，页内不再重复）；
  *  - 设置行 y∈[144,184)：`NAME <prefix>` / `+ date` / 只读的格式·率·声道·介质·预计体积；
  *  - 三张旋钮卡 y∈[192,392)：Compressor 6（3×2）/ Limiter 2（1×2）/ Waveform 2（1×2），
  *    每卡头有 COMP / LIM 开关（Waveform 无开关）；
@@ -37,17 +38,15 @@
 #define REC_PAGE_H 632
 #define REC_PAGE_Y 88 /* 画布顶的屏幕 y；对象在页面区 (0, REC_PAGE_Y − REC_TAB_H) */
 
-/* ---- 页眉 ---- */
+/* ---- 页眉（页名由 5F 壳承担，页内不再重复） ---- */
 #define REC_HEAD_Y 96
 #define REC_HEAD_H 40
-#define REC_TITLE_X 24
-#define REC_TITLE_W 300
-#define REC_BTN_X 360
+#define REC_BTN_X 24
 #define REC_BTN_W 120
 #define REC_BTN_H 40
-#define REC_TIME_X 496
+#define REC_TIME_X 160
 #define REC_TIME_W 100
-#define REC_TEST_X 612
+#define REC_TEST_X 276
 #define REC_TEST_W 140
 #define REC_BADGE_X 1000
 #define REC_BADGE_W 256

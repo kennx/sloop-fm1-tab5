@@ -3,7 +3,7 @@
  * NEW（ui_input.c:568-612；清单 012 §4）。
  *
  * 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H）：
- * - 状态行 (24,20) 28pt：`READY` / `AGAIN TO CONFIRM` / 上游的三句结果
+ * - 状态行 (24,20) 28pt、文本右贴（宽 1240）：`READY` / `AGAIN TO CONFIRM` / 上游的三句结果
  *   （`PATTERN CLEARED` / `SOUND INIT` / `NEW LOOP, A-D KEPT`）与拒绝
  *   （`STOP THE SONG FIRST` / `DRUM TRACK: NO SOUND` / `FROZEN`），映射见 theme.h 的
  *   ui_tools_status_text（屏幕与 console `TAP` 回显同源）；
@@ -337,9 +337,10 @@ lv_obj_t *page_tools_build(lv_obj_t *parent)
     s_status = lv_label_create(parent);
     UI_BUILD_CHECK(s_status);
     lv_label_set_text(s_status, "READY");
-    lv_obj_set_size(s_status, 1200, 40);
+    lv_obj_set_size(s_status, 1240, 40);
     lv_obj_set_style_text_font(s_status, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
+    lv_obj_set_style_text_align(s_status, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(s_status, 24, 20);
 
     for (uint8_t i = 0; i < TOOLS_COUNT; i++) {

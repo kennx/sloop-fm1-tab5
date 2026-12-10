@@ -2,7 +2,7 @@
  * PATTERNS 页（5E-5 Task 24；上游 Sloop Go 1.8.0 MidiBrowserScreen.kt / ClipUi.kt）。
  *
  * 版式（页面区相对坐标；绝对 y = 页面区 + UI_TAB_BAR_H = 72）：
- *  - 页眉：`MIDI patterns` + `Piano roll` / `Drums` 两个 chip + 右侧状态行；
+ *  - 页眉：`Piano roll` / `Drums` 两个 chip（页名由 5F 壳承担）+ 右侧状态行；
  *  - 列表：8 行可见（行高 70、间距 4、滚动后行 0 = 第 s_first 项）；每行 = 缩略图
  *    （鼓 = 每 lane 一行 × 步列格子；钢琴 = 音高区间的音符条）+ 名字 +
  *    `<steps> steps · <n> notes|hits` + Load / Rename / Delete；
@@ -555,8 +555,6 @@ static void patterns_draw(lv_layer_t *layer)
     color = s_status_color;
     portEXIT_CRITICAL(&s_ui_mux);
 
-    pat_text(layer, &jbmono_28, PAT_TITLE_X, PAT_TITLE_Y, PAT_TITLE_W, PAT_TITLE_H,
-             UI_TEXT, LV_TEXT_ALIGN_LEFT, "MIDI patterns");
     draw_chip(layer, PAT_CHIP_X0, "Piano roll", s_kind == SLOOP_PATTERN_KIND_PIANO);
     draw_chip(layer, PAT_CHIP_X0 + PAT_CHIP_W + PAT_CHIP_GAP, "Drums",
               s_kind == SLOOP_PATTERN_KIND_DRUM);

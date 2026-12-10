@@ -1,8 +1,8 @@
 /*
  * PATTERNS 页（5E-5 Task 24；sloop_ui 内部头文件）。
  *
- * 上游蓝本 Sloop Go 1.8.0 `MidiBrowserScreen.kt` / `ClipUi.kt`：页眉 `MIDI patterns` +
- * `Piano roll` / `Drums` 两个 chip；每个 pattern 一行 = 缩略图（鼓 = 每 lane 一行 × 步列
+ * 上游蓝本 Sloop Go 1.8.0 `MidiBrowserScreen.kt` / `ClipUi.kt`：页眉 `Piano roll` /
+ * `Drums` 两个 chip（页名由 5F 壳承担，页内不再重复）；每个 pattern 一行 = 缩略图（鼓 = 每 lane 一行 × 步列
  * 格子；钢琴 = 音高区间的音符条）+ 名字 + `<steps> steps · <n> notes|hits` +
  * Load / Rename / Delete。空态给出「从卷帘保存」的提示。
  *

@@ -2,8 +2,8 @@
  * Drum synth 编辑页（5E-3 Task 14；spec §2.2 / §5.1；版式对齐 Sloop Go 的 6.png）。
  *
  * 结构（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H=72）：
- * - 页眉：`Drum synth` / `SYNn v`（USR kit 循环）/ kit 名 / `Reset`（从工厂源还原当前
- *   lane）/ 右侧动作状态行。
+ * - 页眉：`SYNn v`（USR kit 循环）/ kit 名 / `Reset`（从工厂源还原当前 lane）/
+ *   右侧动作状态行（页名由 5F 壳承担，页内不再重复）。
  * - 动作卡（自绘单对象）：Store 横幅（`Stored on the FM-1` ↔ `Not stored yet: kept in
  *   RAM until you press Store`）+ Store / Use on drum track / 名字输入（文本模态，8 字符）
  *   / `From <工厂 kit> v` + Copy + 一行说明。
@@ -61,7 +61,6 @@ enum {
 enum { A_STORE = 0, A_USE, A_NAME, A_FROM, A_COPY, A_COUNT };
 enum { RESULT_OK = 0, RESULT_ERR = 1, RESULT_LOCAL_ONLY = 2, RESULT_PENDING = 3 };
 
-static lv_obj_t *s_title;
 static lv_obj_t *s_kit_chip;
 static lv_obj_t *s_name;
 static lv_obj_t *s_reset;
@@ -900,7 +899,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     memset(s_cards, 0, sizeof(s_cards));
     s_action = NULL;
     s_pads = NULL;
-    s_title = s_kit_chip = s_name = s_reset = s_status = NULL;
+    s_kit_chip = s_name = s_reset = s_status = NULL;
     s_kit_valid = false;
     s_shown_kit = 0xFF;
     s_chip_kit_shown = 0xFF;
@@ -917,15 +916,6 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     s_drag_flat = -1;
     s_drag_moved = false;
     status_store("");
-
-    s_title = lv_label_create(parent);
-    UI_BUILD_CHECK(s_title);
-    lv_obj_set_pos(s_title, DSYN_TITLE_X, DSYN_HEAD_Y);
-    lv_obj_set_size(s_title, DSYN_TITLE_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_title, &jbmono_20, 0);
-    lv_obj_set_style_text_color(s_title, lv_color_hex(UI_TEXT), 0);
-    lv_obj_set_style_pad_top(s_title, 4, 0);
-    lv_label_set_text(s_title, "Drum synth");
 
     s_kit_chip = make_chip(parent, DSYN_KIT_X, DSYN_HEAD_Y, DSYN_KIT_W, DSYN_HEAD_H, "SYN1 v", kit_cb);
     UI_BUILD_CHECK(s_kit_chip);
@@ -1099,7 +1089,7 @@ void page_dsyn_update(const app_state_t *st)
 void page_dsyn_forget(void)
 {
     memset(s_cards, 0, sizeof(s_cards));
-    s_title = s_kit_chip = s_name = s_reset = s_status = NULL;
+    s_kit_chip = s_name = s_reset = s_status = NULL;
     s_action = s_pads = NULL;
     s_sig_valid = false;
     s_chip_kit_shown = 0xFF;

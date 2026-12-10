@@ -2,8 +2,9 @@
  * Samples 页（5E-2 Task 10；上游 Sloop Go 1.8.0 SamplesScreen.kt / SamplesEditor.kt / Smp.kt）。
  *
  * 版式（页面区相对坐标；绝对 y = 页面区 + UI_TAB_BAR_H = 72）：
- *  - 页眉 y∈[4,36)：`Samples` + 槽下拉（U1 ▾ name · nz）+ 名字框 + Send + Play on 1/2/3
- *    + 状态行；槽下拉展开 = USR1..4 + Erase USR1..4（旧 SAMPLE_SLOT / SAMPLE_ACTION）。
+ *  - 页眉 y∈[4,36)：槽下拉（U1 ▾ name · nz）+ 名字框 + Send + Play on 1/2/3 + 状态行
+ *    （页名由 5F 壳承担，页内不再重复）；槽下拉展开 = USR1..4 + Erase USR1..4
+ *    （旧 SAMPLE_SLOT / SAMPLE_ACTION）。
  *  - 引擎 6 槽卡 y∈[46,106)：当前 SAMPLE 引擎的 edit[0..5]（沿用原参数页语义；edit[5]/[7]
  *    是上游占位 ⇒ 只画 6 个真实槽）。点击中段设焦点，左/右 1/3 或横向拖动 ±1。
  *  - 主体卡 y∈[112,592)：Files / Chop 两个 chip + Open / Clear list + 提示行。
@@ -974,9 +975,6 @@ bool sloop_ui_sample_mark(uint8_t op, uint8_t index, int32_t delta)
 /* ------------------------------------------------------------------ 绘制 --- */
 static void draw_header(lv_layer_t *layer)
 {
-    stext(layer, &jbmono_14, SAMPLE_TITLE_X, SAMPLE_HEAD_Y, SAMPLE_TITLE_W,
-          SAMPLE_HEAD_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, "Samples");
-
     char b[64], nb[9];
     size_t nn = strnlen(s_info[s_slot].name, sizeof s_info[s_slot].name);
     if (nn > 8u) nn = 8u;

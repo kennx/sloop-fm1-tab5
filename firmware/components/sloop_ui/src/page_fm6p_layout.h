@@ -1,8 +1,8 @@
 /*
  * FM6 页的几何/控件表与纯函数（5E-4 Task 19；sloop_ui 内部头文件）。
  *
- * 版式对齐 Sloop Go 的 4.png / Fm6Screen.kt：页眉（`FM6 patches` + Live/Store 芯片 +
- * 状态字）+ 库条卡（Track 三轨 chip / Read / Send / Slot 下拉 / Load / Store / Use /
+ * 版式对齐 Sloop Go 的 4.png / Fm6Screen.kt：页眉（Live/Store 芯片 + 状态字；页名由
+ * 5F 壳承担）+ 库条卡（Track 三轨 chip / Read / Send / Slot 下拉 / Load / Store / Use /
  * Erase / Switch）+ Voice 卡（NAME / Init / Random / Random+ / 算法链图 / ALG / FB /
  * TRNSP / OKS）+ 6 张算子卡（每卡 21 旋钮 + EG 曲线）+ LFO / PITCH EG 并排卡。
  *
@@ -37,16 +37,12 @@
 #define FM6P_BANK_SLOTS 27
 #define FM6P_SLOTS (FM6P_FACTORY_SLOTS + FM6P_BANK_SLOTS)
 
-/* ---------------- 页眉 / 状态行（页面区相对坐标） ---------------- */
-#define FM6P_TITLE_X 16
-#define FM6P_TITLE_Y 4
-#define FM6P_TITLE_W 200
-#define FM6P_TITLE_H 28
+/* ---------------- 页眉 / 状态行（页面区相对坐标；页名由 5F 壳承担，页内不再重复） ---------------- */
 #define FM6P_CHIP_Y 4
 #define FM6P_CHIP_H 28
-#define FM6P_LIVE_X 232
+#define FM6P_LIVE_X 16
 #define FM6P_MODE_W 72
-#define FM6P_STORE_X 312
+#define FM6P_STORE_X 96
 #define FM6P_STORE_W 80
 #define FM6P_STATE_X 1000
 #define FM6P_STATE_W 264

@@ -30,16 +30,14 @@
 #define DSYN_RING_R 36
 #define DSYN_RING_W 8
 
-/* 页眉 / 动作卡 / lane 垫条（页面区相对坐标）。 */
+/* 页眉 / 动作卡 / lane 垫条（页面区相对坐标；页名由 5F 壳承担，页内不再重复）。 */
 #define DSYN_HEAD_Y 4
 #define DSYN_HEAD_H 32
-#define DSYN_TITLE_X 16
-#define DSYN_TITLE_W 130
-#define DSYN_KIT_X 150
+#define DSYN_KIT_X 16
 #define DSYN_KIT_W 96
-#define DSYN_NAME_X 254
+#define DSYN_NAME_X 120
 #define DSYN_NAME_W 170
-#define DSYN_RESET_X 432
+#define DSYN_RESET_X 298
 #define DSYN_RESET_W 84
 #define DSYN_STATUS_X 524
 #define DSYN_STATUS_W 740
