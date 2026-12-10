@@ -1332,8 +1332,22 @@ def macro_recorder_rec_start(r: Runner) -> None:
         raise inject.InjectError("recorder-recording：REC INFO file=-（没有 take 路径）")
     r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
     time.sleep(1.5)      # 让计时器走到 00:01（红字），并让写盘任务进入稳态
-    # 录音 + SD 写盘时 LVGL 锁等待可达 4s+（实测 4.6s）：默认 3s 读超时会在回显前放弃，整轮 ABORT
-    r.run("UI QUIESCE on", r"^UI QUIESCE on quiesced=1", timeout=12.0)
+    # 录音 + SD 写盘时 LVGL 锁等待可达 4s+（实测 4.6s）：默认 3s 读超时会在回显前放弃，整轮 ABORT。
+    # 固件侧的 quiesce 取锁只有 1s（`UI QUIESCE on ERR lock_timeout quiesced=0`：输入静默已回滚、
+    # UI 仍在跑）——这是锁饥饿的瞬时现象，5F-3 全量门禁实测一次（recorder 单页复跑不复现）；
+    # 与 `inject.rec_page_take` 的 TAP Stop 同一处理：只读式重发同一条命令，仍要求最终
+    # `quiesced=1` 才继续（断言不放宽）。
+    for attempt in range(3):
+        r.trace.append("UI QUIESCE on")
+        r.s.cmd("UI QUIESCE on", timeout=12.0)
+        if re.search(r"^UI QUIESCE on quiesced=1", r.s.last, re.MULTILINE):
+            r.s.ok("UI QUIESCE on")
+            break
+        if "lock_timeout" not in r.s.last or attempt == 2:
+            r.s.expect(r"^UI QUIESCE on quiesced=1", "UI QUIESCE on")
+            break
+        r.s.ser.note(f"UI QUIESCE on 撞 LVGL 锁超时（第 {attempt + 1} 次）——重试")
+        time.sleep(0.5)
     r.run("REC STOP", r"^REC STOP frames=")
     info = inject.rec_info(s)
     if info["recording"] != 0:
