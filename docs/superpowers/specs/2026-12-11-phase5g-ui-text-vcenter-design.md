@@ -296,7 +296,10 @@ static inline int32_t ui_text_pad_top_n(int32_t box_h, const lv_font_t *font, in
 
 1. **盒校验**：矩形内主色 = `bg_rgb`（±8/通道），否则报 `BOX DRIFT`（防止布局改动后仍测旧位置）。
 2. **ink 提取**：向内缩 2px 排除圆角/边框；与底色 RGB 距离 >90 的像素为 ink；按空行切分为 1..n 行。
-3. **单行**（`lines == 1`）：`top`/`bottom` = ink 上下留白，判 `|top − bottom| ≤ 2`。
+3. **单行**（`lines == 1`）：与多行/降部**同一口径**——用字体表算出的行盒位置作期望，
+   实测 `top`/`bottom` **各自**与期望差 ≤2px 才 PASS。`|top − bottom|`（`d`）只作显示：
+   降部字形（如 `Q`、`y/p/q`）ink 天然不对称，由字体表解释，**不再作为判据**
+   （Task 22 校正：旧 `|top−bottom| ≤ 2` 会把 expected 与 actual 完全一致的 `Q` 误判为 FAIL）。
 4. **多行/降部**（`lines > 1` 或 `mode=linebox`）：
    - 由生成字体 C 的 `line_height`、`base_line`、逐字 `box_h/ofs_y` 算出该 label 首行 ink 顶相对行盒顶的
      偏移 `ink_top_rel`（与 LVGL `lv_font_get_glyph_dsc_fmt_txt` 同规则）；
@@ -308,7 +311,7 @@ static inline int32_t ui_text_pad_top_n(int32_t box_h, const lv_font_t *font, in
 5. 任一 FAIL ⇒ 退出码 1，逐条打印 `PAGE BOX(label) expected top/bot actual top/bot d=PASS|FAIL`；
    `--json` 输出机器可读数组。
 
-> 阈值**不放宽**：单行 2px；多行/降部是同一行盒位置的 2px，不是另一个更大的容差。
+> 阈值**不放宽**：单行与多行/降部都是同一行盒位置口径下的 2px（Task 22 起单行不再用 `|top−bottom|`）。
 > SAMPLE 的 `+3` 若是降部所致，则其期望值本身就是 `11/8`，登记为 PASS 对照（D1 的结果，不是豁免）。
 
 ### 8.3 输出与退出码
@@ -322,13 +325,16 @@ ui-center: FAIL (exit 1)
 
 - rc 0 = 全部 PASS；rc 1 = 有 FAIL / `--require-all` 缺页 / 盒漂移；rc 2 = 用法或解码错误。
 - `--selftest`：用 PIL 画合成盒（居中→PASS、上偏 3px→FAIL、两行居中→PASS、两行顶部→FAIL、
-  边框/圆角伪影→忽略、底色漂移→BOX DRIFT），注入固定字体度量；rc 0 才允许跑真机帧。
+  边框/圆角伪影→忽略、底色漂移→BOX DRIFT、降部字形→PASS、期望不匹配→FAIL），注入固定字体度量；
+  rc 0 才允许跑真机帧。
 
 ### 8.4 先红后绿
 
 - **Task 0（红）**：对 5F 最终固件的 15 张基线帧运行，必须 rc 1，并把每页 FAIL 清单写入
   `docs/dev/verify/5-pg-20261211/task-0-center-baseline.out`。清单至少覆盖 §2.1 的 SEQ/MIXER/SOUND/
   TOOLS/SYSTEM/FM6P/DEVICE/PRESETS/SAMPLE/DSYN 离群项。
+  （Task 22 校正后单行也按行盒期望判定，实测 2px 偏移落在 ±2 容差内，基线红集中在
+  seq/dsyn/sample/tools/song/presets/sound/system 共 49 条；见该目录 README §9。）
 - **Task 5（绿）**：同一注册表对 5G 最终固件的 15 页 + 菜单帧运行 rc 0；`task-5-center-final.out`
   与基线清单逐页对照，FAIL 全消。
 

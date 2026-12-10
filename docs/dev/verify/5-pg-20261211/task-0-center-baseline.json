@@ -34,7 +34,7 @@
       102
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -71,7 +71,7 @@
       102
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -108,7 +108,7 @@
       102
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -145,7 +145,7 @@
       102
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -182,7 +182,7 @@
       102
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -219,7 +219,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -256,7 +256,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -293,7 +293,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -330,7 +330,7 @@
       159
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -367,7 +367,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -404,7 +404,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -441,7 +441,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -478,7 +478,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -515,7 +515,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -552,7 +552,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -589,7 +589,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -626,7 +626,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -663,7 +663,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -700,7 +700,7 @@
       156
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "seq",
@@ -779,76 +779,39 @@
   {
     "page": "seq",
     "rect": [
-      128,
+      640,
       180,
-      192,
-      34
+      64,
+      26
     ],
     "bg": [
       8,
       12,
       8
     ],
-    "label": "2 3 4 5",
+    "label": "10",
     "font": "jbmono_14",
     "lines": 1,
     "mode": "center",
-    "src": "page_seq.c:step header",
+    "src": "page_seq.c:SEQ_HDR_H",
     "found_bg": [
       8,
       12,
       8
     ],
-    "expected_top": 12,
-    "expected_bottom": 12,
+    "expected_top": 8,
+    "expected_bottom": 8,
     "actual_top": 3,
-    "actual_bottom": 21,
-    "d": -18,
+    "actual_bottom": 13,
+    "d": -10,
     "ink_bbox": [
-      157,
+      665,
       183,
-      290,
+      679,
       192
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
-  },
-  {
-    "page": "seq",
-    "rect": [
-      576,
-      180,
-      256,
-      34
-    ],
-    "bg": [
-      8,
-      12,
-      8
-    ],
-    "label": "9 10 11 12",
-    "font": "jbmono_14",
-    "lines": 1,
-    "mode": "center",
-    "src": "page_seq.c:step header",
-    "found_bg": [
-      8,
-      12,
-      8
-    ],
-    "expected_top": 12,
-    "expected_bottom": 12,
-    "actual_top": 3,
-    "actual_bottom": 21,
-    "d": -18,
-    "ink_bbox": [
-      605,
-      183,
-      807,
-      192
-    ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "live",
@@ -1254,8 +1217,8 @@
       154,
       172
     ],
-    "verdict": "PASS",
-    "reason": ""
+    "verdict": "FAIL",
+    "reason": "expected offset"
   },
   {
     "page": "song",
@@ -1291,8 +1254,8 @@
       430,
       172
     ],
-    "verdict": "PASS",
-    "reason": ""
+    "verdict": "FAIL",
+    "reason": "expected offset"
   },
   {
     "page": "song",
@@ -1402,8 +1365,8 @@
       286,
       94
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sound",
@@ -1439,8 +1402,8 @@
       686,
       94
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sound",
@@ -1476,8 +1439,8 @@
       1001,
       94
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sound",
@@ -1513,8 +1476,8 @@
       1077,
       94
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sound",
@@ -1550,8 +1513,8 @@
       1152,
       94
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sound",
@@ -1587,8 +1550,8 @@
       1228,
       94
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sound",
@@ -1661,8 +1624,8 @@
       1229,
       138
     ],
-    "verdict": "PASS",
-    "reason": ""
+    "verdict": "FAIL",
+    "reason": "expected offset"
   },
   {
     "page": "mixer",
@@ -1698,8 +1661,8 @@
       83,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1735,8 +1698,8 @@
       186,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1772,8 +1735,8 @@
       303,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1809,8 +1772,8 @@
       395,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1846,8 +1809,8 @@
       498,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1883,8 +1846,8 @@
       603,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1920,8 +1883,8 @@
       707,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1957,8 +1920,8 @@
       810,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -1994,8 +1957,8 @@
       915,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -2031,8 +1994,8 @@
       1019,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -2068,8 +2031,8 @@
       1122,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "mixer",
@@ -2105,8 +2068,8 @@
       1227,
       632
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "sample",
@@ -2143,7 +2106,7 @@
       157
     ],
     "verdict": "FAIL",
-    "reason": "linebox offset"
+    "reason": "expected offset"
   },
   {
     "page": "sample",
@@ -2180,7 +2143,7 @@
       157
     ],
     "verdict": "FAIL",
-    "reason": "linebox offset"
+    "reason": "expected offset"
   },
   {
     "page": "sample",
@@ -2217,7 +2180,7 @@
       157
     ],
     "verdict": "FAIL",
-    "reason": "linebox offset"
+    "reason": "expected offset"
   },
   {
     "page": "sample",
@@ -2254,7 +2217,7 @@
       157
     ],
     "verdict": "FAIL",
-    "reason": "linebox offset"
+    "reason": "expected offset"
   },
   {
     "page": "sample",
@@ -2439,7 +2402,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2476,7 +2439,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2513,7 +2476,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2550,7 +2513,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2587,7 +2550,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2624,7 +2587,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2661,7 +2624,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2698,7 +2661,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2735,7 +2698,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2772,7 +2735,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2809,7 +2772,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2846,7 +2809,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2883,7 +2846,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2920,7 +2883,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2957,7 +2920,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -2994,7 +2957,7 @@
       668
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "dsyn",
@@ -3104,8 +3067,8 @@
       137,
       258
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "fm6p",
@@ -3141,8 +3104,8 @@
       75,
       307
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "fm6p",
@@ -3252,8 +3215,8 @@
       277,
       273
     ],
-    "verdict": "PASS",
-    "reason": ""
+    "verdict": "FAIL",
+    "reason": "expected offset"
   },
   {
     "page": "tools",
@@ -3290,7 +3253,7 @@
       268
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "tools",
@@ -3327,7 +3290,7 @@
       268
     ],
     "verdict": "FAIL",
-    "reason": "|d|>2"
+    "reason": "expected offset"
   },
   {
     "page": "tools",
@@ -3400,8 +3363,8 @@
       341,
       458
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "tools",
@@ -3437,8 +3400,8 @@
       537,
       458
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "projects",
@@ -3586,7 +3549,7 @@
       205
     ],
     "verdict": "FAIL",
-    "reason": "linebox offset"
+    "reason": "expected offset"
   },
   {
     "page": "presets",
@@ -3623,7 +3586,7 @@
       205
     ],
     "verdict": "FAIL",
-    "reason": "linebox offset"
+    "reason": "expected offset"
   },
   {
     "page": "presets",
@@ -3770,8 +3733,8 @@
       274,
       272
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "system",
@@ -3807,8 +3770,8 @@
       130,
       608
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "system",
@@ -3844,8 +3807,8 @@
       390,
       168
     ],
-    "verdict": "PASS",
-    "reason": ""
+    "verdict": "FAIL",
+    "reason": "expected offset"
   },
   {
     "page": "device",
@@ -3881,8 +3844,8 @@
       1142,
       613
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "device",
@@ -3918,8 +3881,8 @@
       191,
       128
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "device",
@@ -3955,8 +3918,8 @@
       199,
       200
     ],
-    "verdict": "FAIL",
-    "reason": "|d|>2"
+    "verdict": "PASS",
+    "reason": ""
   },
   {
     "page": "recorder",

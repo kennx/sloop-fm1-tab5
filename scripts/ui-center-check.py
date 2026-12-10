@@ -7,9 +7,9 @@
 - 盒校验：矩形内主色与注册底色差 >8/通道 ⇒ `BOX DRIFT`（布局改动后仍测旧位置）。
 - ink：向内缩 2px 排圆角，与底色 RGB 距离和 >90 的像素；丢弃与 inset 边界连通的
   边框/圆角伪影；按空行切行。
-- 单行 `mode=center`：`|top − bottom| ≤ 2`。
-- 多行/降部 `mode=linebox`：由生成字体 C 的 `line_height/base_line/glyph box_h,ofs_y`
-  推出 `ink_top_rel`，期望首/末 ink 位置，实测各差 ≤2。
+- 判定（`center` 与 `linebox` 同一口径）：由生成字体 C 的 `line_height/base_line/glyph
+  box_h,ofs_y` 推出首/末 ink 期望位置，实测 top/bottom **各自**与期望差 ≤2；`|top−bottom|`
+  只作显示（降部字形 ink 天然不对称，由字体表解释）。
 
 字体度量只读 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`（与
 `scripts/font-metrics.py` 同一先例，不另抄字号/行高）。无 numpy/cv2/scipy 依赖。
@@ -56,7 +56,7 @@ LINEBOX_TOL = 2
 # task-11-<page>.png）抄录；菜单行取同一固件的 task-11-matrix/presets-menu.png。
 # src 写固件宏或文件:行，便于回查。
 # 字段: (page, x, y, w, h, bg, label, font, lines, mode, src)
-# mode: center（单行 ink 平衡）/ linebox（多行或含降部，按行盒算期望）
+# mode: center（单行）/ linebox（多行）；两者都按行盒算期望，center 仅为可读性标注
 # ---------------------------------------------------------------------------
 REGISTRY = [
     # ---- SEQ：控制条（5 条；SEND 只在播放态出现，不在 default 帧） ----
@@ -83,8 +83,8 @@ REGISTRY = [
     # ---- SEQ：lane 名（rh=16 行盒，已居中对照）与步号表头（交替底组） ----
     ("seq", 6, 263, 48, 16, (8, 12, 8), "C4", "jbmono_14", 1, "center", "page_seq_roll.c:draw_keys"),
     ("seq", 6, 455, 48, 16, (8, 12, 8), "C3", "jbmono_14", 1, "center", "page_seq_roll.c:draw_keys"),
-    ("seq", 128, 180, 192, 34, (8, 12, 8), "2 3 4 5", "jbmono_14", 1, "center", "page_seq.c:step header"),
-    ("seq", 576, 180, 256, 34, (8, 12, 8), "9 10 11 12", "jbmono_14", 1, "center", "page_seq.c:step header"),
+    # 步号表头取单格（步 10）：网格 64px 宽、SEQ_HDR_H=26；基线帧与矩阵 default 帧该格底色一致
+    ("seq", 640, 180, 64, 26, (8, 12, 8), "10", "jbmono_14", 1, "center", "page_seq.c:SEQ_HDR_H"),
     # ---- MIXER：12 个 MUTE/SOLO/EDIT ----
     ("mixer", 24, 608, 88, 44, (24, 24, 24), "MUTE", "jbmono_14", 1, "center", "page_mixer.c:180"),
     ("mixer", 128, 608, 88, 44, (24, 24, 24), "SOLO", "jbmono_14", 1, "center", "page_mixer.c:180"),
@@ -374,12 +374,10 @@ def judge(img, entry, fonts, metrics_override=None):
         exp_top, exp_bot = expected_linebox(font, label, h, lines)
 
     d = top - bottom
-    if mode == "center":
-        ok = abs(d) <= CENTER_TOL
-        reason = "" if ok else f"|d|>{CENTER_TOL}"
-    elif mode == "linebox":
-        ok = abs(top - exp_top) <= LINEBOX_TOL and abs(bottom - exp_bot) <= LINEBOX_TOL
-        reason = "" if ok else "linebox offset"
+    if mode in ("center", "linebox"):
+        tol = CENTER_TOL if mode == "center" else LINEBOX_TOL
+        ok = abs(top - exp_top) <= tol and abs(bottom - exp_bot) <= tol
+        reason = "" if ok else "expected offset"
     else:
         ok = False
         reason = f"unknown mode {mode}"
@@ -535,25 +533,37 @@ def _selftest_metrics(label, lines):
     return 16, 0, 10, 0, 10
 
 
+def _selftest_metrics_single(label, lines):
+    # jbmono_14 实际 ink 相对行盒顶：3..13（32px 盒 ⇒ 期望 top=11 bot=11）
+    return 16, 3, 13, 3, 13
+
+
+def _selftest_metrics_descender(label, lines):
+    # 降部字形（如 Q 的尾巴）：ink 3..16 ⇒ 32px 盒期望 top=11 bot=8（不对称是字体的
+    # 事实，不是缺陷）
+    return 16, 3, 16, 3, 16
+
+
 def run_selftest():
     cases = []
 
-    def case(name, expect_verdict, img, entry, expect_reason=None):
-        row = judge(img, entry, {}, metrics_override=_selftest_metrics)
+    def case(name, expect_verdict, img, entry, expect_reason=None, metrics=None):
+        row = judge(img, entry, {}, metrics_override=metrics or _selftest_metrics)
         ok = row["verdict"] == expect_verdict
         if expect_reason:
             ok = ok and row["reason"] == expect_reason
         cases.append((name, ok, row))
 
     base = ("selftest", 0, 0, 32, 32, (24, 24, 24), "X", "selftest", 1, "center", "selftest")
-    # 1. 32px 盒，ink 行 11..20（10px）⇒ PASS
+    single = _selftest_metrics_single
+    # 1. 32px 盒，ink 行 11..20（10px）⇒ PASS（期望 top=11 bot=11）
     img = _mk_image()
     _ink_block(img, 8, 11, 20)
-    case("1 centered 32px ink 11..20", "PASS", img, base)
-    # 2. 32px 盒，ink 行 3..12 ⇒ FAIL d=-16
+    case("1 centered 32px ink 11..20", "PASS", img, base, metrics=single)
+    # 2. 32px 盒，ink 行 3..12 ⇒ FAIL（顶部对齐）
     img = _mk_image()
     _ink_block(img, 8, 3, 12)
-    case("2 top-aligned 32px ink 3..12", "FAIL", img, base)
+    case("2 top-aligned 32px ink 3..12", "FAIL", img, base, metrics=single)
     # 3. 72px 盒，两行 ink（20..29、36..45）⇒ PASS（linebox）
     lb72 = ("selftest", 0, 0, 32, 72, (24, 24, 24), "A\nB", "selftest", 2, "linebox", "selftest")
     img = Image.new("RGB", (64, 96), (8, 12, 8))
@@ -571,11 +581,21 @@ def run_selftest():
     # 5. 32px 盒 + 1px 边框/圆角伪影 ⇒ 忽略边框后 PASS
     img = _mk_image(rect=(0, 0, 32, 32), border=(240, 240, 240), radius=6)
     _ink_block(img, 8, 11, 20, color=(200, 200, 200))
-    case("5 border/rounded artifact ignored", "PASS", img, base)
+    case("5 border/rounded artifact ignored", "PASS", img, base, metrics=single)
     # 6. 盒内主色与注册底色差 >8/通道 ⇒ BOX DRIFT FAIL
     img = _mk_image(rect=(0, 0, 32, 32), bg=(36, 36, 36))
     _ink_block(img, 8, 11, 20)
-    case("6 box fill drift", "FAIL", img, base, expect_reason="BOX DRIFT")
+    case("6 box fill drift", "FAIL", img, base, expect_reason="BOX DRIFT", metrics=single)
+    # 7. 降部字形（SEQ "Q" 回归）：ink 11..23，实际 top=11 bot=8，与字体表期望一致 ⇒ PASS
+    img = _mk_image()
+    _ink_block(img, 8, 11, 23)
+    case("7 descender glyph ink 11..23 (d=+3)", "PASS", img, base,
+         metrics=_selftest_metrics_descender)
+    # 8. 同一 ink，但字体表期望 11/11（无降部）⇒ 实测 bottom 差 3 ⇒ FAIL
+    img = _mk_image()
+    _ink_block(img, 8, 11, 23)
+    case("8 descender ink vs expected 11/11", "FAIL", img, base,
+         expect_reason="expected offset", metrics=single)
 
     failed = 0
     for name, ok, row in cases:

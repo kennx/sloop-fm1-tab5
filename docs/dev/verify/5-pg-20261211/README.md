@@ -9,9 +9,9 @@
 | 门禁 | 命令 | 结果 |
 |---|---|---|
 | 自测先红（骨架） | `python3 scripts/ui-center-check.py --selftest` | rc 2，`--selftest not implemented`（`task-0-selftest-red.log`） |
-| 自测后绿 | 同上 | rc 0，6/6 PASS |
-| 5F 基线（必须红） | `python3 scripts/ui-center-check.py docs/dev/verify/5-pg-20261211/baseline` | rc 1：110 框 / 38 PASS / **72 FAIL**（`task-0-center-baseline.out`） |
-| 基线 JSON | `python3 scripts/ui-center-check.py --json …/baseline` | rc 1，110 条可解析数组（`task-0-center-baseline.json`） |
+| 自测后绿 | 同上 | rc 0，8/8 PASS |
+| 5F 基线（必须红） | `python3 scripts/ui-center-check.py docs/dev/verify/5-pg-20261211/baseline` | rc 1：109 框 / 60 PASS / **49 FAIL**（`task-0-center-baseline.out`） |
+| 基线 JSON | `python3 scripts/ui-center-check.py --json …/baseline` | rc 1，109 条可解析数组（`task-0-center-baseline.json`） |
 | 缺页自检 | `python3 scripts/ui-center-check.py --require-all …/baseline` | rc 1（仅因 FAIL），**0 个 MISSING PAGE**（15 页齐全；`menu` 非基线必需） |
 | 基线帧完整性 | `cd docs/dev/verify/5-pg-20261211 && sha256sum -c SHA256SUMS` | 15/15 OK |
 | 菜单帧（同一 5F 固件） | `python3 scripts/ui-center-check.py …/5-pf4-20261210/task-11-matrix/presets-menu.png` | rc 0，`menu` 3/3 PASS |
@@ -25,11 +25,11 @@
 - 原始盲扫记录：`vcenter-audit.txt`（`/tmp/opencode-5f/vcenter-audit.txt` 晋升；仅用于建表，不作为门禁）。
 - 矩阵 `default` 帧命名 `<page>-default.png`；门禁同时接受基线命名 `task-11-<page>.png`。`live-default.png` 与基线逐像素一致（Task 0 校正 2 已实测）。
 
-## 3. 注册表（113 条 / 16 页）
+## 3. 注册表（112 条 / 16 页）
 
 | 页 | 条数 | 页 | 条数 |
 |---|---:|---|---:|
-| seq | 23 | live | 5 |
+| seq | 22 | live | 5 |
 | patterns | 5 | song | 4 |
 | sound | 8 | mixer | 12 |
 | sample | 8 | dsyn | 18 |
@@ -38,31 +38,32 @@
 | system | 3 | device | 3 |
 | recorder | 3 | menu | 3 |
 
-合计 **113** 条；15 个注册页每页 ≥3，`menu` 3 条。脚本每次运行先自检：总数 <80 或任一页 <3 ⇒ rc 2。
+合计 **112** 条；15 个注册页每页 ≥3，`menu` 3 条。脚本每次运行先自检：总数 <80 或任一页 <3 ⇒ rc 2。
 
-注册表覆盖计划 §Task 0 Step 4 的离群样本：SEQ 控制条 5（default 帧无 `SEND`；它只在播放态出现）、工具 14、lane 名 2（16px 行盒，0 偏差对照）、步号表头 2；MIXER 12；SOUND 状态/轨 chip/± 8；TOOLS 3 大 chip + 3 动作；SYSTEM 行/按钮/开关 3；FM6P 4；DEVICE 芯片 + 2 文本行；PRESETS 2 两行卡 + 3 按钮；SAMPLE 4 张 204×60 卡 + 4 个含降部芯片；DSYN 16 鼓垫 + 2 头部；LIVE/PATTERNS/SONG/RECORDER/PROJECTS 各 3–5 条 0 偏差对照。
+注册表覆盖计划 §Task 0 Step 4 的离群样本：SEQ 控制条 5（default 帧无 `SEND`；它只在播放态出现）、工具 14、lane 名 2（16px 行盒，0 偏差对照）、步号表头 1（单格，见 §9）；MIXER 12；SOUND 状态/轨 chip/± 8；TOOLS 3 大 chip + 3 动作；SYSTEM 行/按钮/开关 3；FM6P 4；DEVICE 芯片 + 2 文本行；PRESETS 2 两行卡 + 3 按钮；SAMPLE 4 张 204×60 卡 + 4 个含降部芯片；DSYN 16 鼓垫 + 2 头部；LIVE/PATTERNS/SONG/RECORDER/PROJECTS 各 3–5 条 0 偏差对照。
 
-## 4. 基线 FAIL 分布（72/110）
+## 4. 基线 FAIL 分布（49/109）
 
 | 页 | total | pass | fail | 典型 |
 |---|---:|---:|---:|---|
-| seq | 23 | 2 | 21 | 控制条/工具 −16，表头 −18；lane 名 2 条 PASS |
-| mixer | 12 | 0 | 12 | 全部 −4 |
-| sound | 8 | 2 | 6 | 状态条/轨 chip −4；± 按钮 PASS |
-| tools | 6 | 2 | 4 | `INIT SOUND`/`NEW` −7，`MODE FREE`/`START NOTE` −4；`CLEAR SEQ` d=−2 PASS |
-| system | 3 | 1 | 2 | 行/按钮 −4；开关 PASS |
-| fm6p | 4 | 2 | 2 | 槽字段/Init −3..−4 |
-| device | 3 | 0 | 3 | 芯片 −5，文本行 −4 |
-| presets | 5 | 3 | 2 | 两行卡 linebox −3/+3；按钮 PASS |
-| sample | 8 | 4 | 4 | 204×60 两行卡 linebox 首行 −7；4 个降部芯片 PASS |
-| dsyn | 18 | 2 | 16 | 16 鼓垫全部 −32；头部 2 条 PASS |
-| live / patterns / song / recorder / projects | 20 | 20 | 0 | 0 偏差对照 |
+| seq | 22 | 2 | 20 | 控制条/工具 3/19 对期望 11/11；表头 3/13 对 8/8（差 8..10）；lane 名 2 条 PASS |
+| mixer | 12 | 12 | 0 | 实测 15/19 对期望 17/17（各差 2，容差内）；Task 1 后收敛到 17/17 |
+| sound | 8 | 7 | 1 | 状态条/轨 chip 实测 9/13（各差 2，容差内）；`+` 偏移 −4/−3 |
+| tools | 6 | 3 | 3 | `CLEAR SEQ`/`INIT SOUND`/`NEW` 首行偏 3；`QNT ON`/`MODE FREE`/`START NOTE` 在容差内 |
+| system | 3 | 2 | 1 | `LIGHTS`/`SELFTEST` 各差 1；开关 `OFF` 偏 3 |
+| fm6p | 4 | 4 | 0 | 全部在容差内（实测 8/12 对期望 10/10 等） |
+| device | 3 | 3 | 0 | 实测 24/29 等对期望 26/27（各差 2，容差内） |
+| presets | 5 | 3 | 2 | 两行卡 20/26 对期望 23/23（top 差 3）；按钮 14/16 对 15/15 在容差内 |
+| sample | 8 | 4 | 4 | 204×60 两行卡首行 10/20 对期望 17/20（top 差 7）；4 个降部芯片 11/8 对 11/8 PASS |
+| dsyn | 18 | 2 | 16 | 16 鼓垫全部 10/42 对 27/27；头部 2 条在容差内 |
+| song | 4 | 2 | 2 | 卡 21/23 对期望 24/24（top 差 3）；按钮 PASS |
+| live / patterns / projects / recorder | 16 | 16 | 0 | 0 偏差对照 |
 
-FAIL 页分布：`seq(21) dsyn(16) mixer(12) sound(6) tools(4) sample(4) device(3) fm6p(2) system(2) presets(2)`；`live/patterns/song/recorder/projects` 全 PASS。判定原因：`|d|>2` 66 条、`linebox offset` 6 条。
+FAIL 页分布：`seq(20) dsyn(16) sample(4) tools(3) song(2) presets(2) sound(1) system(1)`；其余页全 PASS。判定原因：全部 `expected offset`（`actual top/bot` 与字体表行盒期望各差 >2px）。
 
 ## 5. SAMPLE 定性（`+3` 与 204×60）
 
-- **`Play on` 32px：PASS（linebox）**。基线实测 top=11 / bot=8；jbmono_14 行高 16、`base_line` 3、大写/升部 `box_h` 10 ⇒ 行盒顶 8 + ink 偏移 3 = 11；`y` 降部把末 ink 底推到行盒 23 ⇒ 期望 bot=9，实测 8（差 1，≤2）。这是 D1 行盒定义的正确结果，**不是缺陷、不下移**。
+- **`Play on` 32px：PASS（linebox）**。基线实测 top=11 / bot=8；jbmono_14 行高 16、`base_line` 3、大写/升部 `box_h` 10 ⇒ 行盒顶 8 + ink 偏移 3 = 11；`y` 降部把末 ink 底推到行盒 23 ⇒ 期望 bot=8，实测 8（0 差）。这是 D1 行盒定义的正确结果，**不是缺陷、不下移**。
 - 同类含降部的 `Open`（p）、`Equal`（q）、`1 chop = 1 key`（p）同样登记 `linebox` 并 PASS（均为 11/8）。
 - **4 张 204×60 引擎卡登记为整卡两行 `linebox`，基线 FAIL（首行 top 17 期望 / 10 实测）**。源码实际是两条独立单行 `stext()`（标签 `y+6,h18`、数值 `y+28,h22`），不是单个两行文本块；整卡两行期望来自 spec §2.1/§7.4 的“两行槽卡”一致性目标（Task 4 决定是否合并为真实两行盒）。此项是**一致性目标红**，不是测错位置：卡的矩形/底色与帧一致，失败点就是行盒位置。
 
@@ -75,14 +76,13 @@ FAIL 页分布：`seq(21) dsyn(16) mixer(12) sound(6) tools(4) sample(4) device(
 5. **DEVICE 文本行底色是 `(0,0,0)`**（页面底），不是其他页的 `(8,12,8)`；注册表按帧实测写入，否则会误报 `BOX DRIFT`。
 6. **额外登记 2 条 DEVICE 文本行 / 2 条 SEQ lane 名**：DEVICE 原计划 1 条，为满足“每页 ≥3”补两行；SEQ lane 名作为 0 偏差对照（16px 行盒），审计中的 “lane/表头” 34px 样本实为步号表头组，已 FAIL 覆盖。
 7. **自测红灯日志保留**：`task-0-selftest-red.log`（rc 2）；任务书要求“先红后绿的日志可看出”。
-8. **注册表 113 条**（计划下限 ≥80）：多出的主要是 DSYN 16 鼓垫全登记、MIXER 12 全登记、LIVE/PATTERNS/SONG/RECORDER/PROJECTS 的 0 偏差对照。
+8. **注册表 112 条**（计划下限 ≥80）：多出的主要是 DSYN 16 鼓垫全登记、MIXER 12 全登记、LIVE/PATTERNS/SONG/RECORDER/PROJECTS 的 0 偏差对照。
 
 ## 7. 工具口径摘要
 
 - 盒校验：矩形内主色（众数）与注册 `bg` 差 >8/通道 ⇒ `BOX DRIFT`。
 - ink：向内缩 2px；与 `bg` 的 RGB 距离和 >90；丢弃与 inset 边界连通的边框/圆角伪影。
-- 单行 `center`：`|top−bottom| ≤ 2`。
-- 多行/降部 `linebox`：`y_off=(box_h−lines×line_height)/2`（下限 0）；首行期望 ink 顶 = `y_off + ink_top_rel`；末行期望留白 = `box_h − (y_off+(lines−1)×line_height+ink_bot_rel)`；实测各差 ≤2。字体度量只读 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`。
+- 判定（`center` 与 `linebox` **同一口径**）：`y_off=(box_h−lines×line_height)/2`（下限 0）；首行期望 ink 顶 = `y_off + ink_top_rel`；末行期望留白 = `box_h − (y_off+(lines−1)×line_height+ink_bot_rel)`；实测 `top`/`bottom` **各自**与期望差 ≤2 才 PASS（容差 2px，未放宽）。`|top−bottom|`（输出里的 `d`）只作显示：降部字形（如 `Q` 的尾巴、`y/p/q`）ink 天然不对称，由字体表解释，不作为判据。字体度量只读 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`。
 - 依赖：Python 标准库 + Pillow；无 numpy/cv2/scipy。运行不需要设备。
 
 ## 8. 文件
@@ -92,7 +92,18 @@ FAIL 页分布：`seq(21) dsyn(16) mixer(12) sound(6) tools(4) sample(4) device(
 | `baseline/task-11-<page>.png` | 15 张 5F 基线帧（`SHA256SUMS` 锁定） |
 | `SHA256SUMS` | `sha256sum baseline/task-11-*.png`，15 行 |
 | `vcenter-audit.txt` | 原始盲扫记录（仅建表参考） |
-| `task-0-center-baseline.out` | 基线门禁原始输出（rc 1，72 FAIL） |
-| `task-0-center-baseline.json` | 同一次运行的 JSON（110 条） |
+| `task-0-center-baseline.out` | 基线门禁原始输出（rc 1，49 FAIL） |
+| `task-0-center-baseline.json` | 同一次运行的 JSON（109 条） |
 | `task-0-selftest-red.log` | 骨架阶段 `--selftest` rc 2 证据 |
+| `task-22-seq.png` / `task-22-seq-center.out` | Task 22 回归帧（Task 1 后 `screenshot_matrix.py --pages seq` 的 `seq-default`，晋升）与门禁输出：rc 0，22 框 PASS（`Q` 11/8、表头 `10` 8/8） |
 | `README.md` | 本文件 |
+
+## 9. Task 22 校正（门禁自身误判，不改固件）
+
+对 5G Task 1 后的 `seq-default` 帧实跑暴露两处门禁自身问题，本任务修正后重跑基线：
+
+1. **降部字形误判（`|top−bottom|` 判据）**：`SEQ "Q"` 的 expected 与 actual 完全一致（11/8），旧判据只看 `|top−bottom|` ⇒ 误报 `+3 FAIL`。现 `center` 与 `linebox` 统一为「actual 的 top/bot 各自等于 expected（字体表行盒位置）±2」，`d` 只作显示；容差未放宽。
+2. **步号表头注册项本身错**：原 `x=128 192x34 "2 3 4 5"` 与 `x=576 256x34 "9 10 11 12"` 跨 4 格且 `h=34`（文字盒实为 `SEQ_HDR_H=26`），基线帧与矩阵 default 帧选中步不同 ⇒ 框内底色混合/漂移（`BOX DRIFT`）。改为**单格**：步 10（0 基 index 9），`x=640 y=180 64x26 label="10"`，`src=page_seq.c:SEQ_HDR_H`；两帧该格底色均为 `(8,12,8)`。基线帧实测 `3/13`（顶部对齐）⇒ FAIL；Task 1 后帧 `8/8` ⇒ PASS。另一条删除（同一绘制路径已覆盖）。
+3. **注册表 113 → 112 条（seq 23 → 22）**；`--selftest` 6 → 8 例（新增「降部字形 PASS」「expected 不匹配 FAIL」）。
+4. **基线 FAIL 72 → 49**：判据换成「actual vs expected ±2」后，旧 `|d|>2` 把「实测 2px 偏移」（d=4）判红的条目（MIXER 12、SOUND 状态条/轨 chip 6、TOOLS `MODE FREE`/`START NOTE`、DEVICE 3、FM6P 2、SYSTEM `LIGHTS`/`SELFTEST` 等）落在 ±2 容差内；反过来 SOUND `+` 按钮（实测 13/13 对期望 17/16）成为新的红。基线仍 **rc 1**（seq 20、dsyn 16、sample 4、tools 3、song 2、presets 2、sound 1、system 1 = 49），先红后绿的语义不变；FAIL 数按实测记录。
+5. 回归验证：`--selftest` rc 0（8/8）；基线 rc 1（49 FAIL）；Task 1 后 SEQ 帧（`task-22-seq.png`，矩阵 `--pages seq` 的 `seq-default`）rc 0、22 框 PASS（`Q` 与表头 10 均 PASS，0 FAIL；`task-22-seq-center.out`）。

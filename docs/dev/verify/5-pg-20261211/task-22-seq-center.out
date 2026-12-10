@@ -1,0 +1,39 @@
+ui-center: WARN missing page: live
+ui-center: WARN missing page: patterns
+ui-center: WARN missing page: song
+ui-center: WARN missing page: sound
+ui-center: WARN missing page: mixer
+ui-center: WARN missing page: sample
+ui-center: WARN missing page: dsyn
+ui-center: WARN missing page: fm6p
+ui-center: WARN missing page: tools
+ui-center: WARN missing page: projects
+ui-center: WARN missing page: presets
+ui-center: WARN missing page: system
+ui-center: WARN missing page: device
+ui-center: WARN missing page: recorder
+ui-center: registry boxes=112 pages=16 (seq=22 live=5 patterns=5 song=4 sound=8 mixer=12 sample=8 dsyn=18 fm6p=4 tools=6 projects=3 presets=5 system=3 device=3 recorder=3 menu=3)
+ui-center: pages=1 boxes=22 pass=22 fail=0
+  seq       x=368 y=90 88x32  label="LIVE"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=464 y=90 96x32  label="CLEAR"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=568 y=90 72x32  label="FIT"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=648 y=90 64x32  label="-12"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=720 y=90 64x32  label="+12"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=16 y=144 64x32  label="SEL"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=88 y=144 64x32  label="DEL"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=160 y=144 72x32  label="LEN 1"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=240 y=144 64x32  label="Q"  expected top=11 bot=8  actual top=11 bot=8  d=+3  PASS
+  seq       x=312 y=144 56x32  label="TIE"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=376 y=144 56x32  label="R-"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=440 y=144 56x32  label="R+"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=504 y=144 88x32  label="STEP 1"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=600 y=144 56x32  label="ROT"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=664 y=144 48x32  label="x2"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=720 y=144 48x32  label="/2"  expected top=9 bot=9  actual top=9 bot=9  d=+0  PASS
+  seq       x=776 y=144 56x32  label="UNDO"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=840 y=144 56x32  label="REDO"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=904 y=144 56x32  label="SAVE"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=6 y=263 48x16  label="C4"  expected top=3 bot=3  actual top=3 bot=3  d=+0  PASS
+  seq       x=6 y=455 48x16  label="C3"  expected top=3 bot=3  actual top=3 bot=3  d=+0  PASS
+  seq       x=640 y=180 64x26  label="10"  expected top=8 bot=8  actual top=8 bot=8  d=+0  PASS
+ui-center: PASS (exit 0)

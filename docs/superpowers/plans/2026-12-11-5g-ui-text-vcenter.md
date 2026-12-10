@@ -93,10 +93,10 @@ Expected: `rc=2`（未实现），输出含 `--selftest not implemented`。
 
 - [ ] **Step 3: 实现检测/判定**
 
-实现 §8.2 的盒校验、ink 提取、按空行切行、单行 `|top−bot|≤2`、`linebox` 期望位置（字体表解析）、
+实现 §8.2 的盒校验、ink 提取、按空行切行、单行与 `linebox` 同一口径（actual vs 字体表行盒期望 ±2）、
 `--json` 与 FAIL 行格式。字体表解析照 `scripts/font-metrics.py` 的 `#define`/C 解析先例，只读生成字体源。
 
-判据：`python3 scripts/ui-center-check.py --selftest` rc 0，6 例逐条 PASS。
+判据：`python3 scripts/ui-center-check.py --selftest` rc 0，8 例逐条 PASS。
 
 - [ ] **Step 4: 建注册表（≥80 条，覆盖 §2.1 全部离群样本 + 每页 3 个代表）**
 
