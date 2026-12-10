@@ -82,7 +82,7 @@ FAIL 页分布：`seq(20) dsyn(16) sample(4) tools(3) song(2) presets(2) sound(1
 
 - 盒校验：矩形内主色（众数）与注册 `bg` 差 >8/通道 ⇒ `BOX DRIFT`。
 - ink：向内缩 2px；与 `bg` 的 RGB 距离和 >90；丢弃与 inset 边界连通的边框/圆角伪影。
-- 判定（`center` 与 `linebox` **同一口径**）：`y_off=(box_h−lines×line_height)/2`（下限 0）；首行期望 ink 顶 = `y_off + ink_top_rel`；末行期望留白 = `box_h − (y_off+(lines−1)×line_height+ink_bot_rel)`；实测 `top`/`bottom` **各自**与期望差 ≤2 才 PASS（容差 2px，未放宽）。`|top−bottom|`（输出里的 `d`）只作显示：降部字形（如 `Q` 的尾巴、`y/p/q`）ink 天然不对称，由字体表解释，不作为判据。字体度量只读 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`。
+- 判定（`center` 与 `linebox` **同一口径**）：`y_off=(box_h−lines×line_height)/2`（下限 0）；首行期望 ink 顶 = `y_off + ink_top_rel`；末行期望留白 = `box_h − (y_off+(lines−1)×line_height+ink_bot_rel)`；实测 `top`/`bottom` **各自**与期望差 ≤1 才 PASS（Task 23 由 2px 收紧到 1px，见 §10）。`|top−bottom|`（输出里的 `d`）只作显示：降部字形（如 `Q` 的尾巴、`y/p/q`）ink 天然不对称，由字体表解释，不作为判据。字体度量只读 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`。
 - 依赖：Python 标准库 + Pillow；无 numpy/cv2/scipy。运行不需要设备。
 
 ## 8. 文件
@@ -96,6 +96,8 @@ FAIL 页分布：`seq(20) dsyn(16) sample(4) tools(3) song(2) presets(2) sound(1
 | `task-0-center-baseline.json` | 同一次运行的 JSON（109 条） |
 | `task-0-selftest-red.log` | 骨架阶段 `--selftest` rc 2 证据 |
 | `task-22-seq.png` / `task-22-seq-center.out` | Task 22 回归帧（Task 1 后 `screenshot_matrix.py --pages seq` 的 `seq-default`，晋升）与门禁输出：rc 0，22 框 PASS（`Q` 11/8、表头 `10` 8/8） |
+| `task-23-store-dialog.png` / `task-23-stepdlg-synth.png` / `task-23-stepdlg-drum.png` | Task 23 真机对话框帧（`seq.sh` 的 `dialog` / `stepdlg-synth` / `stepdlg-drum`，2026-12-11 07:41 运行） |
+| `task-23-seq-center.out` | 同上 3 帧的 10 个文本盒实测（行盒期望 vs 实测，最大 \|Δ\|=0） |
 | `README.md` | 本文件 |
 
 ## 9. Task 22 校正（门禁自身误判，不改固件）
@@ -107,3 +109,37 @@ FAIL 页分布：`seq(20) dsyn(16) sample(4) tools(3) song(2) presets(2) sound(1
 3. **注册表 113 → 112 条（seq 23 → 22）**；`--selftest` 6 → 8 例（新增「降部字形 PASS」「expected 不匹配 FAIL」）。
 4. **基线 FAIL 72 → 49**：判据换成「actual vs expected ±2」后，旧 `|d|>2` 把「实测 2px 偏移」（d=4）判红的条目（MIXER 12、SOUND 状态条/轨 chip 6、TOOLS `MODE FREE`/`START NOTE`、DEVICE 3、FM6P 2、SYSTEM `LIGHTS`/`SELFTEST` 等）落在 ±2 容差内；反过来 SOUND `+` 按钮（实测 13/13 对期望 17/16）成为新的红。基线仍 **rc 1**（seq 20、dsyn 16、sample 4、tools 3、song 2、presets 2、sound 1、system 1 = 49），先红后绿的语义不变；FAIL 数按实测记录。
 5. 回归验证：`--selftest` rc 0（8/8）；基线 rc 1（49 FAIL）；Task 1 后 SEQ 帧（`task-22-seq.png`，矩阵 `--pages seq` 的 `seq-default`）rc 0、22 框 PASS（`Q` 与表头 10 均 PASS，0 FAIL；`task-22-seq-center.out`）。
+
+## 10. Task 23：门禁容差 2px → 1px（收紧，不是放宽）
+
+`scripts/ui-center-check.py` 的 `CENTER_TOL` / `LINEBOX_TOL` 同时改为 **1**（spec §8.2 同步）。理由：期望值由**同一字体表**推导，正确的整数布局应与期望一致或最多差 ±1（字形抗锯齿/取整）；±2 会把「整体偏移 2px」当成正确（如基线 MIXER 15/19 对 17/17），门禁失去意义。
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 自测 | `python3 scripts/ui-center-check.py --selftest` | rc 0，**8/8 PASS**（合成图未改，最紧的用例恰为 0 偏差） |
+| 5F 基线（仍须红） | `python3 scripts/ui-center-check.py docs/dev/verify/5-pg-20261211/baseline` | rc 1，109 框 / 32 PASS / **77 FAIL** |
+| Task 1 后 SEQ 帧 | `python3 scripts/ui-center-check.py /tmp/5g-seq-now*/matrix-*` | rc 0，25 框（seq 22 + menu 3）/ 0 FAIL |
+| 5F 菜单帧 | `python3 scripts/ui-center-check.py docs/dev/verify/5-pf4-20261210/task-12-matrix-run2/matrix-20261210-190938/presets-menu.png` | rc 0，3/3 PASS（实测 8/12 对期望 9/11，各差 1） |
+
+新基线 FAIL 分布（相对 §4 的 49）：`seq 20`（不变）、`mixer 12`、`sound 8`、`tools 6`、`dsyn 18`、`sample 4`、`device 3`、`presets 2`、`song 2`、`fm6p 1`、`system 1`；LIVE/PATTERNS/PROJECTS/RECORDER 仍 0。原先「实测与期望各差 2px」被 ±2 放行的条目按公式回到 FAIL，这就是收紧的预期结果；未删条目、未改坐标、未改期望。
+
+## 11. Task 23：SEQ 两个对话框真机实测（10 盒，最大 \|Δ\|=0）
+
+帧来自 2026-12-11 07:41 的 `seq.sh`（`dialog` / `stepdlg-synth` / `stepdlg-drum`），用与门禁相同的 ink 口径（PIL，向内缩 2px、与盒内主色 RGB 距离和 >90），期望 = 行盒公式（jbmono_14 行高 16；按钮盒高按源码矩形）。原始读数见 `task-23-seq-center.out`。
+
+| 盒 | 帧 | 盒 (w×h) | expected top/bot | actual top/bot | Δ |
+|---|---|---|---:|---:|---:|
+| 标题 `UNSENT STORE DRAFTS` | store | 620×32 | 11 / 11 | 11 / 11 | 0 / 0 |
+| `SEND ALL` | store | 184×44 | 17 / 17 | 17 / 17 | 0 / 0 |
+| `DISCARD` | store | 184×44 | 17 / 17 | 17 / 17 | 0 / 0 |
+| `CANCEL`（焦点） | store | 184×44 | 17 / 17 | 17 / 17 | 0 / 0 |
+| 标题 `STEP 5` | stepdlg-synth | 200×32 | 11 / 11 | 11 / 11 | 0 / 0 |
+| `LENGTH` | stepdlg-synth | 96×32 | 11 / 11 | 11 / 11 | 0 / 0 |
+| `ACCENT` | stepdlg-synth | 88×32 | 11 / 11 | 11 / 11 | 0 / 0 |
+| 标题 `STEP 5` | stepdlg-drum | 200×32 | 11 / 11 | 11 / 11 | 0 / 0 |
+| `KICK` lane 名 | stepdlg-drum | 150×24 | 7 / 7 | 7 / 7 | 0 / 0 |
+| `ON` | stepdlg-drum | 64×24 | 7 / 7 | 7 / 7 | 0 / 0 |
+
+全部 ≤1px ⇒ **不改固件**（Task 1 的 `seq_draw_text` 居中已覆盖两个对话框的标题 / 行标签 / 芯片文本）。
+
+`seq.sh` 本轮 rc 0；`WARN=1` 是 ⑨a2 的「轨 1 当前 16 步内没有空步 ⇒ SKIP 加/删点按」（设备数据前提，不是断言失败）。同轮修正两处**注入侧**假红（不改断言）：⑥ `-12` 按钮底探针在文本居中后落在字形上，改取同一按钮左缘空白；⑨a2 的空步候选限定在轨 1 当前 LEN 内（此前轨 1 满时取到第 17 步，在 16 步卷帘外 ⇒ TAP miss）。

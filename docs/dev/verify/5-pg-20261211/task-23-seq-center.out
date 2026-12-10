@@ -1,0 +1,12 @@
+font=jbmono_14 line_height=16 base_line=3
+store-title        label="UNSENT STORE DRAFTS" box=620x32 bg=(8, 12, 8) expected top=11 bot=11  actual top=11 bot=11  dT=+0 dB=+0  PASS
+store-send-all     label="SEND ALL" box=184x44 bg=(24, 24, 24) expected top=17 bot=17  actual top=17 bot=17  dT=+0 dB=+0  PASS
+store-discard      label="DISCARD" box=184x44 bg=(24, 24, 24) expected top=17 bot=17  actual top=17 bot=17  dT=+0 dB=+0  PASS
+store-cancel       label="CANCEL" box=184x44 bg=(24, 204, 112) expected top=17 bot=17  actual top=17 bot=17  dT=+0 dB=+0  PASS
+step-synth-title   label="STEP 5" box=200x32 bg=(8, 12, 8) expected top=11 bot=11  actual top=11 bot=11  dT=+0 dB=+0  PASS
+step-synth-length  label="LENGTH" box=96x32 bg=(8, 12, 8) expected top=11 bot=11  actual top=11 bot=11  dT=+0 dB=+0  PASS
+step-synth-accent  label="ACCENT" box=88x32 bg=(24, 204, 112) expected top=11 bot=11  actual top=11 bot=11  dT=+0 dB=+0  PASS
+step-drum-title    label="STEP 5" box=200x32 bg=(8, 12, 8) expected top=11 bot=11  actual top=11 bot=11  dT=+0 dB=+0  PASS
+step-drum-kick     label="KICK" box=150x24 bg=(8, 12, 8) expected top=7 bot=7  actual top=7 bot=7  dT=+0 dB=+0  PASS
+step-drum-on       label="ON" box=64x24 bg=(24, 204, 112) expected top=7 bot=7  actual top=7 bot=7  dT=+0 dB=+0  PASS
+max|delta|=0  fail=0/10

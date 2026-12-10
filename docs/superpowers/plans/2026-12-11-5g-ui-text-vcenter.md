@@ -7,7 +7,7 @@
 
 **Goal:** 把 15 页 + 72px 壳 + ⋮ 页菜单 + 两个对话框的文本垂直对齐收敛到唯一公式「行盒总高居中」，用像素门禁把「文字偏高/偏低」变成可回归的 FAIL。
 
-**Architecture:** 两条实现路径共用同一公式：自绘路径把 `seq_draw_text()` 改成默认居中并新增顶部/面积变体，6 个本地 helper 改为传真实盒子；LVGL label 路径在 `theme.h` 增加 `ui_text_pad_top[_n]()`，替换所有固定尺寸文本控件的 `pad_top` 魔法数。门禁 `scripts/ui-center-check.py` 用注册表（页 + 矩形 + 期望标签）在同一批截屏上判 `|top−bottom| ≤ 2`（多行/降部按字体表算行盒位置 ±2）。不改控件矩形、对象数、点击区、池占用。
+**Architecture:** 两条实现路径共用同一公式：自绘路径把 `seq_draw_text()` 改成默认居中并新增顶部/面积变体，6 个本地 helper 改为传真实盒子；LVGL label 路径在 `theme.h` 增加 `ui_text_pad_top[_n]()`，替换所有固定尺寸文本控件的 `pad_top` 魔法数。门禁 `scripts/ui-center-check.py` 用注册表（页 + 矩形 + 期望标签）在同一批截屏上判单行/多行/降部按字体表算出的行盒位置 ±1。不改控件矩形、对象数、点击区、池占用。
 
 **Tech Stack:** ESP-IDF 5.5.5 / LVGL 9 / `sloop_ui` 自绘页面 + LVGL label 混合；Pillow（检测/合成自测）；pyserial（截屏/注入，经既有脚本）。
 
@@ -22,7 +22,7 @@
   只允许 `pad_top` 与自绘文本 `y`/`h` 变化。
 - **唯一公式**：`y_off = (box_h − lines×line_height)/2`；多行用 `lv_text_get_size` 的总高；整数除法向下取整；
   `box_h < text_h` 时取 0。禁止 ink bbox 居中、禁止逐控件目测微调。
-- **阈值不放宽**：单行 `|top−bottom| ≤ 2px`；多行/降部按行盒期望位置 ±2px。失败必须列页面/矩形/期望/实测。
+- **阈值收紧不放宽**：单行与多行/降部统一按行盒期望位置 ±1px（Task 23 由 2px 收紧）。失败必须列页面/矩形/期望/实测。
 - **图标不混字体**：`LV_SYMBOL_*` 仍用 `lv_font_montserrat_16`（行高 20），不得换 jbmono。
 - **先红后绿**：Task 0 的基线门禁必须 rc 1；Task 5 的最终门禁必须 rc 0；中间 Task 只允许「不新增失败」。
 - **AGENTS ≤32,768B**：Task 19 不碰 AGENTS；Task 5 落 `ui-center-check.py` 进 §5.1/§5.5 前先腾字节，每次编辑后 `wc -c`。
@@ -300,7 +300,9 @@ MSG
 - Consumes: Task 1 的 `seq_draw_text()` 默认居中与 `_top()`。
 - Produces: 无新 API；SEQ 所有文本调用点传「真实盒子」。
 
-- [ ] **Step 1: 控制条与工具条**
+- [x] **Step 1: 控制条与工具条**
+
+> **回填（Task 23）**：Task 1 已覆盖，本任务仅验证——`seq_draw_text` 默认居中后，控制条/工具条调用点原本就传按钮盒（`y` + `SEQ_BAR_BTN_H`），未再改代码。门禁 `seq` 22 框 0 FAIL。
 
 把 `seq_draw_text(..., y, ..., SEQ_BAR_BTN_H, ...)` 的 `y` 保持按钮顶、`h` 保持 `SEQ_BAR_BTN_H`（已有盒，
 居中由原语完成）；删除 hint 的 `a.y1 + SEQ_BAR_ROW1_H + (SEQ_BAR_ROW2_H − SEQ_BAR_BTN_H)/2` 手工偏移，
@@ -308,23 +310,31 @@ MSG
 
 判据：`UI seq` 截屏；门禁 `seq` 的控制条/工具条目 0 FAIL。
 
-- [ ] **Step 2: lane 名与步号表头**
+- [x] **Step 2: lane 名与步号表头**
+
+> **回填（Task 23）**：Task 1 已覆盖，本任务仅验证——lane 名与表头调用点已传 `SEQ_ROW_H` / `SEQ_HDR_H` 盒，未再改代码；lane `C4`/`C3` 与表头步 10 均 0 FAIL。
 
 `page_seq.c:396` 的 lane 名改传 `SEQ_ROW_H` 盒；`page_seq.c:1183` 的表头改传 `SEQ_HDR_H` 盒。
 `page_seq_roll.c:405` 的 lane 名同理。删除任何 `+ (row − line)/2` 残留。
 
-- [ ] **Step 3: Store 对话框（`page_seq.c:1086`）**
+- [x] **Step 3: Store 对话框（`page_seq.c:1086`）**
+
+> **回填（Task 23）**：Task 1 已覆盖，本任务仅验证——标题 `UNSENT STORE DRAFTS`（620×32）与 `SEND ALL`/`DISCARD`/`CANCEL`（184×44）实测 top/bot 与行盒期望各差 0（`task-23-seq-center.out`），未改代码。
 
 `RELOAD_SEND` 标题/说明、`UNSENT STORE DRAFTS` 标题、三个按钮：改成各自行盒（标题 y+14 h24 → 真实标题行；
 说明 y+40 h26；按钮 `SEQ_DLG_BTN_H`），由原语居中。判据：打开对话框截屏，三行/按钮无压边。
 
-- [ ] **Step 4: 步编辑对话框（`page_seq_stepdlg.c`）**
+- [x] **Step 4: 步编辑对话框（`page_seq_stepdlg.c`）**
+
+> **回填（Task 23）**：Task 1 已覆盖，本任务仅验证——合成轨 `STEP n`/`LENGTH`/`ACCENT` 与鼓轨 `STEP n`/`KICK`/`ON` 六个盒实测各差 0（32px 盒期望 11/11、24px 盒期望 7/7），未改代码。
 
 `draw_button`/`draw_chip` 传 `SEQ_SD_BTN_H`/`SEQ_SD_CHIP_H` 盒；`cx+16, cy+4` 改 `cy` 起真实行盒；
 A 行 LENGTH/CHORD、B 行 NUDGE/FILL、锁行、鼓行、picker 行全部 `y/h` 同源。
 判据：合成轨与鼓轨各打开一次对话框截屏。
 
-- [ ] **Step 5: 门禁 + 注入 + 构建**
+- [x] **Step 5: 门禁 + 注入 + 构建**
+
+> **回填（Task 23）**：沿用 Task 1 固件（设备已烧，本任务无固件改动、未重跑 build/flash）。门禁：`/tmp/5g-seq-now` 的 `seq-default` rc 0（seq 22 + menu 3 框，0 FAIL）；场景：`seq.sh` rc 0（`WARN=1` = ⑨a2 轨 1 无空步 SKIP）、`step_edit.sh` rc 0（`WARN=0`，⑦ 操作员待办不计 FAIL）。同轮修正两处注入侧假红（⑥ `-12` 按钮探针避开居中后的字形；⑨a2 空步候选限定在轨 LEN 内），断言未改。
 
 ```bash
 scripts/build.sh && scripts/flash.sh
@@ -336,7 +346,9 @@ scripts/inject/seq.sh /dev/ttyACM0; scripts/inject/step_edit.sh /dev/ttyACM0
 Expected: 构建 0 警告；门禁 `seq` 0 FAIL；两个场景 rc 0（`step_edit` ⑦ 操作员待办不计 FAIL）；
 对话框截屏目检无裁字。
 
-- [ ] **Step 6: 提交（fix）**
+- [x] **Step 6: 提交（fix）**
+
+> **回填（Task 23）**：无需提交——全部盒 ≤1px，`CODE_FIX=none`，未改 `page_seq*.c/.h`。本任务的提交是 `test(scripts)`（门禁容差）与 `docs(docs)`（回填/证据）；注入侧两处修正单独 `fix(scripts)`。
 
 ```bash
 git add firmware/components/sloop_ui/src/page_seq*.c firmware/components/sloop_ui/src/page_seq*.h
