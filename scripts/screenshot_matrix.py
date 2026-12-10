@@ -178,6 +178,25 @@ class AnyInk:
         return self.rect(ctx) if callable(self.rect) else self.rect
 
 
+class TextAnchor:
+    """盒内文本像素锚点（5F-3 Task 9）：框内多类别合计 ≥ min_count，且盒右侧 12px
+    内**没有**同类墨量（文本存在且不越界/不贴边）。颜色可随状态变（选中轨 = trackN、
+    成功 = track1、错误 = error），故 classes 是元组。"""
+
+    TAIL = 12
+
+    def __init__(self, rect, classes: tuple = ("text",), min_count: int = 20, tol: int = TOL):
+        assert min_count > 0
+        self.rect, self.classes, self.min_count, self.tol = rect, tuple(classes), min_count, tol
+
+    def __call__(self, ctx):
+        return self.rect(ctx) if callable(self.rect) else self.rect
+
+    def tail(self, box):
+        x0, y0, x1, y1 = box
+        return (max(x0, x1 - self.TAIL), y0, x1, y1)
+
+
 def check_anchor(img, anchor, pixels: dict, ctx: dict):
     """返回 (ok, 摘要)；anchor 解析为 None 时返回 (None, "n/a")。"""
     if isinstance(anchor, ClassCount):
@@ -202,6 +221,16 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
         n = sum(_count_class(img, box, pixels[c], anchor.tol)[0] for c in anchor.classes)
         return (n >= anchor.min_count,
                 f"count{box} {'+'.join(anchor.classes)} PRESENT 命中 {n}（≥{anchor.min_count}）")
+    if isinstance(anchor, TextAnchor):
+        box = anchor(ctx)
+        if box is None:
+            return None, "n/a"
+        n = sum(_count_class(img, box, pixels[c], anchor.tol)[0] for c in anchor.classes)
+        tail = anchor.tail(box)
+        tn = sum(_count_class(img, tail, pixels[c], anchor.tol)[0] for c in anchor.classes)
+        return (n >= anchor.min_count and tn == 0,
+                f"text{box} {'+'.join(anchor.classes)} 墨量 {n}（≥{anchor.min_count}）"
+                f" 右{anchor.TAIL}px {tn}（=0）")
     a = anchor(ctx) if callable(anchor) else anchor
     if a is None:
         return None, "n/a"
@@ -386,9 +415,10 @@ def _mixer_title(k: int, cls: str, sense: str = PRESENT, n: int = 100) -> ClassC
 
 
 def _mixer_level_text() -> ClassCount:
-    """电平读数行（16pt 居中数字）= UI_TEXT。"""
+    """电平读数行（14pt 等宽居中数字）= UI_TEXT；14pt 的精确色像素比旧 16pt 少（3 位数
+    实测 19），阈值取 15——仍能区分「有读数」与空行（0），不是语义放宽。"""
     x0 = MIXER_STRIP_X0
-    return ClassCount((x0 + 90, 152, x0 + MIXER_STRIP_W - 90, 176), "text", PRESENT, 20)
+    return ClassCount((x0 + 90, 152, x0 + MIXER_STRIP_W - 90, 176), "text", PRESENT, 15)
 
 
 def sound_ring_anchor(card: int, slot: int, cls: str, collapsed: int = 0, scroll: int = 0) -> tuple:
@@ -475,6 +505,7 @@ MATRIX = [
     # （page_mixer.c 宏）。
     E("mixer", "default", [_page_cmd("mixer"), "@mixer_default"], [
         _mixer_title(0, "track0"), _mixer_level_text(),
+        TextAnchor(_mixer_box(0, 112, 148), ("track0",), 100),   # 通道名文本存在且不贴右缘
         (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_BOTTOM - 6), "accent", 16),
         (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_TOP + 10), "panel_hi", 10)]),
     E("mixer", "muted", [_page_cmd("mixer"), "@mixer_muted"], [
@@ -489,7 +520,9 @@ MATRIX = [
         ClassCount(_mixer_btn_box(3, 2), "text", PRESENT, 20)]),
     # SOUND 卡片仪表盘：六态均由独立宏置态；锚点与 sound 场景共用布局/环带几何。
     E("sound", "default", ["@track0", _page_cmd("sound"), "@sound_default"], [
-        SOUND_ROW_BG, (*inject.sound_card_probe(0, 0, 0), "panel", 10), sound_ring_anchor(0, 0, "panel_hi")]),
+        SOUND_ROW_BG, (*inject.sound_card_probe(0, 0, 0), "panel", 10), sound_ring_anchor(0, 0, "panel_hi"),
+        TextAnchor((inject.SOUND_VIEW_X + 12, 152 + 8, inject.SOUND_VIEW_X + 616 - 32, 152 + 27),
+                   ("text",), 30)]),   # 卡标题 "Global"（16→14 档）在盒内且不贴右缘
     E("sound", "scrolled", ["@track0", _page_cmd("sound"), "@sound_scrolled"], [
         (*inject.sound_card_probe(0, SOUND_SCROLL_END, 12), "panel", 10),
         (*inject.sound_gap_probe(0, SOUND_SCROLL_END, 12), "bg", 10),
@@ -507,7 +540,8 @@ MATRIX = [
         (*inject.sound_gap_probe(SOUND_COLLAPSE_MASK, 0, inject.SOUND_CARD_ENGINE), "bg", 10),
         sound_ring_anchor(inject.SOUND_CARD_ENGINE, 0, "panel_hi", SOUND_COLLAPSE_MASK)]),
     E("tools", "default", [_page_cmd("tools")], [
-        (*TOOLS_FILL(0), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "text_dim", 40)]),
+        (*TOOLS_FILL(0), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "text_dim", 40),
+        TextAnchor((408, TABCAT + 120, 408 + 360, TABCAT + 260), ("text",), 100)]),  # INIT SOUND（28pt）
     E("tools", "armed", [_page_cmd("tools"), "@armed"], [
         (*TOOLS_FILL(0), "accent"), (*TOOLS_FILL(1), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "accent", 40)],
        post=("@armed_timeout",)),           # 截屏后等窗口过期，再点一次证明「未执行」
@@ -515,7 +549,10 @@ MATRIX = [
     # fixture 后的文件行（行选中底 / 文件名 / 用量条）；chop = 同一批源 + Equal 8 标记（波形 / 选中 chop /
     # 标记线 / 键垫）。状态用 `UI SAMPLE …` 与页面动作同一路径，不写槽、不改引擎。
     E("sample", "default", ["@track0", _page_cmd("sample"), "@sample_clear"], [
-        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_EMPTY_HINT, SAMPLE_CARD_BG]),
+        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_EMPTY_HINT, SAMPLE_CARD_BG,
+        TextAnchor((inject.SAMPLE_SLOT_X, TABCAT + inject.SAMPLE_HEADER_Y,
+                    inject.SAMPLE_SLOT_X + inject.SAMPLE_SLOT_W,
+                    TABCAT + inject.SAMPLE_HEADER_Y + inject.SAMPLE_HEADER_H), ("text",), 100)]),
     E("sample", "files", ["@track0", _page_cmd("sample"), "@sample_files"], [
         SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_FILE_ROW, SAMPLE_FILE_NAME,
         SAMPLE_PLAY_GLYPH, SAMPLE_USAGE_BAR]),
@@ -531,6 +568,8 @@ MATRIX = [
         (*inject.dsyn_lane_probe(0), "accent"), (*inject.dsyn_lane_probe(15), "panel_hi"),
         DSYN_STORE, DSYN_BANNER,
         _dsyn_card_title(0), _dsyn_card_title(1), _dsyn_card_title(2), _dsyn_card_title(3),
+        TextAnchor((16 + 112, TABCAT + 44 + 30, 16 + 112 + 180, TABCAT + 44 + 62),
+                   ("text",), 100),   # "Use on drum track"（16→14 档）
         _dsyn_focus(0, "accent"), _dsyn_focus(11, "panel")]),
     E("dsyn", "noise", [_page_cmd("dsyn"), "@dsyn_noise"], [
         (*inject.dsyn_kit_chip_probe(0), "panel_hi"), (*inject.dsyn_lane_probe(0), "accent"),
@@ -547,6 +586,7 @@ MATRIX = [
     E("fm6p", "default", ["@fm6", _page_cmd("fm6p")], [
         (*FM6P_TRACK0_CHIP, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
         (*inject.FM6P_OP1_BORDER_PROBE, "accent"), FM6P_DIAG_INK,
+        TextAnchor((16, TABCAT + 4, 216, TABCAT + 32), ("text",), 60),   # "FM6 patches"（20pt）
         FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
     E("fm6p", "ops", ["@fm6", _page_cmd("fm6p"),
                       ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
@@ -589,7 +629,8 @@ MATRIX = [
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
         (604, TABCAT + 68 + 20, "panel"),   # STEP（止于 600）与 ROT（起于 608）之间的 8px 缝；612 会落进 ROT
         (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi"),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
-        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi")]),                   # 5E-5 Task 25：SAVE（两种轨型都有）
+        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi"),                      # 5E-5 Task 25：SAVE（两种轨型都有）
+        TextAnchor((464, TABCAT + 18, 560, TABCAT + 50), ("text",), 30)]),       # CLEAR 按钮文本（盒内且不贴右缘）
     # LIVE（5D-2 Task 4 注册的页；Task 6 退役 PLAY/TRANSPORT 后由它承接走带两态）。
     # 坐标取 page_live.c 的宏：PLAY (16,14,88,40)、STOP (112,14,88,40)、MIX 卡 (16,76,648,564)、
     # FX 卡 (676,76,588,564)、卡间缝 664..676。播放态 = 工具条 PLAY 实色（accent）对 default 的
@@ -612,6 +653,7 @@ MATRIX = [
         (*inject.PAT_CHIP_PIANO_PROBE, "accent", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "panel_hi", 10),
         (24, TABCAT + 56 + 8, "panel", 8),
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "accent", PRESENT, 40),
+        TextAnchor((24, TABCAT + 4, 384, TABCAT + 40), ("text",), 100),       # "MIDI patterns"（28pt）
         (*inject.PAT_LOAD, "panel_hi", 10)]),
     E("patterns", "drums", [_page_cmd("patterns"),
                             ("TAP %d %d" % inject.PAT_CHIP_DRUMS,
@@ -627,6 +669,10 @@ MATRIX = [
         RECORDER_TITLE,
         ClassCount((360, 96, 480, 136), "accent", PRESENT, 2000),
         AnyInk(inject.REC_BADGE_BOX, ("track1", "accent", "text_dim"), PRESENT, 2000),
+        # 徽章底为状态色、文字是 UI_BG；左右各内缩 8px（圆角外露出的页面 bg 不算文本）
+        TextAnchor((inject.REC_BADGE_BOX[0] + 8, inject.REC_BADGE_BOX[1],
+                    inject.REC_BADGE_BOX[2] - 8, inject.REC_BADGE_BOX[3]), ("bg",), 30),
+        TextAnchor((24, 682, 1256, 720), ("text_dim",), 80),    # 底部 "REC -> /sdcard/REC …"（最长左对齐行）
         (612 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
         ClassCount((24, 192, 724, 218), "text", PRESENT, 60)]),
     # recording（Task 32）：页内 TAP Rec 起录（同页按钮变红 Stop）；因 SCR 与 SD 写盘并发会超时，
@@ -662,7 +708,10 @@ MATRIX = [
     E("presets", "default", [_page_cmd("presets")], [
         (*inject.pre_btn_probe(0), "accent"), (*inject.pre_btn_probe(1), "track1"),
         (*inject.pre_cell_xy(0), "panel_sel", 8),                                  # 初始选中槽 0
-        (*inject.pre_cell_xy(1), "panel", 8)]),
+        (*inject.pre_cell_xy(1), "panel", 8),
+        TextAnchor((inject.PRE_CELL_X0, TABCAT + inject.PRE_CELL_Y0,
+                    inject.PRE_CELL_X0 + inject.PRE_CELL_W,
+                    TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H), ("text", "text_dim"), 20)]),
     E("system", "default", [_page_cmd("system")], [
         (24 + 420 - 20, TABCAT + inject.SYS_ROW_Y[0] + 4, "panel"),           # COLOR 行底（右端）
         (304 + 20, TABCAT + inject.SYS_ROW_Y[1] + 4, "panel_hi"),             # ZOOM chip 底
@@ -1783,6 +1832,13 @@ def _check_matrix() -> None:
                 for c in a.classes:
                     assert c in theme_pixels(PROBE_PALETTE), f"{key} 的 AnyInk 类别未知：{c!r}"
                 continue
+            if isinstance(a, TextAnchor):
+                assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
+                    f"{key} 的 TextAnchor 框不合法/越界：{res}"
+                assert a.tail(res)[0] < res[2], f"{key} 的 TextAnchor 尾部区退化：{res}"
+                for c in a.classes:
+                    assert c in theme_pixels(PROBE_PALETTE), f"{key} 的 TextAnchor 类别未知：{c!r}"
+                continue
             if isinstance(a, ClassCount):
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 ClassCount 框不合法/越界：{res}"
@@ -1939,6 +1995,24 @@ def _check_shell_geometry() -> None:
             inject.MENU_X + 3, row_y + 3, inject.MENU_X + inject.MENU_W - 3,
             row_y + inject.MENU_ROW_H - 3), f"{page} 的菜单行锚点 y 与页序不一致"
     print("  [selftest] 壳/菜单几何 = theme.h / shell_menu.h / ui_menu.h（15 页序逐项）")
+
+
+def _check_text_anchors() -> None:
+    """TextAnchor 的判别力（合成帧）：盒内左半有墨 ⇒ 通过；墨贴右缘 12px ⇒ 失败。"""
+    from PIL import Image, ImageDraw
+    px = theme_pixels(PROBE_PALETTE)
+    anchor = TextAnchor((100, 100, 300, 130), ("text", "accent"), 50)
+    img = Image.new("RGB", (W, H), px["bg"])
+    ok, msg = check_anchor(img, anchor, px, SAMPLE_CTX)
+    assert ok is False, f"空盒不应命中 TextAnchor：{msg}"
+    d = ImageDraw.Draw(img)
+    d.rectangle((104, 106, 180, 124), fill=px["text"])          # 盒内文本
+    ok, msg = check_anchor(img, anchor, px, SAMPLE_CTX)
+    assert ok is True, f"盒内文本应命中：{msg}"
+    d.rectangle((294, 106, 298, 124), fill=px["accent"])        # 右缘 12px 内的墨
+    ok, msg = check_anchor(img, anchor, px, SAMPLE_CTX)
+    assert ok is False, f"文本贴右缘必须失败：{msg}"
+    print("  [selftest] TextAnchor：空盒失败 / 盒内文本通过 / 右缘 12px 墨量失败")
 
 
 def _check_title_anchors() -> None:
@@ -2287,6 +2361,7 @@ def run_selftest() -> None:
     _check_theme()
     _check_shell_geometry()
     _check_title_anchors()
+    _check_text_anchors()
     _check_anchor_checker()
     _check_state_contrast()
     _check_sheets()

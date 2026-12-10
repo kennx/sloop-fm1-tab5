@@ -122,7 +122,8 @@ sloop-fm1-tab5/
 | `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/4/1）+ `expected.json`；`--host-check` 交叉校验 |
 | `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2）fixture；`--selftest` 离线校验 |
 | `scripts/gen-theme-colors.py [--check]` | 探针色表：生成/校验 `scripts/theme_colors.json`（7 档） |
-| `scripts/gen-fonts.sh [--check]` | 生成/校验 JetBrains Mono 三档位图字体（`lv_font_conv@1.5.3`，源 = Sloop Go 副本 TTF）；`--check` 逐字节比对，漂移 rc 1 |
+| `scripts/gen-fonts.sh [--check]` | 生成/校验 JetBrains Mono 三档位图字体（`lv_font_conv@1.5.3 --no-compress`，源 = Sloop Go 副本 TTF）；`--check` 逐字节比对，漂移 rc 1 |
+| `scripts/font-metrics.py [--json]` | 三档等宽字体的关键 label 宽度门禁（读 `adv_w` + 页内盒宽宏，任一超宽 rc 1） |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
 | `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（隐藏 `--inject-drift`，仅测试） | 全页面截屏矩阵 + 联系表（15 页 × 状态 = 38 条目，锚点抽检，`LIVEHASH` 守卫；`device`/`recorder` 按链路条件 SKIP；`--selftest` 离线） |
@@ -212,7 +213,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900` 退出码 0；判据见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |
 | 联动协议 | `python3 scripts/fm1-smoke.py --selftest` 退出码 0；接有 FM-1 且操作员在场时 `python3 scripts/fm1-smoke.py PORT` 退出码 0（末行 `FM1 SMOKE PASS 7/7`；未跑列为 WAITING_OPERATOR，不等于通过） |
-| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返）；`python3 scripts/gen-theme-colors.py --check` 退出码 0（颜色表无漂移）；`scripts/gen-fonts.sh --check` 退出码 0（三档字体与生成器逐字节一致） |
+| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返）；`python3 scripts/gen-theme-colors.py --check` 退出码 0（颜色表无漂移）；`scripts/gen-fonts.sh --check` 退出码 0（三档字体与生成器逐字节一致）；`python3 scripts/font-metrics.py` 退出码 0（关键 label 文本宽 ≤ 源宏盒宽） |
 
 > **已知豁免**：kconfig 重新生成后的首个 configure pass 会出现一对 CMake 提示（`build.cmake:631` 警告 + `Missing kconfig option. Re-run the build process...`），紧接的第二次构建即消失——这是 IDF 已知行为，门禁按第二次构建的输出判定。
 
