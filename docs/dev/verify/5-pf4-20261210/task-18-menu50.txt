@@ -1,0 +1,37 @@
+Task 18 — 页菜单开合 50 次池往返（5F 收口余项，Task 2 Step 5 唯一缺项）
+日期：2026-12-11
+设备：M5Stack Tab5 /dev/ttyACM0，115200 8N1，固件 = 5F 最终版（dev HEAD 源码，App 未重烧）
+原始串口交互：task-18-menu50.log（逐字节原始回显，含命令 echo 与全部响应）
+方法：脚本逐行发送 `UI MENU CLOSE` → `UI MEM` ×3 → [ `UI MENU OPEN` / `UI MENU CLOSE` / `UI MEM` ] ×50 → `UI MEM` ×3 → `UI seq`；
+      每条命令读到 `sloop> ` 提示符后再发下一条，命令/响应之间静置 30–80ms（OPEN 后 30ms、CLOSE 后 30ms、UI MEM 后 20–100ms）。
+      开合循环中不插入任何其它命令（`UI MEM` 只在 CLOSE 之后读取，用于采集逐次池值）。
+
+读数（`UI MEM` 首行 pool_free，字节）
+  起始：52332 / 52332 / 52332（3 次一致）
+  结束：52332 / 52332 / 52332（3 次一致）
+  总差：0 B（结束 − 起始，绝对值 0 ≤ 128B 判据）
+
+逐次池值（50 次，每次 CLOSE 后 `UI MEM`）
+  第 1–50 次全部 = 52332 B；逐次相对前一次的净下降全部为 0 B。
+  单次均值：0.0 B；最大单次下降：0 B；无任何 >40B 的单次净下降，无持续泄漏。
+
+成功率
+  `UI MENU open=1` 回显 50/50；`UI MENU open=0 sel=0 page=seq items=17` 回显 50/50；开合失败 0 次。
+  循环未被中止（无「非预期 UI ERR」）；50 次全部成功。
+
+异常/注记
+  1. 步骤 1 的 `UI MENU CLOSE`（菜单已关）回 `UI ERR menu (closed)` + `Command returned non-zero error code: 0x1 (ERROR)`，
+     属任务书预期的正常路径，原样保留在日志首部。
+  2. 收尾 `UI MENU CLOSE` 同样回 `UI ERR menu (closed)`（此时菜单本来已关），日志末尾的第二次 UI ERR 即此条。
+  3. 设备收尾状态：`UI seq` → `UI page=seq (20)`，菜单关闭（open=0），停在 SEQ 页。
+  4. `UI MEM` 首行在本次会话为 `pool_used=10808 pool_free=52332`（SEQ 已建，delta=1200）；本任务只判定开合往返差，
+     不与 5F-1 的 base 9,400B 混算（不同启动后状态，且判据是首末差）。
+
+校验清单口径
+  本目录同时存在两套清单：
+  - `SHA256SUMS`：目录级清单，路径带 `./` 前缀（现状口径），本次只追加 task-18 两行，其余行未动；
+  - `task-13-SHA256SUMS`：Task 13 自己的清单（路径不带 `./`，覆盖 221 项），按现状保留、不改动；
+    task-18 文件不并入该文件（它不是目录级清单）。
+  校验：`cd docs/dev/verify/5-pf4-20261210 && sha256sum -c SHA256SUMS` 全 OK。
+
+判据结论：总差 0 B（≤128B），单次最大下降 0 B（无 >40B），50/50 成功 → PASS。
