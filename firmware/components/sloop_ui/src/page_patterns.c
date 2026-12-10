@@ -481,7 +481,7 @@ static void pat_text(lv_layer_t *layer, const lv_font_t *font, int32_t x, int32_
 static void draw_chip(lv_layer_t *layer, int32_t x, const char *text, bool active)
 {
     pat_rect(layer, x, PAT_CHIP_Y, PAT_CHIP_W, PAT_CHIP_H, active ? UI_ACCENT : UI_PANEL_HI, 7);
-    pat_text(layer, &lv_font_montserrat_16, x + 2, PAT_CHIP_Y, PAT_CHIP_W - 4, PAT_CHIP_H,
+    pat_text(layer, &jbmono_14, x + 2, PAT_CHIP_Y, PAT_CHIP_W - 4, PAT_CHIP_H,
              active ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, text);
 }
 
@@ -528,12 +528,12 @@ static void draw_row(lv_layer_t *layer, uint8_t r)
 
     draw_thumb(layer, PAT_LIST_X0 + PAT_THUMB_X, y + PAT_THUMB_Y, &s_thumb[index], info);
 
-    pat_text(layer, &lv_font_montserrat_20, PAT_LIST_X0 + PAT_NAME_X, y + PAT_NAME_Y,
+    pat_text(layer, &jbmono_20, PAT_LIST_X0 + PAT_NAME_X, y + PAT_NAME_Y,
              PAT_NAME_W, PAT_NAME_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, info->name);
     char b[40];
     snprintf(b, sizeof(b), "%u steps - %u %s", (unsigned)info->steps, (unsigned)info->notes,
              s_kind == SLOOP_PATTERN_KIND_DRUM ? "hits" : "notes");
-    pat_text(layer, &lv_font_montserrat_14, PAT_LIST_X0 + PAT_NAME_X, y + PAT_INFO_Y,
+    pat_text(layer, &jbmono_14, PAT_LIST_X0 + PAT_NAME_X, y + PAT_INFO_Y,
              PAT_NAME_W, PAT_INFO_H, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, b);
 
     static const char *const k_btn[3] = {"Load", "Rename", "Delete"};
@@ -541,7 +541,7 @@ static void draw_row(lv_layer_t *layer, uint8_t r)
         const uint32_t fg = a == 2u ? UI_ERROR : UI_TEXT;
         pat_rect(layer, PAT_LIST_X0 + PAT_BTN_X0 + (int32_t)a * PAT_BTN_PITCH, y + PAT_BTN_Y,
                  PAT_BTN_W, PAT_BTN_H, UI_PANEL_HI, 7);
-        pat_text(layer, &lv_font_montserrat_16, PAT_LIST_X0 + PAT_BTN_X0 + (int32_t)a * PAT_BTN_PITCH,
+        pat_text(layer, &jbmono_14, PAT_LIST_X0 + PAT_BTN_X0 + (int32_t)a * PAT_BTN_PITCH,
                  y + PAT_BTN_Y, PAT_BTN_W, PAT_BTN_H, fg, LV_TEXT_ALIGN_CENTER, k_btn[a]);
     }
 }
@@ -555,7 +555,7 @@ static void patterns_draw(lv_layer_t *layer)
     color = s_status_color;
     portEXIT_CRITICAL(&s_ui_mux);
 
-    pat_text(layer, &lv_font_montserrat_28, PAT_TITLE_X, PAT_TITLE_Y, PAT_TITLE_W, PAT_TITLE_H,
+    pat_text(layer, &jbmono_28, PAT_TITLE_X, PAT_TITLE_Y, PAT_TITLE_W, PAT_TITLE_H,
              UI_TEXT, LV_TEXT_ALIGN_LEFT, "MIDI patterns");
     draw_chip(layer, PAT_CHIP_X0, "Piano roll", s_kind == SLOOP_PATTERN_KIND_PIANO);
     draw_chip(layer, PAT_CHIP_X0 + PAT_CHIP_W + PAT_CHIP_GAP, "Drums",
@@ -564,16 +564,16 @@ static void patterns_draw(lv_layer_t *layer)
         snprintf(status, sizeof(status), "%u BAD FILES", (unsigned)s_bad);
         color = 2u;
     }
-    pat_text(layer, &lv_font_montserrat_16, PAT_STATUS_X, PAT_STATUS_Y, PAT_STATUS_W,
+    pat_text(layer, &jbmono_14, PAT_STATUS_X, PAT_STATUS_Y, PAT_STATUS_W,
              PAT_STATUS_H, color == 2u ? UI_ERROR : color == 1u ? UI_ACCENT : UI_TEXT_DIM,
              LV_TEXT_ALIGN_RIGHT, status);
 
     if (s_count == 0u) {
-        pat_text(layer, &lv_font_montserrat_20, 24, 180, PAT_PAGE_W - 48, 40, UI_TEXT_DIM,
+        pat_text(layer, &jbmono_20, 24, 180, PAT_PAGE_W - 48, 40, UI_TEXT_DIM,
                  LV_TEXT_ALIGN_CENTER, s_kind == SLOOP_PATTERN_KIND_DRUM
                                              ? "No saved drum patterns yet"
                                              : "No saved piano patterns yet");
-        pat_text(layer, &lv_font_montserrat_16, 24, 224, PAT_PAGE_W - 48, 28, UI_TEXT_DIM,
+        pat_text(layer, &jbmono_14, 24, 224, PAT_PAGE_W - 48, 28, UI_TEXT_DIM,
                  LV_TEXT_ALIGN_CENTER,
                  "Save one from the sequencer (SEQ PATTERN SAVE) or with PAT SAVE");
         return;

@@ -64,10 +64,10 @@ _Static_assert(REC_KNOB_COUNT == 10, "RECORDER 页有 10 个旋钮（6 + 2 + 2�
 #define REC_NAME_MAX 24u      /* sloop_rec_set_name 的前缀上限 */
 #define REC_STATUS_MAX 96u
 
-#define REC_FONT_SMALL (&lv_font_montserrat_14) /* 12pt 未编进镜像（sdkconfig）；小字用 14pt */
-#define REC_FONT_TEXT (&lv_font_montserrat_14)
-#define REC_FONT_TITLE (&lv_font_montserrat_16)
-#define REC_FONT_BIG (&lv_font_montserrat_20)
+#define REC_FONT_SMALL (&jbmono_14) /* 12pt 未编进镜像（sdkconfig）；小字用 14pt */
+#define REC_FONT_TEXT (&jbmono_14)
+#define REC_FONT_TITLE (&jbmono_14)
+#define REC_FONT_BIG (&jbmono_20)
 
 /* ---------------------------------------------------------------- 页内状态 --- */
 static EXT_RAM_BSS_ATTR lv_obj_t *s_obj;

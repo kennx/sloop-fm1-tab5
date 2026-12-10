@@ -121,7 +121,7 @@
 #define SEQ_CELL_RADIUS 4
 #define SEQ_CELL_PAD 4 /* ratchet 线与格上下缘的距离 */
 
-#define SEQ_FONT_GRID (&lv_font_montserrat_14)
+#define SEQ_FONT_GRID (&jbmono_14)
 
 /* 手势 / 光标 */
 #define SEQ_MOVE_PX 16     /* 按下后移动超过它：不再是点击，长按也不接手势（规格的移动阈） */

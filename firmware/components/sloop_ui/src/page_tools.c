@@ -120,7 +120,7 @@ static void styles_init(void)
     lv_style_set_radius(&s_st_chip, 16);
     lv_style_set_bg_opa(&s_st_chip, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_chip, lv_color_hex(UI_PANEL_HI));
-    lv_style_set_text_font(&s_st_chip, &lv_font_montserrat_28);
+    lv_style_set_text_font(&s_st_chip, &jbmono_28);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
     lv_style_set_pad_top(&s_st_chip, 52);
@@ -131,11 +131,11 @@ static void styles_init(void)
     lv_style_set_text_color(&s_st_chip_armed, lv_color_hex(UI_BG));
 
     lv_style_init(&s_st_desc);
-    lv_style_set_text_font(&s_st_desc, &lv_font_montserrat_20);
+    lv_style_set_text_font(&s_st_desc, &jbmono_20);
     lv_style_set_text_color(&s_st_desc, lv_color_hex(UI_TEXT_DIM));
 
     lv_style_init(&s_st_hint);
-    lv_style_set_text_font(&s_st_hint, &lv_font_montserrat_16);
+    lv_style_set_text_font(&s_st_hint, &jbmono_14);
     lv_style_set_text_color(&s_st_hint, lv_color_hex(UI_TEXT_DIM));
 }
 
@@ -223,7 +223,7 @@ static void rec_row_draw(lv_event_t *e)
     lv_draw_label_dsc_t label;
     lv_draw_label_dsc_init(&label);
     label.base.layer = layer;
-    label.font = &lv_font_montserrat_16;
+    label.font = &jbmono_14;
     label.color = lv_color_hex(err ? UI_ERROR : UI_TEXT_DIM);
     label.align = LV_TEXT_ALIGN_LEFT;
     label.text = title;
@@ -245,7 +245,7 @@ static void rec_row_draw(lv_event_t *e)
         lv_draw_label_dsc_t cell;
         lv_draw_label_dsc_init(&cell);
         cell.base.layer = layer;
-        cell.font = &lv_font_montserrat_16;
+        cell.font = &jbmono_14;
         cell.color = lv_color_hex(companion ? UI_TEXT_DIM : UI_TEXT);
         cell.align = LV_TEXT_ALIGN_CENTER;
         cell.text = s_rec_text[i];
@@ -338,7 +338,7 @@ lv_obj_t *page_tools_build(lv_obj_t *parent)
     UI_BUILD_CHECK(s_status);
     lv_label_set_text(s_status, "READY");
     lv_obj_set_size(s_status, 1200, 40);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_font(s_status, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
     lv_obj_set_pos(s_status, 24, 20);
 
@@ -358,7 +358,9 @@ lv_obj_t *page_tools_build(lv_obj_t *parent)
         lv_obj_add_style(s_desc[i], &s_st_desc, 0);
         lv_obj_set_pos(s_desc[i], TOOLS_CHIP_X0 + (int32_t)i * TOOLS_CHIP_PITCH + 8,
                        TOOLS_DESC_Y);
-        lv_obj_set_width(s_desc[i], TOOLS_CHIP_W - 16);
+        /* 盒宽用整段 chip 间距（368）而不是 chip 内宽（344）：14pt 等宽下
+         * `TRACK 1  ·  DEFAULTS, PRESET 1` 需要 360px，否则末字换行（只改文本盒）。 */
+        lv_obj_set_width(s_desc[i], TOOLS_CHIP_PITCH - 16);
     }
 
     lv_obj_t *hint = lv_label_create(parent);

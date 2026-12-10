@@ -64,6 +64,7 @@ for size in "${SIZES[@]}"; do
             --lv-include lvgl.h \
             --lv-font-name "$name" \
             --lv-fallback lv_font_montserrat_16 \
+            --no-compress \
             "${RANGES[@]}" \
             "${SYMBOLS[@]}" \
             -o "$name.c"

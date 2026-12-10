@@ -261,7 +261,7 @@ static void panel_draw(lv_event_t *e)
     pick_view_t v;
     if (!view_get(&v)) return;
     lv_area_t ta = {.x1 = a.x1 + PICK_PAD, .y1 = a.y1 + list_y(v.drum) + PICK_LIST_H + 6, .x2 = a.x2 - PICK_PAD, .y2 = a.y2};
-    draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ta,
+    draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ta,
               k_hints[v.drum ? 2 : v.row == 0u ? 0 : v.chip_hl != v.engine ? 3 : 1]);
 }
 
@@ -282,7 +282,7 @@ static void chips_draw(lv_event_t *e)
         draw_box(layer, &ca, hl ? UI_ACCENT : UI_PANEL_HI, 10);
         (void)sloop_core_engine_name(eng, s_text, sizeof(s_text));
         lv_area_t ta = {.x1 = x1, .y1 = a.y1 + 10, .x2 = x2, .y2 = a.y2};
-        draw_text(layer, &lv_font_montserrat_16, hl ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta, s_text);
+        draw_text(layer, &jbmono_14, hl ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta, s_text);
     }
 }
 
@@ -306,7 +306,7 @@ static void list_draw(lv_event_t *e)
         }
         item_text(&v, n, s_text, sizeof(s_text));
         lv_area_t ta = {.x1 = a.x1 + 12, .y1 = y1 + 6, .x2 = a.x2, .y2 = y1 + ROW_H};
-        draw_text(layer, &lv_font_montserrat_16, n == cur ? UI_ACCENT : n == v.list_hl ? UI_TEXT : UI_TEXT_DIM,
+        draw_text(layer, &jbmono_14, n == cur ? UI_ACCENT : n == v.list_hl ? UI_TEXT : UI_TEXT_DIM,
                   LV_TEXT_ALIGN_LEFT, &ta, s_text);
     }
 }

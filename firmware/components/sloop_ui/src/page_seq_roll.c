@@ -31,7 +31,7 @@
 #include "sloop_patterns.h"
 #include "text_input.h"
 
-#define SEQ_FONT_TOOL (&lv_font_montserrat_16)
+#define SEQ_FONT_TOOL (&jbmono_14)
 #define SEQ_ROLL_TEXT_LEN 40
 #define SEQ_DRUM (APP_STATE_TRACKS - 1u)
 #define SEQ_BAR_TOOL_RADIUS 8
@@ -402,7 +402,7 @@ void page_seq_roll_draw_keys(lv_layer_t *layer, const lv_area_t *v, int32_t cy0,
             if (c && rh >= SEQ_ROLL_LABEL_MIN_RH) {
                 char label[8];
                 snprintf(label, sizeof(label), "%s%d", k_note_name[note % 12u], (int)(note / 12u) - 1);
-                seq_draw_text(layer, &lv_font_montserrat_14, v->x1 + 6, y, SEQ_LANE_W - 8, rh, UI_TEXT,
+                seq_draw_text(layer, &jbmono_14, v->x1 + 6, y, SEQ_LANE_W - 8, rh, UI_TEXT,
                               LV_TEXT_ALIGN_LEFT, label);
             }
         }

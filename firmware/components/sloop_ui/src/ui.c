@@ -596,8 +596,9 @@ static void shell_play_draw(lv_event_t *e)
     lv_area_t a;
     lv_obj_get_coords(obj, &a);
     seq_draw_rect(layer, a.x1, a.y1, UI_SHELL_BTN_W, UI_SHELL_BTN_H, UI_PANEL_HI, 10);
-    const int32_t line = lv_font_montserrat_20.line_height;
-    seq_draw_text(layer, &lv_font_montserrat_20, a.x1, a.y1 + (UI_SHELL_BTN_H - line) / 2,
+    /* ▶/■ 是 LV_SYMBOL_*（JetBrains Mono 无此码位）：显式用 Montserrat 16。 */
+    const int32_t line = lv_font_montserrat_16.line_height;
+    seq_draw_text(layer, &lv_font_montserrat_16, a.x1, a.y1 + (UI_SHELL_BTN_H - line) / 2,
                   UI_SHELL_BTN_W, line, UI_TEXT, LV_TEXT_ALIGN_CENTER,
                   s_shell_icon_playing > 0 ? LV_SYMBOL_STOP : LV_SYMBOL_PLAY);
 }
@@ -654,12 +655,12 @@ static bool create_shell(void)
     lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(title, UI_SHELL_TITLE_X, UI_SHELL_TITLE_Y);
     lv_obj_set_size(title, UI_SHELL_TITLE_W, UI_SHELL_TITLE_H);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(title, &jbmono_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(UI_TEXT), 0);
-    lv_obj_set_style_pad_top(title, (UI_SHELL_TITLE_H - lv_font_montserrat_20.line_height) / 2, 0);
+    lv_obj_set_style_pad_top(title, (UI_SHELL_TITLE_H - jbmono_20.line_height) / 2, 0);
 
     /* 右侧双行状态：右对齐单行（LONG_DOT 只在一条内截断，不换行） */
-    const int32_t status_line = lv_font_montserrat_14.line_height;
+    const int32_t status_line = jbmono_14.line_height;
     lv_obj_t *primary = lv_label_create(bar);
     if (primary == NULL) return false;
     s_shell_primary = primary;
@@ -667,7 +668,7 @@ static bool create_shell(void)
     lv_label_set_long_mode(primary, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(primary, UI_SHELL_STATUS_X, UI_SHELL_PRIMARY_Y);
     lv_obj_set_size(primary, UI_SHELL_STATUS_W, UI_SHELL_PRIMARY_H);
-    lv_obj_set_style_text_font(primary, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(primary, &jbmono_14, 0);
     lv_obj_set_style_text_color(primary, lv_color_hex(UI_TEXT_DIM), 0);
     lv_obj_set_style_text_align(primary, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_style_pad_top(primary, (UI_SHELL_PRIMARY_H - status_line) / 2, 0);
@@ -679,7 +680,7 @@ static bool create_shell(void)
     lv_label_set_long_mode(secondary, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(secondary, UI_SHELL_STATUS_X, UI_SHELL_SECONDARY_Y);
     lv_obj_set_size(secondary, UI_SHELL_STATUS_W, UI_SHELL_SECONDARY_H);
-    lv_obj_set_style_text_font(secondary, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(secondary, &jbmono_14, 0);
     lv_obj_set_style_text_color(secondary, lv_color_hex(UI_TEXT_DIM), 0);
     lv_obj_set_style_text_align(secondary, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_style_pad_top(secondary, (UI_SHELL_SECONDARY_H - status_line) / 2, 0);
@@ -702,7 +703,7 @@ static bool create_page_error_label(void)
     lv_label_set_text(s_page_error, "");
     lv_obj_set_width(s_page_error, UI_W);
     lv_obj_set_style_text_align(s_page_error, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_font(s_page_error, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_font(s_page_error, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_page_error, lv_color_hex(UI_ERROR), 0);
     lv_obj_set_pos(s_page_error, 0, UI_TAB_BAR_H + (UI_H - UI_TAB_BAR_H) / 2 - 40);
     lv_obj_set_hidden(s_page_error, true);
@@ -767,7 +768,7 @@ void sloop_ui_zoom_knob(const knob_t *k)
         s_zoom_visible = false;
         lv_obj_set_pos(s_zoom, 0, UI_TAB_BAR_H);
         lv_obj_set_size(s_zoom, UI_W, 40);
-        lv_obj_set_style_text_font(s_zoom, &lv_font_montserrat_28, 0);
+        lv_obj_set_style_text_font(s_zoom, &jbmono_28, 0);
         lv_obj_set_style_text_align(s_zoom, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_pad_top(s_zoom, 2, 0);
         lv_obj_set_style_bg_opa(s_zoom, LV_OPA_70, 0);
@@ -903,6 +904,9 @@ esp_err_t sloop_ui_start(void)
     lv_obj_set_style_bg_color(scr, lv_color_hex(UI_BG), 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     lv_obj_set_style_pad_all(scr, 0, 0);
+    /* 5F-3：默认正文 = jbmono_14。屏/根两层都设，覆盖未显式设字体的控件
+     * （壳/页面/菜单/模态；显式字体仍由各控件覆盖）。 */
+    lv_obj_set_style_text_font(scr, &jbmono_14, 0);
 
     bool ok = false;
     s_root = make_plain(scr);
@@ -911,6 +915,7 @@ esp_err_t sloop_ui_start(void)
         lv_obj_set_size(s_root, UI_W, UI_H);
         lv_obj_set_style_bg_color(s_root, lv_color_hex(UI_BG), 0);
         lv_obj_set_style_bg_opa(s_root, LV_OPA_COVER, 0);
+        lv_obj_set_style_text_font(s_root, &jbmono_14, 0);
         ok = create_shell() && create_page_error_label();
     }
 

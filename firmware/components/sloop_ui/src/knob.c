@@ -81,7 +81,7 @@ static void knob_draw(knob_t *k, lv_layer_t *layer)
 
     if (!k->shown) return;
     lv_color_t text_color = lv_color_hex(k->active ? UI_TEXT : UI_TEXT_DIM);
-    draw_text_line(layer, &c, KNOB_NAME_Y1, KNOB_NAME_Y2, &lv_font_montserrat_16,
+    draw_text_line(layer, &c, KNOB_NAME_Y1, KNOB_NAME_Y2, &jbmono_14,
                    lv_color_hex(k->active ? UI_ACCENT : UI_TEXT_DIM),
                    k->desc.label != NULL ? k->desc.label : "?", false);
     char val[24] = "--";
@@ -90,7 +90,7 @@ static void knob_draw(knob_t *k, lv_layer_t *layer)
             knob_format_value(&k->desc, k->value, val, sizeof(val));
         }
     }
-    draw_text_line(layer, &c, KNOB_VAL_Y1, KNOB_VAL_Y2, &lv_font_montserrat_20, text_color, val,
+    draw_text_line(layer, &c, KNOB_VAL_Y1, KNOB_VAL_Y2, &jbmono_20, text_color, val,
                    true);
 }
 

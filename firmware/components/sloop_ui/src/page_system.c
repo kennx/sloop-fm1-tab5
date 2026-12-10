@@ -118,14 +118,14 @@ static void styles_init(void)
     done = true;
 
     lv_style_init(&s_st_section);
-    lv_style_set_text_font(&s_st_section, &lv_font_montserrat_16);
+    lv_style_set_text_font(&s_st_section, &jbmono_14);
     lv_style_set_text_color(&s_st_section, lv_color_hex(UI_TEXT_DIM));
 
     lv_style_init(&s_st_row);
     lv_style_set_radius(&s_st_row, 8);
     lv_style_set_bg_opa(&s_st_row, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_row, lv_color_hex(UI_PANEL));
-    lv_style_set_text_font(&s_st_row, &lv_font_montserrat_20);
+    lv_style_set_text_font(&s_st_row, &jbmono_20);
     lv_style_set_text_color(&s_st_row, lv_color_hex(UI_TEXT));
     lv_style_set_pad_left(&s_st_row, 12);
     lv_style_set_pad_top(&s_st_row, 10);
@@ -134,7 +134,7 @@ static void styles_init(void)
     lv_style_set_radius(&s_st_chip, 8);
     lv_style_set_bg_opa(&s_st_chip, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_chip, lv_color_hex(UI_PANEL_HI));
-    lv_style_set_text_font(&s_st_chip, &lv_font_montserrat_20);
+    lv_style_set_text_font(&s_st_chip, &jbmono_20);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
     lv_style_set_pad_top(&s_st_chip, 4);
@@ -146,7 +146,7 @@ static void styles_init(void)
     lv_style_set_outline_color(&s_st_focus, lv_color_hex(UI_ACCENT));
 
     lv_style_init(&s_st_version);
-    lv_style_set_text_font(&s_st_version, &lv_font_montserrat_16);
+    lv_style_set_text_font(&s_st_version, &jbmono_14);
     lv_style_set_text_color(&s_st_version, lv_color_hex(UI_TEXT_DIM));
 }
 
@@ -443,7 +443,7 @@ lv_obj_t *page_system_build(lv_obj_t *parent)
     s_status = make_label(parent, SYS_STATUS_X, SYS_STATUS_Y, SYS_STATUS_W, SYS_STATUS_H,
                           &s_st_version, "");
     UI_BUILD_CHECK(s_status);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(s_status, &jbmono_20, 0);
     return parent;
 }
 

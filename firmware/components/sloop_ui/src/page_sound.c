@@ -384,10 +384,11 @@ static void card_draw(lv_event_t *e)
 
     lv_area_t ta = {.x1 = a.x1 + TITLE_TEXT_X, .y1 = a.y1 + TITLE_TEXT_Y,
                     .x2 = a.x2 - TITLE_TEXT_X - TITLE_MARK_W - 8, .y2 = a.y1 + TITLE_TEXT_Y + TITLE_TEXT_H};
-    draw_text(layer, &lv_font_montserrat_16, UI_TEXT, LV_TEXT_ALIGN_LEFT, &ta, k_sound_cards[card].title);
+    draw_text(layer, &jbmono_14, UI_TEXT, LV_TEXT_ALIGN_LEFT, &ta, k_sound_cards[card].title);
     /* 折叠标记（字体里没有 U+25BE，用 LVGL 自带的箭头字形） */
     ta.x1 = a.x2 - TITLE_TEXT_X - TITLE_MARK_W;
     ta.x2 = a.x2 - TITLE_TEXT_X;
+    /* 折叠箭头是 LV_SYMBOL_*：显式 Montserrat 16。 */
     draw_text(layer, &lv_font_montserrat_16, UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT, &ta,
               collapsed_bit(card) ? LV_SYMBOL_UP : LV_SYMBOL_DOWN);
 
@@ -431,7 +432,7 @@ static void card_draw(lv_event_t *e)
         }
 
         lv_area_t cell = {.x1 = cell_x, .y1 = cell_y, .x2 = cell_x + w - 1, .y2 = cell_y + SLOT_NAME_H};
-        draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &cell, sl->desc.label);
+        draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &cell, sl->desc.label);
 
         /* LVGL 9.6 在 lv_draw_finalize_task_creation 里就地 lv_draw_dispatch（lv_draw.c），上一个
          * 值的绘制任务在下一次格式化之前已经消费完 ⇒ 全部槽共用一个缓冲 */
@@ -442,7 +443,7 @@ static void card_draw(lv_event_t *e)
         }
         lv_area_t va = {.x1 = cx - SOUND_KNOB_D / 2, .y1 = cy - SLOT_VALUE_H / 2,
                         .x2 = cx + SOUND_KNOB_D / 2, .y2 = cy + SLOT_VALUE_H / 2};
-        draw_text(layer, &lv_font_montserrat_16, UI_TEXT, LV_TEXT_ALIGN_CENTER, &va, s_value_text);
+        draw_text(layer, &jbmono_14, UI_TEXT, LV_TEXT_ALIGN_CENTER, &va, s_value_text);
     }
 }
 
@@ -710,7 +711,7 @@ static void sel_draw(lv_event_t *e)
         lv_draw_rect(layer, &rect, &cell);
         /* 16pt 行高 ≈20px：文字区从行顶 +6 起 */
         lv_area_t ta = {.x1 = cell.x1, .y1 = a.y1 + 6, .x2 = cell.x2, .y2 = a.y2};
-        draw_text(layer, &lv_font_montserrat_16, cur ? ui_track_color(k) : UI_TEXT_DIM,
+        draw_text(layer, &jbmono_14, cur ? ui_track_color(k) : UI_TEXT_DIM,
                   LV_TEXT_ALIGN_CENTER, &ta, k_sel_labels[k]);
     }
 }
@@ -748,15 +749,15 @@ static void hint_draw(lv_event_t *e)
     lv_area_t a;
     lv_obj_get_coords(obj, &a);
     if (s_hint_zoom_shown) {
-        draw_text(layer, &lv_font_montserrat_28, UI_TEXT, LV_TEXT_ALIGN_LEFT, &a, s_readout_text);
+        draw_text(layer, &jbmono_28, UI_TEXT, LV_TEXT_ALIGN_LEFT, &a, s_readout_text);
         return;
     }
     lv_area_t ta = {.x1 = a.x1, .y1 = a.y1 + 6, .x2 = a.x2, .y2 = a.y2};
     if (s_hint_notice_shown) {
-        draw_text(layer, &lv_font_montserrat_14, UI_ERROR, LV_TEXT_ALIGN_LEFT, &ta, s_readout_text);
+        draw_text(layer, &jbmono_14, UI_ERROR, LV_TEXT_ALIGN_LEFT, &ta, s_readout_text);
         return;
     }
-    draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ta, SOUND_HINT_TEXT);
+    draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ta, SOUND_HINT_TEXT);
 }
 
 /* ------------------------------------------------------------------ 页面 --- */

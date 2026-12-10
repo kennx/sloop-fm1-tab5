@@ -22,6 +22,12 @@
 #include "sloop_ui.h"
 #include "theme_derive.h"
 
+/* 5F-3 等宽字体（scripts/gen-fonts.sh 生成的 C 源；fallback = Montserrat 16）。
+ * 页面正文统一走这三档；`LV_SYMBOL_*` 所在 label 显式用 Montserrat 16（见 ui.c）。 */
+extern const lv_font_t jbmono_14;
+extern const lv_font_t jbmono_20;
+extern const lv_font_t jbmono_28;
+
 /* 屏幕逻辑尺寸（横屏 1280×720；5F Task 3 从已删除的导航头文件移入本文件）。 */
 #define UI_W 1280
 #define UI_H 720

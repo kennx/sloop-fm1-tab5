@@ -204,9 +204,9 @@ static int32_t group_title_y(uint8_t g)
 #define LIVE_TAP_N 3u         /* 平均最近 3 个间隔 */
 #define LIVE_HINT_MS 2000u    /* 拒绝提示在 CPU 位顶替的时长 */
 
-#define LIVE_FONT_PAD (&lv_font_montserrat_14)
-#define LIVE_FONT_TITLE (&lv_font_montserrat_16)
-#define LIVE_FONT_BIG (&lv_font_montserrat_20)
+#define LIVE_FONT_PAD (&jbmono_14)
+#define LIVE_FONT_TITLE (&jbmono_14)
+#define LIVE_FONT_BIG (&jbmono_20)
 
 static EXT_RAM_BSS_ATTR lv_obj_t *s_obj;
 static EXT_RAM_BSS_ATTR bool s_key_valid;
@@ -858,7 +858,23 @@ static void live_pad(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t
         live_rect(layer, x, y, w, h, live_blend(accent, UI_PANEL, 140u), LIVE_PAD_RADIUS);
         live_rect(layer, x + 1, y + 1, w - 2, h - 2, live_blend(accent, UI_PANEL, 41u), LIVE_PAD_RADIUS - 1);
     }
-    live_text(layer, LIVE_FONT_PAD, x, y, w, h, on ? LIVE_C_ON : UI_TEXT, LV_TEXT_ALIGN_CENTER, label);
+    /* 14pt 等宽下窄垫（65px）的 "KILL HIGH" 需要 76px、带空格会折到第二行；这里按文本
+     * 宽度分流：带空格且超宽 ⇒ 在空格处换成两行（竖排居中），否则只把文本盒放宽 4px
+     * （2px/边，仍留在 6px 垫间距内）。不动垫矩形/命中（TAP 坐标不变）。 */
+    const int32_t adv = (int32_t)lv_font_get_glyph_width(LIVE_FONT_PAD, 'M', '\0');
+    const int32_t need = (int32_t)strlen(label) * adv;
+    const char *space = strchr(label, ' ');
+    if (need > w && space != NULL) {
+        char two[32];
+        snprintf(two, sizeof(two), "%s", label);
+        two[space - label] = '\n';
+        const int32_t line = (int32_t)lv_font_get_line_height(LIVE_FONT_PAD);
+        seq_draw_text(layer, LIVE_FONT_PAD, x, y + (h - 2 * line) / 2, w, 2 * line,
+                      on ? LIVE_C_ON : UI_TEXT, LV_TEXT_ALIGN_CENTER, two);
+    } else {
+        live_text(layer, LIVE_FONT_PAD, x - 2, y, w + 4, h, on ? LIVE_C_ON : UI_TEXT,
+                  LV_TEXT_ALIGN_CENTER, label);
+    }
 }
 
 static void live_draw_toolbar(lv_layer_t *layer, const live_key_t *k)

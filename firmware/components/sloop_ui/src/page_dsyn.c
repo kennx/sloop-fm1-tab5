@@ -554,7 +554,7 @@ static void card_draw(lv_event_t *e)
     draw_rect(layer, &a, UI_PANEL, 10, 0, 0);
 
     lv_area_t ta = {.x1 = a.x1 + 12, .y1 = a.y1 + 6, .x2 = a.x2 - 12, .y2 = a.y1 + 6 + 18};
-    draw_text(layer, &lv_font_montserrat_16, UI_TEXT, LV_TEXT_ALIGN_LEFT, &ta, cd->title);
+    draw_text(layer, &jbmono_14, UI_TEXT, LV_TEXT_ALIGN_LEFT, &ta, cd->title);
 
     uint8_t first = 0;
     for (uint8_t c = 0; c < card; c++) first = (uint8_t)(first + k_dsyn_layout_cards[c].knobs);
@@ -576,7 +576,7 @@ static void card_draw(lv_event_t *e)
         }
         if (!s_kit_valid) {
             lv_area_t va = {.x1 = cx - rw / 2, .y1 = cy - 10, .x2 = cx + rw / 2, .y2 = cy + 10};
-            draw_text(layer, &lv_font_montserrat_16, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &va, "--");
+            draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &va, "--");
         } else {
             draw_ring(layer, cx, cy, UI_PANEL_HI, 405);
             int32_t arc = knob_value_to_arc(&s_desc[flat], s_values[flat]);
@@ -587,10 +587,10 @@ static void card_draw(lv_event_t *e)
             char text[24];
             knob_text(flat, s_values[flat], text, sizeof(text));
             lv_area_t va = {.x1 = cx - rw / 2, .y1 = cy - 10, .x2 = cx + rw / 2, .y2 = cy + 10};
-            draw_text(layer, &lv_font_montserrat_16, UI_TEXT, LV_TEXT_ALIGN_CENTER, &va, text);
+            draw_text(layer, &jbmono_14, UI_TEXT, LV_TEXT_ALIGN_CENTER, &va, text);
         }
         lv_area_t na = {.x1 = cell_x, .y1 = cell_y, .x2 = cell_x + rw - 1, .y2 = cell_y + DSYN_NAME_H};
-        draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &na, k->label);
+        draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &na, k->label);
     }
 }
 
@@ -607,7 +607,7 @@ static void action_draw(lv_event_t *e)
     snprintf(banner, sizeof(banner), "%s",
              dirty ? "Not stored yet: kept in RAM until you press Store" : "Stored on the FM-1");
     lv_area_t ba = {.x1 = a.x1 + 12, .y1 = a.y1 + 8, .x2 = a.x2 - 12, .y2 = a.y1 + 8 + 18};
-    draw_text(layer, &lv_font_montserrat_14, dirty ? UI_ACCENT : ui_track_color(1),
+    draw_text(layer, &jbmono_14, dirty ? UI_ACCENT : ui_track_color(1),
               LV_TEXT_ALIGN_LEFT, &ba, banner);
 
     static const char *const labels[A_COUNT] = {"Store", "Use on drum track", "", "From", "Copy"};
@@ -625,11 +625,11 @@ static void action_draw(lv_event_t *e)
         if (i == A_NAME) text = s_kit_valid ? s_kit.name : "--";
         else if (i == A_FROM) text = from;
         lv_area_t ta = {.x1 = r.x1 + 4, .y1 = r.y1 + 7, .x2 = r.x2 - 4, .y2 = r.y2};
-        draw_text(layer, &lv_font_montserrat_16, accent ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
+        draw_text(layer, &jbmono_14, accent ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
                   text);
     }
     lv_area_t ha = {.x1 = a.x1 + 12, .y1 = a.y1 + 72, .x2 = a.x2 - 12, .y2 = a.y1 + 96};
-    draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ha,
+    draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ha,
               "Every change plays at once. Store keeps SYN1-SYN4 in flash with the settings "
               "(stop the song first).");
 }
@@ -647,7 +647,7 @@ static void pads_draw(lv_event_t *e)
         bool on = i == lane;
         draw_rect(layer, &r, on ? UI_ACCENT : UI_PANEL_HI, 8, on ? UI_ACCENT : UI_TEXT_DIM, 1);
         lv_area_t ta = {.x1 = r.x1 + 2, .y1 = r.y1 + 8, .x2 = r.x2 - 2, .y2 = r.y2 - 2};
-        draw_text(layer, &lv_font_montserrat_14, on ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
+        draw_text(layer, &jbmono_14, on ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
                   k_dsyn_lane_names[i]);
     }
 }
@@ -828,6 +828,7 @@ static void styles_init(void)
     lv_style_set_radius(&s_st_chip, 10);
     lv_style_set_bg_opa(&s_st_chip, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_chip, lv_color_hex(UI_PANEL_HI));
+    /* kit chip 含 LV_SYMBOL_DOWN（JetBrains Mono 无此码位）：显式 Montserrat 16。 */
     lv_style_set_text_font(&s_st_chip, &lv_font_montserrat_16);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
@@ -921,7 +922,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     UI_BUILD_CHECK(s_title);
     lv_obj_set_pos(s_title, DSYN_TITLE_X, DSYN_HEAD_Y);
     lv_obj_set_size(s_title, DSYN_TITLE_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(s_title, &jbmono_20, 0);
     lv_obj_set_style_text_color(s_title, lv_color_hex(UI_TEXT), 0);
     lv_obj_set_style_pad_top(s_title, 4, 0);
     lv_label_set_text(s_title, "Drum synth");
@@ -934,7 +935,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     UI_BUILD_CHECK(s_name);
     lv_obj_set_pos(s_name, DSYN_NAME_X, DSYN_HEAD_Y);
     lv_obj_set_size(s_name, DSYN_NAME_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_name, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(s_name, &jbmono_14, 0);
     lv_obj_set_style_text_color(s_name, lv_color_hex(UI_TEXT), 0);
     lv_obj_set_style_pad_top(s_name, 6, 0);
     lv_label_set_text(s_name, "--");
@@ -946,7 +947,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     UI_BUILD_CHECK(s_status);
     lv_obj_set_pos(s_status, DSYN_STATUS_X, DSYN_HEAD_Y);
     lv_obj_set_size(s_status, DSYN_STATUS_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(s_status, &jbmono_14, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
     lv_obj_set_style_text_align(s_status, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_style_pad_top(s_status, 6, 0);

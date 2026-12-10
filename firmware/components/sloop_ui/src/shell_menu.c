@@ -50,7 +50,7 @@ static void menu_draw_cb(lv_event_t *e)
     seq_draw_rect(layer, SHELL_MENU_X + 8, SHELL_MENU_SEP_Y + 1, SHELL_MENU_W - 16, 2,
                   UI_PANEL_HI, 0);
 
-    const int32_t line = lv_font_montserrat_20.line_height;
+    const int32_t line = jbmono_20.line_height;
     const int32_t text_w = SHELL_MENU_W - (SHELL_MENU_TEXT_X - SHELL_MENU_X) - SHELL_MENU_TEXT_INSET;
     for (uint8_t i = 0; i < SHELL_MENU_ITEM_COUNT; i++) {
         const int32_t y = shell_menu_row_y(i);
@@ -59,7 +59,7 @@ static void menu_draw_cb(lv_event_t *e)
                           UI_PANEL_SEL, 8);
             seq_draw_rect(layer, SHELL_MENU_X + 3, y + 6, 4, SHELL_MENU_ROW_H - 12, UI_ACCENT, 2);
         }
-        seq_draw_text(layer, &lv_font_montserrat_20, SHELL_MENU_TEXT_X,
+        seq_draw_text(layer, &jbmono_20, SHELL_MENU_TEXT_X,
                       y + (SHELL_MENU_ROW_H - line) / 2, text_w, line,
                       i == s_sel ? UI_ACCENT : UI_TEXT, LV_TEXT_ALIGN_LEFT, menu_row_text(i));
     }
