@@ -277,10 +277,31 @@ static void act_layer(uint8_t bit, bool down)
 
 static void dispatch(const key_binding_t *b, bool down)
 {
+    /* 页菜单（5F D3）：打开时 ↑/↓/ENTER/ESC 由壳先消费（模态优先于页面与 SEQ 对话框），
+     * 页面收不到；TAB 关菜单后继续走下面的页轮转。其它键（演奏/层键/走带）不拦。 */
+    if (down && sloop_ui_menu_active()) {
+        switch (b->action) {
+        case ACT_FOCUS_TRACK:
+            if (b->param < 0) (void)sloop_ui_menu_prev();
+            else (void)sloop_ui_menu_next();
+            return;
+        case ACT_FILE_LOAD:
+            (void)sloop_ui_menu_confirm();
+            return;
+        case ACT_PAGE_PLAY:
+            (void)sloop_ui_menu_close(); /* ESC = 只关菜单，不回 SEQ（spec §9） */
+            return;
+        case ACT_PAGE_NEXT:
+            (void)sloop_ui_menu_close();
+            break; /* TAB = 关菜单 + 按新页序轮转一页 */
+        default:
+            break;
+        }
+    }
     /* SEQUENCER 的对话框（未发送草稿 / 步编辑 / 锁选择器，page_seq.c）是模态的：按下沿只有 ←/→（焦点 / 上一步·下一步）、
      * ENTER（确认）、esc（关闭或 = CANCEL，不切页）与页签有动作，其余（SEL 选轨 / 空格 / Sym+enter / 录音 / 演奏键……）
-     * 一律吞掉。页签照常切页（含同组子页签：SEQ 页只是被隐藏）——草稿对话框离页不关、回到本页还在；步编辑对话框
-     * 离页即关（被隐藏的 SEQ 页下一拍 update 关，page_seq.c）。层键与松开沿放行：层键不得挂住；两沿动作
+     * 一律吞掉。页签照常切页；5F D4 单页作用域下离开 SEQ 会销毁页面，草稿对话框与步编辑对话框都随
+     * page_seq_forget() 关闭（不再有「同组子页签只是隐藏、回来还在」的旧语义）。层键与松开沿放行：层键不得挂住；两沿动作
      * （PLAY / FILL 保持 / 演奏键）对没有对应按下的松开是空操作。 */
     /* 步编辑对话框（5D-1b Task 8）开着：合成步对话框上基础层的演奏键 = 在该步切换这个音高（toggle，长度 1；
      * 音高 = 基音 + 偏移 + 八度×12，与 note-on 同一算式），**不发 NOTE_ON**——松开沿没置 s_note_on ⇒ act_note
@@ -345,9 +366,8 @@ static void dispatch(const key_binding_t *b, bool down)
         break;
     case ACT_PAGE_NEXT: {
         /* 只记目标页：切页在 30ms UI 定时器（LVGL 上下文）执行，输入路径不等锁。
-         * 目标页 = 组顺序扁平轮转的下一张（ADR-005 §4；5D-2 Task 6 起 13 页：
-         * MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→SONG→PROJECTS→
-         * PRESETS→SYSTEM→DEVICE→MIXER，跳过未注册页）。
+         * 目标页 = ui_menu.h 页序表的下一张（ADR-005 §4；5F D5：菜单 = TAB 页序；
+         * 跳过未注册页）。
          * 「一拍一页」：目标页按**当前页**计算、邮箱只保留最后请求——同一 tick 内
          * 连按 N 次 tab 只前进一页（不是 N 页），多页跳转请用 console `UI`。 */
         uint8_t next = sloop_ui_page_order_next(sloop_ui_current_page());
@@ -469,6 +489,10 @@ static void dispatch(const key_binding_t *b, bool down)
         }
         (void)sloop_ui_mode_toggle();
         break;
+    /* Ctrl+TAB：页菜单开合（5F D3）。文本模态的 tab 在 input_key 里已先关模态并走页轮转。 */
+    case ACT_MENU_TOGGLE:
+        (void)sloop_ui_menu_toggle();
+        break;
     default: break;
     }
 }
@@ -508,6 +532,7 @@ void sloop_ui_input_key(uint8_t code, bool down)
      * del / backspace / enter / esc（enter = 确认、esc = 取消）；tab 关模态后透传（照常切页）。
      * 松开沿一并吞掉（模态里的按下从不在演奏层建音符；先前按住的音符已在上面按原轨收尾）。
      * 模态关闭时一律不吞，键盘行为与现状逐键一致。 */
+    const bool text_was_active = sloop_ui_text_active();
     if (sloop_ui_text_key(code, down)) {
         input_unlock();
         return;
@@ -515,6 +540,9 @@ void sloop_ui_input_key(uint8_t code, bool down)
     /* 层键位窄读：这里不持整份快照（见文件头的快照纪律），快照留给真正需要的动作函数。 */
     const uint8_t layer_held = state_read_layer_held();
     const key_binding_t *b = input_map_find_binding(code, layer_held);
+    /* 文本模态吞掉 tab（关闭模态）后透传切页——Ctrl 仍按着也不能被 SEL 层的
+     * ACT_MENU_TOGGLE 截走（5F §9：文本模态优先，Ctrl+TAB 不开菜单）。 */
+    if (text_was_active && down && code == K_TAB) b = input_map_find_binding(code, 0);
     /* EDIT/SEL/GLO 按住时演奏键不发声：否则 Aa+c（擦除 C）与 Aa+z（弹 C）行为不一致，
      * 且层内的误触会带出音符。FX 是 MVP 无功能层，保持演奏透明。 */
     if (b != NULL && b->action == ACT_NOTE && b->layer == 0 &&

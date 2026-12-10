@@ -26,4 +26,22 @@ DaisySP / Mutable Rings 物理建模代码的 MIT notice 保留在 `firmware/src
 
 - `LICENSE`：GPL-3.0 全文；上游 `NOTICE.md` 明示为 **GPL-3.0-only**（"GNU General Public License v3.0 only"），多数源码文件头亦标 `SPDX-License-Identifier: GPL-3.0-only`。
 - `NOTICE.md`：上游致谢——FM6 算法表取自 msfa（Apache-2.0，经 Dexed 与 Felucca）；启动图标是 SLOOP 图标的矢量转换，上游声明该图标**没有单独许可**、复用前须先与作者确认（本副本只读参考，不复用该图标）。
-- `fonts/OFL.txt`：JetBrains Mono 的 SIL OFL 1.1 许可文本；字体数据 `fonts/JetBrainsMono.ttf` 随副本入库（`android/app/src/main/res/font/jetbrains_mono.ttf` 是同一文件的另一份拷贝）。当前**未编入固件**；阶段 5F 若把该字体位图化编入固件，届时在此补记。
+- `fonts/OFL.txt`：JetBrains Mono 的 SIL OFL 1.1 许可文本；字体数据 `fonts/JetBrainsMono.ttf` 随副本入库（`android/app/src/main/res/font/jetbrains_mono.ttf` 是同一文件的另一份拷贝）。
+
+---
+
+## JetBrains Mono（编入固件，5F-3）
+
+> 登记日期：2026-12-10（5F Task 8）｜ 许可：SIL Open Font License 1.1（`fonts/OFL.txt`）
+
+- **来源与副本**：随 Sloop Go 参考副本入库，**未新增第三方副本**——字体与许可文本仍只有
+  `third_party/sloop-fm1-go/fonts/JetBrainsMono.ttf`（303,144B，SHA256 `662a196d58f1183bf2d77428b6d5283fe3f45161ab021bea4036bc98e5cac016`）
+  与 `fonts/OFL.txt`（SHA256 `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad`）；
+  `third_party/MANIFEST.sha256` 既有两行不变。
+- **编入固件**：`scripts/gen-fonts.sh` 先校验 TTF 的 SHA256，再以固定 `npx --yes lv_font_conv@1.5.3`
+  生成三档 LVGL 位图 C（14/20/28 px、4bpp、`--lv-font-name jbmono_N`、
+  `--lv-fallback lv_font_montserrat_16`、`-r 0x20-0x7E --symbols '·…°±×→←↑↓▶■⋮●‹›▸▾–—'`），
+  输出 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`（入库；构建期不依赖 node）。
+  `scripts/gen-fonts.sh --check` 生成到临时目录并与入库文件逐字节比对，防止漂移。
+- **OFL 合规**：许可文本随副本保留；位图化为 LVGL C 数组（字体名 `jbmono_N` 仅为 C 符号），
+  字体未单独售卖、未附加保留字体名限制之外的条款。

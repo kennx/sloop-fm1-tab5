@@ -2,7 +2,7 @@
  * PRESETS 页（FILE 组，P4-B Task 12）：用户预置 32 槽（4×8 网格）+ LOAD/SAVE/ERASE
  *
  * 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H）：
- * - 状态行 (24,20) 28pt（映射见 theme.h 的 ui_file_status_text）；页名由下行子签承担；
+ * - 状态行 (24,20) 28pt、文本右贴（宽 1240）（映射见 theme.h 的 ui_file_status_text）；页名由下行子签承担；
  * - 4×8 网格：格 144×72，x = 30 + c*152，y = 88 + r*80（右端 1238，底 400）——
  *   每格两行 "U01" + 引擎名/EMPTY（16pt，单对象可点击 label）；选中 = 4px
  *   outline（UI_ACCENT）+ UI_PANEL_SEL 底；
@@ -112,7 +112,7 @@ static void styles_init(void)
     lv_style_set_bg_opa(&s_st_cell, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_cell, lv_color_hex(UI_PANEL));
     lv_style_set_border_width(&s_st_cell, 0);
-    lv_style_set_text_font(&s_st_cell, &lv_font_montserrat_16);
+    lv_style_set_text_font(&s_st_cell, &jbmono_14);
     lv_style_set_text_align(&s_st_cell, LV_TEXT_ALIGN_CENTER);
     lv_style_set_pad_top(&s_st_cell, 17); /* 两行 16pt ≈ 38px：上下各 ~17 */
     lv_style_set_outline_color(&s_st_cell, lv_color_hex(UI_ACCENT));
@@ -134,7 +134,7 @@ static void styles_init(void)
         lv_style_set_bg_opa(&s_st_btn[i], LV_OPA_COVER);
         lv_style_set_bg_color(&s_st_btn[i], lv_color_hex(btn_bg[i]));
         lv_style_set_text_color(&s_st_btn[i], lv_color_hex(btn_fg[i]));
-        lv_style_set_text_font(&s_st_btn[i], &lv_font_montserrat_16);
+        lv_style_set_text_font(&s_st_btn[i], &jbmono_14);
         lv_style_set_text_align(&s_st_btn[i], LV_TEXT_ALIGN_CENTER);
         lv_style_set_pad_top(&s_st_btn[i], 11);
     }
@@ -244,9 +244,10 @@ lv_obj_t *page_presets_build(lv_obj_t *parent)
     s_status = lv_label_create(parent);
     UI_BUILD_CHECK(s_status);
     lv_label_set_text(s_status, "SELECT A SLOT");
-    lv_obj_set_size(s_status, 1200, 40);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_28, 0);
+    lv_obj_set_size(s_status, 1240, 40);
+    lv_obj_set_style_text_font(s_status, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
+    lv_obj_set_style_text_align(s_status, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(s_status, 24, 20);
 
     for (uint8_t k = 0; k < SLOOP_STORE_PRESETS; k++) {

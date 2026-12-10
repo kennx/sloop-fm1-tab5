@@ -1,32 +1,22 @@
 /*
- * sloop_ui — 分组页签 + 页面注册表 + 懒建（ADR-008）+ 组作用域生命周期（ADR-005）
+ * sloop_ui — 页面注册表 + 懒建（ADR-008）+ 单页作用域生命周期（5F D4）
  *            + 30ms 状态同步/页面刷新
  *
- * 布局：页签条 y∈[0,72) 内两行（ADR-005「导航决策」）——上行组签
- * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS|REC（y∈[4,36)，无已注册页的组不显示；组表
- * = ui_nav.h 的 UI_GROUP_LIST，5D-2 Task 6 起 8 组 104px、5E-6 Task 31 起 9 组；PLAY 组随页删除），下行当前组的子签
- * （y∈[38,68)，固定 5 槽复用）；页面区仍是 y∈[72,720)。每页控件在**首次
- * 进入时构建**（SEQUENCER 在 start 内构建，保证开机首帧非空白），同组内之后只改
- * LV_OBJ_FLAG_HIDDEN；**离开组时销毁源组全部已建页**（含原当前页），于是跨组
- * 切换的峰值 = 源组已建 Σ + 目标页 est（瞬态，由 ADR-005 §5 的不变量覆盖），
- * 稳态只保留一个组的页面。PLAY（page_play.c，5D-2 Task 6 删除）/ MIXER（page_mixer.c，页 id 沿用
- * APP_PAGE_TRACKS）/ TRANSPORT（page_transport.c，同任务删除）/ SEQUENCER（page_seq.c）/ 参数页 SOUND（EDIT 组；
- * page_params.c + knob.c + 5B-1 的卡片仪表盘 page_sound.c，布局表 page_layout.c——原
- * MOD/SCALE/VOICE/GLOBAL/FX 五张族页的参数都在仪表盘卡片里）/
- * SONG（page_song.c，P4-C Task 11）/ DSYN（page_dsyn.c，P4-D Task 9）/ FM6P
- * （page_fm6p.c，P4-D Task 10）/ FILE 组 PROJECTS|PRESETS（page_projects.c /
- * page_presets.c，P4-B Task 12）/ SYSTEM（page_system.c，P4-E Task 6）/ DEVICE（page_device.c，5B-3，
- * SYS 组第二页）都在组表
- * k_groups[] 里声明；组顺序 = 子签顺序 =
- * `TAB` 扁平轮转顺序。P4-D Task 8 起 SAMPLE 随 SYNTH 组（SAMPLE/DSYN/FM6P），
- * Task 9/10 落两页实体页面。
+ * 布局：顶部 72px 单条壳（5F-1，spec §7.1）——左簇 [▶/■] + [⋮]、当前页标题、右侧
+ * 双行状态（链路 / 队列·层提示）；页面区仍是 y∈[72,720)。每页控件在**首次
+ * 进入时构建**（SEQUENCER 在 start 内构建，保证开机首帧非空白），之后切页 =
+ * 建目标页 → 隐藏全部 → 销毁 keep 之外所有已建页（含刚离开的当前页；失败页的
+ * 半成品也回收）。稳态只保留**一张**页面，切换峰值 = 源页 + 目标页 est。
+ * 15 页（MIXER/SOUND/SAMPLE/DSYN/FM6P/SEQ/LIVE/PATTERNS/SONG/PROJECTS/PRESETS/
+ * SYSTEM/DEVICE/TOOLS/RECORDER）的页序唯一来源是 ui_menu.h；组/子签概念已退出
+ * 生命周期与公共 API（5F Task 3）。
  *
  * 懒建与失败可见性：构建前用 lv_mem_monitor 取池剩余，低于该页 est_bytes 即
  * 拒绝；构建中任一控件分配失败（build 返回 NULL）则删除半成品容器、记 ERROR，
  * 并在页面区显示错误状态条（`PAGE <TITLE> BUILD FAILED` + `UI ERR page_build <id>`）。
  * 同步切页把构建失败上报为 ESP_ERR_NO_MEM（console 打印 `UI ERR page_build <id>`）。
  * 失败页下次访问重试；`UI FORCEFAIL <page>` 可一次性强制失败（验证用）。
- * 池增量/构建耗时进日志与 `UI MEM`（sloop_ui_page_pool_stats，按页 + 按组）。
+ * 池增量/构建耗时进日志与 `UI MEM`（sloop_ui_page_pool_stats，按页；built 恒 ≤1）。
  *
  * 线程纪律：所有 LVGL 调用在 bsp_display_lock 内——公共入口自行加锁，
  * 页签回调与 30ms 定时器运行在 LVGL 任务上下文中（esp_lvgl_port 的
@@ -35,12 +25,12 @@
  * 刷新（未建/构建失败的页不刷新；切换时立即刷新一次，不等下一拍）。
  *
  * InputManager（input.c）在 sloop_ui_start 末尾启动：按 tick 地板轮询 Tab5 Keyboard
- * 事件（100Hz tick 下 10ms）→ 层模型 → EditCmd；页签条右侧的 LAYER 提示由本文件的定时器按
- * state.layer_held 刷新。
+ * 事件（100Hz tick 下 10ms）→ 层模型 → EditCmd；壳右侧的 LAYER 提示由本文件的定时器按
+ * state.layer_held 刷新（并入次状态，5F-1）。
  *
  * 注入（console）：`TAP <x> <y>` 经 sloop_ui_input_tap() 按当前页 hit-test 表派发，
- * 与控件回调共用页内动作函数（EditCmd 层等价，ADR-005）；y < 72（页签条）一律
- * miss——页签切换走 LVGL 回调/`UI`/`KEY tab`，不进 TAP 路由。当前页未建/构建失败时
+ * 与控件回调共用页内动作函数（EditCmd 层等价，ADR-005）；y < 72（壳区）一律
+ * miss——壳按钮走 LVGL 回调（`UI CLICK`）/`KEY`，不进 TAP 路由。当前页未建/构建失败时
  * 一律 miss（不派发）。`UI <page>` 为同步切页，会先作废异步切页邮箱
  * （sloop_ui_cancel_pending_page），保证回显页即落地页。异步切页按「一拍一页」：
  * 同一定时器周期内的多次 tab 只保留最后一次请求的目标页。
@@ -70,6 +60,7 @@
 #include "page_sample.h"
 #include "page_fm6p.h"
 #include "page_layout.h"
+#include "page_scope.h"
 #include "page_live.h"
 #include "page_mixer.h"
 #include "page_params.h"
@@ -89,19 +80,19 @@
 #include "sloop_store.h"
 #include "text_input.h"
 #include "theme.h"
+#include "shell_menu.h"
+#include "ui_menu.h"
 #include "view.h"
 
 static const char *TAG = "sloop_ui";
 
-/* 内置页面注册表（ADR-008）：注册顺序 = 组内子签顺序。est_bytes 为构建前预算门槛
- * （池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 + 10–26% 余量、512 对齐
- * （ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，不是「Σ est < 池总量」
- * （ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY（est 3,072）与 TRANSPORT
- * （est 9,216）5D-2 Task 6 退役 ⇒ 13 页 / 8 组（规格 §3.2；5E-5 Task 24 追加 PATTERNS ⇒
- * 14 页 / 8 组；5E-6 Task 31 追加 RECORDER ⇒ 15 页 / 9 组）。组作用域（ADR-005）之后
- * 同时已建页 ≤ 单组成员（EDIT 单页 SOUND Σest 8,704B；SYNTH 3 页
- * Σest 27,136B——P4-D Task 8 把 SAMPLE 移入 SYNTH 并新增 DSYN/FM6P；5E 三页重做后
- * SAMPLE 8,192 / DSYN 8,704 / FM6P 10,240），九页平铺的容量天花板不再是约束。 */
+/* 内置页面注册表（ADR-008）：注册顺序 = `UI MEM` 逐页行序（不是菜单/TAB 页序）。
+ * est_bytes 为构建前预算门槛（池剩余低于该值拒绝构建），数值 = 实测池 free 减少量 +
+ * 10–26% 余量、512 对齐（ADR-008 预算表）；预算门槛的真口径是逐页 `free_size >= est`，
+ * 不是「Σ est < 池总量」（ADR-008 §5）。旧 STEP 页（est 23,040）5D-1b 退役；PLAY
+ * （est 3,072）与 TRANSPORT（est 9,216）5D-2 Task 6 退役；5E-6 Task 31 追加 RECORDER
+ * ⇒ 15 页。单页作用域（5F D4）下同时只保留一张已建页，切换瞬态 = 源页 + 目标页
+ * （最坏 PRESETS 12,800 + FM6P 10,240 = 23,040B），全部注册页平铺的 Σ est 不再是约束。 */
 static const ui_page_t k_builtin_pages[] = {
     /* MIXER（5B-2）：页 id 沿用 APP_PAGE_TRACKS(1)、页名 mixer（`tracks` 别名已删）。
      * est = 计划上限 **10,240B**（规格 §5）：24 个对象 = 4×（标题 + 电平读数 + 自绘推子 +
@@ -151,35 +142,22 @@ static const ui_page_t k_builtin_pages[] = {
     {APP_PAGE_RECORDER, "RECORDER", page_recorder_build, page_recorder_update, 8192},
 };
 
-/* 组表（ADR-005「导航决策」）：组顺序 = 上行页签顺序 = `TAB` 扁平轮转顺序；
- * 组内顺序 = 下行子签顺序。没有已注册成员的组 group_size()==0：组签不显示、
- * `TAB` 也跳过（注册表是可发现性的唯一来源）。
- * 成员上限 UI_GROUP_MAX（= 子行可容纳的子签数，ui_nav.h 有静态断言）；
- * SYS 是设置组（P4-E Task 6 的 SYSTEM + 5B-3 的 DEVICE）。 */
-typedef struct {
-    const char *name;
-    uint8_t count;
-    uint8_t pages[UI_GROUP_MAX];
-} ui_group_t;
-
-/* 组表由 ui_nav.h 的 UI_GROUP_LIST 生成（一处定义；host 单测校验顺序/成员/每页可达）：
- * X(名, 成员页 id…)，成员数 = 实参数。 */
-#define UI_NAV_NARG(...) UI_NAV_NARG_(__VA_ARGS__, 5, 4, 3, 2, 1, 0)
-#define UI_NAV_NARG_(a, b, c, d, e, n, ...) n
-#define X_GROUP(NAME, ...) \
-    {.name = #NAME, .count = (uint8_t)UI_NAV_NARG(__VA_ARGS__), .pages = {__VA_ARGS__}},
-static const ui_group_t k_groups[] = {UI_GROUP_LIST(X_GROUP)};
-
-#define GROUP_COUNT ((uint8_t)(sizeof(k_groups) / sizeof(k_groups[0])))
-_Static_assert(GROUP_COUNT == SLOOP_UI_GROUPS, "组表与 SLOOP_UI_GROUPS 不同步");
-_Static_assert(GROUP_COUNT == UI_GROUP_COUNT, "组表与 UI_GROUP_COUNT 不同步");
-
 static const ui_page_t *s_registry[APP_STATE_PAGES];
 static uint8_t s_reg_count;
 
 static lv_obj_t *s_root;
-static lv_obj_t *s_tab_bar;
-static lv_obj_t *s_title;
+static lv_obj_t *s_shell_bar;     /* 72px 壳底 */
+static lv_obj_t *s_shell_play;    /* 播放/停止（自绘 ▶/■） */
+static lv_obj_t *s_shell_menu;    /* 页菜单（自绘 ⋮；5F-2 接浮层） */
+static lv_obj_t *s_shell_title;   /* 当前页标题（LONG_DOT） */
+static lv_obj_t *s_shell_primary; /* 主状态（链路） */
+static lv_obj_t *s_shell_secondary; /* 次状态（队列 · 层提示） */
+static int8_t s_shell_icon_playing = -1; /* 脏检查：-1 = 需重画 */
+static char s_shell_title_text[32];
+static char s_shell_primary_text[64];
+static char s_shell_secondary_text[64];
+static uint32_t s_shell_primary_color;
+static uint32_t s_shell_secondary_color;
 static lv_obj_t *s_zoom;
 static const knob_t *s_zoom_knob;
 static char s_zoom_text[64];
@@ -190,13 +168,6 @@ static uint8_t s_applied_theme_on;
 static uint8_t s_applied_theme_valid;
 static uint8_t s_applied_lights = 0xFF;
 static uint32_t s_applied_accent = 0xFFFFFFFFu;
-static lv_obj_t *s_group_tabs[GROUP_COUNT];  /* 上行组签（按组下标） */
-static lv_obj_t *s_group_labels[GROUP_COUNT];
-static lv_obj_t *s_sub_tabs[UI_GROUP_MAX];   /* 下行子签：固定槽复用，按组成员下标 */
-static lv_obj_t *s_sub_labels[UI_GROUP_MAX];
-static uint8_t s_group_last_sub[GROUP_COUNT]; /* 点组签进入的子页（0xFF = 未定 → 首个） */
-static uint32_t s_group_build_ms[GROUP_COUNT]; /* 最近一次跨组进入/组内首建的耗时 */
-static uint8_t s_group; /* 当前组下标（由 s_page 派生；0xFF = 当前页不属于任何组） */
 static lv_obj_t *s_page_obj[APP_STATE_PAGES];   /* 按页 id 索引；NULL = 未建/失败 */
 static uint8_t s_page_state[APP_STATE_PAGES];   /* sloop_ui_page_state_t */
 static int32_t s_page_delta[APP_STATE_PAGES];   /* 最近一次成功构建的池 free 减少量（字节） */
@@ -204,8 +175,6 @@ static uint32_t s_page_build_ms[APP_STATE_PAGES]; /* 最近一次构建耗时（
 static const char *s_page_fail_reason[APP_STATE_PAGES]; /* 最近一次构建失败原因 */
 static bool s_forcefail[APP_STATE_PAGES];       /* UI FORCEFAIL：一次性注入 */
 static lv_obj_t *s_page_error;                  /* 构建失败状态条（页面区居中） */
-static lv_obj_t *s_layer_hint;
-static uint8_t s_layer_shown = 0xFF; /* 脏检查（0xFF = 尚未刷新） */
 static lv_timer_t *s_timer;
 
 static inline uint32_t now_ms(void)
@@ -258,42 +227,6 @@ static const ui_page_t *page_def(uint8_t page)
     return idx < 0 ? NULL : s_registry[idx];
 }
 
-/* 页 id → 组下标；不属于任何组/未注册返回 -1 */
-static int group_of(uint8_t page)
-{
-    for (uint8_t g = 0; g < GROUP_COUNT; g++) {
-        for (uint8_t i = 0; i < k_groups[g].count; i++) {
-            if (k_groups[g].pages[i] == page) return (int)g;
-        }
-    }
-    return -1;
-}
-
-/* 组内已注册成员数（下行子签数；0 = 该组不显示） */
-static uint8_t group_size(uint8_t g)
-{
-    uint8_t n = 0;
-    for (uint8_t i = 0; i < k_groups[g].count; i++) {
-        if (page_def(k_groups[g].pages[i]) != NULL) n++;
-    }
-    return n;
-}
-
-/* 组内第 idx 个已注册成员页 id；越界返回 0xFF */
-static uint8_t group_member_at(uint8_t g, uint8_t idx)
-{
-    for (uint8_t i = 0; i < k_groups[g].count; i++) {
-        uint8_t pid = k_groups[g].pages[i];
-        if (page_def(pid) == NULL) continue;
-        if (idx == 0) return pid;
-        idx--;
-    }
-    return 0xFF;
-}
-
-static uint8_t sub_tab_count(uint8_t g);
-static void update_layer_hint(uint8_t layer);
-
 static void apply_lights(const app_state_t *st)
 {
     if (s_applied_lights == st->settings.lights && s_applied_accent == UI_ACCENT) return;
@@ -303,43 +236,109 @@ static void apply_lights(const app_state_t *st)
     }
 }
 
-/* 上行组签 + 下行子签的选中态与可见性（组签宽度按已注册组数排布）。页签对象固定
- * 创建，切换只改位置/文本/颜色。子行只显示**多页组**的成员（单页组留空，ADR-005
- * §2）——可见子签数直接取 sub_tab_count()（与命中/`UI SUB` 的单一来源）。 */
-static void refresh_tabs(void)
+/* 主状态（spec 5F §7.3）：链路错误优先，其次 READY。颜色是同一判定的视觉侧，
+ * 与文案一起给出（`color` 由调用方缓存；避免在刷新路径重复一遍优先级）。 */
+static const char *ui_shell_primary(char *buf, size_t n, const app_state_t *st, uint32_t *color)
 {
-    int8_t cur = group_of(s_page);
-    uint8_t vis = 0;
-    for (uint8_t g = 0; g < GROUP_COUNT; g++) {
-        bool has = group_size(g) > 0;
-        lv_obj_set_hidden(s_group_tabs[g], !has);
-        if (!has) continue;
-        lv_obj_set_pos(s_group_tabs[g], UI_TAB_X0 + (int32_t)vis * (UI_GROUP_W + UI_TAB_GAP),
-                       UI_GROUP_Y);
-        bool selected = cur >= 0 && (uint8_t)cur == g;
-        lv_obj_set_style_bg_color(s_group_tabs[g],
-                                  lv_color_hex(selected ? UI_ACCENT : UI_PANEL_HI), 0);
-        lv_obj_set_style_text_color(s_group_labels[g],
-                                    lv_color_hex(selected ? UI_BG : UI_TEXT_DIM), 0);
-        vis++;
+    const state_link_t *l = &st->link;
+    if (l->valid && !l->link) {
+        *color = UI_ERROR;
+        snprintf(buf, n, "FM1 NO LINK");
+        return buf;
+    }
+    if (st->mode == APP_MODE_COMPANION && l->snap_stale) {
+        *color = UI_ERROR;
+        snprintf(buf, n, "FM1 LINK LOST");
+        return buf;
+    }
+    if (l->link && l->info_valid && l->proto != 12u) {
+        *color = UI_ERROR;
+        snprintf(buf, n, "FM1 UPGRADE v%s", l->version);
+        return buf;
+    }
+    if (!l->valid) {
+        *color = UI_TEXT_DIM;
+        snprintf(buf, n, "FM1 --");
+        return buf;
+    }
+    const bool companion = st->mode == APP_MODE_COMPANION;
+    *color = companion ? UI_ACCENT : UI_TEXT_DIM;
+    snprintf(buf, n, "FM1 READY v%u \xE2\x80\xA2 %s", (unsigned)l->proto,
+             companion ? "COMPANION" : "LOCAL");
+    return buf;
+}
+
+/* 次状态（spec 5F §7.3）：队列长度 + 层键提示。层键名字与顺序沿用旧
+ * update_layer_hint 的 k_names（FX → EDIT → SEL → GLO），无层键时 IDLE。 */
+static const char *ui_shell_secondary(char *buf, size_t n, const app_state_t *st, uint8_t layer)
+{
+    static const struct {
+        uint8_t bit;
+        const char *name;
+    } k_names[] = {
+        {APP_LAYER_FX, "FX"},
+        {APP_LAYER_EDIT, "EDIT"},
+        {APP_LAYER_SEL, "SEL"},
+        {APP_LAYER_GLO, "GLO"},
+    };
+    char hint[24] = "IDLE";
+    if (layer != 0) {
+        hint[0] = '\0';
+        for (size_t i = 0; i < sizeof(k_names) / sizeof(k_names[0]); i++) {
+            if ((layer & k_names[i].bit) == 0) continue;
+            if (hint[0] == '\0') snprintf(hint, sizeof(hint), "LAYER %s", k_names[i].name);
+            else {
+                strncat(hint, " ", sizeof(hint) - strlen(hint) - 1);
+                strncat(hint, k_names[i].name, sizeof(hint) - strlen(hint) - 1);
+            }
+        }
+    }
+    snprintf(buf, n, "Q %u \xE2\x80\xA2 %s", (unsigned)st->link.queue_len, hint);
+    return buf;
+}
+
+/* 壳刷新（30ms 拍 + 切页 + 主题应用）：标题只认注册表 title；状态与图标只在
+ * 文本/颜色变化时写 LVGL。`st == NULL` 只刷标题（切页路径没有状态副本；状态与图标
+ * 由同一拍的 ui_refresh_built 补上，避免多一份 app_state_t 副本压栈）。 */
+static void refresh_shell(const app_state_t *st)
+{
+    if (s_shell_bar == NULL) return;
+    const ui_page_t *def = page_def(s_page);
+    const char *title = def != NULL ? def->title : "?";
+    if (strcmp(title, s_shell_title_text) != 0) {
+        snprintf(s_shell_title_text, sizeof(s_shell_title_text), "%s", title);
+        lv_label_set_text(s_shell_title, title);
+    }
+    if (st == NULL) return;
+
+    char pbuf[64];
+    char sbuf[64];
+    uint32_t pcolor = UI_TEXT_DIM;
+    ui_shell_primary(pbuf, sizeof(pbuf), st, &pcolor);
+    if (strcmp(pbuf, s_shell_primary_text) != 0) {
+        snprintf(s_shell_primary_text, sizeof(s_shell_primary_text), "%s", pbuf);
+        lv_label_set_text(s_shell_primary, pbuf);
+    }
+    if (pcolor != s_shell_primary_color) {
+        s_shell_primary_color = pcolor;
+        lv_obj_set_style_text_color(s_shell_primary, lv_color_hex(pcolor), 0);
     }
 
-    /* 子行只显示当前组的**多页**成员：单页组（MIXER/SONG）下行留空（ADR-005 §2），
-     * 选中态由上行组签承担。 */
-    uint8_t n = cur >= 0 ? sub_tab_count((uint8_t)cur) : 0;
-    for (uint8_t i = 0; i < UI_GROUP_MAX; i++) {
-        lv_obj_set_hidden(s_sub_tabs[i], i >= n);
-        if (i >= n) continue;
-        uint8_t pid = group_member_at((uint8_t)cur, i);
-        const ui_page_t *def = pid < APP_STATE_PAGES ? page_def(pid) : NULL;
-        if (def == NULL) continue; /* 注册表只增不删，理论不可达 */
-        lv_obj_set_pos(s_sub_tabs[i], UI_TAB_X0 + (int32_t)i * (UI_SUB_W + UI_TAB_GAP), UI_SUB_Y);
-        lv_label_set_text(s_sub_labels[i], def->title);
-        bool selected = pid == s_page;
-        lv_obj_set_style_bg_color(s_sub_tabs[i],
-                                  lv_color_hex(selected ? UI_ACCENT : UI_PANEL_HI), 0);
-        lv_obj_set_style_text_color(s_sub_labels[i],
-                                    lv_color_hex(selected ? UI_BG : UI_TEXT_DIM), 0);
+    ui_shell_secondary(sbuf, sizeof(sbuf), st, st->layer_held);
+    const uint32_t scolor = st->layer_held != 0 ? UI_ACCENT : UI_TEXT_DIM;
+    if (strcmp(sbuf, s_shell_secondary_text) != 0) {
+        snprintf(s_shell_secondary_text, sizeof(s_shell_secondary_text), "%s", sbuf);
+        lv_label_set_text(s_shell_secondary, sbuf);
+    }
+    if (scolor != s_shell_secondary_color) {
+        s_shell_secondary_color = scolor;
+        lv_obj_set_style_text_color(s_shell_secondary, lv_color_hex(scolor), 0);
+    }
+
+    const int8_t playing = st->core.playing ? 1 : 0;
+    if (playing != s_shell_icon_playing) {
+        s_shell_icon_playing = playing;
+        lv_obj_invalidate(s_shell_play);
     }
 }
 
@@ -353,6 +352,26 @@ static void show_page_error(uint8_t page, const char *reason)
                           reason != NULL ? reason : "unknown");
     lv_obj_set_hidden(s_page_error, false);
     lv_obj_move_foreground(s_page_error);
+}
+
+/* 页面模块自己的控件指针置空：参数页的 bank 行状态访问器以「控件为 NULL」
+ * 表示「行未建」（ADR-008 §8.6），否则会对着已删除的控件读状态。 */
+static void page_forget_controls(uint8_t page)
+{
+    if (page >= APP_STATE_PAGES) return;
+    int idx = page_layout_index(page);
+    if (idx >= 0) page_params_forget((uint8_t)idx);
+    if (page == APP_PAGE_SAMPLE) page_sample_forget();
+    if (page == APP_PAGE_DSYN) page_dsyn_forget();
+    if (page == APP_PAGE_FM6P) page_fm6p_forget();
+    if (page == APP_PAGE_SYSTEM) page_system_forget();
+    if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
+    if (page == APP_PAGE_DEVICE) page_device_forget();
+    if (page == APP_PAGE_SEQUENCER) page_seq_forget();
+    if (page == APP_PAGE_LIVE) page_live_forget();
+    if (page == APP_PAGE_SONG) page_song_forget();
+    if (page == APP_PAGE_PATTERNS) page_patterns_forget();
+    if (page == APP_PAGE_RECORDER) page_recorder_forget();
 }
 
 /* 懒建（ADR-008）：未建页首次访问时构建；已建返回 ESP_OK；失败返回
@@ -395,19 +414,7 @@ static esp_err_t ensure_page_built(uint8_t page)
         s_page_state[page] = SLOOP_UI_PAGE_FAILED;
         s_page_fail_reason[page] = reason;
         s_page_build_ms[page] = now_ms() - t0;
-        int idx = page_layout_index(page);
-        if (idx >= 0) page_params_forget((uint8_t)idx); /* 半成品控件已删：本页指针置空 */
-        if (page == APP_PAGE_SAMPLE) page_sample_forget();
-        if (page == APP_PAGE_DSYN) page_dsyn_forget();
-        if (page == APP_PAGE_FM6P) page_fm6p_forget();
-        if (page == APP_PAGE_SYSTEM) page_system_forget();
-        if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
-        if (page == APP_PAGE_DEVICE) page_device_forget();
-        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
-        if (page == APP_PAGE_LIVE) page_live_forget();
-        if (page == APP_PAGE_SONG) page_song_forget();
-        if (page == APP_PAGE_PATTERNS) page_patterns_forget();
-        if (page == APP_PAGE_RECORDER) page_recorder_forget();
+        page_forget_controls(page); /* 半成品控件已删：本页指针置空 */
         ESP_LOGE(TAG, "页面构建失败 page=%s(%u) 原因=%s 池剩余=%uB 预算=%uB 耗时=%ums"
                  "（UI ERR page_build %u）",
                  def->title, (unsigned)page, reason, (unsigned)mon_before.free_size,
@@ -437,88 +444,79 @@ static esp_err_t ensure_page_built(uint8_t page)
     return ESP_OK;
 }
 
-/* 销毁一个组的全部已建页（组作用域生命周期，ADR-005 §3）：控件删除、对象指针
- * 置空、state 回 UNBUILT、delta/build_ms 归零——离开组后该组 built=0。
- * 调用方已持 LVGL 锁；`keep` 是目标页（防御：绝不该属于源组）。 */
-static void destroy_group_pages(int g, uint8_t keep)
+/* 销毁 keep 之外所有已建/失败页（单页作用域，5F D4 / spec §7.4）。集合由 page_scope.h
+ * 的纯函数给出（host 单测同源）：控件删除、对象指针置空、state 回 UNBUILT、
+ * delta/build_ms 归零、页面模块控件指针置空。含刚离开的当前页；失败页半成品也回收。
+ * `keep` = 目标页；0xFF = 删全部（rebuild_all）。调用方已持 LVGL 锁。 */
+static void destroy_all_pages(uint8_t keep)
 {
-    if (g < 0) return;
-    for (uint8_t i = 0; i < k_groups[g].count; i++) {
-        uint8_t pid = k_groups[g].pages[i];
-        if (pid == keep) continue;
+    uint8_t targets[APP_STATE_PAGES];
+    uint8_t n = page_scope_destroy_set(s_page_state, keep, targets);
+    for (uint8_t i = 0; i < n; i++) {
+        uint8_t pid = targets[i];
         if (s_page_obj[pid] != NULL) lv_obj_delete(s_page_obj[pid]);
         s_page_obj[pid] = NULL;
         s_page_state[pid] = SLOOP_UI_PAGE_UNBUILT;
         s_page_delta[pid] = 0;
         s_page_build_ms[pid] = 0;
         s_page_fail_reason[pid] = NULL;
-        /* 页面模块自己的控件指针也要置空：参数页的 bank 行状态访问器以「控件为 NULL」
-         * 表示「行未建」（ADR-008 §8.6），否则会对着已删除的控件读状态。 */
-        int idx = page_layout_index(pid);
-        if (idx >= 0) page_params_forget((uint8_t)idx);
-        if (pid == APP_PAGE_SAMPLE) page_sample_forget();
-        if (pid == APP_PAGE_DSYN) page_dsyn_forget();
-        if (pid == APP_PAGE_FM6P) page_fm6p_forget();
-        if (pid == APP_PAGE_SYSTEM) page_system_forget();
-        if (pid == APP_PAGE_TRACKS) page_mixer_forget();
-        if (pid == APP_PAGE_DEVICE) page_device_forget();
-        if (pid == APP_PAGE_SEQUENCER) page_seq_forget();
-        if (pid == APP_PAGE_LIVE) page_live_forget();
-        if (pid == APP_PAGE_SONG) page_song_forget();
-        if (pid == APP_PAGE_PATTERNS) page_patterns_forget();
-        if (pid == APP_PAGE_RECORDER) page_recorder_forget();
+        page_forget_controls(pid);
     }
 }
 
-/* LVGL 上下文内调用（页签回调或已持锁的公共入口）。返回构建失败时的
+/* LVGL 上下文内调用（菜单行/已持锁的公共入口）。返回构建失败时的
  * ESP_ERR_NO_MEM（页面已切到错误状态条），其余 ESP_OK。
  *
- * 组作用域顺序固定（ADR-005 §3）：建目标页 → 切到目标页 → 销毁源组全部已建页
- * （含原当前页）。顺序不可交换：先销毁会出现空白帧，且跨组切换期间输入路径必须
- * 始终有可派发的活页；代价是切换瞬间的峰值 = 源组已建 Σ + 目标页 est（瞬态，
- * 由 ADR-005 §5 的不变量覆盖）。构建失败也照此销毁源组——否则两个组的页面会
- * 在错误态下并存，池预算失守。 */
+ * 单页作用域顺序固定（5F D4 / spec §7.4）：同页已建只保证可见/刷新；
+ * 否则建目标页 → 隐藏全部 → 销毁 keep 之外所有已建页（含原当前页）。
+ * 顺序不可交换：先销毁会出现空白帧，且切换期间输入路径必须始终有可派发的活页；
+ * 代价是切换瞬间峰值 = 源页 + 目标页 est（瞬态）。构建失败也照此销毁其它页——
+ * 否则多页会在错误态下并存，池预算失守。 */
 static esp_err_t show_page(uint8_t page)
 {
     if (page >= APP_STATE_PAGES || page_def(page) == NULL) return ESP_ERR_INVALID_ARG;
+    /* 菜单是瞬态浮层：任何切页（console `UI`、TAB、菜单行选择）都先删对象，
+     * 使 est(源页)+est(目标页) 不叠加菜单开销（spec §7.1）。行选择路径已先关，幂等。 */
+    shell_menu_close();
     sloop_ui_zoom_knob(NULL);
     s_zoom_knob = NULL;
-    /* 任何切页（含组签/子签回调）都作废同一 30ms 拍内排队的异步切页请求：tab 刚记下
-     * 目标页、紧接着的手指点击必须赢（R30）。定时器路径上邮箱在调用前已被取走，
-     * 这里是 no-op；同步 console 切页另有入口处的同一次清空（幂等）。 */
+    /* 任何切页都作废同一 30ms 拍内排队的异步切页请求：tab 刚记下目标页、紧接着的
+     * 手指点击必须赢（R30）。定时器路径上邮箱在调用前已被取走，这里是 no-op；
+     * 同步 console 切页另有入口处的同一次清空（幂等）。 */
     sloop_ui_cancel_pending_page();
     /* Sound 选择器是页内临时面板：离开 SOUND（含切走再切回）就关掉，不跨页存活 */
     if (s_page != page) page_sound_picker_close();
-    int src = group_of(s_page);
-    int dst = group_of(page);
-    bool cross = (src >= 0 && dst != src) || (src < 0 && dst >= 0);
+
+    /* 同页重入：已建页只保证可见并刷新，不重建（spec §7.4）。 */
+    if (page == s_page && s_page_state[page] == SLOOP_UI_PAGE_BUILT) {
+        for (uint8_t i = 0; i < APP_STATE_PAGES; i++) {
+            if (s_page_obj[i] != NULL) lv_obj_set_hidden(s_page_obj[i], i != page);
+        }
+        if (s_page_error != NULL) lv_obj_set_hidden(s_page_error, true);
+        refresh_shell(NULL);
+        state_set_page(page); /* 页面是 UI 局部态（sloop_state 的 UI 写路径） */
+        return ESP_OK;
+    }
+
     bool first_build = s_page_state[page] != SLOOP_UI_PAGE_BUILT;
     uint32_t t0 = now_ms();
-
     esp_err_t ret = ensure_page_built(page);
     for (uint8_t i = 0; i < APP_STATE_PAGES; i++) {
         if (s_page_obj[i] != NULL) lv_obj_set_hidden(s_page_obj[i], i != page);
     }
-    if (cross) destroy_group_pages(src, page);
+    destroy_all_pages(page);
     if (ret == ESP_OK) {
         if (s_page_error != NULL) lv_obj_set_hidden(s_page_error, true);
     } else {
         show_page_error(page, s_page_fail_reason[page]);
     }
     s_page = page;
-    s_group = dst >= 0 ? (uint8_t)dst : 0xFF;
-    if (dst >= 0) s_group_last_sub[dst] = page; /* 点组签回到上次子页 */
-    refresh_tabs();
+    refresh_shell(NULL);
     state_set_page(page); /* 页面是 UI 局部态（sloop_state 的 UI 写路径） */
 
-    /* 构建延迟预算（≤100ms）只适用于跨组切换与组内首次构建兄弟页 */
     uint32_t dt = now_ms() - t0;
-    if ((cross || first_build) && dst >= 0) s_group_build_ms[dst] = dt;
-    if (cross || first_build) {
-        ESP_LOGI(TAG, "切页 page=%s(%u) 组=%s %s耗时=%ums", page_def(page)->title,
-                 (unsigned)page, dst >= 0 ? k_groups[dst].name : "-",
-                 cross ? "跨组" : "组内首建", (unsigned)dt);
-    }
+    ESP_LOGI(TAG, "切页 page=%s(%u) 单页作用域 %s耗时=%ums", page_def(page)->title,
+             (unsigned)page, first_build ? "首建" : "重建", (unsigned)dt);
     return ret;
 }
 
@@ -526,11 +524,8 @@ void sloop_ui_rebuild_all(void)
 {
     if (!s_started || s_root == NULL) return;
     uint8_t current = s_page;
-    /* 临时目标必须与当前页**不同组**（逼出一次完整的跨组销毁/重建）；当前页是 MIXER 时用
-     * 启动页 SEQUENCER（SEQ 组），否则用 MIXER（MIXER 组）。 */
-    uint8_t temporary = current == APP_PAGE_TRACKS ? APP_PAGE_SEQUENCER : APP_PAGE_TRACKS;
-    /* 与跨组切换完全同序：临时目标先建成活页，再销毁原组；返回时同理。 */
-    (void)show_page(temporary);
+    /* 主题/语言重建：删全部已建页（含当前页）→ 重建当前页（不再借道临时组）。 */
+    destroy_all_pages(0xFF);
     (void)show_page(current);
 }
 
@@ -545,150 +540,158 @@ void sloop_ui_theme_apply(const sloop_settings_t *s)
     s_applied_theme_valid = (uint8_t)s->theme_valid;
     if (s->theme_valid && s->f.theme_on) {
         ui_theme_derive_theme(&s->theme, &s_theme);
-    } else if (s->f.palette == 4u) {
-        ui_theme_derive_mono(&s_theme);
     } else {
-        ui_theme_derive_palette(ui_palette_ramps[s->f.palette < 4u ? s->f.palette : 0u], &s_theme);
+        ui_theme_derive_palette(s->f.palette, &s_theme);
     }
     if (s_root == NULL) return;
     lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(UI_BG), 0);
     lv_obj_set_style_bg_color(s_root, lv_color_hex(UI_BG), 0);
-    lv_obj_set_style_bg_color(s_tab_bar, lv_color_hex(UI_PANEL), 0);
-    lv_obj_set_style_text_color(s_title, lv_color_hex(UI_TEXT_DIM), 0);
+    lv_obj_set_style_bg_color(s_shell_bar, lv_color_hex(UI_PANEL), 0);
+    lv_obj_set_style_text_color(s_shell_title, lv_color_hex(UI_TEXT), 0);
+    lv_obj_set_style_text_color(s_shell_primary, lv_color_hex(s_shell_primary_color), 0);
+    lv_obj_set_style_text_color(s_shell_secondary, lv_color_hex(s_shell_secondary_color), 0);
     lv_obj_set_style_text_color(s_page_error, lv_color_hex(UI_ERROR), 0);
-    refresh_tabs();
-    uint8_t layer = s_layer_shown == 0xFF ? 0 : s_layer_shown;
-    s_layer_shown = 0xFF;
-    update_layer_hint(layer);
+    /* 自绘按钮的颜色取自主题角色宏：主题切换后必须重画（文本不变也要重画） */
+    s_shell_icon_playing = -1;
+    lv_obj_invalidate(s_shell_play);
+    lv_obj_invalidate(s_shell_menu);
+    shell_menu_refresh(); /* 浮层若开着，用新主题重画 */
+    refresh_shell(NULL);
     lv_obj_invalidate(s_root);
     sloop_ui_rebuild_all();
 }
 
-/* 组签动作（物理点击与 console `UI TAB <group>` 共用，R32）：进入该组上次的子页
- * （未记录/已未注册则首个已注册成员）；空组（没有已注册页）返回 INVALID_ARG。
- * 调用方已持 LVGL 锁。 */
-static esp_err_t group_select_locked(uint8_t g)
+/* 播放/停止：壳按钮与 Live 页 PLAY/STOP 共用（同一条 state_apply 路径；
+ * 与引擎私有入口无关）。返回 state_apply 的结果（诊断冻结/快照不可用时 false）。 */
+bool ui_transport_cmd(bool play)
 {
-    if (g >= GROUP_COUNT || group_size(g) == 0) return ESP_ERR_INVALID_ARG;
-    uint8_t page = s_group_last_sub[g];
-    if (page >= APP_STATE_PAGES || page_def(page) == NULL || group_of(page) != (int)g) {
-        page = group_member_at(g, 0);
+    const edit_cmd_t cmd = {.type = play ? CMD_PLAY : CMD_STOP};
+    return state_apply(&cmd);
+}
+
+/* 壳播放按钮 = 走带开关（播放中 → STOP，否则 PLAY）；图标由 refresh_shell 下一拍翻转。 */
+static void ui_transport_toggle(void)
+{
+    (void)ui_transport_cmd(!sloop_ui_transport_active());
+}
+
+static void shell_play_clicked_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_transport_toggle();
+}
+
+/* 页菜单按钮：与 `UI MENU OPEN/CLOSE`、`Ctrl+TAB` 同一动作（5F D3）。 */
+static void shell_menu_clicked_cb(lv_event_t *e)
+{
+    (void)e;
+    (void)sloop_ui_menu_toggle();
+}
+
+/* 无样式自绘按钮：底色 + 图标全部 DRAW_MAIN（不建子 label）。 */
+static void shell_play_draw(lv_event_t *e)
+{
+    lv_layer_t *layer = lv_event_get_layer(e);
+    const lv_obj_t *obj = lv_event_get_target_obj(e);
+    lv_area_t a;
+    lv_obj_get_coords(obj, &a);
+    seq_draw_rect(layer, a.x1, a.y1, UI_SHELL_BTN_W, UI_SHELL_BTN_H, UI_PANEL_HI, 10);
+    /* ▶/■ 是 LV_SYMBOL_*（JetBrains Mono 无此码位）：显式用 Montserrat 16。 */
+    const int32_t line = lv_font_montserrat_16.line_height;
+    seq_draw_text(layer, &lv_font_montserrat_16, a.x1, a.y1 + (UI_SHELL_BTN_H - line) / 2,
+                  UI_SHELL_BTN_W, line, UI_TEXT, LV_TEXT_ALIGN_CENTER,
+                  s_shell_icon_playing > 0 ? LV_SYMBOL_STOP : LV_SYMBOL_PLAY);
+}
+
+static void shell_menu_draw(lv_event_t *e)
+{
+    lv_layer_t *layer = lv_event_get_layer(e);
+    const lv_obj_t *obj = lv_event_get_target_obj(e);
+    lv_area_t a;
+    lv_obj_get_coords(obj, &a);
+    seq_draw_rect(layer, a.x1, a.y1, UI_SHELL_BTN_W, UI_SHELL_BTN_H, UI_PANEL_HI, 10);
+    const int32_t cx = a.x1 + UI_SHELL_BTN_W / 2 - 2;
+    const int32_t cy = a.y1 + UI_SHELL_BTN_H / 2 - 2;
+    for (int32_t i = -1; i <= 1; i++) {
+        seq_draw_rect(layer, cx, cy + i * 8, 4, 4, UI_TEXT, LV_RADIUS_CIRCLE);
     }
-    if (page >= APP_STATE_PAGES) return ESP_ERR_INVALID_ARG;
-    return show_page(page);
 }
 
-/* 可注入/可点击的子签数：单页组的子行留空（ADR-005 §2），故为 0——与视觉/命中一致。 */
-static uint8_t sub_tab_count(uint8_t g)
+static lv_obj_t *make_shell_button(lv_obj_t *bar, int32_t x, lv_event_cb_t draw)
 {
-    uint8_t n = group_size(g);
-    return n >= 2 ? n : 0;
+    lv_obj_t *btn = make_plain(bar);
+    if (btn == NULL) return NULL;
+    lv_obj_set_pos(btn, x, UI_SHELL_BTN_Y);
+    lv_obj_set_size(btn, UI_SHELL_BTN_W, UI_SHELL_BTN_H);
+    lv_obj_set_clickable(btn, true);
+    lv_obj_add_event_cb(btn, draw, LV_EVENT_DRAW_MAIN, NULL);
+    return btn;
 }
 
-/* 子签动作（物理点击与 console `UI SUB <index>` 共用）：槽号在点击时解析到当前组的
- * 已注册成员（标签/槽位跨组复用）。调用方已持 LVGL 锁。 */
-static esp_err_t sub_select_locked(uint8_t slot)
-{
-    int cur = group_of(s_page);
-    if (cur < 0 || slot >= sub_tab_count((uint8_t)cur)) return ESP_ERR_INVALID_ARG;
-    uint8_t page = group_member_at((uint8_t)cur, slot);
-    if (page >= APP_STATE_PAGES) return ESP_ERR_INVALID_ARG;
-    return show_page(page);
-}
-
-/* 物理页签回调：与 `UI TAB`/`UI SUB` 走同一动作函数（R32 的可覆盖性来源）。 */
-static void group_clicked_cb(lv_event_t *e)
-{
-    (void)group_select_locked((uint8_t)(uintptr_t)lv_event_get_user_data(e));
-}
-
-static void sub_clicked_cb(lv_event_t *e)
-{
-    (void)sub_select_locked((uint8_t)(uintptr_t)lv_event_get_user_data(e));
-}
-
-/* 页签用**单对象可点击 label**（P4-C Task 11）：`lv_button + 子 label` 每个签两个
- * 对象（9 组签 + 5 子签 = 14 个多余对象，实测基础占用 +900B 量级）；label 自己当
- * 按钮省掉子 label，仍用共享样式表达选中态（与 FILE/SONG 页同一纪律）。
- * 文本 16pt 单行：pad_top 把行高 (~20px) 压到签高中心。 */
-static lv_obj_t *make_tab_button(lv_obj_t *bar, int32_t w, int32_t h,
-                                 lv_event_cb_t cb, void *user)
-{
-    lv_obj_t *tab = lv_label_create(bar);
-    if (tab == NULL) return NULL;
-    lv_obj_set_clickable(tab, true);
-    lv_obj_set_size(tab, w, h);
-    lv_obj_set_style_radius(tab, 10, 0);
-    lv_obj_set_style_bg_color(tab, lv_color_hex(UI_PANEL_HI), 0);
-    lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, 0);
-    lv_obj_set_style_text_font(tab, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_color(tab, lv_color_hex(UI_TEXT_DIM), 0);
-    lv_obj_set_style_text_align(tab, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_pad_top(tab, (h - 20) / 2, 0);
-    lv_label_set_text(tab, "");
-    lv_obj_add_event_cb(tab, cb, LV_EVENT_CLICKED, user);
-    return tab;
-}
-
-static bool create_tab_bar(void)
+/* 5F-1 壳（spec §7.1）：6 个对象——壳底 + 播放 + 菜单 + 标题 + 主状态 + 次状态。
+ * 组签/子签对象与组表都已删除（5F Task 3）；导航走 ⋮ 菜单 / TAB / `UI <页名>`。 */
+static bool create_shell(void)
 {
     lv_obj_t *bar = make_plain(s_root);
     if (bar == NULL) return false;
-    s_tab_bar = bar;
+    s_shell_bar = bar;
     lv_obj_set_pos(bar, 0, 0);
-    lv_obj_set_size(bar, UI_W, UI_TAB_BAR_H);
+    lv_obj_set_size(bar, UI_W, UI_SHELL_H);
     lv_obj_set_style_bg_color(bar, lv_color_hex(UI_PANEL), 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
 
-    /* 上行组签：固定 GROUP_COUNT 槽（9 个；无已注册页的组由 refresh_tabs 隐藏并压缩排布） */
-    for (uint8_t g = 0; g < GROUP_COUNT; g++) {
-        lv_obj_t *btn = make_tab_button(bar, UI_GROUP_W, UI_GROUP_H, group_clicked_cb,
-                                        (void *)(uintptr_t)g);
-        if (btn == NULL) return false;
-        lv_obj_set_pos(btn, UI_TAB_X0 + (int32_t)g * (UI_GROUP_W + UI_TAB_GAP), UI_GROUP_Y);
-        lv_label_set_text(btn, k_groups[g].name);
-        lv_obj_set_hidden(btn, true); /* refresh_tabs 按注册状态显示 */
-        s_group_tabs[g] = btn;
-        s_group_labels[g] = btn; /* 单对象：文本色与底色落在同一 label 上 */
-    }
+    s_shell_play = make_shell_button(bar, UI_SHELL_PLAY_X, shell_play_draw);
+    if (s_shell_play == NULL) return false;
+    lv_obj_add_event_cb(s_shell_play, shell_play_clicked_cb, LV_EVENT_CLICKED, NULL);
 
-    /* 下行子签：固定 UI_GROUP_MAX 槽，标签/位置按当前组刷新（最大的组 SYNTH 3 页；
-     * EDIT/MIX 自 5B-1 起单页、子行留空） */
-    for (uint8_t i = 0; i < UI_GROUP_MAX; i++) {
-        lv_obj_t *btn = make_tab_button(bar, UI_SUB_W, UI_SUB_H, sub_clicked_cb,
-                                        (void *)(uintptr_t)i);
-        if (btn == NULL) return false;
-        lv_obj_set_pos(btn, UI_TAB_X0 + (int32_t)i * (UI_SUB_W + UI_TAB_GAP), UI_SUB_Y);
-        lv_obj_set_hidden(btn, true);
-        s_sub_tabs[i] = btn;
-        s_sub_labels[i] = btn; /* 单对象（同上） */
-    }
+    s_shell_menu = make_shell_button(bar, UI_SHELL_MENU_X, shell_menu_draw);
+    if (s_shell_menu == NULL) return false;
+    lv_obj_add_event_cb(s_shell_menu, shell_menu_clicked_cb, LV_EVENT_CLICKED, NULL);
 
-    /* SLOOP 标题留在上行右侧（9 个组签右端 1,016；标题从 ~1,191 起，不重叠） */
     lv_obj_t *title = lv_label_create(bar);
     if (title == NULL) return false;
-    s_title = title;
-    lv_label_set_text(title, "SLOOP");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(title, lv_color_hex(UI_TEXT_DIM), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -24, 6);
+    s_shell_title = title;
+    lv_label_set_text(title, "");
+    lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
+    lv_obj_set_pos(title, UI_SHELL_TITLE_X, UI_SHELL_TITLE_Y);
+    lv_obj_set_size(title, UI_SHELL_TITLE_W, UI_SHELL_TITLE_H);
+    lv_obj_set_style_text_font(title, &jbmono_20, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(UI_TEXT), 0);
+    lv_obj_set_style_pad_top(title, (UI_SHELL_TITLE_H - jbmono_20.line_height) / 2, 0);
 
-    /* 层键提示（InputManager 写 layer_held，30ms 定时器刷新）：下行右侧。子签最多
-     * 5 张，右端 928；提示盒 x∈[936,1170]（16pt、宽度封顶、LV_LABEL_LONG_DOT），
-     * 四层键同按以省略号收尾，绝不压到子签上。 */
-    int32_t tab_right = UI_TAB_X0 + (int32_t)UI_GROUP_MAX * (UI_SUB_W + UI_TAB_GAP) - UI_TAB_GAP;
-    int32_t hint_w = (UI_W - 110) - tab_right - 8;
-    if (hint_w < 0) hint_w = 0;
-    s_layer_hint = lv_label_create(bar);
-    if (s_layer_hint == NULL) return false;
-    lv_label_set_text(s_layer_hint, "");
-    lv_obj_set_style_text_font(s_layer_hint, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_color(s_layer_hint, lv_color_hex(UI_TEXT_DIM), 0);
-    lv_obj_set_style_text_align(s_layer_hint, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_label_set_long_mode(s_layer_hint, LV_LABEL_LONG_DOT);
-    lv_obj_set_size(s_layer_hint, hint_w, 20); /* 高度 = 一行 16pt：DOT 截断只在单行内，不换行 */
-    lv_obj_align(s_layer_hint, LV_ALIGN_TOP_RIGHT, -110, 40);
-    refresh_tabs();
+    /* 右侧双行状态：右对齐单行（LONG_DOT 只在一条内截断，不换行） */
+    const int32_t status_line = jbmono_14.line_height;
+    lv_obj_t *primary = lv_label_create(bar);
+    if (primary == NULL) return false;
+    s_shell_primary = primary;
+    lv_label_set_text(primary, "");
+    lv_label_set_long_mode(primary, LV_LABEL_LONG_DOT);
+    lv_obj_set_pos(primary, UI_SHELL_STATUS_X, UI_SHELL_PRIMARY_Y);
+    lv_obj_set_size(primary, UI_SHELL_STATUS_W, UI_SHELL_PRIMARY_H);
+    lv_obj_set_style_text_font(primary, &jbmono_14, 0);
+    lv_obj_set_style_text_color(primary, lv_color_hex(UI_TEXT_DIM), 0);
+    lv_obj_set_style_text_align(primary, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_style_pad_top(primary, (UI_SHELL_PRIMARY_H - status_line) / 2, 0);
+
+    lv_obj_t *secondary = lv_label_create(bar);
+    if (secondary == NULL) return false;
+    s_shell_secondary = secondary;
+    lv_label_set_text(secondary, "");
+    lv_label_set_long_mode(secondary, LV_LABEL_LONG_DOT);
+    lv_obj_set_pos(secondary, UI_SHELL_STATUS_X, UI_SHELL_SECONDARY_Y);
+    lv_obj_set_size(secondary, UI_SHELL_STATUS_W, UI_SHELL_SECONDARY_H);
+    lv_obj_set_style_text_font(secondary, &jbmono_14, 0);
+    lv_obj_set_style_text_color(secondary, lv_color_hex(UI_TEXT_DIM), 0);
+    lv_obj_set_style_text_align(secondary, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_style_pad_top(secondary, (UI_SHELL_SECONDARY_H - status_line) / 2, 0);
+
+    s_shell_icon_playing = -1;
+    s_shell_title_text[0] = '\0';
+    s_shell_primary_text[0] = '\0';
+    s_shell_secondary_text[0] = '\0';
+    s_shell_primary_color = UI_TEXT_DIM;
+    s_shell_secondary_color = UI_TEXT_DIM;
+    refresh_shell(NULL);
     return true;
 }
 
@@ -700,7 +703,7 @@ static bool create_page_error_label(void)
     lv_label_set_text(s_page_error, "");
     lv_obj_set_width(s_page_error, UI_W);
     lv_obj_set_style_text_align(s_page_error, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_font(s_page_error, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_font(s_page_error, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_page_error, lv_color_hex(UI_ERROR), 0);
     lv_obj_set_pos(s_page_error, 0, UI_TAB_BAR_H + (UI_H - UI_TAB_BAR_H) / 2 - 40);
     lv_obj_set_hidden(s_page_error, true);
@@ -724,7 +727,7 @@ static void register_builtin_pages(void)
     }
     /* 参数页（SOUND/SAMPLE；5B-1 起族页退役）：布局表与注册表
      * 条目同源（page_layout.c 的 X 宏表，注册胶水在 page_params.c）。注册顺序只决定
-     * `UI MEM` 的行序；页签/`TAB` 顺序由组表 k_groups[] 决定 */
+     * `UI MEM` 的行序；`TAB`/菜单顺序由 ui_menu.h 的页序表决定 */
     esp_err_t ret = page_layout_register();
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "参数页注册失败: %s", esp_err_to_name(ret));
@@ -745,40 +748,12 @@ esp_err_t ui_page_register(const ui_page_t *page)
     return ESP_OK;
 }
 
-static void update_layer_hint(uint8_t layer)
-{
-    if (layer == s_layer_shown) return;
-    s_layer_shown = layer;
-    static const struct {
-        uint8_t bit;
-        const char *name;
-    } k_names[] = {
-        {APP_LAYER_FX, "FX"},
-        {APP_LAYER_EDIT, "EDIT"},
-        {APP_LAYER_SEL, "SEL"},
-        {APP_LAYER_GLO, "GLO"},
-    };
-    char buf[32] = "";
-    for (size_t i = 0; i < sizeof(k_names) / sizeof(k_names[0]); i++) {
-        if ((layer & k_names[i].bit) == 0) continue;
-        if (buf[0] == '\0') {
-            snprintf(buf, sizeof(buf), "LAYER %s", k_names[i].name);
-        } else {
-            strncat(buf, " ", sizeof(buf) - strlen(buf) - 1);
-            strncat(buf, k_names[i].name, sizeof(buf) - strlen(buf) - 1);
-        }
-    }
-    lv_label_set_text(s_layer_hint, buf);
-    lv_obj_set_style_text_color(s_layer_hint,
-                                lv_color_hex(layer != 0 ? UI_ACCENT : UI_TEXT_DIM), 0);
-}
-
 void sloop_ui_zoom_knob(const knob_t *k)
 {
     const sloop_settings_t *settings = sloop_store_settings();
     bool knob_page = page_layout_index(s_page) >= 0 || s_page == APP_PAGE_DSYN ||
                      s_page == APP_PAGE_FM6P;
-    /* 同组兄弟页也会在 30ms 拍更新：非当前页的 knob 不得覆盖/隐藏当前页读数。 */
+    /* 已销毁/非当前页的 knob 不得覆盖或隐藏当前页读数（单页作用域下正常只有当前页存活）。 */
     if (k != NULL && k->obj != NULL && lv_obj_get_parent(k->obj) != s_page_obj[s_page]) return;
     if (k == NULL || !settings->f.zoom || !knob_page || !k->active || k->obj == NULL) {
         if (s_zoom != NULL && s_zoom_visible) {
@@ -793,7 +768,7 @@ void sloop_ui_zoom_knob(const knob_t *k)
         s_zoom_visible = false;
         lv_obj_set_pos(s_zoom, 0, UI_TAB_BAR_H);
         lv_obj_set_size(s_zoom, UI_W, 40);
-        lv_obj_set_style_text_font(s_zoom, &lv_font_montserrat_28, 0);
+        lv_obj_set_style_text_font(s_zoom, &jbmono_28, 0);
         lv_obj_set_style_text_align(s_zoom, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_pad_top(s_zoom, 2, 0);
         lv_obj_set_style_bg_opa(s_zoom, LV_OPA_70, 0);
@@ -830,7 +805,7 @@ static void ui_refresh_built(void)
     app_state_t st;
     sloop_ui_view_copy(&st); /* 联动模式下设备快照的变化（push / 乐观更新）经它驱动页面重画 */
     apply_lights(&st);
-    update_layer_hint(st.layer_held);
+    refresh_shell(&st);
 
     /* 只刷新已建页：懒建页在 ensure_page_built 里已按最新状态刷过首帧 */
     for (uint8_t i = 0; i < APP_STATE_PAGES; i++) {
@@ -895,11 +870,11 @@ esp_err_t sloop_ui_start(void)
     /* 注册表只增不删：内置页注册幂等，外部预注册的页保持原位（ADR-008） */
     sloop_ui_view_init(); /* 执行端视图的互斥（页面 refresh 之前） */
     register_builtin_pages();
-    /* 已注册但不在 k_groups[] 的页：页签与 `TAB` 都到不了（只能 console `UI` 直达）。
-     * 这是注册表与组表的契约错误，构建时用 WARN 暴露（不阻止启动，页仍可直达）。 */
+    /* 已注册但不在页序表里的页：菜单与 `TAB` 都到不了（只能 console `UI` 直达）。
+     * 这是注册表与 ui_menu.h 的契约错误，构建时用 WARN 暴露（不阻止启动，页仍可直达）。 */
     for (uint8_t i = 0; i < s_reg_count; i++) {
-        if (group_of(s_registry[i]->id) < 0) {
-            ESP_LOGW(TAG, "页 %s(%u) 不在 k_groups[] 中：页签/`TAB` 无法到达",
+        if (ui_menu_index_of(s_registry[i]->id) < 0) {
+            ESP_LOGW(TAG, "页 %s(%u) 不在页序表中：菜单/`TAB` 无法到达",
                      s_registry[i]->title, (unsigned)s_registry[i]->id);
         }
     }
@@ -909,17 +884,19 @@ esp_err_t sloop_ui_start(void)
     memset(s_page_build_ms, 0, sizeof(s_page_build_ms));
     memset(s_forcefail, 0, sizeof(s_forcefail));
     memset(s_page_fail_reason, 0, sizeof(s_page_fail_reason));
-    memset(s_group_build_ms, 0, sizeof(s_group_build_ms));
-    for (uint8_t g = 0; g < GROUP_COUNT; g++) s_group_last_sub[g] = 0xFF;
-    s_group = (uint8_t)group_of(APP_PAGE_SEQUENCER);
     s_page = APP_PAGE_SEQUENCER;
     s_page_error = NULL;
-    s_layer_hint = NULL;
-    s_tab_bar = NULL;
-    s_title = NULL;
+    s_shell_bar = NULL;
+    s_shell_play = NULL;
+    s_shell_menu = NULL;
+    s_shell_title = NULL;
+    s_shell_primary = NULL;
+    s_shell_secondary = NULL;
     s_zoom = NULL;
     s_zoom_knob = NULL;
     s_zoom_visible = false;
+    shell_menu_close();          /* 重入 start：清掉可能残留的浮层 */
+    shell_menu_set_selected(0);  /* `UI MENU` 关闭态的固定读回初值 */
     sloop_ui_theme_apply(sloop_store_settings());
 
     lv_obj_t *scr = lv_screen_active();
@@ -927,6 +904,9 @@ esp_err_t sloop_ui_start(void)
     lv_obj_set_style_bg_color(scr, lv_color_hex(UI_BG), 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     lv_obj_set_style_pad_all(scr, 0, 0);
+    /* 5F-3：默认正文 = jbmono_14。屏/根两层都设，覆盖未显式设字体的控件
+     * （壳/页面/菜单/模态；显式字体仍由各控件覆盖）。 */
+    lv_obj_set_style_text_font(scr, &jbmono_14, 0);
 
     bool ok = false;
     s_root = make_plain(scr);
@@ -935,7 +915,8 @@ esp_err_t sloop_ui_start(void)
         lv_obj_set_size(s_root, UI_W, UI_H);
         lv_obj_set_style_bg_color(s_root, lv_color_hex(UI_BG), 0);
         lv_obj_set_style_bg_opa(s_root, LV_OPA_COVER, 0);
-        ok = create_tab_bar() && create_page_error_label();
+        lv_obj_set_style_text_font(s_root, &jbmono_14, 0);
+        ok = create_shell() && create_page_error_label();
     }
 
     if (ok) {
@@ -958,7 +939,12 @@ esp_err_t sloop_ui_start(void)
         lv_obj_clean(scr);
         s_root = NULL;
         s_page_error = NULL;
-        s_layer_hint = NULL;
+        s_shell_bar = NULL;
+        s_shell_play = NULL;
+        s_shell_menu = NULL;
+        s_shell_title = NULL;
+        s_shell_primary = NULL;
+        s_shell_secondary = NULL;
         memset(s_page_obj, 0, sizeof(s_page_obj));
         memset(s_page_state, 0, sizeof(s_page_state));
         bsp_display_unlock();
@@ -1083,6 +1069,131 @@ esp_err_t sloop_ui_switch_page(uint8_t page)
     return ret;
 }
 
+/* ---- 页菜单（5F D3）：公共入口都取 LVGL 锁；浮层本体在 shell_menu.c --------------- */
+
+bool sloop_ui_menu_active(void)
+{
+    return s_started && shell_menu_is_open();
+}
+
+esp_err_t sloop_ui_menu_open(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    const bool ok = shell_menu_open(s_page);
+    bsp_display_unlock();
+    return ok ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
+esp_err_t sloop_ui_menu_close(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_close();
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_toggle(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    bool ok = true;
+    if (shell_menu_is_open()) {
+        shell_menu_close();
+    } else {
+        ok = shell_menu_open(s_page);
+    }
+    bsp_display_unlock();
+    return ok ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
+esp_err_t sloop_ui_menu_select(uint8_t sel)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (sel >= SHELL_MENU_ITEM_COUNT) return ESP_ERR_INVALID_ARG;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_set_selected(sel);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_next(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_step(1);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_prev(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    shell_menu_step(-1);
+    bsp_display_unlock();
+    return ESP_OK;
+}
+
+esp_err_t sloop_ui_menu_confirm(void)
+{
+    if (!s_started) return ESP_ERR_INVALID_STATE;
+    if (!shell_menu_is_open()) return ESP_ERR_INVALID_STATE;
+    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
+    const uint8_t sel = shell_menu_selected();
+    esp_err_t ret = ESP_OK;
+    if (sel < UI_MENU_COUNT) {
+        const uint8_t page = ui_menu_page_at(sel);
+        shell_menu_close();
+        ret = show_page(page); /* 先关浮层再建目标页（spec §7.1） */
+    } else {
+        /* Undo/Redo：与 Sequencer 第二行同一动作函数（不另写一套编辑逻辑） */
+        const uint8_t btn = sel == SHELL_MENU_UNDO_ROW ? SLOOP_SEQ_BTN_UNDO : SLOOP_SEQ_BTN_REDO;
+        shell_menu_close();
+        (void)page_seq_roll_tool_action(btn, NULL);
+    }
+    bsp_display_unlock();
+    return ret;
+}
+
+bool sloop_ui_menu_stat(sloop_ui_menu_stat_t *out)
+{
+    if (out == NULL || !s_started) return false;
+    out->open = shell_menu_is_open();
+    out->sel = shell_menu_selected();
+    out->items = SHELL_MENU_ITEM_COUNT;
+    out->page = out->sel < UI_MENU_COUNT ? ui_menu_cmd_at(out->sel) : "-";
+    return true;
+}
+
+/* 菜单行点击（shell_menu.c 的 CLICKED 回调；LVGL 上下文、已持锁）：页行先关浮层再切页，
+ * Undo/Redo 关浮层后执行 Sequencer 第二行同一动作。 */
+void ui_shell_menu_row_clicked(uint8_t row)
+{
+    if (row < UI_MENU_COUNT) {
+        const uint8_t page = ui_menu_page_at(row);
+        shell_menu_set_selected(row);
+        shell_menu_close();
+        (void)show_page(page);
+    } else if (row == SHELL_MENU_UNDO_ROW || row == SHELL_MENU_REDO_ROW) {
+        const uint8_t btn = row == SHELL_MENU_UNDO_ROW ? SLOOP_SEQ_BTN_UNDO : SLOOP_SEQ_BTN_REDO;
+        shell_menu_set_selected(row);
+        shell_menu_close();
+        (void)page_seq_roll_tool_action(btn, NULL);
+    }
+}
+
+/* 面板外点击：只关菜单（模态，不透传给页面）。 */
+void ui_shell_menu_outside_clicked(void)
+{
+    shell_menu_close();
+}
+
 void sloop_ui_cancel_pending_page(void)
 {
     portENTER_CRITICAL(&s_page_mux);
@@ -1202,17 +1313,21 @@ uint8_t sloop_ui_page_count(void)
 uint8_t sloop_ui_page_order_next(uint8_t page)
 {
     uint8_t first = 0xFF;
-    bool seen = false;
-    for (uint8_t g = 0; g < GROUP_COUNT; g++) {
-        for (uint8_t i = 0; i < k_groups[g].count; i++) {
-            uint8_t pid = k_groups[g].pages[i];
-            if (page_def(pid) == NULL) continue; /* 未注册页不参与轮转 */
-            if (first == 0xFF) first = pid;
-            if (seen) return pid;
-            if (pid == page) seen = true;
+    for (uint8_t i = 0; i < UI_MENU_COUNT; i++) {
+        uint8_t pid = ui_menu_page_at(i);
+        if (page_def(pid) != NULL) {
+            first = pid;
+            break;
         }
     }
-    return first; /* 未找到当前页（未注册/非法）→ 首个；末尾回卷 → 首个 */
+    /* 未注册/非法页 → 首个已注册页（与旧组表轮转一致）。 */
+    int idx = ui_menu_index_of(page);
+    if (idx < 0 || page_def(page) == NULL) return first;
+    for (uint8_t k = 1; k <= UI_MENU_COUNT; k++) {
+        uint8_t pid = ui_menu_page_at((uint8_t)((idx + k) % UI_MENU_COUNT));
+        if (page_def(pid) != NULL) return pid;
+    }
+    return first; /* 当前页已注册 ⇒ 环回自身，不可达 */
 }
 
 uint8_t sloop_ui_current_page(void)
@@ -1533,36 +1648,6 @@ esp_err_t sloop_ui_system_selftest_arm(void)
     return page_system_selftest_arm();
 }
 
-uint8_t sloop_ui_group_count(void)
-{
-    return GROUP_COUNT;
-}
-
-const char *sloop_ui_group_name(uint8_t group)
-{
-    return group < GROUP_COUNT ? k_groups[group].name : NULL;
-}
-
-esp_err_t sloop_ui_group_select(uint8_t group)
-{
-    if (group >= GROUP_COUNT) return ESP_ERR_INVALID_ARG;
-    if (!s_started) return ESP_ERR_INVALID_STATE;
-    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
-    esp_err_t ret = group_select_locked(group);
-    bsp_display_unlock();
-    return ret;
-}
-
-esp_err_t sloop_ui_sub_select(uint8_t index)
-{
-    if (index >= UI_GROUP_MAX) return ESP_ERR_INVALID_ARG;
-    if (!s_started) return ESP_ERR_INVALID_STATE;
-    if (!bsp_display_lock(1000)) return ESP_ERR_TIMEOUT;
-    esp_err_t ret = sub_select_locked(index);
-    bsp_display_unlock();
-    return ret;
-}
-
 void sloop_ui_flash_note(uint8_t note)
 {
     if (!s_started) return;
@@ -1601,26 +1686,6 @@ esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out)
             out->built++;
         } else if (stat->state == SLOOP_UI_PAGE_FAILED) {
             out->failed++;
-        }
-    }
-    /* 分组水位（ADR-005 §5）：sum_est = 组内已注册成员 est（静态预算），
-     * sum_delta = 组内已建成员的池增量（当前占用）——离开组后 built/sum_delta 回 0。 */
-    out->group_count = GROUP_COUNT;
-    out->current_group = s_group;
-    for (uint8_t g = 0; g < GROUP_COUNT && g < SLOOP_UI_GROUPS; g++) {
-        sloop_ui_group_stat_t *gs = &out->groups[g];
-        gs->name = k_groups[g].name;
-        gs->build_ms = s_group_build_ms[g];
-        for (uint8_t i = 0; i < k_groups[g].count; i++) {
-            uint8_t pid = k_groups[g].pages[i];
-            const ui_page_t *def = page_def(pid);
-            if (def == NULL) continue;
-            gs->page_count++;
-            gs->sum_est += def->est_bytes;
-            if (s_page_state[pid] == SLOOP_UI_PAGE_BUILT) {
-                gs->built++;
-                gs->sum_delta += (uint32_t)(s_page_delta[pid] > 0 ? s_page_delta[pid] : 0);
-            }
         }
     }
     bsp_display_unlock();
@@ -1881,19 +1946,9 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on)
         s_page_state[page] = SLOOP_UI_PAGE_UNBUILT;
         s_page_delta[page] = 0;
         s_page_build_ms[page] = 0;
-        /* 控件已删：DSYN/FM6P 的控件指针/状态文本置空（状态行访问器的「未建 → NULL」契约）。
+        /* 控件已删：各页控件指针/状态文本置空（状态行访问器的「未建 → NULL」契约）。
          * 失败态重建由下面的 show_page 负责。 */
-        if (page == APP_PAGE_SAMPLE) page_sample_forget();
-        if (page == APP_PAGE_DSYN) page_dsyn_forget();
-        if (page == APP_PAGE_FM6P) page_fm6p_forget();
-        if (page == APP_PAGE_SYSTEM) page_system_forget();
-        if (page == APP_PAGE_TRACKS) page_mixer_forget(); /* MIXER：控件指针置空 */
-        if (page == APP_PAGE_DEVICE) page_device_forget();
-        if (page == APP_PAGE_SEQUENCER) page_seq_forget();
-        if (page == APP_PAGE_LIVE) page_live_forget();
-        if (page == APP_PAGE_SONG) page_song_forget();
-        if (page == APP_PAGE_PATTERNS) page_patterns_forget();
-        if (page == APP_PAGE_RECORDER) page_recorder_forget();
+        page_forget_controls(page);
         if (s_page == page) (void)show_page(page);
     }
     bsp_display_unlock();

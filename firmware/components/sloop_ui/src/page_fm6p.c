@@ -2,8 +2,8 @@
  * FM6 patch 编辑页（5E-4 Task 19；版式对齐 Sloop Go 的 4.png / Fm6Screen.kt）。
  *
  * 结构（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H = 72）：
- *  - 页眉（自绘对象）：`FM6 patches` + Live/Store 芯片 + 右侧状态字（live / unsent
- *    edits / sending）+ 动作状态行。
+ *  - 页眉（自绘对象）：Live/Store 芯片 + 右侧状态字（live / unsent
+ *    edits / sending）+ 动作状态行（页名由 5F 壳承担，页内不再重复）。
  *  - 库条卡（自绘）：Track 三轨 chip（`1 · FM6`）转成该轨引擎名、Read from track /
  *    Send to track、Slot 下拉、Load into editor / Store in Bn / Use on track n /
  *    Erase；非 FM6 轨多一行提示 + `Switch track n to FM6`。
@@ -417,15 +417,21 @@ static void draw_ring(lv_layer_t *layer, int32_t cx, int32_t cy, int32_t r, int3
     lv_draw_arc(layer, &arc);
 }
 
-static void draw_chip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
-                      bool on, bool enabled)
+static void draw_chip_font(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h,
+                           const char *text, bool on, bool enabled, const lv_font_t *font)
 {
     lv_area_t r = {.x1 = x, .y1 = y, .x2 = x + w - 1, .y2 = y + h - 1};
     const uint32_t bg = on ? UI_ACCENT : UI_PANEL_HI;
     const uint32_t fg = on ? UI_BG : (enabled ? UI_TEXT : UI_TEXT_DIM);
     draw_rect(layer, &r, bg, 8, 0, 0);
     lv_area_t ta = {.x1 = x + 3, .y1 = y + 6, .x2 = x + w - 4, .y2 = y + h};
-    draw_text(layer, &lv_font_montserrat_14, fg, LV_TEXT_ALIGN_CENTER, &ta, text);
+    draw_text(layer, font, fg, LV_TEXT_ALIGN_CENTER, &ta, text);
+}
+
+static void draw_chip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
+                      bool on, bool enabled)
+{
+    draw_chip_font(layer, x, y, w, h, text, on, enabled, &jbmono_14);
 }
 
 static void draw_button(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
@@ -437,7 +443,7 @@ static void draw_button(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int3
     const uint32_t fg = filled && enabled ? UI_BG : (enabled ? UI_TEXT : UI_TEXT_DIM);
     draw_rect(layer, &r, bg, 8, border, 1);
     lv_area_t ta = {.x1 = x + 4, .y1 = y + 7, .x2 = x + w - 5, .y2 = y + h};
-    draw_text(layer, &lv_font_montserrat_14, fg, LV_TEXT_ALIGN_CENTER, &ta, text);
+    draw_text(layer, &jbmono_14, fg, LV_TEXT_ALIGN_CENTER, &ta, text);
 }
 
 static void draw_label(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
@@ -469,11 +475,11 @@ static void draw_knob(lv_layer_t *layer, uint8_t flat, bool locked, bool focus)
     char label[10];
     snprintf(label, sizeof(label), "%s", k->label);
     draw_label(layer, rx, ry, rw, 14, label, focus ? UI_ACCENT : UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER,
-               &lv_font_montserrat_14);
+               &jbmono_14);
 
     if (locked || !s_buf_valid) {
         draw_label(layer, rx, cy - 9, rw, 18, "--", UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER,
-                   &lv_font_montserrat_14);
+                   &jbmono_14);
         return;
     }
     const int16_t v = sloop_fm6_field_from_patch(s_buf, k->op, k->field);
@@ -486,7 +492,7 @@ static void draw_knob(lv_layer_t *layer, uint8_t flat, bool locked, bool focus)
     char text[20];
     knob_format_value(&d, v, text, sizeof(text));
     draw_label(layer, cx - rw / 2, cy - 8, rw, 16, text, UI_TEXT, LV_TEXT_ALIGN_CENTER,
-               &lv_font_montserrat_14);
+               &jbmono_14);
 }
 
 /* ------------------------------------------------------------ 算法链图 --- */
@@ -558,7 +564,7 @@ static void draw_alg_diagram(lv_layer_t *layer, uint8_t alg)
         char num[4];
         snprintf(num, sizeof(num), "%u", (unsigned)(op + 1u));
         draw_label(layer, r.x1, r.y1 + 2, (int32_t)(r.x2 - r.x1 + 1), (int32_t)(r.y2 - r.y1),
-                   num, carrier ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &lv_font_montserrat_14);
+                   num, carrier ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &jbmono_14);
         if (s_buf_valid) {
             const int16_t ol = sloop_fm6_field_from_patch(s_buf, op, 16);
             if (ol > 0 && g.box >= 14) {
@@ -582,8 +588,6 @@ static void header_draw(lv_event_t *e)
     lv_obj_get_coords(obj, &a);
     char text[64];
 
-    draw_label(layer, a.x1 + FM6P_TITLE_X, a.y1 + FM6P_TITLE_Y, FM6P_TITLE_W, FM6P_TITLE_H,
-               "FM6 patches", UI_TEXT, LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_20);
     draw_chip(layer, a.x1 + FM6P_LIVE_X, a.y1 + FM6P_CHIP_Y, FM6P_MODE_W, FM6P_CHIP_H, "Live", s_live, true);
     draw_chip(layer, a.x1 + FM6P_STORE_X, a.y1 + FM6P_CHIP_Y, FM6P_STORE_W, FM6P_CHIP_H, "Store", !s_live,
               true);
@@ -593,14 +597,14 @@ static void header_draw(lv_event_t *e)
                            : (!s_live && buf_dirty() ? "unsent edits" : "live");
     draw_label(layer, a.x1 + FM6P_STATE_X, a.y1 + FM6P_CHIP_Y, FM6P_STATE_W, FM6P_CHIP_H, word,
                s_live && !s_pending_send ? UI_ACCENT : UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT,
-               &lv_font_montserrat_14);
+               &jbmono_14);
 
     bool err = false;
     const char *msg = msg_get(&err);
     snprintf(text, sizeof(text), "%s", msg);
     draw_label(layer, a.x1 + FM6P_STATUS_X, a.y1 + FM6P_STATUS_Y, FM6P_STATUS_W, FM6P_STATUS_H, text,
-               err ? UI_ERROR : (text[0] != '\0' ? ui_track_color(1) : UI_TEXT_DIM), LV_TEXT_ALIGN_LEFT,
-               &lv_font_montserrat_14);
+               err ? UI_ERROR : (text[0] != '\0' ? ui_track_color(1) : UI_TEXT_DIM), LV_TEXT_ALIGN_RIGHT,
+               &jbmono_14);
 }
 
 static void lib_draw(lv_event_t *e)
@@ -616,7 +620,7 @@ static void lib_draw(lv_event_t *e)
 
     draw_rect(layer, &a, UI_PANEL, 10, 0, 0);
     draw_label(layer, a.x1 + FM6P_LIB_LABEL_X, a.y1 + FM6P_LIB_ROW1_Y, FM6P_LIB_LABEL_W, FM6P_LIB_BTN_H,
-               "Track", UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_16);
+               "Track", UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &jbmono_14);
     for (uint8_t t = 0; t < 3u; t++) {
         if (!sloop_core_engine_name(track_engine(st, t), name, sizeof(name)) || name[0] == '\0') {
             snprintf(name, sizeof(name), "TRACK");
@@ -631,12 +635,13 @@ static void lib_draw(lv_event_t *e)
                 FM6P_LIB_BTN_H, "Send to track", true, fm6);
 
     draw_label(layer, a.x1 + FM6P_LIB_LABEL_X, a.y1 + FM6P_LIB_ROW2_Y, FM6P_LIB_LABEL_W, FM6P_LIB_BTN_H,
-               "Slot", UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_16);
+               "Slot", UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &jbmono_14);
     slot_label(slot_get(), text, sizeof(text));
     char slot_text[128];
     snprintf(slot_text, sizeof(slot_text), "%s %s", text, LV_SYMBOL_DOWN);
-    draw_chip(layer, a.x1 + FM6P_LIB_SLOT_X, a.y1 + FM6P_LIB_ROW2_Y, FM6P_LIB_SLOT_W, FM6P_LIB_BTN_H,
-              slot_text, false, true);
+    /* 槽 chip 含 LV_SYMBOL_DOWN（JetBrains Mono 无此码位）：显式 Montserrat 16。 */
+    draw_chip_font(layer, a.x1 + FM6P_LIB_SLOT_X, a.y1 + FM6P_LIB_ROW2_Y, FM6P_LIB_SLOT_W,
+                   FM6P_LIB_BTN_H, slot_text, false, true, &lv_font_montserrat_16);
     draw_button(layer, a.x1 + FM6P_LIB_LOAD_X, a.y1 + FM6P_LIB_ROW2_Y, FM6P_LIB_LOAD_W, FM6P_LIB_BTN_H,
                 "Load into editor", false, fm6);
     const bool bank_slot = slot_get() >= FM6P_FACTORY_SLOTS;
@@ -653,7 +658,7 @@ static void lib_draw(lv_event_t *e)
         snprintf(text, sizeof(text), "Track %u does not play FM6, so a patch would not sound on it.",
                  (unsigned)(track_get() + 1u));
         draw_label(layer, a.x1 + FM6P_LIB_HINT_X, a.y1 + FM6P_LIB_HINT_Y, FM6P_LIB_HINT_W, FM6P_LIB_HINT_H,
-                   text, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_14);
+                   text, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &jbmono_14);
         snprintf(text, sizeof(text), "Switch track %u to FM6", (unsigned)(track_get() + 1u));
         draw_button(layer, a.x1 + FM6P_LIB_SWITCH_X, a.y1 + FM6P_LIB_SWITCH_Y, FM6P_LIB_SWITCH_W,
                     FM6P_LIB_SWITCH_H, text, true, true);
@@ -661,7 +666,7 @@ static void lib_draw(lv_event_t *e)
         draw_label(layer, a.x1 + FM6P_LIB_HINT_X, a.y1 + FM6P_LIB_HINT_Y, FM6P_LIB_HINT_W, FM6P_LIB_HINT_H,
                    s_live ? "Live: every knob change goes to the track at once."
                           : "Store: edits stay here until Send.",
-                   UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_14);
+                   UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &jbmono_14);
     }
 }
 
@@ -675,7 +680,7 @@ static void voice_draw(lv_event_t *e)
 
     draw_rect(layer, &a, UI_PANEL, 10, 0, 0);
     draw_label(layer, a.x1 + FM6P_NAME_LABEL_X, a.y1 + FM6P_NAME_LABEL_Y, FM6P_NAME_LABEL_W, 28, "NAME",
-               UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_14);
+               UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &jbmono_14);
     lv_area_t nb = {.x1 = a.x1 + FM6P_NAME_BOX_X, .y1 = a.y1 + FM6P_NAME_BOX_Y,
                     .x2 = a.x1 + FM6P_NAME_BOX_X + FM6P_NAME_BOX_W - 1,
                     .y2 = a.y1 + FM6P_NAME_BOX_Y + FM6P_NAME_BOX_H - 1};
@@ -686,7 +691,7 @@ static void voice_draw(lv_event_t *e)
         snprintf(text, sizeof(text), "--");
     }
     draw_label(layer, nb.x1 + 8, nb.y1 + 6, (int32_t)(nb.x2 - nb.x1 - 15), 22, text, UI_TEXT,
-               LV_TEXT_ALIGN_LEFT, &lv_font_montserrat_16);
+               LV_TEXT_ALIGN_LEFT, &jbmono_14);
 
     draw_button(layer, a.x1 + FM6P_INIT_X, a.y1 + FM6P_VOICE_BTN_Y, FM6P_INIT_W, FM6P_VOICE_BTN_H, "Init",
                 false, s_buf_valid);
@@ -702,6 +707,7 @@ static void voice_draw(lv_event_t *e)
     const int32_t ay = a.y1 + FM6P_ALG_Y;
     lv_area_t ar = {.x1 = ax, .y1 = ay, .x2 = ax + FM6P_ALG_W - 1, .y2 = ay + FM6P_ALG_H - 1};
     draw_rect(layer, &ar, UI_PANEL_HI, 8, 0, 0);
+    /* ‹/› 是 LV_SYMBOL_*：显式 Montserrat 16。 */
     draw_label(layer, ax, ay + 6, FM6P_ALG_STEP_W, 22, LV_SYMBOL_LEFT, UI_TEXT, LV_TEXT_ALIGN_CENTER,
                &lv_font_montserrat_16);
     draw_label(layer, ax + FM6P_ALG_W - FM6P_ALG_STEP_W, ay + 6, FM6P_ALG_STEP_W, 22, LV_SYMBOL_RIGHT,
@@ -739,7 +745,7 @@ static void op_draw(lv_event_t *e)
     const bool carrier = (carriers & (1u << card)) != 0u;
     snprintf(text, sizeof(text), "OP%u%s", (unsigned)(card + 1u), carrier ? " *" : "");
     draw_label(layer, a.x1 + 10, a.y1 + 2, 80, 18, text, carrier ? UI_ACCENT : UI_TEXT, LV_TEXT_ALIGN_LEFT,
-               &lv_font_montserrat_16);
+               &jbmono_14);
 
     if (s_buf_valid) {
         const int16_t fc = sloop_fm6_field_from_patch(s_buf, card, 18);
@@ -758,7 +764,7 @@ static void op_draw(lv_event_t *e)
         snprintf(text, sizeof(text), "--");
     }
     draw_label(layer, a.x1 + FM6P_OP_W - 110, a.y1 + 2, 100, 18, text, UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT,
-               &lv_font_montserrat_14);
+               &jbmono_14);
 
     for (uint8_t s = 0; s < FM6P_OP_FIELDS; s++) {
         const uint8_t flat = (uint8_t)(card * FM6P_OP_FIELDS + s);
@@ -813,7 +819,7 @@ static void block_draw(lv_event_t *e, uint8_t first, uint8_t count, const char *
     lv_obj_get_coords(obj, &a);
     draw_rect(layer, &a, UI_PANEL, 10, 0, 0);
     draw_label(layer, a.x1 + 10, a.y1 + 2, 160, 20, title, UI_TEXT, LV_TEXT_ALIGN_LEFT,
-               &lv_font_montserrat_16);
+               &jbmono_14);
     for (uint8_t i = 0; i < count; i++) {
         const uint8_t flat = (uint8_t)(first + i);
         draw_knob(layer, flat, !s_buf_valid, focus_get() == flat);
@@ -845,7 +851,7 @@ static void menu_draw(lv_event_t *e)
     const int32_t my = a.y1 + FM6P_MENU_Y;
     if (s_menu_mode == 1u) {
         draw_label(layer, mx + 20, my + 4, 300, 24, "Slot", UI_TEXT, LV_TEXT_ALIGN_LEFT,
-                   &lv_font_montserrat_20);
+                   &jbmono_20);
         const app_state_t *st = &s_view;
         const int32_t ptch = st->fm6p.slot;
         for (uint8_t i = 0; i < FM6P_SLOTS; i++) {
@@ -862,11 +868,11 @@ static void menu_draw(lv_event_t *e)
             snprintf(line, sizeof(line), "%s%s", track_slot ? "> " : "  ", text);
             draw_label(layer, row.x1 + 6, row.y1 + 4, rw - 10, rh, line,
                        used ? (cur ? UI_ACCENT : UI_TEXT) : UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT,
-                       &lv_font_montserrat_14);
+                       &jbmono_14);
         }
     } else {
         draw_label(layer, mx + 20, my + 4, 400, 24, "Algorithm", UI_TEXT, LV_TEXT_ALIGN_LEFT,
-                   &lv_font_montserrat_20);
+                   &jbmono_20);
         const int32_t alg = s_buf_valid ? sloop_fm6_field_from_patch(s_buf, SLOOP_FM6_GLOBAL_OP, FM6P_ALG_FIELD) : 0;
         for (uint8_t i = 0; i < SLOOP_FM6_ALG_COUNT; i++) {
             int16_t rx, ry, rw, rh;
@@ -877,11 +883,11 @@ static void menu_draw(lv_event_t *e)
             draw_rect(layer, &cell, cur ? UI_ACCENT : UI_PANEL, 8, cur ? UI_ACCENT : UI_TEXT_DIM, 1);
             snprintf(text, sizeof(text), "%u", (unsigned)(i + 1u));
             draw_label(layer, cell.x1, cell.y1 + rh / 2 - 28, rw - 6, rh, text,
-                       cur ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &lv_font_montserrat_20);
+                       cur ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &jbmono_20);
             /* 小图：当前算法画完整图，其余只给一个占位方框（31 张小图会拖慢重绘） */
             if (cur) {
                 draw_label(layer, cell.x1, cell.y2 - 16, rw - 6, 16, "current", UI_BG, LV_TEXT_ALIGN_CENTER,
-                           &lv_font_montserrat_14);
+                           &jbmono_14);
             }
         }
     }

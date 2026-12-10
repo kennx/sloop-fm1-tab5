@@ -1,0 +1,25 @@
+label               px text                                        need    box  verdict
+shell/title         20 RECORDER                                    96.0    636  PASS
+shell/primary       14 FM1 READY v12                              108.9    504  PASS
+menu/row            20 RECORDER                                    96.0    368  PASS
+mixer/title         20 1 DIGITAL                                  108.0    296  PASS
+mixer/button        14 EDITING                                     58.6     88  PASS
+seq/button          14 -12                                         25.1     64  PASS
+seq/tool            14 STEP 64                                     58.6     88  PASS
+sample/slot         14 U4 v SNARE 2 4z                            125.6    250  PASS
+sample/row          14 SNARE_02.WAV                               100.5    360  PASS
+dsyn/kit            14 TECHNO 1                                    67.0    170  PASS
+dsyn/use            14 Use on drum track                          142.4    180  PASS
+dsyn/status         14 STOP BEFORE STORE DIRTY                    192.6    740  PASS
+fm6p/chip           14 Store                                       41.9     80  PASS
+fm6p/track          14 1 - DIGITAL                                 92.1    100  PASS
+fm6p/status         14 LOADED B27: INIT VOICE                     184.2   1248  PASS
+patterns/chip       14 Piano roll                                  83.8    160  PASS
+patterns/row        20 PATTERN 32 STEPS 128 BPM                   288.0    640  PASS
+patterns/status     14 BANK 3 / 8 patterns                        159.1    476  PASS
+recorder/button     14 Stop                                        33.5    120  PASS
+recorder/badge      14 NO FM-1                                     58.6    256  PASS
+recorder/info       14 WAV  44.1k  16 bit  2 ch  SD  ~10.6 MB/min   351.8    836  PASS
+tools/chip          28 INIT SOUND                                 168.1    360  PASS
+labels=22 FAIL=0
+RC=0

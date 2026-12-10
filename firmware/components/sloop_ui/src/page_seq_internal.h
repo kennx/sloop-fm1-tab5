@@ -6,12 +6,13 @@
 #include "page_seq_roll.h"
 #include "sloop_state.h"
 #include "sloop_ui.h"
+#include "theme.h"
 
 #define SEQ_ROWS SLOOP_UI_LANES
 #define SEQ_DRUM (APP_STATE_TRACKS - 1u)
 #define SEQ_TEXT_LEN 48
 #define SEQ_BAR_RADIUS 8
-#define SEQ_FONT_BAR (&lv_font_montserrat_16)
+#define SEQ_FONT_BAR (&jbmono_14)
 
 #define SEQ_ERR_REJECTED SLOOP_SEQ_ERR_REJECTED
 #define SEQ_ERR_UNAVAILABLE SLOOP_SEQ_ERR_UNAVAILABLE

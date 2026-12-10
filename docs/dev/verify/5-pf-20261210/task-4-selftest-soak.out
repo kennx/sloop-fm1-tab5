@@ -1,0 +1,65 @@
+== soak-selftest（无设备）
+  [PASS] ui_menu.h 的 UI_MENU_LIST = 15 项且符号都在 app_page_t 里（15/15）
+  [PASS] MENU_ORDER == ui_menu.h 的 console 页名顺序（SEQ→…→RECORDER）
+  [PASS] inject.MENU_TITLES == ui_menu.h 的菜单全名
+  [PASS] NAV_ORDER == ui_menu.h 页序（页 id 来自 sloop_state.h 枚举）
+  [PASS] soak 的 NAV_ORDER / MENU_ORDER 与 inject 同一张表
+  [PASS] PAGES 的页名/页 id = ui_menu.h + app_page_t（15 项逐项一致）
+  [PASS] 15 页且页 id / 页名都不重复
+  [PASS] 池往返轮数 10 与容差 128B 不放宽
+  [PASS] 代表页集合是 MENU_ORDER 内不重复的页名（不再是组语义）
+  [PASS] 最坏页对 = presets↔fm6p（spec §8.2 的 12,800 + 10,240 对值）
+  [PASS] 每轮菜单开合 ×3；soak 的菜单行高/项数 = inject
+  [PASS] 壳高 SHELL_H == theme.h UI_TAB_BAR_H == UI_SHELL_H == 72（页面区 y≥72）
+  [PASS] 壳按钮 48×48 / y=12 == theme.h UI_SHELL_BTN_*
+  [PASS] 播放键/⋮ 矩形 == theme.h 的 PLAY_X / MENU_X + 按钮尺寸
+  [PASS] 标题框 == theme.h UI_SHELL_TITLE_X/Y/W/H
+  [PASS] 主/次状态框 == theme.h UI_SHELL_STATUS_* + PRIMARY/SECONDARY_*
+  [PASS] 菜单面板 x/y/w/行高 == shell_menu.h（x=124 / y=8 / w=400 / 40）
+  [PASS] 分隔带 y=608 / Undo 612 / Redo 652 == shell_menu.h 的行几何
+  [PASS] 菜单项数 = 15 页行 + Undo/Redo = 17（shell_menu.h 的 UI_MENU_COUNT + 2）
+  [PASS] console.c 的 UI MEM 首行有 built=/page=、无 group=
+  [PASS] console.c 不再打印 UI MEM GROUP 行（组口径已删）
+  [PASS] soak 的 UI MEM 首行解析：built=1 / page=<页名|->
+  [PASS] switch(seq) 直切：UI MEM built=1/page=seq 通过
+     [fake FAIL] UI MEM 单页作用域（seq）：built=0 page=seq（期望 1/seq）
+  [PASS] switch(seq) 在 built=0 时记 fail（单页作用域断言有判别力）
+  [PASS] ui_pool_free 读数取自 UI MEM 首行（池往返测量口径不变）
+  [PASS] save_window 源码顺序 stop(956) < wait_dirty_clear(1013) < 基线(1090)
+   save 窗口前 dirty=0（0.0s）
+   save 窗口 0s: xrun 0 -> 0（增量 0 ≤ 16）, streaming=1, 恢复后 t=0s
+  [PASS] 默认：STOP(3) < dirty 轮询(6) < SAVE(9)
+  [PASS] 默认：save_window 全断言通过（failures=0, xrun 增量=0）
+   save 窗口前 dirty=0（0.0s，已观察到 dirty=1）
+   save 窗口 0s: xrun 0 -> 0（增量 0 ≤ 16）, streaming=1, 恢复后 t=0s
+  [PASS] --section-capture：STOP(6) < dirty 轮询(9) < SAVE(14)
+  [PASS] --section-capture：播放中 STORE section A(1) 在 STOP(6) 之前
+  [PASS] --section-capture：停止后轮询 2 次把 dirty 排空（期望 ≥2）
+  [PASS] --section-capture：save_window 全断言通过（failures=0, xrun 增量=0）
+   save 窗口前 dirty=0（0.0s，已观察到 dirty=1）
+  [PASS] dirty 1→0：返回 True
+  [PASS] dirty 1→0：无 fail
+     [fake FAIL] wait_dirty_clear：期望先观察到 dirty=1，实际一直为 0（排空是空转）
+  [PASS] expect_dirty 但恒 0：返回 False
+  [PASS] expect_dirty 但恒 0：记 1 次 fail
+     [fake FAIL] dirty 回显异常（SEQ SECTION）：'SEQ ERR invalid\nsloop>'
+  [PASS] dirty 回显畸形：返回 False
+  [PASS] dirty 回显畸形：记 fail
+     [fake FAIL] 停止后 0s 内 section/song dirty 未清（section=1 song=0）
+  [PASS] 恒 dirty=1：超时返回 False
+  [PASS] 恒 dirty=1：记 1 次 fail
+  [PASS] ENG POWER ok 行入采样列：{'vbus_mv': 918, 'shunt_uv': -5, 'cur_ma': -1, 'temp_c': 27.1, 'ina': 'ok'}
+  [PASS] ina=err 行：四个读数列为 None、ina=err
+  [PASS] 行缺失/畸形：五列全 None（不判失败）
+  [PASS] 两条记录行且标明「仅记录，不设门禁」
+  [PASS] 功耗记录：min/max 与有效次数 → 功耗记录（仅记录，不设门禁）：INA226 ina=ok 1/3 次；vbus_mv 918..918 mV（1/3 次有效）；shunt_uv -5..-5 µV（1/3 次有效）；cur_ma -1..-1 mA（1/3 次有效）
+  [PASS] 温度记录：首末 → 温度记录（仅记录，不设门禁）：temp_c 27.1..27.1 ℃（1/3 次有效），首 27.1 → 末 27.1
+  [PASS] soak.sample 的既有断言（playing=1）不受 ENG POWER 影响
+  [PASS] verdict 不因功耗/温度列产生判定问题（实际 []）
+  [PASS] 对照：streaming=0 仍判 1 项（实际 ['t=60s 未流式输出']）
+  [PASS] 全程无有效读数：记录行回 na → ['功耗记录（仅记录，不设门禁）：INA226 ina=ok 0/1 次；vbus_mv na（0/1 次有效）；shunt_uv na（0/1 次有效）；cur_ma na（0/1 次有效）', '温度记录（仅记录，不设门禁）：temp_c na（0/1 次有效）']
+  [PASS] 启动尖峰只影响累计均值；健康相邻窗口应通过（实际 []）
+  [PASS] 有内容播放的稳态窗口 30% 在上限内（实际 []）
+  [PASS] 累计低于上限但两个稳态窗口均 50% 必须失败（实际 ['t=120s 占空比 duty_window=50.00% > 上限 40.00%（累计 duty_mean=23.33%）']）
+
+结果: PASS

@@ -1,0 +1,143 @@
+已加载 ESP-IDF 环境: /home/kenn/esp/esp-idf/export.sh
+==> 使用串口: /dev/ttyACM0
+Executing action: flash
+Running ninja in directory /home/kenn/projects/sloop-fm1-tab5/firmware/build
+Executing "ninja flash"...
+[1/5] cd /home/kenn/projects/sloop-fm1-tab5/firmware/build/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app /home/kenn/projects/sloop-fm1-tab5/firmware/build/partition_table/partition-table.bin /home/kenn/projects/sloop-fm1-tab5/firmware/build/sloop_fm1_tab5.bin
+sloop_fm1_tab5.bin binary size 0x24cdd0 bytes. Smallest app partition is 0x800000 bytes. 0x5b3230 bytes (71%) free.
+[2/5] Performing build step for 'bootloader'
+[1/1] cd /home/kenn/projects/sloop-fm1-tab5/firmware/build/bootloader/esp-idf/esptool_py && /home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python /home/kenn/esp/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 /home/kenn/projects/sloop-fm1-tab5/firmware/build/bootloader/bootloader.bin
+Bootloader binary size 0x5a30 bytes. 0x5d0 bytes (6%) free.
+[3/5] No install step for 'bootloader'
+[4/5] Completed 'bootloader'
+[4/5] cd /home/kenn/esp/esp-idf/components/esptool_py && /usr/bin/cmake -D IDF_PATH=/home/kenn/esp/esp-idf -D "SERIAL_TOOL=/home/kenn/.espressif/python_env/idf5.5_py3.14_env/bin/python;;/home/kenn/esp/esp-idf/components/esptool_py/esptool/esptool.py;--chip;esp32p4" -D "SERIAL_TOOL_ARGS=--before=default_reset;--after=hard_reset;write_flash;@flash_args" -D WORKING_DIRECTORY=/home/kenn/projects/sloop-fm1-tab5/firmware/build -P /home/kenn/esp/esp-idf/components/esptool_py/run_serial_tool.cmake
+esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --before=default_reset --after=hard_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 16MB 0x2000 bootloader/bootloader.bin 0x10000 sloop_fm1_tab5.bin 0x8000 partition_table/partition-table.bin
+esptool.py v4.13.0
+Serial port /dev/ttyACM0
+Connecting...
+Chip is ESP32-P4 (revision v1.3)
+Features: High-Performance MCU
+Crystal is 40MHz
+USB mode: USB-Serial/JTAG
+MAC: e8:f6:0a:e2:fd:41
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00002000 to 0x00007fff...
+Flash will be erased from 0x00010000 to 0x0025cfff...
+Flash will be erased from 0x00008000 to 0x00008fff...
+SHA digest in image updated
+Compressed 23088 bytes to 14348...
+Writing at 0x00002000... (100 %)
+Wrote 23088 bytes (14348 compressed) at 0x00002000 in 0.2 seconds (effective 863.6 kbit/s)...
+Hash of data verified.
+Compressed 2411984 bytes to 1533727...
+Writing at 0x00010000... (1 %)
+Writing at 0x0001bd22... (2 %)
+Writing at 0x00026554... (3 %)
+Writing at 0x0003284b... (4 %)
+Writing at 0x000408cc... (5 %)
+Writing at 0x00046d8f... (6 %)
+Writing at 0x0004f96a... (7 %)
+Writing at 0x00056829... (8 %)
+Writing at 0x0005b67b... (9 %)
+Writing at 0x00060db8... (10 %)
+Writing at 0x000682a6... (11 %)
+Writing at 0x0006e038... (12 %)
+Writing at 0x000732a8... (13 %)
+Writing at 0x000780f8... (14 %)
+Writing at 0x0007d0b4... (15 %)
+Writing at 0x000826d0... (17 %)
+Writing at 0x00087549... (18 %)
+Writing at 0x0008c026... (19 %)
+Writing at 0x00090544... (20 %)
+Writing at 0x00094ecd... (21 %)
+Writing at 0x000994fc... (22 %)
+Writing at 0x0009e700... (23 %)
+Writing at 0x000a5e81... (24 %)
+Writing at 0x000af2b0... (25 %)
+Writing at 0x000b5a0f... (26 %)
+Writing at 0x000bbc82... (27 %)
+Writing at 0x000c1efe... (28 %)
+Writing at 0x000c8345... (29 %)
+Writing at 0x000cf263... (30 %)
+Writing at 0x000d5d35... (31 %)
+Writing at 0x000dc558... (32 %)
+Writing at 0x000e3215... (34 %)
+Writing at 0x000e8c64... (35 %)
+Writing at 0x000eedf3... (36 %)
+Writing at 0x000f48de... (37 %)
+Writing at 0x000fa9d2... (38 %)
+Writing at 0x00100664... (39 %)
+Writing at 0x001073c2... (40 %)
+Writing at 0x0010d04d... (41 %)
+Writing at 0x001129d3... (42 %)
+Writing at 0x0011830d... (43 %)
+Writing at 0x0011e310... (44 %)
+Writing at 0x001240ce... (45 %)
+Writing at 0x00129dec... (46 %)
+Writing at 0x0012fa7f... (47 %)
+Writing at 0x0013515c... (48 %)
+Writing at 0x0013b9e7... (50 %)
+Writing at 0x00141b16... (51 %)
+Writing at 0x0014873e... (52 %)
+Writing at 0x0014da17... (53 %)
+Writing at 0x00152e2f... (54 %)
+Writing at 0x00157dab... (55 %)
+Writing at 0x0015ccce... (56 %)
+Writing at 0x00162195... (57 %)
+Writing at 0x001674c6... (58 %)
+Writing at 0x0016c690... (59 %)
+Writing at 0x001721ed... (60 %)
+Writing at 0x0017909b... (61 %)
+Writing at 0x0017f595... (62 %)
+Writing at 0x00185fd4... (63 %)
+Writing at 0x0018b5b6... (64 %)
+Writing at 0x00192c62... (65 %)
+Writing at 0x0019904a... (67 %)
+Writing at 0x0019ed6f... (68 %)
+Writing at 0x001a4321... (69 %)
+Writing at 0x001a9a50... (70 %)
+Writing at 0x001af58f... (71 %)
+Writing at 0x001b62ce... (72 %)
+Writing at 0x001bb6be... (73 %)
+Writing at 0x001c0db6... (74 %)
+Writing at 0x001c635a... (75 %)
+Writing at 0x001cb330... (76 %)
+Writing at 0x001d03f3... (77 %)
+Writing at 0x001d6232... (78 %)
+Writing at 0x001dc497... (79 %)
+Writing at 0x001e2330... (80 %)
+Writing at 0x001e8acd... (81 %)
+Writing at 0x001eed05... (82 %)
+Writing at 0x001f4dfa... (84 %)
+Writing at 0x001fb928... (85 %)
+Writing at 0x00202a28... (86 %)
+Writing at 0x00209a56... (87 %)
+Writing at 0x002107bf... (88 %)
+Writing at 0x00216751... (89 %)
+Writing at 0x0021cda4... (90 %)
+Writing at 0x002242ef... (91 %)
+Writing at 0x0022acb6... (92 %)
+Writing at 0x00230ccb... (93 %)
+Writing at 0x002366e2... (94 %)
+Writing at 0x0023c7cc... (95 %)
+Writing at 0x00243226... (96 %)
+Writing at 0x00249bd3... (97 %)
+Writing at 0x00250418... (98 %)
+Writing at 0x0025665f... (100 %)
+Wrote 2411984 bytes (1533727 compressed) at 0x00010000 in 9.8 seconds (effective 1972.5 kbit/s)...
+Hash of data verified.
+Compressed 3072 bytes to 138...
+Writing at 0x00008000... (100 %)
+Wrote 3072 bytes (138 compressed) at 0x00008000 in 0.0 seconds (effective 988.4 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Hard resetting via RTS pin...
+Done
+==> 烧录完成（如需看日志: scripts/flash.sh /dev/ttyACM0 --monitor）
+RC=0

@@ -158,13 +158,13 @@ static void styles_init(void)
     done = true;
 
     lv_style_init(&s_st_title);
-    lv_style_set_text_font(&s_st_title, &lv_font_montserrat_20);
+    lv_style_set_text_font(&s_st_title, &jbmono_20);
     lv_style_set_text_color(&s_st_title, lv_color_hex(UI_TEXT));
     lv_style_set_pad_left(&s_st_title, 8);
     lv_style_set_pad_top(&s_st_title, 6);
 
     lv_style_init(&s_st_level);
-    lv_style_set_text_font(&s_st_level, &lv_font_montserrat_16);
+    lv_style_set_text_font(&s_st_level, &jbmono_14);
     lv_style_set_text_color(&s_st_level, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_level, LV_TEXT_ALIGN_CENTER);
     lv_style_set_pad_top(&s_st_level, 3);
@@ -174,7 +174,7 @@ static void styles_init(void)
     lv_style_set_radius(&s_st_btn, 8);
     lv_style_set_bg_opa(&s_st_btn, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_btn, lv_color_hex(UI_PANEL_HI));
-    lv_style_set_text_font(&s_st_btn, &lv_font_montserrat_14);
+    lv_style_set_text_font(&s_st_btn, &jbmono_14);
     lv_style_set_text_color(&s_st_btn, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_btn, LV_TEXT_ALIGN_CENTER);
     lv_style_set_pad_top(&s_st_btn, 12);

@@ -188,9 +188,9 @@ est 在 `firmware/components/sloop_ui/src/page_layout.c:50-51`（8,704）。
 |---|---|---|---|
 | **D1** | 壳高保持 **72px 单条**（`UI_TAB_BAR_H` 保留原名，注释改「壳高」），页面区原点仍 y=72 | 15 页布局与 123 处注入点零改动；1280 宽一行比手机两行放得下更多控件 | 若观感仍太「工具条」，可在 5F 后单独做视觉打磨，不动坐标 |
 | **D2** | 壳 = 左簇 `[▶/■] [⋮]`（各 48×48，x=8/64）+ 当前页标题 + 右侧双行状态（链路/执行端/队列/错误/层提示） | 与 Sloop Go 的固定簇一致；状态是联动模式的第一眼信息 | 标题与状态挤占宽度时，先缩标题（LONG_DOT），不缩状态 |
-| **D3** | `⋮` 打开单对象自绘菜单：17 行 × 40px，宽 400，x=64、y=8；页 15 行 + 分隔 + Undo/Redo；↑/↓/ENTER/ESC；`Ctrl+TAB` 开合 | 单对象最省池、命中/绘制同源；17×40=680 一屏放完，不需要滚动 | 若 400px 放不下最长项，菜单加宽到 420（仍 ≤ 屏宽） |
+| **D3** | `⋮` 打开单对象自绘菜单：17 行 × 40px，宽 400，x=124、y=8；页 15 行 + 分隔 + Undo/Redo；↑/↓/ENTER/ESC；`Ctrl+TAB` 开合 | 单对象最省池、命中/绘制同源；17×40=680 一屏放完，不需要滚动 | 若 400px 放不下最长项，菜单加宽到 420（仍 ≤ 屏宽） |
 | **D4** | 生命周期改**单页作用域**：任何切页 = 建目标 → 切 → 销毁其它所有已建页；同页重入不重建；组概念退出生命周期 | 池最省；页面之间不再有「兄弟页」常驻的隐含成本；菜单导航不需要组 | 单页切换的构建延迟更频繁；用 est/构建耗时门禁守住（≤100ms 口径改为单页首建） |
-| **D5** | 新建 `ui_menu.h` 纯数据表：菜单顺序 = `TAB` 轮转 = `UI MEM` 行序 = SEQ, LIVE, PATTERNS, SONG, SOUND, MIXER, SAMPLE, DSYN, FM6P, TOOLS, PROJECTS, PRESETS, SYSTEM, DEVICE, RECORDER；`ui_nav.h` 的两行几何退休 | 一处定义消除三份漂移；启动页/ESC 仍 SEQ | 若某页需要「回家」语义，调表一行；但必须同步脚本 |
+| **D5** | 新建 `ui_menu.h` 纯数据表：菜单顺序 = `TAB` 轮转 = SEQ, LIVE, PATTERNS, SONG, SOUND, MIXER, SAMPLE, DSYN, FM6P, TOOLS, PROJECTS, PRESETS, SYSTEM, DEVICE, RECORDER；`UI MEM` 逐页行仍按注册序（Task 3 明确保持不变，不参与该顺序契约）；`ui_nav.h` 的两行几何退休 | 一处定义消除菜单/TAB 两份漂移；启动页/ESC 仍 SEQ | 若某页需要「回家」语义，调表一行；但必须同步脚本 |
 | **D6** | `UI <页名>` / `UI ERR` 不变；新增 `UI MENU [OPEN\|CLOSE\|SEL <n>\|NEXT\|PREV]`；删除 `UI TAB/SUB`（回 `UI ERR tab_removed`）；`UI MEM` 删组行、`group=`→`page=` | 导航注入面收敛到菜单；旧令牌显式失败，脚本不会静默假绿 | 旧外部脚本会失败——这是有意的；迁移说明写进 console 参考 |
 | **D7** | 页眉归一 = 审计 + 局部修：每页第一行是页眉；去重复页标题、状态右对齐、统一 56px 视觉带；**不整体下移**内容 | 页面内坐标与脚本稳定；重复标题在壳出现后没有信息量 | 若某页局部横移破坏锚点，按 §7.2 的「不动」备选保留原位 |
 | **D8** | 新增 SLOOP GO 深/浅两档（深色默认）：`palette=5/6`，0..4 保留；`theme_on`/side theme 不变 | 旧 settings 0..4 直接兼容；FM-1 五色仍可从 SYSTEM 选；默认外观一次到位 | 若浅色对比不达标，只调浅色表，不动深色 |
@@ -202,8 +202,8 @@ est 在 `firmware/components/sloop_ui/src/page_layout.c:50-51`（8,704）。
 - `UI_SHELL_H` 作为 `UI_TAB_BAR_H` 的别名（不强制改 15 页的引用）。
 - 壳矩形：播放 `[8,12,56,60]`、菜单 `[64,12,112,60]`、标题 `[124,14,760,58]`（单行、LONG_DOT）、
   主状态 `[768,8,1272,34]`、次状态 `[768,38,1272,64]`。
-- 菜单面板 `[64,8,464,692]`；页行 `y=8+40i`（i=0..14）、分隔 `y=608..612`、Undo `612..652`、
-  Redo `652..692`；行文字 x=80，20pt。
+- 菜单面板 `[124,8,524,692]`（右移 60px，⋮ 按钮保持可点 ⇒ 再点 ⋮ 能关）；页行 `y=8+40i`
+  （i=0..14）、分隔 `y=608..612`、Undo `612..652`、Redo `652..692`；行文字 x=140，20pt。
 - SLOOP GO 深色：`bg #000000`、`panel #0E0E0E`、`panel_hi #1A1A1A`、`panel_sel #262626`、
   `text #F2F2F2`、`text_dim #BDBDBD`、`accent #1ECC70`、`error #FF621A`、
   `track = #287CFF / #1ECC70 / #FFC618 / #FF621A`。
@@ -239,11 +239,11 @@ est 在 `firmware/components/sloop_ui/src/page_layout.c:50-51`（8,704）。
 | 页标题 | 124,14,760,58 | 不响应；文本 = 当前页注册表 title（SEQ/MIXER/…），20pt、LONG_DOT |
 | 主状态 | 768,8,1272,34 | 不响应；见 §7.3 |
 | 次状态 | 768,38,1272,64 | 不响应；见 §7.3 |
-| 菜单面板 | 64,8,464,692 | 模态：面板内点空白不关闭；面板外点关闭 |
-| 菜单页行 i | 64,8+40i,464,48+40i（i=0..14） | 选中该页并关闭菜单后切页 |
-| 菜单分隔 | 64,608,464,612 | 不响应 |
-| 菜单 Undo | 64,612,464,652 | 与 Sequencer 第二行 UNDO 同一动作函数；执行后关闭 |
-| 菜单 Redo | 64,652,464,692 | 同上（REDO） |
+| 菜单面板 | 124,8,524,692 | 模态：面板内点空白不关闭；面板外点关闭；左缘在 ⋮（64..112）右侧，⋮ 仍可点 |
+| 菜单页行 i | 124,8+40i,524,48+40i（i=0..14） | 选中该页并关闭菜单后切页 |
+| 菜单分隔 | 124,608,524,612 | 不响应 |
+| 菜单 Undo | 124,612,524,652 | 与 Sequencer 第二行 UNDO 同一动作函数；执行后关闭 |
+| 菜单 Redo | 124,652,524,692 | 同上（REDO） |
 
 - **`TAP` 仍对 y<72 一律 miss**：壳不是页面 hit-test 的一部分。壳/菜单的脚本化入口是
   `UI MENU …`、`UI CLICK <x> <y>`（真实 pointer 路径，可点到壳按钮/菜单行）与 `KEY`。
@@ -349,11 +349,11 @@ base + est(源页) + est(目标页) + 4,096 ≤ 63,120
 
 ```
 UI MEM pool_used=… pool_free=… pool_total=… registered=15 built=1 failed=0 sum_est=99840 reserve=-36720 page=seq lvgl_stack_free=…
-UI MEM page id=20 title=SEQ state=built est=1536 delta=… build_ms=…
-...
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+...（逐页行按注册序：MIXER→PROJECTS→PRESETS→SONG→SAMPLE→DSYN→FM6P→SYSTEM→TOOLS→DEVICE→SEQ→LIVE→PATTERNS→RECORDER→SOUND；与菜单/TAB 序无关）
 ```
 
-- 删 `UI MEM GROUP …` 全部行；`group=` 改为 `page=<console 页名>`（当前页；无页时 `-`）。
+- 删 `UI MEM GROUP …` 全部行；`group=` 改为 `page=<console 页名>`（当前页；无页时 `-`）；逐页行保持注册序。
 - `built` 恒 ≤1（构建瞬时除外，命令不可观察）；`sum_est` 仍是全部注册页 est 之和 **99,840**。
 - `reserve = pool_total − sum_est` 仍可能是负数（信息量，不是门禁）。
 - `sloop_ui_pool_stats_t` 删 `group_count` / `current_group` / `groups[]`；`sloop_ui_group_stat_t`

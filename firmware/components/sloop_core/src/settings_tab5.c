@@ -148,9 +148,10 @@ esp_err_t sloop_store_settings_save(void)
 }
 
 /* 以 flash 为准重读并应用（开机与 `ENG SELFTEST` 收尾）。读不到（未就绪/没有对象/对象
- * 损坏）⇒ 全零 + 上游默认 palette（settings_init：MONO=4，lowcut/zoom=0）；palette 越界
- * 同样归 4。读 flash 期间来的 set 会被本次 reload 覆盖（与 song_reload 的代次守卫不同：
- * reload 只在开机/自检收尾这两个没有用户输入的时点调用）。总是 ESP_OK。 */
+ * 损坏）⇒ 全零 + 默认 palette 5 = SLOOP GO 深色（5F D8），lowcut/zoom=0；palette 越界
+ * 同样归默认 5（旧对象 0..4 原样保留，不迁移）。读 flash 期间来的 set 会被本次 reload
+ * 覆盖（与 song_reload 的代次守卫不同：reload 只在开机/自检收尾这两个没有用户输入的时点
+ * 调用）。总是 ESP_OK。 */
 esp_err_t sloop_store_settings_reload(void)
 {
     song_settings_t f;
@@ -169,14 +170,14 @@ esp_err_t sloop_store_settings_reload(void)
         store_unlock();
         theme_ok = have_side && song_per_side_theme(side, &theme);
     }
-    /* 读不到（未就绪/没有对象/对象损坏）：全零 + 上游默认 palette（settings_init：MONO=4，
-     * R13）——P4-E 之前的固件把 palette=0 写进对象，0 在这里不再是「没有设置」的含义；
-     * palette 越界同样归 4。 */
+    /* 读不到（未就绪/没有对象/对象损坏）：全零 + 默认 palette 5 = SLOOP GO 深色
+     * （5F D8）——P4-E 之前的固件把 palette=0 写进对象，0 在这里不再是「没有设置」的
+     * 含义；palette 越界同样归默认 5。 */
     if (!from_flash) {
         memset(&f, 0, sizeof f);
-        f.palette = SLOOP_SETTINGS_PALETTES - 1u;
+        f.palette = SLOOP_SETTINGS_PALETTE_DEFAULT;
     }
-    if (f.palette >= SLOOP_SETTINGS_PALETTES) f.palette = SLOOP_SETTINGS_PALETTES - 1u;
+    if (f.palette >= SLOOP_SETTINGS_PALETTES) f.palette = SLOOP_SETTINGS_PALETTE_DEFAULT;
 
     engine_lock();
     s_set.f = f;

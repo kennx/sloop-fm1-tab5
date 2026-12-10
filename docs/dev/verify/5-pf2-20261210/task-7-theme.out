@@ -1,0 +1,56 @@
+  [fw] SCR
+  [fw] I (94150) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (111050) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (127030) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+entry palette/theme = (5, 0)
+STORE SETTINGS SET palette 5
+STORE SETTINGS SET palette=5 dirty=1
+sloop>
+STORE SETTINGS SET theme_on 0
+STORE SETTINGS SET theme_on=0 dirty=1
+sloop>
+UI system
+UI page=system (14)
+sloop>
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+已保存: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/task-7-theme-dark.png
+captured task-7-theme-dark.png
+STORE SETTINGS SET palette 6
+STORE SETTINGS SET palette=6 dirty=1
+sloop>  I (108030) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5396B 预算=10240B 池剩余=49072B 耗时=6ms
+I (108040) sloop_ui: 切页 page=SYSTEM(14) 单页作用域 首建耗时=8ms
+STORE SETTINGS SET theme_on 0
+STORE SETTINGS SET theme_on=0 dirty=1
+sloop>
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+已保存: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/task-7-theme-light.png
+captured task-7-theme-light.png
+STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (124930) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5396B 预算=10240B 池剩余=49072B 耗时=7ms
+I (124940) sloop_ui: 切页 page=SYSTEM(14) 单页作用域 首建耗时=9ms
+STORE SETTINGS SET theme_on 0
+STORE SETTINGS SET theme_on=0 dirty=1
+sloop>
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+已保存: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/task-7-theme-mono.png
+captured task-7-theme-mono.png
+STORE SETTINGS SET palette 5
+STORE SETTINGS SET palette=5 dirty=1
+sloop>  I (140860) sloop_ui: 页面构建 page=SYSTEM(14) 池增量=5396B 预算=10240B 池剩余=49072B 耗时=7ms
+I (140870) sloop_ui: 切页 page=SYSTEM(14) 单页作用域 首建耗时=9ms
+STORE SETTINGS SET theme_on 0
+STORE SETTINGS SET theme_on=0 dirty=1
+sloop>
+STORE SETTINGS SAVE
+I (141140) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>
+restored palette/theme = (5, 0)
+esptool rc=0
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=5 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>
+readback palette/theme = (5, 0) ok=True

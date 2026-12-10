@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """screenshot_matrix.py — 全页面截屏矩阵 + 联系表（spec 2026-11-24 §A4）
 
-矩阵 = 13 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
-定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、3–5 个像素锚点
-（类别名 → 主题色，随 `STATE SNAP set_palette=` 选档，palette 4 = MONO = 当前观感）。
+矩阵 = 15 页 × 关键状态（默认 / 编辑中 / 播放中 / 引擎·预备 / SELFTEST 结果行 / FM-1 链路），
+定义在 MATRIX 表。每个条目：页、状态名、到达该状态的 console 命令序列、壳锚点
+（`shell_anchors(page)`：壳底/播放键/⋮/标题文本/主次状态区）+ 3–5 个页内像素锚点
+（类别名 → 主题色，随 `STATE SNAP set_palette=` 选档；开局归一到 palette 5 = SLOOP GO 深色）。
+`default` 条目另做一次**页菜单**截屏（`<page>-menu.png`）：菜单打开时选中行必须是该页
+（`menu_anchors(page)` 按页名给行 y），标题长度带与选中行共同判别「标题 = 该页 title」。
 
 DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-1 已接、`device-no-link` 需 FM-1
 未接——各自的置态宏先读 `FM1 STATUS`，条件不符即整条 **SKIP**（stdout 一行 `[SKIP] …`、transcript
@@ -14,10 +17,10 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
 `screenshot.py` 的 `read_frame` / 解码（与 `Session.capture` 同一条读取路径）。
 
 产物（默认 $SLOOP_TAB5_PROJECT/build/verify/matrix-<时间戳>/，--out 覆盖父目录）:
-    <page>-<state>.png      每条目一张（1280×720 RGB）
+    <page>-<state>.png      每条目一张（1280×720 RGB）；default 条目另出 <page>-menu.png（页菜单）
     matrix.csv              页 / 状态 / 置态命令 / 逐锚点读数 / 判定 / PNG / 重试次数
                             （commands 只含到达该状态的命令；条目后的还原动作不在此列）
-    sheet-<group>.png       每组一张联系表（4 列 ≤5 行，格标 `<page> <state>`）
+    sheet-<page>.png        每页一张联系表（4 列 ≤5 行，格标 `<page> <state>`）
     sheet-all.png           每页首个状态，6×3
     matrix.log              串口原始回显（只有 `# [inject] ...` 工具注记，前缀沿用 Session）
 
@@ -42,11 +45,11 @@ DEVICE 页（5B-3）两条目按**硬件条件**分：`device-connected` 需 FM-
     FM6P 四条都由 `@fm6` 宏保证选中轨引擎是 FM6（5E-4 Task 19/20：页重做成库条 + 算法图 +
     六张算子卡；`default/ops/lfo/alg` 四态；锁定页拒绝由 `synth` 场景覆盖）。
     `sample default/files/chop` 不依赖引擎（空源列表 / 文件行 / 波形），引擎值只作可见性区分。
-    写 flash 的只有三处（外加可选的 fixture 上传）：① 非 MONO 设备上强制 palette 4、theme-on 设备上先关
+    写 flash 的只有三处（外加可选的 fixture 上传）：① 非 palette 5 设备上强制 SLOOP GO 深色、theme-on 设备上先关
     theme——各置一次 settings dirty，1s 存储任务的静默窗口把 `OBJ_SETTINGS` 写一次（收尾还原
     palette/theme 时至多再一次）；② SELFTEST 条目——chip worker 自检前落盘一次；③ `sample files/chop`
     首次在 `/storage/in` 缺 fixture 时用 `FS PUT` 写入三份 WAV（大小相同则跳过，只碰测试目录、不碰工程/
-    设置对象）；④ 上述之外的路径不写（`STORE AUTO OFF` 包住全程，palette 已是 4 且 theme 已关的设备上
+    设置对象）；④ 上述之外的路径不写（`STORE AUTO OFF` 包住全程，palette 已是 5 且 theme 已关的设备上
     一次都不写）。
     开头记录起点（页 / 选中轨 / 步窗 / palette·theme / autosave 开关 / 四轨引擎·预置 / LIVEHASH）→
     `STORE AUTO OFF` → 停走带 → `UI WINDOW 0 16` + 选轨 0；
@@ -96,10 +99,10 @@ import inject  # noqa: E402
 W, H = 1280, 720
 TOL = 16                      # 默认容差（与 inject 的探针同口径，容忍 RGB565 位扩展）
 PRESENT, ABSENT, BAND = "present", "absent", "band"   # ClassCount 的三种判定（存在 ≥N / 缺席 ==0 / 带内 lo..hi）
-TABCAT = 72                   # 页签条高度（页面区起点）
+TABCAT = inject.SHELL_H       # 页面区起点 = 壳高 72（theme.h UI_TAB_BAR_H）
 PAGES = {name: pid for pid, name in inject.NAV_ORDER}   # 页名 → 页 id（inject 的扁平页表）
-GROUP_PAGES = inject.NAV_GROUP_PAGES                 # 组 → 成员页（与 ui_nav.h 同源）
-GROUP_OF = {p: g for g, ps in GROUP_PAGES.items() for p in ps}
+MENU_ORDER = tuple(inject.MENU_ORDER)                # 页菜单序 = TAB 轮转 = ui_menu.h
+MENU_TITLES = dict(zip(MENU_ORDER, inject.MENU_TITLES))
 PAGE_NAME = dict(inject.NAV_ORDER)                   # 页 id → 页名
 PARAMS = 71                   # 上游 P_COUNT（三条合成轨的 p[] 长度）
 BATCH_PAIRS = 14              # PARAM BATCH 每命令的对数：esp_console max_cmdline_args=32 含命令名，
@@ -119,54 +122,15 @@ def png_name(entry) -> str:
 
 
 # ---------------------------------------------------------------- 主题色 ---
-# theme_derive.h 的 Python 镜像：内置色阶（palette 0..3 = GREEN/AMBER/CYAN/RED；4 = MONO，
-# ui.c 走 ui_theme_derive_mono）→ ui_theme_t，再按帧缓冲 rgb565 位扩展量化
-# （screenshot.py 的解码口径）。换 palette 时锚点自动跟随。
-PALETTE_RAMP_RGB = (
-    ((0, 40, 12), (0, 84, 30), (16, 140, 54), (56, 200, 92), (120, 255, 146)),
-    ((60, 26, 0), (110, 50, 0), (170, 82, 0), (225, 120, 8), (255, 166, 40)),
-    ((0, 30, 50), (0, 62, 96), (16, 112, 160), (56, 172, 222), (140, 222, 255)),
-    ((52, 8, 8), (100, 18, 14), (170, 36, 26), (226, 64, 48), (255, 112, 92)),
-    ((40, 40, 40), (80, 80, 80), (130, 130, 130), (186, 186, 186), (226, 226, 226)),
-)
-MONO = PALETTE_RAMP_RGB[4]
-
-
-def _tint(base: int, colour, mono) -> tuple:
-    # ui_tint_channel：C 整除向零截断
-    return tuple(min(255, max(0, ((base >> (16 - 8 * i)) & 0xFF) + int((colour[i] - mono[i]) / 2)))
-                 for i in range(3))
-
-
-def _rgb565(rgb: tuple) -> int:
-    r, g, b = rgb
-    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-
-
-def _expand(v: int) -> tuple:
-    return (((v >> 11) & 31) << 3, ((v >> 5) & 63) << 2, (v & 31) << 3)
-
-
-def theme_rgb(palette: int) -> dict:
-    """ui_theme_t 的 RGB888（ui.c sloop_ui_theme_apply 的分支）。"""
-    th = {"bg": (16, 20, 24), "text": (242, 245, 248), "error": (224, 84, 42)}
-    for k, rgb in enumerate(((59, 123, 216), (63, 163, 77), (224, 179, 42), (224, 106, 27))):
-        th[f"track{k}"] = rgb
-    if palette == 4:
-        th.update(panel=(27, 32, 38), panel_hi=(36, 43, 51), panel_sel=(44, 53, 64),
-                  text_dim=(138, 148, 158), accent=(224, 179, 42))
-    else:
-        c = PALETTE_RAMP_RGB[palette if palette < 4 else 0]
-        sel = tuple((c[1][i] + c[2][i]) // 2 for i in range(3))
-        th.update(panel=_tint(0x1B2026, c[0], MONO[0]), panel_hi=_tint(0x242B33, c[1], MONO[1]),
-                  panel_sel=_tint(0x2C3540, sel, (105, 105, 105)),
-                  text_dim=_tint(0x8A949E, c[2], MONO[2]), accent=c[4])
-    return th
+# 锚点颜色只有一个来源：`scripts/theme_colors.json`（`gen-theme-colors.py` 从
+# `theme_derive.h` 生成，值 = rgb565 量化后回展的屏幕实测像素）。矩阵按设备当前
+# `STATE SNAP set_palette=` 选档；开局归一到 SLOOP GO 深色（palette 5）。
+PROBE_PALETTE = inject.PALETTE_INDEX[inject.DEFAULT_PALETTE]
 
 
 def theme_pixels(palette: int) -> dict:
-    """主题色经帧缓冲 rgb565 量化后的像素值（锚点的期望值）。"""
-    return {k: _expand(_rgb565(v)) for k, v in theme_rgb(palette).items()}
+    """该档 palette 的锚点类别色（bg / panel / … / track0..3）。"""
+    return inject.theme_categories(inject.PALETTE_NAMES[palette])
 
 
 def _count_class(img, box, want, tol):
@@ -214,6 +178,25 @@ class AnyInk:
         return self.rect(ctx) if callable(self.rect) else self.rect
 
 
+class TextAnchor:
+    """盒内文本像素锚点（5F-3 Task 9）：框内多类别合计 ≥ min_count，且盒右侧 12px
+    内**没有**同类墨量（文本存在且不越界/不贴边）。颜色可随状态变（选中轨 = trackN、
+    成功 = track1、错误 = error），故 classes 是元组。"""
+
+    TAIL = 12
+
+    def __init__(self, rect, classes: tuple = ("text",), min_count: int = 20, tol: int = TOL):
+        assert min_count > 0
+        self.rect, self.classes, self.min_count, self.tol = rect, tuple(classes), min_count, tol
+
+    def __call__(self, ctx):
+        return self.rect(ctx) if callable(self.rect) else self.rect
+
+    def tail(self, box):
+        x0, y0, x1, y1 = box
+        return (max(x0, x1 - self.TAIL), y0, x1, y1)
+
+
 def check_anchor(img, anchor, pixels: dict, ctx: dict):
     """返回 (ok, 摘要)；anchor 解析为 None 时返回 (None, "n/a")。"""
     if isinstance(anchor, ClassCount):
@@ -238,6 +221,16 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
         n = sum(_count_class(img, box, pixels[c], anchor.tol)[0] for c in anchor.classes)
         return (n >= anchor.min_count,
                 f"count{box} {'+'.join(anchor.classes)} PRESENT 命中 {n}（≥{anchor.min_count}）")
+    if isinstance(anchor, TextAnchor):
+        box = anchor(ctx)
+        if box is None:
+            return None, "n/a"
+        n = sum(_count_class(img, box, pixels[c], anchor.tol)[0] for c in anchor.classes)
+        tail = anchor.tail(box)
+        tn = sum(_count_class(img, tail, pixels[c], anchor.tol)[0] for c in anchor.classes)
+        return (n >= anchor.min_count and tn == 0,
+                f"text{box} {'+'.join(anchor.classes)} 墨量 {n}（≥{anchor.min_count}）"
+                f" 右{anchor.TAIL}px {tn}（=0）")
     a = anchor(ctx) if callable(anchor) else anchor
     if a is None:
         return None, "n/a"
@@ -259,17 +252,61 @@ def check_anchor(img, anchor, pixels: dict, ctx: dict):
 # ---------------------------------------------------------------- 锚点几何 ---
 # 全部由 inject 的页面几何常量派生（与各页 *_xy / *_probe 同源），不另抄坐标。
 
-def tab_anchors(page: str) -> list:
-    """页签两锚：当前页的选中签（多页组 = 子签、单页组 = 组签）= accent；另一张未选中 =
-    panel_hi（多页组取兄弟子签，单页组取下一组签）。"""
-    gi = inject.UI_GROUP_NAMES.index(GROUP_OF[page])
-    members = GROUP_PAGES[GROUP_OF[page]]
-    if len(members) > 1:
-        me = members.index(page)
-        return [(*inject.sub_tab_probe(me), "accent"),
-                (*inject.sub_tab_probe((me + 1) % len(members)), "panel_hi", 10)]
-    return [(*inject.group_tab_probe(gi), "accent"),
-            (*inject.group_tab_probe((gi + 1) % len(inject.UI_GROUP_NAMES)), "panel_hi", 10)]
+# 壳（spec §7.1）：y∈[0,72) 是单条壳，页面区从 y=72 起（各页锚点 y ≥ TABCAT）。
+SHELL_BASE = (620, 4)             # 壳底（UI_PANEL）
+SHELL_BOTTOM = (620, TABCAT - 2)  # 壳底缘（仍在壳内）
+SHELL_PLAY_BG = (16, 20)          # 播放/停止键底（UI_PANEL_HI）
+SHELL_MENU_BG = (70, 20)          # ⋮ 按钮底（UI_PANEL_HI）
+TITLE_CHAR_ADV = 13               # Montserrat 20 大写字的平均步进（像素；ui.c 壳标题字体）
+TITLE_TAIL_SLACK = 60             # 标题右端余量（字形宽度差的容差）
+SHELL_ANCHOR_COUNT = 9            # shell_anchors 的锚点数（自测用它区分页内锚点）
+
+
+def title_boxes(page: str) -> tuple:
+    """标题框内的「字区」与「尾部（应为空）」两个矩形：字区按标题长度给宽度。"""
+    x0, y0, x1, y1 = inject.SHELL_TITLE_BOX
+    right = min(x1, x0 + TITLE_CHAR_ADV * len(MENU_TITLES[page]) + TITLE_TAIL_SLACK)
+    return (x0, y0, right, y1), (right, y0, x1, y1)
+
+
+def shell_anchors(page: str) -> list:
+    """壳锚点（spec §7.1，每个矩阵条目都带）：壳底/底缘、播放键、⋮、标题文本区、
+    主/次状态区。
+
+    「标题 = 该页 title」按**像素存在**判：字区（标题长度 × 平均步进 + 余量）里 text 墨量
+    ≥ 12×len(title)（空标题 / `?` 即失败），且字区右侧到标题框右端**没有** text 墨
+    （标题比该页名字长会穿出字区）。同长度的页（LIVE/SONG/DSYN/FM6P 等）由
+    `menu_anchors(page)` 的选中行判别（default 条目的菜单截屏）。"""
+    title = MENU_TITLES[page]
+    ink_box, tail_box = title_boxes(page)
+    return [
+        (*SHELL_BASE, "panel"),
+        (*SHELL_BOTTOM, "panel"),
+        (*SHELL_PLAY_BG, "panel_hi"),
+        (*SHELL_MENU_BG, "panel_hi"),
+        (*inject.SHELL_MENU_BTN, "text", 6, 16),
+        (*ink_box, "text", 12 * len(title), 16),
+        ClassCount(tail_box, "text", ABSENT, 1),
+        AnyInk(inject.SHELL_PRIMARY_BOX, ("text", "text_dim", "accent", "error"), PRESENT, 60),
+        AnyInk(inject.SHELL_SECONDARY_BOX, ("text", "text_dim", "accent"), PRESENT, 40),
+    ]
+
+
+def menu_anchors(page: str) -> list:
+    """页菜单打开时的锚点（按页名）：选中行 = 该页在菜单里的行号（panel_sel 底 +
+    左侧 accent 条）、下一行是未选中行底、分隔带是 panel_hi。行号来自 inject.menu_row_xy
+    同源的几何；`UI MENU` 的 sel 文本断言在运行器里另做。"""
+    idx = MENU_ORDER.index(page)
+    row_y = inject.MENU_Y + inject.MENU_ROW_H * idx
+    other = 0 if idx != 0 else 1
+    other_y = inject.MENU_Y + inject.MENU_ROW_H * other
+    return [
+        ClassCount((inject.MENU_X + 3, row_y + 3, inject.MENU_X + inject.MENU_W - 3,
+                    row_y + inject.MENU_ROW_H - 3), "panel_sel", PRESENT, 5000),
+        (inject.MENU_X + 5, row_y + inject.MENU_ROW_H // 2, "accent"),
+        (inject.MENU_X + inject.MENU_W - 24, other_y + inject.MENU_ROW_H // 2, "panel"),
+        (inject.MENU_X + 60, inject.MENU_SEP_Y + 1, "panel_hi"),
+    ]
 
 
 def knob_box(y1: int, y2: int, cls: str, min_count: int, tol: int = TOL):
@@ -378,9 +415,10 @@ def _mixer_title(k: int, cls: str, sense: str = PRESENT, n: int = 100) -> ClassC
 
 
 def _mixer_level_text() -> ClassCount:
-    """电平读数行（16pt 居中数字）= UI_TEXT。"""
+    """电平读数行（14pt 等宽居中数字）= UI_TEXT；14pt 的精确色像素比旧 16pt 少（3 位数
+    实测 19），阈值取 15——仍能区分「有读数」与空行（0），不是语义放宽。"""
     x0 = MIXER_STRIP_X0
-    return ClassCount((x0 + 90, 152, x0 + MIXER_STRIP_W - 90, 176), "text", PRESENT, 20)
+    return ClassCount((x0 + 90, 152, x0 + MIXER_STRIP_W - 90, 176), "text", PRESENT, 15)
 
 
 def sound_ring_anchor(card: int, slot: int, cls: str, collapsed: int = 0, scroll: int = 0) -> tuple:
@@ -408,9 +446,11 @@ SAMPLE_FILE_ROW = ClassCount(inject.sample_ui_file_row_box(0), "panel_sel", PRES
 SAMPLE_FILE_NAME = (inject.SAMPLE_COL_NAME_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
                     inject.SAMPLE_COL_NAME_X + inject.SAMPLE_COL_NAME_W,
                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "text", 30)
+# 播放标记是 14pt 等宽的 ">"（不是旧 16pt 的粗箭头）：精确 accent 像素实测 3，
+# 阈值取 2（仍与空行 0 区分；阈值随 Task 9 字体度量重标）。
 SAMPLE_PLAY_GLYPH = (inject.SAMPLE_COL_PLAY_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
                      inject.SAMPLE_COL_PLAY_X + inject.SAMPLE_COL_PLAY_W,
-                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "accent", 8)
+                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "accent", 2)
 SAMPLE_USAGE_BAR = (inject.SAMPLE_USAGE_X, TABCAT + inject.SAMPLE_USAGE_Y,
                     inject.SAMPLE_USAGE_X + inject.SAMPLE_USAGE_W,
                     TABCAT + inject.SAMPLE_USAGE_Y + inject.SAMPLE_USAGE_H, "accent", 1000)
@@ -439,7 +479,7 @@ def live_play_accent(sense: str):
 
 def E(page: str, state: str, setup: list, specific: list, post: tuple = ()) -> dict:
     return {"page": page, "state": state, "setup": list(setup),
-            "anchors": tab_anchors(page) + list(specific), "post": list(post)}
+            "anchors": shell_anchors(page) + list(specific), "post": list(post)}
 
 
 def _page_cmd(page: str) -> tuple:
@@ -452,7 +492,9 @@ DEV_PAGE_BOX = (0, TABCAT, W, TABCAT + len(inject.DEV_ROW) * inject.DEV_ROW_H)  
 # （与 inject.REC_* 同源）。recording = 红 Stop / 红计时 / 红 REC 徽章；test = Test chip
 # accent 实色 / 状态行 INPUT TEST（UI_TEXT_DIM）/ Spectrum 卡标题；no-link = NO FM-1 黄徽章 /
 # Rec 按钮灰（accent 缺席）/ 标题。default 条目在 MATRIX 里单独定义（任一徽章在场）。
-RECORDER_TITLE = ClassCount((24, 96, 324, 136), "text", PRESENT, 120)
+# 页名在壳里（5F-4 Task 11 删除页内 `RECORDER` 标题）：页眉左侧改为 Rec 按钮实色
+# （idle = accent，见下方 `ClassCount((24, 96, 144, 136), "accent", …)`）。
+RECORDER_HEADER_GAP = ClassCount((424, 96, 992, 136), "bg", PRESENT, 20000)
 RECORDER_STATUS = ClassCount((24, 648, 1256, 680), "text_dim", PRESENT, 40)
 RECORDER_SPECTRUM_TITLE = ClassCount((36, 402, 548, 428), "text", PRESENT, 40)
 
@@ -467,6 +509,7 @@ MATRIX = [
     # （page_mixer.c 宏）。
     E("mixer", "default", [_page_cmd("mixer"), "@mixer_default"], [
         _mixer_title(0, "track0"), _mixer_level_text(),
+        TextAnchor(_mixer_box(0, 112, 148), ("track0",), 100),   # 通道名文本存在且不贴右缘
         (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_BOTTOM - 6), "accent", 16),
         (*inject.mixer_fader_xy(0, inject.MIXER_TRACK_TOP + 10), "panel_hi", 10)]),
     E("mixer", "muted", [_page_cmd("mixer"), "@mixer_muted"], [
@@ -481,7 +524,9 @@ MATRIX = [
         ClassCount(_mixer_btn_box(3, 2), "text", PRESENT, 20)]),
     # SOUND 卡片仪表盘：六态均由独立宏置态；锚点与 sound 场景共用布局/环带几何。
     E("sound", "default", ["@track0", _page_cmd("sound"), "@sound_default"], [
-        SOUND_ROW_BG, (*inject.sound_card_probe(0, 0, 0), "panel", 10), sound_ring_anchor(0, 0, "panel_hi")]),
+        SOUND_ROW_BG, (*inject.sound_card_probe(0, 0, 0), "panel", 10), sound_ring_anchor(0, 0, "panel_hi"),
+        TextAnchor((inject.SOUND_VIEW_X + 12, 152 + 8, inject.SOUND_VIEW_X + 616 - 32, 152 + 27),
+                   ("text",), 30)]),   # 卡标题 "Global"（16→14 档）在盒内且不贴右缘
     E("sound", "scrolled", ["@track0", _page_cmd("sound"), "@sound_scrolled"], [
         (*inject.sound_card_probe(0, SOUND_SCROLL_END, 12), "panel", 10),
         (*inject.sound_gap_probe(0, SOUND_SCROLL_END, 12), "bg", 10),
@@ -499,7 +544,8 @@ MATRIX = [
         (*inject.sound_gap_probe(SOUND_COLLAPSE_MASK, 0, inject.SOUND_CARD_ENGINE), "bg", 10),
         sound_ring_anchor(inject.SOUND_CARD_ENGINE, 0, "panel_hi", SOUND_COLLAPSE_MASK)]),
     E("tools", "default", [_page_cmd("tools")], [
-        (*TOOLS_FILL(0), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "text_dim", 40)]),
+        (*TOOLS_FILL(0), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "text_dim", 40),
+        TextAnchor((408, TABCAT + 120, 408 + 360, TABCAT + 260), ("text",), 100)]),  # INIT SOUND（28pt）
     E("tools", "armed", [_page_cmd("tools"), "@armed"], [
         (*TOOLS_FILL(0), "accent"), (*TOOLS_FILL(1), "panel_hi"), (*inject.TOOLS_STATUS_BOX, "accent", 40)],
        post=("@armed_timeout",)),           # 截屏后等窗口过期，再点一次证明「未执行」
@@ -507,7 +553,10 @@ MATRIX = [
     # fixture 后的文件行（行选中底 / 文件名 / 用量条）；chop = 同一批源 + Equal 8 标记（波形 / 选中 chop /
     # 标记线 / 键垫）。状态用 `UI SAMPLE …` 与页面动作同一路径，不写槽、不改引擎。
     E("sample", "default", ["@track0", _page_cmd("sample"), "@sample_clear"], [
-        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_EMPTY_HINT, SAMPLE_CARD_BG]),
+        SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_EMPTY_HINT, SAMPLE_CARD_BG,
+        TextAnchor((inject.SAMPLE_SLOT_X, TABCAT + inject.SAMPLE_HEADER_Y,
+                    inject.SAMPLE_SLOT_X + inject.SAMPLE_SLOT_W,
+                    TABCAT + inject.SAMPLE_HEADER_Y + inject.SAMPLE_HEADER_H), ("text",), 100)]),
     E("sample", "files", ["@track0", _page_cmd("sample"), "@sample_files"], [
         SAMPLE_HEADER_SLOT, SAMPLE_FILES_CHIP, SAMPLE_FILE_ROW, SAMPLE_FILE_NAME,
         SAMPLE_PLAY_GLYPH, SAMPLE_USAGE_BAR]),
@@ -523,6 +572,8 @@ MATRIX = [
         (*inject.dsyn_lane_probe(0), "accent"), (*inject.dsyn_lane_probe(15), "panel_hi"),
         DSYN_STORE, DSYN_BANNER,
         _dsyn_card_title(0), _dsyn_card_title(1), _dsyn_card_title(2), _dsyn_card_title(3),
+        TextAnchor((16 + 112, TABCAT + 44 + 30, 16 + 112 + 180, TABCAT + 44 + 62),
+                   ("text",), 100),   # "Use on drum track"（16→14 档）
         _dsyn_focus(0, "accent"), _dsyn_focus(11, "panel")]),
     E("dsyn", "noise", [_page_cmd("dsyn"), "@dsyn_noise"], [
         (*inject.dsyn_kit_chip_probe(0), "panel_hi"), (*inject.dsyn_lane_probe(0), "accent"),
@@ -539,6 +590,10 @@ MATRIX = [
     E("fm6p", "default", ["@fm6", _page_cmd("fm6p")], [
         (*FM6P_TRACK0_CHIP, "accent"), (*inject.FM6P_SLOT_PROBE, "panel_hi"),
         (*inject.FM6P_OP1_BORDER_PROBE, "accent"), FM6P_DIAG_INK,
+        # 页名在壳里（5F-4 Task 11 删标题）：Live 芯片左移到 x=16（accent 实色），
+        # 标题原占位（184..992）必须是纯底 —— 防重复标题回归。
+        ClassCount((16, TABCAT + 4, 88, TABCAT + 32), "accent", PRESENT, 600),
+        ClassCount((184, TABCAT + 4, 992, TABCAT + 32), "bg", PRESENT, 20000),
         FM6P_LFO_TITLE, FM6P_PEG_TITLE]),
     E("fm6p", "ops", ["@fm6", _page_cmd("fm6p"),
                       ("UI FM6P OP 2", r"UI FM6P track=\d+ slot=\d+ op=2 focus=42 live=\d")], [
@@ -581,7 +636,8 @@ MATRIX = [
         (8, TABCAT + inject.SEQ_BAR_H + 4, "panel"),
         (604, TABCAT + 68 + 20, "panel"),   # STEP（止于 600）与 ROT（起于 608）之间的 8px 缝；612 会落进 ROT
         (inject.SEQ_TOOL_X0 + 512 + 36, TABCAT + inject.SEQ_BAR_ROW1_H + 4 + 24, "panel_hi"),  # 第二行 `STEP n`（启用未选中；字靠上 ⇒ 取下半）
-        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi")]),                   # 5E-5 Task 25：SAVE（两种轨型都有）
+        (*inject.seq_tool_xy(inject.SEQ_SAVE), "panel_hi"),                      # 5E-5 Task 25：SAVE（两种轨型都有）
+        TextAnchor((464, TABCAT + 18, 560, TABCAT + 50), ("text",), 30)]),       # CLEAR 按钮文本（盒内且不贴右缘）
     # LIVE（5D-2 Task 4 注册的页；Task 6 退役 PLAY/TRANSPORT 后由它承接走带两态）。
     # 坐标取 page_live.c 的宏：PLAY (16,14,88,40)、STOP (112,14,88,40)、MIX 卡 (16,76,648,564)、
     # FX 卡 (676,76,588,564)、卡间缝 664..676。播放态 = 工具条 PLAY 实色（accent）对 default 的
@@ -604,6 +660,9 @@ MATRIX = [
         (*inject.PAT_CHIP_PIANO_PROBE, "accent", 10), (*inject.PAT_CHIP_DRUMS_PROBE, "panel_hi", 10),
         (24, TABCAT + 56 + 8, "panel", 8),
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "accent", PRESENT, 40),
+        # 页名在壳里（5F-4 Task 11 删标题）：chip 左移到 x=24；标题原占位（384..780）
+        # 必须是纯底 —— 防重复标题回归。
+        ClassCount((384, TABCAT + 4, 780, TABCAT + 40), "bg", PRESENT, 12000),
         (*inject.PAT_LOAD, "panel_hi", 10)]),
     E("patterns", "drums", [_page_cmd("patterns"),
                             ("TAP %d %d" % inject.PAT_CHIP_DRUMS,
@@ -613,34 +672,38 @@ MATRIX = [
         ClassCount((16 + 8, TABCAT + 56 + 8, 16 + 8 + 208, TABCAT + 56 + 62), "track3", PRESENT, 40),
         (*inject.PAT_LOAD, "panel_hi", 10)]),
     # RECORDER（5E-6 Task 31；第 9 组 REC 单页）：default + Task 32 的 recording/test/no-link。
-    # 锚点 = 标题文本、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1 黄 / NO SD 灰，
-    # 三态合计）、Test chip 未选中底、Compressor 卡标题文本。
+    # 锚点 = 页眉空带纯底（标题已删）、Rec 按钮的 accent 实色、右上状态徽章（READY 绿 / NO FM-1
+    # 黄 / NO SD 灰，三态合计）、Test chip 未选中底、Compressor 卡标题文本。
     E("recorder", "default", ["@recorder_connected", _page_cmd("recorder")], [
-        RECORDER_TITLE,
-        ClassCount((360, 96, 480, 136), "accent", PRESENT, 2000),
+        RECORDER_HEADER_GAP,
+        ClassCount((24, 96, 144, 136), "accent", PRESENT, 2000),
         AnyInk(inject.REC_BADGE_BOX, ("track1", "accent", "text_dim"), PRESENT, 2000),
-        (612 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
+        # 徽章底为状态色、文字是 UI_BG；左右各内缩 8px（圆角外露出的页面 bg 不算文本）
+        TextAnchor((inject.REC_BADGE_BOX[0] + 8, inject.REC_BADGE_BOX[1],
+                    inject.REC_BADGE_BOX[2] - 8, inject.REC_BADGE_BOX[3]), ("bg",), 30),
+        TextAnchor((24, 682, 1256, 720), ("text_dim",), 80),    # 底部 "REC -> /sdcard/REC …"（最长左对齐行）
+        (276 + 6, 96 + 6, "panel_hi", 10),          # Test chip 左上内缘（避开居中文字）
         ClassCount((24, 192, 724, 218), "text", PRESENT, 60)]),
     # recording（Task 32）：页内 TAP Rec 起录（同页按钮变红 Stop）；因 SCR 与 SD 写盘并发会超时，
     # 宏在起录后 quiesce UI + REC STOP（红帧冻结），post 删文件并恢复 UI。
     # 锚点 = 红 Stop 实色 ≥2,000 px、红计时文本、红 REC 徽章；@recorder_connected 先按链路
     # 条件 Skip（未接 FM-1 时这三条与 test 都是 SKIP，不是通过）。
     E("recorder", "recording", ["@recorder_connected", _page_cmd("recorder"), "@recorder_rec_start"], [
-        ClassCount((360, 96, 480, 136), "error", PRESENT, 2000),
-        ClassCount((496, 96, 596, 136), "error", PRESENT, 20),
+        ClassCount((24, 96, 144, 136), "error", PRESENT, 2000),
+        ClassCount((160, 96, 260, 136), "error", PRESENT, 20),
         ClassCount(inject.REC_BADGE_BOX, "error", PRESENT, 2000),
-        RECORDER_TITLE], post=("@recorder_stop_delete",)),
+        RECORDER_HEADER_GAP], post=("@recorder_stop_delete",)),
     # test（Task 32）：监听开 ⇒ Test chip accent 实色、状态行 INPUT TEST、Spectrum 卡标题。
     # 若入口已监听，宏先关再开，保证状态行是 INPUT TEST（与截屏同源）。
     E("recorder", "test", ["@recorder_connected", _page_cmd("recorder"), "@recorder_test_on"], [
-        ClassCount((612, 96, 752, 136), "accent", PRESENT, 2000),
-        RECORDER_STATUS, RECORDER_SPECTRUM_TITLE, RECORDER_TITLE], post=("@recorder_test_off",)),
+        ClassCount((276, 96, 416, 136), "accent", PRESENT, 2000),
+        RECORDER_STATUS, RECORDER_SPECTRUM_TITLE, RECORDER_HEADER_GAP], post=("@recorder_test_off",)),
     # no-link（Task 32）：链路条件宏先读 FM1 STATUS，非 link=none 即整条 SKIP。
-    # 锚点 = NO FM-1 黄徽章（accent）、Rec 按钮 accent 缺席（禁用灰底）、标题。
+    # 锚点 = NO FM-1 黄徽章（accent）、Rec 按钮 accent 缺席（禁用灰底）、页眉空带纯底。
     E("recorder", "no-link", ["@recorder_no_link", _page_cmd("recorder")], [
         ClassCount(inject.REC_BADGE_BOX, "accent", PRESENT, 2000),
-        ClassCount((360, 96, 480, 136), "accent", ABSENT),
-        RECORDER_TITLE]),
+        ClassCount((24, 96, 144, 136), "accent", ABSENT),
+        RECORDER_HEADER_GAP]),
     # SONG（5D-3 Task 2 起单对象自绘的编排编辑器）：section 卡 A 选中底 / STORE chip /
     # 编排卡 1 选中底（卡内左上内缘）/ 状态行两行文本。
     E("song", "default", [_page_cmd("song")], [
@@ -653,8 +716,16 @@ MATRIX = [
         (*inject.proj_btn_probe(0, 0), "track1"), (*inject.FILE_STATUS_BOX, "text_dim", 20)]),
     E("presets", "default", [_page_cmd("presets")], [
         (*inject.pre_btn_probe(0), "accent"), (*inject.pre_btn_probe(1), "track1"),
-        (*inject.pre_cell_xy(0), "panel_sel", 8),                                  # 初始选中槽 0
-        (*inject.pre_cell_xy(1), "panel", 8)]),
+        # 槽格中心在 14pt 等宽下会压到文本；改用内缩 8px 的区域计数（底色仍占绝大多数）
+        ClassCount((inject.PRE_CELL_X0 + 8, TABCAT + inject.PRE_CELL_Y0 + 8,
+                    inject.PRE_CELL_X0 + inject.PRE_CELL_W - 8,
+                    TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H - 8), "panel_sel", PRESENT, 500),
+        ClassCount((inject.PRE_CELL_X0 + inject.PRE_CELL_PITCH_X + 8, TABCAT + inject.PRE_CELL_Y0 + 8,
+                    inject.PRE_CELL_X0 + inject.PRE_CELL_PITCH_X + inject.PRE_CELL_W - 8,
+                    TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H - 8), "panel", PRESENT, 500),
+        TextAnchor((inject.PRE_CELL_X0, TABCAT + inject.PRE_CELL_Y0,
+                    inject.PRE_CELL_X0 + inject.PRE_CELL_W,
+                    TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H), ("text", "text_dim"), 20)]),
     E("system", "default", [_page_cmd("system")], [
         (24 + 420 - 20, TABCAT + inject.SYS_ROW_Y[0] + 4, "panel"),           # COLOR 行底（右端）
         (304 + 20, TABCAT + inject.SYS_ROW_Y[1] + 4, "panel_hi"),             # ZOOM chip 底
@@ -725,10 +796,10 @@ def build_sheet(entries: list, img_dir: Path, out_path: Path, cols: int, thumb_w
 
 def make_sheets(entries: list, img_dir: Path, out_dir: Path) -> list:
     outs = []
-    for group in GROUP_PAGES:
-        items = group_entries_of(entries, group)
+    for page in MENU_ORDER:
+        items = page_entries_of(entries, page)
         if items:
-            p = out_dir / f"sheet-{group.lower()}.png"
+            p = out_dir / f"sheet-{page}.png"
             build_sheet(items, img_dir, p, SHEET_COLS, 320)
             outs.append(p)
     firsts = first_entries_of(entries)
@@ -737,12 +808,12 @@ def make_sheets(entries: list, img_dir: Path, out_dir: Path) -> list:
     return outs + [p]
 
 
-def group_entries_of(entries: list, group: str) -> list:
-    return [e for e in entries if GROUP_OF[e["page"]] == group]
+def page_entries_of(entries: list, page: str) -> list:
+    return [e for e in entries if e["page"] == page]
 
 
-def group_entries(group: str) -> list:
-    return group_entries_of(MATRIX, group)
+def page_entries(page: str) -> list:
+    return page_entries_of(MATRIX, page)
 
 
 def first_entries_of(entries: list) -> list:
@@ -1268,8 +1339,22 @@ def macro_recorder_rec_start(r: Runner) -> None:
         raise inject.InjectError("recorder-recording：REC INFO file=-（没有 take 路径）")
     r.run("REC MONITOR off", r"^REC MONITOR off\r?$")
     time.sleep(1.5)      # 让计时器走到 00:01（红字），并让写盘任务进入稳态
-    # 录音 + SD 写盘时 LVGL 锁等待可达 4s+（实测 4.6s）：默认 3s 读超时会在回显前放弃，整轮 ABORT
-    r.run("UI QUIESCE on", r"^UI QUIESCE on quiesced=1", timeout=12.0)
+    # 录音 + SD 写盘时 LVGL 锁等待可达 4s+（实测 4.6s）：默认 3s 读超时会在回显前放弃，整轮 ABORT。
+    # 固件侧的 quiesce 取锁只有 1s（`UI QUIESCE on ERR lock_timeout quiesced=0`：输入静默已回滚、
+    # UI 仍在跑）——这是锁饥饿的瞬时现象，5F-3 全量门禁实测一次（recorder 单页复跑不复现）；
+    # 与 `inject.rec_page_take` 的 TAP Stop 同一处理：只读式重发同一条命令，仍要求最终
+    # `quiesced=1` 才继续（断言不放宽）。
+    for attempt in range(3):
+        r.trace.append("UI QUIESCE on")
+        r.s.cmd("UI QUIESCE on", timeout=12.0)
+        if re.search(r"^UI QUIESCE on quiesced=1", r.s.last, re.MULTILINE):
+            r.s.ok("UI QUIESCE on")
+            break
+        if "lock_timeout" not in r.s.last or attempt == 2:
+            r.s.expect(r"^UI QUIESCE on quiesced=1", "UI QUIESCE on")
+            break
+        r.s.ser.note(f"UI QUIESCE on 撞 LVGL 锁超时（第 {attempt + 1} 次）——重试")
+        time.sleep(0.5)
     r.run("REC STOP", r"^REC STOP frames=")
     info = inject.rec_info(s)
     if info["recording"] != 0:
@@ -1331,11 +1416,12 @@ MACROS = {
 }
 
 
-def capture(r: Runner, entry: dict):
+def capture(r: Runner, entry: dict, name: str = None):
     """SCR → PNG（screenshot.py 的读取/解码路径）；传输失败复位后整轮重跑。
-    起帧前经 `Session.scr_wait_clean` 等 settings 延迟写落盘（DI-74 排查口径，≤3s；根因已修）。"""
+    起帧前经 `Session.scr_wait_clean` 等 settings 延迟写落盘（DI-74 排查口径，≤3s；根因已修）。
+    `name` 覆盖默认的 `<page>-<state>.png`（default 条目的页菜单帧）。"""
     s = r.s
-    out = r.out_dir / png_name(entry)
+    out = r.out_dir / (name or png_name(entry))
     time.sleep(SETTLE_S)
     s.scr_wait_clean(out.name)
     s.ser.note(f"SCR 截屏 -> {out.name}")
@@ -1364,6 +1450,31 @@ def capture(r: Runner, entry: dict):
     return img, out
 
 
+def check_menu_overlay(r: Runner, entry: dict, ctx: dict, pixels: dict) -> None:
+    """default 条目的**页菜单**断言（5F Task 4B）：`UI MENU OPEN` 后选中行必须是当前页
+    （`UI MENU` 的 sel 文本 + 菜单像素锚点按页名的行 y），打开菜单不改页；截屏
+    `<page>-menu.png` 后关闭。菜单浮层是瞬态，不算 MATRIX 条目。"""
+    page = entry["page"]
+    if page not in MENU_ORDER:
+        return
+    idx = MENU_ORDER.index(page)
+    s = r.s
+    s.cmd("UI MENU OPEN")
+    st = inject.menu_stat(s)
+    (s.ok if st["open"] == 1 and st["sel"] == idx and st["page"] == page else s.fail)(
+        f"{page}-menu: UI MENU 选中行 = 当前页（open={st['open']} sel={st['sel']} "
+        f"page={st['page']}，期望 1/{idx}/{page}）")
+    s.cmd("UI")
+    s.expect(rf"UI page={page} \({PAGES[page]}\)", f"{page}-menu: 打开菜单不改页")
+    img, out = capture(r, entry, f"{page}-menu.png")
+    for a in menu_anchors(page):
+        ok, msg = check_anchor(img, a, pixels, {**ctx, "menu_open": True})
+        (s.ok if ok else s.fail)(f"{out.name}: {msg}")
+    inject.menu_close(s, f"{page}-menu: UI MENU CLOSE")
+    s.cmd("UI")
+    s.expect(rf"UI page={page} \({PAGES[page]}\)", f"{page}-menu: 关闭菜单不改页")
+
+
 def run_entry(r: Runner, entry: dict) -> None:
     s = r.s
     r.entry, r.trace, r.undo = entry, [], []
@@ -1378,7 +1489,7 @@ def run_entry(r: Runner, entry: dict) -> None:
     decoded = img.size == (W, H) and img.mode == "RGB"
     (s.ok if decoded else s.fail)(
         f"{out.name} 解码 size={img.size} mode={img.mode}（期望 1280×720 RGB）")
-    pixels = theme_pixels(r.state.get("set_palette", 4))
+    pixels = theme_pixels(r.state.get("set_palette", PROBE_PALETTE))
     checks = []
     for a in entry["anchors"]:
         ok, msg = check_anchor(img, a, pixels, ctx)
@@ -1388,6 +1499,8 @@ def run_entry(r: Runner, entry: dict) -> None:
         else:
             (s.ok if ok else s.fail)(f"{out.name}: {msg}")
     commands = " | ".join(r.trace)          # 只记到达状态的命令；post 与还原动作不进 CSV
+    if entry["state"] == "default":
+        check_menu_overlay(r, entry, ctx, pixels)
     for item in entry["post"]:
         r.step(item)
     for undo in reversed(r.undo):
@@ -1481,17 +1594,28 @@ def bracket_begin(r: Runner) -> None:
                    f"theme_on={r.snapshot['theme_on']} autosave={r.snapshot['autosave']} "
                    f"eng={r.snapshot['eng']} hash={r.snapshot['hash']:08X}")
     inject.ensure_stopped(s)
-    snap = r.snapshot
-    if snap["theme_on"] != 0:
-        set_setting(r, "theme_on", 0)
-    if snap["palette"] != 4:
-        set_setting(r, "palette", 4)
+    set_probe_palette(r)
     inject.ensure_window(s, 0, 16)
     select_track(r, 0)
     h0 = inject.live_hash(s)                 # 归一（选轨 0）后的基线：逐条目核对的参照
     if r.hash0 and h0 != r.hash0:
         raise RebootLost(f"复位并归一后 LIVEHASH {h0:08X} ≠ 首轮归一起点 {r.hash0:08X}")
     r.hash0 = h0
+
+
+def set_probe_palette(r: Runner) -> None:
+    """开局归一到 SLOOP GO 深色（palette 5、theme_on 0）：写命令与 INFO 读回走
+    `inject.set_palette`（已在该档时不发写命令），随后等 UI 投影（`STATE SNAP`）采纳——
+    锚点的像素期望值与设备实际绘制必须同一档。"""
+    inject.set_palette(r.s, inject.DEFAULT_PALETTE)
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        r.snap()
+        if (r.state.get("set_palette"), r.state.get("set_theme")) == (PROBE_PALETTE, 0):
+            return
+        time.sleep(0.05)
+    r.s.fail(f"主题未生效（set_palette={r.state.get('set_palette')} "
+             f"set_theme={r.state.get('set_theme')}，期望 {PROBE_PALETTE}/0）")
 
 
 def set_setting(r: Runner, field: str, value: int) -> None:
@@ -1542,7 +1666,7 @@ def close_bracket(r: Runner, drift: str | None, error: str | None, lost: str | N
                 s.fail(f"还原动作失败: {e}")
         try:
             inject.ensure_stopped(s)
-            if snap["palette"] != 4:
+            if snap["palette"] != PROBE_PALETTE:
                 set_setting(r, "palette", snap["palette"])
             if snap["theme_on"] != 0:
                 set_setting(r, "theme_on", snap["theme_on"])
@@ -1734,12 +1858,19 @@ def _check_matrix() -> None:
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 AnyInk 框不合法/越界：{res}"
                 for c in a.classes:
-                    assert c in theme_pixels(4), f"{key} 的 AnyInk 类别未知：{c!r}"
+                    assert c in theme_pixels(PROBE_PALETTE), f"{key} 的 AnyInk 类别未知：{c!r}"
+                continue
+            if isinstance(a, TextAnchor):
+                assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
+                    f"{key} 的 TextAnchor 框不合法/越界：{res}"
+                assert a.tail(res)[0] < res[2], f"{key} 的 TextAnchor 尾部区退化：{res}"
+                for c in a.classes:
+                    assert c in theme_pixels(PROBE_PALETTE), f"{key} 的 TextAnchor 类别未知：{c!r}"
                 continue
             if isinstance(a, ClassCount):
                 assert len(res) == 4 and 0 <= res[0] < res[2] <= W and 0 <= res[1] < res[3] <= H, \
                     f"{key} 的 ClassCount 框不合法/越界：{res}"
-                assert a.cls in theme_pixels(4), f"{key} 的 ClassCount 类别未知：{a.cls!r}"
+                assert a.cls in theme_pixels(PROBE_PALETTE), f"{key} 的 ClassCount 类别未知：{a.cls!r}"
                 continue
             assert len(res) in (3, 4, 6, 7), f"{key} 的锚点元组长度 {len(res)} 不合法：{res}"
             xs, ys = ((res[0], res[2]), (res[1], res[3])) if len(res) >= 6 else ((res[0],), (res[1],))
@@ -1750,7 +1881,7 @@ def _check_matrix() -> None:
             else:
                 assert len(res) == 3 or res[3] > 0, f"{key} 的点锚点容差非法：{res}"
             cls = res[4] if len(res) >= 6 else res[2]
-            assert cls in theme_pixels(4), f"{key} 的锚点类别未知：{cls!r}"
+            assert cls in theme_pixels(PROBE_PALETTE), f"{key} 的锚点类别未知：{cls!r}"
     assert {e["page"] for e in MATRIX} == set(PAGES), f"MATRIX 没有覆盖全部 {len(PAGES)} 页（{len({e['page'] for e in MATRIX})} 页有条目）"
     for page in PAGES:
         if page == "device":   # 无 default 态：两条目按 FM-1 链路条件分（置态宏条件不符即 SKIP）
@@ -1796,30 +1927,150 @@ def _check_matrix() -> None:
                 | {("device", "connected"), ("device", "no-link")})
     have = {(e["page"], e["state"]) for e in MATRIX}
     assert required <= have, f"MATRIX 缺少派单要求的状态：{sorted(required - have)}"
-    for group in GROUP_PAGES:
-        n = len(group_entries(group))
-        assert n <= SHEET_COLS * 5, f"{group} 组 {n} 个条目超过一张联系表的 {SHEET_COLS * 5} 格"
+    for page in PAGES:
+        n = len(page_entries(page))
+        assert n <= SHEET_COLS * 5, f"{page} 的 {n} 个条目超过一张联系表的 {SHEET_COLS * 5} 格"
     assert len(first_entries_of(MATRIX)) == len(PAGES) <= ALL_COLS * 3, "sheet-all 应为每页一格（6×3）"
+    # 壳锚点固定 9 个（shell_anchors），页内锚点必须在页面区 y ≥ TABCAT=72（壳不是页面 hit-test）
+    for e in MATRIX:
+        assert len(shell_anchors(e["page"])) == SHELL_ANCHOR_COUNT, \
+            f"{(e['page'], e['state'])} 的壳锚点数 {len(shell_anchors(e['page']))} ≠ {SHELL_ANCHOR_COUNT}"
+        assert len(e["anchors"]) > SHELL_ANCHOR_COUNT, f"{e['page']}-{e['state']} 缺少页内锚点"
+        for a in e["anchors"][SHELL_ANCHOR_COUNT:]:
+            res = a(SAMPLE_CTX) if callable(a) else a
+            y1 = res[3] if len(res) >= 6 else res[1]
+            assert y1 >= TABCAT, f"{e['page']}-{e['state']} 的页内锚点侵入壳：{res}"
 
 
 def _check_theme() -> None:
-    px = theme_pixels(4)
-    for cls, const in (("accent", inject.C_YELLOW), ("panel", inject.C_PANEL), ("panel_hi", inject.C_PANEL_HI),
-                       ("panel_sel", inject.C_PANEL_SEL), ("text", inject.C_TEXT), ("error", inject.C_ERROR),
-                       ("bg", inject.C_BG), ("track0", inject.C_BLUE), ("track1", inject.C_GREEN),
-                       ("track2", inject.C_YELLOW), ("track3", inject.C_ORANGE)):
-        assert px[cls] == const, f"MONO 的 {cls} 派生 {px[cls]} ≠ inject 的实测常量 {const}"
-    assert max(abs(a - b) for a, b in zip(px["text_dim"], inject.C_TEXT_DIM)) <= 8, \
-        f"MONO 的 text_dim 派生 {px['text_dim']} 与 inject 的 {inject.C_TEXT_DIM} 相差超过位扩展误差"
-    for pal in range(5):
-        assert set(theme_pixels(pal)) == set(px), f"palette {pal} 的类别集合不一致"
-    assert theme_rgb(1)["accent"] == (255, 166, 40) and theme_rgb(0)["accent"] == (120, 255, 146), \
-        "palette 0/1 的 accent 应取色阶第 5 档"
+    """主题色唯一来源 = `scripts/theme_colors.json`（`gen-theme-colors.py --check` 对 C 表
+    验漂移）。这里只验：7 档齐全、类别集合一致、inject 的常量/类别名都从同一份 JSON 取，
+    以及主题表的三条语义事实（色阶档 accent 取第 5 档 ⇒ 与轨 2 不同色；MONO 的 accent
+    就是轨 2 色；SLOOP GO 深色的 accent 与轨 1 同色）。"""
+    names = inject.PALETTE_NAMES
+    assert len(names) == 7 and set(names) == set(inject.PALETTE_INDEX), names
+    assert inject.PALETTE_INDEX[inject.DEFAULT_PALETTE] == PROBE_PALETTE == 5, \
+        "默认 palette 应为 5（SLOOP GO 深色）"
+    base = set(theme_pixels(PROBE_PALETTE))
+    assert base == {"bg", "panel", "panel_hi", "panel_sel", "text", "text_dim", "accent",
+                    "error", "track0", "track1", "track2", "track3"}, base
+    for idx, name in enumerate(names):
+        px = theme_pixels(idx)
+        assert set(px) == base, f"palette {idx}（{name}）的类别集合不一致：{sorted(set(px) ^ base)}"
+        assert px == inject.theme_categories(name), f"palette {idx}（{name}）的类别色与 inject 不一致"
+    for idx in range(4):                       # GREEN/AMBER/CYAN/RED：accent = 色阶第 5 档
+        assert theme_pixels(idx)["accent"] != theme_pixels(idx)["track2"], \
+            f"palette {idx} 的 accent 不应等于轨 2 色（色阶 accent 取第 5 档）"
+    assert theme_pixels(inject.PALETTE_INDEX["mono"])["accent"] == \
+        theme_pixels(inject.PALETTE_INDEX["mono"])["track2"], "MONO 的 accent = UI_ACCENT = 轨 2 色"
+    go = theme_pixels(PROBE_PALETTE)
+    assert go["accent"] == go["track1"], "SLOOP GO 深色的 accent 与轨 1 同色"
+    for cls, const in (("accent", inject.C_ACCENT), ("panel", inject.C_PANEL),
+                       ("panel_hi", inject.C_PANEL_HI), ("panel_sel", inject.C_PANEL_SEL),
+                       ("text", inject.C_TEXT), ("text_dim", inject.C_TEXT_DIM),
+                       ("error", inject.C_ERROR), ("bg", inject.C_BG), ("track0", inject.C_BLUE),
+                       ("track1", inject.C_GREEN), ("track2", inject.colors()["YELLOW"]),
+                       ("track3", inject.C_ORANGE)):
+        assert go[cls] == const, f"探针常量 {cls} = {const} ≠ JSON 的 {go[cls]}"
+
+
+def _src_define_int(path: Path, name: str) -> int:
+    """固件头文件的 `#define`（一层别名；去行内注释）——壳/菜单几何的源码级交叉校验。"""
+    text = path.read_text(encoding="utf-8")
+    m = re.search(rf"^#define\s+{name}\s+(\S.*?)\s*$", text, re.MULTILINE)
+    assert m is not None, f"{path.name} 缺少 #define {name}"
+    val = re.sub(r"/\*.*?\*/|//.*$", "", m.group(1)).strip()
+    return int(val) if val.isdigit() else _src_define_int(path, val)
+
+
+def _check_shell_geometry() -> None:
+    """壳/菜单几何与页序的源码级交叉校验（5F Task 4B）：matrix 的锚点由 inject 常量派生，
+    inject 常量必须等于 `theme.h` / `shell_menu.h` / `ui_menu.h`，否则锚点会静默测错对象。"""
+    root = Path(__file__).resolve().parent.parent
+    theme = root / "firmware/components/sloop_ui/src/theme.h"
+    shell = root / "firmware/components/sloop_ui/src/shell_menu.h"
+    ui_menu = root / "firmware/components/sloop_ui/src/ui_menu.h"
+    rows = re.findall(r'X\(APP_PAGE_\w+,\s*"([^"]+)",\s*"([^"]+)"\)', ui_menu.read_text(encoding="utf-8"))
+    assert len(rows) == 15 and tuple(cmd for _, cmd in rows) == MENU_ORDER, \
+        f"MENU_ORDER 与 ui_menu.h 的 15 页序不一致：{MENU_ORDER}"
+    assert tuple(name for name, _ in rows) == tuple(MENU_TITLES[p] for p in MENU_ORDER), \
+        "MENU_TITLES 与 ui_menu.h 的菜单全名不一致"
+    assert TABCAT == inject.SHELL_H == _src_define_int(theme, "UI_TAB_BAR_H") == 72, \
+        "页面区起点 TABCAT 必须等于壳高 72"
+    x, y = _src_define_int(theme, "UI_SHELL_TITLE_X"), _src_define_int(theme, "UI_SHELL_TITLE_Y")
+    assert inject.SHELL_TITLE_BOX == (
+        x, y, x + _src_define_int(theme, "UI_SHELL_TITLE_W"),
+        y + _src_define_int(theme, "UI_SHELL_TITLE_H")), "标题框 ≠ theme.h UI_SHELL_TITLE_*"
+    sx, sw = _src_define_int(theme, "UI_SHELL_STATUS_X"), _src_define_int(theme, "UI_SHELL_STATUS_W")
+    for name, box, cls in (("PRIMARY", inject.SHELL_PRIMARY_BOX, "primary"),
+                           ("SECONDARY", inject.SHELL_SECONDARY_BOX, "secondary")):
+        yy = _src_define_int(theme, f"UI_SHELL_{name}_Y")
+        hh = _src_define_int(theme, f"UI_SHELL_{name}_H")
+        assert box == (sx, yy, sx + sw, yy + hh), f"{cls} 状态框 ≠ theme.h UI_SHELL_{name}_*"
+    assert (inject.MENU_X, inject.MENU_Y, inject.MENU_W, inject.MENU_ROW_H) == (
+        _src_define_int(shell, "SHELL_MENU_X"), _src_define_int(shell, "SHELL_MENU_Y"),
+        _src_define_int(shell, "SHELL_MENU_W"), _src_define_int(shell, "SHELL_MENU_ROW_H")), \
+        "菜单面板几何 ≠ shell_menu.h"
+    sep_y = _src_define_int(shell, "SHELL_MENU_Y") + \
+        _src_define_int(shell, "SHELL_MENU_ROW_H") * len(rows)
+    assert inject.MENU_SEP_Y == sep_y and inject.MENU_ITEM_COUNT == len(rows) + 2, \
+        "菜单分隔带/项数 ≠ shell_menu.h 的 15 页行 + Undo/Redo"
+    # 每个页名的菜单选中行都在面板内、且在分隔带之上（painting/hit 同一几何）
+    for i, page in enumerate(MENU_ORDER):
+        row_y = inject.MENU_Y + inject.MENU_ROW_H * i
+        assert row_y + inject.MENU_ROW_H <= inject.MENU_SEP_Y, f"{page} 的菜单行压到分隔带"
+        assert menu_anchors(page)[0](SAMPLE_CTX) == (
+            inject.MENU_X + 3, row_y + 3, inject.MENU_X + inject.MENU_W - 3,
+            row_y + inject.MENU_ROW_H - 3), f"{page} 的菜单行锚点 y 与页序不一致"
+    print("  [selftest] 壳/菜单几何 = theme.h / shell_menu.h / ui_menu.h（15 页序逐项）")
+
+
+def _check_text_anchors() -> None:
+    """TextAnchor 的判别力（合成帧）：盒内左半有墨 ⇒ 通过；墨贴右缘 12px ⇒ 失败。"""
+    from PIL import Image, ImageDraw
+    px = theme_pixels(PROBE_PALETTE)
+    anchor = TextAnchor((100, 100, 300, 130), ("text", "accent"), 50)
+    img = Image.new("RGB", (W, H), px["bg"])
+    ok, msg = check_anchor(img, anchor, px, SAMPLE_CTX)
+    assert ok is False, f"空盒不应命中 TextAnchor：{msg}"
+    d = ImageDraw.Draw(img)
+    d.rectangle((104, 106, 180, 124), fill=px["text"])          # 盒内文本
+    ok, msg = check_anchor(img, anchor, px, SAMPLE_CTX)
+    assert ok is True, f"盒内文本应命中：{msg}"
+    d.rectangle((294, 106, 298, 124), fill=px["accent"])        # 右缘 12px 内的墨
+    ok, msg = check_anchor(img, anchor, px, SAMPLE_CTX)
+    assert ok is False, f"文本贴右缘必须失败：{msg}"
+    print("  [selftest] TextAnchor：空盒失败 / 盒内文本通过 / 右缘 12px 墨量失败")
+
+
+def _check_title_anchors() -> None:
+    """标题锚点的判别力（合成帧）：字区有墨 ⇒ 通过；墨穿到尾部 ⇒ 失败；长标题的尾部起点右移。"""
+    from PIL import Image, ImageDraw
+    px = theme_pixels(PROBE_PALETTE)
+    ink, tail = shell_anchors("seq")[5], shell_anchors("seq")[6]
+    assert ink[4] == "text" and len(ink) >= 6 and isinstance(tail, ClassCount) and tail.sense == ABSENT
+    img = Image.new("RGB", (W, H), px["bg"])
+    ok, _ = check_anchor(img, ink, px, SAMPLE_CTX)
+    assert ok is False, "空标题帧不应命中「标题存在」锚点"
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = ink[:4]
+    d.rectangle((x0 + 2, y0 + 6, min(x1 - 2, x0 + 120), y0 + 20), fill=px["text"])
+    ok, msg = check_anchor(img, ink, px, SAMPLE_CTX)
+    assert ok is True, f"字区有墨应命中：{msg}"
+    ok, msg = check_anchor(img, tail, px, SAMPLE_CTX)
+    assert ok is True, f"尾部留空应通过：{msg}"
+    tx0, ty0, tx1, ty1 = tail(SAMPLE_CTX)
+    d.rectangle((tx0 + 2, ty0 + 6, tx0 + 30, ty0 + 20), fill=px["text"])
+    ok, msg = check_anchor(img, tail, px, SAMPLE_CTX)
+    assert ok is False, f"标题穿出字区尾部必须失败：{msg}"
+    assert title_boxes("recorder")[1][0] > title_boxes("seq")[1][0], \
+        "长标题的尾部起点应右移（按页名判别标题长度）"
+    print("  [selftest] 标题锚点：空标题失败 / 有墨通过 / 穿出尾部失败 / 长度随页名")
 
 
 def _check_anchor_checker() -> None:
     from PIL import Image, ImageDraw
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     img = Image.new("RGB", (W, H), px["bg"])
     d = ImageDraw.Draw(img)
     d.rectangle((100, 100, 200, 150), fill=px["accent"])
@@ -1836,8 +2087,9 @@ def _check_anchor_checker() -> None:
     img2 = Image.new("RGB", (W, H), px["bg"])
     d2 = ImageDraw.Draw(img2)
     d2.rectangle((100, 100, 120, 120), fill=px["accent"])
-    d2.rectangle((140, 100, 160, 120), fill=px["track1"])
-    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "track1"), PRESENT, 800), px,
+    # SLOOP GO 深色里 accent 与轨 1 同色，不能用 track1 当「另一类」：取轨 2（≠ accent）。
+    d2.rectangle((140, 100, 160, 120), fill=px["track2"])
+    ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "track2"), PRESENT, 800), px,
                            SAMPLE_CTX)
     assert ok is True, f"AnyInk 两类合计应命中：{msg}"
     ok, msg = check_anchor(img2, AnyInk((90, 90, 170, 130), ("accent", "error"), PRESENT, 800), px,
@@ -1897,7 +2149,7 @@ def _check_state_contrast() -> None:
                 f"{page}: PRESENT {box} {cls} 在 default 条目里没有同框同类的 ABSENT 对照"
             n_pairs += 1
     assert n_pairs >= 1, "状态对照不足（LIVE 的 PLAY 实色至少一组）"
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     from PIL import Image, ImageDraw
     # LIVE 工具条 PLAY：播放 = accent 实色；停止 = accent 41% 混 panel（非 accent）
     img = Image.new("RGB", (W, H), px["bg"])
@@ -1913,7 +2165,7 @@ def _check_state_contrast() -> None:
 
 def _placeholder(entry: dict, path: Path) -> None:
     from PIL import Image, ImageDraw
-    px = theme_pixels(4)
+    px = theme_pixels(PROBE_PALETTE)
     img = Image.new("RGB", (W, H), px["bg"])
     d = ImageDraw.Draw(img)
     d.rectangle((16, TABCAT, W - 16, H - 16), fill=px["panel_hi"])
@@ -1929,13 +2181,13 @@ def _check_sheets() -> None:
             _placeholder(e, tmp / png_name(e))
         sheets = make_sheets(MATRIX, tmp, tmp)
         from PIL import Image
-        expect = [f"sheet-{g.lower()}.png" for g in GROUP_PAGES if group_entries(g)] + ["sheet-all.png"]
+        expect = [f"sheet-{p}.png" for p in MENU_ORDER if page_entries(p)] + ["sheet-all.png"]
         assert [p.name for p in sheets] == expect, f"联系表清单不符：{[p.name for p in sheets]}"
         for p in sheets:
             with Image.open(p) as im:
                 cols = ALL_COLS if p.name == "sheet-all.png" else SHEET_COLS
                 items = (first_entries_of(MATRIX) if cols == ALL_COLS
-                         else group_entries(p.stem.split("-", 1)[1].upper()))
+                         else page_entries(p.stem.split("-", 1)[1]))
                 thumb_w = 208 if cols == ALL_COLS else 320
                 assert im.size == sheet_size(len(items), cols, thumb_w), \
                     f"{p.name} 尺寸 {im.size} ≠ {sheet_size(len(items), cols, thumb_w)}"
@@ -2135,6 +2387,9 @@ def _check_startup_reboot_lost() -> None:
 def run_selftest() -> None:
     _check_matrix()
     _check_theme()
+    _check_shell_geometry()
+    _check_title_anchors()
+    _check_text_anchors()
     _check_anchor_checker()
     _check_state_contrast()
     _check_sheets()
@@ -2143,10 +2398,11 @@ def run_selftest() -> None:
     _check_startup_reboot_lost()
     _check_abort_messages()
     print(f"自测断言全部通过（MATRIX {len(MATRIX)} 条目 / {len(PAGES)} 页：唯一性、页名、宏名全部可解析、派单要求的状态齐全、锚点 ≥3 且在 1280×720 内、"
-          f"每组 ≤{SHEET_COLS * 5} 格；MONO 主题色派生 = inject 实测常量；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
+          f"壳锚点 9 个且页内锚点 y≥72、每页 ≤{SHEET_COLS * 5} 格；主题色唯一来源 theme_colors.json（7 档、inject 常量同源）；"
+          f"壳/菜单几何 = theme.h/shell_menu.h/ui_menu.h；标题长度带判别；点/区域/ctx/ClassCount 锚点判定与播放态状态对照；"
           f"device/recorder 条目的链路前提宏（条件不符 ⇒ Skip ⇒ verdict=SKIP，不算通过）；"
           f"bracket 前启动复位丢失非零退出；复位丢失 / 漂移两种终止的文案与收口动作；"
-          f"占位 PNG → {len(GROUP_PAGES) + 1} 张联系表；CSV 往返）")
+          f"占位 PNG → {len([p for p in MENU_ORDER if page_entries(p)]) + 1} 张联系表（按页）；CSV 往返）")
 
 
 if __name__ == "__main__":

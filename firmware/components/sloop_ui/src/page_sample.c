@@ -2,8 +2,9 @@
  * Samples 页（5E-2 Task 10；上游 Sloop Go 1.8.0 SamplesScreen.kt / SamplesEditor.kt / Smp.kt）。
  *
  * 版式（页面区相对坐标；绝对 y = 页面区 + UI_TAB_BAR_H = 72）：
- *  - 页眉 y∈[4,36)：`Samples` + 槽下拉（U1 ▾ name · nz）+ 名字框 + Send + Play on 1/2/3
- *    + 状态行；槽下拉展开 = USR1..4 + Erase USR1..4（旧 SAMPLE_SLOT / SAMPLE_ACTION）。
+ *  - 页眉 y∈[4,36)：槽下拉（U1 ▾ name · nz）+ 名字框 + Send + Play on 1/2/3 + 状态行
+ *    （页名由 5F 壳承担，页内不再重复）；槽下拉展开 = USR1..4 + Erase USR1..4
+ *    （旧 SAMPLE_SLOT / SAMPLE_ACTION）。
  *  - 引擎 6 槽卡 y∈[46,106)：当前 SAMPLE 引擎的 edit[0..5]（沿用原参数页语义；edit[5]/[7]
  *    是上游占位 ⇒ 只画 6 个真实槽）。点击中段设焦点，左/右 1/3 或横向拖动 ±1。
  *  - 主体卡 y∈[112,592)：Files / Chop 两个 chip + Open / Clear list + 提示行。
@@ -237,7 +238,7 @@ static void schip_col(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_
                       const char *text, uint32_t bg, uint32_t fg)
 {
     srect(layer, x, y, w, h, bg, 7);
-    stext(layer, &lv_font_montserrat_14, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
+    stext(layer, &jbmono_14, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
 }
 
 static void schip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
@@ -974,9 +975,6 @@ bool sloop_ui_sample_mark(uint8_t op, uint8_t index, int32_t delta)
 /* ------------------------------------------------------------------ 绘制 --- */
 static void draw_header(lv_layer_t *layer)
 {
-    stext(layer, &lv_font_montserrat_16, SAMPLE_TITLE_X, SAMPLE_HEAD_Y, SAMPLE_TITLE_W,
-          SAMPLE_HEAD_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, "Samples");
-
     char b[64], nb[9];
     size_t nn = strnlen(s_info[s_slot].name, sizeof s_info[s_slot].name);
     if (nn > 8u) nn = 8u;
@@ -988,7 +986,7 @@ static void draw_header(lv_layer_t *layer)
     schip(layer, SAMPLE_NAME_X, SAMPLE_HEAD_Y, SAMPLE_NAME_W, SAMPLE_HEAD_H,
           s_name[0] != '\0' ? s_name : "NAME", false, true);
     schip(layer, SAMPLE_SEND_X, SAMPLE_HEAD_Y, SAMPLE_SEND_W, SAMPLE_HEAD_H, "Send", false, true);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_PLAYON_LABEL_X, SAMPLE_HEAD_Y, SAMPLE_PLAYON_LABEL_W,
+    stext(layer, &jbmono_14, SAMPLE_PLAYON_LABEL_X, SAMPLE_HEAD_Y, SAMPLE_PLAYON_LABEL_W,
           SAMPLE_HEAD_H, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, "Play on");
     for (uint8_t i = 0; i < 3; i++) {
         char t[4];
@@ -998,7 +996,7 @@ static void draw_header(lv_layer_t *layer)
     }
     const uint32_t sc = s_status_color == 2u ? UI_ERROR : s_status_color == 1u ? ui_track_color(1)
                         : s_status_color == 3u ? UI_ACCENT : UI_TEXT_DIM;
-    stext(layer, &lv_font_montserrat_14, SAMPLE_STATUS_X, SAMPLE_HEAD_Y, SAMPLE_STATUS_W,
+    stext(layer, &jbmono_14, SAMPLE_STATUS_X, SAMPLE_HEAD_Y, SAMPLE_STATUS_W,
           SAMPLE_HEAD_H, sc, LV_TEXT_ALIGN_RIGHT, s_status);
 }
 
@@ -1020,9 +1018,9 @@ static void draw_engine(lv_layer_t *layer)
                 knob_format_value(&d, v, value, sizeof value);
             }
         }
-        stext(layer, &lv_font_montserrat_14, x + 10, SAMPLE_ENG_Y + 6, SAMPLE_ENG_W - 20, 18,
+        stext(layer, &jbmono_14, x + 10, SAMPLE_ENG_Y + 6, SAMPLE_ENG_W - 20, 18,
               UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, label);
-        stext(layer, &lv_font_montserrat_16, x + 10, SAMPLE_ENG_Y + 28, SAMPLE_ENG_W - 20, 22,
+        stext(layer, &jbmono_14, x + 10, SAMPLE_ENG_Y + 28, SAMPLE_ENG_W - 20, 22,
               editable ? UI_ACCENT : UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, value);
     }
 }
@@ -1055,22 +1053,22 @@ static void draw_files(lv_layer_t *layer)
     fmt_sec(frames, t1, sizeof t1);
     fmt_sec(SAMPLE_SRC_MAX_FRAMES, t2, sizeof t2);
     snprintf(b, sizeof b, "%s / %s", t1, t2);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_USAGE_TEXT_X, SAMPLE_USAGE_Y - 2,
+    stext(layer, &jbmono_14, SAMPLE_USAGE_TEXT_X, SAMPLE_USAGE_Y - 2,
           SAMPLE_USAGE_TEXT_W, SAMPLE_USAGE_H + 4, UI_TEXT, LV_TEXT_ALIGN_RIGHT, b);
 
-    stext(layer, &lv_font_montserrat_14, SAMPLE_COL_NAME_X, SAMPLE_FILES_HDR_Y,
+    stext(layer, &jbmono_14, SAMPLE_COL_NAME_X, SAMPLE_FILES_HDR_Y,
           SAMPLE_COL_NAME_W, 18, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, "FILE");
-    stext(layer, &lv_font_montserrat_14, SAMPLE_COL_ROOT_X, SAMPLE_FILES_HDR_Y, SAMPLE_COL_ROOT_W,
+    stext(layer, &jbmono_14, SAMPLE_COL_ROOT_X, SAMPLE_FILES_HDR_Y, SAMPLE_COL_ROOT_W,
           18, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, "ROOT");
-    stext(layer, &lv_font_montserrat_14, SAMPLE_COL_LOOP_X, SAMPLE_FILES_HDR_Y, SAMPLE_COL_LOOP_W,
+    stext(layer, &jbmono_14, SAMPLE_COL_LOOP_X, SAMPLE_FILES_HDR_Y, SAMPLE_COL_LOOP_W,
           18, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, "LOOP");
-    stext(layer, &lv_font_montserrat_14, SAMPLE_COL_RANGE_X, SAMPLE_FILES_HDR_Y,
+    stext(layer, &jbmono_14, SAMPLE_COL_RANGE_X, SAMPLE_FILES_HDR_Y,
           SAMPLE_COL_RANGE_W, 18, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, "KEYS");
-    stext(layer, &lv_font_montserrat_14, SAMPLE_COL_LEN_X, SAMPLE_FILES_HDR_Y, SAMPLE_COL_LEN_W,
+    stext(layer, &jbmono_14, SAMPLE_COL_LEN_X, SAMPLE_FILES_HDR_Y, SAMPLE_COL_LEN_W,
           18, UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT, "LEN");
 
     if (s_src_n == 0u) {
-        stext(layer, &lv_font_montserrat_16, SAMPLE_CARD_X + 20, SAMPLE_FILES_ROW_Y + 20,
+        stext(layer, &jbmono_14, SAMPLE_CARD_X + 20, SAMPLE_FILES_ROW_Y + 20,
               SAMPLE_CARD_W - 40, 40, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER,
               "Open to add WAV files (storage/in or sdcard/WAV)");
         return;
@@ -1079,28 +1077,28 @@ static void draw_files(lv_layer_t *layer)
         const int32_t y = SAMPLE_FILES_ROW_Y + i * SAMPLE_FILES_ROW_PITCH;
         if (i == s_focus_row) srect(layer, SAMPLE_CARD_X + 8, y, SAMPLE_CARD_W - 16,
                                     SAMPLE_FILES_ROW_H, UI_PANEL_SEL, 6);
-        stext(layer, &lv_font_montserrat_16, SAMPLE_COL_PLAY_X, y, SAMPLE_COL_PLAY_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_PLAY_X, y, SAMPLE_COL_PLAY_W,
               SAMPLE_FILES_ROW_H, UI_ACCENT, LV_TEXT_ALIGN_CENTER, ">");
-        stext(layer, &lv_font_montserrat_14, SAMPLE_COL_NAME_X, y, SAMPLE_COL_NAME_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_NAME_X, y, SAMPLE_COL_NAME_W,
               SAMPLE_FILES_ROW_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, s_src[i].name);
         char rn[4];
         note_name(s_src[i].root, rn);
         snprintf(b, sizeof b, "- %s +", rn);
-        stext(layer, &lv_font_montserrat_14, SAMPLE_COL_ROOT_X, y, SAMPLE_COL_ROOT_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_ROOT_X, y, SAMPLE_COL_ROOT_W,
               SAMPLE_FILES_ROW_H, UI_TEXT, LV_TEXT_ALIGN_CENTER, b);
-        stext(layer, &lv_font_montserrat_14, SAMPLE_COL_LOOP_X, y, SAMPLE_COL_LOOP_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_LOOP_X, y, SAMPLE_COL_LOOP_W,
               SAMPLE_FILES_ROW_H, UI_TEXT, LV_TEXT_ALIGN_CENTER, loop_text(s_src[i].loop));
         char l1[4], l2[4];
         note_name(s_src[i].lo, l1);
         note_name(s_src[i].hi, l2);
         snprintf(b, sizeof b, "%s-%s", l1, l2);
-        stext(layer, &lv_font_montserrat_14, SAMPLE_COL_RANGE_X, y, SAMPLE_COL_RANGE_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_RANGE_X, y, SAMPLE_COL_RANGE_W,
               SAMPLE_FILES_ROW_H, UI_TEXT, LV_TEXT_ALIGN_CENTER, b);
         char sec[16];
         fmt_sec(s_src[i].frames, sec, sizeof sec);
-        stext(layer, &lv_font_montserrat_14, SAMPLE_COL_LEN_X, y, SAMPLE_COL_LEN_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_LEN_X, y, SAMPLE_COL_LEN_W,
               SAMPLE_FILES_ROW_H, UI_TEXT_DIM, LV_TEXT_ALIGN_RIGHT, sec);
-        stext(layer, &lv_font_montserrat_14, SAMPLE_COL_DEL_X, y, SAMPLE_COL_DEL_W,
+        stext(layer, &jbmono_14, SAMPLE_COL_DEL_X, y, SAMPLE_COL_DEL_W,
               SAMPLE_FILES_ROW_H, UI_ERROR, LV_TEXT_ALIGN_CENTER, "x");
     }
 }
@@ -1131,7 +1129,7 @@ static void draw_chop(lv_layer_t *layer)
         }
     }
     if (total > 0u && n == 0u) {
-        stext(layer, &lv_font_montserrat_14, SAMPLE_WAVE_X + 12, SAMPLE_WAVE_Y + 12,
+        stext(layer, &jbmono_14, SAMPLE_WAVE_X + 12, SAMPLE_WAVE_Y + 12,
               SAMPLE_WAVE_W - 24, 20, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT,
               "tap the wave to add markers (hits / grid / equal also work)");
     }
@@ -1143,7 +1141,7 @@ static void draw_chop(lv_layer_t *layer)
             char b[16], nb[4];
             note_name((uint8_t)(s_key0 + i), nb);
             snprintf(b, sizeof b, "%u %s", (unsigned)(i + 1u), nb);
-            stext(layer, &lv_font_montserrat_14, x + 3, SAMPLE_WAVE_Y + 2, 64, 18, UI_TEXT,
+            stext(layer, &jbmono_14, x + 3, SAMPLE_WAVE_Y + 2, 64, 18, UI_TEXT,
                   LV_TEXT_ALIGN_LEFT, b);
         }
     }
@@ -1157,9 +1155,9 @@ static void draw_chop(lv_layer_t *layer)
     } else {
         snprintf(b, sizeof b, "Chop -");
     }
-    stext(layer, &lv_font_montserrat_16, SAMPLE_CHOP_PLAY_X, SAMPLE_CHOP_INFO_Y,
+    stext(layer, &jbmono_14, SAMPLE_CHOP_PLAY_X, SAMPLE_CHOP_INFO_Y,
           SAMPLE_CHOP_PLAY_W, SAMPLE_CHOP_INFO_H, UI_ACCENT, LV_TEXT_ALIGN_CENTER, ">");
-    stext(layer, &lv_font_montserrat_16, SAMPLE_CHOP_PLAY_X + 40, SAMPLE_CHOP_INFO_Y, 600,
+    stext(layer, &jbmono_14, SAMPLE_CHOP_PLAY_X + 40, SAMPLE_CHOP_INFO_Y, 600,
           SAMPLE_CHOP_INFO_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
     schip(layer, SAMPLE_KEEP_X, SAMPLE_CHOP_INFO_Y + 4, SAMPLE_KEEP_W, SAMPLE_CHOP_INFO_H - 8,
           "keep", n > 0u && s_keep[mi[s_sel < n ? s_sel : 0]] != 0u, n > 0u);
@@ -1181,7 +1179,7 @@ static void draw_chop(lv_layer_t *layer)
         fmt_sec(sel_len(), s1, sizeof s1);
         fmt_sec(total > start[s_sel] ? total - start[s_sel] : total, s2, sizeof s2);
         snprintf(b, sizeof b, "%s / %s", s1, s2);
-        stext(layer, &lv_font_montserrat_14, SAMPLE_LEN_TEXT_X, SAMPLE_LEN_Y, SAMPLE_LEN_TEXT_W,
+        stext(layer, &jbmono_14, SAMPLE_LEN_TEXT_X, SAMPLE_LEN_Y, SAMPLE_LEN_TEXT_W,
               SAMPLE_LEN_H, UI_TEXT, LV_TEXT_ALIGN_CENTER, b);
     }
 
@@ -1191,7 +1189,7 @@ static void draw_chop(lv_layer_t *layer)
         schip(layer, SAMPLE_POS_X0 + i * SAMPLE_POS_PITCH, SAMPLE_POS_Y, SAMPLE_POS_W,
               SAMPLE_POS_H, pos_txt[i], false, n > 0u);
     }
-    stext(layer, &lv_font_montserrat_14, SAMPLE_POS_X0 + 4 * SAMPLE_POS_PITCH, SAMPLE_POS_Y,
+    stext(layer, &jbmono_14, SAMPLE_POS_X0 + 4 * SAMPLE_POS_PITCH, SAMPLE_POS_Y,
           260, SAMPLE_POS_H, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, "ms");
 
     /* 工具两行 */
@@ -1204,7 +1202,7 @@ static void draw_chop(lv_layer_t *layer)
     schip(layer, SAMPLE_SENS_UP_X, SAMPLE_TOOL1_Y, SAMPLE_SENS_W, SAMPLE_TOOL_H, "+", false,
           s_src_n > 0u);
     snprintf(b, sizeof b, "sens %u", (unsigned)s_sens);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_SENS_UP_X + SAMPLE_SENS_W + 6, SAMPLE_TOOL1_Y,
+    stext(layer, &jbmono_14, SAMPLE_SENS_UP_X + SAMPLE_SENS_W + 6, SAMPLE_TOOL1_Y,
           96, SAMPLE_TOOL_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
     schip(layer, SAMPLE_GRID_X, SAMPLE_TOOL1_Y, SAMPLE_GRID_W, SAMPLE_TOOL_H, "Grid", false,
           s_src_n > 0u);
@@ -1217,13 +1215,13 @@ static void draw_chop(lv_layer_t *layer)
     schip(layer, SAMPLE_EQN_UP_X, SAMPLE_TOOL1_Y, SAMPLE_EQN_W, SAMPLE_TOOL_H, "+", false,
           s_src_n > 0u);
     snprintf(b, sizeof b, "%u", (unsigned)s_eqn);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_EQN_UP_X + SAMPLE_EQN_W + 6, SAMPLE_TOOL1_Y, 32,
+    stext(layer, &jbmono_14, SAMPLE_EQN_UP_X + SAMPLE_EQN_W + 6, SAMPLE_TOOL1_Y, 32,
           SAMPLE_TOOL_H, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
     char kn[4];
     note_name(s_key0, kn);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_KEY_X, SAMPLE_TOOL1_Y, 28, SAMPLE_TOOL_H,
+    stext(layer, &jbmono_14, SAMPLE_KEY_X, SAMPLE_TOOL1_Y, 28, SAMPLE_TOOL_H,
           UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, "KEY");
-    stext(layer, &lv_font_montserrat_14, SAMPLE_KEY_X + 28, SAMPLE_TOOL1_Y, 22, SAMPLE_TOOL_H,
+    stext(layer, &jbmono_14, SAMPLE_KEY_X + 28, SAMPLE_TOOL1_Y, 22, SAMPLE_TOOL_H,
           UI_TEXT, LV_TEXT_ALIGN_LEFT, kn);
     schip(layer, SAMPLE_KEY_DN_X, SAMPLE_TOOL1_Y, SAMPLE_KEY_STEP_W, SAMPLE_TOOL_H, "-", false,
           s_src_n > 0u);
@@ -1246,7 +1244,7 @@ static void draw_chop(lv_layer_t *layer)
     fmt_sec(sum, u1, sizeof u1);
     fmt_sec(SAMPLE_SRC_MAX_FRAMES, u2, sizeof u2);
     snprintf(b, sizeof b, "%s / %s", u1, u2);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_CLR_X + SAMPLE_CLR_W + 32, SAMPLE_TOOL2_Y, 300,
+    stext(layer, &jbmono_14, SAMPLE_CLR_X + SAMPLE_CLR_W + 32, SAMPLE_TOOL2_Y, 300,
           SAMPLE_TOOL_H, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, b);
 }
 
@@ -1290,7 +1288,7 @@ static void draw_overlays(lv_layer_t *layer)
                          slot == s_slot ? " *" : "");
             }
             srect(layer, SAMPLE_SLOT_X, y, SAMPLE_SLOT_W, SAMPLE_MENU_ROW_H, UI_PANEL_SEL, 4);
-            stext(layer, &lv_font_montserrat_14, SAMPLE_SLOT_X + 10, y, SAMPLE_SLOT_W - 16,
+            stext(layer, &jbmono_14, SAMPLE_SLOT_X + 10, y, SAMPLE_SLOT_W - 16,
                   SAMPLE_MENU_ROW_H, erase ? UI_ERROR : UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
         }
     }
@@ -1298,12 +1296,12 @@ static void draw_overlays(lv_layer_t *layer)
         seq_draw_dim(layer, s_dx, s_dy, SAMPLE_W, SAMPLE_H);
         srect(layer, SAMPLE_PICK_X, SAMPLE_PICK_Y, SAMPLE_PICK_W, SAMPLE_PICK_H, UI_PANEL, 10);
         srect(layer, SAMPLE_PICK_X, SAMPLE_PICK_Y, SAMPLE_PICK_W, 36, UI_PANEL_SEL, 10);
-        stext(layer, &lv_font_montserrat_16, SAMPLE_PICK_X + 14, SAMPLE_PICK_Y, 600, 36, UI_TEXT,
+        stext(layer, &jbmono_14, SAMPLE_PICK_X + 14, SAMPLE_PICK_Y, 600, 36, UI_TEXT,
               LV_TEXT_ALIGN_LEFT, "Open WAV  (storage/in, sdcard/WAV)");
         schip(layer, SAMPLE_PICK_CLOSE_X, SAMPLE_PICK_CLOSE_Y, SAMPLE_PICK_CLOSE_W,
               SAMPLE_PICK_CLOSE_H, "close", false, true);
         if (s_pick_n == 0u) {
-            stext(layer, &lv_font_montserrat_14, SAMPLE_PICK_X + 16, SAMPLE_PICK_ROW_Y, 600, 30,
+            stext(layer, &jbmono_14, SAMPLE_PICK_X + 16, SAMPLE_PICK_ROW_Y, 600, 30,
                   UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, "no .wav files");
         }
         for (uint8_t i = 0; i < SAMPLE_PICK_ROWS && i < s_pick_n; i++) {
@@ -1312,7 +1310,7 @@ static void draw_overlays(lv_layer_t *layer)
                   UI_PANEL_HI, 5);
             char b[64];
             snprintf(b, sizeof b, "%.40s  (%u B)", s_pick_ent[i].name, (unsigned)s_pick_ent[i].size);
-            stext(layer, &lv_font_montserrat_14, SAMPLE_PICK_X + 18, y, SAMPLE_PICK_W - 36,
+            stext(layer, &jbmono_14, SAMPLE_PICK_X + 18, y, SAMPLE_PICK_W - 36,
                   SAMPLE_PICK_ROW_H - 2, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
         }
     }
@@ -1336,7 +1334,7 @@ static void sample_draw(lv_event_t *e)
     schip(layer, SAMPLE_CLEAR_X, SAMPLE_OPEN_Y, SAMPLE_CLEAR_W, SAMPLE_OPEN_H, "Clear", false,
           s_src_n > 0u);
     if (s_mode == SLOOP_UI_SAMPLE_MODE_FILES) draw_record_chip(layer);
-    stext(layer, &lv_font_montserrat_14, SAMPLE_HINT_X, SAMPLE_OPEN_Y, SAMPLE_HINT_W,
+    stext(layer, &jbmono_14, SAMPLE_HINT_X, SAMPLE_OPEN_Y, SAMPLE_HINT_W,
           SAMPLE_OPEN_H, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT,
           s_mode == SLOOP_UI_SAMPLE_MODE_CHOP
               ? "tap adds a marker; tap a marker selects it; drag moves it; hold deletes"

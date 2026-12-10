@@ -968,7 +968,28 @@ Sloop Go `RecorderScreen.kt` / `RecorderEditor.kt` 的录音台：FM-1 的 UAC1 
 
 ## 5F 现行模型（取代 §导航信息架构 的页签与组作用域）
 
-> 5F 起：单条 72px 壳（播放/停止 + `⋮` 页菜单 + 页标题 + 右链路/队列状态）、单页作用域
-> （任何切页只保留目标页）、菜单序 = `TAB` 序 = `UI MEM` 行序；页面注册表、懒建、est 门槛、
-> TAP 等价性与失败可见性不变。详表与迁移见 ADR-018
-> `docs/design/018-shell-menu-single-page-scope.md`。
+5F 起（机器侧 2026-12-10，ADR-018）的导航结论：
+
+- **一条 72px 壳**：左簇播放/停止（48×48）+ `⋮` 页菜单（48×48）+ 页标题，右区主状态
+  （链路/执行端/proto/错误）+ 次状态（队列深度 + 层键）。页面区原点仍 y=72，15 页布局与
+  TAP 坐标零改动；壳 6 个对象计入 `base`，不占页面 est。
+- **页菜单**：`⋮` 或 `Ctrl+TAB` 打开单对象自绘浮层（x=124、y=8、w=400、17 行 × 40px =
+  15 页 + 分隔 + Undo/Redo）；打开建、关闭删，面板外点击只关菜单不透传。菜单序 = 新的扁平页序
+  （SEQ→LIVE→PATTERNS→SONG→SOUND→MIXER→SAMPLE→DSYN→FM6P→TOOLS→PROJECTS→PRESETS→SYSTEM→DEVICE→RECORDER）。
+- **单页作用域**：任何切页 =「建目标页 → 切到目标页 → 销毁其它所有已建页」；同页重入不重建。
+  组概念退出生命周期，`SLOOP_UI_GROUPS`/`sloop_ui_group_*` 与 `UI TAB/SUB` 已删除
+  （旧令牌回 `UI ERR tab_removed`）。
+- **容量不变量**（取代组有序对记账）：`base + est(源页) + est(目标页) + 4,096 ≤ 63,120`。
+  实测 `base = 9,400B`（SEQ，`pool_used 10,584 − delta 1,184`）；按 est 的最坏对
+  PRESETS 12,800 + FM6P 10,240 = 23,040B ⇒ `9,400 + 23,040 + 4,096 = 36,536B`，余
+  **26,584B**。实测 `presets↔fm6p` 峰值 `pool_free` **38,528B**；nav ⑩ 记录的实测最坏对
+  `projects→presets` **34,096B**（门限 4,096B）。15×14 = **210/210** 有序对通过。
+- **`UI MEM` 口径**：首行 `pool_used/pool_free/pool_total/registered/built/failed/sum_est/
+  reserve/page=<console 页名>/lvgl_stack_free`；`built ≤1`、无 GROUP 行；每页仍按注册序打印
+  `state/est/delta/build_ms`。`page=` 是当前页，`sum_est` 仍是全部注册页 est 之和（不是占用
+  预测），`reserve` 只是展示值。壳/菜单不计入任何页面的 `est`/`delta`。
+- **不变量保持**：页面注册表、懒建、`free ≥ est` 构建前门槛、构建失败可见性、TAP 等价性、
+  页面数据边界、页 id 与 `APP_STATE_PAGES` 全部不变。
+
+> 详表、选项与迁移见 ADR-018 `docs/design/018-shell-menu-single-page-scope.md`；键盘见
+> ADR-006；页面 est 门槛见 ADR-008。

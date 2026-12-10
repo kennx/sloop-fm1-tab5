@@ -25,7 +25,7 @@ void stub_engine_reset(void)
     }
     g_stub.store_ready = true;      /* 存储就绪（INVALID_STATE 的 ERROR/BLOCKED 分流依据） */
     g_stub.dsyn_factory_count = 4;  /* DS_NKITS 的替身口径 */
-    g_stub.settings.f.palette = SLOOP_SETTINGS_PALETTES - 1u; /* 默认 MONO（上游 settings_init 同法） */
+    g_stub.settings.f.palette = SLOOP_SETTINGS_PALETTE_DEFAULT; /* 默认 SLOOP GO 深色（5F D8） */
     g_stub.hal_bright = 100;        /* 平台设置开机默认：bright 100 / vol 70 / speaker */
     g_stub.hal_vol = 70;
 }

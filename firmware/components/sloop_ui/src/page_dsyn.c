@@ -2,8 +2,8 @@
  * Drum synth 编辑页（5E-3 Task 14；spec §2.2 / §5.1；版式对齐 Sloop Go 的 6.png）。
  *
  * 结构（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H=72）：
- * - 页眉：`Drum synth` / `SYNn v`（USR kit 循环）/ kit 名 / `Reset`（从工厂源还原当前
- *   lane）/ 右侧动作状态行。
+ * - 页眉：`SYNn v`（USR kit 循环）/ kit 名 / `Reset`（从工厂源还原当前 lane）/
+ *   右侧动作状态行（页名由 5F 壳承担，页内不再重复）。
  * - 动作卡（自绘单对象）：Store 横幅（`Stored on the FM-1` ↔ `Not stored yet: kept in
  *   RAM until you press Store`）+ Store / Use on drum track / 名字输入（文本模态，8 字符）
  *   / `From <工厂 kit> v` + Copy + 一行说明。
@@ -61,7 +61,6 @@ enum {
 enum { A_STORE = 0, A_USE, A_NAME, A_FROM, A_COPY, A_COUNT };
 enum { RESULT_OK = 0, RESULT_ERR = 1, RESULT_LOCAL_ONLY = 2, RESULT_PENDING = 3 };
 
-static lv_obj_t *s_title;
 static lv_obj_t *s_kit_chip;
 static lv_obj_t *s_name;
 static lv_obj_t *s_reset;
@@ -554,7 +553,7 @@ static void card_draw(lv_event_t *e)
     draw_rect(layer, &a, UI_PANEL, 10, 0, 0);
 
     lv_area_t ta = {.x1 = a.x1 + 12, .y1 = a.y1 + 6, .x2 = a.x2 - 12, .y2 = a.y1 + 6 + 18};
-    draw_text(layer, &lv_font_montserrat_16, UI_TEXT, LV_TEXT_ALIGN_LEFT, &ta, cd->title);
+    draw_text(layer, &jbmono_14, UI_TEXT, LV_TEXT_ALIGN_LEFT, &ta, cd->title);
 
     uint8_t first = 0;
     for (uint8_t c = 0; c < card; c++) first = (uint8_t)(first + k_dsyn_layout_cards[c].knobs);
@@ -576,7 +575,7 @@ static void card_draw(lv_event_t *e)
         }
         if (!s_kit_valid) {
             lv_area_t va = {.x1 = cx - rw / 2, .y1 = cy - 10, .x2 = cx + rw / 2, .y2 = cy + 10};
-            draw_text(layer, &lv_font_montserrat_16, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &va, "--");
+            draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &va, "--");
         } else {
             draw_ring(layer, cx, cy, UI_PANEL_HI, 405);
             int32_t arc = knob_value_to_arc(&s_desc[flat], s_values[flat]);
@@ -587,10 +586,10 @@ static void card_draw(lv_event_t *e)
             char text[24];
             knob_text(flat, s_values[flat], text, sizeof(text));
             lv_area_t va = {.x1 = cx - rw / 2, .y1 = cy - 10, .x2 = cx + rw / 2, .y2 = cy + 10};
-            draw_text(layer, &lv_font_montserrat_16, UI_TEXT, LV_TEXT_ALIGN_CENTER, &va, text);
+            draw_text(layer, &jbmono_14, UI_TEXT, LV_TEXT_ALIGN_CENTER, &va, text);
         }
         lv_area_t na = {.x1 = cell_x, .y1 = cell_y, .x2 = cell_x + rw - 1, .y2 = cell_y + DSYN_NAME_H};
-        draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &na, k->label);
+        draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, &na, k->label);
     }
 }
 
@@ -607,7 +606,7 @@ static void action_draw(lv_event_t *e)
     snprintf(banner, sizeof(banner), "%s",
              dirty ? "Not stored yet: kept in RAM until you press Store" : "Stored on the FM-1");
     lv_area_t ba = {.x1 = a.x1 + 12, .y1 = a.y1 + 8, .x2 = a.x2 - 12, .y2 = a.y1 + 8 + 18};
-    draw_text(layer, &lv_font_montserrat_14, dirty ? UI_ACCENT : ui_track_color(1),
+    draw_text(layer, &jbmono_14, dirty ? UI_ACCENT : ui_track_color(1),
               LV_TEXT_ALIGN_LEFT, &ba, banner);
 
     static const char *const labels[A_COUNT] = {"Store", "Use on drum track", "", "From", "Copy"};
@@ -625,11 +624,11 @@ static void action_draw(lv_event_t *e)
         if (i == A_NAME) text = s_kit_valid ? s_kit.name : "--";
         else if (i == A_FROM) text = from;
         lv_area_t ta = {.x1 = r.x1 + 4, .y1 = r.y1 + 7, .x2 = r.x2 - 4, .y2 = r.y2};
-        draw_text(layer, &lv_font_montserrat_16, accent ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
+        draw_text(layer, &jbmono_14, accent ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
                   text);
     }
     lv_area_t ha = {.x1 = a.x1 + 12, .y1 = a.y1 + 72, .x2 = a.x2 - 12, .y2 = a.y1 + 96};
-    draw_text(layer, &lv_font_montserrat_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ha,
+    draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ha,
               "Every change plays at once. Store keeps SYN1-SYN4 in flash with the settings "
               "(stop the song first).");
 }
@@ -647,7 +646,7 @@ static void pads_draw(lv_event_t *e)
         bool on = i == lane;
         draw_rect(layer, &r, on ? UI_ACCENT : UI_PANEL_HI, 8, on ? UI_ACCENT : UI_TEXT_DIM, 1);
         lv_area_t ta = {.x1 = r.x1 + 2, .y1 = r.y1 + 8, .x2 = r.x2 - 2, .y2 = r.y2 - 2};
-        draw_text(layer, &lv_font_montserrat_14, on ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
+        draw_text(layer, &jbmono_14, on ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
                   k_dsyn_lane_names[i]);
     }
 }
@@ -828,6 +827,7 @@ static void styles_init(void)
     lv_style_set_radius(&s_st_chip, 10);
     lv_style_set_bg_opa(&s_st_chip, LV_OPA_COVER);
     lv_style_set_bg_color(&s_st_chip, lv_color_hex(UI_PANEL_HI));
+    /* kit chip 含 LV_SYMBOL_DOWN（JetBrains Mono 无此码位）：显式 Montserrat 16。 */
     lv_style_set_text_font(&s_st_chip, &lv_font_montserrat_16);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
@@ -899,7 +899,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     memset(s_cards, 0, sizeof(s_cards));
     s_action = NULL;
     s_pads = NULL;
-    s_title = s_kit_chip = s_name = s_reset = s_status = NULL;
+    s_kit_chip = s_name = s_reset = s_status = NULL;
     s_kit_valid = false;
     s_shown_kit = 0xFF;
     s_chip_kit_shown = 0xFF;
@@ -917,15 +917,6 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     s_drag_moved = false;
     status_store("");
 
-    s_title = lv_label_create(parent);
-    UI_BUILD_CHECK(s_title);
-    lv_obj_set_pos(s_title, DSYN_TITLE_X, DSYN_HEAD_Y);
-    lv_obj_set_size(s_title, DSYN_TITLE_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_title, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(s_title, lv_color_hex(UI_TEXT), 0);
-    lv_obj_set_style_pad_top(s_title, 4, 0);
-    lv_label_set_text(s_title, "Drum synth");
-
     s_kit_chip = make_chip(parent, DSYN_KIT_X, DSYN_HEAD_Y, DSYN_KIT_W, DSYN_HEAD_H, "SYN1 v", kit_cb);
     UI_BUILD_CHECK(s_kit_chip);
     lv_label_set_text_fmt(s_kit_chip, "SYN1 %s", LV_SYMBOL_DOWN);
@@ -934,7 +925,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     UI_BUILD_CHECK(s_name);
     lv_obj_set_pos(s_name, DSYN_NAME_X, DSYN_HEAD_Y);
     lv_obj_set_size(s_name, DSYN_NAME_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_name, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(s_name, &jbmono_14, 0);
     lv_obj_set_style_text_color(s_name, lv_color_hex(UI_TEXT), 0);
     lv_obj_set_style_pad_top(s_name, 6, 0);
     lv_label_set_text(s_name, "--");
@@ -946,7 +937,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     UI_BUILD_CHECK(s_status);
     lv_obj_set_pos(s_status, DSYN_STATUS_X, DSYN_HEAD_Y);
     lv_obj_set_size(s_status, DSYN_STATUS_W, DSYN_HEAD_H);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(s_status, &jbmono_14, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
     lv_obj_set_style_text_align(s_status, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_style_pad_top(s_status, 6, 0);
@@ -1098,7 +1089,7 @@ void page_dsyn_update(const app_state_t *st)
 void page_dsyn_forget(void)
 {
     memset(s_cards, 0, sizeof(s_cards));
-    s_title = s_kit_chip = s_name = s_reset = s_status = NULL;
+    s_kit_chip = s_name = s_reset = s_status = NULL;
     s_action = s_pads = NULL;
     s_sig_valid = false;
     s_chip_kit_shown = 0xFF;

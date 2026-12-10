@@ -168,7 +168,7 @@ static void song_chip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_
     const uint32_t bg = active ? UI_ACCENT : enabled ? UI_PANEL_HI : UI_PANEL;
     const uint32_t fg = active ? UI_BG : enabled ? UI_TEXT : UI_TEXT_DIM;
     song_rect(layer, x, y, w, h, bg, 7);
-    song_text(layer, &lv_font_montserrat_16, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
+    song_text(layer, &jbmono_14, x + 2, y, w - 4, h, fg, LV_TEXT_ALIGN_CENTER, text);
 }
 
 static uint8_t seq_rc(uint8_t status)
@@ -748,7 +748,7 @@ static void draw_status(lv_layer_t *layer, const song_key_t *k)
                  k_rec_text[rec], (unsigned)k->song.chain_count, (unsigned)k->song.chain_index, last, k->status);
     }
     const uint32_t color = k->status_color == 2u ? UI_ERROR : k->status_color == 3u ? UI_ACCENT : UI_TEXT;
-    song_text(layer, &lv_font_montserrat_16, 16, SONG_STATUS_Y, 1248, 48, color, LV_TEXT_ALIGN_LEFT, b);
+    song_text(layer, &jbmono_14, 16, SONG_STATUS_Y, 1248, 48, color, LV_TEXT_ALIGN_RIGHT, b);
 }
 
 static void draw_sections(lv_layer_t *layer, const song_key_t *k)
@@ -762,7 +762,7 @@ static void draw_sections(lv_layer_t *layer, const song_key_t *k)
         song_rect(layer, x, SONG_CARD_Y, SONG_CARD_W, SONG_CARD_H,
                   k->sec == i ? UI_PANEL_SEL : UI_PANEL, 9);
         if (k->sec == i) seq_draw_outline(layer, x + s_dx, SONG_CARD_Y + s_dy, SONG_CARD_W, SONG_CARD_H, 9, UI_ACCENT);
-        song_text(layer, &lv_font_montserrat_20, x + 8, SONG_CARD_Y, SONG_CARD_W - 16, SONG_CARD_H,
+        song_text(layer, &jbmono_20, x + 8, SONG_CARD_Y, SONG_CARD_W - 16, SONG_CARD_H,
                   used ? UI_TEXT : UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, b);
         song_chip(layer, SONG_SEC_X0 + i * SONG_ACT_PITCH, SONG_ACT_Y, SONG_ACT_W, SONG_ACT_H,
                   k_sec_text[i], false, true);
@@ -778,7 +778,7 @@ static void draw_editor(lv_layer_t *layer, const song_key_t *k)
 {
     song_rect(layer, 0, SONG_EDITOR_Y - 4, SONG_W, SONG_EDITOR_H + 8, UI_BG, 0);
     if (!k->valid) {
-        song_text(layer, &lv_font_montserrat_20, 16, SONG_EDITOR_Y, 1248, SONG_ENTRY_H,
+        song_text(layer, &jbmono_20, 16, SONG_EDITOR_Y, 1248, SONG_ENTRY_H,
                   UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, "ARRANGEMENT N/A - READ");
         return;
     }
@@ -792,7 +792,7 @@ static void draw_editor(lv_layer_t *layer, const song_key_t *k)
         song_rect(layer, x, SONG_EDITOR_Y, SONG_ENTRY_W, SONG_ENTRY_H, sel ? UI_PANEL_SEL : UI_PANEL, 9);
         if (sel) seq_draw_outline(layer, x + s_dx, SONG_EDITOR_Y + s_dy, SONG_ENTRY_W, SONG_ENTRY_H, 9, UI_ACCENT);
         snprintf(b, sizeof(b), "%02u", (unsigned)row + 1u);
-        song_text(layer, &lv_font_montserrat_16, x + 4, SONG_EDITOR_Y + 8, 32, 38, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, b);
+        song_text(layer, &jbmono_14, x + 4, SONG_EDITOR_Y + 8, 32, 38, UI_TEXT_DIM, LV_TEXT_ALIGN_CENTER, b);
         song_chip(layer, x + SONG_ENTRY_LEFT_X, SONG_EDITOR_Y + SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W,
                   SONG_ENTRY_BTN_H, "<", false, row > 0u);
         song_chip(layer, x + SONG_ENTRY_RIGHT_X, SONG_EDITOR_Y + SONG_ENTRY_BTN_Y, SONG_ENTRY_BTN_W,
@@ -808,7 +808,7 @@ static void draw_editor(lv_layer_t *layer, const song_key_t *k)
         song_chip(layer, x + SONG_ENTRY_STEP_MINUS_X, SONG_EDITOR_Y + SONG_ENTRY_BARS_Y,
                   SONG_ENTRY_STEP_W, SONG_ENTRY_STEP_H, "-", false, r->bars > 1u);
         snprintf(b, sizeof(b), "BARS\n%u", (unsigned)r->bars);
-        song_text(layer, &lv_font_montserrat_16, x + SONG_ENTRY_STEP_LABEL_X,
+        song_text(layer, &jbmono_14, x + SONG_ENTRY_STEP_LABEL_X,
                   SONG_EDITOR_Y + SONG_ENTRY_BARS_Y + SONG_ENTRY_STEP_LABEL_DY, SONG_ENTRY_STEP_LABEL_W, 64,
                   UI_ACCENT, LV_TEXT_ALIGN_CENTER, b);
         song_chip(layer, x + SONG_ENTRY_STEP_PLUS_X, SONG_EDITOR_Y + SONG_ENTRY_BARS_Y,
@@ -816,7 +816,7 @@ static void draw_editor(lv_layer_t *layer, const song_key_t *k)
         song_chip(layer, x + SONG_ENTRY_STEP_MINUS_X, SONG_EDITOR_Y + SONG_ENTRY_TIMES_Y,
                   SONG_ENTRY_STEP_W, SONG_ENTRY_STEP_H, "-", false, r->times > 1u);
         snprintf(b, sizeof(b), "TIMES\n%u", (unsigned)r->times);
-        song_text(layer, &lv_font_montserrat_16, x + SONG_ENTRY_STEP_LABEL_X,
+        song_text(layer, &jbmono_14, x + SONG_ENTRY_STEP_LABEL_X,
                   SONG_EDITOR_Y + SONG_ENTRY_TIMES_Y + SONG_ENTRY_STEP_LABEL_DY, SONG_ENTRY_STEP_LABEL_W, 64,
                   UI_ACCENT, LV_TEXT_ALIGN_CENTER, b);
         song_chip(layer, x + SONG_ENTRY_STEP_PLUS_X, SONG_EDITOR_Y + SONG_ENTRY_TIMES_Y,
@@ -838,8 +838,8 @@ static void draw_bottom(lv_layer_t *layer, const song_key_t *k)
     if (k->valid) snprintf(b, sizeof(b), "%u of 16 steps  |  %u bars", (unsigned)song_editor_steps(&k->ed),
                            (unsigned)song_editor_bars(&k->ed));
     else snprintf(b, sizeof(b), "N/A of 16 steps  |  N/A bars");
-    song_text(layer, &lv_font_montserrat_20, 16, SONG_BOTTOM_Y + 6, 500, 34, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
-    if (k->sending) song_text(layer, &lv_font_montserrat_16, 560, SONG_BOTTOM_Y + 6, 680, 34,
+    song_text(layer, &jbmono_20, 16, SONG_BOTTOM_Y + 6, 500, 34, UI_TEXT, LV_TEXT_ALIGN_LEFT, b);
+    if (k->sending) song_text(layer, &jbmono_14, 560, SONG_BOTTOM_Y + 6, 680, 34,
                               UI_ACCENT, LV_TEXT_ALIGN_RIGHT, "BK WRITE IN PROGRESS");
     song_chip(layer, SONG_LOOP_X, SONG_CTL_Y, SONG_LOOP_W, SONG_CTL_H, k->ed.loop ? "LOOP ON" : "LOOP OFF",
               k->valid && k->ed.loop, k->valid);

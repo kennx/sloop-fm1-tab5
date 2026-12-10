@@ -145,7 +145,7 @@ static lv_obj_t *make_button(lv_obj_t *parent, uint8_t ctl)
     lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(btn, lv_color_hex(ctl == TEXT_CTL_OK ? UI_ACCENT : UI_PANEL_HI), 0);
     lv_obj_set_style_text_color(btn, lv_color_hex(ctl == TEXT_CTL_OK ? UI_BG : UI_TEXT), 0);
-    lv_obj_set_style_text_font(btn, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(btn, &jbmono_20, 0);
     lv_obj_set_style_text_align(btn, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_pad_top(btn, 16, 0);
     lv_obj_set_style_radius(btn, 8, 0);
@@ -186,7 +186,7 @@ static void text_build(const sloop_text_model_t *m, const char *title)
     lv_label_set_text(s_title_label, title != NULL ? title : "");
     lv_obj_set_pos(s_title_label, TEXT_TITLE_X - TEXT_CARD_X, TEXT_TITLE_Y - TEXT_CARD_Y);
     lv_obj_set_size(s_title_label, TEXT_FIELD_W, 36);
-    lv_obj_set_style_text_font(s_title_label, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_font(s_title_label, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_title_label, lv_color_hex(UI_TEXT), 0);
 
     lv_obj_t *field = make_plain(card);
@@ -208,7 +208,7 @@ static void text_build(const sloop_text_model_t *m, const char *title)
     lv_obj_set_pos(s_text_label, TEXT_FIELD_X - TEXT_CARD_X + 16, TEXT_FIELD_Y - TEXT_CARD_Y + 14);
     lv_obj_set_size(s_text_label, TEXT_FIELD_W - 32, 40);
     lv_label_set_long_mode(s_text_label, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(s_text_label, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_font(s_text_label, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_text_label, lv_color_hex(UI_TEXT), 0);
 
     for (uint8_t i = 0; i < TEXT_CTL_COUNT; i++) {
@@ -227,7 +227,7 @@ static void text_build(const sloop_text_model_t *m, const char *title)
     lv_label_set_text(hint, "KEYBOARD: ENTER=OK  ESC=CANCEL  TAB=CLOSE");
     lv_obj_set_pos(hint, TEXT_FIELD_X - TEXT_CARD_X, TEXT_HINT_Y - TEXT_CARD_Y);
     lv_obj_set_size(hint, TEXT_FIELD_W, 20);
-    lv_obj_set_style_text_font(hint, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(hint, &jbmono_14, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(UI_TEXT_DIM), 0);
 
     s_shown[0] = '\0';

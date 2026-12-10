@@ -1,19 +1,15 @@
 /*
- * sloop-fm1-tab5 — sloop_ui 公共接口（LVGL 页面框架：分组页签 + 页面注册表）
+ * sloop-fm1-tab5 — sloop_ui 公共接口（LVGL 页面框架 + 顶部单条壳）
  *
- * 单容器屏 + 顶部两行页签（ADR-005「导航决策」）：上行 8 个组签
- * MIXER|EDIT|MIX|SYNTH|SEQ|SONG|FILE|SYS（无已注册页的组不显示），下行显示当前组的
- * 已注册子页；组内顺序 = 子页顺序，`TAB` 按组顺序扁平轮转
- * （MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→PATTERNS→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→REC→MIXER；5E-5 Task 24 起 14 页 / 8 组、
- * 5E-6 Task 31 起 15 页 / 9 组（REC 是单页组），
- * MIXER 沿用 APP_PAGE_TRACKS 的 id）。PLAY 与 TRANSPORT 两页同任务退役
- * （APP_PAGE_PLAY=0 / APP_PAGE_TRANSPORT=3 留给 console 页名表做空位）。
- * 页面**首次访问时构建**，离开组时销毁该组全部已建页（组作用域生命周期：跨组
- * 切换峰值 = 源组已建 Σ + 目标页 est，见 ADR-005 §3/§5）；SEQUENCER（启动页）在
- * sloop_ui_start() 内立即构建，保证开机首帧非空白。SYSTEM 为最后的 SYS 单页组。
- * 池增量与构建耗时记入
- * 日志/`UI MEM`（按页与按组两种口径）。
+ * 5F 起顶部是 72px 单条壳（播放/停止、页菜单、当前页标题、右侧双行状态），页面区
+ * y=72 起。页序的唯一来源是 ui_menu.h（D5：菜单 = `TAB` 页序；`UI MEM` 逐页行按注册序，
+ * 不参与该顺序契约）；组/子签概念已从生命周期与公共 API 退出（D4/D6）。
+ *
+ * 生命周期是**单页作用域**（D4 / spec §7.4）：切页 = 建目标页 → 隐藏全部已建页 →
+ * 销毁 keep 之外所有已建页（含刚离开的当前页；失败页的半成品也回收）；同页重入只
+ * 保证可见/刷新、不重建。SEQUENCER（启动页）在 sloop_ui_start() 内立即构建，保证
+ * 开机首帧非空白。池增量与构建耗时记入日志/`UI MEM`（built 恒 ≤1）。
+ *
  * 构建失败（控件分配失败/预算不足）显示状态条错误文本 + ERROR 日志，
  * 同步切页返回 ESP_ERR_NO_MEM（console 打印 `UI ERR page_build <id>`）。
  *
@@ -32,13 +28,8 @@
 #include "sloop_store.h"
 #include "sloop_sample_ctl.h"
 
-/* 组数（与 ui_nav.h 的组表 UI_GROUP_LIST 静态比对）：MIXER / EDIT / MIX / SYNTH /
- * SEQ / SONG / FILE / SYS / REC（ADR-005；MIXER 使用 APP_PAGE_TRACKS 的页 id，5B-2；
- * PLAY 组 5D-2 Task 6 删除；REC 组 5E-6 Task 31 追加，单页 RECORDER） */
-#define SLOOP_UI_GROUPS 9
-
-/* 页面注册表条目（ADR-008）。注册顺序 = 子签顺序（组内），组顺序见
- * sloop_ui_page_order_next()。id 为 app_page_t（< APP_STATE_PAGES）。
+/* 页面注册表条目（ADR-008）。注册顺序 = `UI MEM` 逐页行序；`TAB`/菜单顺序见
+ * sloop_ui_page_order_next() / ui_menu.h。id 为 app_page_t（< APP_STATE_PAGES）。
  * build：在 parent 内建本页控件，成功返回 parent，任一控件分配失败返回 NULL
  *        （页内用 theme.h 的 UI_BUILD_CHECK 逐个检查）。
  * update：只对该页已建控件做脏检查刷新（未建页不会被调用）。
@@ -52,44 +43,26 @@ typedef struct {
     uint32_t est_bytes;
 } ui_page_t;
 
-/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 15 页 / 9 组）。
+/* 注册一页（须在 sloop_ui_start() 之前调用；sloop_ui_start 内置注册现有 15 页）。
  * 注册表只增不删：先注册的外部页在内置页注册之后仍保留（内置注册幂等）。
  * 注册表只保存指针：ui_page_t 与 title 必须是静态生命周期（不得指向栈/临时内存）。
  * 返回：ESP_OK；ESP_ERR_INVALID_ARG（参数/页 id 非法或重复）；ESP_ERR_NO_MEM
  * （注册表满）；ESP_ERR_INVALID_STATE（UI 已启动）。 */
 esp_err_t ui_page_register(const ui_page_t *page);
 
-/* 已注册页数（注册顺序；输入层的 tab 轮转按组顺序扁平轮转，不按本计数）。
+/* 已注册页数（注册顺序；输入层的 tab 轮转按 ui_menu.h 的页序表扁平轮转，不按本计数）。
  * 注册表只在 start 前写入，读无需加锁；UI 未启动时返回已注册的外部页数（通常 0）。 */
 uint8_t sloop_ui_page_count(void);
 
-/* `TAB` 的下一张页（ADR-005 §4）：按组顺序扁平轮转
- * MIXER→SOUND→TOOLS→SAMPLE→DSYN→FM6P→SEQ→LIVE→
- * SONG→PROJECTS→PRESETS→SYSTEM→DEVICE→MIXER，**跳过未注册页**（APP_PAGE_PLAY /
- * APP_PAGE_STEP / APP_PAGE_TRANSPORT / APP_PAGE_FM6 是空位）。page 未注册/非法时返回
- * 第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖注册表（start 前可调用）。 */
+/* `TAB` 的下一张页（ADR-005 §4）：按 ui_menu.h 的页序表（D5：菜单 = TAB 页序；
+ * `UI MEM` 逐页行按注册序）顺序前进、末尾回卷，**跳过未注册页**
+ * （空位/退役 id 不在表里，外部注册页也不进轮转）。
+ * page 未注册/非法时返回表中第一个已注册页；无任何已注册页返回 0xFF。页序号只依赖
+ * 注册表（start 前可调用）。 */
 uint8_t sloop_ui_page_order_next(uint8_t page);
 
-/* 组签/子签的程序化入口（console `UI TAB <group>` / `UI SUB <index>`，R32）：与物理
- * 页签点击走**同一**动作函数（`group_select_locked`/`sub_select_locked`），因此覆盖
- * 「点组进上次子页 / 点子签切页」的导航路径（TAP 对 y<72 一律 miss，无法覆盖它）。
- * - sloop_ui_group_count()/sloop_ui_group_name(g)：组表（MIXER/EDIT/MIX/SYNTH/SEQ/
- *   SONG/FILE/SYS），名字为静态生命周期；越界 name 返回 NULL。
- * - group_select(group)：进入该组上次的子页（未记录/已未注册则首个已注册成员）；
- *   空组（没有已注册页的组）返回 ESP_ERR_INVALID_ARG。
- * - sub_select(index)：切到**当前组**第 index 张子签（0 起）；单页组（MIXER/SONG）
- *   子行为空 ⇒ 任何 index 都返回 ESP_ERR_INVALID_ARG（与视觉/命中一致），
- *   index ≥ 5（下行固定 5 个子签槽位，组内最多 5 页）同样。
- * 两者：ESP_ERR_INVALID_STATE（UI 未启动）、ESP_ERR_TIMEOUT（LVGL 锁超时，未派发）、
- * ESP_ERR_NO_MEM（目标页构建失败，页面已切到错误状态条）。切页内部分别经 show_page，
- * 会作废同一 30ms 拍内排队的异步切页（R30）。 */
-uint8_t sloop_ui_group_count(void);
-const char *sloop_ui_group_name(uint8_t group);
-esp_err_t sloop_ui_group_select(uint8_t group);
-esp_err_t sloop_ui_sub_select(uint8_t index);
-
 typedef enum {
-    SLOOP_UI_PAGE_UNBUILT = 0, /* 尚未进入过（懒建）/ 已随源组销毁 */
+    SLOOP_UI_PAGE_UNBUILT = 0, /* 尚未进入过（懒建）/ 已随切页销毁 */
     SLOOP_UI_PAGE_BUILT = 1,   /* 已建，控件保留 */
     SLOOP_UI_PAGE_FAILED = 2,  /* 上次构建失败（下次访问重试） */
 } sloop_ui_page_state_t;
@@ -104,33 +77,43 @@ typedef struct {
     uint32_t build_ms;     /* 最近一次构建耗时（毫秒；0 = 未建） */
 } sloop_ui_page_stat_t;
 
-/* 分组水位（ADR-005 §5）：sum_est = 组内**已注册**成员 est 之和（组的静态预算），
- * sum_delta = 组内**已建**成员最近一次构建的池增量之和（当前占用），
- * build_ms = 最近一次「跨组进入本组」或「组内首次构建兄弟页」的耗时
- * （≤100ms 预算的口径，含目标页构建 + 切换 + 源组销毁；0 = 尚未进入）。 */
-typedef struct {
-    const char *name;
-    uint8_t page_count;                 /* 已注册成员数 */
-    uint8_t built;                      /* 已建成员数（离开组后为 0） */
-    uint32_t sum_est, sum_delta;
-    uint32_t build_ms;
-} sloop_ui_group_stat_t;
-
 typedef struct {
     uint32_t pool_total, pool_free, pool_used; /* LVGL 池（lv_mem_monitor） */
     uint32_t lvgl_stack_free; /* LVGL 任务栈的历史最小余量（字节；每拍在任务内取高水位，
                                * 含 30ms 拍/切页构建/控件回调/渲染。门禁 ≥2,048，ADR-008 §8.10） */
     uint8_t registered, built, failed;
-    sloop_ui_page_stat_t pages[APP_STATE_PAGES]; /* 按注册（页签）顺序 */
-    uint8_t group_count;                         /* 组数（当前 9） */
-    uint8_t current_group;                       /* 当前页所属组下标；0xFF = 无 */
-    sloop_ui_group_stat_t groups[SLOOP_UI_GROUPS];
+    sloop_ui_page_stat_t pages[APP_STATE_PAGES]; /* 按注册顺序 */
 } sloop_ui_pool_stats_t;
 
 /* 注册表/池水位统计（console `UI MEM`）：内部取 LVGL 锁调 lv_mem_monitor。
  * 返回 ESP_ERR_INVALID_ARG（out=NULL）、ESP_ERR_INVALID_STATE（UI 未启动）、
  * ESP_ERR_TIMEOUT（LVGL 锁超时）。 */
 esp_err_t sloop_ui_page_pool_stats(sloop_ui_pool_stats_t *out);
+
+/* 页菜单（5F D3；单对象自绘浮层，打开建、关闭删）。行序 = ui_menu.h 页序表（15 页）
+ * + 分隔 + Undo + Redo（17 项）；Undo/Redo 与 Sequencer 第二行同一动作函数。
+ * 打开时 ↑/↓ 移选中、ENTER 执行、ESC 只关、TAB 关后照常轮转一页；Ctrl+TAB 开合。
+ * 开合/选中在内部取 LVGL 锁；`sloop_ui_menu_active()` 不取锁、可从输入任务调用。
+ * 切页（`UI <页名>`/TAB/菜单行）都会先关闭菜单。 */
+typedef struct {
+    bool open;        /* 浮层是否在屏上 */
+    uint8_t sel;      /* 选中行 0..16（0..14 页行、15 Undo、16 Redo；关闭后保留） */
+    uint8_t items;    /* 固定 17 */
+    const char *page; /* 选中行的 console 页名（sel<15）；Undo/Redo 为 "-" */
+} sloop_ui_menu_stat_t;
+
+bool sloop_ui_menu_active(void);
+esp_err_t sloop_ui_menu_open(void);
+/* 已关闭时返回 ESP_ERR_INVALID_STATE（console `UI ERR menu (closed)`）。 */
+esp_err_t sloop_ui_menu_close(void);
+esp_err_t sloop_ui_menu_toggle(void);
+/* sel 越界 ESP_ERR_INVALID_ARG；未打开 ESP_ERR_INVALID_STATE。SEL 只移选中、不改页。 */
+esp_err_t sloop_ui_menu_select(uint8_t sel);
+esp_err_t sloop_ui_menu_next(void);
+esp_err_t sloop_ui_menu_prev(void);
+/* ENTER：关菜单后切页（页行）或执行 Undo/Redo；未打开 ESP_ERR_INVALID_STATE。 */
+esp_err_t sloop_ui_menu_confirm(void);
+bool sloop_ui_menu_stat(sloop_ui_menu_stat_t *out);
 
 /* 调试注入（console `UI FORCEFAIL <page>`）：强制该页构建失败（验证失败可见性）。
  * 未建页：挂起到下一次构建（一次性，构建尝试后自动解除）。
@@ -148,8 +131,8 @@ esp_err_t sloop_ui_force_page_build_failure(uint8_t page, bool on);
  * 错误状态条留在屏上，本函数仍返回 ESP_OK。 */
 esp_err_t sloop_ui_start(void);
 
-/* P4-E Task 5：palette/side theme 的运行时应用与 ZOOM 大读数条。主题应用复用组切换
- * 销毁序；ZOOM 是屏幕层懒建的唯一 label，不计入任何页面 est。 */
+/* P4-E Task 5：palette/side theme 的运行时应用与 ZOOM 大读数条。主题应用复用
+ * 「删全部已建页 → 重建当前页」；ZOOM 是屏幕层懒建的唯一 label，不计入任何页面 est。 */
 struct knob;
 void sloop_ui_theme_apply(const sloop_settings_t *s);
 void sloop_ui_rebuild_all(void);
@@ -159,9 +142,9 @@ void sloop_ui_zoom_knob(const struct knob *k);
  * 7=(空位，未注册) 8=SAMPLE 9=PROJECTS 10=PRESETS 11=SONG 12=DSYN 13=FM6P 14=SYSTEM
  * 15=MOD(退役) 16=SCALE(退役) 17=VOICE(退役) 18=TOOLS（同 app_page_t；退役页 id 不
  * 重编号、也不再注册）；首次进入时构建该页。
- * 组作用域（ADR-005 §3）：目标页与当前页不同组时，顺序固定为「建目标页 →
- * 切到目标页 → 销毁源组全部已建页（含原当前页）」——因此离开组后源组 built=0；
- * 同组内切页只改显隐（已建页不重建）。快照里的组/子签选中态随页更新。
+ * 单页作用域（5F D4 / spec §7.4）：顺序固定为「建目标页 → 隐藏全部已建页 →
+ * 销毁目标页之外所有已建页（含原当前页；失败页的半成品也回收）」；同页重入只保证
+ * 可见/刷新、不重建。
  * 可从任意任务调用（内部加锁）。返回：ESP_OK = 已落地；ESP_ERR_INVALID_ARG =
  * 非法页 id 或该页未注册（console 打印 `UI ERR not_registered <id>`）；
  * ESP_ERR_INVALID_STATE = UI 未启动；ESP_ERR_TIMEOUT = LVGL 锁超时

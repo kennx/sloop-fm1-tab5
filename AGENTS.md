@@ -51,12 +51,12 @@ sloop-fm1-tab5/
 │   ├── deferred-issues.md         # 延迟处理问题清单（活文档：解决即删，见 §6）
 │   ├── design/                    # 架构决策与移植路线图（001-idf-version、002-port-roadmap、003-phase2-entry、004-upstream-import、005-ui-architecture、006-keyboard-mapping、007-audio-lifecycle、008-param-pages、009-storage-backend、010-sequencer-arranger、011-sound-design、012-feature-parity-checklist、013-usb-midi-host、014-dual-mode-scheduling、015-uac-audio-path、016-media-assets-and-patterns、017-audio-deadline-and-ui-acceleration、018-shell-menu-single-page-scope）
 │   ├── superpowers/               # AI 协作工作流产物：specs/（移植设计规格）与 plans/（分阶段详细实施计划）
-│   └── dev/                       #    开发日志/环境/档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d,5e}.md）
+│   └── dev/                       #    开发日志/环境/档案（device-notes.md、verification-log.md、closeout-phase{4,5a,5b1,5b2,5b3,5c,5d,5e,5f}.md）
 │       └── reference/             #    AGENTS.md 拆出的全文参考（本文件只留索引）：firmware-map.md 组件现状 · scripts.md 脚本逐条 ·
 │                                     console-and-injection.md 命令与注入 · verification-gates.md 门禁判据；门禁证据入 dev/verify/
 ├── firmware/                      # ESP-IDF 工程（v5.5.5，target esp32p4，骨架已初始化并真机验证）
 │   ├── main/                      #    应用入口（display / console / keyboard / audio bring-up + sloop_state / sloop_ui 启动；详见 `docs/dev/reference/firmware-map.md`）
-│   ├── components/                #    tab5_keyboard/sloop_core/sloop_hal_tab5/sloop_media/sloop_state/sloop_ui/usb_fm1/editor_proto/fm1_ctrl/fm1_state/fm1_sync/sloop_fs/sloop_patterns/sloop_sample（逐组件见 `docs/dev/reference/firmware-map.md`）
+│   ├── components/                #    tab5_keyboard/sloop_core/sloop_hal_tab5/sloop_media/sloop_state/sloop_ui（`src/fonts/` 位图字体、`src/ui_menu.h` 页序表、`src/shell_menu.c` 菜单浮层）/usb_fm1/editor_proto/fm1_ctrl/fm1_state/fm1_sync/sloop_fs/sloop_patterns/sloop_sample（逐组件见 `docs/dev/reference/firmware-map.md`）
 │   ├── sdkconfig.defaults         #    含本机批次适配（P4 v1.3 样片，见 docs/dev/device-notes.md）
 │   ├── dependencies.lock          #    组件版本锁（入库，保证 BSP 屏幕批次探测等行为可复现）
 │   └── partitions.csv             #    已落地（单 factory app 8MB + sloopstore 0x810000/0x68000 + FATFS storage 0x878000 + NVS，无 OTA A/B，回滚=重烧；ADR-009 §1）
@@ -115,12 +115,15 @@ sloop-fm1-tab5/
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
 | `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
-| `scripts/inject/{live,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit,patterns,recorder}.sh [PORT]` | 十六条注入场景（`UI`→`TAP`/`KEY`→`STATE`/`ENG`→`SCR`；自归一；逐场景见参考） |
-| `scripts/soak.py PORT [--duration 1800] [--interval 300] [--cycle 12] [--save-window N] [--section-capture]` | 稳定性 soak（播放中循环编辑/切页/音符 + 周期采样与判定；`--save-window`、`--section-capture`） |
+| `scripts/inject/{live,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit,patterns,recorder}.sh [PORT]` | 十六条注入场景（逐场景见参考；全部入口自归一） |
+| `scripts/soak.py PORT [--duration 1800] [--interval 300] [--cycle 12] [--save-window N] [--section-capture]` | 稳定性 soak（播放中循环编辑/切页/音符 + 周期采样与判定；`--save-window`/`--section-capture`） |
 | `scripts/soak-selftest.py` | soak 自身的 host 单测（无设备） |
 | `scripts/verify.sh [PORT]` | 一键：构建 → 烧录 → 等启动 → 截屏 |
-| `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/FUN4/FUN1）+ `expected.json`；`--host-check` 交叉校验 |
-| `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2 主题）fixture；`--selftest` 离线校验 |
+| `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/4/1）+ `expected.json`；`--host-check` 交叉校验 |
+| `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2）fixture；`--selftest` 离线校验 |
+| `scripts/gen-theme-colors.py [--check]` | 探针色表：生成/校验 `scripts/theme_colors.json`（7 档） |
+| `scripts/gen-fonts.sh [--check]` | 生成/校验 JetBrains Mono 三档位图字体（`lv_font_conv@1.5.3 --no-compress`，源 = Sloop Go 副本 TTF）；`--check` 逐字节比对，漂移 rc 1 |
+| `scripts/font-metrics.py [--json]` | 三档等宽字体的关键 label 宽度门禁（读 `adv_w` + 页内盒宽宏，任一超宽 rc 1） |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
 | `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（隐藏 `--inject-drift`，仅测试） | 全页面截屏矩阵 + 联系表（15 页 × 状态 = 38 条目，锚点抽检，`LIVEHASH` 守卫；`device`/`recorder` 按链路条件 SKIP；`--selftest` 离线） |
@@ -140,17 +143,7 @@ scripts/flash.sh --monitor       #    需要看启动日志/运行日志时
 
 ### 5.3 截屏协议（固件侧必须实现的接口约定）
 
-Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导出命令（USB Serial/JTAG，CDC 速率下 1280×720 RGB565 约 1.8MB，数秒内完成）：
-
-1. PC 发送行命令：`SCR\n`
-2. 固件响应头：`SCR <width> <height> <fmt> <len>\n`（fmt ∈ `rgb565` | `rgb888`，len 为字节数）
-3. 固件随后发送 **len 字节裸二进制**（帧缓冲原样：rgb565 为小端，rgb888 为 RGB 字节序）
-4. 尾标记：`SCR OK\n`
-5. 失败令牌：固件侧任一步失败时改回 `SCR ERR <原因>\n`（如 `display_panel_not_ready`、`spiram_malloc_failed`、`lvgl_lock_timeout`）；PC 工具收到须**快速失败**（`scripts/screenshot.py` 即时报错退出，不等超时）
-
-导出帧为**旋转后的横屏逻辑帧**（1280×720）：面板物理为竖扫 720×1280，固件发送前已按 `firmware/main/display.c` 的旋转几何旋出横屏帧——PC 侧拿到的即屏幕所见帧，无需再旋转。
-
-固件实现要求：console 注册 `SCR`；取**完整稳定帧**（双缓冲下取非活动帧或暂停刷新），避免撕裂。**截屏前的页面选择用 console `UI <页名>`**（15 页，如 `mixer|sound|tools|sample|seq|live|patterns|recorder|song|system|device`；`play|transport|tracks` 已删名 ⇒ `UI ERR page`，`global|fx|mod|scale|voice|step` 未注册 ⇒ `UI ERR not_registered <id>`；同步切页会作废待执行的异步切页），`SCR` 不再需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新本节与 `scripts/screenshot.py`。
+Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导出命令 `SCR`（USB Serial/JTAG；1280×720 RGB565 约 1.8MB，数秒内完成）。请求行、响应头、裸帧字节序、`SCR OK` / `SCR ERR <原因>` 失败令牌、横屏旋转口径与固件实现要求，**全文见 `docs/dev/reference/console-and-injection.md`「SCR 截屏协议」**；PC 侧收到 `SCR ERR` 须快速失败（`scripts/screenshot.py` 即时报错退出）。**截屏前的页面选择用 console `UI <页名>`**，`SCR` 不需要页面参数；接入触摸/键盘注入见 §5.4.1。协议字段后续如扩展，须同步更新参考文件与 `scripts/screenshot.py`。
 
 ### 5.4 UI 视觉验证标准（涉及 UI 的改动必做）
 
@@ -160,7 +153,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
    - 布局与该屏设计一致（如 MIXER 屏四轨着色 蓝/绿/黄/橙，文本可读）；
    - 与改动预期状态一致（选中态、层级页面、弹窗等）。
 3. 结论写入任务报告与 verification-log；**失败截图同样晋升入库**（文件名加 `-fail`）供对比修复。
-4. 多页面/多状态验证：用 `UI <page>` 切页 + `TAP`/`KEY` 注入（§5.4.1），不必扩展 `SCR` 参数。
+4. 多页面/多状态验证：用 `UI <page>` 切页 + `TAP`/`KEY` 注入（§5.4.1）。
 
 #### 5.4.1 注入约定（console → 屏幕状态 → 断言 → 截屏）
 
@@ -170,10 +163,10 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 | 命令 | 语义（摘要） |
 |---|---|
-| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|recorder\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页；PLAY/TRANSPORT 已退役，页名回 `UI ERR page`）；无参打印当前页。页签两行 + 组作用域语义见参考 |
+| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|recorder\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页）；无参打印当前页；壳/菜单/单页作用域语义见参考 |
 | `UI DEVICE` | 只读打印 FM-1 链路投影（精确大写；逐字段格式见参考） |
 | `UI KNOB <slot> <press\|drag> <dx> <dy>` | 参数页旋钮的触摸路径注入（press / drag；环带外 `ignored (ring band)`、锁定页 `ignored (locked)`） |
-| `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |
+| `UI CLICK <x> <y>` | **物理触摸路径**注入：LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过回调）；回显只有坐标 |
 | `UI MIXER LEVEL <track>` | MIXER 逐轨电平读口（轨 0–2 = `P_LEVEL`、**鼓轨 = 全局 `G_DRLVL`**） |
 | `TAP <x> <y>` | 触摸注入：屏幕绝对坐标，`y < 72` 一律 miss；命中后执行与控件回调**同一动作函数**（各页回显格式见参考） |
 | `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3> \| KNOB <0..26> press\|drag <dx> <dy>]` | DSYN 页选择器（KIT/LANE 写状态层；PAGE 选卡片；KNOB 相对拖动） |
@@ -181,8 +174,8 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `UI FM6P <INFO\|OP\|TRACK\|SLOT\|MODE\|FOCUS>` | FM6 页选择器（算子卡 / 轨 / 槽 / Live-Store / 焦点） |
 | `UI SOUND CARD <n> SLOT <m>` / `SCROLL [<y>]` / `STATS` / `KNOB <flat> <press\|drag> <dx> <dy>` / `FOCUS [<flat>]` / `CARDTOGGLE <n>` / `PICK [<n>]` | SOUND 仪表盘：槽定位（扁平下标 + 屏幕矩形）/ 滚动 / 统计 / 槽级旋钮注入 / 焦点读写（恒为可聚焦的槽）/ 卡片折叠 / 引擎·预置·kit 选择器（页眉名字区 TAP 打开；行矩形与文字） |
 | `KEY <code> <down\|up>` / `KEY PANIC` / `KEY STATS` | 键盘注入（与物理键盘同入口）；`KEY PANIC` / `KEY STATS` |
-| `UI TAB <group>` / `UI SUB <index>` | 手指导航注入（与物理组签/子签同一动作函数） |
-| `UI MEM` / `UI FORCEFAIL <page> [on\|off]` | 页面注册表与池水位（含分组行）；`UI FORCEFAIL` 强制页面构建失败 |
+| `UI MENU [OPEN\|CLOSE\|SEL <0..16>\|NEXT\|PREV]` / `UI TAB` / `UI SUB` | ⋮ 页菜单注入（无参回显 `open/sel/page/items`）；`UI TAB/SUB` 已删除 ⇒ `UI ERR tab_removed` |
+| `UI MEM` / `UI FORCEFAIL <page> [on\|off]` | 页面注册表与池水位（`built≤1`、无分组行）；`UI FORCEFAIL` 强制构建失败（逐字段格式见参考） |
 | `UI LOCKHOLD <ms>` | 调试注入：验证 quiesce 失败路径 |
 | `UI WINDOW [<start> <len>]` | 步窗（`step_window_t`，UI 局部态） |
 | `UI LANE [<0..15>]` | Sequencer 页选中的鼓 lane（页内局部态） |
@@ -200,7 +193,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 - 命中矩形与控件布局**同源**：页内用同一组布局宏建控件、算 hit-test，禁止另抄一份坐标数字。
 - 状态断言用 `STATE SNAP` / `ENG SNAP` / `ENG STEP` / `ENG PRESET`（逐字段格式见参考）；`STATE SNAP FULL` 追加步列明细，默认不打印。
 - 场景逻辑集中在 `scripts/inject/inject.py`（pyserial）；脚本须可重复（必要时先归一基线），退出码 0 才算通过。
-- **同拍语义（nav 场景）**：「同一 30ms UI tick」用一次性批写多行实现（`Session.cmd_batch`，行间无主机延迟；单条命令慢路径往返 ~50ms，逐条发送必然跨拍），并用批内追加的 `UI` 在设备侧自证前提——`KEY tab` 与 `KEY PANIC` 之间若被一拍插入，页面已前进，批内 `UI` 读数就会暴露；3 组 `KEY tab` 按下/释放（down+up 配对，防「重复按下沿去抖」假通过）同理：批内 `UI` 仍是起点页 ⇒ 按下之间无拍执行。前提不成立记为工具侧「重新对齐」（日志注记，不判固件失败），最多 5 次；只有前提成立后的页面断言才计入 PASS/FAIL。
+- **同拍语义（nav 场景）**：「同一 30ms UI tick」用一次性批写多行实现（`Session.cmd_batch`；单条命令往返 ~50ms，逐条发送必然跨拍），并用批内追加的 `UI` 在设备侧自证前提——`KEY tab` 与 `KEY PANIC` 之间若被一拍插入，页面已前进，批内 `UI` 读数就会暴露；3 组 `KEY tab` 按下/释放（down+up 配对，防假通过）同理：批内 `UI` 仍是起点页 ⇒ 按下之间无拍执行。前提不成立记为工具侧「重新对齐」（日志注记），最多 5 次；只有前提成立后的页面断言计入 PASS/FAIL。
 - **transcript 必须是原始回显**：串口字节逐字节写日志，不裁剪、不手改、不摘述；只允许 `# [inject] ...` 前缀的工具注记（非固件输出），SCR 的二进制帧体不入日志。日志与截图落 `firmware/build/verify/`，门禁证据按 §5.4(1) 晋升。
 
 ### 5.5 验证门禁（任务完成的定义）
@@ -217,10 +210,10 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`seq-notes-test.sh`、`synth-test.sh`、`media-test.sh`、`sloop-rec-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
 | 设备自检与堆 | `python3 scripts/device-selftest.py` **182/182**；`python3 scripts/selftest-heap.py` PASS；`python3 scripts/desc-check.py` PASS |
 | 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十六条场景（`step_edit` 的 ⑦ 为操作员待办）+ 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
-| 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900`（阶段收口 3h）退出码 0；判据与口径见参考 |
+| 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900` 退出码 0；判据见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |
 | 联动协议 | `python3 scripts/fm1-smoke.py --selftest` 退出码 0；接有 FM-1 且操作员在场时 `python3 scripts/fm1-smoke.py PORT` 退出码 0（末行 `FM1 SMOKE PASS 7/7`；未跑列为 WAITING_OPERATOR，不等于通过） |
-| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返） |
+| scripts/ 工具改动 | `python3 scripts/screenshot.py --selftest` 退出码 0（解码/协议路径离线自测）；`python3 scripts/sample_upload.py --selftest` 退出码 0（采样 header/CRC/zone 与上传序列离线自测）；`python3 scripts/gen_settings_fixture.py --selftest` 退出码 0（PER3/THM2/FAVS fixture 与 CRC 离线自测）；`python3 scripts/screenshot_matrix.py --selftest` 退出码 0（截屏矩阵的离线自测：`MATRIX` 完整性、主题色派生、锚点判定、联系表拼装、CSV 往返）；`python3 scripts/gen-theme-colors.py --check` 退出码 0（颜色表无漂移）；`scripts/gen-fonts.sh --check` 退出码 0（三档字体与生成器逐字节一致）；`python3 scripts/font-metrics.py` 退出码 0（关键 label 文本宽 ≤ 源宏盒宽） |
 
 > **已知豁免**：kconfig 重新生成后的首个 configure pass 会出现一对 CMake 提示（`build.cmake:631` 警告 + `Missing kconfig option. Re-run the build process...`），紧接的第二次构建即消失——这是 IDF 已知行为，门禁按第二次构建的输出判定。
 

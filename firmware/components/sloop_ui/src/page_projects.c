@@ -2,7 +2,7 @@
  * PROJECTS 页（FILE 组，P4-B Task 12）：工程槽 A–D 的状态 + SAVE/LOAD/ERASE
  *
  * 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H）：
- * - 状态行 (24,20) 28pt（`SAVE OK` / `EMPTY` / `STOP BEFORE SAVE` / `SAVE ERROR` /
+ * - 状态行 (24,20) 28pt、文本右贴（宽 1240）（`SAVE OK` / `EMPTY` / `STOP BEFORE SAVE` / `SAVE ERROR` /
  *   `NO STORAGE`，映射见 theme.h 的 ui_file_status_text）；页名由下行子签承担；
  * - 4 张卡 x = 24 + k*312，y = 100，296×400：字母 A..D（40pt）(20,16)、
  *   状态/哈希两行 (20,84) 20pt、三个按钮 SAVE/LOAD/ERASE（100×40，x=98，
@@ -126,17 +126,17 @@ static void styles_init(void)
         lv_style_set_bg_opa(&s_st_btn[i], LV_OPA_COVER);
         lv_style_set_bg_color(&s_st_btn[i], lv_color_hex(btn_bg[i]));
         lv_style_set_text_color(&s_st_btn[i], lv_color_hex(btn_fg[i]));
-        lv_style_set_text_font(&s_st_btn[i], &lv_font_montserrat_16);
+        lv_style_set_text_font(&s_st_btn[i], &jbmono_14);
         lv_style_set_text_align(&s_st_btn[i], LV_TEXT_ALIGN_CENTER);
         lv_style_set_pad_top(&s_st_btn[i], 11); /* 16pt 行高 ~18px：上下各 ~11 居中 */
     }
 
     lv_style_init(&s_st_letter);
-    lv_style_set_text_font(&s_st_letter, &lv_font_montserrat_28);
+    lv_style_set_text_font(&s_st_letter, &jbmono_28);
     lv_style_set_text_color(&s_st_letter, lv_color_hex(UI_TEXT));
 
     lv_style_init(&s_st_detail);
-    lv_style_set_text_font(&s_st_detail, &lv_font_montserrat_20);
+    lv_style_set_text_font(&s_st_detail, &jbmono_20);
     lv_style_set_text_color(&s_st_detail, lv_color_hex(UI_TEXT_DIM));
 }
 
@@ -216,9 +216,10 @@ lv_obj_t *page_projects_build(lv_obj_t *parent)
     s_status = lv_label_create(parent);
     UI_BUILD_CHECK(s_status);
     lv_label_set_text(s_status, "SELECT A SLOT");
-    lv_obj_set_size(s_status, 1200, 40);
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_28, 0);
+    lv_obj_set_size(s_status, 1240, 40);
+    lv_obj_set_style_text_font(s_status, &jbmono_28, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
+    lv_obj_set_style_text_align(s_status, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(s_status, 24, 20);
 
     static const char *const k_letters[SLOOP_STORE_PROJECTS] = {"A", "B", "C", "D"};

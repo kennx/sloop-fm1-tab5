@@ -2,7 +2,7 @@
  * Samples 页（5E-2 Task 10；sloop_ui 内部头文件）。
  *
  * 上游蓝本 Sloop Go 1.8.0 `SamplesScreen.kt` / `SamplesEditor.kt` / `proto/Smp.kt`：
- * 页眉（Samples + 槽下拉 + 名字 + Send + Play on 1/2/3）、引擎 6 槽卡、Files/Chop 两张
+ * 页眉（槽下拉 + 名字 + Send + Play on 1/2/3；页名由 5F 壳承担）、引擎 6 槽卡、Files/Chop 两张
  * 模式、文件列表 / 波形 + Chop 面板、底部 16 个 chop 键垫。一个无样式全页对象自绘
  * （与 SONG/LIVE 同型），几何与命中在 page_sample_layout.h（纯数据，host 同源）。
  *

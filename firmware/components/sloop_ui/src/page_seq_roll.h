@@ -20,7 +20,7 @@
 #include "sloop_state.h"
 #include "sloop_ui.h"
 #include "seq_notes.h"
-#include "ui_nav.h"
+#include "theme.h"
 
 /* ---- 布局（页面区相对坐标；页面区绝对 y 起点 = UI_TAB_BAR_H）------------------------------------------ */
 #define SEQ_W UI_W

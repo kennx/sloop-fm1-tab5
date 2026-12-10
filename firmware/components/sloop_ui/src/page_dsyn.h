@@ -1,7 +1,7 @@
 /*
  * DSYN 鼓合成编辑页（sloop_ui 内部头文件；5E-3 Task 14）。
  *
- * 一页 = 页眉（`Drum synth` / SYNn / kit 名 / Reset / 状态行）+ 动作卡（Store 横幅、
+ * 一页 = 页眉（SYNn / kit 名 / Reset / 状态行；页名由 5F 壳承担）+ 动作卡（Store 横幅、
  * Store / Use on drum track / 名字输入 / From + Copy）+ 四张自绘参数卡（TONE 11 /
  * NOISE 7 / FILTER 5 / OUTPUT 2 + CRUSH / S&H）+ 底部 16 lane 垫条。几何与组合写规则
  * 在 dsyn_layout.{h,c}（纯数据/纯函数，host 单测）；卡片/垫条各自只有 1 个 LVGL 对象。

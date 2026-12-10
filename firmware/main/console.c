@@ -2494,21 +2494,12 @@ static int ui_mem_dump(void)
     static const char *const states[] = {"unbuilt", "built", "failed"};
     uint32_t sum_est = 0;
     for (uint8_t i = 0; i < ps.registered; i++) sum_est += ps.pages[i].est_bytes;
-    printf("UI MEM pool_used=%u pool_free=%u pool_total=%u registered=%u built=%u failed=%u sum_est=%u reserve=%d group=%s lvgl_stack_free=%u\n",
+    uint8_t cur = sloop_ui_current_page();
+    const char *cur_name = cur < APP_STATE_PAGES ? k_page_names[cur] : "-";
+    printf("UI MEM pool_used=%u pool_free=%u pool_total=%u registered=%u built=%u failed=%u sum_est=%u reserve=%d page=%s lvgl_stack_free=%u\n",
            (unsigned)ps.pool_used, (unsigned)ps.pool_free, (unsigned)ps.pool_total,
            (unsigned)ps.registered, (unsigned)ps.built, (unsigned)ps.failed, (unsigned)sum_est,
-           (int)(ps.pool_total - sum_est),
-           ps.current_group < ps.group_count ? ps.groups[ps.current_group].name : "-",
-           (unsigned)ps.lvgl_stack_free);
-    /* 分组水位（ADR-005 §5）：sum_est = 组内已注册成员 est（静态预算），
-     * sum_delta = 组内已建成员的池增量；离开组后 built/sum_delta 回 0。
-     * build_ms = 最近一次跨组进入/组内首建的耗时（≤100ms 预算口径）。 */
-    for (uint8_t g = 0; g < ps.group_count; g++) {
-        const sloop_ui_group_stat_t *gr = &ps.groups[g];
-        printf("UI MEM GROUP %s built=%u sum_est=%u sum_delta=%u build_ms=%u\n", gr->name,
-               (unsigned)gr->built, (unsigned)gr->sum_est, (unsigned)gr->sum_delta,
-               (unsigned)gr->build_ms);
-    }
+           (int)(ps.pool_total - sum_est), cur_name, (unsigned)ps.lvgl_stack_free);
     for (uint8_t i = 0; i < ps.registered; i++) {
         const sloop_ui_page_stat_t *p = &ps.pages[i];
         printf("UI MEM page id=%u title=%s state=%s est=%u delta=%d build_ms=%u\n", (unsigned)p->id,
@@ -2843,6 +2834,65 @@ static int ui_device_dump(void)
     return 0;
 }
 
+static int ui_menu_print(void)
+{
+    sloop_ui_menu_stat_t st;
+    if (!sloop_ui_menu_stat(&st)) {
+        printf("UI ERR not_started\n");
+        return 1;
+    }
+    printf("UI MENU open=%u sel=%u page=%s items=%u\n", st.open ? 1u : 0u, (unsigned)st.sel,
+           st.page != NULL ? st.page : "-", (unsigned)st.items);
+    return 0;
+}
+
+/* UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV]（5F D3）：页菜单的状态/动作注入面。
+ * 无参固定打印 `UI MENU open=<0|1> sel=<n> page=<console 页名> items=17`
+ *（page = 选中行的 console 页名；Undo/Redo 行回 "-"）。SEL 只移选中、不改页——
+ * 落页靠 `KEY 0x3D`（ENTER）。失败令牌：`UI ERR menu (closed|invalid|lock_timeout)`。 */
+static int ui_menu_command(int argc, char **argv)
+{
+    if (sloop_ui_current_page() >= APP_STATE_PAGES) {
+        printf("UI ERR not_started\n");
+        return 1;
+    }
+    if (argc == 2) return ui_menu_print();
+    const bool is_sel = argc == 4 && strcasecmp(argv[2], "sel") == 0;
+    const bool is_cmd = argc == 3 && (strcasecmp(argv[2], "open") == 0 ||
+                                      strcasecmp(argv[2], "close") == 0 ||
+                                      strcasecmp(argv[2], "next") == 0 ||
+                                      strcasecmp(argv[2], "prev") == 0);
+    if (!is_sel && !is_cmd) {
+        printf("用法: UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV]\n");
+        return 1;
+    }
+    esp_err_t ret = ESP_OK;
+    if (strcasecmp(argv[2], "open") == 0) {
+        ret = sloop_ui_menu_open();
+    } else if (strcasecmp(argv[2], "close") == 0) {
+        ret = sloop_ui_menu_close();
+    } else if (strcasecmp(argv[2], "next") == 0) {
+        ret = sloop_ui_menu_next();
+    } else if (strcasecmp(argv[2], "prev") == 0) {
+        ret = sloop_ui_menu_prev();
+    } else {
+        char *end = NULL;
+        long sel = strtol(argv[3], &end, 0);
+        if (end == argv[3] || *end != '\0' || sel < 0 || sel >= 17) {
+            printf("UI ERR menu (invalid)\n");
+            return 1;
+        }
+        ret = sloop_ui_menu_select((uint8_t)sel);
+    }
+    if (ret == ESP_OK) return ui_menu_print();
+    if (ret == ESP_ERR_TIMEOUT) printf("UI ERR menu (lock_timeout)\n");
+    else if (ret == ESP_ERR_INVALID_ARG) printf("UI ERR menu (invalid)\n");
+    else if (ret == ESP_ERR_INVALID_STATE) printf("UI ERR menu (closed)\n");
+    else if (ret == ESP_ERR_NO_MEM) printf("UI ERR menu (mem)\n");
+    else printf("UI ERR menu (closed)\n");
+    return 1;
+}
+
 static int ui_command(int argc, char **argv)
 {
     if (argc == 1) {
@@ -2855,6 +2905,7 @@ static int ui_command(int argc, char **argv)
         return 0;
     }
     if (argc == 2 && strcasecmp(argv[1], "mem") == 0) return ui_mem_dump();
+    if (argc >= 2 && strcasecmp(argv[1], "menu") == 0) return ui_menu_command(argc, argv);
     /* UI DEVICE（无参，**精确大写**）：只读打印链路投影（5B-3）。本命令其余部分不分大小写，
      * 但 `device` 同时是页名：`UI device` / `UI Device` 仍是切页（页名表循环），只有精确的
      * `UI DEVICE` 走这里——两种用途同名，用大小写区分。 */
@@ -3542,6 +3593,12 @@ static int ui_command(int argc, char **argv)
     if (argc == 3 && strcasecmp(argv[1], "lockhold") == 0) {
         return ui_lockhold_command(argv[2]);
     }
+    /* UI TAB/SUB 已删除（5F D6）：导航注入面收敛到 `UI MENU`；旧令牌显式失败，
+     * 脚本不会静默假绿（任何参数形式都不再解析组/下标）。 */
+    if (argc >= 2 && (strcasecmp(argv[1], "tab") == 0 || strcasecmp(argv[1], "sub") == 0)) {
+        printf("UI ERR tab_removed\n");
+        return 1;
+    }
     if (argc == 2) {
         /* 只按页名/别名匹配（十进制页号留给 FORCEFAIL）：目标页 id = 匹配到的表项 */
         uint8_t want = APP_STATE_PAGES;
@@ -3585,77 +3642,7 @@ static int ui_command(int argc, char **argv)
         printf("UI ERR page\n");
         return 1;
     }
-    /* UI TAB <group> / UI SUB <index>：与物理组签/子签点击同一动作函数（R32）。
-     * TAP 对 y<72 一律 miss，这是唯一能机器覆盖手指导航路径的入口。 */
-    if (argc == 3 && strcasecmp(argv[1], "tab") == 0) {
-        if (sloop_ui_current_page() >= APP_STATE_PAGES) {
-            printf("UI ERR not_started\n");
-            return 1;
-        }
-        uint8_t found = 0xFF;
-        for (uint8_t g = 0; g < sloop_ui_group_count(); g++) {
-            const char *name = sloop_ui_group_name(g);
-            if (name != NULL && strcasecmp(argv[2], name) == 0) {
-                found = g;
-                break;
-            }
-        }
-        if (found == 0xFF) {
-            printf("UI ERR group %s\n", argv[2]);
-            return 1;
-        }
-        esp_err_t ret = sloop_ui_group_select(found);
-        uint8_t page = sloop_ui_current_page();
-        if (ret == ESP_OK) {
-            printf("UI TAB %s page=%s (%u)\n", sloop_ui_group_name(found),
-                   page < APP_STATE_PAGES ? k_page_names[page] : "?", (unsigned)page);
-            return 0;
-        }
-        if (ret == ESP_ERR_TIMEOUT) {
-            printf("UI ERR lock_timeout\n");
-        } else if (ret == ESP_ERR_NO_MEM) {
-            printf("UI ERR page_build %u\n", (unsigned)page);
-        } else if (ret == ESP_ERR_INVALID_STATE) {
-            printf("UI ERR not_started\n");
-        } else {
-            /* 组存在但没有已注册页：组签也不显示，不可点击（空组） */
-            printf("UI ERR group %s\n", sloop_ui_group_name(found));
-        }
-        return 1;
-    }
-    if (argc == 3 && strcasecmp(argv[1], "sub") == 0) {
-        if (sloop_ui_current_page() >= APP_STATE_PAGES) {
-            printf("UI ERR not_started\n");
-            return 1;
-        }
-        char *end = NULL;
-        long idx = strtol(argv[2], &end, 0);
-        /* 下行子签固定 5 个槽位（ui_nav.h UI_GROUP_MAX=5；最大的组 EDIT = 4 页）：
-         * 0..4 之外的 index 一律用法错误（与 sloop_ui_sub_select 的上界同口径）。 */
-        if (end == argv[2] || *end != '\0' || idx < 0 || idx > 4) {
-            printf("用法: UI SUB <index=0..4>（当前组的子签下标；组内最多 5 页）\n");
-            return 1;
-        }
-        esp_err_t ret = sloop_ui_sub_select((uint8_t)idx);
-        uint8_t page = sloop_ui_current_page();
-        if (ret == ESP_OK) {
-            printf("UI SUB %ld page=%s (%u)\n", idx,
-                   page < APP_STATE_PAGES ? k_page_names[page] : "?", (unsigned)page);
-            return 0;
-        }
-        if (ret == ESP_ERR_TIMEOUT) {
-            printf("UI ERR lock_timeout\n");
-        } else if (ret == ESP_ERR_NO_MEM) {
-            printf("UI ERR page_build %u\n", (unsigned)page);
-        } else if (ret == ESP_ERR_INVALID_STATE) {
-            printf("UI ERR not_started\n");
-        } else {
-            /* 下标越界或单页组（子行为空，没有可点的子签） */
-            printf("UI ERR sub %ld\n", idx);
-        }
-        return 1;
-    }
-    printf("用法: UI <mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device> | UI MEM | UI WINDOW [<start> <len>] | "
+    printf("用法: UI <mixer|seq|live|sound|analog|fm6|sample|dsyn|fm6p|projects|presets|song|system|tools|device> | UI MEM | UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV] | UI WINDOW [<start> <len>] | "
            "UI MIXER LEVEL <track=0..3> | "
            "UI LANE [<lane=0..15>]（Sequencer 页选中 lane） | UI STEPDLG [open [step] | close]（步编辑对话框） | "
            "UI DSYN [KIT <0..3> | LANE <0..15> | PAGE <0..3>] | "
@@ -3663,11 +3650,9 @@ static int ui_command(int argc, char **argv)
            "UI KNOB <slot> <press|drag> <dx> <dy> | UI CLICK <x> <y> | UI DOWN <x> <y> | UI MOVE <x> <y> | UI UP | "
            "UI DRAG <x1> <y1> <x2> <y2> [steps [hold [latch]]] | UI LPRESS <x> <y> [ms] | "
            "UI SCROLL <x> <y>（Sequencer 页滚动容器） | UI ROLL（Sequencer 页卷帘读口） | "
-           "UI TAB <group> | UI SUB <index=0..4> | "
            "UI FORCEFAIL <page> [on|off] | UI QUIESCE <on|off> | UI LOCKHOLD <ms>（无参打印当前页）\n"
            "WINDOW: start 向下对齐 16（bank = start/16，0..48），len 1..16；无参打印当前窗口\n"
            "LANE: Sequencer 页选中的鼓 lane（0..15，页内局部态）；无参打印当前值\n"
-           "TAB/SUB: 与物理组签/子签点击同一路径（TAP 不路由页签；TAB 进上次子页，SUB 切当前组子签）\n"
            "FORCEFAIL: 已建当前页立即重建到失败态（回显 state=failed）；已建非当前页回到未建态"
            "（state=unbuilt，注入待命）；未建页下一次构建失败；"
            "off 只撤销未消费的注入\n"
@@ -4416,11 +4401,12 @@ static int tap_command(int argc, char **argv)
             printf("TAP %ld,%ld page=%u -> SYS %s value=%s status=\"%s\"\n", x, y, page, row,
                    r.v ? "ON" : "OFF", text != NULL ? text : "");
         } else if (r.a == 0u) {
-            static const char *const palettes[] = {"GREEN", "AMBER", "CYAN", "RED", "MONO"};
+            static const char *const palettes[] = {"GREEN", "AMBER", "CYAN", "RED", "MONO",
+                                                   "SLOOP GO", "SLOOP GO LIGHT"};
             app_state_t st;
             state_get_copy(&st);
-            const char *value = r.v == 5 ? st.settings.theme_name
-                                         : (r.v >= 0 && r.v < 5 ? palettes[r.v] : "?");
+            const char *value = r.v == 7 ? st.settings.theme_name
+                                         : (r.v >= 0 && r.v < 7 ? palettes[r.v] : "?");
             printf("TAP %ld,%ld page=%u -> SYS COLOR value=%s status=\"%s\"\n", x, y, page, value,
                    text != NULL ? text : "");
         } else {

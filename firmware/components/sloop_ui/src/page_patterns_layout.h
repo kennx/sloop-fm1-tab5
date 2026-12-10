@@ -3,7 +3,7 @@
  * （scripts/knob-test.sh）与固件同源编译。
  *
  * 页面区（屏幕坐标减去 ui.c 的 72px 页签条）1280×648：
- *  - 页眉 y∈[4,40)：`MIDI patterns` + `Piano roll` / `Drums` 两个 chip；
+ *  - 页眉 y∈[4,40)：`Piano roll` / `Drums` 两个 chip（页名在 5F 壳里，页内不再重复）；
  *  - 列表 y∈[56,644)：8 行可见（行高 70、间距 4），每行 = 缩略图 + 名字 + `steps · notes`
  *    + Load / Rename / Delete 三个按钮；滚动后行 0 = 列表第 s_first 项。
  * 页面自绘（单对象）与 TAP 命中都只取本文件的宏，禁止另抄坐标。
@@ -17,13 +17,9 @@
 #define PAT_PAGE_H 648
 
 /* 页眉 */
-#define PAT_TITLE_X 24
-#define PAT_TITLE_Y 4
-#define PAT_TITLE_W 360
-#define PAT_TITLE_H 36
 #define PAT_CHIP_Y 8
 #define PAT_CHIP_H 32
-#define PAT_CHIP_X0 430
+#define PAT_CHIP_X0 24
 #define PAT_CHIP_W 160
 #define PAT_CHIP_GAP 12
 #define PAT_STATUS_X 780

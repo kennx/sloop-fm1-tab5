@@ -1,0 +1,119 @@
+== screenshot_matrix @ /dev/ttyACM0
+   产物目录: /tmp/opencode/5f3/rec1/matrix-20261210-165559
+  复位设备: /home/kenn/.espressif/python_env/idf5.5_py3.12_env/bin/esptool.py --chip esp32p4 -p /dev/ttyACM0 -b 460800 --after hard_reset flash_id
+  设备已重启，console 就绪（4.2s）
+  [PASS] STORE AUTO OFF
+  [PASS] R23 palette/theme_on 读回 (5, 0)（期望 5/0 = sloop_go_dark）
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] recorder-default: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (8590) sloop_console: SCR: 传输前 PSRAM 剩余 27169020 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/5f3/rec1/matrix-20261210-165559/recorder-default.png  (1280x720 rgb565)
+  [PASS] recorder-default.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-default.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-default.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-default.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-default.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-default.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: region(124,14,288,58) text 命中 279（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] recorder-default.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] recorder-default.png: count(24, 96, 324, 136) text present 命中 279（≥120） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-default.png: count(360, 96, 480, 136) accent present 命中 4603（≥2000） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] recorder-default.png: count(1000, 96, 1256, 136) track1+accent+text_dim PRESENT 命中 19900（≥2000）
+  [PASS] recorder-default.png: text(1008, 96, 1248, 136) bg 墨量 57（≥30） 右12px 0（=0）
+  [PASS] recorder-default.png: text(24, 682, 1256, 720) text_dim 墨量 155（≥80） 右12px 0（=0）
+  [PASS] recorder-default.png: (618,102) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 10）
+  [PASS] recorder-default.png: count(24, 192, 724, 218) text present 命中 134（≥60） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-menu: UI MENU 选中行 = 当前页（open=1 sel=14 page=recorder，期望 1/14/recorder）
+  [PASS] recorder-menu: 打开菜单不改页
+  [fw] SCR
+  [fw] I (23510) sloop_console: SCR: 传输前 PSRAM 剩余 27169020 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/5f3/rec1/matrix-20261210-165559/recorder-menu.png  (1280x720 rgb565)
+  [PASS] recorder-menu.png: count(127, 571, 521, 605) panel_sel present 命中 12576（≥5000） 最近 (32, 36, 32) 期望 (32, 36, 32)
+  [PASS] recorder-menu.png: (129,588) accent 实测 (24, 204, 112) 期望 (24, 204, 112)（容差 16）
+  [PASS] recorder-menu.png: (500,28) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-menu.png: (184,609) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-menu: UI MENU CLOSE: open=0
+  [PASS] recorder-menu: 关闭菜单不改页
+  [PASS] recorder-default.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 420 116
+  [PASS] REC MONITOR off
+  [PASS] UI QUIESCE on
+  [PASS] REC STOP
+  [PASS] recorder-recording: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (41630) sloop_console: SCR: 传输前 PSRAM 剩余 24312488 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/5f3/rec1/matrix-20261210-165559/recorder-recording.png  (1280x720 rgb565)
+  [PASS] recorder-recording.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-recording.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-recording.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-recording.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-recording.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-recording.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-recording.png: region(124,14,288,58) text 命中 279（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-recording.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] recorder-recording.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] recorder-recording.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] recorder-recording.png: count(360, 96, 480, 136) error present 命中 4559（≥2000） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] recorder-recording.png: count(496, 96, 596, 136) error present 命中 135（≥20） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] recorder-recording.png: count(1000, 96, 1256, 136) error present 命中 10031（≥2000） 最近 (248, 96, 24) 期望 (248, 96, 24)
+  [PASS] recorder-recording.png: count(24, 96, 324, 136) text present 命中 279（≥120） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-recording：删除条目 take 文件
+  [PASS] UI QUIESCE off
+  [PASS] recorder-recording.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+  [PASS] FS SD MOUNT
+  [PASS] UI recorder
+  [PASS] TAP 682 116
+  [PASS] recorder-test: 落地页 page=23（期望 23）
+  [fw] SCR
+  [fw] I (57620) sloop_console: SCR: 传输前 PSRAM 剩余 24312488 字节
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /tmp/opencode/5f3/rec1/matrix-20261210-165559/recorder-test.png  (1280x720 rgb565)
+  [PASS] recorder-test.png 解码 size=(1280, 720) mode=RGB（期望 1280×720 RGB）
+  [PASS] recorder-test.png: (620,4) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-test.png: (620,70) panel 实测 (8, 12, 8) 期望 (8, 12, 8)（容差 16）
+  [PASS] recorder-test.png: (16,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-test.png: (70,20) panel_hi 实测 (24, 24, 24) 期望 (24, 24, 24)（容差 16）
+  [PASS] recorder-test.png: region(64,12,112,60) text 命中 12（≥6） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: region(124,14,288,58) text 命中 279（≥96） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: count(288, 14, 760, 58) text absent 命中 0（=0） 最近 (8, 12, 8) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: count(768, 8, 1272, 34) text+text_dim+accent+error PRESENT 命中 202（≥60）
+  [PASS] recorder-test.png: count(768, 38, 1272, 64) text+text_dim+accent PRESENT 命中 93（≥40）
+  [PASS] recorder-test.png: count(612, 96, 752, 136) accent present 命中 5381（≥2000） 最近 (24, 204, 112) 期望 (24, 204, 112)
+  [PASS] recorder-test.png: count(24, 648, 1256, 680) text_dim present 命中 86（≥40） 最近 (184, 188, 184) 期望 (184, 188, 184)
+  [PASS] recorder-test.png: count(36, 402, 548, 428) text present 命中 81（≥40） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] recorder-test.png: count(24, 96, 324, 136) text present 命中 279（≥120） 最近 (240, 240, 240) 期望 (240, 240, 240)
+  [PASS] REC MONITOR off
+  [PASS] recorder-test.png: 条目后 LIVEHASH 2B3FB20F == 归一起点 2B3FB20F
+[SKIP] recorder-no-link: needs link=none（got ready: FM-1 attached） — 条目未验证（硬件前提不满足；不是通过）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] UI seq
+  [PASS] 四轨引擎·预置回到起点：{0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}（期望 {0: (9, 0), 1: (0, 0), 2: (0, 0), 3: (0, 0)}）
+  [PASS] 选轨/步窗/页/palette/theme 回到起点：(0, (0, 16), 20, 5, 0)（期望 (0, (0, 16), 20, 5, 0)）
+  [PASS] LIVEHASH 2B3FB20F == 起点 2B3FB20F
+  [PASS] STORE AUTO on
+[INFO] PNG 3/4 张（SKIP 1 条：['recorder-no-link']）；锚点 42 个；截屏复位重试 0 次
+[INFO] 工作工程已核对回到起点（LIVEHASH 2B3FB20F）；autosave 回到原来的 on
+[INFO] 联系表 2 张
+[PASS] screenshot_matrix: 3 条目全部解码、锚点命中、每条目后 LIVEHASH 不变、起点还原；**SKIP 1 条未验证**（硬件前提不满足，换条件后补跑）：['recorder-no-link']（/tmp/opencode/5f3/rec1/matrix-20261210-165559）

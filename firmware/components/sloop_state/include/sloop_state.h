@@ -297,13 +297,13 @@ typedef enum {
  *  sloop_seq_frozen() 与 sloop_store_ready() 才能把三种状态行文案分开。
  *
  *  P4-E Task 4：设置与平台（spec §7）：
- *  CMD_SETTINGS_SET  a=sloop_set_field_t v=值：值域**在状态层**钳位（palette 0..4、
+ *  CMD_SETTINGS_SET  a=sloop_set_field_t v=值：值域**在状态层**钳位（palette 0..6、
  *                    lowcut/zoom/theme_on 0|1、lights 0..3、reso 0..10）后下发
  *                    sloop_store_settings_set（只改内存 + 应用上游 static + 置 settings
  *                    dirty；落盘由 1s 任务的静默窗口完成，store/HAL 内部再钳一次）。
  *                    字段越界 ⇒ 不调存储、settings_status = INVALID。成功同拍刷 settings
  *                    投影（palette/theme 由 UI 据此重着色；theme_name 随同一投影刷新，
- *                    供 SYSTEM 页的 COLOR 第 6 档显示）。
+ *                    供 SYSTEM 页的 COLOR side theme 档显示）。
  *  CMD_SYS_BRIGHT / CMD_SYS_VOLUME / CMD_SYS_OUTPUT v=值：值域在状态层钳位（bright
  *                    10..100、vol 0..100、out 0 speaker|1 headphone）后下发 HAL——平台
  *                    副作用即时生效、NVS 延迟提交（1s tick 的同一静默窗口），不取引擎锁、

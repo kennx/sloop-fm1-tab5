@@ -175,7 +175,7 @@ static void draw_row(lv_layer_t *layer, const lv_area_t *a, int32_t slot, const 
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
     d.base.layer = layer;
-    d.font = &lv_font_montserrat_16;
+    d.font = &jbmono_14;
     d.color = lv_color_hex(color);
     /* 16pt 行高 ≈20px：文字区从行顶 +8 起，在 36px 行里竖直居中 */
     lv_area_t ta = {.x1 = a->x1 + DEV_TEXT_X, .y1 = a->y1 + slot * DEV_ROW_H + 8,
@@ -239,7 +239,7 @@ static void device_draw(lv_event_t *e)
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
     d.base.layer = layer;
-    d.font = &lv_font_montserrat_16;
+    d.font = &jbmono_14;
     d.color = lv_color_hex(UI_BG);
     d.align = LV_TEXT_ALIGN_CENTER;
     /* 16pt 行高 ≈20px：文字区从按钮顶 + (H-20)/2 起，水平居中 */

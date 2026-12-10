@@ -622,7 +622,7 @@ static void sound_row_draw(lv_event_t *e)
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
     d.base.layer = layer;
-    d.font = &lv_font_montserrat_16;
+    d.font = &jbmono_14;
     /* 16pt 行高 ≈20px：文字区从行顶 +6 起（与 chip 行同法） */
     lv_area_t ta = {.y1 = a.y1 + 6, .y2 = a.y2};
 
@@ -881,7 +881,7 @@ static void btn_style_init(void)
     s_btn_style_ready = true;
     lv_style_init(&s_st_btn);
     lv_style_set_text_align(&s_st_btn, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_text_font(&s_st_btn, &lv_font_montserrat_28);
+    lv_style_set_text_font(&s_st_btn, &jbmono_28);
     lv_style_set_text_color(&s_st_btn, lv_color_hex(UI_TEXT));
     lv_style_set_bg_color(&s_st_btn, lv_color_hex(UI_PANEL_HI));
     lv_style_set_bg_opa(&s_st_btn, LV_OPA_COVER);
@@ -923,7 +923,7 @@ static void bank_style_init(void)
     done = true;
     lv_style_init(&s_st_bank);
     lv_style_set_text_align(&s_st_bank, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_text_font(&s_st_bank, &lv_font_montserrat_20);
+    lv_style_set_text_font(&s_st_bank, &jbmono_20);
     lv_style_set_text_color(&s_st_bank, lv_color_hex(UI_TEXT));
     lv_style_set_bg_color(&s_st_bank, lv_color_hex(UI_PANEL_HI));
     lv_style_set_bg_opa(&s_st_bank, LV_OPA_COVER);
@@ -964,7 +964,7 @@ static lv_obj_t *make_row_label(lv_obj_t *parent, int16_t x, int16_t y, int16_t 
     if (label == NULL) return NULL;
     lv_obj_set_pos(label, x, y);
     lv_obj_set_size(label, w, BANK_ROW_H);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(label, &jbmono_20, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
     lv_obj_set_style_pad_top(label, 10, 0);
     lv_obj_set_style_text_align(label, align, 0);
@@ -1064,7 +1064,7 @@ static void chip_row_draw(lv_event_t *e)
         lv_draw_label_dsc_t label;
         lv_draw_label_dsc_init(&label);
         label.base.layer = layer;
-        label.font = &lv_font_montserrat_16;
+        label.font = &jbmono_14;
         label.color = lv_color_hex(sel ? UI_BG : UI_TEXT);
         label.align = LV_TEXT_ALIGN_CENTER;
         label.text = pg->chips[c].name;
@@ -1204,7 +1204,7 @@ lv_obj_t *page_params_build(uint8_t index, lv_obj_t *parent)
 
     ui->header = lv_label_create(parent);
     UI_BUILD_CHECK(ui->header);
-    lv_obj_set_style_text_font(ui->header, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(ui->header, &jbmono_20, 0);
     lv_obj_set_style_text_color(ui->header, lv_color_hex(UI_TEXT_DIM), 0);
     lv_label_set_long_mode(ui->header, LV_LABEL_LONG_CLIP);
     lv_label_set_text(ui->header, "");

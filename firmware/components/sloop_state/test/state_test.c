@@ -1926,7 +1926,7 @@ static void case_settings_set_routes_each_field(void)
     check_ll("投影 dirty 随生效副本", s.settings.dirty, 1);
 }
 
-/* ② 钳位在状态层（下发前）：palette ≥5 ⇒ 4、reso >10 ⇒ 10、lights >3 ⇒ 3、布尔 >1 ⇒ 1；
+/* ② 钳位在状态层（下发前）：palette ≥7 ⇒ 6、reso >10 ⇒ 10、lights >3 ⇒ 3、布尔 >1 ⇒ 1；
  * 字段越界 ⇒ INVALID 且不调 store。 */
 static void case_settings_set_clamps_and_invalid(void)
 {
@@ -1935,7 +1935,7 @@ static void case_settings_set_clamps_and_invalid(void)
     app_state_t s;
 
     apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, 9);
-    check_ll("palette 9 ⇒ stub 收到 4", g_stub.settings_last_value, 4);
+    check_ll("palette 9 ⇒ stub 收到 6", g_stub.settings_last_value, 6);
     apply(CMD_SETTINGS_SET, SLOOP_SET_RESO, 0, 99);
     check_ll("reso 99 ⇒ stub 收到 10", g_stub.settings_last_value, 10);
     apply(CMD_SETTINGS_SET, SLOOP_SET_LIGHTS, 0, 7);
@@ -1947,11 +1947,11 @@ static void case_settings_set_clamps_and_invalid(void)
     apply(CMD_SETTINGS_SET, SLOOP_SET_ZOOM, 0, 0xFFFFu);
     check_ll("zoom 65535 ⇒ stub 收到 1", g_stub.settings_last_value, 1);
     apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, SLOOP_SETTINGS_PALETTES - 1u);
-    check_ll("palette 上界 4 原样", g_stub.settings_last_value, 4);
+    check_ll("palette 上界 6 原样", g_stub.settings_last_value, 6);
     check_ll("合法钳位写共 7 次", g_stub.settings_set_calls, 7);
     state_get_copy(&s);
     check_ll("钳位写 → ok", s.settings_status, APP_SETTINGS_OK);
-    check_ll("钳位后投影 palette", s.settings.palette, 4);
+    check_ll("钳位后投影 palette", s.settings.palette, 6);
     check_ll("钳位后投影 reso", s.settings.reso, 10);
 
     uint32_t calls = g_stub.settings_set_calls;
@@ -1960,7 +1960,33 @@ static void case_settings_set_clamps_and_invalid(void)
     check_ll("字段越界不调 store", g_stub.settings_set_calls - calls, 0);
     state_get_copy(&s);
     check_ll("字段越界 → invalid", s.settings_status, APP_SETTINGS_INVALID);
-    check_ll("字段越界投影不变", s.settings.palette, 4);
+    check_ll("字段越界投影不变", s.settings.palette, 6);
+}
+
+/* ②b 5F-2：palette 扩到 0..6（5/6 = SLOOP GO 深/浅），7+ 钳到 6；旧对象 0..4 原样接受
+ * （不迁移）、无对象默认 5（SLOOP GO 深色）；对象格式不变（PER3 的 palette word）。 */
+static void case_settings_palette_sloop_go(void)
+{
+    stub_engine_reset();
+    state_init();
+    app_state_t s;
+
+    state_get_copy(&s);
+    check_ll("无对象默认 palette=5", s.settings.palette, 5);
+    check_ll("stub 后端默认 palette=5", g_stub.settings.f.palette, 5);
+
+    for (uint32_t p = 0; p <= 6u; p++) {
+        apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, (uint16_t)p);
+        check_ll("palette 0..6 原样下发", g_stub.settings_last_value, p);
+        state_get_copy(&s);
+        check_ll("palette 0..6 投影", s.settings.palette, p);
+    }
+    apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, 7);
+    check_ll("palette 7 ⇒ 6", g_stub.settings_last_value, 6);
+    apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, 99);
+    check_ll("palette 99 ⇒ 6", g_stub.settings_last_value, 6);
+    state_get_copy(&s);
+    check_ll("钳位后投影 6", s.settings.palette, 6);
 }
 
 /* ③ store 拒绝的映射：INVALID_STATE（诊断冻结/存储未就绪）⇒ BLOCKED、INVALID_ARG ⇒
@@ -1976,8 +2002,8 @@ static void case_settings_set_blocked_frozen(void)
     apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, 1);
     state_get_copy(&s);
     check_ll("INVALID_STATE → blocked", s.settings_status, APP_SETTINGS_BLOCKED);
-    check_ll("blocked 投影不变（默认 MONO）", s.settings.palette, SLOOP_SETTINGS_PALETTES - 1);
-    check_ll("blocked 后端不变", g_stub.settings.f.palette, SLOOP_SETTINGS_PALETTES - 1);
+    check_ll("blocked 投影不变（默认 SLOOP GO 深色）", s.settings.palette, SLOOP_SETTINGS_PALETTE_DEFAULT);
+    check_ll("blocked 后端不变", g_stub.settings.f.palette, SLOOP_SETTINGS_PALETTE_DEFAULT);
 
     g_stub.settings_ret = ESP_ERR_INVALID_ARG;
     apply(CMD_SETTINGS_SET, SLOOP_SET_PALETTE, 0, 1);
@@ -4187,6 +4213,7 @@ int main(void)
     run("SAMPLE_IMPORT：槽/路径/走带/冻结校验与 media 投影", case_sample_import_cmd);
     run("SETTINGS_SET 六字段路由与同拍投影", case_settings_set_routes_each_field);
     run("SETTINGS_SET 状态层钳位与字段越界", case_settings_set_clamps_and_invalid);
+    run("SETTINGS palette 0..6（SLOOP GO 深/浅）", case_settings_palette_sloop_go);
     run("SETTINGS_SET 拒绝映射：blocked/invalid/error", case_settings_set_blocked_frozen);
     run("SYS 亮度/音量/输出：钳位/HAL 失败/headphone/投影", case_sys_bright_volume_output);
     run("REC CONFIG 成功置 settings dirty", case_rec_config_marks_settings_dirty);

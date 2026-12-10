@@ -1,0 +1,156 @@
+  [fw] SCR
+  [fw] I (232830) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+== inject device @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-device-20261210-202519.log
+  [PASS] ① valid=1 == 1（provider 已注册）
+  [PASS] ① host_ok=1 == 1（FM1 STATUS 有无 no_host）
+  [PASS] ① link=1 == FM1 STATUS link=ready
+  [PASS] ① vid=0x1209 == FM1 STATUS vid=0x1209
+  [PASS] ① pid=0x0001 == FM1 STATUS pid=0x0001
+  [PASS] ① product=Felucca == FM1 STATUS product=Felucca
+  [PASS] ① midi_if=1 == FM1 STATUS midi_if=1
+  [PASS] ① ep_in=0x81 == FM1 STATUS ep_in=0x81
+  [PASS] ① ep_out=0x01 == FM1 STATUS ep_out=0x01
+  [PASS] ① rx=499 ∈ [498, 499]（FM1 STATUS rx 前后读数；保活计数器单调）
+  [PASS] ① tx=499 ∈ [498, 499]（FM1 STATUS tx 前后读数；保活计数器单调）
+  [PASS] ① drops=0 == FM1 STATUS drops=0
+  [PASS] ① open_fail=0 == FM1 STATUS open_fail=0
+  [PASS] ① info_valid=1 == FM1 STATUS info=yes
+  [PASS] ① version="FELUCCA SLOOP 2.8.5" == FM1 INFO version="FELUCCA SLOOP 2.8.5"（无 info 时为空串）
+  [PASS] ① nengines=12 == FM1 INFO nengines=12
+  [PASS] ① p_count=71 == FM1 INFO p_count=71
+  [PASS] ① g_count=50 == FM1 INFO g_count=50
+  [PASS] ① nstep=64 == FM1 INFO nstep=64
+  [PASS] ① pe0=63 == FM1 INFO pe0=63
+  [PASS] ① ntrk=4 == FM1 INFO ntrk=4
+  [PASS] ① proto=12 == FM1 STATUS proto=12
+  [PASS] ① timeouts=0 == FM1 EVENTS timeouts=0
+  [PASS] ① stray=0 == FM1 EVENTS stray=0
+  [PASS] ① events_total=0 == FM1 EVENTS total=0
+  [PASS] ① watch_on=1 == FM1 STATUS watch=3
+  [PASS] ① UI DEVICE 投影与真值口逐字段一致（不符 0 项：[]）
+  [PASS] ① 已接：info_valid=1（期望 1）
+  [PASS] ① 已接：version="FELUCCA SLOOP 2.8.5"（前缀 FELUCCA SLOOP 2.）
+  [PASS] ① 已接：proto=12（期望 12）
+  [PASS] ① 已接：watch_on=1（期望 1：会话保活已开）
+  [PASS] ① 已接：product=Felucca（非空）
+  [PASS] ① 升级判据（与 need_upgrade 的协议项同源）：link && (!info_valid || proto != 12) ⇒ upgrade=0 == FM1 STATUS need_upgrade=0
+  [PASS] ② 起点 SEQ（只建 SEQUENCER）
+  [PASS] ② UI device → DEVICE(19)
+  [PASS] ② DEVICE 构建日志 池增量=404B 预算=3072B（期望 0 < 增量 ≤ 3,072，不得上抬）
+  [PASS] ② DEVICE 构建 耗时=2ms（0 < x ≤100）
+  [PASS] ② UI MEM page id=19 title=DEVICE state=built est=3072 delta=404（期望 built / 3,072 / 0<delta≤est）
+  [PASS] ② DEVICE build_ms=2（期望 0 < x ≤100）
+  [PASS] ② UI MEM registered=15 built=1 failed=0 sum_est=99840（期望 15 / 1 / 0 / 99,840）
+  [PASS] ② 单页作用域：built=1 page=device DEVICE=built SYSTEM=unbuilt（期望 1 / device / built / unbuilt：DEVICE 与 SYSTEM 互斥）
+  [PASS] ② UI seq
+  [PASS] ② UI live（单页）
+  [PASS] ② 有序对 SEQ（SEQ+LIVE 全建）→ DEVICE：池剩余=52956B（≥4,096）
+  [PASS] ② SEQ → DEVICE 构建日志 池增量=400B 预算=3072B 耗时=1ms
+  [PASS] ② 热身 2 组后：UI device
+  [PASS] ② 10 次 SEQ↔DEVICE 往返后 pool_free 变化 53472 → 53472（Δ=+0B，允许 |Δ| ≤ 128B）
+  [PASS] ② 单次往返的最大池下降 0B ≤ 128B（无逐次增长）
+  [PASS] ③ 起点 DEVICE
+  [PASS] ③ 前 valid=1 == 1（provider 已注册）
+  [PASS] ③ 前 host_ok=1 == 1（FM1 STATUS 有无 no_host）
+  [PASS] ③ 前 link=1 == FM1 STATUS link=ready
+  [PASS] ③ 前 vid=0x1209 == FM1 STATUS vid=0x1209
+  [PASS] ③ 前 pid=0x0001 == FM1 STATUS pid=0x0001
+  [PASS] ③ 前 product=Felucca == FM1 STATUS product=Felucca
+  [PASS] ③ 前 midi_if=1 == FM1 STATUS midi_if=1
+  [PASS] ③ 前 ep_in=0x81 == FM1 STATUS ep_in=0x81
+  [PASS] ③ 前 ep_out=0x01 == FM1 STATUS ep_out=0x01
+  [PASS] ③ 前 rx=527 ∈ [526, 527]（FM1 STATUS rx 前后读数；保活计数器单调）
+  [PASS] ③ 前 tx=527 ∈ [526, 527]（FM1 STATUS tx 前后读数；保活计数器单调）
+  [PASS] ③ 前 drops=0 == FM1 STATUS drops=0
+  [PASS] ③ 前 open_fail=0 == FM1 STATUS open_fail=0
+  [PASS] ③ 前 info_valid=1 == FM1 STATUS info=yes
+  [PASS] ③ 前 version="FELUCCA SLOOP 2.8.5" == FM1 INFO version="FELUCCA SLOOP 2.8.5"（无 info 时为空串）
+  [PASS] ③ 前 nengines=12 == FM1 INFO nengines=12
+  [PASS] ③ 前 p_count=71 == FM1 INFO p_count=71
+  [PASS] ③ 前 g_count=50 == FM1 INFO g_count=50
+  [PASS] ③ 前 nstep=64 == FM1 INFO nstep=64
+  [PASS] ③ 前 pe0=63 == FM1 INFO pe0=63
+  [PASS] ③ 前 ntrk=4 == FM1 INFO ntrk=4
+  [PASS] ③ 前 proto=12 == FM1 STATUS proto=12
+  [PASS] ③ 前 timeouts=0 == FM1 EVENTS timeouts=0
+  [PASS] ③ 前 stray=0 == FM1 EVENTS stray=0
+  [PASS] ③ 前 events_total=0 == FM1 EVENTS total=0
+  [PASS] ③ 前 watch_on=1 == FM1 STATUS watch=3
+  [PASS] ③ TAP (30, 90) → miss
+  [PASS] ③ TAP (100, 90) → miss
+  [PASS] ③ TAP (640, 300) → miss
+  [PASS] ③ TAP (1200, 650) → miss
+  [PASS] ③ TAP (0, 72) → miss
+  [PASS] ③ TAP (640, 719) → miss
+  [PASS] ③ STATE SNAP 前后一致
+  [PASS] ③ ENG SNAP 前后一致
+  [PASS] ③ 后 valid=1 == 1（provider 已注册）
+  [PASS] ③ 后 host_ok=1 == 1（FM1 STATUS 有无 no_host）
+  [PASS] ③ 后 link=1 == FM1 STATUS link=ready
+  [PASS] ③ 后 vid=0x1209 == FM1 STATUS vid=0x1209
+  [PASS] ③ 后 pid=0x0001 == FM1 STATUS pid=0x0001
+  [PASS] ③ 后 product=Felucca == FM1 STATUS product=Felucca
+  [PASS] ③ 后 midi_if=1 == FM1 STATUS midi_if=1
+  [PASS] ③ 后 ep_in=0x81 == FM1 STATUS ep_in=0x81
+  [PASS] ③ 后 ep_out=0x01 == FM1 STATUS ep_out=0x01
+  [PASS] ③ 后 rx=533 ∈ [530, 533]（FM1 STATUS rx 前后读数；保活计数器单调）
+  [PASS] ③ 后 tx=533 ∈ [530, 533]（FM1 STATUS tx 前后读数；保活计数器单调）
+  [PASS] ③ 后 drops=0 == FM1 STATUS drops=0
+  [PASS] ③ 后 open_fail=0 == FM1 STATUS open_fail=0
+  [PASS] ③ 后 info_valid=1 == FM1 STATUS info=yes
+  [PASS] ③ 后 version="FELUCCA SLOOP 2.8.5" == FM1 INFO version="FELUCCA SLOOP 2.8.5"（无 info 时为空串）
+  [PASS] ③ 后 nengines=12 == FM1 INFO nengines=12
+  [PASS] ③ 后 p_count=71 == FM1 INFO p_count=71
+  [PASS] ③ 后 g_count=50 == FM1 INFO g_count=50
+  [PASS] ③ 后 nstep=64 == FM1 INFO nstep=64
+  [PASS] ③ 后 pe0=63 == FM1 INFO pe0=63
+  [PASS] ③ 后 ntrk=4 == FM1 INFO ntrk=4
+  [PASS] ③ 后 proto=12 == FM1 STATUS proto=12
+  [PASS] ③ 后 timeouts=0 == FM1 EVENTS timeouts=0
+  [PASS] ③ 后 stray=0 == FM1 EVENTS stray=0
+  [PASS] ③ 后 events_total=0 == FM1 EVENTS total=0
+  [PASS] ③ 后 watch_on=1 == FM1 STATUS watch=3
+  [PASS] ③ UI DEVICE 投影（除计数器） 前后一致
+  [PASS] ③ TAP 后仍 DEVICE
+  [PASS] ③ UI system（DEVICE → SYSTEM 重建）
+  [PASS] ③ 单页作用域：built=1 page=system SYSTEM=built delta=5572 DEVICE=unbuilt（期望 1 / system / built / 0<delta≤est / unbuilt）
+  [PASS] ③ UI device（SYSTEM → DEVICE 重建）
+  [PASS] ③ 单页作用域回 DEVICE：构建日志 池增量/预算=392/3072（期望重建，预算 3,072）
+  [PASS] ③ UI Device（非精确大写）= 切页
+  [PASS] ③ UI Device 不打印投影
+  [PASS] ③ UI DEVICE（精确大写）= 只读投影
+  [PASS] ③ UI DEVICE 不切页
+  [PASS] ③ UI DEVICE link 与链路条件一致
+  [PASS] ③ 菜单开: open=1（sel=13 page=device items=17）
+  [PASS] ③ 菜单 17 项（items=17）
+  [PASS] ③ 菜单选 system: open=1 sel=12 page=system（实测 open=1 sel=12 page=system）
+  [PASS] ③ ENTER 落页 system (14)
+  [PASS] ③ 落页后菜单已关（open=0 sel=12）
+  [PASS] ③ UI MENU SEL 17 越界（17 项 0..16）
+  [PASS] ③ 单页作用域 built=1 page=system（期望 1 / system）
+  [PASS] ③ 菜单开: open=1（sel=12 page=system items=17）
+  [PASS] ③ 菜单 17 项（items=17）
+  [PASS] ③ 菜单选 device: open=1 sel=13 page=device（实测 open=1 sel=13 page=device）
+  [PASS] ③ ENTER 落页 device (19)
+  [PASS] ③ 落页后菜单已关（open=0 sel=13）
+  [PASS] ③ UI MENU SEL 17 越界（17 项 0..16）
+  [PASS] ③ 单页作用域 built=1 page=device（期望 1 / device）
+  [PASS] ③ 越界注入不改页
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-device-20261210-202519-device.png  (1280x720 rgb565)
+  [PASS] ④ 色点（connected）: (30,90) 实测 (24,204,112) ≈ 期望 (24,204,112)（容差 16）
+  [PASS] ④ 行 0 文字（CONNECTED）: 区域 (48, 72, 400, 108) 内 (24, 204, 112)±16 像素 104（阈值 ≥80）
+  [PASS] ④ 行 y=108 文字（product）: 区域 (48, 108, 900, 144) 内 (240, 240, 240)±16 像素 204（阈值 ≥40）
+  [PASS] ④ 行 y=144 文字（iface）: 区域 (48, 144, 900, 180) 内 (240, 240, 240)±16 像素 295（阈值 ≥40）
+  [PASS] ④ 行 y=180 文字（version）: 区域 (48, 180, 900, 216) 内 (240, 240, 240)±16 像素 181（阈值 ≥40）
+  [PASS] ④ 行 y=216 文字（proto）: 区域 (48, 216, 900, 252) 内 (240, 240, 240)±16 像素 492（阈值 ≥40）
+  [PASS] ④ 行 y=252 文字（stats）: 区域 (48, 252, 900, 288) 内 (240, 240, 240)±16 像素 351（阈值 ≥40）
+  [PASS] ④ TAB5 行（次级文本色）: 区域 (48, 288, 900, 324) 内 (184, 188, 184)±16 像素 277（阈值 ≥40）
+  [PASS] ④ 升级行缺席（connected）：页面区 (0, 72, 1280, 360) 内 UI_ERROR 像素 0（期望 0）
+  [PASS] ④ TAB5 行之后的一行是页面底色（(0, 324, 1280, 360) 内非底色像素 0，期望 0：升级行不占位）
+  [PASS] 收口：回入口页
+  [PASS] ⑤ LIVEHASH 入口 2B3FB20F == 出口 2B3FB20F（场景自证）
+  [PASS] ⑤ autosave=1 全程未动（场景不改工程）
+  [PASS] LIVEHASH 入口 2B3FB20F == 出口 2B3FB20F
+[PASS] device: 全部断言与像素抽检通过；WARN=0

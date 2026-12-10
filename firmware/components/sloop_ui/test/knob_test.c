@@ -11,14 +11,13 @@
  * 期望值来自上游生成表的实测索引（felucca_tables.h，注释标索引）与 params.c
  * param_format 的算法；不是从被测函数反推。
  *
- * P4-F Task 4 追加（参数页 chip 框架 + 九组导航的**纯数据**门禁）：page_layout.c 的
- * 布局表（页/chip/槽/drum 规则/条件 chip/est）与 ui_nav.h 的组表。槽位期望硬编码自
+ * P4-F Task 4 追加（参数页 chip 框架的**纯数据**门禁）：page_layout.c 的
+ * 布局表（页/chip/槽/drum 规则/条件 chip/est）。槽位期望硬编码自
  * docs/design/012-feature-parity-checklist.md §3（权威槽表），参数 id 用上游 core.h:48-75
  * 的枚举顺序在测试里独立复刻（tP_*）——布局表自己写的是 L_P_* 数字，抄错即 FAIL。
  * 5B-1：GLOBAL/FX/MOD/SCALE/VOICE 五张族页退役（参数由 SOUND 仪表盘的卡片承载，槽表断言
- * 在 test/sound_layout_test.c），本文件只钉 SOUND/SAMPLE 两页、chip 框架的纯规则与 14 页导航
- * （5B-3：SYS 组加 DEVICE；5D-1a：SEQ 组首张子签加 SEQUENCER；5D-2 Task 4 加 LIVE、
- * Task 6 退役 PLAY 与 TRANSPORT；5E-5 Task 24 加 PATTERNS ⇒ 8 组 / 14 页）。 */
+ * 在 test/sound_layout_test.c），本文件只钉 SOUND/SAMPLE 两页、chip 框架的纯规则、15 页页序
+ * （ui_menu.h，5F D5）与单页作用域的生命周期集合（5F D4）。 */
 #include <stdio.h>
 #include <string.h>
 
@@ -28,13 +27,15 @@
 #include "input_map.h"
 #include "knob_math.h"
 #include "page_layout.h"
+#include "page_scope.h"
 #include "page_patterns_layout.h"
 #include "page_recorder_layout.h"
 #include "page_sample_layout.h"
 #include "song_editor.h"
 #include "text_input.h"
+#include "shell_menu.h"
 #include "theme_derive.h"
-#include "ui_nav.h"
+#include "ui_menu.h"
 #include "view.h"
 
 static int g_failures;
@@ -350,11 +351,57 @@ static void case_theme_green_accent(void)
         RGB565(56, 200, 92), RGB565(120, 255, 146),
     };
     ui_theme_t t;
-    ui_theme_derive_palette(green, &t);
+    ui_theme_derive_ramp(green, &t);
     check_ll("GREEN accent", t.accent, 0x78FF92);
     check_ll("GREEN bg 不变", t.bg, 0x101418);
     static const uint32_t tracks[4] = {0x3B7BD8, 0x3FA34D, 0xE0B32A, 0xE06A1B};
     for (int i = 0; i < 4; i++) check_ll("GREEN track 不变", t.track[i], tracks[i]);
+}
+
+static void case_theme_sloop_go_dark(void)
+{
+    ui_theme_t t;
+    ui_theme_derive_palette(5u, &t);
+    check_ll("GO dark bg", t.bg, 0x000000);
+    check_ll("GO dark panel", t.panel, 0x0E0E0E);
+    check_ll("GO dark panel_hi", t.panel_hi, 0x1A1A1A);
+    check_ll("GO dark panel_sel", t.panel_sel, 0x262626);
+    check_ll("GO dark text", t.text, 0xF2F2F2);
+    check_ll("GO dark text_dim", t.text_dim, 0xBDBDBD);
+    check_ll("GO dark accent", t.accent, 0x1ECC70);
+    check_ll("GO dark error", t.error, 0xFF621A);
+    static const uint32_t tracks[4] = {0x287CFF, 0x1ECC70, 0xFFC618, 0xFF621A};
+    for (int i = 0; i < 4; i++) check_ll("GO dark track", t.track[i], tracks[i]);
+}
+
+static void case_theme_sloop_go_light(void)
+{
+    ui_theme_t t;
+    ui_theme_derive_palette(6u, &t);
+    check_ll("GO light bg", t.bg, 0xFFFFFF);
+    check_ll("GO light panel", t.panel, 0xF4F4F4);
+    check_ll("GO light panel_hi", t.panel_hi, 0xE6E6E6);
+    check_ll("GO light panel_sel", t.panel_sel, 0xD8D8D8);
+    check_ll("GO light text", t.text, 0x0A0A0A);
+    check_ll("GO light text_dim", t.text_dim, 0x4A4A4A);
+    check_ll("GO light accent", t.accent, 0x128A4C);
+    check_ll("GO light error", t.error, 0xC43A12);
+    static const uint32_t tracks[4] = {0x1F63CC, 0x128A4C, 0xB88600, 0xC94A0A};
+    for (int i = 0; i < 4; i++) check_ll("GO light track", t.track[i], tracks[i]);
+}
+
+/* 旧 settings 0..4 逐项等价：0..3 仍是 FM-1 五色派生，4 仍是 MONO。 */
+static void case_theme_palette_legacy_unchanged(void)
+{
+    ui_theme_t a, b;
+    for (uint32_t p = 0; p < 4u; p++) {
+        ui_theme_derive_palette(p, &a);
+        ui_theme_derive_ramp(ui_palette_ramps[p], &b);
+        check_ll("palette 0..3 与 ramp 派生逐字节相等", memcmp(&a, &b, sizeof a), 0);
+    }
+    ui_theme_derive_palette(4u, &a);
+    ui_theme_derive_mono(&b);
+    check_ll("palette 4 与 MONO 逐字节相等", memcmp(&a, &b, sizeof a), 0);
 }
 
 static void case_theme_custom_overrides(void)
@@ -684,7 +731,7 @@ static void case_layout_sound(void)
     check_ll("名字列左缘（ENGINE）", page_layout_sound_name_x(0, false), 42 + 12 + 11 * 6 + 8);
     check_ll("名字列左缘（PRESET）", page_layout_sound_name_x(1, false), 42 + 12 + 11 * 6 + 8);
     check_ll("名字列左缘（KIT）", page_layout_sound_name_x(0, true), 42 + 12 + 11 * 3 + 8);
-    check_ll("上下文行宽 > 0", UI_W - 16 - page_layout_sound_header_x(false) > 0, 1);
+    check_ll("上下文行宽 > 0", 1280 - 16 - page_layout_sound_header_x(false) > 0, 1);
     check_ll("上下文行不压 ± 按钮", page_layout_sound_header_x(false) < 1096, 1);
 }
 
@@ -735,91 +782,168 @@ static void case_layout_rules(void)
     check_ll("空槽锁", page_layout_slot_locked(NULL, false), 1);
 }
 
-/* 八组导航（5D-2 Task 6；5E-5 Task 24 加 PATTERNS）：组表顺序/成员/上限、TAB 扁平轮转 14 页
- * （P4-F Task 5：SOUND 取代 ANALOG+FM6；Task 6：TOOLS 进 MIX；5B-1：五张族页退役 ⇒ EDIT/MIX
- * 单页，不再有子签；5B-2：MIXER 取代 TRACKS 的组签与页名，页 id 不变；5B-3：DEVICE 进 SYS 作
- * 第二张子签；5D-1a SEQ 组首张子签 SEQUENCER；5D-2 Task 4 加 LIVE，Task 6 退役 PLAY 组与
- * TRANSPORT 页；5E-5 Task 24 SEQ 组第三张子签 PATTERNS）、组签 104px 几何。 */
-#define X_TEST_GROUP(NAME, ...) \
-    {.n = (uint8_t)(sizeof((uint8_t[]){__VA_ARGS__}) / sizeof(uint8_t)), \
-     .pages = {__VA_ARGS__}, .name = #NAME},
-static const struct {
-    const char *name;
-    uint8_t n;
-    uint8_t pages[UI_GROUP_MAX];
-} k_exp_groups[] = {UI_GROUP_LIST(X_TEST_GROUP)};
-
-static void case_nav_groups(void)
+/* 5F D4 / spec §7.4：单页作用域的生命周期集合。ui.c 的 destroy_all_pages() 用同一个
+ * 纯函数决定要销毁哪些页（keep 之外所有非 unbuilt 页）；这里按注册表状态簿记验证
+ * 「切页后其它页 built=0」，不必起 LVGL。 */
+static void case_page_scope(void)
 {
-    check_ll("组数", sizeof(k_exp_groups) / sizeof(k_exp_groups[0]), 9);
-    check_ll("UI_GROUP_COUNT（由组表数出）", UI_GROUP_COUNT, 9);
-    static const char *const names[9] = {"MIXER", "EDIT", "MIX", "SYNTH", "SEQ",
-                                         "SONG",  "FILE", "SYS", "REC"};
-    static const uint8_t counts[9] = {1, 1, 1, 3, 3, 1, 2, 2, 1};
-    static const uint8_t flat[] = {
-        APP_PAGE_TRACKS,
-        APP_PAGE_ANALOG,
-        APP_PAGE_TOOLS,
-        APP_PAGE_SAMPLE, APP_PAGE_DSYN, APP_PAGE_FM6P,
-        APP_PAGE_SEQUENCER, APP_PAGE_LIVE, APP_PAGE_PATTERNS,
-        APP_PAGE_SONG, APP_PAGE_PROJECTS, APP_PAGE_PRESETS, APP_PAGE_SYSTEM, APP_PAGE_DEVICE,
-        APP_PAGE_RECORDER,
+    uint8_t state[APP_STATE_PAGES] = {0};
+    uint8_t out[APP_STATE_PAGES];
+    state[APP_PAGE_SEQUENCER] = 1; /* 启动页已建 */
+    uint8_t n = page_scope_destroy_set(state, APP_PAGE_SEQUENCER, out);
+    check_ll("同页重入：不销毁任何页", n, 0);
+
+    /* 切到 LIVE：目标先建，源页仍在 → 只销毁源页 */
+    state[APP_PAGE_LIVE] = 1;
+    n = page_scope_destroy_set(state, APP_PAGE_LIVE, out);
+    check_ll("切页：销毁集合只含刚离开的当前页", n == 1 && out[0] == APP_PAGE_SEQUENCER, 1);
+    for (uint8_t i = 0; i < n; i++) state[out[i]] = 0;
+    uint8_t built = 0;
+    for (uint8_t p = 0; p < APP_STATE_PAGES; p++) built += state[p] == 1 ? 1 : 0;
+    check_ll("切页后其它页 built=0（恰目标页 built）", built, 1);
+    check_ll("保留页 = 目标页", state[APP_PAGE_LIVE], 1);
+
+    /* 失败页的半成品也回收；keep 自己永不出现在销毁集合 */
+    state[APP_PAGE_SAMPLE] = 2;
+    state[APP_PAGE_DSYN] = 1;
+    n = page_scope_destroy_set(state, APP_PAGE_DSYN, out);
+    check_ll("失败页也进销毁集合", n == 2 && ((out[0] == APP_PAGE_LIVE && out[1] == APP_PAGE_SAMPLE) ||
+                                                     (out[0] == APP_PAGE_SAMPLE && out[1] == APP_PAGE_LIVE)), 1);
+    bool keep_in_set = false;
+    for (uint8_t i = 0; i < n; i++) keep_in_set |= out[i] == APP_PAGE_DSYN;
+    check_ll("keep 不在销毁集合", keep_in_set, 0);
+    for (uint8_t i = 0; i < n; i++) state[out[i]] = 0;
+    check_ll("回收后仅目标页非 unbuilt", state[APP_PAGE_DSYN] == 1 && state[APP_PAGE_LIVE] == 0 &&
+                                            state[APP_PAGE_SAMPLE] == 0, 1);
+
+    /* 全部已建 → rebuild_all：keep=0xFF 时删全部已建页 */
+    memset(state, 0, sizeof(state));
+    state[APP_PAGE_SEQUENCER] = 1;
+    state[APP_PAGE_LIVE] = 1;
+    n = page_scope_destroy_set(state, 0xFF, out);
+    check_ll("rebuild_all：删全部已建页", n == 2, 1);
+}
+
+/* 5F D5：页序纯数据表 ui_menu.h。菜单顺序 = TAB 扁平轮转（UI MEM 逐页行按注册序，
+ * 不参与本表顺序契约），15 页各出现一次；page_at/index_of 往返、RECORDER→SEQ 环绕、未知页 -1。 */
+static void case_menu_order(void)
+{
+    static const uint8_t expected[15] = {
+        APP_PAGE_SEQUENCER, APP_PAGE_LIVE,     APP_PAGE_PATTERNS, APP_PAGE_SONG,
+        APP_PAGE_ANALOG,    APP_PAGE_TRACKS,   APP_PAGE_SAMPLE,   APP_PAGE_DSYN,
+        APP_PAGE_FM6P,      APP_PAGE_TOOLS,    APP_PAGE_PROJECTS, APP_PAGE_PRESETS,
+        APP_PAGE_SYSTEM,    APP_PAGE_DEVICE,   APP_PAGE_RECORDER,
     };
     uint8_t seen[APP_STATE_PAGES] = {0};
-    uint8_t fi = 0;
-    for (uint8_t g = 0; g < 9; g++) {
-        check_ll("组名", strcmp(k_exp_groups[g].name, names[g]) == 0, 1);
-        check_ll("组成员数", k_exp_groups[g].n, counts[g]);
-        check_ll("组成员 ≤ UI_GROUP_MAX", k_exp_groups[g].n <= UI_GROUP_MAX, 1);
-        for (uint8_t i = 0; i < k_exp_groups[g].n; i++) {
-            uint8_t pid = k_exp_groups[g].pages[i];
-            check_ll("扁平顺序", pid, flat[fi]);
-            check_ll("页 id 合法", pid < APP_STATE_PAGES, 1);
-            if (fi < sizeof(flat) / sizeof(flat[0])) fi++;
-            if (pid < APP_STATE_PAGES) seen[pid]++;
-        }
+    check_ll("页序表项数", UI_MENU_COUNT, 15);
+    for (uint8_t i = 0; i < UI_MENU_COUNT; i++) {
+        uint8_t pid = ui_menu_page_at(i);
+        check_ll("页序表顺序", pid, expected[i]);
+        check_ll("页 id 合法", pid < APP_STATE_PAGES, 1);
+        if (pid < APP_STATE_PAGES) seen[pid]++;
+        check_ll("page_at/index_of 往返", ui_menu_index_of(pid), (long long)i);
     }
-    check_ll("扁平页数 = 15", fi, 15);
-    /* APP_STATE_PAGES 是 24：FM6 空位、5B-1 退役的 GLOBAL/FX/MOD/SCALE/VOICE、5D-1b 退役的
-     * STEP 与 5D-2 Task 6 退役的 PLAY/TRANSPORT 不在任何组里（RECORDER 5E-6 Task 31 起进第
-     * 9 组 REC） */
     for (uint8_t p = 0; p < APP_STATE_PAGES; p++) {
-        bool retired = p == APP_PAGE_PLAY || p == APP_PAGE_STEP || p == APP_PAGE_TRANSPORT ||
-                       p == APP_PAGE_GLOBAL || p == APP_PAGE_FX || p == APP_PAGE_MOD ||
-                       p == APP_PAGE_SCALE || p == APP_PAGE_VOICE;
-        check_ll("每页恰在一个组里（页签/TAB 可达），空位与退役页除外", seen[p],
-                 p == APP_PAGE_FM6 || retired ? 0 : 1);
+        check_ll("页序表无重复且无空位/退役页", seen[p],
+                 (p == APP_PAGE_SEQUENCER || p == APP_PAGE_LIVE || p == APP_PAGE_PATTERNS ||
+                  p == APP_PAGE_SONG || p == APP_PAGE_ANALOG || p == APP_PAGE_TRACKS ||
+                  p == APP_PAGE_SAMPLE || p == APP_PAGE_DSYN || p == APP_PAGE_FM6P ||
+                  p == APP_PAGE_TOOLS || p == APP_PAGE_PROJECTS || p == APP_PAGE_PRESETS ||
+                  p == APP_PAGE_SYSTEM || p == APP_PAGE_DEVICE || p == APP_PAGE_RECORDER)
+                     ? 1
+                     : 0);
     }
-    check_ll("EDIT 唯一子页 = SOUND", k_exp_groups[1].pages[0], APP_PAGE_ANALOG);
-    check_ll("MIXER 组唯一子页 = Mixer（沿用 APP_PAGE_TRACKS）", k_exp_groups[0].pages[0],
-             APP_PAGE_TRACKS);
-    check_ll("MIXER/Mixer 页 id = 1（不重编号）", APP_PAGE_TRACKS, 1);
-    check_ll("MIX 唯一子页 = TOOLS", k_exp_groups[2].pages[0], APP_PAGE_TOOLS);
-    check_ll("TOOLS 页 id", APP_PAGE_TOOLS, 18);
-    check_ll("SYS 两成员 = SYSTEM, DEVICE（DEVICE id 19）", k_exp_groups[7].n == 2 &&
-             k_exp_groups[7].pages[0] == APP_PAGE_SYSTEM && k_exp_groups[7].pages[1] == APP_PAGE_DEVICE &&
-             APP_PAGE_DEVICE == 19, 1);
-    check_ll("REC 组唯一子页 = RECORDER（id 23）", k_exp_groups[8].n == 1 &&
-             k_exp_groups[8].pages[0] == APP_PAGE_RECORDER && APP_PAGE_RECORDER == 23, 1);
-    check_ll("组表里没有 FM6 页 id", seen[APP_PAGE_FM6], 0);
-    /* SEQ 三成员 = SEQUENCER（id 20，启动页）, LIVE（id 21）, PATTERNS（id 22）；TRANSPORT 5D-2 Task 6 退役 */
-    check_ll("SEQ 三成员 = SEQUENCER, LIVE, PATTERNS（id 20/21/22）",
-             k_exp_groups[4].n == 3 && k_exp_groups[4].pages[0] == APP_PAGE_SEQUENCER &&
-                 k_exp_groups[4].pages[1] == APP_PAGE_LIVE &&
-                 k_exp_groups[4].pages[2] == APP_PAGE_PATTERNS &&
-                 APP_PAGE_SEQUENCER == 20 && APP_PAGE_LIVE == 21 && APP_PAGE_PATTERNS == 22, 1);
-    check_ll("PLAY 组已删（没有组只含 PLAY）", seen[APP_PAGE_PLAY], 0);
-    check_ll("UI_GROUP_W", UI_GROUP_W, 104);
-    check_ll("UI_SUB_W", UI_SUB_W, 176);
-    check_ll("UI_GROUP_MAX", UI_GROUP_MAX, 5);
-    /* 组行右端 ≤ 1,280 − 216（SLOOP 标题/层提示的 reserve 线；theme.h 有静态断言） */
-    check_ll("组签行右端", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP, 1016);
-    check_ll("组签行不越 reserve", UI_TAB_X0 + 9 * (UI_GROUP_W + UI_TAB_GAP) - UI_TAB_GAP <=
-                                       UI_W - UI_TAB_RIGHT_RESERVE, 1);
-    check_ll("子签行不越 reserve", UI_TAB_X0 + UI_GROUP_MAX * (UI_SUB_W + UI_TAB_GAP) - UI_TAB_GAP <=
-                                       UI_W - UI_TAB_RIGHT_RESERVE, 1);
-    /* 最长组签 MIXER（5 字符）：16pt Montserrat 大写 ≈ 11px/字符（保守上界）须放进签宽 */
-    check_ll("MIXER 标签宽 ≤ 组签宽", 11 * 5 <= UI_GROUP_W, 1);
+    check_ll("RECORDER→SEQ 环绕",
+             ui_menu_page_at((uint8_t)((ui_menu_index_of(APP_PAGE_RECORDER) + 1) % UI_MENU_COUNT)),
+             APP_PAGE_SEQUENCER);
+    check_ll("未知页 index_of = -1", ui_menu_index_of(APP_PAGE_PLAY), -1);
+    check_ll("空位页 index_of = -1", ui_menu_index_of(APP_PAGE_FM6), -1);
+    check_ll("page_at 越界 = 0xFF", ui_menu_page_at(UI_MENU_COUNT), 0xFF);
+    /* 菜单行文字 = 页序表的菜单全名（单源；不是页注册表标题的另一份拷贝） */
+    CHECK(strcmp(ui_menu_name_at(0), "SEQ") == 0);
+    CHECK(strcmp(ui_menu_name_at(UI_MENU_COUNT - 1), "RECORDER") == 0);
+    CHECK(ui_menu_name_at(UI_MENU_COUNT) == NULL);
+    CHECK(strcmp(ui_menu_cmd_at(0), "seq") == 0);
+    CHECK(strcmp(ui_menu_cmd_at(UI_MENU_COUNT - 1), "recorder") == 0);
+    CHECK(ui_menu_cmd_at(UI_MENU_COUNT) == NULL);
+}
+
+/* 5F D3 / spec §7.1：页菜单浮层（单对象自绘）的纯几何与选中模型。打开建、关闭删由
+ * shell_menu.c 负责；这里钉住「绘制 / 命中 / 选中态同源」的那组数字：
+ *  - 面板 [124,8,524,692]，页行 y = 8+40i（i=0..14）、分隔 608..612、Undo 612..652、Redo 652..692；
+ *  - 行命中 = 行下标，分隔带 = NONE，面板外 = OUTSIDE（关闭且不透传）；
+ *  - sel 环绕 0..16；打开时初值 = 当前页在 ui_menu.h 页序表里的下标；
+ *  - Ctrl+TAB（SEL 层 K_TAB）是 ACT_MENU_TOGGLE 的唯一绑定，裸 TAB 仍是切页。 */
+static void case_shell_menu(void)
+{
+    check_ll("菜单面板 x（⋮ 右侧，保持可点）", SHELL_MENU_X, 124);
+    check_ll("菜单面板 y", SHELL_MENU_Y, 8);
+    check_ll("菜单面板宽", SHELL_MENU_W, 400);
+    check_ll("菜单面板高", SHELL_MENU_H, 684);
+    check_ll("菜单行高", SHELL_MENU_ROW_H, 40);
+    check_ll("菜单项数", SHELL_MENU_ITEM_COUNT, 17);
+    check_ll("页行数 = 页序表", SHELL_MENU_ROWS, UI_MENU_COUNT);
+    check_ll("Undo 行下标", SHELL_MENU_UNDO_ROW, 15);
+    check_ll("Redo 行下标", SHELL_MENU_REDO_ROW, 16);
+    check_ll("菜单文字 x", SHELL_MENU_TEXT_X, 140);
+    check_ll("分隔带 y", SHELL_MENU_SEP_Y, 608);
+    check_ll("分隔带高", SHELL_MENU_SEP_H, 4);
+    for (uint8_t i = 0; i < SHELL_MENU_ITEM_COUNT; i++) {
+        check_ll("页行 y = 8+40i", shell_menu_row_y(i),
+                 (long long)(i < SHELL_MENU_ROWS ? 8 + 40 * i
+                                                 : SHELL_MENU_SEP_Y + SHELL_MENU_SEP_H +
+                                                      40 * (i - SHELL_MENU_UNDO_ROW)));
+        check_ll("行高 40", shell_menu_row_h(i), SHELL_MENU_ROW_H);
+        check_ll("行命中（左端）", shell_menu_row_at(SHELL_MENU_X, shell_menu_row_y(i) + 20),
+                 (long long)i);
+        check_ll("行命中（右端）", shell_menu_row_at(SHELL_MENU_X + SHELL_MENU_W - 1,
+                                                    shell_menu_row_y(i) + 20),
+                 (long long)i);
+    }
+    check_ll("Undo 行 y", shell_menu_row_y(SHELL_MENU_UNDO_ROW), 612);
+    check_ll("Redo 行 y", shell_menu_row_y(SHELL_MENU_REDO_ROW), 652);
+    check_ll("面板底 = Redo 底 + 1", shell_menu_row_y(SHELL_MENU_REDO_ROW) + SHELL_MENU_ROW_H,
+             SHELL_MENU_Y + SHELL_MENU_H);
+    check_ll("面板外（左）= OUTSIDE", shell_menu_row_at(SHELL_MENU_X - 1, 100),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("面板外（上）= OUTSIDE", shell_menu_row_at(400, SHELL_MENU_Y - 1),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("面板外（下）= OUTSIDE", shell_menu_row_at(400, SHELL_MENU_Y + SHELL_MENU_H),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("面板外（右）= OUTSIDE", shell_menu_row_at(SHELL_MENU_X + SHELL_MENU_W, 100),
+             SHELL_MENU_HIT_OUTSIDE);
+    check_ll("分隔带 = NONE（面板内不关闭）", shell_menu_row_at(400, SHELL_MENU_SEP_Y + 1),
+             SHELL_MENU_HIT_NONE);
+    check_ll("分隔带下沿 = Undo", shell_menu_row_at(400, SHELL_MENU_SEP_Y + SHELL_MENU_SEP_H),
+             SHELL_MENU_UNDO_ROW);
+
+    /* sel 环绕 0..16（↑ 从第一项到最后一项、↓ 从最后一项回第一项） */
+    check_ll("next 从最后回 0", shell_menu_wrap(SHELL_MENU_REDO_ROW, 1), 0);
+    check_ll("prev 从 0 回最后", shell_menu_wrap(0, -1), SHELL_MENU_REDO_ROW);
+    check_ll("next 中间 +1", shell_menu_wrap(5, 1), 6);
+    check_ll("prev 中间 -1", shell_menu_wrap(5, -1), 4);
+
+    /* 打开时初值 = ui_menu_index_of(当前页)；页序表外的页落 0 */
+    check_ll("初值 = 当前页下标", shell_menu_initial_sel(APP_PAGE_TRACKS),
+             ui_menu_index_of(APP_PAGE_TRACKS));
+    check_ll("初值 MIXER = 5", shell_menu_initial_sel(APP_PAGE_TRACKS), 5);
+    check_ll("初值未注册页 = 0", shell_menu_initial_sel(APP_PAGE_PLAY), 0);
+
+    /* Ctrl+TAB（SEL 层）是 ACT_MENU_TOGGLE 的唯一绑定；裸 TAB 仍是 ACT_PAGE_NEXT */
+    uint32_t tab_n = 0;
+    for (size_t i = 0; i < INPUT_MAP_BINDING_COUNT; i++) {
+        if (k_bindings[i].code == K_TAB) tab_n++;
+    }
+    check_ll("TAB 绑定数 = 裸切页 + SEL 开合", tab_n, 2);
+    const key_binding_t *menu = input_map_find_binding(K_TAB, APP_LAYER_SEL);
+    CHECK(menu != NULL);
+    if (menu != NULL) {
+        check_ll("Ctrl+TAB = ACT_MENU_TOGGLE", menu->action, ACT_MENU_TOGGLE);
+        check_ll("Ctrl+TAB param = 0", menu->param, 0);
+    }
+    const key_binding_t *tab = input_map_find_binding(K_TAB, 0);
+    CHECK(tab != NULL);
+    if (tab != NULL) check_ll("裸 TAB 仍是切页", tab->action, ACT_PAGE_NEXT);
 }
 
 /* EDIT 层步工具键（P4-F Task 6，ADR-006；5D-1b 起作用于 Sequencer 页）：k = 参数锁、l = 解锁、9 / ; = fill 条件循环。
@@ -1731,12 +1855,17 @@ int main(void)
     run("演奏键路由（释放永远回原轨）", case_key_route);
     run("MONO 色表恰等于现行常量", case_theme_mono_equals_constants);
     run("GREEN accent 与固定字段", case_theme_green_accent);
+    run("SLOOP GO 深色表逐项等于规格常量", case_theme_sloop_go_dark);
+    run("SLOOP GO 浅色表逐项等于规格常量", case_theme_sloop_go_light);
+    run("palette 0..4 旧派生逐项等价", case_theme_palette_legacy_unchanged);
     run("自定义 theme 覆盖颜色", case_theme_custom_overrides);
     run("参数页布局表：页数/页 id/est 与 EDIT/MIX 有序对账面", case_layout_pages);
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);
     run("SOUND 页：8 引擎槽/页眉行/bank 行仅 FM6 可见（A10）", case_layout_sound);
     run("条件 chip 可见性与鼓轨逐槽锁定规则", case_layout_rules);
-    run("九组导航：组表顺序/成员/15 页扁平轮转/104px 组签", case_nav_groups);
+    run("单页作用域销毁集合：keep 之外全部回收（D4；ui.c 同源）", case_page_scope);
+    run("页序表：15 页顺序/环绕/往返（D5）", case_menu_order);
+    run("页菜单浮层：17 行矩形/命中/环绕/初值/Ctrl+TAB 绑定（D3）", case_shell_menu);
     run("EDIT 层步工具键：k/l/9/; 唯一且不占其它层", case_step_tool_keys);
     run("八度移转键：del/backspace 基础层 + 钳位 ±3 + 音域 12..108", case_octave_keys);
     run("八度键的沿：同按复位 / 另一键按着再按仍 0 / 松开不改值 / 钳位", case_octave_edge);

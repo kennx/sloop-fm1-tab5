@@ -75,12 +75,11 @@ esp_err_t ui_page_register(const ui_page_t *page);  /* start 之前注册；id �
 
 ### 2. 懒建策略
 
-- 页对象（透明容器 + 页内控件）在**首次进入**时创建。**组作用域生命周期**（P4-B
-  Task 11，ADR-005 §3）：**同组内**切页只改 `LV_OBJ_FLAG_HIDDEN`（零分配、焦点/滚动/
-  状态行保留）；**跨组**切换固定顺序「建目标页 → 切到目标页 → 销毁源组**全部**已建页
-  （含原当前页）」——离开组后源组 `built=0`，再进入时懒建。代价是切换瞬间的峰值 =
-  源组已建 Σ + 目标页 est（瞬态，不变量见 ADR-005 §5）；收益是稳态只驻留一个组，
-  解得开 9 页平铺的池天花板。
+- 页对象（透明容器 + 页内控件）在**首次进入**时创建。**5F 起单页作用域**（ADR-018）：
+  任何切页固定顺序「建目标页 → 切到目标页 → 销毁其它所有已建页（含原当前页）」；
+  同页重入不重建，稳态 `UI MEM built≤1`。切换瞬间的峰值 = 源页 + 目标页 est（瞬态，
+  不变量见 §5 invariant 5）；收益是稳态只驻留一页，组/子签与组生命周期全部退役。
+  （P4-A 九页平铺与 P4-B 组作用域的口径保留为历史记录。）
 - PLAY 在 `sloop_ui_start()` 内立即构建：开机首帧非空白（实测首帧与阶段 3 PLAY 基线
   逐字节相同）。其余页（TRACKS/STEP/TRANSPORT + 参数页）首次访问时构建。
 - 构建成功后立即按当前 AppState 刷新一次，首帧不等 30ms 定时器（切页/截屏时序确定）。
@@ -221,34 +220,14 @@ Task 7 的 72 对实测矩阵见 ADR-005 §5.5。chip 页统一 3,584 是裁决 
   对象复用/驱逐策略），不得直接调大 est 或调大池——后者已实测把内部 RAM 撑爆（该容量
   条目已随 ADR-005「导航决策」关闭）。
 
-**组作用域生命周期（P4-B，决策见 ADR-005「导航决策」）**：预算从「九页平铺 Σ」改为
-**按组核算**——跨组切换的**过渡峰值**不变量
-`base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B`（base **11,624B**，
-P4-C Task 11 最终固件：boot `UI MEM` free 49,016 + PLAY delta 2,480；P4-B 的
-`lv_button + 子 label` 两对象页签同法为 13,800B，Task 11 单对象化省 2,176B；旧值
-7,016B 是 `pool_used` 口径的低估，见 ADR-005 §5）。**最坏有序对 = SEQ 两页全建 →
-首建 PRESETS**（P4-C Task 10 起）：`11,624 + (23,040+9,216) + 12,800 + 4,096 = 60,776
-≤ 63,120`（余 2,344B；保守 base 11,936 时余 2,032B）；实测过渡峰值 `pool_free 8,324B`
-（`transport` ⑩j 断言 ≥4,096B），仍是弧线 mask 峰值（≈2.6KB）的 3.2 倍。**按当前
-est 表的有序对排名**（P4-C Task 10 起 SEQ Σest 由 27,648 抬到 32,256；Task 11 加入
-SONG 后重排）：
-① SEQ→PRESETS `45,056B`（账面 `11,624 + 45,056 + 4,096 = 60,776`、余 **2,344B**；
-TRANSPORT est 9,216 是**计划锁定的上限**，实测 delta 必须 ≤ est）。
-**已按设备实测（P4-C Task 11 最终固件）**：SEQ 全建后首建 PRESETS 的构建日志为
-`池增量=12,068B 池剩余=8,324B`（`task-11-transport-green4.log`）⇒ 过渡峰值
-`pool_free=8,324B ≥ 4,096`；PRESETS delta 的归档区间 12,008–12,276B（池历史漂移；
-Task 10 读数 12,276B → 峰值 6,240B，Task 11 页签单对象化后 8,324B）。
-② SEQ→SONG `44,544B`（Task 11 新增：32,256 + SONG 12,288；账面 `11,624 + 44,544 +
-4,096 = 60,264`、余 **2,856B**；保守 base 11,936 时余 2,544B）。
-③ FILE→STEP `44,032B`（账面 59,752、余 3,368B；保守 base 11,936 时余 3,056B）；
-④ EDIT→STEP `43,008B`（Task 13 的 FM6 bank 行使 EDIT Σ = 19,968B；账面
-`11,624 + 43,008 + 4,096 = 58,728`、余 **4,392B**；保守 base 余 4,080B）。每页 `free ≥ est` 前置检查不变。切组顺序固定为「建目标页 → 切到
-目标页 → 销毁源组**全部**已建页（含原当前页）」——源组页面在**切换之后**才释放（先销毁
-会出现空白帧、输入路径在跨组切换期间失去活页），故峰值是瞬态且必须被上式覆盖；离开组后
-源组 `built=0`。组内首次访问兄弟页时构建、同组后续切换只改显隐。`UI MEM` 增加
-`GROUP <name> built=<n> sum_est=<B> sum_delta=<B> build_ms=<ms>` 分组行。上表九页实测
-数据保留为 P4-A 终审时点的平铺历史口径；新页（FILE 组 PROJECTS/PRESETS、SONG 等）按组预算
-纳入，不再要求「全部页面同时已建」。
+**5F 起单页作用域（2026-12-10，取代本节的组作用域预算）**：预算口径改为
+`base + est(源页) + est(目标页) + 4KB ≤ 63,120B`；实测 `base = 9,400B`，按 est 的最坏对
+PRESETS 12,800 + FM6P 10,240 = 23,040B ⇒ `9,400 + 23,040 + 4,096 = 36,536B`，余
+**26,584B**。切页 =「建目标页 → 切到目标页 → 销毁其它所有已建页」，稳态 `UI MEM built≤1`、
+无 GROUP 行；每页仍按注册序打印 `state/est/delta/build_ms`，构建前 `free ≥ est` 检查不变。
+**壳 6 个对象计入 `base`；菜单浮层打开建、关闭删，不计入任何页面的 `est`/`delta`。**
+实测最坏 `presets↔fm6p` 峰值 `pool_free` 38,528B，15×14 = 210/210 有序对通过。详见 ADR-018；
+本节以下组作用域段落保留为历史记录。
 
 **TRANSPORT 落地的预算例外（P4-C Task 10，2026-11-22 实测）**：18 个工具 chip 全用
 单对象可点击 label、动作结果复用走带状态 label 后，首次构建 `池增量` 在 21 次读数里
@@ -319,31 +298,23 @@ sum_est=32,256`）——跨度来自池历史（同页源码、不同分配序�
      更保守的替代（Σ est + 基础占用 ≤ 63,120）在 Task 11 的 est 下就失败，不能
      作为门禁；
   2. 每页 `delta <= est`（九页全部成立，余量 5.4–26%；STEP 例外见 §3 注）；
-  3. **当前组全建后 `pool_free ≥20KB`**（P4-B 组作用域口径；`params` 场景门禁实测
-     26–34KB）。「九页全建后 free > 0」（Task 11 实测 2,816B）只是 P4-A 平铺时点的
-     历史口径，组作用域下九页不会同时常驻；
-  4. 再加页/改控件前重新核对以上三条并把新行写入本表。**9 页平铺曾是容量天花板**
-     （STEP 门槛余量 1,004B 量级，且页签宽度在 10 页时已不足——见 ADR-005「导航信息
-     架构」）：P4-B 起由组作用域生命周期解除（见下条），但单组内的加页仍须按 rule 4
-     做设计决策，不得只调 est 或池；
-  5. **组作用域（P4-B 起）**：跨组切换的**过渡峰值**不变量
-     `base + max(源组 Σ est + 目标组首建页 est) + 4KB ≤ 63,120B`（P4-C Task 11
-     实测 base 11,624B：账面最坏对 = SEQ 全建 → 首建 PRESETS
-     `11,624 + 45,056 + 4,096 = 60,776`、余 2,344B；次坏 = SEQ→SONG 60,264、余
-     2,856B；FILE→STEP 59,752、余 3,368B；实测 SEQ→PRESETS 峰值 `pool_free 8,324B`、
-     FILE→STEP `9,744–9,860B`）。源组页面在切换后才释放，
-     峰值是瞬态但必须被覆盖；稳态回落为 `base + max_group Σ est = 41,448B`。且离开组后
-     该组 `built=0`（含原当前页；`UI MEM` 分组行可复核）——这是把「九页全建」的经验
-     下沿换成可复核预算（ADR-005「导航决策」§5）。
+  3. **切页后 `pool_free ≥20KB`**（5F 单页作用域口径；`params` 场景实测 46,796B）。
+     「九页全建后 free > 0」（Task 11 实测 2,816B）与「当前组全建后 26–34KB」都是历史口径，
+     单页作用域下不会有多页常驻；
+  4. 再加页/改控件前重新核对以上各条并把新行写入本表；加页仍须按规则 4 做设计决策，
+     不得只调 est 或池；
+  5. **单页作用域（5F 起，ADR-018）**：`base + est(源页) + est(目标页) + 4KB ≤ 63,120B`
+     （实测 base 9,400B；最坏 est 对 PRESETS+FM6P = 23,040B ⇒ 余 26,584B）。切页只保留
+     目标页，稳态 `built≤1`。组/子签的 Σest 记账随组作用域一起退役；壳/菜单不占页面 est。
 - 阶段 4 参数页的硬性规则：
   1. 每页一个注册表条目，`est_bytes` 必须来自本机 `UI MEM` 实测（同方法），不得拍脑袋；
   2. `build()` 内每个 `lv_*_create` 用 `UI_BUILD_CHECK()` 检查，并复位本页脏检查缓存；
   3. 共享 `lv_style_t`（状态变化用 `lv_obj_replace_style` 换指针）是既有纪律，参数页沿用；
   4. 超出预算或 Σ est 逼近池总量 → 先写设计决策（可新增 ADR 或修订本 ADR），不得只改数字；
-  5. 禁止**无组边界**的「离页销毁/LRU 驱逐」做为省池手段（会引入不可预测的切页分配面
-     与状态丢失）。P4-B 采纳的**组作用域销毁**（目标页建/切后销毁源组全部页面，含原
-     当前页；焦点由状态层恢复，见 ADR-005「导航决策」）是受控例外；其过渡峰值由 §5
-     invariant 5 覆盖（源组页面在切换后释放）。若仍需组内驱逐，另立 ADR 讨论。
+  5. 禁止**无边界**的「离页销毁/LRU 驱逐」做为省池手段（会引入不可预测的切页分配面
+     与状态丢失）。5F 采纳的**单页作用域销毁**（目标页建/切后销毁其它所有已建页，含原
+     当前页；焦点由状态层恢复，见 ADR-018）是受控例外；其过渡峰值由 §5 invariant 5
+     覆盖。若仍需页内驱逐，另立 ADR 讨论。
 
 ### 6. 统计接口
 
@@ -351,34 +322,17 @@ sum_est=32,256`）——跨度来自池历史（同页源码、不同分配序�
 按注册顺序的每页 `state`/`est`/`delta`。console `UI MEM` 输出：
 
 ```
-UI MEM pool_used=55064 pool_free=2816 pool_total=57880 registered=9 built=9 failed=0 sum_est=56320 reserve=1560
-UI MEM page id=4 title=GLOBAL state=built est=3584 delta=2856
-UI MEM page id=5 title=FX state=built est=3584 delta=2856
-UI MEM page id=6 title=ANALOG state=built est=3584 delta=2868
-UI MEM page id=7 title=FM6 state=built est=3584 delta=2864
-UI MEM page id=8 title=SAMPLE state=built est=3072 delta=2432
-```
-
-（上面示例的数值是 P4-A 九页平铺时点（`pool_total`/`pool_used` 随池块拆分漂移，
-`reserve` 只是展示值，门禁见 §5）。P4-B 交付态（11 页注册 + 组作用域；P4-C Task 11 后 12 页，SONG 行见 §3；
-`store`/`nav`/`song` 会话实测）`UI MEM` 形如：
-
-```
-UI MEM pool_used=33568 pool_free=26688 pool_total=60256 registered=11 built=1 failed=0 sum_est=78848 reserve=-18592 group=SEQ
-UI MEM GROUP PLAY built=0 sum_est=3072 sum_delta=0 build_ms=8
-UI MEM GROUP TRACKS built=0 sum_est=7168 sum_delta=0 build_ms=11
-UI MEM GROUP EDIT built=0 sum_est=19968 sum_delta=0 build_ms=8
-UI MEM GROUP SEQ built=1 sum_est=27648 sum_delta=21316 build_ms=29
-UI MEM GROUP FILE built=0 sum_est=20992 sum_delta=0 build_ms=33
-UI MEM page id=2 title=STEP state=built est=23040 delta=21316 build_ms=26
+UI MEM pool_used=10584 pool_free=52556 pool_total=63140 registered=15 built=1 failed=0 sum_est=99840 reserve=-36700 page=seq lvgl_stack_free=4136
+UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
+UI MEM page id=6 title=SOUND state=built est=8704 delta=7152 build_ms=10
 …（其余页 state=unbuilt delta=0 build_ms=0）
 ```
 
-（`group=<name>` = 当前页所属组；`sum_est` = 组内已注册成员 est，`sum_delta` = 已建
-成员池增量；离开组后该组 `built=0`、`sum_delta=0`。`sum_est=78,848` 是**全部**已注册
-页的 est 之和，`reserve` 因此在组作用域下常为负——它是历史展示值，不是门禁（容量
-口径是 ADR-005 §5 的「base + 单组 Σest + 4KB」不变量，见 §5）。FILE 两页已注册 ⇒
-该组 `sum_est = 8,192 + 12,800 = 20,992`、上行 FILE 组签常显、`TAB` 轮转含两页。）
+（上例是 5F 单页作用域的 SEQ 稳态，`docs/dev/verify/5-pf4-20261210/task-13-nav.log`）：
+`page=` 是当前页的 console 页名，`built≤1`，**没有 GROUP 行**；`sum_est=99,840` 是全部
+15 个注册页的 est 之和（不是占用预测），`reserve` 只是 `total − sum_est` 的展示值，不是
+门禁。每页 `delta` 是最近一次成功构建的池 free 减少量，`build_ms` 是构建耗时；壳计入
+`base`、菜单浮层瞬态不计入任何页的 est/delta。门禁口径见 ADR-018 §7 与本节 §5）
 
 ### 7. 参数写/读 API 与状态层投影（P4-0 Task 9 落地）
 
