@@ -2420,6 +2420,28 @@ def menu_go(s: Session, page: str, label: str = "") -> None:
         f"{label} 落页后菜单已关（open={st['open']} sel={st['sel']}）")
 
 
+def menu_land_check(s: Session, page: str, label: str) -> None:
+    """单页导航三件套（5F Task 3 起旧组/子签命令已删）：17 项 / 选中行 ENTER 落页 / SEL 越界令牌。"""
+    pid = dict((name, p) for p, name in NAV_ORDER)[page]
+    idx = MENU_ORDER.index(page)
+    st = menu_open(s, f"{label} 菜单开")
+    (s.ok if st["items"] == MENU_ITEM_COUNT else s.fail)(
+        f"{label} 菜单 {MENU_ITEM_COUNT} 项（items={st['items']}）")
+    menu_sel(s, idx, f"{label} 菜单选 {page}")
+    s.cmd("KEY 0x3D down")
+    s.cmd("KEY 0x3D up")
+    s.cmd("UI")
+    s.expect(rf"UI page={page} \({pid}\)", f"{label} ENTER 落页 {page} ({pid})")
+    s.cmd("UI MENU")
+    st = menu_stat(s)
+    (s.ok if st["open"] == 0 and st["sel"] == idx else s.fail)(
+        f"{label} 落页后菜单已关（open={st['open']} sel={st['sel']}）")
+    s.cmd(f"UI MENU SEL {MENU_ITEM_COUNT}")
+    s.expect(rf"UI ERR menu \(invalid\)",
+             f"{label} UI MENU SEL {MENU_ITEM_COUNT} 越界（{MENU_ITEM_COUNT} 项 "
+             f"0..{MENU_ITEM_COUNT - 1}）")
+
+
 def nav_shell_probes(s: Session, img, label: str) -> None:
     """壳像素锚点（spec §7.1）：壳底 / 播放键 / ⋮ / 标题 / 主次状态文本区。"""
     s.probe(img, f"{label} 壳底（UI_PANEL）", 620, 4, C_PANEL, 10)
@@ -7246,7 +7268,7 @@ def run_song(s: Session) -> None:
     """song 场景（5D-3 Task 3 重写）：SONG 编排编辑器在 **LOCAL 与 COMPANION** 两模式的矩阵。
 
     LOCAL（页 + 引擎真值）：
-      ① `UI song`(11)/`UI TAB SONG`/`UI SUB` 令牌 + `UI MEM` 的 SONG est/组预算；
+      ① `UI song`(11)/`UI MENU` 落页/SEL 越界令牌 + `UI MEM` 的 SONG est/组预算；
       ② 初始帧与像素抽检（状态行、A–D 卡、动作行、编排卡、底栏、组签）；
       ③ section 卡 STORE/LOAD/JUMP/ERASE（只用**入口为空**的槽，收尾擦回空）；
          空 scene 的 LOAD/JUMP 可见拒绝（`ERR not_found` + `* : EMPTY`）；
@@ -7422,10 +7444,7 @@ def run_song(s: Session) -> None:
         # ---------- ① 页面入口与单页水位 ----------
         s.cmd("UI song")
         s.expect(r"UI page=song \(11\)", "① UI song → 页 11")
-        s.cmd("UI TAB song")
-        s.expect(r"UI TAB SONG page=song \(11\)", "① UI TAB song（与物理组签同一路径）")
-        s.cmd("UI SUB 0")
-        s.expect(r"UI ERR sub 0", "① SONG 单页组：UI SUB 0 → UI ERR sub")
+        menu_land_check(s, "song", "①")
         mem = param_mem(s)
         page11 = mem["pages"].get(11, ("?", 0, 0))
         (s.ok if page11[0] == "built" and page11[1] == SONG_EST and 0 < page11[2] <= SONG_EST
@@ -7941,10 +7960,11 @@ def run_song(s: Session) -> None:
         worst = max(steps[i] - steps[i + 1] for i in range(len(steps) - 1))
         (s.ok if worst <= NAV_LEAK_NOISE else s.fail)(
             f"⑨ 单次 SEQ↔SONG 的最大池下降 {worst}B ≤ {NAV_LEAK_NOISE}B（无逐次增长）")
-        s.cmd("UI TAB FILE")
-        s.expect(r"UI TAB FILE page=", "⑨ UI TAB FILE")
-        s.cmd("UI SUB 1")
-        s.expect(r"UI SUB 1 page=presets \(10\)", "⑨ FILE 组两页（PRESETS）")
+        menu_land_check(s, "presets", "⑨")
+        mem = param_mem(s)
+        (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "presets" else s.fail)(
+            f"⑨ 单页作用域 built={mem['head']['built']} page={mem['head']['page']}"
+            f"（期望 1 / presets）")
         s.cmd("UI live", timeout=5.0)
         s.expect(r"UI page=live \(21\)", "⑨ FILE 全建 → 首建 LIVE")
         m = re.search(r"页面构建 page=LIVE\(21\) 池增量=(\d+)B 预算=(\d+)B 池剩余=(\d+)B", s.last)
@@ -10303,6 +10323,9 @@ def run_synth(s: Session) -> None:
     s.cmd("UI SAMPLE SEND")
     s.expect(r"^UI SAMPLE send ok\r?$", "① ①b 前重传 SEND")
     wait_sample_job(s, "files", 30.0, "① ①b 前重传")
+    # 页面状态行在下一拍 update 才消费 JOB OK（写 "IMPORT OK"）；先让这一拍过去，
+    # 否则 TAP playon 写的 "PLAY ON 1" 会被紧随的 update 覆盖（回显读到 IMPORT OK）。
+    time.sleep(UI_TICK_S * 2)
     s.cmd("TAP %d %d" % sample_ui_playon_xy(0))
     s.expect(r"-> SAMPLE action=playon track=1 value=0 status=\"PLAY ON 1\"",
              "① TAP Play on 1（①b 前提）")
@@ -10628,8 +10651,21 @@ def run_synth(s: Session) -> None:
     (s.ok if f["dirty"] == 0 else s.fail)(f"② Store 后 dirty={f['dirty']}（横幅 Stored）")
     img = s.capture("synth-dsyn-store-stored")
     s.probe_region(img, "② 横幅 Stored on the FM-1（绿字）", DSYN_BANNER_BOX, C_GREEN, 24, 100)
-    n = region_count(img, DSYN_BANNER_BOX, C_ACCENT)
-    (s.ok if n < 10 else s.fail)(f"② 横幅不再有 accent 字（accent 像素 {n}）")
+    # SLOOP GO 深色下 UI_ACCENT == 轨 1（都是 #1ECC70），「accent 像素缺席」失去判别力：
+    # 子检前临时归一到 MONO（accent=黄 / 轨 1=绿），检完还原入口档（R23 helper）。
+    entry = palette_read(s)
+    set_palette(s, "mono")
+    time.sleep(UI_TICK_S * 2)
+    img_mono = s.capture("synth-dsyn-store-stored-mono")
+    mono = colors("mono")
+    s.probe_region(img_mono, "② 横幅 Stored on the FM-1（MONO 绿字）",
+                   DSYN_BANNER_BOX, mono["GREEN"], 24, 100)
+    n = region_count(img_mono, DSYN_BANNER_BOX, mono["ACCENT"])
+    (s.ok if n < 10 else s.fail)(
+        f"② 横幅不再有 accent 字（MONO 档 accent 像素 {n} < 10）")
+    set_palette(s, PALETTE_NAMES[entry[0]], persist=True)
+    if entry[1] != 0:
+        settings_set(s, "theme_on", 1, label="② 还原入口 theme_on=1")
     (s.ok if smp_info_slot(s, SYNTH_SAMPLE_SLOT) is not None else s.fail)(
         "② Store 后 USR1 仍 USED")
 
@@ -11825,7 +11861,7 @@ def run_sys(s: Session) -> None:
         s.expect(rf"^SONG {i} scene={scene} bars={bars}\r?$", f"收口后 SONG {i}")
 
     # ---------- ② SYSTEM 页 / SYS 两页组 / 8 组签（SYS = 第 8 张，组表派生；5B-3 起组内多了 DEVICE） ----------
-    s.ser.note("② SYSTEM 页：UI system / UI MEM / UI TAB sys / UI SUB 0·2 / 截屏")
+    s.ser.note("② SYSTEM 页：UI system / UI MEM / UI MENU 落 system·device / 截屏")
     settings_set(s, "palette", 4, label="② 归一 MONO（组签像素锚点）")
     settings_save(s, "② 归一 SAVE")
     s.cmd("UI system")
@@ -11842,12 +11878,16 @@ def run_sys(s: Session) -> None:
     bms = mem["page_ms"].get(14, 0)
     (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
         f"② SYSTEM build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
-    s.cmd("UI TAB sys")
-    s.expect(r"^UI TAB SYS page=system \(14\)\r?$", "② UI TAB sys")
-    s.cmd("UI SUB 0")
-    s.expect(r"^UI SUB 0 page=system \(14\)\r?$", "② SYS 两页组：UI SUB 0 = SYSTEM（子行非空）")
-    s.cmd("UI SUB 2")
-    s.expect(r"^UI ERR sub 2\r?$", "② SYS 两页组：UI SUB 2 越界回 ERR（成员只有 SYSTEM/DEVICE）")
+    menu_land_check(s, "device", "②")
+    mem = param_mem(s)
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "device" else s.fail)(
+        f"② 单页作用域 built={mem['head']['built']} page={mem['head']['page']}"
+        f"（期望 1 / device）")
+    menu_land_check(s, "system", "②")
+    mem = param_mem(s)
+    (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "system" else s.fail)(
+        f"② 单页作用域 built={mem['head']['built']} page={mem['head']['page']}"
+        f"（期望 1 / system）")
     img = s.capture("system")
     # ABOUT：SYSTEM 节下的版本行（page_system.c：label (24,454) 700×48、UI_TEXT_DIM 16pt，
     # 两行 "APP <esp_app_desc.version>" / "SLOOP 2.8.5 (bac9c05)"）。屏幕绝对 y = 72+454=526。
@@ -13700,12 +13740,16 @@ def run_device(s: Session) -> None:
         s.expect(r"^UI DEVICE valid=1 ", "③ UI DEVICE（精确大写）= 只读投影")
         (s.ok if "UI page=" not in s.last else s.fail)("③ UI DEVICE 不切页")
         s.expect(rf"link={1 if linked else 0} ", "③ UI DEVICE link 与链路条件一致")
-        s.cmd("UI TAB SYS")
-        s.expect(r"UI TAB SYS page=(?:system|device) \((?:14|19)\)", "③ UI TAB SYS 落在 SYS 成员")
-        s.cmd("UI SUB 1")
-        s.expect(r"UI SUB 1 page=device \(19\)", "③ UI SUB 1 → DEVICE")
-        s.cmd("UI SUB 2")
-        s.expect(r"UI ERR sub 2", "③ UI SUB 2 越界（SYS 两成员）")
+        menu_land_check(s, "system", "③")
+        mem = param_mem(s)
+        (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "system" else s.fail)(
+            f"③ 单页作用域 built={mem['head']['built']} page={mem['head']['page']}"
+            f"（期望 1 / system）")
+        menu_land_check(s, "device", "③")
+        mem = param_mem(s)
+        (s.ok if mem["head"]["built"] == 1 and mem["head"]["page"] == "device" else s.fail)(
+            f"③ 单页作用域 built={mem['head']['built']} page={mem['head']['page']}"
+            f"（期望 1 / device）")
         s.cmd("UI")
         s.expect(r"UI page=device \(19\)", "③ 越界注入不改页")
 

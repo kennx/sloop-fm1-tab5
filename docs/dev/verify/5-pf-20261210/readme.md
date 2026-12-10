@@ -100,3 +100,43 @@
 - `task-6b-{device,params,song,store,synth,sys,nav,mixer,sound}.log`（串口原始 transcript）
 - `task-6b-{device,params,song,store,synth,sys,nav,mixer,sound}.out`（脚本 PASS/FAIL 摘要）
 - `task-6b-synth-dsyn-store-stored.png`（synth ② 残留红的帧）
+
+## 6. Task 6C 复跑（最后四处旧导航断言 + synth 横幅判别力，2026-12-10）
+
+- 分支：`feat/phase5f`；设备：Tab5 `/dev/ttyACM0`，FM-1 已接（`link=ready`，协议 v12），SD 已插。
+- 固件：**未改**、未重烧（沿用 5F-1 Task 4B/6B 的构建）；本任务只改 `scripts/inject/inject.py`。
+- 导航：`device` / `song` / `sys` 的四处 `UI TAB/SUB` 旧断言改为菜单语义（`menu_land_check`：
+  `UI MENU OPEN` 17 项 → 选中行 → `KEY 0x3D` 落页 → 菜单关闭 → `UI MENU SEL 17` 越界令牌），
+  并各自保留/新增 `UI MEM built=1 page=<页名>`。`nav` ⑥ 的「恒回 `tab_removed`」组按任务保留。
+  `rg "UI TAB|UI SUB" scripts/inject/inject.py` 只剩 nav 的那组断言与其 docstring。
+- synth 横幅：`sloop_go_dark` 下 `UI_ACCENT == 轨 1（#1ECC70）`，旧判据（`C_ACCENT` 像素缺席）
+  失去判别力。子检前后用 R23 helper 临时归一 `palette=MONO`（accent=黄 / 轨 1=绿）：
+  同一横幅判 `MONO` 的 `GREEN` 存在（240 px）与 `ACCENT` 缺席（0 px），随后还原入口档并
+  **`persist=True` 落盘**——场景在子检后立刻硬复位，不落盘会把 MONO 带回下一次启动
+  （首轮实测：复位后 ④ 的 accent 锚点全成 MONO 黄）。容差与阈值未动。
+- 时序去抖（偏差，见 §6.1）：`① ①b 前重传` 的 `TAP Play on 1` 在 `SMP JOB state=ok` 后
+  立即点击，页面下一拍才把状态行写成 `IMPORT OK`，会把刚写的 `PLAY ON 1` 覆盖；
+  在 `wait_sample_job` 后补 2 个 UI tick 再点击。断言文本不变。
+
+| 场景 | 命令 | PASS / FAIL / WARN | 结论 |
+|---|---|---|---|
+| device | `scripts/inject/device.sh /dev/ttyACM0` | 155 / 0 / 0 | PASS |
+| song | `scripts/inject/song.sh /dev/ttyACM0` | 490 / 0 / 0 | PASS |
+| sys | `scripts/inject/sys.sh /dev/ttyACM0` | 369 / 0 / 0 | PASS |
+| synth | `scripts/inject/synth.sh /dev/ttyACM0` | 798 / 0 / 0 | PASS（§6 横幅子检 240 px / 0 px） |
+| store（回归） | `scripts/inject/store.sh /dev/ttyACM0` | 928 / 0 / 0 | PASS；本轮 DI-68 残余漂移未出现（WARN 只在出现时记录，非放宽） |
+
+### 6.1 偏差与说明
+
+- `synth` 首跑 10 红：MONO 子检后只改了 RAM 调色板，紧接着的硬复位把 1s 静默窗口写下的
+  MONO 带回启动，后续 ④ 像素锚点全按 SLOOP GO 深色期望而实测 MONO 黄。改为还原时
+  `persist=True` 即全绿（`task-6c-synth.log` 为最终绿轮）。
+- `①b 前提` 的 `Play on 1` 在两次复跑中命中同一条状态行竞态（回显
+  `status="IMPORT OK"`）；按上条加 2 tick 等待后稳定（不删/不放宽断言）。
+- `step_edit` ⑦ 仍为操作员待办，本任务未跑、不计 PASS。
+
+### 6.2 证据
+
+- `task-6c-{device,song,sys,synth,store}.log`（串口原始 transcript）
+- `task-6c-{device,song,sys,synth,store}.out`（脚本 PASS/FAIL 摘要）
+- `task-6c-synth-dsyn-store-stored-mono.png`（MONO 档横幅：绿字存在、accent 缺席）
