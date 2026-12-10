@@ -175,7 +175,7 @@ MSG
   `ui_text_pad_top_n(int32_t box_h, const lv_font_t *font, int32_t lines)`（返回 `int32_t`，下限 0）。
 - Consumes: `lv_text_get_size()`、`lv_font_get_line_height()`（LVGL 9）。
 
-- [ ] **Step 1: 全量调用点清单**
+- [x] **Step 1: 全量调用点清单**
 
 ```bash
 grep -rn "seq_draw_text" firmware/components/sloop_ui/src firmware/main \
@@ -186,7 +186,11 @@ grep -rn "seq_draw_text" firmware/components/sloop_ui/src firmware/main \
 `line`（`h=line`，公式退化为 0）、`top-intent`（必须保留顶部，改 `_top`）。
 判据：清单写入任务报告；`top-intent` 集合为空或逐条给出理由。
 
-- [ ] **Step 2: 实现原语与 theme helper**
+回填：45 处（含声明/实现）。`top-intent` 集合**为空**；`box` = page_seq/page_seq_stepdlg/page_seq_roll 的
+Task 2 调用点与壳/菜单；`manual` = 6 个本地 helper（迁移后应不变）；`line` = helper 内的 `h=line`；
+`page_live.c` 两行 KILL HIGH 直调传 `2×line`（`h == text_h`，公式退化为 0，保持原样）。
+
+- [x] **Step 2: 实现原语与 theme helper**
 
 `seq_draw_text()` 内部：
 
@@ -208,33 +212,38 @@ lv_draw_label(layer, &dsc, &a);
 
 判据：`scripts/build.sh` rc 0（两遍，第二遍 0 警告）。
 
-- [ ] **Step 3: 迁移 6 个 helper + 壳 + 菜单**
+- [x] **Step 3: 迁移 6 个 helper + 壳 + 菜单**
 
 对每个 helper：删 `const int32_t line = ...` 与 `(h-line)/2`，删 `h=line` 的实参替换，直接传 `(x, y, w, h)`。
 `page_sample.c`/`page_song.c` 的多行分支合并为同一调用（不再 `if '\n'` 分叉）。
 `ui.c` 播放键改为 48×48 盒 + Montserrat 16；`shell_menu.c` 改为 40px 行盒。
 壳标题/主/次状态的 `pad_top` 改为 `ui_text_pad_top(...)`（数值不变）。
 
-- [ ] **Step 4: 验「已手工居中的页逐像素不变」**
+- [x] **Step 4: 验「已手工居中的页逐像素不变」**
 
-烧录后截 LVG 页并做像素 diff：
+烧录后截 LIVE/PATTERNS/RECORDER（矩阵产物在 `--out DIR/matrix-<时间戳>/` 下，不在 DIR 根）：
 
 ```bash
 scripts/flash.sh
 python3 scripts/screenshot_matrix.py /dev/ttyACM0 --pages live,patterns,recorder --out /tmp/5g-task1
 python3 - <<'EOF'
 from PIL import Image, ImageChops
-for p in ("live", "patterns", "recorder"):
-    a = Image.open(f"docs/dev/verify/5-pg-20261211/baseline/task-11-{p}.png").convert("RGB")
-    b = Image.open(f"/tmp/5g-task1/{p}-default.png").convert("RGB")
-    print(p, ImageChops.difference(a, b).getbbox())
+a = Image.open("docs/dev/verify/5-pg-20261211/baseline/task-11-live.png").convert("RGB")
+b = Image.open("/tmp/5g-task1/matrix-<时间戳>/live-default.png").convert("RGB")
+print("live", ImageChops.difference(a, b).getbbox())
 EOF
 ```
 
-Expected: 三页 `None`（逐像素相同）。`song`/`sample` 允许不同（多行块改居中，归 Task 4 复核），
-记录 diff 区域到任务报告。
+Expected/实测口径：
+- **LIVE**：全帧 diff `None`（矩阵归一到 palette 5 后与基线逐像素一致）。
+- **PATTERNS/RECORDER**：全帧有动态区域（缩略图/播放头/电平），**不用全帧 diff**；对 baseline 与矩阵帧各跑
+  `python3 scripts/ui-center-check.py --json …`，逐框比较 `actual top/bottom/verdict`，必须完全相同。
+  注意 PATTERNS 的 kind chip 有选中态底色：基线帧是 Drums 选中，而矩阵 `default` 会显式切 Piano；
+  对比时取矩阵 `patterns-drums.png` 对齐基线状态（否则登记底色不同报 `BOX DRIFT`，不是几何回归）。
+- **RECORDER** 用 `recorder-default.png` 直接对比。
+- `song`/`sample` 允许不同（多行块改居中，归 Task 4 复核），记录 diff 区域到任务报告。
 
-- [ ] **Step 5: 门禁不新增失败 + host 回归**
+- [x] **Step 5: 门禁不新增失败 + host 回归**
 
 ```bash
 python3 scripts/ui-center-check.py --selftest
@@ -243,9 +252,10 @@ scripts/host-test.sh && scripts/seq-test.sh && scripts/state-test.sh && scripts/
 ```
 
 Expected: selftest rc 0；`/tmp/5g-task1` 的失败页集合 ⊆ Task 0 基线集合（无新增页；默认只判输入中存在的页）；
-host 四项 rc 0。
+host 四项 rc 0。回填：selftest rc 0；三页按注册表状态对齐后 rc 0（0 FAIL、逐框 JSON 相同）；host 4/4 rc 0。
+未抓页（seq/song/sample 等）本任务不判，留给所属 Task。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add firmware/components/sloop_ui/src
