@@ -446,9 +446,11 @@ SAMPLE_FILE_ROW = ClassCount(inject.sample_ui_file_row_box(0), "panel_sel", PRES
 SAMPLE_FILE_NAME = (inject.SAMPLE_COL_NAME_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
                     inject.SAMPLE_COL_NAME_X + inject.SAMPLE_COL_NAME_W,
                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "text", 30)
+# 播放标记是 14pt 等宽的 ">"（不是旧 16pt 的粗箭头）：精确 accent 像素实测 3，
+# 阈值取 2（仍与空行 0 区分；阈值随 Task 9 字体度量重标）。
 SAMPLE_PLAY_GLYPH = (inject.SAMPLE_COL_PLAY_X, TABCAT + inject.SAMPLE_FILE_ROW_Y,
                      inject.SAMPLE_COL_PLAY_X + inject.SAMPLE_COL_PLAY_W,
-                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "accent", 8)
+                     TABCAT + inject.SAMPLE_FILE_ROW_Y + inject.SAMPLE_FILE_ROW_H, "accent", 2)
 SAMPLE_USAGE_BAR = (inject.SAMPLE_USAGE_X, TABCAT + inject.SAMPLE_USAGE_Y,
                     inject.SAMPLE_USAGE_X + inject.SAMPLE_USAGE_W,
                     TABCAT + inject.SAMPLE_USAGE_Y + inject.SAMPLE_USAGE_H, "accent", 1000)
@@ -707,8 +709,13 @@ MATRIX = [
         (*inject.proj_btn_probe(0, 0), "track1"), (*inject.FILE_STATUS_BOX, "text_dim", 20)]),
     E("presets", "default", [_page_cmd("presets")], [
         (*inject.pre_btn_probe(0), "accent"), (*inject.pre_btn_probe(1), "track1"),
-        (*inject.pre_cell_xy(0), "panel_sel", 8),                                  # 初始选中槽 0
-        (*inject.pre_cell_xy(1), "panel", 8),
+        # 槽格中心在 14pt 等宽下会压到文本；改用内缩 8px 的区域计数（底色仍占绝大多数）
+        ClassCount((inject.PRE_CELL_X0 + 8, TABCAT + inject.PRE_CELL_Y0 + 8,
+                    inject.PRE_CELL_X0 + inject.PRE_CELL_W - 8,
+                    TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H - 8), "panel_sel", PRESENT, 500),
+        ClassCount((inject.PRE_CELL_X0 + inject.PRE_CELL_PITCH_X + 8, TABCAT + inject.PRE_CELL_Y0 + 8,
+                    inject.PRE_CELL_X0 + inject.PRE_CELL_PITCH_X + inject.PRE_CELL_W - 8,
+                    TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H - 8), "panel", PRESENT, 500),
         TextAnchor((inject.PRE_CELL_X0, TABCAT + inject.PRE_CELL_Y0,
                     inject.PRE_CELL_X0 + inject.PRE_CELL_W,
                     TABCAT + inject.PRE_CELL_Y0 + inject.PRE_CELL_H), ("text", "text_dim"), 20)]),
