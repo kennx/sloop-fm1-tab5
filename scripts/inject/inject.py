@@ -1749,11 +1749,11 @@ def run_mixer(s: Session) -> None:
             f"① MIXER est={est}（期望 {MIXER_EST:,}，不得上抬）")
         (s.ok if 0 < delta <= MIXER_EST else s.fail)(
             f"① MIXER delta={delta}（0 < delta ≤ {MIXER_EST:,}）")
-        g = mem["groups"]["MIXER"]
-        (s.ok if g["built"] == 1 and g["sum_est"] == MIXER_EST else s.fail)(
-            f"① MIXER 组 built={g['built']} sum_est={g['sum_est']}（期望 1 / {MIXER_EST:,}）")
-        (s.ok if 0 < g["build_ms"] <= NAV_BUILD_BUDGET_MS else s.fail)(
-            f"① MIXER build_ms={g['build_ms']}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
+        # 5F Task 3 起切页单页作用域：MIXER 组只有这一页，组行已删——组级 built/sum_est
+        # 与上面的页行断言同义（state=built / est=MIXER_EST），build_ms 改读页行。
+        bms = mem["page_ms"].get(1, 0)
+        (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+            f"① MIXER build_ms={bms}ms（0 < x ≤{NAV_BUILD_BUDGET_MS}）")
         # 退役页名门禁（5B-2 文档写明的契约）：`tracks` 别名已删 ⇒ UI ERR page（非零），
         # 随后回到 MIXER（页名表优先于旧别名）
         s.cmd("UI tracks")
@@ -12806,11 +12806,12 @@ def sound_segments(s: Session, kit0: int) -> None:
     (s.ok if state_ == "built" and est == SOUND_EST else s.fail)(
         f"② UI MEM SOUND state={state_} est={est}（期望 built / {SOUND_EST:,}）")
     (s.ok if 0 < delta <= SOUND_EST else s.fail)(f"② UI MEM SOUND delta={delta}（0 < delta ≤ {SOUND_EST:,}）")
-    g = mem["groups"]["EDIT"]
-    s.ser.note(f"② UI MEM SOUND est={est} delta={delta}；EDIT build_ms={g['build_ms']}")
-    (s.ok if g["built"] == 1 and g["sum_est"] == SOUND_EST and 0 < g["build_ms"] <= NAV_BUILD_BUDGET_MS
-     else s.fail)(f"② UI MEM EDIT built={g['built']} sum_est={g['sum_est']} build_ms={g['build_ms']}ms"
-                  f"（期望 1 / {SOUND_EST:,} / 0 < x ≤ {NAV_BUILD_BUDGET_MS}）")
+    # 单页作用域（5F Task 3）后 EDIT 组行已删：built/est 由上面的页行断言覆盖
+    # （state=built / est=SOUND_EST），组级 build_ms 改读页行。
+    bms = mem["page_ms"].get(6, 0)
+    s.ser.note(f"② UI MEM SOUND est={est} delta={delta} build_ms={bms}")
+    (s.ok if 0 < bms <= NAV_BUILD_BUDGET_MS else s.fail)(
+        f"② UI MEM SOUND build_ms={bms}ms（期望 0 < x ≤ {NAV_BUILD_BUDGET_MS}）")
 
     # ---------- ③ 结构（ANALOG）：13 卡 109 槽，逐槽 label == ENG DESC；P_FTYPE 只在 ANALOG ----------
     st = sound_stats(s)
