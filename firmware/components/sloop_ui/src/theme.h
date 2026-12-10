@@ -1,7 +1,9 @@
 /*
  * sloop_ui 主题与共享布局常量（组件内部头文件）
  *
- * 视觉规范取自阶段 3 spec §3.3：四轨主题色 蓝/绿/黄/橙、背景 0x101418。
+ * 视觉规范取自阶段 3 spec §3.3：四轨主题色 蓝/绿/黄/橙、背景 0x101418（MONO 基准）。
+ * 5F-2 起默认外观是 SLOOP GO 深色（palette 5，黑底绿强调）；FM-1 五色（0..4）与
+ * side theme 仍是可选覆盖——所有页面只读下面的角色宏，不直接写死颜色。
  * 5F-1 起顶部是 72px 单条壳（spec 5F §7.1）：左簇播放/停止 + 页菜单、当前页标题、
  * 右侧双行状态。横屏 1280×720：壳占 y∈[0,72)，页面区 y∈[72,720)，各页对象坐标相对
  * 页面区左上角。
@@ -63,7 +65,8 @@ _Static_assert(UI_SHELL_SECONDARY_Y + UI_SHELL_SECONDARY_H <= UI_SHELL_H, "壳�
  * true = CMD_PLAY，false = CMD_STOP。返回 state_apply 的结果（拒绝时 false）。 */
 bool ui_transport_cmd(bool play);
 
-/* 运行时配色（P4-E Task 5）：MONO 派生结果与旧编译期常量逐项相同。 */
+/* 运行时配色（P4-E Task 5，5F-2 扩到 7 档）：MONO 派生结果与旧编译期常量逐项相同；
+ * palette 5/6 = SLOOP GO 深/浅（`ui_theme_derive_palette` 按档位分派）。 */
 const ui_theme_t *ui_theme(void);
 #define UI_BG        (ui_theme()->bg)       /* 全局背景（页面区） */
 #define UI_PANEL     (ui_theme()->panel)    /* 页签条/面板底 */

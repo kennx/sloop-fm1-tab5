@@ -351,11 +351,57 @@ static void case_theme_green_accent(void)
         RGB565(56, 200, 92), RGB565(120, 255, 146),
     };
     ui_theme_t t;
-    ui_theme_derive_palette(green, &t);
+    ui_theme_derive_ramp(green, &t);
     check_ll("GREEN accent", t.accent, 0x78FF92);
     check_ll("GREEN bg 不变", t.bg, 0x101418);
     static const uint32_t tracks[4] = {0x3B7BD8, 0x3FA34D, 0xE0B32A, 0xE06A1B};
     for (int i = 0; i < 4; i++) check_ll("GREEN track 不变", t.track[i], tracks[i]);
+}
+
+static void case_theme_sloop_go_dark(void)
+{
+    ui_theme_t t;
+    ui_theme_derive_palette(5u, &t);
+    check_ll("GO dark bg", t.bg, 0x000000);
+    check_ll("GO dark panel", t.panel, 0x0E0E0E);
+    check_ll("GO dark panel_hi", t.panel_hi, 0x1A1A1A);
+    check_ll("GO dark panel_sel", t.panel_sel, 0x262626);
+    check_ll("GO dark text", t.text, 0xF2F2F2);
+    check_ll("GO dark text_dim", t.text_dim, 0xBDBDBD);
+    check_ll("GO dark accent", t.accent, 0x1ECC70);
+    check_ll("GO dark error", t.error, 0xFF621A);
+    static const uint32_t tracks[4] = {0x287CFF, 0x1ECC70, 0xFFC618, 0xFF621A};
+    for (int i = 0; i < 4; i++) check_ll("GO dark track", t.track[i], tracks[i]);
+}
+
+static void case_theme_sloop_go_light(void)
+{
+    ui_theme_t t;
+    ui_theme_derive_palette(6u, &t);
+    check_ll("GO light bg", t.bg, 0xFFFFFF);
+    check_ll("GO light panel", t.panel, 0xF4F4F4);
+    check_ll("GO light panel_hi", t.panel_hi, 0xE6E6E6);
+    check_ll("GO light panel_sel", t.panel_sel, 0xD8D8D8);
+    check_ll("GO light text", t.text, 0x0A0A0A);
+    check_ll("GO light text_dim", t.text_dim, 0x4A4A4A);
+    check_ll("GO light accent", t.accent, 0x128A4C);
+    check_ll("GO light error", t.error, 0xC43A12);
+    static const uint32_t tracks[4] = {0x1F63CC, 0x128A4C, 0xB88600, 0xC94A0A};
+    for (int i = 0; i < 4; i++) check_ll("GO light track", t.track[i], tracks[i]);
+}
+
+/* 旧 settings 0..4 逐项等价：0..3 仍是 FM-1 五色派生，4 仍是 MONO。 */
+static void case_theme_palette_legacy_unchanged(void)
+{
+    ui_theme_t a, b;
+    for (uint32_t p = 0; p < 4u; p++) {
+        ui_theme_derive_palette(p, &a);
+        ui_theme_derive_ramp(ui_palette_ramps[p], &b);
+        check_ll("palette 0..3 与 ramp 派生逐字节相等", memcmp(&a, &b, sizeof a), 0);
+    }
+    ui_theme_derive_palette(4u, &a);
+    ui_theme_derive_mono(&b);
+    check_ll("palette 4 与 MONO 逐字节相等", memcmp(&a, &b, sizeof a), 0);
 }
 
 static void case_theme_custom_overrides(void)
@@ -1809,6 +1855,9 @@ int main(void)
     run("演奏键路由（释放永远回原轨）", case_key_route);
     run("MONO 色表恰等于现行常量", case_theme_mono_equals_constants);
     run("GREEN accent 与固定字段", case_theme_green_accent);
+    run("SLOOP GO 深色表逐项等于规格常量", case_theme_sloop_go_dark);
+    run("SLOOP GO 浅色表逐项等于规格常量", case_theme_sloop_go_light);
+    run("palette 0..4 旧派生逐项等价", case_theme_palette_legacy_unchanged);
     run("自定义 theme 覆盖颜色", case_theme_custom_overrides);
     run("参数页布局表：页数/页 id/est 与 EDIT/MIX 有序对账面", case_layout_pages);
     run("参数页布局表：chip 完整性（槽数/id/唯一名/枚举）", case_layout_integrity);

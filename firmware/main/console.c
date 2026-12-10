@@ -4401,11 +4401,12 @@ static int tap_command(int argc, char **argv)
             printf("TAP %ld,%ld page=%u -> SYS %s value=%s status=\"%s\"\n", x, y, page, row,
                    r.v ? "ON" : "OFF", text != NULL ? text : "");
         } else if (r.a == 0u) {
-            static const char *const palettes[] = {"GREEN", "AMBER", "CYAN", "RED", "MONO"};
+            static const char *const palettes[] = {"GREEN", "AMBER", "CYAN", "RED", "MONO",
+                                                   "SLOOP GO", "SLOOP GO LIGHT"};
             app_state_t st;
             state_get_copy(&st);
-            const char *value = r.v == 5 ? st.settings.theme_name
-                                         : (r.v >= 0 && r.v < 5 ? palettes[r.v] : "?");
+            const char *value = r.v == 7 ? st.settings.theme_name
+                                         : (r.v >= 0 && r.v < 7 ? palettes[r.v] : "?");
             printf("TAP %ld,%ld page=%u -> SYS COLOR value=%s status=\"%s\"\n", x, y, page, value,
                    text != NULL ? text : "");
         } else {

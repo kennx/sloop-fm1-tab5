@@ -6,8 +6,9 @@
  * SYSTEM 节显示 APP/SLOOP 两行版本与 SELFTEST chip；状态行 (24,600) 20pt。
  *
  * 所有编辑都经 system_action() 发状态层命令，控件回调、TAP 与键盘共用；值一律
- * 从命令后的 AppState 投影回读。COLOR 在 side theme 有效时增加第 6 档：进入 theme
- * 先发 THEME_ON=1，回内置 palette 则先发 THEME_ON=0 再发 PALETTE=n。
+ * 从命令后的 AppState 投影回读。COLOR 循环 0..6 = 内置 palette（0..4 FM-1 五色、
+ * 5/6 SLOOP GO 深/浅），side theme 有效时再加第 7 档（共 8 项）：进入 theme 先发
+ * THEME_ON=1，回内置 palette 则先发 THEME_ON=0 再发 PALETTE=n。
  *
  * build/update/tap 在 LVGL 锁内；page_system_key 在输入任务上下文，不碰 LVGL。
  * 样式只初始化一次，组作用域重建时只更新颜色属性（ADR-008 R34）。
@@ -40,6 +41,7 @@
 #define SYS_SELFTEST_MAGIC 0x534C5459u
 
 #define SYS_COLOR_Y     32
+#define SYS_COLOR_SIDE  7 /* side theme 档（仅在 theme_valid 时出现，排在 0..6 之后） */
 #define SYS_ZOOM_Y      76
 #define SYS_BRIGHT_Y    106
 #define SYS_LIGHTS_Y    174
@@ -96,7 +98,7 @@ static uint8_t s_focus_shown = 0xFF;
 static uint32_t s_status_color_shown = 0xFFFFFFFFu;
 
 static const char *const k_palette_names[SLOOP_SETTINGS_PALETTES] = {
-    "GREEN", "AMBER", "CYAN", "RED", "MONO",
+    "GREEN", "AMBER", "CYAN", "RED", "MONO", "SLOOP GO", "SLOOP GO LIGHT",
 };
 static const char *const k_light_names[4] = {"OFF", "LOW", "MID", "HIGH"};
 
@@ -213,7 +215,8 @@ static void status_render(void)
 static int16_t row_value(const app_state_t *st, uint8_t row)
 {
     switch (row) {
-    case SYS_COLOR: return st->settings.theme_on && st->settings.theme_valid ? 5 : st->settings.palette;
+    case SYS_COLOR: return st->settings.theme_on && st->settings.theme_valid ? SYS_COLOR_SIDE
+                                                                           : st->settings.palette;
     case SYS_ZOOM: return st->settings.zoom;
     case SYS_BRIGHT: return st->sys.bright;
     case SYS_LIGHTS: return st->settings.lights;
@@ -267,13 +270,14 @@ static int16_t system_action(uint8_t row, int8_t delta)
     s_act = UI_SYS_ACT_EDIT;
     switch (row) {
     case SYS_COLOR: {
-        const int count = st.settings.theme_valid ? 6 : 5;
-        int cur = st.settings.theme_on && st.settings.theme_valid ? 5 : st.settings.palette;
+        const int count = st.settings.theme_valid ? SYS_COLOR_SIDE + 1 : SLOOP_SETTINGS_PALETTES;
+        int cur = st.settings.theme_on && st.settings.theme_valid ? SYS_COLOR_SIDE
+                                                                 : st.settings.palette;
         int next = (cur + delta + count) % count;
-        if (next == 5) {
+        if (next == SYS_COLOR_SIDE) {
             apply_setting(CMD_SETTINGS_SET, SLOOP_SET_THEME_ON, 1);
         } else {
-            if (cur == 5) {
+            if (cur == SYS_COLOR_SIDE) {
                 apply_setting(CMD_SETTINGS_SET, SLOOP_SET_THEME_ON, 0);
                 state_get_copy(&st);
                 if (st.settings_status != APP_SETTINGS_OK) break;
@@ -450,7 +454,8 @@ void page_system_update(const app_state_t *st)
         int16_t value = row_value(st, row);
         switch (row) {
         case SYS_COLOR: {
-            const char *name = value == 5 ? st->settings.theme_name : k_palette_names[value];
+            const char *name = value == SYS_COLOR_SIDE ? st->settings.theme_name
+                                                       : k_palette_names[value];
             snprintf(text, sizeof(text), "COLOR      -  %s  +", name);
             break;
         }

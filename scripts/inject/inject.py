@@ -11440,11 +11440,11 @@ def palette_restore(s: Session, entry) -> None:
 
 
 def sys_palette_default(s: Session, label: str, info_palette: int) -> None:
-    """R13：settings 读不到（空/损坏/未就绪）⇒ 生效 palette = 4（MONO）。INFO 的 palette 是
-    生效副本（reload 之后），`STATE SNAP set_palette` 是 UI 消费的同一投影，两者都查。"""
-    (s.ok if info_palette == 4 else s.fail)(f"{label} INFO palette={info_palette}（期望 4 = MONO，R13）")
+    """5F-2 起：settings 读不到（空/损坏/未就绪）⇒ 生效 palette = 5（SLOOP GO 深色）。
+    INFO 的 palette 是生效副本（reload 之后），`STATE SNAP set_palette` 是 UI 消费的同一投影。"""
+    (s.ok if info_palette == 5 else s.fail)(f"{label} INFO palette={info_palette}（期望 5 = SLOOP GO）")
     s.cmd("STATE SNAP")
-    s.expect_int(r"set_palette=(\d+)", 4, f"{label} STATE SNAP set_palette=4")
+    s.expect_int(r"set_palette=(\d+)", 5, f"{label} STATE SNAP set_palette=5")
 
 
 # 上游 arr_defaults（arranger.c:23）填 count 之外条目的方式：scene = i % 4、bars = 4。
@@ -11591,11 +11591,11 @@ def run_sys(s: Session) -> None:
        缓存逐位不变**（`STORE PROJ HASH 0` 前后相同——settings 与 project 的 slot 都是 0）
     ② SYSTEM/SYS 注册、10,240B 预算、两页组导航（5B-3：SYSTEM + DEVICE）、SYS 组签像素与 ABOUT 版本行（P4-F Task 7：
        两行暗色文字的像素探针；① 另断言启动日志 `App version`，transcript 含启动日志回显）；
-    ③ 全部设置行 + THEME 第 6 档 + 键盘 + 播放中 20 次平台写（xrun 不增）；
+    ③ 全部设置行 + COLOR 0..6（第 7 档 side theme）+ 键盘 + 播放中 20 次平台写（xrun 不增）；
     ④ settings/NVS/REC 三项的延迟写与硬复位保持；⑤ lowcut=1/reso=6 下 182 例 golden；
     ⑥ SEQ↔SYS 有序对过渡峰值；⑦ 归一 SAVE + AUTO ON；⑧ SELFTEST chip 的一次性 worker、
     STOP/RESET 守卫与工作工程恢复（先 `SYS SELFTEST ARM`，worker 全路径必跑；DI-40：⑤/⑧ 自检后
-    `ENG PERF` duty ≤ soak 上限、xrun 增量 0；DI-42：①/①b-a 空/损坏对象 ⇒ palette 4）；
+    `ENG PERF` duty ≤ soak 上限、xrun 增量 0；5F-2：①/①b-a 空/损坏对象 ⇒ palette 5）；
     ⑨ RAW settings + SIDE theme 往返、硬复位与 STORE TEST。
     ①b 收口先恢复槽 A 的空/非空状态，再恢复歌曲，避免 `arr_drop_scene` 截断待恢复歌曲。
 
@@ -11673,9 +11673,9 @@ def run_sys(s: Session) -> None:
         up_song = {"count": 3, "loop": 0, "entry": {0: (2, 1), 1: (3, 2), 2: (0, 1)}}
     up_want = (up_song["count"], up_song["loop"])
     s.ser.note(f"①b 上传歌曲 count={up_want[0]} loop={up_want[1]}（起点 count={song0['count']} loop={song0['loop']}）")
-    # R13：没有对象 / 对象损坏 / 存储未就绪 ⇒ 同一个 `!from_flash` 分支，生效 palette 必须是 4
-    # （MONO）。开发机上永远有对象，这里用 64B 垃圾对象走同一分支（INFO 报 invalid）；随后的
-    # 88B PER3 上传把它覆盖回合法对象。
+    # 5F-2：没有对象 / 对象损坏 / 存储未就绪 ⇒ 同一个 `!from_flash` 分支，生效 palette 必须是 5
+    # （SLOOP GO 深色）。开发机上永远有对象，这里用 64B 垃圾对象走同一分支（INFO 报 invalid）；
+    # 随后的 88B PER3 上传把它覆盖回合法对象。
     store_raw.upload_raw(s.cmd, bytes([0xA5]) * 64, "settings", 0)
     info = settings_info(s)
     (s.ok if info["kind"] == "invalid" and info["len"] == 64 else s.fail)(
@@ -11803,10 +11803,18 @@ def run_sys(s: Session) -> None:
 
     theme = settings_info(s)
     if theme["theme_valid"]:
+        # 5F-2：内置 palette 扩到 0..6（5/6 = SLOOP GO 深/浅），side theme 排第 7 档
+        sys_tap(s, 0, 1)
+        s.expect(r"-> SYS COLOR value=SLOOP GO status=\"OK\"", "③ COLOR MONO→SLOOP GO")
+        settings_expect(s, {"palette": 5, "theme_on": 0}, "③ COLOR SLOOP GO INFO")
+        sys_tap(s, 0, 1)
+        s.expect(r"-> SYS COLOR value=SLOOP GO LIGHT status=\"OK\"",
+                 "③ COLOR SLOOP GO→SLOOP GO LIGHT")
+        settings_expect(s, {"palette": 6, "theme_on": 0}, "③ COLOR SLOOP GO LIGHT INFO")
         sys_tap(s, 0, 1)
         s.expect(rf"-> SYS COLOR value={re.escape(theme['theme'])} status=\"OK\"",
-                 "③ COLOR 第 6 档 = side theme")
-        settings_expect(s, {"palette": 4, "theme_on": 1}, "③ THEME_ON=1 且 palette 保持 MONO")
+                 "③ COLOR 第 7 档 = side theme")
+        settings_expect(s, {"palette": 6, "theme_on": 1}, "③ THEME_ON=1 且 palette 保持")
         img = s.capture("color-theme")
         sys_tap(s, 0, 1)
         s.expect(r"-> SYS COLOR value=GREEN status=\"OK\"",
@@ -12092,17 +12100,21 @@ def run_sys(s: Session) -> None:
     settings_expect(s, {"kind": "per3", "len": 88, "palette": 3, "theme": theme_name,
                         "theme_valid": 1, "theme_on": 0, "side": 1}, "⑨ RAW settings+SIDE 后 INFO")
     s.cmd("UI system")
-    s.expect(r"^UI page=system \(14\)\r?$", "⑨ UI system（COLOR 有第 6 档）")
+    s.expect(r"^UI page=system \(14\)\r?$", "⑨ UI system（COLOR 有 8 档）")
     sys_tap(s, 0, 1)
     s.expect(r"-> SYS COLOR value=MONO status=\"OK\"", "⑨ COLOR RED→MONO")
     sys_tap(s, 0, 1)
-    s.expect(rf"-> SYS COLOR value={theme_name} status=\"OK\"", "⑨ COLOR MONO→THEME")
-    settings_expect(s, {"palette": 4, "theme": theme_name, "theme_valid": 1, "theme_on": 1},
-                    "⑨ 选中 THEME 后 INFO")
+    s.expect(r"-> SYS COLOR value=SLOOP GO status=\"OK\"", "⑨ COLOR MONO→SLOOP GO")
+    sys_tap(s, 0, 1)
+    s.expect(r"-> SYS COLOR value=SLOOP GO LIGHT status=\"OK\"", "⑨ COLOR SLOOP GO→LIGHT")
+    sys_tap(s, 0, 1)
+    s.expect(rf"-> SYS COLOR value={theme_name} status=\"OK\"", "⑨ COLOR SLOOP GO LIGHT→THEME")
+    settings_expect(s, {"palette": 6, "theme": theme_name, "theme_valid": 1, "theme_on": 1},
+                    "⑨ 选中 THEME 后 INFO（palette 保持进 THEME 前的 6）")
     img = s.capture("raw-theme")
     s.reboot()
     ensure_stopped(s)
-    settings_expect(s, {"palette": 4, "theme": theme_name, "theme_valid": 1, "theme_on": 1,
+    settings_expect(s, {"palette": 6, "theme": theme_name, "theme_valid": 1, "theme_on": 1,
                         "side": 1}, "⑨ 硬复位后 theme/palette 保持")
     s.cmd("UI system")
     img = s.capture("raw-theme-reset")

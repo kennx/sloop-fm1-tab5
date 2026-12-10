@@ -540,10 +540,8 @@ void sloop_ui_theme_apply(const sloop_settings_t *s)
     s_applied_theme_valid = (uint8_t)s->theme_valid;
     if (s->theme_valid && s->f.theme_on) {
         ui_theme_derive_theme(&s->theme, &s_theme);
-    } else if (s->f.palette == 4u) {
-        ui_theme_derive_mono(&s_theme);
     } else {
-        ui_theme_derive_palette(ui_palette_ramps[s->f.palette < 4u ? s->f.palette : 0u], &s_theme);
+        ui_theme_derive_palette(s->f.palette, &s_theme);
     }
     if (s_root == NULL) return;
     lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(UI_BG), 0);

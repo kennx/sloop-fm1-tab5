@@ -402,7 +402,7 @@ typedef struct {
  *   reload() —— 开机（`sloop_store_init`，歌曲/DSU 之后）与 `ENG SELFTEST` 收尾：从 flash
  *               **以 flash 为准**重读（palette/lowcut/zoom/lights 五位/尾段 reso + side
  *               theme）并应用；没有对象/对象损坏/存储未就绪 → 其余字段全零 + 默认
- *               palette 4 = MONO（R13，上游 settings_init 同法）。
+ *               palette 5 = SLOOP GO 深色（5F D8；旧对象 0..4 原样保留）。
  *   set()    —— 停止/播放皆可：只改内存 + 应用上游 static（引擎锁内）+ 置 dirty，**不写
  *               flash**；冻结/未就绪 → ESP_ERR_INVALID_STATE。
  *   save()   —— 停止态立即写（上游 settings_save 同义；与歌曲/DSU 同一次 A/B 提交）；
@@ -417,7 +417,10 @@ typedef struct {
  * 收尾 reload 按 flash 重放——**还没落盘的修改随回滚丢弃**（console `ENG SELFTEST` 是
  * 诊断命令，接受；SYSTEM 页的 SELFTEST chip 走 worker，先 `sloop_store_flush_all()` 再自检，
  * 用户的修改不丢）。 */
-#define SLOOP_SETTINGS_PALETTES 5u
+/* palette 档位：0..3 = FM-1 五色中的 GREEN/AMBER/CYAN/RED，4 = MONO，5/6 = SLOOP GO
+ * 深/浅（5F D8）。旧 settings 的 0..4 原样兼容，不迁移；新装/无对象默认深色（5）。 */
+#define SLOOP_SETTINGS_PALETTES 7u
+#define SLOOP_SETTINGS_PALETTE_DEFAULT 5u
 typedef enum {
     SLOOP_SET_PALETTE,
     SLOOP_SET_LOWCUT,
@@ -434,8 +437,8 @@ typedef struct {
     song_theme_view_t theme; /* P4-E Task 5 R21：side theme 的 RGB888 生效副本 */
     bool dirty;
 } sloop_settings_t;
-const sloop_settings_t *sloop_store_settings(void); /* 生效副本（存储未就绪 ⇒ 字段全零、palette=4、theme_valid=false） */
-/* 改内存 + apply + dirty；冻结回 INVALID_STATE；palette 钳 0..4、reso 钳 0..10、
+const sloop_settings_t *sloop_store_settings(void); /* 生效副本（存储未就绪 ⇒ 字段全零、palette=SLOOP_SETTINGS_PALETTE_DEFAULT、theme_valid=false） */
+/* 改内存 + apply + dirty；冻结回 INVALID_STATE；palette 钳 0..6、reso 钳 0..10、
  * lights 钳 0..3、bool 钳 0/1；字段越界回 INVALID_ARG（不写）。 */
 esp_err_t sloop_store_settings_set(sloop_set_field_t field, uint32_t v);
 esp_err_t sloop_store_settings_save(void);   /* 停止态立即写；播放中 INVALID_STATE；成功清 dirty */

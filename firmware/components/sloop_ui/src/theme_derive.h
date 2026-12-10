@@ -84,7 +84,36 @@ static inline void ui_theme_derive_mono(ui_theme_t *out)
     out->accent = 0xE0B32A;
 }
 
-static inline void ui_theme_derive_palette(const uint16_t pal5[5], ui_theme_t *out)
+static inline void ui_theme_derive_sloop_go(bool light, ui_theme_t *out)
+{
+    if (!light) {
+        /* SLOOP GO 深色（5F D8 派生常量，逐项照抄 spec §5）。 */
+        out->bg = 0x000000;
+        out->panel = 0x0E0E0E;
+        out->panel_hi = 0x1A1A1A;
+        out->panel_sel = 0x262626;
+        out->text = 0xF2F2F2;
+        out->text_dim = 0xBDBDBD;
+        out->accent = 0x1ECC70;
+        out->error = 0xFF621A;
+        static const uint32_t tracks[4] = {0x287CFF, 0x1ECC70, 0xFFC618, 0xFF621A};
+        for (uint8_t i = 0; i < 4; i++) out->track[i] = tracks[i];
+    } else {
+        /* SLOOP GO 浅色（同上；轨道/强调色按可读性加深）。 */
+        out->bg = 0xFFFFFF;
+        out->panel = 0xF4F4F4;
+        out->panel_hi = 0xE6E6E6;
+        out->panel_sel = 0xD8D8D8;
+        out->text = 0x0A0A0A;
+        out->text_dim = 0x4A4A4A;
+        out->accent = 0x128A4C;
+        out->error = 0xC43A12;
+        static const uint32_t tracks[4] = {0x1F63CC, 0x128A4C, 0xB88600, 0xC94A0A};
+        for (uint8_t i = 0; i < 4; i++) out->track[i] = tracks[i];
+    }
+}
+
+static inline void ui_theme_derive_ramp(const uint16_t pal5[5], ui_theme_t *out)
 {
     static const uint8_t mono[5][3] = {
         {40, 40, 40}, {80, 80, 80}, {130, 130, 130}, {186, 186, 186}, {226, 226, 226},
@@ -130,4 +159,20 @@ static inline void ui_theme_derive_theme(const song_theme_view_t *th, ui_theme_t
     out->text_dim = ui_tint_grey(0x8A949E, th->c[2], mono[2]);
     out->accent = ui_rgb888(th->hi);
     for (uint8_t i = 0; i < 4; i++) out->track[i] = ui_rgb888(th->trk[i]);
+}
+
+/* palette 档位 → 主题：0..3 = FM-1 五色色阶（GREEN/AMBER/CYAN/RED），4 = MONO，
+ * 5/6 = SLOOP GO 深/浅（5F D8）。越界档位按默认（5F-2 的 PALETTE_DEFAULT）。 */
+static inline void ui_theme_derive_palette(uint32_t palette, ui_theme_t *out)
+{
+    if (palette >= SLOOP_SETTINGS_PALETTES) palette = SLOOP_SETTINGS_PALETTE_DEFAULT;
+    if (palette >= 5u) {
+        ui_theme_derive_sloop_go(palette == 6u, out);
+        return;
+    }
+    if (palette == 4u) {
+        ui_theme_derive_mono(out);
+        return;
+    }
+    ui_theme_derive_ramp(ui_palette_ramps[palette], out);
 }
