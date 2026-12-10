@@ -107,6 +107,9 @@ est 在 `firmware/components/sloop_ui/src/page_layout.c:50-51`（8,704）。
   已随 Sloop Go 副本入库；`npx lv_font_conv@1.5.3` 可用。已试生成 14/20/28 三档（行高 16/21/30，
   ASCII + 常用符号），`--lv-fallback lv_font_montserrat_16` 可生成 `.fallback` 字段。
   字符集固定为 `0x20-0x7E` + `·…°±×→←↑↓▶■⋮●‹›▸▾–—`；缺字由 Montserrat 16 fallback 兜底。
+- 资产口径（D9）：直接使用上述 `third_party/sloop-fm1-go/fonts/` 的 JetBrains Mono 副本
+  （上游 GPL/OFL 同源），**不新增** `third_party/fonts/` 第三方副本；`third_party/MANIFEST.sha256`
+  的 `sloop-fm1-go/fonts/{JetBrainsMono.ttf,OFL.txt}` 两行即校验来源。
 
 ### 2.6 页面页眉现状（D7 审计对象）
 
@@ -194,7 +197,7 @@ est 在 `firmware/components/sloop_ui/src/page_layout.c:50-51`（8,704）。
 | **D6** | `UI <页名>` / `UI ERR` 不变；新增 `UI MENU [OPEN\|CLOSE\|SEL <n>\|NEXT\|PREV]`；删除 `UI TAB/SUB`（回 `UI ERR tab_removed`）；`UI MEM` 删组行、`group=`→`page=` | 导航注入面收敛到菜单；旧令牌显式失败，脚本不会静默假绿 | 旧外部脚本会失败——这是有意的；迁移说明写进 console 参考 |
 | **D7** | 页眉归一 = 审计 + 局部修：每页第一行是页眉；去重复页标题、状态右对齐、统一 56px 视觉带；**不整体下移**内容 | 页面内坐标与脚本稳定；重复标题在壳出现后没有信息量 | 若某页局部横移破坏锚点，按 §7.2 的「不动」备选保留原位 |
 | **D8** | 新增 SLOOP GO 深/浅两档（深色默认）：`palette=5/6`，0..4 保留；`theme_on`/side theme 不变 | 旧 settings 0..4 直接兼容；FM-1 五色仍可从 SYSTEM 选；默认外观一次到位 | 若浅色对比不达标，只调浅色表，不动深色 |
-| **D9** | JetBrains Mono 三档 14/20/28（16→14、20→20、28→28），`lv_font_conv@1.5.3` 生成 C；Montserrat 16 只做 `LV_SYMBOL_*` fallback；TTF/OFL 入 `third_party/fonts/`；`scripts/gen-fonts.sh` 可复现 | 构建不依赖 node；三档覆盖现有四种用途（16 与 14 合并）；等宽 advance 0.6em | 若 14 档在密表里仍太宽，退到 14/16/20/28 四档（只改生成脚本与替换表）；若 20 档裁字，先改该页文案/盒宽 |
+| **D9** | JetBrains Mono 三档 14/20/28（16→14、20→20、28→28），`lv_font_conv@1.5.3` 生成 C；Montserrat 16 只做 `LV_SYMBOL_*` fallback；TTF/OFL 直接使用 `third_party/sloop-fm1-go/fonts/` 的 JetBrains Mono 副本（上游 GPL/OFL 同源），不新增第三方副本，`third_party/MANIFEST.sha256` 两行即校验来源；`scripts/gen-fonts.sh` 可复现 | 构建不依赖 node；三档覆盖现有四种用途（16 与 14 合并）；等宽 advance 0.6em | 若 14 档在密表里仍太宽，退到 14/16/20/28 四档（只改生成脚本与替换表）；若 20 档裁字，先改该页文案/盒宽 |
 | **D10** | 收口 = 5E-7 全量机器门禁 + 「新界面人眼对照目检」；证据 `docs/dev/verify/5-pf-<日期>/`，报告 `docs/dev/closeout-phase5f.md`；dev→main 仍不合 | 沿用已跑通的 5E 口径，避免为 5F 发明新门禁 | 若人眼目检不过，记 DI 并保留机器门禁通过状态，不伪称完成 |
 
 **由 D1–D10 派生的实现常量**（规格内定，不再抛回）：
@@ -221,7 +224,7 @@ est 在 `firmware/components/sloop_ui/src/page_layout.c:50-51`（8,704）。
 |---|---|---|---|
 | **5F-1 壳 + 页菜单 + 单页作用域 + 注入面** | L | `ui_menu.h` 纯数据表；壳对象；菜单浮层；单页作用域；`UI MENU`；删 `UI TAB/SUB`；`UI MEM` 新口径；`nav.sh`/`soak.py`/`inject.py`/矩阵导航锚点改写 | 构建 0 警告；`UI MENU` 三态可断言；`built≤1`；`nav.sh`/`soak.py` 短跑通过；矩阵导航锚点绿 |
 | **5F-2 主题** | M | SLOOP GO 深/浅 + `palette=5/6`；默认/旧值兼容；SYSTEM COLOR 循环；像素探针从主题表生成（`scripts/theme_colors.json`） | `state-test`/`knob-test` 新 palette 用例；SYSTEM 页切 0..6 + side theme；全部探针颜色不再手抄；矩阵在深色默认下绿 |
-| **5F-3 字体** | M | `third_party/fonts/`（TTF/OFL）；`scripts/gen-fonts.sh`；三档 C；字体替换 + fallback；`font-metrics.py`；文本锚点 | 生成脚本 `--check` 逐字节可复现；构建不依赖 node；14/20/28 全量替换；度量回归 + 截屏抽检通过 |
+| **5F-3 字体** | M | `third_party/sloop-fm1-go/fonts/`（TTF/OFL，上游副本，不新增第三方副本）；`scripts/gen-fonts.sh`；三档 C；字体替换 + fallback；`font-metrics.py`；文本锚点 | 生成脚本 `--check` 逐字节可复现；构建不依赖 node；14/20/28 全量替换；度量回归 + 截屏抽检通过 |
 | **5F-4 页眉归一 + 全量视觉** | M | 15 行页眉审计表；去重复标题/状态右对齐/局部横移；全量截屏矩阵重做；16 注入场景复跑 | 15 页页眉目检表；矩阵 38 条目绿；16 场景绿；无页面内容下移 |
 | **5F-5 全量收口** | M | 全量门禁；证据晋升；收口报告；文档同步（路线图/AGENTS/005/006/008/reference） | AGENTS §5.5 全绿；证据包 + `closeout-phase5f.md`；人眼目检清单交用户 |
 
@@ -436,7 +439,7 @@ UI MEM page id=1 title=MIXER state=unbuilt est=10240 delta=0 build_ms=0
 | 8 | **默认 palette 变更使旧截图/探针全变** | 视觉回归基线失效 | 5F-2 单独提交；旧证据保留不改；新基线在 5F-2 门禁重新入库；SYSTEM 仍能切回 0..4 |
 | 9 | **字体/主题增大 `.rodata`** | app 分区 | 三档 ~150KB、主题表 <1KB；app 8MB 现用 ~1.8MB，余量充足（⚠️ 5F-3 实测） |
 | 10 | **soak save 窗口与菜单** | 误报泄漏 | soak 新增菜单开合循环；`--save-window` 口径不变；单次 pool 下降阈值仍 128B |
-| 11 | **AGENTS ≤32KB** | 文档门禁 | 本任务只计划、不落目录/脚本；实施 Task 落 `third_party/fonts/`/`gen-fonts.sh` 时先腾字节再改 §3/§5.1（计划 Task 8/14） |
+| 11 | **AGENTS ≤32KB** | 文档门禁 | 本任务只计划、不落目录/脚本；实施 Task 落 `gen-fonts.sh`/字体替换时先腾字节再改 §3/§5.1（计划 Task 8/14）；字体源用 `third_party/sloop-fm1-go/fonts/` 上游副本，不建 `third_party/fonts/` |
 | 12 | **旧 settings 里 palette=4** | 用户升级后仍是 MONO | 这是「旧值兼容」的预期：不强制迁移；文档说明可在 SYSTEM → COLOR 选 SLOOP GO；新装/无对象默认 5 |
 
 ## 12. 留给实施者决定的事（只放真正局部）

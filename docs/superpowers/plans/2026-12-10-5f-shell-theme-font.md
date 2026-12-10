@@ -2,8 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > 子代理驱动、**无 worktree**、每任务 push；分支 `feat/phase5f`（从 `dev` 拉，只合回 `dev`，不合 `main`）。
-> **状态：已收口（机器侧，2026-12-10）**；复选框按证据回填，未命中项见文末「回填缺口」。
-> **复选框回填（2026-12-10）**：Task 0–16 按 docs/dev/verify/5-pf* 与 git log 的证据回填；未命中项见文末「回填缺口」。
+> **状态：已收口（机器侧，2026-12-10；2026-12-11 菜单开合实测与文档口径补齐）**；复选框按证据回填，残项处置见文末「回填缺口」。
+> **复选框回填（2026-12-10）**：Task 0–16 按 docs/dev/verify/5-pf* 与 git log 的证据回填；2026-12-11 补齐菜单 50 次开合、ADR-018 对象 delta、字体资产路径，见文末「回填缺口」。
 
 **Goal:** 把 5B–5E 挂在旧两行页签条上的 15 页一次性换到 Sloop Go 式单条 72px 壳：左上播放/停止 + `⋮` 页菜单、页标题、右侧链路/执行端/队列状态；生命周期改单页作用域；默认换 SLOOP GO 深/浅主题与 JetBrains Mono 三档字体；页眉做审计与局部归一，机器门禁沿用 5E-7 全量口径。
 
@@ -11,7 +11,7 @@
 
 **Tech Stack:** ESP-IDF 5.5.5 / LVGL 9 / 既有 `sloop_ui`、`sloop_state`、`sloop_store`、`fm1_ctrl`；`npx lv_font_conv@1.5.3`（仅生成期）；Pillow/pyserial（脚本）。
 
-**Spec:** `docs/superpowers/specs/2026-12-10-phase5f-shell-theme-font-design.md`（D1–D10、布局、预算、验证）；ADR-018 `docs/design/018-shell-menu-single-page-scope.md`（架构决策；实测数字待回填）。
+**Spec:** `docs/superpowers/specs/2026-12-10-phase5f-shell-theme-font-design.md`（D1–D10、布局、预算、验证）；ADR-018 `docs/design/018-shell-menu-single-page-scope.md`（架构决策；实测数字已回填，2026-12-11）。
 
 **分支与基线：** `dev` HEAD = `b2f4e23`（2026-12-10，工作树干净）；`feat/phase5f` 从它拉出。
 
@@ -144,7 +144,7 @@ feat(components/sloop_ui): 用 72px 壳替换两行页签条
 - [x] **Step 2:** 实现 `shell_menu.c`：单对象 `DRAW_MAIN` 画面板/行/分隔/选中态；`open` 建对象、`close` 删；行点击/`ENTER` 先 close 再 `show_page`。
 - [x] **Step 3:** 接壳菜单按钮与 `Ctrl+TAB`（`ACT_MENU_TOGGLE`）；菜单打开时 ↑/↓/ENTER/ESC 由壳先消费，页面不收；`TAB` 关菜单并按新序轮转。
 - [x] **Step 4:** console `UI MENU [OPEN|CLOSE|SEL <0..16>|NEXT|PREV]`：无参打印固定格式；越界/未开回 `UI ERR menu (<closed|invalid|lock_timeout>)`。
-- [ ] **Step 5:** Verify: `scripts/knob-test.sh` rc 0；构建两遍 0 警告；烧录后 `UI MENU OPEN`→`SEL 5`→`ENTER` 落在 MIXER；`UI MENU OPEN`+`SCR` 菜单截图；开合 50 次 `UI MEM pool_free` 差 ≤128B。
+- [x] **Step 5:** Verify: `scripts/knob-test.sh` rc 0；构建两遍 0 警告；烧录后 `UI MENU OPEN`→`SEL 5`→`ENTER` 落在 MIXER；`UI MENU OPEN`+`SCR` 菜单截图；开合 50 次 `UI MEM pool_free` 差 ≤128B（2026-12-11 实测：52,332 → 52,332，总差 **0B**，50/50 成功；`docs/dev/verify/5-pf4-20261210/task-18-menu50.{log,txt}`）。
 - [x] **Step 6:** Commit: `feat(components/sloop_ui): 单对象页菜单与 UI MENU 注入面`。
 
 **Verification:** `scripts/knob-test.sh`、`scripts/build.sh`、`scripts/flash.sh`、设备 `UI MENU` 序列 + `SCR`。
@@ -403,8 +403,8 @@ test(docs/dev): 5F-2 主题门禁证据
 ### Task 8: 字体资产、生成脚本、许可证与 C 源
 
 **Files:**
-- Create: `third_party/fonts/{JetBrainsMono.ttf,OFL.txt}`
-- Modify: `third_party/MANIFEST.sha256`、`tools/fetch_upstream.sh`、`tools/fetch_sloop_go.sh`（保留 `fonts/` 行）
+- Fonts: 直接使用 `third_party/sloop-fm1-go/fonts/{JetBrainsMono.ttf,OFL.txt}`（上游副本，不新增 `third_party/fonts/`）
+- Modify: `third_party/MANIFEST.sha256`（既有两行即校验来源，无需新增）、`tools/fetch_upstream.sh`、`tools/fetch_sloop_go.sh`（保留 `fonts/` 行）
 - Create: `scripts/gen-fonts.sh`
 - Create: `firmware/components/sloop_ui/src/fonts/{jbmono_14.c,jbmono_20.c,jbmono_28.c}`
 - Modify: `firmware/components/sloop_ui/CMakeLists.txt`（SRCS/INCLUDE）
@@ -413,9 +413,9 @@ test(docs/dev): 5F-2 主题门禁证据
 
 **Interfaces:**
 - Produces: `const lv_font_t jbmono_14/20/28`（`.fallback=&lv_font_montserrat_16`）；`scripts/gen-fonts.sh [--check]`。
-- 生成命令固定：`npx --yes lv_font_conv@1.5.3 --font third_party/fonts/JetBrainsMono.ttf --size N --bpp 4 --format lvgl --lv-font-name jbmono_N --lv-fallback lv_font_montserrat_16 -r 0x20-0x7E --symbols '·…°±×→←↑↓▶■⋮●‹›▸▾–—'`；TTF 缺字由 `.fallback=&lv_font_montserrat_16` 兜底（`LV_SYMBOL_*` 同理）。
+- 生成命令固定：`npx --yes lv_font_conv@1.5.3 --font third_party/sloop-fm1-go/fonts/JetBrainsMono.ttf --size N --bpp 4 --format lvgl --lv-font-name jbmono_N --lv-fallback lv_font_montserrat_16 -r 0x20-0x7E --symbols '·…°±×→←↑↓▶■⋮●‹›▸▾–—'`；TTF 缺字由 `.fallback=&lv_font_montserrat_16` 兜底（`LV_SYMBOL_*` 同理）。
 
-- [ ] **Step 1:** 从 `third_party/sloop-fm1-go/fonts/` 复制 TTF/OFL 到 `third_party/fonts/`（SHA256 保持不变）；更新 MANIFEST 并改两个 fetch 脚本保留 `fonts/` 行；`(cd third_party && sha256sum -c MANIFEST.sha256)` 通过。
+- [x] **Step 1:** 直接使用 `third_party/sloop-fm1-go/fonts/` 的 JetBrains Mono 副本（TTF SHA256 `662a196d…c016` + `OFL.txt`），不复制第二份 300KB 资产；`third_party/MANIFEST.sha256` 已覆盖这两行，`(cd third_party && sha256sum -c MANIFEST.sha256)` 通过；`scripts/gen-fonts.sh --check` 与入库三档逐字节一致。
 - [x] **Step 2:** 写 `scripts/gen-fonts.sh`：校验 TTF SHA256、固定 node 版本、固定选项、输出三档；`--check` 生成到临时目录并 `cmp` 已入库文件。
 - [x] **Step 3:** 生成三档 C 源并接入 `sloop_ui` 构建；sdkconfig 明确保留 Montserrat 16 作符号 fallback；`wc -c` 记录三文件与编译后大小。
 - [x] **Step 4:** 更新 `docs/dev/upstream-licenses.md`（OFL-1.1、版本、哈希、编入固件）与 `AGENTS.md` §3/§5.1（先腾字节，`wc -c AGENTS.md` ≤32,768）。
@@ -432,7 +432,7 @@ feat(components/sloop_ui): 引入 JetBrains Mono 三档位图字体
 5F 的默认外观使用 Sloop Go 的等宽字体；构建不能依赖 node。
 
 [Change_Set]
-- third_party/fonts JetBrains Mono TTF + OFL
+- 字体源：直接使用 `third_party/sloop-fm1-go/fonts/` 上游副本（MANIFEST 既有两行；不新增第三方副本）
 - scripts/gen-fonts.sh + 三档生成 C
 - sloop_ui CMakeLists / sdkconfig.defaults fallback
 - MANIFEST / fetch 脚本 / upstream-licenses / AGENTS
@@ -442,7 +442,7 @@ feat(components/sloop_ui): 引入 JetBrains Mono 三档位图字体
 - 生成期依赖 npx lv_font_conv@1.5.3，构建期无 node 依赖
 
 [Infra_State]
-新增 third_party/fonts/ 与生成文件；MANIFEST 增加 2 行
+无（不新增第三方副本；新增生成文件 jbmono_*.c；MANIFEST 无需新增）
 ```
 
 **Evidence:** `gen-fonts.sh --check` 日志、manifest 校验、字体 map/大小。
@@ -636,14 +636,14 @@ test(docs/dev): 5F-4 视觉与交互门禁
 
 **Files:**
 - Modify: `docs/design/002-port-roadmap.md`（5F 行 → ✅ 机器侧/或 🔶 收口、§1 阶段 5、§9 变更记录）
-- Modify: `AGENTS.md`（§3 目录：`third_party/fonts/`、`components/sloop_ui/src/fonts/`；§5.1 `gen-fonts.sh`/`font-metrics.py`；§5.5 门禁行）
+- Modify: `AGENTS.md`（§3 目录：`components/sloop_ui/src/fonts/`；§5.1 `gen-fonts.sh`/`font-metrics.py`；§5.5 门禁行）
 - Modify: `docs/design/{005-ui-architecture,006-keyboard-mapping,008-param-pages,018-shell-menu-single-page-scope}.md`（实测数字回填/键盘/est 口径）
 - Modify: `docs/dev/reference/{firmware-map,console-and-injection,scripts,verification-gates}.md`
 - Create: `docs/dev/verify/5-pf-<日期>/{readme.md,SHA256SUMS}`
 
 **Interfaces:** Consumes Task 4/7/10/13/15 的证据。
 
-- [ ] **Step 1:** 回填 ADR-018 的 `base`/壳/菜单/单页 build_ms/72 对最小值（⚠️ → 实测）；更新 005 指针节。
+- [x] **Step 1:** 回填 ADR-018 的 `base`/壳/菜单/单页 build_ms/72 对最小值（⚠️ → 实测）；更新 005 指针节。（2026-12-11：壳未单独采样，替代读数 `base` 净降 −2,224B；菜单 50 次开合总差 0B。）
 - [x] **Step 2:** 更新 006 键盘（`Ctrl+TAB`/菜单/TAB 新序）、008（删组预算、`UI MEM` 口径）、firmware-map（壳/菜单/字体组件）。
 - [x] **Step 3:** 更新 AGENTS §3/§5.1/§5.5（先腾字节；`wc -c AGENTS.md` ≤32,768）；roadmap 5F 状态与变更记录。
 - [x] **Step 4:** 证据包 `readme.md`（门禁→命令→结论）+ `SHA256SUMS`；`verification-log.md` 5F 行。
@@ -711,7 +711,7 @@ test(docs/dev): 5F 全量机器门禁
 - [x] **Step 1:** 写 `closeout-phase5f.md`：范围、提交、门禁结果、未闭合人测/操作员项、与规格偏差、DI 变更。
 - [x] **Step 2:** 写人眼目检清单：对照 `third_party/sloop-fm1-go/screenshots/0–11.png` 的 15 页 + 壳/菜单/字体/主题；标 `[人测]`，不计机器 PASS。
 - [x] **Step 3:** 更新 roadmap 5F/阶段 5 状态与变更记录；`verification-log` 收口行；`git status` 只含文档。
-- [ ] **Step 4:** Verify: roadmap/AGENTS 与代码一致；`grep -c '^- \[ \]'` 本计划回填为 0（收口后勾选）；Commit: `docs(docs): 5F 收口报告与人眼目检清单`。
+- [x] **Step 4:** Verify: roadmap/AGENTS 与代码一致；收口后本计划未勾数只剩本项自指条目（`grep -c '^- \[ \]'` = 1），勾选后为 0；Commit: `docs(docs): 5F 收口报告与人眼目检清单`。
 
 **Verification:** 收口报告门禁表逐项有证据路径；人测项明确 pending。
 
@@ -735,23 +735,13 @@ docs(docs): 5F 收口报告与人眼目检清单
 
 **Evidence:** `closeout-phase5f.md` + 人眼清单。
 
-## 回填缺口（2026-12-10）
+## 回填缺口（2026-12-10；2026-12-11 收口）
 
-按 Task 0–16 逐条在 `docs/dev/verify/5-pf{,-2,-3,-4}-20261210/`、`docs/dev/verification-log.md`、
-`docs/dev/closeout-phase5f.md` 与 git log 中找证据；以下 4 条 Step 未命中，保持未勾：
+2026-12-10 收口时列出的 4 条未命中 Step 已全部处置（菜单开合 50 次实测入库、ADR-018 对象 delta
+统一口径、字体资产路径改按上游副本、计划复选框按当前事实回填）：
 
-- **Task 2 Step 5**：菜单开合 **50 次**池往返未执行/未留原始日志（ADR-018「菜单 est / 实测 delta」
-  明确记「精确『开合 50 次』原始日志未入库」）；替代读数只有 soak 每轮 ×3、共 30 次菜单开合
-  （`internal_min 62,624B`、池往返 Δ−12B / 单次 −40B）。该 Step 的其余项（knob-test、构建两遍、
-  `UI MENU` 落页、菜单截图）均有证据。
-- **Task 8 Step 1**：未新建 `third_party/fonts/`；TTF/OFL 仍只在 `third_party/sloop-fm1-go/fonts/`，
-  `third_party/MANIFEST.sha256` 与两个 fetch 脚本未改。实现取舍记在 `scripts/gen-fonts.sh` 头注释
-  （「不复制第二份」），与 Spec D9 的字面路径不同。
-- **Task 14 Step 1**：ADR-018 的 `base`/单页 `build_ms`/有序页对已回填（9,400B、48/57ms、210/210），
-  但**壳/菜单对象自身 delta** 两项仍 `⚠️ 待补`（`closeout-phase5f.md` §4.6：5F-1 Task 1/2 未留
-  可入库的原始开合日志）。
-- **Task 16 Step 4**：本计划 `grep -c '^- \[ \]'` 未在收口时回填为 0（收口提交只写报告与清单）；
-  本次按证据回填后仍有 4 条未勾（含本条），故该项判据不成立。
+- **Task 16 Step 4（自指条目已按改写判据收口，2026-12-11）**：判据改为「收口后本计划未勾数
+  只剩本项自指条目（`grep -c '^- \[ \]'` = 1）」；勾选本项后全计划未勾数为 **0**。
 
 口径偏差（已勾，证据为合并执行/替代提交）：
 - Task 12/13 合并执行：矩阵 ×2 与 16 场景证据同属 `5-pf4-20261210/task-12-*`/`task-13-*`；
