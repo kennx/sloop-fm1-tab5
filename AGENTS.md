@@ -170,10 +170,10 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 
 | 命令 | 语义（摘要） |
 |---|---|
-| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|recorder\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页；PLAY/TRANSPORT 已退役，页名回 `UI ERR page`）；无参打印当前页。顶部 72px 单条壳 + ⋮ 菜单、单页作用域语义见参考 |
+| `UI <mixer\|sound\|tools\|sample\|dsyn\|fm6p\|seq\|live\|patterns\|recorder\|song\|projects\|presets\|system\|device>` | 同步切页（回显页 = 落地页）；无参打印当前页；壳/菜单/单页作用域语义见参考 |
 | `UI DEVICE` | 只读打印 FM-1 链路投影（精确大写；逐字段格式见参考） |
 | `UI KNOB <slot> <press\|drag> <dx> <dy>` | 参数页旋钮的触摸路径注入（press / drag；环带外 `ignored (ring band)`、锁定页 `ignored (locked)`） |
-| `UI CLICK <x> <y>` | **物理触摸路径**注入：临时 pointer indev → LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过 LVGL 回调）；回显只有坐标，效果用快照断言 |
+| `UI CLICK <x> <y>` | **物理触摸路径**注入：LVGL 命中测试 → `CLICKED` → 控件回调（`TAP` 绕过回调）；回显只有坐标 |
 | `UI MIXER LEVEL <track>` | MIXER 逐轨电平读口（轨 0–2 = `P_LEVEL`、**鼓轨 = 全局 `G_DRLVL`**） |
 | `TAP <x> <y>` | 触摸注入：屏幕绝对坐标，`y < 72` 一律 miss；命中后执行与控件回调**同一动作函数**（各页回显格式见参考） |
 | `UI DSYN [KIT <0..3> \| LANE <0..15> \| PAGE <0..3> \| KNOB <0..26> press\|drag <dx> <dy>]` | DSYN 页选择器（KIT/LANE 写状态层；PAGE 选卡片；KNOB 相对拖动） |
@@ -181,8 +181,8 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | `UI FM6P <INFO\|OP\|TRACK\|SLOT\|MODE\|FOCUS>` | FM6 页选择器（算子卡 / 轨 / 槽 / Live-Store / 焦点） |
 | `UI SOUND CARD <n> SLOT <m>` / `SCROLL [<y>]` / `STATS` / `KNOB <flat> <press\|drag> <dx> <dy>` / `FOCUS [<flat>]` / `CARDTOGGLE <n>` / `PICK [<n>]` | SOUND 仪表盘：槽定位（扁平下标 + 屏幕矩形）/ 滚动 / 统计 / 槽级旋钮注入 / 焦点读写（恒为可聚焦的槽）/ 卡片折叠 / 引擎·预置·kit 选择器（页眉名字区 TAP 打开；行矩形与文字） |
 | `KEY <code> <down\|up>` / `KEY PANIC` / `KEY STATS` | 键盘注入（与物理键盘同入口）；`KEY PANIC` / `KEY STATS` |
-| `UI TAB <group>` / `UI SUB <index>` | 已删除（5F Task 3）：一律回 `UI ERR tab_removed`；导航用 `UI MENU` |
-| `UI MEM` / `UI FORCEFAIL <page> [on\|off]` | 页面注册表与池水位（单页作用域 `built≤1`，首行 `page=<页名>`，无分组行）；`UI FORCEFAIL` 强制页面构建失败 |
+| `UI MENU [OPEN\|CLOSE\|SEL <0..16>\|NEXT\|PREV]` / `UI TAB` / `UI SUB` | ⋮ 页菜单注入（无参回显 `open/sel/page/items`）；`UI TAB/SUB` 已删除 ⇒ `UI ERR tab_removed` |
+| `UI MEM` / `UI FORCEFAIL <page> [on\|off]` | 页面注册表与池水位（`built≤1`、无分组行）；`UI FORCEFAIL` 强制构建失败（逐字段格式见参考） |
 | `UI LOCKHOLD <ms>` | 调试注入：验证 quiesce 失败路径 |
 | `UI WINDOW [<start> <len>]` | 步窗（`step_window_t`，UI 局部态） |
 | `UI LANE [<0..15>]` | Sequencer 页选中的鼓 lane（页内局部态） |
