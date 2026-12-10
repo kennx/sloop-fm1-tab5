@@ -1,0 +1,96 @@
+# 5G 居中问题像素审计基线（2026-12-11，5F 最终固件截图，16 页）
+
+检测法：按钮/芯片=同色连通域（近矩形、40..420×24..100），内部 ink=与该底色差>90 的像素 bbox；
+top/bot = ink 上/下留白；d=top-bot（负=文字偏高）。仅统计单行标签（多行块见备注）。
+
+== task-11-device.png: boxes=1 off(>=3px)=1
+   y=580 x=960 296x63 top=24 bot=29 d=-5 inkH=10 bg=(24, 204, 112)
+== task-11-dsyn.png: boxes=23 off(>=3px)=16
+   y=649 x=95 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=173 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=251 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=329 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=407 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=485 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=563 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=641 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=719 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=797 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=875 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=953 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=1031 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+   y=649 x=1109 72x62 top=10 bot=42 d=-32 inkH=10 bg=(24, 24, 24)
+== task-11-fm6p.png: boxes=17 off(>=3px)=2
+   y=241 x=75 248x30 top=8 bot=12 d=-4 inkH=10 bg=(24, 24, 24)
+   y=289 x=21 78x30 top=8 bot=11 d=-3 inkH=11 bg=(24, 24, 24)
+== task-11-live.png: boxes=33 off(>=3px)=0
+== task-11-mixer.png: boxes=12 off(>=3px)=12
+   y=608 x=24 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=128 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=232 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=336 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=440 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=544 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=648 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=752 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=856 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=960 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=1064 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+   y=608 x=1168 88x44 top=15 bot=19 d=-4 inkH=10 bg=(24, 24, 24)
+== task-11-patterns.png: boxes=14 off(>=3px)=0
+== task-11-presets.png: boxes=31 off(>=3px)=31
+   y=160 x=182 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=160 x=334 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=160 x=486 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=160 x=638 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=160 x=790 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=160 x=942 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=160 x=1094 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=30 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=182 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=334 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=486 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=638 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=790 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+   y=240 x=942 144x72 top=20 bot=26 d=-6 inkH=26 bg=(8, 12, 8)
+== task-11-projects.png: boxes=0 off(>=3px)=0
+== task-11-recorder.png: boxes=5 off(>=3px)=0
+== task-11-sample.png: boxes=49 off(>=3px)=10
+   y=118 x=224 204x60 top=10 bot=20 d=-10 inkH=30 bg=(24, 24, 24)
+   y=118 x=432 204x60 top=10 bot=20 d=-10 inkH=30 bg=(24, 24, 24)
+   y=118 x=640 204x60 top=10 bot=20 d=-10 inkH=30 bg=(24, 24, 24)
+   y=118 x=848 204x60 top=10 bot=20 d=-10 inkH=30 bg=(24, 24, 24)
+   y=192 x=32 108x32 top=11 bot=8 d=+3 inkH=13 bg=(24, 24, 24)
+   y=516 x=422 60x32 top=11 bot=8 d=+3 inkH=13 bg=(24, 24, 24)
+   y=556 x=36 140x32 top=11 bot=8 d=+3 inkH=13 bg=(24, 24, 24)
+   y=118 x=16 204x60 top=10 bot=20 d=-10 inkH=30 bg=(32, 36, 32)
+   y=192 x=1172 84x32 top=11 bot=8 d=+3 inkH=13 bg=(24, 204, 112)
+   y=402 x=1060 80x28 top=9 bot=6 d=+3 inkH=13 bg=(24, 204, 112)
+== task-11-seq.png: boxes=22 off(>=3px)=22
+   y=180 x=128 192x34 top=3 bot=21 d=-18 inkH=10 bg=(8, 12, 8)
+   y=180 x=576 256x34 top=3 bot=21 d=-18 inkH=10 bg=(8, 12, 8)
+   y=180 x=1088 192x34 top=3 bot=21 d=-18 inkH=10 bg=(8, 12, 8)
+   y=144 x=88 64x32 top=3 bot=19 d=-16 inkH=10 bg=(0, 0, 0)
+   y=90 x=464 96x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=90 x=568 72x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=90 x=648 64x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=90 x=720 64x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=144 x=16 64x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=144 x=160 72x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=144 x=240 64x32 top=3 bot=16 d=-13 inkH=13 bg=(24, 24, 24)
+   y=144 x=312 56x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=144 x=376 56x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+   y=144 x=440 56x32 top=3 bot=19 d=-16 inkH=10 bg=(24, 24, 24)
+== task-11-song.png: boxes=19 off(>=3px)=0
+== task-11-sound.png: boxes=10 off(>=3px)=5
+   y=76 x=1038 72x32 top=9 bot=13 d=-4 inkH=10 bg=(8, 12, 8)
+   y=76 x=1114 72x32 top=9 bot=13 d=-4 inkH=10 bg=(8, 12, 8)
+   y=76 x=1190 72x32 top=9 bot=13 d=-4 inkH=10 bg=(8, 12, 8)
+   y=76 x=16 288x32 top=9 bot=13 d=-4 inkH=10 bg=(24, 24, 24)
+   y=76 x=320 384x32 top=9 bot=13 d=-4 inkH=10 bg=(24, 24, 24)
+== task-11-system.png: boxes=4 off(>=3px)=2
+   y=246 x=24 420x44 top=13 bot=17 d=-4 inkH=14 bg=(8, 12, 8)
+   y=582 x=24 140x44 top=13 bot=17 d=-4 inkH=14 bg=(8, 12, 8)
+== task-11-tools.png: boxes=3 off(>=3px)=2
+   y=428 x=216 180x56 top=21 bot=25 d=-4 inkH=10 bg=(24, 24, 24)
+   y=428 x=408 180x56 top=21 bot=25 d=-4 inkH=10 bg=(24, 24, 24)
