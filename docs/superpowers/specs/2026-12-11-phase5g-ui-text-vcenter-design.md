@@ -131,8 +131,8 @@ lane 名/表头、Store 对话框、步编辑对话框都直接调它，因此�
    6 个本地 helper 全部改为「传盒子」，删除各自的 `(h − line)/2` 分支；多行块走同一居中。
 3. LVGL label 路径：`theme.h` 提供内联 helper，所有「固定尺寸盒 + 文本」的 `pad_top` 魔法数改为公式。
 4. 对话框/多行块：把手调 `y + 小 h` 改为「真实盒子 `y/h`」，再让统一居中生效。
-5. 新增像素门禁 `scripts/ui-center-check.py`：注册表驱动，单行 `|top−bottom| ≤ 2px`，多行按行盒公式
-   算期望首行位置（容差 2px）；失败列出页面/矩形/期望/实测。
+5. 新增像素门禁 `scripts/ui-center-check.py`：注册表驱动，单行与多行/降部统一按行盒公式
+   算期望首/末 ink 位置（容差 1px）；失败列出页面/矩形/期望/实测。
 6. 全量门禁复用 5F 口径（16 注入场景、38 条目矩阵、182 自检、14 项 host），证据入库。
 
 **非目标**
@@ -164,7 +164,7 @@ lane 名/表头、Store 对话框、步编辑对话框都直接调它，因此�
 | **D4** | LVGL label：`theme.h` 增加 `ui_text_pad_top(box_h, font)` 与 `ui_text_pad_top_n(box_h, font, lines)`，返回 `(box_h − line_height×lines)/2`（下限 0）；固定尺寸文本控件用它替代魔法数 | 与 D1 同一公式；构建期常量可内联；不改矩形/对象/样式数 | 若 `pad_top` 为负（盒比行矮），钳到 0 并在门禁/目检记为裁字风险 |
 | **D5** | 多行/对话框：PRESETS 槽卡、SAMPLE 204×60 槽、PROJECTS 卡、DSYN 鼓垫、SEQ Store/步编辑对话框，全部改成「真实盒子 y/h + 统一居中」；对话框标题/LENGTH/CHORD 行逐盒复核 | 手调 `y + 14/16/40`、`cy + 4` 是离群主因 | 对话框被视口裁切/压暗层错位；Task 2 单独复跑 `step_edit.sh` 与截屏 |
 | **D6** | 范围 = 15 个注册页 + 72px 壳 + ⋮ 页菜单 + 两个对话框；非文本绘制不在范围 | 与 5F 的页面注册表一致；避免顺手改出视觉回归 | 若目检发现非文本错位，登记 DI，不在本阶段扩围 |
-| **D7** | 门禁 `scripts/ui-center-check.py`：注册表驱动（页 + 矩形 + 期望标签 + 字体/行数 + 底色）；单行 `\|top−bottom\| ≤ 2`，多行/降部按字体表算期望行盒位置 ±2；`--selftest` 用合成 PNG，不依赖设备 | 机器判定、可回归；不依赖盲扫 | 若字体表解析与 LVGL 实际差 >2，先用一张已知帧校准并在 `--selftest` 固化 |
+| **D7** | 门禁 `scripts/ui-center-check.py`：注册表驱动（页 + 矩形 + 期望标签 + 字体/行数 + 底色）；单行/多行/降部统一按字体表算期望行盒位置 ±1；`--selftest` 用合成 PNG，不依赖设备 | 机器判定、可回归；不依赖盲扫 | 若字体表解析与 LVGL 实际差 >1，先用一张已知帧校准并在 `--selftest` 固化 |
 | **D8** | 证据与收口：基线失败清单（红）→ 全绿 + 15 页截屏 + 矩阵 + 16 场景 + 自检；证据 `docs/dev/verify/5-pg-20261211/`；收口报告 `docs/dev/closeout-phase5g.md` | 沿用 5F 口径，先红后绿可审计 | 若某页只靠人眼通过，不得主张完成；记 DI 并保留机器门禁状态 |
 
 **由 D1–D8 派生的实现常量**（规格内定，不再抛回）：
@@ -297,7 +297,7 @@ static inline int32_t ui_text_pad_top_n(int32_t box_h, const lv_font_t *font, in
 1. **盒校验**：矩形内主色 = `bg_rgb`（±8/通道），否则报 `BOX DRIFT`（防止布局改动后仍测旧位置）。
 2. **ink 提取**：向内缩 2px 排除圆角/边框；与底色 RGB 距离 >90 的像素为 ink；按空行切分为 1..n 行。
 3. **单行**（`lines == 1`）：与多行/降部**同一口径**——用字体表算出的行盒位置作期望，
-   实测 `top`/`bottom` **各自**与期望差 ≤2px 才 PASS。`|top − bottom|`（`d`）只作显示：
+   实测 `top`/`bottom` **各自**与期望差 ≤1px 才 PASS。`|top − bottom|`（`d`）只作显示：
    降部字形（如 `Q`、`y/p/q`）ink 天然不对称，由字体表解释，**不再作为判据**
    （Task 22 校正：旧 `|top−bottom| ≤ 2` 会把 expected 与 actual 完全一致的 `Q` 误判为 FAIL）。
 4. **多行/降部**（`lines > 1` 或 `mode=linebox`）：
@@ -305,13 +305,15 @@ static inline int32_t ui_text_pad_top_n(int32_t box_h, const lv_font_t *font, in
      偏移 `ink_top_rel`（与 LVGL `lv_font_get_glyph_dsc_fmt_txt` 同规则）；
    - 期望首行 ink 顶 = `(box_h − lines×line_height)/2 + ink_top_rel`；
    - 期望末行 ink 底 = 上式 + `(lines−1)×line_height + ink_h_last`；
-   - 实测与期望各差 ≤2px。
+   - 实测与期望各差 ≤1px。
    `ink_top_rel` 的推导规则在 Task 0 用一张已知帧校准（SEQ `LIVE` 按钮：行盒顶 8、实测 ink 顶 11 ⇒
    `ink_top_rel = 3`），并把校准值写进 `--selftest`。
 5. 任一 FAIL ⇒ 退出码 1，逐条打印 `PAGE BOX(label) expected top/bot actual top/bot d=PASS|FAIL`；
    `--json` 输出机器可读数组。
 
-> 阈值**不放宽**：单行与多行/降部都是同一行盒位置口径下的 2px（Task 22 起单行不再用 `|top−bottom|`）。
+> 阈值**收紧不放宽**：单行与多行/降部都是同一行盒位置口径下的 **1px**（Task 23 由 2px 收紧；
+> Task 22 起单行不再用 `|top−bottom|`）。期望由**同一字体表**推导，正确的整数布局应与期望一致或
+> 最多差 ±1（字形抗锯齿/取整）；±2 会把「整体偏移 2px」当成正确，门禁失去意义。
 > SAMPLE 的 `+3` 若是降部所致，则其期望值本身就是 `11/8`，登记为 PASS 对照（D1 的结果，不是豁免）。
 
 ### 8.3 输出与退出码
@@ -333,8 +335,8 @@ ui-center: FAIL (exit 1)
 - **Task 0（红）**：对 5F 最终固件的 15 张基线帧运行，必须 rc 1，并把每页 FAIL 清单写入
   `docs/dev/verify/5-pg-20261211/task-0-center-baseline.out`。清单至少覆盖 §2.1 的 SEQ/MIXER/SOUND/
   TOOLS/SYSTEM/FM6P/DEVICE/PRESETS/SAMPLE/DSYN 离群项。
-  （Task 22 校正后单行也按行盒期望判定，实测 2px 偏移落在 ±2 容差内，基线红集中在
-  seq/dsyn/sample/tools/song/presets/sound/system 共 49 条；见该目录 README §9。）
+  （Task 22 校正后单行也按行盒期望判定；Task 23 容差 2→1px 后，基线红覆盖
+  seq/mixer/sound/tools/system/fm6p/device/presets/sample/dsyn/song 共 77 条；见该目录 README §9/§10。）
 - **Task 5（绿）**：同一注册表对 5G 最终固件的 15 页 + 菜单帧运行 rc 0；`task-5-center-final.out`
   与基线清单逐页对照，FAIL 全消。
 

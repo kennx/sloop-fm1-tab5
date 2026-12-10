@@ -8,7 +8,7 @@
 - ink：向内缩 2px 排圆角，与底色 RGB 距离和 >90 的像素；丢弃与 inset 边界连通的
   边框/圆角伪影；按空行切行。
 - 判定（`center` 与 `linebox` 同一口径）：由生成字体 C 的 `line_height/base_line/glyph
-  box_h,ofs_y` 推出首/末 ink 期望位置，实测 top/bottom **各自**与期望差 ≤2；`|top−bottom|`
+  box_h,ofs_y` 推出首/末 ink 期望位置，实测 top/bottom **各自**与期望差 ≤1；`|top−bottom|`
   只作显示（降部字形 ink 天然不对称，由字体表解释）。
 
 字体度量只读 `firmware/components/sloop_ui/src/fonts/jbmono_{14,20,28}.c`（与
@@ -48,8 +48,8 @@ FONT_FILES = {
 BOX_DRIFT_TOL = 8
 INK_DIST = 90
 INSET = 2
-CENTER_TOL = 2
-LINEBOX_TOL = 2
+CENTER_TOL = 1
+LINEBOX_TOL = 1
 
 # ---------------------------------------------------------------------------
 # 注册表：坐标从 5F 最终固件基线帧（docs/dev/verify/5-pg-20261211/baseline/
