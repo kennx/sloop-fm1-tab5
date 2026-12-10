@@ -2076,8 +2076,10 @@ def run_mixer(s: Session) -> None:
                        (k0x + 4, 112, k0x + MIXER_STRIP_W - 4, 148), C_BLUE, 16, 100)
         s.probe_region(img, "⑨ 默认帧：未选中轨 1 标题（UI_TEXT）",
                        (k1x + 4, 112, k1x + MIXER_STRIP_W - 4, 148), C_TEXT, 16, 100)
+        # jbmono_14 笔画比旧字体细，两字符读数 "64" 实测 19（旧字体 45）；与矩阵同一盒的
+        # 门限 15 对齐（缺字 = 0）。
         s.probe_region(img, "⑨ 默认帧：电平读数行（UI_TEXT）",
-                       (k0x + 90, 152, k0x + MIXER_STRIP_W - 90, 176), C_TEXT, 16, 20)
+                       (k0x + 90, 152, k0x + MIXER_STRIP_W - 90, 176), C_TEXT, 16, 15)
         s.probe(img, "⑨ 默认帧：推子轨道上段（UI_PANEL_HI）", *mixer_fader_xy(0, MIXER_TRACK_TOP + 10),
                 C_PANEL_HI, 10)
         s.probe(img, "⑨ 默认帧：推子已选高度（UI_ACCENT）",
@@ -2827,8 +2829,10 @@ def run_nav(s: Session) -> None:
     img = s.capture("nav-09-playing")
     nav_shell_probes(s, img, "⑨ 走带帧")
     stop_ink = count_region(img, SHELL_PLAY_RIGHT, C_TEXT, 16)
-    (s.ok if stop_ink >= 70 else s.fail)(
-        f"⑨ 播放键 ■（走带中）：右段墨量 {stop_ink} ≥ 70（方块）")
+    # 阈值随 5F-3 的符号字体改基：▶/■ 由 montserrat_20 换成 montserrat_16（壳按钮 40px），
+    # 方块墨量实测 101 → 68、三角 33 → 16（本帧读数在断言文本里）。门限 40 仍把两者分开。
+    (s.ok if stop_ink >= 40 else s.fail)(
+        f"⑨ 播放键 ■（走带中）：右段墨量 {stop_ink} ≥ 40（方块）")
     s.cmd("KEY 0x4D down")
     s.cmd("KEY 0x4D up")
     s.cmd("STATE SNAP")
@@ -3607,7 +3611,8 @@ def param_rec_config(s: Session) -> None:
         s.probe(img, f"⑪ REC 配置 {name} 格底 = UI_PANEL_HI", cx - 40, cy - 22, C_PANEL_HI)
         s.probe_region(img, f"⑪ REC 配置 {name} 格内有白字", (cx - 80, cy - 10, cx + 80, cy + 12),
                        C_TEXT, 16, 30)
-    s.probe_region(img, "⑪ REC 配置标题行 = 次级文本", (26, 396, 240, 420), C_TEXT_DIM, 20, 120)
+    # jbmono 的 "REC CONFIG" 实测 102（旧字体 435）；标题缺失/错色 = 0。
+    s.probe_region(img, "⑪ REC 配置标题行 = 次级文本", (26, 396, 240, 420), C_TEXT_DIM, 20, 80)
     s.probe(img, "⑪ REC 配置格间缝 = 页面背景", *TOOLS_REC_GAP, C_BG)
     # 索引 = 写后回读的原始值：quant_off 0 ON / 1 OFF；tempo_mode 0 FREE / 1 TEMPO；
     # count_mode 0 NOTE / 1 COUNT（上游 seq.c 的 REC 屏变量）
@@ -3650,7 +3655,8 @@ def param_rec_config(s: Session) -> None:
         s.cmd("TAP %d %d" % TOOLS_REC[0])
         s.expect(r"-> TOOLS REC quant value=\d+ ERR rejected", "⑪ COMPANION REC 配置 TAP → ERR rejected")
         img = s.capture("task5-tools-rec-rejected", clean=False)
-        s.probe_region(img, "⑪ 拒绝后标题 = UI_ERROR（红字）", (26, 396, 320, 420), C_ERROR, 20, 200)
+        # jbmono 的红字 "NOT AVAILABLE IN COMPANION" 实测 198（旧字体 218）。
+        s.probe_region(img, "⑪ 拒绝后标题 = UI_ERROR（红字）", (26, 396, 320, 420), C_ERROR, 20, 150)
         (s.ok if rec_cfg_read(s) == cfg0 else s.fail)("⑪ COMPANION 拒绝后配置不变")
         s.cmd("SYNC MODE local")
         s.expect(r"^SYNC MODE mode=local", "⑪ REC 配置：回 LOCAL")
@@ -16520,7 +16526,8 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⓪b 卷帘：新增音符（脏检查路径）已重画", *roll_xy(12, 65, rh, sx, sy), C_BLUE)
         c_line = ROLL_TAB_Y + (127 - 60) * rh + rh - 1 - sy   # C4 行的底线
         s.probe(img, "⓪b 键列：C 行粗线（UI_TEXT_DIM）", 40, c_line, C_TEXT_DIM)
-        s.probe_region(img, "⓪b 键列：C 行音名墨量（UI_TEXT）", (4, c_line - rh + 1, 60, c_line), C_TEXT, 16, 20)
+        # jbmono_14 笔画细：单个音名实测 17（旧字体 30–47）；缺字/错行 = 0。
+        s.probe_region(img, "⓪b 键列：C 行音名墨量（UI_TEXT）", (4, c_line - rh + 1, 60, c_line), C_TEXT, 16, 10)
         free = 14   # 无音符的列
         y61 = ROLL_TAB_Y + (127 - 61) * rh + rh // 2 - sy   # C#4 = 黑键行
         s.probe(img, "⓪b 卷帘：黑键行底 = UI_BG（更深）", *roll_xy(free, 61, rh, sx, sy), C_BG)
@@ -16896,7 +16903,9 @@ def run_seq(s: Session) -> None:
 
         # ---------- ⑧h LOCAL 卷帘拖动 / 框选 / Q / ±12（5D-1b Task 6b；UI DRAG / LPRESS 走物理触摸链；真值 ENG STEP + SEQ NOTES）----------
         # 前提：⑧g 收尾 = 轨 0 空、SEL 关、几何 = 空轨 FIT（音高 34..62 可见）。记法 (起点, 长度, 音高)；把手区 = min(0.4×格宽, 24)。
-        C_DIM = (44, 96, 172)  # 轨 0 蓝 0x3B7BD8 的 80% 亮度（预览里被改动的音）
+        # 预览里被改动的音 = 轨色 ×4/5（`page_seq_roll.c: roll_dim`）。按当前主题轨色派生，
+        # 不写死——5F-2 起主题可切，旧字面量 0x3B7BD8 的 80% 已是死值。
+        C_DIM = blend_alpha(C_BLUE, (0, 0, 0), 204)
         R = ui_roll(s)
         (s.ok if R["sel_mode"] == 0 and R["sel"] == 0 else s.fail)(f"⑧h 入口：SEL 关、无选择 {R}")
 
@@ -16984,7 +16993,10 @@ def run_seq(s: Session) -> None:
         (s.ok if R2["drag"] == 5 else s.fail)(f"⑧h-5 框选进行中：UI ROLL drag={R2['drag']}（期望 5）")
         img = s.capture("roll-marquee")
         s.probe(img, "⑧h-5 框选矩形下缘 2px 强调色描边（画在矩形内侧）", ma[0] + 60, ma[1] - 1, C_ACCENT, tol=16)
-        s.probe(img, "⑧h-5 框选矩形内 15% 强调色底（白键行 UI_PANEL 上）", mb[0] - 40, mb[1] + 40, (56, 56, 32), tol=14)
+        # 框选底 = 强调色 LV_OPA_20 混在 UI_PANEL 上（`page_seq_roll_draw_marquee`；注释里的 15% 是旧值）。
+        # 按当前主题派生，不写死——旧字面量 (56,56,32) 是 5F-2 前的调色板值。
+        s.probe(img, "⑧h-5 框选矩形内 15% 强调色底（白键行 UI_PANEL 上）", mb[0] - 40, mb[1] + 40,
+                blend_alpha(C_ACCENT, C_PANEL, 51), tol=14)
         drag(ma, mb, "⑧h-5 长按空格拖出框选矩形 ⇒ 松手提交", hold=UI_DRAG_HOLD_MS)
         roll_expect("⑧h-5 框选松手：(13,6,62) 入选、手势结束", sel=1, sel_mode=1, drag=0)
         notes_is("SEQ NOTES n=1 (13,6,62)", "⑧h-5 框选不写步")
@@ -17185,8 +17197,10 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑥ drum grid：空格 = 组交替底（第 1 组 UI_PANEL）", *seq_cell_xy(*off), C_PANEL)
         s.probe(img, "⑥ drum grid：光标格描边（UI_TEXT，2px，格左缘）", SEQ_LANE_W + SEQ_CW * cur, seq_cell_xy(cur, cur_lane)[1],
                 C_TEXT)
+        # 16 个 lane 名的灰字：jbmono_14 实测 791（旧字体 1,276）。门限 700 仍能判别
+        # 「列没盖在网格上 / 名字缺失」（那时接近 0）；只画一半也过不去。
         s.probe_region(img, "⑥ drum grid：lane 名列可见（16 个 lane 名的灰字墨量；列须盖在整页宽的网格之上）",
-                       (2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H, SEQ_LANE_W - 2, 712), C_TEXT_DIM, 16, 1200)
+                       (2, SEQ_TAB_Y + SEQ_BAR_H + SEQ_HDR_H, SEQ_LANE_W - 2, 712), C_TEXT_DIM, 16, 700)
 
         # LEN 64 ⇒ 普通拖动横滚；x=96 的表头与格命中同一列；FIT 归零
         s.cmd(f"PARAM {P_SLEN} 64")
@@ -18488,8 +18502,9 @@ def run_seq(s: Session) -> None:
             cx, cy = seq_tool_xy(t)
             s.probe(img, f"⑪ 第二行 {name}（合成轨）= UI_PANEL_HI",
                     cx - SEQ_TOOL_W[t] // 2 + 4, cy, C_PANEL_HI)
+        # jbmono 的 3 字母 "ROT" 实测 13（旧字体 30）；按钮底为非文本色，缺字 = 0。
         s.probe_region(img, "⑪ 第二行 ROT 有白字", (seq_tool_xy(SEQ_ROT)[0] - 20, row_y - 10,
-                                                  seq_tool_xy(SEQ_ROT)[0] + 20, row_y + 10), C_TEXT, 8, 20)
+                                                  seq_tool_xy(SEQ_ROT)[0] + 20, row_y + 10), C_TEXT, 8, 10)
         e_last = eng_step(s, SEQ_TRACK, 15)
         last_local = (e_last["n"], e_last["note0"], e_last["time"])
         rot_expect = (last_local,) + pre[:5]   # 右移一步：步 i ← 步 i−1，步 0 ← 末步（LEN 16 的末步 = REST）
