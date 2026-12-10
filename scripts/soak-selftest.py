@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""soak-selftest.py — `scripts/soak.py` 的窗口前「停止 → 排空 dirty → 取基线」顺序与
-dirty 解析的 host 单测（无设备、无串口）。
+"""soak-selftest.py — `scripts/soak.py` 的窗口前「停止 → 排空 dirty → 取基线」顺序、
+dirty 解析与页表/壳几何的 host 单测（无设备、无串口）。
 
 背景（Task 12 终审 I）：`sloop_store_sections_tick()` 在 `song.playing || transport_req ||
 !audio_quiet()` 时直接跳过，走带中调用 `wait_dirty_clear()` 只会空等到超时（假 FAIL）。
@@ -12,7 +12,12 @@ dirty 解析的 host 单测（无设备、无串口）。
   3. `wait_dirty_clear` 的解析/超时/`expect_dirty` 语义（回显畸形即 fail，不死循环）；
   4. `ENG POWER` 采样列（P4-F Task 9）：ok / ina=err / 行缺失三种回显的解析、摘要的
      记录行（min/max 与有效次数），且 `verdict()` 不因功耗/温度列产生判定问题（仅记录）；
-  5. `duty_window` 的相邻计数差分：启动累计尖峰可过，稳态窗口越上限仍失败。
+  5. `duty_window` 的相邻计数差分：启动累计尖峰可过，稳态窗口越上限仍失败；
+  6. **源码级页表/几何交叉校验（5F Task 4B）**：解析固件 `ui_menu.h` 的 `UI_MENU_LIST`
+     （15 项顺序 + 菜单全名 + console 页名）、`sloop_state.h` 的 `app_page_t` 页 id、
+     `theme.h` 的壳几何与 `shell_menu.h` 的菜单几何，逐项比对 soak 的 `MENU_ORDER` /
+     `PAGES` / 代表页集合 / 菜单行数，以及 `console.c` 的 `UI MEM` 首行格式（无 GROUP 行）——
+     不是脚本内部自洽。
 
 用法: python3 scripts/soak-selftest.py    （退出码 0 = 全过）
 """
@@ -24,6 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import soak  # noqa: E402
 
 FAILS = []
+ROOT = Path(soak.__file__).resolve().parent.parent
+UI_MENU_H = ROOT / "firmware/components/sloop_ui/src/ui_menu.h"
+THEME_H = ROOT / "firmware/components/sloop_ui/src/theme.h"
+SHELL_MENU_H = ROOT / "firmware/components/sloop_ui/src/shell_menu.h"
+SLOOP_STATE_H = ROOT / "firmware/components/sloop_state/include/sloop_state.h"
+CONSOLE_C = ROOT / "firmware/main/console.c"
+PAGE_NAMES = {pid: name for pid, name in soak.NAV_ORDER}
 
 
 def check(ok: bool, what: str) -> None:
@@ -50,6 +62,7 @@ class FakeSession:
         self.ser = FakeSer()
         self.playing = True
         self.page = 20
+        self.built = 1
         self.dirty_sec = 0
         self.dirty_song = 0
         self._stopped_polls = 0
@@ -61,6 +74,10 @@ class FakeSession:
         self.cmds.append(line)
         if line == "STORE AUTO OFF":
             self.last = "STORE AUTO off\nsloop>"
+        elif line == "UI MEM":
+            self.last = (f"UI MEM pool_used=18500 pool_free=44620 pool_total=63120 registered=15 "
+                         f"built={self.built} failed=0 sum_est=99840 reserve=-36720 "
+                         f"page={PAGE_NAMES.get(self.page, '-')} lvgl_stack_free=5000\nsloop>")
         elif line == "SEQ SECTION A STORE":
             self.dirty_sec = 1
             self.last = "SEQ SECTION A STORE OK\nsloop>"
@@ -260,33 +277,150 @@ def test_power_columns() -> None:
           f"全程无有效读数：记录行回 na → {lines}")
 
 
+def _src_menu_rows() -> list:
+    """`ui_menu.h` 的 UI_MENU_LIST → [(符号, 菜单全名, console 页名)]（源码是唯一来源）。"""
+    text = UI_MENU_H.read_text(encoding="utf-8")
+    rows = re.findall(r'X\((APP_PAGE_\w+),\s*"([^"]+)",\s*"([^"]+)"\)', text)
+    if not rows:
+        raise AssertionError("ui_menu.h 未解析到 UI_MENU_LIST 行（页序表改名？）")
+    return rows
+
+
+def _src_page_ids() -> dict:
+    """`sloop_state.h` 的 app_page_t 枚举里每个符号的隐式 id。"""
+    text = SLOOP_STATE_H.read_text(encoding="utf-8")
+    body = text[text.index("APP_PAGE_PLAY"):]
+    tail = body.index("APP_PAGE_RECORDER") + len("APP_PAGE_RECORDER")
+    body = body[:body.index(",", tail) + 1]
+    return {sym: i for i, sym in enumerate(re.findall(r"\b(APP_PAGE_\w+)\s*,", body))}
+
+
+def _src_define(path: Path, name: str) -> str:
+    """头文件里的 `#define <name> <值>`（值原样返回，调用方负责解析/比较）。"""
+    m = re.search(rf"^#define\s+{name}\s+(\S.*?)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE)
+    if m is None:
+        raise AssertionError(f"{path.name} 缺少 #define {name}")
+    return re.sub(r"/\*.*?\*/|//.*$", "", m.group(1)).strip()
+
+
+def _src_define_int(path: Path, name: str) -> int:
+    val = _src_define(path, name)
+    if val.isdigit():
+        return int(val)
+    # 一层别名（如 UI_SHELL_H → UI_TAB_BAR_H）
+    return _src_define_int(path, val)
+
+
 def test_tables() -> None:
-    """页表内部一致性（5F Task 3）：固件侧的组表已随单页作用域删除，本测试不再读源码；
-    soak 的 PAGES / NAV_ORDER / GROUP_PAGES 必须互相说同一张导航。源码级导航门禁在
-    Task 4 改为菜单（ui_menu.h 的 UI_MENU_LIST）后重建。"""
-    soak_groups = {g.upper(): v for g, v in soak.GROUP_PAGES.items()}
-    flat = [pid for members in soak_groups.values() for pid in members]
-    check(len(soak_groups) == 9 and list(soak_groups) == list(soak.inject.UI_GROUP_NAMES),
-          "九组且组顺序一致（GROUP_PAGES = inject.UI_GROUP_NAMES）")
-    retired = {0, 2, 3, 4, 5, 7, 15, 16, 17}
-    check(len(soak.PAGES) == 15 and set(soak.PAGES.values()) == set(flat) == set(range(24)) - retired,
-          "15 页：PAGES 的 id 集合 = 组表平铺 = 0..23 去掉空位 7 与退役页 0/2/3/4/5/15/16/17（5E-6：RECORDER=23 进第 9 组 REC）")
-    check([pid for pid, _ in soak.NAV_ORDER] == flat,
-          "NAV_ORDER 的页 id 序列 = 组表平铺（TAB 扁平轮转顺序）")
-    check({name: pid for pid, name in soak.NAV_ORDER} == soak.PAGES,
-          "NAV_ORDER 的页名 = PAGES 的键（页 id 同值）")
-    check((soak.TAB_X0, soak.TAB_GROUP_W, soak.TAB_GROUP_GAP, soak.TAB_SUB_W, soak.TAB_SUB_SLOTS)
-          == (16, 104, 8, 176, 5),
-          "历史页签几何常量 16/104/8/176/5（固件组表已删，Task 4 改菜单）")
-    reps = {g: (p if isinstance(p, tuple) else (p,)) for g, p in soak.POOL_RT_REP.items()}
-    check(set(reps) == set(soak.GROUP_PAGES) and len(soak.pool_rt_pages(0)) == 9
-          and len(soak.pool_rt_pages(1)) == 9
-          and all(soak.PAGES[page] in soak.GROUP_PAGES[g] for g, pages in reps.items() for page in pages),
-          "POOL_RT_REP = 九个组，每轮 9 张代表页，各页属于所代表的组")
-    check(soak.POOL_RT_GROUPS == soak.pool_rt_pages(0) and "tools" in soak.pool_rt_pages(0),
-          "MIX 代表页 = tools（5B-1 起 MIX 只有 TOOLS，不再按轮交替）")
-    check(all(soak.pool_rt_pages(r) == soak.POOL_RT_GROUPS for r in range(soak.POOL_RT_ROUNDS)),
-          "POOL_RT_ROUNDS 内每轮都是同样 9 张代表页")
+    """源码级交叉校验（5F Task 4B）：页序/页 id/壳与菜单几何/`UI MEM` 格式逐项比对
+    固件源码，不是只做脚本内部自洽。"""
+    rows = _src_menu_rows()
+    ids = _src_page_ids()
+    src = [(ids[sym], cmd, name) for sym, name, cmd in rows
+           if sym in ids]
+    check(len(rows) == 15 and len(src) == 15,
+          f"ui_menu.h 的 UI_MENU_LIST = 15 项且符号都在 app_page_t 里（{len(src)}/15）")
+    check(tuple(cmd for _, cmd, _ in src) == soak.MENU_ORDER,
+          "MENU_ORDER == ui_menu.h 的 console 页名顺序（SEQ→…→RECORDER）")
+    check(tuple(name for _, _, name in src) == soak.inject.MENU_TITLES,
+          "inject.MENU_TITLES == ui_menu.h 的菜单全名")
+    check([(pid, cmd) for pid, cmd, _ in src] == [(pid, name) for pid, name in soak.NAV_ORDER],
+          "NAV_ORDER == ui_menu.h 页序（页 id 来自 sloop_state.h 枚举）")
+    check(soak.NAV_ORDER == soak.inject.NAV_ORDER and soak.MENU_ORDER == soak.inject.MENU_ORDER,
+          "soak 的 NAV_ORDER / MENU_ORDER 与 inject 同一张表")
+    check(soak.PAGES == {cmd: pid for pid, cmd, _ in src},
+          "PAGES 的页名/页 id = ui_menu.h + app_page_t（15 项逐项一致）")
+    check(len(set(soak.PAGES.values())) == 15 and len(set(soak.PAGES)) == 15,
+          "15 页且页 id / 页名都不重复")
+    check(soak.POOL_RT_ROUNDS == 10 and soak.POOL_RT_NOISE == 128,
+          "池往返轮数 10 与容差 128B 不放宽")
+    check(len(set(soak.POOL_RT_PAGES)) == len(soak.POOL_RT_PAGES)
+          and set(soak.POOL_RT_PAGES) <= set(soak.MENU_ORDER),
+          "代表页集合是 MENU_ORDER 内不重复的页名（不再是组语义）")
+    check(soak.POOL_RT_WORST_PAIR == ("presets", "fm6p")
+          and set(soak.POOL_RT_WORST_PAIR) <= set(soak.MENU_ORDER),
+          "最坏页对 = presets↔fm6p（spec §8.2 的 12,800 + 10,240 对值）")
+    check(soak.POOL_RT_MENU_CYCLES >= 1 and soak.MENU_ROW_H == soak.inject.MENU_ROW_H
+          and soak.MENU_ITEM_COUNT == soak.inject.MENU_ITEM_COUNT,
+          f"每轮菜单开合 ×{soak.POOL_RT_MENU_CYCLES}；soak 的菜单行高/项数 = inject")
+
+    fix = soak.inject
+    check(fix.SHELL_H == _src_define_int(THEME_H, "UI_TAB_BAR_H") == 72
+          and fix.SHELL_H == _src_define_int(THEME_H, "UI_SHELL_H"),
+          "壳高 SHELL_H == theme.h UI_TAB_BAR_H == UI_SHELL_H == 72（页面区 y≥72）")
+    w, h, y = (fix.SHELL_MENU_BTN[2] - fix.SHELL_MENU_BTN[0],
+               fix.SHELL_MENU_BTN[3] - fix.SHELL_MENU_BTN[1],
+               fix.SHELL_MENU_BTN[1])
+    check((w, h, y) == (_src_define_int(THEME_H, "UI_SHELL_BTN_W"),
+                        _src_define_int(THEME_H, "UI_SHELL_BTN_H"),
+                        _src_define_int(THEME_H, "UI_SHELL_BTN_Y")),
+          "壳按钮 48×48 / y=12 == theme.h UI_SHELL_BTN_*")
+    play_x = _src_define_int(THEME_H, "UI_SHELL_PLAY_X")
+    menu_x = _src_define_int(THEME_H, "UI_SHELL_MENU_X")
+    check(fix.SHELL_PLAY_BTN == (play_x, y, play_x + w, y + h)
+          and fix.SHELL_MENU_BTN == (menu_x, y, menu_x + w, y + h),
+          "播放键/⋮ 矩形 == theme.h 的 PLAY_X / MENU_X + 按钮尺寸")
+    tx = _src_define_int(THEME_H, "UI_SHELL_TITLE_X")
+    ty = _src_define_int(THEME_H, "UI_SHELL_TITLE_Y")
+    check(fix.SHELL_TITLE_BOX == (tx, ty, tx + _src_define_int(THEME_H, "UI_SHELL_TITLE_W"),
+                                  ty + _src_define_int(THEME_H, "UI_SHELL_TITLE_H")),
+          "标题框 == theme.h UI_SHELL_TITLE_X/Y/W/H")
+    sx = _src_define_int(THEME_H, "UI_SHELL_STATUS_X")
+    sw = _src_define_int(THEME_H, "UI_SHELL_STATUS_W")
+    check(fix.SHELL_PRIMARY_BOX == (sx, _src_define_int(THEME_H, "UI_SHELL_PRIMARY_Y"), sx + sw,
+                                    _src_define_int(THEME_H, "UI_SHELL_PRIMARY_Y")
+                                    + _src_define_int(THEME_H, "UI_SHELL_PRIMARY_H"))
+          and fix.SHELL_SECONDARY_BOX == (sx, _src_define_int(THEME_H, "UI_SHELL_SECONDARY_Y"),
+                                          sx + sw,
+                                          _src_define_int(THEME_H, "UI_SHELL_SECONDARY_Y")
+                                          + _src_define_int(THEME_H, "UI_SHELL_SECONDARY_H")),
+          "主/次状态框 == theme.h UI_SHELL_STATUS_* + PRIMARY/SECONDARY_*")
+
+    mx, my = _src_define_int(SHELL_MENU_H, "SHELL_MENU_X"), _src_define_int(SHELL_MENU_H, "SHELL_MENU_Y")
+    mw, rh = _src_define_int(SHELL_MENU_H, "SHELL_MENU_W"), _src_define_int(SHELL_MENU_H, "SHELL_MENU_ROW_H")
+    sep_h = _src_define_int(SHELL_MENU_H, "SHELL_MENU_SEP_H")
+    check((fix.MENU_X, fix.MENU_Y, fix.MENU_W, fix.MENU_ROW_H) == (mx, my, mw, rh),
+          "菜单面板 x/y/w/行高 == shell_menu.h（x=124 / y=8 / w=400 / 40）")
+    check(fix.MENU_SEP_Y == my + rh * len(rows)
+          and fix.MENU_UNDO_Y == fix.MENU_SEP_Y + sep_h
+          and fix.MENU_REDO_Y == fix.MENU_UNDO_Y + rh,
+          "分隔带 y=608 / Undo 612 / Redo 652 == shell_menu.h 的行几何")
+    check(fix.MENU_ITEM_COUNT == len(rows) + 2 == 17,
+          "菜单项数 = 15 页行 + Undo/Redo = 17（shell_menu.h 的 UI_MENU_COUNT + 2）")
+
+    console = CONSOLE_C.read_text(encoding="utf-8")
+    head_fmt = re.search(r'"UI MEM pool_used=.*?\\n"', console)
+    check(head_fmt is not None
+          and " built=%u " in head_fmt.group(0) and " page=%s " in head_fmt.group(0)
+          and "group=" not in head_fmt.group(0),
+          "console.c 的 UI MEM 首行有 built=/page=、无 group=")
+    check("UI MEM GROUP" not in console,
+          "console.c 不再打印 UI MEM GROUP 行（组口径已删）")
+    sample = ("UI MEM pool_used=18500 pool_free=44620 pool_total=63120 registered=15 built=1 "
+              "failed=0 sum_est=99840 reserve=-36720 page=seq lvgl_stack_free=5000")
+    m = soak.UI_MEM_HEAD.search(sample)
+    check(m is not None and (int(m.group(1)), m.group(2)) == (1, "seq")
+          and soak.UI_MEM_HEAD.search(sample.replace("page=seq", "page=-")).group(2) == "-",
+          "soak 的 UI MEM 首行解析：built=1 / page=<页名|->")
+
+
+def test_ui_mem_switch() -> None:
+    """switch() 的单页作用域断言：直切回显页 + `UI MEM built=1 page=<页名>`；built=0 必须 fail。"""
+    s = FakeSession()
+    s.page = 20
+    check(soak.switch(s, "seq") == 0 and s.failures == 0,
+          "switch(seq) 直切：UI MEM built=1/page=seq 通过")
+    s = FakeSession()
+    s.page = 20
+    s.built = 0
+    soak.switch(s, "seq")
+    check(s.failures == 1, "switch(seq) 在 built=0 时记 fail（单页作用域断言有判别力）")
+    s = FakeSession()
+    s.page = 20
+    soak.switch(s, "seq")
+    s.cmd("UI MEM")
+    check(soak.kv_int(s.last).get("pool_free") == 44620,
+          "ui_pool_free 读数取自 UI MEM 首行（池往返测量口径不变）")
 
 
 def test_windowed_duty() -> None:
@@ -320,6 +454,7 @@ def test_windowed_duty() -> None:
 def main() -> int:
     print("== soak-selftest（无设备）")
     test_tables()
+    test_ui_mem_switch()
     test_source_order()
     test_save_window_order(False)
     test_save_window_order(True)

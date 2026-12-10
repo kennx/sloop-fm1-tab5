@@ -8,8 +8,8 @@
     ENG PERF  streaming / xrun / audio_stack_free / render_mean_us / render_max_us /
               duty_mean / duty_max / min_free_since_boot_*
     KEY STATS count / 输入延迟均值峰值 / 输入任务栈余量
-    UI MEM   pool_used / pool_free（组作用域：采样时只驻留当前组的 LVGL 池水位，
-             另打印分组行 `built`/`sum_delta`；ADR-005 §5）
+    UI MEM   pool_used / pool_free（单页作用域：采样时只驻留当前页；首行
+             `built=1 page=<console 页名>`；ADR-008）
     STATE SNAP 页面/播放/选轨（行为回归）
     ENG POWER vbus_mv / shunt_uv / cur_ma / temp_c / ina（INA226 + 芯片温度，**仅记录**：
              入采样表与摘要的 min/max，不设门禁；P4-F Task 9，spec A5）
@@ -27,7 +27,8 @@
        duty_mean 是本次启流累计均值，保留记录但不把首样本启动瞬态当作稳态超载；duty_max 记录；
        --save-window 的那段采样区间（flash 擦写 + SAVE/LOAD）同样只记录不判（xrun 由判定 9 判）；
     4. 音频任务栈余量 ≥ 2KB；
-    5. KEY STATS count 增量 == 期望事件数（每轮 2 个：down/up）。注意：KEY 注入走
+    5. KEY STATS count 增量 == 期望事件数（每轮：音符 down/up 2 个；走页菜单路径的每次导航
+       `KEY 0x3D down/up` 再 2 个——cycle() 返回本轮的精确期望值）。注意：KEY 注入走
        与物理键盘相同的入口，计数增量证明「console 注入的命令被执行了」，**不**证明
        物理键盘事件链（I2C 轮询/解码）在跑——键盘链路由人工逐键核对（DI-4）；
     6. 原始串口日志无 panic / Guru Meditation / task_wdt / abort / Backtrace；
@@ -40,9 +41,10 @@
        恢复 ON；
        窗口外累计 xrun 不得再增长（xrun 是自启动累计值，基线可为非 0）。不带该参数时行为不变
        （每次采样 xrun 必须为 0）；
-   10. 跨组池检查：SEQUENCER 稳态下 10 轮「九个组的代表页各访问一次 → 回 SEQUENCER」，
-       `UI MEM` 的 pool_free 首末差与单次下降都 ≤ 128B（组作用域不变量 + R34 实测
-       噪声 84B；测量点固定在 SEQUENCER 稳态，避开各页面 TLSF 碎片的涨落）。
+   10. 单页作用域池检查：SEQUENCER 稳态下 10 轮「UI MENU OPEN/CLOSE ×3 + 代表页各访问一次
+       + 最坏页对 presets↔fm6p 往返 → 回 SEQUENCER」，`UI MEM` 的 pool_free 首末差与单次
+       下降都 ≤ 128B（单页作用域不变量 + R34 实测噪声 84B；测量点固定在 SEQUENCER 稳态，
+       避开各页面 TLSF 碎片的涨落）。
 
 产物（默认 $SLOOP_TAB5_PROJECT/build/verify/）：soak-<时间戳>.log（原始串口回显，
 同 inject.py 口径：逐字节写盘，唯一非固件字节是 `# [inject] ...` 注记）与
@@ -76,59 +78,45 @@ PAGES = {"mixer": 1, "sound": 6, "sample": 8,                    # id 2 = 空位
          "tools": 18, "device": 19, "seq": 20, "live": 21, "patterns": 22, "recorder": 23}
 # 15 页（5E-6 Task 31）：PLAY(0) / TRANSPORT(3) 随 5D-2 退役、STEP(2) 5D-1b 退役、FM6(7) 空位、
 # GLOBAL/FX/MOD/SCALE/VOICE（4/5/15/16/17）不注册；5D-1a 追加 SEQUENCER（seq，启动页）、
-# 5D-2 追加 LIVE（SEQ 组第二张子签）、5E-5 追加 PATTERNS（SEQ 组第三张子签）、
-# 5E-6 追加 RECORDER=23（第 9 组 REC 单页）。
-# 组表（历史导航表）：组顺序 = 组签顺序，成员顺序 = 子签顺序 = TAB
-# 扁平轮转顺序（NAV_ORDER，取 inject 的同一张表）。PAGES / NAV_ORDER / GROUP_PAGES 必须说
-# 同一张导航——import 时校验；固件侧组表已随 5F Task 3 删除，导航门禁在 Task 4 改为菜单，
-# 当前只校验脚本内部一致性（soak-selftest.py）。
-GROUP_PAGES = {"mixer": (1,), "edit": (6,), "mix": (18,),
-               "synth": (8, 12, 13), "seq": (20, 21, 22), "song": (11,), "file": (9, 10),
-               "sys": (14, 19), "rec": (23,)}
+# 5D-2 追加 LIVE、5E-5 追加 PATTERNS、5E-6 追加 RECORDER=23。
+# 页序 = TAB 扁平轮转 = 页菜单顺序 = `UI MEM` 行序的唯一来源（固件 ui_menu.h 的
+# `UI_MENU_LIST`）。5F Task 4B 起导航是「壳 + 页菜单 + 单页作用域」，soak 不再有组表；
+# 固件源码级交叉校验在 soak-selftest.py（解析 ui_menu.h / theme.h / shell_menu.h）。
 NAV_ORDER = tuple(inject.NAV_ORDER)   # ((页 id, 页名) …)，15 页
-TAB_X0, TAB_GROUP_W, TAB_GROUP_GAP = inject.UI_TAB_X0, inject.UI_GROUP_W, inject.UI_TAB_GAP   # 16 / 104 / 8
-TAB_SUB_W, TAB_SUB_SLOTS = inject.UI_SUB_W, inject.UI_GROUP_SLOTS                            # 176 / 5
-if ([pid for members in GROUP_PAGES.values() for pid in members] != [pid for pid, _ in NAV_ORDER]
-        or list(GROUP_PAGES) != [g.lower() for g in inject.UI_GROUP_NAMES]):
-    raise SystemExit("soak 页表不一致：GROUP_PAGES 平铺 ≠ NAV_ORDER（5E-6 起应为 15 页 / 9 组）")
+MENU_ORDER = tuple(inject.MENU_ORDER)  # ("seq", "live", …, "recorder")
+if MENU_ORDER != tuple(name for _, name in NAV_ORDER):
+    raise SystemExit("soak 页表不一致：MENU_ORDER ≠ NAV_ORDER 的页名（5F 起应为 15 页）")
+if PAGES != {name: pid for pid, name in NAV_ORDER}:
+    raise SystemExit("soak 页表不一致：PAGES 与 NAV_ORDER 的页 id 不同")
+# 菜单浮层几何（UI MEM/菜单路径的断言只读 inject 的同一组常量；源码级校验在 soak-selftest）
+MENU_ROW_H = inject.MENU_ROW_H
+MENU_ITEM_COUNT = inject.MENU_ITEM_COUNT
+UI_MEM_HEAD = re.compile(r"UI MEM .*?\bbuilt=(\d+)\b.*?\bpage=(\w+|-)(?=\s)")
 HEAP_FLOOR = 60 * 1024          # AGENTS §5.5 内存门禁：internal_free / internal_min 下限
 HEAP_NET_FLOOR = -8 * 1024      # 采样首末差下限（30min 内累计下降超过 8KB 视为泄漏）
 HEAP_JITTER = 2 * 1024          # 连续 3 个采样窗口的非增累计下滑容差
 DUTY_BASELINE_PCT = 9.44        # 阶段 2 静默渲染基线（2-engine-2026-11-20/task-4-audio-perf.log），仅记录
 DUTY_MAX_PCT = 40.0             # 内容相关的稳态上限（证据与理由见文件头判定 3 / DI-115）
 STACK_FLOOR = 2048
-KEY_EVENTS_PER_CYCLE = 2        # 每轮 KEY down + up
 SAVE_WINDOW_XRUN_MAX = 16       # --save-window 内允许的 xrun 增量（flash 擦写不饿死音频）
-POOL_RT_NOISE = 128             # 跨组往返 pool_free 容差（R34 实测 84B；nav ⑧ 同口径）
-POOL_RT_ROUNDS = 10             # 测量轮数（每轮访问 pool_rt_pages(轮) 的 9 张代表页各一次）
-# 九个组各取代表页（组名 → 页名，或页名元组 = 按轮交替；P4-F Task 7 定稿：九组
-# 全覆盖——MIXER 入表；EDIT 是 SOUND：页名 `sound`，`analog`/`fm6` 是它的 console 别名；MIX 自
-# 5B-1 起只有 TOOLS，不再按轮交替；SYS 两页（5B-3）仍以 SYSTEM 为代表——池往返要压的是重页，
-# DEVICE 只有 376B，由 visit_all_pages 的扁平访问覆盖）。5D-2 Task 6：PLAY 组随页删除（不再有
-# 被排除的组）、SEQ 组代表页 = LIVE（原 TRANSPORT 页退役；LIVE 与 SEQUENCER 同为单对象自绘页，
-# 1,024B）。代表页必须属于它代表的组，且每张在 POOL_RT_ROUNDS 里被测同样多轮（import 时校验）。
-# 轮数与阈值不变。
-POOL_RT_REP = {"mixer": "mixer", "edit": "sound", "mix": "tools", "synth": "dsyn",
-               "seq": "live", "song": "song", "file": "projects", "sys": "system",
-               "rec": "recorder"}
-
-
-def pool_rt_pages(round_index: int = 0) -> tuple:
-    """第 round_index 轮的代表页（组顺序 = GROUP_PAGES；多代表页的组按轮下标取模交替）。"""
-    return tuple(pages[round_index % len(pages)] if isinstance(pages, tuple) else pages
-                 for pages in POOL_RT_REP.values())
-
-
-POOL_RT_GROUPS = pool_rt_pages(0)   # 每轮的代表页（nav/AGENTS 提到的基名；各组都是单代表页）
-POOL_RT_DESC = "→".join(
-    f"{g.upper()}:{'/'.join(p) if isinstance(p, tuple) else p}" for g, p in POOL_RT_REP.items())
-if (set(POOL_RT_REP) != set(GROUP_PAGES)
-        or any(PAGES[page] not in GROUP_PAGES[group]
-               for group, pages in POOL_RT_REP.items()
-               for page in (pages if isinstance(pages, tuple) else (pages,)))
-        or any(POOL_RT_ROUNDS % (len(p) if isinstance(p, tuple) else 1) for p in POOL_RT_REP.values())):
-    raise SystemExit("soak 代表页不一致：POOL_RT_REP 须覆盖九个组、页属于该组、"
-                     "且多代表页的组在 POOL_RT_ROUNDS 内各轮被测同样多轮")
+POOL_RT_NOISE = 128             # 页往返 pool_free 容差（R34 实测 84B；nav ⑧ 同口径）
+POOL_RT_ROUNDS = 10             # 测量轮数
+# 代表页集合（单页作用域：每轮各访问一次，压的是重页的首次建/销毁与 TLSF 碎片）。
+# 集合来自历史九组各自的代表页，语义只是「重页集合」，不再代表组；
+# DEVICE 只有 376B 由 visit_all_pages 覆盖。最坏页对（PRESETS 12,800 + FM6P 10,240）
+# 每轮显式往返一次（spec §8.2），菜单浮层每轮开合 POOL_RT_MENU_CYCLES 次。
+POOL_RT_PAGES = ("mixer", "sound", "tools", "dsyn", "live", "song", "projects", "system",
+                 "recorder")
+POOL_RT_WORST_PAIR = ("presets", "fm6p")
+POOL_RT_MENU_CYCLES = 3
+POOL_RT_DESC = ("→".join(POOL_RT_PAGES) + " + 最坏对 " + "↔".join(POOL_RT_WORST_PAIR)
+                + f"（每轮菜单开合 ×{POOL_RT_MENU_CYCLES}）")
+if (len(set(POOL_RT_PAGES)) != len(POOL_RT_PAGES) or not set(POOL_RT_PAGES) <= set(MENU_ORDER)):
+    raise SystemExit("soak 代表页不一致：POOL_RT_PAGES 须是 MENU_ORDER 内的不重复页名")
+if (len(set(POOL_RT_WORST_PAIR)) != 2 or not set(POOL_RT_WORST_PAIR) <= set(MENU_ORDER)):
+    raise SystemExit("soak 最坏页对不一致：POOL_RT_WORST_PAIR 须是 MENU_ORDER 内的两张不同页")
+if POOL_RT_MENU_CYCLES < 1:
+    raise SystemExit("soak 菜单开合轮数为 0：池往返必须覆盖菜单浮层建/删")
 PANIC_TOKENS = ("panic", "Guru Meditation", "task_wdt", "abort()", "Backtrace", "assert failed")
 
 
@@ -205,31 +193,43 @@ def sample(s) -> dict:
     }
 
 
-def switch(s, page: str) -> None:
-    """同步切页并核验回显页 == 请求页（切页确定性回归）。"""
-    s.cmd(f"UI {page}")
-    s.expect(rf"UI page={page} \({PAGES[page]}\)", f"UI {page}")
+def ui_mem_head(s) -> tuple:
+    """`UI MEM` 首行 → (built, page)。缺字段即 InjectError（固件回显改名不得静默通过）。"""
+    s.cmd("UI MEM")
+    m = UI_MEM_HEAD.search(s.last)
+    if m is None:
+        raise inject.InjectError(f"UI MEM 首行缺少 built=/page=：{s.last.strip()[:160]!r}")
+    return int(m.group(1)), m.group(2)
+
+
+def switch(s, page: str, menu: bool = False) -> int:
+    """切页 + 单页作用域断言；返回本次注入的 KEY 事件数。
+
+    menu=False：console `UI <页名>` 直切。
+    menu=True：`UI MENU OPEN → SEL <i> → KEY 0x3D down/up`（页菜单路径，与物理端同一条动作）——
+    每张代表页都被两种路径覆盖（见 visit_all_pages / pool_round_trip）。
+    两条路径都核验回显页 == 请求页，并断言 `UI MEM` 首行 `built=1 page=<页名>`。"""
+    if menu:
+        inject.menu_go(s, page, f"UI MENU→{page}")
+        keys = 2                                  # KEY 0x3D down + up
+    else:
+        s.cmd(f"UI {page}")
+        s.expect(rf"UI page={page} \({PAGES[page]}\)", f"UI {page}")
+        keys = 0
     s.cmd("STATE SNAP")
     s.expect_int(r"page=(\d+)", PAGES[page], f"STATE page（{page}）")
-
-
-GROUPS = ("mixer", "edit", "mix", "synth", "seq", "song", "file", "sys", "rec")  # 九组（5E-6 Task 31）
+    built, cur = ui_mem_head(s)
+    (s.ok if built == 1 and cur == page else s.fail)(
+        f"UI MEM 单页作用域（{page}）：built={built} page={cur}（期望 1/{page}）")
+    return keys
 
 
 def visit_all_pages(s) -> None:
-    """采样前把 15 页都访问一遍（每页的首次构建都过一次分配面），并逐个点过九个组签
-    （与物理组签同一动作函数），最终停在 SEQUENCER（启动页、稳态页）——组作用域（ADR-005 §5）
-    下采样时只驻留 SEQ 组的页面；`UI MEM` 的分组行给出该组的 built/sum_delta。"""
-    for group in GROUPS:
-        s.cmd(f"UI TAB {group}")
-        m = re.search(rf"UI TAB (\w+) page=(\w+) \((\d+)\)", s.last)
-        # 点组落在该组的某个成员页上（「上次子页」记忆 ⇒ 不假定是哪一张）
-        if m is None or int(m.group(3)) not in GROUP_PAGES[group]:
-            s.fail(f"UI TAB {group} 未落在组成员页：{s.last.strip()!r}")
-        else:
-            s.ok(f"UI TAB {group} → {m.group(2)} ({m.group(3)}) 是 {m.group(1)} 的成员页")
-    for _, page in NAV_ORDER:   # TAB 扁平顺序访问 13 页（每页首次构建都过一次分配面）
-        switch(s, page)
+    """采样前把 15 页都访问一遍（每页的首次构建都过一次分配面）：偶数下标直切、奇数下标
+    走页菜单路径（两种入口都被覆盖），每页之后断言单页作用域 `built=1 page=<页名>`；
+    最终停在 SEQUENCER（启动页、稳态页）。"""
+    for i, page in enumerate(MENU_ORDER):
+        switch(s, page, menu=(i % 2 == 1))
     switch(s, "seq")
 
 
@@ -239,7 +239,7 @@ def ensure_playing(s) -> None:
         switch(s, "live")   # PLAY 在 LIVE 工具条（5D-2 Task 6；TRANSPORT 页退役）
         s.cmd("TAP %d %d" % inject.LIVE_PLAY)
         s.expect(r"-> LIVE play", "TAP PLAY（恢复播放，LIVE 工具条）")
-        switch(s, "seq")    # 采样断言要求稳态页 = SEQUENCER（同组切换，只改显隐）
+        switch(s, "seq")    # 采样断言要求稳态页 = SEQUENCER
 
 
 def wait_playing(s, timeout: float = 2.0) -> None:
@@ -269,25 +269,28 @@ def ui_pool_free(s) -> int:
 
 
 def pool_round_trip(s) -> dict:
-    """组作用域池检查（SEQUENCER 稳态口径，与 nav ⑧ / song ⑩ 同源）：每轮把九个组
-    （MIXER/EDIT/MIX/SYNTH/SEQ/SONG/FILE/SYS/REC）的代表页各访问一次再回 SEQUENCER，**测量点固定在
-    SEQUENCER 稳态**（离开组即销毁，启动页的池水位不含任何页面的 TLSF 碎片涨落；SEQUENCER 与
-    LIVE 同组、同为单对象自绘页）。R34 的每往返 ~268B 泄漏（styles_init 每页只跑一次）会被
-    10 轮累计显著超过；首末差与单次下降都 ≤ POOL_RT_NOISE。
+    """单页作用域池检查（SEQUENCER 稳态口径，与 nav ⑧ 同源）：每轮先做
+    `UI MENU OPEN/CLOSE` ×POOL_RT_MENU_CYCLES（菜单浮层反复建/删），再把代表页集合各访问
+    一次、最坏页对 presets↔fm6p 往返一次，最后回 SEQUENCER，**测量点固定在 SEQUENCER 稳态**
+    （离开即销毁，启动页的池水位不含任何页面的 TLSF 碎片涨落）。R34 的每往返 ~268B 泄漏
+    （styles_init 每页只跑一次）会被 10 轮累计显著超过；首末差与单次下降都 ≤ POOL_RT_NOISE。
 
-    先做一轮预热：跨组销毁后的首次重建会做一次性文本/字形缓存（Task 11 §3 实测
-    ~400B），不是逐次泄漏。"""
-    s.ser.note(f"soak 池检查：SEQUENCER 稳态下 {POOL_RT_ROUNDS} 轮（组:代表页 {POOL_RT_DESC} →seq；"
-               "多代表页的组按轮交替）")
-    for r in range(2):             # 预热：每个代表页（含交替页）的首次重建
-        for page in pool_rt_pages(r):
-            switch(s, page)
+    先做一轮预热：跨页销毁后的首次重建会做一次性文本/字形缓存（Task 11 §3 实测 ~400B），
+    不是逐次泄漏。"""
+    s.ser.note(f"soak 池检查：SEQUENCER 稳态下 {POOL_RT_ROUNDS} 轮（代表页 {POOL_RT_DESC} →seq）")
+    for i, page in enumerate(list(POOL_RT_PAGES) + list(POOL_RT_WORST_PAIR)):
+        switch(s, page, menu=(i % 2 == 1))
     switch(s, "seq")
     start = ui_pool_free(s)
     values = [start]
-    for trip in range(POOL_RT_ROUNDS):
-        for page in pool_rt_pages(trip):
-            switch(s, page)
+    for _trip in range(POOL_RT_ROUNDS):
+        for _cycle in range(POOL_RT_MENU_CYCLES):
+            inject.menu_open(s, "池检查：UI MENU OPEN")
+            inject.menu_close(s, "池检查：UI MENU CLOSE")
+        for i, page in enumerate(POOL_RT_PAGES):
+            switch(s, page, menu=(i % 2 == 1))
+        for page in POOL_RT_WORST_PAIR:      # 最坏页对（PRESETS ↔ FM6P）
+            switch(s, page, menu=True)
         switch(s, "seq")
         values.append(ui_pool_free(s))
     steps = [b - a for a, b in zip(values, values[1:])]
@@ -297,7 +300,7 @@ def pool_round_trip(s) -> dict:
     print(f"   池检查（SEQUENCER 稳态 ×{POOL_RT_ROUNDS} 轮）: pool_free {start} -> {values[-1]} "
           f"(Δ={pool['delta']}B, 单次最小 {pool['min_step']}B, 容差 ±{POOL_RT_NOISE}B)")
     print(f"   逐轮: {values}")
-    switch(s, "seq")   # 采样断言要求当前页 = SEQUENCER（池检查已停在 SEQ 组）
+    switch(s, "seq")   # 采样断言要求当前页 = SEQUENCER
     return pool
 
 
@@ -396,11 +399,14 @@ def save_window(s, seconds: float, take_sample, section_capture: bool = False) -
 SEQ_ACTION_EVERY = 3   # 每 N 轮做一次 live section 捕获（其余轮只做轻量音序动作）
 
 
-def sequence_cycle(s, n: int, section_capture: bool) -> None:
+def sequence_cycle(s, n: int, section_capture: bool) -> int:
     """音序动作（P4-C Task 12）：micro/fill/lock 写后清（不累积）+ SONG 页表格导航；
     `section_capture` 时每 SEQ_ACTION_EVERY 轮在**播放中**捕获一次 section A（**破坏性**：
     覆盖工程槽 A）。捕获只置 RAM 槽与 dirty；flash 由 1s 任务在**停止 + 空闲门限后**
-    延迟写——save 窗口与 soak 收尾都先 `ensure_stopped()` 再等 `dirty=0`。"""
+    延迟写——save 窗口与 soak 收尾都先 `ensure_stopped()` 再等 `dirty=0`。
+
+    返回本段注入的 KEY 事件数（页菜单路径 down+up）。"""
+    keys = 0
     track, step = ((0, 2), (1, 5))[n % 2]
     s.cmd(f"SEQ MICRO {track} {step} {2 if n % 2 else -2}")
     s.expect(rf"SEQ MICRO track={track} step={step} value=-?\d+ OK", "SEQ MICRO")
@@ -410,7 +416,7 @@ def sequence_cycle(s, n: int, section_capture: bool) -> None:
     s.expect(rf"SEQ LOCK SET track={track} step={step} param=1 value=50 OK", "SEQ LOCK SET")
     s.cmd(f"SEQ LOCK DEL {track} {step} 1")
     s.expect(rf"SEQ LOCK DEL track={track} step={step} param=1 OK", "SEQ LOCK DEL")
-    switch(s, "song")
+    keys += switch(s, "song", menu=(n % 2 == 1))
     s.cmd("TAP %d %d" % inject.song_card_xy(n % 4))
     s.expect(r"-> SONG card=[A-D] select", "TAP SONG card")
     s.cmd("TAP %d %d" % inject.song_entry_xy(0))
@@ -418,31 +424,36 @@ def sequence_cycle(s, n: int, section_capture: bool) -> None:
     if section_capture and n % SEQ_ACTION_EVERY == 0:
         s.cmd("SEQ SECTION A STORE")
         s.expect(r"SEQ SECTION A STORE OK", "播放中 section 捕获（live STORE）")
+    return keys
 
 
-def cycle(s, n: int, section_capture: bool = False) -> None:
+def cycle(s, n: int, section_capture: bool = False) -> int:
     """一轮：保持播放 → SEQ 页翻一格（console `SEQ APPLY TOGGLE`）→ 音序动作（micro/fill/lock + SONG 页）
     → MIXER 选通道条 → SEQUENCER 弹一个音（原 PLAY 页退役；键盘演奏与页面无关，稳态页仍是 SEQUENCER）
-    → 回 SEQUENCER。"""
+    → 回 SEQUENCER。页访问按轮次交替直切 / 页菜单路径（两条入口都被覆盖）。
+
+    返回本轮注入的 KEY 事件数（KEY STATS 的期望增量：菜单 down+up + 音符 down/up）。"""
+    keys = 0
     ensure_playing(s)
 
-    switch(s, "seq")
+    keys += switch(s, "seq", menu=(n % 2 == 1))
     track, step = ((0, 2), (1, 5))[n % 2]
     inject.toggle_step(s, track, step, f"TOGGLE {track}/{step}")
 
-    sequence_cycle(s, n, section_capture)
+    keys += sequence_cycle(s, n, section_capture)
 
-    switch(s, "mixer")
+    keys += switch(s, "mixer", menu=(n % 2 == 1))
     card = n % 4
     # 标题行 TAP（x 几何与旧 TRACKS 卡相同；y 是通道条标题行，见 inject.mixer_title_xy）
     s.cmd("TAP %d %d" % inject.mixer_title_xy(card))
     s.expect(rf"-> TRACKS select track={card} CMD_SELECT_TRACK", f"TAP 标题 {card}")
 
-    switch(s, "seq")
+    keys += switch(s, "seq")
     s.cmd("KEY 0x42 down")
     s.expect(r"KEY 0x42 down", "KEY 音符 down")
     s.cmd("KEY 0x42 up")
     s.expect(r"KEY 0x42 up", "KEY 音符 up")
+    return keys + 2
 
 
 POWER_COLS = ("vbus_mv", "shunt_uv", "cur_ma", "temp_c", "ina")
@@ -531,9 +542,9 @@ def verdict(rows: list, log_path: Path, elapsed: float, requested: float,
                             f"上限 {DUTY_MAX_PCT:.2f}%（累计 duty_mean={r['duty_mean']:.2f}%）")
     if pool is not None:
         if pool["delta"] < -POOL_RT_NOISE:
-            problems.append(f"跨组往返池首末差 {pool['delta']}B（< -{POOL_RT_NOISE}B）")
+            problems.append(f"页往返池首末差 {pool['delta']}B（< -{POOL_RT_NOISE}B）")
         if pool["min_step"] < -POOL_RT_NOISE:
-            problems.append(f"跨组往返单次最大下降 {-pool['min_step']}B（> {POOL_RT_NOISE}B）")
+            problems.append(f"页往返单次最大下降 {-pool['min_step']}B（> {POOL_RT_NOISE}B）")
     text = log_path.read_text(errors="replace")
     hits = [tok for tok in PANIC_TOKENS if tok.lower() in text.lower()]
     if hits:
@@ -585,9 +596,9 @@ def main() -> None:
         # 步窗是持久的 UI 局部态（Sequencer 页的选中步读它）：先归一到 0/16
         s.cmd("UI WINDOW 0 16")
         s.expect(r"UI WINDOW bank=0 start=0 len=16", "soak 前置：步窗归一 0/16")
-        visit_all_pages(s)  # 13 页各访问一次后采样（组作用域：只驻留 SEQ 组）
+        visit_all_pages(s)  # 15 页各访问一次（直切/菜单各半）后采样（单页作用域）
         ensure_playing(s)
-        pool = pool_round_trip(s)  # 跨组往返的池水位（组作用域不变量）
+        pool = pool_round_trip(s)  # 页往返 + 菜单开合后的池水位（单页作用域不变量）
 
         t0 = time.monotonic()
         next_sample = 0.0
@@ -637,8 +648,7 @@ def main() -> None:
                 next_sample += args.interval
                 take_sample()
             try:
-                cycle(s, n, args.section_capture)
-                expected_events += KEY_EVENTS_PER_CYCLE
+                expected_events += cycle(s, n, args.section_capture)
                 errors = 0
             except inject.InjectError as e:
                 s.fail(f"动作循环 {n} 异常：{e}")
@@ -704,8 +714,8 @@ def main() -> None:
                  "(duty_mean[n]·blocks[n]−duty_mean[n−1]·blocks[n−1])/(blocks[n]−blocks[n−1])；"
                  "duty_mean 保留本次启流累计值，首样本无窗口不判")
     if pool is not None:
-        lines.append(f"池检查：SEQUENCER 稳态 ×{pool['rounds']} 轮（组:代表页 " + POOL_RT_DESC + "，按轮交替"
-                     + f" →seq）；pool_free {pool['start']} -> {pool['end']}"
+        lines.append(f"池检查：SEQUENCER 稳态 ×{pool['rounds']} 轮（代表页 {POOL_RT_DESC} →seq）；"
+                     f"pool_free {pool['start']} -> {pool['end']}"
                      f"（Δ={pool['delta']}B，单次最小 {pool['min_step']}B，容差 ±{POOL_RT_NOISE}B）")
         lines.append("逐轮 pool_free: " + " ".join(str(v) for v in pool["values"]))
     else:
