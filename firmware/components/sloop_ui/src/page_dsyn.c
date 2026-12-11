@@ -40,6 +40,7 @@
 #include "knob.h"
 #include "knob_math.h"
 #include "param_ids.h"
+#include "page_seq_roll.h"
 #include "sloop_core.h"
 #include "sloop_store.h"
 #include "text_input.h"
@@ -440,14 +441,7 @@ static void status_publish(void)
 static void draw_text(lv_layer_t *layer, const lv_font_t *font, uint32_t color, lv_text_align_t align,
                       const lv_area_t *area, const char *text)
 {
-    lv_draw_label_dsc_t d;
-    lv_draw_label_dsc_init(&d);
-    d.base.layer = layer;
-    d.font = font;
-    d.color = lv_color_hex(color);
-    d.align = align;
-    d.text = text;
-    lv_draw_label(layer, &d, area);
+    seq_draw_text_area(layer, font, area, color, align, text);
 }
 
 static void draw_rect(lv_layer_t *layer, const lv_area_t *a, uint32_t bg, int32_t radius, uint32_t border,
@@ -623,7 +617,7 @@ static void action_draw(lv_event_t *e)
         const char *text = labels[i];
         if (i == A_NAME) text = s_kit_valid ? s_kit.name : "--";
         else if (i == A_FROM) text = from;
-        lv_area_t ta = {.x1 = r.x1 + 4, .y1 = r.y1 + 7, .x2 = r.x2 - 4, .y2 = r.y2};
+        lv_area_t ta = {.x1 = r.x1 + 4, .y1 = r.y1, .x2 = r.x2 - 4, .y2 = r.y2};
         draw_text(layer, &jbmono_14, accent ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
                   text);
     }
@@ -645,7 +639,7 @@ static void pads_draw(lv_event_t *e)
                        .x2 = a.x1 + i * DSYN_PAD_PITCH + DSYN_PAD_W - 1, .y2 = a.y2};
         bool on = i == lane;
         draw_rect(layer, &r, on ? UI_ACCENT : UI_PANEL_HI, 8, on ? UI_ACCENT : UI_TEXT_DIM, 1);
-        lv_area_t ta = {.x1 = r.x1 + 2, .y1 = r.y1 + 8, .x2 = r.x2 - 2, .y2 = r.y2 - 2};
+        lv_area_t ta = r;
         draw_text(layer, &jbmono_14, on ? UI_BG : UI_TEXT, LV_TEXT_ALIGN_CENTER, &ta,
                   k_dsyn_lane_names[i]);
     }
@@ -831,6 +825,8 @@ static void styles_init(void)
     lv_style_set_text_font(&s_st_chip, &lv_font_montserrat_16);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
+    /* kit chip 的文本含 LV_SYMBOL_DOWN，只能用 Montserrat 16（行高 18）：32px 盒的
+     * 行盒公式是 7，这里保留 6 是 1px 内的既有值，无门禁条目，避免无关像素抖动。 */
     lv_style_set_pad_top(&s_st_chip, 6);
 
     lv_style_init(&s_st_chip_on);
@@ -927,7 +923,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     lv_obj_set_size(s_name, DSYN_NAME_W, DSYN_HEAD_H);
     lv_obj_set_style_text_font(s_name, &jbmono_14, 0);
     lv_obj_set_style_text_color(s_name, lv_color_hex(UI_TEXT), 0);
-    lv_obj_set_style_pad_top(s_name, 6, 0);
+    lv_obj_set_style_pad_top(s_name, ui_text_pad_top(DSYN_HEAD_H, &jbmono_14), 0);
     lv_label_set_text(s_name, "--");
 
     s_reset = make_chip(parent, DSYN_RESET_X, DSYN_HEAD_Y, DSYN_RESET_W, DSYN_HEAD_H, "Reset", reset_cb);
@@ -940,7 +936,7 @@ lv_obj_t *page_dsyn_build(lv_obj_t *parent)
     lv_obj_set_style_text_font(s_status, &jbmono_14, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(UI_TEXT_DIM), 0);
     lv_obj_set_style_text_align(s_status, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_style_pad_top(s_status, 6, 0);
+    lv_obj_set_style_pad_top(s_status, ui_text_pad_top(DSYN_HEAD_H, &jbmono_14), 0);
     lv_label_set_text(s_status, "");
 
     s_action = make_plain(parent);

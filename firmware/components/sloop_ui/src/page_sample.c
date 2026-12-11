@@ -997,6 +997,10 @@ static void draw_header(lv_layer_t *layer)
 static void draw_engine(lv_layer_t *layer)
 {
     const bool editable = engine_editable();
+    /* 两行（标签 + 值）按行盒在 60px 卡内整体居中：两行共用同一 y_off，行距 =
+     * jbmono_14 行高（与 seq_draw_text 的多行行盒同一公式）。 */
+    const int32_t pad = ui_text_pad_top_n(SAMPLE_ENG_H, &jbmono_14, 2);
+    const int32_t lh = (int32_t)lv_font_get_line_height(&jbmono_14);
     for (uint8_t i = 0; i < 6; i++) {
         const int32_t x = SAMPLE_ENG_X0 + i * SAMPLE_ENG_PITCH;
         srect(layer, x, SAMPLE_ENG_Y, SAMPLE_ENG_W, SAMPLE_ENG_H,
@@ -1012,9 +1016,9 @@ static void draw_engine(lv_layer_t *layer)
                 knob_format_value(&d, v, value, sizeof value);
             }
         }
-        stext(layer, &jbmono_14, x + 10, SAMPLE_ENG_Y + 6, SAMPLE_ENG_W - 20, 18,
+        stext(layer, &jbmono_14, x + 10, SAMPLE_ENG_Y + pad, SAMPLE_ENG_W - 20, lh,
               UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, label);
-        stext(layer, &jbmono_14, x + 10, SAMPLE_ENG_Y + 28, SAMPLE_ENG_W - 20, 22,
+        stext(layer, &jbmono_14, x + 10, SAMPLE_ENG_Y + pad + lh, SAMPLE_ENG_W - 20, lh,
               editable ? UI_ACCENT : UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, value);
     }
 }

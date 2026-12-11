@@ -114,7 +114,7 @@ static void styles_init(void)
     lv_style_set_border_width(&s_st_cell, 0);
     lv_style_set_text_font(&s_st_cell, &jbmono_14);
     lv_style_set_text_align(&s_st_cell, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_pad_top(&s_st_cell, 17); /* 两行 16pt ≈ 38px：上下各 ~17 */
+    lv_style_set_pad_top(&s_st_cell, ui_text_pad_top_n(PRE_CELL_H, &jbmono_14, 2)); /* 两行行盒居中 */
     lv_style_set_outline_color(&s_st_cell, lv_color_hex(UI_ACCENT));
     lv_style_set_outline_opa(&s_st_cell, LV_OPA_COVER);
     lv_style_set_outline_pad(&s_st_cell, 0);
@@ -136,7 +136,7 @@ static void styles_init(void)
         lv_style_set_text_color(&s_st_btn[i], lv_color_hex(btn_fg[i]));
         lv_style_set_text_font(&s_st_btn[i], &jbmono_14);
         lv_style_set_text_align(&s_st_btn[i], LV_TEXT_ALIGN_CENTER);
-        lv_style_set_pad_top(&s_st_btn[i], 11);
+        lv_style_set_pad_top(&s_st_btn[i], ui_text_pad_top(PRE_BTN_H, &jbmono_14));
     }
 }
 
