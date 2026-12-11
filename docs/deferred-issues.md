@@ -79,18 +79,6 @@
 | **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`s_lock_wait`、加锁动作）；`firmware/components/sloop_state/include/sloop_state.h`（`seq_status_rc` 回执约定）；`firmware/components/fm1_sync/test/fm1_sync_test.c`（步类回执 rc 1–3）；`scripts/inject/inject.py`（`run_seq` ⑩b）；DI-91 ③（同类操作员项） |
 | **登记** | 2026-12-06（5D-1b Task 9a） |
 
-## DI-98: 对话框芯片 / 按钮内的文字靠上（`seq_draw_text` 既有行为）——待目检后决定是否居中
-
-| 项 | 内容 |
-|---|---|
-| **背景** | 步编辑对话框的 32px 芯片（LENGTH / REST / TIE / ACCENT… / 鼓步的 ON·LVL·RAT、锁选择器条目）与第二行工具条按钮里，16pt 字形落在芯片**上半**（约上 14 行，下半是空的）。这是 `seq_draw_text`（控制条 / 表头共用的绘制原语）一直以来的行为，Task 8 没有动它；像素探针为此取芯片下半。三张对话框 PNG 未目检。 |
-| **影响面** | 仅视觉：Sequencer 页控制条、第二行工具条与步编辑对话框的文字垂直位置；功能与命中不受影响。 |
-| **为何可延迟** | 纯观感，且「靠上」从 5D-1a 起就是现状；是否要改取决于目检。 |
-| **解决方向** | 目检 `docs/dev/verify/5-pd1b-2026-12-05/inject-seq-20261205-223834-stepdlg-*.png`（及 Task 8 修复轮的同名截图）后裁决：接受则在 ADR-006 / UI 说明里记一笔；要居中则改 `seq_draw_text` 的 y 偏移并同步 `seq.sh` / 矩阵里取芯片下半的像素探针。 |
-| **触发条件** | 用户目检对话框截图后。 |
-| **参考** | `firmware/components/sloop_ui/src/page_seq.c`（`seq_draw_text`、`sd_draw*`）；`docs/dev/verify/5-pd1b-2026-12-05/readme.md`（步编辑对话框小节）；`scripts/inject/inject.py`（`run_seq` ⑩a 的像素探针） |
-| **登记** | 2026-12-06（5D-1b Task 9a） |
-
 ## DI-99: 可锁参数未按 Sloop Go 的 `pe0 ≥ 63` 门控 INSERT 的 54..57
 
 | 项 | 内容 |
