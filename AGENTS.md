@@ -101,12 +101,12 @@ sloop-fm1-tab5/
 |---|---|
 | `scripts/build.sh [--clean] [idf.py 参数…]` | 构建 `firmware/`（自动探测 ESP-IDF 环境；`--clean` 清理后全量构建） |
 | `scripts/flash.sh [PORT] [--monitor]` | 烧录（端口自动探测，`/dev/ttyACM*` 优先；`--monitor` 烧录后进串口监视） |
-| `scripts/screenshot.py PORT [OUT.png] [--retry N]` | `SCR` 取帧缓冲 → PNG（默认落 `build/verify/`；`--selftest` 离线自测；含复位/重试 helper 供场景复用） |
+| `scripts/screenshot.py PORT [OUT.png] [--retry N]` | `SCR` 取帧缓冲 → PNG（默认落 `build/verify/`；`--selftest` 离线；含复位/重试 helper） |
 | `scripts/host-test.sh` | 上游 golden/DSP 回归门禁（强制刷新生成头；禁止基线更新） |
 | `scripts/seq-test.sh` | host 单测：音序步/锁/pattern 工具 + PER3/DSU 字节层（persist 段）+ sections/chain/SONG（含 `persist-host-test.c`） |
 | `scripts/state-test.sh` | 状态层 host 单测（gcc + stub 引擎，71 例） |
 | `scripts/knob-test.sh` | `sloop_ui` 纯函数 host 单测（旋钮数学/格式化、`input_map` 键表、布局表、导航表、色表） |
-| `scripts/sound-test.sh` | `sloop_ui` Sound 仪表盘纯函数 host 单测（卡片成员表、扁平下标、两列 staggered 布局、焦点移动、环带） |
+| `scripts/sound-test.sh` | `sloop_ui` Sound 仪表盘纯函数 host 单测（卡片表、扁平下标、两列布局、焦点、环带） |
 | `scripts/seq-notes-test.sh` | `sloop_ui` 卷帘音符模型纯函数 host 单测（解码 / 编码 / 群移 / Q / 移调） |
 | `scripts/synth-test.sh` | host 单测：DSYN 24 字段 / FM6 155B patch / 采样槽适配 |
 | `scripts/media-test.sh` / `sloop-rec-test.sh` | `sloop_media`（WAV/ADPCM/重采样/chop）+ `sloop_patterns` 与 `sloop_rec`（采集环/分数步长 SRC）的 host 单测 |
@@ -114,19 +114,20 @@ sloop-fm1-tab5/
 | `scripts/device-selftest.py PORT [--case NAME] [--output LOG]` | 设备全量 `ENG SELFTEST` 182 例，与 golden 严格比对（自动 AUTO OFF / AUDIO OFF→ON） |
 | `scripts/selftest-heap.py PORT [--record-only]` | 连续两次全量自检的内部堆泄漏门禁（原 DI-26 回归；`--record-only` 只记录） |
 | `scripts/desc-check.py [PORT]` | 设备 `ENG DESC` 抽样对照上游描述符表（10 项 + 2 项 live + 越界拒绝） |
-| `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步：接入 → INFO → PING → GET/SET 还原 → 拧旋钮推送 → 保活 → 拔插；`--selftest` 离线） |
+| `scripts/fm1-smoke.py PORT [--selftest]` | FM-1 联动协议冒烟门禁（操作员在环 7 步；`--selftest` 离线） |
 | `scripts/inject/{live,mixer,nav,params,store,song,sequence,synth,sys,sound,device,sync,seq,step_edit,patterns,recorder}.sh [PORT]` | 十六条注入场景（逐场景见参考；全部入口自归一） |
-| `scripts/soak.py PORT [--duration 1800] [--interval 300] [--cycle 12] [--save-window N] [--section-capture]` | 稳定性 soak（播放中循环编辑/切页/音符 + 周期采样与判定；`--save-window`/`--section-capture`） |
+| `scripts/soak.py PORT [--duration 1800] [--interval 300] [--cycle 12] [--save-window N] [--section-capture]` | 稳定性 soak（循环编辑/切页/音符 + 周期采样判定） |
 | `scripts/soak-selftest.py` | soak 自身的 host 单测（无设备） |
 | `scripts/verify.sh [PORT]` | 一键：构建 → 烧录 → 等启动 → 截屏 |
 | `scripts/gen_project_fixtures.py --out DIR [--host-check]` | 旧格式工程 fixture（FUN5/4/1）+ `expected.json`；`--host-check` 交叉校验 |
 | `scripts/gen_settings_fixture.py --theme NAME [--out DIR] [--selftest]` | settings（PER3）/ side（THM2）fixture；`--selftest` 离线校验 |
 | `scripts/gen-theme-colors.py [--check]` | 探针色表：生成/校验 `scripts/theme_colors.json`（7 档） |
-| `scripts/gen-fonts.sh [--check]` | 生成/校验 JetBrains Mono 三档位图字体（`lv_font_conv@1.5.3 --no-compress`，源 = Sloop Go 副本 TTF）；`--check` 逐字节比对，漂移 rc 1 |
+| `scripts/gen-fonts.sh [--check]` | 生成/校验 JetBrains Mono 三档位图字体；`--check` 逐字节比对，漂移 rc 1 |
 | `scripts/font-metrics.py [--json]` | 三档等宽字体的关键 label 宽度门禁（读 `adv_w` + 页内盒宽宏，任一超宽 rc 1） |
 | `scripts/sample_upload.py [--port PORT] info\|erase SLOT\|load SLOT NAME file.wav[:ROOT[:LO-HI]]…` | `SMP` 采样槽上传（`--sine` fixture、`--selftest` 离线） |
 | `scripts/store_raw.py PORT FILE [--obj project\|settings] [--slot 3] [--side FILE]` | `STORE RAW` 分块上传 payload（默认工程槽 3；可 `--obj settings` / `--side`） |
 | `scripts/screenshot_matrix.py PORT [--out DIR] [--pages a,b,…] [--retry N]` / `--selftest`（隐藏 `--inject-drift`，仅测试） | 全页面截屏矩阵 + 联系表（15 页 × 状态 = 38 条目，锚点抽检，`LIVEHASH` 守卫；`device`/`recorder` 按链路条件 SKIP；`--selftest` 离线） |
+| `scripts/ui-center-check.py [--selftest] [--require-all] [帧目录…]` | 文本垂直居中像素门禁（112 框 / 16 页，行盒期望 ±1px；`--selftest` 离线） |
 
 - Python 依赖（screenshot.py / inject.py / soak.py）：`pip install -r scripts/requirements.txt`（pyserial + Pillow；numpy 可选，加速 RGB565 解码）。
 - `flash.sh` 接受 `--clean` 但**忽略**之（构建清理统一走 `build.sh --clean`）；`verify.sh` 不接受额外参数。
@@ -209,6 +210,7 @@ Tab5 无操作系统级截屏能力，约定由固件 console 提供帧缓冲导
 | UI 相关 | §5.4 全流程：截屏成功 + 视觉检查通过 |
 | host 单测（引擎 / 音序 / 状态层 / UI 纯函数 / DSYN·FM6·采样 / 编辑器协议帧·MIDI 流·同步队列 / 工具自测） | `scripts/host-test.sh`、`seq-test.sh`、`state-test.sh`、`knob-test.sh`、`sound-test.sh`、`seq-notes-test.sh`、`synth-test.sh`、`media-test.sh`、`sloop-rec-test.sh`、`editor-proto-test.sh`、`usb-fm1-test.sh`、`fm1-ctrl-test.sh`、`fm1-state-test.sh`、`fm1-sync-test.sh` 与 `*.py --selftest` 退出码均 0；逐项判据见参考 |
 | 设备自检与堆 | `python3 scripts/device-selftest.py` **182/182**；`python3 scripts/selftest-heap.py` PASS；`python3 scripts/desc-check.py` PASS |
+| 文本垂直居中 | `python3 scripts/ui-center-check.py --require-all <矩阵目录>` 退出码 0（112/112；`--selftest` rc 0） |
 | 注入脚本（`scripts/inject/`）/ TAP 相关固件改动 | 十六条场景（`step_edit` 的 ⑦ 为操作员待办）+ 截屏矩阵对真机各跑一遍（`sequence`/`synth`/`sys` 各复跑），退出码均 0；断言不放宽；逐场景判据见参考 |
 | 阶段收口 soak | `python3 scripts/soak.py PORT --duration 1800 --interval 60 --save-window 900` 退出码 0；判据见参考 |
 | 阶段收口 | 全矩阵 + 证据晋升 `docs/dev/verify/<阶段>-<日期>/` + `verification-log.md` 登记（门禁→命令→结论见各包 readme）；dev→main 不在阶段 4 范围（用户 2026-11-24 决定） |

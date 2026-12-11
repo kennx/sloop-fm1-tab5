@@ -1,0 +1,216 @@
+
+sloop>  STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=5 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] 场景 recorder 开始
+STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=1 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=801 tx=801 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  UI
+UI page=seq (20)
+sloop>  UI recorder
+I (53556) sloop_ui: 页面构建 page=RECORDER(23) 池增量=496B 预算=8192B 池剩余=52540B 耗时=3ms
+I (53556) sloop_ui: 切页 page=RECORDER(23) 单页作用域 首建耗时=5ms
+UI page=recorder (23)
+sloop>  STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x40240000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=2B3FB20F autosave_writes=1 last_xrun=0 last_save_ms=23 fs=0x1
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  REC DYN
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DATE
+REC DATE on
+sloop>  REC NAME
+REC NAME FM1
+sloop>  FS LS sd /REC
+W (54546) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (54566) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (54776) sloop_fs: SD 已挂载: /sdcard
+FS LS vol=sd dir=/REC count=10 shown=10
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=152147 bytes=608588 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC AN
+REC AN valid=0 peak_bin=0 peak_db=0.0 level=0,0 pan=0 clip=0
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=13370 bytes=53480 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=149964 bytes=599856 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=201279 bytes=805116 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC AN
+REC AN valid=1 peak_bin=0 peak_db=-120.0 level=0,0 pan=0 clip=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=213487 bytes=853948 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC START
+I (61176) rtc_clock: RX8130CE 时间有效: 2026-12-11 02:01:45
+I (61176) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+I (61576) sloop_rec: 录音开始: /sdcard/REC/FM1_20261211-020145.wav（44100 Hz 立体声 16-bit）
+REC START
+sloop>  REC STOP
+REC STOP frames=5298 bytes=21192 file=/sdcard/REC/FM1_20261211-020145.wav crc=0x3a9cc3ce
+sloop>  FS RM sd /REC/FM1_20261211-020145.wav
+FS RM sd /REC/FM1_20261211-020145.wav removed
+sloop>  REC SELFTEST 3
+I (62676) rtc_clock: RX8130CE 时间有效: 2026-12-11 02:01:46
+E (67736) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (67736) task_wdt:  - IDLE0 (CPU 0)
+E (67736) task_wdt: Tasks currently running:
+E (67736) task_wdt: CPU 0: taskLVGL
+E (67736) task_wdt: CPU 1: IDLE1
+E (67736) task_wdt: Print CPU 0 (current core) registers
+Core  0 register dump:
+MEPC    : 0x4ff0d920  RA      : 0x40187ef0  SP      : 0x4ff3d730  GP      : 0x4ff19580  
+TP      : 0x4ff3da80  T0      : 0x00000000  T1      : 0x3f800000  T2      : 0x4ff9e360  
+S0/FP   : 0x482bdc04  S1      : 0x4829d904  A0      : 0x4829d90c  A1      : 0x00000000  
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x20800008  A5      : 0x1f000000  
+A6      : 0x00000000  A7      : 0x00000001  S2      : 0x4829d90c  S3      : 0x482bdbf4  
+S4      : 0x00000000  S5      : 0x00000002  S6      : 0x00000001  S7      : 0x00000000  
+S8      : 0x00000000  S9      : 0x00000001  S10     : 0x00000000  S11     : 0x00000001  
+T3      : 0x3f800000  T4      : 0x00000000  T5      : 0x00000000  T6      : 0x00000000  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000000  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (73106) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (73106) task_wdt:  - IDLE0 (CPU 0)
+E (73106) task_wdt: Tasks currently running:
+E (73106) task_wdt: CPU 0: console_repl
+E (73106) task_wdt: CPU 1: IDLE1
+E (73106) task_wdt: Print CPU 0 (current core) registers
+Core  0 register dump:
+MEPC    : 0x4016f1d6  RA      : 0x4016f152  SP      : 0x4ff2d100  GP      : 0x4ff19580  
+TP      : 0x4ff2db40  T0      : 0x00000009  T1      : 0x00000000  T2      : 0x00000200  
+S0/FP   : 0x7823556a  S1      : 0xbc6a6263  A0      : 0xf56fc930  A1      : 0x3f810833  
+A2      : 0x00000000  A3      : 0xfffff722  A4      : 0x401ca000  A5      : 0x31000000  
+A6      : 0x3f700000  A7      : 0x00000000  S2      : 0xbf9983af  S3      : 0xc843ca23  
+S4      : 0x401ca000  S5      : 0x3f810833  S6      : 0x3fb5d6c0  S7      : 0x74739611  
+S8      : 0xf56fc930  S9      : 0x4870ac64  S10     : 0xbfd2b15d  S11     : 0x00000001  
+T3      : 0x9dd54fb5  T4      : 0xf88ec800  T5      : 0x1f871f87  T6      : 0x1fcf1fcf  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000000  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+E (79616) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (79616) task_wdt:  - IDLE0 (CPU 0)
+E (79616) task_wdt: Tasks currently running:
+E (79616) task_wdt: CPU 0: taskLVGL
+E (79616) task_wdt: CPU 1: IDLE1
+E (79616) task_wdt: Print CPU 0 (current core) registers
+Core  0 register dump:
+MEPC    : 0x4ff006fa  RA      : 0x4012cfb4  SP      : 0x4ff3d790  GP      : 0x4ff19580  
+TP      : 0x4ff3da80  T0      : 0x4fc1a058  T1      : 0x482a8688  T2      : 0xffffffff  
+S0/FP   : 0x4ff3d814  S1      : 0x00000500  A0      : 0x482b328c  A1      : 0x4ff3d814  
+A2      : 0x00000001  A3      : 0x00000500  A4      : 0x00000010  A5      : 0x5012d000  
+A6      : 0x0000a8c0  A7      : 0x00000500  S2      : 0x482a8688  S3      : 0x00000001  
+S4      : 0x482b328c  S5      : 0x00000500  S6      : 0x00000010  S7      : 0x401c3000  
+S8      : 0x00000000  S9      : 0x00000001  S10     : 0x00000000  S11     : 0x00000001  
+T3      : 0x4ff42068  T4      : 0x00000040  T5      : 0x00000000  T6      : 0x00ffffff  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000000  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+# [inject] ⑨ 文本模态清理失败：InjectError("命令 'TEXT STAT' 无响应：等待提示符超时（已收 0 字节）")
+E (85496) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (85496) task_wdt:  - IDLE0 (CPU 0)
+E (85496) task_wdt: Tasks currently running:
+E (85496) task_wdt: CPU 0: sloop_audio
+E (85496) task_wdt: CPU 1: IDLE1
+E (85496) task_wdt: Print CPU 0 (current core) registers
+Core  0 register dump:
+MEPC    : 0x40098d52  RA      : 0x400a4ffe  SP      : 0x4ff325d0  GP      : 0x4ff19580  
+TP      : 0x4ff32890  T0      : 0x00000000  T1      : 0x00000000  T2      : 0x00000000  
+S0/FP   : 0x00000002  S1      : 0x4ff9bfc0  A0      : 0x4ff9bfc0  A1      : 0x00000f00  
+A2      : 0x00000000  A3      : 0x00000002  A4      : 0x00000000  A5      : 0x4021a2be  
+A6      : 0x00000000  A7      : 0x4ff5318c  S2      : 0x00000004  S3      : 0x00000004  
+S4      : 0x00000004  S5      : 0x00000f00  S6      : 0x4ff9ae84  S7      : 0x4ff54000  
+S8      : 0x00000010  S9      : 0x00000000  S10     : 0x4ff54000  S11     : 0x00000004  
+T3      : 0x00000000  T4      : 0x00014080  T5      : 0x00000000  T6      : 0x00000000  
+MSTATUS : 0x00001888  MTVEC   : 0x4ff00003  MCAUSE  : 0xdeadc0de  MTVAL   : 0xdeadc0de  
+MHARTID : 0x00000000  
+Please enable CONFIG_ESP_SYSTEM_USE_FRAME_POINTER option to have a full backtrace.
+I (87916) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261211-020146.wav bytes=529200 frames=132300 crc=0xc13e02ee
+REC SELFTEST path=/sdcard/REC/FM1_20261211-020146.wav bytes=529200 frames=132300 crc=0xc13e02ee
+sloop>  TEXT STAT
+TEXT active=0 len=0 text=""
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=5298 bytes=21192 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-020145.wav lock=0 date=1 name=FM1 crc=0x3a9cc3ce wdrop=0
+sloop>  REC DYN COMP off
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN LIM off
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET thr -18
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ratio10 30
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET atk 10
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET rel10 15
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET knee 6
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET makeup 0
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ceil10 -10
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET limrel10 10
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC NAME FM1
+REC NAME FM1
+sloop>  REC DATE on
+REC DATE on
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=11 shown=11
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+FS LS name="FM1_20261211-020146.wav" size=529244 dir=0
+sloop>  FS RM sd /REC/FM1_20261211-020146.wav
+FS RM sd /REC/FM1_20261211-020146.wav removed
+sloop>  UI seq
+I (90116) sloop_ui: 页面构建 page=SEQ(20) 池增量=1240B 预算=1536B 池剩余=52584B 耗时=2ms
+I (90126) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=7ms
+UI page=seq (20)
+sloop>  STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  # [inject] 场景 recorder 结束 failures=2
+STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  

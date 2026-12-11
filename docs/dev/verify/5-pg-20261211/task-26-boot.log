@@ -1,0 +1,18 @@
+I (4477) sloop_display: 触摸反馈 OFF（准星 + 坐标日志）
+I (4477) sloop_audio_stream: stream started, half=256 frames stack=0x4ff318c0
+I (4477) sys_selftest: stack=0x4ff328c4 size=5632
+I (4477) sloop_tab5: main stack hwm=720 bytes
+I (4657) usb_fm1: 新设备 addr=1 VID=0x1209 PID=0x0001 class=0x00
+I (4657) sloop_rec_uac: UAC RX 流就绪 addr=1 iface=2
+I (4657) usb_fm1:   接口 0 alt=0 class=0x01 subclass=0x01 protocol=0x00 eps=0
+I (4657) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+I (4667) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4667) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4667) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 68863 -> 68483
+I (4667) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4667) fm1_session: WATCH 完成: on=3
+I (4677) uac-host: Resume Interface 2-1
+I (4677) uac-host: Set EP 4 frequency 44100
+I (4677) sloop_rec_uac: UAC 采集流就绪 iface=2 alt=1 rate=44100 ch=2 bits=16 subframe=2
+I (5767) fm1_state: 步数据装载: track=1 nstep=64 synth 用时 78 ms
+I (5767) fm1_state: 初载完成: sel=1 engine=1 preset=0 bpm=82 playing=0

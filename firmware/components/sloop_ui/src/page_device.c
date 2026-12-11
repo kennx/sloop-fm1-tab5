@@ -42,6 +42,7 @@
 #include "esp_app_desc.h"
 #include "fm1_state_task.h"
 #include "lvgl.h"
+#include "page_seq_roll.h"
 #include "sloop_ui.h"
 #include "theme.h"
 
@@ -172,16 +173,10 @@ static void format_rows(const state_link_t *l)
 static void draw_row(lv_layer_t *layer, const lv_area_t *a, int32_t slot, const char *text,
                      uint32_t color)
 {
-    lv_draw_label_dsc_t d;
-    lv_draw_label_dsc_init(&d);
-    d.base.layer = layer;
-    d.font = &jbmono_14;
-    d.color = lv_color_hex(color);
-    /* 16pt 行高 ≈20px：文字区从行顶 +8 起，在 36px 行里竖直居中 */
-    lv_area_t ta = {.x1 = a->x1 + DEV_TEXT_X, .y1 = a->y1 + slot * DEV_ROW_H + 8,
+    /* 36px 行盒 + 16pt 行高：按行盒总高居中，不再手调 +8 */
+    lv_area_t ta = {.x1 = a->x1 + DEV_TEXT_X, .y1 = a->y1 + slot * DEV_ROW_H,
                     .x2 = a->x2, .y2 = a->y1 + (slot + 1) * DEV_ROW_H - 1};
-    d.text = text;
-    lv_draw_label(layer, &d, &ta);
+    seq_draw_text_area(layer, &jbmono_14, &ta, color, LV_TEXT_ALIGN_LEFT, text);
 }
 
 static void device_draw(lv_event_t *e)
@@ -236,16 +231,7 @@ static void device_draw(lv_event_t *e)
     lv_area_t ba = {.x1 = a.x1 + DEV_BTN_X, .y1 = a.y1 + DEV_BTN_Y,
                     .x2 = a.x1 + DEV_BTN_X + DEV_BTN_W - 1, .y2 = a.y1 + DEV_BTN_Y + DEV_BTN_H - 1};
     lv_draw_rect(layer, &btn, &ba);
-    lv_draw_label_dsc_t d;
-    lv_draw_label_dsc_init(&d);
-    d.base.layer = layer;
-    d.font = &jbmono_14;
-    d.color = lv_color_hex(UI_BG);
-    d.align = LV_TEXT_ALIGN_CENTER;
-    /* 16pt 行高 ≈20px：文字区从按钮顶 + (H-20)/2 起，水平居中 */
-    lv_area_t ta = {.x1 = ba.x1, .y1 = ba.y1 + (DEV_BTN_H - 20) / 2, .x2 = ba.x2, .y2 = ba.y2};
-    d.text = s_mode_text[DEV_M_BTN];
-    lv_draw_label(layer, &d, &ta);
+    seq_draw_text_area(layer, &jbmono_14, &ba, UI_BG, LV_TEXT_ALIGN_CENTER, s_mode_text[DEV_M_BTN]);
 }
 
 /* 物理触摸：整页对象可点击，CLICKED 时把 indev 点（屏幕绝对坐标 → 页面区）交给 page_device_tap——

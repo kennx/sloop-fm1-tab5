@@ -128,7 +128,7 @@ static void styles_init(void)
     lv_style_set_text_font(&s_st_row, &jbmono_20);
     lv_style_set_text_color(&s_st_row, lv_color_hex(UI_TEXT));
     lv_style_set_pad_left(&s_st_row, 12);
-    lv_style_set_pad_top(&s_st_row, 10);
+    lv_style_set_pad_top(&s_st_row, ui_text_pad_top(SYS_ROW_H, &jbmono_20));
 
     lv_style_init(&s_st_chip);
     lv_style_set_radius(&s_st_chip, 8);
@@ -137,7 +137,7 @@ static void styles_init(void)
     lv_style_set_text_font(&s_st_chip, &jbmono_20);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_pad_top(&s_st_chip, 4);
+    lv_style_set_pad_top(&s_st_chip, ui_text_pad_top(SYS_CHIP_H, &jbmono_20));
 
     lv_style_init(&s_st_focus);
     lv_style_set_outline_width(&s_st_focus, 3);

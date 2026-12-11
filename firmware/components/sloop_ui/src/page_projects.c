@@ -128,7 +128,7 @@ static void styles_init(void)
         lv_style_set_text_color(&s_st_btn[i], lv_color_hex(btn_fg[i]));
         lv_style_set_text_font(&s_st_btn[i], &jbmono_14);
         lv_style_set_text_align(&s_st_btn[i], LV_TEXT_ALIGN_CENTER);
-        lv_style_set_pad_top(&s_st_btn[i], 11); /* 16pt 行高 ~18px：上下各 ~11 居中 */
+        lv_style_set_pad_top(&s_st_btn[i], ui_text_pad_top(PROJ_BTN_H, &jbmono_14));
     }
 
     lv_style_init(&s_st_letter);

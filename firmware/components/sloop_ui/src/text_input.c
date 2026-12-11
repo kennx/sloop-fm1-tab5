@@ -147,7 +147,7 @@ static lv_obj_t *make_button(lv_obj_t *parent, uint8_t ctl)
     lv_obj_set_style_text_color(btn, lv_color_hex(ctl == TEXT_CTL_OK ? UI_BG : UI_TEXT), 0);
     lv_obj_set_style_text_font(btn, &jbmono_20, 0);
     lv_obj_set_style_text_align(btn, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_pad_top(btn, 16, 0);
+    lv_obj_set_style_pad_top(btn, ui_text_pad_top(h, &jbmono_20), 0);
     lv_obj_set_style_radius(btn, 8, 0);
     lv_obj_set_clickable(btn, true);
     lv_obj_add_event_cb(btn, btn_clicked_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)ctl);

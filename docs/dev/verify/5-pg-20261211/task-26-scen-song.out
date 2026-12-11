@@ -1,0 +1,548 @@
+  [fw] SCR
+  [fw] I (10710) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (41100) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (57250) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (71610) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (85650) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (99650) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (113750) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (127810) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (141850) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (161470) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (181620) sloop_store: 歌曲已保存 len=1552 来源=1
+  [fw] I (181660) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (224300) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (243150) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (257390) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (291680) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+== inject song @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050.log
+  [PASS] ⓪ STORE AUTO OFF
+  [PASS] ⓪ 归一到 loop 模式
+  [PASS] ⓪ 编排归一到 A4 B4 C4 D4（仅本场景基线）
+  [PASS] ① UI song → 页 11
+  [PASS] ① 菜单开: open=1（sel=3 page=song items=17）
+  [PASS] ① 菜单 17 项（items=17）
+  [PASS] ① 菜单选 song: open=1 sel=3 page=song（实测 open=1 sel=3 page=song）
+  [PASS] ① ENTER 落页 song (11)
+  [PASS] ① 落页后菜单已关（open=0 sel=3）
+  [PASS] ① UI MENU SEL 17 越界（17 项 0..16）
+  [PASS] ① SONG 页 state=built est=1024 delta=500（0 < delta ≤ 1024）
+  [PASS] ① 单页作用域 built=1 page=song（期望 1 / song）
+  [PASS] ① SONG build_ms=2ms（0 < x ≤100）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-local.png  (1280x720 rgb565)
+  [PASS] ② 状态行文本（两行 UI_TEXT）: 区域 (16, 80, 1260, 128) 内 (240, 240, 240)±16 像素 580（阈值 ≥40）
+  [PASS] ② 卡 A 底（选中）: (36,148) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  [PASS] ② 卡 B 底（未选中）: (348,148) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ② 卡 C 底（未选中）: (660,148) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ② 卡 D 底（未选中）: (972,148) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ② STORE chip 底: (36,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② LOAD chip 底: (184,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② ERASE chip 底: (332,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② JUMP chip 底: (480,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② SONG chip 底: (660,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② CHAIN chip 底: (808,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② CANCEL 隐藏（采集态外）: (956,212) 实测 (0,0,0) ≈ 期望 (0,0,0)（容差 12）
+  [PASS] ② REC chip 底: (1104,212) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② 编排卡 1 选中底: (36,274) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  [PASS] ② 编排卡 2 未选中底: (184,274) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ② 第 5 张卡不存在（页面底色）: (628,274) 实测 (0,0,0) ≈ 期望 (0,0,0)（容差 12）
+  [PASS] ② 底栏 LOOP OFF chip 底: (430,642) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ② 底栏 SEND 干净态 chip 底（非强调）: (1050,642) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ③ 选中空槽 A
+  [PASS] ③ TAP STORE(A)
+  [PASS] ③ TAP STORE(A) → status STORE A: OK
+  [PASS] ③ STORE A 后 ready=0x01（bit0）
+  [PASS] ③ TAP LOAD(A)
+  [PASS] ③ TAP LOAD(A) → status LOAD A: OK
+  [PASS] ③ LOAD A 后 live=A
+  [PASS] ③ 选中空槽 B（ERASE 拒绝）
+  [PASS] ③ TAP ERASE 空槽 B
+  [PASS] ③ TAP ERASE 空槽 B → status ERASE B: EMPTY
+  [PASS] ③ 空槽 ERASE 后 ready=0x01（bit1 仍 0）
+  [PASS] ④ 回 SONG
+  [PASS] ④ TAP 卡 1 SELECT
+  [PASS] ④ TAP 卡 1 SELECT → status ENTRY SELECTED
+  [PASS] ④ 卡 1 section B
+  [PASS] ④ 卡 1 section B → status EDIT
+  [PASS] ④ 页面编辑不立即写引擎（STORE SONG count 仍 4）
+  [PASS] ④ READ 丢弃未提交的 section 编辑
+  [PASS] ④ READ 丢弃未提交的 section 编辑 → status READ LOCAL
+  [PASS] ④ 卡 1 ▶（与卡 2 交换）
+  [PASS] ④ 卡 1 ▶（与卡 2 交换） → status ENTRY 2 EDIT *
+  [PASS] ④ SEND 交换后的顺序
+  [PASS] ④ SEND 交换后的顺序 → status SONG SENT
+  [PASS] ④ ▶ 交换经 SEND 落引擎：{0: (1, 4), 1: (0, 4), 2: (2, 4), 3: (3, 4)}（期望 0:(1,4) 1:(0,4)）
+  [PASS] ④ 末卡 ▶ → 边界拒绝
+  [PASS] ④ 末卡 ▶ → 边界拒绝 → status LIMIT
+  [PASS] ④ 卡 2 ◀ 还原
+  [PASS] ④ 卡 2 ◀ 还原 → status ENTRY 1 EDIT *
+  [PASS] ④ READ 还原基线
+  [PASS] ④ READ 还原基线 → status READ LOCAL
+  [PASS] ④ seed 卡 1 BARS=1
+  [PASS] ④ READ（载入 BARS=1）
+  [PASS] ④ READ（载入 BARS=1） → status READ LOCAL
+  [PASS] ④ BARS- 在 1 钳位
+  [PASS] ④ BARS- 在 1 钳位 → status LIMIT
+  [PASS] ④ BARS+ 1→2
+  [PASS] ④ BARS+ 1→2 → status EDIT
+  [PASS] ④ seed 卡 1 BARS=64
+  [PASS] ④ READ（载入 BARS=64）
+  [PASS] ④ READ（载入 BARS=64） → status READ LOCAL
+  [PASS] ④ BARS+ 在 64 钳位
+  [PASS] ④ BARS+ 在 64 钳位 → status LIMIT
+  [PASS] ④ seed 单卡（TIMES 容量 16）
+  [PASS] ④ READ（载入单卡）
+  [PASS] ④ READ（载入单卡） → status READ LOCAL
+  [PASS] ④ TIMES+ → 2
+  [PASS] ④ TIMES+ → 2 → status EDIT
+  [PASS] ④ TIMES+ → 3
+  [PASS] ④ TIMES+ → 3 → status EDIT
+  [PASS] ④ TIMES+ → 4
+  [PASS] ④ TIMES+ → 4 → status EDIT
+  [PASS] ④ TIMES+ → 5
+  [PASS] ④ TIMES+ → 5 → status EDIT
+  [PASS] ④ TIMES+ → 6
+  [PASS] ④ TIMES+ → 6 → status EDIT
+  [PASS] ④ TIMES+ → 7
+  [PASS] ④ TIMES+ → 7 → status EDIT
+  [PASS] ④ TIMES+ → 8
+  [PASS] ④ TIMES+ → 8 → status EDIT
+  [PASS] ④ TIMES+ → 9
+  [PASS] ④ TIMES+ → 9 → status EDIT
+  [PASS] ④ TIMES+ → 10
+  [PASS] ④ TIMES+ → 10 → status EDIT
+  [PASS] ④ TIMES+ → 11
+  [PASS] ④ TIMES+ → 11 → status EDIT
+  [PASS] ④ TIMES+ → 12
+  [PASS] ④ TIMES+ → 12 → status EDIT
+  [PASS] ④ TIMES+ → 13
+  [PASS] ④ TIMES+ → 13 → status EDIT
+  [PASS] ④ TIMES+ → 14
+  [PASS] ④ TIMES+ → 14 → status EDIT
+  [PASS] ④ TIMES+ → 15
+  [PASS] ④ TIMES+ → 15 → status EDIT
+  [PASS] ④ TIMES+ → 16
+  [PASS] ④ TIMES+ → 16 → status EDIT
+  [PASS] ④ TIMES+ 在容量 16 钳位
+  [PASS] ④ TIMES+ 在容量 16 钳位 → status LIMIT
+  [PASS] ④ SEND 16 个同 section
+  [PASS] ④ SEND 16 个同 section → status SONG SENT
+  [PASS] ④ TIMES 展开：count=16（期望 16 × A4）
+  [PASS] ④ 恢复基线 4 卡
+  [PASS] ④ READ（回基线）
+  [PASS] ④ READ（回基线） → status READ LOCAL
+  [PASS] ④ ADD 第 5 卡
+  [PASS] ④ ADD 第 5 卡 → status ADD: 5 STEPS
+  [PASS] ④ SEND ADD 后的顺序
+  [PASS] ④ SEND ADD 后的顺序 → status SONG SENT
+  [PASS] ④ ADD：count=5 末项=(0, 4)（D→A 轮转、继承 bars 4）
+  [PASS] ④ X 删除第 5 卡
+  [PASS] ④ X 删除第 5 卡 → status ENTRY 4 EDIT *
+  [PASS] ④ SEND 删除后
+  [PASS] ④ SEND 删除后 → status SONG SENT
+  [PASS] ④ DELETE：count 回 4
+  [PASS] ④ seed 单卡（DELETE 下界）
+  [PASS] ④ READ（单卡）
+  [PASS] ④ READ（单卡） → status READ LOCAL
+  [PASS] ④ 单卡 X → 边界拒绝
+  [PASS] ④ 单卡 X → 边界拒绝 → status LIMIT
+  [PASS] ④ 恢复基线（LOOP 用例）
+  [PASS] ④ READ（LOOP 用例）
+  [PASS] ④ READ（LOOP 用例） → status READ LOCAL
+  [PASS] ④ LOOP ON
+  [PASS] ④ LOOP ON → status LOOP ON
+  [PASS] ④ SEND LOOP ON
+  [PASS] ④ SEND LOOP ON → status SONG SENT
+  [PASS] ④ STORE SONG loop=1
+  [PASS] ④ LOOP OFF
+  [PASS] ④ LOOP OFF → status LOOP OFF
+  [PASS] ④ SEND LOOP OFF
+  [PASS] ④ SEND LOOP OFF → status SONG SENT
+  [PASS] ④ STORE SONG loop=0
+  [PASS] ⑤ 恢复基线（折叠用例）
+  [PASS] ⑤ READ（折叠用例）
+  [PASS] ⑤ READ（折叠用例） → status READ LOCAL
+  [PASS] ⑤ 卡 1 TIMES 1→2
+  [PASS] ⑤ 卡 1 TIMES 1→2 → status EDIT
+  [PASS] ⑤ 折叠：TIMES2 在 SEND 前不改变引擎顺序（count 仍 4）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-dirty.png  (1280x720 rgb565)
+  [PASS] ⑤ SEND* 脏态（UI_ACCENT 底）: (1050,642) 实测 (24,204,112) ≈ 期望 (24,204,112)（容差 14）
+  [PASS] ⑤ SEND 展开 TIMES
+  [PASS] ⑤ SEND 展开 TIMES → status SONG SENT
+  [PASS] ⑤ SEND 展开：count=5 entry={0: (0, 4), 1: (0, 4), 2: (1, 4), 3: (2, 4), 4: (3, 4)}（期望 A4 A4 B4 C4 D4）
+  [PASS] ⑤ READ 折回 4 卡
+  [PASS] ⑤ READ 折回 4 卡 → status READ LOCAL
+  [PASS] ⑤ READ 后 TIMES 仍是 2（→1）
+  [PASS] ⑤ READ 后 TIMES 仍是 2（→1） → status EDIT
+  [PASS] ⑤ TIMES 还原 2
+  [PASS] ⑤ TIMES 还原 2 → status EDIT
+  [PASS] ⑤ READ 清脏
+  [PASS] ⑤ READ 清脏 → status READ LOCAL
+  [PASS] ⑤ 恢复基线
+  [PASS] ⑤b 归一到 entry 1
+  [PASS] ⑤b 归一到 entry 1 → status ENTRY SELECTED
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-entry0.png  (1280x720 rgb565)
+  [PASS] ⑤b ←/→ 起点：卡 1 选中: (36,274) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  [PASS] ⑤b ←/→ 起点：卡 2 未选中: (184,274) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-entry1.png  (1280x720 rgb565)
+  [PASS] ⑤b → 后卡 1 未选中: (36,274) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ⑤b → 后卡 2 选中: (184,274) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-entry0-back.png  (1280x720 rgb565)
+  [PASS] ⑤b ← 后卡 1 选中: (36,274) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  [PASS] ⑤b ← 后卡 2 未选中: (184,274) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ⑤b 归一到 section A
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-secA.png  (1280x720 rgb565)
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-secA-settle1.png  (1280x720 rgb565)
+  [PASS] ⑤b ↑/↓ 起点：卡 A 选中: (36,148) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  [PASS] ⑤b ↑/↓ 起点：卡 B 未选中: (348,148) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-secB.png  (1280x720 rgb565)
+  [PASS] ⑤b ↓ 后卡 A 未选中: (36,148) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ⑤b ↓ 后卡 B 选中: (348,148) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-key-secA-back.png  (1280x720 rgb565)
+  [PASS] ⑤b ↑ 后卡 A 选中: (36,148) 实测 (32,36,32) ≈ 期望 (32,36,32)（容差 14）
+  [PASS] ⑤b ↑ 后卡 B 未选中: (348,148) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 14）
+  [PASS] ⑤b 选中临时 A（ENTER=LOAD）
+  [PASS] ⑤b ENTER → LOAD A：live=A
+  [PASS] ⑤b 恢复基线（键盘路由收口）
+  [PASS] ⑤b READ（键盘路由收口）
+  [PASS] ⑤b READ（键盘路由收口） → status READ LOCAL
+  [PASS] ⑥ UI live
+  [PASS] ⑥ TAP PLAY
+  [PASS] ⑥ STATE SNAP playing=1 = 1
+  [PASS] ⑥ 回 SONG（播放中）
+  [PASS] ⑥ 播放中 BARS+
+  [PASS] ⑥ 播放中 BARS+ → status STOP FIRST
+  [PASS] ⑥ 播放中 TIMES+
+  [PASS] ⑥ 播放中 TIMES+ → status STOP FIRST
+  [PASS] ⑥ 播放中 section
+  [PASS] ⑥ 播放中 section → status STOP FIRST
+  [PASS] ⑥ 播放中 LOOP
+  [PASS] ⑥ 播放中 LOOP → status STOP FIRST
+  [PASS] ⑥ 播放中 ADD
+  [PASS] ⑥ 播放中 ADD → status STOP FIRST
+  [PASS] ⑥ 播放中 SEND
+  [PASS] ⑥ 播放中 SEND → status STOP FIRST
+  [PASS] ⑥ 播放中 MODE
+  [PASS] ⑥ 播放中 MODE → status STOP FIRST
+  [PASS] ⑥ 走带中的编辑不改歌曲：{'count': 4, 'loop': 0, 'dirty': 1, 'entry': {0: (0, 4), 1: (1, 4), 2: (2, 4), 3: (3, 4)}} vs {'count': 4, 'loop': 0, 'dirty': 1, 'entry': {0: (0, 4), 1: (1, 4), 2: (2, 4), 3: (3, 4)}}
+  [PASS] ⑥ 走带中的 MODE 未切换
+  [PASS] ⑥ 选空槽 B（JUMP 拒绝）
+  [PASS] ⑥ JUMP 空 scene B
+  [PASS] ⑥ JUMP 空 scene B → status JUMP B: EMPTY
+  [PASS] ⑥ 空 scene JUMP 被拒后 live 仍 A
+  [PASS] ⑥ 选已存 A（JUMP）
+  [PASS] ⑥ JUMP A
+  [PASS] ⑥ JUMP A → status JUMP A: OK
+  [PASS] ⑥ 下一小节生效：SEQ SECTION live=A（期望 A）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-live.png  (1280x720 rgb565)
+  [PASS] ⑥ 状态行 LIVE/PLAY 文本: 区域 (16, 80, 1260, 128) 内 (240, 240, 240)±16 像素 676（阈值 ≥40）
+  [PASS] ⑥ CHAIN begin A
+  [PASS] ⑥ CHAIN begin A → status CHAIN: A
+  [PASS] ⑥ CHAIN begin 只是采集（SEQ CHAIN count 仍 0）
+  [PASS] ⑥ 链中再点 A 进列表
+  [PASS] ⑥ CHAIN commit
+  [PASS] ⑥ CHAIN commit → status CHAIN: A A
+  [PASS] ⑥ SEQ CHAIN count=2 scenes=[0, 0]（期望 2 / [0]*2）
+  [PASS] ⑥ 取消链 → SEQ CHAIN count=0
+  [PASS] ⑥ 空链用例：选已存 scene
+  [PASS] ⑥ 再起链 A
+  [PASS] ⑥ 再起链 A → status CHAIN: A
+  [PASS] ⑥ 链中 tap 空 B
+  [PASS] ⑥ commit 空 scene → ERR not_found
+  [PASS] ⑥ commit 空 scene → ERR not_found → status CHAIN: EMPTY
+  [PASS] ⑥ 空 scene 整份拒绝：不装半条（count=0）
+  [PASS] ⑥ CANCEL 清被拒的采集列表
+  [PASS] ⑥ CANCEL 清被拒的采集列表 → status CHAIN: CANCEL
+  [PASS] ⑥ 回 LIVE 停走带
+  [PASS] ⑥ TAP STOP
+  [PASS] ⑥ STATE SNAP playing=0 = 0
+  [PASS] ⑦ 编排引用空 scene
+  [PASS] ⑦ UI song
+  [PASS] ⑦ 切 SONG 模式
+  [PASS] ⑦ 切 SONG 模式 → status MODE: SONG
+  [PASS] ⑦ SEQ SONG mode=song
+  [PASS] ⑦ UI live（缺 scene PLAY）
+  [PASS] ⑦ TAP PLAY（缺 scene 的 SONG）
+  [PASS] ⑦ 缺 scene 拒播：playing 仍 0 = 0
+  [PASS] ⑦ 缺 scene 拒播：SEQ SONG running=0
+  [PASS] ⑦ 回 SONG（缺 scene 态）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-missing.png  (1280x720 rgb565)
+  [PASS] ⑦ READY 行（空位 '-'）: 区域 (16, 80, 1260, 128) 内 (240, 240, 240)±16 像素 600（阈值 ≥30）
+  [PASS] ⑦ 回 LOOP 模式
+  [PASS] ⑦ 回 LOOP 模式 → status MODE: LOOP
+  [PASS] ⑦ SEQ SONG mode=loop
+  [PASS] ⑧ UI song
+  [PASS] ⑧ LOAD 目标是本场景 ③ 存的临时 section A（touched 记录）
+  [PASS] ⑧ 选中临时 A
+  [PASS] ⑧ 临时 A 仍就绪：ready=0x01（bit0）
+  [PASS] ⑧ LOAD 临时 A
+  [PASS] ⑧ LOAD 临时 A → status LOAD A: OK
+  [PASS] ⑧ live=A（本场景临时 section，不碰用户 section）
+  [PASS] ⑧ REC arm
+  [PASS] ⑧ REC arm → status REC: ARMED
+  [PASS] ⑧ SEQ SREC srec=armed
+  [PASS] ⑧ UI live
+  [PASS] ⑧ PLAY（SONG REC 从下一小节起）
+  [PASS] ⑧ SONG REC 进入 recording（下一个小节）
+  [PASS] ⑧ 小节内 STOP 收尾空 take
+  [PASS] ⑧ STOP 后 playing=0 = 0
+  [PASS] ⑧ 空 take = last=no_song
+  [PASS] ⑧ NO SONG 不覆盖原歌曲：count=2 entry={0: (0, 2), 1: (1, 3)}
+  [PASS] ⑧ 临时 section LOAD/空 take 收尾后工作工程 LIVEHASH C015403D == 起点 C015403D（未被 section LOAD 改写）
+  [PASS] ⑧ 恢复基线
+  [PASS] ⑥ 编排引用临时 section
+  [PASS] ⑥ UI song（ERASE 引用用例）
+  [PASS] ⑥ 选中 A（ERASE）
+  [PASS] ⑥ TAP ERASE(A)
+  [PASS] ⑥ TAP ERASE(A) → status ERASE A: OK
+  [PASS] ⑥ ERASE A 后歌曲引用消失：count=1 entry={0: (1, 4)}
+  [PASS] ⑥ ERASE 后 ready=0x00（bit0 清零）
+  [PASS] ⑥ 恢复基线
+  [PASS] ⑨ 起点 SEQ
+  [PASS] ⑨ SONG↔SEQ 1/10：UI song
+  [PASS] ⑨ SONG↔SEQ 1/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 2/10：UI song
+  [PASS] ⑨ SONG↔SEQ 2/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 3/10：UI song
+  [PASS] ⑨ SONG↔SEQ 3/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 4/10：UI song
+  [PASS] ⑨ SONG↔SEQ 4/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 5/10：UI song
+  [PASS] ⑨ SONG↔SEQ 5/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 6/10：UI song
+  [PASS] ⑨ SONG↔SEQ 6/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 7/10：UI song
+  [PASS] ⑨ SONG↔SEQ 7/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 8/10：UI song
+  [PASS] ⑨ SONG↔SEQ 8/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 9/10：UI song
+  [PASS] ⑨ SONG↔SEQ 9/10：UI seq
+  [PASS] ⑨ SONG↔SEQ 10/10：UI song
+  [PASS] ⑨ SONG↔SEQ 10/10：UI seq
+  [PASS] ⑨ 10 次 SONG↔SEQ 往返后 pool_free 变化 53324 → 53300（Δ=-24B，允许 |Δ| ≤ 128B）
+  [PASS] ⑨ 单次 SONG↔SEQ 的最大池下降 28B ≤ 128B（无逐次增长）
+  [PASS] ⑨ SEQ↔SONG 起点 SEQ
+  [PASS] ⑨ SEQ↔SONG 预热：UI seq
+  [PASS] ⑨ SEQ↔SONG 预热：UI live
+  [PASS] ⑨ SEQ↔SONG 预热：UI song
+  [PASS] ⑨ SEQ↔SONG 预热：回 SEQ
+  [PASS] ⑨ SEQ↔SONG 1/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 1/10：UI live
+  [PASS] ⑨ SEQ↔SONG 1/10：UI song
+  [PASS] ⑨ SEQ↔SONG 1/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 2/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 2/10：UI live
+  [PASS] ⑨ SEQ↔SONG 2/10：UI song
+  [PASS] ⑨ SEQ↔SONG 2/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 3/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 3/10：UI live
+  [PASS] ⑨ SEQ↔SONG 3/10：UI song
+  [PASS] ⑨ SEQ↔SONG 3/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 4/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 4/10：UI live
+  [PASS] ⑨ SEQ↔SONG 4/10：UI song
+  [PASS] ⑨ SEQ↔SONG 4/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 5/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 5/10：UI live
+  [PASS] ⑨ SEQ↔SONG 5/10：UI song
+  [PASS] ⑨ SEQ↔SONG 5/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 6/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 6/10：UI live
+  [PASS] ⑨ SEQ↔SONG 6/10：UI song
+  [PASS] ⑨ SEQ↔SONG 6/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 7/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 7/10：UI live
+  [PASS] ⑨ SEQ↔SONG 7/10：UI song
+  [PASS] ⑨ SEQ↔SONG 7/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 8/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 8/10：UI live
+  [PASS] ⑨ SEQ↔SONG 8/10：UI song
+  [PASS] ⑨ SEQ↔SONG 8/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 9/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 9/10：UI live
+  [PASS] ⑨ SEQ↔SONG 9/10：UI song
+  [PASS] ⑨ SEQ↔SONG 9/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 10/10：UI seq
+  [PASS] ⑨ SEQ↔SONG 10/10：UI live
+  [PASS] ⑨ SEQ↔SONG 10/10：UI song
+  [PASS] ⑨ SEQ↔SONG 10/10：UI seq
+  [PASS] ⑨ 10 次 SEQ↔SONG 往返后 pool_free 变化 53364 → 53352（Δ=-12B，允许 |Δ| ≤ 128B）
+  [PASS] ⑨ 单次 SEQ↔SONG 的最大池下降 64B ≤ 128B（无逐次增长）
+  [PASS] ⑨ 菜单开: open=1（sel=0 page=seq items=17）
+  [PASS] ⑨ 菜单 17 项（items=17）
+  [PASS] ⑨ 菜单选 presets: open=1 sel=11 page=presets（实测 open=1 sel=11 page=presets）
+  [PASS] ⑨ ENTER 落页 presets (10)
+  [PASS] ⑨ 落页后菜单已关（open=0 sel=11）
+  [PASS] ⑨ UI MENU SEL 17 越界（17 项 0..16）
+  [PASS] ⑨ 单页作用域 built=1 page=presets（期望 1 / presets）
+  [PASS] ⑨ FILE 全建 → 首建 LIVE
+  [PASS] ⑨ FILE→LIVE 过渡峰值 pool_free=42324B ≥4,096（LIVE delta=456 预算=1024）
+  [PASS] ⑩ 进入 COMPANION
+  [PASS] ⑩ COMPANION 快照有效
+  [PASS] ⑩ SYNC SONG valid=1（实得 1）
+  [PASS] ⑩ 写前 FM-1 48..83 == 入口编排
+  [PASS] ⑩ SYNC SONG 与 FM1 BKGET 1 的 48..83 一致：SONG=4/0 [(0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4)] BK=4/0 [(0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4)]
+  [PASS] ⑩ UI song（COMPANION）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-companion.png  (1280x720 rgb565)
+  [PASS] ⑩ 状态行（COMPANION 显示 SONG/LOOP 与 LIVE）: 区域 (16, 80, 1260, 128) 内 (240, 240, 240)±16 像素 594（阈值 ≥40）
+  [PASS] ⑩ 页面显示 = 设备编排（BARS 回显）
+  [PASS] ⑩ 页面显示 = 设备编排（BARS 回显） → status EDIT
+  [PASS] ⑩ 页面 BARS 显示 = 设备 4 → 5（期望 5）
+  [PASS] ⑩ READ 丢弃未提交编辑
+  [PASS] ⑩ READ 丢弃未提交编辑 → status READ REQUESTED
+  [PASS] ⑩ READ 后页面回到设备编排（同一 BARS 回显）
+  [PASS] ⑩ READ 后页面回到设备编排（同一 BARS 回显） → status EDIT
+  [PASS] ⑩ READ 后 buffer == 设备编排（BARS 回显一致）
+  [PASS] ⑩ 撤销显示用例的编辑（buffer 回入口）
+  [PASS] ⑩ 撤销显示用例的编辑（buffer 回入口） → status EDIT
+  [PASS] ⑩ READ 清脏（SEND 前）
+  [PASS] ⑩ READ 清脏（SEND 前） → status READ REQUESTED
+  [PASS] ⑩ 编辑卡 1 BARS（SEND 用例）
+  [PASS] ⑩ 编辑卡 1 BARS（SEND 用例） → status EDIT
+  [PASS] ⑩ SEND 编排
+  [PASS] ⑩ SEND 编排 → status SENDING...
+  [PASS] ⑩ SEND rc=0（实得 0）
+  [PASS] ⑩ SEND 后 48..83 == 编辑（实得 {'count': 4, 'loop': 0, 'entry': [(0, 5), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4)]} 期望 {'count': 4, 'loop': 0, 'entry': [(0, 5), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4)]}）
+  [PASS] ⑩ SEND 只改 48..83：之前/之后的字节与写前逐字节相同
+  [PASS] ⑩ SEND 后 SYNC SONG 跟随编辑：4/[(0, 5), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4)]
+  [PASS] ⑩ 缓冲改回入口编排（rc 3 用例）
+  [PASS] ⑩ 缓冲改回入口编排（rc 3 用例） → status EDIT
+  [PASS] ⑩ SYNC HOLD on（先登记写、后起播）
+  [PASS] ⑩ 走带前登记 SEND
+  [PASS] ⑩ 走带前登记 SEND → status SENDING...
+  [PASS] ⑩ SEND 中 FM1 BKGET → ERR busy
+  [PASS] ⑩ SEND 中编辑 → SEND IN PROGRESS
+  [PASS] ⑩ SEND 中编辑 → SEND IN PROGRESS → status SEND IN PROGRESS
+  [PASS] ⑩ 同队列 PLAY（BK commit 前到达设备）
+  [PASS] ⑩ SYNC HOLD off
+  [PASS] ⑩ FM-1 已起播
+  [PASS] ⑩ 播放中改编排 ⇒ 设备 rc=3（实得 3，busy=0）
+  [PASS] ⑩ rc 3 不写对象：48..83 仍是写前编辑 {'count': 4, 'loop': 0, 'entry': [(0, 5), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4), (0, 4), (1, 4), (2, 4), (3, 4)]}
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-rc3-done.png  (1280x720 rgb565)
+  [PASS] ⑩ rc 3 后页面状态行 STOP FIRST（UI_ERROR 红字）: 区域 (16, 80, 1260, 128) 内 (248, 96, 24)±14 像素 560（阈值 ≥20）
+  [PASS] ⑩ rc 3 后 SEND* 脏态（缓冲保留）: (1050,642) 实测 (24,204,112) ≈ 期望 (24,204,112)（容差 14）
+  [PASS] ⑩ 播放中页面 SEND → STOP FIRST
+  [PASS] ⑩ 播放中页面 SEND → STOP FIRST → status STOP FIRST
+  [PASS] ⑩ 播放中页面 SEND 没有登记新的 FM-1 请求（enqueued 不变）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-rc3.png  (1280x720 rgb565)
+  [PASS] ⑩ 状态行 STOP FIRST（UI_ERROR 红字）: 区域 (16, 80, 1260, 128) 内 (248, 96, 24)±14 像素 560（阈值 ≥20）
+  [PASS] ⑩ 停 FM-1 走带
+  [PASS] ⑩ FM-1 playing=0
+  [PASS] ⑩ rc 3 后缓冲仍是入口编排
+  [PASS] ⑩ rc 3 后缓冲仍是入口编排 → status EDIT
+  [PASS] ⑩ rc 3 后缓冲保留了被拒的编辑（BARS 回显 = 编辑值）
+  [PASS] ⑩ 再改回入口编排（准备还原 SEND）
+  [PASS] ⑩ 再改回入口编排（准备还原 SEND） → status EDIT
+  [PASS] ⑩ 停走后 SEND 还原入口编排
+  [PASS] ⑩ 停走后 SEND 还原入口编排 → status SENDING...
+  [PASS] ⑩ 还原 SEND rc=0（实得 0）
+  [PASS] ⑩ 还原后 48..83 == 入口编排
+  [PASS] ⑩ 还原后 48..83 之外的字节与写前逐字节相同
+  [PASS] ⑩ LOOP 翻转（loop 映射用例）
+  [PASS] ⑩ LOOP 翻转（loop 映射用例） → status LOOP ON
+  [PASS] ⑩ SEND LOOP 翻转
+  [PASS] ⑩ SEND LOOP 翻转 → status SENDING...
+  [PASS] ⑩ LOOP SEND rc=0（实得 0）
+  [PASS] ⑩ LOOP SEND 后 48..83 == 翻转后的编排（loop=1）
+  [PASS] ⑩ LOOP SEND 只改 48..83：之前/之后的字节与写前逐字节相同
+  [PASS] ⑩ LOOP 还原
+  [PASS] ⑩ LOOP 还原 → status LOOP OFF
+  [PASS] ⑩ SEND LOOP 还原
+  [PASS] ⑩ SEND LOOP 还原 → status SENDING...
+  [PASS] ⑩ LOOP 还原 SEND rc=0（实得 0）
+  [PASS] ⑩ LOOP 还原后 48..83 == 入口编排
+  [PASS] ⑩ LOOP 模式（链前提）
+  [PASS] ⑩ 链用例起播（loop）
+  [PASS] ⑩ 链用例 playing=1
+  [PASS] ⑩ UI song（链）
+  [PASS] ⑩ 链首 A
+  [PASS] ⑩ CHAIN begin A
+  [PASS] ⑩ CHAIN begin A → status CHAIN: A
+  [PASS] ⑩ CHAIN begin 只动本地态（设备 chain 仍 0）
+  [PASS] ⑩ 链中再点同卡进列表
+  [PASS] ⑩ CHAIN commit（op 9，两项）
+  [PASS] ⑩ CHAIN commit（op 9，两项） → status CHAIN: A A
+  [PASS] ⑩ FM-1 chain=2/0（AA）
+  [PASS] ⑩ 清链（op 9 [9,0]）
+  [PASS] ⑩ 清链后 chain=0/0
+  [PASS] ⑩ 链提交+清零后设备 section 仍 A（实得 A；DI-111 窗口内未装载）
+  [PASS] ⑩ 链用例停走带
+  [PASS] ⑩ 链用例 playing=0
+  [PASS] ⑩ UI song（停止态 chain 拒绝）
+  [PASS] ⑩ 停止态链首选卡
+  [PASS] ⑩ 停止态 CHAIN begin
+  [PASS] ⑩ 停止态 CHAIN begin → status CHAIN: A
+  [PASS] ⑩ 停止态链中再点同卡
+  [PASS] ⑩ 停止态 commit → 执行端拒绝
+  [PASS] ⑩ 停止态 commit → 执行端拒绝 → status CHAIN: BLOCKED
+  [PASS] ⑩ 停止态 commit 被拒：设备 chain 仍 0（没有假成功）
+  [PASS] ⑩ 被拒后采集列表保留（CANCEL 可点）
+  [PASS] ⑩ 被拒后采集列表保留（CANCEL 可点） → status CHAIN: CANCEL
+  [PASS] ⑩ CANCEL 后本地 list/count=0
+  [PASS] ⑩ UI song（模式往返）
+  [PASS] ⑩ SONG 模式切换
+  [PASS] ⑩ SONG 模式切换 → status MODE: SONG
+  [PASS] ⑩ FM-1 song_mode=1
+  [PASS] ⑩ 模式切回
+  [PASS] ⑩ 模式切回 → status MODE: LOOP
+  [PASS] ⑩ FM-1 song_mode=0
+  [PASS] ⑩ SONG REC 开
+  [PASS] ⑩ SONG REC 开 → status REC: ARMED
+  [PASS] ⑩ FM-1 SONG REC 位=1
+  [PASS] ⑩ SONG REC 关（空录制 = NO SONG）
+  [PASS] ⑩ SONG REC 关（空录制 = NO SONG） → status REC: OFF
+  [PASS] ⑩ FM-1 SONG REC 位=0
+  [PASS] ⑩ SONG REC 往返后 flags bit6 == 入口
+  [PASS] ⑩ COMPANION ERASE：选卡 A 定落点
+  [PASS] ⑩ COMPANION ERASE 拒绝
+  [PASS] ⑩ COMPANION ERASE 拒绝 → status ERASE N/A IN COMPANION
+  [PASS] ⑩ UI song（模式切换隔离）
+  [PASS] ⑩ 切模式前制造 COMPANION dirty
+  [PASS] ⑩ 切模式前制造 COMPANION dirty → status EDIT
+  [PASS] ⑩ 活切换 SYNC MODE local
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-song-20261211-105050-task3-song-mode-switch.png  (1280x720 rgb565)
+  [PASS] ⑩ 切 LOCAL 后 SEND 非脏（缓冲已重置）: (1050,642) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 14）
+  [PASS] ⑩ 切 LOCAL 后 SEND 只发本地基线
+  [PASS] ⑩ 切 LOCAL 后 SEND 只发本地基线 → status SONG SENT
+  [PASS] ⑩ 模式切换后旧缓冲没有被 SEND 到本地引擎：{'count': 4, 'loop': 0, 'dirty': 1, 'entry': {0: (0, 4), 1: (1, 4), 2: (2, 4), 3: (3, 4)}} vs {'count': 4, 'loop': 0, 'dirty': 0, 'entry': {0: (0, 4), 1: (1, 4), 2: (2, 4), 3: (3, 4)}}
+  [PASS] 收口：进入 COMPANION 还原 FM-1
+  [PASS] 收口：FM-1 编排已是入口（48..83 一致）
+  [PASS] 收口：FM-1 对象 48..83 之外的字节与入口逐字节相同
+  [PASS] 收口：FM-1 四轨 LEN == 入口 {0: 16, 1: 16, 2: 16, 3: 16}
+  [PASS] 收口：模式回入口
+  [PASS] 收口：恢复入口歌曲顺序（不写默认 A4/B4/C4/D4）
+  [PASS] 收口：LOOP 模式回入口
+  [PASS] 收口：autosave 回入口开关
+  [PASS] 收口：回入口页
+  [PASS] LIVEHASH 入口 C015403D == 出口 C015403D
+[PASS] song: 全部断言与像素抽检通过；WARN=0

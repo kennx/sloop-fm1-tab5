@@ -596,10 +596,9 @@ static void shell_play_draw(lv_event_t *e)
     lv_area_t a;
     lv_obj_get_coords(obj, &a);
     seq_draw_rect(layer, a.x1, a.y1, UI_SHELL_BTN_W, UI_SHELL_BTN_H, UI_PANEL_HI, 10);
-    /* ▶/■ 是 LV_SYMBOL_*（JetBrains Mono 无此码位）：显式用 Montserrat 16。 */
-    const int32_t line = lv_font_montserrat_16.line_height;
-    seq_draw_text(layer, &lv_font_montserrat_16, a.x1, a.y1 + (UI_SHELL_BTN_H - line) / 2,
-                  UI_SHELL_BTN_W, line, UI_TEXT, LV_TEXT_ALIGN_CENTER,
+    /* ▶/■ 是 LV_SYMBOL_*（JetBrains Mono 无此码位）：显式用 Montserrat 16；48×48 盒由居中原语定位。 */
+    seq_draw_text(layer, &lv_font_montserrat_16, a.x1, a.y1, UI_SHELL_BTN_W, UI_SHELL_BTN_H,
+                  UI_TEXT, LV_TEXT_ALIGN_CENTER,
                   s_shell_icon_playing > 0 ? LV_SYMBOL_STOP : LV_SYMBOL_PLAY);
 }
 

@@ -177,7 +177,7 @@ static void styles_init(void)
     lv_style_set_text_font(&s_st_btn, &jbmono_14);
     lv_style_set_text_color(&s_st_btn, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_btn, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_pad_top(&s_st_btn, 12);
+    lv_style_set_pad_top(&s_st_btn, ui_text_pad_top(44, &jbmono_14));
 
     lv_style_init(&s_st_btn_err);
     lv_style_set_bg_color(&s_st_btn_err, lv_color_hex(UI_ERROR));

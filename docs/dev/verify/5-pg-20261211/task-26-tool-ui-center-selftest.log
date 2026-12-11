@@ -1,0 +1,9 @@
+selftest 1 centered 32px ink 11..20: PASS (verdict=PASS, reason=-)
+selftest 2 top-aligned 32px ink 3..12: PASS (verdict=FAIL, reason=expected offset)
+selftest 3 centered two lines 20..29/36..45: PASS (verdict=PASS, reason=-)
+selftest 4 top-aligned two lines 10..19/26..35: PASS (verdict=FAIL, reason=expected offset)
+selftest 5 border/rounded artifact ignored: PASS (verdict=PASS, reason=-)
+selftest 6 box fill drift: PASS (verdict=FAIL, reason=BOX DRIFT)
+selftest 7 descender glyph ink 11..23 (d=+3): PASS (verdict=PASS, reason=-)
+selftest 8 descender ink vs expected 11/11: PASS (verdict=FAIL, reason=expected offset)
+selftest: 8/8 PASS

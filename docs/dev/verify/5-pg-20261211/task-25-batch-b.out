@@ -1,0 +1,121 @@
+ui-center: registry boxes=112 pages=16 (seq=22 live=5 patterns=5 song=4 sound=8 mixer=12 sample=8 dsyn=18 fm6p=4 tools=6 projects=3 presets=5 system=3 device=3 recorder=3 menu=3)
+ui-center: pages=16 boxes=112 pass=112 fail=0
+  seq       x=368 y=90 88x32  label="LIVE"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=464 y=90 96x32  label="CLEAR"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=568 y=90 72x32  label="FIT"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=648 y=90 64x32  label="-12"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=720 y=90 64x32  label="+12"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=16 y=144 64x32  label="SEL"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=88 y=144 64x32  label="DEL"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=160 y=144 72x32  label="LEN 1"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=240 y=144 64x32  label="Q"  expected top=11 bot=8  actual top=11 bot=8  d=+3  PASS
+  seq       x=312 y=144 56x32  label="TIE"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=376 y=144 56x32  label="R-"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=440 y=144 56x32  label="R+"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=504 y=144 88x32  label="STEP 1"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=600 y=144 56x32  label="ROT"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=664 y=144 48x32  label="x2"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=720 y=144 48x32  label="/2"  expected top=9 bot=9  actual top=9 bot=9  d=+0  PASS
+  seq       x=776 y=144 56x32  label="UNDO"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=840 y=144 56x32  label="REDO"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=904 y=144 56x32  label="SAVE"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  seq       x=6 y=263 48x16  label="C4"  expected top=3 bot=3  actual top=3 bot=3  d=+0  PASS
+  seq       x=6 y=455 48x16  label="C3"  expected top=3 bot=3  actual top=3 bot=3  d=+0  PASS
+  seq       x=640 y=180 64x26  label="10"  expected top=8 bot=8  actual top=8 bot=8  d=+0  PASS
+  live      x=16 y=86 88x40  label="PLAY"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  live      x=112 y=86 88x40  label="STOP"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  live      x=25 y=191 119x66  label="STU"  expected top=28 bot=28  actual top=28 bot=28  d=+0  PASS
+  live      x=25 y=561 119x66  label="MUTE"  expected top=28 bot=28  actual top=28 bot=28  d=+0  PASS
+  live      x=685 y=179 87x116  label="LOOP 4"  expected top=53 bot=53  actual top=53 bot=53  d=+0  PASS
+  patterns  x=24 y=80 160x32  label="Piano roll"  expected top=10 bot=11  actual top=10 bot=11  d=-1  PASS
+  patterns  x=196 y=80 160x32  label="Drums"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  patterns  x=928 y=145 96x36  label="Load"  expected top=13 bot=13  actual top=13 bot=13  d=+0  PASS
+  patterns  x=1032 y=145 96x36  label="Rename"  expected top=13 bot=13  actual top=13 bot=13  d=+0  PASS
+  patterns  x=1136 y=145 96x36  label="Delete"  expected top=13 bot=13  actual top=13 bot=13  d=+0  PASS
+  song      x=18 y=138 296x58  label="A EMPTY >"  expected top=21 bot=23  actual top=21 bot=23  d=-2  PASS
+  song      x=328 y=136 300x62  label="B EMPTY"  expected top=23 bot=25  actual top=23 bot=25  d=-2  PASS
+  song      x=16 y=206 140x40  label="STORE"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  song      x=360 y=642 140x44  label="LOOP OFF"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  sound     x=16 y=76 288x32  label="ENGINE FM6"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  sound     x=320 y=76 384x32  label="PRESET TIME EP"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  sound     x=962 y=76 72x32  label="1"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  sound     x=1038 y=76 72x32  label="2"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  sound     x=1114 y=76 72x32  label="3"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  sound     x=1190 y=76 72x32  label="4"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  sound     x=1096 y=112 80x40  label="-"  expected top=19 bot=18  actual top=19 bot=18  d=+1  PASS
+  sound     x=1184 y=112 80x40  label="+"  expected top=14 bot=12  actual top=14 bot=12  d=+2  PASS
+  mixer     x=24 y=608 88x44  label="MUTE"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=128 y=608 88x44  label="SOLO"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=232 y=608 88x44  label="EDITING"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=336 y=608 88x44  label="MUTE"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=440 y=608 88x44  label="SOLO"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=544 y=608 88x44  label="EDIT"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=648 y=608 88x44  label="MUTE"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=752 y=608 88x44  label="SOLO"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=856 y=608 88x44  label="EDIT"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=960 y=608 88x44  label="MUTE"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=1064 y=608 88x44  label="SOLO"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  mixer     x=1168 y=608 88x44  label="EDIT"  expected top=17 bot=17  actual top=17 bot=17  d=+0  PASS
+  sample    x=16 y=118 204x60  label="SET
+--"  expected top=17 bot=20  actual top=17 bot=21  d=-4  PASS
+  sample    x=224 y=118 204x60  label="TUNE
+--"  expected top=17 bot=20  actual top=17 bot=21  d=-4  PASS
+  sample    x=432 y=118 204x60  label="BITS
+--"  expected top=17 bot=20  actual top=17 bot=21  d=-4  PASS
+  sample    x=640 y=118 204x60  label="LOOP
+--"  expected top=17 bot=20  actual top=17 bot=21  d=-4  PASS
+  sample    x=544 y=76 64x32  label="Play on"  expected top=11 bot=8  actual top=11 bot=8  d=+3  PASS
+  sample    x=32 y=192 108x32  label="Open"  expected top=11 bot=8  actual top=11 bot=8  d=+3  PASS
+  sample    x=422 y=516 60x32  label="Equal"  expected top=11 bot=8  actual top=11 bot=8  d=+3  PASS
+  sample    x=36 y=556 140x32  label="1 chop = 1 key"  expected top=11 bot=8  actual top=11 bot=8  d=+3  PASS
+  dsyn      x=16 y=648 74x64  label="KICK"  expected top=27 bot=27  actual top=27 bot=27  d=+0  PASS
+  dsyn      x=95 y=649 72x62  label="SNARE"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=173 y=649 72x62  label="CLAP"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=251 y=649 72x62  label="HAT"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=329 y=649 72x62  label="OPEN HAT"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=407 y=649 72x62  label="LOW TOM"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=485 y=649 72x62  label="HI TOM"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=563 y=649 72x62  label="CRASH"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=641 y=649 72x62  label="RIDE"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=719 y=649 72x62  label="SHAKER"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=797 y=649 72x62  label="CONGA"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=875 y=649 72x62  label="RIM"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=953 y=649 72x62  label="COWBELL"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=1031 y=649 72x62  label="CLAVE"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=1109 y=649 72x62  label="KICK 2"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=1187 y=649 72x62  label="SNARE 2"  expected top=26 bot=26  actual top=26 bot=26  d=+0  PASS
+  dsyn      x=120 y=76 170x32  label="808"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  dsyn      x=524 y=76 740x32  label="EDIT OK DIRTY"  expected top=11 bot=11  actual top=11 bot=11  d=+0  PASS
+  fm6p      x=75 y=241 248x30  label="FI"  expected top=10 bot=10  actual top=11 bot=9  d=+2  PASS
+  fm6p      x=21 y=289 78x30  label="Init"  expected top=9 bot=10  actual top=9 bot=10  d=-1  PASS
+  fm6p      x=80 y=136 100x30  label="1 - FM6"  expected top=10 bot=10  actual top=10 bot=10  d=+0  PASS
+  fm6p      x=552 y=136 140x30  label="Read from track"  expected top=10 bot=10  actual top=10 bot=10  d=+0  PASS
+  tools     x=24 y=192 360x140  label="CLEAR SEQ"  expected top=59 bot=55  actual top=59 bot=55  d=+4  PASS
+  tools     x=408 y=192 360x140  label="INIT SOUND"  expected top=59 bot=60  actual top=59 bot=60  d=-1  PASS
+  tools     x=792 y=192 360x140  label="NEW"  expected top=59 bot=60  actual top=59 bot=60  d=-1  PASS
+  tools     x=24 y=428 180x56  label="QNT ON"  expected top=23 bot=20  actual top=23 bot=20  d=+3  PASS
+  tools     x=216 y=428 180x56  label="MODE FREE"  expected top=23 bot=23  actual top=23 bot=23  d=+0  PASS
+  tools     x=408 y=428 180x56  label="START NOTE"  expected top=23 bot=23  actual top=23 bot=23  d=+0  PASS
+  projects  x=122 y=342 100x40  label="SAVE"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  projects  x=122 y=406 100x40  label="LOAD"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  projects  x=122 y=470 100x40  label="ERASE"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  presets   x=182 y=160 144x72  label="U02
+EMPTY"  expected top=23 bot=23  actual top=23 bot=23  d=+0  PASS
+  presets   x=334 y=160 144x72  label="U03
+EMPTY"  expected top=23 bot=23  actual top=23 bot=23  d=+0  PASS
+  presets   x=24 y=532 100x40  label="LOAD"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  presets   x=140 y=532 100x40  label="SAVE"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  presets   x=256 y=532 100x40  label="ERASE"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  system    x=24 y=246 420x44  label="LIGHTS"  expected top=14 bot=16  actual top=14 bot=16  d=-2  PASS
+  system    x=24 y=582 140x44  label="SELFTEST"  expected top=14 bot=16  actual top=14 bot=16  d=-2  PASS
+  system    x=304 y=148 140x30  label="OFF"  expected top=7 bot=9  actual top=7 bot=9  d=-2  PASS
+  device    x=960 y=580 296x63  label="COMPANION"  expected top=26 bot=27  actual top=26 bot=27  d=-1  PASS
+  device    x=16 y=108 600x36  label="Felucca 1209:0001"  expected top=13 bot=13  actual top=13 bot=13  d=+0  PASS
+  device    x=16 y=180 600x36  label="FELUCCA SLOOP 2.8.5"  expected top=13 bot=13  actual top=13 bot=13  d=+0  PASS
+  recorder  x=276 y=96 140x40  label="Test"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  recorder  x=24 y=144 220x40  label="NAME FM1"  expected top=15 bot=15  actual top=15 bot=15  d=+0  PASS
+  recorder  x=660 y=194 56x22  label="ON"  expected top=6 bot=6  actual top=6 bot=6  d=+0  PASS
+  menu      x=130 y=572 390x34  label="RECORDER"  expected top=9 bot=11  actual top=8 bot=12  d=-4  PASS
+  menu      x=130 y=492 390x34  label="SYSTEM"  expected top=9 bot=11  actual top=8 bot=12  d=-4  PASS
+  menu      x=130 y=532 390x34  label="DEVICE"  expected top=9 bot=11  actual top=8 bot=12  d=-4  PASS
+ui-center: PASS (exit 0)

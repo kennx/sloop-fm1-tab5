@@ -17145,7 +17145,9 @@ def run_seq(s: Session) -> None:
         s.probe(img, "⑥ seq default：选中步（6）表头底 UI_PANEL_SEL", SEQ_LANE_W + 5 * SEQ_CW + 6, SEQ_TAB_Y + SEQ_BAR_H + 8,
                 C_PANEL_SEL)
         s.probe(img, "⑥ seq default：CLEAR 按钮底 UI_PANEL_HI", SEQ_BTN_X0 + SEQ_BTN_W[0] + SEQ_BAR_GAP + 10, SEQ_BAR_Y, C_PANEL_HI)
-        s.probe(img, "⑥ seq default：-12（合成轨，5D-1b 6b 起可用）= UI_PANEL_HI", *seq_bar_xy(False, 4), C_PANEL_HI)
+        # 文本行盒居中后按钮中心落在字形上，探针取同一按钮的左缘空白（仍验按钮底，不验字）
+        s.probe(img, "⑥ seq default：-12（合成轨，5D-1b 6b 起可用）= UI_PANEL_HI",
+                seq_bar_xy(False, 4)[0] - SEQ_BTN_W[4] // 2 + 6, SEQ_BAR_Y, C_PANEL_HI)
         s.probe(img, "⑥ seq default：步号表头第 1 组底 UI_PANEL（步 1）", SEQ_LANE_W + 6, SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL)
         s.probe(img, "⑥ seq default：步号表头第 2 组底 UI_PANEL_HI", SEQ_LANE_W + 4 * SEQ_CW + 6,
                 SEQ_TAB_Y + SEQ_BAR_H + 8, C_PANEL_HI)
@@ -17744,8 +17746,10 @@ def run_seq(s: Session) -> None:
             s.expect(r"UI page=seq \(20\)", "⑨a2 UI seq（设备选中轨 1）")
             time.sleep(UI_TICK_S * 3)
             tool_tap(SEQ_SEL, "SEQ tool sel off", "SEL MODE OFF", "⑨a2 新轨加删前关 SEL")
+            # 候选空步必须落在轨 1 当前 LEN 内：轨 1 前 16 步全满时首个空步在 16（第 17 步），
+            # 它在 16 步的卷帘里不可见 ⇒ TAP miss（设备数据相关的假红，不是轨道守卫的结果）
             rest1 = next((i for i, st in enumerate(cap["dump"][1]["steps"])
-                          if i != s0 + 4 and st["n"] == 0 and st["time"] == 2), None)
+                          if i != s0 + 4 and i < int(len1.group(1)) and st["n"] == 0 and st["time"] == 2), None)
             if rest1 is None:
                 s.warn("⑨a2 新轨点按：轨 1 没有空步——SKIP")
             else:
