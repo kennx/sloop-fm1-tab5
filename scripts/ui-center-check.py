@@ -159,8 +159,8 @@ REGISTRY = [
     ("dsyn", 1031, 649, 72, 62, (24, 24, 24), "CLAVE", "jbmono_14", 1, "center", "page_dsyn.c:pads_draw"),
     ("dsyn", 1109, 649, 72, 62, (24, 24, 24), "KICK 2", "jbmono_14", 1, "center", "page_dsyn.c:pads_draw"),
     ("dsyn", 1187, 649, 72, 62, (24, 24, 24), "SNARE 2", "jbmono_14", 1, "center", "page_dsyn.c:pads_draw"),
-    ("dsyn", 16, 76, 96, 32, (24, 24, 24), "SYN1", "jbmono_14", 1, "center", "page_dsyn.c:930"),
-    ("dsyn", 298, 76, 84, 32, (24, 24, 24), "808", "jbmono_14", 1, "center", "page_dsyn.c:943"),
+    ("dsyn", 120, 76, 170, 32, (0, 0, 0), "808", "jbmono_14", 1, "center", "page_dsyn.c:930"),
+    ("dsyn", 524, 76, 740, 32, (0, 0, 0), "EDIT OK DIRTY", "jbmono_14", 1, "center", "page_dsyn.c:943"),
     # ---- LIVE：0 偏差对照（按钮 + 打击垫） ----
     ("live", 16, 86, 88, 40, (16, 44, 24), "PLAY", "jbmono_14", 1, "center", "page_live.c:843"),
     ("live", 112, 86, 88, 40, (24, 24, 24), "STOP", "jbmono_14", 1, "center", "page_live.c:843"),
@@ -174,8 +174,8 @@ REGISTRY = [
     ("patterns", 1032, 145, 96, 36, (24, 24, 24), "Rename", "jbmono_14", 1, "center", "page_patterns.c:474"),
     ("patterns", 1136, 145, 96, 36, (24, 24, 24), "Delete", "jbmono_14", 1, "center", "page_patterns.c:474"),
     # ---- SONG：卡与按钮（0 偏差对照） ----
-    ("song", 18, 138, 296, 58, (32, 36, 32), "A EMPTY >", "jbmono_14", 1, "center", "page_song.c:157"),
-    ("song", 328, 136, 300, 62, (8, 12, 8), "B EMPTY", "jbmono_14", 1, "center", "page_song.c:157"),
+    ("song", 18, 138, 296, 58, (32, 36, 32), "A EMPTY >", "jbmono_20", 1, "center", "page_song.c:157"),
+    ("song", 328, 136, 300, 62, (8, 12, 8), "B EMPTY", "jbmono_20", 1, "center", "page_song.c:157"),
     ("song", 16, 206, 140, 40, (24, 24, 24), "STORE", "jbmono_14", 1, "center", "page_song.c:157"),
     ("song", 360, 642, 140, 44, (24, 24, 24), "LOOP OFF", "jbmono_14", 1, "center", "page_song.c:157"),
     # ---- RECORDER：按钮/行/小 chip（0 偏差对照） ----
