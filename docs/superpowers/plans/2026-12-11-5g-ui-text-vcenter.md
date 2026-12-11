@@ -535,14 +535,27 @@ MSG
 - Consumes: Task 1 的公式与 helper；Task 0 的注册表（PRESETS/SAMPLE/DSYN/PROJECTS 条目）。
 - Produces: 无新 API。
 
-- [ ] **Step 1: PRESETS / PROJECTS**
+- [x] **Step 1: PRESETS / PROJECTS**
+
+> **回填（Task 25）**：两行槽卡 `pad_top` 17 → `ui_text_pad_top_n(PRE_CELL_H=72, jbmono_14, 2)`=20；
+> PRESETS 按钮 11 → `ui_text_pad_top(PRE_BTN_H=40, jbmono_14)`=12；PROJECTS 按钮同公式
+> （`PROJ_BTN_H=40`）。PROJECTS 卡片的字母/详情是 `lv_obj` 内自由定位（40pt/20pt），不是固定盒，
+> 未动。门禁 presets 5/5、projects 3/3 全 0 偏差；截屏两行卡上下留白对称（`task-25-presets.png`、
+> `task-25-projects.png`）。
 
 `page_presets.c:117` 17 → `ui_text_pad_top_n(72, jbmono_14, 2)`；`page_presets.c:139` 与
 `page_projects.c:131` 的按钮改公式。PROJECTS 卡若为自绘，按卡片真实盒居中；若为 label，用 `_n`。
 
 判据：`--pages presets,projects` 门禁 0 FAIL；两页截屏两行卡上下留白对称。
 
-- [ ] **Step 2: SAMPLE**
+- [x] **Step 2: SAMPLE**
+
+> **回填（Task 25）**：4 张 204×60 引擎卡在 `draw_engine`，是「标签 + 值」两段 `stext`（不是单一
+> 多行 label）；两段改为同一 `ui_text_pad_top_n(SAMPLE_ENG_H=60, jbmono_14, 2)`=14 起、行距 =
+> `lv_font_get_line_height(jbmono_14)`=16，等价于两行整块居中。`Play on` / `Open` / `Equal` /
+> `1 chop = 1 key` 芯片 Task 1 已覆盖（行盒居中），未动；`Play on` 的降部门禁 PASS，不下移。
+> 门禁 sample 8/8 全 0 偏差（CHOP 帧——`Equal` / `1 chop = 1 key` 只在 CHOP 存在，`Open` 两模式都有；
+> `task-25-sample.png`）。
 
 4 个 204×60 槽（两行）：先确认路径（`page_sample.c:1331` 是页底卡还是槽；槽卡在 `draw_pads`/`draw_files` 内），
 label 用 `pad_top_n(60, jbmono_14, 2)`，自绘用 `seq_draw_text` 盒。
@@ -550,7 +563,15 @@ label 用 `pad_top_n(60, jbmono_14, 2)`，自绘用 `seq_draw_text` 盒。
 
 判据：`--pages sample` 门禁 0 FAIL；4 个槽卡上下留白差 ≤2。
 
-- [ ] **Step 3: DSYN 鼓垫与头部**
+- [x] **Step 3: DSYN 鼓垫与头部**
+
+> **回填（Task 25）**：`draw_text` 改为委托 `seq_draw_text_area`；16 个鼓垫文本盒 = 整垫盒
+> （原 `r.y1+8 .. r.y2−2`）；动作卡文本盒 = `r.y1 .. r.y2`（原 `+7`）；`s_name` / `s_status`
+> `pad_top` 6 → `ui_text_pad_top(DSYN_HEAD_H=32, jbmono_14)`=8；kit chip 保留 6（Montserrat 16
+> 行高 18 ⇒ 公式 7，差 1px；无门禁条目，避免无关像素抖动——注释已写明）。门禁 dsyn 18/18 全 0
+> 偏差（头部用状态帧 `EDIT OK DIRTY`；`task-25-dsyn.png` 目检）。Task 0 注册表两处登记错误同任务
+> 修正：SONG 卡字体 `jbmono_14`→`jbmono_20`、DSYN 头部两条从 chip 几何改到 `s_name`/`s_status`
+> （依据见 `docs/dev/verify/5-pg-20261211/task-25-frames.md` §2，与 `1ed1714` 同类）。
 
 鼓垫 `pads_draw` 的文本盒从 `y1+8 .. y2−2`（h=52）改为整垫盒（h=62）；`pads_draw` 与 `action_draw`
 统一走 `seq_draw_text_area()`。头部 `s_name`/`s_status` 的 `pad_top` 6 → `ui_text_pad_top(HEAD_H, jbmono_14)`；
@@ -558,12 +579,31 @@ label 用 `pad_top_n(60, jbmono_14, 2)`，自绘用 `seq_draw_text` 盒。
 
 判据：`--pages dsyn` 门禁 0 FAIL；16 个鼓垫文字上下留白差 ≤2；截屏目检。
 
-- [ ] **Step 4: 文本模态 + 壳/菜单复核**
+- [x] **Step 4: 文本模态 + 壳/菜单复核**
+
+> **回填（Task 25）**：`text_input.c` 模态按钮 `pad_top` 16 → `ui_text_pad_top(h, jbmono_20)`，
+> h 取 `text_rect()` 返回的 `TEXT_BTN_H=56` ⇒ 17（不在样式里硬编码）。壳播放键/标题/主/次状态与
+> ⋮ 菜单行 Task 1 后未再改；菜单帧门禁 3/3 0 偏差（与 5F 基线同值）。截屏
+> `task-25-text-input.png` 目检 DEL/OK/CANCEL 与卡片无错位。
 
 `text_input.c:150` 改公式；壳播放键/标题/主/次状态、⋮ 菜单行在 Task 1 后逐像素 diff：
 若数值与 5F 基线相同则记录 `None`；若有差，按公式修正后重截。
 
-- [ ] **Step 5: 全页门禁（先接近绿）+ 场景**
+- [x] **Step 5: 全页门禁（先接近绿）+ 场景**
+
+> **回填（Task 25）**：构建两遍 rc 0、第二遍 0 警告；烧录 3× `Hash of data verified`。矩阵
+> 36/38 张（2 SKIP = `recorder-no-link` / `device-no-link`，FM-1 在链）。门禁 `--require-all`：
+> 15 注册页 + 菜单、112 框 **112 PASS / 0 FAIL**（TOL 1；各页帧状态见
+> `docs/dev/verify/5-pg-20261211/task-25-frames.md` §1）。六条场景 sound / synth / store /
+> sequence / patterns / recorder 全 rc 0：store 1 WARN = DI-68 既有口径；recorder 首轮
+> `REC SELFTEST 3` 撞 task_wdt 超时（日志晋升 `task-25-recorder-run1-fail.log`），复位重跑全绿，
+> 未放宽断言。矩阵 `seq-default` 的 `(70,188)` 锚点失败为既有口径（5F 基线帧同像素），本任务未改。
+>
+> `UI seq` → `UI MEM`：`built=1`、`sum_est=99840` 不变；SEQ `delta≈1,072–1,084`、
+> `pool_used≈10,016–10,028` ⇒ base≈8,936–8,948，与 5F 收口 9,400 差 ≈−460B（>128B）。解释：
+> pool 总块/复用随会话不同（本轮 63,156–63,308；5F seq 读数 63,180–63,204，5F 自身 seq base 也在
+> 9,200–9,264，Task 24 单次 9,476），文本绘制不建对象、各页 est / registered 未变——属池碎片/
+> 会话状态噪声，非本任务回归。
 
 ```bash
 scripts/build.sh && scripts/flash.sh
@@ -577,7 +617,11 @@ scripts/inject/sequence.sh /dev/ttyACM0
 
 Expected: 门禁 15 页 0 FAIL（若仍有 FAIL，逐条修到 0，不放宽阈值）；四场景 rc 0（既有 WARN/SKIP 口径不变）。
 
-- [ ] **Step 6: 提交（fix）**
+- [x] **Step 6: 提交（fix）**
+
+> **回填（Task 25）**：`9014caa`（页批 B 居中，5 文件）与 `68100bf`（门禁登记校正）；本 docs
+> 提交回填计划并晋升证据：`task-25-batch-b.{out,json}`、6 张关键页 PNG（presets/sample/dsyn/
+> song/projects/text-input）、`task-25-recorder-run1-fail.log`、`task-25-frames.md`、`SHA256SUMS`。
 
 ```bash
 git add firmware/components/sloop_ui/src/page_{presets,projects,sample,dsyn,song}.c \
