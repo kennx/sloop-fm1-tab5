@@ -105,8 +105,8 @@ REGISTRY = [
     ("sound", 1038, 76, 72, 32, (8, 12, 8), "2", "jbmono_14", 1, "center", "page_sound.c:336"),
     ("sound", 1114, 76, 72, 32, (8, 12, 8), "3", "jbmono_14", 1, "center", "page_sound.c:336"),
     ("sound", 1190, 76, 72, 32, (8, 12, 8), "4", "jbmono_14", 1, "center", "page_sound.c:336"),
-    ("sound", 1096, 112, 80, 40, (24, 24, 24), "-", "jbmono_14", 1, "center", "page_sound.c:336"),
-    ("sound", 1184, 112, 80, 40, (24, 24, 24), "+", "jbmono_14", 1, "center", "page_sound.c:336"),
+    ("sound", 1096, 112, 80, 40, (24, 24, 24), "-", "jbmono_28", 1, "center", "page_params.c:889"),
+    ("sound", 1184, 112, 80, 40, (24, 24, 24), "+", "jbmono_28", 1, "center", "page_params.c:889"),
     # ---- TOOLS：3 张大 chip + 3 个动作 ----
     ("tools", 24, 192, 360, 140, (24, 24, 24), "CLEAR SEQ", "jbmono_28", 1, "center", "page_tools.c:126"),
     ("tools", 408, 192, 360, 140, (24, 24, 24), "INIT SOUND", "jbmono_28", 1, "center", "page_tools.c:126"),
@@ -117,7 +117,7 @@ REGISTRY = [
     # ---- SYSTEM：行 + 按钮 + 小 chip ----
     ("system", 24, 246, 420, 44, (8, 12, 8), "LIGHTS", "jbmono_20", 1, "center", "page_system.c:131"),
     ("system", 24, 582, 140, 44, (8, 12, 8), "SELFTEST", "jbmono_20", 1, "center", "page_system.c:140"),
-    ("system", 304, 148, 140, 30, (24, 24, 24), "OFF", "jbmono_14", 1, "center", "page_system.c:131"),
+    ("system", 304, 148, 140, 30, (24, 24, 24), "OFF", "jbmono_20", 1, "center", "page_system.c:140"),
     # ---- FM6P：槽字段 + Init 按钮 + 已居中对照 ----
     ("fm6p", 75, 241, 248, 30, (24, 24, 24), "FI", "jbmono_14", 1, "center", "page_fm6p.c:354"),
     ("fm6p", 21, 289, 78, 30, (24, 24, 24), "Init", "jbmono_14", 1, "center", "page_fm6p.c:354"),
