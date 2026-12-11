@@ -399,12 +399,12 @@ ui-center: FAIL (exit 1)
 
 | 项 | 回填时机 | 值 |
 |---|---|---|
-| 基线帧 SHA256 / 张数 | Task 0 | ⚠️ 待实测（15 张 + 菜单帧） |
-| 注册表条数与逐页分布 | Task 0 | ⚠️ 待实测（≥80） |
-| 基线 FAIL 条数与页分布 | Task 0 | ⚠️ 待实测（写入 `task-0-center-baseline.out`） |
-| SAMPLE `+3` 的定性（降部/缺陷） | Task 0 | ⚠️ 待实测 |
-| 6 个 helper 迁移后逐像素相同的页清单 | Task 1 | ⚠️ 待实测 |
-| 每个保留 `pad_top` 的理由 | Task 3/4 | ⚠️ 待实测 |
-| 最终门禁 PASS 条数 / 15 页截屏 SHA256 | Task 5 | ⚠️ 待实测 |
-| `UI MEM` base / pool_used / Σest | Task 5 | ⚠️ 待实测（应与 5F 基线一致） |
-| 人眼清单结论 | Task 5（外部门禁） | ⚠️ 待用户/操作员 |
+| 基线帧 SHA256 / 张数 | Task 0 | **15 张**（`baseline/task-11-<page>.png`）+ 同一 5F 固件的菜单帧；`baseline/SHA256SUMS` 15 行、`sha256sum -c` 15/15 OK（seq `9dacc42b…`、live `152977fd…`、dsyn `e529bfae…`、menu 取 `5-pf4-20261210/task-12-matrix-run2/matrix-20261210-190938/presets-menu.png`） |
+| 注册表条数与逐页分布 | Task 0 | **112 条 / 16 页**：seq 22、dsyn 18、mixer 12、sound 8、sample 8、tools 6、live 5、patterns 5、presets 5、song 4、fm6p 4、projects 3、system 3、device 3、recorder 3、menu 3 |
+| 基线 FAIL 条数与页分布 | Task 0 | Task 0（TOL=2）：109 框 / 60 PASS / **49 FAIL**（seq 20、dsyn 16、sample 4、tools 3、song 2、presets 2、sound 1、system 1）；Task 23 收紧到 1px 后同一基线 **77 FAIL**（seq 20、mixer 12、sound 8、tools 6、dsyn 18、sample 4、device 3、presets 2、song 2、fm6p 1、system 1），先红语义不变 |
+| SAMPLE `+3` 的定性（降部/缺陷） | Task 0 | **linebox 正确结果，不是缺陷**：`Play on` 实测 top=11 / bot=8；jbmono_14 行高 16、`base_line` 3、升部 `box_h` 10 ⇒ 期望 11/8，0 偏差。`Open`（p）、`Equal`（q）、`1 chop = 1 key`（p）同登记 PASS，**不下移** |
+| 6 个 helper 迁移后逐像素相同的页清单 | Task 1 | **LIVE 全帧 diff `None`**；**PATTERNS（Drums 态）/ RECORDER** 逐框 `actual top/bottom/verdict` 与 5F 基线完全相同（rc 0、0 FAIL）；壳/菜单 Task 1 后与 5F 同值。SONG/SAMPLE 多行块按 D5 由顶部改居中（差异属预期，Task 4 复核） |
+| 每个保留 `pad_top` 的理由 | Task 3/4 | `page_dsyn.c:834` 保留 6：Montserrat 16 在 32 盒（行高 18 ⇒ 公式 7，差 1px，不在三档字体表内）；DSYN kit/Reset chip 保留 6（同为 Montserrat 16，无注册项，避免无关像素抖动，注释已写明）。其余固定盒全部改用 `ui_text_pad_top[_n]()` |
+| 最终门禁 PASS 条数 / 15 页截屏 SHA256 | Task 5 | **112 PASS / 0 FAIL / 16 页**（TOL 1px；`--require-all` rc 0）；15 页 + 菜单最终帧在 `final/`（矩阵 `matrix-20261211-115834`，36 张 + `matrix.csv` + `matrix.log` + 16 张联系表）；逐文件 SHA256 见目录 `SHA256SUMS`（185 项，`SHA256SUMS` 自身 SHA256 `67b0255896638ea3997bbf1738c675f0b5318562d60924f881cd6ec6c56cf4ab`；`sha256sum -c` 全 OK） |
+| `UI MEM` base / pool_used / Σest | Task 5 | `registered=15 built=1 sum_est=99840`（与 5F 同）；`pool_used=9920 pool_free=53408 pool_total=63328`、`SEQ delta=1220` ⇒ **base=8700B**。比 5F 9,400B 低 700B（>128B）：`base=pool_used−delta` 的池碎片/取整噪声（Task 24 delta 1,192、Task 25 1,072–1,084、5F 自身 9,328–9,580），文本 API 不建对象、`est`/`registered` 未变，非回归（收口报告 §6） |
+| 人眼清单结论 | Task 5（外部门禁） | ⚠️ **待用户/操作员**：`docs/dev/verify/5-pg-20261211/human-checklist.md` 27 条 `[人测]`，不计机器 PASS；机器侧 0 FAIL 不替代目检 |

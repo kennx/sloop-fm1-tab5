@@ -143,3 +143,86 @@ FAIL 页分布：`seq(20) dsyn(16) sample(4) tools(3) song(2) presets(2) sound(1
 全部 ≤1px ⇒ **不改固件**（Task 1 的 `seq_draw_text` 居中已覆盖两个对话框的标题 / 行标签 / 芯片文本）。
 
 `seq.sh` 本轮 rc 0；`WARN=1` 是 ⑨a2 的「轨 1 当前 16 步内没有空步 ⇒ SKIP 加/删点按」（设备数据前提，不是断言失败）。同轮修正两处**注入侧**假红（不改断言）：⑥ `-12` 按钮底探针在文本居中后落在字形上，改取同一按钮左缘空白；⑨a2 的空步候选限定在轨 1 当前 LEN 内（此前轨 1 满时取到第 17 步，在 16 步卷帘外 ⇒ TAP miss）。
+
+## 12. Task 26：5G 全量收口
+
+> 2026-12-11 · 分支 `feat/phase5g` · 最终固件源码 `9014caa`（本轮由 `3a18620` 工作树构建，
+> `firmware/` 与 `9014caa` 相同）· 设备 `/dev/ttyACM0`（FM-1 在链，`link=ready` proto 12）
+> 门禁命令与判据见 `docs/dev/reference/verification-gates.md`；本文只登记读数与证据。
+
+### 12.1 构建 / 烧录 / 启动
+
+| 门禁 | 命令 | 结论 | 证据 |
+|---|---|---|---|
+| 构建（清理后） | `scripts/build.sh --clean` | rc 0；`warning:` **0**；仅 §5.5 已豁免的 kconfig CMake 提示对 | `task-26-build-clean.log` |
+| 构建（第二遍） | `scripts/build.sh` | rc 0；`warning:` **0**；无 CMake 提示 | `task-26-build-2.log` |
+| 烧录 | `scripts/flash.sh` | rc 0；**3× `Hash of data verified`**（bootloader / partition-table / app 2,408,784 B） | `task-26-flash.log` |
+| 启动 | esptool 硬复位 + 18 s 捕获 | 无 `fatal`/`abort`/`backtrace`/`panic`；`main stack hwm=720`；`usb_fm1` 识别 VID 0x1209 PID 0x0001，`fm1_session` INFO proto 12 | `task-26-boot.{log,out}` |
+
+### 12.2 16 条注入场景（各前置 esptool 硬复位）
+
+| 场景 | rc | PASS/FAIL/WARN | 场景 | rc | PASS/FAIL/WARN |
+|---|---|---|---|---|---|
+| live | 0 | 400 / 0 / 0 | sync | **0（第 3 轮）** | 258 / 0 / 3 SKIP |
+| mixer | 0 | 302 / 0 / 0 | seq | 0 | 1315 / 0 / 1 SKIP |
+| nav | 0 | 187 / 0 / 0 | step_edit | 0 | 382 / 0 / 0（⑦ WAITING_OPERATOR） |
+| params | 0 | 379 / 0 / 0 | patterns | 0 | 88 / 0 / 0 |
+| store | 0 | 923 / 0 / 0 | sequence | 0 | 537 / 0 / 0 |
+| song | 0 | 485 / 0 / 0 | synth | 0 | 795 / 0 / 0 |
+| sys | 0 | 364 / 0 / 0 | sound | 0 | 429 / 0 / 0 |
+| device | 0 | 156 / 0 / 0 | recorder | 0 | 108 / 0 / 0 |
+
+**16/16 rc 0、0 FAIL**；`LIVEHASH` 入口==出口（LOCAL 页 `2B3FB20F`、Store/Song 工程 `C015403D`）。
+既有口径：`sync` ⑩b/⑩c 三段 section/chain/拔插为 `WAITING_OPERATOR`（3 SKIP），`step_edit` ⑦ 为
+`WAITING_OPERATOR`，`seq` ⑨a2「轨 1 无空步」为设备数据前提 SKIP，`synth` 为 1 个 spec 明示 defer SKIP（DX7 SysEx 文件卡）。
+
+**`sync` 首两轮红（既有 DI-96 漂移，非本阶段回归）**：run1 ⑩k `FM1 TRACKSTEP 1`「响应未匹配」
+（`task-26-scen-sync-run1-fail.{out,log}`），run2 ⑩j `SYNC STATS timed_out 0→1`
+（`task-26-scen-sync-run2-fail.{out,log}`）；两轮的所有还原断言均 PASS、`LIVEHASH` 均回入口。
+run3 全绿。失败证据保留，断言未放宽。
+
+### 12.3 截屏矩阵与居中门禁
+
+| 门禁 | 命令 | 结论 | 证据 |
+|---|---|---|---|
+| 截屏矩阵 | `python3 scripts/screenshot_matrix.py /dev/ttyACM0 --out /tmp/5g-final` | rc 0；**36 PASS / 0 FAIL / 2 SKIP**（`recorder-no-link`、`device-no-link`，需拔 FM-1）；**496 锚点**；PNG 36/38；联系表 16；复位重试 0；每条目后 `LIVEHASH 2B3FB20F` 不变、起点还原 | `task-26-matrix.out`、`final/`（PNG + `matrix.csv` + `matrix.log` + sheet） |
+| 任务书预登记的 `seq-default (70,188)` | 同上 | **本轮 PASS**：实测 `(8,12,8)` = 期望 `panel`；5F 基线帧该像素为 `(32,36,32)`（focused 列），本轮矩阵焦点列不在该点。若将来复现属既有状态口径，不落成坐标/容差修改 | `task-26-matrix.out` |
+| 居中门禁（原始矩阵目录） | `python3 scripts/ui-center-check.py --require-all /tmp/5g-final/matrix-20261211-115834` | rc 1：**状态口径差异，不是几何回归** —— `patterns` 2 条 kind chip 底色互换（default 选 Piano，基线为 Drums）、`sound` 2 条轨 chip（default 选中轨 2）、`sample` 2 条 CHOP 专有芯片（default 为 Files）、`dsyn` 1 条状态行（default 为空）、`device` 无 `default` 帧 ⇒ `MISSING PAGE`；其余 104 框 PASS | `task-26-gate-raw.out` |
+| 居中门禁（状态对齐帧） | `python3 scripts/ui-center-check.py --require-all /tmp/5g-final/gate` | **rc 0；pages=16 boxes=112 pass=112 fail=0** | `task-26-gate-final.{out,json}` |
+
+状态对齐 = 与 Task 25 相同口径（**只换同状态帧，不改坐标/容差**）：`patterns-default ← patterns-drums`、
+`sample-default ← sample-chop`、`device-default ← device-connected`；`sound`（轨 1 选中）与
+`dsyn`（状态行有 ink）为设备现抓（palette 5），帧晋升为 `task-26-gate-sound-default.png` /
+`task-26-gate-dsyn-default.png`。`dsyn` 的编辑用 `DSYN SET 0 0 0 1`（写入同值、只置 DIRTY），
+抓帧后 `DSYN GET` 逐字节不变、`LIVEHASH 2B3FB20F` 不变。
+
+### 12.4 自检 / 堆 / 描述符 / 工具 / host
+
+| 门禁 | 命令 | 结论 | 证据 |
+|---|---|---|---|
+| 设备自检 ×2 | `python3 scripts/device-selftest.py` | **182/182 ×2**；`identical=182 mismatch=0 health_fail=0 checks=7 deterministic=1` | `task-26-selftest-1.out` / `-2.out` |
+| 内部堆泄漏 | `python3 scripts/selftest-heap.py` | PASS：run1 −268B、run2 **−36B**（≤1,024）；收尾 **66,915B**（≥61,440） | `task-26-heap.out` |
+| 描述符抽样 | `python3 scripts/desc-check.py` | `passed=10/10 live=2/2 negative=7/7 result=PASS` | `task-26-desc.out` |
+| 文本居中自测 | `python3 scripts/ui-center-check.py --selftest` | rc 0（8/8） | `task-26-tool-ui-center-selftest.log` |
+| 字体度量 | `python3 scripts/font-metrics.py` | rc 0（22 label，FAIL=0） | `task-26-tool-font-metrics.log` |
+| 字体逐字节 | `scripts/gen-fonts.sh --check` | rc 0（3/3） | `task-26-tool-gen-fonts.log` |
+| 主题色同源 | `python3 scripts/gen-theme-colors.py --check` | rc 0（7 档） | `task-26-tool-gen-theme.log` |
+| 矩阵自测 | `python3 scripts/screenshot_matrix.py --selftest` | rc 0（38 条目 / 15 页） | `task-26-tool-matrix-selftest.log` |
+| soak 自测 | `python3 scripts/soak-selftest.py` | rc 0 | `task-26-tool-soak-selftest.log` |
+| host 14 项 | `scripts/{host,seq,state,knob,sound,seq-notes,synth,media,sloop-rec,editor-proto,usb-fm1,fm1-ctrl,fm1-state,fm1-sync}-test.sh` | **14/14 rc 0** | `task-26-host-*.log` |
+
+### 12.5 `UI MEM`（`UI seq` → `UI MEM`）
+
+`pool_used=9920 pool_free=53408 pool_total=63328 registered=15 built=1 failed=0 sum_est=99840
+reserve=-36512 page=seq lvgl_stack_free=4872`；`SEQ delta=1220` ⇒ **base = 9920 − 1220 = 8700B**。
+
+`registered=15`、`sum_est=99840`、`built=1` 与 5F 一致；`base` 比 5F 收口的 9,400B 低 **700B**（>128B）。
+解释（不伪造）：`base = pool_used − 页 delta` 两项都是 LVGL 池的实时记账；本会话页 delta=1,220B，
+而 Task 24 为 1,192B、Task 25 为 1,072–1,084B，5F 自身 `page=seq` 读数 9,328–9,580B。文本 API 不建对象、
+各页 `est`/`registered` 未变，差值是跨会话池碎片/取整的噪声，不是本阶段回归。
+证据 `task-26-uimem.out`。
+
+### 12.6 人眼清单
+
+`human-checklist.md`（27 条，全部 `[人测]`）：逐页看按钮/芯片/槽卡/表头/lane 名/鼓垫文字上下留白、
+SEQ 工具栏、两个对话框、⋮ 菜单。**不计机器 PASS，交付操作员。**

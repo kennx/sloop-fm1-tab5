@@ -1,0 +1,374 @@
+ stack=0x4ff318c0
+I (4480) sys_selftest: stack=0x4ff328c4 size=5632
+I (4480) sloop_tab5: main stack hwm=720 bytes
+I (4660) sl0) usb_fm1:   接口 1 alt=0 class=0x01 subclass=0x03 protocol=0x00 eps=2
+
+I (4710) usb_fm1:   接口 2 alt=0 class=0x01 subclass=0x02 protocol=0x00 eps=0
+I (4710) usb_fm1:   接口 2 alt=1 class=0x01 subclass=0x02 protocol=0x00 eps=1
+I (4710) usb_fm1: MIDI Streaming 接口 1 就绪: ep_in=0x81 mps=64 ep_out=0x01 mps=64 in_buf=256 字节, internal_free 68863 -> 68483
+sloop>  I (4710) fm1_session: INFO 完成: version="FELUCCA SLOOP 2.8.5" nengines=12 p_count=71 g_count=50 nstep=64 pe0=63 ntrk=4 proto=12
+I (4710) fm1_session: WATCH 完成: on=3
+I (4780) uac-host: Resume Interface 2-1
+I (4780) uac-host: Set EP 4 frequency 44100
+I (4780) sloop_rec_uac: UAC 采集流就绪 iface=2 alt=1 rate=44100 ch=2 bits=16 subframe=2
+I (5800) fm1_state: 步数据装载: track=1 nstep=64 synth 用时 74 ms
+I (5800) fm1_state: 初载完成: sel=1 engine=1 preset=0 bpm=82 playing=0
+STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  # [inject] R23 调色板归一：入口 palette=4 theme_on=0 → sloop_go_dark（像素探针前提）
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=4 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SET palette 5
+STORE SETTINGS SET palette=5 dirty=1
+sloop>  I (7150) sloop_ui: 页面构建 page=SEQ(20) 池增量=1212B 预算=1536B 池剩余=53412B 耗时=3ms
+I (7150) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=5ms
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=5 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=1 theme=P4E7 theme_valid=1
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STORE SETTINGS SAVE
+I (7490) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  # [inject] 场景 recorder 开始
+STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=5 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=0 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  SYNC MODE
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  FM1 STATUS
+FM1 STATUS link=ready vid=0x1209 pid=0x0001 product=Felucca rx=85 tx=85 drops=0 open_fail=0 midi_if=1 ep_in=0x81 ep_out=0x01 watch=3 info=yes proto=12 version="FELUCCA SLOOP 2.8.5" need_upgrade=0
+sloop>  UI
+UI page=seq (20)
+sloop>  UI recorder
+I (8000) sloop_ui: 页面构建 page=RECORDER(23) 池增量=524B 预算=8192B 池剩余=52888B 耗时=2ms
+I (8000) sloop_ui: 切页 page=RECORDER(23) 单页作用域 首建耗时=3ms
+UI page=recorder (23)
+sloop>  STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  STORE STATS
+STORE STATS ready=1 base=0x97000 span=0x68000 map=0x40240000 objects=0 faults=0 armed=0 autosave=1 autosave_hash=2B3FB20F autosave_writes=0 last_xrun=0 last_save_ms=46 fs=0x1
+sloop>  STORE AUTO OFF
+STORE AUTO off
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  REC DYN
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DATE
+REC DATE on
+sloop>  REC NAME
+REC NAME FM1
+sloop>  FS LS sd /REC
+W (8910) ldo: The voltage value 0 is out of the recommended range [500, 2700]
+W (8910) M5Stack Tab5: Warning: Long filenames on SD card are disabled in menuconfig!
+I (8950) sloop_fs: SD 已挂载: /sdcard
+FS LS vol=sd dir=/REC count=10 shown=10
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=0 bytes=0 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC AN
+REC AN valid=0 peak_bin=0 peak_db=0.0 level=0,0 pan=0 clip=0
+sloop>  REC MONITOR on
+REC MONITOR on
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=2635 bytes=10540 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=139360 bytes=557440 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=188076 bytes=752304 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC AN
+REC AN valid=1 peak_bin=0 peak_db=-120.0 level=0,0 pan=0 clip=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=195363 bytes=781452 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=- lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC START
+I (14040) rtc_clock: RX8130CE 时间有效: 2026-12-11 03:48:27
+I (14040) sloop_rec_writer: 写盘任务就绪：写环 1048576 B + 落盘块 32768 B（PSRAM，优先级 3）
+I (14090) sloop_rec: 录音开始: /sdcard/REC/FM1_20261211-034827.wav（44100 Hz 立体声 16-bit）
+REC START
+sloop>  REC STOP
+REC STOP frames=4235 bytes=16940 file=/sdcard/REC/FM1_20261211-034827.wav crc=0xa61eafd9
+sloop>  FS RM sd /REC/FM1_20261211-034827.wav
+FS RM sd /REC/FM1_20261211-034827.wav removed
+sloop>  REC SELFTEST 3
+I (17360) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261211-034827.wav bytes=529200 frames=132300 crc=0xc13e02ee
+REC SELFTEST path=/sdcard/REC/FM1_20261211-034827.wav bytes=529200 frames=132300 crc=0xc13e02ee
+sloop>  REC WAV /sdcard/REC/FM1_20261211-034827.wav
+REC WAV rate=44100 ch=2 bits=16 frames=132300
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=11 shown=11
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+FS LS name="FM1_20261211-034827.wav" size=529244 dir=0
+sloop>  FS RM sd /REC/FM1_20261211-034827.wav
+FS RM sd /REC/FM1_20261211-034827.wav removed
+sloop>  TAP 84 116
+I (18550) rtc_clock: RX8130CE 时间有效: 2026-12-11 03:48:31
+I (18610) sloop_rec: 录音开始: /sdcard/REC/FM1_20261211-034831.wav（44100 Hz 立体声 16-bit）
+TAP 84,116 page=23 -> REC action=rec status="RECORDING"
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=1 frames=2514 bytes=10056 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034831.wav lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  TAP 84 116
+TAP 84,116 page=23 -> REC action=stop file="/sdcard/REC/FM1_20261211-034831.wav" status="SAVED /sdcard/REC/FM1_20261211-034831.wav"
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=103992 bytes=415968 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034831.wav lock=0 date=1 name=FM1 crc=0x86256fdf wdrop=0
+sloop>  REC WAV /sdcard/REC/FM1_20261211-034831.wav
+REC WAV rate=44100 ch=2 bits=16 frames=103992
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=11 shown=11
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+FS LS name="FM1_20261211-034831.wav" size=416012 dir=0
+sloop>  FS RM sd /REC/FM1_20261211-034831.wav
+FS RM sd /REC/FM1_20261211-034831.wav removed
+sloop>  TAP 84 116
+I (22220) rtc_clock: RX8130CE 时间有效: 2026-12-11 03:48:35
+I (22270) sloop_rec: 录音开始: /sdcard/REC/FM1_20261211-034835.wav（44100 Hz 立体声 16-bit）
+TAP 84,116 page=23 -> REC action=rec status="RECORDING"
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=1 frames=3446 bytes=13784 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=FM1 crc=0x00000000 wdrop=0
+sloop>  REC MONITOR off
+REC MONITOR off
+sloop>  TAP 84 116
+TAP 84,116 page=23 -> REC action=stop file="/sdcard/REC/FM1_20261211-034835.wav" status="SAVED /sdcard/REC/FM1_20261211-034835.wav"
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=FM1 crc=0xa89b952f wdrop=0
+sloop>  REC WAV /sdcard/REC/FM1_20261211-034835.wav
+REC WAV rate=44100 ch=2 bits=16 frames=86432
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=11 shown=11
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+FS LS name="FM1_20261211-034835.wav" size=345772 dir=0
+sloop>  FS RM sd /REC/FM1_20261211-034835.wav
+FS RM sd /REC/FM1_20261211-034835.wav removed
+sloop>  REC DYN COMP on
+REC DYN comp=1 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET thr -30
+REC DYN comp=1 thr=-30 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ratio10 40
+REC DYN comp=1 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC SELFTEST 3
+I (25390) rtc_clock: RX8130CE 时间有效: 2026-12-11 03:48:38
+I (29770) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261211-034838.wav bytes=529200 frames=132300 crc=0x4a52fd46
+REC SELFTEST path=/sdcard/REC/FM1_20261211-034838.wav bytes=529200 frames=132300 crc=0x4a52fd46
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=-12 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=FM1 crc=0xa89b952f wdrop=0
+sloop>  FS RM sd /REC/FM1_20261211-034838.wav
+FS RM sd /REC/FM1_20261211-034838.wav removed
+sloop>  REC DYN COMP off
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN LIM on
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=1 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ceil10 -10
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=1 ceil10=-10 limrel10=10
+sloop>  REC SELFTEST 1
+I (30360) rtc_clock: RX8130CE 时间有效: 2026-12-11 03:48:43
+I (32150) sloop_rec: REC SELFTEST 完成: /sdcard/REC/FM1_20261211-034843.wav bytes=176400 frames=44100 crc=0x231597b4
+REC SELFTEST path=/sdcard/REC/FM1_20261211-034843.wav bytes=176400 frames=44100 crc=0x231597b4
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=FM1 crc=0xa89b952f wdrop=0
+sloop>  FS RM sd /REC/FM1_20261211-034843.wav
+FS RM sd /REC/FM1_20261211-034843.wav removed
+sloop>  REC DYN
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=1 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ratio10 5
+REC ERR invalid
+Command returned non-zero error code: 0x1 (ERROR)
+sloop>  REC DYN
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=1 ceil10=-10 limrel10=10
+sloop>  TAP 600 413
+TAP 600,413 page=23 -> REC action=ana id=spectrum on=0
+sloop>  TAP 600 413
+TAP 600,413 page=23 -> REC action=ana id=spectrum on=1
+sloop>  TAP 1220 413
+TAP 1220,413 page=23 -> REC action=ana id=wave on=0
+sloop>  TAP 1220 413
+TAP 1220,413 page=23 -> REC action=ana id=wave on=1
+sloop>  TAP 600 537
+TAP 600,537 page=23 -> REC action=ana id=pan on=0
+sloop>  TAP 600 537
+TAP 600,537 page=23 -> REC action=ana id=pan on=1
+sloop>  TAP 1220 537
+TAP 1220,537 page=23 -> REC action=ana id=level on=0
+sloop>  TAP 1220 537
+TAP 1220,537 page=23 -> REC action=ana id=level on=1
+sloop>  TAP 134 164
+TAP 134,164 page=23 -> REC action=name value="FM1"
+sloop>  TEXT STAT
+TEXT active=1 len=3 text="FM1"
+sloop>  KEY 0x2D down
+KEY 0x2D down backspace elapsed_us=157 oct=0
+sloop>  KEY 0x2D up
+KEY 0x2D up backspace elapsed_us=151 oct=0
+sloop>  KEY 0x2D down
+KEY 0x2D down backspace elapsed_us=90 oct=0
+sloop>  KEY 0x2D up
+KEY 0x2D up backspace elapsed_us=86 oct=0
+sloop>  KEY 0x2D down
+KEY 0x2D down backspace elapsed_us=83 oct=0
+sloop>  KEY 0x2D up
+KEY 0x2D up backspace elapsed_us=89 oct=0
+sloop>  TEXT STAT
+TEXT active=1 len=0 text=""
+sloop>  TEXT TYPE T32TEST
+TEXT TYPE len=7 text="T32TEST"
+sloop>  TEXT OK
+TEXT OK active=0 len=7 text="T32TEST" pending=1
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=FM1 crc=0xa89b952f wdrop=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=T32TEST crc=0xa89b952f wdrop=0
+sloop>  TAP 134 164
+TAP 134,164 page=23 -> REC action=name value="T32TEST"
+sloop>  TEXT CANCEL
+TEXT CANCEL active=0
+sloop>  TAP 326 164
+TAP 326,164 page=23 -> REC action=date on=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=0 name=T32TEST crc=0xa89b952f wdrop=0
+sloop>  REC DATE on
+REC DATE on
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=86432 bytes=345728 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=T32TEST crc=0xa89b952f wdrop=0
+sloop>  SYNC MODE companion
+SYNC MODE mode=companion valid=1 stale=0 queue=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=1 recording=0 frames=3578 bytes=14312 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=T32TEST crc=0xa89b952f wdrop=0
+sloop>  ENG OUT
+ENG OUT muted=1
+sloop>  SYNC MODE local
+SYNC MODE mode=local valid=1 stale=0 queue=0
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=12305 bytes=49220 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=T32TEST crc=0xa89b952f wdrop=0
+sloop>  ENG OUT
+ENG OUT muted=0
+sloop>  TEXT STAT
+TEXT active=0 len=0 text=""
+sloop>  REC INFO
+REC INFO uac=1 rate=44100 ch=2 bits=16 monitoring=0 recording=0 frames=12305 bytes=49220 peak=0,0 gr=0 clip=0 xrun=0 under=0 over=0 file=/sdcard/REC/FM1_20261211-034835.wav lock=0 date=1 name=T32TEST crc=0xa89b952f wdrop=0
+sloop>  REC DYN COMP off
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=1 ceil10=-10 limrel10=10
+sloop>  REC DYN LIM off
+REC DYN comp=0 thr=-30 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET thr -18
+REC DYN comp=0 thr=-18 ratio10=40 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ratio10 30
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET atk 10
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET rel10 15
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET knee 6
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET makeup 0
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET ceil10 -10
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN SET limrel10 10
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC DYN
+REC DYN comp=0 thr=-18 ratio10=30 atk=10 rel10=15 knee=6 makeup=0 lim=0 ceil10=-10 limrel10=10
+sloop>  REC NAME FM1
+REC NAME FM1
+sloop>  REC DATE on
+REC DATE on
+sloop>  STORE AUTO ON
+STORE AUTO on
+sloop>  FS LS sd /REC
+FS LS vol=sd dir=/REC count=10 shown=10
+FS LS name="FM1_20261209-081509.wav" size=726136 dir=0
+FS LS name="FM1_20261209-081536.wav" size=380712 dir=0
+FS LS name="FM1_20261209-081700.wav" size=366972 dir=0
+FS LS name="FM1_20261209-081717.wav" size=421112 dir=0
+FS LS name="FM1_20261209-082019.wav" size=213396 dir=0
+FS LS name="FM1_20261209-082254.wav" size=0 dir=0
+FS LS name="FM1_20261209-082530.wav" size=0 dir=0
+FS LS name="FM1_20261209-082649.wav" size=3835708 dir=0
+FS LS name="FM1_20261209-173609.wav" size=0 dir=0
+FS LS name="FM1_20261210-080555.wav" size=0 dir=0
+sloop>  UI seq
+I (40790) sloop_ui: 页面构建 page=SEQ(20) 池增量=1204B 预算=1536B 池剩余=52884B 耗时=2ms
+I (40800) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=5ms
+UI page=seq (20)
+sloop>  STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  # [inject] 场景 recorder 结束 failures=0
+STORE SETTINGS INFO
+STORE SETTINGS INFO kind=per3 len=1552 side=1 palette=5 lowcut=0 zoom=0 lights=0 theme_on=0 reso=0 rec_tempo=0 rec_count=0 rec_quant=0 dirty=0 theme=P4E7 theme_valid=1
+sloop>  STORE SETTINGS SET palette 4
+STORE SETTINGS SET palette=4 dirty=1
+sloop>  I (41140) sloop_ui: 页面构建 page=SEQ(20) 池增量=1196B 预算=1536B 池剩余=53412B 耗时=2ms
+I (41140) sloop_ui: 切页 page=SEQ(20) 单页作用域 首建耗时=5ms
+STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STATE SNAP
+STATE SNAP page=20 focus_track=0 focus_step=0 layer_held=0x00 selected_track=0 last_note=0 bpm=120 playing=0 window_bank=0 window_start=0 window_len=16 seq_status=0 rec=off rec_track=0 rec_quant=0 rec_tempo=0 rec_count=0 rec_bars=0 dsyn_kit=0 dsyn_lane=0 dsyn_dirty=0 fm6p_slot=0 fm6p_engine_ok=1 sys_bright=100 sys_vol=70 sys_out=0 set_palette=4 set_lowcut=0 set_zoom=0 set_lights=0 set_theme=0 set_reso=0 set_dirty=1 set_nvs=0 selftest_req=0 selftest_done=0 selftest_ran=0 selftest_failed=0
+STATE SNAP trk k=0 mute=0 solo=0
+STATE SNAP trk k=1 mute=0 solo=0
+STATE SNAP trk k=2 mute=0 solo=0
+STATE SNAP trk k=3 mute=0 solo=0
+STATE SNAP param trk=0 level=104 atk=0 dec=0 sus=127 rel=0 slen=64 mute=0
+STATE SNAP global bpm=120 swing=40
+sloop>  STORE SETTINGS SAVE
+I (41470) sloop_store: 歌曲已保存 len=1552 来源=1
+STORE SETTINGS SAVED len=1552 side=1
+sloop>  STORE LIVEHASH
+LIVEHASH 2B3FB20F
+sloop>  

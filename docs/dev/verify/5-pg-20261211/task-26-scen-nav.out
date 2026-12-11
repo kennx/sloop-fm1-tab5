@@ -1,0 +1,217 @@
+  [fw] SCR
+  [fw] I (11699) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (28069) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (44149) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (59479) sloop_console: SCR: 传输前 PSRAM 剩余 27200644 字节
+  [fw] SCR
+  [fw] I (89249) sloop_console: SCR: 传输前 PSRAM 剩余 27198816 字节
+  [fw] SCR
+  [fw] I (110009) sloop_console: SCR: 传输前 PSRAM 剩余 27198816 字节
+  [fw] SCR
+  [fw] I (124319) sloop_console: SCR: 传输前 PSRAM 剩余 27198816 字节
+== inject nav @ /dev/ttyACM0
+   串口原始日志: /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205.log
+  [PASS] 入口自检 NAV_ORDER == ui_menu.h 页序（脚本 [(20, 'seq'), (21, 'live'), (22, 'patterns'), (11, 'song'), (6, 'sound'), (1, 'mixer'), (8, 'sample'), (12, 'dsyn'), (13, 'fm6p'), (18, 'tools'), (9, 'projects'), (10, 'presets'), (14, 'system'), (19, 'device'), (23, 'recorder')] / 源码 [(20, 'seq'), (21, 'live'), (22, 'patterns'), (11, 'song'), (6, 'sound'), (1, 'mixer'), (8, 'sample'), (12, 'dsyn'), (13, 'fm6p'), (18, 'tools'), (9, 'projects'), (10, 'presets'), (14, 'system'), (19, 'device'), (23, 'recorder')]）
+  [PASS] 入口自检 MENU_ORDER/MENU_TITLES == ui_menu.h（15 页）
+  [PASS] UI WINDOW 0 16
+  [PASS] STATE SNAP window_bank = 0
+  [PASS] STATE SNAP window_start = 0
+  [PASS] STATE SNAP window_len = 16
+  [PASS] 基线鼓格 工作工程快照 → 诊断槽 3（hash = LIVEHASH）
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=3
+  [PASS] STATE SNAP selected_track=3 = 3
+  [PASS] 基线：UI seq（鼓格对照组）
+  [PASS] 基线：鼓格 TAP（对照组）
+  [PASS] 基线：鼓步 0 on 位图 0x0000 -> 0x0001（只翻 lane 0）
+  [PASS] 基线：鼓格再 TAP（位图落回原值）
+  [PASS] 基线：两次 TAP 后鼓步 0 位图 = 0x0000
+  [PASS] 基线鼓格 收口 LOAD 3（工作工程快照）
+  [PASS] 基线鼓格 收口后 LIVEHASH 2B3FB20F == 入口 2B3FB20F（工作工程逐位还原）
+  [PASS] 基线鼓格 收口擦诊断槽 3
+  [PASS] UI mixer（选轨）
+  [PASS] TAP 标题 track=0
+  [PASS] STATE SNAP selected_track=0 = 0
+  [PASS] 基线：回 SEQ（对照组之后）
+  [PASS] ① 壳内标题区 TAP miss
+  [PASS] ① 壳内播放键 TAP miss
+  [PASS] ① 壳内⋮ 按钮 TAP miss
+  [PASS] ① 壳内主状态区 TAP miss
+  [PASS] ① STATE SNAP 前后一致
+  [PASS] ① ENG SNAP 前后一致
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-01-shell.png  (1280x720 rgb565)
+  [PASS] ① 壳底（UI_PANEL）: (620,4) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ① 播放键底（UI_PANEL_HI）: (16,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ① ⋮ 按钮底（UI_PANEL_HI）: (70,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ① ⋮ 三点（UI_TEXT）: 区域 (64, 12, 112, 60) 内 (240, 240, 240)±16 像素 12（阈值 ≥6）
+  [PASS] ① 标题文本区（UI_TEXT 墨量）: 区域 (124, 14, 760, 58) 内 (240, 240, 240)±16 像素 108（阈值 ≥40）
+  [PASS] ① 主状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 8, 1272, 34) 内 (184, 188, 184)±16 像素 202（阈值 ≥60）
+  [PASS] ① 次状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 38, 1272, 64) 内 (184, 188, 184)±16 像素 93（阈值 ≥40）
+  [PASS] ① 壳内 TAP 未打开菜单
+  [PASS] ① 壳内 TAP 未切页（仍 SEQ）
+  [PASS] ③ 起点 MIXER（对齐 1/5）
+  [PASS] ③ 锚点单按 tab 前进一页（对齐 1）
+  [PASS] ③ 前提成立：PANIC 执行时 tab 请求尚未被拍消费（批内 UI 仍 SAMPLE）
+  [PASS] ③ 6 拍后仍 SAMPLE（撤销待切页、无回跳）
+  [PASS] ③ 再 6 拍后仍 SAMPLE
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-04-panic-final.png  (1280x720 rgb565)
+  [PASS] ③ 壳底（UI_PANEL）: (620,4) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ③ 播放键底（UI_PANEL_HI）: (16,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ③ ⋮ 按钮底（UI_PANEL_HI）: (70,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ③ ⋮ 三点（UI_TEXT）: 区域 (64, 12, 112, 60) 内 (240, 240, 240)±16 像素 12（阈值 ≥6）
+  [PASS] ③ 标题文本区（UI_TEXT 墨量）: 区域 (124, 14, 760, 58) 内 (240, 240, 240)±16 像素 190（阈值 ≥40）
+  [PASS] ③ 主状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 8, 1272, 34) 内 (184, 188, 184)±16 像素 202（阈值 ≥60）
+  [PASS] ③ 次状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 38, 1272, 64) 内 (184, 188, 184)±16 像素 93（阈值 ≥40）
+  [PASS] ④ 起点 MIXER（对齐 1/5）
+  [PASS] ④ 锚点单按 tab 前进一页（对齐 1）
+  [PASS] ④ 前提成立：批内 UI 仍 SAMPLE，3 次按下之间无拍执行（时序下界余量 10.7ms，仅作参考）
+  [PASS] ④ 3 次 tab 只前进一页（SAMPLE→DSYN）
+  [PASS] ④ 再 6 拍无第二次前进
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-05-tab3-final.png  (1280x720 rgb565)
+  [PASS] ④ 壳底（UI_PANEL）: (620,4) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ④ 播放键底（UI_PANEL_HI）: (16,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ④ ⋮ 按钮底（UI_PANEL_HI）: (70,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ④ ⋮ 三点（UI_TEXT）: 区域 (64, 12, 112, 60) 内 (240, 240, 240)±16 像素 12（阈值 ≥6）
+  [PASS] ④ 标题文本区（UI_TEXT 墨量）: 区域 (124, 14, 760, 58) 内 (240, 240, 240)±16 像素 134（阈值 ≥40）
+  [PASS] ④ 主状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 8, 1272, 34) 内 (184, 188, 184)±16 像素 202（阈值 ≥60）
+  [PASS] ④ 次状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 38, 1272, 64) 内 (184, 188, 184)±16 像素 93（阈值 ≥40）
+  [PASS] ⑤ 起点 TOOLS
+  [PASS] ⑤ TOOLS 落地：built=1 page=tools state=built（期望 1 / tools / built）
+  [PASS] ⑤ 跨页 TOOLS→SEQ
+  [PASS] ⑤ 原当前页 TOOLS state=unbuilt delta=0（期望 unbuilt / 0）
+  [PASS] ⑤ 落地 SEQ：built=1 page=seq（期望 1 / seq = 单页作用域）
+  [PASS] ⑤ SEQ 首建 build_ms=2ms（0 < x ≤100）
+  [PASS] ⑤ 同页重入（UI seq 再发一次）
+  [PASS] ⑤ 同页重入不重建：delta/build_ms (1176, 2)（期望 1176 / 2）
+  [PASS] ⑥ 起点 MIXER
+  [PASS] ⑥ UI CLICK 88 36（⋮ 中心）
+  [PASS] ⑥ ⋮ 开菜单：open=1 sel=5 page=mixer（期望 1 / 5 / mixer = 当前页行）
+  [PASS] ⑥ 开菜单不改页（仍 MIXER）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-06-menu.png  (1280x720 rgb565)
+  [PASS] ⑥ 面板底色（UI_PANEL）: (500,28) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ⑥ 分隔带（UI_PANEL_HI）: (184,609) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑥ 选中行底（UI_PANEL_SEL）: 区域 (127, 211, 521, 245) 内 (32, 36, 32)±10 像素 12834（阈值 ≥5000）
+  [PASS] ⑥ 选中行强调条（UI_ACCENT）: (129,228) 实测 (24,204,112) ≈ 期望 (24,204,112)（容差 16）
+  [PASS] ⑥ 未选中页行底（UI_PANEL）: (500,28) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ⑥ UI CLICK 菜单行 SONG
+  [PASS] ⑥ 菜单行点选落页 SONG
+  [PASS] ⑥ 点行落页后菜单已关（open=0）
+  [PASS] ⑥ UI CLICK 面板外 900,400
+  [PASS] ⑥ 面板外点关闭菜单（open=0）
+  [PASS] ⑥ 面板外点不改页（仍 SONG）
+  [PASS] ⑥ 分隔带点不关闭（open=1）
+  [PASS] ⑥ ⋮ 再点关闭菜单（open=0）
+  [PASS] ⑥ 菜单开合不改页（仍 SONG）
+  [PASS] ⑥ UI MENU OPEN（合法）: open=1（sel=3 page=song items=17）
+  [PASS] ⑥ UI MENU SEL 16（Redo 行，page=-）: open=1 sel=16 page=-（实测 open=1 sel=16 page=-）
+  [PASS] ⑥ SEL 16 的 page=-（期望 - = Undo/Redo）
+  [PASS] ⑥ NEXT 从末行环绕到 0（sel=0）
+  [PASS] ⑥ PREV 从 0 环绕到 16（sel=16）
+  [PASS] ⑥ UI MENU SEL 17 越界（17 项 0..16）
+  [PASS] ⑥ UI MENU 未知子命令 → 用法错误
+  [PASS] ⑥ UI MENU CLOSE（合法）: open=0
+  [PASS] ⑥ 菜单未开时 SEL → UI ERR menu (closed)
+  [PASS] ⑥ 菜单未开时 NEXT → UI ERR menu (closed)
+  [PASS] ⑥ UI TAB 已删除 → UI ERR tab_removed
+  [PASS] ⑥ UI SUB 已删除 → UI ERR tab_removed
+  [PASS] ⑥ 令牌错误不改页（仍 SONG）
+  [PASS] ⑥ 菜单开（⑥ 帮助器）: open=1（sel=3 page=song items=17）
+  [PASS] ⑥ 菜单选 presets: open=1 sel=11 page=presets（实测 open=1 sel=11 page=presets）
+  [PASS] ⑥ ENTER 落页 presets (10)
+  [PASS] ⑥ 落页后菜单已关（open=0 sel=11）
+  [PASS] ⑥ menu_go 落页后 UI MEM page=presets
+  [PASS] ⑥g 起点 MIXER（对齐 1/5）
+  [PASS] ⑥g 批内切页后页=11（期望 11 = SONG；同步切页立即生效）
+  [PASS] ⑥g 同拍切页胜出：1s 后仍 SONG（待切页已丢弃，R30）
+  [PASS] ⑥g 再 6 拍仍 SONG（无 SAMPLE 回跳）
+  [PASS] ⑦ 起点 SEQ
+  [PASS] ⑦ TAB → live (21)
+  [PASS] ⑦ TAB → patterns (22)
+  [PASS] ⑦ TAB → song (11)
+  [PASS] ⑦ TAB → sound (6)
+  [PASS] ⑦ TAB → mixer (1)
+  [PASS] ⑦ TAB → sample (8)
+  [PASS] ⑦ TAB → dsyn (12)
+  [PASS] ⑦ TAB → fm6p (13)
+  [PASS] ⑦ TAB → tools (18)
+  [PASS] ⑦ TAB → projects (9)
+  [PASS] ⑦ TAB → presets (10)
+  [PASS] ⑦ TAB → system (14)
+  [PASS] ⑦ TAB → device (19)
+  [PASS] ⑦ TAB → recorder (23)
+  [PASS] ⑦ 第 15 步 TAB 回卷 → seq (20)
+  [PASS] ⑦ ESC 前：UI presets
+  [PASS] ⑦ ESC 回 SEQ
+  [PASS] ⑦ 菜单开时 TAB → 关菜单 + 轮转一页（seq→live）
+  [PASS] ⑦ 菜单开时 TAB 后菜单已关（open=0）
+  [PASS] ⑦ 回到 SEQ
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-07-tab-cycle.png  (1280x720 rgb565)
+  [PASS] ⑦ 壳底（UI_PANEL）: (620,4) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ⑦ 播放键底（UI_PANEL_HI）: (16,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑦ ⋮ 按钮底（UI_PANEL_HI）: (70,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑦ ⋮ 三点（UI_TEXT）: 区域 (64, 12, 112, 60) 内 (240, 240, 240)±16 像素 12（阈值 ≥6）
+  [PASS] ⑦ 标题文本区（UI_TEXT 墨量）: 区域 (124, 14, 760, 58) 内 (240, 240, 240)±16 像素 108（阈值 ≥40）
+  [PASS] ⑦ 主状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 8, 1272, 34) 内 (184, 188, 184)±16 像素 202（阈值 ≥60）
+  [PASS] ⑦ 次状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 38, 1272, 64) 内 (184, 188, 184)±16 像素 93（阈值 ≥40）
+  [PASS] ⑦ UI MEM registered=15 sum_est=99840 页行=15 page=seq（期望 15 / 99,840 / 15 / seq）
+  [PASS] ⑧ 起点 SEQ
+  [PASS] ⑧ 预热：UI mixer
+  [PASS] ⑧ 预热：UI seq
+  [PASS] ⑧ 往返 1/10：UI mixer
+  [PASS] ⑧ 往返 1/10：UI seq
+  [PASS] ⑧ 往返 2/10：UI mixer
+  [PASS] ⑧ 往返 2/10：UI seq
+  [PASS] ⑧ 往返 3/10：UI mixer
+  [PASS] ⑧ 往返 3/10：UI seq
+  [PASS] ⑧ 往返 4/10：UI mixer
+  [PASS] ⑧ 往返 4/10：UI seq
+  [PASS] ⑧ 往返 5/10：UI mixer
+  [PASS] ⑧ 往返 5/10：UI seq
+  [PASS] ⑧ 往返 6/10：UI mixer
+  [PASS] ⑧ 往返 6/10：UI seq
+  [PASS] ⑧ 往返 7/10：UI mixer
+  [PASS] ⑧ 往返 7/10：UI seq
+  [PASS] ⑧ 往返 8/10：UI mixer
+  [PASS] ⑧ 往返 8/10：UI seq
+  [PASS] ⑧ 往返 9/10：UI mixer
+  [PASS] ⑧ 往返 9/10：UI seq
+  [PASS] ⑧ 往返 10/10：UI mixer
+  [PASS] ⑧ 往返 10/10：UI seq
+  [PASS] ⑧ 10 次 SEQ↔MIXER 往返后 pool_free 变化 52200 → 52176（Δ=-24B，允许 |Δ| ≤ 128B：styles_init 只跑一次）
+  [PASS] ⑧ 单次往返的最大池下降 24B ≤ 128B（无逐次增长）
+  [PASS] ⑨ UI seq（壳默认帧）
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-09-shell.png  (1280x720 rgb565)
+  [PASS] ⑨ 默认帧 壳底（UI_PANEL）: (620,4) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ⑨ 默认帧 播放键底（UI_PANEL_HI）: (16,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑨ 默认帧 ⋮ 按钮底（UI_PANEL_HI）: (70,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑨ 默认帧 ⋮ 三点（UI_TEXT）: 区域 (64, 12, 112, 60) 内 (240, 240, 240)±16 像素 12（阈值 ≥6）
+  [PASS] ⑨ 默认帧 标题文本区（UI_TEXT 墨量）: 区域 (124, 14, 760, 58) 内 (240, 240, 240)±16 像素 108（阈值 ≥40）
+  [PASS] ⑨ 默认帧 主状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 8, 1272, 34) 内 (184, 188, 184)±16 像素 202（阈值 ≥60）
+  [PASS] ⑨ 默认帧 次状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 38, 1272, 64) 内 (184, 188, 184)±16 像素 93（阈值 ≥40）
+  [PASS] ⑨ 播放键 ▶（未走带）：右段墨量 16 < 70（三角斜边，不是方块）
+  [PASS] ⑨ KEY 0x4D：playing=1 = 1
+  帧缓冲: 1280x720 rgb565 (1843200 字节)
+  [SHOT] /home/kenn/projects/sloop-fm1-tab5/firmware/build/verify/inject-nav-20261211-103205-nav-09-playing.png  (1280x720 rgb565)
+  [PASS] ⑨ 走带帧 壳底（UI_PANEL）: (620,4) 实测 (8,12,8) ≈ 期望 (8,12,8)（容差 10）
+  [PASS] ⑨ 走带帧 播放键底（UI_PANEL_HI）: (16,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑨ 走带帧 ⋮ 按钮底（UI_PANEL_HI）: (70,20) 实测 (24,24,24) ≈ 期望 (24,24,24)（容差 10）
+  [PASS] ⑨ 走带帧 ⋮ 三点（UI_TEXT）: 区域 (64, 12, 112, 60) 内 (240, 240, 240)±16 像素 12（阈值 ≥6）
+  [PASS] ⑨ 走带帧 标题文本区（UI_TEXT 墨量）: 区域 (124, 14, 760, 58) 内 (240, 240, 240)±16 像素 108（阈值 ≥40）
+  [PASS] ⑨ 走带帧 主状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 8, 1272, 34) 内 (184, 188, 184)±16 像素 202（阈值 ≥60）
+  [PASS] ⑨ 走带帧 次状态文本区（UI_TEXT_DIM 墨量）: 区域 (768, 38, 1272, 64) 内 (184, 188, 184)±16 像素 93（阈值 ≥40）
+  [PASS] ⑨ 播放键 ■（走带中）：右段墨量 68 ≥ 40（方块）
+  [PASS] ⑨ KEY 0x4D 再按：playing=0（收口） = 0
+  [PASS] ⑩ 单页作用域全矩阵 210/210 对通过（built=1 / page / pool_free ≥ 4,096 / 源页 unbuilt）
+  [PASS] LVGL 任务栈最小余量（nav 全场景）lvgl_stack_free=4136B（≥2048）
+  [PASS] 复位 UI seq
+  [PASS] LIVEHASH 入口 2B3FB20F == 出口 2B3FB20F
+[PASS] nav: 全部断言与像素抽检通过；WARN=0

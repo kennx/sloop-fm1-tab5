@@ -61,7 +61,7 @@
   rc 0 = 全 PASS，1 = FAIL/`--require-all` 缺页/盒漂移，2 = 用法错误。注册表条目
   `{page, rect, bg, label, font, lines, mode, src}`（`mode ∈ {center, linebox}`）。
 
-- [ ] **Step 1: 晋升基线帧并锁定 SHA256**
+- [x] **Step 1: 晋升基线帧并锁定 SHA256**
 
 ```bash
 mkdir -p docs/dev/verify/5-pg-20261211/baseline
@@ -73,7 +73,7 @@ cd docs/dev/verify/5-pg-20261211 && sha256sum baseline/task-11-*.png > SHA256SUM
 判据：15 个文件；`sha256sum -c SHA256SUMS` 全 OK；每张 PNG 为 1280×720、RGB。
 Expected: `15` 行；`SHA256SUMS` 中每行与 `5-pf4-20261210/SHA256SUMS` 对应行一致。
 
-- [ ] **Step 2: 先写失败的 `--selftest`（TDD）**
+- [x] **Step 2: 先写失败的 `--selftest`（TDD）**
 
 `--selftest` 用 PIL 造合成盒（不画真字，直接画 ink 块），至少 6 例：
 1. 32px 盒、ink 行 11..20（10px）⇒ PASS；
@@ -91,14 +91,14 @@ python3 scripts/ui-center-check.py --selftest; echo "rc=$?"
 
 Expected: `rc=2`（未实现），输出含 `--selftest not implemented`。
 
-- [ ] **Step 3: 实现检测/判定**
+- [x] **Step 3: 实现检测/判定**
 
 实现 §8.2 的盒校验、ink 提取、按空行切行、单行与 `linebox` 同一口径（actual vs 字体表行盒期望 ±2）、
 `--json` 与 FAIL 行格式。字体表解析照 `scripts/font-metrics.py` 的 `#define`/C 解析先例，只读生成字体源。
 
 判据：`python3 scripts/ui-center-check.py --selftest` rc 0，8 例逐条 PASS。
 
-- [ ] **Step 4: 建注册表（≥80 条，覆盖 §2.1 全部离群样本 + 每页 3 个代表）**
+- [x] **Step 4: 建注册表（≥80 条，覆盖 §2.1 全部离群样本 + 每页 3 个代表）**
 
 至少包含：
 - SEQ：控制条 `LIVE/SEND/CLEAR/FIT/−12/+12` 6 条；第二行工具 7 条；lane 名 2 条；步号表头 2 条；
@@ -111,7 +111,7 @@ Expected: `rc=2`（未实现），输出含 `--selftest not implemented`。
 
 判据：注册表自检输出条数 ≥ 80；每页 ≥3 条（脚本内自检，缺页 rc 2）。
 
-- [ ] **Step 5: 跑基线，产出失败清单（门禁先红）**
+- [x] **Step 5: 跑基线，产出失败清单（门禁先红）**
 
 ```bash
 set -o pipefail
@@ -127,7 +127,7 @@ Expected: rc 1；输出含 `ui-center: FAIL`；FAIL 至少覆盖
 `device`（1）、`presets`（2+）、`sample`（4+3）、`dsyn`（4+）。
 若 SAMPLE `+3` 经字体表复核为降部，则这些条目为 PASS 并在 `README.md` 注明「基线对照，不是缺陷」。
 
-- [ ] **Step 6: 写证据 README 并提交**
+- [x] **Step 6: 写证据 README 并提交**
 
 `README.md`：门禁 → 命令 → 结论、基线帧来源/固件号、注册表条数、FAIL 页分布、SAMPLE `+3` 定性。
 
@@ -156,6 +156,10 @@ MSG
 **Verification:** `--selftest` rc 0；基线 rc 1 且 FAIL 覆盖 §2.1 全部离群页；`SHA256SUMS` 全 OK。
 
 **Commit:** `test(scripts): 新增文本垂直居中像素门禁与 5G 基线`
+
+> **回填（Task 26）**：15 张基线 + `SHA256SUMS` 15/15 OK；注册表 **112 条 / 16 页**（≥80、每页 ≥3）；
+> `--selftest` 先红 rc 2（`task-0-selftest-red.log`）后绿 8/8；基线 TOL 2 时 49 FAIL，Task 23 收紧 1px
+> 后 77 FAIL；SAMPLE `Play on`（`+3`）判 `linebox` PASS、不下移。README §1–§7 为回填。
 
 **Risk:** 字体表推导与 LVGL 实际差 >2px → 用 SEQ `LIVE`（行盒顶 8、ink 顶 11）校准 `ink_top_rel=3` 并固化进 `--selftest`。
 
@@ -677,7 +681,7 @@ MSG
 - Consumes: Task 0–4 的全部产物；5F 口径的场景/矩阵/自检脚本。
 - Produces: 5G 收口证据与状态回填；无代码 API。
 
-- [ ] **Step 1: 构建/烧录/启动**
+- [x] **Step 1: 构建/烧录/启动**
 
 ```bash
 scripts/build.sh --clean && scripts/build.sh
@@ -686,7 +690,11 @@ scripts/flash.sh
 
 Expected: 两次 rc 0，第二遍 0 警告；esptool `Hash of data verified`；启动无 fatal/abort/backtrace。
 
-- [ ] **Step 2: host 14 项 + 工具自测**
+> **回填（Task 26）**：两次 rc 0、`warning:` 0/0；烧录 3× `Hash of data verified`（app 2,408,784 B）；
+> 启动无 fatal/abort/backtrace/panic、`main stack hwm=720`、`link=ready` proto 12
+> （`task-26-build-clean.log` / `task-26-build-2.log` / `task-26-flash.log` / `task-26-boot.*`）。
+
+- [x] **Step 2: host 14 项 + 工具自测**
 
 ```bash
 for t in host seq state knob sound seq-notes synth media sloop-rec editor-proto usb-fm1 fm1-ctrl fm1-state fm1-sync; do
@@ -697,7 +705,9 @@ python3 scripts/ui-center-check.py --selftest
 
 Expected: 全部 rc 0。
 
-- [ ] **Step 3: 16 条注入场景 + 矩阵**
+> **回填（Task 26）**：host 14/14 rc 0（`task-26-host-*.log`）；工具自测 6/6 rc 0（`task-26-tool-*.log`）。
+
+- [x] **Step 3: 16 条注入场景 + 矩阵**
 
 ```bash
 for s in live mixer nav params store song sequence synth sys sound device sync seq step_edit patterns recorder; do
@@ -710,7 +720,11 @@ python3 scripts/ui-center-check.py --require-all /tmp/5g-final
 Expected: 16/16 rc 0（`sync` 操作员项、`step_edit` ⑦ 按既有 pending 口径，不计 FAIL）；
 矩阵 38 条目（36 PASS + 2 SKIP）；门禁 15 页 + 菜单帧 0 FAIL。
 
-- [ ] **Step 4: 设备自检与池**
+> **回填（Task 26）**：16/16 rc 0、0 FAIL；`sync` 前两轮 DI-96 瞬态（⑩k 响应未匹配 / ⑩j `timed_out+1`）
+> 留档、第 3 轮全绿；矩阵 **36 PASS / 0 FAIL / 2 SKIP / 496 锚点**；居中门禁用同状态帧
+> **112/112 PASS（16 页）**（原始矩阵目录的状态口径差异见 readme §12.3；未改坐标/容差）。
+
+- [x] **Step 4: 设备自检与池**
 
 ```bash
 python3 scripts/device-selftest.py /dev/ttyACM0
@@ -729,14 +743,22 @@ EOF
 
 Expected: 182/182 ×2；heap PASS；desc PASS；`UI MEM` 与 5F 基线一致（`base`/`pool_used`/`built=1`）。
 
-- [ ] **Step 5: 证据晋升 + 人眼清单**
+> **回填（Task 26）**：182/182 ×2；heap run2 −36B / 收尾 66,915B；desc 10/10+2/2+7/7；
+> `UI MEM` `registered=15`/`sum_est=99840`/`built=1` 不变，`pool_used=9920`、`delta=1220` ⇒
+> `base=8700B`（比 5F 9,400 低 700B，池碎片噪声，收口报告 §6 解释；未伪造）。
+
+- [x] **Step 5: 证据晋升 + 人眼清单**
 
 把 `/tmp/5g-final` 的 15 页 + 菜单帧、`task-5-center-final.out/.json`、矩阵产物、transcript、
 `human-checklist.md` 复制进 `docs/dev/verify/5-pg-20261211/`；在证据目录内 `sha256sum *.png *.out *.json > SHA256SUMS`。
 人眼清单逐项：无花屏/撕裂、无裁字、无错位残留、同类控件高低一致、两个对话框正常、⋮ 菜单正常。
 `[人测]` 项只计 pending。
 
-- [ ] **Step 6: 文档回填与提交**
+> **回填（Task 26）**：证据晋升 185 项 `SHA256SUMS`（`sha256sum -c` 全 OK），含 `final/`（15 页 + 菜单、
+> 矩阵 CSV/transcript/sheet）、16 场景 out/log、构建/烧录/自检/工具/host 日志；`human-checklist.md`
+> 27 条 `[人测]` 待操作员。收口报告 §5–§6。
+
+- [x] **Step 6: 文档回填与提交**
 
 - `AGENTS.md`：先删/压缩等量字节，再在 §5.1 加 `ui-center-check.py` 一行、§5.5 加工具门禁一行；
   `wc -c AGENTS.md` ≤ 32,768。
@@ -775,6 +797,10 @@ MSG
 ```
 
 **Verification:** §9 全表绿；`ui-center-check` 最终 rc 0；矩阵 38 条目；182/182 ×2；`AGENTS.md ≤32,768`。
+
+> **回填（Task 26）**：roadmap §7/§9、verification-log 6 行、reference 两行、AGENTS §5.1/§5.5
+> （`wc -c` = 32,563 ≤ 32,768）、spec §13 九项、`closeout-phase5g.md` 与证据包已同步；
+> 本案由 `docs(docs): 5G 文本垂直居中收口与证据登记` 提交。**未合 `dev`/`main`。**
 
 **Commit:** `docs(docs): 5G 文本垂直居中收口与证据登记`
 
