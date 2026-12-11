@@ -1,0 +1,1334 @@
+[
+  {
+    "page": "sound",
+    "rect": [
+      16,
+      76,
+      288,
+      32
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "ENGINE FM6",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_sound.c:draw_text",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 11,
+    "expected_bottom": 11,
+    "actual_top": 11,
+    "actual_bottom": 11,
+    "d": 0,
+    "ink_bbox": [
+      35,
+      87,
+      286,
+      96
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      320,
+      76,
+      384,
+      32
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "PRESET TIME EP",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_sound.c:draw_text",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 11,
+    "expected_bottom": 11,
+    "actual_top": 11,
+    "actual_bottom": 11,
+    "d": 0,
+    "ink_bbox": [
+      339,
+      87,
+      686,
+      96
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      962,
+      76,
+      72,
+      32
+    ],
+    "bg": [
+      32,
+      36,
+      32
+    ],
+    "label": "1",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_sound.c:336",
+    "found_bg": [
+      32,
+      36,
+      32
+    ],
+    "expected_top": 11,
+    "expected_bottom": 11,
+    "actual_top": 11,
+    "actual_bottom": 11,
+    "d": 0,
+    "ink_bbox": [
+      995,
+      87,
+      1001,
+      96
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      1038,
+      76,
+      72,
+      32
+    ],
+    "bg": [
+      8,
+      12,
+      8
+    ],
+    "label": "2",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_sound.c:336",
+    "found_bg": [
+      8,
+      12,
+      8
+    ],
+    "expected_top": 11,
+    "expected_bottom": 11,
+    "actual_top": 11,
+    "actual_bottom": 11,
+    "d": 0,
+    "ink_bbox": [
+      1071,
+      87,
+      1077,
+      96
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      1114,
+      76,
+      72,
+      32
+    ],
+    "bg": [
+      8,
+      12,
+      8
+    ],
+    "label": "3",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_sound.c:336",
+    "found_bg": [
+      8,
+      12,
+      8
+    ],
+    "expected_top": 11,
+    "expected_bottom": 11,
+    "actual_top": 11,
+    "actual_bottom": 11,
+    "d": 0,
+    "ink_bbox": [
+      1147,
+      87,
+      1152,
+      96
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      1190,
+      76,
+      72,
+      32
+    ],
+    "bg": [
+      8,
+      12,
+      8
+    ],
+    "label": "4",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_sound.c:336",
+    "found_bg": [
+      8,
+      12,
+      8
+    ],
+    "expected_top": 11,
+    "expected_bottom": 11,
+    "actual_top": 11,
+    "actual_bottom": 11,
+    "d": 0,
+    "ink_bbox": [
+      1223,
+      87,
+      1228,
+      96
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      1096,
+      112,
+      80,
+      40
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "-",
+    "font": "jbmono_28",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_params.c:889",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 19,
+    "expected_bottom": 18,
+    "actual_top": 19,
+    "actual_bottom": 18,
+    "d": 1,
+    "ink_bbox": [
+      1131,
+      131,
+      1139,
+      133
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "sound",
+    "rect": [
+      1184,
+      112,
+      80,
+      40
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "+",
+    "font": "jbmono_28",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_params.c:889",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 14,
+    "expected_bottom": 12,
+    "actual_top": 14,
+    "actual_bottom": 12,
+    "d": 2,
+    "ink_bbox": [
+      1216,
+      126,
+      1229,
+      139
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      24,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "MUTE",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      53,
+      625,
+      83,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      128,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "SOLO",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      157,
+      625,
+      186,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      232,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "EDITING",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      249,
+      625,
+      303,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      336,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "MUTE",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      365,
+      625,
+      395,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      440,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "SOLO",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      469,
+      625,
+      498,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      544,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "EDIT",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      573,
+      625,
+      603,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      648,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "MUTE",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      677,
+      625,
+      707,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      752,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "SOLO",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      781,
+      625,
+      810,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      856,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "EDIT",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      885,
+      625,
+      915,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      960,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "MUTE",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      989,
+      625,
+      1019,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      1064,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "SOLO",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      1093,
+      625,
+      1122,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "mixer",
+    "rect": [
+      1168,
+      608,
+      88,
+      44
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "EDIT",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_mixer.c:180",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 17,
+    "expected_bottom": 17,
+    "actual_top": 17,
+    "actual_bottom": 17,
+    "d": 0,
+    "ink_bbox": [
+      1197,
+      625,
+      1227,
+      634
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "fm6p",
+    "rect": [
+      75,
+      241,
+      248,
+      30
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "FI",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_fm6p.c:354",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 10,
+    "expected_bottom": 10,
+    "actual_top": 11,
+    "actual_bottom": 9,
+    "d": 2,
+    "ink_bbox": [
+      82,
+      252,
+      137,
+      261
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "fm6p",
+    "rect": [
+      21,
+      289,
+      78,
+      30
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "Init",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_fm6p.c:354",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 9,
+    "expected_bottom": 10,
+    "actual_top": 9,
+    "actual_bottom": 10,
+    "d": -1,
+    "ink_bbox": [
+      45,
+      298,
+      75,
+      308
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "fm6p",
+    "rect": [
+      80,
+      136,
+      100,
+      30
+    ],
+    "bg": [
+      24,
+      204,
+      112
+    ],
+    "label": "1 - FM6",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_fm6p.c:354",
+    "found_bg": [
+      24,
+      204,
+      112
+    ],
+    "expected_top": 10,
+    "expected_bottom": 10,
+    "actual_top": 10,
+    "actual_bottom": 10,
+    "d": 0,
+    "ink_bbox": [
+      103,
+      146,
+      157,
+      155
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "fm6p",
+    "rect": [
+      552,
+      136,
+      140,
+      30
+    ],
+    "bg": [
+      24,
+      204,
+      112
+    ],
+    "label": "Read from track",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_fm6p.c:354",
+    "found_bg": [
+      24,
+      204,
+      112
+    ],
+    "expected_top": 10,
+    "expected_bottom": 10,
+    "actual_top": 10,
+    "actual_bottom": 10,
+    "d": 0,
+    "ink_bbox": [
+      571,
+      146,
+      673,
+      155
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "tools",
+    "rect": [
+      24,
+      192,
+      360,
+      140
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "CLEAR SEQ",
+    "font": "jbmono_28",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_tools.c:126",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 59,
+    "expected_bottom": 55,
+    "actual_top": 59,
+    "actual_bottom": 55,
+    "d": 4,
+    "ink_bbox": [
+      129,
+      251,
+      277,
+      276
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "tools",
+    "rect": [
+      408,
+      192,
+      360,
+      140
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "INIT SOUND",
+    "font": "jbmono_28",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_tools.c:126",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 59,
+    "expected_bottom": 60,
+    "actual_top": 59,
+    "actual_bottom": 60,
+    "d": -1,
+    "ink_bbox": [
+      506,
+      251,
+      670,
+      271
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "tools",
+    "rect": [
+      792,
+      192,
+      360,
+      140
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "NEW",
+    "font": "jbmono_28",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_tools.c:126",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 59,
+    "expected_bottom": 60,
+    "actual_top": 59,
+    "actual_bottom": 60,
+    "d": -1,
+    "ink_bbox": [
+      948,
+      251,
+      995,
+      271
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "tools",
+    "rect": [
+      24,
+      428,
+      180,
+      56
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "QNT ON",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_tools.c:223",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 23,
+    "expected_bottom": 20,
+    "actual_top": 23,
+    "actual_bottom": 20,
+    "d": 3,
+    "ink_bbox": [
+      91,
+      451,
+      136,
+      463
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "tools",
+    "rect": [
+      216,
+      428,
+      180,
+      56
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "MODE FREE",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_tools.c:223",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 23,
+    "expected_bottom": 23,
+    "actual_top": 23,
+    "actual_bottom": 23,
+    "d": 0,
+    "ink_bbox": [
+      271,
+      451,
+      341,
+      460
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "tools",
+    "rect": [
+      408,
+      428,
+      180,
+      56
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "START NOTE",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_tools.c:223",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 23,
+    "expected_bottom": 23,
+    "actual_top": 23,
+    "actual_bottom": 23,
+    "d": 0,
+    "ink_bbox": [
+      459,
+      451,
+      537,
+      460
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "system",
+    "rect": [
+      24,
+      246,
+      420,
+      44
+    ],
+    "bg": [
+      8,
+      12,
+      8
+    ],
+    "label": "LIGHTS",
+    "font": "jbmono_20",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_system.c:131",
+    "found_bg": [
+      8,
+      12,
+      8
+    ],
+    "expected_top": 14,
+    "expected_bottom": 16,
+    "actual_top": 14,
+    "actual_bottom": 16,
+    "d": -2,
+    "ink_bbox": [
+      38,
+      260,
+      274,
+      273
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "system",
+    "rect": [
+      24,
+      582,
+      140,
+      44
+    ],
+    "bg": [
+      8,
+      12,
+      8
+    ],
+    "label": "SELFTEST",
+    "font": "jbmono_20",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_system.c:140",
+    "found_bg": [
+      8,
+      12,
+      8
+    ],
+    "expected_top": 14,
+    "expected_bottom": 16,
+    "actual_top": 14,
+    "actual_bottom": 16,
+    "d": -2,
+    "ink_bbox": [
+      37,
+      596,
+      130,
+      609
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "system",
+    "rect": [
+      304,
+      148,
+      140,
+      30
+    ],
+    "bg": [
+      24,
+      24,
+      24
+    ],
+    "label": "OFF",
+    "font": "jbmono_20",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_system.c:140",
+    "found_bg": [
+      24,
+      24,
+      24
+    ],
+    "expected_top": 7,
+    "expected_bottom": 9,
+    "actual_top": 7,
+    "actual_bottom": 9,
+    "d": -2,
+    "ink_bbox": [
+      357,
+      155,
+      390,
+      168
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "device",
+    "rect": [
+      960,
+      580,
+      296,
+      63
+    ],
+    "bg": [
+      24,
+      204,
+      112
+    ],
+    "label": "COMPANION",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_device.c:248",
+    "found_bg": [
+      24,
+      204,
+      112
+    ],
+    "expected_top": 26,
+    "expected_bottom": 27,
+    "actual_top": 26,
+    "actual_bottom": 27,
+    "d": -1,
+    "ink_bbox": [
+      1073,
+      606,
+      1142,
+      615
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "device",
+    "rect": [
+      16,
+      108,
+      600,
+      36
+    ],
+    "bg": [
+      0,
+      0,
+      0
+    ],
+    "label": "Felucca 1209:0001",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_device.c:172",
+    "found_bg": [
+      0,
+      0,
+      0
+    ],
+    "expected_top": 13,
+    "expected_bottom": 13,
+    "actual_top": 13,
+    "actual_bottom": 13,
+    "d": 0,
+    "ink_bbox": [
+      49,
+      121,
+      191,
+      130
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  },
+  {
+    "page": "device",
+    "rect": [
+      16,
+      180,
+      600,
+      36
+    ],
+    "bg": [
+      0,
+      0,
+      0
+    ],
+    "label": "FELUCCA SLOOP 2.8.5",
+    "font": "jbmono_14",
+    "lines": 1,
+    "mode": "center",
+    "src": "page_device.c:172",
+    "found_bg": [
+      0,
+      0,
+      0
+    ],
+    "expected_top": 13,
+    "expected_bottom": 13,
+    "actual_top": 13,
+    "actual_bottom": 13,
+    "d": 0,
+    "ink_bbox": [
+      49,
+      193,
+      199,
+      202
+    ],
+    "verdict": "PASS",
+    "reason": ""
+  }
+]

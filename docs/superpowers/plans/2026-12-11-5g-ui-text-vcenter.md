@@ -401,14 +401,22 @@ MSG
 - Consumes: `seq_draw_text_area[_top]()`（Task 1）、`ui_text_pad_top[_n]()`（Task 1）。
 - Produces: 无新 API。
 
-- [ ] **Step 1: 逐页替换 `pad_top` 魔法数**
+- [x] **Step 1: 逐页替换 `pad_top` 魔法数**
+
+> **回填（Task 24）**：MIXER 按钮 44 盒 → 14；SYSTEM 行 44 → 11（jbmono_20 行高 21）、芯片 30 → 4；
+> TOOLS 大 chip 140 → 55；参数页 ± 40 → 5（jbmono_28 行高 30）。`page_dsyn.c:834` 保留：Montserrat 16
+> 在 32 盒 pad 6 已符合其行高，不在本批字体表内。
 
 按 Spec §7.3 表逐项替换；`page_dsyn.c:834`（Montserrat 16，32 盒 = 6）保留。每个保留项写理由。
 
 判据：`cd firmware/components/sloop_ui/src && grep -rn "pad_top" page_mixer.c page_sound.c page_tools.c page_system.c page_fm6p.c page_device.c page_params.c`
 只剩公式调用或已记录的上内边距。
 
-- [ ] **Step 2: 自绘 helper 改委托 + 传真盒**
+- [x] **Step 2: 自绘 helper 改委托 + 传真盒**
+
+> **回填（Task 24）**：SOUND/FM6P `draw_text` 委托 `seq_draw_text_area`；选择条/提示行删除 `+6`，
+> FM6P chip/按钮删除 `+6/+7`；TOOLS REC 标题/三格删除 `+8/+18`；DEVICE 行删除 `+8`、模式按钮删除
+> `(H−20)/2`；参数页 SOUND 页眉行删除 `+6`（名字缓冲仍需 `text_local`，用同一 `ui_text_pad_top` 公式）。
 
 `page_sound.c`/`page_fm6p.c` 的私有 `draw_text`、`page_device.c` 的 `draw_row`、`page_tools.c` 的内联
 `lv_draw_label`：保留各自签名，内部改调 `seq_draw_text_area()`；调用点把 `y+6/+7/+8/+18` 收回真实盒
@@ -417,7 +425,12 @@ MSG
 判据：`page_sound.c`/`page_fm6p.c`/`page_device.c`/`page_tools.c` 不再出现手调文本 y 常量
 （`+6`/`+7`/`+8`/`+18` 仅允许出现在非文本布局）。
 
-- [ ] **Step 3: 构建 + 烧录 + 逐页截屏 + 门禁**
+- [x] **Step 3: 构建 + 烧录 + 逐页截屏 + 门禁**
+
+> **回填（Task 24）**：build ×2 rc 0（0 警告）；flash 3× `Hash of data verified`；矩阵 rc 0（18 帧，
+> `device-no-link` 按硬件条件 SKIP）。门禁帧：mixer/tools/system/fm6p 取 `-default`，device 取
+> `-connected`（基线为已连接态），sound 取新抓 `track1`（矩阵 default 选中轨 2，与基线轨 1 底色不同会
+> `BOX DRIFT`）。6 页 36 框（8/12/6/3/4/3）全 PASS；证据 `task-24-batch-a.{out,json}` + `task-24-*.png`。
 
 ```bash
 scripts/build.sh && scripts/flash.sh
@@ -428,7 +441,10 @@ python3 scripts/ui-center-check.py /tmp/5g-batch-a
 
 Expected: 构建 0 警告；门禁这 6 页 0 FAIL。
 
-- [ ] **Step 4: 场景回归**
+- [x] **Step 4: 场景回归**
+
+> **回填（Task 24）**：`mixer`/`sound`/`sys`/`params`/`device` 五条场景全部 rc 0、`WARN=0`；FM-1 在链，
+> `device.sh` 无 SKIP；未放宽任何断言。
 
 ```bash
 scripts/inject/mixer.sh /dev/ttyACM0
@@ -441,7 +457,11 @@ scripts/inject/device.sh /dev/ttyACM0 || true   # 未接 FM-1 的条件分支
 Expected: 已接条件下 rc 0；`device.sh` 未接条件按既有 SKIP/WARN 口径，不新增 FAIL；
 `params.sh` 覆盖 `page_params.c`（不在 15 页注册表内，用场景 + 截屏验证）。
 
-- [ ] **Step 5: 池/对象不变量**
+- [x] **Step 5: 池/对象不变量**
+
+> **回填（Task 24）**：`UI seq` → `UI MEM pool_used=10668 pool_free=52544 pool_total=63212 built=1
+> sum_est=99840`，SEQ `delta=1192`（base 9476）。5F 收口 base 9,400；差值落在 5F 多次 `page=seq`
+> 读数 9,328–9,580 的池噪声内，文本 API 不建对象、各页 est 未变。
 
 ```bash
 # 经 console 切到 SEQ 单页并读 UI MEM
@@ -457,7 +477,11 @@ EOF
 
 Expected: `built=1`；`pool_used/base` 与 5F 收口记录一致（±0B）。
 
-- [ ] **Step 6: 提交（fix）**
+- [x] **Step 6: 提交（fix）**
+
+> **回填（Task 24）**：`fix(components/sloop_ui)` 提交 7 个页面文件；门禁字体登记修正单独
+> `fix(scripts)`（SYSTEM OFF=jbmono_20、SOUND ±=jbmono_28，均为控件真实字体，非放宽容差）；证据与
+> 本回填随 `docs(docs)` 提交。
 
 ```bash
 git add firmware/components/sloop_ui/src/page_{mixer,sound,tools,system,fm6p,device,params}.c
