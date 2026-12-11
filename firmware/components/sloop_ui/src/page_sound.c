@@ -60,6 +60,7 @@
 
 #include "knob_math.h"
 #include "page_layout.h"
+#include "page_seq_roll.h"
 #include "page_sound_picker.h"
 #include "param_ids.h"
 #include "sound_layout.h"
@@ -336,16 +337,9 @@ static void focus_reveal(uint16_t flat)
 static void draw_text(lv_layer_t *layer, const lv_font_t *font, uint32_t color, lv_text_align_t align,
                       const lv_area_t *area, const char *text)
 {
-    lv_draw_label_dsc_t d;
-    lv_draw_label_dsc_init(&d);
-    d.base.layer = layer;
-    d.font = font;
-    d.color = lv_color_hex(color);
-    d.align = align;
-    d.text = text;
     /* 文本都指向生命周期长于本次绘制的数据（上游描述符/字面量、s_value_text）：text_local = 0，
-     * 不让 LVGL 每帧为每个槽 lv_strndup 一份 */
-    lv_draw_label(layer, &d, area);
+     * 不让 LVGL 每帧为每个槽 lv_strndup 一份（seq_draw_text_area 不拷文本）。 */
+    seq_draw_text_area(layer, font, area, color, align, text);
 }
 
 static void draw_ring(lv_layer_t *layer, int32_t cx, int32_t cy, uint32_t color, int32_t end_angle)
@@ -709,10 +703,8 @@ static void sel_draw(lv_event_t *e)
         rect.bg_opa = LV_OPA_COVER;
         rect.radius = 8;
         lv_draw_rect(layer, &rect, &cell);
-        /* 16pt 行高 ≈20px：文字区从行顶 +6 起 */
-        lv_area_t ta = {.x1 = cell.x1, .y1 = a.y1 + 6, .x2 = cell.x2, .y2 = a.y2};
         draw_text(layer, &jbmono_14, cur ? ui_track_color(k) : UI_TEXT_DIM,
-                  LV_TEXT_ALIGN_CENTER, &ta, k_sel_labels[k]);
+                  LV_TEXT_ALIGN_CENTER, &cell, k_sel_labels[k]);
     }
 }
 
@@ -752,12 +744,11 @@ static void hint_draw(lv_event_t *e)
         draw_text(layer, &jbmono_28, UI_TEXT, LV_TEXT_ALIGN_LEFT, &a, s_readout_text);
         return;
     }
-    lv_area_t ta = {.x1 = a.x1, .y1 = a.y1 + 6, .x2 = a.x2, .y2 = a.y2};
     if (s_hint_notice_shown) {
-        draw_text(layer, &jbmono_14, UI_ERROR, LV_TEXT_ALIGN_LEFT, &ta, s_readout_text);
+        draw_text(layer, &jbmono_14, UI_ERROR, LV_TEXT_ALIGN_LEFT, &a, s_readout_text);
         return;
     }
-    draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &ta, SOUND_HINT_TEXT);
+    draw_text(layer, &jbmono_14, UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, &a, SOUND_HINT_TEXT);
 }
 
 /* ------------------------------------------------------------------ 页面 --- */

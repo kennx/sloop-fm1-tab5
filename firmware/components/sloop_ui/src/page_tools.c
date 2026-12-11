@@ -34,6 +34,7 @@
 #include <string.h>
 
 #include "esp_timer.h"
+#include "page_seq_roll.h"
 #include "theme.h"
 #include "view.h"
 
@@ -115,7 +116,7 @@ static void styles_init(void)
     }
     done = true;
 
-    /* 大 chip：28pt 居中（140 高、行高 ~36：上下各 52） */
+    /* 大 chip：28pt 行盒居中（140 高、行高 30） */
     lv_style_init(&s_st_chip);
     lv_style_set_radius(&s_st_chip, 16);
     lv_style_set_bg_opa(&s_st_chip, LV_OPA_COVER);
@@ -123,7 +124,7 @@ static void styles_init(void)
     lv_style_set_text_font(&s_st_chip, &jbmono_28);
     lv_style_set_text_color(&s_st_chip, lv_color_hex(UI_TEXT));
     lv_style_set_text_align(&s_st_chip, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_pad_top(&s_st_chip, 52);
+    lv_style_set_pad_top(&s_st_chip, ui_text_pad_top(140, &jbmono_28));
 
     /* 预备态：强调底色（叠加在 s_st_chip 之上，按状态 add/remove） */
     lv_style_init(&s_st_chip_armed);
@@ -220,17 +221,9 @@ static void rec_row_draw(lv_event_t *e)
     const char *title = err ? "REC CONFIG: REJECTED"
                        : companion ? "REC CONFIG  LOCAL ONLY"
                                    : "REC CONFIG";
-    lv_draw_label_dsc_t label;
-    lv_draw_label_dsc_init(&label);
-    label.base.layer = layer;
-    label.font = &jbmono_14;
-    label.color = lv_color_hex(err ? UI_ERROR : UI_TEXT_DIM);
-    label.align = LV_TEXT_ALIGN_LEFT;
-    label.text = title;
-    label.text_local = false;
-    lv_area_t ta = {.x1 = row.x1, .y1 = row.y1 + 8, .x2 = row.x1 + TOOLS_REC_ROW_W - 1,
-                    .y2 = row.y1 + TOOLS_REC_TITLE_H};
-    lv_draw_label(layer, &label, &ta);
+    lv_area_t ta = {.x1 = row.x1, .y1 = row.y1, .x2 = row.x1 + TOOLS_REC_ROW_W - 1,
+                    .y2 = row.y1 + TOOLS_REC_TITLE_H - 1};
+    seq_draw_text_area(layer, &jbmono_14, &ta, err ? UI_ERROR : UI_TEXT_DIM, LV_TEXT_ALIGN_LEFT, title);
     for (uint32_t i = 0; i < TOOLS_REC_CELLS; i++) {
         const int32_t x = row.x1 + (int32_t)i * TOOLS_REC_PITCH;
         const int32_t y = row.y1 + TOOLS_REC_TITLE_H;
@@ -242,16 +235,8 @@ static void rec_row_draw(lv_event_t *e)
         rect.bg_opa = LV_OPA_COVER;
         rect.radius = 12;
         lv_draw_rect(layer, &rect, &area);
-        lv_draw_label_dsc_t cell;
-        lv_draw_label_dsc_init(&cell);
-        cell.base.layer = layer;
-        cell.font = &jbmono_14;
-        cell.color = lv_color_hex(companion ? UI_TEXT_DIM : UI_TEXT);
-        cell.align = LV_TEXT_ALIGN_CENTER;
-        cell.text = s_rec_text[i];
-        cell.text_local = false;
-        lv_area_t ca = {.x1 = x, .y1 = y + 18, .x2 = x + TOOLS_REC_W - 1, .y2 = y + TOOLS_REC_H - 1};
-        lv_draw_label(layer, &cell, &ca);
+        seq_draw_text_area(layer, &jbmono_14, &area, companion ? UI_TEXT_DIM : UI_TEXT,
+                           LV_TEXT_ALIGN_CENTER, s_rec_text[i]);
     }
 }
 

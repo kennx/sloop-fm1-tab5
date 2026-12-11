@@ -41,6 +41,7 @@
 #include "knob.h"
 #include "knob_math.h"
 #include "page_fm6p_layout.h"
+#include "page_seq_roll.h"
 #include "param_ids.h"
 #include "sloop_core.h"
 #include "sloop_store.h"
@@ -354,14 +355,7 @@ typedef struct {
 static void draw_text(lv_layer_t *layer, const lv_font_t *font, uint32_t color, lv_text_align_t align,
                       const lv_area_t *area, const char *text)
 {
-    lv_draw_label_dsc_t d;
-    lv_draw_label_dsc_init(&d);
-    d.base.layer = layer;
-    d.font = font;
-    d.color = lv_color_hex(color);
-    d.align = align;
-    d.text = text;
-    lv_draw_label(layer, &d, area);
+    seq_draw_text_area(layer, font, area, color, align, text);
 }
 
 static void draw_rect(lv_layer_t *layer, const lv_area_t *a, uint32_t bg, int32_t radius, uint32_t border,
@@ -424,8 +418,7 @@ static void draw_chip_font(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, i
     const uint32_t bg = on ? UI_ACCENT : UI_PANEL_HI;
     const uint32_t fg = on ? UI_BG : (enabled ? UI_TEXT : UI_TEXT_DIM);
     draw_rect(layer, &r, bg, 8, 0, 0);
-    lv_area_t ta = {.x1 = x + 3, .y1 = y + 6, .x2 = x + w - 4, .y2 = y + h};
-    draw_text(layer, font, fg, LV_TEXT_ALIGN_CENTER, &ta, text);
+    draw_text(layer, font, fg, LV_TEXT_ALIGN_CENTER, &r, text);
 }
 
 static void draw_chip(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
@@ -442,8 +435,7 @@ static void draw_button(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int3
     const uint32_t border = filled && enabled ? UI_ACCENT : UI_TEXT_DIM;
     const uint32_t fg = filled && enabled ? UI_BG : (enabled ? UI_TEXT : UI_TEXT_DIM);
     draw_rect(layer, &r, bg, 8, border, 1);
-    lv_area_t ta = {.x1 = x + 4, .y1 = y + 7, .x2 = x + w - 5, .y2 = y + h};
-    draw_text(layer, &jbmono_14, fg, LV_TEXT_ALIGN_CENTER, &ta, text);
+    draw_text(layer, &jbmono_14, fg, LV_TEXT_ALIGN_CENTER, &r, text);
 }
 
 static void draw_label(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,

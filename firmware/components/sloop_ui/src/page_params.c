@@ -623,8 +623,8 @@ static void sound_row_draw(lv_event_t *e)
     lv_draw_label_dsc_init(&d);
     d.base.layer = layer;
     d.font = &jbmono_14;
-    /* 16pt 行高 ≈20px：文字区从行顶 +6 起（与 chip 行同法） */
-    lv_area_t ta = {.y1 = a.y1 + 6, .y2 = a.y2};
+    /* 32px 页眉行 + 16pt 行高：按行盒总高居中（名字缓冲仍需 text_local） */
+    lv_area_t ta = {.y1 = a.y1 + ui_text_pad_top(a.y2 - a.y1 + 1, &jbmono_14), .y2 = a.y2};
 
     d.color = lv_color_hex(UI_TEXT);
     d.align = LV_TEXT_ALIGN_CENTER;
@@ -886,7 +886,7 @@ static void btn_style_init(void)
     lv_style_set_bg_color(&s_st_btn, lv_color_hex(UI_PANEL_HI));
     lv_style_set_bg_opa(&s_st_btn, LV_OPA_COVER);
     lv_style_set_radius(&s_st_btn, 10);
-    lv_style_set_pad_top(&s_st_btn, 4);
+    lv_style_set_pad_top(&s_st_btn, ui_text_pad_top(BTN_H, &jbmono_28));
 }
 
 static lv_obj_t *make_button(lv_obj_t *parent, int16_t x, int16_t y, const char *text,
